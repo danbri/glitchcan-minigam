@@ -5,6 +5,8 @@ import { blendLinks, bodySample } from './body-sample.js'
 const RANGES = 1193 + 68 * 37, COUNT = 49
 
 export function grasp(w, START = 1040, getRest = w.bin_rest) {
+  if (getRest === w.bin_rest && typeof w.bin_digit_channels !== 'function')
+    throw Error('Ana needs the independent finger controller. Reload the studio to update it.')
   const parents = Array.from({ length: COUNT }, (_, b) => w.hand_parent(b))
   const rest = parents.map((_, b) => [0,1,2].map(k => getRest(b, k)))
   return {

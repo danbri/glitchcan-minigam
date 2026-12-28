@@ -128,7 +128,7 @@ fn self_pressure_excludes_the_core_other_hand_and_arm() {
 fn external_touch_changes_only_the_observation_for_identical_motor_commands() {
     use rummage::{
         d3::{
-            body::{HAND, NM},
+            body::NM,
             eye,
             task::{draw, Cut, Env, Set},
         },
@@ -138,13 +138,14 @@ fn external_touch_changes_only_the_observation_for_identical_motor_commands() {
 
     let case = draw(Set::Practice, &mut Rng(613));
     let mut all = Env::new(&Arc::new(ana()), &Arc::new(eye::rays()), case, Cut::None);
+    all.sim.tendon.independent = true;
+    for j in HANDS[0].mcp {
+        all.sim.tendon.want[j] = 0.3;
+    }
     let mut external = all.clone();
     external.external_touch = true;
     let mut sensed = false;
-    let mut u = [0.; NM];
-    for j in HAND..HAND + 3 {
-        u[2 * j] = 0.65;
-    }
+    let u = [0.; NM];
     for _ in 0..32 {
         all.step(&u, &[0.; NJ]);
         external.step(&u, &[0.; NJ]);
@@ -232,8 +233,13 @@ fn independent_actions_recruit_tendons_without_grouped_commands() {
         step(&mut e, &arm, &mut Trace::default(), &a);
         let p = &e.sim.tendon;
         assert!(p.independent);
-        assert_eq!(p.want.iter().filter(|x| **x != 0.).count(), 1);
-        assert!(p.want[HANDS[0].all()[3 + i]] > 0.);
+        let neutral = &rest.sim.tendon.want;
+        let j = HANDS[0].all()[3 + i];
+        assert_eq!(
+            p.want.iter().zip(neutral).filter(|(x, y)| x != y).count(),
+            1
+        );
+        assert!(p.want[j] > neutral[j]);
         assert!(
             p.act[..34]
                 .iter()
@@ -277,4 +283,35 @@ fn randomising_core_preserves_density_and_standard_scene() {
         assert_eq!(a.2, b.2 * scale);
     }
     assert_eq!(bigger.objs[1].caps, base.objs[1].caps);
+}
+
+#[test]
+fn obsolete_arm_outputs_cannot_actuate_any_digit() {
+    use rummage::{
+        d3::{
+            body::{HAND, NM},
+            task::{draw, Set},
+            world::Sim,
+        },
+        sim::Rng,
+    };
+    let baseline = Sim::new(
+        std::sync::Arc::new(ana()),
+        draw(Set::Practice, &mut Rng(42)),
+    );
+    for side in 0..2 {
+        let mut rest = baseline.clone();
+        let mut driven = baseline.clone();
+        let mut u = [0.; NM];
+        for j in HAND..HAND + 3 {
+            u[2 * j + side] = 1.;
+        }
+        for _ in 0..48 {
+            rest.step(&[0.; NM], &[0.; NJ]);
+            driven.step(&u, &[0.; NJ]);
+            assert_eq!(rest.q, driven.q);
+            assert_eq!(rest.qd, driven.qd);
+            assert_eq!(rest.tendon.act, driven.tendon.act);
+        }
+    }
 }

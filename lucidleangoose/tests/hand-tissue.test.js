@@ -73,6 +73,7 @@ for (const task of [bin, pick])
     const out = base.slice(),
       model = handResponse()
     const sides = [0, 1].map(() => ({ peak: 0, change: 0, min: Infinity, max: 0, touch: 0, lag: 0 }))
+    const ranges = sides.map(() => Array.from({ length: 4 }, () => [Infinity, -Infinity]))
     let initial
     for (let f = 1; f <= 100; ++f) {
       t.advance(1 / 30)
@@ -85,8 +86,15 @@ for (const task of [bin, pick])
       for (let k = 0; k < 2; ++k) {
         const h = sides[k],
           i = 48 * k
-        h.min = Math.min(h.min, v[i + 8])
-        h.max = Math.max(h.max, v[i + 8])
+        // Track each extensor across time. A passive hand may recruit
+        // another digit more strongly than its index during a reach.
+        for (const [j, range] of ranges[k].entries()) {
+          const value = v[i + 8 + j]
+          range[0] = Math.min(range[0], value)
+          range[1] = Math.max(range[1], value)
+          if (range[1] - range[0] > h.max - h.min || h.min === Infinity)
+            [h.min, h.max] = range
+        }
         h.lag = Math.max(h.lag, Math.hypot(...v.subarray(i + 45, i + 48)))
         h.touch = Math.max(h.touch, ...v.subarray(i + 12, i + 28).map((x) => -x))
       }

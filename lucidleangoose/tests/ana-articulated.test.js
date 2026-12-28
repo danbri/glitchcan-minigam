@@ -51,3 +51,33 @@ for (const name of ['hands','face','bin','pick','dance','push','walk','run','box
     t.close?.()
   })
 }
+
+for (const task of ['bin', 'pick']) {
+  test(task + ' always uses independent digit effort and rejects stale controllers', async () => {
+    const { controller } = await import('../src/engine/ana/controller.js')
+    const run = (await import('../src/engine/ana/' + task + '.js'))[task]
+    const runtime = await controller()
+    const stale = { ...runtime, bin_digit_channels: undefined }
+    await assert.rejects(run(who, {runtime: stale}), /independent finger/)
+    const t = await run(who, { runtime })
+    if (task === 'pick') t.start(2)
+    assert.deepEqual(t.settings.find(s => s.id === 'mode').choices.map(c => c[0]), ['0','2'])
+    let points = 0, hyperextended = 0, travel = 0, lifted = false
+    const wrist = t.links.slice(48,51)
+    for (let i = 0; i < 100; i++) {
+      t.advance(1/30)
+      assert.equal(runtime.bin_digit_channels(), 20)
+      lifted ||= t.lifted
+      const q = t.handSample.subarray(956)
+      if (q[3] < 10 && Math.min(q[7], q[11], q[15]) > 20) points++
+      for (const j of [21,44]) if (q[j] < -5) hyperextended++
+      travel = Math.max(travel, Math.hypot(...wrist.map((x,j) => x-t.links[48+j])))
+    }
+    assert.ok(travel > .45 && !t.fallen)
+    assert.ok(points < 20 && hyperextended === 0, JSON.stringify({points, hyperextended}))
+    if (task === 'bin') assert.ok(lifted)
+    runtime.bin_mode(3)
+    runtime.bin_step()
+    assert.equal(runtime.bin_digit_channels(), 0)
+  })
+}

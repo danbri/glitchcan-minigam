@@ -44,15 +44,14 @@ pub const PINCH: [f64; 23] = [0.0, -25.0, 0.0, 48.0, 0.0, 45.0, 22.0, 30.0, 0.0,
 /// Is this hinge in a hand or a forearm turn?
 pub fn is_hand(j: usize) -> bool { (ARM + 4..LARM).contains(&j) || j >= BJ }
 /// Body 3 seen as body 2 (one hinge for each digit), for the networks that practised with body 2. Angle of a digit: the sum of its joint angles times SHARE, less OFFSET (deg), so that the
-/// pads meet on the core at the same angle in both bodies. The same shares carry a torque of that hinge to the joints. Digit 1 is the mean of the middle, ring and little finger.
+/// pads meet on the core at the same angle in both bodies. Read-only features for the arm network. Digit 1 is the mean of the middle, ring and little finger.
 /// Finger: knuckle, middle joint, end joint. Thumb: base, knuckle, end joint. Choice, tuned with the bin (docs/people-body/hands.md).
 pub const SHARE: [[f64; 3]; 2] = [[1.0, 0.076, 0.272], [1.0, 1.72, -0.006]]; pub const OFFSET: [f64; 3] = [50.83, 85.94, 28.32];
 /// The real pinch point lies further in front of the palm than the grip point of body 2. So the networks see the palm turned: wrist bend and side bend are this much (deg) more than in truth, and
 /// the grip point is where the pads of thumb, index and middle finger meet (m, palm frame, hand of 0.183 m).
 pub const TURNED: [f64; 2] = [22.63, 1.83]; pub const MEET: V3 = [0.0407, -0.1674, -0.0787];
-pub const SHAPE: [[(f64, f64); 3]; 2] = [[(43.0, 0.78), (46.0, 0.44), (20.0, 0.0)], [(17.0, 0.80), (12.0, 0.33), (9.0, 0.0)]];
-type View = ([[f64; 3]; 2], [f64; 3], [f64; 2], V3, f64);
-fn view() -> &'static View { static S: std::sync::OnceLock<View> = std::sync::OnceLock::new(); S.get_or_init(|| { let mut v = (SHARE, OFFSET, TURNED, MEET, 0.3); if let Ok(t) = std::env::var("FIRM") { v.4 = t.parse().unwrap(); } if let Ok(t) = std::env::var("TURN") { let x: Vec<f64> = t.split(',').map(|x| x.parse().unwrap()).collect(); v.2 = [x[0], x[1]]; if x.len() > 4 { v.3 = [x[2], x[3], x[4]]; } } if let Ok(t) = std::env::var("VIEW") { let x: Vec<f64> = t.split(',').map(|x| x.parse().unwrap()).collect(); for i in 0..3 { v.0[0][i] = x[i]; v.0[1][i] = x[3 + i]; v.1[i] = x[6 + i]; } } v }) }
+type View = ([[f64; 3]; 2], [f64; 3], [f64; 2], V3);
+fn view() -> &'static View { static S: std::sync::OnceLock<View> = std::sync::OnceLock::new(); S.get_or_init(|| { let mut v = (SHARE, OFFSET, TURNED, MEET); if let Ok(t) = std::env::var("TURN") { let x: Vec<f64> = t.split(',').map(|x| x.parse().unwrap()).collect(); v.2 = [x[0], x[1]]; if x.len() > 4 { v.3 = [x[2], x[3], x[4]]; } } if let Ok(t) = std::env::var("VIEW") { let x: Vec<f64> = t.split(',').map(|x| x.parse().unwrap()).collect(); for i in 0..3 { v.0[0][i] = x[i]; v.0[1][i] = x[3 + i]; v.1[i] = x[6 + i]; } } v }) }
 /// The joints of digit d of the right hand with their shares.
 fn digit(d: usize) -> ([(usize, f64); 9], usize) { let h = &HANDS[0]; let s = &view().0; let mut o = [(0, 0.0); 9]; if d == 2 { for (i, j) in [h.cmc[0], h.tmp, h.tip].into_iter().enumerate() { o[i] = (j, s[1][i]); } return (o, 3); }
     let (f, k) = if d == 0 { (0..1, 1.0) } else { (1..4, 1.0 / 3.0) }; let mut n = 0; for f in f { for (i, j) in [h.mcp[f], h.pip[f], h.dip[f]].into_iter().enumerate() { o[n] = (j, k * s[0][i]); n += 1; } } (o, n) }
@@ -63,10 +62,21 @@ fn two_of(q: &[f64; NJ], qd: &[f64; ND], j: usize) -> (f64, f64) { if !REAL || !
 pub fn seen(q: &[f64; NJ]) -> [f64; NJ] { let mut o = *q; if REAL { for j in ARM + 5..HAND + 3 { o[j] = two_of(q, &[0.0; ND], j).0; } } o }
 /// A palm frame, and the place where thumb and fingers meet, as the networks know them.
 pub fn palm_view(r: &M3) -> M3 { if !REAL { return *r; } let a = view().2; turn(&turn(r, 0, a[0].to_radians()), 2, a[1].to_radians()) }
-/// Digits opened by `open` rad as body 2 has it. Body 3: each bend joint of a digit gets the same angle; spread and the side movement of the thumb are zero; the left hand stays.
-pub fn opened(q: &[f64; NJ], open: f64) -> [Option<f64>; NJ] { let mut o = [None; NJ]; if !REAL { for d in 0..3 { o[HAND + d] = Some(-open); } return o; }
-    let h = &HANDS[1]; for j in [h.turn, h.bend, h.side].into_iter().chain((0..4).flat_map(|f| [h.mcp[f], h.spread[f], h.pip[f], h.dip[f]])).chain([h.cmc[0], h.cmc[1], h.tmp, h.tip]) { o[j] = Some(q[j]); }
-    let h = &HANDS[0]; for f in 0..4 { o[h.spread[f]] = Some(0.0); } o[h.cmc[1]] = Some(0.0); for d in 0..3 { let (v, n) = digit(d); let all: f64 = v[..n].iter().map(|x| x.1).sum(); let a = ((view().1[d].to_radians() - open) / all).clamp(0.0, 1.3); for (j, _) in &v[..n] { o[*j] = Some(a); } } o }
+/// Offline reach initialisation. Preserve all digit angles on the real
+/// hands. Opening a hand is a motor task, including in practice.
+pub fn opened(q: &[f64; NJ], open: f64) -> [Option<f64>; NJ] {
+    let mut o = [None; NJ];
+    if REAL {
+        for h in HANDS {
+            for j in h.all().into_iter().skip(if h.palm == PALM { 3 } else { 0 }) {
+                o[j] = Some(q[j]);
+            }
+        }
+    } else {
+        for d in 0..3 { o[HAND + d] = Some(-open); }
+    }
+    o
+}
 pub fn meet_view() -> V3 { if REAL { view().3 } else { GRIP } }
 impl Sim {
     /// Newton sum, each internal contact counted once. Includes no object forces.
@@ -84,23 +94,15 @@ impl Sim {
     pub fn palm_two(&self) -> M3 { palm_view(&self.kin.r[PALM]) }
     /// Where thumb and fingers meet.
     pub fn grip_real(&self) -> V3 { self.place(PALM, mul(view().3, self.model.dim.hand)) }
-    /// Carry the torques of the three digit hinges of body 2 to the joints.
-    pub(super) fn share_out(&self, req: &mut [f64; NJ]) {
+    /// Digit excitation is independent of the arm network. The only
+    /// substep feedback here is damping, routed through the same muscles.
+    pub(super) fn digit_reflex(&self, req: &mut [f64; NJ]) {
         if self.tendon.independent {
-            // No grouped flexion or precision-grip template. Local stretch
-            // response asks the muscle allocator to resist rapid shortening.
             for (n, &j) in HANDS[0].all()[3..].iter().enumerate() {
                 req[j] = -DIGIT_DAMPING[n % 4] * self.qd[j + 6];
             }
-            return;
         }
-        let t = [req[HAND], req[HAND + 1], req[HAND + 2]]; for d in 0..3 { req[HAND + d] = 0.0; } for d in 0..3 { let (v, n) = digit(d); for (i, k) in &v[..n] { req[*i] += k * t[d]; } } self.keep_shape(req); }
-    /// The posture reflex of the digits: opening and closing goes along a path of the joints that keeps the pads at one depth in front of the palm, as in a precision grip. The path comes from
-    /// the search `hand3 where`. The reflex acts only across the path: a joint that leaves it gets a torque back to it. `SHAPE`: angle where the pads meet, and share of the closing, for each joint.
-    fn keep_shape(&self, req: &mut [f64; NJ]) { let h = &HANDS[0]; let load = self.model.soft * view().4; let s = &view().0; let deg = |j: usize| self.q[j].to_degrees();
-        let mut pull = |j: usize, to: f64, (k, d): (f64, f64)| req[j] += load * (k * (to - deg(j)).to_radians() - d * self.qd[j + 6]);
-        for f in 0..4 { let j = [h.mcp[f], h.pip[f], h.dip[f]]; let sum: f64 = (0..3).map(|i| s[0][i] * deg(j[i])).sum(); let at: f64 = (0..3).map(|i| s[0][i] * SHAPE[0][i].0).sum(); let g: f64 = (0..3).map(|i| s[0][i] * SHAPE[0][i].1).sum(); let x = (sum - at) / g; for i in 0..3 { pull(j[i], SHAPE[0][i].0 + SHAPE[0][i].1 * x, [(1.6, 0.02), (0.9, 0.010), (0.35, 0.004)][i]); } pull(h.spread[f], [2.0, 0.0, 0.0, 0.0][f], (1.0, 0.012)); }
-        let j = [h.cmc[0], h.tmp, h.tip]; let sum: f64 = (0..3).map(|i| s[1][i] * deg(j[i])).sum(); let at: f64 = (0..3).map(|i| s[1][i] * SHAPE[1][i].0).sum(); let g: f64 = (0..3).map(|i| s[1][i] * SHAPE[1][i].1).sum(); let x = (sum - at) / g; for i in 0..3 { pull(j[i], SHAPE[1][i].0 + SHAPE[1][i].1 * x, [(3.0, 0.03), (1.5, 0.015), (0.8, 0.008)][i]); } pull(h.cmc[1], 14.0, (3.0, 0.03)); }
+    }
 }
 /// Zones of the skin of a hand: right 0 to 6, left 12 to 18.
 pub fn skin(z: usize) -> bool { z < 7 || (12..19).contains(&z) }
@@ -134,6 +136,43 @@ impl Tendon { /// How far the tendon has moved toward the muscle at these angles
 impl Pull { pub fn new(n: usize) -> Pull { let z = vec![0.0; n]; Pull { act: vec![0.0; n], force: z.clone(), len: vec![1.0; n], speed: z.clone(), tired: z.clone(), tires: false, drive: z.clone(), ask: z.clone(), want: vec![0.0; NJ], loose: [false; 2], independent: false, k: z } } }
 /// Passive tension of a muscle at this length, as a share of its peak: exponential, all of it at 60 % stretch (Zajac 1989). And its slope.
 fn passive(l: f64) -> (f64, f64) { let s = (l - 1.0) / 0.6; if s <= 0.0 { return (0.0, 0.0); } let s = s.min(1.4); let e = libm::exp(4.0 * s); ((e - 1.0) / 53.598, 4.0 / 0.6 * e / 53.598) }
+/// First web space. Approximate the line of pull from the second metacarpal
+/// head to the proximal thumb just distal to its knuckle. Both anchors live
+/// on the existing skeleton. Measure in first-metacarpal lengths so the
+/// same law scales across the cast. Slack and stiffness are estimates.
+fn web(md: &Model, h: &Hand, q: &[f64; NJ]) -> (f64, [f64; 3]) {
+    let [c, a] = h.cmc;
+    let m = h.tmp;
+    let base = &md.links[md.hinges[c].body];
+    let index = &md.links[md.hinges[h.mcp[0]].body];
+    let proximal = &md.links[h.tprox];
+    let scale = -proximal.at[1];
+    let mut r = base.tilt.unwrap();
+    let mut axes = [[0.; 3]; 3];
+    let mut knuckle = [0.; 3];
+    for (i, j) in [c, a, m].into_iter().enumerate() {
+        if i == 2 {
+            knuckle = mv(&r, proximal.at);
+            r = turn(&r, 1, -TWIST.to_radians() * md.hinges[c].sign);
+        }
+        let hinge = &md.hinges[j];
+        axes[i] = [0, 1, 2].map(|n| r[n][hinge.axis] * hinge.sign);
+        r = turn(&r, hinge.axis, q[j] * hinge.sign);
+    }
+    let offset = mv(&r, mul(md.links[h.tend].at, 0.25));
+    let arm = add(knuckle, offset);
+    let line = add(sub(base.at, index.at), arm);
+    let length = len(line);
+    let direction = mul(line, 1. / (length * scale));
+    let gradient = [0, 1, 2].map(|i| {
+        dot(direction, cross(axes[i], if i == 2 { offset } else { arm }))
+    });
+    ((length / scale - 1.10).max(0.), gradient)
+}
+
+const WEB_K: f64 = 5.0;
+const PLATE_K: f64 = 4.5;
+
 /// Damping of a tendon unit without activation (N s/m), my choice.
 const SYRUP: f64 = 4.0;
 
@@ -152,6 +191,37 @@ impl Sim {
             let g = t.peak * self.case.strength * fl * p.act[i]; let (pf, pk) = passive(p.len[i]); let syrup = SYRUP * mass / len * len * time; let lv = p.speed[i] * t.fibre; let pas = t.peak * pf + syrup * lv; let f = g * fv + pas; p.force[i] = f.max(0.0); if f <= 0.0 { continue; } let k = t.peak * pk / t.fibre; // a tendon cannot push
             // f at the end of the step: f + (damping + h k) x stretch speed. Only the part h k v is new now; the rest enters through the matrix.
             let c = g * df / (10.0 * time * t.fibre) + syrup + DT * k; let f = f + DT * k * lv; for (j, r) in &arms[i].0[..arms[i].1] { tau[j + 6] += f * r; } let mut a = arms[i].0; for x in a.iter_mut() { x.0 += 6; } out.push((a, arms[i].1, c)); }
+        // The web resists opening as a unit, and the volar plate takes
+        // load as the thumb MCP extends. No force while slack. Use the
+        // same excursion derivatives in the force and implicit solve.
+        for h in &HANDS[..if self.still { 1 } else { 2 }] {
+            let (stretch, grad) = web(&md, h, &self.q);
+            if stretch > 0. {
+                let k = WEB_K * md.soft;
+                let damping = k * (0.012 + DT);
+                let joints = [h.cmc[0], h.cmc[1], h.tmp].map(|j| j + 6);
+                let speed = dot(grad, joints.map(|j| self.qd[j]));
+                let tension = k * stretch + damping * speed;
+                if tension > 0. {
+                    let mut row = [(0, 0.); 8];
+                    for i in 0..3 {
+                        tau[joints[i]] -= tension * grad[i];
+                        row[i] = (joints[i], grad[i]);
+                    }
+                    out.push((row, 3, damping));
+                }
+            }
+            let j = h.tmp + 6;
+            if self.q[h.tmp] < 0. {
+                let k = PLATE_K * md.soft;
+                let damping = k * (0.012 + DT);
+                let force = -k * self.q[h.tmp] - damping * self.qd[j];
+                if force > 0. {
+                    tau[j] += force;
+                    kd[j] += damping;
+                }
+            }
+        }
         for t in &md.ties { if self.still && t.a >= HANDS[1].turn { continue; } let x = self.q[t.b] - t.share * self.q[t.a] - t.free; if x > 0.0 { let v = self.qd[t.b + 6] - t.share * self.qd[t.a + 6]; let c = t.k * (0.01 + DT); let f = t.k * x + c * v; tau[t.b + 6] -= f; tau[t.a + 6] += t.share * f; let mut a = [(0, 0.0); 8]; a[0] = (t.a + 6, -t.share); a[1] = (t.b + 6, 1.0); out.push((a, 2, c)); } }
         for h in &HANDS[..if self.still { 1 } else { 2 }] { for (n, j) in h.all().into_iter().enumerate() { let c = md.soft * soft(n); tau[j + 6] -= c * (self.q[j] + DT * self.qd[j + 6] - HOME[n].to_radians()); kd[j + 6] += DT * c; } }
         self.tendon = p;
@@ -159,6 +229,10 @@ impl Sim {
     /// Energy in the passive tissues of the hands: tendons, soft ligaments, ties and stops (body units).
     pub fn stored(&self) -> f64 { let md = &self.model; let mut e = 0.0; let mut a = [(0, 0.0); 8]; for t in &md.tendons { let (x, _) = t.at(&self.q, &mut a); let s = (-(x - t.best) / t.fibre / 0.6).clamp(0.0, 1.4); e += t.peak * t.fibre * 0.6 * (libm::exp(4.0 * s) / 4.0 - s - 0.25) / 53.598; }
         for h in &HANDS { for (n, j) in h.all().into_iter().enumerate() { e += 0.5 * md.soft * soft(n) * (self.q[j] - HOME[n].to_radians()).powi(2); let (lo, hi) = super::human::range(md, &self.q, j); let x = if self.q[j] > 0.5 * (lo + hi) { self.q[j] - hi } else { lo - self.q[j] }; let w = md.tissue[1].min(0.2 * (hi - lo)); let m = md.tissue[0] * md.pairs[j].stop; if x > 0.0 { e += m * w / 3.0 + m * x + 0.5 * md.pairs[j].stop * x * x; } else if x > -w { let u = (x + w) / w; e += m * w * u * u * u / 3.0; } } }
+        for h in &HANDS {
+            let (stretch, _) = web(md, h, &self.q);
+            e += 0.5 * md.soft * (WEB_K * stretch.powi(2) + PLATE_K * self.q[h.tmp].min(0.).powi(2));
+        }
         for t in &md.ties { let x = (self.q[t.b] - t.share * self.q[t.a] - t.free).max(0.0); e += 0.5 * t.k * x * x; } e }
     /// Torque that the joint pair of body 2 asks for (N m), without lag: the tendons have their own.
     pub(super) fn ask_pair(&mut self, j: usize, u: &[f64; NM]) -> f64 { let p = self.model.pairs[j]; let mut t = 0.0; for s in 0..2 { let m = 2 * j + s; self.act[m] = u[m]; t += p.peak[s] * self.case.strength * self.fl[m] * u[m] * self.arm[m] * if s == 0 { 1.0 } else { -1.0 }; } t }
@@ -252,4 +326,41 @@ pub extern "C" fn hand_parent(b: usize) -> i32 {
     static PARENTS: std::sync::OnceLock<Vec<i32>> = std::sync::OnceLock::new();
     PARENTS.get_or_init(|| super::body::ana().links.iter().map(|l| l.parent as i32).collect())
         .get(b).copied().unwrap_or(-1)
+}
+
+#[cfg(all(test, feature = "hands"))]
+mod first_web {
+    use super::*;
+
+    #[test]
+    fn bilateral_web_is_slack_at_rest_and_uses_the_energy_gradient() {
+        let md = ana();
+        let mut q = [0.; NJ];
+        let mut right = None;
+        for h in HANDS {
+            for (j, angle) in h.all().into_iter().zip(EASY) {
+                q[j] = angle.to_radians();
+            }
+            assert_eq!(web(&md, &h, &q).0, 0.);
+            let axes = [h.cmc[0], h.cmc[1], h.tmp];
+            for (j, angle) in axes.into_iter().zip([-12_f64, 14., -4.]) {
+                q[j] = angle.to_radians();
+            }
+            let (x, grad) = web(&md, &h, &q);
+            assert!(x > 0.);
+            if let Some(r) = right {
+                assert_eq!((x, grad), r);
+            }
+            right = Some((x, grad));
+            for (j, g) in axes.into_iter().zip(grad) {
+                let energy = |shift| {
+                    let mut p = q;
+                    p[j] += shift;
+                    0.5 * WEB_K * web(&md, &h, &p).0.powi(2)
+                };
+                let numeric = (energy(1e-6) - energy(-1e-6)) / 2e-6;
+                assert!((numeric - WEB_K * x * g).abs() < 1e-8);
+            }
+        }
+    }
 }

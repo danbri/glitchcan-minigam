@@ -259,13 +259,18 @@ impl Sim {
             for s in 0..2 { let m = 2 * j + s; let tc = if u[m] > self.act[m] { 0.025 } else { 0.05 } * md.dim.slow / time; self.act[m] = (self.act[m] + (u[m] - self.act[m]) * DT / (tc + DT)).min(1.0 - self.tired[m]);
                 let v = (-self.speed[m] / (10.0 * time)).clamp(-1.0, 1.0); let (fv, df) = if v >= 0.0 { let e = 1.0 + 4.0 * v; ((1.0 - v) / e, 5.0 / (e * e)) } else { let e = 1.0 - 7.56 * v; (1.4 - 0.4 * (1.0 + v) / e, 0.4 * 8.56 / (e * e)) };
                 let g = p.peak[s] * self.case.strength * self.fl[m] * self.act[m]; let g = if edge != 0.0 { g * Self::fade(edge, s) } else { g }; self.force[m] = g * fv / p.peak[s]; let r = self.arm[m]; t += g * fv * r * if s == 0 { 1.0 } else { -1.0 }; k += g * r * r * df / (10.0 * time * self.l0[m]); }
-            if REAL && super::hand::is_hand(j) { req[j] = self.ask_pair(j, u); t = 0.0; k = 0.0; } // the tendons do this work
+            if REAL && super::hand::is_hand(j) { // Only wrist and forearm requests belong to the body network.
+                // The three historical action slots alias real knuckles.
+                if j < HAND || (super::hand::HANDS[1].turn..=super::hand::HANDS[1].side).contains(&j) {
+                    req[j] = self.ask_pair(j, u);
+                }
+                t = 0.0; k = 0.0; } // the tendons do this work
             k += p.damp * 0.25; t -= p.damp * 0.25 * qd; 
             if edge.abs() > 0.6 { t -= back * (edge.signum() * (edge.abs() - 0.6) + 0.02 * qd); k += 0.02 * back; }
             // Ligaments: a soft zone before the limit, then a stiff stop.
             let (lo, hi) = range(&md, &self.q, j); let (sg, x) = if q > 0.5 * (lo + hi) { (1.0, q - hi) } else { (-1.0, lo - q) }; let (f, s) = tissue(x, p.stop, md.tissue, hi - lo); if s > 0.0 { let c = s * (md.tissue[2] + DT); t -= sg * f + c * qd; k += c; }
             tau[d] = t; kd[d] = k; }
-        if REAL { self.share_out(&mut req); self.pull(&req, &mut tau, &mut kd, &mut cords); }
+        if REAL { self.digit_reflex(&mut req); self.pull(&req, &mut tau, &mut kd, &mut cords); }
         // The shoulder: its reach cone and the turn of the arm. The torque is the gradient of the angle past the edge, so it does the same work on both sides.
         let mut ties: Vec<(usize, [f64; 3], f64)> = vec![]; for a in [ARM, LARM] { let q = [self.q[a], self.q[a + 1], self.q[a + 2]]; let x = md.shoulder.past(q); for i in 0..3 { let (f, s) = tissue(x[i], md.arm_stop[(i > 0) as usize], md.tissue, 2.0); if s <= 0.0 { continue; } let mut g = [0.0; 3]; for n in 0..3 { let mut z = q; z[n] += 1e-4; g[n] = ((md.shoulder.past(z)[i] - x[i]) / 1e-4).clamp(-3.0, 3.0); }
             let c = s * (md.tissue[2] + DT); let v = f + c * (0..3).map(|n| g[n] * self.qd[a + 6 + n]).sum::<f64>(); for n in 0..3 { tau[a + 6 + n] -= v * g[n]; } ties.push((a + 6, g, c)); } }

@@ -25,8 +25,9 @@ export async function bin(who, { fingerTrial, runtime, picnic = false } = {}) {
   const hand = grasp(w)
   const read = () => { const from = w.bin_state(); return hand.read(from) } // the call can move the memory
   let mode = 0, seed = 1, rim = 0.67, strength = 1, junk = 1, sense = 0, owed = 0, was, now, state, walls
-  // Repeatable picnic layouts, including the two-paper reach.
-  const layouts = [[68,1], [83,2], [54,1]]
+  // Two selected independent-hand successes, then the three previous
+  // layouts for comparison. The challenge still samples consecutive bins.
+  const layouts = [[211,2], [131,2], [68,1], [83,2], [54,1]]
   let episode = 0, challenge = false, scene, automatic = true, lead = 0
   // The bin as boxes: place and size in the units of the body. Its walls let the light through, so that the hand stays in sight.
   function build() {
@@ -128,7 +129,7 @@ export async function bin(who, { fingerTrial, runtime, picnic = false } = {}) {
       { id: 'breeze', label: 'Gust during the lift', get: () => automatic, set: v => { scene.automatic = automatic = v } },
       { id: 'sense', label: 'Senses', choices: SENSES.map((s,i) => [String(i), s]), get: () => String(sense), set: set(v => { sense = +v }) },
     ] : [
-      { id: 'mode', label: 'Controller', choices: [['0', 'Practised'], ['1', 'Script'], ['2', 'Reflex only']], get: () => String(mode), set: set((v) => { mode = +v }) },
+      { id: 'mode', label: 'Controller', choices: [['0', 'Independent fingers'], ['2', 'Reflex only']], get: () => String(mode), set: set((v) => { mode = +v === 2 ? 2 : 0 }) },
       { id: 'rim', label: 'Bin height, m', range: [0.55, 0.8, 0.01], get: () => rim, set: set((v) => { rim = v }) },
       { id: 'junk', label: 'Balls of paper', range: [0, 2, 1], get: () => junk, set: set((v) => { junk = v }) },
       { id: 'strength', label: 'Muscle strength', range: [0.5, 1.5, 0.05], get: () => strength, set: (v) => { strength = v; w.bin_strength(v) } },

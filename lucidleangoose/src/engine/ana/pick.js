@@ -121,7 +121,7 @@ export async function pick(who, { runtime } = {}) {
     ],
     settings: [
       { id: 'where', label: 'The apple hangs', choices: WHERE, get: () => where, set: (v) => { where = v; phase === 'rest' || rest() } },
-      { id: 'mode', label: 'Controller', choices: [['0', 'Practised'], ['1', 'Script'], ['2', 'Reflex only']], get: () => String(mode), set: (v) => { mode = +v; phase === 'rest' || rest() } },
+      { id: 'mode', label: 'Controller', choices: [['0', 'Independent fingers'], ['2', 'Reflex only']], get: () => String(mode), set: (v) => { mode = +v === 2 ? 2 : 0; phase === 'rest' || rest() } },
       { id: 'strength', label: 'Muscle strength', range: [0.5, 1.5, 0.05], get: () => strength, set: (v) => { strength = v; w.bin_strength(v) } },
       { id: 'sense', label: 'Senses', choices: SENSES.map((s, i) => [String(i), s]), get: () => String(sense), set: (v) => { sense = +v; w.bin_sense(sense) } },
     ],

@@ -76,33 +76,93 @@ pub fn scale(i: usize) -> f64 {
 
 /// Signed effort intents, in Nm at the muscle allocator. Only tendon tension
 /// produces movement. The arm offsets are bounded corrections to muscle drive.
-pub fn step(e: &mut Env, arm: &Brain, tr: &mut Trace, a: &[f32]) {
+pub fn command(e: &mut Env, arm: &Brain, tr: &mut Trace, a: &[f32]) -> [f64; NM] {
     assert_eq!(a.len(), ACT);
     agree(&arm.main, &e.sim.model);
+    // In the orchard, internal thumb contact is not fruit contact.
+    // The hand policy still sees both pressure channels separately.
+    if e.sim.tree.is_some() {
+        e.external_touch = true;
+    }
     let mut input = [0.; NMOST];
     let o = &mut input[..arm.nobs()];
     arm.sense(e, o);
     tr.flat = e.cut == Cut::Flat;
     arm.run(o, tr);
-    let mut y = tr.out()[..NACT].to_vec();
+    let mut y = [0.; NACT];
+    y.copy_from_slice(&tr.out()[..NACT]);
     y[HAND..HAND + 3].fill(0.);
     y[BJ + 2] = 0.;
-    for i in 0..7 {
-        y[ARM + i] += 0.16 * a[20 + i].tanh();
+    // The residual arm correction learned at the bin assumes a low rim.
+    if e.sim.tree.is_none() {
+        for i in 0..7 {
+            y[ARM + i] += 0.16 * a[20 + i].tanh();
+        }
     }
     Brain::mind(e, tr.out());
+    // Limit anticipatory squeezing. Blend in the policy as the estimated
+    // target approaches and the pads feel external pressure. A missed
+    // reach must be able to reopen without first touching an object.
+    let s = &e.sim;
+    let proximity = ((0.15 - len(sub(e.believed_core(), s.grip()))) / 0.10).clamp(0., 1.);
+    let pressure = if e.cut == Cut::Touch {
+        0.
+    } else {
+        pressures(s)[1][..5].iter().sum::<f64>()
+    };
+    let load = (pressure / 1.5).clamp(0., 1.);
+    let whole_fruit = s.tree.is_some();
+    let gain = if whole_fruit {
+        // Whole fruit fills the palm. Wait for touch to close.
+        0.04 + 0.96 * load
+    } else {
+        0.10 + 0.9 * (proximity * proximity).max(load)
+    };
     let p = &mut e.sim.tendon;
     p.independent = true;
     for (i, &j) in HANDS[0].all()[3..].iter().enumerate() {
-        p.want[j] = scale(i) * (a[i] as f64).tanh();
+        let effort = scale(i) * (a[i] as f64).tanh();
+        // Light extensor tone through the fingers during approach. Keep
+        // the thumb base mobile and its distal flexors lightly recruited.
+        let tone = match (whole_fruit, i < 16) {
+            (false, true) => [-0.038, 0., -0.030, -0.005][i % 4],
+            (false, false) => [-0.036, 0.018, 0.010, 0.003][i - 16],
+            (true, true) => [-0.078, 0., -0.052, -0.008][i % 4],
+            (true, false) => [-0.130, 0.042, 0.004, 0.002][i - 16],
+        };
+        p.want[j] = tone + gain * (effort - tone);
     }
-    e.step(&drive(&y), &[0.; NJ]);
+    drive(&y)
+}
+
+pub fn step(e: &mut Env, arm: &Brain, tr: &mut Trace, a: &[f32]) {
+    let drive = command(e, arm, tr, a);
+    e.step(&drive, &[0.; NJ]);
+}
+
+/// Shared by training and both manipulation tasks, including carry.
+pub fn predict(e: &mut Env, arm: &Brain, tr: &mut Trace, net: &Net) -> [f64; NM] {
+    let mut tape = Tape::default();
+    net.run(&observe(e), &mut tape);
+    command(e, arm, tr, tape.a.last().unwrap())
 }
 
 pub fn act(e: &mut Env, arm: &Brain, tr: &mut Trace, net: &Net) {
-    let mut tape = Tape::default();
-    net.run(&observe(e), &mut tape);
-    step(e, arm, tr, tape.a.last().unwrap());
+    let drive = predict(e, arm, tr, net);
+    e.step(&drive, &[0.; NJ]);
+}
+
+/// Policy and body ship in one WASM. A mismatched checkpoint is fatal.
+pub fn policy() -> &'static Net {
+    static NET: std::sync::OnceLock<Net> = std::sync::OnceLock::new();
+    NET.get_or_init(|| {
+        let bytes =
+            include_bytes!("../../../docs/people-body/rummage/checkpoints/ana-fingers-contact.pi");
+        let (net, _) = Net::load(bytes);
+        assert_eq!(net.n, ARCH);
+        assert!(net.w.iter().all(|x| x.is_finite()));
+        net
+    })
 }
 
 pub fn clear(s: &mut Sim) {

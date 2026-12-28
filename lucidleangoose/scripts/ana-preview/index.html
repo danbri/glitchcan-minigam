@@ -24,29 +24,21 @@ footer code{font-size:12px}
 .start{background:#91e5d0;color:#09191d;border-radius:10px;border:0;padding:0 18px;font-weight:650;margin-bottom:10px}
 .start:after{color:inherit}
 .hint{font-size:14px;margin-bottom:8px}
-.opening{display:grid;grid-template-columns:1fr minmax(180px,26%);gap:36px;align-items:center;padding:28px 0;border-bottom:1px solid #395459;margin-bottom:24px}
+.opening{padding:28px 0;border-bottom:1px solid #395459;margin-bottom:24px}
 .opening h1{margin-top:0}
-video{width:100%;aspect-ratio:1/2;border-radius:14px;background:#142c30}
-@media(max-width:600px){
-  .opening{grid-template-columns:1fr;gap:14px}
-  video{width:min(64vw,240px);justify-self:center}
-}
+.opening .start{max-width:32rem}
 </style>
 <main>
 <header>Lucid Goose <span>Movement studio</span></header>
 <div class="opening">
-<div>
 <h1>Ana</h1>
-<p>After a picnic in the orchard, Ana has one last job. Find the apple core among the scraps and drop it into the compost crate.</p>
-<a class="start" href="studio/?v=SOURCE_REV#ana?do=bin&amp;story=picnic">Play After the picnic</a>
-<p class="hint">Watch her steady her hand as the wind picks up. Tap <strong>Replay</strong> and try <strong>Gust</strong> as she bends down. <strong>Next bin</strong> changes the reach and the clutter. The core can slip.</p>
-<p class="hint">The clip shows one of three selected layouts. In the live WebGPU demo, try <strong>Unselected bins</strong> in settings. Ana finished 4 of the first 24.</p>
+<p>Explore how Ana reaches, balances and grips. Both hands use the same joints, tendons and soft tissue model. Muscle tension drives each movement.</p>
+<a class="start" href="studio/?v=SOURCE_REV#ana?do=bin">Reach for the apple core</a>
+<a href="studio/?v=SOURCE_REV#ana?do=pick">Reach into the apple tree <small>Experimental</small></a>
+<p class="hint">Ana can reach the fruit. She missed all six apples in the last controlled test.</p>
+<a href="studio/?v=SOURCE_REV#ana?do=bin&amp;story=picnic">After the picnic <small>Selected examples</small></a>
+<p class="hint">The first two bins were selected for successful pickups and drops into the crate. The next three were successful with an earlier body and now fail. For consecutive trials, turn on <strong>Unselected bins</strong> in settings.</p>
 </div>
-<video src="picnic.mp4" loop muted playsinline controls preload="metadata" aria-label="Ana finds the core, steadies herself in the wind and drops it into the crate"></video>
-</div>
-<script>
-if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelector('video').play().catch(() => {})
-</script>
 <nav aria-label="Live studies">
 <section>
 <h2>React and stretch</h2>
@@ -81,8 +73,6 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelec
 <section>
 <h2>Learned movement</h2>
 <a href="studio/?v=SOURCE_REV#ana?do=dance">Dance</a>
-<a href="studio/?v=SOURCE_REV#ana?do=bin">Rummage for an apple core</a>
-<a href="studio/?v=SOURCE_REV#ana?do=pick">Orchard reach <small>Grip in training</small></a>
 </section>
 </nav>
 <footer><span>Requires WebGPU. Grasping is still experimental.</span><code>Build SOURCE_REV</code></footer>

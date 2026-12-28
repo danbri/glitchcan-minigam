@@ -3,7 +3,7 @@
 use rummage::{d3::{body::*, brain::*, comfort, eye, human, math::*, orchard, people::*, task::*, world::*}, sim::Rng};
 use std::sync::Arc;
 mod cleanup;
-struct App { picker: orchard::Picker, env: Env, script: Script, tr: Trace, mode: u32, seen: Cut, out: Vec<f32>, down: bool, next: Option<(f64, u32, Sim)> }
+struct App { env: Env, tr: Trace, mode: u32, seen: Cut, out: Vec<f32>, down: bool, next: Option<(f64, u32, Sim)> }
 static mut APP: Option<App> = None; static mut PI: Option<Brain> = None; static mut MODEL: Option<(Arc<Model>, Arc<Vec<V3>>)> = None; static mut BYTES: Vec<u8> = Vec::new(); static mut INNER: [f64; 2] = [0.0, -1.0]; static mut NOISE: u64 = 0;
 #[allow(static_mut_refs)] fn app() -> &'static mut App { unsafe { APP.as_mut().unwrap() } }
 #[allow(static_mut_refs)] fn model() -> (Arc<Model>, Arc<Vec<V3>>) { unsafe { MODEL.get_or_insert_with(|| (Arc::new(ana()), Arc::new(eye::rays()))).clone() } }
@@ -15,43 +15,38 @@ static mut APP: Option<App> = None; static mut PI: Option<Brain> = None; static 
 /// Choose the person (number in people.rs). Call it before bin_rest and bin_new.
 #[no_mangle] pub extern "C" fn bin_who(n: usize) { let r = model().1; unsafe { MODEL = Some((Arc::new(person(&CAST[n % CAST.len()])), r)); } dress(); }
 fn cut(k: u32) -> Cut { [Cut::None, Cut::Sight, Cut::Dim, Cut::Touch, Cut::Balance, Cut::Feet, Cut::Length, Cut::Red, Cut::Wide, Cut::Fine][k as usize % 10] }
-/// A new trial. mode: 0 practised, 1 script, 2 reflex only. junk: 0 to 2 balls of paper.
-#[no_mangle] pub extern "C" fn bin_new(mode: u32, seed: f64, rim: f64, strength: f64, junk: u32, sense: u32) { let mut c = draw(Set::Practice, &mut Rng(8_800_000_000 + seed as u64 * 7919)); c.rim = rim; c.strength = strength; c.junk = junk as usize; let [d, w] = unsafe { INNER }; c.dull = d; c.weary = w; c.steps = true; let (m, r) = model(); let env = Env::new(&m, &r, c, cut(sense)); unsafe { APP = Some(App { picker: orchard::Picker::new(orchard::PICK0), env, script: Script::new(BEST), tr: Trace::default(), mode, seen: cut(sense), out: vec![], down: false, next: None }); } }
+/// A new trial. mode: 0 practised, 2 reflex only. junk: 0 to 2 balls of paper.
+#[no_mangle] pub extern "C" fn bin_new(mode: u32, seed: f64, rim: f64, strength: f64, junk: u32, sense: u32) { let mut c = draw(Set::Practice, &mut Rng(8_800_000_000 + seed as u64 * 7919)); c.rim = rim; c.strength = strength; c.junk = junk as usize; let [d, w] = unsafe { INNER }; c.dull = d; c.weary = w; c.steps = true; let (m, r) = model(); let env = Env::new(&m, &r, c, cut(sense)); unsafe { APP = Some(App { env, tr: Trace::default(), mode, seen: cut(sense), out: vec![], down: false, next: None }); } }
 /// The noise of her senses in the next trials at the tree (bin_tree, bin_tree_next). 0: that of the case, always the same. A page that shows the same apples again gives each trial a new number.
 #[no_mangle] pub extern "C" fn bin_noise(n: u32) { unsafe { NOISE = n as u64 * 0x9E37_79B9; } }
 /// A new trial at the apple tree (docs/people-body/orchard-pick.md). set: 0 Practice, 1 High, 2 Low, 3 Far, 4 Strong, 5 Push, 6 out of reach. bin_state then has the apple as object 0; its values 8..14 are no bin.
-#[no_mangle] pub extern "C" fn bin_tree(mode: u32, seed: f64, set: u32, strength: f64, sense: u32) { let [d, w] = unsafe { INNER }; let (mut c, t) = orchard::plant(orchard::CROPS[set as usize % 7], &mut Rng(8_800_000_000 + seed as u64 * 7919), false, false); c.strength = strength; c.dull = d; c.weary = w; c.seed ^= unsafe { NOISE }; let (m, r) = model(); let env = Env::from(orchard::grow(m, (c, t)), &r, cut(sense)); unsafe { APP = Some(App { picker: orchard::Picker::new(orchard::PICK0), env, script: Script::new(BEST), tr: Trace::default(), mode, seen: cut(sense), out: vec![], down: false, next: None }); } }
+#[no_mangle] pub extern "C" fn bin_tree(mode: u32, seed: f64, set: u32, strength: f64, sense: u32) { let [d, w] = unsafe { INNER }; let (mut c, t) = orchard::plant(orchard::CROPS[set as usize % 7], &mut Rng(8_800_000_000 + seed as u64 * 7919), false, false); c.strength = strength; c.dull = d; c.weary = w; c.seed ^= unsafe { NOISE }; let (m, r) = model(); let env = Env::from(orchard::grow(m, (c, t)), &r, cut(sense)); unsafe { APP = Some(App { env, tr: Trace::default(), mode, seen: cut(sense), out: vec![], down: false, next: None }); } }
 /// The next apple for the same body: posture, speed and tiredness stay. The tree and the apple, placed for where her feet are now.
 fn after(seed: f64, set: u32) -> Sim { let a = app(); let [d, w] = unsafe { INNER }; let (mut c, t) = orchard::plant(orchard::CROPS[set as usize % 7], &mut Rng(8_800_000_000 + seed as u64 * 7919), false, false);
     c.strength = a.env.sim.case.strength; c.dull = d; c.weary = w.min(0.0); let mut g = orchard::grow(model().0, (c, t)); let (p, q) = (a.env.sim.mid_feet(), g.mid_feet()); let by = [p[0] - q[0], 0.0, p[2] - q[2]];
     let t = g.tree.as_mut().unwrap(); for p in [&mut t.at, &mut t.root, &mut t.rest, &mut t.tip].into_iter().chain(t.leaves.iter_mut().map(|l| &mut l.0)) { *p = add(*p, by); } g.objs[0].x = t.rest; g }
 /// Between two apples: her eyes and head go to the place of the next one. A picture can show it before bin_tree_next makes it real. As bin_tree_state, then from 52: place of the apple, rotation rows. Not after a fall.
 #[no_mangle] pub extern "C" fn bin_tree_coming(seed: f64, set: u32) -> *const f32 { let a = app(); if a.down || a.env.sim.tree.is_none() { return std::ptr::null(); } let g = after(seed, set); a.env.glance = Some(g.objs[0].x); let o = tree_state(&g); let x = &g.objs[0]; for i in 0..3 { o[52 + i] = x.x[i] as f32; for k in 0..3 { o[55 + 3 * i + k] = qmat(x.q)[i][k] as f32; } } a.next = Some((seed, set, g)); o.as_ptr() }
-/// The next apple is real: what she remembers of the last trial is gone, and the practised network drives again (or the script).
+/// The next apple is real: what she remembers of the last trial is gone, and the practised network drives again.
 #[no_mangle] pub extern "C" fn bin_tree_next(mode: u32, seed: f64, set: u32) { let a = app(); if a.down || a.env.sim.tree.is_none() { return; } let g = match a.next.take() { Some((s, k, g)) if s == seed && k == set => g, _ => after(seed, set) };
-    let mut s = a.env.sim.clone(); s.objs = g.objs; s.asleep = true; s.case = g.case; s.case.seed ^= unsafe { NOISE }; s.tree = g.tree; a.env = Env::from(s, &model().1, a.seen); a.picker = orchard::Picker::new(orchard::PICK0); a.tr = Trace::default(); a.mode = mode; }
-// Release through the same muscle allocator as the reach. The teacher's
-// maximum aperture is for approaching an apple, not for a hanging hand.
-fn release(a: &mut App) {
-    let s = &a.env.sim;
-    let mut x = a.picker.relax(s);
-    if s.tree.is_some() {
-        // Relax into a shallow curl once the pads stop sensing load.
-        let pressure = a.env.touch[..7].iter().copied().fold(0.0_f64, f64::max).clamp(0., 1.);
-        let curl = 0.13 - 0.45 * pressure;
-        #[cfg(feature = "paths")]
-        { a.env.sim.paths.release_hand = Some(curl); }
-        #[cfg(not(feature = "paths"))]
-        for j in HAND..HAND + 3 { x[j] = 2.0 * (curl - s.as_two(j).0); }
-    } else {
-        for j in HAND..HAND + 3 { x[j] = 2.0 * (-orchard::PICK0[14] - s.as_two(j).0); }
+    let mut s = a.env.sim.clone(); s.objs = g.objs; s.asleep = true; s.case = g.case; s.case.seed ^= unsafe { NOISE }; s.tree = g.tree; a.env = Env::from(s, &model().1, a.seen); a.tr = Trace::default(); a.mode = mode; }
+#[cfg(feature = "hands")]
+fn hand_policy() -> &'static rummage::net::Net {
+    #[cfg(feature = "hand-trials")]
+    #[allow(static_mut_refs)]
+    if let Some(net) = unsafe { FINGERS.as_ref() } {
+        return net;
     }
+    rummage::d3::fingers::policy()
+}
+
+// Return the arm to rest. Clearing digit effort lets passive tissue settle.
+fn release(a: &mut App) {
+    let x = orchard::rest_arm(&a.env.sim);
     let u = drive(&as_action(&a.env, &x)[..NACT]);
     a.env.step(&u, &[0.0; NJ]);
-    #[cfg(feature = "paths")]
-    { a.env.sim.paths.release_hand = None; }
 }
-/// 3: she lets her arm rest: a weak pull of the muscles of the arm to its resting place (the teacher after a loss, orchard.rs). The hand opens.
+/// 3: she lets her arm rest: a weak pull of the muscles of the arm to its resting place. The hand opens.
 #[no_mangle] pub extern "C" fn bin_mode(mode: u32) { app().mode = mode; }
 /// [0 there is a tree, 1 the stalk is whole, 2 load on the stalk (1 breaks it), 3 pull N, 4 turning moment N m, 5 breaking pull N, 6 branch stiffness N/m, 7 stalk length, 8..11 end of the branch now, 11..14 its rest place, 14..17 thick end, 17 radius of the apple, 18 mass of the apple kg, 19 number of leaves], from 20: leaves x (place now, radius), at most 8.
 #[no_mangle] pub extern "C" fn bin_tree_state() -> *const f32 { tree_state(&app().env.sim).as_ptr() }
@@ -80,18 +75,23 @@ fn release(a: &mut App) {
 /// One control step (1/30 s of body time: x sqrt(len) for seconds).
 #[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn bin_step() {
     let a = app(); if !a.env.sim.finite() { return; } let t = a.env.t.min(LIMIT - 1); a.env.t = t; // the clock of the trial stops; she goes on
-    #[cfg(feature = "hand-trials")]
-    if a.mode == 0 && a.env.sim.tree.is_none() && !a.env.fell && !a.env.sim.fallen() {
-        if let (Some(p), Some(hand)) = unsafe { (PI.as_ref(), FINGERS.as_ref()) } {
-            rummage::d3::fingers::act(&mut a.env, p, &mut a.tr, hand);
-            return;
-        }
+    #[cfg(feature = "hands")]
+    if a.mode == 0 && !a.env.fell && !a.env.sim.fallen() {
+        let arm = unsafe { PI.as_ref() }.expect("missing reaching network");
+        rummage::d3::fingers::act(&mut a.env, arm, &mut a.tr, hand_policy());
+        return;
     }
-    #[cfg(feature = "hand-trials")]
+    #[cfg(feature = "hands")]
     rummage::d3::fingers::clear(&mut a.env.sim);
     if a.env.fell || a.env.sim.fallen() { if !a.down { a.down = true; a.env.fell = true; a.env.sim.drop(); } // the protective reaction (d3/fall.rs)
         for _ in 0..SUB { a.env.sim.step(&[0.0; NM], &[0.0; NJ]); } return; }
-    let pi = unsafe { PI.as_ref() }; match (a.mode, pi) { (0, Some(p)) => { p.act(&mut a.env, &mut a.tr); } (1, _) if a.env.sim.tree.is_some() => { a.picker.go(&mut a.env); } (1, _) => { a.script.go(&mut a.env); } (3, _) => release(a), _ => { a.env.step(&[0.0; NM], &[0.0; NJ]); } } }
+    match a.mode {
+        #[cfg(not(feature = "hands"))]
+        0 => { unsafe { PI.as_ref() }.unwrap().act(&mut a.env, &mut a.tr); }
+        3 => release(a),
+        _ => { a.env.step(&[0.0; NM], &[0.0; NJ]); }
+    }
+}
 /// Lengths are in the units of the body (x len for metres), time in seconds, forces in newtons.
 /// [0 time, 1 won, 2 fell, 3 grips, 4 steps held, 5 objects, 6 contacts, 7 finite, 8..14 bin near, side, width, span, depth, rim, 14..17 believed core, 17..20 gaze point, 20..23 eye],
 /// from 24: 17 links x (place, rotation rows); from 228: 62 activations; from 290: 3 objects x (place, rotation, radius, colour); from 338: 480 image values;
@@ -156,4 +156,12 @@ pub fn with_sim<R>(f: impl FnOnce(&mut Sim) -> R) -> R {
 #[cfg(feature="hands")]
 pub fn obscured() -> bool {
     matches!(app().seen, Cut::Sight | Cut::Red | Cut::Wide | Cut::Fine)
+}
+
+/// Live pages require the independent hand contract before the first step.
+/// Zero while resting, falling, or using the reflex-only diagnostic.
+#[cfg(feature = "hands")]
+#[no_mangle]
+pub extern "C" fn bin_digit_channels() -> usize {
+    if app().env.sim.tendon.independent { 20 } else { 0 }
 }

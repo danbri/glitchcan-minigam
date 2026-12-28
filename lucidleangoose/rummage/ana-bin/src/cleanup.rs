@@ -63,13 +63,16 @@ pub extern "C" fn bin_carry(x: f64, z: f64, steer: f64, open: f64, relax: f64) {
     }
     let e = &mut a.env;
     e.t = e.t.min(LIMIT - 1);
-    let mut obs = [0f32; NMOST];
-    let obs = &mut obs[..p.nobs()];
-    p.sense(e, obs);
-    a.tr.flat = e.cut == Cut::Flat;
-    p.run(obs, &mut a.tr);
-    let mut u = drive(&a.tr.out()[..NACT]);
-    Brain::mind(e, a.tr.out());
+    #[cfg(feature = "hands")]
+    let mut u = rummage::d3::fingers::predict(e, p, &mut a.tr, hand_policy());
+    #[cfg(not(feature = "hands"))]
+    let mut u = {
+        let mut obs = [0f32; NMOST];
+        p.sense(e, &mut obs[..p.nobs()]);
+        p.run(&obs[..p.nobs()], &mut a.tr);
+        Brain::mind(e, a.tr.out());
+        drive(&a.tr.out()[..NACT])
+    };
     let s = &e.sim;
     let g = s.grip();
     let velocity = s.speed_at(PALM, g);
@@ -84,18 +87,17 @@ pub extern "C" fn bin_carry(x: f64, z: f64, steer: f64, open: f64, relax: f64) {
     for j in ARM..ARM + 4 {
         extra[j] = s.kin.s[j + 6].dot(wrench);
     }
-    let mut idle = a.picker.relax(s);
-    for j in HAND..HAND + 3 {
-        idle[j] = 2. * (0.12 - 0.50 * (1. - relax) - s.as_two(j).0);
+    #[cfg(feature = "hands")]
+    {
+        let release = open.clamp(0., 1.);
+        for &j in &rummage::d3::hand::HANDS[0].all()[3..] {
+            e.sim.tendon.want[j] *= 1. - release;
+        }
     }
+    let idle = orchard::rest_arm(&e.sim);
     let release = drive(&as_action(e, &idle));
     for m in 0..BM {
-        let amount = if (HAND..HAND + 3).contains(&(m / 2)) {
-            open
-        } else {
-            relax
-        };
-        u[m] += amount.clamp(0., 1.) * (release[m] - u[m]);
+        u[m] += relax.clamp(0., 1.) * (release[m] - u[m]);
     }
     e.glance = Some([x, 0.50, z]);
     e.step(&u, &extra);

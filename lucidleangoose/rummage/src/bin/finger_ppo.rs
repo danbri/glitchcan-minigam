@@ -533,7 +533,8 @@ fn main() {
         })
         .collect::<Vec<_>>();
     if std::env::var("DEMONSTRATIONS").as_deref() == Ok("1") {
-        demos::bootstrap(&mut workers, &arm, &mut pi, &mut rng, args.get(4).is_none());
+        if args.get(4).is_none() { pi = policy().clone(); }
+        demos::bootstrap(&mut workers, &arm, &pi);
         fs::write(format!("{out}.0000.pi"), pi.save(&[])).unwrap();
     }
     for it in 1..=cycles {

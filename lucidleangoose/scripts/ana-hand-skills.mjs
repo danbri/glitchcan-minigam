@@ -71,9 +71,7 @@ for (const name of ['bin', 'pick', 'dance', 'run', 'box', 'fall']) {
 if (process.argv.includes('--crop')) {
   const { CROP } = await import('../src/engine/ana/crop.js')
   const { pick } = await import('../src/engine/ana/pick.js')
-  const script = process.argv.includes('--script')
   const t = await pick(who)
-  if (script) t.settings.find(s => s.id === 'mode').set('1')
   for (let i = 0; i < CROP.length; i++) {
     t.start(i)
     const before = t.trial.picked
@@ -102,7 +100,7 @@ if (process.argv.includes('--crop')) {
       }
     }
     console.log(JSON.stringify({
-      controller: script ? 'script' : 'practised', crop: i, reached, firstWin, retained1s: held >= 31, fallen: t.fallen,
+      controller: "independent", crop: i, reached, firstWin, retained1s: held >= 31, fallen: t.fallen,
       right: hands[0], left: hands[1],
     }))
   }
