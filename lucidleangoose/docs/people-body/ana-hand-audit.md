@@ -1,6 +1,6 @@
 # Ana’s hands and layer visibility
 
-28 December 2026 · [Try Hands](https://danbri.github.io/glitchcan-minigam/ana-preview/studio/?v=joint49#ana?do=hands&view=hands) · [Model and references](hands.md)
+28 December 2026 · [Try Hands](https://danbri.github.io/glitchcan-minigam/ana-preview/studio/?v=d40e084f#ana?do=hands&view=hands) · [Model and references](hands.md)
 
 ## Current runtime
 
@@ -9,6 +9,27 @@ Every task now supplies both palms and all 30 moving finger segments from the 49
 The shared SDF mirror reflects local shapes. The two sets of joint frames move independently. Over 120 frames each of running, boxing with an external push, Bin, Orchard, Dance and Moods, the maximum separation between each simulated finger origin and its corresponding SDF carrier was under 0.23 mm on both sides. This measures registration only. The fitted bone fields and approximate muscle routes remain distinct from the mechanical model.
 
 Previously the muscle view painted the outer hand mesh as a solid envelope and suppressed the bones beneath it. Hands now use the muscle and tendon distance fields. Only skin and fat can occlude the whole hand. The face still uses a simplified muscle surface.
+
+## Wrist and palm in Relax
+
+Both images use the same camera in Chromium WebGPU at 460 × 640, 75 simulation steps of 1/30 s after opening Hands in the orchard. The camera looks at (0.365, 1.113, 0.165) m from an offset of (0.108, −0.17, 0.49) m. The hand nearer the camera is Ana’s right.
+
+| Before · d2ead864 | After · d40e084f |
+|---|---|
+| ![Right wrist and relaxed fingers before the change](hands/wrist-d2ead864.png) | ![Same hand after fitting the joint and adjusting muscle effort](hands/wrist-d40e084f.png) |
+
+| Measurement | Before | After |
+|---|---:|---:|
+| Right wrist depth at rest | 51.2 mm | 36.9 mm |
+| Left wrist depth at rest | 44.1 mm | 37.1 mm |
+| Right wrist flexion in Relax | −7.1° | −1.7° |
+| Right MCP flexion, index through little finger | 32°, 33°, 36°, 43° | 16°, 19°, 23°, 29° |
+
+Depth here measures the triangles crossing the joint plane of the baked mesh before posing. The two sides had different densities and a coarse edge could meet two shorter edges at the forearm. The bake now splits those faces and shares vertex indices. It samples the same forearm and palm distance field for both sides, fading into the freely moving thumb and fingers. The outline of the palm heel is shallower. Hands still render as articulated meshes. Contact uses the solver's existing shapes.
+
+The Hands exercise now asks for a little extensor effort in Relax. The end joints respond to tendons and gravity. Other tasks share the surface change and retain their own muscle commands. This comparison does not measure learned grip success or soft tissue motion.
+
+Run `node tests/wrist.test.js` from `lucidleangoose` to check both seams, field normals, seven cross-sections and the return to Relax after making a fist. After changing the field or the bake, regenerate with `node scripts/garments/mesh-file.mjs && node scripts/garments/start-file.mjs`.
 
 ## Archived comparison before migration
 
