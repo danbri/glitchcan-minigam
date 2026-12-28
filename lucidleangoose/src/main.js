@@ -1529,7 +1529,7 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
     }
     if (viewOptions.get('comp') === '') compositorUI.open()
     if (viewOptions.get('panel') === 'anatomy') anatomyUI.open()
-    if (viewOptions.get('panel') === 'person' && compositor.people().length) compositorUI.layers.open()
+    if (viewOptions.get('panel') === 'person' && compositor.people().length) compositorUI.layers.open(viewOptions.get('layer'))
     if (viewOptions.get('panel') === 'design') compositorUI.layers.openDesign()
     if (w.id === 'moglob' && viewOptions.get('body') === 'earth-1' && viewOptions.get('panel') === 'cinema') {
       await shareReady

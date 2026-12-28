@@ -15,14 +15,15 @@ const ORGANS = LAYERS.filter((l) => l.group === 'organs').map((l) => l.id)
 export const QUICK = Object.freeze({
   Dressed: [],
   Skin: WORN,
-  Fat: [...WORN, ...FACE, 'skin'], // with the cut below
+  Fat: [...WORN, ...FACE, 'skin'],
+  Cutaway: [...WORN, ...FACE, 'skin'],
   Muscles: [...WORN, ...FACE, 'skin', 'fat'],
   Organs: [...WORN, ...FACE, 'skin', 'fat', 'muscles', 'sinew'],
   Bones: [...WORN, ...FACE, 'skin', 'fat', 'muscles', 'sinew', 'arteries', 'veins', 'nerves', ...ORGANS],
 })
 /** What a quick view shows that is away or whole at the start. */
 const QUICK_SHOWS = { Organs: { ...Object.fromEntries(ORGANS.map((k) => [k, 1])), bones: 0.5, joints: 0.5 } }
-/** The view of the fat takes it away on her right side, so that its thickness shows and the muscles beside it. */
+/** The optional cutaway hides fat on her right side, so that its thickness shows and the muscles beside it. */
 const FAT_CUT = { axis: 'side', at: 0, keep: 'below' }
 /** While a figure has only the bones of the head, the clothes stay on. */
 const HEAD_BONES = ['skin', ...FACE]
@@ -41,10 +42,19 @@ export function personPanel(compositor, { openBoard, openScene }) {
   const quick = div('person-quick')
   quick.setAttribute('role', 'group')
   quick.setAttribute('aria-label', 'Quick views')
-  for (const k of Object.keys(QUICK)) quick.append(Object.assign(button('Show from: ' + k, null, () => { if (k !== 'Dressed') groupsOpen.add('body'); peel(k === 'Bones' && headOnly() ? HEAD_BONES : QUICK[k], QUICK_SHOWS[k]); if (k === 'Fat') set('fat', 'cut', FAT_CUT); compositor.viewPerson?.(k === 'Organs' ? 'trunk' : 'whole') }, k), { value: k }))
+  function chooseLayer(k) {
+    if (k !== 'Dressed') groupsOpen.add('body')
+    peel(k === 'Bones' && headOnly() ? HEAD_BONES : QUICK[k], QUICK_SHOWS[k])
+    if (k === 'Cutaway') set('fat', 'cut', FAT_CUT)
+    if (!status.classList.contains('bad') && figure === 'ana' && (k === 'Fat' || k === 'Cutaway')) {
+      say('Tissue displacement · gold at rest, red at 10 mm or more.' + (k === 'Cutaway' ? ' Right side removed.' : ''))
+    }
+    compositor.viewPerson?.(k === 'Organs' ? 'trunk' : 'whole')
+  }
+  for (const k of Object.keys(QUICK)) quick.append(Object.assign(button('Show from: ' + k, null, () => chooseLayer(k), k), { value: k }))
   quick.append(button('Node board: the layers as nodes', null, () => { close(); openBoard() }, 'Node board'))
   const headOnly = () => compositor.person(figure).find((l) => l.id === 'bones')?.state === 'part'
-  const quickNeeds = { Skin: ['skin'], Fat: ['fat'], Muscles: ['muscles'], Organs: ORGANS, Bones: ['bones'] } // a view with no data is not offered
+  const quickNeeds = { Skin: ['skin'], Fat: ['fat'], Cutaway: ['fat'], Muscles: ['muscles'], Organs: ORGANS, Bones: ['bones'] } // a view with no data is not offered
   const head = div('person-head')
   head.append(title, ...(openScene ? [button('Scene layers: the place, labels and files', null, () => { close(); openScene() }, 'Scene')] : []), button('As at the start', RotateCcw, () => run(() => compositor.clearPerson(figure))), button('Close the layers', X, close))
   const design = designView({ design: () => compositor.bodyDesign?.(), back: () => mode(false), close: () => close() }), listed = [head, quick, list]
@@ -194,7 +204,7 @@ export function personPanel(compositor, { openBoard, openScene }) {
     sheet.style.setProperty('--covered', Math.max(0, Math.round(sheet.getBoundingClientRect().bottom - v.offsetTop - v.height)) + 'px')
   }
   window.visualViewport?.addEventListener('resize', lift)
-  function show() {
+  function show(preset) {
     back = document.activeElement
     sheet.hidden = false
     document.documentElement.classList.add('person-open')
@@ -202,6 +212,13 @@ export function personPanel(compositor, { openBoard, openScene }) {
     draw()
     lift()
     say('')
+    if (typeof preset === 'string' && Object.hasOwn(QUICK, preset)) {
+      const choice = quick.querySelector('[value="' + preset + '"]')
+      if (choice && !choice.hidden) {
+        chooseLayer(preset)
+        if (!status.classList.contains('bad')) return close()
+      }
+    }
     head.querySelector('button:last-child').focus({ preventScroll: true })
   }
   function close() {

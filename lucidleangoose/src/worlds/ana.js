@@ -45,7 +45,7 @@ export async function anaWorld(canvas, host, q, route, world) {
   const small = media('(pointer: coarse)') || SMALL_TIERS.includes(sharedGovernor().stats().tier)
   const calm = media('(prefers-reduced-motion: reduce)'), site = placeOf(NEEDS[task] ?? keys.get('place')), scene = await site[2]()
   reshape(startShapes()) // the body when the address has no design (shape=)
-  const ana = await createAna({ device, format, frame, asset, make }, { task, walk: keys.get('solver') === 'walk', drill: keys.get('drill'), gpu: ['gpu', 'paths-gpu'].includes(keys.get('solver')), anatomical: ['paths', 'paths-gpu'].includes(keys.get('solver')), light: scene.light, phone: media('(pointer: coarse)'), calm, hairShadow: !small })
+  const ana = await createAna({ device, format, frame, asset, make }, { task, walk: keys.get('solver') === 'walk', drill: keys.get('drill'), gpu: ['gpu', 'paths-gpu'].includes(keys.get('solver')), anatomical: ['paths', 'paths-gpu', 'walk'].includes(keys.get('solver')), light: scene.light, phone: media('(pointer: coarse)'), calm, hairShadow: !small })
   const depthModule = device.createShaderModule({ label: 'Ana · one depth', code: resolveCode })
   const place = await scene.build({ device, asset }, ana)
   // The clothes: the address first, then the choice of the place, then what she wears at the start. They load while the place makes its pipelines.
@@ -93,7 +93,12 @@ export async function anaWorld(canvas, host, q, route, world) {
     if (!d.some(Boolean)) return
     was = was.map((v, i) => v + d[i]); route.onStep?.(d)
   }
-  world.animate((t, dt) => { if (still !== anatomy.clock.paused) { still = !still; ana.state.awake?.(!still) } dt = anatomy.clock.tick(dt); ana.advance(route.slow ? dt / 4 : dt); anatomy.frame(); follow(ana.pivot(route.part), dt) })
+  // Give a linked layer its first frame before the short reach starts.
+  // Holding the simulation clock also keeps the first pose for the tissue solver.
+  let preparing = task === 'bin' && keys.get('panel') === 'person' && keys.has('layer')
+  let tissueReady = false
+  ana.layers.softly.then(() => { tissueReady = true })
+  world.animate((t, dt) => { if (preparing) return; if (still !== anatomy.clock.paused) { still = !still; ana.state.awake?.(!still) } dt = anatomy.clock.tick(dt); ana.advance(route.slow ? dt / 4 : dt); anatomy.frame(); follow(ana.pivot(route.part), dt) })
   route.look = (part) => { route.part = part; was = goal = ana.pivot(part); route.onView?.() }
   route.tasks = TASKS
   // An address with a task that does not exist: say so and correct the address.
@@ -223,6 +228,7 @@ export async function anaWorld(canvas, host, q, route, world) {
     }
     eye = view.eye; spare.picture()
     const shown = layers()
+    if (preparing && !loading && tissueReady) preparing = false
     // The rows of the picture that an open sheet leaves free (ana-controls.js); 0: all. A layer with a picture of its own can reach over the edge.
     const free = shown && person.passes > 1 ? 1 : route.cover?.(width, height) ?? 1, rows = free < 1 ? Math.max(1, Math.ceil(free * height)) : 0
     const only = (pass) => { if (rows) pass.setScissorRect(0, 0, width, rows); return pass }
