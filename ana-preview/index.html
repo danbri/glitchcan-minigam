@@ -22,14 +22,12 @@ nav b{color:#85aaa8}
 i{display:inline-block;width:10px;height:10px;border:solid #91e5d0;border-width:2px 2px 0 0;transform:rotate(45deg);margin:6px}
 a:hover,a:focus-visible{color:#91e5d0;background:#132b31}
 a:focus-visible{outline:2px solid #91e5d0}
-figure{margin:0;display:flex;width:100%;justify-content:center;align-items:center;height:clamp(300px,53vh,540px)}
-img{width:33%;height:100%;object-fit:contain;transition:transform .35s}
-.plate{flex-direction:column;padding:22px 12px;background:radial-gradient(ellipse,#23404a,#0b1f27);border:1px solid #365056;border-radius:10px}
-.plate:hover img:first-child{transform:translateX(-8%)}
-.plate:hover img:last-child{transform:translateX(8%)}
-.plate span{text-align:center;color:#b9cfce;font-size:14px}
+figure{margin:0;width:100%;height:clamp(350px,58vh,630px);background:#887c6e}
+img{width:100%;height:100%;object-fit:cover;display:block}
+.plate{flex-direction:column;padding-bottom:20px;background:#102630;border:1px solid #365056;border-radius:12px;overflow:hidden}
+.plate span{text-align:center;color:#b9cfce;font-size:14px;padding:0 15px}
 footer{font-size:14px}
-@media(max-width:720px){section{display:flex;flex-direction:column;align-items:stretch;gap:26px}figure{height:260px}header{font-size:10px}h2{font-size:27px}p{margin:10px 0 18px}nav a{padding:12px 0}}
+@media(max-width:720px){section{display:flex;flex-direction:column;align-items:stretch;gap:26px}figure{height:auto;aspect-ratio:3/4}header{font-size:10px}h2{font-size:27px}p{margin:10px 0 18px}nav a{padding:12px 0}}
 @media(prefers-reduced-motion:reduce){img{transition:none}}
 </style>
 <main>
@@ -41,20 +39,19 @@ footer{font-size:14px}
 <nav aria-label="Movement trials">
 <a href="studio/#ana?do=pick&amp;solver=paths"><b>01</b><span>Pick an apple</span><i aria-hidden="true"></i></a>
 <a href="studio/#ana?do=dance&amp;solver=paths"><b>02</b><span>Dance</span><i aria-hidden="true"></i></a>
-<a href="studio/#ana?do=bin&amp;solver=paths&amp;panel=person&amp;layer=Muscles"><b>03</b><span>Rummage · live muscles</span><i aria-hidden="true"></i></a>
+<a href="studio/#ana?do=bin&amp;solver=paths"><b>03</b><span>Rummage for an apple core</span><i aria-hidden="true"></i></a>
 <a href="studio/#ana?do=push&amp;solver=walk&amp;drill=run"><b>04</b><span>Run</span><i aria-hidden="true"></i></a>
 <a href="studio/#ana?do=push&amp;solver=walk&amp;drill=box"><b>05</b><span>Box</span><i aria-hidden="true"></i></a>
 <a href="studio/#ana?do=push&amp;solver=walk&amp;drill=fall"><b>06</b><span>Practise falling</span><i aria-hidden="true"></i></a>
 <a href="studio/atlas/"><b>07</b><span>Exploded anatomy · static reference</span><i aria-hidden="true"></i></a>
 </nav>
 </div>
-<a class="plate" href="studio/#ana?do=bin&amp;solver=paths&amp;panel=person&amp;layer=Fat">
-<small>Live anatomy · Rummage</small>
-<figure><img src="studio/atlas/frame.webp" alt="Skeleton"><img src="studio/atlas/organs.webp" alt="Organs"><img src="studio/atlas/muscles.webp" alt="Muscles"></figure>
-<h2>Watch tissue move <i aria-hidden="true"></i></h2>
-<span>Gold shows tissue at rest. Red marks displacement of 10 mm or more. Select Cutaway to see beneath it.</span>
+<a class="plate" href="studio/#ana?do=bin&amp;solver=paths&amp;slow=1">
+<figure><img src="reach.png" alt="Ana reaching into the bin"></figure>
+<h2>Watch in slow motion <i aria-hidden="true"></i></h2>
+<span>Follow the reach at quarter speed and watch how her shirt and sleeves settle.</span>
 </a>
 </section>
-<footer>Use Layers to switch views on the same moving body. Choose Again to repeat a reach. Ana is still learning to grasp the core.</footer>
+<footer>Choose Again to repeat a reach. Use Settings to turn slow motion on or off. Ana is still learning to grasp the core.</footer>
 </main>
 </html>
