@@ -8,8 +8,8 @@ import { chromium } from 'playwright'
 
 const args = process.argv.slice(2), hardware = args.includes('--hardware')
 const [build = 'app', output = 'hand-check', drill = 'hands'] = args.filter(x => !x.startsWith('--'))
-const palm = args.includes('--palm')
-assert.ok(!palm || drill === 'hands', '--palm checks both palm surfaces')
+const palm = args.includes('--palm'), both=args.includes('--both')
+assert.ok(!(palm || both) || drill === 'hands', '--palm checks both palm surfaces')
 const inspecting = drill === 'hands'
 assert.ok(inspecting || ['run', 'box', 'fall'].includes(drill))
 const root = resolve(build), origin = 'https://ana.test'
@@ -85,25 +85,29 @@ try {
   }
   if (inspecting) {
     for (const [pose,name] of ['rest','fist','open','point'].entries()) {
+      const menu=page.locator('select').filter({has:page.locator('option',{hasText:'Fist'})})
+      await menu.selectOption({label:['Relax','Fist','Open','Point'][pose]},{timeout:5000})
       const state=await advance(15,pose)
       const tick=state.tick
-      const prefix=resolve(output,drill+'-'+name+(palm?'-palm':''))
-      writeFileSync(prefix+'.json',JSON.stringify({ adapter, ...state },null,2))
-      for (const side of ['right','left']) {
-        await page.evaluate(([side, palm]) => {
-          const ana = player.world.atlas.ana, s = ana.state.links
-          const o = side==='right' ? 48 : 396, sign = side==='right' ? 1 : -1
-          const mid = [0,1,2].map(i => ana.who.len*(s[o+i]-.078*s[o+4+3*i]))
-          const eye = mid.map((x,i) => x+sign*(palm ? -.476 : .476)*s[o+5+3*i]+(palm ? .155 : -.142)*s[o+3+3*i]+[.08,.05,sign*.08][i])
-          player.controls.target.set(...mid)
-          player.camera.position.set(...eye)
-          player.camera.lookAt(...mid)
-          player.camera.updateMatrixWorld()
-        },[side,palm])
-        await draw()
-        assert.deepEqual(await page.evaluate(() => Array.from(player.world.atlas.ana.state.links)),state.links)
-        await page.screenshot({path: prefix+'-'+side+'.png'})
-        console.log(drill,tick,side,state.status)
+      for(const surface of (both ? [false,true] : [palm])) {
+        const prefix=resolve(output,drill+'-'+name+(surface?'-palm':''))
+        writeFileSync(prefix+'.json',JSON.stringify({ adapter, ...state },null,2))
+        for (const side of ['right','left']) {
+          await page.evaluate(([side, palm]) => {
+            const ana = player.world.atlas.ana, s = ana.state.links
+            const o = side==='right' ? 48 : 396, sign = side==='right' ? 1 : -1
+            const mid = [0,1,2].map(i => ana.who.len*(s[o+i]-.078*s[o+4+3*i]))
+            const eye = mid.map((x,i) => x+sign*(palm ? -.476 : .476)*s[o+5+3*i]+(palm ? .155 : -.142)*s[o+3+3*i]+[.08,.05,sign*.08][i])
+            player.controls.target.set(...mid)
+            player.camera.position.set(...eye)
+            player.camera.lookAt(...mid)
+            player.camera.updateMatrixWorld()
+          },[side,surface])
+          await draw()
+          assert.deepEqual(await page.evaluate(() => Array.from(player.world.atlas.ana.state.links)),state.links)
+          await page.screenshot({path: prefix+'-'+side+'.png'})
+          console.log(drill,tick,side,state.status)
+        }
       }
     }
   } else {

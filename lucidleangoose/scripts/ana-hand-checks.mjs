@@ -30,7 +30,22 @@ export function landmarks(w) {
     const wrist=deg(dot(axis(side?32:3,1),axis(palm,1)))
     const span=mm(tip,pos(ids[0]))
     if(![...local,metacarpal,nail,wrist,span].every(Number.isFinite)) throw Error('Invalid hand frame')
-    return {local,metacarpal,nail,wrist,span}
+    const pads=[2,5,8,11].map(i=>{
+      const b=ids[i]
+      const delta=pos(b).map((x,k)=>x-frames[i].long*axis(b,1)[k]-pos(palm)[k])
+      return 1000*dot(axis(palm,2),delta)*(side?-1:1)
+    })
+    // Signed separation of the rounded thumb pad from the two
+    // opposing fingers. Use the fitted capsule dimensions in metres.
+    const pad=pos(thumb).map((x,k)=>x-(frames[14].long-frames[14].thick)*axis(thumb,1)[k])
+    const gap=Math.min(...ids.slice(0,6).map((b,i)=>{
+      const rel=pos(b).map((x,k)=>x-pad[k])
+      const u=axis(b,1), f=frames[i]
+      const length=f.long-(i%3===2?f.thick:0)
+      const along=Math.min(length,Math.max(0,dot(rel,u)))
+      return 1000*(Math.hypot(...rel.map((x,k)=>x-along*u[k]))-f.thick-frames[14].thick)
+    }))
+    return {local,metacarpal,nail,wrist,span,pads,gap}
   })
 }
 

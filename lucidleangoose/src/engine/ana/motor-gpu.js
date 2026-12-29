@@ -15,6 +15,9 @@ export const motions = ['balance','walk','trail','sprint','rise','dance','box','
 const count = 140
 const words = frameWords, stride = count + 4, memory = 256 - count
 const policy = a => 'array<f32,' + a.length + '>(' + a.map(n => n.toExponential(8)).join(',') + ')'
+// Each hand lists turn, wrist flexion and deviation before its digits.
+// Joint IDs themselves need not be contiguous across actors or fingers.
+const digitAxes = new Set(hands.sides.flatMap(s=>s.joints.slice(3).map(([j])=>j)))
 export const motorWGSL = `
 @group(0) @binding(0) var<storage,read> body:array<f32>;
 @group(0) @binding(1) var<storage,read_write> history:array<f32>;
@@ -31,6 +34,7 @@ const guard=${policy(sports.fall)};
 const punch=${policy(sports.box)};
 const residual=${policy(rise)};
 const hand=array<u32,46>(${hands.sides.flatMap(s=>s.joints.map(j=>j[0]+'u')).join(',')});
+const digit=array<bool,${jointCount}>(${Array.from({length:jointCount},(_,j)=>digitAxes.has(j)).join(',')});
 var<private> b:u32;
 
 var<workgroup> ask:array<f32,${jointCount}>;
@@ -86,7 +90,8 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32){
  let capture=xi+vec2f(-spin.z,spin.x)/(mass*sqrt(9.81*h));
  let outside=capture-pressure(capture,false,0).xy;
  let slipping=length(outside)>.024;
- if(phase==0 && (slipping || (go && t>=max(.6,out[144])))){
+ let supported=load(1-u32(out[145]))>.1*mass*9.81;
+ if(phase==0 && (slipping || (go && supported && t>=max(.6,out[144])))){
    n=u32(out[145]);
    if(slipping){n=select(1u,0u,capture.y>mid.y);}
    phase=1;clock=0.;out[142]=f32(n);out[145]=f32(1-n);
@@ -114,10 +119,20 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32){
  if(phase==2){
    if(load(n)<12. && f.y>.086+surface(f.x)){out[152]=1.;}
    if((out[152]>0. && clock>.6*duration && load(n)>30.) || clock>duration+.25){
-     if(out[152]>0. && load(n)>30.){out[153]+=1.;}
+     out[162]=0.;
      phase=3;clock=0.;
    }
- }else if(phase==3 && clock>.065){phase=0;clock=0.;}
+ }else if(phase==3){
+   // A toe strike can briefly register as contact while the foot
+   // is still swinging. Confirm the transfer using the normal impulse
+   // in the landing interval. Limit the contribution of impact spikes.
+   let weight=mass*9.81;
+   out[162]+=dt*clamp(load(n)/weight,0.,1.);
+   if(clock>.065){
+     if(out[152]>0. && out[162]>.1*clock && load(n)>30.){out[153]+=1.;}
+     phase=0;clock=0.;
+   }
+ }
  out[141]=f32(phase);out[143]=clock;
  let swing=phase==2;
  var aim=mid+vec2f(0.,shift);
@@ -286,22 +301,25 @@ fn digits(mode:u32,t:f32,down:bool){
      let j=base+3+d*4;
      let curl=select(select(.24+.045*f32(d),.025,open),1.,fist || (pose==3 && d>0));
      let m=hand[j];let p=hand[j+2];let e=hand[j+3];let s=hand[j+1];
-     ask[m]=servo(m,1.18*curl,1.15,.023);
+     let wrap=smoothstep(.5,1.,curl);
+     ask[m]=servo(m,(1.18+.25*wrap)*curl,1.15,.023);
      // As MCP flexion tightens the collateral ligaments, draw the
      // digits together. Fade the request to fan out until extension.
      let folded=smoothstep(.4,1.2,q(m));
-     let closing=max(folded,smoothstep(.5,1.,curl));
+     let closing=max(folded,wrap);
      ask[s]=servo(s,select(0.,(.22-.16*f32(d))*(1.-folded),open),mix(.38,2.,closing),.02);
-     ask[p]=servo(p,1.53*curl,.76,.013);
-     ask[e]=servo(e,.87*curl,.27,.005);
+     ask[p]=servo(p,(1.53+.26*wrap)*curl,.76,.013);
+     ask[e]=servo(e,(.87+.18*wrap)*curl,.27,.005);
    }
    // Keep the saddle joint inside its working range. Let the fingers
    // close before recruiting thumb opposition over the index finger.
    let oppose=select(0.,smoothstep(.45,1.12,flex),fist);
    let rest=array<f32,4>(.21,-.14,.18,.21);
    let spread=array<f32,4>(.16,-.035,.10,.08);
-   let closed=array<f32,4>(.40,.07,.59,.53);
-   let gain=array<f32,4>(2.,2.,1.,1.1);
+   // Move the first metacarpal out of the path of the closing
+   // fingers. Flexing the tip alone drives it into the index.
+   let closed=array<f32,4>(.20,.35,.71,.94);
+   let gain=array<f32,4>(2.,2.+3.*oppose,1.,1.1);
    for(var d=0u;d<4;d++){
      let j=hand[base+19+d];
      let demand=mix(select(rest[d],spread[d],open),closed[d],oppose);
@@ -446,12 +464,11 @@ fn control(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) l
    digits(mode,t,down);
    for(var j=0u;j<${jointCount};j++){
      let m=180+j;
-     // The thumb has low inertia. A second long delay between tendon
+     // The digits have low inertia. A second long delay between tendon
      // feedback and recruitment excited a sustained limit cycle at rest.
      // Keep the full 25/50 ms physiological activation response below
      // the request filter. The controller still only sends excitations.
-     let thumbJoint=j==hand[19] || (j>=hand[20] && j<=hand[22]) || (j>=hand[42] && j<=hand[45]);
-     let tau=select(.023,.002,thumbJoint);
+     let tau=select(.023,.002,digit[j]);
      out[m]+=dt/(tau+dt)*(ask[j]-out[m]);
      ask[j]=out[m];
    }

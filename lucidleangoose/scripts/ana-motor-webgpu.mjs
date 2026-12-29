@@ -233,19 +233,19 @@ try {
           if(t%120===116) frames.poses.push(Array.from(new Float32Array(w.memory.buffer,w.ana_tick(0)+512*4,49*12)))
           if(mode==='hands' && t%120>=60){
             const pair=landmarks(w)
-            hold[Math.floor(t/120)].push(pair.map(s=>s.local[2]))
+            hold[Math.floor(t/120)].push(pair.flatMap(s=>[s.local[2],...s.pads]))
             if(t%120===116) shapes.push(pair)
           }
           if(mode==='hands' && t%120===116) sample.push(joints.map(js=>js.map(j=>Math.round(f[128+j*12]*180/Math.PI))))
         }
       }
       // A single snapshot may hide a limit cycle. Measure the distance
-      // of the thumb tip from its own moving palm over the last 250 ms.
-      const variation=hold.map(rows=>[0,1].map(i=>{
+      // of every distal pad from its own moving palm over the last 250 ms.
+      const variation=hold.map(rows=>rows[0].map((_,i)=>{
         const mean=rows.reduce((a,p)=>a+p[i],0)/rows.length
         return Math.sqrt(rows.reduce((a,p)=>a+(p[i]-mean)**2,0)/rows.length)
       }))
-      if(!variation.flat().every(x=>x<3)) throw Error('Thumb instability in mm '+JSON.stringify(variation))
+      if(!variation.flat().every(x=>x<3)) throw Error('Digit instability in mm '+JSON.stringify(variation))
       if(tilt.some(({peak,drive},i)=>Math.abs(peak)<1 || Math.abs(drive)<.05 ||
         Math.sign(peak)!==(i?1:-1) || peak*drive>=0))
         throw Error('Missing bilateral neck response '+JSON.stringify(tilt))
@@ -260,6 +260,17 @@ try {
         for(let j=3;j<19;j+=4){
           if(fist[j]+fist[j+2]-open[j]-open[j+2]<45) throw Error('Finger did not flex on side '+side+' at '+j)
         }
+        // Pad endpoints projected onto the palm normal, in mm. Reject
+        // both a loose hook and an endpoint driven into the palm plane.
+        // This is a geometric bound, not a contact force measurement.
+        const pads=shapes[1][side].pads
+        if(!pads.every(z=>z>=-42 && z<=-16))
+          throw Error('Incomplete or penetrating closure on side '+side+' '+pads)
+        // The thumb must fold across the index/middle rays and
+        // finish near their surfaces. Allow a few mm for compliance.
+        const {gap,local}=shapes[1][side]
+        if(!(gap>=-5 && gap<=8 && Math.abs(local[0])<18 && local[1]>-108))
+          throw Error('Thumb not opposed on side '+side+' '+JSON.stringify(shapes[1][side]))
         if(point[3]+point[5]+30>point[11]+point[13]) throw Error('Index failed to separate on side '+side)
       }
       if(faults.length) throw Error(faults.join(' / '))
