@@ -59,33 +59,46 @@ This also gives a correct side cut to the bones of the left arm and leg, which a
 **The neck bones.** In the general model that is fitted to her, C5 to C7 stood 2 to 3 cm in front of T1 (measured): no room for larynx and windpipe. `BACK` in `neck-back.js` moves C3 to C7 back by 3, 9.5, 14.5, 20 and 24 mm at drawing time. The file of the bones did not change. The better repair is a new fit of the neck.
 
 ## Numbers (measured in Node with `scripts/voice-muscles/check.mjs`, 29 December)
-Limits, in mm, for 99 % of all points: bone 1.5, teeth 1.5, skin 1; tongue volume 15 %. All 17 sounds are inside them. The first two and last two rings of each body are not in the bone number, because a root is in the bone on purpose. A negative number is on the correct side.
+Limits, in mm, for 99 % of all points: bone 1.5, teeth 1.5, skin 1; tongue volume 15 %. All 17 sounds are inside them. Only the end of a body that is fixed in bone (`ROOT` in the check) is not in the bone number. A negative number is on the correct side.
 
 | sound | in bone | in teeth | tongue volume | tip to roof | back to hard roof | tongue to soft palate | gap of the folds |
 |---|---|---|---|---|---|---|---|
-| breathing | 1.46 | -2.32 | 34 cm3 | 3.0+ | 2.9 | 4.7 | see below |
-| AA | 1.02 | -2.25 | -7 % | 3.0+ | 3.0+ | 17.4 | 0.1 |
-| IY | 0.90 | -2.52 | -13 % | 2.9 | 0.8 | 5.8 | 0.1 |
-| UW | 1.33 | -2.51 | -10 % | 3.0+ | 2.8 | 5.1 | 0.1 |
-| S | 0.04 | -2.90 | -4 % | 1.9 | 2.7 | 9.0 | 0.3 |
-| T | 0.00 | -3.26 | -3 % | 0.9 | 3.0+ | 9.4 | 0.1 |
-| K | 1.02 | -3.08 | -5 % | 3.0+ | -0.6 | 0.7 | 0.1 |
-| L | -0.05 | -3.94 | -12 % | 1.0 | 3.0+ | 13.1 | 0.1 |
-| M | 1.47 | -2.28 | 0 % | 3.0+ | 3.0+ | 4.9 | 0.1 |
+| breathing | -0.47 | -3.27 | 32 cm3 | 3.0+ | 2.9 | 4.7 | see below |
+| AA | 0.03 | -2.44 | -5 % | 3.0+ | 3.0+ | 17.5 | 0.1 |
+| IY | -0.22 | -2.91 | -13 % | 2.9 | 0.9 | 5.8 | 0.1 |
+| UW | -0.24 | -3.61 | -9 % | 3.0+ | 2.9 | 5.1 | 0.1 |
+| S | -0.35 | -3.24 | -5 % | 2.0 | 2.9 | 9.1 | 0.3 |
+| T | -0.39 | -3.54 | -4 % | 1.1 | 3.0+ | 9.4 | 0.1 |
+| K | -0.22 | -4.11 | -2 % | 3.0+ | -0.6 | 1.5 | 0.1 |
+| L | -0.40 | -4.10 | -14 % | 1.3 | 3.0+ | 13.1 | 0.1 |
+| M | -0.42 | -3.19 | 0 % | 3.0+ | 3.0+ | 4.9 | 0.1 |
 
-- Lengths in mm. "3.0+": the stored distance to bone ends at 3 mm. The largest single points in bone are 2.8 to 3 mm (roots of muscles and the edge of the soft palate at the hard palate). They cannot be seen.
+- Lengths in mm. "3.0+": the stored distance to bone ends at 3 mm. The largest single points in bone are 1.4 to 1.6 mm.
 - The gap of the folds is the smallest one, near the front end where they join. At 8 % of their length: 6.4 mm in breathing, 4.9 mm without voice, 0.6 mm with voice.
-- The tongue keeps its volume to 13 %. A real tongue keeps it almost exactly (read: general knowledge). So the form is not a solid that is pushed.
-- Pitch from 75 to 170 Hz (AA): folds 14.8 to 17.0 mm long, larynx 5.7 mm higher. Both are set by our rules, not found.
+- The tongue keeps its volume to 14 %. A real tongue keeps it almost exactly (read: general knowledge). So the form is not a solid that is pushed.
+- Pitch from 75 to 170 Hz (AA): folds 14.8 to 17.0 mm long, larynx 5.6 mm higher. Both are set by our rules, not found.
 
 **Time for each picture** (`ana-voice-muscles-live.mjs --times`, view Voice, software WebGPU at half scale, 12 pictures with and 12 without in turns, median; other programs used the machine): page 12.4 ms with and 9.0 ms without; until the software GPU has drawn it 7,613 ms and 7,134 ms (+6.7 %). Forms for one picture: 0.4 ms. This says nothing about a phone.
 
 ## Known faults
 - In M the muscles of the lips come near each other, but a small gap stays. The skin of the lips, which closes it, is hidden in this view.
-- The tip is at the correct place for T, but in S the smallest gap is 1.9 mm; a real S has about 1 mm (general knowledge).
+- The tip is at the correct place for T, but in S the smallest gap is 2.0 mm; a real S has about 1 mm (general knowledge).
 - The windpipe comes through the back of the sternohyoid (older model) in two short places: some rings are seen in the cut muscle below the larynx.
 - The neck of Ana bends to her right on its way down, so in the front view the windpipe is not in the middle of the picture.
 - The pharynx has no wall and no constrictor muscles. The digastric has no pulley, and its two bellies are one body.
 - In the side view the lips and the neck muscles of the older model are cut flat, without a fresh cut face of flesh inside.
 - The neck bones have a step at C7 to T1 after the shift.
 - A person who knows anatomy has not judged the forms.
+
+## Check by a second reader, 29 December
+Repaired:
+- **Tip of the tongue in the jaw bone.** At rest and in most vowels about the first centimetre of the tongue was up to 2.7 mm inside the jaw bone behind the lower teeth. The check did not count these rings, because it left out the ends of all bodies. The postures with a low tip now begin behind the gum, and the check counts the tip.
+- **TH.** The tongue went through the lower front teeth (105 points of its surface). The number for teeth is a distance without a sign and did not show it. The tip now goes over the edge of the teeth, and the check has a test for it.
+- **Arytenoids in the neck.** At 170 Hz the larynx went straight up, and the arytenoid cartilages went 3 mm into C4. The larynx now goes up along the front of the neck bones, and C4 is drawn 9.5 mm back in place of 7. The check now covers the neck bones at 75, 130 and 170 Hz: at most 1 mm for any point (measured 0.7).
+- **Styloid process.** Her skull has none (the source has no such spike), so styloglossus and stylohyoid began 9 mm from the bone, in the air. We added a simple one of our own, with the layer Joints.
+- **Digastric.** The rear end was 5 mm from the mastoid process and its belly touched the first neck bone. Now it is on the bone.
+- **Roots.** The mylohyoid began up to 4.3 mm deep in the jaw, now about 2 mm; the soft palate was up to 3.1 mm in the side of the hard palate, now 2.4 at its root.
+
+Not repaired: about 10 to 45 % of the points of larynx, sternothyroid and cricothyroid are inside the neck muscles of the older model (measured on a grid of 2 mm, so too high a number). The older model filled this space. A new fit of the neck is necessary.
+
+Movement in two spoken sentences (measured, 60 pictures a second): the tip of the form follows the tip of the voice 17 ms later, the back and the soft palate 33 ms later. In M, N and NG the soft palate goes down only to 0.4 to 0.6 of its way, because the voice gives such a number.

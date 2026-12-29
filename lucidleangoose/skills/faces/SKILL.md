@@ -85,6 +85,8 @@ Files, rules and numbers: `docs/voice-muscles-20261229.md` in the root of the re
 - The middle of the neck is not the middle of the head: it goes 13 mm to her right down to the root of the neck (`middleAt`). The skin is the measure, not the bones.
 - A layer cut on a body that a ray finds (skull, bones) must begin the ray at the plane. If only the first hit is thrown away, the far half is absent too. The clear near side is a second drawing (`ghost`).
 - M, P, B, F, V and H have no tongue of their own: the neighbours give it. A held sound without a neighbour shows the tongue at rest.
+- **A check of muscles must look at each muscle, at both ends, and at the tips.** The first checks took 99 % of all points together and left out the ends of every body. So these faults passed: the temporalis ended 15 mm above the jaw, the tip of the tongue was in the jaw bone, TH went through the front teeth, and a high pitch put the arytenoids into C4. `ON_BONE`, `MORE` and `ROOT` in the two `check.mjs` files name each exception.
+- A distance to stored points (`tooth()`) has no inside. Do not use it alone to show that nothing is in a tooth.
 
 ## Ana at 33 (direction of the owner, 23 December 2026)
 

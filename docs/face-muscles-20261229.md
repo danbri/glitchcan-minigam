@@ -45,13 +45,13 @@ Distance in mm at the 99th percentile of all points; negative is on the correct 
 
 | face | jaw, rad | out of the skin | into the mouth lining | into skull or jaw | into teeth | into the eye |
 |---|---|---|---|---|---|---|
-| rest | 0.000 | -0.14 | -1.37 | -0.15 | -3.25 | -1.35 |
-| wide open | 0.300 | -0.25 | -0.82 | -0.01 | -3.09 | -1.59 |
-| M | 0.000 | 0.23 | 0.39 | -0.15 | -1.59 | -1.35 |
-| UW | 0.060 | -0.07 | -1.61 | -0.14 | -2.93 | -1.42 |
-| smile | 0.000 | 0.01 | -1.31 | -0.15 | -2.89 | -1.31 |
+| rest | 0.000 | -0.40 | -1.23 | -0.15 | -3.19 | -1.33 |
+| wide open | 0.300 | -0.41 | -0.51 | -0.01 | -3.02 | -1.54 |
+| M | 0.000 | 0.19 | 0.52 | -0.15 | -1.54 | -1.33 |
+| UW | 0.060 | -0.24 | -1.49 | -0.14 | -2.88 | -1.39 |
+| smile | 0.000 | -0.18 | -1.13 | -0.15 | -2.84 | -1.27 |
 
-These are limits for 99 % of the points, not for all. The largest single values: skin 3.86 mm (inner side of the pressed lips in M), bone 1.76 mm (wide open), and a few points of the first row of the floor of the mouth that start 3 mm or more in the left jaw bone (not visible), mouth lining 7.6 mm (mentalis in M, behind the lip),
+These are limits for 99 % of the points, not for all. Since the check of 29 December (below) each muscle must be inside them, not only all muscles together; the exceptions are named in `MORE` of `check.mjs`. The largest single values: skin 3.86 mm (inner side of the pressed lips in M), bone 1.76 mm (wide open), and a few points of the first row of the floor of the mouth that start 3 mm or more in the left jaw bone (not visible), mouth lining 7.6 mm (mentalis in M, behind the lip),
 teeth 0.1 mm (M), eye none. The bodies are drawn without the skin, so a point outside the skin cannot be seen through it.
 
 Length along the fibres, mm, and activation:
@@ -63,7 +63,7 @@ Length along the fibres, mm, and activation:
 | ring of the mouth, outer | 67.1 (20 %) | UW 61.4 (100 %) |
 | ring of the mouth, inner | 54.9 (3 %) | M 50.6 (100 %) |
 | masseter | 69.3 | wide open 77.5 (gets longer, at rest) |
-| temporalis | 98.6 | wide open 110.5 (gets longer, at rest) |
+| temporalis | 115.3 | wide open 128.1 (gets longer, at rest) |
 
 ## Time for each picture (measured in this container, software WebGPU, other programs running; it says nothing about a phone)
 `node scripts/ana-face-muscles-live.mjs <site> <pictures> --times`, 780 x 1688 at half scale, 10 pictures each, in turns, median: page 7.2 ms with and 6.5 ms without the bodies of the face; until the software GPU has drawn it
@@ -75,3 +75,11 @@ With the layer hidden the file (290 kB) is not loaded, no buffer is made and not
 - A thin white line shows between the eyeball and the lower lid ring, and a line in the middle of the lips where the two halves meet.
 - No tongue: with the mouth wide open the back of the mouth is empty.
 - The posterior belly of the digastric and the ear muscles are absent.
+
+## Check by a second reader, 29 December
+Found with an own measurement of the distance from each end of a muscle to its bone, and repaired:
+- **Temporalis.** Its tendon ended 13 to 18 mm above the jaw bone, in the air. Now it goes inside the cheek bone to the coronoid process (0.3 to 1.2 mm from the bone).
+- **Nasalis.** Its origin was 3 to 7 mm from the bone, inside the wing of the nose. Now it is on the maxilla (0.2 to 0.6 mm).
+- `check.mjs` took 99 % of all 24,000 points together. So one bad muscle was lost among the good ones, and no check looked at the attachments. Now each muscle has its limit, and 18 attachments (each side) must be on the bone: at most 1.5 mm for the nearest point of the end. The old file fails this check.
+- The number for teeth is the distance to points on the tooth. It has no sign: a point deep in a tooth is not found. The surface of a muscle that goes through a tooth is found where it crosses.
+- Not repaired: the ring of the lips stands up to 3 mm outside the skin line at the edge of the lips, and the lid ring 1.5 mm. The skin turns in there, so the sign is not certain. The skin is hidden in this view.
