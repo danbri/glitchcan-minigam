@@ -25,3 +25,4 @@ pub mod orchard; // one apple on a branch (docs/people-body/orchard-pick.md)
 pub mod motor;
 pub mod terrain;
 #[cfg(feature = "hands")] pub mod trail;
+#[cfg(feature = "hands")] pub mod rise;

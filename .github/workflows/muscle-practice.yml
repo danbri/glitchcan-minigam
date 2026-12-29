@@ -11,7 +11,7 @@ on:
         description: what to practise
         type: choice
         required: true
-        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, ana-final, ana-final-old, orchard-script, orchard-teacher, ana-place, ana-place-test, soft-end, orchard-practice, orchard-stage, orchard-final, ana-eyes-lessons, ana-eyes-parts, ana-eyes-size, ana-state, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, people-inner, inner-try, wrist-try, effort-try, pose-try, ana-long, ana-full, reflex-felt, dance, dance-parts, tongue, tongue-script, tongue-exam, ana-hands, hands-try, ana-slip, ana-sprint, ana-trail, ana-circuit, ana-flow, ana-paced, ana-react, ana-recover, ana-loop]
+        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, ana-final, ana-final-old, orchard-script, orchard-teacher, ana-place, ana-place-test, soft-end, orchard-practice, orchard-stage, orchard-final, ana-eyes-lessons, ana-eyes-parts, ana-eyes-size, ana-state, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, people-inner, inner-try, wrist-try, effort-try, pose-try, ana-long, ana-full, reflex-felt, dance, dance-parts, tongue, tongue-script, tongue-exam, ana-hands, hands-try, ana-slip, ana-rise, ana-sprint, ana-trail, ana-circuit, ana-flow, ana-paced, ana-react, ana-recover, ana-loop]
       previous: {description: 'Previous ana-loop run ID (0 to start from the recovery study)', default: '0'}
       minutes: {description: 'minutes for each seed (1-330)', required: true, default: '30'}
       seeds: {description: 'number of seeds (1-16)', required: true, default: '4'}
@@ -34,6 +34,9 @@ jobs:
           [[ "$SEEDS" =~ ^[1-9][0-9]?$ ]] && (( SEEDS <= 16 ))
           if [[ "${{ inputs.job == 'ana-slip' }}" == true ]]; then
             (( SEEDS <= 14 && SEEDS % 2 == 0 && MINUTES <= 120 )) || exit 1
+          fi
+          if [[ "${{ inputs.job == 'ana-rise' }}" == true ]]; then
+            (( SEEDS <= 12 && MINUTES <= 120 )) || exit 1
           fi
           if [[ "${{ inputs.job == 'ana-sprint' || inputs.job == 'ana-trail' || inputs.job == 'ana-circuit' || inputs.job == 'ana-flow' || inputs.job == 'ana-paced' || inputs.job == 'ana-react' || inputs.job == 'ana-recover' || inputs.job == 'ana-loop' }}" == true ]]; then
             (( SEEDS <= 14 && MINUTES <= 60 )) || exit 1
@@ -70,10 +73,10 @@ jobs:
     env: {JOB: '${{ inputs.job }}', MINUTES: '${{ inputs.minutes }}', SEED: '${{ matrix.seed }}', RUSTFLAGS: '-C target-cpu=native'}
     steps:
       - uses: actions/checkout@v4
-        if: inputs.job != 'ana-loop' && inputs.job != 'ana-flow' && inputs.job != 'ana-sprint' && inputs.job != 'ana-trail' && inputs.job != 'ana-circuit'
+        if: inputs.job != 'ana-rise' && inputs.job != 'ana-loop' && inputs.job != 'ana-flow' && inputs.job != 'ana-sprint' && inputs.job != 'ana-trail' && inputs.job != 'ana-circuit'
         with: {sparse-checkout: lucidleangoose, persist-credentials: false}
       - uses: actions/checkout@v4
-        if: inputs.job == 'ana-loop' || inputs.job == 'ana-flow' || inputs.job == 'ana-sprint' || inputs.job == 'ana-trail' || inputs.job == 'ana-circuit'
+        if: inputs.job == 'ana-rise' || inputs.job == 'ana-loop' || inputs.job == 'ana-flow' || inputs.job == 'ana-sprint' || inputs.job == 'ana-trail' || inputs.job == 'ana-circuit'
         with:
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -87,6 +90,7 @@ jobs:
             /lucidleangoose/src/engine/ana/walk.json
             /lucidleangoose/src/engine/ana/trail.json
             /lucidleangoose/src/engine/ana/sprint.json
+            /lucidleangoose/src/engine/ana/rise.json
             /lucidleangoose/src/engine/ana/sports.json
             /lucidleangoose/src/engine/ana/paced.json
             /lucidleangoose/docs/people-body/rummage/checkpoints/ana-fingers-contact.pi
@@ -107,11 +111,11 @@ jobs:
           case "$JOB" in
             # Cargo scans the Git index for build script inputs. An incomplete
             # index breaks that scan with some runner versions of Cargo.
-            ana-loop|ana-flow|ana-circuit|ana-trail|ana-sprint) cp -R lucidleangoose "$RUNNER_TEMP/ana"; cd "$RUNNER_TEMP/ana/rummage" ;;
+            ana-loop|ana-flow|ana-circuit|ana-trail|ana-sprint|ana-rise) cp -R lucidleangoose "$RUNNER_TEMP/ana"; cd "$RUNNER_TEMP/ana/rummage" ;;
             tongue|tongue-script|tongue-exam) cd lucidleangoose/tonguegym ;;
             *) cd lucidleangoose/rummage ;;
           esac
-          if [[ "$JOB" != ana-slip && "$JOB" != ana-sprint && "$JOB" != ana-trail && "$JOB" != ana-circuit && "$JOB" != ana-flow && "$JOB" != ana-paced && "$JOB" != ana-react && "$JOB" != ana-recover && "$JOB" != ana-loop ]]; then cargo build --release --bins 2>&1 | tail -3; fi
+          if [[ "$JOB" != ana-slip && "$JOB" != ana-rise && "$JOB" != ana-sprint && "$JOB" != ana-trail && "$JOB" != ana-circuit && "$JOB" != ana-flow && "$JOB" != ana-paced && "$JOB" != ana-react && "$JOB" != ana-recover && "$JOB" != ana-loop ]]; then cargo build --release --bins 2>&1 | tail -3; fi
           { echo "job $JOB seed $SEED minutes $MINUTES commit $GITHUB_SHA"; nproc; grep -m1 'model name' /proc/cpuinfo; } | tee "$out/log.txt"
           start=../docs/people-body/rummage/checkpoints/ana-start
           case "$JOB" in
@@ -141,6 +145,10 @@ jobs:
               timeout "${MINUTES}m" ./target/release/react3 train 18 "$((200000 + 1000 * SEED))" ../src/engine/ana/react.json > "$out/policy.json"
               ./target/release/react3 "$out/policy.json" 32 221000 > "$out/paired.txt"
               awk '$4==0 {n++; fall+=$12; reach+=$8; cost+=$5; fast+=($7<=60)} END {if(n!=64)exit 1;print "within 250 ms",fast,"falls",fall,"reach",reach/n,"loss",cost/n}' "$out/paired.txt" ;;
+            ana-rise)
+              unset RUSTFLAGS
+              cargo build --locked --release --features hands --bin rise3
+              ./target/release/rise3 train ../src/engine/ana/rise.json "$out" "$SEED" "$((60 * MINUTES))" ;;
             ana-sprint|ana-trail)
               unset RUSTFLAGS
               cargo build --locked --release --features hands --bin trail3

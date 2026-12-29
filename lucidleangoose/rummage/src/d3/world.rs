@@ -176,7 +176,11 @@ impl Sim {
     /// Posture and balance reflex. It uses joint angles and speeds, the tilt and turning rate of the pelvis, and the known weight of a
     /// nominal body. It asks the legs for the ground force that returns the mass centre over the feet, inside the soles.
     pub fn balance(&self) -> [f64; NJ] {
-        if let Some(f) = &self.tumble { return self.protect(f); }
+        if let Some(f) = &self.tumble {
+            #[cfg(feature="hands")]
+            if let Some(r) = self.motor.recovery.as_ref().filter(|r| r.active()) {return r.effort(self);}
+            return self.protect(f);
+        }
         let p = &self.reflex.p; let k = &self.kin; let md = &*self.model; let mut t = [0.0; NJ]; let o = self.x;
         for d in 6..ND { let c = &k.comp[md.hinges[d - 6].body]; t[d - 6] = -k.s[d].dot(Sf { n: cross(c.c, [0.0, -G, 0.0]), f: [0.0, -G * c.m, 0.0] }); }
         let mid = self.mid_feet(); let feet = [self.place(RFOOT, [0.0, -FLOOR, 0.0]), self.place(LFOOT, [0.0, -FLOOR, 0.0])]; let h = (k.com[1] - mid[1]).max(0.4);

@@ -46,3 +46,7 @@ required-features = ["hands"]
 [[bin]]
 name = "trail3"
 required-features = ["hands"]
+
+[[bin]]
+name = "rise3"
+required-features = ["hands"]

@@ -9,6 +9,7 @@ pub const START: Weights = [
 
 #[derive(Clone)]
 pub struct Motor {
+    #[cfg(feature="hands")] pub recovery: Option<Box<super::rise::Recovery>>,
     pub tick: usize,
     pub highlight: bool,
     pub copy: [f64; NJ],
@@ -18,6 +19,7 @@ pub struct Motor {
 impl Default for Motor {
     fn default() -> Self {
         Self {
+            #[cfg(feature="hands")] recovery: None,
             tick: 0,
             highlight: false,
             copy: [0.; NJ],
