@@ -245,7 +245,7 @@ The first fault that a listener hears, and the smallest next step, come from the
 - *Likeness* of `airhigh` to the nearest of ten readers (ljm), my 40 texts: 0.25 0.32 0.13, upper end 0.26 0.33 0.15; with the 64 texts: 0.23 0.31 0.11, upper end 0.32.
 - *Other persons:* `present`, `lower`, `higher`, `woman`, `away`, four choices of the folds, three pairs of rate and pitch, four texts: 240 sounds equal between the engine of `people-live-5` and of `people-live-6`.
 - *Work of the audio thread*, final engine, least of 9 runs: `air` 165, `airhigh` 172 ms for 1 s (+4 %); `present` 181, `presenthigh` 190 (+5 %). So less than section 8 says. A processor 5 times slower than this one cannot keep up with any of these persons, old or new (I).
-SLOWLINE
+- *Live page with a slower main thread* (`people-live-6`, a text of 17 s, `data/check/slow.txt`): no wait at 4 times slower; at 6 and 10 times slower `air` and `airhigh` wait for the same time (2 and 14 s; 1.5 and 15 s), `present` too. Chromium does not slow the audio thread.
 
 **Wrong or incomplete:**
 1. **The teachers were the only goal for single sounds, and they are not like real readers.** I took ten readers of HiFi-TTS (44.1 kHz; 6 women, 4 men), let our voice say their sentences (151 and 111), and laid both sounds on each other (`scripts/check/real.py`; error of the borders in a test with af_heart: 8 ms). Level against the own vowels, dB: ours (middle of the readers; lowest to highest):

@@ -1,0 +1,5 @@
+air 1 times slower: 16.7 s, 4 times slower: 16.7 s, 6 times slower: 18.8 s, 10 times slower: 30.9 s
+airhigh 1 times slower: 16.7 s, 4 times slower: 16.7 s, 6 times slower: 18.2 s, 10 times slower: 31.7 s
+present 1 times slower: 18.0 s, 4 times slower: 18.0 s, 6 times slower: 19.3 s, 10 times slower: 33.2 s
+presenthigh 1 times slower: 18.0 s, 4 times slower: 18.0 s, 6 times slower: 18.0 s, 10 times slower: 33.8 s
+errors 0
