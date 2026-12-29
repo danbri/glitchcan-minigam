@@ -1,4 +1,4 @@
-// The head of Ana from distance functions in #ana, beside the mesh, on the built app: node scripts/ana-head-browser.mjs
+// The head of Ana from distance functions in #ana, with and without the legacy form flag, on the built app: node scripts/ana-head-browser.mjs
 // SITE_ROOT=<dist>, CHROMIUM=<path>, CAPTURE=<folder for pictures>, SCALE=<of the picture, 0.5>, TURNS=<yaw angles from her front, -0.4,0.6,1.5>, FACE=<JSON of muscle activations>.
 // The picture layer node asks for it (skin, operation form). Times are of the software GPU of this machine.
 import assert from 'node:assert/strict'
@@ -35,15 +35,15 @@ try {
     delete out.url; return out
   }
   const turns = (process.env.TURNS || '-0.4,0.6,1.5').split(',').map(Number), times = {}
-  for (const form of ['mesh', 'analytic']) {
+  for (const form of ['default', 'analytic']) {
     await page.evaluate(async (on) => { const c = window.lucidGoose.compositor; c.setPart('ana', 'skin', 'light', on ? null : { front: 0.01 }); c.setPart('ana', 'skin', 'form', on ? { analytic: 1 } : null); player.last = null; player.stillFrame = null; player.frame(performance.now()); await player.world.atlas.layersReady() }, form === 'analytic')
     assert.equal(await page.evaluate(() => player.world.atlas.stats.layersError ?? null), null)
-    assert.equal(await page.evaluate(() => player.world.atlas.ana.skinForm), form)
+    assert.equal(await page.evaluate(() => player.world.atlas.ana.skinForm), 'analytic')
     for (const [i, t] of turns.entries()) times[form + ' ' + t] = await shot(t, form + '-' + i)
   }
   const head = await page.evaluate(() => { const { numbers, bytes } = player.world.atlas.ana.analytic; return { numbers, bytes } })
   // The number of field values of each ray, from the picture of the steps (red is steps / 64).
-  await page.evaluate(async () => { const r = player.world.atlas; window.lucidGoose.compositor.setPart('ana', 'skin', 'form', null); player.last = null; player.stillFrame = null; player.frame(performance.now()); await r.layersReady(); await r.ana.skinFrom('analytic'); r.ana.analytic.look({ steps: true }); r.ana.layers.set('hair', 0) })
+  await page.evaluate(async () => { const r = player.world.atlas; window.lucidGoose.compositor.setPart('ana', 'skin', 'form', null); player.last = null; player.stillFrame = null; player.frame(performance.now()); await r.layersReady(); if (r.ana.skinForm !== 'analytic') throw Error('Head changed on reset'); r.ana.analytic.look({ steps: true }); r.ana.layers.set('hair', 0) })
   await shot(turns[0], 'steps')
   head.steps = await page.evaluate(() => { const c = player.outputCanvas, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, n = []; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] + d[i + 2] - 255) < 3 && Math.abs(d[i + 1] - 255 + Math.abs(2 * d[i] - 255)) < 4) n.push(d[i] / 255 * 64); n.sort((a, b) => a - b); return { rays: n.length, mean: +(n.reduce((a, b) => a + b, 0) / n.length).toFixed(1), p95: Math.round(n[Math.floor(n.length * 0.95)]) } })
   console.log('Lids', JSON.stringify(await page.evaluate(() => window.lids)))

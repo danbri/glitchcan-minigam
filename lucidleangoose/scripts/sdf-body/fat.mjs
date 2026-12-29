@@ -7,7 +7,7 @@ import { openField } from '../layers/muscle-shape.mjs'
 import { fleshOf } from '../layers/flesh.mjs'
 const { min, max, abs, floor, hypot, round } = Math, XYZ = [0, 1, 2], here = (f) => new URL('../../public/characters/' + f, import.meta.url)
 const STEP = 0.2, SKIN = 2, LEAST = 2.6, MOST = 45 // mm: unit of the array, thickness of the skin itself, least and greatest depth of the inner side of the fat
-const file = here('ana-skin.bin'), b = gunzipSync(readFileSync(file)), size = b.readUInt32LE(4), head = JSON.parse(b.subarray(8, 8 + size)), types = { Float32Array, Uint16Array, Int8Array, Uint8Array }
+const file = process.env.ANA_SKIN ?? here('ana-skin.bin'), b = gunzipSync(readFileSync(file)), size = b.readUInt32LE(4), head = JSON.parse(b.subarray(8, 8 + size)), types = { Float32Array, Uint16Array, Int8Array, Uint8Array }
 const get = (k) => { const [at, n, t] = head.arrays[k], T = types[t]; return new T(b.buffer.slice(b.byteOffset + 8 + size + at, b.byteOffset + 8 + size + at + n * T.BYTES_PER_ELEMENT)) }
 const points = get('points'), cage = get('cage'), n = points.length / 12, P = Array.from({ length: n }, (_, i) => Array.from(points.subarray(12 * i, 12 * i + 3), (v) => v / 1000)), N = Array.from({ length: n }, (_, i) => Array.from(points.subarray(12 * i + 4, 12 * i + 7)))
 const flesh = fleshOf(readFileSync(here('ana-body-muscles.bin'))), names = JSON.parse(gunzipSync(readFileSync(here('ana-body-bones.bin'))).subarray(8, 8 + gunzipSync(readFileSync(here('ana-body-bones.bin'))).readUInt32LE(4))).bodies.filter((q) => q.kind === 'bone' && q.name !== 'shod')

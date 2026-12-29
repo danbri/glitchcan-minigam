@@ -138,7 +138,9 @@ export function skinShapes(B = ANA_BODY) {
   for (const [n, a, b, r, at] of [['pectoralis, long fold', [26, -86, -84], [19, -82, -3], [28.5, 25.5], [4, -84, -112]], ['latissimus, long fold', [-38, -132, -66], [-22, -92, 0], [32, 29], [-30, -112, -112]]]) { const R = r.map((v) => v * (1 + (M - 1) * 0.5) + more.upper); arm.push({ n, t: 'c', v: [...add(S, at, 1), ...add(S, add(at, [0, 14, 0])), ...R.map((v) => v * 0.6)], raised: [...add(S, a), ...add(S, b), ...R], k: 50, bones: ['chest', 'upper'] }) }
   // Hand: right hand in the frame of the palm, straight, as the bones of the solver have it at rest. The poses bend it.
   const h1 = B.hand, W = J.wrist, put = (p) => p.map((v, i) => W[i] + v * h1), fat = B.fat.hand
-  const hand = (n, p, q, r, k, a = 'palm', b = a) => arm.push({ n, t: 'c', v: [...put(p), ...put(q), r[0] * h1 + fat, r[1] * h1 + fat], k, bones: [a, b] })
+  // The phalanx radii already include the pads. Palm fat around each shaft
+  // used to close the gap to the next finger all the way past the PIP.
+  const hand = (n, p, q, r, k, a = 'palm', b = a, layer = fat) => arm.push({ n, t: 'c', v: [...put(p), ...put(q), r[0] * h1 + layer, r[1] * h1 + layer], k, bones: [a, b] })
   /** A soft hill or a crease on the hand. along: the long axis, out: out of the skin. */
   const dent = (n, at, along, out, [wide, long, deep], high, bone) => { const y = unit3(along), x = unit3(add(out, y, -dot(out, y))), z = cross(x, y); arm.push({ n, t: 'b', v: [...put(at), deep * h1, long * h1, wide * h1, ...turnOf([...x, ...y, ...z])], high, k: 0, bones: [bone] }) }
   // The palm: one outline from the wrist to the knuckles. [mm down from the wrist, middle to the back, middle to the thumb, back, palm, little finger, thumb, power]
@@ -148,10 +150,10 @@ export function skinShapes(B = ANA_BODY) {
     const n = f.n, r = f.r, starts = [f.at], w = (m, v) => [0, 1, 2].map((i) => m[3 * i] * v[0] + m[3 * i + 1] * v[1] + m[3 * i + 2] * v[2])
     f.long.forEach((l, j) => starts.push(add(starts[j], w(turns[j], [0, -l, 0]))))
     const at = (j, t, o = 0) => add(add(starts[j], w(turns[j], [0, -t, 0])), w(turns[j], [0, 0, o])), side = (j) => w(turns[j], [1, 0, 0]), out = (j) => w(turns[j], [0, 0, 1]), [l1, l2, l3] = f.long
-    const bone = (j, t0, t1, o, q, r0, r1, k, name, from = n + (j + 1)) => { const x = side(j), a = at(j, t0, o), e = at(j, t1, o); hand(n + ' ' + name, add(a, x, q), add(e, x, q), [r0, r1], k, from, n + (j + 1)) }, lean = f.lean
+    const bone = (j, t0, t1, o, q, r0, r1, k, name, from = n + (j + 1)) => { const x = side(j), a = at(j, t0, o), e = at(j, t1, o); hand(n + ' ' + name, add(a, x, q), add(e, x, q), [r0, r1], k, from, n + (j + 1), first ? Math.min(fat, .25 * h1) : fat) }, lean = f.lean
     // The root joins the palm softly. The finger after it joins the others hardly at all, so it is free down to the web.
     if (first) bone(0, -16, 4, 0, 0, r[0], r[0] + 0.4, first, 'root', 'palm')
-    bone(0, 0, l1, 0, 0, r[0], r[1], first ? 4.2 : 14, '1'); bone(1, 0, l2, 0, 0, r[1], r[2], first ? 0.6 : 5, '2'); bone(2, 0, l3 - r[3] - 1, 0, 0, r[2], r[3], 0.6, '3')
+    bone(0, 0, l1, 0, 0, r[0], r[1], first ? 0.6 : 14, '1'); bone(1, 0, l2, 0, 0, r[1], r[2], first ? 0.6 : 5, '2'); bone(2, 0, l3 - r[3] - 1, 0, 0, r[2], r[3], 0.6, '3')
     // Soft pads between the joints on the palm side; a flat, narrower tip.
     const pad = (j, t, l, r1, q, high) => dent(n + ', pad ' + (j + 1), add(at(j, t, -r1), side(j), q), w(turns[j], [0, -1, 0]), out(j).map((v) => -v), [r1 * 0.95, l, r1], high, n + (j + 1))
     pad(0, l1 * 0.6, l1 * 0.24, r[1], lean, 0.9); pad(1, l2 * 0.5, l2 * 0.3, r[2], lean, 0.6); pad(2, l3 * 0.42, l3 * 0.3, r[2] * 0.9, 0, 0.6)

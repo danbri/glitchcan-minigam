@@ -1,3 +1,4 @@
+import { headOriginMm } from './model.js'
 // The picture of Ana on the GPU: body and clothes (skinned in the vertex shader), moving head, eyes, teeth, lashes and strand hair. The points of the face
 // come from the muscles on the CPU (docs/studies/faces/face.js) and go to the GPU when they change.
 import { DataUtils, Matrix4 } from 'three'
@@ -6,7 +7,7 @@ import { BELT, beltBone } from './belt-bone.js'
 import { handSurface } from './hand-gpu.js'
 import { bindHands, bindPalm } from './hand-tissue.js'
 import { hemSwing } from './hem-swing.js'
-import { chestShare, joinNeck, onBody, overNeck, putOn, wristShare } from './body-joins.js'
+import { chestShare, joinNeck, onBody, putOn, wristShare } from './body-joins.js'
 import './files.js'
 import { matrices, skin as bend, wrists } from '../../../docs/studies/rummage/figure.js'
 import { clothesArrays, clothesMesh } from './clothes-mesh.js'
@@ -41,8 +42,8 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   const lights = { sun: light.place.sun, rim: light.place.fill, sky: light.place.sky, ground: light.place.ground }
   const look = lookOf(who), { head } = live, face = head.face, level = phone ? 'phone' : 'near'; heal(face); const a = mesh.userData, aside = makeAside(who, face, field, level) // goes on in the worker while the page makes the rest
   // The clothes on her present body: the place of each point after the fit, and its way with the body (clothes-follow.js).
-  const fitted = { o: a, first: a.pos.slice(), way: null, bound: null }, follow = (g, way) => { g.way = way ?? g.way; if (g.way) for (let i = 0; i < g.first.length; i++) g.o.pos[i] = g.first[i] + g.way[i] }
-  const starts = await startWays().catch((e) => { console.warn(e); return [] }); const startWay = (real) => starts[real ? 2 : 0]; if (startWay(real)?.length === a.pos.length) follow(fitted, startWay(real))
+  const fitted = { o: a, first: a.pos.slice(), way: null, bound: null }, follow = (g, way) => { g.way = way ?? g.way; if (g.way) for (let i = 0; i < g.first.length; i++) g.o.pos[i] = g.first[i] + (g.way[i] ?? 0) }
+  const starts = await startWays().catch((e) => { console.warn(e); return [] }); const startWay = (real) => starts[real ? 2 : 0]; if (startWay(real)?.length === 3 * (a.garmentPoints ?? a.n)) follow(fitted, startWay(real))
   const u = head.u, val = (k) => u[k].value
   const [L, R] = face.eyes, tint = mesh.geometry.attributes.color.array // with the dye of bodySkin
   // ---------- buffers
@@ -153,13 +154,12 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   const ownParts = (solid) => (own.under.length && !solid ? [...own.parts, ...own.under] : own.parts)
   const drawBody = (pass, pipes, list) => { let kind = -1; for (const p of list) { if (p.kind !== kind) pass.setPipeline(pipes[(kind = p.kind)]); pass.drawIndexed(p.count, 1, p.start, 0, p.layer) } }
   const castHair = (pass) => { if (!hairShadow) return; hair.cast(pass, { head: H.elements, ...light.map }); pass.setBindGroup(0, light.shadowBindGroup) }
-  const [strandsLight, strandsPlain, , [bodyPipes, facePipe, eyePipe, hardPipe, lashPipe, bodyCast, faceCast]] = await pipes; await warm
+  const [strandsLight, strandsPlain, , [bodyPipes, , eyePipe, hardPipe, lashPipe, bodyCast, faceCast]] = await pipes; await warm
   // ---------- each picture
   const P = new Float32Array(PERSON.reduce((s, [, n]) => s + 4 * n, 0)), O = {}; { let o = 0; for (const [k, n] of PERSON) { O[k] = o; o += 4 * n } }
   const rows = (o, m, k = 1) => { const e = m.elements; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) P[o + 4 * r + c] = e[4 * c + r] * k }
   const upload = (b, d) => device.queue.writeBuffer(b, 0, d), out = new Float32Array(OWN * 12), elbows = new Float32Array(12 * (BELT + 1 - OWN)), H = new Matrix4(), C = new Matrix4(), size = who.len
   const link = (m, links, b) => { const o = 12 * b, r = rest[b], v = (k) => links[o + k] - links[o + 3 + 3 * k] * r[0] - links[o + 4 + 3 * k] * r[1] - links[o + 5 + 3 * k] * r[2]; return m.set(links[o + 3], links[o + 4], links[o + 5], v(0), links[o + 6], links[o + 7], links[o + 8], v(1), links[o + 9], links[o + 10], links[o + 11], v(2), 0, 0, 0, 1) }
-  let bandIndex = null
   const triangles = parts.reduce((s, p) => s + p.count / 3, 0) + tri.length / 3 + 2 * ball.index.count / 3 + h.index.count / 3 + 8 * lashCount
   let links = null, fingers, drawnLash = null, dirty = true
   // The eyes move all the time; the skin of the face is made and sent again only when it moved.
@@ -170,21 +170,23 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   head.comb = (dt) => { late += dt; link(H, links, 16); link(C, links, 1); if (person2.shows.hair && !hair.motion.still && hair.motion.step(Math.min(0.1, dt), H.elements, C.elements, a.wind, person2.calm ? 1 : 0)) comb.moved = true }
   let painted = null
   const forms = {}
-  // With her body skin, the edges of the head mesh and of the hand meshes lie on it (body-joins.js). Dressed nothing of this runs.
+  // With her body skin, the edges of the shadow proxy and of the hand meshes lie on it (body-joins.js). Dressed nothing of this runs.
   let joins = null, joined = false, faceBack = null, bodyBack = null
   const join = () => {
     const near = painted.skin.near, f = new Float32Array(packed)
     const wristOn = () => onBody(f, a.n, wristShare, near, { stride: WORDS, keep: (i) => a.part?.[i] === 1 && Math.abs(a.pos[3 * i + 2]) > 0.17 && a.pos[3 * i + 1] < 0.99 })
     if (!joins) {
-      const neck = []; for (let i = 0; i < face.n; i++) { const p = [0, 1, 2].map((c) => 1000 * face.pos[3 * i + c]), h = overNeck(p); if (still[12 * i + 2] < 0.5 && h > -20 && h < 80) neck.push([...p, still[12 * i + 3]]) }
-      ofMesh = ((p) => { let s = 0, w = 0; for (const q of neck) { const k = 1 / ((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 + (q[2] - p[2]) ** 2 + 4) ** 2; s += k * q[3]; w += k } return s / w })
       joins = { face: joinNeck(face.pos, all, near, (i) => still[12 * i + 2] < 0.5), body: wristOn() }
     } else joins.body ??= wristOn()
     return f
   }
-  // The corners of the body at the neck move by the same shares as the head that is drawn: those of the mesh, or the one function of the head from distance functions.
-  const eyeLine = 500 * (L.at[1] + R.at[1]), ofField = (p) => chestShare(p[1] - eyeLine); let ofMesh = null, moves = null
-  const moveNeck = () => { const share = person2.skinForm ? ofField : ofMesh; if (share !== moves) { moves = share; painted.skin.withHead(share) } }
+  // Use the very same head frame and neck blend as the analytic surface.
+  let boundNeck = null
+  const moveNeck = () => {
+    if (boundNeck === painted.skin) return
+    painted.skin.withHead(p => chestShare(p[1] - headOriginMm[1]))
+    boundNeck = painted.skin
+  }
   const joinFace = (on) => { faceBack?.(); faceBack = on ? (join(), putOn(joins.face, face.pos, face.nor)) : null; dirty = true }
   const joinBody = (on) => { const f = on ? join() : new Float32Array(packed); bodyBack?.(); bodyBack = on ? putOn(joins.body, f, f, { stride: WORDS, turn: 3 }) : null; device.queue.writeBuffer(body, 0, packed) }
   const weave = async (table = null) => { const { weaveWGSL } = await import('./outfit-wgsl.js'), m = await code('Ana · clothes of the other file', bodyWGSL(light.wgsl, DYE[who.name], shape.tone, table?.wgsl, !look.plain) + weaveWGSL); return pipe(m, 'weave', G.weave, layoutWeave, table) }
@@ -250,7 +252,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     live, head, face, hair, bones, mesh, rest, triangles, shows: { clothes: 1, hands: 1, head: 1, hair: 1, field: 0 }, matrices: out,
     /** The face for another way to draw it (characters/skin-shell.js): buffers of place, normal and fold, fixed values, bind group and shader. */
     surface: { values: person, uniform: person, shape, textures: forFace, moving: moving.map(([, b]) => b), still: faceStill, group: G.face, wgsl: (out) => faceWGSL(light.wgsl, shape, out), fragment: look.plain ? 'smoothFragment' : 'faceFragment', dup, points: face.n, get jaw() { return val('jaw') }, head: { get rows() { return H.elements }, size }, get chest() { return val('chest').elements } },
-    /** Another form of the skin of head and neck in place of the mesh: { update(cmd), render(pass, painted) } (analytic-head.js). */
+    /** The head and neck distance field: { update(cmd), render(pass, painted) } (analytic-head.js). */
     skinForm: null,
     /** Before the passes: the corners of the stored forms of her body. */
     placeSuit(cmd, table = null, size = null) { if (person2.body || person2.fat || person2.shade === 'skin') painted.skin?.place(cmd); if (person2.linen) painted.underwear?.place(cmd); if (person2.body || person2.fat) painted.skin?.find(cmd, person2.body && person2.wholeSkin ? table : null, size); if (person2.linen) painted.underwear?.find(cmd, person2.wholeLinen ? table : null, size) },
@@ -318,7 +320,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     },
     /** on: clear value of each layer. */
     renderLayered(pass, on, table, field = null) {
-      const [bodyPipes, facePipe, eyePipe, hardPipe, lashPipe] = painted.pipes, worn = on.shirt || on.trousers || on.shoes || on.belt || on.jewellery || on.skin
+      const [bodyPipes, , eyePipe, hardPipe, lashPipe] = painted.pipes, worn = on.shirt || on.trousers || on.shoes || on.belt || on.jewellery || on.skin
       pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, G.body.group); pass.setBindGroup(2, table); pass.setVertexBuffer(0, body)
       const solid = on.shirt >= 1 && !person2.shirtCut; if (worn) { pass.setIndexBuffer(own.index, 'uint32'); drawBody(pass, bodyPipes, ownParts(solid)) }
       const tissue = !on.skin && (on.fat || on.muscles)
@@ -326,24 +328,21 @@ export async function createPerson({ device, format, light, asset, make }, who, 
       if (outfit && (on.shirt || on.trousers || on.shoes)) { pass.setPipeline(painted.weave); pass.setBindGroup(1, G.weave.group); drawOutfit(pass, solid) }
       pass.setBindGroup(1, G.face.group)
       if (person2.body || person2.fat || person2.linen) { if (person2.body) painted.skin?.render(pass, table); if (person2.fat) painted.skin?.renderFat(pass, table, person2.wholeFat); if (person2.linen) painted.underwear?.render(pass, table); pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, G.face.group); pass.setBindGroup(2, table) }
-      if ((on.skin || tissue || on.mouth || on.bones) && field) { field.renderLayered(pass, { skin: field.shows.skin && (on.skin || tissue || on.mouth), skull: field.shows.skull && on.bones, neck: field.shows.neck && on.bones }, table); pass.setBindGroup(1, G.face.group); pass.setBindGroup(2, table) }
-      if ((on.skin || on.mouth) && !field && person2.skinForm) { person2.skinForm.render(pass, table); pass.setBindGroup(1, G.face.group); pass.setBindGroup(2, table) }
-      else if (on.skin || tissue || on.mouth) drawFace(pass, facePipe, field)
+      if ((tissue || on.bones) && field) { field.renderLayered(pass, { skin: field.shows.skin && tissue && !on.mouth, skull: field.shows.skull && on.bones, neck: field.shows.neck && on.bones }, table); pass.setBindGroup(1, G.face.group); pass.setBindGroup(2, table) }
+      if (on.skin || on.mouth) { person2.skinForm.render(pass, table); pass.setBindGroup(1, G.face.group); pass.setBindGroup(2, table) }
       if (on.eyes) { pass.setPipeline(eyePipe); pass.setVertexBuffer(0, eyeAt); pass.setIndexBuffer(eyeIndex, wide(ball.index.array)); pass.drawIndexed(ball.index.count, 2) }
       // The teeth belong to the mouth and to the bones; gums and tongue only to the mouth.
       if (on.mouth || (on.bones && field)) { pass.setPipeline(hardPipe); pass.setVertexBuffer(0, hardAt); pass.setIndexBuffer(hardIndex, wide(h.index.array)); if (on.bones && field && on.skin < 1) pass.drawIndexed(toothCount, 1, 0, 0, 1); else if (on.mouth) pass.drawIndexed(toothCount); if (on.mouth) pass.drawIndexed(h.index.count - toothCount, 1, toothCount) }
       if (on.facehair) { pass.setPipeline(lashPipe); pass.setVertexBuffer(0, lashAt); pass.draw(24, lashCount) }
       if (on.hair || on.facehair) { pass.setBindGroup(1, table); hair.draw(pass, painted.hair) }
     },
-    /** field: the head as a distance field (head-field.js) in place of the mesh of the face. It comes before the lashes and the hair, which are drawn over it. */
-    render(pass, field = null, start = false) {
+    render(pass, start = false) {
       toned = start
       const { clothes, hands, head: on, hair: strands } = person2.shows, seen = clothes > 0.5 ? ownParts(true) : hands ? handParts : []; pass.setBindGroup(0, light.bindGroup)
       if (seen.length) { pass.setBindGroup(1, G.body.group); pass.setVertexBuffer(0, body); pass.setIndexBuffer(seen === handParts ? handIndex : own.index, 'uint32'); drawBody(pass, bodyPipes, seen); if (outfit && seen !== handParts) { pass.setPipeline(outfit.pipe); pass.setBindGroup(1, G.weave.group); drawOutfit(pass, true) } }
-      if (field) field.render(pass)
       if (on) {
-        if (!field && person2.skinForm) person2.skinForm.render(pass)
-        pass.setBindGroup(1, G.face.group); if (field || !person2.skinForm) drawFace(pass, facePipe, field)
+        person2.skinForm.render(pass)
+        pass.setBindGroup(1, G.face.group)
         pass.setPipeline(eyePipe); pass.setVertexBuffer(0, eyeAt); pass.setIndexBuffer(eyeIndex, wide(ball.index.array)); pass.drawIndexed(ball.index.count, 2)
         pass.setPipeline(hardPipe); pass.setVertexBuffer(0, hardAt); pass.setIndexBuffer(hardIndex, wide(h.index.array)); pass.drawIndexed(h.index.count)
         pass.setPipeline(lashPipe); pass.setVertexBuffer(0, lashAt); pass.draw(24, lashCount)
@@ -366,11 +365,6 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     },
   }
   // With the field, only the thin places of the face are mesh: edges of lids, nostrils and lips, inside of the mouth.
-  function drawFace(pass, pipe, field) {
-    pass.setPipeline(pipe); faceBuffers(pass); if (!field) return pass.drawIndexed(tri.length)
-    if (!field.shows.skin || field.cutting) return // the mesh cannot be cut
-    bandIndex ??= asset('Ana · thin places of the face', even(field.band), U.INDEX); pass.setIndexBuffer(bandIndex, wide(field.band)); pass.drawIndexed(field.band.length)
-  }
   function faceBuffers(pass) { moving.forEach(([, b], i) => pass.setVertexBuffer(i, b)); pass.setVertexBuffer(3, faceStill); pass.setIndexBuffer(faceIndex, wide(tri)) }
   return person2
 }

@@ -5,8 +5,10 @@ import { readFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
 import { ANA_FACE } from '../scripts/layers/ana-face.mjs'
 import { readHeadSdf } from '../src/engine/characters/skin-shell.js'
-registerHooks({ resolve: (s, c, next) => next(s.split('?')[0], c), load: (u, c, next) => next(u, { ...c, format: u.endsWith('.js') ? 'module' : c.format }) })
+const hook = registerHooks({ resolve: (s, c, next) => next(s.split('?')[0], c), load: (u, c, next) => next(u, { ...c, format: u.endsWith('.js') && !u.includes('/node_modules/') ? 'module' : c.format }) })
 const get = (f) => { const b = readFileSync(new URL('../' + f, import.meta.url)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }
+
+test.after(() => hook.deregister())
 
 test('the stored head is that of the face now: else run node scripts/layers/head-sdf.mjs', async () => {
   const { Face, unpack } = await import('../docs/studies/faces/face.js'), { heal } = await import('../docs/studies/faces/hair.js')

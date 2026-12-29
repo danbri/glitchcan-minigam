@@ -10,7 +10,7 @@ import { readBricks } from '../src/engine/brick-sdf.js'
 import { readHeadSdf } from '../src/engine/characters/skin-shell.js'
 
 const get = (f) => { const b = readFileSync(new URL('../public/characters/' + f, import.meta.url)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }
-const EYES = [90.1, 1651.5, -12.5] // as in scripts/sdf-body/cage.py
+const { headOriginMm: EYES } = JSON.parse(readFileSync(new URL('../src/engine/ana/model.json', import.meta.url)))
 
 test('the share of the head goes from 0 to 1 over the line without a step', () => {
   assert.equal(headShare(HEAD_JOIN.from), 0); assert.equal(headShare(HEAD_JOIN.to), 1)

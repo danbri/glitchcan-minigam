@@ -24,7 +24,7 @@ test('the lower neck goes with the chest and the face does not', () => {
   const p = pack(data), rest = p.values.slice(); p.pose({ eyes: eyes(), chest: [1, 0, 0, 5, 0, 1, 0, 0, 0, 0, 1, 0] }); const i = data.shapes.findIndex((s) => s.n === 'collar'), nose = data.shapes.findIndex((s) => s.n === 'nose tip')
   assert.ok(Math.abs(p.values[32 * i] - rest[32 * i] - 5) < 0.01); assert.equal(p.values[32 * nose], rest[32 * nose])
 })
-test('only the skin of Ana has two sources of its shape', () => {
+test('the legacy head field inspection control applies only to skin', () => {
   const list = resolveFigure('ana', { skin: { form: { analytic: 1 } }, shirt: { form: { analytic: 1 } } }); assert.ok(list.find((l) => l.id === 'skin').ops.form); assert.ok(!list.find((l) => l.id === 'shirt').ops.form)
   assert.ok(!resolveFigure('ana', { skin: { form: { analytic: 0 } } }).find((l) => l.id === 'skin').ops.form)
 })

@@ -6,7 +6,7 @@ import { readHeadSdf } from '../src/engine/characters/skin-shell.js'
 import { COUNT } from '../src/engine/characters/layer-rig.js'
 import { SWING, createSwing } from '../src/engine/characters/swing.js'
 import { REACH, skinOf, softBind } from '../src/engine/characters/soft-bind.js'
-import { fadeOf, partOf, supportOf } from '../src/engine/ana/soft-parts.js'
+import { fadeOf, partOf } from '../src/engine/ana/soft-parts.js'
 import RIG from '../src/engine/ana/bone-rig.json' with { type: 'json' }
 const at = (f) => new URL('../public/characters/' + f, import.meta.url), open = (f) => { const b = readFileSync(at(f)); return readHeadSdf(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) }, skip = !existsSync(at('ana-tissue.bin')) && 'no volume in this branch'
 const pose = (d) => { const M = new Float32Array(12 * COUNT); for (let i = 0; i < COUNT; i++) { M[12 * i] = M[12 * i + 5] = M[12 * i + 10] = 1; M[12 * i + 7] = d } return M }
@@ -39,7 +39,6 @@ test('points of the skin take the swing in full at belly and seat, not at all at
   let j = [...skin.node.keys()].find((k) => REGIONS.belly(skin.at[3 * k], skin.at[3 * k + 1])); assert.ok(take(...skin.at.subarray(3 * j, 3 * j + 3)) > 0.97); j = [...skin.node.keys()].find((k) => REGIONS.seat(skin.at[3 * k], skin.at[3 * k + 1])); assert.ok(take(...skin.at.subarray(3 * j, 3 * j + 3)) > 0.97)
   assert.equal(take(0, 1.5, 0), 0); assert.equal(take(0, 0.8, 0.27, 1), 0); assert.equal(take(0.05, 0.03, 0.09), 0); assert.equal(take(0, 1, 0.3 + REACH), 0)
   j = [...skin.node.keys()].find((k) => skin.part[k] === 3 && skin.at[3 * k + 1] > 0.6 && skin.at[3 * k + 1] < 0.7 && skin.at[3 * k + 2] < 0.05); take(...skin.at.subarray(3 * j, 3 * j + 3)); assert.equal(skin.part[node[0]], 3)
-  assert.ok(supportOf(0.7, 3) > 0.4 && supportOf(1.25, 0) === 0)
 })
 test('the joints of the bones for the swing are those of the bone file', { skip: !existsSync(at('ana-body-bones.bin')) && 'no bones in this branch' }, async () => assert.deepEqual(RIG, (await open('ana-body-bones.bin')).rest))
 

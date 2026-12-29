@@ -205,6 +205,8 @@ Check: `node scripts/layers/volume-check.mjs <volume.bin> <poses.json> 2 1` (1 s
 
 ## Activation and surface motion (2026-12-28)
 
+The following numbers record the 28 December baseline. See [the subsequent relaxation and garment checks](ana-fields.md#passive-tissue-and-clothing) for current settings.
+
 The visible surface now uses the same left and right muscle group signals as the inner tissue model. Each tetrahedron's muscle fraction stiffens from 4,550 Pa at rest to 10,000 Pa at full recruitment. Other soft tissue, including fat, uses 590 Pa. Damping is 4/s and 0.008 s. The 35% depth limit still applies. These are simulation settings, without calibration to subject measurements.
 
 The worker precomputes each group's contribution to the stiffness matrix. Each frame starts from the passive matrix and adds the current contributions. Activation changes resistance to deformation. Only the muscle paths drive voluntary motion. This secondary motion does not feed forces back into the skeleton, enforce constant volume or simulate sliding between layers.
@@ -244,7 +246,7 @@ After a stop from 0.6 m/s down, first body (`node scripts/layers/volume-wobble.m
 
 **Published values**, according to PubMed. Calf of 32 runners: 10.5 Hz, decay of the power 60.7 1/s (Behling 2021, https://doi.org/10.1371/journal.pone.0256296). Skin on thigh and shin against pins in the bone: 10 to 30 Hz (Dumas 2017, https://doi.org/10.1016/j.jbiomech.2017.06.002; only the abstract was read), so the thigh here is slower than that. Breast without support: springs of 73.5 and 658 N/m (Cai 2018, https://doi.org/10.1016/j.jbiomech.2017.11.027; only the abstract was read), about 3 Hz for an assumed 0.4 kg; here it is stiffer, and it has no value of its own because of the rule of no special treatment. No source was read for seat and belly.
 
-**From the volume to the picture.** `src/engine/ana/soft-body.js` gives the matrices of the bones to the shader before each picture; nothing is read back. `soft-bind.js` ties each corner of the skin and each point of the clothes to four points of the skin of the volume. `place` in `suit-body.js` adds the swing last, as it adds the breath, and the clothes read it in their vertex stage (`swayed` in `skin.js`), also in the shadows. `soft-parts.js` lets it end at neck, wrists and feet, and firm trousers take half of it (a choice). One picture takes about 11 ms on the software GPU of this session; the time on a real GPU is not measured.
+**From the volume to the picture.** `src/engine/ana/soft-body.js` gives the matrices of the bones to the shader before each picture; nothing is read back. `soft-bind.js` ties each corner of the skin and each point of the clothes to four points of the skin of the volume. `place` in `suit-body.js` adds the swing last, as it adds the breath, and the clothes read it in their vertex stage (`swayed` in `skin.js`), also in the shadows. `soft-parts.js` lets it end at neck, wrists and feet. The earlier trouser opacity switch has been removed. The surface follows the same motion in every outfit. See [the measured limits of this model](ana-fields.md). One picture takes about 11 ms on the software GPU of this session; the time on a real GPU is not measured.
 
 **The design counts.** Where a design moves the surface out, the tissue there is deeper: its stiffness goes down with the square of the depth, so it swings further and slower. With 1.5 times the depth the belly goes 1.2 times as far or more (test).
 

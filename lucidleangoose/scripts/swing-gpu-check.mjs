@@ -16,7 +16,7 @@ try {
   const r = await page.evaluate(async (entry) => {
     const { readHeadSdf, createSwing, swingTables, createSwingGpu, skinOf, COUNT } = await import(entry)
     const file = await readHeadSdf(await (await fetch('/public/characters/ana-tissue.bin')).arrayBuffer()), skin = skinOf(file).node, device = await (await navigator.gpu.requestAdapter()).requestDevice(), errors = []; device.onuncapturederror = (e) => errors.push(e.error.message)
-    const t0 = performance.now(), cpu = createSwing(file), tables = swingTables(file), t1 = performance.now(), gpu = await createSwingGpu(device, tables, skin, new Float32Array(skin.length)), rows = [], size = 1.02
+    const t0 = performance.now(), cpu = createSwing(file), tables = swingTables(file), t1 = performance.now(), gpu = await createSwingGpu(device, tables, skin), rows = [], size = 1.02
     const pose = (y, turn) => { const M = new Float32Array(12 * COUNT), c = Math.cos(turn) * size, s = Math.sin(turn) * size; for (let i = 0; i < COUNT; i++) M.set([c, -s, 0, 0, s, c, 0, y * size, 0, 0, size, 0], 12 * i); return M }
     let y = 0, turn = 0, work = null; const go = (dt, first = false) => { const M = pose(y, turn); cpu.follow(dt, M, first, work); gpu.step(dt, M, { first, work }) }
     const compare = async (name) => { const w = await gpu.read(); let far = 0, most = 0; skin.forEach((i, j) => { const d = Math.hypot(...[0, 1, 2].map((c) => w[4 * j + c] - size * cpu.way[3 * i + c])); far = Math.max(far, d); most = Math.max(most, Math.hypot(w[4 * j], w[4 * j + 1], w[4 * j + 2])) }); rows.push({ name, far: 1000 * far, most: 1000 * most }) }
