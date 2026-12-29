@@ -5,7 +5,7 @@
 // When the page is too slow, the voice fades out, waits for 0.5 s of new steps, and fades in again.
 // Each time it waits two times longer, so there are few stops.
 // One more message out: { type: 'start', id, start: when the text began on the clock of the context, s }.
-import { Voice, VoiceThread, nextSample } from './geckospeach-core.js?v=20261229live3'
+import { Voice, VoiceThread, nextSample } from './geckospeach-core.js?v=20261229live3b'
 
 const longer = (old, size, rest = 0) => {
   const more = new old.constructor(size)

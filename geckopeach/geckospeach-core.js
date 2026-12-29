@@ -26,10 +26,12 @@ export function nextSample(voice) {
   // 2. Breath: noise from the folds. It is stronger while they are open.
   // With repair 2 (folds.closing) the noise under and over 2.5 kHz has its own beat, and flow goes up to 2.5 at the closing.
   const open = 1 - voiced + voiced * (0.3 + 0.7 * flow)
-  const low = voice.breathLow.run(random() * open) * gain.breathLow
-  const high = voice.breathHigh.run(random() * open) * gain.breathHigh
+  // breathColour holds the tones round 2.5 kHz back by 1.4 ms. With closing.afterFilter the beat comes after it, so in time.
+  const late = folds.closing?.afterFilter
+  const low = voice.breathLow.run(random() * (late ? 1 : open)) * gain.breathLow
+  const high = voice.breathHigh.run(random() * (late ? 1 : open)) * gain.breathHigh
   const under = folds.closing ? 1 - voiced + voiced * folds.closing.beat(0) : open // the breath under 2.5 kHz
-  let throat = pulse + voice.breathColour.run(low + high) + voice.breathBands.run(random()) * under
+  let throat = pulse + voice.breathColour.run(low + high) * (late ? open : 1) + voice.breathBands.run(random()) * under
   if (folds.closing) throat += voice.breathTop.run(random()) * open
 
   // 3. Hiss: air that rushes through a narrow place, for S, F, T and similar sounds. Noise, without its lowest and its
@@ -499,7 +501,8 @@ class Closing {
   // corners, the numbers of one voice: { early: place of the corner before the closing, part of the period; sizes: how sharp
   //   each curve is there; period: that of this man at his own pitch, s; alone: the corner takes the place of the model of
   //   Liljencrants and Fant; full: a pulse of the size 1 / full is full voice; breath: [under, over 2.5 kHz], dB;
-  //   breathEarly: as early, for the breath; gains: of the breath bands; hissBeats: the hiss of the mouth beats too }
+  //   breathEarly: as early, for the breath; gains: of the breath bands; hissBeats: the hiss of the mouth beats too;
+  //   afterFilter: see nextSample() }
   constructor({ corners, pulses }) {
     Object.assign(this, corners, { pulses, k: -1, part: 0, now: 0, next: 0 })
     this.beats = BEAT.map((row, i) => row.map((dB) => 0.62 * 10 ** ((1.6 * dB + this.breath[i]) / 20)))

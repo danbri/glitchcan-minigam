@@ -17,10 +17,10 @@
 import {
   Geckospeach, Speaker, Tracks, Timer, Sentence, MouthNetwork, VOWELS, VOICED,
   answer, clip, inFours, layer, pauseInputsOf, planned, randomFrom, readText, sum,
-} from './geckospeach.js?v=20261229live3'
+} from './geckospeach.js?v=20261229live3b'
 
 const STEP = 0.01 // s
-const version = '?v=20261229live3' // a new one after each change of this file, of its data or of geckospeach.js
+const version = '?v=20261229live3b' // a new one after each change of this file, of its data or of geckospeach.js
 const CORE = new URL('new-voice-core.js' + version, import.meta.url)
 const files = {}
 
@@ -542,7 +542,8 @@ class HearingMouth extends MouthNetwork {
 // numbers for this voice: research/pulse-20261229/data/rule.json.
 const CORNERS = {
   early: 0.056, sizes: [457.845, 66.224, 42.527, -34.79, 213.682], period: 0.0088, alone: false, full: 15.2,
-  breath: [2.454, 1.894], breathEarly: 0, hissBeats: true, gains: { asp: 0.955, hf: 0.794, n3: 0.794 },
+  breath: [2.454, 1.894], breathEarly: 0, hissBeats: true, afterFilter: true,
+  gains: { asp: 0.955, hf: 0.794, n3: 0.794 },
 }
 // The option `folds`. uneven: a pulse changes ten times as much when the voice is so many dB weaker.
 const FOLDS = {

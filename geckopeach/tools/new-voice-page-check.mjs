@@ -71,7 +71,7 @@ ok((await p.peak(500)) < 0.001, 'silent after Stop')
 await p.fill('#text', LONG)
 await p.waitForTimeout(slow > 1 ? 3000 : 1000) // the page makes the start of this text now; that must not disturb the test
 const late = await p.evaluate(async () => {
-  const { NewVoice } = await import('../../new-voice.js?v=20261229live3')
+  const { NewVoice } = await import('../../new-voice.js?v=20261229live3b')
   const context = new AudioContext({ sampleRate: 48000 })
   const v = await NewVoice.create({ context })
   const texts = ['Hello there.', document.querySelector('#text').value]
@@ -104,7 +104,7 @@ const folds = await p.evaluate(() => {
 ok(folds.legend === 'How the vocal folds work' && folds.now === 'breath' && /voice of today/.test(folds.note) &&
   folds.names.join() === 'Even (build 2),Breath follows the folds,Also small changes of the pulses,Also larger changes of the pulses', 'the choice of the folds: ' + JSON.stringify(folds))
 await p.evaluate(async () => {
-  const { NewVoice } = await import('../../new-voice.js?v=20261229live3')
+  const { NewVoice } = await import('../../new-voice.js?v=20261229live3b')
   const { score, play } = NewVoice.prototype
   window.__folds = []
   NewVoice.prototype.score = function (text, o) { window.__folds.push(o.folds); return score.call(this, text, o) }
