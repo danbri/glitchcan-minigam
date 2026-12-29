@@ -54,7 +54,7 @@ export class NewVoice extends Geckospeach {
   // The first piece is four times the work of another one, because the picture looks 0.6 s ahead. A fast page starts
   // at once. A page that needs more than half of the time of the sound makes a reserve first.
   reserve(work) {
-    return clip(Math.ceil(10 * (work / 40 - 4)), 4, 200)
+    return clip(Math.ceil(10 * (work / 40 - 4)), 12, 200)
   }
   play(score) {
     this.heardLast = null
