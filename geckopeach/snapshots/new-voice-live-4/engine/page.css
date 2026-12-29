@@ -1,0 +1,103 @@
+/* Styles of the pages of Geckospeach. Sizes in rem and no fixed heights, so that text can grow. Text has a contrast of 7:1, borders and focus 3:1.
+   A pinch zooms: these pages are documents. Checked by tools/a11y-check.mjs. */
+:root {
+  color-scheme: light dark;
+  --fg: #1d1d1f; --soft: #4b463f; --bg: #fbf7f2; --panel: #fff; --line: #857b6d;
+  --accent: #8a3216; --on-accent: #fff; --focus: #0b4fb3; --bad: #8c1010;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --fg: #f3eee7; --soft: #cbc2b6; --bg: #17140f; --panel: #221e18; --line: #948a7c; --accent: #ffb79d; --on-accent: #26120a; --focus: #a9cbff; --bad: #ffb3b3; }
+}
+@media (prefers-contrast: more) {
+  :root { --fg: #000; --soft: #000; --bg: #fff; --panel: #fff; --line: #000; --accent: #5e1c06; --focus: #0036a3; }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root { --fg: #fff; --soft: #fff; --bg: #000; --panel: #000; --line: #fff; --accent: #ffd3c2; --on-accent: #000; --focus: #cfe2ff; }
+}
+@media (forced-colors: active) {
+  :root { --fg: CanvasText; --soft: CanvasText; --bg: Canvas; --panel: Canvas; --line: CanvasText; --accent: Highlight; --focus: Highlight; --bad: CanvasText; }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; font: 1.0625rem/1.6 system-ui, sans-serif; color: var(--fg); background: var(--bg); overflow-wrap: break-word; }
+header, main, footer { max-width: 44rem; margin: 0 auto; padding: 0 1rem; }
+header { padding-top: 1rem; }
+footer { padding-top: 1rem; padding-bottom: 3rem; }
+h1 { font-size: min(1.75rem, 13vw); line-height: 1.25; margin: 0; }
+h2 { font-size: 1.3rem; line-height: 1.3; margin: 2.25rem 0 0.5rem; }
+h2 label { font: inherit; }
+h3 { font-size: 1.15rem; line-height: 1.35; margin: 0 0 0.5rem; }
+h4 { font-size: 1rem; margin: 1rem 0 0.25rem; }
+p { margin: 0.5rem 0; }
+.soft { color: var(--soft); }
+a { color: var(--accent); text-underline-offset: 0.2em; }
+@media (forced-colors: active) { a { color: LinkText; } }
+:focus-visible { outline: 0.2rem solid var(--focus); outline-offset: 0.15rem; border-radius: 0.3rem; }
+[hidden] { display: none !important; }
+.hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: absolute; left: -99rem; padding: 0.75rem 1rem; background: var(--panel); z-index: 1; }
+.skip:focus { left: 0.5rem; top: 0.5rem; }
+
+/* Controls: 3 rem (48 px) or more, with space between them. A long press selects nothing and opens no menu; two fingers still zoom. */
+button, select, summary { font: inherit; color: var(--fg); min-height: 3rem; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+button, select { max-width: 100%; padding: 0.5rem 1rem; border: 2px solid var(--line); border-radius: 0.6rem; background: var(--panel); cursor: pointer; overflow-wrap: anywhere; }
+button.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+@media (forced-colors: active) { button.main { background: ButtonFace; color: ButtonText; border-color: ButtonText; } }
+@media (hover: hover) { button:hover { border-color: var(--fg); } }
+textarea { display: block; width: 100%; min-height: 6rem; field-sizing: content; max-height: 60vh; /* large text: the field grows with it */ padding: 0.6rem 0.75rem; font: inherit; color: inherit; background: var(--panel); border: 2px solid var(--line); border-radius: 0.6rem; }
+textarea[aria-invalid=true] { border-color: var(--bad); }
+input[type=checkbox] { width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--accent); }
+label.check { display: inline-flex; gap: 0.6rem; align-items: center; min-height: 3rem; }
+.row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin: 0.75rem 0; }
+.dial { margin: 0.75rem 0; }
+.dial .row { margin: 0.25rem 0 0; }
+.dial b { font-variant-numeric: tabular-nums; }
+.dial button { min-width: 5.5rem; }
+input[type=range] { flex: 1 1 9rem; min-width: 0; height: 3rem; margin: 0; accent-color: var(--accent); background: transparent; touch-action: manipulation; }
+@media not (forced-colors: active) {
+  input[type=range] { appearance: none; -webkit-appearance: none; }
+  input[type=range]::-webkit-slider-runnable-track { height: 0.6rem; border-radius: 0.3rem; background: var(--panel); border: 2px solid var(--line); }
+  input[type=range]::-moz-range-track { height: 0.35rem; border-radius: 0.3rem; background: var(--panel); border: 2px solid var(--line); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 1.9rem; height: 1.9rem; margin-top: calc(-0.8rem); border-radius: 50%; background: var(--accent); border: 2px solid var(--bg); }
+  input[type=range]::-moz-range-thumb { width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--accent); border: 2px solid var(--bg); }
+}
+.error { color: var(--bad); font-weight: 600; margin: 0; }
+.error:not(:empty) { margin: 0.5rem 0; }
+#state { margin: 0.5rem 0; }
+
+/* Large links, one below the other or side by side */
+ul.links { list-style: none; margin: 1rem 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 0.6rem; }
+ul.links a { display: block; height: 100%; min-height: 3rem; padding: 0.6rem 0.9rem; border: 2px solid var(--line); border-radius: 0.6rem; background: var(--panel); }
+ul.links a span { display: block; color: var(--soft); font-size: 0.95rem; line-height: 1.4; }
+ul.list { list-style: none; margin: 0.5rem 0; padding: 0; }
+ul.list ul { margin: 0; padding-left: 1.2rem; }
+ul.list a { display: inline-block; padding: 0.7rem 0; line-height: 1.6; overflow-wrap: anywhere; }
+.back a, article > p:last-child a { display: inline-block; padding: 0.7rem 0; }
+ul.plain { list-style: none; margin: 0.5rem 0; padding: 0; }
+ul.plain > li { margin: 0.75rem 0; }
+ul.plain button { width: 100%; text-align: left; }
+audio { display: block; width: 100%; margin: 0.25rem 0 1rem; }
+
+figure { margin: 1rem 0; }
+figure canvas { display: block; width: 100%; height: auto; color: var(--fg); background: var(--panel); border: 2px solid var(--line); border-radius: 0.6rem; }
+.ends { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.95rem; }
+figcaption { color: var(--soft); font-size: 0.95rem; }
+
+details { border-top: 1px solid var(--line); }
+details:last-of-type { border-bottom: 1px solid var(--line); }
+summary { padding: 0.6rem 0; cursor: pointer; color: var(--accent); }
+@media (forced-colors: active) { summary { color: CanvasText; } }
+
+/* The worklog */
+article { margin: 0 0 1.5rem; padding: 1.25rem 0 0.25rem; border-top: 2px solid var(--line); }
+article time { display: block; color: var(--soft); font-size: 0.95rem; }
+blockquote { margin: 0.75rem 0; padding: 0.1rem 0 0.1rem 1rem; border-left: 0.3rem solid var(--accent); }
+button.clip { display: flex; gap: 0.6rem; align-items: center; width: 100%; text-align: left; margin: 0.6rem 0; }
+button.clip::before { content: ''; flex: none; width: 0; height: 0; border-left: 0.9rem solid currentColor; border-top: 0.55rem solid transparent; border-bottom: 0.55rem solid transparent; }
+button.clip.on::before { width: 0.9rem; height: 0.9rem; border: 0; background: currentColor; }
+button.clip.on { border-color: var(--accent); }
+@media (forced-colors: active) { button.clip::before { forced-color-adjust: none; border-left-color: ButtonText; } button.clip.on::before { background: ButtonText; } }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; font-size: 0.95rem; }
+caption { text-align: left; padding: 0.4rem 0.6rem; }
+th, td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
