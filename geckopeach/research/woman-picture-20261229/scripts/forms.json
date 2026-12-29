@@ -1,0 +1,4 @@
+{
+ "vowels": { "person": { "rhythm": "woman", "length": 0.8125, "throat": 0.906, "larynx": 1.3, "reach": 0.85, "pitch": 1.78, "soft": 3, "gain": -5.8, "back": 0.3, "colour": [[780, -3], [1900, 3]] } },
+ "picture": { "sound": { "mix": { "clb": 1 }, "sections": 39, "hz": 181, "loud": -1.57 }, "person": { "pitch": 1.78 } }
+}

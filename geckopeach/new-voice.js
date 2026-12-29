@@ -86,7 +86,7 @@ export class NewVoice extends Geckospeach {
     const { made } = score
     score.made = null // it can be used only one time
     const fs = this.ctx.sampleRate
-    return (this.tracks = made?.fs === fs ? made : new LongTracks(this.speaker, score, fs))
+    return (this.tracks = made?.fs === fs ? made : new LongTracks(score.speaker, score, fs))
   }
   message(m) {
     if (m.type === 'start' && m.id === this.playing?.id) this.playing.start = m.start
@@ -133,6 +133,8 @@ const SEEN = ['lipAp', 'lipLen', 'tipDeg', 'bodyDeg', 'velum']
 // The networks do not know of it: they say the words as always. Why these numbers: research/identity-20261229/README.md
 //   rhythm: a person with own times and an own melody; data/new-voice-<rhythm>.json and .bin. The pitch in this file is moved
 //   to the middle pitch of the voice that the networks know, and `pitch` puts the folds back: research/woman-20261229/README.md
+//   That file can also have own networks for the picture and the mouth, with the tube and the pulses that they learned:
+//   research/woman-picture-20261229/README.md
 //   back: how near the body of the tongue comes to the soft palate and the throat in the vowels BACK, against that man.
 //   colour: [Hz, dB] of peaks and dips that stay the same in all sounds.
 export const PEOPLE = {
@@ -158,6 +160,7 @@ export class NewSpeaker extends Speaker {
   constructor(...all) {
     super(...all)
     this.timers = { own: new SentenceTimer(this.timing) }
+    this.others = {} // speakers with own networks for the picture and the mouth
     this.lessons = {}
   }
   knows(person) {
@@ -177,7 +180,9 @@ export class NewSpeaker extends Speaker {
     return this.lessons[rhythm]
   }
   addRhythm(name, json, weights) {
-    this.timers[name] = new SentenceTimer(withMatrices(json, weights).timing)
+    const { timing, ...sound } = withMatrices(json, weights)
+    this.timers[name] = new SentenceTimer(timing)
+    if (sound.mouth) this.others[name] = Object.assign(Object.create(this), sound, { filters: {} })
   }
   score(text, rate = 1, pitch = 1, folds = 'none', person = 'present') {
     const ready = this.ready
@@ -190,7 +195,7 @@ export class NewSpeaker extends Speaker {
     if (this.ready?.name === name) return
     const score = this.score(text, rate, pitch, folds, person)
     if (score.sentences.length) {
-      score.made = new LongTracks(this, score, fs)
+      score.made = new LongTracks(score.speaker, score, fs)
       score.made.prepare()
     }
     this.ready = { name, score }
@@ -204,6 +209,7 @@ class Score {
     const who = personOf(person)
     const timer = speaker.timers[who.rhythm || 'own']
     if (!timer) throw new Error('First await learn(person).')
+    speaker = speaker.others[who.rhythm] || speaker
     Object.assign(this, { speaker, timer, text, pitch, folds, person: who, slow: 1 / rate, shift: 12 * Math.log2(pitch * (who.pitch ?? 1)) })
     this.phrases = readText(text, speaker.dictionary)
     this.sentences = []
@@ -244,13 +250,15 @@ class LongTracks extends Tracks {
     super(speaker, score, fs)
     this.seen = Object.fromEntries(SEEN.map((name) => [name, []])) // for mouth()
     this.sent = { times: 0, stops: 0 }
-    const { corners, uneven } = FOLDS[score.folds]
-    const { person } = score
+    const { uneven } = FOLDS[score.folds]
+    const own = speaker.voice.folds // the numbers of a voice with own networks
+    const corners = FOLDS[score.folds].corners && { ...FOLDS[score.folds].corners, ...own }
     // Each person has the pulses of the own pitch: so a high voice is not a tense low one.
-    this.corners = corners ? { ...corners, period: corners.period / (person.pitch ?? 1) } : null
+    this.higher = (score.person.pitch ?? 1) / (speaker.voice.pitch ?? 1)
+    this.corners = corners ? { ...corners, period: corners.period / this.higher } : null
     if (!uneven) return
     this.closings = []
-    this.uneven = new Uneven(uneven, randomFrom(score.text))
+    this.uneven = new Uneven(uneven, randomFrom(score.text), own?.loud)
   }
   mouthOf(sentence) {
     return new HearingMouth(this.speaker, sentence)
@@ -319,7 +327,7 @@ class LongTracks extends Tracks {
     })
   }
   pulseWeights(Rd, logA, period) {
-    return super.pulseWeights(Rd, logA, period * (this.score.person.pitch ?? 1))
+    return super.pulseWeights(Rd, logA, period * this.higher)
   }
   // Moves each closing of the folds a little, until time t (s) and one more: the period of a pulse ends at the next one.
   // How much depends on the loudness of the voice at this pulse, so the networks go at most one period further.
@@ -655,8 +663,10 @@ const FOLDS = {
 // same in Python: research/pulse-20261229/scripts/rule.py. Sizes are standard deviations.
 export class Uneven {
   // random: numbers from 0 to 1. The same text has the same numbers, so it always sounds the same.
-  constructor(weaker, random) {
+  // loud: ln of the size of a loud pulse of this voice.
+  constructor(weaker, random, loud = LOUD) {
     this.weaker = weaker
+    this.loud = loud
     this.normal = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random())
     this.slow = 0
     this.late = 0
@@ -666,7 +676,7 @@ export class Uneven {
   next(before, level, voiced) {
     const [a, b, c] = [this.normal(), this.normal(), this.normal()]
     this.slow = 0.8 * this.slow + 0.6 * b
-    const quiet = Math.max(0, 8.686 * (LOUD - level) - 2) // dB
+    const quiet = Math.max(0, 8.686 * (this.loud - level) - 2) // dB
     const size = Math.min(10 ** (quiet / this.weaker), 6 / 0.55)
     const change = clip(0.55 * size * a + this.slow, -12, 12) // of the period, %: 0.55 in loud voice, 6 at most, 1 slow
     // The lateness goes away again, so the pulses never leave the times of the melody.

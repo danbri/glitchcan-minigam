@@ -1,0 +1,26 @@
+{
+ "picture:pulses": {
+  "level": 3.092,
+  "se": 0.06,
+  "colour": 3.049,
+  "breath": -7.86
+ },
+ "picture:heard": {
+  "level": 3.262,
+  "se": 0.066,
+  "colour": 3.215,
+  "breath": -6.51
+ },
+ "picture:text": {
+  "level": 8.489,
+  "se": 0.205,
+  "colour": 7.286,
+  "breath": -7.77
+ },
+ "vowels:pulses": {
+  "level": 5.607,
+  "se": 0.072,
+  "colour": 6.061,
+  "breath": -1.6
+ }
+}
