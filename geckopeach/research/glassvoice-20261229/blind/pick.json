@@ -1,0 +1,72 @@
+{
+ "H1": {
+  "text": "Is there any man here who will make place for her?",
+  "row": 9,
+  "source": "Hi-Fi TTS, reader 6097"
+ },
+ "H2": {
+  "text": "No, but I have just met with a terrible adventure!",
+  "row": 14,
+  "source": "Hi-Fi TTS, reader 9017"
+ },
+ "K1": {
+  "text": "At last it came, revealing a landscape blind with snow.",
+  "row": 37,
+  "textOfReader": "6097"
+ },
+ "K2": {
+  "text": "If not in good walking condition, this would be much the better plan.",
+  "row": 15,
+  "textOfReader": "6097"
+ },
+ "P1": {
+  "text": "She got her hand-bag, an umbrella, with an impassive face.",
+  "row": 25,
+  "textOfReader": "92"
+ },
+ "P2": {
+  "text": "The other, without flinching, lowered and raised his head slowly.",
+  "row": 36,
+  "textOfReader": "92"
+ },
+ "F1": {
+  "text": "Of course, what is she to do to keep up?",
+  "row": 10,
+  "textOfReader": "92"
+ },
+ "F2": {
+  "text": "Water may be got at the station, and the billy boiled right away.",
+  "row": 17,
+  "textOfReader": "6097"
+ },
+ "O1": {
+  "text": "You may not find another so favourable, so humane.",
+  "row": 11,
+  "textOfReader": "92"
+ },
+ "O2": {
+  "text": "Enough, however - the world grew older, and the dream vanished.",
+  "row": 5,
+  "textOfReader": "92"
+ },
+ "S1": {
+  "text": "All the money there was in the bank, or what?",
+  "row": 31,
+  "textOfReader": "92"
+ },
+ "S2": {
+  "text": "The same is of course true of those who live in water, air or ether.",
+  "row": 27,
+  "textOfReader": "6097"
+ },
+ "B1": {
+  "text": "It was in her veins, in her bones, in the roots of her hair.",
+  "row": 20,
+  "textOfReader": "92"
+ },
+ "B2": {
+  "text": "She scrubbed hard, snuffling all the time, and talking volubly.",
+  "row": 34,
+  "textOfReader": "92"
+ }
+}

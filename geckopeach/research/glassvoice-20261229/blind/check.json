@@ -1,0 +1,156 @@
+{
+ "H1": {
+  "file": "rjqpnk.mp3",
+  "parakeet": "all",
+  "whisper": "all",
+  "over_11500_dB": -90.0,
+  "from_7500_to_11000_dB": -25.6,
+  "before": -140.0,
+  "after": -140.0,
+  "step": 0.352,
+  "pitch_Hz": 140
+ },
+ "H2": {
+  "file": "mfhbnh.mp3",
+  "parakeet": "all",
+  "whisper": "all",
+  "over_11500_dB": -97.9,
+  "from_7500_to_11000_dB": -28.7,
+  "before": -140.0,
+  "after": -140.0,
+  "step": 0.179,
+  "pitch_Hz": 142
+ },
+ "K1": {
+  "file": "hrcnqh.mp3",
+  "parakeet": "all",
+  "whisper": "all",
+  "over_11500_dB": -88.9,
+  "from_7500_to_11000_dB": -21.5,
+  "before": -140.0,
+  "after": -140.0,
+  "step": 0.509,
+  "pitch_Hz": 117
+ },
+ "K2": {
+  "file": "hgwtpf.mp3",
+  "parakeet": "all",
+  "whisper": "all",
+  "over_11500_dB": -90.7,
+  "from_7500_to_11000_dB": -21.7,
+  "before": -140.0,
+  "after": -140.0,
+  "step": 0.534,
+  "pitch_Hz": 120
+ },
+ "P1": {
+  "file": "jzcxpc.mp3",
+  "parakeet": "She got her handbag umbrella with an impassive face.",
+  "whisper": "She got her head back in umbrella with an impassive face.",
+  "over_11500_dB": -96.3,
+  "from_7500_to_11000_dB": -30.0,
+  "before": -140.0,
+  "after": -140.0,
+  "step": 0.158,
+  "pitch_Hz": 197
+ },
+ "P2": {
+  "file": "whxfpr.mp3",
+  "parakeet": "all",
+  "whisper": "all",
+  "over_11500_dB": -87.5,
+  "from_7500_to_11000_dB": -22.3,
+  "before": -140.0,
+  "after": -140.0,
+  "step": 0.53,
+  "pitch_Hz": 201
+ },
+ "F1": {
+  "file": "tppztc.mp3",
+  "parakeet": "Of course, what is she did?",
+  "whisper": "Of course, what history did you keep up with?",
+  "over_11500_dB": -88.8,
+  "from_7500_to_11000_dB": -21.0,
+  "before": -140.0,
+  "after": -140.0,
+  "step": 0.413,
+  "pitch_Hz": 138
+ },
+ "F2": {
+  "file": "jjbggw.mp3",
+  "parakeet": "Water may be got at the station and the billy ball right away.",
+  "whisper": "all",
+  "over_11500_dB": -99.5,
+  "from_7500_to_11000_dB": -34.3,
+  "before": -140.0,
+  "after": -140.0,
+  "step": 0.159,
+  "pitch_Hz": 152
+ },
+ "O1": {
+  "file": "gzbbtv.mp3",
+  "parakeet": "all",
+  "whisper": "all",
+  "over_11500_dB": -98.5,
+  "from_7500_to_11000_dB": -33.4,
+  "before": -140.0,
+  "after": -140.0,
+  "step": 0.355,
+  "pitch_Hz": 82
+ },
+ "O2": {
+  "file": "rxpgcd.mp3",
+  "parakeet": "all",
+  "whisper": "all",
+  "over_11500_dB": -98.7,
+  "from_7500_to_11000_dB": -36.2,
+  "before": -140.0,
+  "after": -140.0,
+  "step": 0.205,
+  "pitch_Hz": 85
+ },
+ "S1": {
+  "file": "khfrgz.mp3",
+  "parakeet": "all",
+  "whisper": "all",
+  "over_11500_dB": -100.2,
+  "from_7500_to_11000_dB": -45.0,
+  "before": -140.0,
+  "after": -140.0,
+  "step": 0.224,
+  "pitch_Hz": 87
+ },
+ "S2": {
+  "file": "ffdxnm.mp3",
+  "parakeet": "all",
+  "whisper": "all",
+  "over_11500_dB": -99.1,
+  "from_7500_to_11000_dB": -37.0,
+  "before": -140.0,
+  "after": -140.0,
+  "step": 0.404,
+  "pitch_Hz": 82
+ },
+ "B1": {
+  "file": "hqmzsv.mp3",
+  "parakeet": "all",
+  "whisper": "It was in her veins and her bones, in the roots of her hair.",
+  "over_11500_dB": -100.1,
+  "from_7500_to_11000_dB": -39.7,
+  "before": -140.0,
+  "after": -140.0,
+  "step": 0.399,
+  "pitch_Hz": 91
+ },
+ "B2": {
+  "file": "zcrmsf.mp3",
+  "parakeet": "all",
+  "whisper": "She scrubbed hard, snuffling all the time and talking fallibly.",
+  "over_11500_dB": -98.1,
+  "from_7500_to_11000_dB": -36.0,
+  "before": -140.0,
+  "after": -140.0,
+  "step": 0.37,
+  "pitch_Hz": 88
+ }
+}

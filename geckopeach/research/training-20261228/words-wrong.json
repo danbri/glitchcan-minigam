@@ -1,0 +1,738 @@
+[
+{
+"model": "small.en",
+"engine": "today",
+"id": "f5",
+"wrong": 1,
+"ref": "Nobody told me that the library shuts at noon on Thursdays.",
+"hyp": "Nobody told me that the library shits at noon on Thursdays."
+},
+{
+"model": "small.en",
+"engine": "today",
+"id": "f10",
+"wrong": 1,
+"ref": "Our neighbours are building a shed at the end of the garden.",
+"hyp": "Our neighbors are building a shed at the end of the garden."
+},
+{
+"model": "small.en",
+"engine": "today",
+"id": "w18",
+"wrong": 2,
+"ref": "If you are hungry, there is cheese in the bag.",
+"hyp": "If you are hungry there's cheese in the bag."
+},
+{
+"model": "small.en",
+"engine": "today",
+"id": "w32",
+"wrong": 1,
+"ref": "My aunt has a very loud washing machine.",
+"hyp": "My ant has a very loud washing machine."
+},
+{
+"model": "small.en",
+"engine": "sound",
+"id": "f10",
+"wrong": 1,
+"ref": "Our neighbours are building a shed at the end of the garden.",
+"hyp": "Our neighbors are building a shed at the end of the garden."
+},
+{
+"model": "small.en",
+"engine": "sound",
+"id": "w18",
+"wrong": 2,
+"ref": "If you are hungry, there is cheese in the bag.",
+"hyp": "If you are hungry there's cheese in the bag."
+},
+{
+"model": "small.en",
+"engine": "sound",
+"id": "w32",
+"wrong": 1,
+"ref": "My aunt has a very loud washing machine.",
+"hyp": "My ant has a very loud washing machine."
+},
+{
+"model": "small.en",
+"engine": "rhythm",
+"id": "t1",
+"wrong": 1,
+"ref": "We left the green umbrella under a seat in the taxi.",
+"hyp": "We left the green umbrella under seat in the taxi."
+},
+{
+"model": "small.en",
+"engine": "rhythm",
+"id": "t7",
+"wrong": 1,
+"ref": "When the film ended, nobody in our row wanted to go home.",
+"hyp": "When the film ended, nobody in a row wanted to go home."
+},
+{
+"model": "small.en",
+"engine": "rhythm",
+"id": "t8",
+"wrong": 1,
+"ref": "He mended the garden tap with an old piece of rubber.",
+"hyp": "He mended a garden tap with an old piece of rubber."
+},
+{
+"model": "small.en",
+"engine": "rhythm",
+"id": "f9",
+"wrong": 1,
+"ref": "The window was open, and leaves had blown across the floor.",
+"hyp": "The window was opened, and leaves had blown across the floor."
+},
+{
+"model": "small.en",
+"engine": "rhythm",
+"id": "f10",
+"wrong": 1,
+"ref": "Our neighbours are building a shed at the end of the garden.",
+"hyp": "Our neighbors are building a shed at the end of the garden."
+},
+{
+"model": "small.en",
+"engine": "rhythm",
+"id": "f16",
+"wrong": 1,
+"ref": "Can we have fish and chips tonight?",
+"hyp": "Then we have fish and chips tonight."
+},
+{
+"model": "small.en",
+"engine": "rhythm",
+"id": "f18",
+"wrong": 1,
+"ref": "It snowed in the night, so the school is closed.",
+"hyp": "It snowed in the night, so the spool is closed."
+},
+{
+"model": "small.en",
+"engine": "rhythm",
+"id": "f19",
+"wrong": 1,
+"ref": "They played cards until the candle went out.",
+"hyp": "They played cards until a candle went out."
+},
+{
+"model": "small.en",
+"engine": "rhythm",
+"id": "f21",
+"wrong": 1,
+"ref": "The bridge is narrow, so only one car can cross.",
+"hyp": "The bridge is narrow, so only one part can cross"
+},
+{
+"model": "small.en",
+"engine": "rhythm",
+"id": "w2",
+"wrong": 1,
+"ref": "We should paint the bedroom before the winter.",
+"hyp": "We should paint the bedroom before winter."
+},
+{
+"model": "small.en",
+"engine": "rhythm",
+"id": "w4",
+"wrong": 1,
+"ref": "Her brother works at the garage near the bridge.",
+"hyp": "Her brother works at a garage near the bridge."
+},
+{
+"model": "small.en",
+"engine": "rhythm",
+"id": "w9",
+"wrong": 1,
+"ref": "The milk goes in the fridge and the bread goes on the shelf.",
+"hyp": "The melt goes in the fridge, and the bread goes on the shelf."
+},
+{
+"model": "small.en",
+"engine": "rhythm",
+"id": "w20",
+"wrong": 1,
+"ref": "She sings in the shower every single day.",
+"hyp": "She seems in the shower every single day."
+},
+{
+"model": "small.en",
+"engine": "rhythm",
+"id": "w22",
+"wrong": 2,
+"ref": "Who left the light on in the hall?",
+"hyp": "Lift the light on in the hall."
+},
+{
+"model": "small.en",
+"engine": "rhythm",
+"id": "w30",
+"wrong": 1,
+"ref": "You can borrow my bike for the weekend.",
+"hyp": "You can borrow my bike for a weekend."
+},
+{
+"model": "small.en",
+"engine": "rhythm",
+"id": "w32",
+"wrong": 1,
+"ref": "My aunt has a very loud washing machine.",
+"hyp": "My ant has a very loud washing machine."
+},
+{
+"model": "small.en",
+"engine": "rhythm",
+"id": "w36",
+"wrong": 1,
+"ref": "We watched the ships go past all afternoon.",
+"hyp": "We watch the ships go past all afternoon."
+},
+{
+"model": "small.en",
+"engine": "both",
+"id": "t1",
+"wrong": 1,
+"ref": "We left the green umbrella under a seat in the taxi.",
+"hyp": "We lift the green umbrella under a seat in the taxi."
+},
+{
+"model": "small.en",
+"engine": "both",
+"id": "f10",
+"wrong": 1,
+"ref": "Our neighbours are building a shed at the end of the garden.",
+"hyp": "Our neighbors are building a shed at the end of the garden."
+},
+{
+"model": "small.en",
+"engine": "both",
+"id": "w2",
+"wrong": 1,
+"ref": "We should paint the bedroom before the winter.",
+"hyp": "We should paint a bedroom before the winter."
+},
+{
+"model": "small.en",
+"engine": "both",
+"id": "w4",
+"wrong": 1,
+"ref": "Her brother works at the garage near the bridge.",
+"hyp": "Her brother works at a garage near the bridge."
+},
+{
+"model": "small.en",
+"engine": "both",
+"id": "w12",
+"wrong": 1,
+"ref": "It was dark when we got to the hotel.",
+"hyp": "It was dark when we got to hotel."
+},
+{
+"model": "small.en",
+"engine": "both",
+"id": "w22",
+"wrong": 2,
+"ref": "Who left the light on in the hall?",
+"hyp": "to lift the light on in the hall."
+},
+{
+"model": "small.en",
+"engine": "both",
+"id": "w30",
+"wrong": 1,
+"ref": "You can borrow my bike for the weekend.",
+"hyp": "You can borrow my bike for a weekend."
+},
+{
+"model": "small.en",
+"engine": "both",
+"id": "w32",
+"wrong": 1,
+"ref": "My aunt has a very loud washing machine.",
+"hyp": "My ant has a very loud washing machine."
+},
+{
+"model": "small.en",
+"engine": "both",
+"id": "w34",
+"wrong": 1,
+"ref": "What did the doctor say about your knee?",
+"hyp": "What did a doctor say about your knee?"
+},
+{
+"model": "small.en",
+"engine": "both",
+"id": "w36",
+"wrong": 1,
+"ref": "We watched the ships go past all afternoon.",
+"hyp": "We watch the ships go past all afternoon."
+},
+{
+"model": "small.en",
+"engine": "sound-top",
+"id": "f10",
+"wrong": 1,
+"ref": "Our neighbours are building a shed at the end of the garden.",
+"hyp": "Our neighbors are building a shed at the end of the garden."
+},
+{
+"model": "small.en",
+"engine": "sound-top",
+"id": "w18",
+"wrong": 2,
+"ref": "If you are hungry, there is cheese in the bag.",
+"hyp": "If you are hungry, there's cheese in the bag."
+},
+{
+"model": "small.en",
+"engine": "sound-top",
+"id": "w32",
+"wrong": 1,
+"ref": "My aunt has a very loud washing machine.",
+"hyp": "My ant has a very loud washing machine."
+},
+{
+"model": "small.en",
+"engine": "both-top",
+"id": "t1",
+"wrong": 1,
+"ref": "We left the green umbrella under a seat in the taxi.",
+"hyp": "We lift the green umbrella under a seat in the taxi."
+},
+{
+"model": "small.en",
+"engine": "both-top",
+"id": "f10",
+"wrong": 1,
+"ref": "Our neighbours are building a shed at the end of the garden.",
+"hyp": "Our neighbors are building a shed at the end of the garden."
+},
+{
+"model": "small.en",
+"engine": "both-top",
+"id": "w2",
+"wrong": 1,
+"ref": "We should paint the bedroom before the winter.",
+"hyp": "We should paint a bedroom before the winter."
+},
+{
+"model": "small.en",
+"engine": "both-top",
+"id": "w4",
+"wrong": 1,
+"ref": "Her brother works at the garage near the bridge.",
+"hyp": "Her brother works at a garage near the bridge."
+},
+{
+"model": "small.en",
+"engine": "both-top",
+"id": "w12",
+"wrong": 1,
+"ref": "It was dark when we got to the hotel.",
+"hyp": "It was dark when we got to hotel."
+},
+{
+"model": "small.en",
+"engine": "both-top",
+"id": "w22",
+"wrong": 2,
+"ref": "Who left the light on in the hall?",
+"hyp": "to lift the light on in the hall."
+},
+{
+"model": "small.en",
+"engine": "both-top",
+"id": "w30",
+"wrong": 2,
+"ref": "You can borrow my bike for the weekend.",
+"hyp": "You can borrow my bite for a weekend."
+},
+{
+"model": "small.en",
+"engine": "both-top",
+"id": "w32",
+"wrong": 1,
+"ref": "My aunt has a very loud washing machine.",
+"hyp": "My ant has a very loud washing machine."
+},
+{
+"model": "small.en",
+"engine": "both-top",
+"id": "w34",
+"wrong": 1,
+"ref": "What did the doctor say about your knee?",
+"hyp": "What did a doctor say about your knee?"
+},
+{
+"model": "small.en",
+"engine": "both-top",
+"id": "w36",
+"wrong": 1,
+"ref": "We watched the ships go past all afternoon.",
+"hyp": "We watch the ships go past all afternoon."
+},
+{
+"model": "small.en",
+"engine": "woman-today",
+"id": "f9",
+"wrong": 1,
+"ref": "The window was open, and leaves had blown across the floor.",
+"hyp": "The window was opened and leaves had blown across the floor."
+},
+{
+"model": "small.en",
+"engine": "woman-today",
+"id": "f10",
+"wrong": 1,
+"ref": "Our neighbours are building a shed at the end of the garden.",
+"hyp": "Our neighbors are building a shed at the end of the garden."
+},
+{
+"model": "small.en",
+"engine": "woman-rhythm",
+"id": "f9",
+"wrong": 1,
+"ref": "The window was open, and leaves had blown across the floor.",
+"hyp": "The window was opened, and leaves had blown across the floor."
+},
+{
+"model": "small.en",
+"engine": "woman-rhythm",
+"id": "f10",
+"wrong": 1,
+"ref": "Our neighbours are building a shed at the end of the garden.",
+"hyp": "Our neighbors are building a shed at the end of the garden."
+},
+{
+"model": "small.en",
+"engine": "woman-rhythm",
+"id": "f18",
+"wrong": 1,
+"ref": "It snowed in the night, so the school is closed.",
+"hyp": "It snowed in the night, so school is closed."
+},
+{
+"model": "small.en",
+"engine": "woman-rhythm",
+"id": "f19",
+"wrong": 1,
+"ref": "They played cards until the candle went out.",
+"hyp": "They played cards until a candle went out."
+},
+{
+"model": "small.en",
+"engine": "woman-rhythm",
+"id": "w2",
+"wrong": 1,
+"ref": "We should paint the bedroom before the winter.",
+"hyp": "We should paint a bedroom before the winter."
+},
+{
+"model": "small.en",
+"engine": "woman-rhythm",
+"id": "w23",
+"wrong": 1,
+"ref": "The farmer sold us a basket of plums.",
+"hyp": "The farmer sold us a basket of gloves."
+},
+{
+"model": "small.en",
+"engine": "woman-rhythm",
+"id": "w36",
+"wrong": 1,
+"ref": "We watched the ships go past all afternoon.",
+"hyp": "We watch the ships go past all afternoon."
+},
+{
+"model": "parakeet-tdt",
+"engine": "today",
+"id": "f5",
+"wrong": 1,
+"ref": "Nobody told me that the library shuts at noon on Thursdays.",
+"hyp": "Nobody told me that the library shits at noon on Thursdays."
+},
+{
+"model": "parakeet-tdt",
+"engine": "today",
+"id": "f10",
+"wrong": 1,
+"ref": "Our neighbours are building a shed at the end of the garden.",
+"hyp": "Our neighbors are building a shed at the end of the garden."
+},
+{
+"model": "parakeet-tdt",
+"engine": "today",
+"id": "f13",
+"wrong": 1,
+"ref": "There was a queue outside the post office this morning.",
+"hyp": "There was a pew outside the post office this morning."
+},
+{
+"model": "parakeet-tdt",
+"engine": "today",
+"id": "w18",
+"wrong": 2,
+"ref": "If you are hungry, there is cheese in the bag.",
+"hyp": "If you are hungry there's cheese in the bag."
+},
+{
+"model": "parakeet-tdt",
+"engine": "sound",
+"id": "f10",
+"wrong": 1,
+"ref": "Our neighbours are building a shed at the end of the garden.",
+"hyp": "Our neighbors are building a shed at the end of the garden."
+},
+{
+"model": "parakeet-tdt",
+"engine": "sound",
+"id": "w18",
+"wrong": 2,
+"ref": "If you are hungry, there is cheese in the bag.",
+"hyp": "If you are hungry there's cheese in the bag."
+},
+{
+"model": "parakeet-tdt",
+"engine": "rhythm",
+"id": "t7",
+"wrong": 1,
+"ref": "When the film ended, nobody in our row wanted to go home.",
+"hyp": "When the film ended, nobody in a row wanted to go home."
+},
+{
+"model": "parakeet-tdt",
+"engine": "rhythm",
+"id": "f10",
+"wrong": 1,
+"ref": "Our neighbours are building a shed at the end of the garden.",
+"hyp": "Our neighbors are building a shed at the end of the garden."
+},
+{
+"model": "parakeet-tdt",
+"engine": "rhythm",
+"id": "f16",
+"wrong": 1,
+"ref": "Can we have fish and chips tonight?",
+"hyp": "Then we have fish and chips tonight."
+},
+{
+"model": "parakeet-tdt",
+"engine": "rhythm",
+"id": "f19",
+"wrong": 1,
+"ref": "They played cards until the candle went out.",
+"hyp": "They played cards until a candle went out."
+},
+{
+"model": "parakeet-tdt",
+"engine": "rhythm",
+"id": "f21",
+"wrong": 1,
+"ref": "The bridge is narrow, so only one car can cross.",
+"hyp": "The bridge is narrow, so only one part can cross."
+},
+{
+"model": "parakeet-tdt",
+"engine": "rhythm",
+"id": "w5",
+"wrong": 1,
+"ref": "Turn left after the church and park by the wall.",
+"hyp": "Turn left after the church and part by the wall."
+},
+{
+"model": "parakeet-tdt",
+"engine": "rhythm",
+"id": "w12",
+"wrong": 1,
+"ref": "It was dark when we got to the hotel.",
+"hyp": "It was dark when we got to hotel."
+},
+{
+"model": "parakeet-tdt",
+"engine": "rhythm",
+"id": "w22",
+"wrong": 1,
+"ref": "Who left the light on in the hall?",
+"hyp": "Who left the white on in the hall?"
+},
+{
+"model": "parakeet-tdt",
+"engine": "rhythm",
+"id": "w40",
+"wrong": 1,
+"ref": "Good night, and thank you for the lovely meal.",
+"hyp": "Good night and thank you for a lovely meal."
+},
+{
+"model": "parakeet-tdt",
+"engine": "both",
+"id": "t7",
+"wrong": 1,
+"ref": "When the film ended, nobody in our row wanted to go home.",
+"hyp": "When the film ended, nobody in a row wanted to go home."
+},
+{
+"model": "parakeet-tdt",
+"engine": "both",
+"id": "f10",
+"wrong": 1,
+"ref": "Our neighbours are building a shed at the end of the garden.",
+"hyp": "Our neighbors are building a shed at the end of the garden."
+},
+{
+"model": "parakeet-tdt",
+"engine": "both",
+"id": "f16",
+"wrong": 2,
+"ref": "Can we have fish and chips tonight?",
+"hyp": "Can we have fish and chips to night?"
+},
+{
+"model": "parakeet-tdt",
+"engine": "both",
+"id": "w2",
+"wrong": 1,
+"ref": "We should paint the bedroom before the winter.",
+"hyp": "We should paint a bedroom before the winter."
+},
+{
+"model": "parakeet-tdt",
+"engine": "both",
+"id": "w12",
+"wrong": 1,
+"ref": "It was dark when we got to the hotel.",
+"hyp": "It was dark when we got to hotel."
+},
+{
+"model": "parakeet-tdt",
+"engine": "both",
+"id": "w40",
+"wrong": 1,
+"ref": "Good night, and thank you for the lovely meal.",
+"hyp": "Good night and thank you for a lovely meal."
+},
+{
+"model": "parakeet-tdt",
+"engine": "sound-top",
+"id": "f10",
+"wrong": 1,
+"ref": "Our neighbours are building a shed at the end of the garden.",
+"hyp": "Our neighbors are building a shed at the end of the garden."
+},
+{
+"model": "parakeet-tdt",
+"engine": "sound-top",
+"id": "w18",
+"wrong": 2,
+"ref": "If you are hungry, there is cheese in the bag.",
+"hyp": "If you are hungry there's cheese in the bag."
+},
+{
+"model": "parakeet-tdt",
+"engine": "both-top",
+"id": "t7",
+"wrong": 1,
+"ref": "When the film ended, nobody in our row wanted to go home.",
+"hyp": "When the film ended, nobody in a row wanted to go home."
+},
+{
+"model": "parakeet-tdt",
+"engine": "both-top",
+"id": "f10",
+"wrong": 1,
+"ref": "Our neighbours are building a shed at the end of the garden.",
+"hyp": "Our neighbors are building a shed at the end of the garden."
+},
+{
+"model": "parakeet-tdt",
+"engine": "both-top",
+"id": "w2",
+"wrong": 1,
+"ref": "We should paint the bedroom before the winter.",
+"hyp": "We should paint a bedroom before the winter."
+},
+{
+"model": "parakeet-tdt",
+"engine": "both-top",
+"id": "w12",
+"wrong": 1,
+"ref": "It was dark when we got to the hotel.",
+"hyp": "It was dark when we got to hotel."
+},
+{
+"model": "parakeet-tdt",
+"engine": "both-top",
+"id": "w40",
+"wrong": 1,
+"ref": "Good night, and thank you for the lovely meal.",
+"hyp": "Good night and thank you for a lovely meal."
+},
+{
+"model": "parakeet-tdt",
+"engine": "woman-today",
+"id": "f10",
+"wrong": 1,
+"ref": "Our neighbours are building a shed at the end of the garden.",
+"hyp": "Our neighbors are building a shed at the end of the garden."
+},
+{
+"model": "parakeet-tdt",
+"engine": "woman-today",
+"id": "w17",
+"wrong": 1,
+"ref": "Grandma keeps her buttons in a biscuit tin.",
+"hyp": "Grandma keeps her buttons in a biscuit can."
+},
+{
+"model": "parakeet-tdt",
+"engine": "woman-today",
+"id": "w22",
+"wrong": 1,
+"ref": "Who left the light on in the hall?",
+"hyp": "Who left the white on in the hall?"
+},
+{
+"model": "parakeet-tdt",
+"engine": "woman-rhythm",
+"id": "f10",
+"wrong": 1,
+"ref": "Our neighbours are building a shed at the end of the garden.",
+"hyp": "Our neighbors are building a shed at the end of the garden."
+},
+{
+"model": "parakeet-tdt",
+"engine": "woman-rhythm",
+"id": "f13",
+"wrong": 1,
+"ref": "There was a queue outside the post office this morning.",
+"hyp": "There was a pew outside the post office this morning."
+},
+{
+"model": "parakeet-tdt",
+"engine": "woman-rhythm",
+"id": "f18",
+"wrong": 1,
+"ref": "It snowed in the night, so the school is closed.",
+"hyp": "It snowed in the night, so school is closed."
+},
+{
+"model": "parakeet-tdt",
+"engine": "woman-rhythm",
+"id": "w2",
+"wrong": 1,
+"ref": "We should paint the bedroom before the winter.",
+"hyp": "We should paint a bedroom before the winter."
+},
+{
+"model": "parakeet-tdt",
+"engine": "woman-rhythm",
+"id": "w36",
+"wrong": 1,
+"ref": "We watched the ships go past all afternoon.",
+"hyp": "We watch the ships go past all afternoon."
+}
+]
