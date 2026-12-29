@@ -2490,4 +2490,7 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - **Chance from the text, and in the order of the pulses:** then pieces of any size give the same samples. Test it with pieces of 1, 7, 10 and 50 steps.
 - **A correction of a rule can belong to one path only.** Python needed `pitch` because its networks see the shifted pitch; the live networks do not, and the levels stay. Measure the levels before you copy a correction.
 - **Compare with Python at 48 kHz.** At 16 kHz the tube of the page has only a third of the slices: it was 3 dB louder at 0.3 to 3 kHz and 10 dB over it.
+- **A filter after a beat moves the beat.** `breathColour` has no delay in the mean, but 1.4 ms at its peak at 2.5 kHz; Python filters without a delay. The breath came late and `beat` mid fell from 0.57 to 0.47. Beat after the filter (`afterFilter`). To find such a fault: mute the pulses, and compare the place of the noise in the period, band by band.
+- **The clock of the audio thread in Chromium can be wrong by a few blocks of 2.7 ms.** A new `start` message is a stop of the voice only if it moves by 0.03 s or more.
+- `DynamicsCompressorNode` makes all sounds 1.7 dB louder at our setting, also those under its threshold. Files made in Node do not have this.
 - To compare rules with chance, give Python the random numbers of the page (`equal.py`): then each pulse can be compared, not only the mean.

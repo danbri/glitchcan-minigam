@@ -1,9 +1,9 @@
 # The new voice live, with less regular vocal folds
 
-2026-12-29. Branch `wip/geckospeach-live3` = `wip/geckospeach-newlive` + `wip/geckospeach-pulse`. M measured, R read, I inferred, N not tested. **No person has judged the voice.**
+2026-12-29. Branch `wip/geckospeach-live3` = `wip/geckospeach-newlive` + `wip/geckospeach-pulse`. M measured, R read, I inferred, N not tested. **No person has judged the voice.** An independent check of the same day repaired one fault of the sound; see the last section.
 
 - **First page that works:** commit 26a290331. The coordinator published it as
-  https://danbri.github.io/glitchcan-minigam/geckopeach/snapshots/new-voice-live-3/ (R, `master` 1f710e076). The code of the voice is the same since then; only the text of the page, tests and this record changed.
+  https://danbri.github.io/glitchcan-minigam/geckopeach/snapshots/new-voice-live-3/ (R, `master` 1f710e076). That copy does not have the repair of the independent check (last section).
 - The page of this branch, after a merge: https://danbri.github.io/glitchcan-minigam/geckopeach/snapshots/new-voice-live/
 - Why the voice needs this: `../pulse-20261229/README.md`. The live voice: `../newlive-20261229/README.md`.
 
@@ -48,16 +48,17 @@ Sound, page / Python / Python with other noise:
 | | none | breath | soft | full |
 |---|---|---|---|---|
 | `irr` low, dB | -14.6 / -14.6 / -14.5 | -14.6 / -14.6 / -14.5 | -13.9 / -13.8 / -13.8 | -13.4 / -13.3 / -13.3 |
-| `irr` mid | -0.8 / -1.0 / -0.9 | **-1.3 / -1.6 / -1.7** | -0.2 / -0.4 / -0.3 | 0.1 / 0.1 / 0.0 |
+| `irr` mid | -0.8 / -1.0 / -0.9 | -1.4 / -1.6 / -1.7 | -0.2 / -0.4 / -0.3 | 0.1 / 0.1 / 0.0 |
 | `irr` high | 5.8 / 5.8 / 5.6 | 3.6 / 3.7 / 3.7 | 3.6 / 3.7 / 3.6 | 3.6 / 3.6 / 3.5 |
 | `period` 1, % | 0.20 / 0.24 / 0.24 | 0.20 / 0.24 / 0.24 | 0.77 / 0.80 / 0.79 | 0.91 / 0.93 / 0.94 |
 | `strength` low, dB | 0.20 / 0.20 / 0.20 | 0.19 / 0.20 / 0.20 | 0.25 / 0.25 / 0.25 | 0.28 / 0.29 / 0.29 |
-| `beat` mid | 0.39 / 0.39 / 0.39 | **0.47 / 0.57 / 0.57** | **0.54 / 0.62 / 0.62** | **0.53 / 0.61 / 0.61** |
-| `beat` high | 0.08 / 0.09 / 0.09 | 0.81 / 0.80 / 0.80 | 0.81 / 0.81 / 0.80 | 0.81 / 0.81 / 0.80 |
+| `beat` mid | 0.39 / 0.39 / 0.39 | 0.55 / 0.57 / 0.57 | 0.61 / 0.62 / 0.62 | 0.60 / 0.61 / 0.61 |
+| `beat` high | 0.08 / 0.09 / 0.09 | 0.81 / 0.80 / 0.80 | 0.81 / 0.81 / 0.80 | 0.82 / 0.81 / 0.80 |
 | level in 5 bands, page minus Python: largest mean, dB | 0.4 | 0.4 | 0.4 | 0.4 |
 
-- **One difference is real:** from 1 to 3 kHz the breath of the page beats a little less than in Python (0.08 to 0.10 lower, also with other noise in the page). I did not find the cause. It is not the hiss of the mouth and not one of the
-  breath bands `n1`, `n2`, `n3`: without them the number stays (page only). Without the high breath (`hf`) the difference is smaller (0.56 against 0.60). Persons have 0.50 to 0.82; `breath` is just under, `soft` and `full` are inside.
+- **The first version had one real difference, now repaired:** from 1 to 3 kHz the breath of the page beat less than in Python (`beat` mid 0.47, 0.54, 0.53). Cause: `breathColour`, the filter of the breath, holds the tones round 2.5 kHz back
+  by 1.4 ms (M), a seventh of a period, and lifts them by 18 dB. Python filters without a delay. So this part of the breath was late against the pulses and against the other breath. Now its beat comes after the filter (`afterFilter`, `nextSample()`).
+  `none` and man 3 stay the same. Persons have 0.50 to 0.82; the three new values are now inside.
 - In single sentences a band over 2.5 kHz differs by up to 1.3 dB, also with `none`: that is the noise.
 - Change of the period at equal loudness (over -4 / -4 to -8 / -8 to -12 / -12 to -16 dB), page: `none` 0.2 / 0.2 / 0.3 / 0.6 %, `soft` 0.7 / 1.0 / 1.7 / 2.7 %, `full` 0.8 / 1.4 / 2.7 / 3.4 %. Python within 0.1 %. So the warning of the
   pulse record is also true here: from -4 to -12 dB `full` is over each person.
@@ -69,7 +70,7 @@ Sound, page / Python / Python with other noise:
 
 | | none | breath | soft | full | voice of today |
 |---|---|---|---|---|---|
-| LUFS at the loudspeaker (M) | -27.76 | -27.80 | -27.80 | -27.80 | -27.77 |
+| LUFS before the limiter (M); at the loudspeaker all are 1.7 dB louder | -27.76 | -27.80 | -27.80 | -27.80 | -27.77 |
 | clicks; values that are not finite (M) | 0; 0 | 0; 0 | 0; 0 | 0; 0 | 0; 0 |
 | words wrong of 430, Whisper small.en (M) | 17 | 17 | 18 | 18 | 16 |
 | words wrong of 430, Parakeet (M) | 17 | 17 | 17 | 17 | 17 |
@@ -92,8 +93,8 @@ Sound, page / Python / Python with other noise:
 | networks on the page, ms for 1 s of sound | 107 | 108 to 131 | 111 to 121 | 110 to 124 | 47 to 53 |
 
 - So the new parts cost about 8 % of the audio thread in the quiet run, and nearly nothing on the page.
-- **Reserve:** 15 s of text, 4 times slower: 0 stops in 6 runs, least reserve 0.47 s; 8 times slower: 0 stops in one run.
-- The recorded samples of the page are those of Node (difference 191 dB or more under the sound), also at 4 and 8 times slower.
+- **Reserve:** 15 s of text, 4 times slower: 0 stops in 6 runs, least reserve 0.47 s; the check: 0 stops in 3 more runs. 8 times slower: 1 to 4 stops of the voice in 6 of 7 runs, with `none` as with the others (M, machine shared).
+- The recorded samples of the page are those of Node (difference 191 dB or more under the sound), also at 4 times slower, and at 8 times slower when the voice does not stop.
 
 ## The page
 
@@ -104,7 +105,21 @@ own faults are the known false ones (it measures the radio button without its la
 ## Faults and what is not tested
 
 - **Not tested:** any person's ear, iPhone, Safari, Firefox, a screen reader, a real slow telephone.
-- The breath from 1 to 3 kHz beats less than in Python (above).
 - `full` moves the pulses more than a person at middle loudness; `soft` does not. The owner's ear decides.
 - The voice is still more regular than the two real men under 1 kHz, as the pulse record says.
 - With a press at once after a new text on a page 4 times slower the first sound needs up to 1.0 s.
+
+## Independent check (2026-12-29, all M)
+
+Sound recorded in Chromium at the loudspeaker, with the controls of the page (text, choice, Say), not only in Node.
+
+- **Four choices against the clips `own2`, `own3breath`, `own3soft`, `own3`** (15 texts): the loudness over time agrees (correlation 0.992 or more) in the 14 single sentences; level in 5 bands within 0.12 dB in the mean, 1.1 dB at most;
+  `regular.py`, page / clip: `beat` mid 0.39 / 0.39, 0.55 / 0.57, 0.62 / 0.61, 0.61 / 0.61; `beat` high 0.08 / 0.09, 0.81 / 0.80, 0.82 / 0.81, 0.83 / 0.80; `period` 0.20 / 0.24, 0.20 / 0.24, 0.77 / 0.77, 0.90 / 0.93 %.
+  In the paragraph `p1` the sentences begin up to 0.2 s earlier or later than in the clip, also with `none`: a difference of build 2, not of the folds.
+- **The same as before:** `none` against 2dcc2dc1a (43 texts, 3 settings) and man 3 against `master` (43 texts, 5 settings, repair 0, 1 and 2): the same sha256, also after the repair. The texts have odd ones: "Shh.", one letter, 40 times "The",
+  prices, dates, letters of other languages.
+- **Clicks:** none in 320 clips (16 texts, four values, normal and the four corners of speed 0.7 and 1.3 with pitch 0.8 and 1.3), none in 40 quick presses of Say, Stop, examples and choices, at normal speed and 6 times slower. The four values have the
+  same loudness within 0.12 dB in each of the 15 texts of the clips. In 25 ms pieces the largest step against `none` is 9 dB, in a weak place of one odd text; it is the hiss, with no fault in the pulses. No period is under 0.75 of the even one.
+- **A press during speech:** the new sound starts after 0.13 to 0.17 s, 0.40 to 0.45 s on a page 4 times slower. Text of 44 s, 4 times slower: no stop.
+- **After the repair:** loudness, clicks and wrong words (Whisper) as in the tables above; `compact-check`, `home-check`, `new-voice-check` and the page test pass.
+- **A false alarm in the page test:** in some runs it told of stops that did not exist. The clock of the audio thread in Chromium is sometimes wrong by a few blocks of 2.7 ms for some ms. The test and `live.mjs` now count only a move of 0.03 s or more.
