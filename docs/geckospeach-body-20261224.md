@@ -1,6 +1,6 @@
 # One performance: voice, lips, face and body together (2026-12-24)
 
-Design note. Nothing here is built. It answers two questions of the owner (2026-12-24, 13:35 UTC): do the tricks for the muscle-driven
+Design note. **The first step is built (2026-12-24): [Ana speaks](ana-speaks-20261224.md).** The rest is not. It answers two questions of the owner (2026-12-24, 13:35 UTC): do the tricks for the muscle-driven
 avatar help the voice, and can we make speech, lip movement, face and body language at the same time ("Feasible yet? A useful constraint
 to plan around?"). [R] = read in the code or in a record of this repository. [I] = our judgement.
 

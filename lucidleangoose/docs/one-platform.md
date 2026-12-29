@@ -119,6 +119,7 @@ Step 1 is in the app: https://danbri.github.io/glitchcan-minigam/lucidleangoose/
 | `src/engine/ana/dance.js`, `sound.js`, `ring.js` | the task dance: network, her ears, the band, file or microphone, the ring that lights on her beat |
 | `src/engine/ana/hands.js`, `things.js` | the task hands: both hands with all joints (body 3), eight poses, a ball or a cup in the hands. `person.wear` changes the mesh to the real hands |
 | `src/engine/ana/face.js` | the task face (button Moods): expressions as muscle activation, sliders for the state of the body, a startle |
+| `src/engine/ana/speak.js`, `speech-mouth.js` | the task speak: a typed text with the voice of `geckopeach/`, loaded from the site while the page runs, no copy; lips and jaw follow it. Record: `docs/ana-speaks-20261224.md` of the repository |
 | `src/engine/ana/bin.js` | the task bin: the bin, the apple core, balls of paper, her practised network |
 | `scripts/ana-live.mjs` | opens every task in a build or on the live site and reads the state text. Run it on `app` before a push and on the live address after it |
 | `src/ana-controls.js` | the panel: a task gives its own `actions` and `settings` |

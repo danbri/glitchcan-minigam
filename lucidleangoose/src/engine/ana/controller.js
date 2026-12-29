@@ -11,7 +11,7 @@ export async function controller() {
   return instance.exports
 }
 
-const contexts = { push: 0, face: 0, bin: 1, pick: 1, dance: 2, hands: 3 }
+const contexts = { push: 0, face: 0, speak: 0, bin: 1, pick: 1, dance: 2, hands: 3 }
 
 export function connect(w, name, task, { respond = false, seed = 38 } = {}) {
   const weights = respond === 'trained' ? trained : reference

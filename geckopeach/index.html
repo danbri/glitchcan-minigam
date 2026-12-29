@@ -27,6 +27,7 @@ moved()
     <ul class="links" role="list">
       <li><a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/geckospeach-core.js">Source code of the engine <span>On GitHub. File 1 of 2: the core loop</span></a></li>
       <li><a href="details.html">Worklog <span>How we got here, and the other voices</span></a></li>
+      <li><a href="../lucidleangoose/app/#ana?do=speak&amp;view=face">See Ana speak with this voice <span>A 3D woman in Lucid Goose. Needs WebGPU</span></a></li>
     </ul>
   </nav>
   <p class="back"><a href="progress.html">Training now: hear the newest try-outs</a></p>
@@ -117,7 +118,7 @@ moved()
 <script type="module">
 import { $, newContext, show, tell, complain, dials, onEscape } from './page.js'
 
-const ENGINE = './geckospeach.js?v=20261227a' // a new ?v= after each change of the engine or its data: so an old file in the browser is not used
+const ENGINE = './geckospeach.js?v=20261229a' // a new ?v= after each change of the engine or its data: so an old file in the browser is not used
 
 const useSinus = new URLSearchParams(location.search).get('sinus') === 'ana'
 if (useSinus) {
