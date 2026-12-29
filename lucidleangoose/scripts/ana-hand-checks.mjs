@@ -119,3 +119,50 @@ export function checkHands(device,batch,bound) {
     }
   }
 }
+
+// Different bodies share the dispatch, never a palm frame. Two extra
+// copies of Ana receive opposite commands with muscle strength zero.
+// Compare actual published joint origins, independent of the ray sensor.
+export async function checkThumbRelease(module,batch) {
+  const actors=Array.from({length:14},(_,i)=>{
+    const w=new WebAssembly.Instance(module,{}).exports
+    w.ana_who(i < 12 ? i : 0)
+    w.ana_body(2)
+    if(!w.gpu_stand(i < 12 ? .8+i*.03 : 1,0,0)) throw Error('Hand cohort initialisation')
+    return {runtime:w,mode:'hands',hand:1}
+  })
+  function rays({runtime:w}){
+    const frame=sample(w)
+    return table.sides.map(({links},side)=>{
+      const palm=12*links[15][0], a=12*links[12][0], b=12*links[13][0]
+      const v=[0,1,2].map(k=>frame[b+k]-frame[a+k])
+      return [0,1,2].map(k=>v.reduce((d,c,i)=>d+c*frame[palm+3+3*i+k],0)*
+        (side && k===2?-1:1)/Math.hypot(...v))
+    })
+  }
+  async function hold(){
+    for(let i=0;i<15;i++) await batch.step(actors.reverse(),8)
+    actors.reverse()
+    return actors.map(rays)
+  }
+  const closed=await hold()
+  const twins=()=>actors.slice(12).map(a=>sample(a.runtime))
+  const identical=([a,b])=>a.every((x,i)=>Number.isFinite(x) && x===b[i])
+  if(!identical(twins())) throw Error("Different starting states in the muscle-off check")
+  for(const a of actors) a.hand=2
+  for(const a of actors.slice(12)) a.runtime.ana_limp(1)
+  actors[13].hand=1
+  const opened=await hold()
+  if(!identical(twins()))
+    throw Error('Hand command changed physical state with muscles off')
+  actors.length=12
+  for(const a of actors) a.hand=1
+  const again=await hold()
+  return actors.map((_,i)=>opened[i].map(([radial,distal,dorsal],side)=>{
+    const start=closed[i][side][2], end=again[i][side][2]
+    if(!(radial>.4 && distal<-.6 && dorsal>-.4 && dorsal<-.1 &&
+        dorsal-start>.18 && dorsal-end>.18 && Math.abs(start-end)<.1))
+      throw Error('Opening or return failed '+[i,side,radial,distal,dorsal,start,end])
+    return {radial,distal,dorsal,start,end}
+  }))
+}

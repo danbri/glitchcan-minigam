@@ -6,7 +6,8 @@ import assert from 'node:assert/strict'
 const files = ['controller.wasm', 'motor-gpu.js', 'anatomy-gpu.js', 'mechanics-gpu.js', 'contacts-gpu.js', 'hand-gpu.js', 'walk.json', 'sports.json', 'rise.json', 'sprint.json', 'trail.json', 'hand-table.json']
 // Test-only shader variant. Keep the same frame and physical solver,
 // but walk all muscles in index order on a single invocation.
-const mechanics = process.argv.includes('--mechanics')
+const thumbs = process.argv.includes('--thumbs')
+const mechanics = process.argv.includes('--mechanics') || thumbs
 const parity = process.argv.includes('--parity')
 function referenceModule() {
   const source=readFileSync(new URL('../src/engine/ana/motor-gpu.js', import.meta.url),'utf8')
@@ -34,7 +35,7 @@ try {
       contentType: file.endsWith('.js') ? 'text/javascript' : file.endsWith('.wasm') ? 'application/wasm' : 'application/json' })
   })
   await page.goto('https://ana.test/')
-  const result = await page.evaluate(async ({hardware,parity,mechanics}) => {
+  const result = await page.evaluate(async ({hardware,parity,mechanics,thumbs}) => {
     const { motorBatch } = await import('./motor-gpu.js')
     const adapter = await navigator.gpu.requestAdapter()
     if (!adapter || (hardware && adapter.info.isFallbackAdapter)) throw Error('Requested WebGPU adapter unavailable')
@@ -43,8 +44,9 @@ try {
     device.addEventListener('uncapturederror', e => faults.push(e.error.message))
     const expected=new Map(), maxima={}
     const pressure=[0,1].map(()=>({loaded:0,unloaded:0,rolling:0}))
-    const tolerance={centre:2e-6,pointVelocity:.0005,topology:0, capacity:.03, leverage:2e-6, body:.0005, joints:.0005, state:0, massMotion:.0002}
+    const tolerance={thumbRay:2e-6,thumbRate:.00005,centre:2e-6,pointVelocity:.0005,topology:0, capacity:.03, leverage:2e-6, body:.0005, joints:.0005, state:0, massMotion:.0002}
     function field(i){
+      if(i>=104 && i<128) return Math.floor((i-104)%12/3)===1 ? 'thumbRate' : 'thumbRay'
       if(i>=92 && i<104) return (i-92)%6<3 ? "centre" : "pointVelocity"
       if(i<128) return i>=80 && i<88 ? 'topology' : 'body'
       if(i<992) return 'joints'
@@ -76,6 +78,9 @@ try {
         check(field(i),i,frame[i],ref.frame[i])
       }
       for(let side=0;side<2;side++){
+        const ray=104+12*side
+        if(Math.abs(Math.hypot(...frame.subarray(ray,ray+3))-1)>2e-6)
+          throw Error('Missing unit thumb direction on side '+side)
         const j=92+6*side, foot=32+20*side, count=pressure[side]
         if(frame[foot+3]===0 || frame[3]===0){
           if(frame.subarray(j,j+6).some(v=>v!==0)) throw Error('Stale pressure sample')
@@ -94,6 +99,13 @@ try {
     // complete download. The normal trial uses the studio defaults.
     const batch = await motorBatch(device, 15, {audit:parity && compare, contactRows:parity?2:undefined})
     const module = await WebAssembly.compileStreaming(fetch('./controller.wasm'))
+    if (thumbs) {
+      const {checkThumbRelease}=await import('./ana-hand-checks.mjs')
+      const casts=await checkThumbRelease(module,batch)
+      batch.close()
+      if(faults.length) throw Error(faults.join(' / '))
+      return {casts,device:adapter.info.architecture}
+    }
     if (mechanics) {
       // Exercise the same landing detector with known force histories.
       // This fixture has no access to the motor or mechanical state.
@@ -263,6 +275,7 @@ try {
       const angles={}
       const frames={poses:[],rest:Array.from({length:49},(_,i)=>[0,1,2].map(k=>moving[0].w.ana_rest(i,k)))}
       const shapes=[], sample=[], hold=[[],[],[],[]]
+      const opening=[0,1].map(()=>({peak:0,settled:0}))
       for(let t=0;t<480;t+=4){
         moving[0].hand=[0,1,2,3][Math.floor(t/120)]
         if(t===32) lateral.forEach(({w},i)=>w.ana_push(0,i?-12:12))
@@ -290,6 +303,19 @@ try {
             if(!angles[region] || excess>angles[region].excess) angles[region]={excess,mode,t:t+4,j}
           }
           if(t%120===116) frames.poses.push(Array.from(new Float32Array(w.memory.buffer,w.ana_tick(0)+512*4,49*12)))
+          // Reconstruct the ray from the physical result, independently
+          // of the input to recruitment. Check release as well as the hold.
+          if(mode==='hands' && t>=240 && t<360){
+            opening.forEach((o,i)=>{
+              const a=104+12*i
+              o.peak=Math.max(o.peak,Math.hypot(...f.subarray(a+3,a+6)))
+              o.ray=Array.from(f.subarray(a,a+3))
+              const [radial,distal,dorsal]=o.ray
+              if(radial>.45 && distal<-.7 && dorsal>-.36 && dorsal<-.12){
+                if(!o.settled) o.settled=t+4-240
+              }else o.settled=0
+            })
+          }
           if(mode==='hands' && t%120>=60){
             const pair=landmarks(w)
             hold[Math.floor(t/120)].push(pair.flatMap(s=>[s.local[2],...s.pads]))
@@ -315,6 +341,12 @@ try {
       }
       for(let side=0;side<2;side++){
         const [rest,fist,open,point]=sample.map(pair=>pair[side])
+        const o=opening[side], tip=shapes[2][side].local
+        // Regression bounds for this reference hand. Avoid a wide hook,
+        // a forced flat thumb, slow creep or a violent initial release.
+        if(!o.settled || o.settled>60 || o.peak>9 || tip[0]<55 || tip[2]<-48 || tip[2]>-20 ||
+          Math.abs(open[20])>=19 || shapes[2][side].gap<15)
+          throw Error('Thumb release on side '+side+' '+JSON.stringify({o,tip,open}))
         if(Math.abs(rest[19])>20 || Math.abs(rest[20])>16) throw Error('Thumb resting at limit on side '+side+' '+rest.slice(19))
         for(let j=3;j<19;j+=4){
           if(fist[j]+fist[j+2]-open[j]-open[j+2]<45) throw Error('Finger did not flex on side '+side+' at '+j)
@@ -334,7 +366,7 @@ try {
       }
       if(faults.length) throw Error(faults.join(' / '))
       batch.close()
-      return {mechanics:true,streaks,maxima,spin,tilt,angles,sample,lag,shapes,variation,frames}
+      return {mechanics:true,opening,streaks,maxima,spin,tilt,angles,sample,lag,shapes,variation,frames}
     }
     if (parity) {
       const reference=await (await import('./serial.js')).motorBatch(device,12,{contactRows:126})
@@ -459,14 +491,15 @@ try {
     if(faults.length) throw Error(faults.join(' / '))
     batch.close()
     return {elapsed,transfers:batch.transfers,device:adapter.info.architecture,states:states.map(s=>({...s,phases:[...s.phases]}))}
-  }, {hardware,parity,mechanics})
-  if(mechanics) {
+  }, {hardware,parity,mechanics,thumbs})
+  if(mechanics && !thumbs) {
     const {registration}=await import('./ana-hand-registration.mjs')
     result.registration=registration(result.frames)
     delete result.frames
   }
   console.log(JSON.stringify(result))
-  if(mechanics) assert.equal(result.mechanics,true)
+  if(thumbs) assert.equal(result.casts.flat().length,24)
+  else if(mechanics) assert.equal(result.mechanics,true)
   else if(parity) {
     const {batches,spills,peakContacts,rows,bytes}=result.transfers
     assert.ok(spills>0 && spills<batches && rows>=peakContacts)

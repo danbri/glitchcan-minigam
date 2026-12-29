@@ -2,7 +2,7 @@
 
 Training is stopped at the owner's request. GitHub run 52479295560 was cancelled. Do not resume the old CPU curriculum or assume its checkpoints control this actor.
 
-[Anatomical fidelity](#anatomical-fidelity) · [Acceleration and measured gait](#acceleration-and-measured-gait) · [Foot pressure and recovery steps](#foot-pressure-and-recovery-steps) · [Current bilateral hand views](#paired-views-from-22aebf301) · [Weight transfer results](#weight-transfer-trial) · [Earlier neck and gait baseline](#three-axis-neck-trial-ffee803b)
+[Opening the thumb](#opening-the-thumb) · [Anatomical fidelity](#anatomical-fidelity) · [Acceleration and measured gait](#acceleration-and-measured-gait) · [Foot pressure and recovery steps](#foot-pressure-and-recovery-steps) · [Earlier bilateral hand views](#paired-views-from-22aebf301) · [Weight transfer results](#weight-transfer-trial) · [Earlier neck and gait baseline](#three-axis-neck-trial-ffee803b)
 
 ## Anatomical fidelity
 
@@ -16,9 +16,43 @@ The movement studio is a reduced experimental musculoskeletal model. Its 49 movi
 | Lower limb | Three hip axes, one knee hinge, two ankle axes and measured ground impulses | No independent toe roll or compliant arch. Limited evidence for human-like weight transfer. |
 | Soft tissue | GPU deformation, local hand relief and measured secondary motion | Tissue mass is budgeted in the rigid links. Secondary deformation does not exchange reaction impulses with those links. |
 
-In the bilateral WebGPU check the maximum disagreement between the sampled digit SDF endpoints and the corresponding link landmarks was 0.267 mm, over 12 poses. This measures internal registration. It says nothing about the correct thumb angle in a person. In the Open hold the distal thumb pad sat about 62 mm out of the palm plane on both sides. The thumbs still look conspicuously separated in the mobile view. No human reference trajectory has established the correct value. Compare measured thumb, knuckle and wrist landmarks in the same palm frame across rest, opening, opposition and fist before tuning the controller to compensate.
+In the bilateral WebGPU check the maximum disagreement between the sampled digit SDF endpoints and the corresponding link landmarks was 0.267 mm, over 12 poses. This measures internal registration. It says nothing about the correct thumb angle in a person. In the Open hold of `ccf04aac` the distal thumb endpoint sat about 62 mm out of the palm plane on both sides. The release measurements below supersede that result. No measured human trajectory has established the correct value for Ana.
 
 See [hand data and assumptions](hands.md), [joint topology](../../rummage/src/d3/body.rs), [bilateral model](../../rummage/src/d3/hand.rs) and [registration test](../../scripts/ana-hand-registration.mjs).
+
+## Opening the thumb
+
+Build `7c798835` changes the **Open** request. Previously the fingers extended while the thumb base moved from about −8° towards −2° on its abduction axis. Together with the oblique joint frame, this carried the tip further out of the palm plane. Applying the same angle on both hands reproduced the error symmetrically.
+
+On every tick the WebGPU anatomy pass measures the direction of the first metacarpal from its saddle joint towards its knuckle. The direction, its rate relative to the rotating palm and its two derivatives with respect to the saddle angles occupy unused observation words 104–115 and 116–127. The left side reflects the resulting vectors after the angular cross products. There is no new transfer. In the Rust reference the rate comes from the relative velocities of the two joint origins. The tests perturb both joint angles independently and apply different wrist rotations.
+
+During opening, a direction error and relative velocity drive tendon recruitment through the transpose of the measured direction Jacobian. The estimated request is 37° radial and 13° palmar in the rigid palm frame. The restoring term is limited to 0.28 N·m before projection. This reduced the sampled peak angular speed of the ray from 14.5 to 5.9 rad/s versus the uncapped version. Neither the solver nor the renderer sets a thumb angle from the target. Rest, Point and Fist retain their own requests. The bones, wrist constraints and skin weights are unchanged.
+
+| Fist to Open, after 120 ticks | Right | Left |
+|---|---:|---:|
+| Previous endpoint depth from the rigid palm plane | 62.14 mm | 62.14 mm |
+| New endpoint depth | 40.64 mm | 40.63 mm |
+| New lateral reach from wrist | 66.73 mm | 66.73 mm |
+| Time to enter and remain inside the opening test range | 133 ms | 133 ms |
+
+The time is simulated at 240 Hz and sampled every four ticks. It excludes perception, decision time, display latency and device speed. It cannot establish a 250 ms general reaction time. The 12-body serial and parallel checks agreed on 403,200 commands. The largest component disagreements with the Rust observation were 5.97 × 10⁻⁷ for direction or derivative and 5.73 × 10⁻⁶ per second for rate.
+
+Run `node scripts/ana-motor-webgpu.mjs --thumbs` for a separate Fist → Open → Fist trial. Each hold lasts 120 physics ticks. All 24 hands across the 12 models completed the sequence at strength settings from 0.80 to 1.13. Measured from the joint origins in each rigid palm, metacarpal elevation ranged from 43.1–46.9° in the initial fist to 15.6–16.2° in Open and 42.0–45.0° in the second fist. Two additional copies of Ana began the release with identical samples. With muscle strength zero, one received Open and the other Fist. Their 1,002-float hand samples remained identical at the end of the interval. Passive motion is still possible.
+
+The measurements and images here use Chromium WebGPU with SwiftShader. To reproduce the images after building the studio, run `node scripts/ana-hand-webgpu.mjs app /tmp/ana-hands hands --both` with the build directory in place of `app`.
+
+### Independent geometry comparison
+
+In the [Mixed Reality Toolkit simulation examples](https://github.com/microsoft/MixedRealityToolkit-Unity/blob/7b3b118410acc57ce65d374361cf8d811d955e6a/Assets/MRTK/Core/Providers/InputSimulation/SimulatedArticulatedHandPoses.cs), the thumb metacarpal tilts about 10° out of the palm in Flat and 25° in Open. Some fingers are curled in that Open example. Ana's measured tilt is 18° in both hands during Open. Her lateral spread is about 32°, versus 42° and 39° respectively in those examples. The examples are simulated gestures. They provide a comparison of directions and do not establish healthy ranges or individual anatomy.
+
+For this comparison only, reconstruct the same frame for each sample. Take the wrist-to-middle-knuckle vector as the distal direction, then project the little-to-index knuckle vector perpendicular to that direction to define the radial direction. Use the angle of the thumb base-to-knuckle line out of this plane and measure lateral spread in the plane from distal towards radial. This landmark plane differs slightly from the rigid palm frame used by the controller.
+
+The four images show the same committed physics tick after Relax, Fist and Open. The web still forms an angular ridge near the thumb base, and knuckle contours are faint. A closed fist still has a gap around the index finger.
+
+| View | Right | Left |
+|---|---|---|
+| Back | ![Right hand open](hands/release/hands-open-right.png) | ![Left hand open](hands/release/hands-open-left.png) |
+| Palm | ![Right palm open](hands/release/hands-open-palm-right.png) | ![Left palm open](hands/release/hands-open-palm-left.png) |
 
 ## What drives Ana
 
@@ -199,7 +233,7 @@ The GPU copies the 96 channels from the last committed snapshot for that actor. 
 
 ### Reproduction
 
-Run `node scripts/ana-motor-webgpu.mjs --mechanics` for the numerical tests. Four holds last 120 ticks each. The depth measurement is the perpendicular distance of the distal thumb pad endpoint to the palm plane, measured in that hand's local frame. The variation column uses population standard deviation over 15 samples during the last quarter second. Wrist bend measures the angle between the forearm and palm long axes. Values are right / left.
+The following gesture table describes the earlier release controller. Run `node scripts/ana-motor-webgpu.mjs --mechanics` for the current numerical tests. Four holds last 120 ticks each. The depth measurement is the perpendicular distance of the distal thumb pad endpoint to the palm plane, measured in that hand's local frame. The variation column uses population standard deviation over 15 samples during the last quarter second. Wrist bend measures the angle between the forearm and palm long axes. Values are right / left.
 
 | Gesture | Depth (mm) | Depth variation (mm) | Wrist bend |
 |---|---:|---:|---:|
