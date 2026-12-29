@@ -3,7 +3,7 @@
 Branch `wip/geckospeach-text`. Marks: M measured, R read, I inferred, N not tested. **No person has listened to anything of this folder.**
 Reason: the network of man 3 comes near a recording when it hears the sound picture (`../../ci/sound/HEAR.md`: 3.49 -> 1.62 dB, R). So the weak part is the way from text to the sound.
 
-**State, 08:30 UTC (M, one seed each, distance to Kokoro in dB, 15 listening texts):** our engine when it hears Kokoro's sound 1.00; from text by our own networks, Kokoro's times 1.66; the same without the picture 2.67; man 3 of today 6.00 (another person). Text to speech with no Kokoro in the path exists as clips: `chain/clips/<text>-own2.mp3`.
+**State, 08:30 UTC (M, one seed each, distance to Kokoro in dB, 15 listening texts):** our engine when it hears Kokoro's sound 1.00; from T, with Kokoro's times and the pulse instants, voicing and releases of his recording 1.66, **with these three by rule, as a page has them, 2.14 (section 9)**; the same without the picture 2.67; man 3 of today 6.00 (another person). Text to speech with no Kokoro in the path exists as clips: `chain/clips/<text>-own2.mp3`.
 Largest measured fault: our voice is about 3 dB more regular than Kokoro, and training does not repair it. Not in the page, not on a phone.
 
 This folder joins two designs of 29 December. Section 1 to 3 were written and pushed before any number of this work.
@@ -56,7 +56,7 @@ Kokoro said 20 sentences for the choice of the person (ARCTIC texts of set V) an
 
 Forecast was 3.0. **On the 15 listening texts: hear-90 as rms 2.51 +-0.10 dB, man 3 of today 6.00 +-0.11 dB** (man 3 is another person, so his number cannot be small).
 
-- **Clips (15 texts x 3): `ceiling/clips/<text>-kokoro.mp3`, `-hear0.mp3` (our engine from Kokoro's picture), `-man3.mp3`** (man 3 of today at the same times and pitch). All 16 kHz, -20 LUFS. Kokoro himself has a band to 12 kHz; here he is cut at 8 kHz like the others.
+- **Clips (15 texts x 3): `ceiling/clips/<text>-kokoro.mp3`, `-hear0.mp3` (our engine from Kokoro's picture), `-man3.mp3`** (man 3 of today at the same times and pitch). All 16 kHz, one loudness (-23.5 +-0.1 LUFS since the check, section 9). Kokoro himself has a band to 12 kHz; here he is cut at 8 kHz like the others.
 - `level` is a distance minus a floor (the recording against itself with other noise). The floor of Kokoro is 2.96 dB, that of bdl 2.39. So compare with the numbers of bdl with care: on the scale of bdl these values are up to 0.6 dB higher.
 - **Breath: our voice has 9 dB less irregular sound than Kokoro (100 Hz to 1 kHz).** A part of this is an error of the measure: the pulse instants of Kokoro are not exact, and then a regular voice looks irregular. How large this part is: N. The rule "breath inside 5 dB" is not met.
 - The first check of section 3, step 1 (95 % of the periods inside half a semitone) failed with the method of the recordings: 55 %. With Kokoro's own pitch as the period it is 99.5 %, but this check is then empty. What can be checked: the instants lie 0.25 ms (median; 90 %: 0.83 ms) from the peaks in the sound.
@@ -131,7 +131,7 @@ One seed each. `hear` and `direct`: 68 minutes on a runner, 48 minutes of them t
 - **Clips to hear first: `ceiling/clips/<text>-hear2.mp3` (ceiling), `chain/clips/<text>-own2.mp3` (text to speech, no Kokoro), `chain/clips/<text>-chain2.mp3`**; to compare: `ceiling/clips/<text>-kokoro.mp3`, `-man3.mp3`, `chain/clips/<text>-man3own.mp3`, `-owndirect2.mp3`.
 - Full results of the runs: branch `wip/geckospeach-text-results`.
 
-## 8. The long training on GitHub (prepared, NOT started)
+## 8. The long training on GitHub (prepared, NOT started; the check says: not yet, section 9)
 Written 07:55 UTC, before any long run. The coordinator or the owner starts it; this branch starts no long run.
 Frame: `../../ci` (`geckospeach-practice`). The new kind is `text`: `../../ci/text.sh`. The jobs are in `ci-jobs.patch` (only `jobs.json`; tested with `git apply`, `rule-test.mjs` and `lib.mjs` on the state of `wip/geckospeach-ci` of 07:05 UTC). All jobs have `hand: true`: nothing starts by itself.
 
@@ -159,3 +159,38 @@ Sum 28 runner hours, free; about 13 hours on the clock (I). T is `nets/tmove-14h
 
 **Tests of the program (M, 08:36 UTC):** on runners with 48 sentences, 10 minutes each: `chain` 1.67 dB from text and 1.02 from Kokoro's sound, `direct` 3.34 dB; `result.json` has all measures. The restart from a saved state works (here, 20 steps). The run inside the frame `geckospeach-practice` itself: not tested (the list on `wip/geckospeach-ci` has no job of this kind yet).
 The workflow `.github/workflows/geckospeach-text.yml` is only on this branch. It starts when `run.json` changes; it made the speech and the short tests. Delete it with the branch.
+
+## 9. Independent check (09:00 UTC, M if not marked; numbers and pictures only, nobody listened)
+**Result: the clips are safe to show. The long training: not yet.**
+
+*The clips are what their names say.*
+- I made own2, man3own, hear2, chain2, man3 and kokoro again from the texts and the files of this branch: all equal to the clips here (correlation 0.998 or more in each text).
+- own2 was made with the weights of Kokoro out of reach and with a list of every opened file: no sound, label or weight of Kokoro. It uses numbers that were learned from him: g144, T, hear2, `data/kinds.json` (the 371 ARCTIC texts, not the listening texts), a pitch shift and two scale constants.
+- No sample of Kokoro in our clips: hear2 has the same likeness to his wave (0.51) as direct2 (0.50), which gets no picture at all. This likeness comes from the pulse instants. Himself: 1.00.
+- No listening text and no sentence for the choice is in the 396,291 rows of labels (all four voices) or in the 371 ARCTIC texts, not even five words in a row. Held-out (h) and trained (c) sentences: no common text.
+
+*Faults that I found.*
+1. **"From text" was too good.** `chain2`, `chain0`, `direct2` get the pulse instants, voiced or not, and the releases of the stops from Kokoro's **recording** (`person.py`). With these three by rule from the same times and pitch (`scripts/byrule.py`; own2 has them so):
+
+| | from the recording | by rule |
+|---|---|---|
+| hear2 (ceiling), 15 texts | 1.00 | 1.59 +-0.09 |
+| **chain2, 15 texts** | 1.66 | **2.14 +-0.12** (only releases by rule 1.81, only pulses and voicing 2.12) |
+| direct2, 15 texts | 2.67 | 3.07 +-0.15 |
+| chain2, 20 sentences for the choice | 1.65 | 2.04 +-0.10 |
+
+   T stays: 0.9 dB better than the control. But the clips `chain2` are a little better than text alone can give; own2 is the honest one.
+2. **The rule of the long training uses the number that is too good** (`dev_text_level`), and the training never hears pulses by rule. `text.sh` now also writes `dev_rule_level` and `listen_rule_level`; the start is 2.04. No limit exists for it: set one before a start.
+3. **A whisper with Kokoro's spectrum and no voice has 0.82 dB, better than the ceiling (1.00).** So `level` cannot show that the ceiling is near a good voice.
+4. The clips were not all -20 LUFS: Kokoro was up to 2.7 dB quieter than man 3 (peak limit). All 195 clips are made again from the same sound at one loudness (spread 0.2 dB).
+
+*Wrong words of 202, counted again (Whisper / Parakeet):* Kokoro 1 / 3, hear2 1 / 1, own2 1 / 2: as in section 7. chain2 by rule: 2 / 1.
+
+*Why not start yet.*
+- The rules of section 3 are not met: breath is not inside 5 dB, and step 0c (the owner puts our engine over man 3) has not happened.
+- Longer training of "hear" gives little for text (I): with the same T, hear1 to hear2 (7 times the steps, three times the speech) went from 2.33 to 2.22 dB; the better T gave 0.57 dB. The limit "under 1.55" of `hear` will probably not be met.
+- The largest fault, too regular pulses, is not touched by these jobs (measured again: the same values).
+
+*Tested:* the patch applies to `wip/geckospeach-ci` (67d03f4d8), `rule-test.mjs` passes, and `textchain` stops and passes where it must. *Not tested:* a run inside the frame, the changed `text.sh` on a runner (only its two parts, here), and the way by which `chain` gets the weights of `hear` from `ml/geckospeach-results`.
+*Limits were written before the numbers* (2868585b0, 06:17; first number 8057837b0, 06:33). Two changes later, both with a reason: the check of the pulses (step 1) was replaced after it failed, and the limits of `chain` were made lower.
+*Licences (R):* Kokoro Apache-2.0, Common Voice CC0 (most of its sentences come from Wikipedia), ARCTIC free. Open: the card of Kokoro does not say who `am_michael` is. Before, only his rhythm was learned; hear2 and T learn his **voice**. The owner's "Learning FROM KOKORO is ok" was about learning from him; ask him if a voice near `am_michael` may go to the page. Do not call it Michael.

@@ -13,11 +13,14 @@ Z = norm(); TODAY = R0 + '/g4four/nets/h1t.pkl'; SEC = {**SECT, 'b50': 50, 'r51'
 def load(p):
     if p.endswith('.npz'): z = np.load(p); o = {}; [o.setdefault(k.split('/')[0], {}).__setitem__(k.split('/')[1], jnp.asarray(z[k])) for k in z.files if '/' in k]; return dict(SH=o, spk=json.loads(str(z['about']))['persons'])
     q = pickle.load(open(p, 'rb')); return dict(q, SH=jax.tree.map(jnp.asarray, q['SH']))
+def engine_px(rule):
+    if not rule: return None
+    sys.path.insert(0, H1 + '/../../pulse-20261229/scripts'); from rule import engine; return jax.tree.map(lambda v: jnp.asarray(v, jnp.float32), engine(rule))
 class Speaker:
     def __init__(s, q, mix, sections, gmix=None):
         if isinstance(mix, str): mix = [float(p == mix) for p in q['spk']]
-        s.S = fold(q['SH'], mix); s.S = s.S if gmix is None else dict(s.S, g=fold(q['SH'], gmix)['g']); s.c = tube(sections); s.ears = 'ha' in s.S['net']
-        s.f = jax.jit(lambda i, l, p, m, g, rel: engine3(s.c, net(hearing(s.S['net'], m) if s.ears else s.S['net'], i, l, p)[0], s.S['g'], g, [jax.random.PRNGKey(99)], False, rel)[0][0])
+        s.S = fold(q['SH'], mix); s.S = s.S if gmix is None else dict(s.S, g=fold(q['SH'], gmix)['g']); s.c = tube(sections); s.ears = 'ha' in s.S['net']; px = engine_px(q.get('engine'))  # a network that learned with the beat of the breath and the corner speaks with them
+        s.f = jax.jit(lambda i, l, p, m, g, rel: engine3(s.c, net(hearing(s.S['net'], m) if s.ears else s.S['net'], i, l, p)[0], s.S['g'], g, [jax.random.PRNGKey(99)], False, rel, px)[0][0])
     def say(s, d, pic=None):
         n = len(d['idx']); T = next(t for t in (300, 480, 800, 1600, 3000) if t >= n); j = np.minimum(np.arange(T), n - 1); g = d['gci']; g = g[g > .001]; N = int(T * 2.8); g = np.append(g, g[-1] + .008 * np.arange(1, max(1, N - len(g) + 1)))[:N].astype(np.float32); pic = np.zeros((n, 40)) if pic is None else pic; a = int(np.ceil(len(d['rel']) / NR)) 
         r = [[a_, r_, 1e3, v, h, stopof(d, a_)] for a_, r_, v, h in d['rel']]; r = relpad(r[:NR]) if len(r) <= NR else np.asarray(r, np.float32); r = np.asarray(r); y = np.asarray(s.f(d['idx'][j][None], d['flt'][j][None], d['pr'][j][None], jnp.asarray(np.asarray(pic, np.float32)[j][None]), g, r))[:int(d['dur'] * 16000)]; return y

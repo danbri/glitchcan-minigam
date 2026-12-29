@@ -1,5 +1,5 @@
 """One new person learns to drive the engine: the sound of Kokoro is the goal. The losses, the engine, the crops and the rates are those of ../../../ci/sound/train.py (arms hear and control), but for one person only.
-  python3 voice.py <out dir> <state dir> <minutes> <arm> <seed> --data a.pkl[,b.pkl ...] --dev dev.pkl --start <net> --person bdl --sections 45 [--steps n] [--pred pred.pkl] [--every 250]
+  python3 voice.py <out dir> <state dir> <minutes> <arm> <seed> --data a.pkl[,b.pkl ...] --dev dev.pkl --start <net> --person bdl --sections 45 [--steps n] [--pred pred.pkl] [--every 250] [--engine rule.json]
 arm hear = the network hears the picture of Kokoro's sound; direct = the old network, no picture (the control: same speech, same steps).
 --pred {id: (frames, 40) in the units of hear.picture()}: pictures made by the network T; then half of the crops of these sentences hear them (arm hear only).
 --data, --dev: files of person.py. --start: h1t.pkl or hear.npz (then --person says whose voice it is at the start) or ema.pkl of this program.
@@ -15,7 +15,8 @@ import optax
 ap = argparse.ArgumentParser(); [ap.add_argument(k) for k in ('out', 'state')]; ap.add_argument('minutes', type=float); ap.add_argument('arm', choices=['hear', 'direct']); ap.add_argument('seed', type=int)
 for k, d in dict(data='', dev='', start=TODAY, person='bdl', pred='').items(): ap.add_argument('--' + k, default=d)
 for k, d in dict(sections=45, steps=10 ** 9, every=250, half=50000).items(): ap.add_argument('--' + k, type=int, default=d)
-ap.add_argument('--lr', type=float, default=.0005); a = ap.parse_args(); t0 = time.time(); os.makedirs(a.out + '/state', exist_ok=True); say = lambda *z: print(*z, flush=True)
+ap.add_argument('--engine', default='', help='rule.json of ../../pulse-20261229: the breath beats and the folds close with a corner, in the training and in ema.pkl'); ap.add_argument('--lr', type=float, default=.0005); a = ap.parse_args(); t0 = time.time(); os.makedirs(a.out + '/state', exist_ok=True); say = lambda *z: print(*z, flush=True)
+RULE = json.load(open(a.engine)) if a.engine else None; PX = engine_px(RULE)
 jax.config.update('jax_compilation_cache_dir', os.environ.get('JAXCACHE', os.path.expanduser('~/.cache/geckospeach-jax/here'))); jax.config.update('jax_persistent_cache_min_compile_time_secs', 2)
 D = {}; [D.update(pickle.load(open(f, 'rb'))['D']) for f in a.data.split(',')]; tr = list(D); E = pickle.load(open(a.dev, 'rb'))['D']; va = list(E); assert not set(tr) & set(va); D |= E
 if a.arm == 'hear': [d.update(mel=picture(d, Z)) for d in D.values()]
@@ -34,7 +35,7 @@ TR = batch([i for i in tr for _ in range(max(1, round(len(D[i]['idx']) / 100)))]
 HB = Hub(W0 + 'signal/hubert/pytorch_model.bin', W0 + 'signal/stats.npz', [7], B, K); HP = HB.P; WH = json.load(open(R0 + '/g4four/weights.json')).get(a.person, 8.6)
 def hubd(HP, y, x, ok): ok = ok.reshape(B, K); f = lambda s: HB.feats(HP, s.reshape(B, K * 160) * jnp.repeat(ok, 160, 1)); return HB.dist(f(y), jax.lax.stop_gradient(f(x)), ok)[0]
 dead = lambda Q: dict(Q, net={**Q['net'], 'o': Q['net']['o'].at[:, off].set(0.), 'ob': Q['net']['ob'].at[off].set(-3.5)})
-def sound(Q, b, key, train): SH = dead(Q); k1, k2 = jax.random.split(key); r = net(hearing(SH['net'], b['mel']) if 'mel' in b else SH['net'], b['idx'], b['flt'], b['pr'], k1 if train else None, drop)[:, MG:-MG].reshape(B * K, -1); y, X = engine3(c, r, SH['g'], b['gci'], [k2], train, b['rel']); return r, y[0], X
+def sound(Q, b, key, train): SH = dead(Q); k1, k2 = jax.random.split(key); r = net(hearing(SH['net'], b['mel']) if 'mel' in b else SH['net'], b['idx'], b['flt'], b['pr'], k1 if train else None, drop)[:, MG:-MG].reshape(B * K, -1); y, X = engine3(c, r, SH['g'], b['gci'], [k2], train, b['rel'], PX); return r, y[0], X
 def spec(y, b): fl = melfloor(b['x'], B); return specloss_(lms(b['x'], fl), lms(y, fl), mk, b['ok'], K).mean()
 def core(Q, b, key): r, y, X = sound(Q, b, key, True); l = spec(y, b); return y, l + smoothcost(X, B, K, .15) + .01 * rawcost(r), l
 fwd = jax.jit(lambda Q, b, k: jax.vjp(lambda Q: core(Q, b, k), Q)); back = jax.jit(lambda v, gy: v((gy, 1., 0.))[0]); hubg = jax.jit(jax.value_and_grad(lambda y, HP, b: hubd(HP, y, b['x'], b['ok']))); Z0 = jnp.zeros(B * K * 160)
@@ -47,7 +48,7 @@ J_, U = (lambda t: jax.tree.map(np.asarray, t)), (lambda t: jax.tree.map(jnp.asa
 if os.path.exists(a.state + SF): o = pickle.load(open(a.state + SF, 'rb')); assert o['arm'] == a.arm; z.update({k: U(v) if k in ('Q', 'EM', 'st', 'key') else v for k, v in o.items() if k in z}); rng.bit_generator.state = o['rng']; TR.p = list(o['p']) if o['np'] == len(TR.ids if hasattr(TR, 'ids') else tr) else TR.p; say('goes on from step', z['n'])
 z['leg'] += 1; pool = ThreadPoolExecutor(4)
 def held(S): e = np.array(list(pool.map(lambda b: np.asarray(ev(z['EM'], HP, b)), S))); f = np.isfinite(e).all(1); return [round(float(v), 4) for v in e[f].mean(0)] + [int((~f).sum())]
-def write(): o = {k: J_(v) if k in ('Q', 'EM', 'st', 'key') else v for k, v in z.items()}; o.update(arm=a.arm, rng=rng.bit_generator.state, p=list(TR.p), np=len(tr)); pickle.dump(o, open(a.out + '/state' + SF + '.t', 'wb'), protocol=4); os.replace(a.out + '/state' + SF + '.t', a.out + '/state' + SF); s = J_(dead(z['EM'])); pickle.dump(dict(SH=dict(net=s['net'], s={k: np.zeros((1, *s['net'][b].shape), np.float32) for k, b in BIAS.items()}, g={k: v[None] for k, v in s['g'].items()}), spk=['mic'], sections=a.sections, step=z['n'], arm=a.arm), open(a.out + '/ema.pkl', 'wb'), protocol=4)
+def write(): o = {k: J_(v) if k in ('Q', 'EM', 'st', 'key') else v for k, v in z.items()}; o.update(arm=a.arm, rng=rng.bit_generator.state, p=list(TR.p), np=len(tr)); pickle.dump(o, open(a.out + '/state' + SF + '.t', 'wb'), protocol=4); os.replace(a.out + '/state' + SF + '.t', a.out + '/state' + SF); s = J_(dead(z['EM'])); pickle.dump(dict(SH=dict(net=s['net'], s={k: np.zeros((1, *s['net'][b].shape), np.float32) for k, b in BIAS.items()}, g={k: v[None] for k, v in s['g'].items()}), spk=['mic'], sections=a.sections, step=z['n'], arm=a.arm, **(dict(engine=RULE) if RULE else {})), open(a.out + '/ema.pkl', 'wb'), protocol=4)
 def one(q):
     y_, bt, k = q; (y, _, l), v = fwd(z['Q'], bt, k); h, gy = np.nan, Z0
     if y_ < nh: h, g = hubg(y, HP, bt); gy = WH * k4 / nh * g

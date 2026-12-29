@@ -4,6 +4,7 @@
 # arm t | tmove       the network T on all pictures; tmove also has a cost for the local movement -> <out>/net/net.npz, numbers
 # arm hear | direct   one new person (Kokoro am_michael) learns to drive the engine: with his picture, or without it (the control)
 # arm chain           as hear, but half of the crops hear the pictures of T (run t-0) for sentences that T never learned; starts from hear-<seed>
+# arm beat            as hear, but starts from TEXT_START (or nets/hear2-48min.pkl) and learns with the breath that beats and the closing corner (research/pulse-20261229)
 # TEXT_PICS: a folder with pictures that are there already. TEXT_MOST: sentences for the arms hear, direct and chain (1200, about 90 minutes of speech; the same in all runs); TEXT_SPEECH: at most so many minutes for making it (60).
 set -eo pipefail
 out=$(mkdir -p "$1" && cd "$1" && pwd); state=$(mkdir -p "$2" && cd "$2" && pwd); minutes=$3; arm=$4; seed=$5
@@ -36,7 +37,7 @@ case "$arm" in
     labels; sets; pics=${TEXT_PICS:-$work/labels/text/pics}
     python3 "$S/tnet.py" train "$out" $(( $(left) - 6 )) "$seed" --pics "$pics/pics-*.xz" --dev "$work/say-dev.pkl" --predict "$work/say-listen.pkl,$work/say-dev.pkl" $([ "$arm" = tmove ] && echo --move 0.25) --every 2000
     mv "$out"/net.npz "$out"/pred-*.pkl "$out/net/"; result "one run" ;;
-  hear|direct|chain)
+  hear|direct|chain|beat)
     raw=https://raw.githubusercontent.com/danbri/glitchcan-minigam/ml/geckospeach-results/text
     newest() { for n in 9 8 7 6 5 4 3 2 1; do curl -sfL -o "$3" "$raw/$1/leg-$n/net/$2" && { echo "$1, part $n"; return; }; done; echo "no result of $1"; exit 3; }
     labels; python3 "$S/cvtexts.py" "$LAB" "$work/texts.json" h 0 24 "${TEXT_MOST:-1200}"; sets
@@ -48,6 +49,7 @@ case "$arm" in
     [ "$arm" = direct ] || python3 "$S/tnet.py" predict "$TEXT_NET" "$work" "$work/say-dev.pkl,$work/say-listen.pkl"
     case "$arm" in
       hear) from="$from --start $T/data/hear-90.npz" ;;
+      beat) to=hear; from="--person mic --start ${TEXT_START:-$T/nets/hear2-48min.pkl} --engine $G/research/pulse-20261229/data/rule.json" ;;
       chain) to=hear; TEXT_START=${TEXT_START:-$work/start.pkl}; [ -f "$TEXT_START" ] || newest "hear-$seed" hear.pkl "$TEXT_START"; from="--person mic --start $TEXT_START"
         python3 "$S/tnet.py" predict "$TEXT_NET" "$work" "$work/say-0.pkl,$work/say-1.pkl,$work/say-2.pkl,$work/say-3.pkl"
         pred="--pred $work/pred-say-0.pkl,$work/pred-say-1.pkl,$work/pred-say-2.pkl,$work/pred-say-3.pkl,$work/pred-say-dev.pkl" ;;
