@@ -1,0 +1,170 @@
+{
+ "npwrgh.mp3": {
+  "id": "H1",
+  "lufs": -18.4,
+  "truePeakDb": -3.2,
+  "limiter_dB": -0.0,
+  "speech": 3.42,
+  "seconds": 4.17,
+  "room": [
+   0.03,
+   0.12
+  ]
+ },
+ "rgmdws.mp3": {
+  "id": "H2",
+  "lufs": -18.5,
+  "truePeakDb": -2.4,
+  "limiter_dB": 1.6,
+  "speech": 1.8,
+  "seconds": 2.53,
+  "room": [
+   0.01,
+   0.12
+  ]
+ },
+ "bhxwnk.mp3": {
+  "id": "K1",
+  "lufs": -18.5,
+  "truePeakDb": -2.4,
+  "limiter_dB": 3.2,
+  "speech": 3.36,
+  "seconds": 4.13,
+  "room": [
+   0.05,
+   0.12
+  ]
+ },
+ "ncbjsw.mp3": {
+  "id": "K2",
+  "lufs": -18.4,
+  "truePeakDb": -2.4,
+  "limiter_dB": 4.7,
+  "speech": 2.96,
+  "seconds": 3.73,
+  "room": [
+   0.05,
+   0.12
+  ]
+ },
+ "rtjfds.mp3": {
+  "id": "P1",
+  "lufs": -18.4,
+  "truePeakDb": -3.1,
+  "limiter_dB": -0.0,
+  "speech": 1.5,
+  "seconds": 2.27,
+  "room": [
+   0.05,
+   0.12
+  ]
+ },
+ "rpvgjr.mp3": {
+  "id": "P2",
+  "lufs": -18.4,
+  "truePeakDb": -2.4,
+  "limiter_dB": 1.2,
+  "speech": 1.17,
+  "seconds": 1.94,
+  "room": [
+   0.05,
+   0.12
+  ]
+ },
+ "mqtctr.mp3": {
+  "id": "F1",
+  "lufs": -18.5,
+  "truePeakDb": -2.4,
+  "limiter_dB": 2.0,
+  "speech": 1.36,
+  "seconds": 2.13,
+  "room": [
+   0.05,
+   0.12
+  ]
+ },
+ "kfgzph.mp3": {
+  "id": "F2",
+  "lufs": -18.5,
+  "truePeakDb": -2.5,
+  "limiter_dB": 1.0,
+  "speech": 2.28,
+  "seconds": 3.05,
+  "room": [
+   0.05,
+   0.12
+  ]
+ },
+ "cwmkwx.mp3": {
+  "id": "O1",
+  "lufs": -18.5,
+  "truePeakDb": -2.4,
+  "limiter_dB": 1.8,
+  "speech": 2.58,
+  "seconds": 3.28,
+  "room": [
+   0.05,
+   0.053
+  ]
+ },
+ "qqfkms.mp3": {
+  "id": "O2",
+  "lufs": -18.5,
+  "truePeakDb": -2.4,
+  "limiter_dB": 3.7,
+  "speech": 2.64,
+  "seconds": 3.37,
+  "room": [
+   0.05,
+   0.075
+  ]
+ },
+ "cqqtmj.mp3": {
+  "id": "S1",
+  "lufs": -18.4,
+  "truePeakDb": -2.4,
+  "limiter_dB": 3.0,
+  "speech": 2.44,
+  "seconds": 3.16,
+  "room": [
+   0.05,
+   0.07
+  ]
+ },
+ "sfgkhh.mp3": {
+  "id": "S2",
+  "lufs": -18.5,
+  "truePeakDb": -2.4,
+  "limiter_dB": 2.0,
+  "speech": 1.36,
+  "seconds": 2.07,
+  "room": [
+   0.05,
+   0.06
+  ]
+ },
+ "rqpqvg.mp3": {
+  "id": "B1",
+  "lufs": -18.5,
+  "truePeakDb": -2.4,
+  "limiter_dB": 2.1,
+  "speech": 1.16,
+  "seconds": 1.87,
+  "room": [
+   0.05,
+   0.06
+  ]
+ },
+ "rdqdzs.mp3": {
+  "id": "B2",
+  "lufs": -18.5,
+  "truePeakDb": -2.4,
+  "limiter_dB": 6.5,
+  "speech": 1.64,
+  "seconds": 2.35,
+  "room": [
+   0.05,
+   0.06
+  ]
+ }
+}
