@@ -190,3 +190,11 @@ pub extern "C" fn gpu_reference_ledger() -> *const f64 {
     a.ledger.copy_from_slice(&a.sim.mass_motion());
     a.ledger.as_ptr().cast()
 }
+
+/// Angle, lower limit and upper limit after the current GPU step.
+/// Slots occupied by terrain on input are free in the display report.
+#[no_mangle]
+pub extern "C" fn gpu_body_joints() -> *const f32 {
+    let a = app();
+    if a.gpu_mirror { a.gpu_report[316..412].as_ptr() } else { std::ptr::null() }
+}

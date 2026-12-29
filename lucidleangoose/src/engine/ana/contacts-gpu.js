@@ -2,8 +2,8 @@
 // deterministic sweep order is shared across bodies and hardware.
 export const contactWGSL = /* wgsl */ `
 fn ground(x:f32)->vec4f{
- let s=clamp(x/.16,0.,99.);let k=min(98u,u32(s));let dy=p(315+k)-p(314+k);
- return vec4f(normalize(vec3f(-dy/.16,1.,0.)),p(314+k)+(s-f32(k))*dy);
+ let s=clamp(x/.16,0.,99.);let k=min(98u,u32(s));let dy=p(groundBase+1+k)-p(groundBase+k);
+ return vec4f(normalize(vec3f(-dy/.16,1.,0.)),p(groundBase+k)+(s-f32(k))*dy);
 }
 fn point(b:u32,x:vec3f)->vec3f{
  let part=work[id].part[b];return pv(0)+part.pos+part.r*x;
@@ -86,22 +86,22 @@ fn warm(n:u32,c:Contact)->vec3f{
 fn jacobians(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) lane:u32){
  init(group.x);
  for(var n=lane;n<work[id].count;n+=16){
-   let c=contact(n);let q=c.pt-pv(0);let start=77*n;
+   let c=contact(n);let q=c.pt-pv(0);let start=nd*n;
    let frame=transpose(mat3x3f(c.n,c.t,c.u));
-   for(var i=0u;i<77;i++){work[id].jac[start+i]=vec3f(0.);}
+   for(var i=0u;i<nd;i++){work[id].jac[start+i]=vec3f(0.);}
    for(var side=0u;side<2;side++){
      let b=select(c.a,c.b,side==1);if(b>=49){continue;}
-     for(var i=lastOf(b);i<77;i=parentOf(i)){
+     for(var i=lastOf(b);i<nd;i=parentOf(i)){
        let a=work[id].axis[i];
        work[id].jac[start+i]+=frame*(a.v+cross(a.w,q))*select(1.,-1.,side==1);
      }
    }
    var norm=vec3f(0.);
-   for(var h=77u;h>0;h--){
+   for(var h=nd;h>0;h--){
      let i=h-1;let w=work[id].jac[start+i];
      if(all(w==vec3f(0.))){continue;}
-     for(var j=parentOf(i);j<77;j=parentOf(j)){
-       work[id].jac[start+j]-=work[id].matrix[77*i+j]*w;
+     for(var j=parentOf(i);j<nd;j=parentOf(j)){
+       work[id].jac[start+j]-=work[id].matrix[nd*i+j]*w;
      }
      let v=w*work[id].di[i];work[id].jac[start+i]=v;norm+=v*v;
    }
@@ -110,34 +110,34 @@ fn jacobians(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index)
 }
 // Each impulse updates all participating DOFs before the next row.
 // The two tangential components are projected onto a circular cone.
-var<workgroup> velocity:array<f32,77>;
+var<workgroup> velocity:array<f32,nd>;
 fn applyImpulse(start:u32,f:vec3f){
- for(var j=0u;j<77;j++){velocity[j]+=dot(work[id].jac[start+j],f);}
+ for(var j=0u;j<nd;j++){velocity[j]+=dot(work[id].jac[start+j],f);}
 }
 fn measure(start:u32)->vec3f{
  var x=vec3f(0.);
- for(var j=0u;j<77;j++){x+=velocity[j]*work[id].jac[start+j];}
+ for(var j=0u;j<nd;j++){x+=velocity[j]*work[id].jac[start+j];}
  return x;
 }
 @compute @workgroup_size(1)
 fn integrate(@builtin(workgroup_id) group:vec3u){
  init(group.x);
  let count=work[id].count;
- for(var j=0u;j<77;j++){velocity[j]=work[id].vel[j];}
+ for(var j=0u;j<nd;j++){velocity[j]=work[id].vel[j];}
  for(var n=0u;n<count;n++){
-   let f=work[id].lambda[n];if(f.x>0.){applyImpulse(77*n,f);}
+   let f=work[id].lambda[n];if(f.x>0.){applyImpulse(nd*n,f);}
  }
  for(var roundIndex=0u;roundIndex<u32(m(7815));roundIndex++){
    for(var n=0u;n<count;n++){
      let c=contact(n);let a=work[id].norm[n];let old=work[id].lambda[n];
-     let raw=measure(n*77);
+     let raw=measure(n*nd);
      let normal=max(0.,old.x-(raw.x+c.bias+c.compliance*old.x)/(a.x+c.compliance));
      if(normal==0. && old.x==0.){continue;}
-     if(normal!=old.x){applyImpulse(77*n,vec3f(normal-old.x,0.,0.));}
+     if(normal!=old.x){applyImpulse(nd*n,vec3f(normal-old.x,0.,0.));}
      let limit=c.mu*normal;
-     var f=old.yz-measure(77*n).yz/max(a.y,a.z);
+     var f=old.yz-measure(nd*n).yz/max(a.y,a.z);
      let amount=length(f);if(amount>limit){f*=limit/amount;}
-     applyImpulse(77*n,vec3f(0.,f-old.yz));
+     applyImpulse(nd*n,vec3f(0.,f-old.yz));
      work[id].lambda[n]=vec3f(normal,f);
    }
  }
@@ -158,10 +158,10 @@ fn integrate(@builtin(workgroup_id) group:vec3u){
  }
  save(30,f32(count));save3(23,loads);write(1969,f32(count));
  work[id].angular+=impulse;write3(1966,impulse);
- for(var i=0u;i<77;i++){
+ for(var i=0u;i<nd;i++){
    var v=velocity[i]*work[id].di[i];
-   for(var j=parentOf(i);j<77;j=parentOf(j)){
-     v-=work[id].matrix[77*i+j]*p(velIndex(j));
+   for(var j=parentOf(i);j<nd;j=parentOf(j)){
+     v-=work[id].matrix[nd*i+j]*p(velIndex(j));
    }
    save(velIndex(i),v);
    if(i>=6){let q=32+2*(i-6);save(q,p(q)+dt*v);}
@@ -210,7 +210,10 @@ fn transport(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index)
    write3(a,pv(0)+f.pos);write3(a+3,r[0]);write3(a+6,r[1]);write3(a+9,r[2]);
    write3(a+12,f.w+correction.w);write3(a+15,f.v+correction.v);
  }
- for(var j=i;j<416;j+=16){write(j,p(j));}
+ // In the presentation copy only, reuse the terrain region for
+ // measured post-integration joint angles and coupled ranges.
+ for(var j=i;j<groundBase;j+=16){write(j,p(j));}
+ for(var j=i;j<32;j+=16){write3(groundBase+3*j,vec3f(angle(j),limits(j)));}
  // Publish the corrected mass-centre velocities and kinetic energies.
  for(var j=i;j<49;j+=16){parts[j].w+=correction.w;parts[j].v+=correction.v;}
  workgroupBarrier();

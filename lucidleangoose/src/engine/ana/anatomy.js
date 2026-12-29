@@ -3,6 +3,7 @@
 // the load of each muscle. Masses, limits and strongest forces: anatomy-table.json, written by rummage/examples/anatomy.rs. Record: docs/people-body/head-tree.md.
 import { Object3D } from 'three'
 import { EYE, mv, turn as rotate } from '../characters/muscle-body/vec.js'
+import articulated from './hand-table.json' with { type: 'json' }
 import table from './anatomy-table.json' with { type: 'json' }
 import { registerAnatomy } from '../characters/anatomy-xray.js'
 
@@ -24,15 +25,19 @@ export function hingeAngles(R, axes, signs, lim) {
 }
 
 /** state: the running task (push.js, dance.js, bin.js, hands.js). point(link, place): a place of a link in the world, m. */
-export function readAna(state, point) {
+export function readAna(state, point, soft = null) {
   const { links } = state, turn = (b) => [0, 1, 2].map((r) => Array.from(links.subarray(12 * b + 3 + 3 * r, 12 * b + 6 + 3 * r))), turns = table.links.map((_, b) => turn(b)), at = table.links.map((_, b) => fixed(point(b, [0, 0, 0])))
   const times = (A, B) => A.map((row) => [0, 1, 2].map((c) => row[0] * B[0][c] + row[1] * B[1][c] + row[2] * B[2][c])), col = (M, k) => M.map((r) => r[k]), flip = (M) => [0, 1, 2].map((r) => col(M, r))
   const hands = state.handAnatomy?.(point), real = !!state.real, end = (b) => (NEXT[b] ? at[NEXT[b]] : fixed(point(b, ENDS[b])))
   const bones = table.links.map(([, mass], b) => ({ id: 'link' + b, kind: 'bone', name: named(b, BONES[b]), a: at[b], b: end(b), length: +Math.hypot(...end(b).map((x, k) => x - at[b][k])).toFixed(3), mass })).filter((_, b) => hands ? b < 3 || b === 8 || b > 9 : !real || b < 4 || b > 7)
   const joints = [], muscles = [], { loads, network, massMotion, momentum } = state
+  const measured = state.bodyJoints
+  const hinges = measured || network?.paths.some(p => p.segments.some(s => s.child === 16 && s.count === 3))
+    ? [...table.hinges, articulated.neckSide] : table.hinges
   table.links.forEach(([parent], b) => {
-    const own = table.hinges.map((h, j) => [j, ...h]).filter((h) => h[2] === b && !(hands ? h[0] >= 7 && h[0] <= 12 : real && FINGERS.includes(h[0]))); if (!own.length) return
-    const angles = hingeAngles(times(flip(turns[parent]), turns[b]), own.map((h) => h[3]), own.map((h) => h[4]), own.map((h) => h[5]))
+    const own = hinges.map((h, j) => [j, ...h]).filter((h) => h[2] === b && !(hands ? h[0] >= 7 && h[0] <= 12 : real && FINGERS.includes(h[0]))); if (!own.length) return
+    if (measured) for (const row of own) row[5] = measured.subarray(3*row[0]+1, 3*row[0]+3)
+    const angles = measured ? own.map(([j]) => measured[3*j]) : hingeAngles(times(flip(turns[parent]), turns[b]), own.map((h) => h[3]), own.map((h) => h[4]), own.map((h) => h[5]))
     let R = turns[parent]
     own.forEach(([j, name, , axis, sign, lim, peak], n) => {
       const w = col(R, axis).map((x) => x * sign), rest = axis === 1 || b === 12 || b === 15 ? [1, 0, 0] : b === 1 || b === 16 ? [0, 1, 0] : [0, -1, 0], u = R.map((r) => r[0] * rest[0] + r[1] * rest[1] + r[2] * rest[2])
@@ -50,7 +55,7 @@ export function readAna(state, point) {
   const ulna = hands && rotate(EYE, 1, -hands.joints[0].angle)
   if (network) network.paths.forEach((path, i) => {
     const site = path.points[0], joint = []
-    for (const span of path.segments) for (let k = 0; k < span.count; k++) joint.push(table.hinges[span.first+k][0])
+    for (const span of path.segments) for (let k = 0; k < span.count; k++) joint.push(hinges[span.first+k][0])
     const force = network.force[i], length = network.length[i] || path.slack
     muscles.push({ id: 'path' + i, kind: 'muscle', name: (path.side > 0 ? 'Right ' : 'Left ') + path.name,
       joint: joint.join(', '), at: fixed(point(site.body, site.at)), mark: [0, 1], drawn: false,
@@ -75,8 +80,8 @@ export function readAna(state, point) {
   const note = hands && network
     ? `${network.paths.length} body paths and ${hands.muscles.length} hand tendons. Forces follow the displayed frame. Dashed lines approximate the routes.`
     : hands ? 'Both hands have live angles, coupled limits and tendon forces. Dashed routes are approximate. Distal lengths include pads.' : network ? '84 paths. Select a muscle to see its attachments. Length and force follow the displayed frame.' : real ? 'The task Hands holds the body still and gives no muscle state.' : 'Each muscle here is one pull for one motion of a joint, as the simulation has it. It has a force, but no line of action.' + (loads ? '' : ' The solver of this task does not give the forces.')
-  return { character: 'ana', name: 'Ana', massMotion, momentum, height: 1.793, soft: 'cpu', time: null, frame: 'world: metres, +X forward, +Y up, +Z to her right', layers: real && !hands ? ['bones', 'joints'] : ['bones', 'muscles', 'joints'], labels: { bones: 'Links', muscles: 'Muscles', joints: 'Joints' }, note, ...(state.work && { work: state.work }), bones, joints, muscles, tendons: [], fat: [] }
+  return { character: 'ana', name: 'Ana', massMotion, momentum, height: 1.793, soft, time: null, frame: 'world: metres, +X forward, +Y up, +Z to her right', layers: real && !hands ? ['bones', 'joints'] : ['bones', 'muscles', 'joints'], labels: { bones: 'Links', muscles: 'Muscles', joints: 'Joints' }, note, ...(state.work && { work: state.work }), bones, joints, muscles, tendons: [], fat: [] }
 }
 
 /** Puts Ana in world.anatomy. The panel draws lines over the picture; her own layers stay in the layer list. */
-export const anaAnatomy = (world, ana) => registerAnatomy(world, { id: 'ana', name: 'Ana', height: 1.793, object: new Object3D(), overlay: true, read: () => readAna(ana.state, ana.point), skins: () => [], hideSkin() {}, soft: null })
+export const anaAnatomy = (world, ana) => registerAnatomy(world, { id: 'ana', name: 'Ana', height: 1.793, object: new Object3D(), overlay: true, read: () => readAna(ana.state, ana.point, ana.layers?.soft?.gpu ? 'gpu' : null), skins: () => [], hideSkin() {}, soft: null })

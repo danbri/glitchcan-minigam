@@ -12,11 +12,11 @@ struct Contact {
  u:vec3f, bias:f32, key:u32, a:u32,b:u32,zones:u32,
 }
 struct Work {
- part:array<Part,49>, axis:array<Axis,77>, geometry:array<vec4f,140>,
- matrix:array<f32,5929>, rhs:array<f32,77>, di:array<f32,77>, vel:array<f32,77>,
+ part:array<Part,49>, axis:array<Axis,nd>, geometry:array<vec4f,140>,
+ matrix:array<f32,nd*nd>, rhs:array<f32,nd>, di:array<f32,nd>, vel:array<f32,nd>,
  linear:vec3f, angular:vec3f, fault:u32,
  candidate:array<Contact,768>, selected:array<u32,126>, count:u32,
- lambda:array<vec3f,126>, norm:array<vec3f,126>, jac:array<vec3f,9702>,
+ lambda:array<vec3f,126>, norm:array<vec3f,126>, jac:array<vec3f,nd*126>,
 }
 @group(0) @binding(4) var<storage,read_write> work:array<Work>;
 @group(0) @binding(5) var<storage,read> drives:array<f32>;
@@ -48,7 +48,7 @@ fn velIndex(d:u32)->u32{
  if(d<3){return 8+d;}if(d<6){return 9+d;}return 33+2*(d-6);
 }
 fn resistance(a:u32,b:u32,c:f32){
- if(b<=a){work[id].matrix[a*77+b]+=dt*c;}
+ if(b<=a){work[id].matrix[a*nd+b]+=dt*c;}
 }
 fn effort(j:u32,t:f32){work[id].rhs[j+6]+=t;}
 fn tissue(x:f32,stop:f32,span:f32)->vec2f{
@@ -56,6 +56,35 @@ fn tissue(x:f32,stop:f32,span:f32)->vec2f{
  if(x<=-w){return vec2f(0.);}
  if(x<0.){let u=(x+w)/w;return vec2f(t*u*u,2.*t*u/w);}
  return vec2f(t+stop*x,stop);
+}
+// Ligament excursion is q/scale. A bend narrowing a knuckle's
+// spread range feels the reaction too. Project the full gradient into
+// both the force and implicit damping, as in d3/world.rs.
+fn jointStop(j:u32,stiffness:f32){
+ let h=hinge(j);let lo=m(h+3);let hi=m(h+4);
+ let scale=rangeScale(j);let x=angle(j)/scale;
+ let high=x>.5*(lo+hi);
+ let stop=tissue(select(lo-x,x-hi,high),stiffness,hi-lo);
+ if(stop.y<=0.){return;}
+ var joints:array<u32,4>;var grad:array<f32,4>;
+ joints[0]=j;grad[0]=1./scale;var n=1u;
+ var rate=speed(j)*grad[0];
+ for(var k=0u;k<3;k++){
+   let other=u32(m(h+6+2*k));let coeff=m(h+7+2*k);
+   if(coeff==0.){break;}
+   let q=angle(other);let link=hinge(other);
+   let limit=select(m(link+4),m(link+3),q<0.);
+   let r=q/limit;
+   if(r<1.){
+     let g=x*2.*coeff*r/(limit*(1.-coeff*r*r));
+     grad[n]=g;joints[n]=other;rate+=speed(other)*g;n++;
+   }
+ }
+ let c=stop.y*(m(7810)+dt);let load=select(-stop.x,stop.x,high)+c*rate;
+ for(var i=0u;i<n;i++){
+   effort(joints[i],-load*grad[i]);
+   for(var k=0u;k<n;k++){resistance(6+joints[i],6+joints[k],c*grad[i]*grad[k]);}
+ }
 }
 fn passiveJoint(j:u32){
  let a=7920+8*j;let d=j+6;let q=angle(j);let v=speed(j);
@@ -69,10 +98,7 @@ fn passiveJoint(j:u32){
      t-=force*(sign(x)*(abs(x)-.6)+.02*v);k+=.02*force;
    }
  }
- let high=q>.5*(lo+hi);
- let stop=tissue(select(lo-q,q-hi,high),m(a+1),hi-lo);
- let damping=stop.y*(m(7810)+dt);
- t-=select(-stop.x,stop.x,high)+damping*v;k+=damping;
+ jointStop(j,m(a+1));
  t-=m(a+3)*(q+dt*v-m(a+4));k+=dt*m(a+3);
  effort(j,t);resistance(d,d,k);
 }
@@ -156,13 +182,13 @@ fn ligaments(){
 }
 // Tension only. Implicit tendon damping couples every joint along a path.
 fn contract(i:u32){
- let row=980+5*i;let old=obs(row);let u=drives[144*id+i];
+ let row=driveBase+5*i;let old=obs(row);let u=drives[144*id+i];
  let tc=select(.05,.025,u>old)*m(3);
  let act=old+(u-old)*dt/(tc+dt);
  let g=work[id].geometry[i];let count=u32(obs(row+2));let start=u32(obs(row+3));
  var f=act*obs(row+1);var c=0.;var next=f;
  if(i>=72){
-   let a=4540+48*(i-72);let fibre=m(a+3);let peak=m(a+2);
+   let a=tendonBase+48*(i-72);let fibre=m(a+3);let peak=m(a+2);
    let damping=4.*m(2)/m(1);let rate=g.y*fibre;
    let v=clamp(-g.y/(10.*m(2)),-1.,1.);
    let den=select(1.-7.56*v,1.+4.*v,v>=0.);
@@ -175,7 +201,7 @@ fn contract(i:u32){
      next=f+dt*k*rate;
    }else{next=0.;}
  }
- save(174+i,act);
+ save(actBase+i,act);
  write3(1400+4*i,vec3f(f,g.x,g.y));write(1403+4*i,u);
  for(var k=0u;k<count;k++){
    let j=u32(obs(start+2*k));let r=obs(start+2*k+1);
@@ -195,30 +221,30 @@ fn contract(i:u32){
 fn factor(@builtin(workgroup_id) group:vec3u){
  init(group.x);
  for(var j=0u;j<62;j++){write(4016+j,0.);}
- for(var j=0u;j<71;j++){passiveJoint(j);}
+ for(var j=0u;j<nj;j++){passiveJoint(j);}
  for(var i=0u;i<140;i++){contract(i);}
  ligaments();
  let arm=work[id].part[1].pos+.25*work[id].part[1].r[1];
  let force=shove();
- for(var j=0u;j<77;j++){
+ for(var j=0u;j<nd;j++){
    work[id].rhs[j]*=dt;
    if(j<=lastOf(1)){work[id].rhs[j]+=pairing(work[id].axis[j],Axis(cross(arm,force),force));}
  }
  // Tree-sparse LDLᵀ, eliminating distal joints first.
- for(var n=77u;n>0;n--){
-   let i=n-1;let pivot=work[id].matrix[i*78];
+ for(var n=nd;n>0;n--){
+   let i=n-1;let pivot=work[id].matrix[i*(nd+1)];
    if(!(pivot>0.)){work[id].fault=1;return;}
    let inv=1./pivot;work[id].di[i]=sqrt(inv);
-   for(var j=parentOf(i);j<77;j=parentOf(j)){
-     let x=work[id].matrix[77*i+j]*inv;
-     for(var k=j;k<77;k=parentOf(k)){work[id].matrix[77*j+k]-=x*work[id].matrix[77*i+k];}
-     work[id].matrix[77*i+j]=x;
+   for(var j=parentOf(i);j<nd;j=parentOf(j)){
+     let x=work[id].matrix[nd*i+j]*inv;
+     for(var k=j;k<nd;k=parentOf(k)){work[id].matrix[nd*j+k]-=x*work[id].matrix[nd*i+k];}
+     work[id].matrix[nd*i+j]=x;
      work[id].rhs[j]-=x*work[id].rhs[i];
    }
  }
- for(var i=0u;i<77;i++){
+ for(var i=0u;i<nd;i++){
    var v=p(velIndex(i));
-   for(var j=parentOf(i);j<77;j=parentOf(j)){v+=work[id].matrix[77*i+j]*p(velIndex(j));}
+   for(var j=parentOf(i);j<nd;j=parentOf(j)){v+=work[id].matrix[nd*i+j]*p(velIndex(j));}
    work[id].vel[i]=v/work[id].di[i]+work[id].rhs[i]*work[id].di[i];
  }
 }

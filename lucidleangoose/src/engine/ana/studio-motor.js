@@ -124,6 +124,10 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
     get handSample() { return hand.sampleHands(sample()) },
     handAnatomy: point => hand.inspect(sample(), point),
     get muscles() { return sample().subarray(208,270) },
+    get bodyJoints() {
+      const ptr = w.gpu_body_joints()
+      return ptr ? new Float32Array(w.memory.buffer, ptr, 32*3).slice() : null
+    },
     get massMotion() { return massMotion(w) },
     get momentum() { return momentum(w) },
     get contacts() { const frame = sample(); return Array.from({length:frame[2]}, (_,i) => Array.from(frame.subarray(270+4*i,274+4*i))) },

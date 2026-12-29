@@ -7,10 +7,10 @@ use super::{body::*, felt, math::*, world::*};
 /// One hand: hinge numbers and link numbers. f: index, middle, ring, little.
 #[derive(Clone, Copy, Debug)] pub struct Hand { pub turn: usize, pub bend: usize, pub side: usize, pub mcp: [usize; 4], pub spread: [usize; 4], pub pip: [usize; 4], pub dip: [usize; 4], pub cmc: [usize; 2], pub tmp: usize, pub tip: usize,
     pub fore: usize, pub palm: usize, pub prox: [usize; 4], pub mid: [usize; 4], pub end: [usize; 4], pub meta: usize, pub tprox: usize, pub tend: usize }
-/// The hinges and links of body 2 keep their numbers; everything new has a number from 31 (hinges) and 17 (links).
+/// The hinges and links of body 2 keep their numbers; additional hand axes start after the three neck hinges at 32 (hinges) and 17 (links).
 pub const HANDS: [Hand; 2] = [
-    Hand { turn: 7, bend: 8, side: 9, mcp: [10, 11, 37, 41], spread: [31, 34, 38, 42], pip: [32, 35, 39, 43], dip: [33, 36, 40, 44], cmc: [12, 45], tmp: 46, tip: 47, fore: 3, palm: 4, prox: [17, 20, 23, 26], mid: [18, 21, 24, 27], end: [19, 22, 25, 28], meta: 29, tprox: 30, tend: 31 },
-    Hand { turn: 48, bend: 49, side: 50, mcp: [51, 55, 59, 63], spread: [52, 56, 60, 64], pip: [53, 57, 61, 65], dip: [54, 58, 62, 66], cmc: [67, 68], tmp: 69, tip: 70, fore: 32, palm: 33, prox: [34, 37, 40, 43], mid: [35, 38, 41, 44], end: [36, 39, 42, 45], meta: 46, tprox: 47, tend: 48 }];
+    Hand { turn: 7, bend: 8, side: 9, mcp: [10, 11, 38, 42], spread: [32, 35, 39, 43], pip: [33, 36, 40, 44], dip: [34, 37, 41, 45], cmc: [12, 46], tmp: 47, tip: 48, fore: 3, palm: 4, prox: [17, 20, 23, 26], mid: [18, 21, 24, 27], end: [19, 22, 25, 28], meta: 29, tprox: 30, tend: 31 },
+    Hand { turn: 49, bend: 50, side: 51, mcp: [52, 56, 60, 64], spread: [53, 57, 61, 65], pip: [54, 58, 62, 66], dip: [55, 59, 63, 67], cmc: [68, 69], tmp: 70, tip: 71, fore: 32, palm: 33, prox: [34, 37, 40, 43], mid: [35, 38, 41, 44], end: [36, 39, 42, 45], meta: 46, tprox: 47, tend: 48 }];
 pub const DIGIT_DAMPING:[f64;4]=[0.018,0.010,0.009,0.004];
 impl Hand { /// All 23 hinges: turn, bend, side, then 4 for each finger (knuckle, spread, middle joint, end joint), then the thumb (2 at its base, knuckle, end joint).
     pub const fn all(&self) -> [usize; 23] { let mut o = [0; 23]; o[0] = self.turn; o[1] = self.bend; o[2] = self.side; let mut f = 0; while f < 4 { o[3 + 4 * f] = self.mcp[f]; o[4 + 4 * f] = self.spread[f]; o[5 + 4 * f] = self.pip[f]; o[6 + 4 * f] = self.dip[f]; f += 1; } o[19] = self.cmc[0]; o[20] = self.cmc[1]; o[21] = self.tmp; o[22] = self.tip; o }
@@ -42,7 +42,7 @@ pub const EASY: [f64; 23] = [0.0, -12.0, -2.0, 30.0, 0.0, 32.0, 12.0, 35.0, 0.0,
 /// Start of the search for the pinch of thumb and index (deg).
 pub const PINCH: [f64; 23] = [0.0, -25.0, 0.0, 48.0, 0.0, 45.0, 22.0, 30.0, 0.0, 30.0, 10.0, 25.0, 0.0, 25.0, 10.0, 25.0, 0.0, 25.0, 10.0, 12.0, 10.0, 15.0, 20.0];
 /// Is this hinge in a hand or a forearm turn?
-pub fn is_hand(j: usize) -> bool { (ARM + 4..LARM).contains(&j) || j >= BJ }
+pub fn is_hand(j: usize) -> bool { (ARM + 4..LARM).contains(&j) || j > NECK_SIDE }
 /// Body 3 seen as body 2 (one hinge for each digit), for the networks that practised with body 2. Angle of a digit: the sum of its joint angles times SHARE, less OFFSET (deg), so that the
 /// pads meet on the core at the same angle in both bodies. Read-only features for the arm network. Digit 1 is the mean of the middle, ring and little finger.
 /// Finger: knuckle, middle joint, end joint. Thumb: base, knuckle, end joint. Choice, tuned with the bin (docs/people-body/hands.md).
@@ -287,7 +287,7 @@ pub fn attach(md: &mut Model, length: f64, force: f64, load: f64) {
         md.links[h.palm].m = left; let g = left / 0.31; md.links[h.palm].c = z([-0.004 * k, -0.045 * k, 0.0]); md.links[h.palm].i = mul([2.6e-4, 1.7e-4, 4.0e-4], g * k * k); 
         // Ranges, stops and damping. The pair muscles of these hinges only carry a request (world.rs); the tendons do the work.
         for (n, j) in h.all().into_iter().enumerate() { let (lo, hi) = (rad(LIMIT[n].0), rad(LIMIT[n].1)); let (stop, damp, arm, peak) = match n { 0 => (135.0, 0.08, 0.010, 9.0), 1 => (165.0, 0.06, 0.014, 9.5), 2 => (150.0, 0.06, 0.018, 10.0), 19 | 20 => (40.0, 0.010, 0.012, 3.0), 21 => (30.0, 0.005, 0.010, 2.0), 22 => (15.0, 0.002, 0.007, 1.2), _ => [(36.0, 0.006, 0.010, 2.4), (18.0, 0.004, 0.006, 0.8), (20.0, 0.0028, 0.007, 1.6), (10.0, 0.0012, 0.004, 0.7)][(n - 3) % 4] };
-            let keep = md.pairs[j]; let old = j < 31; let e = &mut md.pairs[j]; e.lim = [lo, hi]; e.damp = damp * load * md.dim.time(); e.stop = stop * load; if !old { e.lo = lo; e.hi = hi; e.r0 = [arm * k; 2]; e.best = [lo + 0.45 * (hi - lo), lo + 0.55 * (hi - lo)]; e.peak = [peak * force / arm; 2]; } else { let _ = keep; } md.even[j] = 1.0 / (peak * force * k).powi(2); }
+            let keep = md.pairs[j]; let old = j < BJ; let e = &mut md.pairs[j]; e.lim = [lo, hi]; e.damp = damp * load * md.dim.time(); e.stop = stop * load; if !old { e.lo = lo; e.hi = hi; e.r0 = [arm * k; 2]; e.best = [lo + 0.45 * (hi - lo), lo + 0.55 * (hi - lo)]; e.peak = [peak * force / arm; 2]; } else { let _ = keep; } md.even[j] = 1.0 / (peak * force * k).powi(2); }
         md.couple.extend((0..4).map(|f| (h.spread[f], h.mcp[f], 0.75))); if s == 1 { md.couple.push((h.side, h.bend, 0.5)); }
         for f in 0..4 { md.ties.push(Tie { a: h.pip[f], b: h.dip[f], share: 0.85, free: rad(14.0), k: 0.5 * load }); }
         md.tendons.extend(tendons(s, h, k, force)); }

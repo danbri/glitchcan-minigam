@@ -68,6 +68,31 @@ fn clampbox(p: V3, w: &Wall) -> V3 { [p[0].clamp(w.lo[0], w.hi[0]), p[1].clamp(w
 
 /// Moment (N m) and stiffness of the tissue at x rad past the limit (negative: before it). It rises as a square in the soft zone.
 fn tissue(x: f64, stop: f64, t: [f64; 3], span: f64) -> (f64, f64) { let w = t[1].min(0.2 * span); if x <= -w { (0.0, 0.0) } else if x < 0.0 { let u = (x + w) / w; let m = t[0] * stop; (m * u * u, 2.0 * m * u / w) } else { (t[0] * stop + stop * x, stop) } }
+
+// A coupled joint uses the excursion q/scale in its nominal range.
+// Differentiating this single coordinate gives the reaction on every
+// contributing axis, including the hinge that tightens the ligament.
+// The same gradient projects the damping and the implicit stiffness.
+fn coupled_excursion(md: &Model, q: &[f64; NJ], j: usize) -> (f64, [(usize, f64); 8], usize) {
+    let mut row = [(0, 0.); 8];
+    row[0] = (j + 6, 1.);
+    let mut count = 1;
+    let mut scale = 1.;
+    for &(axis, other, share) in &md.couple {
+        if axis != j { continue; }
+        let limit = md.pairs[other].lim[(q[other] >= 0.) as usize];
+        let ratio = q[other] / limit;
+        let factor = 1. - share * ratio.min(1.).powi(2);
+        scale *= factor;
+        if ratio < 1. {
+            row[count] = (other + 6, q[j] * 2. * share * ratio / (limit * factor));
+            count += 1;
+        }
+    }
+    for (_, g) in &mut row[..count] { *g /= scale; }
+    (q[j] / scale, row, count)
+}
+
 impl Kin { fn new() -> Kin { Kin { contact_impulse: [0.;3], r: [EYE; NB], p: [[0.0; 3]; NB], s: [Sv::default(); ND], vel: [Sv::default(); NB], comp: [Mass::default(); NB], com: [0.0; 3], vcom: [0.0; 3], m: Box::new([[0.0; ND]; ND]), bias: [0.0; ND] } } }
 impl Obj {
     pub fn move_to(&mut self, x: V3, q: Quat) { self.x = x; self.q = q; self.r = qmat(q); }
@@ -280,7 +305,8 @@ impl Sim {
             #[cfg(not(feature="hands"))]
             self.recruit_paths(u)
         };
-        for j in 0..on - 6 { let p = &md.pairs[j]; let d = j + 6; let (q, qd) = (self.q[j], self.qd[d]); let mut k = 0.0;
+        let mut stops = [0.; ND];
+        for j in 0..on - 6 { let p = &md.pairs[j]; let d = j + 6; let qd = self.qd[d]; let mut k = 0.0;
             #[cfg(not(feature = "paths"))]
             let mut t = 0.0;
             let back = if soft { Self::soft_end(j) } else { 0.0 }; let edge = if back > 0.0 { far[j] } else { 0.0 };
@@ -299,8 +325,20 @@ impl Sim {
             k += p.damp * 0.25; t -= p.damp * 0.25 * qd; 
             if edge.abs() > 0.6 { t -= back * (edge.signum() * (edge.abs() - 0.6) + 0.02 * qd); k += 0.02 * back; }
             // Ligaments: a soft zone before the limit, then a stiff stop.
-            let (lo, hi) = range(&md, &self.q, j); let (sg, x) = if q > 0.5 * (lo + hi) { (1.0, q - hi) } else { (-1.0, lo - q) }; let (f, s) = tissue(x, p.stop, md.tissue, hi - lo); if s > 0.0 { let c = s * (md.tissue[2] + DT); t -= sg * f + c * qd; k += c; }
+            let (x, row, count) = coupled_excursion(&md, &self.q, j);
+            let [lo, hi] = p.lim;
+            let (sign, gap) = if x > 0.5 * (lo + hi) { (1., x - hi) } else { (-1., lo - x) };
+            let (elastic, slope) = tissue(gap, p.stop, md.tissue, hi - lo);
+            if slope > 0. {
+                let c = slope * (md.tissue[2] + DT);
+                let rate = row[..count].iter().map(|&(i, g)| self.qd[i] * g).sum::<f64>();
+                let load = sign * elastic + c * rate;
+                // Defer contributions until all local torques are set.
+                for &(i, g) in &row[..count] { stops[i] -= load * g; }
+                cords.push((row, count, c));
+            }
             tau[d] = t; kd[d] = k; }
+        for d in 6..on { tau[d] += stops[d]; }
         if REAL { if direct.is_none(){self.digit_reflex(&mut req);} self.pull(&req, &mut tau, &mut kd, &mut cords); }
         // The shoulder: its reach cone and the turn of the arm. The torque is the gradient of the angle past the edge, so it does the same work on both sides.
         let mut ties: Vec<(usize, [f64; 3], f64)> = vec![]; for a in [ARM, LARM] { let q = [self.q[a], self.q[a + 1], self.q[a + 2]]; let x = md.shoulder.past(q); for i in 0..3 { let (f, s) = tissue(x[i], md.arm_stop[(i > 0) as usize], md.tissue, 2.0); if s <= 0.0 { continue; } let mut g = [0.0; 3]; for n in 0..3 { let mut z = q; z[n] += 1e-4; g[n] = ((md.shoulder.past(z)[i] - x[i]) / 1e-4).clamp(-3.0, 3.0); }
@@ -417,6 +455,29 @@ impl Sim {
 mod contact_tests {
     use super::*;
     use crate::d3::{people::*, step::standing};
+
+    #[test]
+    fn joint_limit_reactions_follow_the_excursion_gradient() {
+        let m = person(&CAST[0]);
+        let mut q = [0.; NJ];
+        for (j, x) in q.iter_mut().enumerate() {
+            *x = 0.7 * m.pairs[j].lim[1];
+        }
+        for &(axis, _, _) in &m.couple {
+            for sign in [-1., 1.] {
+                let mut pose = q.map(|x| sign*x);
+                let (_, row, count) = coupled_excursion(&m, &pose, axis);
+                for &(i, g) in &row[..count] {
+                    pose[i-6] += 1e-6;
+                    let hi = coupled_excursion(&m, &pose, axis).0;
+                    pose[i-6] -= 2e-6;
+                    let lo = coupled_excursion(&m, &pose, axis).0;
+                    pose[i-6] += 1e-6;
+                    assert!(((hi-lo)/2e-6-g).abs() < 1e-7, "axis {axis}, component {i}");
+                }
+            }
+        }
+    }
 
     #[test]
     fn a_ground_zone_is_not_a_finger_pad() {

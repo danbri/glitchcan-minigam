@@ -7,12 +7,16 @@ use super::{
     paths::{route_table, N},
     world::*,
 };
-const LINK: usize = 208;
+const ACT: usize = 32 + NJ * 2;
+const TERRAIN: usize = ACT + MUSCLES;
+const LINK: usize = 192;
 const JOINT: usize = LINK + NB * 24;
 const ROUTE: usize = JOINT + NJ * 12;
 const TENDON: usize = ROUTE + N * 32;
 pub const MODEL_WORDS: usize = 16384;
 pub const POSE_WORDS: usize = 416;
+const _: () = assert!(TERRAIN + 100 <= POSE_WORDS);
+const _: () = assert!(TENDON + (MUSCLES - N) * 48 <= 7808);
 
 impl Sim {
     pub fn gpu_anatomy(&self) -> Vec<f32> {
@@ -151,10 +155,10 @@ impl Sim {
             .chain(self.tendon.act.iter())
             .enumerate()
         {
-            p[174 + i] = a as f32;
+            p[ACT + i] = a as f32;
         }
         if let Some(h) = &self.terrain {
-            p[314..414].copy_from_slice(&h.0.map(|v| v as f32));
+            p[TERRAIN..TERRAIN + 100].copy_from_slice(&h.0.map(|v| v as f32));
         }
         frame
     }
@@ -201,7 +205,7 @@ impl Sim {
         );
         for d in 0..ND {
             data[7820 + d] = if m.parent[d] == NONE {
-                77.
+                ND as f32
             } else {
                 m.parent[d] as f32
             };
@@ -319,7 +323,7 @@ impl Sim {
         }
         data[7819] = count as f32;
         for b in 0..NB {
-            data[208 + b * 24 + 23] = (m.first[b] + m.count[b] - 1) as f32;
+            data[LINK + b * 24 + 23] = (m.first[b] + m.count[b] - 1) as f32;
         }
     }
 
@@ -349,7 +353,7 @@ impl Sim {
         self.kin.contact_impulse = vec(1966);
         for i in 0..MUSCLES {
             let d = 1400 + 4 * i;
-            let a = r[174 + i] as f64;
+            let a = r[ACT + i] as f64;
             if i < N {
                 self.paths.activation[i] = a;
                 self.paths.force[i] = r[d] as f64;

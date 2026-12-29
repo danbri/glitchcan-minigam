@@ -43,9 +43,9 @@ try {
     const tolerance={topology:0, capacity:.03, leverage:2e-6, body:.0005, joints:.0005, state:0, massMotion:.0002}
     function field(i){
       if(i<128) return i>=80 && i<88 ? 'topology' : 'body'
-      if(i<980) return 'joints'
-      if(i<1680) return ['state','capacity','topology','topology','topology'][(i-980)%5]
-      if(i<2704) return i%2===0 ? 'topology' : 'leverage'
+      if(i<992) return 'joints'
+      if(i<1692) return ['state','capacity','topology','topology','topology'][(i-992)%5]
+      if(i<2716) return i%2===0 ? 'topology' : 'leverage'
       return 'state'
     }
     let samples=0
@@ -121,10 +121,10 @@ try {
         new Float32Array(h.memory.buffer,h.gpu_output(),140).set(subject.drives)
         if(h.gpu_commit()) throw Error('Rust reference rejected command')
         const a=pose(subject), b=pose(oracle)
-        for(let i=0;i<314;i++){
+        for(let i=0;i<316;i++){
           const d=Math.abs(a[i]-b[i])
           if(i>=23 && i<26) bound('load',d,.1)
-          else if(i>=174) bound('activation',d,2e-6)
+          else if(i>=176) bound('activation',d,2e-6)
           else if(i>=32 && i%2) bound('angularRate',d,.005)
           else bound('pose',d,.0001)
         }
@@ -183,22 +183,40 @@ try {
       // coupled limits, including spread as each knuckle flexes.
       const moving=['hands','box','dance'].map(mode=>({...build(),mode}))
       const joints=(await import('./hand-table.json',{with:{type:'json'}})).default.sides.map(s=>s.joints.map(j=>j[0]))
-      const groups={neck:[29,30],arms:[3,4,5,6,13,14,15,16]}
+      const groups={neck:[29,30,31],arms:[3,4,5,6,13,14,15,16]}
       for(const [i,side] of ['right','left'].entries()){
         const hand=joints[i]
         groups[side+'Wrist']=hand.slice(0,3)
         groups[side+'Thumb']=hand.slice(19)
         groups[side+'Fingers']=hand.slice(3,19)
       }
+      // These actors differ only by a lateral impulse through the chest.
+      // Require motion at the neck AND differential recruitment of the
+      // two pairs of cervical paths during opposite disturbances.
+      const lateral=[build(),build()]
+      const tilt=lateral.map(()=>({peak:0,drive:0}))
       const angles={}
       const sample=[]
       for(let t=0;t<480;t+=4){
         moving[0].hand=[0,1,2,3][Math.floor(t/120)]
-        await batch.step(moving,4)
+        if(t===32) lateral.forEach(({w},i)=>w.ana_push(0,i?-12:12))
+        await batch.step([...moving,...lateral],4)
+        if(t>=32 && t<152) lateral.forEach((actor,i)=>{
+          const p=pose(actor), angle=p[32+2*31]*180/Math.PI
+          const d=actor.drives, drive=d[34]+d[35]-d[70]-d[71]
+          if(!Number.isFinite(angle+drive)) throw Error('Invalid neck response')
+          if(Math.abs(angle)>Math.abs(tilt[i].peak)) tilt[i].peak=angle
+          if(Math.abs(drive)>Math.abs(tilt[i].drive)) tilt[i].drive=drive
+        })
         for(const {w,mode} of moving){
           const p=w.gpu_begin()
-          const f=new Float32Array(w.memory.buffer,p,2896).slice()
+          const f=new Float32Array(w.memory.buffer,p,w.gpu_frame_words()).slice()
           w.gpu_abort()
+          const ptr=w.gpu_body_joints()
+          if(!ptr) throw Error('Missing GPU joint report')
+          const measured=new Float32Array(w.memory.buffer,ptr,96)
+          for(let j=0;j<32;j++) for(let k=0;k<3;k++)
+            bound('display',Math.abs(measured[3*j+k]-f[128+12*j+[0,2,3][k]]),2e-6)
           for(const [region,axes] of Object.entries(groups)) for(const j of axes){
             const d=128+j*12, q=f[d]
             const excess=Math.max(0,q-f[d+3],f[d+2]-q)*180/Math.PI
@@ -208,6 +226,9 @@ try {
           if(mode==='hands' && t%120===116) sample.push(joints.map(js=>js.map(j=>Math.round(f[128+j*12]*180/Math.PI))))
         }
       }
+      if(tilt.some(({peak,drive},i)=>Math.abs(peak)<1 || Math.abs(drive)<.05 ||
+        Math.sign(peak)!==(i?1:-1) || peak*drive>=0))
+        throw Error('Missing bilateral neck response '+JSON.stringify(tilt))
       // Deviations are measured against compliant stops. A motionless
       // hand or a saturated thumb would also pass a range-only check.
       for(const [name,{excess,j}] of Object.entries(angles)){
@@ -223,7 +244,7 @@ try {
       }
       if(faults.length) throw Error(faults.join(' / '))
       batch.close()
-      return {mechanics:true,maxima,spin,angles,sample}
+      return {mechanics:true,maxima,spin,tilt,angles,sample}
     }
     if (parity) {
       const reference=await (await import('./serial.js')).motorBatch(device,12)

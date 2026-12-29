@@ -90,12 +90,12 @@ pub fn person(p: &Person) -> Model {
         else { c.r *= if (PALM..=THUMB).contains(&b) { reach } else { z[0] * thick }; for e in [&mut c.a, &mut c.b] { for i in 0..3 { if i == 1 || (PALM..=THUMB).contains(&b) { e[i] *= z[1]; } } } if b == 10 || b == 13 { c.b[2] += lean(b); } } }
     // Muscles. Ana's peaks, (mass)^0.7 as in avbd-run.js, sex (Janssen 2000), age (Dodds 2014). Then in body units: moment / (mass x length).
     let m = p.mass / a.mass; let old = kept(p.form, p.age) / kept(F, a.age); let mut dim = Dim { len: p.len, mass: m, slow: 1.0 + 0.1 * (1.0 - kept(p.form, p.age)).max(0.0) / 0.265 * (p.age > 40.0) as u8 as f64, hand: reach, power: [1.0; NJ], ease: [1.0; NJ], dull: dull(p.age) };
-    for j in 0..BJ { let arm = (ARM..RLEG).contains(&j); let x = if !man { 1.0 } else if arm { 1.424 } else { 1.276 }; dim.power[j] = pow(m, 0.7) * x * old / (m * p.len); for k in &mut md.pairs[j].peak { *k *= dim.power[j]; } }
+    for j in 0..md.hinges.len() { let arm = (ARM..RLEG).contains(&j); let x = if !man { 1.0 } else if arm { 1.424 } else { 1.276 }; dim.power[j] = pow(m, 0.7) * x * old / (m * p.len); for k in &mut md.pairs[j].peak { *k *= dim.power[j]; } }
     // Joint range. Hip flexion and shoulder: Stathokostas 2013, from 55 years. Lower back: Dreischarf 2014, 12 % of bending and 31 % of leaning back, reached at 60 (choice).
     let over = (p.age - 55.0).max(0.0) / 10.0; let back = ((p.age - 30.0) / 30.0).clamp(0.0, 1.0); let deg = std::f64::consts::PI / 180.0;
     md.pairs[SPINE].lim[1] *= 1.0 - 0.12 * back; md.pairs[SPINE].lim[0] *= 1.0 - 0.31 * back; md.shoulder.lower(deg * over * if man { 5.0 } else { 6.0 }); for l in [RLEG, LLEG] { md.pairs[l].lim[1] -= deg * over * if man { 6.0 } else { 7.0 }; }
     md.own = super::human::pairs(&md.parts, &md.links);
-    for j in BJ..NJ { dim.power[j] = dim.power[ARM + 4]; }
+    for j in md.hinges.len()..NJ { dim.power[j] = dim.power[ARM + 4]; }
     dim.ease = dim.power; md.dim = dim; finish(&mut md, hand_force(p)); md
 }
 /// Ana with small random changes, so that a skill does not depend on her exact numbers: whole size 3 %, mass for that size 7 %, trunk length 15 mm, each limb length and girth 3 % (one standard

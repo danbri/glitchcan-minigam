@@ -65,8 +65,12 @@ fn main() {
             format!(r#"["{}", {:.6}, {:?}]"#, t.name, t.peak * m.dim.mass, ids)
         })
         .collect::<Vec<_>>();
+    let j = rummage::d3::body::NECK_SIDE;
+    let h = &m.hinges[j];
+    let neck = format!(r#"["{}", {}, {}, {}, {:?}]"#, h.name, h.body, h.axis, h.sign, m.pairs[j].lim);
     println!(
-        r#"{{"sides":[{}],"pulls":[{}]}}"#,
+        r#"{{"neckSide":{},"sides":[{}],"pulls":[{}]}}"#,
+        neck,
         sides.join(",\n"),
         pulls.join(",\n")
     );

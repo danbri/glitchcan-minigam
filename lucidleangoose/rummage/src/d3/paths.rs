@@ -342,6 +342,8 @@ mod tests {
         s.q[7] = -0.6;
         s.q[10] = 0.8;
         s.q[20] = 1.2;
+        #[cfg(feature = "hands")]
+        s.q[29..32].copy_from_slice(&[0.18, -0.25, 0.24]);
         s.kin();
         s.lengths();
         let u = [0.65; NM];

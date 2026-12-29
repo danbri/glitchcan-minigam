@@ -1,8 +1,20 @@
 // Physical topology and body parameters come from d3/gpu_anatomy.rs.
 // One workgroup per body. Link positions are relative to the pelvis
 // origin in world axes, just like the solver's spatial velocity fields.
-export const modelWords = 16384, poseWords = 1440, frameWords = 2896, ledgerWords = 49*24
+// Keep the packed sections aligned with gpu_anatomy.rs and motor_frame.rs.
+export const jointCount = 72, fibres = 128 + 12*jointCount
+export const hill = fibres + 5*140 + 2*512, terrain = 32 + 2*jointCount + 140
+export const modelWords = 16384, poseWords = 1440, frameWords = hill + 192, ledgerWords = 49*24
+const linkBase = 192, hingeBase = linkBase + 24*49, routeBase = hingeBase + 12*jointCount
+export const tendonBase = routeBase + 32*72
+if (terrain + 100 > 416 || tendonBase + 48*68 > 7808) throw Error('Overlapping anatomy fields')
 export const anatomyWGSL = /* wgsl */ `
+const nj=${jointCount}u;
+const nd=nj+6u;
+const driveBase=${fibres}u;
+const actBase=${terrain-140}u;
+const groundBase=${terrain}u;
+const tendonBase=${tendonBase}u;
 @group(0) @binding(0) var<storage,read> models:array<f32>;
 @group(0) @binding(1) var<storage,read_write> poses:array<f32>;
 @group(0) @binding(2) var<storage,read_write> frames:array<f32>;
@@ -17,8 +29,8 @@ fn pv(i:u32)->vec3f{return vec3f(p(i),p(i+1),p(i+2));}
 fn mv(i:u32)->vec3f{return vec3f(m(i),m(i+1),m(i+2));}
 fn angle(j:u32)->f32{return p(32+2*j);}
 fn speed(j:u32)->f32{return p(33+2*j);}
-fn hinge(j:u32)->u32{return 1384+12*j;}
-fn link(i:u32)->u32{return 208+24*i;}
+fn hinge(j:u32)->u32{return ${hingeBase}u+12*j;}
+fn link(i:u32)->u32{return ${linkBase}u+24*i;}
 fn put(i:u32,v:f32){frames[dst+i]=v;}
 fn vector(i:u32,v:vec3f){put(i,v.x);put(i+1,v.y);put(i+2,v.z);}
 fn store3(i:u32,v:vec3f){ledger[rows+i]=v.x;ledger[rows+i+1]=v.y;ledger[rows+i+2]=v.z;}
@@ -55,7 +67,7 @@ var<workgroup> accel:array<Axis,49>;
 var<workgroup> reaction:array<Axis,49>;
 var<workgroup> inertiaTree:array<mat3x3f,49>;
 var<workgroup> parts:array<Part,49>;
-var<workgroup> axes:array<Axis,71>;
+var<workgroup> axes:array<Axis,nj>;
 var<workgroup> composite:array<vec4f,49>;
 var<workgroup> momentum:array<vec3f,49>;
 var<workgroup> spin:array<vec3f,49>;
@@ -133,10 +145,8 @@ fn totals(){
    vector(a+8,f.w);vector(a+12,f.r[1]);vector(a+16,pv(0)+parts[i-2].pos);
  }
 }
-fn joint(j:u32){
- let h=hinge(j);let d=128+12*j;let axis=axes[j];
- let c=composite[u32(m(h+2))];let g=vec3f(0.,-m(4),0.);
- let gravity=dot(axis.w,cross(c.xyz,g))+dot(axis.v,c.w*g);
+fn rangeScale(j:u32)->f32{
+ let h=hinge(j);
  var scale=1.;
  for(var k=0u;k<3;k++){
    let other=u32(m(h+6+2*k));let coeff=m(h+7+2*k);
@@ -145,7 +155,18 @@ fn joint(j:u32){
    let t=min(1.,q/select(m(lo+1),m(lo),q<0.));
    scale*=1.-coeff*t*t;
  }
- put(d,angle(j));put(d+1,speed(j));put(d+2,scale*m(h+3));put(d+3,scale*m(h+4));
+ return scale;
+}
+fn limits(j:u32)->vec2f{
+ let h=hinge(j);
+ return rangeScale(j)*vec2f(m(h+3),m(h+4));
+}
+fn joint(j:u32){
+ let h=hinge(j);let d=128+12*j;let axis=axes[j];
+ let c=composite[u32(m(h+2))];let g=vec3f(0.,-m(4),0.);
+ let gravity=dot(axis.w,cross(c.xyz,g))+dot(axis.v,c.w*g);
+ let range=limits(j);
+ put(d,angle(j));put(d+1,speed(j));put(d+2,range.x);put(d+3,range.y);
  put(d+4,gravity);put(d+5,m(h+5));vector(d+6,axis.w);vector(d+9,axis.v);
 }
 // Each path owns a disjoint slice of the sparse moment-arm array.
@@ -185,10 +206,10 @@ fn forceVelocity(speed0:f32)->f32{
  return 1.4-.4*(1.+v)/(1.-7.56*v);
 }
 fn fibre(i:u32){
- let d=980+5*i;let path=i<72;
- let a=select(4540+48*(max(72u,i)-72),2236+32*i,path);
+ let d=driveBase+5*i;let path=i<72;
+ let a=select(tendonBase+48*(max(72u,i)-72),${routeBase}u+32*i,path);
  let edge=u32(m(a+1));
- put(d,p(174+i));put(d+3,f32(edge));put(d+4,m(a));
+ put(d,p(actBase+i));put(d+3,f32(edge));put(d+4,m(a));
  if(path){
    let u=section(a+8,edge);
    let v=section(a+20,edge+2*u.n);
@@ -256,18 +277,18 @@ fn observe(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) i
  init(group.x);
  if(i<6){put(72+i,p(17+i));}
  if(i<8){put(80+i,m(8+i));}
- for(var k=i;k<100;k+=16){put(2704+k,p(314+k));}
- for(var k=i;k<90;k+=16){put(2804+k,m(16+k));}
+ for(var k=i;k<100;k+=16){put(${hill}u+k,p(groundBase+k));}
+ for(var k=i;k<90;k+=16){put(${hill+100}u+k,m(16+k));}
  assemble(i);
  for(var j=i;j<49;j+=16){work[id].part[j]=parts[j];}
- for(var j=i;j<77;j+=16){
+ for(var j=i;j<nd;j+=16){
    if(j>=6){joint(j-6);}
    let a=axisOf(j);let b=bodyOf(j);
    work[id].axis[j]=a;
    let f=spatial(b,a);
    work[id].rhs[j]=-pairing(a,reaction[b]);
-   for(var k=j;k<77;k=parentOf(k)){
-     work[id].matrix[77*j+k]=pairing(axisOf(k),f);
+   for(var k=j;k<nd;k=parentOf(k)){
+     work[id].matrix[nd*j+k]=pairing(axisOf(k),f);
    }
  }
  if(i==0){

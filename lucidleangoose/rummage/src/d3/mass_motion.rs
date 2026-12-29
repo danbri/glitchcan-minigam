@@ -83,7 +83,7 @@ impl Sim {
     }
 }
 
-// Centroidal momentum integration for the floating base. All 71 internal
+// Centroidal momentum integration for the floating base. All internal
 // rates come from the muscle and constraint solve. During an articulated
 // step the inertia and the mapping from those rates to momentum change.
 // Carry P and H through that change instead of carrying old base rates.

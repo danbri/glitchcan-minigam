@@ -131,6 +131,9 @@ export function musclePaths(model, doc = skeleton, articulated = false) {
       const segments = points.slice(1).map((to, i) => section(model, points[i], to,
         to.id === 'tibialTuberosity' ? radius : to.id === 'olecranon' ? 21 : 0))
       if (articulated) for (const seg of segments) {
+        // The articulated head has pitch, axial turn and lateral
+        // flexion. All three share the same measured line of tension.
+        if (seg.child === LINK.head) seg.count = 3
         if (seg.child === LINK.fore && seg.first === 6) {
           seg.ulna = true
           seg.count = 1

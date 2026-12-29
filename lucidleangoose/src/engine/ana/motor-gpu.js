@@ -1,7 +1,7 @@
 // WebGPU reconstructs the articulated anatomy, then runs feedback and
 // recruitment. Muscle forces, contacts and all integration run in WGSL.
 import { mechanicsWGSL } from './mechanics-gpu.js'
-import { modelWords, poseWords, frameWords, ledgerWords } from './anatomy-gpu.js'
+import { jointCount, fibres, hill, terrain, modelWords, poseWords, frameWords, ledgerWords } from './anatomy-gpu.js'
 import walk from './walk.json' with { type: 'json' }
 import trail from './trail.json' with { type: 'json' }
 import sprint from './sprint.json' with { type: 'json' }
@@ -11,7 +11,7 @@ import hands from './hand-table.json' with { type: 'json' }
 
 export const motions = ['balance','walk','trail','sprint','rise','dance','box','hands','star','reach','chair','circuit','run','fall','flow']
 // Frame header and geometry offsets are shared with d3/motor_frame.rs.
-const count = 140, fibres = 128 + 12 * 71, hill = fibres + count * 5 + 2 * 512
+const count = 140
 const words = frameWords, stride = count + 4, memory = 256 - count
 const policy = a => 'array<f32,' + a.length + '>(' + a.map(n => n.toExponential(8)).join(',') + ')'
 export const motorWGSL = `
@@ -32,7 +32,7 @@ const residual=${policy(rise)};
 const hand=array<u32,46>(${hands.sides.flatMap(s=>s.joints.map(j=>j[0]+'u')).join(',')});
 var<private> b:u32;
 
-var<workgroup> ask:array<f32,71>;
+var<workgroup> ask:array<f32,${jointCount}>;
 var<workgroup> act:array<f32,140>;
 var<workgroup> low:array<f32,140>;
 var<workgroup> high:array<f32,140>;
@@ -126,6 +126,10 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32){
  if(go){
    let bias=select(select(walk[16],mix(walk[15],trail[7],u),swing),mix(walk[14],trail[6],u),phase==1);
    aim+=vec2f(select(.012,.028,phase==1 || swing),side*bias);
+   // Reserve lateral travel for the next transfer. Driving the capture
+   // target all the way out to the support ankle can leave the body
+   // falling away from the intended landing before the foot clears.
+   aim.y=mix(aim.y,mid.y,.25);
  }
  // Transfer from double support before accelerating the swing.
  // The change in desired pressure is realised through the stance muscles.
@@ -226,6 +230,7 @@ fn recovery(t:f32,canRise:bool)->bool{
    if(r>4.5){out[154]=select(6.,4.,x(21)>.7 && h>.24 && speed<.4 && feet>40.);}
    ask[0]=servo(0,riseGoal(1,r),340.,28.);
    ask[1]=servo(1,0.,180.,18.);ask[2]=servo(2,0.,90.,9.);
+   ask[31]=servo(31,0.,18.,1.8);
    ask[29]=servo(29,.33,28.,2.5);ask[30]=servo(30,0.,12.,1.);
    for(var k=0u;k<2;k++){
      let a=3+10*k;let l=17+6*k;
@@ -244,6 +249,7 @@ fn recovery(t:f32,canRise:bool)->bool{
  }else{
    let back=out[156];let relax=smoothstep(.5,2.,time);
    ask[0]=servo(0,mix(.1,.55,back),140.,14.)+guard[1];
+   ask[31]=servo(31,0.,18.,1.8);
    ask[29]=servo(29,mix(-.35,.75,back),22.,2.2)+guard[2];
    for(var k=0u;k<2;k++){
      let a=3+10*k;let l=17+6*k;
@@ -255,7 +261,7 @@ fn recovery(t:f32,canRise:bool)->bool{
      ask[l+3]=servo(l+3,mix(.6,1.3,back),130.,13.)+guard[5];
      ask[l+4]=servo(l+4,-.3*back,30.,2.5);
    }
-   for(var j=0u;j<31;j++){ask[j]*=1.-.85*relax;}
+   for(var j=0u;j<32;j++){ask[j]*=1.-.85*relax;}
  }
  return true;
 }
@@ -310,7 +316,7 @@ fn movement(mode:u32,t:f32){
  let beat=sin(2.*pi*t*.85);
  let bend=select(select(0.,.15+.12*beat,task==5),.55*lift,task==10);
  let shift=select(0.,.04*beat,task==5);
- for(var j=0u;j<31;j++){ask[j]=-x(joint(j)+4);}
+ for(var j=0u;j<32;j++){ask[j]=-x(joint(j)+4);}
  // Start running from a loaded pair of feet after the walking lead-in.
  // A delayed landing on uneven ground delays the transition.
  if(task==3 && out[160]==0. && t>=700.*dt && out[153]>out[161] &&
@@ -324,6 +330,11 @@ fn movement(mode:u32,t:f32){
  ask[2]+=servo(2,select(0.,.14*beat,task==5),76.,16.);
  ask[29]+=servo(29,clamp(.06-atan2(x(20),x(21)),-.7,.9),15.,1.5);
  ask[30]+=servo(30,-x(19),15.,1.5);
+ // Vestibular righting. Project world up into the head's lateral plane
+ // after pitch and yaw. This is a muscle request, never a pose write.
+ let level=atan2(dot(vec(24),vec3f(sin(q(30))*cos(q(29)),-sin(q(30))*sin(q(29)),cos(q(30)))),
+                   dot(vec(24),vec3f(sin(q(29)),cos(q(29)),0.)));
+ ask[31]+=servo(31,clamp(level,-.48,.48),18.,1.8);
  for(var k=0u;k<2;k++){
    let a=3+10*k;let arm=signOf(k);
    var goal=vec4f(.05,.08,.1,.30);
@@ -428,7 +439,7 @@ fn control(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) l
    let down=recovery(t,x(74)>0. && mode!=13);
    if(!down){movement(mode,t);}
    digits(mode,t,down);
-   for(var j=0u;j<71;j++){
+   for(var j=0u;j<${jointCount};j++){
      let m=180+j;
      out[m]+=dt/(.023+dt)*(ask[j]-out[m]);
      ask[j]=out[m];
@@ -539,7 +550,7 @@ export async function motorBatch(device, capacity = 16, { audit = false } = {}) 
           }else{
             // Leave the event fields alone. Only GPU state can supply
             // positions, velocities, activation and prior contact impulses.
-            for(const [lo,hi] of [[0,11],[12,16],[23,26],[30,314],[416,poseWords]])
+            for(const [lo,hi] of [[0,11],[12,16],[23,26],[30,terrain],[416,poseWords]])
               cmd.copyBufferToBuffer(snapshot,from+4*lo,poses,at+4*lo,4*(hi-lo))
             cmd.copyBufferToBuffer(snapshot,from+4*poseWords,history,8*memory*i,4*memory)
           }
@@ -547,7 +558,7 @@ export async function motorBatch(device, capacity = 16, { audit = false } = {}) 
           device.queue.writeBuffer(poses,at+16*4,new Float32Array([slot,motions.indexOf(a.mode),a.hand??0,
             +(a.recover!==false),2*i*memory,(2*i+1)*memory,serial]))
           device.queue.writeBuffer(poses,at+26*4,event,1,4)
-          device.queue.writeBuffer(poses,at+314*4,event,5,100)
+          device.queue.writeBuffer(poses,at+terrain*4,event,5,100)
         }
         let pass=cmd.beginComputePass()
         for(let t=0;t<ticks;t++) for(const [k,pipeline] of pipelines.entries()){
