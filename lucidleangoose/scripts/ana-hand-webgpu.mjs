@@ -1,4 +1,5 @@
 // node scripts/ana-hand-webgpu.mjs app /tmp/ana hands [--hardware]
+// node scripts/ana-hand-webgpu.mjs app /tmp/ana star --back --active
 // Replay one deterministic trial. Freeze before changing layers. Never alter
 // the body or interpolate a replacement hand to take the photographs.
 import assert from 'node:assert/strict'
@@ -21,8 +22,8 @@ const browser = await chromium.launch({ executablePath, headless: !hardware, arg
 ] })
 try {
   const page = await browser.newPage({ viewport: inspecting ? { width: 600, height: 620 } : { width: 800, height: 640 }, isMobile: inspecting, hasTouch: inspecting }), errors = []
-  page.setDefaultTimeout(180000)
-  page.on('pageerror', e => errors.push(e.message))
+  page.setDefaultTimeout(360000)
+  page.on('pageerror', e => { errors.push(e.message); console.error(e.message) })
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 400)) })
   await page.route('**/*', route => {
     const url = new URL(route.request().url()), path = resolve(root, decodeURIComponent(url.pathname.slice(1)))
@@ -123,12 +124,12 @@ try {
   } else {
     // Reuse the actual panel actions, hiding the sheet only for framing.
     await page.addStyleTag({ content: '#person-layers {visibility:hidden}' })
-    for (const phase of ['active', 'after']) {
+    for (const phase of (args.includes('--active') ? ['active'] : ['active', 'after'])) {
       const prefix = resolve(output, drill + '-' + phase)
       if (phase === 'after' && drill === 'box')
         await page.evaluate(()=>player.world.atlas.ana.state.push(135,[1,0]))
       await advance(phase==='active'?24:90)
-      const data = await page.evaluate(shoulders => {
+      const data = await page.evaluate(({ shoulders, back }) => {
         const task = player.world.atlas.ana.state
         const s = task.links
         const point = (b, p) => [0,1,2].map(k => s[12*b+k] + p.reduce((v,x,r) => v+x*s[12*b+3+3*k+r],0))
@@ -136,12 +137,12 @@ try {
         const mid = shoulders ? point(1,[0,.23,0]) : point(4, [0, -.045, 0])
         mid[1] -= .032
         player.controls.target.set(...mid)
-        if (shoulders) player.camera.position.set(mid[0]+1.32,mid[1]+.16,mid[2]+.25)
+        if (shoulders) player.camera.position.set(mid[0]+(back?-1.32:1.32),mid[1]+.16,mid[2]+.25)
         else player.camera.position.set(mid[0]+.22, mid[1]+.64, mid[2]+.68)
         player.camera.lookAt(...mid)
         player.camera.updateMatrixWorld()
         return { status: task.says, fallen: task.fallen, joints, muscles, links: Array.from(s) }
-      }, drill==='star'||drill==='reach')
+      }, {shoulders:drill==='star'||drill==='reach',back:args.includes('--back')})
       assert.equal(data.joints.length, 56)
       assert.equal(data.muscles.length, 78)
       assert.equal(data.links.length, 588)

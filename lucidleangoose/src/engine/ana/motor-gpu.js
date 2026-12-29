@@ -431,9 +431,20 @@ fn movement(mode:u32,t:f32){
  }
  let accelerating=run && state[20]>0.;
  let ramp=select(0.,smoothstep(0.,.8,(x(3)-state[20])*dt),accelerating);
- // Let the body establish forward speed before increasing stride and
- // arm swing. A quarter-strength start toppled the moving girdle model.
- let pace=ramp*mix(.14,1.,smoothstep(.1,.75,x(8)));
+ // Keep more time for weight transfer when the next footfalls
+ // change height. Sample the same terrain profile as the contact solver
+ // over half a metre ahead of the feet, including dips and crests.
+ var launch=.14;
+ if(accelerating){
+   let start=.5*(foot(0).x+foot(1).x);
+   var lo=surface(start);var hi=lo;
+   for(var i=1u;i<=3;i++){
+     let y=surface(start+.16*f32(i));
+     lo=min(lo,y);hi=max(hi,y);
+   }
+   launch=mix(.14,.11,smoothstep(.001,.004,hi-lo));
+ }
+ let pace=ramp*mix(launch,1.,smoothstep(.1,.75,x(8)));
  legs(task,t,bend,shift,pace);
  ask[0]+=servo(0,.32*bend,45.,21.);
  if(accelerating){ask[0]+=pace*servo(0,.12,45.,5.);}
