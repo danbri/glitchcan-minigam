@@ -1,0 +1,139 @@
+job ana-sprint seed 7 minutes 16 commit 606df0b294de4069059aee1328fc42804ee3af6f
+4
+model name	: AMD EPYC 9V74 80-Core Processor
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded libm v0.2.16
+   Compiling libm v0.2.16
+   Compiling rummage v0.1.0 (/home/runner/work/_temp/ana/rummage)
+warning: field `y` is never read
+  --> src/task.rs:89:66
+   |
+89 | pub struct Script { pub p: [f64; 14], phase: u8, t: f64, x: f64, y: f64, tries: usize, goal: (f64, f64) }
+   |            ------ field in this struct                           ^
+   |
+   = note: `Script` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rummage` (lib) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 33.39s
+round 1 score 31.470
+round 2 score 23.901
+round 3 score 23.901
+round 4 score 23.901
+round 5 score 23.901
+round 6 score 23.901
+round 7 score 23.901
+round 8 score 19.765
+round 9 score 19.765
+round 10 score 19.765
+round 11 score 19.765
+round 12 score 19.765
+round 13 score 19.765
+round 14 score 19.765
+round 15 score 19.765
+round 16 score 19.765
+round 17 score 19.765
+round 18 score 19.765
+round 19 score 19.693
+round 20 score 18.169
+round 21 score 18.169
+round 22 score 18.169
+round 23 score 18.169
+round 24 score 18.169
+round 25 score 18.169
+round 26 score 18.169
+round 27 score 18.169
+round 28 score 18.169
+round 29 score 18.169
+round 30 score 18.169
+round 31 score 18.169
+round 32 score 18.169
+round 33 score 18.169
+round 34 score 18.169
+round 35 score 18.169
+round 36 score 18.169
+round 37 score 18.169
+round 38 score 18.169
+round 39 score 18.169
+round 40 score 18.169
+round 41 score 18.169
+round 42 score 18.169
+round 43 score 18.169
+round 44 score 18.169
+round 45 score 18.169
+round 46 score 18.169
+round 47 score 18.169
+round 48 score 18.169
+round 49 score 18.169
+round 50 score 18.169
+round 51 score 18.169
+round 52 score 18.169
+round 53 score 18.169
+round 54 score 18.169
+round 55 score 18.169
+round 56 score 18.169
+round 57 score 18.169
+round 58 score 18.169
+round 59 score 18.169
+round 60 score 18.169
+round 61 score 18.169
+round 62 score 17.845
+round 63 score 17.845
+round 64 score 17.845
+round 65 score 17.845
+round 66 score 17.845
+round 67 score 17.845
+round 68 score 17.845
+round 69 score 17.845
+round 70 score 17.845
+round 71 score 17.845
+round 72 score 17.845
+round 73 score 17.845
+round 74 score 17.845
+round 75 score 17.845
+round 76 score 17.845
+round 77 score 17.845
+round 78 score 17.845
+round 79 score 17.845
+round 80 score 17.845
+round 81 score 17.845
+round 82 score 17.845
+round 83 score 17.845
+round 84 score 17.845
+round 85 score 17.845
+round 86 score 17.845
+round 87 score 17.845
+round 88 score 17.845
+round 89 score 17.845
+round 90 score 17.845
+round 91 score 17.845
+round 92 score 17.845
+round 93 score 17.845
+round 94 score 17.845
+round 95 score 17.845
+round 96 score 17.845
+round 97 score 17.845
+round 98 score 17.845
+round 99 score 17.845
+round 100 score 17.845
+round 101 score 17.845
+round 102 score 17.845
+round 103 score 17.845
+round 104 score 17.845
+round 105 score 17.845
+round 106 score 17.845
+round 107 score 17.845
+round 108 score 17.845
+round 109 score 17.845
+round 110 score 17.845
+round 111 score 17.845
+round 112 score 17.845
+round 113 score 17.845
+round 114 score 17.845
+round 115 score 17.845
+round 116 score 17.845
+round 117 score 17.845
+round 118 score 17.845
+round 119 score 17.845
+round 120 score 17.845
