@@ -1,5 +1,5 @@
-//! Joint CEM search across continuous three-move flows. One policy per body,
-//! one evolving balance and sensory state across all three exercises.
+//! Joint CEM search across paced reaches and mixed movement circuits.
+//! Keep one evolving balance and sensory state through transitions.
 use rummage::{
     d3::{
         people::*,
@@ -122,7 +122,7 @@ fn flow(c: Case, p: Joint, quick: bool) -> Option<Vec<Rep>> {
         }
         let g = l.last;
         reps.push(Rep {
-            kind: kind + c.first,
+            kind: (kind + c.first) % 8,
             g,
             start: g.response_ticks.unwrap_or(720),
             reach: g.reach_ticks.unwrap_or(720),
@@ -131,7 +131,7 @@ fn flow(c: Case, p: Joint, quick: bool) -> Option<Vec<Rep>> {
     }
     Some(reps)
 }
-fn train(n: u32, seed: u32, init: Option<Joint>) -> Joint {
+fn train(n: u32, seed: u32, init: Option<Joint>, smooth: f64) -> Joint {
     let mixed = init.is_some();
     let mut rng = Rng(seed as u64);
     let mut mean = init.unwrap_or_else(base);
@@ -146,7 +146,17 @@ fn train(n: u32, seed: u32, init: Option<Joint>) -> Joint {
     let reference_policy = if mixed { policy("current") } else { base() };
     for r in 0..n {
         let (first, count) = if mixed {
-            [(0, 3), (3, 2), (0, 3), (5, 3)][(r % 4) as usize]
+            // Include real post-walk landings and several whole uninterrupted trials.
+            [
+                (0, 3),
+                (3, 2),
+                (5, 3),
+                (7, 2),
+                (0, 3),
+                (3, 2),
+                (5, 4),
+                (0, 8),
+            ][(r % 8) as usize]
         } else {
             (0, 3)
         };
@@ -167,7 +177,7 @@ fn train(n: u32, seed: u32, init: Option<Joint>) -> Joint {
         let reference = flow(case, reference_policy, true);
         let mut pop = vec![mean, best];
         for _ in 0..10 {
-            let scale = (0.18 - 0.13 * r as f64 / n as f64) * if mixed { 0.58 } else { 1. };
+            let scale = (0.18 - 0.13 * r as f64 / n as f64) * if mixed { 0.40 } else { 1. };
             let mut p = std::array::from_fn(|i| mean[i] + scale * scales[i] * rng.normal());
             p[18] = p[18].clamp(0., 10.);
             p[11] = p[11].clamp(0.65, 1.2);
@@ -203,9 +213,9 @@ fn train(n: u32, seed: u32, init: Option<Joint>) -> Joint {
                                             if mixed {
                                                 if x.kind < circuit::DANCE {
                                                     loss += x.start.saturating_sub(60) as f64 / 17.;
-                                                    loss += 7. * (x.acc - 1.015 * old.acc).max(0.);
+                                                    loss += smooth * (x.acc - old.acc).max(0.);
                                                 } else {
-                                                    loss += 0.25 * (x.acc - old.acc).max(0.);
+                                                    loss += 1.5 * (x.acc - old.acc).max(0.);
                                                 }
                                             } else {
                                                 loss += 14. * (x.acc - 0.98 * old.acc).max(0.);
@@ -229,7 +239,10 @@ fn train(n: u32, seed: u32, init: Option<Joint>) -> Joint {
         scores.sort_by(|a, b| a.0.total_cmp(&b.0));
         best = scores[0].1;
         mean = std::array::from_fn(|i| scores[..4].iter().map(|(_, p)| p[i]).sum::<f64>() / 4.);
-        eprintln!("round={r} loss={:.4} lead={:.3}", scores[0].0, mean[18]);
+        eprintln!(
+            "round={r} loss={:.4} lead={:.3} onset={:.3}",
+            scores[0].0, mean[18], mean[19]
+        );
     }
     mean
 }
@@ -243,13 +256,14 @@ fn main() {
             train(
                 n,
                 seed,
-                Some(policy(a.get(4).map_or("current", String::as_str)))
+                Some(policy(a.get(4).map_or("current", String::as_str))),
+                a.get(5).map_or(25., |x| x.parse().unwrap())
             )
         );
         return;
     }
     if a[1] == "train" {
-        println!("{:?}", &train(n, seed, None)[..19]);
+        println!("{:?}", &train(n, seed, None, 0.)[..19]);
         return;
     }
     let p = match a[1].as_str() {
@@ -259,7 +273,11 @@ fn main() {
     let cut = a.get(4).map_or(0, |v| v.parse().unwrap());
     let quick = a[1] != "base";
     let circuit = a.get(5).is_some_and(|s| s == "circuit");
-    let count = if circuit { 8 } else { 3 };
+    let count = if circuit {
+        8 * a.get(6).map_or(1, |n| n.parse::<usize>().unwrap())
+    } else {
+        3
+    };
     println!("seed kg level sensed kind fall pass start_ticks reach_ticks extent_m wrist_deg drift_m acc_rms depth_m loss recovery_ticks right_load left_load right_cycles left_cycles progress_m");
     std::thread::scope(|scope| {
         for worker in 0..4 {

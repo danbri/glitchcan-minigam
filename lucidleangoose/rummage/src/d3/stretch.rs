@@ -410,6 +410,13 @@ impl Lesson {
             g.extent = g.extent.max(extent);
         }
         g.cost += cost + 0.015 * s.act.iter().map(|v| v * v).sum::<f64>();
+        if self.kind == WALK && self.phase == 3 {
+            good &= s
+                .stepper
+                .is_none_or(|st| st.phase == super::step::Phase::Quiet)
+                && len(k.vcom) < 0.055
+                && depth.abs() < 0.02;
+        }
         self.streak = if good { self.streak + 1 } else { 0 };
         self.elapsed += 1;
         let next = match self.phase {
@@ -424,7 +431,10 @@ impl Lesson {
             }
             _ => {
                 g.settled = self.streak;
+                // Walking may still have a landing or a corrective step in
+                // flight. Let the step reflex finish before the next cue.
                 self.elapsed >= REST
+                    && (self.kind != WALK || g.settled >= 60 || self.elapsed >= 5 * REST)
             }
         };
         if next {
@@ -471,9 +481,9 @@ impl Lesson {
                         c.begin(s);
                     }
                 }
-                // A block is three repetitions, or one complete flow.
+                // Increase the challenge only after a complete block.
                 self.block_ok &= self.last.passed;
-                if self.adaptive && self.reps % 3 == 0 {
+                if self.adaptive && self.reps % if self.circuit.is_some() { 8 } else { 3 } == 0 {
                     self.level = if self.block_ok {
                         (self.level + 1).min(4)
                     } else {

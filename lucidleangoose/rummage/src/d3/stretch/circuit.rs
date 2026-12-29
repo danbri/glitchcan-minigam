@@ -188,3 +188,67 @@ impl Circuit {
         true
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::d3::{
+        people::{person, CAST},
+        step::standing,
+    };
+
+    #[test]
+    fn opposing_goals_load_the_reaching_side_and_grade_orthogonal_axes() {
+        let mut s = standing(std::sync::Arc::new(person(&CAST[0]).with(2)), 1.);
+        let mut c = Circuit::new(&s, walk::START);
+        for kind in [RIGHT, LEFT] {
+            let goal = c.goal(&mut s, kind, 200, 300, 1.);
+            assert_eq!(goal.shift.signum(), side(kind));
+            assert!(lateral(kind, kind - RIGHT));
+            assert!(!lateral(kind, LEFT - kind));
+        }
+        assert_eq!(c.onset(0), 0.);
+    }
+
+    #[test]
+    fn a_static_pose_cannot_pass_a_transfer_or_a_dynamic_stage() {
+        let s = standing(std::sync::Arc::new(person(&CAST[0]).with(2)), 1.);
+        for k in RIGHT..=WALK {
+            let mut lesson = Lesson::new(&s, 3, 4, 79, true);
+            lesson.circuit(&s, walk::START, k);
+            for _ in 0..2400 {
+                lesson.measure(&s, 0., 0.);
+                if lesson.reps == 1 {
+                    break;
+                }
+            }
+            assert_eq!(lesson.reps, 1);
+            assert!(!lesson.last.passed);
+        }
+    }
+    #[test]
+    fn shove_schedule_is_hidden_until_the_impulse() {
+        let mut a = standing(std::sync::Arc::new(person(&CAST[0]).with(2)), 1.);
+        let mut b = a.clone();
+        let start = |s: &Sim| {
+            let mut lesson = Lesson::new(s, 3, 4, 73, true);
+            lesson.circuit(s, walk::START, RIGHT);
+            lesson
+        };
+        let mut left = start(&a);
+        let mut right = start(&b);
+        right.gust.impulse = mul(right.gust.impulse, -1.);
+        assert_eq!(left.gust.width, 24);
+        for _ in 0..left.gust.start {
+            left.step(&mut a);
+            right.step(&mut b);
+        }
+        assert_eq!(a.q, b.q);
+        assert_eq!(a.qd, b.qd);
+        for _ in 0..24 {
+            left.step(&mut a);
+            right.step(&mut b);
+        }
+        assert_ne!(a.qd, b.qd);
+    }
+}

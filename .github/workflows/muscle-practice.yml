@@ -79,6 +79,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /lucidleangoose/rummage/
+            /lucidleangoose/docs/people-body/circuit/
             /lucidleangoose/src/engine/ana/flow.json
             /lucidleangoose/src/engine/ana/walk.json
             /lucidleangoose/src/engine/ana/paced.json
@@ -139,11 +140,15 @@ jobs:
               cargo build --locked --release --features hands --bin flow3
               # Two bounded generations of checkpoints. Keep the intermediate
               # policy and matched tables even if the next search regresses.
-              parent=current
+              parents=(6-1 5-1 8-2)
+              parent="../docs/people-body/circuit/${parents[$(((SEED-1)%3))]}.json"
+              penalties=(16 26 40)
+              smooth=${penalties[$((((SEED-1)/3)%3))]}
+              echo "parent $parent acceleration penalty $smooth"
               for stage in 1 2; do
                 policy="$out/policy-$stage.json"
-                timeout "${MINUTES}m" ./target/release/flow3 practice 24 "$((960000 + 1000*SEED + 100*stage))" "$parent" > "$policy"
-                ./target/release/flow3 "$policy" 24 990000 0 circuit > "$out/selection-$stage.txt"
+                timeout "${MINUTES}m" ./target/release/flow3 practice 24 "$((1140000 + 1000*SEED + 100*stage))" "$parent" "$smooth" > "$policy"
+                ./target/release/flow3 "$policy" 24 1170000 0 circuit > "$out/selection-$stage.txt"
                 awk 'NR>1 {n++; pass+=$7; fall+=$6; if($5>=0 && $5<3){fast+=($8<=60); delay+=$8}} END {if(n+7*fall!=192)exit 1;print "passes",pass,"falls",fall,"within 250 ms",fast,"mean ticks incl misses",(delay+2160*fall)/72}' "$out/selection-$stage.txt"
                 parent="$policy"
               done ;;
