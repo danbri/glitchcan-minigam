@@ -169,8 +169,9 @@ export class NewSpeaker extends Speaker {
     if (this.timers[rhythm]) return Promise.resolve()
     const name = 'new-voice-' + rhythm
     this.lessons[rhythm] ||= Promise.all([this.fetch(name + '.json', 'text'), this.fetch(name + '.bin', 'arrayBuffer')])
-      .then((files) => this.addRhythm(rhythm, ...files), (e) => {
-        delete this.lessons[rhythm] // the next call tries again
+      .then((files) => this.addRhythm(rhythm, ...files))
+      .catch((e) => {
+        delete this.lessons[rhythm] // the next call tries again, also after a file that is damaged
         throw e
       })
     return this.lessons[rhythm]

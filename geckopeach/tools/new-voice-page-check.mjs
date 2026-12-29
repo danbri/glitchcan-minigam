@@ -207,6 +207,10 @@ if (people) {
   ok((await q.state()) === 'Loading.', 'the woman on a slow network: Loading.')
   await q.waitForFunction(() => document.querySelector('#error').textContent, null, { timeout: 10000 })
   ok(/cannot start now.*404/.test(await q.error()), 'her file is not there: ' + (await q.error()))
+  site.fault = (f) => (/new-voice-woman.json/.test(f) ? '<html>Sign in</html>' : null)
+  await q.tap('#say')
+  await q.waitForFunction(() => /JSON/.test(document.querySelector('#error').textContent), null, { timeout: 10000 })
+  ok(true, 'another page comes in place of her file: ' + (await q.error()))
   site.fault = () => null
   await q.tap('#say')
   ok(await q.sound(), 'the next press loads it again and speaks')
