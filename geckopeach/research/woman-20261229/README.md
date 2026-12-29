@@ -209,3 +209,19 @@ Choice: af_heart, because her rhythm network exists. The model card does not say
 - *She becomes af_heart.* Then change her body a little. The owner must agree to a voice near af_heart.
 - *The page:* her networks are 2 MB more (1.7 MB with gzip). Load them only for her.
 - *A good number and a bad voice.* The owner listens after the small try.
+
+## 11. Independent check (started 29 December 2026, 16:05 UTC)
+Another agent, own scripts. This plan was pushed before the first number of the check. No training.
+
+| question | measure | limit, or forecast (I) |
+|---|---|---|
+| Do the other persons stay the same? | sha256 against bfc053aa0, 14 other texts (long, short, odd), four values of `folds`, ends of both sliders | all equal |
+| Do the clips and the data come from this code? | the 27 clips and the two data files made again, file against file | all equal |
+| Were limits changed after numbers? | sections 1 to 4 against 65cffd45e | equal |
+| Is her tube the cause of the low F2 (section 7)? | (a) F2 ratio woman / present voice for each vowel, the same times and melody; a tube 1/0.8125 as long gives 1.23. (b) `back` 0.3 for the present voice too | if the cause is her tube: ratio in the back vowels clearly lower than in the front vowels, and `back` moves the man's F2 less (in %). Forecast: the ratio is nearly equal and `back` moves his F2 as much. Then the cause is a habit of the networks, not her tube |
+| What does each of the two rules do? | F1 to F3 and colour with `back` only and `colour` only | forecast: `colour` moves the measured F2 by 2 to 4 % without any movement of the mouth |
+| Can the melody and times be heard as faults? | pitch from the times of the folds: steps of more than 4 semitones in 30 ms inside a word, against `today` and the plan of af_heart; sounds under 25 ms and over 300 ms; rise at the end of yes/no questions against af_heart | not more than af_heart plus 5; rise in the same questions |
+| Weak or rough voice, clicks | level of each vowel against the loudest of its text; jumps in the sound; harmonics to noise; `breath` (the start value of the page) and `full`; sliders 0.7, 1.3 / 0.8, 1.3 | 0 clicks, all finite, loudness within 2 dB of the present voice |
+| Wrong words | 30 other texts of my own, `breath`, two recognisers, three forms, and af_heart | `vowels` not more than 4 over `today` |
+| Page | Chromium at 320 and 390 px, 4 times slower, slow network, 404, press Stop or change the person during the load | no fault that the page of before does not have |
+| Plan of section 10 | each number against its source; run times on this machine; is a smaller first step possible? | |
