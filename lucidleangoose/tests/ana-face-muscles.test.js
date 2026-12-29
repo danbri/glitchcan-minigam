@@ -43,3 +43,9 @@ test('the Anatomy panel has 50 muscles of face and jaw with a name, a place, an 
   const list = faceMuscles(newFace(), (p) => p); assert.equal(list.length, 50); assert.equal(new Set(list.map((m) => m.id)).size, 50)
   for (const m of list) { assert.match(m.name, /^(Left|Right) [a-z]/); assert.ok(m.at.length === 3 && m.at.every(Number.isFinite), m.id); assert.ok(m.activation >= 0 && m.activation <= 1 && m.fmax > 0 && Number.isFinite(m.force), m.id) }
 })
+test('the ends of the muscles are on their bones: also the temporalis on the jaw bone, and the tip of the tongue is behind the lower teeth', async () => {
+  const { ON_BONE, endOf } = await import('../scripts/face-muscles/check.mjs'), points = pointsOf(file, newFace())
+  for (const [id, end, bone] of ON_BONE) for (const m of file.muscles.filter((x) => x.id === id)) { const [least] = endOf(points, m, end, bone); assert.ok(least < 1.5, `${id} ${end ? 'insertion' : 'origin'} ${m.side}: ${least} mm from the ${bone}`) }
+  const { near, M } = await import('../scripts/face-muscles/head.mjs'), { STILL, VOICE_BODIES, alongOf, frameOf, placeOn, ringsOf } = await import('../src/engine/ana/voice-forms.js'), rings = ringsOf(STILL, frameOf(M), null), b = VOICE_BODIES.find((x) => x.id === 'tongue')
+  for (let i = 0; i < 12; i++) for (let j = 0; j < b.nv; j++) assert.ok(near('mandible', placeOn(rings, b, alongOf(b, i), j / b.nv).slice(0, 3)) > -0.0005, 'tongue in the jaw bone, row ' + i)
+})
