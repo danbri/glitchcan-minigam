@@ -1,0 +1,98 @@
+job ana-rise seed 1 minutes 115 commit f05a8e5a8dfcac193e091fe337f7e9f24b5ff940
+4
+model name	: AMD EPYC 9V74 80-Core Processor
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded libm v0.2.16
+   Compiling libm v0.2.16
+   Compiling rummage v0.1.0 (/home/runner/work/_temp/ana/rummage)
+warning: field `y` is never read
+  --> src/task.rs:89:66
+   |
+89 | pub struct Script { pub p: [f64; 14], phase: u8, t: f64, x: f64, y: f64, tries: usize, goal: (f64, f64) }
+   |            ------ field in this struct                           ^
+   |
+   = note: `Script` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rummage` (lib) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 26.81s
+generation 0, supported 0, stable 0/4, score 5.341598722050432, varied false
+generation 10, supported 0, stable 0/4, score 5.482845591837433, varied false
+generation 20, supported 7, stable 0/8, score 6.2870844087095765, varied true
+generation 30, supported 7, stable 0/8, score 6.707562053072579, varied true
+generation 40, supported 7, stable 0/8, score 7.289328795565009, varied true
+generation 50, supported 7, stable 0/8, score 7.689171180604481, varied true
+generation 60, supported 7, stable 0/8, score 7.689171180604481, varied true
+generation 70, supported 7, stable 0/8, score 7.689171180604481, varied true
+generation 80, supported 7, stable 0/8, score 7.712569678561678, varied true
+generation 90, supported 7, stable 0/8, score 7.8184103188164595, varied true
+generation 100, supported 7, stable 0/8, score 7.8184103188164595, varied true
+generation 110, supported 7, stable 0/8, score 7.8184103188164595, varied true
+generation 120, supported 7, stable 0/8, score 7.874964577345218, varied true
+generation 130, supported 7, stable 0/8, score 7.874964577345218, varied true
+generation 140, supported 7, stable 0/8, score 7.874964577345218, varied true
+generation 150, supported 7, stable 0/8, score 8.036685762524879, varied true
+generation 160, supported 7, stable 0/8, score 8.065260733795727, varied true
+generation 170, supported 7, stable 0/8, score 8.065260733795727, varied true
+generation 180, supported 7, stable 0/8, score 8.065260733795727, varied true
+generation 190, supported 7, stable 0/8, score 8.06814293597209, varied true
+generation 200, supported 7, stable 0/8, score 8.21166948624933, varied true
+generation 210, supported 7, stable 0/8, score 8.21166948624933, varied true
+generation 220, supported 7, stable 0/8, score 8.21166948624933, varied true
+generation 230, supported 7, stable 0/8, score 8.270835092456528, varied true
+generation 240, supported 7, stable 0/8, score 8.270835092456528, varied true
+generation 250, supported 7, stable 0/8, score 8.370251472063703, varied true
+generation 260, supported 7, stable 0/8, score 8.370251472063703, varied true
+generation 270, supported 7, stable 0/8, score 8.370251472063703, varied true
+generation 280, supported 7, stable 0/8, score 8.370251472063703, varied true
+generation 290, supported 7, stable 0/8, score 8.370251472063703, varied true
+generation 300, supported 7, stable 0/8, score 8.370251472063703, varied true
+generation 310, supported 7, stable 0/8, score 8.370251472063703, varied true
+generation 320, supported 7, stable 0/8, score 8.370251472063703, varied true
+generation 330, supported 7, stable 0/8, score 8.370251472063703, varied true
+generation 340, supported 7, stable 0/8, score 8.404624076188789, varied true
+generation 350, supported 7, stable 0/8, score 8.404624076188789, varied true
+generation 360, supported 7, stable 0/8, score 8.404624076188789, varied true
+generation 370, supported 7, stable 0/8, score 8.404624076188789, varied true
+generation 380, supported 7, stable 0/8, score 8.404624076188789, varied true
+generation 390, supported 7, stable 0/8, score 8.404624076188789, varied true
+generation 400, supported 7, stable 0/8, score 8.404624076188789, varied true
+generation 410, supported 7, stable 0/8, score 8.404624076188789, varied true
+generation 420, supported 7, stable 0/8, score 8.404624076188789, varied true
+generation 430, supported 7, stable 0/8, score 8.404624076188789, varied true
+generation 440, supported 7, stable 0/8, score 8.404624076188789, varied true
+generation 450, supported 7, stable 0/8, score 8.404624076188789, varied true
+generation 460, supported 7, stable 0/8, score 8.404624076188789, varied true
+generation 470, supported 7, stable 0/8, score 8.404624076188789, varied true
+generation 480, supported 7, stable 0/8, score 8.404624076188789, varied true
+generation 490, supported 7, stable 0/8, score 8.404624076188789, varied true
+generation 500, supported 7, stable 0/8, score 8.404624076188789, varied true
+generation 510, supported 7, stable 0/8, score 8.404624076188789, varied true
+generation 520, supported 7, stable 0/8, score 8.404624076188789, varied true
+generation 530, supported 7, stable 0/8, score 8.404624076188789, varied true
+generation 540, supported 7, stable 0/8, score 8.404624076188789, varied true
+generation 550, supported 7, stable 0/8, score 8.404624076188789, varied true
+generation 560, supported 7, stable 0/8, score 8.409152485966517, varied true
+generation 570, supported 7, stable 0/8, score 8.409152485966517, varied true
+generation 580, supported 7, stable 0/8, score 8.409152485966517, varied true
+generation 590, supported 7, stable 0/8, score 8.409152485966517, varied true
+generation 600, supported 7, stable 0/8, score 8.409152485966517, varied true
+generation 610, supported 7, stable 0/8, score 8.409152485966517, varied true
+generation 620, supported 7, stable 0/8, score 8.409152485966517, varied true
+generation 630, supported 7, stable 0/8, score 8.409152485966517, varied true
+generation 640, supported 7, stable 0/8, score 8.409152485966517, varied true
+generation 650, supported 7, stable 0/8, score 8.409152485966517, varied true
+generation 660, supported 7, stable 0/8, score 8.409152485966517, varied true
+generation 670, supported 7, stable 0/8, score 8.409152485966517, varied true
+generation 680, supported 7, stable 0/8, score 8.409152485966517, varied true
+generation 690, supported 7, stable 0/8, score 8.409152485966517, varied true
+generation 700, supported 7, stable 0/8, score 8.409152485966517, varied true
+generation 710, supported 7, stable 0/8, score 8.409152485966517, varied true
+generation 720, supported 7, stable 0/8, score 8.409152485966517, varied true
+generation 730, supported 7, stable 0/8, score 8.409152485966517, varied true
+generation 740, supported 7, stable 0/8, score 8.409152485966517, varied true
+generation 750, supported 7, stable 0/8, score 8.409152485966517, varied true
+generation 760, supported 7, stable 0/8, score 8.409152485966517, varied true
+generation 770, supported 7, stable 0/8, score 8.409152485966517, varied true
+generation 780, supported 7, stable 0/8, score 8.409152485966517, varied true
