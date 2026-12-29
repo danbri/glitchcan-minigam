@@ -8,6 +8,7 @@ export const UNEVEN = {
   most: 6, // largest change of the period, % (standard deviation)
   wan: 1, // slow change of the period, %; 0 if the melody already has one
   loud: -1.57, // ln strength of a loud pulse of this voice
+  pitch: 1, // what the reader asks for. For a lower voice the network makes all pulses weaker, so `loud` goes down with it
 }
 export class Uneven {
   // rng: uniform numbers from -1 to 1 (makeRng of tract-core.js), or normal: a function that gives normal numbers
@@ -20,7 +21,8 @@ export class Uneven {
   }
   // before: the period that ends with this pulse, s; logA: ln strength -> { late: s, how much later this pulse comes; dA: change of logA }
   next(before, logA, voiced = true) {
-    const { per, amp, weak, most, wan, loud } = this.rule
+    const { per, amp, weak, most, wan, pitch = 1 } = this.rule
+    const loud = this.rule.loud + 1.9 * Math.log(Math.min(1, pitch))
     const [a, b, c] = [this.normal(), this.normal(), this.normal()]
     this.slow = 0.8 * this.slow + 0.6 * b
     const size = Math.min(weak ? 10 ** (Math.max(0, 8.686 * (loud - logA) - 2) / weak) : 1, most / Math.max(per, 0.1))
