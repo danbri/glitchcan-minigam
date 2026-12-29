@@ -1,0 +1,50 @@
+# Only on the branch wip/geckospeach-text: one run of the work "from text to the sound picture" on GitHub's free runners. Record: geckopeach/research/text-20261229/README.md
+# Starts when run.json of that folder changes on this branch. It makes speech labels (pics) and short tests of the training job (test, at most 45 minutes). It ends by itself, starts nothing again, and writes only artifacts.
+name: geckospeach-text
+run-name: ${{ github.event.head_commit.message }}
+on:
+  push:
+    branches: [wip/geckospeach-text]
+    paths: [geckopeach/research/text-20261229/run.json]
+permissions: {contents: read}
+concurrency: {group: geckospeach-text, cancel-in-progress: false}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs: {pics: '${{ steps.p.outputs.pics }}', test: '${{ steps.p.outputs.test }}'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: geckopeach/research/text-20261229, persist-credentials: false}
+      - id: p
+        run: for k in pics test; do echo "$k=$(jq -c ".$k" geckopeach/research/text-20261229/run.json)" >> "$GITHUB_OUTPUT"; done
+  pics:
+    needs: plan
+    if: needs.plan.outputs.pics != '[]'
+    strategy: {fail-fast: false, matrix: {job: '${{ fromJson(needs.plan.outputs.pics) }}'}}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps: &steps
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: geckopeach, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - uses: actions/download-artifact@v4
+        with: {pattern: "pics_*", merge-multiple: true, path: '${{ runner.temp }}/pics'}
+      - run: bash geckopeach/ci/text.sh "$RUNNER_TEMP/out" "$RUNNER_TEMP/state" "${{ matrix.job.minutes }}" "${{ matrix.job.arm }}" "${{ matrix.job.seed }}" 2>&1 | tee "$RUNNER_TEMP/log.txt"; mkdir -p "$RUNNER_TEMP/out"; cp "$RUNNER_TEMP/log.txt" "$RUNNER_TEMP/out/"; exit "${PIPESTATUS[0]}"
+        env: {TEXT_PICS: '${{ runner.temp }}/pics', TEXT_SPEECH: '${{ matrix.job.speech }}'}
+      - if: startsWith(matrix.job.arm, 'pics_')
+        uses: actions/upload-artifact@v4
+        with: {name: '${{ matrix.job.arm }}', path: '${{ runner.temp }}/out/share/pics', retention-days: 14}
+      - if: always() && !startsWith(matrix.job.arm, 'pics_')
+        uses: actions/upload-artifact@v4
+        with: {name: 'out-${{ matrix.job.arm }}-${{ matrix.job.seed }}', path: '${{ runner.temp }}/out', retention-days: 14}
+  test:
+    needs: [plan, pics]
+    if: ${{ !cancelled() && needs.plan.outputs.test != '[]' }}
+    strategy: {fail-fast: false, matrix: {job: '${{ fromJson(needs.plan.outputs.test) }}'}}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps: *steps

@@ -1,0 +1,35 @@
+{
+ "pics": [
+  {
+   "arm": "pics_1of8",
+   "minutes": 48,
+   "seed": 0
+  },
+  {
+   "arm": "pics_2of8",
+   "minutes": 48,
+   "seed": 0
+  },
+  {
+   "arm": "pics_3of8",
+   "minutes": 48,
+   "seed": 0
+  },
+  {
+   "arm": "pics_4of8",
+   "minutes": 48,
+   "seed": 0
+  },
+  {
+   "arm": "pics_5of8",
+   "minutes": 48,
+   "seed": 0
+  },
+  {
+   "arm": "pics_6of8",
+   "minutes": 48,
+   "seed": 0
+  }
+ ],
+ "test": []
+}
