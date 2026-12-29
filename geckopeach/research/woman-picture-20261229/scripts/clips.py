@@ -1,10 +1,10 @@
 """The nine listening texts by each form of forms.json, folds `breath`: quiet ends cut, -23 LUFS, mp3 96 kbit/s, 48 kHz; the method of ../../identity-20261229/scripts/clips.py.
-  python3 clips.py <folder of make.py> <work folder> <out folder> [forms ...]   -> <out>/<text>-<form>.mp3 and <out>/loudness.json"""
+  python3 clips.py <folder of make.py> <work folder> <out folder> [forms ...]   (other forms: FORMS=<forms.json>)   -> <out>/<text>-<form>.mp3 and <out>/loudness.json"""
 import json, os, subprocess, sys, numpy as np, soundfile as sf
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H + '/../../identity-20261229/scripts'); from clips import T, lufs
 if __name__ == '__main__':
-    data, w, out = sys.argv[1:4]; N = sys.argv[4:] or list(json.load(open(H + '/forms.json'))); os.makedirs(w, exist_ok=True); os.makedirs(out, exist_ok=True); json.dump(T, open(w + '/texts.json', 'w')); L = json.load(open(out + '/loudness.json')) if os.path.exists(out + '/loudness.json') else {}
-    q = [subprocess.Popen(['nice', 'node', H + '/say.mjs', H + '/forms.json', data, w + '/texts.json', w + '/wav', 'breath', n]) for n in N]; assert not any(p.wait() for p in q)
+    data, w, out = sys.argv[1:4]; FORMS = os.environ.get('FORMS', H + '/forms.json'); N = sys.argv[4:] or list(json.load(open(FORMS))); os.makedirs(w, exist_ok=True); os.makedirs(out, exist_ok=True); json.dump(T, open(w + '/texts.json', 'w')); L = json.load(open(out + '/loudness.json')) if os.path.exists(out + '/loudness.json') else {}
+    q = [subprocess.Popen(['nice', 'node', H + '/say.mjs', FORMS, data, w + '/texts.json', w + '/wav', 'breath', n]) for n in N]; assert not any(p.wait() for p in q)
     for n in N:
         for i in T:
             y, fs = sf.read(f'{w}/wav/{n}/{i}.wav'); assert np.isfinite(y).all(); e = np.sqrt(np.convolve(y ** 2, np.ones(480) / 480, 'same')); on = np.flatnonzero(e > e.max() * .01); a, b = max(0, on[0] - 2400), min(len(y), on[-1] + 2400); y = y[a:b]; r = np.linspace(0, 1, 480); y[:480] *= r; y[-480:] *= r[::-1]; y = np.r_[np.zeros(7200), y, np.zeros(7200)]

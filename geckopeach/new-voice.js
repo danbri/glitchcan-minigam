@@ -124,6 +124,7 @@ const reserveOf = (work) => clip(Math.ceil(10 * (work / 40 - 3)), 20, 200)
 const LOUDNESS = 0.62 // as loud as today's voice
 const LATE = 0.011 // s: the filter of the microphone and the limiter
 const BREATH = ['asp', 'hf', 'n0', 'n1', 'n2', 'n3', 'n4']
+const NOISES = [...BREATH, 'fr', 'fout']
 const SEEN = ['lipAp', 'lipLen', 'tipDeg', 'bodyDeg', 'velum']
 
 // Other persons with the same networks: they get another body, in six numbers against the present voice (all 1, soft 0).
@@ -136,6 +137,8 @@ const SEEN = ['lipAp', 'lipLen', 'tipDeg', 'bodyDeg', 'velum']
 //   That file can also have own networks for the picture and the mouth, with the tube and the pulses that they learned:
 //   research/woman-picture-20261229/README.md
 //   back: how near the body of the tongue comes to the soft palate and the throat in the vowels BACK, against that man.
+//   hiss: { S: 3, SH: -4 }: these sounds stronger or weaker, dB. The networks make S beside the tube but SH in it, so another
+//   tube changes how loud they are against the vowels: research/woman-repair-20261229/README.md
 //   colour: [Hz, dB] of peaks and dips that stay the same in all sounds.
 export const PEOPLE = {
   present: {},
@@ -300,7 +303,7 @@ class LongTracks extends Tracks {
   // What another person changes in the tracks. S and SH: their colour comes from the space before the tongue, so a shorter
   // mouth has higher ones. The breath: soft folds let more air through, 0.4 dB for each dB of `soft`.
   forPerson({ rows, count }) {
-    const { length = 1, soft = 0, back = 1 } = this.score.person
+    const { length = 1, soft = 0, back = 1, hiss } = this.score.person
     const change = (names, f) => {
       for (const name of names) {
         const row = this.names.indexOf(name) * count
@@ -309,7 +312,21 @@ class LongTracks extends Tracks {
     }
     if (length !== 1) change(['pk', 'fc'], (hz) => hz / length)
     if (soft) change(BREATH, (ln) => ln + (0.4 * soft) / 8.686)
+    if (hiss) this.setHiss(rows, count, hiss)
     if (back !== 1) this.moveBack(rows, count, back)
+  }
+  // All noise of a sound, dB more or less, in 20 ms round its start and its end.
+  setHiss(rows, count, hiss) {
+    const from = (this.done - count) * STEP
+    const noises = NOISES.map((name) => this.names.indexOf(name) * count)
+    for (const { p, t0, t1 } of this.score.segments) {
+      if (!hiss[p] || t1 + 0.01 < from || t0 - 0.01 > from + count * STEP) continue
+      for (let i = 0; i < count; i++) {
+        const t = from + i * STEP
+        const part = clip(Math.min(t - t0, t1 - t) / 0.02 + 0.5, 0, 1)
+        for (const row of noises) rows[row + i] += (part * hiss[p]) / 8.686
+      }
+    }
   }
   // In 40 ms from the sound before to the vowel, and back. Beside K, G and NG all of it is in the vowel: they need the tongue.
   moveBack(rows, count, back) {
