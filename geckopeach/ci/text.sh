@@ -4,7 +4,7 @@
 # arm t | tmove       the network T on all pictures; tmove also has a cost for the local movement -> <out>/net/net.npz, numbers
 # arm hear | direct   one new person (Kokoro am_michael) learns to drive the engine: with his picture, or without it (the control)
 # arm chain           as hear, but half of the crops hear the pictures of T (run t-0) for sentences that T never learned; starts from hear-<seed>
-# TEXT_PICS: a folder with pictures that are there already. TEXT_SPEECH: minutes for making speech in the arms hear and direct (default 24).
+# TEXT_PICS: a folder with pictures that are there already. TEXT_MOST: sentences for the arms hear, direct and chain (1200, about 90 minutes of speech; the same in all runs); TEXT_SPEECH: at most so many minutes for making it (60).
 set -eo pipefail
 out=$(mkdir -p "$1" && cd "$1" && pwd); state=$(mkdir -p "$2" && cd "$2" && pwd); minutes=$3; arm=$4; seed=$5
 here=$(cd "$(dirname "$0")" && pwd); G=$here/..; T=$G/research/text-20261229; S=$T/scripts; N=$G/research/natural-20261222; W=/home/user/wt-diff-dl
@@ -39,8 +39,8 @@ case "$arm" in
   hear|direct|chain)
     raw=https://raw.githubusercontent.com/danbri/glitchcan-minigam/ml/geckospeach-results/text
     newest() { for n in 9 8 7 6 5 4 3 2 1; do curl -sfL -o "$3" "$raw/$1/leg-$n/net/$2" && { echo "$1, part $n"; return; }; done; echo "no result of $1"; exit 3; }
-    labels; python3 "$S/cvtexts.py" "$LAB" "$work/texts.json" h 0 24; sets
-    for k in 0 1 2 3; do python3 "$S/say.py" "$work/texts.json" "$work/say-$k.pkl" --threads 1 --part $k/4 --minutes "${TEXT_SPEECH:-24}" > "$work/say-$k.log" & done; wait; tail -n 1 "$work"/say-*.log
+    labels; python3 "$S/cvtexts.py" "$LAB" "$work/texts.json" h 0 24 "${TEXT_MOST:-1200}"; sets
+    for k in 0 1 2 3; do python3 "$S/say.py" "$work/texts.json" "$work/say-$k.pkl" --threads 1 --part $k/4 --minutes "${TEXT_SPEECH:-60}" > "$work/say-$k.log" & done; wait; tail -n 1 "$work"/say-*.log
     python3 "$S/base.py"
     D=""; for k in 0 1 2 3; do python3 "$S/person.py" "$work/say-$k.pkl" "$work/mic-$k.pkl" --procs 4 --shift -0.8096590042114258; D=$D,$work/mic-$k.pkl; done
     for k in dev listen; do python3 "$S/person.py" "$work/say-$k.pkl" "$work/$k.pkl" --procs 4 --shift -0.8096590042114258; done

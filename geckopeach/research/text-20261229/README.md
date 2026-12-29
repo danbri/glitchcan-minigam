@@ -100,6 +100,19 @@ The error still falls with more speech (I): the training sentences are much bett
 - A cost for the local movement of the picture (`--move 0.25`, 9 minutes): movement 0.96 in place of 0.90, error 4.27 against 4.24 dB, chain 2.25 +-0.09 against 2.33 +-0.11 dB. The difference is inside the error. No clips.
 - **Clips: `chain/clips/<text>-own0.mp3`, `-chain0.mp3`, `-man3own.mp3`.** Rough: 24 minutes of speech for each network.
 
+## 7. Short runs on GitHub's runners (M; section 8 was written before this table)
+One seed each. `hear` and `direct`: 68 minutes on a runner, 48 minutes of them training, free sentences said by Kokoro: 66 minutes of speech for `hear`, 47 for `direct` (the runners made speech for an equal time, not an equal amount; **so the control had 30 % less speech**. The job now makes a fixed number of sentences).
+
+| | steps | level, 20 sentences | level, 15 listening texts | colour | wrong words of 202, Whisper / Parakeet |
+|---|---|---|---|---|---|
+| **`hear2`: our engine hears Kokoro's sound (the ceiling)** | 7,063 | **0.94 +-0.06** | **1.00 +-0.08** | 0.97 | 1 / 1 |
+| `direct2`: control, text only, no picture | 6,868 | 2.63 +-0.11 | 2.67 +-0.13 | 2.33 | 3 / 1 |
+| `chain1`: T of section 6 (24 minutes of speech) + `hear2` | 0 more | 2.22 +-0.11 | - | - | - |
+
+- The chain is 0.4 dB better than the control. The limit for T was 0.2 dB: T stays for now.
+- The measure without instants (section 5): `hear2` -12.6 / +4.2 dB, Kokoro -10.1 / +7.4. More training does not make the voice less regular.
+- **Clips: `ceiling/clips/<text>-hear2.mp3` is now the best ceiling.** Control: `chain/clips/<text>-direct2.mp3` (Kokoro's rhythm), `-owndirect2.mp3` (our own rhythm, no Kokoro).
+
 ## 8. The long training on GitHub (prepared, NOT started)
 Written 07:55 UTC, before the results of section 7 and before any long run. The coordinator or the owner starts it; this branch starts no long run.
 Frame: `../../ci` (`geckospeach-practice`). The new kind is `text`: `../../ci/text.sh`. The jobs are in `ci-jobs.patch` (only `jobs.json`; tested with `git apply --check` and with `lib.mjs` on the branch of 07:20 UTC). All jobs have `hand: true`: nothing starts by itself.
