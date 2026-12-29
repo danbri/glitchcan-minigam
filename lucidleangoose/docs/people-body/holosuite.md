@@ -83,3 +83,21 @@ node scripts/ana-motor-webgpu.mjs --mechanics
 ```
 
 The first check uses the CPU reference. The second applies opposing initial angular velocities to the wrist and palm axes in separate GPU actors. The third compares free motion, momentum, shoulder and hand mechanics. See [impact loads](ana-momentum.md#impact-loads-at-the-wrist-and-palm) for the measured limits. A trial can pass the impact checks even if Ana falls. Running and independent recovery to standing remain experimental.
+
+## Held stretch and recovery checks
+
+Star stretch asks for trunk extension as both shoulders elevate. The request follows the lower of the two measured shoulder angles, so a blocked arm limits the response. The existing muscle recruitment, force and joint solver determine the actual excursion.
+
+Run `node scripts/ana-motor-webgpu.mjs --star` for a controlled comparison. Two WebGPU poses, at ticks 8 and 360, are each held for 0.6 seconds in the reference tissue solver, with identical gravity and passive stiffness. Compare tension enabled with the same pose and tension disabled. This removes inertial movement from the comparison. The reference expands the primary links with the estimated shoulder girdle, without breathing or active fibre stiffening. These are surface node measurements, not the rendered pixel motion.
+
+| Measure | Initial | Raised arms |
+| --- | ---: | ---: |
+| Elbow span | 487 mm | 933 mm |
+| Additional chest displacement, 95th percentile of 122 nodes | 0.055 mm | 1.324 mm |
+| Additional abdominal displacement, 95th percentile of 89 nodes | 0.029 mm | 0.565 mm |
+
+With the earlier trunk request, the raised-arm abdominal value was 0.020 mm. Even with trunk recruitment the effect is small. For a non-rigid WebGPU parity check use `node scripts/swing-gpu-check.mjs`. It includes a synthetic 30 mm separation of chest and pelvis after a reset.
+
+Run `node scripts/ana-motor-webgpu.mjs --recovery` for standing balance. One unperturbed actor shares a batch with twelve identical actors pushed after 0.5 seconds along either horizontal axis, both signs, at 18, 26 and 34 N·s. Observe until 3 seconds in 8-tick samples. Swing latency is the first observed swing request, with 33 ms resolution. Loaded landings require unloading and weight acceptance. Settling requires no fall, pelvis height above 0.8 m throughout and less than 50 mm net horizontal displacement over the final half second. This short test cannot establish long-term stability or generalisation to walking.
+
+The initial controller settled on both lateral 18 N·s trials and fell on the other ten. A trial that reduced horizontal swing delay from 90 to 30 ms also lost ten trials. Its first swing request on the backward 18 N·s trial arrived at 100 ms instead of 300 ms, yet the fall was 64 ticks earlier. That variant was discarded. Count successful catches separately from swing requests.

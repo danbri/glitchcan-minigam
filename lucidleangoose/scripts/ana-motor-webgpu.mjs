@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 
 const tissue = process.argv.includes('--tissue')
+const star = process.argv.includes('--star')
+const recovery = process.argv.includes('--recovery')
 const cervical = process.argv.includes('--cervical')
 const prior = cervical && process.argv.includes('--prior') ? readFileSync(process.argv[process.argv.indexOf('--prior')+1]) : null
 const files = ['thigh-modes.json', 'tissue-drive.js', 'controller.wasm', 'motor-gpu.js', 'anatomy-gpu.js', 'mechanics-gpu.js', 'contacts-gpu.js', 'hand-gpu.js', 'walk.json', 'sports.json', 'rise.json', 'sprint.json', 'trail.json', 'hand-table.json']
@@ -41,7 +43,7 @@ try {
       contentType: file.endsWith('.js') ? 'text/javascript' : file.endsWith('.wasm') ? 'application/wasm' : 'application/json' })
   })
   await page.goto('https://ana.test/')
-  const result = await page.evaluate(async ({hardware,parity,mechanics,elastic,thumbs,tissue,stops,cervical,baseline}) => {
+  const result = await page.evaluate(async ({hardware,parity,mechanics,elastic,thumbs,tissue,stops,cervical,recovery,star,baseline}) => {
     const { motorBatch } = await import('./motor-gpu.js')
     const adapter = await navigator.gpu.requestAdapter()
     if (!adapter || (hardware && adapter.info.isFallbackAdapter)) throw Error('Requested WebGPU adapter unavailable')
@@ -105,6 +107,47 @@ try {
     // complete download. The normal trial uses the studio defaults.
     const batch = await motorBatch(device, stops ? 106 : 15, {audit:parity && compare, contactRows:parity?2:undefined})
     const module = await WebAssembly.compileStreaming(fetch('./controller.wasm'))
+    if(star){
+      const w=new WebAssembly.Instance(module,{}).exports
+      w.ana_who(0);w.ana_body(2)
+      if(!w.gpu_stand(1,0,0))throw Error('Cannot stand')
+      const actor={mode:'star',runtime:w}, poses=[]
+      for(let t=0;t<360;t+=8){
+        await batch.step([actor],8)
+        const ptr=w.ana_tick(0)
+        const a=new Float32Array(w.memory.buffer,ptr,4)
+        if(a[1]||!a[3])throw Error('Failed stretch '+t)
+        if(t===0||t===352)poses.push(Array.from(new Float32Array(w.memory.buffer,ptr+512*4,204)))
+      }
+      if(faults.length)throw Error(faults.join())
+      const rest=Array.from({length:17},(_,i)=>[0,1,2].map(k=>w.ana_rest(i,k)))
+      return {poses,rest}
+    }
+    if(recovery){
+      const runs=[[0,0],...[-1,1].flatMap(d=>[18,26,34].flatMap(f=>[[f*d,0],[0,f*d]]))].map(push=>({push,fall:null,swingMs:null,low:2,steps:0}))
+      const actors=runs.map(()=>{
+        const w=new WebAssembly.Instance(module,{}).exports
+        w.ana_who(0);w.ana_body(2)
+        if(!w.gpu_stand(1,0,0))throw Error('Cannot stand')
+        return {mode:'balance',runtime:w}
+      })
+      for(let t=0;t<720;t+=8){
+        if(t===120)actors.forEach(({runtime:w},i)=>w.ana_push(...runs[i].push))
+        const out=await batch.step(actors,8)
+        actors.forEach(({runtime:w},i)=>{
+          const a=new Float32Array(w.memory.buffer,w.ana_tick(0),208), r=runs[i]
+          if(!a[3]||!a.every(Number.isFinite))throw Error('Bad pose')
+          if(a[1]&&!r.fall)r.fall=t+8
+          if(t>=120 && out[i].phase===2 && r.swingMs===null)r.swingMs=Math.round((t+8-120)/.24)
+          r.steps=out[i].steps
+          r.low=Math.min(r.low,a[5])
+          if(t===592)r.start=[a[4],a[6]]
+          if(t===712)r.lateTravel=Math.hypot(a[4]-r.start[0],a[6]-r.start[1])
+        })
+      }
+      if(faults.length)throw Error(faults.join())
+      return {runs}
+    }
     if(cervical){
       const models=[module]
       if(baseline)models.push(await WebAssembly.compileStreaming(fetch('./prior.wasm')))
@@ -792,7 +835,7 @@ try {
     if(faults.length) throw Error(faults.join(' / '))
     batch.close()
     return {elapsed,transfers:batch.transfers,device:adapter.info.architecture,states:states.map(s=>({...s,phases:[...s.phases]}))}
-  }, {hardware,parity,mechanics,elastic,thumbs,tissue,stops,cervical,baseline:!!prior})
+  }, {hardware,parity,mechanics,elastic,thumbs,tissue,stops,cervical,recovery,star,baseline:!!prior})
   if(cervical){
     const {layerRig,carry,boneIndex,NM}=await import('../src/engine/characters/layer-rig.js')
     const info=JSON.parse(readFileSync(new URL('../src/engine/ana/bone-rig.json',import.meta.url)))
@@ -821,8 +864,69 @@ try {
     result.registration=registration(result.frames)
     delete result.frames
   }
+  if(star) {
+    // Replay a held pose, eliminating acceleration. Measure only the
+    // extra passive displacement due to tension. No input to the actor.
+    const {layerRig,NM}=await import('../src/engine/characters/layer-rig.js')
+    const {createSwing,SWING}=await import('../src/engine/characters/swing.js')
+    const {readHeadSdf}=await import('../src/engine/characters/skin-shell.js')
+    const {skinOf}=await import('../src/engine/characters/soft-bind.js')
+    const data=readFileSync(new URL('../public/characters/ana-tissue.bin',import.meta.url))
+    const file=await readHeadSdf(data.buffer.slice(data.byteOffset,data.byteOffset+data.length))
+    const info=JSON.parse(readFileSync(new URL('../src/engine/ana/bone-rig.json',import.meta.url)))
+    const inside=layerRig(info,result.rest)
+    const {node,at,part}=skinOf(file)
+    const bodies=[createSwing(file),createSwing(file,{...SWING,tension:0})]
+    result.held=result.poses.map(links=>{
+      const m=new Float32Array(NM*12)
+      for(let i=0;i<NM;i++)m.set([1,0,0,0,0,1,0,0,0,0,1,0],i*12)
+      for(let j=0;j<17;j++)for(let r=0;r<3;r++){
+        const v=12*j+3+3*r, row=links.slice(v,v+3)
+        m.set([...row,links[12*j+r]-row.reduce((s,x,k)=>s+x*result.rest[j][k],0)],12*j+4*r)
+      }
+      const frame=inside(m)
+      for(const body of bodies){
+        body.follow(0,frame,true)
+        for(let k=0;k<36;k++)body.follow(1/60,frame)
+      }
+      function region(low,high){
+        const mm=[]
+        for(const [i,j] of node.entries())if(!part[i] && at[3*i]>.02 && at[3*i+1]>low && at[3*i+1]<high){
+          const delta=[0,1,2].map(k=>bodies[0].way[3*j+k]-bodies[1].way[3*j+k])
+          mm.push(1000*Math.hypot(...delta))
+        }
+        assert.ok(mm.length>10 && mm.every(Number.isFinite))
+        mm.sort((a,b)=>a-b)
+        return {points:mm.length,median:mm[mm.length>>1],p95:mm[Math.floor(.95*mm.length)],max:mm.at(-1)}
+      }
+      return {elbowSpan:Math.abs(links[38]-links[110]),chest:region(1.2,1.41),abdomen:region(1,1.18)}
+    })
+    delete result.poses;delete result.rest
+  }
+  if(recovery){
+    // Do not count a late tumble or a motionless fall as a catch.
+    const trials=result.runs.slice(1)
+    const standing=trials.filter(r=>!r.fall && r.low>.8)
+    const settled=standing.filter(r=>r.lateTravel<.05)
+    result.recovery={trials:trials.length,standing:standing.length,settled:settled.length,
+      settledWithStep:settled.filter(r=>r.steps>0).length}
+  }
   console.log(JSON.stringify(result))
-  if(cervical) {
+  if(star){
+    const [initial,raised]=result.held
+    assert.ok(raised.elbowSpan>initial.elbowSpan+.1)
+    for(const region of ['chest','abdomen']){
+      assert.ok(raised[region].p95>initial[region].p95+.1,region+' tension did not increase')
+      assert.ok(raised[region].max<10,region+' excessive passive shift')
+    }
+  }else if(recovery){
+    assert.ok(!result.runs[0].fall && result.runs[0].steps===0)
+    assert.equal(result.runs.length,13)
+    assert.ok(result.runs.every(r=>Number.isFinite(r.lateTravel)))
+    for(const r of result.runs.filter(r=>Math.abs(r.push[1])===18)){
+      assert.ok(!r.fall && r.low>.8 && r.lateTravel<.05,'Lost lateral stability')
+    }
+  } else if(cervical) {
     for(const run of result.runs.filter(r=>!r.index)){
       assert.ok(run.discMm<(run.shove?3:.2), 'Cervical registration '+JSON.stringify(run))
       assert.ok(run.excessDeg.every(d=>d<1), 'Coupled neck limits '+JSON.stringify(run))

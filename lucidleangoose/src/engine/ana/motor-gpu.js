@@ -446,7 +446,11 @@ fn movement(mode:u32,t:f32){
  }
  let pace=ramp*mix(launch,1.,smoothstep(.1,.75,x(8)));
  legs(task,t,bend,shift,pace);
- ask[0]+=servo(0,.32*bend,45.,21.);
+ // Bilateral elevation couples to trunk extension. Request effort from
+ // the measured shoulder angles, including on release or a blocked raise.
+ let bilateral=smoothstep(.35,1.25,min(q(4),q(14)));
+ let extend=select(0.,.10*bilateral,task==8);
+ ask[0]+=servo(0,.32*bend-extend,45.,21.);
  if(accelerating){ask[0]+=pace*servo(0,.12,45.,5.);}
  ask[1]+=servo(1,shift,76.,19.);
  ask[2]+=servo(2,select(0.,.14*beat,task==5),76.,16.);
