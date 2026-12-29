@@ -1,4 +1,4 @@
-"""The side by side page ../../snapshots/glassvoice-1/: MP3 clips at -20 LUFS (gain only, peak at most -1.5 dB), mono, 128 kbit/s, no tags, and index.html.
+"""The side by side page ../../snapshots/glassvoice-1/: MP3 clips at -20 LUFS (gain, and one limiter for all at -2 dB, so that a voice with high peaks is not quieter), mono, 128 kbit/s, no tags, and index.html.
 python3 snapshot.py kokoro=<folder with k1.wav to k6.wav> pure=<...> fast=<...> today=<...> sound=<...> both=<...>"""
 import html, os, re, subprocess, sys
 D = dict(a.split('=', 1) for a in sys.argv[1:]); O = os.path.dirname(os.path.abspath(__file__)) + '/../../snapshots/glassvoice-1/'; os.makedirs(O + 'clips', exist_ok=True)
@@ -11,8 +11,12 @@ S = []
 for i, t in enumerate(T, 1):
     li = []
     for v, name in V.items():
-        f, c = f'{D[v]}/k{i}.wav', f'clips/k{i}-{v}.mp3'; l, p = level(f); g = min(-20 - l, -1.5 - p)
-        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-nostdin', '-i', f, '-af', f'volume={g:.2f}dB,adelay=100', '-ar', '48000', '-ac', '1', '-c:a', 'libmp3lame', '-b:a', '128k', '-map_metadata', '-1', '-id3v2_version', '0', O + c], check=True); print(c, *level(O + c), 'was', l)
+        f, c = f'{D[v]}/k{i}.wav', f'clips/k{i}-{v}.mp3'; g = -20 - level(f)[0]
+        for _ in range(5):
+            subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-nostdin', '-i', f, '-ar', '48000', '-af', f'volume={g:.2f}dB,alimiter=limit=0.79:attack=3:release=80:level=false,adelay=100', '-ac', '1', '-c:a', 'libmp3lame', '-b:a', '128k', '-map_metadata', '-1', '-id3v2_version', '0', O + c], check=True); l, p = level(O + c)
+            if abs(l + 20) < .15: break
+            g += -20 - l
+        print(c, l, p, 'gain', round(g, 1))
         li.append(f'<li><span>{name}</span><audio controls preload="none" aria-label="Sentence {i}: {name}" src="{c}"></audio></li>')
     S.append(f'<section aria-labelledby="k{i}"><h2 id="k{i}">{i}. {html.escape(t, quote=False)}</h2>\n<ul>' + '\n'.join(li) + '</ul></section>')
 open(O + 'index.html', 'w').write('''<!doctype html>
