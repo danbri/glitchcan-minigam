@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 
 const tissue = process.argv.includes('--tissue')
+const cervical = process.argv.includes('--cervical')
+const prior = cervical && process.argv.includes('--prior') ? readFileSync(process.argv[process.argv.indexOf('--prior')+1]) : null
 const files = ['tissue-drive.js', 'controller.wasm', 'motor-gpu.js', 'anatomy-gpu.js', 'mechanics-gpu.js', 'contacts-gpu.js', 'hand-gpu.js', 'walk.json', 'sports.json', 'rise.json', 'sprint.json', 'trail.json', 'hand-table.json']
 // Test-only shader variant. Keep the same frame and physical solver,
 // but walk all muscles in index order on a single invocation.
@@ -32,12 +34,13 @@ try {
     if (parity && file==='serial.js') return r.fulfill({ body:referenceModule(), contentType:'text/javascript' })
     if (mechanics && file==='ana-hand-checks.mjs') return r.fulfill({body:readFileSync(new URL(file,import.meta.url)),contentType:'text/javascript'})
     if (mechanics && file==='docs/studies/hands/hand-frames.json') return r.fulfill({body:readFileSync(new URL('../'+file,import.meta.url)),contentType:'application/json'})
+    if(prior && file==='prior.wasm')return r.fulfill({body:prior,contentType:'application/wasm'})
     if (!files.includes(file) && !(mechanics && file==='hand-tissue.js')) return r.abort()
     return r.fulfill({ body: readFileSync(new URL('../src/engine/ana/' + file, import.meta.url)),
       contentType: file.endsWith('.js') ? 'text/javascript' : file.endsWith('.wasm') ? 'application/wasm' : 'application/json' })
   })
   await page.goto('https://ana.test/')
-  const result = await page.evaluate(async ({hardware,parity,mechanics,thumbs,tissue,stops}) => {
+  const result = await page.evaluate(async ({hardware,parity,mechanics,thumbs,tissue,stops,cervical,baseline}) => {
     const { motorBatch } = await import('./motor-gpu.js')
     const adapter = await navigator.gpu.requestAdapter()
     if (!adapter || (hardware && adapter.info.isFallbackAdapter)) throw Error('Requested WebGPU adapter unavailable')
@@ -99,8 +102,51 @@ try {
     }
     // Force the overflow path in parity mode and compare against a
     // complete download. The normal trial uses the studio defaults.
-    const batch = await motorBatch(device, stops ? 20 : 15, {audit:parity && compare, contactRows:parity?2:undefined})
+    const batch = await motorBatch(device, stops ? 106 : 15, {audit:parity && compare, contactRows:parity?2:undefined})
     const module = await WebAssembly.compileStreaming(fetch('./controller.wasm'))
+    if(cervical){
+      const models=[module]
+      if(baseline)models.push(await WebAssembly.compileStreaming(fetch('./prior.wasm')))
+      const runs=[], actors=[]
+      for(const [index,model] of models.entries())for(const mode of ['balance','dance'])for(const shove of [0,24]){
+        const w=new WebAssembly.Instance(model,{}).exports
+        w.ana_who(0);w.ana_body(2)
+        if(!w.gpu_stand(1,0,0))throw Error('Cannot stand')
+        actors.push({mode,runtime:w})
+        runs.push({index,mode,shove,fall:null,peak:0,travel:0,low:Infinity,excessDeg:[0,0,0],
+          pivot:[0,1,2].map(k=>w.ana_rest(16,k)),poses:[]})
+      }
+      // Capture only the three moving frames needed for registration.
+      for(let tick=0;tick<1440;tick+=4){
+        if(tick===120)actors.forEach(({runtime:w},i)=>{
+          const impulse=runs[i].shove/Math.hypot(1,.5)
+          if(impulse)w.ana_push(-impulse,.5*impulse)
+        })
+        await batch.step(actors,4)
+        actors.forEach(({runtime:w},i)=>{
+          const run=runs[i], ptr=w.ana_tick(0)
+          const a=new Float32Array(w.memory.buffer,ptr,4), links=new Float32Array(w.memory.buffer,ptr+512*4,204)
+          if(!a[3]||!links.every(Number.isFinite))throw Error('Invalid physical frame '+tick)
+          if(a[1]&&!run.fall)run.fall=tick+4
+          run.low=Math.min(run.low,links[1])
+          const hinges=new Float32Array(w.memory.buffer,w.gpu_body_joints()+29*12,9)
+          for(let j=0;j<3;j++){
+            const [q,lo,hi]=hinges.subarray(3*j,3*j+3)
+            if(!(lo<0 && hi>0 && Number.isFinite(q)))throw Error('Missing neck joint report')
+            run.excessDeg[j]=Math.max(run.excessDeg[j],Math.max(lo-q,q-hi)*180/Math.PI)
+          }
+          const up=[0,1,2].map(k=>[0,1,2].reduce((sum,j)=>sum+links[15+3*j+k]*links[196+3*j],0))
+          run.peak=Math.max(run.peak,Math.acos(Math.min(1,Math.max(-1,up[1])))*180/Math.PI)
+          if(run.up)run.travel+=Math.hypot(...up.map((x,k)=>x-run.up[k]))
+          run.up=up
+          run.poses.push([...links.subarray(0,24),...links.subarray(192,204)])
+        })
+      }
+      for(const {runtime:w} of actors)if(w.motor_read(0,0)!==1440||w.ana_tick(1)!==0)throw Error('Host took over GPU actor')
+      if(faults.length)throw Error(faults.join(' / '))
+      batch.close()
+      return {runs}
+    }
     if (tissue) {
       const { tissueDrive, workOf } = await import('./tissue-drive.js')
       const { terrain, muscleCount } = await import('./anatomy-gpu.js')
@@ -244,15 +290,25 @@ try {
         if(!(d<=limit)) throw Error(name+' error '+d+' exceeds '+limit)
         maxima[name]=Math.max(maxima[name]??0,d)
       }
-      // Ten hinges, two directions each. Start just inside a stop, in
+      // Fifty-three hinges, two directions each. Start just inside a stop, in
       // flight. After the initial state every tick belongs to WebGPU.
       if(stops) {
         const hands=(await import('./hand-table.json',{with:{type:'json'}})).default.sides
         const trials=[]
-        for(const side of hands) {
-          const axes=[side.joints[1][0],side.carpus.axis,side.joints[2][0],...side.arch.map(a=>a.axis)]
+        const radians=pair=>pair.map(x=>x*Math.PI/180)
+        const groups=hands.map(side=>({
+          axes:[side.joints[1][0],side.carpus.axis,side.joints[2][0],...side.arch.map(a=>a.axis)],
+          ranges:[radians([-35,40]),side.carpus.limit,radians([-30,20]),...side.arch.map(a=>a.limit)]
+        }))
+        const neck=[29,30,31]
+        groups.push({axes:neck,ranges:[[-45,55],[-65,65],[-40,40]].map(radians)})
+        const {w:source}=build()
+        const address=source.gpu_model() // May grow WASM memory
+        const model=new Float32Array(source.memory.buffer,address,168+12*82)
+        const digits=hands.map(side=>side.joints.slice(3).map(([j])=>j))
+        for(const axes of digits)groups.push({axes,ranges:axes.map(j=>model.slice(168+12*j+3,168+12*j+5))})
+        for(const {axes,ranges} of groups) {
           for(const [n,j] of axes.entries()) for(const sign of [-1,1]) {
-            const ranges=[[-35,40].map(x=>x*Math.PI/180),side.carpus.limit,[-30,20].map(x=>x*Math.PI/180),...side.arch.map(a=>a.limit)]
             const end=ranges[n][+(sign>0)]
             const actor=build(trials.length%4,true,p=>{
               for(const k of axes){p[32+2*k]=0;p[33+2*k]=0}
@@ -275,12 +331,33 @@ try {
           bound('integral',Math.abs(q[32+2*j]-(end-sign*.001+q[33+2*j]/240)),1e-6)
         }
         if(!hands.every(h=>reached.some(t=>t.j===h.joints[2][0])))throw Error('Missing lateral stop on a hand: '+JSON.stringify(reached.map(t=>t.j)))
+        const cervical=reached.filter(t=>neck.includes(t.j))
+        if(cervical.length!==6)throw Error('Missing neck impacts '+JSON.stringify(cervical.map(t=>[t.j,t.sign])))
         await batch.step(trials,8)
-        const released=reached.filter(t=>t.sign*(pose(t)[32+2*t.j]-t.end)<-.001).length
-        if(released<reached.length)throw Error('Passive recoil failed: '+JSON.stringify(reached.map(t=>[t.j,t.sign*(pose(t)[32+2*t.j]-t.end)])))
+        // The wrist check measures a fixed-axis clearance. The neck's
+        // admissible interval also changes as the other axes move.
+        const digitStops=digits.map(axes=>reached.filter(t=>axes.includes(t.j)))
+        const handStops=reached.filter(t=>!neck.includes(t.j)&&!digits.some(axes=>axes.includes(t.j)))
+        if(digitStops.some(list=>!list.length))throw Error('Missing finger impacts')
+        if(handStops.some(t=>!(t.sign*(t.end-pose(t)[32+2*t.j])>.001)))throw Error('Hand recoil failed')
+        const clearance=t=>{
+          const p=new Float32Array(t.w.memory.buffer,t.w.gpu_body_joints()+12*t.j,3)
+          return t.sign*(p[t.sign<0?1:2]-p[0])
+        }
+        const recoil=cervical.map(clearance)
+        await batch.step(trials,8)
+        const gap=cervical.map(clearance)
+        await batch.step(trials,8)
+        const late=cervical.map(clearance)
+        const fingers=digitStops.map(list=>({reached:list.length,
+          released:list.filter(t=>t.sign*(t.end-pose(t)[32+2*t.j])>.001).length}))
+        if(fingers.some(f=>f.released!==f.reached))throw Error('Finger recoil failed '+JSON.stringify(fingers))
+        // Require inward motion away from the moving stop over the
+        // sampling interval. At 240 Hz a single rate can change sign.
+        if(late.some((x,j)=>!(x>.001 && x>recoil[j])))throw Error('Head stayed loaded '+JSON.stringify({recoil,gap,late}))
         batch.close()
         if(faults.length)throw Error(faults.join(' / '))
-        return {stops:trials.length,reached:reached.length,released,maxima,device:adapter.info.architecture}
+        return {stops:trials.length,reached:reached.length,recoil,gap,late,fingers,maxima,device:adapter.info.architecture}
       }
       const {checkHands,landmarks}=await import('./ana-hand-checks.mjs')
       const skin=checkHands(device,batch,bound)
@@ -615,15 +692,48 @@ try {
     if(faults.length) throw Error(faults.join(' / '))
     batch.close()
     return {elapsed,transfers:batch.transfers,device:adapter.info.architecture,states:states.map(s=>({...s,phases:[...s.phases]}))}
-  }, {hardware,parity,mechanics,thumbs,tissue,stops})
+  }, {hardware,parity,mechanics,thumbs,tissue,stops,cervical,baseline:!!prior})
+  if(cervical){
+    const {layerRig,carry,boneIndex,NM}=await import('../src/engine/characters/layer-rig.js')
+    const info=JSON.parse(readFileSync(new URL('../src/engine/ana/bone-rig.json',import.meta.url)))
+    const {rest}=JSON.parse(readFileSync(new URL('./layers/ana-poses.json',import.meta.url)))
+    for(const run of result.runs){
+      rest[16]=run.pivot
+      const inside=layerRig(info,rest), m=new Float32Array(NM*12)
+      for(let i=0;i<NM;i++)m.set([1,0,0,0,0,1,0,0,0,0,1,0],i*12)
+      run.discMm=0
+      for(const links of run.poses){
+        for(const [j,b] of [0,1,16].entries())for(let r=0;r<3;r++){
+          const v=12*j+3+3*r, row=links.slice(v,v+3)
+          m.set([...row,links[12*j+r]-row.reduce((s,x,k)=>s+x*rest[b][k],0)],12*b+4*r)
+        }
+        const frames=inside(m)
+        info.disc.slice(17).forEach((p,i)=>{
+          const a=boneIndex('v:'+(17+i)), q=carry(frames,a+1,p)
+          run.discMm=Math.max(run.discMm,1000*Math.hypot(...carry(frames,a,p).map((x,k)=>x-q[k])))
+        })
+      }
+      delete run.poses;delete run.up
+    }
+  }
   if(mechanics && !thumbs && !stops) {
     const {registration}=await import('./ana-hand-registration.mjs')
     result.registration=registration(result.frames)
     delete result.frames
   }
   console.log(JSON.stringify(result))
-  if(tissue) assert.equal(result.checks,108)
-  else if(stops) assert.equal(result.stops,20)
+  if(cervical) {
+    for(const run of result.runs.filter(r=>!r.index)){
+      assert.ok(run.discMm<(run.shove?3:.2), 'Cervical registration '+JSON.stringify(run))
+      assert.ok(run.excessDeg.every(d=>d<1), 'Coupled neck limits '+JSON.stringify(run))
+      assert.ok(run.travel>(run.mode==='dance'?.4:.01), 'Missing head movement')
+      if(!run.shove){
+        assert.equal(run.fall,null)
+        assert.ok(run.peak<10)
+      }
+    }
+  } else if(tissue) assert.equal(result.checks,108)
+  else if(stops) assert.equal(result.stops,106)
   else if(thumbs) assert.equal(result.casts.flat().length,24)
   else if(mechanics) assert.equal(result.mechanics,true)
   else if(parity) {

@@ -23,6 +23,7 @@ for (const real of [false, true]) {
   test((real ? 'body 3' : 'body 2') + ': the file is the computed mesh', async () => {
     const joints = await rest(real), want = await dressed(real), got = await decoded(joints, real), a = want.userData, b = got.userData
     assert.notEqual(b.yoke instanceof Function, true, 'this mesh comes from the file, not from the long way')
+    assert.deepEqual(file.rests[+real], joints, again)
     assert.equal(b.n, a.n, again); assert.equal(b.sewn, a.sewn); assert.equal(b.real, real)
     for (const [name, [size, limit]] of Object.entries(LIMIT)) { const d = most(a[name], b[name], size); assert.ok(d <= limit, name + ' ' + d + ': ' + again) }
     assert.deepEqual(got.geometry.index.array, want.geometry.index.array, again); assert.deepEqual(got.geometry.groups, want.geometry.groups)
@@ -76,4 +77,15 @@ test('articulated Ana replaces both wardrobe arms with one reflected SDF surface
     assert.equal(indices[j+1]+n, indices[half+j+2])
     assert.equal(indices[j+2]+n, indices[half+j+1])
   }
+})
+
+test('changing the neck pivot cannot restore the retired head or shoes through the arm cache', async () => {
+  const joints = await rest(true)
+  const cached = await clothesMesh(who, joints, true)
+  joints[16][1] += 0.004
+  const alternate = await clothesMesh(who, joints, true)
+  const indices = cached.geometry.index.array
+  assert.equal(alternate.geometry.index.count, indices.length)
+  assert.deepEqual(alternate.geometry.index.array, indices)
+  assert.deepEqual(alternate.geometry.groups, cached.geometry.groups)
 })

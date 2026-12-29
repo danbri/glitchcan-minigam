@@ -108,7 +108,7 @@ impl Coach {
     pub fn listen(&mut self, s: &Sim, t: usize) {
         // One light in front, sensed through a single head-relative receptive
         // field with an 83 ms latency. A turned head can miss the light.
-        let local = tmv(&s.kin.r[HEAD], sub([2., 1.55, 0.], s.kin.p[HEAD]));
+        let local = tmv(&s.kin.r[HEAD], sub([2., 1.55, 0.], s.place(HEAD, EYES)));
         let brightness = local[0].max(0.) / len(local).max(0.1).powi(3);
         if self.channels & DARK != 0
             && self.cut & DARK == 0
@@ -144,7 +144,7 @@ impl Coach {
         } else {
             [0.; 3]
         };
-        let relative = sub(air, s.speed_at(HEAD, s.place(HEAD, [0.08, 0., 0.])));
+        let relative = sub(air, s.speed_at(HEAD, s.place(HEAD, EYES)));
         let v = tmv(&s.kin.r[HEAD], relative);
         let pressure = mul(v, len(v).min(15.) / 150.);
         self.wind = add(mul(self.wind, 0.90), mul(pressure, 0.10));

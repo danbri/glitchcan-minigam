@@ -269,6 +269,10 @@ mod tests {
             Reaction::detect(&pic)
         };
         assert_eq!(see(&s, &r.lights), [1., 0.]);
+        let ambient = s.case.light;
+        s.case.light = 0.;
+        assert_eq!(see(&s, &r.lights), [1., 0.]);
+        s.case.light = ambient;
         r.lights.at.swap(0, 1);
         assert_eq!(see(&s, &r.lights), [0., 1.]);
         let pos = r.lights.at[0];

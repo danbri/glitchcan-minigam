@@ -475,6 +475,71 @@ mod tests {
         assert_eq!(count, [2, 2]);
     }
 
+    #[cfg(feature = "hands")]
+    #[test]
+    fn neck_rebase_preserves_landmarks_and_head_mass_velocity() {
+        let before = plain();
+        let model = ana();
+        let head = &model.links[HEAD];
+        let old = &before.links[HEAD];
+        // Only the rest midline moves laterally. Check that contact
+        // and mass centres all use the same plane as the rotation centre.
+        let point = |offset| sub(add(head.rest, offset),[0.,0.,head.rest[2]]);
+        assert_eq!(head.c[2], 0.);
+        assert!(len(sub(point(head.c), add(old.rest, old.c))) < 1e-12);
+        assert_eq!((head.m, head.i), (old.m, old.i));
+        assert!(len(sub(add(head.rest,EYES), [0.0901, 1.6515, -0.0125])) < 1e-12);
+        for (a,b) in [(&before.caps,&model.caps),(&before.parts,&model.parts)] {
+            let cap = |c: &&Cap| c.body == HEAD;
+            let source = a.iter().filter(cap).collect::<Vec<_>>();
+            let target = b.iter().filter(cap).collect::<Vec<_>>();
+            assert!(!source.is_empty());
+            assert_eq!(source.len(),target.len());
+            for (x,y) in source.into_iter().zip(target) {
+                assert_eq!(x.r,y.r);
+                assert!(len(sub(point(y.a),add(old.rest,x.a)))<1e-12);
+                assert!(len(sub(point(y.b),add(old.rest,x.b)))<1e-12);
+            }
+        }
+        let mut s = Sim::new(model.into(), draw(Set::Practice, &mut Rng(42)));
+        s.q[NECK..=NECK_SIDE].copy_from_slice(&[0.19, -0.28, 0.37]);
+        s.qd.fill(0.);
+        s.qd[6+NECK..=6+NECK_SIDE].copy_from_slice(&[-1.2, 0.9, 1.6]);
+        s.kin();
+        let sample = |dt: f64| {
+            let mut other = s.clone();
+            for j in NECK..=NECK_SIDE { other.q[j] += dt*s.qd[6+j]; }
+            other.kin();
+            other.place(HEAD, other.model.links[HEAD].c)
+        };
+        let velocity = mul(sub(sample(1e-6),sample(-1e-6)),0.5e6);
+        assert!(len(velocity)>0.01);
+        let measured = s.mass_motion()[HEAD];
+        for k in 0..3 {
+            assert!((measured[4+k]-velocity[k]).abs()<1e-8);
+            assert!((measured[13+k]-tmv(&s.kin.r[PELVIS],velocity)[k]).abs()<1e-8);
+        }
+    }
+
+    #[cfg(feature = "hands")]
+    #[test]
+    fn cervical_paths_pull_in_anatomical_directions_at_rest() {
+        let mut s = Sim::new(ana().into(), draw(Set::Practice, &mut Rng(42)));
+        s.q.fill(0.);
+        s.kin();
+        for (base,side) in [(34,1.),(70,-1.)] {
+            for (index,flex) in [(base,1.),(base+1,-1.)] {
+                let (arms,n,_) = s.route_geometry(index);
+                assert_eq!(n,3);
+                for (k,sign) in [flex,side*flex,side].into_iter().enumerate() {
+                    let (j,arm) = arms[k];
+                    assert_eq!(j,NECK+k);
+                    assert!(arm*sign>0., "route {index}, joint {j}, arm {arm}");
+                }
+            }
+        }
+    }
+
     #[test]
     fn moments_match_independent_length_differences() {
         let mut s = Sim::new(ana().into(), draw(Set::Practice, &mut Rng(42)));

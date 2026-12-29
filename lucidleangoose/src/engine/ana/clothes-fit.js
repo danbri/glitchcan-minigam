@@ -65,6 +65,10 @@ export async function fitClothes(mesh, who, rest) {
   fitWrists(a, lists, rest)
   const order = new Uint32Array(lists.reduce((v, x) => v + x.l.length, 0)), Attribute = g.attributes.position.constructor; g.clearGroups(); let o = 0; for (const { l, materialIndex } of lists) { order.set(l, o); g.addGroup(o, l.length, materialIndex); o += l.length }
   turnWrong(order, a.pos); a.headless = true
+  // Rebuilding the articulated arms consumes the per-material lists.
+  // Keep them on the fitted topology, including the removed head shell.
+  a.lists = g.groups.map(({ start, count, materialIndex }) =>
+    [a.lists[materialIndex][0], order.subarray(start, start + count)])
   g.setIndex(new Attribute(order, 1))
   for (const [name, k, size] of [['position', a.pos.slice(), 3], ['normal', a.nor.slice(), 3], ['uv', a.uv, 2], ['color', a.tint, 3]]) g.setAttribute(name, new Attribute(k, size))
 }

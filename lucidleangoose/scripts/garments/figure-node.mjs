@@ -27,22 +27,43 @@ const solver = async (path) => (await WebAssembly.instantiate(readFileSync(new U
 export const who = PEOPLE[0]
 /** The rest joints of the solver: body 2 (push), or body 3 with real hands. */
 export async function rest(real = false) {
-  if (real) { const w = await solver('docs/studies/hands/hands.wasm'); w.hand_who(0); return joints(w.hand_rest, 49) }
+  if (real) {
+    // Match the unified actor's primary skinning palette (grasp.js).
+    const w = await solver('src/engine/ana/controller.wasm')
+    w.ana_who(0)
+    w.ana_body(2)
+    if (!w.gpu_stand(1, 0, 0)) throw Error('Failed to initialise the articulated rest pose')
+    return joints(w.ana_rest, 49)
+  }
   const w = await solver('docs/studies/ana-push/ana.wasm'); w.ana_who(0); w.ana_stand(1); return joints(w.ana_rest, 17)
 }
 /** The mesh before the fit, and after it. */
 export const plain = async (real = false) => figure(who, await rest(real), real)
 export const dressed = async (real = false) => computed(who, await rest(real), real)
-/** The links of a task, one state for each picture: 'push', 'bin' or 'dance'. pushes: [[time, N s, [x, z]], ...]. steps: false, she cannot step. The dance has no pushes. */
+/** The links of a task, one state for each picture: 'push', 'reach' or 'dance'. pushes: [[time, N s, [x, z]], ...]. steps: false, she cannot step. The dance has no pushes. */
 export async function moves(name, seconds, rate, pushes = [], steps = true) {
   // The music comes from Math.random(); here it is the same song each time.
   const random = Math.random; if (name === 'dance') { let n = 1; Math.random = () => { n = (Math.imul(n, 1664525) + 1013904223) >>> 0; return n / 2 ** 32 } }
   try { return await record(name, seconds, rate, pushes, steps) } finally { Math.random = random }
 }
 async function record(name, seconds, rate, pushes, steps) {
-  const task = await (await import(new URL('src/engine/ana/' + name + '.js', root)))[name](who, { steps }), out = [Float32Array.from(task.links)], todo = [...pushes]
+  const mode = name === 'reach' ? 'push' : name
+  const options = name === 'reach' ? { walk: true, drill: 'reach' } : { steps }
+  const task = await (await import(new URL('src/engine/ana/' + mode + '.js', root)))[mode](who, options)
+  const out = [Float32Array.from(task.links)], todo = [...pushes]
   // She dances only to sound: music goes to her ears, 12 s to find the beat, then one step of the network at a time. Between two steps the links are mixed, as in the app.
   if (name === 'dance') { const each = Math.sqrt(who.len) / 30, step = () => { task.feed(1e-6); return Float32Array.from(task.links) }; task.feed(12); let a = step(), b = step(), at = 0; out.length = 0; for (let i = 0; i <= seconds * rate; i++) { for (; i / rate >= at + each; at += each) { a = b; b = step() } const t = (i / rate - at) / each; out.push(a.map((v, k) => v + (b[k] - v) * t)) } return { links: out, rest: task.rest, says: task.says } }
-  for (let i = 1; i <= seconds * rate; i++) { if (todo.length && (i - 1) / rate >= todo[0][0] - 1e-9) { const [, size, way] = todo.shift(); task.push(size, way) } task.advance(1 / rate); out.push(Float32Array.from(task.links)) }
-  return { links: out, rest: task.rest, says: task.says }
+  let fell = false
+  for (let i = 1; i <= seconds * rate; i++) {
+    if (todo.length && (i - 1) / rate >= todo[0][0] - 1e-9) {
+      const [, size, way] = todo.shift()
+      task.push(size, way)
+    }
+    task.advance(1 / rate)
+    if (task.says === 'The calculation failed' || !task.links.every(Number.isFinite))
+      throw Error('Invalid ' + name + ' frame ' + i)
+    fell ||= task.fallen
+    out.push(Float32Array.from(task.links))
+  }
+  return { links: out, rest: task.rest, says: task.says, fell }
 }

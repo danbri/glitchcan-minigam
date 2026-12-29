@@ -2,9 +2,14 @@ import hands from './hand-table.json' with { type: 'json' }
 import { handMotionWGSL } from './hand-gpu.js'
 // Same row order as the reference solve in world.rs. The first two
 // wrist axes share flexion, and both tighten the lateral wrist limit.
-const stopAxes=hands.sides.flatMap(s=>[s.joints[1][0],s.carpus.axis,s.joints[2][0],...s.arch.map(a=>a.axis)])
+const wristAxes=hands.sides.flatMap(s=>[s.joints[1][0],s.carpus.axis,s.joints[2][0],...s.arch.map(a=>a.axis)])
+// Flexion, axial turn and side bend share the neck excursion gradients.
+// Both hands can land fingertips first. Each digit contributes four
+// axes including spread (opposition for the thumb).
+const digitAxes=hands.sides.flatMap(s=>s.joints.slice(3).map(([axis])=>axis))
+const stopAxes=[...wristAxes,29,30,31,...digitAxes]
 export const stopCount=stopAxes.length
-if(stopCount>16)throw Error('Hand stop rows exceed the Jacobian workgroup')
+if(new Set(stopAxes).size!==stopCount)throw Error('Duplicate joint stop')
 // Observations only. The command to speed up is independent of the
 // sequence of supports, flight intervals and landings measured here.
 // Time and distances use the dimensionless body scale of the solver.
@@ -181,7 +186,7 @@ fn stopJacobian(n:u32){
 @compute @workgroup_size(16)
 fn jacobians(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) lane:u32){
  init(group.x);
- if(lane<${stopCount}){stopJacobian(lane);}
+ for(var n=lane;n<${stopCount};n+=16){stopJacobian(n);}
  for(var n=lane;n<work[id].count;n+=16){
    let c=contact(n);let q=c.pt-pv(0);let start=nd*n;
    let frame=transpose(mat3x3f(c.n,c.t,c.u));

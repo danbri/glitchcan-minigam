@@ -19,21 +19,34 @@ fn capsule(o: V3, d: V3, a: V3, b: V3, r: f64) -> Option<(f64, V3)> {
     let mut best: Option<(f64, V3)> = None; for c in [a, b] { let oc = sub(o, c); let m = dot(d, oc); let h = m * m - dot(oc, oc) + r * r; if h > 0.0 { let t = -m - sqrt(h); if t > 0.0 && best.map_or(true, |b| t < b.0) { best = Some((t, mul(add(oc, mul(d, t)), 1.0 / r))); } } } best
 }
 /// The shapes that light can meet, for one image. `own`: also her trunk, which the wide field sees when she looks down.
-struct Scene<'a> { s: &'a Sim, caps: Vec<(V3, V3, f64, V3)>, lo: V3, hi: V3, o: V3 }
+struct Scene<'a> { s: &'a Sim, first_lamp: usize, caps: Vec<(V3, V3, f64, V3)>, lo: V3, hi: V3, o: V3 }
 impl Scene<'_> {
     fn new(s: &Sim, o: V3, own: bool, boost: bool) -> Scene<'_> { let mut caps: Vec<(V3, V3, f64, V3)> = Vec::with_capacity(32);
         for c in &s.model.caps { if c.body == HEAD || (c.body == PELVIS || c.body == CHEST) && !own { continue; } let col = match c.zone { 0..=6 => [0.80, 0.58, 0.47], 7 | 8 => [0.70, 0.42, 0.20], _ => [0.35, 0.25, 0.16] }; caps.push((s.place(c.body, c.a), s.place(c.body, c.b), c.r, col)); }
         for (n, b) in s.objs.iter().enumerate() { for (k, c) in b.caps.iter().enumerate() { let col = if n == 0 && s.motor.highlight && boost { [1.65,0.035,0.01] } else if n == 0 && s.tree.is_none() { if k == 0 { [0.88, 0.80, 0.58] } else { [0.72, 0.16, 0.12] } } else { b.colour }; caps.push((b.place(c.0), b.place(c.1), c.2, col)); } }
         if let Some(t) = &s.tree { let bend = sub(t.tip, t.at); caps.push((t.tip, add(t.root, mul(bend, 0.3)), 0.008, [0.30, 0.22, 0.15])); for (p, r) in &t.leaves { caps.push((add(*p, bend), add(*p, bend), *r, [0.20, 0.42, 0.12])); } }
         let (lo, hi) = wall_bounds(&s.walls);
-        Scene { s, caps, lo: sub(lo, [WALL; 3]), hi: add(hi, [WALL; 3]), o } }
+        Scene { s, first_lamp: caps.len(), caps, lo: sub(lo, [WALL; 3]), hi: add(hi, [WALL; 3]), o } }
     fn slab(&self, d: V3, lo: V3, hi: V3) -> Option<(f64, V3)> { let o = self.o; let (mut t0, mut t1, mut ax) = (0.0f64, 1e9f64, 9); for a in 0..3 { let i = 1.0 / d[a]; let (mut p, mut q) = ((lo[a] - o[a]) * i, (hi[a] - o[a]) * i); if p > q { std::mem::swap(&mut p, &mut q); } if p > t0 { t0 = p; ax = a; } t1 = t1.min(q); if t0 > t1 { return None; } } if ax == 9 { return None; } let mut n = [0.0; 3]; n[ax] = -d[ax].signum(); Some((t0, n)) }
     /// Colour of one ray. Only the capsules of `list` are tried.
     #[inline] fn ray(&self, d: V3, list: impl Iterator<Item = usize>) -> V3 { let o = self.o; let mut hit = (1e9, [0.0, 1.0, 0.0], [0.50, 0.55, 0.60]);
         if d[1] < -1e-6 { hit = (-o[1] / d[1], [0.0, 1.0, 0.0], [0.42, 0.40, 0.37]); }
         // A ray starting inside the combined bounds has no entry face.
         if (0..3).all(|i| o[i] >= self.lo[i] && o[i] <= self.hi[i]) || self.slab(d, self.lo, self.hi).is_some() { for w in &self.s.walls { if let Some((t, m)) = self.slab(d, sub(w.lo, [WALL; 3]), add(w.hi, [WALL; 3])) { if t < hit.0 { hit = (t, m, [0.16, 0.30, 0.27]); } } } }
-        for n in list { let c = &self.caps[n]; if let Some((t, m)) = capsule(o, d, c.0, c.1, c.2) { if t < hit.0 { hit = (t, m, c.3); } } }
+        // quick() appends light sources after the opaque scene. A visible
+        // emitter retains its radiance regardless of normal or room light.
+        // Every ray still competes for depth with the body and objects.
+        let mut emissive = false;
+        for n in list {
+            let c = &self.caps[n];
+            if let Some((t,m)) = capsule(o,d,c.0,c.1,c.2) {
+                if t < hit.0 {
+                    hit = (t,m,c.3);
+                    emissive = n >= self.first_lamp;
+                }
+            }
+        }
+        if emissive { return mul(hit.2, 1.0 / SUBRAY as f64); }
         mul(hit.2, 1.0 / SUBRAY as f64 * (0.6 + 0.4 * hit.1[1] + 0.12 * hit.1[0]) * self.s.case.light) }
 }
 /// Colour of each ray, before noise.

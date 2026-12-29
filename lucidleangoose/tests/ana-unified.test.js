@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import '../scripts/garments/figure-node.mjs'
 import { massMotion, momentum } from '../src/engine/ana/studio-motor.js'
 import { readAna } from '../src/engine/ana/anatomy.js'
+import cervical from '../src/engine/characters/muscle-body/cervical.json' with {type:'json'}
 import { grasp } from '../src/engine/ana/grasp.js'
 const { controller } = await import('../src/engine/ana/controller.js')
 
@@ -22,6 +23,7 @@ test('a weighted articulated actor has one mass budget and all joint axes have l
     for (let k=0;k<a[j+2];k++) if (Math.abs(a[a[j+3]+1+2*k])>1e-6) axes.add(a[a[j+3]+2*k])
   }
   assert.equal(axes.size,82)
+  assert.deepEqual(hand.rest[16],cervical.pivot)
   const tilt=128+12*31
   for(const sign of [-1,1])
     assert.ok(Math.abs(a[tilt+(sign===1?3:2)]-sign*40*Math.PI/180*(1-.25*(a[tilt-24]/a[tilt-21])**2))<1e-5)

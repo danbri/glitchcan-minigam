@@ -49,8 +49,19 @@ pub const SPINE: usize = 0; pub const ARM: usize = 3; pub const HAND: usize = 10
 pub const NECK_SIDE: usize = NECK + 2;
 /// Point between the digit pads, in the palm frame (origin at the wrist).
 pub const GRIP: V3 = [-0.011, -0.137, -0.018];
-/// Midpoint of the eyes in the head frame (origin at the neck pivot of runningRig).
-pub const EYES: V3 = [0.088, 0.170, 0.0];
+// Same rest-space skull, a different physical rotation centre. Rebase
+// the local landmarks together so contact, vision and inertia agree.
+#[cfg(feature = "hands")]
+const NECK_SHIFT: V3 = super::paths::HEAD_SHIFT;
+#[cfg(not(feature = "hands"))]
+const NECK_SHIFT: V3 = [0.; 3];
+// Keep the symmetric head mass and contact centres on the fitted
+// sagittal plane. Leaving them on world z=0 creates a false roll moment.
+pub(super) const HEAD_REBASE: V3 = [NECK_SHIFT[0], NECK_SHIFT[1], 0.];
+#[cfg(feature = "hands")]
+pub const EYES: V3 = super::paths::EYE_OFFSET;
+#[cfg(not(feature = "hands"))]
+pub const EYES: V3 = [0.088, 0.170, 0.];
 
 /// One capsule fixed to a body.
 #[derive(Clone, Copy, Debug)] pub struct Cap { pub body: usize, pub a: V3, pub b: V3, pub r: f64, pub zone: usize }
@@ -97,6 +108,16 @@ pub fn ana() -> Model { let mut m = plain(); finish(&mut m, super::people::hand_
 /// Real hands if the feature is on, then the tables of the tree. `force`: muscle force of the hand against a young man.
 pub(super) fn finish(m: &mut Model, force: f64) {
     if REAL {
+        // Rebase after anthropometric scaling, before building the tree.
+        // Inertia is about the centre of mass, on the new midline.
+        let head = &mut m.links[HEAD];
+        head.rest = add(head.rest, NECK_SHIFT);
+        head.at = add(head.at, NECK_SHIFT);
+        head.c = sub(head.c, HEAD_REBASE);
+        for shape in m.caps.iter_mut().chain(m.parts.iter_mut()).filter(|c| c.body == HEAD) {
+            shape.a = sub(shape.a, HEAD_REBASE);
+            shape.b = sub(shape.b, HEAD_REBASE);
+        }
         // Side bend and end-range turn cannot both be fully expressed.
         m.couple.extend([(NECK_SIDE, NECK, 0.25), (NECK_SIDE, NECK + 1, 0.35),
                          (NECK + 1, NECK_SIDE, 0.35)]);

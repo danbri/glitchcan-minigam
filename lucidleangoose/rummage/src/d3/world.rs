@@ -392,36 +392,40 @@ impl Sim {
             for (n, dir) in [c.n, c.t[0], c.t[1]].into_iter().enumerate() { let z = &mut r[n].z; let mut mask: Mask = 0;
                 for (b, sg) in [(c.a, 1.0), (c.b, -1.0)] { if b < NB { let w = Sf { n: cross(at, dir), f: dir }; let mut m = md.mask[b]; mask |= m; while m != 0 { let d = m.trailing_zeros() as usize; m &= m - 1; if d >= on { break; } z[d] += sg * self.kin.s[d].dot(w); } } }
                 down(&mut z[..ND], mask); } }
-        // Impact can load the wrist and palm after the implicit ligament forces were
-        // evaluated. Solve its end-range reactions alongside the contacts,
-        // using the same factorization so the arm and trunk share the load.
-        let mut wrist = Vec::new();
+        // Ground impact can load the neck, wrist and palm after ligament
+        // forces are evaluated. Factor reactions with the contact rows so
+        // the trunk and limbs share the impulse.
+        let mut limits = Vec::new();
         if REAL {
-            for hand in super::hand::HANDS {
-                for j in [hand.bend, hand.midcarpal, hand.side, hand.cup[0], hand.cup[1]] {
-                    if j + 6 >= on { continue; }
-                    let (x, gradient, count) = coupled_excursion(&md, &self.q, j);
-                    let mut z = [0.; NZ];
-                    for &(d, g) in &gradient[..count] { z[d] = g; }
-                    down(&mut z[..ND], Mask::MAX);
-                    let inverse_mass = z[..on].iter().map(|a| a*a).sum::<f64>();
-                    if inverse_mass <= 1e-9 { continue; }
-                    let [lo, hi] = md.pairs[j].lim;
-                    // Never drive the limb back into range. Existing strain
-                    // is relieved by the elastic tissue, not a bias impulse.
-                    wrist.push(JointStop {
-                        z, inverse_mass, lower: (lo-x).min(0.) / DT,
-                        upper: (hi-x).max(0.) / DT, impulse: 0.,
-                    });
-                }
+            let hands = super::hand::HANDS.into_iter().flat_map(|hand|
+                [hand.bend, hand.midcarpal, hand.side, hand.cup[0], hand.cup[1]]);
+            // A fingertip can take the first impact before the palm.
+            // Include flexion, spread and opposition for every digit.
+            let digits = super::hand::HANDS.into_iter().flat_map(|hand|
+                hand.all().into_iter().skip(3));
+            for j in hands.chain(NECK..=NECK_SIDE).chain(digits) {
+                if j + 6 >= on { continue; }
+                let (x, gradient, count) = coupled_excursion(&md, &self.q, j);
+                let mut z = [0.; NZ];
+                for &(d, g) in &gradient[..count] { z[d] = g; }
+                down(&mut z[..ND], Mask::MAX);
+                let inverse_mass = z[..on].iter().map(|a| a*a).sum::<f64>();
+                if inverse_mass <= 1e-9 { continue; }
+                let [lo, hi] = md.pairs[j].lim;
+                // Never drive the limb back into range. Existing strain
+                // is relieved by the elastic tissue, not a bias impulse.
+                limits.push(JointStop {
+                    z, inverse_mass, lower: (lo-x).min(0.) / DT,
+                    upper: (hi-x).max(0.) / DT, impulse: 0.,
+                });
             }
         }
-        self.solve_rows(&mut vel, &mut wrist);
+        self.solve_rows(&mut vel, &mut limits);
         for slot in 0..on { let i=solve_order(slot,on); let mut s = vel[i] * di[i]; for &j in &md.depth[i] { s -= l[i][j] * self.qd[j]; } self.qd[i] = s; }
         for j in 0..NJ { self.q[j] += DT * self.qd[j + 6]; } let v = [self.qd[0], self.qd[1], self.qd[2]]; self.x = add(self.x, mul(v, DT)); self.quat = qturn(self.quat, mul([self.qd[3], self.qd[4], self.qd[5]], DT)); self.steps += 1; self.ext = [0.0; 3];
     }
     fn solve(&mut self, _body: bool) { self.rows.clear(); for _ in 0..self.contacts.len() { self.rows.push([Row { z: [0.0; NZ], a: 0.0 }; 3]); } let mut vel = [0.0; NZ]; self.solve_rows(&mut vel, &mut []); }
-    fn solve_rows(&mut self, vel: &mut [f64; NZ], wrist: &mut [JointStop]) {
+    fn solve_rows(&mut self, vel: &mut [f64; NZ], limits: &mut [JointStop]) {
         let on = self.on();
         // Loose objects: six scaled velocities each, free motion keeps the angular momentum.
         let awake = if self.asleep { 0 } else { self.objs.len() };
@@ -439,7 +443,7 @@ impl Sim {
             let cap = c.mu * c.lam[0]; if cap == 0.0 && c.lam[1] == 0.0 && c.lam[2] == 0.0 { continue; }
             let a = r[1].a.max(r[2].a); let (o1, o2) = (c.lam[1], c.lam[2]); let (mut x, mut y) = (o1 - dz(vel, &r[1].z) / a, o2 - dz(vel, &r[2].z) / a); let l = sqrt(x * x + y * y); if l > cap { x *= cap / l; y *= cap / l; }
             c.lam[1] = x; c.lam[2] = y; ax(vel, &r[1].z, x - o1); ax(vel, &r[2].z, y - o2); }
-            for row in wrist.iter_mut() {
+            for row in limits.iter_mut() {
                 let free = dz(vel, &row.z) - row.inverse_mass * row.impulse;
                 let next = (free.clamp(row.lower, row.upper) - free) / row.inverse_mass;
                 if next != row.impulse { ax(vel, &row.z, next - row.impulse); }
@@ -539,6 +543,32 @@ mod contact_tests {
                     pose[i-6] += 1e-6;
                     assert!(((hi-lo)/2e-6-g).abs() < 1e-7, "axis {axis}, component {i}");
                 }
+            }
+        }
+    }
+
+    #[cfg(feature = "hands")]
+    #[test]
+    fn a_neck_impact_loads_the_trunk_and_releases() {
+        for j in NECK..=NECK_SIDE {
+            for sign in [-1., 1.] {
+                let mut s = standing(person(&CAST[0]).into(), 1.);
+                s.x[1] += 3.;
+                s.q.fill(0.);
+                s.qd.fill(0.);
+                let end = s.model.pairs[j].lim[usize::from(sign > 0.)];
+                let start = end - sign * 0.001;
+                s.q[j] = start;
+                s.qd[j+6] = sign * 50.;
+                s.kin();
+                s.step(&[0.; NM], &[0.; NJ]);
+                assert!((s.q[j]-end).abs() < 5e-5, "axis {j}, {} vs {end}", s.q[j]);
+                assert!((s.q[j]-start-DT*s.qd[j+6]).abs() < 1e-10);
+                assert!(s.qd[6..9].iter().any(|v| v.abs() > 0.01));
+                for _ in 0..8 { s.step(&[0.; NM], &[0.; NJ]); }
+                assert!(sign*s.qd[j+6] < 0., "axis {j} stayed loaded");
+                for _ in 0..8 { s.step(&[0.; NM], &[0.; NJ]); }
+                assert!(sign*(s.q[j]-end) < -0.003, "axis {j} did not clear the limit");
             }
         }
     }

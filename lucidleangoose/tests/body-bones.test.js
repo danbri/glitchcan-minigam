@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
+import cervical from '../src/engine/characters/muscle-body/cervical.json' with { type:'json' }
 import { boneIndex, carry, layerRig } from '../src/engine/characters/layer-rig.js'
 
 const b = gunzipSync(readFileSync(new URL('../public/characters/ana-body-bones.bin', import.meta.url))), head = JSON.parse(b.subarray(8, 8 + b.readUInt32LE(4)))
@@ -72,10 +73,14 @@ test('the head SDF counts from the atlas down to the body SDF at T1', () => {
 })
 
 test('turns engage C1/C2 in both directions and keep the upper pivot registered', () => {
-  const {atlas,disc}=head.rest, move=layerRig(head.rest,rest)
+  const {atlas,disc}=head.rest
+  const joints=rest.slice()
+  joints[16]=cervical.pivot
+  const move=layerRig(head.rest,joints)
+  cervical.pivot.forEach((x,k)=>assert.ok(Math.abs(x-disc.slice(17).reduce((s,p)=>s+p[k]/6,0))<1e-9))
   const distance=(m,a,b,p)=>Math.hypot(...carry(m,a,p).map((v,i)=>v-carry(m,b,p)[i]))
   for(const angle of [Math.PI/4,-Math.PI/4]){
-    const m=still(), c=Math.cos(angle), s=Math.sin(angle), [x,,z]=rest[16]
+    const m=still(), c=Math.cos(angle), s=Math.sin(angle), [x,,z]=joints[16]
     m.set([c,0,s,x-c*x-s*z,0,1,0,0,-s,0,c,z+s*x-c*z],16*12)
     const out=move(m), atlasRow=boneIndex('neck 1'), axisRow=boneIndex('neck 2')
     assert.ok(distance(out,atlasRow,axisRow,atlas)<1e-6)
@@ -90,7 +95,7 @@ test('turns engage C1/C2 in both directions and keep the upper pivot registered'
     }
     // The reference rig is slightly asymmetric. Bound both turns and
     // reject concentrating the remaining closure error in any one disc.
-    assert.ok(Math.max(...gaps)<.0026)
+    assert.ok(Math.max(...gaps)<.00045)
     assert.ok(Math.max(...gaps)-Math.min(...gaps)<1e-6)
   }
 })

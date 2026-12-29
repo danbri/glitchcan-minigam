@@ -1,6 +1,7 @@
 // One right-side description. Sites are owned by the bone field in osteology.js.
 // Peaks (N), via points (mm) and fascicle length estimates (mm) are starting
 // values for fitting. The anatomical names identify muscles, not training data.
+import cervical from './cervical.json' with { type: 'json' }
 import { bones, skeleton, attachment } from './osteology.js'
 import { LINK, HINGES } from './model.js'
 import { sub, mul, dot, cross, len, mv, turn, clamp } from './vec.js'
@@ -112,7 +113,12 @@ function section(model, from, to, radius) {
 // model gives both heads a common effective radius, largest at 90 degrees.
 // The 6 mm maximum and 55% extension factor are estimates.
 export function articulatedPaths(model) {
-  return musclePaths(model, skeleton, true)
+  // Express the fitted points in the pivot frame also used by the
+  // hands-enabled Rust body and its per-actor WebGPU link table.
+  const links = model.links.slice()
+  links[LINK.head] = { ...links[LINK.head], rest: cervical.pivot,
+    at: sub(cervical.pivot, links[LINK.chest].rest) }
+  return musclePaths({ ...model, links }, skeleton, true)
 }
 
 export function musclePaths(model, doc = skeleton, articulated = false) {
@@ -126,9 +132,18 @@ export function musclePaths(model, doc = skeleton, articulated = false) {
     return (side === 1 && !articulated ? routes.concat(hand) : routes).map(([name, peak, fibre, ...ends]) => {
       const points = ends.map(e => {
         const { id = 'guide', link, at, piece } = typeof e === 'string' ? sites[e] : e
+        if (articulated && piece && Object.hasOwn(cervical.sites[0], id)) {
+          const body = mirrored(link, side)
+          const site = cervical.sites[side === 1 ? 0 : 1][id]
+          return { id, body, at: sub(site, model.links[body].rest) }
+        }
         const [x, y, z] = piece ? attachment(piece, at) : at
         return { id, deviation: e.deviation, body: mirrored(link, side), at: [x / 1000, y / 1000, side * z / 1000] }
       })
+      if (articulated && ends[1] === 'mastoid') {
+        const guide = cervical.sites[side === 1 ? 0 : 1].guide
+        points.splice(1, 0, { id: 'cervical guide', body: LINK.chest, at: sub(guide, model.links[LINK.chest].rest) })
+      }
       const segments = points.slice(1).map((to, i) => section(model, points[i], to,
         to.id === 'tibialTuberosity' ? radius : to.id === 'olecranon' ? 21 : 0))
       if (articulated) for (const seg of segments) {

@@ -4,9 +4,38 @@ Training is stopped at the owner's request. GitHub run 52479295560 was cancelled
 
 [Moving shoulders](#moving-shoulders) · [Two wrist centres](#two-wrist-centres) · [Opening the thumb](#opening-the-thumb) · [Anatomical fidelity](#anatomical-fidelity) · [Acceleration and measured gait](#acceleration-and-measured-gait) · [Foot pressure and recovery steps](#foot-pressure-and-recovery-steps) · [Earlier bilateral hand views](#paired-views-from-22aebf301) · [Weight transfer results](#weight-transfer-trial) · [Earlier neck and gait baseline](#three-axis-neck-trial-ffee803b)
 
+## Neck impacts
+
+The [cervical fit](ana-fields.md) supplies the physical head pivot and the paired sternocleidomastoid and splenius capitis routes. The former estimated mastoid and occipital attachments lay below the skull field. Fitting a straight line from sternum to mastoid also gave poor leverage. The anterior routes now pass through a chest-fixed point inside the neck and then pull on the skull. All four actuators enter the same tension and work calculation as the other muscle paths. The controller weights are unchanged.
+
+Head mass and collision centres move laterally to the fitted sagittal plane. The fit preserves their forward and vertical coordinates at rest. Keeping the old lateral centre would add about 0.57 N·m of roll torque from gravity. The reference tests check world and body-relative head mass velocities against finite differences, and check all four moment arms about each neck axis. The reference camera and face wind sample use the model eye landmark. Visible exercise lamps emit light even in darkness, with depth testing against the body and room.
+
+The passive limits for flexion, axial rotation and side bend now share the articulated impulse solve with ground contact and both wrists. Each row uses the gradient of its coupled range and permits zero rate under pre-existing strain. Elastic tissue can unload the joint. There is no target pose, stored pose correction or direct velocity write after integration.
+
+The two test controllers have different behaviour. The task-specific CPU Dance replay with a size 24 shove at 0.5 seconds fell on frame 195 with the former body. The revised replay stayed upright for six seconds. Its maximum head tilt relative to the chest fell from 59.0° to 43.1°. This result applies only to that replay.
+
+Run `node scripts/ana-motor-webgpu.mjs --cervical` to drive the unified controller on four simultaneous actors for 1,440 ticks. The test reads the three display frames at 60 Hz and measures relative head tilt, change of head direction, coupled joint limits and disagreement at each disc centre. It verifies that the GPU owns all 240 Hz steps. An optional `--prior path/to/controller.wasm` compares two body tables using the current shaders. The earlier figures here came from a separate run with the previous shader and body on master at eb5393182. The shove is size 24 along [-1, 0.5] at tick 120.
+
+| SwiftShader trial | Prior gap mm | New gap mm | Peak tilt | Largest axis excess | First fall, prior → new tick |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Balance | 0.620 | 0.006 | 3.75° | 0° | Neither |
+| Dance | 0.683 | 0.077 | 3.09° | 0° | Neither |
+| Balance with shove | 11.514 | 1.818 | 67.42° | 0.010° | 668 → 656 |
+| Dance with shove | 12.210 | 1.974 | 70.37° | 0.151° | 476 → 476 |
+
+The concerted rotations can produce a large head tilt within individual axis limits. These are sampled errors for a reduced neck. The gaps measure registration, with no measurement of disc compression or injury risk. Balance fell 50 ms earlier in this one forced trial. No recovery improvement is established for the unified GPU controller.
+
+## Contact at the fingers
+
+A rightward 70 N·s reference shove delivered at one second exposed an impact failure in the fingers. At tick 193 after the shove, joints 61 and 57 reached 222 and 190 rad/s. The solver failed its finite-state guard two ticks later. Both hands now provide all 40 digit axes to the same impulse solve as the wrist, palm and neck. The GPU prepares the 53 rows in strides of 16 lanes. Each row uses the full articulated inverse mass. A stop can resist further motion at its limit. It cannot command a grasp or straighten an unloaded finger.
+
+The reference solver now completes 5.6 seconds in all four forced falls at 70 N·s sideways or 90 N·s fore and aft. The fall check records whether a fall occurred during the replay because the final recovery status can be “Trying to stand”. The wardrobe test samples forward reach, Dance and these four falls for open seams and penetration. A second test changes the neck pivot to force wardrobe refitting and compares every draw index to the fitted cache. The old fallback restored retired head triangles when the SDF arms were bound.
+
+The expanded `--stops` check starts 106 WebGPU actors in free flight near the two ends of each of 53 axes. Forty reached the tested end in the first tick. Twelve wrist and palm impacts cleared the limit within eight more ticks. The six neck impacts cleared their moving limits within 16 more ticks, and 11 finger impacts per hand had released at tick 24 after the initial impact. The remaining 66 trials stayed short of the end. These are controlled impacts, separate from whole-body falls.
+
 ## Impact loads at the wrist and palm
 
-Both solvers now put ten passive end-range constraints into the same iterative solve as ground contact and friction. Each side has radiocarpal flexion, midcarpal flexion, wrist deviation and two metacarpal cupping axes. The elastic tissue still acts before impact. It could not anticipate a ground impulse arriving later in that tick.
+Both solvers put ten passive hand and wrist constraints into the same iterative solve as ground contact and friction. Each side has radiocarpal flexion, midcarpal flexion, wrist deviation and two metacarpal cupping axes. The elastic tissue still acts before impact. It could not anticipate a ground impulse arriving later in that tick.
 
 For coupled excursion x, the permitted rate interval is [min(0, lo − x), max(0, hi − x)] / dt. Zero always lies inside. The impulse opposes motion past a stop and releases as the joint unloads. The reaction uses the excursion gradient and the factored mass matrix, including the shoulder and torso. It neither counts as external support nor sets a pose. Muscle recruitment remains the only source of voluntary motion.
 
@@ -19,7 +48,7 @@ The original running fall took the right wrist 0.1504 rad beyond its deviation l
 
 The deviation envelope changes as the wrist flexes during a tick. The linearized solve leaves a small residual. The backward recovery cue reduces requested trunk curl during the rock and places the hands closer to the hips when loading the feet. In the reference trial she reached supported sitting, with head height 0.495 m at ten seconds. She did not stand. The running trial still ended on the ground. Neither trial establishes a safe landing, a reliable gait or general recovery.
 
-The Chromium SwiftShader check `node scripts/ana-motor-webgpu.mjs --stops` ran 20 actors in one batch, one for each direction on each tested axis. Twelve reached their stops and all twelve released within eight more ticks. The largest single-axis excess was 1.46 × 10⁻⁸ rad. This is an artificial free-flight test of the constraint equations. It does not exercise the complete fall.
+The original Chromium SwiftShader check `node scripts/ana-motor-webgpu.mjs --stops` ran 20 actors in one batch, one for each direction on each tested axis. Twelve reached their stops and all twelve released within eight more ticks. The largest single-axis excess was 1.46 × 10⁻⁸ rad. This is an artificial free-flight test of the constraint equations. It does not exercise the complete fall.
 
 ## Anatomical fidelity
 

@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { poser, POSES } from './layers/body-poses.mjs'
 import { NM, boneIndex, carry, layerRig } from '../src/engine/characters/layer-rig.js'
+import cervical from '../src/engine/characters/muscle-body/cervical.json' with { type:'json' }
 import info from '../src/engine/ana/bone-rig.json' with { type:'json' }
 
 const packed=gunzipSync(readFileSync(new URL('../public/characters/ana-body-bones.bin',import.meta.url)))
@@ -15,6 +16,7 @@ const head=['skin','bones'].flatMap(part=>{
 })
 const folder=fileURLToPath(new URL('../src/engine/characters/',import.meta.url))
 const {rest}=JSON.parse(readFileSync(new URL('layers/ana-poses.json',import.meta.url)))
+rest[16]=cervical.pivot
 const pose=poser(info,rest)
 const cases={standing:{}, ...POSES, reach:{upper:[-121,0,0],fore:[0,81,32],'fore/1':[0,-75,5],head:[5,38,-12]},
   turn:{pelvis:[0,-151,0],head:[22,20,25]}, side:{pelvis:[112,0,0]}, roll:{pelvis:[0,0,169]}}
@@ -28,11 +30,13 @@ if(process.argv.includes('--motion')){
   for(const [name,shove] of [['dance',false],['dance',true],['push',true]]){
     const run=shove?name+'-shove':name
     const actor=await (await import('../src/engine/ana/'+name+'.js'))[name](who)
+    if(actor.rest[16].some((v,k)=>Math.abs(v-cervical.pivot[k])>1e-7))throw Error('Stale controller neck pivot')
     const inside=layerRig(info,actor.rest)
     let worst,peak=-1,atlas=0
     for(let i=0;i<180;i++){
       if(i===30&&shove)actor.push(24,[-1,.5])
       actor.advance(1/60)
+      if(actor.fallen)throw Error('Early fall in '+run+' frame '+i)
       const input=figure.matrices(actor.links,actor.rest,actor.fingers,true)
       const m=inside(input)
       const gap=(p,row)=>1000*Math.hypot(...carry(m,row,p).map((v,k)=>v-carry(m,row+1,p)[k]))
@@ -45,7 +49,7 @@ if(process.argv.includes('--motion')){
     }
     actor.close?.()
     console.log(run,{atlasMm:atlas,discMm:peak,worst:worst[0]})
-    if(!(atlas<.001&&peak<(shove?7:1.5)))throw Error('Cervical registration regression in '+run)
+    if(!(atlas<.001&&peak<(shove?1.6:.2)))throw Error('Cervical registration regression in '+run)
     frames.push(worst)
   }
 }
