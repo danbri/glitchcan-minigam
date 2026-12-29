@@ -1,7 +1,67 @@
 import { handMotionWGSL } from './hand-gpu.js'
+// Observations only. The command to speed up is independent of the
+// sequence of supports, flight intervals and landings measured here.
+// Time and distances use the dimensionless body scale of the solver.
+export const gaitWGSL = /* wgsl */ `
+struct Gait {
+ mode:f32, candidate:f32, held:f32, stance:f32,
+ age:f32, startX:f32, air:f32, longest:f32,
+ consecutive:f32, best:f32, landings:f32, speed:f32,
+}
+fn observeGait(prev:Gait, mode:f32, upright:bool, comX:f32, load:vec2f)->Gait{
+ var g=prev;
+ if(mode!=g.mode){g=Gait();g.mode=mode;}
+ if(!upright){
+   g.stance=0.;g.candidate=0.;g.held=0.;g.air=0.;g.longest=0.;g.consecutive=0.;g.speed=0.;
+   return g;
+ }
+ g.age+=1.;
+ if(g.age>180.){g.stance=0.;g.consecutive=0.;g.speed=0.;}
+ // Both feet carry less than 0.1% body weight combined. One noisy
+ // contact tick cannot qualify as a flight or a supported landing.
+ if(min(load.x,load.y)>.05){g.longest=0.;g.consecutive=0.;}
+ g.air=select(0.,g.air+1.,load.x+load.y<.001);
+ g.longest=max(g.longest,g.air);
+ let one=max(load.x,load.y)>.25 && min(load.x,load.y)<.05;
+ let side=select(0.,select(1.,2.,load.y>load.x),one);
+ g.held=select(1.,g.held+1.,side==g.candidate);
+ g.candidate=side;
+ if(g.held==6. && side!=0. && (side!=g.stance || g.longest>=4.)){
+   let alternating=g.stance!=0. && side!=g.stance;
+   let travel=comX-g.startX;
+   let forward=alternating && g.age>=24. && travel>.08;
+   if(forward){g.landings+=1.;}
+   g.speed=select(0.,240.*travel/max(1.,g.age),forward);
+   let aerial=forward && g.longest>=4. && g.age<=144. && g.speed>.5;
+   g.consecutive=select(0.,g.consecutive+1.,aerial);
+   g.best=max(g.best,g.consecutive);
+   g.stance=side;g.startX=comX;g.age=0.;g.longest=0.;
+ }
+ return g;
+}
+`
+
 // Contact impulses in mass-scaled generalized velocity space. A single
 // deterministic sweep order is shared across bodies and hardware.
 export const contactWGSL = /* wgsl */ `
+${gaitWGSL}
+fn measureStride(x:f32,kg:f32){
+ let a=gaitBase;
+ var g=Gait();
+ if(p(3)>1.){
+   g=Gait(p(a),p(a+1),p(a+2),p(a+3),p(a+4),p(a+5),p(a+6),p(a+7),p(a+8),p(a+9),p(a+10),p(a+11));
+ }
+ let weight=kg*9.81;
+ let upright=p(1)-p(15)>.72 && parts[1].r[1].y>.75 && p(25)<.03*weight;
+ g=observeGait(g,p(17),upright,x,vec2f(p(23),p(24))/weight);
+ save3(a,vec3f(g.mode,g.candidate,g.held));
+ save3(a+3,vec3f(g.stance,g.age,g.startX));
+ save3(a+6,vec3f(g.air,g.longest,g.consecutive));
+ save3(a+9,vec3f(g.best,g.landings,g.speed));
+ // Unused words in the existing display report. No extra map or copy.
+ write3(1987,vec3f(g.consecutive,g.best,g.landings));
+ write(1990,g.speed*m(0)/m(2));
+}
 override compactContacts:bool = false;
 fn ground(x:f32)->vec4f{
  let s=clamp(x/.16,0.,99.);let k=min(98u,u32(s));let dy=p(groundBase+1+k)-p(groundBase+k);
@@ -208,6 +268,7 @@ fn transport(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index)
    write3(1960,pv(0)+r);write3(1963,work[id].linear/kg);
    save(31,f32(work[id].fault));write(1970,f32(work[id].fault));write(1971,p(22));
    let len=m(0);let mass=m(1);let time=m(2);
+   measureStride(p(0)+r.x,kg);
    write(1972,kg*mass);write3(1973,(pv(0)+r)*len);
    write3(1976,work[id].linear*(mass*len/time));
    write3(1979,work[id].angular*(mass*len*len/time));

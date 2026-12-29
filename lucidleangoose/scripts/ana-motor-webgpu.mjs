@@ -92,9 +92,49 @@ try {
     }
     // Force the overflow path in parity mode and compare against a
     // complete download. The normal trial uses the studio defaults.
-    const batch = await motorBatch(device, 14, {audit:parity && compare, contactRows:parity?2:undefined})
+    const batch = await motorBatch(device, 15, {audit:parity && compare, contactRows:parity?2:undefined})
     const module = await WebAssembly.compileStreaming(fetch('./controller.wasm'))
     if (mechanics) {
+      // Exercise the same landing detector with known force histories.
+      // This fixture has no access to the motor or mechanical state.
+      const {gaitWGSL}=await import('./contacts-gpu.js')
+      const cases=device.createShaderModule({code:gaitWGSL+`
+        @group(0) @binding(0) var<storage,read_write> streaks:array<f32>;
+        @compute @workgroup_size(1)
+        fn test(@builtin(global_invocation_id) id:vec3u){
+          var g=Gait();
+          for(var i=0u;i<280;i++){
+            let step=i/70;
+            let phase=i%70;
+            let left=step%2==1 && id.x!=1;
+            let loaded=select(vec2f(.9,0.),vec2f(0.,.9),left);
+            var feet=select(loaded,vec2f(0.),phase>=56);
+            if(id.x==2 && phase>=56){feet=vec2f(.5,.5);}
+            if(id.x==3 && phase>=56 && phase<68){feet=loaded;}
+            let x=select(.006*f32(i),0.,id.x==4);
+            let mode=select(3.,12.,id.x==6 && step>=2);
+            g=observeGait(g,mode,id.x!=5 || phase<60,x,feet);
+          }
+          streaks[id.x]=g.best;
+        }`})
+      const pipeline=await device.createComputePipelineAsync({layout:'auto',compute:{module:cases,entryPoint:'test'}})
+      const output=device.createBuffer({size:28,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC})
+      const status=device.createBuffer({size:28,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
+      const enc=device.createCommandEncoder(), pass=enc.beginComputePass()
+      pass.setPipeline(pipeline)
+      pass.setBindGroup(0,device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:output}}]}))
+      pass.dispatchWorkgroups(7)
+      pass.end()
+      enc.copyBufferToBuffer(output,0,status,0,28)
+      device.queue.submit([enc.finish()])
+      await status.mapAsync(GPUMapMode.READ)
+      const streaks=Array.from(new Float32Array(status.getMappedRange()))
+      status.unmap()
+      output.destroy()
+      status.destroy()
+      // Alternating flight, hopping, walking, transient unloading,
+      // jumping in place, falling, and a change of intent.
+      if(streaks.join()!=='3,0,0,0,0,0,1') throw Error('Gait classification '+streaks)
       const build=(boot=0,air=false)=>{
         const w=new WebAssembly.Instance(module,{}).exports
         w.ana_who(0)
@@ -153,8 +193,10 @@ try {
       }
       const single=build(), grouped=build()
       for(const a of [single,grouped]) a.w.ana_push(12,-7)
-      for(let i=0;i<32;i++) await batch.step([single])
-      for(let i=0;i<4;i++) await batch.step([grouped],8)
+      let serialState, batchState
+      for(let i=0;i<32;i++) serialState=await batch.step([single])
+      for(let i=0;i<4;i++) batchState=await batch.step([grouped],8)
+      if(JSON.stringify(serialState)!==JSON.stringify(batchState)) throw Error('Substeps changed motor report')
       const lag=await skin.compare(single,grouped)
       const a=pose(single), b=pose(grouped)
       if(a[3]!==32 || !a.every((v,i)=>v===b[i]) || !single.drives.every((v,i)=>v===grouped.drives[i]))
@@ -292,7 +334,7 @@ try {
       }
       if(faults.length) throw Error(faults.join(' / '))
       batch.close()
-      return {mechanics:true,maxima,spin,tilt,angles,sample,lag,shapes,variation,frames}
+      return {mechanics:true,streaks,maxima,spin,tilt,angles,sample,lag,shapes,variation,frames}
     }
     if (parity) {
       const reference=await (await import('./serial.js')).motorBatch(device,12,{contactRows:126})
@@ -342,7 +384,7 @@ try {
       reference.close()
       return {comparisons,samples,pressure,transfers:batch.transfers,maxima,device:adapter.info.architecture}
     }
-    const actors = ['balance','walk','trail','sprint','rise','dance','box','hands','chair','balance','chair','dance','sprint','sprint'].map((mode,i) => {
+    const actors = ['balance','walk','trail','sprint','rise','dance','box','hands','chair','balance','chair','dance','sprint','sprint','run'].map((mode,i) => {
       const w = new WebAssembly.Instance(module, {}).exports
       w.ana_who(i===9 ? 2 : 0); w.ana_body(2); if (!w.gpu_stand(i===9 ? .96 : 1, i===10 ? 3 : 0, 0)) throw Error('Boot initialisation failed')
       if (i===2||i===3) w.trail_start(3000021)
@@ -372,7 +414,14 @@ try {
         s.max=Math.max(s.max,...path.subarray(72,144))
         s.min=Math.min(s.min,a[5])
         if(tick===0) s.startX=a[4]
-        if(result[i].runStarted && !s.runTick) s.runTick=tick+1
+        if(result[i].runRequested && !s.runTick) s.runTick=tick+1
+        if(result[i].aerialSteps>=2 && !s.runningTick) s.runningTick=tick+1
+        s.bestAerialSteps=result[i].bestAerialSteps
+        s.forwardLandings=result[i].forwardLandings
+        // A stricter posture threshold excludes most of the forward
+        // displacement of the pelvis during a fall.
+        if(!s.fall && !a[1] && a[5]>.85 && a[23]>.85)
+          s.uprightX=Math.max(s.uprightX??0,a[4]-s.startX)
         if(!s.fall && a[1]) s.fallTick=tick+1
         if(!s.fall && !a[1]) {s.beforeFallX=a[4]-s.startX; s.loadedBeforeFall=result[i].steps}
         s.fall ||= !!a[1]
@@ -434,9 +483,9 @@ try {
     assert.ok(Math.abs(states[10].mass-states[8].mass-3)<2e-5)
     assert.ok(Math.abs(states[0].mass-states[9].mass)>1)
     // A contact after toppling or a shuffle in place cannot pass.
-    for(const i of [1,2,3,12,13]) {
+    for(const i of [1,2,3,12,13,14]) {
       const s=states[i]
-      if(i===3 || i>=12) assert.ok(s.runTick>700 && s.runTick<(s.fallTick ?? 1920))
+      if(i===3 || i>=12) assert.ok(s.runTick>(i===14?143:700) && s.runTick<(s.fallTick ?? 1920))
       assert.ok(s.loadedBeforeFall>=4 && s.beforeFallX>.12 && (s.fallTick ?? 1920)>840,
         'Insufficient steps, travel or time to first fall for actor '+i)
     }

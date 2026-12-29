@@ -5,7 +5,7 @@ import { reliefBase } from './hand-gpu.js'
 // Keep the packed sections aligned with gpu_anatomy.rs and motor_frame.rs.
 export const jointCount = 72, fibres = 128 + 12*jointCount
 export const hill = fibres + 5*140 + 2*512, terrain = 32 + 2*jointCount + 140
-export const modelWords = 16384, poseWords = reliefBase + 128, frameWords = hill + 192, ledgerWords = 49*24
+export const modelWords = 16384, poseWords = reliefBase + 144, frameWords = hill + 192, ledgerWords = 49*24
 const linkBase = 192, hingeBase = linkBase + 24*49, routeBase = hingeBase + 12*jointCount
 export const tendonBase = routeBase + 32*72
 if (terrain + 100 > 416 || tendonBase + 48*68 > 7808) throw Error('Overlapping anatomy fields')
@@ -13,6 +13,7 @@ export const anatomyWGSL = /* wgsl */ `
 // Persistent plantar centres after the two 9-word palm histories.
 // No extra CPU download. A tick-zero actor has no prior contact.
 const soleBase=${reliefBase+96+18}u;
+const gaitBase=${poseWords-16}u;
 const nj=${jointCount}u;
 const nd=nj+6u;
 const driveBase=${fibres}u;

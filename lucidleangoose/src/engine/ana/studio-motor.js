@@ -67,6 +67,7 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
   function change(task) {
     intent++
     name = task
+    info = {}
     elapsed = 0
     hill()
   }
@@ -119,6 +120,10 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
     get name() { return name },
     get fallen() { return !!sample()[1] },
     get recovery() { return info.recovery },
+    get gait() {
+      const { runRequested, aerialSteps, bestAerialSteps, forwardLandings, stepSpeed } = info
+      return { runRequested, aerialSteps, bestAerialSteps, forwardLandings, stepSpeed }
+    },
     get links() { return hand.links(sample()) },
     get network() { return hand.network(sample()) },
     get fingers() { return hand.fingers(sample()) },
@@ -144,8 +149,10 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
         const s = this.momentum
         return s.mass.toFixed(1) + ' kg · Iᵧ ' + s.verticalInertia.toFixed(2) + ' kg·m² · Lᵧ ' + s.angular[1].toFixed(2) + ' kg·m²/s'
       }
+      const speedTrial = mode() === 'sprint' || mode() === 'run'
+      const pace = info.aerialSteps >= 2 ? 'Running' : info.runRequested ? 'Run attempt' : 'Preparing to run'
       const label = this.fallen ? (recover && mode() !== 'fall' ? 'Recovery attempt' : 'Down') :
-        ({face:mood, hands:'Hands', dance:'Dance'})[name] ?? drills[kind]
+        speedTrial ? pace : ({face:mood, hands:'Hands', dance:'Dance'})[name] ?? drills[kind]
       return 'GPU · ' + label + (terrain ? ' · ' + (w.trail_read(2)*Math.sqrt(who.len)).toFixed(2) + ' m/s' : '')
     },
     actions: [

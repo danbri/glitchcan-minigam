@@ -5,7 +5,6 @@ import { mechanicsWGSL } from './mechanics-gpu.js'
 import { jointCount, fibres, hill, terrain, modelWords, poseWords, frameWords, ledgerWords } from './anatomy-gpu.js'
 import walk from './walk.json' with { type: 'json' }
 import trail from './trail.json' with { type: 'json' }
-import sprint from './sprint.json' with { type: 'json' }
 import sports from './sports.json' with { type: 'json' }
 import rise from './rise.json' with { type: 'json' }
 import hands from './hand-table.json' with { type: 'json' }
@@ -27,9 +26,6 @@ const dt=1./240.;
 const pi=3.14159265;
 const walk=${policy(walk)};
 const trail=${policy(trail)};
-const sprint=${policy(sprint)};
-const run=${policy(sports.run)};
-const brake=${policy(sports.brake)};
 const guard=${policy(sports.fall)};
 const punch=${policy(sports.box)};
 const residual=${policy(rise)};
@@ -73,14 +69,14 @@ fn pressure(c:vec2f,swing:bool,leg:u32)->vec3f{
 
 // Memory in out[140..] belongs to this actor. A contact ends a swing
 // only after unloading. The desired foot path changes effort, never pose.
-fn legs(mode:u32,t:f32,bend:f32,shift:f32){
+fn legs(mode:u32,t:f32,bend:f32,shift:f32,pace:f32){
  let hip=vec(0);let com=vec(4);let v=vec(8);
  let mid=(foot(0).xz+foot(1).xz)*.5+vec2f(.045,0.);
  let h=max(.5,com.y-min(foot(0).y,foot(1).y)+.082);
  let xi=com.xz+v.xz*sqrt(h/9.81);
  let up=vec(16);let om=vec(12);let mass=x(31);
  let terrain=mode==2;
- let go=mode==1 || (terrain && t<9.) || (mode==3 && out[160]==0.);
+ let go=mode==1 || (terrain && t<9.) || mode==3 || mode==12;
  let u=select(0.,smoothstep(3.,4.,t)*clamp((9.-t)*2.,0.,1.),terrain);
  var phase=u32(out[141]);var n=u32(out[142]);
  var clock=out[143]+dt;
@@ -99,18 +95,18 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32){
      n=select(free,select(1u,0u,outside.y>0.),lateral);
    }
    phase=1;clock=0.;out[142]=f32(n);out[145]=f32(1-n);
-   out[144]=t+max(.75,mix(walk[2],trail[1],u));
+   out[144]=t+mix(max(.75,mix(walk[2],trail[1],u)),.31,pace);
  }
  let side=signOf(n);let stance=foot(1-n);let f=foot(n);
  if(phase==1){
    let inner=(xi.y-stance.z)*side;
-   if(slipping || (inner<.051 && inner>-.026 && abs(xi.x-stance.x-.045)<.085)){
-     phase=2;out[146]=clamp(.42-clock,.24,.36);clock=0.;
+   if(slipping || (inner<.051 && inner>-.026 && abs(xi.x-stance.x-.045)<.085+.06*pace)){
+     phase=2;out[146]=mix(clamp(.42-clock,.24,.36),.24,pace);clock=0.;
      out[147]=f.x;out[148]=f.y;out[149]=f.z;
      // Do not place the next support far ahead of a slowing COM.
-     let reach=xi.x-stance.x-.045+.25*v.x;
-     let forward=clamp(min(reach,mix(walk[0],trail[0],u)+walk[11]*v.x),.025,.20);
-     let width=mix(walk[1],trail[4],u)-side*.1*clamp(com.z,-.1,.1);
+     let reach=xi.x-stance.x-.045+.25*v.x+.04*pace;
+     let forward=clamp(min(reach,mix(walk[0],trail[0],u)+walk[11]*v.x+.13*pace),.025,.20+.08*pace);
+     let width=mix(walk[1],trail[4],u)-.028*pace-side*.1*clamp(com.z,-.1,.1);
      var dest=stance.xz+vec2f(forward,side*width);
      if(slipping){
        var catchAt=capture+1.6*outside;
@@ -162,10 +158,8 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32){
    // falling away from the intended landing before the foot clears.
    aim.y=mix(aim.y,mid.y,.25);
  }
- // Transfer from double support before accelerating the swing.
- // The change in desired pressure is realised through the stance muscles.
- if(mode==3 && out[160]>0.){
-   aim.x+=.08*(1.-smoothstep(.25,.6,(x(3)-out[160])*dt));
+ if(pace>0.){
+   aim.x+=pace*clamp(.09-.11*v.x,-.04,.09);
  }
  let cop=pressure(xi+select(1.3,mix(walk[4],trail[5],u),go)*(xi-aim),swing,n);
  var tall=.95+x(23);
@@ -181,14 +175,22 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32){
  var mw=82.71*vec3f(-up.z,-x(15),up.x)-35.13*om;
  if(swing){
    let a=min(1.,clock/duration);
-   let c=max(0.,(a-.25)/.75);let span=.75*duration;
+   // Keep normal walking on its original time base. Only shorten
+   // the transfer delay once the feet have accepted the cue.
+   var c=max(0.,(a-.25)/.75);var span=.75*duration;
+   if(pace>0.){
+     let delay=.25-.14*pace;
+     c=max(0.,(a-delay)/(1.-delay));span=(1.-delay)*duration;
+   }
    let s=c*c*c*(10.-15.*c+6.*c*c);
    let ds=30.*c*c*(1.-c)*(1.-c)/span;
    let dds=60.*c*(1.-c)*(1.-2.*c)/(span*span);
    let start=vec3f(out[147],out[148],out[149]);
-   let way=vec3f(out[150],.082+surface(out[150]),out[151])-start;
+   // Blend the final 2 cm of set-down into the swing velocity
+   // and acceleration as cadence rises, keeping the same endpoint.
+   let way=vec3f(out[150],.082+surface(out[150])-.02*pace,out[151])-start;
    let lift=mix(walk[3],trail[3],u);
-   let p=start+s*way+vec3f(0.,lift*sin(pi*a)-.02*s-.5*max(0.,clock-duration),0.);
+   let p=start+s*way+vec3f(0.,lift*sin(pi*a)-.02*(1.-pace)*s-.5*max(0.,clock-duration),0.);
    let vel=ds*way+vec3f(0.,select(lift*pi/duration*cos(pi*a),-.4,a>=1.),0.);
    let acc=dds*way-vec3f(0.,lift*pi*pi/(duration*duration)*sin(pi*a),0.);
    let pull=clamp(walk[5]*(p-f)+walk[6]*(vel-vec(36+20*n))+3.49*acc,vec3f(-500.),vec3f(500.));
@@ -196,7 +198,10 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32){
    // the way up used to trigger weight transfer onto a rising foot.
    // Raise swing stiffness with near-critical scaling of damping.
    let r=vec(44+20*n);
-   let rot=2.*walk[7]*vec3f(-r.z,-x(39+20*n),r.x)-1.5*walk[8]*vec(40+20*n);
+   // Dorsiflex the swinging ankle before landing. Retain heel
+   // clearance while decelerating and release at contact.
+   let toes=.12*pace*smoothstep(.15,.6,a);
+   let rot=2.*walk[7]*vec3f(-r.z,-x(39+20*n),r.x+toes)-1.5*walk[8]*vec(40+20*n);
    let l=17+6*n;
    for(var j=l;j<l+6;j++){ask[j]+=moment(j,f-hip,pull)+select(0.,dot(axis(j),rot),j>=l+4);}
    ask[l+2]+=-51.9*q(l+2)-3.*dq(l+2);
@@ -355,15 +360,18 @@ fn movement(mode:u32,t:f32){
  let bend=select(select(0.,.15+.12*beat,task==5),.55*lift,task==10);
  let shift=select(0.,.04*beat,task==5);
  for(var j=0u;j<32;j++){ask[j]=-x(joint(j)+4);}
- // Start running from a loaded pair of feet after the walking lead-in.
+ // Request acceleration from double support after a loaded step.
  // A delayed landing on uneven ground delays the transition.
- if(task==3 && out[160]==0. && t>=700.*dt && out[153]>out[161] &&
-    out[141]!=2. && min(load(0),load(1))>.1*x(31)*9.81){
+ let ready=(task==3 && t>=700.*dt && out[153]>out[161]) || (task==12 && t>=.6 && out[153]>out[161]);
+ if(ready && out[160]==0. && out[141]==0. && min(load(0),load(1))>.1*x(31)*9.81){
    out[160]=x(3);
  }
- legs(task,t,bend,shift);
+ let accelerating=(task==3 || task==12) && out[160]>0.;
+ let ramp=select(0.,smoothstep(0.,.8,(x(3)-out[160])*dt),accelerating);
+ let pace=ramp*(.25+.75*smoothstep(.1,.75,x(8)));
+ legs(task,t,bend,shift,pace);
  ask[0]+=servo(0,.32*bend,45.,21.);
- if(task==3 && out[160]>0.){ask[0]+=servo(0,.22,85.,6.);}
+ if(accelerating){ask[0]+=pace*servo(0,.12,45.,5.);}
  ask[1]+=servo(1,shift,76.,19.);
  ask[2]+=servo(2,select(0.,.14*beat,task==5),76.,16.);
  ask[29]+=servo(29,clamp(.06-atan2(x(20),x(21)),-.7,.9),15.,1.5);
@@ -376,7 +384,10 @@ fn movement(mode:u32,t:f32){
  for(var k=0u;k<2;k++){
    let a=3+10*k;let arm=signOf(k);
    var goal=vec4f(.05,.08,.1,.30);
-   if(task==1 || task==2 || task==3){goal.x+=clamp(foot(1-k).x-foot(k).x,-.42,.42);}
+   if(task==1 || task==2 || task==3 || task==12){
+     goal.x+=clamp((1.+pace)*(foot(1-k).x-foot(k).x),-.58,.58);
+     goal.w+=pace*.95;
+   }
    if(task==8){goal.y+=1.36*lift;}
    if(task==9){goal.x+=lift*select(.85,1.62,k==u32(t/3.)%2);}
    if(task==10){goal.x+=lift*1.1;}
@@ -392,27 +403,6 @@ fn movement(mode:u32,t:f32){
    ask[a+1]+=servo(a+1,goal.y,gain,7.);
    ask[a+2]+=servo(a+2,goal.z,12.,2.);
    ask[a+3]+=servo(a+3,goal.w,.72*gain,3.);
-   let tick=select(x(3)-out[160],t*240.-144.,task==12);
-   if(((task==3 && out[160]>0.) || task==12) && tick>=0. && tick<400.){
-     var p=run;
-     for(var j=0u;j<24;j++){p[j]=mix(run[j],brake[j],clamp((tick-sprint[0])/60.,0.,1.));}
-     let indices=array<u32,12>(0,1,2,4,5,8,13,14,15,16,17,22);
-     for(var j=0u;j<12;j++){p[indices[j]]+=sprint[j+2];}
-     let phase=tick*dt*p[0]*2.*pi+sprint[1];
-     let f=arm*sin(phase);let y=arm*cos(phase);let l=17+k*6;
-     let lateral=arm*(x(22)*p[16]+x(10)*p[17]);
-     let hip=p[1]+p[2]*f+p[3]*y+p[13]*(x(20)-p[14])+p[15]*x(8);
-     let knee=max(0.,p[4]+p[5]*f+p[6]*y+p[7]*cos(2.*phase));
-     let goals=array<f32,6>(hip,p[18]+lateral,0.,knee,p[8]+p[9]*f+p[10]*y,lateral);
-     let spring=array<f32,6>(p[11],300.,70.,p[19],p[21],75.);
-     let damp=array<f32,6>(p[12],26.,6.,p[20],6.,5.);
-     let ramp=select(min(1.,tick*dt/.36),smoothstep(.25,.61,tick*dt),task==3);
-     for(var j=0u;j<6;j++){
-       ask[l+j]+=ramp*(servo(l+j,goals[j],spring[j],damp[j])-ask[l+j]*(1.-p[22]*min(1.,load(k)/500.)));
-     }
-     ask[a]+=ramp*24.*(.1-p[23]*f-q(a));
-     ask[a+3]+=ramp*14.*(1.4-q(a+3));
-   }
  }
 }
 
@@ -494,7 +484,7 @@ fn control(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) l
  for(var i=lane;i<140;i+=8){result[dst+i]=out[i];}
  for(var i=lane;i<${memory}u;i+=8){history[u32(x(76))+i]=out[140+i];}
  if(lane==0){
-   // Low two bits identify the step phase. Bit 2 records the run transition.
+   // Low bits identify the step phase. Bit 2 records intent only.
    result[dst+140]=out[141]+select(0.,4.,out[160]>0.);result[dst+141]=out[153];
    result[dst+142]=out[154];result[dst+143]=x(77);
  }
@@ -722,7 +712,13 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
           w.gpu_publish()
           states.get(w).fresh=false
           const at=i*stride
-          return {phase:result[at+140]&3,runStarted:result[at+140]>=4,steps:result[at+141],recovery:result[at+142]}
+          const gait=n*stride+i*packed+1987
+          return {
+            phase:result[at+140]&3, runRequested:result[at+140]>=4,
+            steps:result[at+141], recovery:result[at+142],
+            aerialSteps:result[gait], bestAerialSteps:result[gait+1],
+            forwardLandings:result[gait+2], stepSpeed:result[gait+3],
+          }
         })
       }catch(e){
         for (const {w} of begun) w.gpu_abort()
