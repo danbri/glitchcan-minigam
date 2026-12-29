@@ -24,6 +24,7 @@ try {
     await page.setViewportSize({width,height})
     await page.goto('https://suite.test/holosuite.html')
     await page.evaluate(()=>document.fonts.ready)
+    await page.evaluate(()=>document.querySelector('#loading b').textContent='Preparing anatomical fields')
     for(const tab of ['Anatomy','Room','Body','Motion']){
       await page.tap('nav [data-val='+tab+']')
       const issues=await page.evaluate(tab=>{
@@ -36,6 +37,8 @@ try {
           if($(q).scrollWidth>$(q).clientWidth+1)issues.push(q+' overflows '+($(q).scrollWidth-$(q).clientWidth))
         }
         if(screen.height<100)issues.push('height '+screen.height)
+        const status=box('#loading')
+        if(status.bottom>box('header').bottom || status.right>box('.top-tools').left)issues.push('loading obscures controls or view')
         const need=['play','step','restart','orbit','surface','home','explode']
         if(tab==='Motion')need.push('push')
         if(tab==='Room'&&!$('[data-key=grid]'))issues.push('missing grid')

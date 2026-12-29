@@ -7,6 +7,8 @@ import { createMix } from './expression-mix.js'
 import { planOf } from '../person-layers.js'
 import { PEOPLE } from '../../../docs/studies/rummage/people.js'
 import { STUDIO, anaLight } from './light.js'
+import { createFigurePlacement } from './figure-gpu.js'
+import { handRestFrames } from './hand-anatomy.js'
 import { createPerson } from './person.js'
 import { breathClock, effort } from '../characters/breathing.js'
 import { beatRing } from './ring.js'
@@ -28,6 +30,8 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
   const now = await studioMotor(host.device, who, runtime, first, options)
   const person = await createPerson({ ...host, light }, who, now.rest, { phone, real: now.real, hairShadow, copyHands: now.copyHands })
   const palette = await createLayerPalette(host.device, person.bones, RIG)
+  const primary = await createFigurePlacement(host.device, person.bones, palette.shoulder,
+    now.rest, handRestFrames, who.len, now.copyLinks)
   const drive = tissueDrive(host.device, now.copyActivation)
   person.calm = calm
   const calmFace = person.live.reflex.resting, mix = createMix(); let asked = {}
@@ -64,7 +68,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       asked = {}
       ana.advance(0)
     },
-    close() { flesh?.tissue?.close(); inner?.close(); field?.close(); soft?.close(); palette.destroy(); drive.close(); person.closeHands(); now.close?.() },
+    close() { flesh?.tissue?.close(); inner?.close(); field?.close(); soft?.close(); primary.destroy(); palette.destroy(); drive.close(); person.closeHands(); now.close?.() },
     /** What she wears: { shirt, trousers, shoes } with the names of wardrobe.js. Resolves when the picture has it. */
     dress: (choice) => person.dress(choice),
     /** f: called when the clothes went to another body. */
@@ -139,7 +143,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       after(pass, table) { if (now.beat) ring2.draw(pass); things.afterLayered(pass, table); if (nodes.on.hair) person.renderLoose(pass, table) },
     },
     /** Physics, reflexes and face. */
-    advance(dt) { passed += dt; const pending = now.advance(dt); { const own = now.expression ?? asked, rest = now.resting ?? calmFace; person.live.reflex.resting = rest; person.live.reflex.extra = mix.step(dt, own, rest) ?? own } person.mesh.userData.signal = now.mood; if (eye) seen(eye); person.move(dt, links(), now.signals, now.fingers); return pending },
+    advance(dt) { passed += dt; const pending = now.advance(dt); { const own = now.expression ?? asked, rest = now.resting ?? calmFace; person.live.reflex.resting = rest; person.live.reflex.extra = mix.step(dt, own, rest) ?? own } person.mesh.userData.signal = now.mood; if (eye) seen(eye); person.move(dt, links(), now.signals); return pending },
     get state() { return now },
     /** Her breath, one for all layers and for the clothes, also in the usual picture: one number for the shaders. It stops with the pause. hold: for checks, stay at this amount; null: breathe. */
     breath: { get air() { return air }, get rate() { return breath.rate }, hold(amount) { held = amount } },
@@ -167,7 +171,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       if (!met) {
         met = true
         seen(eye)
-        person.move(0, links(), now.signals, now.fingers)
+        person.move(0, links(), now.signals)
         for (let i = 0; i < 12; i++) person.live.live(0.05, links(), now.signals)
       }
       seen(eye)
@@ -178,11 +182,13 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       passed = 0
       const physical = now.takeSeconds()
       air = held ?? breath.advance(dt, effort(now.network?.activation ?? now.muscles))
-      person.update(frame, width, height, air)
+      // Before the first solve (also after restart), only the seed exists.
+      const committed = now.physicsTick ? primary : null
+      person.update(frame, width, height, air, now, committed)
       things.update(now.things ?? [], who.len)
       // Expand the figure buffer once. Inspection affects only the final SDF pieces.
       const inside = nodes?.inside
-      if (inside || soft || person.shows.field) palette.update(person.matrices, now.rest, inside ? inner.breath.ribs : null, air)
+      if (committed || inside || soft || person.shows.field) palette.update(person.matrices, now.rest, inside ? inner.breath.ribs : null, air, committed)
       if (inside) inner.update(nodes.closedHands, nodes.on.shoes > 0, air)
       if (physical > 0 || !now.physicsTick) drive.update()
       soft?.update(person.matrices, physical)

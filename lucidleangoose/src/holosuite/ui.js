@@ -56,7 +56,8 @@ function choices(k,values,v,cls='seg'){
 const options=(k,values,v,label)=>`<label class="pick">${label}<select data-key="${k}">${Object.entries(values).map(([id,name])=>`<option value="${id}" ${id===v?'selected':''}>${name}</option>`).join('')}</select></label>`
 export function shell() {
   const brand=`<svg viewBox="0 0 40 40" width="35" height="35" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M20 3 37 12 20 21 3 12Z" fill="#6effde20"/><path d="M3 12V27L20 37 37 27V12M20 21V37M3 19.5 20 29 37 19.5"/><path d="M11 16.2 28 7.4"/></svg>`
-  return `<header><div class="brand">${brand}Holosuite</div>
+  return `<header><div class="brand" aria-label="Holosuite">${brand}<span>Holosuite</span>
+      <div id="loading" role="status"><span></span><b>Preparing room</b></div></div>
     <nav aria-label="Studio">${Object.entries(tabs).map(([key,g])=>`<button data-action="tab" data-val="${key}">${icon(g)}${key}</button>`).join('')}</nav>
     <div class="top-tools">${btn('help','CircleHelp','Keyboard and controls')}${btn('capture','Camera','Save image','<span>Capture</span>','capture')}${btn('full','Maximize','Expand view')}</div></header>
     <aside id="panel"></aside>
@@ -70,7 +71,6 @@ export function shell() {
       <div class="telemetry">
       <div id="metrics"><div>Mass <b id="mass">—</b></div><div>Speed <b id="velocity">—</b></div><div>Contacts <b id="touch">—</b></div></div></div>
       <div class="rail">${btn('home','Focus','Frame subject (F)')}${btn('closer','Plus','Zoom in')}${btn('farther','Minus','Zoom out')}${btn('orbit','Orbit','Auto orbit (O)')}${btn('grid','Grid2X2','Floor markings (G)')}</div>
-      <div id="loading"><span></span><b>Preparing room</b></div>
       <div id="message" role="status"></div>
       <div id="parts" hidden>
         <select aria-label="Anatomical parts" data-key="assembly">${Object.entries(assemblies).map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select>

@@ -79,7 +79,7 @@ input[type=range]::-moz-range-progress{background:var(--mint)}
 .spec{background:#0b131b;padding:13px;border-radius:9px;font-size:12px}
 .object-list button{justify-content:flex-start}
 .object-list small{margin-left:auto}
-#loading,#message{position:absolute;background:var(--hud);border:1px solid var(--line);border-radius:10px}
+#viewer #loading,#message{position:absolute;background:var(--hud);border:1px solid var(--line);border-radius:10px}
 .views{gap:6px}
 .lens,.views button{background:#192535;border:1px solid #334253}
 .rail{margin-left:auto;gap:2px}
@@ -99,10 +99,12 @@ option{background:#132133}
 #live{font:10px Plex,monospace;text-transform:uppercase;letter-spacing:1px;color:var(--mint)}
 #live::before,.chip i{content:'';display:inline-block;background:currentColor;height:6px;width:6px;border-radius:50%;margin:0 6px 1px 0}
 #intent{font-size:12px;color:#bdccdb;font-weight:450;display:block;margin-top:5px}
-#loading,#message{left:50%;transform:translateX(-50%);padding:10px 14px;gap:9px;font-size:12px;max-width:92%;z-index:3}
+#viewer #loading,#message{left:50%;transform:translateX(-50%);padding:10px 14px;gap:9px;font-size:12px;max-width:92%;z-index:3}
 #message{top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#113632}
 #message:empty{display:none}
-#loading{bottom:10px;width:max-content}
+.brand:has(#loading:not([hidden]))>span{display:none}
+.brand #loading{font-size:12px;letter-spacing:0;line-height:1.25;gap:7px;max-width:132px;color:#cee4ea}
+#viewer #loading{bottom:10px;width:max-content;max-height:90%;overflow:auto;overflow-wrap:anywhere}
 #loading span{width:14px;height:14px;border:2px solid #39555e;border-top-color:var(--mint);border-radius:50%;animation:turn 1s linear infinite;flex:none}
 #loading b{font-weight:500}
 @keyframes turn{to{transform:rotate(360deg)}}
@@ -172,7 +174,8 @@ dialog p{line-height:1.65;color:#c1d0dd;font-size:13px}
   .controls .main{width:37px;height:37px}
   .readout{font-size:12px}
   .trace{padding-left:10px;gap:0}
-  #loading{bottom:8px;font-size:11px;width:max-content;max-width:82%}
+  .brand #loading{font-size:11px;max-width:115px}
+  #viewer #loading{bottom:8px;font-size:11px;width:max-content;max-width:82%}
   .parts-toggle{min-width:70px}
   .controls button{min-height:42px}
   .title{position:sticky;top:0;z-index:1;background:var(--panel)}

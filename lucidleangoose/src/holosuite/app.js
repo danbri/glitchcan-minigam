@@ -27,7 +27,6 @@ const title=s=>$('#loading b').textContent=s
 const button=name=>$('[data-action="'+name+'"]')
 const mark=(id,on)=>button(id).setAttribute('aria-pressed',String(on))
 $('#ui').innerHTML=shell()
-$('#viewer').append($('#loading'))
 const measurements=$('#metrics')
 suite.classList.toggle('closed',narrow.matches)
 function preset() {
@@ -66,6 +65,7 @@ function fail(e) {
   stopped=true
   console.error(e)
   $('#live').textContent='Offline'
+  $('#viewer').append($('#loading')) // Allow space for the full diagnostic.
   $('#loading').hidden=false
   $('#loading span').hidden=true;$('#device').classList.remove('connected')
   title((e.message??String(e)).slice(0,185))

@@ -3,24 +3,9 @@
 // in reference metres, then scaled once into the world for SDF placement.
 import { NM, SPINE, COUNT, boneIndex, layerRig, discWeights } from './layer-rig.js'
 
-const code = /* wgsl */ `
+export const affineWGSL = /* wgsl */ `
 alias Rows = mat3x4f; // three affine rows stored as columns
-struct Rest {
-  disc:array<vec4f,${SPINE-1}>, // xyz pivot and fraction of chain rotation
-  neck:vec4f, radius:array<vec4f,2>, knee:array<vec4f,2>, atlas:vec4f
-}
 struct Shoulders { joint:array<Rows,4>, measured:u32 }
-@group(0) @binding(0) var<storage,read> figure:array<Rows>;
-@group(0) @binding(1) var<storage,read> rest:Rest;
-@group(0) @binding(2) var<storage,read> shoulders:Shoulders;
-@group(0) @binding(3) var<storage,read_write> world:array<Rows>;
-@group(0) @binding(4) var<storage,read_write> unit:array<Rows>;
-var<workgroup> frame:array<Rows,${COUNT}>;
-const V=${NM}u;
-const D=${boneIndex('d:1')}u;
-const CHEST=${boneIndex('chest')}u;
-const HEAD=${boneIndex('head')}u;
-
 fn rotation(m:Rows)->vec4f {
   let a=m[0].x; let e=m[1].y; let i=m[2].z; let t=a+e+i;
   let d=vec3f(m[2].y-m[1].z,m[0].z-m[2].x,m[1].x-m[0].y);
@@ -53,6 +38,36 @@ fn put(q:vec4f,p:vec3f,to:vec3f)->Rows {
   let c=vec3f(2.*(x*z-y*w),2.*(y*z+x*w),1.-2.*(x*x+y*y));
   return Rows(vec4f(a,to.x-dot(a,p)),vec4f(b,to.y-dot(b,p)),vec4f(c,to.z-dot(c,p)));
 }
+fn around(m:Rows,p:vec3f,to:vec3f)->Rows {
+  var out=m;
+  for(var i=0u;i<3u;i++){out[i].w=to[i]-dot(m[i].xyz,p);}
+  return out;
+}
+fn compose(a:Rows,b:Rows)->Rows {
+  var out:Rows;
+  for(var i=0u;i<3u;i++){
+    out[i]=a[i].x*b[0]+a[i].y*b[1]+a[i].z*b[2]+vec4f(0.,0.,0.,a[i].w);
+  }
+  return out;
+}
+`
+
+const code = affineWGSL + /* wgsl */ `
+struct Rest {
+  disc:array<vec4f,${SPINE-1}>, // xyz pivot and fraction of chain rotation
+  neck:vec4f, radius:array<vec4f,2>, knee:array<vec4f,2>, atlas:vec4f
+}
+@group(0) @binding(0) var<storage,read> figure:array<Rows>;
+@group(0) @binding(1) var<storage,read> rest:Rest;
+@group(0) @binding(2) var<storage,read> shoulders:Shoulders;
+@group(0) @binding(3) var<storage,read_write> world:array<Rows>;
+@group(0) @binding(4) var<storage,read_write> unit:array<Rows>;
+var<workgroup> frame:array<Rows,${COUNT}>;
+const V=${NM}u;
+const D=${boneIndex('d:1')}u;
+const CHEST=${boneIndex('chest')}u;
+const HEAD=${boneIndex('head')}u;
+
 fn between(a:Rows,b:Rows,p:vec3f,t:f32)->Rows {
   return put(slerp(rotation(a),rotation(b),t),p,mix(carry(a,p),carry(b,p),t));
 }
@@ -85,18 +100,6 @@ fn chain(start:u32,end:u32,first:u32){
     }
     gap=carry(frame[end],pivot)-carry(frame[last],pivot);
   }
-}
-fn around(m:Rows,p:vec3f,to:vec3f)->Rows {
-  var out=m;
-  for(var i=0u;i<3u;i++){out[i].w=to[i]-dot(m[i].xyz,p);}
-  return out;
-}
-fn compose(a:Rows,b:Rows)->Rows {
-  var out:Rows;
-  for(var i=0u;i<3u;i++){
-    out[i]=a[i].x*b[0]+a[i].y*b[1]+a[i].z*b[2]+vec4f(0.,0.,0.,a[i].w);
-  }
-  return out;
 }
 fn worldSize()->f32 {
   let scale=length(vec3f(figure[0][0].x,figure[0][1].x,figure[0][2].x));
@@ -180,28 +183,32 @@ export async function createLayerPalette(device, figure, info) {
   }
   const initial=()=> (reference??=layerRig(info,joints))(current,ribs,air)
   return {
-    world,unit,initial,
-    update(M,next,breath,amount=0){
+    world,unit,initial,shoulder,
+    update(M,next,breath,amount=0,primary=null){
       if(next!==joints)prepare(next)
       current=M; ribs=breath; air=amount
-      const measured=M.girdles
-      new Uint32Array(shoulderData.buffer)[48]=+!!measured
-      if(measured){
-        for(const [side,g] of measured.entries()){
-          for(const [k,rot,pivot] of [[0,g.rotation,g.pivot],[1,g.blade,g.ac]]){
-            for(let r=0;r<3;r++)shoulderData.set([rot[3*r],rot[3*r+1],rot[3*r+2],pivot[r]],24*side+12*k+4*r)
+      const cmd=device.createCommandEncoder({label})
+      if(primary)primary.encode(cmd)
+      else{
+        const measured=M.girdles
+        new Uint32Array(shoulderData.buffer)[48]=+!!measured
+        if(measured){
+          for(const [side,g] of measured.entries()){
+            for(const [k,rot,pivot] of [[0,g.rotation,g.pivot],[1,g.blade,g.ac]]){
+              for(let r=0;r<3;r++)shoulderData.set([rot[3*r],rot[3*r+1],rot[3*r+2],pivot[r]],24*side+12*k+4*r)
+            }
+          }
+        }else{
+          // Historical pose files have no physical shoulder links.
+          const fallback=initial()
+          for(const side of [0,1]){
+            const o=12*boneIndex('clavicle',side)
+            shoulderData.set(fallback.subarray(o,o+24),side*24)
           }
         }
-      }else{
-        // Historical pose files have no physical shoulder links.
-        const fallback=initial()
-        for(const side of [0,1]){
-          const o=12*boneIndex('clavicle',side)
-          shoulderData.set(fallback.subarray(o,o+24),side*24)
-        }
+        device.queue.writeBuffer(shoulder,0,shoulderData)
       }
-      device.queue.writeBuffer(shoulder,0,shoulderData)
-      const cmd=device.createCommandEncoder({label}),pass=cmd.beginComputePass({label})
+      const pass=cmd.beginComputePass({label})
       pass.setPipeline(pipeline);pass.setBindGroup(0,group);pass.dispatchWorkgroups(1)
       pass.end();device.queue.submit([cmd.finish()])
     },

@@ -275,11 +275,22 @@ export async function createPerson({ device, format, light, asset, make }, who, 
       live.live(dt, state, b)
     },
     /** Before the passes. frame: { eye, rt, up, fw, f } and the size of the target. air: breaths above the end of a breath out (breathing.js). */
-    update({ eye, rt, up, fw, f: lens }, width, height, air = 0) {
+    update({ eye, rt, up, fw, f: lens }, width, height, air = 0, motor = null, primary = null) {
+      // An awaited solve may have finished since move(). Sample the same
+      // commit for culling, garment fitting and the CPU inspection API.
+      if (motor) { links = motor.links; fingers = motor.fingers }
       { const at = []; for (let b = 0; b < links.length / 12; b++) for (let k = 0; k < 3; k++) at.push(links[12 * b + k] * size); const box = boxOf(at, REACH * size, { eye, rt, up, fw, f: lens }, width, height); for (const kind of ['skin', 'underwear']) if (painted?.[kind]) painted[kind].box = box }
       const M = beltBone(matrices(links, rest, fingers, a.real))
       out.girdles = shoulderFrames(fingers,rest)
-      if (hem) P.set(hem.step(late, M, person2.calm), O.hem); if (outfit) { const v = outfit.hem.step(late, M, person2.calm); if (outfit.on[0]) P.set(v.subarray(0, 4), O.hem); if (outfit.on[1]) P.set(v.subarray(4), O.hem + 4); P.set(outfit.drives(M), O.arms); P.set(outfit.limbs(M, size), O.limbs) } late = 0; for (let i = 0; i < out.length; i++) out[i] = M[i] * size; upload(bones, out); if (painted?.skin) person2.skinForm?.join(painted.skin.field); painted?.skin?.update(out, person2.body ?? person2.fat, eye, person2.shade === 'skin', air, lens); painted?.underwear?.update(out, person2.linen, eye, false, air, lens); for (let i = 0; i < elbows.length; i++) elbows[i] = M[12 * OWN + i] * size; device.queue.writeBuffer(bones, 48 * ELBOW, elbows)
+      if (hem) P.set(hem.step(late, M, person2.calm), O.hem); if (outfit) { const v = outfit.hem.step(late, M, person2.calm); if (outfit.on[0]) P.set(v.subarray(0, 4), O.hem); if (outfit.on[1]) P.set(v.subarray(4), O.hem + 4); P.set(outfit.drives(M), O.arms); P.set(outfit.limbs(M, size), O.limbs) }
+      late = 0
+      for (let i = 0; i < out.length; i++) out[i] = M[i] * size
+      if (painted?.skin) person2.skinForm?.join(painted.skin.field); painted?.skin?.update(out, person2.body ?? person2.fat, eye, person2.shade === 'skin', air, lens); painted?.underwear?.update(out, person2.linen, eye, false, air, lens)
+      if (!primary) {
+        upload(bones, out)
+        for (let i = 0; i < elbows.length; i++) elbows[i] = M[12 * OWN + i] * size
+        device.queue.writeBuffer(bones, 48 * ELBOW, elbows)
+      }
       const whole = !!(person2.body?.top || person2.fat?.top) && !!painted?.skin
       if (skinMoved()) { faceBack?.(); faceBack = null; drawHead(); if (whole) joinFace(true); dirty = true }
       if (whole !== joined) { joined = whole; joinFace(whole); joinBody(whole) }

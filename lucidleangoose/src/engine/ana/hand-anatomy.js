@@ -5,6 +5,8 @@ import { Matrix4, Vector3 } from 'three'
 import table from './hand-table.json' with { type: 'json' }
 import frames from '../../../docs/studies/hands/hand-frames.json' with { type: 'json' }
 
+export { frames as handRestFrames }
+
 // The original 49 frames precede the touch/tension data. Additional
 // frames and the four CMC angles use the extension in play::append_hands.
 export const frameOffset = b => b >= 58 ? 1140 + 12*(b-58) : b >= 56 ? 1114 + 12*(b-56) : b < 49 ? 12*b : b < 54 ? 1002 + 12*(b-49) : 1088 + 12*(b-54)
