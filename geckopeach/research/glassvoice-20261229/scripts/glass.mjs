@@ -1,5 +1,5 @@
 // Glassvoice speaks texts: its own, unchanged worker in headless Chromium, from a local server. Writes 48 kHz WAV files.
-//   node glass.mjs <glassvoice>/web <texts.json {id: text}> <out dir> [quality=hd|fast|studio] [speaker=jerry|thomas|...] [probe=1] [seed ignored]
+//   node glass.mjs <glassvoice>/web <texts.json {id: text}> <out dir> [quality=hd|fast|studio] [speaker=jerry|thomas|...] [probe=1] [pitchSt=<semitones of the page's slider>] [burst=0, only with probe=1]
 // hd = "Pure 3D v25", fast = "Fast 3.2 MB v25", studio = with the neural sharpener (only as a control of the proof).
 // probe=1: probe-worker.js records what live-sim.wasm gave; this program then compares it with the WAV, sample by sample.
 import { createServer } from 'node:http'
@@ -57,14 +57,14 @@ await page.evaluate((src) => {
       done(r)
     }
     w.onerror = (e) => fail(new Error(e.message))
-    w.postMessage({ cmd: 'tts', id, style: 'default', rate: 1, foldDelta: 0, tractDelta: 0, pitchSt: 0, ...payload })
+    w.postMessage({ cmd: 'tts', id, style: 'default', rate: 1, foldDelta: 0, tractDelta: 0, ...payload })
   })
-}, o.probe ? 'probe-worker.js' : 'playground-worker.js?v=25')
+}, o.probe ? 'probe-worker.js' + (o.burst === '0' ? '?burst=0' : '') : 'playground-worker.js?v=25')
 
 const info = { about: 'Glassvoice, unchanged worker in headless Chromium', options: o, chromium: browser.version(), clips: {} }
 for (const [id, text] of Object.entries(texts)) {
   const load = loadavg()[0]
-  const r = await page.evaluate((p) => window.say(p), { text, speaker: o.speaker, quality: o.quality })
+  const r = await page.evaluate((p) => window.say(p), { text, speaker: o.speaker, quality: o.quality, pitchSt: +(o.pitchSt || 0) })
   const wav = Buffer.from(r.wav, 'base64')
   writeFileSync(`${out}/${id}.wav`, wav)
   const c = { text, load: +load.toFixed(2), seconds: +r.durationS.toFixed(2), wall_s: +(r.wall / 1000).toFixed(3), nn_ms: r.nnMs, physics_s: r.renderS, total_s: r.totalS, quality: r.quality, preset: r.preset, phones: r.phones.join(' ') }

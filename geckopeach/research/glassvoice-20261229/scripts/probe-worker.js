@@ -10,10 +10,16 @@ WebAssembly.instantiate = async (bytes, imports) => {
   log.imports[kind] = WebAssembly.Module.imports(module).length
   log[kind + '-memory'] = () => from.memory.buffer.byteLength
   const exports = {}
+  let burst = -1 // probe-worker.js?burst=0 sets the option PlosiveBurst of the simulator to 0: does a click come from it?
+  if (kind === 'live-sim' && self.location.search.includes('burst=0')) {
+    const [at, length] = [from.schema(), from.schema_len()] // before `memory.buffer`: they can make the memory grow
+    burst = JSON.parse(new TextDecoder().decode(new Uint8Array(from.memory.buffer, at, length))).findIndex((x) => x.key === 'PlosiveBurst')
+  }
   for (const [name, f] of Object.entries(from)) {
     exports[name] = typeof f !== 'function' ? f : (...a) => {
       const key = kind + '.' + name
       log.calls[key] = (log.calls[key] || 0) + 1
+      if (name === 'set' && a[0] === burst) a[1] = 0
       const r = f(...a)
       if (key === 'live-sim.render') log.sim.push(new Float32Array(from.memory.buffer, r, a[0]).slice())
       return r
