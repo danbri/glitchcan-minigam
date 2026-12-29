@@ -121,3 +121,33 @@ No person has listened to any of this. M measured, I inferred.
 - **Other persons from the same networks, without training:** live at https://danbri.github.io/glitchcan-minigam/geckopeach/snapshots/people-live-2/ . Only the ear can decide if they are other persons: the speaker models give equally low values for one voice with changed formants (M). Record: branch `wip/geckospeach-identity`, `geckopeach/research/identity-20261229/README.md`.
 - **The woman:** she has the times and melody of the synthetic voice af_heart (Kokoro, Apache 2.0) and one rule for the back vowels. F2 is too low in the back vowels of all voices of our text to speech, so the fault is in the networks and not in the length of her throat (M, cause I). When the network of the long training hears af_heart, the engine makes good vowels: https://danbri.github.io/glitchcan-minigam/geckopeach/snapshots/woman-heard-1/ . So the picture network for a woman is the missing part (I). A small training of it (at most 60 minutes, on the development machine) runs on the branch `wip/geckospeach-woman2`.
 - **Open:** that voice is too near to clb, a real reader of CMU ARCTIC (likeness 0.52 0.67 0.48, limit 0.35). It must move away before it goes to a page as a voice.
+
+## Results of the evening, 29 December 2026 (23:40 UTC)
+
+No person has listened to any of this. M measured, I inferred. "Checked" = an independent agent measured it again.
+
+**Newest pages:** all persons live, https://danbri.github.io/glitchcan-minigam/geckopeach/snapshots/people-live-6/ · trial with less hiss, https://danbri.github.io/glitchcan-minigam/geckopeach/snapshots/high-2/ · the women next to Kokoro, https://danbri.github.io/glitchcan-minigam/geckopeach/snapshots/woman-9/
+
+UTMOS22 is a computer score for naturalness (1 to 5). Here Kokoro's woman has 4.48 and the first woman of the evening 3.23.
+
+| step | result | record |
+|---|---|---|
+| Repair of the woman without training (`repaired`) | right "sh" and size, but score 3.58 and dull (M, checked) | [woman-repair](https://github.com/danbri/glitchcan-minigam/blob/wip/geckospeach-woman3/geckopeach/research/woman-repair-20261229/README.md) |
+| **Mouth network of her own**: 41 minutes of training on 24 minutes of Kokoro's voice af_heart (`mouth`, `away`) | score 4.26 and 4.23 (M, checked). `mouth` is too near to one real reader in one program (0.46, limit 0.35; af_heart herself has 0.49). `away` has another body and keeps the limit (0.33) | [woman-mouth](https://github.com/danbri/glitchcan-minigam/blob/wip/geckospeach-womanmouth/geckopeach/research/woman-mouth-20261229/README.md) |
+| Vocal folds less regular where the voice is weak, starts or ends (`air`, `creak`) | the irregular part is nearer to af_heart: 1.2 dB in place of 2.9 dB away (M, checked). The score is not better (4.16) | [woman-folds](https://github.com/danbri/glitchcan-minigam/blob/wip/geckospeach-womanfolds/geckopeach/research/woman-folds-20261229/README.md) |
+| Sound over 7.5 kHz (`airhigh`, `presenthigh`) | her "s" was 8.5 dB too weak at 7.5 to 9.5 kHz, now 3.0 dB (M, checked). The score is not better (4.13) | [high-sounds](https://github.com/danbri/glitchcan-minigam/blob/wip/geckospeach-high/geckopeach/research/high-sounds-20261229/README.md) |
+
+**Lessons**
+- **The synthetic teacher is not a real person.** Against ten real readers, Kokoro's man has a hiss over the whole voice, and our man learned it (M). A last "t" is too weak only against Kokoro and two readers; against six other real women it is in the middle (M). So levels of single sounds need several real readers as the goal.
+- A middle value hides one sound that is much too loud. Look at the loudest single sounds too.
+- One set of 30 texts can differ by 3 dB from another set. Do not trust one small test.
+- The large step of the evening came from training on more fitting speech. The three repairs after it did not change the score (M). So the next large step is probably training again (I).
+
+**Runs now:** levels by real readers for the woman and the man, without training. Branch `wip/geckospeach-real`, record `geckopeach/research/real-readers-20261229/README.md`.
+
+**Waits for the owner**
+1. Which woman is the best? Is version 2 on the page high-1 better than version 1?
+2. May the picture network of the woman learn from 14 hours of af_heart on the free GitHub runners (about 4 runner hours)? This is the largest known next gain in the error of the picture: 0.4 to 0.5 of 2.9 dB (I). Asked at 20:50 UTC, not started.
+3. May Ana's voice sound similar to the Kokoro voice?
+
+**Branches of the evening:** `wip/geckospeach-woman3`, `-womanmouth`, `-womanfolds`, `-high`, `-real`. Each has its record. `-high` contains the newest engine. Not on master: the engine files of the root folder; the snapshots have their own copies.
