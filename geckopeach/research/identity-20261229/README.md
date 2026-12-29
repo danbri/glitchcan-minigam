@@ -159,3 +159,18 @@ The best small first step is (b) alone with the woman of today: it repairs point
 For the men the same is true for limit 2: a second melody (other times and pitch) is the next thing to try, not more length.
 
 Branch: `wip/geckospeach-identity` (still exists).
+
+## 10. Independent check (started 29 December 2026, 14:50 UTC)
+Another agent, other scripts. This plan was pushed before the first number of the check.
+
+| question | measure | limit or forecast (I) |
+|---|---|---|
+| Does the default stay the same? Do the clips come from this code? | sha256 of the samples against 94c3f13b4; the 72 clips made again, file against file | all equal |
+| Does the likeness measure a person? | the recordings of am_michael and of the five ARCTIC men, changed by WORLD: only pitch (+15 %, -15 %), only speed, only colour (a slope of 3 dB for each octave), only loudness, WORLD without a change; likeness to the same recordings without the change | if one of these changes alone goes under the highest likeness of two men, a low likeness does not show another person. Forecast: 0.7 or more |
+| Is a longer or shorter tube alone "another person" for the measure? | the same recordings, formants times 0.857 and times 1.17 | forecast: about 0.4. Then limit 1 says only "a changed body", and I say so |
+| Second measure | two more recognisers of other families, CAM++ and SpeakerNet (if they can be loaded); same limits, made new from the same reference speakers. Also clip against clip, with the threshold that separates the ten ARCTIC speakers best | limit 1 and man 3: both models agree |
+| `breath` in place of `soft` | the same table with `breath`, which is the start value of the page | same result |
+| Body in the range of persons | F1 to F4 of each voice against the ten ARCTIC speakers; the length that F3 and F4 show; the formants of the tube itself | the men inside the range of the five men. Forecast: `lower` outside |
+| The woman, not only a scaled man | ratio woman / present for each vowel and formant, against slt and clb / bdl and rms | forecast: one factor explains most of it |
+| Faults | 4 persons, 4 values of `folds`, ends of both sliders, 6 texts: values not finite, clicks, whistles (a narrow tone that is no harmonic), loudness against the present voice, loudness between words, hoarseness (cepstral peak); words by two recognisers | 0, 0, 0; loudness within 2 dB; not more than 4 more wrong words than the present voice at the same setting |
+| Page | Chromium at 320 and 390 px, keyboard, names, load, 4 times slower | no fault that the live page does not have |
