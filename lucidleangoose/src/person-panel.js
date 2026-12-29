@@ -1,7 +1,8 @@
 // The layers of a person as a list from the outside to the inside, over the live picture. Each line is one part node
 // of the compositor (engine/person-layers.js); the picture and the node board (compositor-panel.js) show the same graph.
 import { Eye, EyeOff, PersonStanding, RotateCcw, SlidersHorizontal, Workflow, X } from 'lucide'
-import { FIGURES, drawable, GROUPS, LAYERS, PART_OPS, PART_OP_IDS } from './engine/person-layers.js'
+import { FIGURES, drawable, GROUPS, LAYERS, LAYER_PARTS, PART_OPS, PART_OP_IDS } from './engine/person-layers.js'
+import { FACE_MUSCLES, faceMusclePart } from './engine/ana/face-muscle-list.js'
 import { SOURCES } from './engine/sources.js'
 import { designView } from './design-panel.js'
 import { button, div, el, icon } from './node-ui-controls.js'
@@ -15,7 +16,7 @@ export const QUICK = Object.freeze({
   Dressed: [],
   Skin: WORN,
   Fat: [...WORN, ...FACE, 'skin'],
-  Muscles: [...WORN, ...FACE, 'skin', 'fat'],
+  Muscles: [...WORN, ...FACE.filter((id) => id !== 'eyes'), 'skin', 'fat'], // the eyes stay: the ring muscles of the lids lie round them
   Organs: [...WORN, ...FACE, 'skin', 'fat', 'muscles', 'sinew'],
   Bones: [...WORN, ...FACE, 'skin', 'fat', 'muscles', 'sinew', 'arteries', 'veins', 'nerves', ...ORGANS],
 })
@@ -127,6 +128,7 @@ export function personPanel(compositor, { openBoard, openScene }) {
     row.append(eye, name, clear, tune)
     const about = drawable(l.state) && FIGURES[figure].notes?.[l.id], told = []
     if (about) { const s = SOURCES[about.credit], p = el('p', 'person-none', (l.state === 'live' ? about.whole : about.text ?? about.whole) + (s ? ' Model: ' : '')), to = (href, text) => Object.assign(el('a', '', text), { href, target: '_blank', rel: 'noopener' }); if (s) p.append(to(s.homepage, s.name), ', ', to(s.licence.url, s.licence.name), '. ', s.attribution); if (!noted.has(p.textContent)) { noted.add(p.textContent); told.push(p) } }
+    told.push(...muscles(l))
     if (!more) return [row, ...told]
     const extra = div('person-more'), chips = div('person-chips')
     for (const op of PART_OP_IDS.filter((k) => k !== 'show' && FIGURES[figure].ops.includes(k) && (!PART_OPS[k].only || PART_OPS[k].only.includes(l.id)))) {
@@ -140,6 +142,16 @@ export function personPanel(compositor, { openBoard, openScene }) {
     return [row, ...told, extra]
   }
 
+  // The muscles by name, under the row of their layer while it is in the picture: a switch for each one, face and jaw first.
+  function muscles(l) {
+    const parts = figure === 'ana' && l.id === 'muscles' && l.clear > 0 ? LAYER_PARTS.filter((p) => p.parent === l.id) : [], out = [], now = parts.length ? compositor.person(figure) : [], own = new Set(FACE_MUSCLES.map(([, id]) => faceMusclePart(id)))
+    for (const [g, label, mine] of [['facemuscles', 'Face and jaw muscles', parts.filter((p) => own.has(p.id))], ['bodymuscles', 'Neck and body muscles', parts.filter((p) => !own.has(p.id))]]) {
+      if (!mine.length) continue
+      const shown = groupsOpen.has(g), h = el('button', 'person-group person-parts'); h.type = 'button'; h.setAttribute('aria-expanded', String(shown)); h.append(el('span', '', label), el('small', '', String(mine.length))); h.onclick = () => { shown ? groupsOpen.delete(g) : groupsOpen.add(g); draw() }; out.push(h)
+      if (shown) for (const p of mine) { const on = (now.find((x) => x.id === p.id)?.clear ?? l.clear) > 0, r = div('person-row person-part' + (on ? '' : ' away')), b = button((on ? 'Take away: ' : 'Show: ') + p.label, on ? Eye : EyeOff, () => set(p.id, 'show', on ? { clear: 0 } : null)); b.setAttribute('aria-pressed', String(on)); r.append(b, el('span', 'person-name', p.label)); out.push(r) }
+    }
+    return out
+  }
   // The shapes that are signed distances: a switch, an editor or both for each entry of the table of the figure (shapeParts). The address keeps the switches, as all of the list.
   function distances(layers) {
     const out = [], fail = (e) => { show(); say(String(e?.message || e), true) }

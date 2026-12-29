@@ -3,6 +3,9 @@
 // the load of each muscle. Masses, limits and strongest forces: anatomy-table.json, written by rummage/examples/anatomy.rs. Record: docs/people-body/head-tree.md.
 import { Object3D } from 'three'
 import table from './anatomy-table.json' with { type: 'json' }
+import { JAW } from '../../../docs/studies/faces/face.js'
+import { FACE_MUSCLES } from './face-muscle-list.js'
+import { activationOf } from './face-muscles-data.js'
 import { registerAnatomy } from '../characters/anatomy-xray.js'
 
 const PLACE = ['', '', ...Array(6).fill('Right '), 'Left ', 'Left ', ...Array(3).fill('Right '), ...Array(3).fill('Left '), '']
@@ -22,8 +25,18 @@ export function hingeAngles(R, axes, signs, lim) {
   return axes.length === 3 && past(two) < past(one) - 1e-6 ? two : one
 }
 
+/** The 25 pairs of the face and jaw: activation and force of the face physics (docs/studies/faces/face.js). They are drawn in the layer Muscles (face-muscles.js). place(p): a place of the head at rest in the world. */
+export function faceMuscles(face, place) {
+  const { muscles, a } = face.common, by = new Map(muscles.map((m) => [m.id, m])), A = face.person.hard
+  return FACE_MUSCLES.flatMap(([, id, label]) => [0, 1].map((side) => {
+    const m = by.get(id), k = face.at[id], ids = m.at ?? [], i = ids[ids.length >> 1], b = m.bone, activation = activationOf(face, id, side, JAW), fmax = JAW.force[id] ?? m.F
+    const p = i !== undefined ? [0, 1, 2].map((r) => face.pos[3 * (side ? a.mirror[i] : i) + r]) : b ? A.map((r) => r[0] * (side ? -b[0] : b[0]) + r[1] * b[1] + r[2] * b[2] + r[3]) : /Lid|Palpebrae/.test(id) ? Array.from(face.eyes[side].at) : Array.from(face.condyle)
+    const force = JAW.force[id] ? activation * fmax : face.force[2 * k + side]
+    return { id: 'face-' + id + (side ? '-r' : '-l'), kind: 'muscle', name: (side ? 'Right ' : 'Left ') + label.charAt(0).toLowerCase() + label.slice(1), joint: JAW.force[id] || id === 'pterygoid' ? 'Jaw' : 'Face', at: fixed(place(p)), mark: [0, 1], drawn: false, why: 'in the layer Muscles of the body, not in this panel', activation: +activation.toFixed(4), force: +force.toFixed(3), fmax, force_share: +(force / fmax).toFixed(4) }
+  }))
+}
 /** state: the running task (push.js, dance.js, bin.js, hands.js). point(link, place): a place of a link in the world, m. */
-export function readAna(state, point) {
+export function readAna(state, point, face = null) {
   const { links } = state, turn = (b) => [0, 1, 2].map((r) => Array.from(links.subarray(12 * b + 3 + 3 * r, 12 * b + 6 + 3 * r))), turns = table.links.map((_, b) => turn(b)), at = table.links.map((_, b) => fixed(point(b, [0, 0, 0])))
   const times = (A, B) => A.map((row) => [0, 1, 2].map((c) => row[0] * B[0][c] + row[1] * B[1][c] + row[2] * B[2][c])), col = (M, k) => M.map((r) => r[k]), flip = (M) => [0, 1, 2].map((r) => col(M, r))
   const hands = state.handAnatomy?.(point), real = !!state.real, end = (b) => (NEXT[b] ? at[NEXT[b]] : fixed(point(b, ENDS[b])))
@@ -60,9 +73,10 @@ export function readAna(state, point) {
     joints.push(...hands.joints)
     muscles.push(...hands.muscles)
   }
-  const note = hands ? 'Both hands have live angles, coupled limits and tendon forces. Dashed routes are approximate. Distal lengths include pads.' : network ? '84 paths. Select a muscle to see its attachments. Length and force follow the displayed frame.' : real ? 'The task Hands holds the body still and gives no muscle state.' : 'Each muscle here is one pull for one motion of a joint, as the simulation has it. It has a force, but no line of action.' + (loads ? '' : ' The solver of this task does not give the forces.')
-  return { character: 'ana', name: 'Ana', height: 1.793, soft: 'cpu', time: null, frame: 'world: metres, +X forward, +Y up, +Z to her right', layers: real && !hands ? ['bones', 'joints'] : ['bones', 'muscles', 'joints'], labels: { bones: 'Links', muscles: 'Muscles', joints: 'Joints' }, note, ...(state.work && { work: state.work }), bones, joints, muscles, tendons: [], fat: [] }
+  if (face) muscles.push(...faceMuscles(face, (p) => point(16, p.map((v, k) => v - state.rest[16][k]))))
+  const note = (face ? '50 muscles of face and jaw. ' : '') + (hands ? 'Both hands have live angles, coupled limits and tendon forces. Dashed routes are approximate. Distal lengths include pads.' : network ? '84 paths. Select a muscle to see its attachments. Length and force follow the displayed frame.' : real ? 'The task Hands holds the body still and gives no muscle state.' : 'Each muscle here is one pull for one motion of a joint, as the simulation has it. It has a force, but no line of action.' + (loads ? '' : ' The solver of this task does not give the forces.'))
+  return { character: 'ana', name: 'Ana', height: 1.793, soft: 'cpu', time: null, frame: 'world: metres, +X forward, +Y up, +Z to her right', layers: real && !hands && !face ? ['bones', 'joints'] : ['bones', 'muscles', 'joints'], labels: { bones: 'Links', muscles: 'Muscles', joints: 'Joints' }, note, ...(state.work && { work: state.work }), bones, joints, muscles, tendons: [], fat: [] }
 }
 
 /** Puts Ana in world.anatomy. The panel draws lines over the picture; her own layers stay in the layer list. */
-export const anaAnatomy = (world, ana) => registerAnatomy(world, { id: 'ana', name: 'Ana', height: 1.793, object: new Object3D(), overlay: true, read: () => readAna(ana.state, ana.point), skins: () => [], hideSkin() {}, soft: null })
+export const anaAnatomy = (world, ana) => registerAnatomy(world, { id: 'ana', name: 'Ana', height: 1.793, object: new Object3D(), overlay: true, read: () => readAna(ana.state, ana.point, ana.face?.head.face), skins: () => [], hideSkin() {}, soft: null })

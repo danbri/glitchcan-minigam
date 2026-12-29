@@ -26,3 +26,10 @@ export function trianglesOf(muscles) {
   const T = []; for (const { nu, nv, closed, first } of muscles) for (const side of [0, 1]) for (let j = 0; j < nv - 1; j++) for (let i = 0; i < (closed ? nu : nu - 1); i++) { const o = first + side * nu * nv, A = o + i + nu * j, B = o + ((i + 1) % nu) + nu * j, C = A + nu, D = B + nu; T.push(...(side ? [A, B, C, B, D, C] : [A, C, B, B, C, D])) }
   return Uint32Array.from(T)
 }
+/** Activation now, 0 to 1, of a muscle (id of docs/studies/faces/muscles.json) on a side: 0 left, 1 right. It is the one of the face physics. While speech holds the jaw at an angle, the physics has no load for the jaw muscles:
+ * then it is the load that its own jaw model needs for this angle and speed. jaw: JAW of face.js. */
+export function activationOf(face, id, side, jaw) {
+  const k = face.at[id]; if (k === undefined) return 0; const act = face.act[2 * k + side], j = face.jaw; if (j.held === null || !['openers', 'masseter', 'temporalis'].includes(id)) return act
+  const load = jaw.stiff * j.open + jaw.damp * j.speed, { arm, force } = jaw, most = id === 'openers' ? 2 * arm.openers * force.openers : -2 * (arm.masseter * force.masseter + arm.temporalis * force.temporalis)
+  return Math.max(act, Math.min(1, Math.max(0, load / most)))
+}

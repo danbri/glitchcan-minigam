@@ -5,7 +5,8 @@ import { projectionWGSL } from '../planet-light.js'
 import { grainWGSL } from '../characters/skin-shell.js'
 import { layer } from '../person-layers.js'
 import { FACE_MUSCLES, faceMusclePart } from './face-muscle-list.js'
-import { pointsOf, readFaceMuscles, trianglesOf } from './face-muscles-data.js'
+import { JAW } from '../../../docs/studies/faces/face.js'
+import { activationOf, pointsOf, readFaceMuscles, trianglesOf } from './face-muscles-data.js'
 import { N } from './look.js'
 import { personWGSL } from './skin.js'
 
@@ -41,12 +42,12 @@ fn hash1(x:f32)->f32{ return fract(sin(x*127.1)*43758.5453); }
  let m=muscles[i.id]; let act=acting(i.id); let v=normalize(-i.p); var n=normalize(i.n); let u=i.uv.x;
  // Strands that run from origin to insertion. Far away, where a strand is less than two pixels wide, they fade to their mean.
  let x=i.uv.y*m.more.x+.12*sin(u*9.+f32(i.id)); let fine=x*3.; let wide=fwidth(i.uv.y)*m.more.x; let show=1.-smoothstep(.22,.6,wide); let showFine=1.-smoothstep(.22,.6,wide*3.);
- let a=hash1(floor(x)+f32(i.id)*7.); let ragged=m.more.yz*(.25+.75*a); if(u<ragged.x||1.-u<ragged.y){ discard; }
- let wave=abs(fract(x)-.5)*2.; let thin=abs(fract(fine)-.5)*2.; let groove=mix(1.,.62+.38*smoothstep(0.,.55,1.-wave),show)*mix(1.,.84+.16*smoothstep(0.,.6,1.-thin),showFine);
+ let a=hash1(floor(x)+f32(i.id)*7.); let ragged=m.more.yz*(.25+.75*a); let wave=abs(fract(x)-.5)*2.; if(u<ragged.x||1.-u<ragged.y||(m.more.z>.5&&wave>1.3-.95*u)){ discard; }
+ let thin=abs(fract(fine)-.5)*2.; let groove=mix(1.,.62+.38*smoothstep(0.,.55,1.-wave),show)*mix(1.,.84+.16*smoothstep(0.,.6,1.-thin),showFine);
  n=normalize(n+normalize(i.across+vec3f(1e-9))*((fract(x)-.5)*.75*show+(fract(fine)-.5)*.35*showFine));
  let pale=max(1.-smoothstep(m.look.x*.35,m.look.x+1e-4,u+(a-.5)*m.look.x*.5),smoothstep(1.-m.look.y-1e-4,1.-m.look.y*.35,u+(a-.5)*m.look.y*.5))*step(1e-3,m.look.x+m.look.y);
  let red=mix(vec3f(.54,.235,.19),vec3f(.74,.225,.165),act)*(1.+.42*act)*m.more.w*(1.+.10*(a-.5)*show); let edge=1.-.30*pow(abs(2.*i.uv.y-1.),6.);
- let tone=mix(red,vec3f(.70,.67,.58),pale*.85)*groove*edge*(.95+.05*grain(i.rest*420.));
+ var tone=mix(red,vec3f(.70,.67,.58),pale*.85)*groove*edge*(.95+.05*grain(i.rest*420.)); if(m.more.w<=0.){ tone=vec3f(.60,.67,.68); n=normalize(i.n); } // cartilage of the nose
  return give(standard(tone,n,v,.95,i.p+F.eye.xyz,i.pos.xy)+tone*.2*max(dot(n,v),0.),u32(m.look.z),i.p,n,i.rest,i.pos.xy); }
 `
 const shadowWGSL = /* wgsl */ `
@@ -70,7 +71,7 @@ export async function createFaceMuscles({ device, light, asset, make, samples = 
   const buffers = [s.uniform, asset('Ana · face muscles', list, U.STORAGE), asset('Ana · face muscle list', info, U.STORAGE), s.moving[0], s.still, acts], index = asset('Ana · face muscle triangles', triangles, U.INDEX)
   const layout = device.createBindGroupLayout({ entries: buffers.map((_, binding) => ({ binding, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { type: binding === 0 || binding === 5 ? 'uniform' : 'read-only-storage' } })) }), group = device.createBindGroup({ layout, entries: buffers.map((buffer, binding) => ({ binding, resource: { buffer } })) })
   const module = async (label, code) => { const m = device.createShaderModule({ label, code }), e = (await m.getCompilationInfo()).messages.find((x) => x.type === 'error'); if (e) throw Error(label + ' ' + e.lineNum + ':' + e.linePos + ' ' + e.message); return m }
-  const at = muscles.map((m) => (face.at[m.id] === undefined ? -1 : 2 * face.at[m.id] + m.side)); let painted = null, dark = null
+  let painted = null, dark = null
   const draw = (pass, pipe, first) => { pass.setPipeline(pipe); pass.setBindGroup(0, first); pass.setBindGroup(1, group); pass.setIndexBuffer(index, 'uint32'); pass.drawIndexed(triangles.length) }
   return {
     muscles, triangles: triangles.length / 3,
@@ -83,7 +84,7 @@ export async function createFaceMuscles({ device, light, asset, make, samples = 
       ])
     },
     /** The activations of this picture; only when the layer is in it. */
-    update() { let same = true; for (let k = 0; k < at.length; k++) { const v = at[k] < 0 ? 0 : face.act[at[k]]; active[k] = v; if (Math.abs(v - sent[k]) > 0.002) same = false } if (!same) { sent.set(active); device.queue.writeBuffer(acts, 0, active) } },
+    update() { let same = true; for (let k = 0; k < muscles.length; k++) { const v = activationOf(face, muscles[k].id, muscles[k].side, JAW); active[k] = v; if (Math.abs(v - sent[k]) > 0.002) same = false } if (!same) { sent.set(active); device.queue.writeBuffer(acts, 0, active) } },
     renderLayered(pass, table) { if (!painted) return; pass.setBindGroup(2, table); draw(pass, painted, light.bindGroup) },
     shadow(pass) { if (dark) draw(pass, dark, light.shadowBindGroup) },
   }

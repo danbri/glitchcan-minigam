@@ -121,6 +121,15 @@
   padding: 5px 0;
   grid-template-columns: 40px minmax(0, 1fr);
 }
+.person-sheet .person-parts {
+  width: calc(100% - 48px);
+  margin: 0 0 4px 48px;
+}
+.person-part {
+  margin-left: 48px;
+  min-height: 44px;
+  grid-template-columns: 40px minmax(0, 1fr);
+}
 .person-kind {
   display: block;
 }
