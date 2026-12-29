@@ -3,6 +3,7 @@
 import { projectionWGSL } from '../planet-light.js'
 import { boneIndex } from '../characters/layer-rig.js'
 import { primitiveWGSL } from './analytic-head-wgsl.js'
+import { pack } from './analytic-head-data.js'
 import { headOrigin } from './model.js'
 
 const common = `
@@ -13,9 +14,44 @@ ${projectionWGSL}
 fn shade(n:vec3f)->f32 { return .58+.42*dot(n,normalize(vec3f(.54,.81,.3))); }
 `
 
+// One display layout for the rest document, never recomputed from the
+// moving face. Pack conservative bounds in the frontal plane. The shader
+// rotates and translates the live fields around their current pivots.
+export function faceLayout({values,at,n}) {
+  const pieces=[]
+  for(let id=0;id<2*n;id++){
+    const o=16*id, op=at.ops+4*(id>>1), cone=values[op]>.5
+    if(id%2 && !(values[op+2]&1))continue
+    const a=values.subarray(o,o+3), b=cone?values.subarray(o+4,o+7):a
+    const radius=Math.max(values[o+3],values[o+7],cone?0:values[o+11])+
+      .5*Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])
+    const key=(id+1)*2.399963
+    pieces.push({id,r:radius+6,y:a[1]+b[1]+140+20*Math.sin(key),z:2*(a[2]+b[2])+25*Math.cos(key)})
+  }
+  // Start near the anatomical region. Resolve overlaps, letting the
+  // smaller detail move more readily than the big cranial volumes.
+  for(let turn=0;turn<120;turn++)for(let j=0;j<pieces.length;j++){
+    const b=pieces[j]
+    for(let i=0;i<j;i++){
+      const a=pieces[i],dy=b.y-a.y,dz=b.z-a.z
+      const d=Math.sqrt(dy*dy+dz*dz),reach=a.r+b.r
+      if(d>=reach)continue
+      const shift=(reach-d)/Math.max(.001,d),w=a.r/reach
+      a.y-=dy*shift*(1-w); a.z-=dz*shift*(1-w)
+      b.y+=dy*shift*w; b.z+=dz*shift*w
+    }
+  }
+  const out=new Float32Array(4*2*n)
+  const centre=k=>(Math.max(...pieces.map(p=>p[k]+p.r))+Math.min(...pieces.map(p=>p[k]-p.r)))/2
+  const y=centre('y'),z=centre('z')
+  for(const p of pieces)out.set([120+65*Math.cos(p.id*2.4),p.y-y-100,p.z-z,p.r],4*p.id)
+  return out
+}
+
 const faceShader = ({at}) => common + `
 @group(0) @binding(2) var<storage,read> parts:array<vec4f>;
 @group(0) @binding(3) var<uniform> spread:f32;
+@group(0) @binding(4) var<storage,read> layoutPoints:array<vec4f>;
 ${primitiveWGSL}
 struct Piece {
   @builtin(position) p:vec4f, @location(0) ray:vec3f,
@@ -39,9 +75,9 @@ fn spin(a:f32)->mat3x3f{
  let radius=max(max(a.w,b.w),select(parts[o+2u].w,0.,op.x>.5))+distance(mid,a.xyz);
  let key=fract((f32(i)+1.)*.618034);
  let signZ=select(select(-1.,1.,mid.z>=0.),select(1.,-1.,side==1u),(u32(op.z)&1u)==1u);
- let angle=key*2.65-.94;
+
  let t=spread; let arc=sin(t*3.14159);
- let end=vec3f(90.+56.*cos(8.*key),125.*sin(angle),signZ*(64.+128.*cos(angle)));
+ let end=layoutPoints[id].xyz-mid;
  let offset=t*end+arc*vec3f(40.+70.*key,40.*cos(14.*key),signZ*35.*key);
  let h=rig[HEAD]; let scale=length(h[0].xyz);
  let centre=vec4f(origin+.001*(mid+offset),1.)*h-F.eye.xyz;
@@ -148,8 +184,9 @@ export function createInspection({device,format,frame,make,asset},palette,analyt
     async face(){
       if(!face){
         const amount=make('Face separation',16,GPUBufferUsage.UNIFORM)
-        owned.push(amount)
-        face=await pipeline('Face · operands',faceShader(analytic.parts),[analytic.store,amount],3,2*analytic.parts.n)
+        const targets=asset('Face · layout',faceLayout(pack(analytic.start)),GPUBufferUsage.STORAGE)
+        owned.push(amount,targets)
+        face=await pipeline('Face · operands',faceShader(analytic.parts),[analytic.store,amount,targets],3,2*analytic.parts.n)
         face.spread=t=>device.queue.writeBuffer(amount,0,new Float32Array([t]))
       }
       return face

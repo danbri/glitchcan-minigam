@@ -18,7 +18,7 @@ try{
   // compute dispatches with a smaller framebuffer on a software adapter.
   const low=process.argv.includes('--small-buffer') && process.argv.includes('--tissue')
   const page=await browser.newPage(face||tets ? {viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'} : inertia ? {viewport:{width:390,height:844},hasTouch:true,deviceScaleFactor:.5} : low ? {viewport:{width:390,height:710},hasTouch:true,deviceScaleFactor:.25} : parts ? {viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'} : {viewport:{width:1440,height:946}})
-  page.setDefaultTimeout(540000)
+  page.setDefaultTimeout(face||tets?1200000:540000)
   const errors=[]
   await page.route('**/*',r=>{
     const u=new URL(r.request().url()),p=resolve(root,decodeURIComponent(u.pathname.slice(1)))
@@ -26,6 +26,16 @@ try{
     console.log('missing',u.pathname);return r.abort()
   })
   page.on('console',m=>{ if(m.type()==='error'){console.error(m.text().slice(0,320));errors.push(m.text())} })
+  if(face||tets){
+    page.on('console',m=>{if(m.text().startsWith('Stage '))console.log(m.text())})
+    await page.addInitScript(()=>{
+      let last
+      new MutationObserver(()=>{
+        const title=document.querySelector('#loading b')?.textContent
+        if(title && title!==last){console.log('Stage '+title);last=title}
+      }).observe(document,{childList:true,subtree:true})
+    })
+  }
   page.on('pageerror',e=>{console.error(e.stack.slice(0,550));errors.push(e.message)})
   const skin=process.argv.includes('--skin'), tissue=process.argv.includes('--tissue')
   if(parts)await page.addInitScript(()=>{
