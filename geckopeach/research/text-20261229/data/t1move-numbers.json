@@ -1,0 +1,199 @@
+{
+ "about": {
+  "inputs": 25,
+  "width": 192,
+  "seed": 0,
+  "move": 0.25,
+  "hours_of_speech": 0.399,
+  "sentences": 371
+ },
+ "last": {
+  "step": 3797,
+  "s": 541,
+  "loss": 0.1876,
+  "dev": {
+   "error_dB": 4.266,
+   "not_explained": 0.1215,
+   "movement": 0.963,
+   "spread": 0.981
+  },
+  "train": {
+   "error_dB": 2.728,
+   "not_explained": 0.0502,
+   "movement": 0.983,
+   "spread": 0.998
+  }
+ },
+ "hist": [
+  {
+   "step": 400,
+   "s": 63,
+   "loss": 0.4053,
+   "dev": {
+    "error_dB": 5.544,
+    "not_explained": 0.2051,
+    "movement": 0.9,
+    "spread": 0.934
+   },
+   "train": {
+    "error_dB": 5.256,
+    "not_explained": 0.1863,
+    "movement": 0.903,
+    "spread": 0.945
+   }
+  },
+  {
+   "step": 800,
+   "s": 120,
+   "loss": 0.2996,
+   "dev": {
+    "error_dB": 4.741,
+    "not_explained": 0.15,
+    "movement": 0.938,
+    "spread": 0.962
+   },
+   "train": {
+    "error_dB": 4.055,
+    "not_explained": 0.1109,
+    "movement": 0.945,
+    "spread": 0.975
+   }
+  },
+  {
+   "step": 1200,
+   "s": 175,
+   "loss": 0.255,
+   "dev": {
+    "error_dB": 4.476,
+    "not_explained": 0.1337,
+    "movement": 0.951,
+    "spread": 0.969
+   },
+   "train": {
+    "error_dB": 3.502,
+    "not_explained": 0.0827,
+    "movement": 0.959,
+    "spread": 0.984
+   }
+  },
+  {
+   "step": 1600,
+   "s": 237,
+   "loss": 0.2301,
+   "dev": {
+    "error_dB": 4.362,
+    "not_explained": 0.127,
+    "movement": 0.956,
+    "spread": 0.974
+   },
+   "train": {
+    "error_dB": 3.186,
+    "not_explained": 0.0685,
+    "movement": 0.969,
+    "spread": 0.99
+   }
+  },
+  {
+   "step": 2000,
+   "s": 290,
+   "loss": 0.2144,
+   "dev": {
+    "error_dB": 4.31,
+    "not_explained": 0.124,
+    "movement": 0.959,
+    "spread": 0.977
+   },
+   "train": {
+    "error_dB": 3.0,
+    "not_explained": 0.0607,
+    "movement": 0.975,
+    "spread": 0.993
+   }
+  },
+  {
+   "step": 2400,
+   "s": 345,
+   "loss": 0.2031,
+   "dev": {
+    "error_dB": 4.282,
+    "not_explained": 0.1224,
+    "movement": 0.961,
+    "spread": 0.978
+   },
+   "train": {
+    "error_dB": 2.879,
+    "not_explained": 0.0559,
+    "movement": 0.978,
+    "spread": 0.995
+   }
+  },
+  {
+   "step": 2800,
+   "s": 404,
+   "loss": 0.1953,
+   "dev": {
+    "error_dB": 4.271,
+    "not_explained": 0.1218,
+    "movement": 0.962,
+    "spread": 0.979
+   },
+   "train": {
+    "error_dB": 2.805,
+    "not_explained": 0.0531,
+    "movement": 0.98,
+    "spread": 0.996
+   }
+  },
+  {
+   "step": 3200,
+   "s": 456,
+   "loss": 0.1905,
+   "dev": {
+    "error_dB": 4.264,
+    "not_explained": 0.1214,
+    "movement": 0.962,
+    "spread": 0.98
+   },
+   "train": {
+    "error_dB": 2.76,
+    "not_explained": 0.0514,
+    "movement": 0.981,
+    "spread": 0.997
+   }
+  },
+  {
+   "step": 3600,
+   "s": 513,
+   "loss": 0.1884,
+   "dev": {
+    "error_dB": 4.266,
+    "not_explained": 0.1215,
+    "movement": 0.962,
+    "spread": 0.98
+   },
+   "train": {
+    "error_dB": 2.735,
+    "not_explained": 0.0505,
+    "movement": 0.982,
+    "spread": 0.997
+   }
+  },
+  {
+   "step": 3797,
+   "s": 541,
+   "loss": 0.1876,
+   "dev": {
+    "error_dB": 4.266,
+    "not_explained": 0.1215,
+    "movement": 0.963,
+    "spread": 0.981
+   },
+   "train": {
+    "error_dB": 2.728,
+    "not_explained": 0.0502,
+    "movement": 0.983,
+    "spread": 0.998
+   }
+  }
+ ]
+}

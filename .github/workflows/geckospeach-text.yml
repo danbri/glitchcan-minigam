@@ -1,5 +1,5 @@
 # Only on the branch wip/geckospeach-text: one run of the work "from text to the sound picture" on GitHub's free runners. Record: geckopeach/research/text-20261229/README.md
-# Starts when run.json of that folder changes on this branch. It makes speech labels (pics) and short tests of the training job (test, at most 90 minutes). It ends by itself, starts nothing again, and writes only artifacts.
+# Starts when run.json of that folder changes on this branch. It makes speech labels (pics) and short tests of the training job (test, at most 90 minutes). It ends by itself, starts nothing again, and writes only artifacts. The job keep copies small results (numbers, networks, clips; no states, no pictures) of ended runs to the branch wip/geckospeach-text-results.
 name: geckospeach-text
 on:
   push:
@@ -11,12 +11,12 @@ jobs:
   plan:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    outputs: {pics: '${{ steps.p.outputs.pics }}', test: '${{ steps.p.outputs.test }}'}
+    outputs: {pics: '${{ steps.p.outputs.pics }}', test: '${{ steps.p.outputs.test }}', keep: '${{ steps.p.outputs.keep }}'}
     steps:
       - uses: actions/checkout@v4
         with: {sparse-checkout: geckopeach/research/text-20261229, persist-credentials: false}
       - id: p
-        run: for k in pics test; do echo "$k=$(jq -c ".$k" geckopeach/research/text-20261229/run.json)" >> "$GITHUB_OUTPUT"; done
+        run: for k in pics test keep; do echo "$k=$(jq -c ".$k" geckopeach/research/text-20261229/run.json)" >> "$GITHUB_OUTPUT"; done
   pics:
     needs: plan
     if: needs.plan.outputs.pics != '[]'
@@ -50,3 +50,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps: *steps
+  keep:
+    needs: plan
+    if: needs.plan.outputs.keep != '[]'
+    strategy: {fail-fast: false, max-parallel: 1, matrix: {from: '${{ fromJson(needs.plan.outputs.keep) }}'}}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {contents: write, actions: read}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'out-*', path: '${{ runner.temp }}/got', run-id: '${{ matrix.from }}', github-token: '${{ github.token }}'}
+      - env: {TOKEN: '${{ github.token }}', B: wip/geckospeach-text-results}
+        run: |
+          set -e; mkdir r; cd r; git init -q -b keep; git config user.name github-actions; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git remote add origin "https://x-access-token:$TOKEN@github.com/${{ github.repository }}.git"
+          if git ls-remote --exit-code origin "refs/heads/$B" >/dev/null; then git fetch -q --depth 1 origin "refs/heads/$B"; git checkout -q -B keep FETCH_HEAD; fi
+          for d in "$RUNNER_TEMP"/got/out-*; do n=$(basename "$d"); t="${{ matrix.from }}/$n"; mkdir -p "$t"; for f in log.txt numbers.json train.json result.json net heard; do [ -e "$d/$f" ] && cp -r "$d/$f" "$t/"; done; done
+          git add .; git commit -q -m "Results of run ${{ matrix.from }}"; git push -q origin "keep:refs/heads/$B"; du -sh .
