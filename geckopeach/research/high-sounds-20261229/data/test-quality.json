@@ -31,5 +31,16 @@
   "finite": true,
   "utmos22": 3.97,
   "utmos_se": 0.04
+ },
+ "presenthigh": {
+  "texts": 30,
+  "harmonics": 8.4,
+  "jitter": 1.59,
+  "steps": 2,
+  "clicks": 0,
+  "largest": 1.17,
+  "finite": true,
+  "utmos22": 3.97,
+  "utmos_se": 0.04
  }
 }

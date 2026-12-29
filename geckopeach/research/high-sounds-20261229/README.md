@@ -45,7 +45,7 @@ Levels: power of a sound in a band against the mean power of all vowels, each so
 ## 5. Clips
 `clips/<text>-<form>.mp3`; text = k1 to k6, t1, t6, p1; folds = `breath`; -23 LUFS; mp3, 128 kbit/s if it keeps the range up to 11 kHz, else 160.
 
-**Final clips:** `clips/`, the same names, 128 kbit/s, -23.5 to -23.4 LUFS. The coder changes the bands up to 12 kHz by less than 0.7 dB (M), so 160 is not necessary. `air` and `present` are the sound of the pages of today.
+**Final clips:** `clips/`, commit c9bc29217, the same names, 128 kbit/s, -23.5 to -23.4 LUFS. The coder changes the bands up to 12 kHz by less than 0.7 dB (M), so 160 is not necessary. `air` and `present` are the sound of the pages of today.
 - `airhigh`: more sound over 7 kHz in "s", "z", "t", "k", "f" and the breath; "the" and "this" start softer; last "t" and "p" are stronger.
 - `presenthigh`: softer "sh" and "ch"; last "t", "k", "p" are stronger. The rest is as in `present`.
 
@@ -128,4 +128,39 @@ Our sound less the teacher in the same place, dB, old form -> new form (`data/te
 | HH | 15 | +1.0 -> +3.4 | -4.1 -> +0.9 | +0.4 -> +0.6 | +3.1 -> +3.1 | +6.3 -> +6.4 | +0.8 -> +0.9 |
 | vowels | 360 | -11.0 -> **-1.1** | -21.9 -> **-4.8** | +0.1 -> 0.0 | -5.7 -> -5.8 | -0.7 -> -0.7 | +0.4 -> +0.4 |
 
-OTHERMEASURES
+| other measures (M) | teacher woman | `air` | `airhigh` | teacher man | `present` | `presenthigh` |
+|---|---|---|---|---|---|---|
+| wrong words of 285, small.en / Parakeet | 3 / 3 | 3 / 2 | 3 / 2 | 3 / 2 | 6 / 4 | 5 / 4 |
+| UTMOS22 (standard error 0.04 to 0.05) | - | 4.12 | 4.07 | - | 3.97 | 3.97 |
+| highest likeness to one of ten ARCTIC readers, three models | - | 0.25 0.31 0.10 | 0.26 0.31 0.11 | not in the task | - | - |
+| its range, 200 random choices of the texts | - | highest end 0.32 | highest end 0.32 | - | - | - |
+| likeness to the teacher | 1 | 0.33 0.68 0.28 | 0.33 0.67 0.28 | - | - | - |
+| clicks; values not finite | - | 0; 0 | 0; 0 | - | 0; 0 | 0; 0 |
+| largest sample (before the gain of the page, 0.62) | - | 0.76 | 0.76 | - | 1.16 | 1.17 |
+| loudest 10 ms of S / Z against the teacher, dB | 0 | - | +0.8 / +0.9 | 0 | +2.0 / +0.2 | +1.0 / +0.2 |
+| 7.5 to 11 kHz in vowels: the wave repeats with the pitch (white noise gives 0.23) | 0.37 | 0.30 | 0.29 | 0.34 | 0.26 | 0.26 |
+| the same: the loudness beats with the pulses (white noise 0.12) | 0.36 | 0.53 | **0.64** | 0.53 | 0.58 | 0.58 |
+| audio thread, ms for 1 s of sound, best of 12 | - | 153 | 173 (+13 %) | - | 173 | 186 (+7 %) |
+
+- **Other persons and old forms: the same samples** (M): 216 sounds (`data/same.txt`; sha256 of old and new engine), and `creak` and `air` in the engine of the page (8 sounds).
+- **Size of the pieces:** 1, 7, 10 or 50 steps at a time give the same samples at 48, 44.1 and 24 kHz, no value that is not finite (`scripts/pieces.mjs`).
+- **The clicks of the teacher** (4 by the same rule) are its own stops; the rule is only a warning.
+
+**Limits of section 4**
+- Woman: kept, but for one: the silence between words has 1.7 dB more at 9.5 to 11 kHz than before (limit 1 dB). Its level is about -70 dB against the vowels.
+- Man: two misses that the old form also has and that I did not repair: Z +4.2 dB at 7.5 to 9.5 kHz (limit 4) and HH +6.4 dB at 9.5 to 11 kHz (limit 6). Z had one more miss before the change above.
+- Not a limit, but a risk: SH of the woman is still the loudest in its peak (+4.7 dB; +4.3 before), and **her new noise beats more with the pulses than in her teacher** (0.64; af_heart 0.36, am_michael 0.53). If a listener hears a rough or buzzing hiss in the vowels, reduce this first: a flatter `open` for the class `High`.
+- Sounds with few examples: ZH 7, G 8, TH 10, JH 11.
+
+**The forecast was wrong for the man:** I expected him 20 to 35 dB too dull. He was not dull (section 6).
+
+## 9. The live page
+`scripts/page.mjs <folder of people-live-5> <new folder>` makes it: the old page with the engine of this branch and two more persons, `airhigh` (chosen at the start) and `presenthigh`: nine persons, no new data file. `airhigh` and `presenthigh` have the numbers of `scripts/forms.json`; the seven old persons keep theirs.
+
+Test in Chromium at phone size (`scripts/page-check.mjs`, M): each of the nine persons speaks with each of the four choices of the folds; first sound after 59 to 81 ms (limit 300); Stop gives silence; one load of the files of the woman; no errors. Not tested: a real phone, Safari.
+
+## 10. Open
+- Nobody has listened. All values are measures against two computer voices (Kokoro) and three real readers.
+- The range over 7 kHz follows a rule with 12 numbers, not a network. Sound of 24 kHz as the goal of a training would be the next step if the ear asks for more.
+- Over 11 kHz our "s" goes on weaker, as before; Kokoro has nothing there to compare after 12 kHz.
+- `lower`, `higher`, `woman`, `away`, `creak` do not have the repair.

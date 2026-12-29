@@ -1,0 +1,31 @@
+ok   airhigh: first sound after 74, 68, 69 ms (goal: under 300)
+ok   airhigh: Stop, then silence
+ok   airhigh: all four choices of the folds speak to the end
+ok   away: first sound after 68, 70, 72 ms (goal: under 300)
+ok   away: Stop, then silence
+ok   away: all four choices of the folds speak to the end
+ok   air: first sound after 79, 60, 64 ms (goal: under 300)
+ok   air: Stop, then silence
+ok   air: all four choices of the folds speak to the end
+ok   creak: first sound after 68, 64, 61 ms (goal: under 300)
+ok   creak: Stop, then silence
+ok   creak: all four choices of the folds speak to the end
+ok   woman: first sound after 62, 81, 64 ms (goal: under 300)
+ok   woman: Stop, then silence
+ok   woman: all four choices of the folds speak to the end
+ok   present: first sound after 71, 71, 69 ms (goal: under 300)
+ok   present: Stop, then silence
+ok   present: all four choices of the folds speak to the end
+ok   presenthigh: first sound after 61, 76, 68 ms (goal: under 300)
+ok   presenthigh: Stop, then silence
+ok   presenthigh: all four choices of the folds speak to the end
+ok   lower: first sound after 68, 76, 59 ms (goal: under 300)
+ok   lower: Stop, then silence
+ok   lower: all four choices of the folds speak to the end
+ok   higher: first sound after 68, 80, 59 ms (goal: under 300)
+ok   higher: Stop, then silence
+ok   higher: all four choices of the folds speak to the end
+ok   the files of the trained woman are loaded one time: 2 loads
+ok   no errors 
+all passed
+end
