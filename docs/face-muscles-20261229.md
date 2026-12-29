@@ -15,7 +15,7 @@ This is the record of the face and jaw part. Tongue, soft palate and larynx: `do
 - Fat that is whole hides the muscles of face and neck, as it did for the rest of the body. Before, the temporal muscle and neck muscles came through it.
 
 ## Where the forms come from
-Our own simple forms. No mesh of an atlas is copied, and BodyParts3D has no part in them (it is share-alike and on hold for new use).
+Our own simple forms. No mesh of an atlas is copied, and no geometry of BodyParts3D was added (it is on hold for new use). But BodyParts3D is not without a part: `bake.mjs` uses the skull that is already in Ana (`public/characters/ana-head-bones.bin`, made from BodyParts3D) as a wall, and the muscles lie on its surface. The owner of the project decides if that is a use of the source under its licence.
 - Attachments: `muscles.json`, moved by at most some millimetres to the bone of her own skull.
 - Which bone, which muscle lies over which, and the way of the fibres: Henry Gray, *Anatomy of the Human Body*, 20th edition 1918 (public domain), "The Muscles of the Head"; Susan Standring (editor), *Gray's Anatomy*, 41st edition, the chapters on face and scalp and on the infratemporal region. These were used from knowledge, without a page at hand: inferred, not checked against the books.
 - Sizes: thickness 0.4 to 3.6 mm (half), chosen by eye and by the room between skin and bone. Not measured on a person.

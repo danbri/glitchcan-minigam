@@ -25,7 +25,7 @@ This is the record of the second half: tongue, soft palate, tongue bone, larynx 
 - The cut plane of a layer has a new number, "Other side": how solid the side stays that is cut. Address: `xs-13a_25` = side plane at -13 mm, 25 % of the other side stays. 0 is the old cut.
 
 ## Where the forms come from
-Our own simple forms, made of rings along lines (`lucidleangoose/src/engine/ana/voice-forms.js`). No mesh of an atlas is copied. BodyParts3D has no part in them.
+Our own simple forms, made of rings along lines (`lucidleangoose/src/engine/ana/voice-forms.js`). No mesh of an atlas is copied. No geometry of BodyParts3D was added. Their places were fitted by hand to the skull and neck bones that are already in Ana, which come from BodyParts3D.
 - Which bone, which way: Henry Gray, *Anatomy of the Human Body*, 20th edition 1918 (public domain), "The Tongue", "The Muscles of the Neck", "The Larynx"; Susan Standring (editor), *Gray's Anatomy*, 41st edition. From knowledge, without a page at hand: inferred, not checked against the books.
 - Place and size: from the room in her own head and neck, which I cut at some levels (measured). Depth of the larynx: 0.8 of the first form, because the front muscles of the neck must pass before it.
 - The tongue for each sound: a table by hand (13 postures), after the usual drawings of phonetics, with heights fitted to her palate. Not from an MRI and not from the voice.
