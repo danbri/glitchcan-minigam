@@ -17,10 +17,10 @@ const server = createServer((q, r) => {
 await new Promise((done) => server.listen(0, '127.0.0.1', done))
 const base = `http://127.0.0.1:${server.address().port}${UNDER}`
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan'] })
-const errors = [], QUERY = '?offscreen&renderer=webgpu' // software WebGPU stops when it draws to the canvas of the page
+const errors = [], asked = [], QUERY = '?offscreen&renderer=webgpu' // software WebGPU stops when it draws to the canvas of the page
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }); page.setDefaultTimeout(240000)
-  page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && errors.push('console: ' + m.text())); page.on('request', (q) => { if (!q.url().startsWith(base) && /^http/.test(q.url())) missing.add('outside: ' + q.url()) })
+  page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && errors.push('console: ' + m.text())); page.on('request', (q) => { if (/ana-face-muscles/.test(q.url())) asked.push(q.url()); if (!q.url().startsWith(base) && /^http/.test(q.url())) missing.add('outside: ' + q.url()) })
   await page.addInitScript((scale) => {
     // The page draws only when this script asks for a picture. All sound also goes to a meter.
     let now; Object.defineProperty(window, 'player', { get: () => now, set(p) { now = p; p.scale = scale; p.paused = true; cancelAnimationFrame(p.loop) } })
@@ -42,9 +42,12 @@ try {
   // The layers as a person opens them: the button Anatomy, then the button Muscles in the list.
   const tapOn = async (find) => { const at = await page.evaluateHandle(find); const e = at.asElement(); if (!e) return false; await e.tap(); return true }
   check('the button Anatomy', await tapOn(() => [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Anatomy' && b.offsetParent))); await page.evaluate(() => settle(2)); await picture('3-list')
+  check('the file of the face muscles is not loaded before its layer is open', !asked.length, asked.join(' '))
   check('the list has a button Muscles', await tapOn(() => [...document.querySelectorAll('.person-quick [value]')].find((b) => /muscle/i.test(b.value + b.textContent) && b.offsetParent)))
   await page.evaluate(() => settle(6)); await picture('4-muscles-list')
   const layers = await page.evaluate(() => lucidGoose.compositor.person('ana').filter((l) => l.clear > 0).map((l) => l.id + ':' + l.state)); check('the layer Muscles is drawn, the skin is not', layers.some((l) => /^muscles:(live|part)/.test(l)) && !layers.some((l) => l.startsWith('skin:')), layers.join(' '))
+  check('the muscles of the face are drawn; eyes and bones stay', asked.length === 1 && await page.evaluate(() => !!player.world.atlas.ana.layers.faceMuscles?.painted) && ['eyes', 'bones'].every((k) => layers.some((l) => l.startsWith(k + ':'))), await page.evaluate(() => player.world.atlas.stats.layersError ?? ''))
+  check('the list names them', await tapOn(() => [...document.querySelectorAll('.person-parts')].find((b) => /Face and jaw/.test(b.textContent)))); const names = await page.evaluate(() => { const l = [...document.querySelectorAll('.person-part')]; l[8]?.scrollIntoView(); return l.map((r) => r.textContent.trim()) }); check('25 names', names.length === 25, names.join('; ')); await picture('4b-muscle-names')
   const hash = await page.evaluate(() => location.hash); console.log('    address now', hash)
   // The same address in a new page, as a person who gets the link.
   await page.goto('about:blank'); await page.goto(base + QUERY + hash.replace(/view=\w+/, 'view=face')); await page.waitForFunction(() => window.ready || !document.querySelector('#error').hidden); await page.evaluate(() => settle(6)); await picture('5-muscles')

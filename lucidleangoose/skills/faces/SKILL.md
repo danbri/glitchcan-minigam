@@ -65,6 +65,18 @@ Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/ana-speaks-
 - A smile of the whole amount makes P, B and M impossible (the lips never touch). `moodOf` keeps a tenth of a mood round the mouth while she speaks.
 - No input exists for the lower lip against the teeth (F, V) and for a small nod.
 
+## Muscles of the face as a picture (29 December)
+Files, forms and numbers: `docs/face-muscles-20261229.md` in the root of the repository. Part list: `src/engine/ana/face-muscle-list.js`.
+- Change a form: edit `scripts/face-muscles/forms.mjs`, run `bake.mjs` (3 s), then `check.mjs` (15 s), then look at a picture in the app. A change of her face, skull or teeth also needs a new bake.
+- Look first with `look.mjs`: skull and muscles without a GPU, about 10 s, while a picture in the browser takes a minute or more here.
+- The nearest place of the skin is wrong for a ring round an eye or the mouth: the brow and the lips fold, and the band gets lumps. Take the skin in front of the point.
+- A sign "inside or outside" against the outer skin alone is wrong near the line between the lips, because the mesh ends there. Add the lining of the mouth (part 1).
+- Do not hang a muscle on the skin alone (it slides over the bone) or on the bone alone (it comes out of the skin in M and in a smile). Each point has both shares.
+- A sheet that lies at skin depth over the neck stands off the neck muscles like a curtain. Let it go deeper toward its end.
+- Speech holds the jaw at an angle, so the physics has no load for the openers: `activationOf` takes it from the jaw model.
+- `active` is a reserved word in WGSL.
+- The dev server of Vite loads the page again after each saved file and breaks a long picture: start it with `hmr: false`.
+
 ## Ana at 33 (direction of the owner, 23 December 2026)
 
 One form for mesh, stored distance field and muscles: `Face` with `{ age: .1, wide: .99, soft: 1, uneven: 0 }`. All of it is in `soften()` of `face.js`, in mm from the middle between the eyes. A tool that uses other values tests another face.
