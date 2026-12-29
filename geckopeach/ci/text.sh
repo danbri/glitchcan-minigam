@@ -44,19 +44,20 @@ case "$arm" in
     python3 "$S/base.py"
     D=""; for k in 0 1 2 3; do python3 "$S/person.py" "$work/say-$k.pkl" "$work/mic-$k.pkl" --procs 4 --shift -0.8096590042114258; D=$D,$work/mic-$k.pkl; done
     for k in dev listen; do python3 "$S/person.py" "$work/say-$k.pkl" "$work/$k.pkl" --procs 4 --shift -0.8096590042114258; done
-    pred=""; from="--person rms"; to=$arm
+    pred=""; from="--person rms"; to=$arm; TEXT_NET=${TEXT_NET:-$T/nets/tmove-14h.npz}
+    [ "$arm" = direct ] || python3 "$S/tnet.py" predict "$TEXT_NET" "$work" "$work/say-dev.pkl,$work/say-listen.pkl"
     case "$arm" in
       hear) from="$from --start $T/data/hear-90.npz" ;;
-      chain) to=hear; TEXT_NET=${TEXT_NET:-$work/t.npz}; TEXT_START=${TEXT_START:-$work/start.pkl}
-        [ -f "$TEXT_NET" ] || newest t-0 net.npz "$TEXT_NET"; [ -f "$TEXT_START" ] || newest "hear-$seed" hear.pkl "$TEXT_START"; from="--person mic --start $TEXT_START"
-        python3 "$S/tnet.py" predict "$TEXT_NET" "$work" "$work/say-0.pkl,$work/say-1.pkl,$work/say-2.pkl,$work/say-3.pkl,$work/say-dev.pkl,$work/say-listen.pkl"
+      chain) to=hear; TEXT_START=${TEXT_START:-$work/start.pkl}; [ -f "$TEXT_START" ] || newest "hear-$seed" hear.pkl "$TEXT_START"; from="--person mic --start $TEXT_START"
+        python3 "$S/tnet.py" predict "$TEXT_NET" "$work" "$work/say-0.pkl,$work/say-1.pkl,$work/say-2.pkl,$work/say-3.pkl"
         pred="--pred $work/pred-say-0.pkl,$work/pred-say-1.pkl,$work/pred-say-2.pkl,$work/pred-say-3.pkl,$work/pred-say-dev.pkl" ;;
     esac
     OMP_NUM_THREADS=1 python3 "$S/voice.py" "$out" "$state" $(( $(left) - 8 )) "$to" "$seed" --data "${D#,}" --dev "$work/dev.pkl" $from --sections 48 --every 500 $pred
-    pd=""; pl=""; [ "$arm" = chain ] && { pd=":pic=$work/pred-say-dev.pkl"; pl=":pic=$work/pred-say-listen.pkl"; }
-    cp "$out/ema.pkl" "$out/net/$arm.pkl"; python3 "$S/clips.py" "$work/dev.pkl" "$work/cd" "$arm=$out/ema.pkl:mic:48$pd" | tail -1; python3 "$S/clips.py" "$work/listen.pkl" "$work/cl" "$arm=$out/ema.pkl:mic:48$pl" | tail -1
-    cp -r "$work/cl/clips" "$out/heard"; python3 - "$work" "$out" "$arm" <<'P'
-import json, sys; w, o, a = sys.argv[1:]; t = json.load(open(o + '/train.json')); q = {k: json.load(open(f'{w}/{d}/numbers.json'))[a]['mean'] for k, d in (('dev', 'cd'), ('listen', 'cl'))}; json.dump(dict(step=t['step'], about={k: v for k, v in t.items() if k != 'hist'}, measures={f'{k}_{m}': x for k, v in q.items() for m, x in v.items()}, hist=t['hist']), open(o + '/numbers.json', 'w'), indent=1)
+    cp "$out/ema.pkl" "$out/net/$arm.pkl"
+    # text = the way of the page (T, or no picture for direct) at Kokoro's times; true = the network hears Kokoro's own sound (the ceiling)
+    for k in dev listen; do set -- "text=$out/ema.pkl:mic:48"; [ "$arm" = direct ] || set -- "text=$out/ema.pkl:mic:48:pic=$work/pred-say-$k.pkl" "true=$out/ema.pkl:mic:48"; python3 "$S/clips.py" "$work/$k.pkl" "$work/c-$k" "$@"; done
+    cp -r "$work/c-listen/clips" "$out/heard"; python3 - "$work" "$out" "$arm" <<'P'
+import json, sys; w, o, a = sys.argv[1:]; t = json.load(open(o + '/train.json')); q = {f'{k}_{n}': v['mean'] for k in ('dev', 'listen') for n, v in json.load(open(f'{w}/c-{k}/numbers.json')).items()}; json.dump(dict(step=t['step'], about={k: v for k, v in t.items() if k != 'hist'}, measures={f'{k}_{m}': x for k, v in q.items() for m, x in v.items()}, hist=t['hist']), open(o + '/numbers.json', 'w'), indent=1)
 P
     result "" ;;
   *) echo "unknown arm $arm"; exit 2 ;;
