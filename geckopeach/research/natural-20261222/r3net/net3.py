@@ -32,6 +32,8 @@ def withcorner(g, hz):
 def engine3(c, raw, g, gci, keys, half=True, rel=None, px=None):
     """px: changes of single pulses and of the breath (research/pulse-20261229): dA (N) ln strength, dR (N) shape, one for each closure instant; nz (5) ln gains of the breath bands and hf (1) of the hiss at the folds where there is voice;
     fr (1) ln gain of the hiss in the mouth where there is voice; be (2, 12) ln size of the breath over the period, under and over 2.5 kHz;
+    lk (1): how much earlier a pulse counts as full voice for the beat of the breath (1 = level 0.2);
+    hb (1): the hiss in the mouth beats as the breath does (1) or as before (0);
     co (4) the closing corner of corner(): size, place, ln period, power. LF pulse and all else stay"""
     K = raw.shape[0]; T = 2 * K; L = T * M.HOP; g = fixlen(g) if c.n != 43 else g; P = params(raw, {k: g[k] for k in ('rp', 'length', 'bar', 'floor', 'eq')}); t = gci * 100; i = jnp.clip(t.astype(int), 0, K - 2); f = jnp.clip(t - i, 0, 1); at = lambda j: raw[i, j] * (1 - f) + raw[i + 1, j] * f
     X, G = S.decode(c, 'a', P, T); X['place'] = (X['place'] + .5) * c.n / 43 - .5 if getattr(c, 'own', False) else X['place']; r2 = jnp.concatenate([raw, raw[-1:], raw[-1:]]); X['nz'], X['m56'] = jnp.clip(r2[:, 22:27], -9, 2), .5 * jnp.tanh(r2[:, 27:29]); fr = {k: S.at_frames(X[k], T) for k in X}; fk = {k: v[:K] for k, v in X.items()} if half else fr; logA = at(21); rRd = at(20)
@@ -42,7 +44,7 @@ def engine3(c, raw, g, gci, keys, half=True, rel=None, px=None):
     We = jnp.concatenate([jnp.ones((len(gci), 1)), st @ g['ws']], 1); tab = jnp.concatenate([g['w0'][None], g['wb']]) @ HARM; amp = jnp.exp(jnp.clip(logA, -12, 3))[:, None] * We; w = amp[q] * (1 - ph / 256)[:, None] + amp[q + 1] * (ph / 256)[:, None]; v = (0. if 'co' in g else v) + jnp.sum(w * (tab[:, j0] * (1 - u) + tab[:, j0 + 1] * u).T, 1)
     if 'co' in g: v = v + corner(g, gci, amp, q, ph / 256)
     if px is not None and 'co' in px: v = v + px['co'][0] * corner({**g, 'co': px['co'][1:]}, gci, amp, q, ph / 256)
-    ex = lambda k: jnp.exp(jnp.clip(g[k] @ MQ(g[k].shape[-1]), -3, 3)); lv = jax.lax.stop_gradient(jnp.interp(ts, gci, jnp.clip(jnp.exp(logA) * 5, 0, 1))); gate = 1 - lv + lv * (.3 + .7 * flow); gg = None
+    ex = lambda k: jnp.exp(jnp.clip(g[k] @ MQ(g[k].shape[-1]), -3, 3)); lv = jax.lax.stop_gradient(jnp.interp(ts, gci, jnp.clip(jnp.exp(logA) * (5 if px is None else 5 * px['lk']), 0, 1))); gate = 1 - lv + lv * (.3 + .7 * flow); gg = None
     if 'co' in g: gg = beats(g, ph / 256, lv); gate = gg[1]; flow = (gate - 1 + lv) / jnp.maximum(lv, 1e-3) / .7 - 3 / 7
     if px is not None and 'be' in px: u_ = ph / 256 * 12; i_ = u_.astype(int) % 12; f_ = u_ - u_.astype(int); gg = [1 - lv + lv * (b[i_] * (1 - f_) + b[(i_ + 1) % 12] * f_) for b in jnp.exp(px['be'])]; gate = gg[1]
     j = jnp.arange(M.NOISE0, c.n); wn = jax.nn.softmax(-.5 * ((j[None] - fk['place'][:, None]) / .7) ** 2, axis=1)
@@ -57,8 +59,10 @@ def engine3(c, raw, g, gci, keys, half=True, rel=None, px=None):
         a12 = ph / 256 * 12; i12 = a12.astype(int) % 12; f12 = a12 - a12.astype(int); tb = jnp.exp(jnp.clip(g['ga'], -4, 3)); gg = [1 - lv + lv * (tb[b][i12] * (1 - f12) + tb[b][(i12 + 1) % 12] * f12) for b in range(2)]; Z_ = jnp.exp(fr['nz']) * .5 * jnp.ones(5)
     if gg is not None:
         gated = lambda n: H_ * og * (c.aspH * jnp.exp(fr['asp'])[:, None] * ex('ea') * M.spec(n * gate, T) + (Z_[:, :3] @ NBH[:3]) * M.spec(jnp.roll(n, 24001) * gg[0], T) + (Z_[:, 3:] @ NBH[3:]) * M.spec(jnp.roll(n, 48007) * gg[1], T))
+    hg = 1 - .25 * lv * (1 - flow)
+    if px is not None and 'be' in px: hg = hg + px['hb'] * (gg[1] - hg)
     for key in keys:
-        off = jax.random.randint(key, (4,), 0, _NZ.shape[0] - L); n1, n2, n3, n4 = (jax.lax.dynamic_slice(_NZ, (off[j],), (L,)) for j in range(4)); m = (D0 + (BR * M.spec(n1 * gate, T) if gg is None else gated(n1)) + BH * M.spec(n2 * gate, T) + FC * M.spec(n3 * (1 - .25 * lv * (1 - flow)), T)) * E; fl = M.spec(n4, T) * FL
+        off = jax.random.randint(key, (4,), 0, _NZ.shape[0] - L); n1, n2, n3, n4 = (jax.lax.dynamic_slice(_NZ, (off[j],), (L,)) for j in range(4)); m = (D0 + (BR * M.spec(n1 * gate, T) if gg is None else gated(n1)) + BH * M.spec(n2 * gate, T) + FC * M.spec(n3 * hg, T)) * E; fl = M.spec(n4, T) * FL
         o.append(M.ola(m + fl) if va is None else M.ola(m) * va + M.ola(BAR * E + fl + (clicks(key, ts, rel, g['gb'], T, L) * E if 'gb' in g else 0)))
     return o, X
 def edist(mx, m1, m2, mk, ok, lam=1.):
