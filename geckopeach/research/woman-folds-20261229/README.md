@@ -48,7 +48,7 @@ One method for all voices (`scripts/irregular.py`, from `../pulse-20261229/scrip
 - `air`: less regular pulses and more breath where the voice is weak, starts or ends; repaired stops and SH.
 - `creak`: the same, and slow single pulses at the end of some sentences. In k1 and k5 no creak starts, so these two are the same as `air`.
 
-First clips: commit ae92b1b72 (stops and SH not yet repaired). **Final clips: commit 882d08859**, with the same names.
+First clips: commit ae92b1b72 (stops and SH not yet repaired). Second clips: 882d08859. **Final clips: commit 5cc4854a5** (after the independent check, section 10: `air` and `creak` made again; `away` is the same). All have the same names, so older copies must be replaced.
 
 ## 6. The irregular part of a woman's voice (M; `scripts/irregular.py`, `data/people.json`)
 **The method** (made vowels with known values, `data/method-test.json`): period changes of 1 and 2 % read 0.85 and 1.63 %; strength changes of 1 dB read 1.02 dB; noise at -10 dB reads -9.5 to -14.5 dB in the bands. Noise at -10 dB alone also reads as a period change of 0.9 %. So the two are not independent. In the band over 2 kHz a moving vowel without noise already reads -16 to -12 dB.
@@ -79,11 +79,13 @@ All numbers stand in the person (`pulses`, `leak`, `creak`, `hiss`), so nobody e
 - **Pulses** (class `Uneven`, which the man has as a choice): 0.2 % in loud voice, ten times as much for 18 dB less, at most 3 %, and a slow change that grows in the same way. Beside a sound without voice the pulses change as if the voice was 6 dB weaker.
 - **`leak`**: weak folds do not close, so more air goes through: up to 12, 15, 11 and 2 dB more breath in the bands round 0.8, 1.8, 3 and over 5 kHz. Nothing in loud voice. The same in 45 ms beside a sound without voice, where the folds go apart. The breath still beats with the pulses (`full`: also in weak voice).
 - **`creak`**: at the end of a sentence some pulses of the plan sound louder and the ones between them are silent. The length comes by chance from the measured lengths, and only a low melody lets it start. These pulses are tight (Rd lower), because the folds stay closed for most of the period. The same text always gives the same sound.
-- **`hiss`** (from `wip/geckospeach-woman3`, new: `'T-'` = a T with no vowel, L, R, W or Y after it).
+- **`hiss`** (from `wip/geckospeach-woman3`, new: `'T-'` = a T with no vowel, L, R, W or Y after it, and since the check only with one before it: "hat", not "lift").
 
 **How the numbers were chosen:** on the 20 dev sentences and 30 sentences of af_heart's training text (`scripts/numbers.json`). Tried and not taken: more change of the period (0.3 %; more irregular than all women in weak voice); breath as flat as in `away` in weak voice (`full` 57: the noise over 4 kHz does not beat).
 
 ## 8. Test on 30 new texts (M)
+**The numbers of this section are from before the repair of section 10.** There is the new table.
+
 344 words. No text is in the 53,116 texts of all labels, in 3,528 sentences of ARCTIC, or in 512 older test texts. Three have five common words in a row with a label ("at the end of the"), some with older tests.
 
 **One change after the first look:** the picture of the waves showed that the last pulses of `creak` were 9 dB too strong under 500 Hz. I found the same on 8 of the dev sentences, repaired it there (tight pulses, `dB` -9 to -11, `falls` 8 to 20) and measured `creak` again on the same 30 texts. So for `creak` the test is not fully new. `air` was measured one time.
@@ -128,7 +130,7 @@ Choice A of the folds ("Even") has no less regular pulses and no creak; only the
 
 **Tested in a copy outside the repository** (M, Chromium at phone size, `scripts/page-check.mjs`): all seven persons with all four choices of the folds speak to the end; first sound after 62 to 76 ms when the text was there for a second, 164 to 247 ms when Say is pressed at once after a new text (limit 300; in a run under more load the largest was 291); Stop, then silence; the files of the trained woman load one time; no errors. `tools/new-voice-page-check.mjs` passes on the page `new-voice-people` of this branch. `compact-check.mjs`: the words are equal; the rest did not end in its time (its engine files did not change). Not tested: a real phone, Safari, `new-voice-check.mjs` (it needs a file of the Python reference).
 
-If only one new form goes live, take `air`: it keeps the limit of the likeness (at the edge). `creak` misses it by 0.007.
+If only one new form goes live, take `air`. (Before the repair of section 10 `creak` missed the limit of the likeness by 0.007; now both keep it.)
 
 ## 10. Independent check (started 29 December 2026, 21:45 UTC)
 Another agent. I had read sections 1 to 9 and the code before. No training. **This plan was pushed before the first number of the check.** Own scripts: `scripts/check/`, results: `data/check/`.
@@ -172,4 +174,68 @@ Found on my 40 texts, and found again on the 50 sentences of section 7 (M, again
 | irregular part, mean size of the difference to af_heart | 2.5 dB or less and better than `away` (forecast 1.4) |
 | harmonics to noise; words; clicks; likeness | as in section 4 |
 | `away` and the other persons | the same samples |
+
+### Results of the check (M if not marked)
+**Kept:**
+- *Test texts:* no equal text, and no five words in a row with the speech of the picture network (512) or the mouth network (492), or with ARCTIC (3,528). In 236,943 texts of all labels that I found: three common phrases ("at the end of the"), the same three that section 8 names.
+- *Limits:* section 4 is equal to its first commit, but for the time in the title. The push was at 20:46:00, the first file with numbers is from 20:48:22. The numbers of `air` did not change after its test.
+- *Clips:* all 27 made again from 97233df07: equal byte for byte. The data file is that of the live page (only its text `about` is other).
+- *Other persons and `away`:* 240 sounds (5 persons, 4 choices of the folds, 3 pairs of rate and pitch, 4 texts) equal between the engine of `people-live-4` and the repaired engine. Pieces of 1, 7, 10, 50 steps: equal. All values finite.
+- *Page* (repaired engine, a copy of `people-live-4`): seven persons, four choices of the folds, Stop, no errors; first sound after 59 to 226 ms. *Slow processor:* the page's work takes 104 ms for one second of speech (`away` 101), the audio thread 162 (160). A text of 14 s has no wait with a main thread 4 times slower; from 6 to 10 times slower all three persons can wait, `away` too.
+
+**The form of the irregular voice is good** (64 texts; `scripts/check/form.py`, `data/check/form-repaired.json`), so not only the amount:
+
+| | `away` | `air` | af_heart | slt | clb | limit |
+|---|---|---|---|---|---|---|
+| very irregular frames, loud to weak, % | 2 2 3 2 | 3 2 3 2 | 5 5 5 5 | 3 4 5 5 | 1 3 4 5 | 10: kept, not rough in single places |
+| peak of the pitch in the cepstrum, loud to weak, dB | 27 26 24 20 | 26 24 20 17 | 24 23 18 13 | 26 25 20 14 | 27 26 24 15 | not hoarse: kept |
+| no pitch for 50 ms in a voiced sound, for 100 sounds | 0 | 0 | 5.5 | 2.4 | 4.7 | not whispering: kept; she never loses the voice, women do |
+| melody from 5 to 20 Hz, semitones | 0.27 | 0.30 | 0.50 | 0.43 | 0.36 | not trembling: kept |
+| loudness from 5 to 20 Hz, dB | 3.4 | 3.2 | 2.9 | 2.3 | 2.2 | 1.2 times the largest: kept |
+| change of one period against the one before, loud / weak | 0.19 / -0.07 | 0.19 / 0.01 | 0.23 / 0.01 | 0.31 / 0.22 | 0.36 / 0.16 | within 0.15 of the women: kept |
+
+My forecast "too smooth a drift" was wrong. The pulses of `creak` look like hers in the pictures of the waves.
+
+**Wrong or incomplete:**
+1. **Two new faults in `air` and `creak`, repaired** (above): the spit of the last T, and the burst of breath after H, P, T, K. Section 8 could not see them: it used the middle value of each kind of sound, and one loud sound does not move a middle value.
+2. A part of "stops 0.1 dB" of section 8 was that burst. Without it the stops are 1.1 dB too weak (worst -2.8): still inside the limit.
+3. **Folds D (`full`) with `air`:** at -4 to -8 dB the period changes 1.7 times as much as in the largest woman; section 4 says stop at 1.5. C has 1.35 (limit 1.2). But `away`, which is live, has 2.4 and 1.8 there, so the new forms are better in C and D than the live one. "C and D change the period 1.4 and 2 times as much" (section 9) is too much: with the breath it is 1.15 and 1.45 times.
+4. UTMOS22 (a program, no ear) gives `away` 4.24, `air` and `creak` 4.16 (error 0.02), af_heart 4.48. The limit (0.1) is kept, but no measure here says that `air` sounds better. Her number is only nearer.
+
+**The repaired forms.** Three sets of texts: the 30 of section 8, my 40, and the 24 new ones; (n) = how many texts.
+
+| | `away` | `air` | `creak` | limit | |
+|---|---|---|---|---|---|
+| last T after a hiss, loudness against hers, dB: mean, 95 % (24) | 0.4, 4.2 | 0.1, 3.9 | 0.1, 3.9 | mean 4 | kept (before: 7.0 on the 40) |
+| last T or T before a consonant, loudest 2 ms, 95 % (64) | 2.8 | 4.3 | 4.3 | 9 | kept (before: 10.6 on the 40) |
+| start of a vowel after H / P T K CH / S F SH TH, 1 to 6 kHz, mean (24) | 1.3 / -0.9 / 0.1 | 1.3 / -1.2 / -0.1 | the same | 1.5 | kept |
+| the same, 95 % | 6.8 / 4.3 / 3.6 | 6.4 / 3.9 / 3.4 | the same | `away` + 2 | kept |
+| pulses of a creak against the voice before, middle, dB (24; 64) | | | 0.2; -1.0 | 0 | **missed by 0.2** on the 24, kept on the 64; af_heart -0.1; -1.2 |
+| irregular part: mean difference to af_heart, dB (30; 64) | 2.91; 2.89 | 1.34; 1.42 | 1.37; 1.43 | 2.5 | kept; the repair costs 0.2 dB, all of it at the start of vowels |
+| harmonics to noise, dB (30; 64) | 15.9; 16.0 | 14.6; 14.6 | 14.6; 14.7 | 13 to 15.5 | kept |
+| change of the period, % (30; 64) | 1.38; 1.36 | 1.91; 1.82 | 1.85; 1.79 | 1.6 to 2.4 | kept |
+| the same at -4 to -8 dB against the largest woman (64) | 0.49 | 1.13 | 1.13 | 1.2 | **now kept** (0.8 % as before; the largest woman moves with the texts: 0.68 to 0.72 %, so this is not a gain of the repair) |
+| stops: mean, worst, dB; SH (30) | -1.3, -3.1; 5.0 | -1.1, -2.8; 1.8 | the same | 1.5, 3; 2 | kept |
+| likeness, second model: value, upper end (30) | 0.32, 0.33 | 0.33, **0.34** | 0.33, **0.34** | 0.35 | **now kept by both** (before 0.350 and 0.357) |
+| the same (94 texts together) | 0.32, 0.32 | 0.32, 0.33 | 0.32, 0.33 | 0.35 | kept |
+| wrong words of 642, small.en / Parakeet (64) | 8 / 7 | 9 / 7 | 8 / 7 | `away` + 4 | kept; af_heart 9 / 6 |
+| clicks; not finite (64) | 0; 0 | 0; 0 | 0; 0 | 0 | kept |
+
+**The first fault that a listener hears (I, from the numbers): T and P at the end of a word are almost not there** ("hat", "cup", "put the"). It is in `away`, `air` and `creak`. Loudness against the vowels, middle value of 94 texts (women: 98 sentences each; `scripts/check/levels.py`), dB:
+
+| | slt | clb | af_heart | `away` | `air` |
+|---|---|---|---|---|---|
+| T with no vowel after it | -14.9 | -14.5 | -12.3 | **-23.0** | **-20.4** |
+| P with no vowel after it | -14.9 | -15.4 | -12.0 | **-25.9** | **-21.4** |
+| K with no vowel after it | -14.2 | -14.4 | -13.6 | -19.3 | -16.5 |
+| D with no vowel after it | -9.3 | -8.9 | -6.8 | -11.9 | -11.9 |
+| P before a vowel | -12.7 | -12.5 | -10.2 | -15.8 | -16.1 |
+| DH | -9.9 | -7.8 | -14.6 | -6.9 | -6.7 |
+| F | -17.9 | -18.5 | -11.6 | -17.6 | -17.0 |
+
+So a last T is 5 dB weaker than in the weakest of three women. DH and F, which the records name as faults against af_heart, are near to the real women (DH 1 dB over clb), so they are not clear faults. After that the listener hears that all is dull over 7.5 kHz (known, section 13 of the record of the mouth).
+
+**The smallest next step:** a single T, P or K gets a level, not more dB. More dB make a good one a spit and leave a missing one weak: ours are spread by 8 dB round hers. So: raise the release of each single T, P, K to 13 dB under the vowels when it is weaker, never over it; choose on the 50 sentences; test on new texts. About one hour, no training. Before it: the owner hears k1 and k5 as `away` and `air`; if he hears no difference, the folds are done.
+
+**Not tested:** a person's ear; a real phone; Safari; the folds C and D of the repaired forms (measured before the repair, which does not touch the pulses).
 
