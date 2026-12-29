@@ -10,13 +10,13 @@ use super::{
 const ACT: usize = 32 + NJ * 2;
 const TERRAIN: usize = ACT + MUSCLES;
 const ORDER: usize = 106;
-const LINK: usize = 160;
-const _: () = assert!(ORDER + NB <= LINK && 416 + 18 * NB <= 1400);
-const JOINT: usize = LINK + NB * 24;
+const LINK: usize = 16384;
+const _: () = assert!(ORDER + NB <= JOINT && POSE_WORDS + 18 * NB <= 1400);
+const JOINT: usize = 160;
 const ROUTE: usize = JOINT + NJ * 12;
 const TENDON: usize = ROUTE + N * 32;
-pub const MODEL_WORDS: usize = 16384;
-pub const POSE_WORDS: usize = 416;
+pub const MODEL_WORDS: usize = LINK + NB * 24;
+pub const POSE_WORDS: usize = TERRAIN + 100;
 const _: () = assert!(TERRAIN + 100 <= POSE_WORDS);
 const _: () = assert!(TENDON + (MUSCLES - N) * 48 <= 7808);
 
@@ -215,7 +215,7 @@ impl Sim {
             };
         }
         for j in 0..NJ {
-            let o = 7920 + j * 8;
+            let o = 7920 + j * 6;
             data[o] = m.pairs[j].damp as f32;
             data[o + 1] = m.pairs[j].stop as f32;
             data[o + 5] = m.hinges[j].skew as f32;
@@ -225,8 +225,11 @@ impl Sim {
         }
         for (i, h) in HANDS.iter().enumerate() {
             for (k, j) in h.all().iter().copied().enumerate() {
-                data[7920 + 8 * j + 3] = (m.soft * soft(k)) as f32;
-                data[7920 + 8 * j + 4] = HOME[k].to_radians() as f32;
+                data[7920 + 6 * j + 3] = (m.soft * soft(k)) as f32;
+                data[7920 + 6 * j + 4] = HOME[k].to_radians() as f32;
+            }
+            for (j, stiffness) in h.cup.into_iter().zip(super::hand::CUP_K) {
+                data[7920 + 6*j + 3] = (m.soft * stiffness) as f32;
             }
             let o = 8660 + 8 * i;
             data[o..o + 7].copy_from_slice(
@@ -347,7 +350,7 @@ impl Sim {
             self.qd[6 + j] = r[33 + 2 * j] as f64;
         }
         for b in 0..NB {
-            let d = 416 + b * 18;
+            let d = POSE_WORDS + b * 18;
             self.kin.p[b] = vec(d);
             self.kin.r[b] = [vec(d + 3), vec(d + 6), vec(d + 9)];
             self.kin.vel[b].w = vec(d + 12);

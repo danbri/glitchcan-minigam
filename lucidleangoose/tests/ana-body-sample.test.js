@@ -74,7 +74,7 @@ test('Hand readouts and the fruit follow the pose without modifying either saved
   const a = live.trial.state, old = a.slice()
   live.advance(.1)
   const b = live.trial.state, last = b.slice()
-  assert.equal(a.length, 1040+1193+68*37+92)
+  assert.equal(a.length, 1040+1193+68*37+92+4*72)
   for (const t of [0,.5,1]) {
     const sample = bodySample(a, b, t, live.rest, 1040, 1)
     rigid(sample, 290)

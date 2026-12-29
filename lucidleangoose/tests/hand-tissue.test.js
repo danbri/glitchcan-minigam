@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { who } from '../scripts/garments/figure-node.mjs'
-import { bindHands, handResponse } from '../src/engine/ana/hand-tissue.js'
+import { bindPalm, bindHands, handResponse } from '../src/engine/ana/hand-tissue.js'
 const { clothesMesh } = await import('../src/engine/ana/clothes-mesh.js')
 const { wrists } = await import('../docs/studies/rummage/figure.js')
 const { bin } = await import('../src/engine/ana/bin.js')
@@ -65,6 +65,17 @@ for (const task of [bin, pick])
     if (task === pick) t.start(2)
     const a = (await clothesMesh(who, t.rest, true)).userData
     const binding = bindHands(a, wrists(t.rest, true), 6)
+    const handRest=wrists(t.rest,true), outer=[0,0]
+    for(let i=0;i<a.n;i++){
+      if(a.part[i]!==1) continue
+      const p=a.pos.subarray(3*i,3*i+3), side=+(p[2]<0)
+      const ids=a.bone.slice(6*i,6*i+6), weights=a.wt.slice(6*i,6*i+6)
+      const sum=()=>weights.reduce((a,b)=>a+b,0), before=sum()
+      bindPalm(p,handRest,ids,weights)
+      assert.ok(Math.abs(sum()-before)<1e-6)
+      if(weights[ids.indexOf(61+32*side)]>.5) outer[side]++
+    }
+    assert.ok(outer.every(n=>n>10),JSON.stringify(outer))
     const base = new Float32Array(a.n * 6)
     for (let i = 0; i < a.n; i++) {
       base.set(a.pos.subarray(3 * i, 3 * i + 3), 6 * i)

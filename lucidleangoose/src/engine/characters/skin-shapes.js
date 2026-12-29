@@ -143,7 +143,7 @@ export function skinShapes(B = ANA_BODY) {
   const dent = (n, at, along, out, [wide, long, deep], high, bone) => { const y = unit3(along), x = unit3(add(out, y, -dot(out, y))), z = cross(x, y); arm.push({ n, t: 'b', v: [...put(at), deep * h1, long * h1, wide * h1, ...turnOf([...x, ...y, ...z])], high, k: 0, bones: [bone] }) }
   // The palm: one outline from the wrist to the knuckles. [mm down from the wrist, middle to the back, middle to the thumb, back, palm, little finger, thumb, power]
   arm.push({ n: 'palm', t: 's', caps: [12, 12], k: 11, bones: ['palm'], pair: true, v: [...put([0, 0, 0]), 0, -1, 0, 0, 0, 1, 1, 0, 0], tab: even([[-16, 0, 0, 9, 9, 17, 16, 2.1], [0, 0, 0, 15, 16, 26, 24, 2.15], [14, 0, 0, 15, 15, 31, 27, 2.25], [32, 0, 0, 15.5, 16, 36, 26, 2.3], [52, 0, 0, 13.5, 17.5, 39.5, 28, 2.4], [68, -0.5, 0, 12, 14.5, 40, 29, 2.45], [82, -1, 0, 7.5, 10, 36, 26, 2.3]].map((q) => q.slice(0, 7).map((v, i) => v * h1 + (i > 2 ? more.hand : 0)).concat(q[7]))) })
-  hand('ball of the thumb', [14, -25, -7], [28, -50, -14], [12, 11], 11); hand('outer pad', [-20, -23, -8], [-28, -58, -8], [9, 9.5], 8)
+  hand('ball of the thumb', [14, -25, -7], [28, -50, -14], [12, 11], 11); hand('outer pad', [-20, -23, -8], [-28, -58, -8], [9, 9.5], 8, 'hypothenar')
   const digit = (f, turns, first) => {
     const n = f.n, r = f.r, starts = [f.at], w = (m, v) => [0, 1, 2].map((i) => m[3 * i] * v[0] + m[3 * i + 1] * v[1] + m[3 * i + 2] * v[2])
     f.long.forEach((l, j) => starts.push(add(starts[j], w(turns[j], [0, -l, 0]))))
@@ -175,7 +175,7 @@ export function skinShapes(B = ANA_BODY) {
 }
 
 /** The bones that the shapes name, in the order of the matrices of docs/studies/rummage/figure.js: [right, left]. The three parts of a finger: index1 to thumb3. */
-export const BONE_INDEX = Object.freeze({ pelvis: [0, 0], chest: [1, 1], upper: [2, 8], fore: [3, 9], palm: [45, 77], thigh: [10, 13], shin: [11, 14], foot: [12, 15], ...Object.fromEntries(['index', 'middle', 'ring', 'little', 'thumb'].flatMap((f, i) => [1, 2, 3].map((j) => [f + j, [45 + 3 * i + j, 77 + 3 * i + j]]))) })
+export const BONE_INDEX = Object.freeze({ pelvis: [0, 0], chest: [1, 1], upper: [2, 8], fore: [3, 9], palm: [45, 77], hypothenar: [61, 93], thigh: [10, 13], shin: [11, 14], foot: [12, 15], ...Object.fromEntries(['index', 'middle', 'ring', 'little', 'thumb'].flatMap((f, i) => [1, 2, 3].map((j) => [f + j, [45 + 3 * i + j, 77 + 3 * i + j]]))) })
 
 const MIRROR = { e: [1, 1, -1, 1, 1, 1, -1, -1, 1], c: [1, 1, -1, 1, 1, -1, 1, 1], s: [1, 1, -1, 1, 1, -1, 1, 1, -1, 1, 1, -1] }; MIRROR.b = MIRROR.e
 const rowsOf = ([x, y, z]) => {

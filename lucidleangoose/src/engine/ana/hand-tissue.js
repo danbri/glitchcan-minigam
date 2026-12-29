@@ -176,6 +176,37 @@ function influences(p, n, add) {
     hill(LAG + k, n[k] * (0.18 + 0.82 * palm), x / 30, (y + 42) / 21, [1 / 30, 0, 0], [0, 1 / 21, 0])
 }
 
+// The original mesh uses six influences. Transfer only palm weight to
+// the fifth metacarpal, leaving the wrist seam and all digit weights alone.
+// The field's outer pad uses this same transform (BONE_INDEX.hypothenar).
+export function bindPalm(pos, wrists, ids, weights) {
+  const side = +(pos[2] < 0), palm = 45 + 32*side
+  // The wrist and hand palettes share a transform. Some seam vertices
+  // have both, so merge them before splitting the outer pad weight.
+  const wrist = ids.indexOf(side ? 109 : 4)
+  let i = ids.indexOf(palm)
+  if (i < 0) i = wrist
+  if (i < 0) return
+  const {at,k} = wrists[side]
+  const u = 1000*(at[0]-pos[0])/k, v = 1000*(at[1]-pos[1])/k
+  const share = smooth((u-1)/29)*smooth((v-18)/20)
+  if (!share) return
+  if (wrist >= 0 && wrist !== i) {
+    weights[i] += weights[wrist]
+    weights[wrist] = 0
+  }
+  const outer = palm+16
+  let j = ids.indexOf(outer)
+  if (j < 0) j = weights.indexOf(0)
+  if (j < 0 || share === 1) {
+    if (share >= .5) ids[i] = outer
+    return
+  }
+  ids[j] = outer
+  weights[j] += weights[i]*share
+  weights[i] *= 1-share
+}
+
 export function bindHands(a, wrists, stride) {
   const points = [],
     ranges = [],

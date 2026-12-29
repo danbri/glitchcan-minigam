@@ -143,7 +143,7 @@ export function musclePaths(model, doc = skeleton, articulated = false) {
       if (articulated && points.at(-1).id === 'radial') {
         const seg = segments.at(-1)
         if (seg.count !== 1 || seg.wrap || seg.guide) throw Error('Unexpected distal biceps route')
-        seg.radial = { axis: side > 0 ? 7 : 49, radius: .006 }
+        seg.radial = { axis: side > 0 ? 7 : 51, radius: .006 }
       }
       let slack = 0
       for (const seg of segments) slack += segmentLength(seg, null, null)

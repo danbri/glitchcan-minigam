@@ -29,7 +29,7 @@ for (const name of ['bin', 'pick', 'dance', 'run', 'box', 'fall']) {
     t.advance(1 / 30)
     if (t.fallen) down++
     const { joints, muscles } = t.handAnatomy((b) => t.links.slice(12 * b, 12 * b + 3))
-    assert.equal(joints.length, 46)
+    assert.equal(joints.length, 50)
     assert.equal(muscles.length, 68)
     const q = joints.map((j) => j.angle * degrees)
     assert.ok(q.every(Number.isFinite) && muscles.every((m) => Number.isFinite(m.activation)))

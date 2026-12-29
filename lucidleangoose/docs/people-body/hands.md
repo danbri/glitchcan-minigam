@@ -1,6 +1,8 @@
 # Hands with all joints and tendons (body 3)
 
-Status: 23 December 2026. The hands work on a bench and on a public page. Ana at the bin still uses body 2: with body 3 she grips but does not yet lift often enough.
+For the current WebGPU studio see [cupping the palm](ana-momentum.md#cupping-the-palm). The bench measurements below predate the two mobile metacarpals on each hand and the split forearm inertia.
+
+Historical status on 23 December 2026. The hands work on a bench and on a public page. Ana at the bin still uses body 2: with body 3 she grips but does not yet lift often enough.
 
 - Page: https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/hands/
 - Code: `rummage/src/d3/hand.rs` (bones, joints, tendons), `bench.rs`, `play.rs` (poses), `rummage/hands-bin` (WebAssembly), `src/bin/hand3.rs` (measures and tests).

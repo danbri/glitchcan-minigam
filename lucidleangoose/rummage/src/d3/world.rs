@@ -7,7 +7,7 @@ use libm::{cos, sin, sqrt};
 pub const DT: f64 = 1.0 / 240.0; pub const SUB: usize = 8; pub const G: f64 = 9.81; pub const WALL: f64 = 0.008; pub const MAXO: usize = 3;
 /// Fingers of one hand enter the solver at this gap (m): a closing speed of 2 m/s; with 4 mm a fast change of pose pressed 8 mm deep. When both hands move freely (the bench): 15 mm. Neighbours that lie side by side: a quarter of it.
 const NEAR: f64 = 0.008;
-const NZ: usize = if REAL { 96 } else { 56 }; pub const STATIC: usize = 1000; pub const GROUND: usize = 1001; pub const OBJ: usize = 100; pub const CORE: usize = OBJ;
+const NZ: usize = (ND + 3 * 6).div_ceil(8) * 8; pub const STATIC: usize = 1000; pub const GROUND: usize = 1001; pub const OBJ: usize = 100; pub const CORE: usize = OBJ;
 
 /// One trial. The bin is an open box that is fixed to the ground. `push`: impulse on the trunk (N s, x and z) at step `when`.
 #[derive(Clone, Copy, Debug)] pub struct Case { pub rim: f64, pub near: f64, pub side: f64, pub width: f64, pub span: f64, pub depth: f64, pub core: [f64; 2], pub turn: f64, pub strength: f64, pub mu: f64, pub junk: usize, pub push: [f64; 2], pub when: usize, pub light: f64, pub seed: u64, /// She may step to catch herself (the step reflex of step.rs); this changes the fall rule too.

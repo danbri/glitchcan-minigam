@@ -1,10 +1,14 @@
 // All articulated tasks use CAST[0]. Static labels, axes, link masses
 // and moment-arm membership come from rummage/examples/hand_table.rs.
 // Offsets and live values follow rummage/hands-bin/src/lib.rs::hand_state.
-import { Matrix4 } from 'three'
+import { Matrix4, Vector3 } from 'three'
 import table from './hand-table.json' with { type: 'json' }
 import frames from '../../../docs/studies/hands/hand-frames.json' with { type: 'json' }
 
+// The original 49 frames precede the touch/tension data. Additional
+// frames and the four CMC angles use the extension in play::append_hands.
+export const frameOffset = b => b < 49 ? 12*b : 1002 + 12*(b-49)
+const extended = s => s.length >= 1067 && s[1062] === 76
 const rad = Math.PI / 180
 const digits = ['index', 'middle', 'ring', 'little', 'thumb']
 const segment = (i) =>
@@ -22,7 +26,7 @@ function planes(s, joints, angles) {
   for (let i = joints.length - 1; i >= 0; i--) {
     const [, , b, axis, sign, skew=0] = joints[i]
     const R =
-      rotations.get(b) ?? Array.from({ length: 3 }, (_, c) => [3, 6, 9].map((k) => s[12 * b + k + c]))
+      rotations.get(b) ?? Array.from({ length: 3 }, (_, c) => [3, 6, 9].map((k) => s[frameOffset(b) + k + c]))
     function turn(k, angle) {
       const p=(k+1)%3, q=(p+1)%3
       const c=Math.cos(angle), s=Math.sin(angle), x=R[p], y=R[q]
@@ -45,12 +49,14 @@ function planes(s, joints, angles) {
 export function handAnatomy(w, s, point) {
   const bones = [],
     joints = [],
+    archJoints = [],
     muscles = []
-  table.sides.forEach(({ forearm, links, joints: axes }, side) => {
+  const live = extended(s)
+  table.sides.forEach(({ forearm, links, joints: axes, arch }, side) => {
     const prefix = side ? 'Left ' : 'Right '
     const angles = axes.map((_, i) => rad * s[956 + 23 * side + i])
     const plane = planes(s, axes, angles)
-    const origin = (b) => point(b, [0, 0, 0])
+    const origin = (b) => b < 49 ? point(b, [0, 0, 0]) : Array.from(s.subarray(frameOffset(b),frameOffset(b)+3))
     function link(b, name, end, mass) {
       const a = origin(b)
       bones.push({
@@ -66,7 +72,17 @@ export function handAnatomy(w, s, point) {
     link(side ? 9 : 3, 'forearm', origin(links[15][0]), forearm)
     for (const [i, [b, mass]] of links.entries()) {
       // The palm ends at MCP III. Distal lengths include the fingertip pad.
-      link(b, segment(i), i === 15 ? origin(links[3][0]) : point(b, [0, -frames[i].long, 0]), mass)
+      link(b, segment(i), i === 15 ? origin(links[3][0]) : point(b, [0, -frames[i].long, 0]),
+        i === 15 && !live ? mass + arch[0].mass + arch[1].mass : mass)
+    }
+    if (live) {
+      const cup = s.subarray(1063+2*side,1065+2*side)
+      const turns = planes(s,arch.map(a=>[a.axis,a.name,a.link,0,side?-1:1,a.skew]),cup)
+      arch.forEach(({axis,name,link:b,child,mass,limit:[lo,hi]}, i) => {
+        link(b, name.replace(' cupping',''), origin(child), mass)
+        archJoints.push({id:'hinge'+axis, kind:'joint', name:prefix+name, at:origin(b),
+          socket:'hinge', plane:turns[i], reach:0.04, angle:cup[i], rest:0, lo, hi})
+      })
     }
     axes.forEach(([j, name, b], i) => {
       joints.push({
@@ -95,7 +111,7 @@ export function handAnatomy(w, s, point) {
         id: 'pull' + id,
         kind: 'muscle',
         name: prefix + name,
-        joint: path.map((j) => axes[j][1]).join(', '),
+        joint: path.flatMap(j => j < axes.length ? [axes[j][1]] : live ? [arch[j-axes.length].name] : []).join(', '),
         at: sites[0],
         mark: [0, 1],
         sites,
@@ -109,12 +125,27 @@ export function handAnatomy(w, s, point) {
       })
     })
   })
+  // Preserve the two 23-axis blocks used by the forearm and hand readouts.
+  joints.push(...archJoints)
   return { bones, joints, muscles }
 }
 
 // Links of the right and left hand: palm, 4 fingers of 3 bones and the thumb.
 const LINKS = [[4, ...Array.from({ length: 15 }, (_, i) => 17 + i)], [33, ...Array.from({ length: 15 }, (_, i) => 34 + i)]]
 export function handFrames(state) {
-  const at = (b) => { const o = 12 * b, s = state; return new Matrix4().set(s[o + 3], s[o + 4], s[o + 5], s[o], s[o + 6], s[o + 7], s[o + 8], s[o + 1], s[o + 9], s[o + 10], s[o + 11], s[o + 2], 0, 0, 0, 1) }
-  return LINKS.map(l => l.map(at))
+  const at = (b) => { const o = frameOffset(b), s = state; return new Matrix4().set(s[o + 3], s[o + 4], s[o + 5], s[o], s[o + 6], s[o + 7], s[o + 8], s[o + 1], s[o + 9], s[o + 10], s[o + 11], s[o + 2], 0, 0, 0, 1) }
+  return LINKS.map((links,side) => {
+    const bones = links.map(at)
+    if (extended(state)) {
+      // Remove each ray's scaled origin in palm coordinates. Its neutral
+      // axes match the palm's, including for a mirrored hand.
+      const inverse = bones[0].clone().invert()
+      bones.arch = table.sides[side].arch.map(({link}) => {
+        const ray = at(link)
+        const p = new Vector3().setFromMatrixPosition(ray).applyMatrix4(inverse)
+        return ray.multiply(new Matrix4().makeTranslation(-p.x,-p.y,-p.z))
+      })
+    }
+    return bones
+  })
 }

@@ -3,10 +3,11 @@
 // 48 channels per side followed by velocity, displacement and rate in SI.
 import table from './hand-table.json' with { type: 'json' }
 
-export const reliefBase = 1440
+export const reliefBase = 1448
 export const reliefCount = 96
 export const handMotionWGSL = /* wgsl */ `
 const reliefBase=${reliefBase}u;
+const archLinks=array<u32,4>(${table.sides.flatMap(s=>s.arch.map(a=>a.link+'u')).join(',')});
 const digitLinks=array<u32,32>(${table.sides.flatMap(s=>s.links.map(([b])=>b+'u')).join(',')});
 const digitJoints=array<u32,46>(${table.sides.flatMap(s=>s.joints.map(([j])=>j+'u')).join(',')});
 
@@ -47,7 +48,15 @@ fn handMotion(side:u32){
    let c=contact(n);
    let force=work[id].lambda[n].x*m(1)/dt;
    for(var k=0u;k<16;k++){
-     let linkId=digitLinks[16*side+k];
+     var linkId=digitLinks[16*side+k];
+     // The mobile metacarpals feed the common palm pressure channel.
+     // Classify the normal in the actual contacting bone's frame.
+     if(k==15){
+       for(var j=0u;j<2;j++){
+         let ray=archLinks[2*side+j];
+         if(c.a==ray || c.b==ray){linkId=ray;}
+       }
+     }
      if(c.a!=linkId && c.b!=linkId){continue;}
      let z=signZ*dot(parts[linkId].r[2],c.n)*select(-1.,1.,c.a==linkId);
      if(z>=.3){pressure[k].x+=force;}

@@ -87,7 +87,7 @@ fn jointStop(j:u32,stiffness:f32){
  }
 }
 fn passiveJoint(j:u32){
- let a=7920+8*j;let d=j+6;let q=angle(j);let v=speed(j);
+ let a=7920+6*j;let d=j+6;let q=angle(j);let v=speed(j);
  let lo=obs(130+12*j);let hi=obs(131+12*j);
  var k=m(a)*.25;var t=-k*v;
  if(m(7818)>0. && ((j>=3 && j<10)||(j>=13 && j<17))){
@@ -155,7 +155,7 @@ fn thumb(side:u32){
      knuckle=r*mv(proximal);
      r=r*transpose(mat3x3f(mv(proximal+12),mv(proximal+15),mv(proximal+18)));
    }
-   let h=hinge(js[i]);let k=u32(m(h));let skew=m(7920+8*js[i]+5);
+   let h=hinge(js[i]);let k=u32(m(h));let skew=m(7920+6*js[i]+5);
    let jointFrame=basis(r,skew);
    axis[i]=jointFrame[k]*m(h+1);
    r=basis(turn(jointFrame,k,angle(js[i])*m(h+1)),-skew);
