@@ -7,7 +7,7 @@ import { tissueCarrier } from './tissue-bind.js'
 const code = /* wgsl */ `
 struct Node { rest:vec3f, bone:u32, share:vec4f }
 struct Corner { rest:vec3f, bone:u32, share:vec4f, node:vec4u, weight:vec4f, off:vec3f, sure:f32, way:vec3f, ribs:u32, bend:vec3f, glide:u32 }
-struct Control { first:u32, scale:f32, ready:u32, bad:atomic<u32> }
+struct Control { first:u32, scale:f32, ready:u32, bad:atomic<u32>, firstRow:u32, scaleRow:u32 }
 @group(0) @binding(0) var<storage,read> palette:array<vec4f>;
 @group(0) @binding(1) var<storage,read> state:array<vec4f>;
 @group(0) @binding(2) var<storage,read_write> ctrl:Control;
@@ -16,6 +16,20 @@ struct Control { first:u32, scale:f32, ready:u32, bad:atomic<u32> }
 @group(0) @binding(5) var<storage,read> tie:array<Corner>;
 @group(0) @binding(6) var<storage,read_write> places:array<vec4f>;
 @group(0) @binding(7) var<storage,read> changes:array<vec4f>;
+
+@group(0) @binding(8) var<storage,read_write> solverBones:array<vec4f>;
+
+fn worldScale()->f32 {
+  return max(length(vec3f(palette[0].x,palette[1].x,palette[2].x)),1e-8);
+}
+// One actor per binding. Do not overwrite the previous pose, muscle work,
+// bounds or any other actor. The solver uses metres at the reference size.
+@compute @workgroup_size(64) fn drive(@builtin(global_invocation_id) g:vec3u){
+  if(g.x>=arrayLength(&palette)){return;}
+  let size=worldScale();
+  solverBones[ctrl.firstRow+g.x]=palette[g.x]/size;
+  if(g.x==0u){solverBones[ctrl.scaleRow]=vec4f(size,0.,0.,0.);}
+}
 
 fn carry(p:vec4f, ids:u32, share:vec4f)->vec3f {
   let bone=unpack4xU8(ids);
@@ -30,6 +44,7 @@ fn carry(p:vec4f, ids:u32, share:vec4f)->vec3f {
 @compute @workgroup_size(64) fn follow(@builtin(global_invocation_id) g:vec3u){
   let i=g.x;
   if(i>=arrayLength(&nodes)){return;}
+  if(i==0u){ctrl.scale=worldScale();}
   let n=nodes[i];
   base[i]=vec4f(carry(vec4f(n.rest,1.),n.bone,n.share),0.);
   // Reject the whole displacement field after a discontinuity, never individual
@@ -81,7 +96,7 @@ export async function createTissueLattice(device, file, tables, solver, actor=0)
   const label='Tissue · lattice'
   const module=device.createShaderModule({label,code})
   const pipeline=entryPoint=>device.createComputePipelineAsync({label,layout:'auto',compute:{module,entryPoint}})
-  const [follow,place,backPass]=await Promise.all([pipeline('follow'),pipeline('place'),backPipeline(device)])
+  const [drive,follow,place,backPass]=await Promise.all([pipeline('drive'),pipeline('follow'),pipeline('place'),backPipeline(device)])
   const owned=[]
   const storage=(size,initial)=>{
     const buffer=device.createBuffer({label,size,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST})
@@ -95,7 +110,14 @@ export async function createTissueLattice(device, file, tables, solver, actor=0)
     ids[8*i+3]=pack(tables.bone,4*i)
     data.set(tables.share.subarray(4*i,4*i+4),8*i+4)
   }
-  const palette=storage(48*matrices), ctrl=storage(16), base=storage(16*N)
+  const rows=solver.poseRows(actor)
+  const control=new Uint32Array([first,0,0,0,rows.first,rows.scale])
+  const palette=storage(48*matrices), ctrl=storage(control.byteLength), base=storage(16*N)
+  const pose=device.createBindGroup({layout:drive.getBindGroupLayout(0),entries:[
+    {binding:0,resource:{buffer:palette}},
+    {binding:2,resource:{buffer:ctrl}},
+    {binding:8,resource:{buffer:solver.bones}},
+  ]})
   const group=(pipe,inputs)=>device.createBindGroup({layout:pipe.getBindGroupLayout(0),
     entries:[palette,solver.state,ctrl,base,...inputs].flatMap((buffer,binding)=>
       buffer?[{binding,resource:{buffer}}]:[])})
@@ -111,14 +133,16 @@ export async function createTissueLattice(device, file, tables, solver, actor=0)
     device.queue.submit([cmd.finish()])
   }
   return {
-    update(M,ready){
+    // The cold-start sequence owns solver.bones until it finishes. Paused
+    // views may reproject the fields but never modify the integration state.
+    pose(M,ready,advancing=false){
       if(M.length!==12*matrices)throw Error('Unexpected tissue palette')
-      const control=new Uint32Array([first,0,+ready,0])
-      new Float32Array(control.buffer)[1]=Math.hypot(M[0],M[4],M[8])
+      control[2]=+ready
       device.queue.writeBuffer(ctrl,0,control)
       device.queue.writeBuffer(palette,0,M)
-      dispatch(follow,nodes,N)
+      if(advancing && ready)dispatch(drive,pose,3*matrices)
     },
+    follow(){dispatch(follow,nodes,N)},
     bind(sides,places){
       const count=sides.reduce((n,s)=>n+s.rest.length/3,0)
       if(places.size<16*count)throw Error('Small tissue corner buffer')

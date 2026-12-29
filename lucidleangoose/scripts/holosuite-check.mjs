@@ -3,6 +3,7 @@ import { chromium } from 'playwright'
 import { existsSync, mkdirSync } from 'node:fs'
 import { resolve,sep } from 'node:path'
 import assert from 'node:assert/strict'
+import { COUNT } from '../src/engine/characters/layer-rig.js'
 
 const root=resolve(process.argv[2]),out=resolve(process.argv[3])
 mkdirSync(out,{recursive:true})
@@ -26,7 +27,18 @@ try{
   if(tissue) {
     await page.setViewportSize({width:390,height:710})
     await page.addInitScript(()=>{
-      const counts=window.tissueCounts={solves:0,lattice:0,copies:0}
+      const counts=window.tissueCounts={solves:0,lattice:0,copies:0,glides:0,boneWrites:0,bytes:0}
+      const set=GPUComputePassEncoder.prototype.setPipeline
+      GPUComputePassEncoder.prototype.setPipeline=function(pipeline){
+        if(pipeline.label==='Tissue · back glide')counts.glides++
+        return set.call(this,pipeline)
+      }
+      const write=GPUQueue.prototype.writeBuffer
+      GPUQueue.prototype.writeBuffer=function(...args){
+        if(args[0].label==='Tissue · bones')counts.boneWrites++
+        if(args[0].label==='Tissue · lattice')counts.bytes+=args[2].byteLength
+        return write.apply(this,args)
+      }
       const proto=GPUCommandEncoder.prototype
       const begin=proto.beginComputePass, copy=proto.copyBufferToBuffer
       proto.beginComputePass=function(desc) {
@@ -96,7 +108,17 @@ try{
     const counts=()=>page.evaluate(()=>window.tissueCounts)
     console.log('Muscles loaded',await counts())
     for(let i=0;i<10;i++){
+      const before=await counts()
       await step()
+      if(i>=8){
+        const after=await counts()
+        assert.ok(after.glides>before.glides)
+        assert.equal(after.boneWrites,before.boneWrites,'CPU sent another solve palette after warmup')
+        // One world palette, 24-byte control and two 4-byte breath inputs
+        // per draw. The glide dispatch shares the muscle placement pass.
+        const frames=after.glides-before.glides
+        assert.equal(after.bytes-before.bytes,frames*(48*COUNT+24+8))
+      }
       assert.deepEqual(errors,[])
       console.log('Muscles tick',await tick(),await counts())
     }

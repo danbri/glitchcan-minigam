@@ -1,6 +1,6 @@
 // The tissue volume (tissue-solve.js) in compute shaders, for one or more people of the same volume at the same time, with each other and with the solid things round them.
 // Check against the reference: scripts/tissue-gpu-check.mjs. Record: docs/people-body/body-sdf.md, "The tissue volume"; plan: docs/character-physics-gpu.md.
-import { after, measure, RULES } from './tissue-solve.js'
+import { measure, RULES } from './tissue-solve.js'
 import { createSurroundings, surroundingsWGSL } from './surroundings.js'
 
 const LANES = ['X', 'LAST', 'V', 'BASE', 'NOW', 'DOWN', 'D', 'OUT', 'PLANE', 'WALL', 'OFF', 'RUN', 'WENT', 'SHOW', 'TELL'], NODE = 24, CELL = 24, STRIDE = 256
@@ -86,8 +86,28 @@ fn pull(s:ptr<function,Sum>,e:f32,k:f32,w:vec3f){ (*s).f+=k*e*w; (*s).a+=k*w.x*w
 @compute @workgroup_size(64) fn tell(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=S.n*S.people){ return; } state[at(TELL,i)]=vec4f(state[at(SHOW,i)].xyz-state[at(BASE,i)].xyz,0.); }
 // One person back to the rest shape, or turned and moved as one piece; it stands still after that.
 fn calm(i:u32,x:vec3f,b:vec3f){ state[at(X,i)]=vec4f(x,0.); state[at(SHOW,i)]=vec4f(x,0.); state[at(BASE,i)]=vec4f(b,0.); for(var k=0u;k<4u;k++){ let lane=array<u32,4>(V,OFF,RUN,WENT)[k]; state[at(lane,i)]=vec4f(0.); } }
-@compute @workgroup_size(64) fn reset(@builtin(global_invocation_id) g:vec3u){ if(g.x<S.n){ let p=node[g.x].rest; calm(P.who*S.n+g.x,p,p); } }
-@compute @workgroup_size(64) fn turn(@builtin(global_invocation_id) g:vec3u){ if(g.x>=S.n){ return; } let i=P.who*S.n+g.x; let x=vec4f(state[at(X,i)].xyz,1.); let b=vec4f(state[at(BASE,i)].xyz,1.); calm(i,vec3f(dot(P.turn[0],x),dot(P.turn[1],x),dot(P.turn[2],x)),vec3f(dot(P.turn[0],b),dot(P.turn[1],b),dot(P.turn[2],b))); }
+// The prior palette is owned by the GPU even when another pass wrote
+// the current pose. Keep the history consistent across consecutive turns.
+@compute @workgroup_size(64) fn reset(@builtin(global_invocation_id) g:vec3u){
+  if(g.x<S.matrices){
+    let row=boneAt(P.who)+3u*(S.matrices+g.x);
+    bones[row]=vec4f(1.,0.,0.,0.);
+    bones[row+1u]=vec4f(0.,1.,0.,0.);
+    bones[row+2u]=vec4f(0.,0.,1.,0.);
+  }
+  if(g.x<S.n){ let p=node[g.x].rest; calm(P.who*S.n+g.x,p,p); }
+}
+@compute @workgroup_size(64) fn turn(@builtin(global_invocation_id) g:vec3u){
+  if(g.x<S.matrices){
+    let row=boneAt(P.who)+3u*(S.matrices+g.x);
+    let a=bones[row]; let b=bones[row+1u]; let c=bones[row+2u];
+    for(var k=0u;k<3u;k++){
+      let r=P.turn[k];
+      bones[row+k]=r.x*a+r.y*b+r.z*c+vec4f(0.,0.,0.,r.w);
+    }
+  }
+  if(g.x>=S.n){ return; }
+  let i=P.who*S.n+g.x; let x=vec4f(state[at(X,i)].xyz,1.); let b=vec4f(state[at(BASE,i)].xyz,1.); calm(i,vec3f(dot(P.turn[0],x),dot(P.turn[1],x),dot(P.turn[2],x)),vec3f(dot(P.turn[0],b),dot(P.turn[1],b),dot(P.turn[2],b))); }
 `
 /** tables: tissueTables. values: { slack, press, beat }. people: how many with this volume. surroundings: createSurroundings(), shared with other solvers; none: an empty list. */
 export async function createTissueGpu(device, tables, { slack, press, beat }, { people = 1, surroundings = null } = {}) {
@@ -104,7 +124,7 @@ export async function createTissueGpu(device, tables, { slack, press, beat }, { 
   const V = GPUShaderStage.COMPUTE, kinds = ['uniform', 'uniform', 'read-only-storage', 'read-only-storage', 'read-only-storage', 'storage', 'storage', 'storage', 'storage', 'read-only-storage'], layout = device.createBindGroupLayout({ entries: kinds.map((type, binding) => ({ binding, visibility: V, buffer: { type, hasDynamicOffset: binding === 1 } })) }), pipelineLayout = device.createPipelineLayout({ bindGroupLayouts: [layout] }), module = device.createShaderModule({ label: 'Tissue', code: tissueWGSL }), pipe = {}
   await Promise.all([...tissueWGSL.matchAll(/@compute @workgroup_size\(\d+\) fn (\w+)/g)].map(async ([, entryPoint]) => { pipe[entryPoint] = await device.createComputePipelineAsync({ label: 'Tissue · ' + entryPoint, layout: pipelineLayout, compute: { module, entryPoint } }) }))
   const group = next.map((n) => device.createBindGroup({ layout, entries: [steps, { buffer: pass, size: 64 }, ...fixed, state, bones, told, n, (surroundings ?? own).buffer].map((b, binding) => ({ binding, resource: b.buffer ? b : { buffer: b } })) }))
-  const work = new Float32Array(4 * round4(muscles)), last = Array.from({ length: people }, () => new Float32Array(12 * matrices)), size = new Float32Array(people).fill(1), still = Float32Array.from({ length: 12 * matrices }, (_, i) => (i % 12 % 5 === 0 ? 1 : 0)), offset = (p) => 16 * rows * p, lane = (name) => 16 * LANES.indexOf(name) * N * people
+  const work = new Float32Array(4 * round4(muscles)), offset = (p) => 16 * rows * p, lane = (name) => 16 * LANES.indexOf(name) * N * people
   const run = (label, use, recruitment = null) => {
     const cmd = device.createCommandEncoder({ label })
     if (recruitment) for (let p = 0; p < people; p++) {
@@ -114,17 +134,19 @@ export async function createTissueGpu(device, tables, { slack, press, beat }, { 
   }
   function setStep(time) { const s = new Float32Array(16); s.set([time, slack, press, beat[0], beat[1], beat[2]]); new Uint32Array(s.buffer).set([N, T, people, matrices, muscles, base.on, 0, base.order, base.skin, on.length], 6); put(steps, s) }
   setStep(1 / 60)
-  const one = (name, who, R = null) => { const w = new Float32Array(16); new Uint32Array(w.buffer).set([0, 0, 0, who]); if (R) w.set(R.subarray(0, 12), 4); const k = passes + who; put(pass, w, STRIDE * k); run('Tissue · ' + name, (c) => { c.setPipeline(pipe[name]); c.setBindGroup(0, group[0], [STRIDE * k]); c.dispatchWorkgroups(Math.ceil(N / 64)) }) }
+  const one = (name, who, R = null) => { const w = new Float32Array(16); new Uint32Array(w.buffer).set([0, 0, 0, who]); if (R) w.set(R.subarray(0, 12), 4); const k = passes + who; put(pass, w, STRIDE * k); run('Tissue · ' + name, (c) => { c.setPipeline(pipe[name]); c.setBindGroup(0, group[0], [STRIDE * k]); c.dispatchWorkgroups(Math.ceil(Math.max(N,matrices) / 64)) }) }
   const self = {
     work, met: [0, 0], people, state, bones,
     /** Lane of the state buffer with how far each node is from where the bones alone put it: vec4f for each node of each person. */
     shift: { offset: lane('TELL'), size: 16 * N * people },
     /** The size of a person against the rest pose; contact with other people and with the surroundings is in the world. */
-    size(p, s) { size[p] = s; put(bones, new Float32Array([s, 0, 0, 0]), offset(p) + 16 * (rows - 3)) },
+    size(p, s) { put(bones, new Float32Array([s, 0, 0, 0]), offset(p) + 16 * (rows - 3)) },
+    /** Storage rows (vec4f) writable by the world-to-solver compute pass. */
+    poseRows(p) { return { first: rows*p, scale: rows*(p+1)-3 } },
     /** M: matrices at the size of the rest pose, one list for each person after the other; or null: another solver wrote them in the buffer `bones`. */
     step(time, M, rounds = 2, recruitment = null) {
       if (recruitment && recruitment.size !== 4*people*muscles) throw Error('Mismatched tissue recruitment')
-      setStep(time); for (let p = 0; p < people; p++) { if (M) { const own = M.subarray(12 * matrices * p, 12 * matrices * (p + 1)); last[p].set(own); put(bones, own, offset(p)) } if (!recruitment) put(bones, work, offset(p) + 144 * matrices); put(told, clean, 4 * (SLOTS + 3) * p) } for (const n of next) put(n, first)
+      setStep(time); for (let p = 0; p < people; p++) { if (M) { const own = M.subarray(12 * matrices * p, 12 * matrices * (p + 1)); put(bones, own, offset(p)) } if (!recruitment) put(bones, work, offset(p) + 144 * matrices); put(told, clean, 4 * (SLOTS + 3) * p) } for (const n of next) put(n, first)
       run('Tissue', (c) => {
         const go = (name, count, k = 0, write = 0) => { c.setPipeline(pipe[name]); c.setBindGroup(0, group[write], [STRIDE * k]); c.dispatchWorkgroups(Math.ceil(count / 64)) }, nn = N * people, nt = T * people, all = on.length * people
         // k: the pass; slot: whose number of groups; the other buffer takes the number for the pass after it.
@@ -136,8 +158,8 @@ export async function createTissueGpu(device, tables, { slack, press, beat }, { 
         go('finish', nn); go('sizes', nt); loop(G + 1, W, 'swing', 'small', 'weaken', 'plain'); go('tell', nn)
       }, recruitment)
     },
-    reset(p = 0) { put(bones, still, offset(p) + 48 * matrices); last[p].set(still); one('reset', p) },
-    turn(R, p = 0) { put(bones, after(R, last[p]), offset(p) + 48 * matrices); one('turn', p, R) },
+    reset(p = 0) { one('reset', p) },
+    turn(R, p = 0) { one('turn', p, R) },
     /** Copy lanes to the processor: 4 numbers for each node of all people. */
     async read(...names) {
       const total = 16 * N * people, b = device.createBuffer({ size: total * names.length + told.size, usage: U.COPY_DST | U.MAP_READ }), cmd = device.createCommandEncoder(); names.forEach((n, k) => cmd.copyBufferToBuffer(state, lane(n), b, total * k, total)); cmd.copyBufferToBuffer(told, 0, b, total * names.length, told.size); device.queue.submit([cmd.finish()])

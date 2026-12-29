@@ -1,4 +1,5 @@
 // The compute shader of the tissue volume (src/engine/characters/tissue-gpu.js) against the same steps in JavaScript (tissue-solve.js), for two people; then contact between them and with a box; and its time.
+//   Add --lattice for just history, scaling and bilateral field placement.
 //   node scripts/tissue-gpu-check.mjs        Software WebGPU, so the time says nothing about a phone.
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -13,9 +14,11 @@ const chunks = new Map(made.output.map((o) => ['/' + o.fileName, o])), entry = [
 try {
   const page = await browser.newPage(); page.setDefaultTimeout(100000); page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/ERR_|Failed to load|powerPreference/.test(m.text()) && (console.log('FAIL', m.text().slice(0, 500)), bad++))
   await page.route('**/*', (r) => { const n = decodeURIComponent(new URL(r.request().url()).pathname), p = resolve(root, n.slice(1)), c = chunks.get(n); return c?.code ? r.fulfill({ contentType: 'text/javascript', body: c.code }) : n === '/' ? r.fulfill({ contentType: 'text/html', body: '<!doctype html>' }) : p.startsWith(resolve(root) + sep) && existsSync(p) ? r.fulfill({ path: p }) : r.abort() }); await page.goto('https://soft.test/')
-  const r = await page.evaluate(async (entry) => {
-    const { readHeadSdf, tissueSetup, tissueReference, createTissueGpu, createTissueLattice, tissueCarrier, ownCorners, broadBack, wallWays, breathField, breathe, createSurroundings, POSES, poser, restOf, COUNT } = await import(entry), get = async (f) => (await fetch(f)).arrayBuffer(), joints = await (await fetch('/scripts/layers/ana-poses.json')).json()
-    const file = await readHeadSdf(await get('/public/characters/ana-tissue.bin')), pose = poser((await readHeadSdf(await get('/public/characters/ana-body-bones.bin'))).rest, joints.rest ?? joints), adapter = await navigator.gpu.requestAdapter(), device = await adapter.requestDevice(), errors = []; device.onuncapturederror = (e) => errors.push(e.error.message)
+  const r = await page.evaluate(async ([entry,onlyLattice]) => {
+    const { readHeadSdf, tissueSetup, tissueReference, after, createTissueGpu, createTissueLattice, tissueCarrier, ownCorners, broadBack, wallWays, breathField, breathe, createSurroundings, POSES, poser, restOf, COUNT } = await import(entry), get = async (f) => (await fetch(f)).arrayBuffer(), joints = await (await fetch('/scripts/layers/ana-poses.json')).json()
+    const file = await readHeadSdf(await get('/public/characters/ana-tissue.bin')), fillPose = poser((await readHeadSdf(await get('/public/characters/ana-body-bones.bin'))).rest, joints.rest ?? joints), adapter = await navigator.gpu.requestAdapter(), device = await adapter.requestDevice(), errors = []; device.onuncapturederror = (e) => errors.push(e.error.message)
+    // layerRig reuses its output. Capture independent poses for both actors and each arm.
+    const pose=(...args)=>fillPose(...args).slice()
     const { tables, values } = tissueSetup(file, COUNT), N = tables.N, rows = [], say = (name, ok, text) => rows.push({ name, ok, text }), mm = (v) => (1000 * v).toFixed(2) + ' mm'
     const two = (a, b) => { const o = new Float32Array(24 * COUNT); o.set(a); o.set(b, 12 * COUNT); return o }, beside = (M, x) => { const o = Float32Array.from(M); for (let i = 0; i < COUNT; i++) o[12 * i + 3] += x; return o }, ease = (u) => { u = Math.min(1, u); return u * u * (3 - 2 * u) }
     const three = (lane, p = 0) => Float32Array.from({ length: 3 * N }, (_, i) => lane[4 * (N * p + Math.floor(i / 3)) + (i % 3)]), far = (a, b, x = 0) => { let m = 0, s = 0; for (let i = 0; i < 3 * N; i += 3) { const d = Math.hypot(a[i] - b[i] - x, a[i + 1] - b[i + 1], a[i + 2] - b[i + 2]); m = Math.max(m, d); s += d * d } return [Math.sqrt(s / N), m] }
@@ -38,6 +41,18 @@ try {
       const U=GPUBufferUsage,size=2*count*16
       const out=device.createBuffer({size,usage:U.STORAGE|U.COPY_DST|U.COPY_SRC})
       const read=device.createBuffer({size,usage:U.COPY_DST|U.MAP_READ})
+      // Compare every row, including the other actor, history and path work.
+      const poseRead=device.createBuffer({size:solver.bones.size,usage:U.COPY_DST|U.MAP_READ})
+      const poseRows=async()=>{
+        const cmd=device.createCommandEncoder()
+        cmd.copyBufferToBuffer(solver.bones,0,poseRead,0,solver.bones.size)
+        device.queue.submit([cmd.finish()])
+        await poseRead.mapAsync(GPUMapMode.READ)
+        const rows=new Float32Array(poseRead.getMappedRange()).slice()
+        poseRead.unmap()
+        return rows
+      }
+      const history=await poseRows()
       const {TELL}=await solver.read('TELL')
       for(const actor of [0,1]){
         const lattice=await createTissueLattice(device,file,tables,solver,actor)
@@ -48,6 +63,7 @@ try {
           left:pose({'upper/1':[150,0,0]}),
           twist:pose(POSES['trunk twist']),
           hanging:pose({}),
+          paused:pose(POSES['trunk twist']),
         }
         for(const mode of ['cold','active','invalid','restored',...Object.keys(extra)]){
           const P=Float32Array.from(extra[mode]??M,v=>v*scale)
@@ -58,6 +74,7 @@ try {
           ref.take(ready&&!invalid?three(TELL,actor):null)
           ref.follow(P)
           const expected=new Float32Array(8*count), amount=mode==='cold'?0:.82
+          const shifts=[]
           for(const [side,{rest,bones,shares}] of sides.entries()){
             for(let i=0;i<count;i++){
               const o=4*(i+side*count)
@@ -71,10 +88,19 @@ try {
             }
             ref.move(ties[side],expected,side*count)
             const {back,air}=sides[side]
+            const before=expected.slice(4*side*count,4*(side+1)*count)
             back.move(P,expected,side*count)
+            shifts.push(before.reduce((peak,v,i)=>Math.max(peak,Math.abs(v-expected[4*side*count+i])),0))
             breathe(air,amount,P,air.bones,shares,expected,side*count)
           }
-          lattice.update(P,ready)
+          const advancing=mode!=='paused'
+          lattice.pose(P,ready,advancing)
+          if(ready && advancing){
+            const rows=solver.poseRows(actor)
+            history.set(extra[mode]??M,4*rows.first)
+            history[4*rows.scale]=scale
+          }
+          lattice.follow()
           place(amount)
           const cmd=device.createCommandEncoder()
           cmd.copyBufferToBuffer(out,0,read,0,size)
@@ -85,11 +111,61 @@ try {
           for(let i=0;i<expected.length;i+=4)for(let j=0;j<3;j++)
             peak=Math.max(peak,Math.abs(actual[i+j]-expected[i+j]))
           read.unmap()
-          say('actor '+actor+' '+mode+' · '+2*count+' muscle corners',peak<.000003,(peak*1e6).toFixed(3)+' µm maximum error')
+          const rows=await poseRows()
+          const mismatch=rows.reduce((d,v,i)=>Math.max(d,Math.abs(v-history[i])),0)
+          const arm=mode==='right'?0:mode==='left'?1:-1
+          const moved=arm<0 || (shifts[arm]>.001 && shifts[1-arm]<1e-6)
+          const settled=mode!=='hanging' || Math.max(...shifts)<1e-6
+          say('actor '+actor+' '+mode+' · '+2*count+' muscle corners',
+            peak<.000003 && mismatch<.000002 && moved && settled,
+            (peak*1e6).toFixed(3)+' µm maximum error, pose '+mismatch.toExponential(1)+', glide '+shifts.map(mm).join(' / '))
         }
         lattice.destroy()
       }
-      out.destroy();read.destroy()
+      out.destroy();read.destroy();poseRead.destroy()
+    }
+    // Exercise the production path without passing CPU matrices to step().
+    // Transform one settled body twice. Its previous pose must follow both
+    // transforms, and the other body's history must remain untouched.
+    async function checkHistory(){
+      const reference=[0,1].map(()=>tissueReference(tables,{...values,press:0}))
+      const matrices=[pose({upper:[-2,0,0]}),pose({'upper/1':[3,0,0]})]
+      const bindings=[]
+      free.work.fill(0)
+      for(const actor of [0,1]){
+        free.reset(actor)
+        reference[actor].reset()
+        bindings.push(await createTissueLattice(device,file,tables,free,actor))
+      }
+      const tick=()=>{
+        for(const [i,M] of matrices.entries()){
+          reference[i].step(1/60,M,2)
+          bindings[i].pose(Float32Array.from(M,v=>v*(i ? .89 : 1.12)),true,true)
+        }
+        free.step(1/60,null)
+      }
+      tick()
+      for(const R of [
+        Float32Array.of(1,0,0,.12, 0,1,0,0, 0,0,1,-.04),
+        Float32Array.of(0,0,1,0, 0,1,0,0, -1,0,0,.1),
+      ]){
+        free.turn(R,1)
+        reference[1].turn(R)
+        matrices[1]=after(R,matrices[1])
+      }
+      tick()
+      const {SHOW}=await free.read('SHOW')
+      for(const [i,ref] of reference.entries()){
+        const [mean,peak]=far(three(SHOW,i),ref.show)
+        say('actor '+i+' GPU pose history after consecutive turns',mean<.0001 && peak<.001,
+          'mean '+mm(mean)+', most '+mm(peak))
+        bindings[i].destroy()
+      }
+    }
+    if(onlyLattice){
+      await checkHistory()
+      await checkLattice(free,pose(POSES['deep knee bend']))
+      return {rows,errors}
     }
     // Feed the second body a different, entirely passive path vector.
     // Keep both CPU work arrays active so a stale upload cannot pass this check.
@@ -121,6 +197,7 @@ try {
       const r = await gpu.read('SHOW', 'BASE'), a = far(three(r.SHOW), cpu.show), b = far(three(r.SHOW, 1), second.show, separation), c = await gpu.check(1), d = second.check(); say(name + (independent ? ' with independent activation' : '') + (press ? '' : ' without contact') + ', two people against the reference', a[0] < (press ? 0.001 : 0.0001) && b[0] < (press ? 0.001 : 0.0001) && a[1] < (press ? 0.02 : 0.001) && !c.turned && Math.abs(c.volume - d.volume) < 0.002, `mean ${mm(a[0])} and ${mm(b[0])}, most ${mm(a[1])} and ${mm(b[1])}; volume ${c.volume.toFixed(3)} / ${d.volume.toFixed(3)}, least ${c.least.toFixed(3)} / ${d.least.toFixed(3)}, skin in skin ${c.met.nodes} / ${d.met ?? cpu.met[0]}, refused ${c.refused}`)
     }
     signals.destroy()
+    await checkHistory()
     // Side by side, the arms and hips press on each other.
     { gpu.reset(0); gpu.reset(1); gpu.turn(Float32Array.from([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0.9]), 1); const M = pose({}), side = (z) => { const o = Float32Array.from(M); for (let i = 0; i < COUNT; i++) o[12 * i + 11] += z; return o }; let z = 0.9; const wide = () => { let lo = 9, hi = -9; for (const i of tables.on) { lo = Math.min(lo, tables.node[3 * i + 2]); hi = Math.max(hi, tables.node[3 * i + 2]) } return hi - lo }, w = wide(); z = w + 0.02
       gpu.reset(1); gpu.turn(Float32Array.from([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, z]), 1); for (let i = 0; i < 40; i++) { z = Math.max(w - 0.012, z - 0.0012); gpu.step(1 / 60, two(M, side(z))) } const r = await gpu.read('SHOW', 'BASE', 'PLANE'), hit = [0, 1].map((p) => { let n = 0; for (let i = 0; i < N; i++) if (r.PLANE[4 * (N * p + i)] || r.PLANE[4 * (N * p + i) + 2]) n++; return n }), c = [await gpu.check(0), await gpu.check(1)]
@@ -129,8 +206,8 @@ try {
     { const things = createSurroundings(device, 4), solo = await createTissueGpu(device, tables, values, { surroundings: things }), M = pose({}); let hi = -9; for (const i of tables.on) if (tables.node[3 * i + 1] > 0.8 && tables.node[3 * i + 1] < 0.95) hi = Math.max(hi, tables.node[3 * i]); for (let i = 0; i < 30; i++) { things.set([{ kind: 'box', at: [hi + 0.1 - 0.02 * ease(i / 20), 0.87, 0], half: [0.1, 0.1, 0.5] }]); solo.step(1 / 60, M) }
       const r = await solo.read('SHOW', 'WALL'); let deep = 0, n = 0; for (const i of tables.on) if (r.WALL[4 * i] && !tables.hold[i]) { n++; deep = Math.max(deep, r.WALL[4 * i] * -r.SHOW[4 * i] + r.WALL[4 * i + 3]) } const c = await solo.check(); say('a box pressed 20 mm into the body', n > 3 && deep < 0.006 && !c.turned, `${n} skin nodes on it, deepest ${mm(deep)}, volume ${c.volume.toFixed(3)}`); solo.destroy() }
     await device.queue.onSubmittedWorkDone(); const t = performance.now(), M = pose({}); for (let i = 0; i < 10; i++) gpu.step(1 / 60, two(M, beside(M, 5))); await device.queue.onSubmittedWorkDone(); return { rows, ms: (performance.now() - t) / 10, errors, adapter: adapter.info?.description }
-  }, entry)
+  }, [entry,process.argv.includes('--lattice')])
   for (const { name, ok, text } of r.rows) { bad += !ok; console.log(ok ? 'ok  ' : 'FAIL', name + ':', text) }
-  if (r.errors.length) { bad++; console.log('FAIL', r.errors[0].slice(0, 900)) } console.log('     one step of two people', r.ms.toFixed(0), 'ms in software (' + r.adapter + ')')
+  if (r.errors.length) { bad++; console.log('FAIL', r.errors[0].slice(0, 900)) } if(r.ms!=null)console.log('     one step of two people', r.ms.toFixed(0), 'ms in software (' + r.adapter + ')')
 } catch (e) { bad++; console.log('FAIL', e.stack) } finally { await browser.close() }
 process.exit(bad ? 1 : 0)

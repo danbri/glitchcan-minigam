@@ -77,20 +77,22 @@ async function createTissueRun(device, drive) {
     update(M, dt) {
       // Never advance while paused, including during Explode.
       // Warm from the current pose after a restart or a hidden movement.
-      if (dt > 0) {
-        if (!stats) {
-          jobs ??= tissue.starting(M)
-          for (const go of jobs.splice(0, 8)) go()
-          if (!jobs.length) jobs = null
-        }
-        if (!jobs) {
-          const t = Math.min(.1, dt)
-          const steps = Math.min(3, Math.max(1, Math.round(t * 60)))
-          for (let i = 0; i < steps; i++) tissue.step(t / steps, M, null, { recruitment })
-          stats = { steps, frames: (stats?.frames ?? 0) + 1 }
-        }
+      if (dt > 0 && !stats) {
+        jobs ??= tissue.starting(M)
+        for (const go of jobs.splice(0, 8)) go()
+        if (!jobs.length) jobs = null
       }
-      lattice.update(M, !!stats)
+      const advance = dt > 0 && !jobs
+      lattice.pose(M, !!stats || advance, advance)
+      if (advance) {
+        const t = Math.min(.1, dt)
+        const steps = Math.min(3, Math.max(1, Math.round(t * 60)))
+        // The lattice has written the scaled pose into the solver. All
+        // substeps share it, including their own GPU pose history.
+        for (let i = 0; i < steps; i++) gpu.step(t / steps, null, 2, recruitment)
+        stats = { steps, frames: (stats?.frames ?? 0) + 1 }
+      }
+      lattice.follow()
     },
   }
 }

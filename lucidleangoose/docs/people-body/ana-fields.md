@@ -69,15 +69,20 @@ The live solver now feeds its displacement buffer directly into `src/engine/char
 
 The internal solver warms from the current pose over eight moving updates. It uses the bone transforms alone for the binding until ready. Pausing and changing views at the same tick preserves the state. Moving with the internal view hidden invalidates that state so reopening cannot apply old offsets to a new pose. A non-finite displacement or component of at least 40 cm suppresses the entire displacement field for that actor until the data is valid again.
 
-In the installed model this removes a 79,440-byte readback per internal solve. When both fields are placed, the former 490,496-byte corner upload becomes 38,416 bytes of transforms, control data and sparse shoulder corrections. These figures cover the lattice stage only. They exclude other passes and the additional persistent bindings. No hardware speedup has been measured.
+The presentation rig supplies one world-space palette. On advancing frames the lattice pass normalizes its rows into the actor's own solver buffer and supplies body scale for contact. Every internal substep consumes those rows directly. WebGPU keeps the previous rows and transforms them together with the nodes when the whole volume turns. Warmup still uses host interpolation from the rest pose. A paused view can use its own presentation pose without changing solver history.
 
-In Chromium SwiftShader, `scripts/tissue-gpu-check.mjs` exercised two actors with different activations and presentation scales. Across 24,172 bilateral muscle corners per actor the maximum error against CPU binding of the same GPU displacements was 0.477 µm. The check includes breathing, back glide, cold start, an invalid displacement and the next valid frame. This tests transfer accuracy separately from the solver discrepancies above.
+The latissimus and its tendon have their own corners on each side. `broad-back.js` fits the rest sheet, trunk weights and rib profile once. `broad-back-gpu.js` computes the humeral insertion relative to the chest, stretch and clearance over the moving scapula. It writes a weighted target per affected corner before lattice placement. It clears the correction when the arm hangs again. This is an estimate for the shape of the field, with no force applied to a link.
 
-Bone transformations and sparse latissimus corrections still come from the CPU. The surface and internal solvers are distinct and neither returns forces to the articulated model. The physical mass of the tissue is already included in the links. Before adding reaction impulses, split the mass budget and verify linear and angular momentum.
+The original corner upload was 490,496 bytes and the original readback was 79,440 bytes per internal solve. With direct solver binding, the lattice stage initially used 38,416 bytes per draw. With GPU back glide, drawing both fields takes 8,096 bytes of dynamic lattice inputs for the installed model (168 transforms of 48 bytes, 24 bytes of control and two 4-byte breath inputs). The separate 8,064-byte upload per internal substep also goes away after warmup. These figures exclude persistent bindings, initialization, other solvers and the rest of the renderer. No hardware speedup has been measured.
+
+In Chromium SwiftShader, `scripts/tissue-gpu-check.mjs --lattice` checks actors at 1.06 and 0.93 of reference size. It snapshots the reusable test rig separately for each pose. The maximum component error against CPU binding of the same GPU displacements was 0.477 µm over 24,172 bilateral muscle corners per actor. Each unilateral raise must engage the corresponding correction, leave the opposite side alone, and release on return to rest. The check also covers a twisted trunk, breathing, cold start, a bad displacement and recovery, paused projection, and consecutive whole-body transforms of just one actor. This measures transfer accuracy separately from the solver discrepancies above.
+
+The source of the presentation matrices remains on the CPU. The surface and internal solvers are distinct and neither returns forces to the articulated model. The physical mass of the tissue is already included in the links. Before adding reaction impulses, split the mass budget and verify linear and angular momentum.
 
 ```sh
 node --test --test-isolation=none tests/tissue-drive.test.js tests/tissue.test.js tests/soft-body.test.js
 node scripts/ana-motor-webgpu.mjs --tissue
+node scripts/tissue-gpu-check.mjs --lattice
 node scripts/tissue-gpu-check.mjs
 node scripts/swing-gpu-check.mjs
 ```
