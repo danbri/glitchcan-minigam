@@ -164,3 +164,8 @@ Test in Chromium at phone size (`scripts/page-check.mjs`, M): each of the nine p
 - The range over 7 kHz follows a rule with 12 numbers, not a network. Sound of 24 kHz as the goal of a training would be the next step if the ear asks for more.
 - Over 11 kHz our "s" goes on weaker, as before; Kokoro has nothing there to compare after 12 kHz.
 - `lower`, `higher`, `woman`, `away`, `creak` do not have the repair.
+
+## 11. The repaired folds, and a second test
+The independent check of the folds changed the engine while I tested (branch `wip/geckospeach-womanfolds`, commit 5cc4854a5): a number such as `T-` now works only after a vowel, L, R, W or Y ("hat", not "lift"), and the breath at the start of vowels after H, P, T, K is less. My forms had the same two faults, so I merged the repair (a3e6a5d49). The first test (section 8), and the clips of c9bc29217, are the engine before it. On the 80 choice sentences all goals are still met (M), so I changed no number of `scripts/forms.json`.
+
+Second test, written before its first number: the 64 texts of that check (`../woman-folds-20261229/scripts/check/texts.json`, `texts-2.json`), which no step of this work used. Limits as in section 4. Forecast (I): the same picture; T without a vowel after it weaker than in section 8 (about -4 dB), because the T of "lift" gets no help now.
