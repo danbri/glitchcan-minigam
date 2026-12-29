@@ -74,7 +74,7 @@ pub extern "C" fn paced_stand(strength: f64, kg: f64) {
 fn stand_with(m: Model, strength: f64) { let sim = standing(Arc::new(m), strength); let on = strength; unsafe { ANA = Some(App {
     #[cfg(feature="unified")] pending: None,
     #[cfg(feature="unified")] gpu_mirror: false,
-    #[cfg(feature="unified")] gpu_report: vec![0.;5272],
+    #[cfg(feature="unified")] gpu_report: vec![0.;4096 + NB * 24],
     #[cfg(feature="unified")] gpu_model: Vec::new(),
     #[cfg(feature="unified")] gpu_owner: false,
     #[cfg(feature="unified")] momentum: [0.;15],

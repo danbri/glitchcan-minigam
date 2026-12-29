@@ -124,7 +124,7 @@ impl Row {
         }
         let mut rot = s.kin.r[tag & 31];
         if tag >= 4096 {
-            rot = turn(&rot, 1, -s.q[7])
+            rot = if REAL { s.kin.r[s.model.hinges[first].body] } else { turn(&rot, 1, -s.q[7]) }
         }
         let dst = mv(&rot, b);
         let line = sub(mv(&s.kin.r[v[3] as usize], a), dst);
@@ -133,6 +133,18 @@ impl Row {
         for j in first..first + count {
             self.arms[self.n] = (j, dot(moment, s.kin.s[j + 6].w));
             self.n += 1
+        }
+        if v[11] == -2. {
+            // Excursion = effective radius(elbow) * pronation.
+            // Differentiate the SAME length at both joints, including
+            // the flexion effect of the changing moment arm.
+            let turn = v[9] as usize;
+            let (sin, cos) = s.q[first].sin_cos();
+            let radius = v[10] * (0.55 + 0.45 * sin);
+            self.arms[self.n - 1].1 -= v[10] * 0.45 * cos * s.q[turn];
+            self.arms[self.n] = (turn, -radius);
+            self.n += 1;
+            return l + radius * s.q[turn];
         }
         l
     }
@@ -334,6 +346,44 @@ mod tests {
         d3::task::{draw, Set},
         sim::Rng,
     };
+
+    #[cfg(feature = "hands")]
+    #[test]
+    fn both_biceps_heads_supinate_only_their_own_radius() {
+        use super::super::hand::HANDS;
+        let mut s = Sim::new(ana().into(), draw(Set::Practice, &mut Rng(42)));
+        let mut count = [0; 2];
+        for (i, route) in TABLE.iter().enumerate() {
+            if route[27] != -2. { continue; }
+            let side = usize::from(route[25] as usize == HANDS[1].turn);
+            let pronation = HANDS[side].turn;
+            let elbow = [ARM, LARM][side] + 3;
+            count[side] += 1;
+            let mut previous = 0.;
+            for flex in [0.1, 0.8, std::f64::consts::FRAC_PI_2] {
+                s.q[elbow] = flex;
+                s.q[pronation] = 0.7;
+                s.kin();
+                let (arms, n, _) = s.route_geometry(i);
+                let lookup = |j| arms[..n].iter().find(|a| a.0 == j).map_or(0., |a| a.1);
+                assert!(lookup(elbow) > 0.);
+                assert!(lookup(pronation) < previous);
+                assert_eq!(lookup(HANDS[1-side].turn), 0.);
+                previous = lookup(pronation);
+                for j in [elbow, pronation] {
+                    let length = |delta| {
+                        let mut p = s.clone();
+                        p.q[j] += delta;
+                        p.kin();
+                        p.measure_route(i, &mut Row::default()).0
+                    };
+                    let lever = (length(-1e-6) - length(1e-6)) / 2e-6;
+                    assert!((lever - lookup(j)).abs() < 1e-8);
+                }
+            }
+        }
+        assert_eq!(count, [2, 2]);
+    }
 
     #[test]
     fn moments_match_independent_length_differences() {

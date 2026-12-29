@@ -30,7 +30,7 @@ fn fresh(n: usize) -> App { let md = Arc::new(person(&CAST[n % CAST.len()])); le
 /// 49 links x (place, rotation rows) [588]; touch: 2 hands x 16 parts x (pad, back, sideways) [96]; 68 muscles x (activation, force, tired share, length) [272]; 2 x 23 angles (deg) [46];
 /// 2 objects x (kind, place, rotation, radius, half length) [30]; contacts [1] and 40 x (place, force) [160]; for each muscle the number of points of its line and 12 x place [68 x 37].
 #[no_mangle] pub extern "C" fn hand_state() -> *const f32 { let a = app(); let p = &a.play; let s = &p.bench.sim; let o = &mut a.out; o.clear(); let mut put = |x: f64| o.push(x as f32);
-    for b in 0..NB { for x in s.kin.p[b] { put(x); } for r in s.kin.r[b] { for x in r { put(x); } } }
+    for b in 0..SKIN_FRAMES { for x in s.kin.p[b] { put(x); } for r in s.kin.r[b] { for x in r { put(x); } } }
     for h in 0..2 { for t in s.touch_map(h) { for x in t { put(x); } } }
     let force = s.model.dim.mass * 1.0; for i in 0..s.tendon.act.len() { for x in [s.tendon.act[i], s.tendon.force[i] * force, s.tendon.tired[i], s.tendon.len[i]] { put(x); } }
     for h in 0..2 { for x in p.bench.angles(h) { put(x); } }

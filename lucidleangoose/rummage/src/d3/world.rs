@@ -176,7 +176,7 @@ impl Sim {
     /// Positions, velocities, mass matrix and velocity-dependent forces.
     pub fn kin(&mut self) {
         let md = &*self.model; let k = &mut self.kin; let o = self.x; let r0 = qmat(self.quat); let mut acc = [Sv::default(); NB]; let mut own = [Mass::default(); NB];
-        for b in 0..NB { let l = &md.links[b];
+        for b in link_order() { let l = &md.links[b];
             let (mut r, mut v, mut a, p);
             if b == 0 { r = r0; p = [0.0; 3]; v = Sv::default(); a = Sv { w: [0.0; 3], v: [0.0, G, 0.0] };
                 for n in 0..3 { let mut e = [0.0; 3]; e[n] = 1.0; k.s[n] = Sv { w: [0.0; 3], v: e }; v.v[n] = self.qd[n]; }
@@ -190,7 +190,7 @@ impl Sim {
         }
         let mut f = [Sf::default(); NB]; for b in 0..NB { let h = own[b].on(k.vel[b]); let g = own[b].on(acc[b]); let v = k.vel[b]; f[b] = Sf { n: add(g.n, add(cross(v.w, h.n), cross(v.v, h.f))), f: add(g.f, cross(v.w, h.f)) }; }
         k.comp = own;
-        for b in (0..NB).rev() { for d in md.first[b]..md.first[b] + md.count[b] { k.bias[d] = k.s[d].dot(f[b]); let g = k.comp[b].on(k.s[d]); k.m[d][d] = k.s[d].dot(g); for &a in &md.depth[d] { k.m[d][a] = k.s[a].dot(g); } }
+        for b in link_order().rev() { for d in md.first[b]..md.first[b] + md.count[b] { k.bias[d] = k.s[d].dot(f[b]); let g = k.comp[b].on(k.s[d]); k.m[d][d] = k.s[d].dot(g); for &a in &md.depth[d] { k.m[d][a] = k.s[a].dot(g); } }
             let u = md.links[b].parent; if u != NONE { let c = k.comp[b]; k.comp[u].add(&c); f[u] = Sf { n: add(f[u].n, f[b].n), f: add(f[u].f, f[b].f) }; } }
         let c = k.comp[0]; k.com = add(o, mul(c.c, 1.0 / c.m)); let mut p = [0.0; 3]; for b in 0..NB { p = add(p, own[b].on(k.vel[b]).f); } k.vcom = mul(p, 1.0 / c.m);
     }
@@ -321,7 +321,12 @@ impl Sim {
                 if direct.is_none() && (j < HAND || (super::hand::HANDS[1].turn..=super::hand::HANDS[1].side).contains(&j)) {
                     req[j] = self.ask_pair(j, u);
                 }
-                t = 0.0; k = 0.0; } // the tendons do this work
+                // Preserve routed biceps tension across the radioulnar
+                // joint. The legacy pair request is never a physical torque.
+                #[cfg(not(feature = "paths"))]
+                { t = 0.; }
+                k = 0.;
+            }
             k += p.damp * 0.25; t -= p.damp * 0.25 * qd; 
             if edge.abs() > 0.6 { t -= back * (edge.signum() * (edge.abs() - 0.6) + 0.02 * qd); k += 0.02 * back; }
             // Ligaments: a soft zone before the limit, then a stiff stop.

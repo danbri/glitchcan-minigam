@@ -174,6 +174,52 @@ mod tests {
     use super::super::{people::*, step::standing};
     use super::*;
     #[test]
+    #[cfg(feature = "hands")]
+    fn pronation_moves_only_the_radial_group_on_both_sides() {
+        use super::super::hand::HANDS;
+        for who in CAST {
+            let mut s = standing(person(&who).into(), 1.);
+            s.q.fill(0.);
+            s.qd.fill(0.);
+            for h in HANDS {
+                s.q[h.turn] = 0.65;
+                s.qd[h.turn + 6] = 3.;
+            }
+            s.kin();
+            let ledger = s.mass_motion();
+            for (u, h) in [RIGHT_ULNA, LUPPER + 1].into_iter().zip(HANDS) {
+                let r = h.fore;
+                assert_eq!(s.model.links[r].parent, u);
+                assert_eq!(s.kin.p[u], s.kin.p[r]);
+                assert_eq!(ledger[u][0], ledger[r][0]);
+                assert_eq!(&ledger[u][4..10], &[0.; 6]);
+                assert_eq!(&ledger[u][22..24], &[0.; 2]);
+                assert!(ledger[r][22] > 0. && ledger[r][23] > 0.);
+                assert!((len(s.kin.vel[r].w) - 3.).abs() < 1e-12);
+                for i in [0, 19, 20, 21, 22, 23] {
+                    assert!((ledger[r][i] - ledger[FORE][i]).abs() < 1e-12);
+                }
+            }
+        }
+        // Reassemble the fitted neutral forearm by the parallel-axis rule.
+        let original = plain();
+        let model = ana();
+        let fit = &original.links[FORE];
+        for axis in 0..3 {
+            let mut inertia = 0.;
+            let mut first_moment = 0.;
+            for b in [RIGHT_ULNA, FORE] {
+                let group = &model.links[b];
+                let offset = sub(group.c, fit.c);
+                inertia += group.i[axis] + group.m * (dot(offset, offset) - offset[axis].powi(2));
+                first_moment += group.m * group.c[axis];
+            }
+            assert!((first_moment - fit.m * fit.c[axis]).abs() < 1e-12);
+            assert!((inertia - fit.i[axis]).abs() < 1e-12);
+        }
+    }
+
+    #[test]
     fn all_mass_translates_rotates_and_articulates() {
         for who in CAST {
             let mut s = standing(person(&who).into(), 1.);

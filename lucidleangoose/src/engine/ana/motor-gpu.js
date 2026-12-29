@@ -595,6 +595,7 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
       if (!Number.isInteger(ticks) || ticks<1 || ticks>32 || (audit && ticks!==1)) throw RangeError('Invalid physics interval')
       if (!n || n > capacity || new Set(bodies).size !== n ||
           actors.some(a => a.runtime.gpu_frame_words?.() !== words ||
+            a.runtime.gpu_ledger_words?.() !== ledgerWords ||
             a.runtime.gpu_pose_words?.() !== 416 || a.runtime.gpu_model_words?.() !== modelWords ||
             !a.runtime.gpu_supported() || !motions.includes(a.mode) || a.runtime.motor_path_count() !== 72 ||
             ![0,1,2,3].includes(a.hand ?? 0)))

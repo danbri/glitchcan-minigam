@@ -19,11 +19,13 @@ export function packTable(s) {
     const scale = path.fibre + 0.16 * Math.max(0, path.slack - path.fibre)
     data.set([path.peak, path.slack, scale, s.model.slow], at)
     if (path.segments.length > 2) throw RangeError('Too many sections')
-    path.segments.forEach(({ a, b, parent, child, first, count, ulna, wrap, guide }, j) => {
+    path.segments.forEach(({ a, b, parent, child, first, count, ulna, wrap, guide, radial }, j) => {
       // Body, hinge and count have independent fields of five, five and two bits.
       const tag = child + 32 * first + 1024 * count + 4096 * +ulna
       const o = at + 4 + 12*j
       data.set([...a, parent, ...b, tag], o)
+      // Additional non-consecutive rotation after the elbow chord.
+      if (radial) data.set([0, radial.axis, radial.radius, -2], o+8)
       if (guide) data.set([0, ...guide, -1], o+8)
       if (wrap) data.set([wrap.r, wrap.onset, wrap.tangent, wrap.dz], o+8)
     })

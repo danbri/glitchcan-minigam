@@ -9,7 +9,9 @@ use super::{
 };
 const ACT: usize = 32 + NJ * 2;
 const TERRAIN: usize = ACT + MUSCLES;
-const LINK: usize = 192;
+const ORDER: usize = 106;
+const LINK: usize = 160;
+const _: () = assert!(ORDER + NB <= LINK && 416 + 18 * NB <= 1400);
 const JOINT: usize = LINK + NB * 24;
 const ROUTE: usize = JOINT + NJ * 12;
 const TENDON: usize = ROUTE + N * 32;
@@ -36,10 +38,12 @@ impl Sim {
         data[8..16].fill(MUSCLES as f32);
         data[16..61].copy_from_slice(&super::rise::BACK.map(|v| v as f32));
         data[61..106].copy_from_slice(&super::rise::FRONT.map(|v| v as f32));
-        for (b, l) in m.links.iter().enumerate() {
+        for (index, b) in link_order().enumerate() {
+            data[ORDER + index] = b as f32;
+            let l = &m.links[b];
             let d = LINK + b * 24;
             if b > 0 {
-                assert!(l.parent < b);
+                assert!(l.parent == 0 || depth[l.parent] > 0);
                 depth[b] = 1 + depth[l.parent];
             }
             data[d..d + 3].copy_from_slice(&l.at.map(|v| v as f32));
@@ -343,7 +347,7 @@ impl Sim {
             self.qd[6 + j] = r[33 + 2 * j] as f64;
         }
         for b in 0..NB {
-            let d = 416 + b * 20;
+            let d = 416 + b * 18;
             self.kin.p[b] = vec(d);
             self.kin.r[b] = [vec(d + 3), vec(d + 6), vec(d + 9)];
             self.kin.vel[b].w = vec(d + 12);

@@ -76,7 +76,7 @@ pub fn lines(s: &Sim) -> Vec<Vec<V3>> { s.model.tendons.iter().map(|t| { let h =
 pub fn append_hands(s: &Sim, out: &mut Vec<f32>) {
     let start = out.len();
     let mut put = |x: f64| out.push(x as f32);
-    for b in 0..NB {
+    for b in 0..SKIN_FRAMES {
         for x in s.kin.p[b] { put(x); }
         for row in s.kin.r[b] { for x in row { put(x); } }
     }
@@ -90,6 +90,13 @@ pub fn append_hands(s: &Sim, out: &mut Vec<f32>) {
         put(s.tendon.len[i]);
     }
     for h in HANDS { for j in h.all() { put(s.q[j].to_degrees()); } }
+    // Additional mechanical frames fit in the unused part of the inspector
+    // snapshot, preserving the touch, muscle and joint offsets.
+    debug_assert_eq!(out.len() - start, 1002);
+    for b in SKIN_FRAMES..NB {
+        out.extend(s.kin.p[b].map(|x| x as f32));
+        for row in s.kin.r[b] { out.extend(row.map(|x| x as f32)); }
+    }
     out.resize(start + 1193, 0.);
     for line in lines(s) {
         let end = out.len() + 37;
