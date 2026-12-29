@@ -128,7 +128,7 @@ test('parts of a layer: like the parent until a node for the part says something
 test('parts of a layer: the picture of the parent has its parts, a part can have its own', () => {
   const parts = { muscles: { blur: { radius: 6 } }, muscleneck: { glow: { amount: 1 } }, musclefoot: { grade: { bright: 2 } } }, list = resolveFigure('ana', parts), at = (id) => list.find((l) => l.id === id)
   assert.equal(at('muscleneck').ops.blur, undefined)
-  assert.deepEqual(numbersOf(at('muscles'), list), [22, ...LAYER_PARTS.map((p) => p.n).filter((n) => n !== 41)])
+  assert.deepEqual(numbersOf(at('muscles'), list), [22, ...LAYER_PARTS.filter((p) => p.parent === 'muscles' && p.n !== 41).map((p) => p.n)])
   assert.deepEqual(numbersOf(at('muscleneck'), list), [41])
   assert.deepEqual(resolveFigure('ana', parts, { tier: 'phone' }).find((l) => l.id === 'muscleneck').dropped, ['glow'])
 })

@@ -2698,7 +2698,7 @@ export function worldTools(host) {
         animate: P('boolean', 'false for a jump'),
         ...FLIGHT_ARGS,
         follow: P('string', 'A character id or name (list_characters) for the person\'s view to follow (it frames it first unless a destination is given), or none to stop', { minLength: 1, maxLength: 64 }),
-        part: P('string', 'With place or follow and a character: one part of it. Ana: whole, above, trunk, face, hands, feet. Others: a part id or name from get_anatomy', { minLength: 1, maxLength: 64 }),
+        part: P('string', 'With place or follow and a character: one part of it. Ana: whole, above, trunk, face, voice (mouth and throat from her left side), hands, feet. Others: a part id or name from get_anatomy', { minLength: 1, maxLength: 64 }),
         link: P('string', 'A deep link (get_view share_url or share_hash, list_places link): #<route>?view=&place=&lon=&lat=&point=&range=&heading=&pitch=&time=&follow=&params=. Opens the scene if needed, then places the camera (or frames the place), the time, the follow and the Lucid parameters. Goes alone.', { minLength: 1, maxLength: 2000 }),
         camera: CAMERA,
       }),
