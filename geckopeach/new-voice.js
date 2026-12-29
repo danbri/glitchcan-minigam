@@ -54,8 +54,8 @@ export class NewVoice extends Geckospeach {
     const voice = new NewVoice(speaker, context, destination, rate, pitch, 0, { thread: 'geckospeach-long', gain: LOUDNESS })
     return Object.assign(voice, { folds, first: START })
   }
-  score(text, { rate = this.rate, pitch = this.pitch, folds = this.folds } = {}) {
-    return this.speaker.score(text, rate, pitch, folds)
+  score(text, { rate = this.rate, pitch = this.pitch, folds = this.folds, person = this.person } = {}) {
+    return this.speaker.score(text, rate, pitch, folds, person)
   }
   reserve(work) {
     return reserveOf(work)
@@ -111,7 +111,12 @@ const START = 10 // steps in the first piece: so the first sound comes soon
 const reserveOf = (work) => clip(Math.ceil(10 * (work / 40 - 3)), 20, 200)
 const LOUDNESS = 0.62 // as loud as today's voice
 const LATE = 0.011 // s: the filter of the microphone and the limiter
+const BREATH = ['asp', 'hf', 'n0', 'n1', 'n2', 'n3', 'n4']
 const SEEN = ['lipAp', 'lipLen', 'tipDeg', 'bodyDeg', 'velum']
+
+export const PEOPLE = {
+  present: {},
+}
 
 // ==== The text, sentence by sentence ====
 
@@ -121,16 +126,16 @@ export class NewSpeaker extends Speaker {
     super(...all)
     this.timer = new SentenceTimer(this.timing)
   }
-  score(text, rate = 1, pitch = 1, folds = 'none') {
+  score(text, rate = 1, pitch = 1, folds = 'none', person = 'present') {
     const ready = this.ready
     this.ready = null
-    if (ready?.name === [text, rate, pitch, folds].join()) return ready.score
-    return new Score(this, text, rate, pitch, folds)
+    if (ready?.name === [text, rate, pitch, folds, JSON.stringify(person)].join()) return ready.score
+    return new Score(this, text, rate, pitch, folds, person)
   }
-  prepare(text, rate, pitch, folds, fs = 48000) {
-    const name = [text, rate, pitch, folds].join()
+  prepare(text, rate, pitch, folds, person, fs = 48000) {
+    const name = [text, rate, pitch, folds, JSON.stringify(person)].join()
     if (this.ready?.name === name) return
-    const score = this.score(text, rate, pitch, folds)
+    const score = this.score(text, rate, pitch, folds, person)
     if (score.sentences.length) {
       score.made = new LongTracks(this, score, fs)
       score.made.prepare()
@@ -141,9 +146,11 @@ export class NewSpeaker extends Speaker {
 
 // Only the first sentence is ready at once; more() makes the next one. So a long text starts as soon as a short one.
 class Score {
-  constructor(speaker, text, rate, pitch, folds) {
+  constructor(speaker, text, rate, pitch, folds, person = 'present') {
     if (!FOLDS[folds]) throw new Error('folds: ' + Object.keys(FOLDS).join(', '))
-    Object.assign(this, { speaker, text, pitch, folds, slow: 1 / rate, shift: 12 * Math.log2(pitch) })
+    const who = typeof person === 'string' ? PEOPLE[person] : person
+    if (!who) throw new Error('person: ' + Object.keys(PEOPLE).join(', '))
+    Object.assign(this, { speaker, text, pitch, folds, person: who, slow: 1 / rate, shift: 12 * Math.log2(pitch * (who.pitch ?? 1)) })
     this.phrases = readText(text, speaker.dictionary)
     this.sentences = []
     this.segments = []
@@ -184,7 +191,9 @@ class LongTracks extends Tracks {
     this.seen = Object.fromEntries(SEEN.map((name) => [name, []])) // for mouth()
     this.sent = { times: 0, stops: 0 }
     const { corners, uneven } = FOLDS[score.folds]
-    this.corners = corners || null
+    const { person } = score
+    // Each person has the pulses of the own pitch: so a high voice is not a tense low one.
+    this.corners = corners ? { ...corners, period: corners.period / (person.pitch ?? 1) } : null
     if (!uneven) return
     this.closings = []
     this.uneven = new Uneven(uneven, randomFrom(score.text))
@@ -203,7 +212,9 @@ class LongTracks extends Tracks {
   empty() {
     if (this.made) return this.made
     this.sent = { times: this.score.closings.length, stops: this.stops.length }
-    return { ...super.empty(2), stops: this.stops.slice(), corners: this.corners }
+    const { person } = this.score
+    const own = super.empty(2)
+    return { ...own, slices: Math.round(own.slices * (person.length ?? 1)), stops: this.stops.slice(), corners: this.corners, person }
   }
   next(count) {
     if (this.pieces?.length) return this.pieces.shift()
@@ -213,6 +224,7 @@ class LongTracks extends Tracks {
     if (this.uneven) this.moveUntil(this.done + count < score.steps ? (this.done + count) * STEP : Infinity)
     const piece = super.next(count)
     if (!piece) return null
+    this.forPerson(piece)
     piece.moved = this.uneven && this.closings.slice(piece.firstPulse, this.pulse)
     for (const name of SEEN) {
       const row = names.indexOf(name) * piece.count
@@ -222,6 +234,22 @@ class LongTracks extends Tracks {
     Object.assign(piece, { times: closings.slice(sent.times), stops: stops.slice(sent.stops), steps })
     this.sent = { times: closings.length, stops: stops.length }
     return piece
+  }
+  // What another person changes in the tracks. S and SH: their colour comes from the space before the tongue, so a shorter
+  // mouth has higher ones. The breath: soft folds let more air through, 0.4 dB for each dB of `soft`.
+  forPerson({ rows, count }) {
+    const { length = 1, soft = 0 } = this.score.person
+    const change = (names, f) => {
+      for (const name of names) {
+        const row = this.names.indexOf(name) * count
+        for (let i = row; i < row + count; i++) rows[i] = f(rows[i])
+      }
+    }
+    if (length !== 1) change(['pk', 'fc'], (hz) => hz / length)
+    if (soft) change(BREATH, (ln) => ln + (0.4 * soft) / 8.686)
+  }
+  pulseWeights(Rd, logA, period) {
+    return super.pulseWeights(Rd, logA, period * (this.score.person.pitch ?? 1))
   }
   // Moves each closing of the folds a little, until time t (s) and one more: the period of a pulse ends at the next one.
   // How much depends on the loudness of the voice at this pulse, so the networks go at most one period further.

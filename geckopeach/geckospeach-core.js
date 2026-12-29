@@ -20,7 +20,8 @@ export function nextSample(voice) {
   tube.glide((inBlock + 1) / BLOCK)
 
   // 1. The vocal folds open and close, about 100 times in a second. Each time, one pulse of pressure.
-  const pulse = foldPulse(folds, voice.sample / voice.fs)
+  let pulse = foldPulse(folds, voice.sample / voice.fs)
+  if (voice.softer) pulse = voice.softer.run(pulse)
   const { flow, voiced } = folds // both 0 to 1. flow: air between the folds. voiced: 0 = no voice (S, F), 1 = voice
 
   // 2. Breath: noise from the folds. It is stronger while they are open.
@@ -196,14 +197,16 @@ export class Voice {
   //   stops: [{ from, open (s), voiced (0 or 1), depth (dB) }],
   //   corners: for repair 2 of the folds (class Closing), or nothing }
   constructor(fs, score) {
-    const { slices, filters, tracks } = score
+    const { slices, filters, tracks, person = null } = score
     this.fs = fs
     this.score = score
     this.sample = 0 // samples made until now
     this.end = (tracks.velum.length - 1) * STEP // s
     this.random = noise(7)
-    this.tube = new Tube(slices, fs)
-    this.mouth = new Mouth(slices, tracks)
+    this.tube = new Tube(slices, fs, person)
+    this.mouth = new Mouth(slices, tracks, person)
+    this.inTube = placeInTube(person)
+    this.softer = person?.soft ? new Filter(shelfFilter(person.soft, fs)) : null
     this.folds = new Folds(score)
     this.gain = {}
     this.stop = 0 // the present one of score.stops
@@ -240,7 +243,7 @@ export class Voice {
     gain.breathHigh = Math.exp(at('hf'))
     gain.hissInside = Math.exp(at('fr'))
     gain.hissOutside = Math.exp(at('fout'))
-    gain.hissPlace = Math.max(1, Math.min(slices - 1, at('place') * slices - 0.5))
+    gain.hissPlace = Math.max(1, Math.min(slices - 1, this.inTube(at('place')) * slices - 0.5))
     const corner = at('fc') // Hz
     gain.hissCorner = 1 - Math.exp((-2 * Math.PI * Math.min(corner, fs * 0.45)) / fs)
     gain.hissLevel = (1e4 / corner) ** 0.85
@@ -321,7 +324,7 @@ class Tube {
     }
   }
 
-  constructor(n, fs) {
+  constructor(n, fs, person) {
     const row = (size = n + 1) => new Float64Array(size)
     this.n = n
     this.slice = SPEED_OF_SOUND / (2 * fs) // length of a slice, cm
@@ -337,9 +340,10 @@ class Tube {
     this.lipOut = row(2)
 
     const share = (x) => Math.round(n * x)
-    this.nose = { at: share(0.4) }
-    this.larynxPocket = new Pocket(share(0.14), share(0.13))
-    this.tonguePocket = new Pocket(share(0.762035), share(0.238891))
+    const place = placeInTube(person)
+    this.nose = { at: share(place(0.4)) }
+    this.larynxPocket = new Pocket(share(place(0.14)), share(0.13))
+    this.tonguePocket = new Pocket(share(place(0.762035)), share(0.238891))
     // A soft wall at each third border that has no other branch.
     this.walls = []
     for (let i = 3; i < n; i += 3) if (i !== this.nose.at && i !== this.larynxPocket.at) this.walls.push(i)
@@ -587,6 +591,13 @@ function passFilter(high, hz, fs) {
   const b = high ? (1 + c) / 2 / (1 + a) : (1 - c) / 2 / (1 + a)
   return [b, (high ? -(1 + c) : 1 - c) / (1 + a), b, (-2 * c) / (1 + a), (1 - a) / (1 + a)]
 }
+// A softer closing of the folds: high tones are weaker by so many dB at 3 kHz and more, half of it at 1 kHz.
+function shelfFilter(dB, fs) {
+  const w = Math.tan((Math.PI * 1000) / fs)
+  const root = 10 ** (-dB / 40)
+  const [a, b] = [root / w, 1 / (root * w)]
+  return [(1 + a) / (1 + b), (1 - a) / (1 + b), 0, (1 - b) / (1 + b), 0]
+}
 function bandFilter(hz, width, fs) {
   const r = Math.exp((-Math.PI * width) / fs)
   return [(1 - r * r) * 0.5, 0, 0, -2 * r * Math.cos(angle(hz, fs)), r * r]
@@ -633,30 +644,33 @@ function noise(s) {
 const TONGUE_AND_LIPS = 'q0 q1 q2 q3 q4 q5 lipAp lipLen tipPlace tipDeg bodyPlace bodyDeg'.split(' ')
 
 class Mouth {
-  constructor(slices, tracks) {
+  constructor(slices, tracks, person) {
+    Object.assign(this, { larynx: person?.larynx ?? 1, reach: person?.reach ?? 1 })
+    const inModel = placeInModel(person)
+    this.places = Array.from({ length: slices }, (_, i) => inModel((i + 0.5) / slices))
     this.widths = new Float64Array(slices) // cm; the page draws them
     this.areas = new Float64Array(slices) // cm2: width times width, as if the tube was square
     this.tracks = TONGUE_AND_LIPS.map((name) => tracks[name])
     // The tongue bends the tube in six waves (q0 to q5, cm), less near the two ends.
     this.waves = Array.from({ length: slices }, (_, i) => {
-      const u = ((i + 0.5) / slices - 0.08) / (0.99 - 0.08)
+      const u = (this.places[i] - 0.08) / (0.99 - 0.08)
       const taper = u > 0 && u < 1 ? Math.min(1, 4 * u, 6 * (1 - u)) : 0
       return { taper, w: [1, 2, 3, 4, 5, 6].map((k) => Math.cos(k * Math.PI * u)) }
     })
   }
   // At time t. Places go from 0 (vocal folds) to 1 (lips). tip and body: how near the tongue is, 1 = it touches.
   areasAt(t) {
-    const { widths, areas } = this
+    const { widths, areas, places, larynx, reach } = this
     const n = widths.length
     const now = this.tracks.map((track) => valueAt(track, t))
     const [q0, q1, q2, q3, q4, q5, lips, lipLength, tipPlace, tip, bodyPlace, body] = now
     for (let i = 0; i < n; i++) {
-      const x = (i + 0.5) / n
+      const x = places[i]
       let d = 1.7 // cm, at rest
-      if (x < 0.13) d = 0.5 + (x / 0.13) * 0.1 // the larynx is narrow
-      else if (x < 0.18) d = 0.6 + ((x - 0.13) / 0.05) * 1.1
+      if (x < 0.13) d = (0.5 + (x / 0.13) * 0.1) * larynx // the larynx is narrow
+      else if (x < 0.18) d = 0.6 * larynx + ((x - 0.13) / 0.05) * (1.7 - 0.6 * larynx)
       const { taper, w } = this.waves[i]
-      d += (q0 * w[0] + q1 * w[1] + q2 * w[2] + q3 * w[3] + q4 * w[4] + q5 * w[5]) * taper
+      d += (q0 * w[0] + q1 * w[1] + q2 * w[2] + q3 * w[3] + q4 * w[4] + q5 * w[5]) * taper * reach
       d = Math.max(0.08, d)
       if (body > 0) d *= Math.max(0, 1 - body * near(x, bodyPlace, 0.11))
       if (tip > 0) d *= Math.max(0, 1 - tip * near(x, tipPlace, 0.06))
@@ -668,6 +682,14 @@ class Mouth {
     return areas
   }
 }
+// Persons differ more in the length of the throat than in that of the mouth. All places (0 = vocal folds, 1 = lips) are those of
+// the tube of this man; `throat` makes the part under 0.524 so many times as long, against the mouth.
+const THROAT = 0.524
+const throatShare = (r) => (THROAT * r) / (THROAT * r + 1 - THROAT)
+const bent = (a, b) => (x) => (x < a ? (x * b) / a : b + ((x - a) * (1 - b)) / (1 - a))
+const same = (x) => x
+const placeInTube = (person) => (person?.throat ? bent(THROAT, throatShare(person.throat)) : same)
+const placeInModel = (person) => (person?.throat ? bent(throatShare(person.throat), THROAT) : same)
 // 1 at the place, 0 from `width` away.
 const near = (x, place, width) => 1 - halfWave(Math.abs(x - place) / width)
 

@@ -27,11 +27,11 @@ export async function renderer(voice = 'new', fs = 48000) {
   const all = [await text(V.data + '.json'), bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length), await text('words.txt')]
   const speaker = voice === 'new' ? new NewSpeaker(...all) : new Speaker(...all)
   const tracksOf = (score) => voice === 'new' ? NewVoice.prototype.tracksOf.call({ speaker, ctx: { sampleRate: fs } }, score) : new Tracks(speaker, score, fs)
-  const say = (text, { rate = V.rate, pitch = V.pitch, folds, piece = 10, first = 14 } = {}) => {
+  const say = (text, { rate = V.rate, pitch = V.pitch, folds, person, piece = 10, first = 14 } = {}) => {
     globalThis.sampleRate = fs
     globalThis.currentTime = 0
     const t = [performance.now()]
-    const score = speaker.score(text, rate, pitch, folds)
+    const score = speaker.score(text, rate, pitch, folds, person)
     t.push(performance.now())
     if (!score.sentences.length) return { sound: new Float32Array(0), score, ms: {} }
     const tracks = tracksOf(score)
