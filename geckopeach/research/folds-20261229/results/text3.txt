@@ -1,0 +1,44 @@
+                             person        F
+dH_end                         0.38     1.03
+dH_middle                      0.24     0.76
+dH_start                       0.76     1.75
+dL_end                         0.57     0.77
+dL_middle                      0.37     0.48
+dL_start                       0.96     1.51
+dNAQ_end                       4.43     4.41
+dNAQ_middle                    3.18     3.62
+dNAQ_start                     7.50     7.86
+dT_end                         1.25     1.69
+dT_middle                      0.83     1.51
+dT_start                       1.88     1.86
+ddL_middle                     0.15     0.16
+ddT_middle                     0.36     0.54
+shape sound 1000-2500         -4.54    -3.10
+shape sound 2500-4500         -3.56    -1.29
+shape sound 350-1000         -13.91   -11.21
+shape sound 4500-7500         -0.70    -0.10
+shape sound 70-350           -24.69   -22.75
+shape_end                    -15.02   -17.66
+shape_middle                 -17.06   -18.71
+shape_start                  -12.35   -15.31
+SD level vowels                3.67     3.30
+person {"NAQ": {"median": 0.099, "SD": 19.67, "per_10_dB": -33.18, "per_10_semitones": 52.23, "explained": 0.42, "start": 7.26, "end": 6.25}, "H1-H2": {"median": -1.277, "SD": 3.8, "per_10_dB": -3.86, "per_10_semitones": 14.57, "explained": 0.57, "start": 1.5, "end": 0.41}, "tilt": {"median": 16.326, "SD": 2.99, "per_10_dB": -2.76, "per_10_semitones": 1.9, "explained": 0.1, "start": 0.13, "end": 0.28}}
+F {"NAQ": {"median": 0.104, "SD": 18.1, "per_10_dB": -43.82, "per_10_semitones": 60.62, "explained": 0.73, "start": 1.66, "end": -2.82}, "H1-H2": {"median": -3.102, "SD": 6.5, "per_10_dB": -8.72, "per_10_semitones": 24.17, "explained": 0.73, "start": 1.76, "end": 0.55}, "tilt": {"median": 15.593, "SD": 2.07, "per_10_dB": -3.67, "per_10_semitones": 5.81, "explained": 0.47, "start": 0.44, "end": 0.15}}
+cells regular dB 1000 2500
+   person      -6.9   -9.5  -12.5  -15.4  -18.4  -20.8  -21.0  -22.4  -22.8  -15.4
+   F           -6.3  -10.6  -15.2  -19.0  -19.5  -22.1  -22.3  -23.5  -21.9  -15.5
+cells regular dB 2500 4500
+   person     -11.3  -13.5  -16.7  -20.0  -22.8  -25.7  -26.4  -27.5  -30.2  -25.3
+   F          -13.2  -18.0  -24.1  -26.8  -28.6  -30.5  -31.0  -30.8  -30.4  -25.7
+cells regular dB 4500 7500
+   person     -31.1  -33.8  -37.7  -41.5  -44.9  -46.9  -43.4  -42.9  -45.1  -41.4
+   F          -33.9  -37.5  -40.6  -41.9  -43.5  -44.5  -44.4  -44.3  -44.4  -40.6
+cells irregular dB 1000 2500
+   person     -21.4  -22.4  -22.9  -23.1  -23.1  -23.1  -21.8  -22.2  -24.0  -23.7
+   F          -22.0  -19.4  -17.6  -17.4  -18.2  -19.7  -20.9  -22.4  -23.7  -23.8
+cells irregular dB 2500 4500
+   person     -20.0  -21.4  -23.2  -24.8  -26.0  -26.9  -24.9  -24.7  -27.2  -26.2
+   F          -22.5  -20.5  -21.3  -22.7  -24.2  -25.6  -25.9  -25.7  -25.8  -25.6
+cells irregular dB 4500 7500
+   person     -32.8  -35.2  -38.2  -40.8  -43.1  -43.9  -38.7  -38.1  -40.2  -37.2
+   F          -34.7  -34.4  -35.5  -36.8  -37.8  -38.6  -38.8  -38.8  -38.9  -37.3
