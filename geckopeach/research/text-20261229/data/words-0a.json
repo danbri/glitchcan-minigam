@@ -1,0 +1,48 @@
+{
+ "small.en": {
+  "hear0": {
+   "pct": 0.99,
+   "words": 202,
+   "wrong": {
+    "p1": 1.0,
+    "t2": 1.0
+   }
+  },
+  "kokoro": {
+   "pct": 0.5,
+   "words": 202,
+   "wrong": {
+    "p1": 1.0
+   }
+  },
+  "man3": {
+   "pct": 0.5,
+   "words": 202,
+   "wrong": {
+    "p1": 1.0
+   }
+  }
+ },
+ "parakeet-tdt": {
+  "hear0": {
+   "pct": 0.0,
+   "words": 202,
+   "wrong": {}
+  },
+  "kokoro": {
+   "pct": 1.49,
+   "words": 202,
+   "wrong": {
+    "k4": 2.0,
+    "p1": 1.0
+   }
+  },
+  "man3": {
+   "pct": 0.5,
+   "words": 202,
+   "wrong": {
+    "p1": 1.0
+   }
+  }
+ }
+}

@@ -3,7 +3,8 @@
 Also writes <out>/numbers.json with level, colour, breath against Kokoro, and wav files (float) into <out>/wav if --wav is given (for the recognisers)."""
 import re, subprocess, sys, tempfile
 from drive import *
-A = [x for x in sys.argv[1:] if not x.startswith('--')]; DD = pickle.load(open(A[0], 'rb'))['D']; out = A[1]; ids = list(DD); J = {i: Judge(DD[i]) for i in ids}; pool = ThreadPoolExecutor(4); f = out + '/numbers.json'; O = json.load(open(f)) if os.path.exists(f) else {}; os.makedirs(out + '/wav', exist_ok=True)
+A = [x for x in sys.argv[1:] if not x.startswith('--')]; DD = pickle.load(open(A[0], 'rb'))['D']; out = A[1]; ids = list(DD); J = {i: Judge(DD[i]) if np.abs(DD[i]['x']).max() else (lambda y: [float('nan')] * 3) for i in ids}  # no recording: no distance
+pool = ThreadPoolExecutor(4); f = out + '/numbers.json'; O = json.load(open(f)) if os.path.exists(f) else {}; os.makedirs(out + '/wav', exist_ok=True)
 def lufs(p): e = subprocess.run(['ffmpeg', '-nostats', '-i', p, '-af', 'ebur128=peak=true', '-f', 'null', '-'], capture_output=True, text=True).stderr.split('Summary:')[1]; return float(re.search(r'I:\s+(-?[\d.]+) LUFS', e)[1]), float(re.search(r'Peak:\s+(-?[\d.]+) dBFS', e)[1])
 for s in A[2:]:
     name, w = s.split('=', 1); w, *pic = w.split(':pic='); w = w.split(':'); PR = {i: picture(DD[i], Z) for i in ids} if not pic or pic[0] == 'true' else pickle.load(open(pic[0], 'rb'))

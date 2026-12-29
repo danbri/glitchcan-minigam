@@ -62,4 +62,4 @@ if __name__ == '__main__' and sys.argv[1] == 'train':
 if __name__ == '__main__':
     if sys.argv[1] == 'predict': P, about = load(sys.argv[2]); files = sys.argv[4].split(','); out = sys.argv[3]
     else: P, about, files, out = EM, about, list(filter(None, a.predict.split(','))), a.out
-    for f in files: d = pickle.load(open(f, 'rb')); X_ = {i: inputs(q, len(q['x']) / 16000, SHIFT) for i, q in d.items()}; pickle.dump({i: v.astype(np.float16) for i, v in pictures(P, X_, about).items()}, open(f'{out}/pred-{os.path.basename(f)}', 'wb'), protocol=4); print('predicted', f, len(X_))
+    for f in files: d = pickle.load(open(f, 'rb')); X_ = {i: q['T'] for i, q in d['D'].items()} if 'D' in d else {i: inputs(q, len(q['x']) / 16000, SHIFT) for i, q in d.items()}; pickle.dump({i: v.astype(np.float16) for i, v in pictures(P, X_, about).items()}, open(f'{out}/pred-{os.path.basename(f)}', 'wb'), protocol=4); print('predicted', f, len(X_))

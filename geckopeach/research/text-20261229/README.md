@@ -57,3 +57,19 @@ Forecast was 3.0. **On the 15 listening texts: hear-90 as rms 2.51 +-0.10 dB, ma
 - **Breath: our voice has 9 dB less irregular sound than Kokoro (100 Hz to 1 kHz).** A part of this is an error of the measure: the pulse instants of Kokoro are not exact, and then a regular voice looks irregular. How large this part is: N. The rule "breath inside 5 dB" is not met.
 - The first check of section 3, step 1 (95 % of the periods inside half a semitone) failed with the method of the recordings: 55 %. With Kokoro's own pitch as the period it is 99.5 %, but this check is then empty. What can be checked: the instants lie 0.25 ms (median; 90 %: 0.83 ms) from the peaks in the sound.
 - The first try with a woman's tube (slt) gave values that are not finite; I left out the women. The kernel of the tube on this machine was the one from before the repair of 29 December; the clips and all later steps use the repaired one.
+
+## 5. Step 0b: the person `michael` learns 24 minutes on Kokoro (M, 07:00 UTC)
+**Not text to speech either: the network hears Kokoro's own sound of the sentence.** 943 steps on this busy machine, 371 ARCTIC texts said by Kokoro (23.8 minutes), one seed, start hear-90 as rms, 48 sections (`scripts/voice.py`).
+
+| | level, dB | colour | breath | wrong words of 202, Whisper small.en / Parakeet |
+|---|---|---|---|---|
+| Kokoro | (floor 2.93) | | | 1 / 3 |
+| our engine, hear-90 unchanged (`hear0`) | 2.51 +-0.10 | 2.44 | -9.0 | 2 / 0 |
+| **our engine, after 24 minutes (`hear1`)** | **1.28 +-0.06** | 1.25 | -7.1 | N |
+| man 3 of today, same times and pitch | 6.00 +-0.11 | 4.54 | -8.1 | 1 / 1 |
+
+15 listening texts, never trained. On the 20 sentences for the choice: 1.19 +-0.06.
+- Forecast 2.1, limit 1.9: **level passes. Breath (inside 5 dB) does not pass**: -7.1 dB, better than before (-9.0). So by section 3 this is no full "go": the voice is still too regular against Kokoro, or the measure is wrong for him (section 4).
+- The higher floor of Kokoro can make 1.28 look better than it is, by up to 0.6 dB on the scale of bdl.
+- A level near the recording is not a natural voice. The owner must hear `hear1` against Kokoro and man 3.
+- **Clips: `ceiling/clips/<text>-kokoro.mp3`, `-hear1.mp3`, `-man3.mp3`** (and `-hear0.mp3`). This is the ceiling of the road as it is today.
