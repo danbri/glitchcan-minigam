@@ -34,6 +34,16 @@ Use **All parts** or isolate [Skeleton](https://danbri.github.io/glitchcan-minig
 
 The surface solver now carries a fraction of tensile extension across neighbouring free nodes even in a held pose. The input is relative length change of the moving bone bindings. Common rigid motion leaves lengths unchanged. Each pulling edge applies opposite loads at its ends using the current activation-dependent stiffness. The estimated fraction is 0.35, with input strain limited to 0.20 near joints. The existing implicit elasticity, damping and depth bound still apply. This is a one-way deformation model. It does not conserve tissue volume or apply the whole surface load back to the skeleton.
 
+### Surface pre-tension
+
+[Compare a 3% shorter surface during Star](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?move=star&layer=tets&tighten=3). Find **Surface shortening** in **Body** or **Anatomy → Tets**. Set 0–5% and play or advance the simulation to settle. The default is 0%. The URL records the setting. Reset body releases the pre-tension. This setting changes a material parameter, so a paused frame stays still.
+
+The SDF supplies the reference body. The solver tags the actual edges of the tetrahedral boundary triangles in both directions. For a setting of 3%, the tensile term on those free edges uses 0.97 times its original rest length. Interior chords retain their length even if their endpoints are on the surface. Bone attachments, muscle stiffness, mass, damping, collision geometry and the reference used for strain colour stay the same. The applied shortening is a target. Elastic resistance and the underlying attachments limit the actual effect.
+
+In the reference solver on a still body, 5% shortening for 0.6 s decreased total surface edge length by 0.110% and produced a peak surface displacement of 1.228 mm. After 0.6 s of release these fell to 0.00032% and 0.022 mm. Run `node --test tests/soft-body.test.js` for the boundary, recoil and mass checks. The WebGPU comparison also tests shortening and release on a thicker body.
+
+Houdini 21 provides useful distinctions here. [Tissue Solidify Otis](https://www.sidefx.com/docs/houdini21.0/nodes/sop/tissuesolidifyotis.html) shrink-wraps an inner surface around muscle and bone and builds a tetrahedral outer layer and core. [Tissue Properties Otis](https://www.sidefx.com/docs/houdini21.0/nodes/sop/tissuepropertiesotis.html) separates rest scales, shape and volume stiffness, damping and attachments. [Otis Solver](https://www.sidefx.com/docs/houdini21.0/nodes/sop/otissolver.html) supports dynamic and quasistatic solves. Ana still uses a single SDF-derived volume with a tensile contribution on its surface. The slider does not add separate volume constraints, sliding fascia, or two-way muscle contact. Those matter for bulging under compression and for redistributing tissue without losing volume.
+
 ## Try a trial
 
 1. Choose **Motion → Study → Chair squat**. Use the camera menu for a close view. Tap the focus icon to frame the whole body and the orbit icon to turn automatically.
@@ -106,6 +116,8 @@ Run `node scripts/ana-motor-webgpu.mjs --star` for a controlled comparison. Two 
 | Additional chest displacement, 95th percentile of 122 nodes | 0.055 mm | 1.324 mm |
 | Additional abdominal displacement, 95th percentile of 89 nodes | 0.029 mm | 0.565 mm |
 
+The same script now isolates the effect of changing only the outer rest scale from 1.00 to 0.95 with tension enabled. At the raised pose the 95th percentile of the additional displacement magnitude is 0.231 mm in the chest and 0.341 mm in the abdomen. The corresponding initial values are 0.241 and 0.290 mm. The pre-tension mostly changes the resting displacement. These magnitudes cannot be added to the table because the directions can differ.
+
 With the earlier trunk request, the raised-arm abdominal value was 0.020 mm. Even with trunk recruitment the effect is small. For a non-rigid WebGPU parity check use `node scripts/swing-gpu-check.mjs`. It includes a synthetic 30 mm separation of chest and pelvis after a reset.
 
 Run `node scripts/ana-motor-webgpu.mjs --recovery` for standing balance. One unperturbed actor shares a batch with twelve identical actors pushed after 0.5 seconds along either horizontal axis, both signs, at 18, 26 and 34 N·s. Observe until 6 seconds in 8-tick samples, retiring each fallen actor. The earlier results below used a 3-second window. Swing latency is the first observed swing request, with 33 ms resolution. Loaded landings require unloading and weight acceptance. Settling requires no fall, pelvis height above 0.8 m throughout and less than 50 mm net horizontal displacement over the final half second. The current check also requires less than 75 mm of horizontal pelvis travel and peak centre of mass speed below 0.20 m/s over that interval, so a sway that returns to its starting point can still fail. This short test cannot establish long-term stability or generalisation to walking.
@@ -125,3 +137,23 @@ During double support in Balance, compare requested fore-aft pressure with the l
 | 26 and 34 N·s in all four directions | Eight falls | Eight falls |
 
 That is 3 of 12 disturbances settled, up from 2. None was a successful recovery step. The backward swing request was later (400 ms versus 300 ms), so this is not a general latency improvement. To try a forward impulse, choose **Motion → Balance**, set **Impulse** to 18 N·s, select **Back** and tap **Apply push** while standing. The exact timing in the benchmark uses the script. Add `--oblique` to `--recovery` to test a later impulse (tick 176) with a lateral component of ±4 N·s.
+
+### Staggered stance after a catch
+
+Walking repeatedly allows the centre of mass to travel beyond one foot and places the other foot to receive the load. A standing catch has a different endpoint. The body has to dissipate momentum and stay there. A step count alone cannot distinguish these outcomes.
+
+When Balance requests an emergency step, the GPU predicts where the capture point will be at weight acceptance. It projects from the nearest feasible pressure point under the remaining support, including an estimated 65 ms of muscle and contact delay. It updates the destination during the first 68% of a 300 ms swing. These timings and reach limits are controller estimates. They are independent of shove direction and magnitude. The planner cannot move a foot or force it to stick.
+
+The legs request a lower, more flexed support posture while stepping. The extra knee flexion request is at most 0.25 radians. As the feet take weight, ankle requests damp roll using the sole normal and angular velocity. Double support also recruits against a lateral pressure shortfall. Release the additional flexion as the fore-aft stagger narrows from 12 to 3 cm. The motor sends muscle excitations only. Walk, Trail and Run keep their existing timing and stance control.
+
+In the backward 18 N·s comparison, updating foot placement alone registered a landing but led to a sideways fall at tick 744. Adding a temporary cushion and heel damping delayed the sideways swing until after tick 720. That variant could pass a three-second check while already accelerating sideways. Keeping flexion available while staggered and using lateral pressure feedback brought the horizontal centre of mass speed down to about 1 mm/s at tick 840 in the exploratory check.
+
+Use `node scripts/ana-motor-webgpu.mjs --trace` to compare the committed map with the controller observation at 24-tick intervals. This diagnostic uses single-tick submissions for three seconds. It logs the observed mass centre, angular momentum, foot loads and step phase every eight ticks after the shove. The room uses only the on-device copy. The six-second `--recovery --oblique` check varies the timing and applies ±4 N·s sideways alongside forward and backward impulses of 16, 18 and 20 N·s.
+
+#### Six-second check
+
+With the same 12 direct pushes at tick 120, the preceding controller settled 3 times without stepping. The revised controller settled 4 times, including one loaded catch. All four were the 18 N·s trials. After the backward shove the pelvis stayed above 0.934 m, with 0.004 mm total horizontal travel in the last half second. The first observed swing was still at 400 ms, slower than the 250 ms target. To reproduce this trial, use the default body, no wind, Balance, Front, 18 N·s and **Restart · push at 0.5 s**.
+
+All eight stronger pushes still led to falls. The −26 N·s backward trial fell earlier (tick 368 versus 432) and both lateral 34 N·s trials fell at tick 304 versus 312. Do not treat a later fall in the other directions as recovery. These measurements are from Chromium software WebGPU, in simulated time.
+
+In 12 diagonal trials at tick 176, all four combinations of ±16 N·s fore-aft and ±4 N·s sideways settled with both feet planted. The eight harder combinations (±18 or ±20 together with ±4) all fell despite one or more loaded steps. The −18 cases lasted until tick 1136, well beyond the old test window. The direct backward catch does not yet generalise to a sideways component.

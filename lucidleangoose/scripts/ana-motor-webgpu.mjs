@@ -133,7 +133,7 @@ try {
       return {poses,rest}
     }
     if(recovery){
-      const pushes=trace ? [[-18,0],[26,0],[0,26]] : oblique ? [16,18,20].flatMap(f=>[[f,4],[f,-4]]) :
+      const pushes=trace ? [[-18,0],[26,0],[0,26]] : oblique ? [16,18,20,-16,-18,-20].flatMap(f=>[[f,4],[f,-4]]) :
         [-1,1].flatMap(d=>[18,26,34].flatMap(f=>[[f*d,0],[0,f*d]]))
       const runs=[[0,0],...pushes].map(push=>({
         push,fall:null,swingMs:null,low:2,steps:0,latePath:0,lateSpeed:0,
@@ -952,7 +952,8 @@ try {
     const info=JSON.parse(readFileSync(new URL('../src/engine/ana/bone-rig.json',import.meta.url)))
     const inside=layerRig(info,result.rest)
     const {node,at,part}=skinOf(file)
-    const bodies=[createSwing(file),createSwing(file,{...SWING,tension:0})]
+    const bodies=[createSwing(file),createSwing(file,{...SWING,tension:0}),createSwing(file)]
+    bodies[2].setSurfaceScale(.95)
     result.held=result.poses.map(links=>{
       const m=new Float32Array(NM*12)
       for(let i=0;i<NM;i++)m.set([1,0,0,0,0,1,0,0,0,0,1,0],i*12)
@@ -965,17 +966,18 @@ try {
         body.follow(0,frame,true)
         for(let k=0;k<36;k++)body.follow(1/60,frame)
       }
-      function region(low,high){
+      function region(low,high,a=0,b=1){
         const mm=[]
         for(const [i,j] of node.entries())if(!part[i] && at[3*i]>.02 && at[3*i+1]>low && at[3*i+1]<high){
-          const delta=[0,1,2].map(k=>bodies[0].way[3*j+k]-bodies[1].way[3*j+k])
+          const delta=[0,1,2].map(k=>bodies[a].way[3*j+k]-bodies[b].way[3*j+k])
           mm.push(1000*Math.hypot(...delta))
         }
         assert.ok(mm.length>10 && mm.every(Number.isFinite))
         mm.sort((a,b)=>a-b)
         return {points:mm.length,median:mm[mm.length>>1],p95:mm[Math.floor(.95*mm.length)],max:mm.at(-1)}
       }
-      return {elbowSpan:Math.abs(links[38]-links[110]),chest:region(1.2,1.41),abdomen:region(1,1.18)}
+      return {elbowSpan:Math.abs(links[38]-links[110]),chest:region(1.2,1.41),abdomen:region(1,1.18),
+        shorteningOnly:{chest:region(1.2,1.41,2,0),abdomen:region(1,1.18,2,0)}}
     })
     delete result.poses;delete result.rest
   }
@@ -993,15 +995,21 @@ try {
     assert.ok(raised.elbowSpan>initial.elbowSpan+.1)
     for(const region of ['chest','abdomen']){
       assert.ok(raised[region].p95>initial[region].p95+.1,region+' tension did not increase')
+      assert.ok(raised.shorteningOnly[region].p95>0 && raised.shorteningOnly[region].max<10)
       assert.ok(raised[region].max<10,region+' excessive passive shift')
     }
   }else if(trace){
     assert.ok(!result.runs[0].fall)
   }else if(recovery){
     assert.ok(!result.runs[0].fall && result.runs[0].steps===0)
-    assert.equal(result.runs.length,oblique?7:13)
+    assert.equal(result.runs.length,13)
     assert.ok(result.runs.every(r=>r.fall || Number.isFinite(r.lateTravel)))
-    if(!oblique)assert.ok(result.recovery.settled>=3,'Lost pressure recovery')
+    if(!oblique){
+      assert.ok(result.recovery.settled>=4,'Lost pressure or step recovery')
+      const back=result.runs.find(r=>r.push[0]===-18)
+      assert.ok(!back.fall && back.low>.8 && back.steps>0 && back.lateTravel<.05 &&
+        back.latePath<.075 && back.lateSpeed<.20,'Backward step failed to settle')
+    }
     for(const r of result.runs.filter(r=>Math.abs(r.push[1])===18 || r.push[0]===18 && !oblique)){
       assert.ok(!r.fall && r.low>.8 && r.lateTravel<.05,'Lost light shove recovery')
     }
