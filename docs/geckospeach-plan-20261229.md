@@ -112,3 +112,12 @@ The measure is the distance in sound colour to the real man (`bdl_level_dB`; con
 - **The limits come from one man,** and 0.50 and 3.24 dB use different sentences.
 - **Glassvoice can surprise us.** If you hear it as a person (4 or more of 5), a larger network that reads the full sentence becomes more important.
 - **We do not expect that our engine becomes as natural as Kokoro.** Nothing here changes this.
+
+## Results of the afternoon, 29 December 2026 (17:30 UTC)
+
+No person has listened to any of this. M measured, I inferred.
+
+- **Long training of the mouth network on GitHub (step 2): ended by its rule.** Distance to the real man after about 3.5, 7 and 11 hours: 1.22, 1.10, 1.03 dB (hear-0) and 1.20, 1.09, 1.01 dB (hear-1). The limit was 1.9 dB, the full copy of the engine has 0.50 dB (M). The last part gained only 0.07 to 0.08 dB, so more hours with the same network are not useful (I). The state by the rule is "listen". The clips after 7 hours are at https://danbri.github.io/glitchcan-minigam/geckopeach/snapshots/hear-2/ ; this is not text to speech. The networks are on the branch `ml/geckospeach-results`, `sound/hear-0/leg-3/net` and `sound/hear-1/leg-3/net`.
+- **Other persons from the same networks, without training:** live at https://danbri.github.io/glitchcan-minigam/geckopeach/snapshots/people-live-2/ . Only the ear can decide if they are other persons: the speaker models give equally low values for one voice with changed formants (M). Record: branch `wip/geckospeach-identity`, `geckopeach/research/identity-20261229/README.md`.
+- **The woman:** she has the times and melody of the synthetic voice af_heart (Kokoro, Apache 2.0) and one rule for the back vowels. F2 is too low in the back vowels of all voices of our text to speech, so the fault is in the networks and not in the length of her throat (M, cause I). When the network of the long training hears af_heart, the engine makes good vowels: https://danbri.github.io/glitchcan-minigam/geckopeach/snapshots/woman-heard-1/ . So the picture network for a woman is the missing part (I). A small training of it (at most 60 minutes, on the development machine) runs on the branch `wip/geckospeach-woman2`.
+- **Open:** that voice is too near to clb, a real reader of CMU ARCTIC (likeness 0.52 0.67 0.48, limit 0.35). It must move away before it goes to a page as a voice.
