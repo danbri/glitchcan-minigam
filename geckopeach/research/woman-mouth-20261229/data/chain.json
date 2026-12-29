@@ -16,5 +16,11 @@
   "se": 0.079,
   "colour": 2.566,
   "breath": -4.47
+ },
+ "away:text": {
+  "level": 3.291,
+  "se": 0.089,
+  "colour": 2.941,
+  "breath": -4.17
  }
 }

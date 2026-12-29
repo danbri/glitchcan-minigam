@@ -10,7 +10,7 @@ SPK = json.loads(str(np.load(HEAR)['about']))['persons']; HER = 194.7  # her mid
 mix = lambda m: [float(m.get(p, 0)) for p in SPK]
 def make(name, o, folder):
     assert abs(sum(o['mix'].values()) - 1) < 1e-6; voice, mouth, picture, releases = M.sound(HEAR, PIC, mix(o['mix']), o['sections'], mix(o['real']) if 'real' in o else None)
-    voice.update(pitch=round(1.78 * o['hz'] / HER, 4), folds=M.folds(voice, o['hz'], o['loud'])); M.save('new-voice-' + name, dict(about='Made by geckopeach/research/woman-picture-20261229/scripts/make.py, form as new-voice.json. Times, melody and picture learned from Kokoro-82M (Apache-2.0), voice af_heart, a synthetic woman; the mouth from the readers of CMU ARCTIC. No part of Kokoro and no recording is here.', voice=voice, mouth=mouth, picture=picture, timing=M.rhythm(M.WOMAN, M.WLENGTH, M.WHIGHER, KINDS), releases=releases), folder + '/')
+    voice.update(pitch=round(1.78 * o['hz'] / HER, 4), folds=M.folds(voice, o['hz'], o['loud'])); M.save('new-voice-' + name, dict(about='Made by geckopeach/research/woman-picture-20261229/scripts/make.py, form as new-voice.json. Times, melody and picture learned from Kokoro-82M (Apache-2.0), voice af_heart, a synthetic woman; the mouth from the readers of CMU ARCTIC' + (' and from af_heart' if 'heart' in SPK else '') + '. No part of Kokoro and no recording is here.', voice=voice, mouth=mouth, picture=picture, timing=M.rhythm(M.WOMAN, M.WLENGTH, M.WHIGHER, KINDS), releases=releases), folder + '/')
 if __name__ == '__main__':
     F = json.load(open(sys.argv[1])); os.makedirs(sys.argv[2], exist_ok=True)
     for n in sys.argv[3:] or [n for n in F if 'sound' in F[n]]: make(n, F[n]['sound'], sys.argv[2])

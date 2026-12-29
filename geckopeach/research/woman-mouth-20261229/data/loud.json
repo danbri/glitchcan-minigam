@@ -1,4 +1,11 @@
 {
+ "away": {
+  "texts": 30,
+  "lufs": -23.03,
+  "spread": 0.71,
+  "peak": 0.696,
+  "clicks": 0
+ },
  "mouth": {
   "texts": 30,
   "lufs": -23.11,
