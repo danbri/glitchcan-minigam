@@ -54,7 +54,7 @@ My forecast for the ear (I): the sentences sound more like a woman, because the 
 ## 5. Clips
 `clips/<text>-<form>.mp3`; text = k1 to k6, t1, t6, p1; form = section 3; folds = `breath` for all. -23 LUFS before the mp3 coder.
 **First clips: commit 077b9313e** (`today` and `melody`; branch `wip/geckospeach-woman`).
-Then the third form `vowels` (commit CCC), and `melody` again with another `gain`: the same sound at another level before the limiter.
+Then the third form `vowels` (commit a2817698d), and `melody` again with another `gain`: the same sound at another level before the limiter.
 
 ## 6. What the networks must see (M)
 **Ranges** (`scripts/ranges.py`, 6,000 sentences of each, labels of the training):
