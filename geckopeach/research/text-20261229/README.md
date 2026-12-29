@@ -37,3 +37,23 @@ The listening texts k1 to k6, p1, t1 to t8 are in no training set and choose not
 | 3 | chain text -> T -> `michael` -> engine | 3.0 dB | 0.2 dB or more better than "direct" with equal steps; words not more than 1 point worse than man 3 with both recognisers | not better than "direct": drop T, train "direct" on Kokoro |
 
 A value between "go on" and "stop" is no decision: more training, and I say so. Nobody changes a limit after the first number of its step; a change gets a date and a reason here.
+
+## 4. Step 0a: the engine hears Kokoro, no training on him (M, 06:35 UTC)
+**This is not text to speech: the network hears the sound picture of Kokoro's own speech of the sentence.** hear-90 (23 minutes of training on ARCTIC people) never heard this voice.
+Kokoro said 20 sentences for the choice of the person (ARCTIC texts of set V) and the 15 listening texts. Pulse instants: his own pitch gives the periods, the peaks in the sound give the phase (`scripts/person.py`, `instants()`).
+
+| 20 sentences for the choice | level, dB | colour | breath |
+|---|---|---|---|
+| today's network, man 3 | 5.76 +-0.11 | 4.33 | -9.5 |
+| hear-90 as man 3 | 2.41 | 2.41 | -8.1 |
+| hear-90 as bdl (45 sections) / b50 / r51 / r44 | 2.90 / 3.34 / 2.76 / 2.77 | | |
+| **hear-90 as rms (48 sections)** | **2.28 +-0.03** | 2.26 | -9.0 |
+| the same with 44 / 46 / 50 sections | 2.82 / 2.56 / 2.69 | | |
+
+Forecast was 3.0. **On the 15 listening texts: hear-90 as rms 2.51 +-0.10 dB, man 3 of today 6.00 +-0.11 dB** (man 3 is another person, so his number cannot be small).
+
+- **Clips (15 texts x 3): `ceiling/clips/<text>-kokoro.mp3`, `-hear0.mp3` (our engine from Kokoro's picture), `-man3.mp3`** (man 3 of today at the same times and pitch). All 16 kHz, -20 LUFS. Kokoro himself has a band to 12 kHz; here he is cut at 8 kHz like the others.
+- `level` is a distance minus a floor (the recording against itself with other noise). The floor of Kokoro is 2.96 dB, that of bdl 2.39. So compare with the numbers of bdl with care: on the scale of bdl these values are up to 0.6 dB higher.
+- **Breath: our voice has 9 dB less irregular sound than Kokoro (100 Hz to 1 kHz).** A part of this is an error of the measure: the pulse instants of Kokoro are not exact, and then a regular voice looks irregular. How large this part is: N. The rule "breath inside 5 dB" is not met.
+- The first check of section 3, step 1 (95 % of the periods inside half a semitone) failed with the method of the recordings: 55 %. With Kokoro's own pitch as the period it is 99.5 %, but this check is then empty. What can be checked: the instants lie 0.25 ms (median; 90 %: 0.83 ms) from the peaks in the sound.
+- The first try with a woman's tube (slt) gave values that are not finite; I left out the women. The kernel of the tube on this machine was the one from before the repair of 29 December; the clips and all later steps use the repaired one.
