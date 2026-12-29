@@ -37,8 +37,9 @@ export function readAna(state, point, soft = null) {
   table.links.forEach(([parent], b) => {
     const own = hinges.map((h, j) => [j, ...h]).filter((h) => h[2] === b && !(hands ? h[0] >= 7 && h[0] <= 12 : real && FINGERS.includes(h[0]))); if (!own.length) return
     if (measured) for (const row of own) row[5] = measured.subarray(3*row[0]+1, 3*row[0]+3)
-    const angles = measured ? own.map(([j]) => measured[3*j]) : hingeAngles(times(flip(turns[parent]), turns[b]), own.map((h) => h[3]), own.map((h) => h[4]), own.map((h) => h[5]))
-    let R = turns[parent]
+    const frame = (b===2 || b===8) && hands?.girdles ? hands.girdles[b===2?0:1] : turns[parent]
+    const angles = measured ? own.map(([j]) => measured[3*j]) : hingeAngles(times(flip(frame), turns[b]), own.map((h) => h[3]), own.map((h) => h[4]), own.map((h) => h[5]))
+    let R = frame
     own.forEach(([j, name, , axis, sign, lim, peak], n) => {
       const w = col(R, axis).map((x) => x * sign), rest = axis === 1 || b === 12 || b === 15 ? [1, 0, 0] : b === 1 || b === 16 ? [0, 1, 0] : [0, -1, 0], u = R.map((r) => r[0] * rest[0] + r[1] * rest[1] + r[2] * rest[2])
       const v = [w[1] * u[2] - w[2] * u[1], w[2] * u[0] - w[0] * u[2], w[0] * u[1] - w[1] * u[0]], id = 'hinge' + j
@@ -58,10 +59,20 @@ export function readAna(state, point, soft = null) {
     for (const span of path.segments) for (let k = 0; k < span.count; k++) joint.push(hinges[span.first+k][0])
     const wound = path.segments.at(-1)?.radial
     if (wound) joint.push('forearm supination')
+    const shoulder = hands?.girdles && [3,13].includes(path.segments[0].first)
+    const trunk = shoulder && ['ribs','sternum'].includes(site.id)
+    if (trunk) joint.push('shoulder girdle elevation')
+    const attachment = p => {
+      if (!shoulder || trunk || p!==site) return point(p.body,p.at)
+      const side = path.side>0?0:1, upper=side?8:2
+      const off=mv(hands.girdles[side], path.segments[0].a)
+      return point(upper,[0,0,0]).map((x,k)=>x+off[k])
+    }
     const force = network.force[i], length = network.length[i] || path.slack
     muscles.push({ id: 'path' + i, kind: 'muscle', name: (path.side > 0 ? 'Right ' : 'Left ') + path.name,
-      joint: joint.join(', '), at: fixed(point(site.body, site.at)), mark: [0, 1], drawn: false,
+      joint: joint.join(', '), at: fixed(attachment(site)), mark: [0, 1], drawn: false,
       sites: path.points.map((p, i) => {
+        if (!i) return fixed(attachment(p))
         const seg = path.segments[i - 1]
         // The approach is in the ulna frame but the distal biceps
         // insertion follows the rotating radius on each side.
@@ -73,6 +84,9 @@ export function readAna(state, point, soft = null) {
       length_ratio: length / path.slack, speed: network.speed[i], attachments: path.points })
   })
   if (hands) {
+    // The static trunk includes both shoulders. Live ledger masses
+    // already carry the per-person redistribution from attach_girdles.
+    if (hands.girdles && !massMotion) bones[1].mass -= 2*articulated.girdleMass
     bones.push(...hands.bones)
     joints.push(...hands.joints)
     muscles.push(...hands.muscles)
@@ -85,7 +99,7 @@ export function readAna(state, point, soft = null) {
     b.mass = b.links.reduce((m,j) => m + massMotion[j].mass, 0)
   }
   const note = hands && network
-    ? `${network.paths.length} body paths and ${hands.muscles.length} hand tendons. Forces follow the displayed frame. Dashed lines approximate the routes.`
+    ? `${network.paths.length} body paths and ${hands.muscles.length} additional muscle–tendon units. Forces follow the displayed frame. Dashed lines approximate the routes.`
     : hands ? 'Both hands have live angles, coupled limits and tendon forces. Dashed routes are approximate. Distal lengths include pads.' : network ? '84 paths. Select a muscle to see its attachments. Length and force follow the displayed frame.' : real ? 'The task Hands holds the body still and gives no muscle state.' : 'Each muscle here is one pull for one motion of a joint, as the simulation has it. It has a force, but no line of action.' + (loads ? '' : ' The solver of this task does not give the forces.')
   return { character: 'ana', name: 'Ana', massMotion, momentum, height: 1.793, soft, time: null, frame: 'world: metres, +X forward, +Y up, +Z to her right', layers: real && !hands ? ['bones', 'joints'] : ['bones', 'muscles', 'joints'], labels: { bones: 'Links', muscles: 'Muscles', joints: 'Joints' }, note, ...(state.work && { work: state.work }), bones, joints, muscles, tendons: [], fat: [] }
 }

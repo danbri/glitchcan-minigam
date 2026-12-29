@@ -13,18 +13,27 @@ pub const BB: usize = 17; pub const BJ: usize = 31; pub const BM: usize = 2 * BJ
 // The existing 49 skin frames keep their public IDs. Internal links may be
 // numbered after their children, so dynamics traverses the joint tree.
 pub const SKIN_FRAMES: usize = if REAL { 49 } else { BB };
+pub const GIRDLE: usize = 56;
+pub const ELEVATE: usize = 78;
+/// Public joint IDs are stable. The two girdle axes precede the arms
+/// in the tree even though they were appended to the state.
+pub fn solve_order(i: usize, on: usize) -> usize {
+    if !REAL || on != ND || i < 9 { i }
+    else if i < 11 { ELEVATE + 6 + i - 9 }
+    else { i - 2 }
+}
 pub const RIGHT_ULNA: usize = 49;
-pub const NB: usize = if REAL { 56 } else { BB };
+pub const NB: usize = if REAL { 58 } else { BB };
 pub fn link_order() -> impl DoubleEndedIterator<Item = usize> {
     // Both metacarpals precede their phalanges. Keep the original
     // renderer IDs while enforcing parent-first order on every body.
-    (0..FORE).chain(REAL.then_some(RIGHT_ULNA))
+    (0..UPPER).chain(56..NB).chain(UPPER..FORE).chain(REAL.then_some(RIGHT_ULNA))
         .chain(FORE..PALM).chain(REAL.then_some(54))
         .chain(PALM..SKIN_FRAMES.min(17))
         .chain(50..NB.min(52)).chain(17..SKIN_FRAMES.min(33)).chain(REAL.then_some(55)).chain(33..SKIN_FRAMES.min(34))
         .chain(52..NB.min(54)).chain(34..SKIN_FRAMES)
 }
-pub const NJ: usize = if REAL { 78 } else { BJ }; pub const ND: usize = NJ + 6; pub const NM: usize = 2 * NJ;
+pub const NJ: usize = if REAL { 80 } else { BJ }; pub const ND: usize = NJ + 6; pub const NM: usize = 2 * NJ;
 /// One bit for each degree of freedom.
 #[cfg(feature = "hands")] pub type Mask = u128; #[cfg(not(feature = "hands"))] pub type Mask = u64;
 pub const MASS: f64 = 74.0; pub const RISE: f64 = -0.049; pub const REACH: f64 = 0.957; pub const FLOOR: f64 = 0.082;
@@ -99,7 +108,11 @@ pub const HAND_LENGTH: f64 = 0.191 * REACH;
 impl Model {
     /// Tree of degrees of freedom: 0..3 pelvis translation, 3..6 pelvis rotation, then the hinges.
     fn tree(&mut self) { let mut parent = [NONE; ND]; for d in 1..6 { parent[d] = d - 1; } let (mut first, mut count) = ([0; NB], [0; NB]); count[0] = 6;
-        for (j, h) in self.hinges.iter().enumerate() { let d = j + 6; if count[h.body] == 0 { first[h.body] = d; let p = self.links[h.body].parent; parent[d] = first[p] + count[p] - 1; } else { parent[d] = d - 1; } count[h.body] += 1; }
+        for (j, h) in self.hinges.iter().enumerate() { let d = j + 6; if count[h.body] == 0 { first[h.body] = d;  } else { parent[d] = d - 1; } count[h.body] += 1; }
+        for b in 1..NB {
+            let p = self.links[b].parent;
+            parent[first[b]] = first[p] + count[p] - 1;
+        }
         self.depth = (0..ND).map(|d| { let mut v = vec![]; let mut p = parent[d]; while p != NONE { v.push(p); p = parent[p]; } v }).collect();
         for b in 0..NB { let l = first[b] + count[b] - 1; self.mask[b] = 1 << l; for a in &self.depth[l] { self.mask[b] |= 1 << a; } } self.first = first; self.count = count; self.parent = parent; }
 }

@@ -7,7 +7,7 @@ import frames from './docs/studies/hands/hand-frames.json' with { type:'json' }
 
 function sample(w) {
   const start=w.ana_tick(0)+512*4
-  return new Float32Array(w.memory.buffer,start,1114)
+  return new Float32Array(w.memory.buffer,start,1180)
 }
 
 // Measure the actual rays and pads independent of camera foreshortening.

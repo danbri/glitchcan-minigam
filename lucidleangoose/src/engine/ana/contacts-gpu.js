@@ -160,7 +160,7 @@ fn jacobians(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index)
    }
    var norm=vec3f(0.);
    for(var h=nd;h>0;h--){
-     let i=h-1;let w=work[id].jac[start+i];
+     let i=solveOrder(h-1);let w=work[id].jac[start+i];
      if(all(w==vec3f(0.))){continue;}
      for(var j=parentOf(i);j<nd;j=parentOf(j)){
        work[id].jac[start+j]-=work[id].matrix[nd*i+j]*w;
@@ -232,7 +232,8 @@ fn integrate(@builtin(workgroup_id) group:vec3u){
  }
  save(30,f32(count));save3(23,loads);write(1969,f32(emitted));
  work[id].angular+=impulse;write3(1997,impulse);
- for(var i=0u;i<nd;i++){
+ for(var slot=0u;slot<nd;slot++){
+   let i=solveOrder(slot);
    var v=velocity[i]*work[id].di[i];
    for(var j=parentOf(i);j<nd;j=parentOf(j)){
      v-=work[id].matrix[nd*i+j]*p(velIndex(j));

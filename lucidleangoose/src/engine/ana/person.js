@@ -1,6 +1,7 @@
 // The picture of Ana on the GPU: body and clothes (skinned in the vertex shader), moving head, eyes, teeth, lashes and strand hair. The points of the face
 // come from the muscles on the CPU (docs/studies/faces/face.js) and go to the GPU when they change.
 import { DataUtils, Matrix4 } from 'three'
+import { shoulderFrames } from './hand-anatomy.js'
 import { BELT, beltBone } from './belt-bone.js'
 import { handSurface } from './hand-gpu.js'
 import { bindHands, bindPalm } from './hand-tissue.js'
@@ -274,7 +275,9 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     /** Before the passes. frame: { eye, rt, up, fw, f } and the size of the target. air: breaths above the end of a breath out (breathing.js). */
     update({ eye, rt, up, fw, f: lens }, width, height, air = 0) {
       { const at = []; for (let b = 0; b < links.length / 12; b++) for (let k = 0; k < 3; k++) at.push(links[12 * b + k] * size); const box = boxOf(at, REACH * size, { eye, rt, up, fw, f: lens }, width, height); for (const kind of ['skin', 'underwear']) if (painted?.[kind]) painted[kind].box = box }
-      const M = beltBone(matrices(links, rest, fingers, a.real)); if (hem) P.set(hem.step(late, M, person2.calm), O.hem); if (outfit) { const v = outfit.hem.step(late, M, person2.calm); if (outfit.on[0]) P.set(v.subarray(0, 4), O.hem); if (outfit.on[1]) P.set(v.subarray(4), O.hem + 4); P.set(outfit.drives(M), O.arms); P.set(outfit.limbs(M, size), O.limbs) } late = 0; for (let i = 0; i < out.length; i++) out[i] = M[i] * size; upload(bones, out); if (painted?.skin) person2.skinForm?.join(painted.skin.field); painted?.skin?.update(out, person2.body ?? person2.fat, eye, person2.shade === 'skin', air, lens); painted?.underwear?.update(out, person2.linen, eye, false, air, lens); for (let i = 0; i < elbows.length; i++) elbows[i] = M[12 * OWN + i] * size; device.queue.writeBuffer(bones, 48 * ELBOW, elbows)
+      const M = beltBone(matrices(links, rest, fingers, a.real))
+      out.girdles = shoulderFrames(fingers,rest)
+      if (hem) P.set(hem.step(late, M, person2.calm), O.hem); if (outfit) { const v = outfit.hem.step(late, M, person2.calm); if (outfit.on[0]) P.set(v.subarray(0, 4), O.hem); if (outfit.on[1]) P.set(v.subarray(4), O.hem + 4); P.set(outfit.drives(M), O.arms); P.set(outfit.limbs(M, size), O.limbs) } late = 0; for (let i = 0; i < out.length; i++) out[i] = M[i] * size; upload(bones, out); if (painted?.skin) person2.skinForm?.join(painted.skin.field); painted?.skin?.update(out, person2.body ?? person2.fat, eye, person2.shade === 'skin', air, lens); painted?.underwear?.update(out, person2.linen, eye, false, air, lens); for (let i = 0; i < elbows.length; i++) elbows[i] = M[12 * OWN + i] * size; device.queue.writeBuffer(bones, 48 * ELBOW, elbows)
       const whole = !!(person2.body?.top || person2.fat?.top) && !!painted?.skin
       if (skinMoved()) { faceBack?.(); faceBack = null; drawHead(); if (whole) joinFace(true); dirty = true }
       if (whole !== joined) { joined = whole; joinFace(whole); joinBody(whole) }

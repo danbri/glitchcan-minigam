@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import './garments/figure-node.mjs'
 import { startShapes } from '../src/engine/ana/start-body.js'
 import { carry, FINGERS, THUMB } from '../src/engine/characters/skin-shapes.js'
-import { frameOffset, handFrames } from '../src/engine/ana/hand-anatomy.js'
+import { frameOffset, handFrames, shoulderFrames } from '../src/engine/ana/hand-anatomy.js'
 import table from '../src/engine/ana/hand-table.json' with { type:'json' }
 const { matrices, frames, wrists } = await import('../docs/studies/rummage/figure.js')
 const { BONES } = await import('../docs/studies/rummage/twist.js?v=3')
@@ -17,7 +17,9 @@ export function registration({rest,poses}) {
   const distance=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]))
   for(const pose of poses){
     const links=Float32Array.from(pose)
-    const palette=matrices(links,rest,handFrames(links),true)
+    const hands=handFrames(links)
+    const palette=matrices(links,rest,hands,true)
+    palette.girdles=shoulderFrames(hands,rest)
     const parts=carry(startShapes(),palette).limbs[1].parts
     wrists(rest,true).forEach(({at},side)=>{
       const ids=table.sides[side].links.map(([b])=>b)
@@ -29,7 +31,7 @@ export function registration({rest,poses}) {
       })
       const coord=(link,axis)=>[0,1,2].map(k=>links[frameOffset(link)+(axis===0?k:2+axis+3*k)])
       error.wristMm=Math.max(error.wristMm,1000*distance(coord(ids[15],0),apply(0,at,1)))
-      assert.equal(links[1062],78)
+      assert.equal(links[1062],80)
       // Independently recover both rotations from the measured frames.
       // Midcarpal deviation about local Z leaves its dorsal axis unchanged.
       const carpus=table.sides[side].carpus.link

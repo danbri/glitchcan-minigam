@@ -516,6 +516,7 @@ pub fn attach(md: &mut Model, length: f64, force: f64, load: f64) {
         });
         assert_eq!(md.tendons.len(), (s+1)*TENDONS_PER_HAND);
     }
+    attach_girdles(md,force,load);
     for c in md.parts.iter_mut() { // shapes that press on the rest of her body
         let k = length / 0.190; match c.body { FINGER | FINGER2 => { let f = c.body - FINGER; let h = &HANDS[0]; c.body = h.prox[f]; c.a = [0.0; 3]; c.b = [0.0, -BONES[f][1] * length, 0.0]; c.r = THICK[f][0] * k; } PALM => { c.a = [-0.004 * k, -0.03 * k, 0.0]; c.b = [-0.004 * k, -0.07 * k, 0.0]; }
             b if b == l && c.b[1] < -0.3 => { c.body = HANDS[1].palm; c.a = [-0.004 * k, -0.03 * k, 0.0]; c.b = [-0.004 * k, -0.07 * k, 0.0]; } b if b == l => c.body = HANDS[1].fore, _ => {} } }
@@ -524,6 +525,57 @@ pub fn attach(md: &mut Model, length: f64, force: f64, load: f64) {
         for f in 0..4 { let a = fing(f); if f < 3 { let b = fing(f + 1); for i in 0..3usize { for j in 0..3usize { if i.abs_diff(j) < 2 { v.push((at(a[i])[0], at(b[j])[0], 1)); } } } } for i in 0..3 { for t in [h.tprox, h.tend] { v.push((at(a[i])[0], at(t)[0], 0)); } } for i in 1..3 { for q in palm().into_iter().chain(at(h.meta)) { v.push((at(a[i])[0], q, 2)); } } }
         for q in palm() { if md.caps[q].b[0] < 0.01 { v.push((at(h.tend)[0], q, 2)); } } md.within.extend(v); }
 }
+/// Reduced clavicle and scapula. The medial clavicle is the pivot and
+/// the glenoid a point on the moving assembly. Distances, specific force
+/// and excursion bounds are estimates. Preserve the fitted neutral mass,
+/// first moments and diagonal inertias while transferring paired tissue.
+fn attach_girdles(md: &mut Model, force:f64, load:f64) {
+    let chest = md.links[CHEST].clone();
+    let mut first = mul(chest.c,chest.m);
+    let mut inertia = chest.i;
+    let offset = |v:V3, m:f64| v.map(|x|m*(dot(v,v)-x*x));
+    for (side,upper) in [UPPER,LUPPER].into_iter().enumerate() {
+        let (b,j)=(GIRDLE+side,ELEVATE+side);
+        let sign=if side==0 {1.} else {-1.};
+        let socket=md.links[upper].at;
+        let scale=socket[2].abs()/0.184;
+        let fit=|x,y,z|mul([x,y,sign*z],scale);
+        // Reference sternoclavicular centre from bone-rig.json relative
+        // to Ana's neutral humeral head. Scale the span with shoulder width.
+        let at=add(socket,fit(0.037200989,0.053230269,-0.1585355));
+        let c=fit(-0.048,-0.102,0.097);
+        let m=chest.m*0.018;
+        let i=mul([0.063f64.powi(2),0.058f64.powi(2),0.051f64.powi(2)],m*scale*scale);
+        let centre=add(at,c);
+        first=sub(first,mul(centre,m));
+        inertia=sub(inertia,add(i,offset(sub(centre,chest.c),m)));
+        md.links[b]=Link{parent:CHEST,at,rest:add(chest.rest,at),c,m,i,tilt:None};
+        md.links[upper].parent=b;
+        md.links[upper].at=sub(socket,at);
+        md.hinges[j]=Hinge{name:"shoulder girdle elevation",body:b,axis:0,sign:-sign,skew:0.};
+        let (lo,hi)=(-10f64.to_radians(),27f64.to_radians());
+        md.pairs[j]=Pair{lo,hi,lim:[lo,hi],r0:[0.085*scale;2],best:[0.;2],
+            peak:[430.*force,310.*force],damp:5.*load*md.dim.time(),stop:480.*load};
+        md.even[j]=1./(32.*force*scale).powi(2);
+        // Effective fascicles. Origin in the chest, insertion relative
+        // to the sternoclavicular pivot. No prescribed scapular rhythm.
+        for (name,a,z,peak,fibre) in [
+            ("upper trapezius",fit(-0.106,0.105,-0.010),fit(-0.046,-0.020,0.126),430.,0.134),
+            ("pectoralis minor",fit(0.012,-0.194,0.042),fit(-0.006,-0.043,0.117),310.,0.131),
+        ] {
+            let span=Span::new(add(at,a),z,at,md.hinges[j].rotate(EYE,0.).0);
+            let (_,r)=span.excursion(0.);
+            md.tendons.push(Tendon{name,hand:side,digit:6,span:Some(span),
+                peak:peak*force,fibre:fibre*scale,best:0.,path:vec![(j,r,0.)],mix:vec![],bow:(j,0.)});
+        }
+    }
+    let l=&mut md.links[CHEST];
+    l.m=chest.m*(1.-2.*0.018);
+    l.c=mul(first,1./l.m);
+    l.i=sub(inertia,offset(sub(l.c,chest.c),l.m));
+    assert!(l.i.iter().all(|x|*x>0.));
+}
+
 /// The muscles of one hand. Moment arms (mm): fingers from Lee et al. 2015, tables 3 to 6; wrist, forearm and long thumb muscles from the MyoHand / ARMS model; short thumb muscles near Smutz 1998. Forces: see the record.
 fn tendons(s: usize, h: &Hand, k: f64, force: f64) -> Vec<Tendon> { let mut v = vec![]; let rad = |d: f64| d.to_radians(); let (w, d, t) = (h.bend, h.side, h.turn);
     // Posture where the fibres have their best length: wrist 20 deg back, fingers half closed; for the long finger flexors a little more open (choice, from the relaxed hand and the total grip). With straight fingers (McFarland 2023, equation 1) the grip and the shares of the fingers were worse.

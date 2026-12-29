@@ -238,6 +238,12 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32,pace:f32){
  }
 }
 
+// The seated push uses the arm support cues in BACK directly. The
+// learned offsets for these two angles assumed fixed shoulder sockets.
+fn riseTarget(base:u32,index:u32)->f32{
+ if(state[17]==0. && (index==3*9+5 || index==3*9+7)){return x(base+index);}
+ return x(base+index)+residual[index];
+}
 fn riseGoal(i:u32,t:f32)->f32{
  let base=select(${hill+100}u,${hill+145}u,state[17]>0.);
  var left=t;var row=0u;
@@ -246,10 +252,10 @@ fn riseGoal(i:u32,t:f32)->f32{
    if(left<duration){break;}
    left-=duration;
  }
- let goal=x(base+row+i)+residual[row+i];
+ let goal=riseTarget(base,row+i);
  if(row==0){return goal;}
  let u=select(smoothstep(0.,.65*clamp(x(base+row)+residual[row],.20,.93),left),0.,row==36 && state[18]==0.);
- return mix(x(base+row+i-9)+residual[row+i-9],goal,u);
+ return mix(riseTarget(base,row+i-9),goal,u);
 }
 fn recovery(t:f32,canRise:bool)->bool{
  let h=x(5)-x(23);let hip=x(1)-x(23);
@@ -390,6 +396,15 @@ fn digits(mode:u32,t:f32,down:bool){
    }
  }
 }
+fn shoulderSupport(k:u32){
+ let a=3+10*k;
+ // Recruit the girdle against its own gravitational load. Arm
+ // elevation feeds the request, never the socket position or angle.
+ let clav=78+k;
+ let elevation=acos(clamp(cos(q(a))*cos(q(a+1)),-1.,1.));
+ let shrug=.31*smoothstep(.30,1.95,elevation);
+ ask[clav]=-x(joint(clav)+4)+servo(clav,shrug,68.,5.);
+}
 fn movement(mode:u32,t:f32){
  let cue=u32(t/3.)%6;
  var task=mode;
@@ -512,6 +527,9 @@ fn control(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) l
    let t=(x(3)-state[${intentSlot+1}])*dt;
    let down=recovery(t,x(74)>0. && mode!=13);
    if(!down){movement(mode,t);}
+   if(!down || (state[14]>=2. && x(74)>0. && mode!=13)){
+     shoulderSupport(0);shoulderSupport(1);
+   }
    digits(mode,t,down);
    for(var j=0u;j<${jointCount};j++){
      let m=36+j;

@@ -11,7 +11,7 @@ const [build = 'app', output = 'hand-check', drill = 'hands'] = args.filter(x =>
 const palm = args.includes('--palm'), both=args.includes('--both')
 assert.ok(!(palm || both) || drill === 'hands', '--palm checks both palm surfaces')
 const inspecting = drill === 'hands'
-assert.ok(inspecting || ['run', 'box', 'fall'].includes(drill))
+assert.ok(inspecting || ['run', 'box', 'fall', 'star', 'reach'].includes(drill))
 const root = resolve(build), origin = 'https://ana.test'
 mkdirSync(output, { recursive: true })
 const executablePath = process.env.CHROMIUM || ['/opt/pw-browsers/chromium', '/usr/bin/chromium'].find(f => existsSync(f))
@@ -128,21 +128,22 @@ try {
       if (phase === 'after' && drill === 'box')
         await page.evaluate(()=>player.world.atlas.ana.state.push(135,[1,0]))
       await advance(phase==='active'?24:90)
-      const data = await page.evaluate(() => {
+      const data = await page.evaluate(shoulders => {
         const task = player.world.atlas.ana.state
         const s = task.links
         const point = (b, p) => [0,1,2].map(k => s[12*b+k] + p.reduce((v,x,r) => v+x*s[12*b+3+3*k+r],0))
         const { joints, muscles } = task.handAnatomy(point)
-        const mid = point(4, [0, -.045, 0])
+        const mid = shoulders ? point(1,[0,.23,0]) : point(4, [0, -.045, 0])
         mid[1] -= .032
         player.controls.target.set(...mid)
-        player.camera.position.set(mid[0]+.22, mid[1]+.64, mid[2]+.68)
+        if (shoulders) player.camera.position.set(mid[0]+1.32,mid[1]+.16,mid[2]+.25)
+        else player.camera.position.set(mid[0]+.22, mid[1]+.64, mid[2]+.68)
         player.camera.lookAt(...mid)
         player.camera.updateMatrixWorld()
         return { status: task.says, fallen: task.fallen, joints, muscles, links: Array.from(s) }
-      })
-      assert.equal(data.joints.length, 50)
-      assert.equal(data.muscles.length, 70)
+      }, drill==='star'||drill==='reach')
+      assert.equal(data.joints.length, 54)
+      assert.equal(data.muscles.length, 74)
       assert.equal(data.links.length, 588)
       assert.ok(data.links.every(Number.isFinite))
       console.log(phase, data.status)

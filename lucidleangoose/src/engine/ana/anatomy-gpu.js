@@ -3,13 +3,13 @@ import { reliefBase, reliefCount } from './hand-gpu.js'
 // One workgroup per body. Link positions are relative to the pelvis
 // origin in world axes, just like the solver's spatial velocity fields.
 // Keep the packed sections aligned with gpu_anatomy.rs and motor_frame.rs.
-export const linkCount = 56, jointCount = 78, fibres = 128 + 12*jointCount
-export const muscleCount = 142
+export const linkCount = 58, jointCount = 80, fibres = 128 + 12*jointCount
+export const muscleCount = 146
 export const hill = fibres + 5*muscleCount + 2*576, terrain = 32 + 2*jointCount + muscleCount
 export const modelWords = 16384 + 24*linkCount, seedWords = terrain + 100, poseWords = reliefBase + 144, frameWords = hill + 192, ledgerWords = linkCount*24
 const orderBase = 106, linkBase = 16384, hingeBase = 164, routeBase = hingeBase + 12*jointCount
 export const tendonBase = routeBase + 32*72
-if (orderBase + linkCount > hingeBase || seedWords + 18*linkCount > 1440 || seedWords + 1024 > reliefBase || tendonBase + 48*(muscleCount-72) > 7808 || 1440+3*muscleCount > 1969) throw Error('Overlapping anatomy fields')
+if (orderBase + linkCount > hingeBase || seedWords + 18*linkCount > 1504 || seedWords + 1024 > reliefBase || tendonBase + 48*(muscleCount-72) > 7808 || 1504+3*muscleCount > 1969) throw Error('Overlapping anatomy fields')
 export const anatomyWGSL = /* wgsl */ `
 // Persistent plantar centres after the two 9-word palm histories.
 // No extra CPU download. A tick-zero actor has no prior contact.
@@ -245,7 +245,15 @@ fn section(v:u32,a:u32)->Span{
  var r=parts[tag&31u].r;
  if(tag>=4096){r=parts[u32(m(hinge(first)+2))].r;}
  let point=r*end;
- let line=parts[u32(m(v+3))].r*start-point;
+ // Shoulder guide coordinates rotate with the socket on its girdle.
+ let source=select(select(u32(m(v+3)),56u,first==3),57u,first==13);
+ var line=parts[source].r*start-point;
+ var radius=point;
+ if(m(v+11)==-3.){
+   let offset=mv(link(u32(m(hinge(first)+2))));
+   radius+=parts[source].r*offset;
+   line=parts[1].r*(start+offset)-radius;
+ }
  let l=length(line);let moment=cross(point,line/max(l,1e-9));
  if(m(v+11)==-2.){
    // Distal biceps. Wind about the radius, with the elbow derivative
@@ -259,6 +267,11 @@ fn section(v:u32,a:u32)->Span{
  }
  for(var k=0u;k<n;k++){
    rate+=lever(a+2*k,first+k,dot(moment,axes[first+k].w));
+ }
+ if(m(v+11)==-3.){
+   let j=78u+(source-56u);
+   rate+=lever(a+2*n,j,dot(cross(radius,line/max(l,1e-9)),axes[j].w));
+   return Span(l,rate,n+1);
  }
  return Span(l,rate,n);
 }
@@ -339,7 +352,7 @@ fn assemble(i:u32){
  }
  // Only read the parent's transform after all siblings at that
  // depth have finished. No mirrored limb shortcuts.
- for(var level=1u;level<=12;level++){
+ for(var level=1u;level<=13;level++){
    workgroupBarrier();
    for(var j=i;j<nb;j+=16){
      if(u32(m(link(j)+11))==level){place(j);}

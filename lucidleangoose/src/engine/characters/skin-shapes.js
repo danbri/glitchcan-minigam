@@ -210,19 +210,21 @@ function arc([lower, upper, from, to, x, z], M, side, unit) {
  * Parts of a limb with rest: true stay in the rest frame too, and the arc of the knee or the elbow bends them. box: lowest and highest corner, right and left.
  * Result: { trunk: [{ ...part, v: right, w: left }], limbs: [{ n, k, parts: [{ ...part, v, w }], arcs: [right, left], box }], arc }, no mirror image left.
  */
-export function carry(shapes, M, unit = 1000) {
+export function carry(shapes, M, unit = 1000, measured = M.girdles) {
   const mat = (b, side) => Array.from(M.slice(12 * BONE_INDEX[b][side], 12 * BONE_INDEX[b][side] + 12)), C = mat('chest', 0)
   const toRest = (q) => { const d = [0, 1, 2].map((r) => q[r] - C[4 * r + 3] * unit); return [0, 1, 2].map((j) => C[j] * d[0] + C[4 + j] * d[1] + C[8 + j] * d[2]) }
   const point = (m, p) => [0, 4, 8].map((r) => m[r] * p[0] + m[r + 1] * p[1] + m[r + 2] * p[2] + m[r + 3] * unit), way = (m, p) => [0, 4, 8].map((r) => m[r] * p[0] + m[r + 1] * p[1] + m[r + 2] * p[2])
-  // Collar bone and shoulder blade go up with an arm that is more than 60 degrees from the body, a third of the angle above that. The solver has no such joint, so only the skin does it: lift, a share for each end.
-  const raise = [0, 1].map((side) => { const a = Math.acos(Math.min(1, Math.max(-1, dot(unit3(way(mat('upper', side), [0, 1, 0])), unit3(way(C, [0, 1, 0])))))), over = a - Math.PI / 3, s = Math.PI / 18; return (over > s ? over : over < -s ? 0 : (over + s) ** 2 / (4 * s)) / 3 })
-  const lifted = (p, side, f) => { if (!f) return p; const a = raise[side] * f * (side ? -1 : 1), z0 = side ? -COLLAR[2] : COLLAR[2], y = p[1] - COLLAR[1], z = p[2] - z0; return [p[0], COLLAR[1] + y * Math.cos(a) + z * Math.sin(a), z0 - y * Math.sin(a) + z * Math.cos(a)] }
+  // Share the measured elevation and pivot with the bone layer. Reference
+  // rigs without these axes retain the estimate from arm direction.
+  const solved = measured?.map(g=>({...g,pivot:g.pivot.map(x=>x*unit)}))
+  const raise = solved?.map(g=>g.elevation) ?? [0, 1].map((side) => { const a = Math.acos(Math.min(1, Math.max(-1, dot(unit3(way(mat('upper', side), [0, 1, 0])), unit3(way(C, [0, 1, 0])))))), over = a - Math.PI / 3, s = Math.PI / 18; return (over > s ? over : over < -s ? 0 : (over + s) ** 2 / (4 * s)) / 3 })
+  const lifted = (p, side, f) => { if (!f) return p; const pivot = solved?.[side].pivot ?? [COLLAR[0],COLLAR[1],side ? -COLLAR[2] : COLLAR[2]], a = raise[side] * f * (side ? -1 : 1), z0 = pivot[2], y = p[1] - pivot[1], z = p[2] - z0; return [p[0], pivot[1] + y * Math.cos(a) + z * Math.sin(a), z0 - y * Math.sin(a) + z * Math.cos(a)] }
   // The lower half of the shoulder blade goes with the bone (shoulder-blade.js).
-  const S0 = shapes.joints.shoulder, girdle = [0, 1].map((side) => { const a = way(mat('upper', side), [0, -1, 0]); return shoulderGirdle([0, 1, 2].map((j) => C[j] * a[0] + C[4 + j] * a[1] + C[8 + j] * a[2]), !!side, { joint: S0, sc: COLLAR, ac: [S0[0] - 12, S0[1] + 15, S0[2] - 24] }) })
+  const S0 = shapes.joints.shoulder, girdle = [0, 1].map((side) => { const a = way(mat('upper', side), [0, -1, 0]); return shoulderGirdle([0, 1, 2].map((j) => C[j] * a[0] + C[4 + j] * a[1] + C[8 + j] * a[2]), !!side, { joint: S0, sc: COLLAR, ac: [S0[0] - 12, S0[1] + 15, S0[2] - 24] }, solved?.[side]) })
   const one = (part, side, twin, trunk) => {
     let v = part.v; if (side && twin) v = v.map((x, i) => x * MIRROR[part.t][i])
     if (side && twin && part.odd) v = v.map((x, i) => (i < 3 ? x + part.odd[i] * 1.5 : i < 6 ? x * (1 + 0.015 * part.odd[3]) : x))
-    if (part.lift && raise[side] > 0) { const [l0, l1] = [part.lift].flat().length > 1 ? part.lift : [part.lift, part.lift]; v = part.t === 'c' ? [...lifted(v.slice(0, 3), side, l0), ...lifted(v.slice(3, 6), side, l1), v[6], v[7]] : [...lifted(v.slice(0, 3), side, l0), ...v.slice(3, 6), ...turnOf(times(rowsOf([(side ? -1 : 1) * -raise[side] * l0, 0, 0]), rowsOf(v.slice(6, 9))))] }
+    if (part.lift && raise[side] !== 0) { const [l0, l1] = [part.lift].flat().length > 1 ? part.lift : [part.lift, part.lift]; v = part.t === 'c' ? [...lifted(v.slice(0, 3), side, l0), ...lifted(v.slice(3, 6), side, l1), v[6], v[7]] : [...lifted(v.slice(0, 3), side, l0), ...v.slice(3, 6), ...turnOf(times(rowsOf([(side ? -1 : 1) * -raise[side] * l0, 0, 0]), rowsOf(v.slice(6, 9))))] }
     if (part.blade) { const m = girdle[side].blade, p = [0, 4, 8].map((r) => m[r] * v[0] + m[r + 1] * v[1] + m[r + 2] * v[2] + m[r + 3]); v = part.t === 'c' ? [...p, ...v.slice(3)] : [...p, ...v.slice(3, 6), ...turnOf(times([m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10]], rowsOf(v.slice(6, 9))))] } // of a round cone only the first end
     const [a, b = a] = part.bones, f = part.share ?? 0
     if (trunk) { if (part.t !== 'c' || !f) return v; const p = v.slice(3, 6); return [...v.slice(0, 3), ...p.map((x, i) => x + (toRest(point(mat(b, side), p))[i] - x) * f), v[6], v[7]] }

@@ -9,10 +9,10 @@ use super::{
 };
 const ACT: usize = 32 + NJ * 2;
 const TERRAIN: usize = ACT + MUSCLES;
-const _: () = assert!(1440 + 3*MUSCLES <= 1969);
+const _: () = assert!(1504 + 3*MUSCLES <= 1969);
 const ORDER: usize = 106;
 const LINK: usize = 16384;
-const _: () = assert!(ORDER + NB <= JOINT && POSE_WORDS + 18 * NB <= 1440);
+const _: () = assert!(ORDER + NB <= JOINT && POSE_WORDS + 18 * NB <= 1504);
 const JOINT: usize = 164;
 const ROUTE: usize = JOINT + NJ * 12;
 const TENDON: usize = ROUTE + N * 32;
@@ -59,7 +59,7 @@ impl Sim {
             data[d + 21] = m.first[b].saturating_sub(6) as f32;
             data[d + 22] = if b == 0 { 0. } else { m.count[b] as f32 };
         }
-        assert!(*depth.iter().max().unwrap() <= 12);
+        assert!(*depth.iter().max().unwrap() <= 13);
         for (j, h) in m.hinges.iter().enumerate() {
             let d = JOINT + j * 12;
             let [lo, hi] = m.pairs[j].lim;
@@ -375,7 +375,7 @@ impl Sim {
         self.kin.vcom = vec(1994);
         self.kin.contact_impulse = vec(1997);
         for i in 0..MUSCLES {
-            let d = 1440 + 3 * i;
+            let d = 1504 + 3 * i;
             let a = r[ACT + i] as f64;
             if i < N {
                 self.paths.activation[i] = a;

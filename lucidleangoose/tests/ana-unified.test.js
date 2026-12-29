@@ -16,17 +16,17 @@ test('a weighted articulated actor has one mass budget and all joint axes have l
   const p = w.gpu_begin()
   const a = new Float32Array(w.memory.buffer,p,w.gpu_frame_words()).slice()
   const axes = new Set()
-  for (let i=0;i<142;i++) {
-    const j = 1064+5*i
+  for (let i=0;i<146;i++) {
+    const j = 1088+5*i
     assert.ok(a[j+1]>0)
     for (let k=0;k<a[j+2];k++) if (Math.abs(a[a[j+3]+1+2*k])>1e-6) axes.add(a[a[j+3]+2*k])
   }
-  assert.equal(axes.size,78)
+  assert.equal(axes.size,80)
   const tilt=128+12*31
   for(const sign of [-1,1])
     assert.ok(Math.abs(a[tilt+(sign===1?3:2)]-sign*40*Math.PI/180*(1-.25*(a[tilt-24]/a[tilt-21])**2))<1e-5)
   const moment=(path,axis)=>{
-    const base=1064+5*path
+    const base=1088+5*path
     for(let k=0;k<a[base+2];k++){
       const edge=a[base+3]+2*k
       if(a[edge]===axis) return a[edge+1]
@@ -38,7 +38,7 @@ test('a weighted articulated actor has one mass budget and all joint axes have l
     assert.ok(Math.abs(moment(path,31)+moment(path+36,31))<1e-5)
     assert.ok(Math.abs(moment(path,29)-moment(path+36,29))<1e-5)
   }
-  const out = new Float32Array(w.memory.buffer,w.gpu_output(),142)
+  const out = new Float32Array(w.memory.buffer,w.gpu_output(),146)
   out.fill(0)
   out[141]=1.01
   assert.equal(w.gpu_commit(),-1)
@@ -62,15 +62,22 @@ test('a weighted articulated actor has one mass budget and all joint axes have l
     handAnatomy:point => hand.inspect(state,point) }, (i,v) => v.map((x,j) => x+links[12*i+j]))
   assert.equal(info.joints.filter(j=>j.name.includes('cupping')).length,4)
   assert.equal(info.muscles.filter(m=>m.joint.includes('cupping')).length,14)
-  assert.equal(info.joints.length,78)
-  assert.equal(new Set(info.joints.map(j=>j.id)).size,78)
+  assert.equal(info.joints.length,80)
+  assert.equal(new Set(info.joints.map(j=>j.id)).size,80)
   assert.equal(info.joints.find(j=>j.id==='hinge31').name,'Neck side bend right')
-  assert.equal(info.muscles.length,142)
+  assert.equal(info.muscles.length,146)
+  const preview = readAna({ real:true, links, network:hand.network(state),
+    handAnatomy:point => hand.inspect(state,point) }, (i,v) => v.map((x,j) => x+links[12*i+j]))
+  for (const b of [1,56,57]) {
+    const mass = preview.bones.find(bone=>bone.id==='link'+b).mass
+    assert.ok(mass>0 && Math.abs(mass-info.massMotion[b].mass)<1e-6)
+  }
+  assert.equal(info.muscles.filter(m=>/upper trapezius|pectoralis minor/.test(m.name)).length,4)
   assert.equal(info.bones.filter(b=>b.name.includes('proximal carpal row')).length,2)
   assert.equal(info.joints.filter(j=>j.name.includes('carpal flexion')).length,4)
   for(const [a,b] of [[8,9],[52,53]]) {
     let crossing=0
-    for(let i=72;i<142;i++) {
+    for(let i=72;i<146;i++) {
       assert.equal(moment(i,a),moment(i,b))
       if(moment(i,a)) crossing++
     }
@@ -95,8 +102,19 @@ test('a weighted articulated actor has one mass budget and all joint axes have l
     assert.equal(moment(i,right?51:7),0)
   }
   assert.ok(info.muscles[0].force>0 && info.muscles[141].force>0)
-  assert.equal(info.massMotion.length,56)
-  assert.equal(new Set(info.bones.flatMap(b=>b.links)).size,56)
+  for (let side=0;side<2;side++){
+    const j=78+side, offset=142+2*side
+    assert.ok(moment(offset,j)>0 && moment(offset+1,j)<0)
+    assert.equal(moment(offset,79-side),0)
+    assert.ok(moment(6+36*side,j)!==0 && moment(7+36*side,j)!==0)
+    assert.equal(moment(0+36*side,j),0)
+    const joint=info.joints.find(x=>x.id==='hinge'+j)
+    assert.equal(info.muscles.filter(x=>x.joint===joint.name).length,2)
+    assert.equal(w.hand_parent(side?8:2),56+side)
+    assert.equal(w.hand_parent(56+side),1)
+  }
+  assert.equal(info.massMotion.length,58)
+  assert.equal(new Set(info.bones.flatMap(b=>b.links)).size,58)
   assert.ok(Math.abs(info.bones.reduce((m,b)=>m+b.mass,0)-77)<1e-8)
   assert.ok(Math.abs(info.momentum.mass-77)<1e-8)
   assert.ok(info.massMotion.every(r=>r.mass>0 && r.worldVelocity.every(Number.isFinite) && r.bodyVelocity.every(Number.isFinite)))
@@ -122,10 +140,10 @@ test('each parallel chain owns its axes and every muscle is visited exactly once
     const seen=new Set(), owner=new Map()
     for (let lane=0; lane<8; lane++) {
       let i=frame[80+lane]
-      while (i<142) {
+      while (i<146) {
         assert.ok(!seen.has(i))
         seen.add(i)
-        const j=1064+5*i, start=frame[j+3]
+        const j=1088+5*i, start=frame[j+3]
         for (let k=0;k<frame[j+2];k++) {
           const axis=frame[start+2*k]
           assert.equal(owner.get(axis) ?? lane,lane)
@@ -136,8 +154,8 @@ test('each parallel chain owns its axes and every muscle is visited exactly once
         i=next
       }
     }
-    assert.equal(seen.size,142)
-    assert.equal(owner.size,78)
+    assert.equal(seen.size,146)
+    assert.equal(owner.size,80)
     w.gpu_abort()
     assert.ok(w.gpu_supported())
     assert.equal(w.gpu_output(),0)

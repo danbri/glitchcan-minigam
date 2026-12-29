@@ -7,8 +7,8 @@ import frames from '../../../docs/studies/hands/hand-frames.json' with { type: '
 
 // The original 49 frames precede the touch/tension data. Additional
 // frames and the four CMC angles use the extension in play::append_hands.
-export const frameOffset = b => b < 49 ? 12*b : b < 54 ? 1002 + 12*(b-49) : 1088 + 12*(b-54)
-const extended = s => s.length >= 1067 && (s[1062] === 76 || s[1062] === 78)
+export const frameOffset = b => b >= 56 ? 1114 + 12*(b-56) : b < 49 ? 12*b : b < 54 ? 1002 + 12*(b-49) : 1088 + 12*(b-54)
+const extended = s => s.length >= 1067 && (s[1062] === 76 || s[1062] >= 78)
 const rad = Math.PI / 180
 const digits = ['index', 'middle', 'ring', 'little', 'thumb']
 const segment = (i) =>
@@ -52,7 +52,7 @@ export function handAnatomy(w, s, point) {
     archJoints = [],
     muscles = []
   const live = extended(s)
-  const rows = s.length >= 1114 && s[1062] === 78
+  const rows = s.length >= 1114 && s[1062] >= 78
   table.sides.forEach(({ forearm, links, joints: source, arch, carpus }, side) => {
     const palm = links[15][0]
     const axes = rows ? source : source.map((a,i) => i === 1 ? [a[0],'wrist flexion',palm,...a.slice(3)] : a)
@@ -145,7 +145,31 @@ export function handAnatomy(w, s, point) {
   })
   // Preserve the two 23-axis blocks used by the forearm and hand readouts.
   joints.push(...archJoints)
-  return { bones, joints, muscles }
+  if (s.length >= 1180 && s[1062] === 80) {
+    for (const side of [0,1]) {
+      const prefix = side ? 'Left ' : 'Right ', b=56+side
+      const o=frameOffset(b), a=Array.from(s.subarray(o,o+3)), end=point(side ? 8 : 2,[0,0,0])
+      const name = prefix+'shoulder girdle elevation'
+      bones.push({ id:'link'+b, kind:'bone', name:prefix+'clavicle and scapula', a, b:end,
+        mass:table.girdleMass, length:Math.hypot(...end.map((x,i)=>x-a[i])) })
+      joints.push({id:'hinge'+(78+side),kind:'joint',name,at:a,socket:'hinge',
+        plane:planes(s,[[78+side,name,b,0,side?1:-1]],[s[1138+side]])[0],
+        reach:.10,angle:s[1138+side],rest:0,lo:-10*rad,hi:27*rad})
+      for (const [k,label] of ['upper trapezius','pectoralis minor'].entries()) {
+        const i=2*side+k, t=1140+10*i
+        const sites=[Array.from(s.subarray(t+4,t+7)),Array.from(s.subarray(t+7,t+10))]
+        muscles.push({id:'pull'+(70+i),kind:'muscle',name:prefix+label,joint:name,
+          at:sites[0],sites,mark:[0,1],drawn:false,activation:s[t],force:s[t+1],
+          fmax:s[t+2],force_share:s[t+1]/s[t+2],fibre_ratio:s[t+3],
+          why:'Estimated muscle attachment sites on the trunk and moving shoulder girdle.'})
+      }
+    }
+  }
+  const girdles = s[1062] === 80 ? [56,57].map(b => {
+    const o = frameOffset(b)
+    return [3,6,9].map(k => Array.from(s.subarray(o+k,o+k+3)))
+  }) : null
+  return { bones, joints, muscles, girdles }
 }
 
 // Links of the right and left hand: palm, 4 fingers of 3 bones and the thumb.
@@ -154,6 +178,14 @@ export function handFrames(state) {
   const at = (b) => { const o = frameOffset(b), s = state; return new Matrix4().set(s[o + 3], s[o + 4], s[o + 5], s[o], s[o + 6], s[o + 7], s[o + 8], s[o + 1], s[o + 9], s[o + 10], s[o + 11], s[o + 2], 0, 0, 0, 1) }
   return LINKS.map((links,side) => {
     const bones = links.map(at)
+    if (state.length>=1180 && state[1062]===80) {
+      // The medial clavicle is fixed in the chest frame. Both transforms
+      // have already been interpolated through the physical parent tree.
+      const relative = at(1).invert().multiply(at(56+side))
+      const pivot = new Vector3().setFromMatrixPosition(relative)
+      const rotation = [0,4,8,1,5,9,2,6,10].map(i=>relative.elements[i])
+      bones.girdle = { rotation, elevation:state[1138+side], pivot:pivot.toArray() }
+    }
     if (extended(state)) {
       // Remove each ray's scaled origin in palm coordinates. Its neutral
       // axes match the palm's, including for a mirrored hand.
@@ -166,4 +198,14 @@ export function handFrames(state) {
     }
     return bones
   })
+}
+
+
+// The rig and SDF both consume rest-space pivots in metres. Never infer
+// a second shoulder pose from the elbow direction for a solved body.
+export function shoulderFrames(fingers, rest) {
+  if (!fingers?.[0]?.girdle || !fingers[1]?.girdle) return null
+  return fingers.map(({girdle:g}) => ({
+    ...g, pivot:g.pivot.map((x,k)=>x+rest[1][k])
+  }))
 }

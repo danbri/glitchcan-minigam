@@ -344,7 +344,21 @@ impl Sim {
             }
             tau[d] = t; kd[d] = k; }
         for d in 6..on { tau[d] += stops[d]; }
-        if REAL { if direct.is_none(){self.digit_reflex(&mut req);} self.pull(&req, &mut tau, &mut kd, &mut cords); }
+        if REAL { if direct.is_none(){
+            self.digit_reflex(&mut req);
+            // The CPU reference tasks also have to support the girdle
+            // through recruitment. Never inject this request into torque.
+            if !self.still {
+                for (side,arm) in [ARM,LARM].into_iter().enumerate() {
+                    let j=ELEVATE+side;
+                    let c=&self.kin.comp[GIRDLE+side];
+                    let gravity=self.kin.s[j+6].dot(Sf { n:cross(c.c,[0.,-G,0.]), f:[0.,-G*c.m,0.] });
+                    let a=(self.q[arm].cos()*self.q[arm+1].cos()).clamp(-1.,1.).acos();
+                    let u=((a-0.30)/1.65).clamp(0.,1.);
+                    req[j]=-gravity+68.*(0.31*u*u*(3.-2.*u)-self.q[j])-5.*self.qd[j+6];
+                }
+            }
+        } self.pull(&req, &mut tau, &mut kd, &mut cords); }
         // The shoulder: its reach cone and the turn of the arm. The torque is the gradient of the angle past the edge, so it does the same work on both sides.
         let mut ties: Vec<(usize, [f64; 3], f64)> = vec![]; for a in [ARM, LARM] { let q = [self.q[a], self.q[a + 1], self.q[a + 2]]; let x = md.shoulder.past(q); for i in 0..3 { let (f, s) = tissue(x[i], md.arm_stop[(i > 0) as usize], md.tissue, 2.0); if s <= 0.0 { continue; } let mut g = [0.0; 3]; for n in 0..3 { let mut z = q; z[n] += 1e-4; g[n] = ((md.shoulder.past(z)[i] - x[i]) / 1e-4).clamp(-3.0, 3.0); }
             let c = s * (md.tissue[2] + DT); let v = f + c * (0..3).map(|n| g[n] * self.qd[a + 6 + n]).sum::<f64>(); for n in 0..3 { tau[a + 6 + n] -= v * g[n]; } ties.push((a + 6, g, c)); } }
@@ -355,9 +369,9 @@ impl Sim {
         if let Some(h) = &self.held { for d in 0..ND { if h[d] { l[d][d] += 1e9; b[d] = 0.0; } } }
         if direct.is_none() { self.case_impulse(); }
         if self.ext != [0.0; 3] { let at = sub(self.place(CHEST, [0.0, 0.25, 0.0]), self.x); let w = Sf { n: cross(at, self.ext), f: self.ext }; let mut d = md.first[CHEST] + md.count[CHEST] - 1; loop { b[d] += self.kin.s[d].dot(w); d = md.parent[d]; if d == NONE { break; } } }
-        let mut di = [0.0; ND]; for i in (0..on).rev() { let e = 1.0 / l[i][i]; let anc = &md.depth[i]; let mut own = l[i]; for (n, &j) in anc.iter().enumerate() { let a = own[j] * e; let to = &mut l[j]; for &g in &anc[n..] { to[g] -= a * own[g]; } own[j] = a; } l[i] = own; di[i] = sqrt(e); }
+        let mut di = [0.0; ND]; for slot in (0..on).rev() { let i=solve_order(slot,on); let e = 1.0 / l[i][i]; let anc = &md.depth[i]; let mut own = l[i]; for (n, &j) in anc.iter().enumerate() { let a = own[j] * e; let to = &mut l[j]; for &g in &anc[n..] { to[g] -= a * own[g]; } own[j] = a; } l[i] = own; di[i] = sqrt(e); }
         // y = D^-1/2 L^-T b. In these coordinates each contact row is a plain vector.
-        let down = |b: &mut [f64], mask: Mask| { let mut m = mask & (!0 >> (Mask::BITS as usize - on)); while m != 0 { let i = (Mask::BITS - 1 - m.leading_zeros()) as usize; m ^= 1 << i; let (v, own) = (b[i], &l[i]); for &j in &md.depth[i] { b[j] -= own[j] * v; } } for i in 0..on { b[i] *= di[i]; } };
+        let down = |b: &mut [f64], mask: Mask| { for slot in (0..on).rev() { let i=solve_order(slot,on); if mask & (1 << i) == 0 {continue;} let (v, own) = (b[i], &l[i]); for &j in &md.depth[i] { b[j] -= own[j] * v; } } for i in 0..on { b[i] *= di[i]; } };
         self.rows.clear(); let mut vel = [0.0; NZ]; // free velocity, in the same scaled coordinates: D^1/2 L v
         down(&mut b, Mask::MAX); for i in 0..on { let mut s = self.qd[i]; for &j in &md.depth[i] { s += l[i][j] * self.qd[j]; } vel[i] = s / di[i] + b[i]; }
         for c in &self.contacts { self.rows.push([Row { z: [0.0; NZ], a: 0.0 }; 3]); let Some(r) = self.rows.last_mut() else { break }; let at = sub(c.pt, self.x);
@@ -365,7 +379,7 @@ impl Sim {
                 for (b, sg) in [(c.a, 1.0), (c.b, -1.0)] { if b < NB { let w = Sf { n: cross(at, dir), f: dir }; let mut m = md.mask[b]; mask |= m; while m != 0 { let d = m.trailing_zeros() as usize; m &= m - 1; if d >= on { break; } z[d] += sg * self.kin.s[d].dot(w); } } }
                 down(&mut z[..ND], mask); } }
         self.solve_rows(&mut vel, true);
-        for i in 0..on { let mut s = vel[i] * di[i]; for &j in &md.depth[i] { s -= l[i][j] * self.qd[j]; } self.qd[i] = s; }
+        for slot in 0..on { let i=solve_order(slot,on); let mut s = vel[i] * di[i]; for &j in &md.depth[i] { s -= l[i][j] * self.qd[j]; } self.qd[i] = s; }
         for j in 0..NJ { self.q[j] += DT * self.qd[j + 6]; } let v = [self.qd[0], self.qd[1], self.qd[2]]; self.x = add(self.x, mul(v, DT)); self.quat = qturn(self.quat, mul([self.qd[3], self.qd[4], self.qd[5]], DT)); self.steps += 1; self.ext = [0.0; 3];
     }
     fn solve(&mut self, body: bool) { self.rows.clear(); for _ in 0..self.contacts.len() { self.rows.push([Row { z: [0.0; NZ], a: 0.0 }; 3]); } let mut vel = [0.0; NZ]; self.solve_rows(&mut vel, body); }

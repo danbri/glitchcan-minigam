@@ -1,4 +1,5 @@
-// The one rule for the gliding shoulder blade and the collar bone, for bones, muscles, tissue and skin. The solver has no joint for them.
+// A solved girdle drives both layers. The arm-only estimate below is
+// for reference bodies without mechanical shoulder girdles.
 // The head of the upper arm bone stays at the joint of the solver. So the blade turns about that joint, and the collar bone goes to its outer end.
 // Limit: because the joint cannot move, the outer end of the stiff collar bone and the blade overlap by up to 8.5 mm with the arm high (measured on Ana).
 // Plain numbers, no renderer. x forward, y up, z to her right; any unit of length. Record: docs/people-body/sdf-body.md, "The gliding shoulder blade".
@@ -17,8 +18,12 @@ const mirror = (m) => m.map((v, i) => ([2, 6, 8, 9, 11].includes(i) ? -v : v)), 
  * at: { joint, sc, ac } of the RIGHT side at rest: joint of the arm, inner end of the collar bone, outer end of the collar bone on the blade.
  * Returns { blade, collar, lift }: turns against the chest, 12 numbers each (3 rows, from the rest pose, in the unit of `at`), and the angle of the arm from straight down.
  */
-export function shoulderGirdle(arm, left, at) {
+export function shoulderGirdle(arm, left, at, measured) {
   const a = unit(left ? flip(arm) : arm), lift = acos(min(1, max(-1, -a[1])))
+  if (measured) {
+    const m = round(measured.rotation, measured.pivot)
+    return { blade:m, collar:m, lift }
+  }
   // Upward turn after the first 25 degrees; at most 0.25 rad, because more puts the lower tip through the skin while the joint cannot rise.
   const turn = min(0.25, 0.2 * max(0, lift - 0.43) * smooth(0.3, 0.8, lift))
   // Glide round the ribs: the inner edge goes outward and forward, up to 12 degrees about the vertical. High up the blade tilts back, up to 9 degrees.
