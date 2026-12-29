@@ -1,0 +1,233 @@
+{
+ "kind": "sound",
+ "arm": "hear",
+ "seed": 90,
+ "leg": 1,
+ "step": 4298,
+ "hours": 0.388,
+ "measures": {
+  "level_lufs": -23.6,
+  "clicks": 0,
+  "longest_silence_s": 0.13,
+  "seconds": 19.3,
+  "words_wrong_percent": 3.75,
+  "words_wrong_recording_percent": 2.5,
+  "words_wrong_today_percent": 1.25,
+  "heldout_spectral": 3.1709,
+  "heldout_hubert": 0.6501,
+  "heldout_spectral_ten": 3.1789,
+  "training_spectral": 3.1577,
+  "training_hubert": 0.6356,
+  "training_spectral_ten": 3.1846,
+  "heldout_minus_training": 0.0132,
+  "heldout_minus_training_ten": -0.0057,
+  "heldout_minus_training_ten_first": 0.1244,
+  "bdl_sentences_missing": 0,
+  "bdl_level_dB": 1.62,
+  "bdl_level_dB_se": 0.0436,
+  "bdl_beat": 0.047,
+  "bdl_beat_se": 0.0033,
+  "bdl_border_level_dB": 0.6922,
+  "bdl_border_level_dB_se": 0.0325,
+  "bdl_border_beat": 0.0323,
+  "bdl_border_beat_se": 0.0019,
+  "wrong_sentences_missing": 0,
+  "wrong_level_dB": 15.6774,
+  "wrong_level_dB_se": 0.5351,
+  "wrong_beat": 0.0917,
+  "wrong_beat_se": 0.0036,
+  "wrong_border_level_dB": 4.7485,
+  "wrong_border_level_dB_se": 0.16,
+  "wrong_border_beat": 0.0866,
+  "wrong_border_beat_se": 0.0026,
+  "sentences": 20,
+  "steps_per_hour": 9995
+ },
+ "persons": {
+  "bdl": {
+   "heldout": [
+    3.5157999992370605,
+    0.6854000091552734
+   ],
+   "training": [
+    3.36899995803833,
+    0.6589000225067139
+   ],
+   "heldout_first": [
+    4.717899799346924,
+    0.7857000231742859
+   ],
+   "training_first": [
+    4.305300235748291,
+    0.741100013256073
+   ]
+  },
+  "rms": {
+   "heldout": [
+    3.4195001125335693,
+    0.692799985408783
+   ],
+   "training": [
+    3.447700023651123,
+    0.6855000257492065
+   ],
+   "heldout_first": [
+    4.58050012588501,
+    0.7860999703407288
+   ],
+   "training_first": [
+    4.5447001457214355,
+    0.7767000198364258
+   ]
+  },
+  "slt": {
+   "heldout": [
+    3.0209999084472656,
+    0.6065000295639038
+   ],
+   "training": [
+    3.1530001163482666,
+    0.6031000018119812
+   ],
+   "heldout_first": [
+    3.9979000091552734,
+    0.7049999833106995
+   ],
+   "training_first": [
+    4.039100170135498,
+    0.692799985408783
+   ]
+  },
+  "clb": {
+   "heldout": [
+    2.7274999618530273,
+    0.6157000064849854
+   ],
+   "training": [
+    2.660900115966797,
+    0.5950000286102295
+   ],
+   "heldout_first": [
+    3.6846001148223877,
+    0.7113000154495239
+   ],
+   "training_first": [
+    3.510699987411499,
+    0.6833999752998352
+   ]
+  },
+  "b50": {
+   "heldout": [
+    3.4774999618530273,
+    0.6952999830245972
+   ],
+   "training": [
+    3.318700075149536,
+    0.6672999858856201
+   ],
+   "heldout_first": [
+    4.691299915313721,
+    0.7906000018119812
+   ],
+   "training_first": [
+    4.184599876403809,
+    0.7427999973297119
+   ]
+  },
+  "r51": {
+   "heldout": [
+    3.3689000606536865,
+    0.7249000072479248
+   ],
+   "training": [
+    3.384700059890747,
+    0.7113999724388123
+   ],
+   "heldout_first": [
+    4.515900135040283,
+    0.8130000233650208
+   ],
+   "training_first": [
+    4.4745001792907715,
+    0.7979999780654907
+   ]
+  },
+  "r44": {
+   "heldout": [
+    3.437000036239624,
+    0.6877999901771545
+   ],
+   "training": [
+    3.455699920654297,
+    0.6696000099182129
+   ],
+   "heldout_first": [
+    4.5903000831604,
+    0.7918000221252441
+   ],
+   "training_first": [
+    4.580399990081787,
+    0.7723000049591064
+   ]
+  },
+  "s33": {
+   "heldout": [
+    3.149399995803833,
+    0.6116999983787537
+   ],
+   "training": [
+    3.2346999645233154,
+    0.6069999933242798
+   ],
+   "heldout_first": [
+    4.123799800872803,
+    0.7021999955177307
+   ],
+   "training_first": [
+    4.086999893188477,
+    0.689300000667572
+   ]
+  },
+  "s39": {
+   "heldout": [
+    2.9247000217437744,
+    0.612500011920929
+   ],
+   "training": [
+    3.098599910736084,
+    0.6075999736785889
+   ],
+   "heldout_first": [
+    3.878999948501587,
+    0.7034000158309937
+   ],
+   "training_first": [
+    3.975800037384033,
+    0.6915000081062317
+   ]
+  },
+  "c35": {
+   "heldout": [
+    2.7476000785827637,
+    0.6140000224113464
+   ],
+   "training": [
+    2.723299980163574,
+    0.5918999910354614
+   ],
+   "heldout_first": [
+    3.7056000232696533,
+    0.7116000056266785
+   ],
+   "training_first": [
+    3.541300058364868,
+    0.6766999959945679
+   ]
+  }
+ },
+ "marks": [],
+ "stopped": "",
+ "notes": "no clips in this leg; Not text to speech: this network hears the recording",
+ "minutes": 27.4,
+ "why": []
+}
