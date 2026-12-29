@@ -1,0 +1,37 @@
+{
+"af_heart": {
+"wave": 0.37,
+"beat": 0.36,
+"n": 1194
+},
+"noise": {
+"wave": 0.23,
+"beat": 0.12,
+"n": 1194
+},
+"air": {
+"wave": 0.3,
+"beat": 0.53,
+"n": 1365
+},
+"airhigh": {
+"wave": 0.29,
+"beat": 0.64,
+"n": 1364
+},
+"am_michael": {
+"wave": 0.34,
+"beat": 0.53,
+"n": 1566
+},
+"present": {
+"wave": 0.26,
+"beat": 0.58,
+"n": 1697
+},
+"presenthigh": {
+"wave": 0.26,
+"beat": 0.58,
+"n": 1697
+}
+}
