@@ -45,6 +45,10 @@ Levels: power of a sound in a band against the mean power of all vowels, each so
 ## 5. Clips
 `clips/<text>-<form>.mp3`; text = k1 to k6, t1, t6, p1; folds = `breath`; -23 LUFS; mp3, 128 kbit/s if it keeps the range up to 11 kHz, else 160.
 
+**Final clips:** `clips/`, the same names, 128 kbit/s, -23.5 to -23.4 LUFS. The coder changes the bands up to 12 kHz by less than 0.7 dB (M), so 160 is not necessary. `air` and `present` are the sound of the pages of today.
+- `airhigh`: more sound over 7 kHz in "s", "z", "t", "k", "f" and the breath; "the" and "this" start softer; last "t" and "p" are stronger.
+- `presenthigh`: softer "sh" and "ch"; last "t", "k", "p" are stronger. The rest is as in `present`.
+
 First clips: commit 28a921a66 (forms `scripts/forms-first.json`, not final): `clips-first/`, 128 kbit/s. The coder changes the bands up to 12 kHz by less than 0.6 dB (M).
 
 ## 6. The high range before the repair (M; 80 sentences: 20 dev, 60 others)
@@ -84,3 +88,44 @@ Middle value over all sounds of a kind, dB against the mean power of the vowels;
 2. **The man is not dull there. My forecast (-20 dB) and the sentence "all our voices of this kind" are wrong for him.** His S is as strong as that of am_michael and stronger than that of two real men. He has the opposite fault: SH and CH are 6 to 8 dB too bright over 7.5 kHz.
 3. **af_heart is brighter than the real woman** in S (4 dB at 7.5 to 9.5 kHz, 8 dB over it), and in the vowels over 9.5 kHz (7 dB). So her numbers are the upper limit, not the goal. One real woman is few.
 4. Over 12 kHz `air` is under all references, `present` is under the real men in S and 4 to 13 dB over them in the vowels.
+
+## 7. The repair (JavaScript; numbers in the person, `scripts/forms.json`)
+- **The noise over 7 kHz** (class `High` in `geckospeach-core.js`): white noise in two bands, 7.3 to 9.3 and 9.3 to 11.2 kHz, added after the filter of the microphone. It goes through the valve of the lips and the tongue, so it has the silence and the burst of a P, T or K, and in a voiced sound it is loudest when the folds are open. No pulse goes there.
+- **How loud it is** (`highOf()` in `new-voice.js`): the picture network already says how loud 40 bands up to 7.9 kHz are, each 10 ms. Five parts of this picture and a constant, 6 numbers for each band, give the loudness over 7 kHz. The numbers come from a least-squares fit on 80 sentences of the teacher (`scripts/fit.py`; not a training of a network). Error for sentences that the fit did not see: 5.6 and 7.4 dB for each 10 ms (af_heart), 5.4 and 5.5 dB (am_michael), where the values spread by 20 dB.
+- **One correction for each kind of sound**, dB, `high.sounds`, chosen on 80 sentences (20 dev, 60 others) by `scripts/tune.py`. A third number makes all other sound over 8 kHz weaker (for SH and CH of the man).
+- **The goal is a little under af_heart** (S: -2 and -4 dB; vowels -4 and -7), because the real woman has less there (section 6). For the man S, Z, HH and the vowels get nothing: they had enough.
+- **Levels of single sounds** (`hiss`): the woman: S, Z, D, JH and last T and P stronger. The man: S, SH and CH 1 to 1.5 dB weaker, last T, P, K and D stronger.
+- **DH of the woman** (4 dB too strong in all forms before): the noise was not the cause. The vowel after it started 10 ms too early: 11 dB too loud at 10 ms after the middle of the DH. So `hiss` can have two more numbers for the pulses: 11 dB weaker, 10 ms late.
+
+A form without `high` has no new code in its way, and gives the same samples.
+
+## 8. Test on 30 new texts (M)
+285 words. No text and no five words in a row are in 53,896 texts of labels, 3,528 texts of ARCTIC, or about 1,700 older test texts and sentences. The numbers of the forms were pushed before the test (2a52a1782).
+
+**One change after the first look:** Z of the man missed its limit (+6.1 dB at 7.5 to 9.5 kHz; the stop value is +6). I had made it 2 dB stronger, and the test showed the opposite need. I took this change back and measured the man again on the same texts; so for his Z the test is not new (`data/test-man-first.json`).
+
+Our sound less the teacher in the same place, dB, old form -> new form (`data/test-woman.json`, `data/test-man.json`; loud = 0.6 to 11 kHz with the K filter):
+
+| | number | woman 7.5-9.5 kHz | woman 9.5-11 kHz | woman loud | man 7.5-9.5 | man 9.5-11 | man loud |
+|---|---|---|---|---|---|---|---|
+| S | 56 | -5.7 -> **-0.3** | -16.9 -> **-1.6** | -2.7 -> -0.1 | +3.9 -> +2.9 | +2.7 -> +1.7 | +3.2 -> +2.2 |
+| Z | 37 | -6.2 -> **+0.2** | -17.4 -> **-0.9** | -3.6 -> +0.5 | +4.2 -> **+4.2** | +3.3 -> +3.3 | +1.6 -> +1.6 |
+| SH | 16 | +1.4 -> +3.0 | +0.2 -> +2.4 | +2.7 -> +2.8 | +9.0 -> **+3.3** | +6.4 -> **-0.8** | +3.7 -> +1.3 |
+| ZH | 7 | -1.5 -> -0.4 | -2.9 -> -0.6 | +0.9 -> +1.0 | +6.4 -> +2.7 | +7.1 -> +2.0 | +1.4 -> +0.9 |
+| CH | 21 | -2.9 -> -1.0 | -2.1 -> -0.2 | +0.4 -> +0.6 | +9.0 -> **+3.3** | +5.5 -> **-2.0** | +2.6 -> +0.4 |
+| JH | 11 | -4.7 -> -0.4 | -4.4 -> +0.2 | +0.4 -> +1.3 | +2.3 -> +1.1 | +2.0 -> +0.1 | -1.6 -> -1.7 |
+| F | 29 | -0.8 -> +0.4 | -10.3 -> -1.9 | -1.5 -> -0.9 | 0.0 -> +0.4 | -3.5 -> -1.6 | +0.2 -> +0.4 |
+| V | 16 | -4.3 -> -1.2 | -14.9 -> -5.1 | -1.0 -> -0.7 | -2.4 -> -2.1 | -5.0 -> -3.0 | -1.6 -> -1.7 |
+| TH | 10 | -3.2 -> 0.0 | -10.1 -> -3.1 | -1.2 -> -1.8 | +3.5 -> +3.6 | -0.8 -> +0.2 | +0.2 -> +0.2 |
+| DH | 47 | -9.2 -> -1.8 | -16.2 -> -3.3 | +3.2 -> **-1.5** | +0.9 -> +1.1 | +0.2 -> +0.4 | +1.2 -> +1.2 |
+| T | 61 | -5.6 -> +0.8 | -9.0 -> -3.2 | 0.0 -> +0.6 | -0.1 -> +1.2 | 0.0 -> +2.3 | +0.7 -> +0.9 |
+| T, no vowel after it | 24 | -7.1 -> -0.4 | -15.4 -> -3.8 | -4.8 -> **-2.9** | -3.3 -> +0.8 | -2.7 -> +0.8 | -4.1 -> **-0.6** |
+| K | 35 | -3.4 -> +3.4 | -12.7 -> +1.1 | +0.7 -> +0.8 | -0.3 -> +1.3 | 0.0 -> +1.6 | -1.2 -> -0.6 |
+| P | 27 | -3.7 -> +0.7 | -9.8 -> +0.1 | -1.2 -> -1.0 | +0.3 -> +0.4 | +4.6 -> +5.4 | -0.4 -> +0.1 |
+| D | 30 | -11.1 -> +1.7 | -16.9 -> -3.6 | -1.0 -> -0.5 | -2.1 -> -1.1 | +0.6 -> +1.1 | -0.8 -> -0.8 |
+| G | 8 | -11.9 -> -2.3 | -24.6 -> -2.9 | -3.2 -> -2.6 | -4.3 -> -2.4 | -1.1 -> 0.0 | -1.6 -> -1.5 |
+| B | 25 | -9.6 -> +0.2 | -15.9 -> -2.8 | +2.7 -> +2.7 | -3.5 -> -2.3 | +3.0 -> +2.8 | +2.4 -> +2.4 |
+| HH | 15 | +1.0 -> +3.4 | -4.1 -> +0.9 | +0.4 -> +0.6 | +3.1 -> +3.1 | +6.3 -> +6.4 | +0.8 -> +0.9 |
+| vowels | 360 | -11.0 -> **-1.1** | -21.9 -> **-4.8** | +0.1 -> 0.0 | -5.7 -> -5.8 | -0.7 -> -0.7 | +0.4 -> +0.4 |
+
+OTHERMEASURES
