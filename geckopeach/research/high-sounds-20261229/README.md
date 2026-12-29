@@ -45,7 +45,7 @@ Levels: power of a sound in a band against the mean power of all vowels, each so
 ## 5. Clips
 `clips/<text>-<form>.mp3`; text = k1 to k6, t1, t6, p1; folds = `breath`; -23 LUFS; mp3, 128 kbit/s if it keeps the range up to 11 kHz, else 160.
 
-First clips (forms `scripts/forms-first.json`, not final): `clips-first/`, 128 kbit/s. The coder changes the bands up to 12 kHz by less than 0.6 dB (M).
+First clips: commit 28a921a66 (forms `scripts/forms-first.json`, not final): `clips-first/`, 128 kbit/s. The coder changes the bands up to 12 kHz by less than 0.6 dB (M).
 
 ## 6. The high range before the repair (M; 80 sentences: 20 dev, 60 others)
 Middle value over all sounds of a kind, dB against the mean power of the vowels; then our voice less the teacher in the same place. `data/before-woman.json`, `data/before-man.json` have all sounds and bands (`scripts/levels.py`).
