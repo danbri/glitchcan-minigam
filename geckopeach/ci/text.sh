@@ -54,8 +54,8 @@ case "$arm" in
     esac
     OMP_NUM_THREADS=1 python3 "$S/voice.py" "$out" "$state" $(( $(left) - 8 )) "$to" "$seed" --data "${D#,}" --dev "$work/dev.pkl" $from --sections 48 --every 500 $pred
     cp "$out/ema.pkl" "$out/net/$arm.pkl"
-    # text = the way of the page (T, or no picture for direct) at Kokoro's times; true = the network hears Kokoro's own sound (the ceiling)
-    for k in dev listen; do set -- "text=$out/ema.pkl:mic:48"; [ "$arm" = direct ] || set -- "text=$out/ema.pkl:mic:48:pic=$work/pred-say-$k.pkl" "true=$out/ema.pkl:mic:48"; python3 "$S/clips.py" "$work/$k.pkl" "$work/c-$k" "$@"; done
+    # text = T (or no picture for direct) at Kokoro's times, but with the pulses, voicing and releases of his RECORDING; rule = the same with those three by rule, as the page has them; true = the network hears Kokoro's own sound (the ceiling)
+    for k in dev listen; do set -- "text=$out/ema.pkl:mic:48"; [ "$arm" = direct ] || set -- "text=$out/ema.pkl:mic:48:pic=$work/pred-say-$k.pkl" "true=$out/ema.pkl:mic:48"; set -- "$@" "rule=${1#text=}:rule=$work/say-$k.pkl"; python3 "$S/clips.py" "$work/$k.pkl" "$work/c-$k" "$@"; done
     cp -r "$work/c-listen/clips" "$out/heard"; python3 - "$work" "$out" "$arm" <<'P'
 import json, sys; w, o, a = sys.argv[1:]; t = json.load(open(o + '/train.json')); q = {f'{k}_{n}': v['mean'] for k in ('dev', 'listen') for n, v in json.load(open(f'{w}/c-{k}/numbers.json')).items()}; json.dump(dict(step=t['step'], about={k: v for k, v in t.items() if k != 'hist'}, measures={f'{k}_{m}': x for k, v in q.items() for m, x in v.items()}, hist=t['hist']), open(o + '/numbers.json', 'w'), indent=1)
 P
