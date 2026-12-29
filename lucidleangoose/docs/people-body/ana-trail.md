@@ -80,3 +80,14 @@ and twelve parameters of the existing run and brake checkpoints in sports.json.
 The 14 gains in trail.json are a different set for the step reflex.
 The GitHub workflow jobs are `ana-trail` and `ana-sprint` in muscle-practice.yml.
 They store checkpoints on ml/results and do not publish them automatically.
+
+## Next training round
+
+The follow-up search trains the same sprint gains over 1.25, 1.75 and 2.25 s
+intervals before recovery, with both signs of initial grade for each duration.
+It ranks on 24 worker-specific courses and reports short and long comparisons
+on 64 additional courses starting at seed 8100000. It gives greater weight
+to staying in the lane, avoiding falls and recovering. Compare the actual
+measurements in the reports. The search cost adds penalties to the diagnostic
+loss column. Use `GAIT=sprint target/release/trail3 long POLICY FIRST COUNT`
+to repeat the longest interval. The linked studio uses the original duration.

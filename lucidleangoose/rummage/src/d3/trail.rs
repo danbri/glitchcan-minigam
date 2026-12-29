@@ -21,10 +21,10 @@ pub struct Sprint {
 }
 impl Sprint {
     // Learned changes shared between the acceleration and braking portions.
-    fn efforts(&self, s: &Sim, p: Gains, t: &mut [f64; NJ]) {
+    fn efforts(&self, s: &Sim, p: Gains, extra: usize, t: &mut [f64; NJ]) {
         let elapsed = s.steps - BURST;
         let mut gains = self.run;
-        let mix = ((elapsed as f64 - p[0]) / 60.).clamp(0., 1.);
+        let mix = ((elapsed as f64 - p[0] - extra as f64) / 60.).clamp(0., 1.);
         for (x, b) in gains.iter_mut().zip(self.brake) {
             *x += mix * (b - *x);
         }
@@ -66,10 +66,15 @@ impl Trail {
         }
     }
     pub fn tick(&mut self, s: &mut Sim) {
+        self.interval(s, 0);
+    }
+    // Extend the cyclic portion before braking. The ordinary studio interval
+    // stays at 300 ticks. The training curriculum adds up to another second.
+    pub fn interval(&mut self, s: &mut Sim, extra: usize) {
         let i = s.steps;
         let sprint = self.sprint.is_some();
         let (accel, fast, brake) = if sprint {
-            (BURST, BURST, COAST)
+            (BURST, BURST, COAST + extra)
         } else {
             (ACCEL, FAST, BRAKE)
         };
@@ -77,9 +82,9 @@ impl Trail {
         if let Some(burst) = self
             .sprint
             .as_ref()
-            .filter(|_| (BURST..COAST + 100).contains(&i))
+            .filter(|_| (BURST..COAST + extra + 100).contains(&i))
         {
-            burst.efforts(s, self.gains, &mut t);
+            burst.efforts(s, self.gains, extra, &mut t);
         } else if sprint {
             self.walker.request(s, i < BURST);
         } else {

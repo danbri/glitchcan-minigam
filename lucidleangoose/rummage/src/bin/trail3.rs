@@ -64,7 +64,7 @@ fn sports(key: &str) -> [f64; 24] {
             .0,
     )
 }
-fn run(p: Gains, seed: u32) -> Score {
+fn run(p: Gains, seed: u32, extra: usize) -> Score {
     let mut s = standing(Arc::new(person(&CAST[0]).with(2)), 1.);
     let walk = parse(include_str!("../../../src/engine/ana/walk.json"));
     let mut trial = Trail::new(&mut s, walk, seed);
@@ -74,7 +74,7 @@ fn run(p: Gains, seed: u32) -> Score {
             run: sports("run"),
             brake: sports("brake"),
         });
-        (BURST, BURST, COAST, FINISH)
+        (BURST, BURST, COAST + extra, FINISH + extra)
     } else {
         (ACCEL, FAST, BRAKE, END)
     };
@@ -84,7 +84,7 @@ fn run(p: Gains, seed: u32) -> Score {
     let mut sway = 0.;
     let mut last = s.kin.vcom;
     for i in 1..=end {
-        trial.tick(&mut s);
+        trial.interval(&mut s, extra);
         if !s.finite() {
             return Score {
                 loss: 100.,
@@ -150,13 +150,21 @@ fn run(p: Gains, seed: u32) -> Score {
     }
     g
 }
-fn batch(policies: &[Gains], seed: u32, n: usize) -> Vec<Score> {
+fn batch(policies: &[Gains], seed: u32, n: usize, spans: &[usize]) -> Vec<Score> {
     let jobs = policies.len() * n;
     let mut result = vec![];
     for start in (0..jobs).step_by(4) {
         std::thread::scope(|s| {
             let handles: Vec<_> = (start..jobs.min(start + 4))
-                .map(|i| s.spawn(move || run(policies[i / n], seed + (i % n) as u32)))
+                .map(|i| {
+                    s.spawn(move || {
+                        run(
+                            policies[i / n],
+                            seed + (i % n) as u32,
+                            spans[(i % n) % spans.len()],
+                        )
+                    })
+                })
                 .collect();
             result.extend(handles.into_iter().map(|h| h.join().unwrap()));
         });
@@ -164,17 +172,40 @@ fn batch(policies: &[Gains], seed: u32, n: usize) -> Vec<Score> {
     result
 }
 fn check(p: Gains, seed: u32, n: usize) -> String {
+    measure(p, seed, n, 0)
+}
+fn measure(p: Gains, seed: u32, n: usize, extra: usize) -> String {
     let mut txt =
         "seed loss fall walk_mps fast_mps peak_tilt_deg drift_m slip_m stop_mps steps flights\n"
             .to_string();
-    for (i, g) in batch(&[p], seed, n).into_iter().enumerate() {
+    for (i, g) in batch(&[p], seed, n, &[extra]).into_iter().enumerate() {
         txt += &g.line(seed + i as u32);
     }
     txt
 }
 fn train(out: &str, id: u32, secs: u64, initial: Gains) {
     let now = Instant::now();
-    let base = 100000 * id;
+    let base = 5000000 + 100000 * id;
+    // Mix parity and duration independently. Odd and even course seeds
+    // have opposite initial grades. Always include both over each distance.
+    let spans: &[usize] = if sprint() {
+        &[0, 0, 120, 120, 240, 240]
+    } else {
+        &[0, 0]
+    };
+    let ranking = if sprint() { 24 } else { 8 };
+    let cost_of = |g: &Score| {
+        if sprint() {
+            g.loss
+                + if g.fall {
+                    18.
+                } else {
+                    12. * g.drift + 9. * g.slip + 8. * g.stop + 0.18 * (g.tilt - 12.).max(0.)
+                }
+        } else {
+            g.loss
+        }
+    };
     let mut rng = Rng(base as u64 + 1);
     let mut mean = initial;
     let mut best = initial;
@@ -208,15 +239,26 @@ fn train(out: &str, id: u32, secs: u64, initial: Gains) {
     };
     for r in 0..128 {
         let width = (1. - (r % 20) as f64 / 25.) * if id % 2 == 1 { 0.52 } else { 1. };
+        let width = if sprint() {
+            width
+                * match id % 3 {
+                    0 => 0.65,
+                    1 => 0.16,
+                    _ => 0.35,
+                }
+        } else {
+            width
+        };
         let mut pop = vec![best, mean];
         for _ in 0..10 {
             pop.push(std::array::from_fn(|j| {
                 (mean[j] + rng.normal() * width * scale[j]).clamp(low[j], high[j])
             }));
         }
-        let grades = batch(&pop, base + 2 * r, 2);
+        let n = spans.len();
+        let grades = batch(&pop, base + n as u32 * r, n, spans);
         let mut order: Vec<_> = (0..pop.len()).collect();
-        let cost = |i: usize| grades[i * 2].loss + grades[i * 2 + 1].loss;
+        let cost = |i: usize| grades[i * n..(i + 1) * n].iter().map(cost_of).sum::<f64>();
         order.sort_by(|&a, &b| cost(a).total_cmp(&cost(b)));
         mean = std::array::from_fn(|j| order[..4].iter().map(|&i| pop[i][j]).sum::<f64>() / 4.);
         let candidates = if r == 0 {
@@ -226,9 +268,9 @@ fn train(out: &str, id: u32, secs: u64, initial: Gains) {
         };
         for (&p, rows) in candidates
             .iter()
-            .zip(batch(&candidates, 2000000, 8).chunks(8))
+            .zip(batch(&candidates, 7100000 + 100 * id, ranking, spans).chunks(ranking))
         {
-            let score = rows.iter().map(|g| g.loss).sum::<f64>() / 8.;
+            let score = rows.iter().map(cost_of).sum::<f64>() / ranking as f64;
             if score < rank {
                 rank = score;
                 best = p;
@@ -242,8 +284,13 @@ fn train(out: &str, id: u32, secs: u64, initial: Gains) {
             break;
         }
     }
-    fs::write(format!("{out}/confirmation.txt"), check(best, 3000000, 32)).unwrap();
-    fs::write(format!("{out}/reference.txt"), check(initial, 3000000, 32)).unwrap();
+    if sprint() {
+        for (name, p) in [("long", best), ("long-reference", initial)] {
+            fs::write(format!("{out}/{name}.txt"), measure(p, 8100000, 64, 240)).unwrap();
+        }
+    }
+    fs::write(format!("{out}/confirmation.txt"), check(best, 8100000, 64)).unwrap();
+    fs::write(format!("{out}/reference.txt"), check(initial, 8100000, 64)).unwrap();
 }
 fn main() {
     let args: Vec<_> = std::env::args().collect();
@@ -258,10 +305,14 @@ fn main() {
             args[5].parse().unwrap(),
             p,
         ),
+        "long" if sprint() => print!(
+            "{}",
+            measure(p, args[3].parse().unwrap(), args[4].parse().unwrap(), 240)
+        ),
         "test" => print!(
             "{}",
             check(p, args[3].parse().unwrap(), args[4].parse().unwrap())
         ),
-        _ => panic!("trail3 train POLICY OUT ID SECONDS | test POLICY FIRST COUNT"),
+        _ => panic!("trail3 train POLICY OUT ID SECONDS | test/long POLICY FIRST COUNT"),
     }
 }
