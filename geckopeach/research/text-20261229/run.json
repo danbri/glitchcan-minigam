@@ -1,19 +1,7 @@
 {
  "pics": [],
- "keep": [],
- "test": [
-  {
-   "arm": "chain",
-   "minutes": 17,
-   "seed": 0,
-   "most": 48,
-   "start": "geckopeach/research/text-20261229/nets/hear2-48min.pkl"
-  },
-  {
-   "arm": "direct",
-   "minutes": 17,
-   "seed": 0,
-   "most": 48
-  }
+ "test": [],
+ "keep": [
+  52481219695
  ]
 }
