@@ -132,3 +132,21 @@ What the page needs for `body` (15 minutes; I tried it in a copy outside the rep
 3. The mouth is the largest loss (3.1 of 3.9 dB). `hear-0` never heard af_heart. A training of it needs the owner's agreement.
 4. The folds are still more regular than hers.
 5. The speaker models compare with ten readers of ARCTIC only. They cannot say that nobody has this voice.
+
+## 10. Independent check (started 29 December 2026, 18:35 UTC)
+Another agent, own scripts. This plan was pushed before the first number of the check. No training. I had read all numbers of sections 6 to 8 before.
+
+| question | measure | limit, or forecast (I) |
+|---|---|---|
+| Is a test text in the training? | own program: the 95 texts of this work, the 30 other texts of the earlier check, the 20 kept-out sentences, against the 492 sentences; and against all texts that the start network (14 hours of am_michael) could see | no equal text, no five words in a row |
+| Do clips and data come from the committed code and weights? | the data files and the 36 clips made again in a new folder, from the branch only | equal byte for byte |
+| Is it text to speech? | list of all files that Node opens for a new text that no test has; search in code and data for a sound, a label or a weight of Kokoro | only files of the page and of the form |
+| Were limits changed after numbers? | sections 1 to 4 against d1e548072; times of the commits against the times of the first files with numbers | equal |
+| Is the likeness fair? (a) The clips have `breath`, the tables have `soft` | likeness of 30 other texts with `breath` | `body` 0.35 or less to all ten; forecast: yes, highest 0.33 |
+| (b) Does `body` pass only because its sound colour is wrong? | the long-time spectrum of each form made equal to that of af_heart with a fixed filter, then the likeness again | forecast: changes of 0.05 or less. Over 0.35: the pass depends on the colour fault, and the planned repair of the colour can bring her back to a real reader |
+| (c) How sure is a value? | 200 random choices of the 30 texts, 90 % range | a limit is kept only if the upper end is under 0.35; else "not sure" |
+| (d) Did the mix bring her near to ljm (section 7)? | `picture` against `mix`, the same measure | already in `data/likeness.json`: `picture` has 0.49 0.43 0.43 to ljm, `mix` 0.43 0.45 0.41. So I expect that this cause is wrong |
+| Faults that a listener can hear | (a) level of S, SH, F, TH and of T, K against the vowels, against af_heart; (b) steps of more than 4 semitones in 30 ms, from the closings of the folds; (c) harmonics to noise and the regularity of the folds; (d) fall at the end from the plan of both voices; (e) clicks, loudness, values that are not finite, for `breath` and `full` and both ends of the sliders; (f) distance between the back vowels | (a) within 3 dB of af_heart; forecast: S of `body` too strong by 4 dB; (b) not more than `vowels` plus 5; (d) forecast: the difference between the forms is under 0.1 semitone; (e) 0 clicks, all finite; (f) not under `vowels` (2.3 Bark) |
+| Wrong words | 30 other texts of the earlier check, 255 words, `breath`, two recognisers | not more than 4 over `vowels` |
+| Engine | sha256 of the present, lower, higher and today's woman against f75c32abc, other texts, four values of `folds`, ends of the sliders | all equal |
+| Page | new-voice-page-check on this branch; the page with `body` in a copy | passes |
