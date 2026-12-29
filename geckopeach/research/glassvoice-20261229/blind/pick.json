@@ -1,0 +1,72 @@
+{
+ "H1": {
+  "text": "At last it came, revealing a landscape blind with snow.",
+  "row": 5,
+  "source": "Hi-Fi TTS, reader 6097"
+ },
+ "H2": {
+  "text": "What answer could be made to this?",
+  "row": 1,
+  "source": "Hi-Fi TTS, reader 9017"
+ },
+ "K1": {
+  "text": "Enough, however - the world grew older, and the dream vanished.",
+  "row": 18,
+  "textOfReader": "92"
+ },
+ "K2": {
+  "text": "No, but I have just met with a terrible adventure!",
+  "row": 22,
+  "textOfReader": "9017"
+ },
+ "P1": {
+  "text": "All the money there was in the bank, or what?",
+  "row": 31,
+  "textOfReader": "92"
+ },
+ "P2": {
+  "text": "What else do you think he could say?",
+  "row": 2,
+  "textOfReader": "9017"
+ },
+ "F1": {
+  "text": "Of course, what is she to do to keep up?",
+  "row": 10,
+  "textOfReader": "92"
+ },
+ "F2": {
+  "text": "She scrubbed hard, snuffling all the time, and talking volubly.",
+  "row": 35,
+  "textOfReader": "92"
+ },
+ "O1": {
+  "text": "The other, without flinching, lowered and raised his head slowly.",
+  "row": 33,
+  "textOfReader": "92"
+ },
+ "O2": {
+  "text": "She got her hand-bag, an umbrella, with an impassive face.",
+  "row": 12,
+  "textOfReader": "92"
+ },
+ "S1": {
+  "text": "You may not find another so favourable, so humane.",
+  "row": 21,
+  "textOfReader": "92"
+ },
+ "S2": {
+  "text": "What use do you make of these men?",
+  "row": 14,
+  "textOfReader": "9017"
+ },
+ "B1": {
+  "text": "What do you gain in the end?",
+  "row": 41,
+  "textOfReader": "6097"
+ },
+ "B2": {
+  "text": "But it was hard, hard, cruelly hard.",
+  "row": 36,
+  "textOfReader": "92"
+ }
+}
