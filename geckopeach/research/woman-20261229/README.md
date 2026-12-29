@@ -91,7 +91,7 @@ I changed one number of the mouth at a time in the vowels AA AO AH OW UH UW ER:
 | lip part of the tube half as long | 1005 984 1427 1393 |
 | bends of the tongue 0.7 | 1023 979 1329 1350 |
 
-**Cause (I):** the networks learned how near this man brings the body of the tongue to the soft palate and the throat (0.4 to 0.75 of the width). In her shorter tube the same narrow place holds F2 too low. My first ideas, lips and place, were wrong: they do little.
+**Cause (I; the check in section 11 shows that it is wrong: her tube is not the cause, the same habit is in the present voice):** the networks learned how near this man brings the body of the tongue to the soft palate and the throat (0.4 to 0.75 of the width). In her shorter tube the same narrow place holds F2 too low. My first ideas, lips and place, were wrong: they do little.
 The rule is one number, `back` 0.3: in these seven vowels the body of the tongue comes only 0.3 as near. It starts and ends in 40 ms; beside K, G and NG only inside the vowel, because they need the tongue.
 More rules (lips, bends) gave 4.1 % in place of 7.1 %, but F1 became worse and ER lost its R (F3 2327 Hz in place of 1980). I did not take them.
 **Colour:** the rule moved F2, but the wrong colour stayed (2.7 to 6 dB too much at 0.7 to 0.9 kHz, 5 dB too little at 1.5 to 2.4 kHz against slt, clb and af_heart). So its cause is not F2; I do not know it. Fixed filter: -3 dB at 780 Hz, +3 dB at 1900 Hz (`colour`). It repairs about half.
@@ -178,7 +178,7 @@ Choice: af_heart, because her rhythm network exists. The model card does not say
 |---|---|---|
 | 1 | times and melody | done (g96heart) |
 | 2 | picture of the sound (T) | T of am_michael, `nets/tmove-14h.npz` |
-| 3 | mouth ("hear"), with pulse curves, breath and microphone colour | `nets/hear2-48min.pkl`, tube `length` 0.8125 |
+| 3 | mouth ("hear"), with pulse curves, breath and microphone colour | ~~`nets/hear2-48min.pkl`~~ `sound/hear-0/leg-2/net/hear.npz` of the branch `ml/geckospeach-results`, as `clb`, 39 sections (= `length` 0.8125). Changed by the check, section 11 |
 
 **Time.** From measured runs of am_michael; for her it is I.
 | | small try on this machine | free runners |
@@ -189,6 +189,7 @@ Choice: af_heart, because her rhythm network exists. The model card does not say
 | measures, clips | 20 min | 20 min |
 | together | **about 75 min** (2 h if the machine is busy) | **about 6.5 runner hours, 2.5 h on the clock** |
 
+**Before the first step (added by the check): listen to `clips-heard/`, which needed no training (section 11).**
 **First step: the small try, mouth only** (her own sound as the picture, 24 min of speech). It shows if a woman's tube can make her voice, before anybody makes 14 h of speech.
 
 **Measures and limits** (distance to af_heart in dB, 15 listening texts; his values in brackets)
@@ -225,4 +226,51 @@ Another agent, own scripts. This plan was pushed before the first number of the 
 | Wrong words | 30 other texts of my own, `breath`, two recognisers, three forms, and af_heart | `vowels` not more than 4 over `today` |
 | Page | Chromium at 320 and 390 px, 4 times slower, slow network, 404, press Stop or change the person during the load | no fault that the page of before does not have |
 | Plan of section 10 | each number against its source; run times on this machine; is a smaller first step possible? | |
-| Added 16:55 UTC, before its number: is there a smaller first step than the small try, with no training? As step 0a for the man (`../text-20261229/README.md`, section 4) | the network `hear2` hears af_heart's own sound of the 15 listening texts, tube of 39 sections (48 x 0.8125); the same with 48 | forecast: values finite; 3.5 dB with 39 (the man before training: 2.5), 4.5 with 48 |
+| Added 16:34 UTC, before its number: is there a smaller first step than the small try, with no training? As step 0a for the man (`../text-20261229/README.md`, section 4) | the network `hear2` hears af_heart's own sound of the 15 listening texts, tube of 39 sections (48 x 0.8125); the same with 48 | forecast: values finite; 3.5 dB with 39 (the man before training: 2.5), 4.5 with 48 |
+
+### Results of the check (M if not marked)
+**Kept:**
+- *Other persons:* 336 sha256 sums equal against bfc053aa0 (14 other texts, four values of `folds`, both ends of the sliders; present, lower, higher, the old woman).
+- *Clips and data:* all 27 mp3 files and the four data files made again, equal byte for byte. The 90 sounds of the tables too, and `times.json`.
+- *Limits:* sections 1 to 4 are as in 65cffd45e; only the start time in the title was put right.
+- *Labels:* 53,116 sentences, 44.3 h, middle 194.7 Hz, counted again from all 54 files.
+- *Melody:* no step of more than 5 semitones in 30 ms; steps over 3 semitones: 39 in 60 texts (present voice 51). Longest sound 0.29 s, shortest 18 ms (weak "a"; present 21 ms). The highest and lowest pitch is 319 and 75 Hz.
+- *Fall at the end:* with the plan of both voices (no Praat) the mean error is 1.10 semitones, not 1.83. A part of the miss of section 8 is the measure: there Praat reads our voice, and the plan is read for af_heart. By the limit as written it stays missed.
+- *Words, 30 other texts, 255 words, Whisper / Parakeet:* present 1 / 1, `today` 3 / 3, `melody` 3 / 3, `vowels` 2 / 5, af_heart 0 / 0.
+- *Clicks 0, all finite*, four values of `folds`, sliders 0.7 and 1.3 / 0.8 and 1.3. Three alarms of my measure were normal closings of the folds. Level of the vowels against af_heart: error 3.5 / 3.0 / 2.7 dB (today / melody / vowels).
+
+**Wrong or incomplete:**
+1. **The cause in section 7 is wrong.** With the same times and melody, a tube 0.8125 as long moves F2 of the present voice by 1.12 to 1.28 in the back vowels and by 1.18 to 1.23 in the front ones (1.23 is expected). So her tube does not hold F2 down. `back` 0.3 moves the *man's* F2 as much as hers: OW 1.31 (hers 1.28), UW 1.19 (1.16), UH 1.22 (1.10), AO 1.09 (1.16). The present voice has F2 23 % too low in UH and UW and 14 % in OW against am_michael himself. So it is a fault of our networks in all persons. `back` can perhaps make the men better too (N).
+2. **`back` has a price that the record did not say:** the back vowels come nearer to each other. Mean distance of two of them 2.68 Bark in `melody`, 2.29 in `vowels` (af_heart 3.22). In 40 words such as *look, luck, lock* Whisper has 13 errors in `melody`, 12 in `vowels`, 3 for af_heart. So no more words are lost, but the vowels can sound more alike (I).
+   F2 comes from `back` alone; the filter `colour` moves the measured F2 by 0 to 3 %, and F1 by up to 8 % down.
+3. **All our voices, also the present one, say a voiced end in place of T:** *hut* as "hud", *coat* as "code", *bat* as "bad". af_heart does not. This is old, and now it is written down.
+4. **The questions do not rise at the end.** af_heart does not rise either (five yes/no questions and one "was it?" fall in both). A listener can miss it (I).
+5. **Pitch slider at 1.30:** `vowels` is 2.5 dB louder than the present voice there (my limit 2; `today` 0.9). Not repaired.
+6. **A fault of the page, repaired:** when her file came damaged, or another page came in its place (a sign-in page of a hotel), the woman stayed dead until the page was loaded again, although the message said "Press Say to try again". Now the next press loads the file again; `new-voice-page-check.mjs` tests it. **The copy `snapshots/people-live-2/` on master still has this fault.**
+
+**Page:** `new-voice-page-check` passed. First sound of the woman 50 to 73 ms with the text there, 159 to 201 ms at once; 4 times slower processor 0.3 s and 1.0 s (present voice 0.3 and 2.0 s, one press each). 320 and 390 px: nothing is cut. Stop during the load: silent, also later. Another person during the load: he speaks after 0.25 s. No file: the other persons speak.
+
+### The plan of section 10: a smaller first step, with no training
+The costs are realistic: 6 x 31 min + 35 min + 2 x 70 min + 20 min = 6.4 runner hours; 24 min of her speech take 14 min here (measured: 1.0 min in 34 s). The first step alone (mouth, no T) is 60 min, not 75. Not in the plan: `say.py` and `speech.py` can only say am_michael; they need an option for the voice.
+
+**The start of the plan was the wrong one.** The networks hear af_heart's own sound of the 15 listening texts. **This is not text to speech.** No training, 1 minute of work each:
+
+| network, person, sections | level, dB | wrong words of 202, Whisper / Parakeet | F2 against af_heart, % |
+|---|---|---|---|
+| `hear2` (start of the plan), 39 | 4.93 | 20 / 31 | 12.7 |
+| `hear2`, 48 | 4.79 | - | 17.5 |
+| `hear-90` as clb, 39 | 3.52 | 1 / 1 | 7.5 |
+| `hear-90` as slt / rms, 39 | 3.99 / 4.83 | - | 7.2 / 6.1 |
+| **`hear-0`, part 2, as clb, 39** | **2.79** | **1 / 2** | **5.5** (back vowels 5.0) |
+| for comparison: the man before his training | 2.51 | | |
+
+Only the rows `hear2` had a forecast (3.5 and 4.5 dB; both were too good). I chose the last network after I saw the others, on the listening texts, so 2.79 is a little too good (I).
+- **All values are finite** with a tube of 39 sections in the present program. The gradients: N (no training).
+- **No rule `back` and no training was necessary for good back vowels**, when the picture is that of a woman. So the picture is the next thing that she needs, and it is a part of the training that the first step of the plan leaves out (I).
+- **The speaker models hear a woman here:** women less men 0.23 0.18 0.17 (`vowels` 0.04 0.01 0.03, af_heart 0.14 0.10 0.05).
+- **But she is too near to a real reader:** likeness to clb 0.52 0.67 0.48 (limit of section 4: 0.35; highest of two different women 0.53 0.52 0.45). Use these clips only to decide. Before such a voice goes to a page, she must move away from clb: measure it after each training.
+- Clips: `clips-heard/<text>-heard.mp3`, text = k1, k2, k5, t6, p1.
+
+**Order that I recommend:** (0) the owner hears `clips` and `clips-heard`; nothing to train. (1) If he likes `clips-heard`: the picture network T on 24 min of her speech (15 + 15 min) with `hear-0` as clb. This gives text to speech with her own picture at the lowest price (I, N). (2) Then the mouth on her speech, from `hear-0` as clb. If he hears a machine in `clips-heard`, the tube is the limit, and no training of the plan helps.
+How to make the table: `say.py` with af_heart, `person.py`, then `clips.py <listen.pkl> <out> kokoro=kokoro x=<net>:clb:39` of `../text-20261229/scripts/`. Numbers: `data/check.json`.
+**Not tested:** Safari, an iPhone, a screen reader, a person's ear.
