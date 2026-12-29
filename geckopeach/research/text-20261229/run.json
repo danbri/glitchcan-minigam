@@ -1,35 +1,17 @@
 {
- "pics": [
+ "pics": [],
+ "test": [
   {
-   "arm": "pics_1of8",
-   "minutes": 48,
-   "seed": 0
+   "arm": "hear",
+   "minutes": 75,
+   "seed": 0,
+   "speech": 14
   },
   {
-   "arm": "pics_2of8",
-   "minutes": 48,
-   "seed": 0
-  },
-  {
-   "arm": "pics_3of8",
-   "minutes": 48,
-   "seed": 0
-  },
-  {
-   "arm": "pics_4of8",
-   "minutes": 48,
-   "seed": 0
-  },
-  {
-   "arm": "pics_5of8",
-   "minutes": 48,
-   "seed": 0
-  },
-  {
-   "arm": "pics_6of8",
-   "minutes": 48,
-   "seed": 0
+   "arm": "direct",
+   "minutes": 75,
+   "seed": 0,
+   "speech": 14
   }
- ],
- "test": []
+ ]
 }

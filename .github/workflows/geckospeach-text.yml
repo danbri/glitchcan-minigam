@@ -1,13 +1,12 @@
 # Only on the branch wip/geckospeach-text: one run of the work "from text to the sound picture" on GitHub's free runners. Record: geckopeach/research/text-20261229/README.md
-# Starts when run.json of that folder changes on this branch. It makes speech labels (pics) and short tests of the training job (test, at most 45 minutes). It ends by itself, starts nothing again, and writes only artifacts.
+# Starts when run.json of that folder changes on this branch. It makes speech labels (pics) and short tests of the training job (test, at most 90 minutes). It ends by itself, starts nothing again, and writes only artifacts.
 name: geckospeach-text
-run-name: ${{ github.event.head_commit.message }}
 on:
   push:
     branches: [wip/geckospeach-text]
     paths: [geckopeach/research/text-20261229/run.json]
-permissions: {contents: read}
-concurrency: {group: geckospeach-text, cancel-in-progress: false}
+permissions: {contents: read, actions: read}
+concurrency: {group: 'geckospeach-text-${{ github.sha }}', cancel-in-progress: false}
 jobs:
   plan:
     runs-on: ubuntu-latest
@@ -31,8 +30,9 @@ jobs:
         with: {node-version: 22}
       - uses: actions/setup-python@v5
         with: {python-version: '3.13'}
-      - uses: actions/download-artifact@v4
-        with: {pattern: "pics_*", merge-multiple: true, path: '${{ runner.temp }}/pics'}
+      - if: startsWith(matrix.job.arm, 't')
+        uses: actions/download-artifact@v4
+        with: {pattern: "pics_*", merge-multiple: true, path: '${{ runner.temp }}/pics', run-id: '${{ matrix.job.from || github.run_id }}', github-token: '${{ github.token }}'}
       - run: bash geckopeach/ci/text.sh "$RUNNER_TEMP/out" "$RUNNER_TEMP/state" "${{ matrix.job.minutes }}" "${{ matrix.job.arm }}" "${{ matrix.job.seed }}" 2>&1 | tee "$RUNNER_TEMP/log.txt"; mkdir -p "$RUNNER_TEMP/out"; cp "$RUNNER_TEMP/log.txt" "$RUNNER_TEMP/out/"; exit "${PIPESTATUS[0]}"
         env: {TEXT_PICS: '${{ runner.temp }}/pics', TEXT_SPEECH: '${{ matrix.job.speech }}'}
       - if: startsWith(matrix.job.arm, 'pics_')
@@ -46,5 +46,5 @@ jobs:
     if: ${{ !cancelled() && needs.plan.outputs.test != '[]' }}
     strategy: {fail-fast: false, matrix: {job: '${{ fromJson(needs.plan.outputs.test) }}'}}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps: *steps

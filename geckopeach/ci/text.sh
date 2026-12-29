@@ -35,8 +35,8 @@ case "$arm" in
     python3 "$S/tnet.py" train "$out" $(( $(left) - 6 )) "$seed" --pics "$pics/pics-*.xz" --dev "$work/say-dev.pkl" --predict "$work/say-listen.pkl,$work/say-dev.pkl" $([ "$arm" = tmove ] && echo --move 0.25) --every 2000
     mv "$out"/net.npz "$out"/pred-*.pkl "$out/net/"; result "one run" ;;
   hear|direct)
-    labels; python3 "$S/cvtexts.py" "$LAB" "$work/texts.json" h 0 24
-    for k in 0 1 2 3; do python3 "$S/say.py" "$work/texts.json" "$work/say-$k.pkl" --threads 1 --part $k/4 --minutes "${TEXT_SPEECH:-24}" > "$work/say-$k.log" & done; wait; tail -n 1 "$work"/say-*.log; sets
+    labels; python3 "$S/cvtexts.py" "$LAB" "$work/texts.json" h 0 24; sets
+    for k in 0 1 2 3; do python3 "$S/say.py" "$work/texts.json" "$work/say-$k.pkl" --threads 1 --part $k/4 --minutes "${TEXT_SPEECH:-24}" > "$work/say-$k.log" & done; wait; tail -n 1 "$work"/say-*.log
     gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC "$N/diff/scripts/tract.c" -o $W/tract.so -lm
     python3 "$S/base.py"
     D=""; for k in 0 1 2 3; do python3 "$S/person.py" "$work/say-$k.pkl" "$work/mic-$k.pkl" --procs 4 --shift -0.8096590042114258; D=$D,$work/mic-$k.pkl; done
