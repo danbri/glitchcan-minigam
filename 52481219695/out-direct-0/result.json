@@ -1,0 +1,15 @@
+{
+ "step": 1000,
+ "measures": {
+  "dev_text_level": 3.344,
+  "dev_text_se": 0.107,
+  "dev_text_colour": 2.79,
+  "dev_text_breath": -7.88,
+  "listen_text_level": 3.366,
+  "listen_text_se": 0.121,
+  "listen_text_colour": 2.912,
+  "listen_text_breath": -6.97
+ },
+ "stopped": "",
+ "notes": "{\"arm\": \"direct\", \"seed\": 0, \"step\": 1000, \"bad\": 0, \"hours\": 0.112, \"sentences\": 48, \"minutes\": 3.9, \"sections\": 48, \"person\": \"rms\"}"
+}

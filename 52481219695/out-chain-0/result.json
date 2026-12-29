@@ -1,0 +1,23 @@
+{
+ "step": 1457,
+ "measures": {
+  "dev_text_level": 1.674,
+  "dev_text_se": 0.076,
+  "dev_text_colour": 1.47,
+  "dev_text_breath": -6.62,
+  "dev_true_level": 1.022,
+  "dev_true_se": 0.061,
+  "dev_true_colour": 0.968,
+  "dev_true_breath": -6.58,
+  "listen_text_level": 1.698,
+  "listen_text_se": 0.108,
+  "listen_text_colour": 1.503,
+  "listen_text_breath": -6.34,
+  "listen_true_level": 1.074,
+  "listen_true_se": 0.073,
+  "listen_true_colour": 1.03,
+  "listen_true_breath": -6.54
+ },
+ "stopped": "",
+ "notes": "{\"arm\": \"hear\", \"seed\": 0, \"step\": 1457, \"bad\": 0, \"hours\": 0.11, \"sentences\": 96, \"minutes\": 7.7, \"sections\": 48, \"person\": \"mic\"}"
+}

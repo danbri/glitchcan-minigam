@@ -1,0 +1,62 @@
+
+[notice] A new release of pip is available: 26.2.2 -> 26.3.1
+[notice] To update, run: pip install --upgrade pip
+
+Running kernel seems to be up-to-date.
+
+Restarting services...
+
+Service restarts being deferred:
+ systemctl restart hosted-compute-agent.service
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+4
+model name	: Intel(R) Xeon(R) 6975P-C
+cc1: warning: ‘-mavx10.1’ is aliased to 512 bit since GCC14.3 and GCC15.1 while ‘-mavx10.1-256’ and ‘-mavx10.1-512’ will be deprecated in GCC 16 due to all machines 512 bit vector size supported
+cc1: warning: ‘-mavx10.1’ is aliased to 512 bit since GCC14.3 and GCC15.1 while ‘-mavx10.1-256’ and ‘-mavx10.1-512’ will be deprecated in GCC 16 due to all machines 512 bit vector size supported
+48 texts
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+end 20 texts; new speech 1.2 min in 29 s
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+end 15 texts; new speech 1.2 min in 27 s
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+==> /home/runner/work/_temp/geckospeach-text/say-0.log <==
+end 12 texts; new speech 0.9 min in 44 s
+
+==> /home/runner/work/_temp/geckospeach-text/say-1.log <==
+end 12 texts; new speech 1.0 min in 47 s
+
+==> /home/runner/work/_temp/geckospeach-text/say-2.log <==
+end 12 texts; new speech 0.9 min in 44 s
+
+==> /home/runner/work/_temp/geckospeach-text/say-3.log <==
+end 12 texts; new speech 1.1 min in 49 s
+base ready
+12 texts, 0.9 min; no plan 0 faults {}
+pulses against Kokoro's pitch: inside 0.5 semitone 99.5 %, over 3 semitones 0.0 %, median -0.03; share of the voiced time with pulses 100.0 %; median pitch 101.7 Hz, shift -0.8097; moved from the residual peaks: median 0.25 ms, 90 % 0.80 ms
+12 texts, 1.0 min; no plan 0 faults {}
+pulses against Kokoro's pitch: inside 0.5 semitone 99.5 %, over 3 semitones 0.0 %, median -0.03; share of the voiced time with pulses 100.0 %; median pitch 101.9 Hz, shift -0.8097; moved from the residual peaks: median 0.25 ms, 90 % 0.86 ms
+12 texts, 0.9 min; no plan 0 faults {}
+pulses against Kokoro's pitch: inside 0.5 semitone 99.3 %, over 3 semitones 0.0 %, median -0.04; share of the voiced time with pulses 100.0 %; median pitch 102.8 Hz, shift -0.8097; moved from the residual peaks: median 0.26 ms, 90 % 0.87 ms
+12 texts, 1.1 min; no plan 0 faults {}
+pulses against Kokoro's pitch: inside 0.5 semitone 99.3 %, over 3 semitones 0.0 %, median -0.04; share of the voiced time with pulses 100.0 %; median pitch 101.6 Hz, shift -0.8097; moved from the residual peaks: median 0.25 ms, 90 % 0.87 ms
+20 texts, 1.2 min; no plan 0 faults {}
+pulses against Kokoro's pitch: inside 0.5 semitone 99.5 %, over 3 semitones 0.0 %, median -0.03; share of the voiced time with pulses 100.0 %; median pitch 101.1 Hz, shift -0.8097; moved from the residual peaks: median 0.24 ms, 90 % 0.85 ms
+15 texts, 1.2 min; no plan 0 faults {}
+pulses against Kokoro's pitch: inside 0.5 semitone 99.6 %, over 3 semitones 0.0 %, median -0.02; share of the voiced time with pulses 100.0 %; median pitch 102.2 Hz, shift -0.8097; moved from the residual peaks: median 0.25 ms, 90 % 0.83 ms
+direct values 304275 sentences 48 3.9 min dev 20 data 1 s
+{"step": 0, "dev": [6.515, 0.9426, 0]}
+{"step": 500, "train": [4.628, 0.81], "dev": [4.5047, 0.7814, 0], "bad": 0, "s": 206}
+{"step": 1000, "train": [4.2128, 0.7602], "dev": [4.3878, 0.7666, 0], "bad": 0, "s": 403}
+{"step": 1000, "dev": [4.3878, 0.7666, 0], "s": 403}
+end 1000 steps
+text                               level 3.34 +-0.11  colour 2.79  breath -7.9 dB
+text                               level 3.37 +-0.12  colour 2.91  breath -7.0 dB
+leg ready after 10 minutes

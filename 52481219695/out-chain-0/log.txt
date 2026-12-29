@@ -1,0 +1,75 @@
+
+[notice] A new release of pip is available: 26.2.2 -> 26.3.1
+[notice] To update, run: pip install --upgrade pip
+
+Running kernel seems to be up-to-date.
+
+Restarting services...
+
+Service restarts being deferred:
+ systemctl restart hosted-compute-agent.service
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+4
+model name	: AMD EPYC 9V45 96-Core Processor
+48 texts
+[0;93m2026-12-29 08:25:40.387803659 [W:onnxruntime:Default, device_discovery.cc:146 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+end 20 texts; new speech 1.2 min in 15 s
+[0;93m2026-12-29 08:26:01.683318288 [W:onnxruntime:Default, device_discovery.cc:146 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+end 15 texts; new speech 1.2 min in 15 s
+[0;93m2026-12-29 08:26:18.169491044 [W:onnxruntime:Default, device_discovery.cc:146 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+[0;93m2026-12-29 08:26:18.169491064 [W:onnxruntime:Default, device_discovery.cc:146 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+[0;93m2026-12-29 08:26:18.172588578 [W:onnxruntime:Default, device_discovery.cc:146 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+[0;93m2026-12-29 08:26:18.173110730 [W:onnxruntime:Default, device_discovery.cc:146 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+==> /home/runner/work/_temp/geckospeach-text/say-0.log <==
+end 12 texts; new speech 0.9 min in 32 s
+
+==> /home/runner/work/_temp/geckospeach-text/say-1.log <==
+end 12 texts; new speech 1.0 min in 34 s
+
+==> /home/runner/work/_temp/geckospeach-text/say-2.log <==
+end 12 texts; new speech 0.9 min in 31 s
+
+==> /home/runner/work/_temp/geckospeach-text/say-3.log <==
+end 12 texts; new speech 1.1 min in 35 s
+base ready
+12 texts, 0.9 min; no plan 0 faults {}
+pulses against Kokoro's pitch: inside 0.5 semitone 99.5 %, over 3 semitones 0.0 %, median -0.03; share of the voiced time with pulses 100.0 %; median pitch 101.7 Hz, shift -0.8097; moved from the residual peaks: median 0.25 ms, 90 % 0.80 ms
+12 texts, 1.0 min; no plan 0 faults {}
+pulses against Kokoro's pitch: inside 0.5 semitone 99.5 %, over 3 semitones 0.0 %, median -0.03; share of the voiced time with pulses 100.0 %; median pitch 101.9 Hz, shift -0.8097; moved from the residual peaks: median 0.25 ms, 90 % 0.86 ms
+12 texts, 0.9 min; no plan 0 faults {}
+pulses against Kokoro's pitch: inside 0.5 semitone 99.3 %, over 3 semitones 0.0 %, median -0.04; share of the voiced time with pulses 100.0 %; median pitch 102.8 Hz, shift -0.8097; moved from the residual peaks: median 0.26 ms, 90 % 0.87 ms
+12 texts, 1.1 min; no plan 0 faults {}
+pulses against Kokoro's pitch: inside 0.5 semitone 99.3 %, over 3 semitones 0.0 %, median -0.04; share of the voiced time with pulses 100.0 %; median pitch 101.6 Hz, shift -0.8097; moved from the residual peaks: median 0.25 ms, 90 % 0.87 ms
+20 texts, 1.2 min; no plan 0 faults {}
+pulses against Kokoro's pitch: inside 0.5 semitone 99.5 %, over 3 semitones 0.0 %, median -0.03; share of the voiced time with pulses 100.0 %; median pitch 101.1 Hz, shift -0.8097; moved from the residual peaks: median 0.24 ms, 90 % 0.85 ms
+15 texts, 1.2 min; no plan 0 faults {}
+pulses against Kokoro's pitch: inside 0.5 semitone 99.6 %, over 3 semitones 0.0 %, median -0.02; share of the voiced time with pulses 100.0 %; median pitch 102.2 Hz, shift -0.8097; moved from the residual peaks: median 0.25 ms, 90 % 0.83 ms
+predicted /home/runner/work/_temp/geckospeach-text/say-dev.pkl 20
+predicted /home/runner/work/_temp/geckospeach-text/say-listen.pkl 15
+predicted /home/runner/work/_temp/geckospeach-text/say-0.pkl 12
+predicted /home/runner/work/_temp/geckospeach-text/say-1.pkl 12
+predicted /home/runner/work/_temp/geckospeach-text/say-2.pkl 12
+predicted /home/runner/work/_temp/geckospeach-text/say-3.pkl 12
+pictures of T for 48 training sentences
+hear values 362771 sentences 96 7.7 min dev 20 data 1 s
+{"step": 0, "dev": [3.3449, 0.635, 0], "dev_T": [3.6345, 0.6646, 0]}
+{"step": 500, "train": [3.3872, 0.6426], "dev": [3.3856, 0.6381, 0], "dev_T": [3.6663, 0.6659, 0], "bad": 0, "s": 142}
+{"step": 1000, "train": [3.3987, 0.6417], "dev": [3.3731, 0.6415, 0], "dev_T": [3.6534, 0.67, 0], "bad": 0, "s": 274}
+{"step": 1457, "dev": [3.3593, 0.6358, 0], "dev_T": [3.6359, 0.664, 0], "s": 395}
+end 1457 steps
+text                               level 1.67 +-0.08  colour 1.47  breath -6.6 dB
+true                               level 1.02 +-0.06  colour 0.97  breath -6.6 dB
+text                               level 1.70 +-0.11  colour 1.50  breath -6.3 dB
+true                               level 1.07 +-0.07  colour 1.03  breath -6.5 dB
+leg ready after 10 minutes
