@@ -47,5 +47,20 @@
   "person": {
    "pitch": 1.78
   }
+ },
+ "away": {
+  "sound": {
+   "mix": {
+    "heart": 1
+   },
+   "sections": 36,
+   "hz": 194.7,
+   "loud": -2.9
+  },
+  "person": {
+   "pitch": 1.78,
+   "length": 0.972,
+   "throat": 0.9
+  }
  }
 }
