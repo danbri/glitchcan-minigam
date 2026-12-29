@@ -1,0 +1,48 @@
+   let ended = false
+   port = { postMessage: (m) => (ended ||= m.type === 'ended') }
+   const a = now()
+   const score = speaker.score(text, 1.3, 0.8)
+   const b = now()
+   const tracks = new Tracks(speaker, score, 48000)
+   const thread = new Thread({})
+   const send = (data) => thread.port.onmessage({ data })
+   send({ type: 'play', id: 1, score: tracks.empty(), names: tracks.names, steps: score.steps })
+   let q = tracks.next(50)
+   const first = now()
+   for (; q; q = tracks.next(50)) send({ type: 'piece', id: 1, ...q })
+   const c = now()
+   const y = []
+   while (!ended) { const block = new Float32Array(128); thread.process([], [[block]]); for (const v of block) y.push(v) }
+   const d = now()
+   writeWav(`${out}/${id}.wav`, Float32Array.from(y), 48000)
+   const clip = { text, load: +load.toFixed(2), seconds: +(y.length / 48000).toFixed(2), plan_ms: +(b - a).toFixed(1), first_piece_ms: +(first - a).toFixed(1), tracks_ms: +(c - b).toFixed(1), audio_ms: +(d - c).toFixed(1), all_ms: +(d - a).toFixed(1) }
+   if (!clips[id] || clip.all_ms < clips[id].all_ms) clips[id] = clip
+   }
+   console.log(id, JSON.stringify({ ...clips[id], text: undefined }))
+ }
+ writeFileSync(out + '/info.json', JSON.stringify({ about: 'man 3, geckospeach.js, rate 1.3, pitch 0.8, Node ' + process.version, clips }, null, 1))
+ same
+ hd load, start and "Hello.": 1.56 s of processor time
+ t1 sound 2.38  all 2.61  net 0.32  sim 2.30  first 0.71  all/sound 1.10  load 6.9
+ t2 sound 2.54  all 3.19  net 0.32  sim 2.87  first 0.69  all/sound 1.26  load 7.0
+ t3 sound 3.16  all 3.86  net 0.41  sim 3.45  first 0.81  all/sound 1.22  load 7.1
+ t4 sound 2.60  all 3.33  net 0.33  sim 2.99  first 0.71  all/sound 1.28  load 8.0
+ t5 sound 2.16  all 2.71  net 0.27  sim 2.44  first 0.65  all/sound 1.25  load 8.0
+ t6 sound 2.62  all 3.29  net 0.32  sim 2.96  first 0.70  all/sound 1.25  load 7.8
+ t7 sound 2.62  all 2.71  net 0.26  sim 2.45  first 0.54  all/sound 1.04  load 7.8
+ t8 sound 2.30  all 2.49  net 0.26  sim 2.23  first 0.59  all/sound 1.08  load 7.7
+ p1 sound 8.66  all 9.70  net 1.83  sim 7.87  first 2.20  all/sound 1.12  load 8.6
+ SUM {"sound":29.040000000000003,"all":33.89048899999999,"net":4.3058,"sim":29.560000000000002} all/sound 1.167 simulator/sound 1.018 networks/sound 0.148
+ fast load, start and "Hello.": 1.39 s of processor time
+ t1 sound 2.38  all 2.56  net 0.12  sim 2.44  first 0.51  all/sound 1.08  load 8.4
+ t2 sound 2.54  all 2.52  net 0.12  sim 2.41  first 0.40  all/sound 0.99  load 8.5
+ t3 sound 3.16  all 3.17  net 0.13  sim 3.04  first 0.44  all/sound 1.00  load 8.6
+ t4 sound 2.60  all 3.25  net 0.14  sim 3.11  first 0.53  all/sound 1.25  load 8.9
+ t5 sound 2.16  all 2.52  net 0.10  sim 2.41  first 0.49  all/sound 1.17  load 9.0
+ t6 sound 2.62  all 3.12  net 0.15  sim 2.97  first 0.54  all/sound 1.19  load 8.9
+ t7 sound 2.62  all 2.62  net 0.11  sim 2.51  first 0.40  all/sound 1.00  load 8.9
+ t8 sound 2.30  all 2.16  net 0.10  sim 2.06  first 0.38  all/sound 0.94  load 8.9
+ p1 sound 8.66  all 9.90  net 0.83  sim 9.07  first 1.11  all/sound 1.14  load 8.6
+ SUM {"sound":29.040000000000003,"all":31.827882000000002,"net":1.7917999999999998,"sim":30.02} all/sound 1.096 simulator/sound 1.034 networks/sound 0.062
+  03:32:40 up 39 min,  0 user,  load average: 8.56, 8.17, 7.71
+ 
