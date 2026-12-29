@@ -6,7 +6,7 @@ import { BELT, beltBone } from './belt-bone.js'
 import { handSurface } from './hand-gpu.js'
 import { bindHands, bindPalm } from './hand-tissue.js'
 import { hemSwing } from './hem-swing.js'
-import { chestShare, neckShare, onBody, overNeck, putOn, wristShare } from './body-joins.js'
+import { chestShare, joinNeck, onBody, overNeck, putOn, wristShare } from './body-joins.js'
 import './files.js'
 import { matrices, skin as bend, wrists } from '../../../docs/studies/rummage/figure.js'
 import { clothesArrays, clothesMesh } from './clothes-mesh.js'
@@ -178,7 +178,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     if (!joins) {
       const neck = []; for (let i = 0; i < face.n; i++) { const p = [0, 1, 2].map((c) => 1000 * face.pos[3 * i + c]), h = overNeck(p); if (still[12 * i + 2] < 0.5 && h > -20 && h < 80) neck.push([...p, still[12 * i + 3]]) }
       ofMesh = ((p) => { let s = 0, w = 0; for (const q of neck) { const k = 1 / ((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 + (q[2] - p[2]) ** 2 + 4) ** 2; s += k * q[3]; w += k } return s / w })
-      joins = { face: onBody(face.pos, all, neckShare, near, { keep: (i) => still[12 * i + 2] < 0.5 }), body: wristOn() }
+      joins = { face: joinNeck(face.pos, face.n, near, (i) => still[12 * i + 2] < 0.5), body: wristOn() }
     } else joins.body ??= wristOn()
     return f
   }

@@ -22,7 +22,6 @@ export const headShare = (over) => smooth(HEAD_JOIN.from, HEAD_JOIN.to, over)
 export const CHEST = Object.freeze([-167, -65])
 export const chestShare = (y) => 1 - smooth(...CHEST, y)
 /** Share of a mesh point at a place of the rest pose (mm) that the surface of the body has. The clothes hold the skin of the mesh in under the cuffs, from about 890 mm on: there the body has all of it. */
-export const neckShare = (p) => 1 - smooth(4, 24, overNeck(p))
 export const wristShare = ([, y]) => smooth(872, 886, y)
 
 /**
@@ -39,6 +38,72 @@ export function onBody(points, count, share, near, { stride = 3, first = 0, keep
     at.push(i); part.push(s); for (let c = 0; c < 3; c++) { move.push(s * (q[c] - p[c])); way.push(last.n[c]) }
   }
   return { at: Uint32Array.from(at), move: Float32Array.from(move), way: Float32Array.from(way), share: Float32Array.from(part) }
+}
+/**
+ * Fit horizontal sections of the neck to the stored skin. The source head
+ * is wider and its midline differs from the trunk's. A closest-point snap
+ * with the wrist's 12 mm cutoff left islands of unfitted skin on one side.
+ * Follow rays about the trunk axis instead, preserving each point's height
+ * above the seam so the cut in the mesh still meets the same SDF contour.
+ */
+export function joinNeck(points, count, near, keep) {
+  const at = [], move = [], way = [], share = []
+  for (let i = 0; i < count; i++) {
+    if (!keep(i)) continue
+    const x = points[3*i]*1000, y = points[3*i+1]*1000, z = points[3*i+2]*1000
+    const height = overNeck([x, y, z])
+    if (height < -2*BEHIND) continue
+    const radius = Math.hypot(x-MIDDLE, z)
+    if (radius < 1) continue
+    // Along a radial line joinLine is constant. Heights are measured
+    // along the inclined plane of the base of the neck.
+    const dx = (x-MIDDLE)/radius, dz = z/radius
+    // Let the wider mesh regain its width along the neck, not all at
+    // once just above the seam. Leave the front free below the jaw.
+    const end = HEAD_JOIN.to + 54*(1-smooth(.15, .85, dx))
+    if (height >= end) continue
+    const weight = 1-smooth(BEHIND, end, height)
+    // Extend the last shared section upwards. Fade out its vertical
+    // slope smoothly over one voxel instead of extrapolating a shoulder
+    // flare into the neck or sampling beyond the stored field.
+    const excess = Math.max(0, height-BEHIND)
+    const slope = Math.exp(-excess/4)
+    const sampleY = y - excess + 4*(1-slope)
+    const ray = [dx, -.32*dx, dz]
+    const hit = d => near([(x+d*dx)/1000, (sampleY+d*ray[1])/1000, (z+d*dz)/1000])
+    // Bracket the surface one voxel at a time. The gradient at the
+    // edge of the narrow band is unreliable for a Newton step.
+    let d = 0, surface = hit(0)
+    const step = surface?.d < 0 ? 4 : -4
+    let prev = null, lo = 0, hi = 0
+    for (let s = 0; s < 10 && radius+d > 4; s++) {
+      if (surface && prev && surface.d*prev.d <= 0) {
+        lo = Math.min(d, d-step)
+        hi = lo + 4
+        break
+      }
+      prev = surface
+      d += step
+      surface = hit(d)
+    }
+    if (hi === lo) continue
+    for (let s = 0; s < 8; s++) {
+      d = (lo+hi)/2
+      surface = hit(d)
+      if (!surface || Math.abs(surface.d) < .00001) break
+      if (surface.d > 0) hi = d
+      else lo = d
+    }
+    if (!surface) continue
+    at.push(i)
+    share.push(weight)
+    move.push(...ray.map(v => v*d*weight/1000))
+    const [nx,ny,nz] = surface.n
+    const normal = [nx-.32*ny*(1-slope), ny*slope, nz]
+    const length = Math.hypot(...normal) || 1
+    way.push(...normal.map(v => v/length))
+  }
+  return { at: Uint32Array.from(at), move: Float32Array.from(move), way: Float32Array.from(way), share: Float32Array.from(share) }
 }
 /** Adds the moves to places and normals in place. -> a function that takes them back. */
 export function putOn({ at, move, way, share }, pos, nor, { stride = 3, first = 0, turn = 0 } = {}) {

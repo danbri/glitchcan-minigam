@@ -1,5 +1,6 @@
 // node scripts/ana-hand-webgpu.mjs app /tmp/ana hands [--hardware]
 // node scripts/ana-hand-webgpu.mjs app /tmp/ana star --back --active
+// node scripts/ana-hand-webgpu.mjs app /tmp/ana star --neck --active
 // Replay one deterministic trial. Freeze before changing layers. Never alter
 // the body or interpolate a replacement hand to take the photographs.
 import assert from 'node:assert/strict'
@@ -11,6 +12,8 @@ const args = process.argv.slice(2), hardware = args.includes('--hardware')
 const [build = 'app', output = 'hand-check', drill = 'hands'] = args.filter(x => !x.startsWith('--'))
 const palm = args.includes('--palm'), both=args.includes('--both')
 assert.ok(!(palm || both) || drill === 'hands', '--palm checks both palm surfaces')
+const neck = args.includes('--neck')
+assert.ok(!neck || drill==='star' || drill==='reach')
 const inspecting = drill === 'hands'
 assert.ok(inspecting || ['run', 'box', 'fall', 'star', 'reach'].includes(drill))
 const root = resolve(build), origin = 'https://ana.test'
@@ -129,7 +132,7 @@ try {
       if (phase === 'after' && drill === 'box')
         await page.evaluate(()=>player.world.atlas.ana.state.push(135,[1,0]))
       await advance(phase==='active'?24:90)
-      const data = await page.evaluate(({ shoulders, back }) => {
+      const data = await page.evaluate(({ shoulders, back, neck }) => {
         const task = player.world.atlas.ana.state
         const s = task.links
         const point = (b, p) => [0,1,2].map(k => s[12*b+k] + p.reduce((v,x,r) => v+x*s[12*b+3+3*k+r],0))
@@ -137,20 +140,25 @@ try {
         const mid = shoulders ? point(1,[0,.23,0]) : point(4, [0, -.045, 0])
         mid[1] -= .032
         player.controls.target.set(...mid)
-        if (shoulders) player.camera.position.set(mid[0]+(back?-1.32:1.32),mid[1]+.16,mid[2]+.25)
+        if (neck) {
+          const centre = point(1,[0,.345,0])
+          player.controls.target.set(...centre)
+          player.camera.position.set(...point(1,[-.72,.515,0]))
+        } else if (shoulders) player.camera.position.set(mid[0]+(back?-1.32:1.32),mid[1]+.16,mid[2]+.25)
         else player.camera.position.set(mid[0]+.22, mid[1]+.64, mid[2]+.68)
         player.camera.lookAt(...mid)
         player.camera.updateMatrixWorld()
         return { status: task.says, fallen: task.fallen, joints, muscles, links: Array.from(s) }
-      }, {shoulders:drill==='star'||drill==='reach',back:args.includes('--back')})
+      }, {shoulders:drill==='star'||drill==='reach',back:args.includes('--back'),neck})
       assert.equal(data.joints.length, 56)
       assert.equal(data.muscles.length, 78)
       assert.equal(data.links.length, 588)
       assert.ok(data.links.every(Number.isFinite))
       console.log(phase, data.status)
       writeFileSync(prefix+'.json', JSON.stringify({ adapter, ...data }, null, 2))
-      for (const layer of ['Dressed', 'Muscles', 'Bones']) {
+      for (const layer of (neck ? ['Skin'] : ['Dressed', 'Muscles', 'Bones'])) {
         await page.evaluate(k => document.querySelector('.person-quick [value="' + k + '"]').click(), layer)
+        if (neck) await page.evaluate(()=>lucidGoose.compositor.setPart('ana','hair','show',{clear:0}))
         await draw()
         await draw()
         const result = await page.evaluate(() => ({
@@ -160,7 +168,8 @@ try {
         }))
         assert.deepEqual(result.links, data.links)
         assert.ok(!result.fault, result.fault)
-        if (layer !== 'Dressed') {
+        if (neck) { assert.equal(result.values.skin,1); assert.equal(result.values.hair,0) }
+        else if (layer !== 'Dressed') {
           assert.equal(result.values.skin, 0)
           assert.equal(result.values.fat, 0)
           assert.equal(result.values.muscles, +(layer === 'Muscles'))

@@ -69,7 +69,7 @@ export function poseSuit(M, out = new Float32Array(4 * COUNT), need = NEED, air 
   put(0, ...all[0].map((v) => (v - 12) * 0.001 * size), size); put(1, ...all[1].map((v) => (v + 12) * 0.001 * size), partsOf(need))
   return out
 }
-/** The parts of `need` as one number for the shader; 32: another body than the first one, so the bones alone place no point well (Point.group). */
+/** The parts of `need` as one number for the shader; 32: a reshaped body needs extra projection outside the shared neck. */
 const partsOf = (need) => (need.top ? 1 : 0) + (need.legs ? 2 : 0) + (need.feet ? 4 : 0) + (need.under?.top ? 8 : 0) + (need.under?.legs ? 16 : 0) + (shapes === FIRST ? 0 : 32)
 /** poseSuit() for skin and underwear in one picture: the same pose is worked out once. */
 export const posing = () => {
@@ -152,6 +152,10 @@ export const airWGSL = breath.wgsl + breath.wallWgsl + `
 fn airWay(r:vec3f,share:f32)->vec3f{ let air=S[2].w*share; if(air==0.){ return vec3f(0.); } return bent(ARCS[0],r+air*1000.*breathWall(r*.001))-bent(ARCS[0],r); }
 `
 // The corners of the cage, once for each picture: carried by the bones along the arcs, then moved on to the surface of the distance functions.
+// The baked neck is shared by all designs. The moving analytic trunk
+// omits that union with the head. Keep its projection out of the join
+// and taper it over one cage edge before the protected band.
+const neckBand = 50, cageEdge = 34
 const placeWGSL = field + bendWGSL + airWGSL + `
 /** A place of the rest pose with the head (0) or the chest (1): the two bones that carry the neck of the head mesh. */
 fn onBone(k:u32,q:vec3f,w:f32)->vec3f{ let o=${COUNT}u+3u*k; let v=vec4f(q,w); return vec3f(dot(S[o],v),dot(S[o+1u],v),dot(S[o+2u],v)); }
@@ -169,7 +173,22 @@ fn slope(q:vec3f)->vec4f{ let k=vec2f(1.,-1.); let s=1.5; let a=body(q+k.xyy*s);
  if(g.x>=arrayLength(&points)){return;} let p=points[g.x]; if((u32(S[1].w)&select(select(1u,2u,p.rest.y<${WAIST}.),select(6u,4u,p.rest.y<${SHOE}.),p.rest.y<${SHOE + 30}.))==0u&&((u32(p.group)&2u)==0u||p.share<.5)&&abs(p.rest.y-${WAIST - 25}.)>125.){return;} // under a garment
  var q=carried(p,p.rest); let way=normalize(carried(p,p.rest+p.way*4.)-q); var n=way;
  // A point that the bend put deep under another part stays there: nobody sees it.
- let other=(u32(S[1].w)&32u)!=0u; for(var i=0;i<select(3,9,other)&&(p.group<4.||other);i++){ var v=slope(q); v.w-=p.level; if(v.w<select(-30.,-120.,other)||dot(v.xyz,way)<-.2){ n=way; break; } n=v.xyz; q-=n*clamp(v.w,-15.,30.); if(abs(v.w)<1.5){ break; } }
+ let other=(u32(S[1].w)&32u)!=0u;
+ let height=p.rest.y+.32*p.rest.x;
+ // Preserve projection over the moving outer trapezius and deltoid.
+ let medial=1.-smoothstep(65.,120.,abs(p.rest.z));
+ let neckWeight=medial*smoothstep(${NECK-neckBand-cageEdge}.,${NECK-neckBand}.,height)*(1.-smoothstep(.01,.25,p.share));
+ let anchor=q;
+ if(neckWeight<1. && (p.group<4.||other)){
+   for(var i=0;i<select(3,9,other);i++){
+     var v=slope(q); v.w-=p.level;
+     if(v.w<select(-30.,-120.,other)||dot(v.xyz,way)<-.2){ n=way; break; }
+     n=v.xyz; q-=n*clamp(v.w,-15.,30.);
+     if(abs(v.w)<1.5){ break; }
+   }
+   q=mix(q,anchor,neckWeight);
+   n=normalize(mix(n,way,neckWeight));
+ }
  if(p.neck>0.){ q=mix(q,mix(onBone(0u,p.rest,1.),onBone(1u,p.rest,1.),p.chest),p.neck); n=normalize(mix(n,mix(onBone(0u,p.way,0.),onBone(1u,p.way,0.),p.chest),p.neck)); }
  let low=p.rest.y<${WAIST}.; let arm=(u32(p.group)&2u)!=0u&&p.share>=.5; q-=n*p.inside*select(1.,clamp((${WAIST}.-p.rest.y)/60.,0.,1.),low&&!arm)*select(0.,1.,(u32(S[1].w)&select(8u,16u,low&&!arm))!=0u);
  // The breath, last, so that the way on to the shape at rest does not take it back; it turns with the trunk and leaves the limbs still.
@@ -411,7 +430,7 @@ export const markOf = (kind = 'suit') => { const now = shapes; shapes = FIRST; c
 
 /** At the neck line the stored form follows the neck of the head (the hollows over the collar bones), and the distance functions do not know it: they turned the normals there by up to 98 degrees and 236 tetrahedra
  * over. These corners go with the trunk alone. points: 12 numbers each, as in the file; the group is the eighth, 4 more: no way on to the functions (place). */
-export function calmNeck(points) { let n = 0; for (let o = 0; o < points.length; o += 12) if (points[o + 3] < 0.01 && points[o + 7] < 4 && points[o + 1] + 0.32 * points[o] > NECK - 50) { points[o + 7] += 4; n++ } return n }
+export function calmNeck(points) { let n = 0; for (let o = 0; o < points.length; o += 12) if (points[o + 3] < 0.01 && points[o + 7] < 4 && points[o + 1] + 0.32 * points[o] > NECK - neckBand) { points[o + 7] += 4; n++ } return n }
 
 /** The two bones of the neck after the shapes: three rows each, places in mm. */
 const headAndChest = (M, out) => [16, 1].forEach((bone, k) => { const size = Math.hypot(M[0], M[4], M[8]); for (let i = 0; i < 12; i++) out[4 * COUNT + 12 * k + i] = (M[12 * bone + i] / size) * (i % 4 === 3 ? 1000 : 1) })
