@@ -314,7 +314,7 @@ class LongTracks extends Tracks {
   // mouth has higher ones. The breath: soft folds let more air through, 0.4 dB for each dB of `soft`.
   forPerson(piece) {
     const { rows, count } = piece
-    const { length = 1, soft = 0, back = 1, hiss, leak } = this.score.person
+    const { length = 1, soft = 0, back = 1, hiss, leak, creak } = this.score.person
     const change = (names, f) => {
       for (const name of names) {
         const row = this.names.indexOf(name) * count
@@ -325,6 +325,11 @@ class LongTracks extends Tracks {
     if (soft) change(BREATH, (ln) => ln + (0.4 * soft) / 8.686)
     if (hiss) this.setHiss(rows, count, hiss)
     if (leak && this.uneven) this.letLeak(piece, leak)
+    if (creak?.tight && this.creaks.length) {
+      const [low, high] = this.outputs[20].range
+      const { slack, firstPulse } = piece
+      for (const [k, v] of slack.entries()) if (this.inCreak(firstPulse + k)) slack[k] = low + (high - low) / (1 + Math.exp(creak.tight) * ((high - low) / (v - low) - 1))
+    }
     if (back !== 1) this.moveBack(rows, count, back)
   }
   // Weak folds do not close, so more air goes through: `leak` dB more breath from 10 dB under the loud voice on, nothing in the
@@ -352,7 +357,7 @@ class LongTracks extends Tracks {
   // At the end of a sentence a woman's folds often go over to single pulses, 11 to 20 ms from each other, with the folds
   // closed between them. Not in each sentence, and only where the pitch is low. LENGTHS: how long, s, in what
   // part of the sentences of af_heart at the most. Here: which pulses of the plan sound, when and how loud; the others are silent.
-  creakOf({ at, phones }, first, { least, dB }) {
+  creakOf({ at, phones }, first, { least, dB, falls = 8 }) {
     const { closings } = this.score
     const random = (this.chance ||= randomFrom('creak ' + this.score.text))
     const normal = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random())
@@ -381,7 +386,7 @@ class LongTracks extends Tracks {
       move = clip(0.2 * normal(), -0.35, 0.35) * period
       const until = closings[n + next] + move
       const nose = NOSE.has(phones.findLast((s) => start + s.t0 <= time)?.p) ? 6 : 0 // weaker with a shut mouth
-      pulses.set(n, { time, level: this.uneven.loud + (dB - 8 * rel - nose + normal()) / 8.686 })
+      pulses.set(n, { time, level: this.uneven.loud + (dB - falls * rel - nose + normal()) / 8.686 })
       const shut = Math.min(0.0055, 0.5 * (until - time)) // the pulse has the length of a usual one, then the folds stay closed
       for (let k = 1; k < next; k++) pulses.set(n + k, { time: time + shut + ((k - 1) * (until - time - shut)) / (next - 1), level: -30 })
       n += next
@@ -422,7 +427,11 @@ class LongTracks extends Tracks {
     })
   }
   pulseWeights(Rd, logA, period) {
-    return super.pulseWeights(Rd, logA, period * this.higher)
+    const tight = this.creaks.length && this.inCreak(this.pulse) ? this.score.person.creak.tight ?? 0 : 0
+    return super.pulseWeights(Rd - tight, logA, period * this.higher)
+  }
+  inCreak(n) {
+    return this.creaks.some((c) => c && c.pulses.has(n))
   }
   // Moves each closing of the folds a little, until time t (s) and one more: the period of a pulse ends at the next one.
   // How much depends on the loudness of the voice at this pulse, so the networks go at most one period further.
