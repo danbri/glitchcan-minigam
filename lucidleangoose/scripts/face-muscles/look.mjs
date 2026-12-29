@@ -3,13 +3,14 @@ import { deflateSync } from 'node:zlib'
 import { writeFileSync, existsSync, readFileSync, mkdirSync } from 'node:fs'
 import { near, tooth, eye, face, bodies, place } from './head.mjs'
 const { hypot, cos, sin, floor, max, min } = Math
-export const MM = 0.0005 / (process.env.ZOOM || 1), W = 480, H = 600, centre = [0.0, face.eyes[0].at[1] - (process.env.ZOOM ? 0.035 : 0.02), (face.eyes[0].at[2] + face.eyes[1].at[2]) / 2]
+export const MM = 0.0005 / (process.env.ZOOM || 1), W = 480, H = 600, centre = [+(process.env.FORE ?? 0), face.eyes[0].at[1] - +(process.env.DOWN ?? (process.env.ZOOM ? 0.035 : 0.02)), (face.eyes[0].at[2] + face.eyes[1].at[2]) / 2]
 /** yaw: 0 front, 90 her left side (degrees). */
 export const view = (yaw, pitch = 0) => { const a = (yaw * Math.PI) / 180, b = (pitch * Math.PI) / 180, fw = [-cos(a) * cos(b), -sin(b), sin(a) * cos(b)], rt = [-sin(a), 0, -cos(a)], up = [rt[1] * fw[2] - rt[2] * fw[1], rt[2] * fw[0] - rt[0] * fw[2], rt[0] * fw[1] - rt[1] * fw[0]]; return { yaw, pitch, fw, rt, up, at: (x, y, z) => [0, 1, 2].map((k) => centre[k] + rt[k] * (x - W / 2) * MM + up[k] * (H / 2 - y) * MM + fw[k] * z), of: (p) => { const d = p.map((v, k) => v - centre[k]), dot = (q) => d[0] * q[0] + d[1] * q[1] + d[2] * q[2]; return [dot(rt) / MM + W / 2, H / 2 - dot(up) / MM, dot(fw)] } } }
-const all = (p) => { let d = min(near('cranium', p), near('mandible', p)); for (const b of [tooth(p)[0] - 0.0007, eye(p)]) d = min(d, b); return d }
+let away = null // for a cut: places where the head is taken away
+const all = (p) => { if (away?.(p)) return 0.003; let d = min(near('cranium', p), near('mandible', p)); for (const b of [tooth(p)[0] - 0.0007, eye(p)]) d = min(d, b); return d }
 /** Depth and colour of the still head for a view, kept in a folder. */
-export function still(v, folder) {
-  const f = `${folder}/still-${v.yaw}-${v.pitch}-${process.env.ZOOM || 1}.bin`; if (existsSync(f)) { const b = readFileSync(f); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) }
+export function still(v, folder, cut = null) {
+  away = cut; const f = `${folder}/still-${v.yaw}-${v.pitch}-${process.env.ZOOM || 1}${cut ? '-cut' : ''}.bin`; if (existsSync(f)) { const b = readFileSync(f); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) }
   const o = new Float32Array(4 * W * H).fill(9)
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     let z = -0.16, d = 1; for (let k = 0; k < 160 && z < 0.16; k++) { d = all(v.at(x, y, z)); if (d < 0.0002) break; z += max(d * 0.9, 0.0002) + (d >= 0.0039 ? 0.002 : 0) }
