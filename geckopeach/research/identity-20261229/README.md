@@ -59,7 +59,8 @@ My forecast for the ear (I): the men are good, the woman is a man's speech in a 
 
 ## 5. First clips
 `clips/<text>-<person>-<folds>.mp3`; text = k1 to k6, t1, t6, p1; person = `present` (Present voice), `lower` (Man, lower), `higher` (Man, higher), `woman` (Woman); folds = `breath` or `soft`. -23 LUFS before the mp3 coder, as the clips of the pulse folder.
-**First clips: commit 8316984dd** (branch `wip/geckospeach-identity`). First choice of the numbers; the final clips can differ, section 8 says so.
+**First clips: commit 8316984dd** (branch `wip/geckospeach-identity`).
+The clips now in `clips/` come from the same six numbers. Only the level before the limiter is new (`gain`), so the files are not the same bytes. All 72: -23.5 to -23.4 LUFS with the mp3 coder's change (-23.0 before it), highest peak -2.0 dBFS (M).
 
 ## 6. The numbers of a person (`PEOPLE` in `new-voice.js`; the score carries them as `person`)
 `new NewSpeaker(...).score(text, rate, pitch, folds, person)`; in the page `NewVoice.create({ person })` or `voice.score(text, { person })`. `person` is a name or an object. Empty = the present voice.
