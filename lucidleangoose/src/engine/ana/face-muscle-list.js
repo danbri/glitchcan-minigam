@@ -1,0 +1,30 @@
+// The muscles of her face and jaw as parts of the layer Muscles: names and numbers only. Forms: scripts/face-muscles/forms.mjs. Drawing: face-muscles.js.
+// [number of the row in person-layers.js, id (docs/studies/faces/muscles.json, small letters), name]. Never use a number again.
+export const FACE_MUSCLES = Object.freeze([
+  [59, 'frontalisInner', 'Forehead muscle, inner part (frontalis)'],
+  [60, 'frontalisOuter', 'Forehead muscle, outer part (frontalis)'],
+  [61, 'corrugator', 'Frown muscle (corrugator)'],
+  [62, 'procerus', 'Root of the nose (procerus)'],
+  [63, 'oculiOrbital', 'Ring of the eye, outer part (orbicularis oculi)'],
+  [64, 'oculiLid', 'Ring of the eye, eyelids (orbicularis oculi)'],
+  [65, 'levatorPalpebrae', 'Lifter of the upper eyelid (levator palpebrae)'],
+  [66, 'zygomaticusMajor', 'Smile muscle, large (zygomaticus major)'],
+  [67, 'zygomaticusMinor', 'Smile muscle, small (zygomaticus minor)'],
+  [68, 'levatorLabii', 'Lifter of the upper lip (levator labii superioris)'],
+  [69, 'levatorAlaeque', 'Lifter of lip and nostril (levator labii alaeque nasi)'],
+  [70, 'levatorAnguli', 'Lifter of the mouth corner (levator anguli oris)'],
+  [71, 'nasalis', 'Nose muscle (nasalis)'],
+  [72, 'risorius', 'Side of the mouth (risorius)'],
+  [73, 'buccinator', 'Cheek muscle (buccinator)'],
+  [74, 'orisOuter', 'Ring of the mouth, outer part (orbicularis oris)'],
+  [75, 'orisInner', 'Ring of the mouth, lips (orbicularis oris)'],
+  [76, 'depressorAnguli', 'Lowers the mouth corner (depressor anguli oris)'],
+  [77, 'depressorLabii', 'Lowers the lower lip (depressor labii inferioris)'],
+  [78, 'mentalis', 'Chin muscle (mentalis)'],
+  [79, 'platysma', 'Broad neck skin muscle (platysma), cut short'],
+  [80, 'masseter', 'Chewing muscle (masseter)'],
+  [81, 'temporalis', 'Temple muscle (temporalis)'],
+  [82, 'openers', 'Opens the jaw (digastric)'],
+  [83, 'pterygoid', 'Moves the jaw forward (lateral pterygoid)'],
+])
+export const faceMusclePart = (id) => id.toLowerCase()
