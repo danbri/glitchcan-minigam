@@ -15,14 +15,14 @@ physical engine as today. Teacher: Kokoro-82M, voice am_michael, Apache 2.0. The
 
 | file | what | bytes | gzip |
 |---|---|---|---|
-| `new-voice.js` | page side: times, picture, mouth, sentence after sentence | about 20,500 | 8,600 with the next one |
-| `new-voice-core.js` | audio thread: that of today, for a text whose length is not known yet | 2,700 | |
+| `new-voice.js` | page side: times, picture, mouth, sentence after sentence | 23,014 | 9,182 with the next one |
+| `new-voice-core.js` | audio thread: that of today, for a text whose length is not known yet | 3,005 | |
 | `data/new-voice.bin` | the weights, 8 bit | 1,796,141 | 1,647,550 |
 | `data/new-voice.json` | scales, bias values, tables | 272,892 | 97,835 |
 
 In all 2.09 MB, 1.75 MB over the network (budget 3 MB). `words.txt` is that of today. `tools/make-new-voice-data.py` makes the data.
 
-Use: `NewVoice` has the interface of `Geckospeach` (`preload`, `create`, `score`, `play`, `stop`, `onstate`) and `mouth(ahead)`, which gives
+Use: `NewVoice` has the interface of `Geckospeach` (`preload`, `create`, `score`, `play`, `stop`, `onstate`), `prepare(text)` and `mouth(ahead)`, which gives
 the open lips, the tongue, the nose and the sound that leaves the loudspeaker now. `score()` makes only the first sentence; `play()` makes the
 next ones while the first one sounds. `score.duration` makes all of them, so it is slow for a long text.
 
@@ -47,21 +47,34 @@ the folds, equal; `tools/compact-check.mjs`: 128 cases, 0 faults; words of 49,49
 
 ## Speed
 
-Chromium headless on this machine, which other programs used at the same time (load 4 to 8 on 4 cores). From the press of Say to the first sample over 0.003 at the loudspeaker node, without the
+Chromium headless on this machine, load 1 on 4 cores. From the press of Say to the first sample over 0.003 at the loudspeaker node, without the
 delay of the sound card. `tools/new-voice-page-check.mjs [folder] [slow]`. All M.
 
-SPEEDTABLE
+| from the press to the first sound, ms | new voice | voice of today |
+|---|---|---|
+| first press, files here (it makes the audio context) | 172 | 188 |
+| next presses, the text stood there for a second | 61 to 77 | 84 to 139 |
+| press at once after a new text | 170 to 241 | 79 to 139 |
+| **page thread 4 times slower:** first press | 235 | 495 |
+| the text stood there for a second | 66 to 78 | 181 to 527 |
+| press at once after a new text | 631 to 769 | 161 to 400 |
+
+| work for 1 s of sound | new voice | voice of today |
+|---|---|---|
+| networks, page thread, Node | 106 to 115 ms | 42 ms |
+| networks, page thread, Chromium: as it is / 4 times slower | about 100 / 490 ms | |
+| audio thread | 178 ms | 173 ms |
+
 
 - **The page makes the first 0.3 s of the text while nothing sounds** (`NewVoice.prepare`, 0.4 s after the last change of the text or of a slider). So a normal press only plays it. It is about 70 ms of
   work of the page thread; the voice of today does not do that.
-- Under 0.3 s: yes in each case at the normal speed, and also on a page 4 times slower if the text stood there for a second. **Not on a page 4 times slower with a press at once after a new text, and not for
-  the first press there.**
-- The networks need about one eighth of the time of the sound, on a page 4 times slower about one half. The reserve grows, up to 4 s.
+- Under 0.3 s: yes in all cases at the normal speed. On a page 4 times slower: yes, but **not with a press at once after a new text (0.63 to 0.77 s).**
+- Less than real time: the page thread has work for one tenth of the time, on a page 4 times slower for one half. 15 s of text there: 0 stops in 5 of 5 runs, reserve never under 0.62 s.
 - Chromium slows only the page thread, not the audio thread. A device that is really 4 times slower needs 0.7 s of its audio thread for 1 s of sound, as today (I).
-- **The live samples are those of Node:** 15 s of text recorded from the page: difference 221 dB under the sound, no stop (M, `scripts/live.mjs`).
-- With other heavy programs (load 9 to 14 on 4 cores) the start had a short stop in some runs. So the reserve at the start is 0.3 s now, before 0.14 s, and more on a slow page. After that, at the same load:
-  0 stops at the normal speed, 1 stop in one of two runs with the page 4 times slower (M).
-- When a page is too slow, the voice fades out in 10 ms, waits for 0.5 s of new steps, and each time two times longer. 8 times slower: 4 stops in 15 s (M): that is too slow for this voice. Today's voice stops
+- **The live samples are those of Node:** 15 s of text recorded from the page: difference 221 dB or more under the sound, no stop (M, `scripts/live.mjs`).
+- With other heavy programs on the machine (load 9 to 14 on 4 cores) the first versions had a short stop at the start in some runs. Then the reserve at the start became 0.3 s (before 0.14 s), more on a slow
+  page, and the networks faster. At such a load the last version is not tested again.
+- When a page is too slow, the voice fades out in 10 ms, waits for 0.5 s of new steps, and each time two times longer. 8 times slower: 4 stops in 15 s with an earlier, slower version (M): that is too slow for this voice. Today's voice stops
   with a hard edge.
 - Not done, possible: a second thread for the networks; WebAssembly with SIMD (the rule is JavaScript and shaders).
 
@@ -118,6 +131,6 @@ page: it measures a radio button (24 px) without its label (48 px), and it expec
 ## Faults and what is not tested
 
 - The voice is too regular (2.5 to 3 dB), as in the clips. No repair here.
-- Not tested: a person who listens, iPhone, Safari, Firefox, a screen reader, a real slow telephone.
+- Not tested: a person who listens, iPhone, Safari, Firefox (only Chromium is on this machine), a screen reader, a real slow telephone.
 - The repairs of the folds (`repair: 1` or `2`) run with the new voice and stay finite (M), but their numbers are those of man 3. Not judged.
-- One voice only, one pitch melody for a text. `new-voice.js` needs a new `?v=` in four places after a change (see the skill).
+- One voice only, one pitch melody for a text. `new-voice.js` needs a new `?v=` in all places after a change (see the skill).

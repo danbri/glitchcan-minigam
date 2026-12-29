@@ -2459,9 +2459,13 @@ One network, a small vector for each speaker (it moves biases and has its own so
   browser loads `geckospeach.js` two times.
 - **New networks:** `tools/make-new-voice-data.py`. The step rounds to 8 bits; the sound changes by -36 dB, nothing against the noise of the voice itself.
 - **Matrix speed in plain JavaScript:** 64-bit numbers, four rows side by side: 1.4 thousand million products per second against 0.7 row by row. Two steps at the same time over the same weights: 2.2, because the weights
-  (10 MB) do not fit in the near memory. 32-bit or 8-bit weights are slower: each one is converted. Taking `[a, b] = [x[i], y[i]]` in the inner loop made it more than 20 times slower: use plain names.
+  (10 MB) do not fit in the near memory. For the same reason 32-bit weights help in the page (4 to 15 %) although they are slower in a small test. One list that is a plain `Array` and not a `Float64Array`
+  makes the function slow for all callers. Measure in Chromium, not only in Node: a step costs 1.0 to 1.6 ms there against 1.1. Taking `[a, b] = [x[i], y[i]]` in the inner loop made it more than 20 times slower: use plain names.
 - **A batch helps only if somebody asks for a batch.** The mouth asked for the picture one step at a time, so the pair loop always ran with one step. `Picture.at()` now goes to the next multiple of four.
-- **First sound:** the picture looks 0.6 s ahead, so the first piece costs as much as 40 later steps. Do not calculate the speed of the page from it as for man 3: then the page makes a much too long reserve (1.4 s on a slow page, now 0.6 s).
+- **First sound:** the picture looks 0.6 s ahead, so the first piece costs as much as 40 later steps. Do not calculate the speed of the page from it as for man 3: then the page makes a much too long reserve (1.4 s on a slow page).
+- **The best gain for the first sound: make the start of the text before the press** (`NewVoice.prepare`): 70 ms, also on a page 4 times slower. Never while the voice speaks: it takes the time of the networks.
+- **"4 times slower" in Chromium was 6 times slower for these networks** (much memory). Compute no speed from the factor: measure (`scripts/live.mjs 4` says how often the voice stopped).
+- `live.mjs` compares the samples of the page with those of Node. It found stops that a test by ear or by level did not show.
 - **The first call of all code is slow** (the browser compiles it): `preload()` speaks "Hello there." without sound after the load.
 - **Pitch: the networks must not see a shifted pitch.** They learned one man at one pitch; at 0.7 the voice lost 5.6 dB. Now only the folds change.
 - **Compare the loudness before a listening test:** the new networks were 5.1 dB louder than man 3 with the same output gain (`LOUDNESS` in `new-voice.js`).
