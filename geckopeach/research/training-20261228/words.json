@@ -1,0 +1,226 @@
+{
+ "small.en | fresh f1-f24 | today": {
+  "wrong": 2,
+  "words": 228,
+  "pct": 0.88,
+  "against_today": 0.0,
+  "error": 0.0
+ },
+ "small.en | fresh f1-f24 | sound": {
+  "wrong": 1,
+  "words": 228,
+  "pct": 0.44,
+  "against_today": -0.44,
+  "error": 0.42
+ },
+ "small.en | fresh f1-f24 | rhythm": {
+  "wrong": 6,
+  "words": 228,
+  "pct": 2.63,
+  "against_today": 1.75,
+  "error": 1.02
+ },
+ "small.en | fresh f1-f24 | both": {
+  "wrong": 1,
+  "words": 228,
+  "pct": 0.44,
+  "against_today": -0.44,
+  "error": 0.42
+ },
+ "small.en | fresh f1-f24 | sound-top": {
+  "wrong": 1,
+  "words": 228,
+  "pct": 0.44,
+  "against_today": -0.44,
+  "error": 0.42
+ },
+ "small.en | fresh f1-f24 | both-top": {
+  "wrong": 1,
+  "words": 228,
+  "pct": 0.44,
+  "against_today": -0.44,
+  "error": 0.43
+ },
+ "small.en | fresh f1-f24 | woman-today": {
+  "wrong": 2,
+  "words": 228,
+  "pct": 0.88,
+  "against_today": 0.0,
+  "error": 0.0
+ },
+ "small.en | fresh f1-f24 | woman-rhythm": {
+  "wrong": 4,
+  "words": 228,
+  "pct": 1.75,
+  "against_today": 0.88,
+  "error": 0.6
+ },
+ "small.en | all 78 | today": {
+  "wrong": 5,
+  "words": 730,
+  "pct": 0.68,
+  "against_today": 0.0,
+  "error": 0.0
+ },
+ "small.en | all 78 | sound": {
+  "wrong": 4,
+  "words": 730,
+  "pct": 0.55,
+  "against_today": -0.14,
+  "error": 0.13
+ },
+ "small.en | all 78 | rhythm": {
+  "wrong": 18,
+  "words": 730,
+  "pct": 2.47,
+  "against_today": 1.78,
+  "error": 0.62
+ },
+ "small.en | all 78 | both": {
+  "wrong": 11,
+  "words": 730,
+  "pct": 1.51,
+  "against_today": 0.82,
+  "error": 0.55
+ },
+ "small.en | all 78 | sound-top": {
+  "wrong": 4,
+  "words": 730,
+  "pct": 0.55,
+  "against_today": -0.14,
+  "error": 0.14
+ },
+ "small.en | all 78 | both-top": {
+  "wrong": 12,
+  "words": 730,
+  "pct": 1.64,
+  "against_today": 0.96,
+  "error": 0.59
+ },
+ "small.en | all 78 | woman-today": {
+  "wrong": 2,
+  "words": 730,
+  "pct": 0.27,
+  "against_today": 0.0,
+  "error": 0.0
+ },
+ "small.en | all 78 | woman-rhythm": {
+  "wrong": 7,
+  "words": 730,
+  "pct": 0.96,
+  "against_today": 0.68,
+  "error": 0.29
+ },
+ "parakeet-tdt | fresh f1-f24 | today": {
+  "wrong": 3,
+  "words": 228,
+  "pct": 1.32,
+  "against_today": 0.0,
+  "error": 0.0
+ },
+ "parakeet-tdt | fresh f1-f24 | sound": {
+  "wrong": 1,
+  "words": 228,
+  "pct": 0.44,
+  "against_today": -0.88,
+  "error": 0.59
+ },
+ "parakeet-tdt | fresh f1-f24 | rhythm": {
+  "wrong": 4,
+  "words": 228,
+  "pct": 1.75,
+  "against_today": 0.44,
+  "error": 0.99
+ },
+ "parakeet-tdt | fresh f1-f24 | both": {
+  "wrong": 3,
+  "words": 228,
+  "pct": 1.32,
+  "against_today": 0.0,
+  "error": 1.07
+ },
+ "parakeet-tdt | fresh f1-f24 | sound-top": {
+  "wrong": 1,
+  "words": 228,
+  "pct": 0.44,
+  "against_today": -0.88,
+  "error": 0.6
+ },
+ "parakeet-tdt | fresh f1-f24 | both-top": {
+  "wrong": 1,
+  "words": 228,
+  "pct": 0.44,
+  "against_today": -0.88,
+  "error": 0.59
+ },
+ "parakeet-tdt | fresh f1-f24 | woman-today": {
+  "wrong": 1,
+  "words": 228,
+  "pct": 0.44,
+  "against_today": 0.0,
+  "error": 0.0
+ },
+ "parakeet-tdt | fresh f1-f24 | woman-rhythm": {
+  "wrong": 3,
+  "words": 228,
+  "pct": 1.32,
+  "against_today": 0.88,
+  "error": 0.59
+ },
+ "parakeet-tdt | all 78 | today": {
+  "wrong": 5,
+  "words": 730,
+  "pct": 0.68,
+  "against_today": 0.0,
+  "error": 0.0
+ },
+ "parakeet-tdt | all 78 | sound": {
+  "wrong": 3,
+  "words": 730,
+  "pct": 0.41,
+  "against_today": -0.27,
+  "error": 0.19
+ },
+ "parakeet-tdt | all 78 | rhythm": {
+  "wrong": 9,
+  "words": 730,
+  "pct": 1.23,
+  "against_today": 0.55,
+  "error": 0.5
+ },
+ "parakeet-tdt | all 78 | both": {
+  "wrong": 7,
+  "words": 730,
+  "pct": 0.96,
+  "against_today": 0.27,
+  "error": 0.52
+ },
+ "parakeet-tdt | all 78 | sound-top": {
+  "wrong": 3,
+  "words": 730,
+  "pct": 0.41,
+  "against_today": -0.27,
+  "error": 0.19
+ },
+ "parakeet-tdt | all 78 | both-top": {
+  "wrong": 5,
+  "words": 730,
+  "pct": 0.68,
+  "against_today": 0.0,
+  "error": 0.43
+ },
+ "parakeet-tdt | all 78 | woman-today": {
+  "wrong": 3,
+  "words": 730,
+  "pct": 0.41,
+  "against_today": 0.0,
+  "error": 0.0
+ },
+ "parakeet-tdt | all 78 | woman-rhythm": {
+  "wrong": 5,
+  "words": 730,
+  "pct": 0.68,
+  "against_today": 0.27,
+  "error": 0.33
+ }
+}

@@ -1,0 +1,20 @@
+--- a/tract.c	2026-12-29 03:28:56.737929845 +0000
++++ b/tract.c	2026-12-29 03:28:56.742085924 +0000
+@@ -64,7 +64,7 @@
+       if (i >= g->n0) {
+         Z *Pb = &t->Sp[i], *Ub = &t->Su[i]; float ww = w[i - g->n0];
+         FOR {
+-          float dr = CR(U, *Pb) - CR(*Ub, P), di = CI(U, *Pb) - CI(*Ub, P), q = ww / (dr * dr + di * di + 1e-20f);
++          float dr = CR(U, *Pb) - CR(*Ub, P), di = CI(U, *Pb) - CI(*Ub, P), m = 1 / (fabsf(dr) + fabsf(di) + 1e-10f), q; dr *= m; di *= m; q = ww * m / (dr * dr + di * di + 1e-20f);
+           N.r[f] += q * (U.r[f] * dr + U.i[f] * di); N.i[f] += q * (U.i[f] * dr - U.r[f] * di);
+         }
+       }
+@@ -124,7 +124,7 @@
+     if (i >= g->n0) {
+       Z *Pb = &t->Sp[i], *Ub = &t->Su[i], *pb = &Pbb[i - g->n0], *ub = &Ubb[i - g->n0]; float ww = w[i - g->n0];
+       for (int f = 0; f < NB; f++) {
+-        float dr = CR(*U, *Pb) - CR(*Ub, *P), di = CI(*U, *Pb) - CI(*Ub, *P), q = 1 / (dr * dr + di * di + 1e-20f);
++        float dr = CR(*U, *Pb) - CR(*Ub, *P), di = CI(*U, *Pb) - CI(*Ub, *P), m_ = 1 / (fabsf(dr) + fabsf(di) + 1e-10f), q; dr *= m_; di *= m_; q = m_ / (dr * dr + di * di + 1e-20f);
+         float er = dr * q, ei = -di * q; // 1 / D
+         float mr = U->r[f] * er - U->i[f] * ei, mi = U->r[f] * ei + U->i[f] * er; // U1 / D
+         w_ += mr * Nc.r[f] + mi * Nc.i[f];

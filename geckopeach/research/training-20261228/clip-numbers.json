@@ -1,0 +1,68 @@
+{
+ "today": {
+  "seconds": 159.6,
+  "median_pitch_Hz": 90.5,
+  "pitch_movement_st": 2.84,
+  "fall_from_first_to_last_third_st": 4.43,
+  "vowel_length_spread_ln": 0.62,
+  "pauses_inside": 5,
+  "not_finite": 0,
+  "peak": 0.407,
+  "level_dB": -28.8
+ },
+ "sound": {
+  "seconds": 159.6,
+  "median_pitch_Hz": 90.5,
+  "pitch_movement_st": 2.84,
+  "fall_from_first_to_last_third_st": 4.43,
+  "vowel_length_spread_ln": 0.62,
+  "pauses_inside": 5,
+  "not_finite": 0,
+  "peak": 0.52,
+  "level_dB": -28.1
+ },
+ "rhythm": {
+  "seconds": 163.9,
+  "median_pitch_Hz": 91.7,
+  "pitch_movement_st": 3.45,
+  "fall_from_first_to_last_third_st": 5.54,
+  "vowel_length_spread_ln": 0.683,
+  "pauses_inside": 29,
+  "not_finite": 0,
+  "peak": 0.416,
+  "level_dB": -28.6
+ },
+ "both": {
+  "seconds": 163.9,
+  "median_pitch_Hz": 91.7,
+  "pitch_movement_st": 3.45,
+  "fall_from_first_to_last_third_st": 5.54,
+  "vowel_length_spread_ln": 0.683,
+  "pauses_inside": 29,
+  "not_finite": 0,
+  "peak": 0.559,
+  "level_dB": -27.9
+ },
+ "woman-today": {
+  "seconds": 189.0,
+  "median_pitch_Hz": 168.9,
+  "pitch_movement_st": 2.8,
+  "fall_from_first_to_last_third_st": 4.35,
+  "vowel_length_spread_ln": 0.64,
+  "pauses_inside": 5,
+  "not_finite": 0,
+  "peak": 0.461,
+  "level_dB": -24.1
+ },
+ "woman-rhythm": {
+  "seconds": 196.0,
+  "median_pitch_Hz": 154.8,
+  "pitch_movement_st": 3.63,
+  "fall_from_first_to_last_third_st": 5.25,
+  "vowel_length_spread_ln": 0.736,
+  "pauses_inside": 29,
+  "not_finite": 0,
+  "peak": 0.495,
+  "level_dB": -24.7
+ }
+}
