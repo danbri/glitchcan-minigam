@@ -47,4 +47,4 @@ One method for all voices (`scripts/irregular.py`, from `../pulse-20261229/scrip
 - `away`: as live (byte for byte the clip of the record before).
 - `air`, **first form**: small changes of the pulses and more breath where the voice is weak, starts or ends.
 - `creak`, **first form**: the same, and slow single pulses at the end of some sentences, as af_heart has.
-The stops and SH are not yet repaired in these first clips. The final clips will take their place.
+**First clips: commit ae92b1b72.** The stops and SH are not yet repaired in these first clips. The final clips will take their place.
