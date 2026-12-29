@@ -60,6 +60,23 @@ Results below compare the earlier two-centre wrist build with the shoulder build
 | Acceleration 9124 | 9 | 0.301 | 9 | 0.377 | — | — |
 | Level acceleration | 10 | 0.345 | 8 | 0.358 | 1674 | — |
 
+### Eight-second stability check · 10653ffe
+
+The revised controller starts the acceleration phase at a lower fraction of the stride and arm swing request. It builds effort as forward speed increases. In the four-course comparison, initial fractions of 0.18 and 0.21 each led to two falls. With 0.14 all four actors finished upright. That comparison sampled every sixteen ticks. On the 3000021 course Ana drifted about 25 cm laterally. Eight seconds without falling is limited evidence of balance.
+
+The full test below checks every tick. It now fails on **any** fall in these six trials, fewer than six loaded steps, less than or equal to 20 cm net advance, or failure to reach that distance upright. The left pair of columns is the earlier wrist build. The right pair is the revised shoulder model. As above, distance is in metres.
+
+| Trial | Previous steps | Previous m | Steps | m | Fall tick | Running tick |
+|---|---:|---:|---:|---:|---:|---:|
+| Level walk | 8 | 0.230 | 8 | 0.218 | — | — |
+| Hill walk 3000021 | 8 | 0.453 | 7 | 0.283 | — | — |
+| Acceleration 3000021 | 8 | 0.385 | 9 | 0.519 | — | — |
+| Acceleration 38 | 8 | 0.365 | 9 | 0.412 | — | — |
+| Acceleration 9124 | 9 | 0.301 | 9 | 0.330 | — | — |
+| Level acceleration | 10 | 0.345 | 9 | 0.313 | — | — |
+
+The two walks lost distance. All four acceleration requests occurred after loaded steps. None reached the running criterion. The deliberately pushed actor still failed to get up on WebGPU. No other actor fell. The batch included two identical dancers, a second body model and the 3 kg boot comparison. The tests also checked isolated actor memory, reordering, cancellation and replacement. These results use Chromium SwiftShader. Timing on a physical GPU remains unmeasured.
+
 ## Two wrist centres
 
 The forearm now carries a proximal carpal row, followed by a second joint at the palm. Both rows can flex. The distal row also permits radial and ulnar deviation. The distance between centres is an estimated 12 mm at reference hand size. Flexion limits are −35° to 40° proximally and −30° to 35° distally. The combined envelope retains the earlier −65° to 75° range. These are model assumptions. The model does not yet resolve individual scaphoid motion, carpal translation or the full oblique wrist axes.
