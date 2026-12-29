@@ -181,3 +181,39 @@ Another agent, own scripts where the result matters. I had read all numbers of b
 | Page | `new-voice-page-check.mjs` on each branch, and with each of the three forms as "Woman" in a copy; first sound | pass; under 300 ms |
 
 **How I choose the best candidate (written before the numbers):** a form must first keep: no real reader (0.35), words, no hiss or stop more than 6 dB wrong, no click. Between those that do: nearest to the real women in size, then UTMOS22, then colour. The ear of the owner is over all of this.
+
+### Results of the check (M if not marked; in work)
+**Kept:**
+- *Test texts:* the 492 sentences of the picture network and of the mouth network are the same set. No equal text and no five words in a row with any of 237 test, dev and listening texts. In ARCTIC (3528 file texts) only the 20 dev sentences are there, which are ARCTIC sentences by origin, and one common phrase of a text of mine ("what do you want to").
+- *Clips and data:* data files of `body`, `repaired`, `mouth`, `away`, `picture` and of the first clips made again from the committed code and weights: equal byte for byte, but for the sentence `about` in one file. All 54 clips: equal byte for byte. `nets/hear-heart.npz` packed again from the end state of the one run and from part 3 of `ml/geckospeach-results`: equal, number by number.
+- *Limits:* sections 1 to 4 of both records are equal to their first commits. The first files with numbers are later than those commits. The form `repaired` was pushed at 20:24:45, its first test sound is from 20:25.
+- *Distance to her own sound:* 1.84, 2.92 (`mouth`), 3.29 dB (`away`): equal to the record.
+- *Engine:* 216 sha256 sums of the other persons equal on both branches and equal to `wip/geckospeach-woman2`. `hiss` gives the same samples with pieces of 1, 7, 10 and 50 steps. 48 sounds of each form at the ends of the sliders and with all four values of `folds`: 0 clicks by two methods, all finite.
+
+**Wrong or incomplete:**
+1. **SH and CH of `mouth` and `away` are too strong. The record of the mouth says "kept".** It had 15 SH and no CH. With 100 texts, each sound against the same sound of af_heart (`scripts/check/pair.py`, loudness with the K filter, dB, standard error 0.3 to 0.5):
+
+| | `body` | `repaired` | `mouth` | `away` | number |
+|---|---|---|---|---|---|
+| SH | +8.6 | **+0.5** | **+3.7** | **+5.1** | 55 |
+| CH | +7.2 | -0.5 | +3.1 | +4.9 | 45 |
+| S, all bands | -6.5 | -5.6 | -4.6 | -4.3 | 118 |
+| S, under 7.4 kHz only | -1.3 | -0.2 | -0.5 | -0.5 | 118 |
+| F | -1.9 | -6.7 | -5.3 | -5.2 | 60 |
+| T | -4.3 | -5.8 | -5.1 | -4.6 | 189 |
+| P | -2.2 | -3.9 | -5.2 | -5.2 | 61 |
+| K | -1.3 | -3.1 | -3.7 | -3.8 | 101 |
+| DH | +4.6 | +4.1 | +4.6 | +4.6 | 125 |
+
+   L, R, W, M, N, NG, V, D, G, JH, ZH are within 3 dB (`repaired` ZH -3.9). So the repair of SH and CH is real in `repaired`.
+   F of the real readers is as weak as ours (recordings to 8 kHz), so F is a difference from af_heart and not a sure fault.
+2. **All forms are dull over 7.5 kHz. No record says it.** Level of S against the vowels, dB (118 sounds):
+
+| band | af_heart | `body` | `repaired` | `mouth` | `away` |
+|---|---|---|---|---|---|
+| 5.5 to 7.5 kHz | -14.9 | -14.8 | -12.3 | -12.4 | -12.7 |
+| 7.5 to 9.5 kHz | **-9.7** | -36.1 | **-34.4** | -17.7 | -16.8 |
+| 9.5 to 11.8 kHz | **-8.6** | -51.9 | **-47.3** | -29.4 | -29.0 |
+
+   Most of the S of af_heart is over 7.5 kHz. `repaired` and `body` have almost nothing there, as a recording at 16 kHz; `mouth` and `away` have a third to a half of the way (in dB). Cause (I): the networks learned at 16 kHz, and no reader has a sound over 8 kHz. All measures of S up to now ended at 7.5 kHz, also mine of the check before, so they could not see it.
+   The place of the fault (M): the filter `microphone` in the data file falls by 16 to 19 dB from 6 to 7 kHz and stays there up to 24 kHz, because `colours()` in `geckospeach.js` holds the value of 8 kHz for all higher frequencies. The present voice of the page falls only to -12 dB, and its filter `hiss` goes up.
