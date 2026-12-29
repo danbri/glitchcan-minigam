@@ -1,0 +1,20 @@
+{
+ "mouth:pulses": {
+  "level": 1.841,
+  "se": 0.072,
+  "colour": 1.62,
+  "breath": -4.99
+ },
+ "mouth:heard": {
+  "level": 2.031,
+  "se": 0.035,
+  "colour": 1.798,
+  "breath": -4.4
+ },
+ "mouth:text": {
+  "level": 2.922,
+  "se": 0.079,
+  "colour": 2.566,
+  "breath": -4.47
+ }
+}

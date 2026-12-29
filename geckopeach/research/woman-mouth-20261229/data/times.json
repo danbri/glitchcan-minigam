@@ -1,0 +1,38 @@
+{
+ "heart": {
+  "median_hz": 192.8,
+  "spread": 3.29,
+  "length": 1.0,
+  "sounds": 0.0,
+  "melody": 0.0,
+  "end": -2.62,
+  "end_error": 0.0,
+  "rises": 0,
+  "pauses": 41,
+  "same_sounds": 30
+ },
+ "picture": {
+  "median_hz": 192.3,
+  "spread": 3.39,
+  "length": 0.998,
+  "sounds": 0.133,
+  "melody": 1.84,
+  "end": -5.36,
+  "end_error": 3.08,
+  "rises": 0,
+  "pauses": 46,
+  "same_sounds": 30
+ },
+ "mouth": {
+  "median_hz": 192.9,
+  "spread": 3.36,
+  "length": 0.998,
+  "sounds": 0.133,
+  "melody": 1.82,
+  "end": -5.12,
+  "end_error": 2.92,
+  "rises": 0,
+  "pauses": 46,
+  "same_sounds": 30
+ }
+}

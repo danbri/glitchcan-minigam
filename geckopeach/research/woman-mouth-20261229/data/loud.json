@@ -1,0 +1,16 @@
+{
+ "mouth": {
+  "texts": 30,
+  "lufs": -23.11,
+  "spread": 0.74,
+  "peak": 0.656,
+  "clicks": 0
+ },
+ "picture": {
+  "texts": 30,
+  "lufs": -24.39,
+  "spread": 0.75,
+  "peak": 0.445,
+  "clicks": 0
+ }
+}
