@@ -101,7 +101,7 @@ So of 3.9 dB, 3.1 is the mouth, the tube and the folds, 0.2 the rule for the pul
 *Fall at the end:* the melody is the same (checked in two texts, all values of `folds`: equal within the measure). The new forms keep the voice about 20 to 70 ms longer at the end, where the melody is lowest, and the measure reads it there. How it sounds: N.
 
 ### What moved her away from clb (dev sentences; `data/sweeps.json`, 63 trials)
-1. **The mix alone is not enough.** Half slt, half clb, plus 0.4 of the difference bdl minus rms: clb 0.62 -> 0.37 in TitaNet, F2 stays good (5.5 %). But then she is near to another reader, ljm (0.43 in all three models), and to af_heart (0.55).
+1. **The mix alone is not enough.** Half slt, half clb, plus 0.4 of the difference bdl minus rms: clb 0.62 -> 0.37 in TitaNet, F2 stays good (5.5 %). And she is near to another reader, ljm (0.43 in all three models), and to af_heart (0.55). *(Corrected by the check: "then" was wrong. `picture`, which is clb only, already has 0.49 0.43 0.43 to ljm. The mix did not bring her there; it did not take her away.)*
 2. **The shorter tube did the rest:** length 0.93 (34 sections) together with the mix: highest 0.31. At 0.945 (35 sections) TitaNet still has 0.38 to 0.45 to slt. One section makes the step.
 3. The price is the size: all formants go 7 to 10 % up. She sounds like a smaller person (I). Without this common factor the error of F2 is 8.0 % (`mix` 7.7, `picture` 6.7, af_heart 8.7); I calculated this after the result, so it is not a limit.
 4. Wide larynx (1.7) and shorter throat (0.95) bring F2 back by about 2 points. Pitch 1.72 in place of 1.78 changes the likeness by 0.01.
@@ -132,6 +132,7 @@ What the page needs for `body` (15 minutes; I tried it in a copy outside the rep
 3. The mouth is the largest loss (3.1 of 3.9 dB). `hear-0` never heard af_heart. A training of it needs the owner's agreement.
 4. The folds are still more regular than hers.
 5. The speaker models compare with ten readers of ARCTIC only. They cannot say that nobody has this voice.
+6. SH in `body` is much too strong (found by the check, section 10).
 
 ## 10. Independent check (started 29 December 2026, 18:35 UTC)
 Another agent, own scripts. This plan was pushed before the first number of the check. No training. I had read all numbers of sections 6 to 8 before.
@@ -150,3 +151,44 @@ Another agent, own scripts. This plan was pushed before the first number of the 
 | Wrong words | 30 other texts of the earlier check, 255 words, `breath`, two recognisers | not more than 4 over `vowels` |
 | Engine | sha256 of the present, lower, higher and today's woman against f75c32abc, other texts, four values of `folds`, ends of the sliders | all equal |
 | Page | new-voice-page-check on this branch; the page with `body` in a copy | passes |
+
+### Results of the check (M if not marked)
+**Kept:**
+- *Test texts:* no equal text and not even four words in a row between the 492 sentences and the 95 texts, the 30 other texts or the 20 kept-out sentences. In the 50,562 sentences from which the start network (am_michael) could get its speech there is also no equal text, but one common phrase is there ("Thames flows through Oxford, Reading and", text a10). It is of no weight.
+- *Clips and data:* data files and all 36 clips made again from the branch: equal byte for byte. The 120 sounds of the tables too. `hear-0-leg2.npz` is the file of `ml/geckospeach-results`; `t-heart.npz` is the result of the one run.
+- *Text to speech:* for a new text Node opens only the code, `words.txt`, the data files of the page and the two files of the form. No sound, label or weight of Kokoro. (The networks learned from Kokoro's sound; this is said in the files.)
+- *Limits:* sections 1 to 4 are equal to d1e548072, but for the start time in the title. First file with a number: 17:09 UTC, after the plan (17:00).
+- *Engine:* 216 sha256 sums equal to f75c32abc (present, lower, higher, today's woman; 9 other texts, four values of `folds`, ends of the sliders). `make-new-voice-data.py` still makes the same data files.
+- *Pages:* new-voice-live and new-voice-people pass, also with `body` in a copy (first sound 68 to 74 ms, at once 131 to 145 ms). One earlier run had one press of five at 326 ms (limit 300) while the word test used the processor; the next run had 165 to 205 ms.
+- *Clicks 0, all finite:* 168 sounds, `none`, `breath`, `full`, ends of both sliders. *Melody:* no step over 4 semitones in 30 ms in the plan; Praat finds 0, 1, 2 and 1.
+- *Fall at the end:* the plan of all forms is equal (difference 0.03 semitone). The end is lower than the measure says for af_heart, because Kokoro marks her last creaking sound as "no voice". So the miss of this limit is a fault of the measure, not of the voice.
+- *Words, 30 other texts, 255 words, Whisper / Parakeet:* `vowels` 2 / 5, `picture` 0 / 2, `mix` 2 / 1, `body` 2 / 1, af_heart 0 / 0.
+- *Back vowels, mean distance:* `vowels` 2.0, `picture` 1.9, `mix` 1.9, `body` 2.2 Bark, af_heart 3.1. `body` is not worse than today, but all are less clear than af_heart.
+- *Not a buzz that is stronger than before (M, but no ear):* harmonics to noise 17.1 / 17.2 / 14.4 / 15.6 dB (af_heart 12.8), change of the period 1.1 / 1.1 / 1.2 / 1.3 % (af_heart 2.2). All forms stay more regular than she.
+
+**Wrong or incomplete:**
+1. **SH in `body` is much too strong. The record did not say it.** Level against the vowels, 1 to 7.5 kHz, 50 of the texts and more (`scripts/hiss.py`; S 89, SH 20 sounds; slt and clb from their recordings):
+
+| dB | slt | clb | af_heart | `vowels` | `picture` | `mix` | `body` |
+|---|---|---|---|---|---|---|---|
+| S | -12.4 | -14.2 | -12.3 | -9.7 | -10.0 | **-5.8** | -13.5 |
+| SH | -12.0 | -9.1 | -5.6 | -5.6 | -5.9 | -1.4 | **+1.0** |
+| SH over S | 0.4 | 5.1 | 6.7 | 4.1 | 4.2 | 4.3 | **14.5** |
+
+   So SH is 7 dB stronger than that of af_heart and 14 dB stronger than S. Listen to "She" at the start of `k5-body`. My forecast (S too strong) was wrong for `body`; it is right for `mix`: all its hisses are 4 to 6 dB too strong. This is a part of the "too bright" of section 7.
+   One number at a time: the mix makes SH stronger by 4.5 dB, the length 0.93 by 3 more; the wide larynx makes the *vowels* 6 dB louder, so all hisses are weaker against them. This repairs S by accident, not SH. A narrower larynx is no repair (S -5.7, SH +4.4 at 1.0).
+2. **The cause for ljm was wrong** (section 7, point 1, and the skill; both corrected). Look at the start before you give a change the blame.
+3. **The likeness of `body` is at the limit, not clearly under it.** With `breath` (the folds of the clips and of the page) and 30 other texts: highest 0.20, **0.34 (slt, TitaNet)**, 0.14; 90 % range in TitaNet 0.32 to 0.36, 14 of 100 choices of the texts are over 0.35. By my rule this is "not sure". In the texts of the tables: 0.28 to 0.31, clearly kept.
+   `mix` is also near to slt there (0.44 in TitaNet).
+   The colour fault does not help her: with the spectrum made equal to that of af_heart the values change by 0.04 or less. So the colour can be repaired without new nearness (I).
+   The measure is hard: af_heart, whom Kokoro made, has 0.48 to ljm. The value 0.35 is a careful choice and not a proof in either direction.
+4. **The miss of F2 by 0.2 points has no meaning:** af_heart herself has 9.1, so she misses the limit of 9 too. The miss of the colour (3.0 dB, limit 2.5) stays.
+
+**Repaired by the check:** the wrong sentence about ljm here and in the skill; nothing in the voice, because a new voice needs a new choice and new test texts.
+
+**Next step that I recommend:**
+1. The owner hears `k1` and `k5` as `vowels`, `picture`, `body` (6 clips, one minute). `picture` answers: is this way right? `body` answers: may she be this small person? No cost.
+2. If yes: repair `body` with no training: one number for the hiss of SH, CH, ZH, JH (about -7 dB), and less of bdl minus rms (trial `r`). Choose on the dev sentences, then 30 new texts (this check used up the 30 others). About 45 minutes of machine work (I).
+3. If `picture` sounds like a machine: more work on `body` is useless. Then the mouth must learn from af_heart, which needs the owner's agreement: 25 minutes for the small try (R, `../woman-20261229/README.md`, section 10).
+
+**Not tested:** a person's ear, Safari, an iPhone, a screen reader, readers other than the ten.
