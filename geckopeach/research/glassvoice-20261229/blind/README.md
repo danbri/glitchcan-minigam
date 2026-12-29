@@ -148,3 +148,15 @@ Hi-Fi TTS: CC BY 4.0. Kokoro-82M: Apache 2.0. Glassvoice: MIT; a part of its tra
 
 `python3 texts.py` (list), `python3 choose.py` (kinds), `python3 texts.py 9 14 <work>/src` (readers), `sh render.sh <work> <glassvoice> <file:///.../geckopeach/src/ of wip/geckospeach-ci>` (12 renders),
 `python3 ../../natural-20261222/real/finish.py <work> glass . 11000` (clips, key), `python3 check.py`, `node geckopeach/glass/test.mjs`.
+
+## 11. Independent check (29 December, 04:04 to 04:20 UTC, by an agent that did not make the page)
+
+All measured with own programs; no person listened.
+- **Key:** all 14 clips were made again and compared with the MP3 files of the page (80 Hz to 9 kHz). Correlation: readers 1.0000 (found again by text in the data set), Kokoro 0.994 and 0.997, Glassvoice Pure 1.0000, Fast 0.997 and 0.9995, O 0.990 and 0.995 (taken from the loudspeaker path of the homepage in Chromium), S and B 0.986 to 0.9995.
+  The rest below 1 is probably the limiter [inferred]. The two networks of S and B are byte for byte those of the results branch.
+- **Side by side page:** all 36 clips compared in the same way: 0.982 to 1.0000. The clips `today` and `sound` have the same rhythm, but are not the same sound (0.88 to 0.93).
+- **Sharpener off:** the real page of Glassvoice in the modes "hd" and "fast" never asked for the file of the sharpener (`phys_refine_int8.bin`); in the mode "studio" it did. The clips P1 and P2 agree with "hd" (1.0000) and not with "studio" (0.77 and 0.84).
+- **Loudness and band:** -18.4 to -18.5 LUFS; all end at 11.0 to 11.3 kHz. Under this limit the voices differ: from 7.5 to 11 kHz O, S and B have -33 to -45 dB, the readers -26 and -29 dB. Without the sound under 400 Hz (as on a small loudspeaker) the clips lie between -20.7 and -23.2 LUFS.
+- **Rules:** a second version of section 2, written from its tables only, gave the same lines for 400,000 sets of answers, missing answers included. Section 2 is the same as in commit 3d53b297b.
+- **Page:** two full visits (touch at 390 x 664; keyboard only at 320 x 568, dark): nothing told the kind before the end, no answer was possible before the end of a clip, the code held the right answers, no other host, no error.
+- **Repaired:** the credit for CMU ARCTIC and Kokoro at our own voice on `glass.html`.
