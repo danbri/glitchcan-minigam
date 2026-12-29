@@ -87,7 +87,19 @@ impl Circuit {
                 if t == 1 {
                     self.walker.due = s.steps + 60;
                 }
-                self.walker.request(s, t > 0 && t < end.saturating_sub(200));
+                let go = t > 0 && t < end.saturating_sub(200);
+                self.walker.request(s, go);
+                // Ask the trailing foot to close the stance while braking.
+                // The step reflex may refuse if the body cannot transfer load.
+                // ask_step takes a lateral offset from its 230 mm base width,
+                // so -58 mm asks for the standing reflex's 172 mm stance.
+                if !go && t > 0 {
+                    let d = sub(s.kin.p[RFOOT], s.kin.p[LFOOT]);
+                    if t < end + 180 && (d[0].abs() > 0.055 || (d[2] - 0.172).abs() > 0.048) {
+                        let foot = if d[0] < 0. { 0 } else { 1 };
+                        s.ask_step(foot, [0., -0.058], 0.);
+                    }
+                }
             }
             for i in 0..2 {
                 let swing = if i == 0 { wave } else { -wave };
