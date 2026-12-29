@@ -1,0 +1,57 @@
+{
+ "heart": {
+  "texts": 40,
+  "harmonics": 9.4,
+  "jitter": 1.45,
+  "steps": 28,
+  "clicks": 0,
+  "largest": 0.92,
+  "finite": true,
+  "utmos22": 4.48,
+  "utmos_se": 0.0
+ },
+ "body": {
+  "texts": 40,
+  "harmonics": 10.8,
+  "jitter": 0.94,
+  "steps": 6,
+  "clicks": 0,
+  "largest": 1.13,
+  "finite": true,
+  "utmos22": 3.23,
+  "utmos_se": 0.05
+ },
+ "repaired": {
+  "texts": 40,
+  "harmonics": 10.9,
+  "jitter": 1.04,
+  "steps": 2,
+  "clicks": 0,
+  "largest": 0.54,
+  "finite": true,
+  "utmos22": 3.58,
+  "utmos_se": 0.05
+ },
+ "mouth": {
+  "texts": 40,
+  "harmonics": 11.1,
+  "jitter": 0.91,
+  "steps": 5,
+  "clicks": 0,
+  "largest": 0.58,
+  "finite": true,
+  "utmos22": 4.26,
+  "utmos_se": 0.03
+ },
+ "away": {
+  "texts": 40,
+  "harmonics": 11.3,
+  "jitter": 0.88,
+  "steps": 4,
+  "clicks": 0,
+  "largest": 0.61,
+  "finite": true,
+  "utmos22": 4.23,
+  "utmos_se": 0.04
+ }
+}
