@@ -130,7 +130,7 @@ A mix with other speakers did not help: less of clb (-0.2) gave 0.44 to clb, 0.2
 | tube 37 / 38 sections | 0.49 / 0.47 | N | N | N |
 | **tube 35 sections and throat 0.9 (chosen)** | **0.32** | 8.3 4.5 6.6 | 1.3 | -4.0 |
 
-34 sections make the too strong SH again that the check found in `body`; 35 do not. So `away` is a small change of size (length 0.73 of the present voice, throat 0.9) and keeps S, SH and the words. Price: 0.4 dB of distance to af_heart, F1 and F3 5 to 7 points worse, and she sounds a little smaller (I). It misses the limits for F1 and F3 against af_heart (but af_heart is not her goal) and "women less men" by 0.01 to 0.02 in two models.
+34 sections make the too strong SH again that the check found in `body`; 35 do not. So `away` is a small change of size (length 0.73 of the present voice, throat 0.9) and keeps S, SH and the words. Price: 0.4 dB of distance to af_heart, F1 and F3 5 to 6 points worse, and she sounds a little smaller (I). It misses the limits for F1 and F3 against af_heart (but af_heart is not her goal) and "women less men" by 0.01 to 0.02 in two models.
 
 ## 10. What is lost now, and where
 Text to speech at her times has 2.92 dB:
