@@ -36,7 +36,12 @@ export const FAULTS = 6 // so many failed legs one after the other end a job
 // The limits of a test, fixed in jobs.json ("rules") before the first run. A rule reads the same measure of all its jobs after part `first.after` and after part `last.after`.
 // { state, text, first, last }: open (parts are missing) | person (a value is missing) | on (goes on after the first part) | stopped (all over first.stopOver) | listen (all at last.passUpTo or less) | larger | road (all over last.stopOver)
 export function verdict(rule, results) {
-  const at = (n) => rule.jobs.map((id) => results.filter((r) => idOf(r) === id && r.leg === n).at(-1))
+  // A part can be trained but have no result (a fault in the measures after the training). Then its number is missing, and the next part of that run counts in its place; without this both runs would wait for ever.
+  const at = (n) => rule.jobs.map((id) => {
+    const l = results.filter((r) => idOf(r) === id && r.leg >= n)
+    const leg = Math.min(...l.map((r) => r.leg))
+    return l.filter((r) => r.leg === leg).at(-1)
+  })
   const values = (l) => l.map((r) => (r ? (r.measures?.[rule.measure] ?? null) : undefined))
   const first = values(at(rule.first.after))
   const last = values(at(rule.last.after))
@@ -61,7 +66,7 @@ export function due(j, { results = [], faults = [] }, end, now = Date.now(), { r
   if (j.paused) return { due: false, why: 'paused in jobs.json' }
   if (now >= Date.parse(j.end || end)) return { due: false, why: 'the end of the training, ' + (j.end || end) }
   if (last?.stopped) return { due: false, why: 'ended: ' + last.stopped }
-  if (j.legs && mine.length >= j.legs) return { due: false, why: `ended: ${j.legs} parts, as planned` }
+  if (j.legs && (mine.length >= j.legs || last?.leg >= j.legs)) return { due: false, why: `ended: ${j.legs} parts, as planned` }
   if (j.hand && !hand && !last && !bad.length) return { due: false, why: 'waits for its start by hand' }
   if (j.rule && last) {
     const v = verdict(rules[j.rule], results)

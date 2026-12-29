@@ -19,5 +19,10 @@ const two = [...both(1, 3, 3), ...both(2, 2.5, 2.5)]
 assert.equal(go('sound/hear-0', two).due, true)
 assert.equal(go('sound/hear-0', [...two, row(0, 3, 2)], { hand: true }).due, false) // three parts are the end
 for (const [a, b, state] of [[1.9, 1.2, 'listen'], [1.91, 1.2, 'larger'], [2.9, 2.0, 'larger'], [1.5, 3.2, 'larger'], [2.91, 3, 'road'], [undefined, 3, 'person']]) assert.equal(verdict(rules.hear, [...two, ...both(3, a, b)]).state, state, `${a} ${b}`)
+// part 1 of run 0 was trained but has no result: part 2 counts in its place, and the runs do not wait for ever
+assert.equal(go('sound/hear-0', [row(0, 2, 2.5), row(1, 1, 2.6)]).due, true)
+assert.equal(go('sound/hear-1', [row(0, 2, 3.3), row(1, 1, 3.2)]).due, false)
+assert.equal(go('sound/hear-0', [row(0, 2, 2.5), row(1, 1, 2.6), row(0, 3, 2)]).due, false) // part 3 is the end, also with two results
+assert.equal(verdict(rules.hear, [row(0, 1, 2), row(0, 2, 2), row(0, 4, 1.8), ...[1, 2, 3].map((n) => row(1, n, 1.7))]).state, 'listen')
 for (const x of list) if (!x.hand && x.kind !== 'save') assert.equal(due(x, { results: [], faults: [] }, end, now, { rules, hand: true }).due, false, idOf(x)) // the old jobs do not start again
 console.log('rule: all checks pass')
