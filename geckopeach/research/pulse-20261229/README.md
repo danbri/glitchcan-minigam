@@ -3,7 +3,7 @@
 Branch `wip/geckospeach-pulse`, from `wip/geckospeach-text`. Marks: M measured, R read, I inferred, N not tested. **No person has listened to anything of this folder.**
 The voice: `own2` and `chain2` of `../text-20261229/README.md` (text -> pictures of the sound -> 29 slow controls -> physical engine). Largest fault found there: our voice is 2.5 to 3 dB more regular than its teacher Kokoro.
 
-**State, 10:20 UTC. Clips before and after: `clips/<text>-own2.mp3` (before) and `clips/<text>-own3.mp3` (after); section 8.** **Repaired: the breath now beats with the pulses, and the pulses change from one to the next as in a person, more when the voice is weak. Not repaired: against Kokoro the voice is still 2.7 dB too regular under 1 kHz (before 3.9), which is over my own stop limit; against two real men it is inside their range. Words are the same. Distance to Kokoro 0.09 dB larger with pulses by rule, 0.30 dB larger with his recorded pulses (at the stop limit). No person has listened.**
+**State, 10:20 UTC. Clips before and after: `clips/<text>-own2.mp3` (before) and `clips/<text>-own3.mp3` (after); section 8.** **Repaired: the breath now beats with the pulses, and the pulses change from one to the next as in a person, more when the voice is weak. Not repaired: against Kokoro the voice is still 2.7 dB too regular under 1 kHz (before 3.9), which is over my own stop limit; against two real men it is inside their range. **Independent check: section 10. At equal loudness the period changes of `own3` are larger than those of persons from -4 to -12 dB; a softer rule is in `clips/<text>-own3soft.mp3`.** Words are the same. Distance to Kokoro 0.09 dB larger with pulses by rule, 0.30 dB larger with his recorded pulses (at the stop limit). No person has listened.**
 
 Sections 1 to 3 were written and pushed before any number of this work.
 
@@ -158,7 +158,7 @@ I did not make the rule stronger to reach Kokoro under 1 kHz: then the period ch
 - UTMOS22 gives the breath +0.06 +-0.02 (14 of 15 clips) and the pulses -0.05 +-0.02 (4 of 15); together 0.01 +-0.03. So the pulses may sound rough: compare `own3breath` with `own3`.
 - The rule was chosen by hand on 20 sentences of one voice. Another voice needs another `loud` and corner.
 
-**What the owner should hear first:** `own2`, `own3breath`, `own3` of the same text, for example `clips/t5-*.mp3` and `clips/k1-*.mp3`.
+**What the owner should hear first:** `own2`, `own3breath`, `own3soft`, `own3` of the same text, for example `clips/t5-*.mp3` and `clips/k1-*.mp3`.
 
 ## 9. Is a new training of `hear2` necessary? Not before the owner has heard the clips.
 The rules work without it. It can win back most of what the breath and the corner cost (0.06 dB on the listening texts, 0.15 on the dev sentences). It cannot learn the pulses: a distance to one recording always punishes chance (I).
@@ -180,3 +180,34 @@ I made no clips of this network for the page, and it is not kept (13 minutes rep
 **Off = before (M):** without the repair the changed engine gives the same samples as that of `wip/geckospeach-text` (two texts, largest difference 0).
 
 **Not tested:** any person's ear; a phone; the rule in the page; other voices; a loss on irregular energy; true instants in the training; the effect of each cause on the ear.
+
+## 10. Independent check (29 December, 10:45 to 11:10 UTC; another agent; no person has listened)
+Scripts: `check/`. All values M if not marked.
+
+**Correct:**
+- The limits (08:55, `8a9cd7852`) were pushed before the first number (09:08); sections 1 to 3 were not changed later.
+- All 90 clips are what their names say: made again, each mp3 fits its own new sound best (over 20 dB; next name lower). `own2` is the `own2` of the text folder. All -23.0 LUFS, same length.
+- The period measure is not misled by noise or by a weak voice: a made vowel without changes that goes down by 22 dB gives 0.1 %, with breath at -8 dB 0.6 %, at -4 dB 1.1 %; persons have 2 to 5 % there.
+- A second method (Praat pulses; envelope of 3 to 7 kHz; `check/second.py`) finds the same two faults. Movement of the envelope with the pitch, loud voice: bdl 1.33, rms 1.53, Kokoro 1.05, `own2` 0.38, `own3` 1.02. The beat alone gives 0.80 and the corner alone 0.58 (dev; without them 0.43): both are necessary.
+- Words: `own3` with 3 random seeds: Whisper 1, 1, 1; Parakeet 1, 1, 2 (`own2` 1 and 2). Level again 2.14 -> 2.22 dB (seed 1).
+- No clicks: the largest burst of 2 ms over 2.5 kHz is 18 dB in `own3`, 21 in `own2`, 29 in Kokoro.
+
+**Not correct, or too good:**
+1. **"Period inside the persons" is true only for the mean of the loud half. At equal loudness `own3` is over each person from -4 to -12 dB:**
+
+| change of the period, %, second method (method of section 2) | over -4 | -4 to -8 | -8 to -12 | -12 to -16 |
+|---|---|---|---|---|
+| bdl | 0.53 (0.61) | 0.96 (1.05) | 1.72 (2.03) | 2.6 (2.7) |
+| rms | 0.49 (0.53) | 0.89 (1.08) | 1.66 (2.30) | 4.4 (5.3) |
+| Kokoro | 0.94 (1.13) | 1.05 (1.27) | 1.42 (2.16) | 1.9 (3.0) |
+| `own3` (`weak` 13) | 0.78 (0.82) | **1.41 (1.47)** | **2.79 (2.49)** | 3.7 (3.6) |
+| `own3soft` (`weak` 20) | 0.71 (0.74) | 0.99 (1.04) | 1.87 (1.84) | 3.1 (2.8) |
+
+`own3soft` is new: 15 clips. The value 20 was chosen on the dev sentences. Its price: `irr` low -14.1 dB, not -13.5 (`own2` -14.7). UTMOS22 against `own3breath`: `own3` -0.056 (lower in 14 of 15; other seeds -0.054, -0.041), `own3soft` -0.020 (11 of 15). Words 1 and 1. So about half of the gain under 1 kHz came from changes that are larger than in a person. `rule.json` stays at 13 until the owner has heard both.
+2. **"Against the two men it is explained" (section 6) is too strong.** At equal loudness `own3` is still 1.3 to 2.7 dB more regular than both men (0.1 to 1 kHz) from -4 to -12 dB: -12.6 against -9.9 and -10.4; -9.9 against -7.9 and -8.6. Something else is absent there; probably breath under 1 kHz and changes of the shape (I).
+3. The test of `beat` was only for 1 to 3 kHz. Over 3 kHz a flat hiss of -14 dB on a made vowel reads 0.71 (limit 0.25), because the vowel itself is still in the rest; from -8 dB on 0.3. The result stands because of the second method. `beat` goes from 0 to 2, not 1.
+4. **Fault in a lower voice, repaired.** 8 semitones lower the network makes all pulses 6 to 11 dB weaker; the rule took this for a weak voice and changed the period by 1.46 % in loud vowels and 3.9 % at -8 to -12 dB (persons at most 0.94 and 1.7). New number `pitch` (what the reader asks for) in `rule.py`, `rule.json`, `src/uneven.js`: now 0.84 and 2.1 %. With pitch 1 the samples are the same (difference 0), so no clip changed.
+
+**Extreme pitch and speed** (5 texts; 73, 116, 196 Hz; speed 0.6, 1, 1.7; before the repair of 4): bands within 0.3 dB, bursts at most 2.7 dB larger than before (slow; none over the 29 dB of Kokoro), all samples finite, pulses never change their order. HNR over -8 dB 0.3 to 2.3 dB lower; from -8 to -12 dB up to 2.9 lower, low and slow 4.6 (after the repair of 4: 2.0). So not hoarse by these numbers; the ear decides. Words before -> after, of 54, Whisper / Parakeet: fast 3 -> 3 / 3 -> 2; high and fast 10 -> 10 / 8 -> 8 (already bad before); all others 0 or 1.
+
+**Not checked:** a person's ear; the training (section 9, one seed); the causes (d), (f), (g) alone; the page.

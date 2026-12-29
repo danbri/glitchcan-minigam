@@ -1,0 +1,78 @@
+{
+ "small.en": {
+  "own2": {
+   "pct": 0.5,
+   "words": 202,
+   "wrong": {
+    "p1": 1.0
+   }
+  },
+  "own3": {
+   "pct": 0.5,
+   "words": 202,
+   "wrong": {
+    "p1": 1.0
+   }
+  },
+  "own3s2": {
+   "pct": 0.5,
+   "words": 202,
+   "wrong": {
+    "p1": 1.0
+   }
+  },
+  "own3s3": {
+   "pct": 0.5,
+   "words": 202,
+   "wrong": {
+    "p1": 1.0
+   }
+  },
+  "own3soft": {
+   "pct": 0.5,
+   "words": 202,
+   "wrong": {
+    "p1": 1.0
+   }
+  }
+ },
+ "parakeet-tdt": {
+  "own2": {
+   "pct": 0.99,
+   "words": 202,
+   "wrong": {
+    "p1": 1.0,
+    "t7": 1.0
+   }
+  },
+  "own3": {
+   "pct": 0.5,
+   "words": 202,
+   "wrong": {
+    "p1": 1.0
+   }
+  },
+  "own3s2": {
+   "pct": 0.5,
+   "words": 202,
+   "wrong": {
+    "p1": 1.0
+   }
+  },
+  "own3s3": {
+   "pct": 0.99,
+   "words": 202,
+   "wrong": {
+    "p1": 1.0,
+    "t7": 1.0
+   }
+  },
+  "own3soft": {
+   "pct": 0.5,
+   "words": 202,
+   "wrong": {
+    "p1": 1.0
+   }
+  }
+ }
+}

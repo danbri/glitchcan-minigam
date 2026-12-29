@@ -1,0 +1,182 @@
+{
+ "small.en": {
+  "fastafter": {
+   "pct": 5.56,
+   "words": 54,
+   "wrong": {
+    "t1": 2.0,
+    "t7": 1.0
+   }
+  },
+  "fastbefore": {
+   "pct": 5.56,
+   "words": 54,
+   "wrong": {
+    "t1": 2.0,
+    "t7": 1.0
+   }
+  },
+  "highafter": {
+   "pct": 1.85,
+   "words": 54,
+   "wrong": {
+    "t7": 1.0
+   }
+  },
+  "highbefore": {
+   "pct": 1.85,
+   "words": 54,
+   "wrong": {
+    "t7": 1.0
+   }
+  },
+  "highfastafter": {
+   "pct": 18.52,
+   "words": 54,
+   "wrong": {
+    "k1": 1.0,
+    "t1": 5.0,
+    "t5": 1.0,
+    "t7": 3.0
+   }
+  },
+  "highfastbefore": {
+   "pct": 18.52,
+   "words": 54,
+   "wrong": {
+    "k1": 1.0,
+    "t1": 5.0,
+    "t5": 1.0,
+    "t7": 3.0
+   }
+  },
+  "lowafter": {
+   "pct": 0.0,
+   "words": 54,
+   "wrong": {}
+  },
+  "lowbefore": {
+   "pct": 0.0,
+   "words": 54,
+   "wrong": {}
+  },
+  "lowslowafter": {
+   "pct": 0.0,
+   "words": 54,
+   "wrong": {}
+  },
+  "lowslowbefore": {
+   "pct": 0.0,
+   "words": 54,
+   "wrong": {}
+  },
+  "plainafter": {
+   "pct": 0.0,
+   "words": 54,
+   "wrong": {}
+  },
+  "plainbefore": {
+   "pct": 0.0,
+   "words": 54,
+   "wrong": {}
+  },
+  "slowafter": {
+   "pct": 0.0,
+   "words": 54,
+   "wrong": {}
+  },
+  "slowbefore": {
+   "pct": 0.0,
+   "words": 54,
+   "wrong": {}
+  }
+ },
+ "parakeet-tdt": {
+  "fastafter": {
+   "pct": 3.7,
+   "words": 54,
+   "wrong": {
+    "t1": 1.0,
+    "t7": 1.0
+   }
+  },
+  "fastbefore": {
+   "pct": 5.56,
+   "words": 54,
+   "wrong": {
+    "t1": 2.0,
+    "t7": 1.0
+   }
+  },
+  "highafter": {
+   "pct": 0.0,
+   "words": 54,
+   "wrong": {}
+  },
+  "highbefore": {
+   "pct": 1.85,
+   "words": 54,
+   "wrong": {
+    "t7": 1.0
+   }
+  },
+  "highfastafter": {
+   "pct": 14.81,
+   "words": 54,
+   "wrong": {
+    "t1": 5.0,
+    "t5": 1.0,
+    "t7": 2.0
+   }
+  },
+  "highfastbefore": {
+   "pct": 14.81,
+   "words": 54,
+   "wrong": {
+    "t1": 5.0,
+    "t5": 1.0,
+    "t7": 2.0
+   }
+  },
+  "lowafter": {
+   "pct": 0.0,
+   "words": 54,
+   "wrong": {}
+  },
+  "lowbefore": {
+   "pct": 0.0,
+   "words": 54,
+   "wrong": {}
+  },
+  "lowslowafter": {
+   "pct": 0.0,
+   "words": 54,
+   "wrong": {}
+  },
+  "lowslowbefore": {
+   "pct": 0.0,
+   "words": 54,
+   "wrong": {}
+  },
+  "plainafter": {
+   "pct": 0.0,
+   "words": 54,
+   "wrong": {}
+  },
+  "plainbefore": {
+   "pct": 0.0,
+   "words": 54,
+   "wrong": {}
+  },
+  "slowafter": {
+   "pct": 0.0,
+   "words": 54,
+   "wrong": {}
+  },
+  "slowbefore": {
+   "pct": 0.0,
+   "words": 54,
+   "wrong": {}
+  }
+ }
+}
