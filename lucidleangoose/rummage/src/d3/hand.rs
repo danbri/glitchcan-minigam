@@ -261,9 +261,31 @@ pub fn attach(md: &mut Model, length: f64, force: f64, load: f64) {
     let k = length / 0.190; let rad = |d: f64| d.to_radians(); let blank = Link { parent: 0, at: [0.0; 3], rest: [0.0; 3], m: 0.0, c: [0.0; 3], i: [0.0; 3], tilt: None };
     md.links.resize(NB, blank); md.hinges.resize(NJ, Hinge { name: "", body: 0, axis: 0, sign: 1.0, skew: 0. }); let p0 = md.pairs[HAND]; md.pairs.resize(NJ, p0); md.soft = load; md.even = vec![0.0; NJ];
     let kg = 1.0 / md.dim.mass / md.dim.len.powi(-3); // volume in body units to mass in body units
-    // The left forearm as on the right: half of it turns (the radius). The hand gets its own mass.
-    let hand_mass = md.links[PALM].m + 3.0 * md.links[FINGER].m; let (f, l) = (md.links[FORE].clone(), LUPPER + 1); let flip = |v: V3| [v[0], v[1], -v[2]];
-    let half = |x: &Link, parent: usize, at: V3, rest: V3| Link { parent, at, rest, m: 0.5 * x.m, c: flip(x.c), i: mul(x.i, 0.5), tilt: None }; let (at, rest) = (md.links[l].at, md.links[l].rest); md.links[l] = half(&f, LUPPER, at, rest); md.links[HANDS[1].fore] = half(&f, l, [0.0; 3], rest);
+    let hand_mass = md.links[PALM].m + 3.0 * md.links[FINGER].m;
+    let flip = |v: V3| [v[0], v[1], -v[2]];
+    let l = LUPPER + 1;
+    // Both forearms have a proximal elbow frame and a pronating radius.
+    // Split the fitted mass (including soft tissue) between these two groups.
+    // Estimated spacing, scaled to the segment. Preserve the neutral COM
+    // and all three fitted inertias by removing the parallel-axis terms.
+    let fore = md.links[FORE].clone();
+    let dx = 0.008 * len(md.links[PALM].at) / 0.247;
+    let mut half_i = mul(fore.i, 0.5);
+    for i in [1, 2] { half_i[i] -= 0.5 * fore.m * dx * dx; }
+    assert!(half_i.iter().all(|i| *i > 0.));
+    for (side, (ulna, upper)) in [(RIGHT_ULNA, UPPER), (l, LUPPER)].into_iter().enumerate() {
+        let elbow = &md.links[upper + 1];
+        let (at, rest) = (elbow.at, elbow.rest);
+        let c = if side == 0 { fore.c } else { flip(fore.c) };
+        let half = |parent, at, offset| Link {
+            parent, at, rest, m: 0.5 * fore.m, c: add(c, [offset, 0., 0.]),
+            i: half_i, tilt: None,
+        };
+        md.links[ulna] = half(upper, at, -dx);
+        md.links[HANDS[side].fore] = half(ulna, [0.; 3], dx);
+        md.hinges[[ARM, LARM][side] + 3].body = ulna;
+    }
+    let rest = md.links[l].rest;
     let wrist = flip(md.links[PALM].at); let pr = [rest[0] + wrist[0], rest[1] + wrist[1], rest[2] + wrist[2]]; let mut p = md.links[PALM].clone(); p.parent = HANDS[1].fore; p.at = wrist; p.rest = pr; md.links[HANDS[1].palm] = p;
     md.caps.retain(|c| !(PALM..=THUMB).contains(&c.body)); if let Some(i) = md.caps.iter().rposition(|c| c.body == l) { md.caps.remove(i); } for c in md.caps.iter_mut() { if c.body == l { c.body = HANDS[1].fore; } }
     for (s, h) in HANDS.iter().enumerate() { let sg = if s == 0 { 1.0 } else { -1.0 }; let z = |v: V3| [v[0], v[1], sg * v[2]]; let mirror = |r: M3| { let mut o = r; for i in 0..3 { for j in 0..3 { if (i == 2) != (j == 2) { o[i][j] *= sg; } } } o };
@@ -329,16 +351,19 @@ fn tendons(s: usize, h: &Hand, k: f64, force: f64) -> Vec<Tendon> { let mut v = 
     put("wrist extensors, thumb side", 5, 589.0, 70.0, 0.02, &[(w, -13.4, 0.0), (d, 19.6, 0.0)], &[], [0.0; 2]);
     put("wrist extensor, little finger side", 5, 193.0, 62.0, 0.02, &[(w, -4.0, 0.0), (d, -27.8, 0.0)], &[], [0.0; 2]);
     put("pronators", 5, 842.0, 45.0, 0.0, &[(t, 10.0, 0.0)], &[], [0.0; 2]);
-    put("supinator and biceps", 5, 850.0, 60.0, 0.0, &[(t, -10.0, 0.0)], &[], [0.0; 2]);
+    // Both biceps heads now wind their own distal tendon around the radius.
+    // The remaining monoarticular supinator capacity is an estimate.
+    put("supinator", 5, 250.0, 60.0, 0.0, &[(t, -10.0, 0.0)], &[], [0.0; 2]);
     v }
 
-/// All 49-link bodies use the same parent indices, including mirrored digits.
+/// Skin frame tree. The internal right elbow and radius share an origin,
+/// so interpolation of the radius translation uses the upper arm directly.
 /// Querying the tree must not require a particular activity to be initialised.
 #[cfg(feature = "hands")]
 #[no_mangle]
 pub extern "C" fn hand_parent(b: usize) -> i32 {
     static PARENTS: std::sync::OnceLock<Vec<i32>> = std::sync::OnceLock::new();
-    PARENTS.get_or_init(|| super::body::ana().links.iter().map(|l| l.parent as i32).collect())
+    PARENTS.get_or_init(|| super::body::ana().links.iter().take(SKIN_FRAMES).map(|l| if l.parent == RIGHT_ULNA { UPPER as i32 } else { l.parent as i32 }).collect())
         .get(b).copied().unwrap_or(-1)
 }
 

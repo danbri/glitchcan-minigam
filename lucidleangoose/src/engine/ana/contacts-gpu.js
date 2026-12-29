@@ -152,7 +152,7 @@ fn jacobians(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index)
    let frame=transpose(mat3x3f(c.n,c.t,c.u));
    for(var i=0u;i<nd;i++){work[id].jac[start+i]=vec3f(0.);}
    for(var side=0u;side<2;side++){
-     let b=select(c.a,c.b,side==1);if(b>=49){continue;}
+     let b=select(c.a,c.b,side==1);if(b>=nb){continue;}
      for(var i=lastOf(b);i<nd;i=parentOf(i)){
        let a=work[id].axis[i];
        work[id].jac[start+i]+=frame*(a.v+cross(a.w,q))*select(1.,-1.,side==1);
@@ -281,8 +281,8 @@ fn transport(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index)
  storageBarrier();
  if(i==0){save3(8,pv(8)+correction.v);save3(12,pv(12)+correction.w);}
  storageBarrier();
- for(var j=i;j<49;j+=16){
-   let a=416+20*j;let f=parts[j];let r=transpose(f.r);
+ for(var j=i;j<nb;j+=16){
+   let a=416+18*j;let f=parts[j];let r=transpose(f.r);
    write3(a,pv(0)+f.pos);write3(a+3,r[0]);write3(a+6,r[1]);write3(a+9,r[2]);
    write3(a+12,f.w+correction.w);write3(a+15,f.v+correction.v);
  }
@@ -291,14 +291,14 @@ fn transport(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index)
  for(var j=i;j<groundBase;j+=16){write(j,p(j));}
  for(var j=i;j<32;j+=16){write3(groundBase+3*j,vec3f(angle(j),limits(j)));}
  // Publish the corrected mass-centre velocities and kinetic energies.
- for(var j=i;j<49;j+=16){parts[j].w+=correction.w;parts[j].v+=correction.v;}
+ for(var j=i;j<nb;j+=16){parts[j].w+=correction.w;parts[j].v+=correction.v;}
  workgroupBarrier();
- for(var j=i;j<49;j+=16){weigh(j);}
+ for(var j=i;j<nb;j+=16){weigh(j);}
  storageBarrier();
  if(i<2){handMotion(i);}
  if(i==0){
    var energy=0.;
-   for(var j=0u;j<49;j++){energy+=ledger[rows+24*j+22]+ledger[rows+24*j+23];}
+   for(var j=0u;j<nb;j++){energy+=ledger[rows+24*j+22]+ledger[rows+24*j+23];}
    write(1983,energy);
  }
 }

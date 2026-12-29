@@ -60,7 +60,7 @@ try {
       if(!ptr) throw Error('Observation oracle unavailable')
       const frame=new Float32Array(w.memory.buffer,ptr,w.gpu_frame_words()).slice()
       w.gpu_abort()
-      const ledger=new Float64Array(w.memory.buffer,w.gpu_reference_ledger(),49*24).slice()
+      const ledger=new Float64Array(w.memory.buffer,w.gpu_reference_ledger(),w.gpu_ledger_words()).slice()
       expected.set(w,{frame,ledger})
     }
     function compare(w,frame,ledger){
@@ -221,11 +221,13 @@ try {
         w.gpu_begin()
         w.gpu_abort()
         const lp=w.gpu_reference_ledger(), rp=w.ana_tick(0)
-        const l=new Float64Array(w.memory.buffer,lp,49*24)
-        const r=new Float32Array(w.memory.buffer,rp,512+49*12)
+        const l=new Float64Array(w.memory.buffer,lp,w.gpu_ledger_words())
+        const r=new Float32Array(w.memory.buffer,rp,512+1002+12)
         const totals=new Float64Array(12)
-        for(let i=0;i<49;i++){
-          const o=24*i, j=512+12*i+3
+        if(l.length!==50*24) throw Error('Missing forearm mass')
+        for(let i=0;i<l.length/24;i++){
+          // The internal right elbow frame follows the public skin sample.
+          const o=24*i, j=512+(i===49?1002:12*i)+3
           totals[0]+=l[o]
           for(let k=0;k<3;k++){
             const y=(k+1)%3,z=(k+2)%3
@@ -503,7 +505,7 @@ try {
   else if(parity) {
     const {batches,spills,peakContacts,rows,bytes}=result.transfers
     assert.ok(spills>0 && spills<batches && rows>=peakContacts)
-    assert.ok(bytes<result.samples*4*(4096+144+1176))
+    assert.ok(bytes<result.samples*4*(4096+144+50*24))
     assert.equal(result.comparisons,403200)
     assert.equal(result.samples,12*240)
     for(const p of result.pressure) assert.ok(p.loaded && p.unloaded && p.rolling)

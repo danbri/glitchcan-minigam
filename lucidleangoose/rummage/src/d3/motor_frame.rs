@@ -13,13 +13,13 @@ pub const LANES: usize = 8;
 pub(super) fn chain(j: usize) -> usize {
     match j {
         0..=2 => 0,
-        3..=6 => 1,
-        7..=12 | 32..=48 => 2,
-        13..=16 => 3,
+        // Biceps crosses both elbow and radioulnar axes. Solve the
+        // entire ipsilateral arm together to avoid a shared residual.
+        3..=12 | 32..=48 => 1,
+        13..=16 | 49..=71 => 3,
         17..=22 => 4,
         23..=28 => 5,
         29..=31 => 6,
-        49..=71 => 7,
         _ => unreachable!(),
     }
 }
@@ -119,6 +119,8 @@ impl Sim {
         let h = self.centroidal_momentum().n;
         input[88..91].copy_from_slice(&h.map(|v| v as f32));
         let mut edge = EDGES;
+        // Unused lanes terminate immediately, just as in the GPU model.
+        input[80..80 + LANES].fill(MUSCLES as f32);
         let mut tail = std::array::from_fn::<_, LANES, _>(|i| 80 + i);
         for i in 0..MUSCLES {
             let d = FIBRES + 5 * i;

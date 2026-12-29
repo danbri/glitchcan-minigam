@@ -39,11 +39,8 @@ fn main() {
                     format!("[{}, {:.7}]", b, link.m + extra)
                 })
                 .collect::<Vec<_>>();
-            let forearm = if h.fore == 3 {
-                m.links[3].m
-            } else {
-                m.links[9].m + m.links[h.fore].m
-            };
+            let radius = &m.links[h.fore];
+            let forearm = radius.m + m.links[radius.parent].m;
             format!(
                 r#"{{"forearm":{:.7},"links":[{}],"joints":[{}]}}"#,
                 forearm,

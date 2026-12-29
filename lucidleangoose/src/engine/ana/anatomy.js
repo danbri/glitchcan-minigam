@@ -56,11 +56,18 @@ export function readAna(state, point, soft = null) {
   if (network) network.paths.forEach((path, i) => {
     const site = path.points[0], joint = []
     for (const span of path.segments) for (let k = 0; k < span.count; k++) joint.push(hinges[span.first+k][0])
+    const wound = path.segments.at(-1)?.radial
+    if (wound) joint.push('forearm supination')
     const force = network.force[i], length = network.length[i] || path.slack
     muscles.push({ id: 'path' + i, kind: 'muscle', name: (path.side > 0 ? 'Right ' : 'Left ') + path.name,
       joint: joint.join(', '), at: fixed(point(site.body, site.at)), mark: [0, 1], drawn: false,
-      sites: path.points.map((p, i) => fixed(point(p.body,
-        ulna && path.segments[i - 1]?.ulna ? mv(ulna, p.at) : p.at))),
+      sites: path.points.map((p, i) => {
+        const seg = path.segments[i - 1]
+        // The approach is in the ulna frame but the distal biceps
+        // insertion follows the rotating radius on each side.
+        if (seg?.radial) return fixed(point(path.side > 0 ? 3 : 32, p.at))
+        return fixed(point(p.body, ulna && seg?.ulna ? mv(ulna, p.at) : p.at))
+      }),
       why: 'SDF attachments and guide points. Dashed lines omit pulley curvature.', activation: network.activation[i],
       force, fmax: path.peak, force_share: force / path.peak, length, rest_length: path.slack,
       length_ratio: length / path.slack, speed: network.speed[i], attachments: path.points })
@@ -72,9 +79,9 @@ export function readAna(state, point, soft = null) {
   }
   if (massMotion) for (const b of bones) {
     const i = Number(b.id.replace(/^link/, ''))
-    // Short joint carriers share a displayed bone, but keep their own
+    // Both forearm groups and short joint carriers keep their own
     // velocities and inertia in the ledger.
-    b.links = ({ 9:[9,32], 17:[5,17], 20:[6,20], 29:[7,29] })[i] ?? [i]
+    b.links = ({ 3:[49,3], 9:[9,32], 17:[5,17], 20:[6,20], 29:[7,29] })[i] ?? [i]
     b.mass = b.links.reduce((m,j) => m + massMotion[j].mass, 0)
   }
   const note = hands && network

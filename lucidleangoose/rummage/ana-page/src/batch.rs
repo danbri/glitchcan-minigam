@@ -136,6 +136,8 @@ pub extern "C" fn gpu_pose_begin() -> *const f32 {
 // Display snapshot and command mailbox. The solver never reads a published
 // pose back from the mirror. The only variable inputs are external events.
 #[no_mangle]
+pub extern "C" fn gpu_ledger_words() -> usize { rummage::d3::body::NB * 24 }
+#[no_mangle]
 pub extern "C" fn gpu_mailbox() -> *mut f32 {
     let a = app();
     let r = &mut a.gpu_report;
