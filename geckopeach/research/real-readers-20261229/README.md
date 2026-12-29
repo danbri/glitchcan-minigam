@@ -55,6 +55,6 @@ Our voice says the same sentences. The borders of our sounds go over to the read
 Choose on half A and the 80 choice sentences; write the numbers into `scripts/forms.json` and push; then test one time on half B and on 30 new texts (`scripts/new-texts.json`, written before any sound). Forms: `airhigh`, `airreal`, `presenthigh`, `presentreal`. Folds `breath`. Clips k1 to k6, t1, t6, p1, -23 LUFS, mp3 128 kbit/s; the first ones early, from numbers that are not final.
 
 ## 6. First clips (29 December, 23:57 UTC): not final
-`clips-first/`, forms `scripts/forms-first.json`, 128 kbit/s. Chosen on half A only, no test yet. Commit: see the line below.
+`clips-first/`, forms `scripts/forms-first.json`, 128 kbit/s, commit ca5243338. Chosen on half A only, no test yet.
 - `presentreal` against `presenthigh`: much less hiss over the whole voice, softer S, SH, CH, F.
 - `airreal` against `airhigh`: softer S, SH, CH, J, T; S ends slowly to 16 kHz and not like a wall at 11 kHz.
