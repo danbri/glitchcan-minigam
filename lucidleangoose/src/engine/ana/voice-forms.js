@@ -86,7 +86,7 @@ export function frameOf(M) {
 export function scene(pose, frame, jaw) {
   const turn = ({ R, t }, p) => [0, 1, 2].map((k) => R[3 * k] * p[0] + R[3 * k + 1] * p[1] + R[3 * k + 2] * p[2] + t[k]), jawed = (p, s = 1) => (jaw ? mix(p, frame.back(turn(jaw, frame.place(p))), s) : p)
   const { act, lift, stretch, open, lid } = pose, [hz, hy] = pose.hyoid, rolled = (p, y, z, a) => { const c = cos(a), s = sin(a), dy = p[1] - y, dz = p[2] - z; return [p[0], y + dy * c - dz * s, z + dy * s + dz * c] }
-  const hyoid = (p) => add(jawed(p, 0.12), [0, hy + 0.35 * lift, hz]), move = [0, lift + 0.5 * hy, 0.2 * hz + 0.55 * max(0, lift + 0.5 * hy)] /* up along the front of the neck bones, which lean forward */
+  const hyoid = (p) => add(jawed(p, 0.12), [0, hy + 0.35 * lift, hz]), move = [0, lift + 0.5 * hy, 0.2 * hz + 0.55 * max(0, lift + 0.5 * hy) + 0.4 * max(0, -lift - 0.5 * hy)] /* along the front of the neck bones: they lean forward above, and C5 stands out below */
   // Higher pitch: the thyroid cartilage tips forward and down over the ring cartilage, and the front of that comes up; the folds get longer.
   // DEEP: the larynx of a woman is less deep than the numbers of the forms, and the front muscles of the neck must pass before it.
   const flat = ([x, y, z]) => [x, y, 2.3 + DEEP * (z - 2.3)], shield = (p) => add(rolled(flat(p), -11.1, 2.4, 0.12 * stretch), move), ringed = (p) => add(rolled(flat(p), -11.1, 2.4, -0.1 * stretch), move)
