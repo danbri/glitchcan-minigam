@@ -1,0 +1,253 @@
+{
+ "about": "Newest state of each training (weights, optimiser, step number) in full precision, copied from the artifacts of GitHub, which expire. Made by geckopeach/ci/save.mjs on wip/geckospeach-ci. To go on with a training put the files of one folder into its <state> folder.",
+ "list": [
+  {
+   "name": "state-rhythm-g144-1",
+   "leg": 6,
+   "artifact": 17878889231,
+   "made": "2026-12-25T23:50:02Z",
+   "expires": "2027-01-15T23:50:01Z",
+   "zip_bytes": 1890456,
+   "run": 51841955722,
+   "files": [
+    {
+     "file": "artifact.json",
+     "bytes": 154,
+     "sha256": "8860c74f97b781266393b38fecd25de502bac28e960c426644178f888ffbde16"
+    },
+    {
+     "file": "frame.json",
+     "bytes": 84,
+     "sha256": "ea638ca17f288e67f58de29e341206871cb4fc45bc174e2355da81bf6a5b32a7"
+    },
+    {
+     "file": "history.json",
+     "bytes": 390,
+     "sha256": "7781c113e1d9a984b15c395ed490bff67ad54d918550b7441929da7f1937fac0"
+    },
+    {
+     "file": "nets.npz",
+     "bytes": 2040720,
+     "sha256": "f09365a91db0dcf4aaa866a7f7fb96446f71defc41e21309a98237ff41a4b469"
+    }
+   ]
+  },
+  {
+   "name": "state-rhythm-g144-2",
+   "leg": 6,
+   "artifact": 17881521856,
+   "made": "2026-12-26T00:29:34Z",
+   "expires": "2027-01-16T00:29:33Z",
+   "zip_bytes": 1890582,
+   "run": 51846503347,
+   "files": [
+    {
+     "file": "artifact.json",
+     "bytes": 154,
+     "sha256": "b02a89dad6fbe656d0c8db6b32846114de845f5cb0bb371a0bc6f3f1ef36b4d7"
+    },
+    {
+     "file": "frame.json",
+     "bytes": 84,
+     "sha256": "3f49ccbd11bea0afa50e2ebe1c9dcc551cdfe3a584ca250dbbbacd59692d23c7"
+    },
+    {
+     "file": "history.json",
+     "bytes": 388,
+     "sha256": "3d02bd85ba7bba6610db64e8a5a3a88207aedeee5c774bc922067111a819df86"
+    },
+    {
+     "file": "nets.npz",
+     "bytes": 2040720,
+     "sha256": "f415f5ecfe5870b4a0a6fac67ffa2ae0416881e93996bd7bcf087e33be30758d"
+    }
+   ]
+  },
+  {
+   "name": "state-rhythm-g96heart-1",
+   "leg": 3,
+   "artifact": 17846352448,
+   "made": "2026-12-25T11:50:27Z",
+   "expires": "2027-01-15T11:50:26Z",
+   "zip_bytes": 932347,
+   "run": 51776027371,
+   "files": [
+    {
+     "file": "artifact.json",
+     "bytes": 157,
+     "sha256": "07b9d8f71bd4e70ae0280c5a843689b0eeea8ec3c9d05ad3d2371a6c982982f7"
+    },
+    {
+     "file": "frame.json",
+     "bytes": 88,
+     "sha256": "c9f85b2a4580973a6b13373892f3c45ae1f34d46e3e52cf1be5c43aeecc050da"
+    },
+    {
+     "file": "history.json",
+     "bytes": 190,
+     "sha256": "aa4559789d67ed02c7c78c90ae055d5a70919481eb5c2bd9290919d8718145b6"
+    },
+    {
+     "file": "nets.npz",
+     "bytes": 1015344,
+     "sha256": "496ae2e09facd4d0692afb7601b4ce767c5520842e53f9fdac999b2a7fab9524"
+    }
+   ]
+  },
+  {
+   "name": "state-sound-band-0",
+   "leg": 21,
+   "artifact": 18036136860,
+   "made": "2026-12-28T09:04:50Z",
+   "expires": "2027-01-18T09:04:48Z",
+   "zip_bytes": 5933636,
+   "run": 52229371473,
+   "files": [
+    {
+     "file": "artifact.json",
+     "bytes": 153,
+     "sha256": "88b0029543a3d7262670e9a2d19f0497b5fa20e0cb0d8cf8f146e5f2349ec125"
+    },
+    {
+     "file": "ema.pkl",
+     "bytes": 1267169,
+     "sha256": "818f65729716119fdb34f2c905ebffbc0257fcdac9ffe1892d925aeeeda1500f"
+    },
+    {
+     "file": "frame.json",
+     "bytes": 84,
+     "sha256": "090d985a1ab7a9dd31131116baef645f2314a3b791ed22bc72e176c5a49b65cb"
+    },
+    {
+     "file": "state.pkl",
+     "bytes": 6007919,
+     "sha256": "76782bfff9cecacfd8d9bc60bf56c3647d3ba35699f86dd21216caaa212f28a9"
+    }
+   ]
+  },
+  {
+   "name": "state-sound-control-0",
+   "leg": 22,
+   "artifact": 18037706096,
+   "made": "2026-12-28T09:11:58Z",
+   "expires": "2027-01-18T09:11:57Z",
+   "zip_bytes": 5940227,
+   "run": 52230974942,
+   "files": [
+    {
+     "file": "artifact.json",
+     "bytes": 156,
+     "sha256": "acdd6e12b14e80a73754c29f1833f5e70fccd526d3a6c084547625cd7c2a7643"
+    },
+    {
+     "file": "ema.pkl",
+     "bytes": 1267172,
+     "sha256": "0309f81b408af78e52b4468dbf005190f30de9354d14cee425645fd2734600d9"
+    },
+    {
+     "file": "frame.json",
+     "bytes": 87,
+     "sha256": "9ebe9264af39cd5fc970b5ff017a861e277dd3e0e871f8e8f1efe2d9c37c15eb"
+    },
+    {
+     "file": "state.pkl",
+     "bytes": 6100648,
+     "sha256": "5e59ce16bcad10eb85c806cab9f6cd25ca3421f5b0128faedcd7c2bfb3df458c"
+    }
+   ]
+  },
+  {
+   "name": "state-sound-control-1",
+   "leg": 22,
+   "artifact": 18037236818,
+   "made": "2026-12-28T09:17:16Z",
+   "expires": "2027-01-18T09:17:16Z",
+   "zip_bytes": 5940072,
+   "run": 52231808076,
+   "files": [
+    {
+     "file": "artifact.json",
+     "bytes": 156,
+     "sha256": "2ae7c189b976778f8d3510814917cfab566d342dad529fab749d657d52656d9a"
+    },
+    {
+     "file": "ema.pkl",
+     "bytes": 1267172,
+     "sha256": "865813eaea3527f8a81a0c818c1866d4d80da116d2d285c3141619ef0873474e"
+    },
+    {
+     "file": "frame.json",
+     "bytes": 87,
+     "sha256": "4f3d43e78d2cb995ee740c6c117b0d081c726c3103851d1d5df98aa5d0c302de"
+    },
+    {
+     "file": "state.pkl",
+     "bytes": 6058898,
+     "sha256": "1b33a119bfa39ec13ce7438328c6bb7de657a974aec8ed37bc689c9ba562b5e7"
+    }
+   ]
+  },
+  {
+   "name": "state-sound-period-0",
+   "leg": 21,
+   "artifact": 18036217359,
+   "made": "2026-12-28T09:02:49Z",
+   "expires": "2027-01-18T09:02:48Z",
+   "zip_bytes": 5926274,
+   "run": 52229876491,
+   "files": [
+    {
+     "file": "artifact.json",
+     "bytes": 155,
+     "sha256": "4564ba3ff2e3de0c3ebd01dc7bdb5588652f8044f6dab386a86954127b7b0cfc"
+    },
+    {
+     "file": "ema.pkl",
+     "bytes": 1267171,
+     "sha256": "a1ae061b6dd79eb12c2d74d5235a077d1119c247c401cb69cae411025a8a41ff"
+    },
+    {
+     "file": "frame.json",
+     "bytes": 86,
+     "sha256": "c304a2f4918e86df6bdcef2197a12c3cd3395134e949605acfb57adb841a7d37"
+    },
+    {
+     "file": "state.pkl",
+     "bytes": 5979172,
+     "sha256": "edddf1e5aa985c67eb4a96047fec42ba80f88743c55319fbb8e40df5b8017942"
+    }
+   ]
+  },
+  {
+   "name": "state-sound-period-1",
+   "leg": 21,
+   "artifact": 18036727028,
+   "made": "2026-12-28T09:08:08Z",
+   "expires": "2027-01-18T09:08:06Z",
+   "zip_bytes": 5933977,
+   "run": 52230661690,
+   "files": [
+    {
+     "file": "artifact.json",
+     "bytes": 155,
+     "sha256": "32e9970b9e09a046cff50b8bdeb93ea23571d2a3bf6f852cce57b5135731e1f9"
+    },
+    {
+     "file": "ema.pkl",
+     "bytes": 1267171,
+     "sha256": "c8c2eb16e27d39f1ca24b3e5043f22894b5e95287661968c48b812a3a6c09a6f"
+    },
+    {
+     "file": "frame.json",
+     "bytes": 86,
+     "sha256": "e98cffa0a7924b9bfc3f18caab994d790b4bb8bdf7fd61000accc9d0b5e5b7c2"
+    },
+    {
+     "file": "state.pkl",
+     "bytes": 6071204,
+     "sha256": "f0340201736c3b3cac8bc9d44bb1204bba84effce55d16944be0b8dd8c2246c8"
+    }
+   ]
+  }
+ ]
+}
