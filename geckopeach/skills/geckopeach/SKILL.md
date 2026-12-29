@@ -2497,6 +2497,7 @@ One network, a small vector for each speaker (it moves biases and has its own so
 
 ## Other persons with the new voice (2026-12-29; record: `research/identity-20261229/README.md`)
 - `PEOPLE` in `new-voice.js`: `length`, `throat`, `larynx`, `reach`, `pitch`, `soft` (and `gain`, which only makes persons equally loud). Page: `snapshots/new-voice-people/`. A person is a name or an object: `score(text, { person: { length: 1.1 } })`.
+- **A person can have own times and an own melody** (`rhythm`; the woman, next section). `await voice.learn(person)` before `score()`.
 - **The networks never see the person.** They get the pitch and melody that they learned; the folds and the tube change after them. The tables of the pulses and the closing (`corners`) also get the learned period, else a high voice becomes a tense low one.
 - **The length of the tube makes most of the identity.** 8 % moves the likeness to am_michael by 0.15 to 0.2; pitch alone by 0.05. Nose, width of the whole tube, range of the melody, speed: almost nothing.
 - **Another body is another person than the teacher, but not than the present voice.** All voices of one set of networks have the same times, melody and movements. TitaNet still hears that (0.7 for the men; two real men have 0.3).
@@ -2504,4 +2505,16 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - **A female body does not make a woman.** Length 0.81, pitch 196 Hz and softer folds put F1 and F3 right, but F2 of the back and central vowels stays 10 to 29 % low, because the teacher's habit is in the movements. The speaker models put her only 0.02 to 0.06 nearer to women than to men. She needs networks that learned from a woman's speech (record, section 9).
 - Compare loudness before you judge persons: without `gain` the woman was 7.5 dB louder, and the limiter of the page then changes her sound.
 - Default unchanged? Render the 30 texts from the old commit and the new code, and compare sha256 of the samples. Then `compact-check.mjs`, because `geckospeach-core.js` is shared with man 3.
+- **The woman's F2 was no reason for a training:** the next section repairs most of it with one number.
 - One `?v=` tag stands in seven files (`new-voice.js`, `new-voice-core.js`, `index.html`, two pages, two tools). Change all of them together: with two tags the page loads two copies of a module.
+
+### Own melody and vowels of the woman (2026-12-29; record: `research/woman-20261229/README.md`)
+- **Data:** `data/new-voice-woman.json`, `.bin` = only the rhythm network g96heart (Kokoro af_heart), made by `tools/make-new-voice-data.py`. Another person: one more call of `rhythm()` and `save()` there, `rhythm: '<name>'` in `PEOPLE`.
+- **Move the melody to the pitch that the networks know, in the data file; `pitch` of the person moves the folds back.** Compare the ranges of the two teachers first (`scripts/ranges.py`): af_heart and am_michael have the same range in semitones (3.3 and 3.4), 10.0 semitones apart, so a shift is enough. With her real pitch as input F1, F3 and the loudness became worse.
+- **The rhythm files of `ci/rhythm` do not hold the register of their teacher:** the mean pitch and length were moved to those of the man of the page (`register` in the file). Undo it (`slower`, `higher`).
+- **slt and clb are no goal for a lively melody.** They read single sentences flatly (spread 1.9 semitones); af_heart has 3.3.
+- **The speaker models did not hear the new melody at all** (0.98 between the forms). They hear the body and the mouth. Use `scripts/times.py` for a melody.
+- **F2 of the back vowels:** the body of the tongue (`bodyDeg`) moves it; lips, place of the tongue and bends do almost nothing. `back` 0.3 brought the error from 14.6 to 8.2 %. Change one number of the mouth at a time in the vowels before you choose a cause: my first two ideas were wrong. Too many rules made ER lose its R (look at F3).
+- Beside K, G and NG such a rule must stay inside the vowel, because these consonants use the same part of the tongue.
+- **Creak:** af_heart creaks at the end of sentences, and Praat finds no pitch there. For a teacher of Kokoro use the pitch that Kokoro planned (`heart.py` keeps it).
+- `measure.py` takes 16 kHz or a multiple of it. A file of 24 kHz (Kokoro) gives wrong pitch and formants without a warning.

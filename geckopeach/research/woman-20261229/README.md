@@ -141,7 +141,7 @@ AH and ER are still 7 to 15 % low.
 **Forecast against result:** spread 3.1 (forecast 2.6: af_heart is livelier than I thought). F2: 14.6 and 8.2 (forecast 14 and 8). Likeness: forecast +0.02, result 0. Wrong words: forecast 2 more, result 0, and 3 more / 1 fewer.
 
 **The three known faults, honest state:**
-1. F2 of the back vowels: 10 to 29 % too low before, now 1 to 15 %. Repaired by a rule, not learned.
+1. F2 of the back and central vowels: 10 to 29 % too low before; now 3 to 15 % too low, and UH 8 % too high. Improved by a rule, not learned.
 2. The melody: now a (synthetic) woman's. But its spread did not become smaller. The 1.9 semitones of slt and clb come from people who read single sentences flatly for a database (I); af_heart has 3.3. A wide melody was not the fault.
 3. The colour: half repaired.
 
@@ -154,3 +154,52 @@ What did not change: how the mouth moves and how loud each part is. This is his.
 - **First sound of the woman:** 60 to 74 ms with the text there for 1.5 s, 173 to 274 ms at once after a new text. The present voice: 62 to 78 and 228 to 275 ms. Other programs used the machine; in one of two runs one press of the present voice took 313 ms (limit 300).
 - The other persons: 180 sha256 sums equal against bfc053aa0 (present, lower, higher, and the woman of the identity record as an object; `scripts/same.mjs`).
 - Work for 1 s of sound: audio thread 223 ms (present 243, before this work 252; the differences are noise of the machine), networks 142 ms.
+
+## 10. Plan: the full training of the woman (nothing started; the owner must first hear `melody` and `vowels`)
+**Teacher.** Kokoro-82M, weights Apache 2.0. Grades of its author (VOICES.md, R):
+
+| voice | grade | training speech | labels that we have (times, pitch; 53,116 sentences, 44 h with pauses) |
+|---|---|---|---|
+| **af_heart** | **A** (highest) | not given | yes |
+| af_bella | A- | 10 to 100 h | yes |
+| af_nicole (whispers, I) | B- | 10 to 100 h | no |
+| bf_emma (British) | B- | 10 to 100 h | yes |
+
+Choice: af_heart, because her rhythm network exists. The model card does not say who she is.
+
+**Networks**
+| | what | start |
+|---|---|---|
+| 1 | times and melody | done (g96heart) |
+| 2 | picture of the sound (T) | T of am_michael, `nets/tmove-14h.npz` |
+| 3 | mouth ("hear"), with pulse curves, breath and microphone colour | `nets/hear2-48min.pkl`, tube `length` 0.8125 |
+
+**Time.** From measured runs of am_michael; for her it is I.
+| | small try on this machine | free runners |
+|---|---|---|
+| speech of the teacher | 24 min of speech: 15 min | 14 h: 6 runners, 31 min each |
+| T | 15 min | 1 runner, 35 min |
+| mouth | 25 min | 2 seeds, 70 min each |
+| measures, clips | 20 min | 20 min |
+| together | **about 75 min** (2 h if the machine is busy) | **about 6.5 runner hours, 2.5 h on the clock** |
+
+**First step: the small try, mouth only** (her own sound as the picture, 24 min of speech). It shows if a woman's tube can make her voice, before anybody makes 14 h of speech.
+
+**Measures and limits** (distance to af_heart in dB, 15 listening texts; his values in brackets)
+| | go on | stop |
+|---|---|---|
+| small try, picture of her own sound (his 1.28) | 1.6 or less, all values finite | over 2.2 |
+| full, from text, pulses by rule (his 2.14) | 2.4 or less | over 3.0 |
+| F2 against slt and clb, without `back` | 9 % or less | over 13 % |
+| likeness, women less men (af_heart 0.14, 0.10, 0.05) | 0.08, 0.06, 0.03 | not over today's |
+| wrong words of 430 | today's + 4 | today's + 13 |
+| the owner's ear | better than `vowels` | |
+
+**What can fail**
+- *Values not finite:* the first try with a woman's tube (slt) failed so, with an old program of the tube. Test 20 steps first.
+- *The training tube has no `throat` and no `larynx`.* Add them there, or train with `length` only.
+- *Few harmonics:* at 195 Hz they are far apart, so the picture shows the pitch and not the formants.
+- *Pulse times* come from the sound; an error of 0.25 ms is two times as large in her period.
+- *She becomes af_heart.* Then change her body a little. The owner must agree to a voice near af_heart.
+- *The page:* her networks are 2 MB more (1.7 MB with gzip). Load them only for her.
+- *A good number and a bad voice.* The owner listens after the small try.
