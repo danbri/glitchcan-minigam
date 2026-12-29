@@ -96,5 +96,30 @@ The error still falls with more speech (I): the training sentences are much bett
 - `chain0`: Kokoro still gives the times, the pitch and the level of the vowels. **`own0`: no Kokoro in the path. This is the first real text to speech of this road.**
 - On the 20 sentences for the choice the chain has 2.33 +-0.11 dB. Forecast 3.0.
 - **Not good: words.** `chain0` is 2.0 and 1.5 points worse than man 3; the limit is 1 point. Three of the wrong words are in one text (t1). 202 words are few: one wrong word is 0.5 points.
-- The control "direct" (same speech, no picture) is not measured yet. Without it nobody can say that T is necessary.
+- **Control "direct0"** (the network of today without a picture, the same 24 minutes of Kokoro, the same 943 steps): **3.05 dB on the 20 sentences for the choice (chain 2.33), 3.12 dB on the listening texts (chain 2.45)**; wrong words 3 / 4. So the chain is 0.7 dB better; the limit was 0.2. Not fully equal: `hear1` started from hear-90, which had 23 more minutes of training, and T had its own 14 minutes. Clips `chain/clips/<text>-direct0.mp3`.
+- A cost for the local movement of the picture (`--move 0.25`, 9 minutes): movement 0.96 in place of 0.90, error 4.27 against 4.24 dB, chain 2.25 +-0.09 against 2.33 +-0.11 dB. The difference is inside the error. No clips.
 - **Clips: `chain/clips/<text>-own0.mp3`, `-chain0.mp3`, `-man3own.mp3`.** Rough: 24 minutes of speech for each network.
+
+## 8. The long training on GitHub (prepared, NOT started)
+Written 07:55 UTC, before the results of section 7 and before any long run. The coordinator or the owner starts it; this branch starts no long run.
+Frame: `../../ci` (`geckospeach-practice`). The new kind is `text`: `../../ci/text.sh`. The jobs are in `ci-jobs.patch` (only `jobs.json`; tested with `git apply --check` and with `lib.mjs` on the branch of 07:20 UTC). All jobs have `hand: true`: nothing starts by itself.
+
+To put it on `wip/geckospeach-ci`:
+
+    git checkout wip/geckospeach-ci && git fetch origin
+    git checkout origin/wip/geckospeach-text -- geckopeach/ci/text.sh geckopeach/research/text-20261229
+    git apply geckopeach/research/text-20261229/ci-jobs.patch && node geckopeach/ci/rule-test.mjs
+
+To start one job (order below):
+
+    gh api -X POST repos/danbri/glitchcan-minigam/actions/workflows/geckospeach-practice.yml/dispatches -f ref=master -f 'inputs[job]=text/pics_1of6-0'
+
+| order | jobs | runner hours | what | measure, go on | stop |
+|---|---|---|---|---|---|
+| 1 | `text/pics_1of6-0` ... `pics_6of6-0` | 6 x 0.6 | about 20 hours of Kokoro as pictures (about 150 MB on `ml/geckospeach-labels`) | hours of speech; nothing left out | - |
+| 2 | `text/t-0`, `t-1` (after 1) | 2 x 4 | network T | error 3.7 dB or less and movement 0.90 or more (`dev_error_dB`, `dev_movement`) | over 4.24 dB (24 minutes of speech gave that): more speech does not help |
+| 2 | `text/hear-0`, `hear-1`, `direct-0`, `direct-1` (at any time) | 4 x 4 | the person `michael`, with the picture and without | `dev_level` | `direct` not more than 0.2 dB behind `chain`: drop T |
+| 3 | `text/chain-0`, `chain-1` (after 2) | 2 x 2 x 4 | the engine also hears pictures of T, for sentences that T never learned | `dev_level` 1.9 dB or less in both after part 2: blind test by the owner | rule `textchain` in `jobs.json`: both over 2.45 dB after part 1, or both over 2.3 after part 2 |
+
+Sum about 44 runner hours, free. With 12 runners at one time about 13 hours on the clock (I).
+**Before order 3 the owner must have heard `hear1`.** If he hears a robot there, the engine is the limit and the long training does not help.
