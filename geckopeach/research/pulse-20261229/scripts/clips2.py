@@ -1,5 +1,5 @@
 """The 15 listening texts before and after the repair: the same cut, the same times, one loudness (-23 LUFS), 16 kHz.   python3 clips2.py <out folder> [seed]
-own2 / own3: text to speech, no Kokoro in the path; chain2 / chain3: Kokoro's times and pitch, pulses by rule (chain without the slow change of the period: the pitch of Kokoro has its own). kokoro: the teacher.
+own2 / own3 / own3breath (only the breath and the corner) / own3pulse (only the changes from pulse to pulse): text to speech, no Kokoro in the path; chain2 / chain3: Kokoro's times and pitch, pulses by rule (chain without the slow change of the period: the pitch of Kokoro has its own). kokoro: the teacher.
 Writes <out>/clips/<text>-<name>.mp3, <out>/wav/<name>-<text>.wav (for words.py and regular.py), numbers.json"""
 import json, re, subprocess
 from say import *
@@ -19,5 +19,8 @@ if __name__ == '__main__':
     out = sys.argv[1]; seed = int(sys.argv[2]) if len(sys.argv) > 2 else 1; V = Voice(); O = {}
     for s, a, b, r in (('own', 'own2', 'own3', RULE), ('listen', 'chain2', 'chain3', {k: v for k, v in RULE.items() if k != 'wan'})):
         Y0 = voice(V, s, 'rule'); c = cuts(Y0); Y1 = voice(V, s, 'rule', r, seed=seed); O[a], O[b] = dict(loudness=put(out, a, Y0, c)), dict(loudness=put(out, b, Y1, c))
+        if s == 'own':
+            P_ = ('per', 'amp', 'weak', 'most', 'wan')
+            for n, q in (('own3breath', {k: v for k, v in r.items() if k not in P_}), ('own3pulse', {k: v for k, v in r.items() if k in P_ + ('loud',)})): O[n] = dict(loudness=put(out, n, voice(V, s, 'rule', q, seed=seed), c))
         if s == 'listen': O['kokoro'] = dict(loudness=put(out, 'kokoro', {i: d['x'] for i, d in data(s, 'rec')[0].items()}, c)); [O[n].update(table(n, judge(s, Y))) for n, Y in ((a, Y0), (b, Y1))]
     json.dump(O, open(out + '/numbers.json', 'w'), indent=1)
