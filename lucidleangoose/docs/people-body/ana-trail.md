@@ -91,3 +91,10 @@ to staying in the lane, avoiding falls and recovering. Compare the actual
 measurements in the reports. The search cost adds penalties to the diagnostic
 loss column. Use `GAIT=sprint target/release/trail3 long POLICY FIRST COUNT`
 to repeat the longest interval. The linked studio uses the original duration.
+
+[Follow-up run 52474561111](https://github.com/danbri/glitchcan-minigam/actions/runs/52474561111)
+started from the published sprint weights. Check the eight policy files and
+their paired confirmation and long tables on ml/results before promoting any.
+Source a22208b8 is the isolated Pages build. The rebuild after extending the
+trainer matched that build on all link values and trail stats sampled every
+8 ticks for 11 seconds on courses 38 and 3000021 in both drills.
