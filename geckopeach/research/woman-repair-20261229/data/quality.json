@@ -9,5 +9,16 @@
   "finite": true,
   "utmos22": 4.49,
   "utmos_se": 0.0
+ },
+ "body": {
+  "texts": 60,
+  "harmonics": 11.4,
+  "jitter": 0.94,
+  "steps": 8,
+  "clicks": 0,
+  "largest": 1.57,
+  "finite": true,
+  "utmos22": 3.47,
+  "utmos_se": 0.03
  }
 }

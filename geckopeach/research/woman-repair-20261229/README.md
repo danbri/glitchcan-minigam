@@ -96,3 +96,6 @@ The likeness did not change with the filters (TitaNet 0.33 -> 0.35, the others 0
 ## 7. First test, 30 new texts (`scripts/new-texts.json`): the first choice misses the size
 Chosen on the dev sentences, pushed (33bcc4391) and then measured one time (M): TitaNet 0.33 (0.32 to 0.34), colour 1.4 dB, S -11.8, SH -8.6, wrong words 5 / 6 of 307 (`body` 4 / 5, af_heart 3 / 3). **But the mean of the ratios was 1.077, limit 1.07** (`body` there: 1.083), because F1 was 21 % high: the closed vowels were too open. So this form did not keep the limits, and it is not the result.
 I looked for the cause on the dev sentences (reach and throat, point 4 above) and made a second choice. **These 30 texts are now used. The second choice gets 30 other new texts, `scripts/new-texts-2.json`, written and pushed before its first number. The limits stay as in section 4.** Two tests are two chances; the reader must know this.
+
+## 8. Second test, 30 other new texts (`scripts/new-texts-2.json`): one limit is missed
+M, one time, the form frozen in commit 556d18438. Wrong words, small.en: `repaired` 7 of 262, `body` 2, af_heart 2. **The limit was "not more than 4 over `body`"; it is 5 over. So the repaired form does not keep all limits.** Parakeet: 3 against 2. The other numbers follow below.
