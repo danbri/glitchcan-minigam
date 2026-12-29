@@ -42,11 +42,45 @@ export function tissueSetup(file, matrices, tissue = TISSUE) {
   const tables = tissueTables({ node: a.node, bone: Uint8Array.from(a.bone, (b) => index[b]), share: a.share, hold: Float32Array.from(a.firm, (h) => h * tissue.hold), way: a.way ? Float32Array.from(a.way, (v, i) => (i % 4 === 3 ? v * tissue.hold : v)) : new Float32Array(4 * n), tet: Uint32Array.from(a.tet), stuff, skin: Uint32Array.from(a.skin ?? []), limb: limbs(file), matrices, muscles: 2 * volume.groups.length })
   return { tables, index, values: { slack: tissue.passive, press: tissue.press, beat: [2 * Math.PI * tissue.wobble.hz, tissue.wobble.decay / 2, tissue.wobble.most] } }
 }
+/** Rest-position sums and counts, shared by both settling implementations. */
+export function tissueCentres({ a }, matrices, index) {
+  const middle = new Float32Array(4 * matrices)
+  for (let i = 0; i < a.node.length / 3; i++) if (a.hold[i] < 65534) {
+    const o = 4 * index[a.hold[i]]
+    for (let k = 0; k < 3; k++) middle[o + k] += a.node[3 * i + k]
+    middle[o + 3]++
+  }
+  return middle
+}
+
+/** Rest pivot and parent frame for the tissue-bearing parts of the rig.
+ * Interpolate local turns, preserving the shared joint along the arc.
+ * For the axial fields without a joint, use the centre of attachment. */
+export function tissueChain(file, matrices, index, joints) {
+  const chain = tissueCentres(file, matrices, index)
+  for (let i = 0; i < chain.length; i += 4) {
+    for (let k = 0; k < 3; k++) chain[i+k] /= Math.max(1,chain[i+3])
+    chain[i+3] = 0
+  }
+  const joint = (b, parent, pivot = b) => chain.set([...joints[pivot], parent], 4*b)
+  joint(1,0)
+  for (const side of [0,1]) {
+    const arm=boneIndex('humerus',side), leg=boneIndex('femur',side)
+    joint(arm,1)
+    for (const bone of ['ulna','radius']) joint(boneIndex(bone,side),arm,arm+1)
+    for (const bone of ['clavicle','scapula']) chain[4*boneIndex(bone,side)+3]=1
+    joint(leg,0)
+    joint(leg+1,leg)
+    joint(leg+2,leg+1)
+    joint(boneIndex('patella',side),leg,leg+1)
+  }
+  return chain
+}
+
 /** solver: makes the solver from tables and values; tissueReference, or that of tissue-gpu.js. */
 export function createTissue({ file, matrices, tissue = TISSUE, solver = tissueReference, setup = tissueSetup(file, matrices, tissue) }) {
   const { a, volume } = file, n = a.node.length / 3, { tables, index, values } = setup, x = solver(tables, values), none = new Float32Array(tables.muscles)
-  // Middle of the places that each bone holds, for start().
-  const middle = new Float32Array(4 * matrices); for (let i = 0; i < n; i++) if (a.hold[i] < 65534) { const o = 4 * index[a.hold[i]]; for (let k = 0; k < 3; k++) middle[o + k] += a.node[3 * i + k]; middle[o + 3]++ }
+  const middle = tissueCentres(file, matrices, index)
   const unit = (palette, to) => { const k = 1 / Math.hypot(palette[0], palette[4], palette[8]); for (let i = 0; i < to.length; i++) to[i] = palette[i] * k; return to }
   return {
     nodes: n, tets: tables.T, solver: x, index, groups: volume.groups,

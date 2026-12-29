@@ -67,6 +67,20 @@ For the inner volume, 30% recruitment versus passive tissue produced 5.35 mm RMS
 
 The live solver now feeds its displacement buffer directly into `src/engine/characters/tissue-lattice.js`. The CPU finds a tetrahedron for each corner once, using the limb-aware rest binding. WebGPU transforms the nodes, interpolates the current deformation, rotates the offset of points outside the volume, blends in the shoulder correction and adds breathing. The muscle field still goes through the existing skin join and inverted-cell checks. Organs use their own bindings on that same volume.
 
+### Initialising a moving volume
+
+Each actor takes a private snapshot of the 168 reference-scale frames on the device. For the inner volume only, `tissue-start-gpu.js` removes the pelvis transform and interpolates local rotations about the rest joints. It composes those transforms through each limb, carrying the knee with the thigh and the ankle with the shin. The vertebrae and shoulder girdle still use approximate attachment centres. The last pass carries the nodes and their pose history back into the original world frame and clears settling velocities. This process never writes a mechanical link. The older `createTissue().starting()` is an offline comparison using independent bone centres.
+
+Each startup uses 60 settling steps in eight submissions. With 168 frames of 48 bytes each, this removes 483,840 bytes of target matrices from host writes per start. The host supplies a 16-byte interval per batch, solver settings and the rest chain at setup. Solves still require GPU buffer copies. The last snapshot may be behind the live pose if the actor moves rapidly over the eight updates.
+
+**Stress tests in Chromium SwiftShader.** The earlier independent interpolation pulled a constrained node 392 mm off target in the deep bend. With the joint chain, the largest distances from moving targets among held nodes at handoff were 12.92 mm in the deep bend and 9.19 mm in a 150° arm raise. Remaining volumes were 97.64% and 99.76%. These are prescribed poses of the installed volume, distinct from the staged volume below.
+
+`scripts/tissue-gpu-check.mjs --start` checks all 60 samples of each trajectory against independently posed limb joint centres. It also replays identical target matrices through the normal solver, one submission per step. The largest joint-centre and replay errors both rounded to 0.00 mm at 0.01 mm precision. The test interrupts a previous run, changes the live pose after the snapshot, checks the restored world history and then translates the body 3 mm. No cell was inverted at the measured frames and no initial guess was refused. With a separate interpolation of the entire rig, individual contact points can still differ by centimetres. The replay comparison isolates batching.
+
+A prior cell volume fraction near 0.024 could round below that threshold on a rigid change of coordinates, causing rejection even for a translation. The predictor now uses the lower of this threshold and 99.9% of the previous fraction, alongside the other compression tests. This applies to the CPU reference and the shader. The smallest displayed cell after the live step was 1.58% of rest in the bend and 2.38% in the raise. These are severe local distortions despite positive signed volumes. The predictor test does not impose a hard bound on the displayed cells after the elastic and swing passes.
+
+The surface solver uses the controller restart counter to reset its history, including a restart while paused. Speed is no longer used to detect a restart. A long frame limits the elastic integration to 50 ms but keeps the actual elapsed simulation time in the velocity estimate. The standalone surface check covers a 90 ms moving frame after a paused reset.
+
 The internal solver warms from the current pose over eight moving updates. It uses the bone transforms alone for the binding until ready. Pausing and changing views at the same tick preserves the state. Moving with the internal view hidden invalidates that state so reopening cannot apply old offsets to a new pose. A non-finite displacement or component of at least 40 cm suppresses the entire displacement field for that actor until the data is valid again.
 
 ### One layer rig per actor
@@ -118,13 +132,14 @@ The original corner upload was 490,496 bytes and the original readback was 79,44
 
 In Chromium SwiftShader, `scripts/tissue-gpu-check.mjs --lattice` checks actors at 1.06 and 0.93 of reference size. It snapshots the reusable test rig separately for each pose. The maximum component error against CPU binding of the same GPU displacements was 0.477 µm over 24,172 bilateral muscle corners per actor. Each unilateral raise must engage the corresponding correction, leave the opposite side alone, and release on return to rest. The check also covers a twisted trunk, breathing, cold start, a bad displacement and recovery, paused projection, and consecutive whole-body transforms of just one actor. This measures transfer accuracy separately from the solver discrepancies above.
 
-The host still reads the display report and reconstructs a parallel reference pose for fitting, culling, inspection and volume warmup. Face and hair inputs also involve the CPU. The surface and internal solvers are distinct and neither returns forces to the articulated model. The physical mass of the tissue is already included in the links. Before adding reaction impulses, split the mass budget and verify linear and angular momentum.
+The host still reads the display report and reconstructs a parallel reference pose for fitting, culling and inspection. Face and hair inputs also involve the CPU. The surface and internal solvers are distinct and neither returns forces to the articulated model. The physical mass of the tissue is already included in the links. Before adding reaction impulses, split the mass budget and verify linear and angular momentum.
 
 ```sh
 node --test --test-isolation=none tests/tissue-drive.test.js tests/tissue.test.js tests/soft-body.test.js
 node scripts/ana-motor-webgpu.mjs --tissue
 node scripts/ana-figure-webgpu.mjs --live
 node scripts/layer-rig-gpu-check.mjs --motion
+node scripts/tissue-gpu-check.mjs --start
 node scripts/tissue-gpu-check.mjs --lattice
 node scripts/tissue-gpu-check.mjs
 node scripts/swing-gpu-check.mjs

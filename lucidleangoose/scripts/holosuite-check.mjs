@@ -12,7 +12,10 @@ const browser=await chromium.launch({
 })
 try{
   const parts=process.argv.includes('--parts')
-  const page=await browser.newPage(parts ? {viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'} : {viewport:{width:1440,height:946}})
+  // Keep the phone layout and all simulation steps when testing the
+  // compute dispatches with a smaller framebuffer on a software adapter.
+  const low=process.argv.includes('--small-buffer') && process.argv.includes('--tissue')
+  const page=await browser.newPage(low ? {viewport:{width:390,height:710},hasTouch:true,deviceScaleFactor:.25} : parts ? {viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'} : {viewport:{width:1440,height:946}})
   page.setDefaultTimeout(540000)
   const errors=[]
   await page.route('**/*',r=>{
@@ -39,9 +42,10 @@ try{
   if(tissue||dressed) {
     await page.setViewportSize({width:390,height:710})
     await page.addInitScript(()=>{
-      const counts=window.tissueCounts={solves:0,lattice:0,copies:0,glides:0,boneWrites:0,bytes:0,rigs:0,placements:0,primary:0,hostFigure:0,surfaces:0,hostSurface:0,joins:0,skinCopies:0,extraPoses:0}
+      const counts=window.tissueCounts={settling:0,targets:0,snapshots:0,solves:0,lattice:0,copies:0,glides:0,boneWrites:0,bytes:0,rigs:0,placements:0,primary:0,hostFigure:0,surfaces:0,hostSurface:0,joins:0,skinCopies:0,extraPoses:0}
       const set=GPUComputePassEncoder.prototype.setPipeline
       GPUComputePassEncoder.prototype.setPipeline=function(pipeline){
+        if(pipeline.label==='Tissue · prepare poses')counts.settling++
         if(pipeline.label==='Tissue · back glide')counts.glides++
         if(pipeline.label==='Anatomy · primary figure')counts.primary++
         if(pipeline.label==='Anatomy · SDF surface finish')counts.surfaces++
@@ -68,6 +72,8 @@ try{
       proto.copyBufferToBuffer=function(...args) {
         if(args[0]?.label==='Anatomy · SDF surface pose' && args[2]?.label==='Join · form')counts.joins++
         if(args[0]?.label==='Anatomy · SDF surface pose' && args[2]?.label==='Ana · suit, shapes')counts.skinCopies++
+        if(args[0]?.label==='Tissue · settling frames')counts.targets++
+        if(args[2]?.label==='Tissue · initial frame')counts.snapshots++
         if(args[0]?.label==='Tissue · state')counts.copies++
         return copy.apply(this,args)
       }
@@ -97,15 +103,7 @@ try{
   else if(skin)await checkSkin()
   else await checkStudio()
 
-  async function checkParts(){
-    const wait=async (spread,assembly='Assembly')=>{
-      await page.waitForFunction(([spread,assembly])=>{
-        const d=document.querySelector('#stage').dataset
-        return (d.assembly===assembly && +d.spread===spread) || document.querySelector('#live').textContent==='Offline'
-      },[spread,assembly])
-      assert.deepEqual(errors,[])
-    }
-    await wait(100)
+  async function checkStage(){
     const overlaps=await page.evaluate(()=>{
       const stage=document.querySelector('#stage').getBoundingClientRect()
       return [...document.querySelectorAll('#panel,.hud,footer,nav,header,#parts')].filter(el=>{
@@ -115,6 +113,18 @@ try{
       }).map(el=>el.id||el.tagName)
     })
     assert.deepEqual(overlaps,[],'Phone controls cover the canvas')
+  }
+
+  async function checkParts(){
+    const wait=async (spread,assembly='Assembly')=>{
+      await page.waitForFunction(([spread,assembly])=>{
+        const d=document.querySelector('#stage').dataset
+        return (d.assembly===assembly && +d.spread===spread) || document.querySelector('#live').textContent==='Offline'
+      },[spread,assembly])
+      assert.deepEqual(errors,[])
+    }
+    await wait(100)
+    await checkStage()
     const frozen=await tick()
     await shot('separated')
     const slider=page.locator('[data-key=spread]')
@@ -162,7 +172,9 @@ try{
 
   async function checkTissue(){
     const counts=()=>page.evaluate(()=>window.tissueCounts)
-    console.log('Muscles loaded',await counts())
+    const seed=await counts()
+    console.log('Muscles loaded',seed)
+    await checkStage()
     for(let i=0;i<10;i++){
       const before=await counts()
       await step()
@@ -185,9 +197,14 @@ try{
     const live=await counts()
     assert.ok(live.solves>60 && live.lattice>=30)
     assert.equal(live.copies,0)
+    assert.equal(live.settling,8)
+    assert.equal(live.targets,60)
+    assert.equal(live.snapshots,1)
+    assert.equal(live.boneWrites,seed.boneWrites,'CPU sent solver poses during settling')
     await click('tab','Anatomy')
     await click('layer','Organs')
     await page.waitForFunction(()=>document.querySelector('#stage').dataset.layer==='Organs')
+    await checkStage()
     const frozen=await counts()
     assert.equal(frozen.solves,live.solves)
     assert.ok(frozen.lattice>live.lattice)
@@ -197,6 +214,16 @@ try{
     assert.equal(resumed.copies,0)
     assert.deepEqual(errors,[])
     console.log('Organs resumed',resumed)
+    await click('restart')
+    await page.waitForFunction(()=>parseInt(document.querySelector('#tick').textContent)===0)
+    assert.equal((await counts()).solves,resumed.solves,'Paused restart advanced the solver')
+    await step()
+    const next=await counts()
+    assert.equal(next.snapshots,resumed.snapshots+1)
+    assert.equal(next.targets,resumed.targets+8)
+    assert.equal(next.boneWrites,seed.boneWrites)
+    assert.deepEqual(errors,[])
+    console.log('Restarted',next)
   }
 
   async function checkSkin(){

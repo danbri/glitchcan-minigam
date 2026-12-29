@@ -43,9 +43,10 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
   const things = heldThings(host.device, host.format, light, host.make, SAMPLES)
   const ring = await beatRing(host.device, host.format, light, host.make, SAMPLES)
   const breath = breathClock()
+  let lastRevision
   let passed = 0, air = 0, held = null, view = [4, 4], field = null, inner = null, flesh = null, nodes = null, ring2 = null, ready = {}, painted = null, skinTable = null
   // The soft body loads beside the first pictures; until it is there she moves without it.
-  let soft = null; const softly = HAS_TISSUE ? createSoftBody(host, { calm, drive, palette }).then(async (s) => { await person.soften(s); return (soft = s) }).catch((e) => { console.warn(e); return null }) : Promise.resolve(null)
+  let soft = null; const softly = HAS_TISSUE ? createSoftBody(host, { calm, drive, palette, size: who.len }).then(async (s) => { await person.soften(s); return (soft = s) }).catch((e) => { console.warn(e); return null }) : Promise.resolve(null)
   const plan = (list) => planOf(list, { bones: !!inner, muscles: !!flesh })
   // The viewer can draw the eyes' attention. The head and torso always
   // use the solver frames, including in the articulated hand study.
@@ -108,7 +109,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
         flesh?.explode(amount)
       },
       /** Load the muscles, tendons and fascia below the head; they need the bones. */
-      async muscles(what) { flesh ??= await (await import('./body-bones.js')).createBodyMuscles({ ...host, light }, { ...what, breath: inner?.breath, drive, palette }) },
+      async muscles(what) { flesh ??= await (await import('./body-bones.js')).createBodyMuscles({ ...host, light }, { ...what, breath: inner?.breath, drive, palette, joints: now.rest }) },
       get bodyMuscles() { return flesh },
       /** The soft body, when it is loaded: { stats } (soft-body.js); softly: a promise of it. */
       get soft() { return soft }, softly,
@@ -194,8 +195,12 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       if (committed || inside || soft || person.shows.field) palette.update(person.matrices, now.rest, inside ? inner.breath.ribs : null, air, committed)
       if (inside) inner.update(nodes.closedHands, nodes.on.shoes > 0, air)
       if (physical > 0 || !now.physicsTick) drive.update()
-      soft?.update(person.matrices, physical)
-      if (!now.physicsTick || (!inside && physical > 0)) flesh?.tissue?.reset()
+      // A restart can be followed by several solves before we draw. A
+      // displacement threshold would miss some resets and erase real impacts.
+      const restarted = lastRevision !== now.revision
+      lastRevision = now.revision
+      soft?.update(physical, restarted)
+      if (restarted || (!inside && physical > 0)) flesh?.tissue?.reset()
       if (inside) flesh?.update(physical, person.matrices, air, nodes.on, committed && surface)
       if (committed) surface.update(air, presentShapes(), surfaceBinding)
       if (now.beat) (nodes ? ring2 : ring).update([0, 0], now.beat)

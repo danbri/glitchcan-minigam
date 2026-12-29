@@ -7,6 +7,7 @@ import { readHeadSdf } from '../src/engine/characters/skin-shell.js'
 import { COUNT } from '../src/engine/characters/layer-rig.js'
 import { workOf } from '../src/engine/ana/tissue-drive.js'
 import { createTissue } from '../src/engine/characters/tissue.js'
+import { tissueReference, tissueTables } from '../src/engine/characters/tissue-solve.js'
 import { lateTrust, tissueCarrier } from '../src/engine/characters/tissue-bind.js'
 const at = (f) => new URL('../public/characters/' + f, import.meta.url), have = existsSync(at('ana-tissue.bin'))
 const read = () => { const b = readFileSync(at('ana-tissue.bin')); return readHeadSdf(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) }
@@ -62,4 +63,31 @@ test('a late shape of the tissue fades out, and comes back slowly', () => {
 test('the muscles of the trunk do not hang on the arm below the armpit', { skip: !existsSync(at('ana-body-muscles.bin')) && 'no muscles in this branch' }, async () => {
   const b = readFileSync(at('ana-body-muscles.bin')), { a, muscles } = await readHeadSdf(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), { boneIndex } = await import('../src/engine/characters/layer-rig.js'), arm = [0, 1].map((s) => boneIndex('humerus', s))
   for (const g of muscles.groups) if (['broad back', 'abdomen', 'chest', 'upper back', 'sinew trunk'].includes(g.name)) for (let q = 8 * g.first; q < 8 * (g.first + g.count); q++) { const i = a.cell[q]; if (a.corner[3 * i + 1] < 1.15) for (let k = 0; k < 4; k++) assert.ok(!arm.includes(a.bone[8 * i + k]) || a.share[4 * i + k] < 3, g.name + ' ' + i) }
+})
+
+test('a compressed cell can translate as a whole while further collapse is refused', () => {
+  // Put a cell just below the 2.4% predictor floor, as can happen on
+  // changing reference frames at a compressed shoulder. No elastic rounds
+  // here, to isolate the initial guess from the subsequent force solve.
+  const tables = tissueTables({
+    node: new Float32Array([0,0,0, 1,0,0, 0,1,0, 0,0,1]),
+    tet: new Uint32Array([0,1,2,3]), stuff: new Float32Array([1,1,0,0,1,0,0,0,0]),
+    bone: new Uint8Array(16), share: Float32Array.from({length:16}, (_,i) => +(i%4===0)),
+    hold: new Float32Array(4).fill(1), way: new Float32Array(16),
+    skin: new Uint32Array(), limb: new Uint8Array(4), matrices: 2, muscles: 0,
+  })
+  tables.bone[12]=1
+  const body=tissueReference(tables,{slack:0,press:0,beat:[60,30,0]})
+  const k=Math.cbrt(.023999)
+  const pose=new Float32Array([k,0,0,0, 0,k,0,0, 0,0,k,0])
+  body.turn(pose)
+  const move=new Float32Array([...pose,...pose])
+  move[3]=move[15]=.003
+  body.step(1/60,move,0)
+  assert.equal(body.passes,1)
+  assert.ok(Math.abs(body.show[0]-.003)<1e-7)
+  move[23]=-2*k
+  body.step(1/60,move,0)
+  assert.ok(body.passes>1)
+  assert.ok(body.check().least>.0239)
 })

@@ -116,6 +116,7 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
     awake(on) { if (!on) owed = 0 },
     push(amount, [x,z]) { const l = Math.hypot(x,z) || 1; shove = [amount*x/l,amount*z/l] },
     get gpu() { return !fault },
+    get revision() { return revision },
     get physicsTick() { return w.motor_read(0,0) },
     get name() { return name },
     get fallen() { return !!sample()[1] },
