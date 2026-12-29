@@ -1,4 +1,4 @@
-# The woman gets her own sound picture (started 29 December 2026, 17:05 UTC)
+# The woman gets her own sound picture (started 29 December 2026, 17:00 UTC)
 
 Branch `wip/geckospeach-woman2`, from `wip/geckospeach-woman` (f75c32abc). M measured, R read, I inferred, N not tested. **No person has judged these voices. Computer scores do not prove a good voice.**
 
@@ -54,4 +54,4 @@ My forecast for the ear (I): `picture` sounds clearly more like a woman than `vo
 
 ## 5. Clips
 `clips/<text>-<form>.mp3`; text = k1 to k6, t1, t6, p1; form = section 3; `folds` = `breath`; -23 LUFS before the mp3 coder. `vowels` is byte for byte the clip of `../woman-20261229/clips/`.
-**First clips: `picture` beside `vowels`, commit CLIPCOMMIT** (branch `wip/geckospeach-woman2`). This is text to speech: no sound, label or weight of Kokoro is in the path. `picture` is only to decide: it is too near to the real reader clb (section 7).
+**First clips: `picture` beside `vowels`, commit b9ac68208** (branch `wip/geckospeach-woman2`). This is text to speech: no sound, label or weight of Kokoro is in the path. `picture` is only to decide: it is too near to the real reader clb (section 7).
