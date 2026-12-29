@@ -93,7 +93,11 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32){
  let supported=load(1-u32(out[145]))>.1*mass*9.81;
  if(phase==0 && (slipping || (go && supported && t>=max(.6,out[144])))){
    n=u32(out[145]);
-   if(slipping){n=select(1u,0u,capture.y>mid.y);}
+   if(slipping){
+     let lateral=abs(outside.y)>abs(outside.x);
+     let free=select(1u,0u,load(0)<load(1));
+     n=select(free,select(1u,0u,outside.y>0.),lateral);
+   }
    phase=1;clock=0.;out[142]=f32(n);out[145]=f32(1-n);
    out[144]=t+max(.75,mix(walk[2],trail[1],u));
  }
@@ -109,7 +113,18 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32){
      let width=mix(walk[1],trail[4],u)-side*.1*clamp(com.z,-.1,.1);
      var dest=stance.xz+vec2f(forward,side*width);
      if(slipping){
-       let catchAt=capture+1.6*outside;
+       var catchAt=capture+1.6*outside;
+       let loaded=load(1-n)>.25*mass*9.81;
+       if(loaded){
+         // Project the capture point around the centre of pressure
+         // over the shortest plausible swing. Fade out if sliding.
+         let support=vec(92+6*(1-n));
+         let slip=vec(95+6*(1-n));
+         let growth=exp(.24*sqrt(9.81/h))-1.;
+         let predicted=capture+growth*(capture-support.xz);
+         let confidence=1.-smoothstep(.08,.30,length(slip.xz));
+         catchAt=mix(catchAt,predicted,confidence);
+       }
        dest=stance.xz+vec2f(clamp(catchAt.x-stance.x-.04,-.32,.42),side*clamp(side*(catchAt.y-stance.z),.13,.32));
      }
      out[150]=dest.x;out[151]=dest.y;out[152]=0.;
@@ -489,10 +504,16 @@ fn control(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) l
 // A tick never depends on a CPU physics result. The working copy is
 // committed on-device only after validating the complete cohort. An
 // interrupted submission leaves the previous pose and memory intact.
-export async function motorBatch(device, capacity = 16, { audit = false } = {}) {
+export async function motorBatch(device, capacity = 16, { audit = false, contactRows = 32 } = {}) {
   const U = GPUBufferUsage
   const limit = Math.min(device.limits.maxBufferSize, device.limits.maxStorageBufferBindingSize)
   const scratchWords = 81920, reportWords = 4096
+  // The contact block is between the joint data and 80 words of
+  // activation state. Transfer a prefix and the tail on ordinary frames.
+  const maxContacts=126, contactBase=2000, rowWords=16
+  if (!Number.isInteger(contactRows) || contactRows<0 || contactRows>maxContacts)
+    throw RangeError('Invalid contact transfer size')
+  const tail=contactBase+maxContacts*rowWords
   if (!Number.isInteger(capacity) || capacity < 1 || capacity > device.limits.maxComputeWorkgroupsPerDimension ||
       capacity * scratchWords * 4 > limit) throw RangeError('Invalid motor batch capacity')
   const module = device.createShaderModule({ code: motorWGSL, label: 'Ana · muscle controller' })
@@ -504,7 +525,8 @@ export async function motorBatch(device, capacity = 16, { audit = false } = {}) 
   const entries=['observe','control','factor','collisions','gather','jacobians','integrate','transport']
   const pipelines=await Promise.all(entries.map(entryPoint=>device.createComputePipelineAsync({
     label:'Ana · '+entryPoint,layout:entryPoint==='control'?'auto':mechanicsLayout,
-    compute:{module:entryPoint==='control'?module:physics,entryPoint},
+    compute:{module:entryPoint==='control'?module:physics,entryPoint,
+      constants:entryPoint==='integrate'?{compactContacts:contactRows<maxContacts}:{}},
   })))
   const buffers=[]
   const buffer = (label, width, usage) => {
@@ -524,7 +546,10 @@ export async function motorBatch(device, capacity = 16, { audit = false } = {}) 
   const output = buffer('Ana · excitations', stride, U.STORAGE | U.COPY_SRC)
   const scratch = buffer('Ana · articulated solve', scratchWords, U.STORAGE)
   const display = buffer('Ana · render state', reportWords, U.STORAGE | U.COPY_SRC)
+  // Reserve capacity once. Only map and transfer the used prefix.
   const read = buffer('Ana · display download', reportWords+stride+ledgerWords, U.MAP_READ | U.COPY_DST)
+  let spill
+  const transfers = {batches:0, bytes:0, spills:0, peakContacts:0, rows:contactRows}
   const bind=(layout,resources)=>device.createBindGroup({layout,
     entries:resources.map((buffer,binding)=>({binding,resource:{buffer}}))})
   const dynamics=bind(layout,[models,poses,input,ledger,scratch,output,display])
@@ -536,6 +561,7 @@ export async function motorBatch(device, capacity = 16, { audit = false } = {}) 
     if (closed || busy) throw Error('GPU motor batch unavailable')
   }
   return {
+    get transfers() { return {...transfers} },
     // A render may run while the next submission is pending. Only the
     // last committed snapshot is safe to sample. A restart invalidates it.
     copyHands(w, cmd, buffer) {
@@ -612,13 +638,50 @@ export async function motorBatch(device, capacity = 16, { audit = false } = {}) 
           }
         }
         pass.end()
-        const bytes=4*n*(reportWords+stride+ledgerWords)
+        const budget=transfers.rows
+        const prefix=contactBase+budget*rowWords
+        const packed=prefix+reportWords-tail
+        const bytes=4*n*(packed+stride+ledgerWords)
         cmd.copyBufferToBuffer(output,0,read,0,n*stride*4)
-        cmd.copyBufferToBuffer(display,0,read,n*stride*4,n*reportWords*4)
-        cmd.copyBufferToBuffer(ledger,0,read,n*(reportWords+stride)*4,n*ledgerWords*4)
+        if(packed===reportWords) cmd.copyBufferToBuffer(display,0,read,n*stride*4,n*reportWords*4)
+        else for(let i=0;i<n;i++){
+          const dst=n*stride+i*packed, src=i*reportWords
+          cmd.copyBufferToBuffer(display,4*src,read,4*dst,4*prefix)
+          cmd.copyBufferToBuffer(display,4*(src+tail),read,4*(dst+prefix),4*(reportWords-tail))
+        }
+        cmd.copyBufferToBuffer(ledger,0,read,n*(packed+stride)*4,n*ledgerWords*4)
         device.queue.submit([cmd.finish()])
         await read.mapAsync(GPUMapMode.READ,0,bytes)
         const result=new Float32Array(read.getMappedRange(0,bytes))
+        // If a pile-up exceeds the prefix, fetch only the extra rows
+        // from the same display buffer before publishing any actor.
+        let extraWords=0, extra
+        const overflows=[]
+        for(let i=0;i<n;i++){
+          const rows=result[n*stride+i*packed+1969]
+          if(!Number.isInteger(rows) || rows<0 || rows>maxContacts) throw Error('Invalid GPU contact count')
+          transfers.peakContacts=Math.max(transfers.peakContacts,rows)
+          if(rows<=budget) continue
+          const size=(rows-budget)*rowWords
+          overflows.push({i,size,offset:extraWords})
+          extraWords+=size
+        }
+        if(extraWords){
+          spill??=buffer('Ana · additional contact rows',tail-prefix,U.MAP_READ|U.COPY_DST)
+          const more=device.createCommandEncoder()
+          for(const {i,size,offset} of overflows)
+            more.copyBufferToBuffer(display,4*(i*reportWords+prefix),spill,4*offset,4*size)
+          device.queue.submit([more.finish()])
+          await spill.mapAsync(GPUMapMode.READ,0,4*extraWords)
+          extra=new Float32Array(spill.getMappedRange(0,4*extraWords))
+          if(!extra.every(Number.isFinite)) throw Error('Invalid extra contact data')
+          // Keep a high-water mark for this cohort. Leave a little
+          // headroom so sustained contact needs just one map next time.
+          transfers.rows=Math.min(maxContacts,Math.ceil(transfers.peakContacts/8)*8)
+          transfers.spills++
+        }
+        transfers.batches++
+        transfers.bytes+=bytes+4*extraWords
         if(inspect){
           const size=n*(words+ledgerWords)*4
           await inspect.mapAsync(GPUMapMode.READ,0,size)
@@ -630,22 +693,28 @@ export async function motorBatch(device, capacity = 16, { audit = false } = {}) 
         }
         const commit=device.createCommandEncoder()
         for(const [i,{w,mailbox,start}] of begun.entries()){
-          const a=i*stride, b=n*stride+i*reportWords
+          const a=i*stride, b=n*stride+i*packed
           const ptr=w.gpu_output()
           if(!ptr || result[a+143]!==serial || result[b+1971]!==serial || result[b+3]!==start+ticks)
             throw Error('Invalid or stale motor tick')
-          const drives=result.subarray(a,a+count), frame=result.subarray(b,b+reportWords)
+          const drives=result.subarray(a,a+count), frame=result.subarray(b,b+packed)
           if(!drives.every(x=>x>=0 && x<=1) || frame[1970] || frame[1969]>126 || !frame.every(Number.isFinite))
             throw Error('Invalid GPU physics state at '+start+' for actor '+i+' fault '+frame[1970])
           new Float32Array(w.memory.buffer,ptr,count).set(drives)
-          new Float32Array(w.memory.buffer,mailbox,reportWords).set(frame)
-          const at=n*(reportWords+stride)+i*ledgerWords
+          const mirror=new Float32Array(w.memory.buffer,mailbox,reportWords)
+          mirror.set(frame.subarray(0,prefix))
+          mirror.set(frame.subarray(prefix),tail)
+          const at=n*(packed+stride)+i*ledgerWords
           const links=result.subarray(at,at+ledgerWords)
           if(!links.every(Number.isFinite)) throw Error('Nonfinite GPU mass ledger')
           new Float32Array(w.memory.buffer,mailbox+4*reportWords,ledgerWords).set(links)
           const to=4*(poseWords+memory)*states.get(w).slot
           commit.copyBufferToBuffer(poses,4*poseWords*i,snapshot,to,4*poseWords)
           commit.copyBufferToBuffer(history,4*memory*(2*i+ticks%2),snapshot,to+4*poseWords,4*memory)
+        }
+        for(const {i,size,offset} of overflows){
+          const {w,mailbox}=begun[i]
+          new Float32Array(w.memory.buffer,mailbox+4*prefix,size).set(extra.subarray(offset,offset+size))
         }
         device.queue.submit([commit.finish()])
         return begun.map(({w,event},i)=>{
@@ -660,6 +729,7 @@ export async function motorBatch(device, capacity = 16, { audit = false } = {}) 
         for (const w of incoming) { free.push(states.get(w).slot); states.delete(w) }
         throw e
       }finally{
+        if(spill?.mapState==='mapped')spill.unmap()
         if(read.mapState==='mapped')read.unmap()
         if(inspect?.mapState==='mapped')inspect.unmap()
         busy=false

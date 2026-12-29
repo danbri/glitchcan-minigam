@@ -90,7 +90,9 @@ try {
       }
       for(let i=0;i<ledger.length;i++) check('massMotion',i,ledger[i],ref.ledger[i])
     }
-    const batch = await motorBatch(device, 14, {audit:parity && compare})
+    // Force the overflow path in parity mode and compare against a
+    // complete download. The normal trial uses the studio defaults.
+    const batch = await motorBatch(device, 14, {audit:parity && compare, contactRows:parity?2:undefined})
     const module = await WebAssembly.compileStreaming(fetch('./controller.wasm'))
     if (mechanics) {
       const build=(boot=0,air=false)=>{
@@ -293,7 +295,7 @@ try {
       return {mechanics:true,maxima,spin,tilt,angles,sample,lag,shapes,variation,frames}
     }
     if (parity) {
-      const reference=await (await import('./serial.js')).motorBatch(device,12)
+      const reference=await (await import('./serial.js')).motorBatch(device,12,{contactRows:126})
       const cohort=()=>Array.from({length:12},(_,i)=>{
         const w=new WebAssembly.Instance(module,{}).exports
         w.ana_who(i)
@@ -322,6 +324,13 @@ try {
         for(const actor of a) sample(actor.runtime)
         if(t%2) {a.reverse();b.reverse()}
         const parallel=await batch.step(a), serial=await reference.step(b)
+        for(let i=0;i<a.length;i++){
+          const read=({runtime:w})=>new Float32Array(w.memory.buffer,w.ana_tick(0),512+1002)
+          const live=read(a[i]), full=read(b[i])
+          // Unused ground contact slots do not form part of the pose.
+          if(!live.every((x,k)=>(k>=270+4*live[2] && k<512) || x===full[k]))
+            throw Error('Contact mirror mismatch at tick '+t+' actor '+i)
+        }
         if(JSON.stringify(parallel)!==JSON.stringify(serial)) throw Error('Status divergence at tick '+t)
         for(let i=0;i<a.length;i++) for(let j=0;j<a[i].drives.length;j++){
           if(a[i].drives[j]!==b[i].drives[j]) throw Error('Drive divergence at tick '+t+', actor '+i+', muscle '+j)
@@ -331,7 +340,7 @@ try {
       if(faults.length) throw Error(faults.join(' / '))
       batch.close()
       reference.close()
-      return {comparisons,samples,pressure,maxima,device:adapter.info.architecture}
+      return {comparisons,samples,pressure,transfers:batch.transfers,maxima,device:adapter.info.architecture}
     }
     const actors = ['balance','walk','trail','sprint','rise','dance','box','hands','chair','balance','chair','dance','sprint','sprint'].map((mode,i) => {
       const w = new WebAssembly.Instance(module, {}).exports
@@ -400,7 +409,7 @@ try {
     if(fresh.recovery!==0 || fresh.steps!==0) throw Error('Reused slot retained state')
     if(faults.length) throw Error(faults.join(' / '))
     batch.close()
-    return {elapsed,device:adapter.info.architecture,states:states.map(s=>({...s,phases:[...s.phases]}))}
+    return {elapsed,transfers:batch.transfers,device:adapter.info.architecture,states:states.map(s=>({...s,phases:[...s.phases]}))}
   }, {hardware,parity,mechanics})
   if(mechanics) {
     const {registration}=await import('./ana-hand-registration.mjs')
@@ -410,6 +419,9 @@ try {
   console.log(JSON.stringify(result))
   if(mechanics) assert.equal(result.mechanics,true)
   else if(parity) {
+    const {batches,spills,peakContacts,rows,bytes}=result.transfers
+    assert.ok(spills>0 && spills<batches && rows>=peakContacts)
+    assert.ok(bytes<result.samples*4*(4096+144+1176))
     assert.equal(result.comparisons,403200)
     assert.equal(result.samples,12*240)
     for(const p of result.pressure) assert.ok(p.loaded && p.unloaded && p.rolling)

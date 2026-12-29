@@ -2,6 +2,7 @@ import { handMotionWGSL } from './hand-gpu.js'
 // Contact impulses in mass-scaled generalized velocity space. A single
 // deterministic sweep order is shared across bodies and hardware.
 export const contactWGSL = /* wgsl */ `
+override compactContacts:bool = false;
 fn ground(x:f32)->vec4f{
  let s=clamp(x/.16,0.,99.);let k=min(98u,u32(s));let dy=p(groundBase+1+k)-p(groundBase+k);
  return vec4f(normalize(vec3f(-dy/.16,1.,0.)),p(groundBase+k)+(s-f32(k))*dy);
@@ -144,6 +145,7 @@ fn integrate(@builtin(workgroup_id) group:vec3u){
  }
  let com=vec3f(obs(4),obs(5),obs(6));
  var impulse=vec3f(0.);var loads=vec3f(0.);
+ var emitted=0u;
  var weighted=array<vec3f,2>(vec3f(0.),vec3f(0.));
  for(var n=0u;n<count;n++){
    let c=contact(n);let f=work[id].lambda[n];let t=c.t*f.y+c.u*f.z;
@@ -155,7 +157,11 @@ fn integrate(@builtin(workgroup_id) group:vec3u){
      loads[slot]+=f.x/dt;
      if(slot<2){weighted[slot]+=c.pt*(f.x/dt);}
    }
-   let o=2000+n*16;write(o,f32(c.key));write(o+1,f32(c.a));write(o+2,f32(c.b));
+   // Keep the complete constraint set and warm starts on the device.
+   // The visual mirror needs only contacts carrying impulse.
+   if(compactContacts && all(f==vec3f(0.))){continue;}
+   let o=2000+emitted*16;emitted++;
+   write(o,f32(c.key));write(o+1,f32(c.a));write(o+2,f32(c.b));
    write(o+3,f32(c.zones%256));write(o+4,f32(c.zones/256));
    write3(o+5,c.pt);write3(o+8,c.n);write3(o+11,f);write(o+14,c.gap);write(o+15,c.mu);
  }
@@ -164,7 +170,7 @@ fn integrate(@builtin(workgroup_id) group:vec3u){
  for(var side=0u;side<2;side++){
    save3(soleBase+3*side,weighted[side]/max(loads[side],1e-12));
  }
- save(30,f32(count));save3(23,loads);write(1969,f32(count));
+ save(30,f32(count));save3(23,loads);write(1969,f32(emitted));
  work[id].angular+=impulse;write3(1966,impulse);
  for(var i=0u;i<nd;i++){
    var v=velocity[i]*work[id].di[i];
