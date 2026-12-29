@@ -1,0 +1,57 @@
+{
+ "heart": {
+  "texts": 64,
+  "harmonics": 8.8,
+  "jitter": 1.55,
+  "steps": 60,
+  "clicks": 0,
+  "largest": 0.94,
+  "finite": true,
+  "utmos22": 4.48,
+  "utmos_se": 0.01
+ },
+ "away": {
+  "texts": 64,
+  "harmonics": 10.9,
+  "jitter": 1.01,
+  "steps": 8,
+  "clicks": 0,
+  "largest": 0.7,
+  "finite": true,
+  "utmos22": 4.24,
+  "utmos_se": 0.02
+ },
+ "air": {
+  "texts": 64,
+  "harmonics": 10.1,
+  "jitter": 1.33,
+  "steps": 14,
+  "clicks": 0,
+  "largest": 0.71,
+  "finite": true,
+  "utmos22": 4.16,
+  "utmos_se": 0.02
+ },
+ "creak": {
+  "texts": 64,
+  "harmonics": 10.1,
+  "jitter": 1.33,
+  "steps": 10,
+  "clicks": 0,
+  "largest": 0.71,
+  "finite": true,
+  "utmos22": 4.16,
+  "utmos_se": 0.02
+ },
+ "air-before": {
+  "texts": 40,
+  "harmonics": 9.7,
+  "jitter": 1.26,
+  "steps": 8,
+  "clicks": 0,
+  "largest": 0.71,
+  "finite": true,
+  "utmos22": 4.16,
+  "utmos_se": 0.03
+ }
+}
