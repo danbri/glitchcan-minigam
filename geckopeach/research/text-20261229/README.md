@@ -2,6 +2,10 @@
 
 Branch `wip/geckospeach-text`. Marks: M measured, R read, I inferred, N not tested. **No person has listened to anything of this folder.**
 Reason: the network of man 3 comes near a recording when it hears the sound picture (`../../ci/sound/HEAR.md`: 3.49 -> 1.62 dB, R). So the weak part is the way from text to the sound.
+
+**State, 08:30 UTC (M, one seed each, distance to Kokoro in dB, 15 listening texts):** our engine when it hears Kokoro's sound 1.00; from text by our own networks, Kokoro's times 1.66; the same without the picture 2.67; man 3 of today 6.00 (another person). Text to speech with no Kokoro in the path exists as clips: `chain/clips/<text>-own2.mp3`.
+Largest measured fault: our voice is about 3 dB more regular than Kokoro, and training does not repair it. Not in the page, not on a phone.
+
 This folder joins two designs of 29 December. Section 1 to 3 were written and pushed before any number of this work.
 
 ## 1. The road
@@ -120,7 +124,7 @@ One seed each. `hear` and `direct`: 68 minutes on a runner, 48 minutes of them t
 | **14 hours, cost for the movement** | 3.43 | 0.97 | 3.22 | 3.12 |
 
 - Limits of section 3 for the long run (3.7 dB or less, movement 0.90 or more) are already passed. Held-out and training sentences are now almost equal: more speech cannot help much; only a larger or a longer trained T can, and the error fell by only 0.03 dB in the last third.
-- **Chain from text: 1.66 dB; control without a picture 2.67; ceiling 1.00 (listening texts).** The chain is 1.0 dB better than the control (limit 0.2). So T stays. But T learned from 14 hours and the control from 47 minutes of speech through the engine: a part of the gain is the amount of speech, which T can use because it needs no engine. A control with 14 hours is not possible at this price.
+- **Chain from text: 1.66 dB; control without a picture 2.67; ceiling 1.00 (listening texts).** The chain is 1.0 dB better than the control (limit 0.2). So T stays. But T learned from 14 hours and the control from 47 minutes of speech through the engine: a part of the gain is probably the amount of speech (I), which T can use because it needs no engine. A control with 14 hours is not possible at this price.
 - Which T and which "hear" to join was chosen on the 20 sentences: 1.68 (T without movement cost), 1.65 (with), and 1.73 / 1.71 with the network of the arm `chain`. All are inside the error.
 - **The arm `chain` (half of the pictures from T while "hear" learns) did not help yet:** 33 minutes from `hear1`, with the weak T of section 6: 2.20 dB, against 2.22 for `hear2` with the same pictures. It had fewer steps (4,761) than `hear2`. No decision.
 - Regular against irregular (section 5): `hear2` -12.6 / +4.2 dB, `chain2` -12.5 / +4.8, `own2` -13.4 / +3.2, Kokoro -10.1 / +7.4. **More training does not make the voice less regular.** This is the largest fault that I can measure, and a person may hear it as a robot (I).
