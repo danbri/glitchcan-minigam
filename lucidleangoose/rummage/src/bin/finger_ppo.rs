@@ -174,7 +174,7 @@ impl Episode {
         let h = &mut self.history;
         let before = self.lift.as_ref().map(|_| lift::local(e));
         let old = bend(e);
-        let act: [f64; 68] = e.sim.tendon.act.as_slice().try_into().unwrap();
+        let act: [f64; 2*rummage::d3::hand::TENDONS_PER_HAND] = e.sim.tendon.act.as_slice().try_into().unwrap();
         let prev = near(e);
         let was = e.gripped();
         let approach = distance(e);

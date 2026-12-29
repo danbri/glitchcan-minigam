@@ -78,7 +78,16 @@ try {
       }
       if(!task.gpu || task.physicsTick!==start+steps*8) throw Error('Incomplete GPU interval')
       const s=task.handSample
-      return {status:task.says,tick:task.physicsTick,links:Array.from(task.links),
+      if(s[1067]!==35) throw Error('Missing moving palm in renderer')
+      const palm=[0,1].map(side=>{
+        const o=1068+10*side
+        return {
+          ring:s[1063+2*side]*180/Math.PI,little:s[1064+2*side]*180/Math.PI,
+          activation:s[o],force:s[o+1],origin:Array.from(s.slice(o+4,o+7)),
+          insertion:Array.from(s.slice(o+7,o+10))
+        }
+      })
+      return {status:task.says,tick:task.physicsTick,links:Array.from(task.links),palm,
         touch:Array.from(s.slice(588,684)),pulls:Array.from(s.slice(684,956)),
         angles:Array.from(s.slice(956,1002))}
     },[steps,gesture])
@@ -132,7 +141,7 @@ try {
         return { status: task.says, fallen: task.fallen, joints, muscles, links: Array.from(s) }
       })
       assert.equal(data.joints.length, 50)
-      assert.equal(data.muscles.length, 68)
+      assert.equal(data.muscles.length, 70)
       assert.equal(data.links.length, 588)
       assert.ok(data.links.every(Number.isFinite))
       console.log(phase, data.status)
