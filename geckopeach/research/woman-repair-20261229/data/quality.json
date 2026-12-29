@@ -1,0 +1,13 @@
+{
+ "heart": {
+  "texts": 60,
+  "harmonics": 9.0,
+  "jitter": 1.46,
+  "steps": 42,
+  "clicks": 0,
+  "largest": 0.83,
+  "finite": true,
+  "utmos22": 4.49,
+  "utmos_se": 0.0
+ }
+}
