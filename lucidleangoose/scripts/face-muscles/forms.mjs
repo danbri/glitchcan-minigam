@@ -4,7 +4,7 @@
 // chapters on face, scalp and infratemporal region. No mesh of an atlas was copied. The bake (bake.mjs) puts each point between bone and skin.
 //   lines: across the muscle. over: depth of the middle under the skin, mm, or 'bone': on the bone. rise: share of the length after which it has left the bone. fall: share before the end where it goes back.
 //   half: greatest half thickness, mm. grow: how much thicker with full activation. ends: [mm of pale tendon at the origin, at the insertion]. jaw: 'end': the origin is on the skull and the
-//   insertion on the jaw bone. ragged: how far the strands end apart, share of the length. ray: [x, y, z] the way in to the bone in place of the skin normal; off: mm from the bone.
+//   insertion on the jaw bone. sink: how much deeper at the insertion, mm. ragged: how far the strands end apart, share of the length. ray: [x, y, z] the way in to the bone in place of the skin normal; off: mm from the bone.
 export const FORMS = {
   frontalisInner: { lines: [[[0.95, 10.9], [0.55, 8.4], [0.4, 5.3]], [[1.9, 11.1], [1.55, 8.4], [1.4, 5.3]], [[2.9, 11.0], [2.75, 8.3], [2.5, 5.4]]], over: 2.6, rise: 0.02, half: 0.9, grow: 0.5, ends: [12, 0] },
   frontalisOuter: { lines: [[[3.0, 11.0], [2.85, 8.3], [2.6, 5.4]], [[4.3, 10.4], [4.15, 8.0], [3.8, 5.4]], [[5.5, 9.3, 5.8], [5.45, 7.4, 7.0], [5.05, 5.1, 8.5]]], over: 2.6, rise: 0.02, half: 0.9, grow: 0.5, ends: [12, 0] },
@@ -20,12 +20,12 @@ export const FORMS = {
   nasalis: { lines: [[[1.75, -0.15], [1.15, 1.15], [0.04, 2.05]], [[1.45, -0.95], [1.05, 0.35], [0.04, 1.15]]], over: 1.6, rise: 0.3, half: 0.6, grow: 0.7, ends: [3, 5] },
   risorius: { lines: [[[5.7, -2.4, 6.6], [4.6, -3.05, 8.0], [2.95, -3.45]], [[5.6, -3.4, 6.4], [4.6, -3.75, 7.8], [3.0, -3.95]]], over: 3.6, rise: 0.02, half: 0.75, grow: 0.8, ends: [4, 2], ragged: [0.22, 0] },
   buccinator: { lines: [[[4.6, -0.7, 5.8], [4.2, -1.7, 7.9], [2.75, -3.2]], [[4.6, -2.8, 5.6], [4.3, -3.4, 7.9], [2.9, -3.65]], [[4.7, -4.7, 5.7], [4.2, -4.7, 7.9], [2.85, -4.1]]], over: 8.5, rise: 0.02, fall: 0.35, end: 5.2, half: 1.3, grow: 0.6, ends: [4, 2] },
-  orisOuter: { ring: 'mouth', from: 0.5, to: 1, over: 2.9, half: 1.2, grow: 0.7 },
+  orisOuter: { ring: 'mouth', from: 0.5, to: 1, over: 2.6, half: 1.05, grow: 0.7 },
   orisInner: { ring: 'mouth', from: 0.02, to: 0.47, over: 2.5, half: 1.4, grow: 0.7 },
   depressorAnguli: { lines: [[[2.35, -7.0], [2.45, -5.4], [2.62, -3.95]], [[3.4, -6.7], [3.05, -5.3], [2.8, -3.9]], [[4.5, -6.1], [3.7, -5.1], [3.0, -3.85]]], over: 2.6, rise: 0.3, half: 1.2, grow: 0.7, ends: [3, 2] },
   depressorLabii: { lines: [[[1.15, -7.15], [0.85, -6.0], [0.45, -4.95]], [[2.2, -6.9], [1.6, -5.7], [1.05, -4.85]], [[3.3, -6.5], [2.4, -5.4], [1.65, -4.7]]], over: 3.7, rise: 0.45, half: 1.0, grow: 0.7, ends: [3, 2] },
   mentalis: { lines: [[[0.12, -5.35], [0.16, -6.3], [0.3, -7.45]], [[0.85, -5.5], [0.95, -6.4], [1.25, -7.25]]], over: 'bone', rise: 1, fall: 0.75, end: 2.2, half: 1.7, grow: 0.7, ends: [2, 0] },
-  platysma: { lines: [[[2.2, -6.9, 9.0], [1.9, -8.4, 7.2], [1.6, -10.4, 5.6], [1.5, -13, 5.2]], [[3.6, -6.2, 8.0], [3.5, -7.9, 6.2], [3.4, -10.2, 4.9], [3.3, -13, 4.6]], [[4.9, -5.3, 6.4], [4.7, -7.2, 4.9], [4.7, -9.8, 3.6], [4.6, -12.8, 3.6]], [[5.5, -4.3, 4.6], [5.5, -6.3, 3.4], [5.7, -9.0, 2.2], [5.8, -12.2, 2.0]]], over: 1.8, rise: 0, half: 0.45, grow: 0.6, ends: [3, 0], ragged: [0.06, 0.8], tone: 1.05 },
+  platysma: { lines: [[[2.3, -6.6, 9.3], [2.0, -8.2, 7.3], [1.7, -9.8, 6.0], [1.6, -11.6, 5.2]], [[3.6, -5.9, 8.3], [3.4, -7.6, 6.4], [3.3, -9.4, 5.2], [3.2, -11.6, 4.6]], [[4.7, -5.1, 6.9], [4.5, -6.9, 5.3], [4.4, -8.9, 4.0], [4.3, -11.2, 3.6]], [[5.2, -4.4, 5.6], [5.1, -6.2, 4.4], [5.1, -8.2, 3.2], [5.0, -10.6, 2.8]]], over: 2.6, sink: 4.5, rise: 0.12, half: 0.5, grow: 0.6, ends: [5, 0], ragged: [0, 0.62], tone: 1.05 },
   masseter: { lines: [[[5.8, 0.2, 7.3], [5.8, -2.4, 6.5], [5.2, -5.2, 5.6]], [[6.4, 0.7, 5.7], [6.2, -2.0, 4.9], [5.2, -5.2, 4.3]], [[6.8, 1.0, 3.9], [6.5, -1.6, 3.4], [5.2, -4.7, 2.7]]], ray: [-1, 0, 0], off: 0.4, half: 3.6, grow: 0.35, ends: [6, 3], jaw: 'end' },
   temporalis: { lines: [[[5.6, 5.4, 6.9], [6.3, 3.4, 6.0], [5.7, 1.2, 5.4]], [[6.6, 7.8, 5.0], [7.2, 4.6, 4.8], [5.9, 1.3, 5.2]], [[7.1, 9.2, 2.4], [7.7, 5.6, 3.1], [6.0, 1.4, 5.0]], [[7.9, 8.4, -0.8], [8.0, 5.0, 1.6], [6.0, 1.4, 4.8]], [[8.3, 6.4, -3.2], [8.0, 4.0, 0.6], [5.9, 1.35, 4.6]], [[8.2, 4.1, -3.9], [7.9, 3.0, 0.2], [5.8, 1.3, 4.5]]], ray: [-1, -0.25, 0], off: 0.2, half: 2.2, grow: 0.4, ends: [0, 9], jaw: 'end' },
   levatorPalpebrae: { lines: [[[2.0, 4.9, 5.2], [2.4, 5.65, 7.9], [2.3, 5.0, 9.3]], [[2.6, 4.9, 5.2], [3.4, 5.75, 7.9], [3.4, 5.15, 9.45]], [[3.1, 4.8, 5.2], [4.4, 5.6, 7.7], [4.5, 4.9, 9.1]]], free: true, half: 0.5, grow: 0.5, ends: [2, 5] },
@@ -33,4 +33,4 @@ export const FORMS = {
   openers: { lines: [[[0.35, -6.9, 9.3], [0.6, -8.0, 7.6], [1.0, -8.9, 6.0]], [[1.15, -6.85, 9.0], [1.6, -7.8, 7.5], [1.7, -8.6, 6.0]]], free: true, half: 1.9, grow: 0.4, ends: [2, 5], jaw: 'start' },
 }
 /** Cartilage of the nose, so that the nose has its form when the skin is away: our own form, in the layer of joints and cartilage. */
-export const CARTILAGE = { lines: [[[0.02, 2.75], [0.02, 1.4], [0.02, 0.2], [0.02, -0.7]], [[0.45, 2.7], [0.5, 1.4], [0.55, 0.3], [0.45, -0.75]], [[0.85, 2.3], [1.0, 1.1], [1.1, 0.35], [0.9, -0.6]], [[1.0, 1.8], [1.35, 0.7], [1.5, 0.15], [1.35, -0.55]]], over: 3.4, rise: 0, half: 0.8, grow: 0, ends: [0, 0], tone: 0 }
+export const CARTILAGE = { lines: [[[0.02, 3.3], [0.02, 1.6], [0.02, 0.2], [0.02, -0.95]], [[0.42, 3.2], [0.5, 1.6], [0.55, 0.3], [0.45, -1.0]], [[0.8, 2.8], [1.0, 1.3], [1.1, 0.35], [0.95, -0.8]], [[1.05, 2.3], [1.35, 0.9], [1.55, 0.1], [1.45, -0.85]]], over: 3.4, rise: 0, half: 0.8, grow: 0, ends: [0, 0], tone: 0 }

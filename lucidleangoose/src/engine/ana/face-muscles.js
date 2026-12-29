@@ -42,7 +42,7 @@ fn hash1(x:f32)->f32{ return fract(sin(x*127.1)*43758.5453); }
  let m=muscles[i.id]; let act=acting(i.id); let v=normalize(-i.p); var n=normalize(i.n); let u=i.uv.x;
  // Strands that run from origin to insertion. Far away, where a strand is less than two pixels wide, they fade to their mean.
  let x=i.uv.y*m.more.x+.12*sin(u*9.+f32(i.id)); let fine=x*3.; let wide=fwidth(i.uv.y)*m.more.x; let show=1.-smoothstep(.22,.6,wide); let showFine=1.-smoothstep(.22,.6,wide*3.);
- let a=hash1(floor(x)+f32(i.id)*7.); let ragged=m.more.yz*(.25+.75*a); let wave=abs(fract(x)-.5)*2.; if(u<ragged.x||1.-u<ragged.y||(m.more.z>.5&&wave>1.3-.95*u)){ discard; }
+ let a=hash1(floor(x)+f32(i.id)*7.); let ragged=m.more.yz*(.25+.75*a); let wave=abs(fract(x)-.5)*2.; if(u<ragged.x||1.-u<ragged.y||(m.more.z>.5&&wave>1.42-.95*u)){ discard; }
  let thin=abs(fract(fine)-.5)*2.; let groove=mix(1.,.62+.38*smoothstep(0.,.55,1.-wave),show)*mix(1.,.84+.16*smoothstep(0.,.6,1.-thin),showFine);
  n=normalize(n+normalize(i.across+vec3f(1e-9))*((fract(x)-.5)*.75*show+(fract(fine)-.5)*.35*showFine));
  let pale=max(1.-smoothstep(m.look.x*.35,m.look.x+1e-4,u+(a-.5)*m.look.x*.5),smoothstep(1.-m.look.y-1e-4,1.-m.look.y*.35,u+(a-.5)*m.look.y*.5))*step(1e-3,m.look.x+m.look.y);
@@ -66,7 +66,7 @@ export async function createFaceMuscles({ device, light, asset, make, samples = 
   muscles.forEach((m, k) => { const o = 12 * k, at = (i, j) => { const q = 16 * (m.first + i + m.nu * j); return [list[q], list[q + 1], list[q + 2]] }, far = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])
     let long = 0; const j = m.nv >> 1; for (let i = 1; i < m.nu; i++) long += far(at(i, j), at(i - 1, j)); let wide = 0; const i = m.nu >> 1; for (let q = 1; q < m.nv; q++) wide += far(at(i, q), at(i, q - 1))
     const c = at(i, j), a = at(i + 1, j).map((v, r) => v - c[r]), b = at(i, j + 1).map((v, r) => v - c[r]), under = 16 * (m.first + m.nu * m.nv + i + m.nu * j), out = c.map((v, r) => v - list[under + r]), n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
-    whole.set([m.nu, m.nv, m.first, m.closed], o); info.set([m.ends[0] / 1000 / long, m.ends[1] / 1000 / long, number[m.id] ?? layer('joints').n, n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0 ? -1 : 1], o + 4); info.set([Math.max(4, Math.round(wide / 0.0014)), ...(m.ragged ?? [0, 0]), m.tone ?? 1], o + 8) })
+    whole.set([m.nu, m.nv, m.first, m.closed], o); info.set([m.ends[0] / 1000 / long, m.ends[1] / 1000 / long, number[m.id] ?? layer('joints').n, n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0 ? -1 : 1], o + 4); info.set([Math.max(4, Math.round(wide / (m.ragged?.[1] > 0.5 ? 0.0026 : 0.0014))), ...(m.ragged ?? [0, 0]), m.tone ?? 1], o + 8) })
   const s = person.surface, active = new Float32Array(4 * Math.ceil(muscles.length / 4)), sent = new Float32Array(active.length).fill(-1), acts = make('Ana · activation of the face', active.byteLength, U.UNIFORM)
   const buffers = [s.uniform, asset('Ana · face muscles', list, U.STORAGE), asset('Ana · face muscle list', info, U.STORAGE), s.moving[0], s.still, acts], index = asset('Ana · face muscle triangles', triangles, U.INDEX)
   const layout = device.createBindGroupLayout({ entries: buffers.map((_, binding) => ({ binding, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { type: binding === 0 || binding === 5 ? 'uniform' : 'read-only-storage' } })) }), group = device.createBindGroup({ layout, entries: buffers.map((buffer, binding) => ({ binding, resource: { buffer } })) })

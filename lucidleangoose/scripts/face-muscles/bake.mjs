@@ -35,7 +35,7 @@ function sheet(id, form, s) {
     all.sort((p, q) => p.t - q.t)
     const edge = (t) => { let x = 0, w = 0, m = [0, 0, 0]; for (const { p, t: q } of all) { const d = abs(Math.atan2(sin(t - q), cos(t - q))), k = Math.exp(-((d / 0.13) ** 2)) + 1e-9; w += k; p.forEach((v, i) => (m[i] += k * v)) } return m.map((v) => v / w) }
     closed = true; nu = 56; nv = id === 'oculiLid' ? 7 : 11
-    point = (u, v) => { const t = PI + 2 * PI * -u, m = edge(t), r = form.from + (form.to - form.from) * v, rx = cos(t) > 0 ? 0.0315 : 0.0225, ry = sin(t) > 0 ? 0.0265 : 0.0275, o = [m[0], e.at[1] - 0.001 + ry * sin(t), e.at[2] - sx * rx * cos(t)]; const q = mix(m, o, r); return r > 0.4 ? mix(q, ahead(q), soft(0.4, 0.6, r)) : q }
+    point = (u, v) => { const t = PI + 2 * PI * -u, m = edge(t), r = form.from + (form.to - form.from) * v, rx = cos(t) > 0 ? 0.0365 : 0.0225, ry = sin(t) > 0 ? 0.0265 : 0.0275, o = [m[0], e.at[1] - 0.001 + ry * sin(t), e.at[2] - sx * rx * cos(t)]; const q = mix(m, o, r); return r > 0.4 ? mix(q, ahead(q), soft(0.4, 0.6, r)) : q }
     keep = (t) => true
   } else if (form.ring === 'mouth') { // half a ring: from the middle of the upper lip round the corner to the middle of the lower lip
     const up = [...a.lipU], low = [...a.lipL], of = (i) => [P[3 * i], P[3 * i + 1], P[3 * i + 2]], sgn = s ? 1 : -1, half = (list) => list.map(of).filter((p) => (p[2] - middle) * sgn > -0.0005).sort((p, q) => abs(p[2] - middle) - abs(q[2] - middle)), A = half(up), B = half(low), corner = A.at(-1), wide = abs(corner[2] - middle)
@@ -77,7 +77,7 @@ function sheet(id, form, s) {
     let T = G.map((g) => g.T); for (let r = 0; r < 3; r++) T = T.map((t, q) => { const i = q % nu, j = floor(q / nu), l = [[closed ? (i + nu - 1) % nu : i - 1, j], [closed ? (i + 1) % nu : i + 1, j], [i, j - 1], [i, j + 1]].filter(([x, y]) => x >= 0 && x < nu && y >= 0 && y < nv).map(([x, y]) => T[id2(x, y)]); return min(G[q].T, 0.5 * t + (0.5 * l.reduce((x, y) => x + y, 0)) / l.length) })
     const least = id === 'oculiLid' ? 0.35 * MM : 0.7 * MM
     G.forEach((g, q) => {
-      const t = T[q], bone = t - 0.15 * MM - g.h, over = form.over === 'bone' ? bone : form.over * MM, away = form.ring ? 1 : soft(0, form.rise || 1e-6, g.u); let d = bone + (min(over, bone) - bone) * (form.over === 'bone' ? 0 : away)
+      const t = T[q], bone = t - 0.15 * MM - g.h, over = form.over === 'bone' ? bone : (form.over + (form.sink ?? 0) * g.u) * MM, away = form.ring ? 1 : soft(0, form.rise || 1e-6, g.u); let d = bone + (min(over, bone) - bone) * (form.over === 'bone' ? 0 : away)
       if (form.fall) d += (min(form.end * MM, bone) - d) * soft(1 - form.fall, 1, g.u)
       if (2 * g.h > t - least - 0.15 * MM) g.h = max(0.12 * MM, (t - least - 0.15 * MM) / 2)
       g.D = max(least + g.h, min(d, t - 0.15 * MM - g.h))
@@ -90,7 +90,7 @@ function sheet(id, form, s) {
     const b = hard(g.C), m = min(b.m, 0.004), c = min(b.c, 0.004), wa = XYZ.reduce((q, k) => q + g.S.w[k] * W[outer[g.S.t + k]], 0), D = abs(g.S.d ?? hypot(...XYZ.map((k) => g.C[k] - g.S.p[k])))
     let w = soft(-0.003, 0.003, c - m); const loose = soft(0.001, 0.004, min(c, m, b.t)); if (b.t < min(c, m)) w = b.jaw
     const under = g.T ?? D + 0.004, f = form.ray || form.free ? 0 : clamp(1 - soft(0.12, 0.92, g.D / under) * (1 - loose))
-    g.f = f; g.w = form.jaw ? (form.jaw === 'end' ? soft(id === 'temporalis' ? 0.6 : 0.02, 0.98, g.u) : 1 - soft(0, 1, g.u)) : w * (1 - f) + wa * f
+    g.f = f; g.w = form.jaw ? (form.jaw === 'end' ? soft(id === 'temporalis' ? 0.6 : 0.02, 0.98, g.u) : 1 - 0.6 * soft(0, 1, g.u) /* the tongue bone goes down with the jaw */) : w * (1 - f) + wa * f
     if (id === 'levatorPalpebrae') { g.f = soft(0.62, 1, g.u) * 0.9; g.w = 0 }
     const depth = form.free ? 0.02 : form.ray ? -skin.nearest(g.C, 0.045, (t) => !ofEar(t)).d : g.D
     g.grow = max(0, min(form.grow * g.h, depth - g.h - (id === 'oculiLid' ? 0.3 : 0.6) * MM)) // no more than there is room under the skin
