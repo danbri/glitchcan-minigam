@@ -12,6 +12,8 @@ const site = serve()
 const browser = await launch()
 const url = site.url + `snapshots/${page}/index.html`
 const p = await phone(browser, url)
+const own = [] // loads of the file that only the woman needs
+p.on('request', (q) => /new-voice-woman/.test(q.url()) && own.push(q.url().split('/').pop().split('?')[0]))
 
 // Time from the press to the first sample that is not silent, by a second worklet at the loudspeaker. It stays there from the first press on.
 await p.evaluate(() => {
@@ -70,6 +72,7 @@ for (const early of [true, false]) {
 ok((await p.state()) === 'Stopped.', 'Stop')
 ok((await p.peak(500)) < 0.001, 'silent after Stop')
 
+ok(!own.length, 'the times and melody of the woman are not loaded before she is chosen')
 // Does a piece come late? The thread waits then, so the text takes longer than its score.
 await p.fill('#text', LONG)
 await p.waitForTimeout(slow > 1 ? 3000 : 1000) // the page makes the start of this text now; that must not disturb the test
@@ -80,6 +83,7 @@ const late = await p.evaluate(async () => {
   const texts = ['Hello there.', document.querySelector('#text').value]
   const out = []
   const persons = document.querySelector('#persons') ? ['lower', 'woman'] : ['present']
+  for (const person of persons) await v.learn(person)
   for (const person of persons) for (const folds of ['none', 'full']) for (const text of texts) {
     let starts = 0
     let start = -1 // Chromium sometimes says a clock that is a few blocks of 2.7 ms wrong; a real stop is 0.1 s or more
@@ -160,6 +164,7 @@ if (people) {
     if (value !== 'present') await p.finished()
   }
   ok(seen.size === 4, 'four different pitches')
+  ok(own.sort().join() === 'new-voice-woman.bin,new-voice-woman.json', 'her two files are loaded one time: ' + own.join())
   await p.finished()
   await p.fill('#text', LONG)
   await p.tap('#say')
@@ -177,6 +182,25 @@ if (people) {
   await p.fill('#text', 'Hello there.')
   await p.tap('#say')
   ok(await p.sound(), 'voice of today sounds')
+}
+if (people) {
+  // A slow network, a fault, and then the next press.
+  const q = await phone(browser, url)
+  await q.waitForTimeout(3000)
+  site.wait = (f) => (/new-voice-woman/.test(f) ? 1500 : 0)
+  site.fault = (f) => (/new-voice-woman/.test(f) ? 404 : null)
+  await q.check('[value=woman]')
+  await q.tap('#say')
+  await q.waitForTimeout(700)
+  ok((await q.state()) === 'Loading.', 'the woman on a slow network: Loading.')
+  await q.waitForFunction(() => document.querySelector('#error').textContent, null, { timeout: 10000 })
+  ok(/cannot start now.*404/.test(await q.error()), 'her file is not there: ' + (await q.error()))
+  site.fault = () => null
+  await q.tap('#say')
+  ok(await q.sound(), 'the next press loads it again and speaks')
+  await q.tap('#stop')
+  site.wait = () => 0
+  await q.end()
 }
 if (!people) await p.finished()
 await p.waitForTimeout(400)
