@@ -1,0 +1,158 @@
+{
+ "text": {
+  "returnPhase": 0.2,
+  "periods": 8161,
+  "Rd_5_50_95": [
+   1.83,
+   2.19,
+   2.62
+  ],
+  "Te_5_50_95": [
+   1.18,
+   1.256,
+   1.321
+  ],
+  "closes_after_the_end_pct": 100.0,
+  "no_solution_pct": 92.9,
+  "no_solution_own_program_pct": 100.0,
+  "energy_LF_pct": 1.64,
+  "energy_curves_pct": 96.48,
+  "cross_pct": 1.89,
+  "LF_share_by_band_pct": {
+   "0-500": 2.5,
+   "500-1000": 0.3,
+   "1000-2500": 0.5,
+   "2500-8000": 22.9
+  },
+  "curves_share_by_band_pct": {
+   "0-500": 95.2,
+   "500-1000": 100.9,
+   "1000-2500": 101.2,
+   "2500-8000": 83.4
+  },
+  "place_of_largest_step_LF": {
+   "median": 0.357,
+   "pct within 5 % of the closure": 0.0,
+   "pct at .30 to .40": 100.0
+  }
+ },
+ "man3rec": {
+  "returnPhase": 0.2,
+  "periods": 1329,
+  "Rd_5_50_95": [
+   1.8,
+   2.21,
+   2.63
+  ],
+  "Te_5_50_95": [
+   1.173,
+   1.259,
+   1.323
+  ],
+  "closes_after_the_end_pct": 100.0,
+  "no_solution_pct": 92.1,
+  "no_solution_own_program_pct": 100.0,
+  "energy_LF_pct": 1.15,
+  "energy_curves_pct": 97.27,
+  "cross_pct": 1.58,
+  "LF_share_by_band_pct": {
+   "0-500": 1.8,
+   "500-1000": 0.2,
+   "1000-2500": 0.4,
+   "2500-8000": 5.9
+  },
+  "curves_share_by_band_pct": {
+   "0-500": 96.2,
+   "500-1000": 101.8,
+   "1000-2500": 101.1,
+   "2500-8000": 100.7
+  },
+  "place_of_largest_step_LF": {
+   "median": 0.359,
+   "pct within 5 % of the closure": 0.0,
+   "pct at .30 to .40": 100.0
+  }
+ },
+ "fit": {
+  "returnPhase": 0.202,
+  "periods": 1345,
+  "Rd_5_50_95": [
+   0.42,
+   2.02,
+   2.68
+  ],
+  "Te_5_50_95": [
+   0.5,
+   1.221,
+   1.327
+  ],
+  "closes_after_the_end_pct": 66.2,
+  "no_solution_pct": 54.9,
+  "no_solution_own_program_pct": 66.2,
+  "energy_LF_pct": 1.5,
+  "energy_curves_pct": 94.16,
+  "cross_pct": 4.34,
+  "LF_share_by_band_pct": {
+   "0-500": 1.7,
+   "500-1000": 1.4,
+   "1000-2500": 4.0,
+   "2500-8000": 52.3
+  },
+  "curves_share_by_band_pct": {
+   "0-500": 92.5,
+   "500-1000": 107.2,
+   "1000-2500": 101.7,
+   "2500-8000": 70.7
+  },
+  "place_of_largest_step_LF": {
+   "median": 0.359,
+   "pct within 5 % of the closure": 33.8,
+   "pct at .30 to .40": 66.2
+  }
+ },
+ "newrec": {
+  "returnPhase": 0.2,
+  "periods": 1270,
+  "Rd_5_50_95": [
+   2.1,
+   2.35,
+   2.66
+  ],
+  "Te_5_50_95": [
+   1.238,
+   1.282,
+   1.326
+  ],
+  "closes_after_the_end_pct": 100.0,
+  "no_solution_pct": 99.0,
+  "no_solution_own_program_pct": 100.0,
+  "energy_LF_pct": 0.11,
+  "energy_curves_pct": 99.64,
+  "cross_pct": 0.25,
+  "LF_share_by_band_pct": {
+   "0-500": 0.2,
+   "500-1000": 0.1,
+   "1000-2500": 0.1,
+   "2500-8000": 0.4
+  },
+  "curves_share_by_band_pct": {
+   "0-500": 99.6,
+   "500-1000": 100.2,
+   "1000-2500": 100.4,
+   "2500-8000": 100.0
+  },
+  "place_of_largest_step_LF": {
+   "median": 0.359,
+   "pct within 5 % of the closure": 0.0,
+   "pct at .30 to .40": 100.0
+  }
+ },
+ "training model against browser, t1": {
+  "error_dB": -66.69999694824219,
+  "correlation": 1.0
+ },
+ "training model against browser, k3": {
+  "error_dB": -96.9000015258789,
+  "correlation": 1.0
+ }
+}
