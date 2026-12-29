@@ -1,5 +1,5 @@
 """The nine listening texts by each form of forms.json, folds `breath`: quiet ends cut, -23 LUFS, mp3 96 kbit/s, 48 kHz; the method of ../../identity-20261229/scripts/clips.py.
-  python3 clips.py <folder of make.py> <work folder> <out folder> [forms ...]   -> <out>/<text>-<form>.mp3 and <out>/loudness.json"""
+  python3 clips.py <folder of make.py> <work folder> <out folder> [forms ...]   (other forms: FORMS=<forms.json>)   -> <out>/<text>-<form>.mp3 and <out>/loudness.json"""
 import json, os, subprocess, sys, numpy as np, soundfile as sf
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H + '/../../identity-20261229/scripts'); from clips import T, lufs
 FORMS = os.environ.get('FORMS', H + '/forms.json')

@@ -92,7 +92,7 @@ So 0.3 dB came from the better tube and start, 0.9 dB from the training. In the 
 | F1, F2, F3 against af_heart, % | 10.2 6.1 6.6 | **6.5 3.5 1.8** | 11.3 4.5 7.6 | | 9 6 4 kept |
 | F2 against the mean of slt and clb, % | 7.7 | 8.9 | 8.6 | 9.1 | 9.1 kept |
 | mean distance of the back vowels, Bark | 1.8 | 2.4 | 2.2 | 2.85 | |
-| S / SH against the vowels, dB | -10.1 / -6.0 | **-12.6 / -5.2** | -12.7 / -3.0 | -12.9 / -6.0 | within 3 dB: kept, `away` too (3.0 in SH) |
+| S / SH against the vowels, dB | -10.1 / -6.0 | **-12.6 / -5.2** | -12.7 / -3.0 | -12.9 / -6.0 | within 3 dB: kept, `away` too (3.0 in SH). With more sounds SH is missed: section 13 |
 | Z, dB | -12.1 | -15.7 | -15.9 | -13.0 | none (2.7 too weak) |
 | colour, 14 bands, against af_heart, dB | 1.07 | **0.61** | 1.11 | | 1.1 kept |
 | wrong words of 430, small.en / Parakeet | 17 / 15 | 19 / 14 | 21 / 14 | N | 21 / 19 kept |
@@ -170,3 +170,16 @@ Not tested: the page with these files.
 
 ## 12. Not tested
 A person's ear; Safari; an iPhone; the page with the new files; readers other than the ten; the ten old persons with the new common weights; other seeds (one run only). The 30 texts were used in the work before too, but they chose nothing here. No independent check yet.
+
+## 13. Independent check (2026-12-29, after the results; numbers and tools: section 12 of `../woman-repair-20261229/README.md` on branch `wip/geckospeach-woman3`)
+Kept (M): no test text in the training; limits not changed; network, data files and all 27 clips made again, equal byte for byte; 1.84, 2.92 and 3.29 dB equal; engine unchanged for the other persons; 0 clicks.
+Corrections (M, 40 new texts, or 100 texts for the sounds):
+- **SH is not kept.** Section 8 had 15 SH and no CH. With 55 SH and 45 CH, each against the same sound of af_heart: `mouth` SH +3.7, CH +3.1 dB; `away` +5.1, +4.9 dB. The limit was 3 dB.
+- **S is dull over 7.5 kHz** in all forms: at 7.5 to 9.5 kHz `mouth` is 8 dB, at 9.5 to 11.8 kHz 21 dB weaker than af_heart. The measure of section 8 ends at 7.5 kHz.
+- **`away` is not a little smaller but as small as `body`:** F1 to F3 9.3 % high (`body` 9.8, `mouth` 5.0, af_heart 4.2 %).
+- **`away` is not a clearly different person from af_heart:** TitaNet 0.65; two different real women have up to 0.52.
+- Likeness to the ten readers as in section 8: `mouth` 0.35 0.46 0.26 (ljm; missed), `away` 0.23 0.33 0.11 (clb; TitaNet 0.32 to 0.34; kept).
+- "Too regular" is true against af_heart only. The real reader clb is about as regular.
+- Better than the record says: UTMOS22 `mouth` 4.26, `away` 4.23 (af_heart 4.48, `body` 3.23). No ear.
+Next (trial on the dev sentences): `hiss: { SH: [-4, -4], CH: [-3.5, -3.5] }` of the other branch brings SH and CH of `mouth` to +0.6 and -0.8 dB, without training.
+Repaired here: `make.py` and `clips.py` are now equal on both branches (the data stay equal byte for byte); the lessons in the skill.
