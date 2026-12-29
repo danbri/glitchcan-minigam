@@ -1,4 +1,5 @@
 {
- "today": { "length": 0.8125, "throat": 0.906, "larynx": 1.3, "reach": 0.85, "pitch": 1.7, "soft": 3, "gain": -7.5 },
- "melody": { "rhythm": "woman", "length": 0.8125, "throat": 0.906, "larynx": 1.3, "reach": 0.85, "pitch": 1.78, "soft": 3, "gain": -7.5 }
+ "today": {"length": 0.8125, "throat": 0.906, "larynx": 1.3, "reach": 0.85, "pitch": 1.7, "soft": 3, "gain": -7.5},
+ "melody": {"rhythm": "woman", "length": 0.8125, "throat": 0.906, "larynx": 1.3, "reach": 0.85, "pitch": 1.78, "soft": 3, "gain": -6.9},
+ "vowels": {"rhythm": "woman", "length": 0.8125, "throat": 0.906, "larynx": 1.3, "reach": 0.85, "pitch": 1.78, "soft": 3, "gain": -5.8, "back": 0.3, "colour": [[780, -3], [1900, 3]]}
 }

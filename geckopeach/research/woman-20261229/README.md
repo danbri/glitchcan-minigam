@@ -54,3 +54,44 @@ My forecast for the ear (I): the sentences sound more like a woman, because the 
 ## 5. Clips
 `clips/<text>-<form>.mp3`; text = k1 to k6, t1, t6, p1; form = section 3; folds = `breath` for all. -23 LUFS before the mp3 coder.
 **First clips: commit 077b9313e** (`today` and `melody`; branch `wip/geckospeach-woman`).
+Then the third form `vowels` (commit CCC), and `melody` again with another `gain`: the same sound at another level before the limiter.
+
+## 6. What the networks must see (M)
+**Ranges** (`scripts/ranges.py`, 6,000 sentences of each, labels of the training):
+
+| | middle | spread inside a sentence | 1 % to 99 % |
+|---|---|---|---|
+| am_michael | 109.3 Hz | 3.40 semitones | -7.0 to +7.7 round the middle |
+| af_heart | 194.7 Hz | 3.32 semitones | -8.4 to +7.4 |
+
+So her melody is 10.0 semitones higher and **has the same range as his**. It is enough to move it; to make it smaller is not necessary. The file of g96heart holds the melody already moved near the pitch of the page's man; the last 1.0 semitone is a constant (`tools/make-new-voice-data.py`).
+The networks see this; `pitch` 1.78 of the person puts the folds at 195 Hz. No new code was necessary for this, because the live voice already hides the pitch of a person from the networks.
+
+20 dev sentences, the four ways:
+
+| the networks see | loudness against `today` | F1, F2, F3: error against slt and clb, % |
+|---|---|---|
+| (`today`) | | 12.0 13.5 5.5 |
+| **her melody, moved (chosen)** | -0.6 dB | 9.3 12.6 4.4 |
+| her real pitch | -1.0 dB | 12.4 12.3 6.8 |
+| his melody at her times, folds with hers | -0.3 dB | 10.4 12.4 4.4 |
+
+The real pitch is wrong for the networks (F1 and F3 become worse, the pitch at the end of a sentence too). His melody at her times is no better than hers moved, and it needs both files; so the simple way stays.
+
+## 7. The rule for the vowels (M on the dev sentences; the cause is I)
+F2 of `melody` was 971 Hz in AO (slt 1303, clb 1145, af_heart 1169), 974 in OW (1491, 1282, 1119), 1272 in ER (1621, 1527, 1621), 1584 in AH (1841, 1875, 1770).
+I changed one number of the mouth at a time in the vowels AA AO AH OW UH UW ER:
+
+| change | F2 of AO, OW, UW, ER, Hz |
+|---|---|
+| none | 971 974 1352 1272 |
+| **body of the tongue 0.6 / 0.3 as near** | 1092 1168 1477 1350 / **1157 1208 1536 1388** |
+| lips 1.5 times as open | 999 979 1376 1340 |
+| place of the tongue 0.04 farther to the front / back | 949 973 1314 1260 / 944 902 1379 1306 |
+| lip part of the tube half as long | 1005 984 1427 1393 |
+| bends of the tongue 0.7 | 1023 979 1329 1350 |
+
+**Cause (I):** the networks learned how near this man brings the body of the tongue to the soft palate and the throat (0.4 to 0.75 of the width). In her shorter tube the same narrow place holds F2 too low. My first ideas, lips and place, were wrong: they do little.
+The rule is one number, `back` 0.3: in these seven vowels the body of the tongue comes only 0.3 as near. It starts and ends in 40 ms; beside K, G and NG only inside the vowel, because they need the tongue.
+More rules (lips, bends) gave 4.1 % in place of 7.1 %, but F1 became worse and ER lost its R (F3 2327 Hz in place of 1980). I did not take them.
+**Colour:** the rule moved F2, but the wrong colour stayed (2.7 to 6 dB too much at 0.7 to 0.9 kHz, 5 dB too little at 1.5 to 2.4 kHz against slt, clb and af_heart). So its cause is not F2; I do not know it. Fixed filter: -3 dB at 780 Hz, +3 dB at 1900 Hz (`colour`). It repairs about half.

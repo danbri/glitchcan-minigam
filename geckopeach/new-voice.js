@@ -133,12 +133,18 @@ const SEEN = ['lipAp', 'lipLen', 'tipDeg', 'bodyDeg', 'velum']
 // The networks do not know of it: they say the words as always. Why these numbers: research/identity-20261229/README.md
 //   rhythm: a person with own times and an own melody; data/new-voice-<rhythm>.json and .bin. The pitch in this file is moved
 //   to the middle pitch of the voice that the networks know, and `pitch` puts the folds back: research/woman-20261229/README.md
+//   back: how near the body of the tongue comes to the soft palate and the throat in the vowels BACK, against that man.
+//   colour: [Hz, dB] of peaks and dips that stay the same in all sounds.
 export const PEOPLE = {
   present: {},
   lower: { length: 1.167, throat: 1.2, larynx: 0.85, reach: 1.1, pitch: 0.85, soft: 0, gain: 2.4 },
   higher: { length: 0.854, throat: 1.15, larynx: 0.88, reach: 1.15, pitch: 1.17, soft: -3, gain: -0.3 },
-  woman: { rhythm: 'woman', length: 0.8125, throat: 0.906, larynx: 1.3, reach: 0.85, pitch: 1.78, soft: 3, gain: -7.5 },
+  woman: {
+    rhythm: 'woman', length: 0.8125, throat: 0.906, larynx: 1.3, reach: 0.85, back: 0.3, pitch: 1.78, soft: 3,
+    colour: [[780, -3], [1900, 3]], gain: -5.8,
+  },
 }
+const BACK = new Set('AA AO AH OW UH UW ER'.split(' '))
 const personOf = (person) => {
   const who = typeof person === 'string' ? PEOPLE[person] : person
   if (!who) throw new Error('person: ' + Object.keys(PEOPLE).join(', '))
@@ -285,7 +291,7 @@ class LongTracks extends Tracks {
   // What another person changes in the tracks. S and SH: their colour comes from the space before the tongue, so a shorter
   // mouth has higher ones. The breath: soft folds let more air through, 0.4 dB for each dB of `soft`.
   forPerson({ rows, count }) {
-    const { length = 1, soft = 0 } = this.score.person
+    const { length = 1, soft = 0, back = 1 } = this.score.person
     const change = (names, f) => {
       for (const name of names) {
         const row = this.names.indexOf(name) * count
@@ -294,6 +300,22 @@ class LongTracks extends Tracks {
     }
     if (length !== 1) change(['pk', 'fc'], (hz) => hz / length)
     if (soft) change(BREATH, (ln) => ln + (0.4 * soft) / 8.686)
+    if (back !== 1) this.moveBack(rows, count, back)
+  }
+  // In 40 ms from the sound before to the vowel, and back. Beside K, G and NG all of it is in the vowel: they need the tongue.
+  moveBack(rows, count, back) {
+    const row = this.names.indexOf('bodyDeg') * count
+    const from = (this.done - count) * STEP
+    const { segments } = this.score
+    segments.forEach(({ p, t0, t1 }, k) => {
+      if (!BACK.has(p) || t1 + 0.02 < from || t0 - 0.02 > from + count * STEP) return
+      const late = (s) => (/^(K|G|NG)$/.test(s?.p) ? 0 : 0.5)
+      const [start, end] = [late(segments[k - 1]), late(segments[k + 1])]
+      for (let i = 0; i < count; i++) {
+        const t = from + i * STEP
+        rows[row + i] *= 1 - (1 - back) * clip(Math.min((t - t0) / 0.04 + start, (t1 - t) / 0.04 + end), 0, 1)
+      }
+    })
   }
   pulseWeights(Rd, logA, period) {
     return super.pulseWeights(Rd, logA, period * (this.score.person.pitch ?? 1))
