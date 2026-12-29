@@ -129,3 +129,28 @@ Choice A of the folds ("Even") has no less regular pulses and no creak; only the
 **Tested in a copy outside the repository** (M, Chromium at phone size, `scripts/page-check.mjs`): all seven persons with all four choices of the folds speak to the end; first sound after 62 to 76 ms when the text was there for a second, 164 to 247 ms when Say is pressed at once after a new text (limit 300; in a run under more load the largest was 291); Stop, then silence; the files of the trained woman load one time; no errors. `tools/new-voice-page-check.mjs` passes on the page `new-voice-people` of this branch. `compact-check.mjs`: the words are equal; the rest did not end in its time (its engine files did not change). Not tested: a real phone, Safari, `new-voice-check.mjs` (it needs a file of the Python reference).
 
 If only one new form goes live, take `air`: it keeps the limit of the likeness (at the edge). `creak` misses it by 0.007.
+
+## 10. Independent check (started 29 December 2026, 21:45 UTC)
+Another agent. I had read sections 1 to 9 and the code before. No training. **This plan was pushed before the first number of the check.** Own scripts: `scripts/check/`, results: `data/check/`.
+
+**Texts:** 40 new ones, `scripts/check/texts.json`, with many weak vowels, vowels at the start of words, H, and final stops. Folds `breath`, one time. Voices: `away`, `air`, `creak`, af_heart in the same texts; slt and clb from their recordings.
+
+| question | measure | limit, or forecast (I) |
+|---|---|---|
+| Test text in a training? | own program: labels of the training, ARCTIC, against the 30 texts of section 8 and my 40 | no equal text; five common words are named |
+| Limits changed after numbers? | section 4 against its first commit; times of the first files | equal |
+| Clips from the committed code? | all 27 clips made again | equal byte for byte |
+| Is the FORM of the irregular voice right, not only the amount? (1) spread | share of the voiced frames that are very irregular (over the 95 % value of the most irregular woman) at the same loudness | not over 10 % |
+| (2) hoarse or whispering | peak of the pitch in the cepstrum at the same loudness, and share of the vowels without pitch for 50 ms or more in the middle of a sentence | peak not under the lowest woman by 1 dB; share not over 1.3 times the highest woman; forecast: kept |
+| (3) trembling | fast part of the melody and of the loudness (5 to 20 Hz), in semitones and dB, inside long voiced parts, at the same loudness | not over 1.2 times the largest woman; forecast: kept |
+| (4) rough | how one period depends on the one before (correlation of the changes at a distance of 1 to 5 periods), and strength of the part at half the pitch | inside the three women by 0.15; forecast: too smooth a drift |
+| (5) where the noise is in the period | beat at 1 to 7.5 kHz in weak voice, and pictures of waves and spectra | not under 0.8 of the smallest |
+| Folds C and D (`soft`, `full`) with `air` and `creak`: nobody measured them, and the page offers them | (1) to (3), change of the period, harmonics to noise | the same limits; forecast: D misses |
+| Stops that click or pop | per sound, not the middle value: loudest 2 ms and level under 200 Hz of each release against the same sound of af_heart; 95 % value. Noise inside the closure of a final stop | 95 % value not over +9 dB; closure not more than 6 dB over hers |
+| S SH Z CH JH F TH DH | own measure of the check of the woman before (loudness with the K filter), sound by sound | each within 3 dB of af_heart; forecast: DH and F miss |
+| Wrong words | small.en and Parakeet, my texts | not more than 4 over `away` in each |
+| Second opinion on nature (no ear) | UTMOS22 with standard error | `air` not under `away` by 0.1 |
+| Likeness | three models, ten readers, range over texts; 40 texts, and 40 + 30 together | upper end 0.35 or less; forecast: both not sure |
+| Other persons and `away` | sha256, against the engine of `snapshots/people-live-4`, also at other rates and pitches | equal |
+| Real time on a slow processor | time of the page's work for one second of speech; Chromium with a 4 times and 6 times slower processor: first sound, gaps | `air` not over 1.15 times `away`; no gap at 4 times |
+| The creak | intervals of the pulses, level, silence between them, against the ends of af_heart; does it cut a word? | words kept; intervals inside her 5 to 95 % |
