@@ -75,7 +75,15 @@ The internal solver warms from the current pose over eight moving updates. It us
 
 The workgroup builds derived poses in reference metres before applying body size. Previously the reference extracted rotations from a scaled matrix and emitted unit-length bases for some derived bones. That lost the body's scale. The reference now normalizes and restores size too. The surface solver reads the normalized GPU buffer. The internal tissue and bone passes read the world buffer. `bone-placement.js` mirrors the stored right-side fields and writes the 90 bone and cartilage draw records. Explode only changes those display records. The settled pose, volume, swing and muscle paths remain untouched.
 
-`scripts/layer-rig-gpu-check.mjs` compares both buffers for 12 poses, two simultaneous actors (0.91 and 1.08 scale) and two shoulder input formats. The largest component error on SwiftShader was 1.44e-6 or less. For the SDF records it was below 1e-6, including mirrored fingers, visibility, rib expansion, partial and full separation and reassembly. These tolerances measure implementation agreement. They do not measure anatomical accuracy.
+The head bake counts down from C1 to C7. The body counts up from L5, so these fields use `v:24` through `v:18`. The head pass reads the same world frames before shadow and colour rendering. The mandible composes the head frame with the jaw rows already in the face uniform. Only a change of separation uploads inspection paths. The head and torso use the same rotation about each posed field centre.
+
+The physical head link still pivots at the base of the neck. Matching the mean height of the cervical rotation to this point put 93.5% at T1/C7. The shared rig now estimates the C1/C2 pivot from the two field centres in the head bake. C1 follows the skull. C1/C2 takes half the relative axial twist. Six equal-compliance steps below C2 share the remaining rotation and translation needed to meet the pivot. These are estimates. There are no independent cervical muscle solves, facet constraints or skull-on-atlas nod in this approximation.
+
+With the reference pose and ±45° axial turns the two transforms at the C1/C2 pivot agreed within 0.001 mm. The maximum distance between the two images of a lower cervical disc centre was 2.36 and 2.53 mm respectively. It reached 4.30 mm at 30° forward bend and 5.02 mm in a compound turn of [22,20,25] degrees in the offline poser. This measures joint registration. Checking clearance between bone surfaces requires a separate test.
+
+`scripts/layer-rig-gpu-check.mjs` compares both buffers for 12 poses, two simultaneous actors (0.91 and 1.08 scale) and two shoulder input formats. The largest component error on SwiftShader was 1.44e-6 or less. For the SDF records it was below 1e-6, including mirrored fingers, visibility, rib expansion, partial and full separation and reassembly. The 11 head records include a changing jaw, the skull, the seven neck bones, skin and the seam lookup. Their largest component error was below 6e-7. These tolerances measure implementation agreement. They do not measure anatomical accuracy.
+
+The optional `--motion` check samples three 180-frame controller runs at 60 Hz. The maximum lower cervical mismatch in the reference was 1.23 mm during Dance, 6.60 mm during Dance with a shove, and 6.71 mm during a shove from standing. Each shove uses size 24 along [-1, 0.5] at frame 30. All C1/C2 pivot errors were below 0.001 mm. The GPU comparison includes regular samples and each run’s worst frame, for 132 actor/pose combinations in total. This tests transfer from solved poses to the shared rig. It does not remove the remaining mechanical error under load.
 
 On advancing frames the lattice pass normalizes its rows into the actor's own solver buffer and supplies body scale for contact. Every internal substep consumes those rows directly. WebGPU keeps the previous rows and transforms them together with the nodes when the whole volume turns. Warmup still uses host interpolation from the rest pose. A paused view can use its own presentation pose without changing solver history.
 
@@ -90,7 +98,7 @@ The 110 primary presentation frames, shoulder input packing and initial volume w
 ```sh
 node --test --test-isolation=none tests/tissue-drive.test.js tests/tissue.test.js tests/soft-body.test.js
 node scripts/ana-motor-webgpu.mjs --tissue
-node scripts/layer-rig-gpu-check.mjs
+node scripts/layer-rig-gpu-check.mjs --motion
 node scripts/tissue-gpu-check.mjs --lattice
 node scripts/tissue-gpu-check.mjs
 node scripts/swing-gpu-check.mjs

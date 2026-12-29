@@ -52,3 +52,45 @@ test('body scale changes the size of every derived bone without changing its rot
     scaled.forEach((v,i)=>assert.ok(Math.abs(v-scale*neutral[i])<2e-6,'component '+i))
   }
 })
+
+test('the head SDF counts from the atlas down to the body SDF at T1', () => {
+  const file=gunzipSync(readFileSync(new URL('../public/characters/ana-head-bones.bin',import.meta.url)))
+  const {neck,bodies}=JSON.parse(file.subarray(8,8+file.readUInt32LE(4)))
+  const rig=JSON.parse(readFileSync(new URL('../src/engine/ana/bone-rig.json',import.meta.url)))
+  assert.deepEqual(rig,head.rest)
+  assert.equal(neck.length,7)
+  const names=bodies.filter(b=>b.name.startsWith('neck ')).map(b=>b.name)
+  assert.equal(names.length,7)
+  names.forEach((name,i)=>{
+    assert.equal(boneIndex(name),boneIndex('v:'+(24-i)))
+    if(i===0)return
+    assert.ok(neck[i][1]<neck[i-1][1])
+    const pivot=i===1?rig.atlas:rig.disc[24-i]
+    neck[i].forEach((v,k)=>assert.ok(Math.abs(pivot[k]-(v+neck[i-1][k])/2)<1e-7))
+  })
+  assert.throws(()=>boneIndex('neck 8'),/Unknown bone/)
+})
+
+test('turns engage C1/C2 in both directions and keep the upper pivot registered', () => {
+  const {atlas,disc}=head.rest, move=layerRig(head.rest,rest)
+  const distance=(m,a,b,p)=>Math.hypot(...carry(m,a,p).map((v,i)=>v-carry(m,b,p)[i]))
+  for(const angle of [Math.PI/4,-Math.PI/4]){
+    const m=still(), c=Math.cos(angle), s=Math.sin(angle), [x,,z]=rest[16]
+    m.set([c,0,s,x-c*x-s*z,0,1,0,0,-s,0,c,z+s*x-c*z],16*12)
+    const out=move(m), atlasRow=boneIndex('neck 1'), axisRow=boneIndex('neck 2')
+    assert.ok(distance(out,atlasRow,axisRow,atlas)<1e-6)
+    const yaw=row=>Math.atan2(out[12*row+2],out[12*row])
+    assert.ok(Math.abs(yaw(atlasRow)-angle)<1e-6)
+    assert.ok(Math.abs(yaw(axisRow)-angle/2)<1e-6)
+    const gaps=[]
+    for(let i=17;i<23;i++){
+      const a=boneIndex('v:'+i), b=a+1
+      assert.ok(Math.abs(yaw(b)-yaw(a))<.07)
+      gaps.push(distance(out,a,b,disc[i]))
+    }
+    // The reference rig is slightly asymmetric. Bound both turns and
+    // reject concentrating the remaining closure error in any one disc.
+    assert.ok(Math.max(...gaps)<.0026)
+    assert.ok(Math.max(...gaps)-Math.min(...gaps)<1e-6)
+  }
+})

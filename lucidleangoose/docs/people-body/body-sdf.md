@@ -101,7 +101,7 @@ The source file has no names, but each part has its own range of points (`script
 6. Bone closes round the roots of her teeth. A bar 5 mm thick joins the two parts of the cheek arch, which met in a point.
 7. The seams between the parts are a small field of their own (`seams`). They are drawn as fine lines in the shade, not as steps. Their small waves come from noise, not from data.
 
-Movement: the skull follows the head, the jaw follows the jaw joint of the face. The solver has one joint between chest and head, so each neck bone takes a fixed share of it (`head-field.js`). This is a simple rule, not measured.
+The skull follows the head. The mandible and teeth read the same jaw transform. The seven cervical fields read the spine frames used by the rest of the body on WebGPU. The solver still provides one joint between chest and head. See [the shared rig](ana-fields.md#one-layer-rig-per-actor) for the distribution of rotation and its limits.
 Teeth are shown with the bones. Gums and tongue belong to the mouth, brows and lashes to the skin.
 Data: 2.58 MB packed, 4.98 MB open. Bake: 2.5 to 4 minutes.
 

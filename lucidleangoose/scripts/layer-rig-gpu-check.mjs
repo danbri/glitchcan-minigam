@@ -4,17 +4,51 @@ import { chromium } from 'playwright'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { poser, POSES } from './layers/body-poses.mjs'
-import { NM } from '../src/engine/characters/layer-rig.js'
+import { NM, boneIndex, carry, layerRig } from '../src/engine/characters/layer-rig.js'
 import info from '../src/engine/ana/bone-rig.json' with { type:'json' }
 
 const packed=gunzipSync(readFileSync(new URL('../public/characters/ana-body-bones.bin',import.meta.url)))
 const {bodies}=JSON.parse(packed.subarray(8,8+packed.readUInt32LE(4)))
+const head=['skin','bones'].flatMap(part=>{
+  const data=gunzipSync(readFileSync(new URL('../public/characters/ana-head-'+part+'.bin',import.meta.url)))
+  return JSON.parse(data.subarray(8,8+data.readUInt32LE(4))).bodies.map(({name,matrix,lo,h,size})=>({name,matrix,lo,h,size}))
+})
 const folder=fileURLToPath(new URL('../src/engine/characters/',import.meta.url))
 const {rest}=JSON.parse(readFileSync(new URL('layers/ana-poses.json',import.meta.url)))
 const pose=poser(info,rest)
 const cases={standing:{}, ...POSES, reach:{upper:[-121,0,0],fore:[0,81,32],'fore/1':[0,-75,5],head:[5,38,-12]},
   turn:{pelvis:[0,-151,0],head:[22,20,25]}, side:{pelvis:[112,0,0]}, roll:{pelvis:[0,0,169]}}
 const frames=Object.entries(cases).map(([name,joints])=>[name,[...pose(joints).subarray(0,12*NM)]])
+// Sample the solved figure before head placement. Include each run's
+// worst disc registration, even if it falls between the regular samples.
+if(process.argv.includes('--motion')){
+  const {who,root}=await import('./garments/figure-node.mjs')
+  const figure=await import(new URL('docs/studies/rummage/figure.js',root))
+  await figure.frames()
+  for(const [name,shove] of [['dance',false],['dance',true],['push',true]]){
+    const run=shove?name+'-shove':name
+    const actor=await (await import('../src/engine/ana/'+name+'.js'))[name](who)
+    const inside=layerRig(info,actor.rest)
+    let worst,peak=-1,atlas=0
+    for(let i=0;i<180;i++){
+      if(i===30&&shove)actor.push(24,[-1,.5])
+      actor.advance(1/60)
+      const input=figure.matrices(actor.links,actor.rest,actor.fingers,true)
+      const m=inside(input)
+      const gap=(p,row)=>1000*Math.hypot(...carry(m,row,p).map((v,k)=>v-carry(m,row+1,p)[k]))
+      atlas=Math.max(atlas,gap(info.atlas,boneIndex('neck 2')))
+      const error=Math.max(...info.disc.slice(17).map((p,j)=>gap(p,boneIndex('v:'+(17+j)))))
+      if(!Number.isFinite(error))throw Error('Invalid cervical frame '+name+' '+i)
+      const sample=()=>[run+i,[...input.subarray(0,12*NM)]]
+      if(error>peak){peak=error;worst=sample()}
+      if(i%30===0)frames.push(sample())
+    }
+    actor.close?.()
+    console.log(run,{atlasMm:atlas,discMm:peak,worst:worst[0]})
+    if(!(atlas<.001&&peak<(shove?7:1.5)))throw Error('Cervical registration regression in '+run)
+    frames.push(worst)
+  }
+}
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',
   args:['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-vulkan=swiftshader','--enable-features=Vulkan']})
 try{
@@ -28,10 +62,10 @@ try{
     return r.fulfill({path:folder+url.pathname.slice(1),contentType:'text/javascript'})
   })
   await page.goto('https://rig.test/')
-  console.log(await page.evaluate(async({frames,info,rest,bodies})=>{
+  console.log(await page.evaluate(async({frames,info,rest,bodies,head})=>{
     const {createLayerPalette}=await import('./layer-rig-gpu.js')
     const {layerRig,NM,COUNT,EXTRA,boneIndex}=await import('./layer-rig.js')
-    const {bonePlacement}=await import('./bone-placement.js')
+    const {bonePlacement,headPlacement}=await import('./bone-placement.js')
     const {flight,turnField,fieldCentre}=await import('./field-explode.js')
     const device=await (await navigator.gpu.requestAdapter()).requestDevice()
     const U=GPUBufferUsage, size=48*COUNT
@@ -48,7 +82,12 @@ try{
     }))).sort((a,b)=>a.gristle-b.gristle)
     const output=buf(80*pieces.length,U.STORAGE|U.COPY_SRC)
     const place=await bonePlacement(device,actors[0].rig.world,bodies,pieces,output)
-    const read=buf(size*4+output.size,U.MAP_READ|U.COPY_DST)
+    const jawRow=6, uniform=buf(16*(jawRow+3),U.UNIFORM|U.COPY_DST)
+    const skull=buf(48*head.length,U.STORAGE|U.COPY_SRC)
+    const cranial=await headPlacement(device,actors[1].rig.world,head,{uniform,jawRow},skull)
+    const offset=size*4+output.size
+    const read=buf(offset+skull.size,U.MAP_READ|U.COPY_DST)
+    let headPeak=0
     let piecePeak=0
     let peak=0,worst,poses=0
     const rotation=a=>[Math.cos(a),-Math.sin(a),0,Math.sin(a),Math.cos(a),0,0,0,1]
@@ -70,6 +109,11 @@ try{
       }
       const amount=[0,.41,1,0][f%4], shoes=f%2,closed=f%3===0
       place.update(.625,shoes,closed,amount)
+      const a=f%2?.26:0, c=Math.cos(a), s=Math.sin(a)
+      const jaw=Float32Array.of(c,s,0,-1.58*s,-s,c,0,1.58*(1-c),0,0,1,0)
+      device.queue.writeBuffer(uniform,16*jawRow,jaw)
+      cranial.encode(cmd,amount)
+      cmd.copyBufferToBuffer(skull,0,read,offset,skull.size)
       cmd.copyBufferToBuffer(output,0,read,4*size,output.size)
       device.queue.submit([cmd.finish()])
       await read.mapAsync(GPUMapMode.READ)
@@ -96,12 +140,27 @@ try{
           piecePeak=Math.max(piecePeak,delta)
         }
       }
+      for(const [i,b] of head.entries()){
+        const row=b.name.startsWith('neck ')?boneIndex('v:'+(25-Number(b.name.slice(5)))):boneIndex('head')
+        const m=expected[2].values.subarray(row*12,row*12+12), ref=m.slice()
+        if(b.name==='mandible')for(let r=0;r<12;r+=4)for(let j=0;j<4;j++){
+          ref[r+j]=m[r]*jaw[j]+m[r+1]*jaw[4+j]+m[r+2]*jaw[8+j]+(j===3?m[r+3]:0)
+        }
+        const p=fieldCentre(b)
+        if(amount&&b.name!=='skin'&&b.name!=='seams')turnField(ref,0,p,flight('bone',b.name,0,100+i,p,amount))
+        for(let j=0;j<12;j++){
+          const delta=Math.abs(ref[j]-actual[offset/4+12*i+j])
+          if(!(delta<2e-5))throw Error(JSON.stringify({delta,j,name:b.name,amount,a}))
+          headPeak=Math.max(headPeak,delta)
+        }
+      }
       read.unmap()
     }
     if(errors.length)throw Error(errors.join('\n'))
     if(peak>2e-5)throw Error(JSON.stringify({peak,worst}))
     for(const a of actors){a.rig.destroy();a.source.destroy()}
+    cranial.destroy();skull.destroy();uniform.destroy()
     place.destroy();output.destroy();read.destroy()
-    return {poses,matrices:COUNT,peak,worst,pieces:pieces.length,piecePeak}
-  },{frames,info,rest,bodies}))
+    return {poses,matrices:COUNT,peak,worst,pieces:pieces.length,piecePeak,head:head.length,headPeak}
+  },{frames,info,rest,bodies,head}))
 }finally{await browser.close()}

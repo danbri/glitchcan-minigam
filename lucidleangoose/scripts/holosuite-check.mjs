@@ -23,6 +23,18 @@ try{
   page.on('console',m=>{ if(m.type()==='error'){console.error(m.text().slice(0,320));errors.push(m.text())} })
   page.on('pageerror',e=>{console.error(e.stack.slice(0,550));errors.push(e.message)})
   const skin=process.argv.includes('--skin'), tissue=process.argv.includes('--tissue')
+  if(parts)await page.addInitScript(()=>{
+    const counts=window.headCounts={placements:0,uploads:0}
+    const set=GPUComputePassEncoder.prototype.setPipeline, write=GPUQueue.prototype.writeBuffer
+    GPUComputePassEncoder.prototype.setPipeline=function(pipeline){
+      if(pipeline.label==='Anatomy · SDF head')counts.placements++
+      return set.call(this,pipeline)
+    }
+    GPUQueue.prototype.writeBuffer=function(...args){
+      if(args[0].label==='Head · bones')counts.uploads++
+      return write.apply(this,args)
+    }
+  })
   if(tissue) {
     await page.setViewportSize({width:390,height:710})
     await page.addInitScript(()=>{
@@ -87,6 +99,15 @@ try{
       assert.deepEqual(errors,[])
     }
     await wait(100)
+    const overlaps=await page.evaluate(()=>{
+      const stage=document.querySelector('#stage').getBoundingClientRect()
+      return [...document.querySelectorAll('#panel,.hud,footer,nav,header,#parts')].filter(el=>{
+        const b=el.getBoundingClientRect()
+        return b.width*b.height && Math.min(stage.right,b.right)-Math.max(stage.left,b.left)>.5 &&
+          Math.min(stage.bottom,b.bottom)-Math.max(stage.top,b.top)>.5
+      }).map(el=>el.id||el.tagName)
+    })
+    assert.deepEqual(overlaps,[],'Phone controls cover the canvas')
     const frozen=await tick()
     await shot('separated')
     const slider=page.locator('[data-key=spread]')
@@ -104,7 +125,10 @@ try{
     await wait(0,'')
     assert.equal(await tick(),frozen)
     await shot('returned')
-    console.log('Reassembled at tick',frozen)
+    const head=await page.evaluate(()=>window.headCounts)
+    assert.ok(head.placements>=5,'Missing head placement during separation')
+    assert.equal(head.uploads,0,'CPU overwrote skull or cervical matrices')
+    console.log('Reassembled at tick',frozen,head)
   }
 
   async function checkTissue(){

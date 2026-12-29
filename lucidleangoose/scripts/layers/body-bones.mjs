@@ -32,7 +32,7 @@ if (look > 0) { writeFileSync(process.argv[look + 1] + '/fitted.json', JSON.stri
 // ---------- what the rule of movement needs (layer-rig.js): the discs from the lowest, the ends of the collar bone, the line that the radius turns about
 const headFile = gunzipSync(readFileSync(new URL('public/characters/ana-head-bones.bin', root))), neck = JSON.parse(headFile.subarray(8, 8 + headFile.readUInt32LE(4))).neck
 const middle = (name) => { const b = boxOf(name); return mix(b.lo, b.hi, 0.5) }, disc = [...DISCS.slice(0, 18).map((_, i) => middle('d:' + (i + 1))), ...[6, 5, 4, 3, 2].map((i) => mix(neck[i], neck[i - 1], 0.5))]
-const rest = { disc, sc, ac, radius: [radius(radiusHead), ulna(ulnaEnd)] }
+const rest = { disc, sc, ac, radius: [radius(radiusHead), ulna(ulnaEnd)], atlas: mix(neck[0], neck[1], .5) }
 
 // ---------- the fields
 const arrays = {}, blob = []; let size = 0, bricks = 0
@@ -45,4 +45,5 @@ const made = bodies.map((b, i) => {
 })
 const head = Buffer.from(JSON.stringify({ rest, bodies: made, arrays })), pad = Buffer.alloc((8 - (head.length % 8)) % 8, 32), begin = Buffer.alloc(8); begin.write('LGS1', 0, 'latin1'); begin.writeUInt32LE(head.length + pad.length, 4)
 const out = gzipSync(Buffer.concat([begin, head, pad, ...blob]), { level: 9 }); writeFileSync(new URL('public/characters/ana-body-bones.bin', root), out)
+writeFileSync(new URL('src/engine/ana/bone-rig.json', root), JSON.stringify(rest) + '\n')
 console.log('file', out.length, 'bytes, open', size, ', bricks', bricks, ', bodies', made.length, ', drawn', made.reduce((s, b) => s + 1 + b.pair, 0))

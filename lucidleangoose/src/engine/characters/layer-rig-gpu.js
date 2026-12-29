@@ -7,7 +7,7 @@ const code = /* wgsl */ `
 alias Rows = mat3x4f; // three affine rows stored as columns
 struct Rest {
   disc:array<vec4f,${SPINE-1}>, // xyz pivot and fraction of chain rotation
-  neck:vec4f, radius:array<vec4f,2>, knee:array<vec4f,2>
+  neck:vec4f, radius:array<vec4f,2>, knee:array<vec4f,2>, atlas:vec4f
 }
 struct Shoulders { joint:array<Rows,4>, measured:u32 }
 @group(0) @binding(0) var<storage,read> figure:array<Rows>;
@@ -59,7 +59,21 @@ fn between(a:Rows,b:Rows,p:vec3f,t:f32)->Rows {
 // Each chain owns six joints. Distribute the residual translation so
 // both ends meet their moving links, exactly as in layer-rig.js.
 fn chain(start:u32,end:u32,first:u32){
-  let a=rotation(frame[start]); let b=rotation(frame[end]);
+  let a=rotation(frame[start]); var b=rotation(frame[end]);
+  var pivot=rest.disc[first+5u].xyz;
+  if(end==HEAD){
+    pivot=rest.atlas.xyz;
+    // In the chest frame, isolate the turn about the superior axis.
+    // Half belongs between atlas and axis, without sharing pitch or roll.
+    let v=b.xyz*a.w-a.xyz*b.w-cross(a.xyz,b.xyz);
+    let raw=vec2f(v.y,dot(a,b));
+    if(length(raw)>1e-8){
+      let q=normalize(raw);
+      let h=normalize(select(q,-q,q.y<0.)+vec2f(0.,1.));
+      let r=vec3f(0.,-h.x,0.);
+      b=vec4f(b.xyz*h.y+b.w*r+cross(b.xyz,r),b.w*h.y-dot(b.xyz,r));
+    }
+  }
   var gap=vec3f(0.);
   for(var iteration=0;iteration<2;iteration++){
     var last=start; var sum=0.;
@@ -69,8 +83,7 @@ fn chain(start:u32,end:u32,first:u32){
       frame[V+j]=put(slerp(a,b,sum),d.xyz,to);
       last=V+j;
     }
-    let p=rest.disc[first+5u].xyz;
-    gap=carry(frame[end],p)-carry(frame[last],p);
+    gap=carry(frame[end],pivot)-carry(frame[last],pivot);
   }
 }
 fn around(m:Rows,p:vec3f,to:vec3f)->Rows {
@@ -150,7 +163,7 @@ export async function createLayerPalette(device, figure, info) {
   const U=GPUBufferUsage
   const storage=(name,size)=>device.createBuffer({label:'Anatomy · '+name,size,
     usage:U.STORAGE|U.COPY_SRC|U.COPY_DST})
-  const restData=new Float32Array(4*(SPINE-1+5)), shoulderData=new Float32Array(52)
+  const restData=new Float32Array(4*(SPINE-1+6)), shoulderData=new Float32Array(52)
   const rest=storage('rest',restData.byteLength), shoulder=storage('shoulders',shoulderData.byteLength)
   const world=storage('world',48*COUNT), unit=storage('reference metres',48*COUNT)
   const group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),
@@ -160,7 +173,7 @@ export async function createLayerPalette(device, figure, info) {
     joints=next
     const {low,high}=discWeights(info.disc,joints)
     info.disc.forEach((p,i)=>restData.set([...p,low[i]??high[i-17]??0],4*i))
-    const tail=[[.03,joints[16][1],0],...info.radius,joints[11],joints[14]]
+    const tail=[[.03,joints[16][1],0],...info.radius,joints[11],joints[14],info.atlas??info.disc[22]]
     tail.forEach((p,i)=>restData.set(p,4*(SPINE-1+i)))
     device.queue.writeBuffer(rest,0,restData)
     reference=null

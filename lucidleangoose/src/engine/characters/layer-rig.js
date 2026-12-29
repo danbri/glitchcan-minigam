@@ -27,6 +27,8 @@ export function boneIndex(name, left = 0) {
   const fixed = { pelvis: PELVIS, chest: CHEST, head: HEAD, humerus: s.upper, femur: s.thigh, shin: s.thigh + 1,
     foot: s.thigh + 2, shod: s.thigh + 2, toes: s.thigh + 2, palm: BONES + left * PARTS }
   if (name in fixed) return fixed[name]
+  // The head bake counts down from the atlas. The body counts up from L5.
+  if (/^neck [1-7]$/.test(name)) return NM + SPINE - Number(name.slice(5))
   if (name.startsWith('finger:')) return BONES + left * PARTS + Number(name.slice(7))
   const own = EXTRA.indexOf(name), i = own < 0 ? EXTRA.indexOf(name + '/' + left) : own
   if (i < 0) throw Error('Unknown bone: ' + name)
@@ -93,7 +95,10 @@ export function discWeights(disc, rest) {
     }
     return w
   }
-  const low = share(0, 6, rest[CHEST][1], .035), high = share(17, 23, rest[HEAD][1], .06)
+  // The head link pivots below C7. Fitting its height would concentrate
+  // nearly the entire rotation at T1. Equal compliance minimizes the sum
+  // of squared angular steps and spreads closure error over all six discs.
+  const low = share(0, 6, rest[CHEST][1], .035), high = Array(6).fill(1 / 6)
   return { low, high }
 }
 
@@ -118,7 +123,18 @@ export function layerRig(info, rest) {
   }
   // Vertebrae between two links. The small gap that is left at the end is shared out over the discs.
   function chain(a, b, from, w) {
-    const qa = rotation(out, a), qb = rotation(out, b)
+    const qa = rotation(out, a)
+    let qb = rotation(out, b), end = disc[from + w.length - 1]
+    if (b === HEAD) {
+      // Approximate the atlas-axis pivot by the midpoint in the head
+      // bake. C1 follows the skull. Leave half of local yaw at C1/C2.
+      end = info.atlas ?? end
+      const q = mul(inv(qa), qb), len = hypot(q[1], q[3])
+      if (len > 1e-8) {
+        const twist = [0, q[1] / len, 0, q[3] / len]
+        qb = mul(qb, inv(slerp([0, 0, 0, 1], twist, .5)))
+      }
+    }
     let gap = [0, 0, 0]
     for (let pass = 0; pass < 2; pass++) {
       let last = a, sum = 0
@@ -128,8 +144,7 @@ export function layerRig(info, rest) {
         put(NM + from + i, slerp(qa, qb, sum), p, pass ? to.map((v, k) => v + gap[k] * part) : to)
         last = NM + from + i
       })
-      const p = disc[from + w.length - 1]
-      if (!pass) gap = sub(carry(out, b, p), carry(out, last, p))
+      if (!pass) gap = sub(carry(out, b, end), carry(out, last, end))
     }
   }
   // The collar bone goes with the top of the breast bone; its outer end stays at the blade.

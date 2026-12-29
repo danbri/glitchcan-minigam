@@ -64,7 +64,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       asked = {}
       ana.advance(0)
     },
-    close() { flesh?.tissue?.close(); inner?.close(); soft?.close(); palette.destroy(); drive.close(); person.closeHands(); now.close?.() },
+    close() { flesh?.tissue?.close(); inner?.close(); field?.close(); soft?.close(); palette.destroy(); drive.close(); person.closeHands(); now.close?.() },
     /** What she wears: { shirt, trousers, shoes } with the names of wardrobe.js. Resolves when the picture has it. */
     dress: (choice) => person.dress(choice),
     /** f: called when the clothes went to another body. */
@@ -81,7 +81,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       /** field, clothes, head, hair. Returns when the change can be seen. */
       async set(name, value) {
         if (name === 'field') { // skull, jaw, neck bones and the tissue layer (head-field.js)
-          if (+value && !field) field = await (await import('./head-field.js')).createHeadField({ ...host, light }, person, now.rest)
+          if (+value && !field) field = await (await import('./head-field.js')).createHeadField({ ...host, light }, person, palette)
           if (+value && painted) await (ready.field ??= field.paintWith(painted))
           person.shows.field = field && +value ? 1 : 0; return
         }
@@ -180,10 +180,9 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       air = held ?? breath.advance(dt, effort(now.network?.activation ?? now.muscles))
       person.update(frame, width, height, air)
       things.update(now.things ?? [], who.len)
-      if (person.shows.field) field.update()
       // Expand the figure buffer once. Inspection affects only the final SDF pieces.
       const inside = nodes?.inside
-      if (inside || soft) palette.update(person.matrices, now.rest, inside ? inner.breath.ribs : null, air)
+      if (inside || soft || person.shows.field) palette.update(person.matrices, now.rest, inside ? inner.breath.ribs : null, air)
       if (inside) inner.update(nodes.closedHands, nodes.on.shoes > 0, air)
       if (physical > 0 || !now.physicsTick) drive.update()
       soft?.update(person.matrices, physical)
@@ -191,7 +190,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       if (inside) flesh?.update(physical, person.matrices, air, nodes.on)
       if (now.beat) (nodes ? ring2 : ring).update([0, 0], now.beat)
     },
-    shadow(cmd, table = null) { analytic.update(cmd); if (nodes) person.placeSuit(cmd, table, view); if (nodes?.inside) flesh?.settle(cmd); const pass = light.open(cmd); if (nodes && table) person.shadowLayered(pass, nodes.on, table); else person.shadow(pass); if (nodes?.inside && nodes.on.skin < 1) { inner.shadow(pass, nodes.on); flesh?.shadow(pass, nodes.on) } if (nodes && nodes.on.bones > 0 && nodes.on.skin < 1 && person.shows.field) field.shadow(pass); if (!nodes || nodes.on.carried > 0.6) things.shadow(pass); pass.end(); if (person.shows.field) field.prepare(cmd, ...view) },
+    shadow(cmd, table = null) { analytic.update(cmd); if (person.shows.field) field.place(cmd); if (nodes) person.placeSuit(cmd, table, view); if (nodes?.inside) flesh?.settle(cmd); const pass = light.open(cmd); if (nodes && table) person.shadowLayered(pass, nodes.on, table); else person.shadow(pass); if (nodes?.inside && nodes.on.skin < 1) { inner.shadow(pass, nodes.on); flesh?.shadow(pass, nodes.on) } if (nodes && nodes.on.bones > 0 && nodes.on.skin < 1 && person.shows.field) field.shadow(pass); if (!nodes || nodes.on.carried > 0.6) things.shadow(pass); pass.end(); if (person.shows.field) field.prepare(cmd, ...view) },
     /** In a pass of the format of the host, depth32float ('greater'), four samples. */
     /** start: with the tone of the start look (look.js). */
     render(pass, start) { person.render(pass, start); things.draw(pass) },
