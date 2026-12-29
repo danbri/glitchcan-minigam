@@ -1,0 +1,67 @@
+job ana-trail seed 8 minutes 5 commit b566932107d1b1f7972cd0fa0f49580447367b4d
+4
+model name	: INTEL(R) XEON(R) PLATINUM 8573C
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded libm v0.2.16
+   Compiling libm v0.2.16
+   Compiling rummage v0.1.0 (/home/runner/work/_temp/ana/rummage)
+warning: field `y` is never read
+  --> src/task.rs:89:66
+   |
+89 | pub struct Script { pub p: [f64; 14], phase: u8, t: f64, x: f64, y: f64, tries: usize, goal: (f64, f64) }
+   |            ------ field in this struct                           ^
+   |
+   = note: `Script` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rummage` (lib) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 27.93s
+round 1 score -2.539
+round 2 score -2.539
+round 3 score -2.539
+round 4 score -2.539
+round 5 score -2.539
+round 6 score -2.744
+round 7 score -2.744
+round 8 score -2.744
+round 9 score -2.805
+round 10 score -2.805
+round 11 score -2.805
+round 12 score -2.848
+round 13 score -2.848
+round 14 score -2.848
+round 15 score -2.860
+round 16 score -2.894
+round 17 score -2.894
+round 18 score -3.012
+round 19 score -3.012
+round 20 score -3.012
+round 21 score -3.012
+round 22 score -3.012
+round 23 score -3.012
+round 24 score -3.012
+round 25 score -3.012
+round 26 score -3.012
+round 27 score -3.012
+round 28 score -3.012
+round 29 score -3.012
+round 30 score -3.012
+round 31 score -3.012
+round 32 score -3.012
+round 33 score -3.012
+round 34 score -3.119
+round 35 score -3.119
+round 36 score -3.119
+round 37 score -3.119
+round 38 score -3.119
+round 39 score -3.119
+round 40 score -3.119
+round 41 score -3.119
+round 42 score -3.281
+round 43 score -3.281
+round 44 score -3.281
+round 45 score -3.281
+round 46 score -3.281
+round 47 score -3.281
+round 48 score -3.320
