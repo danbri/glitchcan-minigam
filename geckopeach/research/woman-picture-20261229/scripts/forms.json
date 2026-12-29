@@ -1,4 +1,98 @@
 {
- "vowels": { "person": { "rhythm": "woman", "length": 0.8125, "throat": 0.906, "larynx": 1.3, "reach": 0.85, "pitch": 1.78, "soft": 3, "gain": -5.8, "back": 0.3, "colour": [[780, -3], [1900, 3]] } },
- "picture": { "sound": { "mix": { "clb": 1 }, "sections": 39, "hz": 181, "loud": -2.6 }, "person": { "pitch": 1.78 } }
+ "vowels": {
+  "person": {
+   "rhythm": "woman",
+   "length": 0.8125,
+   "throat": 0.906,
+   "larynx": 1.3,
+   "reach": 0.85,
+   "pitch": 1.78,
+   "soft": 3,
+   "gain": -5.8,
+   "back": 0.3,
+   "colour": [
+    [
+     780,
+     -3
+    ],
+    [
+     1900,
+     3
+    ]
+   ]
+  }
+ },
+ "picture": {
+  "sound": {
+   "mix": {
+    "clb": 1
+   },
+   "sections": 39,
+   "hz": 181,
+   "loud": -2.6
+  },
+  "person": {
+   "pitch": 1.78
+  }
+ },
+ "mix": {
+  "sound": {
+   "mix": {
+    "bdl": 0.3476,
+    "rms": -0.4,
+    "slt": 0.45,
+    "clb": 0.6024,
+    "b50": 0.0524,
+    "r51": 0.0524,
+    "r44": -0.0524,
+    "s39": 0.0524,
+    "s33": -0.0524,
+    "c35": -0.0524
+   },
+   "real": {
+    "bdl": 0.4,
+    "rms": -0.4,
+    "slt": 0.45,
+    "clb": 0.55
+   },
+   "sections": 37,
+   "hz": 193.5,
+   "loud": -2.6
+  },
+  "person": {
+   "pitch": 1.78
+  }
+ },
+ "body": {
+  "sound": {
+   "mix": {
+    "bdl": 0.3476,
+    "rms": -0.4,
+    "slt": 0.45,
+    "clb": 0.6024,
+    "b50": 0.0524,
+    "r51": 0.0524,
+    "r44": -0.0524,
+    "s39": 0.0524,
+    "s33": -0.0524,
+    "c35": -0.0524
+   },
+   "real": {
+    "bdl": 0.4,
+    "rms": -0.4,
+    "slt": 0.45,
+    "clb": 0.55
+   },
+   "sections": 37,
+   "hz": 193.5,
+   "loud": -2.6
+  },
+  "person": {
+   "pitch": 1.72,
+   "length": 0.93,
+   "larynx": 1.7,
+   "soft": 3,
+   "throat": 0.95
+  }
+ }
 }
