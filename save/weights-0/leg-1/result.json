@@ -1,0 +1,17 @@
+{
+ "step": 1,
+ "hours": 0,
+ "measures": {
+  "trainings": 8,
+  "bytes": 41653374
+ },
+ "stopped": "done: the states are on the branch ml/geckospeach-weights",
+ "notes": "No training. state-rhythm-g144-1 leg 6, state-rhythm-g144-2 leg 6, state-rhythm-g96heart-1 leg 3, state-sound-band-0 leg 21, state-sound-control-0 leg 22, state-sound-control-1 leg 22, state-sound-period-0 leg 21, state-sound-period-1 leg 21",
+ "kind": "save",
+ "arm": "weights",
+ "seed": 0,
+ "leg": 1,
+ "minutes": 0,
+ "marks": [],
+ "why": []
+}

@@ -13632,6 +13632,28 @@
    "net": [
     "net-man3.bin"
    ]
+  },
+  {
+   "step": 1,
+   "hours": 0,
+   "measures": {
+    "trainings": 8,
+    "bytes": 41653374
+   },
+   "stopped": "done: the states are on the branch ml/geckospeach-weights",
+   "notes": "No training. state-rhythm-g144-1 leg 6, state-rhythm-g144-2 leg 6, state-rhythm-g96heart-1 leg 3, state-sound-band-0 leg 21, state-sound-control-0 leg 22, state-sound-control-1 leg 22, state-sound-period-0 leg 21, state-sound-period-1 leg 21",
+   "kind": "save",
+   "arm": "weights",
+   "seed": 0,
+   "leg": 1,
+   "minutes": 0,
+   "marks": [],
+   "why": [],
+   "when": "2026-12-29T04:50:25.975Z",
+   "run": 52451496909,
+   "path": "save/weights-0/leg-1",
+   "clips": [],
+   "net": []
   }
  ],
  "faults": [
@@ -13701,9 +13723,80 @@
   }
  ],
  "about": "Results of the training on GitHub, newest last. Record: geckopeach/ci/README.md on wip/geckospeach-ci. Page: https://danbri.github.io/glitchcan-minigam/geckopeach/progress.html",
- "updated": "2026-12-28T09:17:40.459Z",
+ "updated": "2026-12-29T04:50:25.975Z",
  "end": "2026-12-28T06:00:00Z",
  "jobs": [
+  {
+   "kind": "save",
+   "arm": "weights",
+   "seed": 0,
+   "minutes": 10,
+   "legs": 1,
+   "end": "2027-01-14T00:00:00Z",
+   "hidden": true,
+   "name": "Copy of the weights",
+   "what": "No training. The full weights of the ended trainings go to the branch ml/geckospeach-weights, because GitHub deletes them after 21 days.",
+   "of": [
+    "sound-control-0",
+    "sound-control-1",
+    "sound-period-0",
+    "sound-period-1",
+    "sound-band-0",
+    "rhythm-g144-1",
+    "rhythm-g144-2",
+    "rhythm-g96heart-1"
+   ]
+  },
+  {
+   "kind": "sound",
+   "arm": "hear",
+   "seed": 0,
+   "minutes": 240,
+   "legs": 3,
+   "hidden": true,
+   "priority": 2,
+   "hand": true,
+   "rule": "hear",
+   "end": "2027-01-10T00:00:00Z",
+   "name": "Sound, the network hears the recording, run 1",
+   "what": "A test, not text to speech: man 3's network also gets the sound picture of a recording. The question is whether it can move the mouth well when it hears the answer.",
+   "chart": {
+    "measure": "bdl_level_dB",
+    "name": "Distance in sound colour from a real man, dB. It does not say how natural the voice is.",
+    "better": "lower"
+   }
+  },
+  {
+   "kind": "sound",
+   "arm": "hear",
+   "seed": 1,
+   "minutes": 240,
+   "legs": 3,
+   "hidden": true,
+   "priority": 2,
+   "hand": true,
+   "rule": "hear",
+   "end": "2027-01-10T00:00:00Z",
+   "name": "Sound, the network hears the recording, run 2",
+   "what": "A test, not text to speech: man 3's network also gets the sound picture of a recording. The question is whether it can move the mouth well when it hears the answer.",
+   "chart": {
+    "measure": "bdl_level_dB",
+    "name": "Distance in sound colour from a real man, dB. It does not say how natural the voice is.",
+    "better": "lower"
+   }
+  },
+  {
+   "kind": "sound",
+   "arm": "hear",
+   "seed": 90,
+   "minutes": 25,
+   "legs": 1,
+   "hand": true,
+   "end": "2027-01-10T00:00:00Z",
+   "hidden": true,
+   "name": "Test of the program with the sound picture",
+   "what": "A test of the program. No change to hear."
+  },
   {
    "kind": "try",
    "arm": "man3",
@@ -14193,5 +14286,36 @@
     "better": "lower"
    }
   }
- ]
+ ],
+ "verdicts": {
+  "hear": {
+   "state": "open",
+   "text": "part 1 is not ready in all runs",
+   "first": [
+    null,
+    null
+   ],
+   "last": [
+    null,
+    null
+   ],
+   "rule": {
+    "about": "Limits of docs/geckospeach-plan-20261229.md section 6, written 29 December 2026 before the first run. Both runs over 3.1 dB after part 1: stop. After part 3: both 1.9 dB or less: blind listening test; both over 2.9 dB: stop this road; all other results: one test with a larger network. Control has 3.24 dB, the full copy 0.50.",
+    "measure": "bdl_level_dB",
+    "jobs": [
+     "sound/hear-0",
+     "sound/hear-1"
+    ],
+    "first": {
+     "after": 1,
+     "stopOver": 3.1
+    },
+    "last": {
+     "after": 3,
+     "passUpTo": 1.9,
+     "stopOver": 2.9
+    }
+   }
+  }
+ }
 }
