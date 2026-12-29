@@ -43,6 +43,10 @@ export class FoldRepair {
     Object.assign(this, { pulses, corners, k: -1, now: 0, next: 0 })
     this.breath = BREATH.map((v, b) => Float64Array.from({ length: 13 }, (_, i) => 0.62 * 10 ** ((SIZE * v[i % 12] + LEVEL[b]) / 20)))
   }
+  // Size of a breath noise (track name) with so much voice, 0 to 1. Without voice it stays as the network says: there it does not go off much with the pitch.
+  gain(name, voiced) {
+    return 1 + voiced * ((this.gains[name] ?? 1) - 1)
+  }
   // Size of the corner at closing k. A longer period has a sharper corner: so the sound over 2.5 kHz is as strong at each pitch.
   sizeOf(k) {
     const { pulses: { t, W }, corners: { sizes, period } } = this

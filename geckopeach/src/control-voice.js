@@ -295,7 +295,7 @@ export class ControlVoice {
       if (this.fHigh) this.fHigh.h.fill(0)
       this.bands.forEach((b, k) => {
         const h = this.fHigh && k > 2 ? this.fHigh.h : this.fBands.h
-        const a = 0.5 * Math.exp(this.at('n' + k, t)) * (this.repair?.gains['n' + k] ?? 1)
+        const a = 0.5 * Math.exp(this.at('n' + k, t)) * (this.repair ? this.repair.gain('n' + k, this.lv || 0) : 1)
         for (let i = 0; i < b.length; i++) h[i] += a * b[i]
       })
     }
@@ -304,7 +304,7 @@ export class ControlVoice {
     g.lpK = 1 - Math.exp((-2 * Math.PI * Math.min(fc, this.fs * 0.45)) / this.fs)
     if (this.repair) {
       const open = this.repair.hiss(this.areas, this.lv || 0)
-      g.hf *= this.repair.gains.hf
+      g.hf *= this.repair.gain('hf', this.lv || 0)
       g.fr *= open
       g.fout *= open
     }

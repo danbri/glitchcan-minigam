@@ -239,10 +239,10 @@ export class Voice {
     const corner = at('fc') // Hz
     gain.hissCorner = 1 - Math.exp((-2 * Math.PI * Math.min(corner, fs * 0.45)) / fs)
     gain.hissLevel = (1e4 / corner) ** 0.85
-    const { closing } = this.folds
+    const { closing, voiced = 0 } = this.folds
     if (closing) {
-      const left = closing.hiss(this.mouth.areas, this.folds.voiced || 0)
-      gain.breathHigh *= closing.gains.hf
+      const left = closing.hiss(this.mouth.areas, voiced)
+      gain.breathHigh *= closing.gain('hf', voiced)
       gain.hissInside *= left
       gain.hissOutside *= left
     }
@@ -252,7 +252,7 @@ export class Voice {
     const top = closing ? this.breathTop.taps.fill(0) : low
     filters.bands.forEach((band, k) => {
       const taps = k > 2 ? top : low
-      const size = 0.5 * Math.exp(at('n' + k)) * (closing?.gains['n' + k] ?? 1)
+      const size = 0.5 * Math.exp(at('n' + k)) * (closing ? closing.gain('n' + k, voiced) : 1)
       for (let i = 0; i < taps.length; i++) taps[i] += size * band[i]
     })
   }
@@ -498,6 +498,10 @@ class Closing {
     Object.assign(this, corners, { pulses, k: -1, now: 0, next: 0, place: 0 })
     // With a lower pitch the network makes too much breath; the powers take that back. The numbers: levels of a real man.
     this.gains = { hf: this.pitch ** 1.7, n3: 1.7 * this.pitch ** 0.9, n4: 0.85 }
+  }
+  // Only the breath of a voiced sound: without voice it stays as the network says.
+  gain(name, voiced) {
+    return 1 + voiced * ((this.gains[name] ?? 1) - 1)
   }
   // At the part f of period k. The size goes in a straight line from closing to closing, as for the five curves.
   at(k, f) {
