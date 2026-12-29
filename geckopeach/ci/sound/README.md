@@ -17,6 +17,10 @@ Plan: [docs/geckospeach-plan-sound-20261224.md](../../../docs/geckospeach-plan-s
 - **No easy mark:** the discriminators see both sounds from 100 Hz to 7 kHz only, with the same added noise 50 dB under speech, and nothing after the end of a sentence.
 - **Stop rules:** right in over 95 % in 2,000 steps -> their rate / 3, one time; again -> the arm stops. Loss not finite in 3 steps -> back to the last good state with half of the rate, one time; again -> stop.
 
+- **Arm `hear` (29 December 2026):** `control` + the sound picture of the recording as an input. It is a test and not text to speech. Reasons, limits and checks: [HEAR.md](HEAR.md).
+- **Repairs of 29 December, for all arms:** the closing time of the pulse exactly at 1 (`lf()` in `diff/scripts/model.py`), the overflow with four closed places (`tract.c`), and values that are missing: they are left out and counted, never added as 0 (`train.py`, `measure.py`, `result.mjs`, `tools/export-net.py`). Three old results have the old fault: `control-1` leg 14 and 22, `band-0` leg 2.
+- **Training sentences without dropout** are measured beside the held-out ones at the start and at the end of a leg, for each person (`persons` in `result.json`).
+
 ## Data
 CMU ARCTIC (Kominek and Black), copy https://huggingface.co/datasets/MikhailT/cmu-arctic at a fixed revision, speakers bdl, rms, slt, clb, sentences a0001 to b0148: 2,316 sentences, 126 minutes. HuBERT base: https://huggingface.co/facebook/hubert-base-ls960 . Each file is checked by its sha256.
 `kit/` (14 MB) holds what took long to compute: phone times, closure instants, planner tracks, releases, constants of the tubes. `kit.py` made it, `data.py` makes the training data on the runner.
