@@ -36,3 +36,28 @@ The processor writes only 52 numbers, the activations. Thickness: up to 80 % mor
 
 **Activation.** The one of the face physics (reflexes, moods, speech). In speech the physics gets the jaw angle and has no load for the jaw muscles; then the picture shows the load that
 its own jaw model needs for this angle and this speed (`activationOf`). It is a value of the model, not a measured one.
+
+## Numbers (measured in Node with `check.mjs --all`, 29 December)
+Distance in mm at the 99th percentile of all points; negative is on the correct side. Limits: skin 0.3, lining of the mouth 5, bone 0.6, teeth 0.8, eye 0.3.
+
+| face | jaw, rad | out of the skin | into the mouth lining | into skull or jaw | into teeth | into the eye |
+|---|---|---|---|---|---|---|
+| rest | 0 | -0.11 | -1.31 | -0.15 | -3.21 | -1.33 |
+| wide open | 0.30 | -0.24 | -0.66 | -0.01 | -3.04 | -1.55 |
+| M | 0 | 0.26 | 0.48 | -0.15 | -1.55 | -1.33 |
+| UW | 0.06 | -0.05 | -1.55 | -0.14 | -2.89 | -1.40 |
+| smile | 0 | 0.04 | -1.25 | -0.15 | -2.85 | -1.28 |
+
+These are limits for 99 % of the points, not for all. The largest single values: skin 3.86 mm (inner side of the pressed lips in M), bone 1.76 mm (wide open), mouth lining 7.6 mm (mentalis in M, behind the lip),
+teeth 0.1 mm (M), eye none. The bodies are drawn without the skin, so a point outside the skin cannot be seen through it.
+
+Length along the fibres, mm, and activation:
+
+| muscle | rest | working |
+|---|---|---|
+| zygomaticus major | 62.2 (19 %) | smile 53.2 (85 %) |
+| depressor labii | 31.2 (0 %) | wide open 24.0 (100 %) |
+| ring of the mouth, outer | 67.1 (20 %) | UW 61.4 (100 %) |
+| ring of the mouth, inner | 54.9 (3 %) | M 50.6 (100 %) |
+| masseter | 69.3 | wide open 77.5 (gets longer, at rest) |
+| temporalis | 98.6 | wide open 110.5 (gets longer, at rest) |
