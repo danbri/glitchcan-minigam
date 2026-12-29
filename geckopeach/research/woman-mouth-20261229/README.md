@@ -61,3 +61,7 @@ My forecast for the ear (I): clearer vowels and hisses, nearer to af_heart than 
 | as slt (36 sections) | 3.59 | 3.08 | 2.66 | **2.47** |
 
 Chosen by the rule of section 2: **start as slt, 36 sections** (`length` 0.75 of the 48 sections of the page). Each person is best with the tube that she had in the training, so this table does not measure the length of af_heart alone. The estimate from the formants (36.7) agrees with 36.
+
+## 7. Notes of the training
+- Speech: 492 sentences, 24.5 minutes; 489 of them (24.3 minutes) have a plan of the mouth and are used. No text of a test in it (65 texts: nothing in common, not even five words in a row).
+- Test of 20 steps (19:06 UTC): no value that is not finite; the loss on the dev sentences falls from 3.41 to 3.33. The same state goes on.
