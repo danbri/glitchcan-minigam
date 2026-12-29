@@ -155,3 +155,29 @@ k1 to k6, t1, t6, p1; folds `breath`; -23.5 to -23.4 LUFS (goal -23, limit 0.5);
 4. The movements go past all speakers that the network heard (28 sections in a tube of 35). This is the likely cause of the lost words (I). A training that hears a person of this size would remove the need for it.
 5. Colour: one band near 4 to 5 kHz is still 5 dB over slt and clb (`body` 11).
 6. She is lower: 175 Hz (`body` 186). I lowered the pitch to bring TitaNet under 0.35.
+
+## 12. Independent check of this work and of `../woman-mouth-20261229/` (started 29 December 2026, 21:00 UTC)
+Another agent, own scripts where the result matters. I had read all numbers of both records before. No training. This plan was pushed before the first number of the check. The results of both works stand here; the other record points to this place.
+
+**Voices:** `body`, `repaired` (this work); `mouth`, `away` (the other work); af_heart; the real readers slt and clb from their recordings. **Texts:** 40 new texts, 410 words, `scripts/check-texts.json`, folds `breath`, one time. All voices say the same texts, so the forms can be compared for the first time.
+
+| question | measure | limit, or forecast (I) |
+|---|---|---|
+| Test text in the training? | own program: training speech of the picture network and of the mouth network (the file that `voice.py` read) against dev, listening, the old test sets and my 40 texts: equal texts, five words in a row | none equal, none of five words |
+| Clips and data from the committed code and weights? | code of each branch in a new folder; data files and all clips made again; `hear-heart.npz` packed again from the end state of the one run | equal byte for byte |
+| Limits changed after numbers? | sections 1 to 4 of both records against their first commit; times of the first files | equal |
+| SH, S, CH, JH, ZH | level against the vowels as `hisses.py`, and an own second measure: loudness of each sound with the ITU K filter, all bands up to 12 kHz, against the vowels next to it | each within 3 dB of af_heart, or inside the range of slt, clb and af_heart; forecast: `repaired` and `mouth` keep it, `away` too strong in SH and CH by 3 to 4 dB |
+| All other consonants (T K P B D G F TH V DH HH M N NG L R W Y) | the same second measure | within 4 dB of af_heart; forecast: T K P 3 to 5 dB too weak in `mouth` and `away` |
+| Is S still an S, and SH an SH? | middle of the energy over 1 kHz of S less that of SH | at least 60 % of af_heart's difference |
+| Too small? | F1 to F4 as before; length of the tract from F3 and F4 of all vowels (own calculation), against five real women of ARCTIC; age and "child / woman / man" of a public recogniser (audeering, wav2vec 2.0; licence CC BY-NC-SA, only for this check; no file of it goes into the repository). It must first pass a test: the ten real readers get the right sex | length not under the shortest of the five women; "child" not over 0.2; forecast: `away` smallest |
+| Buzz | harmonics to noise in four bands, change of the period, strength of the pitch peak in the cepstrum (Praat CPPS), against slt, clb and af_heart | not more regular than the most regular of the three by 2 dB; forecast: all forms miss it, `mouth` and `away` by more than `repaired` |
+| Weak? | level of the weak vowels against the strong ones; level of the last sound of a sentence; loudness before `gain` | within 3 dB of af_heart |
+| Natural (second opinion, no ear) | UTMOS22, with standard error | forecast: `mouth` 3.9, `away` 3.7, `repaired` 3.7, `body` 3.4 |
+| Likeness | three models, ten readers, 200 random choices of the texts | 0.35 with the upper end of the range, else "not sure"; forecast: `repaired` 0.34 in TitaNet, not sure; `away` 0.31, sure; `mouth` missed |
+| The same limit for af_heart in both works? | this work: likeness to af_heart not over two different real women (0.53 0.52 0.45). The other work had no limit. I use this one for all forms | forecast: `away` misses it in TitaNet (0.64 there) |
+| Wrong words | small.en and Parakeet, 410 words | not more than 1.6 % of the words over `body`, sum of both recognisers under 2.4 % over it; forecast: `repaired` +3, `mouth` 0, `away` +1 |
+| Distance of `mouth` and `away` to her own sound | `chain.py` again, from the committed files | 1.84, 2.92, 3.29 dB within 0.05 |
+| Engine | sha256 of the other persons; `hiss` with pieces of other sizes; clicks and finite values at the ends of the sliders for the three new forms | all equal; 0 |
+| Page | `new-voice-page-check.mjs` on each branch, and with each of the three forms as "Woman" in a copy; first sound | pass; under 300 ms |
+
+**How I choose the best candidate (written before the numbers):** a form must first keep: no real reader (0.35), words, no hiss or stop more than 6 dB wrong, no click. Between those that do: nearest to the real women in size, then UTMOS22, then colour. The ear of the owner is over all of this.
