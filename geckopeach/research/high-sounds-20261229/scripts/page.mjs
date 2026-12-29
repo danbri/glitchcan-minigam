@@ -1,6 +1,6 @@
 // The live page with the new forms: a copy of snapshots/people-live-5 with the engine of this branch and two more persons.
 //   node page.mjs <folder of people-live-5> <new folder> [person that is chosen at the start, default airhigh]
-// No new data file: `airhigh` uses new-voice-away.json and .bin, `presenthigh` those of the man. All persons of the old page keep their numbers.
+// No new data file: `airhigh` uses new-voice-away.json and .bin, `presenthigh` those of the man. The persons of the old page keep their numbers, but `creak` gets the limit `top` of the check of the folds.
 // Test: page-check.mjs.
 import { cpSync, readFileSync, writeFileSync } from 'node:fs'
 const [from, to, first = 'airhigh'] = process.argv.slice(2)
@@ -14,7 +14,8 @@ const change = (text, a, b) => {
   return text.replace(a, () => b)
 }
 const persons = (text) => text.slice(text.indexOf('export const PEOPLE = {'), text.indexOf('\n}\nconst OPEN ='))
-const before = persons(readFileSync(from + '/engine/new-voice.js', 'utf8'))
+const TOP = '"breath":-6,"top":3}' // the check of the folds: no single pulse of a creak louder than the voice before it
+const before = persons(readFileSync(from + '/engine/new-voice.js', 'utf8')).replace('"breath":-6}', () => TOP)
 for (const name of ['new-voice.js', 'new-voice-core.js', 'geckospeach.js', 'geckospeach-core.js']) {
   let text = readFileSync(new URL(name, engine), 'utf8')
   if (name === 'new-voice.js') text = change(text, persons(text), `${before}
