@@ -1,0 +1,490 @@
+(scene "Herring gull"
+  :version "2.0"
+  :fieldVersion 1
+  :meridianWorld "gull"
+  :description "A silver-backed Thames gull. Fold tucks the wings against the mantle. The port and starboard wrists have independent angles."
+  (camera :distance 1.48 :theta 0.55 :phi 1.23 :target [0 0 0])
+  (params
+    (plumage :type color3 :value [0.91 0.934 0.92] :desc "White breast and flight feather edges")
+    (mantle :type color3 :value [0.36 0.433 0.535] :desc "Silver mantle and upper wing")
+    (ink :type color3 :value [0.014 0.019 0.028] :desc "Black primary tips")
+    (bill :type color3 :value [1 0.546 0.036] :desc "Ochre bill")
+    (wingSpan :type scalar :value 1 :min 0.83 :max 1.16 :desc "Scale both wings at the shoulder"))
+  :channels (map
+    :fold 0
+    :neck [0 0.059 0.191]
+    :headTurn [5 0 0]
+    :tailTurn [1 0 0]
+    :fan 0.25
+    :legs [95 0 0]
+    :toeTurn [85 0 0]
+    :portWing [-4 0 9]
+    :portHand [2 0 -16.68617002900274]
+    :starboardWing [-4 0 9]
+    :starboardHand [2 0 -19.31382997099726])
+  (defs
+    (Breast
+      (union
+        (ellipsoid
+          :radii [0.076 0.077 0.181]
+          :material (map :finish "fur" :color $plumage :emit 0.058)
+          :translate [0 0 -0.008]
+          :rotate [-3 0 0])
+        (sweep
+          :start [0 -0.006 0.035]
+          :control [0 -0.003 0.099]
+          :end [0 0.028 0.154]
+          :radii [0.071 0.073 0.046]
+          :material (map :finish "fur" :color $plumage :emit 0.058))
+        (sweep
+          :start [0 0.004 -0.058]
+          :control [0 0.003 -0.135]
+          :end [0 0.013 -0.196]
+          :radii [0.07 0.058 0.032]
+          :material (map :finish "fur" :color $plumage :emit 0.058))))
+    (Neck
+      (sweep
+        :start [0 0.014 0.102]
+        :control (mix [0 0.037 0.147] [0 0.078 0.09] $fold)
+        :end $neck
+        :radii [0.059 0.047 0.036]
+        :material (map :finish "fur" :color $plumage :emit 0.058)))
+    (Crown
+      (union
+        (ellipsoid
+          :radii [0.044 0.042 0.058]
+          :material (map :finish "fur" :color $plumage :emit 0.058)
+          :translate [0 0.001 0.006]
+          :rotate [-4 0 0])
+        (ellipsoid
+          :radii [0.04 0.026 0.036]
+          :material (map :finish "fur" :color $plumage :emit 0.058)
+          :translate [0 -0.016 0.019])))
+    (Body
+      (smoothUnion
+        :k 0.017
+        (ref "Breast")
+        (ref "Neck")
+        (transform :translate $neck :rotate $headTurn (ref "Crown"))))
+    (Scapulars
+      (smoothUnion
+        :k 0.009
+        (ellipsoid
+          :radii [0.072 0.042 0.15]
+          :material (map :finish "fur" :color $mantle :emit 0.035)
+          :translate [0 0.042 -0.043]
+          :rotate [-5.8 0 0])
+        (mirror
+          :axis "x"
+          (ellipsoid
+            :radii [0.034 0.031 0.115]
+            :material (map :finish "fur" :color $mantle :emit 0.035)
+            :translate [0.041 0.037 -0.074]
+            :rotate [-9 -6 0]))))
+    (Eye
+      (union
+        (sphere
+          :r 0.0083
+          :material (map :finish "plain" :color [0.35 0.081 0.039])
+          :translate [0.0405 0.008 0.027])
+        (sphere
+          :r 0.0071
+          :material (map :finish "gem" :color [0.938 0.67 0.19] :emit 0.065)
+          :translate [0.0428 0.008 0.028])
+        (sphere
+          :r 0.0048
+          :material (map :finish "gem" :color [0.002 0.004 0.006])
+          :translate [0.046 0.008 0.029])
+        (sphere
+          :r 0.0017
+          :material (map :finish "gem" :color [0.99 1 1] :emit 0.38)
+          :translate [0.0496 0.0102 0.0305])))
+    (Bill
+      (union
+        (smoothUnion
+          :k 0.0026
+          (sweep
+            :start [0 -0.003 0.039]
+            :control [0 0.004 0.078]
+            :end [0 -0.001 0.102]
+            :radii [0.014 0.009 0.0095]
+            :material (map :finish "horn" :color $bill :emit 0.032))
+          (sweep
+            :start [0 -0.001 0.101]
+            :control [0 -0.003 0.111]
+            :end [0 -0.012 0.114]
+            :radii [0.009 0.006 0.0025]
+            :material (map :finish "horn" :color $bill :emit 0.032))
+          (sweep
+            :start [0 -0.017 0.035]
+            :control [0 -0.016 0.079]
+            :end [0 -0.014 0.104]
+            :radii [0.008 0.008 0.004]
+            :material (map :finish "horn" :color $bill :emit 0.032)))
+        (mirror
+          :axis "x"
+          (ellipsoid
+            :radii [0.0025 0.0046 0.009]
+            :material (map :finish "plain" :color [0.83 0.055 0.009])
+            :translate [0.0088 -0.016 0.092]
+            :rotate [4 -8 0]))
+        (mirror
+          :axis "x"
+          (ellipsoid
+            :radii [0.0018 0.0018 0.007]
+            :material (map :finish "plain" :color [0.088 0.043 0.019])
+            :translate [0.0106 0.001 0.071]
+            :rotate [0 -6 0]))
+        (mirror
+          :axis "x"
+          (sweep
+            :start [0.012 -0.012 0.044]
+            :control [0.011 -0.01 0.073]
+            :end [0.007 -0.01 0.106]
+            :radii [0.001 0.001 0.0008]
+            :material (map :finish "plain" :color [0.18 0.074 0.013])))))
+    (Face (transform :translate $neck :rotate $headTurn (union (ref "Bill") (mirror :axis "x" (ref "Eye")))))
+    (Secondaries
+      (smoothUnion
+        :k 0.0016
+        (ellipsoid
+          :radii (mix [0.03 0.007 0.087] [0.015 0.008 0.072] $fold)
+          :material (map :finish "fur" :color $plumage :emit 0.058)
+          :translate (mix [0.035 -0.003 -0.057] [0.029 0.004 -0.156] $fold)
+          :rotate [4 (mix -13 3 $fold) 0])
+        (ellipsoid
+          :radii (mix [0.03 0.007 0.08994475227116536] [0.015 0.008 0.0731111111111111] $fold)
+          :material (map :finish "fur" :color [0.77 0.827 0.872])
+          :translate (mix
+            [0.06877777777777777 -0.0024000000000000002 -0.05655555555555556]
+            [0.030222222222222223 0.004333333333333333 -0.14677777777777778]
+            $fold)
+          :rotate [4 (mix -10.666666666666668 3 $fold) 0])
+        (ellipsoid
+          :radii (mix [0.03 0.007 0.09256532822762763] [0.015 0.008 0.07422222222222222] $fold)
+          :material (map :finish "fur" :color [0.77 0.827 0.872])
+          :translate (mix
+            [0.10255555555555555 -0.0018000000000000002 -0.05611111111111111]
+            [0.03144444444444445 0.004666666666666667 -0.13755555555555554]
+            $fold)
+          :rotate [4 (mix -8.333333333333334 3 $fold) 0])
+        (ellipsoid
+          :radii (mix [0.03 0.007 0.09457323886327106] [0.015 0.008 0.07533333333333332] $fold)
+          :material (map :finish "fur" :color $plumage :emit 0.058)
+          :translate (mix
+            [0.13633333333333333 -0.0012000000000000001 -0.05566666666666667]
+            [0.03266666666666667 0.005 -0.12833333333333333]
+            $fold)
+          :rotate [4 (mix -6 3 $fold) 0])
+        (ellipsoid
+          :radii (mix [0.03 0.007 0.09574744111226981] [0.015 0.008 0.07644444444444444] $fold)
+          :material (map :finish "fur" :color [0.77 0.827 0.872])
+          :translate (mix
+            [0.1701111111111111 -0.0006000000000000003 -0.05522222222222222]
+            [0.03388888888888889 0.005333333333333333 -0.11911111111111111]
+            $fold)
+          :rotate [4 (mix -3.666666666666668 3 $fold) 0])
+        (ellipsoid
+          :radii (mix [0.03 0.007 0.09595867161976587] [0.015 0.008 0.07755555555555554] $fold)
+          :material (map :finish "fur" :color [0.77 0.827 0.872])
+          :translate (mix
+            [0.2038888888888889 -4.336808689942018e-19 -0.05477777777777778]
+            [0.035111111111111114 0.005666666666666667 -0.10988888888888888]
+            $fold)
+          :rotate [4 (mix -1.3333333333333321 3 $fold) 0])
+        (ellipsoid
+          :radii (mix [0.03 0.007 0.09518367684143113] [0.015 0.008 0.07866666666666666] $fold)
+          :material (map :finish "fur" :color $plumage :emit 0.058)
+          :translate (mix
+            [0.23766666666666666 0.0005999999999999998 -0.05433333333333334]
+            [0.036333333333333336 0.006 -0.10066666666666667]
+            $fold)
+          :rotate [4 (mix 1 3 $fold) 0])
+        (ellipsoid
+          :radii (mix [0.03 0.007 0.09350777293564491] [0.015 0.008 0.07977777777777777] $fold)
+          :material (map :finish "fur" :color [0.77 0.827 0.872])
+          :translate (mix
+            [0.27144444444444443 0.0011999999999999997 -0.05388888888888889]
+            [0.03755555555555556 0.006333333333333333 -0.09144444444444444]
+            $fold)
+          :rotate [4 (mix 3.333333333333332 3 $fold) 0])
+        (ellipsoid
+          :radii (mix [0.03 0.007 0.0911154536397223] [0.015 0.008 0.08088888888888889] $fold)
+          :material (map :finish "fur" :color [0.77 0.827 0.872])
+          :translate (mix
+            [0.3052222222222222 0.0017999999999999995 -0.05344444444444445]
+            [0.03877777777777778 0.006666666666666666 -0.08222222222222222]
+            $fold)
+          :rotate [4 (mix 5.666666666666664 3 $fold) 0])
+        (ellipsoid
+          :radii (mix [0.03 0.007 0.0882700800725388] [0.015 0.008 0.08199999999999999] $fold)
+          :material (map :finish "fur" :color $plumage :emit 0.058)
+          :translate (mix [0.33899999999999997 0.0023999999999999994 -0.053000000000000005] [0.04 0.007 -0.073] $fold)
+          :rotate [4 (mix 8 3 $fold) 0])))
+    (Coverts
+      (smoothUnion
+        :k 0.007
+        (ellipsoid
+          :radii (mix [0.198 0.023 0.101] [0.037 0.032 0.171] $fold)
+          :material (map :finish "fur" :color $mantle :emit 0.035)
+          :translate (mix [0.153 0.008 -0.018] [0.018 0.007 -0.091] $fold)
+          :rotate [(mix 3 -9 $fold) (mix -8 0 $fold) 2])
+        (ellipsoid
+          :radii (mix [0.097 0.019 0.059] [0.039 0.034 0.111] $fold)
+          :material (map :finish "fur" :color $mantle :emit 0.035)
+          :translate (mix [0.28 0.012 0.025] [0.019 0.014 -0.066] $fold)
+          :rotate [0 -4 0])
+        (ellipsoid
+          :radii (mix [0.157 0.018 0.094] [0.035 0.021 0.143] $fold)
+          :material (map :finish "fur" :color $plumage :emit 0.058)
+          :translate (mix [0.104 -0.003 -0.019] [0.017 -0.009 -0.09] $fold)
+          :rotate [3 -7 0])
+        (ellipsoid
+          :radii (mix [0.027 0.007 0.074] [0.02 0.009 0.087] $fold)
+          :material (map :finish "fur" :color $mantle :emit 0.035)
+          :translate (mix [0.059 0.008 -0.043] [0.033 0.001 -0.119] $fold)
+          :rotate [2 (mix -11 2 $fold) 0])
+        (ellipsoid
+          :radii (mix [0.027 0.007 0.074] [0.02 0.009 0.087] $fold)
+          :material (map :finish "fur" :color [0.404 0.487 0.594])
+          :translate (mix [0.1 0.0089 -0.043] [0.033 0.006 -0.119] $fold)
+          :rotate [2 (mix -8 2 $fold) 0])
+        (ellipsoid
+          :radii (mix [0.027 0.007 0.074] [0.02 0.009 0.087] $fold)
+          :material (map :finish "fur" :color $mantle :emit 0.035)
+          :translate (mix [0.14100000000000001 0.0098 -0.043] [0.033 0.011 -0.119] $fold)
+          :rotate [2 (mix -5 2 $fold) 0])
+        (ellipsoid
+          :radii (mix [0.027 0.007 0.074] [0.02 0.009 0.087] $fold)
+          :material (map :finish "fur" :color [0.404 0.487 0.594])
+          :translate (mix [0.182 0.010700000000000001 -0.043] [0.033 0.016 -0.119] $fold)
+          :rotate [2 (mix -2 2 $fold) 0])
+        (ellipsoid
+          :radii (mix [0.027 0.007 0.074] [0.02 0.009 0.087] $fold)
+          :material (map :finish "fur" :color $mantle :emit 0.035)
+          :translate (mix [0.223 0.0116 -0.043] [0.033 0.021 -0.119] $fold)
+          :rotate [2 (mix 1 2 $fold) 0])
+        (ellipsoid
+          :radii (mix [0.027 0.007 0.074] [0.02 0.009 0.087] $fold)
+          :material (map :finish "fur" :color [0.404 0.487 0.594])
+          :translate (mix [0.264 0.0125 -0.043] [0.033 0.026000000000000002 -0.119] $fold)
+          :rotate [2 (mix 4 2 $fold) 0])
+        (ellipsoid
+          :radii (mix [0.027 0.007 0.074] [0.02 0.009 0.087] $fold)
+          :material (map :finish "fur" :color $mantle :emit 0.035)
+          :translate (mix [0.305 0.0134 -0.043] [0.033 0.031 -0.119] $fold)
+          :rotate [2 (mix 7 2 $fold) 0])))
+    (Primaries
+      (smoothUnion
+        :k 0.0017
+        (ellipsoid
+          :radii [(mix 0.213895 0.169559 $fold) 0.0062 (mix 0.031 0.012 $fold)]
+          :material (map :finish "fur" :color $ink)
+          :translate (mix [0.189 0 -0.0235] [0.15309 0 -0.004935] $fold)
+          :rotate [0 (mix 12.281845 3.230439 $fold) 0])
+        (ellipsoid
+          :radii [(mix 0.212303 0.165324 $fold) 0.0062 (mix 0.031 0.012 $fold)]
+          :material (map :finish "fur" :color $ink)
+          :translate (mix [0.1805 0.00057 -0.0475] [0.146205 0.00057 -0.009975] $fold)
+          :rotate [0 (mix 16.557071 4.407477 $fold) 0])
+        (ellipsoid
+          :radii [(mix 0.201857 0.15306 $fold) 0.0062 (mix 0.031 0.012 $fold)]
+          :material (map :finish "fur" :color $ink)
+          :translate (mix [0.162 0.00114 -0.0695] [0.13122 0.00114 -0.014595] $fold)
+          :rotate [0 (mix 21.353384 5.787696 $fold) 0])
+        (ellipsoid
+          :radii [(mix 0.186507 0.137139 $fold) 0.0062 (mix 0.035 0.012 $fold)]
+          :material (map :finish "fur" :color $ink)
+          :translate (mix [0.139 0.00171 -0.086] [0.11259 0.00171 -0.01806] $fold)
+          :rotate [0 (mix 25.740708 7.125016 $fold) 0])
+        (ellipsoid
+          :radii [(mix 0.167215 0.117998 $fold) 0.0062 (mix 0.035 0.012 $fold)]
+          :material (map :finish "fur" :color $ink)
+          :translate (mix [0.112 0.00228 -0.099] [0.09072 0.00228 -0.02079] $fold)
+          :rotate [0 (mix 30.552409 8.700754 $fold) 0])
+        (ellipsoid
+          :radii [(mix 0.149797 0.101235 $fold) 0.0062 (mix 0.035 0.012 $fold)]
+          :material (map :finish "fur" :color [0.117 0.14 0.18])
+          :translate (mix [0.088 0.00285 -0.1085] [0.07128 0.00285 -0.022785] $fold)
+          :rotate [0 (mix 34.804012 10.216005 $fold) 0])
+        (ellipsoid
+          :radii [(mix 0.129835 0.082107 $fold) 0.0062 (mix 0.035 0.012 $fold)]
+          :material (map :finish "fur" :color $mantle :emit 0.035)
+          :translate (mix [0.061 0.00342 -0.116] [0.04941 0.00342 -0.02436] $fold)
+          :rotate [0 (mix 40.3141 12.406192 $fold) 0])
+        (ellipsoid
+          :radii [(mix 0.110676 0.064566 $fold) 0.0062 (mix 0.035 0.012 $fold)]
+          :material (map :finish "fur" :color $mantle :emit 0.035)
+          :translate (mix [0.036 0.00399 -0.1205] [0.02916 0.00399 -0.025305] $fold)
+          :rotate [0 (mix 45.91519 14.985436 $fold) 0])
+        (ellipsoid
+          :radii [(mix 0.092201 0.047183 $fold) 0.0062 (mix 0.035 0.012 $fold)]
+          :material (map :finish "fur" :color $mantle :emit 0.035)
+          :translate (mix [0.011 0.00456 -0.124] [0.00891 0.00456 -0.02604] $fold)
+          :rotate [0 (mix 53.378673 19.229872 $fold) 0])
+        (ellipsoid
+          :radii [(mix 0.072897 0.030014 $fold) 0.0062 (mix 0.035 0.012 $fold)]
+          :material (map :finish "fur" :color $mantle :emit 0.035)
+          :translate (mix [-0.014 0.00513 -0.124] [-0.01134 0.00513 -0.02604] $fold)
+          :rotate [0 (mix 63.083445 27.051682 $fold) 0])))
+    (Mirrors
+      (smoothUnion
+        :k 0.0008
+        (ellipsoid
+          :radii [0.021 0.00615 (mix 0.014 0.0055 $fold)]
+          :material (map :finish "fur" :color $plumage :emit 0.058)
+          :translate (mix [0.350348 0 -0.058626] [0.283782 0 -0.012311] $fold)
+          :rotate [0 (mix 12.281845 3.230439 $fold) 0])
+        (ellipsoid
+          :radii [0.021 0.00615 (mix 0.014 0.0055 $fold)]
+          :material (map :finish "fur" :color $plumage :emit 0.058)
+          :translate (mix [0.337602 0.00057 -0.094206] [0.273458 0.00057 -0.019783] $fold)
+          :rotate [0 (mix 16.557071 4.407477 $fold) 0])
+        (ellipsoid
+          :radii [0.007 0.00615 (mix 0.009 0.0055 $fold)]
+          :material (map :finish "fur" :color $plumage :emit 0.058)
+          :translate (mix [0.334208 0.00114 -0.136826] [0.270708 0.00114 -0.028733] $fold)
+          :rotate [0 (mix 21.353384 5.787696 $fold) 0])
+        (ellipsoid
+          :radii [0.007 0.00615 (mix 0.009 0.0055 $fold)]
+          :material (map :finish "fur" :color $plumage :emit 0.058)
+          :translate (mix [0.292888 0.00171 -0.160196] [0.237239 0.00171 -0.033641] $fold)
+          :rotate [0 (mix 25.740708 7.125016 $fold) 0])
+        (ellipsoid
+          :radii [0.007 0.00615 (mix 0.009 0.0055 $fold)]
+          :material (map :finish "fur" :color $plumage :emit 0.058)
+          :translate (mix [0.243904 0.00228 -0.17686] [0.197562 0.00228 -0.037141] $fold)
+          :rotate [0 (mix 30.552409 8.700754 $fold) 0])))
+    (Wrist
+      (smoothUnion
+        :k 0.006
+        (ellipsoid
+          :radii (mix [0.15 0.018 0.063] [0.124 0.016 0.021] $fold)
+          :material (map :finish "fur" :color $mantle :emit 0.035)
+          :translate (mix [0.096 0.003 -0.023] [0.068 0.004 -0.002] $fold)
+          :rotate [3 (mix 19 0 $fold) 0])
+        (ellipsoid
+          :radii (mix [0.11 0.014 0.066] [0.095 0.013 0.02] $fold)
+          :material (map :finish "fur" :color $mantle :emit 0.035)
+          :translate (mix [0.068 0.006 -0.073] [0.035 0.007 -0.017] $fold)
+          :rotate [3 (mix 19 0 $fold) 0])
+        (ellipsoid
+          :radii (mix [0.101 0.013 0.029] [0.088 0.012 0.011] $fold)
+          :material (map :finish "fur" :color $mantle :emit 0.035)
+          :translate (mix [0.149 0.002 -0.018] [0.068 0.004 -0.006] $fold)
+          :rotate [3 (mix 12 0 $fold) 0])))
+    (Wing
+      (union
+        (ref "Coverts")
+        (ref "Secondaries")
+        (transform
+          :translate (mix [0.319 0.012 0.045] [0.034 0.021 -0.006] $fold)
+          :rotate (mix $starboardHand $portHand (add 0.5 (mul 0.5 $sideX)))
+          (union (ref "Wrist") (ref "Primaries") (ref "Mirrors")))))
+    (Wings
+      (mirror
+        :axis "x"
+        (transform
+          :translate [0.042 0.024 0.047]
+          :rotate (mix $starboardWing $portWing (add 0.5 (mul 0.5 $sideX)))
+          :scale $wingSpan
+          (ref "Wing"))))
+    (Fan
+      (smoothUnion
+        :k 0.002
+        (ellipsoid
+          :radii [0.017 0.006 0.08408]
+          :material (map :finish "fur" :color $plumage :emit 0.058)
+          :translate [-0.032 -0.004 -0.084]
+          :rotate [0 (mul 4 (add 4 (mul 4 $fan))) 0])
+        (ellipsoid
+          :radii [0.017 0.006 0.08667]
+          :material (map :finish "fur" :color $plumage :emit 0.058)
+          :translate [-0.024 -0.003 -0.084]
+          :rotate [0 (mul 3 (add 4 (mul 4 $fan))) 0])
+        (ellipsoid
+          :radii [0.017 0.006 0.08852]
+          :material (map :finish "fur" :color $plumage :emit 0.058)
+          :translate [-0.016 -0.002 -0.084]
+          :rotate [0 (mul 2 (add 4 (mul 4 $fan))) 0])
+        (ellipsoid
+          :radii [0.017 0.006 0.08963]
+          :material (map :finish "fur" :color $plumage :emit 0.058)
+          :translate [-0.008 -0.001 -0.084]
+          :rotate [0 (mul 1 (add 4 (mul 4 $fan))) 0])
+        (ellipsoid
+          :radii [0.017 0.006 0.09]
+          :material (map :finish "fur" :color $plumage :emit 0.058)
+          :translate [0 0 -0.084]
+          :rotate [0 (mul 0 (add 4 (mul 4 $fan))) 0])
+        (ellipsoid
+          :radii [0.017 0.006 0.08963]
+          :material (map :finish "fur" :color $plumage :emit 0.058)
+          :translate [0.008 -0.001 -0.084]
+          :rotate [0 (mul -1 (add 4 (mul 4 $fan))) 0])
+        (ellipsoid
+          :radii [0.017 0.006 0.08852]
+          :material (map :finish "fur" :color $plumage :emit 0.058)
+          :translate [0.016 -0.002 -0.084]
+          :rotate [0 (mul -2 (add 4 (mul 4 $fan))) 0])
+        (ellipsoid
+          :radii [0.017 0.006 0.08667]
+          :material (map :finish "fur" :color $plumage :emit 0.058)
+          :translate [0.024 -0.003 -0.084]
+          :rotate [0 (mul -3 (add 4 (mul 4 $fan))) 0])
+        (ellipsoid
+          :radii [0.017 0.006 0.08408]
+          :material (map :finish "fur" :color $plumage :emit 0.058)
+          :translate [0.032 -0.004 -0.084]
+          :rotate [0 (mul -4 (add 4 (mul 4 $fan))) 0])))
+    (Tail (transform :translate [0 0.011 -0.135] :rotate $tailTurn (ref "Fan")))
+    (Shin
+      (smoothUnion
+        :k 0.003
+        (taper
+          :start [0 0 0]
+          :end [0 -0.046 -0.018]
+          :r1 0.012
+          :r2 0.0065
+          :material (map :finish "belly" :color [0.72 0.305 0.24]))
+        (taper
+          :start [0 -0.046 -0.018]
+          :end [0 -0.129 0.006]
+          :r1 0.0065
+          :r2 0.0049
+          :material (map :finish "belly" :color [0.72 0.305 0.24]))))
+    (Palm
+      (smoothUnion
+        :k 0.0014
+        (taper
+          :start [0 -0.001 0]
+          :end [-0.019 -0.006 0.042]
+          :r1 0.0046
+          :r2 0.0028
+          :material (map :finish "belly" :color [0.72 0.305 0.24]))
+        (taper
+          :start [0 -0.001 0]
+          :end [0 -0.006 0.051]
+          :r1 0.0046
+          :r2 0.0028
+          :material (map :finish "belly" :color [0.72 0.305 0.24]))
+        (taper
+          :start [0 -0.001 0]
+          :end [0.023 -0.006 0.041]
+          :r1 0.0046
+          :r2 0.0028
+          :material (map :finish "belly" :color [0.72 0.305 0.24]))
+        (membrane
+          :params (map :a [0 -0.001 0] :b [-0.019 -0.006 0.042] :c [0 -0.006 0.051] :thickness 0.0019)
+          :material (map :finish "belly" :color [0.72 0.305 0.24]))
+        (membrane
+          :params (map :a [0 -0.001 0] :b [0 -0.006 0.051] :c [0.023 -0.006 0.041] :thickness 0.0019)
+          :material (map :finish "belly" :color [0.72 0.305 0.24]))))
+    (Feet
+      (mirror
+        :axis "x"
+        (transform
+          :translate [0.03 -0.052 -0.049]
+          :rotate $legs
+          (union (ref "Shin") (transform :translate [0 -0.129 0.006] :rotate $toeTurn (ref "Palm")))))))
+  (root (union (ref "Body") (ref "Scapulars") (ref "Face") (ref "Wings") (ref "Tail") (ref "Feet"))))

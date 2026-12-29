@@ -1,0 +1,14 @@
+mean pitch of a text, new minus today: +0.29 +- 0.08 semitones, largest +0.54; time -0.1 %, largest 1.8 %; range (5 to 95 %) of the pitch -0.65 +- 1.11
+statements 9 end today -4.78 new -4.20 (+0.96 +- 0.37); move today -4.57 new -1.50 (+2.38 +- 0.91); slope today -0.81 new -0.24 (+0.57 +- 0.36); step today 2.25 new 2.89 (+0.64 +- 0.39); sd today 2.40 new 2.39 (-0.01 +- 0.15);
+today highest word over the line is a function word: 0 % of 9 sentences x seeds; another seed gives another main word: 0 %
+new highest word over the line is a function word: 0 % of 9 sentences x seeds; another seed gives another main word: 0 %
+new has another main word than today: 0 %
+c1.0 I left my keys on the KITCHEN table | end today -6.8 new -5.9 | movement in the last syllable -1.4, -2.0
+c2.0 We can meet at the station at HALF past six | end today -6.6 new -4.3 | movement in the last syllable -4.0, -3.4
+c3.0 My BROTHER wants to sell his old car before the winter | end today -5.0 new -3.6 | movement in the last syllable -2.0, -0.3
+c4.0 The train was late AGAIN so I walked home | end today -4.9 new -3.1 | movement in the last syllable -7.4, -0.7
+c5.0 She NEVER told us why she moved to Scotland | end today nan new -7.2 | movement in the last syllable nan, 4.1
+c6.0 My NEIGHBOUR has a new dog | end today -1.5 new -2.9 | movement in the last syllable -4.0, -2.7
+c6.1 The dog is very SMALL but it barks all night | end today -6.5 new -4.8 | movement in the last syllable -5.9, -1.3
+c6.2 Yesterday I asked her to KEEP it inside | end today -4.3 new -3.7 | movement in the last syllable -7.1, -1.9
+c6.3 She laughed and gave me a CAKE | end today -2.7 new -2.3 | movement in the last syllable -5.0, -5.3

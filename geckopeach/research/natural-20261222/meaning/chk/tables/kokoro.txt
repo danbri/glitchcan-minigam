@@ -1,0 +1,7 @@
+99 sentences; main word by pitch over the line; by chance 27 %
+Kokoro voices with each other am_michael-bm_george 53 % am_michael-am_fenrir 63 % bm_george-am_fenrir 38 %
+today 37.5, new 40.4, difference +2.9 +- 2.1 points
+end am_michael -3.98 bm_george -5.19 am_fenrir -6.38 | today -3.29 new -2.55
+slope am_michael -2.35 bm_george -1.92 am_fenrir -6.65 | today -2.03 new -1.83
+step am_michael 2.63 bm_george 2.43 am_fenrir 2.53 | today 2.22 new 2.33
+sd am_michael 2.85 bm_george 2.86 am_fenrir 4.04 | today 2.35 new 2.16

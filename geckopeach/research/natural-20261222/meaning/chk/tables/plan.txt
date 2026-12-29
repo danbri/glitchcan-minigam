@@ -1,0 +1,4 @@
+plan (all places): 400 sentences, main word today 43.6 new 49.9 (+6.2 +- 2.0); end today -6.23 new -4.44
+plan (ok): 400 sentences, main word today 44.6 new 50.0 (+5.4 +- 2.1); end today -5.71 new -3.96
+plan (all places): 824 sentences, main word today 45.1 new 50.7 (+5.6 +- 1.3); end today -6.22 new -4.43
+plan (ok): 824 sentences, main word today 45.0 new 50.4 (+5.5 +- 1.4); end today -5.70 new -3.90

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cast of Per Aspera · Drift City</title>
+<style>
+  .headFeed { position: absolute; inset: 0; width: 100%; height: 100%;
+    overflow: hidden; background: #05080b; box-shadow: 0 0 calc(8px + 30px * var(--lvl, 0)) rgba(120, 200, 255, 0.3) inset;
+    animation: headIn 0.3s ease-out; }
+  .headFeed[hidden] { display: none; }
+  .headFeed.closing { animation: headOut 0.35s ease-in forwards; }
+  .headFeed canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; filter: saturate(0.8) contrast(1.08); }
+  .headScan { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px), linear-gradient(180deg, rgba(120, 200, 255, 0.08), transparent 40%, rgba(0, 0, 0, 0.35)); mix-blend-mode: multiply; }
+  .headName { position: absolute; left: 16px; right: 16px; bottom: 34px; font: 600 1.1rem/1.2 system-ui, sans-serif; text-shadow: 0 1px 2px #000; }
+  .headCredit { position: absolute; left: 16px; right: 16px; bottom: 12px; font: 0.75rem/1 system-ui, sans-serif; color: rgba(200, 225, 240, 0.75); }
+  .headFeed.org .headCredit { display: none; }
+  .headOrg { display: none; position: absolute; inset: 30% 18%; border-radius: 50%; border: 2px solid rgba(255, 200, 120, calc(0.35 + 0.65 * var(--lvl, 0))); box-shadow: 0 0 calc(4px + 40px * var(--lvl, 0)) rgba(255, 190, 110, 0.6); }
+  .headFeed.org .headOrg { display: block; }
+  .headFeed.org canvas { visibility: hidden; }
+  @keyframes headIn { from { opacity: 0; transform: scaleY(0.05); } to { opacity: 1; transform: none; } }
+  @keyframes headOut { to { opacity: 0; transform: scaleY(0.05); } }
+  @keyframes headFlick { 0%, 100% { opacity: 1; } 43% { opacity: 0.82; } 43.6% { opacity: 1; } 71% { opacity: 0.9; } 71.4% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .headFeed, .headFeed.closing { animation: none; } }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #080e16; color: #e8edf6; font: 16px/1.45 system-ui, sans-serif; }
+  main { display: grid; max-width: 1000px; margin: 0 auto; padding: clamp(12px, 3vw, 28px) 16px 36px; gap: 18px; }
+  #viewer { position: relative; border-radius: 20px; border: 1px solid #ffffff20; overflow: hidden; width: 100%; height: clamp(220px, 43dvh, 460px); background: #070b12; }
+  #activity { position: absolute; left: 16px; top: 16px; z-index: 1; padding: 5px 9px; background: #101c29d9; border-radius: 7px; font: 12px/1.3 ui-monospace, monospace; color: var(--mint); }
+  #activity:empty { display: none; }
+  #panel { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 14px 10px; align-content: center; }
+  h1 { font-size: clamp(22px, 4vw, 32px); font-weight: 600; letter-spacing: -.03em; margin: 0; }
+  h1, #quote, #controls { grid-column: 1/-1; }
+  label { display: grid; gap: 5px; font: 12px/1.2 system-ui, sans-serif; color: #b5c4d6; }
+  select, button { width: 100%; min-height: 44px; border-radius: 12px; padding: 8px 10px; font: 16px/1.2 system-ui, sans-serif; cursor:pointer; }
+  select { min-width: 0; border: 1px solid #ffffff32; background: var(--slate); color: #fff; }
+  #quote { margin: 0; color: #d7dfe8; font-size: 17px; line-height: 1.52; }
+  #controls { display: flex; align-items: center; gap: 8px; }
+  button { border: 0; color: #0a2625; background: var(--mint); font-weight: 600; }
+  #next { background: var(--slate); color: #e8edf6; }
+  button:disabled { opacity: .62; cursor: default; }
+  @media (min-width: 730px) {
+    main { grid-template-columns: 1fr 1fr; gap: 32px; align-items: center; min-height: calc(100dvh - var(--bar-height)); }
+    #viewer { height: clamp(360px, 63dvh, 605px); }
+  }
+  @media (prefers-reduced-motion: reduce) { .headFeed { animation: none; } }
+</style>
+<link rel="stylesheet" href="../companion.css">
+</head>
+<body>
+<nav class="titan-links" aria-label="Drift City">
+  <a class="back" href="../../#expedition"><span aria-hidden="true">←</span> Drift City</a>
+  <a href="../novel/cellar.html">Cellar</a>
+  <a href="../bible/index.html">Almanac</a>
+  <a href="../feed/index.html" aria-current="page">Cast</a>
+</nav>
+<main>
+  <div id="viewer"><div id="activity" role="status">Tuning in…</div></div>
+  <div id="panel">
+    <h1>Cast of Per Aspera</h1>
+    <label>Speaker<select id="speaker"></select></label>
+    <label>Recording<select id="line"></select></label>
+    <div id="controls">
+      <button id="play" disabled>Play line</button>
+      <button id="next" disabled>Next line</button>
+    </div>
+    <p id="quote" aria-live="polite"></p>
+  </div>
+</main>
+<script src="cast.js"></script>
+<script src="feed.js"></script>
+</body>
+</html>

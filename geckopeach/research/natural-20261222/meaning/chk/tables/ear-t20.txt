@@ -1,0 +1,3 @@
+today                    n 20, renders 4  near6 27 +- 3  near9 49 +- 3  fault7 18 +- 12  utmos 65 +- 10  EAR 40 +- 5
+new                      n 20, renders 4  near6 26 +- 2  near9 47 +- 3  fault7 20 +- 11  utmos 60 +- 9  EAR 38 +- 5 
+     difference  near6 -0.2 +- 0.7  near9 -2.0 +- 0.5  fault7 +2.0 +- 3.4  utmos -4.8 +- 3.1  EAR -1.2 +- 1.4  lower on 12 of 20

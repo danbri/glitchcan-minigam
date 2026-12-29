@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "templates": {
+    "orb": {
+      "type": "sdf",
+      "graph": {
+        "root": "marble",
+        "nodes": {"marble": {"type":"sphere","radius":0.24,"color":{"$":"paint"}}}
+      },
+      "body": {"shape":"sphere","radius":0.24,"mass":{"$":"mass"}}
+    }
+  },
+  "nodes":[
+    {"id":"craft","parent":"carousel","type":"model","url":"./titan/voyager.glb","position":[1.7,0,0],"scale":0.09},
+    {"id":"carousel","type":"group","spin":[0,0.65,0]},
+    {"id":"halo","type":"sdf","graph":{"root":"ring","nodes":{"ring":{"type":"torus","radius":1.7,"tube":0.032,"color":[0.14,1.9,2.2]}}}},
+    {"id":"sun","template":"orb","position":[0,1.15,0],"args":{"paint":"#ff8844","mass":0}},
+    {"id":"planet","template":"orb","position":[0.95,0.83,0],"args":{"paint":"#66cfff","mass":0.8}},
+    {"id":"moon","template":"orb","position":[1.26,0.23,0],"args":{"paint":"#eee5ff","mass":0.25}},
+    {"id":"glow","parent":"sun","type":"splats","data":[0,0,0,0,0,0,1,0.65,0.3,0.24,1,0.45,0.12,0.48]}
+  ],
+  "constraints":[
+    {"type":"distance","a":"sun","b":"planet"},
+    {"type":"distance","a":"planet","b":"moon"}
+  ],
+  "pins":[{"object":"moon","position":[0,0.33,0],"title":"Moon","detail":"Pendant · 0.25 kg"}]
+}

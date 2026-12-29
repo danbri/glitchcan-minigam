@@ -1,10 +1,10 @@
-// Test of src/prosody.js: the networks against the values of the Python training, and the form of the result for new texts.   node geckopeach/tools/prosody-test.mjs
+// Test of src/prosody.js: the networks against the values of the Python training, and the form of the result for new texts.   node geckopeach/tools/prosody-test.mjs [prosody-man3: the other timing file]
 import { readFileSync } from 'node:fs'
 import { loadLexicon, textToPhrases } from '../src/g2p.js'
 import { Prosody, wordsOf, VOICED, kindsOf } from '../src/prosody.js'
 const rd = (p) => readFileSync(new URL(p, import.meta.url), 'utf8')
 loadLexicon(rd('../data/cmudict.txt'))
-const Q = JSON.parse(rd('../data/prosody-man.json')), T = JSON.parse(rd('../research/natural-20261222/pros/data/prosody-man-test.json')), P = new Prosody(Q)
+const NAME = process.argv[2] || 'prosody-man', Q = JSON.parse(rd(`../data/${NAME}.json`)), T = JSON.parse(rd(`../research/natural-20261222/pros/data/${NAME}-test.json`)), P = new Prosody(Q)
 let bad = 0
 const ok = (c, s) => { console.log(c ? 'ok  ' : 'FAIL', s); if (!c) bad++ }
 for (const [k, { x, y }] of Object.entries(T)) {
