@@ -1,0 +1,391 @@
+{
+ "about": "Recorded held-out sentences of the man bdl (CMU ARCTIC). recording = the real man; today = the network of the homepage; hear = the network that gets the sound picture of the recording; copy (four sentences) = the best copy that the engine can make. Same times, pitch and loudness. Not text to speech.",
+ "texts": {
+  "b0126": "Blood was oozing slowly from the wounded man's right breast.",
+  "b0143": "It took him half an hour to reach the edge of it.",
+  "b0146": "After all, it was simply a mistake in judgment.",
+  "b0147": "Had it struck squarely it would have killed him.",
+  "b0118": "We saw your light, and thought you wouldn't mind a call.",
+  "b0120": "There's the hitch, replied Thorpe, rolling a cigarette.",
+  "b0121": "I want my men to work by themselves.",
+  "b0125": "It was the third or fourth time that Philip had heard MacDougall swear."
+ },
+ "kinds": [
+  "recording",
+  "copy",
+  "today",
+  "hear"
+ ],
+ "lufs": {
+  "b0126": -21,
+  "b0143": -21.9,
+  "b0146": -20,
+  "b0147": -20.7,
+  "b0118": -20.9,
+  "b0120": -20,
+  "b0121": -20,
+  "b0125": -20.6
+ },
+ "judge": {
+  "recording": {
+   "measures": {
+    "level_lufs": -22.5,
+    "clicks": 0,
+    "longest_silence_s": 0.14,
+    "seconds": 19.3,
+    "words_wrong_percent": 2.5
+   },
+   "marks": [],
+   "why": [],
+   "clips": {
+    "b0118": {
+     "seconds": 2.34,
+     "peak": 0.7199,
+     "lufs": -22.2,
+     "silence": 0.05,
+     "clicks": 0,
+     "bad": 0,
+     "wrong": 0,
+     "words": 11,
+     "heard": "We saw your light and thought you wouldn't mind a call."
+    },
+    "b0120": {
+     "seconds": 2.47,
+     "peak": 0.5077,
+     "lufs": -23.2,
+     "silence": 0.06,
+     "clicks": 0,
+     "bad": 0,
+     "wrong": 1,
+     "words": 8,
+     "heard": "There's the hitch replied Thorp rolling a cigarette."
+    },
+    "b0121": {
+     "seconds": 1.97,
+     "peak": 0.6181,
+     "lufs": -22.4,
+     "silence": 0.05,
+     "clicks": 0,
+     "bad": 0,
+     "wrong": 0,
+     "words": 8,
+     "heard": "I want my men to work by themselves."
+    },
+    "b0125": {
+     "seconds": 3.25,
+     "peak": 0.6471,
+     "lufs": -22.8,
+     "silence": 0.1,
+     "clicks": 0,
+     "bad": 0,
+     "wrong": 1,
+     "words": 13,
+     "heard": "It was the third or fourth time that Philip had heard McDougall swear."
+    },
+    "b0126": {
+     "seconds": 3,
+     "peak": 0.6679,
+     "lufs": -22.9,
+     "silence": 0.14,
+     "clicks": 0,
+     "bad": 0,
+     "wrong": 0,
+     "words": 10,
+     "heard": "Blood was oozing slowly from the wounded man's right breast."
+    },
+    "b0143": {
+     "seconds": 2.02,
+     "peak": 0.7993,
+     "lufs": -22.2,
+     "silence": 0.05,
+     "clicks": 0,
+     "bad": 0,
+     "wrong": 0,
+     "words": 12,
+     "heard": "It took him half an hour to reach the edge of it."
+    },
+    "b0146": {
+     "seconds": 2.32,
+     "peak": 0.6403,
+     "lufs": -22.2,
+     "silence": 0.03,
+     "clicks": 0,
+     "bad": 0,
+     "wrong": 0,
+     "words": 9,
+     "heard": "After all, it was simply a mistake in judgment."
+    },
+    "b0147": {
+     "seconds": 1.96,
+     "peak": 0.685,
+     "lufs": -22.5,
+     "silence": 0.05,
+     "clicks": 0,
+     "bad": 0,
+     "wrong": 0,
+     "words": 9,
+     "heard": "Had it struck squarely, it would have killed him."
+    }
+   }
+  },
+  "copy": {
+   "measures": {
+    "level_lufs": -22.6,
+    "clicks": 0,
+    "longest_silence_s": 0.13,
+    "seconds": 9.3,
+    "words_wrong_percent": 0
+   },
+   "marks": [],
+   "why": [],
+   "clips": {
+    "b0126": {
+     "seconds": 3,
+     "peak": 0.6101,
+     "lufs": -23.2,
+     "silence": 0.13,
+     "clicks": 0,
+     "bad": 0,
+     "wrong": 0,
+     "words": 10,
+     "heard": "Blood was oozing slowly from the wounded man's right breast."
+    },
+    "b0143": {
+     "seconds": 2.02,
+     "peak": 0.8102,
+     "lufs": -22.2,
+     "silence": 0.05,
+     "clicks": 0,
+     "bad": 0,
+     "wrong": 0,
+     "words": 12,
+     "heard": "It took him half an hour to reach the edge of it"
+    },
+    "b0146": {
+     "seconds": 2.32,
+     "peak": 0.5398,
+     "lufs": -22.3,
+     "silence": 0.03,
+     "clicks": 0,
+     "bad": 0,
+     "wrong": 0,
+     "words": 9,
+     "heard": "After all, it was simply a mistake in judgment."
+    },
+    "b0147": {
+     "seconds": 1.96,
+     "peak": 0.5266,
+     "lufs": -22.7,
+     "silence": 0.04,
+     "clicks": 0,
+     "bad": 0,
+     "wrong": 0,
+     "words": 9,
+     "heard": "Had it struck squarely, it would have killed him."
+    }
+   }
+  },
+  "today": {
+   "measures": {
+    "level_lufs": -23.9,
+    "clicks": 0,
+    "longest_silence_s": 0.13,
+    "seconds": 19.3,
+    "words_wrong_percent": 1.25
+   },
+   "marks": [],
+   "why": [],
+   "clips": {
+    "b0118": {
+     "seconds": 2.34,
+     "peak": 0.5376,
+     "lufs": -22.4,
+     "silence": 0.05,
+     "clicks": 0,
+     "bad": 0,
+     "wrong": 0,
+     "words": 11,
+     "heard": "We saw your light and thought you wouldn't mind a call."
+    },
+    "b0120": {
+     "seconds": 2.47,
+     "peak": 0.383,
+     "lufs": -25.1,
+     "silence": 0.11,
+     "clicks": 0,
+     "bad": 0,
+     "wrong": 0,
+     "words": 8,
+     "heard": "There's the hitch replied Thorpe rolling a cigarette."
+    },
+    "b0121": {
+     "seconds": 1.97,
+     "peak": 0.433,
+     "lufs": -23.6,
+     "silence": 0.11,
+     "clicks": 0,
+     "bad": 0,
+     "wrong": 0,
+     "words": 8,
+     "heard": "I want my men to work by themselves."
+    },
+    "b0125": {
+     "seconds": 3.23,
+     "peak": 0.3926,
+     "lufs": -24.5,
+     "silence": 0.09,
+     "clicks": 0,
+     "bad": 0,
+     "wrong": 1,
+     "words": 13,
+     "heard": "It was the third or fourth time that Philip had heard McDougal swear."
+    },
+    "b0126": {
+     "seconds": 3.01,
+     "peak": 0.4569,
+     "lufs": -23.9,
+     "silence": 0.13,
+     "clicks": 0,
+     "bad": 0,
+     "wrong": 0,
+     "words": 10,
+     "heard": "Blood was oozing slowly from the wounded man's right breast."
+    },
+    "b0143": {
+     "seconds": 2.03,
+     "peak": 0.5062,
+     "lufs": -23.4,
+     "silence": 0.04,
+     "clicks": 0,
+     "bad": 0,
+     "wrong": 0,
+     "words": 12,
+     "heard": "It took him half an hour to reach the edge of it."
+    },
+    "b0146": {
+     "seconds": 2.33,
+     "peak": 0.4889,
+     "lufs": -23.6,
+     "silence": 0.05,
+     "clicks": 0,
+     "bad": 0,
+     "wrong": 0,
+     "words": 9,
+     "heard": "After all, it was simply a mistake in judgment."
+    },
+    "b0147": {
+     "seconds": 1.95,
+     "peak": 0.3656,
+     "lufs": -24.6,
+     "silence": 0.05,
+     "clicks": 0,
+     "bad": 0,
+     "wrong": 0,
+     "words": 9,
+     "heard": "Had it struck squarely it would have killed him."
+    }
+   }
+  },
+  "hear": {
+   "measures": {
+    "level_lufs": -23.5,
+    "clicks": 0,
+    "longest_silence_s": 0.13,
+    "seconds": 19.3,
+    "words_wrong_percent": 3.75
+   },
+   "marks": [],
+   "why": [],
+   "clips": {
+    "b0118": {
+     "seconds": 2.32,
+     "peak": 0.5423,
+     "lufs": -22.9,
+     "silence": 0.04,
+     "clicks": 0,
+     "bad": 0,
+     "wrong": 0,
+     "words": 11,
+     "heard": "We saw your light and thought you wouldn't mind a call."
+    },
+    "b0120": {
+     "seconds": 2.47,
+     "peak": 0.5065,
+     "lufs": -24.2,
+     "silence": 0.09,
+     "clicks": 0,
+     "bad": 0,
+     "wrong": 0,
+     "words": 8,
+     "heard": "There's the hitch replied Thorpe rolling a cigarette."
+    },
+    "b0121": {
+     "seconds": 1.97,
+     "peak": 0.4334,
+     "lufs": -23.5,
+     "silence": 0.05,
+     "clicks": 0,
+     "bad": 0,
+     "wrong": 0,
+     "words": 8,
+     "heard": "I want my men to work by themselves."
+    },
+    "b0125": {
+     "seconds": 3.26,
+     "peak": 0.473,
+     "lufs": -23.6,
+     "silence": 0.1,
+     "clicks": 0,
+     "bad": 0,
+     "wrong": 3,
+     "words": 13,
+     "heard": "It was the third or fourth kind that Philip had heard banked Google swear."
+    },
+    "b0126": {
+     "seconds": 3.01,
+     "peak": 0.5138,
+     "lufs": -23.7,
+     "silence": 0.13,
+     "clicks": 0,
+     "bad": 0,
+     "wrong": 0,
+     "words": 10,
+     "heard": "Blood was oozing slowly from the wounded man's right breast."
+    },
+    "b0143": {
+     "seconds": 2.02,
+     "peak": 0.5547,
+     "lufs": -23.1,
+     "silence": 0.05,
+     "clicks": 0,
+     "bad": 0,
+     "wrong": 0,
+     "words": 12,
+     "heard": "It took him half an hour to reach the edge of it."
+    },
+    "b0146": {
+     "seconds": 2.32,
+     "peak": 0.5087,
+     "lufs": -23.4,
+     "silence": 0.03,
+     "clicks": 0,
+     "bad": 0,
+     "wrong": 0,
+     "words": 9,
+     "heard": "After all, it was simply a mistake in judgment."
+    },
+    "b0147": {
+     "seconds": 1.96,
+     "peak": 0.5005,
+     "lufs": -23.6,
+     "silence": 0.05,
+     "clicks": 0,
+     "bad": 0,
+     "wrong": 0,
+     "words": 9,
+     "heard": "Had it struck squarely, it would have killed him."
+    }
+   }
+  }
+ }
+}
