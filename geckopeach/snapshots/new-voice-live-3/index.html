@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="description" content="A test build: the new voice of Geckospeach speaks any English text live in your browser.">
+<title>Test build 3: the new voice, live, with four kinds of vocal folds</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./engine/page.css">
+<style>
+fieldset { margin: 1rem 0; padding: 0.25rem 1rem 0.5rem; border: 2px solid var(--line); border-radius: 0.6rem; min-width: 0; }
+legend { padding: 0 0.4rem; font-weight: 600; }
+fieldset label { display: flex; gap: 0.7rem; align-items: center; min-height: 3rem; }
+input[type=radio] { flex: none; width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--accent); }
+fieldset label, .dial label, .dial b, input { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+</style>
+<noscript><style>.live { display: none; }</style></noscript>
+</head>
+<body>
+<header>
+  <p class="back"><a href="../../">Back to the voice</a></p>
+  <h1>The new voice, live</h1>
+  <p><strong>A test build of 29 December 2026. No person has judged this voice yet, and the independent check of this build is not done.</strong></p>
+  <p>Your browser makes the sound now, from your text. No recording is played, and no text leaves your device.</p>
+</header>
+<main>
+  <noscript><p>The live voice needs JavaScript.</p></noscript>
+  <div class="live">
+    <h2><label for="text">Text to speak</label></h2>
+    <textarea id="text" autocomplete="off" aria-describedby="error">Hello. This is the new voice, and it speaks live in your browser. Does it sound better to you?</textarea>
+    <p id="error" class="error" role="alert"></p>
+    <fieldset id="voices">
+      <legend>Voice</legend>
+      <label><input type="radio" name="voice" value="fresh" checked> New voice</label>
+      <label><input type="radio" name="voice" value="today"> Voice of today</label>
+    </fieldset>
+    <fieldset id="folds" aria-describedby="folds-note">
+      <legend>How the vocal folds work</legend>
+      <label><input type="radio" name="folds" value="none"> A. Even (build 2)</label>
+      <label><input type="radio" name="folds" value="breath" checked> B. Breath follows the folds</label>
+      <label><input type="radio" name="folds" value="soft"> C. Also small changes of the pulses</label>
+      <label><input type="radio" name="folds" value="full"> D. Also larger changes of the pulses</label>
+      <p id="folds-note" class="soft">Only the new voice has this choice; the voice of today stays as it is. A change starts with the next press of Say.</p>
+    </fieldset>
+    <div class="row">
+      <button type="button" id="say" class="main">Say</button>
+      <button type="button" id="stop">Stop</button>
+    </div>
+    <p id="state">Press Say. The Escape key also stops the sound.</p>
+    <p class="soft">No sound on an iPhone? The ring switch or the silent mode can mute this page.</p>
+    <p id="live" class="hidden" role="status"></p>
+
+    <section aria-labelledby="examples-h">
+      <h2 id="examples-h">Examples</h2>
+      <p>One press puts the text in the field and speaks it.</p>
+      <ul class="plain" id="examples" role="list">
+        <li><button type="button">I left my keys on the kitchen table again.</button></li>
+        <li><button type="button">Why is it always so cold in your kitchen, even in July?</button></li>
+        <li><button type="button">The bus leaves at 7:45, and a ticket costs £3.20.</button></li>
+        <li><button type="button">Could you stop at the chemist and get me a box of tissues?</button></li>
+        <li><button type="button">My neighbour has a small garden behind the house. Every morning she waters the beans, talks to the cat, and sits down with a cup of tea. Last week she gave me a bag of green apples. They were a bit sour, but they made a very good cake.</button></li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="dials-h">
+      <h2 id="dials-h">Speed and pitch</h2>
+      <p>1.00 is the normal speed and pitch of each voice. A change starts with the next press of Say.</p>
+      <div class="dial" role="group" aria-label="Speed">
+        <label for="rate">Speed</label> <b id="rate-out" aria-hidden="true">1.00</b>
+        <div class="row">
+          <button type="button" data-dial="rate" data-step="-1">Slower</button>
+          <input id="rate" type="range" min="0.7" max="1.3" step="0.05" value="1">
+          <button type="button" data-dial="rate" data-step="1">Faster</button>
+        </div>
+      </div>
+      <div class="dial" role="group" aria-label="Pitch">
+        <label for="pitch">Pitch</label> <b id="pitch-out" aria-hidden="true">1.00</b>
+        <div class="row">
+          <button type="button" data-dial="pitch" data-step="-1">Lower</button>
+          <input id="pitch" type="range" min="0.8" max="1.3" step="0.05" value="1">
+          <button type="button" data-dial="pitch" data-step="1">Higher</button>
+        </div>
+      </div>
+      <button type="button" id="reset">Put speed and pitch back</button>
+    </section>
+  </div>
+
+  <section aria-labelledby="what-h">
+    <h2 id="what-h">What this is</h2>
+    <p>Small networks choose the times, the melody and the sound of each word. They set the shape of the mouth in a model of the human throat, mouth and nose. This model then makes the sound.</p>
+    <p>The networks learned from the speech of Kokoro (Kokoro-82M, voice am_michael, Apache 2.0). Kokoro does not take part when this voice speaks.</p>
+    <p>The network for the mouth began as that of the voice of today. That one learned from CMU ARCTIC, free recordings of four readers (Carnegie Mellon University). The dictionary comes from CMUdict, also of Carnegie Mellon University.</p>
+    <p>Your vocal folds open and close about 100 times in a second. Each time makes one pulse of sound. The networks make all pulses even, and the breath a flat noise. A real voice is less regular. With the choice "How the vocal folds work" you can hear three changes: the breath becomes stronger and weaker with each pulse; and each pulse can also come a little early or late, more when the voice is weak.</p>
+    <p>A, B, C and D are the same four versions as on the <a href="../pulse-1/">page with finished clips</a>.</p>
+    <p>The same text always gives the same sound, also with changes of the pulses.</p>
+    <p>Speed and pitch: the networks learned at 1.00 only.</p>
+    <p class="back"><a href="../text-engine-2/">The same voice as finished clips, next to its teacher</a></p>
+  </section>
+</main>
+
+<script type="module">
+import { $, newContext, show, tell, complain, dials, onEscape } from './engine/page.js'
+
+// normal: what 1.00 on the two sliders is for this voice.
+const VOICES = {
+  fresh: { from: './engine/new-voice.js?v=20261229live3', name: 'NewVoice', normal: { rate: 1, pitch: 1 }, folds: true },
+  today: { from: '../../geckospeach.js?v=20261229folds', name: 'Geckospeach', normal: { rate: 1.3, pitch: 0.8 } },
+}
+let context = null
+let press = 0 // a new press or Stop cancels a press that still waits for a load
+let busy = null // the voice that speaks
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+const chosen = (name) => document.querySelector(`[name=${name}]:checked`).value
+const codeOf = (v) => (v.code ||= import(v.from).then((m) => {
+  m[v.name].preload().then(() => (v.loaded = true), () => {}) // a fault is told at the press
+  return m[v.name]
+}).catch((e) => {
+  v.code = null
+  throw e
+}))
+const settings = (v) => ({ rate: $('rate').value * v.normal.rate, pitch: $('pitch').value * v.normal.pitch, ...(v.folds && { folds: chosen('folds') }) })
+// While nothing sounds, the new voice makes the start of the text before the press.
+let later = 0
+function prepare() {
+  const v = VOICES[chosen('voice')]
+  const code = codeOf(v)
+  code.catch(() => {})
+  clearTimeout(later)
+  later = setTimeout(() => !busy && code.then((Voice) => Voice.prepare?.($('text').value, settings(v))).catch(() => {}), 400)
+}
+
+function quiet() {
+  press++
+  busy?.ready?.stop()
+  busy = null
+}
+async function say() {
+  quiet()
+  const mine = press
+  const text = $('text').value
+  complain('')
+  if (!/\S/.test(text)) return complain('There is no text. Write some words in the field, then press Say.')
+  const v = (busy = VOICES[chosen('voice')])
+  let told = 0
+  const slow = setTimeout(() => {
+    if (v.loaded) return
+    told = Date.now()
+    tell('Loading.')
+  }, 150)
+  try {
+    // iOS: the audio context starts in the press itself, before anything that waits.
+    context ||= newContext(48000)
+    if (context.state !== 'running') context.resume()
+    v.ready ||= await (v.making ||= codeOf(v).then((Voice) => Voice.create({ context })))
+    clearTimeout(slow)
+    if (told) await wait(told + 1000 - Date.now()) // a screen reader finishes its words first
+    if (mine !== press) return
+    const score = v.ready.score(text, settings(v))
+    if (!score.segments.some((s) => s.p !== '_')) {
+      busy = null
+      show('')
+      return complain('This voice found no English words in the text.')
+    }
+    show('The voice speaks.')
+    await v.ready.play(score)
+    if (mine === press) tell('Finished.', 300)
+  } catch (e) {
+    console.warn('Geckospeach:', e)
+    v.ready = v.making = v.code = null // the next press tries again
+    if (mine !== press) return
+    show('')
+    complain(window.AudioWorkletNode ? `The voice cannot start now. Press Say to try again. Reason: ${e.message.split(/:? http/)[0]}.`
+      : 'This browser cannot run the voice. It has no AudioWorklet.')
+  } finally {
+    clearTimeout(slow)
+    if (mine === press) busy = null
+    if (!busy) prepare()
+  }
+}
+function stop() {
+  if (!busy) return false
+  quiet()
+  tell('Stopped.', 300)
+  return true
+}
+$('say').onclick = say
+$('stop').onclick = stop
+onEscape(stop)
+dials(() => !busy)
+for (const id of ['voices', 'folds', 'text', 'rate', 'pitch']) $(id).addEventListener('input', prepare)
+for (const b of document.querySelectorAll('[data-dial], #reset')) b.addEventListener('click', prepare)
+for (const b of $('examples').querySelectorAll('button')) b.onclick = () => {
+  $('text').value = b.textContent
+  say()
+}
+prepare()
+</script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 {
-"about": "Made by geckopeach/tools/make-new-voice-data.py. A part with \"from\" is a matrix: its values are in new-voice.bin. Rhythm and sound were learned from Kokoro-82M (Apache-2.0), voice am_michael; no part of Kokoro is here.",
+"about": "Made by geckopeach/tools/make-new-voice-data.py. A part with \"from\" is a matrix: its values are in new-voice.bin. Rhythm and sound were learned from Kokoro-82M (Apache-2.0), voice am_michael; no part of Kokoro is here. The network of the mouth began as that of man 3, which learned from CMU ARCTIC; the table of the releases is from CMU ARCTIC too.",
 "voice": {
 "slices": 48.0,
 "places": 43,
