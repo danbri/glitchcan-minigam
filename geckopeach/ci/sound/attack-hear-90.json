@@ -1,0 +1,167 @@
+{
+ "sentences": 20,
+ "distances": {
+  "today": {
+   "level_dB": 3.488,
+   "se": 0.07,
+   "beat": 0.0554
+  },
+  "today+loud": {
+   "level_dB": 2.75,
+   "se": 0.059,
+   "beat": 0.0502
+  },
+  "hear": {
+   "level_dB": 1.62,
+   "se": 0.044,
+   "beat": 0.047
+  },
+  "hear+loud": {
+   "level_dB": 1.547,
+   "se": 0.047,
+   "beat": 0.0443
+  },
+  "control0": {
+   "level_dB": 3.251,
+   "se": 0.07,
+   "beat": 0.0527
+  },
+  "control0+loud": {
+   "level_dB": 2.508,
+   "se": 0.066,
+   "beat": 0.0473
+  },
+  "today, constants of hear": {
+   "level_dB": 3.62,
+   "se": 0.07,
+   "beat": 0.0565
+  },
+  "from hear: loudness": {
+   "level_dB": 3.15,
+   "se": 0.055,
+   "beat": 0.0552
+  },
+  "from hear: voice_source": {
+   "level_dB": 3.1,
+   "se": 0.054,
+   "beat": 0.0551
+  },
+  "from hear: noise": {
+   "level_dB": 3.104,
+   "se": 0.065,
+   "beat": 0.0529
+  },
+  "from hear: voice_and_noise": {
+   "level_dB": 2.495,
+   "se": 0.045,
+   "beat": 0.0507
+  },
+  "from hear: tube": {
+   "level_dB": 2.805,
+   "se": 0.062,
+   "beat": 0.0531
+  },
+  "picture -4 frames": {
+   "level_dB": 10.205,
+   "se": 0.203,
+   "beat": 0.0872
+  },
+  "picture -2 frames": {
+   "level_dB": 5.451,
+   "se": 0.114,
+   "beat": 0.0734
+  },
+  "picture -1 frames": {
+   "level_dB": 2.885,
+   "se": 0.061,
+   "beat": 0.0582
+  },
+  "picture +1 frames": {
+   "level_dB": 2.828,
+   "se": 0.064,
+   "beat": 0.0571
+  },
+  "picture +2 frames": {
+   "level_dB": 5.166,
+   "se": 0.106,
+   "beat": 0.0698
+  },
+  "picture +4 frames": {
+   "level_dB": 9.737,
+   "se": 0.203,
+   "beat": 0.0839
+  },
+  "picture: loudness of the recording, colour of today": {
+   "level_dB": 2.692,
+   "se": 0.039,
+   "beat": 0.0505
+  },
+  "whisper": {
+   "level_dB": 0.773,
+   "se": 0.205,
+   "beat": 0.0884
+  },
+  "whisper+loud": {
+   "level_dB": 2.381,
+   "se": 0.225,
+   "beat": 0.0938
+  }
+ },
+ "irregular_minus_recording_dB_100_1000_2500_4500_7000": {
+  "today": [
+   -3.0,
+   -2.8,
+   4.0,
+   1.3
+  ],
+  "hear": [
+   -2.7,
+   -2.8,
+   3.5,
+   1.5
+  ],
+  "control0": [
+   -2.3,
+   -2.8,
+   3.4,
+   1.6
+  ],
+  "whisper": [
+   18.0,
+   9.5,
+   6.5,
+   1.4
+  ]
+ },
+ "movement_hear_over_today": {
+  "0": 1.04,
+  "1": 0.89,
+  "2": 0.99,
+  "3": 0.94,
+  "4": 0.83,
+  "5": 0.86,
+  "6": 0.93,
+  "7": 0.7,
+  "8": 0.99,
+  "9": 0.85,
+  "10": 1.01,
+  "11": 1.02,
+  "12": 1.38,
+  "13": 1.13,
+  "14": 1.96,
+  "15": 1.06,
+  "16": 0.66,
+  "17": 2.59,
+  "18": 0.68,
+  "19": 1.21,
+  "20": 1.27,
+  "21": 1.16,
+  "22": 1.24,
+  "23": 1.64,
+  "24": 1.51,
+  "25": 1.57,
+  "26": 1.62,
+  "27": 0.72,
+  "28": 1.1
+ }
+}

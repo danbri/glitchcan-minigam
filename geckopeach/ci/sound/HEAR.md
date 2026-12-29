@@ -89,3 +89,36 @@ Start, two commands (the first part starts only by hand, then it goes on by itse
     gh api -X POST repos/danbri/glitchcan-minigam/actions/workflows/geckospeach-practice.yml/dispatches -f ref=master -f 'inputs[job]=sound/hear-1'
 
 It ends by the rule of section 3, after three parts, or on 10 January 2027. To stop it by hand: `"paused": true` in both jobs of `../jobs.json` on this branch (no new part), and `gh api -X POST repos/danbri/glitchcan-minigam/actions/runs/<run id>/cancel` for a part that runs.
+
+## 7. A second look: tries to prove this experiment wrong (29 December 2026, before the long runs; made by another session than the one that wrote the arm)
+All M, if there is no other mark. Program: `attack.py`; numbers: `attack-hear-90.json`. Network: `hear-90` after 4,298 steps, 20 sentences of set V of bdl, `level` in dB.
+
+| sound | level | what it says |
+|---|---|---|
+| today | 3.49 | as in section 5 |
+| today, and each 20 ms gets the loudness of the recording | 2.75 | **loudness alone gives 0.74 dB** |
+| control-0 at its end / the same with the loudness of the recording | 3.25 / 2.51 | |
+| hear hears only the loudness of the recording, the colour is that of today's voice | 2.69 | |
+| hear / the same with the loudness of the recording | 1.62 / 1.55 | the gain of hear is mostly colour, not loudness |
+| today, constants of the engine from hear | 3.62 | the constants alone give nothing |
+| today + from hear only: loudness (`logA`) / tube / noise / voice and noise | 3.15 / 2.81 / 3.10 / 2.50 | the tube moves to the correct places; the source also |
+| the picture moved by -2, -1, 0, +1, +2 frames of 10 ms | 5.45, 2.88, **1.62**, 2.83, 5.17 | the picture is aligned |
+| noise with the levels of the recording in 32 bands (a whisper, no voice) | 0.77 | **`level` does not hear if there is a voice** |
+
+Breath (irregular over regular part of the voice, 100 Hz to 1 kHz, minus the recording): today -3.0 dB, control-0 -2.3, hear -2.7, the whisper +18.0. So hear did not become a whisper.
+
+What follows for the limits of section 3 (they are not changed):
+- 3.1 dB after part 1 and 2.9 dB after part 3 are weak limits: loudness alone gives about 2.7 dB. A run that stops there did not even learn the loudness.
+- 1.9 dB cannot come from loudness alone. But read it with the two new numbers of `measure.py`: `bdl_colour_dB` (each sound first gets the loudness of the recording; today 2.75, control-0 2.51, hear-90 1.55) and `bdl_breath_dB`. If `bdl_breath_dB` is more than about +5 dB over the recording, the network makes hiss in place of voice, and a small `level` has no value (the +5 is I, not a limit of the program).
+- hear-90 is already under 1.9 dB after 23 minutes. So the long runs will very probably end with the state "listen" (I). They do not decide the question of step 1 again; they show how near the network can come to the 0.50 dB of the full copy, and they give the sound for the blind test.
+
+No fault found in these points:
+- Leak: 581 numbers to train, 20 held out, none in both; also no equal text, no four equal words in a row, no equal wave. `hear.json` made again from the training sentences only: difference 5e-5 dB. 60 crops of control and hear with one seed are equal, and the random numbers after them also.
+- Step 0 equals today (difference 0 in each sample, bdl and slt). The rate depends only on the step number, the same for both arms. Compare at equal steps, not at equal parts: hear made about 10,000 steps in an hour, control 7,000 in its first part (another runner).
+- Repairs of the engine: on three real crops the sound is equal and the gradient differs by 3e-8 (relative). With six closed places the old tube gives values that are not finite, the new one does not. With four it was finite in my test also before.
+- Old arms and results: the state of control-0 goes on from step 677,926; the 239 old rows of `index.json` are unchanged; the measures of control-0 are the same as before (3.2506).
+- Weights: the job writes only `ml/geckospeach-weights`; no token in the files or in the log (GitHub shows `***`).
+
+Repaired:
+- A part that was trained but got no result (a fault in the measures) has no number 1. The rule then waited for ever, for both runs. Now the next part of that run counts in its place; `rule-test.mjs` checks it.
+- `leg.mjs get` took any artifact with the correct name, also one that a pull request from a copy of the repository could make. A state is read with pickle, so that is a program from outside. Now it takes only artifacts of runs of this repository.

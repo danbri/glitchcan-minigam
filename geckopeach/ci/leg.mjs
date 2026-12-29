@@ -11,13 +11,15 @@ const [what, id, a, b] = process.argv.slice(2)
 const job = jobs().jobs.find((x) => idOf(x) === id)
 if (!job) throw new Error('not in jobs.json: ' + id)
 const read = (f) => { try { return JSON.parse(readFileSync(f, 'utf8')) } catch { return null } }
+// Only artifacts of runs of this repository: a pull request from a copy of the repository can make an artifact with the same name, and a state is read as a Python program (pickle).
+const ours = (x) => !x.expired && x.workflow_run?.head_repository_id === x.workflow_run?.repository_id
 const size = (d) => readdirSync(d, { recursive: true, withFileTypes: true }).reduce((s, f) => s + (f.isFile() ? statSync(f.parentPath + '/' + f.name).size : 0), 0)
 
 if (what === 'get' && job.kind === 'save') {
   mkdirSync(a, { recursive: true })
   for (const name of job.of) {
     const all = (await (await api(`actions/artifacts?per_page=20&name=state-${name}`)).json()).artifacts || []
-    const x = all.filter((y) => !y.expired).sort((y, z) => z.created_at.localeCompare(y.created_at))[0]
+    const x = all.filter(ours).sort((y, z) => z.created_at.localeCompare(y.created_at))[0]
     if (!x) throw new Error('no artifact state-' + name)
     writeFileSync(`${a}.${name}.zip`, Buffer.from(await (await api(`actions/artifacts/${x.id}/zip`)).arrayBuffer()))
     mkdirSync(`${a}/${name}`, { recursive: true })
@@ -28,7 +30,7 @@ if (what === 'get' && job.kind === 'save') {
 } else if (what === 'get') {
   mkdirSync(a, { recursive: true })
   const all = (await (await api(`actions/artifacts?per_page=20&name=${artifactOf(job)}`)).json()).artifacts || []
-  const good = all.filter((x) => !x.expired).sort((x, y) => y.created_at.localeCompare(x.created_at))
+  const good = all.filter(ours).sort((x, y) => y.created_at.localeCompare(x.created_at))
   let done = !good.length
   for (const [i, x] of good.slice(0, 3).entries()) {
     try {
