@@ -539,12 +539,15 @@ try {
     assert.ok(states[8].min<.93 && states[8].min!==states[10].min)
     assert.ok(Math.abs(states[10].mass-states[8].mass-3)<2e-5)
     assert.ok(Math.abs(states[0].mass-states[9].mass)>1)
-    // A contact after toppling or a shuffle in place cannot pass.
+    // The first mobile-shoulder build passed the old 840-tick gate,
+    // then toppled at ticks 1674–1724. Require the entire eight seconds
+    // and measure travel without credit for a collapsing pelvis.
     for(const i of [1,2,3,12,13,14]) {
       const s=states[i]
       if(i===3 || i>=12) assert.ok(s.runTick>700 && s.runLoads>=2 && s.runTick<(s.fallTick ?? 1920))
-      assert.ok(s.loadedBeforeFall>=4 && s.beforeFallX>.12 && (s.fallTick ?? 1920)>840,
-        'Insufficient steps, travel or time to first fall for actor '+i)
+      assert.ok(!s.fall, 'Actor '+i+' fell at tick '+s.fallTick)
+      assert.ok(s.loadedBeforeFall>=6 && s.beforeFallX>.20 && s.uprightX>.20,
+        'Insufficient loaded steps or upright travel for actor '+i)
     }
     assert.ok(states[4].fall && states[4].phases.includes(2))
   }

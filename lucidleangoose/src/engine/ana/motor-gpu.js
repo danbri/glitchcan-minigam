@@ -427,7 +427,9 @@ fn movement(mode:u32,t:f32){
  }
  let accelerating=run && state[20]>0.;
  let ramp=select(0.,smoothstep(0.,.8,(x(3)-state[20])*dt),accelerating);
- let pace=ramp*(.25+.75*smoothstep(.1,.75,x(8)));
+ // Let the body establish forward speed before increasing stride and
+ // arm swing. A quarter-strength start toppled the moving girdle model.
+ let pace=ramp*mix(.14,1.,smoothstep(.1,.75,x(8)));
  legs(task,t,bend,shift,pace);
  ask[0]+=servo(0,.32*bend,45.,21.);
  if(accelerating){ask[0]+=pace*servo(0,.12,45.,5.);}
