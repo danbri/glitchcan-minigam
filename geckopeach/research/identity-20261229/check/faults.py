@@ -29,7 +29,7 @@ def one(f):
         if c==3: wh+=1
         prev=b
     o['whistle']=wh
-    g=call(s,'To PowerCepstrogram',60,.002,5000,50); o['cpps']=call(g,'Get CPPS',True,.02,.0005,60,400,.05,'parabolic',.001,.05,'Straight','Robust slow')
+    g=call(s,'To PowerCepstrogram',60,.002,5000,50); o['cpps']=call(g,'Get CPPS',True,.02,.0005,60,400,.05,'parabolic',.001,.05,'Straight','Least squares')
     v=f0[f0>0]; o['voiced']=(f0>0).mean(); o['f0']=float(np.median(v)) if len(v) else 0; o['f095']=float(np.percentile(v,95)) if len(v) else 0
     H=s.to_harmonicity_ac(.01,60.,.1,1.); hv=H.values[H.values>-100]; o['hnr']=float(np.median(hv))
     return o

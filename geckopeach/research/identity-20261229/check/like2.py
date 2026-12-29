@@ -1,4 +1,4 @@
-"""Five recognisers; likeness of means, and clip against clip.  python3 like2.py <out.json> name=folder ..."""
+"""Five recognisers; likeness of means, and clip against clip.  functions for ctlrun.py and vrun.py. The folders are those of the machine of the check"""
 import sys, os, glob, json, zlib, itertools, numpy as np, soundfile as sf, sherpa_onnx
 sys.path.insert(0,'/home/user/wt-identitychk/geckopeach/research/natural-20261222/ear/scripts'); from norm import norm
 A='/home/user/wt-diff-dl/r3spk/'; W='/tmp/claude-0/s/771556418488/scratchpad/identitychk/'

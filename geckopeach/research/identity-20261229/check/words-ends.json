@@ -1,0 +1,470 @@
+{
+ "small.en": {
+  "higher_breath_0.7_0.8": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "higher_breath_0.7_1.3": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "higher_breath_1.3_0.8": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "higher_breath_1.3_1.3": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "higher_breath_1_1": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "higher_full_0.7_0.8": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "higher_full_0.7_1.3": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "higher_full_1.3_0.8": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "higher_full_1.3_1.3": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "higher_full_1_1": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "lower_breath_0.7_0.8": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "lower_breath_0.7_1.3": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "lower_breath_1.3_0.8": {
+   "pct": 1.47,
+   "words": 68,
+   "wrong": {
+    "s5": 1.0
+   }
+  },
+  "lower_breath_1.3_1.3": {
+   "pct": 1.47,
+   "words": 68,
+   "wrong": {
+    "s5": 1.0
+   }
+  },
+  "lower_breath_1_1": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "lower_full_0.7_0.8": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "lower_full_0.7_1.3": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "lower_full_1.3_0.8": {
+   "pct": 1.47,
+   "words": 68,
+   "wrong": {
+    "s5": 1.0
+   }
+  },
+  "lower_full_1.3_1.3": {
+   "pct": 1.47,
+   "words": 68,
+   "wrong": {
+    "s5": 1.0
+   }
+  },
+  "lower_full_1_1": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "present_breath_0.7_0.8": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "present_breath_0.7_1.3": {
+   "pct": 1.47,
+   "words": 68,
+   "wrong": {
+    "s5": 1.0
+   }
+  },
+  "present_breath_1.3_0.8": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "present_breath_1.3_1.3": {
+   "pct": 1.47,
+   "words": 68,
+   "wrong": {
+    "s5": 1.0
+   }
+  },
+  "present_breath_1_1": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "present_full_0.7_0.8": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "present_full_0.7_1.3": {
+   "pct": 1.47,
+   "words": 68,
+   "wrong": {
+    "s5": 1.0
+   }
+  },
+  "present_full_1.3_0.8": {
+   "pct": 1.47,
+   "words": 68,
+   "wrong": {
+    "s5": 1.0
+   }
+  },
+  "present_full_1.3_1.3": {
+   "pct": 1.47,
+   "words": 68,
+   "wrong": {
+    "s5": 1.0
+   }
+  },
+  "present_full_1_1": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "woman_breath_0.7_0.8": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "woman_breath_0.7_1.3": {
+   "pct": 2.94,
+   "words": 68,
+   "wrong": {
+    "s3": 1.0,
+    "s5": 1.0
+   }
+  },
+  "woman_breath_1.3_0.8": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "woman_breath_1.3_1.3": {
+   "pct": 5.88,
+   "words": 68,
+   "wrong": {
+    "s3": 2.0,
+    "s5": 2.0
+   }
+  },
+  "woman_breath_1_1": {
+   "pct": 1.47,
+   "words": 68,
+   "wrong": {
+    "s5": 1.0
+   }
+  },
+  "woman_full_0.7_0.8": {
+   "pct": 1.47,
+   "words": 68,
+   "wrong": {
+    "s5": 1.0
+   }
+  },
+  "woman_full_0.7_1.3": {
+   "pct": 1.47,
+   "words": 68,
+   "wrong": {
+    "s5": 1.0
+   }
+  },
+  "woman_full_1.3_0.8": {
+   "pct": 1.47,
+   "words": 68,
+   "wrong": {
+    "s5": 1.0
+   }
+  },
+  "woman_full_1.3_1.3": {
+   "pct": 5.88,
+   "words": 68,
+   "wrong": {
+    "s3": 2.0,
+    "s5": 2.0
+   }
+  },
+  "woman_full_1_1": {
+   "pct": 1.47,
+   "words": 68,
+   "wrong": {
+    "s5": 1.0
+   }
+  }
+ },
+ "parakeet-tdt": {
+  "higher_breath_0.7_0.8": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "higher_breath_0.7_1.3": {
+   "pct": 1.47,
+   "words": 68,
+   "wrong": {
+    "s3": 1.0
+   }
+  },
+  "higher_breath_1.3_0.8": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "higher_breath_1.3_1.3": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "higher_breath_1_1": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "higher_full_0.7_0.8": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "higher_full_0.7_1.3": {
+   "pct": 1.47,
+   "words": 68,
+   "wrong": {
+    "s3": 1.0
+   }
+  },
+  "higher_full_1.3_0.8": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "higher_full_1.3_1.3": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "higher_full_1_1": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "lower_breath_0.7_0.8": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "lower_breath_0.7_1.3": {
+   "pct": 2.94,
+   "words": 68,
+   "wrong": {
+    "s3": 1.0,
+    "s5": 1.0
+   }
+  },
+  "lower_breath_1.3_0.8": {
+   "pct": 1.47,
+   "words": 68,
+   "wrong": {
+    "s5": 1.0
+   }
+  },
+  "lower_breath_1.3_1.3": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "lower_breath_1_1": {
+   "pct": 1.47,
+   "words": 68,
+   "wrong": {
+    "s5": 1.0
+   }
+  },
+  "lower_full_0.7_0.8": {
+   "pct": 1.47,
+   "words": 68,
+   "wrong": {
+    "s5": 1.0
+   }
+  },
+  "lower_full_0.7_1.3": {
+   "pct": 1.47,
+   "words": 68,
+   "wrong": {
+    "s3": 1.0
+   }
+  },
+  "lower_full_1.3_0.8": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "lower_full_1.3_1.3": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "lower_full_1_1": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "present_breath_0.7_0.8": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "present_breath_0.7_1.3": {
+   "pct": 1.47,
+   "words": 68,
+   "wrong": {
+    "s3": 1.0
+   }
+  },
+  "present_breath_1.3_0.8": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "present_breath_1.3_1.3": {
+   "pct": 1.47,
+   "words": 68,
+   "wrong": {
+    "s5": 1.0
+   }
+  },
+  "present_breath_1_1": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "present_full_0.7_0.8": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "present_full_0.7_1.3": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "present_full_1.3_0.8": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "present_full_1.3_1.3": {
+   "pct": 1.47,
+   "words": 68,
+   "wrong": {
+    "s5": 1.0
+   }
+  },
+  "present_full_1_1": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "woman_breath_0.7_0.8": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "woman_breath_0.7_1.3": {
+   "pct": 1.47,
+   "words": 68,
+   "wrong": {
+    "s3": 1.0
+   }
+  },
+  "woman_breath_1.3_0.8": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "woman_breath_1.3_1.3": {
+   "pct": 1.47,
+   "words": 68,
+   "wrong": {
+    "s5": 1.0
+   }
+  },
+  "woman_breath_1_1": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "woman_full_0.7_0.8": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "woman_full_0.7_1.3": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "woman_full_1.3_0.8": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  },
+  "woman_full_1.3_1.3": {
+   "pct": 1.47,
+   "words": 68,
+   "wrong": {
+    "s5": 1.0
+   }
+  },
+  "woman_full_1_1": {
+   "pct": 0.0,
+   "words": 68,
+   "wrong": {}
+  }
+ }
+}

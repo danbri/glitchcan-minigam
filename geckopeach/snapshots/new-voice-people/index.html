@@ -11,7 +11,7 @@
 <style>
 fieldset { margin: 1rem 0; padding: 0.25rem 1rem 0.5rem; border: 2px solid var(--line); border-radius: 0.6rem; min-width: 0; }
 legend { padding: 0 0.4rem; font-weight: 600; }
-fieldset label { display: flex; gap: 0.7rem; align-items: center; min-height: 3rem; }
+fieldset label { display: flex; gap: 0.7rem; align-items: center; min-height: 3rem; padding: 0.3rem 0; box-sizing: border-box; }
 input[type=radio] { flex: none; width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--accent); }
 fieldset label, .dial label, .dial b, input { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
 </style>
@@ -93,6 +93,7 @@ fieldset label, .dial label, .dial b, input { user-select: none; -webkit-user-se
     <h2 id="what-h">What this is</h2>
     <p>Small networks choose the times, the melody and the sound of each word. They set the shape of the mouth in a model of the human throat, mouth and nose. This model then makes the sound.</p>
     <p>All four persons use the same networks. Only the body in the model changes: the length of the tube from the vocal folds to the lips, the share of the throat in it, the narrow part above the folds, how far the tongue moves, the pitch of the folds, and how softly they close. All four say a sentence with the same times and the same melody.</p>
+    <p>Computer programs that recognise speakers do not take the three new voices for the voice that the networks learned from. Some of these programs still find the two men near the present voice. The tube of the lower man is 20.4 cm long, longer than that of most men, so he can sound too large.</p>
     <p>The woman is a first test. A shorter tube and a higher pitch are not enough for a good woman's voice, because the networks learned the movements and the melody of a man.</p>
     <p>The networks learned from the speech of Kokoro (Kokoro-82M, voice am_michael, Apache 2.0). Kokoro does not take part when this voice speaks.</p>
     <p>The network for the mouth began as that of the voice of today. That one learned from CMU ARCTIC, free recordings of four readers (Carnegie Mellon University). The dictionary comes from CMUdict, also of Carnegie Mellon University.</p>

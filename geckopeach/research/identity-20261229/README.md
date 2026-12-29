@@ -106,8 +106,8 @@ The length does most of the work. The nose, the width of the whole tube, the ran
 
 lower to higher 0.38 0.46 0.32; lower to woman 0.25 0.29 0.17; higher to woman 0.51 **0.55** 0.51 (0.549 against the limit of 0.54). Bold = over the limit.
 
-- **Limit 1 (another person than am_michael): kept by all three voices in all three models.** "Clearly" (not over the median of two men): the woman in all three; the higher man in two (TitaNet 0.43 against 0.31); **the lower man in none**.
-- **Limit 2 (another person than the present voice): missed by both men.** TitaNet gives 0.68 and 0.72 against 0.54; ERes2Net gives the lower man 0.57 against 0.55. Against man 3 all keep it.
+- **Limit 1 (another person than am_michael): kept by all three voices in all three models.** (Check, section 10: the tube alone does this also to a recording of am_michael himself, so read it as "another body".) "Clearly" (not over the median of two men): the woman in all three; the higher man in two (TitaNet 0.43 against 0.31); **the lower man in none**.
+- **Limit 2 (another person than the present voice): missed by both men.** (Check, section 10: with the files on the disk today the reference is 0.48 / 0.57 / 0.49, not 0.58 / 0.54 / 0.55. Then the misses are larger.) TitaNet gives 0.68 and 0.72 against 0.54; ERes2Net gives the lower man 0.57 against 0.55. Against man 3 all keep it.
   All voices say each text with the same times, melody and movements, and TitaNet seems to hear that (I; the speed and the range alone changed nothing).
 - **Limit 3 (nearer to women): kept, but by very little.** 0.08 / 0.20 / 0.02 to the women; a real woman has a median of 0.26 / 0.33 / 0.24 to another one. The models do not hear a normal woman here.
 - No voice is near one of the ten ARCTIC speakers: highest 0.24 / 0.34 / 0.27 for a man, 0.19 / 0.28 / 0.17 for the woman.
@@ -146,7 +146,7 @@ Clips: 0.4 to 0.5 LUFS under -23 after the mp3 coder, over my limit of 0.3 by th
 **Licences of the three recogniser models:** they are only a tool of measurement; no part is in the repository or the page. WeSpeaker ResNet34: code Apache 2.0, the model on Hugging Face CC BY 4.0 (R). 3D-Speaker ERes2Net: code Apache 2.0 (R); its model page N. TitaNet small of NVIDIA NeMo: the large model is CC BY 4.0 on Hugging Face (R); I did not find the page of the small one.
 
 ## 9. The woman: honest state, and the training that she needs
-**She is not good enough for Ana (I, from numbers; nobody has listened).** The body is right to about 6 to 9 % in F1 and F3, the pitch is right, the words are clear. But:
+**She is not good enough for Ana (I, from numbers; nobody has listened).** F1 and F3 are within about 6 to 9 % of slt and clb, the pitch is right, the words are clear. But:
 1. F2 of the back and central vowels is 10 to 29 % too low (OW 29, UW, AH and AO 22 to 23): it is the habit of am_michael in the movements.
 2. The melody is a man's: its spread is 3.0 semitones, slt and clb have 1.9. The times are his too.
 3. The colour is not right: 5 dB too much from 0.65 to 1.0 kHz and 4 to 5 dB too little from 1.3 to 2.1 kHz. That fits the low F2. The mean difference from slt and clb is 3.2 dB; the present voice has 3.5.
@@ -158,7 +158,6 @@ More turns at the six numbers do not repair 1, 2 and 4: 14 trials of women on th
 The best small first step is (b) alone with the woman of today: it repairs point 2 and shows if the rest is worth it.
 For the men the same is true for limit 2: a second melody (other times and pitch) is the next thing to try, not more length.
 
-Branch: `wip/geckospeach-identity` (still exists).
 
 ## 10. Independent check (started 29 December 2026, 14:50 UTC)
 Another agent, other scripts. This plan was pushed before the first number of the check.
@@ -174,3 +173,54 @@ Another agent, other scripts. This plan was pushed before the first number of th
 | The woman, not only a scaled man | ratio woman / present for each vowel and formant, against slt and clb / bdl and rms | forecast: one factor explains most of it |
 | Faults | 4 persons, 4 values of `folds`, ends of both sliders, 6 texts: values not finite, clicks, whistles (a narrow tone that is no harmonic), loudness against the present voice, loudness between words, hoarseness (cepstral peak); words by two recognisers | 0, 0, 0; loudness within 2 dB; not more than 4 more wrong words than the present voice at the same setting |
 | Page | Chromium at 320 and 390 px, keyboard, names, load, 4 times slower | no fault that the live page does not have |
+
+### Results of the check (M if not marked)
+**Same code.** 510 renderings equal by sha256 between 94c3f13b4 and this branch (new voice and voice of today, 48 and 44.1 kHz, other speeds, pitches and piece sizes). The 72 clips and `loudness.json` made again: all files equal, byte for byte.
+**Limits.** Sections 1 to 4 did not change after 150788193 (git).
+
+**What the likeness measures.** Order everywhere: ResNet34, TitaNet, ERes2Net, CAM++, SpeakerNet. Recordings of am_michael and five men, changed in one thing, against themselves:
+
+| change | am_michael | lowest of the five men |
+|---|---|---|
+| WORLD, no change | 0.93 0.95 0.94 0.96 0.99 | 0.93 0.94 0.93 0.95 0.98 |
+| pitch -13 % / +15 % | 0.85 0.89 0.87 0.90 0.96 / 0.91 0.91 0.91 0.94 0.98 | 0.85 or more |
+| speed, colour (3 dB for each octave), loudness | 0.90 or more | 0.89 or more |
+| **formants times 0.857** | **0.35 0.51 0.36 0.30 0.25** | 0.29 0.54 0.27 0.26 0.45 |
+| **formants times 1.17** | **0.31 0.47 0.26 0.42 0.19** | 0.26 0.49 0.24 0.32 0.30 |
+
+So small changes do not deceive the measure. But the recording of am_michael with other formants falls about as far as our men do. **Limit 1 shows another body. It does not show that a listener hears another man and not am_michael with a changed throat.**
+
+| 30 texts, `soft` | to am_michael | to man 3 | to the present voice |
+|---|---|---|---|
+| highest of two men | 0.42 0.49 0.38 0.47 0.56 | | |
+| engine copies of bdl and rms | | 0.48 0.57 0.49 0.49 0.56 | the same |
+| present | 0.60 0.69 0.61 0.71 0.73 | 0.47 0.28 0.51 0.53 0.37 | |
+| lower | 0.28 0.44 0.36 0.20 0.29 | 0.21 0.19 0.26 0.15 0.17 | **0.51 0.68 0.57** 0.41 0.53 |
+| higher | 0.17 0.44 0.20 0.27 0.23 | 0.31 0.24 0.27 0.31 0.26 | **0.53 0.72** 0.44 **0.50** 0.44 |
+| woman | 0.12 0.30 0.13 0.18 0.09 | 0.22 0.28 0.15 0.17 0.20 | 0.29 0.51 0.26 0.32 0.24 |
+
+- The two new models agree: nobody is am_michael and nobody is man 3. Clip against clip, with the threshold that separates the ten ARCTIC speakers best (errors 0 to 1.7 %), less than 0.5 % of the pairs of a new voice with am_michael or man 3 pass as the same person.
+- **The reference of limit 2 is not well supported.** `copies.py` of this folder gives 0.48 / 0.57 / 0.49 for bdl and rms; the limit came from an older table (0.58 / 0.54 / 0.55). The record did not say this. With the measured reference `lower` misses in three of the first three models, not two, and `higher` in two, not one.
+- Clip against clip, TitaNet takes 70 % of the pairs lower - present and 91 % of the pairs higher - present for the same person; ERes2Net 50 % and 0 %; the other three 7 % or less.
+- `higher` to `woman`: 0.50 0.55 0.51 0.38 0.53, over the measured reference in two of five models.
+- With `breath` (the start value of the page) all values are the same within 0.07, and limit 1 and man 3 hold: lower to am_michael 0.27 0.42 0.36 0.19 0.29, higher 0.17 0.40 0.20 0.29 0.23, woman 0.15 0.27 0.14 0.21 0.08. `higher` to `woman` is a little nearer: 0.53 0.58 0.52 0.41 0.53, over the reference in three of five.
+**The body.** Long-term F3 (median over the voiced frames, ceiling 4600 Hz): five men 2381 to 2634 Hz, five women 2485 to 2710. Present 2458, **lower 2225, higher 2699, woman 2967**.
+- `lower` is outside the five men. His tube of 20.4 cm: an MRI study of 15 men found 17.0 cm, SD 0.8, 15.3 to 19.3 cm (R, only in a search summary: https://www.konan-u.ac.jp/hp/kitlab/pub/is2012.pdf). Trials M2 and L2 with 19.7 cm keep limit 1 on the dev sentences too, so a smaller step is possible. In the range of men (I, up to about 19 cm) no trial kept it: TitaNet 0.49 to 0.60, ERes2Net 0.41 to 0.48.
+- `higher` (14.9 cm) is a little under that range too, and his F3 lies over the five men and among the women. He is between a man and a woman.
+- The larynx tubes, the steps of the pitch and `soft` are normal sizes (I).
+
+**The woman is a scaled man.** Her body was also made to speak at a man's pitch (98 Hz), where the formants can be measured better: error against slt and clb 9.8, 12.9, 6.0 %; at her own pitch 8.5, 14.6, 5.7 %. So the low F2 is real, not an error of the measure.
+Her vowels against those of the present voice follow almost one factor (1.37, 1.18, 1.23 for F1, F2, F3). One factor (1.28) on the present voice gives 9.2, 12.6, 9.8 %: mean 10.5 % against her 9.6 %. The vowel by vowel pattern of real women against real men does not appear (correlation -0.06, 0.06, -0.17). Her F3 is over all five women, her F2 under all of them at the ceiling for women.
+
+**Faults.** 4 persons, 4 `folds`, 5 settings (both slider ends in all four corners), 6 texts, 480 files: not finite 0, clicks 0. Marks of the whistle rule: 0 to 4 in 6 texts, also in the present voice; those that I looked at are gliding harmonics, most of them 50 dB down in the end of the voice. Not a whistle.
+Loudness against the present voice at the same setting: within 1.2 dB. All persons are 1.6 to 4 dB louder at pitch 1.30, the present voice too. Steps between 50 ms: the same as the present voice.
+Voice quality (soft): harmonics to noise 2.2 dB for `lower`, 4.0 present, 7.9 `higher`, 15.1 `woman`; cepstral peak 10.7, 12.1, 12.9, 12.7 dB. `lower` is a little rougher than the present voice; the woman is not hoarse. These values depend on the pitch, so they do not rank the persons.
+Wrong words of 68 at each setting (`breath`, `full`; both recognisers): 0 to 2. The woman at speed 1.30 and pitch 1.30 has 4 with Whisper, the present voice 1. The other values of `folds` were not given to the recognisers.
+**Page.** Quiet machine: all tests passed, first sound 229 ms, then 66 to 75 ms, at once after a new text 176 to 227 ms. 4 times slower: 0.67 to 0.75 s at once after a new text. 320 px: no scroll to the side, keyboard and focus work, no message in the console. It loads 4.7 MB before compression, as the live page.
+When three other programs worked on this machine, the first sound came after 0.7 s; no voice stopped.
+axe: 0 faults in light and dark. The two points that `a11y-check` reports are the two of section 8; I agree that they come from the test (label of 48 px, one Tab stop for a group).
+**Repaired in the check:** (1) page: the result for the two men and the length of the lower man's tube are now said; (2) page: at 320 px two labels of two lines touched each other; (3) record: the notes in sections 7 and 9. No number of a person and no clip changed.
+**Verdict of the check.** `lower` and `higher`: safe to show as test voices, as "another body, not proved another person". `woman`: safe to show only as a first test, not as a finished woman and not for Ana.
+Not tested: the ear of a person, a real iPhone, a screen reader, folds `none` and `soft` with recognisers at the slider ends.
+
+Branch: `wip/geckospeach-identity` (still exists).
