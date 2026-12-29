@@ -4,6 +4,18 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 
 const files = ['controller.wasm', 'motor-gpu.js', 'walk.json', 'sports.json', 'rise.json', 'sprint.json', 'trail.json', 'hand-table.json']
+// Test-only shader variant. Keep the same frame and physical solver,
+// but walk all muscles in index order on a single invocation.
+const parity = process.argv.includes('--parity')
+function referenceModule() {
+  const source=readFileSync(new URL('../src/engine/ana/motor-gpu.js', import.meta.url),'utf8')
+  const serial=source.replace('if(live){recruit(lane);}', 'if(live && lane==0){recruit(lane);}')
+    .replace('let first=u32(x(80+lane));','let first=0u;')
+    .replaceAll('i=u32(x(${fibres+4}u+5*i))','i++')
+  assert.ok(serial.includes('if(live && lane==0){recruit(lane);}') && serial.includes('let first=0u;'))
+  assert.equal(serial.split('var i=first;i<140;i++').length,4,'Update the serial reference loop')
+  return serial
+}
 const hardware = process.argv.includes('--hardware')
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium',
   args: hardware ? [] : ['--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan'] })
@@ -13,12 +25,13 @@ try {
   await page.route('**/*', r => {
     const file = new URL(r.request().url()).pathname.slice(1)
     if (!file) return r.fulfill({ body: '<!doctype html>', contentType: 'text/html' })
+    if (parity && file==='serial.js') return r.fulfill({ body:referenceModule(), contentType:'text/javascript' })
     if (!files.includes(file)) return r.abort()
     return r.fulfill({ body: readFileSync(new URL('../src/engine/ana/' + file, import.meta.url)),
       contentType: file.endsWith('.js') ? 'text/javascript' : file.endsWith('.wasm') ? 'application/wasm' : 'application/json' })
   })
   await page.goto('https://ana.test/')
-  const result = await page.evaluate(async hardware => {
+  const result = await page.evaluate(async ({hardware,parity}) => {
     const { motorBatch } = await import('./motor-gpu.js')
     const adapter = await navigator.gpu.requestAdapter()
     if (!adapter || (hardware && adapter.info.isFallbackAdapter)) throw Error('Requested WebGPU adapter unavailable')
@@ -27,6 +40,37 @@ try {
     device.addEventListener('uncapturederror', e => faults.push(e.error.message))
     const batch = await motorBatch(device, 14)
     const module = await WebAssembly.compileStreaming(fetch('./controller.wasm'))
+    if (parity) {
+      const reference=await (await import('./serial.js')).motorBatch(device,12)
+      const cohort=()=>Array.from({length:12},(_,i)=>{
+        const w=new WebAssembly.Instance(module,{}).exports
+        w.ana_who(i)
+        w.ana_body(2)
+        if (!w.gpu_stand(.8+.03*i,i%4,0)) throw Error('Invalid reference body')
+        const drives=new Float32Array(140)
+        // Capture the actual excitations immediately before integration.
+        const runtime={...w,gpu_commit(){
+          drives.set(new Float32Array(w.memory.buffer,w.gpu_output(),140))
+          return w.gpu_commit()
+        }}
+        return {runtime, drives, mode:['dance','chair','box','walk','hands','flow'][i%6],hand:i%4}
+      })
+      const a=cohort(), b=cohort()
+      let comparisons=0
+      for(let t=0;t<240;t++){
+        if(t===125) for(const actor of a.concat(b)) actor.runtime.ana_push(20,8)
+        const parallel=await batch.step(a), serial=await reference.step(b)
+        if(JSON.stringify(parallel)!==JSON.stringify(serial)) throw Error('Status divergence at tick '+t)
+        for(let i=0;i<a.length;i++) for(let j=0;j<a[i].drives.length;j++){
+          if(a[i].drives[j]!==b[i].drives[j]) throw Error('Drive divergence at tick '+t+', actor '+i+', muscle '+j)
+          comparisons++
+        }
+      }
+      if(faults.length) throw Error(faults.join(' / '))
+      batch.close()
+      reference.close()
+      return {comparisons,device:adapter.info.architecture}
+    }
     const actors = ['balance','walk','trail','sprint','rise','dance','box','hands','chair','balance','chair','dance','sprint','sprint'].map((mode,i) => {
       const w = new WebAssembly.Instance(module, {}).exports
       w.ana_who(i===9 ? 2 : 0); w.ana_body(2); if (!w.gpu_stand(i===9 ? .96 : 1, i===10 ? 3 : 0, 0)) throw Error('Boot initialisation failed')
@@ -95,20 +139,23 @@ try {
     if(faults.length) throw Error(faults.join(' / '))
     batch.close()
     return {elapsed,device:adapter.info.architecture,states:states.map(s=>({...s,phases:[...s.phases]}))}
-  }, hardware)
+  }, {hardware,parity})
   console.log(JSON.stringify(result))
-  const {states} = result
-  assert.ok(states.every(s=>s.max>1))
-  for (const i of [0,5,6,7,8,9,10,11]) assert.ok(!states[i].fall, 'Fell in exercise '+i)
-  assert.ok(states[8].min<.93 && states[8].min!==states[10].min)
-  assert.ok(Math.abs(states[10].mass-states[8].mass-3)<1e-8)
-  assert.ok(Math.abs(states[0].mass-states[9].mass)>1)
-  // A contact after toppling or a shuffle in place cannot pass.
-  for(const i of [1,2,3,12,13]) {
-    const s=states[i]
-    if(i===3 || i>=12) assert.ok(s.runTick>700 && s.runTick<(s.fallTick ?? 1920))
-    assert.ok(s.loadedBeforeFall>=4 && s.beforeFallX>.12 && (s.fallTick ?? 1920)>840,
-      'Insufficient steps, travel or time to first fall for actor '+i)
+  if(parity) assert.equal(result.comparisons,403200)
+  else {
+    const {states} = result
+    assert.ok(states.every(s=>s.max>1))
+    for (const i of [0,5,6,7,8,9,10,11]) assert.ok(!states[i].fall, 'Fell in exercise '+i)
+    assert.ok(states[8].min<.93 && states[8].min!==states[10].min)
+    assert.ok(Math.abs(states[10].mass-states[8].mass-3)<1e-8)
+    assert.ok(Math.abs(states[0].mass-states[9].mass)>1)
+    // A contact after toppling or a shuffle in place cannot pass.
+    for(const i of [1,2,3,12,13]) {
+      const s=states[i]
+      if(i===3 || i>=12) assert.ok(s.runTick>700 && s.runTick<(s.fallTick ?? 1920))
+      assert.ok(s.loadedBeforeFall>=4 && s.beforeFallX>.12 && (s.fallTick ?? 1920)>840,
+        'Insufficient steps, travel or time to first fall for actor '+i)
+    }
+    assert.ok(states[4].fall && states[4].phases.includes(2))
   }
-  assert.ok(states[4].fall && states[4].phases.includes(2))
 } finally { await browser.close() }
