@@ -51,20 +51,20 @@ export class Geckospeach {
     const [speaker] = await Promise.all([Geckospeach.preload(base), context.audioWorklet.addModule(CORE)])
     return new Geckospeach(speaker, context, destination, rate, pitch)
   }
-  constructor(speaker, ctx, destination, rate, pitch) {
-    Object.assign(this, { speaker, ctx, rate, pitch })
+  constructor(speaker, ctx, destination, rate, pitch, { thread = 'geckospeach', gain = 1.12 } = {}) {
+    Object.assign(this, { speaker, ctx, rate, pitch, first: FIRST, spare: SPARE })
     // 30 times in a second: (state) => {}, state = { t, diam (cm, throat to lips), velum, voicing, f0 (Hz), label }
     this.onstate = null
     this.load = 0 // work of the audio thread: 1 = all of its time
     this.playing = null
     this.count = 0
-    this.node = new AudioWorkletNode(ctx, 'geckospeach', { numberOfInputs: 0, outputChannelCount: [1] })
+    this.node = new AudioWorkletNode(ctx, thread, { numberOfInputs: 0, outputChannelCount: [1] })
     this.node.port.onmessage = ({ data }) => this.message(data)
     this.node.onprocessorerror = () => {
       this.fault = new Error('the audio thread stopped')
       this.finish(this.fault)
     }
-    this.output = new GainNode(ctx, { gain: 1.12 })
+    this.output = new GainNode(ctx, { gain })
     const limiter = new DynamicsCompressorNode(ctx, { threshold: -3, knee: 0, ratio: 20, attack: 0.002, release: 0.1 })
     this.node.connect(this.output).connect(limiter).connect(destination)
   }
@@ -81,7 +81,7 @@ export class Geckospeach {
     if (this.ctx.state !== 'running') this.ctx.resume()
     this.stop()
     if (!score.sentences?.length) return Promise.resolve()
-    const tracks = new Tracks(this.speaker, score, this.ctx.sampleRate)
+    const tracks = this.tracksOf(score)
     const p = (this.playing = { id: ++this.count, score, t: 0, period: 0 })
     const ended = new Promise((done, fail) => Object.assign(p, { done, fail }))
     const send = (piece) => {
@@ -93,9 +93,9 @@ export class Geckospeach {
     this.node.port.postMessage({ type: 'play', id: p.id, score: tracks.empty(), names, steps: score.steps })
     // The sound starts after the first two pieces. The second one is longer on a slow page.
     const began = performance.now()
-    const first = tracks.next(FIRST)
-    const work = ((performance.now() - began) * PIECE) / FIRST // ms for one piece
-    const second = tracks.next(Math.min(200, Math.ceil((SPARE * work) / 10)))
+    const first = tracks.next(this.first)
+    const work = ((performance.now() - began) * PIECE) / this.first // ms for one piece
+    const second = tracks.next(Math.min(200, Math.ceil((this.spare * work) / 10)))
     send(first)
     send(second)
     // The other pieces with a rest between them, so the page stays quick. By messages, because the timers of a hidden
@@ -111,6 +111,9 @@ export class Geckospeach {
     }
     port2.postMessage(0)
     return ended
+  }
+  tracksOf(score) {
+    return new Tracks(this.speaker, score, this.ctx.sampleRate)
   }
   stop() {
     this.node.port.postMessage({ type: 'stop' })
@@ -146,17 +149,19 @@ const version = new URL(import.meta.url).search // geckospeach.js?v=2 also loads
 const CORE = new URL('geckospeach-core.js' + version, import.meta.url)
 const files = {}
 
+// In the JSON file a matrix is { from, rows, cols, scale }; its values are signed bytes in the other file.
+export const withMatrices = (json, weights) => JSON.parse(json, (key, v) => {
+  if (v?.from === undefined) return v
+  const { from, rows, cols, scale } = v
+  const q = new Int8Array(weights, from, rows * cols)
+  const scaleOf = (i) => (!scale ? 1 : scale.length === rows ? scale[(i / cols) | 0] : scale[i % cols])
+  return { ...v, values: Float64Array.from(q, (x, i) => x * scaleOf(i)) }
+})
+
 // All that the voice knows: the numbers of the man and the dictionary. Text -> score. It needs no browser.
 export class Speaker {
   constructor(json, weights, dictionary) {
-    // In the JSON file a matrix is { from, rows, cols, scale }; its values are signed bytes in the other file.
-    const numbers = JSON.parse(json, (key, v) => {
-      if (v?.from === undefined) return v
-      const { from, rows, cols, scale } = v
-      const q = new Int8Array(weights, from, rows * cols)
-      const scaleOf = (i) => (!scale ? 1 : scale.length === rows ? scale[(i / cols) | 0] : scale[i % cols])
-      return { ...v, values: Float64Array.from(q, (x, i) => x * scaleOf(i)) }
-    })
+    const numbers = withMatrices(json, weights)
     Object.assign(this, numbers) // voice, mouth, vowels, timing, releases
     this.dictionary = new Dictionary(dictionary)
     this.timer = new Timer(numbers.timing)
@@ -188,10 +193,10 @@ export class Speaker {
   }
 }
 
-const clip = (x, low, high) => Math.min(high, Math.max(low, x))
-const sum = (list) => list.reduce((a, b) => a + b, 0)
+export const clip = (x, low, high) => Math.min(high, Math.max(low, x))
+export const sum = (list) => list.reduce((a, b) => a + b, 0)
 const setOf = (text) => new Set(text.split(' '))
-const VOWELS = setOf('AA AE AH AO AW AY EH ER EY IH IY OW OY UH UW')
+export const VOWELS = setOf('AA AE AH AO AW AY EH ER EY IH IY OW OY UH UW')
 
 // ==== 2. Words ====
 
@@ -646,7 +651,7 @@ const GROUPS = [
 ].map(setOf)
 const LONG_VOWELS = GROUPS[0]
 const PHONES = [...VOWELS, ...'B CH D DH DX F G HH JH K L M N NG P R S SH T TH V W Y Z ZH'.split(' ')]
-const VOICED = new Set([...VOWELS, ...GROUPS[9]])
+export const VOICED = new Set([...VOWELS, ...GROUPS[9]])
 // Sounds that can start a syllable together.
 const ONSETS = new Set(('P L,P R,P Y,B L,B R,B Y,T R,T W,D R,D W,K L,K R,K W,K Y,G L,G R,G W,F L,F R,F Y,V Y,TH R,TH W,' +
   'SH R,S L,S W,S P,S T,S K,S M,S N,S P L,S P R,S T R,S K R,S K W,S K Y,M Y,N Y,HH Y,HH W,S F,D Y,T Y').split(','))
@@ -683,18 +688,35 @@ const phoneCode = (p) => PHONES.map((q) => one(q === p))
 const syllableCount = (word) => Math.max(1, word.phones.filter((q) => VOWELS.has(q.p)).length)
 
 // One layer of a network: each output is the sum of all inputs with their weights.
-function layer({ rows, cols, values, bias }, inputs) {
-  const x = Float64Array.from(inputs) // much faster than a plain list
+// Four outputs at a time, so the weights of four rows stand side by side in memory: two times faster than row by row.
+export function layer(matrix, inputs) {
+  const { rows, cols, bias } = matrix
+  const w = (matrix.fours ||= inFours(matrix))
+  const x = inputs instanceof Float64Array ? inputs : Float64Array.from(inputs) // much faster than a plain list
   const out = new Float64Array(rows)
-  for (let r = 0, k = 0; r < rows; r++) {
-    let s = 0
-    for (let c = 0; c < cols; c++, k++) s += x[c] * values[k]
-    out[r] = s + bias[r]
+  for (let r = 0, k = 0; r < rows; r += 4) {
+    let [a, b, c, d] = [0, 0, 0, 0]
+    for (let i = 0; i < cols; i++, k += 4) {
+      const v = x[i]
+      a += v * w[k]
+      b += v * w[k + 1]
+      c += v * w[k + 2]
+      d += v * w[k + 3]
+    }
+    out[r] = a + bias[r] // a place after the last row takes nothing
+    out[r + 1] = b + bias[r + 1]
+    out[r + 2] = c + bias[r + 2]
+    out[r + 3] = d + bias[r + 3]
   }
   return out
 }
+function inFours({ rows, cols, values }) {
+  const w = new Float64Array(4 * Math.ceil(rows / 4) * cols)
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) w[(r - (r % 4)) * cols + 4 * c + (r % 4)] = values[r * cols + c]
+  return w
+}
 // The small networks of this part: two or more together, their mean counts.
-function answer(nets, x) {
+export function answer(nets, x) {
   const all = nets.map((net) => {
     const h = layer(net.first, x).map(Math.tanh)
     const more = layer(net.second, h).map(Math.tanh)
@@ -704,7 +726,7 @@ function answer(nets, x) {
   return Array.from(all[0], (_, i) => sum(all.map((y) => y[i])) / nets.length)
 }
 
-class Timer {
+export class Timer {
   constructor(data) {
     Object.assign(this, data) // the networks and the examples
     const { sentences, pitch, signature } = data.examples
@@ -781,10 +803,13 @@ class Timer {
     return { phones, duration, phrases, closings: this.closingsOf(phones, line, duration, random) }
   }
 
+  pauseWishes(inputs) {
+    return inputs.map((x) => answer(this.pause, x)[0])
+  }
   // 1 for each word with a pause after it.
   pausesOf(words) {
-    const wish = pauseInputsOf(words).map((x) => answer(this.pause, x)[0])
-    const out = words.map((_, i) => one(wish[i] > -0.4))
+    const wish = this.pauseWishes(pauseInputsOf(words))
+    const out = words.map((_, i) => one(wish[i] > (this.pauseLimit ?? -0.4)))
     const count = words.map(syllableCount)
     const kinds = words.map(wordKind)
     // A good place: a mark of the text, before "and" or "if", before a preposition; not after a small word.
@@ -977,7 +1002,7 @@ const PATTERN_BITS = [1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 1]
 const PATTERN_COST = [3, 1.5, 1, 4, 0.7, 1, 2, 0.5, 0.5, 0.8, 0.8, 0.5]
 
 // The same text gives the same numbers from 0 to 1, so it always sounds the same.
-function randomFrom(text) {
+export function randomFrom(text) {
   let s = 2166136261
   for (let i = 0; i < text.length; i++) s = Math.imul(s ^ text.charCodeAt(i), 16777619)
   return () => {
@@ -990,7 +1015,7 @@ function randomFrom(text) {
 
 // ---- What the networks see: the text as numbers. The order must be that of the training.
 
-class Sentence {
+export class Sentence {
   constructor(words, pauses) {
     const syllables = [] // { word, k: its number in the word, of, phones: [numbers], vowel: number or -1, stress }
     const phones = [] // { p, syllable, role: 0 before the vowel, 1 vowel, 2 after it, i: place in the syllable, word }
@@ -1148,7 +1173,7 @@ class Sentence {
 }
 
 // For each word but the last: is there a pause after it?
-function pauseInputsOf(words) {
+export function pauseInputsOf(words) {
   const kinds = words.map(wordKind)
   const count = words.map(syllableCount)
   const total = sum(count)
@@ -1766,7 +1791,7 @@ function follow(list) {
 }
 
 // The plan of one sentence at the phone times of part 3: a function of the time (s) that gives the state of the mouth.
-function planned(vowels, phrases, phones) {
+export function planned(vowels, phrases, phones) {
   const { list, sounds } = new MouthPlan(vowels).moves(phrases)
   const from = sounds.flatMap((s) => [s.t0, s.t1])
   const to = phones.flatMap((s) => [s.t0, s.t1])
@@ -1791,20 +1816,27 @@ export class Tracks {
     Object.assign(this, { speaker, score, fs, outputs: mouth.outputs })
     // Two of the outputs, slackness and level, go to the pulses.
     this.names = mouth.outputs.map((o) => o.name).filter((name) => name !== 'Rd' && name !== 'logA')
-    this.mouths = score.sentences.map((s) => new MouthNetwork(speaker, s))
-    this.stops = this.mouths.flatMap(({ stops }, i) => stops.map((s) => {
-      const at = score.sentences[i].at * STEP
-      return { ...s, from: at + s.from, open: at + s.open }
-    }))
+    this.mouths = [] // one for each sentence
+    this.stops = []
+    for (const s of score.sentences) this.add(s)
     this.done = 0 // steps
     this.pulse = 0
     this.sentence = 0
     this.filters = speaker.filters[fs] ||= colours(voice, fs)
   }
+  add(sentence) {
+    const mouth = this.mouthOf(sentence)
+    const at = sentence.at * STEP
+    this.mouths.push(mouth)
+    for (const s of mouth.stops) this.stops.push({ ...s, from: at + s.from, open: at + s.open })
+  }
+  mouthOf(sentence) {
+    return new MouthNetwork(this.speaker, sentence)
+  }
   // The score of geckospeach-core.js, with empty tracks.
-  empty() {
+  empty(steps = this.score.steps) {
     const { voice } = this.speaker
-    const { closings, steps } = this.score
+    const { closings } = this.score
     const n = closings.length
     return {
       slices: Math.round((voice.slices * this.fs) / 48000),
@@ -1891,7 +1923,7 @@ const softMean = (n) => {
 const [MEAN3, MEAN7] = [softMean(3), softMean(7)]
 
 // One sentence. Each step sees the sounds round it, their times, the pitch and the plan.
-class MouthNetwork {
+export class MouthNetwork {
   constructor(speaker, { phones, phrases, closings, duration, plan }) {
     this.net = speaker.mouth
     this.plan = plan
