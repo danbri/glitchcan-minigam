@@ -34,6 +34,8 @@ export function nextSample(voice) {
   const under = folds.closing ? 1 - voiced + voiced * folds.closing.beat(0) : open // the breath under 2.5 kHz
   let throat = pulse + voice.breathColour.run(low + high) * (late ? open : 1) + voice.breathBands.run(random()) * under
   if (folds.closing) throat += voice.breathTop.run(random()) * open
+  if (voice.airTop) throat = pulse + voice.airTop.run(throat - pulse)
+  for (const filter of voice.source) throat = filter.run(throat)
 
   // 3. Hiss: air that rushes through a narrow place, for S, F, T and similar sounds. Noise, without its lowest and its
   // highest part, and a little weaker while the folds are closed. Then its change from sample to sample: a listener hears
@@ -212,6 +214,8 @@ export class Voice {
     this.inTube = placeInTube(person)
     this.loudness = 0.6 * 10 ** ((person?.gain ?? 0) / 20)
     this.softer = person?.soft ? new Filter(shelfFilter(person.soft, fs)) : null
+    this.airTop = person?.air ? new Filter(highShelf(...person.air, fs)) : null // the breath of the folds gets weaker over this frequency
+    this.source = (person?.source ?? []).map(([hz, dB]) => new Filter(peakFilter(hz, dB, fs)))
     this.colour = (person?.colour ?? []).map(([hz, dB]) => new Filter(peakFilter(hz, dB, fs)))
     this.folds = new Folds(score)
     this.gain = {}
@@ -224,12 +228,12 @@ export class Voice {
     this.breathTop = this.folds.closing && new LongFilter(filters.bands[0])
     this.speed500Hz = 1 - Math.exp((-2 * Math.PI * 500) / fs)
     this.peak = new Filter([1, 0, 0, 0, 0])
-    this.top1 = new Filter(passFilter(false, 8312.352, fs))
-    this.top2 = new Filter(passFilter(false, 8312.352, fs))
+    this.top1 = new Filter(passFilter(false, person?.hissTop ?? 8312.352, fs))
+    this.top2 = new Filter(passFilter(false, person?.hissTop ?? 8312.352, fs))
     this.hissColour = new LongFilter(filters.hiss)
     this.microphone = new LongFilter(filters.microphone)
     this.roomColour = new LongFilter(filters.room)
-    this.high = person?.high ? new High(fs, filters.microphone.length / 2) : null
+    this.high = person?.high ? new High(fs, filters.microphone.length / 2, person.high.over) : null
     this.belowTop = this.below500Hz = this.lastRush = this.room = 0
     this.skin = new Float64Array(6)
     this.skinSpeed = 1 - Math.exp((-2 * Math.PI * 401.628) / fs) // six times: at 200 Hz half of the power is left
@@ -650,11 +654,13 @@ class LongFilter {
 // learned from sound with 16,000 samples in a second. The page says how loud each band is (highOf() in new-voice.js).
 // It comes as late as the sound from the microphone filter. `less`: dB that the rest of the sound loses over 7 kHz. Why: research/high-sounds-20261229/README.md
 class High {
-  constructor(fs, late) {
+  // over: how loud the noise is at 11.2 to 13.4 and at 13.4 to 16.5 kHz, dB against the band before: a soft end, not a wall.
+  constructor(fs, late, over) {
     this.fs = fs
     this.random = noise(11)
     const taps = 128
-    this.bands = [[7300, 9300], [9300, 11200]].map(([from, to]) => {
+    const steps = over ? [[11200, 13400], [13400, 16500]].filter(([, to]) => to < fs * 0.45) : []
+    const [first, second, ...more] = [[7300, 9300], [9300, 11200], ...steps].map(([from, to]) => {
       const [a, b] = [from, to].map((hz) => (2 * Math.PI * Math.min(hz, fs * 0.45)) / fs)
       const h = Float64Array.from({ length: taps }, (_, i) => {
         const t = i - taps / 2 || 1e-9
@@ -663,6 +669,8 @@ class High {
       const size = Math.sqrt(h.reduce((s, v) => s + v * v, 0) / 3) || 1 // the noise has the power 1/3
       return h.map((v) => v / size)
     })
+    more.forEach((band, j) => band.forEach((v, i) => (second[i] += v * 10 ** (over[j] / 20))))
+    this.bands = [first, second]
     this.filter = new LongFilter(new Float64Array(taps))
     this.waiting = new Float64Array(Math.max(1, late - taps / 2))
     this.i = 0

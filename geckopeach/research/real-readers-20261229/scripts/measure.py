@@ -5,9 +5,12 @@ A file: { sounds: [[kind of sound, text, 14 levels, loudness]] dB against the ow
 import glob, json, os, sys, numpy as np, soundfile as sf
 from multiprocessing import Pool
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H + '/../../high-sounds-20261229/scripts/check')
-from real import borders; from sounds import V, spec, kinds, db, F, K, L, W
+import real; from sounds import V, spec, kinds, db, F, K, L, W
 EDGE = [80, 250, 500, 1000, 1500, 2000, 3000, 4000, 5500, 7500, 9500, 11000, 12500, 14000, 16000]; B = [(F >= a) & (F < b) for a, b in zip(EDGE, EDGE[1:])]
 THIRD = [100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000, 10000, 12500, 16000]
+def mel(x): # as in real.py, but a band that is empty in the whole text gives 0 and not NaN
+    import librosa; y = librosa.resample(x.astype(np.float32), orig_sr=48000, target_sr=16000); m = np.log(librosa.feature.melspectrogram(y=y, sr=16000, n_fft=400, hop_length=80, n_mels=40, fmax=7500) + 1e-6); m = np.maximum(m, m.max() - 11); m = (m - m.mean(1, keepdims=True)) / (m.std(1, keepdims=True) + 1e-3); return np.r_[m, 2 * np.diff(m, axis=1, prepend=m[:, :1])]
+real.mel = mel; borders = real.borders
 def thirds(x):
     n = 2400; w = np.hanning(n); m = len(x) // 1200 - 1; p = (np.abs(np.fft.rfft(np.stack([x[i * 1200:i * 1200 + n] * w for i in range(m)]), axis=1)) ** 2); return p
 def person(O, noise=True):
@@ -31,7 +34,10 @@ def reader(a):
             if m != mic: continue
         g = f'{mine}/{i}.wav'
         if not os.path.exists(g): continue
-        x, _ = sf.read(f); y, _ = sf.read(g); P = [dict(q, t0=q['t0'] + .011, t1=q['t1'] + .011) for q in json.load(open(g[:-3] + 'json'))]; O[i] = dict(x=x, P=borders(P, y, x))
+        x, _ = sf.read(f); y, _ = sf.read(g); P = [dict(q, t0=q['t0'] + .011, t1=q['t1'] + .011) for q in json.load(open(g[:-3] + 'json'))]; 
+        try: O[i] = dict(x=x, P=borders(P, y, x))
+        except Exception: print('left out, no path:', i) # one sound is more than 3 times as long as the other
+   
     r = person(O); r['texts'] = sorted(O); json.dump(r, open(f'{out}/{s}.json', 'w')); print(s, len(O), flush=True)
 if __name__ == '__main__':
     if sys.argv[1] == 'ours': json.dump(person(ours(sys.argv[2]), False), open(sys.argv[3], 'w'))

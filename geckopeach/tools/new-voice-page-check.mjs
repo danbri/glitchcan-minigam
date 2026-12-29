@@ -77,7 +77,7 @@ ok(!own.length, 'the times and melody of the woman are not loaded before she is 
 await p.fill('#text', LONG)
 await p.waitForTimeout(slow > 1 ? 3000 : 1000) // the page makes the start of this text now; that must not disturb the test
 const late = await p.evaluate(async () => {
-  const { NewVoice } = await import('../../new-voice.js?v=20261229high')
+  const { NewVoice } = await import('../../new-voice.js?v=20261229real')
   const context = new AudioContext({ sampleRate: 48000 })
   const v = await NewVoice.create({ context })
   const texts = ['Hello there.', document.querySelector('#text').value]
@@ -116,7 +116,7 @@ const folds = await p.evaluate(() => {
 ok(folds.legend === 'How the vocal folds work' && folds.now === 'breath' && (people ? /same for all persons/ : /voice of today/).test(folds.note) &&
   folds.names.join() === 'Even (build 2),Breath follows the folds,Also small changes of the pulses,Also larger changes of the pulses', 'the choice of the folds: ' + JSON.stringify(folds))
 await p.evaluate(async () => {
-  const { NewVoice } = await import('../../new-voice.js?v=20261229high')
+  const { NewVoice } = await import('../../new-voice.js?v=20261229real')
   const { score, play } = NewVoice.prototype
   window.__folds = []
   window.__persons = []

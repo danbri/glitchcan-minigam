@@ -17,10 +17,10 @@
 import {
   Geckospeach, Speaker, Tracks, Timer, Sentence, MouthNetwork, VOWELS, VOICED,
   answer, clip, inFours, layer, pauseInputsOf, planned, randomFrom, readText, sum, withMatrices,
-} from './geckospeach.js?v=20261229high'
+} from './geckospeach.js?v=20261229real'
 
 const STEP = 0.01 // s
-const version = '?v=20261229high' // a new one after each change of this file, of its data or of geckospeach.js
+const version = '?v=20261229real' // a new one after each change of this file, of its data or of geckospeach.js
 const CORE = new URL('new-voice-core.js' + version, import.meta.url)
 const files = {}
 
@@ -145,6 +145,10 @@ const SEEN = ['lipAp', 'lipLen', 'tipDeg', 'bodyDeg', 'velum']
 //   in the bands n1 to n4 when the voice is weak. creak: { least, dB, breath, top }: single slow pulses at the end of a
 //   sentence: creakOf(). Why these numbers: research/woman-folds-20261229/README.md
 //   high: the noise over 7 kHz, see highOf(): research/high-sounds-20261229/README.md
+//   air: [Hz, dB]: the breath of the folds is so many dB weaker over this frequency. 'vowel' and 'open' in `hiss`: the noise of the lips and the tongue
+//   in a sound that has none. high.over: a soft end over 11 kHz. Why: research/real-readers-20261229/README.md
+//   hissTop: Hz: over this frequency the hiss of S, F and T falls by 24 dB for each octave; without it 8312, the end of the sound that the networks know.
+//   source: [Hz, dB] of peaks and dips of the folds and their breath only, not of the hiss of S, F or T.
 //   colour: [Hz, dB] of peaks and dips that stay the same in all sounds.
 export const PEOPLE = {
   present: {},
@@ -451,7 +455,7 @@ class LongTracks extends Tracks {
     const row = (name) => this.names.indexOf(name) * count
     const { segments } = this.score
     for (const [k, { p, t0, t1 }] of segments.entries()) {
-      const own = (closesWord(segments, k) && hiss[p + '-']) || hiss[p]
+      const own = (closesWord(segments, k) && hiss[p + '-']) || hiss[p] || (VOWELS.has(p) ? hiss.vowel : OPEN.has(p) ? hiss.open : null)
       if (!own || t1 + 0.01 < from || t0 - 0.01 > from + count * STEP) continue
       const [beside, through] = own
       const changes = [[row('fout'), beside], ...[...BREATH, 'fr'].map((name) => [row(name), through])]
