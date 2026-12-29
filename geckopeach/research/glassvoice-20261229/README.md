@@ -69,7 +69,7 @@ A few "wrong" words are only spelling (neighbour, neighbor). Man 3 speaks faster
 ## Faults that we found
 
 1. **The men of the default mode are high.** Pure, Thomas ("Baritone") has a median of 197 Hz and Jerry 201 Hz (Praat). Usual for men is about 85 to 155 Hz. "Deep Bass" has 165 Hz. The lowest setting of the page's pitch slider gives Thomas 129 Hz. We do not know why; the Fast network gives Thomas 147 Hz.
-2. **Clicks.** All of them lie on one grid of 2 ms (place 11, 107, 203, 299 or 395 in each block of 480 samples), the step at which the simulator takes new shapes. With its stop bursts off (`PlosiveBurst` 0), 15 texts of Jerry that have clicks had 23, with bursts on 22. So most are steps of the controls and not bursts (inferred). The sound at these places is 8 to 36 dB under the peak of the clip; if a person hears the clicks is not known.
+2. **Clicks.** All of them lie on one grid of 2 ms (place 11, 107, 203, 299 or 395 in each block of 480 samples, or up to 2 samples later), the step at which the simulator takes new shapes. With its stop bursts off (`PlosiveBurst` 0), 15 texts of Jerry that have clicks had 23, with bursts on 22. So most are steps of the controls and not bursts (inferred). The sound at these places is 8 to 36 dB under the peak of the clip; if a person hears the clicks is not known.
 3. **Words lost.** "nobody in our row" was heard as "nobody Naro" (Parakeet), "Do you like your egg hard or soft" was heard as "Do you like the Ricardo soft" (Whisper). List: `results/words.json`.
 4. The page cuts a text after 280 signs (read in the code).
 5. Before the button, the page asks for about 100 MB, nearly all videos (our small server sends whole files; a real server can send parts).
