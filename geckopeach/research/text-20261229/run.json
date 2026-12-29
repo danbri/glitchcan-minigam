@@ -2,12 +2,16 @@
  "pics": [],
  "test": [
   {
-   "arm": "chain",
-   "minutes": 58,
+   "arm": "t",
+   "minutes": 42,
    "seed": 0,
-   "speech": 12,
-   "net": "geckopeach/research/text-20261229/nets/t1-24min.npz",
-   "start": "geckopeach/research/text-20261229/nets/hear1-24min.pkl"
+   "from": 52469176788
+  },
+  {
+   "arm": "tmove",
+   "minutes": 42,
+   "seed": 0,
+   "from": 52469176788
   }
  ]
 }
