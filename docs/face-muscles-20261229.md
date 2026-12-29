@@ -1,7 +1,7 @@
 # Muscles of the face and jaw of Ana (29 December 2026)
 
 The owner looked at Ana on a phone (layer Muscles, task Speak) and wrote: "Muscles layer shows no facial (or even vocal) muscles".
-This is the record of the face and jaw part. Tongue, soft palate and larynx are the next step and are not here.
+This is the record of the face and jaw part. Tongue, soft palate and larynx: `docs/voice-muscles-20261229.md`. That step also took the floor of the mouth, the digastric and the tongue bone out of this file: they are now with the voice, and the sentences about them below are the state before.
 
 ## What there is now
 - 25 pairs, the same as in the face physics (`lucidleangoose/docs/studies/faces/muscles.json`): 50 thin bodies with a front and a back surface, each side separate.

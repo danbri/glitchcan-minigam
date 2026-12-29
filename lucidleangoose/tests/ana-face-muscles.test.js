@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, statSync } from 'node:fs'
 import { FACE_MUSCLES, faceMusclePart } from '../src/engine/ana/face-muscle-list.js'
 import { activationOf, moved, pointsOf, readFaceMuscles, trianglesOf } from '../src/engine/ana/face-muscles-data.js'
+import { VOICE_BODIES } from '../src/engine/ana/voice-forms.js'
 import { faceMuscles } from '../src/engine/ana/anatomy.js'
 import { LAYER_PARTS, clearOf, resolveFigure } from '../src/engine/person-layers.js'
 import { Face, JAW, unpack } from '../docs/studies/faces/face.js'
@@ -19,7 +20,8 @@ test('every muscle of the face physics is a part of the layer Muscles and has a 
   assert.deepEqual(FACE_MUSCLES.map(([, id]) => id).sort(), [...ids].sort())
   for (const [n, id, label] of FACE_MUSCLES) {
     const part = LAYER_PARTS.find((p) => p.id === faceMusclePart(id)); assert.deepEqual([part.n, part.label, part.parent], [n, label, 'muscles'])
-    assert.deepEqual(file.muscles.filter((m) => m.id === id).map((m) => m.side).sort(), [0, 1], id)
+    if (id === 'openers') assert.equal(VOICE_BODIES.filter((b) => b.part === 'openers').length, 2, 'the digastric is drawn with the tongue bone (voice-forms.js), and only there')
+    assert.deepEqual(file.muscles.filter((m) => m.id === id).map((m) => m.side).sort(), id === 'openers' ? [] : [0, 1], id)
   }
   const on = clearOf(resolveFigure('ana', { masseter: { show: { clear: 0 } } }, { live: { muscles: 'part' } })); assert.equal(on.masseter, 0); assert.equal(on.temporalis, on.muscles)
 })

@@ -5,7 +5,7 @@ import { createReadStream, mkdirSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, normalize, resolve } from 'node:path'
 import { chromium } from 'playwright'
-const site = resolve(process.argv[2]), out = resolve(process.argv[3]), only = process.env.ONLY?.split(','), HIDE = 'P.ana.fat:c0.skin:c0.sinew:c0.eyes:c0.mouth:c0.facehair:c0.hair:c0.jewellery:c0.underwear:c0.shirt:c0.trousers:c0.belt:c0.shoes:c0' + (process.env.WHOLE ? '' : '.muscles:xs-13a.bones:xs-13a_25.airway:xs-9a_30') + '~main@person.finish'; mkdirSync(out, { recursive: true })
+const site = resolve(process.argv[2]), out = resolve(process.argv[3]), only = process.env.ONLY?.split(','), HIDE = 'P.ana.fat:c0.skin:c0.sinew:c0.eyes:c0.mouth:c0.facehair:c0.hair:c0.jewellery:c0.underwear:c0.shirt:c0.trousers:c0.belt:c0.shoes:c0' + (process.env.WHOLE ? '' : '.muscles:xs-13a.bones:xs-13a_25.airway:xs-11a_30') + '~main@person.finish'; mkdirSync(out, { recursive: true })
 const KIND = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' }
 const server = createServer((q, r) => { let p = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (p.endsWith('/')) p += 'index.html'; try { const f = join(site, p); if (!statSync(f).isFile()) throw 0; r.setHeader('Content-Type', KIND[extname(f)] ?? 'application/octet-stream'); createReadStream(f).pipe(r) } catch { r.statusCode = 404; r.end() } })
 await new Promise((d) => server.listen(0, '127.0.0.1', d))

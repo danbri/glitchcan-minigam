@@ -24,7 +24,7 @@ export const QUICK = Object.freeze({
 /** What a quick view shows that is away or whole at the start. */
 const QUICK_SHOWS = { Fat: { eyes: 1 }, Muscles: { eyes: 1 }, Voice: Object.fromEntries(['muscles', 'voice', 'airway', 'bones', 'joints'].map((k) => [k, 1])), Organs: { ...Object.fromEntries(ORGANS.map((k) => [k, 1])), bones: 0.5, joints: 0.5 } }
 /** The view Voice: her left half is cut away in the middle of head and larynx; its bones and cartilages stay partly clear. */
-export const QUICK_CUTS = Object.freeze({ Voice: { muscles: { axis: 'side', at: -0.013, keep: 'above' }, bones: { axis: 'side', at: -0.013, keep: 'above', solid: 0.25 }, airway: { axis: 'side', at: -0.009, keep: 'above', solid: 0.3 } } })
+export const QUICK_CUTS = Object.freeze({ Voice: { muscles: { axis: 'side', at: -0.013, keep: 'above' }, bones: { axis: 'side', at: -0.013, keep: 'above', solid: 0.25 }, airway: { axis: 'side', at: -0.011, keep: 'above', solid: 0.3 } } })
 /** While a figure has only the bones of the head, the clothes stay on. */
 const HEAD_BONES = ['skin', ...FACE]
 /** The list goes from the outside in: her skin, the fat, the muscles, the bones, the organs; then what is on the face. */

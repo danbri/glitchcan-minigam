@@ -12,7 +12,7 @@ const DOES = {
   bin: 'reaches into a bin to find an apple core by touch and lift it out.',
   pick: 'reaches up for apples on a low branch, turns each one off its stalk and holds it.',
 }
-const NEAR = { face: 'The view shows her face.', hands: 'The view shows her hands.', feet: 'The view shows her feet.', trunk: 'The view shows her upper body.', above: 'The view is from above.', whole: 'The view shows her whole body.' }
+const NEAR = { face: 'The view shows her face.', voice: 'The view shows mouth and throat from her left side, for the muscles of the voice.', hands: 'The view shows her hands.', feet: 'The view shows her feet.', trunk: 'The view shows her upper body.', above: 'The view is from above.', whole: 'The view shows her whole body.' }
 /** scene: { task, place, view, trial: { picked, tried } or nothing } */
 export function describe({ task, place, view, trial }) {
   const count = trial?.tried ? ` So far she has picked ${trial.picked} of ${trial.tried} apples.` : ''

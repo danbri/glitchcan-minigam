@@ -2,17 +2,13 @@
 // where its lips are in the sound that is heard now; speech-mouth.js makes the signal for her face from that. Mood: from task 'face'. Record: docs/ana-speaks-20261224.md.
 import { face } from './face.js'
 import { LONGEST, READY, breathAt, clean, follow, moodOf, mouthOf } from './speech-mouth.js'
+import { hertz } from './voice-pose.js'
 
 /** Beside the app: <site>/lucidleangoose/app/ and <site>/geckopeach/. */
 const VOICE = '../../geckopeach/geckospeach.js'
 export const SENTENCES = ['Hello. My name is Ana, and I live in your browser.', 'My mum put the bread in the bag by the back door.', 'Who moved the blue moon?', 'Maybe we can meet at the pub about half past seven.']
 const IDLE = 'Ready to speak'
 
-/** The pitch at the time t (s) of a score, from the times at which the vocal folds shut; 0 where they do not. */
-export function hertz(closings, t) {
-  if (!closings?.length || !(t >= 0)) return 0; let a = 0, b = closings.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (closings[m] <= t) a = m; else b = m - 1 }
-  const long = closings[a + 1] - closings[a]; return closings[a] <= t && long > 0 && long < 0.025 && t - closings[a] < 0.03 ? 1 / long : 0
-}
 /** options: { say: the text at the start, keep(text): the address keeps it, load(): the class Geckospeach, for tests }. */
 export async function speak(who, { say = '', keep, load = () => import(/* @vite-ignore */ new URL(VOICE, document.baseURI).href).then((m) => m.Geckospeach), ...options } = {}) {
   const body = await face(who, options), mood = body.settings.find((s) => s.id === 'expression')

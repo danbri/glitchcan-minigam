@@ -63,3 +63,8 @@ if (VOICE_IDS.some((id) => STILL.act[id] === undefined)) throw Error('A muscle h
 export function followPose(last, next, dt) {
   if (!last) return next; const k = 1 - Math.exp(-dt / 0.022), go = (a, b) => (typeof a === 'number' ? a + (b - a) * k : Array.isArray(a) ? a.map((v, i) => go(v, b[i])) : Object.fromEntries(Object.keys(b).map((q) => [q, go(a[q] ?? b[q], b[q])]))); return go(last, next)
 }
+/** The pitch at the time t (s) of a score, from the times at which the vocal folds shut; 0 where they do not. */
+export function hertz(closings, t) {
+  if (!closings?.length || !(t >= 0)) return 0; let a = 0, b = closings.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (closings[m] <= t) a = m; else b = m - 1 }
+  const long = closings[a + 1] - closings[a]; return closings[a] <= t && long > 0 && long < 0.025 && t - closings[a] < 0.03 ? 1 / long : 0
+}

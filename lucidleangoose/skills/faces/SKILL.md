@@ -77,6 +77,15 @@ Files, forms and numbers: `docs/face-muscles-20261229.md` in the root of the rep
 - `active` is a reserved word in WGSL.
 - The dev server of Vite loads the page again after each saved file and breaks a long picture: start it with `hmr: false`.
 
+## Muscles of the voice as a picture (29 December)
+Files, rules and numbers: `docs/voice-muscles-20261229.md` in the root of the repository. Part list: `src/engine/ana/voice-muscle-list.js`.
+- The movement is DESIGNED (`voice-pose.js`): the voice has no muscles, only the sound, the nearness of tip and body of the tongue, the soft palate and the pitch. Say so on the page. Do not call it a simulation.
+- A form is some rings along a line (`voice-forms.js`); the processor makes the rings, the shader the skin. There is no file to bake. Look first: `scripts/voice-muscles/look.mjs <folder> AA,IY,K` (10 s, no GPU; `ZOOM=1.7 DOWN=0.115 FORE=0.055` for mouth and throat), then `check.mjs` (5 s).
+- Before you put something into the neck, cut skin, bones and muscles at some levels and look at the room. The general model had C5 to C7 2 to 3 cm too far in front: `BACK` in `head-field.js` puts them back at drawing time.
+- The middle of the neck is not the middle of the head: it goes 13 mm to her right down to the root of the neck (`middleAt`). The skin is the measure, not the bones.
+- A layer cut on a body that a ray finds (skull, bones) must begin the ray at the plane. If only the first hit is thrown away, the far half is absent too. The clear near side is a second drawing (`ghost`).
+- M, P, B, F, V and H have no tongue of their own: the neighbours give it. A held sound without a neighbour shows the tongue at rest.
+
 ## Ana at 33 (direction of the owner, 23 December 2026)
 
 One form for mesh, stored distance field and muscles: `Face` with `{ age: .1, wide: .99, soft: 1, uneven: 0 }`. All of it is in `soften()` of `face.js`, in mm from the middle between the eyes. A tool that uses other values tests another face.

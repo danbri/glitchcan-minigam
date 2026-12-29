@@ -8,7 +8,7 @@ const clamp = (v, lo = 0, hi = 1) => min(hi, max(lo, v)), smooth = (a, b, x) => 
 const add = (p, q, k = 1) => [p[0] + q[0] * k, p[1] + q[1] * k, p[2] + q[2] * k], sub = (p, q) => add(p, q, -1), mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t], dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2], cross = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], long = (v) => hypot(...v), unit = (v) => { const l = long(v) || 1; return [v[0] / l, v[1] / l, v[2] / l] }
 export const RING = 16, KIND = Object.freeze({ muscle: 0, cartilage: 1, bone: 2, tongue: 3, palate: 4, fold: 5, windpipe: 6 })
 /** The neck stands 13 mm to her right of the head at its root: the middle of the body there, cm. */
-export const middleAt = (y) => -1.28 * smooth(-7.8, -14.5, y)
+export const middleAt = (y) => -1.28 * smooth(-9, -15.5, y)
 /** How much of the movement of the head a height has; the rest is the chest. As the neck bones (head-field.js), a little more for the tongue bone, which hangs on the jaw. */
 export const headShare = (y) => smooth(-15.5, -5.5, y)
 const L = (x, y, z) => [x + middleAt(y), y, z]
@@ -27,7 +27,8 @@ const BODIES = [], both = (id, o, make) => { for (const side of [1, -1]) one(id,
 const swell = (k) => 1 + 0.45 * k
 
 // ---------- the tongue: ten stations from the tip to the root. top: voice-pose.js; under: the lower side at rest, half widths at rest
-export const UNDER = [[9.7, -4.1], [9.2, -4.45], [8.3, -4.7], [7.4, -5.0], [6.5, -5.3], [5.8, -5.7], [5.4, -6.1], [5.15, -6.6], [5.0, -7.05], [4.85, -7.35]], WIDE = [0.5, 1.15, 1.65, 1.98, 2.12, 2.15, 2.05, 1.85, 1.55, 1.05]
+export const UNDER = [[9.7, -4.1], [9.2, -4.45], [8.3, -4.7], [7.4, -5.0], [6.5, -5.3], [5.8, -5.7], [5.4, -6.1], [5.15, -6.6], [5.0, -7.05], [4.85, -7.35]], WIDE = [0.5, 1.1, 1.5, 1.85, 2.08, 2.15, 2.05, 1.85, 1.55, 1.05]
+const DEEP = 0.8
 const THICK = [0.3, 0.55, 0.8, 0.9, 0.9, 0.9, 0.9, 0.8, 0.6, 0.35] // the least thickness, cm
 const LOW = [0.95, 0.95, 0.9, 0.8, 0.7, 0.55, 0.4, 0.3, 0.12, 0.05] // share of the jaw in the lower side
 one('tongue', { kind: KIND.tongue, nu: 44, nv: 32, square: 0.8, taper: 0.5, round: 0.075, strands: 34, ends: [0, 0] }, (S) => S.tongue)
@@ -64,7 +65,7 @@ one('windpipe', { part: 'airway', kind: KIND.windpipe, round: 0.004, nu: 76, nv:
 both('windpipe branch', { part: 'airway', kind: KIND.windpipe, nu: 24, nv: 16, strands: 0, ends: [0, 0] }, (S, s) => strap([L(0.15 * s, -22.0, -0.2), L(0.75 * s, -23.1, -0.55), L((s > 0 ? 2.3 : 1.75) * s, -24.6, -1.1), L((s > 0 ? 3.4 : 2.5) * s, -25.6, -1.5)], [0.6, 0.6, 0.55, 0.45], [0.58, 0.56, 0.5, 0.42], [0, 0, 1]))
 
 both('thyrohyoid', { nu: 14, nv: 12, strands: 10, ends: [0.08, 0.08] }, (S, s) => { const o = S.shield(L(1.5 * s, -9.55, 3.4)), e = S.hyoid([1.7 * s, -7.75, 3.55]); return strap([o, add(S.shield(L(1.5 * s, -8.7, 3.45)), [0.06 * s, 0, 0]), e], [0.45, 0.48, 0.45], [0.08, 0.15, 0.1].map((v) => v * swell(S.act.thyrohyoid)), [s, 0, 0.45]) })
-both('sternothyroid', { nu: 34, nv: 12, strands: 10, ends: [0.05, 0.04] }, (S, s) => strap([L(0.75 * s, -18.8, 2.0), L(0.85 * s, -16.4, 1.98), L(1.0 * s, -14, 2.55), L(1.38 * s, -12, 3.05), S.shield(L(1.66 * s, -10.6, 3.05)), S.shield(L(1.56 * s, -9.75, 3.3))], [0.5, 0.55, 0.55, 0.5, 0.45, 0.4], [0.1, 0.15, 0.17, 0.16, 0.1, 0.07].map((v) => v * swell(S.act.sternothyroid)), [[0, 0, 1], [0.1 * s, 0, 1], [0.35 * s, 0, 1], [0.8 * s, 0, 0.8], [s, 0, 0.45], [s, 0, 0.45]]))
+both('sternothyroid', { nu: 34, nv: 12, strands: 10, ends: [0.05, 0.04] }, (S, s) => strap([L(0.75 * s, -18.8, 2.0), L(0.85 * s, -16.4, 1.98), L(1.0 * s, -14, 2.5), L(1.35 * s, -12, 2.85), S.shield(L(1.66 * s, -10.6, 3.05)), S.shield(L(1.56 * s, -9.75, 3.3))], [0.5, 0.55, 0.55, 0.5, 0.45, 0.4], [0.1, 0.15, 0.17, 0.16, 0.1, 0.07].map((v) => v * swell(S.act.sternothyroid)), [[0, 0, 1], [0.1 * s, 0, 1], [0.35 * s, 0, 1], [0.8 * s, 0, 0.8], [s, 0, 0.45], [s, 0, 0.45]]))
 both('cricothyroid', { nu: 14, nv: 14, strands: 12, ends: [0.06, 0.08] }, (S, s) => { const f0 = S.ringed(L(0.22 * s, -11.1, 3.95)), b0 = S.ringed(L(0.85 * s, -11.35, 3.45)), f1 = S.shield(L(0.75 * s, -10.3, 4.15)), b1 = S.shield(L(1.5 * s, -10.6, 2.75)), k = [0, 0.5, 1]; return sheet(k.map((t) => add(mix(f0, f1, t), [0.12 * s * sin(PI * t), 0, 0.12 * sin(PI * t)])), k.map((t) => add(mix(b0, b1, t), [0.2 * s * sin(PI * t), 0, 0])), [0.11, 0.17, 0.11].map((v) => v * swell(S.act.cricothyroid)), [s, -0.2, 0.6]) })
 both('vocalfolds', { kind: KIND.fold, nu: 18, nv: 16, strands: 8, ends: [0.05, 0.05] }, (S, s) => { const e = S.foldEnd(s), f = S.shield(L(0.005 * s, -9.95, 4.72)), thin = 1 - 0.3 * S.stretch, side = (p, w) => add(p, [w * s, -0.06, 0]); return [0, 0.35, 0.7, 1].map((t, i) => { const w = [0.2, 0.34, 0.3, 0.12][i], p = mix(e, f, t); return ring(side(p, w), [-w * s, 0, 0], [0, [0.16, 0.24, 0.22, 0.12][i] * thin * swell(S.act.vocalfolds), 0], { bend: 0.35 }) }) })
 both('lateral cricoarytenoid', { part: 'foldsshut', nu: 12, nv: 10, strands: 6, ends: [0.1, 0.1] }, (S, s) => strap([S.ringed(L(0.92 * s, -10.8, 3.25)), S.ringed(L(0.85 * s, -10.45, 2.75)), S.ringed(L(0.66 * s, -10.15, 2.25))], [0.14, 0.18, 0.12], [0.08, 0.11, 0.08].map((v) => v * swell(S.act.foldsshut)), [s, 0.3, 0]))
@@ -86,12 +87,13 @@ export function scene(pose, frame, jaw) {
   const { act, lift, stretch, open, lid } = pose, [hz, hy] = pose.hyoid, rolled = (p, y, z, a) => { const c = cos(a), s = sin(a), dy = p[1] - y, dz = p[2] - z; return [p[0], y + dy * c - dz * s, z + dy * s + dz * c] }
   const hyoid = (p) => add(jawed(p, 0.12), [0, hy + 0.35 * lift, hz]), move = [0, lift + 0.5 * hy, 0.4 * hz]
   // Higher pitch: the thyroid cartilage tips forward and down over the ring cartilage, and the front of that comes up; the folds get longer.
-  const shield = (p) => add(rolled(p, -11.1, 2.5, 0.12 * stretch), move), ringed = (p) => add(rolled(p, -11.1, 2.5, -0.1 * stretch), move)
+  // DEEP: the larynx of a woman is less deep than the numbers of the forms, and the front muscles of the neck must pass before it.
+  const flat = ([x, y, z]) => [x, y, 2.3 + DEEP * (z - 2.3)], shield = (p) => add(rolled(flat(p), -11.1, 2.4, 0.12 * stretch), move), ringed = (p) => add(rolled(flat(p), -11.1, 2.4, -0.1 * stretch), move)
   const under = UNDER.map(([z, y], i) => { const p = jawed([0, y, z], LOW[i]), h = i > 6 ? hyoid([0, y, z]) : p; return mix(p, h, i > 7 ? 0.8 : i > 6 ? 0.5 : 0) }), top = pose.top.map(([z, y], i) => jawed([0, y, z], pose.rest * [0.95, 0.95, 0.92, 0.85, 0.75, 0.6, 0.42, 0.28, 0.15, 0.1][i]))
   for (let i = 0; i < 10; i++) { const way = unit([0, RESTING_TOP[i][1] - UNDER[i][1], RESTING_TOP[i][0] - UNDER[i][0]]), l = dot(sub(top[i], under[i]), way), t = clamp(l, THICK[i], i ? (i > 1 ? 9 : 1.15) : 0.55); if (t !== l) under[i] = add(under[i], way, l - t) } // the tip lifts off the floor of the mouth
   // The tongue keeps its volume: what it loses in height it gets in width, as far as the teeth let it.
   const volume = (w) => { let v = 0; for (let i = 0; i < 9; i++) v += (w[i] * long(sub(top[i], under[i])) + w[i + 1] * long(sub(top[i + 1], under[i + 1]))) * long(sub(mix(top[i + 1], under[i + 1], 0.5), mix(top[i], under[i], 0.5))); return v }, k = clamp(VOLUME / volume(WIDE), 0.86, 1.12)
-  const wide = WIDE.map((w, i) => min(w * k * (1 - pose.narrow * [0, 0.1, 0.25, 0.25, 0.2, 0.1, 0, 0, 0, 0][i]), i > 1 && i < 6 ? 2.28 : 2.2))
+  const wide = WIDE.map((w, i) => min(w * k * (1 - pose.narrow * [0, 0.08, 0.18, 0.18, 0.14, 0.06, 0, 0, 0, 0][i]), i > 1 && i < 6 ? 2.28 : 2.2))
   const tongue = top.map((p, i) => { const b = sub(p, under[i]).map((v) => v / 2); return ring(mix(p, under[i], 0.5), [wide[i], 0, 0], b, { bend: -0.1 + pose.sides * [0, 0.35, 0.5, 0.5, 0.45, 0.3, 0.1, 0, 0, 0][i], groove: pose.groove * [0.35, 0.75, 0.6, 0.4, 0.25, 0.2, 0.2, 0.2, 0.1, 0][i] + 0.06 }) })
   const inTongue = (u, x, y) => { const f = clamp(u, 0, 0.999) * 9, i = Math.floor(f), t = f - i, A = tongue[i], B = tongue[i + 1], a = mix(A.a, B.a, t), b = mix(A.b, B.b, t), c = mix(A.c, B.c, t), w = 1 - 0.25 * (1 - y); return [0, 1, 2].map((q) => c[q] + a[q] * x * w + b[q] * y) }
   const LOWERED = [[6.1, -1.68], [5.3, -1.72], [4.6, -2.05], [4.2, -2.65], [3.95, -3.25], [3.85, -3.65], [3.8, -3.95]], RAISED = [[6.1, -1.68], [5.2, -1.55], [4.3, -1.22], [3.55, -1.2], [3.05, -1.55], [2.98, -2.05], [3.02, -2.4]]
