@@ -1,11 +1,11 @@
 import { LAYERS } from '../engine/person-layers.js'
 
-export const views = ['Dressed','Skin','Fat','Muscles','Organs','Bones']
+export const views = ['Dressed','Skin','Fat','Muscles','Organs','Bones','Tets']
 export const initialLayer = search => {
   const id = new URLSearchParams(search).get('layer')?.toLowerCase()
   return views.find(name=>name.toLowerCase()===id) ?? 'Dressed'
 }
-export const assemblies = {Assembly:'All parts',Skeleton:'Skeleton',Fibres:'Muscles',Viscera:'Organs'}
+export const assemblies = {Assembly:'All parts',Skeleton:'Skeleton',Fibres:'Muscles',Viscera:'Organs',Face:'Face'}
 
 export function layers(name, levels = {}) {
   if (name==='Dressed' && !Object.keys(levels).length) return null
@@ -16,6 +16,8 @@ function visibility(name,levels) {
   const tissue=['bones','joints','sinew','muscles']
   return Object.fromEntries(LAYERS.map(({id, group})=>{
     const on=name==='Dressed' ? ['surface','worn'].includes(group) && id!=='underwear' :
+      name==='Face' ? false :
+      name==='Tets' ? ['bones','joints'].includes(id) :
       name==='Skin' ? group==='surface' :
       name==='Assembly' ? tissue.includes(id) || group==='organs' :
       name==='Fibres' ? ['muscles','sinew'].includes(id) :

@@ -67,3 +67,33 @@ test('a stop moves relaxed tissue farther than recruited tissue and releasing re
     assert.ok(relaxed[i] > old[i] && relaxed[i] > active[i], name)
   })
 })
+
+test('Tets uses every exterior triangle and the solver ordering, including attachments', {skip}, async()=>{
+  const {boundary}=await import('../src/engine/ana/inspect-gpu.js')
+  const volume=await open('ana-tissue.bin'),skin=skinOf(volume)
+  const {nodes,faces}=boundary({volume,skin})
+  assert.ok(nodes.every(Number.isFinite))
+  assert.equal(nodes.length,12*skin.node.length)
+  for(let j=0;j<skin.node.length;j++){
+    assert.ok(Math.abs(nodes.slice(12*j+4,12*j+8).reduce((s,v)=>s+v,0)-1)<1e-5)
+    for(let i=8;i<12;i++)assert.ok(nodes[12*j+i]>=0&&nodes[12*j+i]<COUNT)
+  }
+  assert.equal(faces.length,volume.a.skin.length)
+  for(let i=0;i<faces.length;i++)assert.equal(skin.node[faces[i]],volume.a.skin[i])
+})
+
+test('a held separation pulls tissue without accelerating it, rigid yaw and translation do not', {skip}, async()=>{
+  const file=await open('ana-tissue.bin'), body=createSwing(file)
+  const M=pose(.15)
+  for(let i=0;i<COUNT;i++){
+    M.set([0,0,-1,.24,0,1,0,.15,1,0,0,.18],12*i)
+  }
+  function hold() {
+    body.follow(0,M,true)
+    for(let i=0;i<18;i++)body.follow(1/60,M)
+    return body.way.reduce((s,v)=>Math.max(s,Math.abs(v)),0)
+  }
+  assert.ok(hold()<1e-6)
+  M[12+7]+=.025 // synthetic separation between the chest attachment and pelvis
+  assert.ok(hold()>.0001)
+})

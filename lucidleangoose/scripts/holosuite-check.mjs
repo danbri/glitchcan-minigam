@@ -1,4 +1,4 @@
-// node scripts/holosuite-check.mjs <production build folder> <captures> [--skin|--tissue|--parts|--dressed|--inertia]
+// node scripts/holosuite-check.mjs <production build folder> <captures> [--skin|--tissue|--parts|--dressed|--inertia|--face|--tets]
 import { chromium } from 'playwright'
 import { existsSync, mkdirSync } from 'node:fs'
 import { resolve,sep } from 'node:path'
@@ -11,12 +11,13 @@ const browser=await chromium.launch({
   args:['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-vulkan=swiftshader','--enable-features=Vulkan'],
 })
 try{
+  const face=process.argv.includes('--face'), tets=process.argv.includes('--tets')
   const inertia=process.argv.includes('--inertia')
   const parts=process.argv.includes('--parts')
   // Keep the phone layout and all simulation steps when testing the
   // compute dispatches with a smaller framebuffer on a software adapter.
   const low=process.argv.includes('--small-buffer') && process.argv.includes('--tissue')
-  const page=await browser.newPage(inertia ? {viewport:{width:390,height:844},hasTouch:true,deviceScaleFactor:.5} : low ? {viewport:{width:390,height:710},hasTouch:true,deviceScaleFactor:.25} : parts ? {viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'} : {viewport:{width:1440,height:946}})
+  const page=await browser.newPage(face||tets ? {viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'} : inertia ? {viewport:{width:390,height:844},hasTouch:true,deviceScaleFactor:.5} : low ? {viewport:{width:390,height:710},hasTouch:true,deviceScaleFactor:.25} : parts ? {viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'} : {viewport:{width:1440,height:946}})
   page.setDefaultTimeout(540000)
   const errors=[]
   await page.route('**/*',r=>{
@@ -80,14 +81,14 @@ try{
       }
     })
   }
-  await page.goto('https://suite.test/holosuite.html'+(inertia?'?inertia=1':parts?'?explode=1':skin?'?layer=skin':tissue?'?layer=muscles':''),{waitUntil:'domcontentloaded'})
+  await page.goto('https://suite.test/holosuite.html'+(face?'?explode=Face':tets?'?layer=tets&move=star':inertia?'?inertia=1':parts?'?explode=1':skin?'?layer=skin':tissue?'?layer=muscles':''),{waitUntil:'domcontentloaded'})
   const shot=async n=>{await page.screenshot({path:out+'/'+n+'.png'});console.log(n)}
   const click=async (id,v)=>page.click('[data-action="'+id+'"]'+(v?'[data-val="'+v+'"]':''))
   const tick=()=>page.locator('#tick').textContent().then(parseFloat)
   const step=async()=>{const t=await tick();await click('step');await page.waitForFunction(t=>parseInt(document.querySelector('#tick').textContent)>t,t);assert.equal(await tick(),t+4)}
   await page.waitForSelector('#loading')
-  if(!skin)await shot('loading')
-  else {
+  if(!skin && !face && !tets)await shot('loading')
+  else if(skin) {
     await page.evaluate(()=>document.fonts.ready)
     for(const width of [320,366,390,731,841,1440]) {
       await page.setViewportSize({width,height:844})
@@ -98,7 +99,28 @@ try{
   }
   await page.waitForFunction(()=>document.querySelector('#loading').hidden || document.querySelector('#live').textContent==='Offline')
   assert.deepEqual(errors,[])
-  if(inertia)await checkInertia()
+  if(face||tets){
+    const stage=page.locator('#stage')
+    await checkStage()
+    await shot(face?'face':'tets')
+    assert.equal(await stage.getAttribute(face?'data-assembly':'data-layer'),face?'Face':'Tets')
+    if(face){
+      const frozen=await tick()
+      for(const n of [44,0,100]){
+        await page.locator('[data-key=spread]').fill(String(n))
+        await page.waitForFunction(n=>+document.querySelector('#stage').dataset.spread===n,n)
+        await shot('face-'+n)
+      }
+      assert.equal(await tick(),frozen)
+      await page.selectOption('[data-key=assembly]','Assembly')
+      await page.waitForFunction(()=>document.querySelector('#stage').dataset.assembly==='Assembly')
+      await shot('with-face')
+    }else{
+      await step()
+      await shot('tets-step')
+    }
+    assert.deepEqual(errors,[])
+  }else if(inertia)await checkInertia()
   else if(parts)await checkParts()
   else if(dressed)await checkDressed()
   else if(tissue)await checkTissue()

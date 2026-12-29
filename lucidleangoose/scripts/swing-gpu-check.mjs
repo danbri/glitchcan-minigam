@@ -67,6 +67,16 @@ try {
            Math.hypot(...slow.bodyVelocity.slice(4*i,4*i+3))<.001))
         throw Error('Velocity error on a slow frame at '+i)
     }
+    // A stationary, non-rigid palette isolates the tensile term. Hold
+    // the chest 30 mm above rest. Both runs start with zero velocity.
+    const held=pose(0,0)
+    held[12+7]=.030*size
+    device.queue.writeBuffer(rig.unit,0,held.map(x=>x/size))
+    for(let i=0;i<=24;i++){
+      cpu.follow(1/60,held,!i)
+      gpu.step(1/60,null,{first:!i,size})
+    }
+    await compare('held chest displacement')
     await device.queue.onSubmittedWorkDone(); const t = performance.now(); for (let i = 0; i < 30; i++) gpu.step(1 / 60, null, {size}); await device.queue.onSubmittedWorkDone(); return { rows, ms: (performance.now() - t) / 30, make: (t1 - t0) / 2, errors }
   }, entry)
   for (const { name, far, most } of r.rows) { const ok = far < 0.05 && most > 2; bad += !ok; console.log(ok ? 'ok  ' : 'FAIL', name + ': greatest difference', far.toFixed(4), 'mm, greatest swing', most.toFixed(1), 'mm') }

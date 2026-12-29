@@ -21,7 +21,7 @@ export async function createSoftBody({ device }, { calm = false, drive, palette,
   /** Another body (design or editor): how many metres deeper the tissue is at each point of the skin. The bones stay, so all that the surface moves out is tissue. */
   const deeper = () => { first ??= surface(firstShapes(), skin.at); const now = asked === firstShapes() ? first : surface(asked, skin.at); return Float32Array.from(now, (d, j) => Math.max(-60, Math.min(120, first[j] - d)) / 1000) }
   return {
-    count, gpu,
+    count, gpu, volume, skin,
     /** The clothes on the present body (clothes-follow.js). cloth(): once for each garment; way(): the way of its points, m. changed: called when the body is another one. */
     cloth: (points, pos, arm, mesh) => clothBind(skin, points, pos, arm, mesh), way(bound) { asked = presentShapes(); return clothWay(bound, normal, deeper()) }, changed: null,
     /** at(i): place at rest, m; arm(i): how much it hangs on an arm, 0 to 1. -> { node, share } for `count` points. */

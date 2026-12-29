@@ -46,6 +46,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
   let lastRevision
   let passed = 0, air = 0, held = null, view = [4, 4], field = null, inner = null, flesh = null, nodes = null, ring2 = null, ready = {}, painted = null, skinTable = null
   // The soft body loads beside the first pictures; until it is there she moves without it.
+  let inspection, overlay
   let soft = null; const softly = HAS_TISSUE ? createSoftBody(host, { calm, drive, palette, size: who.len }).then(async (s) => { await person.soften(s); return (soft = s) }).catch((e) => { console.warn(e); return null }) : Promise.resolve(null)
   const plan = (list) => planOf(list, { bones: !!inner, muscles: !!flesh })
   // The viewer can draw the eyes' attention. The head and torso always
@@ -72,7 +73,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       asked = {}
       ana.advance(0)
     },
-    close() { flesh?.tissue?.close(); inner?.close(); field?.close(); soft?.close(); surface.destroy(); primary.destroy(); palette.destroy(); drive.close(); person.closeHands(); now.close?.() },
+    close() { inspection?.close(); flesh?.tissue?.close(); inner?.close(); field?.close(); soft?.close(); surface.destroy(); primary.destroy(); palette.destroy(); drive.close(); person.closeHands(); now.close?.() },
     /** What she wears: { shirt, trousers, shoes } with the names of wardrobe.js. Resolves when the picture has it. */
     dress: (choice) => person.dress(choice),
     /** f: called when the clothes went to another body. */
@@ -103,7 +104,17 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       async bones() { inner ??= await (await import('./body-bones.js')).createBodyBones({ ...host, light }, palette) },
       get bodyBones() { return inner },
       // Only the matrices consumed by the SDF render passes are separated.
+      async inspect(name) {
+        overlay = null
+        person.splitFace = name === 'Face' || name === 'Assembly'
+        if (person.splitFace || name === 'Tets') {
+          inspection ??= (await import('./inspect-gpu.js')).createInspection(host, palette, analytic)
+          overlay = name === 'Tets' ? await inspection.tets(await softly) : await inspection.face()
+        }
+      },
+      drawInspection(cmd, output, depth) { overlay?.draw(cmd, output, depth) },
       explode(amount) {
+        overlay?.spread?.(amount)
         field?.explode(amount)
         inner?.explode(amount)
         flesh?.explode(amount)

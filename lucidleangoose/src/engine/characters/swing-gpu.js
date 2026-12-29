@@ -1,6 +1,6 @@
 // The swing of soft tissue (swing.js) in a compute shader, and from the points of the skin of the volume to any other points that are tied to them. Nothing comes back to the processor.
 // Check against the reference: scripts/swing-gpu-check.mjs. Record: docs/people-body/body-sdf.md, "The swing of the soft body".
-import { ROUNDS, stepsOf } from './swing.js'
+import { ROUNDS, stepsOf, TENSION, LINEAR_RANGE } from './swing.js'
 
 // Transpose muscle-major contributions once per rest design. Each invocation
 // owns one diagonal/edge entry, including all groups that share that entry.
@@ -71,7 +71,16 @@ fn at(lane:u32,i:u32)->u32{ return lane*S.n+i; }
  state[at(KICK,i)]=vec4f(was.w*(was.xyz-now)/S.sub+S.h*9.81*(up-vec3f(0.,1.,0.)),0.); state[at(WENT,i)]=vec4f(now,1.); state[at(BASE,i)]=vec4f(b,0.); }
 // (big M + stiff K) v' = M (v + kick) - h K (u + h/4 v)
 @compute @workgroup_size(64) fn right(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=S.n){ return; } let q=node[i]; let v=state[at(V,i)].xyz; var s=stiffness[i]*(state[at(U,i)].xyz+.25*S.h*v);
- for(var j=q.start;j<q.end;j++){ let e=edge[j]; s+=stiffness[S.n+j]*(state[at(U,e)].xyz+.25*S.h*state[at(V,e)].xyz); }
+ // See tension() in swing.js. Each directed edge evaluates the same
+ // extension, with opposite signs. This persists even when velocity is zero.
+ let base=state[at(BASE,i)].xyz;
+ for(var j=q.start;j<q.end;j++){
+   let e=edge[j];let k=stiffness[S.n+j];
+   s+=k*(state[at(U,e)].xyz+.25*S.h*state[at(V,e)].xyz);
+   let edgeNow=state[at(BASE,e)].xyz-base;
+   let ratio=distance(q.rest,node[e].rest)/max(length(edgeNow),1e-8);
+   s+=min(k,0.)*${TENSION}*clamp(1.-ratio,0.,${LINEAR_RANGE}*ratio)*edgeNow;
+ }
  let x=v+state[at(KICK,i)].xyz; state[at(RIGHT,i)]=vec4f(q.mass*x-S.h*s,0.); state[at(GUESS,i)]=vec4f(x,0.); state[at(GUESS+1u,i)]=vec4f(x,0.); }
 @compute @workgroup_size(64) fn round(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=S.n){ return; } let q=node[i]; let from_=GUESS+S.turn; let to=at(GUESS+1u-S.turn,i); let d=S.big*q.mass+S.stiff*stiffness[i]; let x=state[at(from_,i)].xyz; var s=vec3f(0.);
  for(var j=q.start;j<q.end;j++){ let e=edge[j]; s+=stiffness[S.n+j]*state[at(from_,e)].xyz; }

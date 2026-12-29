@@ -10,6 +10,7 @@ const narrow=matchMedia('(max-width:730px)')
 const layer=initialLayer(location.search)
 const query=new URLSearchParams(location.search)
 const preview=query.get('explode')
+const motion=query.get('move')
 const inertia=query.get('inertia')==='1'
 const study=inertia && !preview && layer==='Dressed'
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -88,7 +89,7 @@ function resetData() {
   history.length=0;windTick=0;lastSample=-1
   room.time=0
 }
-function home(part='body') {
+function home(part=state.explode && state.assembly==='Face'?'face':'body') {
   view=part
   yaw=state.explode?0:part==='hands'?-.22:-.57
   pitch=state.explode?.05:part==='hands'?.35:part==='face'?0:.16
@@ -98,6 +99,8 @@ function home(part='body') {
 }
 function updateURL() {
   const url=new URL(location.href)
+  if(state.move==='balance')url.searchParams.delete('move')
+  else url.searchParams.set('move',state.move)
   if(state.elastic)url.searchParams.set('inertia','1')
   else url.searchParams.delete('inertia')
   url.searchParams.set('layer',state.layer.toLowerCase())
@@ -154,6 +157,7 @@ async function move(id) {
     state.moods=Object.fromEntries(ctl.choices);state.mood=ctl.get()
   }
   if (state.hilly || studio.state.physicsTick===0) resetData()
+  updateURL()
   home(id==='hands'?'hands':id==='face'?'face':'body')
   if(narrow.matches) suite.classList.add('closed')
   playback(true);refresh()
@@ -255,7 +259,9 @@ function update(el) {
   if(k==='assembly'){
     queue(async()=>{
       if(!state.explode)return
+      const frameFace=v==='Face'||state.assembly==='Face'
       state.assembly=v
+      if(frameFace)home()
       await studio.setLayers(v)
       updateURL()
       refresh()
@@ -369,7 +375,7 @@ function fit() {
   if(view==='body')target[1]=Math.max(.42,target[1]+.20)
   target[1]+=lift
   const opening=state.spread/100
-  const distance=view==='body'?Math.max(3.72+opening*1.4,(2.24+opening*2.55)/a):studio.route.far(view,a)
+  const distance=view==='face' && state.explode ? (.81+1.02*opening)/Math.min(1,a) : view==='body'?Math.max(3.72+opening*1.4,(2.24+opening*2.55)/a):studio.route.far(view,a)
   $('#compass').setAttribute('transform','rotate('+yaw*180/Math.PI+' 36 36)')
   $('#yaw').textContent=Math.round((yaw*180/Math.PI%360+360)%360)+'°'
   return cameraView(target,yaw,pitch,distance/zoom,pan)
@@ -433,6 +439,7 @@ preset();refresh();playback(false)
 openStudio(canvas,room,title,fail).then(async result=>{
   studio=result
   if(state.elastic)studio.setting('elastic',true)
+  if(Object.hasOwn(allMoves,motion)){await move(motion);playback(false)}
   if(preview)await inspect()
   else if(state.layer!=='Dressed') {
     title('Preparing '+state.layer)

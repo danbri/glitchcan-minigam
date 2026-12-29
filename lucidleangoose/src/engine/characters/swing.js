@@ -7,6 +7,10 @@ import { boneIndex } from './layer-rig.js'
 
 /** Shear stiffness against small quick shifts, Pa, and density, kg/m3; damping a (1/s) and b (s); longest way as a part of the depth. */
 export const SWING = Object.freeze({ bone: 40000, muscle: 4400, contracted: 10000, other: 590, dense: { bone: 1500, muscle: 1060, other: 940 }, a: 4, b: 0.0075, most: 0.35 })
+// A fraction of the tensile extension of a binding edge is carried by
+// the tissue. The remainder slides with the underlay. Limit the source
+// to small strain near a joint. These are estimates, not fitted material data.
+export const TENSION = .35, LINEAR_RANGE = .20
 /** Steps in a second, most steps for one picture, and rounds of a step (even). The rounds need no sum over all nodes, which a shader does badly: Chebyshev's iteration between the least and the greatest eigenvalue. */
 export const STEPS = 120, MOST = 6, ROUNDS = 12
 const EDGE = [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]]
@@ -98,9 +102,32 @@ export function createSwing(file, values = SWING) {
   const coefficients = new Float64Array(T.rest.length)
   /** out = a mass x + b K x */
   function times(a, b, x, out) { for (let i = 0; i < N; i++) for (let c = 0; c < 3; c++) { let s = (b * own[i] + a * mass[i]) * x[3 * i + c]; for (let j = start[i]; j < start[i + 1]; j++) s += b * K[j] * x[3 * to[j] + c]; out[3 * i + c] = s } }
+  const pull = list()
+  // Edge length is invariant under any common rigid motion. Drive only
+  // tensile links, leaving the full implicit stiffness operator intact.
+  function tension() {
+    pull.fill(0)
+    const p=T.place
+    for(let i=0;i<N;i++)for(let j=start[i];j<start[i+1];j++){
+      const e=to[j]
+      if(e<=i || K[j]>=0)continue
+      const a=3*node[i], b=3*node[e], u=3*i, v=3*e
+      const dx=base[v]-base[u], dy=base[v+1]-base[u+1], dz=base[v+2]-base[u+2]
+      const l2=dx*dx+dy*dy+dz*dz
+      const r2=(p[b]-p[a])**2+(p[b+1]-p[a+1])**2+(p[b+2]-p[a+2])**2
+      if(l2<=r2)continue
+      const r=Math.sqrt(r2/l2)
+      const gain=-K[j]*(T.values.tension ?? TENSION)*Math.min(1-r,LINEAR_RANGE*r)
+      for(let c=0;c<3;c++){
+        const f=gain*(base[v+c]-base[u+c])
+        pull[u+c]+=f
+        pull[v+c]-=f
+      }
+    }
+  }
   function solve({ h, big, stiff, gain, w }) { // (big M + stiff K) v' = M (v + kick) - h K (u + h/4 v)
     for (let i = 0; i < z.length; i++) z[i] = u[i] + 0.25 * h * v[i]; times(0, -h, z, r)
-    for (let o = 0; o < z.length; o++) { x[o] = y[o] = v[o] + kick[o]; r[o] += mass[(o / 3) | 0] * x[o] }
+    for (let o = 0; o < z.length; o++) { x[o] = y[o] = v[o] + kick[o]; r[o] += mass[(o / 3) | 0] * x[o] + h * pull[o] }
     for (const f of w) { times(big, stiff, x, q); for (let o = 0; o < z.length; o++) { const i = (o / 3) | 0; y[o] += f * (x[o] + (gain * (r[o] - q[o])) / (big * mass[i] + stiff * own[i]) - y[o]) } [x, y] = [y, x] }
     for (let o = 0; o < z.length; o++) { u[o] += 0.5 * h * (v[o] + x[o]); v[o] = x[o] }
   }
@@ -124,6 +151,7 @@ export function createSwing(file, values = SWING) {
         for (let c = 0, o = 3 * i; c < 3; c++, o++) { if (!first) { const now = (b[c] - base[o]) / time; kick[o] = (fresh ? 0 : (went[o] - now) / step.sub) + step.h * 9.81 * (up[c] - (c === 1 ? 1 : 0)); went[o] = now } base[o] = b[c] }
       }
       if (first) return
+      tension()
       fresh = false; for (let k = 0; k < step.sub; k++) solve(step)
       // The way comes near `most` of the depth and never goes past it.
       for (let i = 0; i < N; i++) { const o = 3 * i, j = node[i], l = Math.hypot(u[o], u[o + 1], u[o + 2]), m = T.values.most * deep[j] * stretch[j], s = l > 1e-9 ? (m * Math.tanh(l / Math.max(m, 1e-9))) / l : 0; way[3 * j] = s * u[o]; way[3 * j + 1] = s * u[o + 1]; way[3 * j + 2] = s * u[o + 2] }

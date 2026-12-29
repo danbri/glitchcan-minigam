@@ -37,6 +37,7 @@ export async function openStudio(canvas,room,status,fail) {
     if(hill && !['sprint','trail'].includes(name)) restart()
   }
   async function setLayers(name,levels) {
+    await ana.layers.inspect(name)
     const parts=layers(name,levels)
     world.personLook=parts?{ana:parts}:null
     await route.layersReady()

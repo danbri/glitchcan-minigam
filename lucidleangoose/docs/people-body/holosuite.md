@@ -14,6 +14,16 @@ Skin uses the shared anatomical illustration shading. To compare contours, choos
 
 Use **All parts** or isolate [Skeleton](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?explode=Skeleton), [Muscles](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?explode=Fibres) or [Organs](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?explode=Viscera). Drag to orbit, pinch to zoom, and drag with two fingers to pan. A second tap on a selected tab closes its drawer. The viewer resizes to fit the remaining space. **Expand view** hides the controls except for the restore button and the inspection strip. This works on phones without browser fullscreen.
 
+[Open Face](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?explode=Face) for a close view. The same pieces appear under **All parts**. Drag **Separation** slowly. Cool and ivory pieces add material. Amber pieces cut material away. The live analytic head supplies the operands, including each reflected side. At zero the operands overlap. The final skin blends and subtracts them and adds lid, mouth and surface detail. Those modifiers have no separate solid to rotate out. Return to **Skin** to see the composite.
+
+## Inspect tissue during a stretch
+
+[Open Star stretch with Tets](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?move=star&layer=tets). Press play if paused. Use the camera menu to frame the torso. Pause at the widest span, then tap **Skin** to compare at the same instant. Tap **Skin** again to return. The selected motion travels with a shared URL, which starts a fresh trial.
+
+**Anatomy → Tets** draws the actual exterior faces of the SDF-derived tetrahedral volume. Each corner uses the live bone palette and the same bounded displacement buffer that drives the surface. Fixed attachments remain in the sheet. The volume covers the trunk and limbs. The head and distal anatomy outside its boundary have no invented cells. The wire edges are triangle boundaries. The strongest change in edge length on each triangle determines its colour, blue near rest, mint in extension and amber in compression. Colour saturates at 20% engineering strain. This measures total deformation from rest, including pose. It is neither stress nor a measurement of muscle activation. Internal tetrahedra are occluded.
+
+The surface solver now carries a fraction of tensile extension across neighbouring free nodes even in a held pose. The input is relative length change of the moving bone bindings. Common rigid motion leaves lengths unchanged. Each pulling edge applies opposite loads at its ends using the current activation-dependent stiffness. The estimated fraction is 0.35, with input strain limited to 0.20 near joints. The existing implicit elasticity, damping and depth bound still apply. This is a one-way deformation model. It does not conserve tissue volume or apply the whole surface load back to the skeleton.
+
 ## Try a trial
 
 1. Choose **Motion → Study → Chair squat**. Use the camera menu for a close view. Tap the focus icon to frame the whole body and the orbit icon to turn automatically.
