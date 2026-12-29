@@ -16,5 +16,35 @@
   "se": 0.069,
   "colour": 3.692,
   "breath": -6.38
+ },
+ "vowels:pulses": {
+  "level": 5.607,
+  "se": 0.072,
+  "colour": 6.061,
+  "breath": -1.6
+ },
+ "vowels:text": {
+  "level": 7.163,
+  "se": 0.129,
+  "colour": 6.325,
+  "breath": -3.43
+ },
+ "mix:text": {
+  "level": 5.124,
+  "se": 0.132,
+  "colour": 4.731,
+  "breath": -4.62
+ },
+ "body:heard": {
+  "level": 5.223,
+  "se": 0.129,
+  "colour": 5.008,
+  "breath": -0.8
+ },
+ "body:text": {
+  "level": 5.876,
+  "se": 0.101,
+  "colour": 5.546,
+  "breath": -0.83
  }
 }

@@ -2522,3 +2522,13 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - Beside K, G and NG such a rule must stay inside the vowel, because these consonants use the same part of the tongue.
 - **Creak:** af_heart creaks at the end of sentences, and Praat finds no pitch there. For a teacher of Kokoro use the pitch that Kokoro planned (`heart.py` keeps it).
 - `measure.py` takes 16 kHz or a multiple of it. A file of 24 kHz (Kokoro) gives wrong pitch and formants without a warning.
+
+### A picture network of the woman, and her own mouth (2026-12-29; record: `research/woman-picture-20261229/README.md`)
+- **25 minutes of training on 24 minutes of Kokoro speech is enough for a new picture network** if it starts from the network of the man (`tnet.py --start ... --shift ...`; `say.py` and `speech.py` have `--voice`): 3.7 dB in new sentences. It stops to get better after 2 minutes; more time does not help, more speech can.
+- **Persons with own networks:** a file `data/new-voice-<rhythm>` with `mouth`, `picture`, `voice` and `releases` gives the person own networks (`speaker.others`); without them it is only a rhythm. `scripts/make.py` makes it from a form (mix of the speakers of `hear-0`, sections, loudness of the pulses). 1.5 MB with gzip.
+- **`voice.pitch` in such a file is the pitch at which its pulses were learned.** The rule for the period uses `person.pitch / voice.pitch`. For a mix, `make.py` takes the mean pitch of its speakers. `voice.folds` holds the numbers of the uneven folds for this voice, because loud pulses are 0.9 lower (ln) in `clb` than in `hear2`.
+- **To move a mix away from its real speakers:** the mix takes away about half, the tube the rest. Look at all ten readers of ARCTIC, not only at the ones in the mix: my mix went away from clb and came near to ljm. The tube changes in whole sections (round of sections x length), and one section made the difference between 0.42 and 0.31.
+- **The likeness does not come from the microphone filters:** other constant filters (`real`) changed it by 0.01.
+- **Look at the colour in each trial, not only at the end.** I chose `body` by likeness and formants, and it had 5 dB too much over 3 kHz.
+- **Where the loss is** (`scripts/chain.py`): mouth, tube and folds 3.1 dB, rule for the pulses 0.2, picture network 0.7.
+- `times.py` reads a lower fall at the end when a voice stays longer in the last sound, also with the same melody.

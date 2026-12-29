@@ -56,3 +56,79 @@ My forecast for the ear (I): `picture` sounds clearly more like a woman than `vo
 `clips/<text>-<form>.mp3`; text = k1 to k6, t1, t6, p1; form = section 3; `folds` = `breath`; -23 LUFS before the mp3 coder. `vowels` is byte for byte the clip of `../woman-20261229/clips/`.
 **First clips: `picture` beside `vowels`, commit b9ac68208** (branch `wip/geckospeach-woman2`). This is text to speech: no sound, label or weight of Kokoro is in the path. `picture` is only to decide: it is too near to the real reader clb (section 7).
 **The two other forms, `mix` and `body`, commit 39bdab372.** `scripts/forms.json` has their numbers.
+
+## 6. Result of the training (M)
+One run, 25 minutes, 7318 steps, 492 sentences (24.5 minutes of speech); 20 sentences kept out. No text of a test is in it (`scripts/no-test-text.py`, 95 texts: nothing in common).
+
+| sentences that it never saw | step 250 | step 1000 | end | forecast | limit |
+|---|---|---|---|---|---|
+| error of the picture, dB | 4.06 | 3.72 | **3.69** | 3.9 | 4.2 kept |
+| movement against hers | 0.95 | 0.97 | 0.98 | 0.95 | 0.90 kept |
+
+In the sentences of the training the error is 2.2 dB, and from step 750 (2 minutes) it falls no more in new sentences. So more time gives nothing; more speech of af_heart can (I).
+
+**What is lost between "the engine hears her" and text to speech** (15 listening texts, her times, engine of the page, distance to her own sound; `scripts/chain.py`, `data/chain.json`; standard error 0.06 to 0.13):
+
+| | `vowels` | `picture` | `mix` | `body` |
+|---|---|---|---|---|
+| her own sound, pulses of the recording | 5.61 | **3.06** (Python 2.79, R) | N | N |
+| her own sound, pulses by rule | N | 3.24 | N | 5.22 |
+| picture from the text (T), pulses by rule = text to speech at her times | 7.16 | **3.91** (forecast 3.7, limit 4.0) | 5.12 | 5.88 |
+
+So of 3.9 dB, 3.1 is the mouth, the tube and the folds, 0.2 the rule for the pulses, and 0.7 the picture network. The mouth is now the largest part. `mix` and `body` are farther away because they must be another person.
+
+## 7. Results on the 30 texts (folds `soft`), M
+
+| | `vowels` | `picture` | `mix` | `body` | reference | limit |
+|---|---|---|---|---|---|---|
+| **likeness to clb** (ResNet34, TitaNet, ERes2Net) | 0.04 0.14 -0.02 | 0.50 0.62 0.43 | 0.30 0.38 0.21 | **0.15 0.26 0.07** | af_heart 0.13 0.25 -0.01 | 0.35 |
+| likeness to slt | -0.08 0.11 -0.09 | 0.11 0.29 0.05 | 0.23 0.40 0.20 | 0.05 0.30 -0.02 | af_heart 0.25 0.35 0.26 | 0.35 |
+| highest of the ten ARCTIC speakers | 0.20 0.25 0.19 | 0.50 0.62 0.43 (clb) | 0.43 0.45 0.41 (ljm) | **0.21 0.30 0.16** | af_heart 0.29 0.49 0.26 | 0.35: only `vowels` and `body` keep it |
+| likeness to af_heart | 0.03 0.17 -0.02 | 0.31 0.40 0.19 | 0.41 0.56 0.38 | 0.04 0.45 -0.05 | two different women: up to 0.53 0.52 0.45 | `mix` is over it in TitaNet |
+| likeness to am_michael | 0.11 0.32 0.12 | 0.06 0.14 0.08 | 0.03 0.09 0.02 | 0.05 0.09 0.01 | | |
+| women less men | 0.04 0.01 0.03 | 0.24 0.19 0.20 | 0.23 0.18 0.20 | 0.17 0.09 0.17 | af_heart 0.14 0.10 0.05 | 0.08 0.06 0.03: the three new forms keep it |
+| F1, F2, F3: error against the mean of slt and clb, % | 6.2 8.2 2.1 | 13.7 7.7 5.7 | 13.7 8.1 3.3 | 19.6 **9.2** 9.4 | af_heart 14.4 9.1 2.8 | F2 9: **`body` misses it by 0.2** |
+| middle of all formants against slt and clb, F1 to F4 | 0.97 0.96 1.00 1.00 | 1.03 0.96 0.94 0.97 | 1.03 1.02 1.02 0.98 | 1.15 1.08 1.09 1.10 | af_heart 1.11 1.01 1.01 1.03 | |
+| colour, 14 bands, difference from slt and clb, dB | 1.8 | 1.4 | **3.3** | **3.0** | af_heart 1.8 | 2.5: **`mix` and `body` miss it** |
+| wrong words of 430: small.en / Parakeet | 23 / 15 | **17** / 15 | 19 / 15 | 18 / 14 | | 27 / 19 kept |
+| median pitch, Hz; spread, semitones | 194; 3.09 | 192; 3.39 | 192; 3.42 | 186; 3.45 | af_heart 193; 3.29 | |
+| melody against af_heart, semitones | 1.82 | 1.84 | 1.86 | 1.85 | | kept |
+| fall at the end; error of it, semitones | -3.3; 1.8 | -5.4; 3.1 | -5.2; 3.0 | -5.3; 3.2 | af_heart -2.6 | **not within 0.1 of `vowels`** |
+| times: error of ln length | 0.133 | 0.133 | 0.133 | 0.133 | | kept |
+| clicks; values not finite | 0; 0 | 0; 0 | 0; 0 | 0; 0 | | kept |
+| loudness before `gain`, LUFS | -23.7 | -24.4 | -24.8 | -16.6 | | the clips are all -23.5 to -23.4 after the coder |
+
+*Fall at the end:* the melody is the same (checked in two texts, all values of `folds`: equal within the measure). The new forms keep the voice about 20 to 70 ms longer at the end, where the melody is lowest, and the measure reads it there. How it sounds: N.
+
+### What moved her away from clb (dev sentences; `data/sweeps.json`, 63 trials)
+1. **The mix alone is not enough.** Half slt, half clb, plus 0.4 of the difference bdl minus rms: clb 0.62 -> 0.37 in TitaNet, F2 stays good (5.5 %). But then she is near to another reader, ljm (0.43 in all three models), and to af_heart (0.55).
+2. **The shorter tube did the rest:** length 0.93 (34 sections) together with the mix: highest 0.31. At 0.945 (35 sections) TitaNet still has 0.38 to 0.45 to slt. One section makes the step.
+3. The price is the size: all formants go 7 to 10 % up. She sounds like a smaller person (I). Without this common factor the error of F2 is 8.0 % (`mix` 7.7, `picture` 6.7, af_heart 8.7); I calculated this after the result, so it is not a limit.
+4. Wide larynx (1.7) and shorter throat (0.95) bring F2 back by about 2 points. Pitch 1.72 in place of 1.78 changes the likeness by 0.01.
+5. **It is not the microphone.** The constant filters of the women only (`w2W`, `w2S`) in place of the mix with men: the same likeness within 0.01. So the likeness goes away through mouth, tube and folds.
+6. **Colour:** `mix` and `body` have 5 dB too much over 3 kHz and 3 to 6 dB too little at 0.5 to 1.5 kHz. Less of bdl minus rms (0.25 in place of 0.4) gives about 2.0 dB (trial `r`), with 0.33 to slt; a fixed filter (`w2C`) gives 1.85 dB, but F1 then reads 19 % wrong. Not used: my two forms were made, and I had seen the 30 texts.
+
+## 8. Does a form keep the limits? The page
+**No form keeps all limits.** `picture`: too near to clb, never as a product voice. `mix`: too near to ljm and, in one model, to af_heart. **`body` keeps all limits of the identity and of the words, but misses F2 by 0.2 points and colour by 0.5 dB.** No stop limit is reached. So Person "Woman" on the page is still `vowels`; I did not change it.
+In my order (I, from numbers, no ear): `body` for the page after the owner hears it; `picture` shows how good this way can be.
+
+What the page needs for `body` (the engine can already do it):
+1. `python3 research/woman-picture-20261229/scripts/make.py research/woman-picture-20261229/scripts/forms.json data body` writes `data/new-voice-body.json` and `.bin` (rhythm, picture and mouth of her; the dictionary and the other persons stay in the old files).
+2. In `PEOPLE` of `new-voice.js`, `woman`: `rhythm: 'body'`, length 0.93, throat 0.95, larynx 1.7, soft 3, pitch 1.72 and `gain` about -7.1 (I, from -16.6 LUFS to -23.7); no `back`, no `colour`.
+3. The files that name `new-voice-woman` (`tools/new-voice-render.mjs`, `tools/new-voice-page-check.mjs`), a new `?v=`, and the text of the page about the networks and the size.
+
+| | today's woman | `body` | limit |
+|---|---|---|---|
+| more files, only for her (M) | 0.31 MB | 1.79 MB, 1.50 MB with gzip | 2.5 MB kept |
+| networks until the first piece of sound, Node, middle of 15 (M; `scripts/speed.mjs`) | 61 ms | 59 ms | |
+| to read the files (M, Node) | | 150 ms, one time | |
+| first sound on the page | | N; the same sizes of the networks, so as today (I) | |
+
+**Engine:** `new-voice.js` now takes own networks, own tube and own pulse numbers from the file of a person (`others`). Checked (M): 180 sounds of the other persons and 40 of today's woman are sample for sample the same as in f75c32abc. The new mark is `?v=20261229woman2`. Page checks: CHECKS
+
+## 9. Open
+1. **The ear.** Nobody has heard these forms with a judgement. The first question: is `body` a woman, and does she sound too small or too bright?
+2. The colour and F2 of `body` (section 7, point 6): start from trial `r`, choose on the dev sentences, and measure on texts that this work did not use.
+3. The mouth is the largest loss (3.1 of 3.9 dB). `hear-0` never heard af_heart. A training of it needs the owner's agreement.
+4. The folds are still more regular than hers.
+5. The speaker models compare with ten readers of ARCTIC only. They cannot say that nobody has this voice.
