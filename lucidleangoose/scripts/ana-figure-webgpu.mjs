@@ -6,13 +6,23 @@ import { who, root } from './garments/figure-node.mjs'
 import { frameOffset, shoulderFrames, handRestFrames } from '../src/engine/ana/hand-anatomy.js'
 import { beltBone } from '../src/engine/ana/belt-bone.js'
 
+const {poser,POSES}=await import('./layers/body-poses.mjs')
+const {skinShapes,ANA_BODY}=await import('../src/engine/characters/skin-shapes.js')
+const {surfaceBinding,poseSuit,reshape}=await import('../src/engine/ana/suit-body.js')
+function serializeBinding(){
+  const data=surfaceBinding()
+  for(const k of ['ops','arcs','samples','rest'])data[k]=[...data[k]]
+  return data
+}
+const bindings=[serializeBinding()]
 const figure=await import(new URL('docs/studies/rummage/figure.js',root))
 await figure.frames()
+const quick=process.argv.includes('--quick')
 const cases=[], offsets=Array.from({length:60},(_,b)=>frameOffset(b))
 for(const [name,size] of [['dance',.91],['push',1.08]]){
   const actor=await (await import('../src/engine/ana/'+name+'.js'))[name](who)
   const poses=[]
-  for(let i=0;i<180;i++){
+  for(let i=0;i<(quick?12:180);i++){
     if(i===30)actor.push(24,[-1,.5])
     actor.advance(1/60)
     if(i%6)continue
@@ -26,9 +36,31 @@ for(const [name,size] of [['dance',.91],['push',1.08]]){
         for(let j=0;j<3;j++)shoulders.push(...r.slice(3*j,3*j+3),p[j])
       }
     }
-    poses.push({links:[...links],expected,shoulders})
+    const primary=Float32Array.from(expected.slice(0,110*12))
+    primary.girdles=shoulderFrames(fingers,actor.rest)
+    const air=.5+.4*Math.sin(i/9)
+    const surface=[...poseSuit(primary,undefined,undefined,air)]
+    poses.push({links:[...links],expected,shoulders,surface,air})
   }
   cases.push({name,size,poses,rest:actor.rest})
+  if(name==='push'){
+    // Stress the field independent of controller competence. These are
+    // reference fixtures only. No joint targets enter the live actor.
+    const rig=JSON.parse(readFileSync(new URL('../src/engine/ana/bone-rig.json',import.meta.url)))
+    const pose=poser(rig,actor.rest)
+    const edited=skinShapes({...ANA_BODY,wide:{...ANA_BODY.wide,chest:1.08},muscle:1.15,seed:3})
+    const girdles=shoulderFrames(actor.fingers,actor.rest)
+    const fixtures=[...Object.values(POSES),{upper:[-132,0,10],fore:[0,65,105],'upper/1':[112,0,0],chest:[0,0,-35]}]
+    for(const variant of [0,1]){
+      if(variant){reshape(edited);bindings.push(serializeBinding())}
+      for(const f of fixtures){
+        const primary=Float32Array.from(pose(f).slice(0,110*12),v=>v*size)
+        primary.girdles=girdles
+        const surface=[...poseSuit(primary,undefined,undefined,.7)]
+        poses.push({expected:[...primary],girdles,surface,air:.7,variant})
+      }
+    }
+  }
   actor.close?.()
 }
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',
@@ -45,7 +77,10 @@ try{
     return r.fulfill({contentType,body:readFileSync(new URL('../src/engine'+url.pathname,import.meta.url))})
   })
   await page.goto('https://figure.test/')
-  await page.evaluate(async({cases,frames,live,offsets})=>{
+  await page.evaluate(async({cases,frames,live,offsets,bindings})=>{
+    const [binding]=bindings
+    for(const binding of bindings)for(const k of ['ops','arcs','samples','rest'])binding[k]=Float32Array.from(binding[k])
+    const {createSurfacePose}=await import('./ana/surface-gpu.js')
     const {createFigurePlacement}=await import('./ana/figure-gpu.js')
     const {createLayerPalette}=await import('./characters/layer-rig-gpu.js')
     const info=await (await fetch('./ana/bone-rig.json')).json()
@@ -55,23 +90,40 @@ try{
     const read=size=>device.createBuffer({size,usage:U.MAP_READ|U.COPY_DST})
     const source=storage(60*18*4), bones=storage(256*48)
     const palette=await createLayerPalette(device,bones,info)
-    const result=read(bones.size+palette.shoulder.size)
+    const form=storage(binding.rest.byteLength+96), join=storage(binding.rest.byteLength)
+    const at=bones.size+palette.shoulder.size
+    const result=read(at+form.size+join.size)
     device.pushErrorScope('validation')
     for(const {name,size,poses,rest} of cases){
       const place=await createFigurePlacement(device,bones,palette.shoulder,rest,frames,size,
         (cmd,buffer)=>cmd.copyBufferToBuffer(source,0,buffer,0,source.size))
-      const maxima={}
-      for(const [i,{links,expected,shoulders}] of poses.entries()){
-        device.queue.writeBuffer(source,0,new Float32Array(links))
-        palette.update(null,rest,null,0,place)
+      const field=await createSurfacePose(device,palette,size)
+      console.log(name,poses.length,'poses')
+      const maxima={},peak={}
+      const arcs=Array.from({length:5},(_,i)=>binding.arcs[i*8])
+      const turns=new Set(binding.quats)
+      for(const [i,{links,expected,shoulders,surface,air,girdles,variant=0}] of poses.entries()){
+        if(links){
+          device.queue.writeBuffer(source,0,new Float32Array(links))
+          palette.update(null,rest,null,0,place)
+        }else{
+          const m=new Float32Array(expected)
+          m.girdles=girdles
+          device.queue.writeBuffer(bones,0,m)
+          palette.update(m,rest)
+        }
+        field.request(form,23);field.request(join)
+        field.update(air,bindings[variant],()=>bindings[variant])
         const cmd=device.createCommandEncoder()
+        cmd.copyBufferToBuffer(form,0,result,at,form.size)
+        cmd.copyBufferToBuffer(join,0,result,at+form.size,join.size)
         cmd.copyBufferToBuffer(bones,0,result,0,bones.size)
         cmd.copyBufferToBuffer(palette.shoulder,0,result,bones.size,palette.shoulder.size)
         device.queue.submit([cmd.finish()])
         await result.mapAsync(GPUMapMode.READ)
         const a=new Float32Array(result.getMappedRange())
         if(new Uint32Array(a.buffer)[256*12+48]!==1)throw Error('Missing shoulders')
-        for(let j=0;j<260*12;j++){
+        if(links)for(let j=0;j<260*12;j++){
           const b=Math.floor(j/12)
           const ref=b>=256?shoulders[j-256*12]:b>=253?expected[j-143*12]:b>=110?0:expected[j]
           const err=Math.abs(ref-a[j])
@@ -79,14 +131,32 @@ try{
           if(!(err>=0))throw Error('Nonfinite frame '+name+' '+i+' slot '+b)
           if(!maxima[key]||maxima[key].err<err)maxima[key]={err,i,b,row:j%12,ref,gpu:a[j]}
         }
+        const gpu=a.subarray(at/4,(at+form.size)/4)
+        const other=a.subarray((at+form.size)/4)
+        if(gpu[7]!==23 || other[7]!==surface[7])throw Error('Layer mask lost')
+        for(let j=0;j<surface.length;j++){
+          if(j!==7 && gpu[j]!==other[j])throw Error('Mismatched surface consumers')
+          const q=Math.floor(j/4), c=j%4, arc=arcs.find(o=>q>=o&&q<o+binding.frames*4)
+          const key=q<12?'boxes':arc?((q-arc)%4&&c===3?'centre':'bend'):turns.has(q)?'rotation':'shape'
+          const sign=turns.has(q)&&gpu[4*q+3]*surface[4*q+3]<0?-1:1
+          const err=Math.abs(sign*gpu[j]-(j===7?23:surface[j]))
+          if(!(err>=0))throw Error('Nonfinite SDF '+q+' '+c)
+          if(!peak[key]||peak[key].err<err)peak[key]={err,i,q,c,ref:surface[j],gpu:gpu[j]}
+        }
+        for(const [n,b] of [16,1].entries())for(let k=0;k<12;k++){
+          const value=expected[b*12+k]/size*(k%4===3?1000:1)
+          if(!(Math.abs(value-gpu[surface.length+n*12+k])<.002))throw Error('Head/chest mismatch')
+        }
         result.unmap()
       }
       console.log(name,JSON.stringify(Object.fromEntries(Object.entries(maxima).map(([k,v])=>[k,v.err]))))
       const bad=Object.entries(maxima).filter(([k,v])=>v.err>(k==='reserved'?0:2e-5))
       if(bad.length)throw Error(JSON.stringify(bad))
-      place.destroy()
+      for(const [key,v] of Object.entries(peak))console.log(name,key,JSON.stringify(v))
+      if(Object.entries(peak).some(([k,v])=>v.err>(['rotation','bend'].includes(k) ? .0001 : .03)))throw Error('SDF deviation')
+      field.destroy();place.destroy()
     }
-    palette.destroy();result.destroy();source.destroy();bones.destroy()
+    form.destroy();join.destroy();palette.destroy();result.destroy();source.destroy();bones.destroy()
     if(live){
       const {motorBatch}=await import('./ana/motor-gpu.js')
       const module=await WebAssembly.compileStreaming(fetch('./ana/controller.wasm'))
@@ -128,5 +198,5 @@ try{
     const error=await device.popErrorScope()
     if(error)throw Error(error.message)
     device.destroy()
-  },{cases,frames:handRestFrames,live:process.argv.includes('--live'),offsets})
+  },{cases,bindings,frames:handRestFrames,live:process.argv.includes('--live'),offsets})
 }finally{await browser.close()}

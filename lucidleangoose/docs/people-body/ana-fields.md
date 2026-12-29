@@ -97,6 +97,23 @@ On advancing frames the lattice pass normalizes its rows into the actor's own so
 
 The latissimus and its tendon have their own corners on each side. `broad-back.js` fits the rest sheet, trunk weights and rib profile once. `broad-back-gpu.js` computes the humeral insertion relative to the chest, stretch and clearance over the moving scapula. It writes a weighted target per affected corner before lattice placement. It clears the correction when the arm hangs again. This is an estimate for the shape of the field, with no force applied to a link.
 
+### One surface for skin and muscle clearance
+
+The signed distance functions in `skin-shapes.js` remain the modeling input. On first use and after a shape edit, `surfaceBinding()` in `suit-body.js` compiles the existing rest field and its attachment rules. The actor owns a separate set of WebGPU buffers. Before the first mechanical step, on restart, and for offline checks, `poseSuit()` can still produce a field on the host.
+
+On a committed step, `surface-gpu.js` reads the normalized figure matrices and both measured shoulder frames. Its four compute dispatches do the following.
+
+1. Carry the sweeps, cones, ellipsoids and local surface relief. The scapula, collar and upper arm contribute separately to the shoulder contour.
+2. Integrate 21 section frames on each of the spine, both knees and both elbows. Midpoint integration and endpoint correction keep the curve attached to both bones. The section width estimates local volume compensation.
+3. Reduce 582 bounding samples over those five regions. Include baked fingers and toes in the bounds even when the field uses a separate detailed brick for the extremity.
+4. Finish the whole-body bounds and the two head and chest transforms. Copy the result to each requested GPU consumer with its own visibility mask. Both muscle clearance and the outside surface receive the current breath. The old join call put a constant true in the breath argument and ignored the value passed after it.
+
+For the current body this replaces a host upload of 24,064 bytes for muscle clearance and 24,160 bytes for each drawn outer field with one 32-byte control block per frame that needs any of these fields. Rest data, transfer inside GPU memory, other shader controls and the existing physics report are separate. There is no measured device speedup. The posed field still uses a geometric approximation for tissue folds. It imposes no joint torque or prescribed limb motion.
+
+`node scripts/ana-figure-webgpu.mjs --live` checks the field against the host calculation for 60 motion samples and 16 additional poses including a changed body shape. In Chromium SwiftShader the peak regional bounding coordinate difference was 0.00428 mm and the peak centreline coordinate difference was 0.00126 mm. The skin and muscle copies agree exactly apart from the mask. Use `scripts/holosuite-check.mjs` with `--dressed` or `--tissue` on a production build to detect host uploads after startup.
+
+### Transfer accounting
+
 The original corner upload was 490,496 bytes and the original readback was 79,440 bytes per internal solve. Direct solver binding and GPU back glide reduced the lattice inputs to 8,096 bytes. Sharing the expanded world buffer removes 8,064 of those bytes. The remaining 32 bytes are one control block and two breath inputs. The live figure pass also replaces host writes of 113 matrices and a 208-byte shoulder packet, saving 5,632 bytes of host uploads per posed frame. It copies 4,320 bytes within GPU memory per actor commit and again on placement. Bone placement takes a 16-byte control block in place of 7,200 bytes of draw records. Changing the separation amount also sends the inspection rotations. These figures exclude rest data, startup and unrelated passes. No phone speedup has been measured.
 
 In Chromium SwiftShader, `scripts/tissue-gpu-check.mjs --lattice` checks actors at 1.06 and 0.93 of reference size. It snapshots the reusable test rig separately for each pose. The maximum component error against CPU binding of the same GPU displacements was 0.477 µm over 24,172 bilateral muscle corners per actor. Each unilateral raise must engage the corresponding correction, leave the opposite side alone, and release on return to rest. The check also covers a twisted trunk, breathing, cold start, a bad displacement and recovery, paused projection, and consecutive whole-body transforms of just one actor. This measures transfer accuracy separately from the solver discrepancies above.

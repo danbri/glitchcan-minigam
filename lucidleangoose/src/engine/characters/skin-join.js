@@ -41,7 +41,7 @@ fn now(i:u32)->vec3f{ return places[i].xyz*1000./S[0].w+shift[i].xyz; }
 export async function createSkinJoin({ device }, { places, cells, rest, count }) {
   if (2 * count.cells >= 1 << 17) throw Error('Too many cells for the join with the skin')
   const U = GPUBufferUsage, make = (label, size) => device.createBuffer({ label: 'Join · ' + label, size, usage: U.STORAGE | U.COPY_DST }), at = make('rest', rest.byteLength), form = make('form', 16 * COUNT), still = make('form at rest', 16 * COUNT)
-  device.queue.writeBuffer(at, 0, rest); const straight = new Float32Array(12 * 110); for (let b = 0; b < 110; b++) straight.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0], 12 * b); device.queue.writeBuffer(still, 0, poseSuit(straight, undefined, NEED, true))
+  device.queue.writeBuffer(at, 0, rest); const straight = new Float32Array(12 * 110); for (let b = 0; b < 110; b++) straight.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0], 12 * b); device.queue.writeBuffer(still, 0, poseSuit(straight))
   const module = device.createShaderModule({ label: 'Join of tissue and skin', code: joinWGSL(count.corners, count.cells) }), wrong = (await module.getCompilationInfo()).messages.find((m) => m.type === 'error'); if (wrong) throw Error('Join ' + wrong.lineNum + ':' + wrong.linePos + ' ' + wrong.message)
   const C = GPUShaderStage.COMPUTE, layouts = [device.createBindGroupLayout({ entries: ['storage', 'storage', 'storage', 'read-only-storage', 'storage', 'storage'].map((type, binding) => ({ binding, visibility: C, buffer: { type } })) }), device.createBindGroupLayout({ entries: [{ binding: 0, visibility: C, buffer: { type: 'read-only-storage' } }] })], layout = device.createPipelineLayout({ bindGroupLayouts: layouts })
   const [restCorners, restMiddles, pull, middles, settle] = await Promise.all(['restCorners', 'restMiddles', 'pull', 'middles', 'settle'].map((entryPoint) => device.createComputePipelineAsync({ label: 'Join · ' + entryPoint, layout, compute: { module, entryPoint } })))
@@ -51,7 +51,11 @@ export async function createSkinJoin({ device }, { places, cells, rest, count })
   let fresh = false
   return {
     /** matrices: the bones of the figure for this picture, as for the skin. air: the breath that is in the places of the muscles. */
-    update(matrices, air = 0) { device.queue.writeBuffer(form, 0, posed(matrices, numbers, NEED, true, air)); fresh = true },
+    update(matrices, air = 0, surfacePose = null) {
+      if (surfacePose) surfacePose.request(form)
+      else device.queue.writeBuffer(form, 0, posed(matrices, numbers, NEED, air))
+      fresh = true
+    },
     /** Before the passes of a picture, once for each update. */
     place(cmd) { if (!fresh) return; fresh = false; run(cmd, groups.now, [[pull, corners], [middles, many], [settle, corners]]) },
   }

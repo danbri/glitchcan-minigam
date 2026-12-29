@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { readBricks } from '../src/engine/brick-sdf.js'
 import { readHeadSdf } from '../src/engine/characters/skin-shell.js'
-import { COUNT, KINDS, PARTS, SKIN, UNDERWEAR, breathWay, cornersWGSL, fatWGSL, markOf, planeOf, poseSuit, posing, suitShadowWGSL, suitWGSL } from '../src/engine/ana/suit-body.js'
+import { COUNT, KINDS, PARTS, SKIN, UNDERWEAR, breathWay, cornersWGSL, fatWGSL, markOf, planeOf, poseSuit, posing, surfaceBinding, suitShadowWGSL, suitWGSL } from '../src/engine/ana/suit-body.js'
 import { BREATH } from '../src/engine/characters/breathing.js'
 import { fleshOf } from '../scripts/layers/flesh.mjs'
 import { picture } from '../scripts/sdf-body/picture-check.mjs'
@@ -12,6 +12,37 @@ import { SAMPLES } from '../src/engine/ana/look.js'
 const bones = (m) => { const M = new Float32Array(12 * 110); for (let i = 0; i < 110; i++) M.set(m, 12 * i); return M }, rest = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]
 test('the suit has finite numbers, and its box goes from the feet to the neck', () => {
   const v = poseSuit(bones(rest)); assert.equal(v.length, 4 * COUNT); assert.ok(v.every(Number.isFinite)); assert.ok(v[1] < 0.01 && v[5] > 1.45 && v[5] < 1.6)
+})
+test('SDF surface binding has independent writers, joint curves and complete bounds on both sides', () => {
+  const { rest, ops, arcs, samples, frames } = surfaceBinding()
+  for (const a of [rest, ops, arcs, samples]) assert.ok(a.every(Number.isFinite))
+  assert.equal(rest.length, 4 * COUNT)
+  assert.equal(ops.length % 20, 0)
+  assert.equal(frames <= 32, true)
+  assert.equal(arcs.length, 5 * 8)
+  const claimed = new Set()
+  function mark(row, n) {
+    for (let q = row; q < row + n; q++) {
+      assert.ok(Number.isInteger(q) && q >= 12 && q < COUNT, 'invalid field row ' + q)
+      assert.ok(!claimed.has(q), 'overlapping field writes at ' + q)
+      claimed.add(q)
+    }
+  }
+  for (let i = 0; i < ops.length; i += 20) {
+    const [q, kind, a, b] = ops.subarray(i, i + 4)
+    assert.ok([0, 1, 2, 3].includes(kind))
+    assert.ok(a >= 0 && a < 110 && b >= 0 && b < 110)
+    if (kind === 3) mark(ops[i + 5], 2)
+    else mark(q, kind === 2 ? 4 : 3)
+  }
+  let next = 0
+  for (let i = 0; i < arcs.length; i += 8) {
+    mark(arcs[i], 4 * frames)
+    assert.equal(arcs[i + 4], next)
+    assert.ok(arcs[i + 5] > next)
+    next = arcs[i + 5]
+  }
+  assert.equal(8 * next, samples.length)
 })
 test('only the parts that no garment covers are drawn', () => {
   const ends = [10, 14, 30, 36]
