@@ -1,0 +1,93 @@
+# Geckospeach: what we know, and the next step (29 December 2026)
+
+**No person has listened to the new sounds in this plan. Only your ear decides about quality.**
+Marks: [M] measured, [R] read in the code, [I] our inference. "Checked" = read again in its source file today.
+
+## 1. Answer
+
+- Stop the old sound training. More hours of it will not repair the voice [I].
+- Do not change to Glassvoice. Learn one idea from it: **first decide how the speech must sound, then decide how the mouth moves.**
+- Do one small experiment first: about 23 free runner hours. It shows which half of our system fails.
+- Please do the one-minute blind test (section 7).
+
+## 2. What we know now
+
+| fact | mark |
+|---|---|
+| You gave man 3 a 2 of 10 ("Robot, Robot"), Kokoro 10, real readers 9 to 10. [Record](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/real/README.md) | your ear |
+| Man 3 has only 0.5 to 0.9 % wrong words in the newest test. Clear words are not the problem. [Record](https://github.com/danbri/glitchcan-minigam/blob/wip/geckospeach-glassvoice/geckopeach/research/glassvoice-20261229/README.md) | M, checked |
+| The sound training used about 546 runner hours. The distance in sound colour to one real man went from 3.49 to 3.24 dB. [Results](https://github.com/danbri/glitchcan-minigam/tree/ml/geckospeach-results) | M, checked |
+| If a program sets all controls of our engine to copy one recording, the distance is 0.50 dB (8 other sentences of the same man). [Table](https://github.com/danbri/glitchcan-minigam/blob/wip/geckospeach-plan-sound/geckopeach/research/natural-20261222/plansound/damage.txt) | M, checked |
+| The new rhythm is 55 to 58 % nearer to Kokoro, but farther from our two human readers. One recogniser hears more wrong words (18 in place of 5 of 730). [Record](https://github.com/danbri/glitchcan-minigam/blob/wip/geckospeach-harvest/geckopeach/research/training-20261228/README.md) | M, checked |
+
+So the engine can come much nearer to a real sound than our network makes it go. The training closed about 8 % of that gap.
+
+**About "physically based":** the tube of man 3 is physical. But the formula for the vocal folds gives only about 2 % of the energy of his pulse. Five learned curves give the other part [M, not checked again].
+
+## 3. Why the training became flat
+
+1. **The network does not learn its own training sentences well.** At the end, the error was 4.13 on training sentences and 4.06 on new sentences, in both runs [M, from the run logs, checked]. The training number includes random disturbance, so the method is not fully equal. But there is no sign of learning by heart. Thus more of the same speech is not the first repair [I].
+2. **The network probably answers with a mean.** A person can say one text in many correct ways. The network gets the text, the times and the pitch, but not the way. Our error rewards the middle of all ways. In an earlier small test, a network without our engine was not better (error 4.80, with our engine 4.69) [M, checked: [record](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/ctrl/README.md)]. This also points away from the engine.
+3. **The steps became very small.** The learning rate is at its lowest value after 216,000 steps [R]. 93 % of the gain was there at that time [M]. This can be a part of the cause.
+4. **The six computer judges did almost nothing useful.** Their learning rate was too low: in the test they were right in 51 to 52 % of the cases, and a guess gives 50 % [M]. Better judges can perhaps help.
+
+## 4. Glassvoice
+
+| | our result on our machine | what the author only claims |
+|---|---|---|
+| Source of the sound | Each sample comes from the simulator. No neural vocoder in "Pure" and "Fast" [M] | |
+| Wrong words, our texts | Pure 6.5 to 7.8 %, Fast 13.8 to 17.1 %, man 3 0.5 to 0.9 % [M, checked]. Our texts are kinder to our voice | 10.96 % and 10.94 % on his clips |
+| Speed | 1.1 to 1.2 s of work for 1 s of speech; man 3 0.21 s. The computer was busy [M]. It plays only when the full text is ready [R] | |
+| First download | 36.6 MB (Pure); man 3 3.1 MB [M, checked] | "3.2 MB" and "9.7 MB" are only the networks |
+| Pitch | The "baritone" of Pure speaks at 197 Hz. That is high for a man [M, checked] | |
+| Training | The program for the present version is not in the repository [R] | 22.9 hours of speech; more than 10,240 simulations with GRPO |
+| Natural sound | **Not tested by a listener** | His own text says that it does not yet beat large systems |
+
+**It shows** that a small network can move a physical simulator with mostly clear words. **It does not show** that this sounds like a person.
+
+**Licence:** the code is MIT. The weights also learned from Meta Expresso, which permits non-commercial use only. So we do not put them in our page or package. This is not legal advice.
+
+**The idea that we use [R]:** "Pure" has two networks. The first makes a picture of the sound from the text. The second makes the movements from that picture. Our network does both in one step.
+
+## 5. The recommended road
+
+**Step 1, first experiment: "Can our network drive the engine if it hears the answer?"**
+- Take the network of man 3. Keep its size, engine, speech and error.
+- Add one input: the sound picture of the recording. At the start this input has no effect, so the voice starts as man 3 of today.
+- Train two runs with different random numbers. The old "control" runs are the comparison, at the same number of steps.
+- Test only on sentences that the network did not learn.
+- This is not text to speech. It is one half, and we can use it later.
+- First put in the repairs for values that are not numbers.
+
+**Step 2, only if step 1 passes:** a network that makes the sound picture from the text. Kokoro is the teacher; you permitted this on 24 December. Reason: Kokoro probably says a text in one way, so there is less to average [I]. Our rhythm network, with Kokoro as teacher, kept 97 % of the pitch movement [M, checked].
+
+**Why not a larger network first?** If the small network passes step 1, its size is not the main fault. If it does not pass, we test size next.
+
+## 6. Cost and stop rule
+
+**Cost of step 1:** 2 runs x 3 parts x 3.8 hours = **about 23 runner hours**, about 12 hours on the clock. The standard runners are free for this public repository. The network has one more input, so the speed is probably almost the same [I]. The cost of step 2 is not known.
+
+The measure is the distance in sound colour to the real man (`bdl_level_dB`; control now 3.24, full copy 0.50). These limits are my proposal:
+
+| result, both runs | action |
+|---|---|
+| after part 1: more than 3.1 dB | **stop at once** |
+| after part 3: 1.9 dB or less (half of the gap) | make a blind test for you |
+| 1.9 to 2.9 dB, or the two runs do not agree | one more test with a larger network (about 23 hours or more), then decide |
+| more than 2.9 dB | **stop this road.** The fault is in how the network drives the engine. Then examine the model of the folds |
+
+**Your ear is the last rule.** The blind test has real readers, Kokoro, man 3, the full copy and the new sound. If the new sound is not at least 3 points of 10 better than man 3 with the same rhythm, we do not start step 2.
+
+## 7. What you must decide
+
+1. **Is Glassvoice nearer to a person than our voice?** Please do the test and send the code: https://danbri.github.io/glitchcan-minigam/geckopeach/glass.html (this page is not online yet; it comes with the next merge). Do not open the comparison pages first: they show the names.
+2. **Can we use about 23 free runner hours for step 1, and not continue the old sound training?** We recommend yes. It does not wait for question 1.
+
+## 8. What can make this advice wrong
+
+- **The full copy is perhaps also a robot.** You gave it 7 of 10, the same as the recording. But that test was not valid by its own rules, and it had only two clips. If the copy fails in a valid test, the engine is the limit. Then the folds come first, not the network.
+- **A small distance is not a natural voice.** Even the full copy has an error in the fine form of each pulse, and 0.50 dB does not show it.
+- **Step 1 can pass and the final voice can still be a robot.** The network of step 2 can also make a mean picture.
+- **The limits come from one man,** and 0.50 and 3.24 dB use different sentences.
+- **Glassvoice can surprise us.** If you hear it as a person (4 or more of 5), a larger network that reads the full sentence becomes more important.
+- **We do not expect that our engine becomes as natural as Kokoro.** Nothing here changes this.
