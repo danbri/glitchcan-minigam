@@ -6,7 +6,7 @@ const req = createRequire(import.meta.url)
 let pw
 try { pw = req('playwright') } catch { pw = req('/opt/node-tools/node_modules/playwright') }
 export const root = new URL('../..', import.meta.url).pathname
-const TYPES = { html: 'text/html', js: 'text/javascript', json: 'application/json', css: 'text/css', txt: 'text/plain', mp3: 'audio/mpeg' }
+const TYPES = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', json: 'application/json', css: 'text/css', txt: 'text/plain', mp3: 'audio/mpeg' }
 
 // `site.fault = (path) => null | 404 | text`: serve the file, nothing, or this text in its place. `site.wait = (path) => ms`: a slow network.
 export function serve() {

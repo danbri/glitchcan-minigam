@@ -97,7 +97,7 @@ export class NewVoice extends Geckospeach {
     return { t, lips, lipLength, tip, body, velum: Math.sqrt(velum / 1.2), shut, label, strong }
   }
 }
-const LOUDNESS = 1.12
+const LOUDNESS = 0.62 // as loud as today's voice
 const LATE = 0.011 // s: the filter of the microphone and the limiter
 const SEEN = ['lipAp', 'lipLen', 'tipDeg', 'bodyDeg', 'velum']
 
@@ -261,7 +261,7 @@ class SentenceTimer extends Timer {
     for (const o of phones) Object.assign(o, { t0: o.t0 * this.slower, t1: o.t1 * this.slower })
     for (const o of [...points, ...levels]) o[0] *= this.slower
     const duration = phones.at(-1).t1 + 0.12
-    return { phones, duration, levels, ...this.pulsesOf(phones, points, duration) }
+    return { phones, duration, levels, shift, ...this.pulsesOf(phones, points, duration) }
   }
 
   // How loud each vowel is against the others: [middle of the vowel (s), units of 10 dB].
@@ -409,6 +409,8 @@ class HearingMouth extends MouthNetwork {
   constructor(speaker, sentence) {
     super(speaker, sentence)
     this.sentence = sentence
+    // A higher or lower voice changes only the folds: the networks see the pitch that they learned.
+    this.pitch = this.pitch.map((v) => v - (sentence.shift * Math.log(2)) / 12 / 0.25)
     this.codes = speaker.picture.phones
     this.picture = new Picture(speaker.picture, (i) => this.pictureInput(Math.min(i, this.steps - 1)), Math.ceil(this.steps / 200) * 200)
   }

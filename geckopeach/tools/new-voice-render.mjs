@@ -2,9 +2,11 @@
 //   node geckopeach/tools/new-voice-render.mjs <texts.json { id: text }> <folder> [voice=new|today] [rate=1] [pitch=1] [fs=48000] [piece=10]
 //   import { renderer } from './new-voice-render.mjs';  const r = await renderer('new');  r.say(text, { rate, pitch }) -> { sound, score, ms }
 // today: the same call with the voice of the homepage (start values: rate 1.3, pitch 0.8).
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
-
+// In a browser too (tools/new-voice-check.mjs does that), without the wav files.
+const node = globalThis.process?.versions?.node
+const { readFileSync, writeFileSync, mkdirSync } = node ? await import('node:fs') : {}
 const code = new URL('../', import.meta.url)
+const read = async (f) => (node ? readFileSync(new URL('data/' + f, code)) : new Uint8Array(await (await fetch(new URL('data/' + f, code))).arrayBuffer()))
 const processors = {}
 let port = null
 globalThis.AudioWorkletProcessor = class { constructor() { this.port = port } }
@@ -20,9 +22,9 @@ export async function renderer(voice = 'new', fs = 48000) {
   const { Speaker, Tracks } = await import(code + 'geckospeach.js' + tag)
   const { NewSpeaker, NewVoice } = await import(code + 'new-voice.js' + tag)
   await import(code + 'new-voice-core.js' + tag)
-  const read = (f) => readFileSync(new URL('data/' + f, code))
-  const bytes = read(V.data + '.bin')
-  const all = [read(V.data + '.json').toString(), bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length), read('words.txt').toString()]
+  const text = async (f) => new TextDecoder().decode(await read(f))
+  const bytes = await read(V.data + '.bin')
+  const all = [await text(V.data + '.json'), bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length), await text('words.txt')]
   const speaker = voice === 'new' ? new NewSpeaker(...all) : new Speaker(...all)
   const tracksOf = (score) => voice === 'new' ? NewVoice.prototype.tracksOf.call({ speaker, ctx: { sampleRate: fs } }, score) : new Tracks(speaker, score, fs)
   const say = (text, { rate = V.rate, pitch = V.pitch, piece = 10, first = 14 } = {}) => {
@@ -79,7 +81,7 @@ export function wav(sound, fs) {
   return b
 }
 
-if (process.argv[1] === new URL(import.meta.url).pathname) {
+if (node && process.argv[1] === new URL(import.meta.url).pathname) {
   const [texts, folder, ...more] = process.argv.slice(2)
   const o = Object.fromEntries(more.map((s) => s.split('=')))
   const fs = +(o.fs || 48000)
