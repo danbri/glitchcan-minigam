@@ -82,6 +82,7 @@ try {
       const palm=[0,1].map(side=>{
         const o=1068+10*side
         return {
+          radiocarpal:s[957+23*side],midcarpal:s[1112+side]*180/Math.PI,
           ring:s[1063+2*side]*180/Math.PI,little:s[1064+2*side]*180/Math.PI,
           activation:s[o],force:s[o+1],origin:Array.from(s.slice(o+4,o+7)),
           insertion:Array.from(s.slice(o+7,o+10))

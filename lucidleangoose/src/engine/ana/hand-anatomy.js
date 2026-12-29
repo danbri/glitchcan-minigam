@@ -7,8 +7,8 @@ import frames from '../../../docs/studies/hands/hand-frames.json' with { type: '
 
 // The original 49 frames precede the touch/tension data. Additional
 // frames and the four CMC angles use the extension in play::append_hands.
-export const frameOffset = b => b < 49 ? 12*b : 1002 + 12*(b-49)
-const extended = s => s.length >= 1067 && s[1062] === 76
+export const frameOffset = b => b < 49 ? 12*b : b < 54 ? 1002 + 12*(b-49) : 1088 + 12*(b-54)
+const extended = s => s.length >= 1067 && (s[1062] === 76 || s[1062] === 78)
 const rad = Math.PI / 180
 const digits = ['index', 'middle', 'ring', 'little', 'thumb']
 const segment = (i) =>
@@ -52,10 +52,17 @@ export function handAnatomy(w, s, point) {
     archJoints = [],
     muscles = []
   const live = extended(s)
-  table.sides.forEach(({ forearm, links, joints: axes, arch }, side) => {
+  const rows = s.length >= 1114 && s[1062] === 78
+  table.sides.forEach(({ forearm, links, joints: source, arch, carpus }, side) => {
+    const palm = links[15][0]
+    const axes = rows ? source : source.map((a,i) => i === 1 ? [a[0],'wrist flexion',palm,...a.slice(3)] : a)
     const prefix = side ? 'Left ' : 'Right '
     const angles = axes.map((_, i) => rad * s[956 + 23 * side + i])
-    const plane = planes(s, axes, angles)
+    const mid = [carpus.axis,'midcarpal flexion',palm,0,side?-1:1]
+    const plane = rows
+      ? planes(s, [...axes.slice(0,2),mid,...axes.slice(2)], [...angles.slice(0,2),s[1112+side],...angles.slice(2)])
+      : planes(s, axes, angles)
+    const midPlane = rows ? plane.splice(2,1)[0] : null
     const origin = (b) => b < 49 ? point(b, [0, 0, 0]) : Array.from(s.subarray(frameOffset(b),frameOffset(b)+3))
     function link(b, name, end, mass) {
       const a = origin(b)
@@ -69,11 +76,17 @@ export function handAnatomy(w, s, point) {
         length: Math.hypot(...end.map((x, i) => x - a[i])),
       })
     }
-    link(side ? 9 : 3, 'forearm', origin(links[15][0]), forearm)
+    link(side ? 9 : 3, 'forearm', origin(rows ? carpus.link : palm), forearm)
+    if (rows) {
+      link(carpus.link, 'proximal carpal row', origin(palm), carpus.mass)
+      archJoints.push({id:'hinge'+carpus.axis, kind:'joint', name:prefix+mid[1], at:origin(palm),
+        socket:'hinge', plane:midPlane, reach:0.05, angle:s[1112+side], rest:0,
+        lo:carpus.limit[0], hi:carpus.limit[1]})
+    }
     for (const [i, [b, mass]] of links.entries()) {
       // The palm ends at MCP III. Distal lengths include the fingertip pad.
       link(b, segment(i), i === 15 ? origin(links[3][0]) : point(b, [0, -frames[i].long, 0]),
-        i === 15 && !live ? mass + arch[0].mass + arch[1].mass : mass)
+        mass + (i === 15 && !rows ? carpus.mass : 0) + (i === 15 && !live ? arch[0].mass + arch[1].mass : 0))
     }
     if (live) {
       const cup = s.subarray(1063+2*side,1065+2*side)
@@ -116,7 +129,7 @@ export function handAnatomy(w, s, point) {
         id: 'pull' + id,
         kind: 'muscle',
         name: prefix + name,
-        joint: path.flatMap(j => j < axes.length ? [axes[j][1]] : live ? [arch[j-axes.length].name] : []).join(', '),
+        joint: path.flatMap(j => rows && j === 1 ? [axes[1][1],mid[1]] : j < axes.length ? [axes[j][1]] : live ? [arch[j-axes.length].name] : []).join(', '),
         at: sites[0],
         mark: [0, 1],
         sites,

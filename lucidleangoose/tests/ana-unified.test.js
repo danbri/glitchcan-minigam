@@ -17,16 +17,16 @@ test('a weighted articulated actor has one mass budget and all joint axes have l
   const a = new Float32Array(w.memory.buffer,p,w.gpu_frame_words()).slice()
   const axes = new Set()
   for (let i=0;i<142;i++) {
-    const j = 1040+5*i
+    const j = 1064+5*i
     assert.ok(a[j+1]>0)
     for (let k=0;k<a[j+2];k++) if (Math.abs(a[a[j+3]+1+2*k])>1e-6) axes.add(a[a[j+3]+2*k])
   }
-  assert.equal(axes.size,76)
+  assert.equal(axes.size,78)
   const tilt=128+12*31
   for(const sign of [-1,1])
     assert.ok(Math.abs(a[tilt+(sign===1?3:2)]-sign*40*Math.PI/180*(1-.25*(a[tilt-24]/a[tilt-21])**2))<1e-5)
   const moment=(path,axis)=>{
-    const base=1040+5*path
+    const base=1064+5*path
     for(let k=0;k<a[base+2];k++){
       const edge=a[base+3]+2*k
       if(a[edge]===axis) return a[edge+1]
@@ -62,18 +62,28 @@ test('a weighted articulated actor has one mass budget and all joint axes have l
     handAnatomy:point => hand.inspect(state,point) }, (i,v) => v.map((x,j) => x+links[12*i+j]))
   assert.equal(info.joints.filter(j=>j.name.includes('cupping')).length,4)
   assert.equal(info.muscles.filter(m=>m.joint.includes('cupping')).length,14)
-  assert.equal(info.joints.length,76)
-  assert.equal(new Set(info.joints.map(j=>j.id)).size,76)
+  assert.equal(info.joints.length,78)
+  assert.equal(new Set(info.joints.map(j=>j.id)).size,78)
   assert.equal(info.joints.find(j=>j.id==='hinge31').name,'Neck side bend right')
   assert.equal(info.muscles.length,142)
+  assert.equal(info.bones.filter(b=>b.name.includes('proximal carpal row')).length,2)
+  assert.equal(info.joints.filter(j=>j.name.includes('carpal flexion')).length,4)
+  for(const [a,b] of [[8,9],[52,53]]) {
+    let crossing=0
+    for(let i=72;i<142;i++) {
+      assert.equal(moment(i,a),moment(i,b))
+      if(moment(i,a)) crossing++
+    }
+    assert.ok(crossing>=16)
+  }
   const odm=info.muscles.filter(m=>m.name.includes('opponens digiti minimi'))
   assert.equal(odm.length,2)
   for (const [side,m] of odm.entries()) {
     assert.equal(m.sites.length,2)
     assert.ok(m.sites.flat().every(Number.isFinite))
     assert.match(m.joint,/little metacarpal cupping/)
-    assert.ok(moment(side ? 141 : 106, side ? 67 : 43)>.004)
-    assert.equal(moment(side ? 141 : 106, side ? 43 : 67),0)
+    assert.ok(moment(side ? 141 : 106, side ? 68 : 43)>.004)
+    assert.equal(moment(side ? 141 : 106, side ? 43 : 68),0)
   }
   const biceps=info.muscles.filter(m=>m.name.includes('Biceps brachii'))
   assert.equal(biceps.length,4)
@@ -85,8 +95,8 @@ test('a weighted articulated actor has one mass budget and all joint axes have l
     assert.equal(moment(i,right?51:7),0)
   }
   assert.ok(info.muscles[0].force>0 && info.muscles[141].force>0)
-  assert.equal(info.massMotion.length,54)
-  assert.equal(new Set(info.bones.flatMap(b=>b.links)).size,54)
+  assert.equal(info.massMotion.length,56)
+  assert.equal(new Set(info.bones.flatMap(b=>b.links)).size,56)
   assert.ok(Math.abs(info.bones.reduce((m,b)=>m+b.mass,0)-77)<1e-8)
   assert.ok(Math.abs(info.momentum.mass-77)<1e-8)
   assert.ok(info.massMotion.every(r=>r.mass>0 && r.worldVelocity.every(Number.isFinite) && r.bodyVelocity.every(Number.isFinite)))
@@ -115,7 +125,7 @@ test('each parallel chain owns its axes and every muscle is visited exactly once
       while (i<142) {
         assert.ok(!seen.has(i))
         seen.add(i)
-        const j=1040+5*i, start=frame[j+3]
+        const j=1064+5*i, start=frame[j+3]
         for (let k=0;k<frame[j+2];k++) {
           const axis=frame[start+2*k]
           assert.equal(owner.get(axis) ?? lane,lane)
@@ -127,7 +137,7 @@ test('each parallel chain owns its axes and every muscle is visited exactly once
       }
     }
     assert.equal(seen.size,142)
-    assert.equal(owner.size,76)
+    assert.equal(owner.size,78)
     w.gpu_abort()
     assert.ok(w.gpu_supported())
     assert.equal(w.gpu_output(),0)

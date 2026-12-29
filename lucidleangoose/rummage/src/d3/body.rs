@@ -14,16 +14,17 @@ pub const BB: usize = 17; pub const BJ: usize = 31; pub const BM: usize = 2 * BJ
 // numbered after their children, so dynamics traverses the joint tree.
 pub const SKIN_FRAMES: usize = if REAL { 49 } else { BB };
 pub const RIGHT_ULNA: usize = 49;
-pub const NB: usize = if REAL { 54 } else { BB };
+pub const NB: usize = if REAL { 56 } else { BB };
 pub fn link_order() -> impl DoubleEndedIterator<Item = usize> {
     // Both metacarpals precede their phalanges. Keep the original
     // renderer IDs while enforcing parent-first order on every body.
     (0..FORE).chain(REAL.then_some(RIGHT_ULNA))
-        .chain(FORE..SKIN_FRAMES.min(17))
-        .chain(50..NB.min(52)).chain(17..SKIN_FRAMES.min(34))
-        .chain(52..NB).chain(34..SKIN_FRAMES)
+        .chain(FORE..PALM).chain(REAL.then_some(54))
+        .chain(PALM..SKIN_FRAMES.min(17))
+        .chain(50..NB.min(52)).chain(17..SKIN_FRAMES.min(33)).chain(REAL.then_some(55)).chain(33..SKIN_FRAMES.min(34))
+        .chain(52..NB.min(54)).chain(34..SKIN_FRAMES)
 }
-pub const NJ: usize = if REAL { 76 } else { BJ }; pub const ND: usize = NJ + 6; pub const NM: usize = 2 * NJ;
+pub const NJ: usize = if REAL { 78 } else { BJ }; pub const ND: usize = NJ + 6; pub const NM: usize = 2 * NJ;
 /// One bit for each degree of freedom.
 #[cfg(feature = "hands")] pub type Mask = u128; #[cfg(not(feature = "hands"))] pub type Mask = u64;
 pub const MASS: f64 = 74.0; pub const RISE: f64 = -0.049; pub const REACH: f64 = 0.957; pub const FLOOR: f64 = 0.082;

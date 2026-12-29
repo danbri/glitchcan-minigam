@@ -5,7 +5,7 @@ use super::{body::*, human::range, math::*, paths::N, world::*};
 // per-link SI motion remains available via mass_motion for inspection.
 pub const FIBRES: usize = 128 + 12 * NJ;
 pub const EDGES: usize = FIBRES + 5 * MUSCLES;
-pub const HILL: usize = EDGES + 2 * 512;
+pub const HILL: usize = EDGES + 2 * 576;
 pub const WORDS: usize = HILL + 192;
 pub const LANES: usize = 8;
 /// Separate chains may be solved concurrently. Never split a coupled
@@ -15,8 +15,8 @@ pub(super) fn chain(j: usize) -> usize {
         0..=2 => 0,
         // Biceps crosses both elbow and radioulnar axes. Solve the
         // entire ipsilateral arm together to avoid a shared residual.
-        3..=12 | 32..=50 => 1,
-        13..=16 | 51..=75 => 3,
+        3..=12 | 32..=50 | 77 => 1,
+        13..=16 | 51..=76 => 3,
         17..=22 => 4,
         23..=28 => 5,
         29..=31 => 6,

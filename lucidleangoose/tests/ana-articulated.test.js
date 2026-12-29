@@ -16,12 +16,12 @@ for (const name of ['hands','face','bin','pick','dance','push','walk','run','box
       if (i === 24 && name === 'box') t.push(135, [1,0])
       t.advance(1/30)
       const links = t.links, fingers = t.fingers
-      assert.equal(t.handSample.length, name === 'hands' ? 1002 : 1088)
+      assert.equal(t.handSample.length, name === 'hands' ? 1002 : 1114)
       assert.deepEqual(t.handSample.subarray(0,588),links)
       assert.equal(links.length, 588)
       assert.ok(links.every(Number.isFinite))
       const { joints, muscles } = t.handAnatomy(b => links.slice(12*b,12*b+3))
-      assert.equal(joints.length, name === 'hands' ? 46 : 50)
+      assert.equal(joints.length, name === 'hands' ? 46 : 52)
       assert.equal(muscles.length, name === 'hands' ? 68 : 70)
       for (const side of [0,1]) {
         const p = side * 23
@@ -31,12 +31,14 @@ for (const name of ['hands','face','bin','pick','dance','push','walk','run','box
           const m = fingers[side][j].elements
           for (let k=0;k<3;k++) assert.equal(m[12+k], links[12*b+k])
         }
+        const mid=joints.find(j=>j.name===(side ? 'Left' : 'Right')+' midcarpal flexion')
+        if (name !== 'hands') assert.ok(mid)
         if (name === 'box' && i === 23) {
           assert.ok(joints[p+5].angle > 1.2, 'bilateral index curl')
-          assert.ok(Math.abs(joints[p+1].angle) < .35, 'neutral guard wrist')
+          assert.ok(Math.abs(joints[p+1].angle+mid.angle) < .35, 'neutral guard wrist')
         }
         if (name === 'run' || name === 'box') {
-          for (const { angle, lo, hi } of joints.slice(p+1,p+3)) {
+          for (const { angle, lo, hi } of [...joints.slice(p+1,p+3),mid]) {
             assert.ok(angle >= lo-.05 && angle <= hi+.05, name + ' wrist outside stop')
           }
         }

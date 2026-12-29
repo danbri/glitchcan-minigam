@@ -12,7 +12,10 @@ import hands from './hand-table.json' with { type: 'json' }
 export const motions = ['balance','walk','trail','sprint','rise','dance','box','hands','star','reach','chair','circuit','run','fall','flow']
 // Frame header and geometry offsets are shared with d3/motor_frame.rs.
 const count = muscleCount
-const words = frameWords, stride = count + 4, memory = 116
+// Slot 36 starts the per-axis request filters. The intent ID and
+// start tick follow the entire array, including both distal joints.
+const intentSlot = 36 + jointCount
+const words = frameWords, stride = count + 4, memory = intentSlot + 2
 const policy = a => 'array<f32,' + a.length + '>(' + a.map(n => n.toExponential(8)).join(',') + ')'
 // Each hand lists turn, wrist flexion and deviation before its digits.
 // Joint IDs themselves need not be contiguous across actors or fingers.
@@ -160,10 +163,9 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32,pace:f32){
    // target all the way out to the support ankle can leave the body
    // falling away from the intended landing before the foot clears.
    aim.y=mix(aim.y,mid.y,.25);
-   // Wait for a full stride before correcting speed. Starting this feedback
-   // on the first transfer destabilizes lateral loading. Bound the shift
-   // to 10 mm back and 15 mm forward within the pressure controller.
-   if(state[13]-state[21]>=2.){aim.x+=clamp(.08*(.14-v.x),-.01,.015);}
+   // Velocity already enters xi and the foot placement calculation.
+   // A second forward speed bias here can shift pressure away from
+   // the stance foot during transfer. Keep acceleration in pace below.
  }
  if(pace>0.){
    aim.x+=pace*clamp(.09-.11*v.x,-.04,.09);
@@ -336,7 +338,12 @@ fn digits(mode:u32,t:f32,down:bool){
    // measured finger curl, so a blocked closure cannot command a full brace.
    let flex=.5*(q(hand[base+5])+q(hand[base+9]));
    let brace=smoothstep(.55,1.35,flex);
-   ask[wrist]=servo(wrist,-.13-.18*brace,5.+3.*brace,.23+.08*brace);
+   // Brace against *total* flexion. One common moment request, with
+   // passive tissue and dynamics resolving motion between the two rows.
+   let mid=array<u32,2>(${hands.sides.map(s=>s.carpus.axis+'u').join(',')})[k];
+   let demandBend=(5.+3.*brace)*(-.13-.18*brace-q(wrist)-q(mid))
+                 -(.23+.08*brace)*(dq(wrist)+dq(mid));
+   ask[wrist]=demandBend;ask[mid]=demandBend;
    ask[side]=servo(side,-.04-.08*brace,5.,.22);
    for(var d=0u;d<4;d++){
      let j=base+3+d*4;
@@ -396,13 +403,14 @@ fn movement(mode:u32,t:f32){
  let bend=select(select(0.,.15+.12*beat,task==5),.55*lift,task==10);
  let shift=select(0.,.04*beat,task==5);
  for(var j=0u;j<32;j++){ask[j]=-x(joint(j)+4);}
- // Request acceleration from double support after a loaded step.
- // A delayed landing on uneven ground delays the transition.
- let ready=(task==3 && t>=700.*dt && state[13]>state[21]) || (task==12 && t>=.6 && state[13]>state[21]);
+ // Both starts use the same walking lead-in. Accept acceleration
+ // only in double support after at least two loaded landings.
+ let run=task==3 || task==12;
+ let ready=run && t>=700.*dt && state[13]-state[21]>=2.;
  if(ready && state[20]==0. && state[1]==0. && min(load(0),load(1))>.1*x(31)*9.81){
    state[20]=x(3);
  }
- let accelerating=(task==3 || task==12) && state[20]>0.;
+ let accelerating=run && state[20]>0.;
  let ramp=select(0.,smoothstep(0.,.8,(x(3)-state[20])*dt),accelerating);
  let pace=ramp*(.25+.75*smoothstep(.1,.75,x(8)));
  legs(task,t,bend,shift,pace);
@@ -420,7 +428,7 @@ fn movement(mode:u32,t:f32){
  for(var k=0u;k<2;k++){
    let a=3+10*k;let arm=signOf(k);
    var goal=vec4f(.05,.08,.1,.30);
-   if(task==1 || task==2 || task==3 || task==12){
+   if(task==1 || task==2 || run){
      goal.x+=clamp((1.+pace)*(foot(1-k).x-foot(k).x),-.58,.58);
      goal.w+=pace*.95;
    }
@@ -434,7 +442,9 @@ fn movement(mode:u32,t:f32){
      let hit=select(0.,pow(max(0.,sin(fract(p)*pi)),4.),u32(p)%2==k);
      goal=vec4f(punch[1]+punch[2]*hit,punch[3],punch[4],punch[5]-punch[6]*hit);
    }
-   let gain=select(10.,42.,task>=5 && task!=13);
+   // The arm swing and its stiffness are shared by level and hill
+   // starts. Reserve the stronger recruitment for upper body tasks.
+   let gain=select(10.,42.,task>=5 && task<=10);
    ask[a]+=servo(a,goal.x,gain,7.);
    ask[a+1]+=servo(a+1,goal.y,gain,7.);
    ask[a+2]+=servo(a+2,goal.z,12.,2.);
@@ -496,10 +506,10 @@ fn control(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) l
  workgroupBarrier();
  if(lane==0 && live){
    let mode=u32(x(72));
-   if(state[112]!=x(72)){
-     state[20]=0.;state[21]=state[13];state[112]=x(72);state[113]=x(3);state[4]=0.;
+   if(state[${intentSlot}]!=x(72)){
+     state[20]=0.;state[21]=state[13];state[${intentSlot}]=x(72);state[${intentSlot+1}]=x(3);state[4]=0.;
    }
-   let t=(x(3)-state[113])*dt;
+   let t=(x(3)-state[${intentSlot+1}])*dt;
    let down=recovery(t,x(74)>0. && mode!=13);
    if(!down){movement(mode,t);}
    digits(mode,t,down);

@@ -16,7 +16,8 @@ export function grasp(w, START = 1040, getRest = w.bin_rest) {
   const skill = getRest === w.bin_rest ? 1 : getRest === w.d_rest ? 2 : 0
   const base = START + RANGES + 92
   const extended = w.hand_parent(50) === 4
-  const parents = Array.from({ length: extended ? 54 : COUNT }, (_, b) => w.hand_parent(b))
+  const rows = extended && w.hand_parent(4) === 54
+  const parents = Array.from({ length: rows ? 56 : extended ? 54 : COUNT }, (_, b) => w.hand_parent(b))
   const rest = parents.map((_, b) => [0,1,2].map(k => getRest(b, k)))
   // Added metacarpals have higher indices than their finger children.
   const order = []
@@ -47,7 +48,7 @@ export function grasp(w, START = 1040, getRest = w.bin_rest) {
       return out
     },
     links: state => state.subarray(START, START + COUNT * 12),
-    sampleHands: state => state.subarray(START, START + (extended ? 1088 : 1002)),
+    sampleHands: state => state.subarray(START, START + (rows ? 1114 : extended ? 1088 : 1002)),
     fingers: state => handFrames(state.subarray(START)),
     inspect(state,point) {
       const s = state.subarray(START)

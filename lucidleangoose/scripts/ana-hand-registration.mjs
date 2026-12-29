@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import './garments/figure-node.mjs'
 import { startShapes } from '../src/engine/ana/start-body.js'
 import { carry, FINGERS, THUMB } from '../src/engine/characters/skin-shapes.js'
-import { handFrames } from '../src/engine/ana/hand-anatomy.js'
+import { frameOffset, handFrames } from '../src/engine/ana/hand-anatomy.js'
 import table from '../src/engine/ana/hand-table.json' with { type:'json' }
 const { matrices, frames, wrists } = await import('../docs/studies/rummage/figure.js')
 const { BONES } = await import('../docs/studies/rummage/twist.js?v=3')
@@ -13,7 +13,7 @@ const { FRAMES, PARTS } = await import('../docs/studies/hands/hand-skin.js?v=7')
 
 export function registration({rest,poses}) {
   const digits=[...FINGERS,THUMB]
-  const errors=table.sides.map(()=>({sdfMm:0,outerPadMm:0,cupDegrees:[0,0],wristMm:0,dorsalAxis:0}))
+  const errors=table.sides.map(()=>({sdfMm:0,outerPadMm:0,cupDegrees:[0,0],wristMm:0,carpalMm:0,flexionError:0,peakBend:[0,0],dorsalAxis:0}))
   const distance=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]))
   for(const pose of poses){
     const links=Float32Array.from(pose)
@@ -27,9 +27,23 @@ export function registration({rest,poses}) {
         const o=12*(BONES+PARTS*side+i)+4*row
         return v.reduce((sum,n,k)=>sum+n*palette[o+k],w*palette[o+3])
       })
-      const coord=(link,axis)=>[0,1,2].map(k=>links[12*link+(axis===0?k:2+axis+3*k)])
+      const coord=(link,axis)=>[0,1,2].map(k=>links[frameOffset(link)+(axis===0?k:2+axis+3*k)])
       error.wristMm=Math.max(error.wristMm,1000*distance(coord(ids[15],0),apply(0,at,1)))
-      assert.equal(links[1062],76)
+      assert.equal(links[1062],78)
+      // Independently recover both rotations from the measured frames.
+      // Midcarpal deviation about local Z leaves its dorsal axis unchanged.
+      const carpus=table.sides[side].carpus.link
+      const dot=(a,b)=>a.reduce((n,x,k)=>n+x*b[k],0)
+      const angle=(a,b)=>s*Math.atan2(-dot(coord(a,2),coord(b,3)),dot(coord(a,3),coord(b,3)))
+      const bends=[angle(side?32:3,carpus),angle(carpus,ids[15])]
+      const expectedBends=[links[957+23*side]*Math.PI/180,links[1112+side]]
+      bends.forEach((q,i)=>{
+        error.peakBend[i]=Math.max(error.peakBend[i],Math.abs(q)*180/Math.PI)
+        error.flexionError=Math.max(error.flexionError,Math.abs(q-expectedBends[i]))
+      })
+      const span=distance(rest[carpus],rest[ids[15]])
+      const centre=coord(carpus,0).map((x,i)=>x-span*coord(carpus,2)[i])
+      error.carpalMm=Math.max(error.carpalMm,1000*distance(centre,apply(0,at,1)))
       for(let n=0;n<2;n++) error.cupDegrees[n]=Math.max(error.cupDegrees[n],links[1063+2*side+n]*180/Math.PI)
       const fifth=table.sides[side].arch[1]
       const pad=parts.find(p=>p.n==='outer pad')[side?'w':'v']
@@ -52,6 +66,6 @@ export function registration({rest,poses}) {
     })
   }
   assert.ok(poses.length>=12)
-  for(const e of errors) assert.ok(e.sdfMm<.3 && e.outerPadMm<.3 && e.cupDegrees[0]>.2 && e.cupDegrees[1]>4 && e.wristMm<.001 && e.dorsalAxis<1e-5,JSON.stringify(e))
+  for(const e of errors) assert.ok(e.sdfMm<.3 && e.outerPadMm<.3 && e.cupDegrees[0]>.2 && e.cupDegrees[1]>4 && e.wristMm<.001 && e.carpalMm<.001 && e.peakBend.every(q=>q>1) && e.flexionError<1e-5 && e.dorsalAxis<1e-5,JSON.stringify(e))
   return errors
 }

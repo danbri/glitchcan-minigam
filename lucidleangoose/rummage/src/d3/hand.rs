@@ -6,24 +6,26 @@
 use super::{body::*, felt, math::*, world::*};
 /// One hand: hinge numbers and link numbers. f: index, middle, ring, little.
 #[derive(Clone, Copy, Debug)] pub struct Hand { pub turn: usize, pub bend: usize, pub side: usize, pub mcp: [usize; 4], pub spread: [usize; 4], pub pip: [usize; 4], pub dip: [usize; 4], pub cmc: [usize; 2], pub tmp: usize, pub tip: usize,
-    pub cup: [usize; 2], pub ray: [usize; 2],
+    pub carpus: usize, pub midcarpal: usize, pub cup: [usize; 2], pub ray: [usize; 2],
     pub fore: usize, pub palm: usize, pub prox: [usize; 4], pub mid: [usize; 4], pub end: [usize; 4], pub meta: usize, pub tprox: usize, pub tend: usize }
-/// The hinges and links of body 2 keep their numbers; additional hand axes start after the three neck hinges at 32 (hinges) and 17 (links).
+/// Parent axes precede children. The extra right wrist axis takes slot 10.
+/// The index MCP moves to 32 and its terminal joint to 77, preserving both
+/// arm roots, the leg and neck layout and the shared biceps route IDs.
 pub const HANDS: [Hand; 2] = [
-    Hand { turn: 7, bend: 8, side: 9, cup: [38, 43], ray: [50, 51],
-        mcp: [10, 11, 39, 44], spread: [32, 35, 40, 45], pip: [33, 36, 41, 46], dip: [34, 37, 42, 47],
+    Hand { turn: 7, bend: 8, carpus: 54, midcarpal: 9, side: 10, cup: [38, 43], ray: [50, 51],
+        mcp: [32, 11, 39, 44], spread: [33, 35, 40, 45], pip: [34, 36, 41, 46], dip: [77, 37, 42, 47],
         cmc: [12, 48], tmp: 49, tip: 50, fore: 3, palm: 4, prox: [17, 20, 23, 26],
         mid: [18, 21, 24, 27], end: [19, 22, 25, 28], meta: 29, tprox: 30, tend: 31 },
-    Hand { turn: 51, bend: 52, side: 53, cup: [62, 67], ray: [52, 53],
-        mcp: [54, 58, 63, 68], spread: [55, 59, 64, 69], pip: [56, 60, 65, 70], dip: [57, 61, 66, 71],
-        cmc: [72, 73], tmp: 74, tip: 75, fore: 32, palm: 33, prox: [34, 37, 40, 43],
+    Hand { turn: 51, bend: 52, carpus: 55, midcarpal: 53, side: 54, cup: [63, 68], ray: [52, 53],
+        mcp: [55, 59, 64, 69], spread: [56, 60, 65, 70], pip: [57, 61, 66, 71], dip: [58, 62, 67, 72],
+        cmc: [73, 74], tmp: 75, tip: 76, fore: 32, palm: 33, prox: [34, 37, 40, 43],
         mid: [35, 38, 41, 44], end: [36, 39, 42, 45], meta: 46, tprox: 47, tend: 48 }];
 // Estimated neutral return stiffness in Nm/rad. The fifth ray is more mobile.
 pub(super) const CUP_K: [f64; 2] = [0.65, 0.40];
 pub const DIGIT_DAMPING:[f64;4]=[0.018,0.010,0.009,0.004];
-impl Hand { /// All 23 hinges: turn, bend, side, then 4 for each finger (knuckle, spread, middle joint, end joint), then the thumb (2 at its base, knuckle, end joint).
+impl Hand { /// The original 23 readouts: turn, proximal bend, side, then 4 for each finger (knuckle, spread, middle joint, end joint), then the thumb (2 at its base, knuckle, end joint).
     pub const fn all(&self) -> [usize; 23] { let mut o = [0; 23]; o[0] = self.turn; o[1] = self.bend; o[2] = self.side; let mut f = 0; while f < 4 { o[3 + 4 * f] = self.mcp[f]; o[4 + 4 * f] = self.spread[f]; o[5 + 4 * f] = self.pip[f]; o[6 + 4 * f] = self.dip[f]; f += 1; } o[19] = self.cmc[0]; o[20] = self.cmc[1]; o[21] = self.tmp; o[22] = self.tip; o }
-    pub fn has(&self, j: usize) -> bool { self.cup.contains(&j) || self.all().contains(&j) }
+    pub fn has(&self, j: usize) -> bool { j == self.midcarpal || self.cup.contains(&j) || self.all().contains(&j) }
     /// The 15 segments with a sense of touch: near, middle and end of the index, middle, ring and little finger; ball, near and end of the thumb. Then the palm.
     pub fn segments(&self) -> [usize; 16] { let mut o = [0; 16]; for f in 0..4 { o[3 * f] = self.prox[f]; o[3 * f + 1] = self.mid[f]; o[3 * f + 2] = self.end[f]; } o[12] = self.meta; o[13] = self.tprox; o[14] = self.tend; o[15] = self.palm; o } }
 /// Both contact endpoints belong to the manipulating hand, not a prop.
@@ -47,7 +49,7 @@ const PHALANX_ROLL: f64 = 5.;
 /// Radius of each finger segment and of the thumb (m).
 pub const THICK: [[f64; 3]; 5] = [[0.0092, 0.0082, 0.0074], [0.0094, 0.0084, 0.0076], [0.0088, 0.0079, 0.0071], [0.0079, 0.0070, 0.0064], [0.0125, 0.0098, 0.0093]];
 /// Angles (deg) where the ligaments of a joint alone would hold it, in the order of `Hand::all`, and their stiffness (N m/rad). My choice; the muscles and gravity decide the rest.
-pub(super) const HOME: [f64; 23] = [0.0, -12.0, -3.0, 20.0, -2.0, 27.0, 10.0, 27.0, -1.0, 32.0, 11.0, 34.0, 1.0, 37.0, 12.0, 41.0, 3.0, 41.0, 13.0, 12.0, -12.0, 10.0, 12.0]; pub(super) fn soft(k: usize) -> f64 { match k { 0 => 0.15, 1 => 0.30, 2 => 0.60, 19 | 20 => 0.10, 21 => 0.05, 22 => 0.03, _ => [0.040, 0.060, 0.090, 0.030][(k - 3) % 4] } }
+pub(super) const HOME: [f64; 23] = [0.0, -6.0, -3.0, 20.0, -2.0, 27.0, 10.0, 27.0, -1.0, 32.0, 11.0, 34.0, 1.0, 37.0, 12.0, 41.0, 3.0, 41.0, 13.0, 12.0, -12.0, 10.0, 12.0]; pub(super) fn soft(k: usize) -> f64 { match k { 0 => 0.15, 1 => 0.60, 2 => 0.60, 19 | 20 => 0.10, 21 => 0.05, 22 => 0.03, _ => [0.040, 0.060, 0.090, 0.030][(k - 3) % 4] } }
 
 /// A usual relaxed posture (deg), the start of a simulation. The physics moves it from here.
 pub const EASY: [f64; 23] = [0.0, -12.0, -2.0, 30.0, 0.0, 32.0, 12.0, 35.0, 0.0, 36.0, 13.0, 39.0, 0.0, 38.0, 13.0, 43.0, 0.0, 36.0, 13.0, 12.0, -12.0, 10.0, 12.0];
@@ -69,7 +71,15 @@ fn digit(d: usize) -> ([(usize, f64); 9], usize) { let h = &HANDS[0]; let s = &v
     let (f, k) = if d == 0 { (0..1, 1.0) } else { (1..4, 1.0 / 3.0) }; let mut n = 0; for f in f { for (i, j) in [h.mcp[f], h.pip[f], h.dip[f]].into_iter().enumerate() { o[n] = (j, k * s[0][i]); n += 1; } } (o, n) }
 /// Is this link part of a digit that can press the core? 0: a finger, 1: the thumb.
 pub fn finger_or_thumb(b: usize) -> Option<usize> { if b == THUMB { return Some(1); } if b == FINGER || b == FINGER2 { return Some(0); } if !REAL { return None; } let h = &HANDS[0]; if [h.meta, h.tprox, h.tend].contains(&b) { Some(1) } else if h.prox.contains(&b) || h.mid.contains(&b) || h.end.contains(&b) { Some(0) } else { None } }
-fn two_of(q: &[f64; NJ], qd: &[f64; ND], j: usize) -> (f64, f64) { if !REAL || !(ARM + 5..HAND + 3).contains(&j) { return (q[j], qd[j + 6]); } if j < HAND { return (q[j] + view().2[j - ARM - 5].to_radians(), qd[j + 6]); } let (v, n) = digit(j - HAND); let mut o = (-view().1[j - HAND].to_radians(), 0.0); for (i, k) in &v[..n] { o.0 += k * q[*i]; o.1 += k * qd[*i + 6]; } o }
+fn two_of(q: &[f64; NJ], qd: &[f64; ND], j: usize) -> (f64, f64) { if !REAL || !(ARM + 5..HAND + 3).contains(&j) { return (q[j], qd[j + 6]); } if j < HAND {
+        // The reduced readout reports flexion across both rows, then
+        // deviation. Axis 9 now carries distal flexion in the solver.
+        let h = HANDS[0];
+        let (a,v) = if j == h.bend {
+            (q[h.bend]+q[h.midcarpal], qd[6+h.bend]+qd[6+h.midcarpal])
+        } else { (q[h.side], qd[6+h.side]) };
+        return (a + view().2[j - ARM - 5].to_radians(), v);
+    } let (v, n) = digit(j - HAND); let mut o = (-view().1[j - HAND].to_radians(), 0.0); for (i, k) in &v[..n] { o.0 += k * q[*i]; o.1 += k * qd[*i + 6]; } o }
 /// Joint angles with the wrist and the digits as the networks know them.
 pub fn seen(q: &[f64; NJ]) -> [f64; NJ] { let mut o = *q; if REAL { for j in ARM + 5..HAND + 3 { o[j] = two_of(q, &[0.0; ND], j).0; } } o }
 /// A palm frame, and the place where thumb and fingers meet, as the networks know them.
@@ -181,8 +191,22 @@ impl Tendon { /// How far the tendon has moved toward the muscle at these angles
             arms[0] = (j,r);
             return (e,1);
         }
+        // A long tendon spans both centres. Use total flexion for all
+        // polynomial terms, including bowing. Its derivative contributes
+        // the same arm to each centre (chain rule), with only one tension.
+        let h = HANDS[self.hand];
+        let mut angles = *q;
+        angles[h.bend] += angles[h.midcarpal];
+        let q = &angles;
         let mut e = 0.0; const Q0: f64 = 0.5235987755982988; for (n, (j, r, g)) in self.path.iter().enumerate() { let x = q[*j]; e += r * (x * (1.0 - g * Q0) + 0.5 * g * x * x); arms[n] = (*j, r * (1.0 + g * (x - Q0))); }
-        for (a, b, c) in &self.mix { e += c * q[*a] * q[*b]; for m in arms[..self.path.len()].iter_mut() { if m.0 == *a { m.1 += c * q[*b]; } if m.0 == *b { m.1 += c * q[*a]; } } } let (w, c) = self.bow; if c != 0.0 { let x = q[w]; e += c * x * x * x / 3.0; for m in arms[..self.path.len()].iter_mut() { if m.0 == w { m.1 += c * x * x; } } } (e, self.path.len()) } }
+        for (a, b, c) in &self.mix { e += c * q[*a] * q[*b]; for m in arms[..self.path.len()].iter_mut() { if m.0 == *a { m.1 += c * q[*b]; } if m.0 == *b { m.1 += c * q[*a]; } } } let (w, c) = self.bow; if c != 0.0 { let x = q[w]; e += c * x * x * x / 3.0; for m in arms[..self.path.len()].iter_mut() { if m.0 == w { m.1 += c * x * x; } } }
+        let n = self.path.len();
+        if let Some(i) = self.path.iter().position(|p| p.0 == h.bend) {
+            arms[n] = (h.midcarpal, arms[i].1);
+            (e,n+1)
+        } else { (e,n) }
+    }
+}
 
 /// State of the tendons in a simulation.
 #[derive(Clone, Default)] pub struct Pull { pub act: Vec<f64>, pub force: Vec<f64>, pub len: Vec<f64>, pub speed: Vec<f64>, pub tired: Vec<f64>, /// Do they get tired?
@@ -280,7 +304,7 @@ impl Sim {
             }
         }
         for t in &md.ties { if self.still && t.a >= HANDS[1].turn { continue; } let x = self.q[t.b] - t.share * self.q[t.a] - t.free; if x > 0.0 { let v = self.qd[t.b + 6] - t.share * self.qd[t.a + 6]; let c = t.k * (0.01 + DT); let f = t.k * x + c * v; tau[t.b + 6] -= f; tau[t.a + 6] += t.share * f; let mut a = [(0, 0.0); 8]; a[0] = (t.a + 6, -t.share); a[1] = (t.b + 6, 1.0); out.push((a, 2, c)); } }
-        for h in &HANDS[..if self.still { 1 } else { 2 }] { for (n, j) in h.all().into_iter().enumerate() { let c = md.soft * soft(n); tau[j + 6] -= c * (self.q[j] + DT * self.qd[j + 6] - HOME[n].to_radians()); kd[j + 6] += DT * c; } }
+        for h in &HANDS[..if self.still { 1 } else { 2 }] { for (n, j) in h.all().into_iter().enumerate().chain([(1,h.midcarpal)]) { let c = md.soft * soft(n); tau[j + 6] -= c * (self.q[j] + DT * self.qd[j + 6] - HOME[n].to_radians()); kd[j + 6] += DT * c; } }
         for h in &HANDS[..if self.still { 1 } else { 2 }] {
             for (j, stiffness) in h.cup.into_iter().zip(CUP_K) {
                 let c = md.soft * stiffness;
@@ -296,7 +320,7 @@ impl Sim {
             for (j, stiffness) in h.cup.into_iter().zip(CUP_K) {
                 e += 0.5 * md.soft * stiffness * self.q[j].powi(2);
             }
-            for (n, j) in h.all().into_iter().enumerate() { e += 0.5 * md.soft * soft(n) * (self.q[j] - HOME[n].to_radians()).powi(2); let (lo, hi) = super::human::range(md, &self.q, j); let x = if self.q[j] > 0.5 * (lo + hi) { self.q[j] - hi } else { lo - self.q[j] }; let w = md.tissue[1].min(0.2 * (hi - lo)); let m = md.tissue[0] * md.pairs[j].stop; if x > 0.0 { e += m * w / 3.0 + m * x + 0.5 * md.pairs[j].stop * x * x; } else if x > -w { let u = (x + w) / w; e += m * w * u * u * u / 3.0; } } }
+            for (n, j) in h.all().into_iter().enumerate().chain([(1,h.midcarpal)]) { e += 0.5 * md.soft * soft(n) * (self.q[j] - HOME[n].to_radians()).powi(2); let (lo, hi) = super::human::range(md, &self.q, j); let x = if self.q[j] > 0.5 * (lo + hi) { self.q[j] - hi } else { lo - self.q[j] }; let w = md.tissue[1].min(0.2 * (hi - lo)); let m = md.tissue[0] * md.pairs[j].stop; if x > 0.0 { e += m * w / 3.0 + m * x + 0.5 * md.pairs[j].stop * x * x; } else if x > -w { let u = (x + w) / w; e += m * w * u * u * u / 3.0; } } }
         for h in &HANDS {
             let (stretch, _) = web(md, h, &self.q);
             e += 0.5 * md.soft * (WEB_K * stretch.powi(2) + PLATE_K * self.q[h.tmp].min(0.).powi(2));
@@ -305,7 +329,7 @@ impl Sim {
     /// Torque that the joint pair of body 2 asks for (N m), without lag: the tendons have their own.
     pub(super) fn ask_pair(&mut self, j: usize, u: &[f64; NM]) -> f64 { let p = self.model.pairs[j]; let mut t = 0.0; for s in 0..2 { let m = 2 * j + s; self.act[m] = u[m]; t += p.peak[s] * self.case.strength * self.fl[m] * u[m] * self.arm[m] * if s == 0 { 1.0 } else { -1.0 }; } t }
     /// Put both hands in the usual relaxed posture.
-    pub fn easy_hands(&mut self) { for h in &HANDS { for (n, j) in h.all().into_iter().enumerate() { self.q[j] = EASY[n].to_radians(); } } }
+    pub fn easy_hands(&mut self) { for h in &HANDS { for (n, j) in h.all().into_iter().enumerate() { self.q[j] = EASY[n].to_radians(); } self.q[h.bend] *= 0.5; self.q[h.midcarpal] = self.q[h.bend]; } }
     /// Force on each of the 16 parts of a hand (`Hand::segments`): pad side, back, sideways: friction, and pressure on the side of a finger (N).
     pub fn touch_map(&self, hand: usize) -> [[f64; 3]; 16] { let seg = HANDS[hand].segments(); let s = if hand == 0 { 1.0 } else { -1.0 }; let mut o = [[0.0; 3]; 16]; let w = self.model.dim.mass / DT;
         for c in &self.contacts { for (b, sg) in [(c.a, 1.0), (c.b, -1.0)] { if let Some(k) = seg.iter().position(|x| *x == b).or_else(|| HANDS[hand].ray.contains(&b).then_some(15)) { let n = tmv(&self.kin.r[b], mul(c.n, sg)); let f = c.lam[0] * w; let z = n[2] * s; if z.abs() < 0.3 { o[k][2] += f; } else { o[k][(z < 0.0) as usize] += f; } o[k][2] += w * libm::sqrt(c.lam[1] * c.lam[1] + c.lam[2] * c.lam[2]); } } } o }
@@ -380,7 +404,7 @@ pub fn attach(md: &mut Model, length: f64, force: f64, load: f64) {
         if s == 0 { put(THUMB, h.palm, base, 0.004 * k, 0.006 * k, Some(t), md); put(h.meta, THUMB, [0.0; 3], b[0], r[0] * k, None, md); } else { put(h.meta, h.palm, base, b[0], r[0] * k, Some(t), md); }
         put(h.tprox, h.meta, [0.0, -b[0], 0.0], b[1], r[1] * k, Some(mirror(turn(&EYE, 1, rad(PHALANX_ROLL)))), md); put(h.tend, h.tprox, [0.0, -b[1], 0.0], b[2], r[2] * k, None, md); let zt = 12 * s;
         md.caps.push(Cap { body: h.meta, a: [0.0, -0.4 * b[0], 0.0], b: [0.0, -b[0], 0.0], r: r[0] * k, zone: 6 + zt }); md.caps.push(Cap { body: h.tprox, a: [0.0; 3], b: [0.0, -b[1], 0.0], r: r[1] * k, zone: 4 + zt }); md.caps.push(Cap { body: h.tend, a: [0.0; 3], b: [0.0, -b[2] + r[2] * k, 0.0], r: r[2] * k, zone: 5 + zt });
-        for (j, bd, ax, sn, name) in [(h.cmc[0], if s == 0 { THUMB } else { h.meta }, 0, sg, "thumb base across the palm"), (h.cmc[1], h.meta, 2, 1.0, "thumb base away from the palm"), (h.tmp, h.tprox, 0, sg, "thumb knuckle"), (h.tip, h.tend, 0, sg, "thumb end joint"), (h.turn, h.fore, 1, sg, "forearm pronation"), (h.bend, h.palm, 0, sg, "wrist flexion"), (h.side, h.palm, 2, 1.0, "wrist to thumb side")] { md.hinges[j] = Hinge { name, body: bd, axis: ax, sign: sn, skew: 0. }; }
+        for (j, bd, ax, sn, name) in [(h.cmc[0], if s == 0 { THUMB } else { h.meta }, 0, sg, "thumb base across the palm"), (h.cmc[1], h.meta, 2, 1.0, "thumb base away from the palm"), (h.tmp, h.tprox, 0, sg, "thumb knuckle"), (h.tip, h.tend, 0, sg, "thumb end joint"), (h.turn, h.fore, 1, sg, "forearm pronation"), (h.bend, h.carpus, 0, sg, "radiocarpal flexion"), (h.midcarpal, h.palm, 0, sg, "midcarpal flexion"), (h.side, h.palm, 2, 1.0, "wrist to thumb side")] { md.hinges[j] = Hinge { name, body: bd, axis: ax, sign: sn, skew: 0. }; }
         md.hinges[h.cmc[0]].skew = rad(CMC_SKEW);
         // Keep the old neutral contact envelope. The hypothenar pad
         // rides with V and receives its own load via the contact Jacobian.
@@ -417,13 +441,57 @@ pub fn attach(md: &mut Model, length: f64, force: f64, load: f64) {
             }
         }
         assert!(inertia.iter().all(|v| *v > 0.));
+        // Split the proximal carpal row from the palm. The distal row
+        // stays with the metacarpal bases. Keep the original capitate
+        // landmark and subtract the row's first and diagonal second moments.
+        let palm = &md.links[h.palm];
+        let span = 0.012 * k;
+        let proximal = [0.,span,0.];
+        let mass = 0.060 * total;
+        let row_com = [0.,0.5*span,0.];
+        let r2 = [0.042*k,span,0.016*k].map(|x| x*x);
+        let row_i = [0,1,2].map(|a| mass*(r2[(a+1)%3]+r2[(a+2)%3])/12.);
+        let row = Link { parent:h.fore, at:add(palm.at,proximal),
+            rest:add(palm.rest,proximal), m:mass, c:sub(row_com,proximal),
+            i:row_i, tilt:None };
+        let rest_c = mul(sub(mul(c,left),mul(row_com,mass)),1./(left-mass));
+        left -= mass;
+        for axis in 0..3 {
+            inertia[axis] -= row_i[axis];
+            for (offset,mass) in [(sub(row_com,c),mass),(sub(rest_c,c),left)] {
+                inertia[axis] -= mass*(dot(offset,offset)-offset[axis]*offset[axis]);
+            }
+            assert!(inertia[axis]>0.);
+        }
+        let c = rest_c;
+        md.links[h.carpus] = row;
+        md.links[h.palm].at = mul(proximal,-1.);
+        md.links[h.palm].parent = h.carpus;
         md.links[h.palm].m = left;
         md.links[h.palm].c = c;
         md.links[h.palm].i = inertia;
         // Ranges, stops and damping. The pair muscles of these hinges only carry a request (world.rs); the tendons do the work.
         for (n, j) in h.all().into_iter().enumerate() { let (lo, hi) = (rad(LIMIT[n].0), rad(LIMIT[n].1)); let (stop, damp, arm, peak) = match n { 0 => (135.0, 0.08, 0.010, 9.0), 1 => (165.0, 0.06, 0.014, 9.5), 2 => (150.0, 0.06, 0.018, 10.0), 19 | 20 => (40.0, 0.010, 0.012, 3.0), 21 => (30.0, 0.005, 0.010, 2.0), 22 => (15.0, 0.002, 0.007, 1.2), _ => [(36.0, 0.006, 0.010, 2.4), (18.0, 0.004, 0.006, 0.8), (20.0, 0.0028, 0.007, 1.6), (10.0, 0.0012, 0.004, 0.7)][(n - 3) % 4] };
             let keep = md.pairs[j]; let old = j < BJ; let e = &mut md.pairs[j]; e.lim = [lo, hi]; e.damp = damp * load * md.dim.time(); e.stop = stop * load; if !old { e.lo = lo; e.hi = hi; e.r0 = [arm * k; 2]; e.best = [lo + 0.45 * (hi - lo), lo + 0.55 * (hi - lo)]; e.peak = [peak * force / arm; 2]; } else { let _ = keep; } md.even[j] = 1.0 / (peak * force * k).powi(2); }
-        md.couple.extend((0..4).map(|f| (h.spread[f], h.mcp[f], 0.75))); if s == 1 { md.couple.push((h.side, h.bend, 0.5)); }
+        md.couple.extend((0..4).map(|f| (h.spread[f], h.mcp[f], 0.75)));
+        // Estimate the split of the previous whole-wrist envelope. The
+        // two neutral springs act in series. The reciprocal ties model
+        // passive intercarpal restraint with a small differential slack.
+        if s == 0 { md.couple.retain(|&(a,b,_)| (a,b)!=(ARM+6,ARM+5)); }
+        let mut p = md.pairs[h.bend];
+        // Two identical passive elements in series each need twice
+        // the damping and end-stop stiffness of the original wrist.
+        p.damp *= 2.;
+        p.stop *= 2.;
+        for (j,lo,hi) in [(h.bend,-35.,40.),(h.midcarpal,-30.,35.)] {
+            p.lo=rad(lo); p.hi=rad(hi); p.lim=[p.lo,p.hi];
+            md.pairs[j]=p;
+            md.even[j]=0.5/(9.5*force*k).powi(2);
+            md.couple.push((h.side,j,1. - 0.5f64.sqrt()));
+        }
+        for (a,b) in [(h.bend,h.midcarpal),(h.midcarpal,h.bend)] {
+            md.ties.push(Tie {a,b,share:1.,free:rad(5.),k:1.2*load});
+        }
         // Reduced intermetacarpal restraint. The mobile rays share
         // tension only after a differential excursion. Both directions
         // use the same slack and stiffness, with zero common-mode work.
@@ -550,6 +618,54 @@ mod first_web {
             }
             let [x,y,z] = delta[0];
             assert!(len(sub(delta[1],[x,y,-z])) < 1e-10);
+        }
+    }
+
+    #[test]
+    fn both_wrist_centres_share_excursion_but_carry_separate_mass() {
+        for person in &super::super::people::CAST {
+            let mut s = crate::d3::step::standing(super::super::people::person(person).into(),1.);
+            for h in HANDS {
+                let row = h.carpus;
+                assert_eq!(s.model.links[row].parent,h.fore);
+                assert_eq!(s.model.links[h.palm].parent,row);
+                s.q.fill(0.);
+                s.qd.fill(0.);
+                // Equal, opposite rates leave the hand orientation fixed.
+                // Its origin must still translate about the proximal pivot.
+                s.qd[6+h.bend]=2.;
+                s.qd[6+h.midcarpal]=-2.;
+                s.kin();
+                assert!(len(s.kin.vel[h.palm].w)<1e-12);
+                let ledger = s.mass_motion();
+                assert!(ledger[row][0]>0. && ledger[row][22]>0. && ledger[row][23]>0.);
+                let span=len(sub(s.kin.p[h.palm],s.kin.p[row]));
+                let speed=len([ledger[h.palm][4],ledger[h.palm][5],ledger[h.palm][6]]);
+                assert!((speed-2.*span*s.model.dim.len/s.model.dim.time()).abs()<1e-9);
+                let mut crossing=0;
+                for t in &s.model.tendons {
+                    if !t.path.iter().any(|p| p.0==h.bend) { continue; }
+                    crossing+=1;
+                    for theta in [-0.35,0.,0.45] {
+                        let mut q=[0.;NJ];
+                        q[h.bend]=theta;
+                        q[h.midcarpal]=theta*0.7;
+                        let mut arms=[(0,0.);8];
+                        let (e,n)=t.at(&q,&mut arms);
+                        for j in [h.bend,h.midcarpal] {
+                            let r=arms[..n].iter().find(|a|a.0==j).unwrap().1;
+                            let mut next=q;
+                            next[j]+=1e-6;
+                            let de=t.at(&next,&mut [(0,0.);8]).0-e;
+                            assert!((de/1e-6-r).abs()<2e-8,"{} {}",t.name,j);
+                        }
+                        q[h.bend]+=0.1;
+                        q[h.midcarpal]-=0.1;
+                        assert!((t.at(&q,&mut arms).0-e).abs()<1e-12);
+                    }
+                }
+                assert!(crossing>=16);
+            }
         }
     }
 
