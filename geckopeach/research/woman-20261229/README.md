@@ -155,6 +155,12 @@ What did not change: how the mouth moves and how loud each part is. This is his.
 - The other persons: 180 sha256 sums equal against bfc053aa0 (present, lower, higher, and the woman of the identity record as an object; `scripts/same.mjs`).
 - Work for 1 s of sound: audio thread 223 ms (present 243, before this work 252; the differences are noise of the machine), networks 142 ms.
 
+**Checks (M, headless Chromium):** all passed: `new-voice-page-check` for `new-voice-people` (now also: her file, a slow network, a 404) and `new-voice-live`, `home-check`, `lab-check`, `compact-check`.
+`a11y-check` of `snapshots/new-voice-people/`: axe and 15 checks pass, **2 fail**. The same 2 fail on the page before this work: the round buttons are 24 px (their labels, which also take the press, are 48 px high), and the check does not know that Tab stops one time in a group of round buttons. I did not change this.
+Not tested: Safari, an iPhone, a screen reader, a person's ear.
+
+**Branch:** all of this is on `wip/geckospeach-woman`, not on `master`.
+
 ## 10. Plan: the full training of the woman (nothing started; the owner must first hear `melody` and `vowels`)
 **Teacher.** Kokoro-82M, weights Apache 2.0. Grades of its author (VOICES.md, R):
 
