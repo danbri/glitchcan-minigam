@@ -1,6 +1,6 @@
 // The swing of soft tissue (swing.js) in a compute shader, and from the points of the skin of the volume to any other points that are tied to them. Nothing comes back to the processor.
 // Check against the reference: scripts/swing-gpu-check.mjs. Record: docs/people-body/body-sdf.md, "The swing of the soft body".
-import { ROUNDS, stepsOf, TENSION, LINEAR_RANGE } from './swing.js'
+import { ROUNDS, stepsOf, TENSION, LINEAR_RANGE, surfaceScale } from './swing.js'
 
 // Transpose muscle-major contributions once per rest design. Each invocation
 // owns one diagonal/edge entry, including all groups that share that entry.
@@ -51,7 +51,7 @@ struct Term { group:u32, delta:f32 }
 
 const LANES = 12, STRIDE = 256 // state: u, v, base, went, kick, right side, two guesses, world and body positions and velocities
 export const swingWGSL = /* wgsl */ `
-struct Step{ h:f32, big:f32, stiff:f32, gain:f32, w:f32, turn:u32, sub:f32, time:f32, first:u32, size:f32, reserved:f32, most:f32, n:u32, skin:u32, pad:vec2u }
+struct Step{ h:f32, big:f32, stiff:f32, gain:f32, w:f32, turn:u32, sub:f32, time:f32, first:u32, size:f32, restScale:f32, most:f32, n:u32, skin:u32, pad:vec2u }
 struct Node{ rest:vec3f, mass:f32, share:vec4f, bone:vec4u, reserved:f32, deep:f32, start:u32, end:u32 }
 @group(0) @binding(7) var<storage,read> stiffness:array<f32>;
 @group(0) @binding(0) var<uniform> S:Step;
@@ -75,15 +75,16 @@ fn at(lane:u32,i:u32)->u32{ return lane*S.n+i; }
  // extension, with opposite signs. This persists even when velocity is zero.
  let base=state[at(BASE,i)].xyz;
  for(var j=q.start;j<q.end;j++){
-   let e=edge[j];let k=stiffness[S.n+j];
+   let e=edge[j]&0x7fffffffu;let k=stiffness[S.n+j];
    s+=k*(state[at(U,e)].xyz+.25*S.h*state[at(V,e)].xyz);
    let edgeNow=state[at(BASE,e)].xyz-base;
-   let ratio=distance(q.rest,node[e].rest)/max(length(edgeNow),1e-8);
+   let rest=select(1.,S.restScale,(edge[j]&0x80000000u)!=0u);
+   let ratio=rest*distance(q.rest,node[e].rest)/max(length(edgeNow),1e-8);
    s+=min(k,0.)*${TENSION}*clamp(1.-ratio,0.,${LINEAR_RANGE}*ratio)*edgeNow;
  }
  let x=v+state[at(KICK,i)].xyz; state[at(RIGHT,i)]=vec4f(q.mass*x-S.h*s,0.); state[at(GUESS,i)]=vec4f(x,0.); state[at(GUESS+1u,i)]=vec4f(x,0.); }
 @compute @workgroup_size(64) fn round(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=S.n){ return; } let q=node[i]; let from_=GUESS+S.turn; let to=at(GUESS+1u-S.turn,i); let d=S.big*q.mass+S.stiff*stiffness[i]; let x=state[at(from_,i)].xyz; var s=vec3f(0.);
- for(var j=q.start;j<q.end;j++){ let e=edge[j]; s+=stiffness[S.n+j]*state[at(from_,e)].xyz; }
+ for(var j=q.start;j<q.end;j++){ let e=edge[j]&0x7fffffffu; s+=stiffness[S.n+j]*state[at(from_,e)].xyz; }
  let y=state[to].xyz; state[to]=vec4f(y+S.w*(x+S.gain*((state[at(RIGHT,i)].xyz-S.stiff*s)/d-x)-y),0.); }
 @compute @workgroup_size(64) fn finish(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=S.n){ return; } let x=state[at(GUESS,i)].xyz; let v=state[at(V,i)].xyz; var u=state[at(U,i)].xyz+.5*S.h*(v+x); let good=dot(u,u)<1.&&dot(x,x)<1e4; // also false for a number that is none
  state[at(U,i)]=vec4f(select(vec3f(0.),u,good),0.); state[at(V,i)]=vec4f(select(vec3f(0.),x,good),0.); }
@@ -138,16 +139,20 @@ export async function createSwingGpu(device, tables, skin, recruitment = null, s
     span = t.span; const f = new Float32Array(16 * N), u = new Uint32Array(f.buffer)
     for (let i = 0; i < N; i++) { const j = t.node[i], o = 16 * i; for (let c = 0; c < 3; c++) f[o + c] = t.place[3 * j + c]; f[o + 3] = t.mass[i]; for (let k = 0; k < 4; k++) { f[o + 4 + k] = t.share[4 * j + k]; u[o + 8 + k] = t.index[t.bone[4 * j + k]] } f[o + 13] = t.deep[j] * t.stretch[j]; u[o + 14] = t.start[i]; u[o + 15] = t.start[i + 1] }
     put(rows, data.rows); put(terms, data.terms)
-    put(nodes, f); put(edges, t.to)
+    // The boundary bit travels with each neighbour, using the existing
+    // storage binding. Both the force and solve passes mask the index.
+    put(nodes, f); put(edges, t.to.map((id,j)=>id | (t.shell[j]<<31)))
   }
   fill(tables, packed)
   const V = GPUShaderStage.COMPUTE, layout = device.createBindGroupLayout({ entries: ['uniform', 'read-only-storage', 'read-only-storage', 'storage', 'read-only-storage', 'read-only-storage', 'storage', 'read-only-storage'].map((type, binding) => ({ binding, visibility: V, buffer: { type, hasDynamicOffset: !binding } })) }), pipelineLayout = device.createPipelineLayout({ bindGroupLayouts: [layout] }), module = device.createShaderModule({ label: 'Swing', code: swingWGSL }), pipe = {}
   await Promise.all(['begin', 'right', 'round', 'finish', 'motion', 'show'].map(async (entryPoint) => { pipe[entryPoint] = await device.createComputePipelineAsync({ label: 'Swing · ' + entryPoint, layout: pipelineLayout, compute: { module, entryPoint } }) }))
   const spread = await device.createComputePipelineAsync({ label: 'Swing · spread', layout: 'auto', compute: { module: device.createShaderModule({ code: spreadWGSL }), entryPoint: 'spread' } })
   const group = device.createBindGroup({ layout, entries: [{ buffer: steps, size: 64 }, nodes, edges, state, bones, points, way, stiffness].map((b, binding) => ({ binding, resource: b.size === 64 && b.buffer ? b : { buffer: b } })) }), words = new ArrayBuffer(STRIDE * most), ties = [], copies = []; let fresh = true
+  let restScale=1
   const encode = (work) => { const cmd = device.createCommandEncoder({ label: 'Swing' }); if (work) { const pass = cmd.beginComputePass({ label: 'Swing' }); work(pass); pass.end() } if (ties.length) { const pass = cmd.beginComputePass({ label: 'Swing · spread' }); pass.setPipeline(spread); for (const t of ties) { pass.setBindGroup(0, t.group); pass.dispatchWorkgroups(Math.ceil(t.count / 64)) } pass.end() } for (const c of copies) cmd.copyBufferToBuffer(way, 0, c.buffer, c.offset, 16 * skin.length); device.queue.submit([cmd.finish()]) }
   return {
     way, fill, again: () => encode(null),
+    setSurfaceScale(value) { restScale=surfaceScale(value) },
     /** node (4 x uint16) and share (4 x unorm8) of points: their swing, in mm at the size of the rest pose, goes to the buffer `to` (vec4f each) after each step. -> take it away again */
     tie({ node, share }, to) { const count = share.length / 4, d = new Uint32Array(4 * count), a = new Uint32Array(node.buffer, node.byteOffset, 2 * count), b = new Uint32Array(share.buffer, share.byteOffset, count); for (let i = 0; i < count; i++) d.set([a[2 * i], a[2 * i + 1], b[i], 0], 4 * i); const from = put(buffer('ties', d.byteLength, U.STORAGE), d), t = { count, group: device.createBindGroup({ layout: spread.getBindGroupLayout(0), entries: [way, from, to].map((b, binding) => ({ binding, resource: { buffer: b } })) }) }; ties.push(t); return () => { ties.splice(ties.indexOf(t), 1); from.destroy() } },
     /** The swing of all points of the skin also to this buffer, at this place, after each step. */
@@ -161,7 +166,7 @@ export async function createSwingGpu(device, tables, skin, recruitment = null, s
       if (!recruitment) put(active, work ?? restWork)
       // Limit the elastic integration horizon during a stall, but use
       // actual elapsed simulation time for velocities and impulses.
-      const s = stepsOf(Math.min(.05, time || 1 / 60), tables.values, span), f = new Float32Array(words), u = new Uint32Array(words), one = (k, w, turn, begin) => { const o = (STRIDE / 4) * k; f.set([s.h, s.big, s.stiff, s.gain, w], o); u[o + 5] = turn; f[o + 6] = s.sub; f[o + 7] = time; u[o + 8] = begin; f[o + 9] = size; f[o + 11] = tables.values.most; u[o + 12] = N; u[o + 13] = skin.length }
+      const s = stepsOf(Math.min(.05, time || 1 / 60), tables.values, span), f = new Float32Array(words), u = new Uint32Array(words), one = (k, w, turn, begin) => { const o = (STRIDE / 4) * k; f.set([s.h, s.big, s.stiff, s.gain, w], o); u[o + 5] = turn; f[o + 6] = s.sub; f[o + 7] = time; u[o + 8] = begin; f[o + 9] = size; f[o + 10] = restScale; f[o + 11] = tables.values.most; u[o + 12] = N; u[o + 13] = skin.length }
       one(0, 0, 0, +first); s.w.forEach((w, k) => one(1 + k, w, k & 1, 0)); device.queue.writeBuffer(steps, 0, words, 0, STRIDE * (1 + ROUNDS))
       encode((pass) => {
         pass.setPipeline(assemble)

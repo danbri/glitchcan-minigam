@@ -97,3 +97,42 @@ test('a held separation pulls tissue without accelerating it, rigid yaw and tran
   M[12+7]+=.025 // synthetic separation between the chest attachment and pelvis
   assert.ok(hold()>.0001)
 })
+
+test('pre-tension shortens only surface links and recoils without resizing the rest body', {skip}, async()=>{
+  const file=await open('ana-tissue.bin'), body=createSwing(file)
+  const {node}=skinOf(file)
+  const {mass,place,node:free,to,start,shell}=body.tables
+  const rest=place.slice(), original=mass.slice(), M=pose(0)
+  const edges=new Set(), n=file.a.node.length/3
+  for(let t=0;t<file.a.skin.length;t+=3)for(let k=0;k<3;k++){
+    const a=file.a.skin[t+k],b=file.a.skin[t+(k+1)%3]
+    edges.add(a*n+b);edges.add(b*n+a)
+  }
+  for(let i=0;i<free.length;i++)for(let j=start[i];j<start[i+1];j++){
+    assert.equal(shell[j],+edges.has(free[i]*n+free[to[j]]))
+  }
+  function measure(){
+    let length=0,originalLength=0,peak=0
+    for(const j of node)peak=Math.max(peak,1000*Math.hypot(...body.way.subarray(3*j,3*j+3)))
+    for(const edge of edges){
+      const a=3*Math.floor(edge/n),b=3*(edge%n)
+      const d=[0,1,2].map(k=>place[b+k]-place[a+k])
+      originalLength+=Math.hypot(...d)
+      length+=Math.hypot(...d.map((x,k)=>x+body.way[b+k]-body.way[a+k]))
+    }
+    return {shortening:100*(1-length/originalLength),peak}
+  }
+  assert.throws(()=>body.setSurfaceScale(.9),RangeError)
+  assert.throws(()=>body.setSurfaceScale(NaN),RangeError)
+  body.follow(0,M,true)
+  body.setSurfaceScale(.95)
+  for(let t=0;t<36;t++)body.follow(1/60,M)
+  const taut=measure()
+  body.setSurfaceScale(1)
+  for(let t=0;t<36;t++)body.follow(1/60,M)
+  const released=measure()
+  assert.ok(taut.shortening>0 && taut.peak<10,JSON.stringify(taut))
+  assert.ok(released.peak<taut.peak*.1,JSON.stringify({taut,released}))
+  assert.deepEqual(mass,original)
+  assert.deepEqual(place,rest)
+})

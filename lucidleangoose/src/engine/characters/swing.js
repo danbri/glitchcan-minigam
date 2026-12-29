@@ -11,6 +11,12 @@ export const SWING = Object.freeze({ bone: 40000, muscle: 4400, contracted: 1000
 // the tissue. The remainder slides with the underlay. Limit the source
 // to small strain near a joint. These are estimates, not fitted material data.
 export const TENSION = .35, LINEAR_RANGE = .20
+// Rest length of the exterior tensile component only. The SDF, bone
+// bindings, tetrahedral masses and shear stiffness remain unchanged.
+export function surfaceScale(value) {
+  if(!Number.isFinite(value) || value<.95 || value>1)throw RangeError('Surface rest scale must be between 0.95 and 1')
+  return value
+}
 /** Steps in a second, most steps for one picture, and rounds of a step (even). The rounds need no sum over all nodes, which a shader does badly: Chebyshev's iteration between the least and the greatest eigenvalue. */
 export const STEPS = 120, MOST = 6, ROUNDS = 12
 const EDGE = [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]]
@@ -36,6 +42,14 @@ export function swingTables(file, values = SWING) {
     EDGE.forEach(([k, l], j) => { face[6 * t + j] = vol * dot(g[k], g[l]); const x = free[q[k]], y = free[q[l]]; if (x >= 0 && y >= 0) { near[x].add(y); near[y].add(x) } })
   }
   const start = new Uint32Array(N + 1); near.forEach((s, i) => { start[i + 1] = start[i] + s.size }); const to = new Uint32Array(start[N]), K = new Float64Array(start[N]), own = new Float64Array(N), at = near.map((s, i) => new Map([...s].sort((x, y) => x - y).map((j, k) => { to[start[i] + k] = j; return [j, start[i] + k] })))
+  // Mark actual boundary edges in both directions. A chord between
+  // two exterior vertices can run inside the volume and must stay free.
+  const shell = new Uint8Array(to.length)
+  for(let f=0;f<(a.skin?.length??0);f+=3)for(let k=0;k<3;k++){
+    const i=free[a.skin[f+k]], j=free[a.skin[f+(k+1)%3]]
+    if(i<0 || j<0)continue
+    shell[at[i].get(j)]=shell[at[j].get(i)]=1
+  }
   const slot = new Int32Array(12 * tets).fill(-1); for (let t = 0; t < tets; t++) EDGE.forEach(([k, l], j) => { const x = free[T[4 * t + k]], y = free[T[4 * t + l]]; if (x >= 0 && y >= 0) { slot[12 * t + 2 * j] = at[x].get(y); slot[12 * t + 2 * j + 1] = at[y].get(x) } })
   const deep = new Float32Array(n), bones = []; for (let i = 0; i < n; i++) if (free[i] < 0) bones.push(P[3 * i], P[3 * i + 1], P[3 * i + 2])
   for (const i of node) { let d = 1; for (let k = 0; k < bones.length; k += 3) d = Math.min(d, (P[3 * i] - bones[k]) ** 2 + (P[3 * i + 1] - bones[k + 1]) ** 2 + (P[3 * i + 2] - bones[k + 2]) ** 2); deep[i] = Math.sqrt(d) }
@@ -81,7 +95,7 @@ export function swingTables(file, values = SWING) {
     const active = bounds(1), passive = bounds(0)
     return [Math.min(active[0], passive[0]), Math.max(active[1], passive[1]), passive[2]]
   }
-  return { nodes: n, N, node, free, index, mass, own, start, to, K, rest, changes, deep, stretch, values, place: P, bone: a.bone, share: a.share, span: rebuild(), deeper(by) { stretch.set(by); this.span = rebuild() } }
+  return { nodes: n, N, node, free, index, mass, own, start, to, shell, K, rest, changes, deep, stretch, values, place: P, bone: a.bone, share: a.share, span: rebuild(), deeper(by) { stretch.set(by); this.span = rebuild() } }
 }
 
 /** Shared CPU/GPU assembly. Only muscle shear depends on the current work.
@@ -102,6 +116,7 @@ export function createSwing(file, values = SWING) {
   const coefficients = new Float64Array(T.rest.length)
   /** out = a mass x + b K x */
   function times(a, b, x, out) { for (let i = 0; i < N; i++) for (let c = 0; c < 3; c++) { let s = (b * own[i] + a * mass[i]) * x[3 * i + c]; for (let j = start[i]; j < start[i + 1]; j++) s += b * K[j] * x[3 * to[j] + c]; out[3 * i + c] = s } }
+  let restScale=1
   const pull = list()
   // Edge length is invariant under any common rigid motion. Drive only
   // tensile links, leaving the full implicit stiffness operator intact.
@@ -115,8 +130,9 @@ export function createSwing(file, values = SWING) {
       const dx=base[v]-base[u], dy=base[v+1]-base[u+1], dz=base[v+2]-base[u+2]
       const l2=dx*dx+dy*dy+dz*dz
       const r2=(p[b]-p[a])**2+(p[b+1]-p[a+1])**2+(p[b+2]-p[a+2])**2
-      if(l2<=r2)continue
-      const r=Math.sqrt(r2/l2)
+      const scale=T.shell[j]?restScale:1
+      if(l2<=r2*scale*scale)continue
+      const r=scale*Math.sqrt(r2/l2)
       const gain=-K[j]*(T.values.tension ?? TENSION)*Math.min(1-r,LINEAR_RANGE*r)
       for(let c=0;c<3;c++){
         const f=gain*(base[v+c]-base[u+c])
@@ -134,6 +150,7 @@ export function createSwing(file, values = SWING) {
   const calm = () => { u.fill(0); v.fill(0); way.fill(0); fresh = true }
   return {
     nodes: T.nodes, deep, calm, tables: T,
+    setSurfaceScale(value) { restScale=surfaceScale(value) },
     /** How far each node swings from its place, m, at the size of the rest pose. */
     way,
     /** Another body: how many times deeper its soft tissue is at each node, 1 for the body of the file. */

@@ -50,6 +50,8 @@ const toggle=(id,txt,value)=>`<label class="toggle">${txt}<input type="checkbox"
 export function range(k,name,value,min,max,step,unit=''){
   return `<label class="range"><span>${name}<output>${value}${unit}</output></span><input type="range" data-key="${k}" data-unit="${unit}" min="${min}" max="${max}" step="${step}" value="${value}" style="--fill:${100*(value-min)/(max-min)}%"></label>`
 }
+const tensionControl=s=>range('tighten','Surface shortening',s.tighten,0,5,1,'%')+
+  hint('Shortens the resting lengths of outer tissue edges. Play or step to let the surface settle. Set to 0% to release.')
 function choices(k,values,v,cls='seg'){
   return `<div class="${cls}">${Object.entries(values).map(([id,label])=>`<button data-action="${k}" data-val="${id}" aria-pressed="${String(v)===id}">${label}</button>`).join('')}</div>`
 }
@@ -111,7 +113,7 @@ export function panel(s) {
       (s.support?hint('Mint rings show pressure under each foot. The amber cross estimates where support is needed. The violet diamond marks the planned ankle landing. Use Feet to look down.'):'')+
       toggle('recovery','Try to get up',s.recovery)
   }
-  if(s.tab==='Body') body=toggle('elastic','Thigh inertia · experimental',s.elastic)+
+  if(s.tab==='Body') body=tensionControl(s)+toggle('elastic','Thigh inertia · experimental',s.elastic)+
     (s.elastic?'<div class="thighs"><span>Right <output id="thigh-0">0.0 mm</output></span><span>Left <output id="thigh-1">0.0 mm</output></span></div>'+
       hint('Movement relative to each femur. Positive values point forward. Try a push or a dance.'):'')+
     hint('Changing this setting restarts the trial. Tissue can move and pull back on each femur.')+'<hr>'+
@@ -132,7 +134,7 @@ export function panel(s) {
     (s.room.objects[s.room.selected]?.fixed?'':btn('kick','ArrowUpRight','Launch selected sphere','Launch selected','wide'))+
     btn('clear','Trash2','Clear objects','Clear objects','wide'):'')+hint('Spheres collide with the ground and one another. Body contact is still in development.')
   if(s.tab==='Anatomy') body=section('Whole-body view')+choices('layer',Object.fromEntries(views.map(name=>[name,name])),s.layer,'presets')+
-    (s.layer==='Tets'?hint('Outer faces of the tissue tetrahedra. Blue is near rest, mint is stretch, amber is compression. Colour saturates at 20% edge strain.'):'')+
+    (s.layer==='Tets'?hint('Outer faces of the tissue tetrahedra. Blue is near rest, mint is stretch, amber is compression. Colour saturates at 20% edge strain.')+tensionControl(s):'')+
     btn('inspect','Layers3',s.explode?'Reassemble':'Explode parts',s.explode?'Reassemble':'Explode parts','primary')+hint(s.explode && ['Face','Assembly'].includes(s.assembly)?'Face shows the head’s SDF shapes. Amber pieces carve away material. Drag Separation to trace each arc.':s.explode?'Drag Separation to trace the curves. Orbit with one finger.':'See how the bones, muscles and organs fit together in this pose.')+
     (!s.explode?'<hr>'+section('Compositor')+Object.entries(s.levels).map(([k,v])=>range('layer-'+k,k[0].toUpperCase()+k.slice(1),v,0,100,1,'%')).join('')+btn('restore','RotateCcw','Restore preset','Restore preset','wide'):'')
   return `<div class="title">${titles[s.tab]}${btn('menu','X','Hide panel')}</div><div class="body">${body}</div>`

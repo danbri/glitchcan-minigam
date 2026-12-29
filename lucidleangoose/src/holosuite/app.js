@@ -18,6 +18,7 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let travel=0, prior=null
 const state={
   room, support:room.support, elastic:inertia, tab:study?'Body':!preview && layer==='Dressed'?'Motion':'Anatomy', group:'Study', move:'balance', impulse:18, direction:'front', hand:'0',
+  tighten:Math.min(5,Math.max(0,Math.round(Number(query.get('tighten'))||0))),
   recovery:true, strength:100, boot:'0', limp:false, wear:'studio',
   floor:'0', wind:0, bearing:0, water:0, grid:true, hilly:false, fixed:'0', mass:6,
   layer, levels:{}, explode:false, mood:'', moods:{}, spread:0, assembly:Object.hasOwn(assemblies,preview)?preview:'Assembly',
@@ -103,6 +104,8 @@ function updateURL() {
   const url=new URL(location.href)
   if(state.move==='balance')url.searchParams.delete('move')
   else url.searchParams.set('move',state.move)
+  if(state.tighten)url.searchParams.set('tighten',state.tighten)
+  else url.searchParams.delete('tighten')
   if(state.support)url.searchParams.set('support','1')
   else url.searchParams.delete('support')
   if(state.elastic)url.searchParams.set('inertia','1')
@@ -208,7 +211,8 @@ async function click(action,v) {
       await studio.ana.dress(v==='linen'?{shirt:'linen',trousers:'jeans',shoes:'boots'}:{shirt:'navy',trousers:'brown',shoes:'black'})
       break
     case 'defaults':
-      Object.assign(state,{elastic:false,boot:'0',strength:100,recovery:true,limp:false,wear:'studio'})
+      Object.assign(state,{tighten:0,elastic:false,boot:'0',strength:100,recovery:true,limp:false,wear:'studio'})
+      studio.ana.layers.soft.gpu.setSurfaceScale(1)
       studio.setting('elastic',false);updateURL()
       studio.setting('strength',1);studio.setting('limp',false);studio.setting('recovery',true);studio.setting('boot','0')
       resetData();await click('wear','studio');break
@@ -293,6 +297,10 @@ function update(el) {
       resetData()
       updateURL()
       refresh()
+    })
+    if(k==='tighten')queue(()=>{
+      studio.ana.layers.soft.gpu.setSurfaceScale(1-state.tighten/100)
+      updateURL()
     })
     if(k==='support'){
       room.support=v
@@ -459,6 +467,7 @@ async function frame(now) {
 preset();refresh();playback(false)
 openStudio(canvas,room,title,fail).then(async result=>{
   studio=result
+  studio.ana.layers.soft.gpu.setSurfaceScale(1-state.tighten/100)
   if(state.elastic)studio.setting('elastic',true)
   if(Object.hasOwn(allMoves,motion)){await move(motion);playback(false)}
   if(room.support)home('feet')

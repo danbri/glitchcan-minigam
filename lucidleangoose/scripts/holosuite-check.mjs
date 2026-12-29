@@ -92,7 +92,7 @@ try{
       }
     })
   }
-  await page.goto('https://suite.test/holosuite.html'+(support?'?support=1':face?'?explode=Face':tets?'?layer=tets&move=star':inertia?'?inertia=1':parts?'?explode=1':skin?'?layer=skin':tissue?'?layer=muscles':''),{waitUntil:'domcontentloaded'})
+  await page.goto('https://suite.test/holosuite.html'+(support?'?support=1':face?'?explode=Face':tets?'?layer=tets&move=star&tighten=3':inertia?'?inertia=1':parts?'?explode=1':skin?'?layer=skin':tissue?'?layer=muscles':''),{waitUntil:'domcontentloaded'})
   const shot=async n=>{await page.screenshot({path:out+'/'+n+'.png'});console.log(n)}
   const click=async (id,v)=>page.click('[data-action="'+id+'"]'+(v?'[data-val="'+v+'"]':''))
   const tick=()=>page.locator('#tick').textContent().then(parseFloat)
@@ -159,6 +159,16 @@ try{
     }else{
       await step()
       await shot('tets-step')
+      await click('tab','Anatomy')
+      const tighten=page.locator('[data-key=tighten]')
+      assert.equal(await tighten.inputValue(),'3')
+      await tighten.fill('5')
+      await page.waitForFunction(()=>location.search.includes('tighten=5'))
+      await step()
+      await shot('tets-tight')
+      await tighten.fill('0')
+      await page.waitForFunction(()=>!location.search.includes('tighten='))
+      await step()
     }
     assert.deepEqual(errors,[])
   }else if(inertia)await checkInertia()
