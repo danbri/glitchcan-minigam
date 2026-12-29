@@ -1,0 +1,150 @@
+diff --git a/geckopeach/ci/sound.sh b/geckopeach/ci/sound.sh
+index 6f458ec..01b20b7 100755
+--- a/geckopeach/ci/sound.sh
++++ b/geckopeach/ci/sound.sh
+@@ -1,6 +1,6 @@
+ #!/bin/bash
+ # One leg of the training of the SOUND of man 3 on a runner (contract: README.md of this folder; record: sound/README.md).
+-#   sound.sh <out> <state> <minutes> <arm> <seed>      arms: control | disc | discx | band | period | hear (sound/train.py). proof = the test of restart and data
++#   sound.sh <out> <state> <minutes> <arm> <seed>      arms: control | disc | discx | band | period | hear | folds | foldsp (sound/train.py). proof = the test of restart and data
+ set -euo pipefail
+ out=$(realpath -m "$1"); state=$(realpath -m "$2"); minutes=$3; arm=$4; seed=$5
+ here=$(cd "$(dirname "$0")" && pwd); G=$here/..; N=$G/research/natural-20261222; W=/home/user/wt-diff-dl; t0=$(date +%s)
+diff --git a/geckopeach/ci/sound/folds-test.py b/geckopeach/ci/sound/folds-test.py
+new file mode 100644
+index 0000000..a182cc4
+--- /dev/null
++++ b/geckopeach/ci/sound/folds-test.py
+@@ -0,0 +1,29 @@
++"""Short test of the arm folds (r3net/net3.py corner, beats, withcorner).   python3 folds-test.py [steps, 30] [path of src/folds.js]      stops with an error if a check fails
++Needs bdl of the data of data.py. 1. the pulse is that of the browser. 2. without `co` the engine is that of before. 3. on 3 fixed crops of one speaker the spectral loss falls, all is finite, and the three new constants move."""
++import json, os, pickle, subprocess, sys, tempfile, time
++H = os.path.dirname(os.path.abspath(__file__)); R = H + '/../../research/natural-20261222'; sys.path[:0] = [R + '/signal', R + '/speakers']
++from mnet import *
++from mdata import mdata
++import optax
++N = int(sys.argv[1]) if len(sys.argv) > 1 else 30; JS = os.path.abspath(sys.argv[2] if len(sys.argv) > 2 else H + '/../../src/folds.js')
++q = pickle.load(open(R + '/g4four/nets/h1t.pkl', 'rb')); spk = q['spk']; Q0 = jax.tree.map(jnp.asarray, q['SH']); D, tr, va, te = mdata(['bdl']); hz = 1 / np.median(np.concatenate([np.diff(D[i]['gci'])[D[i]['vo'][:-1] > 0] for i in tr['bdl']])); Q1 = {**Q0, 'g': withcorner(Q0['g'], [hz] * len(spk))}
++assert 'co' not in Q0['g'] and np.isfinite(np.asarray(Q1['g']['co'])).all(); print('start: place', dict(zip(spk, (np.asarray(Q1['g']['co'][:, 0]) * EARLY).round(3).tolist())), 'pitch of bdl %.0f Hz' % hz)
++# 1. against the browser
++if os.path.exists(JS):
++    r = np.random.default_rng(0); gci = np.cumsum(r.uniform(.004, .012, 60)); amp = r.normal(size=(60, 5)) * .1 + [.3, 0, 0, 0, 0]; g = {k: v[0] for k, v in Q1['g'].items()}; ts = np.arange(int((gci[-2] - .001) * 48000)) / 48000; ts = ts[ts >= gci[0]]; k = np.searchsorted(gci, ts, side='right') - 1; f = np.minimum((ts - gci[k]) / (gci[k + 1] - gci[k]), .9999); y = np.asarray(corner(g, jnp.asarray(gci), jnp.asarray(amp, jnp.float32), k, jnp.asarray(f, jnp.float32))); b = [np.asarray(v) for v in beats(g, jnp.asarray(f, jnp.float32), jnp.ones(len(f)))]
++    p = tempfile.mkdtemp(); co = np.asarray(g['co'], float); json.dump(dict(t=gci.tolist(), W=amp.ravel().tolist(), k=k.tolist(), f=f.tolist(), curves=(np.asarray(jnp.concatenate([g['w0'][None], g['wb']]) @ HARM)).tolist(), early=co[0] * EARLY, period=float(np.exp(co[1])), power=co[2]), open(p + '/a.json', 'w'))
++    open(p + '/a.mjs', 'w').write(f"import {{ readFileSync, writeFileSync }} from 'node:fs'\nimport {{ FoldRepair, cornersOf }} from '{JS}'\nconst a = JSON.parse(readFileSync('{p}/a.json')); const own = cornersOf(a.curves); const v = new FoldRepair({{ t: a.t, W: a.W }}, {{ ...own, early: a.early, period: a.period, power: a.power, pitch: 1 }})\nwriteFileSync('{p}/b.json', JSON.stringify([a.k.map((k, i) => v.closing(k, a.f[i])), a.f.map((f) => v.beat(0, f)), a.f.map((f) => v.beat(1, f)), own.early]))\n"); subprocess.run(['node', p + '/a.mjs'], check=True); o = json.load(open(p + '/b.json')); e = [10 * np.log10(np.sum((np.array(u) - v) ** 2) / np.sum(np.array(u) ** 2)) for u, v in zip(o[:3], [y, *b])]; print('1. against the browser: corner %.1f dB, breath %.1f and %.1f dB; place %.3f and %.3f' % (*e, co[0] * EARLY, o[3])); assert max(e) < -50 and abs(co[0] * EARLY - o[3]) < .0015
++else: print('1. NOT TESTED: no', JS)
++# 2 and 3
++rng = np.random.default_rng(1); B, K = 1, 120; mk = [jnp.asarray(m) for m in masks(B, K)]; bt = BatchR(D, tr['bdl'], B, K, rng); bt.N = int(K * 3.5); BS = [bt.next() for _ in range(3)]; c = tube(SECT['bdl']); mix = jnp.asarray([float(s == 'bdl') for s in spk])
++def loss(Q, b, key):
++    SH = fold(Q, mix); r = net(SH['net'], b['idx'], b['flt'], b['pr'], None, 0.)[:, MG:-MG].reshape(B * K, -1); y = engine3(c, r, SH['g'], b['gci'], [key], True, b['rel'])[0][0]; fl = melfloor(b['x'], B); return specloss_(lms(b['x'], fl), lms(y, fl), mk, b['ok'], K).mean()
++G = jax.jit(jax.value_and_grad(loss)); key = jax.random.PRNGKey(0); a0 = [float(loss(Q0, b, key)) for b in BS]; print('2. spectral loss at the start: engine of today', np.round(a0, 3), end='; '); op = optax.chain(optax.clip_by_global_norm(5.), optax.adam(5e-4, b2=.98)); fin = lambda t: all(np.isfinite(np.asarray(v)).all() for v in jax.tree.leaves(t))
++def run(Q):
++    st = op.init(Q); L = []
++    for n in range(N):
++        v = [G(Q, b, jax.random.fold_in(key, n)) for b in BS]; assert fin([x[1] for x in v]), n; L.append(np.mean([float(x[0]) for x in v])); u, st = op.update(jax.tree.map(lambda *z: sum(z) / 3, *[x[1] for x in v]), st, Q); Q = optax.apply_updates(Q, u)
++    return Q, L
++for name, Q in (('today', Q0), ('folds', Q1)):
++    t = time.time(); P, L = run(Q); print(f'3. {name}: loss', ' '.join('%.3f' % L[i] for i in range(0, N, max(1, N // 6))), '-> %.3f' % L[-1], '%.1f s for a step of 3 crops' % ((time.time() - t) / N)); assert np.mean(L[-3:]) < np.mean(L[:3]) - .02
++co = np.asarray(P['g']['co'][0] - Q1['g']['co'][0]); print('   new constants of bdl moved by', co.round(4)); assert (co != 0).all(); print('folds-test: all checks pass')
+diff --git a/geckopeach/ci/sound/train.py b/geckopeach/ci/sound/train.py
+index d819b6c..d78da11 100644
+--- a/geckopeach/ci/sound/train.py
++++ b/geckopeach/ci/sound/train.py
+@@ -3,6 +3,7 @@ Data, engine, persons, spectral loss and HuBERT loss: those of ../../research/na
+ Arms (ARMS): control = the loss of h1. disc = the same + six small networks on log spectra (plansound/disctime.py: windows 4 to 128 ms), least squares and features. Both sounds get the same band (100 Hz to 7 kHz) and the same noise 50 dB under speech, so that there is no easy mark.
+  w: size of the discriminator gradient at the wave over that of HuBERT, fixed one time, when the gate opens (not before step WARM; until then only the discriminators learn, so all arms of a seed are equal until there); dlr: rate of the discriminators over that of the network.
+ band = control + the loss for the regular and the irregular part of the voice in 5 bands (g4man/bandloss.py). period = control + the energy of these two parts in 5 bands and 5 parts of each period of the voice (r3net/net3.py cellloss), the goal inside the period. hear = control + one input: the sound picture of the recording (hear.py, HEAR.md); all else is control, also the crops, their order and the random numbers.
++ folds = control + repair 2 of the vocal folds in the engine (r3net/net3.py corner(), beats(); three learned constants for each person): the pulse has harmonics over 24 and no LF part. foldsp = folds + the goal of period.
+  Weights of band and period: extra.json, so that at the start their gradient in the network is as large as that of the spectral loss (measured, README.md).
+ Stop rules (docs/geckospeach-plan-sound-20261224.md 5): discriminators right in over 95 % in 2,000 steps -> their rate / 3, one time; again -> the arm stops. Loss not finite in 3 steps one after the other -> back to the last good state with half of the rate, one time; again -> stop."""
+ import argparse, copy, ctypes, gc, hashlib, json, os, pickle, sys, time
+@@ -14,7 +15,7 @@ from hubloss import Hub
+ from bandloss import bandloss
+ from hear import BatchH, hearing, norm, picture, withear
+ import optax
+-ARMS = dict(control=None, disc=dict(w=.5, dlr=.01), discx=dict(w=1.5, dlr=.03), judge=dict(w=.5, dlr=.3), band=None, period=None, hear=None); HALF = 50000; W0 = '/home/user/wt-diff-dl/'
++ARMS = dict(control=None, disc=dict(w=.5, dlr=.01), discx=dict(w=1.5, dlr=.03), judge=dict(w=.5, dlr=.3), band=None, period=None, hear=None, folds=None, foldsp=None); HALF = 50000; W0 = '/home/user/wt-diff-dl/'
+ jax.config.update('jax_compilation_cache_dir', os.environ.get('JAXCACHE', os.path.expanduser('~/.cache/geckospeach-jax/here'))); jax.config.update('jax_persistent_cache_min_compile_time_secs', 2)
+ ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('state'); ap.add_argument('minutes', type=float); ap.add_argument('arm', choices=list(ARMS)); ap.add_argument('seed', type=int); ap.add_argument('--steps', type=int, default=10 ** 9); ap.add_argument('--hash', type=int, default=0); ap.add_argument('--slow', action='store_true', help='the engine runs two times where one is enough (all long legs use this; without it a step is 5 to 8 % shorter, but after 150 steps the weights are not equal, and the reason is not examined)'); ap.add_argument('--open', type=float, default=.65); ap.add_argument('--shut', type=float, default=.58); ap.add_argument('--judges', default='', help='only the discriminators, the voice is frozen: name:rate:channels:made ... (judges in sound.sh)'); ap.add_argument('--warm', type=int, default=1000, help='test only: the step where the discriminators come in'); ap.add_argument('--ramp', type=int, default=500); ap.add_argument('--poison', type=int, nargs='*', default=[], help='test only: at these steps one made wave gets a value that is not finite'); ap.add_argument('--weigh', action='store_true', help='only the size of the gradients of the extra goals at the start'); ap.add_argument('--every', type=int, default=250); ap.add_argument('--grid', type=int, default=5000); ap.add_argument('--plain', action='store_true', help='no held-out loss (test)'); a = ap.parse_args(); WARM, RAMP = a.warm, a.ramp; SPAN = min(300, WARM // 2); t0 = time.time()
+ lr, slr, glr, drop, smc, rc, wd, off, nh, k4 = .0005, .0015, .0025, .12, .15, .01, .02, 14, 2, 4; DC = ARMS[a.arm]; SF = a.out + '/state/state.pkl'; os.makedirs(a.out + '/state', exist_ok=True); say = lambda *z: print(*z, flush=True)
+@@ -22,7 +23,7 @@ spk = 'bdl,rms,slt,clb,b50,r51,r44,s33,s39,c35'.split(','); D, tr, va, te = mdat
+ if a.arm == 'hear': z_ = norm(); [d.update(mel=picture(d, z_)) for d in D.values()]
+ for d in D.values(): d['x'] = np.asarray(d['x'], np.float16)
+ gc.collect(); ctypes.CDLL('libc.so.6').malloc_trim(0); T20 = {i[4:] for i in open(W0 + 't20.txt').read().split()}; V20 = {i[4:] for s in spk for i in va[s]}; assert len(T20) == 20 and len(V20) == 20 and not {i[4:] for s in spk for i in tr[s]} & (T20 | V20) and max(i[4:] for i in D) <= 'b0148'
+-rng = np.random.default_rng(a.seed); B, K = 1, 120; mk = [jnp.asarray(m) for m in masks(B, K)]; q = pickle.load(open(R + '/g4four/nets/h1t.pkl', 'rb')); assert q['spk'] == spk; Q = jax.tree.map(jnp.asarray, q['SH']); Q = {**Q, 'net': withear(Q['net'], a.seed)} if a.arm == 'hear' else Q; hear = set(spk) - {'r51'}; say(a.arm, a.seed, DC, {s: (len(tr[s]), len(va[s])) for s in spk}, 'data %.0f s' % (time.time() - t0))
++rng = np.random.default_rng(a.seed); B, K = 1, 120; mk = [jnp.asarray(m) for m in masks(B, K)]; q = pickle.load(open(R + '/g4four/nets/h1t.pkl', 'rb')); assert q['spk'] == spk; Q = jax.tree.map(jnp.asarray, q['SH']); Q = {**Q, 'net': withear(Q['net'], a.seed)} if a.arm == 'hear' else Q; Q = {**Q, 'g': withcorner(Q['g'], [1 / np.median(np.concatenate([np.diff(D[i]['gci'])[D[i]['vo'][:-1] > 0] for i in tr[s]])) for s in spk])} if a.arm.startswith('folds') else Q; hear = set(spk) - {'r51'}; say(a.arm, a.seed, DC, {s: (len(tr[s]), len(va[s])) for s in spk}, 'data %.0f s' % (time.time() - t0))
+ def batch(ids): b = (BatchH if a.arm == 'hear' else BatchR)(D, ids, B, K, rng); b.N = int(K * 3.5); return b
+ trb = [batch([i for i in tr[s] for _ in range(round(len(D[i]['idx']) / 100))]) for s in spk]; vab = [batch(va[s]).all() for s in spk]
+ ALL = sorted(set.intersection(*[{i[4:] for i in tr[s]} for s in spk])); L20 = {ALL[i] for i in np.random.default_rng(77).choice(len(ALL), 20, False)}; lab_ = [batch([i for i in tr[s] if i[4:] in L20]).all() for s in spk]  # 20 training sentences, the same for all runs and persons: measured without dropout beside the held-out ones
+@@ -33,7 +34,7 @@ def dead(Q): return dict(Q, net={**Q['net'], 'o': Q['net']['o'].at[:, off].set(0
+ def sound(Q, b, mix, key, train, c):
+     SH = fold(dead(Q), mix); k1, k2 = jax.random.split(key); r = net(hearing(SH['net'], b['mel']) if 'mel' in b else SH['net'], b['idx'], b['flt'], b['pr'], k1 if train else None, drop)[:, MG:-MG].reshape(B * K, -1); y, X = engine3(c, r, SH['g'], b['gci'], [k2], train, b['rel']); return r, y[0], X
+ def spec(y, b): fl = melfloor(b['x'], B); return specloss_(lms(b['x'], fl), lms(y, fl), mk, b['ok'], K).mean()
+-EXTRA = dict(band=lambda y, b: bandloss(y, b['x'], b['gci'], b['pm'])[0], period=lambda y, b: cellloss(y, b['x'], b['gci'], b['pm'])[0]); XF = EXTRA.get(a.arm); XW = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'extra.json')))[a.arm] if XF and not a.weigh else 0.
++EXTRA = dict(band=lambda y, b: bandloss(y, b['x'], b['gci'], b['pm'])[0], period=lambda y, b: cellloss(y, b['x'], b['gci'], b['pm'])[0]); EXTRA['foldsp'] = EXTRA['period']; XF = EXTRA.get(a.arm); XW = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'extra.json')))[dict(foldsp='period').get(a.arm, a.arm)] if XF and not a.weigh else 0.
+ def loss(Q, b, mix, key, c, gy): r, y, X = sound(Q, b, mix, key, True, c); l = spec(y, b); return l + (XW * XF(y, b) if XF else 0.) + (y * gy).sum() + smoothcost(X, B, K, smc) + rc * rawcost(r), l
+ def core(Q, b, mix, key, c): r, y, X = sound(Q, b, mix, key, True, c); l = spec(y, b); return y, l + (XW * XF(y, b) if XF else 0.) + smoothcost(X, B, K, smc) + rc * rawcost(r), l
+ hubg = jax.jit(jax.value_and_grad(lambda y, HP, b: hubd(HP, y, b['x'], b['ok']))); C_ = [tube(SECT[s]) for s in spk]
+diff --git a/geckopeach/research/natural-20261222/r3net/net3.py b/geckopeach/research/natural-20261222/r3net/net3.py
+index 8f88a61..39b0df2 100644
+--- a/geckopeach/research/natural-20261222/r3net/net3.py
++++ b/geckopeach/research/natural-20261222/r3net/net3.py
+@@ -12,21 +12,43 @@ def const(n=43):
+     if n == 43: return M.Const(W + 'js/js.json')
+     c = M.Const(W + f'tract/consts/{n}.json'); a, b, d = S.COM['place']; f = lambda v: (v + .5) * n / 43 - .5; S.COM['place'] = (f(22.5), f(42.), f(37.)); return c
+ def fixlen(g): return {**g, 'length': jax.lax.stop_gradient(jnp.float32(S.inv(1., *S.GL['length'][:2])))}
++# ---- repair 2 of the vocal folds (arm folds of ci/sound; in the page: src/folds.js, with the same tables). Only with g['co'] = [place, ln period, power]:
++# instead of the LF part a corner in the pulse with harmonics 25 to 200, where the harmonics 12 to 24 of the stored curves have theirs, and the measured beat of the breath. The page needs the same: export-net.py writes `corner`.
++CORNER = jnp.asarray(-2 * np.stack([np.cos(2 * np.pi * k * np.arange(1025) / 1024) / (2 * np.pi * k) ** 2 for k in range(25, 201)]).sum(0), jnp.float32); EARLY = .05
++BEAT = jnp.asarray(.62 * 10 ** ((1.6 * np.array([[.6, .2, .2, .1, .1, 0, 0, .3, .1, -.5, -.5, -.2], [3.9, 2.4, .4, -.6, -2, -3.4, -3.2, -1.2, -1, -2, -1, 1.5]]) + [[0], [4]]) / 20), jnp.float32)
++def corners(cur, early):
++    """how sharp the corner of each curve (cosines and sines as w0) is at `early`: (n) for (n, 48)"""
++    k = np.arange(12, 25); e = 2 * np.pi * k * early; return -2 * np.pi ** 2 / 13 * ((cur[:, 11:24] * jnp.cos(e) - cur[:, 35:48] * jnp.sin(e)) @ jnp.asarray(k ** 1.5, jnp.float32))
++def corner(g, gci, amp, q, f):
++    """(L) the new harmonics; amp (N, 5): weights of the curves with their level; q, f: number of the period and part of it at each sample"""
++    e = g['co'][0] * EARLY; T = jnp.clip(jnp.diff(gci, append=gci[-1] + .008), 1e-3, .016); S_ = jnp.maximum(amp @ corners(jnp.concatenate([g['w0'][None], g['wb']]), e), 0) * jnp.exp(g['co'][2] * (jnp.log(T) - g['co'][1])); u = ((f + e) % 1) * 1024; i = jnp.clip(u.astype(int), 0, 1023)
++    return (S_[q] * (1 - f) + S_[q + 1] * f) * (CORNER[i] + (u - i) * (CORNER[i + 1] - CORNER[i]))
++def beats(g, f, lv):
++    """[2] size of the breath under and over 2.5 kHz at each sample"""
++    u = ((f + g['co'][0] * EARLY) % 1) * 12; i = jnp.clip(u.astype(int), 0, 11); return [1 - lv + lv * (b[i] + (u - i) * (b[(i + 1) % 12] - b[i])) for b in BEAT]
++def withcorner(g, hz):
++    """start of `co` for each person (g: constants of all persons, hz: their median pitch): the place where the corner of the first curve is largest, their own period, power 1.5"""
++    E = np.arange(-100, 101) / 1000; e = [E[np.argmax([float(corners(w[None], x)[0]) for x in E])] for w in np.asarray(g['w0'])]; return {**g, 'co': jnp.asarray([[x / EARLY, np.log(1 / h), 1.5] for x, h in zip(e, hz)], jnp.float32)}
+ def engine3(c, raw, g, gci, keys, half=True, rel=None):
+     K = raw.shape[0]; T = 2 * K; L = T * M.HOP; g = fixlen(g) if c.n != 43 else g; P = params(raw, {k: g[k] for k in ('rp', 'length', 'bar', 'floor', 'eq')}); t = gci * 100; i = jnp.clip(t.astype(int), 0, K - 2); f = jnp.clip(t - i, 0, 1); at = lambda j: raw[i, j] * (1 - f) + raw[i + 1, j] * f
+     X, G = S.decode(c, 'a', P, T); X['place'] = (X['place'] + .5) * c.n / 43 - .5 if getattr(c, 'own', False) else X['place']; r2 = jnp.concatenate([raw, raw[-1:], raw[-1:]]); X['nz'], X['m56'] = jnp.clip(r2[:, 22:27], -9, 2), .5 * jnp.tanh(r2[:, 27:29]); fr = {k: S.at_frames(X[k], T) for k in X}; fk = {k: v[:K] for k, v in X.items()} if half else fr; logA = at(21); rRd = at(20)
+     A = shape6(c, fk, fk['m56']) + 2.5e-5; v, flow = M.pulses(gci, jnp.zeros_like(gci), .3 + 2.4 * jax.nn.sigmoid(rRd), jnp.clip(logA, -12, 3), G['rp'], L)
+     ts = jnp.arange(L) / M.FS; q = jnp.clip(jnp.searchsorted(gci, ts, side='right') - 1, 0, gci.shape[0] - 2); ph = jnp.clip((ts - gci[q]) / (gci[q + 1] - gci[q]), 0, .9999) * 256; j0 = ph.astype(int); u = ph - j0
+     lp = jnp.log(jnp.maximum(jnp.diff(gci, append=gci[-1] + .008), .002) / .008); a1, a2, a3 = rRd, jnp.clip(logA, -6, 1) + 2.5, 3 * jnp.clip(lp, -1, 1); st = jnp.stack([a1, a2, a3, a1 * a1, a2 * a2, a3 * a3, a1 * a2, a1 * a3, a2 * a3], 1)
+-    We = jnp.concatenate([jnp.ones((len(gci), 1)), st @ g['ws']], 1); tab = jnp.concatenate([g['w0'][None], g['wb']]) @ HARM; amp = jnp.exp(jnp.clip(logA, -12, 3))[:, None] * We; w = amp[q] * (1 - ph / 256)[:, None] + amp[q + 1] * (ph / 256)[:, None]; v = v + jnp.sum(w * (tab[:, j0] * (1 - u) + tab[:, j0 + 1] * u).T, 1)
+-    ex = lambda k: jnp.exp(jnp.clip(g[k] @ MQ(g[k].shape[-1]), -3, 3)); lv = jax.lax.stop_gradient(jnp.interp(ts, gci, jnp.clip(jnp.exp(logA) * 5, 0, 1))); gate = 1 - lv + lv * (.3 + .7 * flow); j = jnp.arange(M.NOISE0, c.n); wn = jax.nn.softmax(-.5 * ((j[None] - fk['place'][:, None]) / .7) ** 2, axis=1)
++    We = jnp.concatenate([jnp.ones((len(gci), 1)), st @ g['ws']], 1); tab = jnp.concatenate([g['w0'][None], g['wb']]) @ HARM; amp = jnp.exp(jnp.clip(logA, -12, 3))[:, None] * We; w = amp[q] * (1 - ph / 256)[:, None] + amp[q + 1] * (ph / 256)[:, None]; v = (0. if 'co' in g else v) + jnp.sum(w * (tab[:, j0] * (1 - u) + tab[:, j0 + 1] * u).T, 1)
++    if 'co' in g: v = v + corner(g, gci, amp, q, ph / 256)
++    ex = lambda k: jnp.exp(jnp.clip(g[k] @ MQ(g[k].shape[-1]), -3, 3)); lv = jax.lax.stop_gradient(jnp.interp(ts, gci, jnp.clip(jnp.exp(logA) * 5, 0, 1))); gate = 1 - lv + lv * (.3 + .7 * flow); gg = None
++    if 'co' in g: gg = beats(g, ph / 256, lv); gate = gg[1]; flow = (gate - 1 + lv) / jnp.maximum(lv, 1e-3) / .7 - 3 / 7
++    j = jnp.arange(M.NOISE0, c.n); wn = jax.nn.softmax(-.5 * ((j[None] - fk['place'][:, None]) / .7) ** 2, axis=1)
+     H_, Hn = M.tract(c, A, fk['velum'], fk['lat'], None, G['length'] * jnp.ones(len(A)), wn); up = lambda h: jnp.stack([h, .5 * (h + jnp.concatenate([h[1:], h[-1:]]))], 1).reshape(T, -1)
+     if half: H_, Hn = up(H_), up(Hn)
+     og = c.ACOUSTIC['outGain'] * .33; V = M.spec(v, T); BAR = V * c.bar * jnp.exp(G['bar']); D0 = H_ * V * og + (BAR if rel is None else 0); va = None if rel is None else valve(jnp.arange(T * 80) / 16000, rel, g['vb']); BR = (c.aspH * jnp.exp(fr['asp'])[:, None] * ex('ea') + (jnp.exp(fr['nz']) @ NBH) * .5) * H_ * og; BH = c.hfH * jnp.exp(fr['hf'])[:, None] * ex('ea') * H_ * og
++    if 'co' in g: op = 1 - lv[::L // T][:T, None] * (1 - 1 / (1 + (jnp.min((up(A) if half else A)[:, c.n // 2:], 1, keepdims=True) / .1) ** 4)); fr = {**fr, 'fr': fr['fr'] + jnp.log(op[:, 0]), 'fout': fr['fout'] + jnp.log(op[:, 0])}  # with voice and an open mouth the air makes no hiss
+     FC = M.fric_colour(c, fr['fc'], fr['pk'], fr['db']) * ex('ef') * (Hn * (jnp.exp(fr['fr'])[:, None] * og * .5) + jnp.exp(fr['fout'])[:, None]); E = .6 * jnp.exp(jnp.clip(g['eq'] @ S.EQB + g['eq2'] @ MQ(25)[7:], -3, 3)); FL = c.floorH * jnp.exp(G['floor']) * ex('el'); o = []
+-    gg = None
++    if 'co' in g: Z_ = jnp.exp(fr['nz']) * .5 * jnp.ones(5)
+     if 'ga' in g:  # the noise bands have their own size over the period (closure to closure): low (n0 n1 n2) and high (n3 n4)
+         a12 = ph / 256 * 12; i12 = a12.astype(int) % 12; f12 = a12 - a12.astype(int); tb = jnp.exp(jnp.clip(g['ga'], -4, 3)); gg = [1 - lv + lv * (tb[b][i12] * (1 - f12) + tb[b][(i12 + 1) % 12] * f12) for b in range(2)]; Z_ = jnp.exp(fr['nz']) * .5 * jnp.ones(5)
++    if gg is not None:
+         gated = lambda n: H_ * og * (c.aspH * jnp.exp(fr['asp'])[:, None] * ex('ea') * M.spec(n * gate, T) + (Z_[:, :3] @ NBH[:3]) * M.spec(jnp.roll(n, 24001) * gg[0], T) + (Z_[:, 3:] @ NBH[3:]) * M.spec(jnp.roll(n, 48007) * gg[1], T))
+     for key in keys:
+         off = jax.random.randint(key, (4,), 0, _NZ.shape[0] - L); n1, n2, n3, n4 = (jax.lax.dynamic_slice(_NZ, (off[j],), (L,)) for j in range(4)); m = (D0 + (BR * M.spec(n1 * gate, T) if gg is None else gated(n1)) + BH * M.spec(n2 * gate, T) + FC * M.spec(n3 * (1 - .25 * lv * (1 - flow)), T)) * E; fl = M.spec(n4, T) * FL
+diff --git a/geckopeach/tools/export-net.py b/geckopeach/tools/export-net.py
+index 79e52f2..e75d6ff 100644
+--- a/geckopeach/tools/export-net.py
++++ b/geckopeach/tools/export-net.py
+@@ -49,7 +49,7 @@ def own(w, g, sections, length, table):
+     """the part of the header that is different for each voice"""
+     return dict(bias=dict(a=f(w['ab']), b=f(w['bb']), c=f(w['cb']), o=f(w['ob'])), gain=f(w['gain']), **(dict(chance=[f(v) for v in w['z']]) if 'z' in w else {}),
+         **(dict(release=json.load(open(table))) if 'vb' in g else {}),  # when a stop opens: phone x class -> [depth dB, a, b] (r3net/releases.py)
+-        voice=dict(sections=sections, length=length, returnPhase=sg(g['rp'], 'rp'), bar=sg(g['bar'], 'bar'), floor=sg(g['floor'], 'floor'), eq=f(g['eq']) if not X else f(np.concatenate([g['eq'], g['eq2']])), **(dict(breath=f(g['ea']), hiss=f(g['ef']), floorShape=f(g['el']), pulse=dict(base=f(g['w0']), shapes=[f(v) for v in g['wb']], weights=[f(v) for v in g['ws']]), **(dict(gates=[f(np.exp(np.clip(v, -4, 3))) for v in np.asarray(g['ga'])]) if 'ga' in g else {}), **(dict(burst=f(g['vb'])) if 'vb' in g else {}), **(dict(clicks=[f(v) for v in g['gb']]) if 'gb' in g else {})) if X else {})))
++        voice=dict(sections=sections, length=length, returnPhase=sg(g['rp'], 'rp'), bar=sg(g['bar'], 'bar'), floor=sg(g['floor'], 'floor'), eq=f(g['eq']) if not X else f(np.concatenate([g['eq'], g['eq2']])), **(dict(breath=f(g['ea']), hiss=f(g['ef']), floorShape=f(g['el']), pulse=dict(base=f(g['w0']), shapes=[f(v) for v in g['wb']], weights=[f(v) for v in g['ws']]), **(dict(gates=[f(np.exp(np.clip(v, -4, 3))) for v in np.asarray(g['ga'])]) if 'ga' in g else {}), **(dict(corner=dict(early=.05 * float(g['co'][0]), period=float(np.exp(g['co'][1])), power=float(g['co'][2]))) if 'co' in g else {}), **(dict(burst=f(g['vb'])) if 'vb' in g else {}), **(dict(clicks=[f(v) for v in g['gb']]) if 'gb' in g else {})) if X else {})))
+ head = dict(format='geckopeach-net-1', name=os.path.basename(a.net), step=int(q['step']), heldOutLoss=round(float(q['val']), 4) if q['val'] is not None and np.isfinite(q['val']) else None, phones=PHONES, outputs=OUT, range={k: [float(x) for x in bounds()[k][:2]] for k in OUT if k in bounds()}, smooth=[int(v) for v in args['sm'].split(',')], slow=NM,
+     planner=NI > 5 * w['f'].shape[1] + 40, **({'level': a.level} if NF in (24, 27) else {}), arrays=arr)
+ if VO:  # pitch: times the pitch of data/prosody-man.json (its median: MAN Hz); mid: what the network subtracts from its pitch input

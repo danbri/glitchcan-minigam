@@ -1,0 +1,10 @@
+51 cases, 8203520 samples, 0 different
+exit 0
+ok   man3 whisper: repair 2 is -0.4 dB from today
+ok   man3 unvoiced sounds, dB from today (mean): {"SH":-0.5,"S":-0.3,"F":0.2,"T":0.6,"TH":0,"K":0.4,"HH":-0.5,"P":0.7}
+ok   man3 start and end: they move 4.5 and -2.3 ms; sharpest step 0.0008 (today 0.0009)
+ok   man3 loudness at 24, 44.1, 48 and 96 kHz, dB from today: 0.6, 0.8, 0.9, 1.1
+ok   woman2 whisper: repair 2 is -0.8 dB from today
+ok   woman2 unvoiced sounds, dB from today (mean): {"SH":-0.6,"S":0,"F":-0.3,"T":-0.2,"TH":0.1,"K":0,"HH":-0.1,"P":-0.2}
+ok   woman2 start and end: they move 3.9 and -0.9 ms; sharpest step 0.0005 (today 0.0005)
+ok   woman2 loudness at 24, 44.1, 48 and 96 kHz, dB from today: 0.0, -0.0, -0.0, 0.0

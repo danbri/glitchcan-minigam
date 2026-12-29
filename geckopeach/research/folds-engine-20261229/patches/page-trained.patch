@@ -1,0 +1,64 @@
+diff --git a/geckopeach/src/folds.js b/geckopeach/src/folds.js
+index 89384ee97..cb2869761 100644
+--- a/geckopeach/src/folds.js
++++ b/geckopeach/src/folds.js
+@@ -17,15 +17,16 @@ const CORNER = Float64Array.from({ length: POINTS + 1 }, (_, i) => {
+ })
+ // Where the harmonics 12 to 24 of the first stored curve have their corner (`early`: part of the period before the marked closing), and how sharp
+ // the corner of each curve is there (`sizes`). With these values the new harmonics go on where the curves end. shapes: curves of 257 points.
+-export function cornersOf(shapes) {
++// learned: { early, period, power } of a network that was trained with this repair (arm folds of ci/sound).
++export function cornersOf(shapes, learned) {
+   const size = (curve, early) => {
+     let s = 0
+     for (let i = 0; i < 256; i++) for (let k = 12; k <= 24; k++) s -= curve[i] * Math.cos(2 * Math.PI * k * (i / 256 + early)) * k * k
+     return (s * (2 * Math.PI) ** 2) / 2 / 128 / 13
+   }
+-  let early = 0
+-  for (let e = -100; e <= 100; e++) if (size(shapes[0], e / 1000) > size(shapes[0], early)) early = e / 1000
+-  return { early, sizes: shapes.map((s) => Math.round(size(s, early) * 10) / 10) }
++  let early = learned?.early ?? 0
++  if (!learned) for (let e = -100; e <= 100; e++) if (size(shapes[0], e / 1000) > size(shapes[0], early)) early = e / 1000
++  return { early, sizes: shapes.map((s) => Math.round(size(s, early) * 10) / 10), ...learned }
+ }
+ // The breath of a man over one period, from closing to closing, dB (measured, research/folds-20261229): under and over 2.5 kHz.
+ const BREATH = [[0.6, 0.2, 0.2, 0.1, 0.1, 0, 0, 0.3, 0.1, -0.5, -0.5, -0.2], [3.9, 2.4, 0.4, -0.6, -2, -3.4, -3.2, -1.2, -1, -2, -1, 1.5]]
+@@ -38,8 +39,8 @@ export class FoldRepair {
+   constructor(pulses, corners) {
+     // For a lower voice the network makes more breath than it learned to make (hf and n3, +3.7 and +1.9 dB at pitch 0.8). These powers take it back;
+     // the numbers before them put each band at the level of the man.
+-    const { pitch } = corners
+-    this.gains = { hf: pitch ** 1.7, n3: 1.7 * pitch ** 0.9, n4: 0.85 }
++    const { pitch, power } = corners // power: of a trained network, which has its own levels of the breath
++    this.gains = { hf: pitch ** 1.7, n3: (power ? 1 : 1.7) * pitch ** 0.9, n4: power ? 1 : 0.85 }
+     Object.assign(this, { pulses, corners, k: -1, now: 0, next: 0 })
+     this.breath = BREATH.map((v, b) => Float64Array.from({ length: 13 }, (_, i) => 0.62 * 10 ** ((SIZE * v[i % 12] + LEVEL[b]) / 20)))
+   }
+@@ -49,12 +50,12 @@ export class FoldRepair {
+   }
+   // Size of the corner at closing k. A longer period has a sharper corner: so the sound over 2.5 kHz is as strong at each pitch.
+   sizeOf(k) {
+-    const { pulses: { t, W }, corners: { sizes, period } } = this
++    const { pulses: { t, W }, corners: { sizes, period, power = 1.5 } } = this
+     if (k >= t.length) return 0
+     const T = k + 1 < t.length ? Math.min(0.016, t[k + 1] - t[k]) : 0.008
+     let size = 0
+     for (let j = 0; j < 5; j++) size += W[5 * k + j] * sizes[j]
+-    return Math.max(0, size) * (T / period) ** 1.5
++    return Math.max(0, size) * (T / period) ** power
+   }
+   // The new harmonics at the part f of period k.
+   closing(k, f) {
+diff --git a/geckopeach/src/net-voice.js b/geckopeach/src/net-voice.js
+index ea28a61e6..06363dc75 100644
+--- a/geckopeach/src/net-voice.js
++++ b/geckopeach/src/net-voice.js
+@@ -71,7 +71,7 @@ export class NetModel {
+   // For repair 2 of the vocal folds (folds.js). 134 Hz x exp(mid / 4): the usual pitch when the reader asks for 1.
+   corners(fs) {
+     const { shapes } = this.parts(fs)
+-    return (this.cornersMade ||= { ...cornersOf(shapes), period: Math.exp(-0.25 * (this.head.mid || 0)) / 134 })
++    return (this.cornersMade ||= { period: Math.exp(-0.25 * (this.head.mid || 0)) / 134, ...cornersOf(shapes, this.head.voice.corner) })
+   }
+   // Raw output -> value of the track (logA has no range). From 22: ln gains of five noise bands, then two shape modes (cm).
+   value(j, raw) {

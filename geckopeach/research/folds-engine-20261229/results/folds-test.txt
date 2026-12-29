@@ -1,0 +1,6 @@
+start: place {'bdl': 0.057999998331069946, 'rms': 0.0560000017285347, 'slt': 0.07699999958276749, 'clb': 0.07100000232458115, 'b50': 0.05700000002980232, 'r51': 0.0560000017285347, 'r44': 0.054999999701976776, 's33': 0.07800000160932541, 's39': 0.07699999958276749, 'c35': 0.07199999690055847} pitch of bdl 128 Hz
+1. against the browser: corner -83.4 dB, breath -147.3 and -136.9 dB; place 0.058 and 0.058
+2. spectral loss at the start: engine of today [4.27  5.175 3.659]; 3. today: loss 4.358 3.533 3.321 3.205 3.132 3.071 -> 3.040 0.9 s for a step of 3 crops
+3. folds: loss 4.413 3.572 3.369 3.249 3.171 3.095 -> 3.060 1.0 s for a step of 3 crops
+   new constants of bdl moved by [ 0.0018 -0.0011 -0.0067]
+folds-test: all checks pass
