@@ -62,37 +62,7 @@ impl Drill {
                 }
             }
         } else if self.mode == 1 {
-            // Cyclic leg drives and trunk feedback. The counter-swinging arms share the period.
-            let a = (time / 0.36).min(1.);
-            let pitch = s.kin.r[CHEST][0][1];
-            let roll = s.kin.r[CHEST][2][1];
-            let v = s.kin.vcom;
-            let base = s.balance();
-            for (l, arm, sign) in [(RLEG, ARM, 1.), (LLEG, LARM, -1.)] {
-                let phase = time * p[0] * std::f64::consts::TAU;
-                let x = phase.sin() * sign;
-                let y = phase.cos() * sign;
-                let support =
-                    (s.push(if sign > 0. { RFOOT } else { LFOOT }, GROUND) / 500.).clamp(0., 1.);
-                let lateral = sign * (roll * p[16] + v[2] * p[17]);
-                let hip = p[1] + p[2] * x + p[3] * y + p[13] * (pitch - p[14]) + p[15] * v[0];
-                let knee = (p[4] + p[5] * x + p[6] * y + p[7] * (2. * phase).cos()).max(0.);
-                let ankle = p[8] + p[9] * x + p[10] * y;
-                for (i, target, k, d) in [
-                    (0, hip, p[11], p[12]),
-                    (1, p[18] + lateral, 300., 26.),
-                    (2, 0., 70., 6.),
-                    (3, knee, p[19], p[20]),
-                    (4, ankle, p[21], 6.),
-                    (5, lateral, 75., 5.),
-                ] {
-                    let j = l + i;
-                    let request = k * (target - s.q[j]) - d * s.qd[j + 6];
-                    t[j] = a * (request - base[j] * (1. - p[22] * support));
-                }
-                t[arm] += a * 24. * (0.1 - p[23] * x - s.q[arm]);
-                t[arm + 3] += a * 14. * (1.4 - s.q[arm + 3]);
-            }
+            Self::stride(s, time, p, 0., &mut t);
         } else if self.mode == 2 {
             let gain = (time / 0.42).min(1.);
             let phase = (time - 0.55).max(0.) / p[0];
@@ -129,7 +99,8 @@ impl Drill {
             for hand in super::hand::HANDS {
                 for (n, j) in hand.all().into_iter().enumerate() {
                     let (k, d) = super::bench::gain(n);
-                    s.tendon.want[j] = effort * (k * (target[n].to_radians() - s.q[j]) - d * s.qd[j + 6]);
+                    s.tendon.want[j] =
+                        effort * (k * (target[n].to_radians() - s.q[j]) - d * s.qd[j + 6]);
                 }
             }
         }
@@ -138,6 +109,39 @@ impl Drill {
         if self.mode == 2 {
             s.tendon.want.fill(0.);
             s.tendon.loose = [false; 2];
+        }
+    }
+    pub fn stride(s: &Sim, time: f64, p: [f64; 24], offset: f64, t: &mut [f64; NJ]) {
+        // Cyclic leg drives and trunk feedback. The counter-swinging arms share the period.
+        let a = (time / 0.36).min(1.);
+        let pitch = s.kin.r[CHEST][0][1];
+        let roll = s.kin.r[CHEST][2][1];
+        let v = s.kin.vcom;
+        let base = s.balance();
+        for (l, arm, sign) in [(RLEG, ARM, 1.), (LLEG, LARM, -1.)] {
+            let phase = time * p[0] * std::f64::consts::TAU + offset;
+            let x = phase.sin() * sign;
+            let y = phase.cos() * sign;
+            let support =
+                (s.push(if sign > 0. { RFOOT } else { LFOOT }, GROUND) / 500.).clamp(0., 1.);
+            let lateral = sign * (roll * p[16] + v[2] * p[17]);
+            let hip = p[1] + p[2] * x + p[3] * y + p[13] * (pitch - p[14]) + p[15] * v[0];
+            let knee = (p[4] + p[5] * x + p[6] * y + p[7] * (2. * phase).cos()).max(0.);
+            let ankle = p[8] + p[9] * x + p[10] * y;
+            for (i, target, k, d) in [
+                (0, hip, p[11], p[12]),
+                (1, p[18] + lateral, 300., 26.),
+                (2, 0., 70., 6.),
+                (3, knee, p[19], p[20]),
+                (4, ankle, p[21], 6.),
+                (5, lateral, 75., 5.),
+            ] {
+                let j = l + i;
+                let request = k * (target - s.q[j]) - d * s.qd[j + 6];
+                t[j] = a * (request - base[j] * (1. - p[22] * support));
+            }
+            t[arm] += a * 24. * (0.1 - p[23] * x - s.q[arm]);
+            t[arm + 3] += a * 14. * (1.4 - s.q[arm + 3]);
         }
     }
 }
