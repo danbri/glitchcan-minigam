@@ -2,7 +2,7 @@
 
 Training is stopped at the owner's request. GitHub run 52479295560 was cancelled. Do not resume the old CPU curriculum or assume its checkpoints control this actor.
 
-[Current bilateral hand views](#paired-views-from-22aebf301) · [Weight transfer results](#weight-transfer-trial) · [Earlier neck and gait baseline](#three-axis-neck-trial-ffee803b)
+[Foot pressure and recovery steps](#foot-pressure-and-recovery-steps) · [Current bilateral hand views](#paired-views-from-22aebf301) · [Weight transfer results](#weight-transfer-trial) · [Earlier neck and gait baseline](#three-axis-neck-trial-ffee803b)
 
 ## What drives Ana
 
@@ -29,13 +29,45 @@ The 72 routes use the shared SDF attachment definitions. The other 68 use the bi
 
 `rummage/src/d3/gpu_anatomy.rs` packs 16,384 model floats on creation or restart. This includes the actual fitted masses, principal inertias, joint frames, coupling rules, muscle table and hand tendons for that individual. No second skeleton is fitted in JavaScript. A batch can mix people, equipment and terrain. Each dispatch slot indexes the persistent model by actor identity. The transient pose, observation and mass rows follow dispatch order.
 
-The CPU constructs the initial standing body and uploads a 416-float seed once per start. Thereafter the GPU carries a 1,568-float state including warm contacts and 116 controller memory words per actor. The host supplies intent, strength, the terrain profile and external disturbances. Work slots are separate from committed snapshots. Reordering, skipping and retiring actors do not transfer their state. Call `batch.release(runtime)` when retiring a body. Actors in one dispatch have independent physical worlds. There are no inter-actor contacts.
+The CPU constructs the initial standing body and uploads a 416-float seed once per start. Thereafter the GPU carries a 1,568-float physical state including warm contacts, plus 116 controller memory words per actor. The host supplies intent, strength, the terrain profile and external disturbances. Work slots are separate from committed snapshots. Reordering, skipping and retiring actors do not transfer their state. Call `batch.release(runtime)` when retiring a body. Actors in one dispatch have independent physical worlds. There are no inter-actor contacts.
 
-The studio groups up to eight ticks per GPU submission. A scheduled impact splits the interval at the exact tick. The CPU maps one 4,096-word presentation report, 1,176 mass-ledger values and 144 motor words per actor per submission. The entire cohort must validate before GPU copy commands commit any body or recurrent state. This still incurs a synchronization cost. A slow GPU can run below wall time. Rust/WASM unpacks that display mirror and supplies geometry to the shared renderer. The next simulation step never reads back the mirror's mechanical state. `gpu_begin` and `gpu_commit` remain offline numerical references.
+The studio groups up to eight ticks per GPU submission. A scheduled impact splits the interval at the exact tick. The initial CPU transfer maps a 2,592-word presentation report, 1,176 mass-ledger values and 144 motor words per actor per submission. At that size the download drops from 21,664 to 15,648 bytes (27.8%). The GPU retains all 126 contact slots and their warm starts. The presentation copy skips zero-impulse candidates and starts with space for 32 rows. If necessary, another copy fetches the remaining rows from the same frame before committing. The batch remembers the peak number of active contacts, rounding capacity up in groups of eight to avoid repeated extra reads. At 48 rows each transfer is 16,672 bytes, 23.0% below the full download. The buffer reserves the full capacity on creation. The solver never reruns a tick to fill a report. `batch.transfers` counts normal display bytes and overflow reads, excluding optional audit buffers. Set `contactRows: 126` to inspect all contact candidates. The entire cohort must validate before GPU copy commands commit any body or recurrent state. This still incurs a synchronization cost. A slow GPU can run below wall time. Rust/WASM unpacks that display mirror and supplies geometry to the shared renderer. The next simulation step never reads back the mirror's mechanical state. `gpu_begin` and `gpu_commit` remain offline numerical references.
 
 `src/engine/ana/anatomy-gpu.js` evaluates the 49-link tree by depth. The fixed tilt of a child precedes its signed joint rotations. The shader computes the 72 spatial joint axes, coupled limits, subtree gravity moments, world and pelvis-relative velocities at each mass centre, total COM velocity and angular momentum. It then evaluates the shared 72 SDF routes including guides and wraps, and both hands' 68 tendons including cross terms and wrist bowing. The controller consumes that result in the next dispatch. No pose, joint torque or target velocity is written back to the physical solver.
 
 The WGSL trigonometric functions on SwiftShader gave a neutral ankle axis of 0.999484 after three rotations that should cancel. The joint rotation code now reduces the angle to ±π/4 before evaluating sine and cosine. The heading calculation treats signed zero explicitly. These tests concern numerical agreement with the existing model. Clinical accuracy and hardware-specific performance need separate verification.
+
+## Foot pressure and recovery steps
+
+The contact solver accumulates the centre of normal force on each foot from ground impulses. It includes the sole corners and foot capsules, excluding contact with another body part. On a slope with different normals, this weighted centroid approximates the centre of pressure. The velocity is the current velocity of the foot at the previous pressure point. It includes rotation about the ankle. It does not measure how fast pressure moves from heel to toe.
+
+Each centre uses three previously unused pose words, starting at 1554. In the 2,908-word GPU observation, 92–97 hold the right centre and point velocity, and 98–103 hold the left. Positions and velocities use the solver's body units in world axes. Normal loads at 35 and 55 determine whether the observations are valid. Unloaded feet and the first observation have zero values. The shader computes them on every tick, even inside a multi-tick submission. They add no CPU readback.
+
+The earlier forward catch could lift the loaded foot based solely on which side of the midline the body occupied. On a predominantly forward or backward loss of support the controller now selects the lighter foot. A sideways escape still selects the falling side. When at least a quarter of body weight rests on the stance foot, the controller predicts the capture point 240 ms ahead around the measured pressure centre, using the inverted pendulum approximation. Confidence fades between horizontal point speeds of 0.08 and 0.30 in body units per second. The prediction only changes the swing muscle request. These settings are estimates.
+
+The reference test in `rummage/src/d3/motor_frame.rs` loads one heel and toe in a 1:3 ratio and rotates the ankle. The WebGPU parity test also checks slot reuse, unloaded feet and rotation during motion. Run `node scripts/ana-motor-webgpu.mjs --parity` from this directory. The numerical comparison uses the same reported contact impulses, so it checks reconstruction and the transfer between ticks. It does not independently validate the contact law.
+
+A diagnostic comparison on flat ground started from the same anatomy and used the first sampled fall at 30 Hz. All variants fell. Choosing the lighter leg for sagittal catches delayed the fall until tick 1872. Projecting the pressure response in both directions lasted until 1896 with ten loaded steps. Feeding pressure error directly into the ankle muscle requests caused a fall by tick 800 and backward drift. That modification was discarded. The projection uses a short time horizon because loading can move rapidly between heel and toe.
+
+### Pressure and transfer checks
+
+Chromium WebGPU on SwiftShader matched the Rust reference to within 2.24 × 10⁻⁸ for position and 1.44 × 10⁻⁶ for point velocity (maximum component errors in body units). Of 2,880 observations per foot, the right was unloaded 13 times and the left 375 times. The foot velocity at the pressure point differed from ankle velocity by over 0.01 body units per second in 618 right and 753 left samples.
+
+The stress test starts with room for only two rows and compares the published ground contacts, rigid transforms, hands and 403,200 muscle commands to the complete download and serial recruitment. All matched. At fixed capacity it required additional reads on all 240 submissions. Adaptive sizing fetched extra rows on five submissions, with a peak of 42 rows and a final allowance of 48. The adaptive version downloaded 47,747,456 bytes across 12 actors and 240 ticks, excluding test instrumentation. A full copy would have transferred 62,392,320 bytes. The extra room trades bandwidth for fewer synchronizations. No conclusion about phone frame rates follows from a software adapter.
+
+### Walking with pressure feedback
+
+The 14-body, 1,920-tick test used the pressure controller in f88297ddf with the initial fixed 32-row transfer. The subsequent adaptive readback was checked separately against the full reference above. The minimum smoke checks passed. All five locomotion trials still ended on the ground.
+
+| Course | Loaded steps | Travel before fall (m) | First fall (tick) | Previous fall (22aebf301) |
+|---|---:|---:|---:|---:|
+| Flat | 10 | 0.494 | 1896 | 1787 |
+| Hill 3000021 | 8 | 0.486 | 1628 | 1627 |
+| Walk to run 3000021 | 4 | 0.509 | 1036 | 1038 |
+| Walk to run 38 | 5 | 0.619 | 1050 | 1055 |
+| Walk to run 9124 | 4 | 0.569 | 1048 | 1050 |
+
+The flat walk gained 109 ticks of balance and two steps while losing 0.096 m of travel. Travel includes the beginning of the fall. The hill change was one tick and the run transitions fell 2–5 ticks earlier. The run request began at tick 701 on all three courses. Balance, dance, hands, boxing and squats stayed upright. The backward shove still caused a fall at tick 275 with no successful recovery. Training remains stopped and these results do not justify replacing the public preview.
 
 ## Accounting for mass
 
