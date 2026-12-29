@@ -9,6 +9,8 @@ const NB = 17, NM = 62, RATE = 240
 
 /** rummage/src/d3 as WebAssembly. Layout of its state: figure 'ana_tick'. */
 async function wasm(walk, runtime) {
+  const rise = (await import('./rise.json', { with: { type: 'json' } })).default
+  if (rise.length !== 45 || !rise.every(Number.isFinite)) throw Error('Invalid recovery policy')
   const policy = walk && (await import('./walk.json', { with: { type: 'json' } })).default
   const trail = walk && (await import('./trail.json', { with: { type: 'json' } })).default
   const sprint = walk && (await import('./sprint.json', { with: { type: 'json' } })).default
@@ -26,7 +28,12 @@ async function wasm(walk, runtime) {
   const hand = grasp(w, 512, w.ana_rest)
   const read = p => { state = hand.read(p) }
   return {
-    rest: hand.rest, note: '',
+    rest: hand.rest, note: '', runtime: w,
+    recover(enabled) {
+      const ptr = w.rise_policy(+enabled)
+      if (enabled) new Float64Array(w.memory.buffer, ptr, rise.length).set(rise)
+    },
+    get recovery() { return w.rise_status() },
     get handSample() { return hand.sampleHands(state) },
     get fingers() { return hand.fingers(state) },
     handAnatomy: point => hand.inspect(state, point),
@@ -121,15 +128,19 @@ async function wasm(walk, runtime) {
     push: (x, z) => w.ana_push(x, z), strength: (v) => w.ana_strength(v), limp: () => w.ana_limp(1), close() {},
   }
 }
-export async function push(who, { strength = 1, steps = true, walk = false, drill = null, quick = false, level = 0, sensed = true, seed = 38, course = seed, rollingGround = true, runtime } = {}) {
+export async function push(who, { strength = 1, steps = true, walk = false, drill = null, quick = false, level = 0, sensed = true, seed = 38, course = seed, rollingGround = true, motorDevice, runtime } = {}) {
   const s = await wasm(walk, runtime); let owed = 0, catching = 0, off = false, size = walk ? 8 : 30
-  const choices = [['walk', 'Walk'], ['run', 'Run trial'], ['box', 'Shadowbox'], ['fall', 'Breakfall'], ...stretches]
+  const choices = [['walk', 'Walk'], ['run', 'Run trial'], ['box', 'Shadowbox'], ['fall', 'Breakfall'], ['rise', 'Get up'], ...stretches]
   if (rollingGround) choices.splice(1, 0, ['trail', 'Hill walk'], ['sprint', 'Walk to run'])
   let terrain
   let kind = walk && choices.some(([v]) => drill === v) ? drill : 'walk'
   const stretching = () => active && stretches.some(([v]) => v === kind)
   let load = 0.35, cut = 0
   if (coached(drill) && level === 0) level = 3
+  const gpu = motorDevice && (await import('./motor-gpu.js')).motorBatch
+  const batch = gpu ? await gpu(motorDevice, 1) : null
+  let useGPU = false, inFlight = false, revision = 0, closed = false, gpuFault = false
+  let recovery = true
   let bracing = true, direction = 'Front', active = false
   const directions = { Front: [45, 0], Back: [-45, 0], Right: [0, 45], Left: [0, -45] }
   let walking = false, elapsed = 0, continuous = false
@@ -140,11 +151,15 @@ export async function push(who, { strength = 1, steps = true, walk = false, dril
     s.walk(on)
   }
   const stand = () => {
+    revision++
+    gpuFault = false
+    useGPU = !!batch && ['trail', 'sprint', 'rise', 'walk'].includes(kind)
     off = false
     elapsed = owed = catching = 0
     walking = false
     active = kind !== 'walk'
     s.stand(strength, steps, coached(kind) ? load : 0)
+    s.recover(recovery && kind !== 'fall')
     if (walk) {
       if (active) s.drill(kind, bracing, level, sensed, kind === 'sprint' || kind === 'trail' ? course : seed, cut, quick)
       else move(steps)
@@ -154,10 +169,39 @@ export async function push(who, { strength = 1, steps = true, walk = false, dril
   const stop = () => {
     active = false
     s.drill('idle', false)
+    s.recover(false)
+  }
+  // One in-flight compute submission per actor. Never advance the CPU
+  // clock ahead of GPU feedback. When the adapter is slow, simulation lags.
+  const pump = async () => {
+    if (inFlight || closed || gpuFault) return
+    const start = revision, w = s.runtime
+    inFlight = true
+    try {
+      while (start === revision && !closed && owed >= 1) {
+        w.ana_steps(+steps)
+        if (!w.gpu_supported()) { useGPU = false; break }
+        if (active && kind === 'rise' && elapsed === 144) s.push(-100, 0)
+        await batch.step([w])
+        if (start !== revision || closed) break
+        s.step(0, steps)
+        elapsed++; owed--; catching -= 1 / RATE
+        if (walking && !continuous && elapsed >= 30 * RATE) move(false)
+      }
+    } catch (e) {
+      if (start === revision && !closed) { gpuFault = true; console.error(e) }
+    } finally {
+      inFlight = false
+      if (closed) batch.close()
+    }
   }
   stand()
   return {
-    name: 'push', rest: s.rest, close: s.close, ownHead: walk, real: true,
+    name: 'push', rest: s.rest, close() {
+      closed = true
+      if (!inFlight) batch?.close()
+      s.close()
+    }, ownHead: walk, real: true,
     get handSample() { return s.handSample },
     get fingers() { return s.fingers }, handAnatomy: s.handAnatomy,
     get links() { return s.links },
@@ -166,6 +210,8 @@ export async function push(who, { strength = 1, steps = true, walk = false, dril
     get loads() { return s.loads },
     get contacts() { return s.contacts },
     get fallen() { return s.down },
+    get recovery() { return s.recovery },
+    get gpu() { return useGPU && !gpuFault },
     /** What the face needs to know (docs/studies/faces/body.js). */
     get signals() { return { act: this.muscles, look: null, pop: 0, down: this.fallen } },
     get terrain() { return terrain },
@@ -173,8 +219,13 @@ export async function push(who, { strength = 1, steps = true, walk = false, dril
     get from() { return terrain ? { whole: [-1.21, 0.16], feet: [-1.4, 0.28] } : undefined },
     get lesson() { return stretching() && !s.down ? s.lesson() : null },
     get says() {
+      if (gpuFault) return 'GPU stopped · Restart'
       if (!s.right) return 'The calculation failed'
       if (off) return 'Muscles off'
+      const backend = useGPU ? 'GPU · ' : ''
+      if (s.recovery && kind !== 'fall') return backend + ['', 'Protecting the landing', 'Trying to stand', 'Finding balance',
+        'Sitting · feet loaded', 'Back on her feet', 'Still down'][s.recovery]
+      if (kind === 'rise' && active) return backend + (elapsed < 144 ? 'Preparing for a shove' : 'Catching the fall')
       if (kind === 'fall' && elapsed >= 144) {
         const [head, , body] = s.impact()
         return body ? 'Peak ground force · head ' + Math.round(head) + ' N · body excluding feet ' + Math.round(body) + ' N' : 'Catching the fall'
@@ -183,8 +234,8 @@ export async function push(who, { strength = 1, steps = true, walk = false, dril
       if (terrain && active && !s.down) {
         const { speed, phase, flights, tilt, distance } = this.trail
         const label = ['Walk', 'Accelerate', kind === 'trail' ? 'Fast walk' : flights >= 3 ? 'Flight detected' : 'Run attempt', 'Slow down', 'Recover'][phase]
-        if (phase === 4 && kind === 'sprint') return 'Recovery · ' + speed.toFixed(2) + ' m/s · ' + flights + (flights === 1 ? ' flight' : ' flights')
-        return label + ' · ' + speed.toFixed(2) + ' m/s · ' + (phase === 4 ? distance.toFixed(2) + ' m' : Math.round(tilt) + '° tilt')
+        if (phase === 4 && kind === 'sprint') return backend + 'Recovery · ' + speed.toFixed(2) + ' m/s · ' + flights + (flights === 1 ? ' flight' : ' flights')
+        return backend + label + ' · ' + speed.toFixed(2) + ' m/s · ' + (phase === 4 ? distance.toFixed(2) + ' m' : Math.round(tilt) + '° tilt')
       }
       const lesson = this.lesson
       if (lesson) {
@@ -208,6 +259,11 @@ export async function push(who, { strength = 1, steps = true, walk = false, dril
     },
     advance(dt) {
       owed += (dt * RATE) / Math.sqrt(who.len)
+      if (useGPU || inFlight) {
+        owed = Math.min(owed, RATE / 4)
+        if (useGPU && owed >= 1) void pump()
+        return
+      }
       const n = Math.floor(owed); owed -= n; catching -= n / RATE
       if (active) {
         if (kind === 'run') {
@@ -227,9 +283,9 @@ export async function push(who, { strength = 1, steps = true, walk = false, dril
         }
         // Deliver the external test impulse at exactly 0.6 s, independent of display rate.
         const trigger = 144
-        if (kind === 'fall' && elapsed < trigger && elapsed + n >= trigger) {
+        if ((kind === 'fall' || kind === 'rise') && elapsed < trigger && elapsed + n >= trigger) {
           s.step(trigger - elapsed, steps)
-          s.push(...directions[direction])
+          s.push(...(kind === 'rise' ? [-100, 0] : directions[direction]))
           if (elapsed + n > trigger) s.step(elapsed + n - trigger, steps)
         } else s.step(n, steps)
         elapsed += n
@@ -257,7 +313,7 @@ export async function push(who, { strength = 1, steps = true, walk = false, dril
         else stand()
       } }] : []),
       { id: 'push', label: () => 'Push', run: (ana) => ana.shove?.(size) },
-      { id: 'again', label: () => kind === 'walk' ? 'Stand up' : 'Restart', run: stand },
+      { id: 'again', label: () => 'Restart', run: stand },
     ],
     settings: [
       ...(walk ? [
@@ -293,9 +349,11 @@ export async function push(who, { strength = 1, steps = true, walk = false, dril
         { id: 'direction', label: 'Fall direction', choices: Object.keys(directions).map(v => [v, v]), get: () => direction, set: v => { direction = v; if (kind === 'fall') stand() } },
         { id: 'continuous', label: 'Walk beyond 30 seconds', get: () => continuous, set: v => { continuous = v } }] : []),
       { id: 'size', label: 'Push, N·s', range: [4, 70, 1], get: () => size, set: (v) => { size = v } },
+      { id: 'recovery', label: 'Try to get up after falling', get: () => recovery,
+        set: v => { recovery = v; s.recover(v && !off && kind !== 'fall') } },
       { id: 'strength', label: 'Muscle strength', range: [0.3, 1.3, 0.05], get: () => strength, set: (v) => { strength = v; s.strength(v) } },
       { id: 'steps', label: 'Can step', get: () => steps, set: (v) => { steps = v; if (walk && !steps && kind === 'walk') move(false); if (!steps && terrain && active) stop() } },
-      { id: 'limp', label: 'Muscles off', run: () => { off = true; if (active) stop(); if (walk) move(false); s.limp() } },
+      { id: 'limp', label: 'Muscles off', run: () => { off = true; if (active) stop(); if (walk) move(false); s.recover(false); s.limp() } },
     ],
   }
 }

@@ -26,3 +26,4 @@ pub mod motor;
 pub mod terrain;
 #[cfg(feature = "hands")] pub mod trail;
 #[cfg(feature = "hands")] pub mod rise;
+#[cfg(feature = "hands")] pub mod motor_frame;

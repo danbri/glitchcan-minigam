@@ -43,24 +43,7 @@ impl Drill {
         let time = self.tick as f64 * DT;
         self.tick += 1;
         if let Some(f) = s.tumble {
-            let b = self.brace;
-            if b[0] > 0. {
-                let k = 1. - f.rest;
-                for (j, v) in [
-                    (SPINE, b[1]),
-                    (NECK, b[2]),
-                    (ARM + 3, b[3]),
-                    (LARM + 3, b[3]),
-                    (RLEG, b[4]),
-                    (LLEG, b[4]),
-                    (RLEG + 3, b[5]),
-                    (LLEG + 3, b[5]),
-                    (ARM, b[6]),
-                    (LARM, b[6]),
-                ] {
-                    t[j] = k * (v - b[7] * s.qd[j + 6]);
-                }
-            }
+            self.bracing(s, f, &mut t);
         } else if self.mode == 1 {
             Self::stride(s, time, p, 0., &mut t);
         } else if self.mode == 2 {
@@ -111,6 +94,30 @@ impl Drill {
             s.tendon.loose = [false; 2];
         }
     }
+    pub fn bracing(&self, s: &Sim, f: super::fall::Tumble, t: &mut [f64; NJ]) {
+        let b = self.brace;
+        if b[0] > 0. {
+            let k = 1. - f.rest;
+            for (j, v) in [
+                (SPINE, b[1]),
+                (NECK, b[2]),
+                (ARM + 3, b[3]),
+                (LARM + 3, b[3]),
+                (RLEG, b[4]),
+                (LLEG, b[4]),
+                (RLEG + 3, b[5]),
+                (LLEG + 3, b[5]),
+                (ARM, b[6]),
+                (LARM, b[6]),
+            ] {
+                t[j] = k * (v - b[7] * s.qd[j + 6]);
+            }
+        }
+    }
+    pub fn rhythm(time: f64, frequency: f64, offset: f64) -> [f64; 3] {
+        let phase = time * frequency * std::f64::consts::TAU + offset;
+        [phase.sin(), phase.cos(), (2. * phase).cos()]
+    }
     pub fn stride(s: &Sim, time: f64, p: [f64; 24], offset: f64, t: &mut [f64; NJ]) {
         // Cyclic leg drives and trunk feedback. The counter-swinging arms share the period.
         let a = (time / 0.36).min(1.);
@@ -118,15 +125,15 @@ impl Drill {
         let roll = s.kin.r[CHEST][2][1];
         let v = s.kin.vcom;
         let base = s.balance();
+        let [forward, lift, bounce] = Self::rhythm(time, p[0], offset);
         for (l, arm, sign) in [(RLEG, ARM, 1.), (LLEG, LARM, -1.)] {
-            let phase = time * p[0] * std::f64::consts::TAU + offset;
-            let x = phase.sin() * sign;
-            let y = phase.cos() * sign;
+            let x = forward * sign;
+            let y = lift * sign;
             let support =
                 (s.push(if sign > 0. { RFOOT } else { LFOOT }, GROUND) / 500.).clamp(0., 1.);
             let lateral = sign * (roll * p[16] + v[2] * p[17]);
             let hip = p[1] + p[2] * x + p[3] * y + p[13] * (pitch - p[14]) + p[15] * v[0];
-            let knee = (p[4] + p[5] * x + p[6] * y + p[7] * (2. * phase).cos()).max(0.);
+            let knee = (p[4] + p[5] * x + p[6] * y + p[7] * bounce).max(0.);
             let ankle = p[8] + p[9] * x + p[10] * y;
             for (i, target, k, d) in [
                 (0, hip, p[11], p[12]),

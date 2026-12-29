@@ -74,12 +74,13 @@ pub const LIMIT: usize = 1080;
 #[derive(Clone)]
 pub struct Recovery {
     pub weights: Policy,
-    policy: Policy,
-    side: f64,
+    pub(super) policy: Policy,
+    pub(super) side: f64,
     pub ticks: usize,
     pub extension: bool,
     pub held: usize,
     pub standing: bool,
+    pub resting_seated: bool,
     pub finished: bool,
     pub front: bool,
 }
@@ -93,12 +94,13 @@ impl Recovery {
             extension: false,
             held: 0,
             standing: false,
+            resting_seated: false,
             finished: false,
             front: false,
         }
     }
     pub fn active(&self) -> bool {
-        self.ticks > 0 && !self.standing && !self.finished
+        self.ticks > 0 && !self.standing && (!self.finished || self.resting_seated)
     }
     pub fn effort(&self, s: &Sim) -> [f64; NJ] {
         let time = (self.ticks - 1) as f64 * DT;
@@ -187,9 +189,25 @@ impl Sim {
     /// Own a tick only after the protective reflex has had time to absorb the fall.
     /// Returning to balance changes motor state only. No velocity or pose writes.
     pub fn recover_tick(&mut self) -> bool {
+        if !self.begin_recovery() {
+            return false;
+        }
+        let tone = super::dance::upright(self, super::walk::HANG);
+        self.step(&[0.; NM], &tone);
+        self.finish_recovery();
+        true
+    }
+    pub fn begin_recovery(&mut self) -> bool {
         let Some(r) = self.motor.recovery.as_deref() else {
             return false;
         };
+        // A later, independent fall gets a fresh attempt. Never clear a
+        // failed one on the same floor contact and loop indefinitely.
+        if r.finished && r.standing && r.held >= HOLD && self.tumble.is_some() {
+            let weights = r.weights;
+            self.motor.recovery = Some(Box::new(Recovery::new(weights)));
+            return false;
+        }
         if r.finished
             || (!r.standing && !r.active() && !self.tumble.is_some_and(|f| f.down >= SETTLE))
         {
@@ -226,8 +244,9 @@ impl Sim {
             self.stepper = Some(Stepper::new(STEP));
             r.standing = true;
         }
-        let tone = super::dance::upright(self, super::walk::HANG);
-        self.step(&[0.; NM], &tone);
+        true
+    }
+    pub fn finish_recovery(&mut self) {
         let after = Support::read(self);
         let fell = self.tumble.is_none() && self.fallen();
         if fell {
@@ -241,11 +260,15 @@ impl Sim {
         }
         if r.held >= HOLD || fell || r.ticks >= LIMIT {
             r.finished = true;
+            r.resting_seated = !r.standing
+                && after.up > 0.7
+                && after.height > 0.24
+                && after.speed < 0.4
+                && after.feet[0] + after.feet[1] > 40.;
             if !r.standing && !fell && after.ready() {
                 self.tumble = None;
                 self.stepper = Some(Stepper::new(STEP));
             }
         }
-        true
     }
 }

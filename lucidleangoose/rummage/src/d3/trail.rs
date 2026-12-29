@@ -21,7 +21,7 @@ pub struct Sprint {
 }
 impl Sprint {
     // Learned changes shared between the acceleration and braking portions.
-    fn efforts(&self, s: &Sim, p: Gains, extra: usize, t: &mut [f64; NJ]) {
+    fn command(&self, s: &Sim, p: Gains, extra: usize) -> Stride {
         let elapsed = s.steps - BURST;
         let mut gains = self.run;
         let mix = ((elapsed as f64 - p[0] - extra as f64) / 60.).clamp(0., 1.);
@@ -34,7 +34,22 @@ impl Sprint {
         {
             gains[k] += p[j + 2];
         }
-        super::drill::Drill::stride(s, elapsed as f64 * DT, gains, p[1], t);
+        Stride {
+            time: elapsed as f64 * DT,
+            gains,
+            offset: p[1],
+        }
+    }
+}
+#[derive(Clone, Copy)]
+pub struct Stride {
+    pub time: f64,
+    pub gains: [f64; 24],
+    pub offset: f64,
+}
+impl Stride {
+    pub fn apply(self, s: &Sim, t: &mut [f64; NJ]) {
+        super::drill::Drill::stride(s, self.time, self.gains, self.offset, t);
     }
 }
 pub struct Trail {
@@ -71,20 +86,23 @@ impl Trail {
     // Extend the cyclic portion before braking. The ordinary studio interval
     // stays at 300 ticks. The training curriculum adds up to another second.
     pub fn interval(&mut self, s: &mut Sim, extra: usize) {
+        let (mut t, command) = self.request(s, extra);
+        if let Some(c) = command {
+            c.apply(s, &mut t);
+        }
+        s.step(&[0.; NM], &t);
+        self.observe(s, extra);
+    }
+    pub fn request(&mut self, s: &mut Sim, extra: usize) -> ([f64; NJ], Option<Stride>) {
         let i = s.steps;
         let sprint = self.sprint.is_some();
-        let (accel, fast, brake) = if sprint {
-            (BURST, BURST, COAST + extra)
-        } else {
-            (ACCEL, FAST, BRAKE)
-        };
         let mut t = upright(s, HANG);
         if let Some(burst) = self
             .sprint
             .as_ref()
             .filter(|_| (BURST..COAST + extra + 100).contains(&i))
         {
-            burst.efforts(s, self.gains, extra, &mut t);
+            return (t, Some(burst.command(s, self.gains, extra)));
         } else if sprint {
             self.walker.request(s, i < BURST);
         } else {
@@ -116,7 +134,16 @@ impl Trail {
                 t[arm + 3] += u * 7.;
             }
         }
-        s.step(&[0.; NM], &t);
+        (t, None)
+    }
+    pub fn observe(&mut self, s: &Sim, extra: usize) {
+        let i = s.steps - 1;
+        let sprint = self.sprint.is_some();
+        let (accel, fast, brake) = if sprint {
+            (BURST, BURST, COAST + extra)
+        } else {
+            (ACCEL, FAST, BRAKE)
+        };
         self.speed += 0.02 * (s.kin.vcom[0] - self.speed);
         let f = [s.push(RFOOT, GROUND), s.push(LFOOT, GROUND)];
         if f[0] + f[1] < 1.

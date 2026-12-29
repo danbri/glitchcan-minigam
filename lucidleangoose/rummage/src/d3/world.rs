@@ -232,12 +232,15 @@ impl Sim {
                 u[2 * j + 1] = (-ask).max(0.);
             }
         }
+        self.integrate_excitation(u);
+        u
+    }
+    pub(super) fn integrate_excitation(&mut self,u:[f64;NM]) {
         let was = self.asleep; self.contacts_of(true); if was && !self.asleep { std::mem::swap(&mut self.contacts, &mut self.old); self.contacts_of(true); }
         if !self.asleep { let near = self.contacts.iter().any(|c| c.a < NB && c.b >= OBJ && c.b < STATIC); let still = self.objs.iter().all(|o| dot(o.v, o.v) < 1e-5 && dot(o.w, o.w) < 0.01); self.calm = if still && !near { self.calm + 1 } else { 0 };
             if self.calm > 48 { self.asleep = true; for o in self.objs.iter_mut() { o.v = [0.0; 3]; o.w = [0.0; 3]; } self.contacts.retain(|c| c.a < NB); } }
         if self.case.weary >= 0.0 { self.tire(); self.tendon.tires = true; } self.advance(&u); self.kin(); self.lengths(); self.sense_body();
         self.motor.record(&u, &self.act);
-        u
     }
     /// Number of the degrees of freedom that move: the left hand has the last ones.
     fn on(&self) -> usize { if REAL && self.still { super::hand::HANDS[1].turn + 6 } else { ND } }
