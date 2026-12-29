@@ -1,0 +1,30 @@
+{
+ "away": {
+  "texts": 48,
+  "lufs": -22.93,
+  "spread": 1.61,
+  "peak": 0.686,
+  "clicks": 0
+ },
+ "body": {
+  "texts": 48,
+  "lufs": -16.02,
+  "spread": 1.71,
+  "peak": 1.342,
+  "clicks": 0
+ },
+ "mouth": {
+  "texts": 48,
+  "lufs": -23.11,
+  "spread": 1.65,
+  "peak": 0.672,
+  "clicks": 0
+ },
+ "repaired": {
+  "texts": 48,
+  "lufs": -22.8,
+  "spread": 1.73,
+  "peak": 0.741,
+  "clicks": 0
+ }
+}

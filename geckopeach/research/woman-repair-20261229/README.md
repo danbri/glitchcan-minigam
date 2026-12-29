@@ -182,7 +182,7 @@ Another agent, own scripts where the result matters. I had read all numbers of b
 
 **How I choose the best candidate (written before the numbers):** a form must first keep: no real reader (0.35), words, no hiss or stop more than 6 dB wrong, no click. Between those that do: nearest to the real women in size, then UTMOS22, then colour. The ear of the owner is over all of this.
 
-### Results of the check (M if not marked; in work)
+### Results of the check (M if not marked)
 **Kept:**
 - *Test texts:* the 492 sentences of the picture network and of the mouth network are the same set. No equal text and no five words in a row with any of 237 test, dev and listening texts. In ARCTIC (3528 file texts) only the 20 dev sentences are there, which are ARCTIC sentences by origin, and one common phrase of a text of mine ("what do you want to").
 - *Clips and data:* data files of `body`, `repaired`, `mouth`, `away`, `picture` and of the first clips made again from the committed code and weights: equal byte for byte, but for the sentence `about` in one file. All 54 clips: equal byte for byte. `nets/hear-heart.npz` packed again from the end state of the one run and from part 3 of `ml/geckospeach-results`: equal, number by number.
@@ -205,7 +205,7 @@ Another agent, own scripts where the result matters. I had read all numbers of b
 | K | -1.3 | -3.1 | -3.7 | -3.8 | 101 |
 | DH | +4.6 | +4.1 | +4.6 | +4.6 | 125 |
 
-   L, R, W, M, N, NG, V, D, G, JH, ZH are within 3 dB (`repaired` ZH -3.9). So the repair of SH and CH is real in `repaired`.
+   L, R, W, M, N, NG, V, D, G, JH, ZH are within 3 dB (`repaired` ZH -3.9). F, T, P, TH and DH miss my limit of 4 dB in most forms. So the repair of SH and CH is real in `repaired`.
    F of the real readers is as weak as ours (recordings to 8 kHz), so F is a difference from af_heart and not a sure fault.
 2. **All forms are dull over 7.5 kHz. No record says it.** Level of S against the vowels, dB (118 sounds):
 
@@ -216,4 +216,52 @@ Another agent, own scripts where the result matters. I had read all numbers of b
 | 9.5 to 11.8 kHz | **-8.6** | -51.9 | **-47.3** | -29.4 | -29.0 |
 
    Most of the S of af_heart is over 7.5 kHz. `repaired` and `body` have almost nothing there, as a recording at 16 kHz; `mouth` and `away` have a third to a half of the way (in dB). Cause (I): the networks learned at 16 kHz, and no reader has a sound over 8 kHz. All measures of S up to now ended at 7.5 kHz, also mine of the check before, so they could not see it.
-   The place of the fault (M): the filter `microphone` in the data file falls by 16 to 19 dB from 6 to 7 kHz and stays there up to 24 kHz, because `colours()` in `geckospeach.js` holds the value of 8 kHz for all higher frequencies. The present voice of the page falls only to -12 dB, and its filter `hiss` goes up.
+   The place of the fault (M): the filter `microphone` in the data file falls by 18 (`mouth`) to 40 dB (`body`; `repaired` 34) from 6 to 7 kHz and stays low up to 24 kHz, because `colours()` in `geckospeach.js` holds the value of 8 kHz for all higher frequencies. The present voice of the page falls only to -12 dB, and its filter `hiss` goes up.
+3. **`repaired` does not surely keep its limit for the size.** On my 40 texts the mean of the ratios of F1, F2, F3 is 1.076 (limit 1.07); in the two earlier tests together it was 1.059. F1 is 22 % high there (af_heart 12 %). So the value moves by 0.03 with the texts.
+4. **`away` is as small as `body`.** The record of the mouth says "a little smaller". Same measure: `body` 1.098, `away` **1.093**, `repaired` 1.076, `mouth` 1.050, af_heart 1.042. Length of the tract from F3 and F4 of all loud voiced sounds, no labels: `body` 13.8, `away` **14.1**, `repaired` 14.6, `mouth` 14.9, af_heart 15.0 cm; five real women 14.9, 15.3, 15.7, 15.7, 16.5. Only `mouth` is as long as the shortest real woman.
+5. **"Still too regular" is true only against af_heart.** Regular part against irregular part at 2 to 4 kHz: `repaired` 5.9, `mouth` 6.5, `away` 6.0 dB; clb 4.9, slt 1.7, af_heart 2.7. Pitch peak in the cepstrum: 13.1, 13.5, 13.5; clb 13.3, slt 12.7, af_heart 9.9. So the voices are about as regular as the real reader clb. My limit is kept and my forecast was wrong. I would not work on the folds first.
+6. **The likeness limit is harder than the difference between real persons.** One real reader against herself: 0.96 to 0.98 in all models. Two different real women: up to 0.53 0.52 0.45. `mouth` has 0.35 0.46 0.26 to ljm, and af_heart herself has 0.31 0.49 0.27. So `mouth` misses the limit, but no model takes her for ljm. I do not move the limit; it is a decision of the owner.
+   To af_heart `mouth` has 0.57 0.75 0.56. Another woman of Kokoro, af_bella, has 0.72 0.72 0.68. So she is as near to af_heart as a sister voice, not equal to her. `away` has 0.31 **0.65** 0.27: over the 0.52 that this work allows. So she is not a clearly different person from af_heart.
+
+**The four forms on the same 40 new texts (folds `breath`):**
+
+| | af_heart | `body` | `repaired` | `mouth` | `away` | limit |
+|---|---|---|---|---|---|---|
+| nearest reader, TitaNet (90 % range) | 0.49 ljm | 0.33 (0.31 to 0.34) | 0.345 clb (0.33 to 0.35): not sure | **0.46 ljm: missed** | 0.33 clb (0.32 to 0.34): sure | 0.35 |
+| the same, other 60 texts | | | 0.34 (0.33 to 0.35) | 0.45 | 0.32 (0.31 to 0.32) | 0.35 |
+| nearest reader, ResNet34 / ERes2Net | 0.31 / 0.27 | 0.21 / 0.13 | 0.25 / 0.22 | 0.35 / 0.26 | 0.23 / 0.11 | 0.35 |
+| women less men | 0.15 0.10 0.06 | 0.16 0.10 0.17 | 0.12 0.10 0.08 | 0.13 0.15 0.06 | 0.05 0.09 0.03 | 0.08 0.06 0.03 |
+| wrong words of 415, small.en / Parakeet | 9 / 3 | 12 / 9 | 13 / 9 | **8 / 8** | 10 / 10 | 18 / 15 |
+| **UTMOS22** (error 0.03 to 0.05; no ear) | 4.48 | 3.23 | 3.58 | **4.26** | **4.23** | |
+| colour against slt and clb, dB | 1.6 | 2.9 | **1.7** | 1.95 | 2.1 | 2.5 |
+| age, public recogniser; part "child" | 28; 0.02 | 28; **0.12** | 31; 0.01 | 31; 0.02 | 31; 0.03 | 0.2 |
+| median pitch, Hz | 196 | 186 | 175 | 193 | 193 | |
+| middle of S less middle of SH, Hz, all bands | 4090 | 1310 | 1740 | 2200 | 2190 | 2450: all miss it (point 2) |
+| weak vowels / last vowel, dB | -7.3 / -8.4 | -5.7 / -7.3 | -6.3 / -7.8 | -6.7 / -8.6 | -6.8 / -8.7 | 3 dB: kept |
+
+The recogniser of the age passed its test: right sex for all ten real readers (part 0.85 or more). It hears a grown woman in all four, but `body` was a "child" with more than 0.2 in 23 % of the texts.
+
+**Pages:** `new-voice-page-check.mjs` for the people page with `repaired`, `mouth` and `away` as "Woman" in a copy: all checks of function pass (load, choice, stop, faults of the network, screen reader). **First sound: not decided.** Text there before the press: 59 to 83 ms, as today. Press at once: 201 to 947 ms; but the voice of today also had 216 to 962 ms in the same runs, because another work used all processors. The files have the same size as those of `body`, which had 131 to 145 ms on a quiet machine.
+
+### Which form for Ana?
+- **My rule from before the numbers gives `repaired`:** `mouth` goes out at 0.35, and `repaired` is nearer in size than `away`.
+- **I do not think that this is the best voice (I).** The rule put size before UTMOS22, and I did not expect a difference of 0.65. `repaired` is worse than `mouth` in UTMOS22, F1, size and the sound over 7.5 kHz.
+- **The best sound by the numbers is `mouth`:** size of a grown woman, fewest wrong words, highest UTMOS22, nearest colour to af_heart. It needs one decision of the owner: may Ana be near to the synthetic voice af_heart (allowed by its licence), and is 0.46 to ljm in one model acceptable, when af_heart herself has 0.49?
+- If the limit 0.35 must stay, the choice is `away` (better UTMOS22, surely under the limit, small, SH too strong) or `repaired` (larger, SH right, lower UTMOS22, not surely under the limit). Only an ear can decide that.
+
+**What a listener will hear first (I, from the numbers):** in `mouth` and `away` too strong SH and CH ("she", "shop", "chair") beside a dull S; in `repaired` a less natural and dull voice: almost nothing over 7.5 kHz.
+
+### The smallest next step (trial on the 32 dev sentences only, no test, no clips)
+`mouth` with the number `hiss` of this work (`data/check/trial-forms.json`, no training):
+
+| dev, against af_heart, dB | `mouth` | SH -4, CH -3.5 | and P +5, K +4, T +5/+3, F +4 |
+|---|---|---|---|
+| SH / CH | +4.4 / +2.5 | **+0.6 / -0.8** | the same |
+| P / T / K / F | -7.4 / -5.6 / -5.3 / -4.7 | the same | -5.1 / -3.7 / -3.0 / -1.8 |
+| UTMOS22 | 4.26 | 4.26 | 4.26 |
+
+And the filter `hiss` 10 dB stronger over 7.2 kHz (`scripts/check/high.py`) brings S at 7.5 to 9.5 kHz from -19.4 to -9.0 dB (af_heart -10.5); SH then needs about 6 dB less there. Likeness with the new SH and CH: 0.36 0.45 0.27, no change.
+So: one hour, no training, choose these numbers on dev, then new texts. **My 40 texts are now used too.**
+
+**Repaired by the check:** `make.py` and `clips.py` were changed in two ways on the two branches (a conflict at the merge). Both branches now have one version with `filters`, `MOUTH` and `FORMS`; the data of all four forms are still equal byte for byte. The sentences about SH in the other record and in the skill. Nothing in the voices.
+**Not tested:** a person's ear; Safari; an iPhone; readers other than the ten; other seeds of the training; first sound on a quiet machine.
