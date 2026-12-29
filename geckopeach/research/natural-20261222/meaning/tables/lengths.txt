@@ -1,0 +1,9 @@
+dur, bdl-rms-slt-clb: 110667 rows, 834 texts
+a          RMS 0.3695 ln (bdl 0.366 rms 0.382 slt 0.373 clb 0.356) | shared rest 39 % (bdl-rms 29 %), explained 0 % (bdl-rms 0 %)
+s          RMS 0.3686 ln (bdl 0.365 rms 0.381 slt 0.373 clb 0.355) | against a -0.24 % +- 0.08 (bdl -0.3+-0.1 rms -0.2+-0.1 slt -0.2+-0.1 clb -0.3+-0.1) | shared rest 38 % (bdl-rms 27 %), explained 4 % (bdl-rms 6 %)
+p8         RMS 0.3675 ln (bdl 0.364 rms 0.380 slt 0.372 clb 0.354) | against a -0.54 % +- 0.08 (bdl -0.7+-0.1 rms -0.5+-0.1 slt -0.5+-0.1 clb -0.5+-0.1) | shared rest 38 % (bdl-rms 28 %), explained 4 % (bdl-rms 5 %)
+p16        RMS 0.3660 ln (bdl 0.363 rms 0.379 slt 0.370 clb 0.352) | against a -0.94 % +- 0.10 (bdl -0.9+-0.1 rms -0.9+-0.1 slt -0.9+-0.1 clb -1.0+-0.2) | shared rest 36 % (bdl-rms 26 %), explained 9 % (bdl-rms 12 %)
+p32        RMS 0.3656 ln (bdl 0.362 rms 0.377 slt 0.370 clb 0.352) | against a -1.03 % +- 0.12 (bdl -1.0+-0.2 rms -1.2+-0.2 slt -1.0+-0.2 clb -0.9+-0.2) | shared rest 36 % (bdl-rms 25 %), explained 12 % (bdl-rms 16 %)
+r          RMS 0.3644 ln (bdl 0.361 rms 0.376 slt 0.369 clb 0.351) | against a -1.37 % +- 0.10 (bdl -1.3+-0.1 rms -1.6+-0.2 slt -1.2+-0.1 clb -1.4+-0.2) | shared rest 35 % (bdl-rms 25 %), explained 13 % (bdl-rms 17 %)
+s+r        RMS 0.3632 ln (bdl 0.360 rms 0.375 slt 0.367 clb 0.350) | against a -1.69 % +- 0.11 (bdl -1.6+-0.2 rms -1.9+-0.2 slt -1.7+-0.2 clb -1.6+-0.2) | shared rest 35 % (bdl-rms 24 %), explained 17 % (bdl-rms 22 %)
+o          RMS 0.3438 ln (bdl 0.341 rms 0.362 slt 0.344 clb 0.328) | against a -6.95 % +- 0.23 (bdl -6.9+-0.3 rms -5.3+-0.3 slt -8.0+-0.3 clb -7.8+-0.3) | shared rest -17 % (bdl-rms -23 %), explained 136 % (bdl-rms 167 %)

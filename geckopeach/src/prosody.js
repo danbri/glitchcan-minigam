@@ -114,6 +114,17 @@ export function dipContext(A, phones) {
   const { ph, syl } = A, v = (i) => +(!!ph[i] && VOICED.has(ph[i].p)), len = (i) => { const d = phones[i].t1 - phones[i].t0; return d < 0.045 ? 0 : d < 0.07 ? 1 : d < 0.1 ? 2 : 3 }
   return ph.map((p, i) => (p.role === 0 ? 2 : 0) + 4 * (syl[p.s].stress === 1 ? 1 : 0) + 16 * 2 * v(i - 1) + 64 * 2 * v(i + 1) + 256 * len(i) + 1024 * (syl[p.s].brk ? 1 : 0))
 }
+// The place of a syllable, nothing else: how far from the end and from the start of its phrase, and where in the sentence. The usual melody of a place is a line through these (q.base).
+export function placeFeatures(A) {
+  const n = A.syl.length
+  return A.syl.map((s, i) => {
+    const [a, b] = s.pp, o = new Array(18).fill(0)
+    o[Math.min(4, b - i) + (b === n - 1 ? 0 : 5)] = 1
+    o[10 + Math.min(2, i - a) + (a === 0 ? 0 : 3)] = 1
+    o[16] = (i - a) / Math.max(1, b - a); o[17] = i / Math.max(1, n - 1)
+    return o
+  })
+}
 export function pauseFeatures(words) {
   const N = words.length, wc = words.map(wordClass), ns = words.map((w) => Math.max(1, w.phones.filter((q) => VOW.has(q[0])).length)), o = [], z = new Array(NCLASS).fill(0)
   const tot = ns.reduce((a, b) => a + b, 0)
@@ -333,9 +344,9 @@ export class Prosody {
     return [...knots.filter((k) => !used.some(([a, b]) => k[0] >= a && k[0] <= b)), ...K].sort((a, b) => a[0] - b[0])
   }
   // opts.physics: the switches of physics.js (or null).
-  // One sentence. opts: seed, spread (scale of the real deviations: [length, pitch, level]), breaks, rate (more than 1 = slower), shift (semitones)
+  // One sentence. opts: seed, spread (scale of the real deviations: [length, pitch, level, mean pitch of a syllable (without it: as pitch)]), breaks, rate (more than 1 = slower), shift (semitones)
   one(words, opts = {}) {
-    const q = this.q, rand = rng((opts.seed ?? 0) * 7919 + hash(words.map((w) => w.t).join(' '))), [sd, sf, sl = 1] = opts.spread || q.choice.spread
+    const q = this.q, rand = rng((opts.seed ?? 0) * 7919 + hash(words.map((w) => w.t).join(' '))), [sd, sf, sl = 1, sw = sf] = opts.spread || q.choice.spread
     const br = opts.breaks || this.breaks(words), A = analyse(words, br), { syl, ph } = A, X = pauseFeatures(words)
     const don = this.donors(signature(A), rand)
     const rate = opts.rate ?? q.choice.rate ?? 1 // more than 1 = slower; a consonant takes half of the change (in ln)
@@ -363,7 +374,11 @@ export class Prosody {
     const dur = t + TAIL, sdur = syl.map((s) => phones[s.ph[s.ph.length - 1]].t1 - phones[s.ph[0]].t0)
     const knots = [], gain = opts.gain ?? q.choice.gain ?? 1, Y = pitchFeatures(A, sdur).map((x) => this.f0.run(x)), mid = Y.reduce((a, y) => a + y[0] + y[1] + y[2] + y[3], 0) / Y.length / 4
     const tune = this.tune(A, sdur, rng((opts.seed ?? 0) * 104729 + hash('tune ' + words.map((w) => w.t).join(' '))))
-    const Z = Y.map((y, k) => RIME.map((_, j) => (tune.Y[k] ? tune.Y[k][j] + (q.melody.spread ?? sf) * this.R(don[k], 3 + j) : mid + gain * (y[j] - mid) + sf * this.R(don[k], 3 + j))))
+    // The gain makes up for an average that is too flat. The usual fall of a sentence is not flat, so with q.base the gain works round the usual melody of the place, not round one mean value.
+    const line = q.base && placeFeatures(A).map((x) => RIME.map((_, j) => q.base.b[j] + x.reduce((a, v, c) => a + v * q.base.w[c][j], 0)))
+    // A real deviation: its mean moves the whole syllable and can make another word the main one, so it has a size of its own (sw).
+    const dev = (k, j) => { const r = this.R(don[k], 3 + j), m = (this.R(don[k], 3) + this.R(don[k], 4) + this.R(don[k], 5) + this.R(don[k], 6)) / 4; return sw === sf ? sf * r : sw * m + sf * (r - m) }
+    const Z = Y.map((y, k) => RIME.map((_, j) => { const c = line ? line[k][j] : mid; return tune.Y[k] ? tune.Y[k][j] + (q.melody.spread ?? sf) * this.R(don[k], 3 + j) : c + gain * (y[j] - c) + dev(k, j) }))
     Y.forEach((_, k) => {
       const s = syl[k], v = s.v >= 0 ? s.v : s.ph[0]
       let e = v
@@ -380,9 +395,9 @@ export class Prosody {
         for (const k of knots) k[1] += 0.25 * lineAt(effort, k[0]) // semitones for each dB: the lung pressure moves both
       }
     }
-    const line = q.dips && opts.dips !== 0 ? this.dips(knots, A, phones, rng((opts.seed ?? 0) * 31337 + hash('dips ' + words.map((w) => w.t).join(' ')))) : knots, level = q.level ? this.levelOf(A, phones, sdur, Z, don, sl) : undefined
+    const curve = q.dips && opts.dips !== 0 ? this.dips(knots, A, phones, rng((opts.seed ?? 0) * 31337 + hash('dips ' + words.map((w) => w.t).join(' ')))) : knots, level = q.level ? this.levelOf(A, phones, sdur, Z, don, sl) : undefined
     const irr = px?.folds < 0 ? { ...q.irr, walk: q.irr.walk * (1 + px.folds), white: q.irr.white * (1 + px.folds) } : opts.irr
-    const out = { phones, dur, breaks: br, knots, level, donors: don, ends: tune.end, rand, ...this.pulses(phones, line, dur, rand, { ...opts, irr }) }
+    const out = { phones, dur, breaks: br, knots, level, donors: don, ends: tune.end, rand, ...this.pulses(phones, curve, dur, rand, { ...opts, irr }) }
     if (px) {
       Object.assign(out, { breaths, effort })
       if (px.folds > 0) {
