@@ -1,17 +1,17 @@
 // For equal.py: the texts in the voice of the page, with the numbers of each pulse.
-//   node pulses.mjs <ref.json of ../../newlive-20261229/scripts/ref.py> <folder>  -> <folder>/js/<folds>-<id>.wav (16 kHz), <folder>/pulses.json
+//   node pulses.mjs <ref.json of ../../newlive-20261229/scripts/ref.py> <folder>  -> <folder>/js/<folds>-<id>.wav (48 kHz), <folder>/pulses.json
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { renderer, wav } from '../../../tools/new-voice-render.mjs'
 const [ref, folder] = process.argv.slice(2)
 const texts = Object.entries(JSON.parse(readFileSync(ref)))
-const r = await renderer('new', 16000)
+const r = await renderer('new')
 mkdirSync(folder + '/js', { recursive: true })
 const O = {}
 for (const [id, { text }] of texts) {
   O[id] = {}
   for (const folds of ['none', 'breath', 'soft', 'full']) {
     const { sound, score, tracks } = r.say(text, { folds })
-    writeFileSync(`${folder}/js/${folds}-${id}.wav`, wav(sound, 16000))
+    writeFileSync(`${folder}/js/${folds}-${id}.wav`, wav(sound, 48000))
     const o = (O[id][folds] = { before: score.closings, moved: tracks.closings, stronger: tracks.stronger })
     if (!tracks.uneven) continue
     // The random numbers and the levels again, for Python.
