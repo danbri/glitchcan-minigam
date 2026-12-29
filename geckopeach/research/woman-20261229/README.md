@@ -225,3 +225,4 @@ Another agent, own scripts. This plan was pushed before the first number of the 
 | Wrong words | 30 other texts of my own, `breath`, two recognisers, three forms, and af_heart | `vowels` not more than 4 over `today` |
 | Page | Chromium at 320 and 390 px, 4 times slower, slow network, 404, press Stop or change the person during the load | no fault that the page of before does not have |
 | Plan of section 10 | each number against its source; run times on this machine; is a smaller first step possible? | |
+| Added 16:55 UTC, before its number: is there a smaller first step than the small try, with no training? As step 0a for the man (`../text-20261229/README.md`, section 4) | the network `hear2` hears af_heart's own sound of the 15 listening texts, tube of 39 sections (48 x 0.8125); the same with 48 | forecast: values finite; 3.5 dB with 39 (the man before training: 2.5), 4.5 with 48 |
