@@ -63,7 +63,7 @@ Check against the strength of real wrists (Delp 1996, https://doi.org/10.1016/00
 
 ### Our choices, not measurements
 
-- The direction of the thumb base (36 degrees to the side, 30 to the palm) and the turn of its near bone (30 degrees toward the fingers). In a person this turn grows when the thumb closes; here it is fixed.
+- The starting thumb base direction is estimated at 36 degrees to the side and 30 toward the palm. The earlier 30-degree fixed phalanx rotation has been replaced by a 5-degree offset and a 30-degree oblique flexion axis at the base. See [WebGPU hands and wrists](ana-momentum.md#webgpu-hands-and-wrists).
 - The soft ligaments of each joint: their stiffness and their rest angle. We put the rest angles near the published relaxed posture.
 - The pad law: 1 N at 2 mm, 4 N at 3 mm, 200 N at 6 mm.
 - The damping of tendons and joints, the roll of the finger axes, and the ligament between the two end joints (end joint at most 0.85 x middle joint + 14 degrees).

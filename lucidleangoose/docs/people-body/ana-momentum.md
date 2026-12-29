@@ -2,7 +2,23 @@
 
 Training is stopped at the owner's request. GitHub run 52479295560 was cancelled. Do not resume the old CPU curriculum or assume its checkpoints control this actor.
 
-[Foot pressure and recovery steps](#foot-pressure-and-recovery-steps) · [Current bilateral hand views](#paired-views-from-22aebf301) · [Weight transfer results](#weight-transfer-trial) · [Earlier neck and gait baseline](#three-axis-neck-trial-ffee803b)
+[Anatomical fidelity](#anatomical-fidelity) · [Acceleration and measured gait](#acceleration-and-measured-gait) · [Foot pressure and recovery steps](#foot-pressure-and-recovery-steps) · [Current bilateral hand views](#paired-views-from-22aebf301) · [Weight transfer results](#weight-transfer-trial) · [Earlier neck and gait baseline](#three-axis-neck-trial-ffee803b)
+
+## Anatomical fidelity
+
+The movement studio is a reduced experimental musculoskeletal model. Its 49 moving links include joint carriers and its 72 joint axes count rotations. Neither number counts bones. Visual landmarks can agree with the solver while both depart from a human subject.
+
+| Region | What the solver represents | What still limits realism |
+|---|---|---|
+| Hand and wrist, each side | 15 digit segments, one palm, 20 digit axes, two wrist axes, forearm rotation, 34 pulling tendons | No carpal rows or independent cupping at the ring and little metacarpals. Estimated thumb saddle, finger roll, passive stiffness and contact pads. Grouped intrinsic muscles. |
+| Shoulder and elbow | Three shoulder axes and an elbow hinge, muscle attachments and coupled limits | Shoulder origin fixed to trunk. No independent scapular glide. Forearm rotation is grouped and omits the biceps contribution. |
+| Head and trunk | Three axes each at neck and trunk with muscle recruitment and coupled stops | Each region rotates at a single pivot. No vertebra-by-vertebra load distribution. |
+| Lower limb | Three hip axes, one knee hinge, two ankle axes and measured ground impulses | No independent toe roll or compliant arch. Limited evidence for human-like weight transfer. |
+| Soft tissue | GPU deformation, local hand relief and measured secondary motion | Tissue mass is budgeted in the rigid links. Secondary deformation does not exchange reaction impulses with those links. |
+
+In the bilateral WebGPU check the maximum disagreement between the sampled digit SDF endpoints and the corresponding link landmarks was 0.267 mm, over 12 poses. This measures internal registration. It says nothing about the correct thumb angle in a person. In the Open hold the distal thumb pad sat about 62 mm out of the palm plane on both sides. The thumbs still look conspicuously separated in the mobile view. No human reference trajectory has established the correct value. Compare measured thumb, knuckle and wrist landmarks in the same palm frame across rest, opening, opposition and fist before tuning the controller to compensate.
+
+See [hand data and assumptions](hands.md), [joint topology](../../rummage/src/d3/body.rs), [bilateral model](../../rummage/src/d3/hand.rs) and [registration test](../../scripts/ana-hand-registration.mjs).
 
 ## What drives Ana
 
@@ -29,13 +45,47 @@ The 72 routes use the shared SDF attachment definitions. The other 68 use the bi
 
 `rummage/src/d3/gpu_anatomy.rs` packs 16,384 model floats on creation or restart. This includes the actual fitted masses, principal inertias, joint frames, coupling rules, muscle table and hand tendons for that individual. No second skeleton is fitted in JavaScript. A batch can mix people, equipment and terrain. Each dispatch slot indexes the persistent model by actor identity. The transient pose, observation and mass rows follow dispatch order.
 
-The CPU constructs the initial standing body and uploads a 416-float seed once per start. Thereafter the GPU carries a 1,568-float physical state including warm contacts, plus 116 controller memory words per actor. The host supplies intent, strength, the terrain profile and external disturbances. Work slots are separate from committed snapshots. Reordering, skipping and retiring actors do not transfer their state. Call `batch.release(runtime)` when retiring a body. Actors in one dispatch have independent physical worlds. There are no inter-actor contacts.
+The CPU constructs the initial standing body and uploads a 416-float seed once per start. Thereafter the GPU carries a 1,584-float physical state including warm contacts, plus 116 controller memory words per actor. The host supplies intent, strength, the terrain profile and external disturbances. Work slots are separate from committed snapshots. Reordering, skipping and retiring actors do not transfer their state. Call `batch.release(runtime)` when retiring a body. Actors in one dispatch have independent physical worlds. There are no inter-actor contacts.
 
 The studio groups up to eight ticks per GPU submission. A scheduled impact splits the interval at the exact tick. The initial CPU transfer maps a 2,592-word presentation report, 1,176 mass-ledger values and 144 motor words per actor per submission. At that size the download drops from 21,664 to 15,648 bytes (27.8%). The GPU retains all 126 contact slots and their warm starts. The presentation copy skips zero-impulse candidates and starts with space for 32 rows. If necessary, another copy fetches the remaining rows from the same frame before committing. The batch remembers the peak number of active contacts, rounding capacity up in groups of eight to avoid repeated extra reads. At 48 rows each transfer is 16,672 bytes, 23.0% below the full download. The buffer reserves the full capacity on creation. The solver never reruns a tick to fill a report. `batch.transfers` counts normal display bytes and overflow reads, excluding optional audit buffers. Set `contactRows: 126` to inspect all contact candidates. The entire cohort must validate before GPU copy commands commit any body or recurrent state. This still incurs a synchronization cost. A slow GPU can run below wall time. Rust/WASM unpacks that display mirror and supplies geometry to the shared renderer. The next simulation step never reads back the mirror's mechanical state. `gpu_begin` and `gpu_commit` remain offline numerical references.
 
 `src/engine/ana/anatomy-gpu.js` evaluates the 49-link tree by depth. The fixed tilt of a child precedes its signed joint rotations. The shader computes the 72 spatial joint axes, coupled limits, subtree gravity moments, world and pelvis-relative velocities at each mass centre, total COM velocity and angular momentum. It then evaluates the shared 72 SDF routes including guides and wraps, and both hands' 68 tendons including cross terms and wrist bowing. The controller consumes that result in the next dispatch. No pose, joint torque or target velocity is written back to the physical solver.
 
 The WGSL trigonometric functions on SwiftShader gave a neutral ankle axis of 0.999484 after three rotations that should cancel. The joint rotation code now reduces the angle to ±π/4 before evaluating sine and cosine. The heading calculation treats signed zero explicitly. These tests concern numerical agreement with the existing model. Clinical accuracy and hardware-specific performance need separate verification.
+
+## Acceleration and measured gait
+
+Build `ccf04aac` removes the 400-tick clock-driven run and brake overrides. The controller requests more speed after a loaded step and a return to double support. As forward speed rises it changes the swing timing, landing target, ankle effort and arm swing. Muscle recruitment and physical contact still determine whether the leg moves.
+
+A run command alone appears as **Run attempt**. The **Running** label needs two consecutive alternating forward steps with flight. On every physics tick the GPU checks upright posture, non-foot loading, six sustained single-support samples and at least four airborne samples with combined foot force below 0.1% of body weight. Each qualifying step covers over 8 cm in 24–144 ticks at over 0.5 m/s in reference body units. These are operational thresholds. A separate shader test rejects same-foot hops, normal walking, transient unloading, vertical jumps, falls and a sequence split by a mode change. The detector uses 16 reserved GPU state words and four previously unused words in the existing display report.
+
+The six-body test below used eight ticks per display update on Chromium SwiftShader. Time to fall is rounded up to the next sample at 30 Hz. The last pelvis displacement can include toppling. A counted step only requires sustained loading, so repeated short shuffles can increase the count.
+
+| Trial | Loaded steps before first fall | Last pre-fall pelvis displacement | First observed fall |
+|---|---:|---:|---:|
+| Flat walk | 10 | 0.491 m | 7.90 s |
+| Hill walk 3000021 | 8 | 0.484 m | 6.80 s |
+| Run attempt from standing | 8 | 0.481 m | 7.17 s |
+| Walk to run 3000021 | 8 | 0.386 m | 6.67 s |
+| Walk to run 38 | 6 | 0.144 m | 5.37 s |
+| Walk to run 9124 | 5 | 0.149 m | 6.10 s |
+
+The first implementation changed ordinary swing timing numerically even at zero requested acceleration. Hill walking dropped to five steps and only 0.054 m before the fall. Keeping the original constant expression until acceleration restored the walking baseline. This sensitivity to small numerical differences is itself a warning against extrapolating one trace to other bodies or devices.
+
+### Full-rate verification
+
+The 15-actor test sampled all 1,920 ticks per actor. No actor recorded even one qualifying aerial step. The standing run attempt made eight loaded steps but only one forward landing matching the stricter distance and stance requirements. The maximum forward pelvis displacement while the pelvis was above 0.85 m and the chest up-vector had vertical component above 0.85 was 0.491 m. That posture filter is a proxy and can include the early part of a fall.
+
+| Trial | First fall tick | Time in seconds | Loaded steps |
+|---|---:|---:|---:|
+| Flat walk | 1896 | 7.90 | 10 |
+| Hill walk 3000021 | 1628 | 6.78 | 8 |
+| Run attempt from standing | 1715 | 7.15 | 8 |
+| Walk to run 3000021 | 1600 | 6.67 | 8 |
+| Walk to run 38 | 1283 | 5.35 | 6 |
+| Walk to run 9124 | 1461 | 6.09 | 5 |
+
+All three hill acceleration trials stayed up longer than the earlier 1036, 1050 and 1048 ticks, but travelled less before falling. Balance, hands, dance, shadowboxing and squats lasted eight seconds. Recovery after the 100 N·s shove still failed. The 12-body parallel versus serial WebGPU comparison passed for 403,200 muscle commands. These runs used Chromium SwiftShader with concurrent workloads. They establish neither hardware speed nor clinical validity.
 
 ## Foot pressure and recovery steps
 
