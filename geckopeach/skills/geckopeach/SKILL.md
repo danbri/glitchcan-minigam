@@ -2474,7 +2474,7 @@ One network, a small vector for each speaker (it moves biases and has its own so
 
 ## Regular and irregular voice (2026-12-29; record: `research/pulse-20261229/README.md`)
 - **Measure without pulse instants:** `research/pulse-20261229/scripts/regular.py` (period, strength, breath, beat; passes a test on made vowels: `regular.py test`) and `weak.py` (the same by loudness). A period change of 1 % by chance alone gives the same irregular part as noise at -14 dB (0.1 to 1 kHz): "irregular" does not mean "breath".
-- **A person's voice becomes irregular when it is weak.** The period changes by 0.5 to 1 % from pulse to pulse in loud voice, 2 % at -10 dB, 3 to 6 % at -16 dB. A mean over a sentence hides this. Ours had 0.3 to 0.9 % everywhere. Rule: `src/uneven.js` (one pulse after the other, real time), Python: `rule.py uneven()`.
+- **A person's voice becomes irregular when it is weak.** The period changes by 0.5 to 1 % from pulse to pulse in loud voice, 2 % at -10 dB, 3 to 6 % at -16 dB. A mean over a sentence hides this. Ours had 0.3 to 0.9 % everywhere. Rule: class `Uneven` in `new-voice.js` (one pulse after the other, real time), Python: `rule.py uneven()`.
 - Compare with persons at EQUAL loudness, not with a mean: the first rule (`weak` 13) looked right in the mean of the loud half, but its changes were 1.1 to 1.6 times those of the least regular person at -4 to -12 dB (two methods). `weak` 20 fits. And test another pitch: a lower voice made all pulses weaker, so the rule took it for a weak voice (`pitch` in the rule corrects this).
 - **Our breath over 3 kHz was not too weak; it was flat.** The gate that makes it beat (`lv` in `net3.py engine3`, `src/control-voice.js`) is full only for pulses over ln strength -1.6. A voice that learned lower values keeps a flat hiss. Look at the strengths of each new voice before you trust the gate.
 - The stored pulse curves end at harmonic 24: over about 2.7 kHz there is no regular voice at all without the closing corner.
@@ -2483,3 +2483,11 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - UTMOS22 likes the breath and the corner (+0.06) and dislikes the changes from pulse to pulse (-0.05), as in 2026-12-21. It decided nothing.
 - Test of 13 minutes: a training with the beating breath wins back most of its cost in level, but makes the breath flatter again (`beat` 0.80 -> 0.71). Measure `beat` after each training, not only the level.
 - The rule for the pulses goes only on pulses made by rule. On the instants of a recording it adds a second chance to the real one (+0.23 dB).
+
+### In the live voice (2026-12-29; record: `research/live3-20261229/README.md`)
+- `NewVoice` has `folds`: `none` (as build 2), `breath`, `soft`, `full`. Pulses: `Uneven` in `new-voice.js` (page side). Breath and closing: `Closing` in `geckospeach-core.js`, one class for both voices; the numbers of a voice come in `score.corners`. After a change there: `compact-check.mjs`, `home-check.mjs`, and `new-voice-check.mjs`.
+- **A pulse that moves changes two periods.** Its curves need the time of the next pulse too, so the page moves one pulse more than the piece holds. The audio thread gets the new times in the piece (`moved`), because it got the even times with the sentence.
+- **Chance from the text, and in the order of the pulses:** then pieces of any size give the same samples. Test it with pieces of 1, 7, 10 and 50 steps.
+- **A correction of a rule can belong to one path only.** Python needed `pitch` because its networks see the shifted pitch; the live networks do not, and the levels stay. Measure the levels before you copy a correction.
+- **Compare with Python at 48 kHz.** At 16 kHz the tube of the page has only a third of the slices: it was 3 dB louder at 0.3 to 3 kHz and 10 dB over it.
+- To compare rules with chance, give Python the random numbers of the page (`equal.py`): then each pulse can be compared, not only the mean.

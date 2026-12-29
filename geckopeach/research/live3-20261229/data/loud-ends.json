@@ -1,0 +1,114 @@
+{
+ "breathfast": {
+  "texts": 12,
+  "lufs": -28.44,
+  "spread": 0.71,
+  "peak": 0.563,
+  "clicks": 0
+ },
+ "breathhigh": {
+  "texts": 12,
+  "lufs": -26.16,
+  "spread": 0.66,
+  "peak": 0.747,
+  "clicks": 0
+ },
+ "breathlow": {
+  "texts": 12,
+  "lufs": -28.74,
+  "spread": 0.62,
+  "peak": 0.684,
+  "clicks": 0
+ },
+ "breathslow": {
+  "texts": 12,
+  "lufs": -28.02,
+  "spread": 0.57,
+  "peak": 0.601,
+  "clicks": 0
+ },
+ "fullfast": {
+  "texts": 12,
+  "lufs": -28.45,
+  "spread": 0.67,
+  "peak": 0.549,
+  "clicks": 0
+ },
+ "fullhigh": {
+  "texts": 12,
+  "lufs": -26.15,
+  "spread": 0.65,
+  "peak": 0.737,
+  "clicks": 0
+ },
+ "fulllow": {
+  "texts": 12,
+  "lufs": -28.72,
+  "spread": 0.63,
+  "peak": 0.653,
+  "clicks": 0
+ },
+ "fullslow": {
+  "texts": 12,
+  "lufs": -28.01,
+  "spread": 0.56,
+  "peak": 0.581,
+  "clicks": 0
+ },
+ "nonefast": {
+  "texts": 12,
+  "lufs": -28.41,
+  "spread": 0.67,
+  "peak": 0.514,
+  "clicks": 0
+ },
+ "nonehigh": {
+  "texts": 12,
+  "lufs": -26.1,
+  "spread": 0.65,
+  "peak": 0.736,
+  "clicks": 0
+ },
+ "nonelow": {
+  "texts": 12,
+  "lufs": -28.73,
+  "spread": 0.65,
+  "peak": 0.64,
+  "clicks": 0
+ },
+ "noneslow": {
+  "texts": 12,
+  "lufs": -27.98,
+  "spread": 0.57,
+  "peak": 0.553,
+  "clicks": 0
+ },
+ "softfast": {
+  "texts": 12,
+  "lufs": -28.44,
+  "spread": 0.71,
+  "peak": 0.546,
+  "clicks": 0
+ },
+ "softhigh": {
+  "texts": 12,
+  "lufs": -26.16,
+  "spread": 0.64,
+  "peak": 0.721,
+  "clicks": 0
+ },
+ "softlow": {
+  "texts": 12,
+  "lufs": -28.72,
+  "spread": 0.63,
+  "peak": 0.655,
+  "clicks": 0
+ },
+ "softslow": {
+  "texts": 12,
+  "lufs": -28.02,
+  "spread": 0.57,
+  "peak": 0.593,
+  "clicks": 0
+ }
+}

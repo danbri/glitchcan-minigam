@@ -1,0 +1,37 @@
+{
+ "breath": {
+  "texts": 30,
+  "lufs": -27.8,
+  "spread": 0.77,
+  "peak": 0.605,
+  "clicks": 0
+ },
+ "full": {
+  "texts": 30,
+  "lufs": -27.8,
+  "spread": 0.77,
+  "peak": 0.598,
+  "clicks": 0
+ },
+ "none": {
+  "texts": 30,
+  "lufs": -27.76,
+  "spread": 0.78,
+  "peak": 0.575,
+  "clicks": 0
+ },
+ "soft": {
+  "texts": 30,
+  "lufs": -27.8,
+  "spread": 0.77,
+  "peak": 0.598,
+  "clicks": 0
+ },
+ "today": {
+  "texts": 30,
+  "lufs": -27.77,
+  "spread": 0.73,
+  "peak": 0.435,
+  "clicks": 0
+ }
+}
