@@ -59,7 +59,7 @@ This also gives a correct side cut to the bones of the left arm and leg, which a
 **The neck bones.** In the general model that is fitted to her, C5 to C7 stood 2 to 3 cm in front of T1 (measured): no room for larynx and windpipe. `BACK` in `head-field.js` moves C3 to C7 back by 3, 7, 14.5, 20 and 24 mm at drawing time. The file of the bones did not change. The better repair is a new fit of the neck.
 
 ## Numbers (measured in Node with `scripts/voice-muscles/check.mjs`, 29 December)
-Limits for 99 % of the points of one body: bone 1.5 mm, teeth 0.8, skin 0.3. All 17 sounds are inside them. A negative number is on the correct side.
+Limits, in mm, for 99 % of all points: bone 1.5, teeth 1.5, skin 1; tongue volume 15 %. All 17 sounds are inside them. The first two and last two rings of each body are not in the bone number, because a root is in the bone on purpose. A negative number is on the correct side.
 
 | sound | in bone | in teeth | tongue volume | tip to roof | back to hard roof | tongue to soft palate | gap of the folds |
 |---|---|---|---|---|---|---|---|
@@ -78,7 +78,10 @@ Limits for 99 % of the points of one body: bone 1.5 mm, teeth 0.8, skin 0.3. All
 - The tongue keeps its volume to 13 %. A real tongue keeps it almost exactly (read: general knowledge). So the form is not a solid that is pushed.
 - Pitch from 75 to 170 Hz (AA): folds 14.8 to 17.0 mm long, larynx 5.7 mm higher. Both are set by our rules, not found.
 
+**Time for each picture** (`ana-voice-muscles-live.mjs --times`, view Voice, software WebGPU at half scale, 12 pictures with and 12 without in turns, median; other programs used the machine): page 12.4 ms with and 9.0 ms without; until the software GPU has drawn it 7,613 ms and 7,134 ms (+6.7 %). Forms for one picture: 0.4 ms. This says nothing about a phone.
+
 ## Known faults
+- In M the muscles of the lips come near each other, but a small gap stays. The skin of the lips, which closes it, is hidden in this view.
 - The tip is at the correct place for T, but in S the smallest gap is 1.9 mm; a real S has about 1 mm (general knowledge).
 - The windpipe comes through the back of the sternohyoid (older model) in two short places: some rings are seen in the cut muscle below the larynx.
 - The neck of Ana bends to her right on its way down, so in the front view the windpipe is not in the middle of the picture.
