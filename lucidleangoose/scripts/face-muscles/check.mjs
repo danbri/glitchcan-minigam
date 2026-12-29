@@ -29,6 +29,6 @@ if (process.argv[1]?.endsWith('check.mjs')) {
     const row = Object.entries(sum).map(([k, l]) => { const v = quantile(l, 0.99), most = Math.max(...l), share = l.filter((x) => x > 0).length / l.length; if (v > LIMIT[k]) bad++; return `${k} ${v.toFixed(2)} mm (most ${most.toFixed(2)}, ${(100 * share).toFixed(1)} % of the points)${v > LIMIT[k] ? ' OVER ' + LIMIT[k] : ''}` })
     console.log(name.padEnd(6), 'jaw', face.jaw.open.toFixed(3), row.join('  '))
   }
-  console.log('length, mm, and activation'); for (const [k, v] of Object.entries(lengths)) if (k.endsWith('0') && k !== 'cartilage0') console.log('  ', k.slice(0, -1).padEnd(18), Object.entries(v).map(([n, [l, act]]) => `${n} ${l.toFixed(1)} ${(100 * act).toFixed(0)} %`).join('   '))
+  console.log('length, mm, and activation'); for (const [k, v] of Object.entries(lengths)) if (k.endsWith('0') && !/cartilage|hyoid/.test(k)) console.log('  ', k.slice(0, -1).padEnd(18), Object.entries(v).map(([n, [l, act]]) => `${n} ${l.toFixed(1)} ${(100 * act).toFixed(0)} %`).join('   '))
   if (bad) { console.log(bad, 'limits not met'); process.exitCode = 1 }
 }

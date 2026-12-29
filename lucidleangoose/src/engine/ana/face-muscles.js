@@ -39,6 +39,7 @@ struct Fibre{ @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n
  return Fibre(project(w),w,headWay(n),headWay(normalize(dv+vec3f(1e-9))),vec2f(f32(i)/f32(select(g.x-1u,g.x,g.w==1u)),f32(j)/f32(g.y-1u)),points[k].p.xyz,m); }
 fn hash1(x:f32)->f32{ return fract(sin(x*127.1)*43758.5453); }
 @fragment fn fibreFragment(i:Fibre)->Painted{
+ let fat=K[${N.fat}]; if(fat[0].x>=1.&&!(any(fat[2].xyz!=vec3f(0.))&&dot(fat[2].xyz,i.rest)>fat[2].w)){ discard; } // under whole fat, as the muscles of the body (muscle-bodies.js, covered)
  let m=muscles[i.id]; let act=acting(i.id); let v=normalize(-i.p); var n=normalize(i.n); let u=i.uv.x;
  // Strands that run from origin to insertion. Far away, where a strand is less than two pixels wide, they fade to their mean.
  let x=i.uv.y*m.more.x+.12*sin(u*9.+f32(i.id)); let fine=x*3.; let wide=fwidth(i.uv.y)*m.more.x; let show=1.-smoothstep(.22,.6,wide); let showFine=1.-smoothstep(.22,.6,wide*3.);
@@ -47,15 +48,15 @@ fn hash1(x:f32)->f32{ return fract(sin(x*127.1)*43758.5453); }
  n=normalize(n+normalize(i.across+vec3f(1e-9))*((fract(x)-.5)*.75*show+(fract(fine)-.5)*.35*showFine));
  let pale=max(1.-smoothstep(m.look.x*.35,m.look.x+1e-4,u+(a-.5)*m.look.x*.5),smoothstep(1.-m.look.y-1e-4,1.-m.look.y*.35,u+(a-.5)*m.look.y*.5))*step(1e-3,m.look.x+m.look.y);
  let red=mix(vec3f(.54,.235,.19),vec3f(.74,.225,.165),act)*(1.+.42*act)*m.more.w*(1.+.10*(a-.5)*show); let edge=1.-.30*pow(abs(2.*i.uv.y-1.),6.);
- var tone=mix(red,vec3f(.70,.67,.58),pale*.85)*groove*edge*(.95+.05*grain(i.rest*420.)); if(m.more.w<=0.){ tone=vec3f(.60,.67,.68); n=normalize(i.n); } // cartilage of the nose
+ var tone=mix(red,vec3f(.70,.67,.58),pale*.85)*groove*edge*(.95+.05*grain(i.rest*420.)); if(m.more.w<=0.){ tone=select(vec3f(.60,.67,.68),vec3f(.74,.70,.60),m.more.w<0.); n=normalize(i.n); } // cartilage of the nose, tongue bone
  return give(standard(tone,n,v,.95,i.p+F.eye.xyz,i.pos.xy)+tone*.2*max(dot(n,v),0.),u32(m.look.z),i.p,n,i.rest,i.pos.xy); }
 `
 const shadowWGSL = /* wgsl */ `
 @vertex fn castFibre(@builtin(vertex_index) k:u32)->@builtin(position) vec4f{ return shadowPoint(withChest(k,placed(k))); }
 `
 /** Text of the picture shader, for the check of shader texts. */
-export const faceMuscleWGSL = (light, out, count = 52) => light + (/fn project\(/.test(light) ? '' : projectionWGSL) + out + grainWGSL + personWGSL + move(count) + pictureWGSL
-export const faceMuscleShadowWGSL = (light, count = 52) => light + personWGSL + move(count) + shadowWGSL
+export const faceMuscleWGSL = (light, out, count = 54) => light + (/fn project\(/.test(light) ? '' : projectionWGSL) + out + grainWGSL + personWGSL + move(count) + pictureWGSL
+export const faceMuscleShadowWGSL = (light, count = 54) => light + personWGSL + move(count) + shadowWGSL
 
 /** host: { device, light, asset, make }. person: person.js, its surface and face. Null when the app has no file. */
 export async function createFaceMuscles({ device, light, asset, make, samples = 4 }, person) {

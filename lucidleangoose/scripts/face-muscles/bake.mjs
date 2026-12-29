@@ -5,7 +5,7 @@
 import { writeFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { a, bodies, eye, face, hard, near, outer, place, root, Surface, tooth } from './head.mjs'
-import { CARTILAGE, FORMS } from './forms.mjs'
+import { CARTILAGE, HYOID, FORMS } from './forms.mjs'
 const { hypot, max, min, abs, floor, round, sqrt, sin, cos, PI } = Math, XYZ = [0, 1, 2], MM = 0.001
 const clamp = (v, lo = 0, hi = 1) => min(hi, max(lo, v)), soft = (e, f, x) => { const t = clamp((x - e) / (f - e || 1e-9)); return t * t * (3 - 2 * t) }, mix = (p, q, t) => p.map((v, k) => v + (q[k] - v) * t), unit = (v) => { const l = hypot(...v) || 1; return v.map((x) => x / l) }, dot = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2], cross = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
 const middle = (face.eyes[0].at[2] + face.eyes[1].at[2]) / 2, P = face.pos.slice(0, 3 * face.n), W = face.W, skin = new Surface(P, outer)
@@ -70,7 +70,7 @@ function sheet(id, form, s) {
     for (let r = 0; r < 4; r++) { for (const g of G) for (let k = 0; k < 6; k++) { const d = hard(g.C.map((v, q) => v - g.n[q] * g.h)).d; if (d < 0.0002) g.C = g.C.map((v, q) => v + g.n[q] * (0.0003 - d)) } if (r < 3) blur(G.map((g) => g.C), 1).forEach((c, i) => (G[i].C = c)) }
   } else if (form.free) {
     for (const g of G) g.C = g.q
-    if (id === 'openers') for (let r = 0; r < 6; r++) for (const g of G) { const S = skin.nearest(g.C, 0.045), d = -S.d - g.h - 0.0015; if (d < 0) g.C = g.C.map((v, k) => v + S.n[k] * d) }
+    if (id === 'openers' || id === 'hyoid') for (let r = 0; r < 6; r++) for (const g of G) { const S = skin.nearest(g.C, 0.045), d = -S.d - g.h - 0.0015; if (d < 0) g.C = g.C.map((v, k) => v + S.n[k] * d) }
     for (let r = 0; r < 12; r++) for (const g of G) for (const [f, least] of [[(p) => hard(p).d, g.h * 0.75], [(p) => eye(p), g.h + 0.0004]]) { const d = f(g.C); if (d < least) { const e = 0.0008, w = unit(XYZ.map((k) => f(g.C.map((v, q) => v + (q === k ? e : 0))) - f(g.C.map((v, q) => v - (q === k ? e : 0))))); g.C = g.C.map((v, k) => v + w[k] * (least - d) * 0.6) } }
   } else {
     for (const g of G) { g.T = room(g.S.p, g.n); g.stand = g.T }
@@ -90,7 +90,7 @@ function sheet(id, form, s) {
     const b = hard(g.C), m = min(b.m, 0.004), c = min(b.c, 0.004), wa = XYZ.reduce((q, k) => q + g.S.w[k] * W[outer[g.S.t + k]], 0), D = abs(g.S.d ?? hypot(...XYZ.map((k) => g.C[k] - g.S.p[k])))
     let w = soft(-0.003, 0.003, c - m); const loose = soft(0.001, 0.004, min(c, m, b.t)); if (b.t < min(c, m)) w = b.jaw
     const under = g.T ?? D + 0.004, f = form.ray || form.free ? 0 : clamp(1 - soft(0.12, 0.92, g.D / under) * (1 - loose))
-    g.f = f; g.w = form.jaw ? (form.jaw === 'end' ? soft(id === 'temporalis' ? 0.6 : 0.02, 0.98, g.u) : 1 - 0.6 * soft(0, 1, g.u) /* the tongue bone goes down with the jaw */) : w * (1 - f) + wa * f
+    g.f = f; g.w = form.still ?? (form.jaw ? (form.jaw === 'end' ? soft(id === 'temporalis' ? 0.6 : 0.02, 0.98, g.u) : 1 - 0.9 * soft(0, 1, g.u) /* the tongue bone goes down a little with the jaw */) : w * (1 - f) + wa * f)
     if (id === 'levatorPalpebrae') { g.f = soft(0.62, 1, g.u) * 0.9; g.w = 0 }
     const depth = form.free ? 0.02 : form.ray ? -skin.nearest(g.C, 0.045, (t) => !ofEar(t)).d : g.D
     g.grow = max(0, min(form.grow * g.h, depth - g.h - (id === 'oculiLid' ? 0.3 : 0.6) * MM)) // no more than there is room under the skin
@@ -98,7 +98,7 @@ function sheet(id, form, s) {
   return { id, side: s, nu, nv, closed, G, ends: form.ends ?? [0, 0], jaw: !!form.jaw, ragged: form.ragged ?? [0, 0], tone: form.tone ?? 1 }
 }
 const wanted = process.env.ONLY?.split(','), sheets = []
-for (const s of [0, 1]) for (const [id, form] of [...Object.entries(FORMS), ['cartilage', CARTILAGE]]) if (!wanted || wanted.includes(id)) sheets.push(sheet(id, form, s))
+for (const s of [0, 1]) for (const [id, form] of [...Object.entries(FORMS), ['cartilage', CARTILAGE], ['hyoid', HYOID]]) if (!wanted || wanted.includes(id)) sheets.push(sheet(id, form, s))
 export { sheets, skin }
 // ---------- a point of the file: place, share of the skin, share of the jaw bone, three corners of the skin with their shares, growth. Two sides for each point of a grid: outer, then inner.
 export function points(sh) {
