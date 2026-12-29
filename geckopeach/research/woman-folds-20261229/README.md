@@ -154,3 +154,22 @@ Another agent. I had read sections 1 to 9 and the code before. No training. **Th
 | Other persons and `away` | sha256, against the engine of `snapshots/people-live-4`, also at other rates and pitches | equal |
 | Real time on a slow processor | time of the page's work for one second of speech; Chromium with a 4 times and 6 times slower processor: first sound, gaps | `air` not over 1.15 times `away`; no gap at 4 times |
 | The creak | intervals of the pulses, level, silence between them, against the ends of af_heart; does it cut a word? | words kept; intervals inside her 5 to 95 % |
+
+### What the check found first, and a repair (22:00 UTC)
+Found on my 40 texts, and found again on the 50 sentences of section 7 (M, against the same sounds of af_heart). Two faults are new in `air` and `creak`; `away` does not have them:
+1. **The last T of "lift", "August" is a loud spit.** `'T-'` (+12 dB) also worked after S, F, N, K, where T was right. At the end of a sentence after a hiss: `away` -4.0, `air` **+7.0 dB**, one T 17 dB louder than hers.
+2. **A burst of breath at the start of a vowel after H, P, T, K** ("how", "hot", "pears"): the leak of the folds came on top of the breath that the networks already give there. 1 to 6 kHz in the first 45 ms, against af_heart: `away` +0.1, `air` **+3.6 dB**, one of twenty over 11.8 dB.
+3. In `creak`, single pulses that are 5 to 12 dB louder than the voice just before them, so one can stand alone as a click. In af_heart they are not louder than the voice before.
+
+**Repair (numbers from the 50 sentences, not from my texts):** the numbers with `-` only work after a vowel, L, R, W or Y; no leak in the first 30 ms after a sound without voice, all of it after 60 ms; the pulses of a creak at most 3 dB (`top`) over the pulse of the voice where the creak starts.
+
+**Test of the repair:** my 40 texts (they found the faults) and 24 more, `scripts/check/texts-2.json`, with many H, P, T, K before vowels and T after S, F, L. One time. Limits, written before any sound of these 24:
+| | limit |
+|---|---|
+| last T after a hiss, N or K: loudest 2 ms against hers | 95 % value not over +9 dB, mean within 4 dB |
+| start of a vowel after a sound without voice, 1 to 6 kHz against hers | mean within 1.5 dB; 95 % value not over `away` by more than 2 dB |
+| pulses of a creak against the voice before them | middle value not over 0 dB |
+| irregular part, mean size of the difference to af_heart | 2.5 dB or less and better than `away` (forecast 1.4) |
+| harmonics to noise; words; clicks; likeness | as in section 4 |
+| `away` and the other persons | the same samples |
+
