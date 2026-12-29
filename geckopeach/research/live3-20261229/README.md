@@ -73,7 +73,7 @@ Sound, page / Python / Python with other noise:
 | LUFS before the limiter (M); at the loudspeaker all are 1.7 dB louder | -27.76 | -27.80 | -27.80 | -27.80 | -27.77 |
 | clicks; values that are not finite (M) | 0; 0 | 0; 0 | 0; 0 | 0; 0 | 0; 0 |
 | words wrong of 430, Whisper small.en (M) | 17 | 17 | 18 | 18 | 16 |
-| words wrong of 430, Parakeet (M) | 17 | 17 | 17 | 17 | 17 |
+| words wrong of 430, Parakeet (M) | 17 | 17 | 17 | 18 | 17 |
 
 - The one word more is "reading in London" for "Reading and London"; Whisper wrote the same for `breath`, but with other options it counts the word right (M). Most wrong words are only another way to write ("1987"). "sheep's wall" for "sheep's wool" is still a real fault.
 - **Ends of the sliders** (speed 0.7 and 1.3, pitch 0.8 and 1.3; 12 texts, 123 words; M): no clicks, all finite; the four values within 0.1 dB of each other at each end. Words wrong: the same as `none` or one more or one less, for both recognisers.
@@ -121,5 +121,5 @@ Sound recorded in Chromium at the loudspeaker, with the controls of the page (te
 - **Clicks:** none in 320 clips (16 texts, four values, normal and the four corners of speed 0.7 and 1.3 with pitch 0.8 and 1.3), none in 40 quick presses of Say, Stop, examples and choices, at normal speed and 6 times slower. The four values have the
   same loudness within 0.12 dB in each of the 15 texts of the clips. In 25 ms pieces the largest step against `none` is 9 dB, in a weak place of one odd text; it is the hiss, with no fault in the pulses. No period is under 0.75 of the even one.
 - **A press during speech:** the new sound starts after 0.13 to 0.17 s, 0.40 to 0.45 s on a page 4 times slower. Text of 44 s, 4 times slower: no stop.
-- **After the repair:** loudness, clicks and wrong words (Whisper) as in the tables above; `compact-check`, `home-check`, `new-voice-check` and the page test pass.
+- **After the repair:** loudness, clicks and wrong words as in the tables above (Parakeet has one more for `full` than before the repair); `compact-check`, `home-check`, `lab-check`, `new-voice-check` and the page test pass.
 - **A false alarm in the page test:** in some runs it told of stops that did not exist. The clock of the audio thread in Chromium is sometimes wrong by a few blocks of 2.7 ms for some ms. The test and `live.mjs` now count only a move of 0.03 s or more.
