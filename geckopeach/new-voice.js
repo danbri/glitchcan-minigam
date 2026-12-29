@@ -45,14 +45,14 @@ export class NewVoice extends Geckospeach {
     return files[key]
   }
   // Makes the start of this text before the press, if there is time: then the sound comes 0.1 s sooner, on a slow page more.
-  static async prepare(text, { rate = 1, pitch = 1, folds = 'none', base } = {}) {
-    (await NewVoice.preload(base)).prepare(text, rate, pitch, folds)
+  static async prepare(text, { rate = 1, pitch = 1, folds = 'none', person, base } = {}) {
+    (await NewVoice.preload(base)).prepare(text, rate, pitch, folds, person)
   }
-  // Rate 1 and pitch 1 are those of the speech that the networks learned. folds: see FOLDS.
-  static async create({ context, rate = 1, pitch = 1, folds = 'none', base, destination = context.destination }) {
+  // Rate 1 and pitch 1 are those of the person. folds: see FOLDS. person: see PEOPLE.
+  static async create({ context, rate = 1, pitch = 1, folds = 'none', person = 'present', base, destination = context.destination }) {
     const [speaker] = await Promise.all([NewVoice.preload(base), context.audioWorklet.addModule(CORE)])
     const voice = new NewVoice(speaker, context, destination, rate, pitch, 0, { thread: 'geckospeach-long', gain: LOUDNESS })
-    return Object.assign(voice, { folds, first: START })
+    return Object.assign(voice, { folds, person, first: START })
   }
   score(text, { rate = this.rate, pitch = this.pitch, folds = this.folds, person = this.person } = {}) {
     return this.speaker.score(text, rate, pitch, folds, person)
@@ -114,8 +114,16 @@ const LATE = 0.011 // s: the filter of the microphone and the limiter
 const BREATH = ['asp', 'hf', 'n0', 'n1', 'n2', 'n3', 'n4']
 const SEEN = ['lipAp', 'lipLen', 'tipDeg', 'bodyDeg', 'velum']
 
+// Other persons with the same networks: they get another body, in six numbers against the present voice (all 1, soft 0).
+//   length: of the tube (1 = 17.5 cm). throat: length of the throat against the mouth. larynx: width of the narrow tube over
+//   the folds. reach: how far the tongue moves from its rest. pitch: of the folds. soft: how softly the folds close, dB less
+//   at 3 kHz; soft folds also let more breath through.
+// The networks do not know of it: they say the words as always. Why these numbers: research/identity-20261229/README.md
 export const PEOPLE = {
   present: {},
+  lower: { length: 1.167, throat: 1.2, larynx: 0.85, reach: 1.1, pitch: 0.85, soft: 0 },
+  higher: { length: 0.854, throat: 1.15, larynx: 0.88, reach: 1.15, pitch: 1.17, soft: -3 },
+  woman: { length: 0.8125, throat: 0.906, larynx: 1.3, reach: 0.85, pitch: 1.7, soft: 3 },
 }
 
 // ==== The text, sentence by sentence ====
@@ -132,7 +140,7 @@ export class NewSpeaker extends Speaker {
     if (ready?.name === [text, rate, pitch, folds, JSON.stringify(person)].join()) return ready.score
     return new Score(this, text, rate, pitch, folds, person)
   }
-  prepare(text, rate, pitch, folds, person, fs = 48000) {
+  prepare(text, rate, pitch, folds, person = 'present', fs = 48000) {
     const name = [text, rate, pitch, folds, JSON.stringify(person)].join()
     if (this.ready?.name === name) return
     const score = this.score(text, rate, pitch, folds, person)

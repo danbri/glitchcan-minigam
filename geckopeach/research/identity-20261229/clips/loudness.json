@@ -1,0 +1,362 @@
+{
+"k1-present-breath.mp3": [
+-23.4,
+-4.2,
+1.9
+],
+"k2-present-breath.mp3": [
+-23.4,
+-2.0,
+1.8
+],
+"k3-present-breath.mp3": [
+-23.5,
+-5.1,
+0.1
+],
+"k4-present-breath.mp3": [
+-23.5,
+-3.6,
+1.0
+],
+"k5-present-breath.mp3": [
+-23.5,
+-5.9,
+1.1
+],
+"k6-present-breath.mp3": [
+-23.4,
+-7.1,
+1.6
+],
+"t1-present-breath.mp3": [
+-23.4,
+-4.4,
+0.8
+],
+"t6-present-breath.mp3": [
+-23.4,
+-3.6,
+0.3
+],
+"p1-present-breath.mp3": [
+-23.4,
+-3.7,
+0.6
+],
+"k1-lower-breath.mp3": [
+-23.5,
+-3.5,
+4.4
+],
+"k2-lower-breath.mp3": [
+-23.5,
+-6.1,
+4.4
+],
+"k3-lower-breath.mp3": [
+-23.5,
+-6.0,
+3.3
+],
+"k4-lower-breath.mp3": [
+-23.4,
+-2.8,
+3.3
+],
+"k5-lower-breath.mp3": [
+-23.5,
+-4.2,
+2.5
+],
+"k6-lower-breath.mp3": [
+-23.4,
+-4.6,
+3.2
+],
+"t1-lower-breath.mp3": [
+-23.5,
+-5.1,
+2.9
+],
+"t6-lower-breath.mp3": [
+-23.4,
+-4.6,
+3.0
+],
+"p1-lower-breath.mp3": [
+-23.4,
+-3.7,
+2.8
+],
+"k1-higher-breath.mp3": [
+-23.4,
+-3.3,
+1.6
+],
+"k2-higher-breath.mp3": [
+-23.4,
+-5.7,
+1.9
+],
+"k3-higher-breath.mp3": [
+-23.5,
+-5.5,
+0.3
+],
+"k4-higher-breath.mp3": [
+-23.5,
+-4.1,
+0.3
+],
+"k5-higher-breath.mp3": [
+-23.4,
+-4.7,
+1.1
+],
+"k6-higher-breath.mp3": [
+-23.5,
+-5.9,
+1.7
+],
+"t1-higher-breath.mp3": [
+-23.5,
+-3.2,
+0.6
+],
+"t6-higher-breath.mp3": [
+-23.5,
+-3.0,
+0.4
+],
+"p1-higher-breath.mp3": [
+-23.4,
+-3.0,
+0.5
+],
+"k1-woman-breath.mp3": [
+-23.4,
+-5.2,
+-5.2
+],
+"k2-woman-breath.mp3": [
+-23.5,
+-8.7,
+-5.4
+],
+"k3-woman-breath.mp3": [
+-23.4,
+-4.3,
+-8.5
+],
+"k4-woman-breath.mp3": [
+-23.5,
+-3.8,
+-6.5
+],
+"k5-woman-breath.mp3": [
+-23.4,
+-7.1,
+-5.0
+],
+"k6-woman-breath.mp3": [
+-23.4,
+-5.5,
+-5.2
+],
+"t1-woman-breath.mp3": [
+-23.4,
+-5.2,
+-6.9
+],
+"t6-woman-breath.mp3": [
+-23.4,
+-4.2,
+-8.0
+],
+"p1-woman-breath.mp3": [
+-23.4,
+-3.1,
+-7.1
+],
+"k1-present-soft.mp3": [
+-23.4,
+-4.0,
+1.9
+],
+"k2-present-soft.mp3": [
+-23.5,
+-2.0,
+1.7
+],
+"k3-present-soft.mp3": [
+-23.5,
+-4.9,
+0.1
+],
+"k4-present-soft.mp3": [
+-23.4,
+-4.0,
+1.1
+],
+"k5-present-soft.mp3": [
+-23.4,
+-5.1,
+1.1
+],
+"k6-present-soft.mp3": [
+-23.4,
+-6.0,
+1.6
+],
+"t1-present-soft.mp3": [
+-23.4,
+-4.6,
+0.8
+],
+"t6-present-soft.mp3": [
+-23.4,
+-3.8,
+0.3
+],
+"p1-present-soft.mp3": [
+-23.4,
+-3.4,
+0.6
+],
+"k1-lower-soft.mp3": [
+-23.5,
+-3.4,
+4.4
+],
+"k2-lower-soft.mp3": [
+-23.4,
+-6.0,
+4.4
+],
+"k3-lower-soft.mp3": [
+-23.4,
+-5.9,
+3.3
+],
+"k4-lower-soft.mp3": [
+-23.4,
+-3.0,
+3.3
+],
+"k5-lower-soft.mp3": [
+-23.5,
+-4.2,
+2.5
+],
+"k6-lower-soft.mp3": [
+-23.4,
+-5.4,
+3.2
+],
+"t1-lower-soft.mp3": [
+-23.5,
+-5.6,
+2.9
+],
+"t6-lower-soft.mp3": [
+-23.4,
+-5.2,
+3.0
+],
+"p1-lower-soft.mp3": [
+-23.4,
+-3.7,
+2.8
+],
+"k1-higher-soft.mp3": [
+-23.4,
+-3.0,
+1.6
+],
+"k2-higher-soft.mp3": [
+-23.4,
+-6.2,
+1.9
+],
+"k3-higher-soft.mp3": [
+-23.4,
+-5.1,
+0.3
+],
+"k4-higher-soft.mp3": [
+-23.4,
+-4.0,
+0.4
+],
+"k5-higher-soft.mp3": [
+-23.4,
+-4.4,
+1.1
+],
+"k6-higher-soft.mp3": [
+-23.4,
+-6.0,
+1.7
+],
+"t1-higher-soft.mp3": [
+-23.4,
+-3.0,
+0.7
+],
+"t6-higher-soft.mp3": [
+-23.5,
+-3.2,
+0.4
+],
+"p1-higher-soft.mp3": [
+-23.5,
+-3.1,
+0.5
+],
+"k1-woman-soft.mp3": [
+-23.5,
+-4.9,
+-5.3
+],
+"k2-woman-soft.mp3": [
+-23.4,
+-8.3,
+-5.4
+],
+"k3-woman-soft.mp3": [
+-23.5,
+-4.2,
+-8.6
+],
+"k4-woman-soft.mp3": [
+-23.4,
+-3.8,
+-6.4
+],
+"k5-woman-soft.mp3": [
+-23.5,
+-6.6,
+-5.1
+],
+"k6-woman-soft.mp3": [
+-23.4,
+-5.5,
+-5.2
+],
+"t1-woman-soft.mp3": [
+-23.4,
+-5.2,
+-6.8
+],
+"t6-woman-soft.mp3": [
+-23.5,
+-4.3,
+-8.1
+],
+"p1-woman-soft.mp3": [
+-23.4,
+-3.1,
+-7.1
+]
+}

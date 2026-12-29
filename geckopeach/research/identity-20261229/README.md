@@ -56,3 +56,7 @@ The six that move the likeness or the colour most stay. The networks always see 
 | loudness of the clips | -23 LUFS | within 0.3 | |
 
 My forecast for the ear (I): the men are good, the woman is a man's speech in a small throat: the rhythm, the melody and the movements are his. If she misses a limit or sounds poor, I say so and name the training; I do not polish her numbers.
+
+## 5. First clips
+`clips/<text>-<person>-<folds>.mp3`; text = k1 to k6, t1, t6, p1; person = `present` (Present voice), `lower` (Man, lower), `higher` (Man, higher), `woman` (Woman); folds = `breath` or `soft`. -23 LUFS before the mp3 coder, as the clips of the pulse folder.
+Commit of the first clips: see the next commit, which names it here.
