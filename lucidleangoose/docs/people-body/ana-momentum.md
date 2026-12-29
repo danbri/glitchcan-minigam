@@ -32,6 +32,27 @@ The effective radius and its angle dependence are estimates. To avoid keeping th
 
 Each arm and hand now share one recruitment lane because the biceps crosses both sets of axes. Unused lane heads contain the end-of-list value in the Rust and GPU tables. Changing the ledger length requires matching controller WASM and GPU modules. The studio checks the length before the first upload.
 
+### Checks for the forearm revision
+
+The 38 Rust library tests with the hands feature passed. The standard and paths-only libraries compiled. Nine focused JavaScript test files passed after rebuilding the studio and hand study WASM. The older CPU task suites for articulated skills, cleanup and the old motor failed in a separate run, including the old bin lift assertion. Those tests do not exercise the deployed WebGPU solver.
+
+On Chromium SwiftShader, the parallel and serial recruitment paths agreed on 403,200 commands across 2,880 actor frames with twelve actors. The largest absolute differences against Rust were 3.73 × 10⁻⁸ m in model units for moment arms and 1.23 × 10⁻⁵ across the SI mass ledger fields. The latter mixes units. All 24 hands completed the fist, open, fist test. The sampled digit SDF endpoints stayed within 0.267 mm of the solver landmarks. Neither this internal agreement nor the joint limit tests establish correct human proportions.
+
+With a 3 kg boot the airborne spin test measured 77 kg and vertical inertia increasing from 4.07 to 7.57 kg·m². Vertical angular momentum changed from 12.20174 to 12.20172 kg·m²/s. The unweighted test measured 74 kg and inertia increasing from 2.68 to 4.79 kg·m².
+
+The 15-actor comparison used 1,920 ticks per actor. Each cell gives loaded steps, pelvis displacement in metres before the first fall, and the fall tick. The coupled trial used the new GPU dynamics. The subsequent correction to the offline Rust reference initialised the two unused lane headers for the parity test and did not change GPU dynamics.
+
+| Course | Previous body | Split forearms alone | Split forearms and biceps |
+|---|---|---|---|
+| Flat | 10 / 0.494 / 1896 | 6 / 0.441 / 1800 | 7 / 0.266 / 1630 |
+| Hill | 8 / 0.486 / 1628 | 6 / −0.005 / 1651 | 6 / 0.305 / 1510 |
+| Transition 3000021 | 8 / 0.371 / 1600 | 5 / 0.117 / 1425 | 7 / 0.392 / 1435 |
+| Transition 38 | 6 / 0.144 / 1283 | 5 / 0.002 / 1075 | 5 / 0.407 / 1471 |
+| Transition 9124 | 5 / 0.147 / 1461 | 5 / −0.003 / 1071 | 6 / 0.421 / 1483 |
+| Run request from standing | 8 / 0.481 / 1715 | 11 / 0.366 / 1730 | 9 / 0.585 / 1699 |
+
+The anatomical change cost three flat steps and two hill steps. Travel during the run attempts includes toppling. No actor achieved alternating flight. Balance, shadowboxing, dance, the hand exercise and squats stayed upright. Recovery from the large shove still failed. No training or checkpoint change was involved.
+
 ## Opening the thumb
 
 Build `7c798835` changes the **Open** request. Previously the fingers extended while the thumb base moved from about −8° towards −2° on its abduction axis. Together with the oblique joint frame, this carried the tip further out of the palm plane. Applying the same angle on both hands reproduced the error symmetrically.
