@@ -3,6 +3,7 @@
 // No change to links, contact geometry, forces or the inputs to the policy.
 import frames from '../../../docs/studies/hands/hand-frames.json' with { type: 'json' }
 import table from './hand-table.json' with { type: 'json' }
+import { hypothenarBase, hypothenarRadius, reliefCount } from './hand-gpu.js'
 
 const clamp = (x) => Math.max(0, Math.min(1, x))
 const smooth = (x) => {
@@ -29,9 +30,14 @@ const MCP = 0,
   THENAR = 44,
   LAG = 45,
   COUNT = 48
+// Preserve the original two 48-channel blocks for shading and reduced motion.
+// Append the two new channels together, just before the GPU spring states.
+const channelIndex = (channel, side) =>
+  channel === hypothenarBase ? hypothenarBase + side : COUNT * side + channel
+
 // CPU numerical reference for isolated tests and recorded samples.
 export function handResponse() {
-  const values = new Float32Array(2 * COUNT)
+  const values = new Float32Array(reliefCount)
   const history = [null, null]
   function step(s, dt, calm = false) {
     if (!s || s.length < 1002) {
@@ -40,8 +46,7 @@ export function handResponse() {
       return values
     }
     for (let side = 0; side < 2; ++side) {
-      const o = side * COUNT,
-        w = (side ? 33 : 4) * 12,
+      const w = (side ? 33 : 4) * 12,
         sign = side ? -1 : 1
       const angle = (j) => s[956 + side * 23 + j]
       const force = (i) => clamp(s[685 + 4 * (side * 34 + i)] / table.pulls[i][1])
@@ -54,7 +59,8 @@ export function handResponse() {
       } else if (!(dt > 0)) continue
       const response = (channel, target, time) => {
         const blend = h.fresh ? 1 : -Math.expm1(-dt / time)
-        values[o + channel] += blend * (target - values[o + channel])
+        const index = channelIndex(channel, side)
+        values[index] += blend * (target - values[index])
       }
       let effort = 0
       for (let i = 0; i < 4; i++) {
@@ -67,6 +73,9 @@ export function handResponse() {
       }
       const thumb = Math.max(force(21), force(22), force(23), force(24))
       response(THENAR, 1.65 * Math.sqrt(thumb), 0.052)
+      const ratio = s.length >= 1088 && s[1067] === 35 ? s[1071 + 10 * side] : 1
+      const radial = hypothenarRadius * (1 / Math.sqrt(Math.min(1.5, Math.max(.6, ratio))) - 1)
+      response(hypothenarBase, radial, .036)
       for (let i = 0; i < 16; ++i) {
         const pad = touch(3 * i),
           back = touch(3 * i + 1)
@@ -97,7 +106,7 @@ export function handResponse() {
       }
       const scale = 1000 / Math.hypot(1, Math.hypot(...h.x) / 0.003)
       for (const k of axes) {
-        values[o + LAG + k] =
+        values[channelIndex(LAG + k, side)] =
           scale * (k === 2 ? sign : 1) * dot(h.x, [s[w + 3 + k], s[w + 6 + k], s[w + 9 + k]])
       }
       h.fresh = false
@@ -168,6 +177,12 @@ function influences(p, n, add) {
     )
   }
   hill(THENAR, palm, (x - 17) / 13, (y + 44) / 20, [1 / 13, 0, 0], [0, 1 / 20, 0])
+  // From the estimated hamate hook to MC V. Follow the oblique fibre
+  // direction in the mirrored straight hand and fade before the little MCP.
+  const across = .94 * (x + 21) - .34 * (y + 40)
+  const along = .34 * (x + 21) + .94 * (y + 40)
+  hill(hypothenarBase, palm, across / 8, along / 15,
+    [.94 / 8, -.34 / 8, 0], [.34 / 15, .94 / 15, 0])
   hill(PAD + 15, palm, x / 26, (y + 46) / 23, [1 / 26, 0, 0], [0, 1 / 23, 0])
   hill(BACK + 15, dorsal, x / 26, (y + 46) / 23, [1 / 26, 0, 0], [0, 1 / 23, 0])
   // The fat pads have the most travel. Keep the wrist seam, joint heads
@@ -224,7 +239,7 @@ export function bindHands(a, wrists, stride) {
     const first = basis.length,
       fade = smooth(-p[1] / 18)
     influences(p, n, (c, h, x, y, z) =>
-      basis.push(c + COUNT * side, fade * h, fade * x, fade * y, fade * z * sign),
+      basis.push(channelIndex(c, side), fade * h, fade * x, fade * y, fade * z * sign),
     )
     if (basis.length === first) continue
     points.push({ at: i * stride, first, end: basis.length, scale: k * 0.001 })

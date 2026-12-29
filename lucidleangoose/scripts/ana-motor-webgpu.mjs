@@ -101,7 +101,7 @@ try {
     const module = await WebAssembly.compileStreaming(fetch('./controller.wasm'))
     if (thumbs) {
       const {checkThumbRelease}=await import('./ana-hand-checks.mjs')
-      const casts=await checkThumbRelease(module,batch)
+      const casts=await checkThumbRelease(module,batch,device)
       batch.close()
       if(faults.length) throw Error(faults.join(' / '))
       return {casts,device:adapter.info.architecture}

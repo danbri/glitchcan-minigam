@@ -1,6 +1,6 @@
 // Browser fixtures used by ana-motor-webgpu.mjs --mechanics. The only CPU
 // hand deformation here is the independent oracle for the compute pass.
-import { handSurface } from './hand-gpu.js'
+import { handSurface, reliefCount, hypothenarBase } from './hand-gpu.js'
 import { bindHands, handResponse } from './hand-tissue.js'
 import table from './hand-table.json' with { type:'json' }
 import frames from './docs/studies/hands/hand-frames.json' with { type:'json' }
@@ -51,7 +51,7 @@ export function landmarks(w) {
 
 export function checkHands(device,batch,bound) {
   const U=GPUBufferUsage
-  const channels=device.createBuffer({size:384,usage:U.COPY_SRC|U.COPY_DST})
+  const channels=device.createBuffer({size:4*reliefCount,usage:U.COPY_SRC|U.COPY_DST})
   const reference=handResponse()
   async function download(buffer) {
     const read=device.createBuffer({size:buffer.size,usage:U.COPY_DST|U.MAP_READ})
@@ -74,7 +74,7 @@ export function checkHands(device,batch,bound) {
     async tick(actor){
       const actual=await read(actor)
       const expected=reference.step(sample(actor.w),1/240)
-      for(let i=0;i<96;i++) if(i%48<45) bound('handReliefMm',Math.abs(actual[i]-expected[i]),.0001)
+      for(let i=0;i<reliefCount;i++) if(i>=hypothenarBase || i%48<45) bound('handReliefMm',Math.abs(actual[i]-expected[i]),.0001)
     },
     async compare(single,grouped){
       const a=await read(single), b=await read(grouped)
@@ -87,7 +87,7 @@ export function checkHands(device,batch,bound) {
       for(const sign of [1,-1]){
         const z=.2*sign
         wrists.push({at:[0,0,z],k:1})
-        for(const [x,y,d] of [[.019,-.085,1],[0,-.082,1],[.008,-.05,-1],[.02,-.035,-1]]){
+        for(const [x,y,d] of [[.019,-.085,1],[0,-.082,1],[.008,-.05,-1],[.02,-.035,-1],[-.021,-.04,-1]]){
           const p=[x,y,z+sign*d*.009], n=[0,0,sign*d]
           pos.push(...p);nor.push(...n);base.push(...p,...n,17)
         }
@@ -123,7 +123,7 @@ export function checkHands(device,batch,bound) {
 // Different bodies share the dispatch, never a palm frame. Two extra
 // copies of Ana receive opposite commands with muscle strength zero.
 // Compare actual published joint origins, independent of the ray sensor.
-export async function checkThumbRelease(module,batch) {
+export async function checkThumbRelease(module,batch,device) {
   const actors=Array.from({length:14},(_,i)=>{
     const w=new WebAssembly.Instance(module,{}).exports
     w.ana_who(i < 12 ? i : 0)
@@ -148,18 +148,35 @@ export async function checkThumbRelease(module,batch) {
   // The two direct muscle lines are actual attachment sites from the
   // published body. Check excursion against measured length, independent
   // of the GPU capacity calculation and of rendered skin influences.
-  const palms=()=>actors.map(({runtime:w})=>{
+  // Read both actual skin channels from the same committed GPU snapshots.
+  // Only the test downloads these, once per hold.
+  async function palms(){
+    const cmd=device.createCommandEncoder()
+    const buffers=actors.map(({runtime})=>{
+      const b=device.createBuffer({size:4*reliefCount,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
+      batch.copyHands(runtime,cmd,b)
+      return b
+    })
+    device.queue.submit([cmd.finish()])
+    return Promise.all(buffers.map(async (b,i)=>{
+      await b.mapAsync(GPUMapMode.READ)
+      const mm=new Float32Array(b.getMappedRange()).slice(hypothenarBase)
+      b.destroy()
+      return measure(actors[i].runtime,mm)
+    }))
+  }
+  function measure(w,mm){
     const s=sample(w)
     if(s[1067]!==35) throw Error('Missing hypothenar readout')
     return [0,1].map(side=>{
       const o=1068+10*side
       const length=Math.hypot(...[0,1,2].map(j=>s[o+4+j]-s[o+7+j]))
       const cup=i=>s[1063+2*side+i]*180/Math.PI
-      return {ring:cup(0),little:cup(1),length,activation:s[o],force:s[o+1]}
+      return {ring:cup(0),little:cup(1),reliefMm:mm[side],length,activation:s[o],force:s[o+1]}
     })
-  })
+  }
   const closed=await hold()
-  const fist=palms()
+  const fist=await palms()
   const twins=()=>actors.slice(12).map(a=>sample(a.runtime))
   const identical=([a,b])=>a.every((x,i)=>Number.isFinite(x) && x===b[i])
   if(!identical(twins())) throw Error("Different starting states in the muscle-off check")
@@ -167,13 +184,13 @@ export async function checkThumbRelease(module,batch) {
   for(const a of actors.slice(12)) a.runtime.ana_limp(1)
   actors[13].hand=1
   const opened=await hold()
-  const spread=palms()
+  const spread=await palms()
   if(!identical(twins()))
     throw Error('Hand command changed physical state with muscles off')
   actors.length=12
   for(const a of actors) a.hand=1
   const again=await hold()
-  const returnFist=palms()
+  const returnFist=await palms()
   return actors.map((_,i)=>opened[i].map(([radial,distal,dorsal],side)=>{
     const start=closed[i][side][2], end=again[i][side][2]
     if(!(radial>.4 && distal<-.6 && dorsal>-.4 && dorsal<-.1 &&
@@ -185,6 +202,7 @@ export async function checkThumbRelease(module,batch) {
              p.little>=-3.5 && p.little<=22.5 && p.ring>=-3.5 && p.ring<=10.5) ||
        !(a.force>0 && c.force>0 && a.activation>b.activation &&
          Math.min(a.little,c.little)-b.little>2 &&
+         Math.min(a.reliefMm,c.reliefMm)>b.reliefMm+.01 &&
          b.length-Math.max(a.length,c.length)>.0003))
       throw Error('Hypothenar contraction or release failed '+JSON.stringify({i,side,palm}))
     return {radial,distal,dorsal,start,end,palm}

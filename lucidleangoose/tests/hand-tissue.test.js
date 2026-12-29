@@ -132,3 +132,43 @@ for (const task of [bin, pick])
     }
     if (task === bin) assert.ok(sides[0].touch > 0.5)
   })
+
+test('shortening changes the outer palm only on the moving side, with mirrored gradients', () => {
+  const s = new Float32Array(1088)
+  s.set(still())
+  s[1067] = 35
+  const pos = [], nor = [], wrists = [], base = []
+  for (const sign of [1, -1]) {
+    wrists.push({ at: [0, 0, .2 * sign], k: 1 })
+    for (const x of [-.019, .021]) {
+      const point = [x, -.04, .19 * sign], normal = [0, 0, -sign]
+      pos.push(...point)
+      nor.push(...normal)
+      base.push(...point, ...normal)
+    }
+  }
+  const fit = bindHands({n:4, pos, nor, part:[1,1,1,1]}, wrists, 6)
+  const rest = Float32Array.from(base)
+  const normals = []
+  for (let side = 0; side < 2; ++side) {
+    s[1071] = s[1081] = 1
+    s[1071 + 10 * side] = .90
+    const model = handResponse(), out = rest.slice()
+    const values = model.step(s, 0)
+    assert.ok(values[96+side] > .24 && values[96+side] < .31)
+    assert.equal(values[97-side], 0)
+    fit.apply(rest, out, values)
+    const i = 12 * side, sign = side ? 1 : -1
+    assert.ok(sign * (out[i+2] - rest[i+2]) > .00024)
+    normals.push(out.slice(i+3,i+6))
+    assert.equal(out[i+8], rest[i+8])
+    assert.equal(out[14-i], rest[14-i])
+    s[1071 + 10 * side] = 1
+    for (let k=0;k<24;k++) model.step(s, 1/60)
+    assert.ok(values[96+side] < .00001)
+  }
+  assert.ok(Math.abs(normals[0][0]) > .001)
+  assert.equal(normals[0][0], normals[1][0])
+  assert.equal(normals[0][1], normals[1][1])
+  assert.equal(normals[0][2], -normals[1][2])
+})
