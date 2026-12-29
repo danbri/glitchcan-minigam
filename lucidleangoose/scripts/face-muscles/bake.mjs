@@ -35,7 +35,7 @@ function sheet(id, form, s) {
     all.sort((p, q) => p.t - q.t)
     const edge = (t) => { let x = 0, w = 0, m = [0, 0, 0]; for (const { p, t: q } of all) { const d = abs(Math.atan2(sin(t - q), cos(t - q))), k = Math.exp(-((d / 0.13) ** 2)) + 1e-9; w += k; p.forEach((v, i) => (m[i] += k * v)) } return m.map((v) => v / w) }
     closed = true; nu = 56; nv = id === 'oculiLid' ? 7 : 11
-    point = (u, v) => { const t = PI + 2 * PI * -u, m = edge(t), r = form.from + (form.to - form.from) * v, rx = cos(t) > 0 ? 0.0365 : 0.0225, ry = sin(t) > 0 ? 0.0265 : 0.0275, o = [m[0], e.at[1] - 0.001 + ry * sin(t), e.at[2] - sx * rx * cos(t)]; const q = mix(m, o, r); return r > 0.4 ? mix(q, ahead(q), soft(0.4, 0.6, r)) : q }
+    point = (u, v) => { const t = PI + 2 * PI * -u, m = edge(t), r = form.from + (form.to - form.from) * v, rx = cos(t) > 0 ? 0.0225 : 0.0345 /* to the nose, to the temple */, ry = sin(t) > 0 ? 0.0265 : 0.0275, o = [m[0], e.at[1] - 0.001 + ry * sin(t), e.at[2] - sx * rx * cos(t)]; const q = mix(m, o, r); return r > 0.4 ? mix(q, ahead(q), soft(0.4, 0.6, r)) : q }
     keep = (t) => true
   } else if (form.ring === 'mouth') { // half a ring: from the middle of the upper lip round the corner to the middle of the lower lip
     const up = [...a.lipU], low = [...a.lipL], of = (i) => [P[3 * i], P[3 * i + 1], P[3 * i + 2]], sgn = s ? 1 : -1, half = (list) => list.map(of).filter((p) => (p[2] - middle) * sgn > -0.0005).sort((p, q) => abs(p[2] - middle) - abs(q[2] - middle)), A = half(up), B = half(low), corner = A.at(-1), wide = abs(corner[2] - middle)
