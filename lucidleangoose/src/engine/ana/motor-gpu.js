@@ -162,7 +162,7 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32,pace:f32){
    // Reserve lateral travel for the next transfer. Driving the capture
    // target all the way out to the support ankle can leave the body
    // falling away from the intended landing before the foot clears.
-   aim.y=mix(aim.y,mid.y,.25);
+   aim.y=mix(aim.y,mid.y,.19);
    // Velocity already enters xi and the foot placement calculation.
    // A second forward speed bias here can shift pressure away from
    // the stance foot during transfer. Keep acceleration in pace below.
