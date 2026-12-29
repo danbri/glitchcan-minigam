@@ -684,6 +684,9 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
             const model=w.gpu_model()
             device.queue.writeBuffer(models, slot*modelWords*4, w.memory.buffer, model, modelWords*4)
             device.queue.writeBuffer(poses,at,w.memory.buffer,ptr,seedWords*4)
+            // A new body can reuse any dispatch row. No warm-start impulse,
+            // hand filter or foot history belongs to its previous occupant.
+            cmd.clearBuffer(poses,at+4*seedWords,4*(poseWords-seedWords))
           }else{
             // Leave the event fields alone. Only GPU state can supply
             // positions, velocities, activation and prior contact impulses.
