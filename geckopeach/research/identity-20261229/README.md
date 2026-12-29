@@ -59,4 +59,4 @@ My forecast for the ear (I): the men are good, the woman is a man's speech in a 
 
 ## 5. First clips
 `clips/<text>-<person>-<folds>.mp3`; text = k1 to k6, t1, t6, p1; person = `present` (Present voice), `lower` (Man, lower), `higher` (Man, higher), `woman` (Woman); folds = `breath` or `soft`. -23 LUFS before the mp3 coder, as the clips of the pulse folder.
-Commit of the first clips: see the next commit, which names it here.
+**First clips: commit 8316984dd** (branch `wip/geckospeach-identity`). First choice of the numbers; the final clips can differ, section 8 says so.
