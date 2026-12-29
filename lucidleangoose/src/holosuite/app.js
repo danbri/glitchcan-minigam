@@ -1,0 +1,333 @@
+import './suite.css'
+import { cameraView } from './view.js'
+import { openStudio } from './engine.js'
+import { roomState, spawn, clearRoom, capacity } from './room.js'
+import { shell, panel, icon, allMoves, groupOf } from './ui.js'
+
+const $=q=>document.querySelector(q)
+const suite=$('#suite'), canvas=$('#stage'), room=roomState()
+const narrow=matchMedia('(max-width:730px)')
+const state={
+  room, tab:'Motion', group:'Study', move:'balance', impulse:24, direction:'front', hand:'0',
+  recovery:true, strength:100, boot:'0', limp:false, wear:'studio',
+  floor:'0', wind:0, bearing:0, water:0, grid:true, hilly:false, fixed:'0', mass:6,
+  layer:'Dressed', levels:{}, explode:false, mood:'', moods:{}, spread:108,
+}
+let studio, running=false, rate=1, single=0, capture=false, orbit=false, last=0
+let dirty=true, ready=false, active=false, changed=false, noteTimer, stopped=false
+let yaw=-.57, pitch=.16, zoom=1, pan=0, lift=0, view='body', resume=false
+let windTick=0, lastSample=-1
+const history=[], actions=[]
+const title=s=>$('#loading b').textContent=s
+const button=name=>$('[data-action="'+name+'"]')
+const mark=(id,on)=>button(id).setAttribute('aria-pressed',String(on))
+$('#ui').innerHTML=shell()
+suite.classList.toggle('closed',narrow.matches)
+function preset() {
+  state.custom=false
+  const flesh=['Fat','Muscles'].includes(state.layer)
+  state.levels={shirt:state.layer==='Dressed'?100:0,trousers:state.layer==='Dressed'?100:0,
+    hair:state.layer==='Dressed'?100:0,fat:state.layer==='Fat'?100:0,muscles:flesh?100:0,bones:state.layer==='Dressed'?0:100}
+}
+function levels() {
+  if(!state.custom)return {}
+  return Object.fromEntries(Object.entries(state.levels).map(([k,v])=>[k,v/100]))
+}
+function refresh(reset=false) {
+  const el=$('#panel'),old=el.scrollTop
+  el.innerHTML=panel(state)
+  el.scrollTop=reset?0:old
+  for(const btn of document.querySelectorAll('nav button')) btn.setAttribute('aria-pressed',String(btn.dataset.val===state.tab && !suite.classList.contains('closed')))
+  mark('grid',state.grid);mark('orbit',orbit)
+  $('#intent').textContent=state.explode?'Layers separated':allMoves[state.move]
+  $('#labels').hidden=!state.explode
+  dirty=true
+}
+function notify(s) {
+  clearTimeout(noteTimer);$('#message').textContent=s
+  noteTimer=setTimeout(()=>$('#message').textContent='',3200)
+}
+function fail(e) {
+  if(stopped)return
+  stopped=true
+  console.error(e)
+  $('#live').textContent='Offline'
+  $('#loading').hidden=false
+  $('#loading span').hidden=true;$('#device').classList.remove('connected')
+  title((e.message??String(e)).slice(0,185))
+}
+function queue(fn) {
+  if(stopped)return
+  if(!ready) {notify('Your selection will run when the room is ready.')}
+  actions.push(fn); dirty=true
+}
+function playback(on) {
+  running=on;last=0
+  button('play').innerHTML=icon(on?'Pause':'Play')
+  button('play').title=on?'Pause (Space)':'Play (Space)'
+  $('#live').textContent=!ready?'Starting':on?'Live':'Paused'
+  dirty=true
+}
+function resetData() {
+  history.length=0;windTick=0;lastSample=-1
+  room.time=0
+}
+function home(part='body') {
+  view=part
+  yaw=state.explode?0:part==='hands'?-.22:-.57
+  pitch=state.explode?.05:part==='hands'?.35:part==='face'?0:.16
+  zoom=1;lift=pan=0
+  $('[data-key=view]').value=part
+  dirty=true
+}
+async function layersOff() {
+  if (!state.explode) return
+  state.explode=false
+  await studio.setLayers(state.layer,levels())
+  home();playback(resume)
+}
+async function move(id) {
+  await layersOff()
+  await studio.motion(id)
+  state.move=id; state.group=groupOf(id)
+  state.hilly=!!studio.state.terrain
+  if (id==='hands') studio.setting('pose',state.hand)
+  if (id==='face') {
+    const ctl=studio.state.settings.find(o=>o.id==='expression')
+    state.moods=Object.fromEntries(ctl.choices);state.mood=ctl.get()
+  }
+  if (state.hilly || studio.state.physicsTick===0) resetData()
+  home(id==='hands'?'hands':id==='face'?'face':'body')
+  if(narrow.matches) suite.classList.add('closed')
+  playback(true);refresh()
+}
+function restart() {
+  studio.restart();resetData()
+  clearRoom(room);refresh()
+}
+const dir={front:[-1,0],back:[1,0],left:[0,1],right:[0,-1]}
+function impulse(amount,way) {
+  studio.ana.push(amount,way)
+  windTick=studio.state.physicsTick+24
+  playback(true)
+}
+async function click(action,v) {
+  if (['hand','kick','boot','reroll','defaults','wear'].includes(action)) await layersOff()
+  switch(action) {
+    case 'play':if(state.explode){await layersOff();playback(true)}else playback(!running);break
+    case 'step':await layersOff();playback(false);single++;break
+    case 'restart':await layersOff();restart();home();break
+    case 'move':await move(v);return
+    case 'hand':state.hand=v;studio.setting('pose',v);playback(true);break
+    case 'push':await layersOff();impulse(state.impulse,dir[state.direction]);notify('Push · '+state.impulse+' N·s');break
+    case 'gust':await layersOff();impulse(28,[Math.cos(room.bearing),Math.sin(room.bearing)]);notify('Gust · 28 N·s');break
+    case 'terrain':await move(state.hilly?'balance':'trail');break
+    case 'reroll':studio.setting('course');resetData();playback(true);break
+    case 'floor':state.floor=v;room.floor=+v;break
+    case 'boot':state.boot=v;studio.setting('boot',v);resetData();break
+    case 'wear':
+      state.wear=v
+      await studio.ana.dress(v==='linen'?{shirt:'linen',trousers:'jeans',shoes:'boots'}:{shirt:'navy',trousers:'brown',shoes:'black'})
+      break
+    case 'defaults':
+      Object.assign(state,{boot:'0',strength:100,recovery:true,limp:false,wear:'studio'})
+      studio.setting('strength',1);studio.setting('limp',false);studio.setting('recovery',true);studio.setting('boot','0')
+      resetData();await click('wear','studio');break
+    case 'layer':case 'restore':
+      await layersOff()
+      if(v)state.layer=v
+      preset();await studio.setLayers(state.layer);break
+    case 'explode':
+      if(state.explode)await layersOff()
+      else { resume=running;playback(false);state.explode=true;home();if(narrow.matches)suite.classList.add('closed') }
+      break
+    case 'capture':capture=true;break
+    case 'add':
+      if(room.objects.length>=capacity) { notify('Eight spheres in use. Clear objects to start again.'); return }
+      await layersOff()
+      spawn(room,state.mass,state.fixed==='1',studio.ana.pivot('body'))
+      playback(true);break
+    case 'clear':clearRoom(room);break
+    case 'select':room.selected=+v;break
+    case 'kick':room.kick=[-5,13,-5,room.selected];playback(true);break
+  }
+  refresh()
+}
+function action(id,v) {
+  switch(id) {
+    case 'tab':suite.classList.toggle('closed',state.tab===v&&!suite.classList.contains('closed'));state.tab=v;refresh(true);return
+    case 'menu':suite.classList.toggle('closed');refresh();return
+    case 'help':$('#guide').showModal();return
+    case 'close':$('#guide').close();return
+    case 'full':
+      if(document.fullscreenElement)document.exitFullscreen()
+      else if(suite.requestFullscreen)suite.requestFullscreen().catch(()=>notify('Fullscreen unavailable'))
+      else notify('Fullscreen unavailable in this browser')
+      return
+    case 'group':case 'fixed':case 'direction':state[id]=v;refresh();return
+    case 'rate':rate=rate===1?.25:rate===.25?.5:1;$('#rate').textContent=rate+'×';return
+    case 'orbit':orbit=!orbit;mark('orbit',orbit);break
+    case 'grid':state.grid=!state.grid;room.grid=+state.grid;refresh();break
+    case 'home':home();break
+    case 'closer':scale(1.18);break
+    case 'farther':scale(1/1.18);break
+    default:queue(()=>click(id,v))
+  }
+  dirty=true
+}
+function update(el) {
+  const k=el.dataset.key
+  if(!k)return
+  const v=el.type==='checkbox'?el.checked:el.type==='range'?+el.value:el.value
+  if(el.type==='range') {
+    el.style.setProperty('--fill',100*(v-el.min)/(el.max-el.min)+'%')
+    el.parentElement.querySelector('output').textContent=v+el.dataset.unit
+  }
+  if(k==='view'){home(v);return}
+  if(k.startsWith('layer-')) {
+    state.levels[k.slice(6)]=v
+    state.custom=true;changed=true
+  } else {
+    state[k]=v
+    if(k==='grid') { room.grid=+v;mark('grid',v) }
+    if(k==='water')room.water=v/100
+    if(k==='wind')room.wind=v
+    if(k==='bearing')room.bearing=v*Math.PI/180
+    if(['limp','recovery','strength','mood'].includes(k))queue(()=>studio.setting(k==='mood'?'expression':k,k==='strength'?v/100:v))
+  }
+  dirty=true
+}
+$('#ui').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-action]')
+  if(b)action(b.dataset.action,b.dataset.val)
+})
+$('#ui').addEventListener('input',e=>update(e.target))
+document.addEventListener('fullscreenchange',()=>button('full').innerHTML=icon(document.fullscreenElement?'Minimize':'Maximize'))
+window.addEventListener('keydown',e=>{
+  if(e.target.matches('input,select,textarea')||$('#guide').open||e.altKey||e.ctrlKey||e.metaKey)return
+  if(e.key===' '&&e.target.matches('button'))return
+  const code={' ':'play','.':'step',f:'home',o:'orbit',r:'restart',g:'grid',p:'push'}[e.key.toLowerCase()]
+  if(code){e.preventDefault();action(code)}
+})
+const pointers=new Map()
+function scale(f){zoom=Math.max(.25,Math.min(6,zoom*f));dirty=true}
+canvas.addEventListener('wheel',e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.001))},{passive:false})
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)}
+canvas.onlostpointercapture=e=>pointers.delete(e.pointerId)
+canvas.onpointermove=e=>{
+  if(!pointers.has(e.pointerId))return
+  const prev=pointers.get(e.pointerId),dx=e.clientX-prev.clientX,dy=e.clientY-prev.clientY
+  pointers.set(e.pointerId,e)
+  if(e.shiftKey||pointers.size===2) {
+    const other=Array.from(pointers.values()).find(p=>p.pointerId!==e.pointerId)
+    if(other) {
+      const dist=p=>Math.hypot(p.clientX-other.clientX,p.clientY-other.clientY)
+      scale(Math.max(1,dist(e))/Math.max(1,dist(prev)))
+    }
+    const unit=2.2/canvas.clientHeight/zoom/(other?2:1)
+    pan-=dx*unit;lift+=dy*unit
+  } else {
+    yaw+=dx*.009;pitch=Math.min(1.48,Math.max(-.15,pitch+dy*.008))
+    orbit=false;mark('orbit',false)
+  }
+  dirty=true
+}
+new ResizeObserver(()=>{dirty=true}).observe($('#viewer'))
+function save(blob) {
+  if(!blob)return notify('Capture unavailable')
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(blob);a.download='holosuite-'+state.move+'-'+studio.state.physicsTick+'.png';a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+  notify('Image captured')
+}
+function metrics() {
+  const actor=studio.state,t=actor.physicsTick,seconds=t/240
+  const pad=x=>String(Math.floor(x)).padStart(2,'0')
+  $('#time').textContent=pad(seconds/60)+':'+pad(seconds%60)+'.'+pad(seconds*100%100)
+  $('#tick').textContent=t+' ticks'
+  const m=actor.momentum
+  $('#mass').textContent=m.mass.toFixed(1)+' kg'
+  $('#velocity').textContent=(Math.hypot(...m.linear)/m.mass).toFixed(2)+' m/s'
+  $('#touch').textContent=actor.contacts.length
+  $('#live').textContent=actor.fallen?'Fallen':running?'Live':'Paused'
+  const a=actor.network.activation, sample=a.reduce((n,v)=>n+v,0)/a.length
+  $('#effort').textContent=Math.round(sample*100)+'%'
+  if(t!==lastSample){lastSample=t;history.push(sample);if(history.length>180)history.shift()}
+  const graph=$('#trace'),g=graph.getContext('2d')
+  graph.width=Math.max(1,graph.clientWidth*2);graph.height=88
+  g.strokeStyle='#253745';g.lineWidth=1.6
+  for(let x=0;x<graph.width;x+=18) {g.beginPath();g.moveTo(x,44);g.lineTo(x,x%90?54:66);g.stroke()}
+  g.beginPath();g.strokeStyle='#6ff4d3';g.lineWidth=3
+  history.forEach((v,i)=>g.lineTo(graph.width*(1-(history.length-i)/180),80-72*v))
+  g.stroke()
+}
+function fit() {
+  const a=canvas.clientWidth/Math.max(1,canvas.clientHeight)
+  const k=Math.min(devicePixelRatio,1.6,(studio.software?530:1380)/Math.max(canvas.clientWidth,canvas.clientHeight))
+  const w=Math.max(2,Math.round(canvas.clientWidth*k)),h=Math.max(2,Math.round(canvas.clientHeight*k))
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+  const target=studio.ana.pivot(view)
+  if(view==='body')target[1]=Math.max(.42,target[1]+.20)
+  target[1]+=lift
+  const distance=state.explode?Math.max(4.7,(2.7+state.spread*.034)/a):view==='body'?Math.max(3.72,2.24/a):studio.route.far(view,a)
+  if(state.explode) {
+    const labels=$('#labels')
+    labels.hidden=Math.abs(Math.cos(yaw))<.58 || view!=='body' || zoom>1.15 || Math.abs(pan)>.2 || state.spread<80
+    labels.style.flexDirection=Math.cos(yaw)>0?'row':'row-reverse'
+  }
+  $('#compass').setAttribute('transform','rotate('+yaw*180/Math.PI+' 36 36)')
+  $('#yaw').textContent=Math.round((yaw*180/Math.PI%360+360)%360)+'°'
+  return cameraView(target,yaw,pitch,distance/zoom,pan)
+}
+async function frame(now) {
+  if(stopped||active)return
+  const dt=last?Math.min(.05,(now-last)/1000):1/60
+  last=now
+  if(document.hidden||(!running&&!single&&!dirty&&!orbit&&!actions.length)){requestAnimationFrame(frame);return}
+  active=true;dirty=false
+  try{
+    while(ready && actions.length)await actions.shift()()
+    if(ready && changed&&!state.explode) {
+      changed=false
+      await studio.setLayers(state.layer,levels())
+    }
+    const t=studio.state.physicsTick
+    if(room.wind>0 && running && t>=windTick) {
+      // The existing external-force input spreads an impulse over 24 ticks.
+      const force=.5*1.225*.68*room.wind**2
+      studio.ana.push(.1*force,[Math.cos(room.bearing),Math.sin(room.bearing)])
+      windTick=t+24
+    }
+    const step=single?1/60:running?dt*rate:0
+    if(single)single--
+    if(step>0) {
+      await studio.ana.advance(step)
+      if(!studio.state.gpu)throw Error('The mechanical simulation stopped.')
+      studio.ana.advance(0)
+    }
+    room.dt=Math.max(0,studio.state.physicsTick-t)/240
+    room.time+=room.dt;studio.world.time=room.time
+    if(orbit)yaw+=dt*.38
+    const assembling=state.explode && canvas.dataset.exploded!=='true'
+    if(assembling){title('Separating layers');$('#loading').hidden=false}
+    await studio.render(fit(),state.explode?state.spread/100:0,capture?save:null)
+    if(assembling)$('#loading').hidden=true
+    canvas.dataset.exploded=String(state.explode)
+    capture=false
+    metrics()
+    if(!ready) {
+      ready=true
+      $('#loading').hidden=true;$('#poster')?.remove()
+      $('#device').classList.add('connected')
+      playback(!studio.software && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    }
+  } catch(e){fail(e)}
+  finally {active=false}
+  if(!stopped)requestAnimationFrame(frame)
+}
+preset();refresh();playback(false)
+openStudio(canvas,room,title,fail).then(result=>{
+  studio=result
+  title('Lighting the room')
+  requestAnimationFrame(frame)
+}).catch(fail)
