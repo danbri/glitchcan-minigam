@@ -16,13 +16,13 @@ for (const name of ['hands','face','bin','pick','dance','push','walk','run','box
       if (i === 24 && name === 'box') t.push(135, [1,0])
       t.advance(1/30)
       const links = t.links, fingers = t.fingers
-      assert.equal(t.handSample.length, name === 'hands' ? 1002 : 1180)
+      assert.equal(t.handSample.length, name === 'hands' ? 1002 : 1246)
       assert.deepEqual(t.handSample.subarray(0,588),links)
       assert.equal(links.length, 588)
       assert.ok(links.every(Number.isFinite))
       const { joints, muscles } = t.handAnatomy(b => links.slice(12*b,12*b+3))
-      assert.equal(joints.length, name === 'hands' ? 46 : 54)
-      assert.equal(muscles.length, name === 'hands' ? 68 : 74)
+      assert.equal(joints.length, name === 'hands' ? 46 : 56)
+      assert.equal(muscles.length, name === 'hands' ? 68 : 78)
       for (const side of [0,1]) {
         const p = side * 23
         assert.equal(fingers[side].length, 16)

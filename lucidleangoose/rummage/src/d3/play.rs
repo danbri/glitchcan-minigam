@@ -65,7 +65,7 @@ pub fn lines(s: &Sim) -> Vec<Vec<V3>> { s.model.tendons.iter().map(|t| { let h =
         let at = |b: usize, x: f64, y: f64, z: f64| s.place(b, [x, y, z * sg]); let lower = -s.model.links[h.carpus].at[1]; let (w, d) = (arm(h.bend), arm(h.side));
         if let Some(span) = &t.span {
             let b=s.model.hinges[t.path[0].0].body;
-            return vec![s.place(s.model.links[b].parent,span.origin), s.place(b,span.insertion)];
+            return vec![s.place(s.model.links[b].parent,span.origin), s.place(s.model.hinges[t.path.last().unwrap().0].body,span.insertion)];
         }
         if t.name.starts_with("pron") { return vec![at(h.fore, -0.018 * k, -0.62 * lower, -0.012 * k), at(h.fore, 0.014 * k, -0.80 * lower, -0.012 * k)]; } if t.name.starts_with("supi") { return vec![at(h.fore, -0.016 * k, -0.12 * lower, 0.012 * k), at(h.fore, 0.014 * k, -0.34 * lower, 0.0)]; }
         if w.is_some() || d.is_some() { let (w, d) = (w.unwrap_or(0.0), d.unwrap_or(0.0)); let side = if w >= 0.0 { -1.0 } else { 1.0 }; let x = d.clamp(-0.022 * k, 0.022 * k); let q = if t.digit < 4 { [0.010, 0.003, -0.004, -0.011][t.digit] * k } else { x * 0.6 };
@@ -135,13 +135,20 @@ pub fn append_hands(s: &Sim, out: &mut Vec<f32>) {
         for row in s.kin.r[b] { out.extend(row.map(|x|x as f32)); }
     }
     for side in 0..2 {out.push(s.q[ELEVATE+side] as f32);}
+    for side in 0..2 {
+        let b=SCAPULA+side;
+        out.extend(s.kin.p[b].map(|x|x as f32));
+        for row in s.kin.r[b] { out.extend(row.map(|x|x as f32)); }
+    }
+    for side in 0..2 {out.push(s.q[UPWARD+side] as f32);}
+    debug_assert_eq!(out.len()-start,1166);
     for i in 2*TENDONS_PER_HAND..s.model.tendons.len() {
         let mass=s.model.dim.mass;
         out.extend([s.tendon.act[i],s.tendon.force[i]*mass,s.model.tendons[i].peak*mass,s.tendon.len[i]].map(|x|x as f32));
         for p in &paths[i] { out.extend(p.map(|x| x as f32)); }
     }
-    debug_assert_eq!(out.len()-start,1180);
-    out.resize(start + 1193, 0.);
+    debug_assert_eq!(out.len()-start,1246);
+    out.resize(start + 1264, 0.);
     for (i,line) in paths.into_iter().enumerate() {
         if s.model.tendons[i].span.is_some() { continue; }
         let end = out.len() + 37;

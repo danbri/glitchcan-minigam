@@ -238,10 +238,11 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32,pace:f32){
  }
 }
 
-// The seated push uses the arm support cues in BACK directly. The
-// learned offsets for these two angles assumed fixed shoulder sockets.
+// Hand placement and the seated push use the BACK cues directly. The
+// learned arm offsets assumed fixed shoulder sockets.
 fn riseTarget(base:u32,index:u32)->f32{
- if(state[17]==0. && (index==3*9+5 || index==3*9+7)){return x(base+index);}
+ let arm=(index>=2*9+5 && index<=2*9+7) || index==3*9+5 || index==3*9+7;
+ if(state[17]==0. && arm){return x(base+index);}
  return x(base+index)+residual[index];
 }
 fn riseGoal(i:u32,t:f32)->f32{
@@ -404,6 +405,9 @@ fn shoulderSupport(k:u32){
  let elevation=acos(clamp(cos(q(a))*cos(q(a+1)),-1.,1.));
  let shrug=.31*smoothstep(.30,1.95,elevation);
  ask[clav]=-x(joint(clav)+4)+servo(clav,shrug,68.,5.);
+ let blade=80+k;
+ let upward=.39*smoothstep(.30,1.95,elevation);
+ ask[blade]=-x(joint(blade)+4)+servo(blade,upward,32.,2.8);
 }
 fn movement(mode:u32,t:f32){
  let cue=u32(t/3.)%6;

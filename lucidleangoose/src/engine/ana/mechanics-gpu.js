@@ -29,8 +29,8 @@ fn identity()->mat3x3f{return mat3x3f(1.,0.,0.,0.,1.,0.,0.,0.,1.);}
 // in the forward sweep and children before parents in the reverse sweep.
 fn solveOrder(i:u32)->u32{
  if(i<9){return i;}
- if(i<11){return nd-2+i-9;}
- return i-2;
+ if(i<13){return nd-4+i-9;}
+ return i-4;
 }
 fn parentOf(d:u32)->u32{return u32(m(7820+d));}
 fn bodyOf(d:u32)->u32{if(d<6){return 0;}return u32(m(hinge(d-6)+2));}

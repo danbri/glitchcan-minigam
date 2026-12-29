@@ -146,6 +146,9 @@ pub struct Span {
     pub origin: V3,
     pub insertion: V3,
     pub abc: V3,
+    // Two parallel hinge axes. Origin relative to the SC joint and
+    // offset to the AC joint in the clavicle frame.
+    pub via: Option<(V3,V3)>,
 }
 impl Span {
     fn new(origin: V3, insertion: V3, pivot: V3, axis: V3) -> Self {
@@ -154,7 +157,7 @@ impl Span {
         let fixed = dot(a,axis)*dot(b,axis);
         let abc = [dot(a,a)+dot(b,b)-2.*fixed,
                    -2.*(dot(a,b)-fixed), -2.*dot(a,cross(axis,b))];
-        Self { origin, insertion, abc }
+        Self { origin, insertion, abc, via: None }
     }
     fn excursion(&self, q: f64) -> (f64,f64) {
         let [a,b,c] = self.abc;
@@ -187,6 +190,18 @@ impl Tendon { /// How far the tendon has moved toward the muscle at these angles
     pub fn at(&self, q: &[f64; NJ], arms: &mut [(usize, f64); 8]) -> (f64, usize) {
         if let Some(span) = &self.span {
             let j = self.path[0].0;
+            if let Some((anchor,offset)) = span.via {
+                let k = self.path[1].0;
+                let sign = if self.hand == 0 { -1. } else { 1. };
+                let axis = [sign, 0., 0.];
+                let distal = mv(&turn(&EYE,0,sign*(q[j]+q[k])),span.insertion);
+                let endpoint = add(mv(&turn(&EYE,0,sign*q[j]),offset),distal);
+                let line = sub(anchor,endpoint);
+                let dir = unit(line);
+                arms[0] = (j,dot(axis,cross(endpoint,dir)));
+                arms[1] = (k,dot(axis,cross(distal,dir)));
+                return (len(sub(anchor,add(offset,span.insertion))) - len(line),2);
+            }
             let (e,r) = span.excursion(q[j]);
             arms[0] = (j,r);
             return (e,1);
@@ -549,30 +564,50 @@ fn attach_girdles(md: &mut Model, load:f64) {
         // Reference sternoclavicular centre from bone-rig.json relative
         // to Ana's neutral humeral head. Scale the span with shoulder width.
         let at=add(socket,fit(0.037200989,0.053230269,-0.1585355));
-        let c=fit(-0.048,-0.102,0.097);
-        let m=chest.m*0.018;
-        let i=mul([0.063f64.powi(2),0.058f64.powi(2),0.051f64.powi(2)],m*scale*scale);
-        let centre=add(at,c);
-        first=sub(first,mul(centre,m));
-        inertia=sub(inertia,add(i,offset(sub(centre,chest.c),m)));
-        md.links[b]=Link{parent:CHEST,at,rest:add(chest.rest,at),c,m,i,tilt:None};
-        md.links[upper].parent=b;
-        md.links[upper].at=sub(socket,at);
-        md.hinges[j]=Hinge{name:"shoulder girdle elevation",body:b,axis:0,sign:-sign,skew:0.};
-        let (lo,hi)=(-10f64.to_radians(),27f64.to_radians());
-        md.pairs[j]=Pair{lo,hi,lim:[lo,hi],r0:[0.085*scale;2],best:[0.;2],
-            peak:[430.*force,310.*force],damp:5.*load*md.dim.time(),stop:480.*load};
-        md.even[j]=1./(32.*force*scale).powi(2);
-        // Effective fascicles. Origin in the chest, insertion relative
-        // to the sternoclavicular pivot. No prescribed scapular rhythm.
-        for (name,a,z,peak,fibre) in [
-            ("upper trapezius",fit(-0.106,0.105,-0.010),fit(-0.046,-0.020,0.126),430.,0.134),
-            ("pectoralis minor",fit(0.012,-0.194,0.042),fit(-0.006,-0.043,0.117),310.,0.131),
+        // AC relative to SC from the same two landmarks. Keep the fitted
+        // neutral glenoid position when inserting the scapula into the tree.
+        let ac=fit(-0.045389822,-0.020925451,0.138828988);
+        let (blade,k)=(SCAPULA+side,UPWARD+side);
+        for (id,parent,pivot,centre,fraction,radii) in [
+            (b,CHEST,at,mul(ac,0.5),0.006,[0.043,0.045,0.011]),
+            (blade,b,add(at,ac),fit(-0.112,-0.098,0.105),0.012,[0.056,0.044,0.049]),
         ] {
-            let span=Span::new(add(at,a),z,at,md.hinges[j].rotate(EYE,0.).0);
-            let (_,r)=span.excursion(0.);
-            md.tendons.push(Tendon{name,hand:side,digit:6,span:Some(span),
-                peak:peak*force,fibre:fibre*scale,best:0.,path:vec![(j,r,0.)],mix:vec![],bow:(j,0.)});
+            let m=chest.m*fraction;
+            let i=mul(radii.map(|r|r*r),m*scale*scale);
+            first=sub(first,mul(centre,m));
+            inertia=sub(inertia,add(i,offset(sub(centre,chest.c),m)));
+            md.links[id]=Link{parent,at:if parent==CHEST {at} else {ac},
+                rest:add(chest.rest,pivot),c:sub(centre,pivot),m,i,tilt:None};
+        }
+        md.links[upper].parent=blade;
+        md.links[upper].at=sub(sub(socket,at),ac);
+        for (id,body,name,min,max,damping,stop,radius) in [
+            (j,b,"clavicle elevation",-10f64,27f64,5.,480.,0.085),
+            (k,blade,"scapular upward rotation",-8.,31.,2.4,240.,0.055),
+        ] {
+            md.hinges[id]=Hinge{name,body,axis:0,sign:-sign,skew:0.};
+            let (lo,hi)=(min.to_radians(),max.to_radians());
+            md.pairs[id]=Pair{lo,hi,lim:[lo,hi],r0:[radius*scale;2],best:[0.;2],
+                peak:[430.*force,310.*force],damp:damping*load*md.dim.time(),stop:stop*load};
+            md.even[id]=1./(32.*force*scale).powi(2);
+        }
+        // Estimated effective fascicles. The trapezius inserts on the
+        // lateral clavicle. The three scapular insertions are AC-local.
+        for (name,a,z,peak,fibre,on_blade) in [
+            ("upper trapezius",fit(-0.106,0.105,-0.010),fit(-0.046,-0.020,0.126),430.,0.134,false),
+            ("pectoralis minor",fit(0.012,-0.194,0.042),fit(0.039,-0.022,-0.022),310.,0.131,true),
+            ("serratus anterior, lower",fit(-0.018,-0.245,0.146),fit(-0.076,-0.134,-0.069),390.,0.144,true),
+            ("rhomboid major",fit(-0.168,-0.082,-0.009),fit(-0.081,-0.093,-0.080),260.,0.104,true),
+        ] {
+            let mut span=Span::new(add(at,a),z,at,md.hinges[j].rotate(EYE,0.).0);
+            let mut path=vec![(j,0.,0.)];
+            if on_blade { span.via=Some((a,ac)); path.push((k,0.,0.)); }
+            let mut tendon=Tendon{name,hand:side,digit:6,span:Some(span),
+                peak:peak*force,fibre:fibre*scale,best:0.,path,mix:vec![],bow:(j,0.)};
+            let mut arms=[(0,0.);8];
+            tendon.at(&[0.;NJ],&mut arms);
+            for (i,row) in tendon.path.iter_mut().enumerate() {row.1=arms[i].1;}
+            md.tendons.push(tendon);
         }
     }
     let l=&mut md.links[CHEST];
@@ -653,7 +688,7 @@ mod first_web {
         let mut mass = 0.;
         let mut moment = [0.; 3];
         let mut inertia = [0.; 3];
-        for b in [CHEST, GIRDLE, GIRDLE + 1] {
+        for b in [CHEST, GIRDLE, GIRDLE + 1, SCAPULA, SCAPULA + 1] {
             let link = &weak.links[b];
             let c = add(sub(link.rest, torso.rest), link.c);
             mass += link.m;

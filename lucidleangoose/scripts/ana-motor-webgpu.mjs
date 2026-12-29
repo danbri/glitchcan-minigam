@@ -49,9 +49,9 @@ try {
       if(i>=104 && i<128) return Math.floor((i-104)%12/3)===1 ? 'thumbRate' : 'thumbRay'
       if(i>=92 && i<104) return (i-92)%6<3 ? "centre" : "pointVelocity"
       if(i<128) return i>=80 && i<88 ? 'topology' : 'body'
-      if(i<1088) return 'joints'
-      if(i<1818) return ['state','capacity','topology','topology','topology'][(i-1088)%5]
-      if(i<2970) return i%2===0 ? 'topology' : 'leverage'
+      if(i<1112) return 'joints'
+      if(i<1862) return ['state','capacity','topology','topology','topology'][(i-1112)%5]
+      if(i<3014) return i%2===0 ? 'topology' : 'leverage'
       return 'state'
     }
     let samples=0
@@ -152,7 +152,7 @@ try {
         w.ana_who(0)
         w.ana_body(2)
         if(!w.gpu_stand(1,boot,0)) throw Error('Initialisation failed')
-        const drives=new Float32Array(146)
+        const drives=new Float32Array(150)
         let seeded=false
         const runtime={...w,gpu_begin(){throw Error('CPU observation in live loop')},
           gpu_commit(){throw Error('CPU integration in live loop')},
@@ -162,7 +162,7 @@ try {
             const ptr=w.gpu_pose_begin()
             // Initial conditions only. Start in free flight with the right leg raised.
             if(air){
-              const p=new Float32Array(w.memory.buffer,ptr,438)
+              const p=new Float32Array(w.memory.buffer,ptr,446)
               p[1]+=3
               p[13]=3
               p[32+2*17]=1
@@ -170,14 +170,14 @@ try {
             return ptr
           },
           gpu_publish(){
-            drives.set(new Float32Array(w.memory.buffer,w.gpu_output(),146))
+            drives.set(new Float32Array(w.memory.buffer,w.gpu_output(),150))
             w.gpu_publish()
           }}
         return {runtime,w,drives,mode:'balance'}
       }
       function pose({w}){
         const ptr=w.gpu_pose_begin()
-        const p=new Float32Array(w.memory.buffer,ptr,438).slice()
+        const p=new Float32Array(w.memory.buffer,ptr,446).slice()
         w.gpu_abort()
         return p
       }
@@ -192,13 +192,13 @@ try {
         await batch.step([subject])
         await skin.tick(subject)
         h.gpu_begin()
-        new Float32Array(h.memory.buffer,h.gpu_output(),146).set(subject.drives)
+        new Float32Array(h.memory.buffer,h.gpu_output(),150).set(subject.drives)
         if(h.gpu_commit()) throw Error('Rust reference rejected command')
         const a=pose(subject), b=pose(oracle)
-        for(let i=0;i<338;i++){
+        for(let i=0;i<346;i++){
           const d=Math.abs(a[i]-b[i])
           if(i>=23 && i<26) bound('load',d,.1)
-          else if(i>=192) bound('activation',d,2e-6)
+          else if(i>=196) bound('activation',d,2e-6)
           else if(i>=32 && i%2) bound('angularRate',d,.005)
           else bound('pose',d,.0001)
         }
@@ -222,12 +222,12 @@ try {
         w.gpu_abort()
         const lp=w.gpu_reference_ledger(), rp=w.ana_tick(0)
         const l=new Float64Array(w.memory.buffer,lp,w.gpu_ledger_words())
-        const r=new Float32Array(w.memory.buffer,rp,512+1180+60)
+        const r=new Float32Array(w.memory.buffer,rp,512+1246+60)
         const totals=new Float64Array(12)
-        if(l.length!==58*24) throw Error('Missing forearm mass')
+        if(l.length!==60*24) throw Error('Missing forearm mass')
         for(let i=0;i<l.length/24;i++){
           // The internal right elbow frame follows the public skin sample.
-          const o=24*i, j=512+(i>=56?1114+12*(i-56):i>=54?1088+12*(i-54):i>=49?1002+12*(i-49):12*i)+3
+          const o=24*i, j=512+(i>=58?1140+12*(i-58):i>=56?1114+12*(i-56):i>=54?1088+12*(i-54):i>=49?1002+12*(i-49):12*i)+3
           totals[0]+=l[o]
           for(let k=0;k<3;k++){
             const y=(k+1)%3,z=(k+2)%3
@@ -262,8 +262,8 @@ try {
       // coupled limits, including spread as each knuckle flexes.
       const moving=['hands','box','dance','star'].map(mode=>({...build(),mode}))
       const hands=(await import('./hand-table.json',{with:{type:'json'}})).default.sides
-      const shoulder=[0,1].map(()=>({peak:0,mm:0,force:0}))
-      const groups={girdle:[78,79],neck:[29,30,31],arms:[3,4,5,6,13,14,15,16]}
+      const shoulder=[0,1].map(()=>({peak:0,mm:0,force:0,upward:0,serratus:0}))
+      const groups={girdle:[78,79,80,81],neck:[29,30,31],arms:[3,4,5,6,13,14,15,16]}
       for(const [i,side] of ['right','left'].entries()){
         const hand=hands[i].joints.map(j=>j[0])
         groups[side+'Palm']=hands[i].arch.map(a=>a.axis)
@@ -277,7 +277,7 @@ try {
       const lateral=[build(),build()]
       const tilt=lateral.map(()=>({peak:0,drive:0}))
       const angles={}
-      const frames={poses:[],rest:Array.from({length:58},(_,i)=>[0,1,2].map(k=>moving[0].w.ana_rest(i,k)))}
+      const frames={poses:[],rest:Array.from({length:60},(_,i)=>[0,1,2].map(k=>moving[0].w.ana_rest(i,k)))}
       const shapes=[], sample=[], hold=[[],[],[],[]]
       const opening=[0,1].map(()=>({peak:0,settled:0}))
       for(let t=0;t<480;t+=4){
@@ -296,7 +296,7 @@ try {
           const f=new Float32Array(w.memory.buffer,p,w.gpu_frame_words()).slice()
           w.gpu_abort()
           if(mode==='star'){
-            const s=new Float32Array(w.memory.buffer,w.ana_tick(0)+512*4,1180)
+            const s=new Float32Array(w.memory.buffer,w.ana_tick(0)+512*4,1246)
             for(const [side,o] of shoulder.entries()){
               const a=s[1138+side], upper=side?8:2
               bound('elevation',Math.abs(a-f[128+12*(78+side)]),1e-6)
@@ -307,7 +307,10 @@ try {
               for(let k=0;k<3;k++) rise+=(s[upper*12+k]-s[12+k])*s[16+3*k]
               o.peak=Math.max(o.peak,a*180/Math.PI)
               o.mm=Math.max(o.mm,1000*(rise-rest[upper][1]+rest[1][1]))
-              o.force=Math.max(o.force,s[1141+20*side])
+              o.force=Math.max(o.force,s[1167+40*side])
+              bound('upward',Math.abs(s[1164+side]-f[128+12*(80+side)]),1e-6)
+              o.upward=Math.max(o.upward,s[1164+side]*180/Math.PI)
+              o.serratus=Math.max(o.serratus,s[1187+40*side])
             }
           }
           const ptr=w.gpu_body_joints()
@@ -321,7 +324,7 @@ try {
             if(!Number.isFinite(excess)) throw Error('Invalid '+region)
             if(!angles[region] || excess>angles[region].excess) angles[region]={excess,mode,t:t+4,j}
           }
-          if(t%120===116) frames.poses.push(Array.from(new Float32Array(w.memory.buffer,w.ana_tick(0)+512*4,1180)))
+          if(t%120===116) frames.poses.push(Array.from(new Float32Array(w.memory.buffer,w.ana_tick(0)+512*4,1246)))
           // Reconstruct the ray from the physical result, independently
           // of the input to recruitment. Check release as well as the hold.
           if(mode==='hands' && t>=240 && t<360){
@@ -385,7 +388,7 @@ try {
       }
       if(faults.length) throw Error(faults.join(' / '))
       batch.close()
-      if(!shoulder.every(o=>o.peak>2 && o.mm>5 && o.force>10))
+      if(!shoulder.every(o=>o.peak>2 && o.mm>5 && o.force>10 && o.upward>2 && o.serratus>10))
         throw Error('Missing loaded shoulder elevation '+JSON.stringify(shoulder))
       return {mechanics:true,shoulder,opening,streaks,maxima,spin,tilt,angles,sample,lag,shapes,variation,frames}
     }
@@ -396,11 +399,11 @@ try {
         w.ana_who(i)
         w.ana_body(2)
         if (!w.gpu_stand(.8+.03*i,i%4,0)) throw Error('Invalid reference body')
-        const drives=new Float32Array(146)
+        const drives=new Float32Array(150)
         // The solver must advance on-device. Capture the commands only
         // after dispatch, while publishing the display mirror.
         const runtime={...w,gpu_commit(){throw Error('Host performed mechanical integration')},gpu_publish(){
-          drives.set(new Float32Array(w.memory.buffer,w.gpu_output(),146))
+          drives.set(new Float32Array(w.memory.buffer,w.gpu_output(),150))
           return w.gpu_publish()
         }}
         return {runtime, drives, mode:['dance','chair','box','walk','hands','flow'][i%6],hand:i%4}
@@ -420,7 +423,7 @@ try {
         if(t%2) {a.reverse();b.reverse()}
         const parallel=await batch.step(a), serial=await reference.step(b)
         for(let i=0;i<a.length;i++){
-          const read=({runtime:w})=>new Float32Array(w.memory.buffer,w.ana_tick(0),512+1180)
+          const read=({runtime:w})=>new Float32Array(w.memory.buffer,w.ana_tick(0),512+1246)
           const live=read(a[i]), full=read(b[i])
           // Unused ground contact slots do not form part of the pose.
           if(!live.every((x,k)=>(k>=270+4*live[2] && k<512) || x===full[k]))
@@ -527,8 +530,8 @@ try {
   else if(parity) {
     const {batches,spills,peakContacts,rows,bytes}=result.transfers
     assert.ok(spills>0 && spills<batches && rows>=peakContacts)
-    assert.ok(bytes<result.samples*4*(4096+150+58*24))
-    assert.equal(result.comparisons,420480)
+    assert.ok(bytes<result.samples*4*(4096+154+60*24))
+    assert.equal(result.comparisons,432000)
     assert.equal(result.samples,12*240)
     for(const p of result.pressure) assert.ok(p.loaded && p.unloaded && p.rolling)
   }

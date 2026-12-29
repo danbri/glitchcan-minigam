@@ -51,7 +51,7 @@ test('CPU and GPU cannot consume the same solver tick, invalid commands do not m
   assert.ok(w.gpu_begin(true))
   assert.equal(w.gpu_begin(false), 0)
   assert.equal(w.ana_tick(1), 0)
-  const u = new Float32Array(w.memory.buffer, w.gpu_output(), 146)
+  const u = new Float32Array(w.memory.buffer, w.gpu_output(), 150)
   u[2] = NaN
   assert.equal(w.gpu_commit(), -1)
   assert.equal(w.motor_read(0, 0), 0)

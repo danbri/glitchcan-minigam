@@ -356,6 +356,10 @@ impl Sim {
                     let a=(self.q[arm].cos()*self.q[arm+1].cos()).clamp(-1.,1.).acos();
                     let u=((a-0.30)/1.65).clamp(0.,1.);
                     req[j]=-gravity+68.*(0.31*u*u*(3.-2.*u)-self.q[j])-5.*self.qd[j+6];
+                    let k=UPWARD+side;
+                    let c=&self.kin.comp[SCAPULA+side];
+                    let gravity=self.kin.s[k+6].dot(Sf { n:cross(c.c,[0.,-G,0.]), f:[0.,-G*c.m,0.] });
+                    req[k]=-gravity+32.*(0.39*u*u*(3.-2.*u)-self.q[k])-2.8*self.qd[k+6];
                 }
             }
         } self.pull(&req, &mut tau, &mut kd, &mut cords); }

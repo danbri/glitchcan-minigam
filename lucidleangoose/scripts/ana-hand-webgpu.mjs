@@ -142,8 +142,8 @@ try {
         player.camera.updateMatrixWorld()
         return { status: task.says, fallen: task.fallen, joints, muscles, links: Array.from(s) }
       }, drill==='star'||drill==='reach')
-      assert.equal(data.joints.length, 54)
-      assert.equal(data.muscles.length, 74)
+      assert.equal(data.joints.length, 56)
+      assert.equal(data.muscles.length, 78)
       assert.equal(data.links.length, 588)
       assert.ok(data.links.every(Number.isFinite))
       console.log(phase, data.status)

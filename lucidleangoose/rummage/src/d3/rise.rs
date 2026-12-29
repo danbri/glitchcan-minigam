@@ -9,7 +9,7 @@ pub type Policy = [f64; N];
 // Fold, rock, load feet, push, extend. Forward falls start with a kneeling push.
 pub const BACK: Policy = [
     0.58, 1.24, 0.05, 0.01, 0.1, 2.10, 0.3, 0.25, 0., 0.65, 1.25, 1.02, 0.10, 0.22, 0.30, 0.45,
-    0.38, 0., 0.57, 1.19, 2.10, 2.38, 0.42, -0.52, 0.35, 0.20, 0., 0.58, 0.83, 1.70, 2.13, 0.41,
+    0.38, 0., 0.57, 1.19, 2.10, 2.38, 0.42, -0.27, 0.35, 0.20, 0., 0.58, 0.83, 1.70, 2.13, 0.41,
     0.00, 0.32, 0.23, 0., 0.68, 0.08, 0.20, 0.43, 0.12, 0.28, 0.43, 0.15, 0.,
 ];
 pub const FRONT: Policy = [
@@ -224,9 +224,11 @@ impl Sim {
             };
             let base = if r.front { FRONT } else { BACK };
             r.policy = std::array::from_fn(|i| {
-                // Plant both arms beside the trunk during the seated push.
-                // The old shoulder offsets assume fixed sockets (see riseTarget in WGSL).
-                if !r.front && i / WIDTH == 3 && matches!(i % WIDTH, 5 | 7) {
+                // Prepare the hands just behind the hips, then support the
+                // seated trunk. The fixed-socket residual drove the shoulder
+                // past its extension stop (see riseTarget in WGSL).
+                let arm = matches!((i / WIDTH, i % WIDTH), (2, 5..=7) | (3, 5 | 7));
+                if !r.front && arm {
                     base[i]
                 } else if i % WIDTH == 0 {
                     (base[i] + r.weights[i]).clamp(0.20, 0.93)

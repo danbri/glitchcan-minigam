@@ -283,14 +283,14 @@ fn transport(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index)
  if(i==0){save3(8,pv(8)+correction.v);save3(12,pv(12)+correction.w);}
  storageBarrier();
  for(var j=i;j<nb;j+=16){
-   let a=seedWords+18*j;let f=parts[j];let r=transpose(f.r);
+   let a=groundBase+64+18*j;let f=parts[j];let r=transpose(f.r);
    write3(a,pv(0)+f.pos);write3(a+3,r[0]);write3(a+6,r[1]);write3(a+9,r[2]);
    write3(a+12,f.w+correction.w);write3(a+15,f.v+correction.v);
  }
  // In the presentation copy only, reuse the terrain region for
  // measured post-integration joint angles and coupled ranges.
  for(var j=i;j<groundBase;j+=16){write(j,p(j));}
- for(var j=i;j<32;j+=16){write3(groundBase+3*j,vec3f(angle(j),limits(j)));}
+ for(var j=i;j<32;j+=16){let lim=limits(j);write(groundBase+2*j,lim.x);write(groundBase+2*j+1,lim.y);}
  // Publish the corrected mass-centre velocities and kinetic energies.
  for(var j=i;j<nb;j+=16){parts[j].w+=correction.w;parts[j].v+=correction.v;}
  workgroupBarrier();

@@ -216,7 +216,7 @@ export function carry(shapes, M, unit = 1000, measured = M.girdles) {
   const point = (m, p) => [0, 4, 8].map((r) => m[r] * p[0] + m[r + 1] * p[1] + m[r + 2] * p[2] + m[r + 3] * unit), way = (m, p) => [0, 4, 8].map((r) => m[r] * p[0] + m[r + 1] * p[1] + m[r + 2] * p[2])
   // Share the measured elevation and pivot with the bone layer. Reference
   // rigs without these axes retain the estimate from arm direction.
-  const solved = measured?.map(g=>({...g,pivot:g.pivot.map(x=>x*unit)}))
+  const solved = measured?.map(g=>({...g,pivot:g.pivot.map(x=>x*unit),ac:g.ac.map(x=>x*unit)}))
   const raise = solved?.map(g=>g.elevation) ?? [0, 1].map((side) => { const a = Math.acos(Math.min(1, Math.max(-1, dot(unit3(way(mat('upper', side), [0, 1, 0])), unit3(way(C, [0, 1, 0])))))), over = a - Math.PI / 3, s = Math.PI / 18; return (over > s ? over : over < -s ? 0 : (over + s) ** 2 / (4 * s)) / 3 })
   const lifted = (p, side, f) => { if (!f) return p; const pivot = solved?.[side].pivot ?? [COLLAR[0],COLLAR[1],side ? -COLLAR[2] : COLLAR[2]], a = raise[side] * f * (side ? -1 : 1), z0 = pivot[2], y = p[1] - pivot[1], z = p[2] - z0; return [p[0], pivot[1] + y * Math.cos(a) + z * Math.sin(a), z0 - y * Math.sin(a) + z * Math.cos(a)] }
   // The lower half of the shoulder blade goes with the bone (shoulder-blade.js).

@@ -61,7 +61,7 @@ export function readAna(state, point, soft = null) {
     if (wound) joint.push('forearm supination')
     const shoulder = hands?.girdles && [3,13].includes(path.segments[0].first)
     const trunk = shoulder && ['ribs','sternum'].includes(site.id)
-    if (trunk) joint.push('shoulder girdle elevation')
+    if (trunk) joint.push('clavicle elevation','scapular upward rotation')
     const attachment = p => {
       if (!shoulder || trunk || p!==site) return point(p.body,p.at)
       const side = path.side>0?0:1, upper=side?8:2
@@ -86,7 +86,7 @@ export function readAna(state, point, soft = null) {
   if (hands) {
     // The static trunk includes both shoulders. Live ledger masses
     // already carry the per-person redistribution from attach_girdles.
-    if (hands.girdles && !massMotion) bones[1].mass -= 2*articulated.girdleMass
+    if (hands.girdles && !massMotion) bones[1].mass -= 2*(articulated.girdleMass+articulated.bladeMass)
     bones.push(...hands.bones)
     joints.push(...hands.joints)
     muscles.push(...hands.muscles)

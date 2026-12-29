@@ -15,15 +15,17 @@ pub const BB: usize = 17; pub const BJ: usize = 31; pub const BM: usize = 2 * BJ
 pub const SKIN_FRAMES: usize = if REAL { 49 } else { BB };
 pub const GIRDLE: usize = 56;
 pub const ELEVATE: usize = 78;
-/// Public joint IDs are stable. The two girdle axes precede the arms
+pub const SCAPULA: usize = 58;
+pub const UPWARD: usize = 80;
+/// Public joint IDs are stable. The four girdle axes precede the arms
 /// in the tree even though they were appended to the state.
 pub fn solve_order(i: usize, on: usize) -> usize {
     if !REAL || on != ND || i < 9 { i }
-    else if i < 11 { ELEVATE + 6 + i - 9 }
-    else { i - 2 }
+    else if i < 13 { ELEVATE + 6 + i - 9 }
+    else { i - 4 }
 }
 pub const RIGHT_ULNA: usize = 49;
-pub const NB: usize = if REAL { 58 } else { BB };
+pub const NB: usize = if REAL { 60 } else { BB };
 pub fn link_order() -> impl DoubleEndedIterator<Item = usize> {
     // Both metacarpals precede their phalanges. Keep the original
     // renderer IDs while enforcing parent-first order on every body.
@@ -33,7 +35,7 @@ pub fn link_order() -> impl DoubleEndedIterator<Item = usize> {
         .chain(50..NB.min(52)).chain(17..SKIN_FRAMES.min(33)).chain(REAL.then_some(55)).chain(33..SKIN_FRAMES.min(34))
         .chain(52..NB.min(54)).chain(34..SKIN_FRAMES)
 }
-pub const NJ: usize = if REAL { 80 } else { BJ }; pub const ND: usize = NJ + 6; pub const NM: usize = 2 * NJ;
+pub const NJ: usize = if REAL { 82 } else { BJ }; pub const ND: usize = NJ + 6; pub const NM: usize = 2 * NJ;
 /// One bit for each degree of freedom.
 #[cfg(feature = "hands")] pub type Mask = u128; #[cfg(not(feature = "hands"))] pub type Mask = u64;
 pub const MASS: f64 = 74.0; pub const RISE: f64 = -0.049; pub const REACH: f64 = 0.957; pub const FLOOR: f64 = 0.082;
