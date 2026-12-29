@@ -1,0 +1,14 @@
+Second check of this work by another worker, 2026-12-24. Rules written before the results of the check programs.
+Already seen when this was written: the record, the logs of the first worker, his programs, and the licence pages.
+
+V1 cause   30 sentences of the held-out texts, made with the opened model. (a) one vowel gets 6 more steps: the sound must be 150 ms longer, and a time warp of the two sounds must put
+           the extra time at this vowel (centre within 80 ms), in 25 of 30. (b) the pitch of one vowel goes up 3 semitones: pitch found by Praat there +3 +- 0.5, other vowels under 0.3, in 25 of 30.
+           (c) energy +6 dB (1.38 ln) on one vowel: the level there goes up by 3 dB or more, in 25 of 30.
+V2 map     30 other held-out sentences (not in texts50, not in the 68 of onset.py). Two methods that share nothing with the aligner of truth.py:
+           (a) the hiss of S, SH, Z, CH after a vowel: the point where the level over 4 kHz passes the middle between the two sounds; (b) wav2vec2 letters (CTC): the start of each word.
+           The map is confirmed if the median distance after one shift is under 15 ms for (a) and it is clearly smaller than with the edges of the steps for (a) and (b).
+V3 clips   times of (b) and (d) against (a) and (c) by a time warp of the sounds, pitch by Praat, loudness by ffmpeg, band by spectrum, clicks by a jump test, words by Parakeet and Moonshine.
+           Confirmed if: rhythm distance b-a and d-c is under half of that of b-c and d-a; middle pitch of each clip within 3 % of a; loudness within 0.5 dB; no jump that is not in the other kinds.
+V4 numbers eight rows of the table on the 50 texts with own code: same order of the four voices and values within 15 %. Length spread: ONE aligner for all four voices.
+V5 pilot   no test text (also not nearly the same: 80 % of the words) in the training texts; the held-out errors with own code within 0.01 ln and 0.1 semitone; a pupil trained again without near copies.
+Forecast: V1, V2 and V5 hold. V3: the middle pitch of d fails for k5 and k6 (the log of the first worker shows 142 and 130 Hz). V4: the length row changes, because the record says "same aligner" but the program uses another one for the two men.

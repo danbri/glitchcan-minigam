@@ -1,0 +1,28 @@
+bdl-b0126 delay of page and copy, samples 84 0
+bdl-b0143 delay of page and copy, samples 84 0
+bdl-b0146 delay of page and copy, samples 84 0
+bdl-b0147 delay of page and copy, samples 84 0
+bdl-b0017 delay of page and copy, samples 84 0
+bdl-b0019 delay of page and copy, samples 84 0
+bdl-b0048 delay of page and copy, samples 84 0
+bdl-b0070 delay of page and copy, samples 84 0
+
+share of time: borders 62 %, no voice 45 %
+n = 8, +- 1 SE               slow, dB           fast   share of the gap, slow and fast (sentences lower)
+floor                   2.35 +- 0.06  0.164 +- 0.004    100 % (8)   100 % (8)
+fit, page               2.84 +- 0.16  0.196 +- 0.003      0 % (0)     0 % (0)
+fit, training copy      2.42 +- 0.09  0.193 +- 0.004     84 % (8)    10 % (7)
+network u0              5.86 +- 0.14  0.212 +- 0.004   -610 % (0)   -52 % (0)
+network man 3           7.32 +- 0.19  0.225 +- 0.005   -904 % (0)   -90 % (0)
+P1 irregular part       2.79 +- 0.14  0.182 +- 0.003     11 % (5)    44 % (8)
+P2 phase                2.66 +- 0.16  0.145 +- 0.003     37 % (8)   158 % (8)
+P3 size                 1.83 +- 0.10  0.181 +- 0.004    203 % (8)    47 % (8)
+P4 borders              1.15 +- 0.11  0.083 +- 0.005    341 % (8)   350 % (8)
+P5 no voice             1.88 +- 0.12  0.122 +- 0.002    194 % (8)   228 % (8)
+cut and added only      2.84 +- 0.16  0.196 +- 0.003      0 % (3)    -0 % (2)
+
+movement of the band levels in voiced sound, ours over the recording: under 4 Hz, 4 to 25 Hz
+fit, page              1.01 +- 0.03   1.01 +- 0.03
+fit, training copy     1.04 +- 0.02   1.04 +- 0.02
+network u0             1.13 +- 0.04   1.15 +- 0.04
+network man 3          1.04 +- 0.04   1.08 +- 0.04

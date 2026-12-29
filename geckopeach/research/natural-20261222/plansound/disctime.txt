@@ -1,0 +1,3 @@
+values of the discriminator 395142 channels 32
+values of the discriminator 100806 channels 16
+median s for a step: discriminator 2.87, gradient to the wave 1.39; CPU time of both 1.42 | load 24.75 threads all
