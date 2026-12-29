@@ -58,5 +58,31 @@ This also gives a correct side cut to the bones of the left arm and leg, which a
 
 **The neck bones.** In the general model that is fitted to her, C5 to C7 stood 2 to 3 cm in front of T1 (measured): no room for larynx and windpipe. `BACK` in `head-field.js` moves C3 to C7 back by 3, 7, 14.5, 20 and 24 mm at drawing time. The file of the bones did not change. The better repair is a new fit of the neck.
 
-## Numbers
-See the end of this file; they come from `check.mjs` and `ana-voice-muscles-live.mjs`.
+## Numbers (measured in Node with `scripts/voice-muscles/check.mjs`, 29 December)
+Limits for 99 % of the points of one body: bone 1.5 mm, teeth 0.8, skin 0.3. All 17 sounds are inside them. A negative number is on the correct side.
+
+| sound | in bone | in teeth | tongue volume | tip to roof | back to hard roof | tongue to soft palate | gap of the folds |
+|---|---|---|---|---|---|---|---|
+| breathing | 1.46 | -2.32 | 34 cm3 | 3.0+ | 2.9 | 4.7 | see below |
+| AA | 1.02 | -2.25 | -7 % | 3.0+ | 3.0+ | 17.4 | 0.1 |
+| IY | 0.90 | -2.52 | -13 % | 2.9 | 0.8 | 5.8 | 0.1 |
+| UW | 1.33 | -2.51 | -10 % | 3.0+ | 2.8 | 5.1 | 0.1 |
+| S | 0.04 | -2.90 | -4 % | 1.9 | 2.7 | 9.0 | 0.3 |
+| T | 0.00 | -3.26 | -3 % | 0.9 | 3.0+ | 9.4 | 0.1 |
+| K | 1.02 | -3.08 | -5 % | 3.0+ | -0.6 | 0.7 | 0.1 |
+| L | -0.05 | -3.94 | -12 % | 1.0 | 3.0+ | 13.1 | 0.1 |
+| M | 1.47 | -2.28 | 0 % | 3.0+ | 3.0+ | 4.9 | 0.1 |
+
+- Lengths in mm. "3.0+": the stored distance to bone ends at 3 mm. The largest single points in bone are 2.8 to 3 mm (roots of muscles and the edge of the soft palate at the hard palate). They cannot be seen.
+- The gap of the folds is the smallest one, near the front end where they join. At 8 % of their length: 6.4 mm in breathing, 4.9 mm without voice, 0.6 mm with voice.
+- The tongue keeps its volume to 13 %. A real tongue keeps it almost exactly (read: general knowledge). So the form is not a solid that is pushed.
+- Pitch from 75 to 170 Hz (AA): folds 14.8 to 17.0 mm long, larynx 5.7 mm higher. Both are set by our rules, not found.
+
+## Known faults
+- The tip is at the correct place for T, but in S the smallest gap is 1.9 mm; a real S has about 1 mm (general knowledge).
+- The windpipe comes through the back of the sternohyoid (older model) in two short places: some rings are seen in the cut muscle below the larynx.
+- The neck of Ana bends to her right on its way down, so in the front view the windpipe is not in the middle of the picture.
+- The pharynx has no wall and no constrictor muscles. The digastric has no pulley, and its two bellies are one body.
+- In the side view the lips and the neck muscles of the older model are cut flat, without a fresh cut face of flesh inside.
+- The neck bones have a step at C7 to T1 after the shift.
+- A person who knows anatomy has not judged the forms.
