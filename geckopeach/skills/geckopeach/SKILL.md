@@ -2550,4 +2550,15 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - **Look at the waves of a creak, not only at the amount.** The first one had the right share of frames without pitch, but its pulses were 9 dB too strong under 500 Hz. The folds are tight in a creak: lower `Rd` also.
 - Stops were too weak mostly where no vowel follows ("hat", "back": 8 to 10 dB). A number for each letter hides that: split by the next sound (`scripts/paired.py`, sound by sound in the same texts).
 - A rule that comes nearer to the teacher also comes nearer to readers who are like the teacher (ljm: 0.32 to 0.34; limit 0.35). Measure the likeness after each change of the folds too.
-- Open: DH 4.4 dB too strong; final T still 6 dB too weak; the start of the voice; nobody has listened yet.
+- Open: the start of the voice; nobody has listened yet. (DH and the last T: next section.)
+
+### The high sounds, 7 to 11 kHz (2026-12-29; record: `research/high-sounds-20261229/README.md`)
+- **All networks learned at 16 kHz and the filters hold their value of 8 kHz for all higher frequencies.** So a new voice can be dull or too sharp there, and no 16 kHz measure (small.en, Parakeet, UTMOS22, likeness, `sounds.py`) shows it. Measure with `scripts/levels.py` at 48 kHz against Kokoro (24 kHz, good to 11 kHz).
+- **Measure each voice before you repair it.** The woman was 17 to 22 dB too weak at 9.5 to 11 kHz; the man was not dull at all, his SH and CH were 6 to 9 dB too sharp. The task text said that both were dull.
+- **af_heart is brighter than a real woman** (HiFi-TTS reader 92: S 4 to 8 dB less, vowels 7 dB less over 9.5 kHz), am_michael noisier in the vowels than two real men. `scripts/readers.py` compares without labels. The data set has 44.1 kHz recordings of real readers (CC BY 4.0).
+- **`high` of a person:** noise in two bands with its own loudness; the loudness comes from the picture network (its top bands predict the next octave with an error of about 5 to 7 dB) plus one correction for each sound. To set it for a new voice: `scripts/fit.py`, then `scripts/tune.py` with goals (three rounds are enough, about a minute each).
+- Do not make the top with a filter alone: 10 dB over 7.2 kHz also lifts the pulses in the vowels (buzz) and makes SH too sharp.
+- **"A sound is too strong" can be a wrong time.** DH was 4 dB too strong because the next vowel started 10 ms early. Look at the loudness each 10 ms round the sound (both voices) before you change its noise: 20 dB less noise changed DH by only 1 dB.
+- **30 short texts have large errors for single sounds** (2 to 3 dB between two sets of texts). Choose on 80, and change nothing that is smaller than that: my +2 dB for the man's Z came from 75 examples and was wrong in the next 37.
+- mp3 with 128 kbit/s mono keeps the range up to 12 kHz (loss under 0.7 dB).
+- A band filter of sixth order from 12 kHz still hears strong sound at 11 kHz. Use a spectrum (`scripts/fine.py`) for "is there something over 12 kHz?".
