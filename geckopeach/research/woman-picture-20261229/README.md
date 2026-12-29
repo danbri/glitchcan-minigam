@@ -167,7 +167,7 @@ Another agent, own scripts. This plan was pushed before the first number of the 
 - *Not a buzz that is stronger than before (M, but no ear):* harmonics to noise 17.1 / 17.2 / 14.4 / 15.6 dB (af_heart 12.8), change of the period 1.1 / 1.1 / 1.2 / 1.3 % (af_heart 2.2). All forms stay more regular than she.
 
 **Wrong or incomplete:**
-1. **SH in `body` is much too strong. The record did not say it.** Level against the vowels, 1 to 7.5 kHz, 50 of the texts and more (`scripts/hiss.py`; S 89, SH 20 sounds; slt and clb from their recordings):
+1. **SH in `body` is much too strong. The record did not say it.** Level against the vowels, , 1 to 7.5 kHz, 60 texts (`scripts/hiss.py`; S 89, SH 20 sounds; slt and clb from their recordings):
 
 | dB | slt | clb | af_heart | `vowels` | `picture` | `mix` | `body` |
 |---|---|---|---|---|---|---|---|
