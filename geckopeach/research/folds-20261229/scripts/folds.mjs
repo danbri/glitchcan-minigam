@@ -2,6 +2,7 @@
 //   node folds.mjs text|rec <net.bin> <prosody.json, - | inputs.json> <texts.json | ids or -> [ids or -, only for text] <out dir> [key=value ...]
 //   form: today | curves (stored curves + the part of a legal LF pulse above them) | lf (one legal LF pulse for the whole band, with a fixed filter `match`)
 //   hf: size of the LF part above the curves (1 = the LF pulse with the same largest closing speed); lead: ms from the closure of the LF pulse to the marked closure; rd: median Rd; follow: 1 = Rd follows level and pitch as in the man, 0 = constant
+//   natural: 0.8 = the stored curves of a pulse are chosen with 0.8 x its period (the natural pitch of the man when the page speaks at 0.8 of it)
 //   breath: 1 = the noise beats as in the man; low, high: dB on the noise bands; wander: size of the change from pulse to pulse, 1 = as measured in the man; tilt: 1 = higher tilt when Rd is high (it is part of LF, only a switch for tests)
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { writeWav } from '../../../tools/analysis.mjs'
@@ -13,6 +14,16 @@ import { controls, withVoice } from './dump.mjs'
 export const MAN = { rd: 0.93, dB: -2.77, semitone: 6.05, start: 7.5, end: 8, wanderRd: 6, wanderLevel: 0.35, wanderShape: 0.25, keep: 0.5 }
 // Size of the breath over the period, closure to closure, 12 places (irregular part of the man, 2.5 to 7.5 kHz and under 2.5 kHz; results/measure.json)
 export const BREATH = { high: [3.9, 2.4, 0.4, -0.6, -2, -3.4, -3.2, -1.2, -1, -2, -1, 1.5], low: [0.6, 0.2, 0.2, 0.1, 0.1, 0, 0, 0.3, 0.1, -0.5, -0.5, -0.2] }
+// Weights of the stored curves again (shapeWeights of net-voice.js), with the period times `natural`: the polynomial then gets the period of the man himself, not that of the lower voice of the page.
+export function reweigh(c, model, natural) {
+  const { t, Rd, logA, W } = c.pulses, M = model.head.voice.pulse.weights, clip = (x, a, b) => Math.min(b, Math.max(a, x)), n = t.length, out = Float32Array.from(W); let worst = 0
+  for (let k = 0; k < n; k++) for (const f of [1, natural]) {
+    const y = (Rd[k] - model.lo[20]) / model.span[20], rd = Math.log(y / (1 - y)), l = clip(logA[k], -6, 1) + 2.5, p = 3 * clip(Math.log(Math.max((k + 1 < n ? t[k + 1] - t[k] : 0.008) * f, 0.002) / 0.008), -1, 1), s = [rd, l, p, rd * rd, l * l, p * p, rd * l, rd * p, l * p], amp = Math.exp(clip(logA[k], -12, 3))
+    for (let j = 0; j < 4; j++) { let q = 0; for (let i = 0; i < 9; i++) q += s[i] * M[i][j]; if (f === 1) worst = Math.max(worst, Math.abs(amp * q - W[5 * k + 1 + j]) / amp); if (f === natural) out[5 * k + 1 + j] = amp * q }
+  }
+  if (worst > 0.01) throw new Error('not the same weights as the page: ' + worst)
+  return { ...c, pulses: { ...c.pulses, W: out } }
+}
 const median = (v) => [...v].sort((a, b) => a - b)[v.length >> 1]
 
 function highpass(fc, fs, n = 256) {
@@ -109,7 +120,8 @@ if (process.argv[1].endsWith('folds.mjs')) {
   const a = process.argv.slice(2), mode = a.shift(), [bin, arg, texts] = a, ids = mode === 'text' ? a[3] : null, out = mode === 'text' ? a[4] : a[3]
   const opt = Object.fromEntries(a.slice(mode === 'text' ? 5 : 4).map((x) => x.split('=')).map(([k, b]) => [k, isNaN(b) ? b : +b])), { rate, pitch, seed, ...o } = opt
   if (o.match) o.match = JSON.parse(readFileSync(o.match)); mkdirSync(out, { recursive: true }); let cpu = 0, sec = 0
-  for await (const { id, c, dur, phones } of controls(mode, bin, arg, texts, ids, { ...(rate && { rate }), ...(pitch && { pitch }), ...(seed && { seed }) })) withVoice(() => {
+  for await (let { id, c, model, dur, phones } of controls(mode, bin, arg, texts, ids, { ...(rate && { rate }), ...(pitch && { pitch }), ...(seed && { seed }) })) withVoice(() => {
+    if (o.natural) c = reweigh(c, model, o.natural)
     const v = o.form === 'today' && !o.breath && !o.air ? new ControlVoice(48000, c, 7) : new FoldVoice(48000, c, o, 7), y = new Float32Array(Math.floor(Math.min(v.end, dur || 1e9) * 48000)), t0 = performance.now(), src = o.dump && []
     if (src) { const p = v.pulse.bind(v); v.pulse = () => { const x = p(); src.push(x); return x } }
     v.render(y); if (src) writeFileSync(`${out}/${id}.pulse.f32`, new Uint8Array(Float32Array.from(src).buffer)); cpu += performance.now() - t0; sec += y.length / 48000

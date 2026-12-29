@@ -21,7 +21,7 @@ export async function* controls(mode, bin, arg, texts, ids, opt = {}) {
     for (const id of ids === '-' ? Object.keys(all) : ids.split(',')) {
       const s = timedSentences(P, textToPhrases(spoken(all[id], (w) => wordVariants(w).length > 0)), V, T, { ...(M.reading ? M.reading(opt) : opt), physics: opt }), S = new NetScore(M, s.sentences, s.total, s.gci, 48000, s.physics), c = S.empty(); let k
       while ((k = S.next(50))) fill(c, S.names, k)
-      yield { id, c, phones: s.segments.map((p) => [p.p, p.t0, p.t1]) }
+      yield { id, c, model: M, phones: s.segments.map((p) => [p.p, p.t0, p.t1]) }
     }
   } else {
     for (const [id, d] of Object.entries(JSON.parse(readFileSync(arg)))) {
@@ -32,7 +32,7 @@ export async function* controls(mode, bin, arg, texts, ids, opt = {}) {
       Utterance.prototype.raw = d.raw ? function (i, o = new Float64Array(this.model.out)) { const r = d.raw[Math.min(i, d.raw.length - 1)]; for (let j = 0; j < o.length; j++) o[j] = r[j]; return o } : network
       const S = new NetScore(M, [input], Math.floor(d.dur * 100) + 2, d.gci.filter((g) => g > 0.001), 48000), c = S.empty(); let k
       while ((k = S.next(50))) fill(c, S.names, k)
-      yield { id, c, dur: d.dur, phones: d.al.map((a) => [a[0], a[1], a[2]]) }
+      yield { id, c, model: M, dur: d.dur, phones: d.al.map((a) => [a[0], a[1], a[2]]) }
     }
   }
 }

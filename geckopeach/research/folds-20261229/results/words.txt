@@ -1,0 +1,11 @@
+tx/today                 wrong of 779: whisper-small.en 4 (0.5 %), parakeet-tdt 1 (0.1 %); mean 0.3 %, minus the first +0.0 +- 0.0
+      p1 | My neighbour has a small garden behind the house. Every morning she waters the beans, talks to the cat, and sits down with a cup of tea. Last week she gave me a bag of green apples. They were a bit sour, but they made a very good cake. 
+          whisper-small.en: 2 My neighbor has a small garden behind the house. Every morning she waters the beanstops to the cat and sits down with a cup of tea. Last week she gave me a bag of green apples. They were a bit sour but they made a very good cake. 
+          parakeet-tdt: 1 My neighbor has a small garden behind the house. Every morning she waters the beans tops to the cat and sits down with a cup of tea. Last week she gave me a bag of green apples. They were a bit sour but they made a very good cake.
+      w36 | We watched the ships go past all afternoon. 
+          whisper-small.en: 2 We watched the ship spill past all afternoon.
+tx/C                     wrong of 779: whisper-small.en 2 (0.3 %), parakeet-tdt 1 (0.1 %); mean 0.2 %, minus the first -0.1 +- 0.1
+      p1 | My neighbour has a small garden behind the house. Every morning she waters the beans, talks to the cat, and sits down with a cup of tea. Last week she gave me a bag of green apples. They were a bit sour, but they made a very good cake. 
+          parakeet-tdt: 1 My neighbor has a small garden behind the house. Every morning she waters the beans top to the cat and sits down with a cup of tea. Last week she gave me a bag of green apples. They were a bit sour but they made a very good cake.
+      w36 | We watched the ships go past all afternoon. 
+          whisper-small.en: 2 We watched the ship spill past all afternoon.
