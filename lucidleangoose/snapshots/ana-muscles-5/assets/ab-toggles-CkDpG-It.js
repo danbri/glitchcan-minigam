@@ -1,0 +1,1 @@
+const t=new Map;function o(e,{set:g,get:l,about:n=""}){return t.set(e,{name:e,set:g,get:l,about:n}),()=>t.get(e)?.set===g&&t.delete(e)}function r(e){return t.get(e)??null}function s(){return[...t.values()].map(({name:e,about:g,get:l})=>({name:e,about:g,on:!!l()}))}export{r as a,s as l,o as r};
