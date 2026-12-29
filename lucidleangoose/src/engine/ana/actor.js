@@ -12,6 +12,8 @@ import { breathClock, effort } from '../characters/breathing.js'
 import { beatRing } from './ring.js'
 import { LEVELS_LAYERED, UNFILM, layered } from './look.js'
 import { heldThings } from './things.js'
+import { createLayerPalette } from '../characters/layer-rig-gpu.js'
+import RIG from './bone-rig.json' with { type: 'json' }
 import { tissueDrive } from './tissue-drive.js'
 import { HAS_TISSUE, createSoftBody } from './soft-body.js'
 
@@ -25,6 +27,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
   const runtime = await controller()
   const now = await studioMotor(host.device, who, runtime, first, options)
   const person = await createPerson({ ...host, light }, who, now.rest, { phone, real: now.real, hairShadow, copyHands: now.copyHands })
+  const palette = await createLayerPalette(host.device, person.bones, RIG)
   const drive = tissueDrive(host.device, now.copyActivation)
   person.calm = calm
   const calmFace = person.live.reflex.resting, mix = createMix(); let asked = {}
@@ -35,7 +38,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
   const breath = breathClock()
   let passed = 0, air = 0, held = null, view = [4, 4], field = null, inner = null, flesh = null, nodes = null, ring2 = null, ready = {}, painted = null, skinTable = null
   // The soft body loads beside the first pictures; until it is there she moves without it.
-  let soft = null; const softly = HAS_TISSUE ? createSoftBody(host, { calm, drive }).then(async (s) => { await person.soften(s); return (soft = s) }).catch((e) => { console.warn(e); return null }) : Promise.resolve(null)
+  let soft = null; const softly = HAS_TISSUE ? createSoftBody(host, { calm, drive, palette }).then(async (s) => { await person.soften(s); return (soft = s) }).catch((e) => { console.warn(e); return null }) : Promise.resolve(null)
   const plan = (list) => planOf(list, { bones: !!inner, muscles: !!flesh })
   // The viewer can draw the eyes' attention. The head and torso always
   // use the solver frames, including in the articulated hand study.
@@ -61,7 +64,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       asked = {}
       ana.advance(0)
     },
-    close() { flesh?.tissue?.close(); drive.close(); person.closeHands(); now.close?.() },
+    close() { flesh?.tissue?.close(); inner?.close(); soft?.close(); palette.destroy(); drive.close(); person.closeHands(); now.close?.() },
     /** What she wears: { shirt, trousers, shoes } with the names of wardrobe.js. Resolves when the picture has it. */
     dress: (choice) => person.dress(choice),
     /** f: called when the clothes went to another body. */
@@ -89,7 +92,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       look(o) { field?.look(o) },
       get field() { return field },
       /** Load the bones below the neck (body-bones.js). They are drawn when a layer over them is away. */
-      async bones() { inner ??= await (await import('./body-bones.js')).createBodyBones({ ...host, light }, now.rest) },
+      async bones() { inner ??= await (await import('./body-bones.js')).createBodyBones({ ...host, light }, palette) },
       get bodyBones() { return inner },
       // Only the matrices consumed by the SDF render passes are separated.
       explode(amount) {
@@ -98,7 +101,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
         flesh?.explode(amount)
       },
       /** Load the muscles, tendons and fascia below the head; they need the bones. */
-      async muscles(what) { flesh ??= await (await import('./body-bones.js')).createBodyMuscles({ ...host, light }, { ...what, breath: inner?.breath, drive }) },
+      async muscles(what) { flesh ??= await (await import('./body-bones.js')).createBodyMuscles({ ...host, light }, { ...what, breath: inner?.breath, drive, palette }) },
       get bodyMuscles() { return flesh },
       /** The soft body, when it is loaded: { stats } (soft-body.js); softly: a promise of it. */
       get soft() { return soft }, softly,
@@ -178,11 +181,14 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       person.update(frame, width, height, air)
       things.update(now.things ?? [], who.len)
       if (person.shows.field) field.update()
-      const all = nodes?.inside ? inner.update(person.matrices, nodes.closedHands, nodes.on.shoes > 0, air, now.rest) : null
+      // Expand the figure buffer once. Inspection affects only the final SDF pieces.
+      const inside = nodes?.inside
+      if (inside || soft) palette.update(person.matrices, now.rest, inside ? inner.breath.ribs : null, air)
+      if (inside) inner.update(nodes.closedHands, nodes.on.shoes > 0, air)
       if (physical > 0 || !now.physicsTick) drive.update()
-      soft?.update(person.matrices, all, now.rest, physical)
-      if (!now.physicsTick || (!all && physical > 0)) flesh?.tissue?.reset()
-      if (all) flesh?.update(all, physical, person.matrices, air, nodes.on)
+      soft?.update(person.matrices, physical)
+      if (!now.physicsTick || (!inside && physical > 0)) flesh?.tissue?.reset()
+      if (inside) flesh?.update(physical, person.matrices, air, nodes.on)
       if (now.beat) (nodes ? ring2 : ring).update([0, 0], now.beat)
     },
     shadow(cmd, table = null) { analytic.update(cmd); if (nodes) person.placeSuit(cmd, table, view); if (nodes?.inside) flesh?.settle(cmd); const pass = light.open(cmd); if (nodes && table) person.shadowLayered(pass, nodes.on, table); else person.shadow(pass); if (nodes?.inside && nodes.on.skin < 1) { inner.shadow(pass, nodes.on); flesh?.shadow(pass, nodes.on) } if (nodes && nodes.on.bones > 0 && nodes.on.skin < 1 && person.shows.field) field.shadow(pass); if (!nodes || nodes.on.carried > 0.6) things.shadow(pass); pass.end(); if (person.shows.field) field.prepare(cmd, ...view) },

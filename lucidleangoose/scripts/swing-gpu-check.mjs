@@ -7,18 +7,34 @@ import { build } from 'vite'
 import { chromium } from 'playwright'
 const root = fileURLToPath(new URL('..', import.meta.url)), browser = await chromium.launch({ executablePath: ['/opt/pw-browsers/chromium', '/usr/bin/chromium'].find((f) => existsSync(f)), args: ['--no-sandbox', '--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan'] })
 let bad = 0
-const parts = ['skin-shell', 'swing', 'swing-gpu', 'soft-bind', 'layer-rig'], ID = 'virtual:swing-check'
+const parts = ['skin-shell', 'swing', 'swing-gpu', 'soft-bind', 'layer-rig', 'layer-rig-gpu'], ID = 'virtual:swing-check'
 const made = await build({ root, configFile: false, publicDir: false, logLevel: 'error', plugins: [{ name: 'parts', resolveId: (id) => (id === ID ? id : null), load: (id) => (id === ID ? parts.map((p) => `export * from '${root}src/engine/characters/${p}.js'`).join('\n') : null) }], build: { write: false, minify: false, target: 'esnext', modulePreload: false, assetsInlineLimit: 0, rollupOptions: { input: ID, preserveEntrySignatures: 'strict', output: { format: 'es' } } } })
 const chunks = new Map(made.output.map((o) => ['/' + o.fileName, o])), entry = [...chunks].find(([, o]) => o.isEntry)[0]
 try {
   const page = await browser.newPage(); page.setDefaultTimeout(100000); page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/ERR_|Failed to load|powerPreference/.test(m.text()) && (console.log('FAIL', m.text().slice(0, 500)), bad++))
   await page.route('**/*', (r) => { const n = decodeURIComponent(new URL(r.request().url()).pathname), p = resolve(root, n.slice(1)), c = chunks.get(n); return c?.code ? r.fulfill({ contentType: 'text/javascript', body: c.code }) : n === '/' ? r.fulfill({ contentType: 'text/html', body: '<!doctype html>' }) : p.startsWith(resolve(root) + sep) && existsSync(p) ? r.fulfill({ path: p }) : r.abort() }); await page.goto('https://soft.test/')
   const r = await page.evaluate(async (entry) => {
-    const { readHeadSdf, createSwing, swingTables, createSwingGpu, skinOf, COUNT } = await import(entry)
+    const { readHeadSdf, createSwing, swingTables, createSwingGpu, skinOf, COUNT, NM, createLayerPalette } = await import(entry)
     const file = await readHeadSdf(await (await fetch('/public/characters/ana-tissue.bin')).arrayBuffer()), skin = skinOf(file).node, device = await (await navigator.gpu.requestAdapter()).requestDevice(), errors = []; device.onuncapturederror = (e) => errors.push(e.error.message)
-    const t0 = performance.now(), cpu = createSwing(file), tables = swingTables(file), t1 = performance.now(), gpu = await createSwingGpu(device, tables, skin), rows = [], size = 1.02
+    const t0 = performance.now(), cpu = createSwing(file), tables = swingTables(file), t1 = performance.now(), rows = [], size = 1.02
+    const {rest}=await (await fetch('/scripts/layers/ana-poses.json')).json()
+    const info=await (await fetch('/src/engine/ana/bone-rig.json')).json()
+    const figure=device.createBuffer({size:48*NM,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST})
+    const rig=await createLayerPalette(device,figure,info)
+    const gpu=await createSwingGpu(device,tables,skin,null,rig.unit)
+    const identity=[1,0,0,0,1,0,0,0,1]
+    const measured=[1,-1].map(sign=>({rotation:identity,blade:identity,
+      pivot:[0,1.43,.03*sign],ac:[0,1.41,.16*sign]}))
     const pose = (y, turn) => { const M = new Float32Array(12 * COUNT), c = Math.cos(turn) * size, s = Math.sin(turn) * size; for (let i = 0; i < COUNT; i++) M.set([c, -s, 0, 0, s, c, 0, y * size, 0, 0, size, 0], 12 * i); return M }
-    let y = 0, turn = 0, work = null; const go = (dt, first = false) => { const M = pose(y, turn); cpu.follow(dt, M, first, work); gpu.step(dt, M, { first, work }) }
+    let y = 0, turn = 0, work = null; const go = (dt, first = false) => {
+      const M = pose(y, turn)
+      cpu.follow(dt, M, first, work)
+      const primary=M.subarray(0,12*NM)
+      primary.girdles=measured
+      device.queue.writeBuffer(figure,0,primary)
+      rig.update(primary,rest)
+      gpu.step(dt,primary,{first,work})
+    }
     const compare = async (name) => { const w = await gpu.read(); let far = 0, most = 0; skin.forEach((i, j) => { const d = Math.hypot(...[0, 1, 2].map((c) => w[4 * j + c] - size * cpu.way[3 * i + c])); far = Math.max(far, d); most = Math.max(most, Math.hypot(w[4 * j], w[4 * j + 1], w[4 * j + 2])) }); rows.push({ name, far: 1000 * far, most: 1000 * most }) }
     go(0, true)
     const initial = await gpu.readMotion()

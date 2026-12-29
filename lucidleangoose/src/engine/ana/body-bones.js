@@ -9,44 +9,32 @@ import { muscleBodies } from '../characters/muscle-bodies.js'
 import { createTissue, tissueSetup } from '../characters/tissue.js'
 import { createTissueGpu } from '../characters/tissue-gpu.js'
 import { createTissueLattice } from '../characters/tissue-lattice.js'
-import { COUNT, boneIndex, layerRig } from '../characters/layer-rig.js'
+import { COUNT, boneIndex } from '../characters/layer-rig.js'
 
 export const HAS_BODY_BONES = !!ANA_FILES['ana-body-bones.bin']
-/** host: { device, asset, light }. joints: the rest joints. */
-export async function createBodyBones(host, joints) {
+/** host: { device, asset, light }. palette: the shared per-actor GPU rig. */
+export async function createBodyBones(host, palette) {
   const r = await fetch(ANA_FILES['ana-body-bones.bin']); if (!r.ok) throw Error('The bones did not load.')
-  const file = await readHeadSdf(await r.arrayBuffer()), breath = breathField(file.rest), bones = await boneBodies({ ...host, data: file, index: boneIndex, breath })
-  let move = layerRig(file.rest, joints)
-  return Object.assign(bones, {
-    place: bones.update,
-    breath,
-    /** M: the matrices of the figure. closedHands: the outer hand surface is opaque. air: breaths above the end of a breath out (breathing.js). -> the matrices of all bones. */
-    // The supplied matrices already include the palm and finger registration from figure.js.
-    update(M, closedHands, shoes, air = 0, rest = joints) {
-      if (rest !== joints) { joints = rest; move = layerRig(file.rest, rest) }
-      bones.shoes(shoes); bones.coverHands(closedHands)
-      const all = move(M, breath.ribs, air)
-      bones.place(all, air)
-      return all
-    },
-  })
+  const file = await readHeadSdf(await r.arrayBuffer()), breath = breathField(file.rest), bones = await boneBodies({ ...host, data: file, index: boneIndex, breath, palette })
+  return Object.assign(bones, {breath})
 }
 
 /** Brain, lungs, heart, liver, stomach and bowel: simple closed shapes of our own (scripts/layers/organs.py). */
 export const HAS_ORGANS = !!ANA_FILES['ana-organs.bin']
 export const HAS_BODY_MUSCLES = !!ANA_FILES['ana-body-muscles.bin']
-/** Organs, and with muscles: true also muscles, tendons and fascia; they follow the matrices that update() of the bones gives. */
-export async function createBodyMuscles(host, { muscles = true, breath = null, drive } = {}) {
+/** Organs, and with muscles: true also muscles, tendons and fascia; all use the same world palette. */
+export async function createBodyMuscles(host, { muscles = true, breath = null, drive, palette } = {}) {
   const load = async (name) => { const r = await fetch(ANA_FILES[name]); if (!r.ok) throw Error('The muscles or the organs did not load.'); return muscleBodies({ ...host, breath, data: await readHeadSdf(await r.arrayBuffer()) }) }
-  const bodies = muscles ? await load('ana-body-muscles.bin') : null, organs = HAS_ORGANS ? await load('ana-organs.bin') : null, tissue = ANA_FILES['ana-tissue.bin'] ? await createTissueRun(host.device, drive) : null, all = [bodies, organs].filter(Boolean)
+  const bodies = muscles ? await load('ana-body-muscles.bin') : null, organs = HAS_ORGANS ? await load('ana-organs.bin') : null, tissue = ANA_FILES['ana-tissue.bin'] ? await createTissueRun(host.device, drive, palette) : null, all = [bodies, organs].filter(Boolean)
   await Promise.all([bodies?.joinSkin(), bodies?.mendCells()]); let fleshy = false
   return {
     ...(bodies ?? organs), organs, tissue, place: (bodies ?? organs).update,
     explode(amount) { for (const b of all) b.explode(amount) },
-    /** M: the matrices that update() of the bones gives. dt: s since the last picture. figure: the matrices of the figure, for the size and for the skin that holds the muscles. air: as for the bones. on: clearOf(); muscles that nobody sees are not moved. */
-    update(M, dt, figure, air = 0, on = null) {
+    /** dt: s since the last picture. figure: the matrices of the figure, for the size and for the skin that holds the muscles. air: as for the bones. on: clearOf(); muscles that nobody sees are not moved. */
+    update(dt, figure, air = 0, on = null) {
       fleshy = !!bodies && (!on || on.sinew > 0 || LAYER_PARTS.some((p) => p.parent === 'muscles' && on[p.id] > 0))
-      tissue?.update(M, dt)
+      tissue?.update(dt)
+      const M = tissue ? null : palette.initial()
       for (const b of all) if (b !== bodies || fleshy) b.update(M, tissue?.lattice, air)
       if (fleshy) bodies.figure(figure, air)
     },
@@ -59,7 +47,7 @@ export async function createBodyMuscles(host, { muscles = true, breath = null, d
 }
 /** The internal solver and the two SDF lattices share GPU state. No frame
  * waits for a readback. Only an explicit diagnostic check maps the solver. */
-async function createTissueRun(device, drive) {
+async function createTissueRun(device, drive, palette) {
   const r = await fetch(ANA_FILES['ana-tissue.bin'])
   if (!r.ok) throw Error('The tissue did not load.')
   const file = await readHeadSdf(await r.arrayBuffer())
@@ -67,23 +55,23 @@ async function createTissueRun(device, drive) {
   const gpu = await createTissueGpu(device, setup.tables, setup.values)
   const tissue = createTissue({ file, matrices: COUNT, setup, solver: () => gpu })
   const recruitment = await drive.bind(file.volume.groups)
-  const lattice = await createTissueLattice(device, file, setup.tables, gpu)
+  const lattice = await createTissueLattice(device, file, setup.tables, gpu, 0, palette.world)
   let jobs = null, stats = null
   return {
     lattice, solver: gpu, get stats() { return stats },
     check: () => gpu.check(),
     close() { lattice.destroy(); gpu.destroy() },
     reset() { jobs = null; stats = null },
-    update(M, dt) {
+    update(dt) {
       // Never advance while paused, including during Explode.
       // Warm from the current pose after a restart or a hidden movement.
       if (dt > 0 && !stats) {
-        jobs ??= tissue.starting(M)
+        jobs ??= tissue.starting(palette.initial())
         for (const go of jobs.splice(0, 8)) go()
         if (!jobs.length) jobs = null
       }
       const advance = dt > 0 && !jobs
-      lattice.pose(M, !!stats || advance, advance)
+      lattice.pose(null, !!stats || advance, advance)
       if (advance) {
         const t = Math.min(.1, dt)
         const steps = Math.min(3, Math.max(1, Math.round(t * 60)))

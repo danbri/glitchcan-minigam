@@ -101,9 +101,10 @@ export const spreadWGSL = /* wgsl */ `
 @compute @workgroup_size(64) fn spread(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=arrayLength(&tie)){ return; } let t=tie[i]; let s=unpack4x8unorm(t.z); to[i]=vec4f(1000.*way[0].w*(way[t.x&0xffffu].xyz*s.x+way[t.x>>16u].xyz*s.y+way[t.y&0xffffu].xyz*s.z+way[t.y>>16u].xyz*s.w),0.); }
 `
 /** tables: swingTables (or a copy from a thread). skin: for each point the node of the volume. */
-export async function createSwingGpu(device, tables, skin, recruitment = null) {
+export async function createSwingGpu(device, tables, skin, recruitment = null, sharedBones = null) {
   const U = GPUBufferUsage, { N } = tables, buffer = (label, size, usage) => device.createBuffer({ label: 'Swing · ' + label, size, usage: usage | U.COPY_DST }), put = (b, d) => { device.queue.writeBuffer(b, 0, d); return b }
-  const nodes = buffer('nodes', 64 * N, U.STORAGE), edges = buffer('edges', 4 * tables.to.length, U.STORAGE), state = buffer('state', 16 * LANES * N, U.STORAGE | U.COPY_SRC), matrices = 1 + tables.index.reduce((a, b) => Math.max(a, b), 0), bones = buffer('bones', 48 * matrices, U.STORAGE), way = buffer('way', 16 * skin.length, U.STORAGE | U.COPY_SRC), most = 1 + ROUNDS, steps = buffer('steps', STRIDE * most, U.UNIFORM)
+  const nodes = buffer('nodes', 64 * N, U.STORAGE), edges = buffer('edges', 4 * tables.to.length, U.STORAGE), state = buffer('state', 16 * LANES * N, U.STORAGE | U.COPY_SRC), matrices = 1 + tables.index.reduce((a, b) => Math.max(a, b), 0), bones = sharedBones ?? buffer('bones', 48 * matrices, U.STORAGE), way = buffer('way', 16 * skin.length, U.STORAGE | U.COPY_SRC), most = 1 + ROUNDS, steps = buffer('steps', STRIDE * most, U.UNIFORM)
+  if (bones.size < 48 * matrices) throw Error('Incomplete surface bone palette')
   const points = put(buffer('skin', 4 * skin.length, U.STORAGE), Int32Array.from(skin, i => tables.free[i]))
   const assemble = await device.createComputePipelineAsync({
     label: 'Swing · activation', layout: 'auto',
@@ -144,7 +145,9 @@ export async function createSwingGpu(device, tables, skin, recruitment = null) {
     copy(to, offset) { copies.push({ buffer: to, offset }) },
     /** palette: 12 numbers for each matrix, in the world. first: the bones jump to this pose. */
     step(time, palette, { first = false, work = null } = {}) {
-      const size = Math.hypot(palette[0], palette[4], palette[8]); put(bones, Float32Array.from(palette.subarray(0, 12 * matrices), (v) => v / size)); first ||= fresh; if (!first && !(time > 0)) return; fresh = false
+      const size = Math.hypot(palette[0], palette[4], palette[8])
+      if (!sharedBones) put(bones, Float32Array.from(palette.subarray(0, 12 * matrices), (v) => v / size))
+      first ||= fresh; if (!first && !(time > 0)) return; fresh = false
       if (work && work.length !== tables.changes.length) throw Error('Invalid muscle group count')
       if (!recruitment) put(active, work ?? restWork)
       const s = stepsOf(time || 1 / 60, tables.values, span), f = new Float32Array(words), u = new Uint32Array(words), one = (k, w, turn, begin) => { const o = (STRIDE / 4) * k; f.set([s.h, s.big, s.stiff, s.gain, w], o); u[o + 5] = turn; f[o + 6] = s.sub; f[o + 7] = time; u[o + 8] = begin; f[o + 9] = size; f[o + 11] = tables.values.most; u[o + 12] = N; u[o + 13] = skin.length }
@@ -173,6 +176,6 @@ export async function createSwingGpu(device, tables, skin, recruitment = null) {
     },
     /** For checks: the swing of the points of the skin, 4 numbers each, m in the world. */
     async read() { const b = device.createBuffer({ size: way.size, usage: U.COPY_DST | U.MAP_READ }), c = device.createCommandEncoder(); c.copyBufferToBuffer(way, 0, b, 0, way.size); device.queue.submit([c.finish()]); await b.mapAsync(GPUMapMode.READ); const d = new Float32Array(b.getMappedRange().slice(0)); b.destroy(); return d },
-    destroy() { for (const b of [nodes, edges, state, bones, way, steps, points, stiffness, rows, terms]) b.destroy(); if (!recruitment) active.destroy() },
+    destroy() { for (const b of [nodes, edges, state, way, steps, points, stiffness, rows, terms]) b.destroy(); if (!sharedBones) bones.destroy(); if (!recruitment) active.destroy() },
   }
 }

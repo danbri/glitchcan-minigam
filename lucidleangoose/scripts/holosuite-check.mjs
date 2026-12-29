@@ -3,7 +3,6 @@ import { chromium } from 'playwright'
 import { existsSync, mkdirSync } from 'node:fs'
 import { resolve,sep } from 'node:path'
 import assert from 'node:assert/strict'
-import { COUNT } from '../src/engine/characters/layer-rig.js'
 
 const root=resolve(process.argv[2]),out=resolve(process.argv[3])
 mkdirSync(out,{recursive:true})
@@ -27,15 +26,19 @@ try{
   if(tissue) {
     await page.setViewportSize({width:390,height:710})
     await page.addInitScript(()=>{
-      const counts=window.tissueCounts={solves:0,lattice:0,copies:0,glides:0,boneWrites:0,bytes:0}
+      const counts=window.tissueCounts={solves:0,lattice:0,copies:0,glides:0,boneWrites:0,bytes:0,rigs:0,placements:0,measured:0,extraPoses:0}
       const set=GPUComputePassEncoder.prototype.setPipeline
       GPUComputePassEncoder.prototype.setPipeline=function(pipeline){
         if(pipeline.label==='Tissue · back glide')counts.glides++
+        if(pipeline.label==='Anatomy · layer rig')counts.rigs++
+        if(pipeline.label==='Anatomy · SDF bones')counts.placements++
         return set.call(this,pipeline)
       }
       const write=GPUQueue.prototype.writeBuffer
       GPUQueue.prototype.writeBuffer=function(...args){
         if(args[0].label==='Tissue · bones')counts.boneWrites++
+        if(args[0].label==='Anatomy · shoulders' && new Uint32Array(args[2].buffer)[48])counts.measured++
+        if(['Bones · places','Swing · bones','Anatomy · world','Anatomy · reference metres'].includes(args[0].label))counts.extraPoses++
         if(args[0].label==='Tissue · lattice')counts.bytes+=args[2].byteLength
         return write.apply(this,args)
       }
@@ -114,10 +117,12 @@ try{
         const after=await counts()
         assert.ok(after.glides>before.glides)
         assert.equal(after.boneWrites,before.boneWrites,'CPU sent another solve palette after warmup')
-        // One world palette, 24-byte control and two 4-byte breath inputs
-        // per draw. The glide dispatch shares the muscle placement pass.
+        // Only a 24-byte control and two 4-byte breath inputs. No
+        // CPU copy of a derived palette for any consumer.
         const frames=after.glides-before.glides
-        assert.equal(after.bytes-before.bytes,frames*(48*COUNT+24+8))
+        assert.equal(after.bytes-before.bytes,frames*(24+8))
+        for(const key of ['rigs','placements','measured'])assert.equal(after[key]-before[key],frames,key)
+        assert.equal(after.extraPoses,before.extraPoses)
       }
       assert.deepEqual(errors,[])
       console.log('Muscles tick',await tick(),await counts())

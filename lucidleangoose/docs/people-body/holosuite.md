@@ -50,7 +50,7 @@ node scripts/holosuite-check.mjs /tmp/holosuite /tmp/holosuite-captures --skin
 node scripts/holosuite-check.mjs /tmp/holosuite /tmp/holosuite-captures --tissue
 ```
 
-The `--tissue` check opens [Muscles](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?layer=muscles), advances ten frames, switches to Organs while paused and checks WebGPU commands for tissue readbacks. After warmup it checks that back glide runs on each muscle draw, the solver receives no extra host pose writes, and the total lattice input matches the installed bone count.
+The `--tissue` check opens [Muscles](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?layer=muscles), advances ten frames, switches to Organs while paused and checks WebGPU commands for tissue readbacks. After warmup it checks one measured shoulder input, one layer rig dispatch, one skeletal placement pass and one back glide per muscle draw. It also checks for redundant pose uploads and verifies the 32-byte lattice input. See [the shared rig checks](ana-fields.md#one-layer-rig-per-actor).
 
 The browser check uses Playwright Chromium with SwiftShader. Set CHROMIUM to override /usr/bin/chromium. The preview uses holosuite.html as index.html and its relative assets under ana-preview/holosuite/. Keep the main app and existing preview routes independent.
 

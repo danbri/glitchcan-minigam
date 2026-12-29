@@ -8,14 +8,14 @@ import { build } from 'vite'
 import { chromium } from 'playwright'
 const root = fileURLToPath(new URL('..', import.meta.url)), browser = await chromium.launch({ executablePath: ['/opt/pw-browsers/chromium', '/usr/bin/chromium'].find((f) => existsSync(f)), args: ['--no-sandbox', '--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan'] })
 let bad = 0
-const parts = ['src/engine/characters/skin-shell', 'src/engine/characters/tissue', 'src/engine/characters/tissue-solve', 'src/engine/characters/tissue-gpu', 'src/engine/characters/tissue-lattice', 'src/engine/characters/tissue-bind', 'src/engine/characters/broad-back', 'src/engine/characters/breathing', 'src/engine/characters/surroundings', 'src/engine/characters/layer-rig', 'scripts/layers/body-poses'], ID = 'virtual:tissue-check'
+const parts = ['src/engine/characters/skin-shell', 'src/engine/characters/tissue', 'src/engine/characters/tissue-solve', 'src/engine/characters/tissue-gpu', 'src/engine/characters/tissue-lattice', 'src/engine/characters/tissue-bind', 'src/engine/characters/broad-back', 'src/engine/characters/breathing', 'src/engine/characters/surroundings', 'src/engine/characters/layer-rig', 'src/engine/characters/layer-rig-gpu', 'scripts/layers/body-poses'], ID = 'virtual:tissue-check'
 const made = await build({ root, configFile: false, publicDir: false, logLevel: 'error', plugins: [{ name: 'parts', enforce: 'pre', resolveId: (id) => (id === ID ? id : id === 'node:fs' ? '\0fs' : null), load: (id) => (id === '\0fs' ? 'export const readFileSync = null' : id === ID ? parts.map((p) => `export * from '${root}${p}.${p.startsWith('scripts') ? 'mjs' : 'js'}'`).join('\n') : null) }], build: { write: false, minify: false, target: 'esnext', modulePreload: false, assetsInlineLimit: 0, rollupOptions: { input: ID, preserveEntrySignatures: 'strict', output: { format: 'es' } } } })
 const chunks = new Map(made.output.map((o) => ['/' + o.fileName, o])), entry = [...chunks].find(([, o]) => o.isEntry)[0]
 try {
   const page = await browser.newPage(); page.setDefaultTimeout(100000); page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/ERR_|Failed to load|powerPreference/.test(m.text()) && (console.log('FAIL', m.text().slice(0, 500)), bad++))
   await page.route('**/*', (r) => { const n = decodeURIComponent(new URL(r.request().url()).pathname), p = resolve(root, n.slice(1)), c = chunks.get(n); return c?.code ? r.fulfill({ contentType: 'text/javascript', body: c.code }) : n === '/' ? r.fulfill({ contentType: 'text/html', body: '<!doctype html>' }) : p.startsWith(resolve(root) + sep) && existsSync(p) ? r.fulfill({ path: p }) : r.abort() }); await page.goto('https://soft.test/')
   const r = await page.evaluate(async ([entry,onlyLattice]) => {
-    const { readHeadSdf, tissueSetup, tissueReference, after, createTissueGpu, createTissueLattice, tissueCarrier, ownCorners, broadBack, wallWays, breathField, breathe, createSurroundings, POSES, poser, restOf, COUNT } = await import(entry), get = async (f) => (await fetch(f)).arrayBuffer(), joints = await (await fetch('/scripts/layers/ana-poses.json')).json()
+    const { readHeadSdf, tissueSetup, tissueReference, after, createTissueGpu, createTissueLattice, tissueCarrier, ownCorners, broadBack, wallWays, breathField, breathe, createSurroundings, POSES, poser, restOf, COUNT, NM, createLayerPalette } = await import(entry), get = async (f) => (await fetch(f)).arrayBuffer(), joints = await (await fetch('/scripts/layers/ana-poses.json')).json()
     const file = await readHeadSdf(await get('/public/characters/ana-tissue.bin')), fillPose = poser((await readHeadSdf(await get('/public/characters/ana-body-bones.bin'))).rest, joints.rest ?? joints), adapter = await navigator.gpu.requestAdapter(), device = await adapter.requestDevice(), errors = []; device.onuncapturederror = (e) => errors.push(e.error.message)
     // layerRig reuses its output. Capture independent poses for both actors and each arm.
     const pose=(...args)=>fillPose(...args).slice()
@@ -25,7 +25,8 @@ try {
     const both = await createTissueGpu(device, tables, values, { people: 2 }), gpu = both, free = await createTissueGpu(device, tables, { ...values, press: 0 }, { people: 2 }), work = new Float32Array(tables.muscles).fill(0.3); gpu.work.set(work); free.work.set(work)
     async function checkLattice(solver,M) {
       const {a,muscles,own}=ownCorners(await readHeadSdf(await get('/public/characters/ana-body-muscles.bin')))
-      const field=breathField((await readHeadSdf(await get('/public/characters/ana-body-bones.bin'))).rest)
+      const info=(await readHeadSdf(await get('/public/characters/ana-body-bones.bin'))).rest
+      const field=breathField(info)
       const [lean,low,high]=muscles.lean??[0,0,1], count=a.corner.length/3
       const sides=[1,-1].map(sign=>{
         const rest=a.corner.slice(),bones=new Uint8Array(4*count)
@@ -55,7 +56,10 @@ try {
       const history=await poseRows()
       const {TELL}=await solver.read('TELL')
       for(const actor of [0,1]){
-        const lattice=await createTissueLattice(device,file,tables,solver,actor)
+        // Compare the standalone binding and the shared actor palette.
+        const figure=actor?device.createBuffer({size:48*NM,usage:U.STORAGE|U.COPY_DST}):null
+        const rig=actor?await createLayerPalette(device,figure,info):null
+        const lattice=await createTissueLattice(device,file,tables,solver,actor,rig?.world)
         const place=lattice.bind(sides,out)
         const scale=actor ? .93 : 1.06
         const extra={
@@ -94,7 +98,12 @@ try {
             breathe(air,amount,P,air.bones,shares,expected,side*count)
           }
           const advancing=mode!=='paused'
-          lattice.pose(P,ready,advancing)
+          if(rig){
+            const primary=P.subarray(0,12*NM)
+            device.queue.writeBuffer(figure,0,primary)
+            rig.update(primary,joints.rest??joints)
+          }
+          lattice.pose(rig?null:P,ready,advancing)
           if(ready && advancing){
             const rows=solver.poseRows(actor)
             history.set(extra[mode]??M,4*rows.first)
@@ -120,7 +129,7 @@ try {
             peak<.000003 && mismatch<.000002 && moved && settled,
             (peak*1e6).toFixed(3)+' µm maximum error, pose '+mismatch.toExponential(1)+', glide '+shifts.map(mm).join(' / '))
         }
-        lattice.destroy()
+        lattice.destroy();rig?.destroy();figure?.destroy()
       }
       out.destroy();read.destroy();poseRead.destroy()
     }

@@ -79,14 +79,7 @@ export function carry(m, b, p) {
   return [0, 4, 8].map((r) => m[o + r] * p[0] + m[o + r + 1] * p[1] + m[o + r + 2] * p[2] + m[o + r + 3])
 }
 
-/**
- * info: the `rest` entry of the layer file. rest: the joints of the solver at rest, [x, y, z] for each link.
- * Returns (figure matrices) => all matrices, 12 numbers (3 rows) for each bone; the same array each time.
- */
-export function layerRig(info, rest) {
-  const out = new Float32Array(12 * COUNT), disc = info.disc
-  const number = Object.fromEntries(EXTRA.map((n, i) => [n, NM + i]))
-  const mirror = (p, left) => (left ? [p[0], p[1], -p[2]] : p)
+export function discWeights(disc, rest) {
   // Share of the turn for each disc: most near the joint of the solver, and the mean height is the height of that joint.
   function share(from, to, y, wide) {
     let lo = y - .2, hi = y + .2, w
@@ -101,6 +94,18 @@ export function layerRig(info, rest) {
     return w
   }
   const low = share(0, 6, rest[CHEST][1], .035), high = share(17, 23, rest[HEAD][1], .06)
+  return { low, high }
+}
+
+/**
+ * info: the `rest` entry of the layer file. rest: the joints of the solver at rest, [x, y, z] for each link.
+ * Returns (figure matrices) => all matrices, 12 numbers (3 rows) for each bone; the same array each time.
+ */
+export function layerRig(info, rest) {
+  const out = new Float32Array(12 * COUNT), disc = info.disc
+  const number = Object.fromEntries(EXTRA.map((n, i) => [n, NM + i]))
+  const mirror = (p, left) => (left ? [p[0], p[1], -p[2]] : p)
+  const { low, high } = discWeights(disc, rest)
   // Bone b with rotation q carries the rest point p to the place w.
   function put(b, q, p, w) {
     const [x, y, z, s] = q, o = 12 * b
@@ -136,7 +141,12 @@ export function layerRig(info, rest) {
   }
   /** ribs, air: the movement of the ribs in a breath and its amount (breathing.js). */
   return function update(M, ribs = null, air = 0, girdles = M.girdles) {
+    // Build every derived frame in reference metres. Extracting a
+    // quaternion from a scaled basis changes the angle and bone length.
+    const size = Math.hypot(M[0], M[4], M[8])
+    const scaled = Math.abs(size - 1) > 1e-6
     out.set(M.subarray(0, 12 * NM))
+    if (scaled) for (let i = 0; i < 12 * NM; i++) out[i] /= size
     // The first body has no left palm of its own: the hand is part of the forearm.
     if (!out[12 * PALM] && !out[12 * PALM + 1] && !out[12 * PALM + 2]) out.copyWithin(12 * PALM, 12 * LEFT.fore, 12 * LEFT.fore + 12)
     for (let v = 0; v < SPINE; v++) out.copyWithin(12 * (NM + v), 12 * CHEST, 12 * CHEST + 12)
@@ -167,6 +177,7 @@ export function layerRig(info, rest) {
       put(number['radius/' + left], mul(qu, about(unit(sub(r0, r1)), pro)), r0, carry(out, ulna, r0))
       put(number['patella/' + left], slerp(rotation(out, thigh), rotation(out, shin), .62), rest[shin], carry(out, shin, rest[shin]))
     }
+    if (scaled) for (let i = 0; i < out.length; i++) out[i] *= size
     return out
   }
 }

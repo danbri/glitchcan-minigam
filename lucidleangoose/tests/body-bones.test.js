@@ -39,3 +39,16 @@ test('the rays of the muscle cells start inside the covered part of a point: fro
   const code = readFileSync(new URL('../src/engine/characters/muscle-bodies.js', import.meta.url), 'utf8'), cell = code.match(/struct Cell\{[^\n]*/)[0]
   assert.equal(cell.match(/@interpolate\(perspective,centroid\) [pu]:vec3f/g)?.length, 2)
 })
+
+test('body scale changes the size of every derived bone without changing its rotation', () => {
+  const move=layerRig(head.rest,rest), input=still()
+  for (const [i,angle] of [[1,.6],[16,-.3],[3,.7],[9,-.8],[10,1.4],[11,-.9],[14,.4]]) {
+    const c=Math.cos(angle), s=Math.sin(angle)
+    input.set([c,-s,0,.1,s,c,0,-.3,0,0,1,.4],12*i)
+  }
+  const neutral=move(input).slice()
+  for (const scale of [.91,1.08]) {
+    const scaled=move(Float32Array.from(input,v=>v*scale))
+    scaled.forEach((v,i)=>assert.ok(Math.abs(v-scale*neutral[i])<2e-6,'component '+i))
+  }
+})

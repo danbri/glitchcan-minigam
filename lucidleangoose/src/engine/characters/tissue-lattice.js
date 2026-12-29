@@ -88,7 +88,7 @@ fn carry(p:vec4f, ids:u32, share:vec4f)->vec3f {
 
 const pack = (a,i) => a[i] | a[i+1]<<8 | a[i+2]<<16 | a[i+3]<<24
 
-export async function createTissueLattice(device, file, tables, solver, actor=0) {
+export async function createTissueLattice(device, file, tables, solver, actor=0, sharedWorld=null) {
   const { N, matrices } = tables
   if(!Number.isInteger(actor) || actor<0 || actor>=solver.people || solver.shift.size!==16*N*solver.people)
     throw Error('Invalid tissue actor or node layout')
@@ -112,7 +112,8 @@ export async function createTissueLattice(device, file, tables, solver, actor=0)
   }
   const rows=solver.poseRows(actor)
   const control=new Uint32Array([first,0,0,0,rows.first,rows.scale])
-  const palette=storage(48*matrices), ctrl=storage(control.byteLength), base=storage(16*N)
+  const palette=sharedWorld??storage(48*matrices), ctrl=storage(control.byteLength), base=storage(16*N)
+  if(palette.size!==48*matrices)throw Error("Unexpected tissue palette size")
   const pose=device.createBindGroup({layout:drive.getBindGroupLayout(0),entries:[
     {binding:0,resource:{buffer:palette}},
     {binding:2,resource:{buffer:ctrl}},
@@ -136,10 +137,10 @@ export async function createTissueLattice(device, file, tables, solver, actor=0)
     // The cold-start sequence owns solver.bones until it finishes. Paused
     // views may reproject the fields but never modify the integration state.
     pose(M,ready,advancing=false){
-      if(M.length!==12*matrices)throw Error('Unexpected tissue palette')
+      if(!sharedWorld && M?.length!==12*matrices)throw Error('Unexpected tissue palette')
       control[2]=+ready
       device.queue.writeBuffer(ctrl,0,control)
-      device.queue.writeBuffer(palette,0,M)
+      if(!sharedWorld)device.queue.writeBuffer(palette,0,M)
       if(advancing && ready)dispatch(drive,pose,3*matrices)
     },
     follow(){dispatch(follow,nodes,N)},
