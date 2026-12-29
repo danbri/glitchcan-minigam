@@ -184,6 +184,18 @@ if (people) {
   ok(await p.sound(), 'voice of today sounds')
 }
 if (people) {
+  // The first sound of the woman, her files here.
+  const times = []
+  await p.waitForTimeout(500)
+  for (const [text, wait] of [['The bus was late again.', 1500], ['Yes.', 1500], [LONG, 1500], ['She waters the beans.', 0], ['Is it cold in your kitchen?', 0], ['Nobody in our row wanted to go home.', 0]]) {
+    await p.fill('#text', text)
+    await p.waitForTimeout(wait)
+    await p.tap('#say')
+    times.push(await first())
+    await p.tap('#stop')
+    await p.waitForTimeout(700)
+  }
+  ok(Math.max(...times) < (slow > 1 ? 1000 : 300), `the woman: first sound after ${times.map((t) => t.toFixed(0)).join(', ')} ms (three texts there before the press, three at once)`)
   // A slow network, a fault, and then the next press.
   const q = await phone(browser, url)
   await q.waitForTimeout(3000)

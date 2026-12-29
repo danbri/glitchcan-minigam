@@ -1,0 +1,50 @@
+{
+ "heart": {
+  "median_hz": 192.8,
+  "spread": 3.29,
+  "length": 1.0,
+  "sounds": 0.0,
+  "melody": 0.0,
+  "end": -2.62,
+  "end_error": 0.0,
+  "rises": 0,
+  "pauses": 41,
+  "same_sounds": 30
+ },
+ "today": {
+  "median_hz": 195.8,
+  "spread": 3.02,
+  "length": 1.099,
+  "sounds": 0.157,
+  "melody": 2.31,
+  "end": -4.42,
+  "end_error": 2.3,
+  "rises": 0,
+  "pauses": 42,
+  "same_sounds": 30
+ },
+ "melody": {
+  "median_hz": 194.6,
+  "spread": 3.06,
+  "length": 0.998,
+  "sounds": 0.133,
+  "melody": 1.82,
+  "end": -3.14,
+  "end_error": 1.83,
+  "rises": 0,
+  "pauses": 46,
+  "same_sounds": 30
+ },
+ "vowels": {
+  "median_hz": 194.3,
+  "spread": 3.09,
+  "length": 0.998,
+  "sounds": 0.133,
+  "melody": 1.82,
+  "end": -3.25,
+  "end_error": 1.83,
+  "rises": 0,
+  "pauses": 46,
+  "same_sounds": 30
+ }
+}
