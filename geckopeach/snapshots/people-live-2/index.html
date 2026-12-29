@@ -11,7 +11,7 @@
 <style>
 fieldset { margin: 1rem 0; padding: 0.25rem 1rem 0.5rem; border: 2px solid var(--line); border-radius: 0.6rem; min-width: 0; }
 legend { padding: 0 0.4rem; font-weight: 600; }
-fieldset label { display: flex; gap: 0.7rem; align-items: center; min-height: 3rem; }
+fieldset label { display: flex; gap: 0.7rem; align-items: center; min-height: 3rem; padding: 0.3rem 0; box-sizing: border-box; }
 input[type=radio] { flex: none; width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--accent); }
 fieldset label, .dial label, .dial b, input { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
 </style>
@@ -21,7 +21,7 @@ fieldset label, .dial label, .dial b, input { user-select: none; -webkit-user-se
 <header>
   <p class="back"><a href="../../">Back to the voice</a></p>
   <h1>The new voice as four persons</h1>
-  <p><strong>A test build of 29 December 2026. No person has judged these voices yet, and the independent check is not done.</strong></p>
+  <p><strong>A test build of 29 December 2026. No person has judged these voices yet. The independent check of the new woman is not done.</strong></p>
   <p>Your browser makes the sound now, from your text. No recording is played, and no text leaves your device.</p>
 </header>
 <main>
@@ -96,6 +96,7 @@ fieldset label, .dial label, .dial b, input { user-select: none; -webkit-user-se
     <p>The woman has her own times and her own melody. A small network learned them from a synthetic woman's voice of Kokoro (af_heart). It is one more file of 0.25 MB, and the page loads it only when you choose her. In vowels such as those of <i>go</i> and <i>bird</i> her tongue comes less near to the back of the mouth, and a fixed filter changes her sound by up to 3 dB: two rules by hand. The networks for her mouth still come from a man's voice, so she is still a test.</p>
     <p>The networks learned from the speech of Kokoro (Kokoro-82M, voice am_michael, for the times and melody of the woman af_heart, Apache 2.0). Kokoro does not take part when this voice speaks.</p>
     <p>The network for the mouth began as that of the voice of today. That one learned from CMU ARCTIC, free recordings of four readers (Carnegie Mellon University). The dictionary comes from CMUdict, also of Carnegie Mellon University.</p>
+    <p>Computer programs that recognise speakers do not take the three new voices for the voice that the networks learned from. Some of these programs still find the two men near the present voice. The tube of the lower man is 20.4 cm long, longer than that of most men, so he can sound too large.</p>
     <p>None of these voices is a copy of a real person.</p>
     <p>The same text always gives the same sound, also with changes of the pulses.</p>
     <p>Speed and pitch: the networks learned at 1.00 only.</p>
