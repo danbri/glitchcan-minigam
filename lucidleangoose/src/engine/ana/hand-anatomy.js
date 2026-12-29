@@ -100,11 +100,16 @@ export function handAnatomy(w, s, point) {
       })
     })
     table.pulls.forEach(([name, fmax, path], i) => {
-      const id = 34 * side + i,
-        o = 684 + 4 * id,
-        line = 1193 + 37 * id
-      const sites = Array.from({ length: s[line] }, (_, j) =>
-        Array.from(s.subarray(line + 1 + 3 * j, line + 4 + 3 * j)),
+      // The bench and earlier studio builds expose the first 34 rows.
+      // Each new intrinsic has a force record and two moving endpoints.
+      const intrinsic = i === 34
+      if (intrinsic && !(live && s[1067] === 35)) return
+      const id = intrinsic ? 68 + side : 34 * side + i
+      const o = intrinsic ? 1068 + 10 * side : 684 + 4 * id
+      const line = 1193 + 37 * id
+      const first = intrinsic ? o+4 : line+1
+      const sites = Array.from({ length: intrinsic ? 2 : s[line] }, (_, j) =>
+        Array.from(s.subarray(first + 3 * j, first + 3 * j + 3)),
       )
       const force = s[o + 1]
       muscles.push({
@@ -116,7 +121,7 @@ export function handAnatomy(w, s, point) {
         mark: [0, 1],
         sites,
         drawn: false,
-        why: 'Approximate tendon route. Moment arms determine torque.',
+        why: intrinsic ? 'Estimated hamate and fifth metacarpal attachments. Their separation determines leverage.' : 'Approximate tendon route. Moment arms determine torque.',
         activation: s[o],
         force,
         fmax,

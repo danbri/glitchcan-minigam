@@ -198,5 +198,5 @@ pub extern "C" fn gpu_reference_ledger() -> *const f64 {
 #[no_mangle]
 pub extern "C" fn gpu_body_joints() -> *const f32 {
     let a = app();
-    if a.gpu_mirror { a.gpu_report[324..420].as_ptr() } else { std::ptr::null() }
+    if a.gpu_mirror { a.gpu_report[32+2*rummage::d3::body::NJ+MUSCLES..][..96].as_ptr() } else { std::ptr::null() }
 }

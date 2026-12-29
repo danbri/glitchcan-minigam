@@ -3,7 +3,7 @@
 // 48 channels per side followed by velocity, displacement and rate in SI.
 import table from './hand-table.json' with { type: 'json' }
 
-export const reliefBase = 1448
+export const reliefBase = 1450
 export const reliefCount = 96
 export const handMotionWGSL = /* wgsl */ `
 const reliefBase=${reliefBase}u;
@@ -24,7 +24,7 @@ fn handMotion(side:u32){
  let offset=reliefBase+48*side;
  let signZ=select(1.,-1.,side==1);
  let step=dt*m(2);
- let first=34*side;
+ let first=${table.pulls.length}u*side;
  var effort=0.;
  for(var finger=0u;finger<4;finger++){
    let j=23*side+3+4*finger;

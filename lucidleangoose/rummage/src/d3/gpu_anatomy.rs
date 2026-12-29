@@ -9,6 +9,7 @@ use super::{
 };
 const ACT: usize = 32 + NJ * 2;
 const TERRAIN: usize = ACT + MUSCLES;
+const _: () = assert!(1400 + 4*MUSCLES <= 1969);
 const ORDER: usize = 106;
 const LINK: usize = 16384;
 const _: () = assert!(ORDER + NB <= JOINT && POSE_WORDS + 18 * NB <= 1400);
@@ -106,6 +107,12 @@ impl Sim {
                 for (k, &(a, b, c)) in t.mix.iter().enumerate() {
                     data[d + 32 + 3 * k..d + 35 + 3 * k]
                         .copy_from_slice(&[a as f32, b as f32, c as f32]);
+                }
+                if let Some(span) = &t.span {
+                    // Negative mix count selects an exact single-joint line.
+                    assert!(n == 1 && t.mix.is_empty() && t.bow.1 == 0.);
+                    data[d+7] = -1.;
+                    data[d+32..d+35].copy_from_slice(&span.abc.map(|x|x as f32));
                 }
                 (d, n)
             };
@@ -356,9 +363,9 @@ impl Sim {
             self.kin.vel[b].w = vec(d + 12);
             self.kin.vel[b].v = vec(d + 15);
         }
-        self.kin.com = vec(1960);
-        self.kin.vcom = vec(1963);
-        self.kin.contact_impulse = vec(1966);
+        self.kin.com = vec(1991);
+        self.kin.vcom = vec(1994);
+        self.kin.contact_impulse = vec(1997);
         for i in 0..MUSCLES {
             let d = 1400 + 4 * i;
             let a = r[ACT + i] as f64;

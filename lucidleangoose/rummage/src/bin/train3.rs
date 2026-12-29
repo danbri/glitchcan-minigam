@@ -39,7 +39,7 @@ fn roll(w: &mut Worker, m: &[Arc<Model>], rays: &Arc<Vec<V3>>, pi: &Brain, ls: &
             #[cfg(feature = "hands")]
             { w.envs[e].external_touch = external_touch; }
             #[cfg(feature = "hands")]
-            let before: [f64; 68] = w.envs[e].sim.tendon.act.as_slice().try_into().unwrap();
+            let before: [f64; 2*rummage::d3::hand::TENDONS_PER_HAND] = w.envs[e].sim.tendon.act.as_slice().try_into().unwrap();
             rew[t] = w.envs[e].step(&drive(a), &[0.0; NJ]) as f32;
             #[cfg(feature = "hands")]
             if hand_cost::weight() > 0. {

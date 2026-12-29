@@ -266,7 +266,7 @@ mod tests {
             s.qd[4] = 3.;
             s.kin();
             let start = s.momentum(&s.mass_motion());
-            let mut drives = [0.; 140];
+            let mut drives = [0.; crate::d3::motor_frame::MUSCLES];
             let frame = s.motor_frame();
             // Excite paths with positive hip flexion leverage on the free leg.
             for i in 0..72 {
@@ -314,7 +314,7 @@ mod tests {
             let start = s.momentum(&s.mass_motion());
             let mut j = 0.;
             for _ in 0..24 {
-                s.integrate_fibres(&[0.; 140]);
+                s.integrate_fibres(&[0.; crate::d3::motor_frame::MUSCLES]);
                 assert!(s
                     .contacts
                     .iter()
@@ -345,7 +345,7 @@ mod tests {
             s.ground();
             let start = s.momentum(&s.mass_motion());
             let mut impulse = 0.;
-            let mut drives = [0.; 140];
+            let mut drives = [0.; crate::d3::motor_frame::MUSCLES];
             let frame = s.motor_frame();
             for (i, drive) in drives.iter_mut().enumerate().take(72) {
                 let j = super::super::motor_frame::FIBRES + 5 * i;
@@ -389,11 +389,11 @@ mod tests {
         s.kin();
         s.ext = [2., 0., -1.];
         let expected = cross(sub(s.place(CHEST, [0., 0.25, 0.]), s.kin.com), s.ext);
-        s.integrate_fibres(&[0.; 140]);
+        s.integrate_fibres(&[0.; crate::d3::motor_frame::MUSCLES]);
         let p = s.momentum(&s.mass_motion());
         assert!(len(sub([p[4], p[5], p[6]], [2., -G * DT * p[0], -1.])) < 1e-9);
         assert!(len(sub([p[7], p[8], p[9]], expected)) < 1e-9);
-        s.integrate_fibres(&[0.; 140]);
+        s.integrate_fibres(&[0.; crate::d3::motor_frame::MUSCLES]);
         let p = s.momentum(&s.mass_motion());
         assert!(len(sub([p[4], p[5], p[6]], [2., -2. * G * DT * p[0], -1.])) < 1e-9);
     }

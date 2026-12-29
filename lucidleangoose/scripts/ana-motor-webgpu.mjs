@@ -15,7 +15,7 @@ function referenceModule() {
     .replace('let first=u32(x(80+lane));','let first=0u;')
     .replaceAll('i=u32(x(${fibres+4}u+5*i))','i++')
   assert.ok(serial.includes('if(live && lane==0){recruit(lane);}') && serial.includes('let first=0u;'))
-  assert.equal(serial.split('var i=first;i<140;i++').length,4,'Update the serial reference loop')
+  assert.equal(serial.split('var i=first;i<${count}u;i++').length,4,'Update the serial reference loop')
   return serial
 }
 const hardware = process.argv.includes('--hardware')
@@ -50,8 +50,8 @@ try {
       if(i>=92 && i<104) return (i-92)%6<3 ? "centre" : "pointVelocity"
       if(i<128) return i>=80 && i<88 ? 'topology' : 'body'
       if(i<1040) return 'joints'
-      if(i<1740) return ['state','capacity','topology','topology','topology'][(i-1040)%5]
-      if(i<2764) return i%2===0 ? 'topology' : 'leverage'
+      if(i<1750) return ['state','capacity','topology','topology','topology'][(i-1040)%5]
+      if(i<2774) return i%2===0 ? 'topology' : 'leverage'
       return 'state'
     }
     let samples=0
@@ -152,7 +152,7 @@ try {
         w.ana_who(0)
         w.ana_body(2)
         if(!w.gpu_stand(1,boot,0)) throw Error('Initialisation failed')
-        const drives=new Float32Array(140)
+        const drives=new Float32Array(142)
         let seeded=false
         const runtime={...w,gpu_begin(){throw Error('CPU observation in live loop')},
           gpu_commit(){throw Error('CPU integration in live loop')},
@@ -162,7 +162,7 @@ try {
             const ptr=w.gpu_pose_begin()
             // Initial conditions only. Start in free flight with the right leg raised.
             if(air){
-              const p=new Float32Array(w.memory.buffer,ptr,424)
+              const p=new Float32Array(w.memory.buffer,ptr,426)
               p[1]+=3
               p[13]=3
               p[32+2*17]=1
@@ -170,14 +170,14 @@ try {
             return ptr
           },
           gpu_publish(){
-            drives.set(new Float32Array(w.memory.buffer,w.gpu_output(),140))
+            drives.set(new Float32Array(w.memory.buffer,w.gpu_output(),142))
             w.gpu_publish()
           }}
         return {runtime,w,drives,mode:'balance'}
       }
       function pose({w}){
         const ptr=w.gpu_pose_begin()
-        const p=new Float32Array(w.memory.buffer,ptr,424).slice()
+        const p=new Float32Array(w.memory.buffer,ptr,426).slice()
         w.gpu_abort()
         return p
       }
@@ -192,10 +192,10 @@ try {
         await batch.step([subject])
         await skin.tick(subject)
         h.gpu_begin()
-        new Float32Array(h.memory.buffer,h.gpu_output(),140).set(subject.drives)
+        new Float32Array(h.memory.buffer,h.gpu_output(),142).set(subject.drives)
         if(h.gpu_commit()) throw Error('Rust reference rejected command')
         const a=pose(subject), b=pose(oracle)
-        for(let i=0;i<324;i++){
+        for(let i=0;i<326;i++){
           const d=Math.abs(a[i]-b[i])
           if(i>=23 && i<26) bound('load',d,.1)
           else if(i>=184) bound('activation',d,2e-6)
@@ -222,7 +222,7 @@ try {
         w.gpu_abort()
         const lp=w.gpu_reference_ledger(), rp=w.ana_tick(0)
         const l=new Float64Array(w.memory.buffer,lp,w.gpu_ledger_words())
-        const r=new Float32Array(w.memory.buffer,rp,512+1067+60)
+        const r=new Float32Array(w.memory.buffer,rp,512+1088+60)
         const totals=new Float64Array(12)
         if(l.length!==54*24) throw Error('Missing forearm mass')
         for(let i=0;i<l.length/24;i++){
@@ -305,7 +305,7 @@ try {
             if(!Number.isFinite(excess)) throw Error('Invalid '+region)
             if(!angles[region] || excess>angles[region].excess) angles[region]={excess,mode,t:t+4,j}
           }
-          if(t%120===116) frames.poses.push(Array.from(new Float32Array(w.memory.buffer,w.ana_tick(0)+512*4,1067)))
+          if(t%120===116) frames.poses.push(Array.from(new Float32Array(w.memory.buffer,w.ana_tick(0)+512*4,1088)))
           // Reconstruct the ray from the physical result, independently
           // of the input to recruitment. Check release as well as the hold.
           if(mode==='hands' && t>=240 && t<360){
@@ -378,11 +378,11 @@ try {
         w.ana_who(i)
         w.ana_body(2)
         if (!w.gpu_stand(.8+.03*i,i%4,0)) throw Error('Invalid reference body')
-        const drives=new Float32Array(140)
+        const drives=new Float32Array(142)
         // The solver must advance on-device. Capture the commands only
         // after dispatch, while publishing the display mirror.
         const runtime={...w,gpu_commit(){throw Error('Host performed mechanical integration')},gpu_publish(){
-          drives.set(new Float32Array(w.memory.buffer,w.gpu_output(),140))
+          drives.set(new Float32Array(w.memory.buffer,w.gpu_output(),142))
           return w.gpu_publish()
         }}
         return {runtime, drives, mode:['dance','chair','box','walk','hands','flow'][i%6],hand:i%4}
@@ -402,7 +402,7 @@ try {
         if(t%2) {a.reverse();b.reverse()}
         const parallel=await batch.step(a), serial=await reference.step(b)
         for(let i=0;i<a.length;i++){
-          const read=({runtime:w})=>new Float32Array(w.memory.buffer,w.ana_tick(0),512+1067)
+          const read=({runtime:w})=>new Float32Array(w.memory.buffer,w.ana_tick(0),512+1088)
           const live=read(a[i]), full=read(b[i])
           // Unused ground contact slots do not form part of the pose.
           if(!live.every((x,k)=>(k>=270+4*live[2] && k<512) || x===full[k]))
@@ -506,8 +506,8 @@ try {
   else if(parity) {
     const {batches,spills,peakContacts,rows,bytes}=result.transfers
     assert.ok(spills>0 && spills<batches && rows>=peakContacts)
-    assert.ok(bytes<result.samples*4*(4096+144+54*24))
-    assert.equal(result.comparisons,403200)
+    assert.ok(bytes<result.samples*4*(4096+146+54*24))
+    assert.equal(result.comparisons,408960)
     assert.equal(result.samples,12*240)
     for(const p of result.pressure) assert.ok(p.loaded && p.unloaded && p.rolling)
   }

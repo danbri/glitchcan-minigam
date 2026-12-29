@@ -12,7 +12,7 @@ struct Contact {
  u:vec3f, bias:f32, key:u32, a:u32,b:u32,zones:u32,
 }
 struct Work {
- part:array<Part,nb>, axis:array<Axis,nd>, geometry:array<vec4f,140>,
+ part:array<Part,nb>, axis:array<Axis,nd>, geometry:array<vec4f,muscleCount>,
  matrix:array<f32,nd*nd>, rhs:array<f32,nd>, di:array<f32,nd>, vel:array<f32,nd>,
  linear:vec3f, angular:vec3f, fault:u32,
  candidate:array<Contact,768>, selected:array<u32,126>, count:u32,
@@ -188,7 +188,7 @@ fn ligaments(){
 }
 // Tension only. Implicit tendon damping couples every joint along a path.
 fn contract(i:u32){
- let row=driveBase+5*i;let old=obs(row);let u=drives[144*id+i];
+ let row=driveBase+5*i;let old=obs(row);let u=drives[(muscleCount+4)*id+i];
  let tc=select(.05,.025,u>old)*m(3);
  let act=old+(u-old)*dt/(tc+dt);
  let g=work[id].geometry[i];let count=u32(obs(row+2));let start=u32(obs(row+3));
@@ -228,7 +228,7 @@ fn factor(@builtin(workgroup_id) group:vec3u){
  init(group.x);
  for(var j=0u;j<62;j++){write(4016+j,0.);}
  for(var j=0u;j<nj;j++){passiveJoint(j);}
- for(var i=0u;i<140;i++){contract(i);}
+ for(var i=0u;i<muscleCount;i++){contract(i);}
  ligaments();
  let arm=work[id].part[1].pos+.25*work[id].part[1].r[1];
  let force=shove();

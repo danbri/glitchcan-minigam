@@ -63,6 +63,9 @@ impl Play {
 /// A line for the picture along each tendon: from its muscle over each joint, at the distance of its moment arm, to its end. In the world.
 pub fn lines(s: &Sim) -> Vec<Vec<V3>> { s.model.tendons.iter().map(|t| { let h = &HANDS[t.hand]; let sg = if t.hand == 0 { 1.0 } else { -1.0 }; let l = HAND_LENGTH * s.model.dim.hand; let k = l / 0.19; let arm = |j: usize| t.path.iter().find(|p| p.0 == j).map(|p| p.1); let mut v = vec![];
         let at = |b: usize, x: f64, y: f64, z: f64| s.place(b, [x, y, z * sg]); let lower = -s.model.links[h.palm].at[1]; let (w, d) = (arm(h.bend), arm(h.side));
+        if let Some(span) = &t.span {
+            return vec![s.place(h.palm,span.origin), s.place(h.ray[1],span.insertion)];
+        }
         if t.name.starts_with("pron") { return vec![at(h.fore, -0.018 * k, -0.62 * lower, -0.012 * k), at(h.fore, 0.014 * k, -0.80 * lower, -0.012 * k)]; } if t.name.starts_with("supi") { return vec![at(h.fore, -0.016 * k, -0.12 * lower, 0.012 * k), at(h.fore, 0.014 * k, -0.34 * lower, 0.0)]; }
         if w.is_some() || d.is_some() { let (w, d) = (w.unwrap_or(0.0), d.unwrap_or(0.0)); let side = if w >= 0.0 { -1.0 } else { 1.0 }; let x = d.clamp(-0.022 * k, 0.022 * k); let q = if t.digit < 4 { [0.010, 0.003, -0.004, -0.011][t.digit] * k } else { x * 0.6 };
             v.push(at(h.fore, q, -0.30 * lower, side * 0.014 * k)); v.push(at(h.fore, q, -0.62 * lower, side * 0.016 * k)); v.push(at(h.palm, if t.digit < 4 { q } else { x }, 0.004 * k, -w)); if t.digit == 5 { v.push(at(h.palm, x, -0.030 * k, -0.6 * w)); } }
@@ -86,7 +89,9 @@ pub fn append_hands(s: &Sim, out: &mut Vec<f32>) {
     for h in 0..2 {
         for t in s.touch_map(h) { for x in t { put(x); } }
     }
+    // Keep the 34 original readouts per side at their historical offsets.
     for i in 0..s.tendon.act.len() {
+        if s.model.tendons[i].span.is_some() { continue; }
         put(s.tendon.act[i]);
         put(s.tendon.force[i] * s.model.dim.mass);
         put(s.tendon.tired[i]);
@@ -104,8 +109,20 @@ pub fn append_hands(s: &Sim, out: &mut Vec<f32>) {
     debug_assert_eq!(out.len() - start, 1062);
     out.push(76.);
     for h in HANDS { for j in h.cup { out.push(s.q[j] as f32); } }
+    // Extension after the four CMC angles. Additional lines stay in
+    // the reserved region, keeping all existing line and range offsets.
+    let paths = lines(s);
+    out.push(TENDONS_PER_HAND as f32);
+    for i in [TENDONS_PER_HAND-1,2*TENDONS_PER_HAND-1] {
+        out.extend([s.tendon.act[i],s.tendon.force[i]*s.model.dim.mass,
+                    s.tendon.tired[i],s.tendon.len[i]].map(|x|x as f32));
+        assert_eq!(paths[i].len(),2);
+        for p in &paths[i] { out.extend(p.map(|x| x as f32)); }
+    }
+    debug_assert_eq!(out.len()-start,1088);
     out.resize(start + 1193, 0.);
-    for line in lines(s) {
+    for (i,line) in paths.into_iter().enumerate() {
+        if s.model.tendons[i].span.is_some() { continue; }
         let end = out.len() + 37;
         out.push(line.len().min(12) as f32);
         for pt in line.iter().take(12) { out.extend(pt.map(|x| x as f32)); }

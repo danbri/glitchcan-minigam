@@ -52,6 +52,6 @@ export function registration({rest,poses}) {
     })
   }
   assert.ok(poses.length>=12)
-  for(const e of errors) assert.ok(e.sdfMm<.3 && e.outerPadMm<.3 && e.cupDegrees.every(a=>a>.2) && e.wristMm<.001 && e.dorsalAxis<1e-5,JSON.stringify(e))
+  for(const e of errors) assert.ok(e.sdfMm<.3 && e.outerPadMm<.3 && e.cupDegrees[0]>.2 && e.cupDegrees[1]>4 && e.wristMm<.001 && e.dorsalAxis<1e-5,JSON.stringify(e))
   return errors
 }

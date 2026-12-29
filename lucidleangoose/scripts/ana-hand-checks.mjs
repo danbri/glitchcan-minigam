@@ -7,7 +7,7 @@ import frames from './docs/studies/hands/hand-frames.json' with { type:'json' }
 
 function sample(w) {
   const start=w.ana_tick(0)+512*4
-  return new Float32Array(w.memory.buffer,start,1002)
+  return new Float32Array(w.memory.buffer,start,1088)
 }
 
 // Measure the actual rays and pads independent of camera foreshortening.
@@ -145,7 +145,21 @@ export async function checkThumbRelease(module,batch) {
     actors.reverse()
     return actors.map(rays)
   }
+  // The two direct muscle lines are actual attachment sites from the
+  // published body. Check excursion against measured length, independent
+  // of the GPU capacity calculation and of rendered skin influences.
+  const palms=()=>actors.map(({runtime:w})=>{
+    const s=sample(w)
+    if(s[1067]!==35) throw Error('Missing hypothenar readout')
+    return [0,1].map(side=>{
+      const o=1068+10*side
+      const length=Math.hypot(...[0,1,2].map(j=>s[o+4+j]-s[o+7+j]))
+      const cup=i=>s[1063+2*side+i]*180/Math.PI
+      return {ring:cup(0),little:cup(1),length,activation:s[o],force:s[o+1]}
+    })
+  })
   const closed=await hold()
+  const fist=palms()
   const twins=()=>actors.slice(12).map(a=>sample(a.runtime))
   const identical=([a,b])=>a.every((x,i)=>Number.isFinite(x) && x===b[i])
   if(!identical(twins())) throw Error("Different starting states in the muscle-off check")
@@ -153,16 +167,26 @@ export async function checkThumbRelease(module,batch) {
   for(const a of actors.slice(12)) a.runtime.ana_limp(1)
   actors[13].hand=1
   const opened=await hold()
+  const spread=palms()
   if(!identical(twins()))
     throw Error('Hand command changed physical state with muscles off')
   actors.length=12
   for(const a of actors) a.hand=1
   const again=await hold()
+  const returnFist=palms()
   return actors.map((_,i)=>opened[i].map(([radial,distal,dorsal],side)=>{
     const start=closed[i][side][2], end=again[i][side][2]
     if(!(radial>.4 && distal<-.6 && dorsal>-.4 && dorsal<-.1 &&
         dorsal-start>.18 && dorsal-end>.18 && Math.abs(start-end)<.1))
       throw Error('Opening or return failed '+[i,side,radial,distal,dorsal,start,end])
-    return {radial,distal,dorsal,start,end}
+    const palm=[fist[i][side],spread[i][side],returnFist[i][side]]
+    const [a,b,c]=palm
+    if(!palm.every(p=>Object.values(p).every(Number.isFinite) &&
+             p.little>=-3.5 && p.little<=22.5 && p.ring>=-3.5 && p.ring<=10.5) ||
+       !(a.force>0 && c.force>0 && a.activation>b.activation &&
+         Math.min(a.little,c.little)-b.little>2 &&
+         b.length-Math.max(a.length,c.length)>.0003))
+      throw Error('Hypothenar contraction or release failed '+JSON.stringify({i,side,palm}))
+    return {radial,distal,dorsal,start,end,palm}
   }))
 }

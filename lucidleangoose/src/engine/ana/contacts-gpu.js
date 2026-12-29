@@ -231,7 +231,7 @@ fn integrate(@builtin(workgroup_id) group:vec3u){
    save3(soleBase+3*side,weighted[side]/max(loads[side],1e-12));
  }
  save(30,f32(count));save3(23,loads);write(1969,f32(emitted));
- work[id].angular+=impulse;write3(1966,impulse);
+ work[id].angular+=impulse;write3(1997,impulse);
  for(var i=0u;i<nd;i++){
    var v=velocity[i]*work[id].di[i];
    for(var j=parentOf(i);j<nd;j=parentOf(j)){
@@ -265,7 +265,7 @@ fn transport(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index)
    let dw=vec3f(dot(torque,a),dot(torque,b),dot(torque,c))/dot(inertia[0],a);
    let dv=(work[id].linear-totalLinear)/kg-cross(dw,r);
    correction=Axis(dw,dv);
-   write3(1960,pv(0)+r);write3(1963,work[id].linear/kg);
+   write3(1991,pv(0)+r);write3(1994,work[id].linear/kg);
    save(31,f32(work[id].fault));write(1970,f32(work[id].fault));write(1971,p(22));
    let len=m(0);let mass=m(1);let time=m(2);
    measureStride(p(0)+r.x,kg);
@@ -273,7 +273,7 @@ fn transport(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index)
    write3(1976,work[id].linear*(mass*len/time));
    write3(1979,work[id].angular*(mass*len*len/time));
    write(1982,inertia[1].y*mass*len*len);
-   let k=4096*id+1966;
+   let k=4096*id+1997;
    write3(1984,vec3f(report[k],report[k+1],report[k+2])*(mass*len*len/time));
  }
  workgroupBarrier();

@@ -4,11 +4,12 @@ import { reliefBase } from './hand-gpu.js'
 // origin in world axes, just like the solver's spatial velocity fields.
 // Keep the packed sections aligned with gpu_anatomy.rs and motor_frame.rs.
 export const linkCount = 54, jointCount = 76, fibres = 128 + 12*jointCount
-export const hill = fibres + 5*140 + 2*512, terrain = 32 + 2*jointCount + 140
+export const muscleCount = 142
+export const hill = fibres + 5*muscleCount + 2*512, terrain = 32 + 2*jointCount + muscleCount
 export const modelWords = 16384 + 24*linkCount, seedWords = terrain + 100, poseWords = reliefBase + 144, frameWords = hill + 192, ledgerWords = linkCount*24
 const orderBase = 106, linkBase = 16384, hingeBase = 160, routeBase = hingeBase + 12*jointCount
 export const tendonBase = routeBase + 32*72
-if (orderBase + linkCount > hingeBase || seedWords + 18*linkCount > 1400 || seedWords + 1024 > reliefBase || tendonBase + 48*68 > 7808) throw Error('Overlapping anatomy fields')
+if (orderBase + linkCount > hingeBase || seedWords + 18*linkCount > 1400 || seedWords + 1024 > reliefBase || tendonBase + 48*(muscleCount-72) > 7808 || 1400+4*muscleCount > 1969) throw Error('Overlapping anatomy fields')
 export const anatomyWGSL = /* wgsl */ `
 // Persistent plantar centres after the two 9-word palm histories.
 // No extra CPU download. A tick-zero actor has no prior contact.
@@ -19,7 +20,8 @@ const nb=${linkCount}u;
 const nj=${jointCount}u;
 const nd=nj+6u;
 const driveBase=${fibres}u;
-const actBase=${terrain-140}u;
+const muscleCount=${muscleCount}u;
+const actBase=${terrain-muscleCount}u;
 const groundBase=${terrain}u;
 const tendonBase=${tendonBase}u;
 @group(0) @binding(0) var<storage,read> models:array<f32>;
@@ -279,25 +281,35 @@ fn fibre(i:u32){
    // cross terms and wrist bowing. Leverage is d(excursion)/dq.
    let n=u32(m(a+47));let mixes=u32(m(a+7));
    var e=0.;var rate=0.;
-   for(var k=0u;k<n;k++){
-     let h=a+8+3*k;let j=u32(m(h));let q=angle(j);
-     let r=m(h+1);let g=m(h+2);
-     e+=r*(q*(1.-g*.5235987756)+.5*g*q*q);
-     var arm=r*(1.+g*(q-.5235987756));
-     for(var t=0u;t<mixes;t++){
-       let z=a+32+3*t;let s=u32(m(z));let b=u32(m(z+1));let c=m(z+2);
-       if(j==s){arm+=c*angle(b);}
-       if(j==b){arm+=c*angle(s);}
+   if(m(a+7)<0.){
+     // Straight muscle across a hinge. L² and dL/dq come from the
+     // same two fitted attachments used to draw the inspector line.
+     let abc=mv(a+32);let j=u32(m(a+8));
+     let sc=rotation(angle(j));
+     let length=sqrt(abc.x+abc.y*sc.y+abc.z*sc.x);
+     e=sqrt(abc.x+abc.y)-length;
+     rate=lever(edge,j,(abc.y*sc.x-abc.z*sc.y)/ (2.*length));
+   }else{
+     for(var k=0u;k<n;k++){
+       let h=a+8+3*k;let j=u32(m(h));let q=angle(j);
+       let r=m(h+1);let g=m(h+2);
+       e+=r*(q*(1.-g*.5235987756)+.5*g*q*q);
+       var arm=r*(1.+g*(q-.5235987756));
+       for(var t=0u;t<mixes;t++){
+         let z=a+32+3*t;let s=u32(m(z));let b=u32(m(z+1));let c=m(z+2);
+         if(j==s){arm+=c*angle(b);}
+         if(j==b){arm+=c*angle(s);}
+       }
+       if(j==u32(m(a+5))){arm+=m(a+6)*q*q;}
+       rate+=lever(edge+2*k,j,arm);
      }
-     if(j==u32(m(a+5))){arm+=m(a+6)*q*q;}
-     rate+=lever(edge+2*k,j,arm);
-   }
-   for(var t=0u;t<mixes;t++){
-     let z=a+32+3*t;
-     e+=m(z+2)*angle(u32(m(z)))*angle(u32(m(z+1)));
-   }
-   if(m(a+6)!=0.){
-     let q=angle(u32(m(a+5)));e+=m(a+6)*q*q*q/3.;
+     for(var t=0u;t<mixes;t++){
+       let z=a+32+3*t;
+       e+=m(z+2)*angle(u32(m(z)))*angle(u32(m(z+1)));
+     }
+     if(m(a+6)!=0.){
+       let q=angle(u32(m(a+5)));e+=m(a+6)*q*q*q/3.;
+     }
    }
    let z=(e-m(a+4))/m(a+3)/.62;
    let fv=forceVelocity(rate/(m(a+3)*10.*m(2)));
@@ -357,6 +369,6 @@ fn observe(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) i
    // complete, fault-free proposals can become a committed snapshot.
    work[id].fault=u32(p(31));
  }
- for(var j=i;j<140;j+=16){fibre(j);}
+ for(var j=i;j<muscleCount;j+=16){fibre(j);}
 }
 `

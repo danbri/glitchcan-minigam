@@ -23,7 +23,7 @@ pub(super) fn chain(j: usize) -> usize {
         _ => unreachable!(),
     }
 }
-pub const MUSCLES: usize = N + 68;
+pub const MUSCLES: usize = N + 2 * super::hand::TENDONS_PER_HAND;
 pub struct Frame {
     pub input: [f32; WORDS],
     pub output: [f32; MUSCLES],

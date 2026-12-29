@@ -29,7 +29,7 @@ fn hook(mcp: f64, pip: f64, dip: f64, free: f64) -> f64 {
         + excess(dip - pip, 15., 30.)
 }
 
-pub fn cost(env: &Env, previous: &[f64; 68]) -> f64 {
+pub fn cost(env: &Env, previous: &[f64; 2*rummage::d3::hand::TENDONS_PER_HAND]) -> f64 {
     let s = &env.sim;
     if env.fell || !s.finite() {
         return 0.;
@@ -59,11 +59,12 @@ pub fn cost(env: &Env, previous: &[f64; 68]) -> f64 {
         price += 0.005 * excess(-deg(h.tip), 8., 14.);
         // Avoid large simultaneous changes in tendon drive. No reward for
         // moving slowly. A fast coordinated reach can score full credit.
-        let a = 34 * side;
-        let delta = (a..a + 34)
+        let width = rummage::d3::hand::TENDONS_PER_HAND;
+        let a = width * side;
+        let delta = (a..a + width)
             .map(|i| (s.tendon.act[i] - previous[i]).powi(2))
             .sum::<f64>();
-        price += 0.004 * excess((delta / 34.).sqrt(), 0.065, 0.16);
+        price += 0.004 * excess((delta / width as f64).sqrt(), 0.065, 0.16);
     }
     // Cap the toll below the per-step payment for keeping a lifted core.
     price.min(0.025)
