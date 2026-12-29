@@ -124,7 +124,7 @@ def heldright():
 def held(sets=None):
     """{person: [spectral, HuBERT]} on set V. A crop with a value that is not finite is left out and counted (z['miss']); a person without any finite crop gets nan, and the readers must not take it as 0"""
     t = time.time(); R_ = list(pool.map(lambda j: np.array([np.asarray(ev[j](z['EM'], HP, b, I[j])) for b in (sets or vab)[j]]), range(len(spk)))); fi = [np.isfinite(e).all(1) for e in R_]; m = sum(int((~f).sum()) for f in fi); z['miss'] = z.get('miss', 0) + m
-    r = {s: (e[f].mean(0).round(4).tolist() if f.any() else [np.nan, np.nan]) for s, e, f in zip(spk, R_, fi)}; say('%s %.0f s, %d crops, %d not finite' % ('training sentences' if sets else 'V', time.time() - t, sum(map(len, R_)), m)); return r
+    r = {s: (e[f].mean(0).astype(float).round(4).tolist() if f.any() else [np.nan, np.nan]) for s, e, f in zip(spk, R_, fi)}; say('%s %.0f s, %d crops, %d not finite' % ('training sentences' if sets else 'V', time.time() - t, sum(map(len, R_)), m)); return r
 def one(q):
     y_, j, bt, k, w = q; m = I[j]; h, gy, D_, y = np.nan, Z0, None, None
     if not a.slow: (y, _, l), v = fwd[j](z['Q'], bt, m, k)

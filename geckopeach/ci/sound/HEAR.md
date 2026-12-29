@@ -52,3 +52,25 @@ Nobody may change a limit after the first number of a long run.
 - `net/hear.npz`: the weights, float32, on the results branch, so they do not expire.
 
 ## 5. Checks
+(M, 29 December 2026; the limits and the forecast above were pushed before these numbers: commits c032599fb and 7e41c07e0)
+
+`hear-test.py`, on the data of the runner:
+- No sentence number is in the training set and in a test set: 581 numbers to train, 20 held out, none of T20.
+- Step 0 against today: 0 difference in each sample (bdl, slt).
+- Time: a click is loudest in its own frame. The recording against our copy of 4 sentences fits best at a shift of 0 (correlation 0.88; 0.84 at -10 ms, 0.83 at +10 ms).
+- One changed frame moves the controls from step -9 to +9 only; the margin of a crop is 12.
+
+`train.py`: 4 steps at once and 2 + 2 steps through the state files give equal weights, optimiser and order (difference 0). `hear` and `control` with the same seed have the same order of crops; the first loss is equal but for the effect of the first step.
+
+**Short test on this machine, started as on the runner** (`leg.mjs run sound/hear-90`, 25 minutes, 924 steps; the machine was busy):
+
+| | step 0 | after 924 steps |
+|---|---|---|
+| training loss with dropout, steps 1 to 250, to 500, to 750, to 924 | 4.14, 3.89, 3.78, 3.74 | control in the long runs: 4.47, 4.50, 4.49 and no fall in 3,000 steps |
+| loss held out, ten persons, no dropout | 4.249 | 3.447 (control after 678,000 steps: 4.057) |
+| loss on training sentences, ten persons, no dropout | 4.124 | 3.432 |
+| `bdl_level_dB` | 3.49 | 2.17 |
+| `wrong_level_dB` (picture of another sentence) | 3.49 | 12.2 |
+
+So the network listens, and it does it at once. The held-out sentences gain as much as the training sentences: no learning by heart in this short time.
+This is one short run with seed 90. The limits of section 3 do not use it. **It does not say that the sound is natural; nobody listened.**

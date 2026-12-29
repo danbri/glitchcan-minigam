@@ -21,7 +21,7 @@ Object.assign(measures, m, t.measures ?? {})
 const right = [...t.hist].reverse().find((h) => h.right)?.right
 if (right) measures.discriminators_right = +(right.reduce((a, b) => a + b, 0) / right.length).toFixed(3)
 measures.steps_per_hour = Math.round((t.steps_leg / Math.max(1, t.seconds_leg)) * 3600)
-if (!existsSync(out + '/clips/t1.mp3')) notes.push('no clips in this leg')
+if (!existsSync(out + '/clips/t1.mp3') && !existsSync(out + '/heard/clips.json')) notes.push('no clips in this leg')
 if (t.slow) notes.push('the rate of the discriminators was lowered one time')
 if (t.back) notes.push('the training went back one time because the loss was not finite')
 if (t.ears) Object.assign(measures, { judges_right_heldout: t.ears.mean, judges_pairs_heldout: +(t.ears.pair.reduce((a, b) => a + b, 0) / t.ears.pair.length).toFixed(3), judges_push: +(t.push * (t.lam ? 1 : 0)).toFixed(3) })
