@@ -516,7 +516,7 @@ pub fn attach(md: &mut Model, length: f64, force: f64, load: f64) {
         });
         assert_eq!(md.tendons.len(), (s+1)*TENDONS_PER_HAND);
     }
-    attach_girdles(md,force,load);
+    attach_girdles(md,load);
     for c in md.parts.iter_mut() { // shapes that press on the rest of her body
         let k = length / 0.190; match c.body { FINGER | FINGER2 => { let f = c.body - FINGER; let h = &HANDS[0]; c.body = h.prox[f]; c.a = [0.0; 3]; c.b = [0.0, -BONES[f][1] * length, 0.0]; c.r = THICK[f][0] * k; } PALM => { c.a = [-0.004 * k, -0.03 * k, 0.0]; c.b = [-0.004 * k, -0.07 * k, 0.0]; }
             b if b == l && c.b[1] < -0.3 => { c.body = HANDS[1].palm; c.a = [-0.004 * k, -0.03 * k, 0.0]; c.b = [-0.004 * k, -0.07 * k, 0.0]; } b if b == l => c.body = HANDS[1].fore, _ => {} } }
@@ -529,7 +529,13 @@ pub fn attach(md: &mut Model, length: f64, force: f64, load: f64) {
 /// the glenoid a point on the moving assembly. Distances, specific force
 /// and excursion bounds are estimates. Preserve the fitted neutral mass,
 /// first moments and diagonal inertias while transferring paired tissue.
-fn attach_girdles(md: &mut Model, force:f64, load:f64) {
+fn attach_girdles(md: &mut Model, load:f64) {
+    // Retain the reference actor's effective peaks (~295 N / 213 N)
+    // from the initial fit. Vary strength with the upper arm, independently
+    // of the hand size and grip calibration passed to attach(). dim.power
+    // is a moment ratio, so convert back to force in model units.
+    const REFERENCE_SCALE: f64 = 0.6864758033217477;
+    let force = REFERENCE_SCALE * md.dim.power[ARM] * md.dim.len;
     let chest = md.links[CHEST].clone();
     let mut first = mul(chest.c,chest.m);
     let mut inertia = chest.i;
@@ -635,6 +641,36 @@ pub extern "C" fn hand_parent(b: usize) -> i32 {
 #[cfg(all(test, feature = "hands"))]
 mod first_web {
     use super::*;
+
+    #[test]
+    fn girdles_redistribute_neutral_mass_and_do_not_depend_on_grip() {
+        let original = plain();
+        let torso = &original.links[CHEST];
+        let mut weak = plain();
+        let mut strong = plain();
+        finish(&mut weak, 0.3);
+        finish(&mut strong, 1.2);
+        let mut mass = 0.;
+        let mut moment = [0.; 3];
+        let mut inertia = [0.; 3];
+        for b in [CHEST, GIRDLE, GIRDLE + 1] {
+            let link = &weak.links[b];
+            let c = add(sub(link.rest, torso.rest), link.c);
+            mass += link.m;
+            moment = add(moment, mul(c, link.m));
+            let d = sub(c, torso.c);
+            for k in 0..3 {
+                inertia[k] += link.i[k] + link.m * (d[(k+1)%3].powi(2) + d[(k+2)%3].powi(2));
+            }
+        }
+        assert!((mass - torso.m).abs() < 1e-12);
+        assert!(len(sub(moment, mul(torso.c, torso.m))) < 1e-12);
+        assert!(len(sub(inertia, torso.i)) < 1e-12);
+        assert!(weak.tendons[0].peak < strong.tendons[0].peak);
+        for i in 2*TENDONS_PER_HAND..weak.tendons.len() {
+            assert_eq!(weak.tendons[i].peak, strong.tendons[i].peak);
+        }
+    }
 
     #[test]
     fn metacarpals_carry_their_own_knuckles_and_share_tendon_work() {
