@@ -53,6 +53,25 @@ The built studio was inspected in dorsal and palmar views of both hands at rest,
 
 The separate CPU `ana-articulated` suite passed 11 checks and failed one. In the retired Bin trial, the index stayed extended while the other fingers curled in 40 of 100 samples. The limit is fewer than 20. This trial is outside the WebGPU studio. Its assertion remains unchanged.
 
+### Walking with the new wrists · 84debb5b
+
+On the first build the old speed bias drove the level walk into a fall after four loaded steps. Increasing the gain from 0.08 to 0.12 helped on level ground but failed the uneven walk and acceleration test on course 3000021. Removing that extra shift of the pressure target leaves velocity feedback in the balance estimate and foot placement. The level acceleration trial still fell at tick 1211. Increasing the acceleration ramp alone also failed. The level start was using the shoulder gains for reaching and boxing. Both acceleration starts now recruit the same arm swing as walking. Both wait at least 700 ticks and require two loaded landings, followed by double support with at least 10% of body weight on each foot. All corrections go through muscle recruitment. Training stayed off.
+
+Each entry gives loaded steps / forward displacement in metres / outcome. Displacement is measured immediately before the fall or at the end of eight seconds. It can include tipping. The previous build is the single-centre wrist on master. Level acceleration now includes a longer walk before acceleration, which changes the trial.
+
+| 240 Hz trial | c0e7a7b8 | 84debb5b |
+|---|---|---|
+| Walk, level | 9 / 0.284 / no fall | 8 / 0.230 / no fall |
+| Walk, 3000021 | 10 / 0.343 / no fall | 8 / 0.453 / no fall |
+| Accelerate, 3000021 | 10 / 0.409 / no fall | 8 / 0.385 / no fall |
+| Accelerate, 38 | 7 / 0.308 / fell at 6.49 s | 8 / 0.365 / no fall |
+| Accelerate, 9124 | 9 / 0.390 / no fall | 9 / 0.301 / no fall |
+| Accelerate, level | 10 / 0.962 / fell at 7.38 s | 10 / 0.345 / no fall |
+
+The four acceleration requests started at ticks 792–794 after three or four loaded steps. All six locomotion trials reached tick 1920 without triggering a fall. This trades away forward progress in four trials. The uneven walk finished low at 0.82 m pelvis height. In a separate 16-tick batch replay the pelvis drifted to 0.70 m laterally on that course. No trial recorded a qualifying forward landing or an aerial running step. These slow, short steps do not demonstrate sustained balance or running. The deliberately shoved actor fell and remained down. None of the eight other exercise actors fell.
+
+Reproduce with `node scripts/ana-motor-webgpu.mjs` and separate `--parity`, `--mechanics` and `--thumbs` runs. The final walking and parity checks used `84debb5b`. The measurements and hand captures above used `c31f87aa` before the locomotion adjustment. Both builds use the same hand mechanics and WASM.
+
 ## Opponens digiti minimi · 20aac242
 
 Each palm has a dedicated muscle from the estimated hook of the hamate to the ulnar border of the fifth metacarpal. The proximal attachment is fixed to the central palm. The hamate has no separate dynamics yet. The distal attachment sits 74% along the ray with an offset to the ulnar and palmar sides. Estimated fibre length is 26 mm before scaling. The nominal force coefficient of 33 N uses the same strength scaling as the other hand muscles (22.65 N in the default hand table). This represents existing hypothenar tissue and adds no mass to the hand.
