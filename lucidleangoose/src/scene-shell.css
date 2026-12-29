@@ -1253,8 +1253,10 @@ body:has(#ana-actions:not([hidden])) {
   #person-layers .person-quick > button:not([value]) { display: none; }
   @media (max-width: 620px) {
     #ana-actions { align-items: stretch; }
-    #ana-tasks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    /* All seven tasks in one line at 375 px and more ("Pick apples" has two lines of text); a smaller phone slides the row. */
+    #ana-tasks { display: flex; }
     #ana-tasks button, #ana-buttons button { padding-inline: 3px; font-size: 12px; white-space: normal; }
+    #ana-tasks button { flex: 1 0 auto; width: min-content; padding-inline: 5px; }
     #ana-buttons button { flex: auto; }
     #person-layers .person-quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
     #person-layers .person-quick button { min-height: 38px; }
