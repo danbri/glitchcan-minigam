@@ -1,3 +1,4 @@
+import { handMotionWGSL } from './hand-gpu.js'
 // Contact impulses in mass-scaled generalized velocity space. A single
 // deterministic sweep order is shared across bodies and hardware.
 export const contactWGSL = /* wgsl */ `
@@ -177,6 +178,7 @@ fn integrate(@builtin(workgroup_id) group:vec3u){
 }
 // Solve the 6 floating modes as translation and spin about COM. The
 // angular correction is common to the tree. Joint rates are unchanged.
+${handMotionWGSL}
 var<workgroup> correction:Axis;
 @compute @workgroup_size(16)
 fn transport(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) i:u32){
@@ -219,6 +221,7 @@ fn transport(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index)
  workgroupBarrier();
  for(var j=i;j<49;j+=16){weigh(j);}
  storageBarrier();
+ if(i<2){handMotion(i);}
  if(i==0){
    var energy=0.;
    for(var j=0u;j<49;j++){energy+=ledger[rows+24*j+22]+ledger[rows+24*j+23];}

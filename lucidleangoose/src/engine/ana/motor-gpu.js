@@ -1,3 +1,4 @@
+import { reliefBase, reliefCount } from './hand-gpu.js'
 // WebGPU reconstructs the articulated anatomy, then runs feedback and
 // recruitment. Muscle forces, contacts and all integration run in WGSL.
 import { mechanicsWGSL } from './mechanics-gpu.js'
@@ -508,6 +509,17 @@ export async function motorBatch(device, capacity = 16, { audit = false } = {}) 
     if (closed || busy) throw Error('GPU motor batch unavailable')
   }
   return {
+    // A render may run while the next submission is pending. Only the
+    // last committed snapshot is safe to sample. A restart invalidates it.
+    copyHands(w, cmd, buffer) {
+      const state = states.get(w)
+      if (!state || state.fresh || !w.motor_read(0,0)) {
+        cmd.clearBuffer(buffer, 0, 4*reliefCount)
+        return
+      }
+      const start = state.slot*(poseWords+memory) + reliefBase
+      cmd.copyBufferToBuffer(snapshot,4*start,buffer,0,4*reliefCount)
+    },
     release(w) {
       available()
       const state = states.get(w)

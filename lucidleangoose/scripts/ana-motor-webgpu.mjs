@@ -3,7 +3,7 @@ import { chromium } from 'playwright'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 
-const files = ['controller.wasm', 'motor-gpu.js', 'anatomy-gpu.js', 'mechanics-gpu.js', 'contacts-gpu.js', 'walk.json', 'sports.json', 'rise.json', 'sprint.json', 'trail.json', 'hand-table.json']
+const files = ['controller.wasm', 'motor-gpu.js', 'anatomy-gpu.js', 'mechanics-gpu.js', 'contacts-gpu.js', 'hand-gpu.js', 'walk.json', 'sports.json', 'rise.json', 'sprint.json', 'trail.json', 'hand-table.json']
 // Test-only shader variant. Keep the same frame and physical solver,
 // but walk all muscles in index order on a single invocation.
 const mechanics = process.argv.includes('--mechanics')
@@ -27,7 +27,9 @@ try {
     const file = new URL(r.request().url()).pathname.slice(1)
     if (!file) return r.fulfill({ body: '<!doctype html>', contentType: 'text/html' })
     if (parity && file==='serial.js') return r.fulfill({ body:referenceModule(), contentType:'text/javascript' })
-    if (!files.includes(file)) return r.abort()
+    if (mechanics && file==='ana-hand-checks.mjs') return r.fulfill({body:readFileSync(new URL(file,import.meta.url)),contentType:'text/javascript'})
+    if (mechanics && file==='docs/studies/hands/hand-frames.json') return r.fulfill({body:readFileSync(new URL('../'+file,import.meta.url)),contentType:'application/json'})
+    if (!files.includes(file) && !(mechanics && file==='hand-tissue.js')) return r.abort()
     return r.fulfill({ body: readFileSync(new URL('../src/engine/ana/' + file, import.meta.url)),
       contentType: file.endsWith('.js') ? 'text/javascript' : file.endsWith('.wasm') ? 'application/wasm' : 'application/json' })
   })
@@ -114,9 +116,12 @@ try {
         if(!(d<=limit)) throw Error(name+' error '+d+' exceeds '+limit)
         maxima[name]=Math.max(maxima[name]??0,d)
       }
+      const {checkHands,landmarks}=await import('./ana-hand-checks.mjs')
+      const skin=checkHands(device,batch,bound)
       const subject=build(), oracle=build(), h=oracle.w
       for(let step=0;step<16;step++){
         await batch.step([subject])
+        await skin.tick(subject)
         h.gpu_begin()
         new Float32Array(h.memory.buffer,h.gpu_output(),140).set(subject.drives)
         if(h.gpu_commit()) throw Error('Rust reference rejected command')
@@ -133,6 +138,7 @@ try {
       for(const a of [single,grouped]) a.w.ana_push(12,-7)
       for(let i=0;i<32;i++) await batch.step([single])
       for(let i=0;i<4;i++) await batch.step([grouped],8)
+      const lag=await skin.compare(single,grouped)
       const a=pose(single), b=pose(grouped)
       if(a[3]!==32 || !a.every((v,i)=>v===b[i]) || !single.drives.every((v,i)=>v===grouped.drives[i]))
         throw Error('Substeps changed shove timing, physics or recruitment')
@@ -196,7 +202,7 @@ try {
       const lateral=[build(),build()]
       const tilt=lateral.map(()=>({peak:0,drive:0}))
       const angles={}
-      const sample=[]
+      const shapes=[], sample=[]
       for(let t=0;t<480;t+=4){
         moving[0].hand=[0,1,2,3][Math.floor(t/120)]
         if(t===32) lateral.forEach(({w},i)=>w.ana_push(0,i?-12:12))
@@ -223,6 +229,7 @@ try {
             if(!Number.isFinite(excess)) throw Error('Invalid '+region)
             if(!angles[region] || excess>angles[region].excess) angles[region]={excess,mode,t:t+4,j}
           }
+          if(mode==='hands' && t%120===116) shapes.push(landmarks(w))
           if(mode==='hands' && t%120===116) sample.push(joints.map(js=>js.map(j=>Math.round(f[128+j*12]*180/Math.PI))))
         }
       }
@@ -244,7 +251,7 @@ try {
       }
       if(faults.length) throw Error(faults.join(' / '))
       batch.close()
-      return {mechanics:true,maxima,spin,tilt,angles,sample}
+      return {mechanics:true,maxima,spin,tilt,angles,sample,lag,shapes}
     }
     if (parity) {
       const reference=await (await import('./serial.js')).motorBatch(device,12)

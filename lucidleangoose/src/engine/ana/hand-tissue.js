@@ -29,6 +29,7 @@ const MCP = 0,
   THENAR = 44,
   LAG = 45,
   COUNT = 48
+// CPU numerical reference for isolated tests and recorded samples.
 export function handResponse() {
   const values = new Float32Array(2 * COUNT)
   const history = [null, null]
@@ -203,7 +204,7 @@ export function bindHands(a, wrists, stride) {
   // Apply once to the packed rest mesh, before bone skinning in *all*
   // passes including shadows. Leave the rest data unchanged between frames.
   return {
-    ranges,
+    ranges, points, weights,
     apply(base, out, values) {
       for (const [i, j] of ranges) out.set(base.subarray(i * stride, j * stride), i * stride)
       for (const { at, first, end, scale } of points) {

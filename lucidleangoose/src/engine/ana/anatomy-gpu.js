@@ -1,10 +1,11 @@
+import { reliefBase } from './hand-gpu.js'
 // Physical topology and body parameters come from d3/gpu_anatomy.rs.
 // One workgroup per body. Link positions are relative to the pelvis
 // origin in world axes, just like the solver's spatial velocity fields.
 // Keep the packed sections aligned with gpu_anatomy.rs and motor_frame.rs.
 export const jointCount = 72, fibres = 128 + 12*jointCount
 export const hill = fibres + 5*140 + 2*512, terrain = 32 + 2*jointCount + 140
-export const modelWords = 16384, poseWords = 1440, frameWords = hill + 192, ledgerWords = 49*24
+export const modelWords = 16384, poseWords = reliefBase + 128, frameWords = hill + 192, ledgerWords = 49*24
 const linkBase = 192, hingeBase = linkBase + 24*49, routeBase = hingeBase + 12*jointCount
 export const tendonBase = routeBase + 32*72
 if (terrain + 100 > 416 || tendonBase + 48*68 > 7808) throw Error('Overlapping anatomy fields')

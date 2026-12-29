@@ -1,0 +1,161 @@
+// The render surface has no independent mass budget. Derive millimetre
+// offsets from the same tick as the muscles, impulses and palm velocities.
+// 48 channels per side followed by velocity, displacement and rate in SI.
+import table from './hand-table.json' with { type: 'json' }
+
+export const reliefBase = 1440
+export const reliefCount = 96
+export const handMotionWGSL = /* wgsl */ `
+const reliefBase=${reliefBase}u;
+const digitLinks=array<u32,32>(${table.sides.flatMap(s=>s.links.map(([b])=>b+'u')).join(',')});
+const digitJoints=array<u32,46>(${table.sides.flatMap(s=>s.joints.map(([j])=>j+'u')).join(',')});
+
+fn relaxSurface(index:u32,goal:f32,tau:f32,step:f32){
+ let old=p(index);
+ let blend=select(1.-exp(-step/tau),1.,p(3)<=1.);
+ save(index,mix(old,goal,blend));
+}
+fn handEffort(t:u32)->f32{
+ let peak=m(tendonBase+48*t+2);
+ return clamp(report[id*4096+1400+4*(72+t)]/max(peak,.0001),0.,1.);
+}
+fn handMotion(side:u32){
+ let offset=reliefBase+48*side;
+ let signZ=select(1.,-1.,side==1);
+ let step=dt*m(2);
+ let first=34*side;
+ var effort=0.;
+ for(var finger=0u;finger<4;finger++){
+   let j=23*side+3+4*finger;
+   let flex=smoothstep(-8.,82.,degrees(angle(digitJoints[j])));
+   let curl=smoothstep(0.,95.,degrees(angle(digitJoints[j+2])));
+   let t=first+5*finger;
+   let ext=handEffort(t+2);
+   relaxSurface(offset+finger,.55+1.65*flex,.024,step);
+   relaxSurface(offset+4+finger,.22+.85*curl,.021,step);
+   relaxSurface(offset+8+finger,.14+1.05*sqrt(ext),.041,step);
+   effort+=.25*max(ext,max(handEffort(t),handEffort(t+1)));
+ }
+ let thumb=max(max(handEffort(first+21),handEffort(first+22)),
+               max(handEffort(first+23),handEffort(first+24)));
+ relaxSurface(offset+44,1.65*sqrt(thumb),.052,step);
+
+ // Resolve the normal on each participating link separately, including
+ // internal finger-on-finger contact. Ignore shear for pad compression.
+ var pressure:array<vec2f,16>;
+ for(var n=0u;n<work[id].count;n++){
+   let c=contact(n);
+   let force=work[id].lambda[n].x*m(1)/dt;
+   for(var k=0u;k<16;k++){
+     let linkId=digitLinks[16*side+k];
+     if(c.a!=linkId && c.b!=linkId){continue;}
+     let z=signZ*dot(parts[linkId].r[2],c.n)*select(-1.,1.,c.a==linkId);
+     if(z>=.3){pressure[k].x+=force;}
+     if(z<=-.3){pressure[k].y+=force;}
+   }
+ }
+ for(var k=0u;k<16;k++){
+   let pad=pressure[k].x;let back=pressure[k].y;
+   let depth=select(select(1.35,1.85,k%3==2),3.,k==15);
+   relaxSurface(offset+12+k,-depth*pad/(pad+3.5),select(.045,.016,pad>0.),step);
+   relaxSurface(offset+28+k,-.65*back/(back+7.),select(.032,.014,back>0.),step);
+ }
+
+ // Track the actual palm COM in world space, including angular motion.
+ // Use the corrected mass ledger, so grouped submissions and irregular
+ // redraws give the same inertial response. Project to the bind frame once.
+ let palm=digitLinks[16*side+15];
+ let d=rows+24*palm+4;
+ let v=vec3f(ledger[d],ledger[d+1],ledger[d+2]);
+ let h=reliefBase+96+9*side;
+ var disp=vec3f(0.);var rate=vec3f(0.);
+ if(p(3)>1.){
+   let accelPalm=clamp((v-pv(h))/step,vec3f(-45.),vec3f(45.));
+   let omega=67.+43.*effort+18.*thumb;
+   disp=pv(h+3);rate=pv(h+6);
+   rate-=step*(.65*accelPalm+omega*omega*disp+.86*omega*rate);
+   disp+=step*rate;
+ }
+ save3(h,v);save3(h+3,disp);save3(h+6,rate);
+ let mm=1000.*disp*inverseSqrt(1.+dot(disp,disp)/.000009);
+ save3(offset+45,(transpose(parts[palm].r)*mm)*vec3f(1.,1.,signZ));
+}
+`
+
+// Immutable fit data is uploaded only when body dimensions change. Write
+// just XYZ and normal into the existing shared vertex buffer. No per-frame
+// readback, re-skinning on the host, or accumulation on the previous frame.
+export async function handSurface(device, body, copyHands) {
+  const U=GPUBufferUsage
+  const module=device.createShaderModule({label:'Ana · hand surface',code: /* wgsl */ `
+@group(0) @binding(0) var<storage,read> fit:array<f32>;
+@group(0) @binding(1) var<storage,read> basis:array<f32>;
+@group(0) @binding(2) var<storage,read> relief:array<f32>;
+@group(0) @binding(3) var<storage,read_write> mesh:array<f32>;
+@compute @workgroup_size(64)
+fn deform(@builtin(global_invocation_id) id:vec3u){
+ let i=id.x*10;
+ if(i>=arrayLength(&fit)){return;}
+ let at=u32(fit[i]);let end=u32(fit[i+2]);
+ var delta=vec4f(0.);
+ for(var k=u32(fit[i+1]);k<end;k+=5){
+   let weight=vec4f(basis[k+1],basis[k+2],basis[k+3],basis[k+4]);
+   delta+=relief[u32(basis[k])]*weight;
+ }
+ let n=vec3f(fit[i+7],fit[i+8],fit[i+9]);
+ let shift=n*(delta.x*fit[i+3]);
+ let normal=normalize((1.+dot(n,delta.yzw))*n-delta.yzw);
+ for(var j=0u;j<3;j++){
+   mesh[at+j]=fit[i+4+j]+shift[j];
+   mesh[at+3+j]=normal[j];
+ }
+}
+`})
+  const pipeline=await device.createComputePipelineAsync({
+    layout:'auto',compute:{module,entryPoint:'deform'},label:'Ana · hand surface'
+  })
+  const channels=device.createBuffer({label:'Ana · hand relief',size:4*reliefCount,usage:U.STORAGE|U.COPY_DST|U.COPY_SRC})
+  const upload=(label,data)=>{
+    const buffer=device.createBuffer({label,size:data.byteLength,usage:U.STORAGE|U.COPY_DST})
+    device.queue.writeBuffer(buffer,0,data)
+    return buffer
+  }
+  let points, weights, group, count
+  return {
+    bind({points:vertices,weights:basis},base){
+      points?.destroy()
+      weights?.destroy()
+      count=vertices.length
+      if(!count) throw Error('No hand surface vertices')
+      const fit=new Float32Array(count*10)
+      vertices.forEach(({at,first,end,scale},i)=>{
+        fit.set([at,first,end,scale],10*i)
+        fit.set(base.subarray(at,at+6),10*i+4)
+      })
+      points=upload('Ana · hand rest vertices',fit)
+      weights=upload('Ana · hand response gradients',basis)
+      group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),
+        entries:[points,weights,channels,body].map((buffer,binding)=>({binding,resource:{buffer}}))})
+    },
+    update(uniform,handOffset,calm){
+      const cmd=device.createCommandEncoder()
+      copyHands(cmd,channels)
+      for(const side of [0,1]){
+        const base=4*48*side
+        if(calm) cmd.clearBuffer(channels,base+4*45,12)
+        cmd.copyBufferToBuffer(channels,base,uniform,4*(handOffset+12*side),4*12)
+      }
+      const pass=cmd.beginComputePass()
+      pass.setPipeline(pipeline)
+      pass.setBindGroup(0,group)
+      pass.dispatchWorkgroups(Math.ceil(count/64))
+      pass.end()
+      device.queue.submit([cmd.finish()])
+    },
+    close(){
+      points?.destroy()
+      weights?.destroy()
+      channels.destroy()
+    },
+  }
+}
