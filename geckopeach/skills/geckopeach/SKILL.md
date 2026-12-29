@@ -2451,3 +2451,19 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - The rules of the plan (part 4) and of numbers (part 2) are long because the network learned with that plan as an input, and because the old readings were kept. A shorter plan needs a new training.
 - Kept from `src/` for equality, but wrong: the letter rules (words that are not in the dictionary) read a last C as S and a last G as JH, and never use the groups "ch" and "ck". Repair both codes together.
 - Speed: a plain list as input of `layer()` made the page side two times slower than a `Float64Array`; `this.x` inside the loop over all examples made it eight times slower. Measure after a clean-up.
+
+## The new voice live (2026-12-29; record: `research/newlive-20261229/README.md`)
+- **Files.** `new-voice.js` + `new-voice-core.js` + `data/new-voice.{json,bin}` stand on `geckospeach.js` and `geckospeach-core.js` (they import `layer`, `Timer`, `MouthNetwork`, `Tracks`, `VoiceThread`).
+  So a change of those two files can change both voices. After it: `compact-check.mjs` (man 3) and `new-voice-check.mjs` (new voice against Python). Page test: `new-voice-page-check.mjs [folder] [slow]`.
+- **One new `?v=` in all places** after a change: the import and `version` in `new-voice.js`, the import in `new-voice-core.js`, the two addresses in the page, `tag` in `new-voice-render.mjs`. With two different tags the
+  browser loads `geckospeach.js` two times.
+- **New networks:** `tools/make-new-voice-data.py`. The step rounds to 8 bits; the sound changes by -36 dB, nothing against the noise of the voice itself.
+- **Matrix speed in plain JavaScript:** 64-bit numbers, four rows side by side: 1.4 thousand million products per second against 0.7 row by row. Two steps at the same time over the same weights: 2.2, because the weights
+  (10 MB) do not fit in the near memory. 32-bit or 8-bit weights are slower: each one is converted. Taking `[a, b] = [x[i], y[i]]` in the inner loop made it more than 20 times slower: use plain names.
+- **A batch helps only if somebody asks for a batch.** The mouth asked for the picture one step at a time, so the pair loop always ran with one step. `Picture.at()` now goes to the next multiple of four.
+- **First sound:** the picture looks 0.6 s ahead, so the first piece costs as much as 40 later steps. Do not calculate the speed of the page from it as for man 3: then the page makes a much too long reserve (1.4 s on a slow page, now 0.6 s).
+- **The first call of all code is slow** (the browser compiles it): `preload()` speaks "Hello there." without sound after the load.
+- **Pitch: the networks must not see a shifted pitch.** They learned one man at one pitch; at 0.7 the voice lost 5.6 dB. Now only the folds change.
+- **Compare the loudness before a listening test:** the new networks were 5.1 dB louder than man 3 with the same output gain (`LOUDNESS` in `new-voice.js`).
+- **Rules of a teacher path must be copied exactly:** the dips of the pitch in consonants belong to man 3; with them the picture differed at once. The comparison of each input column with Python found it in one run.
+- A test of the first sound must have its listener in place before the press. The first version loaded it after the press, and on a slow page it measured itself.

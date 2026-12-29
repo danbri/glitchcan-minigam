@@ -188,7 +188,7 @@ function readBothWays(net, rows) {
   let now = rows.map((x) => layer(net.first, x).map(Math.tanh))
   for (const [forwards, backwards] of net.layers) {
     const a = readOneWay(forwards, now)
-    const b = readOneWay(backwards, now.toReversed()).reverse()
+    const b = readOneWay(backwards, now.slice().reverse()).reverse()
     const half = a[0].length
     now = now.map((h, i) => h.map((v, k) => v + (k < half ? a[i][k] : b[i][k - half])))
   }
@@ -329,7 +329,7 @@ class Picture {
     const width = net.first.rows
     this.rows ||= [net.first, ...net.layers].map(() => Array.from({ length: RING }, () => new Float64Array(width)))
     const ends = [(i | 3) + 1] // two steps at a time; for each layer the step where it must end
-    for (const { reach } of net.layers.toReversed()) ends.unshift(ends[0] + 2 * reach)
+    for (const { reach } of net.layers.slice().reverse()) ends.unshift(ends[0] + 2 * reach)
     const until = ends.map((end) => Math.min(end, this.steps))
     if (bands[i]) return bands[i]
     for (; done[0] < until[0]; done[0]++) this.rows[0][done[0] % RING].set(layer(net.first, this.inputOf(done[0])))
