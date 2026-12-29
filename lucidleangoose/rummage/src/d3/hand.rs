@@ -121,6 +121,18 @@ pub fn wide(z: usize) -> f64 { if z == 6 || z == 18 { 3.0 } else { 1.0 } }
     pub bow: (usize, f64) }
 /// A ligament between the two end joints of a finger: it pulls when the end joint bends more than `share` x middle joint + `free`.
 #[derive(Clone, Copy, Debug)] pub struct Tie { pub a: usize, pub b: usize, pub share: f64, pub free: f64, pub k: f64 }
+/// Active fraction and magnitude of its derivative with respect to
+/// shortening speed in units of ten fibre lengths per second.
+pub(super) fn force_velocity(v: f64) -> (f64, f64) {
+    let v=v.clamp(-1.,1.);
+    if v >= 0. {
+        let e=1.+4.*v;
+        ((1.-v)/e,5./(e*e))
+    } else {
+        let e=1.-7.56*v;
+        (1.4-0.4*(1.+v)/e,0.4*8.56/(e*e))
+    }
+}
 impl Tendon { /// How far the tendon has moved toward the muscle at these angles (m), and its moment arm at each hinge of `path`.
     pub fn at(&self, q: &[f64; NJ], arms: &mut [(usize, f64); 8]) -> (f64, usize) { let mut e = 0.0; const Q0: f64 = 0.5235987755982988; for (n, (j, r, g)) in self.path.iter().enumerate() { let x = q[*j]; e += r * (x * (1.0 - g * Q0) + 0.5 * g * x * x); arms[n] = (*j, r * (1.0 + g * (x - Q0))); }
         for (a, b, c) in &self.mix { e += c * q[*a] * q[*b]; for m in arms[..self.path.len()].iter_mut() { if m.0 == *a { m.1 += c * q[*b]; } if m.0 == *b { m.1 += c * q[*a]; } } } let (w, c) = self.bow; if c != 0.0 { let x = q[w]; e += c * x * x * x / 3.0; for m in arms[..self.path.len()].iter_mut() { if m.0 == w { m.1 += c * x * x; } } } (e, self.path.len()) } }
@@ -187,7 +199,7 @@ impl Sim {
             for _ in 0..3 { for i in 0..n { let a = &arms[i].0[..arms[i].1]; let c = p.k[i]; let (mut g, mut h) = (0.0, 0.0); for (j, r) in a { let w = md.even[*j]; g += w * c * r * miss[*j]; h += w * c * c * r * r; } const COST: f64 = 0.004; let x = ((g + h * p.ask[i]) / (h + COST)).clamp(0.0, 1.0); let d = x - p.ask[i]; if d != 0.0 { p.ask[i] = x; for (j, r) in a { miss[*j] -= c * r * d; } } } } }
         for (i, t) in md.tendons[..n].iter().enumerate() { let u = (p.drive[i] + p.ask[i]).clamp(0.0, 1.0); let tc = if u > p.act[i] { 0.025 } else { 0.05 } * md.dim.slow / time; if p.tires { p.tired[i] = felt::fatigue(p.tired[i], p.act[i], felt::rates(ARM + 4), DT * time); }
             p.act[i] = (p.act[i] + (u - p.act[i]) * DT / (tc + DT)).min(1.0 - p.tired[i]); let z = (p.len[i] - 1.0) / 0.62; let fl = (1.0 - z * z).max(0.05); let v = (-p.speed[i] / (10.0 * time)).clamp(-1.0, 1.0);
-            let (fv, df) = if v >= 0.0 { let e = 1.0 + 4.0 * v; ((1.0 - v) / e, 5.0 / (e * e)) } else { let e = 1.0 - 7.56 * v; (1.4 - 0.4 * (1.0 + v) / e, 0.4 * 8.56 / (e * e)) };
+            let (fv, df) = force_velocity(v);
             let g = t.peak * self.case.strength * fl * p.act[i]; let (pf, pk) = passive(p.len[i]); let syrup = SYRUP * mass / len * len * time; let lv = p.speed[i] * t.fibre; let pas = t.peak * pf + syrup * lv; let f = g * fv + pas; p.force[i] = f.max(0.0); if f <= 0.0 { continue; } let k = t.peak * pk / t.fibre; // a tendon cannot push
             // f at the end of the step: f + (damping + h k) x stretch speed. Only the part h k v is new now; the rest enters through the matrix.
             let c = g * df / (10.0 * time * t.fibre) + syrup + DT * k; let f = f + DT * k * lv; for (j, r) in &arms[i].0[..arms[i].1] { tau[j + 6] += f * r; } let mut a = arms[i].0; for x in a.iter_mut() { x.0 += 6; } out.push((a, arms[i].1, c)); }

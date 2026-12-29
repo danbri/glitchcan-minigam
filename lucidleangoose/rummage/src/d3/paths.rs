@@ -146,11 +146,7 @@ impl Sim {
 
         let stretch = (l - v[1]) / v[2];
         let x = (-speed / (10. * v[2])).clamp(-1., 1.);
-        let fv = if x >= 0. {
-            (1. - x) / (1. + 4. * x)
-        } else {
-            1.4 - 0.4 * (1. + x) / (1. - 7.56 * x)
-        };
+        let fv = super::hand::force_velocity(x).0;
         row.peak = v[0] * libm::exp(-2. * stretch * stretch) * fv;
 
         if REAL {

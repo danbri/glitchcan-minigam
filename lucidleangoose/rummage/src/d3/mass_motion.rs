@@ -88,8 +88,7 @@ impl Sim {
 // step the inertia and the mapping from those rates to momentum change.
 // Carry P and H through that change instead of carrying old base rates.
 impl Sim {
-    pub(super) fn free_momentum(&self) -> Sf {
-        use super::world::{DT, G};
+    pub(super) fn centroidal_momentum(&self) -> Sf {
         let k = &self.kin;
         let mut p = [0.; 6];
         for i in 0..6 {
@@ -99,6 +98,12 @@ impl Sim {
         }
         let linear = [p[0], p[1], p[2]];
         let h = sub([p[3], p[4], p[5]], cross(sub(k.com, self.x), linear));
+        Sf { f: linear, n: h }
+    }
+    pub(super) fn free_momentum(&self) -> Sf {
+        use super::world::{DT, G};
+        let k = &self.kin;
+        let Sf { f: linear, n: h } = self.centroidal_momentum();
         // world::advance adds this directly to the impulse RHS. ana_push
         // already divides the requested impulse across 24 ticks.
         let shove = self.ext;
@@ -219,10 +224,11 @@ mod tests {
             let frame = s.motor_frame();
             // Excite paths with positive hip flexion leverage on the free leg.
             for i in 0..72 {
-                let j = 1264 + 20 * i;
+                let j = super::super::motor_frame::FIBRES + 5 * i;
+                let edge = frame.input[j + 3] as usize;
                 for a in 0..frame.input[j + 2] as usize {
-                    if frame.input[j + 4 + 2 * a] as usize == RLEG
-                        && frame.input[j + 5 + 2 * a] > 0.02
+                    if frame.input[edge + 2 * a] as usize == RLEG
+                        && frame.input[edge + 1 + 2 * a] > 0.02
                     {
                         drives[i] = 0.38;
                     }
@@ -296,10 +302,11 @@ mod tests {
             let mut drives = [0.; 140];
             let frame = s.motor_frame();
             for (i, drive) in drives.iter_mut().enumerate().take(72) {
-                let j = 1264 + 20 * i;
+                let j = super::super::motor_frame::FIBRES + 5 * i;
+                let edge = frame.input[j + 3] as usize;
                 for a in 0..frame.input[j + 2] as usize {
-                    let axis = frame.input[j + 4 + 2 * a] as usize;
-                    let arm = frame.input[j + 5 + 2 * a];
+                    let axis = frame.input[edge + 2 * a] as usize;
+                    let arm = frame.input[edge + 1 + 2 * a];
                     if axis == RLEG && arm > 0.02 || axis == RLEG + 3 && arm < -0.02 {
                         *drive = 0.28;
                     }

@@ -2,6 +2,17 @@
 use super::*;
 use rummage::d3::motor_frame::*;
 pub(super) type Pending = Frame;
+
+/// A failed GPU submission must not leave any member of a cohort pending.
+#[no_mangle]
+pub extern "C" fn gpu_abort() {
+    app().pending = None;
+}
+
+#[no_mangle]
+pub extern "C" fn gpu_frame_words() -> usize {
+    WORDS
+}
 #[no_mangle]
 pub extern "C" fn gpu_supported() -> bool {
     let a = app();
