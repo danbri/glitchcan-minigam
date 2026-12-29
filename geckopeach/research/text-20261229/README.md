@@ -184,7 +184,7 @@ The workflow `.github/workflows/geckospeach-text.yml` is only on this branch. It
 3. **A whisper with Kokoro's spectrum and no voice has 0.82 dB, better than the ceiling (1.00).** So `level` cannot show that the ceiling is near a good voice.
 4. The clips were not all -20 LUFS: Kokoro was up to 2.7 dB quieter than man 3 (peak limit). All 195 clips are made again from the same sound at one loudness (spread 0.2 dB).
 
-*Wrong words of 202, counted again (Whisper / Parakeet):* Kokoro 1 / 3, hear2 1 / 1, own2 1 / 2: as in section 7. chain2 by rule: 2 / N.
+*Wrong words of 202, counted again (Whisper / Parakeet):* Kokoro 1 / 3, hear2 1 / 1, own2 1 / 2: as in section 7. chain2 by rule: 2 / 1.
 
 *Why not start yet.*
 - The rules of section 3 are not met: breath is not inside 5 dB, and step 0c (the owner puts our engine over man 3) has not happened.
