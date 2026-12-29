@@ -1,15 +1,32 @@
 import { LAYERS } from '../engine/person-layers.js'
 
+export const views = ['Dressed','Skin','Fat','Muscles','Organs','Bones']
+export const initialLayer = search => {
+  const id = new URLSearchParams(search).get('layer')?.toLowerCase()
+  return views.find(name=>name.toLowerCase()===id) ?? 'Dressed'
+}
+export const separatedViews = name => [name==='Skin'?'Skin':'Dressed','Muscles','Bones']
+
 export function layers(name, levels = {}) {
   if (name==='Dressed' && !Object.keys(levels).length) return null
+  return visibility(name,levels)
+}
+
+function visibility(name,levels) {
   const tissue=['bones','joints','sinew','muscles']
   return Object.fromEntries(LAYERS.map(({id, group})=>{
     const on=name==='Dressed' ? ['surface','worn'].includes(group) && id!=='underwear' :
+      name==='Skin' ? group==='surface' :
       name==='Bones' ? ['bones','joints'].includes(id) :
       name==='Organs' ? group==='organs' || ['bones','joints'].includes(id) :
       tissue.includes(id) || (id==='fat' && name==='Fat')
     return [id, {show:{clear:levels[id] ?? +on}}]
   }))
+}
+
+export function presetLevels(name) {
+  const parts=visibility(name,{})
+  return Object.fromEntries(['skin','hair','shirt','trousers','fat','muscles','bones'].map(id=>[id,100*parts[id].show.clear]))
 }
 
 export function cameraView(target,yaw,pitch,range,shift=0) {

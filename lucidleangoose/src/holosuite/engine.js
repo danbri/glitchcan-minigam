@@ -1,7 +1,7 @@
 import { Scene } from 'three'
 import { anaWorld } from '../worlds/ana.js'
 import { site } from './room.js'
-import { layers } from './view.js'
+import { layers, separatedViews } from './view.js'
 
 export async function openStudio(canvas,room,status,fail) {
   if (!navigator.gpu) throw Error('WebGPU is unavailable. Open this page in a WebGPU browser over HTTPS.')
@@ -45,12 +45,12 @@ export async function openStudio(canvas,room,status,fail) {
     if(route.stats.layersError) throw Error(route.stats.layersError)
   }
   const separate = createExploder(device, format)
-  async function render(view, spread, capture) {
+  async function render(view, spread, capture, layer) {
     if (spread) {
       const tick=state.physicsTick
       room.inspect=true
       try {
-        const sets=['Dressed','Muscles','Bones']
+        const sets=separatedViews(layer)
         for (let i=0;i<3;i++) {
           await setLayers(sets[i])
           room.isolate=i>0

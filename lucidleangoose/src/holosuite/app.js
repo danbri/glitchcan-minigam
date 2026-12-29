@@ -1,5 +1,5 @@
 import './suite.css'
-import { cameraView } from './view.js'
+import { cameraView, initialLayer, presetLevels, separatedViews } from './view.js'
 import { openStudio } from './engine.js'
 import { roomState, spawn, clearRoom, capacity } from './room.js'
 import { shell, panel, icon, allMoves, groupOf } from './ui.js'
@@ -7,11 +7,12 @@ import { shell, panel, icon, allMoves, groupOf } from './ui.js'
 const $=q=>document.querySelector(q)
 const suite=$('#suite'), canvas=$('#stage'), room=roomState()
 const narrow=matchMedia('(max-width:730px)')
+const layer=initialLayer(location.search)
 const state={
-  room, tab:'Motion', group:'Study', move:'balance', impulse:24, direction:'front', hand:'0',
+  room, tab:layer==='Dressed'?'Motion':'Anatomy', group:'Study', move:'balance', impulse:24, direction:'front', hand:'0',
   recovery:true, strength:100, boot:'0', limp:false, wear:'studio',
   floor:'0', wind:0, bearing:0, water:0, grid:true, hilly:false, fixed:'0', mass:6,
-  layer:'Dressed', levels:{}, explode:false, mood:'', moods:{}, spread:108,
+  layer, levels:{}, explode:false, mood:'', moods:{}, spread:108,
 }
 let studio, running=false, rate=1, single=0, capture=false, orbit=false, last=0
 let dirty=true, ready=false, active=false, changed=false, noteTimer, stopped=false
@@ -25,9 +26,7 @@ $('#ui').innerHTML=shell()
 suite.classList.toggle('closed',narrow.matches)
 function preset() {
   state.custom=false
-  const flesh=['Fat','Muscles'].includes(state.layer)
-  state.levels={shirt:state.layer==='Dressed'?100:0,trousers:state.layer==='Dressed'?100:0,
-    hair:state.layer==='Dressed'?100:0,fat:state.layer==='Fat'?100:0,muscles:flesh?100:0,bones:state.layer==='Dressed'?0:100}
+  state.levels=presetLevels(state.layer)
 }
 function levels() {
   if(!state.custom)return {}
@@ -38,6 +37,8 @@ function refresh(reset=false) {
   el.innerHTML=panel(state)
   el.scrollTop=reset?0:old
   for(const btn of document.querySelectorAll('nav button')) btn.setAttribute('aria-pressed',String(btn.dataset.val===state.tab && !suite.classList.contains('closed')))
+  mark('surface',state.layer==='Skin')
+  $('#labels span').textContent=separatedViews(state.layer)[0]
   mark('grid',state.grid);mark('orbit',orbit)
   $('#intent').textContent=state.explode?'Layers separated':allMoves[state.move]
   $('#labels').hidden=!state.explode
@@ -111,7 +112,9 @@ function impulse(amount,way) {
   windTick=studio.state.physicsTick+24
   playback(true)
 }
+let comparison='Dressed'
 async function click(action,v) {
+  if(action==='surface')return click('layer',state.layer==='Skin'?comparison:'Skin')
   if (['hand','kick','boot','reroll','defaults','wear'].includes(action)) await layersOff()
   switch(action) {
     case 'play':if(state.explode){await layersOff();playback(true)}else playback(!running);break
@@ -135,8 +138,16 @@ async function click(action,v) {
       resetData();await click('wear','studio');break
     case 'layer':case 'restore':
       await layersOff()
+      if(v==='Skin' && state.layer!=='Skin')comparison=state.layer
       if(v)state.layer=v
-      preset();await studio.setLayers(state.layer);break
+      preset()
+      await studio.setLayers(state.layer)
+      if(v) {
+        const url=new URL(location.href)
+        url.searchParams.set('layer',v.toLowerCase())
+        window.history.replaceState(window.history.state,'',url)
+      }
+      break
     case 'explode':
       if(state.explode)await layersOff()
       else { resume=running;playback(false);state.explode=true;home();if(narrow.matches)suite.classList.add('closed') }
@@ -206,7 +217,7 @@ document.addEventListener('fullscreenchange',()=>button('full').innerHTML=icon(d
 window.addEventListener('keydown',e=>{
   if(e.target.matches('input,select,textarea')||$('#guide').open||e.altKey||e.ctrlKey||e.metaKey)return
   if(e.key===' '&&e.target.matches('button'))return
-  const code={' ':'play','.':'step',f:'home',o:'orbit',r:'restart',g:'grid',p:'push'}[e.key.toLowerCase()]
+  const code={' ':'play','.':'step',f:'home',o:'orbit',r:'restart',g:'grid',p:'push',s:'surface'}[e.key.toLowerCase()]
   if(code){e.preventDefault();action(code)}
 })
 const pointers=new Map()
@@ -310,8 +321,9 @@ async function frame(now) {
     if(orbit)yaw+=dt*.38
     const assembling=state.explode && canvas.dataset.exploded!=='true'
     if(assembling){title('Separating layers');$('#loading').hidden=false}
-    await studio.render(fit(),state.explode?state.spread/100:0,capture?save:null)
+    await studio.render(fit(),state.explode?state.spread/100:0,capture?save:null,state.layer)
     if(assembling)$('#loading').hidden=true
+    canvas.dataset.layer=state.layer
     canvas.dataset.exploded=String(state.explode)
     capture=false
     metrics()
@@ -326,8 +338,12 @@ async function frame(now) {
   if(!stopped)requestAnimationFrame(frame)
 }
 preset();refresh();playback(false)
-openStudio(canvas,room,title,fail).then(result=>{
+openStudio(canvas,room,title,fail).then(async result=>{
   studio=result
+  if(state.layer!=='Dressed') {
+    title('Preparing '+state.layer)
+    await studio.setLayers(state.layer)
+  }
   title('Lighting the room')
   requestAnimationFrame(frame)
 }).catch(fail)

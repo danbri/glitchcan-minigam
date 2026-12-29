@@ -2,6 +2,12 @@
 
 [Open the standalone preview](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/). Use HTTPS or localhost with WebGPU enabled. The startup image comes from the actual room. Wait for the WebGPU indicator and live measurements before judging motion. Software adapters and reduced-motion browsers start paused. Software shader compilation can take several minutes.
 
+## Inspect the surface
+
+[Open Skin directly](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?layer=skin) or select **Anatomy → Skin**. Pause, then use **Skin** beside the camera menu or press **S** to compare the surface with the previous preset. Switching presets resets the compositor sliders. The URL records the preset only.
+
+Skin uses the shared anatomical illustration shading. To compare contours, choose **Muscles** and raise the **Skin** slider. Hair has its own slider. From **Skin**, **Explode layers** places Skin, Muscles and Bones side by side on the same tick.
+
 ## Try a trial
 
 1. Choose **Motion → Study → Chair squat**. Drag to orbit and use the wheel or pinch to zoom. Shift-drag or drag with two fingers to pan. Use the camera menu for a close view. Press F to frame the whole body.
@@ -30,6 +36,7 @@ SHIPPED=1 npm run build:holosuite -- --outDir /tmp/holosuite
 node --test --test-isolation=none tests/{holosuite,ana-places,ana-speed,person-layers,tissue-drive}.test.js
 node scripts/holosuite-props.mjs
 node scripts/holosuite-check.mjs /tmp/holosuite /tmp/holosuite-captures
+node scripts/holosuite-check.mjs /tmp/holosuite /tmp/holosuite-captures --skin
 ```
 
 The browser check uses Playwright Chromium with SwiftShader. Set CHROMIUM to override /usr/bin/chromium. The preview uses holosuite.html as index.html and its relative assets under ana-preview/holosuite/. Keep the main app and existing preview routes independent.

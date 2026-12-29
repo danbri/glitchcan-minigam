@@ -1,3 +1,4 @@
+import { views } from './view.js'
 import { linkCount, jointCount, muscleCount } from '../engine/ana/anatomy-gpu.js'
 import {
   createElement, PersonStanding, Layers3, Box, Wind, SlidersHorizontal,
@@ -63,7 +64,8 @@ export function shell() {
       <div class="views">${btn('menu','PanelLeft','Toggle controls')}
         <label class="lens">${icon('Cuboid')}<select aria-label="Camera" data-key="view">
         <option value="body">Full body</option><option value="face">Face</option><option value="hands">Hands</option><option value="trunk">Torso</option><option value="feet">Feet</option>
-        </select>${icon('ChevronDown')}</label></div>
+        </select>${icon('ChevronDown')}</label>
+        ${btn('surface','Eye','Toggle Skin view (S)','Skin','skin-toggle')}</div>
       <div class="telemetry"><div><b>Ana</b><span id="live">Starting</span></div><strong id="intent">Balance</strong>
       <div id="metrics"><div>Mass <b id="mass">—</b></div><div>Speed <b id="velocity">—</b></div><div>Contacts <b id="touch">—</b></div></div></div>
       <div class="rail">${btn('home','Focus','Frame subject (F)')}${btn('closer','Plus','Zoom in')}${btn('farther','Minus','Zoom out')}${btn('orbit','Orbit','Auto orbit (O)')}${btn('grid','Grid2X2','Floor markings (G)')}</div>
@@ -82,7 +84,7 @@ export function shell() {
     </footer>
     <dialog id="guide"><div class="title">Room controls${btn('close','X','Close')}</div>
      <p>Drag or swipe to orbit. Use the scroll wheel or pinch to zoom. Shift-drag or use two fingers to pan.</p>
-     <p>Space plays or pauses. Press . for one frame, R to restart, F to frame Ana, O to orbit, G for the grid and P to push.</p>
+     <p>Space plays or pauses. Press . for one frame, R to restart, F to frame Ana, O to orbit, S to compare Skin with the previous preset, G for the grid and P to push.</p>
      <p>Ana uses muscle-driven WebGPU mechanics. The graph shows mean activation of 72 body paths. Speed is measured at the centre of mass. Movements are experimental and she can lose her balance.</p>
      <p>Wind applies a chest impulse and sphere drag. Water affects the spheres. The props collide with each other and the floor. They do not yet collide with Ana.</p></dialog>`
 }
@@ -115,8 +117,8 @@ export function panel(s) {
     (s.room.objects.length ? choices('select',Object.fromEntries(s.room.objects.map(o=>[o.id,`${icon('Box')}Sphere 0${o.id+1} <small>${o.fixed?'Fixed':o.kg+' kg'}</small>`])),s.room.selected,'object-list')+
     (s.room.objects[s.room.selected]?.fixed?'':btn('kick','ArrowUpRight','Launch selected sphere','Launch selected','wide'))+
     btn('clear','Trash2','Clear objects','Clear objects','wide'):'')+hint('Spheres collide with the ground and one another. Body contact is still in development.')
-  if(s.tab==='Anatomy') body=section('Whole-body view')+choices('layer',{Dressed:'Dressed',Muscles:'Muscles',Bones:'Bones',Fat:'Fat',Organs:'Organs'},s.layer,'presets')+
-    btn('explode','Layers3','Toggle exploded layers',s.explode?'Reassemble':'Explode layers','primary')+hint(s.explode?'One paused pose, separated in 3D. Drag to orbit the three layers.':'Compare clothing, muscles and skeleton in one frozen pose.')+
+  if(s.tab==='Anatomy') body=section('Whole-body view')+choices('layer',Object.fromEntries(views.map(name=>[name,name])),s.layer,'presets')+
+    btn('explode','Layers3','Toggle exploded layers',s.explode?'Reassemble':'Explode layers','primary')+hint(s.explode?'One paused pose, separated in 3D. Drag to orbit the three layers.':s.layer==='Skin'?'Compare skin, muscles and skeleton in one frozen pose.':'Compare clothing, muscles and skeleton in one frozen pose.')+
     (!s.explode?'<hr>'+section('Compositor')+Object.entries(s.levels).map(([k,v])=>range('layer-'+k,k[0].toUpperCase()+k.slice(1),v,0,100,1,'%')).join('')+btn('restore','RotateCcw','Restore preset','Restore preset','wide'):range('spread','Separation',s.spread,45,140,1,' cm'))
   return `<div class="title">${titles[s.tab]}${btn('menu','X','Hide panel')}</div><div class="body">${body}</div>`
 }

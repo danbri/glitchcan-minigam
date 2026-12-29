@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { capacity, clearRoom, roomState, spawn } from '../src/holosuite/room.js'
-import { cameraView, layers } from '../src/holosuite/view.js'
-import { LAYERS } from '../src/engine/person-layers.js'
+import { cameraView, initialLayer, layers, presetLevels, separatedViews, views } from '../src/holosuite/view.js'
+import { LAYERS, planOf, resolveFigure } from '../src/engine/person-layers.js'
 
 test('the room sends inverse masses and independent world positions to the GPU', () => {
   const room = roomState()
@@ -64,4 +64,45 @@ test('orbit and pan keep the camera orthonormal, including the top view', () => 
     assert.ok(Math.abs(dot(offset,fw)+4.7)<1e-10)
     assert.ok(Math.abs(dot(offset,rt)-.25)<1e-10)
   }
+})
+
+test('Skin is a shareable whole-body view with the shared surface, hair and no wardrobe', () => {
+  assert.equal(initialLayer('?layer=skin'),'Skin')
+  assert.equal(initialLayer('?layer=unknown'),'Dressed')
+  assert.equal(initialLayer(''),'Dressed')
+  assert.deepEqual(separatedViews('Skin'),['Skin','Muscles','Bones'])
+  assert.deepEqual(separatedViews('Dressed'),['Dressed','Muscles','Bones'])
+  const live=Object.fromEntries(LAYERS.map(({id})=>[id,'live']))
+  const parts=layers('Skin')
+  for(const {id,group} of LAYERS)assert.equal(parts[id].show.clear,+(group==='surface'),id)
+  for(const tier of ['desktop','phone']) {
+    const plan=planOf(resolveFigure('ana',parts,{live,tier}),{bones:true,muscles:true})
+    assert.ok(plan.skin.top && plan.skin.legs && plan.skin.feet && plan.closedHands)
+    assert.equal(plan.shade,'skin')
+    assert.equal(plan.inside,false)
+    assert.equal(plan.fat,null)
+    assert.equal(plan.linen,null)
+    for(const skin of [0,.33,1]) {
+      const list=resolveFigure('ana',layers('Skin',{skin}),{live,tier})
+      const p=planOf(list,{bones:true,muscles:true})
+      assert.equal(p.on.skin,skin)
+      assert.equal(p.on.hair,1)
+      assert.equal(p.fat,null)
+    }
+  }
+})
+
+test('slider defaults match every Holosuite preset and can overlay skin on muscle', () => {
+  for(const name of views) {
+    assert.equal(initialLayer('?layer='+name.toLowerCase()),name)
+    const levels=presetLevels(name)
+    assert.equal(levels.skin,['Dressed','Skin'].includes(name)?100:0)
+    assert.equal(levels.hair,levels.skin)
+    const override=Object.fromEntries(Object.entries(levels).map(([id,v])=>[id,v/100]))
+    if(name!=='Dressed')assert.deepEqual(layers(name,override),layers(name))
+  }
+  const mix=layers('Muscles',{skin:.4})
+  assert.equal(mix.skin.show.clear,.4)
+  assert.equal(mix.muscles.show.clear,1)
+  assert.equal(mix.shirt.show.clear,0)
 })

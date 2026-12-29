@@ -138,6 +138,8 @@ dialog p{line-height:1.65;color:#c1d0dd;font-size:13px}
   .sketch{width:31px;height:31px}
   .seg button{min-height:29px}
   .views{gap:4px}
+  .skin-toggle{font-size:12px;gap:5px}
+  .skin-toggle svg{display:none}
   .lens select{font-size:12px;padding:0 27px 0 10px}
   .lens svg:first-child,.camera-tip,.bearing,.trace div,.rail [data-action=grid]{display:none}
   .rail{top:60%;padding:1px;right:9px;gap:0}
@@ -157,5 +159,9 @@ dialog p{line-height:1.65;color:#c1d0dd;font-size:13px}
   #loading{bottom:8px;font-size:11px;width:max-content;max-width:82%}
   #labels{left:0;right:0;bottom:5%;font-size:9px}
   #labels span{padding:4px}
+}
+@media(max-width:365px){
+  .views [data-action=menu]{display:none}
+  .closed .telemetry{width:116px}
 }
 @media(max-height:600px){.telemetry #metrics,.camera-tip,.bearing,.rail button:nth-child(2),.rail button:nth-child(3){display:none}.rail button{min-height:32px}.rail{top:66%}.title{font-size:15px;padding:5px 0}.cards button{height:62px}}
