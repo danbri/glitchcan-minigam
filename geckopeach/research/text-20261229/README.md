@@ -74,6 +74,9 @@ Forecast was 3.0. **On the 15 listening texts: hear-90 as rms 2.51 +-0.10 dB, ma
 - A level near the recording is not a natural voice. The owner must hear `hear1` against Kokoro and man 3.
 - **Clips: `ceiling/clips/<text>-kokoro.mp3`, `-hear1.mp3`, `-man3.mp3`** (and `-hear0.mp3`). This is the ceiling of the road as it is today.
 - Control: with the picture of another sentence the same network is at 17.7 dB (20 sentences for the choice). So it uses the picture.
+- **The breath number is not usable for Kokoro (M).** I moved the exact pulse instants of bdl's recordings by chance: 0.12 ms (median) changes his breath from -17.3 to -10.7 dB, 0.25 ms to -9.3 dB. Kokoro has -10.5 dB with instants that are 0.25 ms from the peaks. So the whole gap can be an error of the instants (`scripts/breath.py`).
+  Another measure without instants (`scripts/hnr.py`: how much 30 ms of sound are like the sound one period before; irregular over regular, 0.1 to 1 kHz / 1 to 3 kHz): Kokoro -10.1 / +7.4 dB, `hear1` -12.8 / +3.9, `chain0` -12.7 / +4.3, man 3 -12.3 / +2.4.
+  **So our voice is really more regular than Kokoro, by about 3 dB, not by 7.** Kokoro also has less sound with a clear period (1,748 frames against about 2,500). A too regular voice can sound like a robot (I). My instants make his periods smooth (1 % free), so the network never hears the true irregularity: a possible cause (I). This does not change the rule of section 3; I report both numbers.
 
 ## 6. First sound from text (M, 07:20 UTC)
 **Network T, local and small in data:** 0.94 million values, only 24 minutes of Kokoro (371 ARCTIC texts), 14 minutes of training, one seed (`scripts/tnet.py`, `nets/t1-24min.npz`, `data/t1-numbers.json`).
