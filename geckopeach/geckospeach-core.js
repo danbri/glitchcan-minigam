@@ -27,7 +27,9 @@ export function nextSample(voice) {
   const open = 1 - voiced + voiced * (0.3 + 0.7 * flow)
   const low = voice.breathLow.run(random() * open) * gain.breathLow
   const high = voice.breathHigh.run(random() * open) * gain.breathHigh
-  const throat = pulse + voice.breathColour.run(low + high) + voice.breathBands.run(random()) * open
+  const under = folds.closing ? 1 - voiced + voiced * folds.closing.beat(0) : open // the breath under 2.5 kHz
+  let throat = pulse + voice.breathColour.run(low + high) + voice.breathBands.run(random()) * under
+  if (folds.closing) throat += voice.breathTop.run(random()) * open
 
   // 3. Hiss: air that rushes through a narrow place, for S, F, T and similar sounds. Noise, without its lowest and its
   // highest part, and a little weaker while the folds are closed. Then its change from sample to sample: a listener hears
@@ -80,6 +82,11 @@ function foldPulse(folds, t) {
 
   const voiced = (i) => Math.min(1, 5 * Math.exp(level[i]))
   folds.voiced = voiced(k) * (1 - part) + voiced(k + 1) * part
+  if (folds.closing) {
+    const corner = folds.closing.at(k, part)
+    folds.flow = (folds.closing.beat(1) - 0.3) / 0.7 // the breath has its own beat
+    return ownPulse(folds.score, k, part) + corner
+  }
   return pulseAt(folds.shape, u) * folds.size + ownPulse(folds.score, k, part)
 }
 
@@ -181,7 +188,8 @@ export class Voice {
   //   slices, returnPhase, humLevel, roomLevel (ln), burst: [size without voice, size with voice] (ln),
   //   filters: { microphone, breath, hiss, room, bands: 5 filters }, pulseShapes: 5 curves of 257 points,
   //   tracks: { name: one value for each 10 ms }, pulses: { times (s), slack, level (ln), weights: 5 for each pulse },
-  //   stops: [{ from, open (s), voiced (0 or 1), depth (dB) }] }
+  //   stops: [{ from, open (s), voiced (0 or 1), depth (dB) }],
+  //   corners: { early, sizes, period, pitch } for repair 2 of the folds, or nothing }
   constructor(fs, score) {
     const { slices, filters, tracks } = score
     this.fs = fs
@@ -199,6 +207,7 @@ export class Voice {
     this.breathHigh = new Filter(passFilter(true, 2000, fs))
     this.breathColour = new LongFilter(filters.breath)
     this.breathBands = new LongFilter(filters.bands[0])
+    this.breathTop = this.folds.closing && new LongFilter(filters.bands[0])
     this.speed500Hz = 1 - Math.exp((-2 * Math.PI * 500) / fs)
     this.peak = new Filter([1, 0, 0, 0, 0])
     this.top1 = new Filter(passFilter(false, 8312.352, fs))
@@ -230,11 +239,20 @@ export class Voice {
     const corner = at('fc') // Hz
     gain.hissCorner = 1 - Math.exp((-2 * Math.PI * Math.min(corner, fs * 0.45)) / fs)
     gain.hissLevel = (1e4 / corner) ** 0.85
+    const { closing } = this.folds
+    if (closing) {
+      const left = closing.hiss(this.mouth.areas, this.folds.voiced || 0)
+      gain.breathHigh *= closing.gains.hf
+      gain.hissInside *= left
+      gain.hissOutside *= left
+    }
     this.peak.set(peakFilter(at('pk'), at('db'), fs))
 
-    const taps = this.breathBands.taps.fill(0)
+    const low = this.breathBands.taps.fill(0)
+    const top = closing ? this.breathTop.taps.fill(0) : low
     filters.bands.forEach((band, k) => {
-      const size = 0.5 * Math.exp(at('n' + k))
+      const taps = k > 2 ? top : low
+      const size = 0.5 * Math.exp(at('n' + k)) * (closing?.gains['n' + k] ?? 1)
       for (let i = 0; i < taps.length; i++) taps[i] += size * band[i]
     })
   }
@@ -429,6 +447,7 @@ class Folds {
     this.score = score
     this.period = 0
     this.shapeOf = -1 // the pulse that this.shape belongs to
+    this.closing = score.corners && new Closing(score) // repair 2
   }
 }
 
@@ -467,6 +486,62 @@ function ownPulse({ pulseShapes, pulses }, k, part) {
   }
   return sum
 }
+
+// Repair 2 of the folds, an option (score.corners): a sharp closing in each period, and breath in time with it.
+// The five curves have 24 harmonics, so over 2 to 3 kHz they do not say that the folds close. A closing is a corner in the
+// pulse: harmonic k has the size 1 / k^2. Here are the harmonics 25 to 200. They take the place of the model of Liljencrants
+// and Fant, which never closes in this voice. Measurements: research/folds-20261229 and research/folds-engine-20261229.
+class Closing {
+  // corners: { early: place of the corner before the closing, part of the period; sizes: how sharp each curve is there;
+  //   period: that of this man at his own pitch, s; pitch: what the listener asks for, 1 = his own }
+  constructor({ corners, pulses }) {
+    Object.assign(this, corners, { pulses, k: -1, now: 0, next: 0, place: 0 })
+    // With a lower pitch the network makes too much breath; the powers take that back. The numbers: levels of a real man.
+    this.gains = { hf: this.pitch ** 1.7, n3: 1.7 * this.pitch ** 0.9, n4: 0.85 }
+  }
+  // At the part f of period k. The size goes in a straight line from closing to closing, as for the five curves.
+  at(k, f) {
+    if (k !== this.k) {
+      this.now = k === this.k + 1 && this.k >= 0 ? this.next : this.size(k)
+      this.next = this.size(k + 1)
+      this.k = k
+    }
+    const u = Math.min(0.9999, f) + this.early
+    this.place = u - Math.floor(u)
+    const i = Math.floor(this.place * 1024)
+    const wave = CORNER[i] + (this.place * 1024 - i) * (CORNER[i + 1] - CORNER[i])
+    return (this.now * (1 - f) + this.next * f) * wave
+  }
+  // A longer period has a sharper corner: so the sound over 2.5 kHz is as strong at each pitch.
+  size(k) {
+    const { times, weights } = this.pulses
+    if (k >= times.length) return 0
+    const period = k + 1 < times.length ? Math.min(0.016, times[k + 1] - times[k]) : 0.008
+    let size = 0
+    for (let j = 0; j < 5; j++) size += weights[5 * k + j] * this.sizes[j]
+    return Math.max(0, size) * (period / this.period) ** 1.5
+  }
+  // The breath now, under (0) or over (1) 2.5 kHz: strongest at the corner.
+  beat(high) {
+    const i = Math.floor(this.place * 12)
+    return BEAT[high][i] + (this.place * 12 - i) * (BEAT[high][i + 1] - BEAT[high][i])
+  }
+  // What is left of the hiss: with voice and an open mouth (cm2) the air is slow and makes none. 0.1 cm2: one half.
+  hiss(areas, voiced) {
+    const narrow = Math.min(...areas.subarray(areas.length >> 1))
+    return 1 - voiced * (1 - 1 / (1 + (narrow / 0.1) ** 4))
+  }
+}
+const CORNER = Float64Array.from({ length: 1025 }, (_, i) => {
+  let s = 0
+  for (let k = 25; k <= 200; k++) s -= (2 * Math.cos((2 * Math.PI * k * i) / 1024)) / (2 * Math.PI * k) ** 2
+  return s
+})
+// Over one period from corner to corner, measured in a man: dB, times 1.6 because the filters make it weaker.
+const BEAT = [
+  [0.6, 0.2, 0.2, 0.1, 0.1, 0, 0, 0.3, 0.1, -0.5, -0.5, -0.2, 0.6].map((dB) => 0.62 * 10 ** ((1.6 * dB) / 20)),
+  [3.9, 2.4, 0.4, -0.6, -2, -3.4, -3.2, -1.2, -1, -2, -1, 1.5, 3.9].map((dB) => 0.62 * 10 ** ((1.6 * dB + 4) / 20)),
+]
 
 // ---- Filters
 

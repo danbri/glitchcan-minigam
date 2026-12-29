@@ -295,7 +295,7 @@ export class ControlVoice {
       if (this.fHigh) this.fHigh.h.fill(0)
       this.bands.forEach((b, k) => {
         const h = this.fHigh && k > 2 ? this.fHigh.h : this.fBands.h
-        const a = 0.5 * Math.exp(this.at('n' + k, t))
+        const a = 0.5 * Math.exp(this.at('n' + k, t)) * (this.repair?.gains['n' + k] ?? 1)
         for (let i = 0; i < b.length; i++) h[i] += a * b[i]
       })
     }
@@ -304,6 +304,7 @@ export class ControlVoice {
     g.lpK = 1 - Math.exp((-2 * Math.PI * Math.min(fc, this.fs * 0.45)) / this.fs)
     if (this.repair) {
       const open = this.repair.hiss(this.areas, this.lv || 0)
+      g.hf *= this.repair.gains.hf
       g.fr *= open
       g.fout *= open
     }
@@ -420,7 +421,7 @@ export class ControlVoice {
       if (fBreath) src += fBreath.run(this.asp.run(this.rng() * gate) * g.asp + this.hf.run(this.rng() * gate) * g.hf)
       else src = v + this.asp.run(this.rng() * gate) * g.asp + this.hf.run(this.rng() * gate) * g.hf
       // The filter comes before the gate: its delay then does not move the noise against the pulses.
-      if (repair) src += (this.fBands.run(this.rng()) * (1 - lv + lv * repair.beat(0, this.phase)) + this.fHigh.run(this.rng()) * gate) * (this.soft ?? 1)
+      if (repair) src += (this.fBands.run(this.rng()) * (1 - lv + lv * repair.beat(0, this.phase)) + this.fHigh.run(this.rng()) * gate) * (px && px.folds > 0 ? this.soft : 1)
       else if (this.gates) src += this.fBands.run(this.rng()) * this.size(0) + this.fHigh.run(this.rng()) * this.size(1)
       else if (this.hiss) {
         const a = this.phase * 12

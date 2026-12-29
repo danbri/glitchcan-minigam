@@ -52,7 +52,7 @@ function samples(name, options, messages, play) {
   return { sound: out, load: ms / ((out.length * 128) / FS) }
 }
 function oldSound(net) {
-  const score = new NetScore(model, net.sentences, net.total, net.gci, FS)
+  const score = new NetScore(model, net.sentences, net.total, net.gci, FS, undefined, net.folds)
   const pieces = []
   for (let q; (q = score.next(50)); ) pieces.push({ type: 'piece', id: 1, q })
   const options = { processorOptions: { voice: { values: man.values } } }
@@ -139,6 +139,7 @@ Yes, you use yellow yarn; cute, few, music, beauty, view, huge, queue.
 42
 #`.split('\n')
 const SETTINGS = [[1.3, 0.8], [1, 1], [0.6, 1.4], [2, 0.6]] // rate and pitch: each text with the first, every fourth with one more
+const REPAIRED = [[1.3, 0.8, 1], [1.3, 0.8, 2], [1, 1, 2], [1, 1.4, 2], [1.3, 0.6, 2], [1, 0.7, 1]] // rate, pitch, repair of the folds (src/folds.js): some texts
 
 const fast = process.argv.includes('--fast')
 const own = process.argv.slice(2).filter((a) => !a.startsWith('--'))
@@ -148,14 +149,15 @@ const said = (phrases) => JSON.stringify(phrases.map((p) =>
 const total = { cases: 0, faults: 0, equal: 0, time: 0, worst: -Infinity, seconds: 0, oldLoad: 0, newLoad: 0 }
 const show = (x) => (x === -Infinity ? 'no difference' : x.toFixed(1) + ' dB')
 let last = ''
-function check(text, rate, pitch) {
+function check(text, rate, pitch, repair = 0) {
   const faults = []
   const phrases = textToPhrases(spoken(text, (w) => wordVariants(w).length > 0))
   if (said(phrases) !== said(readText(text, speaker.dictionary))) faults.push('words differ')
-  const now = speaker.score(text, rate, pitch)
+  const now = speaker.score(text, rate, pitch, repair)
   total.cases++
   if (!phrases.length) return now.segments.length || now.duration || now.steps ? ['not empty'] : faults
   const old = timedSentences(prosody, phrases, man, table, model.reading({ rate, pitch }))
+  old.folds = { repair, pitch }
   const pairs = [[old.duration, now.duration], ...old.gci.map((t, i) => [t, now.closings[i]])]
   if (old.gci.length !== now.closings.length || old.total !== now.steps) faults.push('number of pulses or steps differs')
   if (old.segments.map((s) => s.p).join() !== now.segments.map((s) => s.p).join()) faults.push('sounds differ')
@@ -214,16 +216,17 @@ if (!own.length) {
 }
 
 texts.forEach((text, i) => {
-  for (const [k, [rate, pitch]] of SETTINGS.entries()) {
-    if (k && !own.length && i % 12 !== 4 * k - 1) continue
+  const settings = SETTINGS.filter((_, k) => !k || own.length || i % 12 === 4 * k - 1)
+  settings.push(...REPAIRED.filter((_, k) => own.length || i % 12 === 2 * k))
+  for (const [rate, pitch, repair = 0] of settings) {
     let faults
     try {
-      faults = check(text, rate, pitch)
+      faults = check(text, rate, pitch, repair)
     } catch (e) {
       faults = [e.stack.split('\n').slice(0, 3).join(' ')]
     }
     if (faults.length) total.faults++
-    if (faults.length || own.length) console.log(faults.length ? 'FAULT' : 'ok', JSON.stringify(text.slice(0, 60)), rate, pitch, faults.join('; '), last)
+    if (faults.length || own.length) console.log(faults.length ? 'FAULT' : 'ok', JSON.stringify(text.slice(0, 60)), rate, pitch, repair ? 'repair ' + repair : '', faults.join('; '), last)
   }
 })
 // The page stops to send in the middle of a text, then Stop, then a new text: it must sound.

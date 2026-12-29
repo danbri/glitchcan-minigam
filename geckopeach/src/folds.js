@@ -34,8 +34,12 @@ const LEVEL = [0, 4] // dB
 const OPEN = 0.1 // cm^2: at this width of the narrowest place half of the hiss of a voiced sound is left
 
 export class FoldRepair {
-  // corners: { early, sizes, period: s, of this speaker at his own pitch }
+  // corners: { early, sizes, period: s, of this speaker at his own pitch; pitch: what the reader asks for, 1 = his own }
   constructor(pulses, corners) {
+    // For a lower voice the network makes more breath than it learned to make (hf and n3, +3.7 and +1.9 dB at pitch 0.8). These powers take it back;
+    // the numbers before them put each band at the level of the man.
+    const { pitch } = corners
+    this.gains = { hf: pitch ** 1.7, n3: 1.7 * pitch ** 0.9, n4: 0.85 }
     Object.assign(this, { pulses, corners, k: -1, now: 0, next: 0 })
     this.breath = BREATH.map((v, b) => Float64Array.from({ length: 13 }, (_, i) => 0.62 * 10 ** ((SIZE * v[i % 12] + LEVEL[b]) / 20)))
   }
@@ -55,16 +59,18 @@ export class FoldRepair {
       this.next = this.sizeOf(k + 1)
       this.k = k
     }
-    const u = f + this.corners.early
+    const u = Math.min(0.9999, f) + this.corners.early
     const p = (u - Math.floor(u)) * POINTS
     const i = p | 0
     return (this.now * (1 - f) + this.next * f) * (CORNER[i] + (p - i) * (CORNER[i + 1] - CORNER[i]))
   }
-  // Size of the breath in band b (0 under, 1 over 2.5 kHz) at the part f of the period.
+  // Size of the breath in band b (0 under, 1 over 2.5 kHz) at the part f of the period: strongest at the corner.
   beat(b, f) {
     const g = this.breath[b]
-    const i = (f * 12) | 0
-    return g[i] + (f * 12 - i) * (g[i + 1] - g[i])
+    const u = f + this.corners.early
+    const p = (u - Math.floor(u)) * 12
+    const i = p | 0
+    return g[i] + (p - i) * (g[i + 1] - g[i])
   }
   // What is left of the hiss: with voice and an open mouth the air is slow and makes none. areas: cm^2, throat to lips.
   hiss(areas, voiced) {

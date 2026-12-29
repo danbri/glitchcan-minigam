@@ -71,7 +71,7 @@ export class NetModel {
   // For repair 2 of the vocal folds (folds.js). 134 Hz x exp(mid / 4): the usual pitch when the reader asks for 1.
   corners(fs) {
     const { shapes } = this.parts(fs)
-    return shapes && (this.cornersMade ||= { ...cornersOf(shapes), period: Math.exp(-0.25 * (this.head.mid || 0)) / 134 })
+    return (this.cornersMade ||= { ...cornersOf(shapes), period: Math.exp(-0.25 * (this.head.mid || 0)) / 134 })
   }
   // Raw output -> value of the track (logA has no range). From 22: ln gains of five noise bands, then two shape modes (cm).
   value(j, raw) {
@@ -403,7 +403,7 @@ export class NetScore {
     this.names = this.at.map((j) => model.head.outputs[j])
     this.pulseWeights = v.pulse ? v.pulse.weights : null
     this.parts = model.parts(fs)
-    if (repair > 1) this.parts.corners = model.corners(fs)
+    if (repair > 1 && this.parts.shapes) this.parts.corners = { ...model.corners(fs), pitch }
     this.prev = null // raw values of the step before
   }
   // The control object with empty tracks; pieces go in with fill().
