@@ -10,7 +10,7 @@ The movement studio is a reduced experimental musculoskeletal model. Its 54 movi
 
 | Region | What the solver represents | What still limits realism |
 |---|---|---|
-| Hand and wrist, each side | 15 digit segments, a central palm, two mobile metacarpals, 22 digit and palm axes, two wrist axes, forearm rotation, 34 pulling tendons | No separate carpal rows. Each mobile metacarpal has one oblique hinge. Estimated thumb saddle, finger roll, passive stiffness and contact pads. Grouped intrinsic muscles. |
+| Hand and wrist, each side | 15 digit segments, a central palm, two mobile metacarpals, 22 digit and palm axes, two wrist axes, forearm rotation, 35 muscle–tendon units | No separate carpal rows. Each mobile metacarpal has one oblique hinge. Estimated thumb saddle, finger roll, passive stiffness and contact pads. Grouped intrinsic muscles. |
 | Shoulder and elbow | Three shoulder axes and an elbow hinge, muscle attachments and coupled limits | Shoulder origin fixed to trunk. No independent scapular glide. The elbow is still a hinge. The two forearm groups share an origin and approximate the longitudinal rotation axis. |
 | Head and trunk | Three axes each at neck and trunk with muscle recruitment and coupled stops | Each region rotates at a single pivot. No vertebra-by-vertebra load distribution. |
 | Lower limb | Three hip axes, one knee hinge, two ankle axes and measured ground impulses | No independent toe roll or compliant arch. Limited evidence for human-like weight transfer. |
@@ -19,6 +19,48 @@ The movement studio is a reduced experimental musculoskeletal model. Its 54 movi
 In the bilateral WebGPU check the maximum disagreement between the sampled digit SDF endpoints and the corresponding link landmarks was 0.267 mm, over 12 poses. This measures internal registration. It says nothing about the correct thumb angle in a person. In the Open hold of `ccf04aac` the distal thumb endpoint sat about 62 mm out of the palm plane on both sides. The release measurements below supersede that result. No measured human trajectory has established the correct value for Ana.
 
 See [hand data and assumptions](hands.md), [joint topology](../../rummage/src/d3/body.rs), [bilateral model](../../rummage/src/d3/hand.rs) and [registration test](../../scripts/ana-hand-registration.mjs).
+
+## Opponens digiti minimi · 20aac242
+
+Each palm has a dedicated muscle from the estimated hook of the hamate to the ulnar border of the fifth metacarpal. The proximal attachment is fixed to the central palm. The hamate has no separate dynamics yet. The distal attachment sits 74% along the ray with an offset to the ulnar and palmar sides. Estimated fibre length is 26 mm before scaling. The nominal force coefficient of 33 N uses the same strength scaling as the other hand muscles (22.65 N in the default hand table). This represents existing hypothenar tissue and adds no mass to the hand.
+
+The two fitted attachments and the signed hinge axis give three coefficients per body and side. For angle q, squared separation is A + B cos(q) + C sin(q). Shortening is rest length minus current separation. The moment arm is the derivative of that shortening, so the controller and mechanical solve use the same angle-dependent leverage. Rust checks the independent world-space endpoints, length and finite-difference derivative at four angles on both hands of all 12 body presets. The production WGSL computes the length, leverage, recruitment, tension and mechanical response. The viewer receives the two endpoint positions with force and activation. The command history is stored separately from the 142 muscle outputs.
+
+A passive restraint between metacarpals IV and V permits 3° of relative play in either direction. Beyond that range the estimated stiffness is 0.55 Nm/rad at reference scale. Common rotation stores no energy. The restraint approximates distributed intermetacarpal tissue and has no active drive. It reduced isolated little-ray travel and increased ring-ray travel in the same 12-pose check.
+
+| Peak cupping across hands, shadowboxing and dance | Right IV | Right V | Left IV | Left V |
+|---|---:|---:|---:|---:|
+| 5cf5850a | 1.20° | 3.38° | 0.53° | 2.38° |
+| Direct muscle alone added | 1.29° | 9.44° | 0.78° | 8.80° |
+| Direct muscle and passive restraint | 2.46° | 8.10° | 1.34° | 7.15° |
+
+In `node scripts/ana-motor-webgpu.mjs --thumbs`, 12 bodies held each command for 120 ticks. Means across 24 hands in Chromium SwiftShader follow.
+
+| End of hold | Fist | Open | Fist again |
+|---|---:|---:|---:|
+| CMC V flexion | 6.33° | 1.19° | 6.51° |
+| CMC IV flexion | 0.35° | −0.68° | 0.52° |
+| Muscle tension | 9.45 N | 3.87 N | 9.50 N |
+| Attachment separation | 48.91 mm | 50.02 mm | 48.87 mm |
+
+The new muscle path in every hand shortened by at least 0.77 mm in each fist relative to opening. Two additional identical actors with muscles disabled received opposite gestures and returned identical hand samples. Opening and closing in air do not establish load-bearing grip. The ring metacarpal still moves very little. Validation against measured human motions and direct carpal articulation are outstanding.
+
+### Whole-body checks for 20aac242c
+
+On Chromium SwiftShader, serial and batched WebGPU recruitment agreed on all 408,960 commands (142 outputs × 12 bodies × 240 ticks). This tests implementation agreement. It does not validate the estimated forces against human data.
+
+The 15-body trial ran for eight simulated seconds at 240 Hz. The six locomotion actors are compared below with the preceding build, 5cf5850a. Distance is maximum forward displacement before a fall and can include tipping. A dash means the actor stayed upright until the trial ended.
+
+| Task | Loaded steps, previous → current | Displacement in metres, previous → current | First fall tick, previous → current |
+|---|---:|---:|---:|
+| Walk on flat ground | 7 → 9 | 0.466 → 0.284 | 1883 → — |
+| Walk on terrain 3000021 | 8 → 10 | 0.196 → 0.343 | — → — |
+| Accelerate on 3000021 | 10 → 10 | 0.428 → 0.409 | 1886 → — |
+| Accelerate on 38 | 8 → 7 | 0.285 → 0.308 | 1705 → 1557 |
+| Accelerate on 9124 | 9 → 9 | 0.328 → 0.390 | 1777 → — |
+| Run from standing | 6 → 10 | 0.292 → 0.962 | 1133 → 1772 |
+
+Four locomotion actors finished upright. None registered two aerial steps. The actor on terrain 38 fell earlier, and the deliberately shoved actor also fell. These single trials show sensitivity to the whole-body dynamics. They do not establish reliable walking, running or recovery.
 
 ## Cupping the palm
 
@@ -31,11 +73,11 @@ The ring and little finger bases used to swing with a single rigid palm. Each no
 | Return stiffness at reference scale | 0.65 Nm/rad | 0.40 Nm/rad |
 | FDP / FDS / EDC moment arms | 3 / 4 / −3 mm | 4.5 / 5.5 / −4 mm |
 
-These are engineering estimates. There is no independent opponens digiti minimi yet. The controller requests cupping from measured knuckle flexion. Recruitment shares the long flexors and extensor with the fingers. The same tendon excursion determines leverage and shortening speed. An unmet request produces no extra torque. The Rust derivative test perturbs each CMC separately, checks the mirrored knuckle displacement and confirms that the middle finger stays still relative to the palm.
+These are engineering estimates. The initial 5cf5850a build used only the shared finger tendons. The current model adds the intrinsic muscle below. The controller requests cupping from measured knuckle flexion. Recruitment shares the long flexors and extensor with the fingers. The same tendon excursion determines leverage and shortening speed. An unmet request produces no extra torque. The Rust derivative test perturbs each CMC separately, checks the mirrored knuckle displacement and confirms that the middle finger stays still relative to the palm.
 
 The first 49 drawing frames retain their indices. Additional frames and angles are in the extended hand sample from `append_hands`. The joint inspector, replay and knuckle skin follow both moving bones. The outer SDF pad follows the fifth metacarpal. Overlying mesh weights blend towards that pad. The central palm surface and the shared pressure channel are still approximations. The standalone historical bench uses an older snapshot format.
 
-On Chromium SwiftShader the hands, shadowboxing and dance checks sampled twelve poses. Peak observed cupping was 1.20° and 3.38° on the right and 0.53° and 2.38° on the left (ring then little). Neither side exceeded the CMC stops. The fifth knuckle and outer SDF pad differed from their physical references by at most 0.135 mm. The limited cupping under active load remains a fidelity issue. The open palm is smooth and the thumb base can show a ridge in a fist. Registration alone cannot establish a natural grip.
+In 5cf5850a on Chromium SwiftShader the hands, shadowboxing and dance checks sampled twelve poses. Peak observed cupping was 1.20° and 3.38° on the right and 0.53° and 2.38° on the left (ring then little). Neither side exceeded the CMC stops. The fifth knuckle and outer SDF pad differed from their physical references by at most 0.135 mm. The limited cupping under active load remains a fidelity issue. The open palm is smooth and the thumb base can show a ridge in a fist. Registration alone cannot establish a natural grip.
 
 The serial and batched WebGPU recruitment passes agreed on 403,200 commands across 12 independently parameterised bodies for 240 ticks. The comparison includes all four metacarpals in the presentation and mass reports. Geometry and muscle parameters remain estimates. This run used software WebGPU and gives no mobile hardware timing.
 
@@ -133,7 +175,7 @@ The live actor in `src/engine/ana/actor.js` keeps a single solver and GPU memory
 
 Each tick has eight WebGPU dispatches in one compute pass. The first reconstructs anatomy. The second controls one actor per workgroup. One lane computes the movement request and six of the eight lanes solve the bounded recruitment problem across 76 axes. Every path crossing a joint belongs to the same lane as every other path crossing it, including multi-joint tendons. This preserves sequential updates to each joint residual through six sweeps. The frame builder rejects paths crossing lane boundaries. Merge the affected chains before introducing such a path.
 
-The anatomy pass generates the 2,956-float observation inside WebGPU. It contains measured motion, force capacity and a sparse list of moment arms. The capacity of a moving hand tendon now accounts for signed excursion speed using the same force–velocity curve as the physical solver. The controller writes 144 floats, including 140 excitations in [0,1], three status fields and a tick identifier. Only the excitations can actuate the body.
+The anatomy pass generates the 2,966-float observation inside WebGPU. It contains measured motion, force capacity and a sparse list of moment arms. The capacity of a moving hand tendon now accounts for signed excursion speed using the same force–velocity curve as the physical solver. The controller writes 146 floats, including 142 excitations in [0,1], three status fields and a tick identifier. Only the excitations can actuate the body.
 
 The remaining six passes integrate the physical body at 240 steps per second of body time.
 
@@ -144,17 +186,17 @@ The remaining six passes integrate the physical body at 240 steps per second of 
 5. `integrate` resolves unilateral normal impulses and two tangential components with Coulomb friction, advances the joint coordinates, translates the pelvis and integrates the root quaternion.
 6. `transport` rebuilds inertia at the new configuration and solves for floating-base rates that carry the integrated linear and angular momentum. It publishes corrected velocities, kinetic energy and a display sample.
 
-The 72 routes use the shared SDF attachment definitions. The other 68 use the bilateral hand and forearm tendon model. The older 12 overlapping hand routes are excluded. The elbow paths use the ulna frame for flexion. Both biceps heads also wind around the radius and contribute to supination. Some muscles are grouped and the spine, shoulder girdle and feet are simplified. Facial expression, hair and breathing remain presentation systems. The actor is not a validated anatomical model.
+The 72 routes use the shared SDF attachment definitions. The other 70 use the bilateral hand and forearm tendon model. The older 12 overlapping hand routes are excluded. The elbow paths use the ulna frame for flexion. Both biceps heads also wind around the radius and contribute to supination. Some muscles are grouped and the spine, shoulder girdle and feet are simplified. Facial expression, hair and breathing remain presentation systems. The actor is not a validated anatomical model.
 
 ## GPU anatomy and data ownership
 
 `rummage/src/d3/gpu_anatomy.rs` packs 17,680 model floats on creation or restart. This includes the actual fitted masses, principal inertias, joint frames, coupling rules, muscle table and hand tendons for that individual. No second skeleton is fitted in JavaScript. A batch can mix people, equipment and terrain. Each dispatch slot indexes the persistent model by actor identity. The transient pose, observation and mass rows follow dispatch order.
 
-The CPU constructs the initial standing body and uploads a 424-float seed once per start. Thereafter the GPU carries a 1,592-float physical state including warm contacts, plus 116 controller memory words per actor. The host supplies intent, strength, the terrain profile and external disturbances. Work slots are separate from committed snapshots. Reordering, skipping and retiring actors do not transfer their state. Call `batch.release(runtime)` when retiring a body. Actors in one dispatch have independent physical worlds. There are no inter-actor contacts.
+The CPU constructs the initial standing body and uploads a 426-float seed once per start. Thereafter the GPU carries a 1,594-float physical state including warm contacts, plus 116 controller memory words per actor. The host supplies intent, strength, the terrain profile and external disturbances. Work slots are separate from committed snapshots. Reordering, skipping and retiring actors do not transfer their state. Call `batch.release(runtime)` when retiring a body. Actors in one dispatch have independent physical worlds. There are no inter-actor contacts.
 
-The studio groups up to eight ticks per GPU submission. A scheduled impact splits the interval at the exact tick. The initial CPU transfer maps a 2,592-word presentation report, 1,296 mass-ledger values and 144 motor words per actor per submission. At that size the download drops from 22,144 to 16,128 bytes (27.2%). The GPU retains all 126 contact slots and their warm starts. The presentation copy skips zero-impulse candidates and starts with space for 32 rows. If necessary, another copy fetches the remaining rows from the same frame before committing. The batch remembers the peak number of active contacts, rounding capacity up in groups of eight to avoid repeated extra reads. At 48 rows each transfer is 17,152 bytes, 22.5% below the full download. The buffer reserves the full capacity on creation. The solver never reruns a tick to fill a report. `batch.transfers` counts normal display bytes and overflow reads, excluding optional audit buffers. Set `contactRows: 126` to inspect all contact candidates. The entire cohort must validate before GPU copy commands commit any body or recurrent state. This still incurs a synchronization cost. A slow GPU can run below wall time. Rust/WASM unpacks that display mirror and supplies geometry to the shared renderer. The next simulation step never reads back the mirror's mechanical state. `gpu_begin` and `gpu_commit` remain offline numerical references.
+The studio groups up to eight ticks per GPU submission. A scheduled impact splits the interval at the exact tick. The initial CPU transfer maps a 2,592-word presentation report, 1,296 mass-ledger values and 146 motor words per actor per submission. At that size the download drops from 22,152 to 16,136 bytes (27.2%). The GPU retains all 126 contact slots and their warm starts. The presentation copy skips zero-impulse candidates and starts with space for 32 rows. If necessary, another copy fetches the remaining rows from the same frame before committing. The batch remembers the peak number of active contacts, rounding capacity up in groups of eight to avoid repeated extra reads. At 48 rows each transfer is 17,160 bytes, 22.5% below the full download. The buffer reserves the full capacity on creation. The solver never reruns a tick to fill a report. `batch.transfers` counts normal display bytes and overflow reads, excluding optional audit buffers. Set `contactRows: 126` to inspect all contact candidates. The entire cohort must validate before GPU copy commands commit any body or recurrent state. This still incurs a synchronization cost. A slow GPU can run below wall time. Rust/WASM unpacks that display mirror and supplies geometry to the shared renderer. The next simulation step never reads back the mirror's mechanical state. `gpu_begin` and `gpu_commit` remain offline numerical references.
 
-`src/engine/ana/anatomy-gpu.js` evaluates the 54-link tree by depth. The fixed tilt of a child precedes its signed joint rotations. The shader computes the 76 spatial joint axes, coupled limits, subtree gravity moments, world and pelvis-relative velocities at each mass centre, total COM velocity and angular momentum. It then evaluates the shared 72 SDF routes including guides and wraps, and both hands' 68 tendons including cross terms and wrist bowing. The controller consumes that result in the next dispatch. No pose, joint torque or target velocity is written back to the physical solver.
+`src/engine/ana/anatomy-gpu.js` evaluates the 54-link tree by depth. The fixed tilt of a child precedes its signed joint rotations. The shader computes the 76 spatial joint axes, coupled limits, subtree gravity moments, world and pelvis-relative velocities at each mass centre, total COM velocity and angular momentum. It then evaluates the shared 72 SDF routes including guides and wraps, and both hands' 70 tendons including cross terms and wrist bowing. The controller consumes that result in the next dispatch. No pose, joint torque or target velocity is written back to the physical solver.
 
 The WGSL trigonometric functions on SwiftShader gave a neutral ankle axis of 0.999484 after three rotations that should cancel. The joint rotation code now reduces the angle to ±π/4 before evaluating sine and cosine. The heading calculation treats signed zero explicitly. These tests concern numerical agreement with the existing model. Clinical accuracy and hardware-specific performance need separate verification.
 
@@ -196,7 +238,7 @@ All three hill acceleration trials stayed up longer than the earlier 1036, 1050 
 
 The contact solver accumulates the centre of normal force on each foot from ground impulses. It includes the sole corners and foot capsules, excluding contact with another body part. On a slope with different normals, this weighted centroid approximates the centre of pressure. The velocity is the current velocity of the foot at the previous pressure point. It includes rotation about the ankle. It does not measure how fast pressure moves from heel to toe.
 
-Each centre uses three previously unused pose words, starting at 1562. In the 2,956-word GPU observation, 92–97 hold the right centre and point velocity, and 98–103 hold the left. Positions and velocities use the solver's body units in world axes. Normal loads at 35 and 55 determine whether the observations are valid. Unloaded feet and the first observation have zero values. The shader computes them on every tick, even inside a multi-tick submission. They add no CPU readback.
+Each centre uses three previously unused pose words, starting at 1564. In the 2,966-word GPU observation, 92–97 hold the right centre and point velocity, and 98–103 hold the left. Positions and velocities use the solver's body units in world axes. Normal loads at 35 and 55 determine whether the observations are valid. Unloaded feet and the first observation have zero values. The shader computes them on every tick, even inside a multi-tick submission. They add no CPU readback.
 
 The earlier forward catch could lift the loaded foot based solely on which side of the midline the body occupied. On a predominantly forward or backward loss of support the controller now selects the lighter foot. A sideways escape still selects the falling side. When at least a quarter of body weight rests on the stance foot, the controller predicts the capture point 240 ms ahead around the measured pressure centre, using the inverted pendulum approximation. Confidence fades between horizontal point speeds of 0.08 and 0.30 in body units per second. The prediction only changes the swing muscle request. These settings are estimates.
 
