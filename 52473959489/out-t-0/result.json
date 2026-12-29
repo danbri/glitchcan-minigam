@@ -1,0 +1,19 @@
+{
+ "step": 13417,
+ "measures": {
+  "held_error_dB": 3.089,
+  "held_not_explained": 0.0631,
+  "held_movement": 0.933,
+  "held_spread": 0.977,
+  "dev_error_dB": 3.284,
+  "dev_not_explained": 0.0719,
+  "dev_movement": 0.919,
+  "dev_spread": 0.97,
+  "train_error_dB": 2.982,
+  "train_not_explained": 0.0595,
+  "train_movement": 0.928,
+  "train_spread": 0.977
+ },
+ "stopped": "one run",
+ "notes": "{\"inputs\": 25, \"width\": 192, \"seed\": 0, \"move\": 0.0, \"hours_of_speech\": 14.157, \"sentences\": 11271}"
+}

@@ -1,0 +1,265 @@
+{
+ "about": {
+  "inputs": 25,
+  "width": 192,
+  "seed": 0,
+  "move": 0.25,
+  "hours_of_speech": 14.157,
+  "sentences": 11271
+ },
+ "last": {
+  "step": 18142,
+  "s": 2104,
+  "loss": 0.2085,
+  "held": {
+   "error_dB": 3.222,
+   "not_explained": 0.0686,
+   "movement": 0.979,
+   "spread": 0.988
+  },
+  "dev": {
+   "error_dB": 3.427,
+   "not_explained": 0.0784,
+   "movement": 0.973,
+   "spread": 0.985
+  },
+  "train": {
+   "error_dB": 3.115,
+   "not_explained": 0.0649,
+   "movement": 0.975,
+   "spread": 0.988
+  }
+ },
+ "hist": [
+  {
+   "step": 2000,
+   "s": 260,
+   "loss": 0.2737,
+   "held": {
+    "error_dB": 3.787,
+    "not_explained": 0.0948,
+    "movement": 0.96,
+    "spread": 0.976
+   },
+   "dev": {
+    "error_dB": 3.963,
+    "not_explained": 0.1048,
+    "movement": 0.949,
+    "spread": 0.968
+   },
+   "train": {
+    "error_dB": 3.795,
+    "not_explained": 0.0963,
+    "movement": 0.955,
+    "spread": 0.977
+   }
+  },
+  {
+   "step": 4000,
+   "s": 486,
+   "loss": 0.2507,
+   "held": {
+    "error_dB": 3.515,
+    "not_explained": 0.0817,
+    "movement": 0.968,
+    "spread": 0.979
+   },
+   "dev": {
+    "error_dB": 3.685,
+    "not_explained": 0.0906,
+    "movement": 0.958,
+    "spread": 0.972
+   },
+   "train": {
+    "error_dB": 3.503,
+    "not_explained": 0.0821,
+    "movement": 0.964,
+    "spread": 0.98
+   }
+  },
+  {
+   "step": 6000,
+   "s": 717,
+   "loss": 0.2397,
+   "held": {
+    "error_dB": 3.406,
+    "not_explained": 0.0767,
+    "movement": 0.971,
+    "spread": 0.981
+   },
+   "dev": {
+    "error_dB": 3.597,
+    "not_explained": 0.0864,
+    "movement": 0.962,
+    "spread": 0.975
+   },
+   "train": {
+    "error_dB": 3.369,
+    "not_explained": 0.0759,
+    "movement": 0.968,
+    "spread": 0.982
+   }
+  },
+  {
+   "step": 8000,
+   "s": 947,
+   "loss": 0.2309,
+   "held": {
+    "error_dB": 3.34,
+    "not_explained": 0.0737,
+    "movement": 0.973,
+    "spread": 0.982
+   },
+   "dev": {
+    "error_dB": 3.53,
+    "not_explained": 0.0832,
+    "movement": 0.964,
+    "spread": 0.977
+   },
+   "train": {
+    "error_dB": 3.272,
+    "not_explained": 0.0716,
+    "movement": 0.97,
+    "spread": 0.983
+   }
+  },
+  {
+   "step": 10000,
+   "s": 1176,
+   "loss": 0.2232,
+   "held": {
+    "error_dB": 3.295,
+    "not_explained": 0.0717,
+    "movement": 0.975,
+    "spread": 0.984
+   },
+   "dev": {
+    "error_dB": 3.497,
+    "not_explained": 0.0816,
+    "movement": 0.966,
+    "spread": 0.979
+   },
+   "train": {
+    "error_dB": 3.214,
+    "not_explained": 0.0691,
+    "movement": 0.972,
+    "spread": 0.984
+   }
+  },
+  {
+   "step": 12000,
+   "s": 1401,
+   "loss": 0.218,
+   "held": {
+    "error_dB": 3.262,
+    "not_explained": 0.0703,
+    "movement": 0.977,
+    "spread": 0.986
+   },
+   "dev": {
+    "error_dB": 3.462,
+    "not_explained": 0.08,
+    "movement": 0.97,
+    "spread": 0.982
+   },
+   "train": {
+    "error_dB": 3.175,
+    "not_explained": 0.0674,
+    "movement": 0.974,
+    "spread": 0.986
+   }
+  },
+  {
+   "step": 14000,
+   "s": 1629,
+   "loss": 0.2111,
+   "held": {
+    "error_dB": 3.243,
+    "not_explained": 0.0695,
+    "movement": 0.978,
+    "spread": 0.987
+   },
+   "dev": {
+    "error_dB": 3.447,
+    "not_explained": 0.0793,
+    "movement": 0.971,
+    "spread": 0.983
+   },
+   "train": {
+    "error_dB": 3.14,
+    "not_explained": 0.0659,
+    "movement": 0.974,
+    "spread": 0.987
+   }
+  },
+  {
+   "step": 16000,
+   "s": 1856,
+   "loss": 0.2091,
+   "held": {
+    "error_dB": 3.227,
+    "not_explained": 0.0688,
+    "movement": 0.979,
+    "spread": 0.988
+   },
+   "dev": {
+    "error_dB": 3.434,
+    "not_explained": 0.0787,
+    "movement": 0.972,
+    "spread": 0.984
+   },
+   "train": {
+    "error_dB": 3.124,
+    "not_explained": 0.0653,
+    "movement": 0.975,
+    "spread": 0.988
+   }
+  },
+  {
+   "step": 18000,
+   "s": 2084,
+   "loss": 0.2084,
+   "held": {
+    "error_dB": 3.222,
+    "not_explained": 0.0686,
+    "movement": 0.979,
+    "spread": 0.988
+   },
+   "dev": {
+    "error_dB": 3.427,
+    "not_explained": 0.0784,
+    "movement": 0.973,
+    "spread": 0.984
+   },
+   "train": {
+    "error_dB": 3.115,
+    "not_explained": 0.0649,
+    "movement": 0.975,
+    "spread": 0.988
+   }
+  },
+  {
+   "step": 18142,
+   "s": 2104,
+   "loss": 0.2085,
+   "held": {
+    "error_dB": 3.222,
+    "not_explained": 0.0686,
+    "movement": 0.979,
+    "spread": 0.988
+   },
+   "dev": {
+    "error_dB": 3.427,
+    "not_explained": 0.0784,
+    "movement": 0.973,
+    "spread": 0.985
+   },
+   "train": {
+    "error_dB": 3.115,
+    "not_explained": 0.0649,
+    "movement": 0.975,
+    "spread": 0.988
+   }
+  }
+ ]
+}

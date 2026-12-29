@@ -1,0 +1,35 @@
+
+[notice] A new release of pip is available: 26.2.2 -> 26.3.1
+[notice] To update, run: pip install --upgrade pip
+
+Running kernel seems to be up-to-date.
+
+Restarting services...
+
+Service restarts being deferred:
+ systemctl restart hosted-compute-agent.service
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+4
+model name	: AMD EPYC 7763 64-Core Processor
+[0;93m2026-12-29 07:36:03.571181171 [W:onnxruntime:Default, device_discovery.cc:146 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+end 20 texts; new speech 1.2 min in 36 s
+[0;93m2026-12-29 07:36:44.026217723 [W:onnxruntime:Default, device_discovery.cc:146 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+end 15 texts; new speech 1.2 min in 34 s
+values 937576 {'inputs': 25, 'width': 192, 'seed': 0, 'move': 0.0, 'hours_of_speech': 14.157, 'sentences': 11271} left out 0 held out 200 20 data 44 s
+{"step": 2000, "s": 351, "loss": 0.2004, "held": {"error_dB": 3.602, "not_explained": 0.0857, "movement": 0.903, "spread": 0.963}, "dev": {"error_dB": 3.786, "not_explained": 0.0956, "movement": 0.885, "spread": 0.954}, "train": {"error_dB": 3.598, "not_explained": 0.0866, "movement": 0.898, "spread": 0.965}}
+{"step": 4000, "s": 658, "loss": 0.1819, "held": {"error_dB": 3.333, "not_explained": 0.0734, "movement": 0.917, "spread": 0.967}, "dev": {"error_dB": 3.513, "not_explained": 0.0823, "movement": 0.9, "spread": 0.959}, "train": {"error_dB": 3.314, "not_explained": 0.0734, "movement": 0.913, "spread": 0.968}}
+{"step": 6000, "s": 964, "loss": 0.172, "held": {"error_dB": 3.219, "not_explained": 0.0685, "movement": 0.924, "spread": 0.971}, "dev": {"error_dB": 3.404, "not_explained": 0.0773, "movement": 0.909, "spread": 0.964}, "train": {"error_dB": 3.175, "not_explained": 0.0674, "movement": 0.919, "spread": 0.972}}
+{"step": 8000, "s": 1271, "loss": 0.1645, "held": {"error_dB": 3.155, "not_explained": 0.0658, "movement": 0.927, "spread": 0.973}, "dev": {"error_dB": 3.342, "not_explained": 0.0745, "movement": 0.912, "spread": 0.965}, "train": {"error_dB": 3.072, "not_explained": 0.0631, "movement": 0.923, "spread": 0.973}}
+{"step": 10000, "s": 1580, "loss": 0.1581, "held": {"error_dB": 3.114, "not_explained": 0.0641, "movement": 0.93, "spread": 0.975}, "dev": {"error_dB": 3.317, "not_explained": 0.0734, "movement": 0.917, "spread": 0.968}, "train": {"error_dB": 3.023, "not_explained": 0.0611, "movement": 0.925, "spread": 0.975}}
+{"step": 12000, "s": 1888, "loss": 0.1546, "held": {"error_dB": 3.095, "not_explained": 0.0633, "movement": 0.932, "spread": 0.977}, "dev": {"error_dB": 3.291, "not_explained": 0.0723, "movement": 0.919, "spread": 0.97}, "train": {"error_dB": 2.993, "not_explained": 0.0599, "movement": 0.927, "spread": 0.976}}
+{"step": 13417, "s": 2105, "loss": 0.1549, "held": {"error_dB": 3.089, "not_explained": 0.0631, "movement": 0.933, "spread": 0.977}, "dev": {"error_dB": 3.284, "not_explained": 0.0719, "movement": 0.919, "spread": 0.97}, "train": {"error_dB": 2.982, "not_explained": 0.0595, "movement": 0.928, "spread": 0.977}}
+predicted /home/runner/work/_temp/geckospeach-text/say-listen.pkl 15
+predicted /home/runner/work/_temp/geckospeach-text/say-dev.pkl 20
+leg ready after 37 minutes
