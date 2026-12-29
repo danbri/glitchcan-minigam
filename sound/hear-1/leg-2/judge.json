@@ -1,0 +1,103 @@
+{
+ "measures": {
+  "level_lufs": -23.4,
+  "clicks": 0,
+  "longest_silence_s": 0.13,
+  "seconds": 19.3,
+  "words_wrong_percent": 2.5,
+  "words_wrong_recording_percent": 2.5,
+  "words_wrong_today_percent": 1.25
+ },
+ "marks": [],
+ "why": [],
+ "clips": {
+  "b0118": {
+   "seconds": 2.33,
+   "peak": 0.5606,
+   "lufs": -22.8,
+   "silence": 0.04,
+   "clicks": 0,
+   "bad": 0,
+   "wrong": 0,
+   "words": 11,
+   "heard": "We saw your light and thought you wouldn't mind a call."
+  },
+  "b0120": {
+   "seconds": 2.47,
+   "peak": 0.5122,
+   "lufs": -24.1,
+   "silence": 0.09,
+   "clicks": 0,
+   "bad": 0,
+   "wrong": 0,
+   "words": 8,
+   "heard": "There's the hitch replied Thorpe rolling a cigarette."
+  },
+  "b0121": {
+   "seconds": 1.97,
+   "peak": 0.4583,
+   "lufs": -23.3,
+   "silence": 0.05,
+   "clicks": 0,
+   "bad": 0,
+   "wrong": 0,
+   "words": 8,
+   "heard": "I want my men to work by themselves."
+  },
+  "b0125": {
+   "seconds": 3.26,
+   "peak": 0.5124,
+   "lufs": -23.5,
+   "silence": 0.1,
+   "clicks": 0,
+   "bad": 0,
+   "wrong": 2,
+   "words": 13,
+   "heard": "It was the third or fourth time that Philip had heard banked Google swear."
+  },
+  "b0126": {
+   "seconds": 3.01,
+   "peak": 0.5099,
+   "lufs": -23.6,
+   "silence": 0.13,
+   "clicks": 0,
+   "bad": 0,
+   "wrong": 0,
+   "words": 10,
+   "heard": "Blood was oozing slowly from the wounded man's right breast."
+  },
+  "b0143": {
+   "seconds": 2.02,
+   "peak": 0.6332,
+   "lufs": -22.8,
+   "silence": 0.05,
+   "clicks": 0,
+   "bad": 0,
+   "wrong": 0,
+   "words": 12,
+   "heard": "It took him half an hour to reach the edge of it."
+  },
+  "b0146": {
+   "seconds": 2.32,
+   "peak": 0.5538,
+   "lufs": -23.2,
+   "silence": 0.03,
+   "clicks": 0,
+   "bad": 0,
+   "wrong": 0,
+   "words": 9,
+   "heard": "After all, it was simply a mistake in judgment."
+  },
+  "b0147": {
+   "seconds": 1.96,
+   "peak": 0.551,
+   "lufs": -23.5,
+   "silence": 0.05,
+   "clicks": 0,
+   "bad": 0,
+   "wrong": 0,
+   "words": 9,
+   "heard": "Had it struck squarely, it would have killed him."
+  }
+ }
+}
