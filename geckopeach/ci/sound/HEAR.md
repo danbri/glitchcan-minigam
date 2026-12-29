@@ -62,15 +62,30 @@ Nobody may change a limit after the first number of a long run.
 
 `train.py`: 4 steps at once and 2 + 2 steps through the state files give equal weights, optimiser and order (difference 0). `hear` and `control` with the same seed have the same order of crops; the first loss is equal but for the effect of the first step.
 
-**Short test on this machine, started as on the runner** (`leg.mjs run sound/hear-90`, 25 minutes, 924 steps; the machine was busy):
+**Two short tests, both seed 90.** The first on this machine, started as on the runner (`leg.mjs run sound/hear-90`; then a second leg from its state). The second on GitHub: https://github.com/danbri/glitchcan-minigam/actions/runs/52452916457 , results in `sound/hear-90/leg-1` of `ml/geckospeach-results`.
 
-| | step 0 | after 924 steps |
-|---|---|---|
-| training loss with dropout, steps 1 to 250, to 500, to 750, to 924 | 4.14, 3.89, 3.78, 3.74 | control in the long runs: 4.47, 4.50, 4.49 and no fall in 3,000 steps |
-| loss held out, ten persons, no dropout | 4.249 | 3.447 (control after 678,000 steps: 4.057) |
-| loss on training sentences, ten persons, no dropout | 4.124 | 3.432 |
-| `bdl_level_dB` | 3.49 | 2.17 |
-| `wrong_level_dB` (picture of another sentence) | 3.49 | 12.2 |
+| | step 0 | here, 924 | here, leg 2, 1,363 | GitHub, 4,298 (23 minutes) | control-0 at the end, 677,926 |
+|---|---|---|---|---|---|
+| `bdl_level_dB` (error +-0.04 to 0.07) | 3.49 | 2.17 | 2.00 | **1.62** | 3.25 |
+| `wrong_level_dB`, picture of another sentence | 3.49 | 12.2 | 13.2 | 15.7 | - |
+| loss held out, ten persons | 4.249 | 3.447 | 3.373 | 3.179 | 4.057 |
+| loss on training sentences, no dropout | 4.124 | 3.432 | 3.370 | 3.185 | 3.831 |
+| held out minus training | +0.124 | +0.014 | +0.003 | -0.006 | +0.226 |
 
-So the network listens, and it does it at once. The held-out sentences gain as much as the training sentences: no learning by heart in this short time.
-This is one short run with seed 90. The limits of section 3 do not use it. **It does not say that the sound is natural; nobody listened.**
+Training loss with dropout on GitHub: 4.14 (steps 1 to 250), 3.89, 3.78, 3.73, then 3.48 at step 4,250. The control runs stay at 4.45 to 4.53 in their first 3,000 steps.
+- The network listens, and at once: with a false picture it is far away. For each of the ten persons the held-out loss fell by 1.0 to 1.2.
+- **My forecast (2.4 dB after part 1) was too careful.** This one test with another seed is not a run of the rule, and it changes no limit. But it makes a stop after part 1 very improbable (I).
+- 10,000 steps in an hour on this runner, so part 1 is about 35,000 steps. State 7.0 MB, `net/hear.npz` 1.4 MB.
+- Wrong words of base.en on the eight clips (80 words): recording 2, today 1, hear 3. Too few words for a statement.
+- **It does not say that the sound is natural. Nobody listened.** It is not text to speech.
+
+**What the new look at the training sentences says about control (M, weights of both ends, no dropout):** held out 4.057 and 4.061, training 3.831 and 3.830. The difference grew from 0.12 to 0.23 (bdl 0.49, slt 0.11).
+So the plan's comparison of 4.13 with 4.06 was wrong by the dropout: control did learn its training sentences better than new ones. But it is also far from good on its own training sentences, so the main point of the plan stays.
+
+## 6. Start and stop
+Start, two commands (the first part starts only by hand, then it goes on by itself):
+
+    gh api -X POST repos/danbri/glitchcan-minigam/actions/workflows/geckospeach-practice.yml/dispatches -f ref=master -f 'inputs[job]=sound/hear-0'
+    gh api -X POST repos/danbri/glitchcan-minigam/actions/workflows/geckospeach-practice.yml/dispatches -f ref=master -f 'inputs[job]=sound/hear-1'
+
+It ends by the rule of section 3, after three parts, or on 10 January 2027. To stop it by hand: `"paused": true` in both jobs of `../jobs.json` on this branch (no new part), and `gh api -X POST repos/danbri/glitchcan-minigam/actions/runs/<run id>/cancel` for a part that runs.
