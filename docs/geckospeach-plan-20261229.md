@@ -143,11 +143,11 @@ UTMOS22 is a computer score for naturalness (1 to 5). Here Kokoro's woman has 4.
 - One set of 30 texts can differ by 3 dB from another set. Do not trust one small test.
 - The large step of the evening came from training on more fitting speech. The three repairs after it did not change the score (M). So the next large step is probably training again (I).
 
-**Runs now:** levels by real readers for the woman and the man, without training. Branch `wip/geckospeach-real`, record `geckopeach/research/real-readers-20261229/README.md`.
+**Runs now:** levels by real readers for the woman and the man, without training. Branch `wip/geckospeach-readers`, record `geckopeach/research/real-readers-20261229/README.md`.
 
 **Waits for the owner**
 1. Which woman is the best? Is version 2 on the page high-1 better than version 1?
 2. May the picture network of the woman learn from 14 hours of af_heart on the free GitHub runners (about 4 runner hours)? This is the largest known next gain in the error of the picture: 0.4 to 0.5 of 2.9 dB (I). Asked at 20:50 UTC, not started.
 3. May Ana's voice sound similar to the Kokoro voice?
 
-**Branches of the evening:** `wip/geckospeach-woman3`, `-womanmouth`, `-womanfolds`, `-high`, `-real`. Each has its record. `-high` contains the newest engine. Not on master: the engine files of the root folder; the snapshots have their own copies.
+**Branches of the evening:** `wip/geckospeach-woman3`, `-womanmouth`, `-womanfolds`, `-high`, `-readers`. Each has its record. `-high` contains the newest engine. Not on master: the engine files of the root folder; the snapshots have their own copies.
