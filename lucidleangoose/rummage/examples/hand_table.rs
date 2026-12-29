@@ -48,7 +48,8 @@ fn main() {
             let radius = &m.links[h.fore];
             let forearm = radius.m + m.links[radius.parent].m;
             format!(
-                r#"{{"arch":[{}],"forearm":{:.7},"links":[{}],"joints":[{}]}}"#,
+                r#"{{"carpus":{{"link":{},"mass":{},"axis":{},"limit":{:?}}},"arch":[{}],"forearm":{:.7},"links":[{}],"joints":[{}]}}"#,
+                h.carpus, m.links[h.carpus].m, h.midcarpal, m.pairs[h.midcarpal].lim,
                 arch.join(","),
                 forearm,
                 links.join(","),

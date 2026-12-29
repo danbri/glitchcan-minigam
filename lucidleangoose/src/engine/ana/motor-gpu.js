@@ -12,7 +12,10 @@ import hands from './hand-table.json' with { type: 'json' }
 export const motions = ['balance','walk','trail','sprint','rise','dance','box','hands','star','reach','chair','circuit','run','fall','flow']
 // Frame header and geometry offsets are shared with d3/motor_frame.rs.
 const count = muscleCount
-const words = frameWords, stride = count + 4, memory = 116
+// Slot 36 starts the per-axis request filters. The intent ID and
+// start tick follow the entire array, including both distal joints.
+const intentSlot = 36 + jointCount
+const words = frameWords, stride = count + 4, memory = intentSlot + 2
 const policy = a => 'array<f32,' + a.length + '>(' + a.map(n => n.toExponential(8)).join(',') + ')'
 // Each hand lists turn, wrist flexion and deviation before its digits.
 // Joint IDs themselves need not be contiguous across actors or fingers.
@@ -163,7 +166,7 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32,pace:f32){
    // Wait for a full stride before correcting speed. Starting this feedback
    // on the first transfer destabilizes lateral loading. Bound the shift
    // to 10 mm back and 15 mm forward within the pressure controller.
-   if(state[13]-state[21]>=2.){aim.x+=clamp(.08*(.14-v.x),-.01,.015);}
+   if(state[13]-state[21]>=2.){aim.x+=clamp(.12*(.14-v.x),-.01,.015);}
  }
  if(pace>0.){
    aim.x+=pace*clamp(.09-.11*v.x,-.04,.09);
@@ -336,7 +339,12 @@ fn digits(mode:u32,t:f32,down:bool){
    // measured finger curl, so a blocked closure cannot command a full brace.
    let flex=.5*(q(hand[base+5])+q(hand[base+9]));
    let brace=smoothstep(.55,1.35,flex);
-   ask[wrist]=servo(wrist,-.13-.18*brace,5.+3.*brace,.23+.08*brace);
+   // Brace against *total* flexion. One common moment request, with
+   // passive tissue and dynamics resolving motion between the two rows.
+   let mid=array<u32,2>(${hands.sides.map(s=>s.carpus.axis+'u').join(',')})[k];
+   let demandBend=(5.+3.*brace)*(-.13-.18*brace-q(wrist)-q(mid))
+                 -(.23+.08*brace)*(dq(wrist)+dq(mid));
+   ask[wrist]=demandBend;ask[mid]=demandBend;
    ask[side]=servo(side,-.04-.08*brace,5.,.22);
    for(var d=0u;d<4;d++){
      let j=base+3+d*4;
@@ -496,10 +504,10 @@ fn control(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) l
  workgroupBarrier();
  if(lane==0 && live){
    let mode=u32(x(72));
-   if(state[112]!=x(72)){
-     state[20]=0.;state[21]=state[13];state[112]=x(72);state[113]=x(3);state[4]=0.;
+   if(state[${intentSlot}]!=x(72)){
+     state[20]=0.;state[21]=state[13];state[${intentSlot}]=x(72);state[${intentSlot+1}]=x(3);state[4]=0.;
    }
-   let t=(x(3)-state[113])*dt;
+   let t=(x(3)-state[${intentSlot+1}])*dt;
    let down=recovery(t,x(74)>0. && mode!=13);
    if(!down){movement(mode,t);}
    digits(mode,t,down);

@@ -3,13 +3,13 @@ import { reliefBase, reliefCount } from './hand-gpu.js'
 // One workgroup per body. Link positions are relative to the pelvis
 // origin in world axes, just like the solver's spatial velocity fields.
 // Keep the packed sections aligned with gpu_anatomy.rs and motor_frame.rs.
-export const linkCount = 54, jointCount = 76, fibres = 128 + 12*jointCount
+export const linkCount = 56, jointCount = 78, fibres = 128 + 12*jointCount
 export const muscleCount = 142
-export const hill = fibres + 5*muscleCount + 2*512, terrain = 32 + 2*jointCount + muscleCount
+export const hill = fibres + 5*muscleCount + 2*576, terrain = 32 + 2*jointCount + muscleCount
 export const modelWords = 16384 + 24*linkCount, seedWords = terrain + 100, poseWords = reliefBase + 144, frameWords = hill + 192, ledgerWords = linkCount*24
-const orderBase = 106, linkBase = 16384, hingeBase = 160, routeBase = hingeBase + 12*jointCount
+const orderBase = 106, linkBase = 16384, hingeBase = 164, routeBase = hingeBase + 12*jointCount
 export const tendonBase = routeBase + 32*72
-if (orderBase + linkCount > hingeBase || seedWords + 18*linkCount > 1400 || seedWords + 1024 > reliefBase || tendonBase + 48*(muscleCount-72) > 7808 || 1400+4*muscleCount > 1969) throw Error('Overlapping anatomy fields')
+if (orderBase + linkCount > hingeBase || seedWords + 18*linkCount > 1440 || seedWords + 1024 > reliefBase || tendonBase + 48*(muscleCount-72) > 7808 || 1440+3*muscleCount > 1969) throw Error('Overlapping anatomy fields')
 export const anatomyWGSL = /* wgsl */ `
 // Persistent plantar centres after the two 9-word palm histories.
 // No extra CPU download. A tick-zero actor has no prior contact.
@@ -220,6 +220,10 @@ fn joint(j:u32){
 // Each path owns a disjoint slice of the sparse moment-arm array.
 // The section tags are the shared SDF path table used by paths.rs.
 struct Span {length:f32, rate:f32, n:u32}
+// Both serial flexion axes enter the same tendon excursion.
+fn spanAngle(j:u32,bend:u32,extra:f32)->f32{
+ return angle(j)+select(0.,extra,j==bend);
+}
 fn lever(a:u32,j:u32,r:f32)->f32{put(a,f32(j));put(a+1,r);return r*speed(j);}
 fn section(v:u32,a:u32)->Span{
  let start=mv(v);let end=mv(v+4);let tag=u32(m(v+7));
@@ -290,25 +294,32 @@ fn fibre(i:u32){
      e=sqrt(abc.x+abc.y)-length;
      rate=lever(edge,j,(abc.y*sc.x-abc.z*sc.y)/ (2.*length));
    }else{
-     for(var k=0u;k<n;k++){
-       let h=a+8+3*k;let j=u32(m(h));let q=angle(j);
+     // A negative final entry references the wrist arm to repeat at
+     // the midcarpal axis. Both leverage entries use a single tension.
+     let last=a+8+3*(n-1);
+     let spansBoth=m(last)<0.;
+     let bend=u32(m(a+5));var extra=0.;var distal=0u;
+     if(spansBoth){distal=u32(m(last+1));extra=angle(distal);}
+     for(var k=0u;k<n-select(0u,1u,spansBoth);k++){
+       let h=a+8+3*k;let j=u32(m(h));let q=spanAngle(j,bend,extra);
        let r=m(h+1);let g=m(h+2);
        e+=r*(q*(1.-g*.5235987756)+.5*g*q*q);
        var arm=r*(1.+g*(q-.5235987756));
        for(var t=0u;t<mixes;t++){
          let z=a+32+3*t;let s=u32(m(z));let b=u32(m(z+1));let c=m(z+2);
-         if(j==s){arm+=c*angle(b);}
-         if(j==b){arm+=c*angle(s);}
+         if(j==s){arm+=c*spanAngle(b,bend,extra);}
+         if(j==b){arm+=c*spanAngle(s,bend,extra);}
        }
        if(j==u32(m(a+5))){arm+=m(a+6)*q*q;}
        rate+=lever(edge+2*k,j,arm);
+       if(spansBoth && j==bend){rate+=lever(edge+2*(n-1),distal,arm);}
      }
      for(var t=0u;t<mixes;t++){
        let z=a+32+3*t;
-       e+=m(z+2)*angle(u32(m(z)))*angle(u32(m(z+1)));
+       e+=m(z+2)*spanAngle(u32(m(z)),bend,extra)*spanAngle(u32(m(z+1)),bend,extra);
      }
      if(m(a+6)!=0.){
-       let q=angle(u32(m(a+5)));e+=m(a+6)*q*q*q/3.;
+       let q=angle(bend)+extra;e+=m(a+6)*q*q*q/3.;
      }
    }
    let z=(e-m(a+4))/m(a+3)/.62;

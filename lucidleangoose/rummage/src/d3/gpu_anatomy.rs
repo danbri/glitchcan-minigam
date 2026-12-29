@@ -9,11 +9,11 @@ use super::{
 };
 const ACT: usize = 32 + NJ * 2;
 const TERRAIN: usize = ACT + MUSCLES;
-const _: () = assert!(1400 + 4*MUSCLES <= 1969);
+const _: () = assert!(1440 + 3*MUSCLES <= 1969);
 const ORDER: usize = 106;
 const LINK: usize = 16384;
-const _: () = assert!(ORDER + NB <= JOINT && POSE_WORDS + 18 * NB <= 1400);
-const JOINT: usize = 160;
+const _: () = assert!(ORDER + NB <= JOINT && POSE_WORDS + 18 * NB <= 1440);
+const JOINT: usize = 164;
 const ROUTE: usize = JOINT + NJ * 12;
 const TENDON: usize = ROUTE + N * 32;
 pub const MODEL_WORDS: usize = LINK + NB * 24;
@@ -103,6 +103,14 @@ impl Sim {
                 for (k, &(j, r, g)) in t.path.iter().enumerate() {
                     data[d + 8 + 3 * k..d + 11 + 3 * k]
                         .copy_from_slice(&[j as f32, r as f32, g as f32]);
+                }
+                // Final derivative slot for the shared wrist excursion.
+                // A negative joint ID encodes a copy of a previous arm.
+                if n > t.path.len() {
+                    let source = t.path.iter().position(|p| p.0 == t.bow.0).unwrap();
+                    let o = d + 8 + 3*(n-1);
+                    data[o] = -(1. + source as f32);
+                    data[o+1] = arms[n-1].0 as f32;
                 }
                 for (k, &(a, b, c)) in t.mix.iter().enumerate() {
                     data[d + 32 + 3 * k..d + 35 + 3 * k]
@@ -231,7 +239,7 @@ impl Sim {
             }
         }
         for (i, h) in HANDS.iter().enumerate() {
-            for (k, j) in h.all().iter().copied().enumerate() {
+            for (k, j) in h.all().iter().copied().enumerate().chain([(1,h.midcarpal)]) {
                 data[7920 + 6 * j + 3] = (m.soft * soft(k)) as f32;
                 data[7920 + 6 * j + 4] = HOME[k].to_radians() as f32;
             }
@@ -367,7 +375,7 @@ impl Sim {
         self.kin.vcom = vec(1994);
         self.kin.contact_impulse = vec(1997);
         for i in 0..MUSCLES {
-            let d = 1400 + 4 * i;
+            let d = 1440 + 3 * i;
             let a = r[ACT + i] as f64;
             if i < N {
                 self.paths.activation[i] = a;

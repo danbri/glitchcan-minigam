@@ -5,6 +5,7 @@ import { root, who } from '../scripts/garments/figure-node.mjs'
 import { layerRig, boneIndex } from '../src/engine/characters/layer-rig.js'
 import rig from '../src/engine/ana/bone-rig.json' with { type: 'json' }
 import table from '../src/engine/ana/anatomy-table.json' with { type: 'json' }
+import { frameOffset } from '../src/engine/ana/hand-anatomy.js'
 import { bodySample } from '../src/engine/ana/body-sample.js'
 
 const { frames, matrices } = await import(new URL('docs/studies/rummage/figure.js', root))
@@ -27,7 +28,7 @@ function rigid(s, i) {
 
 test('Both Hands and Bin require independent palms', async () => {
   const hands = await task('hands')
-  const w = (await WebAssembly.instantiate(await readFile(new URL('docs/studies/hands/hands.wasm', root)), {})).instance.exports
+  const w = (await WebAssembly.instantiate(await readFile(new URL('src/engine/ana/controller.wasm', root)), {})).instance.exports
   w.hand_who(0)
   const at = w.hand_state()
   assert.deepEqual(hands.links, new Float32Array(w.memory.buffer, at, 588))
@@ -43,12 +44,28 @@ test('Both Hands and Bin require independent palms', async () => {
 for (const name of ['pick', 'bin', 'dance']) {
   test(name + ' keeps the skin, bones and solver aligned at half ticks', async () => {
     const live = await task(name), rest = live.rest, inside = layerRig(rig, rest)
+    // Test the parent chain from the current body itself. The frozen
+    // body-2 table goes directly from forearm to palm at link 4.
+    const runtime = (await WebAssembly.instantiate(await readFile(new URL('src/engine/ana/controller.wasm', root)), {})).instance.exports
+    runtime.hand_who(0)
+    const anchors = [54,55].map(b => [0,1,2].map(k => runtime.hand_rest(b,k)))
     for (let n = 0; n < 180; n++) {
       live.advance(1/60)
       const s = live.links
+      const sample = live.handSample
+      assert.equal(sample[1062],78)
+      for (const [side, [fore,palm]] of [[3,4],[32,33]].entries()) {
+        const row = frameOffset(54+side), centre = anchors[side]
+        rigid(sample,row)
+        for (let k=0;k<3;k++) {
+          const project = (p,a,b) => sample[p+k] + b.reduce((v,x,i) => v+(x-a[i])*sample[p+3+3*k+i],0)
+          close(sample[row+k],project(12*fore,rest[fore],centre))
+          close(s[12*palm+k],project(row,centre,rest[palm]))
+        }
+      }
       for (const [j, [parent]] of table.links.entries()) {
         rigid(s, 12*j)
-        if (parent < 0) continue
+        if (parent < 0 || j === 4) continue
         for (let k = 0; k < 3; k++) {
           const p = 12*parent, r = p + 3 + 3*k
           close(s[12*j+k], s[p+k] + rest[j].reduce((v, x, i) => v + (x-rest[parent][i])*s[r+i], 0))
