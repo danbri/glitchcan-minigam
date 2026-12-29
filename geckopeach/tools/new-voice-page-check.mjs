@@ -90,7 +90,7 @@ const late = await p.evaluate(async () => {
         if (Math.abs(data.start - start) > 0.03) starts++
         start = data.start
       }
-      if (data.t !== undefined && v.tracks && v.tracks.done * 0.01 < v.playing?.score.end) worst = Math.min(worst, v.tracks.done * 0.01 - data.t)
+      if (data.t !== undefined && data.id === v.playing?.id && v.tracks && v.tracks.done * 0.01 < v.playing?.score.end) worst = Math.min(worst, v.tracks.done * 0.01 - data.t)
       old(data)
     }
     const seen = []

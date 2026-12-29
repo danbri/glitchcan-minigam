@@ -122,3 +122,40 @@ lower to higher 0.38 0.46 0.32; lower to woman 0.25 0.29 0.17; higher to woman 0
 
 The woman misses the limit of 8 % in the mean of F1 to F3. She keeps the second form of the limit (distance of slt to clb, 9.9 %, plus 3 points), but that form was too loose: it hides F2. F2 is too low in the back vowels:
 OW 979 Hz against 1386, UW 1266 against 1652, AO 960 against 1224, AH 1433 against 1858. am_michael has the same habit against bdl and rms (F2 ratio 0.92), so the networks learned it from him, and no tube can remove it.
+
+| | present | lower | higher | woman |
+|---|---|---|---|---|
+| wrong words of 430, Whisper small.en | 18 | 18 | 18 | 20 |
+| wrong words of 430, Parakeet | 16 | 17 | 16 | 16 |
+| clicks in 30 texts; samples that are not finite | 0; 0 | 0; 0 | 0; 0 | 0; 0 |
+| loudness, LUFS (mean, spread) | -23.6, 0.8 | -23.6, 0.9 | -23.7, 0.9 | -23.7, 1.3 |
+
+About 16 of the wrong words are numbers and names that the recognisers write in another way (I; the same texts fail for all voices). The recognisers know many voices of women and men; good words do not mean a good voice.
+
+**Forecast against result:** present against am_michael 0.60 to 0.68: as forecast. Length alone, 8 %: 0.15 to 0.2 in ResNet34, about 0.1 in TitaNet. Men: limit 1 kept as forecast; the miss of limit 2 was not forecast. Woman: F1 to F3 9.6 % (forecast 10), nearer to women in three models (forecast two), 2 more wrong words (forecast 8 more).
+Clips: 0.4 to 0.5 LUFS under -23 after the mp3 coder, over my limit of 0.3 by the letter. The clips of the pulse folder have the same value, so they can be compared.
+
+## 8. Checks (M)
+- **Default unchanged:** 30 texts, new voice with four values of `folds` and two other settings of speed and pitch, voice of today with two settings: 240 sha256 sums equal between 94c3f13b4 and this branch.
+- `compact-check.mjs` 128 cases, 0 faults; `home-check.mjs`, `lab-check.mjs`, `new-voice-page-check.mjs` for the live page: all passed. `new-voice-check.mjs` (Python against the browser): N, it needs a reference file of PyTorch; the 240 equal sums replace it.
+- New page in Chromium at phone size (`new-voice-page-check.mjs <folder> 1 new-voice-people`): all passed. First sound 138 ms after the first press, 63 to 77 ms with the text there for a second, 174 to 256 ms at once after a new text. No stop of the voice with `lower` and `woman`. A change of the person while the voice speaks waits for the next press.
+- 4 times slower processor: no stop of the voice, but 0.6 to 1.7 s to the first sound at once after a new text (limit of the check 1.0 s: fail). The live page of the present voice fails there today too (up to 1.4 s). Known limit, not from the persons.
+- `a11y-check.mjs`: axe 0 faults, no side scroll at 320 px, text of 200 % complete. It reports two points for the live page and for this one: it measures the 24 px circle and not the label of 48 px that also takes the press, and it counts each radio button as a stop of the Tab key, but a group has only one.
+- Not tested: a real iPhone, a real screen reader, the ear of a person.
+
+**Licences of the three recogniser models:** they are only a tool of measurement; no part is in the repository or the page. WeSpeaker ResNet34: code Apache 2.0, the model on Hugging Face CC BY 4.0 (R). 3D-Speaker ERes2Net: code Apache 2.0 (R); its model page N. TitaNet small of NVIDIA NeMo: the large model is CC BY 4.0 on Hugging Face (R); I did not find the page of the small one.
+
+## 9. The woman: honest state, and the training that she needs
+**She is not good enough for Ana (I, from numbers; nobody has listened).** The body is right to about 6 to 9 % in F1 and F3, the pitch is right, the words are clear. But:
+1. F2 of the back and central vowels is 10 to 29 % too low (OW 29, UW, AH and AO 22 to 23): it is the habit of am_michael in the movements.
+2. The melody is a man's: its spread is 3.0 semitones, slt and clb have 1.9. The times are his too.
+3. The colour is not right: 5 dB too much from 0.65 to 1.0 kHz and 4 to 5 dB too little from 1.3 to 2.1 kHz. That fits the low F2. The mean difference from slt and clb is 3.2 dB; the present voice has 3.5.
+4. The speaker models put her only 0.02 to 0.06 nearer to women than to men.
+More turns at the six numbers do not repair 1, 2 and 4: 14 trials of women on the dev sentences had an F2 error between 11 and 17 %.
+
+**Necessary training (no paid compute, but some nights of a CPU or runner time; not started):** the same path as for this voice, with a synthetic woman of Kokoro as the teacher (Apache 2.0; not a real person): (a) speech of the teacher for the same texts; (b) the times and pitch network again: it is small and gives her own melody first; (c) the picture network again;
+(d) the mouth network again, from the present one, with the tube at `length` 0.81 and `throat` 0.906 and the pitch of the woman, so that it learns the movements for a small throat. Then the numbers of section 6 make her different from that teacher, as they do here for the men (likeness from 0.68 to 0.43).
+The best small first step is (b) alone with the woman of today: it repairs point 2 and shows if the rest is worth it.
+For the men the same is true for limit 2: a second melody (other times and pitch) is the next thing to try, not more length.
+
+Branch: `wip/geckospeach-identity` (still exists).
