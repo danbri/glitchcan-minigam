@@ -163,10 +163,9 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32,pace:f32){
    // target all the way out to the support ankle can leave the body
    // falling away from the intended landing before the foot clears.
    aim.y=mix(aim.y,mid.y,.25);
-   // Wait for a full stride before correcting speed. Starting this feedback
-   // on the first transfer destabilizes lateral loading. Bound the shift
-   // to 10 mm back and 15 mm forward within the pressure controller.
-   if(state[13]-state[21]>=2.){aim.x+=clamp(.12*(.14-v.x),-.01,.015);}
+   // Velocity already enters xi and the foot placement calculation.
+   // A second forward speed bias here can shift pressure away from
+   // the stance foot during transfer. Keep acceleration in pace below.
  }
  if(pace>0.){
    aim.x+=pace*clamp(.09-.11*v.x,-.04,.09);
@@ -404,13 +403,14 @@ fn movement(mode:u32,t:f32){
  let bend=select(select(0.,.15+.12*beat,task==5),.55*lift,task==10);
  let shift=select(0.,.04*beat,task==5);
  for(var j=0u;j<32;j++){ask[j]=-x(joint(j)+4);}
- // Request acceleration from double support after a loaded step.
- // A delayed landing on uneven ground delays the transition.
- let ready=(task==3 && t>=700.*dt && state[13]>state[21]) || (task==12 && t>=.6 && state[13]>state[21]);
+ // Both starts use the same walking lead-in. Accept acceleration
+ // only in double support after at least two loaded landings.
+ let run=task==3 || task==12;
+ let ready=run && t>=700.*dt && state[13]-state[21]>=2.;
  if(ready && state[20]==0. && state[1]==0. && min(load(0),load(1))>.1*x(31)*9.81){
    state[20]=x(3);
  }
- let accelerating=(task==3 || task==12) && state[20]>0.;
+ let accelerating=run && state[20]>0.;
  let ramp=select(0.,smoothstep(0.,.8,(x(3)-state[20])*dt),accelerating);
  let pace=ramp*(.25+.75*smoothstep(.1,.75,x(8)));
  legs(task,t,bend,shift,pace);
@@ -428,7 +428,7 @@ fn movement(mode:u32,t:f32){
  for(var k=0u;k<2;k++){
    let a=3+10*k;let arm=signOf(k);
    var goal=vec4f(.05,.08,.1,.30);
-   if(task==1 || task==2 || task==3 || task==12){
+   if(task==1 || task==2 || run){
      goal.x+=clamp((1.+pace)*(foot(1-k).x-foot(k).x),-.58,.58);
      goal.w+=pace*.95;
    }
@@ -442,7 +442,9 @@ fn movement(mode:u32,t:f32){
      let hit=select(0.,pow(max(0.,sin(fract(p)*pi)),4.),u32(p)%2==k);
      goal=vec4f(punch[1]+punch[2]*hit,punch[3],punch[4],punch[5]-punch[6]*hit);
    }
-   let gain=select(10.,42.,task>=5 && task!=13);
+   // The arm swing and its stiffness are shared by level and hill
+   // starts. Reserve the stronger recruitment for upper body tasks.
+   let gain=select(10.,42.,task>=5 && task<=10);
    ask[a]+=servo(a,goal.x,gain,7.);
    ask[a+1]+=servo(a+1,goal.y,gain,7.);
    ask[a+2]+=servo(a+2,goal.z,12.,2.);

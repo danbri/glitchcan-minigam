@@ -449,7 +449,10 @@ try {
         s.max=Math.max(s.max,...path.subarray(72,144))
         s.min=Math.min(s.min,a[5])
         if(tick===0) s.startX=a[4]
-        if(result[i].runRequested && !s.runTick) s.runTick=tick+1
+        if(result[i].runRequested && !s.runTick) {
+          s.runTick=tick+1
+          s.runLoads=s.steps
+        }
         if(result[i].aerialSteps>=2 && !s.runningTick) s.runningTick=tick+1
         s.bestAerialSteps=result[i].bestAerialSteps
         s.forwardLandings=result[i].forwardLandings
@@ -521,7 +524,7 @@ try {
     // A contact after toppling or a shuffle in place cannot pass.
     for(const i of [1,2,3,12,13,14]) {
       const s=states[i]
-      if(i===3 || i>=12) assert.ok(s.runTick>(i===14?143:700) && s.runTick<(s.fallTick ?? 1920))
+      if(i===3 || i>=12) assert.ok(s.runTick>700 && s.runLoads>=2 && s.runTick<(s.fallTick ?? 1920))
       assert.ok(s.loadedBeforeFall>=4 && s.beforeFallX>.12 && (s.fallTick ?? 1920)>840,
         'Insufficient steps, travel or time to first fall for actor '+i)
     }
