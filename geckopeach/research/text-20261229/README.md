@@ -156,3 +156,6 @@ To start one job (order below):
 Sum 28 runner hours, free; about 13 hours on the clock (I). T is `nets/tmove-14h.npz`.
 **Not in these runs: the too regular pulses.** They need another change first (the true instants of each period as a goal, or a rule for the change from period to period).
 **Before any of these the owner should hear `hear2` and `own2`.** If he hears a robot in `hear2`, the engine is the limit and the long training does not help.
+
+**Tests of the program (M, 08:36 UTC):** on runners with 48 sentences, 10 minutes each: `chain` 1.67 dB from text and 1.02 from Kokoro's sound, `direct` 3.34 dB; `result.json` has all measures. The restart from a saved state works (here, 20 steps). The run inside the frame `geckospeach-practice` itself: not tested (the list on `wip/geckospeach-ci` has no job of this kind yet).
+The workflow `.github/workflows/geckospeach-text.yml` is only on this branch. It starts when `run.json` changes; it made the speech and the short tests. Delete it with the branch.
