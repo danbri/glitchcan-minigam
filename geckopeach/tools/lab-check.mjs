@@ -149,6 +149,19 @@ q = same(d.x)
 ok(q[1] < 1e-4, `Before is the homepage again: largest difference ${q[1].toExponential(1)}`)
 ok((await p.getAttribute('#before', 'aria-pressed')) === 'true', 'Before is marked')
 
+// ---- the switch of the vocal folds
+await p.evaluate(() => document.querySelector('[data-mix="Plain"]').click())
+const folds = all.find(([k]) => k === 'repair')[1]
+let last = a.x // the homepage
+for (const v of [0, 1, 2].filter((v) => v !== folds.off)) { // the two settings that the homepage does not have
+  await p.set('repair', v)
+  const k = await p.say('#now', true)
+  const say = await p.textContent('output[for=repair]')
+  ok(good(k) && k.x.filter((x, i) => Math.abs(x - last[i]) > 1e-3).length > n / 4 && (await p.inputValue('#code')) === 'G1k' + v && say === folds.text(v) && (await p.getAttribute('#repair', 'aria-valuetext')) === say, `Vocal folds, ${say}: another sound, code G1k${v}, ${line(k)}`)
+  last = k.x
+}
+ok(same((await p.say('#before', true)).x)[1] < 1e-4, 'Before is the homepage')
+
 // ---- another reading
 await p.evaluate(() => document.querySelector('[data-mix="Plain"]').click())
 const state = () => p.evaluate(() => [document.querySelector('#nth').textContent, document.querySelector('#code').value, document.querySelector('#previous').disabled, document.querySelector('#first').disabled, location.search].join(' '))
@@ -286,6 +299,8 @@ if (!quick) {
     ok(good(r), `${name.padEnd(28)} ${line(r)}`)
   }
   for (const [k, s] of all) for (const x of [s.min, s.max]) if (x !== s.off || k === 'size') await go(`${s.name} ${s.text(x)}`, k === 'size' ? { room: 1, size: x } : { [k]: x })
+  // the repairs of the vocal folds, with other sliders that change the source
+  for (const v of [{ repair: 1 }, { repair: 1, pitch: 0.6 }, { repair: 2, pitch: 0.6 }, { repair: 2, pitch: 1.4 }, { repair: 2, ...MIXES['Living voice'] }, { repair: 2, body: 3, effort: 3 }]) await go(encode(start(v)), v)
   for (const [m, v] of Object.entries(MIXES)) await go(m, v)
   await p.fill('#text', TEXTS.Story) // the loudest case found: over 1 without the last stage of polish.js
   await go('voice sliders at the top', { effort: 3, body: 3, pitch: 1.2, clarity: 2, folds: 3, melody: 1.8 })

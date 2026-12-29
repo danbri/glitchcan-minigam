@@ -1,0 +1,68 @@
+diff --git a/geckopeach/geckospeach.js b/geckopeach/geckospeach.js
+index d1a1236d2..66fb54848 100644
+--- a/geckopeach/geckospeach.js
++++ b/geckopeach/geckospeach.js
+@@ -184,7 +184,8 @@ export class Speaker {
+       duration = start + said.duration
+       at += Math.round((said.phones.at(-1).t1 + 0.45 - said.phones[0].t0) / STEP) // 0.45 s between two sentences
+     }
+-    return { duration, segments, closings, sentences, steps: sentences.length && Math.ceil(duration * 100) + 2 }
++    // For a lower voice the stored pulse curves keep the period that this man has at his own pitch.
++    return { duration, segments, closings, sentences, foldPeriod: Math.min(1, pitch), steps: sentences.length && Math.ceil(duration * 100) + 2 }
+   }
+ }
+ 
+@@ -1857,7 +1858,7 @@ export class Tracks {
+         const period = this.pulse + 1 < closings.length ? closings[this.pulse + 1] - closings[this.pulse] : 0.008
+         slack.push(valueOf('Rd', this.outputs[20].range, Rd))
+         level.push(logA)
+-        weights.push(...this.pulseWeights(Rd, logA, period))
++        weights.push(...this.pulseWeights(Rd, logA, period * this.score.foldPeriod))
+         this.pulse++
+       }
+       this.last = now
+diff --git a/geckopeach/src/net-player.js b/geckopeach/src/net-player.js
+index 121172f6c..2aa064916 100644
+--- a/geckopeach/src/net-player.js
++++ b/geckopeach/src/net-player.js
+@@ -145,14 +145,15 @@ export class NetVoice {
+     const phrases = textToPhrases(spoken(text, (w) => wordVariants(w).length > 0))
+     if (!phrases.length) return { segments: [], duration: 0 }
+     const net = timedSentences(this.prosody, phrases, this.voice, this.vowels, this.model.reading({ ...opts, physics: { ...this.physics, ...opts.physics } }))
++    net.foldPeriod = Math.min(1, opts.pitch || 1) // the reader's pitch, without that of the voice
+     return { segments: net.segments, duration: net.duration, net }
+   }
+   async play(score) {
+     if (this.ctx.state !== 'running') this.ctx.resume()
+     this.finish()
+     if (!score.net) return
+-    const { sentences, total, gci, physics } = score.net
+-    const net = new NetScore(this.model, sentences, total, gci, this.ctx.sampleRate, physics)
++    const { sentences, total, gci, physics, foldPeriod } = score.net
++    const net = new NetScore(this.model, sentences, total, gci, this.ctx.sampleRate, physics, foldPeriod)
+     const p = (this.playing = { id: ++this.id, score, t: 0, k: 0 })
+     const ended = new Promise((r) => (p.done = r))
+     const post = (q) => q && this.node.port.postMessage({ type: 'piece', id: p.id, q }, [q.tracks.buffer, q.Rd.buffer, q.logA.buffer, q.W.buffer])
+diff --git a/geckopeach/src/net-voice.js b/geckopeach/src/net-voice.js
+index 3caaf7df7..ba5df4e02 100644
+--- a/geckopeach/src/net-voice.js
++++ b/geckopeach/src/net-voice.js
+@@ -378,7 +378,8 @@ export class Utterance {
+ // Sentences on one time line -> the control format of src/control-voice.js, in pieces.
+ // sentences: [{ at, gci, ...the inputs of Utterance }], at = start on the time line in whole steps, gci on the time line.
+ export class NetScore {
+-  constructor(model, sentences, total, gci, fs = 48000, physics) {
++  constructor(model, sentences, total, gci, fs = 48000, physics, foldPeriod = 1) {
++    this.foldPeriod = foldPeriod // the stored pulse curves are chosen for period x this value (research/folds-20261229)
+     this.physics = physics // from timedSentences
+     this.model = model
+     this.S = sentences
+@@ -435,7 +436,7 @@ export class NetScore {
+         Rd.push(model.value(20, rd))
+         logA.push(la)
+         const g = this.gci
+-        if (this.pulseWeights) shapeWeights(this.pulseWeights, rd, la, this.pulse + 1 < g.length ? g[this.pulse + 1] - g[this.pulse] : 0.008, W, W.length)
++        if (this.pulseWeights) shapeWeights(this.pulseWeights, rd, la, (this.pulse + 1 < g.length ? g[this.pulse + 1] - g[this.pulse] : 0.008) * this.foldPeriod, W, W.length)
+         this.pulse++
+       }
+       this.prev = r

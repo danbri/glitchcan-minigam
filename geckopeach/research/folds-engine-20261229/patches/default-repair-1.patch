@@ -1,0 +1,82 @@
+From dbc9700fe8ec22b817e035b9cbcf009a72cebbfb Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 06:46:09 +0000
+Subject: [PATCH] Geckospeach: man 3 of the homepage speaks with repair 1 of
+ the vocal folds
+
+Apply this only after the owner listened and said yes.
+The start value of the lab changes too, so Before stays the homepage. A code of the lab without the letter k now means repair 1; k0 = the voice of before.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01YA9gERBTES9GzL9XvFwvLZ
+---
+ geckopeach/geckospeach.js      | 2 +-
+ geckopeach/index.html          | 2 +-
+ geckopeach/lab.html            | 2 +-
+ geckopeach/src/lab-settings.js | 4 ++--
+ 4 files changed, 5 insertions(+), 5 deletions(-)
+
+diff --git a/geckopeach/geckospeach.js b/geckopeach/geckospeach.js
+index 0fbe66553..ecf304e0f 100644
+--- a/geckopeach/geckospeach.js
++++ b/geckopeach/geckospeach.js
+@@ -47,7 +47,7 @@ export class Geckospeach {
+ 
+   // context: an AudioContext that the caller made and started in a tap. rate 1.3 and pitch 0.8 are the voice of the
+   // page. Rate 1 is the speed of the man of the recordings; pitch 1 is this voice's own, 11 % lower than his.
+-  static async create({ context, rate = 1.3, pitch = 0.8, repair = 0, base, destination = context.destination }) {
++  static async create({ context, rate = 1.3, pitch = 0.8, repair = 1, base, destination = context.destination }) {
+     const [speaker] = await Promise.all([Geckospeach.preload(base), context.audioWorklet.addModule(CORE)])
+     return new Geckospeach(speaker, context, destination, rate, pitch, repair)
+   }
+diff --git a/geckopeach/index.html b/geckopeach/index.html
+index 59ccb8c7d..f2ec418bf 100644
+--- a/geckopeach/index.html
++++ b/geckopeach/index.html
+@@ -115,7 +115,7 @@ moved()
+ <script type="module">
+ import { $, newContext, show, tell, complain, dials, onEscape } from './page.js'
+ 
+-const ENGINE = './geckospeach.js?v=20261229folds' // a new ?v= after each change of the engine or its data: so an old file in the browser is not used
++const ENGINE = './geckospeach.js?v=20261229folds1' // a new ?v= after each change of the engine or its data: so an old file in the browser is not used
+ 
+ let context = null
+ let code = null // promise of the engine's code
+diff --git a/geckopeach/lab.html b/geckopeach/lab.html
+index 38dc6d5d4..db84fe612 100644
+--- a/geckopeach/lab.html
++++ b/geckopeach/lab.html
+@@ -122,7 +122,7 @@ for (const t of ['touchstart', 'touchmove', 'gesturestart', 'gesturechange', 'ge
+ import { NetVoice } from './src/net-player.js?v=20261229folds'
+ import { PHYSICS, physicsOf } from './src/physics.js'
+ import { polish, PARAMS } from './src/polish.js?v=20261229folds'
+-import { SLIDERS, MIXES, TEXTS, READING, start, encode, decode } from './src/lab-settings.js?v=20261229folds'
++import { SLIDERS, MIXES, TEXTS, READING, start, encode, decode } from './src/lab-settings.js?v=20261229folds1'
+ 
+ const $ = (id) => document.getElementById(id)
+ const say = (t) => ($('status').textContent = t)
+diff --git a/geckopeach/src/lab-settings.js b/geckopeach/src/lab-settings.js
+index fd44c3079..b3725a9af 100644
+--- a/geckopeach/src/lab-settings.js
++++ b/geckopeach/src/lab-settings.js
+@@ -3,7 +3,7 @@
+ import { PHYSICS } from './physics.js'
+ import { PARAMS } from './polish.js?v=20261229folds'
+ 
+-const OWN = { rate: { off: 1.3, min: 0.6, max: 1.6, step: 0.05 }, pitch: { off: 0.8, min: 0.6, max: 1.4, step: 0.05 }, sense: { off: 0, min: 0, max: 1, step: 1 }, repair: { off: 0, min: 0, max: 2, step: 1 } } // rate and pitch: the owner's choice by ear, 2026-12-24
++const OWN = { rate: { off: 1.3, min: 0.6, max: 1.6, step: 0.05 }, pitch: { off: 0.8, min: 0.6, max: 1.4, step: 0.05 }, sense: { off: 0, min: 0, max: 1, step: 1 }, repair: { off: 1, min: 0, max: 2, step: 1 } } // rate and pitch: the owner's choice by ear, 2026-12-24
+ const two = (v) => v.toFixed(2)
+ const one = (v) => v.toFixed(1)
+ const dB = (v) => `${v > 0 ? '+' : ''}${v} dB`.replace('-', '\u2212')
+@@ -22,7 +22,7 @@ export const SLIDERS = [
+     slider('effort', 'e', 'Emphasis', 'Important words get louder and brighter; the end of a phrase falls.', one),
+   ]],
+   ['Body and breath', [
+-    slider('repair', 'k', 'Vocal folds', 'Today: as on the homepage. Repair 1: a fuller low voice. Repair 2: also a sharp closing of the folds, and breath in time with it.', (v) => ['today', 'repair 1', 'repairs 1 and 2'][v]),
++    slider('repair', 'k', 'Vocal folds', 'As on the homepage: repair 1. Without: the voice until December 2026. Repair 1: a fuller low voice. Repair 2: also a sharp closing of the folds, and breath in time with it.', (v) => ['without', 'repair 1', 'repairs 1 and 2'][v]),
+     slider('breath', 'b', 'Breath', 'Air in before a sentence, soft air out after it.', one),
+     slider('folds', 'f', 'Rough voice', 'Small shakes, some creak at the ends. Clear from about 2. Under 0: smoother, but hard to hear.', one),
+     slider('clarity', 'c', 'Mouth', 'Lazy, or very clear, movements of the tongue and lips. 1 = homepage.', one),
+-- 
+2.43.0
+

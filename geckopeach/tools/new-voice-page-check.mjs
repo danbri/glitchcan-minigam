@@ -67,7 +67,7 @@ ok((await p.peak(500)) < 0.001, 'silent after Stop')
 // Does a piece come late? The thread waits then, so the text takes longer than its score.
 await p.fill('#text', LONG)
 const late = await p.evaluate(async () => {
-  const { NewVoice } = await import('../../new-voice.js?v=20261229n')
+  const { NewVoice } = await import('../../new-voice.js?v=20261229p')
   const context = new AudioContext({ sampleRate: 48000 })
   const v = await NewVoice.create({ context })
   const texts = ['Hello there.', document.querySelector('#text').value]

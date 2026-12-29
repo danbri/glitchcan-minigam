@@ -3,7 +3,7 @@
 // next closures of the mouth), steps (Infinity until the last sentence is there).
 // When the page is too slow, the voice fades out, waits for 0.5 s of new steps, and fades in again.
 // One more message out: { type: 'start', id, start: when the text began on the clock of the context, s }.
-import { Voice, VoiceThread, nextSample } from './geckospeach-core.js?v=20261229n'
+import { Voice, VoiceThread, nextSample } from './geckospeach-core.js?v=20261229p'
 
 const longer = (old, size, rest = 0) => {
   const more = new old.constructor(size)

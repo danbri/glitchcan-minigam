@@ -2382,6 +2382,15 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - After a new timing file run `meaning/height.mjs` BEFORE the test on T20: tempo and mean pitch must stay, because the owner chose rate and pitch by ear.
 - `data/prosody-man3.json` = the new reading (`NetVoice.setReading('new')`, sound lab "Sentence melody"); the homepage and the compact engine use `prosody-man.json`. The npm package does not contain the new file.
 
+## Repairs of the vocal folds (option, 2026-12-29; record: `research/folds-engine-20261229/README.md`)
+- `score(text, { repair })` in both engines, slider "Vocal folds" (letter `k`) in the lab: 0 = today (the default), 1 = the first harmonic of a lower voice, 2 = also a sharp closing, breath in time with it, no hiss at an open mouth. `src/folds.js`; class `Closing` in the compact core.
+- **Do not set the closing by hand for one pitch.** The harmonics 12 to 24 of the stored curves have a corner of their own; go on from its place and its strength (`cornersOf`), x (period)^1.5. Then the top of the voice stays equal from pitch 0.6 to 1.4.
+- **The network makes more breath for a longer period** (`hf`, `n3`), but only in voiced sounds. Correct it there only: a gain on all sounds made SH 1.6 dB too loud.
+- A correlation of two pulses says little over 2 kHz: 0.1 ms moves it from 1 to 0. Compare energy by band and by place in the period (`scripts/balance.py`).
+- After a change: `scripts/same.mjs <copy of master>` (off = 0 different samples), `scripts/edges.mjs`, `scripts/stress.mjs`, then the checks of the two engines and the lab.
+- Man 2 has real energy in the LF part: repair 2 is not for him.
+- A text field that gets the focus by a key is moved by the browser only until its first line is visible: `#code` needs `scrollIntoView` (found because one more slider moved it).
+
 ## Polish after the voice (Web Audio, 2026-12-24; record: `research/polish-20261224/README.md`)
 - `src/polish.js`: `polish(ctx)` gives `{ input, output, set, get, params }`. Give `p.input` as `destination` to `NetVoice.create`. All at 0 = the same samples. The owner sets the values by ear, not a judge.
 - **Hold the loudness when you compare a colour.** A filter or a compressor changed the level by 3 to 5 dB, and then you compare the level and not the colour. On a phone the change is not the same as on a full loudspeaker: the chain takes the middle.

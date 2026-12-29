@@ -14,6 +14,7 @@ import { Engine } from './engine.js'
 import { VOWELS } from './phonemes.js'
 import { makeRng } from './tract-core.js'
 import { linPhase, minPhase, noiseBands } from './control-voice.js'
+import { cornersOf, foldPeriod } from './folds.js'
 
 const STEP = 0.01 // seconds between two steps of the network
 const REACH = 7 // steps that the network looks forward: 4 (its filter) + 3 (the smoothing)
@@ -66,6 +67,11 @@ export class NetModel {
     }
     const { fs: _, ...p } = this.made
     return p
+  }
+  // For repair 2 of the vocal folds (folds.js). 134 Hz x exp(mid / 4): the usual pitch when the reader asks for 1.
+  corners(fs) {
+    const { shapes } = this.parts(fs)
+    return (this.cornersMade ||= { ...cornersOf(shapes), period: Math.exp(-0.25 * (this.head.mid || 0)) / 134 })
   }
   // Raw output -> value of the track (logA has no range). From 22: ln gains of five noise bands, then two shape modes (cm).
   value(j, raw) {
@@ -378,8 +384,10 @@ export class Utterance {
 // Sentences on one time line -> the control format of src/control-voice.js, in pieces.
 // sentences: [{ at, gci, ...the inputs of Utterance }], at = start on the time line in whole steps, gci on the time line.
 export class NetScore {
-  constructor(model, sentences, total, gci, fs = 48000, physics) {
+  // repair: 0, 1 or 2 (folds.js), pitch: that of the reader, without the one of the voice.
+  constructor(model, sentences, total, gci, fs = 48000, physics, { repair = 0, pitch = 1 } = {}) {
     this.physics = physics // from timedSentences
+    this.foldPeriod = foldPeriod(repair, pitch)
     this.model = model
     this.S = sentences
     this.total = total // steps
@@ -395,6 +403,7 @@ export class NetScore {
     this.names = this.at.map((j) => model.head.outputs[j])
     this.pulseWeights = v.pulse ? v.pulse.weights : null
     this.parts = model.parts(fs)
+    if (repair > 1 && this.parts.shapes) this.parts.corners = { ...model.corners(fs), pitch }
     this.prev = null // raw values of the step before
   }
   // The control object with empty tracks; pieces go in with fill().
@@ -435,7 +444,7 @@ export class NetScore {
         Rd.push(model.value(20, rd))
         logA.push(la)
         const g = this.gci
-        if (this.pulseWeights) shapeWeights(this.pulseWeights, rd, la, this.pulse + 1 < g.length ? g[this.pulse + 1] - g[this.pulse] : 0.008, W, W.length)
+        if (this.pulseWeights) shapeWeights(this.pulseWeights, rd, la, (this.pulse + 1 < g.length ? g[this.pulse + 1] - g[this.pulse] : 0.008) * this.foldPeriod, W, W.length)
         this.pulse++
       }
       this.prev = r

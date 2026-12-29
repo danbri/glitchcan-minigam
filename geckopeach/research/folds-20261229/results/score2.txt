@@ -1,0 +1,90 @@
+/home/user/wt-diff-dl/folds/sc/today: n = 24. ear x 100: 34 +- 3
+1. The four old parts, value itself (no recording of these texts)
+   near6     +0.29 +- 0.02   limit  0.68   ok
+   near9     +0.55 +- 0.02   limit  0.85   ok
+   fault7    -0.01 +- 0.06   limit  0.42   ok
+   utmos     +0.52 +- 0.06   limit  1.03   ok
+2. Direct measures against 18 real speakers (z: distance from the mean of people with this pitch, 87 Hz, in SD)
+   pitch: spread, semitones                        2.38 +- 0.16  z  -0.5   people   2.58 (1.54 to 4.62)   ok
+   pitch: speed of the movement, semitones/s      21.37 +- 0.51  z  -0.5   people  23.20 (14.08 to 40.84)   ok
+   regular over irregular voice, 70-700 Hz, dB    26.05 +- 0.33  z  -0.2   people  26.65 (16.07 to 37.23)   ok
+     the same, 700-2500 Hz, dB                     6.80 +- 0.61  z  +0.6   people   5.19 (-4.65 to 15.03)   ok
+     the same, 2500-7000 Hz, dB                   -3.44 +- 0.18  z  -0.8   people  -1.59 (-9.19 to 6.02)   ok
+   change from period to period, %                 0.93 +- 0.05  z  +0.7   people   0.81 (0.40 to 1.60)   ok
+   slow level changes 15-80 Hz, dB                 1.76 +- 0.17  z  +3.0   people   1.05 (0.57 to 1.91)   ok
+   one strong frequency in them (ring), dB         3.12 +- 0.86  z  +0.3   people   2.53 (- to 8.24)   ok
+   spread of the phone lengths (ln)                0.32 +- 0.01  z  -2.5   people   0.41 (0.30 to 0.55)   ok
+   spread of the vowel levels, dB                  3.12 +- 0.17  z  -1.8   people   4.43 (2.32 to 8.47)   ok
+RESULT: PASS  
+/home/user/wt-diff-dl/folds/sc/N: n = 24. ear x 100: 27 +- 2
+1. The four old parts, value itself (no recording of these texts)
+   near6     +0.28 +- 0.02   limit  0.68   ok
+   near9     +0.54 +- 0.02   limit  0.85   ok
+   fault7    -0.07 +- 0.06   limit  0.42   ok
+   utmos     +0.33 +- 0.06   limit  1.03   ok
+2. Direct measures against 18 real speakers (z: distance from the mean of people with this pitch, 87 Hz, in SD)
+   pitch: spread, semitones                        2.45 +- 0.16  z  -0.3   people   2.58 (1.54 to 4.62)   ok
+   pitch: speed of the movement, semitones/s      21.72 +- 0.52  z  -0.4   people  23.20 (14.08 to 40.85)   ok
+   regular over irregular voice, 70-700 Hz, dB    26.49 +- 0.32  z  -0.1   people  26.64 (16.06 to 37.22)   ok
+     the same, 700-2500 Hz, dB                     6.84 +- 0.59  z  +0.6   people   5.19 (-4.65 to 15.02)   ok
+     the same, 2500-7000 Hz, dB                   -3.55 +- 0.15  z  -0.9   people  -1.59 (-9.20 to 6.02)   ok
+   change from period to period, %                 1.00 +- 0.06  z  +1.1   people   0.81 (0.41 to 1.61)   ok
+   slow level changes 15-80 Hz, dB                 1.82 +- 0.13  z  +3.1   people   1.05 (0.57 to 1.91)   ok
+   one strong frequency in them (ring), dB         2.46 +- 0.61  z  -0.0   people   2.53 (- to 8.24)   ok
+   spread of the phone lengths (ln)                0.32 +- 0.01  z  -2.6   people   0.41 (0.30 to 0.55)   ok
+   spread of the vowel levels, dB                  3.12 +- 0.18  z  -1.8   people   4.43 (2.32 to 8.47)   ok
+RESULT: PASS  
+/home/user/wt-diff-dl/folds/sc/F: n = 24. ear x 100: 26 +- 2
+1. The four old parts, value itself (no recording of these texts)
+   near6     +0.31 +- 0.02   limit  0.68   ok
+   near9     +0.56 +- 0.02   limit  0.85   ok
+   fault7    -0.03 +- 0.06   limit  0.42   ok
+   utmos     +0.21 +- 0.05   limit  1.03   ok
+2. Direct measures against 18 real speakers (z: distance from the mean of people with this pitch, 87 Hz, in SD)
+   pitch: spread, semitones                        2.38 +- 0.14  z  -0.5   people   2.58 (1.54 to 4.62)   ok
+   pitch: speed of the movement, semitones/s      21.79 +- 0.50  z  -0.4   people  23.19 (14.08 to 40.84)   ok
+   regular over irregular voice, 70-700 Hz, dB    26.38 +- 0.31  z  -0.1   people  26.65 (16.07 to 37.23)   ok
+     the same, 700-2500 Hz, dB                     6.71 +- 0.60  z  +0.5   people   5.20 (-4.64 to 15.03)   ok
+     the same, 2500-7000 Hz, dB                   -2.12 +- 0.12  z  -0.2   people  -1.58 (-9.19 to 6.02)   ok
+   change from period to period, %                 0.99 +- 0.05  z  +1.0   people   0.81 (0.40 to 1.60)   ok
+   slow level changes 15-80 Hz, dB                 1.84 +- 0.14  z  +3.2   people   1.05 (0.57 to 1.91)   ok
+   one strong frequency in them (ring), dB         2.66 +- 0.64  z  +0.1   people   2.53 (- to 8.24)   ok
+   spread of the phone lengths (ln)                0.31 +- 0.01  z  -2.8   people   0.41 (0.30 to 0.55)   ok
+   spread of the vowel levels, dB                  3.20 +- 0.18  z  -1.7   people   4.43 (2.32 to 8.47)   ok
+RESULT: PASS  
+/home/user/wt-diff-dl/folds/sc/CB: n = 24. ear x 100: 31 +- 3
+1. The four old parts, value itself (no recording of these texts)
+   near6     +0.30 +- 0.02   limit  0.68   ok
+   near9     +0.57 +- 0.02   limit  0.85   ok
+   fault7    +0.01 +- 0.06   limit  0.42   ok
+   utmos     +0.38 +- 0.06   limit  1.03   ok
+2. Direct measures against 18 real speakers (z: distance from the mean of people with this pitch, 87 Hz, in SD)
+   pitch: spread, semitones                        2.37 +- 0.14  z  -0.5   people   2.58 (1.54 to 4.62)   ok
+   pitch: speed of the movement, semitones/s      21.36 +- 0.52  z  -0.5   people  23.20 (14.08 to 40.84)   ok
+   regular over irregular voice, 70-700 Hz, dB    26.00 +- 0.31  z  -0.2   people  26.65 (16.07 to 37.23)   ok
+     the same, 700-2500 Hz, dB                     6.76 +- 0.62  z  +0.5   people   5.19 (-4.64 to 15.03)   ok
+     the same, 2500-7000 Hz, dB                   -2.51 +- 0.16  z  -0.4   people  -1.58 (-9.19 to 6.02)   ok
+   change from period to period, %                 0.93 +- 0.05  z  +0.7   people   0.81 (0.40 to 1.60)   ok
+   slow level changes 15-80 Hz, dB                 1.72 +- 0.17  z  +2.8   people   1.05 (0.57 to 1.91)   ok
+   one strong frequency in them (ring), dB         3.53 +- 0.91  z  +0.6   people   2.53 (- to 8.24)   ok
+   spread of the phone lengths (ln)                0.32 +- 0.01  z  -2.6   people   0.41 (0.30 to 0.55)   ok
+   spread of the vowel levels, dB                  3.21 +- 0.18  z  -1.7   people   4.43 (2.32 to 8.47)   ok
+RESULT: PASS  
+/home/user/wt-diff-dl/folds/sc/L: n = 24. ear x 100: 42 +- 3
+1. The four old parts, value itself (no recording of these texts)
+   near6     +0.35 +- 0.02   limit  0.68   ok
+   near9     +0.61 +- 0.02   limit  0.85   ok
+   fault7    +0.25 +- 0.07   limit  0.42   ok
+   utmos     +0.47 +- 0.06   limit  1.03   ok
+2. Direct measures against 18 real speakers (z: distance from the mean of people with this pitch, 87 Hz, in SD)
+   pitch: spread, semitones                        2.24 +- 0.14  z  -0.8   people   2.58 (1.54 to 4.62)   ok
+   pitch: speed of the movement, semitones/s      21.44 +- 0.62  z  -0.5   people  23.20 (14.09 to 40.86)   ok
+   regular over irregular voice, 70-700 Hz, dB    25.21 +- 0.26  z  -0.5   people  26.64 (16.06 to 37.22)   ok
+     the same, 700-2500 Hz, dB                     7.01 +- 0.59  z  +0.6   people   5.18 (-4.66 to 15.02)   ok
+     the same, 2500-7000 Hz, dB                   -2.32 +- 0.17  z  -0.3   people  -1.59 (-9.20 to 6.01)   ok
+   change from period to period, %                 0.97 +- 0.05  z  +0.9   people   0.81 (0.41 to 1.61)   ok
+   slow level changes 15-80 Hz, dB                 1.63 +- 0.18  z  +2.5   people   1.05 (0.57 to 1.91)   ok
+   one strong frequency in them (ring), dB         2.92 +- 2.17  z  +0.2   people   2.53 (- to 8.24)   ok
+   spread of the phone lengths (ln)                0.33 +- 0.01  z  -2.4   people   0.41 (0.30 to 0.55)   ok
+   spread of the vowel levels, dB                  3.74 +- 0.18  z  -0.9   people   4.43 (2.32 to 8.47)   ok
+RESULT: PASS  

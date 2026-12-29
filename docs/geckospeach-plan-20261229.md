@@ -3,6 +3,27 @@
 **No person has listened to the new sounds in this plan. Only your ear decides about quality.**
 Marks: [M] measured, [R] read in the code, [I] our inference. "Checked" = read again in its source file today.
 
+## Update, 29 December, 09:20 UTC: results of steps 1 and 2
+
+No person has listened to these sounds yet. Distances are in dB of sound colour; a lower number is nearer.
+
+| test | result | mark |
+|---|---|---|
+| Step 1, short run: the network hears the recording of a real man | 1.62 (the old training reached 3.24) | M, checked |
+| Our engine hears Kokoro and copies him, 48 minutes of training | 1.00 | M, checked |
+| From text, with the times and pitch of Kokoro **and his pulses** | 1.66 | M, checked |
+| **From text, pulses by rule, as a page must do it** | **2.14** | M, checked |
+| The same without the picture of the sound (control) | 3.07 | M, checked |
+| Man 3 of today (another person, so his number cannot be small) | 6.00 | M, checked |
+
+- The network was not the limit. The way from text to sound was the weak half, and the picture of the sound helps.
+- **The distance has a blind spot:** a whisper with the spectrum of Kokoro gets 0.82 dB, better than our best copy. So this number cannot say that a voice is good.
+- **Largest known fault:** the pulses of our voice are 2.5 to 3 dB too regular. More training does not repair it. The repair is in work.
+- The long runs of step 1 (sound/hear-0 and hear-1) run on GitHub. The long training of step 2 (28 runner hours) is prepared and **not started**: first the pulses, then your ear.
+- The repairs of the vocal folds are in the sound lab as an option, off by default.
+
+Listen: [text to speech, version 2](https://danbri.github.io/glitchcan-minigam/geckopeach/snapshots/text-engine-2/) · [vocal folds before and after](https://danbri.github.io/glitchcan-minigam/geckopeach/snapshots/folds-1/). Records: [text to sound](https://github.com/danbri/glitchcan-minigam/blob/wip/geckospeach-text/geckopeach/research/text-20261229/README.md), [network that hears](https://github.com/danbri/glitchcan-minigam/blob/wip/geckospeach-ci/geckopeach/ci/sound/HEAR.md), [vocal folds](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/folds-engine-20261229/README.md).
+
 ## 1. Answer
 
 - Stop the old sound training. More hours of it will not repair the voice [I].
@@ -26,7 +47,7 @@ So the engine can come much nearer to a real sound than our network makes it go.
 
 ## 3. Why the training became flat
 
-1. **The network does not learn its own training sentences well.** At the end, the error was 4.13 on training sentences and 4.06 on new sentences, in both runs [M, from the run logs, checked]. The training number includes random disturbance, so the method is not fully equal. But there is no sign of learning by heart. Thus more of the same speech is not the first repair [I].
+1. **The network does not learn its own training sentences well.** Corrected on 29 December, 09:20 UTC: the first text compared 4.13 on training sentences with 4.06 on new ones. That was not fair, because the training number had random disturbance (dropout). Without it, the error is 3.83 on training sentences and 4.06 on new ones [M]. So the network did learn its own sentences a little better. But 3.83 is still high: the network that hears the recording has 3.18 on new sentences [M]. The conclusion stays: more of the same speech is not the first repair [I].
 2. **The network probably answers with a mean.** A person can say one text in many correct ways. The network gets the text, the times and the pitch, but not the way. Our error rewards the middle of all ways. In an earlier small test, a network without our engine was not better (error 4.80, with our engine 4.69) [M, checked: [record](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/ctrl/README.md)]. This also points away from the engine.
 3. **The steps became very small.** The learning rate is at its lowest value after 216,000 steps [R]. 93 % of the gain was there at that time [M]. This can be a part of the cause.
 4. **The six computer judges did almost nothing useful.** Their learning rate was too low: in the test they were right in 51 to 52 % of the cases, and a guess gives 50 % [M]. Better judges can perhaps help.

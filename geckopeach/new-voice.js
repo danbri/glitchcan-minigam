@@ -15,10 +15,10 @@
 import {
   Geckospeach, Speaker, Tracks, Timer, Sentence, MouthNetwork, VOWELS, VOICED,
   answer, clip, inFours, layer, pauseInputsOf, planned, readText, sum,
-} from './geckospeach.js?v=20261229n'
+} from './geckospeach.js?v=20261229p'
 
 const STEP = 0.01 // s
-const version = '?v=20261229n' // a new one after each change of this file, of its data or of geckospeach.js
+const version = '?v=20261229p' // a new one after each change of this file, of its data or of geckospeach.js
 const CORE = new URL('new-voice-core.js' + version, import.meta.url)
 const files = {}
 
@@ -43,9 +43,9 @@ export class NewVoice extends Geckospeach {
     return files[key]
   }
   // Rate 1 and pitch 1 are those of the speech that the networks learned.
-  static async create({ context, rate = 1, pitch = 1, base, destination = context.destination }) {
+  static async create({ context, rate = 1, pitch = 1, repair = 0, base, destination = context.destination }) {
     const [speaker] = await Promise.all([NewVoice.preload(base), context.audioWorklet.addModule(CORE)])
-    return new NewVoice(speaker, context, destination, rate, pitch, { thread: 'geckospeach-long', gain: LOUDNESS })
+    return new NewVoice(speaker, context, destination, rate, pitch, repair, { thread: 'geckospeach-long', gain: LOUDNESS })
   }
   constructor(...all) {
     super(...all)
@@ -109,15 +109,15 @@ export class NewSpeaker extends Speaker {
     super(...all)
     this.timer = new SentenceTimer(this.timing)
   }
-  score(text, rate = 1, pitch = 1) {
-    return new Score(this, readText(text, this.dictionary), rate, pitch)
+  score(text, rate = 1, pitch = 1, repair = 0) {
+    return new Score(this, readText(text, this.dictionary), rate, pitch, repair)
   }
 }
 
 // Only the first sentence is ready at once; more() makes the next one. So a long text starts as soon as a short one.
 class Score {
-  constructor(speaker, phrases, rate, pitch) {
-    Object.assign(this, { speaker, phrases, slow: 1 / rate, shift: 12 * Math.log2(pitch) })
+  constructor(speaker, phrases, rate, pitch, repair) {
+    Object.assign(this, { speaker, phrases, pitch, repair, slow: 1 / rate, shift: 12 * Math.log2(pitch) })
     this.sentences = []
     this.segments = []
     this.closings = [] // of the vocal folds, s

@@ -22,6 +22,7 @@
 //   valve: { burst: [2], clicks: [8][5] or null, at: [{ from, open, voiced, depth, stop }] }   releases of the stops (s): the mouth is closed (by depth, dB) before `open` and opens in 1.5 ms;
 //                                        clicks: ln levels over the mel scale of the hiss of 3 ms at the release of each stop
 //   shapes: [5][257]                     stored pulse shapes over one period, closure to closure, added to the LF pulse
+//   corners: { early, sizes, period }    repair 2 of the vocal folds (folds.js); without it all is as before
 //   physics: { breath, folds, effort, body, breaths, effortLine }    switches of physics.js, from net-timing.js; without it nothing below `physics` runs
 //   pulses.W: 5 x N                      their weights at each closure instant (they already have the level of the pulse)
 // }
@@ -29,6 +30,7 @@ import { Tract, Bandpass, Highpass2, Lowpass2, Peaking, lfShape, lfValue, makeRn
 import { CONS_KNOBS as K } from './phonemes.js'
 import { shapeDiameters, diametersToAreas } from './articulators.js'
 import { lineAt } from './physics.js'
+import { FoldRepair } from './folds.js'
 
 const ARTS = ['q0', 'q1', 'q2', 'q3', 'lipAp', 'lipLen', 'tipPlace', 'tipDeg', 'bodyPlace', 'bodyDeg']
 const BLOCK = 32
@@ -158,6 +160,8 @@ export class ControlVoice {
       this.gates = c.gates || null
       this.fHigh = this.gates && new Fir(new Float64Array(this.bands[0].length))
     }
+    this.repair = c.corners && c.shapes && this.fBands ? new FoldRepair(c.pulses, c.corners) : null
+    if (this.repair && !this.fHigh) this.fHigh = new Fir(new Float64Array(this.bands[0].length))
     this.clicks = !!(c.valve && c.valve.clicks)
     this.clickRng = makeRng(seed + 101)
     this.arts = c.tracks.q4 ? [...ARTS, 'q4', 'q5'] : ARTS
@@ -178,7 +182,7 @@ export class ControlVoice {
       this.kb = 0
       this.airNow = this.airStep = 0
     }
-    if (x.folds > 0 && this.fBands && !this.gates) {
+    if (x.folds > 0 && this.fBands && !this.gates && !this.repair) {
       this.fHigh = new Fir(new Float64Array(this.bands[0].length))
       this.hiss = Float64Array.from({ length: 13 }, (_, i) => 0.6 * 10 ** ((HISSDB[i % 12] * Math.max(1, x.folds)) / 20))
       this.hissMix = Math.min(1, x.folds)
@@ -291,13 +295,19 @@ export class ControlVoice {
       if (this.fHigh) this.fHigh.h.fill(0)
       this.bands.forEach((b, k) => {
         const h = this.fHigh && k > 2 ? this.fHigh.h : this.fBands.h
-        const a = 0.5 * Math.exp(this.at('n' + k, t))
+        const a = 0.5 * Math.exp(this.at('n' + k, t)) * (this.repair ? this.repair.gain('n' + k, this.lv || 0) : 1)
         for (let i = 0; i < b.length; i++) h[i] += a * b[i]
       })
     }
     g.place = Math.max(1, Math.min(n - 1, this.at('place', t) * n - 0.5))
     const fc = this.at('fc', t)
     g.lpK = 1 - Math.exp((-2 * Math.PI * Math.min(fc, this.fs * 0.45)) / this.fs)
+    if (this.repair) {
+      const open = this.repair.hiss(this.areas, this.lv || 0)
+      g.hf *= this.repair.gain('hf', this.lv || 0)
+      g.fr *= open
+      g.fout *= open
+    }
     g.norm = (1e4 / fc) ** 0.85
     this.peak.set(this.at('pk', t), this.at('db', t), K.pkQ, this.fs)
   }
@@ -324,6 +334,10 @@ export class ControlVoice {
     const ff = Math.max(0, Math.min(1, f))
     this.lv = lev(k) * (1 - ff) + lev(k + 1) * ff
     this.phase = Math.min(0.9999, ff)
+    if (this.repair) {
+      this.beat = this.repair.beat(1, this.phase)
+      return this.stored(k, ff) + this.repair.closing(k, ff)
+    }
     return lfValue(sh, u) * this.amp + (this.c.shapes ? this.stored(k, ff) : 0)
   }
   // The valve of a stop: all sound of the mouth goes through it, but not the voice bar and the floor (r3net/net3.py valve).
@@ -400,13 +414,15 @@ export class ControlVoice {
       tr.interpolate((b + 1) / BLOCK)
       const v = this.pulse()
       if (px) this.windpipe()
-      const { lv, flow } = this
+      const { lv, repair } = this
+      const flow = repair ? (this.beat - 0.3) / 0.7 : this.flow
       const gate = 1 - lv + lv * (0.3 + 0.7 * flow)
       let src = v
       if (fBreath) src += fBreath.run(this.asp.run(this.rng() * gate) * g.asp + this.hf.run(this.rng() * gate) * g.hf)
       else src = v + this.asp.run(this.rng() * gate) * g.asp + this.hf.run(this.rng() * gate) * g.hf
       // The filter comes before the gate: its delay then does not move the noise against the pulses.
-      if (this.gates) src += this.fBands.run(this.rng()) * this.size(0) + this.fHigh.run(this.rng()) * this.size(1)
+      if (repair) src += (this.fBands.run(this.rng()) * (1 - lv + lv * repair.beat(0, this.phase)) + this.fHigh.run(this.rng()) * gate) * (px && px.folds > 0 ? this.soft : 1)
+      else if (this.gates) src += this.fBands.run(this.rng()) * this.size(0) + this.fHigh.run(this.rng()) * this.size(1)
       else if (this.hiss) {
         const a = this.phase * 12
         const i = a | 0

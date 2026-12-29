@@ -47,12 +47,12 @@ export class Geckospeach {
 
   // context: an AudioContext that the caller made and started in a tap. rate 1.3 and pitch 0.8 are the voice of the
   // page. Rate 1 is the speed of the man of the recordings; pitch 1 is this voice's own, 11 % lower than his.
-  static async create({ context, rate = 1.3, pitch = 0.8, base, destination = context.destination }) {
+  static async create({ context, rate = 1.3, pitch = 0.8, repair = 0, base, destination = context.destination }) {
     const [speaker] = await Promise.all([Geckospeach.preload(base), context.audioWorklet.addModule(CORE)])
-    return new Geckospeach(speaker, context, destination, rate, pitch)
+    return new Geckospeach(speaker, context, destination, rate, pitch, repair)
   }
-  constructor(speaker, ctx, destination, rate, pitch, { thread = 'geckospeach', gain = 1.12 } = {}) {
-    Object.assign(this, { speaker, ctx, rate, pitch, first: FIRST })
+  constructor(speaker, ctx, destination, rate, pitch, repair, { thread = 'geckospeach', gain = 1.12 } = {}) {
+    Object.assign(this, { speaker, ctx, rate, pitch, repair, first: FIRST })
     // 30 times in a second: (state) => {}, state = { t, diam (cm, throat to lips), velum, voicing, f0 (Hz), label }
     this.onstate = null
     this.load = 0 // work of the audio thread: 1 = all of its time
@@ -71,8 +71,9 @@ export class Geckospeach {
 
   // Text -> { duration (s), segments: [{ p: the sound, t0, t1 (s) }], ... } for play().
   // The same text always gives the same score.
-  score(text, { rate = this.rate, pitch = this.pitch } = {}) {
-    return this.speaker.score(text, rate, pitch)
+  // repair of the vocal folds: 0 = none, 1 = the first harmonic of a lower voice, 2 = also a sharp closing and breath in time.
+  score(text, { rate = this.rate, pitch = this.pitch, repair = this.repair } = {}) {
+    return this.speaker.score(text, rate, pitch, repair)
   }
 
   // Ends with the sound, or at stop(). An error if the audio thread stops: then a new Geckospeach is necessary.
@@ -170,7 +171,7 @@ export class Speaker {
     this.timer = new Timer(numbers.timing)
     this.filters = {}
   }
-  score(text, rate, pitch) {
+  score(text, rate, pitch, repair = 0) {
     const phrases = readText(text, this.dictionary)
     const sentences = []
     const segments = []
@@ -192,7 +193,8 @@ export class Speaker {
       duration = start + said.duration
       at += Math.round((said.phones.at(-1).t1 + 0.45 - said.phones[0].t0) / STEP) // 0.45 s between two sentences
     }
-    return { duration, segments, closings, sentences, steps: sentences.length && Math.ceil(duration * 100) + 2 }
+    const steps = sentences.length && Math.ceil(duration * 100) + 2
+    return { duration, segments, closings, sentences, steps, pitch, repair }
   }
 }
 
@@ -1812,6 +1814,9 @@ export function planned(vowels, phrases, phones) {
 }
 // ==== 5. The network: from the plan to the numbers of the tube ====
 
+// Repair 2: the corners of the five pulse curves (class Closing in the core). From cornersOf() in src/folds.js.
+const CORNERS = { early: 0.059, sizes: [206, 110.4, 30.4, 28.2, -107.3], period: 0.0084014 }
+
 // The numbers for the audio thread, piece by piece: 27 tracks with a value for each 10 ms, and the pulses of the folds.
 export class Tracks {
   constructor(speaker, score, fs) {
@@ -1856,6 +1861,7 @@ export class Tracks {
         weights: new Float32Array(5 * n),
       },
       stops: this.stops,
+      corners: this.score.repair > 1 ? { ...CORNERS, pitch: this.score.pitch } : null,
     }
   }
   // The next steps, or null at the end.
@@ -1869,6 +1875,8 @@ export class Tracks {
     const slack = []
     const level = []
     const weights = []
+    // Repair 1: for a lower voice each pulse keeps the curves of the period that this man has at his own pitch.
+    const own = this.score.repair ? Math.min(1, this.score.pitch) : 1
     for (let c = 0; c < count; c++) {
       const step = from + c
       if (this.sentence + 1 < sentences.length && step >= sentences[this.sentence + 1].at) {
@@ -1892,7 +1900,7 @@ export class Tracks {
         const period = this.pulse + 1 < closings.length ? closings[this.pulse + 1] - closings[this.pulse] : 0.008
         slack.push(valueOf('Rd', this.outputs[20].range, Rd))
         level.push(logA)
-        weights.push(...this.pulseWeights(Rd, logA, period))
+        weights.push(...this.pulseWeights(Rd, logA, period * own))
         this.pulse++
       }
       this.last = now

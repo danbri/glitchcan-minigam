@@ -1,0 +1,19 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+clips/2: n = 24. ear x 100: 26 +- 3
+1. The four old parts, value itself (no recording of these texts)
+   near6     +0.31 +- 0.02   limit  0.68   ok
+   near9     +0.58 +- 0.03   limit  0.85   ok
+   fault7    -0.07 +- 0.07   limit  0.42   ok
+   utmos     +0.23 +- 0.05   limit  1.03   ok
+2. Direct measures against 18 real speakers (z: distance from the mean of people with this pitch, 87 Hz, in SD)
+   pitch: spread, semitones                        2.35 +- 0.12  z  -0.5   people   2.58 (1.54 to 4.62)   ok
+   pitch: speed of the movement, semitones/s      21.81 +- 0.50  z  -0.4   people  23.21 (14.09 to 40.86)   ok
+   regular over irregular voice, 70-700 Hz, dB    26.37 +- 0.33  z  -0.1   people  26.64 (16.06 to 37.22)   ok
+     the same, 700-2500 Hz, dB                     6.63 +- 0.43  z  +0.5   people   5.18 (-4.66 to 15.02)   ok
+     the same, 2500-7000 Hz, dB                   -1.62 +- 0.15  z  -0.0   people  -1.59 (-9.20 to 6.01)   ok
+   change from period to period, %                 0.92 +- 0.04  z  +0.6   people   0.81 (0.41 to 1.61)   ok
+   slow level changes 15-80 Hz, dB                 1.57 +- 0.13  z  +2.3   people   1.05 (0.57 to 1.91)   ok
+   one strong frequency in them (ring), dB         1.44 +- 1.77  z  -0.6   people   2.53 (- to 8.25)   ok
+   spread of the phone lengths (ln)                0.33 +- 0.01  z  -2.2   people   0.41 (0.30 to 0.55)   ok
+   spread of the vowel levels, dB                  3.52 +- 0.28  z  -1.2   people   4.43 (2.32 to 8.47)   ok
+RESULT: PASS  
