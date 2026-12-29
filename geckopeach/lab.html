@@ -349,6 +349,7 @@ for (const [name, t] of Object.entries(TEXTS))
     if (speaking) speak()
   })
 if (!$('text').value) $('text').value = Object.values(TEXTS)[0]
+$('code').onfocus = () => $('code').scrollIntoView({ block: 'nearest' }) // a browser moves a text field only until its first line is over the bar
 $('copy').onclick = async () => {
   try {
     await navigator.clipboard.writeText($('code').value)
