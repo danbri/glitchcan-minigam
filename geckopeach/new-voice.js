@@ -136,6 +136,12 @@ const SEEN = ['lipAp', 'lipLen', 'tipDeg', 'bodyDeg', 'velum']
 //   That file can also have own networks for the picture and the mouth, with the tube and the pulses that they learned:
 //   research/woman-picture-20261229/README.md
 //   back: how near the body of the tongue comes to the soft palate and the throat in the vowels BACK, against that man.
+//   hiss: { S: [3, -4] }: the noise of single sounds, dB more or less: beside the tube, and through it. The networks make S
+//   beside the tube, but SH, CH, ZH and JH mostly as breath through it. So another tube changes SH and not S:
+//   research/woman-repair-20261229/README.md
+//   pulses: the own numbers of a person for class Uneven; then the pulses also change with the choice `breath`. leak: dB more breath
+//   in the bands n1 to n4 when the voice is weak. creak: { least, dB, breath }: single slow pulses at the end of a
+//   sentence: creakOf(). Why these numbers: research/woman-folds-20261229/README.md
 //   colour: [Hz, dB] of peaks and dips that stay the same in all sounds.
 export const PEOPLE = {
   present: {},
@@ -146,6 +152,8 @@ export const PEOPLE = {
     colour: [[780, -3], [1900, 3]], gain: -5.8,
   },
 }
+const OPEN = new Set('AA AE AH AO AW AY EH ER EY IH IY OW OY UH UW M N NG L R W Y'.split(' '))
+const LENGTHS = [[0, 0], [0.1, 0.014], [0.25, 0.028], [0.5, 0.074], [0.75, 0.144], [0.9, 0.193], [1, 0.22]]
 const BACK = new Set('AA AO AH OW UH UW ER'.split(' '))
 const personOf = (person) => {
   const who = typeof person === 'string' ? PEOPLE[person] : person
@@ -250,15 +258,18 @@ class LongTracks extends Tracks {
     super(speaker, score, fs)
     this.seen = Object.fromEntries(SEEN.map((name) => [name, []])) // for mouth()
     this.sent = { times: 0, stops: 0 }
-    const { uneven } = FOLDS[score.folds]
+    const { uneven, more = 0 } = FOLDS[score.folds]
+    const { pulses } = score.person
     const own = speaker.voice.folds // the numbers of a voice with own networks
     const corners = FOLDS[score.folds].corners && { ...FOLDS[score.folds].corners, ...own }
     // Each person has the pulses of the own pitch: so a high voice is not a tense low one.
     this.higher = (score.person.pitch ?? 1) / (speaker.voice.pitch ?? 1)
     this.corners = corners ? { ...corners, period: corners.period / this.higher } : null
-    if (!uneven) return
+    this.creaks = [] // for each sentence: { from, to (s), pulses: number of the pulse -> its time and its level }
+    if (!(pulses ? more : uneven)) return
     this.closings = []
-    this.uneven = new Uneven(uneven, randomFrom(score.text), own?.loud)
+    const numbers = pulses ? { ...pulses, period: pulses.period * more } : { weaker: uneven }
+    this.uneven = new Uneven({ loud: own?.loud, ...numbers }, randomFrom(score.text))
   }
   mouthOf(sentence) {
     return new HearingMouth(this.speaker, sentence)
@@ -299,8 +310,9 @@ class LongTracks extends Tracks {
   }
   // What another person changes in the tracks. S and SH: their colour comes from the space before the tongue, so a shorter
   // mouth has higher ones. The breath: soft folds let more air through, 0.4 dB for each dB of `soft`.
-  forPerson({ rows, count }) {
-    const { length = 1, soft = 0, back = 1 } = this.score.person
+  forPerson(piece) {
+    const { rows, count } = piece
+    const { length = 1, soft = 0, back = 1, hiss, leak } = this.score.person
     const change = (names, f) => {
       for (const name of names) {
         const row = this.names.indexOf(name) * count
@@ -309,7 +321,85 @@ class LongTracks extends Tracks {
     }
     if (length !== 1) change(['pk', 'fc'], (hz) => hz / length)
     if (soft) change(BREATH, (ln) => ln + (0.4 * soft) / 8.686)
+    if (hiss) this.setHiss(rows, count, hiss)
+    if (leak && this.uneven) this.letLeak(piece, leak)
     if (back !== 1) this.moveBack(rows, count, back)
+  }
+  // Weak folds do not close, so more air goes through: `leak` dB more breath from 10 dB under the loud voice on, nothing in the
+  // loud voice and in the voice of a closed mouth. The same beside a sound without voice, where the folds go apart. In a creak they stay closed between two pulses: less breath.
+  letLeak({ rows, count, level, firstPulse }, leak) {
+    const { sentences, segments, person } = this.score
+    const bands = leak.map((dB, k) => [this.names.indexOf('n' + (k + 1)) * count, dB / 8.686])
+    const from = this.done - count
+    let pulse = firstPulse - 1
+    for (let i = 0; i < count; i++) {
+      const t = (from + i) * STEP
+      while (pulse + 1 < firstPulse + level.length && this.closings[pulse + 1] <= t) pulse++
+      if (pulse >= firstPulse) this.lastLevel = level[pulse - firstPulse]
+      const creak = this.creaks.find((c) => c && t >= c.from && t < c.to)
+      const sentence = sentences.findLast(({ at }) => at <= from + i)
+      const sound = segments.findLast((s) => s.t0 <= t)
+      if (!sentence || !sound || t > sound.t1 || !OPEN.has(sound.p)) continue
+      const quiet = 8.686 * (this.uneven.loud - (this.lastLevel ?? -12))
+      const own = t - sentence.at * STEP
+      const weak = clip(Math.min((quiet - 2) / 8, (30 - quiet) / 6), 0, 1)
+      const part = Math.max(weak, edgeAt(sentence, own)) * voiceAt(sentence, own)
+      for (const [row, more] of bands) rows[row + i] += creak ? person.creak.breath / 8.686 : part * more
+    }
+  }
+  // At the end of a sentence a woman's folds often go over to single pulses, 11 to 20 ms from each other, with the folds
+  // closed between them. Not in each sentence, and only where the pitch is low. LENGTHS: how long, s, in what
+  // part of the sentences of af_heart at the most. Here: which pulses of the plan sound, when and how loud; the others are silent.
+  creakOf({ at, phones }, first, { least, dB }) {
+    const { closings } = this.score
+    const random = (this.chance ||= randomFrom('creak ' + this.score.text))
+    const normal = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random())
+    const start = at * STEP
+    const last = phones.findLastIndex(({ p }) => OPEN.has(p))
+    const chance = random()
+    if (last < 0) return null
+    let run = last
+    while (run > 0 && OPEN.has(phones[run - 1].p) && phones[run - 1].t1 > phones[run].t0 - 0.01) run--
+    const end = phones[last].t1
+    const long = Math.min(LENGTHS.reduce((s, [part, length], k) => (chance > part ? onLine(LENGTHS[k], LENGTHS[k + 1], chance) : s), 0), 0.6 * (end - phones[run].t0))
+    if (long < least) return null
+    const own = closings.slice(first).findIndex((t) => t > start + end + 0.02)
+    const periods = closings.slice(first + 1, own < 0 ? undefined : first + own).map((t, i) => t - closings[first + i])
+    const usual = periods.slice().sort((a, b) => a - b)[periods.length >> 1]
+    const pulses = new Map()
+    const [from, to] = [start + end - long, start + end + 0.005]
+    let n = first + closings.slice(first).findIndex((t) => t >= from)
+    if (!(closings[n + 1] - closings[n] > 1.15 * usual)) return null
+    let move = 0
+    while (closings[n] < to && n + 4 < closings.length) {
+      const rel = clip((closings[n] - from) / long, 0, 1)
+      const period = closings[n + 1] - closings[n]
+      const next = clip(Math.round((0.011 + 0.007 * rel) * Math.exp(0.25 * normal()) / period), 2, 4)
+      const time = closings[n] + move
+      move = clip(0.2 * normal(), -0.35, 0.35) * period
+      const until = closings[n + next] + move
+      const nose = /^(M|N|NG)$/.test(phones.findLast((s) => start + s.t0 <= time)?.p) ? 6 : 0 // weaker with a shut mouth
+      pulses.set(n, { time, level: this.uneven.loud + (dB - 8 * rel - nose + normal()) / 8.686 })
+      const shut = Math.min(0.0055, 0.5 * (until - time)) // the pulse has the length of a usual one, then the folds stay closed
+      for (let k = 1; k < next; k++) pulses.set(n + k, { time: time + shut + ((k - 1) * (until - time - shut)) / (next - 1), level: -30 })
+      n += next
+    }
+    return { from, to: closings[n], pulses }
+  }
+  // The noise of single sounds, dB more or less: [beside the tube, through the tube], in 20 ms round their start and their end.
+  setHiss(rows, count, hiss) {
+    const from = (this.done - count) * STEP
+    const row = (name) => this.names.indexOf(name) * count
+    for (const { p, t0, t1 } of this.score.segments) {
+      if (!hiss[p] || t1 + 0.01 < from || t0 - 0.01 > from + count * STEP) continue
+      const [beside, through] = hiss[p]
+      const changes = [[row('fout'), beside], ...[...BREATH, 'fr'].map((name) => [row(name), through])]
+      for (let i = 0; i < count; i++) {
+        const t = from + i * STEP
+        const part = clip(Math.min(t - t0, t1 - t) / 0.02 + 0.5, 0, 1)
+        for (const [at, dB] of changes) rows[at + i] += (part * dB) / 8.686
+      }
+    }
   }
   // In 40 ms from the sound before to the vowel, and back. Beside K, G and NG all of it is in the vowel: they need the tongue.
   moveBack(rows, count, back) {
@@ -339,7 +429,18 @@ class LongTracks extends Tracks {
       const i = Math.floor(at)
       const voiced = voiceAt(sentences[s], at * STEP) > 0.5
       const [a, b] = voiced ? [i, i + 1].map((k) => this.mouths[s].smooth(k)[21]) : [0, 0]
-      const { late, stronger } = this.uneven.next(closings[n] - closings[n - 1], a + (at - i) * (b - a), voiced)
+      const level = a + (at - i) * (b - a)
+      const edge = this.uneven.edge && this.uneven.edge * edgeAt(sentences[s], at * STEP)
+      const { late, stronger } = this.uneven.next(closings[n] - closings[n - 1], level - edge / 8.686, voiced)
+      if (this.score.person.creak) {
+        const creak = (this.creaks[s] ??= this.creakOf(sentences[s], n, this.score.person.creak) || false)
+        const single = creak && creak.pulses.get(n)
+        if (single) {
+          this.closings.push(single.time)
+          this.stronger.push(single.level - level)
+          continue
+        }
+      }
       this.closings.push(closings[n] + late)
       this.stronger.push(stronger)
     }
@@ -477,6 +578,9 @@ function voiceAt({ voiced }, t) {
   const f = Math.floor(frame)
   return voiced[f] + (frame - f) * ((voiced[f + 1] ?? 0) - voiced[f])
 }
+// How near is a sound without voice, or silence? 1 = here, 0 = 45 ms away.
+const edgeAt = (sentence, t) =>
+  Math.max(...[-0.015, 0.015].map((d) => 1 - (voiceAt(sentence, t + d) + voiceAt(sentence, t + 2 * d) + voiceAt(sentence, t + 3 * d)) / 3))
 // The line through two points [t, v], level outside.
 const onLine = (a, b, t) => (b ? a[1] + (b[1] - a[1]) * clip((t - a[0]) / Math.max(1e-9, b[0] - a[0]), 0, 1) : a[1])
 
@@ -652,21 +756,23 @@ const CORNERS = {
   gains: { asp: 0.955, hf: 0.794, n3: 0.794 },
 }
 // The option `folds`. uneven: a pulse changes ten times as much when the voice is so many dB weaker.
+// more: a person with own `pulses` changes so many times as much as these say.
 const FOLDS = {
   none: {},
-  breath: { corners: CORNERS },
-  soft: { corners: CORNERS, uneven: 20 },
-  full: { corners: CORNERS, uneven: 13 },
+  breath: { corners: CORNERS, more: 1 },
+  soft: { corners: CORNERS, uneven: 20, more: 1.4 },
+  full: { corners: CORNERS, uneven: 13, more: 2 },
 }
 
 // Small changes from one pulse to the next, as in a person: larger when the voice is weak. One pulse after the other. The
 // same in Python: research/pulse-20261229/scripts/rule.py. Sizes are standard deviations.
 export class Uneven {
   // random: numbers from 0 to 1. The same text has the same numbers, so it always sounds the same.
-  // loud: ln of the size of a loud pulse of this voice.
-  constructor(weaker, random, loud = LOUD) {
-    this.weaker = weaker
-    this.loud = loud
+  // The numbers: weaker: see FOLDS. loud: ln of the size of a loud pulse of this voice. period: change in loud voice, %;
+  // slow: slow change, %; grows: 1 = the slow change also grows in weak voice; strength: dB; most: %.
+  // edge: the voice beside a sound without voice changes as if it was so many dB weaker.
+  constructor({ weaker, loud = LOUD, period = 0.55, slow = 1, grows = 0, strength = 0.1, most = 6, edge = 0 }, random) {
+    Object.assign(this, { weaker, loud, period, wander: slow, grows, strength, most, edge })
     this.normal = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random())
     this.slow = 0
     this.late = 0
@@ -677,11 +783,11 @@ export class Uneven {
     const [a, b, c] = [this.normal(), this.normal(), this.normal()]
     this.slow = 0.8 * this.slow + 0.6 * b
     const quiet = Math.max(0, 8.686 * (this.loud - level) - 2) // dB
-    const size = Math.min(10 ** (quiet / this.weaker), 6 / 0.55)
-    const change = clip(0.55 * size * a + this.slow, -12, 12) // of the period, %: 0.55 in loud voice, 6 at most, 1 slow
+    const size = Math.min(10 ** (quiet / this.weaker), this.most / this.period)
+    const change = clip(this.period * size * a + this.wander * size ** this.grows * this.slow, -12, 12) // of the period, %
     // The lateness goes away again, so the pulses never leave the times of the melody.
     this.late = 0.92 * this.late + (voiced ? (before * change) / 100 : 0)
-    return { late: this.late, stronger: voiced ? (0.1 * size * c) / 8.686 : 0 } // 0.1 dB in loud voice
+    return { late: this.late, stronger: voiced ? (this.strength * size * c) / 8.686 : 0 }
   }
 }
 const LOUD = -1.57 // ln of the size of a loud pulse of this voice

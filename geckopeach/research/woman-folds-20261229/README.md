@@ -1,4 +1,4 @@
-# The folds of the trained woman (started 29 December 2026, 20:55 UTC)
+# The folds of the trained woman (started 29 December 2026, 20:44 UTC)
 
 Branch `wip/geckospeach-womanfolds`, from `wip/geckospeach-womanmouth` (1fb224642). M measured, R read, I inferred, N not tested. **No person has judged the new forms. Computer scores do not prove a good voice.** No training in this work.
 
@@ -41,3 +41,10 @@ One method for all voices (`scripts/irregular.py`, from `../pulse-20261229/scrip
 
 **Forecasts for the form (I):** the irregular part grows when the voice is weak (as in the men); it is not flat noise: under 1 kHz it comes mostly from the changes of the pulses, over 2 kHz from breath that beats; af_heart creaks in the last 0.1 to 0.2 s of a sentence. If the irregular part under 1 kHz does not grow with the number of the harmonic, it is not the period: then it is breath or a change of the strength.
 **For the ear (I):** nobody can say from these numbers if it is better. An earlier test with the man gave a machine judge a small dislike of uneven pulses.
+
+## 5. Clips
+`clips/<text>-<form>.mp3`; text = k1 to k6, t1, t6, p1; folds = `breath`; -23.5 to -23.4 LUFS; mp3, 96 kbit/s. Text to speech.
+- `away`: as live (byte for byte the clip of the record before).
+- `air`, **first form**: small changes of the pulses and more breath where the voice is weak, starts or ends.
+- `creak`, **first form**: the same, and slow single pulses at the end of some sentences, as af_heart has.
+The stops and SH are not yet repaired in these first clips. The final clips will take their place.

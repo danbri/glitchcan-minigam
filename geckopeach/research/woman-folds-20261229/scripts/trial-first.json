@@ -1,0 +1,1 @@
+{"air": {"pulses": {"weaker": 16, "period": 0.2, "slow": 0.3, "grows": 1, "strength": 0.03, "most": 3, "edge": 6}, "leak": [13, 13, 9, 1]}, "creak": {"pulses": {"weaker": 16, "period": 0.2, "slow": 0.3, "grows": 1, "strength": 0.03, "most": 3, "edge": 6}, "leak": [13, 13, 9, 1], "creak": {"least": 0.04, "dB": -9, "breath": -6}}, "away": {}}
