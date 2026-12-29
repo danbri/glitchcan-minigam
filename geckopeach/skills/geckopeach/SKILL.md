@@ -2494,3 +2494,14 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - **The clock of the audio thread in Chromium can be wrong by a few blocks of 2.7 ms.** A new `start` message is a stop of the voice only if it moves by 0.03 s or more.
 - `DynamicsCompressorNode` makes all sounds 1.7 dB louder at our setting, also those under its threshold. Files made in Node do not have this.
 - To compare rules with chance, give Python the random numbers of the page (`equal.py`): then each pulse can be compared, not only the mean.
+
+## Other persons with the new voice (2026-12-29; record: `research/identity-20261229/README.md`)
+- `PEOPLE` in `new-voice.js`: `length`, `throat`, `larynx`, `reach`, `pitch`, `soft` (and `gain`, which only makes persons equally loud). Page: `snapshots/new-voice-people/`. A person is a name or an object: `score(text, { person: { length: 1.1 } })`.
+- **The networks never see the person.** They get the pitch and melody that they learned; the folds and the tube change after them. The tables of the pulses and the closing (`corners`) also get the learned period, else a high voice becomes a tense low one.
+- **The length of the tube makes most of the identity.** 8 % moves the likeness to am_michael by 0.15 to 0.2; pitch alone by 0.05. Nose, width of the whole tube, range of the melody, speed: almost nothing.
+- **Another body is another person than the teacher, but not than the present voice.** All voices of one set of networks have the same times, melody and movements. TitaNet still hears that (0.7 for the men; two real men have 0.3).
+- **Move S and SH with the tube** (`pk`, `fc` divided by `length`): the tract model does not make their colour itself.
+- **A female body does not make a woman.** Length 0.81, pitch 196 Hz and softer folds put F1 and F3 right, but F2 of the back vowels stays 14 to 30 % low, because the teacher's habit is in the movements. The speaker models put her only 0.02 to 0.06 nearer to women than to men. She needs networks that learned from a woman's speech (record, section 9).
+- Compare loudness before you judge persons: without `gain` the woman was 7.5 dB louder, and the limiter of the page then changes her sound.
+- Default unchanged? Render the 30 texts from the old commit and the new code, and compare sha256 of the samples. Then `compact-check.mjs`, because `geckospeach-core.js` is shared with man 3.
+- One `?v=` tag stands in seven files (`new-voice.js`, `new-voice-core.js`, `index.html`, two pages, two tools). Change all of them together: with two tags the page loads two copies of a module.
