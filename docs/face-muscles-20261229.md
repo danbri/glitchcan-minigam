@@ -11,6 +11,9 @@ This is the record of the face and jaw part. Tongue, soft palate and larynx are 
 - The quick view Muscles keeps the eyes. Teeth come with the bones.
 - A cartilage of the nose, our own form, goes with the layer Joints and is drawn with the muscles. Without it the nose is a hole in the skull.
 
+- The jaw openers are one sheet, the floor of the mouth (digastric and mylohyoid), from the inner side of the jaw to a tongue bone (hyoid) that we also made. The front muscles of the neck end there; before, the picture had a hole between them and the jaw.
+- Fat that is whole hides the muscles of face and neck, as it did for the rest of the body. Before, the temporal muscle and neck muscles came through it.
+
 ## Where the forms come from
 Our own simple forms. No mesh of an atlas is copied, and BodyParts3D has no part in them (it is share-alike and on hold for new use).
 - Attachments: `muscles.json`, moved by at most some millimetres to the bone of her own skull.
@@ -32,7 +35,7 @@ Our own simple forms. No mesh of an atlas is copied, and BodyParts3D has no part
 
 **Movement.** A point has a share of the jaw bone and a share of the movement that the skin over it makes beside the jaw bone. The shader reads the points of the skin that the face physics
 has made (`face.pos` is in a buffer already) and the matrix of the jaw. So a muscle that ends in the skin gets shorter because the physics pulls the skin, not because a picture is played.
-The processor writes only 52 numbers, the activations. Thickness: up to 80 % more at full activation, and never more than there is room under the skin at rest. Colour: up to 42 % brighter and redder.
+The processor writes only 54 numbers, the activations. Thickness: up to 80 % more at full activation, and never more than there is room under the skin at rest. Colour: up to 42 % brighter and redder.
 
 **Activation.** The one of the face physics (reflexes, moods, speech). In speech the physics gets the jaw angle and has no load for the jaw muscles; then the picture shows the load that
 its own jaw model needs for this angle and this speed (`activationOf`). It is a value of the model, not a measured one.
@@ -42,13 +45,13 @@ Distance in mm at the 99th percentile of all points; negative is on the correct 
 
 | face | jaw, rad | out of the skin | into the mouth lining | into skull or jaw | into teeth | into the eye |
 |---|---|---|---|---|---|---|
-| rest | 0 | -0.11 | -1.31 | -0.15 | -3.21 | -1.33 |
-| wide open | 0.30 | -0.24 | -0.66 | -0.01 | -3.04 | -1.55 |
-| M | 0 | 0.26 | 0.48 | -0.15 | -1.55 | -1.33 |
-| UW | 0.06 | -0.05 | -1.55 | -0.14 | -2.89 | -1.40 |
-| smile | 0 | 0.04 | -1.25 | -0.15 | -2.85 | -1.28 |
+| rest | 0.000 | -0.14 | -1.37 | -0.15 | -3.25 | -1.35 |
+| wide open | 0.300 | -0.25 | -0.82 | -0.01 | -3.09 | -1.59 |
+| M | 0.000 | 0.23 | 0.39 | -0.15 | -1.59 | -1.35 |
+| UW | 0.060 | -0.07 | -1.61 | -0.14 | -2.93 | -1.42 |
+| smile | 0.000 | 0.01 | -1.31 | -0.15 | -2.89 | -1.31 |
 
-These are limits for 99 % of the points, not for all. The largest single values: skin 3.86 mm (inner side of the pressed lips in M), bone 1.76 mm (wide open), mouth lining 7.6 mm (mentalis in M, behind the lip),
+These are limits for 99 % of the points, not for all. The largest single values: skin 3.86 mm (inner side of the pressed lips in M), bone 1.76 mm (wide open), and a few points of the first row of the floor of the mouth that start 3 mm or more in the left jaw bone (not visible), mouth lining 7.6 mm (mentalis in M, behind the lip),
 teeth 0.1 mm (M), eye none. The bodies are drawn without the skin, so a point outside the skin cannot be seen through it.
 
 Length along the fibres, mm, and activation:
