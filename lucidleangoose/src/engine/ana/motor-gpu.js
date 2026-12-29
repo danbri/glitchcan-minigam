@@ -108,6 +108,7 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32,pace:f32){
    let inner=(xi.y-stance.z)*side;
    if(slipping || (inner<.051 && inner>-.026 && abs(xi.x-stance.x-.045)<.085+.06*pace)){
      phase=2;state[6]=mix(clamp(.42-clock,.24,.36),.24,pace);clock=0.;
+     if(mode==0){state[6]=.30;}
      state[7]=f.x;state[8]=f.y;state[9]=f.z;
      // Do not place the next support far ahead of a slowing COM.
      let reach=xi.x-stance.x-.045+.25*v.x+.04*pace;
@@ -133,6 +134,17 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32,pace:f32){
    }else if(clock>.55){phase=0;clock=0.;}
  }
  let duration=max(.2,state[6]);
+ if(mode==0 && phase==2 && clock<.68*duration){
+   // Re-estimate where the centre of mass will be capturable when
+   // the foot accepts weight. Include the lag after active set-down.
+   let remaining=max(.10,duration-clock+.065);
+   let edge=pressure(capture,true,n).xy;
+   let predicted=edge+(capture-edge)*exp(remaining*sqrt(9.81/h));
+   let diff=predicted-stance.xz;
+   let desired=stance.xz+vec2f(clamp(diff.x-.045,-.36,.4),side*clamp(side*diff.y+.045,.15,.40));
+   let dest=mix(vec2f(state[10],state[11]),desired,dt/(.03+dt));
+   state[10]=dest.x; state[11]=dest.y;
+ }
  if(phase==2){
    if(load(n)<12. && f.y>.086+surface(f.x)){state[12]=1.;}
    if((state[12]>0. && clock>.6*duration && load(n)>30.) || clock>duration+.25){
@@ -152,6 +164,16 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32,pace:f32){
  }
  state[1]=f32(phase);state[3]=clock;
  let swing=phase==2;
+ // Allow the knees to yield through the catch. Unwind flexion as
+ // support returns, with matching requests at the hips and ankles.
+ if(mode!=0){state[23]=0.;}
+ else if(phase>0){state[23]=1.;}
+ else{state[23]=max(0.,state[23]-dt*.95);}
+ // A split stance still needs room to absorb the transfer. Allow
+ // the legs to straighten as the fore-aft ankle gap closes.
+ let brace=select(0.,smoothstep(.03,.12,abs(foot(0).x-foot(1).x)),mode==0 && state[13]>0.);
+ let cushion=max(state[23],brace);
+ let flex=bend+.25*cushion;
  // A read-only view of this decision. Keep it with the actor, including
  // when a subsequent submission reorders or replaces a dispatch row.
  let weight0=mass*9.81;
@@ -191,6 +213,10 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32,pace:f32){
    let speed=smoothstep(.035,.16,abs(v.x));
    let error=clamp(cop.x-measured.x,-.055,.055);
    cop.x+=speed*.75*error;
+   // A trailing heel can be almost unloaded despite having landed.
+   // During the transfer, recruit against lateral pressure error too.
+   let drift=clamp(cop.y-measured.y,-.06,.06);
+   cop.y+=.65*drift*cushion;
  }
  var tall=.95+x(23);
  for(var k=0u;k<2;k++){
@@ -198,7 +224,7 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32,pace:f32){
    let delta=vec(48+20*k).xz-foot(k).xz;
    tall=min(tall,foot(k).y+sqrt(max(.36,.877*.877-dot(delta,delta))));
  }
- tall-=.79*(cos(.1)-cos(.1+.5*bend));
+ tall-=.79*(cos(.1)-cos(.1+.5*flex));
  let weight=mass*9.81;
  let fy=clamp(weight+7000.*(tall-hip.y)-900.*x(29),.3*weight,1.8*weight);
  let force=fy*vec3f((com.x-cop.x)/h,1.,(com.z-cop.y)/h);
@@ -208,8 +234,8 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32,pace:f32){
    // Keep normal walking on its original time base. Only shorten
    // the transfer delay once the feet have accepted the cue.
    var c=max(0.,(a-.25)/.75);var span=.75*duration;
-   if(pace>0.){
-     let delay=.25-.14*pace;
+   if(pace>0. || mode==0){
+     let delay=select(.25-.14*pace,.10,mode==0);
      c=max(0.,(a-delay)/(1.-delay));span=(1.-delay)*duration;
    }
    let s=c*c*c*(10.-15.*c+6.*c*c);
@@ -219,7 +245,7 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32,pace:f32){
    // Blend the final 2 cm of set-down into the swing velocity
    // and acceleration as cadence rises, keeping the same endpoint.
    let way=vec3f(state[10],.082+surface(state[10])-.02*pace,state[11])-start;
-   let lift=mix(walk[3],trail[3],u);
+   let lift=select(mix(walk[3],trail[3],u),.026,mode==0);
    let p=start+s*way+vec3f(0.,lift*sin(pi*a)-.02*(1.-pace)*s-.5*max(0.,clock-duration),0.);
    let vel=ds*way+vec3f(0.,select(lift*pi/duration*cos(pi*a),-.4,a>=1.),0.);
    let acc=dds*way-vec3f(0.,lift*pi*pi/(duration*duration)*sin(pi*a),0.);
@@ -235,7 +261,7 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32,pace:f32){
    let l=17+6*n;
    for(var j=l;j<l+6;j++){ask[j]+=moment(j,f-hip,pull)+select(0.,dot(axis(j),rot),j>=l+4);}
    ask[l+2]+=-51.9*q(l+2)-3.*dq(l+2);
-   ask[l+3]+=walk[9]*max(0.,1.-a/.6)*clamp(1.1-q(l+3),0.,1.);
+   ask[l+3]+=select(walk[9],.50*walk[9],mode==0)*max(0.,1.-a/.6)*clamp(1.1-q(l+3),0.,1.);
    mw+=.56*cross(f-hip,pull);
    mw.y=clamp(mw.y,-18.,18.);
  }
@@ -249,12 +275,19 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32,pace:f32){
      ask[j]-=moment(j,at-hip,share*force)+damp[j-l]*dq(j);
      if(j<l+3){ask[j]-=share*dot(axis(j),mw);}
    }
+   // Damp heel roll after contact using the measured sole normal
+   // and angular velocity. The floor solver still owns all loads.
+   if(cushion>0. && !swing){
+     let r=vec(44+20*k);
+     let flat=vec3f(-r.z,0.,r.x)*42.-vec(40+20*k)*3.;
+     for(var j=l+4;j<l+6;j++){ask[j]+=cushion*dot(axis(j),flat);}
+   }
    ask[l+2]-=51.9*q(l+2);
    if(!swing && (!go || phase==0 || phase==3)){
-     ask[l]+=servo(l,.1+.5*bend,14.,5.);
+     ask[l]+=servo(l,.1+.5*flex,14.,5.);
      ask[l+1]+=servo(l+1,0.,100.,9.);
-     ask[l+3]+=servo(l+3,.2+bend,92.,8.);
-     ask[l+4]+=servo(l+4,.1+.5*bend,15.,3.);
+     ask[l+3]+=servo(l+3,.2+flex,92.,8.);
+     ask[l+4]+=servo(l+4,.1+.5*flex,15.,3.);
    }
  }
 }
@@ -570,7 +603,7 @@ fn control(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) l
    }
    let t=(x(3)-state[${intentSlot+1}])*dt;
    let down=recovery(t,x(74)>0. && mode!=13);
-   if(!down){movement(mode,t);}
+   if(!down){movement(mode,t);}else{state[23]=0.;}
    if(!down || (state[14]>=2. && x(74)>0. && mode!=13)){
      shoulderSupport(0);shoulderSupport(1);
    }
