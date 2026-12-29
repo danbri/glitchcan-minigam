@@ -127,12 +127,30 @@ impl Row {
             rot = if REAL { s.kin.r[s.model.hinges[first].body] } else { turn(&rot, 1, -s.q[7]) }
         }
         let dst = mv(&rot, b);
-        let line = sub(mv(&s.kin.r[v[3] as usize], a), dst);
+        // Shoulder guide points are relative to the moving socket.
+        let source = match first {
+            ARM if REAL => GIRDLE,
+            LARM if REAL => GIRDLE+1,
+            _ => v[3] as usize,
+        };
+        let trunk = v[11] == -3.;
+        let b = s.model.hinges[first].body;
+        let offset = s.model.links[b].at;
+        let socket = mv(&s.kin.r[source],offset);
+        let line = if trunk {
+            sub(mv(&s.kin.r[CHEST],add(a,offset)),add(socket,dst))
+        } else { sub(mv(&s.kin.r[source], a), dst) };
         let l = len(line);
         let moment = cross(dst, mul(line, 1. / l.max(1e-9)));
         for j in first..first + count {
             self.arms[self.n] = (j, dot(moment, s.kin.s[j + 6].w));
             self.n += 1
+        }
+        if trunk {
+            let j=ELEVATE+source-GIRDLE;
+            let r=cross(add(socket,dst),mul(line,1./l.max(1e-9)));
+            self.arms[self.n]=(j,dot(r,s.kin.s[j+6].w));
+            self.n+=1;
         }
         if v[11] == -2. {
             // Excursion = effective radius(elbow) * pronation.
@@ -346,6 +364,57 @@ mod tests {
         d3::task::{draw, Set},
         sim::Rng,
     };
+
+    #[cfg(feature = "hands")]
+    #[test]
+    fn moving_shoulders_preserve_mirrored_leverage_and_work() {
+        use crate::d3::people::{CAST,person};
+        for who in &CAST {
+            let mut s=Sim::new(person(who).into(),draw(Set::Practice,&mut Rng(42)));
+            for side in 0..2 {
+                let j=ELEVATE+side;
+                let upper=[UPPER,LUPPER][side];
+                let other=[LUPPER,UPPER][side];
+                s.kin();
+                let neutral=s.kin.p[upper];
+                let fixed=s.kin.p[other];
+                s.q[j]=0.22;
+                s.qd[6+j]=0.73;
+                s.kin();
+                assert!(s.kin.p[upper][1]-neutral[1]>0.025);
+                assert!(len(sub(fixed,s.kin.p[other]))<1e-12);
+                let mut count=0;
+                for i in 0..N {
+                    let (arms,n,_)=s.route_geometry(i);
+                    let r=arms[..n].iter().find(|(k,_)|*k==j).map_or(0.,|a|a.1);
+                    if r!=0. {count+=1;}
+                    let measure=|d| {
+                        let mut a=s.clone();
+                        a.q[j]+=d;
+                        a.kin();
+                        a.measure_route(i,&mut Row::default()).0
+                    };
+                    assert!(((measure(-1e-6)-measure(1e-6))/2e-6-r).abs()<1e-8);
+                }
+                assert_eq!(count,2);
+                for k in 0..2 {
+                    let t=&s.model.tendons[2*super::super::hand::TENDONS_PER_HAND+2*side+k];
+                    let span=t.span.as_ref().unwrap();
+                    let a=s.place(CHEST,span.origin);
+                    let b=s.place(GIRDLE+side,span.insertion);
+                    let mut arms=[(0,0.);8];
+                    t.at(&s.q,&mut arms);
+                    let (axis,arm)=arms[0];
+                    assert_eq!(axis,j);
+                    assert!(arm*if k==0 {1.} else {-1.}>0.045);
+                    let power=dot(sub(s.speed_at(GIRDLE+side,b),s.speed_at(CHEST,a)),unit(sub(a,b)));
+                    assert!((power-arm*0.73).abs()<1e-10);
+                }
+                s.q[j]=0.;
+                s.qd[6+j]=0.;
+            }
+        }
+    }
 
     #[cfg(feature = "hands")]
     #[test]

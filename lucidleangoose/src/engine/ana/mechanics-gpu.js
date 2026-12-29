@@ -25,6 +25,13 @@ var<private> id:u32;
 var<workgroup> totalLinear:vec3f;
 var<workgroup> totalAngular:vec3f;
 fn identity()->mat3x3f{return mat3x3f(1.,0.,0.,0.,1.,0.,0.,0.,1.);}
+// Keep observation IDs stable while factoring parents before children
+// in the forward sweep and children before parents in the reverse sweep.
+fn solveOrder(i:u32)->u32{
+ if(i<9){return i;}
+ if(i<11){return nd-2+i-9;}
+ return i-2;
+}
 fn parentOf(d:u32)->u32{return u32(m(7820+d));}
 fn bodyOf(d:u32)->u32{if(d<6){return 0;}return u32(m(hinge(d-6)+2));}
 fn lastOf(b:u32)->u32{return u32(m(link(b)+23));}
@@ -210,7 +217,7 @@ fn contract(i:u32){
  save(actBase+i,act);
  // Drives already have their own buffer. Keep the report compact
  // as the two proximal rows also publish full transforms and velocities.
- write3(1440+3*i,vec3f(f,g.x,g.y));
+ write3(1504+3*i,vec3f(f,g.x,g.y));
  for(var k=0u;k<count;k++){
    let j=u32(obs(start+2*k));let r=obs(start+2*k+1);
    effort(j,next*r);
@@ -240,7 +247,7 @@ fn factor(@builtin(workgroup_id) group:vec3u){
  }
  // Tree-sparse LDLᵀ, eliminating distal joints first.
  for(var n=nd;n>0;n--){
-   let i=n-1;let pivot=work[id].matrix[i*(nd+1)];
+   let i=solveOrder(n-1);let pivot=work[id].matrix[i*(nd+1)];
    if(!(pivot>0.)){work[id].fault=1;return;}
    let inv=1./pivot;work[id].di[i]=sqrt(inv);
    for(var j=parentOf(i);j<nd;j=parentOf(j)){

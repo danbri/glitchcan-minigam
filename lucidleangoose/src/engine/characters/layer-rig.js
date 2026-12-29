@@ -1,6 +1,5 @@
-// Bones of the anatomy layers that the solver of rummage/src/d3 does not have: single vertebrae and discs, collar
-// bone, shoulder blade, ulna and radius, knee cap. They follow the solved links by simple rules; the solver does not
-// know them. Plain numbers, no renderer. Lengths in metres, x forward, y up, z to her right.
+// Additional anatomy layers follow the solved links. The clavicle and
+// scapula share the measured girdle when provided. Lengths in metres.
 // Rules and faults: docs/people-body/body-layers.md.
 
 import { shoulderGirdle } from './shoulder-blade.js'
@@ -136,7 +135,7 @@ export function layerRig(info, rest) {
     for (let i = 0; i < 3; i++) { const m = [0, 1, 2, 3].map((k) => out[o + 4 * i + k]); for (let c = 0; c < 3; c++) out[o + 4 * i + c] = m[0] * r[c] + m[1] * r[3 + c] + m[2] * r[6 + c]; out[o + 4 * i + 3] = m[0] * t[0] + m[1] * t[1] + m[2] * t[2] + m[3] }
   }
   /** ribs, air: the movement of the ribs in a breath and its amount (breathing.js). */
-  return function update(M, ribs = null, air = 0) {
+  return function update(M, ribs = null, air = 0, girdles = M.girdles) {
     out.set(M.subarray(0, 12 * NM))
     // The first body has no left palm of its own: the hand is part of the forearm.
     if (!out[12 * PALM] && !out[12 * PALM + 1] && !out[12 * PALM + 2]) out.copyWithin(12 * PALM, 12 * LEFT.fore, 12 * LEFT.fore + 12)
@@ -153,12 +152,12 @@ export function layerRig(info, rest) {
     for (const left of [0, 1]) {
       const { upper, fore, thigh } = left ? LEFT : RIGHT, shin = thigh + 1, sign = left ? -1 : 1
       // Shoulder blade and collar bone: one rule for bones, muscles and skin (shoulder-blade.js).
-      const arm = spin(mul(inv(chest), rotation(out, upper)), [0, -1, 0]), girdle = shoulderGirdle(arm, left, { joint: rest[RIGHT.upper], sc: info.sc, ac: info.ac })
+      const arm = spin(mul(inv(chest), rotation(out, upper)), [0, -1, 0]), girdle = shoulderGirdle(arm, left, { joint: rest[RIGHT.upper], sc: info.sc, ac: info.ac }, girdles?.[left])
       for (const [name, m] of [['scapula/', girdle.blade], ['clavicle/', girdle.collar]]) {
         const to = 12 * number[name + left], C = 12 * CHEST
         for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) out[to + 4 * r + c] = out[C + 4 * r] * m[c] + out[C + 4 * r + 1] * m[4 + c] + out[C + 4 * r + 2] * m[8 + c] + (c === 3 ? out[C + 4 * r + 3] : 0)
       }
-      if (ribs && air) { const at = mirror(info.sc, left); collarBreath(12 * number['clavicle/' + left], at, ribs(at).map((v) => v * air), mirror(info.ac, left)) }
+      if (!girdles && ribs && air) { const at = mirror(info.sc, left); collarBreath(12 * number['clavicle/' + left], at, ribs(at).map((v) => v * air), mirror(info.ac, left)) }
       // The ulna bends with the elbow and does not turn. The radius turns about the line from its own head to the lower
       // end of the ulna.
       const ulna = LINKS + STEPS * (2 + left), qu = rotation(out, ulna)

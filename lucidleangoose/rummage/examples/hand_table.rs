@@ -7,6 +7,7 @@ fn main() {
 #[cfg(feature = "hands")]
 fn main() {
     use rummage::d3::{
+        body::GIRDLE,
         hand::HANDS,
         people::{person, CAST},
     };
@@ -60,7 +61,7 @@ fn main() {
     let pulls = m
         .tendons
         .iter()
-        .filter(|t| t.hand == 0)
+        .filter(|t| t.hand == 0 && t.digit != 6)
         .map(|t| {
             let ids = t
                 .path
@@ -74,8 +75,9 @@ fn main() {
     let h = &m.hinges[j];
     let neck = format!(r#"["{}", {}, {}, {}, {:?}]"#, h.name, h.body, h.axis, h.sign, m.pairs[j].lim);
     println!(
-        r#"{{"neckSide":{},"sides":[{}],"pulls":[{}]}}"#,
+        r#"{{"neckSide":{},"girdleMass":{},"sides":[{}],"pulls":[{}]}}"#,
         neck,
+        m.links[GIRDLE].m,
         sides.join(",\n"),
         pulls.join(",\n")
     );
