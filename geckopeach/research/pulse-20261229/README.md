@@ -104,10 +104,10 @@ Two faults of the engine make the flat hiss (M):
 
 ## 7. The repair: rules in the engine (`scripts/rule.py`, `data/rule.json`)
 No network, no recording. A pulse comes at most 3.5 ms early or late (M, one test of 400 pulses).
-- **Pulses** (`src/uneven.js` for the page, the same numbers, tested against Python: difference under 1e-15): period changes of 0.55 % in loud voice, ten times as much for 13 dB less, at most 6 %; strength 0.1 dB, with the same rule; from own text also a slow change of 1 %. A weaker pulse also gets the darker form that the engine knows for it.
+- **Pulses** (class `Uneven` of `new-voice.js` for the page, before 29 December 11:20 UTC `src/uneven.js`, the same numbers, tested against Python: difference under 1e-15): period changes of 0.55 % in loud voice, ten times as much for 13 dB less, at most 6 %; strength 0.1 dB, with the same rule; from own text also a slow change of 1 %. A weaker pulse also gets the darker form that the engine knows for it.
 - **Breath** (`net3.py`, `px`): the measured beat of a man (`src/folds.js`) x 1.6, full from 10 dB under the loud voice; the hiss of the mouth beats too where there is voice; the breath bands `n3` and `hf` 2 dB lower.
 - **Corner** (repair 2 of the folds branch), size 1.3, placed for this voice (0.056 of the period). The LF part stays: this voice learned with it.
-- One pulse after the other, so it works in real time. In the page: `uneven.js` is there but **not connected** (this voice is not in the page), and the breath and the corner exist there only as `src/folds.js` of the other branch, with other sizes.
+- One pulse after the other, so it works in real time. **In the page since `../live3-20261229/README.md`.**
 
 All numbers chosen on the 20 dev sentences, by hand, in 7 rounds (`data/parts*.json`).
 Tried and not taken: stronger rules (`weak` 10, `most` 8: period 3.7 % at -10 dB, over each person, and level +0.11 dB); corner 2 (level +0.24 dB); breath under 1 kHz +25 dB (no effect).

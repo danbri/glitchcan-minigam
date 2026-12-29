@@ -13,7 +13,7 @@ rule (all may be left out):
 import numpy as np
 BREATH = np.array([[.6, .2, .2, .1, .1, 0, 0, .3, .1, -.5, -.5, -.2], [3.9, 2.4, .4, -.6, -2, -3.4, -3.2, -1.2, -1, -2, -1, 1.5]])
 def uneven(T, voiced, logA, z, rule):
-    """periods (s), ln strengths -> how much each closure comes later (s), ln change of the strength. One pulse after the other, nothing from later: works in real time. The same in ../../../src/uneven.js. z (3, N): normal random numbers"""
+    """periods (s), ln strengths -> how much each closure comes later (s), ln change of the strength. One pulse after the other, nothing from later: works in real time. The same: class Uneven in ../../../new-voice.js. z (3, N): normal random numbers"""
     R = lambda k, d=0.: float(rule.get(k, d)); per, amp, most, loud, w, d = R('per'), R('amp'), R('most', 6.), R('loud', -1.57) + 1.9 * np.log(min(1., R('pitch', 1.))), 0., 0.; D, A, X = [], [], []
     for i in range(len(T)):
         w = .8 * w + .6 * z[1][i]; f = min(10 ** (max(0., 8.686 * (loud - logA[i]) - 2) / R('weak')) if R('weak') else 1., most / max(per, .1))
