@@ -18,6 +18,7 @@ fi
 nproc; grep -m1 'model name' /proc/cpuinfo || true
 labels() { [ -d "$work/labels/.git" ] || git init -q "$work/labels"; git -C "$work/labels" fetch -q --depth 1 https://github.com/danbri/glitchcan-minigam.git ml/geckospeach-labels; git -C "$work/labels" checkout -q -f FETCH_HEAD; LAB=$work/labels/rhythm/labels; }
 [ -w /home/user ] || { sudo mkdir -p /home/user; sudo chown "$(id -u)" /home/user; }; mkdir -p $W/signal $W/kokoro
+export TRACT_SO=$work/tract.so; gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC "$N/diff/scripts/tract.c" -o "$TRACT_SO" -lm
 sets() { for k in dev listen; do python3 "$S/say.py" "$S/$k.json" "$work/say-$k.pkl" --threads 4 | tail -1; done; }  # 20 sentences to look at during the training, 15 for the ear; never trained
 result() { python3 - "$out" "$1" <<'P'
 import json, sys, os
@@ -37,7 +38,6 @@ case "$arm" in
   hear|direct)
     labels; python3 "$S/cvtexts.py" "$LAB" "$work/texts.json" h 0 24; sets
     for k in 0 1 2 3; do python3 "$S/say.py" "$work/texts.json" "$work/say-$k.pkl" --threads 1 --part $k/4 --minutes "${TEXT_SPEECH:-24}" > "$work/say-$k.log" & done; wait; tail -n 1 "$work"/say-*.log
-    gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC "$N/diff/scripts/tract.c" -o $W/tract.so -lm
     python3 "$S/base.py"
     D=""; for k in 0 1 2 3; do python3 "$S/person.py" "$work/say-$k.pkl" "$work/mic-$k.pkl" --procs 4 --shift -0.8096590042114258; D=$D,$work/mic-$k.pkl; done
     for k in dev listen; do python3 "$S/person.py" "$work/say-$k.pkl" "$work/$k.pkl" --procs 4 --shift -0.8096590042114258; done
