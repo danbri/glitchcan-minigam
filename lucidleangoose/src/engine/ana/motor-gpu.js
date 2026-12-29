@@ -635,6 +635,15 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
     get transfers() { return {...transfers} },
     // A render may run while the next submission is pending. Only the
     // last committed snapshot is safe to sample. A restart invalidates it.
+    copyActivation(w, cmd, buffer) {
+      const state = states.get(w)
+      if (!state || state.fresh || !w.motor_read(0,0)) {
+        cmd.clearBuffer(buffer, 0, 4*muscleCount)
+        return
+      }
+      const start = state.slot*(poseWords+memory) + terrain - muscleCount
+      cmd.copyBufferToBuffer(snapshot, 4*start, buffer, 0, 4*muscleCount)
+    },
     copyHands(w, cmd, buffer) {
       const state = states.get(w)
       if (!state || state.fresh || !w.motor_read(0,0)) {

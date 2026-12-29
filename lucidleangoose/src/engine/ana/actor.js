@@ -12,6 +12,7 @@ import { breathClock, effort } from '../characters/breathing.js'
 import { beatRing } from './ring.js'
 import { LEVELS_LAYERED, UNFILM, layered } from './look.js'
 import { heldThings } from './things.js'
+import { tissueDrive } from './tissue-drive.js'
 import { HAS_TISSUE, createSoftBody } from './soft-body.js'
 
 /** Name, label and first view of each task. */
@@ -24,6 +25,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
   const runtime = await controller()
   const now = await studioMotor(host.device, who, runtime, first, options)
   const person = await createPerson({ ...host, light }, who, now.rest, { phone, real: now.real, hairShadow, copyHands: now.copyHands })
+  const drive = tissueDrive(host.device, now.copyActivation)
   person.calm = calm
   const calmFace = person.live.reflex.resting, mix = createMix(); let asked = {}
   let met = false // before the first picture the eyes find the viewer
@@ -33,7 +35,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
   const breath = breathClock()
   let passed = 0, air = 0, held = null, view = [4, 4], field = null, inner = null, flesh = null, nodes = null, ring2 = null, ready = {}, painted = null, skinTable = null
   // The soft body loads beside the first pictures; until it is there she moves without it.
-  let soft = null; const softly = HAS_TISSUE ? createSoftBody(host, { calm }).then(async (s) => { await person.soften(s); return (soft = s) }).catch((e) => { console.warn(e); return null }) : Promise.resolve(null)
+  let soft = null; const softly = HAS_TISSUE ? createSoftBody(host, { calm, drive }).then(async (s) => { await person.soften(s); return (soft = s) }).catch((e) => { console.warn(e); return null }) : Promise.resolve(null)
   const plan = (list) => planOf(list, { bones: !!inner, muscles: !!flesh })
   // The viewer can draw the eyes' attention. The head and torso always
   // use the solver frames, including in the articulated hand study.
@@ -59,7 +61,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       asked = {}
       ana.advance(0)
     },
-    close() { person.closeHands(); now.close?.() },
+    close() { drive.close(); person.closeHands(); now.close?.() },
     /** What she wears: { shirt, trousers, shoes } with the names of wardrobe.js. Resolves when the picture has it. */
     dress: (choice) => person.dress(choice),
     /** f: called when the clothes went to another body. */
@@ -90,7 +92,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       async bones() { inner ??= await (await import('./body-bones.js')).createBodyBones({ ...host, light }, now.rest) },
       get bodyBones() { return inner },
       /** Load the muscles, tendons and fascia below the head; they need the bones. */
-      async muscles(what) { flesh ??= await (await import('./body-bones.js')).createBodyMuscles({ ...host, light }, { ...what, breath: inner?.breath }) },
+      async muscles(what) { flesh ??= await (await import('./body-bones.js')).createBodyMuscles({ ...host, light }, { ...what, breath: inner?.breath, drive }) },
       get bodyMuscles() { return flesh },
       /** The soft body, when it is loaded: { stats } (soft-body.js); softly: a promise of it. */
       get soft() { return soft }, softly,
@@ -150,7 +152,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     /** The place between her eyes, in the world: a camera at this height sees the eyes level. */
     eyesAt() { return place(16, headOrigin.map((v, k) => v - now.rest[16][k])) },
     /** Buffers for this picture. frame: { eye, rt, up, fw, f }. */
-    pose(frame, width, height) { view = [width, height]; eye = frame.eye.slice(0, 3); if (!met) { met = true; seen(eye); person.move(0, links(), now.signals, now.fingers); for (let i = 0; i < 12; i++) person.live.live(0.05, links(), now.signals) } seen(eye); const c = ana.pivot('body'); light.follow(eye, c[0], c[2]); light.aim(c[0], c[2]); const dt = passed; passed = 0; const physical = now.takeSeconds(); air = held ?? breath.advance(dt, effort(now.network?.activation ?? now.muscles)); person.update(frame, width, height, air); things.update(now.things ?? [], who.len); if (person.shows.field) field.update(); { const all = nodes?.inside ? inner.update(person.matrices, nodes.closedHands, nodes.on.shoes > 0, air, now.rest) : null; soft?.update(person.matrices, all, now.rest, physical, now.muscles); if (all) flesh?.update(all, now.muscles, physical, person.matrices, air, nodes.on) } if (now.beat) (nodes ? ring2 : ring).update([0, 0], now.beat) },
+    pose(frame, width, height) { view = [width, height]; eye = frame.eye.slice(0, 3); if (!met) { met = true; seen(eye); person.move(0, links(), now.signals, now.fingers); for (let i = 0; i < 12; i++) person.live.live(0.05, links(), now.signals) } seen(eye); const c = ana.pivot('body'); light.follow(eye, c[0], c[2]); light.aim(c[0], c[2]); const dt = passed; passed = 0; const physical = now.takeSeconds(); air = held ?? breath.advance(dt, effort(now.network?.activation ?? now.muscles)); person.update(frame, width, height, air); things.update(now.things ?? [], who.len); if (person.shows.field) field.update(); { const all = nodes?.inside ? inner.update(person.matrices, nodes.closedHands, nodes.on.shoes > 0, air, now.rest) : null; if (physical > 0 || !now.physicsTick) drive.update(); soft?.update(person.matrices, all, now.rest, physical); if (all) flesh?.update(all, physical, person.matrices, air, nodes.on) } if (now.beat) (nodes ? ring2 : ring).update([0, 0], now.beat) },
     shadow(cmd, table = null) { analytic.update(cmd); if (nodes) person.placeSuit(cmd, table, view); if (nodes?.inside) flesh?.settle(cmd); const pass = light.open(cmd); if (nodes && table) person.shadowLayered(pass, nodes.on, table); else person.shadow(pass); if (nodes?.inside && nodes.on.skin < 1) { inner.shadow(pass, nodes.on); flesh?.shadow(pass, nodes.on) } if (nodes && nodes.on.bones > 0 && nodes.on.skin < 1 && person.shows.field) field.shadow(pass); if (!nodes || nodes.on.carried > 0.6) things.shadow(pass); pass.end(); if (person.shows.field) field.prepare(cmd, ...view) },
     /** In a pass of the format of the host, depth32float ('greater'), four samples. */
     /** start: with the tone of the start look (look.js). */

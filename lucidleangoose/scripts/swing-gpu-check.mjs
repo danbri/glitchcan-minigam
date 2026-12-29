@@ -35,6 +35,9 @@ try {
     go(0, true); for (let i = 0; i < 40; i++) { y -= 0.01; go(1 / 60) } for (let i = 0; i < 4; i++) go(1 / 60); await compare('4 pictures after a stop'); for (let i = 0; i < 12; i++) go(1 / 45); await compare('16 pictures after')
     work = Float32Array.from({ length: 2 * file.volume.groups.length }, (_, i) => i % 2 ? .85 : .1)
     for (let i = 0; i < 20; i++) { turn += 0.03; go(1 / 60) } await compare('in a turn with asymmetric activation'); const by = new Float32Array(cpu.nodes).fill(1.5); cpu.deeper(by); tables.deeper(by); gpu.fill(tables); for (let i = 0; i < 20; i++) { turn -= 0.03; go(1 / 30) } await compare('deeper body, 30 pictures a second')
+    work = null
+    for (let i = 0; i < 4; i++) go(1 / 60)
+    await compare('release after asymmetric contraction')
     await device.queue.onSubmittedWorkDone(); const t = performance.now(); for (let i = 0; i < 30; i++) gpu.step(1 / 60, pose(y, turn)); await device.queue.onSubmittedWorkDone(); return { rows, ms: (performance.now() - t) / 30, make: (t1 - t0) / 2, errors }
   }, entry)
   for (const { name, far, most } of r.rows) { const ok = far < 0.05 && most > 2; bad += !ok; console.log(ok ? 'ok  ' : 'FAIL', name + ': greatest difference', far.toFixed(4), 'mm, greatest swing', most.toFixed(1), 'mm') }

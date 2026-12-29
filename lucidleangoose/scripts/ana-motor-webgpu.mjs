@@ -3,7 +3,8 @@ import { chromium } from 'playwright'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 
-const files = ['controller.wasm', 'motor-gpu.js', 'anatomy-gpu.js', 'mechanics-gpu.js', 'contacts-gpu.js', 'hand-gpu.js', 'walk.json', 'sports.json', 'rise.json', 'sprint.json', 'trail.json', 'hand-table.json']
+const tissue = process.argv.includes('--tissue')
+const files = ['tissue-drive.js', 'controller.wasm', 'motor-gpu.js', 'anatomy-gpu.js', 'mechanics-gpu.js', 'contacts-gpu.js', 'hand-gpu.js', 'walk.json', 'sports.json', 'rise.json', 'sprint.json', 'trail.json', 'hand-table.json']
 // Test-only shader variant. Keep the same frame and physical solver,
 // but walk all muscles in index order on a single invocation.
 const thumbs = process.argv.includes('--thumbs')
@@ -35,7 +36,7 @@ try {
       contentType: file.endsWith('.js') ? 'text/javascript' : file.endsWith('.wasm') ? 'application/wasm' : 'application/json' })
   })
   await page.goto('https://ana.test/')
-  const result = await page.evaluate(async ({hardware,parity,mechanics,thumbs}) => {
+  const result = await page.evaluate(async ({hardware,parity,mechanics,thumbs,tissue}) => {
     const { motorBatch } = await import('./motor-gpu.js')
     const adapter = await navigator.gpu.requestAdapter()
     if (!adapter || (hardware && adapter.info.isFallbackAdapter)) throw Error('Requested WebGPU adapter unavailable')
@@ -99,6 +100,62 @@ try {
     // complete download. The normal trial uses the studio defaults.
     const batch = await motorBatch(device, 15, {audit:parity && compare, contactRows:parity?2:undefined})
     const module = await WebAssembly.compileStreaming(fetch('./controller.wasm'))
+    if (tissue) {
+      const { tissueDrive, workOf } = await import('./tissue-drive.js')
+      const { terrain, muscleCount } = await import('./anatomy-gpu.js')
+      const groups = ['forearm', 'hand', 'upper back', 'shoulder', 'chest', 'thigh front', 'calf', 'neck', 'sinew arm']
+      const actors = await Promise.all(['hands','star'].map(async (mode,i) => {
+        const runtime = new WebAssembly.Instance(module,{}).exports
+        runtime.ana_body(2)
+        if (!runtime.gpu_stand(1 - .15*i, 0, 0)) throw Error('Failed to initialize body')
+        const drive = tissueDrive(device, (cmd,to) => batch.copyActivation(runtime,cmd,to))
+        const output = await drive.bind(groups)
+        if (output !== await drive.bind(groups.slice())) throw Error('Unshared muscle groups')
+        return { runtime, mode, hand: 1, drive, output }
+      }))
+      let maxError = 0, checks = 0
+      async function check(actor, empty = false) {
+        const { runtime:w, drive, output } = actor
+        drive.update()
+        const read = device.createBuffer({ size:output.size, usage:GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ })
+        const cmd = device.createCommandEncoder()
+        cmd.copyBufferToBuffer(output,0,read,0,output.size)
+        device.queue.submit([cmd.finish()])
+        await read.mapAsync(GPUMapMode.READ)
+        const measured = new Float32Array(read.getMappedRange().slice(0))
+        read.unmap()
+        read.destroy()
+        let expected = new Float32Array(measured.length)
+        if (!empty) {
+          const p = w.gpu_pose_begin()
+          if (!p) throw Error('Missing mirror pose')
+          expected = workOf(groups,new Float32Array(w.memory.buffer,p+4*(terrain-muscleCount),muscleCount))
+          w.gpu_abort()
+        }
+        for (let i=0; i<measured.length; i++) {
+          maxError = Math.max(maxError,Math.abs(measured[i]-expected[i]))
+          if (!(maxError < 1e-6)) throw Error('Group '+i+' received '+measured[i]+' expected '+expected[i])
+          checks++
+        }
+        return measured
+      }
+      await check(actors[0],true)
+      await batch.step(actors,4)
+      const first = await check(actors[0])
+      await batch.step(actors.slice().reverse(),4)
+      const active = await check(actors[0])
+      const other = await check(actors[1])
+      if (!(active[0]>0 && active[1]>0 && first.some((v,i)=>v!==active[i]) && active.some((v,i)=>v!==other[i])))
+        throw Error('Constant or missing muscle activity')
+      await batch.step([actors[1]],4)
+      await check(actors[0])
+      batch.release(actors[0].runtime)
+      await check(actors[0],true)
+      for (const actor of actors) actor.drive.close()
+      batch.close()
+      if (faults.length) throw Error(faults.join(' / '))
+      return { checks, maxError, forearms:[active[0],active[1]] }
+    }
     if (thumbs) {
       const {checkThumbRelease}=await import('./ana-hand-checks.mjs')
       const casts=await checkThumbRelease(module,batch,device)
@@ -518,14 +575,15 @@ try {
     if(faults.length) throw Error(faults.join(' / '))
     batch.close()
     return {elapsed,transfers:batch.transfers,device:adapter.info.architecture,states:states.map(s=>({...s,phases:[...s.phases]}))}
-  }, {hardware,parity,mechanics,thumbs})
+  }, {hardware,parity,mechanics,thumbs,tissue})
   if(mechanics && !thumbs) {
     const {registration}=await import('./ana-hand-registration.mjs')
     result.registration=registration(result.frames)
     delete result.frames
   }
   console.log(JSON.stringify(result))
-  if(thumbs) assert.equal(result.casts.flat().length,24)
+  if(tissue) assert.equal(result.checks,108)
+  else if(thumbs) assert.equal(result.casts.flat().length,24)
   else if(mechanics) assert.equal(result.mechanics,true)
   else if(parity) {
     const {batches,spills,peakContacts,rows,bytes}=result.transfers

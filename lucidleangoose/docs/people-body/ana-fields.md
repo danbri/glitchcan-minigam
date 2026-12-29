@@ -51,6 +51,46 @@ node scripts/swing-gpu-check.mjs
 N=22 node scripts/soft-body-browser.mjs /tmp/ana-web
 ```
 
+### Activation on the GPU
+
+The actor now copies all 150 physiological activations from the **last committed GPU pose** into a per-actor storage buffer. The old reduction to 62 joint-direction maxima omitted the left forearm and the newer shoulder routes. That summary is still exported for other presentation code. The two tissue solvers no longer use it.
+
+`src/engine/ana/tissue-drive.js` builds the right and left regional signals from the ordered paths in `rummage/paths.mjs` and the tendon order in `rummage/src/d3/hand.rs`. Both consumers bind the same 40-float buffer. A restarted or released actor supplies zero activation until its next commit. Changing batch order does not change which actor owns a signal. The motor continues to integrate forces from individual paths. The regional means only modulate deformation. Their weights are an estimate, with each path counted once. There are no intrinsic foot actuators in this model. The sinew labels have no direct activation and the hand labels have no supporting tets beyond the wrist cuts.
+
+At setup and after a design change the worker assembles passive stiffness and sparse contributions by muscle group. The surface solver transposes them into rows so one compute invocation owns one matrix coefficient. Each step rebuilds from the passive value. No floating point atomics, accumulation across frames or CPU coefficient upload is needed. For the installed volume this removes a 185,520-byte host write per update (46,380 coefficients), with 741,720 bytes of additional persistent tables on the device. This is a data transfer count. It does not establish a speedup.
+
+**WebGPU checks on SwiftShader.** Two actors with different strengths and intents produced 108 regional values across startup, reordering, omission and release. Maximum absolute error against the CPU calculation from the published pose was 5.96e-8. The active actor had forearm means 0.369 and 0.374. The separate GPU surface checks, including release after contraction, matched the reference within 0.0001 mm. A 22-frame dressed push on the rebuilt app advanced 88 ticks, peaked at 30.7 mm for one point and 9.16 mm RMS, and changed 645 of 31,464 pixels at fixed pose against zero for a still repeat. This is a transfer check. Greater excursion by itself says nothing about perceptual realism.
+
+For the inner volume, 30% recruitment versus passive tissue produced 5.35 mm RMS difference in the reference deep bend. In the same local frame with contact disabled the GPU maximum errors were 0.01 and 0.02 mm. When the passive body was translated by 5 m the RMS error narrowly exceeded 0.1 mm. This translation sensitivity remains open. With contact enabled the existing comparison across two translated, equally recruited bodies reached 16.98 mm maximum discrepancy at individual nodes.
+
+Bone transformations still arrive through a CPU presentation palette, the internal tissue carrier reads shifts back, and the soft solvers still do not return forces to the articulated model. The physical mass of the tissue is already included in the links. Before adding reaction impulses, split the mass budget and verify linear and angular momentum.
+
+```sh
+node --test --test-isolation=none tests/tissue-drive.test.js tests/tissue.test.js tests/soft-body.test.js
+node scripts/ana-motor-webgpu.mjs --tissue
+node scripts/tissue-gpu-check.mjs
+node scripts/swing-gpu-check.mjs
+```
+
+### Attachment convergence on the candidate
+
+The reference check now measures the peak distance to the moving attachment target for each of 1,446 constrained nodes. These include sliding attachments and the cut caps. The last column restricts the maximum to bone nodes with firmness at least 0.99 and no directional correction. All distances are millimetres. Each prescribed pose lasts 120 frames including 60 at rest in the final pose.
+
+| Pose | Solver rounds | Peak | 95th percentile | Nodes over 10 mm | Firm peak |
+|---|---:|---:|---:|---:|---:|
+| Deep knee bend | 2 | 83.5 | 46.19 | 372 | 82.58 |
+| Deep knee bend | 6 | 46.4 | 3.61 | 28 | 46.41 |
+| Deep knee bend | 12 | 24.3 | 2.19 | 13 | 24.05 |
+| Knees together | 2 | 89.0 | 47.43 | 367 | 88.96 |
+| Knees together | 6 | 33.6 | 3.06 | 25 | 31.00 |
+
+All seven two-round runs and these higher-round repeats had zero inverted cells, checked by exact count. At twelve rounds the worst node in the deep bend was 4514 on the femur, but a firmly attached shin node still missed by 24 mm. At six rounds the worst firm node was 4809 on the left shin. Check the joint clearance, contact constraints and the local convergence of the volume solve there. A higher fixed iteration count alone has not resolved the problem. These are CPU reference measurements on the staged volume.
+
+```sh
+POSE='knee bend$|pressed' node scripts/layers/volume-check.mjs /tmp/ana-derived/volume.bin scripts/layers/ana-poses.json 6
+POSE='knee bend$' node scripts/layers/volume-check.mjs /tmp/ana-derived/volume.bin scripts/layers/ana-poses.json 12
+```
+
 ## Rebuild and verify
 
 From `lucidleangoose`, use Node 24, Python 3.12 with NumPy, SciPy, scikit-image, trimesh, pymeshlab and tetgen, and a C compiler. Use a new output folder. The generator writes only to the output and temporary folders.
