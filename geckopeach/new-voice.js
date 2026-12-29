@@ -15,10 +15,10 @@
 import {
   Geckospeach, Speaker, Tracks, Timer, Sentence, MouthNetwork, VOWELS, VOICED,
   answer, clip, inFours, layer, pauseInputsOf, planned, readText, sum,
-} from './geckospeach.js?v=20261229q'
+} from './geckospeach.js?v=20261229r'
 
 const STEP = 0.01 // s
-const version = '?v=20261229q' // a new one after each change of this file, of its data or of geckospeach.js
+const version = '?v=20261229r' // a new one after each change of this file, of its data or of geckospeach.js
 const CORE = new URL('new-voice-core.js' + version, import.meta.url)
 const files = {}
 
@@ -403,9 +403,11 @@ class Picture {
   }
 }
 // As layer(), for two lists of inputs at the same time: so each weight comes only once from the memory.
-function twoLayers(matrix, [x, y], [outX, outY]) {
+// The weights as 32-bit numbers: they are 8 bit times a scale, and half of the memory is faster.
+function twoLayers(matrix, [x, y], out = [new Float64Array(matrix.rows), new Float64Array(matrix.rows)]) {
   const { rows, cols, bias } = matrix
-  const w = (matrix.fours ||= inFours(matrix))
+  const [outX, outY] = out
+  const w = (matrix.fours ||= Float32Array.from(inFours(matrix)))
   for (let r = 0, k = 0; r < rows; r += 4) {
     let [a, b, c, d, e, f, g, h] = [0, 0, 0, 0, 0, 0, 0, 0]
     for (let i = 0; i < cols; i++, k += 4) {
@@ -433,6 +435,7 @@ function twoLayers(matrix, [x, y], [outX, outY]) {
     outY[r + 2] = g + bias[r + 2]
     outY[r + 3] = h + bias[r + 3]
   }
+  return out
 }
 const RING = 128 // steps of each layer that stay in memory
 
@@ -464,15 +467,41 @@ class HearingMouth extends MouthNetwork {
     x.push(levels.length ? onLine(levels[j], levels[j + 1], t) : 0)
     return x
   }
-  // As in MouthNetwork, and it sees five steps of the picture.
+  // As in MouthNetwork, but two steps at a time, and the first layer also sees five steps of the picture.
   firstLayer(i) {
     i = Math.max(0, i)
     if (this.firsts[i]) return this.firsts[i]
     const { net, steps } = this
-    const seen = new Float64Array(200)
-    for (let d = -2; d <= 2; d++) seen.set(this.picture.at(clip(i + d, 0, steps - 1)), 40 * (d + 2))
-    const heard = layer(net.heard, layer(net.ear, seen).map(Math.tanh))
-    const own = layer(net.first, this.input(Math.min(i, steps - 1)))
-    return (this.firsts[i] = own.map((v, j) => Math.tanh(v + heard[j])))
+    const end = steps - 1
+    const pair = [i, i + 1]
+    const seen = pair.map((k) => {
+      const five = new Float64Array(200)
+      for (let d = -2; d <= 2; d++) five.set(this.picture.at(clip(k + d, 0, end)), 40 * (d + 2))
+      return five
+    })
+    const heard = twoLayers(net.heard, twoLayers(net.ear, seen).map((x) => x.map(Math.tanh)))
+    const own = twoLayers(net.first, pair.map((k) => Float64Array.from(this.input(Math.min(k, end)))))
+    pair.forEach((k, n) => (this.firsts[k] ||= own[n].map((v, j) => Math.tanh(v + heard[n][j]))))
+    return this.firsts[i]
+  }
+  raw(i) {
+    i = Math.max(0, i)
+    if (this.raws[i]) return this.raws[i]
+    const { around, second, last, planGain } = this.net
+    const pair = [i, i + 1]
+    const now = pair.map((k) => this.firstLayer(k))
+    const three = pair.map((k, n) => {
+      const x = new Float64Array(3 * now[n].length)
+      ;[this.firstLayer(k - 4), now[n], this.firstLayer(k + 4)].forEach((h, j) => x.set(h, j * h.length))
+      return x
+    })
+    const h = twoLayers(around, three).map((y, n) => y.map((v, j) => now[n][j] + Math.tanh(v)))
+    const more = twoLayers(second, h)
+    const y = twoLayers(last, h.map((x, n) => x.map((v, j) => v + Math.tanh(more[n][j]))))
+    pair.forEach((k, n) => {
+      const plan = this.planAt(Math.min(k, this.steps - 1))
+      this.raws[k] ||= y[n].map((v, j) => v + (j < plan.length ? plan[j] * planGain[j] : 0))
+    })
+    return this.raws[i]
   }
 }
