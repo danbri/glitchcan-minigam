@@ -1,0 +1,419 @@
+{
+ "parakeet": {
+  "man3": {
+   "15 texts": [
+    1,
+    202
+   ],
+   "40 texts": [
+    2,
+    349
+   ],
+   "all": [
+    3,
+    551
+   ],
+   "percent": 0.5,
+   "range_95": [
+    0.0,
+    1.4
+   ],
+   "clips_with_a_fault": 2,
+   "heard_wrong": {
+    "p1": "My neighbor has a small garden behind the house. Every morning she waters the beans talks to the cat and sits down with a cup of tea. Last week she gave me a bag of green apples. They were a bit sour but they made a very good cake.",
+    "w18": "If you are hungry there's cheese in the bag."
+   }
+  },
+  "hd-jerry": {
+   "15 texts": [
+    14,
+    202
+   ],
+   "40 texts": [
+    19,
+    349
+   ],
+   "all": [
+    33,
+    551
+   ],
+   "percent": 6.0,
+   "range_95": [
+    3.8,
+    8.5
+   ],
+   "clips_with_a_fault": 20,
+   "heard_wrong": {
+    "t1": "We left the green umbrella and a seat in the taxi.",
+    "t2": "Could you stop at the chemist and get me a box of this use?",
+    "t7": "When the film ended nobody Naro wanted to go home?",
+    "t8": "He minted the garden tap with an old piece of rub.",
+    "k1": "I left my teas on the kitchen table again.",
+    "k3": "The train was late so we all come in the rain.",
+    "k6": "If it stays worried this weekend, we can eat outside.",
+    "p1": "My neighbor has a small garden behind the house. Every morning she waters the beans, talks to the cat, and sits down with a cup of tea. Last week, she gave me a bag of green apples. They were a bit sorry, but they made a very good cake.",
+    "w3": "Is there any support from yesterday?",
+    "w4": "Her brother works at the garage near the branch.",
+    "w13": "Math will fill in the bath but it still works.",
+    "w14": "Do you like your carda soft?",
+    "w17": "Grandma keeps her buttons in a basket tin.",
+    "w18": "If you are hungry there is cheese in the back.",
+    "w22": "I left the light on in the hall.",
+    "w25": "We have to change rings at the next station.",
+    "w32": "Man has a very loud washing machine.",
+    "w33": "It is too late to put the tree up.",
+    "w34": "What did the doctor say about your meat?",
+    "w36": "We watched the ship go past till afternoon."
+   }
+  },
+  "fast-jerry": {
+   "15 texts": [
+    17,
+    202
+   ],
+   "40 texts": [
+    50,
+    349
+   ],
+   "all": [
+    67,
+    551
+   ],
+   "percent": 12.2,
+   "range_95": [
+    8.3,
+    16.2
+   ],
+   "clips_with_a_fault": 27,
+   "heard_wrong": {
+    "t1": "We left the green umbrella out of their seat in the taxi.",
+    "t2": "Could you stop at the chemist and get me a box of disfuse?",
+    "t7": "When the fillin' that nobody in our road wanted to go out,",
+    "t8": "He mended the garden tub with an old piece of rubber.",
+    "k6": "If it stays warm this weekend, we can't eat outside.",
+    "p1": "My name has a small daughter in the house in the house every morning. She waters the beans, talks to the cat, and sits down with a cup of tea. Last week, she gave me a bag of green knuckles. They were a bit sour, but they made a very good cake.",
+    "w1": "The dentist is free on Monday morning.",
+    "w2": "We shall paint the bedroom before the winter.",
+    "w3": "Is there any support from yesterday?",
+    "w5": "Coming left after the church and parked by the wall.",
+    "w10": "They moved to a small little diet seat.",
+    "w11": "Please shut the gate so that the dock stays in.",
+    "w13": "My phone fell in the back, but it still works.",
+    "w14": "Do you like hearing Karvasoff?",
+    "w15": "The teacher asks us to bring a pencil.",
+    "w17": "Brandy keeps her buttons in the biscuit tin.",
+    "w18": "If you're hungry there is cheese in the back.",
+    "w21": "Put your good spot aside and dry?",
+    "w22": "The lefto light on in the hole.",
+    "w27": "He watched the car in a green an hour later.",
+    "w28": "Shall we meet outside the center at 7?",
+    "w32": "My aunt is a dirty loud washing machine.",
+    "w33": "It is thirteen to put the tree up.",
+    "w34": "What did the doctor say about Jeremy?",
+    "w35": "She found the gold ring under the floor.",
+    "w36": "We watched the ships compressed all afternoon.",
+    "w38": "More than my shoes have a hole in them."
+   }
+  },
+  "hd-thomas": {
+   "15 texts": [
+    13,
+    202
+   ],
+   "40 texts": [
+    23,
+    349
+   ],
+   "all": [
+    36,
+    551
+   ],
+   "percent": 6.5,
+   "range_95": [
+    3.9,
+    9.4
+   ],
+   "clips_with_a_fault": 20,
+   "heard_wrong": {
+    "t1": "We left the green umbrella and a seat in the taxi.",
+    "t2": "Could you stop at the chemist and get me a box of disuse?",
+    "t3": "The fish shop was shut on Tuesday so we made pancake for supper instead.",
+    "t7": "When the film ended nobody Naro wanted to go home.",
+    "t8": "He minted the garden tap with an old piece of rubber.",
+    "k3": "The train was late so what come in the rain?",
+    "k5": "She makes the best tomato soup I've ever tasted.",
+    "p1": "My neighbor has a small garden behind the house every morning. She waters the beans, talks to the cat, and sits down with a cup of tea. Last week, she gave me a bag of green apples. They were a bit sour, but they made a very good cake.",
+    "w6": "The children made a boat out of carvedboard.",
+    "w14": "Do you like your Ricardo saw?",
+    "w18": "If you are hungry, there is cheese in the back.",
+    "w21": "Put your moods by the fire to dry.",
+    "w22": "The left the light on and the hole.",
+    "w26": "The tear is broken, so please use this one.",
+    "w27": "He watched the car and it rained an hour later.",
+    "w28": "Shall we meet outside the cinema 7?",
+    "w32": "Man has a very loud washing machine.",
+    "w33": "It is duly to put the tree up.",
+    "w36": "We watched the ship go past the afternoon.",
+    "w38": "Both my tools have a whole in them?"
+   }
+  },
+  "fast-thomas": {
+   "15 texts": [
+    19,
+    202
+   ],
+   "40 texts": [
+    75,
+    349
+   ],
+   "all": [
+    94,
+    551
+   ],
+   "percent": 17.1,
+   "range_95": [
+    11.5,
+    23.9
+   ],
+   "clips_with_a_fault": 31,
+   "heard_wrong": {
+    "t1": "We left the green umbrella under her seat in the taxi.",
+    "t2": "Could you stop at the chemist and get me a box of testes?",
+    "t3": "The fish shop was shut and easy so we made pancakes for supper instead.",
+    "t5": "There is a happy box for you behind the front door.",
+    "t7": "When the fillin' and nobody never rewarded to gahome,",
+    "k2": "Could you turn the music out a little, please?",
+    "k5": "She makes the best tomato soup I've ever tasted.",
+    "p1": "My neighbor has a small garden behind the house every morning. She waters the beans, talks to the cat, and sits down with a cup of tea. Last week she gave me a bag of green apples. They were a bit sorry, but they made it very good cake.",
+    "w1": "The dentist is free on Monday morning.",
+    "w3": "Is there any supplement for yesterday?",
+    "w6": "The children made a boat out of Carbourg.",
+    "w7": "It is quicker to walk in to take the bus.",
+    "w8": "This was carved in the sunny stairs.",
+    "w11": "Please shut the gates and let the dog stays in.",
+    "w13": "My home fell in the math, but it still works.",
+    "w14": "Do you like turning her bus off?",
+    "w15": "The teacher asks us to bring a pencil.",
+    "w17": "Grandma keeps her buttons in the biscuit tin.",
+    "w18": "If you're hungry there is peas in the back.",
+    "w20": "She seems in the shower every single day.",
+    "w21": "Put your goods by the fire to dry.",
+    "w22": "We left the light on in the hall.",
+    "w27": "You watched the car on the grain an hour later.",
+    "w30": "You can morrow my bike for the weekend.",
+    "w32": "Why ant is there a loud washing machine?",
+    "w33": "At least you're only to put the trio.",
+    "w34": "What did the doctor say about hearing me?",
+    "w36": "We watched the ships come back off from them.",
+    "w37": "The soup beans were salted in a little pepper.",
+    "w38": "All the matrix are all in a",
+    "w39": "The meeting was cancelled by Norm Nolis."
+   }
+  }
+ },
+ "whisper": {
+  "man3": {
+   "15 texts": [
+    2,
+    202
+   ],
+   "40 texts": [
+    3,
+    349
+   ],
+   "all": [
+    5,
+    551
+   ],
+   "percent": 0.9,
+   "range_95": [
+    0.0,
+    2.1
+   ],
+   "clips_with_a_fault": 3,
+   "heard_wrong": {
+    "t5": "There's a heavy box for you behind the front door.",
+    "w18": "If you are hungry there's cheese in the bag.",
+    "w32": "My ant has a very loud washing machine."
+   }
+  },
+  "hd-jerry": {
+   "15 texts": [
+    11,
+    202
+   ],
+   "40 texts": [
+    16,
+    349
+   ],
+   "all": [
+    27,
+    551
+   ],
+   "percent": 4.9,
+   "range_95": [
+    2.1,
+    8.4
+   ],
+   "clips_with_a_fault": 11,
+   "heard_wrong": {
+    "t1": "We left the green umbrella under the seat in the taxi.",
+    "t2": "Could you stop at the chemist and get me a box of this use?",
+    "t6": "Why is it always so cold in your kitchen, even? Do lie.",
+    "t8": "He mended the garden tap with an old piece of rub.",
+    "k1": "I'll let Mikey's on the kitchen table again.",
+    "p1": "My neighbor has a small garden behind the house every morning. She waters the beans, talks to the cat, and sits down with a cup of tea. Last week she gave me a bag of green apples. They were a bit sour, but they made a very good cake.",
+    "w14": "Do you like here a card us off?",
+    "w18": "If you are hungry, there is cheese in the back.",
+    "w23": "The pharmaceutical is a basket of plumps.",
+    "w36": "We watched the ship go past the laughter moon.",
+    "w37": "The soup needs more salt and illegal pepper."
+   }
+  },
+  "fast-jerry": {
+   "15 texts": [
+    25,
+    202
+   ],
+   "40 texts": [
+    42,
+    349
+   ],
+   "all": [
+    67,
+    551
+   ],
+   "percent": 12.2,
+   "range_95": [
+    8.2,
+    16.3
+   ],
+   "clips_with_a_fault": 26,
+   "heard_wrong": {
+    "t2": "Could you stop if the chemists don't get me a box of tissues?",
+    "t3": "The fish shop was shut on Tuesday, so we made pancakes for sucker instead",
+    "t7": "When the feeling that nobody never wanted to go out...",
+    "t8": "He landed the garden top with an old piece of rubber.",
+    "k1": "I'll have my keys on the kitchen table again.",
+    "k6": "If it stays warm this weekend the weekend the outside",
+    "p1": "My neighbor has a small daughter and they hide in the house every morning. She waters the beans, talks to the cat and sits down with a cup of tea. Last week she gave me a bag of Green Knuckles. They were a bit sour, but they made it very good cake.",
+    "w1": "The dentist is free or on Monday morning.",
+    "w2": "We shall paint the bedroom before the winter.",
+    "w5": "Telling life after the church in part by the wall.",
+    "w6": "The children made a bone out of cardboard.",
+    "w8": "Who's blue scarf is this on the stairs?",
+    "w10": "Then move to small village by the sea.",
+    "w11": "Please shut the gates so that the dock stays in.",
+    "w14": "Do you like your nacartas off?",
+    "w15": "The teacher asks us to bring a pencil.",
+    "w17": "Round that keeps your buttons in the biscuit, Tim.",
+    "w18": "If you're hungry, there is cheese in the bag.",
+    "w20": "She seems in the shower every single day.",
+    "w22": "You left the light on in the hole.",
+    "w23": "The farm result is a basket of plums.",
+    "w27": "He washed the car in the green an hour later.",
+    "w32": "Land has a very loud washing machine.",
+    "w33": "It is thoroughly to put the tree up.",
+    "w35": "She found the gold ring under the floor.",
+    "w36": "We watched the ships go past the afternoon."
+   }
+  },
+  "hd-thomas": {
+   "15 texts": [
+    9,
+    202
+   ],
+   "40 texts": [
+    34,
+    349
+   ],
+   "all": [
+    43,
+    551
+   ],
+   "percent": 7.8,
+   "range_95": [
+    4.5,
+    11.9
+   ],
+   "clips_with_a_fault": 20,
+   "heard_wrong": {
+    "t1": "We left the green umbrella and a seat in the taxi.",
+    "t2": "Could you stop at the chemist and get me a box of disuse?",
+    "t7": "When the film ended, nobody in our world wanted to go home.",
+    "k3": "The train was late so we were coming to rain.",
+    "p1": "My neighbor has a small garden behind the house every morning. She watches the beans, talks to the cat, and sits down with a cup of tea. Last week she gave me a bag of green apples. They were a bit sour, but they made a very good cake.",
+    "w10": "They moved to the small village by the sea.",
+    "w11": "Please shut the gates so that the dog stays in.",
+    "w13": "I might fall into the bath, but it still works.",
+    "w14": "Do you like the Ricardo soft?",
+    "w16": "They were three men waiting outside the bank.",
+    "w22": "Left the light under the hole.",
+    "w23": "The farm is sold as a basket of plums.",
+    "w26": "The chair is broken, so please use this one.",
+    "w27": "If you watched the car and it rained and now it laid.",
+    "w28": "Shall we meet outside the Cinema 7?",
+    "w31": "The nurse gave him a glance of oil.",
+    "w32": "My head has a very loud washing machine.",
+    "w33": "It is duly to put the tree up",
+    "w36": "We watched the ships go past the afternoon.",
+    "w38": "Both my shoes have a hole in them."
+   }
+  },
+  "fast-thomas": {
+   "15 texts": [
+    14,
+    202
+   ],
+   "40 texts": [
+    62,
+    349
+   ],
+   "all": [
+    76,
+    551
+   ],
+   "percent": 13.8,
+   "range_95": [
+    9.5,
+    18.8
+   ],
+   "clips_with_a_fault": 33,
+   "heard_wrong": {
+    "t1": "We left the green umbrella under the seat in the taxi.",
+    "t2": "Could you stop at the chemist and get me a box of these keys?",
+    "t7": "When the film ended nobody never rewarded to go home.",
+    "t8": "He rented the garden top with an old piece of rubber.",
+    "k2": "Could you turn the music out a little, please?",
+    "k6": "If it stays warm this weekend we can get outside.",
+    "p1": "My neighbor has a small garden behind the house every morning. She waters the beans, talks to the cat, then sits down with a cup of tea. Last week she gave me a bag of green apples. They were a bit so, but they made a very good cake.",
+    "w1": "The dentist is free on Monday morning.",
+    "w2": "We should paint the bedroom for the winter.",
+    "w3": "Is there any surplus from yesterday?",
+    "w4": "Our brother works at the garage near the bridge.",
+    "w8": "There's the scar that's on the stairs.",
+    "w9": "The milk goes in the fridge and the brick goes on the shelf.",
+    "w10": "They moved to small village by the sea.",
+    "w11": "Please shut the gate so that the dog stays and...",
+    "w13": "My home fell into math, but it still works.",
+    "w14": "Do you like your nervous off?",
+    "w15": "The teacher asked us to bring her pencil.",
+    "w16": "There were freemen waiting outside the bank.",
+    "w17": "Grandma keeps her buttons in biscuit tin.",
+    "w18": "If you're hungry, there is fees in the bank.",
+    "w19": "The plane was late because of the fire.",
+    "w20": "She seems in the shower every single day.",
+    "w22": "I left the light on in the hall.",
+    "w23": "The farm result is a basket of plums.",
+    "w27": "You watch the current drain an hour later.",
+    "w28": "Shall we meet outside the Cinema 7?",
+    "w30": "You can lower my mic for the weekend.",
+    "w33": "At least you're only to put the tree out.",
+    "w34": "What did the doctor say about hearing me?",
+    "w35": "She found the gold ring under the floor.",
+    "w36": "We watched the ships collapse off from them.",
+    "w38": "All the machines have a hole in them."
+   }
+  }
+ }
+}
