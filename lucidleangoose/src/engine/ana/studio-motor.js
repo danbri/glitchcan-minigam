@@ -66,6 +66,7 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
   }
   function change(task) {
     intent++
+    if (shove?.at) shove = null
     name = task
     info = {}
     elapsed = 0
@@ -78,12 +79,12 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
     try {
       while (start === revision && owed >= 1 && !closed) {
         const current = intent
-        if (shove) { w.ana_push(...shove); shove = null }
+        if (shove && elapsed>=shove.at) { w.ana_push(...shove.impulse); shove = null }
         const impact = ['rise','fall'].includes(mode())
         if (elapsed === 144 && impact) w.ana_push(-100,0)
         // A single submission advances several complete physics ticks.
         // Keep externally scheduled impulses on their exact boundaries.
-        const ticks = Math.min(8, Math.floor(owed), impact && elapsed<144 ? 144-elapsed : 8)
+        const ticks = Math.min(8, Math.floor(owed), shove ? shove.at-elapsed : 8, impact && elapsed<144 ? 144-elapsed : 8)
         const [result] = await batch.step([{ runtime:w, mode:mode(), hand:pose, recover, elastic }], ticks)
         if (start !== revision || closed) break
         if (current === intent) { info = result; elapsed += ticks }
@@ -114,7 +115,11 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
       if (owed >= 1) return pump()
     },
     awake(on) { if (!on) owed = 0 },
-    push(amount, [x,z]) { const l = Math.hypot(x,z) || 1; shove = [amount*x/l,amount*z/l] },
+    push(amount, [x,z], delayTicks=0) {
+      if(!Number.isSafeInteger(delayTicks) || delayTicks<0)throw RangeError('Invalid push delay')
+      const l = Math.hypot(x,z) || 1
+      shove = {at:delayTicks ? elapsed+delayTicks : 0, impulse:[amount*x/l,amount*z/l]}
+    },
     get gpu() { return !fault },
     get revision() { return revision },
     get physicsTick() { return w.motor_read(0,0) },
@@ -128,6 +133,8 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
     get links() { return hand.links(sample()) },
     get network() { return hand.network(sample()) },
     get fingers() { return hand.fingers(sample()) },
+    get supportScale() { return who.len },
+    copySupport(cmd, buffer, offset) { batch.copySupport(w, cmd, buffer, offset) },
     copyLinks(cmd, buffer) { batch.copyLinks(w, cmd, buffer) },
     copyActivation(cmd, buffer) { batch.copyActivation(w, cmd, buffer) },
     copyHands(cmd, buffer) { batch.copyHands(w, cmd, buffer) },

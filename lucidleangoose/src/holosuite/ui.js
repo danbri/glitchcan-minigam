@@ -106,6 +106,9 @@ export function panel(s) {
     if(s.move==='face') body+=options('mood',s.moods,s.mood,'Expression')
     body+='<hr>'+section('Balance test',icon('Crosshair'))+range('impulse','Impulse',s.impulse,4,70,1,' N·s')+
       choices('direction',{front:'Front',back:'Back',left:'Left',right:'Right'},s.direction)+btn('push','Zap','Apply push (P)','Apply push','primary')+
+      (s.move==='balance'?btn('trial','RotateCcw','Restart with the selected push after 0.5 seconds','Restart · push at 0.5 s','wide'):'')+
+      toggle('support','Balance map',s.support)+
+      (s.support?hint('Mint rings show pressure under each foot. The amber cross estimates where support is needed. The violet diamond marks the planned ankle landing. Use Feet to look down.'):'')+
       toggle('recovery','Try to get up',s.recovery)
   }
   if(s.tab==='Body') body=toggle('elastic','Thigh inertia · experimental',s.elastic)+

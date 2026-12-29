@@ -2,6 +2,16 @@
 
 [Open the standalone preview](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/). Use HTTPS or localhost with WebGPU enabled. The startup image comes from the actual room. Wait for the WebGPU indicator and live measurements before judging motion. Software adapters and reduced-motion browsers start paused. Software shader compilation can take several minutes.
 
+## Inspect balance
+
+[Open the balance map](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?support=1) or turn on **Motion → Balance map**. Start playback or advance one step if paused. Choose **Feet** for a closer view. In Balance, set the impulse and direction, then choose **Restart · push at 0.5 s**. This resets the trial and schedules one push at tick 120 regardless of frame rate. The direction names refer to the side Ana is pushed from. **Front** pushes her backwards. To push at any time or during Walk, use **Apply push**. Turn off Explode to return to live mechanics.
+
+* Each mint ring is centred on the measured centre of pressure under a foot. A larger, brighter ring means more normal load. The ring disappears when the foot unloads.
+* The amber cross is an estimate of where support is needed to arrest the current motion. It uses centre of mass, velocity, height and angular momentum. Ankle and hip effort can change this estimate before a step is needed.
+* The violet diamond marks the requested ankle landing during a swing. Watch where the next pressure ring actually appears. The foot can miss the target, touch briefly, slip or fail to take weight.
+
+The room copies 48 bytes of the actor's committed controller memory on the GPU. The map shows the observation used for the last decision, one physics tick before the resulting pose. It gives no feedback to the motor. It clears on reset and during passive falls. Feet and objects can occlude the floor markings.
+
 ## Inspect the surface
 
 [Open Skin directly](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?layer=skin) or select **Anatomy → Skin**. Pause, then use **Skin** beside the camera menu or press **S** to compare the surface with the previous preset. Switching presets resets the compositor sliders. The URL records the preset and inspection group. Slider levels are local.
@@ -98,7 +108,7 @@ Run `node scripts/ana-motor-webgpu.mjs --star` for a controlled comparison. Two 
 
 With the earlier trunk request, the raised-arm abdominal value was 0.020 mm. Even with trunk recruitment the effect is small. For a non-rigid WebGPU parity check use `node scripts/swing-gpu-check.mjs`. It includes a synthetic 30 mm separation of chest and pelvis after a reset.
 
-Run `node scripts/ana-motor-webgpu.mjs --recovery` for standing balance. One unperturbed actor shares a batch with twelve identical actors pushed after 0.5 seconds along either horizontal axis, both signs, at 18, 26 and 34 N·s. Observe until 3 seconds in 8-tick samples. Swing latency is the first observed swing request, with 33 ms resolution. Loaded landings require unloading and weight acceptance. Settling requires no fall, pelvis height above 0.8 m throughout and less than 50 mm net horizontal displacement over the final half second. This short test cannot establish long-term stability or generalisation to walking.
+Run `node scripts/ana-motor-webgpu.mjs --recovery` for standing balance. One unperturbed actor shares a batch with twelve identical actors pushed after 0.5 seconds along either horizontal axis, both signs, at 18, 26 and 34 N·s. Observe until 6 seconds in 8-tick samples, retiring each fallen actor. The earlier results below used a 3-second window. Swing latency is the first observed swing request, with 33 ms resolution. Loaded landings require unloading and weight acceptance. Settling requires no fall, pelvis height above 0.8 m throughout and less than 50 mm net horizontal displacement over the final half second. The current check also requires less than 75 mm of horizontal pelvis travel and peak centre of mass speed below 0.20 m/s over that interval, so a sway that returns to its starting point can still fail. This short test cannot establish long-term stability or generalisation to walking.
 
 The initial controller settled on both lateral 18 N·s trials and fell on the other ten. A trial that reduced horizontal swing delay from 90 to 30 ms also lost ten trials. Its first swing request on the backward 18 N·s trial arrived at 100 ms instead of 300 ms, yet the fall was 64 ticks earlier. That variant was discarded. Count successful catches separately from swing requests.
 

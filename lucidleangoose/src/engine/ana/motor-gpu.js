@@ -152,6 +152,17 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32,pace:f32){
  }
  state[1]=f32(phase);state[3]=clock;
  let swing=phase==2;
+ // A read-only view of this decision. Keep it with the actor, including
+ // when a subsequent submission reorders or replaces a dispatch row.
+ let weight0=mass*9.81;
+ state[24]=capture.x;state[25]=capture.y;
+ state[26]=state[10];state[27]=state[11];
+ for(var k=0u;k<2;k++){
+   let pos=vec(92+6*k);
+   let j=28+4*k;
+   state[j]=pos.x;state[j+1]=pos.z;state[j+2]=load(k)/weight0;
+   state[j+3]=select(0.,1.,swing && k==n);
+ }
  var aim=mid+vec2f(0.,shift);
  if(phase==1 || swing){
    aim=mix(mid,stance.xz+vec2f(.045,select(-side*.01,0.,swing)),select(min(1.,clock/.15),1.,swing));
@@ -550,6 +561,8 @@ fn control(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) l
    for(var i=lane;i<${memory}u;i+=8){state[i]=history[u32(x(75))+i];}
  }
  workgroupBarrier();
+ // Do not retain an old pressure map during a passive fall.
+ if(lane==0){for(var j=24u;j<36u;j++){state[j]=0.;}}
  if(lane==0 && live){
    let mode=u32(x(72));
    if(state[${intentSlot}]!=x(72)){
@@ -657,6 +670,17 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
       const state = states.get(w)
       if (!state || state.fresh || !w.motor_read(0,0)) throw Error('No committed physical pose')
       cmd.copyBufferToBuffer(committedLinks, 4*linkWords*state.slot, buffer, 0, 4*linkWords)
+    },
+    // The floor reads the same capture point and plantar observations
+    // as the controller. No CPU download or second balance model.
+    copySupport(w,cmd,buffer,offset=0) {
+      const state=states.get(w)
+      if(!state || state.fresh || !w.motor_read(0,0)){
+        cmd.clearBuffer(buffer,offset,48)
+        return
+      }
+      const start=state.slot*(poseWords+memory)+poseWords+24
+      cmd.copyBufferToBuffer(snapshot,4*start,buffer,offset,48)
     },
     copyActivation(w, cmd, buffer) {
       const state = states.get(w)

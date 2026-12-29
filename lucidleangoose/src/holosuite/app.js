@@ -12,11 +12,12 @@ const query=new URLSearchParams(location.search)
 const preview=query.get('explode')
 const motion=query.get('move')
 const inertia=query.get('inertia')==='1'
+room.support=query.get('support')==='1'
 const study=inertia && !preview && layer==='Dressed'
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let travel=0, prior=null
 const state={
-  room, elastic:inertia, tab:study?'Body':!preview && layer==='Dressed'?'Motion':'Anatomy', group:'Study', move:'balance', impulse:24, direction:'front', hand:'0',
+  room, support:room.support, elastic:inertia, tab:study?'Body':!preview && layer==='Dressed'?'Motion':'Anatomy', group:'Study', move:'balance', impulse:18, direction:'front', hand:'0',
   recovery:true, strength:100, boot:'0', limp:false, wear:'studio',
   floor:'0', wind:0, bearing:0, water:0, grid:true, hilly:false, fixed:'0', mass:6,
   layer, levels:{}, explode:false, mood:'', moods:{}, spread:0, assembly:Object.hasOwn(assemblies,preview)?preview:'Assembly',
@@ -93,6 +94,7 @@ function home(part=state.explode && state.assembly==='Face'?'face':'body') {
   view=part
   yaw=state.explode?0:part==='hands'?-.22:-.57
   pitch=state.explode?.05:part==='hands'?.35:part==='face'?0:.16
+  if(part==='feet' && state.support)pitch=.74
   zoom=1;lift=pan=0
   $('[data-key=view]').value=part
   dirty=true
@@ -101,6 +103,8 @@ function updateURL() {
   const url=new URL(location.href)
   if(state.move==='balance')url.searchParams.delete('move')
   else url.searchParams.set('move',state.move)
+  if(state.support)url.searchParams.set('support','1')
+  else url.searchParams.delete('support')
   if(state.elastic)url.searchParams.set('inertia','1')
   else url.searchParams.delete('inertia')
   url.searchParams.set('layer',state.layer.toLowerCase())
@@ -183,6 +187,17 @@ async function click(action,v) {
     case 'move':await move(v);return
     case 'hand':state.hand=v;studio.setting('pose',v);playback(true);break
     case 'push':await layersOff();impulse(state.impulse,dir[state.direction]);notify('Push · '+state.impulse+' N·s');break
+    case 'trial':{
+      await layersOff()
+      restart()
+      // Deliver the same external impulse as Apply push at the exact
+      // benchmark boundary even if a frame spans several physics ticks.
+      studio.state.push(state.impulse,dir[state.direction],120)
+      windTick=144
+      if(narrow.matches)suite.classList.add('closed')
+      playback(true)
+      break
+    }
     case 'gust':await layersOff();impulse(28,[Math.cos(room.bearing),Math.sin(room.bearing)]);notify('Gust · 28 N·s');break
     case 'terrain':await move(state.hilly?'balance':'trail');break
     case 'reroll':studio.setting('course');resetData();playback(true);break
@@ -279,6 +294,12 @@ function update(el) {
       updateURL()
       refresh()
     })
+    if(k==='support'){
+      room.support=v
+      if(!state.explode)home(v?'feet':'body')
+      updateURL()
+      refresh()
+    }
     if(k==='grid') { room.grid=+v;mark('grid',v) }
     if(k==='water')room.water=v/100
     if(k==='wind')room.wind=v
@@ -375,7 +396,7 @@ function fit() {
   if(view==='body')target[1]=Math.max(.42,target[1]+.20)
   target[1]+=lift
   const opening=state.spread/100
-  const distance=view==='face' && state.explode ? (.81+1.02*opening)/Math.min(1,a) : view==='body'?Math.max(3.72+opening*1.4,(2.24+opening*2.55)/a):studio.route.far(view,a)
+  const distance=view==='feet' && state.support ? 1.85/Math.min(1,a) : view==='face' && state.explode ? (.81+1.02*opening)/Math.min(1,a) : view==='body'?Math.max(3.72+opening*1.4,(2.24+opening*2.55)/a):studio.route.far(view,a)
   $('#compass').setAttribute('transform','rotate('+yaw*180/Math.PI+' 36 36)')
   $('#yaw').textContent=Math.round((yaw*180/Math.PI%360+360)%360)+'°'
   return cameraView(target,yaw,pitch,distance/zoom,pan)
@@ -440,6 +461,7 @@ openStudio(canvas,room,title,fail).then(async result=>{
   studio=result
   if(state.elastic)studio.setting('elastic',true)
   if(Object.hasOwn(allMoves,motion)){await move(motion);playback(false)}
+  if(room.support)home('feet')
   if(preview)await inspect()
   else if(state.layer!=='Dressed') {
     title('Preparing '+state.layer)

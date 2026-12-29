@@ -6,7 +6,10 @@ import assert from 'node:assert/strict'
 const tissue = process.argv.includes('--tissue')
 const star = process.argv.includes('--star')
 const oblique = process.argv.includes('--oblique')
-const recovery = process.argv.includes('--recovery')
+// --trace samples the GPU observation buffer before each integration.
+// It is an offline diagnostic and never changes the actor inputs.
+const trace=process.argv.includes('--trace')
+const recovery = trace || process.argv.includes('--recovery')
 const cervical = process.argv.includes('--cervical')
 const prior = cervical && process.argv.includes('--prior') ? readFileSync(process.argv[process.argv.indexOf('--prior')+1]) : null
 const files = ['thigh-modes.json', 'tissue-drive.js', 'controller.wasm', 'motor-gpu.js', 'anatomy-gpu.js', 'mechanics-gpu.js', 'contacts-gpu.js', 'hand-gpu.js', 'walk.json', 'sports.json', 'rise.json', 'sprint.json', 'trail.json', 'hand-table.json']
@@ -31,7 +34,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || 
   args: hardware ? [] : ['--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan'] })
 try {
   const page = await browser.newPage()
-  page.on('console', m => console.error(m.text().slice(0, 512)))
+  page.on('console', m => console.error(trace ? m.text() : m.text().slice(0, 512)))
   await page.route('**/*', r => {
     const file = new URL(r.request().url()).pathname.slice(1)
     if (!file) return r.fulfill({ body: '<!doctype html>', contentType: 'text/html' })
@@ -44,7 +47,7 @@ try {
       contentType: file.endsWith('.js') ? 'text/javascript' : file.endsWith('.wasm') ? 'application/wasm' : 'application/json' })
   })
   await page.goto('https://ana.test/')
-  const result = await page.evaluate(async ({hardware,parity,mechanics,elastic,thumbs,tissue,stops,cervical,recovery,star,oblique,baseline}) => {
+  const result = await page.evaluate(async ({hardware,parity,mechanics,elastic,thumbs,tissue,stops,cervical,recovery,star,oblique,trace,baseline}) => {
     const { motorBatch } = await import('./motor-gpu.js')
     const adapter = await navigator.gpu.requestAdapter()
     if (!adapter || (hardware && adapter.info.isFallbackAdapter)) throw Error('Requested WebGPU adapter unavailable')
@@ -106,7 +109,12 @@ try {
     }
     // Force the overflow path in parity mode and compare against a
     // complete download. The normal trial uses the studio defaults.
-    const batch = await motorBatch(device, stops ? 106 : 15, {audit:parity && compare, contactRows:parity?2:undefined})
+    const frames=new Map()
+    function traceFrame(w,f){
+      // End of the previous integration. Includes the previous sole loads.
+      frames.set(w,Array.from(f.subarray(0,104)))
+    }
+    const batch = await motorBatch(device, stops ? 106 : 15, {audit:trace ? traceFrame : parity && compare, contactRows:parity?2:undefined})
     const module = await WebAssembly.compileStreaming(fetch('./controller.wasm'))
     if(star){
       const w=new WebAssembly.Instance(module,{}).exports
@@ -125,9 +133,11 @@ try {
       return {poses,rest}
     }
     if(recovery){
-      const pushes=oblique ? [16,18,20].flatMap(f=>[[f,4],[f,-4]]) :
+      const pushes=trace ? [[-18,0],[26,0],[0,26]] : oblique ? [16,18,20].flatMap(f=>[[f,4],[f,-4]]) :
         [-1,1].flatMap(d=>[18,26,34].flatMap(f=>[[f*d,0],[0,f*d]]))
-      const runs=[[0,0],...pushes].map(push=>({push,fall:null,swingMs:null,low:2,steps:0}))
+      const runs=[[0,0],...pushes].map(push=>({
+        push,fall:null,swingMs:null,low:2,steps:0,latePath:0,lateSpeed:0,
+      }))
       const impact=oblique?176:120
       const actors=runs.map(()=>{
         const w=new WebAssembly.Instance(module,{}).exports
@@ -135,22 +145,84 @@ try {
         if(!w.gpu_stand(1,0,0))throw Error('Cannot stand')
         return {mode:'balance',runtime:w}
       })
-      for(let t=0;t<720;t+=8){
+      // Validate the on-device map against the observations for the same
+      // decision. Read the map only in the diagnostic, never in Holosuite.
+      const sample=device.createBuffer({size:48*runs.length,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
+      async function mapSample(){
+        const cmd=device.createCommandEncoder()
+        actors.forEach(({runtime:w},i)=>batch.copySupport(w,cmd,sample,i*48))
+        device.queue.submit([cmd.finish()])
+        await sample.mapAsync(GPUMapMode.READ)
+        const data=new Float32Array(sample.getMappedRange().slice(0))
+        sample.unmap()
+        return data
+      }
+      if((await mapSample()).some(Boolean))throw Error('Stale support map')
+      // A short-lived step can look settled at three seconds and then
+      // topple sideways. Follow every survivor for six seconds.
+      const interval=trace?1:8, duration=trace?720:1440
+      for(let t=0;t<duration;t+=interval){
         if(t===impact)actors.forEach(({runtime:w},i)=>w.ana_push(...runs[i].push))
-        const out=await batch.step(actors,8)
-        actors.forEach(({runtime:w},i)=>{
+        // Retire fallen actors. This also exercises moving the other
+        // actors between dispatch rows without swapping their maps.
+        const active=actors.map((_,i)=>i).filter(i=>!runs[i].fall)
+        if(!active.length)throw Error('No standing control')
+        const out=await batch.step(active.map(i=>actors[i]),interval)
+        const points=t%24===0?await mapSample():null
+        active.forEach((i,row)=>{
+          const w=actors[i].runtime
           const a=new Float32Array(w.memory.buffer,w.ana_tick(0),208), r=runs[i]
           if(!a[3]||!a.every(Number.isFinite))throw Error('Bad pose')
-          if(a[1]&&!r.fall)r.fall=t+8
-          if(t>=impact && out[i].phase===2 && r.swingMs===null)r.swingMs=Math.round((t+8-impact)/.24)
-          r.steps=out[i].steps
+          if(points){
+            const p=points.subarray(12*i,12*i+12)
+            if(!p.every(Number.isFinite))throw Error('Nonfinite support map')
+            if(out[row].recovery===0){
+              if(Number(out[row].phase===2)!==p[7]+p[11])throw Error('Swinging foot mismatch')
+              if(t===96 && !(p[6]>.3 && p[10]>.3))throw Error('Missing double support')
+              if(trace){
+                const f=frames.get(w), mass=f[31]
+                const h=Math.max(.5,f[5]-Math.min(f[33],f[53])+.082)
+                for(let k=0;k<2;k++){
+                  const spin=k?f[88]:-f[90]
+                  const capture=f[4+2*k]+f[8+2*k]*Math.sqrt(h/9.81)+spin/(mass*Math.sqrt(9.81*h))
+                  if(Math.abs(p[k]-capture)>1e-5)throw Error('Stale capture point')
+                  if(Math.abs(p[6+4*k]-f[35+20*k]/(9.81*mass))>1e-5)throw Error('Load mismatch')
+                  for(let j=0;j<2;j++)if(p[4+4*k+j]!==f[92+6*k+2*j])throw Error('Pressure mismatch')
+                }
+              }
+            }
+          }
+          if(trace && t%8===0 && t>=impact && !r.fall){
+            const f=frames.get(w)
+            const foot=j=>[...f.slice(j,j+4),...f.slice(j+4,j+7)]
+            console.log(JSON.stringify({i,t,com:f.slice(4,7),v:f.slice(8,11),up:f.slice(16,19),
+              trunk:f.slice(20,23),spin:f.slice(88,91),feet:[foot(32),foot(52)],
+              pressure:[f.slice(92,95),f.slice(98,101)],phase:out[row].phase,steps:out[row].steps}))
+          }
+          if(a[1]&&!r.fall)r.fall=t+interval
+          if(t>=impact && out[row].phase===2 && r.swingMs===null)r.swingMs=Math.round((t+interval-impact)/.24)
+          r.steps=out[row].steps
           r.low=Math.min(r.low,a[5])
-          if(t===592)r.start=[a[4],a[6]]
-          if(t===712)r.lateTravel=Math.hypot(a[4]-r.start[0],a[6]-r.start[1])
+          if(t+interval===duration-120)r.last=r.start=[a[4],a[6]]
+          if(t>=duration-120){
+            // Net displacement can hide repeated sway. Also measure
+            // path length and peak mass-centre speed during settling.
+            const m=new Float64Array(w.memory.buffer,w.momentum(),15)
+            const speed=Math.hypot(...m.subarray(4,7))/m[0]
+            if(!Number.isFinite(speed))throw Error('Invalid mass-centre speed')
+            r.lateSpeed=Math.max(r.lateSpeed,speed)
+            r.latePath+=Math.hypot(a[4]-r.last[0],a[6]-r.last[1])
+            r.last=[a[4],a[6]]
+          }
+          if(t+interval===duration){
+            r.lateTravel=Math.hypot(a[4]-r.start[0],a[6]-r.start[1])
+            delete r.start;delete r.last
+          }
         })
       }
+      sample.destroy()
       if(faults.length)throw Error(faults.join())
-      return {runs}
+      return {runs,duration}
     }
     if(cervical){
       const models=[module]
@@ -839,7 +911,7 @@ try {
     if(faults.length) throw Error(faults.join(' / '))
     batch.close()
     return {elapsed,transfers:batch.transfers,device:adapter.info.architecture,states:states.map(s=>({...s,phases:[...s.phases]}))}
-  }, {hardware,parity,mechanics,elastic,thumbs,tissue,stops,cervical,recovery,star,oblique,baseline:!!prior})
+  }, {hardware,parity,mechanics,elastic,thumbs,tissue,stops,cervical,recovery,star,oblique,trace,baseline:!!prior})
   if(cervical){
     const {layerRig,carry,boneIndex,NM}=await import('../src/engine/characters/layer-rig.js')
     const info=JSON.parse(readFileSync(new URL('../src/engine/ana/bone-rig.json',import.meta.url)))
@@ -911,7 +983,7 @@ try {
     // Do not count a late tumble or a motionless fall as a catch.
     const trials=result.runs.slice(1)
     const standing=trials.filter(r=>!r.fall && r.low>.8)
-    const settled=standing.filter(r=>r.lateTravel<.05)
+    const settled=standing.filter(r=>r.lateTravel<.05 && r.latePath<.075 && r.lateSpeed<.20)
     result.recovery={trials:trials.length,standing:standing.length,settled:settled.length,
       settledWithStep:settled.filter(r=>r.steps>0).length}
   }
@@ -923,10 +995,12 @@ try {
       assert.ok(raised[region].p95>initial[region].p95+.1,region+' tension did not increase')
       assert.ok(raised[region].max<10,region+' excessive passive shift')
     }
+  }else if(trace){
+    assert.ok(!result.runs[0].fall)
   }else if(recovery){
     assert.ok(!result.runs[0].fall && result.runs[0].steps===0)
     assert.equal(result.runs.length,oblique?7:13)
-    assert.ok(result.runs.every(r=>Number.isFinite(r.lateTravel)))
+    assert.ok(result.runs.every(r=>r.fall || Number.isFinite(r.lateTravel)))
     if(!oblique)assert.ok(result.recovery.settled>=3,'Lost pressure recovery')
     for(const r of result.runs.filter(r=>Math.abs(r.push[1])===18 || r.push[0]===18 && !oblique)){
       assert.ok(!r.fall && r.low>.8 && r.lateTravel<.05,'Lost light shove recovery')
