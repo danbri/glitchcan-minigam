@@ -17,10 +17,10 @@
 import {
   Geckospeach, Speaker, Tracks, Timer, Sentence, MouthNetwork, VOWELS, VOICED,
   answer, clip, inFours, layer, pauseInputsOf, planned, randomFrom, readText, sum, withMatrices,
-} from './geckospeach.js?v=20261229woman2'
+} from './geckospeach.js?v=20261229womanfolds'
 
 const STEP = 0.01 // s
-const version = '?v=20261229woman2' // a new one after each change of this file, of its data or of geckospeach.js
+const version = '?v=20261229womanfolds' // a new one after each change of this file, of its data or of geckospeach.js
 const CORE = new URL('new-voice-core.js' + version, import.meta.url)
 const files = {}
 
@@ -136,7 +136,8 @@ const SEEN = ['lipAp', 'lipLen', 'tipDeg', 'bodyDeg', 'velum']
 //   That file can also have own networks for the picture and the mouth, with the tube and the pulses that they learned:
 //   research/woman-picture-20261229/README.md
 //   back: how near the body of the tongue comes to the soft palate and the throat in the vowels BACK, against that man.
-//   hiss: { S: [3, -4] }: the noise of single sounds, dB more or less: beside the tube, and through it. The networks make S
+//   hiss: { S: [3, -4], 'T-': [5, 5] }: the noise of single sounds, dB more or less: beside the tube, and through it. 'T-': a T
+//   with no vowel, L, R, W or Y after it. The networks make S
 //   beside the tube, but SH, CH, ZH and JH mostly as breath through it. So another tube changes SH and not S:
 //   research/woman-repair-20261229/README.md
 //   pulses: the own numbers of a person for class Uneven; then the pulses also change with the choice `breath`. leak: dB more breath
@@ -153,6 +154,7 @@ export const PEOPLE = {
   },
 }
 const OPEN = new Set('AA AE AH AO AW AY EH ER EY IH IY OW OY UH UW M N NG L R W Y'.split(' '))
+const NOSE = new Set(['M', 'N', 'NG'])
 const LENGTHS = [[0, 0], [0.1, 0.014], [0.25, 0.028], [0.5, 0.074], [0.75, 0.144], [0.9, 0.193], [1, 0.22]]
 const BACK = new Set('AA AO AH OW UH UW ER'.split(' '))
 const personOf = (person) => {
@@ -261,7 +263,7 @@ class LongTracks extends Tracks {
     const { uneven, more = 0 } = FOLDS[score.folds]
     const { pulses } = score.person
     const own = speaker.voice.folds // the numbers of a voice with own networks
-    const corners = FOLDS[score.folds].corners && { ...FOLDS[score.folds].corners, ...own }
+    const corners = FOLDS[score.folds].corners && { ...FOLDS[score.folds].corners, ...own, full: pulses?.full ?? own?.full ?? CORNERS.full }
     // Each person has the pulses of the own pitch: so a high voice is not a tense low one.
     this.higher = (score.person.pitch ?? 1) / (speaker.voice.pitch ?? 1)
     this.corners = corners ? { ...corners, period: corners.period / this.higher } : null
@@ -378,7 +380,7 @@ class LongTracks extends Tracks {
       const time = closings[n] + move
       move = clip(0.2 * normal(), -0.35, 0.35) * period
       const until = closings[n + next] + move
-      const nose = /^(M|N|NG)$/.test(phones.findLast((s) => start + s.t0 <= time)?.p) ? 6 : 0 // weaker with a shut mouth
+      const nose = NOSE.has(phones.findLast((s) => start + s.t0 <= time)?.p) ? 6 : 0 // weaker with a shut mouth
       pulses.set(n, { time, level: this.uneven.loud + (dB - 8 * rel - nose + normal()) / 8.686 })
       const shut = Math.min(0.0055, 0.5 * (until - time)) // the pulse has the length of a usual one, then the folds stay closed
       for (let k = 1; k < next; k++) pulses.set(n + k, { time: time + shut + ((k - 1) * (until - time - shut)) / (next - 1), level: -30 })
@@ -390,9 +392,12 @@ class LongTracks extends Tracks {
   setHiss(rows, count, hiss) {
     const from = (this.done - count) * STEP
     const row = (name) => this.names.indexOf(name) * count
-    for (const { p, t0, t1 } of this.score.segments) {
-      if (!hiss[p] || t1 + 0.01 < from || t0 - 0.01 > from + count * STEP) continue
-      const [beside, through] = hiss[p]
+    const { segments } = this.score
+    for (const [k, { p, t0, t1 }] of segments.entries()) {
+      const next = segments[k + 1]
+      const own = (!(next && next.t0 < t1 + 0.03 && OPEN.has(next.p) && !NOSE.has(next.p)) && hiss[p + '-']) || hiss[p]
+      if (!own || t1 + 0.01 < from || t0 - 0.01 > from + count * STEP) continue
+      const [beside, through] = own
       const changes = [[row('fout'), beside], ...[...BREATH, 'fr'].map((name) => [row(name), through])]
       for (let i = 0; i < count; i++) {
         const t = from + i * STEP
