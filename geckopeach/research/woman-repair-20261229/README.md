@@ -72,7 +72,7 @@ The wide larynx makes the *vowels* louder: all hisses get weaker by the same amo
 
 The likeness did not change with the filters (TitaNet 0.33 -> 0.35, the others 0.00). In the earlier record the test `w2W` changed the filters only over 7 kHz; this test is the complete one, and the answer is the same.
 
-**The repair:** (a) `filters` in a form (`../woman-picture-20261229/scripts/make.py`): the fixed filters come from the two real women only, 0.45 slt and 0.55 clb. (b) `hiss` of a person in `new-voice.js`: dB for single sounds, because S and SH need different corrections in each body.
+**The repair** (as in the first clips; the present numbers are in `scripts/forms.json`): (a) `filters` in a form (`../woman-picture-20261229/scripts/make.py`): the fixed filters come from the two real women only, 0.45 slt and 0.55 clb. (b) `hiss` of a person in `new-voice.js`: two numbers in dB for a sound, [beside the tube, through the tube]. S and Z need +6 beside and -5 through, T +5 and +3; SH needs no number after (a) and with a larynx of 1.35. One number for both made S dirty at 1 to 2.5 kHz.
 
 ## 6. A larger body: choice on the dev sentences (M; 70 trials, `data/sweeps.json`)
 | step | nearest reader, TitaNet | F1 F2 F3 F4, ratio to slt and clb | mean of the first three | colour, dB | UTMOS22 |
@@ -98,4 +98,60 @@ Chosen on the dev sentences, pushed (33bcc4391) and then measured one time (M): 
 I looked for the cause on the dev sentences (reach and throat, point 4 above) and made a second choice. **These 30 texts are now used. The second choice gets 30 other new texts, `scripts/new-texts-2.json`, written and pushed before its first number. The limits stay as in section 4.** Two tests are two chances; the reader must know this.
 
 ## 8. Second test, 30 other new texts (`scripts/new-texts-2.json`): one limit is missed
-M, one time, the form frozen in commit 556d18438. Wrong words, small.en: `repaired` 7 of 262, `body` 2, af_heart 2. **The limit was "not more than 4 over `body`"; it is 5 over. So the repaired form does not keep all limits.** Parakeet: 3 against 2. The other numbers follow below.
+M, one time, the form frozen in commit 556d18438. No five words in a row of these texts stand in her training (492 sentences) or in ARCTIC (3528 file texts). In the 50,562 sentences of the start network there is one common phrase ("in the middle of the").
+
+| | af_heart | `body` | **`repaired`** | limit | kept |
+|---|---|---|---|---|---|
+| SH, dB against the vowels | -7.9 | -0.0 | **-7.9** | -13 to -5 | yes |
+| S | -14.0 | -14.8 | -13.4 | -15.5 to -9.5 | yes |
+| CH, JH, ZH | -6.4 -9.0 -5.9 | 1.2 -1.8 -3.2 | -6.7 -8.2 -11.8 | range of the three women, 2 dB wider | yes |
+| colour | 1.7 dB | 3.2 | **1.75** | 2.5 | yes |
+| F2, error | 4.3 % | 7.1 | 5.1 | 9.5 | yes |
+| F1 F2 F3 F4, ratio to slt and clb | 1.14 0.99 0.98 1.03 | 1.08 1.06 1.10 1.10 | 1.15 1.01 0.98 1.12 | | |
+| size (mean of the first three) | 1.036 | 1.078 | **1.044** | 1.07 | yes |
+| nearest reader, ResNet34 | 0.27 ljm | 0.21 ljm | 0.25 clb (0.23 to 0.26) | 0.35 | yes, sure |
+| nearest reader, TitaNet | 0.47 ljm | 0.32 slt | **0.346 clb (0.333 to 0.357)** | 0.35 | yes, **not sure** |
+| nearest reader, ERes2Net | 0.27 slt | 0.14 ljm | 0.22 clb (0.20 to 0.23) | 0.35 | yes, sure |
+| likeness to af_heart | 1 | 0.01 0.47 -0.07 | 0.16 0.48 0.15 | 0.53 0.52 0.45 | yes |
+| women less men | 0.13 0.10 0.03 | 0.17 0.10 0.18 | 0.12 0.10 0.07 | 0.08 0.06 0.03 | yes |
+| wrong words of 262, small.en | 2 | 2 | **7** | 4 over `body` | **NO: 5 over** |
+| wrong words of 262, Parakeet | 2 | 2 | 3 | 4 over `body` | yes |
+| median pitch | 196 Hz | 186 | 175 | | |
+
+Two "wrong" words in each voice are spellings (harbour, colour), so small.en has 0 real faults for `body` and 5 for `repaired` (o11, o18, o19).
+
+**The verdict: one limit is missed, by one word. So `repaired` is not a Person on the page. I did not move the limit.**
+
+**More data on the words; it does not change the verdict.** The same frozen form in the texts of the first test and in the dev sentences (M, small.en / Parakeet):
+| | texts | `body` | `repaired` | af_heart |
+|---|---|---|---|---|
+| first 30 new texts | 307 words | 4 / 5 | 3 / 6 | 3 / 3 |
+| second 30 new texts (**the test**) | 262 | 2 / 2 | 7 / 3 | 2 / 2 |
+| dev | 319 | 6 / 2 | 8 / 1 | 2 / 1 |
+
+So the loss is small and not steady (I). With a wider search (beam 5) small.en writes o11 and o18 correctly and only "kettle" as "cattle". I looked at this after the result, so it is an explanation and not a new score.
+
+**Both sets together (60 texts), M:** likeness 0.25, 0.343 (0.334 to 0.352), 0.22; size 1.059 (`body` 1.088); colour 1.7 (3.2). UTMOS22 3.75 (`body` 3.47, af_heart 4.49; error 0.03). Harmonics to noise 11.5 dB (11.4). Clicks 0, all values finite, steps of the pitch 1 (`body` 8). These 60 texts are now used.
+
+## 9. The page
+- **No new Person.** `PEOPLE` in `new-voice.js` and the data files are unchanged. To hear the form, the coordinator can publish a snapshot like `woman-5`, or decide on the word limit.
+- `new-voice.js` has one more possible number of a person, `hiss`. No person of the page uses it. All persons (present, lower, higher, woman) are the same, sample for sample: 216 renders (9 texts, 6 settings, 4 persons), sha256, against `wip/geckospeach-woman2` (M). `?v=20261229woman3` in all seven files.
+- Page checks: `new-voice-page-check.mjs` passes for `new-voice-people` and `new-voice-live` (M). `repaired` itself was **not tested** on a page: neither its first sound nor an iPhone. Its files are as large as those of `body` (1.8 MB, 1.5 MB with gzip).
+
+To make her a Person later: `make.py scripts/forms.json <folder> repaired` gives the two data files; `PEOPLE` gets `{ rhythm: '<name>', ...person }` from `scripts/forms.json`.
+
+## 10. Clips
+| | commit | what |
+|---|---|---|
+| `clips-first/` | e6858b542 | `body`, and the first repair (hisses and colour only) |
+| `clips/` | d1a4a1df1 | `body`, and `repaired` (final) |
+
+k1 to k6, t1, t6, p1; folds `breath`; -23.5 to -23.4 LUFS (goal -23, limit 0.5); mp3, 96 kbit/s. The clips `clips/*-repaired.mp3` in commit 33bcc4391 are the first choice, which missed the size; they were replaced.
+
+## 11. Open
+1. **No person has listened.** Listen first: SH in k and t clips, and whether she sounds grown up and still like a person.
+2. **She is larger in F2 and F3, not in all.** F1 is still 15 to 19 % high (af_heart 14 to 17 %) and F4 12 % (`body` 10 %). 0.35 in TitaNet stops more size: one more section of the tube gave 0.38 on dev.
+3. TitaNet can go over 0.35 in other texts (upper end 0.357). The nearest reader is now clb, not slt.
+4. The movements go past all speakers that the network heard (28 sections in a tube of 35). This is the likely cause of the lost words (I). A training that hears a person of this size would remove the need for it.
+5. Colour: one band near 4 to 5 kHz is still 5 dB over slt and clb (`body` 11).
+6. She is lower: 175 Hz (`body` 186). I lowered the pitch to bring TitaNet under 0.35.
