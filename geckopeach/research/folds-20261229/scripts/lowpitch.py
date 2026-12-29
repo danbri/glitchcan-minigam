@@ -9,7 +9,7 @@ def add(name, items):
     R = np.array(R); j = np.digitize(R[:, 0], EDGE); O[name] = [[int(np.sum(j == i)), *np.percentile(R[j == i][:, 1], (25, 50, 75)).round(1).tolist(), round(float(np.median(R[j == i][:, 2])), 3)] if np.sum(j == i) > 25 else None for i in range(1, len(EDGE))]
     print(name, 'pitch 5 50 95 %%: %s; H1-H2 quartiles and NAQ' % np.percentile(R[:, 0], (5, 50, 95)).round(0)); [print('   %d-%d Hz' % (EDGE[i], EDGE[i + 1]), v) for i, v in enumerate(O[name]) if v]
 add('recordings', ((sosfiltfilt(HP, D[i]['x'].astype(float)), D[i]['gci'], good(D[i]), 0) for i in ids))
-for a in sys.argv[3:] or ['tx/today', 'px/1.0', 'px/1.2', 'tx/N', 'tx/NCB']:
+for a in sys.argv[3:] or ['tx/today', 'tx/N', 'tx/CB', 'tx/F', 'tx/L']:
     def it():
         for p in [v for v in sorted(glob.glob(f'{root}/{a}/*.json')) if v.split('/')[-1][0] in 'tkf' and 'words' not in v]:
             q = json.load(open(p)); g = np.array(q['gci']); yield wav(p[:-4] + 'wav'), g, good(dict(gci=g, vo=(np.array(q['logA']) > -4).astype(float), al=[[p, [a, b]] for p, a, b in q['phones']])), LAG

@@ -4,3 +4,4 @@ r() { n=$1; shift; nice node folds.mjs text $N - $T "$LIST" $O/$n $P "$@"; }
 r today form=today; r C hf=1.4 lead=0.45; r CB hf=1.4 lead=0.45 $B; r CBW hf=1.4 lead=0.45 $B wander=1
 nice node folds.mjs text $N - $T $S $O/m1 $P hf=1.4 lead=0.45 dump=1; nice node folds.mjs text $N - $T $S $O/m2 $P form=lf dump=1; python3 match.py $O/m1 $O/m2 $O/match.json
 r L form=lf lead=0.4 $B wander=0.5 match=$O/match.json
+r N form=today natural=0.8; r F natural=0.8 hf=2 lead=0.65 $B; r NCB natural=0.8 hf=1.4 lead=0.45 $B

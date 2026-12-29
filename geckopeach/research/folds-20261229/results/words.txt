@@ -10,3 +10,19 @@ tx/C                     wrong of 779: whisper-small.en 2 (0.3 %), parakeet-tdt 
       w36 | We watched the ships go past all afternoon. 
           whisper-small.en: 2 We watched the ship spill past all afternoon.
 tx/CB                    wrong of 779: whisper-small.en 0 (0.0 %), parakeet-tdt 0 (0.0 %); mean 0.0 %, minus the first -0.3 +- 0.2
+tx/CBW                   wrong of 779: whisper-small.en 0 (0.0 %), parakeet-tdt 0 (0.0 %); mean 0.0 %, minus the first -0.3 +- 0.2
+tx/L                     wrong of 779: whisper-small.en 6 (0.8 %), parakeet-tdt 3 (0.4 %); mean 0.6 %, minus the first +0.3 +- 0.3
+      k2 | Could you turn the music down a little, please? 
+          whisper-small.en: 1 Did you turn the music down a little please?
+      f2 | Will you ring the plumber before you leave for work? 
+          parakeet-tdt: 2 Will you ring the plumber before he leaves for work?
+      f5 | Nobody told me that the library shuts at noon on Thursdays. 
+          whisper-small.en: 1 Nobody told me that the library shits at noon on Thursdays.
+      f13 | There was a queue outside the post office this morning. 
+          parakeet-tdt: 1 There was a pew outside the post office this morning.
+      f19 | They played cards until the candle went out. 
+          whisper-small.en: 1 They played parts until the candle went out.
+      w27 | He washed the car and it rained an hour later. 
+          whisper-small.en: 1 He watched the car and it rained an hour later.
+      w36 | We watched the ships go past all afternoon. 
+          whisper-small.en: 2 We watched the ship spill past all afternoon.
