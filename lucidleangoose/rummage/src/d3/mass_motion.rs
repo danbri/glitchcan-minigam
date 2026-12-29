@@ -60,7 +60,7 @@ impl Sim {
         let c = mul(self.kin.com, d.len);
         let mut linear = [0.; 3];
         let mut angular = [0.; 3];
-        let mut impulse = [0.; 3];
+        let impulse = self.kin.contact_impulse;
         for (i, r) in rows.iter().enumerate() {
             let p = sub([r[1], r[2], r[3]], c);
             let mv_i = mul([r[4], r[5], r[6]], r[0]);
@@ -75,22 +75,92 @@ impl Sim {
             out[10] += r[0] * (p[0] * p[0] + p[2] * p[2]) + inertia([0., 1., 0.])[1];
             out[11] += r[22] + r[23];
         }
-        for q in &self.contacts {
-            let sign = (q.a < NB) as i32 - (q.b < NB) as i32;
-            if sign == 0 {
-                continue;
-            }
-            let j = add(
-                mul(q.n, q.lam[0]),
-                add(mul(q.t[0], q.lam[1]), mul(q.t[1], q.lam[2])),
-            );
-            impulse = add(impulse, mul(cross(sub(q.pt, self.kin.com), j), sign as f64));
-        }
         out[1..4].copy_from_slice(&c);
         out[4..7].copy_from_slice(&linear);
         out[7..10].copy_from_slice(&angular);
         out[12..15].copy_from_slice(&mul(impulse, d.mass * d.len * d.len / d.time()));
         out
+    }
+}
+
+// Centroidal momentum integration for the floating base. All 71 internal
+// rates come from the muscle and constraint solve. During an articulated
+// step the inertia and the mapping from those rates to momentum change.
+// Carry P and H through that change instead of carrying old base rates.
+impl Sim {
+    pub(super) fn free_momentum(&self) -> Sf {
+        use super::world::{DT, G};
+        let k = &self.kin;
+        let mut p = [0.; 6];
+        for i in 0..6 {
+            for j in 0..ND {
+                p[i] += k.m[i.max(j)][i.min(j)] * self.qd[j];
+            }
+        }
+        let linear = [p[0], p[1], p[2]];
+        let h = sub([p[3], p[4], p[5]], cross(sub(k.com, self.x), linear));
+        // world::advance adds this directly to the impulse RHS. ana_push
+        // already divides the requested impulse across 24 ticks.
+        let shove = self.ext;
+        let lever = sub(self.place(CHEST, [0., 0.25, 0.]), k.com);
+        Sf {
+            n: add(h, cross(lever, shove)),
+            f: add(add(linear, shove), [0., -k.comp[0].m * G * DT, 0.]),
+        }
+    }
+
+    pub(super) fn transport_momentum(&mut self, mut total: Sf) {
+        // Contact impulses were solved at the start geometry. A self
+        // contact contributes equal and opposite impulses at one point.
+        let mut impulse = [0.; 3];
+        for q in &self.contacts {
+            let sign = (q.a < NB) as i32 - (q.b < NB) as i32;
+            if sign == 0 {
+                continue;
+            }
+            let f = mul(
+                add(
+                    mul(q.n, q.lam[0]),
+                    add(mul(q.t[0], q.lam[1]), mul(q.t[1], q.lam[2])),
+                ),
+                sign as f64,
+            );
+            impulse = add(impulse, cross(sub(q.pt, self.kin.com), f));
+            total.f = add(total.f, f);
+        }
+        self.kin.contact_impulse = impulse;
+        total.n = add(total.n, impulse);
+        self.kin();
+        let k = &self.kin;
+        let h = add(total.n, cross(sub(k.com, self.x), total.f));
+        let [x, y, z] = total.f;
+        let mut rhs = [x, y, z, h[0], h[1], h[2]];
+        // M_bb v_b = momentum about the new pelvis - M_bj qdot_j.
+        // The leading 6x6 block is symmetric positive definite.
+        let mut l = [[0.; 6]; 6];
+        for i in 0..6 {
+            for j in 6..ND {
+                rhs[i] -= k.m[j][i] * self.qd[j];
+            }
+            for j in 0..=i {
+                let mut a = k.m[i][j];
+                for d in 0..j {
+                    a -= l[i][d] * l[j][d];
+                }
+                l[i][j] = if i == j { a.sqrt() } else { a / l[j][j] };
+            }
+            for j in 0..i {
+                rhs[i] -= l[i][j] * rhs[j];
+            }
+            rhs[i] /= l[i][i];
+        }
+        for i in (0..6).rev() {
+            for j in i + 1..6 {
+                rhs[i] -= l[j][i] * self.qd[j];
+            }
+            self.qd[i] = rhs[i] / l[i][i];
+        }
+        self.kin();
     }
 }
 
@@ -113,7 +183,7 @@ mod tests {
                 s.kin();
                 let ledger = s.mass_motion();
                 let mass = ledger.iter().map(|r| r[0]).sum::<f64>();
-                assert!((mass - who.mass).abs() < 0.01, "{} {mass}", who.name);
+                assert!((mass - who.mass).abs() < 1e-8, "{} {mass}", who.name);
                 let mut momentum = [0.; 3];
                 for (i, r) in ledger.iter().enumerate() {
                     assert!(r[0] > 0. && r.iter().all(|v| v.is_finite()));
@@ -174,7 +244,7 @@ mod tests {
             );
             assert!((end[0] - 74. - kg).abs() < 1e-8);
             assert!(end[10] > start[10] * 1.1);
-            assert!((end[8] / start[8] - 1.).abs() < 0.01);
+            assert!((end[8] / start[8] - 1.).abs() < 1e-8);
             assert_eq!(&end[12..15], &[0.; 3]);
         }
     }
@@ -207,7 +277,71 @@ mod tests {
                 start[8], end[8]
             );
             assert!(j < -0.1);
-            assert!(drift.abs() < 0.01);
+            assert!(drift.abs() < 1e-8);
         }
+    }
+
+    #[test]
+    fn powered_extension_during_single_support() {
+        use super::super::world::GROUND;
+        let mut results = Vec::new();
+        for kg in [0., 3.] {
+            let mut s = standing(person(&CAST[0]).with_boot(RFOOT, kg).into(), 1.);
+            s.q[RLEG] = 0.94;
+            s.q[RLEG + 3] = 1.4;
+            s.qd[4] = 3.;
+            s.ground();
+            let start = s.momentum(&s.mass_motion());
+            let mut impulse = 0.;
+            let mut drives = [0.; 140];
+            let frame = s.motor_frame();
+            for (i, drive) in drives.iter_mut().enumerate().take(72) {
+                let j = 1264 + 20 * i;
+                for a in 0..frame.input[j + 2] as usize {
+                    let axis = frame.input[j + 4 + 2 * a] as usize;
+                    let arm = frame.input[j + 5 + 2 * a];
+                    if axis == RLEG && arm > 0.02 || axis == RLEG + 3 && arm < -0.02 {
+                        *drive = 0.28;
+                    }
+                }
+            }
+            let mut supported = 0;
+            for _ in 0..30 {
+                s.integrate_fibres(&drives);
+                let mut contact = false;
+                for c in s.contacts.iter().filter(|c| c.b == GROUND && c.lam[0] > 0.) {
+                    assert_eq!(c.a, LFOOT);
+                    contact = true;
+                }
+                supported += contact as usize;
+                impulse += s.momentum(&s.mass_motion())[13];
+            }
+            let end = s.momentum(&s.mass_motion());
+            let drift = (end[8] - start[8] - impulse) / start[8];
+            eprintln!("Powered: {kg} kg, {supported} ticks loaded, hip {}, knee {}, I {} -> {}, L {} -> {}, impulse {impulse}, residual {drift}, equivalent rate {}",s.q[RLEG],s.q[RLEG+3],start[10],end[10],start[8],end[8],end[8]/end[10]);
+            assert!(supported == 30 && impulse < 0.);
+            assert!(s.q[RLEG] > 0.94 && s.q[RLEG + 3] < 1.4);
+            assert!(end[10] > start[10] && end[8] / end[10] < 3.);
+            assert!(drift.abs() < 1e-8);
+            results.push((s.q[RLEG], s.q[RLEG + 3], end[10]));
+        }
+        assert!(results[0].1 < results[1].1 && results[0].2 < results[1].2);
+    }
+
+    #[test]
+    fn external_impulse_enters_once_at_the_chest() {
+        use super::super::world::{DT, G};
+        let mut s = standing(person(&CAST[0]).into(), 1.);
+        s.x[1] += 4.;
+        s.kin();
+        s.ext = [2., 0., -1.];
+        let expected = cross(sub(s.place(CHEST, [0., 0.25, 0.]), s.kin.com), s.ext);
+        s.integrate_fibres(&[0.; 140]);
+        let p = s.momentum(&s.mass_motion());
+        assert!(len(sub([p[4], p[5], p[6]], [2., -G * DT * p[0], -1.])) < 1e-9);
+        assert!(len(sub([p[7], p[8], p[9]], expected)) < 1e-9);
+        s.integrate_fibres(&[0.; 140]);
+        let p = s.momentum(&s.mass_motion());
+        assert!(len(sub([p[4], p[5], p[6]], [2., -2. * G * DT * p[0], -1.])) < 1e-9);
     }
 }

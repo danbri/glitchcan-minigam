@@ -22,7 +22,7 @@ impl Contact { /// Force of the pad spring at this depth.
 #[derive(Clone, Copy)] struct Row { z: [f64; NZ], a: f64 }
 
 /// Kinematics at the start of a step. O is the pelvis origin.
-#[derive(Clone)] pub struct Kin { pub r: [M3; NB], pub p: [V3; NB], pub s: [Sv; ND], pub vel: [Sv; NB], pub comp: [Mass; NB], pub com: V3, pub vcom: V3, pub m: Box<[[f64; ND]; ND]>, bias: [f64; ND] }
+#[derive(Clone)] pub struct Kin { pub(super) contact_impulse: V3, pub r: [M3; NB], pub p: [V3; NB], pub s: [Sv; ND], pub vel: [Sv; NB], pub comp: [Mass; NB], pub com: V3, pub vcom: V3, pub m: Box<[[f64; ND]; ND]>, bias: [f64; ND] }
 #[derive(Clone)] pub struct Sim {
     pub motor: super::motor::Motor,
     #[cfg(feature = "paths")] pub paths: super::paths::Paths,
@@ -68,7 +68,7 @@ fn clampbox(p: V3, w: &Wall) -> V3 { [p[0].clamp(w.lo[0], w.hi[0]), p[1].clamp(w
 
 /// Moment (N m) and stiffness of the tissue at x rad past the limit (negative: before it). It rises as a square in the soft zone.
 fn tissue(x: f64, stop: f64, t: [f64; 3], span: f64) -> (f64, f64) { let w = t[1].min(0.2 * span); if x <= -w { (0.0, 0.0) } else if x < 0.0 { let u = (x + w) / w; let m = t[0] * stop; (m * u * u, 2.0 * m * u / w) } else { (t[0] * stop + stop * x, stop) } }
-impl Kin { fn new() -> Kin { Kin { r: [EYE; NB], p: [[0.0; 3]; NB], s: [Sv::default(); ND], vel: [Sv::default(); NB], comp: [Mass::default(); NB], com: [0.0; 3], vcom: [0.0; 3], m: Box::new([[0.0; ND]; ND]), bias: [0.0; ND] } } }
+impl Kin { fn new() -> Kin { Kin { contact_impulse: [0.;3], r: [EYE; NB], p: [[0.0; 3]; NB], s: [Sv::default(); ND], vel: [Sv::default(); NB], comp: [Mass::default(); NB], com: [0.0; 3], vcom: [0.0; 3], m: Box::new([[0.0; ND]; ND]), bias: [0.0; ND] } } }
 impl Obj {
     pub fn move_to(&mut self, x: V3, q: Quat) { self.x = x; self.q = q; self.r = qmat(q); }
     pub fn new(x: V3, q: Quat, m: f64, i: V3, caps: Vec<(V3, V3, f64)>, colour: V3) -> Obj { Obj { x, q, v: [0.0; 3], w: [0.0; 3], m, i, caps, colour, r: qmat(q) } }
@@ -251,8 +251,10 @@ impl Sim {
         self.tendon.want.fill(0.);
         for (d,&u) in self.tendon.drive.iter_mut().zip(&drives[N..]) {*d=u as f64;}
         self.contacts_of(true);
+        self.case_impulse();
+        let total = self.free_momentum();
         self.advance(&[0.;NM],Some(drives));
-        self.kin();
+        self.transport_momentum(total);
         self.motor.tick+=1;
     }
     /// Number of the degrees of freedom that move: the left hand has the last ones.
@@ -264,6 +266,9 @@ impl Sim {
     pub fn missing(&self) -> [f64; NJ] { let t = self.balance(); let far = if self.model.soft() { super::comfort::away(&self.model, &self.q) } else { [0.0; BJ] }; let mut o = [0.0; NJ]; for j in ARM..HAND { let e = far[j]; let back = Self::soft_end(j) * e.signum() * (e.abs() - 0.6).max(0.0); o[j] = self.kin.bias[j + 6] - t[j] + back; } o }
     #[cfg(not(feature = "paths"))]
     fn fade(x: f64, s: usize) -> f64 { if x * (if s == 0 { 1.0 } else { -1.0 }) > 0.7 { ((1.0 - x.abs()) / 0.3).max(0.0) } else { 1.0 } }
+    fn case_impulse(&mut self) {
+        if self.steps == self.case.when && (self.case.push[0] != 0.0 || self.case.push[1] != 0.0) { self.ext = [self.case.push[0], 0.0, self.case.push[1]]; }
+    }
     fn advance(&mut self, u: &[f64; NM], direct: Option<&[f32]>) { let soft = self.model.soft(); let far = if soft { super::comfort::away(&self.model, &self.q) } else { [0.0; BJ] }; let on = self.on();
         let mut tau = [0.0; ND]; let mut kd = [0.0; ND]; let mut req = [0.0; NJ]; let mut cords = vec![]; let md = self.model.clone();
         #[cfg(not(feature = "paths"))]
@@ -305,7 +310,7 @@ impl Sim {
         for (a, g, c) in &ties { for i in 0..3 { for j in 0..=i { l[a + i][a + j] += DT * c * g[i] * g[j]; } } }
         for (a, n, c) in &cords { for x in &a[..*n] { for y in &a[..*n] { if y.0 <= x.0 { l[x.0][y.0] += DT * c * x.1 * y.1; } } } }
         if let Some(h) = &self.held { for d in 0..ND { if h[d] { l[d][d] += 1e9; b[d] = 0.0; } } }
-        if self.steps == self.case.when && (self.case.push[0] != 0.0 || self.case.push[1] != 0.0) { self.ext = [self.case.push[0], 0.0, self.case.push[1]]; }
+        if direct.is_none() { self.case_impulse(); }
         if self.ext != [0.0; 3] { let at = sub(self.place(CHEST, [0.0, 0.25, 0.0]), self.x); let w = Sf { n: cross(at, self.ext), f: self.ext }; let mut d = md.first[CHEST] + md.count[CHEST] - 1; loop { b[d] += self.kin.s[d].dot(w); d = md.parent[d]; if d == NONE { break; } } }
         let mut di = [0.0; ND]; for i in (0..on).rev() { let e = 1.0 / l[i][i]; let anc = &md.depth[i]; let mut own = l[i]; for (n, &j) in anc.iter().enumerate() { let a = own[j] * e; let to = &mut l[j]; for &g in &anc[n..] { to[g] -= a * own[g]; } own[j] = a; } l[i] = own; di[i] = sqrt(e); }
         // y = D^-1/2 L^-T b. In these coordinates each contact row is a plain vector.

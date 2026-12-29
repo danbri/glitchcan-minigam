@@ -44,3 +44,10 @@ test('a weighted articulated actor has one mass budget and all joint axes have l
   assert.ok(info.massMotion[12].mass-info.massMotion[15].mass>2.999)
   assert.ok(Math.abs(info.massMotion.reduce((e,r)=>e+r.linearEnergy+r.rotationalEnergy,0)-info.momentum.kineticEnergy)<1e-9)
 })
+
+test('registering the anatomy provider before the first frame does not read mass data', async () => {
+  const { anaAnatomy } = await import('../src/engine/ana/anatomy.js')
+  const world = {}
+  const provider = anaAnatomy(world, {})
+  assert.equal(world.anatomy.get('ana'), provider)
+})

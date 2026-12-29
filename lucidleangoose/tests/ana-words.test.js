@@ -4,7 +4,8 @@ import { describe, Speaker, STAY, GAP } from '../src/ana-words.js'
 import { PLACES } from '../src/worlds/ana-places.js'
 import { readFileSync } from 'node:fs'
 test('every task and every place has its words', () => {
-  const line = readFileSync(new URL('../src/engine/ana/actor.js', import.meta.url), 'utf8').match(/TASKS = (.*)/)[1], tasks = [...line.matchAll(/\['(\w+)'/g)].map((m) => m[1]); assert.ok(tasks.length >= 6)
+  const line = readFileSync(new URL('../src/engine/ana/actor.js', import.meta.url), 'utf8').match(/TASKS = (.*)/)[1], tasks = [...line.matchAll(/\['(\w+)'/g)].map((m) => m[1])
+  assert.deepEqual(tasks, ['push', 'dance', 'hands', 'face'])
   for (const task of tasks) for (const [place] of PLACES) { const text = describe({ task, place, view: 'whole' }); assert.doesNotMatch(text, /undefined|stands before you/); assert.ok(text.length < 420, text); if (place === 'orchard') assert.match(text, /orchard/) }
   assert.match(describe({ task: 'pick', place: 'orchard', view: 'hands', trial: { picked: 3, tried: 4 } }), /3 of 4 apples.*hands/)
 })

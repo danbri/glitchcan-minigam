@@ -79,4 +79,4 @@ export function readAna(state, point) {
 }
 
 /** Puts Ana in world.anatomy. The panel draws lines over the picture; her own layers stay in the layer list. */
-export const anaAnatomy = (world, ana) => registerAnatomy(world, { id: 'ana', name: 'Ana', massMotion, momentum, height: 1.793, object: new Object3D(), overlay: true, read: () => readAna(ana.state, ana.point), skins: () => [], hideSkin() {}, soft: null })
+export const anaAnatomy = (world, ana) => registerAnatomy(world, { id: 'ana', name: 'Ana', height: 1.793, object: new Object3D(), overlay: true, read: () => readAna(ana.state, ana.point), skins: () => [], hideSkin() {}, soft: null })

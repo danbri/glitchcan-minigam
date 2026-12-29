@@ -13,7 +13,7 @@ fi
 git cat-file -e "$base:ana-preview/index.html"
 # Exercise the deployed controller. The historical CPU policy comparison
 # suites for picking, cleanup, terrain and cues do not run this controller.
-node --test tests/{ana-unified,ana-anatomy,ana-paths,ana-rise,wrist,hand-tissue,clothes-breath}.test.js
+node --test tests/{ana-unified,ana-words,ana-anatomy,ana-paths,ana-rise,wrist,hand-tissue,clothes-breath}.test.js
 node scripts/ana-motor-webgpu.mjs
 node scripts/swing-gpu-check.mjs
 git worktree add --detach --no-checkout "$target" "$base"
