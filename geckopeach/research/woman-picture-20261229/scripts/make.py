@@ -1,11 +1,11 @@
 """The data files of the forms of forms.json: new-voice-<name of the sound>.json and .bin, with own networks for the picture and the mouth.
   python3 make.py <forms.json> <folder> [forms ...]
 A form: { sound: { mix: { speaker of the network: weight }, real: the same for the filters over 7 kHz, sections, loud, hz }, person: { what stands in PEOPLE of new-voice.js } }. A form without `sound` uses the files of the page.
-hz: the middle pitch of the speakers of the mix; their pulses are made for its periods, so at another pitch they get those periods. loud: folds() of ../../../tools/make-new-voice-data.py."""
+hz: the middle pitch of the speakers of the mix; their pulses are made for its periods, so at another pitch they get those periods. MOUTH: another file in the form of hear.npz (../../woman-mouth-20261229/scripts/pack.py). loud: folds() of ../../../tools/make-new-voice-data.py."""
 import importlib.util, json, os, sys
 H = os.path.dirname(os.path.abspath(__file__)); s = importlib.util.spec_from_file_location('data', H + '/../../../tools/make-new-voice-data.py'); M = importlib.util.module_from_spec(s); s.loader.exec_module(M)
 import numpy as np
-HEAR, PIC, KINDS = H + '/../nets/hear-0-leg2.npz', os.environ.get('PICTURE', H + '/../nets/t-heart.npz'), H + '/../data/kinds.json'
+HEAR, PIC, KINDS = os.environ.get('MOUTH', H + '/../nets/hear-0-leg2.npz'), os.environ.get('PICTURE', H + '/../nets/t-heart.npz'), H + '/../data/kinds.json'
 SPK = json.loads(str(np.load(HEAR)['about']))['persons']; HER = 194.7  # her middle pitch, Hz: at 1.78 the folds have it
 mix = lambda m: [float(m.get(p, 0)) for p in SPK]
 def make(name, o, folder):

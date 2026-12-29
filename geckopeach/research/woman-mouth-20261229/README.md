@@ -51,3 +51,13 @@ My forecast for the ear (I): clearer vowels and hisses, nearer to af_heart than 
 
 ## 5. Clips
 `clips/<text>-<form>.mp3`; text = k1 to k6, t1, t6, p1; folds = `breath`; -23 LUFS before the mp3 coder, 96 kbit/s.
+
+## 6. The tube (M, 20 dev sentences, no training; `scripts/tube.py`, `data/tube.json`)
+`hear-0` part 3 hears her own sound. Distance to it, dB (standard error 0.04 to 0.07), all values finite:
+
+| sections | 39 | 38 | 37 | 36 |
+|---|---|---|---|---|
+| as clb (in the training of `hear-0`: 38 sections) | 2.78 | 2.60 | 2.70 | 3.09 |
+| as slt (36 sections) | 3.59 | 3.08 | 2.66 | **2.47** |
+
+Chosen by the rule of section 2: **start as slt, 36 sections** (`length` 0.75 of the 48 sections of the page). Each person is best with the tube that she had in the training, so this table does not measure the length of af_heart alone. The estimate from the formants (36.7) agrees with 36.
