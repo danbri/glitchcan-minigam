@@ -1,8 +1,9 @@
 // The audio thread of new-voice.js: that of geckospeach-core.js, but the length of the text is not known at the start.
 // The sentences arrive while the first one sounds. More in a piece: times (the next closings of the folds, s), stops (the
 // next closures of the mouth), steps (Infinity until the last sentence is there).
+// When the page is too slow, the voice fades out, waits for 0.5 s of new steps, and fades in again.
 // One more message out: { type: 'start', id, start: when the text began on the clock of the context, s }.
-import { Voice, VoiceThread } from './geckospeach-core.js?v=20261229n'
+import { Voice, VoiceThread, nextSample } from './geckospeach-core.js?v=20261229n'
 
 const longer = (old, size, rest = 0) => {
   const more = new old.constructor(size)
@@ -42,9 +43,19 @@ class LongThread extends VoiceThread {
   render(p, out) {
     const voice = (p.voice ||= new Voice(sampleRate, p.score))
     voice.end = (p.steps - 1) * 0.01
+    const t = voice.sample / sampleRate
+    if (p.ready < p.steps && t + SHORT > p.ready * 0.01) p.wait = Math.min(p.steps, p.ready + 50)
+    if (p.wait > p.ready && !p.stop) {
+      for (let i = 0; i < out.length && this.loudness > 0; i++) {
+        this.loudness = Math.max(0, this.loudness - 100 / sampleRate)
+        out[i] = this.loudness * nextSample(voice)
+      }
+      return
+    }
     const start = currentTime - voice.sample / sampleRate
     if (!(Math.abs(start - p.start) < 0.001)) this.port.postMessage({ type: 'start', id: p.id, start: (p.start = start) })
     super.render(p, out)
   }
 }
+const SHORT = 0.07 // s: the voice stops when less than this is here
 if (globalThis.registerProcessor) registerProcessor('geckospeach-long', LongThread)

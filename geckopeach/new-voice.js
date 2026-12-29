@@ -14,7 +14,7 @@
 // Record: research/text-20261229/README.md. Test: tools/new-voice-check.mjs. Data: tools/make-new-voice-data.py.
 import {
   Geckospeach, Speaker, Tracks, Timer, Sentence, MouthNetwork, VOWELS, VOICED,
-  answer, clip, layer, pauseInputsOf, planned, readText, sum,
+  answer, clip, inFours, layer, pauseInputsOf, planned, readText, sum,
 } from './geckospeach.js?v=20261229n'
 
 const STEP = 0.01 // s
@@ -33,7 +33,11 @@ export class NewVoice extends Geckospeach {
     }
     if (!files[key]) {
       files[key] = Promise.all([get('new-voice.json', 'text'), get('new-voice.bin', 'arrayBuffer'), get('words.txt', 'text')])
-        .then((all) => new NewSpeaker(...all))
+        .then((all) => {
+          const speaker = new NewSpeaker(...all)
+          setTimeout(() => new LongTracks(speaker, speaker.score('Hello there.'), 48000).next(30)) // so the first press is as fast as the next ones
+          return speaker
+        })
       files[key].catch(() => delete files[key]) // the next call tries again
     }
     return files[key]
@@ -45,8 +49,12 @@ export class NewVoice extends Geckospeach {
   }
   constructor(...all) {
     super(...all)
-    this.first = 14 // steps: so the first sound comes soon
-    this.spare = 2
+    this.first = 10 // steps: so the first sound comes soon
+  }
+  // The first piece is four times the work of another one, because the picture looks 0.6 s ahead. A fast page starts
+  // at once. A page that needs more than half of the time of the sound makes a reserve first.
+  reserve(work) {
+    return clip(Math.ceil(10 * (work / 40 - 4)), 4, 200)
   }
   play(score) {
     this.heardLast = null
@@ -147,6 +155,7 @@ class LongTracks extends Tracks {
   constructor(speaker, score, fs) {
     super(speaker, score, fs)
     this.seen = Object.fromEntries(SEEN.map((name) => [name, []])) // for mouth()
+    this.sent = { times: 0, stops: 0 }
   }
   mouthOf(sentence) {
     return new HearingMouth(this.speaker, sentence)
@@ -310,37 +319,86 @@ class Picture {
     this.done = new Array(net.layers.length + 2).fill(0) // steps that are ready: first layer, eight layers, picture
     this.rows = null
     this.bands = []
+    const two = (n) => [new Float64Array(n), new Float64Array(n)]
+    const width = net.first.rows
+    Object.assign(this, { seen: two(width), both: two(2 * width), more: two(width) })
   }
   // 40 numbers: how loud each band is at step i. It makes only the steps that are necessary.
   at(i) {
     const { net, done, bands } = this
     const width = net.first.rows
     this.rows ||= [net.first, ...net.layers].map(() => Array.from({ length: RING }, () => new Float64Array(width)))
-    const ends = [i + 1] // for each layer from the last to the first, the step where it must end
+    const ends = [(i | 3) + 1] // two steps at a time; for each layer the step where it must end
     for (const { reach } of net.layers.toReversed()) ends.unshift(ends[0] + 2 * reach)
     const until = ends.map((end) => Math.min(end, this.steps))
     if (bands[i]) return bands[i]
     for (; done[0] < until[0]; done[0]++) this.rows[0][done[0] % RING].set(layer(net.first, this.inputOf(done[0])))
     net.layers.forEach((part, n) => {
-      for (; done[n + 1] < until[n + 1]; done[n + 1]++) this.step(part, this.rows[n], this.rows[n + 1], done[n + 1])
+      while (done[n + 1] < until[n + 1]) {
+        const count = Math.min(2, until[n + 1] - done[n + 1])
+        this.twoSteps(part, this.rows[n], this.rows[n + 1], done[n + 1], count)
+        done[n + 1] += count
+      }
     })
     for (; bands.length < until.at(-1); ) bands.push(layer(net.last, this.rows.at(-1)[bands.length % RING]))
     return bands[i]
   }
-  step({ reach, taps, gate, out }, from, to, i) {
+  // One layer, at step i and the next one: two at a time is much faster (see twoLayers).
+  twoSteps({ reach, taps, gate, out }, from, to, i, count) {
+    const { seen, both, more } = this
     const width = taps.rows
-    const seen = new Float64Array(width)
-    for (let j = 0; j < 5; j++) {
-      const at = i + (j - 2) * reach
-      if (at < 0 || at >= this.steps) continue
-      const row = from[at % RING]
-      for (let c = 0; c < width; c++) seen[c] += row[c] * taps.values[5 * c + j]
+    for (let n = 0; n < count; n++) {
+      const x = seen[n].fill(0)
+      for (let j = 0; j < 5; j++) {
+        const at = i + n + (j - 2) * reach
+        if (at < 0 || at >= this.steps) continue
+        const row = from[at % RING]
+        const tap = taps.values
+        for (let c = 0, k = j; c < width; c++, k += 5) x[c] += row[c] * tap[k]
+      }
     }
-    const both = layer(gate, seen)
-    for (let c = 0; c < width; c++) seen[c] = Math.tanh(both[c]) / (1 + Math.exp(-both[width + c]))
-    const more = layer(out, seen)
-    const [old, now] = [from[i % RING], to[i % RING]]
-    for (let c = 0; c < width; c++) now[c] = old[c] + more[c]
+    twoLayers(gate, seen, both)
+    for (let n = 0; n < count; n++) {
+      const [x, y] = [seen[n], both[n]]
+      for (let c = 0; c < width; c++) x[c] = Math.tanh(y[c]) / (1 + Math.exp(-y[width + c]))
+    }
+    twoLayers(out, seen, more)
+    for (let n = 0; n < count; n++) {
+      const [old, add, now] = [from[(i + n) % RING], more[n], to[(i + n) % RING]]
+      for (let c = 0; c < width; c++) now[c] = old[c] + add[c]
+    }
+  }
+}
+// As layer(), for two lists of inputs at the same time: so each weight comes only once from the memory.
+function twoLayers(matrix, [x, y], [outX, outY]) {
+  const { rows, cols, bias } = matrix
+  const w = (matrix.fours ||= inFours(matrix))
+  for (let r = 0, k = 0; r < rows; r += 4) {
+    let [a, b, c, d, e, f, g, h] = [0, 0, 0, 0, 0, 0, 0, 0]
+    for (let i = 0; i < cols; i++, k += 4) {
+      const u = x[i]
+      const v = y[i]
+      const p = w[k]
+      const q = w[k + 1]
+      const s = w[k + 2]
+      const t = w[k + 3]
+      a += u * p
+      b += u * q
+      c += u * s
+      d += u * t
+      e += v * p
+      f += v * q
+      g += v * s
+      h += v * t
+    }
+    outX[r] = a + bias[r]
+    outX[r + 1] = b + bias[r + 1]
+    outX[r + 2] = c + bias[r + 2]
+    outX[r + 3] = d + bias[r + 3]
+    outY[r] = e + bias[r]
+    outY[r + 1] = f + bias[r + 1]
+    outY[r + 2] = g + bias[r + 2]
+    outY[r + 3] = h + bias[r + 3]
   }
 }
 const RING = 128 // steps of each layer that stay in memory

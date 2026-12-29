@@ -52,7 +52,7 @@ export class Geckospeach {
     return new Geckospeach(speaker, context, destination, rate, pitch)
   }
   constructor(speaker, ctx, destination, rate, pitch, { thread = 'geckospeach', gain = 1.12 } = {}) {
-    Object.assign(this, { speaker, ctx, rate, pitch, first: FIRST, spare: SPARE })
+    Object.assign(this, { speaker, ctx, rate, pitch, first: FIRST })
     // 30 times in a second: (state) => {}, state = { t, diam (cm, throat to lips), velum, voicing, f0 (Hz), label }
     this.onstate = null
     this.load = 0 // work of the audio thread: 1 = all of its time
@@ -95,7 +95,7 @@ export class Geckospeach {
     const began = performance.now()
     const first = tracks.next(this.first)
     const work = ((performance.now() - began) * PIECE) / this.first // ms for one piece
-    const second = tracks.next(Math.min(200, Math.ceil((this.spare * work) / 10)))
+    const second = tracks.next(this.reserve(work))
     send(first)
     send(second)
     // The other pieces with a rest between them, so the page stays quick. By messages, because the timers of a hidden
@@ -111,6 +111,9 @@ export class Geckospeach {
     }
     port2.postMessage(0)
     return ended
+  }
+  reserve(work) {
+    return Math.min(200, Math.ceil((SPARE * work) / 10))
   }
   tracksOf(score) {
     return new Tracks(this.speaker, score, this.ctx.sampleRate)
@@ -710,7 +713,7 @@ export function layer(matrix, inputs) {
   }
   return out
 }
-function inFours({ rows, cols, values }) {
+export function inFours({ rows, cols, values }) {
   const w = new Float64Array(4 * Math.ceil(rows / 4) * cols)
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) w[(r - (r % 4)) * cols + 4 * c + (r % 4)] = values[r * cols + c]
   return w

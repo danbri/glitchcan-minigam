@@ -10,29 +10,33 @@ const browser = await launch()
 const url = site.url + 'snapshots/new-voice-live/index.html'
 const p = await phone(browser, url)
 
-// Time from the press to the first sample that is not silent, by a second worklet at the loudspeaker.
-const listen = () => p.evaluate(() => {
+// Time from the press to the first sample that is not silent, by a second worklet at the loudspeaker. It stays there from the first press on.
+await p.evaluate(() => {
   const code = `registerProcessor('ear', class extends AudioWorkletProcessor {
-    process([[x]]) { if (x && !this.done && x.some((v) => Math.abs(v) > 0.003)) { this.done = 1; this.port.postMessage(currentTime) } return !this.done } })`
-  window.__first = null
-  const say = document.querySelector('#say')
-  say.addEventListener('click', () => {
+    constructor() { super(); this.on = true; this.port.onmessage = () => (this.on = true) }
+    process([[x]]) { if (x && this.on && x.some((v) => Math.abs(v) > 0.003)) { this.on = false; this.port.postMessage(currentTime) } return true } })`
+  let ear = null
+  const clock = () => { // when the audio clock was 0, on the clock of the page
+    const c = window.__meters[0].context
+    let least = 1e12
+    for (let i = 0; i < 300; i++) least = Math.min(least, performance.now() - c.currentTime * 1000)
+    return least
+  }
+  const connect = async () => {
+    while (!window.__meters.length) await new Promise((r) => setTimeout(r, 0))
+    const c = window.__meters[0].context
+    await c.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })))
+    ear = new AudioWorkletNode(c, 'ear')
+    for (const n of window.__meters) n.connect(ear)
+    ear.port.onmessage = ({ data }) => setTimeout(() => (window.__first = clock() + data * 1000 - window.__pressed), 300)
+  }
+  addEventListener('click', (e) => {
+    if (e.target.id !== 'say') return
     window.__pressed = performance.now()
-    const look = () => {
-      const m = window.__meters.at(-1)
-      if (!m) return setTimeout(look, 0)
-      const c = m.context
-      c.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))).then(() => {
-        const ear = new AudioWorkletNode(c, 'ear')
-        for (const n of window.__meters) n.connect(ear)
-        ear.port.onmessage = ({ data }) => {
-          const s = c.getOutputTimestamp()
-          window.__first = performance.now() - (c.currentTime - data) * 1000 - window.__pressed
-        }
-      })
-    }
-    look()
-  }, { capture: true, once: true })
+    window.__first = null
+    if (ear) ear.port.postMessage(0)
+    else connect()
+  }, true)
 })
 const first = async () => {
   await p.waitForFunction(() => window.__first !== null, null, { timeout: 30000 })
@@ -41,7 +45,6 @@ const first = async () => {
 
 await p.waitForTimeout(2500)
 if (slow > 1) await (await p.context().newCDPSession(p)).send('Emulation.setCPUThrottlingRate', { rate: slow })
-await listen()
 await p.tap('#say')
 const cold = await first()
 ok(cold < (slow > 1 ? 1200 : 700), `first press, files here: first sound after ${cold.toFixed(0)} ms (this makes the audio context too)`)
@@ -52,13 +55,12 @@ const LONG = 'My neighbour has a small garden behind the house. Every morning sh
 const times = []
 for (const text of ['I left my keys on the kitchen table again.', 'Yes.', 'Why is it always so cold in your kitchen, even in July?', LONG, 'When the film ended, nobody in our row wanted to go home.']) {
   await p.fill('#text', text)
-  await listen()
-  await p.tap('#say')
+    await p.tap('#say')
   times.push(await first())
   await p.tap('#stop')
-  await p.waitForTimeout(400)
+  await p.waitForTimeout(700)
 }
-ok(Math.max(...times) < 300, `next presses: first sound after ${times.map((t) => t.toFixed(0)).join(', ')} ms (goal: under 300)`)
+ok(Math.max(...times) < (slow > 1 ? 1000 : 300), `next presses: first sound after ${times.map((t) => t.toFixed(0)).join(', ')} ms (goal without a slower processor: under 300)`)
 ok((await p.state()) === 'Stopped.', 'Stop')
 ok((await p.peak(500)) < 0.001, 'silent after Stop')
 
