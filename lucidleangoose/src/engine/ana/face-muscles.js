@@ -42,7 +42,7 @@ fn hash1(x:f32)->f32{ return fract(sin(x*127.1)*43758.5453); }
  let m=muscles[i.id]; let act=acting(i.id); let v=normalize(-i.p); var n=normalize(i.n); let u=i.uv.x;
  // Strands that run from origin to insertion. Far away, where a strand is less than two pixels wide, they fade to their mean.
  let x=i.uv.y*m.more.x+.12*sin(u*9.+f32(i.id)); let fine=x*3.; let wide=fwidth(i.uv.y)*m.more.x; let show=1.-smoothstep(.22,.6,wide); let showFine=1.-smoothstep(.22,.6,wide*3.);
- let a=hash1(floor(x)+f32(i.id)*7.); let ragged=m.more.yz*(.25+.75*a); let wave=abs(fract(x)-.5)*2.; if(u<ragged.x||1.-u<ragged.y||(m.more.z>.5&&wave>1.42-.95*u)){ discard; }
+ let a=hash1(floor(x)+f32(i.id)*7.); let cut=m.more.z>.5; let ragged=m.more.yz*select(.25+.75*a,.78+.22*a,cut); let wave=abs(fract(x)-.5)*2.; if(u<ragged.x||1.-u<ragged.y||(cut&&wave>(1.-u-ragged.y)*12.)){ discard; } // a muscle that is cut short ends in points
  let thin=abs(fract(fine)-.5)*2.; let groove=mix(1.,.62+.38*smoothstep(0.,.55,1.-wave),show)*mix(1.,.84+.16*smoothstep(0.,.6,1.-thin),showFine);
  n=normalize(n+normalize(i.across+vec3f(1e-9))*((fract(x)-.5)*.75*show+(fract(fine)-.5)*.35*showFine));
  let pale=max(1.-smoothstep(m.look.x*.35,m.look.x+1e-4,u+(a-.5)*m.look.x*.5),smoothstep(1.-m.look.y-1e-4,1.-m.look.y*.35,u+(a-.5)*m.look.y*.5))*step(1e-3,m.look.x+m.look.y);
