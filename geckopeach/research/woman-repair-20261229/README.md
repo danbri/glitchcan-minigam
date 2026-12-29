@@ -156,7 +156,7 @@ k1 to k6, t1, t6, p1; folds `breath`; -23.5 to -23.4 LUFS (goal -23, limit 0.5);
 5. Colour: one band near 4 to 5 kHz is still 5 dB over slt and clb (`body` 11).
 6. She is lower: 175 Hz (`body` 186). I lowered the pitch to bring TitaNet under 0.35.
 
-## 12. Independent check of this work and of `../woman-mouth-20261229/` (started 29 December 2026, 21:00 UTC)
+## 12. Independent check of this work and of `../woman-mouth-20261229/` (started 29 December 2026, 20:45 UTC)
 Another agent, own scripts where the result matters. I had read all numbers of both records before. No training. This plan was pushed before the first number of the check. The results of both works stand here; the other record points to this place.
 
 **Voices:** `body`, `repaired` (this work); `mouth`, `away` (the other work); af_heart; the real readers slt and clb from their recordings. **Texts:** 40 new texts, 410 words, `scripts/check-texts.json`, folds `breath`, one time. All voices say the same texts, so the forms can be compared for the first time.
