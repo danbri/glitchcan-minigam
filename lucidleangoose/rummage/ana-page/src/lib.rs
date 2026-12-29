@@ -23,11 +23,11 @@ use rummage::d3::drill::Drill;
 #[no_mangle]
 pub extern "C" fn drill_mode(mode:u32) {
     let a=app();
-    #[cfg(feature="hands")] { a.lesson = None; }
+    #[cfg(feature="hands")] { a.lesson = None; a.trail = None; }
     a.drill.mode=mode;
     a.drill.tick=0;
     a.walking=false;
-    if let Some(st)=&mut a.sim.stepper { st.free=false; st.bias=[0.;2]; }
+    if let Some(st)=&mut a.sim.stepper { st.free=false; st.pace=0.; st.bias=[0.;2]; }
 }
 #[cfg(any(feature = "paths", feature = "hands"))]
 #[no_mangle]
@@ -39,6 +39,7 @@ pub extern "C" fn brace_policy()->*mut f64 { app().drill.brace.as_mut_ptr() }
 #[no_mangle]
 pub extern "C" fn impact()->*const f64 { app().drill.impact.as_ptr() }
 pub struct App {
+    #[cfg(feature="hands")] trail: Option<rummage::d3::trail::Trail>,
     #[cfg(feature="hands")] lesson: Option<Lesson>,
     #[cfg(any(feature = "paths", feature = "hands"))] drill: Drill,
     #[cfg(any(feature = "paths", feature = "hands"))] walker: Walker,
@@ -65,6 +66,7 @@ pub extern "C" fn paced_stand(strength: f64, kg: f64) {
 fn stand_with(m: Model, strength: f64) { let sim = standing(Arc::new(m), strength); let on = strength; unsafe { ANA = Some(App {
     #[cfg(any(feature = "paths", feature = "hands"))] walker: Walker::new(START, 0),
     #[cfg(feature="hands")] lesson: None,
+    #[cfg(feature="hands")] trail: None,
     #[cfg(any(feature = "paths", feature = "hands"))] drill: Drill::new(),
     #[cfg(any(feature = "paths", feature = "hands"))] walking: false,
     sim, on, limp: false, force: [0.0; 3], left: 0, out: vec![0.0; 512], rays: eye::rays(), image: vec![0.0; eye::NIMG], coming: vec![0.0; eye::NIMG], rng: Rng(11), feet: [0.0; 8], touch: [0.0; 11], felt: [0.0; 700] }); see(); see(); } }
@@ -97,9 +99,12 @@ fn see() { let a = app(); let mut col = [[0.0; 3]; eye::NPIX]; #[cfg(not(feature
     let a = app(); let (mut ft, mut tc) = ([0.0; 8], [0.0; 11]); for _ in 0..n { if !a.sim.finite() { break; } if a.left > 0 { a.sim.ext = a.force; a.left -= 1; }
         #[cfg(any(feature = "paths", feature = "hands"))]
         {
-            if !a.limp { a.drill.prepare(&mut a.sim); }
+            if !a.limp && a.sim.terrain.is_none() { a.drill.prepare(&mut a.sim); }
             #[cfg(feature="hands")]
-            let practising = if let Some(l) = a.lesson.as_mut().filter(|_| !a.limp && a.sim.tumble.is_none()) {
+            let practising = if let Some(t) = a.trail.as_mut().filter(|_| !a.limp && a.sim.tumble.is_none()) {
+                t.tick(&mut a.sim);
+                true
+            } else if let Some(l) = a.lesson.as_mut().filter(|_| !a.limp && a.sim.tumble.is_none()) {
                 l.step(&mut a.sim);
                 true
             } else { false };
@@ -216,3 +221,44 @@ pub extern "C" fn paced_start(seed: u32, cut: u32) -> *mut f64 {
 
 #[cfg(feature="unified")]
 mod controller;
+
+#[cfg(feature="hands")]
+#[no_mangle]
+pub extern "C" fn trail_start(seed: u32) -> *mut f64 {
+    drill_mode(0);
+    let a = app();
+    let trial = rummage::d3::trail::Trail::new(&mut a.sim, a.walker.policy, seed);
+    a.trail.insert(trial).gains.as_mut_ptr()
+}
+
+#[cfg(feature="hands")]
+#[no_mangle]
+pub extern "C" fn sprint_policy(brake: u32) -> *mut f64 {
+    use rummage::d3::trail::Sprint;
+    let Some(t) = app().trail.as_mut() else { return std::ptr::null_mut() };
+    let gait = t.sprint.get_or_insert(Sprint { run:[0.;24], brake:[0.;24] });
+    if brake == 0 { gait.run.as_mut_ptr() } else { gait.brake.as_mut_ptr() }
+}
+
+#[cfg(feature="hands")]
+#[no_mangle]
+pub extern "C" fn trail_read(k: usize) -> f64 {
+    use rummage::d3::{terrain::*, trail::*};
+    let a = app();
+    let Some(t) = &a.trail else {return 0.};
+    match k {
+        0 => COUNT as f64,
+        1 => DX,
+        2 => t.speed,
+        3 => t.flights as f64,
+        4 => t.steps[0] as f64,
+        5 => t.steps[1] as f64,
+        6 => {
+            let at = if t.sprint.is_some() { [BURST, BURST+86, COAST, FINISH] } else { [ACCEL, FAST, BRAKE, END] };
+            at.iter().filter(|&&n| a.sim.steps >= n).count() as f64
+        },
+        7 => a.sim.kin.r[CHEST][1][1].clamp(-1.,1.).acos().to_degrees(),
+        8 => a.sim.kin.com[0],
+        _ => a.sim.terrain.as_ref().and_then(|g| g.0.get(k-9)).copied().unwrap_or(0.),
+    }
+}

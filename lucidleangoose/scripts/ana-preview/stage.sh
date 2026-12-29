@@ -16,6 +16,7 @@ node tests/wrist.test.js
 node tests/hand-tissue.test.js
 node tests/clothes-breath.test.js
 node tests/ana-stretch.test.js
+node tests/ana-terrain.test.js
 node tests/ana-motor.test.js
 node tests/ana-cleanup.test.js
 git worktree add --detach --no-checkout "$target" "$base"

@@ -10,6 +10,9 @@ const NB = 17, NM = 62, RATE = 240
 /** rummage/src/d3 as WebAssembly. Layout of its state: figure 'ana_tick'. */
 async function wasm(walk, runtime) {
   const policy = walk && (await import('./walk.json', { with: { type: 'json' } })).default
+  const trail = walk && (await import('./trail.json', { with: { type: 'json' } })).default
+  const sprint = walk && (await import('./sprint.json', { with: { type: 'json' } })).default
+  if (walk && [trail, sprint].some(p => p.length !== 14 || !p.every(Number.isFinite))) throw Error('Invalid trail gains')
   const sports = walk && (await import('./sports.json', { with: { type: 'json' } })).default
   const stretch = walk && (await import('./stretch.json', { with: { type: 'json' } })).default
   const feedback = walk && (await import('./paced.json', { with: { type: 'json' } })).default
@@ -39,6 +42,20 @@ async function wasm(walk, runtime) {
       if (kind === 'run' || kind === 'box') new Float64Array(w.memory.buffer, ptr, 24).set(sports[kind])
       if (brace) new Float64Array(w.memory.buffer, b, 8).set(sports.fall)
       else new Float64Array(w.memory.buffer, b, 8).fill(0)
+      if (kind === 'trail' || kind === 'sprint') {
+        const at = w.walk_policy()
+        new Float64Array(w.memory.buffer, at, policy.length).set(policy)
+        const gains = w.trail_start(seed)
+        new Float64Array(w.memory.buffer, gains, trail.length).set(kind === 'sprint' ? sprint : trail)
+        if (kind === 'sprint') {
+          for (const [i, p] of [sports.run, sports.brake].entries()) {
+            const ptr = w.sprint_policy(i)
+            if (!ptr || p.length !== 24 || !p.every(Number.isFinite)) throw Error('Invalid running gains')
+            new Float64Array(w.memory.buffer, ptr, 24).set(p)
+          }
+        }
+        return
+      }
       const id = stretches.findIndex(([v]) => v === kind)
       if (id >= 0) {
         const gains = kind === 'circuit' ? circuit : kind === 'paced' && quick ? flow : null
@@ -58,6 +75,15 @@ async function wasm(walk, runtime) {
         return
       }
       w.drill_mode(kind === 'run' ? 1 : kind === 'box' ? 2 : 0)
+    },
+    profile(scale) {
+      const dx = w.trail_read(1) * scale
+      return Array.from({ length: w.trail_read(0) }, (_, i) => [i * dx, scale * w.trail_read(9 + i)])
+    },
+    trail(scale) {
+      const read = w.trail_read
+      return { speed: read(2) * Math.sqrt(scale), flights: read(3), walkSteps: read(4), fasterSteps: read(5),
+        phase: read(6), tilt: read(7), distance: read(8) * scale }
     },
     queue: next => w.circuit_queue(next),
     queued: () => w.stretch_status(17),
@@ -95,9 +121,11 @@ async function wasm(walk, runtime) {
     push: (x, z) => w.ana_push(x, z), strength: (v) => w.ana_strength(v), limp: () => w.ana_limp(1), close() {},
   }
 }
-export async function push(who, { strength = 1, steps = true, walk = false, drill = null, quick = false, level = 0, sensed = true, seed = 38, runtime } = {}) {
+export async function push(who, { strength = 1, steps = true, walk = false, drill = null, quick = false, level = 0, sensed = true, seed = 38, course = seed, rollingGround = true, runtime } = {}) {
   const s = await wasm(walk, runtime); let owed = 0, catching = 0, off = false, size = walk ? 8 : 30
   const choices = [['walk', 'Walk'], ['run', 'Run trial'], ['box', 'Shadowbox'], ['fall', 'Breakfall'], ...stretches]
+  if (rollingGround) choices.splice(1, 0, ['trail', 'Hill walk'], ['sprint', 'Walk to run'])
+  let terrain
   let kind = walk && choices.some(([v]) => drill === v) ? drill : 'walk'
   const stretching = () => active && stretches.some(([v]) => v === kind)
   let load = 0.35, cut = 0
@@ -118,8 +146,9 @@ export async function push(who, { strength = 1, steps = true, walk = false, dril
     active = kind !== 'walk'
     s.stand(strength, steps, coached(kind) ? load : 0)
     if (walk) {
-      if (active) s.drill(kind, bracing, level, sensed, seed, cut, quick)
+      if (active) s.drill(kind, bracing, level, sensed, kind === 'sprint' || kind === 'trail' ? course : seed, cut, quick)
       else move(steps)
+      terrain = kind === 'trail' || kind === 'sprint' ? s.profile(who.len) : null
     }
   }
   const stop = () => {
@@ -139,6 +168,9 @@ export async function push(who, { strength = 1, steps = true, walk = false, dril
     get fallen() { return s.down },
     /** What the face needs to know (docs/studies/faces/body.js). */
     get signals() { return { act: this.muscles, look: null, pop: 0, down: this.fallen } },
+    get terrain() { return terrain },
+    get trail() { return active && terrain ? s.trail(who.len) : null },
+    get from() { return terrain ? { whole: [-1.21, 0.16], feet: [-1.4, 0.28] } : undefined },
     get lesson() { return stretching() && !s.down ? s.lesson() : null },
     get says() {
       if (!s.right) return 'The calculation failed'
@@ -148,6 +180,12 @@ export async function push(who, { strength = 1, steps = true, walk = false, dril
         return body ? 'Peak ground force · head ' + Math.round(head) + ' N · body excluding feet ' + Math.round(body) + ' N' : 'Catching the fall'
       }
       if (kind === 'run' && active && !s.down && elapsed >= s.brakeTick) return 'Braking' + s.note
+      if (terrain && active && !s.down) {
+        const { speed, phase, flights, tilt, distance } = this.trail
+        const label = ['Walk', 'Accelerate', kind === 'trail' ? 'Fast walk' : flights >= 3 ? 'Flight detected' : 'Run attempt', 'Slow down', 'Recover'][phase]
+        if (phase === 4 && kind === 'sprint') return 'Recovery · ' + speed.toFixed(2) + ' m/s · ' + flights + (flights === 1 ? ' flight' : ' flights')
+        return label + ' · ' + speed.toFixed(2) + ' m/s · ' + (phase === 4 ? distance.toFixed(2) + ' m' : Math.round(tilt) + '° tilt')
+      }
       const lesson = this.lesson
       if (lesson) {
         const { name, phase, passed, reps, level } = lesson
@@ -224,6 +262,11 @@ export async function push(who, { strength = 1, steps = true, walk = false, dril
     settings: [
       ...(walk ? [
         { id: 'drill', label: 'Drill', main: true, choices, get: () => kind, set: v => { kind = v; steps = true; stand() } },
+        ...(rollingGround ? [{ id: 'course', label: 'New terrain', run: () => {
+          course = Math.floor(Math.random() * 0x100000000)
+          if (kind !== 'sprint') kind = 'trail'
+          steps = true; stand()
+        } }] : []),
         { id: 'nextMove', label: 'Mixed practice · next movement',
           choices: [['0', 'Follow sequence'], ...lessonNames.map((name, i) => [String(i + 1), name])],
           get: () => String(s.queued()), set: v => {
@@ -251,7 +294,7 @@ export async function push(who, { strength = 1, steps = true, walk = false, dril
         { id: 'continuous', label: 'Walk beyond 30 seconds', get: () => continuous, set: v => { continuous = v } }] : []),
       { id: 'size', label: 'Push, N·s', range: [4, 70, 1], get: () => size, set: (v) => { size = v } },
       { id: 'strength', label: 'Muscle strength', range: [0.3, 1.3, 0.05], get: () => strength, set: (v) => { strength = v; s.strength(v) } },
-      { id: 'steps', label: 'Can step', get: () => steps, set: (v) => { steps = v; if (walk && !steps && kind === 'walk') move(false) } },
+      { id: 'steps', label: 'Can step', get: () => steps, set: (v) => { steps = v; if (walk && !steps && kind === 'walk') move(false); if (!steps && terrain && active) stop() } },
       { id: 'limp', label: 'Muscles off', run: () => { off = true; if (active) stop(); if (walk) move(false); s.limp() } },
     ],
   }
