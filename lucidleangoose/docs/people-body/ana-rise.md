@@ -44,4 +44,4 @@ node scripts/ana-motor-webgpu.mjs
 node scripts/ana-motor-webgpu.mjs --hardware
 ```
 
-Chromium SwiftShader completed 1,121 ticks per actor in five simultaneous simulations. For the first 1,120 ticks per actor the maximum absolute difference from Rust on the same input was 0.00000285 or less. The last tick ran without the reference. This checks command agreement along GPU-driven trajectories. It does not benchmark hardware or establish identical trajectories after long contact sequences.
+Chromium SwiftShader completed 2,401 ticks per actor in five simultaneous simulations. For the first 2,400 ticks per actor the maximum absolute difference from Rust on the same input was 0.00000282 or less. The last tick ran without the reference. Both recovery trials ran on WebGPU from standing through impact and the attempt to stand. The backward shove ended seated and the forward shove ended still down. This checks command agreement along GPU-driven trajectories. It does not benchmark hardware or establish identical trajectories after long contact sequences.

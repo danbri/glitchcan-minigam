@@ -44,9 +44,6 @@ try {
       } else {
         set(w.brace_policy(), sport.fall)
         set(w.rise_policy(1), rise)
-        w.ana_tick(144); w.ana_push(i === 3 ? -100 : 110, 0)
-        for (let j = 0; j < 1100 && w.rise_status() < 2; j++) w.ana_tick(1)
-        if (w.rise_status() !== 2) throw Error('No physical fall')
       }
       actors.push(w)
     }
@@ -54,17 +51,27 @@ try {
     const errors = []
     const start = actors.map(w => w.motor_read(0, 0))
     const begin = performance.now()
-    for (let i = 0; i < 1120; i++) maxError = Math.max(maxError, await batch.step(actors, true, errors))
+    // Include the impact. Small command differences can change a landing.
+    const recovery = [[], []]
+    for (let i = 0; i < 2400; i++) {
+      if (i === 144) { actors[3].ana_push(-100, 0); actors[4].ana_push(110, 0) }
+      maxError = Math.max(maxError, await batch.step(actors, true, errors))
+      for (const [j, phases] of recovery.entries()) {
+        const phase = actors[3 + j].rise_status()
+        if (phases.at(-1) !== phase) phases.push(phase)
+      }
+    }
     await batch.step(actors)
     const elapsed = performance.now() - begin
     batch.close()
     return { gpu: adapter.info.architecture, fallback: adapter.info.isFallbackAdapter, elapsed, maxError, errors,
       ticks: actors.map((w, i) => w.motor_read(0, 0) - start[i]),
       finite: actors.every(w => new Float32Array(w.memory.buffer, w.ana_tick(0), 4)[3] === 1),
-      rise: actors.slice(3).map(w => w.rise_status()), steps: actors[0].trail_read(5) }
+      recovery, rise: actors.slice(3).map(w => w.rise_status()), steps: actors[0].trail_read(5) }
   }, hardware)
   console.log(result)
-  assert.ok(result.finite && result.ticks.every(n => n === 1121) && result.steps > 0)
+  assert.ok(result.finite && result.ticks.every(n => n === 2401) && result.steps > 0)
+  for (const phases of result.recovery) assert.deepEqual(phases.slice(0, 3), [0, 1, 2])
   assert.ok(result.rise.every(n => [4, 5, 6].includes(n)))
   assert.ok(result.maxError < 0.0001)
 } finally { await browser.close() }
