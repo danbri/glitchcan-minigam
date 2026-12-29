@@ -143,14 +143,16 @@ export async function createSwingGpu(device, tables, skin, recruitment = null, s
     tie({ node, share }, to) { const count = share.length / 4, d = new Uint32Array(4 * count), a = new Uint32Array(node.buffer, node.byteOffset, 2 * count), b = new Uint32Array(share.buffer, share.byteOffset, count); for (let i = 0; i < count; i++) d.set([a[2 * i], a[2 * i + 1], b[i], 0], 4 * i); const from = put(buffer('ties', d.byteLength, U.STORAGE), d), t = { count, group: device.createBindGroup({ layout: spread.getBindGroupLayout(0), entries: [way, from, to].map((b, binding) => ({ binding, resource: { buffer: b } })) }) }; ties.push(t); return () => { ties.splice(ties.indexOf(t), 1); from.destroy() } },
     /** The swing of all points of the skin also to this buffer, at this place, after each step. */
     copy(to, offset) { copies.push({ buffer: to, offset }) },
-    /** palette: 12 numbers for each matrix, in the world. first: the bones jump to this pose. */
-    step(time, palette, { first = false, work = null } = {}) {
-      const size = Math.hypot(palette[0], palette[4], palette[8])
+    /** A shared normalized rig needs only its actor scale. Standalone
+     * clients can still supply world matrices. First clears pose history. */
+    step(time, palette, { first = false, work = null, size = Math.hypot(palette[0], palette[4], palette[8]) } = {}) {
       if (!sharedBones) put(bones, Float32Array.from(palette.subarray(0, 12 * matrices), (v) => v / size))
       first ||= fresh; if (!first && !(time > 0)) return; fresh = false
       if (work && work.length !== tables.changes.length) throw Error('Invalid muscle group count')
       if (!recruitment) put(active, work ?? restWork)
-      const s = stepsOf(time || 1 / 60, tables.values, span), f = new Float32Array(words), u = new Uint32Array(words), one = (k, w, turn, begin) => { const o = (STRIDE / 4) * k; f.set([s.h, s.big, s.stiff, s.gain, w], o); u[o + 5] = turn; f[o + 6] = s.sub; f[o + 7] = time; u[o + 8] = begin; f[o + 9] = size; f[o + 11] = tables.values.most; u[o + 12] = N; u[o + 13] = skin.length }
+      // Limit the elastic integration horizon during a stall, but use
+      // actual elapsed simulation time for velocities and impulses.
+      const s = stepsOf(Math.min(.05, time || 1 / 60), tables.values, span), f = new Float32Array(words), u = new Uint32Array(words), one = (k, w, turn, begin) => { const o = (STRIDE / 4) * k; f.set([s.h, s.big, s.stiff, s.gain, w], o); u[o + 5] = turn; f[o + 6] = s.sub; f[o + 7] = time; u[o + 8] = begin; f[o + 9] = size; f[o + 11] = tables.values.most; u[o + 12] = N; u[o + 13] = skin.length }
       one(0, 0, 0, +first); s.w.forEach((w, k) => one(1 + k, w, k & 1, 0)); device.queue.writeBuffer(steps, 0, words, 0, STRIDE * (1 + ROUNDS))
       encode((pass) => {
         pass.setPipeline(assemble)

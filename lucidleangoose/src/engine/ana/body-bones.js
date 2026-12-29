@@ -6,7 +6,7 @@ import { readHeadSdf } from '../characters/skin-shell.js'
 import { boneBodies } from '../characters/bone-bodies.js'
 import { breathField } from '../characters/breathing.js'
 import { muscleBodies } from '../characters/muscle-bodies.js'
-import { createTissue, tissueSetup } from '../characters/tissue.js'
+import { tissueChain, tissueSetup } from '../characters/tissue.js'
 import { createTissueGpu } from '../characters/tissue-gpu.js'
 import { createTissueLattice } from '../characters/tissue-lattice.js'
 import { COUNT, boneIndex } from '../characters/layer-rig.js'
@@ -23,9 +23,9 @@ export async function createBodyBones(host, palette) {
 export const HAS_ORGANS = !!ANA_FILES['ana-organs.bin']
 export const HAS_BODY_MUSCLES = !!ANA_FILES['ana-body-muscles.bin']
 /** Organs, and with muscles: true also muscles, tendons and fascia; all use the same world palette. */
-export async function createBodyMuscles(host, { muscles = true, breath = null, drive, palette } = {}) {
+export async function createBodyMuscles(host, { muscles = true, breath = null, drive, palette, joints } = {}) {
   const load = async (name) => { const r = await fetch(ANA_FILES[name]); if (!r.ok) throw Error('The muscles or the organs did not load.'); return muscleBodies({ ...host, breath, data: await readHeadSdf(await r.arrayBuffer()) }) }
-  const bodies = muscles ? await load('ana-body-muscles.bin') : null, organs = HAS_ORGANS ? await load('ana-organs.bin') : null, tissue = ANA_FILES['ana-tissue.bin'] ? await createTissueRun(host.device, drive, palette) : null, all = [bodies, organs].filter(Boolean)
+  const bodies = muscles ? await load('ana-body-muscles.bin') : null, organs = HAS_ORGANS ? await load('ana-organs.bin') : null, tissue = ANA_FILES['ana-tissue.bin'] ? await createTissueRun(host.device, drive, palette, joints) : null, all = [bodies, organs].filter(Boolean)
   await Promise.all([bodies?.joinSkin(), bodies?.mendCells()]); let fleshy = false
   return {
     ...(bodies ?? organs), organs, tissue, place: (bodies ?? organs).update,
@@ -47,30 +47,25 @@ export async function createBodyMuscles(host, { muscles = true, breath = null, d
 }
 /** The internal solver and the two SDF lattices share GPU state. No frame
  * waits for a readback. Only an explicit diagnostic check maps the solver. */
-async function createTissueRun(device, drive, palette) {
+async function createTissueRun(device, drive, palette, joints) {
   const r = await fetch(ANA_FILES['ana-tissue.bin'])
   if (!r.ok) throw Error('The tissue did not load.')
   const file = await readHeadSdf(await r.arrayBuffer())
   const setup = tissueSetup(file, COUNT)
   const gpu = await createTissueGpu(device, setup.tables, setup.values)
-  const tissue = createTissue({ file, matrices: COUNT, setup, solver: () => gpu })
+  const start = await gpu.starting(palette.unit, tissueChain(file, COUNT, setup.index, joints))
   const recruitment = await drive.bind(file.volume.groups)
   const lattice = await createTissueLattice(device, file, setup.tables, gpu, 0, palette.world)
-  let jobs = null, stats = null
+  let stats = null
   return {
     lattice, solver: gpu, get stats() { return stats },
     check: () => gpu.check(),
-    close() { lattice.destroy(); gpu.destroy() },
-    reset() { jobs = null; stats = null },
+    close() { start.destroy(); lattice.destroy(); gpu.destroy() },
+    reset() { start.reset(); stats = null },
     update(dt) {
       // Never advance while paused, including during Explode.
       // Warm from the current pose after a restart or a hidden movement.
-      if (dt > 0 && !stats) {
-        jobs ??= tissue.starting(palette.initial())
-        for (const go of jobs.splice(0, 8)) go()
-        if (!jobs.length) jobs = null
-      }
-      const advance = dt > 0 && !jobs
+      const advance = dt > 0 && (!!stats || start.advance())
       lattice.pose(null, !!stats || advance, advance)
       if (advance) {
         const t = Math.min(.1, dt)

@@ -4,7 +4,7 @@
 // A node may never go so far that a tetrahedron round it turns over, so no tetrahedron does. Record and values: docs/people-body/body-sdf.md, "The tissue volume".
 
 /** least: a cell never gets smaller than this part of its rest volume. guess: passes of the first guess; from `shrink` on it also gets shorter. swing: passes that take the swing back. reach: m, search for other skin. */
-export const RULES = Object.freeze({ least: 0.08, guess: 24, shrink: 17, swing: 12, reach: 0.04 })
+export const RULES = Object.freeze({ least: 0.08, retain: 0.999, guess: 24, shrink: 17, swing: 12, reach: 0.04 })
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], less = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 
 /** node (3 each), bone (4 each: matrix), share (4 each), hold (N/m), way (4 each: direction, N/m), tet (4 each), stuff (9 for each cell: shear, bulk, viscous time, fibre, density, muscle, direction), skin (3 for each triangle), limb (one for each node). */
@@ -68,7 +68,10 @@ export function tissueReference(tables, { slack, press, beat }) {
     for (let pass = 0; pass < RULES.guess && some; pass++) {
       some = false; if (pass >= RULES.shrink) k *= 0.7; passes = pass + 1
       for (let i = 0; i < 3 * N; i++) x[i] = last[i] + k * d[i]
-      for (let t = 0; t < T; t++) { const j = ratio(x, t), w = size[t]; flag[t] = j < 0.3 * L || (j < L && j < 0.7 * w) || j < 0.3 * w ? 1 : 0; if (flag[t]) { some = true; for (let r = 0; r < 3; r++) mean[3 * t + r] = (d[3 * tet[4 * t] + r] + d[3 * tet[4 * t + 1] + r] + d[3 * tet[4 * t + 2] + r] + d[3 * tet[4 * t + 3] + r]) / 4 } }
+      // A rigid change of frame can round a compressed cell just below
+      // the absolute floor. Require it to keep its existing volume within
+      // 0.1% in that case. Rejecting even zero strain stalls the whole body.
+      for (let t = 0; t < T; t++) { const j = ratio(x, t), w = size[t]; flag[t] = j < Math.min(0.3 * L, RULES.retain * w) || (j < L && j < 0.7 * w) || j < 0.3 * w ? 1 : 0; if (flag[t]) { some = true; for (let r = 0; r < 3; r++) mean[3 * t + r] = (d[3 * tet[4 * t] + r] + d[3 * tet[4 * t + 1] + r] + d[3 * tet[4 * t + 2] + r] + d[3 * tet[4 * t + 3] + r]) / 4 } }
       if (some) for (let i = 0; i < N; i++) { let c = 0, m0 = 0, m1 = 0, m2 = 0; for (let e = round.start[i]; e < round.start[i + 1]; e++) { const t = round.all[e] >> 2; if (flag[t]) { c++; m0 += mean[3 * t]; m1 += mean[3 * t + 1]; m2 += mean[3 * t + 2] } } if (c) { const p = 3 * i; d[p] += 0.7 * (m0 / c - d[p]); d[p + 1] += 0.7 * (m1 / c - d[p + 1]); d[p + 2] += 0.7 * (m2 / c - d[p + 2]) } }
     }
     if (some) { x.set(last); refused++ }

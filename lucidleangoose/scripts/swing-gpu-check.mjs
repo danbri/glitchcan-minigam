@@ -33,7 +33,7 @@ try {
       primary.girdles=measured
       device.queue.writeBuffer(figure,0,primary)
       rig.update(primary,rest)
-      gpu.step(dt,primary,{first,work})
+      gpu.step(dt,null,{first,work,size})
     }
     const compare = async (name) => { const w = await gpu.read(); let far = 0, most = 0; skin.forEach((i, j) => { const d = Math.hypot(...[0, 1, 2].map((c) => w[4 * j + c] - size * cpu.way[3 * i + c])); far = Math.max(far, d); most = Math.max(most, Math.hypot(w[4 * j], w[4 * j + 1], w[4 * j + 2])) }); rows.push({ name, far: 1000 * far, most: 1000 * most }) }
     go(0, true)
@@ -54,7 +54,20 @@ try {
     work = null
     for (let i = 0; i < 4; i++) go(1 / 60)
     await compare('release after asymmetric contraction')
-    await device.queue.onSubmittedWorkDone(); const t = performance.now(); for (let i = 0; i < 30; i++) gpu.step(1 / 60, pose(y, turn)); await device.queue.onSubmittedWorkDone(); return { rows, ms: (performance.now() - t) / 30, make: (t1 - t0) / 2, errors }
+    // Reset while paused after actual motion, then cross the integration
+    // time cap at a constant speed. Both velocity frames use the real dt.
+    y=0;turn=0;go(0,true)
+    const reset=await gpu.readMotion()
+    if(reset.worldVelocity.some(v=>v!==0)||reset.bodyVelocity.some(v=>v!==0))
+      throw Error('Restart retained pre-reset motion')
+    y=.036;go(.09)
+    const slow=await gpu.readMotion()
+    for(let i=0;i<tables.N;i++){
+      if(!(Math.abs(slow.worldVelocity[4*i+1]-.4*size)<.001 &&
+           Math.hypot(...slow.bodyVelocity.slice(4*i,4*i+3))<.001))
+        throw Error('Velocity error on a slow frame at '+i)
+    }
+    await device.queue.onSubmittedWorkDone(); const t = performance.now(); for (let i = 0; i < 30; i++) gpu.step(1 / 60, null, {size}); await device.queue.onSubmittedWorkDone(); return { rows, ms: (performance.now() - t) / 30, make: (t1 - t0) / 2, errors }
   }, entry)
   for (const { name, far, most } of r.rows) { const ok = far < 0.05 && most > 2; bad += !ok; console.log(ok ? 'ok  ' : 'FAIL', name + ': greatest difference', far.toFixed(4), 'mm, greatest swing', most.toFixed(1), 'mm') }
   if (r.errors.length) { bad++; console.log('FAIL', r.errors[0]) } console.log('     tables', r.make.toFixed(0), 'ms; one picture', r.ms.toFixed(2), 'ms in software')

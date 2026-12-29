@@ -1,4 +1,5 @@
 // The compute shader of the tissue volume (src/engine/characters/tissue-gpu.js) against the same steps in JavaScript (tissue-solve.js), for two people; then contact between them and with a box; and its time.
+//   Add --start to check joint arcs, attachment error and GPU settling against single steps.
 //   Add --lattice for just history, scaling and bilateral field placement.
 //   node scripts/tissue-gpu-check.mjs        Software WebGPU, so the time says nothing about a phone.
 import { existsSync } from 'node:fs'
@@ -8,20 +9,119 @@ import { build } from 'vite'
 import { chromium } from 'playwright'
 const root = fileURLToPath(new URL('..', import.meta.url)), browser = await chromium.launch({ executablePath: ['/opt/pw-browsers/chromium', '/usr/bin/chromium'].find((f) => existsSync(f)), args: ['--no-sandbox', '--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan'] })
 let bad = 0
-const parts = ['src/engine/characters/skin-shell', 'src/engine/characters/tissue', 'src/engine/characters/tissue-solve', 'src/engine/characters/tissue-gpu', 'src/engine/characters/tissue-lattice', 'src/engine/characters/tissue-bind', 'src/engine/characters/broad-back', 'src/engine/characters/breathing', 'src/engine/characters/surroundings', 'src/engine/characters/layer-rig', 'src/engine/characters/layer-rig-gpu', 'scripts/layers/body-poses'], ID = 'virtual:tissue-check'
+const parts = ['src/engine/characters/skin-shell', 'src/engine/characters/tissue', 'src/engine/characters/tissue-solve', 'src/engine/characters/tissue-gpu', 'src/engine/characters/tissue-start-gpu', 'src/engine/characters/tissue-lattice', 'src/engine/characters/tissue-bind', 'src/engine/characters/broad-back', 'src/engine/characters/breathing', 'src/engine/characters/surroundings', 'src/engine/characters/layer-rig', 'src/engine/characters/layer-rig-gpu', 'scripts/layers/body-poses'], ID = 'virtual:tissue-check'
 const made = await build({ root, configFile: false, publicDir: false, logLevel: 'error', plugins: [{ name: 'parts', enforce: 'pre', resolveId: (id) => (id === ID ? id : id === 'node:fs' ? '\0fs' : null), load: (id) => (id === '\0fs' ? 'export const readFileSync = null' : id === ID ? parts.map((p) => `export * from '${root}${p}.${p.startsWith('scripts') ? 'mjs' : 'js'}'`).join('\n') : null) }], build: { write: false, minify: false, target: 'esnext', modulePreload: false, assetsInlineLimit: 0, rollupOptions: { input: ID, preserveEntrySignatures: 'strict', output: { format: 'es' } } } })
 const chunks = new Map(made.output.map((o) => ['/' + o.fileName, o])), entry = [...chunks].find(([, o]) => o.isEntry)[0]
 try {
   const page = await browser.newPage(); page.setDefaultTimeout(100000); page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/ERR_|Failed to load|powerPreference/.test(m.text()) && (console.log('FAIL', m.text().slice(0, 500)), bad++))
   await page.route('**/*', (r) => { const n = decodeURIComponent(new URL(r.request().url()).pathname), p = resolve(root, n.slice(1)), c = chunks.get(n); return c?.code ? r.fulfill({ contentType: 'text/javascript', body: c.code }) : n === '/' ? r.fulfill({ contentType: 'text/html', body: '<!doctype html>' }) : p.startsWith(resolve(root) + sep) && existsSync(p) ? r.fulfill({ path: p }) : r.abort() }); await page.goto('https://soft.test/')
-  const r = await page.evaluate(async ([entry,onlyLattice]) => {
-    const { readHeadSdf, tissueSetup, tissueReference, after, createTissueGpu, createTissueLattice, tissueCarrier, ownCorners, broadBack, wallWays, breathField, breathe, createSurroundings, POSES, poser, restOf, COUNT, NM, createLayerPalette } = await import(entry), get = async (f) => (await fetch(f)).arrayBuffer(), joints = await (await fetch('/scripts/layers/ana-poses.json')).json()
+  const r = await page.evaluate(async ([entry,onlyLattice,onlyStart]) => {
+    const { readHeadSdf, tissueSetup, createTissueStart, tissueChain, boneIndex, tissueReference, after, createTissueGpu, createTissueLattice, tissueCarrier, ownCorners, broadBack, wallWays, breathField, breathe, createSurroundings, POSES, poser, restOf, COUNT, NM, createLayerPalette } = await import(entry), get = async (f) => (await fetch(f)).arrayBuffer(), joints = await (await fetch('/scripts/layers/ana-poses.json')).json()
     const file = await readHeadSdf(await get('/public/characters/ana-tissue.bin')), fillPose = poser((await readHeadSdf(await get('/public/characters/ana-body-bones.bin'))).rest, joints.rest ?? joints), adapter = await navigator.gpu.requestAdapter(), device = await adapter.requestDevice(), errors = []; device.onuncapturederror = (e) => errors.push(e.error.message)
     // layerRig reuses its output. Capture independent poses for both actors and each arm.
     const pose=(...args)=>fillPose(...args).slice()
-    const { tables, values } = tissueSetup(file, COUNT), N = tables.N, rows = [], say = (name, ok, text) => rows.push({ name, ok, text }), mm = (v) => (1000 * v).toFixed(2) + ' mm'
+    const setup = tissueSetup(file, COUNT), { tables, values } = setup, N = tables.N, rows = [], say = (name, ok, text) => rows.push({ name, ok, text }), mm = (v) => (1000 * v).toFixed(2) + ' mm'
     const two = (a, b) => { const o = new Float32Array(24 * COUNT); o.set(a); o.set(b, 12 * COUNT); return o }, beside = (M, x) => { const o = Float32Array.from(M); for (let i = 0; i < COUNT; i++) o[12 * i + 3] += x; return o }, ease = (u) => { u = Math.min(1, u); return u * u * (3 - 2 * u) }
     const three = (lane, p = 0) => Float32Array.from({ length: 3 * N }, (_, i) => lane[4 * (N * p + Math.floor(i / 3)) + (i % 3)]), far = (a, b, x = 0) => { let m = 0, s = 0; for (let i = 0; i < 3 * N; i += 3) { const d = Math.hypot(a[i] - b[i] - x, a[i + 1] - b[i + 1], a[i + 2] - b[i + 2]); m = Math.max(m, d); s += d * d } return [Math.sqrt(s / N), m] }
+    if(onlyStart){
+      const candidate=await createTissueGpu(device,tables,values)
+      const baseline=await createTissueGpu(device,tables,values)
+      const U=GPUBufferUsage,bytes=48*COUNT
+      const unit=device.createBuffer({size:bytes,usage:U.COPY_DST|U.COPY_SRC})
+      const history=device.createBuffer({size:bytes,usage:U.COPY_DST|U.MAP_READ})
+      const chain=tissueChain(file,COUNT,setup.index,joints.rest ?? joints)
+      const start=await candidate.starting(unit,chain)
+      // In this check only, read back the generated matrices for a
+      // conventional one-submission-per-step replay. Test the trajectories
+      // independently of the nonlinear tissue contacts.
+      const frames=device.createBuffer({size:8*bytes,usage:U.COPY_DST|U.MAP_READ})
+      const probe=await createTissueStart(device,unit,chain,COUNT,(cmd,poses,count)=>{
+        cmd.copyBufferToBuffer(poses,0,frames,0,count*bytes)
+      })
+      const limbs=[1,2,8,10,11,12,13,14,15,boneIndex('ulna'),boneIndex('ulna',1)]
+      const rest=joints.rest ?? joints
+      function jointError(m,expected){
+        let peak=0
+        for(const b of limbs){
+          const p=rest[b===boneIndex('ulna')?3:b===boneIndex('ulna',1)?9:b]
+          const d=[0,1,2].map(r=>{
+            const o=12*b+4*r
+            const at=M=>M[o]*p[0]+M[o+1]*p[1]+M[o+2]*p[2]+M[o+3]
+            return at(m)-at(expected)
+          })
+          peak=Math.max(peak,Math.hypot(...d))
+        }
+        return peak
+      }
+      const upload=M=>device.queue.writeBuffer(unit,0,M)
+      const historyError=async M=>{
+        const cmd=device.createCommandEncoder()
+        cmd.copyBufferToBuffer(candidate.bones,bytes,history,0,bytes)
+        device.queue.submit([cmd.finish()])
+        await history.mapAsync(GPUMapMode.READ)
+        const actual=new Float32Array(history.getMappedRange())
+        const peak=Math.max(...M.map((v,i)=>Math.abs(actual[i]-v)))
+        history.unmap()
+        return peak
+      }
+      const compare=async name=>{
+        const a=await candidate.read('SHOW','BASE','V'),b=await baseline.read('SHOW','BASE','V')
+        const [rms,peak]=far(three(a.SHOW),three(b.SHOW))
+        const [,drift]=far(three(a.BASE),three(b.BASE))
+        const result=await candidate.check()
+        const finite=a.V.every(Number.isFinite) && result.off<.02 && result.refused===0 &&
+          result.volume>.95 && result.volume<1.05
+        say(name,finite && !result.turned && rms<.0001 && peak<.001 && drift<.00005,
+          'rms '+mm(rms)+', max '+mm(peak)+', base '+mm(drift)+', inverted '+result.turned+', attachment '+mm(result.off)+', min cell '+result.least.toFixed(6)+', volume '+result.volume.toFixed(4)+', refused '+result.refused)
+        return a
+      }
+      for(const [i,name] of ['deep knee bend','arm to the side, 150'].entries()){
+        const M=beside(pose({...POSES[name],pelvis:[8,37,-5]}),i?-1.2:.9)
+        // Interrupt a partially settled volume, then restart in a different
+        // pose. Held frames and subsequent changes must not retarget it.
+        upload(pose({}))
+        start.reset()
+        start.advance()
+        upload(M)
+        start.reset()
+        baseline.reset()
+        probe.reset()
+        let drift=0
+        let solved=0,passes=0
+        for(;solved<60;){
+          const last=start.advance()
+          passes++
+          probe.advance()
+          await frames.mapAsync(GPUMapMode.READ)
+          const batch=new Float32Array(frames.getMappedRange())
+          for(let k=0;k<8 && solved<60;k++,solved++){
+            const m=batch.subarray(k*12*COUNT,(k+1)*12*COUNT)
+            drift=Math.max(drift,jointError(m,pose(POSES[name],(solved+1)/60)))
+            baseline.step(1/60,m,4)
+          }
+          frames.unmap()
+          if(last!==(solved===60))throw Error('Wrong settlement length')
+          if(passes===1){
+            await compare(name+' after 8 steps')
+            upload(beside(pose({}),5))
+          }
+        }
+        say(name+' joint arc',drift<.00005,'peak '+mm(drift))
+        baseline.turn(M)
+        const a=await compare(name+' at handoff')
+        const e=await historyError(M)
+        say(name+' frozen pelvis and history',passes===8 && e<2e-5 && a.V.every(v=>v===0),
+          passes+' submissions, history error '+e)
+        if(!start.advance())throw Error('Completed start ran again')
+        // A moving first live step must see the world-space prior pose.
+        const next=beside(M,.003)
+        candidate.step(1/60,next);baseline.step(1/60,next)
+        await compare(name+' on first live step')
+      }
+      frames.destroy();probe.destroy();start.destroy();candidate.destroy();baseline.destroy();history.destroy();unit.destroy()
+      await device.queue.onSubmittedWorkDone()
+      return {rows,errors}
+    }
     const both = await createTissueGpu(device, tables, values, { people: 2 }), gpu = both, free = await createTissueGpu(device, tables, { ...values, press: 0 }, { people: 2 }), work = new Float32Array(tables.muscles).fill(0.3); gpu.work.set(work); free.work.set(work)
     async function checkLattice(solver,M) {
       const {a,muscles,own}=ownCorners(await readHeadSdf(await get('/public/characters/ana-body-muscles.bin')))
@@ -215,7 +315,7 @@ try {
     { const things = createSurroundings(device, 4), solo = await createTissueGpu(device, tables, values, { surroundings: things }), M = pose({}); let hi = -9; for (const i of tables.on) if (tables.node[3 * i + 1] > 0.8 && tables.node[3 * i + 1] < 0.95) hi = Math.max(hi, tables.node[3 * i]); for (let i = 0; i < 30; i++) { things.set([{ kind: 'box', at: [hi + 0.1 - 0.02 * ease(i / 20), 0.87, 0], half: [0.1, 0.1, 0.5] }]); solo.step(1 / 60, M) }
       const r = await solo.read('SHOW', 'WALL'); let deep = 0, n = 0; for (const i of tables.on) if (r.WALL[4 * i] && !tables.hold[i]) { n++; deep = Math.max(deep, r.WALL[4 * i] * -r.SHOW[4 * i] + r.WALL[4 * i + 3]) } const c = await solo.check(); say('a box pressed 20 mm into the body', n > 3 && deep < 0.006 && !c.turned, `${n} skin nodes on it, deepest ${mm(deep)}, volume ${c.volume.toFixed(3)}`); solo.destroy() }
     await device.queue.onSubmittedWorkDone(); const t = performance.now(), M = pose({}); for (let i = 0; i < 10; i++) gpu.step(1 / 60, two(M, beside(M, 5))); await device.queue.onSubmittedWorkDone(); return { rows, ms: (performance.now() - t) / 10, errors, adapter: adapter.info?.description }
-  }, [entry,process.argv.includes('--lattice')])
+  }, [entry,process.argv.includes('--lattice'),process.argv.includes('--start')])
   for (const { name, ok, text } of r.rows) { bad += !ok; console.log(ok ? 'ok  ' : 'FAIL', name + ':', text) }
   if (r.errors.length) { bad++; console.log('FAIL', r.errors[0].slice(0, 900)) } if(r.ms!=null)console.log('     one step of two people', r.ms.toFixed(0), 'ms in software (' + r.adapter + ')')
 } catch (e) { bad++; console.log('FAIL', e.stack) } finally { await browser.close() }
