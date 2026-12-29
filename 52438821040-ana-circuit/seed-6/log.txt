@@ -1,0 +1,223 @@
+job ana-circuit seed 6 minutes 22 commit ee78e5da8c924be572d19e88edd60c7c2eeac6e0
+4
+model name	: INTEL(R) XEON(R) PLATINUM 8573C
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded libm v0.2.16
+   Compiling libm v0.2.16
+   Compiling rummage v0.1.0 (/home/runner/work/_temp/ana/rummage)
+warning: field `y` is never read
+  --> src/task.rs:89:66
+   |
+89 | pub struct Script { pub p: [f64; 14], phase: u8, t: f64, x: f64, y: f64, tries: usize, goal: (f64, f64) }
+   |            ------ field in this struct                           ^
+   |
+   = note: `Script` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rummage` (lib) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 30.73s
+reference {"n": 24, "falls": 0, "passed": [23, 24, 24, 23, 24, 19, 22, 20], "total": 179, "t5": 418.75, "t35": 806.25, "fast": 0, "acc": 0.9248902777777778, "extent": 0.4991773611111111, "wrist": 12.854, "recovery": 250.0, "recovered": 48, "distance": 0.25812083333333335}
+start {"n": 24, "falls": 1, "passed": [22, 21, 23, 17, 23, 17, 21, 19], "total": 163, "t5": 337.5, "t35": 768.75, "fast": 0, "acc": 0.9384550724637681, "extent": 0.4947042028985507, "wrist": 13.0, "recovery": 250.0, "recovered": 46, "distance": 0.24167826086956523}
+round=0 loss=13.1446 lead=9.609 onset=6.425
+round=1 loss=8.7740 lead=9.831 onset=5.895
+round=2 loss=1.4424 lead=9.749 onset=5.917
+round=3 loss=6.7672 lead=9.346 onset=5.604
+round=4 loss=13.2793 lead=9.266 onset=5.475
+round=5 loss=9.6025 lead=9.382 onset=5.662
+round=6 loss=6.7460 lead=9.646 onset=6.227
+round=7 loss=23.7086 lead=9.852 onset=6.275
+round=8 loss=12.5776 lead=10.000 onset=6.380
+round=9 loss=7.4400 lead=9.836 onset=7.012
+round=10 loss=1.5336 lead=9.850 onset=8.222
+round=11 loss=4.7753 lead=9.870 onset=8.582
+round=12 loss=15.8641 lead=9.626 onset=7.856
+round=13 loss=10.6084 lead=9.907 onset=7.007
+round=14 loss=17.1973 lead=9.753 onset=7.567
+round=15 loss=23.6904 lead=9.425 onset=6.828
+round=16 loss=14.9032 lead=9.174 onset=6.413
+round=17 loss=8.8141 lead=9.441 onset=6.561
+round=18 loss=2.7794 lead=9.343 onset=6.649
+round=19 loss=10.6987 lead=9.368 onset=6.417
+round=20 loss=15.2905 lead=9.393 onset=5.968
+round=21 loss=9.4344 lead=9.374 onset=6.215
+round=22 loss=7.9143 lead=9.541 onset=6.240
+round=23 loss=37.8651 lead=9.528 onset=5.563
+selection-1 {"n": 24, "falls": 1, "passed": [22, 22, 23, 18, 22, 18, 21, 19], "total": 165, "t5": 354.1666666666667, "t35": 777.0833333333334, "fast": 0, "acc": 0.9190260869565218, "extent": 0.49543246376811595, "wrist": 12.811, "recovery": 250.0, "recovered": 46, "distance": 0.2733434782608696}
+round=0 loss=13.2968 lead=9.499 onset=5.915
+round=1 loss=10.2822 lead=9.498 onset=6.568
+round=2 loss=1.9286 lead=9.696 onset=6.832
+round=3 loss=13.6273 lead=9.912 onset=6.912
+round=4 loss=14.0477 lead=9.817 onset=6.374
+round=5 loss=8.8563 lead=9.643 onset=7.478
+round=6 loss=6.3885 lead=9.781 onset=7.317
+round=7 loss=28.6510 lead=9.718 onset=6.604
+round=8 loss=16.3807 lead=9.596 onset=6.344
+round=9 loss=8.7975 lead=9.541 onset=7.148
+round=10 loss=1.7275 lead=9.553 onset=7.215
+round=11 loss=13.2479 lead=9.498 onset=6.877
+round=12 loss=12.4287 lead=9.286 onset=6.957
+round=13 loss=15.1310 lead=9.203 onset=6.185
+round=14 loss=13.3122 lead=9.208 onset=7.090
+round=15 loss=25.1272 lead=9.171 onset=6.508
+round=16 loss=13.1261 lead=8.988 onset=6.969
+round=17 loss=9.9197 lead=9.203 onset=7.307
+round=18 loss=300.0000 lead=9.234 onset=7.623
+round=19 loss=5.1146 lead=9.251 onset=7.672
+round=20 loss=11.2982 lead=9.244 onset=8.029
+round=21 loss=10.9620 lead=9.311 onset=7.828
+round=22 loss=6.3162 lead=9.325 onset=7.918
+round=23 loss=35.1585 lead=9.230 onset=7.711
+selection-2 {"n": 24, "falls": 1, "passed": [21, 21, 23, 18, 21, 15, 21, 21], "total": 161, "t5": 333.3333333333333, "t35": 800.0, "fast": 0, "acc": 0.9221550724637682, "extent": 0.49391391304347826, "wrist": 12.818, "recovery": 250.0, "recovered": 46, "distance": 0.261204347826087}
+round=0 loss=12.3770 lead=9.525 onset=5.345
+round=1 loss=10.4581 lead=9.555 onset=4.868
+round=2 loss=1.4201 lead=9.730 onset=5.509
+round=3 loss=4.8021 lead=9.626 onset=5.766
+round=4 loss=13.6235 lead=9.712 onset=6.409
+round=5 loss=9.0759 lead=9.826 onset=6.588
+round=6 loss=6.1034 lead=9.904 onset=6.560
+round=7 loss=26.4096 lead=9.823 onset=6.102
+round=8 loss=15.2727 lead=9.657 onset=5.689
+round=9 loss=9.6981 lead=9.704 onset=5.733
+round=10 loss=1.5169 lead=9.663 onset=5.374
+round=11 loss=4.5406 lead=9.636 onset=6.352
+round=12 loss=13.0704 lead=9.673 onset=6.454
+round=13 loss=15.0017 lead=9.736 onset=6.591
+round=14 loss=5.4347 lead=9.701 onset=5.892
+round=15 loss=27.1145 lead=9.735 onset=6.133
+round=16 loss=11.6116 lead=9.937 onset=6.778
+round=17 loss=10.2338 lead=9.903 onset=6.586
+round=18 loss=1.4402 lead=9.976 onset=6.510
+round=19 loss=5.7897 lead=9.908 onset=6.951
+round=20 loss=13.8920 lead=9.860 onset=6.586
+round=21 loss=8.5150 lead=9.892 onset=6.843
+round=22 loss=6.9249 lead=9.854 onset=6.810
+round=23 loss=25.5974 lead=9.849 onset=6.774
+selection-3 {"n": 24, "falls": 1, "passed": [21, 20, 23, 18, 20, 17, 21, 20], "total": 160, "t5": 337.5, "t35": 772.9166666666666, "fast": 0, "acc": 0.9171449275362319, "extent": 0.4947940579710145, "wrist": 12.787, "recovery": 250.0, "recovered": 46, "distance": 0.2641695652173913}
+round=0 loss=13.0513 lead=9.358 onset=5.821
+round=1 loss=9.1717 lead=9.277 onset=6.195
+round=2 loss=1.4259 lead=9.465 onset=6.602
+round=3 loss=7.0864 lead=9.749 onset=5.761
+round=4 loss=12.3839 lead=9.842 onset=6.252
+round=5 loss=8.2579 lead=9.834 onset=6.062
+round=6 loss=5.6313 lead=9.603 onset=6.634
+round=7 loss=26.0164 lead=9.455 onset=6.117
+round=8 loss=14.9835 lead=9.452 onset=5.481
+round=9 loss=8.0276 lead=9.383 onset=6.316
+round=10 loss=1.9661 lead=9.071 onset=6.961
+round=11 loss=4.6193 lead=9.116 onset=7.319
+round=12 loss=13.7196 lead=9.206 onset=6.841
+round=13 loss=12.4554 lead=8.920 onset=6.269
+round=14 loss=5.3720 lead=8.771 onset=6.133
+round=15 loss=39.7167 lead=8.822 onset=5.684
+round=16 loss=14.6046 lead=8.684 onset=5.853
+round=17 loss=9.2546 lead=8.690 onset=6.323
+round=18 loss=2.2399 lead=8.663 onset=6.429
+round=19 loss=12.8216 lead=8.631 onset=6.238
+round=20 loss=19.4563 lead=8.668 onset=5.994
+round=21 loss=9.9116 lead=8.598 onset=6.486
+round=22 loss=11.7596 lead=8.723 onset=7.158
+round=23 loss=25.8640 lead=8.759 onset=7.050
+selection-4 {"n": 24, "falls": 1, "passed": [22, 20, 23, 17, 23, 16, 21, 19], "total": 161, "t5": 341.6666666666667, "t35": 779.1666666666666, "fast": 0, "acc": 0.9329884057971014, "extent": 0.4972727536231884, "wrist": 12.925, "recovery": 250.0, "recovered": 46, "distance": 0.24724347826086956}
+round=0 loss=16.6991 lead=9.372 onset=5.093
+round=1 loss=9.2818 lead=9.883 onset=5.418
+round=2 loss=1.4652 lead=9.858 onset=6.135
+round=3 loss=5.6136 lead=9.661 onset=5.339
+round=4 loss=13.0698 lead=9.575 onset=5.706
+round=5 loss=8.8199 lead=9.511 onset=6.631
+round=6 loss=6.2727 lead=9.582 onset=5.508
+round=7 loss=28.7674 lead=9.687 onset=6.096
+round=8 loss=13.7943 lead=9.754 onset=5.923
+round=9 loss=10.7139 lead=9.532 onset=6.022
+round=10 loss=1.4630 lead=9.667 onset=6.678
+round=11 loss=4.9891 lead=9.867 onset=7.917
+round=12 loss=15.9569 lead=9.647 onset=7.454
+round=13 loss=10.1463 lead=9.638 onset=7.154
+round=14 loss=13.3020 lead=9.635 onset=7.109
+round=15 loss=29.3141 lead=9.367 onset=6.697
+round=16 loss=15.0061 lead=9.170 onset=6.561
+round=17 loss=9.2181 lead=9.049 onset=7.283
+round=18 loss=8.6336 lead=9.070 onset=6.994
+round=19 loss=6.1668 lead=9.027 onset=6.798
+round=20 loss=14.2765 lead=8.770 onset=6.408
+round=21 loss=9.3861 lead=8.819 onset=6.930
+round=22 loss=5.8553 lead=8.781 onset=7.225
+round=23 loss=39.0855 lead=8.890 onset=6.942
+selection-5 {"n": 24, "falls": 0, "passed": [23, 22, 24, 20, 24, 15, 22, 22], "total": 172, "t5": 345.8333333333333, "t35": 795.8333333333334, "fast": 0, "acc": 0.9216583333333334, "extent": 0.4950893055555556, "wrist": 12.891, "recovery": 250.0, "recovered": 48, "distance": 0.24707083333333332}
+round=0 loss=12.8794 lead=8.940 onset=6.832
+round=1 loss=8.7071 lead=8.672 onset=8.395
+round=2 loss=2.7728 lead=8.600 onset=8.628
+round=3 loss=5.4312 lead=8.500 onset=7.589
+round=4 loss=16.2518 lead=8.501 onset=7.311
+round=5 loss=8.7845 lead=8.440 onset=8.672
+round=6 loss=10.1776 lead=8.361 onset=9.247
+round=7 loss=26.1837 lead=8.199 onset=8.111
+round=8 loss=11.4841 lead=8.191 onset=8.377
+round=9 loss=9.0497 lead=8.172 onset=7.430
+round=10 loss=8.0327 lead=8.269 onset=6.402
+round=11 loss=5.8668 lead=8.382 onset=5.535
+round=12 loss=12.2718 lead=8.249 onset=7.371
+round=13 loss=14.3464 lead=8.299 onset=7.925
+round=14 loss=4.9243 lead=8.284 onset=8.300
+round=15 loss=27.7363 lead=8.301 onset=7.870
+round=16 loss=18.8487 lead=8.232 onset=7.108
+round=17 loss=11.8988 lead=8.208 onset=6.745
+round=18 loss=1.4571 lead=8.376 onset=6.629
+round=19 loss=5.9922 lead=8.199 onset=6.839
+round=20 loss=14.3212 lead=8.366 onset=6.744
+round=21 loss=9.2355 lead=8.497 onset=7.056
+round=22 loss=13.0928 lead=8.516 onset=7.157
+round=23 loss=35.8983 lead=8.520 onset=6.675
+selection-6 {"n": 24, "falls": 0, "passed": [23, 22, 24, 19, 23, 17, 22, 20], "total": 170, "t5": 350.0, "t35": 800.0, "fast": 0, "acc": 0.9049694444444445, "extent": 0.49510305555555556, "wrist": 12.91, "recovery": 250.0, "recovered": 48, "distance": 0.23285833333333333}
+round=0 loss=15.8704 lead=9.032 onset=5.979
+round=1 loss=9.7589 lead=9.026 onset=6.579
+round=2 loss=2.6241 lead=9.006 onset=7.171
+round=3 loss=4.4192 lead=8.788 onset=6.252
+round=4 loss=14.7918 lead=9.093 onset=6.264
+round=5 loss=9.1162 lead=9.034 onset=6.922
+round=6 loss=5.7946 lead=8.892 onset=6.965
+round=7 loss=27.8826 lead=9.158 onset=6.238
+round=8 loss=11.3365 lead=9.284 onset=6.470
+round=9 loss=11.1348 lead=9.449 onset=6.392
+round=10 loss=1.6666 lead=9.393 onset=7.367
+round=11 loss=5.2907 lead=9.562 onset=7.630
+round=12 loss=12.1627 lead=9.205 onset=7.776
+round=13 loss=9.8961 lead=9.329 onset=6.789
+round=14 loss=14.6425 lead=9.139 onset=6.565
+round=15 loss=25.6079 lead=9.228 onset=6.667
+round=16 loss=14.2952 lead=9.299 onset=6.553
+round=17 loss=11.0457 lead=9.244 onset=6.988
+round=18 loss=1.7219 lead=9.297 onset=6.806
+round=19 loss=5.2795 lead=9.301 onset=6.954
+round=20 loss=14.4314 lead=9.274 onset=6.985
+round=21 loss=9.5514 lead=9.531 onset=7.060
+round=22 loss=8.2365 lead=9.598 onset=6.990
+round=23 loss=35.7067 lead=9.579 onset=6.626
+selection-7 {"n": 24, "falls": 0, "passed": [22, 17, 24, 18, 23, 16, 22, 22], "total": 164, "t5": 341.6666666666667, "t35": 768.75, "fast": 0, "acc": 0.9168347222222222, "extent": 0.49607527777777777, "wrist": 12.921, "recovery": 250.0, "recovered": 48, "distance": 0.23127916666666667}
+round=0 loss=15.0718 lead=9.086 onset=5.747
+round=1 loss=9.4130 lead=9.551 onset=6.773
+round=2 loss=1.6119 lead=9.464 onset=7.385
+round=3 loss=4.7660 lead=9.247 onset=6.900
+round=4 loss=14.2769 lead=8.867 onset=5.751
+round=5 loss=9.2398 lead=8.892 onset=5.854
+round=6 loss=5.5796 lead=9.137 onset=7.019
+round=7 loss=31.4017 lead=8.789 onset=6.334
+round=8 loss=11.5946 lead=8.653 onset=6.093
+round=9 loss=10.3492 lead=8.653 onset=5.398
+round=10 loss=7.3983 lead=8.724 onset=6.085
+round=11 loss=5.7429 lead=8.883 onset=6.688
+round=12 loss=13.2917 lead=9.135 onset=5.974
+round=13 loss=7.6447 lead=9.097 onset=6.606
+round=14 loss=5.6611 lead=9.304 onset=6.500
+round=15 loss=28.6865 lead=9.331 onset=6.386
+round=16 loss=12.1222 lead=9.281 onset=6.678
+round=17 loss=9.3682 lead=9.213 onset=6.804
+round=18 loss=7.5200 lead=9.183 onset=7.179
+round=19 loss=5.0546 lead=9.171 onset=7.005
+round=20 loss=14.6802 lead=9.366 onset=6.331
+round=21 loss=13.9825 lead=9.435 onset=6.591
+round=22 loss=23.0136 lead=9.499 onset=6.399
+round=23 loss=34.6950 lead=9.604 onset=6.366
+selection-8 {"n": 24, "falls": 0, "passed": [23, 17, 24, 21, 24, 14, 19, 21], "total": 163, "t5": 341.6666666666667, "t35": 775.0, "fast": 0, "acc": 0.9222277777777778, "extent": 0.49701430555555554, "wrist": 12.927, "recovery": 250.0, "recovered": 48, "distance": 0.25455}
+confirm-reference {"n": 48, "falls": 0, "passed": [48, 48, 48, 41, 43, 40, 41, 43], "total": 352, "t5": 425.0, "t35": 814.5833333333334, "fast": 0, "acc": 0.8947701388888889, "extent": 0.49992291666666666, "wrist": 12.924, "recovery": 250.0, "recovered": 96, "distance": 0.29075833333333334}
+confirm-best {"n": 48, "falls": 0, "passed": [43, 47, 48, 34, 42, 40, 39, 43], "total": 336, "t5": 345.8333333333333, "t35": 808.3333333333334, "fast": 0, "acc": 0.8939638888888889, "extent": 0.4960247916666667, "wrist": 12.977, "recovery": 250.0, "recovered": 96, "distance": 0.27203541666666664}
