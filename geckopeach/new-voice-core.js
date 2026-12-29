@@ -1,10 +1,11 @@
 // The audio thread of new-voice.js: that of geckospeach-core.js, but the length of the text is not known at the start.
 // The sentences arrive while the first one sounds. More in a piece: times (the next closings of the folds, s), stops (the
-// next closures of the mouth), steps (Infinity until the last sentence is there).
+// next closures of the mouth), steps (Infinity until the last sentence is there), moved (better times for the pulses of
+// this piece, if they are uneven).
 // When the page is too slow, the voice fades out, waits for 0.5 s of new steps, and fades in again.
 // Each time it waits two times longer, so there are few stops.
 // One more message out: { type: 'start', id, start: when the text began on the clock of the context, s }.
-import { Voice, VoiceThread, nextSample } from './geckospeach-core.js?v=20261229r'
+import { Voice, VoiceThread, nextSample } from './geckospeach-core.js?v=20261229live3'
 
 const longer = (old, size, rest = 0) => {
   const more = new old.constructor(size)
@@ -19,7 +20,7 @@ class LongThread extends VoiceThread {
     this.next.wait = 12 // steps: the voice starts when the second piece is here too
   }
   piece(message) {
-    const { id, from, count, times, stops, steps } = message
+    const { id, from, count, times, moved, firstPulse, stops, steps } = message
     const p = [this.next, this.now].find((q) => q && q.id === id)
     if (!p) return
     const { tracks, pulses } = p.score
@@ -41,6 +42,7 @@ class LongThread extends VoiceThread {
       pulses.level = longer(pulses.level, n, -12)
       pulses.weights = longer(pulses.weights, 5 * n)
     }
+    if (moved) pulses.times.set(moved, firstPulse)
     p.score.stops.push(...stops)
     p.steps = steps
     super.piece(message)

@@ -71,12 +71,12 @@ ok((await p.peak(500)) < 0.001, 'silent after Stop')
 await p.fill('#text', LONG)
 await p.waitForTimeout(slow > 1 ? 3000 : 1000) // the page makes the start of this text now; that must not disturb the test
 const late = await p.evaluate(async () => {
-  const { NewVoice } = await import('../../new-voice.js?v=20261229r')
+  const { NewVoice } = await import('../../new-voice.js?v=20261229live3')
   const context = new AudioContext({ sampleRate: 48000 })
   const v = await NewVoice.create({ context })
   const texts = ['Hello there.', document.querySelector('#text').value]
   const out = []
-  for (const text of texts) {
+  for (const folds of ['none', 'full']) for (const text of texts) {
     let starts = 0
     let worst = 1e9
     const old = v.message.bind(v)
@@ -87,7 +87,7 @@ const late = await p.evaluate(async () => {
     }
     const seen = []
     const timer = setInterval(() => seen.push(v.mouth()), 50)
-    await v.play(v.score(text))
+    await v.play(v.score(text, { folds }))
     clearInterval(timer)
     const m = seen.filter(Boolean)
     out.push({ starts, worst, mouths: m.length, bad: m.filter((q) => ![q.lips, q.lipLength, q.tip, q.body, q.velum].every(Number.isFinite)).length, labels: new Set(m.map((q) => q.label)).size, load: v.load })
@@ -95,6 +95,45 @@ const late = await p.evaluate(async () => {
   return out
 })
 for (const o of late) ok(o.starts === 1 && o.bad === 0 && o.mouths > 5, `never late (starts ${o.starts}), least reserve ${o.worst.toFixed(2)} s, mouth() ${o.mouths} times good with ${o.labels} sounds`)
+
+// How the vocal folds work: four names in one order, a change while the voice speaks starts with the next press, all four sound.
+const folds = await p.evaluate(() => {
+  const set = document.querySelector('#folds')
+  return { legend: set.querySelector('legend').textContent, now: set.querySelector(':checked').value, names: [...set.querySelectorAll('label')].map((l) => l.textContent.trim()), note: document.getElementById(set.getAttribute('aria-describedby')).textContent }
+})
+ok(folds.legend === 'How the vocal folds work' && folds.now === 'breath' && /voice of today/.test(folds.note) &&
+  folds.names.join() === 'Even (build 2),Breath follows the folds,Also small changes of the pulses,Also larger changes of the pulses', 'the choice of the folds: ' + JSON.stringify(folds))
+await p.evaluate(async () => {
+  const { NewVoice } = await import('../../new-voice.js?v=20261229live3')
+  const { score, play } = NewVoice.prototype
+  window.__folds = []
+  NewVoice.prototype.score = function (text, o) { window.__folds.push(o.folds); return score.call(this, text, o) }
+  NewVoice.prototype.play = function (s) { window.__played = s.folds; return play.call(this, s) }
+})
+await p.fill('#text', LONG)
+await p.tap('#say')
+await p.sound()
+const before = await p.state()
+for (const value of ['none', 'soft', 'full']) {
+  await p.check(`[value=${value}]`)
+  await p.waitForTimeout(600)
+}
+ok(before === 'The voice speaks.' && (await p.state()) === before && (await p.evaluate(() => window.__folds.join() + ' ' + window.__played)) === 'breath breath' && (await p.peak(400)) > 0.01, 'a change while the voice speaks: it goes on, and nothing is said')
+await p.tap('#stop')
+await p.waitForTimeout(400)
+for (const value of ['none', 'breath', 'soft', 'full']) {
+  await p.check(`[value=${value}]`)
+  await p.waitForTimeout(700)
+  await p.fill('#text', 'Hello there. ' + value)
+  await p.tap('#say')
+  const sounds = await p.sound()
+  ok(sounds && (await p.evaluate(() => window.__played)) === value, `folds ${value}: sounds`)
+  await p.finished()
+}
+await p.focus('[value=full]')
+await p.keyboard.press('ArrowUp')
+ok(await p.isChecked('[value=soft]'), 'arrow keys change the choice')
+await p.check('[value=breath]')
 
 await p.check('[value=today]')
 await p.waitForTimeout(1500)

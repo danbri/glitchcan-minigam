@@ -1,6 +1,6 @@
 // The new voice (new-voice.js) and man 3 of today in Node, through the real audio thread: text -> samples, and wav files.
-//   node geckopeach/tools/new-voice-render.mjs <texts.json { id: text }> <folder> [voice=new|today] [rate=1] [pitch=1] [fs=48000] [piece=10]
-//   import { renderer } from './new-voice-render.mjs';  const r = await renderer('new');  r.say(text, { rate, pitch }) -> { sound, score, ms }
+//   node geckopeach/tools/new-voice-render.mjs <texts.json { id: text }> <folder> [voice=new|today] [rate=1] [pitch=1] [fs=48000] [piece=10] [folds=none|breath|soft|full]
+//   import { renderer } from './new-voice-render.mjs';  const r = await renderer('new');  r.say(text, { rate, pitch, folds }) -> { sound, score, ms }
 // today: the same call with the voice of the homepage (start values: rate 1.3, pitch 0.8).
 // In a browser too (tools/new-voice-check.mjs does that), without the wav files.
 const node = globalThis.process?.versions?.node
@@ -11,7 +11,7 @@ const processors = {}
 let port = null
 globalThis.AudioWorkletProcessor = class { constructor() { this.port = port } }
 globalThis.registerProcessor = (name, Class) => (processors[name] = Class)
-const tag = '?v=20261229r'
+const tag = '?v=20261229live3'
 export const VOICES = {
   new: { data: 'new-voice', thread: 'geckospeach-long', rate: 1, pitch: 1 },
   today: { data: 'man3', thread: 'geckospeach', rate: 1.3, pitch: 0.8 },
@@ -27,11 +27,11 @@ export async function renderer(voice = 'new', fs = 48000) {
   const all = [await text(V.data + '.json'), bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length), await text('words.txt')]
   const speaker = voice === 'new' ? new NewSpeaker(...all) : new Speaker(...all)
   const tracksOf = (score) => voice === 'new' ? NewVoice.prototype.tracksOf.call({ speaker, ctx: { sampleRate: fs } }, score) : new Tracks(speaker, score, fs)
-  const say = (text, { rate = V.rate, pitch = V.pitch, piece = 10, first = 14 } = {}) => {
+  const say = (text, { rate = V.rate, pitch = V.pitch, folds, piece = 10, first = 14 } = {}) => {
     globalThis.sampleRate = fs
     globalThis.currentTime = 0
     const t = [performance.now()]
-    const score = speaker.score(text, rate, pitch)
+    const score = speaker.score(text, rate, pitch, folds)
     t.push(performance.now())
     if (!score.sentences.length) return { sound: new Float32Array(0), score, ms: {} }
     const tracks = tracksOf(score)
@@ -67,7 +67,7 @@ export async function renderer(voice = 'new', fs = 48000) {
     }
     const sound = new Float32Array(out.length * 128)
     out.forEach((b, i) => sound.set(b, 128 * i))
-    return { sound, score, fs, messages: fromThread, ms: { score: t[1] - t[0], first: t[2] - t[0], network, audio, sound: (1000 * sound.length) / fs } }
+    return { sound, score, tracks, fs, messages: fromThread, ms: { score: t[1] - t[0], first: t[2] - t[0], network, audio, sound: (1000 * sound.length) / fs } }
   }
   return { say, speaker, tracksOf }
 }
@@ -87,6 +87,7 @@ if (node && process.argv[1] === new URL(import.meta.url).pathname) {
   const fs = +(o.fs || 48000)
   const r = await renderer(o.voice || 'new', fs)
   const options = Object.fromEntries(['rate', 'pitch', 'piece'].filter((k) => o[k]).map((k) => [k, +o[k]]))
+  if (o.folds) options.folds = o.folds
   mkdirSync(folder, { recursive: true })
   const sums = { network: 0, audio: 0, sound: 0 }
   for (const [id, text] of Object.entries(JSON.parse(readFileSync(texts)))) {

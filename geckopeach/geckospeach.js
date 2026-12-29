@@ -1815,7 +1815,11 @@ export function planned(vowels, phrases, phones) {
 // ==== 5. The network: from the plan to the numbers of the tube ====
 
 // Repair 2: the corners of the five pulse curves (class Closing in the core). From cornersOf() in src/folds.js.
-const CORNERS = { early: 0.059, sizes: [206, 110.4, 30.4, 28.2, -107.3], period: 0.0084014 }
+// With a lower pitch the network makes too much breath; the powers take that back. The gains: levels of a real man.
+const cornersOf = (pitch) => ({
+  early: 0.059, sizes: [206, 110.4, 30.4, 28.2, -107.3], period: 0.0084014, alone: true, full: 5,
+  breath: [0, 4], breathEarly: 0.059, gains: { hf: pitch ** 1.7, n3: 1.7 * pitch ** 0.9, n4: 0.85 },
+})
 
 // The numbers for the audio thread, piece by piece: 27 tracks with a value for each 10 ms, and the pulses of the folds.
 export class Tracks {
@@ -1830,6 +1834,8 @@ export class Tracks {
     this.done = 0 // steps
     this.pulse = 0
     this.sentence = 0
+    this.closings = score.closings // when the folds close, s
+    this.stronger = [] // of single pulses, ln; new-voice.js uses it
     this.filters = speaker.filters[fs] ||= colours(voice, fs)
   }
   add(sentence) {
@@ -1861,12 +1867,13 @@ export class Tracks {
         weights: new Float32Array(5 * n),
       },
       stops: this.stops,
-      corners: this.score.repair > 1 ? { ...CORNERS, pitch: this.score.pitch } : null,
+      corners: this.score.repair > 1 ? cornersOf(this.score.pitch) : null,
     }
   }
   // The next steps, or null at the end.
   next(count) {
-    const { closings, sentences, steps } = this.score
+    const { sentences, steps } = this.score
+    const { closings } = this
     const from = this.done
     if (from >= steps) return null
     count = Math.min(count, steps - from)
@@ -1896,7 +1903,7 @@ export class Tracks {
       while (this.pulse < closings.length && (closings[this.pulse] <= step * STEP || step === steps - 1)) {
         const f = clip(closings[this.pulse] / STEP - (step - 1), 0, 1)
         const between = (j) => before[j] + f * (now[j] - before[j])
-        const [Rd, logA] = [between(20), between(21)]
+        const [Rd, logA] = [between(20), between(21) + (this.stronger[this.pulse] || 0)]
         const period = this.pulse + 1 < closings.length ? closings[this.pulse + 1] - closings[this.pulse] : 0.008
         slack.push(valueOf('Rd', this.outputs[20].range, Rd))
         level.push(logA)
