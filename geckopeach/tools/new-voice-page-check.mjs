@@ -78,10 +78,14 @@ const late = await p.evaluate(async () => {
   const out = []
   for (const folds of ['none', 'full']) for (const text of texts) {
     let starts = 0
+    let start = -1 // Chromium sometimes says a clock that is a few blocks of 2.7 ms wrong; a real stop is 0.1 s or more
     let worst = 1e9
     const old = v.message.bind(v)
     v.node.port.onmessage = ({ data }) => {
-      if (data.type === 'start') starts++
+      if (data.type === 'start') {
+        if (Math.abs(data.start - start) > 0.03) starts++
+        start = data.start
+      }
       if (data.t !== undefined && v.tracks && v.tracks.done * 0.01 < v.playing?.score.end) worst = Math.min(worst, v.tracks.done * 0.01 - data.t)
       old(data)
     }

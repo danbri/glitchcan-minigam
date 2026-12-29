@@ -3,14 +3,14 @@
   "texts": 30,
   "lufs": -27.8,
   "spread": 0.77,
-  "peak": 0.605,
+  "peak": 0.603,
   "clicks": 0
  },
  "full": {
   "texts": 30,
   "lufs": -27.8,
   "spread": 0.77,
-  "peak": 0.598,
+  "peak": 0.599,
   "clicks": 0
  },
  "none": {
@@ -24,7 +24,7 @@
   "texts": 30,
   "lufs": -27.8,
   "spread": 0.77,
-  "peak": 0.598,
+  "peak": 0.599,
   "clicks": 0
  },
  "today": {

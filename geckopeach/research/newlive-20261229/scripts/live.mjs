@@ -24,7 +24,8 @@ const { got, starts } = await p.evaluate(async ([text, early, folds]) => {
   const starts = []
   const message = v.message.bind(v)
   v.node.port.onmessage = ({ data }) => {
-    if (data.type === 'start') starts.push(+data.start.toFixed(3))
+    // less than 0.03 s is only the clock of Chromium, no stop
+    if (data.type === 'start' && !(Math.abs(data.start - starts.at(-1)) < 0.03)) starts.push(+data.start.toFixed(3))
     message(data)
   }
   if (early) await NewVoice.prepare(text, { folds })
