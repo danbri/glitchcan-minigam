@@ -6,11 +6,11 @@ Training is stopped at the owner's request. GitHub run 52479295560 was cancelled
 
 ## Anatomical fidelity
 
-The movement studio is a reduced experimental musculoskeletal model. Its 50 moving links include joint carriers and its 72 joint axes count rotations. Neither number counts bones. Visual landmarks can agree with the solver while both depart from a human subject.
+The movement studio is a reduced experimental musculoskeletal model. Its 54 moving links include joint carriers and its 76 joint axes count rotations. Neither number counts bones. Visual landmarks can agree with the solver while both depart from a human subject.
 
 | Region | What the solver represents | What still limits realism |
 |---|---|---|
-| Hand and wrist, each side | 15 digit segments, one palm, 20 digit axes, two wrist axes, forearm rotation, 34 pulling tendons | No carpal rows or independent cupping at the ring and little metacarpals. Estimated thumb saddle, finger roll, passive stiffness and contact pads. Grouped intrinsic muscles. |
+| Hand and wrist, each side | 15 digit segments, a central palm, two mobile metacarpals, 22 digit and palm axes, two wrist axes, forearm rotation, 34 pulling tendons | No separate carpal rows. Each mobile metacarpal has one oblique hinge. Estimated thumb saddle, finger roll, passive stiffness and contact pads. Grouped intrinsic muscles. |
 | Shoulder and elbow | Three shoulder axes and an elbow hinge, muscle attachments and coupled limits | Shoulder origin fixed to trunk. No independent scapular glide. The elbow is still a hinge. The two forearm groups share an origin and approximate the longitudinal rotation axis. |
 | Head and trunk | Three axes each at neck and trunk with muscle recruitment and coupled stops | Each region rotates at a single pivot. No vertebra-by-vertebra load distribution. |
 | Lower limb | Three hip axes, one knee hinge, two ankle axes and measured ground impulses | No independent toe roll or compliant arch. Limited evidence for human-like weight transfer. |
@@ -19,6 +19,21 @@ The movement studio is a reduced experimental musculoskeletal model. Its 50 movi
 In the bilateral WebGPU check the maximum disagreement between the sampled digit SDF endpoints and the corresponding link landmarks was 0.267 mm, over 12 poses. This measures internal registration. It says nothing about the correct thumb angle in a person. In the Open hold of `ccf04aac` the distal thumb endpoint sat about 62 mm out of the palm plane on both sides. The release measurements below supersede that result. No measured human trajectory has established the correct value for Ana.
 
 See [hand data and assumptions](hands.md), [joint topology](../../rummage/src/d3/body.rs), [bilateral model](../../rummage/src/d3/hand.rs) and [registration test](../../scripts/ana-hand-registration.mjs).
+
+## Cupping the palm
+
+The ring and little finger bases used to swing with a single rigid palm. Each now sits on its own metacarpal. On each side the fourth and fifth carpometacarpal (CMC) joints rotate around oblique axes. Their children, contact capsules and inertias move with them. Both sides use the same dimensions with the transverse coordinate and direction of flexion mirrored. The mass comes out of the central palm. At neutral the split preserves its first moment and diagonal inertia. Off-diagonal products of inertia within each link are still omitted.
+
+| Assumed parameter | Ring | Little |
+|---|---:|---:|
+| Flexion limits | −3 to 10° | −3 to 22° |
+| Axis skew | −10° | −22° |
+| Return stiffness at reference scale | 0.65 Nm/rad | 0.40 Nm/rad |
+| FDP / FDS / EDC moment arms | 3 / 4 / −3 mm | 4.5 / 5.5 / −4 mm |
+
+These are engineering estimates. There is no independent opponens digiti minimi yet. The controller requests cupping from measured knuckle flexion. Recruitment shares the long flexors and extensor with the fingers. The same tendon excursion determines leverage and shortening speed. An unmet request produces no extra torque. The Rust derivative test perturbs each CMC separately, checks the mirrored knuckle displacement and confirms that the middle finger stays still relative to the palm.
+
+The first 49 drawing frames retain their indices. Additional frames and angles are in the extended hand sample from `append_hands`. The joint inspector, replay and knuckle skin follow both moving bones. The outer SDF pad follows the fifth metacarpal. Overlying mesh weights blend towards that pad. The central palm surface and the shared pressure channel are still approximations. The standalone historical bench uses an older snapshot format.
 
 ## Forearm and biceps
 

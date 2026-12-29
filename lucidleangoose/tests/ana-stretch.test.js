@@ -15,7 +15,7 @@ test('one unbroken flow moves both arms, bends both legs and earns the next leve
     tick(t, 8)
     assert.ok(!t.fallen && t.links.every(Number.isFinite))
     const { joints } = t.handAnatomy((b) => t.links.slice(12 * b, 12 * b + 3))
-    assert.equal(joints.length, 46)
+    assert.equal(joints.length, 50)
     for (const base of [0, 23])
       assert.ok(Math.hypot(joints[base + 1].angle, joints[base + 2].angle) < 0.57)
     const { phase, name } = t.lesson

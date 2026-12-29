@@ -131,7 +131,7 @@ try {
         player.camera.updateMatrixWorld()
         return { status: task.says, fallen: task.fallen, joints, muscles, links: Array.from(s) }
       })
-      assert.equal(data.joints.length, 46)
+      assert.equal(data.joints.length, 50)
       assert.equal(data.muscles.length, 68)
       assert.equal(data.links.length, 588)
       assert.ok(data.links.every(Number.isFinite))

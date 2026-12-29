@@ -13,7 +13,7 @@ const { FRAMES, PARTS } = await import('../docs/studies/hands/hand-skin.js?v=7')
 
 export function registration({rest,poses}) {
   const digits=[...FINGERS,THUMB]
-  const errors=table.sides.map(()=>({sdfMm:0,wristMm:0,dorsalAxis:0}))
+  const errors=table.sides.map(()=>({sdfMm:0,outerPadMm:0,cupDegrees:[0,0],wristMm:0,dorsalAxis:0}))
   const distance=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]))
   for(const pose of poses){
     const links=Float32Array.from(pose)
@@ -29,6 +29,13 @@ export function registration({rest,poses}) {
       })
       const coord=(link,axis)=>[0,1,2].map(k=>links[12*link+(axis===0?k:2+axis+3*k)])
       error.wristMm=Math.max(error.wristMm,1000*distance(coord(ids[15],0),apply(0,at,1)))
+      assert.equal(links[1062],76)
+      for(let n=0;n<2;n++) error.cupDegrees[n]=Math.max(error.cupDegrees[n],links[1063+2*side+n]*180/Math.PI)
+      const fifth=table.sides[side].arch[1]
+      const pad=parts.find(p=>p.n==='outer pad')[side?'w':'v']
+      const expected=apply(16,at.map((x,k)=>x+[-.028,-.058,-.008*s][k]),1)
+      error.outerPadMm=Math.max(error.outerPadMm,1000*distance(coord(fifth.child,0),apply(16,rest[fifth.child],1)),
+        distance(expected.map(x=>x*1000),pad.slice(3,6)))
       FRAMES.forEach((frame,i)=>{
         const name=digits[Math.floor(i/3)].n+' '+(i%3+1)
         const segment=parts.find(p=>p.n===name)[side?'w':'v']
@@ -45,6 +52,6 @@ export function registration({rest,poses}) {
     })
   }
   assert.ok(poses.length>=12)
-  for(const e of errors) assert.ok(e.sdfMm<.3 && e.wristMm<.001 && e.dorsalAxis<1e-5,JSON.stringify(e))
+  for(const e of errors) assert.ok(e.sdfMm<.3 && e.outerPadMm<.3 && e.cupDegrees.every(a=>a>.2) && e.wristMm<.001 && e.dorsalAxis<1e-5,JSON.stringify(e))
   return errors
 }

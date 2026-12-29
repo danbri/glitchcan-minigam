@@ -3,7 +3,7 @@
 import { DataUtils, Matrix4 } from 'three'
 import { BELT, beltBone } from './belt-bone.js'
 import { handSurface } from './hand-gpu.js'
-import { bindHands } from './hand-tissue.js'
+import { bindHands, bindPalm } from './hand-tissue.js'
 import { hemSwing } from './hem-swing.js'
 import { chestShare, neckShare, onBody, overNeck, putOn, wristShare } from './body-joins.js'
 import './files.js'
@@ -51,10 +51,13 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   const ways = new Uint8Array(a.way.buffer) // breath and swing: the same for both bodies (clothes-mesh.js)
   let tuck = new Map() // points of the shirt that lie behind the waistband of the jeans (dress)
   let hem = null, late = 0 // the swing of the free edges, and the time since its last step (s)
+  const handRest = a.real && wrists(rest,true)
   const pack = () => { hem = a.part ? hemSwing(rest, a.meet) : null; for (let i = 0; i < a.n; i++) {
     const o = WORDS * i; b8.set(ways.subarray(4 * i, 4 * i + 4), STRIDE * i + 80)
     f.set(tuck.get(i) ?? a.pos.subarray(3 * i, 3 * i + 3), o); f.set(a.nor.subarray(3 * i, 3 * i + 3), o + 3); f.set(a.uv.subarray(2 * i, 2 * i + 2), o + 6); f.set(tint.subarray(3 * i, 3 * i + 3), o + 8); f[o + 11] = a.flesh[i]; b8[STRIDE * i + 78] = a.part?.[i] ?? 0; b8[STRIDE * i + 79] = Math.min(255, 5 * (a.hem?.[i] ?? 51)) // the number of the garment and the distance to the hem of the shirt, 0.2 mm (docs/studies/rummage/parts.js)
     f.set(a.wt.subarray(6 * i, 6 * i + 6), o + 12); for (let k = 0; k < 6; k++) b8[STRIDE * i + 72 + k] = a.bone[6 * i + k] < OWN ? a.bone[6 * i + k] : a.bone[6 * i + k] - OWN + ELBOW
+    if (handRest && a.part?.[i] === 1)
+      bindPalm(f.subarray(o,o+3),handRest,b8.subarray(STRIDE*i+72,STRIDE*i+78),f.subarray(o+12,o+18))
   }
   extra.points.forEach(({ p, n, tint: c, kind, from }, j) => { const i = a.n + j, o = WORDS * i; f.set([...p, ...n, 0, 0, ...c, 0], o); b8.copyWithin(STRIDE * i + 48, STRIDE * from + 48, STRIDE * from + 78); b8.copyWithin(STRIDE * i + 84, STRIDE * from + 84, STRIDE * from + 96); b8[STRIDE * i + 78] = WATCH_PART; b8[STRIDE * i + 79] = kind }) }
   pack()

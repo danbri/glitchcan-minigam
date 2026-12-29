@@ -3,17 +3,18 @@ import { reliefBase } from './hand-gpu.js'
 // One workgroup per body. Link positions are relative to the pelvis
 // origin in world axes, just like the solver's spatial velocity fields.
 // Keep the packed sections aligned with gpu_anatomy.rs and motor_frame.rs.
-export const linkCount = 50, jointCount = 72, fibres = 128 + 12*jointCount
+export const linkCount = 54, jointCount = 76, fibres = 128 + 12*jointCount
 export const hill = fibres + 5*140 + 2*512, terrain = 32 + 2*jointCount + 140
-export const modelWords = 16384, poseWords = reliefBase + 144, frameWords = hill + 192, ledgerWords = linkCount*24
-const orderBase = 106, linkBase = 160, hingeBase = linkBase + 24*linkCount, routeBase = hingeBase + 12*jointCount
+export const modelWords = 16384 + 24*linkCount, seedWords = terrain + 100, poseWords = reliefBase + 144, frameWords = hill + 192, ledgerWords = linkCount*24
+const orderBase = 106, linkBase = 16384, hingeBase = 160, routeBase = hingeBase + 12*jointCount
 export const tendonBase = routeBase + 32*72
-if (orderBase + linkCount > linkBase || 416 + 18*linkCount > 1400 || terrain + 100 > 416 || tendonBase + 48*68 > 7808) throw Error('Overlapping anatomy fields')
+if (orderBase + linkCount > hingeBase || seedWords + 18*linkCount > 1400 || seedWords + 1024 > reliefBase || tendonBase + 48*68 > 7808) throw Error('Overlapping anatomy fields')
 export const anatomyWGSL = /* wgsl */ `
 // Persistent plantar centres after the two 9-word palm histories.
 // No extra CPU download. A tick-zero actor has no prior contact.
 const soleBase=${reliefBase+96+18}u;
 const gaitBase=${poseWords-16}u;
+const seedWords=${seedWords}u;
 const nb=${linkCount}u;
 const nj=${jointCount}u;
 const nd=nj+6u;
@@ -75,7 +76,9 @@ fn rootRotation()->mat3x3f{
 }
 struct Part {r:mat3x3f, pos:vec3f, w:vec3f, v:vec3f}
 struct Axis {w:vec3f,v:vec3f}
-var<workgroup> accel:array<Axis,nb>;
+// Reuse the acceleration buffer after the final level barrier. Each
+// invocation consumes only its own acceleration before writing its wrench.
+// This keeps the larger palm tree within the 16 KiB portable limit.
 var<workgroup> reaction:array<Axis,nb>;
 var<workgroup> inertiaTree:array<mat3x3f,nb>;
 var<workgroup> parts:array<Part,nb>;
@@ -85,13 +88,13 @@ var<workgroup> momentum:array<vec3f,nb>;
 var<workgroup> spin:array<vec3f,nb>;
 fn place(i:u32){
  let a=link(i);
- var b=parts[u32(m(a+3))];var acc=accel[u32(m(a+3))];
+ var b=parts[u32(m(a+3))];var acc=reaction[u32(m(a+3))];
  b.pos+=b.r*mv(a);
  b.r=b.r*transpose(mat3x3f(mv(a+12),mv(a+15),mv(a+18)));
  let first=u32(m(a+21));
  for(var j=first;j<first+u32(m(a+22));j++){
    let h=hinge(j);let k=u32(m(h));let sign=m(h+1);
-   let skew=m(7920+8*j+5);let jointFrame=basis(b.r,skew);
+   let skew=m(7920+6*j+5);let jointFrame=basis(b.r,skew);
    let w=jointFrame[k]*sign;let v=cross(b.pos,w);
    axes[j]=Axis(w,v);
    acc.w+=cross(b.w,w)*speed(j);
@@ -99,24 +102,28 @@ fn place(i:u32){
    b.w+=speed(j)*w;b.v+=speed(j)*v;
    b.r=basis(turn(jointFrame,k,angle(j)*sign),-skew);
  }
- parts[i]=b;accel[i]=acc;
+ parts[i]=b;reaction[i]=acc;
 }
 // A link's velocity is evaluated at its mass centre, including the
 // offset from the joint. Subtract the moving base before rotating axes.
-fn weigh(i:u32){
+fn weigh(i:u32,solve:bool){
  let a=link(i);let b=parts[i];let root=parts[0];
  let r=b.pos+b.r*mv(a+4);
  let v=b.v+cross(b.w,r);let mass=m(a+7);let inertia=mv(a+8);
  let local=transpose(b.r)*b.w;
- composite[i]=vec4f(mass*r,mass);
- momentum[i]=mass*v;
- spin[i]=cross(r,mass*v)+b.r*(inertia*local);
- // Spatial inertia about pelvis origin and velocity-product bias.
- let diag=mat3x3f(b.r[0]*inertia.x,b.r[1]*inertia.y,b.r[2]*inertia.z);
- let rr=mat3x3f(r*r.x,r*r.y,r*r.z);
- inertiaTree[i]=diag*transpose(b.r)+mass*(identity()*dot(r,r)-rr);
- let a0=accel[i];let h=spatial(i,a0);
- reaction[i]=Axis(h.w+cross(b.w,spin[i])+cross(b.v,momentum[i]),h.v+cross(b.w,momentum[i]));
+ // Only the assembly pass holds accelerations in the shared reaction
+ // buffer. A post-contact ledger refresh must never reuse subtree forces.
+ if(solve){
+   composite[i]=vec4f(mass*r,mass);
+   momentum[i]=mass*v;
+   spin[i]=cross(r,mass*v)+b.r*(inertia*local);
+   // Spatial inertia about pelvis origin and velocity-product bias.
+   let diag=mat3x3f(b.r[0]*inertia.x,b.r[1]*inertia.y,b.r[2]*inertia.z);
+   let rr=mat3x3f(r*r.x,r*r.y,r*r.z);
+   inertiaTree[i]=diag*transpose(b.r)+mass*(identity()*dot(r,r)-rr);
+   let a0=reaction[i];let h=spatial(i,a0);
+   reaction[i]=Axis(h.w+cross(b.w,spin[i])+cross(b.v,momentum[i]),h.v+cross(b.w,momentum[i]));
+ }
  let len=m(0);let time=m(2);let kg=mass*m(1);let speedScale=len/time;
  let principal=inertia*m(1)*len*len;
  let d=24*i;let inv=transpose(root.r);
@@ -305,7 +312,7 @@ fn init(group:u32){
 fn assemble(i:u32){
  if(i==0){
    parts[0]=Part(rootRotation(),vec3f(0.),pv(12),pv(8));
-   accel[0]=Axis(vec3f(0.),vec3f(0.,m(4),0.)+cross(pv(8),pv(12)));
+   reaction[0]=Axis(vec3f(0.),vec3f(0.,m(4),0.)+cross(pv(8),pv(12)));
  }
  // Only read the parent's transform after all siblings at that
  // depth have finished. No mirrored limb shortcuts.
@@ -316,7 +323,7 @@ fn assemble(i:u32){
    }
  }
  workgroupBarrier();
- for(var j=i;j<nb;j+=16){weigh(j);}
+ for(var j=i;j<nb;j+=16){weigh(j,true);}
  workgroupBarrier();
  if(i==0){totals();}
  workgroupBarrier();

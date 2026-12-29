@@ -2,7 +2,7 @@ import { reliefBase, reliefCount } from './hand-gpu.js'
 // WebGPU reconstructs the articulated anatomy, then runs feedback and
 // recruitment. Muscle forces, contacts and all integration run in WGSL.
 import { mechanicsWGSL } from './mechanics-gpu.js'
-import { jointCount, fibres, hill, terrain, modelWords, poseWords, frameWords, ledgerWords } from './anatomy-gpu.js'
+import { jointCount, fibres, hill, terrain, modelWords, seedWords, poseWords, frameWords, ledgerWords } from './anatomy-gpu.js'
 import walk from './walk.json' with { type: 'json' }
 import trail from './trail.json' with { type: 'json' }
 import sports from './sports.json' with { type: 'json' }
@@ -16,7 +16,7 @@ const words = frameWords, stride = count + 4, memory = 256 - count
 const policy = a => 'array<f32,' + a.length + '>(' + a.map(n => n.toExponential(8)).join(',') + ')'
 // Each hand lists turn, wrist flexion and deviation before its digits.
 // Joint IDs themselves need not be contiguous across actors or fingers.
-const digitAxes = new Set(hands.sides.flatMap(s=>s.joints.slice(3).map(([j])=>j)))
+const digitAxes = new Set(hands.sides.flatMap(s=>s.joints.slice(3).map(([j])=>j).concat(s.arch.map(a=>a.axis))))
 export const motorWGSL = `
 @group(0) @binding(0) var<storage,read> body:array<f32>;
 @group(0) @binding(1) var<storage,read_write> history:array<f32>;
@@ -29,6 +29,7 @@ const trail=${policy(trail)};
 const guard=${policy(sports.fall)};
 const punch=${policy(sports.box)};
 const residual=${policy(rise)};
+const cup=array<u32,4>(${hands.sides.flatMap(s=>s.arch.map(a=>a.axis+'u')).join(',')});
 const hand=array<u32,46>(${hands.sides.flatMap(s=>s.joints.map(j=>j[0]+'u')).join(',')});
 const digit=array<bool,${jointCount}>(${Array.from({length:jointCount},(_,j)=>digitAxes.has(j)).join(',')});
 var<private> b:u32;
@@ -157,6 +158,10 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32,pace:f32){
    // target all the way out to the support ankle can leave the body
    // falling away from the intended landing before the foot clears.
    aim.y=mix(aim.y,mid.y,.25);
+   // Wait for a full stride before correcting speed. Starting this feedback
+   // on the first transfer destabilizes lateral loading. Bound the shift
+   // to 10 mm back and 15 mm forward within the pressure controller.
+   if(out[153]-out[161]>=2.){aim.x+=clamp(.08*(.14-v.x),-.01,.015);}
  }
  if(pace>0.){
    aim.x+=pace*clamp(.09-.11*v.x,-.04,.09);
@@ -345,6 +350,15 @@ fn digits(mode:u32,t:f32,down:bool){
      ask[p]=servo(p,(1.53+.26*wrap)*curl,.76,.013);
      ask[e]=servo(e,(.87+.18*wrap)*curl,.27,.005);
    }
+   // Close the ulnar arch with measured finger flexion. These are
+   // moment requests to the shared flexor/extensor allocator only.
+   let curl=0.5*(q(hand[base+11])+q(hand[base+15]));
+   let arch=smoothstep(.2,1.3,curl);
+   for(var n=0u;n<2;n++){
+     let j=cup[2*k+n];
+     let cupAngle=select(.12,.27,n==1)*arch;
+     ask[j]=servo(j,cupAngle,.65,.018);
+   }
    // Keep the saddle joint inside its working range. Let the fingers
    // close before recruiting thumb opposition over the index finger.
    let oppose=select(0.,smoothstep(.45,1.12,flex),fist);
@@ -488,7 +502,7 @@ fn control(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) l
    if(!down){movement(mode,t);}
    digits(mode,t,down);
    for(var j=0u;j<${jointCount};j++){
-     let m=180+j;
+     let m=176+j;
      // The digits have low inertia. A second long delay between tendon
      // feedback and recruitment excited a sustained limit cycle at rest.
      // Keep the full 25/50 ms physiological activation response below
@@ -596,7 +610,7 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
       if (!n || n > capacity || new Set(bodies).size !== n ||
           actors.some(a => a.runtime.gpu_frame_words?.() !== words ||
             a.runtime.gpu_ledger_words?.() !== ledgerWords ||
-            a.runtime.gpu_pose_words?.() !== 416 || a.runtime.gpu_model_words?.() !== modelWords ||
+            a.runtime.gpu_pose_words?.() !== seedWords || a.runtime.gpu_model_words?.() !== modelWords ||
             !a.runtime.gpu_supported() || !motions.includes(a.mode) || a.runtime.motor_path_count() !== 72 ||
             ![0,1,2,3].includes(a.hand ?? 0)))
         throw Error('Expected distinct articulated actors with a supported movement')
@@ -622,11 +636,11 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
           if(first){
             const model=w.gpu_model()
             device.queue.writeBuffer(models, slot*modelWords*4, w.memory.buffer, model, modelWords*4)
-            device.queue.writeBuffer(poses,at,w.memory.buffer,ptr,416*4)
+            device.queue.writeBuffer(poses,at,w.memory.buffer,ptr,seedWords*4)
           }else{
             // Leave the event fields alone. Only GPU state can supply
             // positions, velocities, activation and prior contact impulses.
-            for(const [lo,hi] of [[0,11],[12,16],[23,26],[30,terrain],[416,poseWords]])
+            for(const [lo,hi] of [[0,11],[12,16],[23,26],[30,terrain],[seedWords,poseWords]])
               cmd.copyBufferToBuffer(snapshot,from+4*lo,poses,at+4*lo,4*(hi-lo))
             cmd.copyBufferToBuffer(snapshot,from+4*poseWords,history,8*memory*i,4*memory)
           }

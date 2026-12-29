@@ -136,7 +136,7 @@ fn contact(n:u32)->Contact{return work[id].candidate[work[id].selected[n]];}
 fn warm(n:u32,c:Contact)->vec3f{
  if(c.gap>.002 || p(3)==0.){return vec3f(0.);}
  for(var i=0u;i<u32(p(30));i++){
-   let k=416+i*8;
+   let k=seedWords+i*8;
    if(u32(p(k))==c.key){
      let w=pv(k+2);let scale=select(.95,1.,m(7816)>0. && c.b==1001 && (c.a==12 || c.a==15));
      return vec3f(p(k+1),dot(w,c.t),dot(w,c.u))*scale;
@@ -209,7 +209,7 @@ fn integrate(@builtin(workgroup_id) group:vec3u){
  var weighted=array<vec3f,2>(vec3f(0.),vec3f(0.));
  for(var n=0u;n<count;n++){
    let c=contact(n);let f=work[id].lambda[n];let t=c.t*f.y+c.u*f.z;
-   let at=416+8*n;save(at,f32(c.key));save(at+1,f.x);save3(at+2,t);
+   let at=seedWords+8*n;save(at,f32(c.key));save(at+1,f.x);save3(at+2,t);
    if(c.b==1001){
      let force=c.n*f.x+t;
      work[id].linear+=force;impulse+=cross(c.pt-com,force);
@@ -282,7 +282,7 @@ fn transport(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index)
  if(i==0){save3(8,pv(8)+correction.v);save3(12,pv(12)+correction.w);}
  storageBarrier();
  for(var j=i;j<nb;j+=16){
-   let a=416+18*j;let f=parts[j];let r=transpose(f.r);
+   let a=seedWords+18*j;let f=parts[j];let r=transpose(f.r);
    write3(a,pv(0)+f.pos);write3(a+3,r[0]);write3(a+6,r[1]);write3(a+9,r[2]);
    write3(a+12,f.w+correction.w);write3(a+15,f.v+correction.v);
  }
@@ -293,7 +293,7 @@ fn transport(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index)
  // Publish the corrected mass-centre velocities and kinetic energies.
  for(var j=i;j<nb;j+=16){parts[j].w+=correction.w;parts[j].v+=correction.v;}
  workgroupBarrier();
- for(var j=i;j<nb;j+=16){weigh(j);}
+ for(var j=i;j<nb;j+=16){weigh(j,false);}
  storageBarrier();
  if(i<2){handMotion(i);}
  if(i==0){

@@ -39,10 +39,17 @@ fn main() {
                     format!("[{}, {:.7}]", b, link.m + extra)
                 })
                 .collect::<Vec<_>>();
+            let arch = h.cup.iter().enumerate().map(|(k, &j)| {
+                let hinge = &m.hinges[j];
+                let b = &m.links[hinge.body];
+                format!(r#"{{"axis":{},"name":"{}","link":{},"child":{},"origin":{:?},"skew":{},"limit":{:?},"mass":{}}}"#,
+                    j, hinge.name, hinge.body, h.prox[k+2], b.at, hinge.skew, m.pairs[j].lim, b.m)
+            }).collect::<Vec<_>>();
             let radius = &m.links[h.fore];
             let forearm = radius.m + m.links[radius.parent].m;
             format!(
-                r#"{{"forearm":{:.7},"links":[{}],"joints":[{}]}}"#,
+                r#"{{"arch":[{}],"forearm":{:.7},"links":[{}],"joints":[{}]}}"#,
+                arch.join(","),
                 forearm,
                 links.join(","),
                 joints.join(",\n")
@@ -57,7 +64,7 @@ fn main() {
             let ids = t
                 .path
                 .iter()
-                .map(|p| HANDS[0].all().iter().position(|&j| j == p.0).unwrap())
+                .map(|p| HANDS[0].all().into_iter().chain(HANDS[0].cup).position(|j| j == p.0).unwrap())
                 .collect::<Vec<_>>();
             format!(r#"["{}", {:.6}, {:?}]"#, t.name, t.peak * m.dim.mass, ids)
         })

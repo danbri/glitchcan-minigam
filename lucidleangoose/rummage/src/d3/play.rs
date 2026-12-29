@@ -66,7 +66,10 @@ pub fn lines(s: &Sim) -> Vec<Vec<V3>> { s.model.tendons.iter().map(|t| { let h =
         if t.name.starts_with("pron") { return vec![at(h.fore, -0.018 * k, -0.62 * lower, -0.012 * k), at(h.fore, 0.014 * k, -0.80 * lower, -0.012 * k)]; } if t.name.starts_with("supi") { return vec![at(h.fore, -0.016 * k, -0.12 * lower, 0.012 * k), at(h.fore, 0.014 * k, -0.34 * lower, 0.0)]; }
         if w.is_some() || d.is_some() { let (w, d) = (w.unwrap_or(0.0), d.unwrap_or(0.0)); let side = if w >= 0.0 { -1.0 } else { 1.0 }; let x = d.clamp(-0.022 * k, 0.022 * k); let q = if t.digit < 4 { [0.010, 0.003, -0.004, -0.011][t.digit] * k } else { x * 0.6 };
             v.push(at(h.fore, q, -0.30 * lower, side * 0.014 * k)); v.push(at(h.fore, q, -0.62 * lower, side * 0.016 * k)); v.push(at(h.palm, if t.digit < 4 { q } else { x }, 0.004 * k, -w)); if t.digit == 5 { v.push(at(h.palm, x, -0.030 * k, -0.6 * w)); } }
-        else { let f = t.digit.min(3); let b = if t.digit < 4 { h.prox[f] } else { h.prox[1] }; let a = s.model.links[b].at; let a = if b == h.prox[f] && a == [0.0; 3] { s.model.links[s.model.links[b].parent].at } else { a }; if t.digit < 4 { let x = arm(h.spread[f]).unwrap_or(0.0); v.push(at(h.palm, a[0] + x, 0.42 * a[1], -0.002 * k)); } else { let add = t.name == "thumb adductor"; v.push(at(h.palm, 0.0, if add { -0.055 } else { -0.022 } * k, -0.010 * k)); } }
+        else { let f = t.digit.min(3); let b = if t.digit < 4 { h.prox[f] } else { h.prox[1] }; let a = s.model.links[b].at; let a = if b == h.prox[f] && a == [0.0; 3] { s.model.links[s.model.links[b].parent].at } else { a }; if t.digit < 4 { let x = arm(h.spread[f]).unwrap_or(0.0); v.push(at(if f >= 2 { h.ray[f-2] } else { h.palm }, a[0] + x, 0.42 * a[1], -0.002 * k)); } else { let add = t.name == "thumb adductor"; v.push(at(h.palm, 0.0, if add { -0.055 } else { -0.022 } * k, -0.010 * k)); } }
+        for (j,b) in h.cup.into_iter().zip(h.ray) {
+            if let Some(r) = arm(j) { v.push(at(b, 0., 0., -r)); }
+        }
         let chain: [(usize, usize); 3] = if t.digit < 4 { let f = t.digit; [(h.mcp[f], h.prox[f]), (h.pip[f], h.mid[f]), (h.dip[f], h.end[f])] } else { [(h.cmc[0], h.meta), (h.tmp, h.tprox), (h.tip, h.tend)] }; let last = if t.digit < 5 { chain.iter().rposition(|c| arm(c.0).is_some()) } else { None };
         let long = |n: usize| if t.digit < 4 { BONES[t.digit][n + 1] } else { THUMB_BONES[n] } * l;
         if let Some(last) = last { for n in 0..=last { let (j, b) = chain[n]; let r = arm(j).unwrap_or(0.0).clamp(-0.014 * k, 0.014 * k); let x = if n == 0 { arm(if t.digit < 4 { h.spread[t.digit] } else { h.cmc[1] }).unwrap_or(0.0).clamp(-0.012 * k, 0.012 * k) } else { 0.0 }; v.push(at(b, x, 0.0, -r)); v.push(at(b, 0.5 * x, -if n == last { 0.35 } else { 0.5 } * long(n), -0.8 * r.signum() * r.abs().max(0.004 * k))); } } v }).collect() }
@@ -97,6 +100,10 @@ pub fn append_hands(s: &Sim, out: &mut Vec<f32>) {
         out.extend(s.kin.p[b].map(|x| x as f32));
         for row in s.kin.r[b] { out.extend(row.map(|x| x as f32)); }
     }
+    // Sentinel and the four CMC flexion angles follow the internal frames.
+    debug_assert_eq!(out.len() - start, 1062);
+    out.push(76.);
+    for h in HANDS { for j in h.cup { out.push(s.q[j] as f32); } }
     out.resize(start + 1193, 0.);
     for line in lines(s) {
         let end = out.len() + 37;

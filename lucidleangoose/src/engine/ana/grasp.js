@@ -1,5 +1,5 @@
 // Every task appends the same articulated sample after its own task data.
-import { handAnatomy, handFrames } from './hand-anatomy.js'
+import { handAnatomy, handFrames, frameOffset } from './hand-anatomy.js'
 import { blendLinks, bodySample } from './body-sample.js'
 
 import { person } from '../characters/muscle-body/model.js'
@@ -15,10 +15,19 @@ export function grasp(w, START = 1040, getRest = w.bin_rest) {
     throw Error('Ana needs the articulated muscle paths. Reload the studio to update it.')
   const skill = getRest === w.bin_rest ? 1 : getRest === w.d_rest ? 2 : 0
   const base = START + RANGES + 92
-  const parents = Array.from({ length: COUNT }, (_, b) => w.hand_parent(b))
+  const extended = w.hand_parent(50) === 4
+  const parents = Array.from({ length: extended ? 54 : COUNT }, (_, b) => w.hand_parent(b))
   const rest = parents.map((_, b) => [0,1,2].map(k => getRest(b, k)))
+  // Added metacarpals have higher indices than their finger children.
+  const order = []
+  function visit(j) {
+    if (j < 0 || order.includes(j)) return
+    visit(parents[j])
+    order.push(j)
+  }
+  parents.forEach((_,j)=>visit(j))
   return {
-    rest,
+    rest: rest.slice(0,COUNT),
     // Capture actual path tensions alongside the hand tendons. Replay and
     // interpolation use the same timestamps as the displayed links.
     read(offset) {
@@ -34,11 +43,11 @@ export function grasp(w, START = 1040, getRest = w.bin_rest) {
     },
     sample(a,b,t,objects = b[5]) {
       const out = bodySample(a,b,t,rest,START,objects)
-      if (a !== b) blendLinks(out,a,b,t,rest,START,parents)
+      if (a !== b) blendLinks(out,a,b,t,rest,START,parents,frameOffset,order)
       return out
     },
     links: state => state.subarray(START, START + COUNT * 12),
-    sampleHands: state => state.subarray(START, START + 1002),
+    sampleHands: state => state.subarray(START, START + (extended ? 1067 : 1002)),
     fingers: state => handFrames(state.subarray(START)),
     inspect(state,point) {
       const s = state.subarray(START)
