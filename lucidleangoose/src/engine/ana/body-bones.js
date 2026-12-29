@@ -6,9 +6,9 @@ import { readHeadSdf } from '../characters/skin-shell.js'
 import { boneBodies } from '../characters/bone-bodies.js'
 import { breathField } from '../characters/breathing.js'
 import { muscleBodies } from '../characters/muscle-bodies.js'
-import { TISSUE, createTissue, tissueSetup } from '../characters/tissue.js'
+import { createTissue, tissueSetup } from '../characters/tissue.js'
 import { createTissueGpu } from '../characters/tissue-gpu.js'
-import { lateTrust, tissueCarrier } from '../characters/tissue-bind.js'
+import { createTissueLattice } from '../characters/tissue-lattice.js'
 import { COUNT, boneIndex, layerRig } from '../characters/layer-rig.js'
 
 export const HAS_BODY_BONES = !!ANA_FILES['ana-body-bones.bin']
@@ -43,7 +43,12 @@ export async function createBodyMuscles(host, { muscles = true, breath = null, d
   return {
     ...(bodies ?? organs), organs, tissue, place: (bodies ?? organs).update,
     /** M: the matrices that update() of the bones gives. dt: s since the last picture. figure: the matrices of the figure, for the size and for the skin that holds the muscles. air: as for the bones. on: clearOf(); muscles that nobody sees are not moved. */
-    update(M, dt, figure, air = 0, on = null) { fleshy = !!bodies && (!on || on.sinew > 0 || LAYER_PARTS.some((p) => p.parent === 'muscles' && on[p.id] > 0)); tissue?.update(M, dt); for (const b of all) if (b !== bodies || fleshy) b.update(M, tissue?.carrier, air); if (fleshy) bodies.figure(figure, air) },
+    update(M, dt, figure, air = 0, on = null) {
+      fleshy = !!bodies && (!on || on.sinew > 0 || LAYER_PARTS.some((p) => p.parent === 'muscles' && on[p.id] > 0))
+      tissue?.update(M, dt)
+      for (const b of all) if (b !== bodies || fleshy) b.update(M, tissue?.lattice, air)
+      if (fleshy) bodies.figure(figure, air)
+    },
     /** Before the passes: the muscles stay under the skin of the pose, and cells that a movement turned over are put right. */
     settle(cmd) { if (fleshy) bodies.settle(cmd) },
     async paintWith(o) { await Promise.all(all.map((b) => b.paintWith(o))) },
@@ -51,27 +56,40 @@ export async function createBodyMuscles(host, { muscles = true, breath = null, d
     shadow(pass, on) { for (const b of all) b.shadow(pass, on) },
   }
 }
-/** The tissue volume, solved in shaders: it moves muscles and organs. The shift of its nodes comes back for the points that hang on it, one or two pictures late. Record: docs/people-body/body-sdf.md, "The tissue volume". */
+/** The internal solver and the two SDF lattices share GPU state. No frame
+ * waits for a readback. Only an explicit diagnostic check maps the solver. */
 async function createTissueRun(device, drive) {
-  const r = await fetch(ANA_FILES['ana-tissue.bin']); if (!r.ok) throw Error('The tissue did not load.')
-  const file = await readHeadSdf(await r.arrayBuffer()), carrier = tissueCarrier(file), { tables, values } = tissueSetup(file, COUNT), gpu = await createTissueGpu(device, tables, values), tissue = createTissue({ file, matrices: COUNT, tissue: TISSUE, solver: () => gpu }), shift = new Float32Array(3 * tissue.nodes)
+  const r = await fetch(ANA_FILES['ana-tissue.bin'])
+  if (!r.ok) throw Error('The tissue did not load.')
+  const file = await readHeadSdf(await r.arrayBuffer())
+  const setup = tissueSetup(file, COUNT)
+  const gpu = await createTissueGpu(device, setup.tables, setup.values)
+  const tissue = createTissue({ file, matrices: COUNT, setup, solver: () => gpu })
   const recruitment = await drive.bind(file.volume.groups)
-  let jobs = null, begun = false, busy = false, owed = 0, clock = 0, sent = 0, shown = 0, trust = 1, stats = null, broken = null
-  async function take(at, steps) {
-    const t = performance.now(), { TELL, met } = await gpu.read('TELL'); let far = false; for (let i = 0; i < tissue.nodes; i++) for (let k = 0; k < 3; k++) { const v = (shift[3 * i + k] = TELL[4 * i + k]); if (!(Math.abs(v) < 0.4)) far = true }
-    if (far) begun = false // a jump of the person, for example a new start of the task
-    carrier.take(far ? null : shift); shown = at; stats = { ms: performance.now() - t, steps, refused: met[0].refused, met: met[0].nodes }; busy = false
-  }
+  const lattice = await createTissueLattice(device, file, setup.tables, gpu)
+  let jobs = null, stats = null
   return {
-    carrier, solver: gpu, get stats() { return broken ? { error: broken.message } : stats && { ...stats, trust } },
-    /** For tests: smallest cell and the share of cells that turned over. */
+    lattice, solver: gpu, get stats() { return stats },
     check: () => gpu.check(),
+    close() { lattice.destroy(); gpu.destroy() },
+    reset() { jobs = null; stats = null },
     update(M, dt) {
-      owed = Math.min(0.1, owed + dt); clock += dt; trust = lateTrust(clock - shown, trust, dt); carrier.follow(M, trust); if (broken) return
-      if (!begun) { jobs = tissue.starting(M); begun = true } // from the rest shape to her pose, some steps in each picture
-      if (jobs) { for (const go of jobs.splice(0, 8)) go(); if (jobs.length) return; jobs = null; owed = Math.max(owed, 1 / 60) }
-      if (busy || owed <= 0) return; busy = true; sent = clock; const t = owed, n = Math.min(3, Math.max(1, Math.round(t * 60))); owed = 0
-      for (let i = 0; i < n; i++) tissue.step(t / n, M, null, { recruitment }); take(sent, n).catch((e) => { broken = Error('Tissue: ' + e.message) })
+      // Never advance while paused, including the three draws of Explode.
+      // Warm from the current pose after a restart or a hidden movement.
+      if (dt > 0) {
+        if (!stats) {
+          jobs ??= tissue.starting(M)
+          for (const go of jobs.splice(0, 8)) go()
+          if (!jobs.length) jobs = null
+        }
+        if (!jobs) {
+          const t = Math.min(.1, dt)
+          const steps = Math.min(3, Math.max(1, Math.round(t * 60)))
+          for (let i = 0; i < steps; i++) tissue.step(t / steps, M, null, { recruitment })
+          stats = { steps, frames: (stats?.frames ?? 0) + 1 }
+        }
+      }
+      lattice.update(M, !!stats)
     },
   }
 }

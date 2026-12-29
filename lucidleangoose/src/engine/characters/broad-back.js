@@ -36,7 +36,9 @@ export function broadBack({ own: bricks, cell, rest, bones, shares, side }) {
   const level = (y, t) => { const [i, j] = cellOf(y, t), p = Math.floor(i) * NA + Math.floor(j), u = i % 1, v = j % 1; return (table[p] * (1 - v) + table[p + 1] * v) * (1 - u) + (table[p + NA] * (1 - v) + table[p + NA + 1] * v) * u }
   const carry = new Uint16Array(5 * list.length), part = new Float32Array(5 * list.length); list.forEach((i, n) => { let left = 1, h = 5 * n; const all = [0, 1, 2, 3].reduce((t, k) => t + shares[4 * i + k], 0); for (let k = 0; k < 4; k++) if (shares[4 * i + k] && TRUNK.has(bones[4 * i + k])) { carry[h] = 12 * bones[4 * i + k]; left -= part[h++] = shares[4 * i + k] / all } if (left > 1e-4) { carry[h] = chest; part[h] = left } })
   const own = P.map(([x, y, z]) => ring(x, z) - level(y, angle(x, z))), blade = 12 * boneIndex('scapula', side < 0 ? 1 : 0), tips = new Float32Array(3 * CHEST.blade.length), out = { list, share: W, ring: { mid, x: 1 / a, z: 1 / c } }
-  out.move = (M, placed, from = 0) => {
+  // In compact mode write one (target * keep, keep) per affected corner.
+  // The GPU can then apply this blend to the current tissue solution.
+  out.move = (M, placed, from = 0, compact = false) => {
     // The way of the end of the muscle, seen from the chest (rows of a turn, size k).
     const w = [0, 4, 8].map((r) => M[arm + r] * end[0] + M[arm + r + 1] * end[1] + M[arm + r + 2] * end[2] + M[arm + r + 3] - M[chest + r + 3]), k2 = M[chest] ** 2 + M[chest + 4] ** 2 + M[chest + 8] ** 2, way = [0, 1, 2].map((q) => (M[chest + q] * w[0] + M[chest + 4 + q] * w[1] + M[chest + 8 + q] * w[2]) / k2 - end[q])
     const moved = smooth(0.005, 0.04, Math.hypot(...way)); if (!moved) return // the arm hangs: the shape of the tissue stays
@@ -48,7 +50,9 @@ export function broadBack({ own: bricks, cell, rest, bones, shares, side }) {
       // On the back it keeps its height over the ribs of the new place, and lies on the shoulder blade when that comes out.
       let to = level(y, t); if (hold) for (let n = 0; n < tips.length; n += 3) { const e = y - tips[n]; if (e > 0.04 || e < -0.04) continue; const d = e * e + ((t - tips[n + 1]) * 0.1) ** 2; if (d < 0.0016) to = Math.max(to, to + (tips[n + 2] + OVER - to) * smooth(0.0016, 0.0002, d)) }
       const f = 1 + (hold * (Math.max(0.3, to + thin * own[i]) - r)) / Math.max(r, 0.2); x = mid + (x - mid) * f; z *= f
-      const o = 4 * (from + list[i]); for (let q = 0; q < 3; q++) { let v = 0; for (let h = 5 * i; h < 5 * i + 5 && part[h]; h++) { const m = carry[h] + 4 * q; v += part[h] * (M[m] * x + M[m + 1] * y + M[m + 2] * z + M[m + 3]) } placed[o + q] += keep * (v - placed[o + q]) }
+      const o = 4 * (from + (compact ? i : list[i]))
+      if (compact) placed[o + 3] = keep
+      for (let q = 0; q < 3; q++) { let v = 0; for (let h = 5 * i; h < 5 * i + 5 && part[h]; h++) { const m = carry[h] + 4 * q; v += part[h] * (M[m] * x + M[m + 1] * y + M[m + 2] * z + M[m + 3]) } placed[o + q] += keep * (v - placed[o + q]) }
     }
   }
   return out

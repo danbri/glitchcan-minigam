@@ -1,4 +1,4 @@
-// node scripts/holosuite-check.mjs <production build folder> <captures> [--skin]
+// node scripts/holosuite-check.mjs <production build folder> <captures> [--skin|--tissue]
 import { chromium } from 'playwright'
 import { existsSync, mkdirSync } from 'node:fs'
 import { resolve,sep } from 'node:path'
@@ -21,8 +21,25 @@ try{
   })
   page.on('console',m=>{ if(m.type()==='error'){console.error(m.text().slice(0,320));errors.push(m.text())} })
   page.on('pageerror',e=>{console.error(e.stack.slice(0,550));errors.push(e.message)})
-  const skin=process.argv.includes('--skin')
-  await page.goto('https://suite.test/holosuite.html'+(skin?'?layer=skin':''),{waitUntil:'domcontentloaded'})
+  const skin=process.argv.includes('--skin'), tissue=process.argv.includes('--tissue')
+  if(tissue) {
+    await page.setViewportSize({width:390,height:710})
+    await page.addInitScript(()=>{
+      const counts=window.tissueCounts={solves:0,lattice:0,copies:0}
+      const proto=GPUCommandEncoder.prototype
+      const begin=proto.beginComputePass, copy=proto.copyBufferToBuffer
+      proto.beginComputePass=function(desc) {
+        if(desc?.label==='Tissue')counts.solves++
+        if(desc?.label==='Tissue · lattice')counts.lattice++
+        return begin.call(this,desc)
+      }
+      proto.copyBufferToBuffer=function(...args) {
+        if(args[0]?.label==='Tissue · state')counts.copies++
+        return copy.apply(this,args)
+      }
+    })
+  }
+  await page.goto('https://suite.test/holosuite.html'+(skin?'?layer=skin':tissue?'?layer=muscles':''),{waitUntil:'domcontentloaded'})
   const shot=async n=>{await page.screenshot({path:out+'/'+n+'.png'});console.log(n)}
   const click=async (id,v)=>page.click('[data-action="'+id+'"]'+(v?'[data-val="'+v+'"]':''))
   const tick=()=>page.locator('#tick').textContent().then(parseFloat)
@@ -40,8 +57,34 @@ try{
   }
   await page.waitForFunction(()=>document.querySelector('#loading').hidden || document.querySelector('#live').textContent==='Offline')
   assert.deepEqual(errors,[])
-  if(skin)await checkSkin()
+  if(tissue)await checkTissue()
+  else if(skin)await checkSkin()
   else await checkStudio()
+
+  async function checkTissue(){
+    const counts=()=>page.evaluate(()=>window.tissueCounts)
+    console.log('Muscles loaded',await counts())
+    for(let i=0;i<10;i++){
+      await step()
+      assert.deepEqual(errors,[])
+      console.log('Muscles tick',await tick(),await counts())
+    }
+    const live=await counts()
+    assert.ok(live.solves>60 && live.lattice>=30)
+    assert.equal(live.copies,0)
+    await click('tab','Anatomy')
+    await click('layer','Organs')
+    await page.waitForFunction(()=>document.querySelector('#stage').dataset.layer==='Organs')
+    const frozen=await counts()
+    assert.equal(frozen.solves,live.solves)
+    assert.ok(frozen.lattice>live.lattice)
+    await step()
+    const resumed=await counts()
+    assert.equal(resumed.solves,live.solves+1)
+    assert.equal(resumed.copies,0)
+    assert.deepEqual(errors,[])
+    console.log('Organs resumed',resumed)
+  }
 
   async function checkSkin(){
     const rendered=async (layer,exploded=false)=>{

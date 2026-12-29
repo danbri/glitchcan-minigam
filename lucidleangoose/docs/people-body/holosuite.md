@@ -37,7 +37,10 @@ node --test --test-isolation=none tests/{holosuite,ana-places,ana-speed,person-l
 node scripts/holosuite-props.mjs
 node scripts/holosuite-check.mjs /tmp/holosuite /tmp/holosuite-captures
 node scripts/holosuite-check.mjs /tmp/holosuite /tmp/holosuite-captures --skin
+node scripts/holosuite-check.mjs /tmp/holosuite /tmp/holosuite-captures --tissue
 ```
+
+The `--tissue` check opens [Muscles](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?layer=muscles), advances ten frames, switches to Organs while paused and checks WebGPU commands for tissue readbacks.
 
 The browser check uses Playwright Chromium with SwiftShader. Set CHROMIUM to override /usr/bin/chromium. The preview uses holosuite.html as index.html and its relative assets under ana-preview/holosuite/. Keep the main app and existing preview routes independent.
 

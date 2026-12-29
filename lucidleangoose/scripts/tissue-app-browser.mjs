@@ -1,4 +1,4 @@
-// The tissue volume in the built app: the muscles are shown, she moves and takes a push; the solver runs in shaders, its shape comes back, and no cell turns over. Software WebGPU.
+// The tissue volume in the built app: the muscles are shown, she moves and takes a push; the solver runs in shaders, it places the lattice directly, and no cell turns over. Software WebGPU.
 //   node scripts/tissue-app-browser.mjs <app folder> <out folder>    TASK=push
 import { existsSync, mkdirSync } from 'node:fs'
 import { resolve, sep } from 'node:path'
@@ -20,7 +20,7 @@ try {
       for (let i = 0; i < 20 && !run.stats; i++) await go(1); await go(3); rows.push({ name: 'standing', ...run.stats, ...(await run.check()) }); ana.shove?.(30); await go(8); rows.push({ name: 'after a push', ...run.stats, ...(await run.check()) }); return { rows, took }
     })
     if (r.none) say(false, 'the muscles did not load', r.none.join(' '))
-    for (const q of r.rows ?? []) say(!q.error && q.turned === 0 && q.volume > 0.95 && q.volume < 1.05 && q.off < 0.02 && (q.name === 'standing' || q.trust > 0.5), q.name, `volume ${q.volume?.toFixed(3)}, smallest cell ${q.least?.toFixed(3)}, turned ${q.turned}, held nodes off ${(1000 * q.off).toFixed(1)} mm, trust ${q.trust?.toFixed(2)}, read back in ${q.ms?.toFixed(0)} ms ${q.error ?? ''}`)
+    for (const q of r.rows ?? []) say(!q.error && q.turned === 0 && q.volume > 0.95 && q.volume < 1.05 && q.off < 0.02 && (q.name === 'standing' || q.frames > r.rows[0].frames), q.name, `volume ${q.volume?.toFixed(3)}, smallest cell ${q.least?.toFixed(3)}, turned ${q.turned}, held nodes off ${(1000 * q.off).toFixed(1)} mm, GPU frames ${q.frames} ${q.error ?? ''}`)
     console.log('     ms for each picture', r.took?.join(' '))
     await page.screenshot({ path: `${out}/muscles.png` })
     await page.close()

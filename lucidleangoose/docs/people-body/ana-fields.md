@@ -1,6 +1,6 @@
 # Ana's anatomical fields
 
-29 December 2026 · Work in progress on `wip/ana-anatomical-paths`. Training remains stopped. [Shared design rule](../one-platform.md#anas-geometry).
+29 December 2026 · Current implementation on `master`. Training remains stopped. [Shared design rule](../one-platform.md#anas-geometry).
 
 ## Source and consumers
 
@@ -63,7 +63,17 @@ At setup and after a design change the worker assembles passive stiffness and sp
 
 For the inner volume, 30% recruitment versus passive tissue produced 5.35 mm RMS difference in the reference deep bend. In the same local frame with contact disabled the GPU maximum errors were 0.01 and 0.02 mm. When the passive body was translated by 5 m the RMS error narrowly exceeded 0.1 mm. This translation sensitivity remains open. With contact enabled the existing comparison across two translated, equally recruited bodies reached 16.98 mm maximum discrepancy at individual nodes.
 
-Bone transformations still arrive through a CPU presentation palette, the internal tissue carrier reads shifts back, and the soft solvers still do not return forces to the articulated model. The physical mass of the tissue is already included in the links. Before adding reaction impulses, split the mass budget and verify linear and angular momentum.
+### From the tissue volume to the muscle and organ fields
+
+The live solver now feeds its displacement buffer directly into `src/engine/characters/tissue-lattice.js`. The CPU finds a tetrahedron for each corner once, using the limb-aware rest binding. WebGPU transforms the nodes, interpolates the current deformation, rotates the offset of points outside the volume, blends in the shoulder correction and adds breathing. The muscle field still goes through the existing skin join and inverted-cell checks. Organs use their own bindings on that same volume.
+
+The internal solver warms from the current pose over eight moving updates. It uses the bone transforms alone for the binding until ready. Pausing and changing views at the same tick preserves the state. Moving with the internal view hidden invalidates that state so reopening cannot apply old offsets to a new pose. A non-finite displacement or component of at least 40 cm suppresses the entire displacement field for that actor until the data is valid again.
+
+In the installed model this removes a 79,440-byte readback per internal solve. When both fields are placed, the former 490,496-byte corner upload becomes 38,416 bytes of transforms, control data and sparse shoulder corrections. These figures cover the lattice stage only. They exclude other passes and the additional persistent bindings. No hardware speedup has been measured.
+
+In Chromium SwiftShader, `scripts/tissue-gpu-check.mjs` exercised two actors with different activations and presentation scales. Across 24,172 bilateral muscle corners per actor the maximum error against CPU binding of the same GPU displacements was 0.477 µm. The check includes breathing, back glide, cold start, an invalid displacement and the next valid frame. This tests transfer accuracy separately from the solver discrepancies above.
+
+Bone transformations and sparse latissimus corrections still come from the CPU. The surface and internal solvers are distinct and neither returns forces to the articulated model. The physical mass of the tissue is already included in the links. Before adding reaction impulses, split the mass budget and verify linear and angular momentum.
 
 ```sh
 node --test --test-isolation=none tests/tissue-drive.test.js tests/tissue.test.js tests/soft-body.test.js

@@ -43,8 +43,8 @@ export function tissueSetup(file, matrices, tissue = TISSUE) {
   return { tables, index, values: { slack: tissue.passive, press: tissue.press, beat: [2 * Math.PI * tissue.wobble.hz, tissue.wobble.decay / 2, tissue.wobble.most] } }
 }
 /** solver: makes the solver from tables and values; tissueReference, or that of tissue-gpu.js. */
-export function createTissue({ file, matrices, tissue = TISSUE, solver = tissueReference }) {
-  const { a, volume } = file, n = a.node.length / 3, { tables, index, values } = tissueSetup(file, matrices, tissue), x = solver(tables, values), none = new Float32Array(tables.muscles)
+export function createTissue({ file, matrices, tissue = TISSUE, solver = tissueReference, setup = tissueSetup(file, matrices, tissue) }) {
+  const { a, volume } = file, n = a.node.length / 3, { tables, index, values } = setup, x = solver(tables, values), none = new Float32Array(tables.muscles)
   // Middle of the places that each bone holds, for start().
   const middle = new Float32Array(4 * matrices); for (let i = 0; i < n; i++) if (a.hold[i] < 65534) { const o = 4 * index[a.hold[i]]; for (let k = 0; k < 3; k++) middle[o + k] += a.node[3 * i + k]; middle[o + 3]++ }
   const unit = (palette, to) => { const k = 1 / Math.hypot(palette[0], palette[4], palette[8]); for (let i = 0; i < to.length; i++) to[i] = palette[i] * k; return to }

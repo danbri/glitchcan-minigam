@@ -7,19 +7,83 @@ import { build } from 'vite'
 import { chromium } from 'playwright'
 const root = fileURLToPath(new URL('..', import.meta.url)), browser = await chromium.launch({ executablePath: ['/opt/pw-browsers/chromium', '/usr/bin/chromium'].find((f) => existsSync(f)), args: ['--no-sandbox', '--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan'] })
 let bad = 0
-const parts = ['src/engine/characters/skin-shell', 'src/engine/characters/tissue', 'src/engine/characters/tissue-solve', 'src/engine/characters/tissue-gpu', 'src/engine/characters/surroundings', 'src/engine/characters/layer-rig', 'scripts/layers/body-poses'], ID = 'virtual:tissue-check'
+const parts = ['src/engine/characters/skin-shell', 'src/engine/characters/tissue', 'src/engine/characters/tissue-solve', 'src/engine/characters/tissue-gpu', 'src/engine/characters/tissue-lattice', 'src/engine/characters/tissue-bind', 'src/engine/characters/broad-back', 'src/engine/characters/breathing', 'src/engine/characters/surroundings', 'src/engine/characters/layer-rig', 'scripts/layers/body-poses'], ID = 'virtual:tissue-check'
 const made = await build({ root, configFile: false, publicDir: false, logLevel: 'error', plugins: [{ name: 'parts', enforce: 'pre', resolveId: (id) => (id === ID ? id : id === 'node:fs' ? '\0fs' : null), load: (id) => (id === '\0fs' ? 'export const readFileSync = null' : id === ID ? parts.map((p) => `export * from '${root}${p}.${p.startsWith('scripts') ? 'mjs' : 'js'}'`).join('\n') : null) }], build: { write: false, minify: false, target: 'esnext', modulePreload: false, assetsInlineLimit: 0, rollupOptions: { input: ID, preserveEntrySignatures: 'strict', output: { format: 'es' } } } })
 const chunks = new Map(made.output.map((o) => ['/' + o.fileName, o])), entry = [...chunks].find(([, o]) => o.isEntry)[0]
 try {
   const page = await browser.newPage(); page.setDefaultTimeout(100000); page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/ERR_|Failed to load|powerPreference/.test(m.text()) && (console.log('FAIL', m.text().slice(0, 500)), bad++))
   await page.route('**/*', (r) => { const n = decodeURIComponent(new URL(r.request().url()).pathname), p = resolve(root, n.slice(1)), c = chunks.get(n); return c?.code ? r.fulfill({ contentType: 'text/javascript', body: c.code }) : n === '/' ? r.fulfill({ contentType: 'text/html', body: '<!doctype html>' }) : p.startsWith(resolve(root) + sep) && existsSync(p) ? r.fulfill({ path: p }) : r.abort() }); await page.goto('https://soft.test/')
   const r = await page.evaluate(async (entry) => {
-    const { readHeadSdf, tissueSetup, tissueReference, createTissueGpu, createSurroundings, POSES, poser, restOf, COUNT } = await import(entry), get = async (f) => (await fetch(f)).arrayBuffer(), joints = await (await fetch('/scripts/layers/ana-poses.json')).json()
+    const { readHeadSdf, tissueSetup, tissueReference, createTissueGpu, createTissueLattice, tissueCarrier, ownCorners, broadBack, wallWays, breathField, breathe, createSurroundings, POSES, poser, restOf, COUNT } = await import(entry), get = async (f) => (await fetch(f)).arrayBuffer(), joints = await (await fetch('/scripts/layers/ana-poses.json')).json()
     const file = await readHeadSdf(await get('/public/characters/ana-tissue.bin')), pose = poser((await readHeadSdf(await get('/public/characters/ana-body-bones.bin'))).rest, joints.rest ?? joints), adapter = await navigator.gpu.requestAdapter(), device = await adapter.requestDevice(), errors = []; device.onuncapturederror = (e) => errors.push(e.error.message)
     const { tables, values } = tissueSetup(file, COUNT), N = tables.N, rows = [], say = (name, ok, text) => rows.push({ name, ok, text }), mm = (v) => (1000 * v).toFixed(2) + ' mm'
     const two = (a, b) => { const o = new Float32Array(24 * COUNT); o.set(a); o.set(b, 12 * COUNT); return o }, beside = (M, x) => { const o = Float32Array.from(M); for (let i = 0; i < COUNT; i++) o[12 * i + 3] += x; return o }, ease = (u) => { u = Math.min(1, u); return u * u * (3 - 2 * u) }
     const three = (lane, p = 0) => Float32Array.from({ length: 3 * N }, (_, i) => lane[4 * (N * p + Math.floor(i / 3)) + (i % 3)]), far = (a, b, x = 0) => { let m = 0, s = 0; for (let i = 0; i < 3 * N; i += 3) { const d = Math.hypot(a[i] - b[i] - x, a[i + 1] - b[i + 1], a[i + 2] - b[i + 2]); m = Math.max(m, d); s += d * d } return [Math.sqrt(s / N), m] }
     const both = await createTissueGpu(device, tables, values, { people: 2 }), gpu = both, free = await createTissueGpu(device, tables, { ...values, press: 0 }, { people: 2 }), work = new Float32Array(tables.muscles).fill(0.3); gpu.work.set(work); free.work.set(work)
+    async function checkLattice(solver,M) {
+      const {a,muscles,own}=ownCorners(await readHeadSdf(await get('/public/characters/ana-body-muscles.bin')))
+      const field=breathField((await readHeadSdf(await get('/public/characters/ana-body-bones.bin'))).rest)
+      const [lean,low,high]=muscles.lean??[0,0,1], count=a.corner.length/3
+      const sides=[1,-1].map(sign=>{
+        const rest=a.corner.slice(),bones=new Uint8Array(4*count)
+        for(let i=0;i<count;i++){
+          rest[3*i+2]=sign*rest[3*i+2]+lean*Math.min(1,Math.max(0,(rest[3*i+1]-low)/(high-low)))
+          for(let k=0;k<4;k++)bones[4*i+k]=a.bone[8*i+(sign<0?4:0)+k]
+        }
+        const back=broadBack({own,cell:a.cell,rest,bones,shares:a.share,side:sign})
+        return {rest,bones,shares:a.share,back,air:wallWays(field,rest,bones,a.share)}
+      })
+      const ref=tissueCarrier(file)
+      const ties=sides.map(({rest,bones,shares})=>ref.bind(rest,bones,shares))
+      const U=GPUBufferUsage,size=2*count*16
+      const out=device.createBuffer({size,usage:U.STORAGE|U.COPY_DST|U.COPY_SRC})
+      const read=device.createBuffer({size,usage:U.COPY_DST|U.MAP_READ})
+      const {TELL}=await solver.read('TELL')
+      for(const actor of [0,1]){
+        const lattice=await createTissueLattice(device,file,tables,solver,actor)
+        const place=lattice.bind(sides,out)
+        const P=Float32Array.from(M,v=>v*(actor ? .93 : 1.06))
+        for(const mode of ['cold','active','invalid','restored']){
+          const ready=mode!=='cold', invalid=mode==='invalid'
+          const offset=solver.shift.offset+actor*16*N
+          if(invalid)device.queue.writeBuffer(solver.state,offset,new Float32Array([.45]))
+          if(mode==='restored')device.queue.writeBuffer(solver.state,offset,TELL.subarray(actor*4*N,actor*4*N+1))
+          ref.take(ready&&!invalid?three(TELL,actor):null)
+          ref.follow(P)
+          const expected=new Float32Array(8*count), amount=mode==='cold'?0:.82
+          for(const [side,{rest,bones,shares}] of sides.entries()){
+            for(let i=0;i<count;i++){
+              const o=4*(i+side*count)
+              for(let k=0;k<4;k++){
+                const b=12*bones[4*i+k],w=shares[4*i+k]/255
+                if(w)for(let j=0;j<3;j++){
+                  const h=b+4*j
+                  expected[o+j]+=w*(P[h]*rest[i*3]+P[h+1]*rest[i*3+1]+P[h+2]*rest[i*3+2]+P[h+3])
+                }
+              }
+            }
+            ref.move(ties[side],expected,side*count)
+            const {back,air}=sides[side]
+            back.move(P,expected,side*count)
+            breathe(air,amount,P,air.bones,shares,expected,side*count)
+          }
+          lattice.update(P,ready)
+          place(P,amount)
+          const cmd=device.createCommandEncoder()
+          cmd.copyBufferToBuffer(out,0,read,0,size)
+          device.queue.submit([cmd.finish()])
+          await read.mapAsync(GPUMapMode.READ)
+          const actual=new Float32Array(read.getMappedRange())
+          let peak=0
+          for(let i=0;i<expected.length;i+=4)for(let j=0;j<3;j++)
+            peak=Math.max(peak,Math.abs(actual[i+j]-expected[i+j]))
+          read.unmap()
+          say('actor '+actor+' '+mode+' · '+2*count+' muscle corners',peak<.000003,(peak*1e6).toFixed(3)+' µm maximum error')
+        }
+        lattice.destroy()
+      }
+      out.destroy();read.destroy()
+    }
     // Feed the second body a different, entirely passive path vector.
     // Keep both CPU work arrays active so a stale upload cannot pass this check.
     const signals = device.createBuffer({size:2*work.byteLength,usage:GPUBufferUsage.COPY_SRC|GPUBufferUsage.COPY_DST})
@@ -43,6 +107,7 @@ try {
         gpu.step(1 / 60, two(M, beside(M, separation)), 2, independent ? signals : null)
       }
       if (independent) {
+        await checkLattice(gpu,pose(POSES[name],1))
         const a = far(second.show, cpu.show)
         say('distinct work produces distinct reference deformation', a[0] > .0002, mm(a[0]))
       }

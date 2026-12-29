@@ -98,16 +98,22 @@ export async function muscleBodies({ device, asset, light, data, breath = null, 
   const sides = single ? [1] : [1, -1], bonesOf = (s) => Uint8Array.from({ length: 4 * corners }, (_, i) => data.a.bone[8 * (i >> 2) + (s < 0 ? 4 : 0) + (i & 3)])
   const air = breath && sides.map((s) => { const bones = bonesOf(s); return single ? { bones, bend: organBend(breath, data.muscles, data.a), ways: organWays(breath, data.muscles, data.a) } : wallWays(breath, restOf(s), bones, data.a.share) })
   const back = single ? [] : sides.map((side) => broadBack({ own: data.own, cell, rest: restOf(side), bones: bonesOf(side), shares: data.a.share, side }))
-  let painted = null, bound = null, join = null, mend = null; const shown = new Set(groups.map((g) => g.name))
+  let painted = null, project = null, join = null, mend = null; const shown = new Set(groups.map((g) => g.name))
   const draw = (pass, on) => { pass.setBindGroup(1, nothing); pass.setBindGroup(2, group); for (const g of groups) if (g.count && shown.has(g.name) && on[id.get(g)] > 0) { pass.draw(36, g.count, 0, g.first); if (!single) pass.draw(36, g.count, 0, g.first + count) } }
   return {
     get painted() { return !!painted }, groups, shapes, bricks: count, corners, bytes: 5 * atlas.data.length + cell.byteLength, places: placed,
     /** Which groups are drawn: names, or null for all. */
     show(names) { shown.clear(); for (const g of groups) if (!names || names.includes(g.name)) shown.add(g.name) },
-    /** M: 12 numbers for each matrix (layer-rig.js). carrier: tissueCarrier() that has followed M; without it the muscles follow the bones and keep their volume by width. amount: breaths above the end of a quiet breath out. */
-    update(M, carrier = null, amount = 0) {
-      shapes.place(M, placed, !carrier)
-      if (carrier) { bound ??= sides.map((s) => carrier.bind(restOf(s), bonesOf(s), data.a.share)); bound.forEach((b, s) => carrier.move(b, placed, s * corners)) }
+    /** M: 12 numbers for each matrix (layer-rig.js). lattice: live solver binding; without it the muscles follow the bones and keep their volume by width. amount: breaths above the end of a quiet breath out. */
+    update(M, lattice = null, amount = 0) {
+      if (lattice) {
+        project ??= lattice.bind(sides.map((s,i)=>({
+          rest:restOf(s), bones:bonesOf(s), shares:data.a.share, air:air?.[i], back:back[i],
+        })), places)
+        project(M, amount)
+        return
+      }
+      shapes.place(M, placed)
       back.forEach((b, s) => b.move(M, placed, s * corners))
       air?.forEach((a, s) => breathe(a, amount, M, a.bones, data.a.share, placed, s * corners))
       device.queue.writeBuffer(places, 0, placed)
