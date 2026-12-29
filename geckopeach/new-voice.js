@@ -11,6 +11,7 @@
 // Then the same tube and folds make the sound. The picture never becomes sound: it only tells the mouth what to do.
 //
 // The three networks learned from the speech of Kokoro-82M (Apache-2.0), voice am_michael. No part of Kokoro is here.
+// The network of the mouth began as that of today, which learned from CMU ARCTIC; so did the table of the releases of P, T, K, B, D and G.
 // Record: research/text-20261229/README.md. Test: tools/new-voice-check.mjs. Data: tools/make-new-voice-data.py.
 import {
   Geckospeach, Speaker, Tracks, Timer, Sentence, MouthNetwork, VOWELS, VOICED,

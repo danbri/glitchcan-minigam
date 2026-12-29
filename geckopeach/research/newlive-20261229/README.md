@@ -11,7 +11,7 @@
 ## What it is
 
 Text -> times and pitch (network g144) -> picture of the sound (network T, 40 bands each 10 ms) -> 29 controls (network hear2) -> the same
-physical engine as today. Teacher: Kokoro-82M, voice am_michael, Apache 2.0. The study of the networks: `../text-20261229/README.md`.
+physical engine as today. Teacher: Kokoro-82M, voice am_michael, Apache 2.0. The network hear2 began as that of man 3 (`ci/sound/HEAR.md`), which learned from CMU ARCTIC; the table of the releases is from the same four readers. The study of the networks: `../text-20261229/README.md`.
 
 | file | what | bytes | gzip |
 |---|---|---|---|
@@ -73,7 +73,7 @@ delay of the sound card. `tools/new-voice-page-check.mjs [folder] [slow]`. All M
 - Chromium slows only the page thread, not the audio thread. A device that is really 4 times slower needs 0.7 s of its audio thread for 1 s of sound, as today (I).
 - **The live samples are those of Node:** 15 s of text recorded from the page: difference 221 dB or more under the sound, no stop (M, `scripts/live.mjs`).
 - With other heavy programs on the machine (load 9 to 14 on 4 cores) the first versions had a short stop at the start in some runs. Then the reserve at the start became 0.3 s (before 0.14 s), more on a slow
-  page, and the networks faster. At such a load the last version is not tested again.
+  page, and the networks faster. The last version at load 8 to 11: 0 stops in 4 of 4 runs of 15 s (M, see the check below).
 - When a page is too slow, the voice fades out in 10 ms, waits for 0.5 s of new steps, and each time two times longer. 8 times slower: 4 stops in 15 s with an earlier, slower version (M): that is too slow for this voice. Today's voice stops
   with a hard edge.
 - Not done, possible: a second thread for the networks; WebAssembly with SIMD (the rule is JavaScript and shaders).
@@ -134,3 +134,16 @@ page: it measures a radio button (24 px) without its label (48 px), and it expec
 - Not tested: a person who listens, iPhone, Safari, Firefox (only Chromium is on this machine), a screen reader, a real slow telephone.
 - The repairs of the folds (`repair: 1` or `2`) run with the new voice and stay finite (M), but their numbers are those of man 3. Not judged.
 - One voice only, one pitch melody for a text. `new-voice.js` needs a new `?v=` in all places after a change (see the skill).
+
+## Check by a second session (2026-12-29, branch at 2dcc2dc1a; all M, if there is no other mark)
+
+- **Man 3:** own program, 12 other texts x 6 settings (speed, pitch, 24, 44.1 and 48 kHz, repair 1 and 2, piece size) against the files of `master`: 72 of 72 equal (sha256).
+- **Python:** 10 other sentences: same sounds, times 0.05 ms, folds 0.07 ms, picture -36.0 dB, controls 0.0145; Chromium against Node -191 dB; long-term level of the bands against the sound of Python 0.2 to 0.7 dB.
+- **First sound:** next presses 57 to 77 ms, at once after a new text 163 to 247 ms. **The first press took 234 to 313 ms here, not 172** (load 2 to 4).
+- **Page under `/glitchcan-minigam/`:** 320, 390 and 1280 px, no missing file, no request to another server. Only the keyboard; 25 presses in one moment; 80 quick mixed presses of Say and Stop; 20 quick changes of the voice; Stop
+  while the files load; a missing file that comes back; audio context stopped from outside; page frozen for 7 s; a tab that is really hidden (Chromium with a window): no fault. Memory after 40 texts: +1 MB.
+- **21 odd texts** (Chinese, Arabic, zero-width characters, HTML, 1,000 letters a, 400 figures, `__proto__`): a message or finite sound. 40,000 words: first sound after 82 ms. 300 words without a stop: the page stands still for 0.7 s
+  when it makes the start of the text. The voice of today stands still for 3.7 s with 4,000 words.
+- **Loudness, new against today:** +0.3 dB at 1.00; +1.9 dB at pitch 0.8.
+- **Repaired:** the page and the data named only Kokoro. The mouth network began as that of man 3, so CMU ARCTIC is now named too, and CMUdict.
+- Not tested: ears, iPhone, Safari, Firefox, screen reader.

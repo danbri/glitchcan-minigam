@@ -2470,4 +2470,6 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - **Pitch: the networks must not see a shifted pitch.** They learned one man at one pitch; at 0.7 the voice lost 5.6 dB. Now only the folds change.
 - **Compare the loudness before a listening test:** the new networks were 5.1 dB louder than man 3 with the same output gain (`LOUDNESS` in `new-voice.js`).
 - **Rules of a teacher path must be copied exactly:** the dips of the pitch in consonants belong to man 3; with them the picture differed at once. The comparison of each input column with Python found it in one run.
+- **Credits go back to the first network:** hear2 began as man 3, so the page must name CMU ARCTIC and not only Kokoro.
+- A tab is hidden in Chromium only with a window (`xvfb-run`, another tab activated by the debugging port); the headless shell always says "visible".
 - A test of the first sound must have its listener in place before the press. The first version loaded it after the press, and on a slow page it measured itself.
