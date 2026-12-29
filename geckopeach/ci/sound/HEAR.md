@@ -48,7 +48,7 @@ Nobody may change a limit after the first number of a long run.
 - `training_spectral` beside `heldout_spectral`, both without dropout; for each person in `persons` of `result.json`. The 20 training sentences are the same in all runs. `heldout_minus_training_ten_first` is the difference at step 0; only a change against it can show learning by heart.
 - `crops_not_finite`: crops that the test left out. A missing value gives an empty field and the mark "value missing", never 0.
 - man3 is not measured: he would hear the picture of another man.
-- `heard/`: eight sentences of set V as `recording-`, `today-` and `hear-<id>.flac`, 16 kHz, one loudness, same times, pitch and noise; `clips.json` has the texts. b0126, b0143, b0146 and b0147 also have a full copy of the engine from 24 December. The sentences were chosen before any sound was made. They are not on the progress page, because that page plays other texts.
+- `heard/`: eight sentences of set V as `recording-`, `today-` and `hear-<id>.flac`, 16 kHz, one loudness, same times, pitch and noise; `clips.json` has the texts. b0126, b0143, b0146 and b0147 also have `copy-<id>.flac`, the full copy by the engine from 24 December (`copy/`). The sentences were chosen before any sound was made. They are not on the progress page, because that page plays other texts.
 - `net/hear.npz`: the weights, float32, on the results branch, so they do not expire.
 
 ## 5. Checks
