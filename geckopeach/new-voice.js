@@ -124,7 +124,6 @@ const reserveOf = (work) => clip(Math.ceil(10 * (work / 40 - 3)), 20, 200)
 const LOUDNESS = 0.62 // as loud as today's voice
 const LATE = 0.011 // s: the filter of the microphone and the limiter
 const BREATH = ['asp', 'hf', 'n0', 'n1', 'n2', 'n3', 'n4']
-const NOISES = [...BREATH, 'fr', 'fout']
 const SEEN = ['lipAp', 'lipLen', 'tipDeg', 'bodyDeg', 'velum']
 
 // Other persons with the same networks: they get another body, in six numbers against the present voice (all 1, soft 0).
@@ -137,8 +136,9 @@ const SEEN = ['lipAp', 'lipLen', 'tipDeg', 'bodyDeg', 'velum']
 //   That file can also have own networks for the picture and the mouth, with the tube and the pulses that they learned:
 //   research/woman-picture-20261229/README.md
 //   back: how near the body of the tongue comes to the soft palate and the throat in the vowels BACK, against that man.
-//   hiss: { S: 3, SH: -4 }: these sounds stronger or weaker, dB. The networks make S beside the tube but SH in it, so another
-//   tube changes how loud they are against the vowels: research/woman-repair-20261229/README.md
+//   hiss: { S: [3, -4] }: the noise of single sounds, dB more or less: beside the tube, and through it. The networks make S
+//   beside the tube, but SH, CH, ZH and JH mostly as breath through it. So another tube changes SH and not S:
+//   research/woman-repair-20261229/README.md
 //   colour: [Hz, dB] of peaks and dips that stay the same in all sounds.
 export const PEOPLE = {
   present: {},
@@ -315,16 +315,18 @@ class LongTracks extends Tracks {
     if (hiss) this.setHiss(rows, count, hiss)
     if (back !== 1) this.moveBack(rows, count, back)
   }
-  // All noise of a sound, dB more or less, in 20 ms round its start and its end.
+  // The noise of single sounds, dB more or less: [beside the tube, through the tube], in 20 ms round their start and their end.
   setHiss(rows, count, hiss) {
     const from = (this.done - count) * STEP
-    const noises = NOISES.map((name) => this.names.indexOf(name) * count)
+    const row = (name) => this.names.indexOf(name) * count
     for (const { p, t0, t1 } of this.score.segments) {
       if (!hiss[p] || t1 + 0.01 < from || t0 - 0.01 > from + count * STEP) continue
+      const [beside, through] = hiss[p]
+      const changes = [[row('fout'), beside], ...[...BREATH, 'fr'].map((name) => [row(name), through])]
       for (let i = 0; i < count; i++) {
         const t = from + i * STEP
         const part = clip(Math.min(t - t0, t1 - t) / 0.02 + 0.5, 0, 1)
-        for (const row of noises) rows[row + i] += (part * hiss[p]) / 8.686
+        for (const [at, dB] of changes) rows[at + i] += (part * dB) / 8.686
       }
     }
   }
