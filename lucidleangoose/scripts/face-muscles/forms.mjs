@@ -4,7 +4,7 @@
 // chapters on face, scalp and infratemporal region. No mesh of an atlas was copied. The bake (bake.mjs) puts each point between bone and skin.
 //   lines: across the muscle. over: depth of the middle under the skin, mm, or 'bone': on the bone. rise: share of the length after which it has left the bone. fall: share before the end where it goes back.
 //   half: greatest half thickness, mm. grow: how much thicker with full activation. ends: [mm of pale tendon at the origin, at the insertion]. jaw: 'end': the origin is on the skull and the
-//   insertion on the jaw bone. sink: how much deeper at the insertion, mm. ragged: how far the strands end apart, share of the length. ray: [x, y, z] the way in to the bone in place of the skin normal; off: mm from the bone.
+//   insertion on the jaw bone. sink: how much deeper at the insertion, mm. ragged: how far the strands end apart, share of the length. ray: [x, y, z] the way in to the bone in place of the skin normal; off: mm from the bone. reach: m, how far a point goes to the bone at most in the second half of its way (the tendon of the temporalis hangs free inside the cheek bone).
 export const FORMS = {
   frontalisInner: { lines: [[[0.95, 10.9], [0.55, 8.4], [0.4, 5.3]], [[1.9, 11.1], [1.55, 8.4], [1.4, 5.3]], [[2.9, 11.0], [2.75, 8.3], [2.5, 5.4]]], over: 2.6, rise: 0.02, half: 0.9, grow: 0.5, ends: [12, 0] },
   frontalisOuter: { lines: [[[3.0, 11.0], [2.85, 8.3], [2.6, 5.4]], [[4.3, 10.4], [4.15, 8.0], [3.8, 5.4]], [[5.5, 9.3, 5.8], [5.45, 7.4, 7.0], [5.05, 5.1, 8.5]]], over: 2.6, rise: 0.02, half: 0.9, grow: 0.5, ends: [12, 0] },

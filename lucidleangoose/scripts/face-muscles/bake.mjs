@@ -53,7 +53,7 @@ function sheet(id, form, s) {
     const S = (g.S = skin.nearest(q, 0.045, (t) => keep(t, u))); if (!S) throw Error(id + ': no skin near ' + q)
     if (form.ray) { // on the bone, from the side
       const w = unit(XYZ.map((k) => (k === 2 ? form.ray[0] * (s ? 1 : -1) : k === 1 ? form.ray[1] : form.ray[2]))); let z = 0, d; const from = q.map((x, k) => x - w[k] * 0.004); while (z < 0.022 && (d = hard(from.map((x, k) => x + w[k] * z)).d) > 0.0001) z += max(0.0002, d * 0.8)
-      g.n = w.map((x) => -x); g.bone = from.map((x, k) => x + w[k] * min(z, form.reach ?? 0.018)); g.hit = z < 0.022
+      g.n = w.map((x) => -x); g.bone = from.map((x, k) => x + w[k] * min(z, form.reach ? 0.018 + (form.reach - 0.018) * soft(0.45, 0.65, u) : 0.018)); g.hit = z < 0.022
     } else g.n = S.n
     G.push(g)
   }
