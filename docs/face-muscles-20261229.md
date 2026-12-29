@@ -64,3 +64,14 @@ Length along the fibres, mm, and activation:
 | ring of the mouth, inner | 54.9 (3 %) | M 50.6 (100 %) |
 | masseter | 69.3 | wide open 77.5 (gets longer, at rest) |
 | temporalis | 98.6 | wide open 110.5 (gets longer, at rest) |
+
+## Time for each picture (measured in this container, software WebGPU, other programs running; it says nothing about a phone)
+`node scripts/ana-face-muscles-live.mjs <site> <pictures> --times`, 780 x 1688 at half scale, 10 pictures each, in turns, median: page 7.2 ms with and 6.5 ms without the bodies of the face; until the software GPU has drawn it
+5190 ms with and 5153 ms without (+0.7 %). The activations alone: 0.003 ms. An earlier run at 0.67 scale: 17085 ms and 16794 ms (+1.7 %).
+With the layer hidden the file (290 kB) is not loaded, no buffer is made and nothing is drawn (`ana-snapshot-check.mjs`).
+
+## Not good yet
+- The broad neck muscle ends in points under the jaw. In the side view they stand off the neck.
+- A thin white line shows between the eyeball and the lower lid ring, and a line in the middle of the lips where the two halves meet.
+- No tongue: with the mouth wide open the back of the mouth is empty.
+- The posterior belly of the digastric and the ear muscles are absent.
