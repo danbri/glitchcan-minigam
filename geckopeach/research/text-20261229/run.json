@@ -1,17 +1,7 @@
 {
  "pics": [],
- "test": [
-  {
-   "arm": "t",
-   "minutes": 42,
-   "seed": 0,
-   "from": 52469176788
-  },
-  {
-   "arm": "tmove",
-   "minutes": 42,
-   "seed": 0,
-   "from": 52469176788
-  }
+ "test": [],
+ "keep": [
+  52467267684
  ]
 }
