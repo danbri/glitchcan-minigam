@@ -12,3 +12,7 @@ lto = true
 codegen-units = 1
 panic = "abort"
 [workspace]
+
+[features]
+paths = ["rummage/paths"]
+hands = ["rummage/hands"]

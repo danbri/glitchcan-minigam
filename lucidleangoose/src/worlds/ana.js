@@ -43,9 +43,10 @@ export async function anaWorld(canvas, host, q, route, world) {
   const keys = new URLSearchParams(q), task = TASKS.some(([k]) => k === keys.get('do')) ? keys.get('do') : 'push'
   // One more draw of half of the strands: not on a phone or a headset.
   const small = media('(pointer: coarse)') || SMALL_TIERS.includes(sharedGovernor().stats().tier)
-  const calm = media('(prefers-reduced-motion: reduce)'), site = placeOf(NEEDS[task] ?? keys.get('place')), scene = await site[2]()
+  const picnic = task === 'bin' && keys.get('story') === 'picnic'
+  const calm = media('(prefers-reduced-motion: reduce)'), site = placeOf(NEEDS[task] ?? keys.get('place') ?? (picnic ? 'orchard' : 'studio')), scene = await site[2]()
   reshape(startShapes()) // the body when the address has no design (shape=)
-  const ana = await createAna({ device, format, frame, asset, make }, { task, gpu: keys.get('solver') === 'gpu', light: scene.light, phone: media('(pointer: coarse)'), calm, hairShadow: !small })
+  const ana = await createAna({ device, format, frame, asset, make }, { task, picnic, boot: [1,2,3].includes(+keys.get('boot')) ? +keys.get('boot') : 0, course: keys.has('course') ? Number(keys.get('course')) >>> 0 : undefined, rollingGround: site[0] === 'studio', drill: keys.get('drill'), light: scene.light, phone: media('(pointer: coarse)'), calm, hairShadow: !small })
   const depthModule = device.createShaderModule({ label: 'Ana · one depth', code: resolveCode })
   const place = await scene.build({ device, asset }, ana)
   // The clothes: the address first, then the choice of the place, then what she wears at the start. They load while the place makes its pipelines.
@@ -61,13 +62,15 @@ export async function anaWorld(canvas, host, q, route, world) {
   if (place.stats) stats.place = stats.layer = place.stats // layer: player.js draws on while its picture is not ready
   route.views = Object.keys(parts)
   route.view = Object.hasOwn(parts, q.get('view')) ? q.get('view') : TASKS.find(([k]) => k === task)[2]
+  // The hand view reserves lateral space for both outstretched digits
+  // and centres the palms inside the unobstructed area above the controls.
   // The face view holds the whole head and all of the hair in any shape of picture: 0.29 m above her eyes and 0.24 m to each side.
-  route.far = (view, shape = canvas.width / canvas.height) => { return view === 'face' ? Math.max(0.29, 0.24 / shape) / LENS : view === 'trunk' ? 1.7 * Math.max(1, 0.62 / shape) : view === 'hands' ? 1.96 * Math.max(1, 0.54 / shape) : view === 'feet' ? 0.95 * Math.max(1, 0.68 / shape) : 3.5 * Math.max(1, 0.67 / shape) }
+  route.far = (view, shape = canvas.width / canvas.height) => { return view === 'face' ? Math.max(0.29, 0.24 / shape) / LENS : view === 'trunk' ? 1.7 * Math.max(1, 0.62 / shape) : view === 'hands' ? Math.max(0.42, 0.40 / shape) / LENS : view === 'feet' ? 0.95 * Math.max(1, 0.68 / shape) : 3.5 * Math.max(1, 0.67 / shape) }
   // The part of the screen that nothing covers (ana-controls.js measures it), as shares of the height: { top, bottom }. The whole body always fits in it; her face and hands only leave the middle for an open sheet.
   route.free = null; let fitted = null, close = false
   const HALF = { get body() { return ana.state.tall?.[0] ?? 0.96 }, trunk: 0.36, face: 0.18, hands: 0.36, feet: 0.16 }, LIFT = { get body() { return ana.state.tall?.[1] ?? 0.17 }, trunk: 0, face: 0.095, hands: 0, feet: 0 } // half the height that must be seen, and its middle over the pivot, m
   const fit = (part, free) => {
-    const r = route.far(part === 'body' ? 'whole' : part); if (close) return part === 'feet' ? { r: r * 0.8, y: 0 } : { r: r * 0.62, y: 0.065 }; if (!free || (part !== 'body' && free.bottom > 0.62)) return { r, y: 0 }
+    const r = route.far(part === 'body' ? 'whole' : part); if (close) return part === 'feet' ? { r: r * 0.8, y: 0 } : { r: r * 0.62, y: 0.065 }; if (!free || (part !== 'body' && part !== 'hands' && free.bottom > 0.62)) return { r, y: 0 }
     const far = Math.max(r, HALF[part] / (LENS * Math.max(0.15, free.bottom - free.top))); return { r: far, y: (free.top + free.bottom - 1) * far * LENS + LIFT[part] }
   }
   /** Other things cover the screen now: move the camera by the difference, so that the turn and the zoom of the person stay. */
@@ -78,7 +81,7 @@ export async function anaWorld(canvas, host, q, route, world) {
   route.pose = () => { const target = ana.pivot(parts[route.view]), { r, y } = fit(parts[route.view], route.free); fitted = route.free; target[1] += y; return { target, camera: around(route.view, target, r) } }
   /** A camera for a picture of a part in this shape; the view of the page stays. */
   route.frame = (view, shape) => { const target = ana.pivot(parts[view]); return { target, eye: around(view, target, route.far(view, shape)) } }
-  const around = (view, target, r) => { const [yaw, pitch] = ana.state.from?.[view] ?? place.from?.[view] ?? { face: [ana.heading - 0.16, -0.02], hands: [ana.heading + 0.12, 0.16], whole: [YAW, PITCH], above: [YAW, 0.8], trunk: [YAW, PITCH], feet: [ana.heading - 0.35, 0.72] }[view]; return [target[0] + r * Math.cos(pitch) * Math.cos(yaw), target[1] + r * Math.sin(pitch), target[2] - r * Math.cos(pitch) * Math.sin(yaw)] }
+  const around = (view, target, r) => { const [yaw, pitch] = ana.state.from?.[view] ?? place.from?.[view] ?? { face: [ana.heading - 0.16, -0.02], hands: [ana.heading, 0.38], whole: [YAW, PITCH], above: [YAW, 0.8], trunk: [YAW, PITCH], feet: [ana.heading - 0.35, 0.72] }[view]; return [target[0] + r * Math.cos(pitch) * Math.cos(yaw), target[1] + r * Math.sin(pitch), target[2] - r * Math.cos(pitch) * Math.sin(yaw)] }
   route.lensFor = () => LENS
   // The page adds the step of the pivot to its camera (atlas-controls.js).
   let was = ana.pivot(parts[route.view]), eye = route.pose().camera
@@ -93,7 +96,15 @@ export async function anaWorld(canvas, host, q, route, world) {
     if (!d.some(Boolean)) return
     was = was.map((v, i) => v + d[i]); route.onStep?.(d)
   }
-  world.animate((t, dt) => { if (still !== anatomy.clock.paused) { still = !still; ana.state.awake?.(!still) } dt = anatomy.clock.tick(dt); ana.advance(route.slow ? dt / 4 : dt); anatomy.frame(); follow(ana.pivot(route.part), dt) })
+  // Begin the trial after the skin and garments are bound to the tissue.
+  // Reduced motion still uses the same damped solver. Failed loads resolve to null.
+  route.slow = keys.get('slow') === '1'
+  let preparing = true
+  ana.layers.softly.then(soft => {
+    if (!soft && preparing) route.onFault?.('Soft tissue')
+    preparing = false
+  })
+  world.animate((t, dt) => { if (preparing) return; if (still !== anatomy.clock.paused) { still = !still; ana.state.awake?.(!still) } dt = anatomy.clock.tick(dt); ana.advance(route.slow ? dt / 4 : dt); anatomy.frame(); follow(ana.pivot(route.part), dt) })
   route.look = (part) => { route.part = part; was = goal = ana.pivot(part); route.onView?.() }
   route.tasks = TASKS
   // An address with a task that does not exist: say so and correct the address.
@@ -101,7 +112,8 @@ export async function anaWorld(canvas, host, q, route, world) {
   let going = null
   /** Another place is another address, so that a link keeps it; the world opens again there. */
   route.move = (to, name = ana.state.name) => {
-    const now = new URLSearchParams(location.hash.split('?')[1]); if (name !== ana.state.name) now.delete('view')
+    const now = new URLSearchParams(location.hash.split('?')[1]); if (name !== ana.state.name) { now.delete('view'); now.delete('respond'); now.delete('story') }
+    if (picnic && to === 'studio') now.delete('story')
     now.set('do', (NEEDS[name] ?? to) === to ? name : TASKS[0][0]); if (to === PLACES[0][0]) now.delete('place'); else now.set('place', to)
     location.hash = '#ana?' + now
   }
@@ -110,7 +122,7 @@ export async function anaWorld(canvas, host, q, route, world) {
     if (going || name === ana.state.name) return
     if ((NEEDS[name] ?? site[0]) !== site[0]) return route.move(NEEDS[name], name)
     going = name
-    try { await ana.change(name); const now = new URLSearchParams(location.hash.split('?')[1]); now.set('do', name); history.replaceState(null, '', '#ana?' + now); was = goal = ana.pivot(route.part); route.onTask?.(); route.onView?.() } catch (e) { console.error(e); route.onFault?.(name) } finally { going = null }
+    try { await ana.change(name); const now = new URLSearchParams(location.hash.split('?')[1]); now.set('do', name); now.delete('respond'); now.delete('story'); history.replaceState(null, '', '#ana?' + now); was = goal = ana.pivot(route.part); route.onTask?.(); route.onView?.() } catch (e) { console.error(e); route.onFault?.(name) } finally { going = null }
   }
   route.wardrobe = WARDROBE
   /** Several expressions of her face together (expression-mix.js): { name: 0 to 1 }. The address keeps them (mix=). */

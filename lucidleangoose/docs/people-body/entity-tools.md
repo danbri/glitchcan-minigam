@@ -66,11 +66,9 @@ A picture is WebMCP image content (`{type: "image", data, mimeType}`). A side is
 2.5 million pixels (1 million on small devices); a larger request is made smaller in the same shape and says `limited`. A strip
 with the credits is below the drawing. `data_url: true` gives the data URL in the JSON too.
 
-### The rule about underwear
+### Wardrobe
 
-In a shipped app (`SHIPPED=1`) the garment covers skin and fat. The rule is in `resolveFigure()`, which draws every
-picture, so a layer, a graph, a saved look, undo and `capture_view` all obey it. `set_person_layer` also refuses with a clear
-error. `tests/entity-tools.test.js` does this in a process with `SHIPPED=1`.
+For Ana, `set_person_layer` accepts the same garment operations as the Worn panel. Changing skin or fat does not force a garment on. The same rules apply to saved graphs, links, undo and capture. The `move_view` grant still applies. Test with `tests/entity-tools.test.js` under `SHIPPED=1`.
 
 ### Limits
 

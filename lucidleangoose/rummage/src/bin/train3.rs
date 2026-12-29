@@ -8,6 +8,9 @@
 //! <out>.mean: the mean of the weights over about the last 150 passes. It is usually the better network (docs/people-body/orchard-pick.md, "The mean of the walk").
 //! AGAIN=<share>: so many of the new trials begin where an apple was just lost, so that she practises the arm that goes down more often (needs AFTER=1). MIX and SPOTS: which apples (orchard.rs).
 //! The policy also learns to say where the core and the bin are (its belief), from its own senses. With the wide retina it also drives its eyes.
+#[cfg(feature = "hands")]
+#[path = "train3/hand_cost.rs"]
+mod hand_cost;
 use rummage::{d3::{body::*, brain::*, eye, math::V3, orchard, people::*, task::*}, net::*, sim::Rng}; use std::{io::Write, sync::Arc, time::Instant};
 const T: usize = 64; const GAMMA: f32 = 0.99; const LAM: f32 = 0.95; const BEL: f32 = 0.3;
 /// A ball that comes from her left: start step, speed, place where it stops.
@@ -23,12 +26,30 @@ fn logp(a: &[f32], m: &[f32], s: &[f32]) -> f32 { (0..a.len()).map(|i| { let z =
 /// A body for the next trial. A body that fails more gets more trials: chance in proportion to 0.15 + the share of its trials that end without the core in the hand (a mean over about 50 trials).
 fn any<'a>(m: &'a [Arc<Model>], fail: &[f64], r: &mut Rng) -> &'a Arc<Model> { let mut u = r.u() * fail.iter().map(|f| 0.15 + f).sum::<f64>(); if m.len() == 16 && r.u() < 0.4 { return &m[0]; } for (m, f) in m.iter().zip(fail) { u -= 0.15 + f; if u < 0.0 { return m; } } &m[0] } // near: 40 % Ana herself
 fn roll(w: &mut Worker, m: &[Arc<Model>], rays: &Arc<Vec<V3>>, pi: &Brain, ls: &[f32], vf: &Net) -> Roll {
+    #[cfg(feature = "hands")]
+    let pressure = std::env::var("HAND_PRESSURE").as_deref() == Ok("1");
+    #[cfg(feature = "hands")]
+    let external_touch = std::env::var("HAND_EXTERNAL").as_deref() == Ok("1");
     let n = w.envs.len(); let (no, na) = (pi.nobs(), ls.len()); let mut r = Roll { o: vec![0.0; n * T * no], c: vec![0.0; n * T * NPRIV], a: vec![0.0; n * T * na], b: vec![0.0; n * T * NBEL], l: vec![f32::NAN; if w.anchor { n * T * NDRIVE } else { 0 }], lost: vec![false; n * T], lp: vec![0.0; n * T], adv: vec![0.0; n * T], ret: vec![0.0; n * T], ..Default::default() };
     for e in 0..n { let mut v = [0f32; T + 1]; let mut rew = [0f32; T]; let mut boot = [None; T];
         for t in 0..=T { let mut c = [0f32; NPRIV]; w.envs[e].judge(&mut c); vf.run(&c, &mut w.tape); v[t] = w.tape.a.last().unwrap()[0]; if t == T { break; }
             let i = e * T + t; r.c[i * NPRIV..(i + 1) * NPRIV].copy_from_slice(&c); let o = &mut r.o[i * no..(i + 1) * no]; pi.sense(&mut w.envs[e], o); pi.run(o, &mut w.tr); let y = w.tr.out(); if w.anchor { let l = &mut r.l[i * NDRIVE..(i + 1) * NDRIVE]; r.lost[i] = orchard::stance(&w.envs[e], &mut w.guides[e], w.some, l); for (l, y) in l.iter().zip(y).filter(|x| !x.0.is_nan()) { r.apart.0 += (l - y).abs() as f64; r.apart.1 += 1; } } let a = &mut r.a[i * na..(i + 1) * na];
             for k in 0..na { a[k] = y[at(k)] + ls[k].exp() * w.rng.normal() as f32; } r.lp[i] = logp(a, y, ls); let truth = w.envs[e].truth(); for k in 0..NBEL { r.b[i * NBEL + k] = truth[k] as f32; } r.miss += ((0..3).map(|k| ((truth[k] - y[NACT + k] as f64) / [6.0, 5.0, 6.0][k]).powi(2)).sum::<f64>()).sqrt();
-            let mut z = y.to_vec(); for k in 0..na { z[at(k)] = a[k]; } Brain::mind(&mut w.envs[e], &z); move_ball(&mut w.envs[e], &w.balls[e]); rew[t] = w.envs[e].step(&drive(a), &[0.0; NJ]) as f32; r.score += rew[t] as f64; let x = &w.envs[e];
+            let mut z = y.to_vec(); for k in 0..na { z[at(k)] = a[k]; } Brain::mind(&mut w.envs[e], &z); move_ball(&mut w.envs[e], &w.balls[e]);
+            #[cfg(feature = "hands")]
+            { w.envs[e].external_touch = external_touch; }
+            #[cfg(feature = "hands")]
+            let before: [f64; 68] = w.envs[e].sim.tendon.act.as_slice().try_into().unwrap();
+            rew[t] = w.envs[e].step(&drive(a), &[0.0; NJ]) as f32;
+            #[cfg(feature = "hands")]
+            if hand_cost::weight() > 0. {
+                rew[t] -= (hand_cost::weight() * hand_cost::cost(&w.envs[e], &before)) as f32;
+            }
+            #[cfg(feature = "hands")]
+            if pressure {
+                rew[t] -= hand_cost::empty_pressure(&w.envs[e]) as f32;
+            }
+            r.score += rew[t] as f64; let x = &w.envs[e];
             if x.done { let mut b = 0.0; if x.t >= LIMIT && !x.won && !x.fell { x.judge(&mut c); vf.run(&c, &mut w.tape); b = w.tape.a.last().unwrap()[0]; } boot[t] = Some(b); if x.won { r.holds += 1; r.drops += (x.dropped || x.fell || x.left) as usize; } if !x.given { if let Some(b) = m.iter().position(|m| Arc::ptr_eq(m, &x.sim.model)) { w.fail[b] += 0.02 * ((!x.won || x.dropped || x.fell || x.left) as u8 as f64 - w.fail[b]); } r.ends += 1; r.falls += x.fell as usize; r.had += x.had as usize; r.top += x.top; r.wins += x.won as usize; }
                 // A quarter of the trials begin where a trial was just won: before, she had never seen what comes after a win, and she opened the hand (drop3).
                 // ROW: the next apple for the same body, as on the page. A fresh start after 12 apples, or when her feet are turned by more than 30 degrees.
@@ -43,6 +64,13 @@ fn exam(m: &[Arc<Model>], rays: &Arc<Vec<V3>>, pi: &Brain, n: usize, k: usize) -
     let f = |g: fn(&(usize, usize, usize, usize)) -> usize| o.iter().map(g).sum::<usize>() as f64 / n as f64; (f(|x| x.0), f(|x| x.1), f(|x| x.2), f(|x| x.3) / f(|x| x.0).max(1e-3)) }
 fn main() {
     let arg: Vec<String> = std::env::args().collect(); let out = &arg[1]; let minutes: f64 = arg[2].parse().unwrap(); let seed: u64 = arg.get(3).map_or(1, |x| x.parse().unwrap()); let k: usize = arg.get(4).map_or(2, |x| x.parse().unwrap()); let mut rng = Rng(seed); let envs = 384 / k;
+    #[cfg(feature="paths")]
+    let envs = std::env::var("PATH_BATCH").map_or(envs, |v| v.parse::<usize>().unwrap().max(k) / k);
+    // Optional fixed iteration pairs use identical batch size and RNG seed.
+    // Keep historical timed practice unchanged unless explicitly requested.
+    #[cfg(feature = "hands")]
+    let envs = std::env::var("HAND_BATCH").map_or(envs, |v| v.parse::<usize>().unwrap().max(k) / k);
+    let cycles: Option<usize> = std::env::var("PPO_CYCLES").ok().map(|v| v.parse().unwrap());
     let rays = Arc::new(eye::rays()); let mut pi = Brain::new(128, &mut rng); let mut vf = Net::new(&[NPRIV, 128, 128, 1], 0.5, &mut rng); let mut ls = vec![-0.5f32; NACT]; let mut warm = 0; // iterations that train only the value network, after lessons
     if let Some(f) = arg.get(5) { let (p, x) = Brain::load(&std::fs::read(format!("{f}.pi")).unwrap()); pi = p; ls = x; if let Ok(b) = std::fs::read(format!("{f}.vf")) { vf = Net::load(&b).0; widen(&mut vf, NPRIV); } else { warm = 12; } }
     let end = practice_body(pi.body()); if end != pi.body() { println!("she moves from body version {} to {end}", pi.body()); } pi.main.body = end; let m: Vec<Arc<Model>> = bodies_on(end); println!("body version {end}");
@@ -76,6 +104,27 @@ fn main() {
                 let mut q = gs.into_iter(); let (mut g, mut gv, mut kl) = q.next().unwrap(); for (a, b, c) in q { for (x, y) in g.iter_mut().zip(a) { *x += y; } for (x, y) in gv.iter_mut().zip(b) { *x += y; } kl += c; } kls += kl / mb.len() as f32; kn += 1;
                 let mut w = pi.flat(); w.extend(&ls); if it >= warm { ap.step(&mut w, &g, lr, 1.0); } ls.copy_from_slice(&w[np..]); pi.set(&w[..np]); for x in ls.iter_mut() { *x = x.clamp(-2.5, 0.0); } av.step(&mut vf.w, &gv, 1e-3, 1.0); } }
         let kl = kls / kn as f32; if it < warm { lr = 3e-5; } else if kl > 0.02 { lr = (lr / 1.3).max(1e-5); } else if kl < 0.008 { lr = (lr * 1.2).min(1e-3); } it += 1; let el = t0.elapsed().as_secs_f64(); mean_n += 1.0; let k0 = (1.0 / mean_n).max(1.0 / 150.0); for (m, w) in mean_w.iter_mut().zip(pi.flat()) { *m += k0 * (w - *m); }
+        #[cfg(feature="paths")]
+        if it % 5 == 0 {
+            println!("paths {it} iterations {steps} steps, critic warmup {warm}");
+            std::fs::write(format!("{out}.paths.pi"), pi.save(&ls)).unwrap();
+            std::fs::write(format!("{out}.paths.vf"), vf.save(&[])).unwrap();
+        }
+        if let Some(limit) = cycles {
+            if it % 5 == 0 || it >= limit {
+                let name = format!("{out}.{it:04}");
+                let mut mid = pi.clone();
+                mid.set(&mean_w);
+                std::fs::write(format!("{name}.vf"), vf.save(&[])).unwrap();
+                std::fs::write(format!("{name}.mean"), mid.save(&ls)).unwrap();
+                std::fs::write(format!("{name}.pi"), pi.save(&ls)).unwrap();
+                let line = format!("it={it} steps={steps} warm={warm} seconds={el:.1} kl={kl:.5} lr={lr:.2e} ends={} wins={} falls={} holds={} drops={}",sum.ends,sum.wins,sum.falls,sum.holds,sum.drops);
+                println!("{line}");
+                writeln!(log, "{line}").unwrap();
+            }
+            if it >= limit { break; }
+            continue;
+        }
         if el - mark > 120.0 { mark = el; let p = exam(&m, &rays, &pi, if m.len() > 1 { 240 } else { 100 }, k); let f = sum.ends.max(1) as f64; let line = format!("costs {:.2} | {:.1} min it {it} steps {:.2}M | practice wins {:.3} falls {:.3} of these the core dropped in the 5 s after {:.3} grip {:.2} lift {:.3} ({}) reward {:.4} belief error {:.0} mm | from rest wins {:.2} falls {:.2} grip {:.2} still up after 3 s {:.2} | lr {:.1e} kl {:.4} std {:.2} simtime {:.0}%", toll(), el / 60.0, steps as f64 / 1e6, sum.wins as f64 / f, sum.falls as f64 / f, sum.drops as f64 / sum.holds.max(1) as f64, sum.had as f64 / f, sum.top / f, sum.ends, sum.score / since as f64, 1e3 * sum.miss / since as f64, p.0, p.1, p.2, p.3, lr, kl, ls.iter().map(|x| x.exp()).sum::<f32>() / na as f32, 100.0 * sim_t / el);
             let line = if anchor.is_some() { format!("{line} | posture: weight {firm:.2}, mean distance from the teacher {:.3}", sum.apart.0 / sum.apart.1.max(1) as f64) } else { line };
             let line = if m.len() == CAST.len() { let a = exam(&m[..1], &rays, &pi, 60, k); let i = exam(&m[10..11], &rays, &pi, 60, k); format!("{line} | Ana wins {:.2} falls {:.2} | Ian wins {:.2} falls {:.2}", a.0, a.1, i.0, i.1) } else { line };

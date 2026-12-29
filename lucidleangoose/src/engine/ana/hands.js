@@ -1,33 +1,30 @@
+import { controller } from './controller.js'
 // Task 'hands': both hands with all joints and tendons (body 3), moved by 68 muscles. The solver is rummage/hands-bin as WebAssembly. Layout of its state:
 // docs/studies/hands/hands.js. Record: docs/people-body/hands.md. The body stays in place; only arms below the elbow and the hands move.
-import { Matrix4 } from 'three'
-import { solvers } from './files.js'
+import { handAnatomy, handFrames } from './hand-anatomy.js'
 const NB = 49, TOUCH = 588, THING = 1002, HIT = 1032, SIZE = 1193 + 68 * 37, QUIET = new Float32Array(80)
-// Links of the right and left hand: palm, 4 fingers of 3 bones and the thumb.
-const LINKS = [[4, ...Array.from({ length: 15 }, (_, i) => 17 + i)], [33, ...Array.from({ length: 15 }, (_, i) => 34 + i)]]
 const POSES = [[0, 'Relax', 'Hands relaxed'], [7, 'Open', 'Hands open'], [1, 'Fist', 'Fists'], [2, 'Point', 'Points'], [3, 'Pinch', 'Thumb on index finger'], [4, 'Spread', 'Fingers spread'], [5, 'Hold a ball', 'Holds a ball'], [6, 'Hold a cup', 'Holds a cup']]
 
-export async function hands(who) {
-  const r = await fetch(solvers.hands)
-  if (!r.ok) throw Error('The hands did not load.')
-  const w = (await WebAssembly.instantiate(await r.arrayBuffer(), {})).instance.exports
+export async function hands(who, { runtime } = {}) {
+  const w = runtime ?? await controller()
   w.hand_who(0)
   const read = () => {
     const from = w.hand_state(), s = new Float32Array(w.memory.buffer, from, SIZE).slice() // the call can move the memory
-    s.set([1, 0, 0, 0, 1, 0, 0, 0, 1], 12 * 16 + 3) // picture only: the simulation holds the head bent to the hands
     return s
   }
   let state = read(), owed = 0, pose = 0, side = 2, failed = false
   const sides = () => (side === 2 ? [0, 1] : [side])
-  const at = (b) => { const o = 12 * b, s = state; return new Matrix4().set(s[o + 3], s[o + 4], s[o + 5], s[o], s[o + 6], s[o + 7], s[o + 8], s[o + 1], s[o + 9], s[o + 10], s[o + 11], s[o + 2], 0, 0, 0, 1) }
   const take = (p) => { pose = p; for (const t of sides()) w.hand_pose(t, p) }
   const wrist = (id, label, k, lo, hi) => { let v = 0; return { id, label, range: [lo, hi, 1], get: () => v, set: (x) => { v = x; for (const t of sides()) w.hand_wrist(t, k, x) } } }
   return {
-    name: 'hands', real: true, // the mesh gets the real hands (figure.js)
+    name: 'hands', real: true, ownHead: true, // the mesh gets the real hands (figure.js)
     rest: Array.from({ length: NB }, (_, b) => [0, 1, 2].map((k) => w.hand_rest(b, k))),
     get links() { return state.subarray(0, 12 * NB) },
-    get fingers() { return LINKS.map((l) => l.map(at)) },
+    get handSample() { return state.subarray(0,1002) },
+    get fingers() { return handFrames(state) },
+    // The body motor channels and the tendon channels have different layouts.
     get muscles() { return QUIET },
+    handAnatomy: point => handAnatomy(w, state, point),
     get contacts() { return Array.from({ length: state[HIT] }, (_, i) => Array.from(state.subarray(HIT + 1 + 4 * i, HIT + 5 + 4 * i))) },
     get fallen() { return false },
     get signals() { return { act: QUIET, look: null, pop: 0, down: false } },

@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="731" viewBox="0 0 720 731" role="img">
+    <title>Ana at rest — skin and collision depth in millimetres</title>
+    <style>text{font:17px system-ui,sans-serif;fill:#163046;font-variant-numeric:tabular-nums}.small{font-size:14px;fill:#4e6272}.title{font:bold 28px system-ui,sans-serif}</style>
+    <rect width="720" height="731" fill="#f7faf9"/>
+    <text x="32" y="45" class="title">Ana at rest · skin and collision depth</text>
+    <rect x="32" y="73" width="22" height="10" rx="4" fill="#078271"/><text x="64" y="84">Skin SDF</text>
+    <rect x="198" y="73" width="22" height="10" rx="4" fill="#8357bf"/><text x="230" y="84">Collision capsules</text>
+    <path d="M516 71v9h155v-9" fill="none" stroke="#163046"/><text x="592" y="66" text-anchor="middle" class="small">100 mm</text>
+    <text x="32" y="131" class="small">SECTION</text>
+    <text x="210" y="131" text-anchor="end" class="small">BACK</text>
+    <text x="425" y="131" text-anchor="middle" class="small">CAPSULE MIDPOINT</text>
+    <text x="654" y="131" class="small">FRONT</text>
+    <g transform="translate(0 176)">
+      <text x="32" font-weight="bold">Upper torso</text>
+      <text x="32" y="19" class="small">1332 mm high</text>
+      <rect x="252.7914446048985" y="-10" width="333.99648362555564" height="10" rx="4" fill="#078271"/><rect x="270" y="3" width="310" height="10" rx="4" fill="#8357bf"/>
+      <path d="M425 -16v35" stroke="#163046" stroke-width="1.2"/>
+      <text x="210" y="7" text-anchor="end">+11.1</text>
+      <text x="654" y="7">+4.4</text>
+      <path d="M32 35h656" stroke="#d5dedf"/>
+    </g><g transform="translate(0 241)">
+      <text x="32" font-weight="bold">Upper arm</text>
+      <text x="32" y="19" class="small">1215 mm high</text>
+      <rect x="320.96384695175385" y="-10" width="211.97496281350544" height="10" rx="4" fill="#078271"/><rect x="362.9161047742258" y="3" width="124.16779045154844" height="10" rx="4" fill="#8357bf"/>
+      <path d="M425 -16v35" stroke="#163046" stroke-width="1.2"/>
+      <text x="210" y="7" text-anchor="end">+27.1</text>
+      <text x="654" y="7">+29.6</text>
+      <path d="M32 35h656" stroke="#d5dedf"/>
+    </g><g transform="translate(0 306)">
+      <text x="32" font-weight="bold">Lower torso</text>
+      <text x="32" y="19" class="small">1112 mm high</text>
+      <rect x="294.57735133225196" y="-10" width="340.5024071220879" height="10" rx="4" fill="#078271"/><rect x="262.25" y="3" width="325.5" height="10" rx="4" fill="#8357bf"/>
+      <path d="M425 -16v35" stroke="#163046" stroke-width="1.2"/>
+      <text x="210" y="7" text-anchor="end">−20.9</text>
+      <text x="654" y="7">+30.5</text>
+      <path d="M32 35h656" stroke="#d5dedf"/>
+    </g><g transform="translate(0 371)">
+      <text x="32" font-weight="bold">Pelvis</text>
+      <text x="32" y="19" class="small">982 mm high</text>
+      <rect x="261.5317320026238" y="-10" width="320.2026433879697" height="10" rx="4" fill="#078271"/><rect x="254.5" y="3" width="341" height="10" rx="4" fill="#8357bf"/>
+      <path d="M425 -16v35" stroke="#163046" stroke-width="1.2"/>
+      <text x="210" y="7" text-anchor="end">−4.5</text>
+      <text x="654" y="7">−8.9</text>
+      <path d="M32 35h656" stroke="#d5dedf"/>
+    </g><g transform="translate(0 436)">
+      <text x="32" font-weight="bold">Forearm</text>
+      <text x="32" y="19" class="small">978 mm high</text>
+      <rect x="368.0651353645209" y="-10" width="116.33145368893123" height="10" rx="4" fill="#078271"/><rect x="376.9437619456062" y="3" width="96.11247610878758" height="10" rx="4" fill="#8357bf"/>
+      <path d="M425 -16v35" stroke="#163046" stroke-width="1.2"/>
+      <text x="210" y="7" text-anchor="end">+5.7</text>
+      <text x="654" y="7">+7.3</text>
+      <path d="M32 35h656" stroke="#d5dedf"/>
+    </g><g transform="translate(0 501)">
+      <text x="32" font-weight="bold">Thigh</text>
+      <text x="32" y="19" class="small">711 mm high</text>
+      <rect x="272.55816137929975" y="-10" width="346.204693914225" height="10" rx="4" fill="#078271"/><rect x="322.6903237109424" y="3" width="204.61935257811518" height="10" rx="4" fill="#8357bf"/>
+      <path d="M425 -16v35" stroke="#163046" stroke-width="1.2"/>
+      <text x="210" y="7" text-anchor="end">+32.3</text>
+      <text x="654" y="7">+59.0</text>
+      <path d="M32 35h656" stroke="#d5dedf"/>
+    </g><g transform="translate(0 566)">
+      <text x="32" font-weight="bold">Lower leg</text>
+      <text x="32" y="19" class="small">329 mm high</text>
+      <rect x="281.44946098918103" y="-10" width="237.19604923184872" height="10" rx="4" fill="#078271"/><rect x="350.5911908955816" y="3" width="148.81761820883682" height="10" rx="4" fill="#8357bf"/>
+      <path d="M425 -16v35" stroke="#163046" stroke-width="1.2"/>
+      <text x="210" y="7" text-anchor="end">+44.6</text>
+      <text x="654" y="7">+12.4</text>
+      <path d="M32 35h656" stroke="#d5dedf"/>
+    </g>
+    <text x="32" y="640">Gaps in mm · Positive values put the skin outside the collider.</text>
+    <text x="32" y="670" class="small">Front and back rays through seven capsule centres on the default body.</text>
+    <text x="32" y="693" class="small">Right limbs and midline torso only. Excludes clothing, motion and compression.</text>
+  </svg>

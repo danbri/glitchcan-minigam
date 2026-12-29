@@ -960,3 +960,35 @@ My first table was wrong. It used one noise for all 20 trials, and "she knows th
 - When she has the apple: the full smile after half a second; it goes slowly.
 - When one gets away: lips together and one corner up for a moment, brows a little up. No sad corners.
 Blinks, effort and tiredness come from the reflexes as in the other tasks. Test: `tests/ana-pick-face.test.js`.
+
+## Visible grip, 28 December 2026
+
+Orchard had no hand-use signal. The actor's default of zero kept the visible hand relaxed even while the solver reported opposing digit forces. The older success rates in this document belong to their corresponding networks. They do not describe the 84-path preview.
+
+The hand now uses the same interpolated solver sample as the apple. It follows the index, second finger group and thumb. The five visible digits have more joints than the controller. To account for their shape, hand-contact.js tests the phalanges against the solver sphere and resolves penetration with bounded angular compliance at their roots. This is one-way contact for the visible hand. It cannot pull the fruit in, hold it up, change the physics links or supply voluntary motion. Only the current fruit is a dynamic object.
+
+In the phone preview with the preserved preview weights, first crop and deterministic noise (start(0)), at 2.13 s the minimum thumb vertex gap to the solver sphere was 0.47 mm. Minimum finger clearance was −4.86 mm. Failed grabs still show deeper penetration, around 20 mm in a strong-stalk trial. The fruit surface has dimples, so distance to the ideal sphere is only an approximation. A full five-digit contact solver would require controller work.
+
+Run `node --test tests/ana-pick-contact.test.js` for the source policy. It compares skinned hand vertices with the previous resting hand over 30 held frames. It also checks clearance at a distance, release and free fall. The preview and source use different policy checkpoints.
+
+## Resting wrist, 28 December 2026
+
+The teacher's maximum approach aperture was also being requested for the entire 2.6 s release. Opposing tendons could stay heavily recruited and keep the wrist near an end stop. Orchard mode 3 now uses touch to request an opening under load and a shallow resting curl when unloaded. In the 84-path build a local stretch reflex requests wrist and digit excitation each physics step. During release only, hand paths can request up to 3.5% excitation. Existing activation decays with the usual time constant. This tuning is empirical. The allocator still computes all voluntary moments from tension and leverage. There is no wrist-angle clamp or pose reset.
+
+The palm frame now starts exactly at the wrist. The 8 mm registration offset in the reduced hand belongs to the digits. It previously shifted the palm too. The body fields, hand skin and inner layers still share the same palette.
+
+In the six independent preview trials (start(0) to start(5)), peak bends in the final second of rest were 3, 57, 3, 3, 52 and 3 degrees before and 2, 2, 4, 1, 5 and 2 degrees after, rounded. Measure the angle between the forearm and palm longitudinal axes. The original reaches still peak at 30–52 degrees. The preview weights and the reach controller are unchanged. The new state after release can change the following attempt. No improvement in pick success is claimed.
+
+Run `node --test tests/ana-pick-contact.test.js` to check attachment, recovery, grip and release with the WIP policy. Run `cargo test --locked --manifest-path rummage/Cargo.toml --features paths --lib paths::tests` for the disabled-muscle comparison. Rebuild ana-bin with the paths feature for the preview.
+
+## Matching the rendered body to the solver
+
+The movement studio reads the parent links from the generated anatomy table and the joint offsets from the active WASM body. Between ticks it interpolates rotations on the unit quaternion sphere and carries each joint in its parent's frame. This prevents a fast turn from shrinking the hand. The same fraction selects the position and rotation of the fruit, the 62 activation channels and the 84 path samples. Contact events remain discrete. The interpolation is display-only and never feeds the controller.
+
+In six seconds at 60 Hz with WIP weights, the old component-wise blend shortened a rotation axis by up to 13.93% in Bin and 3.45% in Orchard. Maximum changes in distance between adjacent joints were 1.26 mm and 0.68 mm. Both now measure under 0.001 mm, including the head and torso. This checks the joint frames, not the distance between a skin vertex and a collider.
+
+The studio no longer turns the head toward the camera or straightens the neck in Hands. The right hand follows the two simulated finger groups and thumb throughout Bin and Dance. Hands still has a separate 49-link solver. Changing tasks refreshes the anatomy rig and overwrites the previous left palm. Secondary anatomy such as the individual vertebrae, shoulder blades and soft tissue is derived from the solver frames. These structures do not all have independent dynamics in the policy.
+
+Orchard still has one-way contact for the five visible digits. The contact rotation budget is now 15° per digit, down from 30°. A 10° limit failed the held-thumb check. Over 103 held frames of the preview's first apple, the 15° limit kept mean absolute thumb and finger surface gaps at 0.48 and 4.63 mm. Worst finger penetration into the solver sphere was 7.04 mm. A five-finger collision and control model is still missing.
+
+Run `node --test tests/ana-body-sample.test.js tests/ana-pick-contact.test.js` for joint anchoring, layer agreement, hand transitions, path timing and grip checks.

@@ -1,0 +1,325 @@
+import { reliefBase } from './hand-gpu.js'
+// Physical topology and body parameters come from d3/gpu_anatomy.rs.
+// One workgroup per body. Link positions are relative to the pelvis
+// origin in world axes, just like the solver's spatial velocity fields.
+// Keep the packed sections aligned with gpu_anatomy.rs and motor_frame.rs.
+export const jointCount = 72, fibres = 128 + 12*jointCount
+export const hill = fibres + 5*140 + 2*512, terrain = 32 + 2*jointCount + 140
+export const modelWords = 16384, poseWords = reliefBase + 144, frameWords = hill + 192, ledgerWords = 49*24
+const linkBase = 192, hingeBase = linkBase + 24*49, routeBase = hingeBase + 12*jointCount
+export const tendonBase = routeBase + 32*72
+if (terrain + 100 > 416 || tendonBase + 48*68 > 7808) throw Error('Overlapping anatomy fields')
+export const anatomyWGSL = /* wgsl */ `
+// Persistent plantar centres after the two 9-word palm histories.
+// No extra CPU download. A tick-zero actor has no prior contact.
+const soleBase=${reliefBase+96+18}u;
+const gaitBase=${poseWords-16}u;
+const nj=${jointCount}u;
+const nd=nj+6u;
+const driveBase=${fibres}u;
+const actBase=${terrain-140}u;
+const groundBase=${terrain}u;
+const tendonBase=${tendonBase}u;
+@group(0) @binding(0) var<storage,read> models:array<f32>;
+@group(0) @binding(1) var<storage,read_write> poses:array<f32>;
+@group(0) @binding(2) var<storage,read_write> frames:array<f32>;
+@group(0) @binding(3) var<storage,read_write> ledger:array<f32>;
+var<private> base:u32;
+var<private> model:u32;
+var<private> dst:u32;
+var<private> rows:u32;
+fn p(i:u32)->f32{return poses[base+i];}
+fn m(i:u32)->f32{return models[model+i];}
+fn pv(i:u32)->vec3f{return vec3f(p(i),p(i+1),p(i+2));}
+fn mv(i:u32)->vec3f{return vec3f(m(i),m(i+1),m(i+2));}
+fn angle(j:u32)->f32{return p(32+2*j);}
+fn speed(j:u32)->f32{return p(33+2*j);}
+fn hinge(j:u32)->u32{return ${hingeBase}u+12*j;}
+fn link(i:u32)->u32{return ${linkBase}u+24*i;}
+fn put(i:u32,v:f32){frames[dst+i]=v;}
+fn vector(i:u32,v:vec3f){put(i,v.x);put(i+1,v.y);put(i+2,v.z);}
+fn store3(i:u32,v:vec3f){ledger[rows+i]=v.x;ledger[rows+i+1]=v.y;ledger[rows+i+2]=v.z;}
+// The error allowed for built-in trig can accumulate through eight
+// parent frames. Reduce to +/- pi/4 before evaluating the sine and cosine.
+fn rotation(q:f32)->vec2f{
+ let n=round(q*.6366197723675814);
+ let t=(q-n*1.5707963705062866)+n*4.371139e-8;
+ let u=t*t;
+ let s=t*(1.+u*(-1./6.+u*(1./120.+u*(-1./5040.+u/362880.))));
+ let c=1.+u*(-1./2.+u*(1./24.+u*(-1./720.+u*(1./40320.-u/3628800.))));
+ switch(i32(n)&3){
+   case 1: {return vec2f(c,-s);}
+   case 2: {return vec2f(-s,-c);}
+   case 3: {return vec2f(-c,s);}
+   default: {return vec2f(s,c);}
+ }
+}
+fn turn(r:mat3x3f,k:u32,q:f32)->mat3x3f{
+ let i=(k+1)%3;let j=(k+2)%3;let sc=rotation(q);let s=sc.x;let c=sc.y;
+ var v=r;
+ v[i]=c*r[i]+s*r[j];v[j]=c*r[j]-s*r[i];
+ return v;
+}
+// Joint-axis geometry belongs to the model. Use the same oblique
+// basis in the spatial Jacobian, collision frames and ligament gradient.
+fn basis(r:mat3x3f,skew:f32)->mat3x3f{
+ if(skew==0.){return r;}
+ return turn(r,2,skew);
+}
+fn rootRotation()->mat3x3f{
+ let w=p(4);let x=p(5);let y=p(6);let z=p(7);
+ return mat3x3f(1.-2.*(y*y+z*z),2.*(x*y+w*z),2.*(x*z-w*y),
+                2.*(x*y-w*z),1.-2.*(x*x+z*z),2.*(y*z+w*x),
+                2.*(x*z+w*y),2.*(y*z-w*x),1.-2.*(x*x+y*y));
+}
+struct Part {r:mat3x3f, pos:vec3f, w:vec3f, v:vec3f}
+struct Axis {w:vec3f,v:vec3f}
+var<workgroup> accel:array<Axis,49>;
+var<workgroup> reaction:array<Axis,49>;
+var<workgroup> inertiaTree:array<mat3x3f,49>;
+var<workgroup> parts:array<Part,49>;
+var<workgroup> axes:array<Axis,nj>;
+var<workgroup> composite:array<vec4f,49>;
+var<workgroup> momentum:array<vec3f,49>;
+var<workgroup> spin:array<vec3f,49>;
+fn place(i:u32){
+ let a=link(i);
+ var b=parts[u32(m(a+3))];var acc=accel[u32(m(a+3))];
+ b.pos+=b.r*mv(a);
+ b.r=b.r*transpose(mat3x3f(mv(a+12),mv(a+15),mv(a+18)));
+ let first=u32(m(a+21));
+ for(var j=first;j<first+u32(m(a+22));j++){
+   let h=hinge(j);let k=u32(m(h));let sign=m(h+1);
+   let skew=m(7920+8*j+5);let jointFrame=basis(b.r,skew);
+   let w=jointFrame[k]*sign;let v=cross(b.pos,w);
+   axes[j]=Axis(w,v);
+   acc.w+=cross(b.w,w)*speed(j);
+   acc.v+=(cross(b.w,v)+cross(b.v,w))*speed(j);
+   b.w+=speed(j)*w;b.v+=speed(j)*v;
+   b.r=basis(turn(jointFrame,k,angle(j)*sign),-skew);
+ }
+ parts[i]=b;accel[i]=acc;
+}
+// A link's velocity is evaluated at its mass centre, including the
+// offset from the joint. Subtract the moving base before rotating axes.
+fn weigh(i:u32){
+ let a=link(i);let b=parts[i];let root=parts[0];
+ let r=b.pos+b.r*mv(a+4);
+ let v=b.v+cross(b.w,r);let mass=m(a+7);let inertia=mv(a+8);
+ let local=transpose(b.r)*b.w;
+ composite[i]=vec4f(mass*r,mass);
+ momentum[i]=mass*v;
+ spin[i]=cross(r,mass*v)+b.r*(inertia*local);
+ // Spatial inertia about pelvis origin and velocity-product bias.
+ let diag=mat3x3f(b.r[0]*inertia.x,b.r[1]*inertia.y,b.r[2]*inertia.z);
+ let rr=mat3x3f(r*r.x,r*r.y,r*r.z);
+ inertiaTree[i]=diag*transpose(b.r)+mass*(identity()*dot(r,r)-rr);
+ let a0=accel[i];let h=spatial(i,a0);
+ reaction[i]=Axis(h.w+cross(b.w,spin[i])+cross(b.v,momentum[i]),h.v+cross(b.w,momentum[i]));
+ let len=m(0);let time=m(2);let kg=mass*m(1);let speedScale=len/time;
+ let principal=inertia*m(1)*len*len;
+ let d=24*i;let inv=transpose(root.r);
+ ledger[rows+d]=kg;
+ store3(d+1,(pv(0)+r)*len);store3(d+4,v*speedScale);store3(d+7,b.w/time);
+ store3(d+10,(inv*r)*len);
+ store3(d+13,inv*(v-root.v-cross(root.w,r))*speedScale);
+ store3(d+16,inv*(b.w-root.w)/time);store3(d+19,principal);
+ ledger[rows+d+22]=.5*kg*dot(v,v)*speedScale*speedScale;
+ ledger[rows+d+23]=.5*dot(principal,local*local)/(time*time);
+}
+fn heading(r:mat3x3f)->f32{
+ // atan2 of a signed zero can flip by pi on software adapters.
+ let x=r[0].x;let z=r[0].z;
+ if(z==0.){return select(0.,3.14159265,x<0.);}
+ return atan2(-z,x);
+}
+fn totals(){
+ var linear=momentum[0];var angular=spin[0];
+ // Accumulate the exact subtree mass and first moment for each joint.
+ for(var i=48u;i>0;i--){
+   let parent=u32(m(link(i)+3));
+   composite[parent]+=composite[i];inertiaTree[parent]+=inertiaTree[i];
+   reaction[parent].w+=reaction[i].w;reaction[parent].v+=reaction[i].v;
+   linear+=momentum[i];angular+=spin[i];
+ }
+ let mass=composite[0].w;let centre=composite[0].xyz/mass;
+ vector(0,pv(0));put(3,p(3));vector(4,pv(0)+centre);put(7,p(11));
+ vector(8,linear/mass);put(11,m(3));vector(12,pv(12));put(15,heading(parts[0].r));
+ vector(16,parts[0].r[1]);put(19,heading(parts[1].r));
+ vector(20,parts[1].r[1]);put(23,p(15));
+ vector(24,transpose(parts[1].r)[1]);put(27,p(25));vector(28,pv(8));put(31,mass);
+ vector(88,angular-cross(centre,linear));
+ totalLinear=linear;totalAngular=angular-cross(centre,linear);
+ for(var side=0u;side<2;side++){
+   let i=12+3*side;let f=parts[i];let a=32+20*side;
+   vector(a,pv(0)+f.pos);put(a+3,p(23+side));
+   vector(a+4,f.v+cross(f.w,f.pos));put(a+7,heading(f.r));
+   // The centre of pressure belongs to the preceding contact solve.
+   // Query the current rigid velocity at that world point, including
+   // the ankle's angular contribution. Ignore old data on slot reuse.
+   let support=92+6*side;
+   let loaded=p(3)>0. && p(23+side)>0.;
+   let cop=select(vec3f(0.),pv(soleBase+3*side),loaded);
+   vector(support,cop);
+   vector(support+3,select(vec3f(0.),f.v+cross(f.w,cop-pv(0)),loaded));
+   vector(a+8,f.w);vector(a+12,f.r[1]);vector(a+16,pv(0)+parts[i-2].pos);
+ }
+}
+fn rangeScale(j:u32)->f32{
+ let h=hinge(j);
+ var scale=1.;
+ for(var k=0u;k<3;k++){
+   let other=u32(m(h+6+2*k));let coeff=m(h+7+2*k);
+   if(coeff==0.){break;}
+   let q=angle(other);let lo=hinge(other)+3;
+   let t=min(1.,q/select(m(lo+1),m(lo),q<0.));
+   scale*=1.-coeff*t*t;
+ }
+ return scale;
+}
+fn limits(j:u32)->vec2f{
+ let h=hinge(j);
+ return rangeScale(j)*vec2f(m(h+3),m(h+4));
+}
+fn joint(j:u32){
+ let h=hinge(j);let d=128+12*j;let axis=axes[j];
+ let c=composite[u32(m(h+2))];let g=vec3f(0.,-m(4),0.);
+ let gravity=dot(axis.w,cross(c.xyz,g))+dot(axis.v,c.w*g);
+ let range=limits(j);
+ put(d,angle(j));put(d+1,speed(j));put(d+2,range.x);put(d+3,range.y);
+ put(d+4,gravity);put(d+5,m(h+5));vector(d+6,axis.w);vector(d+9,axis.v);
+}
+// Each path owns a disjoint slice of the sparse moment-arm array.
+// The section tags are the shared SDF path table used by paths.rs.
+struct Span {length:f32, rate:f32, n:u32}
+fn lever(a:u32,j:u32,r:f32)->f32{put(a,f32(j));put(a+1,r);return r*speed(j);}
+fn section(v:u32,a:u32)->Span{
+ let start=mv(v);let end=mv(v+4);let tag=u32(m(v+7));
+ let first=(tag>>5)&31u;let n=(tag>>10)&3u;
+ var length0=length(start-end);var rate=0.;
+ if(n==0){return Span(length0,0.,0);}
+ if(m(v+11)==-1.){
+   for(var k=0u;k<n;k++){
+     let r=m(v+9+k);
+     length0-=r*angle(first+k);rate+=lever(a+2*k,first+k,r);
+   }
+   return Span(length0,rate,n);
+ }
+ if(m(v+8)!=0. && angle(first)>=m(v+9)){
+   let arc=m(v+10)+(angle(first)-m(v+9))*m(v+8);
+   let l=length(vec2f(arc,m(v+11)));
+   return Span(l,lever(a,first,-m(v+8)*arc/l),1);
+ }
+ var r=parts[tag&31u].r;
+ if(tag>=4096){r=turn(r,1,-angle(7));}
+ let point=r*end;
+ let line=parts[u32(m(v+3))].r*start-point;
+ let l=length(line);let moment=cross(point,line/max(l,1e-9));
+ for(var k=0u;k<n;k++){
+   rate+=lever(a+2*k,first+k,dot(moment,axes[first+k].w));
+ }
+ return Span(l,rate,n);
+}
+fn forceVelocity(speed0:f32)->f32{
+ let v=clamp(speed0,-1.,1.);
+ if(v>=0.){return (1.-v)/(1.+4.*v);}
+ return 1.4-.4*(1.+v)/(1.-7.56*v);
+}
+fn fibre(i:u32){
+ let d=driveBase+5*i;let path=i<72;
+ let a=select(tendonBase+48*(max(72u,i)-72),${routeBase}u+32*i,path);
+ let edge=u32(m(a+1));
+ put(d,p(actBase+i));put(d+3,f32(edge));put(d+4,m(a));
+ if(path){
+   let u=section(a+8,edge);
+   let v=section(a+20,edge+2*u.n);
+   let stretch=(u.length+v.length-m(a+5))/m(a+6);
+   let fv=forceVelocity((u.rate+v.rate)/(10.*m(a+6)));
+   work[id].geometry[i]=vec4f(u.length+v.length,-(u.rate+v.rate),0.,0.);
+   put(d+1,m(a+4)*exp(-2.*stretch*stretch)*fv*m(a+3)*p(11));
+   put(d+2,f32(u.n+v.n));
+ }else{
+   // Bilateral forearm and digital tendons, including excursion
+   // cross terms and wrist bowing. Leverage is d(excursion)/dq.
+   let n=u32(m(a+47));let mixes=u32(m(a+7));
+   var e=0.;var rate=0.;
+   for(var k=0u;k<n;k++){
+     let h=a+8+3*k;let j=u32(m(h));let q=angle(j);
+     let r=m(h+1);let g=m(h+2);
+     e+=r*(q*(1.-g*.5235987756)+.5*g*q*q);
+     var arm=r*(1.+g*(q-.5235987756));
+     for(var t=0u;t<mixes;t++){
+       let z=a+32+3*t;let s=u32(m(z));let b=u32(m(z+1));let c=m(z+2);
+       if(j==s){arm+=c*angle(b);}
+       if(j==b){arm+=c*angle(s);}
+     }
+     if(j==u32(m(a+5))){arm+=m(a+6)*q*q;}
+     rate+=lever(edge+2*k,j,arm);
+   }
+   for(var t=0u;t<mixes;t++){
+     let z=a+32+3*t;
+     e+=m(z+2)*angle(u32(m(z)))*angle(u32(m(z+1)));
+   }
+   if(m(a+6)!=0.){
+     let q=angle(u32(m(a+5)));e+=m(a+6)*q*q*q/3.;
+   }
+   let z=(e-m(a+4))/m(a+3)/.62;
+   let fv=forceVelocity(rate/(m(a+3)*10.*m(2)));
+   work[id].geometry[i]=vec4f(1.-(e-m(a+4))/m(a+3),-rate/m(a+3),max(.05,1.-z*z),fv);
+   put(d+1,m(a+2)*max(.05,1.-z*z)*fv*p(11));put(d+2,f32(n));
+ }
+}
+fn init(group:u32){
+ id=group;base=group*${poseWords}u;model=u32(p(16))*${modelWords}u;
+ dst=group*${frameWords}u;rows=group*${ledgerWords}u;
+}
+fn assemble(i:u32){
+ if(i==0){
+   parts[0]=Part(rootRotation(),vec3f(0.),pv(12),pv(8));
+   accel[0]=Axis(vec3f(0.),vec3f(0.,m(4),0.)+cross(pv(8),pv(12)));
+ }
+ // Only read the parent's transform after all siblings at that
+ // depth have finished. No mirrored limb shortcuts.
+ for(var level=1u;level<=12;level++){
+   workgroupBarrier();
+   for(var j=i;j<49;j+=16){
+     if(u32(m(link(j)+11))==level){place(j);}
+   }
+ }
+ workgroupBarrier();
+ for(var j=i;j<49;j+=16){weigh(j);}
+ workgroupBarrier();
+ if(i==0){totals();}
+ workgroupBarrier();
+}
+@compute @workgroup_size(16)
+fn observe(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) i:u32){
+ init(group.x);
+ if(i<6){put(72+i,p(17+i));}
+ if(i<8){put(80+i,m(8+i));}
+ for(var k=i;k<100;k+=16){put(${hill}u+k,p(groundBase+k));}
+ for(var k=i;k<90;k+=16){put(${hill+100}u+k,m(16+k));}
+ assemble(i);
+ for(var j=i;j<49;j+=16){work[id].part[j]=parts[j];}
+ for(var j=i;j<nd;j+=16){
+   if(j>=6){joint(j-6);}
+   let a=axisOf(j);let b=bodyOf(j);
+   work[id].axis[j]=a;
+   let f=spatial(b,a);
+   work[id].rhs[j]=-pairing(a,reaction[b]);
+   for(var k=j;k<nd;k=parentOf(k)){
+     work[id].matrix[nd*j+k]=pairing(axisOf(k),f);
+   }
+ }
+ if(i==0){
+   let push=shove();
+   work[id].linear=totalLinear+push-vec3f(0.,dt*composite[0].w*m(4),0.);
+   let arm=parts[1].pos+.25*parts[1].r[1];
+   work[id].angular=totalAngular+cross(arm-composite[0].xyz/composite[0].w,push);
+   // The pose carries the first failure through all substeps. Only
+   // complete, fault-free proposals can become a committed snapshot.
+   work[id].fault=u32(p(31));
+ }
+ for(var j=i;j<140;j+=16){fibre(j);}
+}
+`

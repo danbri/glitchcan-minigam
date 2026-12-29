@@ -34,7 +34,35 @@ fn take(x: f32) -> u32 { let a = app(); if !a.ears.take(x) { return 0; } let (h,
 /// from 290: contacts x (place, force N), at most 40; from 450: 10 style numbers.
 #[no_mangle] pub extern "C" fn d_state() -> *const f32 { let a = app(); let s = &a.d.sim; let p = &a.l.pulse; let mut o = vec![0f32; 460]; let hits: Vec<_> = s.contacts.iter().filter(|c| c.a < NB && c.b == GROUND && c.lam[0] / DT > 1.0).take(40).collect();
     let (ear, _) = a.l.now(); for (i, x) in [a.t, a.down as u8 as f64, hits.len() as f64, s.finite() as u8 as f64, p.beat, p.speed, p.sure, p.loud].into_iter().chain(ear.iter().map(|x| *x as f64)).chain([s.stepper.map_or(0, |s| s.steps) as f64]).enumerate() { o[i] = x as f32; }
-    let mut n = 24; for b in 0..NB { for x in a.d.room(s.kin.p[b]) { o[n] = x as f32; n += 1; } let m = s.kin.r[b]; let c = [0, 1, 2].map(|k| spin([m[0][k], m[1][k], m[2][k]], a.d.heading)); for i in 0..3 { for x in [c[0][i], c[1][i], c[2][i]] { o[n] = x as f32; n += 1; } } } for x in s.act { o[n] = x as f32; n += 1; } for h in hits { for x in a.d.room(h.pt).into_iter().chain([h.lam[0] / DT * s.model.dim.mass]) { o[n] = x as f32; n += 1; } } for i in 0..NSTYLE { o[450 + i] = a.d.style[i] as f32; } a.out = o; a.out.as_ptr() }
+    let mut n = 24; for b in 0..BB { for x in a.d.room(s.kin.p[b]) { o[n] = x as f32; n += 1; } let m = s.kin.r[b]; let c = [0, 1, 2].map(|k| spin([m[0][k], m[1][k], m[2][k]], a.d.heading)); for i in 0..3 { for x in [c[0][i], c[1][i], c[2][i]] { o[n] = x as f32; n += 1; } } } for &x in &s.act[..BM] { o[n] = x as f32; n += 1; } for h in hits { for x in a.d.room(h.pt).into_iter().chain([h.lam[0] / DT * s.model.dim.mass]) { o[n] = x as f32; n += 1; } } for i in 0..NSTYLE { o[450 + i] = a.d.style[i] as f32; }
+    #[cfg(feature = "hands")]
+    {
+        let offset = o.len();
+        rummage::d3::play::append_hands(s, &mut o);
+        // The dancer turns relative to the room. Transform every link and
+        // tendon point together so the inspector and the skin coincide.
+        let (prefix, hand) = o.split_at_mut(offset);
+        hand[..BB*12].copy_from_slice(&prefix[24..24+BB*12]);
+        for b in BB..NB {
+            let i = 12*b;
+            hand[i..i+3].copy_from_slice(&a.d.room(s.kin.p[b]).map(|x| x as f32));
+            let m = s.kin.r[b];
+            for j in 0..3 {
+                let col = spin([m[0][j],m[1][j],m[2][j]], a.d.heading);
+                for r in 0..3 { hand[i+3+3*r+j] = col[r] as f32; }
+            }
+        }
+        for line in hand[1193..1193+68*37].chunks_exact_mut(37) {
+            let n = line[0] as usize;
+            for pt in line[1..].chunks_exact_mut(3).take(n) {
+                let x = [pt[0] as f64,pt[1] as f64,pt[2] as f64];
+                pt.copy_from_slice(&a.d.room(x).map(|v| v as f32));
+            }
+        }
+    }
+    a.out = o;
+    a.out.as_ptr()
+}
 /// The band: fs, family (band.rs), number of the track.
 #[no_mangle] pub extern "C" fn b_new(fs: f64, family: u32, seed: f64) -> f64 { let mut b = Band::new(fs, family as u8, seed as u64); b.level(0.45); b.quiet_room(); b.wild = 0.0; b.drive = 0.9; let t = b.bpm; unsafe { BAND = Some(b); } t }
 /// Make n samples. The truth of their start is in b_truth.
@@ -48,3 +76,17 @@ fn take(x: f32) -> u32 { let a = app(); if !a.ears.take(x) { return 0; } let (h,
 #[no_mangle] pub extern "C" fn b_write() { band().write(); }
 /// The sound of one drum (0 kick, 1 snare, 2 hat, 3 tom) for the pad: n samples.
 #[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn b_drum(fs: f64, k: usize, n: usize) -> *const f32 { let mut b = Band::new(fs, NOISE, 5); b.level(0.6); b.quiet_room(); b.on = false; b.family = 0; b.pause(); b.hit(k, 1.0); unsafe { SOUND = (0..n).map(|_| b.next()).collect(); SOUND.as_ptr() } }
+
+#[cfg(feature = "paths")]
+#[no_mangle]
+pub extern "C" fn path_state() -> *const f64 { app().d.sim.paths.activation.as_ptr() }
+#[cfg(feature = "paths")]
+#[no_mangle]
+pub extern "C" fn path_gain(i: usize, x: f64) { app().d.sim.paths.gain[i] = x.clamp(0.1, 2.); }
+
+
+/// Called synchronously by the joint runtime after this skill is initialised.
+#[cfg(feature="hands")]
+pub fn with_sim<R>(f: impl FnOnce(&mut Sim) -> R) -> R {
+    f(&mut app().d.sim)
+}

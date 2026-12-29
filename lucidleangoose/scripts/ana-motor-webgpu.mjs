@@ -1,0 +1,494 @@
+// End-to-end test. Each GPU actor has a separate physics instance.
+import { chromium } from 'playwright'
+import { readFileSync } from 'node:fs'
+import assert from 'node:assert/strict'
+
+const files = ['controller.wasm', 'motor-gpu.js', 'anatomy-gpu.js', 'mechanics-gpu.js', 'contacts-gpu.js', 'hand-gpu.js', 'walk.json', 'sports.json', 'rise.json', 'sprint.json', 'trail.json', 'hand-table.json']
+// Test-only shader variant. Keep the same frame and physical solver,
+// but walk all muscles in index order on a single invocation.
+const mechanics = process.argv.includes('--mechanics')
+const parity = process.argv.includes('--parity')
+function referenceModule() {
+  const source=readFileSync(new URL('../src/engine/ana/motor-gpu.js', import.meta.url),'utf8')
+  const serial=source.replace('if(live){recruit(lane);}', 'if(live && lane==0){recruit(lane);}')
+    .replace('let first=u32(x(80+lane));','let first=0u;')
+    .replaceAll('i=u32(x(${fibres+4}u+5*i))','i++')
+  assert.ok(serial.includes('if(live && lane==0){recruit(lane);}') && serial.includes('let first=0u;'))
+  assert.equal(serial.split('var i=first;i<140;i++').length,4,'Update the serial reference loop')
+  return serial
+}
+const hardware = process.argv.includes('--hardware')
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium',
+  args: hardware ? [] : ['--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan'] })
+try {
+  const page = await browser.newPage()
+  page.on('console', m => console.error(m.text().slice(0, 512)))
+  await page.route('**/*', r => {
+    const file = new URL(r.request().url()).pathname.slice(1)
+    if (!file) return r.fulfill({ body: '<!doctype html>', contentType: 'text/html' })
+    if (parity && file==='serial.js') return r.fulfill({ body:referenceModule(), contentType:'text/javascript' })
+    if (mechanics && file==='ana-hand-checks.mjs') return r.fulfill({body:readFileSync(new URL(file,import.meta.url)),contentType:'text/javascript'})
+    if (mechanics && file==='docs/studies/hands/hand-frames.json') return r.fulfill({body:readFileSync(new URL('../'+file,import.meta.url)),contentType:'application/json'})
+    if (!files.includes(file) && !(mechanics && file==='hand-tissue.js')) return r.abort()
+    return r.fulfill({ body: readFileSync(new URL('../src/engine/ana/' + file, import.meta.url)),
+      contentType: file.endsWith('.js') ? 'text/javascript' : file.endsWith('.wasm') ? 'application/wasm' : 'application/json' })
+  })
+  await page.goto('https://ana.test/')
+  const result = await page.evaluate(async ({hardware,parity,mechanics}) => {
+    const { motorBatch } = await import('./motor-gpu.js')
+    const adapter = await navigator.gpu.requestAdapter()
+    if (!adapter || (hardware && adapter.info.isFallbackAdapter)) throw Error('Requested WebGPU adapter unavailable')
+    const device = await adapter.requestDevice()
+    const faults=[]
+    device.addEventListener('uncapturederror', e => faults.push(e.error.message))
+    const expected=new Map(), maxima={}
+    const pressure=[0,1].map(()=>({loaded:0,unloaded:0,rolling:0}))
+    const tolerance={centre:2e-6,pointVelocity:.0005,topology:0, capacity:.03, leverage:2e-6, body:.0005, joints:.0005, state:0, massMotion:.0002}
+    function field(i){
+      if(i>=92 && i<104) return (i-92)%6<3 ? "centre" : "pointVelocity"
+      if(i<128) return i>=80 && i<88 ? 'topology' : 'body'
+      if(i<992) return 'joints'
+      if(i<1692) return ['state','capacity','topology','topology','topology'][(i-992)%5]
+      if(i<2716) return i%2===0 ? 'topology' : 'leverage'
+      return 'state'
+    }
+    let samples=0
+    function sample(w){
+      const ptr=w.gpu_begin()
+      if(!ptr) throw Error('Observation oracle unavailable')
+      const frame=new Float32Array(w.memory.buffer,ptr,w.gpu_frame_words()).slice()
+      w.gpu_abort()
+      const ledger=new Float64Array(w.memory.buffer,w.gpu_reference_ledger(),49*24).slice()
+      expected.set(w,{frame,ledger})
+    }
+    function compare(w,frame,ledger){
+      const ref=expected.get(w)
+      if(!ref) throw Error('Missing physical reference')
+      expected.delete(w)
+      samples++
+      function check(name,i,a,b){
+        const error=Math.abs(a-b)
+        maxima[name]=Math.max(maxima[name]??0,error)
+        if(!(error<=tolerance[name])) throw Error(name+' at '+i+' sample '+samples+': '+a+' vs '+b)
+      }
+      for(let i=0;i<frame.length;i++){
+        if(i>=72 && i<78) continue // Host dispatch metadata
+        check(field(i),i,frame[i],ref.frame[i])
+      }
+      for(let side=0;side<2;side++){
+        const j=92+6*side, foot=32+20*side, count=pressure[side]
+        if(frame[foot+3]===0 || frame[3]===0){
+          if(frame.subarray(j,j+6).some(v=>v!==0)) throw Error('Stale pressure sample')
+          count.unloaded++
+        }else{
+          const distance=Math.hypot(...[0,1,2].map(k=>frame[j+k]-frame[foot+k]))
+          if(!(distance<.25)) throw Error('Pressure centre outside foot')
+          const rotation=Math.hypot(...[0,1,2].map(k=>frame[j+3+k]-frame[foot+4+k]))
+          if(rotation>.01) count.rolling++
+          count.loaded++
+        }
+      }
+      for(let i=0;i<ledger.length;i++) check('massMotion',i,ledger[i],ref.ledger[i])
+    }
+    // Force the overflow path in parity mode and compare against a
+    // complete download. The normal trial uses the studio defaults.
+    const batch = await motorBatch(device, 15, {audit:parity && compare, contactRows:parity?2:undefined})
+    const module = await WebAssembly.compileStreaming(fetch('./controller.wasm'))
+    if (mechanics) {
+      // Exercise the same landing detector with known force histories.
+      // This fixture has no access to the motor or mechanical state.
+      const {gaitWGSL}=await import('./contacts-gpu.js')
+      const cases=device.createShaderModule({code:gaitWGSL+`
+        @group(0) @binding(0) var<storage,read_write> streaks:array<f32>;
+        @compute @workgroup_size(1)
+        fn test(@builtin(global_invocation_id) id:vec3u){
+          var g=Gait();
+          for(var i=0u;i<280;i++){
+            let step=i/70;
+            let phase=i%70;
+            let left=step%2==1 && id.x!=1;
+            let loaded=select(vec2f(.9,0.),vec2f(0.,.9),left);
+            var feet=select(loaded,vec2f(0.),phase>=56);
+            if(id.x==2 && phase>=56){feet=vec2f(.5,.5);}
+            if(id.x==3 && phase>=56 && phase<68){feet=loaded;}
+            let x=select(.006*f32(i),0.,id.x==4);
+            let mode=select(3.,12.,id.x==6 && step>=2);
+            g=observeGait(g,mode,id.x!=5 || phase<60,x,feet);
+          }
+          streaks[id.x]=g.best;
+        }`})
+      const pipeline=await device.createComputePipelineAsync({layout:'auto',compute:{module:cases,entryPoint:'test'}})
+      const output=device.createBuffer({size:28,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC})
+      const status=device.createBuffer({size:28,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
+      const enc=device.createCommandEncoder(), pass=enc.beginComputePass()
+      pass.setPipeline(pipeline)
+      pass.setBindGroup(0,device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:output}}]}))
+      pass.dispatchWorkgroups(7)
+      pass.end()
+      enc.copyBufferToBuffer(output,0,status,0,28)
+      device.queue.submit([enc.finish()])
+      await status.mapAsync(GPUMapMode.READ)
+      const streaks=Array.from(new Float32Array(status.getMappedRange()))
+      status.unmap()
+      output.destroy()
+      status.destroy()
+      // Alternating flight, hopping, walking, transient unloading,
+      // jumping in place, falling, and a change of intent.
+      if(streaks.join()!=='3,0,0,0,0,0,1') throw Error('Gait classification '+streaks)
+      const build=(boot=0,air=false)=>{
+        const w=new WebAssembly.Instance(module,{}).exports
+        w.ana_who(0)
+        w.ana_body(2)
+        if(!w.gpu_stand(1,boot,0)) throw Error('Initialisation failed')
+        const drives=new Float32Array(140)
+        let seeded=false
+        const runtime={...w,gpu_begin(){throw Error('CPU observation in live loop')},
+          gpu_commit(){throw Error('CPU integration in live loop')},
+          gpu_pose_begin(){
+            if(seeded) throw Error('Re-uploaded simulated state')
+            seeded=true
+            const ptr=w.gpu_pose_begin()
+            // Initial conditions only. Start in free flight with the right leg raised.
+            if(air){
+              const p=new Float32Array(w.memory.buffer,ptr,416)
+              p[1]+=3
+              p[13]=3
+              p[32+2*17]=1
+            }
+            return ptr
+          },
+          gpu_publish(){
+            drives.set(new Float32Array(w.memory.buffer,w.gpu_output(),140))
+            w.gpu_publish()
+          }}
+        return {runtime,w,drives,mode:'balance'}
+      }
+      function pose({w}){
+        const ptr=w.gpu_pose_begin()
+        const p=new Float32Array(w.memory.buffer,ptr,416).slice()
+        w.gpu_abort()
+        return p
+      }
+      const bound=(name,d,limit)=>{
+        if(!(d<=limit)) throw Error(name+' error '+d+' exceeds '+limit)
+        maxima[name]=Math.max(maxima[name]??0,d)
+      }
+      const {checkHands,landmarks}=await import('./ana-hand-checks.mjs')
+      const skin=checkHands(device,batch,bound)
+      const subject=build(), oracle=build(), h=oracle.w
+      for(let step=0;step<16;step++){
+        await batch.step([subject])
+        await skin.tick(subject)
+        h.gpu_begin()
+        new Float32Array(h.memory.buffer,h.gpu_output(),140).set(subject.drives)
+        if(h.gpu_commit()) throw Error('Rust reference rejected command')
+        const a=pose(subject), b=pose(oracle)
+        for(let i=0;i<316;i++){
+          const d=Math.abs(a[i]-b[i])
+          if(i>=23 && i<26) bound('load',d,.1)
+          else if(i>=176) bound('activation',d,2e-6)
+          else if(i>=32 && i%2) bound('angularRate',d,.005)
+          else bound('pose',d,.0001)
+        }
+      }
+      const single=build(), grouped=build()
+      for(const a of [single,grouped]) a.w.ana_push(12,-7)
+      let serialState, batchState
+      for(let i=0;i<32;i++) serialState=await batch.step([single])
+      for(let i=0;i<4;i++) batchState=await batch.step([grouped],8)
+      if(JSON.stringify(serialState)!==JSON.stringify(batchState)) throw Error('Substeps changed motor report')
+      const lag=await skin.compare(single,grouped)
+      const a=pose(single), b=pose(grouped)
+      if(a[3]!==32 || !a.every((v,i)=>v===b[i]) || !single.drives.every((v,i)=>v===grouped.drives[i]))
+        throw Error('Substeps changed shove timing, physics or recruitment')
+      // Compare the GPU totals with a separate sum of link momenta after
+      // recomputing all world transforms and velocities in double precision.
+      function measure({w}){
+        const ptr=w.momentum()
+        const m=new Float64Array(w.memory.buffer,ptr,15).slice()
+        w.gpu_begin()
+        w.gpu_abort()
+        const lp=w.gpu_reference_ledger(), rp=w.ana_tick(0)
+        const l=new Float64Array(w.memory.buffer,lp,49*24)
+        const r=new Float32Array(w.memory.buffer,rp,512+49*12)
+        const totals=new Float64Array(12)
+        for(let i=0;i<49;i++){
+          const o=24*i, j=512+12*i+3
+          totals[0]+=l[o]
+          for(let k=0;k<3;k++){
+            const y=(k+1)%3,z=(k+2)%3
+            totals[1+k]+=l[o]*l[o+1+k]/m[0]
+            totals[4+k]+=l[o]*l[o+4+k]
+            totals[7+k]+=l[o]*((l[o+1+y]-m[1+y])*l[o+4+z]-(l[o+1+z]-m[1+z])*l[o+4+y])
+            const spin=r[j+k]*l[o+7]+r[j+3+k]*l[o+8]+r[j+6+k]*l[o+9]
+            for(let d=0;d<3;d++) totals[7+d]+=r[j+3*d+k]*l[o+19+k]*spin
+            totals[10]+=l[o+19+k]*r[j+3+k]**2
+          }
+          totals[10]+=l[o]*((l[o+1]-m[1])**2+(l[o+3]-m[3])**2)
+          totals[11]+=l[o+22]+l[o+23]
+        }
+        for(let i=0;i<12;i++) bound('totals',Math.abs(m[i]-totals[i]),.001)
+        return totals
+      }
+      const flight=[build(0,true),build(3,true)]
+      await batch.step(flight)
+      const first=flight.map(measure)
+      for(let i=0;i<12;i++) await batch.step(flight,8)
+      const spin=flight.map((actor,i)=>{
+        const m=measure(actor), s=first[i]
+        for(let j=0;j<3;j++){
+          bound('angularDrift',Math.abs(m[7+j]-s[7+j]),.001)
+          bound('linearDrift',Math.abs(m[4+j]-s[4+j]+(j===1?m[0]*9.81*96/240:0)),.01)
+        }
+        if(Math.abs(m[10]-s[10])<.01 || Math.abs(s[8])<1) throw Error('Insufficient change in rotational inertia')
+        return {mass:m[0],inertia:[s[10],m[10]],angular:[s[8],m[8]]}
+      })
+      bound('bootMass',Math.abs(spin[1].mass-spin[0].mass-3),1e-6)
+      // Audit both hands in the same trial. Use the fitted model's
+      // coupled limits, including spread as each knuckle flexes.
+      const moving=['hands','box','dance'].map(mode=>({...build(),mode}))
+      const joints=(await import('./hand-table.json',{with:{type:'json'}})).default.sides.map(s=>s.joints.map(j=>j[0]))
+      const groups={neck:[29,30,31],arms:[3,4,5,6,13,14,15,16]}
+      for(const [i,side] of ['right','left'].entries()){
+        const hand=joints[i]
+        groups[side+'Wrist']=hand.slice(0,3)
+        groups[side+'Thumb']=hand.slice(19)
+        groups[side+'Fingers']=hand.slice(3,19)
+      }
+      // These actors differ only by a lateral impulse through the chest.
+      // Require motion at the neck AND differential recruitment of the
+      // two pairs of cervical paths during opposite disturbances.
+      const lateral=[build(),build()]
+      const tilt=lateral.map(()=>({peak:0,drive:0}))
+      const angles={}
+      const frames={poses:[],rest:Array.from({length:49},(_,i)=>[0,1,2].map(k=>moving[0].w.ana_rest(i,k)))}
+      const shapes=[], sample=[], hold=[[],[],[],[]]
+      for(let t=0;t<480;t+=4){
+        moving[0].hand=[0,1,2,3][Math.floor(t/120)]
+        if(t===32) lateral.forEach(({w},i)=>w.ana_push(0,i?-12:12))
+        await batch.step([...moving,...lateral],4)
+        if(t>=32 && t<152) lateral.forEach((actor,i)=>{
+          const p=pose(actor), angle=p[32+2*31]*180/Math.PI
+          const d=actor.drives, drive=d[34]+d[35]-d[70]-d[71]
+          if(!Number.isFinite(angle+drive)) throw Error('Invalid neck response')
+          if(Math.abs(angle)>Math.abs(tilt[i].peak)) tilt[i].peak=angle
+          if(Math.abs(drive)>Math.abs(tilt[i].drive)) tilt[i].drive=drive
+        })
+        for(const {w,mode} of moving){
+          const p=w.gpu_begin()
+          const f=new Float32Array(w.memory.buffer,p,w.gpu_frame_words()).slice()
+          w.gpu_abort()
+          const ptr=w.gpu_body_joints()
+          if(!ptr) throw Error('Missing GPU joint report')
+          const measured=new Float32Array(w.memory.buffer,ptr,96)
+          for(let j=0;j<32;j++) for(let k=0;k<3;k++)
+            bound('display',Math.abs(measured[3*j+k]-f[128+12*j+[0,2,3][k]]),2e-6)
+          for(const [region,axes] of Object.entries(groups)) for(const j of axes){
+            const d=128+j*12, q=f[d]
+            const excess=Math.max(0,q-f[d+3],f[d+2]-q)*180/Math.PI
+            if(!Number.isFinite(excess)) throw Error('Invalid '+region)
+            if(!angles[region] || excess>angles[region].excess) angles[region]={excess,mode,t:t+4,j}
+          }
+          if(t%120===116) frames.poses.push(Array.from(new Float32Array(w.memory.buffer,w.ana_tick(0)+512*4,49*12)))
+          if(mode==='hands' && t%120>=60){
+            const pair=landmarks(w)
+            hold[Math.floor(t/120)].push(pair.flatMap(s=>[s.local[2],...s.pads]))
+            if(t%120===116) shapes.push(pair)
+          }
+          if(mode==='hands' && t%120===116) sample.push(joints.map(js=>js.map(j=>Math.round(f[128+j*12]*180/Math.PI))))
+        }
+      }
+      // A single snapshot may hide a limit cycle. Measure the distance
+      // of every distal pad from its own moving palm over the last 250 ms.
+      const variation=hold.map(rows=>rows[0].map((_,i)=>{
+        const mean=rows.reduce((a,p)=>a+p[i],0)/rows.length
+        return Math.sqrt(rows.reduce((a,p)=>a+(p[i]-mean)**2,0)/rows.length)
+      }))
+      if(!variation.flat().every(x=>x<3)) throw Error('Digit instability in mm '+JSON.stringify(variation))
+      if(tilt.some(({peak,drive},i)=>Math.abs(peak)<1 || Math.abs(drive)<.05 ||
+        Math.sign(peak)!==(i?1:-1) || peak*drive>=0))
+        throw Error('Missing bilateral neck response '+JSON.stringify(tilt))
+      // Deviations are measured against compliant stops. A motionless
+      // hand or a saturated thumb would also pass a range-only check.
+      for(const [name,{excess,j}] of Object.entries(angles)){
+        if(excess>(name.endsWith('Fingers')?3:1)) throw Error(name+' joint '+j+' exceeds limit by '+excess+' degrees')
+      }
+      for(let side=0;side<2;side++){
+        const [rest,fist,open,point]=sample.map(pair=>pair[side])
+        if(Math.abs(rest[19])>20 || Math.abs(rest[20])>16) throw Error('Thumb resting at limit on side '+side+' '+rest.slice(19))
+        for(let j=3;j<19;j+=4){
+          if(fist[j]+fist[j+2]-open[j]-open[j+2]<45) throw Error('Finger did not flex on side '+side+' at '+j)
+        }
+        // Pad endpoints projected onto the palm normal, in mm. Reject
+        // both a loose hook and an endpoint driven into the palm plane.
+        // This is a geometric bound, not a contact force measurement.
+        const pads=shapes[1][side].pads
+        if(!pads.every(z=>z>=-42 && z<=-16))
+          throw Error('Incomplete or penetrating closure on side '+side+' '+pads)
+        // The thumb must fold across the index/middle rays and
+        // finish near their surfaces. Allow a few mm for compliance.
+        const {gap,local}=shapes[1][side]
+        if(!(gap>=-5 && gap<=8 && Math.abs(local[0])<18 && local[1]>-108))
+          throw Error('Thumb not opposed on side '+side+' '+JSON.stringify(shapes[1][side]))
+        if(point[3]+point[5]+30>point[11]+point[13]) throw Error('Index failed to separate on side '+side)
+      }
+      if(faults.length) throw Error(faults.join(' / '))
+      batch.close()
+      return {mechanics:true,streaks,maxima,spin,tilt,angles,sample,lag,shapes,variation,frames}
+    }
+    if (parity) {
+      const reference=await (await import('./serial.js')).motorBatch(device,12,{contactRows:126})
+      const cohort=()=>Array.from({length:12},(_,i)=>{
+        const w=new WebAssembly.Instance(module,{}).exports
+        w.ana_who(i)
+        w.ana_body(2)
+        if (!w.gpu_stand(.8+.03*i,i%4,0)) throw Error('Invalid reference body')
+        const drives=new Float32Array(140)
+        // The solver must advance on-device. Capture the commands only
+        // after dispatch, while publishing the display mirror.
+        const runtime={...w,gpu_commit(){throw Error('Host performed mechanical integration')},gpu_publish(){
+          drives.set(new Float32Array(w.memory.buffer,w.gpu_output(),140))
+          return w.gpu_publish()
+        }}
+        return {runtime, drives, mode:['dance','chair','box','walk','hands','flow'][i%6],hand:i%4}
+      })
+      const a=cohort(), b=cohort()
+      let comparisons=0
+      for(let t=0;t<240;t++){
+        // Repeat with different anatomy in the same runtime and slot.
+        if(t===80) for(const {runtime:w} of [a[1],b[1]]) {
+          w.ana_who(6)
+          w.ana_body(2)
+          if(!w.gpu_stand(.9,0,3)) throw Error('Anatomy replacement failed')
+          w.trail_start(9124)
+        }
+        if(t===125) for(const actor of a.concat(b)) actor.runtime.ana_push(20,8)
+        for(const actor of a) sample(actor.runtime)
+        if(t%2) {a.reverse();b.reverse()}
+        const parallel=await batch.step(a), serial=await reference.step(b)
+        for(let i=0;i<a.length;i++){
+          const read=({runtime:w})=>new Float32Array(w.memory.buffer,w.ana_tick(0),512+1002)
+          const live=read(a[i]), full=read(b[i])
+          // Unused ground contact slots do not form part of the pose.
+          if(!live.every((x,k)=>(k>=270+4*live[2] && k<512) || x===full[k]))
+            throw Error('Contact mirror mismatch at tick '+t+' actor '+i)
+        }
+        if(JSON.stringify(parallel)!==JSON.stringify(serial)) throw Error('Status divergence at tick '+t)
+        for(let i=0;i<a.length;i++) for(let j=0;j<a[i].drives.length;j++){
+          if(a[i].drives[j]!==b[i].drives[j]) throw Error('Drive divergence at tick '+t+', actor '+i+', muscle '+j)
+          comparisons++
+        }
+      }
+      if(faults.length) throw Error(faults.join(' / '))
+      batch.close()
+      reference.close()
+      return {comparisons,samples,pressure,transfers:batch.transfers,maxima,device:adapter.info.architecture}
+    }
+    const actors = ['balance','walk','trail','sprint','rise','dance','box','hands','chair','balance','chair','dance','sprint','sprint','run'].map((mode,i) => {
+      const w = new WebAssembly.Instance(module, {}).exports
+      w.ana_who(i===9 ? 2 : 0); w.ana_body(2); if (!w.gpu_stand(i===9 ? .96 : 1, i===10 ? 3 : 0, 0)) throw Error('Boot initialisation failed')
+      if (i===2||i===3) w.trail_start(3000021)
+      if(i===12||i===13) w.trail_start(i===12 ? 38 : 9124)
+      return {mode,runtime:w, hand:1}
+    })
+    const start=performance.now()
+    const states = actors.map(()=>({max:0,min:2,fall:false,phases:new Set()}))
+    for(let tick=0;tick<1920;tick++){
+      if(tick===144)actors[4].runtime.ana_push(-100,0)
+      const flipped=tick%2===1
+      const result=await batch.step(flipped ? actors.slice().reverse() : actors)
+      if(flipped)result.reverse()
+      for(const [i,{runtime:w}] of actors.entries()){
+        const p=w.ana_tick(0)
+        const a=new Float32Array(w.memory.buffer,p,208)
+        const path=new Float64Array(w.memory.buffer,w.motor_paths(0),288)
+        if(!a[3] || !a.every(Number.isFinite) || !path.every(Number.isFinite)) throw Error('Nonfinite actor '+i+' at tick '+tick)
+        const s=states[i]
+        if(tick===1919) {
+          if(w.motor_read(0,0)!==1920 || w.ana_tick(1)!==0) throw Error('Host took over GPU actor')
+          const ptr=w.momentum()
+          const total=new Float64Array(w.memory.buffer,ptr,15)
+          if(!total.every(Number.isFinite)) throw Error('Nonfinite momentum')
+          s.mass=total[0]
+        }
+        s.max=Math.max(s.max,...path.subarray(72,144))
+        s.min=Math.min(s.min,a[5])
+        if(tick===0) s.startX=a[4]
+        if(result[i].runRequested && !s.runTick) s.runTick=tick+1
+        if(result[i].aerialSteps>=2 && !s.runningTick) s.runningTick=tick+1
+        s.bestAerialSteps=result[i].bestAerialSteps
+        s.forwardLandings=result[i].forwardLandings
+        // A stricter posture threshold excludes most of the forward
+        // displacement of the pelvis during a fall.
+        if(!s.fall && !a[1] && a[5]>.85 && a[23]>.85)
+          s.uprightX=Math.max(s.uprightX??0,a[4]-s.startX)
+        if(!s.fall && a[1]) s.fallTick=tick+1
+        if(!s.fall && !a[1]) {s.beforeFallX=a[4]-s.startX; s.loadedBeforeFall=result[i].steps}
+        s.fall ||= !!a[1]
+        s.x=a[4];s.y=a[5];s.phase=result[i].phase;s.steps=result[i].steps
+        s.phases.add(result[i].recovery)
+      }
+      if(tick%120===119) console.log([tick,...states.map(s=>[s.x.toFixed(2),s.y.toFixed(2),s.steps,s.phase].join('/'))].join(' '))
+    }
+    if (states[5].x !== states[11].x || states[5].max !== states[11].max) throw Error('Actor interference')
+    const elapsed=performance.now()-start
+    // Abort an in-flight batch by restarting its last actor. The first
+    // actor must neither advance nor remember the rejected command.
+    const twin=actors[11], active=actors[5], other=actors[4]
+    const pending=batch.step([{...active,mode:'box'},other])
+    other.runtime.gpu_stand(1,0,0)
+    let rejected=false
+    try { await pending } catch(e) { rejected=e.message.includes('stale motor tick') }
+    if(!rejected || !active.runtime.gpu_supported() || active.runtime.motor_read(0,0)!==1920)
+      throw Error('Cancelled tick leaked into physics')
+    // The two identical dancers run out of phase while the other is
+    // omitted. Both must reproduce exactly the same forces afterwards.
+    for (const actor of [active,twin]) for(let i=0;i<12;i++) await batch.step([actor])
+    function tensions({runtime:w}) {
+      const ptr=w.motor_paths(0)
+      return new Float64Array(w.memory.buffer,ptr,288)
+    }
+    const a=tensions(active), b=tensions(twin)
+    if(!a.every((x,i)=>x===b[i])) throw Error('Cancelled or omitted actor lost its GPU memory')
+    batch.release(other.runtime)
+    const replacement=new WebAssembly.Instance(module,{}).exports
+    replacement.ana_body(2)
+    replacement.gpu_stand(1,0,0)
+    const [fresh]=await batch.step([{runtime:replacement,mode:'balance'}])
+    if(fresh.recovery!==0 || fresh.steps!==0) throw Error('Reused slot retained state')
+    if(faults.length) throw Error(faults.join(' / '))
+    batch.close()
+    return {elapsed,transfers:batch.transfers,device:adapter.info.architecture,states:states.map(s=>({...s,phases:[...s.phases]}))}
+  }, {hardware,parity,mechanics})
+  if(mechanics) {
+    const {registration}=await import('./ana-hand-registration.mjs')
+    result.registration=registration(result.frames)
+    delete result.frames
+  }
+  console.log(JSON.stringify(result))
+  if(mechanics) assert.equal(result.mechanics,true)
+  else if(parity) {
+    const {batches,spills,peakContacts,rows,bytes}=result.transfers
+    assert.ok(spills>0 && spills<batches && rows>=peakContacts)
+    assert.ok(bytes<result.samples*4*(4096+144+1176))
+    assert.equal(result.comparisons,403200)
+    assert.equal(result.samples,12*240)
+    for(const p of result.pressure) assert.ok(p.loaded && p.unloaded && p.rolling)
+  }
+  else {
+    const {states} = result
+    assert.ok(states.every(s=>s.max>1))
+    for (const i of [0,5,6,7,8,9,10,11]) assert.ok(!states[i].fall, 'Fell in exercise '+i)
+    assert.ok(states[8].min<.93 && states[8].min!==states[10].min)
+    assert.ok(Math.abs(states[10].mass-states[8].mass-3)<2e-5)
+    assert.ok(Math.abs(states[0].mass-states[9].mass)>1)
+    // A contact after toppling or a shuffle in place cannot pass.
+    for(const i of [1,2,3,12,13,14]) {
+      const s=states[i]
+      if(i===3 || i>=12) assert.ok(s.runTick>(i===14?143:700) && s.runTick<(s.fallTick ?? 1920))
+      assert.ok(s.loadedBeforeFall>=4 && s.beforeFallX>.12 && (s.fallTick ?? 1920)>840,
+        'Insufficient steps, travel or time to first fall for actor '+i)
+    }
+    assert.ok(states[4].fall && states[4].phases.includes(2))
+  }
+} finally { await browser.close() }

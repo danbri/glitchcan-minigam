@@ -169,13 +169,10 @@ So the body was up to 19 mm wider where it ended, and one could look in at its e
   - *Colour.* Equal on both sides, 0.0000 in light, colour, roughness and relief: `scripts/check-skin-joins.mjs`.
   - *Known limits (seen in the pictures of build E, accepted for that release):* a faint line at 912 mm and steps of about 0.5 mm in the outline there, because the mesh has straight edges; teeth of 1 to 2 mm at the arm openings of the underwear; three to five single dark points on chest and arm in a near picture. A line at about 850 mm and an open fold at the inner wrist belong to the hand mesh and are in the dressed picture too.
 - **Underwear:** a plain top and shorts, 1.8 mm over the skin, its own layer. Where skin and fat are both cut away, the garment is cut in the same plane (`bared`).
-- **The lock in a shipped app** (`DRESSED` in `shipped.js`; off in development, also on the public address of a development build). The rule is one function, `withGarment()` in `person-layers.js`, at the start of `resolveFigure()`. The list, the address, a saved look, the tools for agents and scripts all go through it.
-  - When skin or fat can be seen, the underwear is as at the start: solid, with no operation at all.
-  - While clothes are away or cut, skin and fat have no push, glow or blur. A push goes over the garment. Glow and blur give the skin a picture of its own, without the garment, and that picture was drawn over it.
-  - If `ana-underwear.bin` or `ana-skin.bin` does not load, her clothes stay on and cannot be taken off (`stuck`); the list says so. To read what is drawn: `player.world.atlas.ana.nodes.drawn`.
-  - A plane through her body (operation "Distance on a plane") takes skin and garment away on the side of the viewer and nothing behind it.
-  - Tests: `tests/person-layers.test.js` takes the operations and their limits from the table, so a new operation is tested without a change. In the built app: `scripts/ana-dressed-check.mjs`.
-  - The first version locked only the switch. Cut, push and blur of the underwear still worked, and no test asked for them.
+- **Wardrobe, 28 December.** Ana starts dressed. Skin, Design and Edit body clear the wardrobe. Clothing has the same controls in both builds. The illustrated surface uses the existing fields and hand geometry.
+  - A missing body file keeps the outer clothing visible. A missing garment does not prevent exploring anatomy.
+  - The garment occludes the underlying field only where it remains after a cut. Inspect `player.world.atlas.ana.nodes.drawn`.
+  - Check `tests/person-layers.test.js`, `tests/entity-tools.test.js` and `scripts/ana-dressed-check.mjs`.
 - **Source of the form:** designed by hand (outlines, ellipsoids, cones); no scan. The sizes were chosen near the totals of a published table and are checked against them (`adult-measurements.md`; the paper itself was not opened). Joins: her head (ICT-FaceKit, MIT) and the forearm of her mesh (Free 018 Kana Walk by ddd, CC BY 4.0). Licence note: `public/characters/ana-skin-LICENCE.txt`.
 
 ## Volume in poses

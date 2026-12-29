@@ -47,7 +47,7 @@ export function setupAna(player, { live, setView }) {
   // The same in words: a live line for her state, a description of the scene on the 3D view.
   const speaker = new Speaker((text) => { $('said').textContent = text })
   function words() {
-    const text = describe({ task: route.ana.state.name, place: route.place, view: route.part, trial: route.ana.state.trial })
+    const text = describe({ task: route.ana.state.cleanup ? 'picnic' : route.ana.state.name, place: route.place, view: route.part, trial: route.ana.state.trial })
     if ($('scene').textContent !== text) $('scene').textContent = text
   }
   function refresh() {
@@ -93,7 +93,7 @@ export function setupAna(player, { live, setView }) {
     { const row = $('tasks'), b = row.querySelector('[aria-pressed="true"]'); if (b) row.scrollLeft = b.offsetLeft + b.offsetWidth / 2 - row.clientWidth / 2 }
     const face = { id: 'face', label: () => (route.part === 'face' ? 'Body' : 'Face'), on: () => route.part === 'face', run: () => setView(route.part === 'face' ? 'whole' : 'face') }
     // The list of her layers (person-panel.js).
-    const layers = { id: 'layers', label: () => 'Layers', run: () => document.getElementById('layers').click() }
+    const layers = { id: 'layers', label: () => 'Anatomy', run: () => document.getElementById('layers').click() }
     buttons = [...task.actions, face, layers].map((a) => [make('button', { className: 'glass', id: 'ana-' + a.id, onclick: async () => { if (a !== face && a !== layers) wake(); await a.run(ana); refresh() } }), a])
     const main = task.settings.filter((s) => s.main).map((s) => { const e = setting(s, ana); e.className = 'glass'; return e })
     $('buttons').replaceChildren(...main, ...buttons.map(([b]) => b))
@@ -128,7 +128,7 @@ export function setupAna(player, { live, setView }) {
     route.onState = (state) => {
       const place = document.getElementById('place')
       if (notice?.until < performance.now()) notice = null
-      const text = notice?.text ?? state.says
+      const text = notice?.text ?? state.status ?? state.says
       if (place.textContent !== text) { place.textContent = text; refresh() }
       speaker.step(text, performance.now() / 1000)
       state.strip?.($('strip'))

@@ -1,7 +1,5 @@
-// The clothes of Ana in a built app of the development site: node scripts/ana-dressed-check.mjs [app folder]
-// She starts dressed. "Skin" shows her skin without underwear, "Dressed" gives the first picture back, the underwear goes on and off alone, the plain suit is gone, and an old address that
-// names the suit still opens. By the list, the address and the agent tools. Numbers only: this check saves no picture. A build with SHIPPED=1 keeps the underwear with skin and fat: that is
-// tested in Node (tests/person-layers.test.js). Software WebGPU, small canvas. Exit code 1 when a rule is broken. The rules: src/engine/person-layers.js; the reason: skill body-layers.
+// Both builds start dressed. Skin clears all garments. Check controls, tools, links and restoration by numbers.
+// node scripts/ana-dressed-check.mjs [app folder]
 import { existsSync } from 'node:fs'
 import { resolve, sep } from 'node:path'
 import { chromium } from 'playwright'
@@ -35,7 +33,7 @@ const show = (clear, ...k) => k.map((id) => [id, 'show', { clear }]), bare = sho
 const graph = (...parts) => parts.reduce((g, [id, op, v]) => setPart(g, 'ana', id, op, v), fromShort('main@person.finish'))
 { // the list of layers and the tools for agents
   const a = await open('#ana?do=push&view=whole'); await a.read()
-  await a.page.getByRole('button', { name: 'Layers', exact: true }).tap(); const press = async (k) => { await a.page.locator('#person-layers').getByRole('button', { name: 'Show from: ' + k }).tap(); return a.read() }
+  await a.page.locator('#ana-layers').tap(); const press = async (k) => { await a.page.locator('#person-layers').getByRole('button', { name: 'Show from: ' + k }).tap(); return a.read() }
   // The first picture for the comparison is made with the list open and by the same button, so that the camera is the same.
   let s = await press('Dressed'); await a.read(); await a.keep('start'); s = await press('Skin'); tell('"Skin": skin, no underwear, no suit', bared(s, 0), s)
   await a.set(show(1, 'underwear')); s = await a.read(); tell('underwear on, alone', bared(s, 1), s)

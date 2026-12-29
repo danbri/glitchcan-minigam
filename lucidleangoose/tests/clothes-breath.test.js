@@ -27,11 +27,14 @@ test('no way of the body is longer than a byte can hold', async () => {
   const { points } = (await readHeadSdf(readFileSync(new URL('../public/characters/ana-skin.bin', import.meta.url)))).a
   let most = 0; for (let i = 0; i < points.length; i += 12) most = Math.max(most, ...breathWay([points[i], points[i + 1], points[i + 2]], points[i + 3]).map(Math.abs)); assert.ok(most > 5 && most < REACH, most + ' mm')
 })
-test('picture and both shadows move the clothes by the same rule; skin and watch of this mesh stay', () => {
+test('skin follows the tissue like both shadows, only cloth takes the extra breath and hem offsets', () => {
   const stage = (code, name) => { const at = code.indexOf('@vertex fn ' + name + '('); assert.ok(at >= 0, name); const end = code.indexOf('@', code.indexOf('{', at)); return code.slice(at, end < 0 ? undefined : end) }
   const picture = bodyWGSL('', null, [0.5, 0.3, 0.2])
   for (const code of [picture, castWGSL(''), castLayersWGSL('')]) { assert.equal(code.match(/fn breathed\(/g).length, 1); assert.match(code, /fn hung\(p:vec3f,way:vec4f\)->vec3f\{[^}]*breathed\(p,way\)/) }
   assert.match(stage(picture, 'clothVertex'), /@location\(8\) way:vec4f[^]*hung\(i\.p,way\)/)
   for (const code of [castWGSL(''), castLayersWGSL('')]) assert.match(stage(code, 'castBody'), /@location\(8\) way:vec4f[^]*hung\(p,way\)/)
-  assert.ok(!/way|breathed|hung/.test(stage(picture, 'bodyVertex')))
+  const skin = stage(picture, 'bodyVertex')
+  assert.doesNotMatch(skin, /@location\(8\)|breathed|hung/)
+  assert.match(skin, /bodyAt\(i,i.p,swayed\(sn,sk\),layer\)/)
+  for (const code of [castWGSL(''), castLayersWGSL('')]) assert.match(stage(code, 'castBody'), /swayed\(s,k\)/)
 })

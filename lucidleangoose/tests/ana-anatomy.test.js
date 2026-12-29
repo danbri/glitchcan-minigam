@@ -33,3 +33,67 @@ test('two solutions of a shoulder: the one inside the limits', () => {
   const h = table.hinges.slice(3, 6), want = [0.2, 1.9, 0.3], I = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], R = h.reduce((r, x, n) => t(r, x[2], want[n] * x[3]), I), got = hingeAngles(R, h.map((x) => x[2]), h.map((x) => x[3]), h.map((x) => x[4]))
   got.forEach((x, i) => assert.ok(Math.abs(x - want[i]) < 1e-9, got.join()))
 })
+
+test('skill WASM snapshots keep 84 muscles and their SDF sites with each pose', async () => {
+  const { sample, network } = await import('../src/engine/ana/skill-paths.js')
+  const { tune } = await import('../src/engine/ana/transfer.js')
+  for (const task of ['bin', 'pick', 'dance']) {
+    const dance = task === 'dance', folder = dance ? 'dance/' : 'rummage/'
+    const w = await load(folder + (dance ? 'dance' : 'ana') + '-paths.wasm')
+    const bytes = readFileSync(new URL('../docs/studies/' + folder + task + '-paths.bin', import.meta.url))
+    const prefix = dance ? 'd_' : 'bin_', size = dance ? 460 : 1040
+    const at = w[prefix+'room'](bytes.length)
+    new Uint8Array(w.memory.buffer, at, bytes.length).set(bytes)
+    assert.notEqual(w[prefix+'learned'](), 0)
+    w[prefix+'who'](0)
+    if (dance) w.d_new(1)
+    else if (task === 'pick') w.bin_tree(0, 18, 0, 1, 0)
+    else w.bin_new(0, 1, 0.67, 1, 1, 0)
+    tune(w, task)
+    const frame = () => {
+      w[prefix+'step'](0)
+      return sample(w, w[prefix+'state'](), size)
+    }
+    const first = frame(), links = first.subarray(24, 228), net = network(first, size)
+    const saved = net.force.slice()
+    assert.notDeepEqual(network(frame(), size).force, saved)
+    assert.deepEqual(net.force, saved)
+    const state = readAna({ links, network: net }, pointer(links))
+    assert.equal(state.muscles.length, 84)
+    assert.ok(state.muscles.every(m => m.sites.length === m.attachments.length && m.sites.flat().every(Number.isFinite)))
+    assert.ok(state.muscles.some(m => m.force > 0))
+  }
+})
+
+test('Hands exposes both solver hands and tendon routes independently of body motor channels', async () => {
+  const { handAnatomy } = await import('../src/engine/ana/hand-anatomy.js')
+  const w = await load('hands/hands.wasm')
+  w.hand_who(0)
+  w.hand_pose(0, 1)
+  w.hand_pose(1, 4)
+  w.hand_step(140)
+  const offset = w.hand_state()
+  const s = new Float32Array(w.memory.buffer, offset, 1193 + 68 * 37).slice()
+  const task = { links: s.subarray(0, 588), real: true, handAnatomy: point => handAnatomy(w, s, point) }
+  const a = readAna(task, pointer(task.links))
+  assert.equal(a.joints.length, 71)
+  assert.equal(a.bones.length, 45) // helper rotations and split forearm are grouped
+  assert.equal(a.muscles.length, 68)
+  const names = new TextDecoder().decode(new Uint8Array(w.memory.buffer, w.hand_names(), w.hand_names_len())).split('\n')
+  const ids = partsOf(a).map(p => p.id)
+  assert.equal(ids.length, new Set(ids).size)
+  for (const [side, prefix] of ['Right ', 'Left '].entries()) {
+    const muscles = a.muscles.filter(m => m.name.startsWith(prefix))
+    assert.deepEqual(muscles.map(m => m.name.slice(prefix.length)), names)
+    assert.ok(muscles.some(m => m.force > 0))
+    assert.ok(muscles.every(m => m.sites.length >= 2 && m.sites.flat().every(Number.isFinite)))
+    const joints = a.joints.slice(25+23*side,48+23*side)
+    for (const [i,j] of joints.entries()) {
+      assert.equal(j.angle, Math.PI/180*s[956+23*side+i])
+      assert.equal(j.hi, Math.PI/180*w.hand_range(side,i,1))
+      assert.ok(Math.abs(Math.hypot(...j.plane.v)-1)<1e-5)
+    }
+  }
+  assert.notEqual(a.joints[28].angle,a.joints[51].angle)
+  assert.equal(anatomySummary(a).muscles.length,68)
+})

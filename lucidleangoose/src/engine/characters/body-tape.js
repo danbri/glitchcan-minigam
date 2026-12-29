@@ -8,9 +8,9 @@ const rows = (w) => { const a = Math.hypot(...w); if (a < 1e-9) return null; con
 const HAND = /^(palm|index|middle|ring|little|thumb)/, flip = (p) => [p[0], p[1], -p[2]]
 
 /** One union of shapes: outlines, solids, hills. low, high: only parts near these heights are asked. both: the mirror images too. */
-function union(parts, both, low, high) {
+function union(parts, both, low, high, palm = false) {
   const near = (p) => (p.t === 's' ? true : p.t === 'c' ? Math.max(p.v[1] + p.v[6], p.v[4] + p.v[7]) + p.k > low && Math.min(p.v[1] - p.v[6], p.v[4] - p.v[7]) - p.k < high : Math.abs(p.v[1] - (low + high) / 2) < (high - low) / 2 + 3 * Math.max(...p.v.slice(3, 6)) + p.k)
-  const mine = parts.filter((p) => !p.bake && !p.bones.some((b) => HAND.test(b)) && near(p)), lines = mine.filter((p) => p.t === 's').map((p) => [sweep(p), p.k]), hills = mine.filter((p) => p.t === 'b' && !p.bend).map((p) => [hillOf(p), p.high, both && p.pair !== false])
+  const mine = parts.filter((p) => !p.bake && p.bones.every(b => !HAND.test(b) || (palm && b === 'palm')) && near(p)), lines = mine.filter((p) => p.t === 's').map((p) => [sweep(p), p.k]), hills = mine.filter((p) => p.t === 'b' && !p.bend).map((p) => [hillOf(p), p.high, both && p.pair !== false])
   const solids = mine.filter((p) => p.t === 'e' || p.t === 'c').map((p) => [p.t === 'e' ? ball(p.v.slice(0, 3), p.v.slice(3, 6), rows(p.v.slice(6, 9))) : cone(p.v.slice(0, 3), p.v.slice(3, 6), p.v[6], p.v[7]), p.k, both && p.pair !== false])
   return (p) => {
     const q = both ? flip(p) : p; let d = lines[0][0](p); for (let i = 1; i < lines.length; i++) d = soft(d, lines[i][0](p), lines[i][1])
@@ -19,6 +19,13 @@ function union(parts, both, low, high) {
     return d
   }
 }
+/** Forearm, wrist, and the fixed part of the palm in one field. The free
+ * digits have their own moving links. Input is in mm, right side at rest. */
+export function wristField(body) {
+  const y = body.joints.wrist[1]
+  return union(body.limbs.find(l => l.n === 'arm').parts, false, y - 80, y + 90, true)
+}
+
 /** Girth, depth and width of the cut in the plane of u and w round c: the first surface from the middle outwards. half: the cut is the same on both sides of u, so half of it is enough. */
 function cut(f, c, u, w, far, half, n = 60) {
   const pts = [], m = half ? n / 2 + 1 : n, p = [0, 0, 0]; let last = 0

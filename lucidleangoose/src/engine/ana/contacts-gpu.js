@@ -1,0 +1,305 @@
+import { handMotionWGSL } from './hand-gpu.js'
+// Observations only. The command to speed up is independent of the
+// sequence of supports, flight intervals and landings measured here.
+// Time and distances use the dimensionless body scale of the solver.
+export const gaitWGSL = /* wgsl */ `
+struct Gait {
+ mode:f32, candidate:f32, held:f32, stance:f32,
+ age:f32, startX:f32, air:f32, longest:f32,
+ consecutive:f32, best:f32, landings:f32, speed:f32,
+}
+fn observeGait(prev:Gait, mode:f32, upright:bool, comX:f32, load:vec2f)->Gait{
+ var g=prev;
+ if(mode!=g.mode){g=Gait();g.mode=mode;}
+ if(!upright){
+   g.stance=0.;g.candidate=0.;g.held=0.;g.air=0.;g.longest=0.;g.consecutive=0.;g.speed=0.;
+   return g;
+ }
+ g.age+=1.;
+ if(g.age>180.){g.stance=0.;g.consecutive=0.;g.speed=0.;}
+ // Both feet carry less than 0.1% body weight combined. One noisy
+ // contact tick cannot qualify as a flight or a supported landing.
+ if(min(load.x,load.y)>.05){g.longest=0.;g.consecutive=0.;}
+ g.air=select(0.,g.air+1.,load.x+load.y<.001);
+ g.longest=max(g.longest,g.air);
+ let one=max(load.x,load.y)>.25 && min(load.x,load.y)<.05;
+ let side=select(0.,select(1.,2.,load.y>load.x),one);
+ g.held=select(1.,g.held+1.,side==g.candidate);
+ g.candidate=side;
+ if(g.held==6. && side!=0. && (side!=g.stance || g.longest>=4.)){
+   let alternating=g.stance!=0. && side!=g.stance;
+   let travel=comX-g.startX;
+   let forward=alternating && g.age>=24. && travel>.08;
+   if(forward){g.landings+=1.;}
+   g.speed=select(0.,240.*travel/max(1.,g.age),forward);
+   let aerial=forward && g.longest>=4. && g.age<=144. && g.speed>.5;
+   g.consecutive=select(0.,g.consecutive+1.,aerial);
+   g.best=max(g.best,g.consecutive);
+   g.stance=side;g.startX=comX;g.age=0.;g.longest=0.;
+ }
+ return g;
+}
+`
+
+// Contact impulses in mass-scaled generalized velocity space. A single
+// deterministic sweep order is shared across bodies and hardware.
+export const contactWGSL = /* wgsl */ `
+${gaitWGSL}
+fn measureStride(x:f32,kg:f32){
+ let a=gaitBase;
+ var g=Gait();
+ if(p(3)>1.){
+   g=Gait(p(a),p(a+1),p(a+2),p(a+3),p(a+4),p(a+5),p(a+6),p(a+7),p(a+8),p(a+9),p(a+10),p(a+11));
+ }
+ let weight=kg*9.81;
+ let upright=p(1)-p(15)>.72 && parts[1].r[1].y>.75 && p(25)<.03*weight;
+ g=observeGait(g,p(17),upright,x,vec2f(p(23),p(24))/weight);
+ save3(a,vec3f(g.mode,g.candidate,g.held));
+ save3(a+3,vec3f(g.stance,g.age,g.startX));
+ save3(a+6,vec3f(g.air,g.longest,g.consecutive));
+ save3(a+9,vec3f(g.best,g.landings,g.speed));
+ // Unused words in the existing display report. No extra map or copy.
+ write3(1987,vec3f(g.consecutive,g.best,g.landings));
+ write(1990,g.speed*m(0)/m(2));
+}
+override compactContacts:bool = false;
+fn ground(x:f32)->vec4f{
+ let s=clamp(x/.16,0.,99.);let k=min(98u,u32(s));let dy=p(groundBase+1+k)-p(groundBase+k);
+ return vec4f(normalize(vec3f(-dy/.16,1.,0.)),p(groundBase+k)+(s-f32(k))*dy);
+}
+fn point(b:u32,x:vec3f)->vec3f{
+ let part=work[id].part[b];return pv(0)+part.pos+part.r*x;
+}
+fn touch(key:u32,a:u32,b:u32,zones:u32,pt:vec3f,n:vec3f,gap:f32,mu:f32,
+ stiffness:f32,damping:f32,width:f32){
+ let t=normalize(cross(n,select(vec3f(0.,1.,0.),vec3f(0.,0.,1.),abs(n.y)>.7)));
+ var k=stiffness;var d=damping;var press=gap;
+ if(width>0.){
+   let x=max(0.,-gap);let y=min(.006,x);let e=exp(1310.*y);let w=.079*width;
+   k=w*1310.*e;d=5.+.002*k;press=select(-(w*(e-1.)/k+x-y),gap,gap>0.);
+ }
+ let v=d+dt*k;let compliance=select(1./(dt*v),0.,gap>0. && b==1001);
+ let bias=select(press*k/v,gap/dt,gap>0.);
+ work[id].candidate[key]=Contact(pt,gap,n,mu,t,compliance,cross(n,t),bias,key+1,a,b,zones);
+}
+fn detect(key:u32){
+ work[id].candidate[key].key=0;
+ let o=10000+6*key;let kind=u32(m(o));let i=u32(m(o+1));let j=u32(m(o+2));
+ if(kind==0){
+   let q=point(i,mv(o+2));let h=ground(q.x);let depth=(q.y-h.w)*h.y;let gap=select(depth,0.,abs(depth)<2e-7);
+   if(gap<.015){touch(key,i,1001,30+key,vec3f(q.x,h.w,q.z),h.xyz,gap,.8,2e5,2500.,0.);}
+   return;
+ }
+ let ai=9000+10*i;let a=u32(m(ai+7));let ra=m(ai+6)+m(o+3);
+ let za=u32(m(ai+8));let width=m(ai+9);
+ if(kind==1){
+   let q=point(a,mv(ai+3*j));let h=ground(q.x);let gap=(q.y-h.w)*h.y-ra;
+   if(gap<.015){touch(key,a,1001,za,vec3f(q.x,h.w,q.z),h.xyz,gap,.6,6e4,1500.,width);}
+   return;
+ }
+ let bj=9000+10*j;let b=u32(m(bj+7));let rb=m(bj+6);let zb=u32(m(bj+8));
+ let p1=point(a,mv(ai));let p2=point(b,mv(bj));let q1=point(a,mv(ai+3));let q2=point(b,mv(bj+3));
+ let margin=ra+rb+m(o+5);
+ if(any(min(p1,q1)>max(p2,q2)+margin)||any(min(p2,q2)>max(p1,q1)+margin)){return;}
+ let x=q1-p1;let y=q2-p2;let r=p1-p2;
+ let xx=dot(x,x);let yy=dot(y,y);let yr=dot(y,r);let xr=dot(x,r);let xy=dot(x,y);
+ let det=xx*yy-xy*xy;
+ var s=.5;
+ if(det>1e-10*xx*yy+1e-18){s=clamp((xy*yr-xr*yy)/det,0.,1.);}
+ var t=0.;
+ if(yy>1e-14){t=(xy*s+yr)/yy;}
+ if(t<0. || t>1.){t=clamp(t,0.,1.);s=clamp((xy*t-xr)/max(1e-14,xx),0.,1.);}
+ let right=p2+t*y;let line=p1+s*x-right;let l=length(line);
+ if(l<1e-7 || l>margin){return;}
+ let gap=l-ra-rb;let n=line/l;
+ touch(key,a,b,za+256*zb,right+n*(rb+.5*gap),n,gap,m(o+4),
+   select(1e4,2e4,kind==3),select(25.,300.,kind==3),max(width,m(bj+9)));
+}
+@compute @workgroup_size(64)
+fn collisions(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) i:u32){
+ init(group.x);
+ for(var k=i;k<u32(m(7819));k+=64){detect(k);}
+}
+@compute @workgroup_size(1)
+fn gather(@builtin(workgroup_id) group:vec3u){
+ init(group.x);
+ var count=0u;
+ for(var k=0u;k<u32(m(7819));k++){
+   if(work[id].candidate[k].key!=0){
+     if(count==126){work[id].fault=2;break;}
+     work[id].selected[count]=k;count++;
+   }
+ }
+ work[id].count=count;
+}
+fn contact(n:u32)->Contact{return work[id].candidate[work[id].selected[n]];}
+fn warm(n:u32,c:Contact)->vec3f{
+ if(c.gap>.002 || p(3)==0.){return vec3f(0.);}
+ for(var i=0u;i<u32(p(30));i++){
+   let k=416+i*8;
+   if(u32(p(k))==c.key){
+     let w=pv(k+2);let scale=select(.95,1.,m(7816)>0. && c.b==1001 && (c.a==12 || c.a==15));
+     return vec3f(p(k+1),dot(w,c.t),dot(w,c.u))*scale;
+   }
+ }
+ return vec3f(0.);
+}
+@compute @workgroup_size(16)
+fn jacobians(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) lane:u32){
+ init(group.x);
+ for(var n=lane;n<work[id].count;n+=16){
+   let c=contact(n);let q=c.pt-pv(0);let start=nd*n;
+   let frame=transpose(mat3x3f(c.n,c.t,c.u));
+   for(var i=0u;i<nd;i++){work[id].jac[start+i]=vec3f(0.);}
+   for(var side=0u;side<2;side++){
+     let b=select(c.a,c.b,side==1);if(b>=49){continue;}
+     for(var i=lastOf(b);i<nd;i=parentOf(i)){
+       let a=work[id].axis[i];
+       work[id].jac[start+i]+=frame*(a.v+cross(a.w,q))*select(1.,-1.,side==1);
+     }
+   }
+   var norm=vec3f(0.);
+   for(var h=nd;h>0;h--){
+     let i=h-1;let w=work[id].jac[start+i];
+     if(all(w==vec3f(0.))){continue;}
+     for(var j=parentOf(i);j<nd;j=parentOf(j)){
+       work[id].jac[start+j]-=work[id].matrix[nd*i+j]*w;
+     }
+     let v=w*work[id].di[i];work[id].jac[start+i]=v;norm+=v*v;
+   }
+   work[id].norm[n]=max(norm,vec3f(1e-9));work[id].lambda[n]=warm(n,c);
+ }
+}
+// Each impulse updates all participating DOFs before the next row.
+// The two tangential components are projected onto a circular cone.
+var<workgroup> velocity:array<f32,nd>;
+fn applyImpulse(start:u32,f:vec3f){
+ for(var j=0u;j<nd;j++){velocity[j]+=dot(work[id].jac[start+j],f);}
+}
+fn measure(start:u32)->vec3f{
+ var x=vec3f(0.);
+ for(var j=0u;j<nd;j++){x+=velocity[j]*work[id].jac[start+j];}
+ return x;
+}
+@compute @workgroup_size(1)
+fn integrate(@builtin(workgroup_id) group:vec3u){
+ init(group.x);
+ let count=work[id].count;
+ for(var j=0u;j<nd;j++){velocity[j]=work[id].vel[j];}
+ for(var n=0u;n<count;n++){
+   let f=work[id].lambda[n];if(f.x>0.){applyImpulse(nd*n,f);}
+ }
+ for(var roundIndex=0u;roundIndex<u32(m(7815));roundIndex++){
+   for(var n=0u;n<count;n++){
+     let c=contact(n);let a=work[id].norm[n];let old=work[id].lambda[n];
+     let raw=measure(n*nd);
+     let normal=max(0.,old.x-(raw.x+c.bias+c.compliance*old.x)/(a.x+c.compliance));
+     if(normal==0. && old.x==0.){continue;}
+     if(normal!=old.x){applyImpulse(nd*n,vec3f(normal-old.x,0.,0.));}
+     let limit=c.mu*normal;
+     var f=old.yz-measure(nd*n).yz/max(a.y,a.z);
+     let amount=length(f);if(amount>limit){f*=limit/amount;}
+     applyImpulse(nd*n,vec3f(0.,f-old.yz));
+     work[id].lambda[n]=vec3f(normal,f);
+   }
+ }
+ let com=vec3f(obs(4),obs(5),obs(6));
+ var impulse=vec3f(0.);var loads=vec3f(0.);
+ var emitted=0u;
+ var weighted=array<vec3f,2>(vec3f(0.),vec3f(0.));
+ for(var n=0u;n<count;n++){
+   let c=contact(n);let f=work[id].lambda[n];let t=c.t*f.y+c.u*f.z;
+   let at=416+8*n;save(at,f32(c.key));save(at+1,f.x);save3(at+2,t);
+   if(c.b==1001){
+     let force=c.n*f.x+t;
+     work[id].linear+=force;impulse+=cross(c.pt-com,force);
+     let slot=select(select(2u,1u,c.a==15),0u,c.a==12);
+     loads[slot]+=f.x/dt;
+     if(slot<2){weighted[slot]+=c.pt*(f.x/dt);}
+   }
+   // Keep the complete constraint set and warm starts on the device.
+   // The visual mirror needs only contacts carrying impulse.
+   if(compactContacts && all(f==vec3f(0.))){continue;}
+   let o=2000+emitted*16;emitted++;
+   write(o,f32(c.key));write(o+1,f32(c.a));write(o+2,f32(c.b));
+   write(o+3,f32(c.zones%256));write(o+4,f32(c.zones/256));
+   write3(o+5,c.pt);write3(o+8,c.n);write3(o+11,f);write(o+14,c.gap);write(o+15,c.mu);
+ }
+ // Include all ground reactions on the foot, including on a slope.
+ // Body and self-contact do not belong to the plantar pressure signal.
+ for(var side=0u;side<2;side++){
+   save3(soleBase+3*side,weighted[side]/max(loads[side],1e-12));
+ }
+ save(30,f32(count));save3(23,loads);write(1969,f32(emitted));
+ work[id].angular+=impulse;write3(1966,impulse);
+ for(var i=0u;i<nd;i++){
+   var v=velocity[i]*work[id].di[i];
+   for(var j=parentOf(i);j<nd;j=parentOf(j)){
+     v-=work[id].matrix[nd*i+j]*p(velIndex(j));
+   }
+   save(velIndex(i),v);
+   if(i>=6){let q=32+2*(i-6);save(q,p(q)+dt*v);}
+ }
+ let x=pv(0)+dt*pv(8);save3(0,x);save(15,ground(x.x).w);
+ let delta=dt*pv(12);let angle0=length(delta);
+ let sc=rotation(angle0*.5);
+ let spin=delta*select(.5,sc.x/max(1e-10,angle0),angle0>1e-9);
+ let q=pv(5);let w=p(4);
+ let result=normalize(vec4f(sc.y*w-dot(spin,q),sc.y*q+w*spin+cross(spin,q)));
+ save(4,result.x);save3(5,result.yzw);save(3,p(3)+1.);save(29,max(0.,p(29)-1.));
+ let prev=p(20);save(20,p(21));save(21,prev);
+}
+// Solve the 6 floating modes as translation and spin about COM. The
+// angular correction is common to the tree. Joint rates are unchanged.
+${handMotionWGSL}
+var<workgroup> correction:Axis;
+@compute @workgroup_size(16)
+fn transport(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) i:u32){
+ init(group.x);
+ assemble(i);
+ if(i==0){
+   let kg=composite[0].w;let r=composite[0].xyz/kg;
+   let inertia=inertiaTree[0]-kg*(identity()*dot(r,r)-mat3x3f(r*r.x,r*r.y,r*r.z));
+   let a=cross(inertia[1],inertia[2]);let b=cross(inertia[2],inertia[0]);let c=cross(inertia[0],inertia[1]);
+   let torque=work[id].angular-totalAngular;
+   let dw=vec3f(dot(torque,a),dot(torque,b),dot(torque,c))/dot(inertia[0],a);
+   let dv=(work[id].linear-totalLinear)/kg-cross(dw,r);
+   correction=Axis(dw,dv);
+   write3(1960,pv(0)+r);write3(1963,work[id].linear/kg);
+   save(31,f32(work[id].fault));write(1970,f32(work[id].fault));write(1971,p(22));
+   let len=m(0);let mass=m(1);let time=m(2);
+   measureStride(p(0)+r.x,kg);
+   write(1972,kg*mass);write3(1973,(pv(0)+r)*len);
+   write3(1976,work[id].linear*(mass*len/time));
+   write3(1979,work[id].angular*(mass*len*len/time));
+   write(1982,inertia[1].y*mass*len*len);
+   let k=4096*id+1966;
+   write3(1984,vec3f(report[k],report[k+1],report[k+2])*(mass*len*len/time));
+ }
+ workgroupBarrier();
+ // All threads finished reading the original velocities in assemble.
+ storageBarrier();
+ if(i==0){save3(8,pv(8)+correction.v);save3(12,pv(12)+correction.w);}
+ storageBarrier();
+ for(var j=i;j<49;j+=16){
+   let a=416+20*j;let f=parts[j];let r=transpose(f.r);
+   write3(a,pv(0)+f.pos);write3(a+3,r[0]);write3(a+6,r[1]);write3(a+9,r[2]);
+   write3(a+12,f.w+correction.w);write3(a+15,f.v+correction.v);
+ }
+ // In the presentation copy only, reuse the terrain region for
+ // measured post-integration joint angles and coupled ranges.
+ for(var j=i;j<groundBase;j+=16){write(j,p(j));}
+ for(var j=i;j<32;j+=16){write3(groundBase+3*j,vec3f(angle(j),limits(j)));}
+ // Publish the corrected mass-centre velocities and kinetic energies.
+ for(var j=i;j<49;j+=16){parts[j].w+=correction.w;parts[j].v+=correction.v;}
+ workgroupBarrier();
+ for(var j=i;j<49;j+=16){weigh(j);}
+ storageBarrier();
+ if(i<2){handMotion(i);}
+ if(i==0){
+   var energy=0.;
+   for(var j=0u;j<49;j++){energy+=ledger[rows+24*j+22]+ledger[rows+24*j+23];}
+   write(1983,energy);
+ }
+}
+`

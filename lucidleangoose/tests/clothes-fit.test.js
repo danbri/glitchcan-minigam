@@ -21,9 +21,9 @@ function normals(pos, tri, part) {
 }
 
 test('the stored normals are those of the source mesh plus the change of the triangles', () => {
-  const tri = before.geometry.index.array, b = before.userData, was = normals(before.userData.pos, tri, b.part), is = normals(a.pos.slice(0, 3 * n), tri, b.part), drawn = new Set(index)
-  // wrist.js makes the normals of the skin smooth on purpose, up to 20 mm from the border between hand and forearm (tests/wrist.test.js)
-  const wrist = (i) => b.flesh[i] >= 0.5 && Math.abs(at(a.pos, i)[1] - 0.852) < 0.035 && Math.abs(at(a.pos, i)[2]) > 0.1
+  const tri = before.geometry.index.array, b = before.userData, was = normals(before.userData.pos, tri, b.part), is = normals(a.pos.slice(0, 3 * n), tri, b.part), drawn = new Set(index), stitched = normals(a.pos, index, a.part)
+  // The field fit and the adjacent triangle ring are checked separately (tests/wrist.test.js).
+  const wrist = (i) => a.part[i] === 1 && Math.abs(at(a.pos, i)[1] - 0.875) < 0.100 && Math.abs(at(a.pos, i)[2]) > 0.15
   // later steps move the collar (collar.js, which turns its normals itself) and the cloth and skin in the cuff (arm-in-sleeve.js, out of sight): tests/collar.test.js
   const later = (i) => { const [x, y, z] = at(before.userData.pos, i); return (y > 1.4 && Math.hypot(x, z) < 0.16) || (Math.abs(z) > 0.14 && y > 0.98 && y < 1.11) }
   let most = 0, moved = 0, far = 0, soft = 0, turned = 0, kept = 0
@@ -31,10 +31,10 @@ test('the stored normals are those of the source mesh plus the change of the tri
     if (!drawn.has(i)) continue
     const old = at(before.userData.pos, i), now = at(a.pos, i); if (old.every((v, k) => v === now[k])) continue
     const u = was(i), v = is(i), want = at(before.userData.nor, i).map((x, k) => x + v[k] - u[k]); moved++; far = Math.max(far, ...old.map((x, k) => Math.abs(x - now[k])))
-    const e = angle(want, at(a.nor, i)); if (later(i)) kept++; else if (wrist(i)) { soft++; turned = Math.max(turned, e) } else if (e > most) most = e
+    const e = angle(want, at(a.nor, i)); if (later(i)) kept++; else if (wrist(i)) { soft++; turned = Math.max(turned, angle(stitched(i), at(a.nor, i))) } else if (e > most) most = e
   }
   assert.ok(moved > 12000, moved + ' points moved'); assert.ok(far > 0.02 && far < 0.2, far + ' m'); assert.ok(most < 0.5, most + ' degrees')
-  assert.ok(kept < 5500, kept + ' points of the later steps'); assert.ok(soft < 0.05 * moved && turned < 25, `${soft} points at the wrist, turned by up to ${turned} degrees`)
+  assert.ok(kept < 5500, kept + ' points of the later steps'); assert.ok(soft > 500 && soft < 1500 && turned < 25, `${soft} points at the wrist, differing from stitched faces by up to ${turned} degrees`)
 })
 
 test('body 3 with real hands gets the same clothes', () => {

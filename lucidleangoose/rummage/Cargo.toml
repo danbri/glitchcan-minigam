@@ -5,11 +5,12 @@ edition = "2021"
 [lib]
 crate-type = ["rlib", "cdylib"]
 [features]
+paths = []
 # Pixels of the wide retina: 480 without a feature, 1056 with sharp2, 1920 with sharp4 (src/d3/eye.rs, SPLIT).
 sharp2 = []
 sharp4 = []
 # Body 3: two real hands (src/d3/hand.rs). Off: body 2, as the live networks use it.
-hands = []
+hands = ["paths"]
 [dependencies]
 libm = "0.2"
 [profile.release]
@@ -17,3 +18,35 @@ opt-level = 3
 lto = true
 codegen-units = 1
 panic = "abort"
+
+[[bin]]
+name = "walk3"
+required-features = ["paths"]
+
+[[bin]]
+name = "finger_ppo"
+required-features = ["hands"]
+
+[[bin]]
+name = "stretch3"
+required-features = ["hands"]
+
+[[bin]]
+name = "paced3"
+required-features = ["hands"]
+
+[[bin]]
+name = "react3"
+required-features = ["hands"]
+
+[[bin]]
+name = "flow3"
+required-features = ["hands"]
+
+[[bin]]
+name = "trail3"
+required-features = ["hands"]
+
+[[bin]]
+name = "rise3"
+required-features = ["hands"]

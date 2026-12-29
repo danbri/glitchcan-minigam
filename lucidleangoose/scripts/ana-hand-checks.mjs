@@ -1,0 +1,121 @@
+// Browser fixtures used by ana-motor-webgpu.mjs --mechanics. The only CPU
+// hand deformation here is the independent oracle for the compute pass.
+import { handSurface } from './hand-gpu.js'
+import { bindHands, handResponse } from './hand-tissue.js'
+import table from './hand-table.json' with { type:'json' }
+import frames from './docs/studies/hands/hand-frames.json' with { type:'json' }
+
+function sample(w) {
+  const start=w.ana_tick(0)+512*4
+  return new Float32Array(w.memory.buffer,start,1002)
+}
+
+// Measure the actual rays and pads independent of camera foreshortening.
+// Palm-local +x points towards the thumb, +z dorsally after reflection.
+export function landmarks(w) {
+  const s=sample(w)
+  const pos=b=>[...s.slice(12*b,12*b+3)]
+  const axis=(b,k)=>[0,1,2].map(i=>s[12*b+3+3*i+k])
+  const dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0)
+  const mm=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]))*1000
+  const deg=cos=>Math.acos(Math.min(1,Math.max(-1,cos)))*180/Math.PI
+  return table.sides.map(({links},side)=>{
+    const ids=links.map(l=>l[0])
+    const palm=ids[15], thumb=ids[14], meta=ids[12]
+    const tip=pos(thumb).map((x,k)=>x-frames[14].long*axis(thumb,1)[k])
+    const v=tip.map((x,k)=>x-pos(palm)[k])
+    const local=[0,1,2].map(k=>1000*dot(axis(palm,k),v)*(k===2&&side?-1:1))
+    const metacarpal=deg(dot(axis(meta,1),axis(palm,1)))
+    const nail=deg(dot(axis(thumb,2),axis(palm,2)))
+    const wrist=deg(dot(axis(side?32:3,1),axis(palm,1)))
+    const span=mm(tip,pos(ids[0]))
+    if(![...local,metacarpal,nail,wrist,span].every(Number.isFinite)) throw Error('Invalid hand frame')
+    const pads=[2,5,8,11].map(i=>{
+      const b=ids[i]
+      const delta=pos(b).map((x,k)=>x-frames[i].long*axis(b,1)[k]-pos(palm)[k])
+      return 1000*dot(axis(palm,2),delta)*(side?-1:1)
+    })
+    // Signed separation of the rounded thumb pad from the two
+    // opposing fingers. Use the fitted capsule dimensions in metres.
+    const pad=pos(thumb).map((x,k)=>x-(frames[14].long-frames[14].thick)*axis(thumb,1)[k])
+    const gap=Math.min(...ids.slice(0,6).map((b,i)=>{
+      const rel=pos(b).map((x,k)=>x-pad[k])
+      const u=axis(b,1), f=frames[i]
+      const length=f.long-(i%3===2?f.thick:0)
+      const along=Math.min(length,Math.max(0,dot(rel,u)))
+      return 1000*(Math.hypot(...rel.map((x,k)=>x-along*u[k]))-f.thick-frames[14].thick)
+    }))
+    return {local,metacarpal,nail,wrist,span,pads,gap}
+  })
+}
+
+export function checkHands(device,batch,bound) {
+  const U=GPUBufferUsage
+  const channels=device.createBuffer({size:384,usage:U.COPY_SRC|U.COPY_DST})
+  const reference=handResponse()
+  async function download(buffer) {
+    const read=device.createBuffer({size:buffer.size,usage:U.COPY_DST|U.MAP_READ})
+    const cmd=device.createCommandEncoder()
+    cmd.copyBufferToBuffer(buffer,0,read,0,buffer.size)
+    device.queue.submit([cmd.finish()])
+    await read.mapAsync(GPUMapMode.READ)
+    const data=new Float32Array(read.getMappedRange().slice())
+    read.destroy()
+    if(!data.every(Number.isFinite)) throw Error('Nonfinite hand deformation')
+    return data
+  }
+  async function read(actor) {
+    const cmd=device.createCommandEncoder()
+    batch.copyHands(actor.runtime,cmd,channels)
+    device.queue.submit([cmd.finish()])
+    return download(channels)
+  }
+  return {
+    async tick(actor){
+      const actual=await read(actor)
+      const expected=reference.step(sample(actor.w),1/240)
+      for(let i=0;i<96;i++) if(i%48<45) bound('handReliefMm',Math.abs(actual[i]-expected[i]),.0001)
+    },
+    async compare(single,grouped){
+      const a=await read(single), b=await read(grouped)
+      if(!a.every((v,i)=>v===b[i])) throw Error('Hand lag depends on submission size')
+      const lag=[45,93].map(i=>Math.hypot(...a.slice(i,i+3)))
+      if(!lag.every(v=>v>.001 && v<3)) throw Error('Invalid inertial motion '+lag)
+      // Both dorsal knuckles and both palm pads, with an extra mesh
+      // channel to catch damage to unrelated attributes or UVs.
+      const pos=[],nor=[],base=[],wrists=[]
+      for(const sign of [1,-1]){
+        const z=.2*sign
+        wrists.push({at:[0,0,z],k:1})
+        for(const [x,y,d] of [[.019,-.085,1],[0,-.082,1],[.008,-.05,-1],[.02,-.035,-1]]){
+          const p=[x,y,z+sign*d*.009], n=[0,0,sign*d]
+          pos.push(...p);nor.push(...n);base.push(...p,...n,17)
+        }
+      }
+      const n=pos.length/3
+      const fit=bindHands({n,pos,nor,part:new Uint8Array(n).fill(1)},wrists,7)
+      if(fit.points.length!==n) throw Error('Incomplete hand fixture')
+      const rest=new Float32Array(base), ref=rest.slice()
+      const body=device.createBuffer({size:rest.byteLength,usage:U.STORAGE|U.COPY_DST|U.COPY_SRC})
+      const uniform=device.createBuffer({size:96,usage:U.COPY_DST|U.COPY_SRC})
+      device.queue.writeBuffer(body,0,rest)
+      const surface=await handSurface(device,body,(cmd,buffer)=>batch.copyHands(single.runtime,cmd,buffer))
+      surface.bind(fit,rest)
+      for(const calm of [false,false,true]){
+        surface.update(uniform,0,calm)
+        const vertices=await download(body)
+        if(calm){a.fill(0,45,48);a.fill(0,93,96)}
+        fit.apply(rest,ref,a)
+        if(ref.every((v,i)=>v===rest[i])) throw Error('No surface motion')
+        ref.forEach((v,i)=>bound('handVertex',Math.abs(vertices[i]-v),1e-6))
+        const fine=await download(uniform)
+        if(!fine.every((v,i)=>v===a[i<12?i:i+36])) throw Error('Hand shading mismatch')
+      }
+      surface.close()
+      body.destroy()
+      uniform.destroy()
+      channels.destroy()
+      return lag
+    }
+  }
+}

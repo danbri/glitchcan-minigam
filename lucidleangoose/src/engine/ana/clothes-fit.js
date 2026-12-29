@@ -2,10 +2,9 @@
 // and the room that each garment has. Here they are added to the rest shape, so cloth pattern, bones and drawing stay as they are. For another body run the script again. Record: docs/people-body/garments.md.
 import { ANA_FILES } from './files.js'
 import { BELT } from './belt-bone.js'
-import { ANA_BODY } from '../characters/skin-shapes.js'
 import { armsInSleeves, endBehindCuff, plugSleeves } from './arm-in-sleeve.js'
 import { leanWithNeck, nearNeck, thickEdges } from './collar.js'
-import { softWrist } from './wrist.js'
+import { fitWrists } from './wrist.js'
 import { oldHead } from '../../../docs/studies/faces/shirt.js?v=4'
 
 let file
@@ -63,8 +62,9 @@ export async function fitClothes(mesh, who, rest) {
   const lists = g.groups.map(({ start, count, materialIndex }) => { const l = [], plain = a.lists[materialIndex][0] < 0; for (let j = start; j < start + count; j += 3) if (a.part[index[j]] !== SHOES && !(share[index[j]] === OUT && share[index[j + 1]] === OUT && share[index[j + 2]] === OUT)) l.push(index[j], index[j + 1], index[j + 2]); return { l: plain ? l.concat(shoes) : l, materialIndex } })
   for (const { l, materialIndex: k } of lists) { let o = 0; for (let j = 0; j < l.length; j += 3) { const q = [l[j], l[j + 1], l[j + 2]]; if (q.some((i) => i >= n) || !old(a.lists[k][0], q)) { l[o++] = q[0]; l[o++] = q[1]; l[o++] = q[2] } } l.length = o } // the old head and hair
   a.n = m; endBehindCuff(a, lists, SHIRT); plugSleeves(a, lists, SIZE, SHIRT); thickEdges(a, lists, SIZE, SHIRT); armsInSleeves(a, lists, SIZE, rest)
+  fitWrists(a, lists, rest)
   const order = new Uint32Array(lists.reduce((v, x) => v + x.l.length, 0)), Attribute = g.attributes.position.constructor; g.clearGroups(); let o = 0; for (const { l, materialIndex } of lists) { order.set(l, o); g.addGroup(o, l.length, materialIndex); o += l.length }
   turnWrong(order, a.pos); a.headless = true
-  g.setIndex(new Attribute(order, 1)); softWrist(a, order, ANA_BODY.joints.wrist[1] / 1000 - 0.012)
+  g.setIndex(new Attribute(order, 1))
   for (const [name, k, size] of [['position', a.pos.slice(), 3], ['normal', a.nor.slice(), 3], ['uv', a.uv, 2], ['color', a.tint, 3]]) g.setAttribute(name, new Attribute(k, size))
 }

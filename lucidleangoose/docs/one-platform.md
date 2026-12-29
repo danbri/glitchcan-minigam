@@ -10,12 +10,12 @@
 5. One owner for each part (below). Another agent reads it, imports it, and asks for a change through this file or a commit message; it does not make a second copy.
 
 ## One Ana
-Today there are at least three: the solved body of `rummage/` (17 or 34 links, 62 muscles and more, learned skills) in five study pages with WebGL and a skin on the CPU; the scan with an arm model in `#orchard`; the runner of `picture-house/run.html`. The target is one actor.
+The early studies used separate bodies for the WebGL tasks, the Orchard scan and the runner in `picture-house/run.html`. The live Ana activities now share an actor and motor controller.
 
 | Part | Place | State today | Owner |
 |---|---|---|---|
-| Body, muscles, senses, learned skills | `rummage/` (Rust), one WebAssembly file for all tasks, loaded by `src/engine/ana/` | five files, one for each page | Claude Code |
-| Actor: `state` in, buffers out; no page, no DOM | `src/engine/ana/actor.js` | live with the task `push` | Claude Code |
+| Body, muscles, senses, learned skills | `rummage/` (Rust), one WebAssembly file for all tasks, loaded by `src/engine/ana/` | [One 49-link controller](people-body/ana-controller.md) for the six live activities | Claude Code |
+| Actor: `state` in, buffers out; no page, no DOM | `src/engine/ana/actor.js` | one runtime per actor | Claude Code |
 | Skin of the body and clothes on the GPU | `src/engine/ana/` (WGSL), from `docs/studies/rummage/figure.js`, `twist.js`, `hands/hand-skin.js` | `person.js`, `skin.js`: WGSL, 0.0002 mm from the CPU version | Claude Code |
 | Face muscles, expressions, reflexes | `src/engine/ana/face/`, from `docs/studies/faces/` | already shared with the orchard | Claude Code |
 | Head picture (WGSL), hair (WGSL) | `src/worlds/orchard-head.js`; `docs/studies/faces/hair-gpu.js` | the orchard has the head; the new hair is not in it | Codex: head pass and lights; Claude Code: skin colour, hair |
@@ -24,13 +24,13 @@ Today there are at least three: the solved body of `rummage/` (17 or 34 links, 6
 | Scenes, lights, shadows, retained layers, fast SDF, orchard | `src/worlds/`, `src/engine/fixed-layer.js` | live | Codex |
 
 ## One world for her skills: `#ana`
-`#ana?do=dance|bin|push|hands|face` and `layers=...`, built with `atlasWorld` and `src/worlds/atlas.js` as `#orchard` is. One body, one light, one camera; `do` changes the task, the things round her and the few controls of that task. The body goes on when the task changes.
+`#ana?do=dance|bin|push|hands|face|pick` and `layers=...`, built with `atlasWorld` and `src/worlds/atlas.js` as `#orchard` is. One body, one light, one camera; `do` changes the task, the things round her and the few controls of that task. Motor command and effort history carry across in-world task switches. Physical scene initialization still restarts the body.
 
 Actor interface (first version; change it here first):
 
 ```js
 const ana = await createAna({ device, format, frame, asset, make }, { task: 'push', phone, calm })   // the helpers of atlas.js
-await ana.change('dance', options)   // another task: loads its solver and network; ana.state is then the new task
+await ana.change('dance', options)   // loads the skill into the same controller, ana.state is then the new task
 ana.advance(dt)                 // physics, reflexes, network, face
 ana.state                       // links (place and rotation), muscle activation, contacts, senses, task signals
 ana.express({ zygomaticusMajor: .75 })   // muscle activation of the face, added to the reflexes
@@ -59,7 +59,7 @@ Rules:
 2. Every pixel knows its layer (a layer number beside colour and depth). Changes of colour, clearness, cut and outline then cost no extra pass. A layer gets its own colour and depth picture only when a node needs its neighbours (blur, glow), and only inside the pass budget of the device.
 3. The normal picture uses the same nodes. This is where the doll look is repaired: soft light through skin, contact shadow of hair and lids on skin, wet edges of the eyes, soft hair edges, skin and cloth with different glow and grain.
 4. The state is in the link (`comp=`) and in the tools for agents, as for the other nodes. A missing layer says "no data", it is never faked by another one.
-5. A person is dressed by default. In a shipped app, underwear stays when skin is shown (see "Shipped or in development"). Presentation as in an anatomy atlas or a life class.
+5. A person is dressed by default. Garments are independent layers in both builds. Presentation as in an anatomy atlas or a life class.
 
 ### State of the layers in `#ana` (23 December, 02:30 UTC)
 Tested in software WebGPU only. No time was measured on a real GPU or a phone.
@@ -188,8 +188,8 @@ Build I, 2026-12-24. New against build H:
 Known faults of build I: her knees stay a little too bent (22 to 24 degrees, limit 22); the steps are small; in some music she needs 15 s or more to find the beat; the tall style has a low seat; a short dark line at the right corner of the mouth when she smiles; folds under the eyes when her chin is down.
 
 Known faults of build D, both older than it: a wrong dark blue triangle in the trousers at the inner right thigh, only in a wide step; two holes of one point and some dark points at the edge in the plain suit, back of the right thigh. The step of one cell in an empty brick (`suit-body.js`) did not remove these. Both are corrected in the source after build D, in no build yet, and checked in Node only: `docs/people-body/garments.md`, "Faults".
-A change of the form of the head must wait for its shaders: `prepare()` makes them, `show()` changes the form. A picture that fails stops the page (`player.suspended`). Test before each release: `node scripts/ana-editor-taps.mjs app` (both ways to the head from distance functions, and a tap on every row of the list). Two more checks of the built app, by numbers and without a picture of the body: `node scripts/ana-dressed-check.mjs app` (dressed at the start, the rule for the underwear by the list, the address and the agent tools, no plain suit, no double sign in a shader; its expected values follow `src/engine/shipped.js`, so change both together) and `node scripts/ana-dance-check.mjs app` (first picture with head and feet, 10 s of a fixed song, 5 s without music, one push). Two builds with the same dancer write the same `dance.json`.
-Until build D her body stood in a plain suit (`src/engine/ana/suit-body.js`) where clothes were away. On 23 December 2026 the owner decided that nobody needs it. From build E on it is out of the list, the quick views, the picture and the files of the app; her own skin fills the place and gives the shadow. She wears real clothes, or none: the underwear is a garment as any other, and only a shipped app fixes it (`DRESSED`). If a file of her body does not load, her clothes stay on. Old addresses that name the suit open without it. Pictures: `docs/people-body/ana/layer-isolation-suit.jpg` (software WebGPU; before the repair of the ankle in the shoe).
+A change of the form of the head must wait for its shaders: `prepare()` makes them, `show()` changes the form. A picture that fails stops the page (`player.suspended`). Test before each release: `node scripts/ana-editor-taps.mjs app` (both ways to the head from distance functions, and a tap on every row of the list). Two more checks of the built app, by numbers and without a picture of the body: `node scripts/ana-dressed-check.mjs app` (dressed at the start, independent clothing in the list, saved links and tools in both builds, no plain suit, no double sign in a shader) and `node scripts/ana-dance-check.mjs app` (first picture with head and feet, 10 s of a fixed song, 5 s without music, one push). Two builds with the same dancer write the same `dance.json`.
+Until build D her body stood in a plain suit (`src/engine/ana/suit-body.js`) where clothes were away. On 23 December 2026 the owner decided that nobody needs it. From build E on it is out of the list, the quick views, the picture and the files of the app; her own skin fills the place and gives the shadow. She wears real clothes, or none: each garment has independent controls in both builds. If a file of her body does not load, her clothes stay on. Old addresses that name the suit open without it. Pictures: `docs/people-body/ana/layer-isolation-suit.jpg` (software WebGPU; before the repair of the ankle in the shoe).
 Rules in `src/engine/person-layers.js` (`resolveFigure`, `needsForm`), tested for all 128 combinations in `tests/person-isolation.test.js`. Pictures: `docs/people-body/ana/layer-isolation.jpg`.
 - Cuffs and collar are part of the shirt, hems part of the trousers. The belt goes with the trousers. Hair, brows and lashes go with the skin. Eyes, mouth and jewellery go when both skin and bones are away. A person can still ask for one of them alone.
 - Her skin stands where clothes or shoes are away, with toes. Under a garment that shows it is drawn 30 mm deeper, so that it does not come through.
@@ -205,7 +205,7 @@ The owner corrected the sentence "Spheres and smooth unions cannot give this fac
 
 ### The body without clothes: a life drawing standard (23 December)
 Owner direction: a complete body at the level of a life drawing class is necessary; anything sexual is out; the work must be realistic and respectful.
-- **Aim:** one complete adult body with natural form and proportion: weight, folds, asymmetry, hair and skin, as in a life class or a classical sculpture. The figure study shows it without underwear. The rule in the layer code that always adds underwear applies only to a shipped app.
+- **Aim:** one complete adult body with natural form and proportion: weight, folds, asymmetry, hair and skin, as in a life class or a classical sculpture. The figure study shows it without underwear. Build flags do not change garment visibility.
 - **Limits:** neutral standing, sitting and reaching poses; even light; whole figure or parts that teach form; nothing sexual in pose, camera, text or motion; form at the level of a sculpture, no explicit genital detail. An invented person, never a copy.
 - **First condition:** face, hair and body must read as an adult of 33 without doubt, in clay, before any bare figure is made. Until then: underwear, clay parts, muscle and bone. An earlier version looked too young, so this is a real gate and not a form.
 - **Place:** a named study that a person opens on purpose. The normal app starts dressed.
@@ -221,13 +221,13 @@ The rules, the order of the layers, the earlier attempts with tetrahedra and the
 outward each, 0.14 rad together, because the line of sight does not pass through the middle of the pupil. An apple at 0.6 m needs only
 about 0.10 rad inward. So the check must first take away the 0.14 rad. The people side did not edit the check; the orchard files are yours.
 
-### Shipped or in development (23 December)
-Owner direction, 2026-12-23: the rule that underwear is always drawn with skin is for a shipped app. A shipped app is a site for users: production, early access, alpha or beta. Until then the app has one user, the owner, who develops it, and fixed underwear slows the work on the body.
+### Shipped or in development (28 December)
+
+Ana starts dressed. Skin and Design use the same illustrated surface and clear all clothing. The Worn controls can add or remove each item independently. Links, tools and undo share the same layer state. The shader in `ana/look.js` uses banded lighting for the anatomy surface across the head, body and hands.
+
 - **Setting:** the environment variable `SHIPPED=1` when the app is built (`SHIPPED=1 npm run build`). `scripts/offline.mjs` reads the same `vite.config.js`, so set it for that command too. Not set, or 0: development. The value is fixed in the build; no address and no button can change it.
 - **Code:** `src/engine/shipped.js` exports `SHIPPED`. Every rule that is only for users asks this file.
-- **Uses now:** underwear with skin or fat (`person-layers.js`), the locked row in the layer list (`person-panel.js`), the warnings on the node board (`compositor.js`). These use `DRESSED`, which is the same as `SHIPPED`. For a few hours of 23 December the agents also locked it on every built page of the development site; that was not the owner's rule, cost about half a day with the other stops, and is out again. Do not add it back. The rule holds for each operation and each way in (list, address, tools), not only for the switch: `withGarment()`; check of a build made with `SHIPPED=1`: `scripts/ana-dressed-check.mjs`.
 - **The same in both:** the app starts dressed; the life drawing standard above; adults only without clothes, by age and by measured proportions of the result; children and teenagers always clothed; no committed picture of the bare body before the forms pass.
-- **Note:** the development build on GitHub Pages has a public address. The owner knows this and has decided that the lock stays off there. Before anybody is invited to it as a user, build it with `SHIPPED=1`.
 
 ### The orchard gets the shared Ana (2026-12-23)
 

@@ -203,6 +203,23 @@ Check: `node scripts/layers/volume-check.mjs <volume.bin> <poses.json> 2 1` (1 s
 - Measured on the mesh before (976cab69), not again: shoulder at 150°: its muscle has only 0.90 of its volume. Deep knee bend, all muscles at full work: volume 0.954. Both are faults.
 - **Time for 1/60 s**, one thread, `volume-time.mjs`. On a GitHub runner (AMD EPYC 7763, clock time equal to processor time), three runs: two rounds 7.5, 8.7 and 7.5 ms; one round 5.1 to 5.5 ms; six rounds 15.5 to 16.3 ms (https://github.com/danbri/glitchcan-minigam/actions/runs/51315352636). That was before the present contact. With the present contact and mesh (one run, https://github.com/danbri/glitchcan-minigam/actions/runs/51331447479): one round 6.8, two rounds 8.5, three rounds 9.3, six rounds 15.2 ms. So the goal of 8 ms was not met. **Now it is met on these processors:** the first guess of a step took most of the time, because each of its passes looked at all cells. It looks at four cells at once now, and after the first pass only at cells that changed; the places are the same to the last digit in seven poses. The same movement, https://github.com/danbri/glitchcan-minigam/actions/runs/51360096491: two rounds 6.3 ms on the EPYC 7763 (before: 8.5), 5.2 ms on an EPYC 9V74, 5.1 to 5.6 ms on a Xeon 6973P-C. Before the contact: two of three runs are below it, so there is no margin. On our shared 2.1 GHz machine (load 16 to 20): 8 to 11 ms on the processor, 12 to 17 ms on the clock. Not measured: a desktop, a phone, a headset, the GPU.
 
+## Activation and surface motion (2026-12-28)
+
+The visible surface now uses the same left and right muscle group signals as the inner tissue model. Each tetrahedron's muscle fraction stiffens from 4,550 Pa at rest to 10,000 Pa at full recruitment. Other soft tissue, including fat, uses 590 Pa. Damping is 4/s and 0.008 s. The 35% depth limit still applies. These are simulation settings, without calibration to subject measurements.
+
+The worker precomputes each group's contribution to the stiffness matrix. Each frame starts from the passive matrix and adds the current contributions. Activation changes resistance to deformation. Only the muscle paths drive voluntary motion. This secondary motion does not feed forces back into the skeleton, enforce constant volume or simulate sliding between layers.
+
+In `tests/soft-body.test.js`, the body moves down at 0.6 m/s and stops. The table gives the peak regional mean downward lag in mm over the next 16 frames at 60 Hz. Full recruitment is a synthetic test of all assigned groups.
+
+| Region | Earlier model | Rest at d40e084f | Rest at 31df711f | Full recruitment at 31df711f |
+| --- | ---: | ---: | ---: | ---: |
+| Calf | 4.37 | 7.68 | 8.28 | 5.45 |
+| Thigh | 11.50 | 16.44 | 17.58 | 12.81 |
+| Seat | 18.36 | 21.88 | 22.55 | 19.26 |
+| Belly | 17.86 | 21.74 | 22.32 | 18.89 |
+
+The softer trials at 3,900/540 and 4,400/575 Pa slowed the seat rebound to 2.5 Hz in the 60 Hz stop test. At 4,550/590 Pa it remained at 2.73 Hz. All four regional means settled to within 0.12 mm by 1.5 seconds. The hands have a [separate passive surface response](ana-hand-audit.md#hand-motion-during-bin-and-orchard) below the end of the volume.
+
 ## The swing of the soft body (2026-12-24)
 The volume now moves the skin, the underwear and the clothes of Ana, also when no muscle is drawn. The owner asked for this on 2026-12-24: the volume was made for it, and the bodies of all mammals are soft.
 
@@ -210,7 +227,7 @@ The volume now moves the skin, the underwear and the clothes of Ana, also when n
 
 **Solver.** 120 steps a second, at most 6 for a picture; each one is implicit, with 12 rounds of Chebyshev's iteration. That method needs no sum over all nodes, which the earlier conjugate gradients did, so a round is one dispatch over 4,114 free nodes: 30 dispatches for a picture at 60 pictures a second, and one for each surface that is tied. The two eigenvalues that it needs come from `swingTables` in `swing.js`, on a thread, once for each body (about 0.1 s). `swing.js` also has the same steps in JavaScript as the reference for tests. Shader against reference: 0.0001 mm at most, for a stop, a turn and a deeper body (`node scripts/swing-gpu-check.mjs`).
 
-**Values** (`SWING` in `src/engine/characters/swing.js`): muscle 10,000 Pa, other tissue 700 Pa, damping a 1.5 1/s and b 0.0139 s, longest way 0.35 of the depth. The two stiffness values and b were chosen to come near the calf below; they are not measured for her. b makes slow parts swing longer than quick parts.
+**Original values on 24 December** (`SWING` in `src/engine/characters/swing.js`): muscle 10,000 Pa, other tissue 700 Pa, damping a 1.5 1/s and b 0.0139 s, longest way 0.35 of the depth. The two stiffness values and b were chosen to come near the calf below; they are not measured for her. b makes slow parts swing longer than quick parts.
 
 After a stop from 0.6 m/s down, first body (`node scripts/layers/volume-wobble.mjs .6`):
 

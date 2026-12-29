@@ -1,0 +1,187 @@
+// One physical actor and one GPU memory across changes of intent.
+// The host schedules physics and external disturbances. All control,
+// including limb feedback and recruitment, lives in motor-gpu.js.
+import { grasp } from './grasp.js'
+import { motorBatch } from './motor-gpu.js'
+import { STARTS } from '../../../docs/studies/faces/expressions.js'
+
+const drills = {
+  balance: 'Balance', star: 'Star stretch', reach: 'Alternating reach',
+  chair: 'Chair squat', flow: 'Stretch flow', box: 'Shadowbox',
+  walk: 'Walk', trail: 'Hill walk', sprint: 'Walk to run', run: 'Run',
+  circuit: 'Mixed practice', fall: 'Fall', rise: 'Try to get up',
+}
+
+export function massMotion(w) {
+  const p = w.mass_motion()
+  const rows = new Float64Array(w.memory.buffer, p, 49 * 24)
+  return Array.from({ length: 49 }, (_, link) => {
+    const i = link * 24
+    const vec = k => Array.from(rows.subarray(i+k, i+k+3))
+    return { link, mass: rows[i], world: vec(1), worldVelocity: vec(4), worldAngularVelocity: vec(7),
+      body: vec(10), bodyVelocity: vec(13), bodyAngularVelocity: vec(16),
+      principalInertia: vec(19), linearEnergy: rows[i+22], rotationalEnergy: rows[i+23] }
+  })
+}
+
+export function momentum(w) {
+  const p = w.momentum()
+  const s = new Float64Array(w.memory.buffer, p, 15)
+  const vec = i => Array.from(s.subarray(i,i+3))
+  return { mass:s[0], centre:vec(1), linear:vec(4), angular:vec(7),
+    verticalInertia:s[10], kineticEnergy:s[11], contactAngularImpulse:vec(12) }
+}
+
+export async function studioMotor(device, who, w, name, { drill, strength = 1, rollingGround = true, course = 38, boot = 0 } = {}) {
+  const batch = await motorBatch(device, 1)
+  const choices = Object.entries(drills).filter(([v]) => rollingGround || !['sprint','trail'].includes(v))
+  let kind = choices.some(([v]) => v === drill) ? drill : 'balance'
+  const mode = () => name === 'push' ? kind : name === 'face' ? 'balance' : name
+  let state, hand, terrain, info, elapsed, owed, fault, off = false, busy = false, closed = false, revision = 0
+  let intent = 0, shove = null, completed = 0, size = 15, recover = true, pose = 0, mood = 'Relaxed', audit = false
+  // Skip the 4,601-float render snapshot on intermediate physics ticks.
+  // A displayed frame gets one immutable sample, shared by every layer.
+  const sample = () => state ??= hand.read(w.ana_tick(0))
+  const hill = () => {
+    if (!terrain && ['trail','sprint'].includes(mode())) {
+      w.trail_start(course)
+      const dx = w.trail_read(1) * who.len
+      terrain = Array.from({ length:w.trail_read(0) }, (_,i) => [i*dx,w.trail_read(9+i)*who.len])
+    }
+  }
+  function restart() {
+    revision++
+    shove = null
+    fault = false
+    elapsed = owed = completed = 0
+    terrain = null
+    info = {}
+    w.ana_who(0)
+    w.ana_body(2)
+    if (!w.gpu_stand(strength, boot, 0)) throw Error('Invalid body parameters')
+    w.ana_limp(+off)
+    hill()
+    hand ??= grasp(w, 512, w.ana_rest)
+    state = null
+  }
+  function change(task) {
+    intent++
+    name = task
+    info = {}
+    elapsed = 0
+    hill()
+  }
+  async function pump() {
+    if (closed || busy || fault) return
+    busy = true
+    const start = revision
+    try {
+      while (start === revision && owed >= 1 && !closed) {
+        const current = intent
+        if (shove) { w.ana_push(...shove); shove = null }
+        const impact = ['rise','fall'].includes(mode())
+        if (elapsed === 144 && impact) w.ana_push(-100,0)
+        // A single submission advances several complete physics ticks.
+        // Keep externally scheduled impulses on their exact boundaries.
+        const ticks = Math.min(8, Math.floor(owed), impact && elapsed<144 ? 144-elapsed : 8)
+        const [result] = await batch.step([{ runtime:w, mode:mode(), hand:pose, recover }], ticks)
+        if (start !== revision || closed) break
+        if (current === intent) { info = result; elapsed += ticks }
+        owed = Math.max(0, owed - ticks)
+        completed+=ticks
+        state = null
+      }
+    } catch (e) {
+      if (start === revision && !closed) { fault = true; console.error(e) }
+    } finally {
+      busy = false
+      if (closed) batch.close()
+    }
+  }
+  restart()
+  return {
+    real:true, ownHead:true, rest:hand.rest, change, again:restart,
+    close() { if (!closed && !busy) batch.close(); closed = true },
+    // Physics may run slower than wall time. Drive the volume on the
+    // same clock as its skeleton, including when the GPU is saturated.
+    takeSeconds() {
+      const seconds = completed * Math.sqrt(who.len) / 240
+      completed = 0
+      return seconds
+    },
+    advance(dt) {
+      owed = Math.min(60, owed + dt * 240 / Math.sqrt(who.len))
+      if (owed >= 1) return pump()
+    },
+    awake(on) { if (!on) owed = 0 },
+    push(amount, [x,z]) { const l = Math.hypot(x,z) || 1; shove = [amount*x/l,amount*z/l] },
+    get gpu() { return !fault },
+    get physicsTick() { return w.motor_read(0,0) },
+    get name() { return name },
+    get fallen() { return !!sample()[1] },
+    get recovery() { return info.recovery },
+    get gait() {
+      const { runRequested, aerialSteps, bestAerialSteps, forwardLandings, stepSpeed } = info
+      return { runRequested, aerialSteps, bestAerialSteps, forwardLandings, stepSpeed }
+    },
+    get links() { return hand.links(sample()) },
+    get network() { return hand.network(sample()) },
+    get fingers() { return hand.fingers(sample()) },
+    copyHands(cmd, buffer) { batch.copyHands(w, cmd, buffer) },
+    get handSample() { return hand.sampleHands(sample()) },
+    handAnatomy: point => hand.inspect(sample(), point),
+    get muscles() { return sample().subarray(208,270) },
+    get bodyJoints() {
+      const ptr = w.gpu_body_joints()
+      return ptr ? new Float32Array(w.memory.buffer, ptr, 32*3).slice() : null
+    },
+    get massMotion() { return massMotion(w) },
+    get momentum() { return momentum(w) },
+    get contacts() { const frame = sample(); return Array.from({length:frame[2]}, (_,i) => Array.from(frame.subarray(270+4*i,274+4*i))) },
+    get signals() { return { act:this.muscles, look:null, pop:0, down:this.fallen } },
+    get expression() { return name === 'face' ? STARTS[mood] : null },
+    get terrain() { return terrain },
+    get from() { return terrain ? { whole:[-1.21,.16], feet:[-1.4,.28] } : undefined },
+    get says() {
+      if (fault || !sample()[3]) return 'GPU stopped · Restart'
+      if (off) return 'Muscles off'
+      if (audit) {
+        const s = this.momentum
+        return s.mass.toFixed(1) + ' kg · Iᵧ ' + s.verticalInertia.toFixed(2) + ' kg·m² · Lᵧ ' + s.angular[1].toFixed(2) + ' kg·m²/s'
+      }
+      const speedTrial = mode() === 'sprint' || mode() === 'run'
+      const pace = info.aerialSteps >= 2 ? 'Running' : info.runRequested ? 'Run attempt' : 'Preparing to run'
+      const label = this.fallen ? (recover && mode() !== 'fall' ? 'Recovery attempt' : 'Down') :
+        speedTrial ? pace : ({face:mood, hands:'Hands', dance:'Dance'})[name] ?? drills[kind]
+      return 'GPU · ' + label + (terrain ? ' · ' + (w.trail_read(2)*Math.sqrt(who.len)).toFixed(2) + ' m/s' : '')
+    },
+    actions: [
+      { id:'push', label:() => 'Push', run:ana => ana.shove?.(size) },
+      { id:'again', label:() => 'Restart', run:restart },
+    ],
+    get settings() {
+      const main = {
+        push:{ id:'drill', label:'Drill', choices, get:() => kind, set:v => { kind = v; change('push') } },
+        hands:{ id:'pose', label:'Hands', choices:['Relax','Fist','Open','Point'].map((s,i) => [String(i),s]),
+          get:() => String(pose), set:v => { pose = Number(v) } },
+        face:{ id:'expression', label:'Mood', choices:Object.keys(STARTS).filter(k => k !== 'Rest').map(k => [k,k]),
+          get:() => mood, set:v => { mood = v } },
+      }[name]
+      return [
+        ...(main ? [{ ...main, main:true }] : []),
+        { id:'audit', label:'Show mass, vertical inertia and angular momentum', get:() => audit, set:v => { audit = v } },
+        { id:'boot', label:'Right boot load · kg (restarts trial)', choices:[0,1,2,3].map(i => [String(i),i+' kg']),
+          get:() => String(boot), set:v => { boot = Number(v); restart() } },
+        { id:'size', label:'Push · N·s', range:[4,70,1], get:() => size, set:v => { size = v } },
+        { id:'strength', label:'Muscle strength', range:[.3,1.3,.05], get:() => strength, set:v => { strength = Number(v); w.ana_strength(strength) } },
+        { id:'recovery', label:'Try to get up', get:() => recover, set:v => { recover = v } },
+        { id:'limp', label:'Muscles off', get:() => off, set:v => { off = v; w.ana_limp(+v) } },
+        ...(rollingGround && name === 'push' ? [{ id:'course', label:'New hill trial', run:() => {
+          course = Math.floor(Math.random()*0x100000000)
+          if (kind !== 'sprint') kind = 'trail'
+          restart()
+        } }] : []),
+      ]
+    },
+  }
+}

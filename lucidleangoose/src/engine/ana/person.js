@@ -2,6 +2,8 @@
 // come from the muscles on the CPU (docs/studies/faces/face.js) and go to the GPU when they change.
 import { DataUtils, Matrix4 } from 'three'
 import { BELT, beltBone } from './belt-bone.js'
+import { handSurface } from './hand-gpu.js'
+import { bindHands } from './hand-tissue.js'
 import { hemSwing } from './hem-swing.js'
 import { chestShare, neckShare, onBody, overNeck, putOn, wristShare } from './body-joins.js'
 import './files.js'
@@ -33,7 +35,7 @@ export const OWN = 110, ELBOW = 253, STRIDE = 96, SWAYS = 4096, WORDS = STRIDE /
 
 const pause = () => new Promise((ok) => setTimeout(ok))
 /** who: people.js. rest: the joints of the solver. phone: fewer strands. */
-export async function createPerson({ device, format, light, asset, make }, who, rest, { phone = false, real = false, hairShadow = true } = {}) {
+export async function createPerson({ device, format, light, asset, make }, who, rest, { phone = false, real = false, hairShadow = true, copyHands } = {}) {
   const U = GPUBufferUsage, makeAside = hairMaker(), mesh = await clothesMesh(who, rest, real), [live, field] = await Promise.all([bodyFace(mesh, who, rest, { hair: 'other', light: false }), fields(who.name.toLowerCase())])
   const lights = { sun: light.place.sun, rim: light.place.fill, sky: light.place.sky, ground: light.place.ground }
   const look = lookOf(who), { head } = live, face = head.face, level = phone ? 'phone' : 'near'; heal(face); const a = mesh.userData, aside = makeAside(who, face, field, level) // goes on in the worker while the page makes the rest
@@ -67,8 +69,20 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   let own = { index: bodyIndex, parts, under: [] } // the triangles of this mesh for what she wears (dress)
   // Without clothes only the hands of this mesh are drawn: bare skin that hangs on a palm or a finger.
   const inHand = (i) => { let w = 0; for (let k = 6 * i; k < 6 * i + 6; k++) if ((a.bone[k] >= 4 && a.bone[k] < 8) || (a.bone[k] >= 45 && a.bone[k] < OWN)) w += a.wt[k]; return a.flesh[i] > 0.25 && w > 0.3 }
-  const handTri = [], handParts = []
-  for (const p of groups) { const start = handTri.length; for (let j = p.start; j < p.start + p.count; j += 3) if ([0, 1, 2].every((k) => inHand(order[j + k]))) handTri.push(order[j], order[j + 1], order[j + 2]); if (handTri.length > start) handParts.push({ ...p, kind: 1, start, count: handTri.length - start }) }
+  const handTri = [], handParts = [], surfaceTri = [], surfaceParts = []
+  // The weighted palm subset includes the finger tips but stops before the
+  // wrist. Add the skin triangles up to the same seam as the body field.
+  for (const p of groups) {
+    const start = handTri.length, from = surfaceTri.length
+    for (let j = p.start; j < p.start + p.count; j += 3) {
+      const hand = inHand(order[j]) && inHand(order[j + 1]) && inHand(order[j + 2])
+      if (hand) handTri.push(order[j], order[j + 1], order[j + 2])
+      if (hand || kindOfTri(order[j]) === 1) surfaceTri.push(order[j], order[j + 1], order[j + 2])
+    }
+    if (handTri.length > start) handParts.push({ ...p, kind: 1, start, count: handTri.length - start })
+    if (surfaceTri.length > from) surfaceParts.push({ ...p, kind: 1, start: from, count: surfaceTri.length - from })
+  }
+  const surfaceIndex = asset('Ana · hands and wrists', Uint32Array.from(surfaceTri), U.INDEX)
   const handIndex = asset('Ana · hand triangles', Uint32Array.from(handTri), U.INDEX)
   let outfit = null, wearing = PLAIN, asked = 0 // the garments of the other file (outfit.js): vertices, triangles, pipelines
   const even = (t) => (t.byteLength % 4 ? (() => { const r = new t.constructor(t.length + 1); r.set(t); return r })() : t)
@@ -80,6 +94,15 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   const group = (textures, withBones) => { const layout = slots(textures.map(([binding]) => binding), withBones); return { layout, group: fill(layout, textures, withBones) } }
   const G = { face: { layout: slots([2, 3, 4, 5, 6, 7, 8, 9, 10, 11], false) }, body: { layout: slots([2, 3, 4, 5, 6, 7], true) }, cast: group([], true), weave: null } // the groups of face and body come with the pictures; weave: with the picture of the clothes of the other file
   const code = async (label, text) => { const m = device.createShaderModule({ label, code: text }), e = (await m.getCompilationInfo()).messages.find((x) => x.type === 'error'); if (e) throw Error(label + ' ' + e.lineNum + ':' + e.linePos + ' ' + e.message); return m }
+  const surface = await handSurface(device, body, copyHands)
+  let handsBound = false
+  const moveHands = () => {
+    if (!handsBound) {
+      surface.bind(bindHands(a, wrists(rest, a.real), WORDS), f)
+      handsBound = true
+    }
+    surface.update(person, O.hand, person2.calm)
+  }
   const [palm] = wrists(rest, real) // the straight right hand at rest
   const style = STYLES[who.name], frame = frameOf(face.person), shape = { ...look, tone: head.skin.material.userData.tone ?? [0.55, 0.345, 0.255], eyes: [L.at[0], L.at[1], (L.at[2] + R.at[2]) / 2, Math.abs(L.at[2] - R.at[2]) / 2], own: absorb(style.melanin).map((m, i) => Math.exp(-3.3 * Math.sqrt(m)) * [1, 1, 3.2][i]), part: style.flow === 'part' ? [frame.m([style.part, 0, 0])[2], frame.m([0, 0, 0])[0], frame.s] : null }
   const at = (stride, list) => ({ arrayStride: stride, attributes: list.map(([shaderLocation, format, offset]) => ({ shaderLocation, format, offset })) })
@@ -166,7 +189,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   const tie = async (data, count, of) => { const { node, share } = await soft.bind(count, (i) => of.pos.subarray(3 * i, 3 * i + 3), of.arm, pause), u = new Uint8Array(data), n = new Uint8Array(node.buffer); for (let i = 0; i < count; i++) { u.set(n.subarray(8 * i, 8 * i + 8), STRIDE * i + 84); u.set(share.subarray(4 * i, 4 * i + 4), STRIDE * i + 92) } }
   let outfitData = null, other = null // the outfit whose points still need their ties, and the outfit with its places after the fit
   const tieOutfit = async () => { const { data, o } = outfitData; outfitData = null; await tie(data, o.n, { pos: o.pos, arm: armOf(o) }); device.queue.writeBuffer(other.body, 0, data) }
-  const sendBody = () => { pack(); bodyBack = null; if (joins) joins.body = null; if (joined) { joined = false; joinBody(false) } else device.queue.writeBuffer(body, 0, packed) }
+  const sendBody = () => { handsBound = false; pack(); bodyBack = null; if (joins) joins.body = null; if (joined) { joined = false; joinBody(false) } else device.queue.writeBuffer(body, 0, packed) }
   /** The clothes go to her present body. The body of the start needs no work: its ways came from the file. */
   let fittedTo = starts.length ? startShapes() : null
   const refit = () => {
@@ -216,6 +239,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     async wear(joints, real = false) {
       const same = real === !!a.real && joints.length === rest.length && joints.every((r, b) => r.every((v, k) => Math.abs(v - rest[b][k]) < 1e-6)), next = same ? null : await clothesArrays(who, joints, real)
       if (next) { if (next.n !== a.n) throw Error('Another number of points'); for (const k of ['pos', 'nor', 'wt', 'bone', 'flesh']) a[k].set(next[k]); fitted.first = next.pos.slice(); fitted.bound = null; if (starts.length) follow(fitted, startWay(real)); a.meet = next.meet; a.real = real; if (outfit) outfit.hem = hemSwing(joints, outfit.meet); joins = bodyBack = null; joined = false; rest = joints; const now = worn(); if (now.count === extra.count) extra = now; pack(); device.queue.writeBuffer(body, 0, packed) }
+      handsBound = false
       rest = person2.rest = joints
       if (next && starts.length && fittedTo !== startShapes()) { fittedTo = null; refit() } // the design again, on the clothes of the other hands
     },
@@ -238,15 +262,17 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     body: null, fat: null, linen: null,
     /** The form that gives the shadow of the whole body when a part of what she wears is away: 'skin' or null. */
     shade: null,
-    /** How much the right hand of body 2 works, 0 to 1. At 0 it hangs at rest like the left one; at 1 its fingers lie on the two digits of the solver (figure.js). */
-    use: 0,
     /** The body moved. state: 12 numbers for each link. b: signals of body.js. */
-    move(dt, state, b, hands) { links = state; fingers = hands; live.live(dt, state, b) },
+    closeHands: surface.close,
+    move(dt, state, b, hands) {
+      links = state; fingers = hands
+      live.live(dt, state, b)
+    },
     /** Before the passes. frame: { eye, rt, up, fw, f } and the size of the target. air: breaths above the end of a breath out (breathing.js). */
     update({ eye, rt, up, fw, f: lens }, width, height, air = 0) {
       { const at = []; for (let b = 0; b < links.length / 12; b++) for (let k = 0; k < 3; k++) at.push(links[12 * b + k] * size); const box = boxOf(at, REACH * size, { eye, rt, up, fw, f: lens }, width, height); for (const kind of ['skin', 'underwear']) if (painted?.[kind]) painted[kind].box = box }
-      const M = beltBone(matrices(links, rest, fingers, a.real, person2.use)); if (hem) P.set(hem.step(late, M, person2.calm), O.hem); if (outfit) { const v = outfit.hem.step(late, M, person2.calm); if (outfit.on[0]) P.set(v.subarray(0, 4), O.hem); if (outfit.on[1]) P.set(v.subarray(4), O.hem + 4); P.set(outfit.drives(M), O.arms); P.set(outfit.limbs(M, size), O.limbs) } late = 0; for (let i = 0; i < out.length; i++) out[i] = M[i] * size; upload(bones, out); if (painted?.skin) person2.skinForm?.join(painted.skin.field); painted?.skin?.update(out, person2.body ?? person2.fat, eye, person2.shade === 'skin', air, lens); painted?.underwear?.update(out, person2.linen, eye, false, air, lens); for (let i = 0; i < elbows.length; i++) elbows[i] = M[12 * OWN + i] * size; device.queue.writeBuffer(bones, 48 * ELBOW, elbows)
-      const whole = !!person2.body?.top && !!painted?.skin
+      const M = beltBone(matrices(links, rest, fingers, a.real)); if (hem) P.set(hem.step(late, M, person2.calm), O.hem); if (outfit) { const v = outfit.hem.step(late, M, person2.calm); if (outfit.on[0]) P.set(v.subarray(0, 4), O.hem); if (outfit.on[1]) P.set(v.subarray(4), O.hem + 4); P.set(outfit.drives(M), O.arms); P.set(outfit.limbs(M, size), O.limbs) } late = 0; for (let i = 0; i < out.length; i++) out[i] = M[i] * size; upload(bones, out); if (painted?.skin) person2.skinForm?.join(painted.skin.field); painted?.skin?.update(out, person2.body ?? person2.fat, eye, person2.shade === 'skin', air, lens); painted?.underwear?.update(out, person2.linen, eye, false, air, lens); for (let i = 0; i < elbows.length; i++) elbows[i] = M[12 * OWN + i] * size; device.queue.writeBuffer(bones, 48 * ELBOW, elbows)
+      const whole = !!(person2.body?.top || person2.fat?.top) && !!painted?.skin
       if (skinMoved()) { faceBack?.(); faceBack = null; drawHead(); if (whole) joinFace(true); dirty = true }
       if (whole !== joined) { joined = whole; joinFace(whole); joinBody(whole) }
       if (whole) moveNeck()
@@ -256,6 +282,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
       P.set([val('self').x, val('self').y, val('uFuzz'), val('live'), val('uEye').x, val('uEye').y, size, ANA_BODY.joints.wrist[1] - 1000 * rest[4][1] * size], O.d); P.set(hair.fixed.volumeLo, O.volumeLo); P.set(hair.fixed.volumeSize, O.volumeSize); P.set([...look.iris, look.ring], O.iris)
       head.eyes.forEach((m, i) => { const o = O.eyes + 20 * i, t = m.userData.turned.value.elements, { x, y } = m.userData.edge.value; P.set([...face.eyes[i].at, face.eyes[i].r], o); for (let r = 0; r < 3; r++) P.set([t[r], t[3 + r], t[6 + r]], o + 4 + 4 * r); P.set([x, y, m.userData.inner.value], o + 16) })
       P[O.whole] = person2.body?.top ? 1 : 0; P[O.whole + 1] = air; P.fill(1, O.means, O.means + 32); for (const p of parts) if (p.mean && p.layer < 8) p.mean.toArray(P, O.means + 4 * p.layer); upload(person, P)
+      moveHands()
       // The camera is at the origin, so that small numbers stay exact. The size of the person is in the view.
       const e = [rt, up, fw.map((v) => -v)], view = new Float32Array(16); for (let r = 0; r < 3; r++) { for (let c = 0; c < 3; c++) view[4 * c + r] = e[r][c] * size; view[12 + r] = -(e[r][0] * eye[0] + e[r][1] * eye[1] + e[r][2] * eye[2]) } view[15] = 1
       const proj = new Float32Array(16); proj[0] = height / width / lens; proj[5] = 1 / lens; proj[14] = 0.018; proj[11] = -1
@@ -280,7 +307,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
       if (person2.shade) painted[person2.shade]?.shadow(pass, table)
       pass.setBindGroup(0, light.shadowBindGroup); pass.setBindGroup(1, G.body.group); pass.setBindGroup(2, table); const solid = on.shirt >= 1 && !person2.shirtCut; pass.setPipeline(painted.dark); pass.setVertexBuffer(0, body); pass.setIndexBuffer(own.index, 'uint32'); for (const p of ownParts(solid)) pass.drawIndexed(p.count, 1, p.start, 0, p.layer)
       if (outfit) { pass.setPipeline(painted.darkWeave); drawOutfit(pass, solid) }
-      if (on.skin > 0) { pass.setPipeline(painted.darkFace); faceBuffers(pass); pass.drawIndexed(tri.length) }
+      if (on.skin || on.fat || on.muscles) { pass.setPipeline(painted.darkFace); faceBuffers(pass); pass.drawIndexed(tri.length) }
       if (on.hair >= 0.5) castHair(pass)
     },
     /** on: clear value of each layer. */
@@ -288,12 +315,14 @@ export async function createPerson({ device, format, light, asset, make }, who, 
       const [bodyPipes, facePipe, eyePipe, hardPipe, lashPipe] = painted.pipes, worn = on.shirt || on.trousers || on.shoes || on.belt || on.jewellery || on.skin
       pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, G.body.group); pass.setBindGroup(2, table); pass.setVertexBuffer(0, body)
       const solid = on.shirt >= 1 && !person2.shirtCut; if (worn) { pass.setIndexBuffer(own.index, 'uint32'); drawBody(pass, bodyPipes, ownParts(solid)) }
+      const tissue = !on.skin && (on.fat || on.muscles)
+      if (on.fat && !worn) { pass.setIndexBuffer(surfaceIndex, 'uint32'); drawBody(pass, bodyPipes, surfaceParts) }
       if (outfit && (on.shirt || on.trousers || on.shoes)) { pass.setPipeline(painted.weave); pass.setBindGroup(1, G.weave.group); drawOutfit(pass, solid) }
       pass.setBindGroup(1, G.face.group)
       if (person2.body || person2.fat || person2.linen) { if (person2.body) painted.skin?.render(pass, table); if (person2.fat) painted.skin?.renderFat(pass, table, person2.wholeFat); if (person2.linen) painted.underwear?.render(pass, table); pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, G.face.group); pass.setBindGroup(2, table) }
-      if ((on.skin || on.mouth || on.bones) && field) { field.renderLayered(pass, { skin: field.shows.skin && (on.skin || on.mouth), skull: field.shows.skull && on.bones, neck: field.shows.neck && on.bones }, table); pass.setBindGroup(1, G.face.group); pass.setBindGroup(2, table) }
+      if ((on.skin || tissue || on.mouth || on.bones) && field) { field.renderLayered(pass, { skin: field.shows.skin && (on.skin || tissue || on.mouth), skull: field.shows.skull && on.bones, neck: field.shows.neck && on.bones }, table); pass.setBindGroup(1, G.face.group); pass.setBindGroup(2, table) }
       if ((on.skin || on.mouth) && !field && person2.skinForm) { person2.skinForm.render(pass, table); pass.setBindGroup(1, G.face.group); pass.setBindGroup(2, table) }
-      else if (on.skin || on.mouth) drawFace(pass, facePipe, field)
+      else if (on.skin || tissue || on.mouth) drawFace(pass, facePipe, field)
       if (on.eyes) { pass.setPipeline(eyePipe); pass.setVertexBuffer(0, eyeAt); pass.setIndexBuffer(eyeIndex, wide(ball.index.array)); pass.drawIndexed(ball.index.count, 2) }
       // The teeth belong to the mouth and to the bones; gums and tongue only to the mouth.
       if (on.mouth || (on.bones && field)) { pass.setPipeline(hardPipe); pass.setVertexBuffer(0, hardAt); pass.setIndexBuffer(hardIndex, wide(h.index.array)); if (on.bones && field && on.skin < 1) pass.drawIndexed(toothCount, 1, 0, 0, 1); else if (on.mouth) pass.drawIndexed(toothCount); if (on.mouth) pass.drawIndexed(h.index.count - toothCount, 1, toothCount) }
@@ -327,7 +356,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
       const pipeline = device.createComputePipeline({ layout: 'auto', compute: { module, entryPoint: 'main' } }), bytes = 16 * a.n, target = make('Ana · check', bytes, U.STORAGE | U.COPY_SRC), read = make('Ana · read', bytes, U.MAP_READ)
       const cmd = device.createCommandEncoder(), pass = cmd.beginComputePass(); pass.setPipeline(pipeline); pass.setBindGroup(0, device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [bones, body, body, target].map((buffer, binding) => ({ binding, resource: { buffer } })) })); pass.dispatchWorkgroups(Math.ceil(a.n / 64)); pass.end(); cmd.copyBufferToBuffer(target, 0, read, 0, bytes); device.queue.submit([cmd.finish()])
       await read.mapAsync(GPUMapMode.READ); const got = new Float32Array(read.getMappedRange().slice(0)); read.destroy(); target.destroy()
-      bend(mesh, links, rest, fingers, person2.use); const p = mesh.geometry.attributes.position.array; let most = 0, sum = 0; for (let i = 0; i < a.n; i++) { const d = 1000 * Math.hypot(...[0, 1, 2].map((k) => got[4 * i + k] - p[3 * i + k] * size)); most = Math.max(most, d); sum += d } return { points: a.n, most, mean: sum / a.n }
+      bend(mesh, links, rest, fingers); const p = mesh.geometry.attributes.position.array; let most = 0, sum = 0; for (let i = 0; i < a.n; i++) { const d = 1000 * Math.hypot(...[0, 1, 2].map((k) => got[4 * i + k] - p[3 * i + k] * size)); most = Math.max(most, d); sum += d } return { points: a.n, most, mean: sum / a.n }
     },
   }
   // With the field, only the thin places of the face are mesh: edges of lids, nostrils and lips, inside of the mouth.

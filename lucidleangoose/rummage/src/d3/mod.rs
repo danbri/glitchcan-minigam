@@ -4,6 +4,7 @@ pub mod body; pub mod hand; #[cfg(feature = "hands")] pub mod bench;
 #[cfg(feature = "hands")] pub mod play;
 pub mod people;
 pub mod world;
+#[cfg(feature = "paths")] pub mod paths;
 pub mod task;
 pub mod eye;
 pub mod pose;
@@ -16,3 +17,15 @@ pub mod ears; pub mod pulse; pub mod bar; pub mod band; // hearing and the sense
 pub mod synth; pub mod book; pub mod tune; // music for the page (docs/people-body/dance-music.md)
 pub mod dance; pub mod cells; pub mod turn; pub mod teach;
 pub mod orchard; // one apple on a branch (docs/people-body/orchard-pick.md)
+#[cfg(any(feature = "paths", feature = "hands"))] pub mod walk;
+#[cfg(any(feature = "paths", feature = "hands"))] pub mod drill;
+#[cfg(feature = "hands")] pub mod fingers;
+
+#[cfg(feature = "hands")] pub mod stretch;
+pub mod motor;
+pub mod terrain;
+#[cfg(feature = "hands")] pub mod trail;
+#[cfg(feature = "hands")] pub mod rise;
+#[cfg(feature = "hands")] pub mod motor_frame;
+#[cfg(feature = "hands")] pub mod gpu_anatomy;
+#[cfg(feature = "hands")] pub mod mass_motion;

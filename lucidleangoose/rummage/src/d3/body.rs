@@ -10,7 +10,7 @@
 use super::{human::{Shoulder, PARTS, RANGE}, math::*};
 /// Body 2: 17 links, 31 hinges. The feature `hands` adds the links and hinges of two real hands behind them (hand.rs).
 pub const BB: usize = 17; pub const BJ: usize = 31; pub const BM: usize = 2 * BJ; pub const REAL: bool = cfg!(feature = "hands");
-pub const NB: usize = if REAL { 49 } else { BB }; pub const NJ: usize = if REAL { 71 } else { BJ }; pub const ND: usize = NJ + 6; pub const NM: usize = 2 * NJ;
+pub const NB: usize = if REAL { 49 } else { BB }; pub const NJ: usize = if REAL { 72 } else { BJ }; pub const ND: usize = NJ + 6; pub const NM: usize = 2 * NJ;
 /// One bit for each degree of freedom.
 #[cfg(feature = "hands")] pub type Mask = u128; #[cfg(not(feature = "hands"))] pub type Mask = u64;
 pub const MASS: f64 = 74.0; pub const RISE: f64 = -0.049; pub const REACH: f64 = 0.957; pub const FLOOR: f64 = 0.082;
@@ -19,6 +19,9 @@ pub const PELVIS: usize = 0; pub const CHEST: usize = 1; pub const UPPER: usize 
 pub const FINGER: usize = 5; pub const FINGER2: usize = 6; pub const THUMB: usize = 7; pub const LUPPER: usize = 8; pub const RTHIGH: usize = 10; pub const RFOOT: usize = 12; pub const LFOOT: usize = 15; pub const HEAD: usize = 16;
 /// First driven joint of each group (add 6 for the degree of freedom).
 pub const SPINE: usize = 0; pub const ARM: usize = 3; pub const HAND: usize = 10; pub const LARM: usize = 13; pub const RLEG: usize = 17; pub const LLEG: usize = 23; pub const NECK: usize = 29;
+// The original 31 channels stay in place. The articulated model adds
+// lateral cervical flexion before the remaining bilateral hand axes.
+pub const NECK_SIDE: usize = NECK + 2;
 /// Point between the digit pads, in the palm frame (origin at the wrist).
 pub const GRIP: V3 = [-0.011, -0.137, -0.018];
 /// Midpoint of the eyes in the head frame (origin at the neck pivot of runningRig).
@@ -29,7 +32,18 @@ pub const EYES: V3 = [0.088, 0.170, 0.0];
 /// One antagonist pair on one hinge. Each muscle has a moment arm r(q) = r0 (0.6 + 0.4 cos(q - best)) and pulls only.
 /// lo, hi: the angles that set the muscle paths. lim: the range of the joint (human.rs).
 #[derive(Clone, Copy, Debug)] pub struct Pair { pub lo: f64, pub hi: f64, pub lim: [f64; 2], pub r0: [f64; 2], pub best: [f64; 2], pub peak: [f64; 2], pub damp: f64, pub stop: f64 }
-#[derive(Clone, Debug)] pub struct Hinge { pub name: &'static str, pub body: usize, pub axis: usize, pub sign: f64 }
+#[derive(Clone, Debug)] pub struct Hinge { pub name: &'static str, pub body: usize, pub axis: usize, pub sign: f64, pub skew: f64 }
+impl Hinge {
+    /// Rotate the instantaneous joint basis about local Z, apply the
+    /// signed hinge angle and return to the original bone basis. This
+    /// changes the axis of both motion and force, never the neutral pose.
+    pub fn rotate(&self, frame: M3, angle: f64) -> (V3, M3) {
+        let r = if self.skew == 0. { frame } else { turn(&frame, 2, self.skew) };
+        let axis = r.map(|row| row[self.axis] * self.sign);
+        let next = turn(&r, self.axis, angle * self.sign);
+        (axis, if self.skew == 0. { next } else { turn(&next, 2, -self.skew) })
+    }
+}
 /// at: the joint in the parent frame. rest: the joint in the world at rest. c: mass centre from the joint. i: principal inertia.
 #[derive(Clone, Debug)] pub struct Link { pub parent: usize, pub at: V3, pub rest: V3, pub m: f64, pub c: V3, pub i: V3, /// Fixed turn of this link against its parent at angle zero.
     pub tilt: Option<M3> }
@@ -56,7 +70,16 @@ pub fn agree(n: &crate::net::Net, m: &Model) { assert!(n.body == m.end, "wrong b
 /// Ana, with real hands if the feature is on.
 pub fn ana() -> Model { let mut m = plain(); finish(&mut m, super::people::hand_force(&super::people::CAST[0])); m }
 /// Real hands if the feature is on, then the tables of the tree. `force`: muscle force of the hand against a young man.
-pub(super) fn finish(m: &mut Model, force: f64) { if REAL { let d = m.dim; super::hand::attach(m, HAND_LENGTH * d.hand, force / (d.mass), 1.0 / (d.mass * d.len)); } m.tree(); }
+pub(super) fn finish(m: &mut Model, force: f64) {
+    if REAL {
+        // Side bend and end-range turn cannot both be fully expressed.
+        m.couple.extend([(NECK_SIDE, NECK, 0.25), (NECK_SIDE, NECK + 1, 0.35),
+                         (NECK + 1, NECK_SIDE, 0.35)]);
+        let d = m.dim;
+        super::hand::attach(m, HAND_LENGTH * d.hand, force / d.mass, 1.0 / (d.mass * d.len));
+    }
+    m.tree();
+}
 /// Length of Ana's hand: 0.191 m in the picture, times her reach.
 pub const HAND_LENGTH: f64 = 0.191 * REACH;
 impl Model {
@@ -93,8 +116,8 @@ pub(super) fn plain() -> Model {
     // Hinges. The sign makes the named motion positive. Range (deg), peak moments (N m) of the + and - muscle at 80 kg, their arms (m).
     let scale = (m / 80.0f64).powf(0.7);
     let mut hinge = |name: &'static str, body: usize, axis: usize, sign: f64, lo: f64, hi: f64, peak: (f64, f64), arm: (f64, f64), damp: f64| {
-        let (lo, hi) = (rad(lo), rad(hi)); let (a, b) = (lo + 0.45 * (hi - lo), lo + 0.55 * (hi - lo)); hinges.push(Hinge { name, body, axis, sign });
-        let (l, h, _) = RANGE[pairs.len()]; pairs.push(Pair { lo, hi, lim: [rad(l), rad(h)], r0: [arm.0, arm.1], best: [a, b], peak: [peak.0 * scale / arm.0, peak.1 * scale / arm.1], damp, stop: 15.0 * peak.0.max(peak.1) }); };
+        let (lo, hi) = (rad(lo), rad(hi)); let (a, b) = (lo + 0.45 * (hi - lo), lo + 0.55 * (hi - lo)); hinges.push(Hinge { name, body, axis, sign, skew: 0. });
+        let lim = if pairs.len() == NECK_SIDE { [lo, hi] } else { let (l, h, _) = RANGE[pairs.len()]; [rad(l), rad(h)] }; pairs.push(Pair { lo, hi, lim, r0: [arm.0, arm.1], best: [a, b], peak: [peak.0 * scale / arm.0, peak.1 * scale / arm.1], damp, stop: 15.0 * peak.0.max(peak.1) }); };
     hinge("spine flexion", CHEST, 2, -1.0, -20.0, 70.0, (150.0, 320.0), (0.07, 0.06), 6.0); // *
     hinge("spine side bend right", CHEST, 0, 1.0, -30.0, 30.0, (150.0, 150.0), (0.08, 0.08), 5.0); // *
     hinge("spine twist left", CHEST, 1, 1.0, -40.0, 40.0, (90.0, 90.0), (0.06, 0.06), 4.0); // *
@@ -121,6 +144,11 @@ pub(super) fn plain() -> Model {
     }
     hinge("neck flexion", HEAD, 2, -1.0, -45.0, 55.0, (25.0, 42.0), (0.035, 0.035), 0.6);
     hinge("neck twist left", HEAD, 1, 1.0, -65.0, 65.0, (15.0, 15.0), (0.03, 0.03), 0.4); // *
+    if REAL {
+        // Estimated adult working range. Opposing lateral moments come
+        // from the bilateral SCM and splenius paths, not a joint motor.
+        hinge("neck side bend right", HEAD, 0, 1.0, -40., 40., (16., 16.), (0.035, 0.035), 0.5);
+    }
     // Collision shapes. Zones 0..6 digits (near, tip) and palm, 7 forearm, 8 upper arm, 9 trunk and pelvis, 10 leg.
     let mut caps = vec![]; let mut cap = |body: usize, a: V3, b: V3, r: f64, zone: usize| caps.push(Cap { body, a, b, r, zone });
     for (n, b, z) in [(0, FINGER, -1.0), (1, FINGER2, -1.0), (2, THUMB, 1.0)] { let (p, d) = if b == THUMB { (0.048, 0.036) } else { (0.042, 0.036) }; let (s, c) = rad(38.0).sin_cos(); let e = [0.0, -p, 0.0];

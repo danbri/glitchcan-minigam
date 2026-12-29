@@ -27,7 +27,7 @@ await page.goto(`https://taps.test/index.html?offscreen&renderer=webgpu&tier=${t
 const frames = (ms) => page.evaluate(async (ms) => { const end = performance.now() + ms; let n = 0; if (!window.failed) { window.failed = []; const old = player.onError; player.onError = (e) => { failed.push(e.message.slice(0, 120)); old?.(e) } } const from = failed.length; while (performance.now() < end && failed.length === from) { player.last = null; player.stillFrame = null; player.frame(performance.now()); n++; while (player.stage.busy || player.stage.pending) await new Promise((r) => setTimeout(r, 10)); await new Promise((r) => setTimeout(r, 30)) } return { n, fail: failed[from] ?? null, stopped: !!player.suspended } }, ms)
 const settled = async () => { const f = await frames(300); await page.evaluate(() => player.world.atlas.layersReady()); return f.fail ?? (await frames(300)).fail }
 const form = () => page.evaluate(() => player.world.atlas.ana.skinForm), sheet = page.locator('#person-layers')
-await settled(); await page.getByRole('button', { name: 'Layers', exact: true }).tap()
+await settled(); await page.locator('#ana-layers').tap()
 if (!tap) {
   const names = () => sheet.locator('button').evaluateAll((all) => all.filter((b) => /^(Show|Take away): /.test(b.getAttribute('aria-label') ?? b.title) && !b.disabled).map((b) => (b.getAttribute('aria-label') ?? b.title).replace(/^(Show|Take away): /, '')))
   let count = 0; const faults = [], look = async (what) => { const f = await frames(700), more = await page.evaluate(() => ({ stopped: !!player.suspended, error: player.world.atlas.stats.layersError ?? null })); count++; if (f.fail || more.stopped || more.error) { faults.push(what + ': ' + (f.fail ?? more.error ?? 'stopped')); await page.evaluate(() => { player.suspended = false }) } }
@@ -42,7 +42,7 @@ if (!tap) {
 if (before === 'body') {
   // Her body: the editor opens at the whole of her with the outer clothes away; a larger girth and a larger mass change the picture, undo gives the first one back. Numbers only, no picture is kept.
   await page.getByRole('button', { name: tap }).tap(); check('pictures while the editor opens', !(await settled())); await page.waitForFunction(() => document.querySelector('#node-editor[open]') && player.world.character?.editKey === 'ana'); check('layers for the body', !(await settled()))
-  check('the outer clothes are away, the underwear is on', await page.evaluate(() => { const l = Object.fromEntries(lucidGoose.compositor.person('ana').map((x) => [x.id, x.clear])); return !l.shirt && !l.trousers && !l.belt && !l.shoes && l.underwear === 1 && !!player.world.atlas.ana.nodes.drawn.skin }))
+  check('wardrobe cleared for Edit body', await page.evaluate(() => { const l = Object.fromEntries(lucidGoose.compositor.person('ana').map((x) => [x.id, x.clear])); return !l.shirt && !l.trousers && !l.belt && !l.shoes && l.underwear === 0 && !!player.world.atlas.ana.nodes.drawn.skin }))
   check('the view is the whole body', await page.evaluate(() => /view=whole/.test(location.hash)), await page.evaluate(() => location.hash))
   const name = () => page.textContent('.ne-inspector .ne-name'); check('the outline of the trunk is open', /trunk/.test(await name()), await name())
   const picture = async () => { await settled(); return page.evaluate(() => { const c = player.outputCanvas; return Array.from(c.getContext('2d').getImageData(0, 0, c.width, c.height).data) }) }
