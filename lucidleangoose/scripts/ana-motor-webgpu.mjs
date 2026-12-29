@@ -202,7 +202,8 @@ try {
       const lateral=[build(),build()]
       const tilt=lateral.map(()=>({peak:0,drive:0}))
       const angles={}
-      const shapes=[], sample=[]
+      const frames={poses:[],rest:Array.from({length:49},(_,i)=>[0,1,2].map(k=>moving[0].w.ana_rest(i,k)))}
+      const shapes=[], sample=[], hold=[[],[],[],[]]
       for(let t=0;t<480;t+=4){
         moving[0].hand=[0,1,2,3][Math.floor(t/120)]
         if(t===32) lateral.forEach(({w},i)=>w.ana_push(0,i?-12:12))
@@ -229,10 +230,22 @@ try {
             if(!Number.isFinite(excess)) throw Error('Invalid '+region)
             if(!angles[region] || excess>angles[region].excess) angles[region]={excess,mode,t:t+4,j}
           }
-          if(mode==='hands' && t%120===116) shapes.push(landmarks(w))
+          if(t%120===116) frames.poses.push(Array.from(new Float32Array(w.memory.buffer,w.ana_tick(0)+512*4,49*12)))
+          if(mode==='hands' && t%120>=60){
+            const pair=landmarks(w)
+            hold[Math.floor(t/120)].push(pair.map(s=>s.local[2]))
+            if(t%120===116) shapes.push(pair)
+          }
           if(mode==='hands' && t%120===116) sample.push(joints.map(js=>js.map(j=>Math.round(f[128+j*12]*180/Math.PI))))
         }
       }
+      // A single snapshot may hide a limit cycle. Measure the distance
+      // of the thumb tip from its own moving palm over the last 250 ms.
+      const variation=hold.map(rows=>[0,1].map(i=>{
+        const mean=rows.reduce((a,p)=>a+p[i],0)/rows.length
+        return Math.sqrt(rows.reduce((a,p)=>a+(p[i]-mean)**2,0)/rows.length)
+      }))
+      if(!variation.flat().every(x=>x<3)) throw Error('Thumb instability in mm '+JSON.stringify(variation))
       if(tilt.some(({peak,drive},i)=>Math.abs(peak)<1 || Math.abs(drive)<.05 ||
         Math.sign(peak)!==(i?1:-1) || peak*drive>=0))
         throw Error('Missing bilateral neck response '+JSON.stringify(tilt))
@@ -243,7 +256,7 @@ try {
       }
       for(let side=0;side<2;side++){
         const [rest,fist,open,point]=sample.map(pair=>pair[side])
-        if(Math.abs(rest[19])>20 || Math.abs(rest[20])>16) throw Error('Thumb resting at limit on side '+side)
+        if(Math.abs(rest[19])>20 || Math.abs(rest[20])>16) throw Error('Thumb resting at limit on side '+side+' '+rest.slice(19))
         for(let j=3;j<19;j+=4){
           if(fist[j]+fist[j+2]-open[j]-open[j+2]<45) throw Error('Finger did not flex on side '+side+' at '+j)
         }
@@ -251,7 +264,7 @@ try {
       }
       if(faults.length) throw Error(faults.join(' / '))
       batch.close()
-      return {mechanics:true,maxima,spin,tilt,angles,sample,lag,shapes}
+      return {mechanics:true,maxima,spin,tilt,angles,sample,lag,shapes,variation,frames}
     }
     if (parity) {
       const reference=await (await import('./serial.js')).motorBatch(device,12)
@@ -363,6 +376,11 @@ try {
     batch.close()
     return {elapsed,device:adapter.info.architecture,states:states.map(s=>({...s,phases:[...s.phases]}))}
   }, {hardware,parity,mechanics})
+  if(mechanics) {
+    const {registration}=await import('./ana-hand-registration.mjs')
+    result.registration=registration(result.frames)
+    delete result.frames
+  }
   console.log(JSON.stringify(result))
   if(mechanics) assert.equal(result.mechanics,true)
   else if(parity) {

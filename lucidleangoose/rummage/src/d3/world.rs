@@ -182,8 +182,8 @@ impl Sim {
                 for n in 0..3 { let mut e = [0.0; 3]; e[n] = 1.0; k.s[n] = Sv { w: [0.0; 3], v: e }; v.v[n] = self.qd[n]; }
                 let base = v; for n in 0..3 { let mut e = [0.0; 3]; e[n] = 1.0; let s = Sv { w: e, v: [0.0; 3] }; k.s[3 + n] = s; a = a.plus(base.carry(s), self.qd[3 + n]); v = v.plus(s, self.qd[3 + n]); }
             } else { let u = l.parent; p = add(sub(k.p[u], o), mv(&k.r[u], l.at)); r = k.r[u]; v = k.vel[u]; a = acc[u]; if let Some(t) = &l.tilt { let m = r; for i in 0..3 { for j in 0..3 { r[i][j] = m[i][0] * t[0][j] + m[i][1] * t[1][j] + m[i][2] * t[2][j]; } } }
-                for d in md.first[b]..md.first[b] + md.count[b] { let h = &md.hinges[d - 6]; let w = [r[0][h.axis] * h.sign, r[1][h.axis] * h.sign, r[2][h.axis] * h.sign]; let s = Sv { w, v: cross(p, w) }; let qd = self.qd[d];
-                    a = a.plus(v.carry(s), qd); v = v.plus(s, qd); k.s[d] = s; r = turn(&r, h.axis, self.q[d - 6] * h.sign); } }
+                for d in md.first[b]..md.first[b] + md.count[b] { let h = &md.hinges[d - 6]; let (w, next) = h.rotate(r, self.q[d - 6]); let s = Sv { w, v: cross(p, w) }; let qd = self.qd[d];
+                    a = a.plus(v.carry(s), qd); v = v.plus(s, qd); k.s[d] = s; r = next; } }
             k.r[b] = r; k.p[b] = add(o, p); k.vel[b] = v; acc[b] = a;
             let c = add(p, mv(&r, l.c)); let i = l.i; let g = |x: usize, y: usize| r[x][0] * r[y][0] * i[0] + r[x][1] * r[y][1] * i[1] + r[x][2] * r[y][2] * i[2]; let cc = dot(c, c); let m = l.m;
             own[b] = Mass { m, c: mul(c, m), i: [g(0, 0) + m * (cc - c[0] * c[0]), g(0, 1) - m * c[0] * c[1], g(0, 2) - m * c[0] * c[2], g(1, 1) + m * (cc - c[1] * c[1]), g(1, 2) - m * c[1] * c[2], g(2, 2) + m * (cc - c[2] * c[2])] };

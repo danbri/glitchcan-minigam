@@ -56,6 +56,12 @@ fn turn(r:mat3x3f,k:u32,q:f32)->mat3x3f{
  v[i]=c*r[i]+s*r[j];v[j]=c*r[j]-s*r[i];
  return v;
 }
+// Joint-axis geometry belongs to the model. Use the same oblique
+// basis in the spatial Jacobian, collision frames and ligament gradient.
+fn basis(r:mat3x3f,skew:f32)->mat3x3f{
+ if(skew==0.){return r;}
+ return turn(r,2,skew);
+}
 fn rootRotation()->mat3x3f{
  let w=p(4);let x=p(5);let y=p(6);let z=p(7);
  return mat3x3f(1.-2.*(y*y+z*z),2.*(x*y+w*z),2.*(x*z-w*y),
@@ -80,12 +86,13 @@ fn place(i:u32){
  let first=u32(m(a+21));
  for(var j=first;j<first+u32(m(a+22));j++){
    let h=hinge(j);let k=u32(m(h));let sign=m(h+1);
-   let w=b.r[k]*sign;let v=cross(b.pos,w);
+   let skew=m(7920+8*j+5);let jointFrame=basis(b.r,skew);
+   let w=jointFrame[k]*sign;let v=cross(b.pos,w);
    axes[j]=Axis(w,v);
    acc.w+=cross(b.w,w)*speed(j);
    acc.v+=(cross(b.w,v)+cross(b.v,w))*speed(j);
    b.w+=speed(j)*w;b.v+=speed(j)*v;
-   b.r=turn(b.r,k,angle(j)*sign);
+   b.r=basis(turn(jointFrame,k,angle(j)*sign),-skew);
  }
  parts[i]=b;accel[i]=acc;
 }

@@ -20,8 +20,8 @@ fn main() {
                 .map(|&j| {
                     let a = &m.hinges[j];
                     format!(
-                        r#"[{}, "{}", {}, {}, {}]"#,
-                        j, a.name, a.body, a.axis, a.sign
+                        r#"[{}, "{}", {}, {}, {}, {}]"#,
+                        j, a.name, a.body, a.axis, a.sign, a.skew
                     )
                 })
                 .collect::<Vec<_>>();

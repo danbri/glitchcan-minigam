@@ -1,0 +1,50 @@
+// Check the rendered palette and shared SDF against real GPU poses.
+// These are geometric checks. They do not score the quality of the skin.
+import assert from 'node:assert/strict'
+import './garments/figure-node.mjs'
+import { startShapes } from '../src/engine/ana/start-body.js'
+import { carry, FINGERS, THUMB } from '../src/engine/characters/skin-shapes.js'
+import { handFrames } from '../src/engine/ana/hand-anatomy.js'
+import table from '../src/engine/ana/hand-table.json' with { type:'json' }
+const { matrices, frames, wrists } = await import('../docs/studies/rummage/figure.js')
+const { BONES } = await import('../docs/studies/rummage/twist.js?v=3')
+await frames()
+const { FRAMES, PARTS } = await import('../docs/studies/hands/hand-skin.js?v=7')
+
+export function registration({rest,poses}) {
+  const digits=[...FINGERS,THUMB]
+  const errors=table.sides.map(()=>({sdfMm:0,wristMm:0,dorsalAxis:0}))
+  const distance=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]))
+  for(const pose of poses){
+    const links=Float32Array.from(pose)
+    const palette=matrices(links,rest,handFrames(links),true)
+    const parts=carry(startShapes(),palette).limbs[1].parts
+    wrists(rest,true).forEach(({at},side)=>{
+      const ids=table.sides[side].links.map(([b])=>b)
+      const error=errors[side]
+      const s=side?-1:1
+      const apply=(i,v,w)=>[0,1,2].map(row=>{
+        const o=12*(BONES+PARTS*side+i)+4*row
+        return v.reduce((sum,n,k)=>sum+n*palette[o+k],w*palette[o+3])
+      })
+      const coord=(link,axis)=>[0,1,2].map(k=>links[12*link+(axis===0?k:2+axis+3*k)])
+      error.wristMm=Math.max(error.wristMm,1000*distance(coord(ids[15],0),apply(0,at,1)))
+      FRAMES.forEach((frame,i)=>{
+        const name=digits[Math.floor(i/3)].n+' '+(i%3+1)
+        const segment=parts.find(p=>p.n===name)[side?'w':'v']
+        const start=coord(ids[i],0).map(v=>1000*v)
+        // A distal SDF capsule stops before the end of its rounded pad.
+        const pad=i%3===2 ? digits[Math.floor(i/3)].r[3]+1 : 0
+        const end=coord(ids[i],2).map((v,k)=>start[k]-v*(frame.long*1000-pad))
+        error.sdfMm=Math.max(error.sdfMm,distance(start,segment),distance(end,segment.slice(3,6)))
+        // The third column of S R S changes the signs of x and y.
+        // Check the whole orientation including roll about a straight digit.
+        const dorsal=apply(i+1,[s*frame.r[2],s*frame.r[5],frame.r[8]],0)
+        error.dorsalAxis=Math.max(error.dorsalAxis,distance(dorsal,coord(ids[i],3)))
+      })
+    })
+  }
+  assert.ok(poses.length>=12)
+  for(const e of errors) assert.ok(e.sdfMm<.3 && e.wristMm<.001 && e.dorsalAxis<1e-5,JSON.stringify(e))
+  return errors
+}

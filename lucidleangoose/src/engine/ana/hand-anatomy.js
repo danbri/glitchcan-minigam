@@ -20,23 +20,24 @@ function planes(s, joints, angles) {
   const rotations = new Map(),
     out = []
   for (let i = joints.length - 1; i >= 0; i--) {
-    const [, , b, axis, sign] = joints[i]
+    const [, , b, axis, sign, skew=0] = joints[i]
     const R =
       rotations.get(b) ?? Array.from({ length: 3 }, (_, c) => [3, 6, 9].map((k) => s[12 * b + k + c]))
-    const p = (axis + 1) % 3,
-      q = (p + 1) % 3
-    const c = Math.cos(angles[i]),
-      a = Math.sin(angles[i]) * sign
-    const x = R[p],
-      y = R[q]
-    R[p] = x.map((v, k) => c * v - a * y[k])
-    R[q] = y.map((v, k) => c * v + a * x[k])
-    rotations.set(b, R)
+    function turn(k, angle) {
+      const p=(k+1)%3, q=(p+1)%3
+      const c=Math.cos(angle), s=Math.sin(angle), x=R[p], y=R[q]
+      R[p]=x.map((v,j)=>c*v+s*y[j])
+      R[q]=y.map((v,j)=>c*v-s*x[j])
+    }
+    if (skew) turn(2,skew)
+    turn(axis,-angles[i]*sign)
     const u = axis === 1 ? R[0] : R[1].map((v) => -v)
     const v = u.map(
       (_, k) => sign * (R[axis][(k + 1) % 3] * u[(k + 2) % 3] - R[axis][(k + 2) % 3] * u[(k + 1) % 3]),
     )
     out[i] = { u, v, offset: 0 }
+    if (skew) turn(2,-skew)
+    rotations.set(b, R)
   }
   return out
 }

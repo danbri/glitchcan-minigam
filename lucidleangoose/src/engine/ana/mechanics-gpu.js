@@ -151,8 +151,14 @@ fn thumb(side:u32){
  var r=transpose(mat3x3f(mv(root+12),mv(root+15),mv(root+18)));
  var axis:array<vec3f,3>;var knuckle=vec3f(0.);
  for(var i=0u;i<3;i++){
-   if(i==2){knuckle=r*mv(proximal);r=turn(r,1,pi/6.*m(hinge(js.x)+1));}
-   let h=hinge(js[i]);let k=u32(m(h));axis[i]=r[k]*m(h+1);r=turn(r,k,angle(js[i])*m(h+1));
+   if(i==2){
+     knuckle=r*mv(proximal);
+     r=r*transpose(mat3x3f(mv(proximal+12),mv(proximal+15),mv(proximal+18)));
+   }
+   let h=hinge(js[i]);let k=u32(m(h));let skew=m(7920+8*js[i]+5);
+   let jointFrame=basis(r,skew);
+   axis[i]=jointFrame[k]*m(h+1);
+   r=basis(turn(jointFrame,k,angle(js[i])*m(h+1)),-skew);
  }
  let tip=r*mv(link(u32(m(a+6))))*.25;
  let arm=knuckle+tip;let line=mv(root)-mv(index)+arm;

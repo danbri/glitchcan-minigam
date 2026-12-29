@@ -32,7 +32,18 @@ pub const EYES: V3 = [0.088, 0.170, 0.0];
 /// One antagonist pair on one hinge. Each muscle has a moment arm r(q) = r0 (0.6 + 0.4 cos(q - best)) and pulls only.
 /// lo, hi: the angles that set the muscle paths. lim: the range of the joint (human.rs).
 #[derive(Clone, Copy, Debug)] pub struct Pair { pub lo: f64, pub hi: f64, pub lim: [f64; 2], pub r0: [f64; 2], pub best: [f64; 2], pub peak: [f64; 2], pub damp: f64, pub stop: f64 }
-#[derive(Clone, Debug)] pub struct Hinge { pub name: &'static str, pub body: usize, pub axis: usize, pub sign: f64 }
+#[derive(Clone, Debug)] pub struct Hinge { pub name: &'static str, pub body: usize, pub axis: usize, pub sign: f64, pub skew: f64 }
+impl Hinge {
+    /// Rotate the instantaneous joint basis about local Z, apply the
+    /// signed hinge angle and return to the original bone basis. This
+    /// changes the axis of both motion and force, never the neutral pose.
+    pub fn rotate(&self, frame: M3, angle: f64) -> (V3, M3) {
+        let r = if self.skew == 0. { frame } else { turn(&frame, 2, self.skew) };
+        let axis = r.map(|row| row[self.axis] * self.sign);
+        let next = turn(&r, self.axis, angle * self.sign);
+        (axis, if self.skew == 0. { next } else { turn(&next, 2, -self.skew) })
+    }
+}
 /// at: the joint in the parent frame. rest: the joint in the world at rest. c: mass centre from the joint. i: principal inertia.
 #[derive(Clone, Debug)] pub struct Link { pub parent: usize, pub at: V3, pub rest: V3, pub m: f64, pub c: V3, pub i: V3, /// Fixed turn of this link against its parent at angle zero.
     pub tilt: Option<M3> }
@@ -105,7 +116,7 @@ pub(super) fn plain() -> Model {
     // Hinges. The sign makes the named motion positive. Range (deg), peak moments (N m) of the + and - muscle at 80 kg, their arms (m).
     let scale = (m / 80.0f64).powf(0.7);
     let mut hinge = |name: &'static str, body: usize, axis: usize, sign: f64, lo: f64, hi: f64, peak: (f64, f64), arm: (f64, f64), damp: f64| {
-        let (lo, hi) = (rad(lo), rad(hi)); let (a, b) = (lo + 0.45 * (hi - lo), lo + 0.55 * (hi - lo)); hinges.push(Hinge { name, body, axis, sign });
+        let (lo, hi) = (rad(lo), rad(hi)); let (a, b) = (lo + 0.45 * (hi - lo), lo + 0.55 * (hi - lo)); hinges.push(Hinge { name, body, axis, sign, skew: 0. });
         let lim = if pairs.len() == NECK_SIDE { [lo, hi] } else { let (l, h, _) = RANGE[pairs.len()]; [rad(l), rad(h)] }; pairs.push(Pair { lo, hi, lim, r0: [arm.0, arm.1], best: [a, b], peak: [peak.0 * scale / arm.0, peak.1 * scale / arm.1], damp, stop: 15.0 * peak.0.max(peak.1) }); };
     hinge("spine flexion", CHEST, 2, -1.0, -20.0, 70.0, (150.0, 320.0), (0.07, 0.06), 6.0); // *
     hinge("spine side bend right", CHEST, 0, 1.0, -30.0, 30.0, (150.0, 150.0), (0.08, 0.08), 5.0); // *

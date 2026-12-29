@@ -275,8 +275,13 @@ fn digits(mode:u32,t:f32,down:bool){
    let open=pose==2;
    let lift=select(.08,.65,mode==7);
    ask[turn]=servo(turn,lift,4.,.32);
-   ask[wrist]=servo(wrist,-.13,5.,.23);
-   ask[side]=servo(side,-.04,5.,.22);
+   // Co-recruit the wrist extensors as the long flexors close the
+   // fingers. Keep some ulnar deviation under load. Feedback uses the
+   // measured finger curl, so a blocked closure cannot command a full brace.
+   let flex=.5*(q(hand[base+5])+q(hand[base+9]));
+   let brace=smoothstep(.55,1.35,flex);
+   ask[wrist]=servo(wrist,-.13-.18*brace,5.+3.*brace,.23+.08*brace);
+   ask[side]=servo(side,-.04-.08*brace,5.,.22);
    for(var d=0u;d<4;d++){
      let j=base+3+d*4;
      let curl=select(select(.24+.045*f32(d),.025,open),1.,fist || (pose==3 && d>0));
@@ -292,11 +297,10 @@ fn digits(mode:u32,t:f32,down:bool){
    }
    // Keep the saddle joint inside its working range. Let the fingers
    // close before recruiting thumb opposition over the index finger.
-   let flex=.5*(q(hand[base+5])+q(hand[base+9]));
    let oppose=select(0.,smoothstep(.45,1.12,flex),fist);
-   let rest=array<f32,4>(.26,.02,.20,.20);
-   let spread=array<f32,4>(.12,.20,.10,.08);
-   let closed=array<f32,4>(.40,.16,.59,.53);
+   let rest=array<f32,4>(.21,-.14,.18,.21);
+   let spread=array<f32,4>(.16,-.035,.10,.08);
+   let closed=array<f32,4>(.40,.07,.59,.53);
    let gain=array<f32,4>(2.,2.,1.,1.1);
    for(var d=0u;d<4;d++){
      let j=hand[base+19+d];
@@ -442,7 +446,13 @@ fn control(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) l
    digits(mode,t,down);
    for(var j=0u;j<${jointCount};j++){
      let m=180+j;
-     out[m]+=dt/(.023+dt)*(ask[j]-out[m]);
+     // The thumb has low inertia. A second long delay between tendon
+     // feedback and recruitment excited a sustained limit cycle at rest.
+     // Keep the full 25/50 ms physiological activation response below
+     // the request filter. The controller still only sends excitations.
+     let thumbJoint=j==hand[19] || (j>=hand[20] && j<=hand[22]) || (j>=hand[42] && j<=hand[45]);
+     let tau=select(.023,.002,thumbJoint);
+     out[m]+=dt/(tau+dt)*(ask[j]-out[m]);
      ask[j]=out[m];
    }
  }

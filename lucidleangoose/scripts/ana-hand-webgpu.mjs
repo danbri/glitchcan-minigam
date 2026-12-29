@@ -1,4 +1,4 @@
-// node scripts/ana-hand-webgpu.mjs app /tmp/ana run [--hardware]
+// node scripts/ana-hand-webgpu.mjs app /tmp/ana hands [--hardware]
 // Replay one deterministic trial. Freeze before changing layers. Never alter
 // the body or interpolate a replacement hand to take the photographs.
 import assert from 'node:assert/strict'
@@ -7,11 +7,11 @@ import { resolve, sep } from 'node:path'
 import { chromium } from 'playwright'
 
 const args = process.argv.slice(2), hardware = args.includes('--hardware')
-const [build = 'app', output = 'hand-check', drill = 'run'] = args.filter(x => !x.startsWith('--'))
+const [build = 'app', output = 'hand-check', drill = 'hands'] = args.filter(x => !x.startsWith('--'))
 const palm = args.includes('--palm')
-assert.ok(!palm || drill === 'pick', '--palm checks the first apple')
-const grasp = ['bin', 'pick'].includes(drill)
-assert.ok(grasp || ['run', 'box', 'fall'].includes(drill))
+assert.ok(!palm || drill === 'hands', '--palm checks both palm surfaces')
+const inspecting = drill === 'hands'
+assert.ok(inspecting || ['run', 'box', 'fall'].includes(drill))
 const root = resolve(build), origin = 'https://ana.test'
 mkdirSync(output, { recursive: true })
 const executablePath = process.env.CHROMIUM || ['/opt/pw-browsers/chromium', '/usr/bin/chromium'].find(f => existsSync(f))
@@ -20,7 +20,7 @@ const browser = await chromium.launch({ executablePath, headless: !hardware, arg
   '--use-vulkan=swiftshader', '--enable-features=Vulkan',
 ] })
 try {
-  const page = await browser.newPage({ viewport: grasp ? { width: 600, height: 620 } : { width: 800, height: 640 }, isMobile: grasp, hasTouch: grasp }), errors = []
+  const page = await browser.newPage({ viewport: inspecting ? { width: 600, height: 620 } : { width: 800, height: 640 }, isMobile: inspecting, hasTouch: inspecting }), errors = []
   page.setDefaultTimeout(180000)
   page.on('pageerror', e => errors.push(e.message))
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 400)) })
@@ -32,16 +32,16 @@ try {
     }
     return route.fulfill({ path })
   })
-  await page.addInitScript(grasp => {
+  await page.addInitScript(inspecting => {
     let current
     Object.defineProperty(window, 'player', { get: () => current, set(p) {
       current = p
-      p.scale = grasp ? 1 : 0.8
+      p.scale = inspecting ? 1 : 0.8
       p.paused = true
       cancelAnimationFrame(p.loop)
     } })
-  }, grasp)
-  const activity = grasp ? drill : 'push&solver=walk&drill=' + drill + '&panel=person'
+  }, inspecting)
+  const activity = inspecting ? drill : 'push&drill=' + drill + '&panel=person'
   await page.goto(origin + '/index.html?offscreen&renderer=webgpu#ana?do=' + activity)
   await page.waitForFunction(() => window.ready && window.player?.world.atlas?.ana || document.querySelector('#error')?.hidden === false)
   const adapter = await page.evaluate(async () => {
@@ -64,23 +64,30 @@ try {
     await page.evaluate(() => player.stage.device.queue.onSubmittedWorkDone())
     assert.deepEqual(errors, [])
   }
-  if (drill === 'pick') await page.evaluate(index => player.world.atlas.ana.state.start(index), palm ? 0 : 2)
   await draw()
-  // Record both surfaces at precisely the same physics tick. Keep the
-  // normal wardrobe, objects, branches and shadows for these task views.
-  if (grasp) {
-    let tick = 0
-    for (const target of drill === 'bin' ? [36,58] : palm ? [30,60] : [24,70]) {
-      const state = await page.evaluate(steps => {
-        const ana = player.world.atlas.ana
-        for (let i=0; i<steps; ++i) ana.advance(1/30)
-        const s = ana.state.handSample
-        return { status: ana.state.says, links: Array.from(ana.state.links),
-          touch: Array.from(s.slice(588,684)), pulls: Array.from(s.slice(684,956)),
-          angles: Array.from(s.slice(956,1002)) }
-      }, target-tick)
-      tick = target
-      const prefix = resolve(output, drill+'-'+tick)
+  // A host frame is not a physics tick. Wait for each committed batch
+  // and refresh the presentation state before photographing either hand.
+  async function advance(steps, gesture) {
+    return page.evaluate(async ([steps, gesture])=>{
+      const ana=player.world.atlas.ana, task=ana.state
+      const start=task.physicsTick
+      if(gesture!=null) task.settings.find(s=>s.id==='pose').set(gesture)
+      for(let i=0;i<steps;++i) {
+        await task.advance(1/30)
+        ana.advance(0)
+      }
+      if(!task.gpu || task.physicsTick!==start+steps*8) throw Error('Incomplete GPU interval')
+      const s=task.handSample
+      return {status:task.says,tick:task.physicsTick,links:Array.from(task.links),
+        touch:Array.from(s.slice(588,684)),pulls:Array.from(s.slice(684,956)),
+        angles:Array.from(s.slice(956,1002))}
+    },[steps,gesture])
+  }
+  if (inspecting) {
+    for (const [pose,name] of ['rest','fist','open','point'].entries()) {
+      const state=await advance(15,pose)
+      const tick=state.tick
+      const prefix=resolve(output,drill+'-'+name+(palm?'-palm':''))
       writeFileSync(prefix+'.json',JSON.stringify({ adapter, ...state },null,2))
       for (const side of ['right','left']) {
         await page.evaluate(([side, palm]) => {
@@ -104,10 +111,11 @@ try {
     await page.addStyleTag({ content: '#person-layers {visibility:hidden}' })
     for (const phase of ['active', 'after']) {
       const prefix = resolve(output, drill + '-' + phase)
-      const data = await page.evaluate(([phase, drill]) => {
+      if (phase === 'after' && drill === 'box')
+        await page.evaluate(()=>player.world.atlas.ana.state.push(135,[1,0]))
+      await advance(phase==='active'?24:90)
+      const data = await page.evaluate(() => {
         const task = player.world.atlas.ana.state
-        if (phase === 'after' && drill === 'box') task.push(135, [1, 0])
-        for (let i = 0; i < (phase === 'active' ? 24 : 90); i++) player.world.step(1 / 30)
         const s = task.links
         const point = (b, p) => [0,1,2].map(k => s[12*b+k] + p.reduce((v,x,r) => v+x*s[12*b+3+3*k+r],0))
         const { joints, muscles } = task.handAnatomy(point)
@@ -118,7 +126,7 @@ try {
         player.camera.lookAt(...mid)
         player.camera.updateMatrixWorld()
         return { status: task.says, fallen: task.fallen, joints, muscles, links: Array.from(s) }
-      }, [phase, drill])
+      })
       assert.equal(data.joints.length, 46)
       assert.equal(data.muscles.length, 68)
       assert.equal(data.links.length, 588)
