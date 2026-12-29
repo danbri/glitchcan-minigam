@@ -1,0 +1,74 @@
+
+[notice] A new release of pip is available: 26.2.2 -> 26.3.1
+[notice] To update, run: pip install --upgrade pip
+
+Running kernel seems to be up-to-date.
+
+Restarting services...
+
+Service restarts being deferred:
+ systemctl restart hosted-compute-agent.service
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+4
+model name	: Intel(R) Xeon(R) 6975P-C
+1177 texts
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+end 20 texts; new speech 1.2 min in 30 s
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+end 15 texts; new speech 1.2 min in 27 s
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+==> /home/runner/work/_temp/geckospeach-text/say-0.log <==
+end 224 texts; new speech 16.8 min in 842 s
+
+==> /home/runner/work/_temp/geckospeach-text/say-1.log <==
+end 223 texts; new speech 16.7 min in 840 s
+
+==> /home/runner/work/_temp/geckospeach-text/say-2.log <==
+end 220 texts; new speech 16.7 min in 841 s
+
+==> /home/runner/work/_temp/geckospeach-text/say-3.log <==
+end 218 texts; new speech 16.8 min in 842 s
+cc1: warning: ‘-mavx10.1’ is aliased to 512 bit since GCC14.3 and GCC15.1 while ‘-mavx10.1-256’ and ‘-mavx10.1-512’ will be deprecated in GCC 16 due to all machines 512 bit vector size supported
+cc1: warning: ‘-mavx10.1’ is aliased to 512 bit since GCC14.3 and GCC15.1 while ‘-mavx10.1-256’ and ‘-mavx10.1-512’ will be deprecated in GCC 16 due to all machines 512 bit vector size supported
+base ready
+222 texts, 16.6 min; no plan 2 faults {}
+pulses against Kokoro's pitch: inside 0.5 semitone 99.5 %, over 3 semitones 0.0 %, median -0.03; share of the voiced time with pulses 100.0 %; median pitch 102.2 Hz, shift -0.8097; moved from the residual peaks: median 0.25 ms, 90 % 0.84 ms
+218 texts, 16.3 min; no plan 5 faults {}
+pulses against Kokoro's pitch: inside 0.5 semitone 99.5 %, over 3 semitones 0.0 %, median -0.03; share of the voiced time with pulses 100.0 %; median pitch 102.2 Hz, shift -0.8097; moved from the residual peaks: median 0.25 ms, 90 % 0.81 ms
+219 texts, 16.7 min; no plan 1 faults {}
+pulses against Kokoro's pitch: inside 0.5 semitone 99.5 %, over 3 semitones 0.0 %, median -0.03; share of the voiced time with pulses 100.0 %; median pitch 102.0 Hz, shift -0.8097; moved from the residual peaks: median 0.25 ms, 90 % 0.86 ms
+217 texts, 16.7 min; no plan 1 faults {}
+pulses against Kokoro's pitch: inside 0.5 semitone 99.4 %, over 3 semitones 0.0 %, median -0.03; share of the voiced time with pulses 100.0 %; median pitch 102.0 Hz, shift -0.8097; moved from the residual peaks: median 0.25 ms, 90 % 0.83 ms
+20 texts, 1.2 min; no plan 0 faults {}
+pulses against Kokoro's pitch: inside 0.5 semitone 99.5 %, over 3 semitones 0.0 %, median -0.03; share of the voiced time with pulses 100.0 %; median pitch 101.1 Hz, shift -0.8097; moved from the residual peaks: median 0.24 ms, 90 % 0.85 ms
+15 texts, 1.2 min; no plan 0 faults {}
+pulses against Kokoro's pitch: inside 0.5 semitone 99.6 %, over 3 semitones 0.0 %, median -0.02; share of the voiced time with pulses 100.0 %; median pitch 102.2 Hz, shift -0.8097; moved from the residual peaks: median 0.25 ms, 90 % 0.83 ms
+hear values 362771 sentences 876 66.2 min dev 20 data 3 s
+{"step": 0, "dev": [4.615, 0.8152, 0]}
+{"step": 500, "train": [3.5872, 0.7098], "dev": [3.6041, 0.6831, 0], "bad": 0, "s": 217}
+{"step": 1000, "train": [3.4565, 0.6779], "dev": [3.4964, 0.6716, 0], "bad": 0, "s": 424}
+{"step": 1500, "train": [3.4034, 0.6681], "dev": [3.4715, 0.6633, 0], "bad": 0, "s": 634}
+{"step": 2000, "train": [3.3778, 0.6616], "dev": [3.4384, 0.6602, 0], "bad": 0, "s": 843}
+{"step": 2500, "train": [3.373, 0.6578], "dev": [3.4188, 0.6563, 0], "bad": 0, "s": 1049}
+{"step": 3000, "train": [3.3475, 0.6552], "dev": [3.4174, 0.6519, 0], "bad": 0, "s": 1255}
+{"step": 3500, "train": [3.3351, 0.6505], "dev": [3.403, 0.6499, 0], "bad": 0, "s": 1459}
+{"step": 4000, "train": [3.3097, 0.6487], "dev": [3.3925, 0.6478, 0], "bad": 0, "s": 1664}
+{"step": 4500, "train": [3.313, 0.647], "dev": [3.3788, 0.6471, 0], "bad": 0, "s": 1869}
+{"step": 5000, "train": [3.2966, 0.6433], "dev": [3.364, 0.6447, 0], "bad": 0, "s": 2073}
+{"step": 5500, "train": [3.3029, 0.642], "dev": [3.3654, 0.6403, 0], "bad": 0, "s": 2280}
+{"step": 6000, "train": [3.2834, 0.6384], "dev": [3.3634, 0.6382, 0], "bad": 0, "s": 2483}
+{"step": 6500, "train": [3.2868, 0.6378], "dev": [3.3503, 0.6369, 0], "bad": 0, "s": 2684}
+{"step": 7000, "train": [3.258, 0.6348], "dev": [3.3442, 0.635, 0], "bad": 0, "s": 2888}
+{"step": 7063, "dev": [3.3449, 0.635, 0], "s": 2914}
+end 7063 steps
+hear                               level 0.94 +-0.06  colour 0.90  breath -6.4 dB
+hear                               level 1.00 +-0.08  colour 0.97  breath -6.5 dB
+leg ready after 68 minutes

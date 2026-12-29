@@ -1,0 +1,77 @@
+
+[notice] A new release of pip is available: 26.2.2 -> 26.3.1
+[notice] To update, run: pip install --upgrade pip
+
+Running kernel seems to be up-to-date.
+
+Restarting services...
+
+Service restarts being deferred:
+ systemctl restart hosted-compute-agent.service
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+4
+model name	: AMD EPYC 9V74 80-Core Processor
+1177 texts
+[0;93m2026-12-29 06:48:48.567998729 [W:onnxruntime:Default, device_discovery.cc:146 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+end 20 texts; new speech 1.2 min in 29 s
+[0;93m2026-12-29 06:49:24.991998372 [W:onnxruntime:Default, device_discovery.cc:146 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+end 15 texts; new speech 1.2 min in 28 s
+[0;93m2026-12-29 06:49:54.708294122 [W:onnxruntime:Default, device_discovery.cc:146 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+[0;93m2026-12-29 06:49:54.708294107 [W:onnxruntime:Default, device_discovery.cc:146 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+[0;93m2026-12-29 06:49:54.710251685 [W:onnxruntime:Default, device_discovery.cc:146 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+[0;93m2026-12-29 06:49:54.710251841 [W:onnxruntime:Default, device_discovery.cc:146 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+==> /home/runner/work/_temp/geckospeach-text/say-0.log <==
+end 158 texts; new speech 12.0 min in 840 s
+
+==> /home/runner/work/_temp/geckospeach-text/say-1.log <==
+end 162 texts; new speech 12.0 min in 840 s
+
+==> /home/runner/work/_temp/geckospeach-text/say-2.log <==
+end 151 texts; new speech 12.0 min in 841 s
+
+==> /home/runner/work/_temp/geckospeach-text/say-3.log <==
+end 157 texts; new speech 12.0 min in 841 s
+base ready
+157 texts, 11.9 min; no plan 1 faults {}
+pulses against Kokoro's pitch: inside 0.5 semitone 99.5 %, over 3 semitones 0.0 %, median -0.03; share of the voiced time with pulses 100.0 %; median pitch 102.1 Hz, shift -0.8097; moved from the residual peaks: median 0.25 ms, 90 % 0.84 ms
+159 texts, 11.7 min; no plan 3 faults {}
+pulses against Kokoro's pitch: inside 0.5 semitone 99.5 %, over 3 semitones 0.0 %, median -0.03; share of the voiced time with pulses 100.0 %; median pitch 102.3 Hz, shift -0.8097; moved from the residual peaks: median 0.25 ms, 90 % 0.81 ms
+150 texts, 11.9 min; no plan 1 faults {}
+pulses against Kokoro's pitch: inside 0.5 semitone 99.4 %, over 3 semitones 0.0 %, median -0.03; share of the voiced time with pulses 100.0 %; median pitch 101.9 Hz, shift -0.8097; moved from the residual peaks: median 0.26 ms, 90 % 0.87 ms
+157 texts, 12.0 min; no plan 0 faults {}
+pulses against Kokoro's pitch: inside 0.5 semitone 99.5 %, over 3 semitones 0.0 %, median -0.03; share of the voiced time with pulses 100.0 %; median pitch 102.3 Hz, shift -0.8097; moved from the residual peaks: median 0.25 ms, 90 % 0.83 ms
+20 texts, 1.2 min; no plan 0 faults {}
+pulses against Kokoro's pitch: inside 0.5 semitone 99.5 %, over 3 semitones 0.0 %, median -0.03; share of the voiced time with pulses 100.0 %; median pitch 101.1 Hz, shift -0.8097; moved from the residual peaks: median 0.24 ms, 90 % 0.85 ms
+15 texts, 1.2 min; no plan 0 faults {}
+pulses against Kokoro's pitch: inside 0.5 semitone 99.6 %, over 3 semitones 0.0 %, median -0.02; share of the voiced time with pulses 100.0 %; median pitch 102.2 Hz, shift -0.8097; moved from the residual peaks: median 0.25 ms, 90 % 0.83 ms
+direct values 304275 sentences 623 47.4 min dev 20 data 2 s
+{"step": 0, "dev": [6.515, 0.9426, 0]}
+{"step": 500, "train": [4.8002, 0.8266], "dev": [4.4681, 0.7755, 0], "bad": 0, "s": 225}
+{"step": 1000, "train": [4.4571, 0.7853], "dev": [4.3215, 0.7599, 0], "bad": 0, "s": 440}
+{"step": 1500, "train": [4.3829, 0.7717], "dev": [4.2485, 0.7515, 0], "bad": 0, "s": 654}
+{"step": 2000, "train": [4.3265, 0.7664], "dev": [4.212, 0.7433, 0], "bad": 0, "s": 868}
+{"step": 2500, "train": [4.2954, 0.7609], "dev": [4.1634, 0.7359, 0], "bad": 0, "s": 1081}
+{"step": 3000, "train": [4.2535, 0.7576], "dev": [4.1188, 0.7304, 0], "bad": 0, "s": 1292}
+{"step": 3500, "train": [4.2502, 0.7539], "dev": [4.1127, 0.7284, 0], "bad": 0, "s": 1500}
+{"step": 4000, "train": [4.2303, 0.7512], "dev": [4.1098, 0.7283, 0], "bad": 0, "s": 1708}
+{"step": 4500, "train": [4.2088, 0.7463], "dev": [4.0928, 0.7271, 0], "bad": 0, "s": 1916}
+{"step": 5000, "train": [4.1889, 0.7474], "dev": [4.0809, 0.7239, 0], "bad": 0, "s": 2124}
+{"step": 5500, "train": [4.1657, 0.7429], "dev": [4.0732, 0.7236, 0], "bad": 0, "s": 2334}
+{"step": 6000, "train": [4.1586, 0.7405], "dev": [4.0634, 0.7218, 0], "bad": 0, "s": 2545}
+{"step": 6500, "train": [4.1468, 0.7381], "dev": [4.0435, 0.7199, 0], "bad": 0, "s": 2753}
+{"step": 6868, "dev": [4.0391, 0.7192, 0], "s": 2906}
+end 6868 steps
+direct                             level 2.63 +-0.11  colour 2.27  breath -6.7 dB
+direct                             level 2.67 +-0.13  colour 2.33  breath -6.3 dB
+leg ready after 68 minutes

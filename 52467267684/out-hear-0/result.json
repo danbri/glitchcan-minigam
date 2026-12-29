@@ -1,0 +1,15 @@
+{
+ "step": 7063,
+ "measures": {
+  "dev_level": 0.939,
+  "dev_se": 0.057,
+  "dev_colour": 0.898,
+  "dev_breath": -6.39,
+  "listen_level": 1.001,
+  "listen_se": 0.076,
+  "listen_colour": 0.967,
+  "listen_breath": -6.53
+ },
+ "stopped": "",
+ "notes": "{\"arm\": \"hear\", \"seed\": 0, \"step\": 7063, \"bad\": 0, \"hours\": 0.81, \"sentences\": 876, \"minutes\": 66.2, \"sections\": 48, \"person\": \"rms\"}"
+}
