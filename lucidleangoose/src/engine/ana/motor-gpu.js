@@ -301,6 +301,20 @@ fn recovery(t:f32,canRise:bool)->bool{
  }
  return true;
 }
+// Opening should take the first metacarpal towards the plane of
+// the fingers. In palm axes the intended direction is about 37 degrees
+// radial and 13 palmar. These are estimated task goals. The actual ray
+// is determined by both saddle axes, muscle tension and contact.
+fn openThumb(side:u32)->vec2f{
+ let a=104+12*side;
+ let error=normalize(vec3f(.58,-.78,-.22))-vec(a);
+ // Limit the initial restoring request to 0.28 Nm before projection.
+ // Leave damping active during release, including under obstruction.
+ let effort=2.*error*min(1.,.14/max(.001,length(error)))-.035*vec(a+3);
+ // Pull the direction error back through the measured joint derivatives.
+ // Only the tendon recruitment pass receives these two requests.
+ return vec2f(dot(vec(a+6),effort),dot(vec(a+9),effort));
+}
 fn digits(mode:u32,t:f32,down:bool){
  for(var k=0u;k<2;k++){
    let base=23*k;
@@ -335,14 +349,20 @@ fn digits(mode:u32,t:f32,down:bool){
    // close before recruiting thumb opposition over the index finger.
    let oppose=select(0.,smoothstep(.45,1.12,flex),fist);
    let rest=array<f32,4>(.21,-.14,.18,.21);
-   let spread=array<f32,4>(.16,-.035,.10,.08);
+   var spread=vec2f(0.);
+   if(open){spread=openThumb(k);}
    // Move the first metacarpal out of the path of the closing
    // fingers. Flexing the tip alone drives it into the index.
    let closed=array<f32,4>(.20,.35,.71,.94);
    let gain=array<f32,4>(2.,2.+3.*oppose,1.,1.1);
    for(var d=0u;d<4;d++){
      let j=hand[base+19+d];
-     let demand=mix(select(rest[d],spread[d],open),closed[d],oppose);
+     if(open && d<2){
+       ask[j]=spread[d];
+       continue;
+     }
+     let extended=select(.10,.08,d==3);
+     let demand=mix(select(rest[d],extended,open),closed[d],oppose);
      ask[j]=servo(j,demand,gain[d],select(.019,.014,d==3));
    }
  }
