@@ -3,7 +3,7 @@
 Branch `wip/geckospeach-pulse`, from `wip/geckospeach-text`. Marks: M measured, R read, I inferred, N not tested. **No person has listened to anything of this folder.**
 The voice: `own2` and `chain2` of `../text-20261229/README.md` (text -> pictures of the sound -> 29 slow controls -> physical engine). Largest fault found there: our voice is 2.5 to 3 dB more regular than its teacher Kokoro.
 
-**State, 10:25 UTC. Clips before and after: `clips/<text>-own2.mp3` (before) and `clips/<text>-own3.mp3` (after); section 8.** **Repaired: the breath now beats with the pulses, and the pulses change from one to the next as in a person, more when the voice is weak. Not repaired: against Kokoro the voice is still 2.7 dB too regular under 1 kHz (before 3.9), which is over my own stop limit; against two real men it is inside their range. Words are the same. Distance to Kokoro 0.09 dB larger with pulses by rule, 0.30 dB larger with his recorded pulses (at the stop limit). No person has listened.**
+**State, 10:20 UTC. Clips before and after: `clips/<text>-own2.mp3` (before) and `clips/<text>-own3.mp3` (after); section 8.** **Repaired: the breath now beats with the pulses, and the pulses change from one to the next as in a person, more when the voice is weak. Not repaired: against Kokoro the voice is still 2.7 dB too regular under 1 kHz (before 3.9), which is over my own stop limit; against two real men it is inside their range. Words are the same. Distance to Kokoro 0.09 dB larger with pulses by rule, 0.30 dB larger with his recorded pulses (at the stop limit). No person has listened.**
 
 Sections 1 to 3 were written and pushed before any number of this work.
 
@@ -171,7 +171,7 @@ Prepared, not started: arm `beat` of `ci/text.sh` (as `hear`, start `nets/hear2-
 |---|---|---|
 | `hear2` (today) | 2.04 | 2.19 |
 | 620 more steps with the new engine (13 minutes) | 2.14 | **2.08** |
-| about 650 more steps with the old engine (control) | 2.06 | 2.21 |
+| 700 to 800 more steps with the old engine (control) | 2.06 | 2.21 |
 
 So the training wins back 0.11 of the 0.15 dB, and the control does not. **But it also starts to undo the repair:** with the full rule on the 15 texts `beat` high falls from 0.80 to 0.71 (persons 0.80 or more) and `irr` high rises from 3.6 to 4.5 dB. `irr` low and mid stay (-13.2, +0.1). This fits the cause (g): the goal pulls to a flat hiss. The spectral loss on the dev sentences moved from 3.39 to 3.33 in 200 steps and then not more, so 4 hours will possibly win little (I).
 **Added to the stop rule for this reason:** with the full rule, `beat` high on the 15 texts under 0.71 (`scripts/regular.py`): stop, also when the level is good. The runner does not measure this; do it by hand with `ema.pkl`.
