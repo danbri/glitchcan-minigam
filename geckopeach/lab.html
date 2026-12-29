@@ -119,10 +119,10 @@ for (const t of ['touchstart', 'touchmove', 'gesturestart', 'gesturechange', 'ge
   <p class="muted">No sound on an iPhone? Look at the silent switch and at the volume.</p>
 </main>
 <script type="module">
-import { NetVoice } from './src/net-player.js?v=20261224melody'
+import { NetVoice } from './src/net-player.js?v=20261229folds'
 import { PHYSICS, physicsOf } from './src/physics.js'
-import { polish, PARAMS } from './src/polish.js?v=20261224melody'
-import { SLIDERS, MIXES, TEXTS, READING, start, encode, decode } from './src/lab-settings.js?v=20261224melody'
+import { polish, PARAMS } from './src/polish.js?v=20261229folds'
+import { SLIDERS, MIXES, TEXTS, READING, start, encode, decode } from './src/lab-settings.js?v=20261229folds'
 
 const $ = (id) => document.getElementById(id)
 const say = (t) => ($('status').textContent = t)
@@ -164,7 +164,7 @@ function setChain() {
 // The sliders of the voice itself: they need a new reading of the text.
 function reading() {
   const v = values()
-  return { rate: v.rate, pitch: v.pitch, seed: v.reading - 1, sense: v.sense ? 'new' : 'today', physics: Object.fromEntries(Object.keys(PHYSICS).map((k) => [k, v[k]])) }
+  return { rate: v.rate, pitch: v.pitch, seed: v.reading - 1, repair: v.repair, sense: v.sense ? 'new' : 'today', physics: Object.fromEntries(Object.keys(PHYSICS).map((k) => [k, v[k]])) }
 }
 let making = null
 const engine = () => (making ||= NetVoice.create({ context: ctx, voice: 'man3', destination: chain.input }).then((v) => {
@@ -349,6 +349,7 @@ for (const [name, t] of Object.entries(TEXTS))
     if (speaking) speak()
   })
 if (!$('text').value) $('text').value = Object.values(TEXTS)[0]
+$('code').onfocus = () => $('code').scrollIntoView({ block: 'nearest' }) // a browser moves a text field only until its first line is over the bar
 $('copy').onclick = async () => {
   try {
     await navigator.clipboard.writeText($('code').value)

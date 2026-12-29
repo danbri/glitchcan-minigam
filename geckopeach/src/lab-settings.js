@@ -1,9 +1,9 @@
 // The sound lab (lab.html): sliders, ready mixes, sentences and the settings code. No sound here.
 // Ranges and start values: PHYSICS (physics.js, the voice itself) and PARAMS (polish.js, Web Audio after the voice). Record: research/lab-20261224/README.md
 import { PHYSICS } from './physics.js'
-import { PARAMS } from './polish.js?v=20261224melody'
+import { PARAMS } from './polish.js?v=20261229folds'
 
-const OWN = { rate: { off: 1.3, min: 0.6, max: 1.6, step: 0.05 }, pitch: { off: 0.8, min: 0.6, max: 1.4, step: 0.05 }, sense: { off: 0, min: 0, max: 1, step: 1 } } // rate and pitch: the owner's choice by ear, 2026-12-24
+const OWN = { rate: { off: 1.3, min: 0.6, max: 1.6, step: 0.05 }, pitch: { off: 0.8, min: 0.6, max: 1.4, step: 0.05 }, sense: { off: 0, min: 0, max: 1, step: 1 }, repair: { off: 0, min: 0, max: 2, step: 1 } } // rate and pitch: the owner's choice by ear, 2026-12-24
 const two = (v) => v.toFixed(2)
 const one = (v) => v.toFixed(1)
 const dB = (v) => `${v > 0 ? '+' : ''}${v} dB`.replace('-', '\u2212')
@@ -22,6 +22,7 @@ export const SLIDERS = [
     slider('effort', 'e', 'Emphasis', 'Important words get louder and brighter; the end of a phrase falls.', one),
   ]],
   ['Body and breath', [
+    slider('repair', 'k', 'Vocal folds', 'Today: as on the homepage. Repair 1: a fuller low voice. Repair 2: also a sharp closing of the folds, and breath in time with it.', (v) => ['today', 'repair 1', 'repairs 1 and 2'][v]),
     slider('breath', 'b', 'Breath', 'Air in before a sentence, soft air out after it.', one),
     slider('folds', 'f', 'Rough voice', 'Small shakes, some creak at the ends. Clear from about 2. Under 0: smoother, but hard to hear.', one),
     slider('clarity', 'c', 'Mouth', 'Lazy, or very clear, movements of the tongue and lips. 1 = homepage.', one),
