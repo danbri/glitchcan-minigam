@@ -2442,3 +2442,12 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - The rules of the plan (part 4) and of numbers (part 2) are long because the network learned with that plan as an input, and because the old readings were kept. A shorter plan needs a new training.
 - Kept from `src/` for equality, but wrong: the letter rules (words that are not in the dictionary) read a last C as S and a last G as JH, and never use the groups "ch" and "ck". Repair both codes together.
 - Speed: a plain list as input of `layer()` made the page side two times slower than a `Float64Array`; `this.x` inside the loop over all examples made it eight times slower. Measure after a clean-up.
+
+## Regular and irregular voice (2026-12-29; record: `research/pulse-20261229/README.md`)
+- **Measure without pulse instants:** `research/pulse-20261229/scripts/regular.py` (period, strength, breath, beat; passes a test on made vowels: `regular.py test`) and `weak.py` (the same by loudness). A period change of 1 % by chance alone gives the same irregular part as noise at -14 dB (0.1 to 1 kHz): "irregular" does not mean "breath".
+- **A person's voice becomes irregular when it is weak.** The period changes by 0.5 to 1 % from pulse to pulse in loud voice, 2 % at -10 dB, 3 to 6 % at -16 dB. A mean over a sentence hides this. Ours had 0.3 to 0.9 % everywhere. Rule: `src/uneven.js` (one pulse after the other, real time), Python: `rule.py uneven()`.
+- **Our breath over 3 kHz was not too weak; it was flat.** The gate that makes it beat (`lv` in `net3.py engine3`, `src/control-voice.js`) is full only for pulses over ln strength -1.6. A voice that learned lower values keeps a flat hiss. Look at the strengths of each new voice before you trust the gate.
+- The stored pulse curves end at harmonic 24: over about 2.7 kHz there is no regular voice at all without the closing corner.
+- Kokoro is less regular than two real men (bdl, rms) under 1 kHz. Use real men as the goal for the folds, Kokoro only for the colour.
+- A network with a distance to one recording as its goal learns no noise and no chance: they make the distance larger. So chance belongs in the engine, as a rule, not in the goal.
+- UTMOS22 likes the breath and the corner (+0.06) and dislikes the changes from pulse to pulse (-0.05), as in 2026-12-21. It decided nothing.

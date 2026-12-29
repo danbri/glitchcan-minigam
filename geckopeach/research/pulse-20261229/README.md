@@ -3,6 +3,8 @@
 Branch `wip/geckospeach-pulse`, from `wip/geckospeach-text`. Marks: M measured, R read, I inferred, N not tested. **No person has listened to anything of this folder.**
 The voice: `own2` and `chain2` of `../text-20261229/README.md` (text -> pictures of the sound -> 29 slow controls -> physical engine). Largest fault found there: our voice is 2.5 to 3 dB more regular than its teacher Kokoro.
 
+**State, 09:45 UTC. Clips before and after: `clips/<text>-own2.mp3` (before) and `clips/<text>-own3.mp3` (after); section 8.** @@STATE@@
+
 Sections 1 to 3 were written and pushed before any number of this work.
 
 ## 1. The question
@@ -41,3 +43,73 @@ Every number of the repair is chosen on the 20 dev sentences. The 15 listening t
 | loudness in each of 5 bands | 0.3 dB | 0.5 dB | 1 dB |
 
 If the repair passes the numbers, this does not say that it sounds better. An older test (`docs/geckopeach-source2-20261221.md`, R) made the voice of that time less regular, and one machine judge gave it a lower mark. Only the owner's ear decides.
+
+## 4. The method works (M, `data/method-test.json`)
+Made vowels, four of 6 s for each value, moving pitch and formants:
+
+| known | measured |
+|---|---|
+| period changes 0 / 0.5 / 1 / 2 % | 0.10 / 0.50 / 0.96 / 1.87 |
+| strength changes 0 / 0.5 / 1 dB | under 1.5 kHz 0.15 / 0.43 / 0.82; over it 0.20 / 0.54 / 1.06 |
+| noise -20 / -14 / -8 dB | -18.2 / -14.1 / -8.8 |
+| flat hiss / full beat (1-3 kHz) | 0.11 / 0.58 |
+
+All limits are kept but one: the noise of -20 dB comes out 1.8 dB too high (limit 1.5), because the vowel itself moves. **Also: a random period change of 1 % alone gives the same number as noise of -14 dB** (0.1 to 1 kHz). So "irregular" does not mean "breath".
+The first form of the period measure gave only half of the known value; I changed it before any real sound was measured.
+`edge` and `creak` were not tested on made sounds.
+
+## 5. What a person does and our voice does not (M, `data/people.json`)
+Kokoro, chain2: 20 dev sentences. bdl, rms: 20 ARCTIC sentences. Pulses of chain2 by rule, as a page has them.
+
+| | Kokoro | bdl | rms | chain2 | own2 (15 texts) |
+|---|---|---|---|---|---|
+| `irr` low, 1 period, dB | -10.7 | -12.2 | -13.6 | -13.2 | -14.7 |
+| `irr` mid | +1.3 | -1.7 | -1.4 | -0.1 | -1.1 |
+| `irr` high | +3.4 | +0.2 | +1.6 | **+5.6** | +5.8 |
+| `period` 1 / 3, % | 1.03 / 2.1 | 0.57 / 1.4 | 0.50 / 1.5 | **0.29** / 1.5 | 0.24 / **0.9** |
+| `strength` low / high, 1 period, dB | 0.39 / 1.2 | 0.27 / 0.9 | 0.18 / 0.8 | 0.20 / 1.0 | 0.20 / 1.1 |
+| `beat` mid / high | 0.50 / 0.80 | 0.64 / 1.0 | 0.82 / 1.3 | 0.45 / **0.10** | 0.39 / 0.09 |
+| `clear` | 0.74 | 0.72 | 0.75 | **0.88** | 0.91 |
+| `creak` | 0.04 | 0.03 | 0.04 | **0.00** | 0.00 |
+
+**The change of the period depends on the loudness of the voice.** % for all voiced frames, dB under the loud part of the sentence:
+
+| | over -4 | -4 to -8 | -8 to -12 | -12 to -16 | -16 to -22 |
+|---|---|---|---|---|---|
+| Kokoro | 0.96 | 1.6 | 2.2 | 2.8 | 3.5 |
+| bdl | 0.61 | 1.1 | 2.0 | 2.7 | 5.8 |
+| rms | 0.53 | 1.1 | 2.3 | 5.3 | 5.7 |
+| chain2 | 0.30 | 0.4 | 0.5 | 0.7 | 0.9 |
+
+In weak vowels (-16 to -22 dB) the persons have a clear period in 20 to 27 % of the frames, chain2 in 88 %. In loud vowels the four voices are near each other (-10 to -15 dB). So the fault is in the weak voice: ends, starts, unstressed vowels.
+
+**Kokoro is not a good goal below 1 kHz.** At equal loudness he is up to 4 dB less regular than the two real men in the bands from 0.2 to 1 kHz (only in the weakest voice is one of them equal) (`scripts/sub.py`). A part of "2.5 to 3 dB too regular" is his own way of speaking (a network, not folds). The two men are the better goal there.
+
+## 6. The cause
+| | what I found | size |
+|---|---|---|
+| (a) period | **yes, first cause below 3 kHz**: ours has no change from pulse to pulse. White change of 1 %: 0.45 of the 2.5 dB. With the rule "more when weak": 0.7 dB, and up to 2.7 dB in weak voice | 18 %; 28 % |
+| (b) strength | small: 0.5 dB more gives 0.2 dB. Ours is already near the men | 7 % |
+| (c) breath | **yes, but the other way round than I thought: not too little breath, but a flat hiss.** Over 3 kHz our voice is 2 to 5 dB LESS regular than a person and has no beat (0.10 against 0.8 to 1.3) | all of the fault over 3 kHz |
+| (d) slow wander | not with Kokoro's pitch; yes in `own2` (0.9 % against 1.4 to 2.1): the melody of g144 is too smooth | |
+| (e) starts and ends | they are weak voice: the same rule. Not a separate cause | |
+| (f) creak | we have none; persons 3 to 4 % of the voiced frames | small |
+| (g) training | the goal is a distance to ONE recording with its own chance. Noise or changes at other moments make this distance larger, so the network learns none (I). Its two lowest breath bands (about 0.2 and 0.8 kHz) are at -48 and -60 dB (M). The instants were smooth on purpose (R) | not tested alone |
+
+Two faults of the engine make the flat hiss (M):
+1. The gate "breath beats with the pulse" is only full for pulses over ln strength -1.6. This voice has -1.6 only at its loudest and -2.4 in the usual loud vowels: 56 % of the breath stays flat.
+2. The stored pulse curves end at harmonic 24 (2.7 kHz), and the LF part does not close. Over 3 kHz there is no regular sound: also with all noises off, only the noise floor is left there (+3.8 dB). This is repair 2 of `wip/geckospeach-folds-engine`. The hiss of the mouth also has no beat in vowels.
+
+**Forecast against result:** I expected period / strength / breath at 40 / 20 / 40 %. Found for 0.1 to 1 kHz against Kokoro: 28 / 7 / 0 %. The sum is under 70 %, so by section 3 the difference to Kokoro is **not** explained. Against the two men it is explained, but for up to 3 dB in the weakest voice at 0.2 to 1 kHz.
+
+## 7. The repair: rules in the engine (`scripts/rule.py`, `data/rule.json`)
+No network, no recording. A pulse comes at most 3.5 ms early or late (M, one test of 400 pulses).
+- **Pulses** (`src/uneven.js` for the page, the same numbers, tested against Python: difference under 1e-15): period changes of 0.55 % in loud voice, ten times as much for 13 dB less, at most 6 %; strength 0.1 dB, with the same rule; from own text also a slow change of 1 %. A weaker pulse also gets the darker form that the engine knows for it.
+- **Breath** (`net3.py`, `px`): the measured beat of a man (`src/folds.js`) x 1.6, full from 10 dB under the loud voice; the hiss of the mouth beats too where there is voice; the breath bands `n3` and `hf` 2 dB lower.
+- **Corner** (repair 2 of the folds branch), size 1.3, placed for this voice (0.056 of the period). The LF part stays: this voice learned with it.
+- One pulse after the other, so it works in real time. In the page: `uneven.js` is there but **not connected** (this voice is not in the page), and the breath and the corner exist there only as `src/folds.js` of the other branch, with other sizes.
+
+All numbers chosen on the 20 dev sentences, by hand, in 7 rounds (`data/parts*.json`).
+Tried and not taken: stronger rules (`weak` 10, `most` 8: period 3.7 % at -10 dB, over each person, and level +0.11 dB); corner 2 (level +0.24 dB); breath under 1 kHz +25 dB (no effect).
+
+@@REST@@
