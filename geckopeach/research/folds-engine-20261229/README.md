@@ -61,13 +61,15 @@ Today the voice at the top falls by 12 dB and the noise rises by 8 to 12 dB when
 | `ear` x 100 (lower = nearer to people, +-3) | 39 | 33 | 26 |
 | UTMOS22 fault (0 = best, +-0.05) | 0.63 | 0.48 | 0.23 |
 | regular over irregular voice 2.5-7 kHz, dB (people -1.6) | -3.6 | -3.8 | -1.6 |
-WORDS_ROW
+| words wrong of 779 (79 texts), Whisper small.en / Parakeet | 3 / 4 | 7 / 4 | 6 / 6 |
+
+More words are wrong with the repairs (+0.3 % +-0.2 and +-0.3): not a sure difference. Most of the new ones are "there's" for "there is"; one is a real error: "Did you" for "Could you" (k2, repair 2). Transcripts: `results/words.txt`.
 
 Form F had `ear` 26 and UTMOS 0.21. These judges gave good marks before to sounds that the owner called a robot.
 
 ## The default of the homepage: prepared, not applied
 `patches/default-repair-1.patch` and `patches/default-repair-2.patch`: four files, five lines. After the owner listened and chose: `git am geckopeach/research/folds-engine-20261229/patches/default-repair-2.patch` (or `-1`), then `tools/compact-check.mjs`, `tools/lab-check.mjs`, `tools/home-check.mjs`.
-DEFAULT_CHECK
+Tested in a copy with each patch: `lab-check` passes with both; `home-check` passes with patch 2 (with patch 1 not run).
 An older code of the lab without the letter `k` then means the new voice; `k0` gives the voice of before. The npm package is not changed by the patch.
 
 ## Training form (for a later arm)

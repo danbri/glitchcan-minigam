@@ -1,0 +1,36 @@
+words/0                  wrong of 779: whisper-small.en 3 (0.4 %), parakeet-tdt 4 (0.5 %); mean 0.4 %, minus the first +0.0 +- 0.0
+      f5 | Nobody told me that the library shuts at noon on Thursdays. 
+          whisper-small.en: 1 Nobody told me that the library shits at noon on Thursdays. 
+          parakeet-tdt: 1 Nobody told me that the library shits at noon on Thursdays.
+      f13 | There was a queue outside the post office this morning. 
+          parakeet-tdt: 1 There was a pew outside the post office this morning.
+      w18 | If you are hungry, there is cheese in the bag. 
+          whisper-small.en: 2 If you are hungry, there's cheese in the bag. 
+          parakeet-tdt: 2 If you are hungry there's cheese in the bag.
+words/1                  wrong of 779: whisper-small.en 7 (0.9 %), parakeet-tdt 4 (0.5 %); mean 0.7 %, minus the first +0.3 +- 0.2
+      t5 | There is a heavy box for you behind the front door. 
+          whisper-small.en: 2 There's a heavy box for you behind the front door.
+      p1 | My neighbour has a small garden behind the house. Every morning she waters the beans, talks to the cat, and sits down with a cup of tea. Last week she gave me a bag of green apples. They were a bit sour, but they made a very good cake. 
+          whisper-small.en: 2 My neighbor has a small garden behind the house. Every morning she waters the beanstalks to the cat and sits down with a cup of tea. Last week she gave me a bag of green apples. They were a bit sour but they made a very good cake.
+      f5 | Nobody told me that the library shuts at noon on Thursdays. 
+          whisper-small.en: 1 Nobody told me that the library shits at noon on Thursdays. 
+          parakeet-tdt: 1 Nobody told me that the library shits at noon on Thursdays.
+      f13 | There was a queue outside the post office this morning. 
+          parakeet-tdt: 1 There was a pew outside the post office this morning.
+      w18 | If you are hungry, there is cheese in the bag. 
+          whisper-small.en: 2 If you are hungry, there's cheese in the bag. 
+          parakeet-tdt: 2 If you are hungry there's cheese in the bag.
+words/2                  wrong of 779: whisper-small.en 6 (0.8 %), parakeet-tdt 6 (0.8 %); mean 0.8 %, minus the first +0.3 +- 0.3
+      t5 | There is a heavy box for you behind the front door. 
+          whisper-small.en: 2 There's a heavy box for you behind the front door. 
+          parakeet-tdt: 2 There's a heavy box for you behind the front door.
+      k2 | Could you turn the music down a little, please? 
+          whisper-small.en: 1 Did you turn the music down a little, please?
+      f5 | Nobody told me that the library shuts at noon on Thursdays. 
+          whisper-small.en: 1 Nobody told me that the library shits at noon on Thursdays. 
+          parakeet-tdt: 1 Nobody told me that the library shits at noon on Thursdays.
+      f13 | There was a queue outside the post office this morning. 
+          parakeet-tdt: 1 There was a pew outside the post office this morning.
+      w18 | If you are hungry, there is cheese in the bag. 
+          whisper-small.en: 2 If you are hungry, there's cheese in the bag. 
+          parakeet-tdt: 2 If you are hungry there's cheese in the bag.

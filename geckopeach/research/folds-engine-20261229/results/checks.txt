@@ -8,3 +8,13 @@ ok   woman2 whisper: repair 2 is -0.8 dB from today
 ok   woman2 unvoiced sounds, dB from today (mean): {"SH":-0.6,"S":0,"F":-0.3,"T":-0.2,"TH":0.1,"K":0,"HH":-0.1,"P":-0.2}
 ok   woman2 start and end: they move 3.9 and -0.9 ms; sharpest step 0.0005 (today 0.0005)
 ok   woman2 loudness at 24, 44.1, 48 and 96 kHz, dB from today: 0.0, -0.0, -0.0, 0.0
+man3 repair 1: 12 cases, not finite 0, peak 0.52 (today 0.52, most growth x1.12), sharpest step in quiet places 0.0122 (today 0.0122)
+man3 repair 2: 12 cases, not finite 0, peak 0.38 (today 0.36, most growth x1.34), sharpest step in quiet places 0.0156 (today 0.0132)
+woman2 repair 1: 12 cases, not finite 0, peak 1.08 (today 1.08, most growth x1.66), sharpest step in quiet places 0.0190 (today 0.0190)
+woman2 repair 2: 12 cases, not finite 0, peak 1.30 (today 1.28, most growth x1.68), sharpest step in quiet places 0.0377 (today 0.0379)
+man2 repair 1: 12 cases, not finite 0, peak 0.66 (today 0.66, most growth x1.36), sharpest step in quiet places 0.0192 (today 0.0195)
+man2 repair 2: 12 cases, not finite 0, peak 0.75 (today 0.61, most growth x1.49), sharpest step in quiet places 0.0148 (today 0.0131)
+
+audio thread of Chromium, part of real time, repair 0, 1, 2: 0.188 0.189 0.192 0.193 | 0.188 0.182 0.186 0.189 | 0.209 0.206 0.208 0.209
+compact-check: 128 cases (73 texts), 0 faults. Largest difference of a time: 5.3e-15 s.
+Samples: 0 cases exactly equal, largest difference -136.2 dB against the signal, 405 s of sound.
