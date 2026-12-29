@@ -24,7 +24,7 @@ const resolveCode = `
 @fragment fn first(@builtin(position) pos:vec4f)->@builtin(frag_depth) f32{ return textureLoad(many,vec2i(pos.xy),0); }
 `
 const YAW = -0.75, PITCH = 0.1, LENS = Math.tan((17 * Math.PI) / 180)
-const parts = { whole: 'body', above: 'body', trunk: 'trunk', face: 'face', hands: 'hands', feet: 'feet' }
+const parts = { whole: 'body', above: 'body', trunk: 'trunk', face: 'face', voice: 'voice', hands: 'hands', feet: 'feet' }
 // For taps: capsules along the links [link, from, to, radius], in the frame of each link.
 const BODY = [[0, [0, -0.05, 0], [0, 0.1, 0], 0.16], [1, [0, 0, 0], [0, 0.36, 0], 0.15], [2, [0, 0, 0], [0, -0.28, 0], 0.055], [3, [0, 0, 0], [0, -0.3, 0], 0.045], [8, [0, 0, 0], [0, -0.28, 0], 0.055], [9, [0, 0, 0], [0, -0.42, 0], 0.045], [10, [0, 0, 0], [0, -0.42, 0], 0.085], [11, [0, 0, 0], [0, -0.42, 0], 0.06], [13, [0, 0, 0], [0, -0.42, 0], 0.085], [14, [0, 0, 0], [0, -0.42, 0], 0.06], [12, [-0.03, -0.04, 0], [0.13, -0.05, 0], 0.05], [15, [-0.03, -0.04, 0], [0.13, -0.05, 0], 0.05]]
 const sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
@@ -65,10 +65,10 @@ export async function anaWorld(canvas, host, q, route, world) {
   route.views = Object.keys(parts)
   route.view = Object.hasOwn(parts, q.get('view')) ? q.get('view') : TASKS.find(([k]) => k === task)[2]
   // The face view holds the whole head and all of the hair in any shape of picture: 0.29 m above her eyes and 0.24 m to each side.
-  route.far = (view, shape = canvas.width / canvas.height) => { return view === 'face' ? Math.max(0.29, 0.24 / shape) / LENS : view === 'trunk' ? 1.7 * Math.max(1, 0.62 / shape) : view === 'hands' ? 1.96 * Math.max(1, 0.54 / shape) : view === 'feet' ? 0.95 * Math.max(1, 0.68 / shape) : 3.5 * Math.max(1, 0.67 / shape) }
+  route.far = (view, shape = canvas.width / canvas.height) => { return view === 'face' ? Math.max(0.29, 0.24 / shape) / LENS : view === 'voice' ? Math.max(0.135, 0.082 / shape) / LENS : view === 'trunk' ? 1.7 * Math.max(1, 0.62 / shape) : view === 'hands' ? 1.96 * Math.max(1, 0.54 / shape) : view === 'feet' ? 0.95 * Math.max(1, 0.68 / shape) : 3.5 * Math.max(1, 0.67 / shape) }
   // The part of the screen that nothing covers (ana-controls.js measures it), as shares of the height: { top, bottom }. The whole body always fits in it; her face and hands only leave the middle for an open sheet.
   route.free = null; let fitted = null, close = false
-  const HALF = { get body() { return ana.state.tall?.[0] ?? 0.96 }, trunk: 0.36, face: 0.18, hands: 0.36, feet: 0.16 }, LIFT = { get body() { return ana.state.tall?.[1] ?? 0.17 }, trunk: 0, face: 0.095, hands: 0, feet: 0 } // half the height that must be seen, and its middle over the pivot, m
+  const HALF = { get body() { return ana.state.tall?.[0] ?? 0.96 }, trunk: 0.36, face: 0.18, voice: 0.12, hands: 0.36, feet: 0.16 }, LIFT = { get body() { return ana.state.tall?.[1] ?? 0.17 }, trunk: 0, face: 0.095, voice: 0, hands: 0, feet: 0 } // half the height that must be seen, and its middle over the pivot, m
   const fit = (part, free) => {
     const r = route.far(part === 'body' ? 'whole' : part); if (close) return part === 'feet' ? { r: r * 0.8, y: 0 } : { r: r * 0.62, y: 0.065 }; if (!free || (part !== 'body' && free.bottom > 0.62)) return { r, y: 0 }
     const far = Math.max(r, HALF[part] / (LENS * Math.max(0.15, free.bottom - free.top))); return { r: far, y: (free.top + free.bottom - 1) * far * LENS + LIFT[part] }
@@ -81,7 +81,7 @@ export async function anaWorld(canvas, host, q, route, world) {
   route.pose = () => { const target = ana.pivot(parts[route.view]), { r, y } = fit(parts[route.view], route.free); fitted = route.free; target[1] += y; return { target, camera: around(route.view, target, r) } }
   /** A camera for a picture of a part in this shape; the view of the page stays. */
   route.frame = (view, shape) => { const target = ana.pivot(parts[view]); return { target, eye: around(view, target, route.far(view, shape)) } }
-  const around = (view, target, r) => { const [yaw, pitch] = ana.state.from?.[view] ?? place.from?.[view] ?? { face: [ana.heading - 0.16, -0.02], hands: [ana.heading + 0.12, 0.16], whole: [YAW, PITCH], above: [YAW, 0.8], trunk: [YAW, PITCH], feet: [ana.heading - 0.35, 0.72] }[view]; return [target[0] + r * Math.cos(pitch) * Math.cos(yaw), target[1] + r * Math.sin(pitch), target[2] - r * Math.cos(pitch) * Math.sin(yaw)] }
+  const around = (view, target, r) => { const [yaw, pitch] = ana.state.from?.[view] ?? place.from?.[view] ?? { face: [ana.heading - 0.16, -0.02], voice: [ana.heading + Math.PI / 2, 0], hands: [ana.heading + 0.12, 0.16], whole: [YAW, PITCH], above: [YAW, 0.8], trunk: [YAW, PITCH], feet: [ana.heading - 0.35, 0.72] }[view]; return [target[0] + r * Math.cos(pitch) * Math.cos(yaw), target[1] + r * Math.sin(pitch), target[2] - r * Math.cos(pitch) * Math.sin(yaw)] }
   route.lensFor = () => LENS
   // The page adds the step of the pivot to its camera (atlas-controls.js).
   let was = ana.pivot(parts[route.view]), eye = route.pose().camera
@@ -141,7 +141,7 @@ export async function anaWorld(canvas, host, q, route, world) {
   }
   if (!(await dressed)) route.notice = 'Her other clothes did not load'
   // A dancer moves about her place all the time, so the camera follows slowly; a face is followed at once.
-  const LAG = { body: 0.45, trunk: 0.45, face: 0.12, hands: 0.3, feet: 0.3 }
+  const LAG = { body: 0.45, trunk: 0.45, face: 0.12, voice: 0.12, hands: 0.3, feet: 0.3 }
   ana.shove = (size) => { const c = ana.pivot('body'); ana.push(size, [c[0] - eye[0], c[2] - eye[2]]) }
   // Taps meet capsules on the solved links. On the head the view goes to the middle of the face.
   const body = new Mesh(new BufferGeometry(), new MeshBasicMaterial())
@@ -176,14 +176,14 @@ export async function anaWorld(canvas, host, q, route, world) {
   // Muscles, tendons and fascia below the head.
   const bodyMuscles = bodyBones && !!ANA_FILES['ana-body-muscles.bin']
   const bodyOrgans = bodyBones && !!ANA_FILES['ana-organs.bin'] // simple shapes of our own, scripts/layers/organs.py
-  world.personLayers = () => ({ ana: { ...states, ...(headBones ? { bones: bodyBones ? 'live' : 'part' } : {}), ...(bodyBones ? { joints: 'part' } : {}), ...(bodyMuscles ? { muscles: 'part', sinew: 'part', ...(ANA_FILES['ana-skin.bin'] ? { fat: 'part' } : {}) } : {}), ...(bodyOrgans ? Object.fromEntries(ORGANS.map((k) => [k, 'live'])) : {}), carried: ana.nodes.carries ? 'live' : 'none', ...(ana.nodes.garment ? {} : { underwear: 'none' }), ...(ana.nodes.bodied ? {} : { body: 'none' }) } })
+  world.personLayers = () => ({ ana: { ...states, ...(headBones ? { bones: bodyBones ? 'live' : 'part' } : {}), ...(bodyBones ? { joints: 'part' } : {}), ...(bodyMuscles ? { muscles: 'part', sinew: 'part', voice: 'live', airway: 'live', ...(ANA_FILES['ana-skin.bin'] ? { fat: 'part' } : {}) } : {}), ...(bodyOrgans ? Object.fromEntries(ORGANS.map((k) => [k, 'live'])) : {}), carried: ana.nodes.carries ? 'live' : 'none', ...(ana.nodes.garment ? {} : { underwear: 'none' }), ...(ana.nodes.bodied ? {} : { body: 'none' }) } })
   /** How each layer is made, in a few words for the list. */
-  const STORED = 'Distance field', KINDS = { eyes: 'Mesh', mouth: 'Mesh', hair: 'Strands', facehair: 'Lashes: strands. Brows: colour', shirt: 'Mesh', trousers: 'Mesh', belt: 'Mesh', shoes: 'Mesh', jewellery: 'Mesh', carried: 'Mesh', underwear: STORED, fat: STORED, bones: STORED, joints: STORED, muscles: STORED, sinew: STORED, ...Object.fromEntries(ORGANS.map((k) => [k, STORED])) }
+  const STORED = 'Distance field', KINDS = { eyes: 'Mesh', mouth: 'Mesh', hair: 'Strands', facehair: 'Lashes: strands. Brows: colour', shirt: 'Mesh', trousers: 'Mesh', belt: 'Mesh', shoes: 'Mesh', jewellery: 'Mesh', carried: 'Mesh', underwear: STORED, fat: STORED, bones: STORED, joints: STORED, muscles: STORED, sinew: STORED, voice: 'Forms from formulas', airway: 'Forms from formulas', ...Object.fromEntries(ORGANS.map((k) => [k, STORED])) }
   world.personKinds = () => ({ ana: { ...KINDS, skin: world.personLook?.ana?.skin?.form?.analytic >= 0.5 ? 'Head: distance functions. Body: distance field. Hands: mesh' : ana.layers.shows.field ? 'Head and body: distance field. Hands: mesh' : 'Head and hands: mesh. Body: distance field' } })
   /** The bones of the head need the distance field of the head. It goes on when they can be seen, and off again if nobody else put it on. */
   let ownField = false
   const headField = async (list) => {
-    const at = (id) => list?.find((l) => l.id === id), flesh = list && [...(bodyMuscles ? ['sinew', 'muscles', ...LAYER_PARTS.map((p) => p.id)] : []), ...(bodyOrgans ? ORGANS : [])].some((id) => clearOf(list)[id] > 0), need = headBones && (at('bones')?.clear > 0 || flesh) && (at('skin').clear < 1 || !!at('skin').ops.cut)
+    const at = (id) => list?.find((l) => l.id === id), flesh = list && [...(bodyMuscles ? ['sinew', 'muscles', 'voice', 'airway', ...LAYER_PARTS.map((p) => p.id)] : []), ...(bodyOrgans ? ORGANS : [])].some((id) => clearOf(list)[id] > 0), need = headBones && (at('bones')?.clear > 0 || flesh) && (at('skin').clear < 1 || !!at('skin').ops.cut)
     if (bodyBones && need && !ana.layers.bodyBones) await ana.layers.bones()
     if (need && flesh && !ana.layers.bodyMuscles) await ana.layers.muscles({ muscles: bodyMuscles })
     if (need && !ana.layers.shows.field) { await ana.layers.set('field', 1); ownField = true } else if (!need && ownField) { ownField = false; await ana.layers.set('field', 0) }

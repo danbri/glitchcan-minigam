@@ -17,15 +17,18 @@ export const QUICK = Object.freeze({
   Skin: WORN,
   Fat: [...WORN, ...FACE, 'skin'],
   Muscles: [...WORN, ...FACE.filter((id) => id !== 'eyes'), 'skin', 'fat'], // the eyes stay: the ring muscles of the lids lie round them
-  Organs: [...WORN, ...FACE, 'skin', 'fat', 'muscles', 'sinew'],
-  Bones: [...WORN, ...FACE, 'skin', 'fat', 'muscles', 'sinew', 'arteries', 'veins', 'nerves', ...ORGANS],
+  Voice: [...WORN, ...FACE, 'skin', 'fat', 'sinew'],
+  Organs: [...WORN, ...FACE, 'skin', 'fat', 'muscles', 'voice', 'sinew'],
+  Bones: [...WORN, ...FACE, 'skin', 'fat', 'muscles', 'voice', 'sinew', 'arteries', 'veins', 'nerves', ...ORGANS],
 })
 /** What a quick view shows that is away or whole at the start. */
-const QUICK_SHOWS = { Fat: { eyes: 1 }, Muscles: { eyes: 1 }, Organs: { ...Object.fromEntries(ORGANS.map((k) => [k, 1])), bones: 0.5, joints: 0.5 } }
+const QUICK_SHOWS = { Fat: { eyes: 1 }, Muscles: { eyes: 1 }, Voice: Object.fromEntries(['muscles', 'voice', 'airway', 'bones', 'joints'].map((k) => [k, 1])), Organs: { ...Object.fromEntries(ORGANS.map((k) => [k, 1])), bones: 0.5, joints: 0.5 } }
+/** The view Voice: her left half is cut away in the middle of head and larynx; its bones and cartilages stay partly clear. */
+export const QUICK_CUTS = Object.freeze({ Voice: { muscles: { axis: 'side', at: -0.013, keep: 'above' }, bones: { axis: 'side', at: -0.013, keep: 'above', solid: 0.25 }, airway: { axis: 'side', at: -0.009, keep: 'above', solid: 0.3 } } })
 /** While a figure has only the bones of the head, the clothes stay on. */
 const HEAD_BONES = ['skin', ...FACE]
 /** The list goes from the outside in: her skin, the fat, the muscles, the bones, the organs; then what is on the face. */
-const FIRST = ['skin', 'fat', 'muscles', 'sinew', 'bones', 'joints'], place = (l) => (FIRST.includes(l.id) ? FIRST.indexOf(l.id) : l.group === 'organs' ? 10 : l.group === 'inside' ? 11 : 12)
+const FIRST = ['skin', 'fat', 'muscles', 'voice', 'sinew', 'bones', 'joints'], place = (l) => (FIRST.includes(l.id) ? FIRST.indexOf(l.id) : l.group === 'organs' ? 10 : l.group === 'inside' ? 11 : 12)
 export const ORDER = [...LAYERS].reverse().sort((a, b) => (GROUPS.body.holds.includes(a.group) && GROUPS.body.holds.includes(b.group) ? place(a) - place(b) : 0))
 
 export function personPanel(compositor, { openBoard, openScene }) {
@@ -41,13 +44,13 @@ export function personPanel(compositor, { openBoard, openScene }) {
   quick.setAttribute('aria-label', 'Quick views')
   function chooseLayer(k) {
     if (k !== 'Dressed') groupsOpen.add('body')
-    peel(k === 'Bones' && headOnly() ? HEAD_BONES : QUICK[k], QUICK_SHOWS[k])
-    compositor.viewPerson?.(k === 'Organs' ? 'trunk' : 'whole')
+    peel(k === 'Bones' && headOnly() ? HEAD_BONES : QUICK[k], QUICK_SHOWS[k], QUICK_CUTS[k])
+    compositor.viewPerson?.(k === 'Organs' ? 'trunk' : k === 'Voice' ? 'voice' : 'whole')
   }
   for (const k of Object.keys(QUICK)) quick.append(Object.assign(button('Show from: ' + k, null, () => chooseLayer(k), k), { value: k }))
   quick.append(button('Node board: the layers as nodes', null, () => { close(); openBoard() }, 'Node board'))
   const headOnly = () => compositor.person(figure).find((l) => l.id === 'bones')?.state === 'part'
-  const quickNeeds = { Skin: ['skin'], Fat: ['fat'], Muscles: ['muscles'], Organs: ORGANS, Bones: ['bones'] } // a view with no data is not offered
+  const quickNeeds = { Skin: ['skin'], Fat: ['fat'], Muscles: ['muscles'], Voice: ['voice'], Organs: ORGANS, Bones: ['bones'] } // a view with no data is not offered
   const head = div('person-head')
   head.append(title, ...(openScene ? [button('Scene layers: the place, labels and files', null, () => { close(); openScene() }, 'Scene')] : []), button('As at the start', RotateCcw, () => run(() => compositor.clearPerson(figure))), button('Close the layers', X, close))
   const design = designView({ design: () => compositor.bodyDesign?.(), back: () => mode(false), close: () => close() }), listed = [head, quick, list]
@@ -78,11 +81,12 @@ export function personPanel(compositor, { openBoard, openScene }) {
   }
   const set = (id, op, values) => run(() => compositor.setPart(figure, id, op, values))
   const start = (id) => (FIGURES[figure].off.includes(id) ? 0 : 1)
-  function peel(away, shows = {}) {
+  function peel(away, shows = {}, cuts = {}) {
     const data = new Set(compositor.person(figure).filter((l) => drawable(l.state)).map((l) => l.id))
-    // A quick view also ends the views of the group SDF and the cut of the fat.
-    for (const [id, op] of [['skin', 'slice'], ['skin', 'form'], ['fat', 'cut']]) if (compositor.person(figure).find((l) => l.id === id)?.set[op]) compositor.setPart(figure, id, op, null)
+    // A quick view also ends the views of the group SDF and the cuts of other quick views.
+    for (const [id, op] of [['skin', 'slice'], ['skin', 'form'], ['fat', 'cut'], ...Object.keys(QUICK_CUTS.Voice).map((id) => [id, 'cut'])]) if (compositor.person(figure).find((l) => l.id === id)?.set[op]) compositor.setPart(figure, id, op, null)
     run(() => compositor.showParts(figure, Object.fromEntries(LAYERS.filter((l) => data.has(l.id)).map((l) => [l.id, shows[l.id] ?? (away.includes(l.id) ? 0 : start(l.id))]))))
+    for (const [id, cut] of Object.entries(cuts)) if (data.has(id)) run(() => compositor.setPart(figure, id, 'cut', cut))
   }
 
   function slider(id, op, key, p, value) {
@@ -144,8 +148,8 @@ export function personPanel(compositor, { openBoard, openScene }) {
 
   // The muscles by name, under the row of their layer while it is in the picture: a switch for each one, face and jaw first.
   function muscles(l) {
-    const parts = figure === 'ana' && l.id === 'muscles' && l.clear > 0 ? LAYER_PARTS.filter((p) => p.parent === l.id) : [], out = [], now = parts.length ? compositor.person(figure) : [], own = new Set(FACE_MUSCLES.map(([, id]) => faceMusclePart(id)))
-    for (const [g, label, mine] of [['facemuscles', 'Face and jaw muscles', parts.filter((p) => own.has(p.id))], ['bodymuscles', 'Neck and body muscles', parts.filter((p) => !own.has(p.id))]]) {
+    const parts = figure === 'ana' && ['muscles', 'voice'].includes(l.id) && l.clear > 0 ? LAYER_PARTS.filter((p) => p.parent === l.id) : [], out = [], now = parts.length ? compositor.person(figure) : [], own = new Set(FACE_MUSCLES.map(([, id]) => faceMusclePart(id)))
+    for (const [g, label, mine] of (l.id === 'voice' ? [['voicemuscles', 'Tongue, palate and larynx', parts]] : [['facemuscles', 'Face and jaw muscles', parts.filter((p) => own.has(p.id))], ['bodymuscles', 'Neck and body muscles', parts.filter((p) => !own.has(p.id))]])) {
       if (!mine.length) continue
       const shown = groupsOpen.has(g), h = el('button', 'person-group person-parts'); h.type = 'button'; h.setAttribute('aria-expanded', String(shown)); h.append(el('span', '', label), el('small', '', String(mine.length))); h.onclick = () => { shown ? groupsOpen.delete(g) : groupsOpen.add(g); draw() }; out.push(h)
       if (shown) for (const p of mine) { const on = (now.find((x) => x.id === p.id)?.clear ?? l.clear) > 0, r = div('person-row person-part' + (on ? '' : ' away')), b = button((on ? 'Take away: ' : 'Show: ') + p.label, on ? Eye : EyeOff, () => set(p.id, 'show', on ? { clear: 0 } : null)); b.setAttribute('aria-pressed', String(on)); r.append(b, el('span', 'person-name', p.label)); out.push(r) }

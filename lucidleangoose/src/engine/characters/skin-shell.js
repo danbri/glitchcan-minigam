@@ -8,8 +8,8 @@ import { projectionWGSL } from '../planet-light.js'
 
 // The end of a fragment: what give() of look.js makes, and the depth of the place that the ray hit.
 export const seenWGSL = (layers) => layers
-  ? 'struct Seen{ @location(0) c:vec4f, @location(1) layer:u32, @builtin(sample_mask) mask:u32, @builtin(frag_depth) depth:f32 }\nfn seen(a:Painted,d:f32,m:u32)->Seen{ return Seen(a.c,a.layer,a.mask&m,d); }\n'
-  : 'struct Seen{ @location(0) c:vec4f, @builtin(sample_mask) mask:u32, @builtin(frag_depth) depth:f32 }\nfn seen(a:Painted,d:f32,m:u32)->Seen{ return Seen(a.c,m,d); }\n'
+  ? 'struct Seen{ @location(0) c:vec4f, @location(1) layer:u32, @builtin(sample_mask) mask:u32, @builtin(frag_depth) depth:f32 }\nfn seen(a:Painted,d:f32,m:u32)->Seen{ return Seen(a.c,a.layer,a.mask&m,d); }\nfn openBy(layer:u32)->vec4f{ return K[layer][2]; }\n'
+  : 'struct Seen{ @location(0) c:vec4f, @builtin(sample_mask) mask:u32, @builtin(frag_depth) depth:f32 }\nfn seen(a:Painted,d:f32,m:u32)->Seen{ return Seen(a.c,m,d); }\nfn openBy(layer:u32)->vec4f{ return vec4f(0.); }\n'
 const TYPES = { Uint8Array, Uint16Array, Uint32Array, Int8Array, Float32Array }
 /** bytes: ana-head-skin.bin (or a file of bones in the same format), packed with gzip (scripts/layers/head-sdf.mjs). */
 export async function readHeadSdf(bytes) {
@@ -153,27 +153,30 @@ struct Rows{ a:vec4f, b:vec4f, c:vec4f }
  if(!hit){discard;} return shadowPoint(i.p+ray*(t-2.)).z; }
 `
 const boneCode = grainWGSL + /* wgsl */ `
-struct Piece{ @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) @interpolate(flat) id:u32 }
+const GHOST=64u;
+struct Piece{ @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) @interpolate(flat) id:u32, @location(2) @interpolate(flat) ghost:u32 }
 struct Rows{ a:vec4f, b:vec4f, c:vec4f }
 @group(2) @binding(5) var<storage,read> pieces:array<Rows>;
-@vertex fn boneVertex(@builtin(vertex_index) i:u32,@builtin(instance_index) id:u32)->Piece{
+@vertex fn boneVertex(@builtin(vertex_index) i:u32,@builtin(instance_index) which:u32)->Piece{ let id=which%GHOST;
  let B=bodies[id]; let C=array<u32,36>(0u,2u,1u,1u,2u,3u, 4u,5u,6u,5u,7u,6u, 0u,1u,4u,1u,5u,4u, 2u,6u,3u,3u,6u,7u, 0u,4u,2u,2u,4u,6u, 1u,3u,5u,3u,7u,5u); let c=C[i];
- let q=vec4f(B.lo.xyz+vec3f(f32(c&1u),f32((c>>1u)&1u),f32(c>>2u))*vec3f(B.size.xyz)*B.lo.w*8.,1.); let m=pieces[id]; let w=vec3f(dot(m.a,q),dot(m.b,q),dot(m.c,q))-F.eye.xyz; return Piece(project(w),w,id); }
+ let q=vec4f(B.lo.xyz+vec3f(f32(c&1u),f32((c>>1u)&1u),f32(c>>2u))*vec3f(B.size.xyz)*B.lo.w*8.,1.); let m=pieces[id]; let w=vec3f(dot(m.a,q),dot(m.b,q),dot(m.c,q))-F.eye.xyz; return Piece(project(w),w,id,which/GHOST); }
 @fragment fn boneFragment(i:Piece)->Seen{
  let B=bodies[i.id]; let m=pieces[i.id]; let ray=normalize(i.p); let R=mat3x3f(m.a.xyz,m.b.xyz,m.c.xyz); let k2=dot(m.a.xyz,m.a.xyz); let off=vec3f(m.a.w,m.b.w,m.c.w);
  let o=R*(F.eye.xyz-off)/k2; let d=R*ray/k2; let hi=B.lo.xyz+vec3f(B.size.xyz)*B.lo.w*8.; let s=select(d,vec3f(1e-9),abs(d)<vec3f(1e-9)); let t0=(B.lo.xyz-o)/s; let t1=(hi-o)/s; let a=min(t0,t1); let e=max(t0,t1);
- var t=max(max(a.x,max(a.y,a.z)),0.)+1e-5; let end=min(e.x,min(e.y,e.z)); var flat=false;
+ var t=max(max(a.x,max(a.y,a.z)),0.)+1e-5; var end=min(e.x,min(e.y,e.z)); var flat=false; var side=cut.plane.xyz;
  if(cut.more.x>.5){ let side=dot(cut.plane.xyz,F.eye.xyz)-cut.plane.w; let run=dot(cut.plane.xyz,ray); if(side>0.){ if(run<0.){ let x=-side/run; if(x>t){ t=x; flat=true; } } else { t=1e9; } } }
+ // The cut of the layer: this body begins at the plane. The side that is cut away, when it stays partly clear, is a second drawing (ghost).
+ let open=openBy(${N.bones}); if(any(open.xyz!=vec3f(0.))){ let g=dot(open.xyz,o)-open.w; let run=dot(open.xyz,d); let x=select(1e9,-g/run,run*g<0.); if((g>0.)==(i.ghost==1u)){ end=min(end,x); } else if(x>t){ t=x; flat=i.ghost==0u; side=normalize(open.xyz*R); } }
  var hit=false; let cell=B.lo.w*8.; var steps=0.;
  for(var n=0u;n<160u;n++){ if(t>end){break;} steps+=1.; let p=o+d*t; let c=vec3u(clamp(floor((p-B.lo.xyz)/cell),vec3f(0.),vec3f(B.size.xyz)-1.)); let id=brickId(B,c);
   if(id==1u){ hit=true; break; }
   if(id==0u){ let w=B.lo.xyz+(vec3f(c)+select(vec3f(0.),vec3f(1.),s>vec3f(0.)))*cell; let x=(w-o)/s; t=max(t,min(x.x,min(x.y,x.z)))+1e-5; flat=false; continue; }
   let v=bricksAt(B,p); if(v<.00005){ hit=true; break; } flat=false; t+=max(v*.95,.0001); }
- let rest=o+d*t; var n=normalize(bricksWay(B,rest,.0013)*R+ray*1e-9); if(flat){ n=cut.plane.xyz; } let p=ray*t;
+ let rest=o+d*t; var n=normalize(bricksWay(B,rest,.0013)*R+ray*1e-9); if(flat){ n=side; } let p=ray*t;
  // Bone is matt and slightly warm. Hollows are darker (the distance a little outside the surface). The seams of the skull are fine lines in the shade, with small waves.
  let hollow=clamp(bricksAt(B,rest+normalize(bricksWay(B,rest,.0009))*.0028)/.0026,0.,1.); var ivory=vec3f(.78,.72,.62)*(.95+.05*grain(rest*350.))*(.55+.45*hollow);
  if(i.id==1u&&bodies[SEAMS].more.w>.5){ let wave=vec3f(grain(rest*420.),grain(rest.yzx*420.+7.),grain(rest.zxy*420.+3.))-.5; let fine=max(pixel(p),.0002); ivory*=mix(.62,1.,smoothstep(.0002,.0004+1.2*fine,bricksAt(bodies[SEAMS],rest+wave*.0035)-.00025)); }
- let line=max(1.4*pixel(p),.00025); let inside=mix(vec3f(.90,.86,.74)*(.95+.07*grain(rest*900.)),vec3f(.24,.15,.12),.8*clamp(1.35+bricksAt(B,rest)/line,0.,1.)); var c=give(standard(select(ivory,inside,flat),n,-ray,.92,p+F.eye.xyz,i.pos.xy),${N.bones},p,n,rest,i.pos.xy); if(cut.more.y>.5){ c.c=heat(steps*.3); } let near=p-ray*.0002; let z=project(near);
+ let line=max(1.4*pixel(p),.00025); let inside=mix(vec3f(.90,.86,.74)*(.95+.07*grain(rest*900.)),vec3f(.24,.15,.12),.8*clamp(1.35+bricksAt(B,rest)/line,0.,1.)); var c=give(standard(select(ivory,inside,flat),n,-ray,.92,p+F.eye.xyz,i.pos.xy),${N.bones},p,n,rest-normalize(open.xyz+vec3f(1e-9))*select(.0001,-.0001,i.ghost==1u)*step(.5,length(open.xyz)),i.pos.xy); if(cut.more.y>.5){ c.c=heat(steps*.3); } let near=p-ray*.0002; let z=project(near);
  if(!hit||gone(p+F.eye.xyz-cut.plane.xyz*.00002)){discard;}
  return seen(c,clamp(z.z/z.w,0.,1.),15u); }
 // The cut through the head: distance to the skin gives the layers. The map to the rest pose is the one of the skull, so a moved jaw or cheek is not exact here.
@@ -240,7 +243,7 @@ export async function headField({ device, format, asset, light, person, data, sa
   const castModule = await check(light.shadowWgsl + common.replace(/fn pixel.*\n/, '') + castCode), cast = await device.createRenderPipelineAsync({ label: 'Head · shadow of the bones', layout: device.createPipelineLayout({ bindGroupLayouts: [light.shadowLayout, empty, ofBone.layout] }), vertex: { module: castModule, entryPoint: 'castVertex' }, fragment: { module: castModule, entryPoint: 'castFragment', targets: [] }, primitive: { cullMode: 'front' }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'less' } })
   const draw = (pass, pipes, on) => {
     const pieces = data.bodies.length - 1 - (seams > 0)
-    if (pieces && (on.skull || on.neck) && (!on.skin || cut[4] || pipes === layers)) { /* behind closed skin nobody sees them */ pass.setBindGroup(1, nothing); pass.setBindGroup(2, ofBone.group); pass.setPipeline(pipes.bone); if (on.skull) pass.draw(36, 2, 0, 1); if (on.neck) pass.draw(36, pieces - 2, 0, 3) }
+    if (pieces && (on.skull || on.neck) && (!on.skin || cut[4] || pipes === layers)) { /* behind closed skin nobody sees them */ pass.setBindGroup(1, nothing); pass.setBindGroup(2, ofBone.group); pass.setPipeline(pipes.bone); for (const from of on.ghost && pipes === layers ? [0, 64] : [0]) { if (on.skull) pass.draw(36, 2, 0, from + 1); if (on.neck) pass.draw(36, pieces - 2, 0, from + 3) } }
     if (!on.skin) return
     if (cut[4]) { pass.setBindGroup(1, nothing); pass.setBindGroup(2, ofBone.group); pass.setPipeline(pipes.cut); pass.draw(4) }
     pass.setPipeline(pipes.skin); pass.setBindGroup(1, person.group.group); pass.setBindGroup(2, ofSkin.group); pass.draw(3)

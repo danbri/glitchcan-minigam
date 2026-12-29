@@ -324,7 +324,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
       if (outfit && (on.shirt || on.trousers || on.shoes)) { pass.setPipeline(painted.weave); pass.setBindGroup(1, G.weave.group); drawOutfit(pass, solid) }
       pass.setBindGroup(1, G.face.group)
       if (person2.body || person2.fat || person2.linen) { if (person2.body) painted.skin?.render(pass, table); if (person2.fat) painted.skin?.renderFat(pass, table, person2.wholeFat); if (person2.linen) painted.underwear?.render(pass, table); pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, G.face.group); pass.setBindGroup(2, table) }
-      if ((on.skin || tissue || on.mouth || on.bones) && field) { field.renderLayered(pass, { skin: field.shows.skin && (on.skin || tissue || on.mouth), skull: field.shows.skull && on.bones, neck: field.shows.neck && on.bones }, table); pass.setBindGroup(1, G.face.group); pass.setBindGroup(2, table) }
+      if ((on.skin || tissue || on.mouth || on.bones) && field) { field.renderLayered(pass, { skin: field.shows.skin && (on.skin || tissue || on.mouth), skull: field.shows.skull && on.bones, neck: field.shows.neck && on.bones, ghost: on.ghost }, table); pass.setBindGroup(1, G.face.group); pass.setBindGroup(2, table) }
       if ((on.skin || on.mouth) && !field && person2.skinForm) { person2.skinForm.render(pass, table); pass.setBindGroup(1, G.face.group); pass.setBindGroup(2, table) }
       else if (on.skin || tissue || on.mouth) drawFace(pass, facePipe, field)
       if (on.eyes) { pass.setPipeline(eyePipe); pass.setVertexBuffer(0, eyeAt); pass.setIndexBuffer(eyeIndex, wide(ball.index.array)); pass.drawIndexed(ball.index.count, 2) }

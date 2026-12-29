@@ -16,27 +16,29 @@ fn corner(i:u32,id:u32)->vec3f{ // of the box of a piece, in the world
 /** The place at rest of a place of the ribs in the breath. */
 fn unbreathe(p:vec3f,b:f32)->vec3f{ if(b==0.){ return p; } let q=p-b*breathRibs(p); return p-b*breathRibs(q); }
 struct Hit{ hit:bool, t:f32, rest:vec3f, way:vec3f }
+var<private> openPlane:vec4f; // the cut of the layer (rest pose): the ray begins at it
 // from, ray: in the world. first: where the ray may start.
 fn march(id:u32,origin:vec3f,ray:vec3f,first:f32,fine:f32)->Hit{
  let m=pieces[id]; let B=bodies[m.who.x]; let R=mat3x3f(m.a.xyz,m.b.xyz,m.c.xyz); let k2=dot(m.a.xyz,m.a.xyz); let o=R*(origin-vec3f(m.a.w,m.b.w,m.c.w))/k2; let d=R*ray/k2;
  let grow=.013*m.air.x; let lo=B.lo.xyz-grow; let hi=B.lo.xyz+vec3f(B.size.xyz)*B.lo.w*8.; let bent=m.air.x>0.; let s=select(d,vec3f(1e-9),abs(d)<vec3f(1e-9)); let t0=(lo-o)/s; let t1=(hi+grow-o)/s; let a=min(t0,t1); let e=max(t0,t1);
- var t=max(max(a.x,max(a.y,a.z)),first)+1e-5; let end=min(e.x,min(e.y,e.z)); var hit=false; let cell=B.lo.w*8.;
+ var t=max(max(a.x,max(a.y,a.z)),first)+1e-5; var end=min(e.x,min(e.y,e.z)); var hit=false; let cell=B.lo.w*8.; var start=-1.;
+ if(any(openPlane.xyz!=vec3f(0.))){ let ax=openPlane.xyz*vec3f(1.,1.,select(1.,-1.,m.who.z==1u)); let g=dot(ax,o)-openPlane.w; let run=dot(ax,d); let x=select(1e9,-g/run,run*g<0.); if(g<=0.){ end=min(end,x); } else if(x>t){ t=x+1e-5; start=t; } }
  for(var n=0u;n<160u;n++){ if(t>end){break;} let p=unbreathe(o+d*t,m.air.x); if(bent&&(any(p<B.lo.xyz)||any(p>=hi))){ t+=.001; continue; } let c=vec3u(clamp(floor((p-B.lo.xyz)/cell),vec3f(0.),vec3f(B.size.xyz)-1.)); let k=brickId(B,c);
   if(k==1u){ hit=true; break; }
   if(k==0u){ let w=B.lo.xyz+(vec3f(c)+select(vec3f(0.),vec3f(1.),s>vec3f(0.)))*cell; if(bent){ let x=(w-p)/s; t+=max(.9*min(x.x,min(x.y,x.z)),.0008); continue; } let x=(w-o)/s; t=max(t,min(x.x,min(x.y,x.z)))+1e-5; continue; }
   let v=bricksAt(B,p); if(v<fine){ hit=true; break; } t+=max(v*select(.95,.85,bent),.0001); }
- let rest=unbreathe(o+d*t,m.air.x); return Hit(hit,t,rest,normalize(bricksWay(B,rest,1.3*B.lo.w)*R+ray*1e-9)); }
+ let rest=unbreathe(o+d*t,m.air.x); let flat=t==start; return Hit(hit,t,rest,normalize(select(bricksWay(B,rest,1.3*B.lo.w)*R,(openPlane.xyz*vec3f(1.,1.,select(1.,-1.,m.who.z==1u)))*R,flat)+ray*1e-9)); }
 `
 const pictureCode = /* wgsl */ `
 struct Box{ @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) @interpolate(flat) id:u32 }
 @vertex fn boxVertex(@builtin(vertex_index) i:u32,@builtin(instance_index) id:u32)->Box{ let w=corner(i,id)-F.eye.xyz; return Box(project(w),w,id); }
 @fragment fn boxFragment(i:Box)->Seen{
- let ray=normalize(i.p); let px=2.*dot(i.p,F.fw.xyz)*F.fw.w/F.params.y; let h=march(i.id,F.eye.xyz,ray,0.,max(.00005,.3*px)); // a bone that is thinner than a picture point stays in one piece
+ let ray=normalize(i.p); let px=2.*dot(i.p,F.fw.xyz)*F.fw.w/F.params.y; openPlane=openBy(select(${N.bones},${N.joints},pieces[i.id].who.y==1u)); let h=march(i.id,F.eye.xyz,ray,0.,max(.00005,.3*px)); // a bone that is thinner than a picture point stays in one piece
  let B=bodies[pieces[i.id].who.x]; let p=ray*h.t;
  // Bone is matt and slightly warm, cartilage is cooler and smoother. Hollows are darker (the distance a little outside the surface).
  let gristle=pieces[i.id].who.y==1u; let hollow=clamp(bricksAt(B,h.rest+normalize(bricksWay(B,h.rest,B.lo.w)+vec3f(1e-9))*.0028)/.0026,0.,1.);
  let tone=select(vec3f(.78,.72,.62)*(.95+.05*grain(h.rest*350.)),vec3f(.47,.54,.55),gristle)*(.55+.45*hollow);
- let c=give(standard(tone,h.way,-ray,select(.92,.85,gristle),p+F.eye.xyz,i.pos.xy),select(${N.bones},${N.joints},gristle),p,h.way,h.rest,i.pos.xy); let z=project(p-ray*.0002);
+ let c=give(standard(tone,h.way,-ray,select(.92,.85,gristle),p+F.eye.xyz,i.pos.xy),select(${N.bones},${N.joints},gristle),p,h.way,(h.rest-normalize(openPlane.xyz+vec3f(1e-9))*.0001*step(.5,length(openPlane.xyz)))*vec3f(1.,1.,select(1.,-1.,pieces[i.id].who.z==1u)),i.pos.xy); let z=project(p-ray*.0002);
  if(!h.hit){discard;} return seen(c,clamp(z.z/z.w,0.,1.),15u); }
 `
 const shadowCode = /* wgsl */ `

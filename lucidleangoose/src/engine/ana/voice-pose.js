@@ -59,3 +59,7 @@ export function voicePose(at = null, hz = 0) {
 /** A still sound for a check or a picture: the same rules with one sound held. */
 export const heldSound = (label, { hz = VOICED.has(label) ? MIDDLE : 0, shut = 'P T K B D G'.split(' ').includes(label), tip = TIP.has(label) ? 1 : 0.5, body = BODY.has(label) ? 1 : 0.4, velum = NOSE.has(label) ? 1 : 0, beside = null } = {}) => voicePose((s) => ({ t: s, label: beside && !SOUND[label] && Math.abs(s) > 0.02 ? beside : label, shut, tip, body, velum, lips: 1, strong: 1 }), hz)
 if (VOICE_IDS.some((id) => STILL.act[id] === undefined)) throw Error('A muscle has no activation')
+/** The pose goes to the next one in some hundredths of a second, so that nothing jumps when she begins or stops. dt: s. */
+export function followPose(last, next, dt) {
+  if (!last) return next; const k = 1 - Math.exp(-dt / 0.022), go = (a, b) => (typeof a === 'number' ? a + (b - a) * k : Array.isArray(a) ? a.map((v, i) => go(v, b[i])) : Object.fromEntries(Object.keys(b).map((q) => [q, go(a[q] ?? b[q], b[q])]))); return go(last, next)
+}

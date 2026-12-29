@@ -77,6 +77,8 @@ export async function createFaceMuscles({ device, light, asset, make, samples = 
   return {
     muscles, triangles: triangles.length / 3,
     get painted() { return !!painted },
+    /** How much the muscle that opens the jaw works, [left, right]: voice-muscles.js draws it with the tongue bone. */
+    get opens() { return [0, 1].map((side) => activationOf(face, 'openers', side, JAW)) },
     async paintWith({ wgsl, layout: table, targets }) {
       const [code, shade] = await Promise.all([module('Ana · face muscles', faceMuscleWGSL(light.wgsl, wgsl, muscles.length)), module('Ana · shadow of face muscles', faceMuscleShadowWGSL(light.shadowWgsl, muscles.length))]);
       [painted, dark] = await Promise.all([

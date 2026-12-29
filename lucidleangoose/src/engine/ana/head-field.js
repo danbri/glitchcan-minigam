@@ -9,6 +9,8 @@ const load = async (name) => {
   return readHeadSdf(await r.arrayBuffer())
 }
 // The solver has one joint between chest and head. Each neck bone, from above, takes this share of the head and the rest of the chest: a simple rule, not a measured one.
+// The general model bends too much here: C5 to C7 stood 2 to 3 cm in front of T1 and filled the place of larynx and windpipe. BACK: how far each bone of the neck goes back at rest, m (docs/voice-muscles-20261229.md).
+const BACK = [0, 0, 0.003, 0.007, 0.0125, 0.019, 0.024]
 const SHARE = [0.93, 0.8, 0.65, 0.5, 0.36, 0.22, 0.1], CHEST = 1, HEAD = 16, OWN = 110
 function neckRig(middle) {
   const out = new Float32Array(12 * (OWN + middle.length))
@@ -17,7 +19,7 @@ function neckRig(middle) {
     middle.forEach((c, i) => {
       const s = SHARE[i], a = M.subarray(12 * CHEST, 12 * CHEST + 12), b = M.subarray(12 * HEAD, 12 * HEAD + 12), m = Array.from(a, (v, k) => v + s * (b[k] - v)), size = Math.hypot(a[0], a[4], a[8]), axis = (k) => [m[k], m[4 + k], m[8 + k]]
       const unit = (v) => { const l = Math.hypot(...v); return v.map((x) => x / l) }, x = unit(axis(0)), y0 = axis(1), d = x.reduce((q, v, k) => q + v * y0[k], 0), y = unit(y0.map((v, k) => v - d * x[k])), z = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]
-      for (let q = 0; q < 3; q++) { const at = m[4 * q] * c[0] + m[4 * q + 1] * c[1] + m[4 * q + 2] * c[2] + m[4 * q + 3], R = [x[q] * size, y[q] * size, z[q] * size]; out.set([...R, at - R[0] * c[0] - R[1] * c[1] - R[2] * c[2]], 12 * (OWN + i) + 4 * q) }
+      for (let q = 0; q < 3; q++) { const at = m[4 * q] * (c[0] - BACK[i]) + m[4 * q + 1] * c[1] + m[4 * q + 2] * c[2] + m[4 * q + 3], R = [x[q] * size, y[q] * size, z[q] * size]; out.set([...R, at - R[0] * c[0] - R[1] * c[1] - R[2] * c[2]], 12 * (OWN + i) + 4 * q) }
     })
     return out
   }

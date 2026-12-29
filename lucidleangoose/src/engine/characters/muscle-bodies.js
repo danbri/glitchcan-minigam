@@ -15,7 +15,7 @@ import { projectionWGSL } from '../planet-light.js'
 import { grainWGSL, seenWGSL } from './skin-shell.js'
 
 /** The parts of this file: below the head. The muscles of the face are ana/face-muscles.js. */
-const LAYER_PARTS = PARTS.filter((p) => !FACE_MUSCLES.some(([, id]) => faceMusclePart(id) === p.id))
+const LAYER_PARTS = PARTS.filter((p) => p.parent === 'muscles' && !FACE_MUSCLES.some(([, id]) => faceMusclePart(id) === p.id))
 const common = (bricks, corners, band, row) => grainWGSL + /* wgsl */ `
 @group(2) @binding(0) var atlas:texture_3d<f32>;
 @group(2) @binding(1) var linear:sampler;

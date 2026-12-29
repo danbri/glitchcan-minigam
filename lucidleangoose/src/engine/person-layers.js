@@ -4,6 +4,7 @@
 
 
 import { FACE_MUSCLES, faceMusclePart } from './ana/face-muscle-list.js'
+import { VOICE_MUSCLES } from './ana/voice-muscle-list.js'
 
 /** From the inside to the outside. `n` is the layer number of a pixel; 0 is "no person here". Never use a number again. */
 const row = (n, id, label, group, more = {}) => Object.freeze({ n, id, label, group, ...more })
@@ -32,6 +33,7 @@ export const LAYERS = Object.freeze([
   row(19, 'arteries', 'Arteries', 'inside'),
   row(20, 'veins', 'Veins', 'inside'),
   row(21, 'nerves', 'Nerves', 'inside'),
+  row(84, 'voice', 'Muscles of the voice', 'flesh'),
   row(22, 'muscles', 'Muscles', 'flesh'),
   row(23, 'fat', 'Fat', 'flesh'),
   row(24, 'skin', 'Skin', 'surface'),
@@ -72,8 +74,9 @@ export const LAYER_PARTS = Object.freeze([
   part(56, 'muscleshin', 'Shin muscles', 'muscles'),
   part(57, 'musclefoot', 'Foot muscles', 'muscles'),
   ...FACE_MUSCLES.map(([n, id, label]) => part(n, faceMusclePart(id), label, 'muscles')), // 59 to 83: face and jaw, our own forms
+  ...VOICE_MUSCLES.map(([n, id, label]) => part(n, id, label, 'voice')), // 85 to 99: tongue, soft palate, larynx, our own forms
 ])
-export const LAYER_COUNT = 84
+export const LAYER_COUNT = 100
 /** Layers that the app had before, with their nodes in old addresses and saved looks: these are left out without an error. Row 40 stays free. 'form' was a plain suit in place of her body. */
 export const RETIRED = Object.freeze(['form'])
 /** The organs that ana-organs.bin has (scripts/layers/organs.py). */
@@ -91,7 +94,7 @@ const COVERS = ['shirt', 'trousers', 'shoes']
  */
 export const FIGURES = Object.freeze({
   // notes: what a person must know about a layer (text: while only the head has bones; whole: all of them); credit: an id of sources.js.
-  ana: { label: 'Ana', state: {}, off: ['coat', 'outer', ...ORGANS], notes: { fat: { whole: 'The trunk and limbs show estimated depth down to the first muscle or bone. Head and hands use simplified surfaces.' }, bones: { whole: 'A general anatomy model fitted to this figure, not its own bones.', text: 'Skull, jaw and neck. A general anatomy model fitted to this figure, not its own bones.', credit: 'bodyparts3d' }, ...Object.fromEntries(['muscles', 'sinew'].map((k) => [k, { whole: 'A general anatomy model fitted to this figure, not its own muscles. The broad muscle of the back is made by us. The muscles of face and jaw are simple forms made by us from anatomical texts; they move with the face physics. Shown when skin and clothes are away.', credit: 'bodyparts3d' }])), ...Object.fromEntries(ORGANS.map((k) => [k, { whole: 'Simple shapes made by us, sizes not checked.' }])) }, ops: ['show', 'grade', 'light', 'outline', 'cut', 'push', 'glow', 'blur', 'scatter', 'contact', 'wet', 'uneven', 'form', 'slice'] },
+  ana: { label: 'Ana', state: {}, off: ['coat', 'outer', ...ORGANS], notes: { fat: { whole: 'The trunk and limbs show estimated depth down to the first muscle or bone. Head and hands use simplified surfaces.' }, bones: { whole: 'A general anatomy model fitted to this figure, not its own bones.', text: 'Skull, jaw and neck. A general anatomy model fitted to this figure, not its own bones.', credit: 'bodyparts3d' }, ...Object.fromEntries(['muscles', 'sinew'].map((k) => [k, { whole: 'A general anatomy model fitted to this figure, not its own muscles. The broad muscle of the back is made by us. The muscles of face and jaw are simple forms made by us from anatomical texts; they move with the face physics. Shown when skin and clothes are away.', credit: 'bodyparts3d' }])), voice: { whole: 'Tongue, soft palate and larynx are simple forms made by us from anatomical texts, not from an atlas. Their movement is designed: the voice of Ana has no muscles, so simple rules move them with each sound and with the pitch. The vocal folds open and shut, but their vibration is not shown.' }, airway: { whole: 'Cartilages of the larynx and windpipe: simple forms made by us from anatomical texts, sizes not checked.' }, ...Object.fromEntries(ORGANS.map((k) => [k, { whole: 'Simple shapes made by us, sizes not checked.' }])) }, ops: ['show', 'grade', 'light', 'outline', 'cut', 'push', 'glow', 'blur', 'scatter', 'contact', 'wet', 'uneven', 'form', 'slice'] },
   // The character of the anatomy panel (characters/anatomy-xray.js): SDF fields with a solid, ghost or hidden skin.
   character: { label: 'Character of the anatomy panel', state: Object.fromEntries(['bones', 'joints', 'sinew', 'muscles', 'fat', 'skin'].map((k) => [k, 'live'])), off: ['bones', 'joints', 'sinew', 'muscles', 'fat'], ops: ['show'] },
 })
@@ -108,7 +111,7 @@ export const PART_OPS = Object.freeze({
   grade: { label: 'Colour', key: 'g', passes: 0, note: 'Colour of the layer only: brightness, colour strength, warm or cool, turn of the hue.', params: { bright: num(0.2, 3, 1, 'Brightness'), colour: num(0, 2, 1, 'Colour strength'), warm: num(-1, 1, 0, 'Warm (+) or cool (-)'), hue: num(-180, 180, 0, 'Hue, degrees', 1) } },
   light: { label: 'Light', key: 'l', passes: 0, note: 'More light on the layer only: from the viewer, and along its rim.', params: { front: num(0, 2, 0.4, 'From the viewer'), rim: num(0, 2, 0, 'Along the rim') } },
   outline: { label: 'Outline', key: 'o', passes: 0, note: 'A line where the layer ends, in the screen.', params: { width: num(0, 4, 1.5, 'Width, px', 10), tone: num(0, 1, 0.9, 'Dark (0) to light (1)') } },
-  cut: { label: 'Cut plane', key: 'x', passes: 0, note: 'Takes away one side of a plane in the rest shape of the body: height, front or side, in metres.', params: { axis: { type: 'enum', values: ['height', 'front', 'side'], default: 'height', label: 'Plane' }, at: num(-1, 2, 1.2, 'Place, m', 1000), keep: { type: 'enum', values: ['below', 'above'], default: 'below', label: 'Keep' } } },
+  cut: { label: 'Cut plane', key: 'x', passes: 0, note: 'Takes away one side of a plane in the rest shape of the body: height, front or side, in metres. That side can also stay partly clear.', params: { axis: { type: 'enum', values: ['height', 'front', 'side'], default: 'height', label: 'Plane' }, at: num(-1, 2, 1.2, 'Place, m', 1000), keep: { type: 'enum', values: ['below', 'above'], default: 'below', label: 'Keep' }, solid: num(0, 0.95, 0, 'Other side (0: away)') } },
   push: { label: 'Push outwards', key: 'p', passes: 0, note: 'Moves the surface along its normal, in mm.', params: { mm: num(-20, 60, 10, 'Distance, mm', 1) } },
   glow: { label: 'Glow', key: 'w', passes: 0.5, note: 'Light of the layer that goes over its edge. Needs a picture of its own.', params: { amount: num(0, 2, 0.6, 'Glow') } },
   scatter: { label: 'Light through', key: 's', passes: 0, only: ['skin'], note: 'Light that goes under the skin and comes out beside it, red farthest: 1 as at the start, 0 none.', params: { amount: num(0, 2, 0, 'Light through') } },
@@ -163,6 +166,7 @@ export function resolveFigure(figure, parts = {}, { tier = 'desktop', live = nul
     // A part goes with the thing that holds it, unless a person asked for it alone: the belt with the trousers; scalp hair has its own visibility; eyes, mouth and jewellery with skin and bones.
     const alone = (id) => parts[id]?.show?.clear > 0, gone = (...ids) => ids.every((id) => !(at(id).clear > 0))
     if (gone('trousers') && !alone('belt')) at('belt').clear = 0
+    if (gone('muscles') && !alone('voice')) at('voice').clear = 0
     if (gone('skin', 'bones')) for (const id of ON_BODY) if (!alone(id)) at(id).clear = 0
   }
   // The clothes stay on while there is nothing to show under them: live.body 'none': the file of her skin did not load.
@@ -210,9 +214,9 @@ export function packFigure(list, out = new Float32Array(ROW_FLOATS * LAYER_COUNT
   out[15] = list.find((l) => l.id === 'skin')?.ops.uneven?.amount ?? 1 // row 0 belongs to no layer: numbers of the whole picture
   for (const l of list) {
     const { grade: g, light, outline, cut, push, scatter, contact, wet } = l.ops, sign = cut?.keep === 'above' ? -1 : 1
-    const axis = cut ? { height: [0, 1, 0], front: [1, 0, 0], side: [0, 0, 1] }[cut.axis].map((v) => v * sign) : [0, 0, 0]
+    const axis = cut ? { height: [0, 1, 0], front: [1, 0, 0], side: [0, 0, 1] }[cut.axis].map((v) => v * sign * (1 + (cut.solid ?? 0))) : [0, 0, 0] // the length of the axis over 1: how solid the other side stays
     out.set([l.clear, g?.bright ?? 1, g?.colour ?? 1, g?.warm ?? 0, ((g?.hue ?? 0) * Math.PI) / 180, light?.front ?? 0, light?.rim ?? 0, (push?.mm ?? 0) / 1000,
-      ...axis, cut ? cut.at * sign : 0, outline?.width ?? 0, outline?.tone ?? 0, scatter?.amount ?? wet?.amount ?? 1, contact?.amount ?? 0], ROW_FLOATS * l.n)
+      ...axis, cut ? cut.at * sign * (1 + (cut.solid ?? 0)) : 0, outline?.width ?? 0, outline?.tone ?? 0, scatter?.amount ?? wet?.amount ?? 1, contact?.amount ?? 0], ROW_FLOATS * l.n)
   }
   for (const p of LAYER_PARTS) if (!list.some((l) => l.id === p.id)) { const from = ROW_FLOATS * layer(p.parent).n; out.copyWithin(ROW_FLOATS * p.n, from, from + ROW_FLOATS) }
   return out
@@ -223,7 +227,7 @@ const AXES = { h: 'height', f: 'front', s: 'side' }
 const int = (v, p) => String(Math.round(v * p.scale))
 export function opToShort(op, v) {
   const { key, params } = PART_OPS[op]
-  if (op === 'cut') return key + v.axis[0] + int(v.at, params.at) + (v.keep === 'above' ? 'a' : '')
+  if (op === 'cut') return key + v.axis[0] + int(v.at, params.at) + (v.keep === 'above' ? 'a' : '') + (v.solid ? '_' + int(v.solid, params.solid) : '')
   if (op === 'slice') return key + v.axis[0] + int(v.at, params.at)
   const all = Object.entries(params).map(([k, p]) => int(v[k], p)), base = Object.entries(params).map(([, p]) => int(p.default, p))
   while (all.length > 1 && all.at(-1) === base[all.length - 1]) all.pop()
@@ -234,9 +238,9 @@ export function opFromShort(text) {
   if (!op) throw Error('Unknown layer operation ' + text + '. Operations: ' + PART_OP_IDS.map((k) => PART_OPS[k].key + ' ' + k).join(', ') + '.')
   const { params } = PART_OPS[op]
   if (op === 'cut') {
-    const m = /^x([hfs])(-?\d+)(a?)$/.exec(text)
-    if (!m) throw Error('A cut is xh<mm>, xf<mm> or xs<mm>, with a at the end to keep the other side: not ' + text + '.')
-    return [op, { axis: AXES[m[1]], at: Number(m[2]) / params.at.scale, keep: m[3] ? 'above' : 'below' }]
+    const m = /^x([hfs])(-?\d+)(a?)(?:_(\d+))?$/.exec(text)
+    if (!m) throw Error('A cut is xh<mm>, xf<mm> or xs<mm>, with a at the end to keep the other side, and _<0 to 95> for a side that stays partly clear: not ' + text + '.')
+    return [op, { axis: AXES[m[1]], at: Number(m[2]) / params.at.scale, keep: m[3] ? 'above' : 'below', ...(m[4] ? { solid: Math.min(0.95, Number(m[4]) / params.solid.scale) } : {}) }]
   }
   if (op === 'slice') {
     const m = /^q([hfs])(\d+)$/.exec(text)
@@ -256,7 +260,7 @@ export function opFromShort(text) {
  */
 export function planOf(list, { bones = false, muscles = false } = {}) {
   const on = clearOf(list), at = (id) => list.find((l) => l.id === id), open = (id) => at(id).clear < 1 || !!at(id).ops.cut
-  const inside = bones && (on.bones > 0 || on.joints > 0 || (muscles && (on.sinew > 0 || ORGANS.some((k) => on[k] > 0) || LAYER_PARTS.some((p) => p.parent === 'muscles' && on[p.id] > 0)))) && (on.skin < 1 || !!at('skin').ops.cut)
+  const inside = bones && (on.bones > 0 || on.joints > 0 || (muscles && (on.sinew > 0 || ORGANS.some((k) => on[k] > 0) || on.voice > 0 || on.airway > 0 || LAYER_PARTS.some((p) => on[p.id] > 0)))) && (on.skin < 1 || !!at('skin').ops.cut)
   // Under a shoe the shader cuts the leg along one level; the last triangles alone would end in points.
   const need = { top: open('shirt'), legs: open('trousers'), feet: open('shoes') || open('trousers'), under: { top: on.shirt > 0, legs: on.trousers > 0 }, slice: at('skin').ops.slice ?? null }, gaps = need.top || need.legs || need.feet
   // The fat lies under the skin: it is drawn only where the skin is open.

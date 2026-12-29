@@ -62,9 +62,9 @@ fn changed(k:mat4x4f,c0:vec3f,n:vec3f,v:vec3f)->vec3f{
  if(k[1].x!=0.){ let a=vec3f(.57735); c=max(c*cos(k[1].x)+cross(a,c)*sin(k[1].x)+a*dot(a,c)*(1.-cos(k[1].x)),vec3f(0.)); }
  let nv=clamp(abs(dot(n,v)),0.,1.); return c*(1.+1.4*k[1].y*nv)+k[1].z*pow(1.-nv,3.)*(c*1.5+vec3f(.35)); }
 fn kept(k:mat4x4f,layer:u32,rest:vec3f,frag:vec2f)->u32{
- if(dot(k[2].xyz,rest)>k[2].w&&any(k[2].xyz!=vec3f(0.))){return 0u;} if(k[0].x>=1.){return 15u;} if(k[0].x<=0.){return 0u;}
+ var solid=k[0].x; if(dot(k[2].xyz,rest)>k[2].w&&any(k[2].xyz!=vec3f(0.))){ solid*=max(0.,length(k[2].xyz)-1.); if(solid<.001){return 0u;} } if(solid>=1.){return 15u;} if(solid<=0.){return 0u;}
  // Another pattern for each layer, so that layers that lie over each other mix; the same pattern for all parts of one layer.
- let t=fract(52.9829189*fract(dot(frag+f32(layer)*vec2f(17.13,5.71),vec2f(.06711056,.00583715)))); let many=u32(floor(k[0].x*4.+t)); let first=(u32(frag.x)+2u*u32(frag.y)+layer)&3u;
+ let t=fract(52.9829189*fract(dot(frag+f32(layer)*vec2f(17.13,5.71),vec2f(.06711056,.00583715)))); let many=u32(floor(solid*4.+t)); let first=(u32(frag.x)+2u*u32(frag.y)+layer)&3u;
  let run=(1u<<min(many,4u))-1u; return ((run<<first)|(run>>(4u-first)))&15u; }
 `
 /** group: the bind group of the table. */

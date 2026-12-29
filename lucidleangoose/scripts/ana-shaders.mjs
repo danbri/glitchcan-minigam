@@ -12,6 +12,7 @@ import { pack } from '../src/engine/ana/analytic-head-data.js'
 import { headWGSL, sortWGSL } from '../src/engine/ana/analytic-head-wgsl.js'
 import { thingsShadowWGSL, thingsWGSL } from '../src/engine/ana/things.js'
 import { faceMuscleShadowWGSL, faceMuscleWGSL } from '../src/engine/ana/face-muscles.js'
+import { voiceShadowWGSL, voiceWGSL } from '../src/engine/ana/voice-muscles.js'
 import { floorCode } from '../src/worlds/place-studio.js'
 import { ringWGSL } from '../src/engine/ana/ring.js'
 import { bodyWGSL, castLayersWGSL, castWGSL, faceWGSL } from '../src/engine/ana/skin.js'
@@ -26,6 +27,7 @@ Object.assign(codes, { compose: composeCode(encodeWGSL), 'stored forms, corners'
 Object.assign(codes, { 'skin of the feet': feetWGSL(lightWGSL, 2, 'skin', skinFinish(shape.tone)), 'skin of the live feet': feetWGSL(lightWGSL, 2, 'skin', skinFinish(shape.tone), true), 'fat of the feet': feetWGSL(lightWGSL, 2, 'fat'), fat: fatWGSL(lightWGSL), 'join of muscles and skin': joinWGSL(100, 100), ...Object.fromEntries(KINDS.flatMap((k) => [[k, suitWGSL(lightWGSL, 2, k, shape.tone)], [k + ', shadow', suitShadowWGSL(shadowWGSL, k)]])) })
 Object.assign(codes, { 'skin of the body, find': findWGSL(lightWGSL, 2, 'skin', shape.tone), 'skin of the body, once': onceWGSL(lightWGSL, 2, 'skin', shape.tone) })
 Object.assign(codes, { 'muscles of the face': faceMuscleWGSL(lightWGSL, layered(2)), 'muscles of the face, shadow': faceMuscleShadowWGSL(shadowWGSL) })
+Object.assign(codes, { 'muscles of the voice': voiceWGSL(lightWGSL, layered(2)), 'muscles of the voice, shadow': voiceShadowWGSL(shadowWGSL) })
 Object.assign(codes, { 'cells that turn over': mendWGSL(100, 100) })
 Object.assign(codes, { 'other clothes': codes['body, living skin'] + weaveWGSL, 'other clothes, layers': codes['body, layers'] + weaveWGSL })
 Object.assign(codes, { 'pattern pieces': pictureWGSL(0.9), 'pattern pieces, smaller': copyWGSL })
