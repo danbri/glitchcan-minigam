@@ -70,7 +70,7 @@ const pictureCode = (sinew, numbers, colours = []) => /* wgsl */ `
  let hollow=clamp((distanceAt(i.id,near)+4.*BAND*dot(far-near,slope(i.id,near)))/.0024,0.,1.);
  var tone=select(vec3f(.54,.235,.19),vec3f(.70,.67,.58),cord); ${colours.map(([end, c]) => `if(b<${end}u){tone=vec3f(${c});}`).join(' ')} tone*=(.94+.06*grain(rest*420.))*(.62+.38*hollow);
  // A weak light from the viewer, as over a drawing board, so that the side away from the window can be read.
- let c=give(standard(tone,h.way,-ray,.95,p+F.eye.xyz,i.pos.xy)+tone*${colours.length ? '0.' : '.2'}*max(dot(h.way,-ray),0.),layerOf,p,h.way,rest,i.pos.xy); let z=project(p); return seen(c,clamp(z.z/z.w,0.,1.),15u); }
+ let c=give(standard(tone,h.way,-ray,.95,p+F.eye.xyz,i.pos.xy)+tone*${colours.length ? '0.' : '.2'}*max(dot(h.way,-ray),0.),layerOf,p,h.way,rest,i.pos.xy); let z=project(p); let mine=!any(openBy(layerOf).xyz!=vec3f(0.))||(all(h.u>=vec3f(-.001))&&all(h.u<=vec3f(1.001))); return seen(c,clamp(z.z/z.w,0.,1.),select(0u,15u,mine)); } // beside a cut only the brick itself: the margin of its neighbour would show as a thin line
 `
 const shadowCode = /* wgsl */ `
 @vertex fn castVertex(@builtin(vertex_index) i:u32,@builtin(instance_index) id:u32)->Cell{ let v=cube(i,id); return Cell(shadowPoint(v.xyz),v.xyz,unitOf(u32(v.w)),id); }
