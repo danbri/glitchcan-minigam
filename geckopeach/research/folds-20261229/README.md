@@ -7,10 +7,10 @@ Marks: **[m]** measured here, **[r]** read (in a source or in an older record), 
 ## 1. Short result
 
 1. **The record is right.** The LF formula gives 1.6 % of the energy of the pulse of man 3, five stored curves give 96.5 % (the rest is the product of the two). The return phase is at its lower limit, 0.200. The LF pulse closes after the end of its period in 100 % of the voiced periods; for 92.9 % the engine finds no solution and uses a limit value (this is the "92 %" of the record). [m]
-2. **A new fault, and it is large: the page speaks at pitch 0.8, and there the first harmonic of the pulse falls away.** In vowels of 80 to 90 Hz the level of harmonic 1 minus harmonic 2 (H1-H2) is -11.6 dB in man 3. The real man has -6.1 dB at this pitch, and -1.2 dB at his usual pitch. The cause is one term of one formula: the size of the stored curves is a polynomial of the length of the period, and at pitch 0.8 this length is outside the recordings. [m]
+2. **A new fault, and it is large: the page speaks at pitch 0.8, and there the first harmonic of the pulse falls away.** In vowels of 80 to 90 Hz the level of harmonic 1 minus harmonic 2 (H1-H2) is -11.6 dB in man 3. The real man has -6.1 dB at this pitch, and -1.2 dB at his usual pitch. The cause is one term of one formula: the size of the stored curves is a polynomial of the length of the period, and at pitch 0.8 this length is at or over the edge of the recordings (90 % of the periods of bdl are between 100 and 163 Hz; man 3 speaks at 91 Hz in the median). When only this one number is changed, the fault goes away. [m] I did not check the pitch range of the other speakers in the mix. [nt]
 3. **Over 2.5 kHz man 3 has no closure of the folds.** The curves have 24 harmonics; at 88 Hz they stop at 2.1 kHz. At the moment of closure the regular sound at 2.5 to 4.5 kHz is 16.6 dB too weak, and the breath is flat over the period; in the man both are strongest at the closure and then fall by 14 to 19 dB (regular) and 7 dB (breath). [m]
 4. **The pulse is not constant.** From text, the change of the pulse from period to period is as large as in the man under 2.5 kHz. "A constant pulse" is not the fault of man 3. [m]
-5. **Trial** (same tube, times, pitch; no training): the faults 2 and 3 become much smaller, and the words do not get worse. See section 5. **Whether it sounds better: only the owner can say.**
+5. **Trial** (same tube, times, pitch; only the pulse, the breath and the hiss change; no training): the faults 2 and 3 become much smaller, and the words do not get worse. See section 5. **Whether it sounds better: only the owner can say.**
 
 ## 2. What the listener gets for one pulse
 
@@ -92,7 +92,7 @@ Low pitch in the net, inside the engine (no inverse filter), H1-H2:
 | CI net leg 21 today | +3.3 | -2.0 | -6.7 | **-6.8** | -4.4 |
 | CI net, curves of the natural period | -3.3 | -2.0 | -1.7 | -1.1 | -0.7 |
 
-[m] `results/pitch.txt`. The new CI net has the same fault, a little smaller. With the change the quality of the voice stays nearly the same when the reader moves the pitch down. For a pitch factor over 1 the period is inside the recordings, so there the change is not necessary: use min(1, pitch factor). [i]
+[m] `results/pitch.txt`. The new CI net has the same fault, a little smaller. With the change the quality of the voice stays nearly the same when the reader moves the pitch down. For a pitch factor over 1 the period is inside the recordings, so there I propose no change: use min(1, pitch factor). [i]
 
 ## 5. The repair and the first trial
 
@@ -125,16 +125,20 @@ CPU of the sound in Node on this busy machine: today 17 to 18 % of one core, rep
 | breath 4.5-7.5 kHz, the same, dB | +11.1 | -0.6 | -0.6 | +3.1 | +3.9 | +3.4 |
 | what two neighbour periods share, 2.5-4.5 kHz, dB (0 = nothing) | -3.6 | 0.0 | 0.0 | -0.5 | -1.3 | -0.6 |
 | shape change, middle, dB | -17.1 | -16.7 | -18.1 | -16.9 | -18.7 | -18.9 |
-@W
+| words wrong of 779: Whisper small.en / Parakeet | . | 4 / 1 | 3 / 1 | 0 / 0 | **2 / 0** | 6 / 3 |
+| UTMOS22 fault (0 = the best; texts f1 to f24, +-0.06) | . | 0.52 | 0.33 | 0.38 | **0.21** | 0.47 |
+
 [m] `results/text.json`, `results/text2.json`, `results/text3.json`, `results/lowpitch.txt`, `results/words-all.txt`. `hf` and `lead` of F were chosen on t1 to t4 and k1 to k4, which are 8 of these 38 texts.
 
-**What gets worse or stays wrong:** the change of the shape from pulse to pulse becomes about 1.6 dB smaller than in the man (N, F). The breath at the very closure is still 2.5 dB too weak and its top comes 0.1 of a period late. The regular burst at 2.5 to 4.5 kHz falls too fast: 7 dB too weak at 0.2 to 0.4 of the period (the damping of the tube there is too large, or the closure of the curves comes before the LF closure [i]). Breath at 1 to 2.5 kHz is 5 dB too strong at 0.2 to 0.4 of the period, in all forms.
+**What gets worse or stays wrong:** form L gets more words wrong and a worse `ear`. In N and F the change of the shape from pulse to pulse becomes about 1.6 dB smaller than in the man. The breath at the very closure is still 2.5 dB too weak and its top comes 0.1 of a period late. The regular burst at 2.5 to 4.5 kHz falls too fast: 7 dB too weak at 0.2 to 0.4 of the period (the damping of the tube there is too large, or the closure of the curves comes before the LF closure [i]). Breath at 1 to 2.5 kHz is 5 dB too strong at 0.2 to 0.4 of the period, in all forms.
 
 At the times of the man, four sentences not used for the choice of the values (`results/heldout.txt`), mean error over the period in the bands 1-2.5 / 2.5-4.5 / 4.5-7.5 kHz, dB: today regular 1.8 / 3.6 / 4.4, breath 1.7 / 3.9 / 3.4; changes 2 to 4: regular 1.9 / 2.1 / 1.4, breath 1.6 / 3.0 / 2.1; the engine fitted to each sentence: 1.2 / 2.4 / 2.5 and 0.8 / 1.8 / 2.5.
 
 Peaks 0.42 to 0.53, no value that is not finite, no larger clicks than today, closures identical in all forms. [m]
 
-@S
+**Machine judges** (`results/score2.txt`, `../controller-20261223/measure2/score2.py`; 24 texts f1 to f24, not used to choose a value): `ear` x 100 (lower = nearer to people) today 34, N 27, CB 31, **F 26**, L 42 (all +- 2 to 3). Nearly all of the gain is in UTMOS22, paired with today: N -0.18 +- 0.01 (better in 24 of 24); F -0.30 +- 0.03 (better in 24 of 24); CB -0.14 +- 0.02 (better in 22 of 24); L -0.05 +- 0.04 (better in 11 of 24). The two WavLM distances do not change. All forms get PASS, **today too, and the owner heard today's voice as a robot**. So these judges do not decide. [m]
+
+Two other values are at the edge of people in every form and do not come from the pulse: slow level changes at 15 to 80 Hz (z about +3) and too little spread of the phone lengths (z about -2.6). They can also be a part of "robot". [m, i]
 
 ### Clips
 
@@ -147,7 +151,7 @@ Listen first to today, N, F of k1:
 
 ## 6. How to put it into the engine and the training
 
-1. **Now, no training:** give `shapeWeights` (`src/net-voice.js`, call in `NetScore.next`) the period x min(1, pitch factor of the reader). This is one argument. The value 1 leaves the sound as it is. The network itself still gets the low pitch as input (level, tube, Rd); I did not change that. **The exact change is in `natural-period.patch`** (`geckospeach.js` of the page and `src/`; from the repository root: `git apply`). I put it in for a test and took it out again: the weights of the page change at pitch 0.8 and are the same as before at 1.0 and 1.2; in `src/` the same calculation agrees with `folds.mjs` to 3e-7. `tools/compact-check.mjs` then reports a fault at a pitch under 1, because it makes its `NetScore` without the new last argument: give it `Math.min(1, pitch)` there. No other check of the page was run. [m]
+1. **Now, no training:** give `shapeWeights` (`src/net-voice.js`, call in `NetScore.next`) the period x min(1, pitch factor of the reader). This is one argument. The value 1 leaves the sound as it is. The network itself still gets the low pitch as input (level, tube, Rd); I did not change that. **The exact change is in `natural-period.patch`** (`geckospeach.js` of the page and `src/`; from the repository root: `git apply`). I put it in for a test and took it out again: the weights of the page change at pitch 0.8 and are the same as before at 1.0 and 1.2; in `src/` the same calculation agrees with `folds.mjs` to 3e-7. `tools/compact-check.mjs` then reports a fault at a pitch under 1, because it makes its `NetScore` without the new last argument: give it `Math.min(1, pitch)` there. The changed line in `src/net-player.js` was not run, and no other check of the page was run. [m]
 2. **In the training copy** (`r3net/net3.py engine3`): `scripts/trainpulse.py` has the legal pulse in JAX. Against the browser class: error -48 dB, correlation 0.99999 (2 sentences). Values and gradients are finite for all Rd 0.3 to 2.7 and return times x 0.2 to 2; latest closure 0.968 of the period. Replace the old LF term by `foldpulse(...)`. Start from the values of the man (`START`): five constants for one voice.
 3. Then let the network give Rd (the output exists). Target from the recordings: NAQ / 0.11, only in periods with a good inverse filter. Limits 0.4 to 2.4.
 4. Loss: energy of the regular and irregular part in 5 bands and 10 parts of the period (`cellloss` in net3.py). [r] Without this loss the training has no reason to use the closure: this is probably how the LF part went to 2 %. [i]
@@ -164,7 +168,7 @@ Listen first to today, N, F of k1:
 - `hf`, `lead`, `breath`, `high`, `air` were chosen by hand on 4 sentences at the times of the man, `hf` and `lead` of F on 8 sentences at the pitch of the page.
 - The sound of the CI net with the changes, and other pitch factors than 0.8 in the full form F: not rendered, only the pulse was measured.
 - The man for 80 to 100 Hz: few periods, mostly at the ends of sentences.
-- Words wrong are so few (0 to 5 of 779) that the differences between the forms are not significant.
+- Words wrong are so few (0 to 6 of 779) that the differences between the forms are not significant.
 
 ## 8. Files
 
