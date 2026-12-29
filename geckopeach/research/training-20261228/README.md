@@ -82,7 +82,19 @@ The same NaN in the header of the network file breaks `JSON.parse`, so these thr
 ## 5. Choice, and the safety test on fresh texts
 By the rule of section 1: sound = **period-0, leg 21** (`net/sound-period-0-leg21.bin`, 339 kB, as large as today); rhythm = **g144-1, leg 6** (`net/rhythm-g144-1-leg6.json`, 780 kB; the file of today has 224 kB); woman = **g96heart, leg 3** (`net/rhythm-g96heart-1-leg3.json`, 418 kB).
 
-SAFETY
+**Safety test (M).** Wrong words in points of % against today (± one error of the difference). Whisper small.en / Parakeet. Today has 0.9 / 1.3 % on the 24 fresh sentences, 0.7 / 0.7 % on all 78 texts (24 fresh, 40 of the w list, t1 to t8, k1 to k6).
+
+| | 24 fresh: small.en | 24 fresh: Parakeet | all 78: small.en | all 78: Parakeet |
+|---|---|---|---|---|
+| sound | -0.4 ±0.4 | -0.9 ±0.6 | -0.1 ±0.1 | -0.3 ±0.2 |
+| rhythm | **+1.8 ±1.0** | +0.4 ±1.0 | **+1.8 ±0.6** | +0.6 ±0.5 |
+| both | -0.4 ±0.4 | 0.0 ±1.1 | +0.8 ±0.6 | +0.3 ±0.5 |
+| both-top | -0.4 ±0.4 | -0.9 ±0.6 | +1.0 ±0.6 | 0.0 ±0.4 |
+| woman-rhythm against woman-today | +0.9 ±0.6 | +0.9 ±0.6 | +0.7 ±0.3 | +0.3 ±0.3 |
+
+No click and no value that is not finite in 8 x 79 files (a made-up click was found in 20 of 20 files). The rule needs more than 1 point with BOTH recognisers, so both files stay. **But the rhythm passes only just: small.en hears it clearly worse (18 wrong words in place of 5).**
+The errors are nearly all short words and one consonant: "the" heard as "a", "left" as "lift", "car" as "part". Measured reason that fits: at the rate of the page (1.3) the middle length of AH, DH and IH falls from 31 to 25 ms (woman, rate 1.0: 40 to 30 ms);
+17 % of all sounds are under 30 ms (today 14 %). All wrong sentences: `words-wrong.json`; sums: `words.json`.
 
 ## 6. Together in the browser (M)
 The compact engine of the homepage does not know the new rhythm network (it reads the whole sentence in both directions). `scripts/compact-engine.patch` adds it to `geckospeach.js` (30 lines) and `tools/make-compact-data.mjs`; the homepage itself is not changed.
@@ -101,3 +113,11 @@ What the numbers say (M, 78 texts):
 ## 8. Limits
 Nobody listened. The recognisers do not measure quality. The error of the damage measures is not paired. The arms were compared on scores that I had seen. The full-precision weights (needed to go on with a training) exist only as GitHub artifacts,
 `state-sound-*` and `state-rhythm-*`, until 14 to 18 January 2027. This machine cannot fetch them (its proxy blocks the host).
+
+## 9. What to do with this kind of training (my inference, for the coordinator)
+1. Do not start more hours of the same training. The loss was flat after about 44 hours of 80, and no arm has fewer wrong words.
+2. The ear first: a blind test of today, `both`, `both-top`, `rhythm`, with the names hidden. The rhythm is the larger change. The sound alone is small, and its loss over 7.5 kHz is probably a step back.
+3. Before the rhythm goes to the page: a lower limit for the length of weak vowels at rate 1.3, or a rate of about 1.2; then the two recognisers again. Teach it from people too, not from Kokoro only.
+4. If the sound training goes on: (a) both repairs of section 4 and the count of NaN; (b) keep the filters over 7 kHz fixed, or use recordings with 44,100 samples per second; (c) the return phase of the pulse must have room (`Te` under 1) so that the model of the folds makes the sound again, and the learned curves get a cost;
+   (d) judges only with rate 1e-3 (or 3e-4 with 32 channels) and the gate; (e) a new start of the learning rate.
+5. Copy the `state-*` artifacts to a branch or a release by a workflow before 14 January 2027 if any training shall go on.
