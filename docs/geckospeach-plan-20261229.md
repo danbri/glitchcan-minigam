@@ -15,10 +15,10 @@ Marks: [M] measured, [R] read in the code, [I] our inference. "Checked" = read a
 | fact | mark |
 |---|---|
 | You gave man 3 a 2 of 10 ("Robot, Robot"), Kokoro 10, real readers 9 to 10. [Record](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/real/README.md) | your ear |
-| Man 3 has only 0.5 to 0.9 % wrong words in the newest test. Clear words are not the problem. [Record](https://github.com/danbri/glitchcan-minigam/blob/wip/geckospeach-glassvoice/geckopeach/research/glassvoice-20261229/README.md) | M, checked |
+| Man 3 has only 0.5 to 0.9 % wrong words in the newest test. Clear words are not the problem. [Record](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/glassvoice-20261229/README.md) | M, checked |
 | The sound training used about 546 runner hours. The distance in sound colour to one real man went from 3.49 to 3.24 dB. [Results](https://github.com/danbri/glitchcan-minigam/tree/ml/geckospeach-results) | M, checked |
 | If a program sets all controls of our engine to copy one recording, the distance is 0.50 dB (8 other sentences of the same man). [Table](https://github.com/danbri/glitchcan-minigam/blob/wip/geckospeach-plan-sound/geckopeach/research/natural-20261222/plansound/damage.txt) | M, checked |
-| The new rhythm is 55 to 58 % nearer to Kokoro, but farther from our two human readers. One recogniser hears more wrong words (18 in place of 5 of 730). [Record](https://github.com/danbri/glitchcan-minigam/blob/wip/geckospeach-harvest/geckopeach/research/training-20261228/README.md) | M, checked |
+| The new rhythm is 55 to 58 % nearer to Kokoro, but farther from our two human readers. One recogniser hears more wrong words (18 in place of 5 of 730). [Record](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/training-20261228/README.md) | M, checked |
 
 So the engine can come much nearer to a real sound than our network makes it go. The training closed about 8 % of that gap.
 
@@ -80,7 +80,7 @@ The measure is the distance in sound colour to the real man (`bdl_level_dB`; con
 
 ## 7. What you must decide
 
-1. **Is Glassvoice nearer to a person than our voice?** Please do the test and send the code: https://danbri.github.io/glitchcan-minigam/geckopeach/glass.html (this page is not online yet; it comes with the next merge). Do not open the comparison pages first: they show the names.
+1. **Is Glassvoice nearer to a person than our voice?** Please do the test and send the code: https://danbri.github.io/glitchcan-minigam/geckopeach/glass.html. Do not open the comparison pages first: they show the names.
 2. **Can we use about 23 free runner hours for step 1, and not continue the old sound training?** We recommend yes. It does not wait for question 1.
 
 ## 8. What can make this advice wrong
