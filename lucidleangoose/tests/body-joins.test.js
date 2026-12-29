@@ -35,7 +35,8 @@ test('near the line the corners of the cage go with the head mesh alone', () => 
 test('both sides of the actual face meet the shared field without a cutoff at the neck', async () => {
   const { restingFace } = await import('../scripts/hair-model.mjs')
   const face = restingFace()
-  const keep = i => face.common.a.part[i] === 0
+  const source = i => i < face.n ? i : face.common.a.dup[i-face.n]
+  const keep = i => face.common.a.part[source(i)] === 0
   const near = p => {
     const d = readBricks(B, p)
     if (Math.abs(d) > .0135) return null
@@ -49,7 +50,21 @@ test('both sides of the actual face meet the shared field without a cutoff at th
     const len = Math.hypot(...n)
     return len > 0 ? { d, n: n.map(x => x / len) } : null
   }
-  const fit = joinNeck(face.pos, face.n, near, keep)
+  const fit = joinNeck(face.pos, face.all, near, keep)
+  // The texture seam duplicates both lateral outlines. If a duplicate
+  // stays behind, its triangle sticks out even when the source fits.
+  let duplicates = 0
+  for (let i = face.n; i < face.all; i++) {
+    const original = fit.at.indexOf(source(i))
+    if (original < 0) continue
+    const copy = fit.at.indexOf(i)
+    assert.ok(copy >= 0)
+    for (const v of [fit.move, fit.way]) {
+      assert.deepEqual(v.slice(3*original, 3*original+3), v.slice(3*copy, 3*copy+3))
+    }
+    duplicates++
+  }
+  assert.ok(duplicates >= 40)
   const band = [0, 0], far = [0, 0]
   for (let i = 0; i < face.n; i++) {
     if (!keep(i)) continue
