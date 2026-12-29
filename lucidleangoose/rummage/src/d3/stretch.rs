@@ -9,7 +9,9 @@ use super::{
 use crate::sim::Rng;
 use std::f64::consts::TAU;
 
+pub mod circuit;
 pub mod cues;
+use circuit::{Circuit, DANCE, LEFT, RIGHT, WALK};
 pub type Policy = [f64; 13];
 // Shoulder drive (forward, lateral), gain, damping, elbow tone, turn,
 // chair depth and hip effort, trunk lean, balance feedback, hand tone and resting shoulder flexion offset.
@@ -68,11 +70,16 @@ pub struct Grade {
     pub ticks: usize,
     pub passed: bool,
     pub pace_error: usize,
+    pub recovery: Option<usize>,
+    pub support: [f64; 2],
+    pub cycles: [usize; 2],
+    pub progress: f64,
     /// Ticks from second physical pulse, including sensor delay.
     pub response_ticks: Option<usize>,
     pub reach_ticks: Option<usize>,
 }
 pub struct Lesson {
+    pub circuit: Option<Circuit>,
     pub p: Policy,
     pub coach: Option<cues::Coach>,
     pub kind: usize,
@@ -103,6 +110,7 @@ impl Lesson {
         let level = if adaptive { 0 } else { level.min(4) };
         let gust = Gust::draw(&mut rng, level);
         Self {
+            circuit: None,
             p: START,
             coach: None,
             kind: kind % 3,
@@ -128,6 +136,26 @@ impl Lesson {
         }
     }
 
+    pub fn circuit(
+        &mut self,
+        s: &Sim,
+        walk: super::walk::Policy,
+        first: usize,
+    ) -> &mut circuit::Extra {
+        self.kind = first;
+        self.flow = true;
+        self.circuit = Some(Circuit::new(s, walk));
+        self.challenge();
+        &mut self.circuit.as_mut().unwrap().extra
+    }
+    fn challenge(&mut self) {
+        // Short shoves with unknown timing and direction during either weight
+        // transfer. Ordinary lessons retain their mixture of gusts and pushes.
+        if matches!(self.kind, RIGHT | LEFT) {
+            self.gust.width = 24;
+            self.gust.start = self.rng.range(100., 420.) as usize;
+        }
+    }
     pub fn paced(&mut self, seed: u32, cut: u32) -> &mut cues::Coach {
         self.phase = 4;
         self.coach.insert(cues::Coach::new(seed, cut))
@@ -140,9 +168,9 @@ impl Lesson {
             let c = self.coach.as_mut().unwrap();
             // Grading only. No pulse timestamp is available to the muscle drive.
             if self.elapsed == c.second_pulse() {
-                let axis = if self.kind == 0 { 2 } else { 0 };
                 for (i, upper) in [UPPER, LUPPER].into_iter().enumerate() {
-                    let sign = if i == 1 && self.kind == 0 { -1. } else { 1. };
+                    let axis = if circuit::lateral(self.kind, i) { 2 } else { 0 };
+                    let sign = if i == 1 && axis == 2 { -1. } else { 1. };
                     self.cue_origin[i] =
                         sign * (s.kin.p[HANDS[i].palm][axis] - s.kin.p[upper][axis]);
                 }
@@ -159,25 +187,35 @@ impl Lesson {
         };
         // Feed the requested angular speed into the same shoulder muscle
         // allocator. Leave the hold, return and missed-cue fallback alone.
-        let lead = if self.phase == 0 {
+        let lead = if self.phase == 0 && self.kind < DANCE {
             let x = self.elapsed as f64 / rise as f64;
             let rate = 6. * x * (1. - x) / (rise as f64 * DT);
             self.coach
                 .as_ref()
                 .filter(|c| c.ready())
                 .and_then(|c| c.response)
+                .map(|gain| {
+                    gain * rate + self.circuit.as_ref().map_or(0., |c| c.onset(self.elapsed))
+                })
                 .unwrap_or_default()
-                * rate
         } else {
             0.
         };
         let p = self.p;
-        let chair = if self.kind == 2 { u } else { 0. };
+        let goal = self
+            .circuit
+            .as_mut()
+            .map(|c| c.goal(s, self.kind, self.grade.ticks, rise, u));
+        let chair = if self.kind == 2 {
+            u
+        } else {
+            goal.as_ref().map_or(0., |g| g.bend)
+        };
         let mut t = super::dance::upright(s, HANG);
         // Replace the arm part of the default hanging reflex with bilateral feedback.
         let hang = (0.6 * libm::atan2(s.kin.r[CHEST][0][1], s.kin.r[CHEST][1][1])).clamp(0., 0.9);
         for (arm, leg, sign) in [(ARM, RLEG, 1.), (LARM, LLEG, -1.)] {
-            let raised = if self.kind == 0 {
+            let raised = if circuit::lateral(self.kind, (arm == LARM) as usize) {
                 [0., p[1], p[5], p[4]]
             } else {
                 [p[0], 0.1, p[5], p[4]]
@@ -187,6 +225,11 @@ impl Lesson {
                 let target = HANG[i]
                     + u * (raised[i] - HANG[i])
                     + if i == 0 { p[12] * (1. - u) } else { 0. };
+                let target = if self.kind >= DANCE {
+                    goal.as_ref().unwrap().arms[(arm == LARM) as usize][i]
+                } else {
+                    target
+                };
                 let compensate = if arm == LARM {
                     8. * (s.q[j] - [hang, 0.05, 0., 0.25][i])
                 } else {
@@ -198,18 +241,37 @@ impl Lesson {
                     t[j] += lead * (raised[i] - HANG[i]);
                 }
             }
+            if self.kind == circuit::BOX {
+                t[arm + 3] += goal.as_ref().unwrap().fist
+                    * 18.
+                    * (goal.as_ref().unwrap().arms[(arm == LARM) as usize][3] - s.q[arm + 3]);
+            }
+            if self.kind == WALK {
+                continue;
+            }
             t[leg] += chair * p[7] - p[9] * s.kin.vcom[0];
             t[leg + 1] -= sign * p[10] * s.kin.vcom[2];
         }
         t[SPINE] += p[8] * chair;
-        let wish = s.wish[1];
+        let wish = s.wish;
+        if let Some(g) = &goal {
+            s.wish[0] = g.shift;
+        }
         s.wish[1] = p[6] * chair;
         s.tendon.loose = [true; 2];
+        let mut hand_goal = EASY;
+        if self.kind == circuit::BOX {
+            let fist = super::play::fist(false);
+            for n in 3..hand_goal.len() {
+                hand_goal[n] += goal.as_ref().unwrap().fist * (fist[n] - EASY[n]);
+            }
+        }
         for hand in HANDS {
             for (n, j) in hand.all().into_iter().enumerate() {
                 let (k, d) = super::bench::gain(n);
-                s.tendon.want[j] =
-                    p[11] * s.model.soft * (k * (EASY[n].to_radians() - s.q[j]) - d * s.qd[j + 6]);
+                s.tendon.want[j] = p[11]
+                    * s.model.soft
+                    * (k * (hand_goal[n].to_radians() - s.q[j]) - d * s.qd[j + 6]);
             }
         }
         let impulse = if self.phase == 4 {
@@ -228,7 +290,7 @@ impl Lesson {
         }
         s.tendon.want.fill(0.);
         s.tendon.loose = [false; 2];
-        s.wish[1] = wish;
+        s.wish = wish;
         self.since_cue += 1;
         if self.phase == 4 {
             self.elapsed += 1;
@@ -269,7 +331,7 @@ impl Lesson {
         {
             let hand = HANDS[i];
             let [x, y, z] = sub(k.p[hand.palm], k.p[upper]);
-            let (reach, cross) = if self.kind == 0 {
+            let (reach, cross) = if circuit::lateral(self.kind, i) {
                 (z * sign, x)
             } else {
                 (x, z * sign)
@@ -295,6 +357,12 @@ impl Lesson {
             for (n, j) in hand.all().into_iter().enumerate().skip(3) {
                 curl += (s.q[j] - EASY[n].to_radians()).powi(2);
             }
+            if self.kind >= DANCE {
+                cost += 2. * (wrist - 0.24).max(0.).powi(2) + 0.02 * speed * speed;
+                g.wrist = g.wrist.max(wrist);
+                g.drift = g.drift.max(drift);
+                continue;
+            }
             cost += 14. * err
                 + 60. * drift * drift
                 + 1.4 * knee * knee
@@ -314,7 +382,22 @@ impl Lesson {
             g.wrist = g.wrist.max(wrist);
             g.drift = g.drift.max(drift);
         }
-        if self.coach.is_some() && self.phase <= 1 {
+        if let Some(c) = &mut self.circuit {
+            let valid = c.grade(
+                s,
+                self.kind,
+                self.phase,
+                g,
+                self.gust.start + self.gust.width,
+                self.level > 0,
+            );
+            if self.kind >= DANCE {
+                good = valid;
+            } else {
+                good &= valid;
+            }
+        }
+        if self.coach.is_some() && self.phase <= 1 && self.kind < DANCE {
             if travel >= 0.05 {
                 g.response_ticks.get_or_insert(self.since_cue);
             }
@@ -323,7 +406,9 @@ impl Lesson {
             }
         }
         g.depth = g.depth.max(depth);
-        g.extent = g.extent.max(extent);
+        if self.kind < DANCE {
+            g.extent = g.extent.max(extent);
+        }
         g.cost += cost + 0.015 * s.act.iter().map(|v| v * v).sum::<f64>();
         self.streak = if good { self.streak + 1 } else { 0 };
         self.elapsed += 1;
@@ -331,7 +416,7 @@ impl Lesson {
             0 | 2 => self.elapsed >= rise,
             1 => {
                 g.held = g.held.max(self.streak);
-                if self.sensed {
+                if self.sensed && self.kind < DANCE {
                     self.streak >= STEADY || self.elapsed >= 2 * HOLD
                 } else {
                     self.elapsed >= HOLD
@@ -352,6 +437,23 @@ impl Lesson {
                     && g.settled >= 60
                     && g.drift < 0.05
                     && g.wrist < 0.57;
+                if matches!(self.kind, RIGHT | LEFT) && self.level > 0 {
+                    g.passed &= g.recovery.is_some_and(|n| n <= 288);
+                }
+                if self.kind >= DANCE {
+                    let movement = match self.kind {
+                        WALK => g.progress >= 0.10 && g.cycles.iter().all(|&n| n > 0),
+                        DANCE => {
+                            g.cycles.iter().all(|&n| n >= 2) && g.support.iter().all(|&v| v >= 0.57)
+                        }
+                        _ => g.cycles.iter().all(|&n| n >= 2),
+                    };
+                    g.passed = movement
+                        && g.wrist < 0.57
+                        && g.settled >= 60
+                        && g.pace_error <= 12
+                        && (self.kind == WALK || g.drift < 0.05);
+                }
                 self.successes += g.passed as usize;
                 self.reps += 1;
                 self.last = std::mem::take(g);
@@ -361,7 +463,13 @@ impl Lesson {
                     self.phase = 4;
                 }
                 if self.flow {
-                    self.kind = (self.kind + 1) % 3;
+                    self.kind = (self.kind + 1) % if self.circuit.is_some() { 8 } else { 3 };
+                    if let Some(c) = &mut self.circuit {
+                        if self.kind == 0 {
+                            self.home = [s.kin.p[RFOOT], s.kin.p[LFOOT]];
+                        }
+                        c.begin(s);
+                    }
                 }
                 // A block is three repetitions, or one complete flow.
                 self.block_ok &= self.last.passed;
@@ -374,6 +482,7 @@ impl Lesson {
                     self.block_ok = true;
                 }
                 self.gust = Gust::draw(&mut self.rng, self.level);
+                self.challenge();
             }
         }
     }

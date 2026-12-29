@@ -24,6 +24,13 @@ impl Walker {
         }
     }
     pub fn tick(&mut self, s: &mut Sim, go: bool) {
+        self.request(s, go);
+        let tone = upright(s, HANG);
+        s.step(&[0.; NM], &tone);
+    }
+    // The shared motor controller can request a step alongside upper-body
+    // actions. Only its caller advances the simulation.
+    pub fn request(&mut self, s: &mut Sim, go: bool) {
         let p = self.policy;
         if let Some(st) = &mut s.stepper {
             st.free = go;
@@ -62,7 +69,5 @@ impl Walker {
                 }
             }
         }
-        let tone = upright(s, HANG);
-        s.step(&[0.; NM], &tone);
     }
 }
