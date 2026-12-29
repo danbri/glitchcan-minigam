@@ -11,7 +11,7 @@ const processors = {}
 let port = null
 globalThis.AudioWorkletProcessor = class { constructor() { this.port = port } }
 globalThis.registerProcessor = (name, Class) => (processors[name] = Class)
-const tag = '?v=20261229people1'
+const tag = '?v=20261229woman1'
 export const VOICES = {
   new: { data: 'new-voice', thread: 'geckospeach-long', rate: 1, pitch: 1 },
   today: { data: 'man3', thread: 'geckospeach', rate: 1.3, pitch: 0.8 },
@@ -26,6 +26,7 @@ export async function renderer(voice = 'new', fs = 48000) {
   const bytes = await read(V.data + '.bin')
   const all = [await text(V.data + '.json'), bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length), await text('words.txt')]
   const speaker = voice === 'new' ? new NewSpeaker(...all) : new Speaker(...all)
+  if (voice === 'new') speaker.addRhythm('woman', await text('new-voice-woman.json'), (await read('new-voice-woman.bin')).slice().buffer)
   const tracksOf = (score) => voice === 'new' ? NewVoice.prototype.tracksOf.call({ speaker, ctx: { sampleRate: fs } }, score) : new Tracks(speaker, score, fs)
   const say = (text, { rate = V.rate, pitch = V.pitch, folds, person, piece = 10, first = 14 } = {}) => {
     globalThis.sampleRate = fs

@@ -115,7 +115,7 @@ let code = null
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const chosen = (name) => document.querySelector(`[name=${name}]:checked`).value
-const load = () => (code ||= import('../../new-voice.js?v=20261229people1').then(({ NewVoice }) => {
+const load = () => (code ||= import('../../new-voice.js?v=20261229woman1').then(({ NewVoice }) => {
   NewVoice.preload().then(() => (loaded = true), () => {}) // a fault is told at the press
   return NewVoice
 }).catch((e) => {

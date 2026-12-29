@@ -16,11 +16,11 @@
 // research/live3-20261229/scripts/. Data: tools/make-new-voice-data.py.
 import {
   Geckospeach, Speaker, Tracks, Timer, Sentence, MouthNetwork, VOWELS, VOICED,
-  answer, clip, inFours, layer, pauseInputsOf, planned, randomFrom, readText, sum,
-} from './geckospeach.js?v=20261229people1'
+  answer, clip, inFours, layer, pauseInputsOf, planned, randomFrom, readText, sum, withMatrices,
+} from './geckospeach.js?v=20261229woman1'
 
 const STEP = 0.01 // s
-const version = '?v=20261229people1' // a new one after each change of this file, of its data or of geckospeach.js
+const version = '?v=20261229woman1' // a new one after each change of this file, of its data or of geckospeach.js
 const CORE = new URL('new-voice-core.js' + version, import.meta.url)
 const files = {}
 
@@ -37,6 +37,7 @@ export class NewVoice extends Geckospeach {
       files[key] = Promise.all([get('new-voice.json', 'text'), get('new-voice.bin', 'arrayBuffer'), get('words.txt', 'text')])
         .then((all) => {
           const speaker = new NewSpeaker(...all)
+          speaker.fetch = get
           setTimeout(() => new LongTracks(speaker, speaker.score('Hello there.'), 48000).next(30)) // so the first press is as fast as the next ones
           return speaker
         })
@@ -44,15 +45,26 @@ export class NewVoice extends Geckospeach {
     }
     return files[key]
   }
+  // The own times and melody of a person, if the person has them: one more small file (0.25 MB). score() needs them.
+  static async learn(person, base) {
+    return (await NewVoice.preload(base)).learn(person)
+  }
   // Makes the start of this text before the press, if there is time: then the sound comes 0.1 s sooner, on a slow page more.
   static async prepare(text, { rate = 1, pitch = 1, folds = 'none', person, base } = {}) {
-    (await NewVoice.preload(base)).prepare(text, rate, pitch, folds, person)
+    const speaker = await NewVoice.preload(base)
+    if (!speaker.knows(person)) await speaker.learn(person)
+    speaker.prepare(text, rate, pitch, folds, person)
   }
   // Rate 1 and pitch 1 are those of the person. folds: see FOLDS. person: see PEOPLE.
   static async create({ context, rate = 1, pitch = 1, folds = 'none', person = 'present', base, destination = context.destination }) {
     const [speaker] = await Promise.all([NewVoice.preload(base), context.audioWorklet.addModule(CORE)])
+    await speaker.learn(person)
     const voice = new NewVoice(speaker, context, destination, rate, pitch, 0, { thread: 'geckospeach-long', gain: LOUDNESS })
     return Object.assign(voice, { folds, person, first: START })
+  }
+  // For another person than in create(), first: await voice.learn(person).
+  learn(person) {
+    return this.speaker.learn(person)
   }
   score(text, { rate = this.rate, pitch = this.pitch, folds = this.folds, person = this.person } = {}) {
     return this.speaker.score(text, rate, pitch, folds, person)
@@ -119,11 +131,18 @@ const SEEN = ['lipAp', 'lipLen', 'tipDeg', 'bodyDeg', 'velum']
 //   the folds. reach: how far the tongue moves from its rest. pitch: of the folds. soft: how softly the folds close, dB less
 //   at 3 kHz; soft folds also let more breath through. (gain, dB, only makes all persons equally loud.)
 // The networks do not know of it: they say the words as always. Why these numbers: research/identity-20261229/README.md
+//   rhythm: a person with own times and an own melody; data/new-voice-<rhythm>.json and .bin. The pitch in this file is moved
+//   to the middle pitch of the voice that the networks know, and `pitch` puts the folds back: research/woman-20261229/README.md
 export const PEOPLE = {
   present: {},
   lower: { length: 1.167, throat: 1.2, larynx: 0.85, reach: 1.1, pitch: 0.85, soft: 0, gain: 2.4 },
   higher: { length: 0.854, throat: 1.15, larynx: 0.88, reach: 1.15, pitch: 1.17, soft: -3, gain: -0.3 },
-  woman: { length: 0.8125, throat: 0.906, larynx: 1.3, reach: 0.85, pitch: 1.7, soft: 3, gain: -7.5 },
+  woman: { rhythm: 'woman', length: 0.8125, throat: 0.906, larynx: 1.3, reach: 0.85, pitch: 1.78, soft: 3, gain: -7.5 },
+}
+const personOf = (person) => {
+  const who = typeof person === 'string' ? PEOPLE[person] : person
+  if (!who) throw new Error('person: ' + Object.keys(PEOPLE).join(', '))
+  return who
 }
 
 // ==== The text, sentence by sentence ====
@@ -132,7 +151,26 @@ export const PEOPLE = {
 export class NewSpeaker extends Speaker {
   constructor(...all) {
     super(...all)
-    this.timer = new SentenceTimer(this.timing)
+    this.timers = { own: new SentenceTimer(this.timing) }
+    this.lessons = {}
+  }
+  knows(person) {
+    return !!this.timers[personOf(person).rhythm || 'own']
+  }
+  // Loads the times and the melody of a person, one time.
+  learn(person) {
+    const { rhythm = 'own' } = personOf(person)
+    if (this.timers[rhythm]) return Promise.resolve()
+    const name = 'new-voice-' + rhythm
+    this.lessons[rhythm] ||= Promise.all([this.fetch(name + '.json', 'text'), this.fetch(name + '.bin', 'arrayBuffer')])
+      .then((files) => this.addRhythm(rhythm, ...files), (e) => {
+        delete this.lessons[rhythm] // the next call tries again
+        throw e
+      })
+    return this.lessons[rhythm]
+  }
+  addRhythm(name, json, weights) {
+    this.timers[name] = new SentenceTimer(withMatrices(json, weights).timing)
   }
   score(text, rate = 1, pitch = 1, folds = 'none', person = 'present') {
     const ready = this.ready
@@ -156,9 +194,10 @@ export class NewSpeaker extends Speaker {
 class Score {
   constructor(speaker, text, rate, pitch, folds, person = 'present') {
     if (!FOLDS[folds]) throw new Error('folds: ' + Object.keys(FOLDS).join(', '))
-    const who = typeof person === 'string' ? PEOPLE[person] : person
-    if (!who) throw new Error('person: ' + Object.keys(PEOPLE).join(', '))
-    Object.assign(this, { speaker, text, pitch, folds, person: who, slow: 1 / rate, shift: 12 * Math.log2(pitch * (who.pitch ?? 1)) })
+    const who = personOf(person)
+    const timer = speaker.timers[who.rhythm || 'own']
+    if (!timer) throw new Error('First await learn(person).')
+    Object.assign(this, { speaker, timer, text, pitch, folds, person: who, slow: 1 / rate, shift: 12 * Math.log2(pitch * (who.pitch ?? 1)) })
     this.phrases = readText(text, speaker.dictionary)
     this.sentences = []
     this.segments = []
@@ -174,11 +213,11 @@ class Score {
     return this.end
   }
   more() {
-    const { phrases, sentences, segments, closings, speaker, at } = this
+    const { phrases, sentences, segments, closings, speaker, timer, at } = this
     if (!phrases.length) return false
     const last = phrases.findIndex((p) => p.end !== ',')
     const part = phrases.splice(0, last < 0 ? phrases.length : last + 1)
-    const said = speaker.timer.say(part, this.slow, this.shift)
+    const said = timer.say(part, this.slow, this.shift)
     const start = at * STEP
     // Between two sentences the pulses go on; the voice is silent there.
     const next = closings.length ? start + said.closings[0] - 0.004 : 0

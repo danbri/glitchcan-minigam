@@ -1,4 +1,4 @@
-# A melody and rhythm of her own for the woman (started 29 December 2026, 15:20 UTC)
+# A melody and rhythm of her own for the woman (started 29 December 2026, 15:10 UTC)
 
 Branch `wip/geckospeach-woman`, from `wip/geckospeach-identity` (bfc053aa0). M measured, R read, I inferred, N not tested. **No person has judged these voices. Computer scores do not prove a good voice.** No training in this work.
 
