@@ -1,0 +1,237 @@
+{
+ "kind": "sound",
+ "arm": "hear",
+ "seed": 0,
+ "leg": 2,
+ "step": 48439,
+ "hours": 7.271,
+ "measures": {
+  "level_lufs": -23.4,
+  "clicks": 0,
+  "longest_silence_s": 0.13,
+  "seconds": 19.3,
+  "words_wrong_percent": 2.5,
+  "words_wrong_recording_percent": 2.5,
+  "words_wrong_today_percent": 1.25,
+  "heldout_spectral": 2.9073,
+  "heldout_hubert": 0.6003,
+  "heldout_spectral_ten": 2.9154,
+  "training_spectral": 2.902,
+  "training_hubert": 0.5869,
+  "training_spectral_ten": 2.9273,
+  "heldout_minus_training": 0.0053,
+  "heldout_minus_training_ten": -0.0119,
+  "heldout_minus_training_ten_first": 0.1244,
+  "bdl_sentences_missing": 0,
+  "bdl_level_dB": 1.0959,
+  "bdl_level_dB_se": 0.0473,
+  "bdl_beat": 0.0434,
+  "bdl_beat_se": 0.0032,
+  "bdl_border_level_dB": 0.5225,
+  "bdl_border_level_dB_se": 0.0284,
+  "bdl_border_beat": 0.0288,
+  "bdl_border_beat_se": 0.0018,
+  "wrong_sentences_missing": 0,
+  "wrong_level_dB": 17.4975,
+  "wrong_level_dB_se": 0.545,
+  "wrong_beat": 0.0967,
+  "wrong_beat_se": 0.0037,
+  "wrong_border_level_dB": 5.2141,
+  "wrong_border_level_dB_se": 0.165,
+  "wrong_border_beat": 0.0914,
+  "wrong_border_beat_se": 0.0026,
+  "bdl_colour_dB": 1.0663,
+  "bdl_colour_dB_se": 0.049,
+  "bdl_breath_dB": -2.1502,
+  "bdl_breath_dB_se": 0.292,
+  "sentences": 20,
+  "steps_per_hour": 6266
+ },
+ "persons": {
+  "bdl": {
+   "heldout": [
+    3.2217,
+    0.6372
+   ],
+   "training": [
+    3.0777,
+    0.6115
+   ],
+   "heldout_first": [
+    4.7179,
+    0.7857
+   ],
+   "training_first": [
+    4.3053,
+    0.7411
+   ]
+  },
+  "rms": {
+   "heldout": [
+    3.1582,
+    0.6475
+   ],
+   "training": [
+    3.1894,
+    0.64
+   ],
+   "heldout_first": [
+    4.5805,
+    0.7861
+   ],
+   "training_first": [
+    4.5447,
+    0.7767
+   ]
+  },
+  "slt": {
+   "heldout": [
+    2.7578,
+    0.5565
+   ],
+   "training": [
+    2.8991,
+    0.5555
+   ],
+   "heldout_first": [
+    3.9979,
+    0.705
+   ],
+   "training_first": [
+    4.0391,
+    0.6928
+   ]
+  },
+  "clb": {
+   "heldout": [
+    2.4916,
+    0.5602
+   ],
+   "training": [
+    2.4416,
+    0.5407
+   ],
+   "heldout_first": [
+    3.6846,
+    0.7113
+   ],
+   "training_first": [
+    3.5107,
+    0.6834
+   ]
+  },
+  "b50": {
+   "heldout": [
+    3.1604,
+    0.6449
+   ],
+   "training": [
+    3.0153,
+    0.6183
+   ],
+   "heldout_first": [
+    4.6913,
+    0.7906
+   ],
+   "training_first": [
+    4.1846,
+    0.7428
+   ]
+  },
+  "r51": {
+   "heldout": [
+    3.0954,
+    0.686
+   ],
+   "training": [
+    3.1112,
+    0.671
+   ],
+   "heldout_first": [
+    4.5159,
+    0.813
+   ],
+   "training_first": [
+    4.4745,
+    0.798
+   ]
+  },
+  "r44": {
+   "heldout": [
+    3.1707,
+    0.6473
+   ],
+   "training": [
+    3.2095,
+    0.6263
+   ],
+   "heldout_first": [
+    4.5903,
+    0.7918
+   ],
+   "training_first": [
+    4.5804,
+    0.7723
+   ]
+  },
+  "s33": {
+   "heldout": [
+    2.8937,
+    0.564
+   ],
+   "training": [
+    2.9806,
+    0.5585
+   ],
+   "heldout_first": [
+    4.1238,
+    0.7022
+   ],
+   "training_first": [
+    4.087,
+    0.6893
+   ]
+  },
+  "s39": {
+   "heldout": [
+    2.689,
+    0.5687
+   ],
+   "training": [
+    2.8554,
+    0.5637
+   ],
+   "heldout_first": [
+    3.879,
+    0.7034
+   ],
+   "training_first": [
+    3.9758,
+    0.6915
+   ]
+  },
+  "c35": {
+   "heldout": [
+    2.5156,
+    0.5604
+   ],
+   "training": [
+    2.4935,
+    0.5388
+   ],
+   "heldout_first": [
+    3.7056,
+    0.7116
+   ],
+   "training_first": [
+    3.5413,
+    0.6767
+   ]
+  }
+ },
+ "marks": [],
+ "stopped": "",
+ "notes": "Not text to speech: this network hears the recording",
+ "minutes": 229.5,
+ "why": []
+}
