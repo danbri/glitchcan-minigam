@@ -5,7 +5,7 @@ from scipy.signal import butter, sosfiltfilt
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H + '/../../identity-20261229/scripts'); from clips import T, lufs
 if __name__ == '__main__':
     forms, data, w, out, rate = (sys.argv[1:] + ['128'])[:5]; N = sys.argv[6:] or list(json.load(open(forms))); os.makedirs(w, exist_ok=True); os.makedirs(out, exist_ok=True); json.dump(T, open(w + '/texts.json', 'w')); L = json.load(open(out + '/loudness.json')) if os.path.exists(out + '/loudness.json') else {}
-    q = [subprocess.Popen(['nice', 'node', H + '/say.mjs', forms, data, w + '/texts.json', w + '/wav', 'breath', *n]) for n in (N[::2], N[1::2]) if n]; assert not any(p.wait() for p in q)
+    q = [subprocess.Popen(['nice', 'node', H + '/say.mjs', forms, data, w + '/texts.json', w + '/wav', 'breath', *n]) for n in ((N,) if os.environ.get("ONE") else (N[::2], N[1::2])) if n]; assert not any(p.wait() for p in q)
     for n in N:
         for i in T:
             y, fs = sf.read(f'{w}/wav/{n}/{i}.wav'); assert np.isfinite(y).all(); e = np.sqrt(np.convolve(y ** 2, np.ones(480) / 480, 'same')); on = np.flatnonzero(e > e.max() * .01); a, b = max(0, on[0] - 2400), min(len(y), on[-1] + 2400); y = y[a:b]; r = np.linspace(0, 1, 480); y[:480] *= r; y[-480:] *= r[::-1]; y = np.r_[np.zeros(7200), y, np.zeros(7200)]
