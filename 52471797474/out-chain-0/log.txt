@@ -1,0 +1,76 @@
+
+[notice] A new release of pip is available: 26.2.2 -> 26.3.1
+[notice] To update, run: pip install --upgrade pip
+
+Running kernel seems to be up-to-date.
+
+Restarting services...
+
+Service restarts being deferred:
+ systemctl restart hosted-compute-agent.service
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+4
+model name	: Intel(R) Xeon(R) 6975P-C
+cc1: warning: ‘-mavx10.1’ is aliased to 512 bit since GCC14.3 and GCC15.1 while ‘-mavx10.1-256’ and ‘-mavx10.1-512’ will be deprecated in GCC 16 due to all machines 512 bit vector size supported
+cc1: warning: ‘-mavx10.1’ is aliased to 512 bit since GCC14.3 and GCC15.1 while ‘-mavx10.1-256’ and ‘-mavx10.1-512’ will be deprecated in GCC 16 due to all machines 512 bit vector size supported
+1177 texts
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+end 20 texts; new speech 1.2 min in 30 s
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+end 15 texts; new speech 1.2 min in 27 s
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+==> /home/runner/work/_temp/geckospeach-text/say-0.log <==
+end 188 texts; new speech 14.3 min in 721 s
+
+==> /home/runner/work/_temp/geckospeach-text/say-1.log <==
+end 193 texts; new speech 14.3 min in 722 s
+
+==> /home/runner/work/_temp/geckospeach-text/say-2.log <==
+end 185 texts; new speech 14.3 min in 722 s
+
+==> /home/runner/work/_temp/geckospeach-text/say-3.log <==
+end 185 texts; new speech 14.2 min in 720 s
+base ready
+186 texts, 14.1 min; no plan 2 faults {}
+pulses against Kokoro's pitch: inside 0.5 semitone 99.5 %, over 3 semitones 0.0 %, median -0.03; share of the voiced time with pulses 100.0 %; median pitch 102.2 Hz, shift -0.8097; moved from the residual peaks: median 0.25 ms, 90 % 0.84 ms
+190 texts, 14.0 min; no plan 3 faults {}
+pulses against Kokoro's pitch: inside 0.5 semitone 99.5 %, over 3 semitones 0.0 %, median -0.03; share of the voiced time with pulses 100.0 %; median pitch 102.2 Hz, shift -0.8097; moved from the residual peaks: median 0.25 ms, 90 % 0.81 ms
+184 texts, 14.2 min; no plan 1 faults {}
+pulses against Kokoro's pitch: inside 0.5 semitone 99.5 %, over 3 semitones 0.0 %, median -0.03; share of the voiced time with pulses 100.0 %; median pitch 101.9 Hz, shift -0.8097; moved from the residual peaks: median 0.25 ms, 90 % 0.86 ms
+185 texts, 14.2 min; no plan 0 faults {}
+pulses against Kokoro's pitch: inside 0.5 semitone 99.5 %, over 3 semitones 0.0 %, median -0.03; share of the voiced time with pulses 100.0 %; median pitch 102.1 Hz, shift -0.8097; moved from the residual peaks: median 0.25 ms, 90 % 0.84 ms
+20 texts, 1.2 min; no plan 0 faults {}
+pulses against Kokoro's pitch: inside 0.5 semitone 99.5 %, over 3 semitones 0.0 %, median -0.03; share of the voiced time with pulses 100.0 %; median pitch 101.1 Hz, shift -0.8097; moved from the residual peaks: median 0.24 ms, 90 % 0.85 ms
+15 texts, 1.2 min; no plan 0 faults {}
+pulses against Kokoro's pitch: inside 0.5 semitone 99.6 %, over 3 semitones 0.0 %, median -0.02; share of the voiced time with pulses 100.0 %; median pitch 102.2 Hz, shift -0.8097; moved from the residual peaks: median 0.25 ms, 90 % 0.83 ms
+predicted /home/runner/work/_temp/geckospeach-text/say-0.pkl 188
+predicted /home/runner/work/_temp/geckospeach-text/say-1.pkl 193
+predicted /home/runner/work/_temp/geckospeach-text/say-2.pkl 185
+predicted /home/runner/work/_temp/geckospeach-text/say-3.pkl 185
+predicted /home/runner/work/_temp/geckospeach-text/say-dev.pkl 20
+predicted /home/runner/work/_temp/geckospeach-text/say-listen.pkl 15
+pictures of T for 745 training sentences
+hear values 362771 sentences 1490 112.9 min dev 20 data 3 s
+{"step": 0, "dev": [3.4732, 0.6666, 0], "dev_T": [3.9385, 0.7154, 0]}
+{"step": 500, "train": [3.7244, 0.7004], "dev": [3.4985, 0.6697, 0], "dev_T": [3.9365, 0.7121, 0], "bad": 0, "s": 218}
+{"step": 1000, "train": [3.6931, 0.6952], "dev": [3.4906, 0.6645, 0], "dev_T": [3.9294, 0.7103, 0], "bad": 0, "s": 424}
+{"step": 1500, "train": [3.6748, 0.6921], "dev": [3.4452, 0.6629, 0], "dev_T": [3.8863, 0.7074, 0], "bad": 0, "s": 634}
+{"step": 2000, "train": [3.6756, 0.6863], "dev": [3.4203, 0.6518, 0], "dev_T": [3.8595, 0.6991, 0], "bad": 0, "s": 843}
+{"step": 2500, "train": [3.6596, 0.6858], "dev": [3.4159, 0.6498, 0], "dev_T": [3.8543, 0.6962, 0], "bad": 0, "s": 1053}
+{"step": 3000, "train": [3.6745, 0.6871], "dev": [3.4058, 0.6526, 0], "dev_T": [3.8456, 0.6985, 0], "bad": 0, "s": 1262}
+{"step": 3500, "train": [3.6288, 0.6781], "dev": [3.4101, 0.6525, 0], "dev_T": [3.8505, 0.7002, 0], "bad": 0, "s": 1469}
+{"step": 4000, "train": [3.6234, 0.6784], "dev": [3.4045, 0.6528, 0], "dev_T": [3.8489, 0.7013, 0], "bad": 0, "s": 1674}
+{"step": 4500, "train": [3.6147, 0.6775], "dev": [3.4011, 0.6464, 0], "dev_T": [3.8454, 0.6952, 0], "bad": 0, "s": 1881}
+{"step": 4761, "dev": [3.3963, 0.646, 0], "dev_T": [3.8398, 0.6946, 0], "s": 1988}
+end 4761 steps
+chain                              level 2.20 +-0.11  colour 1.91  breath -6.9 dB
+chain                              level 2.26 +-0.12  colour 1.99  breath -6.7 dB
+leg ready after 51 minutes

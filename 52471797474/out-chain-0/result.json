@@ -1,0 +1,15 @@
+{
+ "step": 4761,
+ "measures": {
+  "dev_level": 2.199,
+  "dev_se": 0.11,
+  "dev_colour": 1.907,
+  "dev_breath": -6.86,
+  "listen_level": 2.257,
+  "listen_se": 0.118,
+  "listen_colour": 1.989,
+  "listen_breath": -6.7
+ },
+ "stopped": "",
+ "notes": "{\"arm\": \"hear\", \"seed\": 0, \"step\": 4761, \"bad\": 0, \"hours\": 0.552, \"sentences\": 1490, \"minutes\": 112.9, \"sections\": 48, \"person\": \"mic\"}"
+}
