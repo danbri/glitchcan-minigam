@@ -2,6 +2,7 @@
 // The sentences arrive while the first one sounds. More in a piece: times (the next closings of the folds, s), stops (the
 // next closures of the mouth), steps (Infinity until the last sentence is there).
 // When the page is too slow, the voice fades out, waits for 0.5 s of new steps, and fades in again.
+// Each time it waits two times longer, so there are few stops.
 // One more message out: { type: 'start', id, start: when the text began on the clock of the context, s }.
 import { Voice, VoiceThread, nextSample } from './geckospeach-core.js?v=20261229p'
 
@@ -44,7 +45,11 @@ class LongThread extends VoiceThread {
     const voice = (p.voice ||= new Voice(sampleRate, p.score))
     voice.end = (p.steps - 1) * 0.01
     const t = voice.sample / sampleRate
-    if (p.ready < p.steps && t + SHORT > p.ready * 0.01) p.wait = Math.min(p.steps, p.ready + 50)
+    if (p.ready < p.steps && t + SHORT > p.ready * 0.01 && !(p.wait > p.ready)) {
+      p.more = Math.min(300, 2 * (p.more || 25)) // the page is never more than 4 s ahead
+      p.wait = p.ready + p.more
+    }
+    p.wait = Math.min(p.wait || 0, p.steps)
     if (p.wait > p.ready && !p.stop) {
       for (let i = 0; i < out.length && this.loudness > 0; i++) {
         this.loudness = Math.max(0, this.loudness - 100 / sampleRate)
