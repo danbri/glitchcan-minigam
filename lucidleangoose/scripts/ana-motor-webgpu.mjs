@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 
 const tissue = process.argv.includes('--tissue')
 const star = process.argv.includes('--star')
+const oblique = process.argv.includes('--oblique')
 const recovery = process.argv.includes('--recovery')
 const cervical = process.argv.includes('--cervical')
 const prior = cervical && process.argv.includes('--prior') ? readFileSync(process.argv[process.argv.indexOf('--prior')+1]) : null
@@ -43,7 +44,7 @@ try {
       contentType: file.endsWith('.js') ? 'text/javascript' : file.endsWith('.wasm') ? 'application/wasm' : 'application/json' })
   })
   await page.goto('https://ana.test/')
-  const result = await page.evaluate(async ({hardware,parity,mechanics,elastic,thumbs,tissue,stops,cervical,recovery,star,baseline}) => {
+  const result = await page.evaluate(async ({hardware,parity,mechanics,elastic,thumbs,tissue,stops,cervical,recovery,star,oblique,baseline}) => {
     const { motorBatch } = await import('./motor-gpu.js')
     const adapter = await navigator.gpu.requestAdapter()
     if (!adapter || (hardware && adapter.info.isFallbackAdapter)) throw Error('Requested WebGPU adapter unavailable')
@@ -124,7 +125,10 @@ try {
       return {poses,rest}
     }
     if(recovery){
-      const runs=[[0,0],...[-1,1].flatMap(d=>[18,26,34].flatMap(f=>[[f*d,0],[0,f*d]]))].map(push=>({push,fall:null,swingMs:null,low:2,steps:0}))
+      const pushes=oblique ? [16,18,20].flatMap(f=>[[f,4],[f,-4]]) :
+        [-1,1].flatMap(d=>[18,26,34].flatMap(f=>[[f*d,0],[0,f*d]]))
+      const runs=[[0,0],...pushes].map(push=>({push,fall:null,swingMs:null,low:2,steps:0}))
+      const impact=oblique?176:120
       const actors=runs.map(()=>{
         const w=new WebAssembly.Instance(module,{}).exports
         w.ana_who(0);w.ana_body(2)
@@ -132,13 +136,13 @@ try {
         return {mode:'balance',runtime:w}
       })
       for(let t=0;t<720;t+=8){
-        if(t===120)actors.forEach(({runtime:w},i)=>w.ana_push(...runs[i].push))
+        if(t===impact)actors.forEach(({runtime:w},i)=>w.ana_push(...runs[i].push))
         const out=await batch.step(actors,8)
         actors.forEach(({runtime:w},i)=>{
           const a=new Float32Array(w.memory.buffer,w.ana_tick(0),208), r=runs[i]
           if(!a[3]||!a.every(Number.isFinite))throw Error('Bad pose')
           if(a[1]&&!r.fall)r.fall=t+8
-          if(t>=120 && out[i].phase===2 && r.swingMs===null)r.swingMs=Math.round((t+8-120)/.24)
+          if(t>=impact && out[i].phase===2 && r.swingMs===null)r.swingMs=Math.round((t+8-impact)/.24)
           r.steps=out[i].steps
           r.low=Math.min(r.low,a[5])
           if(t===592)r.start=[a[4],a[6]]
@@ -835,7 +839,7 @@ try {
     if(faults.length) throw Error(faults.join(' / '))
     batch.close()
     return {elapsed,transfers:batch.transfers,device:adapter.info.architecture,states:states.map(s=>({...s,phases:[...s.phases]}))}
-  }, {hardware,parity,mechanics,elastic,thumbs,tissue,stops,cervical,recovery,star,baseline:!!prior})
+  }, {hardware,parity,mechanics,elastic,thumbs,tissue,stops,cervical,recovery,star,oblique,baseline:!!prior})
   if(cervical){
     const {layerRig,carry,boneIndex,NM}=await import('../src/engine/characters/layer-rig.js')
     const info=JSON.parse(readFileSync(new URL('../src/engine/ana/bone-rig.json',import.meta.url)))
@@ -921,10 +925,11 @@ try {
     }
   }else if(recovery){
     assert.ok(!result.runs[0].fall && result.runs[0].steps===0)
-    assert.equal(result.runs.length,13)
+    assert.equal(result.runs.length,oblique?7:13)
     assert.ok(result.runs.every(r=>Number.isFinite(r.lateTravel)))
-    for(const r of result.runs.filter(r=>Math.abs(r.push[1])===18)){
-      assert.ok(!r.fall && r.low>.8 && r.lateTravel<.05,'Lost lateral stability')
+    if(!oblique)assert.ok(result.recovery.settled>=3,'Lost pressure recovery')
+    for(const r of result.runs.filter(r=>Math.abs(r.push[1])===18 || r.push[0]===18 && !oblique)){
+      assert.ok(!r.fall && r.low>.8 && r.lateTravel<.05,'Lost light shove recovery')
     }
   } else if(cervical) {
     for(const run of result.runs.filter(r=>!r.index)){

@@ -101,3 +101,17 @@ With the earlier trunk request, the raised-arm abdominal value was 0.020 mm. Eve
 Run `node scripts/ana-motor-webgpu.mjs --recovery` for standing balance. One unperturbed actor shares a batch with twelve identical actors pushed after 0.5 seconds along either horizontal axis, both signs, at 18, 26 and 34 N·s. Observe until 3 seconds in 8-tick samples. Swing latency is the first observed swing request, with 33 ms resolution. Loaded landings require unloading and weight acceptance. Settling requires no fall, pelvis height above 0.8 m throughout and less than 50 mm net horizontal displacement over the final half second. This short test cannot establish long-term stability or generalisation to walking.
 
 The initial controller settled on both lateral 18 N·s trials and fell on the other ten. A trial that reduced horizontal swing delay from 90 to 30 ms also lost ten trials. Its first swing request on the backward 18 N·s trial arrived at 100 ms instead of 300 ms, yet the fall was 64 ticks earlier. That variant was discarded. Count successful catches separately from swing requests.
+
+### Pressure feedback during planted balance
+
+During double support in Balance, compare requested fore-aft pressure with the load-weighted measured pressure under both feet. Use the shortfall to increase the muscle request when moving. This changes the requested moment arm only. The contacts still determine where load is actually supported. The modification is inactive during stepping, walking, running and exercises.
+
+| Input at tick 120 | Initial controller | Pressure feedback |
+| --- | --- | --- |
+| No impulse | Quiet stance | Quiet stance |
+| +18 N·s forward | Fell by tick 624 | Settled, no step, 7.8 mm late displacement |
+| −18 N·s backward | Fell by tick 440 | Fell by tick 456 |
+| 18 N·s left and right | Both settled | Both settled |
+| 26 and 34 N·s in all four directions | Eight falls | Eight falls |
+
+That is 3 of 12 disturbances settled, up from 2. None was a successful recovery step. The backward swing request was later (400 ms versus 300 ms), so this is not a general latency improvement. To try a forward impulse, choose **Motion → Balance**, set **Impulse** to 18 N·s, select **Back** and tap **Apply push** while standing. The exact timing in the benchmark uses the script. Add `--oblique` to `--recovery` to test a later impulse (tick 176) with a lateral component of ±4 N·s.

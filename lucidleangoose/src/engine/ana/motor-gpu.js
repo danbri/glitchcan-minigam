@@ -170,7 +170,17 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32,pace:f32){
  if(pace>0.){
    aim.x+=pace*clamp(.09-.11*v.x,-.04,.09);
  }
- let cop=pressure(xi+select(1.3,mix(walk[4],trail[5],u),go)*(xi-aim),swing,n);
+ var cop=pressure(xi+select(1.3,mix(walk[4],trail[5],u),go)*(xi-aim),swing,n);
+ // In quiet stance, recruit the ankles against an actual pressure
+ // shortfall. Gate on motion and measured double support. The physical
+ // centre of pressure still comes entirely from the contact solver.
+ let total=load(0)+load(1);
+ if(mode==0 && phase==0 && min(load(0),load(1))>.08*mass*9.81){
+   let measured=(load(0)*vec(92).xz+load(1)*vec(98).xz)/total;
+   let speed=smoothstep(.035,.16,abs(v.x));
+   let error=clamp(cop.x-measured.x,-.055,.055);
+   cop.x+=speed*.75*error;
+ }
  var tall=.95+x(23);
  for(var k=0u;k<2;k++){
    if((phase==1 || swing) && k==n){continue;}
