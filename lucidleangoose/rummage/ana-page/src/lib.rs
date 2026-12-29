@@ -179,10 +179,29 @@ pub extern "C" fn stretch_status(field: usize) -> usize {
         7 => l.last.pace_error,
         8 => l.last.response_ticks.unwrap_or(0),
         9 => l.last.reach_ticks.unwrap_or(0),
+        10 => l.last.recovery.unwrap_or(0),
+        11 | 12 => (1000. * l.last.support[field-11]).round() as usize,
+        13 | 14 => l.last.cycles[field-13],
+        15 => (1000. * l.last.progress.max(0.)).round() as usize,
+        16 => l.last.passed as usize,
+        17 => l.circuit.as_ref().and_then(|c|c.next).map_or(0, |n|n+1),
         _ => 0
     })
 }
 
+#[cfg(feature="hands")]
+#[no_mangle]
+pub extern "C" fn circuit_queue(next: usize) {
+    if let Some(c)=app().lesson.as_mut().and_then(|l|l.circuit.as_mut()) {
+        c.next=next.checked_sub(1).filter(|&i|i<8);
+    }
+}
+#[cfg(feature="hands")]
+#[no_mangle]
+pub extern "C" fn circuit_start() -> *mut f64 {
+    let a = app();
+    a.lesson.as_mut().unwrap().circuit(&a.sim, a.walker.policy, 0).as_mut_ptr()
+}
 #[cfg(feature="hands")]
 #[no_mangle]
 pub extern "C" fn paced_response(gain: f64) {

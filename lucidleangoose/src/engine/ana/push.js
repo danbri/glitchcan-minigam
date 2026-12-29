@@ -1,7 +1,10 @@
 import { controller } from './controller.js'
 // The first 17 links remain in the controller input. The skin uses all 49.
 import { grasp } from './grasp.js'
-const stretches = [['star', 'Star stretch'], ['reach', 'Forward reach'], ['chair', 'Chair squat'], ['flow', 'Stretch flow'], ['paced', 'Paced flow']]
+const stretches = [['star', 'Star stretch'], ['reach', 'Forward reach'], ['chair', 'Chair squat'], ['flow', 'Stretch flow'], ['paced', 'Paced flow'], ['circuit', 'Mixed practice']]
+const lessonNames = [...stretches.slice(0, 3).map(([, title]) => title),
+  'Right weight shift', 'Left weight shift', 'Dance', 'Shadowbox', 'Walk']
+const coached = kind => kind === 'paced' || kind === 'circuit'
 const NB = 17, NM = 62, RATE = 240
 
 /** rummage/src/d3 as WebAssembly. Layout of its state: figure 'ana_tick'. */
@@ -12,6 +15,8 @@ async function wasm(walk, runtime) {
   const feedback = walk && (await import('./paced.json', { with: { type: 'json' } })).default
   const flow = walk && (await import('./flow.json', { with: { type: 'json' } })).default
   if (walk && (flow.length !== 19 || !flow.every(Number.isFinite))) throw Error('Invalid exercise policy')
+  const circuit = walk && (await import('./circuit.json', { with: { type: 'json' } })).default
+  if (walk && (circuit.length !== 27 || !circuit.every(Number.isFinite))) throw Error('Invalid mixed practice policy')
   const w = runtime ?? await controller()
   let state
   w.ana_who(0); w.ana_body(2); w.ana_stand(1) // body version 2: her feet do not creep, and the standing foot spins less when she catches herself (docs/people-body/fall-well.md)
@@ -36,22 +41,35 @@ async function wasm(walk, runtime) {
       else new Float64Array(w.memory.buffer, b, 8).fill(0)
       const id = stretches.findIndex(([v]) => v === kind)
       if (id >= 0) {
-        const address = w.stretch_start(kind === 'paced' ? 3 : id, level, seed, +sensed)
-        new Float64Array(w.memory.buffer, address, 13).set(kind === 'paced' && quick ? flow.slice(0, 13) : stretch)
-        if (kind === 'paced') {
+        const gains = kind === 'circuit' ? circuit : kind === 'paced' && quick ? flow : null
+        const address = w.stretch_start(coached(kind) ? 3 : id, level, seed, +sensed)
+        new Float64Array(w.memory.buffer, address, 13).set(gains ? gains.slice(0, 13) : stretch)
+        if (coached(kind)) {
           const at = w.paced_start(seed, cut)
-          new Float64Array(w.memory.buffer, at, 5).set(quick ? flow.slice(13, 18) : feedback)
-          if (quick) w.paced_response(flow[18])
+          new Float64Array(w.memory.buffer, at, 5).set(gains ? gains.slice(13, 18) : feedback)
+          if (gains) w.paced_response(gains[18])
+          if (kind === 'circuit') {
+            const walkAt = w.walk_policy()
+            new Float64Array(w.memory.buffer, walkAt, 17).set(policy)
+            const extra = w.circuit_start()
+            new Float64Array(w.memory.buffer, extra, 8).set(gains.slice(19))
+          }
         }
         return
       }
       w.drill_mode(kind === 'run' ? 1 : kind === 'box' ? 2 : 0)
     },
+    queue: next => w.circuit_queue(next),
+    queued: () => w.stretch_status(17),
     lesson() {
       const [id, phase, passed, reps, level] = [0, 1, 2, 3, 4].map(i => w.stretch_status(i))
-      return { name: stretches[id][1], phase: ['Lift', 'Hold', 'Return', 'Settle', 'Sense pace'][phase], passed, reps, level,
+      return { id, name: lessonNames[id], phase: ['Lift', 'Hold', 'Return', 'Settle', 'Sense pace'][phase], passed, reps, level,
         cue: ['No cue', 'Light', 'Tap', 'Light + tap'][w.stretch_status(5)], rise: w.stretch_status(6) / RATE,
         lastTimingError: w.stretch_status(7) / RATE,
+        lastRecovery: w.stretch_status(10) / RATE || null,
+        lastSupport: [11, 12].map(field => w.stretch_status(field) / 1000),
+        lastCycles: [13, 14].map(field => w.stretch_status(field)),
+        lastDistance: w.stretch_status(15) / 1000, lastPassed: !!w.stretch_status(16),
         lastResponse: w.stretch_status(8) / RATE || null, lastReach: w.stretch_status(9) / RATE || null }
     },
     brake() {
@@ -83,7 +101,7 @@ export async function push(who, { strength = 1, steps = true, walk = false, dril
   let kind = walk && choices.some(([v]) => drill === v) ? drill : 'walk'
   const stretching = () => active && stretches.some(([v]) => v === kind)
   let load = 0.35, cut = 0
-  if (drill === 'paced' && level === 0) level = 3
+  if (coached(drill) && level === 0) level = 3
   let bracing = true, direction = 'Front', active = false
   const directions = { Front: [45, 0], Back: [-45, 0], Right: [0, 45], Left: [0, -45] }
   let walking = false, elapsed = 0, continuous = false
@@ -98,7 +116,7 @@ export async function push(who, { strength = 1, steps = true, walk = false, dril
     elapsed = owed = catching = 0
     walking = false
     active = kind !== 'walk'
-    s.stand(strength, steps, kind === 'paced' ? load : 0)
+    s.stand(strength, steps, coached(kind) ? load : 0)
     if (walk) {
       if (active) s.drill(kind, bracing, level, sensed, seed, cut, quick)
       else move(steps)
@@ -133,6 +151,11 @@ export async function push(who, { strength = 1, steps = true, walk = false, dril
       const lesson = this.lesson
       if (lesson) {
         const { name, phase, passed, reps, level } = lesson
+        if (kind === 'circuit') {
+          const move = lesson.id >= 5 && phase !== 'Sense pace' && phase !== 'Settle'
+          const state = phase === 'Sense pace' ? 'Listening' : move ? 'Moving' : phase
+          return name + ' · ' + state + (reps ? ' · ' + passed + '/' + reps : '')
+        }
         if (kind === 'paced') {
           const previous = lesson.lastResponse && !(cut & 3)
             ? 'Previous lift · 5 cm in ' + Math.round(1000 * lesson.lastResponse) + ' ms' : 'Sense pace'
@@ -201,6 +224,12 @@ export async function push(who, { strength = 1, steps = true, walk = false, dril
     settings: [
       ...(walk ? [
         { id: 'drill', label: 'Drill', main: true, choices, get: () => kind, set: v => { kind = v; steps = true; stand() } },
+        { id: 'nextMove', label: 'Mixed practice · next movement',
+          choices: [['0', 'Follow sequence'], ...lessonNames.map((name, i) => [String(i + 1), name])],
+          get: () => String(s.queued()), set: v => {
+            if (kind !== 'circuit' || !active) { kind = 'circuit'; steps = true; stand() }
+            s.queue(Number(v))
+          } },
         { id: 'gust', label: 'Stretch gusts and shoves',
           choices: [['0', 'Calm'], ['5', 'Build up gradually'], ...[1, 2, 3, 4].map(n => [String(n), 'Up to ' + n * 3 + ' N·s'])],
           get: () => String(level), set: v => { level = Number(v); if (stretching()) stand() } },
@@ -211,12 +240,12 @@ export async function push(who, { strength = 1, steps = true, walk = false, dril
         } },
         { id: 'quick', label: 'Paced flow · faster response trial', get: () => quick,
           set: v => { quick = v; if (kind === 'paced') stand() } },
-        { id: 'sleeves', label: 'Paced flow · kg per forearm', range: [0, 1, 0.05],
-          get: () => load, set: v => { load = Number(v); if (kind === 'paced') stand() } },
-        { id: 'cue', label: 'Paced flow · sensory test',
+        { id: 'sleeves', label: 'Forearm load · kg per side', range: [0, 1, 0.05],
+          get: () => load, set: v => { load = Number(v); if (coached(kind)) stand() } },
+        { id: 'cue', label: 'Pace cues and senses',
           choices: [['0', 'All senses'], ['1', 'Block light'], ['2', 'Block taps'], ['3', 'Block both pace cues'],
             ['4', 'Block facial airflow'], ['8', 'Block command memory'], ['16', 'Block effort sense']],
-          get: () => String(cut), set: v => { cut = Number(v); if (kind === 'paced') stand() } },
+          get: () => String(cut), set: v => { cut = Number(v); if (coached(kind)) stand() } },
         { id: 'brace', label: 'Early bracing in sports drills', get: () => bracing, set: v => { bracing = v; if (kind !== 'walk') stand() } },
         { id: 'direction', label: 'Fall direction', choices: Object.keys(directions).map(v => [v, v]), get: () => direction, set: v => { direction = v; if (kind === 'fall') stand() } },
         { id: 'continuous', label: 'Walk beyond 30 seconds', get: () => continuous, set: v => { continuous = v } }] : []),

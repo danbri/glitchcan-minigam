@@ -136,3 +136,54 @@ test('paced exercise responds to the sensed pair before timeout and grades both 
   t.leaveMotor()
   t.close()
 })
+
+test('one motor carries both transfers, dance, shadowboxing and steps through a circuit', async () => {
+  const runtime = await controller()
+  const t = connect(runtime, 'push', await lesson({ runtime, drill: 'circuit', seed: 38 }))
+  const stages = []
+  const at = (body, axis) => t.links[12 * body + axis]
+  const bilateral = [0, 0]
+  let previous = t.motor.ticks
+  for (let n = 0; n < 1900 && stages.length < 8; n++) {
+    const id = t.lesson.id
+    tick(t, 8)
+    assert.ok(!t.fallen && t.links.every(Number.isFinite))
+    assert.equal(t.motor.ticks - previous, 8)
+    previous = t.motor.ticks
+    if (id === 3 || id === 4) {
+      // Independent link samples, outward on the loaded side and forward on the other.
+      const r = id === 3 ? at(4, 2) - at(2, 2) : at(4, 0) - at(2, 0)
+      const l = id === 4 ? at(8, 2) - at(33, 2) : at(33, 0) - at(8, 0)
+      bilateral[id - 3] = Math.max(bilateral[id - 3], Math.min(r, l))
+    }
+    if (t.lesson.reps > stages.length) stages.push({ ...t.lesson, completedId: id })
+  }
+  assert.deepEqual(stages.map(r => r.completedId), [0, 1, 2, 3, 4, 5, 6, 7])
+  assert.ok(bilateral.every(distance => distance >= 0.45))
+  for (const i of [0, 1]) {
+    assert.ok(stages[i + 3].lastRecovery >= 0.25 && stages[i + 3].lastRecovery <= 1.2)
+    assert.ok(stages[i + 3].lastSupport[i] >= 0.57)
+    for (const k of [5, 6, 7]) assert.ok(stages[k].lastCycles[i] >= 1)
+  }
+  assert.ok(stages[7].lastDistance > 0.1)
+  assert.equal(t.lesson.id, 0)
+  t.leaveMotor()
+  t.close()
+})
+
+test('queueing a different skill waits for the hold, without restarting the body', async () => {
+  const t = await lesson({ drill: 'circuit', seed: 38 })
+  const next = t.settings.find(s => s.id === 'nextMove')
+  tick(t, 360)
+  const before = t.links.slice()
+  next.set('7')
+  assert.equal(next.get(), '7')
+  assert.deepEqual(t.links, before)
+  assert.equal(t.lesson.id, 0)
+  for (let i = 0; i < 220 && !t.lesson.reps; i++) tick(t, 8)
+  assert.equal(t.lesson.reps, 1)
+  assert.equal(t.lesson.name, 'Shadowbox')
+  assert.equal(next.get(), '0')
+  assert.equal(t.lesson.phase, 'Sense pace')
+  t.close()
+})

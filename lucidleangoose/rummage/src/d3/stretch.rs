@@ -473,9 +473,13 @@ impl Lesson {
                     self.phase = 4;
                 }
                 if self.flow {
+                    let finished = self.kind;
                     self.kind = (self.kind + 1) % if self.circuit.is_some() { 8 } else { 3 };
                     if let Some(c) = &mut self.circuit {
-                        if self.kind == 0 {
+                        if let Some(next) = c.next.take().filter(|&id| id <= WALK) {
+                            self.kind = next;
+                        }
+                        if finished == WALK {
                             self.home = [s.kin.p[RFOOT], s.kin.p[LFOOT]];
                         }
                         c.begin(s);

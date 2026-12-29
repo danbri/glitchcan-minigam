@@ -15,6 +15,7 @@ pub type Extra = [f64; EXTRA];
 pub const DEFAULT: Extra = [0., 0.38, 0.042, 0., 0.77, 0.9, 1.4, 1.];
 pub struct Circuit {
     pub extra: Extra,
+    pub next: Option<usize>,
     walker: Walker,
     stride: f64,
     recovery: usize,
@@ -43,6 +44,7 @@ impl Circuit {
     pub fn new(s: &Sim, p: walk::Policy) -> Self {
         Self {
             extra: DEFAULT,
+            next: None,
             walker: Walker::new(p, 0),
             stride: p[0],
             origin: s.mid_feet(),
