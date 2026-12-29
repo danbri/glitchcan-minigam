@@ -190,6 +190,8 @@ Another agent, own scripts where the result matters. I had read all numbers of b
 - *Distance to her own sound:* 1.84, 2.92 (`mouth`), 3.29 dB (`away`): equal to the record.
 - *Engine:* 216 sha256 sums of the other persons equal on both branches and equal to `wip/geckospeach-woman2`. `hiss` gives the same samples with pieces of 1, 7, 10 and 50 steps. 48 sounds of each form at the ends of the sliders and with all four values of `folds`: 0 clicks by two methods, all finite.
 
+The five words more of `repaired` in section 8 (small.en) do not come again: 13 against 12 of 415. So the missed word is a matter of the texts, not a clear fault of the voice.
+
 **Wrong or incomplete:**
 1. **SH and CH of `mouth` and `away` are too strong. The record of the mouth says "kept".** It had 15 SH and no CH. With 100 texts, each sound against the same sound of af_heart (`scripts/check/pair.py`, loudness with the K filter, dB, standard error 0.3 to 0.5):
 
@@ -232,6 +234,7 @@ Another agent, own scripts where the result matters. I had read all numbers of b
 | nearest reader, ResNet34 / ERes2Net | 0.31 / 0.27 | 0.21 / 0.13 | 0.25 / 0.22 | 0.35 / 0.26 | 0.23 / 0.11 | 0.35 |
 | women less men | 0.15 0.10 0.06 | 0.16 0.10 0.17 | 0.12 0.10 0.08 | 0.13 0.15 0.06 | 0.05 0.09 0.03 | 0.08 0.06 0.03 |
 | wrong words of 415, small.en / Parakeet | 9 / 3 | 12 / 9 | 13 / 9 | **8 / 8** | 10 / 10 | 18 / 15 |
+| the same, 60 texts of sections 7 and 8, 569 words, small.en | | 6 (record) | 10 (record) | **5** | | |
 | **UTMOS22** (error 0.03 to 0.05; no ear) | 4.48 | 3.23 | 3.58 | **4.26** | **4.23** | |
 | colour against slt and clb, dB | 1.6 | 2.9 | **1.7** | 1.95 | 2.1 | 2.5 |
 | age, public recogniser; part "child" | 28; 0.02 | 28; **0.12** | 31; 0.01 | 31; 0.02 | 31; 0.03 | 0.2 |
@@ -241,7 +244,7 @@ Another agent, own scripts where the result matters. I had read all numbers of b
 
 The recogniser of the age passed its test: right sex for all ten real readers (part 0.85 or more). It hears a grown woman in all four, but `body` was a "child" with more than 0.2 in 23 % of the texts.
 
-**Pages:** `new-voice-page-check.mjs` for the people page with `repaired`, `mouth` and `away` as "Woman" in a copy: all checks of function pass (load, choice, stop, faults of the network, screen reader). **First sound: not decided.** Text there before the press: 59 to 83 ms, as today. Press at once: 201 to 947 ms; but the voice of today also had 216 to 962 ms in the same runs, because another work used all processors. The files have the same size as those of `body`, which had 131 to 145 ms on a quiet machine.
+**Pages:** `new-voice-page-check.mjs` for the people page with `repaired`, `mouth` and `away` as "Woman" in a copy: all checks of function pass (load, choice, stop, faults of the network, screen reader). **First sound: not decided.** Text there before the press: 59 to 83 ms, as today. Press at once: 181 to 947 ms in two runs of each page; but the voice of today also had 208 to 962 ms in the same runs, because another work used all processors. The files have the same size as those of `body`, which had 131 to 145 ms on a quiet machine.
 
 ### Which form for Ana?
 - **My rule from before the numbers gives `repaired`:** `mouth` goes out at 0.35, and `repaired` is nearer in size than `away`.
@@ -263,5 +266,5 @@ The recogniser of the age passed its test: right sex for all ten real readers (p
 And the filter `hiss` 10 dB stronger over 7.2 kHz (`scripts/check/high.py`) brings S at 7.5 to 9.5 kHz from -19.4 to -9.0 dB (af_heart -10.5); SH then needs about 6 dB less there. Likeness with the new SH and CH: 0.36 0.45 0.27, no change.
 So: one hour, no training, choose these numbers on dev, then new texts. **My 40 texts are now used too.**
 
-**Repaired by the check:** `make.py` and `clips.py` were changed in two ways on the two branches (a conflict at the merge). Both branches now have one version with `filters`, `MOUTH` and `FORMS`; the data of all four forms are still equal byte for byte. The sentences about SH in the other record and in the skill. Nothing in the voices.
+**Repaired by the check:** `make.py` and `clips.py` were changed in two ways on the two branches (a conflict at the merge). Both branches now have one version with `filters`, `MOUTH` and `FORMS`; the data of all four forms are still equal byte for byte. The sentences about SH and about the size of `away` in the record of the mouth (section 13 there) and in the skill, which is now equal on both branches. `git merge-tree` finds no conflict now. No voice changed.
 **Not tested:** a person's ear; Safari; an iPhone; readers other than the ten; other seeds of the training; first sound on a quiet machine.
