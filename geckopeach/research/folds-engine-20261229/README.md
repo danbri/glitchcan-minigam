@@ -69,7 +69,7 @@ Form F had `ear` 26 and UTMOS 0.21. These judges gave good marks before to sound
 
 ## The default of the homepage: prepared, not applied
 `patches/default-repair-1.patch` and `patches/default-repair-2.patch`: four files, five lines. After the owner listened and chose: `git am geckopeach/research/folds-engine-20261229/patches/default-repair-2.patch` (or `-1`), then `tools/compact-check.mjs`, `tools/lab-check.mjs`, `tools/home-check.mjs`.
-Tested in a copy with each patch: `lab-check` passes with both; `home-check` passes with patch 2 (with patch 1 not run).
+Tested in a copy with each patch: `lab-check` passes with both; `home-check` passes with patch 2 (with patch 1 not run by the author; it passes, see the independent check).
 An older code of the lab without the letter `k` then means the new voice; `k0` gives the voice of before. The npm package is not changed by the patch.
 
 ## Training form (for a later arm)
@@ -79,6 +79,14 @@ An older code of the lab without the letter `k` then means the new voice; `k0` g
 - Loss of 3 fixed crops of bdl in 30 steps: today 4.358 -> 3.040, new pulse **4.413 -> 3.060**. It falls, all gradients are finite. The spectral loss alone does **not** prefer the new pulse. So the arm needs `period`, which looks inside the period, or a listener: that is why `foldsp` is there (not tested: if it helps).
 - `train.py ... foldsp 0 --steps 8` with the real data (ten persons, HuBERT): runs, nothing is not finite, 7.0 GB, state and `net-man3.bin` written. 1.0 s for a step of 3 crops against 0.9.
 - `patches/page-trained.patch` lets the page read the three constants. Tested with the 8-step network. To hear such a network, `ci/clips.mjs` must speak with `repair: 2`, and this branch must be in `wip/geckospeach-ci` first.
+
+## Independent check (another agent, 29 December 2026)
+All measured, on this branch against `origin/master` c1a5ac9aa.
+- **Off = today**, wider: 67 texts, both engines, man 3, woman 2, man 2, random rate 0.6 to 1.6 and pitch 0.6 to 1.4, sample rates 24, 44.1 and 48 kHz, both readings, one third with the physics: 268 cases, 37,770,880 samples, **0 different**. Ten songs (5 voices of the older engine): the same bytes.
+- **On:** 66 texts x 3 voices x repair 1 and 2: all values finite. Clicks (1 ms pieces against the 25 ms round them; a step of 0.02 put into a vowel is found): man 3 and woman 2 none, man 2 with repair 2 has 4 (one more reason not to use it for him).
+- **Loudness** (K-weighted, man 3, 2 texts): at pitch 0.8 repair 1 is +0.3 to +0.4 dB and repairs 1 and 2 are +0.4 to +0.6 dB louder than today; at 0.6 up to +1.2 dB; at 1 and more 0.1 dB or less. Small, but a listener can like the louder one more. Woman 2 gets up to 3.3 dB louder (repair 1, low pitch, one text; not in the lab).
+- `lab-check`, `home-check`, `details-check`, `compact-check`, `edges.mjs` and the test of the npm package pass; `home-check` passes also with `default-repair-1.patch`.
+- Repaired: `stress.mjs` printed the clicks but did not fail on them, and its limit for the peak (1.3) was just over the measured 1.30. Now both limits are against today. A comment in `geckospeach-core.js` said that `flow` is 0 to 1; with repair 2 it goes to 2.5.
 
 ## Open
 - The owner has not listened. An iPhone and Safari are not tested.

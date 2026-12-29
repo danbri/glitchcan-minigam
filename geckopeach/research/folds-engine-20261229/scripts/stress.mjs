@@ -1,6 +1,6 @@
-// Many texts, voices, pitches, rates and switches with the repairs: finite, not clipped, no click at starts, ends and in pauses. Node, src/ engine.
+// Many texts, voices, pitches, rates and switches with the repairs: finite, no new peak, no new click at starts, ends and in pauses. Node, src/ engine.
 //   node stress.mjs [number of cases for each voice]
-// Click: the largest step of the second difference (the sound over about 8 kHz) in the 3 ms round each change of loudness, against today's.
+// Click: the largest step of the second difference (the sound over about 8 kHz) in the 3 ms round each change of loudness, against today's. Exit 1 if a value is not finite, the peak is over 0.8 and 10 % over today's, or a click is 1.5 times today's.
 import { control, sound } from './parts.mjs'
 const N = +(process.argv[2] || 12)
 const TEXTS = ['Hello there. Is that clear enough?', 'She sells sea shells by the sea shore.', 'Peter Piper picked a peck of pickled peppers.', 'Shh. Hush, a soft fish. Ssss.', 'Ah! No. Oh, a.', 'His house has a huge hall, ahead, behind.', 'Big black bugs bled blue blood.', 'Hang on, king. The singer sang a long song.', 'Would you like tea, or coffee?', 'Zzz. Vivid zebras, very fuzzy vases.', 'Mm. Hmm.', 'One. Two. Three.']
@@ -24,7 +24,8 @@ for (const voice of ['man3', 'woman2', 'man2']) for (const repair of [1, 2]) {
     m.peak = Math.max(m.peak, b.peak); m.was = Math.max(m.was, a.peak); m.bad += b.bad; m.sharp = Math.max(m.sharp, b.sharp); m.before = Math.max(m.before, a.sharp)
     m.more = Math.max(m.more, b.peak / a.peak)
   }
-  if (m.bad || m.peak > 1.3) fails++
+  // The peak and the sharpest step are measured against today.
+  if (m.bad || m.peak > Math.max(0.8, 1.1 * m.was) || m.sharp > 1.5 * m.before) fails++, console.log('FAIL')
   console.log(`${voice} repair ${repair}: ${N} cases, not finite ${m.bad}, peak ${m.peak.toFixed(2)} (today ${m.was.toFixed(2)}, most growth x${m.more.toFixed(2)}), sharpest step in quiet places ${m.sharp.toFixed(4)} (today ${m.before.toFixed(4)})`)
 }
 process.exitCode = fails ? 1 : 0

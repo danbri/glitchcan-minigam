@@ -24,6 +24,7 @@ export function nextSample(voice) {
   const { flow, voiced } = folds // both 0 to 1. flow: air between the folds. voiced: 0 = no voice (S, F), 1 = voice
 
   // 2. Breath: noise from the folds. It is stronger while they are open.
+  // With repair 2 (folds.closing) the noise under and over 2.5 kHz has its own beat, and flow goes up to 2.5 at the closing.
   const open = 1 - voiced + voiced * (0.3 + 0.7 * flow)
   const low = voice.breathLow.run(random() * open) * gain.breathLow
   const high = voice.breathHigh.run(random() * open) * gain.breathHigh
