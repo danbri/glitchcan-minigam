@@ -3,6 +3,8 @@
 // src/engine/ana/look.js. Record: docs/one-platform.md, "Every layer of a person is a compositor node".
 
 
+import { FACE_MUSCLES, faceMusclePart } from './ana/face-muscle-list.js'
+
 /** From the inside to the outside. `n` is the layer number of a pixel; 0 is "no person here". Never use a number again. */
 const row = (n, id, label, group, more = {}) => Object.freeze({ n, id, label, group, ...more })
 /** The list of layers for a person: clothes are never part of the body. holds: the groups of the rows below. */
@@ -69,8 +71,9 @@ export const LAYER_PARTS = Object.freeze([
   part(55, 'musclecalf', 'Calf muscles', 'muscles'),
   part(56, 'muscleshin', 'Shin muscles', 'muscles'),
   part(57, 'musclefoot', 'Foot muscles', 'muscles'),
+  ...FACE_MUSCLES.map(([n, id, label]) => part(n, faceMusclePart(id), label, 'muscles')), // 59 to 83: face and jaw, our own forms
 ])
-export const LAYER_COUNT = 59
+export const LAYER_COUNT = 84
 /** Layers that the app had before, with their nodes in old addresses and saved looks: these are left out without an error. Row 40 stays free. 'form' was a plain suit in place of her body. */
 export const RETIRED = Object.freeze(['form'])
 /** The organs that ana-organs.bin has (scripts/layers/organs.py). */
@@ -88,7 +91,7 @@ const COVERS = ['shirt', 'trousers', 'shoes']
  */
 export const FIGURES = Object.freeze({
   // notes: what a person must know about a layer (text: while only the head has bones; whole: all of them); credit: an id of sources.js.
-  ana: { label: 'Ana', state: {}, off: ['coat', 'outer', ...ORGANS], notes: { fat: { whole: 'The trunk and limbs show estimated depth down to the first muscle or bone. Head and hands use simplified surfaces.' }, bones: { whole: 'A general anatomy model fitted to this figure, not its own bones.', text: 'Skull, jaw and neck. A general anatomy model fitted to this figure, not its own bones.', credit: 'bodyparts3d' }, ...Object.fromEntries(['muscles', 'sinew'].map((k) => [k, { whole: 'A general anatomy model fitted to this figure, not its own muscles. The broad muscle of the back is made by us. Shown when skin and clothes are away.', credit: 'bodyparts3d' }])), ...Object.fromEntries(ORGANS.map((k) => [k, { whole: 'Simple shapes made by us, sizes not checked.' }])) }, ops: ['show', 'grade', 'light', 'outline', 'cut', 'push', 'glow', 'blur', 'scatter', 'contact', 'wet', 'uneven', 'form', 'slice'] },
+  ana: { label: 'Ana', state: {}, off: ['coat', 'outer', ...ORGANS], notes: { fat: { whole: 'The trunk and limbs show estimated depth down to the first muscle or bone. Head and hands use simplified surfaces.' }, bones: { whole: 'A general anatomy model fitted to this figure, not its own bones.', text: 'Skull, jaw and neck. A general anatomy model fitted to this figure, not its own bones.', credit: 'bodyparts3d' }, ...Object.fromEntries(['muscles', 'sinew'].map((k) => [k, { whole: 'A general anatomy model fitted to this figure, not its own muscles. The broad muscle of the back is made by us. The muscles of face and jaw are simple forms made by us from anatomical texts; they move with the face physics. Shown when skin and clothes are away.', credit: 'bodyparts3d' }])), ...Object.fromEntries(ORGANS.map((k) => [k, { whole: 'Simple shapes made by us, sizes not checked.' }])) }, ops: ['show', 'grade', 'light', 'outline', 'cut', 'push', 'glow', 'blur', 'scatter', 'contact', 'wet', 'uneven', 'form', 'slice'] },
   // The character of the anatomy panel (characters/anatomy-xray.js): SDF fields with a solid, ghost or hidden skin.
   character: { label: 'Character of the anatomy panel', state: Object.fromEntries(['bones', 'joints', 'sinew', 'muscles', 'fat', 'skin'].map((k) => [k, 'live'])), off: ['bones', 'joints', 'sinew', 'muscles', 'fat'], ops: ['show'] },
 })

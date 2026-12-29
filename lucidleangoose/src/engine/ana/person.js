@@ -311,7 +311,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
       if (person2.shade) painted[person2.shade]?.shadow(pass, table)
       pass.setBindGroup(0, light.shadowBindGroup); pass.setBindGroup(1, G.body.group); pass.setBindGroup(2, table); const solid = on.shirt >= 1 && !person2.shirtCut; pass.setPipeline(painted.dark); pass.setVertexBuffer(0, body); pass.setIndexBuffer(own.index, 'uint32'); for (const p of ownParts(solid)) pass.drawIndexed(p.count, 1, p.start, 0, p.layer)
       if (outfit) { pass.setPipeline(painted.darkWeave); drawOutfit(pass, solid) }
-      if (on.skin || on.fat || on.muscles) { pass.setPipeline(painted.darkFace); faceBuffers(pass); pass.drawIndexed(tri.length) }
+      if (on.skin || on.fat) { pass.setPipeline(painted.darkFace); faceBuffers(pass); pass.drawIndexed(tri.length) }
       if (on.hair >= 0.5) castHair(pass)
     },
     /** on: clear value of each layer. */
@@ -319,7 +319,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
       const [bodyPipes, facePipe, eyePipe, hardPipe, lashPipe] = painted.pipes, worn = on.shirt || on.trousers || on.shoes || on.belt || on.jewellery || on.skin
       pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, G.body.group); pass.setBindGroup(2, table); pass.setVertexBuffer(0, body)
       const solid = on.shirt >= 1 && !person2.shirtCut; if (worn) { pass.setIndexBuffer(own.index, 'uint32'); drawBody(pass, bodyPipes, ownParts(solid)) }
-      const tissue = !on.skin && (on.fat || on.muscles)
+      const tissue = !on.skin && on.fat // the muscles of the face are bodies of their own (face-muscles.js)
       if (on.fat && !worn) { pass.setIndexBuffer(surfaceIndex, 'uint32'); drawBody(pass, bodyPipes, surfaceParts) }
       if (outfit && (on.shirt || on.trousers || on.shoes)) { pass.setPipeline(painted.weave); pass.setBindGroup(1, G.weave.group); drawOutfit(pass, solid) }
       pass.setBindGroup(1, G.face.group)

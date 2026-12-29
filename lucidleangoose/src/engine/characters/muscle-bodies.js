@@ -6,13 +6,16 @@ import { brickAtlas } from '../brick-sdf.js'
 import { brickSlopes } from './brick-slope.js'
 import { muscleShapes } from './muscle-shapes.js'
 import { N } from '../ana/look.js'
-import { LAYER_PARTS, layer } from '../person-layers.js'
+import { LAYER_PARTS as PARTS, layer } from '../person-layers.js'
+import { FACE_MUSCLES, faceMusclePart } from '../ana/face-muscle-list.js'
 import { boneIndex } from './layer-rig.js'
 import { broadBack, ownCorners } from './broad-back.js'
 import { breathe, organBend, organWays, wallWays } from './breathing.js'
 import { projectionWGSL } from '../planet-light.js'
 import { grainWGSL, seenWGSL } from './skin-shell.js'
 
+/** The parts of this file: below the head. The muscles of the face are ana/face-muscles.js. */
+const LAYER_PARTS = PARTS.filter((p) => !FACE_MUSCLES.some(([, id]) => faceMusclePart(id) === p.id))
 const common = (bricks, corners, band, row) => grainWGSL + /* wgsl */ `
 @group(2) @binding(0) var atlas:texture_3d<f32>;
 @group(2) @binding(1) var linear:sampler;

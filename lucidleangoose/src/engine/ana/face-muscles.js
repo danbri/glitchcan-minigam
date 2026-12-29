@@ -6,11 +6,10 @@ import { grainWGSL } from '../characters/skin-shell.js'
 import { layer } from '../person-layers.js'
 import { FACE_MUSCLES, faceMusclePart } from './face-muscle-list.js'
 import { pointsOf, readFaceMuscles, trianglesOf } from './face-muscles-data.js'
-import { ANA_FILES } from './files.js'
 import { N } from './look.js'
 import { personWGSL } from './skin.js'
 
-export const FACE_MUSCLE_FILE = 'ana-face-muscles.bin', HAS_FACE_MUSCLES = !!ANA_FILES[FACE_MUSCLE_FILE]
+export const FACE_MUSCLE_FILE = 'ana-face-muscles.bin'
 const move = (count) => /* wgsl */ `
 struct Point{ p:vec4f, grow:vec4f, skin:vec4f, id:vec4u }       // face-muscles-data.js
 struct Muscle{ grid:vec4u, look:vec4f, more:vec4f }             // points along, across, first point, closed. look: pale ends (share of the length), layer, side of the outer face. more: strands, ragged ends, tone
@@ -18,10 +17,10 @@ struct Muscle{ grid:vec4u, look:vec4f, more:vec4f }             // points along,
 @group(1) @binding(2) var<storage,read> muscles:array<Muscle>;
 @group(1) @binding(3) var<storage,read> face:array<f32>;       // points of the skin now
 @group(1) @binding(4) var<storage,read> still:array<f32>;      // 12 numbers for each point of the skin; the fourth: how much it goes with the chest
-@group(1) @binding(5) var<uniform> active:array<vec4f,${Math.ceil(count / 4)}>;
+@group(1) @binding(5) var<uniform> acts:array<vec4f,${Math.ceil(count / 4)}>;
 fn skinAt(i:u32)->vec3f{ return vec3f(face[3u*i],face[3u*i+1u],face[3u*i+2u]); }
 fn jawed(p:vec3f)->vec3f{ let q=vec4f(p,1.); return vec3f(dot(P.jaw[0],q),dot(P.jaw[1],q),dot(P.jaw[2],q)); }
-fn acting(m:u32)->f32{ return active[m>>2u][m&3u]; }
+fn acting(m:u32)->f32{ return acts[m>>2u][m&3u]; }
 struct Corner{ ids:vec3u, s:vec3f }
 fn corner(q:Point)->Corner{ let s=vec2f(f32(q.id.z&65535u),f32(q.id.z>>16u))/65535.; return Corner(vec3u(q.id.x&65535u,q.id.x>>16u,q.id.y&65535u),vec3f(s,1.-s.x-s.y)); }
 fn placed(k:u32)->vec3f{ let q=points[k]; let c=corner(q); let skin=c.s.x*skinAt(c.ids.x)+c.s.y*skinAt(c.ids.y)+c.s.z*skinAt(c.ids.z);
@@ -57,8 +56,9 @@ const shadowWGSL = /* wgsl */ `
 export const faceMuscleWGSL = (light, out, count = 52) => light + (/fn project\(/.test(light) ? '' : projectionWGSL) + out + grainWGSL + personWGSL + move(count) + pictureWGSL
 export const faceMuscleShadowWGSL = (light, count = 52) => light + personWGSL + move(count) + shadowWGSL
 
-/** host: { device, light, asset, make }. person: person.js, its surface and face. */
+/** host: { device, light, asset, make }. person: person.js, its surface and face. Null when the app has no file. */
 export async function createFaceMuscles({ device, light, asset, make, samples = 4 }, person) {
+  const { ANA_FILES } = await import('./files.js'); if (!ANA_FILES[FACE_MUSCLE_FILE]) return null
   const r = await fetch(ANA_FILES[FACE_MUSCLE_FILE]); if (!r.ok) throw Error('The muscles of the face did not load.')
   const data = await readFaceMuscles(await r.arrayBuffer()), { muscles } = data, face = person.face, list = pointsOf(data, face), triangles = trianglesOf(muscles), U = GPUBufferUsage
   const number = Object.fromEntries(FACE_MUSCLES.map(([, id]) => [id, layer(faceMusclePart(id)).n])), info = new Float32Array(12 * muscles.length), whole = new Uint32Array(info.buffer)

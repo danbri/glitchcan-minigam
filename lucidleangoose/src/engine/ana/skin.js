@@ -121,7 +121,7 @@ fn slope(n:vec3f,p:vec3f,rise:vec2f)->vec3f{ let sx=dpdx(p); let sy=dpdy(p); let
 // muscles, tendons and bones. Only their subcutaneous fat uses the outer mesh.
 const envelopeWGSL = `
 fn exposedTissue()->bool{
- return openLayer(${N.skin}) && (clearOf(${N.fat})>0. || clearOf(${N.muscles})>0.); }
+ return openLayer(${N.skin}) && clearOf(${N.fat})>0.; }
 // The trunk field stops at the wrist. With a closed shirt it is not submitted
 // at all, and the hand mesh includes the exposed forearm up to the cuff.
 fn handFat(y:f32)->bool{
@@ -131,13 +131,6 @@ fn fatSurface(top:Painted,shade:vec3f,p:vec3f,n:vec3f,rest:vec3f,frag:vec2f)->Pa
  if(clearOf(${N.fat})>0.){
   let fat=standard(vec3f(.76,.57,.24),n,normalize(-p),.95,p+F.eye.xyz,frag);
   painted=overTissue(painted,give(fat*shade,${N.fat},p,n,rest,frag)); }
- return painted; }
-fn faceEnvelope(top:Painted,shade:vec3f,p:vec3f,n:vec3f,rest:vec3f,frag:vec2f,pad:f32)->Painted{
- var painted=fatSurface(top,shade,p,n,rest,frag);
- if(clearOf(${N.muscles})>0. && openLayer(${N.fat})){
-  let tone=mix(vec3f(.77,.58,.44),vec3f(.54,.155,.112),pad);
-  let muscle=standard(tone,n,normalize(-p),.95,p+F.eye.xyz,frag);
-  painted=overTissue(painted,give(muscle*shade,${N.muscles},p,n,rest,frag)); }
  return painted; }
 `
 export const faceWGSL = (light, { tone, lash, brow, eyes, own, part }, out = DIRECT) => light + out + envelopeWGSL + personWGSL + lit + joinsWGSL + skinMaterialWGSL({ tone, of: 'neck' }) + `
@@ -192,7 +185,7 @@ ${out === DIRECT ? '' : ` if(P.whole.x>.5&&i.kind.x<.5&&overNeck(i.rest*P.e.z*10
  // Hair parting uses fwidth. Evaluate before the per-fragment material branch.
  let shadeAtScalp=underHair(vec3f(1.),i,grown(i));
  let paintedFace=give(underHair(c,i,grown(i)),select(${N.mouth},${N.skin},skin>.5),i.p,n,i.rest,i.pos.xy);
- if(exposedTissue()&&i.kind.x<.5){ return faceEnvelope(paintedFace,shadeAtScalp,i.p,n,i.rest,i.pos.xy,saturate(.55+length(i.soft.yzw))); }
+ if(exposedTissue()&&i.kind.x<.5){ return fatSurface(paintedFace,shadeAtScalp,i.p,n,i.rest,i.pos.xy); }
  return paintedFace; }
 // The parting: the bare line between the roots of the hair (beside() in hair.js), 1 in its middle. A line narrower than a pixel becomes weaker, not dotted. Hairs cross it, one by one and in groups.
 ${part ? PART_WGSL : ''}
@@ -280,7 +273,7 @@ ${out === DIRECT ? '' : ` if(P.whole.x>.5&&i.kind.x<.5&&overNeck(i.rest*P.e.z*10
  let fall=select((fallen(n,s0)+dot(soft,vec3f(.3333)))*bareSkin,0.,lips>.45||!skin||rim>.5);
  let shadeAtScalp=underHair(vec3f(1.),i,grow);
  let open=low*P.whole.x; /* where her body goes on, both have no shade from the hair volume */ let paintedFace=litBy(give(mix(underHair(o,i,grow),o,open),select(${N.mouth},${N.skin},skin),i.p,n,i.rest,i.pos.xy),fall*mix(dot(shadeAtScalp,vec3f(.3333)),1.,open));
- if(exposedTissue()&&skin){ return faceEnvelope(paintedFace,shadeAtScalp,i.p,n,i.rest,i.pos.xy,saturate(.55+length(i.soft.yzw))); }
+ if(exposedTissue()&&skin){ return fatSurface(paintedFace,shadeAtScalp,i.p,n,i.rest,i.pos.xy); }
  return paintedFace; }
 
 struct Eye { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n:vec3f, @location(2) dir:vec3f, @location(3) @interpolate(flat) id:u32 }
