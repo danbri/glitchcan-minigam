@@ -3,9 +3,10 @@ import { chromium } from 'playwright'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 
-const files = ['controller.wasm', 'motor-gpu.js', 'anatomy-gpu.js', 'walk.json', 'sports.json', 'rise.json', 'sprint.json', 'trail.json', 'hand-table.json']
+const files = ['controller.wasm', 'motor-gpu.js', 'anatomy-gpu.js', 'mechanics-gpu.js', 'contacts-gpu.js', 'walk.json', 'sports.json', 'rise.json', 'sprint.json', 'trail.json', 'hand-table.json']
 // Test-only shader variant. Keep the same frame and physical solver,
 // but walk all muscles in index order on a single invocation.
+const mechanics = process.argv.includes('--mechanics')
 const parity = process.argv.includes('--parity')
 function referenceModule() {
   const source=readFileSync(new URL('../src/engine/ana/motor-gpu.js', import.meta.url),'utf8')
@@ -31,7 +32,7 @@ try {
       contentType: file.endsWith('.js') ? 'text/javascript' : file.endsWith('.wasm') ? 'application/wasm' : 'application/json' })
   })
   await page.goto('https://ana.test/')
-  const result = await page.evaluate(async ({hardware,parity}) => {
+  const result = await page.evaluate(async ({hardware,parity,mechanics}) => {
     const { motorBatch } = await import('./motor-gpu.js')
     const adapter = await navigator.gpu.requestAdapter()
     if (!adapter || (hardware && adapter.info.isFallbackAdapter)) throw Error('Requested WebGPU adapter unavailable')
@@ -53,7 +54,7 @@ try {
       if(!ptr) throw Error('Observation oracle unavailable')
       const frame=new Float32Array(w.memory.buffer,ptr,w.gpu_frame_words()).slice()
       w.gpu_abort()
-      const ledger=new Float64Array(w.memory.buffer,w.mass_motion(),49*24).slice()
+      const ledger=new Float64Array(w.memory.buffer,w.gpu_reference_ledger(),49*24).slice()
       expected.set(w,{frame,ledger})
     }
     function compare(w,frame,ledger){
@@ -74,6 +75,156 @@ try {
     }
     const batch = await motorBatch(device, 14, {audit:parity && compare})
     const module = await WebAssembly.compileStreaming(fetch('./controller.wasm'))
+    if (mechanics) {
+      const build=(boot=0,air=false)=>{
+        const w=new WebAssembly.Instance(module,{}).exports
+        w.ana_who(0)
+        w.ana_body(2)
+        if(!w.gpu_stand(1,boot,0)) throw Error('Initialisation failed')
+        const drives=new Float32Array(140)
+        let seeded=false
+        const runtime={...w,gpu_begin(){throw Error('CPU observation in live loop')},
+          gpu_commit(){throw Error('CPU integration in live loop')},
+          gpu_pose_begin(){
+            if(seeded) throw Error('Re-uploaded simulated state')
+            seeded=true
+            const ptr=w.gpu_pose_begin()
+            // Initial conditions only. Start in free flight with the right leg raised.
+            if(air){
+              const p=new Float32Array(w.memory.buffer,ptr,416)
+              p[1]+=3
+              p[13]=3
+              p[32+2*17]=1
+            }
+            return ptr
+          },
+          gpu_publish(){
+            drives.set(new Float32Array(w.memory.buffer,w.gpu_output(),140))
+            w.gpu_publish()
+          }}
+        return {runtime,w,drives,mode:'balance'}
+      }
+      function pose({w}){
+        const ptr=w.gpu_pose_begin()
+        const p=new Float32Array(w.memory.buffer,ptr,416).slice()
+        w.gpu_abort()
+        return p
+      }
+      const bound=(name,d,limit)=>{
+        if(!(d<=limit)) throw Error(name+' error '+d+' exceeds '+limit)
+        maxima[name]=Math.max(maxima[name]??0,d)
+      }
+      const subject=build(), oracle=build(), h=oracle.w
+      for(let step=0;step<16;step++){
+        await batch.step([subject])
+        h.gpu_begin()
+        new Float32Array(h.memory.buffer,h.gpu_output(),140).set(subject.drives)
+        if(h.gpu_commit()) throw Error('Rust reference rejected command')
+        const a=pose(subject), b=pose(oracle)
+        for(let i=0;i<314;i++){
+          const d=Math.abs(a[i]-b[i])
+          if(i>=23 && i<26) bound('load',d,.1)
+          else if(i>=174) bound('activation',d,2e-6)
+          else if(i>=32 && i%2) bound('angularRate',d,.005)
+          else bound('pose',d,.0001)
+        }
+      }
+      const single=build(), grouped=build()
+      for(const a of [single,grouped]) a.w.ana_push(12,-7)
+      for(let i=0;i<32;i++) await batch.step([single])
+      for(let i=0;i<4;i++) await batch.step([grouped],8)
+      const a=pose(single), b=pose(grouped)
+      if(a[3]!==32 || !a.every((v,i)=>v===b[i]) || !single.drives.every((v,i)=>v===grouped.drives[i]))
+        throw Error('Substeps changed shove timing, physics or recruitment')
+      // Compare the GPU totals with a separate sum of link momenta after
+      // recomputing all world transforms and velocities in double precision.
+      function measure({w}){
+        const ptr=w.momentum()
+        const m=new Float64Array(w.memory.buffer,ptr,15).slice()
+        w.gpu_begin()
+        w.gpu_abort()
+        const lp=w.gpu_reference_ledger(), rp=w.ana_tick(0)
+        const l=new Float64Array(w.memory.buffer,lp,49*24)
+        const r=new Float32Array(w.memory.buffer,rp,512+49*12)
+        const totals=new Float64Array(12)
+        for(let i=0;i<49;i++){
+          const o=24*i, j=512+12*i+3
+          totals[0]+=l[o]
+          for(let k=0;k<3;k++){
+            const y=(k+1)%3,z=(k+2)%3
+            totals[1+k]+=l[o]*l[o+1+k]/m[0]
+            totals[4+k]+=l[o]*l[o+4+k]
+            totals[7+k]+=l[o]*((l[o+1+y]-m[1+y])*l[o+4+z]-(l[o+1+z]-m[1+z])*l[o+4+y])
+            const spin=r[j+k]*l[o+7]+r[j+3+k]*l[o+8]+r[j+6+k]*l[o+9]
+            for(let d=0;d<3;d++) totals[7+d]+=r[j+3*d+k]*l[o+19+k]*spin
+            totals[10]+=l[o+19+k]*r[j+3+k]**2
+          }
+          totals[10]+=l[o]*((l[o+1]-m[1])**2+(l[o+3]-m[3])**2)
+          totals[11]+=l[o+22]+l[o+23]
+        }
+        for(let i=0;i<12;i++) bound('totals',Math.abs(m[i]-totals[i]),.001)
+        return totals
+      }
+      const flight=[build(0,true),build(3,true)]
+      await batch.step(flight)
+      const first=flight.map(measure)
+      for(let i=0;i<12;i++) await batch.step(flight,8)
+      const spin=flight.map((actor,i)=>{
+        const m=measure(actor), s=first[i]
+        for(let j=0;j<3;j++){
+          bound('angularDrift',Math.abs(m[7+j]-s[7+j]),.001)
+          bound('linearDrift',Math.abs(m[4+j]-s[4+j]+(j===1?m[0]*9.81*96/240:0)),.01)
+        }
+        if(Math.abs(m[10]-s[10])<.01 || Math.abs(s[8])<1) throw Error('Insufficient change in rotational inertia')
+        return {mass:m[0],inertia:[s[10],m[10]],angular:[s[8],m[8]]}
+      })
+      bound('bootMass',Math.abs(spin[1].mass-spin[0].mass-3),1e-6)
+      // Audit both hands in the same trial. Use the fitted model's
+      // coupled limits, including spread as each knuckle flexes.
+      const moving=['hands','box','dance'].map(mode=>({...build(),mode}))
+      const joints=(await import('./hand-table.json',{with:{type:'json'}})).default.sides.map(s=>s.joints.map(j=>j[0]))
+      const groups={neck:[29,30],arms:[3,4,5,6,13,14,15,16]}
+      for(const [i,side] of ['right','left'].entries()){
+        const hand=joints[i]
+        groups[side+'Wrist']=hand.slice(0,3)
+        groups[side+'Thumb']=hand.slice(19)
+        groups[side+'Fingers']=hand.slice(3,19)
+      }
+      const angles={}
+      const sample=[]
+      for(let t=0;t<480;t+=4){
+        moving[0].hand=[0,1,2,3][Math.floor(t/120)]
+        await batch.step(moving,4)
+        for(const {w,mode} of moving){
+          const p=w.gpu_begin()
+          const f=new Float32Array(w.memory.buffer,p,2896).slice()
+          w.gpu_abort()
+          for(const [region,axes] of Object.entries(groups)) for(const j of axes){
+            const d=128+j*12, q=f[d]
+            const excess=Math.max(0,q-f[d+3],f[d+2]-q)*180/Math.PI
+            if(!Number.isFinite(excess)) throw Error('Invalid '+region)
+            if(!angles[region] || excess>angles[region].excess) angles[region]={excess,mode,t:t+4,j}
+          }
+          if(mode==='hands' && t%120===116) sample.push(joints.map(js=>js.map(j=>Math.round(f[128+j*12]*180/Math.PI))))
+        }
+      }
+      // Deviations are measured against compliant stops. A motionless
+      // hand or a saturated thumb would also pass a range-only check.
+      for(const [name,{excess,j}] of Object.entries(angles)){
+        if(excess>(name.endsWith('Fingers')?3:1)) throw Error(name+' joint '+j+' exceeds limit by '+excess+' degrees')
+      }
+      for(let side=0;side<2;side++){
+        const [rest,fist,open,point]=sample.map(pair=>pair[side])
+        if(Math.abs(rest[19])>20 || Math.abs(rest[20])>16) throw Error('Thumb resting at limit on side '+side)
+        for(let j=3;j<19;j+=4){
+          if(fist[j]+fist[j+2]-open[j]-open[j+2]<45) throw Error('Finger did not flex on side '+side+' at '+j)
+        }
+        if(point[3]+point[5]+30>point[11]+point[13]) throw Error('Index failed to separate on side '+side)
+      }
+      if(faults.length) throw Error(faults.join(' / '))
+      batch.close()
+      return {mechanics:true,maxima,spin,angles,sample}
+    }
     if (parity) {
       const reference=await (await import('./serial.js')).motorBatch(device,12)
       const cohort=()=>Array.from({length:12},(_,i)=>{
@@ -82,10 +233,11 @@ try {
         w.ana_body(2)
         if (!w.gpu_stand(.8+.03*i,i%4,0)) throw Error('Invalid reference body')
         const drives=new Float32Array(140)
-        // Capture the actual excitations immediately before integration.
-        const runtime={...w,gpu_commit(){
+        // The solver must advance on-device. Capture the commands only
+        // after dispatch, while publishing the display mirror.
+        const runtime={...w,gpu_commit(){throw Error('Host performed mechanical integration')},gpu_publish(){
           drives.set(new Float32Array(w.memory.buffer,w.gpu_output(),140))
-          return w.gpu_commit()
+          return w.gpu_publish()
         }}
         return {runtime, drives, mode:['dance','chair','box','walk','hands','flow'][i%6],hand:i%4}
       })
@@ -182,9 +334,10 @@ try {
     if(faults.length) throw Error(faults.join(' / '))
     batch.close()
     return {elapsed,device:adapter.info.architecture,states:states.map(s=>({...s,phases:[...s.phases]}))}
-  }, {hardware,parity})
+  }, {hardware,parity,mechanics})
   console.log(JSON.stringify(result))
-  if(parity) {
+  if(mechanics) assert.equal(result.mechanics,true)
+  else if(parity) {
     assert.equal(result.comparisons,403200)
     assert.equal(result.samples,12*240)
   }
@@ -193,7 +346,7 @@ try {
     assert.ok(states.every(s=>s.max>1))
     for (const i of [0,5,6,7,8,9,10,11]) assert.ok(!states[i].fall, 'Fell in exercise '+i)
     assert.ok(states[8].min<.93 && states[8].min!==states[10].min)
-    assert.ok(Math.abs(states[10].mass-states[8].mass-3)<1e-8)
+    assert.ok(Math.abs(states[10].mass-states[8].mass-3)<2e-5)
     assert.ok(Math.abs(states[0].mass-states[9].mass)>1)
     // A contact after toppling or a shuffle in place cannot pass.
     for(const i of [1,2,3,12,13]) {

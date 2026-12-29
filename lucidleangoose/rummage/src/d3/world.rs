@@ -15,8 +15,8 @@ const NZ: usize = if REAL { 96 } else { 56 }; pub const STATIC: usize = 1000; pu
     pub dull: f64, pub weary: f64 }
 #[derive(Clone, Debug)] pub struct Obj { pub x: V3, pub q: Quat, pub v: V3, pub w: V3, pub m: f64, pub i: V3, pub caps: Vec<(V3, V3, f64)>, pub colour: V3, r: M3 }
 #[derive(Clone, Copy, Debug)] pub struct Wall { pub lo: V3, pub hi: V3, pub n: usize }
-#[derive(Clone, Copy, Debug)] pub struct Contact { pub key: u64, pub a: usize, pub b: usize, pub zone: usize, pub zone_b: usize, pub pt: V3, pub n: V3, pub t: [V3; 2], pub gap: f64, pub mu: f64, k: f64, d: f64, /// Depth for the spring: the gap, except on a soft pad.
-    press: f64, pub lam: V3 }
+#[derive(Clone, Copy, Debug)] pub struct Contact { pub key: u64, pub a: usize, pub b: usize, pub zone: usize, pub zone_b: usize, pub pt: V3, pub n: V3, pub t: [V3; 2], pub gap: f64, pub mu: f64, pub(super) k: f64, pub(super) d: f64, /// Depth for the spring: the gap, except on a soft pad.
+    pub(super) press: f64, pub lam: V3 }
 impl Contact { /// Force of the pad spring at this depth.
     pub(super) fn spring(&self) -> f64 { -self.press * self.k } }
 #[derive(Clone, Copy)] struct Row { z: [f64; NZ], a: f64 }
@@ -351,7 +351,11 @@ impl Sim {
         let key = ((a as u64) << 40) | ((b as u64) << 24) | ((id.0 as u64) << 16) | ((id.1 as u64) << 8) | id.2 as u64; let t0 = if n[1].abs() > 0.7 { unit(cross(n, [0.0, 0.0, 1.0])) } else { unit(cross(n, [0.0, 1.0, 0.0])) }; let t1 = cross(n, t0);
         let mut lam = [0.0; 3]; if gap <= 0.002 { if let Some(o) = self.old.iter().find(|o| o.key == key) { let w = add(mul(o.t[0], o.lam[1]), mul(o.t[1], o.lam[2])); let k = if self.model.firm() && b == GROUND && (a == RFOOT || a == LFOOT) { 1.0 } else { 0.95 }; lam = [o.lam[0] * k, dot(w, t0) * k, dot(w, t1) * k]; } }
         // A finger pad is soft: little force in the first 2 mm, then it gets stiff (hand.rs, `pad`).
-let (k, d, press) = if REAL && (super::hand::skin(zone) || super::hand::skin(zone_b)) { super::hand::pad(gap, super::hand::wide(zone).max(super::hand::wide(zone_b))) } else { (k, d, gap) };
+        // Ground and walls use zero as a placeholder zone. Zone zero
+        // denotes a finger pad only when it belongs to an actual link.
+        let pad_a = a < NB && super::hand::skin(zone);
+        let pad_b = b < NB && super::hand::skin(zone_b);
+        let (k, d, press) = if REAL && (pad_a || pad_b) { super::hand::pad(gap, super::hand::wide(zone).max(super::hand::wide(zone_b))) } else { (k, d, gap) };
         self.contacts.push(Contact { key, a, b, zone, zone_b, pt, n, t: [t0, t1], gap, mu, k, d, press, lam });
     }
     fn contacts_of(&mut self, body: bool) {
@@ -362,7 +366,7 @@ let (k, d, press) = if REAL && (super::hand::skin(zone) || super::hand::skin(zon
             // On the ground, or when she steps, her feet can meet the bin too.
             if self.floor || self.stepper.is_some() { for (i, c) in md.parts.iter().enumerate() { if c.body == RFOOT || c.body == LFOOT { ws[n] = (c.body, 50 + i, 10, self.place(c.body, c.a), self.place(c.body, c.b), c.r); n += 1; } } } } let first = n;
         for (i, o) in self.objs.iter().enumerate() { for (j, c) in o.caps.iter().enumerate() { ws[n] = (OBJ + i, j, 20, o.place(c.0), o.place(c.1), c.2); n += 1; } }
-        if body { for k in 0..8 { let (b, p) = self.sole(k); let (h, normal) = self.surface(p[0]); let gap = (p[1] - h) * normal[1]; if gap < M { self.touch((60, k, 0), b, GROUND, 30 + k, 0, [p[0], h, p[2]], normal, gap, 0.8, 2.0e5, 2500.0); } } }
+        if body { for k in 0..8 { let (b, p) = self.sole(k); let (h, normal) = self.surface(p[0]); let gap = (p[1] - h) * normal[1]; let gap = if gap.abs() < 2e-7 { 0. } else { gap }; if gap < M { self.touch((60, k, 0), b, GROUND, 30 + k, 0, [p[0], h, p[2]], normal, gap, 0.8, 2.0e5, 2500.0); } } }
         if body && self.floor {
             for i in 0..first { let (b, id, zone, p, q, r) = ws[i]; for (e, x) in [p, q].into_iter().enumerate() { if x[1] > r + M + 0.03 { continue; } let (h, normal) = self.surface(x[0]); let gap = (x[1] - h) * normal[1] - r; if gap < M { self.touch((62, id, e), b, GROUND, zone, 0, [x[0], h, x[2]], normal, gap, 0.6, 6.0e4, 1500.0); } if p == q { break; } } }
         }
@@ -407,4 +411,25 @@ let (k, d, press) = if REAL && (super::hand::skin(zone) || super::hand::skin(zon
     pub fn finite(&self) -> bool { self.qd.iter().chain(&self.q).chain(&self.x).all(|x| x.is_finite() && x.abs() < 500.0) && self.objs.iter().all(|o| o.x.iter().chain(&o.v).all(|x| x.is_finite() && x.abs() < 500.0)) }
     /// Lost: the mass centre is low, or it is far outside the feet, or the trunk, a hip or a knee is at the ground.
     pub fn fallen(&self) -> bool { let c = self.kin.com; let m = self.mid_feet(); c[1] < 0.58 || self.stepper.is_none() && ((c[0] - m[0]).abs() > 0.32 || (c[2] - m[2]).abs() > 0.36) || self.x[1] < 0.55 || self.kin.p[CHEST][1] < 0.5 || self.kin.p[11][1] < 0.12 || self.kin.p[14][1] < 0.12 }
+}
+
+#[cfg(all(test, feature="hands"))]
+mod contact_tests {
+    use super::*;
+    use crate::d3::{people::*, step::standing};
+
+    #[test]
+    fn a_ground_zone_is_not_a_finger_pad() {
+        let mut s = standing(person(&CAST[0]).into(), 1.);
+        s.contacts_of(true);
+        let soles: Vec<_> = s.contacts.iter()
+            .filter(|c| c.b == GROUND && (30..38).contains(&c.zone)).collect();
+        assert_eq!(soles.len(), 8);
+        for c in soles {
+            assert_eq!((c.k, c.d), (2e5, 2500.));
+        }
+        s.touch((0,0,0), PALM, GROUND, 6, 0, [0.;3], [0.,1.,0.], -0.002, 0.6, 6e4, 1500.);
+        let c = s.contacts.last().unwrap();
+        assert_eq!((c.k,c.d,c.press), super::super::hand::pad(-0.002,3.));
+    }
 }

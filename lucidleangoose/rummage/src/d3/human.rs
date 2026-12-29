@@ -18,7 +18,7 @@ const MID: (f64, f64) = (50.0, 30.0);
 const EDGE: [V3; 9] = [[0.17, 0.95, 0.25], [-0.15, 0.62, 0.77], [-0.45, 0.05, 0.89], [-0.62, -0.62, 0.35], [-0.45, -0.88, -0.05], [0.0, -0.98, -0.21], [0.52, -0.60, -0.61], [0.71, 0.0, -0.70], [0.65, 0.65, -0.39]];
 /// Arm direction (flexion, abduction) and the turn there: greatest out, greatest in (deg).
 const TURN: [(f64, f64, f64, f64); 11] = [(0.0, 5.0, -65.0, 75.0), (0.0, 45.0, -78.0, 72.0), (0.0, 88.0, -88.0, 65.0), (45.0, 0.0, -58.0, 75.0), (90.0, 0.0, -45.0, 70.0), (90.0, -35.0, -36.0, 60.0), (90.0, 45.0, -65.0, 65.0), (120.0, 25.0, -55.0, 55.0), (165.0, 0.0, -46.0, 49.0), (-45.0, 10.0, -45.0, 78.0), (0.0, 120.0, -88.0, 40.0)];
-#[derive(Clone, Debug)] pub struct Shoulder { mid: V3, e1: V3, e2: V3, edge: Vec<(f64, f64)>, turn: Vec<(V3, f64, f64)> }
+#[derive(Clone, Debug)] pub struct Shoulder { pub(super) mid: V3, pub(super) e1: V3, pub(super) e2: V3, pub(super) edge: Vec<(f64, f64)>, pub(super) turn: Vec<(V3, f64, f64)> }
 fn swing(a: V3, b: V3) -> M3 { let v = cross(a, b); let c = dot(a, b); let k = 1.0 / (1.0 + c).max(1e-6); let mut m = [[0.0; 3]; 3]; let s = [[0.0, -v[2], v[1]], [v[2], 0.0, -v[0]], [-v[1], v[0], 0.0]]; for i in 0..3 { for j in 0..3 { m[i][j] = (i == j) as u8 as f64 + s[i][j] + k * (v[i] * v[j] - (i == j) as u8 as f64 * dot(v, v)); } } m }
 fn wrap(x: f64) -> f64 { let p = std::f64::consts::PI; let mut x = x; while x > p { x -= 2.0 * p; } while x < -p { x += 2.0 * p; } x }
 impl Shoulder {

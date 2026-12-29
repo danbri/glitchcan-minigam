@@ -1,6 +1,7 @@
 // WebGPU reconstructs the articulated anatomy, then runs feedback and
-// recruitment. The host advances dynamics from bounded excitations.
-import { anatomyWGSL, modelWords, poseWords, frameWords, ledgerWords } from './anatomy-gpu.js'
+// recruitment. Muscle forces, contacts and all integration run in WGSL.
+import { mechanicsWGSL } from './mechanics-gpu.js'
+import { modelWords, poseWords, frameWords, ledgerWords } from './anatomy-gpu.js'
 import walk from './walk.json' with { type: 'json' }
 import trail from './trail.json' with { type: 'json' }
 import sprint from './sprint.json' with { type: 'json' }
@@ -126,6 +127,11 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32){
    let bias=select(select(walk[16],mix(walk[15],trail[7],u),swing),mix(walk[14],trail[6],u),phase==1);
    aim+=vec2f(select(.012,.028,phase==1 || swing),side*bias);
  }
+ // Transfer from double support before accelerating the swing.
+ // The change in desired pressure is realised through the stance muscles.
+ if(mode==3 && out[160]>0.){
+   aim.x+=.08*(1.-smoothstep(.25,.6,(x(3)-out[160])*dt));
+ }
  let cop=pressure(xi+select(1.3,mix(walk[4],trail[5],u),go)*(xi-aim),swing,n);
  var tall=.95+x(23);
  for(var k=0u;k<2;k++){
@@ -151,7 +157,11 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32){
    let vel=ds*way+vec3f(0.,select(lift*pi/duration*cos(pi*a),-.4,a>=1.),0.);
    let acc=dds*way-vec3f(0.,lift*pi*pi/(duration*duration)*sin(pi*a),0.);
    let pull=clamp(walk[5]*(p-f)+walk[6]*(vel-vec(36+20*n))+3.49*acc,vec3f(-500.),vec3f(500.));
-   let r=vec(44+20*n);let rot=walk[7]*vec3f(-r.z,-x(39+20*n),r.x)-walk[8]*vec(40+20*n);
+   // Resist toe drop while the foot is unloaded. A toe strike on
+   // the way up used to trigger weight transfer onto a rising foot.
+   // Raise swing stiffness with near-critical scaling of damping.
+   let r=vec(44+20*n);
+   let rot=2.*walk[7]*vec3f(-r.z,-x(39+20*n),r.x)-1.5*walk[8]*vec(40+20*n);
    let l=17+6*n;
    for(var j=l;j<l+6;j++){ask[j]+=moment(j,f-hip,pull)+select(0.,dot(axis(j),rot),j>=l+4);}
    ask[l+2]+=-51.9*q(l+2)-3.*dq(l+2);
@@ -265,16 +275,26 @@ fn digits(mode:u32,t:f32,down:bool){
      let curl=select(select(.24+.045*f32(d),.025,open),1.,fist || (pose==3 && d>0));
      let m=hand[j];let p=hand[j+2];let e=hand[j+3];let s=hand[j+1];
      ask[m]=servo(m,1.18*curl,1.15,.023);
-     ask[s]=servo(s,select(0.,.22-.16*f32(d),open),.38,.02);
+     // As MCP flexion tightens the collateral ligaments, draw the
+     // digits together. Fade the request to fan out until extension.
+     let folded=smoothstep(.4,1.2,q(m));
+     let closing=max(folded,smoothstep(.5,1.,curl));
+     ask[s]=servo(s,select(0.,(.22-.16*f32(d))*(1.-folded),open),mix(.38,2.,closing),.02);
      ask[p]=servo(p,1.53*curl,.76,.013);
      ask[e]=servo(e,.87*curl,.27,.005);
    }
+   // Keep the saddle joint inside its working range. Let the fingers
+   // close before recruiting thumb opposition over the index finger.
+   let flex=.5*(q(hand[base+5])+q(hand[base+9]));
+   let oppose=select(0.,smoothstep(.45,1.12,flex),fist);
+   let rest=array<f32,4>(.26,.02,.20,.20);
+   let spread=array<f32,4>(.12,.20,.10,.08);
+   let closed=array<f32,4>(.40,.16,.59,.53);
+   let gain=array<f32,4>(2.,2.,1.,1.1);
    for(var d=0u;d<4;d++){
      let j=hand[base+19+d];
-     let relaxed=array<f32,4>(.42,.26,.21,.20);
-     let closed=array<f32,4>(.90,.38,.57,.55);
-     let gain=array<f32,4>(2.,2.,1.,.56);
-     ask[j]=servo(j,select(relaxed[d],closed[d],fist),gain[d],select(.019,.007,d==3));
+     let demand=mix(select(rest[d],spread[d],open),closed[d],oppose);
+     ask[j]=servo(j,demand,gain[d],select(.019,.014,d==3));
    }
  }
 }
@@ -299,6 +319,7 @@ fn movement(mode:u32,t:f32){
  }
  legs(task,t,bend,shift);
  ask[0]+=servo(0,.32*bend,45.,21.);
+ if(task==3 && out[160]>0.){ask[0]+=servo(0,.22,85.,6.);}
  ask[1]+=servo(1,shift,76.,19.);
  ask[2]+=servo(2,select(0.,.14*beat,task==5),76.,16.);
  ask[29]+=servo(29,clamp(.06-atan2(x(20),x(21)),-.7,.9),15.,1.5);
@@ -336,7 +357,7 @@ fn movement(mode:u32,t:f32){
      let goals=array<f32,6>(hip,p[18]+lateral,0.,knee,p[8]+p[9]*f+p[10]*y,lateral);
      let spring=array<f32,6>(p[11],300.,70.,p[19],p[21],75.);
      let damp=array<f32,6>(p[12],26.,6.,p[20],6.,5.);
-     let ramp=min(1.,tick*dt/.36);
+     let ramp=select(min(1.,tick*dt/.36),smoothstep(.25,.61,tick*dt),task==3);
      for(var j=0u;j<6;j++){
        ask[l+j]+=ramp*(servo(l+j,goals[j],spring[j],damp[j])-ask[l+j]*(1.-p[22]*min(1.,load(k)/500.)));
      }
@@ -426,32 +447,49 @@ fn control(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) l
 }
 `
 
-// One pair of GPU-resident memory banks per resident actor. The inactive
-// bank receives the proposal. Flip only once the entire batch is valid.
+// A tick never depends on a CPU physics result. The working copy is
+// committed on-device only after validating the complete cohort. An
+// interrupted submission leaves the previous pose and memory intact.
 export async function motorBatch(device, capacity = 16, { audit = false } = {}) {
   const U = GPUBufferUsage
   const limit = Math.min(device.limits.maxBufferSize, device.limits.maxStorageBufferBindingSize)
+  const scratchWords = 81920, reportWords = 4096
   if (!Number.isInteger(capacity) || capacity < 1 || capacity > device.limits.maxComputeWorkgroupsPerDimension ||
-      capacity * modelWords * 4 > limit) throw RangeError('Invalid motor batch capacity')
+      capacity * scratchWords * 4 > limit) throw RangeError('Invalid motor batch capacity')
   const module = device.createShaderModule({ code: motorWGSL, label: 'Ana · muscle controller' })
-  const anatomy = device.createShaderModule({ code: anatomyWGSL, label: 'Ana · articulated anatomy' })
-  const [observe, pipeline] = await Promise.all([[anatomy, 'observe'], [module, 'control']].map(([module, entryPoint]) =>
-    device.createComputePipelineAsync({ layout: 'auto', compute: { module, entryPoint } })))
-  const buffer = (label, width, usage) => device.createBuffer({ label, size:4*capacity*width, usage })
+  const physics = device.createShaderModule({ code: mechanicsWGSL, label: 'Ana · articulated dynamics' })
+  const layout = device.createBindGroupLayout({ entries:Array.from({length:7}, (_,binding)=>({
+    binding, visibility:GPUShaderStage.COMPUTE, buffer:{type:binding===0||binding===5?'read-only-storage':'storage'},
+  })) })
+  const mechanicsLayout=device.createPipelineLayout({bindGroupLayouts:[layout]})
+  const entries=['observe','control','factor','collisions','gather','jacobians','integrate','transport']
+  const pipelines=await Promise.all(entries.map(entryPoint=>device.createComputePipelineAsync({
+    label:'Ana · '+entryPoint,layout:entryPoint==='control'?'auto':mechanicsLayout,
+    compute:{module:entryPoint==='control'?module:physics,entryPoint},
+  })))
+  const buffers=[]
+  const buffer = (label, width, usage) => {
+    const b = device.createBuffer({ label, size:4*capacity*width, usage })
+    buffers.push(b)
+    return b
+  }
+  const copy = U.COPY_SRC | U.COPY_DST
   const models = buffer('Ana · anatomy', modelWords, U.STORAGE | U.COPY_DST)
-  const poses = buffer('Ana · physical state', poseWords, U.STORAGE | U.COPY_DST)
+  const poses = buffer('Ana · physical state', poseWords, U.STORAGE | copy)
+  const snapshot = buffer('Ana · committed bodies', poseWords + memory, copy)
   const debugUsage = audit ? U.COPY_SRC : 0
   const input = buffer('Ana · observations', words, U.STORAGE | debugUsage)
-  const ledger = buffer('Ana · link motion', ledgerWords, U.STORAGE | debugUsage)
+  const ledger = buffer('Ana · link motion', ledgerWords, U.STORAGE | U.COPY_SRC)
   const inspect = audit ? buffer('Ana · anatomy comparison', words + ledgerWords, U.MAP_READ | U.COPY_DST) : null
-  const anatomyGroup = device.createBindGroup({ layout: observe.getBindGroupLayout(0),
-    entries: [models, poses, input, ledger].map((buffer, binding) => ({ binding, resource: { buffer } })) })
-  const history = buffer('Ana · controller memory', 2*memory, U.STORAGE)
+  const history = buffer('Ana · controller memory', 2*memory, U.STORAGE | copy)
   const output = buffer('Ana · excitations', stride, U.STORAGE | U.COPY_SRC)
-  const read = buffer('Ana · physics input', stride, U.MAP_READ | U.COPY_DST)
-  const group = device.createBindGroup({ layout: pipeline.getBindGroupLayout(0),
-    entries: [input, history, output].map((buffer, binding) => ({ binding, resource: { buffer } })) })
-  const frames = new Float32Array(capacity * poseWords)
+  const scratch = buffer('Ana · articulated solve', scratchWords, U.STORAGE)
+  const display = buffer('Ana · render state', reportWords, U.STORAGE | U.COPY_SRC)
+  const read = buffer('Ana · display download', reportWords+stride+ledgerWords, U.MAP_READ | U.COPY_DST)
+  const bind=(layout,resources)=>device.createBindGroup({layout,
+    entries:resources.map((buffer,binding)=>({binding,resource:{buffer}}))})
+  const dynamics=bind(layout,[models,poses,input,ledger,scratch,output,display])
+  const motor=bind(pipelines[1].getBindGroupLayout(0),[input,history,output])
   const states = new Map()
   const free = Array.from({ length:capacity }, (_,i) => capacity-1-i)
   let busy = false, closed = false, serial = 0
@@ -459,22 +497,20 @@ export async function motorBatch(device, capacity = 16, { audit = false } = {}) 
     if (closed || busy) throw Error('GPU motor batch unavailable')
   }
   return {
-    // Release after permanently removing a body. Omitted actors retain
-    // their exact state while other actors take more steps.
     release(w) {
       available()
       const state = states.get(w)
       if (state) { states.delete(w); free.push(state.slot) }
     },
-    async step(actors) {
+    async step(actors, ticks=1) {
       available()
       const n = actors.length
       const bodies = actors.map(a => a.runtime)
+      if (!Number.isInteger(ticks) || ticks<1 || ticks>32 || (audit && ticks!==1)) throw RangeError('Invalid physics interval')
       if (!n || n > capacity || new Set(bodies).size !== n ||
           actors.some(a => a.runtime.gpu_frame_words?.() !== words ||
-            a.runtime.gpu_pose_words?.() !== poseWords || a.runtime.gpu_model_words?.() !== modelWords ||
-            !a.runtime.gpu_supported() ||
-            !motions.includes(a.mode) || a.runtime.motor_path_count() !== 72 ||
+            a.runtime.gpu_pose_words?.() !== 416 || a.runtime.gpu_model_words?.() !== modelWords ||
+            !a.runtime.gpu_supported() || !motions.includes(a.mode) || a.runtime.motor_path_count() !== 72 ||
             ![0,1,2,3].includes(a.hand ?? 0)))
         throw Error('Expected distinct articulated actors with a supported movement')
       const incoming = bodies.filter(w => !states.has(w))
@@ -483,84 +519,106 @@ export async function motorBatch(device, capacity = 16, { audit = false } = {}) 
       busy = true
       serial = serial % 0xffffff + 1
       try {
-        for (const w of incoming) states.set(w, { slot:free.pop(), bank:0, fresh:true })
+        const cmd=device.createCommandEncoder()
+        for (const w of incoming) states.set(w, {slot:free.pop(),fresh:true})
         for (const [i, a] of actors.entries()) {
-          const w = bodies[i], state = states.get(w)
-          const ptr = w.gpu_pose_begin()
-          if (!ptr) throw Error('Motor rejected tick')
-          begun.push(w)
-          const frame = new Float32Array(w.memory.buffer, ptr, poseWords)
-          if (state.fresh && frame[3] !== 0) throw Error('A new actor must start at tick zero')
-          frames.set(frame, i*poseWords)
-          // A reset can change segment inertias, proportions or tendon
-          // parameters while keeping the same WebAssembly instance.
-          if (frame[3] === 0) {
-            const model = w.gpu_model()
-            device.queue.writeBuffer(models, state.slot * modelWords * 4, w.memory.buffer, model, modelWords * 4)
+          const w = bodies[i], state=states.get(w)
+          const slot=state.slot, at=4*poseWords*i, from=4*(poseWords+memory)*slot
+          const start=w.motor_read(0,0)
+          if(state.fresh && start!==0) throw Error('A new actor must start at tick zero')
+          const first=start===0
+          const ptr=first?w.gpu_pose_begin():w.gpu_reserve()
+          if(!ptr) throw Error('Motor rejected tick')
+          const mailbox=w.gpu_mailbox()
+          const event=new Float32Array(w.memory.buffer,mailbox,105).slice()
+          begun.push({w,mailbox,start,event})
+          if(first){
+            const model=w.gpu_model()
+            device.queue.writeBuffer(models, slot*modelWords*4, w.memory.buffer, model, modelWords*4)
+            device.queue.writeBuffer(poses,at,w.memory.buffer,ptr,416*4)
+          }else{
+            // Leave the event fields alone. Only GPU state can supply
+            // positions, velocities, activation and prior contact impulses.
+            for(const [lo,hi] of [[0,11],[12,16],[23,26],[30,314],[416,poseWords]])
+              cmd.copyBufferToBuffer(snapshot,from+4*lo,poses,at+4*lo,4*(hi-lo))
+            cmd.copyBufferToBuffer(snapshot,from+4*poseWords,history,8*memory*i,4*memory)
           }
-          const base = 2*state.slot
-          frames.set([state.slot, motions.indexOf(a.mode), a.hand ?? 0, +(a.recover !== false),
-            (base+state.bank)*memory, (base+1-state.bank)*memory, serial], i*poseWords+16)
+          device.queue.writeBuffer(poses,at+44,event,0,1)
+          device.queue.writeBuffer(poses,at+16*4,new Float32Array([slot,motions.indexOf(a.mode),a.hand??0,
+            +(a.recover!==false),2*i*memory,(2*i+1)*memory,serial]))
+          device.queue.writeBuffer(poses,at+26*4,event,1,4)
+          device.queue.writeBuffer(poses,at+314*4,event,5,100)
         }
-        device.queue.writeBuffer(poses, 0, frames, 0, n * poseWords)
-        const cmd = device.createCommandEncoder()
-        const pass = cmd.beginComputePass()
-        pass.setPipeline(observe)
-        pass.setBindGroup(0, anatomyGroup)
-        pass.dispatchWorkgroups(n)
-        pass.setPipeline(pipeline)
-        pass.setBindGroup(0, group)
-        pass.dispatchWorkgroups(n)
+        let pass=cmd.beginComputePass()
+        for(let t=0;t<ticks;t++) for(const [k,pipeline] of pipelines.entries()){
+          pass.setPipeline(pipeline)
+          pass.setBindGroup(0,k===1?motor:dynamics)
+          pass.dispatchWorkgroups(n)
+          if(inspect && k===0){
+            pass.end()
+            cmd.copyBufferToBuffer(input,0,inspect,0,n*words*4)
+            cmd.copyBufferToBuffer(ledger,0,inspect,n*words*4,n*ledgerWords*4)
+            pass=cmd.beginComputePass()
+          }
+        }
         pass.end()
-        const bytes = n * stride * 4
-        cmd.copyBufferToBuffer(output, 0, read, 0, bytes)
-        if (inspect) {
-          cmd.copyBufferToBuffer(input, 0, inspect, 0, n*words*4)
-          cmd.copyBufferToBuffer(ledger, 0, inspect, n*words*4, n*ledgerWords*4)
-        }
+        const bytes=4*n*(reportWords+stride+ledgerWords)
+        cmd.copyBufferToBuffer(output,0,read,0,n*stride*4)
+        cmd.copyBufferToBuffer(display,0,read,n*stride*4,n*reportWords*4)
+        cmd.copyBufferToBuffer(ledger,0,read,n*(reportWords+stride)*4,n*ledgerWords*4)
         device.queue.submit([cmd.finish()])
-        await read.mapAsync(GPUMapMode.READ, 0, bytes)
-        const result = new Float32Array(read.getMappedRange(0, bytes))
-        if (inspect) {
-          const size = n*(words+ledgerWords)*4
-          await inspect.mapAsync(GPUMapMode.READ, 0, size)
-          const snapshot = new Float32Array(inspect.getMappedRange(0,size))
-          for (const [i,w] of bodies.entries()) {
-            const at = n*words+i*ledgerWords
-            audit(w, snapshot.subarray(i*words,(i+1)*words), snapshot.subarray(at,at+ledgerWords))
+        await read.mapAsync(GPUMapMode.READ,0,bytes)
+        const result=new Float32Array(read.getMappedRange(0,bytes))
+        if(inspect){
+          const size=n*(words+ledgerWords)*4
+          await inspect.mapAsync(GPUMapMode.READ,0,size)
+          const data=new Float32Array(inspect.getMappedRange(0,size))
+          for(const [i,w] of bodies.entries()){
+            const at=n*words+i*ledgerWords
+            audit(w,data.subarray(i*words,(i+1)*words),data.subarray(at,at+ledgerWords))
           }
         }
-        for (const [i, w] of bodies.entries()) {
-          const ptr = w.gpu_output()
-          const offset = i*stride
-          if (!ptr || result[offset+143] !== serial) throw Error('Invalid or stale motor tick')
-          const commands = result.subarray(offset, offset + count)
-          if (!commands.every(x => x >= 0 && x <= 1)) throw Error('Invalid muscle excitation')
-          new Float32Array(w.memory.buffer, ptr, count).set(commands)
+        const commit=device.createCommandEncoder()
+        for(const [i,{w,mailbox,start}] of begun.entries()){
+          const a=i*stride, b=n*stride+i*reportWords
+          const ptr=w.gpu_output()
+          if(!ptr || result[a+143]!==serial || result[b+1971]!==serial || result[b+3]!==start+ticks)
+            throw Error('Invalid or stale motor tick')
+          const drives=result.subarray(a,a+count), frame=result.subarray(b,b+reportWords)
+          if(!drives.every(x=>x>=0 && x<=1) || frame[1970] || frame[1969]>126 || !frame.every(Number.isFinite))
+            throw Error('Invalid GPU physics state at '+start+' for actor '+i+' fault '+frame[1970])
+          new Float32Array(w.memory.buffer,ptr,count).set(drives)
+          new Float32Array(w.memory.buffer,mailbox,reportWords).set(frame)
+          const at=n*(reportWords+stride)+i*ledgerWords
+          const links=result.subarray(at,at+ledgerWords)
+          if(!links.every(Number.isFinite)) throw Error('Nonfinite GPU mass ledger')
+          new Float32Array(w.memory.buffer,mailbox+4*reportWords,ledgerWords).set(links)
+          const to=4*(poseWords+memory)*states.get(w).slot
+          commit.copyBufferToBuffer(poses,4*poseWords*i,snapshot,to,4*poseWords)
+          commit.copyBufferToBuffer(history,4*memory*(2*i+ticks%2),snapshot,to+4*poseWords,4*memory)
         }
-        return bodies.map((w, i) => {
-          if (w.gpu_commit() !== 0) throw Error('Motor rejected command')
-          const state = states.get(w)
-          state.bank ^= 1
-          state.fresh = false
-          const at = i*stride
-          return { phase: result[at+140] & 3, runStarted: result[at+140] >= 4, steps: result[at+141], recovery: result[at+142] }
+        device.queue.submit([commit.finish()])
+        return begun.map(({w,event},i)=>{
+          if(event[4]>0) w.gpu_consume_shove(ticks)
+          w.gpu_publish()
+          states.get(w).fresh=false
+          const at=i*stride
+          return {phase:result[at+140]&3,runStarted:result[at+140]>=4,steps:result[at+141],recovery:result[at+142]}
         })
-      } catch (e) {
-        for (const w of begun) w.gpu_abort()
+      }catch(e){
+        for (const {w} of begun) w.gpu_abort()
         for (const w of incoming) { free.push(states.get(w).slot); states.delete(w) }
         throw e
-      } finally {
-        if (read.mapState === 'mapped') read.unmap()
-        if (inspect?.mapState === 'mapped') inspect.unmap()
-        busy = false
+      }finally{
+        if(read.mapState==='mapped')read.unmap()
+        if(inspect?.mapState==='mapped')inspect.unmap()
+        busy=false
       }
     },
-    close() {
-      if (busy) throw Error('Motor tick in progress')
-      closed = true
-      for (const b of [models, poses, input, ledger, history, output, read]) b.destroy()
-      inspect?.destroy()
+    close(){
+      if(busy) throw Error('Motor tick in progress')
+      closed=true
+      for(const b of buffers)b.destroy()
       states.clear()
     },
   }

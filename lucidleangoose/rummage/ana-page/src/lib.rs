@@ -41,6 +41,8 @@ pub extern "C" fn impact()->*const f64 { app().drill.impact.as_ptr() }
 #[cfg(feature="unified")] mod batch;
 pub struct App {
     #[cfg(feature="unified")] pending: Option<Box<batch::Pending>>,
+    #[cfg(feature="unified")] gpu_mirror: bool,
+    #[cfg(feature="unified")] gpu_report: Vec<f32>,
     #[cfg(feature="unified")] gpu_model: Vec<f32>,
     #[cfg(feature="unified")] gpu_owner: bool,
     #[cfg(feature="unified")] momentum: [f64;15],
@@ -71,6 +73,8 @@ pub extern "C" fn paced_stand(strength: f64, kg: f64) {
 }
 fn stand_with(m: Model, strength: f64) { let sim = standing(Arc::new(m), strength); let on = strength; unsafe { ANA = Some(App {
     #[cfg(feature="unified")] pending: None,
+    #[cfg(feature="unified")] gpu_mirror: false,
+    #[cfg(feature="unified")] gpu_report: vec![0.;5272],
     #[cfg(feature="unified")] gpu_model: Vec::new(),
     #[cfg(feature="unified")] gpu_owner: false,
     #[cfg(feature="unified")] momentum: [0.;15],

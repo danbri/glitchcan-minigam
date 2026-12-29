@@ -1,10 +1,10 @@
 // Physical topology and body parameters come from d3/gpu_anatomy.rs.
 // One workgroup per body. Link positions are relative to the pelvis
 // origin in world axes, just like the solver's spatial velocity fields.
-export const modelWords = 7808, poseWords = 416, frameWords = 2896, ledgerWords = 49*24
+export const modelWords = 16384, poseWords = 1440, frameWords = 2896, ledgerWords = 49*24
 export const anatomyWGSL = /* wgsl */ `
 @group(0) @binding(0) var<storage,read> models:array<f32>;
-@group(0) @binding(1) var<storage,read> poses:array<f32>;
+@group(0) @binding(1) var<storage,read_write> poses:array<f32>;
 @group(0) @binding(2) var<storage,read_write> frames:array<f32>;
 @group(0) @binding(3) var<storage,read_write> ledger:array<f32>;
 var<private> base:u32;
@@ -51,6 +51,9 @@ fn rootRotation()->mat3x3f{
 }
 struct Part {r:mat3x3f, pos:vec3f, w:vec3f, v:vec3f}
 struct Axis {w:vec3f,v:vec3f}
+var<workgroup> accel:array<Axis,49>;
+var<workgroup> reaction:array<Axis,49>;
+var<workgroup> inertiaTree:array<mat3x3f,49>;
 var<workgroup> parts:array<Part,49>;
 var<workgroup> axes:array<Axis,71>;
 var<workgroup> composite:array<vec4f,49>;
@@ -58,7 +61,7 @@ var<workgroup> momentum:array<vec3f,49>;
 var<workgroup> spin:array<vec3f,49>;
 fn place(i:u32){
  let a=link(i);
- var b=parts[u32(m(a+3))];
+ var b=parts[u32(m(a+3))];var acc=accel[u32(m(a+3))];
  b.pos+=b.r*mv(a);
  b.r=b.r*transpose(mat3x3f(mv(a+12),mv(a+15),mv(a+18)));
  let first=u32(m(a+21));
@@ -66,10 +69,12 @@ fn place(i:u32){
    let h=hinge(j);let k=u32(m(h));let sign=m(h+1);
    let w=b.r[k]*sign;let v=cross(b.pos,w);
    axes[j]=Axis(w,v);
+   acc.w+=cross(b.w,w)*speed(j);
+   acc.v+=(cross(b.w,v)+cross(b.v,w))*speed(j);
    b.w+=speed(j)*w;b.v+=speed(j)*v;
    b.r=turn(b.r,k,angle(j)*sign);
  }
- parts[i]=b;
+ parts[i]=b;accel[i]=acc;
 }
 // A link's velocity is evaluated at its mass centre, including the
 // offset from the joint. Subtract the moving base before rotating axes.
@@ -81,6 +86,12 @@ fn weigh(i:u32){
  composite[i]=vec4f(mass*r,mass);
  momentum[i]=mass*v;
  spin[i]=cross(r,mass*v)+b.r*(inertia*local);
+ // Spatial inertia about pelvis origin and velocity-product bias.
+ let diag=mat3x3f(b.r[0]*inertia.x,b.r[1]*inertia.y,b.r[2]*inertia.z);
+ let rr=mat3x3f(r*r.x,r*r.y,r*r.z);
+ inertiaTree[i]=diag*transpose(b.r)+mass*(identity()*dot(r,r)-rr);
+ let a0=accel[i];let h=spatial(i,a0);
+ reaction[i]=Axis(h.w+cross(b.w,spin[i])+cross(b.v,momentum[i]),h.v+cross(b.w,momentum[i]));
  let len=m(0);let time=m(2);let kg=mass*m(1);let speedScale=len/time;
  let principal=inertia*m(1)*len*len;
  let d=24*i;let inv=transpose(root.r);
@@ -103,7 +114,8 @@ fn totals(){
  // Accumulate the exact subtree mass and first moment for each joint.
  for(var i=48u;i>0;i--){
    let parent=u32(m(link(i)+3));
-   composite[parent]+=composite[i];
+   composite[parent]+=composite[i];inertiaTree[parent]+=inertiaTree[i];
+   reaction[parent].w+=reaction[i].w;reaction[parent].v+=reaction[i].v;
    linear+=momentum[i];angular+=spin[i];
  }
  let mass=composite[0].w;let centre=composite[0].xyz/mass;
@@ -113,6 +125,7 @@ fn totals(){
  vector(20,parts[1].r[1]);put(23,p(15));
  vector(24,transpose(parts[1].r)[1]);put(27,p(25));vector(28,pv(8));put(31,mass);
  vector(88,angular-cross(centre,linear));
+ totalLinear=linear;totalAngular=angular-cross(centre,linear);
  for(var side=0u;side<2;side++){
    let i=12+3*side;let f=parts[i];let a=32+20*side;
    vector(a,pv(0)+f.pos);put(a+3,p(23+side));
@@ -181,6 +194,7 @@ fn fibre(i:u32){
    let v=section(a+20,edge+2*u.n);
    let stretch=(u.length+v.length-m(a+5))/m(a+6);
    let fv=forceVelocity((u.rate+v.rate)/(10.*m(a+6)));
+   work[id].geometry[i]=vec4f(u.length+v.length,-(u.rate+v.rate),0.,0.);
    put(d+1,m(a+4)*exp(-2.*stretch*stretch)*fv*m(a+3)*p(11));
    put(d+2,f32(u.n+v.n));
  }else{
@@ -210,18 +224,19 @@ fn fibre(i:u32){
    }
    let z=(e-m(a+4))/m(a+3)/.62;
    let fv=forceVelocity(rate/(m(a+3)*10.*m(2)));
+   work[id].geometry[i]=vec4f(1.-(e-m(a+4))/m(a+3),-rate/m(a+3),max(.05,1.-z*z),fv);
    put(d+1,m(a+2)*max(.05,1.-z*z)*fv*p(11));put(d+2,f32(n));
  }
 }
-@compute @workgroup_size(16)
-fn observe(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) i:u32){
- base=group.x*${poseWords}u;model=u32(p(16))*${modelWords}u;
- dst=group.x*${frameWords}u;rows=group.x*${ledgerWords}u;
- if(i==0){parts[0]=Part(rootRotation(),vec3f(0.),pv(12),pv(8));}
- if(i<6){put(72+i,p(17+i));}
- if(i<8){put(80+i,m(8+i));}
- for(var k=i;k<100;k+=16){put(2704+k,p(314+k));}
- for(var k=i;k<90;k+=16){put(2804+k,m(16+k));}
+fn init(group:u32){
+ id=group;base=group*${poseWords}u;model=u32(p(16))*${modelWords}u;
+ dst=group*${frameWords}u;rows=group*${ledgerWords}u;
+}
+fn assemble(i:u32){
+ if(i==0){
+   parts[0]=Part(rootRotation(),vec3f(0.),pv(12),pv(8));
+   accel[0]=Axis(vec3f(0.),vec3f(0.,m(4),0.)+cross(pv(8),pv(12)));
+ }
  // Only read the parent's transform after all siblings at that
  // depth have finished. No mirrored limb shortcuts.
  for(var level=1u;level<=12;level++){
@@ -235,7 +250,35 @@ fn observe(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) i
  workgroupBarrier();
  if(i==0){totals();}
  workgroupBarrier();
- for(var j=i;j<71;j+=16){joint(j);}
+}
+@compute @workgroup_size(16)
+fn observe(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) i:u32){
+ init(group.x);
+ if(i<6){put(72+i,p(17+i));}
+ if(i<8){put(80+i,m(8+i));}
+ for(var k=i;k<100;k+=16){put(2704+k,p(314+k));}
+ for(var k=i;k<90;k+=16){put(2804+k,m(16+k));}
+ assemble(i);
+ for(var j=i;j<49;j+=16){work[id].part[j]=parts[j];}
+ for(var j=i;j<77;j+=16){
+   if(j>=6){joint(j-6);}
+   let a=axisOf(j);let b=bodyOf(j);
+   work[id].axis[j]=a;
+   let f=spatial(b,a);
+   work[id].rhs[j]=-pairing(a,reaction[b]);
+   for(var k=j;k<77;k=parentOf(k)){
+     work[id].matrix[77*j+k]=pairing(axisOf(k),f);
+   }
+ }
+ if(i==0){
+   let push=shove();
+   work[id].linear=totalLinear+push-vec3f(0.,dt*composite[0].w*m(4),0.);
+   let arm=parts[1].pos+.25*parts[1].r[1];
+   work[id].angular=totalAngular+cross(arm-composite[0].xyz/composite[0].w,push);
+   // The pose carries the first failure through all substeps. Only
+   // complete, fault-free proposals can become a committed snapshot.
+   work[id].fault=u32(p(31));
+ }
  for(var j=i;j<140;j+=16){fibre(j);}
 }
 `

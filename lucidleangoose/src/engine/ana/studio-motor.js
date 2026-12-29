@@ -38,7 +38,7 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
   let kind = choices.some(([v]) => v === drill) ? drill : 'balance'
   const mode = () => name === 'push' ? kind : name === 'face' ? 'balance' : name
   let state, hand, terrain, info, elapsed, owed, fault, off = false, busy = false, closed = false, revision = 0
-  let completed = 0, size = 15, recover = true, pose = 0, mood = 'Relaxed', audit = false
+  let intent = 0, shove = null, completed = 0, size = 15, recover = true, pose = 0, mood = 'Relaxed', audit = false
   // Skip the 4,601-float render snapshot on intermediate physics ticks.
   // A displayed frame gets one immutable sample, shared by every layer.
   const sample = () => state ??= hand.read(w.ana_tick(0))
@@ -51,6 +51,7 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
   }
   function restart() {
     revision++
+    shove = null
     fault = false
     elapsed = owed = completed = 0
     terrain = null
@@ -64,6 +65,7 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
     state = null
   }
   function change(task) {
+    intent++
     name = task
     elapsed = 0
     hill()
@@ -74,13 +76,18 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
     const start = revision
     try {
       while (start === revision && owed >= 1 && !closed) {
-        if (elapsed === 144 && ['rise','fall'].includes(mode())) w.ana_push(-100,0)
-        const [result] = await batch.step([{ runtime:w, mode:mode(), hand:pose, recover }])
+        const current = intent
+        if (shove) { w.ana_push(...shove); shove = null }
+        const impact = ['rise','fall'].includes(mode())
+        if (elapsed === 144 && impact) w.ana_push(-100,0)
+        // A single submission advances several complete physics ticks.
+        // Keep externally scheduled impulses on their exact boundaries.
+        const ticks = Math.min(8, Math.floor(owed), impact && elapsed<144 ? 144-elapsed : 8)
+        const [result] = await batch.step([{ runtime:w, mode:mode(), hand:pose, recover }], ticks)
         if (start !== revision || closed) break
-        info = result
-        elapsed++
-        owed = Math.max(0, owed - 1)
-        completed++
+        if (current === intent) { info = result; elapsed += ticks }
+        owed = Math.max(0, owed - ticks)
+        completed+=ticks
         state = null
       }
     } catch (e) {
@@ -106,7 +113,7 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
       if (owed >= 1) void pump()
     },
     awake(on) { if (!on) owed = 0 },
-    push(amount, [x,z]) { const l = Math.hypot(x,z) || 1; w.ana_push(amount*x/l,amount*z/l) },
+    push(amount, [x,z]) { const l = Math.hypot(x,z) || 1; shove = [amount*x/l,amount*z/l] },
     get gpu() { return !fault },
     get name() { return name },
     get fallen() { return !!sample()[1] },

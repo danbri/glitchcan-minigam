@@ -11,7 +11,7 @@ const LINK: usize = 208;
 const JOINT: usize = LINK + NB * 24;
 const ROUTE: usize = JOINT + NJ * 12;
 const TENDON: usize = ROUTE + N * 32;
-pub const MODEL_WORDS: usize = TENDON + (MUSCLES - N) * 48 + 4;
+pub const MODEL_WORDS: usize = 16384;
 pub const POSE_WORDS: usize = 416;
 
 impl Sim {
@@ -111,6 +111,7 @@ impl Sim {
             edge += count * 2;
         }
         assert!(edge <= HILL);
+        self.pack_mechanics(&mut data);
         data
     }
 
@@ -168,10 +169,221 @@ mod tests {
         for who in CAST {
             let s = standing(person(&who).with_boot(RFOOT, 3.).into(), 1.);
             let m = s.gpu_anatomy();
-            assert_eq!(m.len(), 7808);
+            assert_eq!(m.len(), MODEL_WORDS);
             assert!(m.iter().all(|v| v.is_finite()));
             let pose = s.gpu_pose();
             assert!(pose.input[..POSE_WORDS].iter().all(|v| v.is_finite()));
+        }
+    }
+}
+
+impl Sim {
+    // Solver model. The block after the muscle data is immutable for a trial.
+    fn pack_mechanics(&self, data: &mut [f32]) {
+        use super::hand::*;
+        let m = &self.model;
+        data[7808..7820].copy_from_slice(
+            &[
+                m.tissue[0],
+                m.tissue[1],
+                m.tissue[2],
+                m.arm_stop[0],
+                m.arm_stop[1],
+                m.soft,
+                self.case.mu,
+                self.iters as f64,
+                m.firm() as u8 as f64,
+                m.ties.len() as f64,
+                m.soft() as u8 as f64,
+                0.,
+            ]
+            .map(|v| v as f32),
+        );
+        for d in 0..ND {
+            data[7820 + d] = if m.parent[d] == NONE {
+                77.
+            } else {
+                m.parent[d] as f32
+            };
+        }
+        for j in 0..NJ {
+            let o = 7920 + j * 8;
+            data[o] = m.pairs[j].damp as f32;
+            data[o + 1] = m.pairs[j].stop as f32;
+            if j < BJ {
+                data[o + 2] = (super::comfort::REST[j] / 57.29578) as f32;
+            }
+        }
+        for (i, h) in HANDS.iter().enumerate() {
+            for (k, j) in h.all().iter().copied().enumerate() {
+                data[7920 + 8 * j + 3] = (m.soft * soft(k)) as f32;
+                data[7920 + 8 * j + 4] = HOME[k].to_radians() as f32;
+            }
+            let o = 8660 + 8 * i;
+            data[o..o + 7].copy_from_slice(
+                &[
+                    h.cmc[0],
+                    h.cmc[1],
+                    h.tmp,
+                    m.hinges[h.cmc[0]].body,
+                    m.hinges[h.mcp[0]].body,
+                    h.tprox,
+                    h.tend,
+                ]
+                .map(|v| v as f32),
+            );
+        }
+        let s = &m.shoulder;
+        assert!(s.edge.len() <= 12 && s.turn.len() <= 16);
+        for (k, v) in [s.mid, s.e1, s.e2].iter().enumerate() {
+            data[8500 + 3 * k..8503 + 3 * k].copy_from_slice(&v.map(|v| v as f32));
+        }
+        data[8509] = s.edge.len() as f32;
+        data[8510] = s.turn.len() as f32;
+        for (i, &(a, b)) in s.edge.iter().enumerate() {
+            data[8512 + i * 2..8514 + i * 2].copy_from_slice(&[a as f32, b as f32]);
+        }
+        for (i, &(v, l, h)) in s.turn.iter().enumerate() {
+            data[8540 + i * 5..8545 + i * 5]
+                .copy_from_slice(&[v[0], v[1], v[2], l, h].map(|v| v as f32));
+        }
+        assert!(m.ties.len() <= 60);
+        for (i, t) in m.ties.iter().enumerate() {
+            data[8700 + i * 5..8705 + i * 5]
+                .copy_from_slice(&[t.a as f64, t.b as f64, t.share, t.free, t.k].map(|v| v as f32));
+        }
+        let caps = m.caps.len();
+        assert!(caps + m.parts.len() <= 100);
+        for (i, c) in m.caps.iter().chain(&m.parts).enumerate() {
+            let o = 9000 + i * 10;
+            data[o..o + 3].copy_from_slice(&c.a.map(|v| v as f32));
+            data[o + 3..o + 6].copy_from_slice(&c.b.map(|v| v as f32));
+            data[o + 6] = c.r as f32;
+            data[o + 7] = c.body as f32;
+            data[o + 8] = c.zone as f32;
+            data[o + 9] = if skin(c.zone) {
+                wide(c.zone) as f32
+            } else {
+                0.
+            };
+        }
+        // Ordered candidate rows. Each descriptor is a sole, a capsule
+        // endpoint against terrain, or a pair of self-contact capsules.
+        let mut count = 0;
+        let mut add = |v: [f32; 6]| {
+            assert!(count < 768);
+            data[10000 + count * 6..10006 + count * 6].copy_from_slice(&v);
+            count += 1;
+        };
+        for k in 0..8 {
+            add([
+                0.,
+                if k < 4 { 12. } else { 15. },
+                SOLE[k % 4 / 2] as f32,
+                -FLOOR as f32,
+                (if (k % 2 == 0) == (k < 4) {
+                    -SOLE_HALF
+                } else {
+                    SOLE_HALF
+                }) as f32,
+                0.,
+            ]);
+        }
+        for (i, c) in m.caps.iter().chain(&m.parts).enumerate() {
+            if i >= caps && c.body != RFOOT && c.body != LFOOT {
+                continue;
+            }
+            for e in 0..if c.a == c.b { 1 } else { 2 } {
+                add([1., i as f32, e as f32, 0., 0., 0.]);
+            }
+        }
+        for &(i, j, k) in &m.within {
+            add([
+                2.,
+                i as f32,
+                j as f32,
+                if k == 1 { -m.caps[i].r as f32 / 3. } else { 0. },
+                if k == 1 { 0.2 } else { self.case.mu as f32 },
+                if k == 1 { 0.00375 } else { 0.015 },
+            ]);
+        }
+        for &(i, j, r) in &m.own {
+            add([
+                3.,
+                (caps + i) as f32,
+                (caps + j) as f32,
+                r as f32,
+                0.4,
+                0.015,
+            ]);
+        }
+        data[7819] = count as f32;
+        for b in 0..NB {
+            data[208 + b * 24 + 23] = (m.first[b] + m.count[b] - 1) as f32;
+        }
+    }
+
+    /// Populate the presentation mirror from a completed GPU snapshot.
+    /// No simulation, forward kinematics, joint correction or control here.
+    pub fn present_gpu(&mut self, r: &[f32]) {
+        let vec = |i: usize| [r[i] as f64, r[i + 1] as f64, r[i + 2] as f64];
+        self.x = vec(0);
+        self.steps = r[3] as usize;
+        self.motor.tick = self.steps;
+        self.quat = std::array::from_fn(|i| r[4 + i] as f64);
+        self.qd[..3].copy_from_slice(&vec(8));
+        self.qd[3..6].copy_from_slice(&vec(12));
+        for j in 0..NJ {
+            self.q[j] = r[32 + 2 * j] as f64;
+            self.qd[6 + j] = r[33 + 2 * j] as f64;
+        }
+        for b in 0..NB {
+            let d = 416 + b * 20;
+            self.kin.p[b] = vec(d);
+            self.kin.r[b] = [vec(d + 3), vec(d + 6), vec(d + 9)];
+            self.kin.vel[b].w = vec(d + 12);
+            self.kin.vel[b].v = vec(d + 15);
+        }
+        self.kin.com = vec(1960);
+        self.kin.vcom = vec(1963);
+        self.kin.contact_impulse = vec(1966);
+        for i in 0..MUSCLES {
+            let d = 1400 + 4 * i;
+            let a = r[174 + i] as f64;
+            if i < N {
+                self.paths.activation[i] = a;
+                self.paths.force[i] = r[d] as f64;
+                self.paths.length[i] = r[d + 1] as f64;
+                self.paths.speed[i] = r[d + 2] as f64;
+            } else {
+                self.tendon.act[i - N] = a;
+                self.tendon.force[i - N] = r[d] as f64;
+                self.tendon.len[i - N] = r[d + 1] as f64;
+                self.tendon.speed[i - N] = r[d + 2] as f64;
+            }
+        }
+        for i in 0..BM {
+            self.act[i] = r[4016 + i] as f64;
+        }
+        self.contacts.clear();
+        for i in 0..r[1969] as usize {
+            let d = 2000 + i * 16;
+            self.contacts.push(Contact {
+                key: r[d] as u64,
+                a: r[d + 1] as usize,
+                b: r[d + 2] as usize,
+                zone: r[d + 3] as usize,
+                zone_b: r[d + 4] as usize,
+                pt: vec(d + 5),
+                n: vec(d + 8),
+                lam: vec(d + 11),
+                gap: r[d + 14] as f64,
+                mu: r[d + 15] as f64,
+                t: [[0.; 3]; 2],
+                k: 0.,
+                d: 0.,
+                press: 0.,
+            });
         }
     }
 }
