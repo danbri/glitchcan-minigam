@@ -100,7 +100,7 @@ The error still falls with more speech (I): the training sentences are much bett
 - A cost for the local movement of the picture (`--move 0.25`, 9 minutes): movement 0.96 in place of 0.90, error 4.27 against 4.24 dB, chain 2.25 +-0.09 against 2.33 +-0.11 dB. The difference is inside the error. No clips.
 - **Clips: `chain/clips/<text>-own0.mp3`, `-chain0.mp3`, `-man3own.mp3`.** Rough: 24 minutes of speech for each network.
 
-## 7. Short runs on GitHub's runners (M; section 8 was written before this table)
+## 7. Short runs on GitHub's runners (M)
 One seed each. `hear` and `direct`: 68 minutes on a runner, 48 minutes of them training, free sentences said by Kokoro: 66 minutes of speech for `hear`, 47 for `direct` (the runners made speech for an equal time, not an equal amount; **so the control had 30 % less speech**. The job now makes a fixed number of sentences).
 
 | | steps | level, 20 sentences | level, 15 listening texts | colour | wrong words of 202, Whisper / Parakeet |
@@ -108,14 +108,28 @@ One seed each. `hear` and `direct`: 68 minutes on a runner, 48 minutes of them t
 | **`hear2`: our engine hears Kokoro's sound (the ceiling)** | 7,063 | **0.94 +-0.06** | **1.00 +-0.08** | 0.97 | 1 / 1 |
 | `direct2`: control, text only, no picture | 6,868 | 2.63 +-0.11 | 2.67 +-0.13 | 2.33 | 3 / 1 |
 | `chain1`: T of section 6 (24 minutes of speech) + `hear2` | 0 more | 2.22 +-0.11 | - | - | - |
+| `chain2`: T from **14 hours**, movement cost + `hear2` | 0 more | **1.65 +-0.08** | **1.66 +-0.11** | 1.46 | 1 / 1 |
+| **`own2`: the same, rhythm of g144, no Kokoro in the path** | 0 more | - | - | - | 1 / 2 |
 
-- The chain is 0.4 dB better than the control. The limit for T was 0.2 dB: T stays for now.
-- The measure without instants (section 5): `hear2` -12.6 / +4.2 dB, Kokoro -10.1 / +7.4. More training does not make the voice less regular.
-- **Clips: `ceiling/clips/<text>-hear2.mp3` is now the best ceiling.** Control: `chain/clips/<text>-direct2.mp3` (Kokoro's rhythm), `-owndirect2.mp3` (our own rhythm, no Kokoro).
+**T from 14 hours.** 6 runners made 14.9 hours of Kokoro in 31 minutes (1.5 to 3.9 hours each: the runners differ in speed). Then 35 minutes of training on one runner, 11,271 sentences, one seed:
+
+| T | error of the picture, 20 sentences | movement | error, 200 other held-out sentences | error, training sentences |
+|---|---|---|---|---|
+| 24 minutes of speech, local (section 6) | 4.24 dB | 0.90 | - | 2.98 |
+| 14 hours | 3.28 | 0.92 | 3.09 | 2.98 |
+| **14 hours, cost for the movement** | 3.43 | 0.97 | 3.22 | 3.12 |
+
+- Limits of section 3 for the long run (3.7 dB or less, movement 0.90 or more) are already passed. Held-out and training sentences are now almost equal: more speech cannot help much; only a larger or a longer trained T can, and the error fell by only 0.03 dB in the last third.
+- **Chain from text: 1.66 dB; control without a picture 2.67; ceiling 1.00 (listening texts).** The chain is 1.0 dB better than the control (limit 0.2). So T stays. But T learned from 14 hours and the control from 47 minutes of speech through the engine: a part of the gain is the amount of speech, which T can use because it needs no engine. A control with 14 hours is not possible at this price.
+- Which T and which "hear" to join was chosen on the 20 sentences: 1.68 (T without movement cost), 1.65 (with), and 1.73 / 1.71 with the network of the arm `chain`. All are inside the error.
+- **The arm `chain` (half of the pictures from T while "hear" learns) did not help yet:** 33 minutes from `hear1`, with the weak T of section 6: 2.20 dB, against 2.22 for `hear2` with the same pictures. It had fewer steps (4,761) than `hear2`. No decision.
+- Regular against irregular (section 5): `hear2` -12.6 / +4.2 dB, `chain2` -12.5 / +4.8, `own2` -13.4 / +3.2, Kokoro -10.1 / +7.4. **More training does not make the voice less regular.** This is the largest fault that I can measure, and a person may hear it as a robot (I).
+- **Clips to hear first: `ceiling/clips/<text>-hear2.mp3` (ceiling), `chain/clips/<text>-own2.mp3` (text to speech, no Kokoro), `chain/clips/<text>-chain2.mp3`**; to compare: `ceiling/clips/<text>-kokoro.mp3`, `-man3.mp3`, `chain/clips/<text>-man3own.mp3`, `-owndirect2.mp3`.
+- Full results of the runs: branch `wip/geckospeach-text-results`.
 
 ## 8. The long training on GitHub (prepared, NOT started)
-Written 07:55 UTC, before the results of section 7 and before any long run. The coordinator or the owner starts it; this branch starts no long run.
-Frame: `../../ci` (`geckospeach-practice`). The new kind is `text`: `../../ci/text.sh`. The jobs are in `ci-jobs.patch` (only `jobs.json`; tested with `git apply --check` and with `lib.mjs` on the branch of 07:20 UTC). All jobs have `hand: true`: nothing starts by itself.
+Written 07:55 UTC, before any long run. The coordinator or the owner starts it; this branch starts no long run.
+Frame: `../../ci` (`geckospeach-practice`). The new kind is `text`: `../../ci/text.sh`. The jobs are in `ci-jobs.patch` (only `jobs.json`; tested with `git apply`, `rule-test.mjs` and `lib.mjs` on the state of `wip/geckospeach-ci` of 07:05 UTC). All jobs have `hand: true`: nothing starts by itself.
 
 To put it on `wip/geckospeach-ci`:
 
@@ -125,14 +139,16 @@ To put it on `wip/geckospeach-ci`:
 
 To start one job (order below):
 
-    gh api -X POST repos/danbri/glitchcan-minigam/actions/workflows/geckospeach-practice.yml/dispatches -f ref=master -f 'inputs[job]=text/pics_1of6-0'
+    gh api -X POST repos/danbri/glitchcan-minigam/actions/workflows/geckospeach-practice.yml/dispatches -f ref=master -f 'inputs[job]=text/hear-0'
+
+**Changed 08:27 UTC, after section 7, before any long run.** First plan: 44 hours with 20 hours of speech and two long runs of T. T has already passed its limits in 35 minutes, so these jobs are gone (the arms `pics_<k>of<n>`, `t`, `tmove` still work in `text.sh`). The limits of `chain` are now lower: the short runs have 1.65 dB.
 
 | order | jobs | runner hours | what | measure, go on | stop |
 |---|---|---|---|---|---|
-| 1 | `text/pics_1of6-0` ... `pics_6of6-0` | 6 x 0.6 | about 20 hours of Kokoro as pictures (about 150 MB on `ml/geckospeach-labels`) | hours of speech; nothing left out | - |
-| 2 | `text/t-0`, `t-1` (after 1) | 2 x 4 | network T | error 3.7 dB or less and movement 0.90 or more (`dev_error_dB`, `dev_movement`) | over 4.24 dB (24 minutes of speech gave that): more speech does not help |
-| 2 | `text/hear-0`, `hear-1`, `direct-0`, `direct-1` (at any time) | 4 x 4 | the person `michael`, with the picture and without | `dev_level` | `direct` not more than 0.2 dB behind `chain`: drop T |
-| 3 | `text/chain-0`, `chain-1` (after 2) | 2 x 2 x 4 | the engine also hears pictures of T, for sentences that T never learned | `dev_level` 1.9 dB or less in both after part 2: blind test by the owner | rule `textchain` in `jobs.json`: both over 2.45 dB after part 1, or both over 2.3 after part 2 |
+| 1 | `text/hear-0`, `text/hear-1` | 2 x 4 | the person `michael` hears Kokoro's sound; 1,200 sentences | `dev_text_level` (with the pictures of T) under 1.55, `dev_true_level` under 0.9 | both not better than 1.65: longer training does not help |
+| 1 | `text/direct-0` | 4 | control without a picture | - | within 0.2 dB of the others: drop T |
+| 2 | `text/chain-0`, `text/chain-1` (after `hear-<same number>`) | 2 x 2 x 4 | half of the pictures come from T, for sentences that T never learned | both 1.4 dB or less after part 2: blind test by the owner | rule `textchain` in `jobs.json`: both over 1.65 dB after part 1, or both over 1.55 after part 2 |
 
-Sum about 44 runner hours, free. With 12 runners at one time about 13 hours on the clock (I).
-**Before order 3 the owner must have heard `hear1`.** If he hears a robot there, the engine is the limit and the long training does not help.
+Sum 28 runner hours, free; about 13 hours on the clock (I). T is `nets/tmove-14h.npz`.
+**Not in these runs: the too regular pulses.** They need another change first (the true instants of each period as a goal, or a rule for the change from period to period).
+**Before any of these the owner should hear `hear2` and `own2`.** If he hears a robot in `hear2`, the engine is the limit and the long training does not help.
