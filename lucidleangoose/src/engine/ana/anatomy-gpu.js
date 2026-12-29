@@ -1,4 +1,4 @@
-import { reliefBase } from './hand-gpu.js'
+import { reliefBase, reliefCount } from './hand-gpu.js'
 // Physical topology and body parameters come from d3/gpu_anatomy.rs.
 // One workgroup per body. Link positions are relative to the pelvis
 // origin in world axes, just like the solver's spatial velocity fields.
@@ -13,7 +13,7 @@ if (orderBase + linkCount > hingeBase || seedWords + 18*linkCount > 1400 || seed
 export const anatomyWGSL = /* wgsl */ `
 // Persistent plantar centres after the two 9-word palm histories.
 // No extra CPU download. A tick-zero actor has no prior contact.
-const soleBase=${reliefBase+96+18}u;
+const soleBase=${reliefBase+reliefCount+18}u;
 const gaitBase=${poseWords-16}u;
 const seedWords=${seedWords}u;
 const nb=${linkCount}u;

@@ -1,10 +1,14 @@
 // The render surface has no independent mass budget. Derive millimetre
 // offsets from the same tick as the muscles, impulses and palm velocities.
-// 48 channels per side followed by velocity, displacement and rate in SI.
+// 48 channels per side, then both hypothenar offsets, then two SI spring states.
 import table from './hand-table.json' with { type: 'json' }
 
 export const reliefBase = 1450
-export const reliefCount = 96
+export const hypothenarBase = 96
+export const reliefCount = hypothenarBase + 2
+// Estimated radius from the fitted peak tension at ~0.30 N/mm² specific tension.
+// This describes the reference mesh. The vertex fit applies the body scale.
+export const hypothenarRadius = Math.sqrt(table.pulls[34][1] / (.30 * Math.PI))
 export const handMotionWGSL = /* wgsl */ `
 const reliefBase=${reliefBase}u;
 const archLinks=array<u32,4>(${table.sides.flatMap(s=>s.arch.map(a=>a.link+'u')).join(',')});
@@ -41,6 +45,14 @@ fn handMotion(side:u32){
                max(handEffort(first+23),handEffort(first+24)));
  relaxSurface(offset+44,1.65*sqrt(thumb),.052,step);
 
+ // Approximate a constant-volume muscle belly. The same normalized
+ // fibre length drives the force curve. Do not infer a contraction from
+ // the gesture, activation or a force when the muscle is isometric.
+ let odm=72u+first+34u;
+ let ratio=report[id*4096+1401+4*odm];
+ let radial=${hypothenarRadius}*(inverseSqrt(clamp(ratio,.6,1.5))-1.);
+ relaxSurface(reliefBase+${hypothenarBase}u+side,radial,.036,step);
+
  // Resolve the normal on each participating link separately, including
  // internal finger-on-finger contact. Ignore shear for pad compression.
  var pressure:array<vec2f,16>;
@@ -76,7 +88,7 @@ fn handMotion(side:u32){
  let palm=digitLinks[16*side+15];
  let d=rows+24*palm+4;
  let v=vec3f(ledger[d],ledger[d+1],ledger[d+2]);
- let h=reliefBase+96+9*side;
+ let h=reliefBase+${reliefCount}u+9*side;
  var disp=vec3f(0.);var rate=vec3f(0.);
  if(p(3)>1.){
    let accelPalm=clamp((v-pv(h))/step,vec3f(-45.),vec3f(45.));
