@@ -1,0 +1,131 @@
+{
+ "about": {
+  "inputs": 25,
+  "width": 192,
+  "seed": 0,
+  "move": 0.0,
+  "hours_of_speech": 0.399,
+  "sentences": 371
+ },
+ "last": {
+  "step": 2276,
+  "s": 842,
+  "loss": 0.1564,
+  "dev": {
+   "error_dB": 4.245,
+   "not_explained": 0.1202,
+   "movement": 0.897,
+   "spread": 0.963
+  },
+  "train": {
+   "error_dB": 2.979,
+   "not_explained": 0.0598,
+   "movement": 0.911,
+   "spread": 0.98
+  }
+ },
+ "hist": [
+  {
+   "step": 400,
+   "s": 177,
+   "loss": 0.2855,
+   "dev": {
+    "error_dB": 5.164,
+    "not_explained": 0.178,
+    "movement": 0.814,
+    "spread": 0.924
+   },
+   "train": {
+    "error_dB": 4.873,
+    "not_explained": 0.1602,
+    "movement": 0.816,
+    "spread": 0.934
+   }
+  },
+  {
+   "step": 800,
+   "s": 324,
+   "loss": 0.2132,
+   "dev": {
+    "error_dB": 4.514,
+    "not_explained": 0.136,
+    "movement": 0.864,
+    "spread": 0.948
+   },
+   "train": {
+    "error_dB": 3.808,
+    "not_explained": 0.0978,
+    "movement": 0.872,
+    "spread": 0.962
+   }
+  },
+  {
+   "step": 1200,
+   "s": 453,
+   "loss": 0.1814,
+   "dev": {
+    "error_dB": 4.344,
+    "not_explained": 0.1259,
+    "movement": 0.884,
+    "spread": 0.956
+   },
+   "train": {
+    "error_dB": 3.353,
+    "not_explained": 0.0758,
+    "movement": 0.893,
+    "spread": 0.971
+   }
+  },
+  {
+   "step": 1600,
+   "s": 608,
+   "loss": 0.1654,
+   "dev": {
+    "error_dB": 4.273,
+    "not_explained": 0.1218,
+    "movement": 0.894,
+    "spread": 0.961
+   },
+   "train": {
+    "error_dB": 3.103,
+    "not_explained": 0.0649,
+    "movement": 0.906,
+    "spread": 0.978
+   }
+  },
+  {
+   "step": 2000,
+   "s": 755,
+   "loss": 0.1571,
+   "dev": {
+    "error_dB": 4.254,
+    "not_explained": 0.1208,
+    "movement": 0.897,
+    "spread": 0.963
+   },
+   "train": {
+    "error_dB": 3.005,
+    "not_explained": 0.0609,
+    "movement": 0.91,
+    "spread": 0.979
+   }
+  },
+  {
+   "step": 2276,
+   "s": 842,
+   "loss": 0.1564,
+   "dev": {
+    "error_dB": 4.245,
+    "not_explained": 0.1202,
+    "movement": 0.897,
+    "spread": 0.963
+   },
+   "train": {
+    "error_dB": 2.979,
+    "not_explained": 0.0598,
+    "movement": 0.911,
+    "spread": 0.98
+   }
+  }
+ ]
+}

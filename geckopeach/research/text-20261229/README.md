@@ -65,7 +65,7 @@ Forecast was 3.0. **On the 15 listening texts: hear-90 as rms 2.51 +-0.10 dB, ma
 |---|---|---|---|---|
 | Kokoro | (floor 2.93) | | | 1 / 3 |
 | our engine, hear-90 unchanged (`hear0`) | 2.51 +-0.10 | 2.44 | -9.0 | 2 / 0 |
-| **our engine, after 24 minutes (`hear1`)** | **1.28 +-0.06** | 1.25 | -7.1 | N |
+| **our engine, after 24 minutes (`hear1`)** | **1.28 +-0.06** | 1.25 | -7.1 | 2 / 1 |
 | man 3 of today, same times and pitch | 6.00 +-0.11 | 4.54 | -8.1 | 1 / 1 |
 
 15 listening texts, never trained. On the 20 sentences for the choice: 1.19 +-0.06.
@@ -73,3 +73,25 @@ Forecast was 3.0. **On the 15 listening texts: hear-90 as rms 2.51 +-0.10 dB, ma
 - The higher floor of Kokoro can make 1.28 look better than it is, by up to 0.6 dB on the scale of bdl.
 - A level near the recording is not a natural voice. The owner must hear `hear1` against Kokoro and man 3.
 - **Clips: `ceiling/clips/<text>-kokoro.mp3`, `-hear1.mp3`, `-man3.mp3`** (and `-hear0.mp3`). This is the ceiling of the road as it is today.
+- Control: with the picture of another sentence the same network is at 17.7 dB (20 sentences for the choice). So it uses the picture.
+
+## 6. First sound from text (M, 07:20 UTC)
+**Network T, local and small in data:** 0.94 million values, only 24 minutes of Kokoro (371 ARCTIC texts), 14 minutes of training, one seed (`scripts/tnet.py`, `nets/t1-24min.npz`, `data/t1-numbers.json`).
+20 sentences never trained: **error of the picture 4.24 dB, movement 0.90**, 12 % of the movement not explained (training sentences: 2.98 dB). Forecast was 4.7 and 0.85; the limit for the long training (under 5.0 dB) is passed.
+The error still falls with more speech (I): the training sentences are much better than the others.
+
+**Chain text -> T -> `hear1` -> engine.** `hear1` never learned with a picture of T.
+
+| 15 listening texts | level, dB | colour | breath | wrong words of 202, Whisper / Parakeet |
+|---|---|---|---|---|
+| picture of Kokoro's sound (`hear1`, section 5) | 1.28 | 1.25 | -7.1 | 2 / 1 |
+| **picture from T, times and pitch of Kokoro (`chain0`)** | **2.45 +-0.11** | 2.15 | -6.9 | 5 / 4 |
+| **all from our own networks: g144, T, `hear1` (`own0`)** | no measure: other times | | | 3 / 4 |
+| man 3 of today, times and pitch of Kokoro (`man3`) | 6.00 | 4.54 | -8.1 | 1 / 1 |
+| man 3 of today with g144 at the pitch of this man (`man3own`) | | | | 1 / 2 |
+
+- `chain0`: Kokoro still gives the times, the pitch and the level of the vowels. **`own0`: no Kokoro in the path. This is the first real text to speech of this road.**
+- On the 20 sentences for the choice the chain has 2.33 +-0.11 dB. Forecast 3.0.
+- **Not good: words.** `chain0` is 2.0 and 1.5 points worse than man 3; the limit is 1 point. Three of the wrong words are in one text (t1). 202 words are few: one wrong word is 0.5 points.
+- The control "direct" (same speech, no picture) is not measured yet. Without it nobody can say that T is necessary.
+- **Clips: `chain/clips/<text>-own0.mp3`, `-chain0.mp3`, `-man3own.mp3`.** Rough: 24 minutes of speech for each network.

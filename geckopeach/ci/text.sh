@@ -3,6 +3,7 @@
 # arm pics_<k>of<n>   Kokoro's sound for the labels of the rhythm work, as pictures of 40 bands (no sound is kept) -> <out>/share/pics/
 # arm t | tmove       the network T on all pictures; tmove also has a cost for the local movement -> <out>/net/net.npz, numbers
 # arm hear | direct   one new person (Kokoro am_michael) learns to drive the engine: with his picture, or without it (the control)
+# arm chain           as hear, but half of the crops hear the pictures of T (run t-0) for sentences that T never learned; starts from hear-<seed>
 # TEXT_PICS: a folder with pictures that are there already. TEXT_SPEECH: minutes for making speech in the arms hear and direct (default 24).
 set -eo pipefail
 out=$(mkdir -p "$1" && cd "$1" && pwd); state=$(mkdir -p "$2" && cd "$2" && pwd); minutes=$3; arm=$4; seed=$5
@@ -35,16 +36,25 @@ case "$arm" in
     labels; sets; pics=${TEXT_PICS:-$work/labels/text/pics}
     python3 "$S/tnet.py" train "$out" $(( $(left) - 6 )) "$seed" --pics "$pics/pics-*.xz" --dev "$work/say-dev.pkl" --predict "$work/say-listen.pkl,$work/say-dev.pkl" $([ "$arm" = tmove ] && echo --move 0.25) --every 2000
     mv "$out"/net.npz "$out"/pred-*.pkl "$out/net/"; result "one run" ;;
-  hear|direct)
+  hear|direct|chain)
+    raw=https://raw.githubusercontent.com/danbri/glitchcan-minigam/ml/geckospeach-results/text
+    newest() { for n in 9 8 7 6 5 4 3 2 1; do curl -sfL -o "$3" "$raw/$1/leg-$n/net/$2" && { echo "$1, part $n"; return; }; done; echo "no result of $1"; exit 3; }
     labels; python3 "$S/cvtexts.py" "$LAB" "$work/texts.json" h 0 24; sets
     for k in 0 1 2 3; do python3 "$S/say.py" "$work/texts.json" "$work/say-$k.pkl" --threads 1 --part $k/4 --minutes "${TEXT_SPEECH:-24}" > "$work/say-$k.log" & done; wait; tail -n 1 "$work"/say-*.log
     python3 "$S/base.py"
     D=""; for k in 0 1 2 3; do python3 "$S/person.py" "$work/say-$k.pkl" "$work/mic-$k.pkl" --procs 4 --shift -0.8096590042114258; D=$D,$work/mic-$k.pkl; done
     for k in dev listen; do python3 "$S/person.py" "$work/say-$k.pkl" "$work/$k.pkl" --procs 4 --shift -0.8096590042114258; done
-    pred=""; if [ -n "$TEXT_NET" ] && [ "$arm" = hear ]; then for k in 0 1 2 3; do mkdir -p "$work/p$k"; python3 "$S/tnet.py" predict "$TEXT_NET" "$work" "$work/say-$k.pkl"; pred=$pred,$work/pred-say-$k.pkl; done; python3 "$S/tnet.py" predict "$TEXT_NET" "$work" "$work/say-dev.pkl"; pred="--pred ${pred#,},$work/pred-say-dev.pkl"; fi
-    from=$([ "$arm" = hear ] && echo "--start $T/data/hear-90.npz" || true)
-    OMP_NUM_THREADS=1 python3 "$S/voice.py" "$out" "$state" $(( $(left) - 8 )) "$arm" "$seed" --data "${D#,}" --dev "$work/dev.pkl" $from --person rms --sections 48 --every 500 $pred
-    cp "$out/ema.pkl" "$out/net/$arm.pkl"; python3 "$S/clips.py" "$work/dev.pkl" "$work/cd" "$arm=$out/ema.pkl:mic:48" | tail -1; python3 "$S/clips.py" "$work/listen.pkl" "$work/cl" "$arm=$out/ema.pkl:mic:48" | tail -1
+    pred=""; from="--person rms"; to=$arm
+    case "$arm" in
+      hear) from="$from --start $T/data/hear-90.npz" ;;
+      chain) to=hear; TEXT_NET=${TEXT_NET:-$work/t.npz}; TEXT_START=${TEXT_START:-$work/start.pkl}
+        [ -f "$TEXT_NET" ] || newest t-0 net.npz "$TEXT_NET"; [ -f "$TEXT_START" ] || newest "hear-$seed" hear.pkl "$TEXT_START"; from="--person mic --start $TEXT_START"
+        python3 "$S/tnet.py" predict "$TEXT_NET" "$work" "$work/say-0.pkl,$work/say-1.pkl,$work/say-2.pkl,$work/say-3.pkl,$work/say-dev.pkl,$work/say-listen.pkl"
+        pred="--pred $work/pred-say-0.pkl,$work/pred-say-1.pkl,$work/pred-say-2.pkl,$work/pred-say-3.pkl,$work/pred-say-dev.pkl" ;;
+    esac
+    OMP_NUM_THREADS=1 python3 "$S/voice.py" "$out" "$state" $(( $(left) - 8 )) "$to" "$seed" --data "${D#,}" --dev "$work/dev.pkl" $from --sections 48 --every 500 $pred
+    pd=""; pl=""; [ "$arm" = chain ] && { pd=":pic=$work/pred-say-dev.pkl"; pl=":pic=$work/pred-say-listen.pkl"; }
+    cp "$out/ema.pkl" "$out/net/$arm.pkl"; python3 "$S/clips.py" "$work/dev.pkl" "$work/cd" "$arm=$out/ema.pkl:mic:48$pd" | tail -1; python3 "$S/clips.py" "$work/listen.pkl" "$work/cl" "$arm=$out/ema.pkl:mic:48$pl" | tail -1
     cp -r "$work/cl/clips" "$out/heard"; python3 - "$work" "$out" "$arm" <<'P'
 import json, sys; w, o, a = sys.argv[1:]; t = json.load(open(o + '/train.json')); q = {k: json.load(open(f'{w}/{d}/numbers.json'))[a]['mean'] for k, d in (('dev', 'cd'), ('listen', 'cl'))}; json.dump(dict(step=t['step'], about={k: v for k, v in t.items() if k != 'hist'}, measures={f'{k}_{m}': x for k, v in q.items() for m, x in v.items()}, hist=t['hist']), open(o + '/numbers.json', 'w'), indent=1)
 P
