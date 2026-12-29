@@ -1,0 +1,121 @@
+diff --git a/geckopeach/geckospeach.js b/geckopeach/geckospeach.js
+index d1a1236..c9defa3 100644
+--- a/geckopeach/geckospeach.js
++++ b/geckopeach/geckospeach.js
+@@ -703,6 +703,37 @@ function answer(nets, x) {
+   })
+   return Array.from(all[0], (_, i) => sum(all.map((y) => y[i])) / nets.length)
+ }
++// The answers for all rows of a sentence. A network with `hear` hears the whole sentence: two layers, each with one
++// reader forward and one backward (gated recurrent units), and each layer adds to what came in.
++function answers(nets, rows) {
++  if (!nets[0].hear) return rows.map((x) => answer(nets, x))
++  const [net] = nets
++  let h = rows.map((x) => layer(net.first, x).map(Math.tanh))
++  for (const [forward, backward] of net.hear) {
++    const a = remember(forward, h)
++    const b = remember(backward, h.slice().reverse()).reverse()
++    h = h.map((v, t) => v.map((q, k) => q + (k < a[t].length ? a[t][k] : b[t][k - a[t].length])))
++  }
++  return h.map((v, t) => {
++    const direct = layer(net.direct, rows[t])
++    return Array.from(layer(net.last, v), (q, i) => q + direct[i])
++  })
++}
++// A reader keeps a state from step to step. keep: how much of it goes into the new idea; renew: how much is replaced.
++function remember({ now, before }, inputs) {
++  const n = before.cols
++  const open = (v) => 1 / (1 + Math.exp(-v))
++  let state = new Float64Array(n)
++  return inputs.map((x) => {
++    const u = layer(now, x)
++    const v = layer(before, state)
++    const w = layer(before, state.map((s, k) => s * open(u[n + k] + v[n + k])))
++    return (state = state.map((s, k) => {
++      const renew = open(u[k] + v[k])
++      return (1 - renew) * s + renew * Math.tanh(u[2 * n + k] + w[2 * n + k])
++    }))
++  })
++}
+ 
+ class Timer {
+   constructor(data) {
+@@ -732,8 +763,8 @@ class Timer {
+     const examples = this.findExamples(s.patterns(), random)
+ 
+     // Lengths, s. A consonant takes half of a change of the speed.
+-    const lengths = s.phoneInputs().map((x, i) =>
+-      0.08 * Math.pow(slow, s.phones[i].role === 1 ? 1 : 0.5) * Math.exp(0.5 * answer(this.length, x)[0]))
++    const lengths = answers(this.length, s.phoneInputs()).map(([y], i) =>
++      0.08 * Math.pow(slow, s.phones[i].role === 1 ? 1 : 0.5) * Math.exp(0.5 * y))
+     const pauseInputs = pauseInputsOf(words)
+     let t = 0.0475
+     const phones = s.phones.map((q, i) => {
+@@ -751,7 +782,7 @@ class Timer {
+     // Pitch: four values for each syllable, in units of three semitones.
+     const lengthOf = s.syllables.map((y) => phones[y.phones.at(-1)].t1 - phones[y.phones[0]].t0)
+     const inputs = s.pitchInputs(lengthOf)
+-    const usual = inputs.map((x) => answer(this.pitch, x))
++    const usual = answers(this.pitch, inputs)
+     const middle = sum(usual.map(sum)) / usual.length / 4
+     const melody = this.melodyOf(s, inputs, randomFrom('tune ' + text))
+     const points = []
+@@ -762,7 +793,7 @@ class Timer {
+       const a = phones[from].t0
+       const b = phones[to].t1
+       RIME.forEach((f, j) => {
+-        const statement = middle + 1.3 * (usual[k][j] - middle) + 0.6 * this.examplePitch[4 * examples[k] + j]
++        const statement = middle + this.gain * (usual[k][j] - middle) + this.spread * this.examplePitch[4 * examples[k] + j]
+         const v = melody[k] ? melody[k][j] : statement
+         points.push([a + (b - a) * f, shift + 3 * v])
+       })
+@@ -783,8 +814,8 @@ class Timer {
+ 
+   // 1 for each word with a pause after it.
+   pausesOf(words) {
+-    const wish = pauseInputsOf(words).map((x) => answer(this.pause, x)[0])
+-    const out = words.map((_, i) => one(wish[i] > -0.4))
++    const wish = answers(this.pause, pauseInputsOf(words)).map(([y]) => y)
++    const out = words.map((_, i) => one(wish[i] > this.pauseOver))
+     const count = words.map(syllableCount)
+     const kinds = words.map(wordKind)
+     // A good place: a mark of the text, before "and" or "if", before a preposition; not after a small word.
+diff --git a/geckopeach/tools/make-compact-data.mjs b/geckopeach/tools/make-compact-data.mjs
+index a1fdf30..112090f 100644
+--- a/geckopeach/tools/make-compact-data.mjs
++++ b/geckopeach/tools/make-compact-data.mjs
+@@ -60,7 +60,12 @@ const turned = (q, bias) => {
+   const d = signed(q.d)
+   return { ...matrix(q.m, q.n, q.s, (r, c) => d[c * q.m + r]), bias }
+ }
+-const nets = (list) => list.map((w) => ({
++const nets = (list) => list.map((w) => w.W0 ? {
++  first: turned(w.a, w.ab),
++  hear: [[0, 1], [2, 3]].map((l) => l.map((j) => ({ now: turned(w['W' + j], w['b' + j]), before: turned(w['U' + j], w['b' + j].map(() => 0)) }))),
++  last: turned(w.o, w.ob),
++  direct: turned(w.l, w.ob.map(() => 0)),
++} : ({
+   first: turned(w.a, w.ab),
+   second: turned(w.b, w.bb),
+   last: turned(w.o, w.ob),
+@@ -71,7 +76,11 @@ const real = signed(bank.r)
+ const marks = signed(bank.g)
+ const syllables = bank.len.reduce((a, b) => a + b)
+ const width = bank.s.length
++const free = Math.max(0, 7 - width) // a new bank keeps only the pitch and the level
+ const timing = {
++  pauseOver: prosody.choice.pause,
++  gain: prosody.choice.gain,
++  spread: prosody.choice.spread[1],
+   pause: nets(prosody.pause),
+   pauseLength: nets(prosody.plen),
+   length: nets(prosody.dur),
+@@ -84,7 +93,7 @@ const timing = {
+   wander: irr,
+   examples: {
+     sentences: bank.len,
+-    pitch: matrix(syllables, 4, bank.s.slice(3, 7), (r, c) => real[r * width + 3 + c]), // here a scale for each column
++    pitch: matrix(syllables, 4, bank.s.slice(3 - free, 7 - free), (r, c) => real[r * width + 3 - free + c]), // here a scale for each column
+     signature: matrix(syllables, 2, undefined, (r, c) => marks[2 * r + c]),
+   },
+   dips: {

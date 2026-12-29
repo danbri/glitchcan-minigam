@@ -3,7 +3,7 @@
 Results: https://github.com/danbri/glitchcan-minigam/tree/ml/geckospeach-results . Programs: https://github.com/danbri/glitchcan-minigam/tree/wip/geckospeach-ci/geckopeach/ci .
 **No person has listened to anything of this folder.** No number here says that a voice is like a person.
 
-## 1. Rule for the choice (written 29 December 2026, 03:15 UTC)
+## 1. Rule for the choice (written 29 December 2026, 03:04 UTC)
 What I had seen when I wrote this: the measures of all legs in `ml/geckospeach-results` (losses, damage measures, words of base.en, distances to Kokoro). So the choice between the arms is not blind to these.
 What I had not seen: any score on the new texts of section 5 (24 fresh sentences, two other recognisers), and any picture or clip of the chosen files.
 
