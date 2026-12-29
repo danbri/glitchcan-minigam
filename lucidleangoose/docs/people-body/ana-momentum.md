@@ -101,6 +101,38 @@ The current walking controller resists toe drop through the swing muscles and tr
 
 Run `node scripts/ana-motor-webgpu.mjs --parity` to check parallel recruitment against a single-lane WGSL sweep in original muscle order. The reference exists only in the test server. It reads identical starting geometry and uses the same solver equations. The test reads the applied commands from the presentation report. On SwiftShader all 403,200 excitations matched exactly over 240 ticks for 12 different bodies with varied strength, boot mass and a common shove. This checks scheduling equivalence and actor isolation. It cannot detect an anatomical error shared by both implementations.
 
+## Three-axis neck trial ffee803b
+
+This is a WIP source checkpoint. Training remained off. The isolated Pages build at the time of the test was 2b4463bf. Leave that build in place while walking regresses.
+
+The Chromium SwiftShader run exercised 14 independent actors, reversing dispatch order at each of the 1,920 ticks. All 34 preview tests passed, including both hand and wrist suites. The GPU tissue check agreed with its reference to 0.0001 mm in a turn with asymmetric activation. This is numerical agreement within the tissue model. It says nothing about measured human tissue compliance.
+
+| Course | Run request tick | Loaded steps before first fall | Forward travel before first fall | First fall |
+|---|---:|---:|---:|---:|
+| Walk | — | 7 | 0.278 m | None in 8 s |
+| Hill walk | — | 9 | 0.337 m | None in 8 s |
+| Walk to run, 3000021 | 812 | 5 | 0.690 m | 1176 |
+| Walk to run, 38 | 808 | 4 | 0.657 m | 1161 |
+| Walk to run, 9124 | 828 | 5 | 0.705 m | 1251 |
+
+Compared with the two-axis trial below, the flat walk lost 3 loaded steps and 0.115 m. Hill walking lost 0.107 m and ended with the pelvis at 0.75 m, already descending. Neither walk establishes sustained stability. The running trials fell later in absolute ticks but had later cues too. Forward travel includes toppling. Balance, both squats, hand gestures, shadowboxing and rhythmic movement stayed upright. After the 100 N·s shove Ana fell at tick 275 and did not regain her feet by tick 1920.
+
+Under the three-axis model the previous lateral target led to a fall after four steps. Keeping a quarter of the transfer in reserve delayed that failure. Greater forward effort and earlier transfers led to premature lateral falls in short diagnostic runs. Before changing the controller again, measure centre of pressure, support-foot load and lateral capture error through each transfer. Keep the new anatomical dynamics fixed for the comparison. Use multiple terrain seeds and assess displacement relative to the walking direction. Avoid counting a forward fall as running.
+
+### Rendered hand check
+
+The staged build ran in Chromium SwiftShader at 390 × 750. A 3 kg boot gave a 77 kg total across 49 moving links. All 96 values in the GPU joint report were finite. Switching from hands to walk-to-run and then dance at 1080 × 720 kept GPU control.
+
+For the bilateral check, the browser waited for the flexion angles of all eight non-thumb knuckles to cross the requested thresholds before capturing the canvas. The numbers below are rounded degrees from the presentation sample during each transition. Screenshots follow by a few frames. They are neither synchronised measurements of the silhouettes nor evidence of steady-state joint angles.
+
+| Open | Fist | Relax |
+|---|---|---|
+| ![Open hands](hands/ffee803b-open.png) | ![Closing hands](hands/ffee803b-closed.png) | ![Relaxing hands](hands/ffee803b-rest.png) |
+| Right 4, 8, 9, 9 | Right 83, 85, 87, 87 | Right 23, 22, 37, 25 |
+| Left 4, 8, 10, 9 | Left 82, 86, 86, 88 | Left 22, 22, 37, 26 |
+
+The starting knuckles were at 30–43°. Capturing immediately after selecting Open can show the original curl. The later pictures confirm motion but the thumbs still appear widely separated and both wrists look stiff. The low resolution after adaptive quality reduction limits inspection. The next hand audit should compare the thumb base, nail, palm normal and wrist landmarks to the same frame of bone transforms from multiple angles. The first web and thumb contact during closure need separate checks from the limit tests.
+
 ## Preview ed9aa493
 
 The 14-actor check ran for 1,920 individual submissions at 240 Hz of body time. Balance, squats, shadowboxing, dance and the hands trial stayed upright. She fell on tick 274 after the 100 N·s shove and failed to stand again.
