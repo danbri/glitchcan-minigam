@@ -1,5 +1,7 @@
 # Ana • anatomical skill transfer
 
+**29 December · Training stopped.** Read [the current WebGPU actor and momentum tests](ana-momentum.md) first. Earlier training and preview instructions below are historical.
+
 **Start with the [Opus handover](ana-opus-handover.md).** The owner has paused apple tasks and training. The hand and wrist remain unresolved. The notes below are historical.
 
 [Shared motor controller, visual reactions and paired fruit tests](ana-controller.md) · 28 December 2026

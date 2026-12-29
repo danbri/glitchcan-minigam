@@ -1,6 +1,7 @@
 // Ana as one actor: solver state in, pictures out. No page and no DOM. A world gives the device and the frame uniform, opens the passes and puts things
 // round her. Interface and rules: docs/one-platform.md.
-import { controller, connect } from './controller.js'
+import { studioMotor } from './studio-motor.js'
+import { controller } from './controller.js'
 import { createMix } from './expression-mix.js'
 import { planOf } from '../person-layers.js'
 import { PEOPLE } from '../../../docs/studies/rummage/people.js'
@@ -12,24 +13,15 @@ import { LEVELS_LAYERED, UNFILM, layered } from './look.js'
 import { heldThings } from './things.js'
 import { HAS_TISSUE, createSoftBody } from './soft-body.js'
 
-const tasks = { push: async (...a) => (await import('./push.js')).push(...a), dance: async (...a) => (await import('./dance.js')).dance(...a), hands: async (...a) => (await import('./hands.js')).hands(...a), face: async (...a) => (await import('./face.js')).face(...a), bin: async (...a) => (await import('./bin.js')).bin(...a), pick: async (...a) => (await import('./pick.js')).pick(...a) }
 /** Name, label and first view of each task. */
-export const TASKS = [['push', 'Balance', 'whole'], ['dance', 'Dance', 'whole'], ['hands', 'Hands', 'hands'], ['face', 'Moods', 'face'], ['bin', 'Bin', 'whole'], ['pick', 'Pick apples', 'whole']]
+export const TASKS = [['push', 'Balance', 'whole'], ['dance', 'Dance', 'whole'], ['hands', 'Hands', 'hands'], ['face', 'Moods', 'face']]
 export const SAMPLES = 4
 
 /** host: { device, format, frame (uniform buffer), asset, make }. options: { task, phone, calm, light (the values of the place, light.js) } and the options of the task. */
 export async function createAna(host, { task: first = 'push', phone = false, calm = false, hairShadow = true, light: lamps = STUDIO, ...options } = {}) {
   const who = PEOPLE[0], light = anaLight(host.device, host.frame, lamps)
   const runtime = await controller()
-  async function loadTask(name, settings) {
-    const task = await tasks[name](who, { ...settings, runtime })
-    if (!task.real || task.rest.length !== 49 || task.links.length !== 49 * 12 || task.fingers?.length !== 2) {
-      task.close?.()
-      throw Error('Ana requires two articulated hands in ' + name)
-    }
-    return connect(runtime, name, task, settings)
-  }
-  let now = await loadTask(first, options)
+  const now = await studioMotor(host.device, who, runtime, first, options)
   const person = await createPerson({ ...host, light }, who, now.rest, { phone, real: now.real, hairShadow })
   person.calm = calm
   const calmFace = person.live.reflex.resting, mix = createMix(); let asked = {}
@@ -52,12 +44,18 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
   let analytic = null, garment = true, bodied = true
   const functions = async () => (analytic ??= await (await import('./analytic-head.js')).createAnalyticHead({ ...host, light, samples: SAMPLES }, person.surface, person.face, () => person.surface.chest))
   // The middle of both hands.
-  const hold = () => { if (now.focus) return now.focus.map((v) => v * who.len); const l = place(4, [0, -0.05, 0]), r = place(9, [0, -0.32, 0]); return l.map((v, i) => (v + r[i]) / 2) }
+  const hold = () => { if (now.focus) return now.focus.map((v) => v * who.len); const l = place(4, [0, -0.05, 0]), r = place(33, [0, -0.05, 0]); return l.map((v, i) => (v + r[i]) / 2) }
   const ana = {
     who, light, samples: SAMPLES, triangles: person.triangles,
     get task() { return now },
     /** Go to another task: the same person, light and camera, another skill. */
-    async change(name, own = {}) { now.leaveMotor(); const next = await loadTask(name, { walk: name === 'push' && options.walk, drill: options.drill, course: options.course, motorDevice: options.motorDevice, rollingGround: options.rollingGround, quick: options.quick, ...own }); await person.wear(next.rest, next.real); now.close?.(); now = next; Object.assign(person.live.reflex.signal, quiet); asked = {}; ana.advance(0) },
+    async change(name) {
+      if (!TASKS.some(([k]) => k === name)) throw Error('Unsupported movement')
+      now.change(name)
+      Object.assign(person.live.reflex.signal, quiet)
+      asked = {}
+      ana.advance(0)
+    },
     close() { now.close?.() },
     /** Where the skin of head and neck comes from: 'mesh' or 'analytic' (analytic-head.js). */
     async skinFrom(name) {
@@ -156,7 +154,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     /** The place between her eyes, in the world: a camera at this height sees the eyes level. */
     eyesAt() { const e = person.live.head.face.eyes; return place(16, [0, 1, 2].map((k) => (e[0].at[k] + e[1].at[k]) / 2 - now.rest[16][k])) },
     /** Buffers for this picture. frame: { eye, rt, up, fw, f }. */
-    pose(frame, width, height) { view = [width, height]; eye = frame.eye.slice(0, 3); if (!met) { met = true; seen(eye); person.move(0, links(), now.signals, now.fingers, now.handSample); for (let i = 0; i < 12; i++) person.live.live(0.05, links(), now.signals) } seen(eye); const c = ana.pivot('body'); light.follow(eye, c[0], c[2]); light.aim(c[0], c[2]); const dt = passed; passed = 0; air = held ?? breath.advance(dt, effort(now.network?.activation ?? now.muscles)); person.update(frame, width, height, air); things.update(now.things ?? [], who.len); if (person.shows.field) field.update(); { const all = nodes?.inside ? inner.update(person.matrices, nodes.closedHands, nodes.on.shoes > 0, air, now.rest) : null; soft?.update(person.matrices, all, now.rest, dt, nodes ? +(nodes.on.trousers > 0.6) : 1, now.muscles); if (all) flesh?.update(all, now.muscles, dt, person.matrices, air, nodes.on) } if (now.beat) (nodes ? ring2 : ring).update([0, 0], now.beat) },
+    pose(frame, width, height) { view = [width, height]; eye = frame.eye.slice(0, 3); if (!met) { met = true; seen(eye); person.move(0, links(), now.signals, now.fingers, now.handSample); for (let i = 0; i < 12; i++) person.live.live(0.05, links(), now.signals) } seen(eye); const c = ana.pivot('body'); light.follow(eye, c[0], c[2]); light.aim(c[0], c[2]); const dt = passed; passed = 0; const physical = now.takeSeconds(); air = held ?? breath.advance(dt, effort(now.network?.activation ?? now.muscles)); person.update(frame, width, height, air); things.update(now.things ?? [], who.len); if (person.shows.field) field.update(); { const all = nodes?.inside ? inner.update(person.matrices, nodes.closedHands, nodes.on.shoes > 0, air, now.rest) : null; soft?.update(person.matrices, all, now.rest, physical, nodes ? +(nodes.on.trousers > 0.6) : 1, now.muscles); if (all) flesh?.update(all, now.muscles, physical, person.matrices, air, nodes.on) } if (now.beat) (nodes ? ring2 : ring).update([0, 0], now.beat) },
     shadow(cmd, table = null) { person.skinForm?.update(cmd); if (nodes) person.placeSuit(cmd, table, view); if (nodes?.inside) flesh?.settle(cmd); const pass = light.open(cmd); if (nodes && table) person.shadowLayered(pass, nodes.on, table); else person.shadow(pass); if (nodes?.inside && nodes.on.skin < 1) { inner.shadow(pass, nodes.on); flesh?.shadow(pass, nodes.on) } if (nodes && nodes.on.bones > 0 && nodes.on.skin < 1 && person.shows.field) field.shadow(pass); if (!nodes || nodes.on.carried > 0.6) things.shadow(pass); pass.end(); if (person.shows.field) field.prepare(cmd, ...view) },
     /** In a pass of the format of the host, depth32float ('greater'), four samples. */
     /** start: with the tone of the start look (look.js). */

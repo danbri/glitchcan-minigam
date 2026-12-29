@@ -10,7 +10,7 @@ paths = []
 sharp2 = []
 sharp4 = []
 # Body 3: two real hands (src/d3/hand.rs). Off: body 2, as the live networks use it.
-hands = []
+hands = ["paths"]
 [dependencies]
 libm = "0.2"
 [profile.release]

@@ -98,3 +98,14 @@ pub extern "C" fn motor_enter(skill: u32) {
         });
     }
 }
+
+/// Four contiguous arrays of N doubles, in the same order as articulatedPaths.
+/// All skills use the same routes, but each owns its current physics sample.
+#[no_mangle]
+pub extern "C" fn motor_path_count() -> usize {
+    rummage::d3::paths::N
+}
+#[no_mangle]
+pub extern "C" fn motor_paths(skill: u32) -> *const f64 {
+    body(skill, |s| s.paths.activation.as_ptr())
+}

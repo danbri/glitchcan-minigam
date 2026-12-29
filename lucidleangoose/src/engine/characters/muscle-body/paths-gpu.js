@@ -8,8 +8,12 @@ export const pathFields = ['pathDrive', 'pathAct', 'pathForce', 'pathLength', 'p
   .map(key => [key, 'f32', PATH_COUNT]).concat([['pathView', 'f32', 62]])
 
 export function packPaths(s) {
-  const data = new Float32Array(PATH_WORDS)
   if (s.network.paths.length !== PATH_COUNT) throw RangeError('Wrong path count')
+  return packTable(s)
+}
+
+export function packTable(s) {
+  const data = new Float32Array(4 * STRIDE * s.network.paths.length)
   s.network.paths.forEach((path, i) => {
     const at = 4 * STRIDE * i
     const scale = path.fibre + 0.16 * Math.max(0, path.slack - path.fibre)

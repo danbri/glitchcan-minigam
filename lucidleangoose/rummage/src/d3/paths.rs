@@ -5,9 +5,6 @@ use super::{
     math::*,
     world::{Sim, DT},
 };
-#[cfg(feature = "hands")]
-compile_error!("Ana paths require the 17-link body");
-const N: usize = 84;
 include!(concat!(env!("OUT_DIR"), "/table.rs"));
 
 #[derive(Clone)]
@@ -137,6 +134,70 @@ impl Row {
 }
 
 impl Sim {
+    fn measure_route(&self, i: usize, row: &mut Row) -> (f64, f64) {
+        let v = &TABLE[i];
+        let l = row.section(self, &v[4..16]) + row.section(self, &v[16..]);
+        let mut speed = 0.;
+        let mut norm = 0.;
+        for &(j, a) in &row.arms[..row.n] {
+            speed -= a * self.qd[6 + j];
+            norm += a * a
+        }
+
+        let stretch = (l - v[1]) / v[2];
+        let x = (-speed / (10. * v[2])).clamp(-1., 1.);
+        let fv = if x >= 0. {
+            (1. - x) / (1. + 4. * x)
+        } else {
+            1.4 - 0.4 * (1. + x) / (1. - 7.56 * x)
+        };
+        row.peak = v[0] * libm::exp(-2. * stretch * stretch) * fv;
+
+        if REAL {
+            // Person-specific strength in the solver's dimensionless units.
+            row.peak *= self.model.dim.power[row.arms[0].0];
+        }
+        row.norm = 0.01 + norm * row.peak * row.peak;
+        (l, speed)
+    }
+
+    #[cfg(feature = "hands")]
+    pub(super) fn route_geometry(&self, i: usize) -> ([(usize, f64); 6], usize, f64) {
+        let mut row = Row::default();
+        self.measure_route(i, &mut row);
+        (row.arms, row.n, row.peak)
+    }
+
+    // Pure actuator mechanics. No policy, recruitment or error correction.
+    #[cfg(feature = "hands")]
+    pub(super) fn contract_routes(&mut self, drives: &[f32]) -> [f64; NJ] {
+        let slow = self.model.dim.slow / self.model.dim.time();
+        let mut torque = [0.; NJ];
+        self.act.fill(0.);
+        self.force.fill(0.);
+        for (i, &u) in drives[..N].iter().enumerate() {
+            let mut row = Row::default();
+            let (l, v) = self.measure_route(i, &mut row);
+            let old = self.paths.activation[i];
+            let tc = if u as f64 > old { 0.025 } else { 0.05 } * slow;
+            let act = old + (u as f64 - old) * DT / (tc + DT);
+            let force = act * row.peak * self.case.strength;
+            self.paths.activation[i] = act;
+            self.paths.length[i] = l;
+            self.paths.speed[i] = v;
+            self.paths.force[i] = force;
+            for &(j, arm) in &row.arms[..row.n] {
+                torque[j] += force * arm;
+                let m = 2 * j + usize::from(arm < 0.);
+                if arm.abs() > 0.001 {
+                    self.act[m] = self.act[m].max(act);
+                }
+            }
+        }
+        self.paths.actual = torque;
+        torque
+    }
+
     pub(super) fn transfer_drive(&self, m: usize, x: f64) -> f64 {
         let group = match m / 2 {
             0..=2 => 0,
@@ -160,6 +221,11 @@ impl Sim {
         // force-velocity curve. They have no entry in the equations of motion.
         let mut common = [0.; NJ];
         for (j, r) in residual.iter_mut().enumerate() {
+            // No requests for the old wrist or three-digit model enter
+            // recruitment. Sim::pull owns these axes on both real hands.
+            if REAL && super::hand::is_hand(j) {
+                continue;
+            }
             let mut wanted = [0.; 2];
             for side in 0..2 {
                 let m = 2 * j + side;
@@ -180,25 +246,9 @@ impl Sim {
         self.paths.request = residual;
         let mut rows = [Row::default(); N];
         for (i, row) in rows.iter_mut().enumerate() {
-            let v = &TABLE[i];
-            let l = row.section(self, &v[4..16]) + row.section(self, &v[16..]);
-            let mut speed = 0.;
-            let mut norm = 0.;
-            for &(j, a) in &row.arms[..row.n] {
-                speed -= a * self.qd[6 + j];
-                norm += a * a
-            }
-            self.paths.length[i] = l;
+            let (length, speed) = self.measure_route(i, row);
+            self.paths.length[i] = length;
             self.paths.speed[i] = speed;
-            let stretch = (l - v[1]) / v[2];
-            let x = (-speed / (10. * v[2])).clamp(-1., 1.);
-            let fv = if x >= 0. {
-                (1. - x) / (1. + 4. * x)
-            } else {
-                1.4 - 0.4 * (1. + x) / (1. - 7.56 * x)
-            };
-            row.peak = v[0] * libm::exp(-2. * stretch * stretch) * fv;
-            row.norm = 0.01 + norm * row.peak * row.peak;
             let old = self.paths.activation[i];
             row.lo = old - old * DT / (0.05 * slow + DT);
             row.hi = old + (1. - old) * DT / (0.025 * slow + DT);
@@ -206,8 +256,11 @@ impl Sim {
             // with almost zero net moment. On release prefer the lowest
             // reachable activation, then recruit only what the request needs.
             row.excitation = old;
-            if self.paths.release_hand.is_some()
-                && row.arms[..row.n].iter().any(|&(j, _)| (ARM + 5..HAND + 3).contains(&j))
+            if !REAL
+                && self.paths.release_hand.is_some()
+                && row.arms[..row.n]
+                    .iter()
+                    .any(|&(j, _)| (ARM + 5..HAND + 3).contains(&j))
             {
                 // Bound neural excitation (not activation or force). Even a
                 // fully loaded tendon must unload through its usual time constant.

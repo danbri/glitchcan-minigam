@@ -20,6 +20,18 @@ try {
     const pose = (y, turn) => { const M = new Float32Array(12 * COUNT), c = Math.cos(turn) * size, s = Math.sin(turn) * size; for (let i = 0; i < COUNT; i++) M.set([c, -s, 0, 0, s, c, 0, y * size, 0, 0, size, 0], 12 * i); return M }
     let y = 0, turn = 0, work = null; const go = (dt, first = false) => { const M = pose(y, turn); cpu.follow(dt, M, first, work); gpu.step(dt, M, { first, work }) }
     const compare = async (name) => { const w = await gpu.read(); let far = 0, most = 0; skin.forEach((i, j) => { const d = Math.hypot(...[0, 1, 2].map((c) => w[4 * j + c] - size * cpu.way[3 * i + c])); far = Math.max(far, d); most = Math.max(most, Math.hypot(w[4 * j], w[4 * j + 1], w[4 * j + 2])) }); rows.push({ name, far: 1000 * far, most: 1000 * most }) }
+    go(0, true)
+    const initial = await gpu.readMotion()
+    if (initial.worldVelocity.some(v => v !== 0) || initial.bodyVelocity.some(v => v !== 0)) throw Error('restart velocity')
+    y -= .01
+    go(1/60)
+    const moving = await gpu.readMotion()
+    for (let i=0; i<tables.N; i++) {
+      const j=4*i
+      if (!(moving.world[j+3] > 0 && Math.abs(moving.worldVelocity[j+1] + .6*size) < .001 &&
+          Math.hypot(...moving.bodyVelocity.slice(j,j+3)) < .001)) throw Error('Node velocity ' + i)
+    }
+    y = 0
     go(0, true); for (let i = 0; i < 40; i++) { y -= 0.01; go(1 / 60) } for (let i = 0; i < 4; i++) go(1 / 60); await compare('4 pictures after a stop'); for (let i = 0; i < 12; i++) go(1 / 45); await compare('16 pictures after')
     work = Float32Array.from({ length: 2 * file.volume.groups.length }, (_, i) => i % 2 ? .85 : .1)
     for (let i = 0; i < 20; i++) { turn += 0.03; go(1 / 60) } await compare('in a turn with asymmetric activation'); const by = new Float32Array(cpu.nodes).fill(1.5); cpu.deeper(by); tables.deeper(by); gpu.fill(tables); for (let i = 0; i < 20; i++) { turn -= 0.03; go(1 / 30) } await compare('deeper body, 30 pictures a second')

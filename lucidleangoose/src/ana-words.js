@@ -3,8 +3,8 @@
 const WHO = 'Ana, a woman of 33 with reddish brown, shoulder-length hair and green eyes'
 const WHERE = { studio: 'in an empty studio with a plain blue-green wall', orchard: 'in an orchard, between rows of apple trees in the grass' }
 const DOES = {
-  push: 'stands and keeps her balance. The button Push gives her a push; she steps to catch herself, or falls.',
-  dance: 'dances on the spot to the music that the page plays or hears.',
+  push: 'practises balance and movement. Push tests her response to a shove.',
+  dance: 'shifts her weight and moves her arms in rhythm.',
   hands: 'holds her hands before her. The settings choose the pose of the fingers.',
   face: 'shows expressions, made by the muscles of her face. The settings choose the expression.',
   picnic: 'reaches among scraps for an apple core and tries to move it into a compost crate. Gust pushes her sideways. Replay repeats the layout.',

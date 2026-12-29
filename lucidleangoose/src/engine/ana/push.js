@@ -1,3 +1,4 @@
+// Deprecated offline policy comparison only. Studio actors use studio-motor.js.
 import { controller } from './controller.js'
 // The first 17 links remain in the controller input. The skin uses all 49.
 import { grasp } from './grasp.js'
@@ -115,6 +116,7 @@ async function wasm(walk, runtime) {
       const ptr = w.impact()
       return new Float64Array(w.memory.buffer, ptr, 4)
     },
+    get network() { return hand.network(state) },
     get links() { return hand.links(state) }, get muscles() { return state.subarray(4 + 12 * NB, 4 + 12 * NB + NM) },
     get loads() { const from = w.ana_sense(); return new Float32Array(w.memory.buffer, from + 4 * (24 + 2 * NM), NM).slice() }, // its list of senses: feet 8, touch 11, tilt 2, turning 3, then length and speed
     get contacts() { const o = 4 + 12 * NB + NM; return Array.from({ length: state[2] }, (_, i) => Array.from(state.subarray(o + 4 * i, o + 4 * i + 4))) },
@@ -129,6 +131,7 @@ async function wasm(walk, runtime) {
   }
 }
 export async function push(who, { strength = 1, steps = true, walk = false, drill = null, quick = false, level = 0, sensed = true, seed = 38, course = seed, rollingGround = true, motorDevice, runtime } = {}) {
+  if (motorDevice) throw Error("Use studioMotor for WebGPU")
   const s = await wasm(walk, runtime); let owed = 0, catching = 0, off = false, size = walk ? 8 : 30
   const choices = [['walk', 'Walk'], ['run', 'Run trial'], ['box', 'Shadowbox'], ['fall', 'Breakfall'], ['rise', 'Get up'], ...stretches]
   if (rollingGround) choices.splice(1, 0, ['trail', 'Hill walk'], ['sprint', 'Walk to run'])
@@ -137,9 +140,6 @@ export async function push(who, { strength = 1, steps = true, walk = false, dril
   const stretching = () => active && stretches.some(([v]) => v === kind)
   let load = 0.35, cut = 0
   if (coached(drill) && level === 0) level = 3
-  const gpu = motorDevice && (await import('./motor-gpu.js')).motorBatch
-  const batch = gpu ? await gpu(motorDevice, 1) : null
-  let useGPU = false, inFlight = false, revision = 0, closed = false, gpuFault = false
   let recovery = true
   let bracing = true, direction = 'Front', active = false
   const directions = { Front: [45, 0], Back: [-45, 0], Right: [0, 45], Left: [0, -45] }
@@ -151,9 +151,6 @@ export async function push(who, { strength = 1, steps = true, walk = false, dril
     s.walk(on)
   }
   const stand = () => {
-    revision++
-    gpuFault = false
-    useGPU = !!batch && ['trail', 'sprint', 'rise', 'walk'].includes(kind)
     off = false
     elapsed = owed = catching = 0
     walking = false
@@ -171,39 +168,12 @@ export async function push(who, { strength = 1, steps = true, walk = false, dril
     s.drill('idle', false)
     s.recover(false)
   }
-  // One in-flight compute submission per actor. Never advance the CPU
-  // clock ahead of GPU feedback. When the adapter is slow, simulation lags.
-  const pump = async () => {
-    if (inFlight || closed || gpuFault) return
-    const start = revision, w = s.runtime
-    inFlight = true
-    try {
-      while (start === revision && !closed && owed >= 1) {
-        w.ana_steps(+steps)
-        if (!w.gpu_supported()) { useGPU = false; break }
-        if (active && kind === 'rise' && elapsed === 144) s.push(-100, 0)
-        await batch.step([w])
-        if (start !== revision || closed) break
-        s.step(0, steps)
-        elapsed++; owed--; catching -= 1 / RATE
-        if (walking && !continuous && elapsed >= 30 * RATE) move(false)
-      }
-    } catch (e) {
-      if (start === revision && !closed) { gpuFault = true; console.error(e) }
-    } finally {
-      inFlight = false
-      if (closed) batch.close()
-    }
-  }
   stand()
   return {
-    name: 'push', rest: s.rest, close() {
-      closed = true
-      if (!inFlight) batch?.close()
-      s.close()
-    }, ownHead: walk, real: true,
+    name: 'push', rest: s.rest, close() { s.close() }, ownHead: walk, real: true,
     get handSample() { return s.handSample },
     get fingers() { return s.fingers }, handAnatomy: s.handAnatomy,
+    get network() { return s.network },
     get links() { return s.links },
     get muscles() { return s.muscles },
     /** Load of each muscle as a share of its strongest force. */
@@ -211,7 +181,7 @@ export async function push(who, { strength = 1, steps = true, walk = false, dril
     get contacts() { return s.contacts },
     get fallen() { return s.down },
     get recovery() { return s.recovery },
-    get gpu() { return useGPU && !gpuFault },
+    get gpu() { return false },
     /** What the face needs to know (docs/studies/faces/body.js). */
     get signals() { return { act: this.muscles, look: null, pop: 0, down: this.fallen } },
     get terrain() { return terrain },
@@ -219,10 +189,9 @@ export async function push(who, { strength = 1, steps = true, walk = false, dril
     get from() { return terrain ? { whole: [-1.21, 0.16], feet: [-1.4, 0.28] } : undefined },
     get lesson() { return stretching() && !s.down ? s.lesson() : null },
     get says() {
-      if (gpuFault) return 'GPU stopped · Restart'
       if (!s.right) return 'The calculation failed'
       if (off) return 'Muscles off'
-      const backend = useGPU ? 'GPU · ' : ''
+      const backend = ''
       if (s.recovery && kind !== 'fall') return backend + ['', 'Protecting the landing', 'Trying to stand', 'Finding balance',
         'Sitting · feet loaded', 'Back on her feet', 'Still down'][s.recovery]
       if (kind === 'rise' && active) return backend + (elapsed < 144 ? 'Preparing for a shove' : 'Catching the fall')
@@ -259,11 +228,6 @@ export async function push(who, { strength = 1, steps = true, walk = false, dril
     },
     advance(dt) {
       owed += (dt * RATE) / Math.sqrt(who.len)
-      if (useGPU || inFlight) {
-        owed = Math.min(owed, RATE / 4)
-        if (useGPU && owed >= 1) void pump()
-        return
-      }
       const n = Math.floor(owed); owed -= n; catching -= n / RATE
       if (active) {
         if (kind === 'run') {

@@ -32,6 +32,7 @@ export async function dance(who, { runtime } = {}) {
     handAnatomy: point => hand.inspect(shown, point),
     get handSample() { return hand.sampleHands(shown) },
     get fingers() { return hand.fingers(shown) },
+    get network() { return hand.network(shown) },
     get links() { return hand.links(shown) },
     get muscles() { return shown.subarray(ACT, ACT + NM) },
     get contacts() { return Array.from({ length: shown[2] }, (_, i) => Array.from(shown.subarray(HITS + 4 * i, HITS + 4 * i + 4))) },

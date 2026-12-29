@@ -1,60 +1,21 @@
-//! Async inference for batches of independent locomotion episodes.
-//! The same active actor owns the model, contacts and command history.
+//! One pending physical observation and excitation vector per WASM instance.
 use super::*;
-use rummage::d3::{dance::upright, motor_frame::*, walk::HANG};
-pub(super) struct Pending {
-    frame: Frame,
-    recovering: bool,
-    trail: bool,
-}
+use rummage::d3::motor_frame::*;
+pub(super) type Pending = Frame;
 #[no_mangle]
 pub extern "C" fn gpu_supported() -> bool {
     let a = app();
-    a.pending.is_none()
-        && a.sim.finite()
-        && !a.limp
-        && a.lesson.is_none()
-        && a.drill.mode == 0
-        && a.sim.felt.is_none()
-        && a.sim.motor.reaction.is_none()
+    a.pending.is_none() && a.sim.finite()
 }
 #[no_mangle]
-pub extern "C" fn gpu_begin(check: bool) -> *const f32 {
+pub extern "C" fn gpu_begin() -> *const f32 {
     if !gpu_supported() {
         return std::ptr::null();
     }
     let a = app();
-    let s = &mut a.sim;
-    if a.left > 0 {
-        s.ext = a.force;
-        a.left -= 1;
-    }
-    if s.terrain.is_none() {
-        a.drill.prepare(s);
-    }
-    let recovering = s.begin_recovery();
-    let trail = !recovering && s.tumble.is_none() && a.trail.is_some();
-    let (tone, stride) = if trail {
-        a.trail.as_mut().unwrap().request(s, 0)
-    } else {
-        let mut t = upright(s, HANG);
-        if !recovering {
-            if let Some(f) = s.tumble.filter(|_| a.drill.brace[0] > 0.) {
-                a.drill.bracing(s, f, &mut t);
-            } else {
-                a.walker.request(s, a.walking);
-            }
-        }
-        (t, None)
-    };
-    let frame = s.motor_frame(tone, stride, check);
+    a.gpu_owner = true;
     a.pending
-        .insert(Box::new(Pending {
-            frame,
-            recovering,
-            trail,
-        }))
-        .frame
+        .insert(Box::new(a.sim.motor_frame()))
         .input
         .as_ptr()
 }
@@ -63,54 +24,63 @@ pub extern "C" fn gpu_output() -> *mut f32 {
     app()
         .pending
         .as_mut()
-        .map_or(std::ptr::null_mut(), |p| p.frame.output.as_mut_ptr())
+        .map_or(std::ptr::null_mut(), |p| p.output.as_mut_ptr())
 }
 #[no_mangle]
-pub extern "C" fn gpu_commit() -> f64 {
+pub extern "C" fn gpu_commit() -> i32 {
     let a = app();
-    let Some(p) = a.pending.take() else {
-        return -1.;
+    let Some(frame) = a.pending.as_ref() else {
+        return -1;
     };
-    if !p.frame.output.iter().all(|x| (0.0..=1.0).contains(x)) {
-        a.pending = Some(p);
-        return -1.;
+    if !frame.output.iter().all(|u| (0.0..=1.0).contains(u)) {
+        return -1;
     }
-    let e = p.frame.reference.map_or(0., |cpu| {
-        cpu.iter()
-            .zip(p.frame.output)
-            .map(|(x, y)| (x - y as f64).abs())
-            .fold(0., f64::max)
-    });
     let s = &mut a.sim;
-    s.consume_motor(&p.frame);
-    if p.recovering && s.motor.recovery.as_ref().is_some_and(|r| r.ticks > 0) {
-        s.finish_recovery();
+    if a.left > 0 {
+        s.ext = a.force;
+        a.left -= 1;
     }
-    if let Some(t) = a.trail.as_mut().filter(|_| p.trail) {
+    s.integrate_fibres(&frame.output);
+    a.pending = None;
+    if let Some(t) = a.trail.as_mut() {
         t.observe(s, 0);
     }
     a.drill.observe(s);
-    a.feet.fill(0.);
-    a.touch.fill(0.);
-    for c in &s.contacts {
-        let f = c.lam[0] / DT * s.model.dim.mass;
-        if f <= 0. || c.a >= NB {
-            continue;
-        }
-        if c.zone >= 30 {
-            a.feet[c.zone - 30] += f;
-        } else if c.zone < 11 {
-            a.touch[c.zone] += f;
-        }
-        if c.b < NB && c.zone_b < 11 {
-            a.touch[c.zone_b] += f;
-        }
+    0
+}
+
+/// Caller supplies an actor-local destination. No process-global mass state.
+#[no_mangle]
+pub extern "C" fn mass_motion() -> *const f64 {
+    let a = app();
+    a.ledger.copy_from_slice(&a.sim.mass_motion());
+    a.ledger.as_ptr().cast()
+}
+
+/// Initialise before the first observation. Changing equipment mid-spin
+/// would require modelling the momentum of the incoming/outgoing load.
+#[no_mangle]
+pub extern "C" fn gpu_stand(strength: f64, right_kg: f64, left_kg: f64) -> bool {
+    if ![right_kg, left_kg].iter().all(|x| (0.0..=10.0).contains(x))
+        || !(0.0..=2.0).contains(&strength)
+    {
+        return false;
     }
-    if s.tumble.is_none() && s.fallen() {
-        s.drop();
-    }
-    if s.steps % 24 == 0 {
-        see();
-    }
-    e
+    let m = person(&CAST[unsafe { WHO }])
+        .with(unsafe { BODY })
+        .with_boot(RFOOT, right_kg)
+        .with_boot(LFOOT, left_kg);
+    stand_with(m, strength);
+    let a = app();
+    a.sim.act.fill(0.);
+    a.gpu_owner = true;
+    true
+}
+
+#[no_mangle]
+pub extern "C" fn momentum() -> *const f64 {
+    let a = app();
+    let ledger = a.sim.mass_motion();
+    a.momentum = a.sim.momentum(&ledger);
+    a.momentum.as_ptr()
 }

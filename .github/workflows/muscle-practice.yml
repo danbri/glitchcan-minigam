@@ -82,6 +82,9 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /lucidleangoose/rummage/
+            /lucidleangoose/package.json
+            /lucidleangoose/src/engine/characters/muscle-body/
+            /lucidleangoose/src/engine/ana/sinuses.js
             /lucidleangoose/docs/people-body/circuit/
             /lucidleangoose/scripts/ana-circuit-train.py
             /lucidleangoose/scripts/ana-circuit-report.py
@@ -292,6 +295,9 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /lucidleangoose/rummage/
+            /lucidleangoose/package.json
+            /lucidleangoose/src/engine/characters/muscle-body/
+            /lucidleangoose/src/engine/ana/sinuses.js
             /lucidleangoose/src/engine/ana/react.json
             /lucidleangoose/src/engine/ana/stretch.json
             /lucidleangoose/scripts/ana-recovery.py

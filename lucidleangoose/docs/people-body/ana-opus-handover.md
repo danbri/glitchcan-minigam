@@ -1,5 +1,7 @@
 # Ana handover for Opus · 28 December 2026
 
+**29 December · Training stopped.** Read [the current WebGPU actor and momentum tests](ana-momentum.md) first. Earlier training and preview instructions below are historical.
+
 [Mixed practice and follow-up training](ana-circuit.md) · 29 December 2026
 
 **Exercise update, later on 28 December.** The owner reopened exercise training only. The [faster response trial](ana-stretches.md#joint-exercise-training) runs in the shared controller at `f58c35ee`, published in the isolated preview at `39553e02`. The hand investigation and fruit pause below still apply. The build numbers below describe the original handover.

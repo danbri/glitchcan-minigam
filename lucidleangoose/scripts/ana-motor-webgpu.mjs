@@ -1,10 +1,9 @@
-// Closed-loop motor parity on real, independent Ana simulations. The Rust
-// reference is diagnostic only. GPU excitations advance each body.
+// End-to-end test. Each GPU actor has a separate physics instance.
 import { chromium } from 'playwright'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 
-const files = ['controller.wasm', 'motor-gpu.js', 'walk.json', 'sports.json', 'rise.json', 'sprint.json', 'trail.json']
+const files = ['controller.wasm', 'motor-gpu.js', 'walk.json', 'sports.json', 'rise.json', 'sprint.json', 'trail.json', 'hand-table.json']
 const hardware = process.argv.includes('--hardware')
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium',
   args: hardware ? [] : ['--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan'] })
@@ -25,53 +24,53 @@ try {
     if (!adapter || (hardware && adapter.info.isFallbackAdapter)) throw Error('Requested WebGPU adapter unavailable')
     const device = await adapter.requestDevice()
     device.addEventListener('uncapturederror', e => console.error(e.error.message))
-    const batch = await motorBatch(device, 5)
+    const batch = await motorBatch(device, 12)
     const module = await WebAssembly.compileStreaming(fetch('./controller.wasm'))
-    const [walk, sport, rise, sprint, hill] = await Promise.all(['walk', 'sports', 'rise', 'sprint', 'trail'].map(x => fetch(x + '.json').then(r => r.json())))
-    const actors = []
-    for (let i = 0; i < 5; i++) {
+    const actors = ['balance','walk','trail','sprint','rise','dance','box','hands','chair','balance','chair','dance'].map((mode,i) => {
       const w = new WebAssembly.Instance(module, {}).exports
-      const set = (ptr, values) => new Float64Array(w.memory.buffer, ptr, values.length).set(values)
-      w.ana_who(0); w.ana_body(2); w.ana_stand(1); w.ana_steps(1)
-      set(w.walk_policy(), walk)
-      if (i < 2) {
-        set(w.trail_start(3000021), i ? hill : sprint)
-        if (!i) { set(w.sprint_policy(0), sport.run); set(w.sprint_policy(1), sport.brake) }
-        w.ana_tick(690)
-      } else if (i === 2) {
-        w.ana_walk(1)
-        w.ana_tick(140)
-      } else {
-        set(w.brace_policy(), sport.fall)
-        set(w.rise_policy(1), rise)
+      w.ana_who(i===9 ? 2 : 0); w.ana_body(2); if (!w.gpu_stand(i===9 ? .96 : 1, i===10 ? 3 : 0, 0)) throw Error('Boot initialisation failed')
+      if (i===2||i===3) w.trail_start(3000021)
+      return {mode,runtime:w, hand:1}
+    })
+    const start=performance.now()
+    const states = actors.map(()=>({max:0,min:2,fall:false,phases:new Set()}))
+    for(let tick=0;tick<1920;tick++){
+      if(tick===144)actors[4].runtime.ana_push(-100,0)
+      const flipped=tick%2===1
+      const result=await batch.step(flipped ? actors.slice().reverse() : actors)
+      if(flipped)result.reverse()
+      for(const [i,{runtime:w}] of actors.entries()){
+        const p=w.ana_tick(0)
+        const a=new Float32Array(w.memory.buffer,p,208)
+        const path=new Float64Array(w.memory.buffer,w.motor_paths(0),288)
+        if(!a[3] || !a.every(Number.isFinite) || !path.every(Number.isFinite)) throw Error('Nonfinite actor '+i+' at tick '+tick)
+        const s=states[i]
+        if(tick===1919) {
+          if(w.motor_read(0,0)!==1920 || w.ana_tick(1)!==0) throw Error('Host took over GPU actor')
+          const ptr=w.momentum()
+          const total=new Float64Array(w.memory.buffer,ptr,15)
+          if(!total.every(Number.isFinite)) throw Error('Nonfinite momentum')
+          s.mass=total[0]
+        }
+        s.max=Math.max(s.max,...path.subarray(72,144))
+        s.min=Math.min(s.min,a[5])
+        s.fall ||= !!a[1]
+        s.x=a[4];s.y=a[5];s.phase=result[i].phase;s.steps=result[i].steps
+        s.phases.add(result[i].recovery)
       }
-      actors.push(w)
+      if(tick%120===119) console.log([tick,...states.map(s=>[s.x.toFixed(2),s.y.toFixed(2),s.steps,s.phase].join('/'))].join(' '))
     }
-    let maxError = 0
-    const errors = []
-    const start = actors.map(w => w.motor_read(0, 0))
-    const begin = performance.now()
-    // Include the impact. Small command differences can change a landing.
-    const recovery = [[], []]
-    for (let i = 0; i < 2400; i++) {
-      if (i === 144) { actors[3].ana_push(-100, 0); actors[4].ana_push(110, 0) }
-      maxError = Math.max(maxError, await batch.step(actors, true, errors))
-      for (const [j, phases] of recovery.entries()) {
-        const phase = actors[3 + j].rise_status()
-        if (phases.at(-1) !== phase) phases.push(phase)
-      }
-    }
-    await batch.step(actors)
-    const elapsed = performance.now() - begin
+    if (states[5].x !== states[11].x || states[5].max !== states[11].max) throw Error('Actor interference')
     batch.close()
-    return { gpu: adapter.info.architecture, fallback: adapter.info.isFallbackAdapter, elapsed, maxError, errors,
-      ticks: actors.map((w, i) => w.motor_read(0, 0) - start[i]),
-      finite: actors.every(w => new Float32Array(w.memory.buffer, w.ana_tick(0), 4)[3] === 1),
-      recovery, rise: actors.slice(3).map(w => w.rise_status()), steps: actors[0].trail_read(5) }
+    return {elapsed:performance.now()-start,device:adapter.info.architecture,states:states.map(s=>({...s,phases:[...s.phases]}))}
   }, hardware)
-  console.log(result)
-  assert.ok(result.finite && result.ticks.every(n => n === 2401) && result.steps > 0)
-  for (const phases of result.recovery) assert.deepEqual(phases.slice(0, 3), [0, 1, 2])
-  assert.ok(result.rise.every(n => [4, 5, 6].includes(n)))
-  assert.ok(result.maxError < 0.0001)
+  console.log(JSON.stringify(result))
+  const {states} = result
+  assert.ok(states.every(s=>s.max>1))
+  for (const i of [0,5,6,7,8,9,10,11]) assert.ok(!states[i].fall, 'Fell in exercise '+i)
+  assert.ok(states[8].min<.93 && states[8].min!==states[10].min)
+  assert.ok(Math.abs(states[10].mass-states[8].mass-3)<1e-8)
+  assert.ok(Math.abs(states[0].mass-states[9].mass)>1)
+  for(const i of [1,2,3]) assert.ok(states[i].steps>=2)
+  assert.ok(states[4].fall && states[4].phases.includes(2))
 } finally { await browser.close() }

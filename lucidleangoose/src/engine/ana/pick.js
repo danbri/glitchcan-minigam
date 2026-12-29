@@ -61,6 +61,7 @@ export async function pick(who, { runtime } = {}) {
     get handSample() { return hand.sampleHands(state) },
     get fingers() { return hand.fingers(state) },
     rest: joints,
+    get network() { return hand.network(state) },
     get links() { return hand.links(state) },
     get muscles() { return state.subarray(ACT, ACT + NM) },
     /** Load of each muscle as a share of its strongest force (layout: bin.js). */

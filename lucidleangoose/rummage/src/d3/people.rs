@@ -77,7 +77,11 @@ pub fn person(p: &Person) -> Model {
     // A wider pelvis turns the thigh inward: how far its lower end moves from its upper end.
     let lean = |b: usize| (now[b + 1][2] - now[b][2]) - (was[b + 1][2] - was[b][2]);
     // Mass goes with the volume of the picture's segments, times the difference between the sexes; then the sum is made right.
-    let total: f64 = md.links.iter().map(|l| l.m).sum(); let share: Vec<f64> = md.links.iter().enumerate().map(|(b, l)| { let z = size(b); l.m * z[0] * z[1] * z[2] * sex(b)[0] }).collect(); let fix = total / share.iter().sum::<f64>();
+    let total: f64 = md.links.iter().map(|l| l.m).sum(); let mut share: Vec<f64> = md.links.iter().enumerate().map(|(b, l)| { let z = size(b); l.m * z[0] * z[1] * z[2] * sex(b)[0] }).collect();
+    // hand::attach splits the old left forearm into a mirrored forearm and hand.
+    // Fit that exact mass budget before normalisation, including different girths.
+    if REAL { share[LUPPER+1] = share[FORE..=THUMB].iter().sum(); }
+    let fix = total / share.iter().sum::<f64>();
     for (b, l) in md.links.iter_mut().enumerate() { let z = size(b); let x = sex(b); let m = share[b] * fix; let g = m / l.m; l.m = m; l.c = [l.c[0] * z[0], l.c[1] * z[1] * x[1], l.c[2] * z[2] + if b == 10 || b == 13 { 0.45 * lean(b) } else { 0.0 }];
         l.i = [l.i[0] * g * (z[1] * x[2]).powi(2), l.i[1] * g * z[0] * z[2] * x[3] * x[3], l.i[2] * g * (z[1] * x[4]).powi(2)]; }
     // Capsules follow the picture, for contact with the world and with her own parts. Thickness of the man's mesh against the woman's, both with neutral shape: measured (docs, table 4).

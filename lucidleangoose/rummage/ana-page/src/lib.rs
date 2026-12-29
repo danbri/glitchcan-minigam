@@ -41,6 +41,9 @@ pub extern "C" fn impact()->*const f64 { app().drill.impact.as_ptr() }
 #[cfg(feature="unified")] mod batch;
 pub struct App {
     #[cfg(feature="unified")] pending: Option<Box<batch::Pending>>,
+    #[cfg(feature="unified")] gpu_owner: bool,
+    #[cfg(feature="unified")] momentum: [f64;15],
+    #[cfg(feature="unified")] ledger: Box<rummage::d3::mass_motion::Ledger>,
     #[cfg(feature="hands")] trail: Option<rummage::d3::trail::Trail>,
     #[cfg(feature="hands")] lesson: Option<Lesson>,
     #[cfg(any(feature = "paths", feature = "hands"))] drill: Drill,
@@ -67,6 +70,9 @@ pub extern "C" fn paced_stand(strength: f64, kg: f64) {
 }
 fn stand_with(m: Model, strength: f64) { let sim = standing(Arc::new(m), strength); let on = strength; unsafe { ANA = Some(App {
     #[cfg(feature="unified")] pending: None,
+    #[cfg(feature="unified")] gpu_owner: false,
+    #[cfg(feature="unified")] momentum: [0.;15],
+    #[cfg(feature="unified")] ledger: Box::new([[0.;24];NB]),
     #[cfg(any(feature = "paths", feature = "hands"))] walker: Walker::new(START, 0),
     #[cfg(feature="hands")] lesson: None,
     #[cfg(feature="hands")] trail: None,
@@ -101,7 +107,7 @@ fn see() { let a = app(); let mut col = [[0.0; 3]; eye::NPIX]; #[cfg(not(feature
 #[no_mangle] pub extern "C" fn ana_tick(n: usize) -> *const f32 {
     let a = app();
     #[cfg(feature="unified")]
-    if n>0 && a.pending.is_some(){return std::ptr::null();}
+    if n>0 && a.gpu_owner{return std::ptr::null();}
     let (mut ft, mut tc) = ([0.0; 8], [0.0; 11]); for _ in 0..n { if !a.sim.finite() { break; } if a.left > 0 { a.sim.ext = a.force; a.left -= 1; }
         #[cfg(any(feature = "paths", feature = "hands"))]
         {

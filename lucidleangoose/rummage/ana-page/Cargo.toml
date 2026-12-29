@@ -19,4 +19,4 @@ panic = "abort"
 [features]
 paths = ["rummage/paths"]
 hands = ["rummage/hands"]
-unified = ["hands", "dep:ana-bin", "dep:dance-page", "dep:hands-bin"]
+unified = ["hands", "paths", "dep:ana-bin", "dep:dance-page", "dep:hands-bin"]

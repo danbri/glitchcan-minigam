@@ -107,7 +107,14 @@ function section(model, from, to, radius) {
   return seg
 }
 
-export function musclePaths(model, doc = skeleton) {
+// Both hands have dedicated tendons for rotation of the radius, wrist
+// and fingers. Use the non-rotating elbow frame on both sides for the
+// proximal biceps routes. The hand supinator group owns the twist.
+export function articulatedPaths(model) {
+  return musclePaths(model, skeleton, true)
+}
+
+export function musclePaths(model, doc = skeleton, articulated = false) {
   const pieces = bones(doc)
   return [1, -1].flatMap(side => {
     const sites = {}
@@ -115,7 +122,7 @@ export function musclePaths(model, doc = skeleton) {
       for (const [id, at] of Object.entries(piece.anatomy.sites)) sites[id] = { link: piece.link, at, id, piece }
     }
     const radius = pieces.find(p => p.id === 'patella').children[0].children[0].params.at[0]
-    return (side === 1 ? routes.concat(hand) : routes).map(([name, peak, fibre, ...ends]) => {
+    return (side === 1 && !articulated ? routes.concat(hand) : routes).map(([name, peak, fibre, ...ends]) => {
       const points = ends.map(e => {
         const { id = 'guide', link, at, piece } = typeof e === 'string' ? sites[e] : e
         const [x, y, z] = piece ? attachment(piece, at) : at
@@ -123,6 +130,12 @@ export function musclePaths(model, doc = skeleton) {
       })
       const segments = points.slice(1).map((to, i) => section(model, points[i], to,
         to.id === 'tibialTuberosity' ? radius : to.id === 'olecranon' ? 21 : 0))
+      if (articulated) for (const seg of segments) {
+        if (seg.child === LINK.fore && seg.first === 6) {
+          seg.ulna = true
+          seg.count = 1
+        }
+      }
       let slack = 0
       for (const seg of segments) slack += segmentLength(seg, null, null)
       return { name, side, peak, fibre: fibre / 1000, points, segments, slack }

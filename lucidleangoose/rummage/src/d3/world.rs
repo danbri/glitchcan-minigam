@@ -221,7 +221,7 @@ impl Sim {
             let x = self.transfer_drive(m, x);
             u[m] = (u[m] + x).clamp(0.0, 1.0);
         }
-        #[cfg(feature = "paths")]
+        #[cfg(all(feature = "paths", not(feature = "hands")))]
         if let Some(curl) = self.paths.release_hand {
             // Local stretch reflex at the physics rate. Replace only the
             // wrist and digit excitation requests during deliberate release.
@@ -239,8 +239,21 @@ impl Sim {
         let was = self.asleep; self.contacts_of(true); if was && !self.asleep { std::mem::swap(&mut self.contacts, &mut self.old); self.contacts_of(true); }
         if !self.asleep { let near = self.contacts.iter().any(|c| c.a < NB && c.b >= OBJ && c.b < STATIC); let still = self.objs.iter().all(|o| dot(o.v, o.v) < 1e-5 && dot(o.w, o.w) < 0.01); self.calm = if still && !near { self.calm + 1 } else { 0 };
             if self.calm > 48 { self.asleep = true; for o in self.objs.iter_mut() { o.v = [0.0; 3]; o.w = [0.0; 3]; } self.contacts.retain(|c| c.a < NB); } }
-        if self.case.weary >= 0.0 { self.tire(); self.tendon.tires = true; } self.advance(&u); self.kin(); self.lengths(); self.sense_body();
+        if self.case.weary >= 0.0 { self.tire(); self.tendon.tires = true; } self.advance(&u, None); self.kin(); self.lengths(); self.sense_body();
         self.motor.record(&u, &self.act);
+    }
+    #[cfg(feature="hands")]
+    pub fn integrate_fibres(&mut self, drives:&[f32]) {
+        use super::paths::N;
+        assert_eq!(drives.len(), N+self.model.tendons.len());
+        // Discard any stale requests from an offline experiment.
+        self.tendon.ask.fill(0.);
+        self.tendon.want.fill(0.);
+        for (d,&u) in self.tendon.drive.iter_mut().zip(&drives[N..]) {*d=u as f64;}
+        self.contacts_of(true);
+        self.advance(&[0.;NM],Some(drives));
+        self.kin();
+        self.motor.tick+=1;
     }
     /// Number of the degrees of freedom that move: the left hand has the last ones.
     fn on(&self) -> usize { if REAL && self.still { super::hand::HANDS[1].turn + 6 } else { ND } }
@@ -251,12 +264,17 @@ impl Sim {
     pub fn missing(&self) -> [f64; NJ] { let t = self.balance(); let far = if self.model.soft() { super::comfort::away(&self.model, &self.q) } else { [0.0; BJ] }; let mut o = [0.0; NJ]; for j in ARM..HAND { let e = far[j]; let back = Self::soft_end(j) * e.signum() * (e.abs() - 0.6).max(0.0); o[j] = self.kin.bias[j + 6] - t[j] + back; } o }
     #[cfg(not(feature = "paths"))]
     fn fade(x: f64, s: usize) -> f64 { if x * (if s == 0 { 1.0 } else { -1.0 }) > 0.7 { ((1.0 - x.abs()) / 0.3).max(0.0) } else { 1.0 } }
-    fn advance(&mut self, u: &[f64; NM]) { let soft = self.model.soft(); let far = if soft { super::comfort::away(&self.model, &self.q) } else { [0.0; BJ] }; let on = self.on();
+    fn advance(&mut self, u: &[f64; NM], direct: Option<&[f32]>) { let soft = self.model.soft(); let far = if soft { super::comfort::away(&self.model, &self.q) } else { [0.0; BJ] }; let on = self.on();
         let mut tau = [0.0; ND]; let mut kd = [0.0; ND]; let mut req = [0.0; NJ]; let mut cords = vec![]; let md = self.model.clone();
         #[cfg(not(feature = "paths"))]
         let time = md.dim.time(); // the muscles have their speed in seconds
         #[cfg(feature = "paths")]
-        let routed = self.recruit_paths(u);
+        let routed = {
+            #[cfg(feature="hands")]
+            if let Some(drives)=direct { self.contract_routes(drives) } else { self.recruit_paths(u) }
+            #[cfg(not(feature="hands"))]
+            self.recruit_paths(u)
+        };
         for j in 0..on - 6 { let p = &md.pairs[j]; let d = j + 6; let (q, qd) = (self.q[j], self.qd[d]); let mut k = 0.0;
             #[cfg(not(feature = "paths"))]
             let mut t = 0.0;
@@ -269,7 +287,7 @@ impl Sim {
                 let g = p.peak[s] * self.case.strength * self.fl[m] * self.act[m]; let g = if edge != 0.0 { g * Self::fade(edge, s) } else { g }; self.force[m] = g * fv / p.peak[s]; let r = self.arm[m]; t += g * fv * r * if s == 0 { 1.0 } else { -1.0 }; k += g * r * r * df / (10.0 * time * self.l0[m]); }
             if REAL && super::hand::is_hand(j) { // Only wrist and forearm requests belong to the body network.
                 // The three historical action slots alias real knuckles.
-                if j < HAND || (super::hand::HANDS[1].turn..=super::hand::HANDS[1].side).contains(&j) {
+                if direct.is_none() && (j < HAND || (super::hand::HANDS[1].turn..=super::hand::HANDS[1].side).contains(&j)) {
                     req[j] = self.ask_pair(j, u);
                 }
                 t = 0.0; k = 0.0; } // the tendons do this work
@@ -278,7 +296,7 @@ impl Sim {
             // Ligaments: a soft zone before the limit, then a stiff stop.
             let (lo, hi) = range(&md, &self.q, j); let (sg, x) = if q > 0.5 * (lo + hi) { (1.0, q - hi) } else { (-1.0, lo - q) }; let (f, s) = tissue(x, p.stop, md.tissue, hi - lo); if s > 0.0 { let c = s * (md.tissue[2] + DT); t -= sg * f + c * qd; k += c; }
             tau[d] = t; kd[d] = k; }
-        if REAL { self.digit_reflex(&mut req); self.pull(&req, &mut tau, &mut kd, &mut cords); }
+        if REAL { if direct.is_none(){self.digit_reflex(&mut req);} self.pull(&req, &mut tau, &mut kd, &mut cords); }
         // The shoulder: its reach cone and the turn of the arm. The torque is the gradient of the angle past the edge, so it does the same work on both sides.
         let mut ties: Vec<(usize, [f64; 3], f64)> = vec![]; for a in [ARM, LARM] { let q = [self.q[a], self.q[a + 1], self.q[a + 2]]; let x = md.shoulder.past(q); for i in 0..3 { let (f, s) = tissue(x[i], md.arm_stop[(i > 0) as usize], md.tissue, 2.0); if s <= 0.0 { continue; } let mut g = [0.0; 3]; for n in 0..3 { let mut z = q; z[n] += 1e-4; g[n] = ((md.shoulder.past(z)[i] - x[i]) / 1e-4).clamp(-3.0, 3.0); }
             let c = s * (md.tissue[2] + DT); let v = f + c * (0..3).map(|n| g[n] * self.qd[a + 6 + n]).sum::<f64>(); for n in 0..3 { tau[a + 6 + n] -= v * g[n]; } ties.push((a + 6, g, c)); } }

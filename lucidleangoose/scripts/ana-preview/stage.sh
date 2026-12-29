@@ -11,15 +11,11 @@ if [[ -e "$target" || -n $(git status --porcelain) ]]; then
   exit 1
 fi
 git cat-file -e "$base:ana-preview/index.html"
-node tests/ana-articulated.test.js
-node tests/wrist.test.js
-node tests/hand-tissue.test.js
-node tests/clothes-breath.test.js
-node tests/ana-stretch.test.js
-node tests/ana-terrain.test.js
-node tests/ana-rise.test.js
-node tests/ana-motor.test.js
-node tests/ana-cleanup.test.js
+# Exercise the deployed controller. The historical CPU policy comparison
+# suites for picking, cleanup, terrain and cues do not run this controller.
+node --test tests/{ana-unified,ana-anatomy,ana-paths,ana-rise,wrist,hand-tissue,clothes-breath}.test.js
+node scripts/ana-motor-webgpu.mjs
+node scripts/swing-gpu-check.mjs
 git worktree add --detach --no-checkout "$target" "$base"
 pages() { git -C "$target" "$@"; }
 pages sparse-checkout set --no-cone '/ana-preview/'

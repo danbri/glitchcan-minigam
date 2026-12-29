@@ -46,7 +46,7 @@ export async function anaWorld(canvas, host, q, route, world) {
   const picnic = task === 'bin' && keys.get('story') === 'picnic'
   const calm = media('(prefers-reduced-motion: reduce)'), site = placeOf(NEEDS[task] ?? keys.get('place') ?? (picnic ? 'orchard' : 'studio')), scene = await site[2]()
   reshape(startShapes()) // the body when the address has no design (shape=)
-  const ana = await createAna({ device, format, frame, asset, make }, { task, picnic, motorDevice: keys.get('compute') === 'gpu' ? device : null, course: keys.has('course') ? Number(keys.get('course')) >>> 0 : undefined, rollingGround: site[0] === 'studio', walk: keys.get('solver') === 'walk', drill: keys.get('drill'), quick: keys.get('quick') === '1', respond: keys.get('respond') === 'trained' ? 'trained' : keys.get('respond') === '1', light: scene.light, phone: media('(pointer: coarse)'), calm, hairShadow: !small })
+  const ana = await createAna({ device, format, frame, asset, make }, { task, picnic, boot: [1,2,3].includes(+keys.get('boot')) ? +keys.get('boot') : 0, course: keys.has('course') ? Number(keys.get('course')) >>> 0 : undefined, rollingGround: site[0] === 'studio', drill: keys.get('drill'), light: scene.light, phone: media('(pointer: coarse)'), calm, hairShadow: !small })
   const depthModule = device.createShaderModule({ label: 'Ana · one depth', code: resolveCode })
   const place = await scene.build({ device, asset }, ana)
   // The clothes: the address first, then the choice of the place, then what she wears at the start. They load while the place makes its pipelines.
@@ -97,7 +97,7 @@ export async function anaWorld(canvas, host, q, route, world) {
   // Begin the trial after the skin and garments are bound to the tissue.
   // Reduced motion still uses the same damped solver. Failed loads resolve to null.
   route.slow = keys.get('slow') === '1'
-  let preparing = task !== 'dance'
+  let preparing = true
   ana.layers.softly.then(soft => {
     if (!soft && preparing) route.onFault?.('Soft tissue')
     preparing = false

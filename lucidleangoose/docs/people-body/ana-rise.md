@@ -1,5 +1,7 @@
 # Getting up and running Ana's motor on WebGPU
 
+**29 December · Training stopped.** Read [the current WebGPU actor and momentum tests](ana-momentum.md) first. Earlier training and preview instructions below are historical.
+
 Open the studio at `#ana?do=push&solver=walk&drill=rise`. Add `&compute=gpu` for GPU motor commands. A backward impulse at 0.6 s produces a real fall. The current example reaches a supported seat. Restart creates a new trial. The Breakfall drill keeps the older impact measurement in isolation.
 
 ## One body and a hierarchy of skills
