@@ -51,7 +51,8 @@ My forecast for the ear (I): clearer vowels and hisses, nearer to af_heart than 
 
 ## 5. Clips
 `clips/<text>-<form>.mp3`; text = k1 to k6, t1, t6, p1; folds = `breath`; -23 LUFS before the mp3 coder, 96 kbit/s.
-**First clips: `early` beside `picture`, commit 18dca9e1a** (branch `wip/geckospeach-womanmouth`): the state of the one training after 7 minutes (750 steps). Text to speech: no sound, label or weight of Kokoro is in the path. It is only a first look; the form `mouth` is the end of the same training and takes its place.
+**The clips `mouth` and `picture`: commit 1f5f8b31c** (branch `wip/geckospeach-womanmouth`). Text to speech: no sound, label or weight of Kokoro is in the path (the networks learned from Kokoro).
+First look: `early`, commit 18dca9e1a, the state of the one training after 7 minutes (750 steps); `mouth` is the end of the same training and took its place.
 First numbers of `early`, 15 texts of `chain.py` (M): her own sound 1.94 dB (`picture` 3.06), text to speech at her times 3.01 dB (`picture` 3.91).
 
 ## 6. The tube (M, 20 dev sentences, no training; `scripts/tube.py`, `data/tube.json`)
