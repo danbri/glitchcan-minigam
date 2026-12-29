@@ -1,6 +1,6 @@
 # Ana • anatomical skill transfer
 
-**29 December · Training stopped.** Read [the current WebGPU actor and momentum tests](ana-momentum.md) first. Earlier training and preview instructions below are historical.
+**29 December · Training stopped.** Work directly on `master`. Use [Holosuite](holosuite.md) for the current room and body checks. Read [which fields define the model and how the cages are generated](ana-fields.md). Read [the current WebGPU actor and momentum tests](ana-momentum.md) first. Earlier training and preview instructions below are historical.
 
 **Start with the [Opus handover](ana-opus-handover.md).** The owner has paused apple tasks and training. The hand and wrist remain unresolved. The notes below are historical.
 
@@ -247,7 +247,7 @@ Run `node scripts/ana-contact-envelope.mjs` for the distances or add `--svg` to 
 
 There are centimetre-scale discrepancies even when the joints agree. The largest of these 14 samples is 59 mm at the front of the right thigh. At the lower torso the front skin is 30.5 mm beyond the collision shape while the back skin lies 20.9 mm inside it. A single global radius change would worsen some regions. The preview retains the trained collision geometry. Future contact changes need paired force, balance, grip and fall checks across the Rust and WebGPU implementations.
 
-### Updating the isolated Pages build
+### Historical preview process, superseded by Holosuite on master
 
 Commit the tested sources on the WIP branch. Fetch master immediately before staging. From lucidleangoose run `bash scripts/ana-preview/stage.sh "$(git rev-parse FETCH_HEAD)" /path/to/new-worktree` after `git fetch origin master`. The script creates a detached worktree from that commit, runs the articulated and stretch tests, builds a fresh studio, and stages only the Ana index and studio. Inspect the staged diff and test the linked flow on a mobile viewport before committing there. Use a normal fast-forward push of that isolated commit to master. If master advances, start again at the new tip and check for concurrent preview edits. Keep the shared app, Moglob, and Pages workflow on master untouched. Verify the live build number, routes and solver after Pages deploys.
 

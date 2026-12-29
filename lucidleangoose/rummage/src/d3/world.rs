@@ -69,6 +69,16 @@ fn clampbox(p: V3, w: &Wall) -> V3 { [p[0].clamp(w.lo[0], w.hi[0]), p[1].clamp(w
 /// Moment (N m) and stiffness of the tissue at x rad past the limit (negative: before it). It rises as a square in the soft zone.
 fn tissue(x: f64, stop: f64, t: [f64; 3], span: f64) -> (f64, f64) { let w = t[1].min(0.2 * span); if x <= -w { (0.0, 0.0) } else if x < 0.0 { let u = (x + w) / w; let m = t[0] * stop; (m * u * u, 2.0 * m * u / w) } else { (t[0] * stop + stop * x, stop) } }
 
+// A passive joint reaction has no tangential friction. Bounds are on
+// the rate of coupled excursion, in rad/s, over this one contact step.
+struct JointStop {
+    z: [f64; NZ],
+    inverse_mass: f64,
+    lower: f64,
+    upper: f64,
+    impulse: f64,
+}
+
 // A coupled joint uses the excursion q/scale in its nominal range.
 // Differentiating this single coordinate gives the reaction on every
 // contributing axis, including the hinge that tightens the ligament.
@@ -356,6 +366,10 @@ impl Sim {
                     let a=(self.q[arm].cos()*self.q[arm+1].cos()).clamp(-1.,1.).acos();
                     let u=((a-0.30)/1.65).clamp(0.,1.);
                     req[j]=-gravity+68.*(0.31*u*u*(3.-2.*u)-self.q[j])-5.*self.qd[j+6];
+                    let k=UPWARD+side;
+                    let c=&self.kin.comp[SCAPULA+side];
+                    let gravity=self.kin.s[k+6].dot(Sf { n:cross(c.c,[0.,-G,0.]), f:[0.,-G*c.m,0.] });
+                    req[k]=-gravity+32.*(0.39*u*u*(3.-2.*u)-self.q[k])-2.8*self.qd[k+6];
                 }
             }
         } self.pull(&req, &mut tau, &mut kd, &mut cords); }
@@ -378,12 +392,36 @@ impl Sim {
             for (n, dir) in [c.n, c.t[0], c.t[1]].into_iter().enumerate() { let z = &mut r[n].z; let mut mask: Mask = 0;
                 for (b, sg) in [(c.a, 1.0), (c.b, -1.0)] { if b < NB { let w = Sf { n: cross(at, dir), f: dir }; let mut m = md.mask[b]; mask |= m; while m != 0 { let d = m.trailing_zeros() as usize; m &= m - 1; if d >= on { break; } z[d] += sg * self.kin.s[d].dot(w); } } }
                 down(&mut z[..ND], mask); } }
-        self.solve_rows(&mut vel, true);
+        // Impact can load the wrist and palm after the implicit ligament forces were
+        // evaluated. Solve its end-range reactions alongside the contacts,
+        // using the same factorization so the arm and trunk share the load.
+        let mut wrist = Vec::new();
+        if REAL {
+            for hand in super::hand::HANDS {
+                for j in [hand.bend, hand.midcarpal, hand.side, hand.cup[0], hand.cup[1]] {
+                    if j + 6 >= on { continue; }
+                    let (x, gradient, count) = coupled_excursion(&md, &self.q, j);
+                    let mut z = [0.; NZ];
+                    for &(d, g) in &gradient[..count] { z[d] = g; }
+                    down(&mut z[..ND], Mask::MAX);
+                    let inverse_mass = z[..on].iter().map(|a| a*a).sum::<f64>();
+                    if inverse_mass <= 1e-9 { continue; }
+                    let [lo, hi] = md.pairs[j].lim;
+                    // Never drive the limb back into range. Existing strain
+                    // is relieved by the elastic tissue, not a bias impulse.
+                    wrist.push(JointStop {
+                        z, inverse_mass, lower: (lo-x).min(0.) / DT,
+                        upper: (hi-x).max(0.) / DT, impulse: 0.,
+                    });
+                }
+            }
+        }
+        self.solve_rows(&mut vel, &mut wrist);
         for slot in 0..on { let i=solve_order(slot,on); let mut s = vel[i] * di[i]; for &j in &md.depth[i] { s -= l[i][j] * self.qd[j]; } self.qd[i] = s; }
         for j in 0..NJ { self.q[j] += DT * self.qd[j + 6]; } let v = [self.qd[0], self.qd[1], self.qd[2]]; self.x = add(self.x, mul(v, DT)); self.quat = qturn(self.quat, mul([self.qd[3], self.qd[4], self.qd[5]], DT)); self.steps += 1; self.ext = [0.0; 3];
     }
-    fn solve(&mut self, body: bool) { self.rows.clear(); for _ in 0..self.contacts.len() { self.rows.push([Row { z: [0.0; NZ], a: 0.0 }; 3]); } let mut vel = [0.0; NZ]; self.solve_rows(&mut vel, body); }
-    fn solve_rows(&mut self, vel: &mut [f64; NZ], _body: bool) {
+    fn solve(&mut self, _body: bool) { self.rows.clear(); for _ in 0..self.contacts.len() { self.rows.push([Row { z: [0.0; NZ], a: 0.0 }; 3]); } let mut vel = [0.0; NZ]; self.solve_rows(&mut vel, &mut []); }
+    fn solve_rows(&mut self, vel: &mut [f64; NZ], wrist: &mut [JointStop]) {
         let on = self.on();
         // Loose objects: six scaled velocities each, free motion keeps the angular momentum.
         let awake = if self.asleep { 0 } else { self.objs.len() };
@@ -400,7 +438,14 @@ impl Sim {
             let old = c.lam[0]; c.lam[0] = (old - (dz(vel, &r[0].z) + bias + soft * old) / (r[0].a + soft)).max(0.0); if c.lam[0] != old { ax(vel, &r[0].z, c.lam[0] - old); }
             let cap = c.mu * c.lam[0]; if cap == 0.0 && c.lam[1] == 0.0 && c.lam[2] == 0.0 { continue; }
             let a = r[1].a.max(r[2].a); let (o1, o2) = (c.lam[1], c.lam[2]); let (mut x, mut y) = (o1 - dz(vel, &r[1].z) / a, o2 - dz(vel, &r[2].z) / a); let l = sqrt(x * x + y * y); if l > cap { x *= cap / l; y *= cap / l; }
-            c.lam[1] = x; c.lam[2] = y; ax(vel, &r[1].z, x - o1); ax(vel, &r[2].z, y - o2); } }
+            c.lam[1] = x; c.lam[2] = y; ax(vel, &r[1].z, x - o1); ax(vel, &r[2].z, y - o2); }
+            for row in wrist.iter_mut() {
+                let free = dz(vel, &row.z) - row.inverse_mass * row.impulse;
+                let next = (free.clamp(row.lower, row.upper) - free) / row.inverse_mass;
+                if next != row.impulse { ax(vel, &row.z, next - row.impulse); }
+                row.impulse = next;
+            }
+        }
         for (n, o) in self.objs[..awake].iter_mut().enumerate() { let at = on + 6 * n; let s = 1.0 / sqrt(o.m); let mut l = [0.0; 3]; for a in 0..3 { o.v[a] = vel[at + a] * s; l[a] = vel[at + 3 + a] / sqrt(o.i[a]); } o.w = mv(&o.r, l); let big = mv(&o.r, [l[0] * o.i[0], l[1] * o.i[1], l[2] * o.i[2]]);
             o.x = add(o.x, mul(o.v, DT)); o.q = qturn(o.q, mul(o.w, DT)); o.refresh(); let b = tmv(&o.r, big); o.w = mv(&o.r, [b[0] / o.i[0], b[1] / o.i[1], b[2] / o.i[2]]); }
     }

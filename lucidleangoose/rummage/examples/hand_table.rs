@@ -7,7 +7,7 @@ fn main() {
 #[cfg(feature = "hands")]
 fn main() {
     use rummage::d3::{
-        body::GIRDLE,
+        body::{GIRDLE,SCAPULA},
         hand::HANDS,
         people::{person, CAST},
     };
@@ -75,9 +75,9 @@ fn main() {
     let h = &m.hinges[j];
     let neck = format!(r#"["{}", {}, {}, {}, {:?}]"#, h.name, h.body, h.axis, h.sign, m.pairs[j].lim);
     println!(
-        r#"{{"neckSide":{},"girdleMass":{},"sides":[{}],"pulls":[{}]}}"#,
+        r#"{{"neckSide":{},"girdleMass":{},"bladeMass":{},"sides":[{}],"pulls":[{}]}}"#,
         neck,
-        m.links[GIRDLE].m,
+        m.links[GIRDLE].m, m.links[SCAPULA].m,
         sides.join(",\n"),
         pulls.join(",\n")
     );

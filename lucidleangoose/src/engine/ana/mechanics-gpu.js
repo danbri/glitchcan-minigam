@@ -2,7 +2,7 @@
 // use the pelvis origin with world axes. The only external forces in
 // the movement studio are gravity, pushes and ground contacts.
 import { anatomyWGSL } from './anatomy-gpu.js'
-import { contactWGSL } from './contacts-gpu.js'
+import { contactWGSL, stopCount } from './contacts-gpu.js'
 
 export const mechanicsWGSL = anatomyWGSL + /* wgsl */ `
 const dt=1./240.;
@@ -11,7 +11,11 @@ struct Contact {
  pt:vec3f, gap:f32, n:vec3f, mu:f32, t:vec3f, compliance:f32,
  u:vec3f, bias:f32, key:u32, a:u32,b:u32,zones:u32,
 }
+struct StopRow {
+ jac:array<f32,nd>, inverseMass:f32, lower:f32, upper:f32, impulse:f32,
+}
 struct Work {
+ stops:array<StopRow,${stopCount}>,
  part:array<Part,nb>, axis:array<Axis,nd>, geometry:array<vec4f,muscleCount>,
  matrix:array<f32,nd*nd>, rhs:array<f32,nd>, di:array<f32,nd>, vel:array<f32,nd>,
  linear:vec3f, angular:vec3f, fault:u32,
@@ -29,8 +33,8 @@ fn identity()->mat3x3f{return mat3x3f(1.,0.,0.,0.,1.,0.,0.,0.,1.);}
 // in the forward sweep and children before parents in the reverse sweep.
 fn solveOrder(i:u32)->u32{
  if(i<9){return i;}
- if(i<11){return nd-2+i-9;}
- return i-2;
+ if(i<13){return nd-4+i-9;}
+ return i-4;
 }
 fn parentOf(d:u32)->u32{return u32(m(7820+d));}
 fn bodyOf(d:u32)->u32{if(d<6){return 0;}return u32(m(hinge(d-6)+2));}
@@ -67,6 +71,15 @@ fn tissue(x:f32,stop:f32,span:f32)->vec2f{
 // Ligament excursion is q/scale. A bend narrowing a knuckle's
 // spread range feels the reaction too. Project the full gradient into
 // both the force and implicit damping, as in d3/world.rs.
+// One excursion gradient for both the elastic tissue and the impact row.
+fn couplingGradient(h:u32,k:u32,x:f32)->f32{
+ let other=u32(m(h+6+2*k));let coeff=m(h+7+2*k);
+ let q=angle(other);let link=hinge(other);
+ let limit=select(m(link+4),m(link+3),q<0.);
+ let r=q/limit;
+ if(r>=1.){return 0.;}
+ return x*2.*coeff*r/(limit*(1.-coeff*r*r));
+}
 fn jointStop(j:u32,stiffness:f32){
  let h=hinge(j);let lo=m(h+3);let hi=m(h+4);
  let scale=rangeScale(j);let x=angle(j)/scale;
@@ -79,11 +92,8 @@ fn jointStop(j:u32,stiffness:f32){
  for(var k=0u;k<3;k++){
    let other=u32(m(h+6+2*k));let coeff=m(h+7+2*k);
    if(coeff==0.){break;}
-   let q=angle(other);let link=hinge(other);
-   let limit=select(m(link+4),m(link+3),q<0.);
-   let r=q/limit;
-   if(r<1.){
-     let g=x*2.*coeff*r/(limit*(1.-coeff*r*r));
+   let g=couplingGradient(h,k,x);
+   if(g!=0.){
      grad[n]=g;joints[n]=other;rate+=speed(other)*g;n++;
    }
  }

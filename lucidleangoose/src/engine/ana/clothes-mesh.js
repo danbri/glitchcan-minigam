@@ -1,7 +1,9 @@
 // The finished clothes mesh of Ana from a data file, in place of the work of figure() (docs/studies/rummage) and fitClothes() (clothes-fit.js) at each load. scripts/garments/mesh-file.mjs writes it, tests/clothes-mesh.test.js
 // compares it with them. Record: docs/people-body/clothes-mesh.md.
 import { arraysOf, open } from './clothes-codec.js'
-import { figure, frames, meshOf, texture } from '../../../docs/studies/rummage/figure.js'
+import { figure, frames, meshOf, texture, wrists } from '../../../docs/studies/rummage/figure.js'
+import { fieldArms } from './field-arms.js'
+import { readHeadSdf } from '../characters/skin-shell.js'
 import { ANA_FILES } from './files.js'
 import { fitClothes } from './clothes-fit.js'
 import { clothesBreath } from './clothes-breath.js'
@@ -20,12 +22,30 @@ async function fits(who, rest, real) {
   const file = await load(), own = file.rests[+real]; return own.length === rest.length && own.every((r, b) => r.every((v, k) => Math.abs(v - rest[b][k]) < 1e-6)) ? file : null
 }
 
-/** The mesh of computed(who, rest, real). */
+let arms
+async function articulated(data, rest) {
+  arms ??= fetch(ANA_FILES['ana-arms.bin']).then(async r => {
+    if (!r.ok) throw Error('Missing SDF arm surface')
+    return (await readHeadSdf(await r.arrayBuffer())).a
+  })
+  return fieldArms(data, await arms, wrists(rest, true), rest)
+}
+
+/** The wardrobe carries no visible arm triangles of its own on articulated Ana. */
 export async function clothesMesh(who, rest, real = false) {
-  const [file] = await Promise.all([fits(who, rest, real), frames()]); if (!file) return computed(who, rest, real)
-  return meshOf(who, arraysOf(file, real), [texture(await createImageBitmap(new Blob([file.picture])))], rest, real)
+  const [file] = await Promise.all([fits(who, rest, real), frames()])
+  if (!file) {
+    const old = await computed(who, rest, real)
+    if (!real) return old
+    const data = await articulated(old.userData, rest)
+    return meshOf(who, data, [old.material.find(m => m.map).map], rest, real)
+  }
+  const data = real ? await articulated(arraysOf(file, true), rest) : arraysOf(file, false)
+  return meshOf(who, data, [texture(await createImageBitmap(new Blob([file.picture])))], rest, real)
 }
 /** Only the arrays, for a change of the body. */
 export async function clothesArrays(who, rest, real = false) {
-  const [file] = await Promise.all([fits(who, rest, real), frames()]); return file ? arraysOf(file, real) : (await computed(who, rest, real)).userData
+  const file = await fits(who, rest, real)
+  if (real) return articulated(file ? arraysOf(file, true) : (await computed(who, rest, true)).userData, rest)
+  return file ? arraysOf(file, real) : (await computed(who, rest, real)).userData
 }

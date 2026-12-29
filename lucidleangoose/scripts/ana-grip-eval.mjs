@@ -46,7 +46,7 @@ function trial(w, seed, rim, junk) {
   if (external) w.bin_external_touch(1)
   function sample() {
     const ptr = w.bin_state()
-    const s = new Float32Array(w.memory.buffer, ptr, 1040 + 3801)
+    const s = new Float32Array(w.memory.buffer, ptr, 1040 + 1264 + 68 * 37 + 92)
     assert.ok(s[7] && s.every(Number.isFinite))
     return s
   }
@@ -144,7 +144,7 @@ function trial(w, seed, rim, junk) {
     const distance = dist(p, s.subarray(290, 293))
     const q = s.subarray(1040 + 956, 1040 + 956 + 46)
     const nearLimit = (j) => {
-      const offset = 1040 + 1193 + 68 * 37 + 2 * j
+      const offset = 1040 + 1264 + 68 * 37 + 2 * j
       return Math.abs(q[j]) >= 0.85 * Math.abs(s[offset + Number(q[j] > 0)])
     }
     const wrist = Math.abs(q[1]),

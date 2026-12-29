@@ -10,6 +10,9 @@
 5. One owner for each part (below). Another agent reads it, imports it, and asks for a change through this file or a commit message; it does not make a second copy.
 
 ## One Ana
+
+**Anatomical geometry comes from signed distance fields.** This direction of dependency supersedes the older build notes below. See [model inputs, derived assets and remaining migrations](people-body/ana-fields.md).
+
 The early studies used separate bodies for the WebGL tasks, the Orchard scan and the runner in `picture-house/run.html`. The live Ana activities now share an actor and motor controller.
 
 | Part | Place | State today | Owner |
@@ -89,17 +92,14 @@ Owner decision, 2026-12-22: the drawn "silk" outfit of `scripts/heath-wardrobe.m
 - Look at each garment at 0.4 m and 4 m, from front, side and back, before it goes to `master`. If it looks like a cartoon, do not publish it; "no data" in the layer list is better.
 - The outfits are still in the older picture-house and street studies. They go away when those people move to the app.
 
-## Ana becomes a signed distance field
-The owner asked on 2026-12-22 why Ana is a mesh and not an SDF. State on that day: the visible skin, face, clothes, bones and muscles of Ana are triangle meshes, the hair is strands, the simulation has capsules and muscle lines. SDF views of people exist only as coarse shapes (`reflex-bind.js`, `heath-screen.mjs`).
+## Ana's geometry
 
-Target: each layer (section above) is a distance field in the rest pose, and the meshes are only its source.
-1. **Fields.** Each closed layer mesh becomes a narrow band of bricks: about 1 mm on head and hands, 2 to 2.5 mm on the body. Clothes can be an offset of the skin with folds, a coat an offset of the shirt.
-2. **Movement.** The tetrahedra round bone, muscle, fat and skin (soft tissue solver) carry the fields. A ray that enters a tetrahedron goes by one linear map into the rest pose and marches there. The face uses a thin shell of tetrahedra, moved by its 25 muscle pairs.
-3. **What this gives and a mesh does not:** cut planes and wounds at any place, soft unions of skin and lids, exact thickness for light through ears and nose, contact shade, clothes that keep a distance from the skin, the same distance for contact of hair, hands and carried things.
-4. **Proof before change:** the mesh stays until the field is as good at 0.4 m and 4 m and the time for a frame on the phone tier is measured. The first proof is head and neck: skin, skull and the space between them. Codex supplies the fast march (bricks, skipping, reuse); the person layers use its interface, not a second renderer.
-5. The app may keep a mesh made from the field for far figures and shadow maps.
+1. Define each anatomical layer in rest space with signed distance functions or signed distance samples. Author shape corrections there. Share these inputs across the actor, anatomy views, mechanical model and exporters.
+2. Generate render surfaces, acceleration structures, collision proxies, print surfaces and shrinkwrap tetrahedra from the fields. A change of tessellation or clothing must leave anatomy unchanged. Rebuild derivatives after a field edit. A hand-edited triangle, tet or fitted garment must never feed back into the model.
+3. Register the fields to the solver's joints. Voluntary movement comes from muscle forces. A low-resolution display copy may follow the solved state. It cannot set a pose, supply forces or write back joint velocities.
+4. Verify each replacement against field distances, bilateral registration, cuts, deformation and performance on target hardware. Keep incomplete transitions explicit in [the migration record](people-body/ana-fields.md).
 
-## Order
+## Historical implementation plan from 22 December
 1. `#ana?do=push` with the solved body, clothes, face and hair in WebGPU: the smallest complete slice. Compare pictures and frame time with the study page.
 2. `do=dance` (sound in, beat display), `do=bin`, `do=hands`, `do=face`. After each: its study page becomes a redirect.
 3. Layers and tissue.

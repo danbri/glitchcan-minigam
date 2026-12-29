@@ -21,8 +21,12 @@ const mirror = (m) => m.map((v, i) => ([2, 6, 8, 9, 11].includes(i) ? -v : v)), 
 export function shoulderGirdle(arm, left, at, measured) {
   const a = unit(left ? flip(arm) : arm), lift = acos(min(1, max(-1, -a[1])))
   if (measured) {
-    const m = round(measured.rotation, measured.pivot)
-    return { blade:m, collar:m, lift }
+    const collar = round(measured.rotation, measured.pivot)
+    const blade = round(measured.blade, measured.ac)
+    // Transport the AC centre with the clavicle before the blade turns.
+    const delta = on(measured.rotation, measured.ac)
+    for(let k=0;k<3;k++) blade[4*k+3] += delta[k]+collar[4*k+3]-measured.ac[k]
+    return { blade, collar, lift }
   }
   // Upward turn after the first 25 degrees; at most 0.25 rad, because more puts the lower tip through the skin while the joint cannot rise.
   const turn = min(0.25, 0.2 * max(0, lift - 0.43) * smooth(0.3, 0.8, lift))

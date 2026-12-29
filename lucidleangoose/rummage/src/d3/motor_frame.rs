@@ -15,15 +15,15 @@ pub(super) fn chain(j: usize) -> usize {
         0..=2 => 0,
         // Biceps crosses both elbow and radioulnar axes. Solve the
         // entire ipsilateral arm together to avoid a shared residual.
-        3..=12 | 32..=50 | 77 | 78 => 1,
-        13..=16 | 51..=76 | 79 => 3,
+        3..=12 | 32..=50 | 77 | 78 | 80 => 1,
+        13..=16 | 51..=76 | 79 | 81 => 3,
         17..=22 => 4,
         23..=28 => 5,
         29..=31 => 6,
         _ => unreachable!(),
     }
 }
-pub const MUSCLES: usize = N + 2 * super::hand::TENDONS_PER_HAND + 4;
+pub const MUSCLES: usize = N + 2 * super::hand::TENDONS_PER_HAND + 8;
 pub struct Frame {
     pub input: [f32; WORDS],
     pub output: [f32; MUSCLES],

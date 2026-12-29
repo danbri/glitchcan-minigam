@@ -155,6 +155,13 @@ pub extern "C" fn gpu_mailbox() -> *mut f32 {
 pub extern "C" fn gpu_publish() {
     let a = app();
     a.sim.present_gpu(&a.gpu_report);
+    // The joint angles are already in the moving state. Only download
+    // coupled ranges in the presentation region, then interleave for UI.
+    let limits = 32+2*rummage::d3::body::NJ+MUSCLES;
+    for j in 0..32 {
+        a.gpu_angles[3*j] = a.gpu_report[32+2*j];
+        a.gpu_angles[3*j+1..3*j+3].copy_from_slice(&a.gpu_report[limits+2*j..limits+2*j+2]);
+    }
     a.gpu_mirror = true;
     for (d, &v) in a.momentum.iter_mut().zip(&a.gpu_report[1972..1987]) {
         *d = v as f64;
@@ -198,5 +205,5 @@ pub extern "C" fn gpu_reference_ledger() -> *const f64 {
 #[no_mangle]
 pub extern "C" fn gpu_body_joints() -> *const f32 {
     let a = app();
-    if a.gpu_mirror { a.gpu_report[32+2*rummage::d3::body::NJ+MUSCLES..][..96].as_ptr() } else { std::ptr::null() }
+    if a.gpu_mirror { a.gpu_angles.as_ptr() } else { std::ptr::null() }
 }

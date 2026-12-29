@@ -7,7 +7,7 @@ import frames from './docs/studies/hands/hand-frames.json' with { type:'json' }
 
 function sample(w) {
   const start=w.ana_tick(0)+512*4
-  return new Float32Array(w.memory.buffer,start,1180)
+  return new Float32Array(w.memory.buffer,start,1246)
 }
 
 // Measure the actual rays and pads independent of camera foreshortening.
@@ -78,7 +78,8 @@ export function checkHands(device,batch,bound) {
     },
     async compare(single,grouped){
       const a=await read(single), b=await read(grouped)
-      if(!a.every((v,i)=>v===b[i])) throw Error('Hand lag depends on submission size')
+      const channel=a.findIndex((v,i)=>v!==b[i])
+      if(channel>=0) throw Error('Hand lag depends on submission size at '+channel+': '+a[channel]+' vs '+b[channel])
       const lag=[45,93].map(i=>Math.hypot(...a.slice(i,i+3)))
       if(!lag.every(v=>v>.001 && v<3)) throw Error('Invalid inertial motion '+lag)
       // Both dorsal knuckles and both palm pads, with an extra mesh

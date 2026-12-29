@@ -12,8 +12,8 @@ const TERRAIN: usize = ACT + MUSCLES;
 const _: () = assert!(1504 + 3*MUSCLES <= 1969);
 const ORDER: usize = 106;
 const LINK: usize = 16384;
-const _: () = assert!(ORDER + NB <= JOINT && POSE_WORDS + 18 * NB <= 1504);
-const JOINT: usize = 164;
+const _: () = assert!(ORDER + NB <= JOINT && TERRAIN + 64 + 18 * NB <= 1504);
+const JOINT: usize = 168;
 const ROUTE: usize = JOINT + NJ * 12;
 const TENDON: usize = ROUTE + N * 32;
 pub const MODEL_WORDS: usize = LINK + NB * 24;
@@ -59,7 +59,7 @@ impl Sim {
             data[d + 21] = m.first[b].saturating_sub(6) as f32;
             data[d + 22] = if b == 0 { 0. } else { m.count[b] as f32 };
         }
-        assert!(*depth.iter().max().unwrap() <= 13);
+        assert!(*depth.iter().max().unwrap() <= 14);
         for (j, h) in m.hinges.iter().enumerate() {
             let d = JOINT + j * 12;
             let [lo, hi] = m.pairs[j].lim;
@@ -117,10 +117,18 @@ impl Sim {
                         .copy_from_slice(&[a as f32, b as f32, c as f32]);
                 }
                 if let Some(span) = &t.span {
-                    // Negative mix count selects an exact single-joint line.
-                    assert!(n == 1 && t.mix.is_empty() && t.bow.1 == 0.);
-                    data[d+7] = -1.;
-                    data[d+32..d+35].copy_from_slice(&span.abc.map(|x|x as f32));
+                    assert!(t.mix.is_empty() && t.bow.1 == 0.);
+                    if let Some((anchor,offset)) = span.via {
+                        assert_eq!(n,2);
+                        data[d+7] = -2.;
+                        for (i,p) in [anchor,offset,span.insertion].iter().enumerate() {
+                            data[d+32+3*i..d+35+3*i].copy_from_slice(&p.map(|x|x as f32));
+                        }
+                    } else {
+                        assert_eq!(n,1);
+                        data[d+7] = -1.;
+                        data[d+32..d+35].copy_from_slice(&span.abc.map(|x|x as f32));
+                    }
                 }
                 (d, n)
             };
@@ -365,7 +373,7 @@ impl Sim {
             self.qd[6 + j] = r[33 + 2 * j] as f64;
         }
         for b in 0..NB {
-            let d = POSE_WORDS + b * 18;
+            let d = TERRAIN + 64 + b * 18;
             self.kin.p[b] = vec(d);
             self.kin.r[b] = [vec(d + 3), vec(d + 6), vec(d + 9)];
             self.kin.vel[b].w = vec(d + 12);

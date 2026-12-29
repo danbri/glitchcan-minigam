@@ -44,7 +44,11 @@ fn take(x: f32) -> u32 { let a = app(); if !a.ears.take(x) { return 0; } let (h,
         let (prefix, hand) = o.split_at_mut(offset);
         hand[..BB*12].copy_from_slice(&prefix[24..24+BB*12]);
         for b in BB..NB {
-            let i = 12*b;
+            let i = match b {
+                0..=48 => 12*b, 49..=53 => 1002+12*(b-49),
+                54..=55 => 1088+12*(b-54), 56..=57 => 1114+12*(b-56),
+                _ => 1140+12*(b-58),
+            };
             hand[i..i+3].copy_from_slice(&a.d.room(s.kin.p[b]).map(|x| x as f32));
             let m = s.kin.r[b];
             for j in 0..3 {
@@ -52,7 +56,13 @@ fn take(x: f32) -> u32 { let a = app(); if !a.ears.take(x) { return 0; } let (h,
                 for r in 0..3 { hand[i+3+3*r+j] = col[r] as f32; }
             }
         }
-        for line in hand[1193..1193+68*37].chunks_exact_mut(37) {
+        for start in [1068,1078].into_iter().chain((1166..1246).step_by(10)) {
+            for pt in hand[start+4..start+10].chunks_exact_mut(3) {
+                let x = [pt[0] as f64, pt[1] as f64, pt[2] as f64];
+                pt.copy_from_slice(&a.d.room(x).map(|v| v as f32));
+            }
+        }
+        for line in hand[1264..1264+68*37].chunks_exact_mut(37) {
             let n = line[0] as usize;
             for pt in line[1..].chunks_exact_mut(3).take(n) {
                 let x = [pt[0] as f64,pt[1] as f64,pt[2] as f64];

@@ -12,6 +12,7 @@ const smooth = (x) => {
 }
 const dot = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2]
 const axes = [0, 1, 2]
+export { parts as handSegments }
 const parts = frames.map(({ at, r, long }) => ({
   p: at.map((v) => 1000 * v),
   long: 1000 * long,

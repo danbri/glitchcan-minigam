@@ -16,13 +16,13 @@ for (const name of ['hands','face','bin','pick','dance','push','walk','run','box
       if (i === 24 && name === 'box') t.push(135, [1,0])
       t.advance(1/30)
       const links = t.links, fingers = t.fingers
-      assert.equal(t.handSample.length, name === 'hands' ? 1002 : 1180)
+      assert.equal(t.handSample.length, name === 'hands' ? 1002 : 1246)
       assert.deepEqual(t.handSample.subarray(0,588),links)
       assert.equal(links.length, 588)
       assert.ok(links.every(Number.isFinite))
       const { joints, muscles } = t.handAnatomy(b => links.slice(12*b,12*b+3))
-      assert.equal(joints.length, name === 'hands' ? 46 : 54)
-      assert.equal(muscles.length, name === 'hands' ? 68 : 74)
+      assert.equal(joints.length, name === 'hands' ? 46 : 56)
+      assert.equal(muscles.length, name === 'hands' ? 68 : 78)
       for (const side of [0,1]) {
         const p = side * 23
         assert.equal(fingers[side].length, 16)
@@ -81,5 +81,37 @@ for (const task of ['bin', 'pick']) {
     runtime.bin_mode(3)
     runtime.bin_step()
     assert.equal(runtime.bin_digit_channels(), 0)
+  })
+}
+
+// A hand can hit and recoil between two 30 Hz samples. Inspect every
+// mechanical tick through both a running fall and the seated push.
+for (const [drill, ticks] of [['run', 912], ['rise', 2400]]) {
+  test(drill + ' keeps both wrists and palm arches inside their impact envelopes', async () => {
+    const { push } = await import('../src/engine/ana/push.js')
+    const body = await push(who, { walk:true, drill })
+    const peak = new Map()
+    let lowest = Infinity
+    for (let i = 1; i <= ticks; i++) {
+      body.advance(Math.sqrt(who.len) / 240)
+      const links = body.links
+      lowest = Math.min(lowest, links[193])
+      const { joints } = body.handAnatomy(b => links.slice(12*b, 12*b+3))
+      for (const { name, angle, lo, hi } of joints) {
+        if (!/carpal flexion|wrist to thumb side|metacarpal cupping/.test(name)) continue
+        const excess = Math.max(0, lo-angle, angle-hi)
+        peak.set(name, Math.max(excess, peak.get(name) ?? 0))
+        // The lateral limit changes as the wrist flexes within a tick.
+        const tolerance = name.includes('cupping') ? .001 : .01
+        assert.ok(excess < tolerance, name + ' exceeded its stop by ' + excess + ' rad at tick ' + i)
+      }
+    }
+    assert.equal(peak.size, 10)
+    assert.ok(lowest < .15, 'the trial must actually reach the ground')
+    if (drill === 'rise') {
+      assert.equal(body.recovery, 4)
+      assert.ok(body.links[193] > .45)
+    }
+    body.close?.()
   })
 }

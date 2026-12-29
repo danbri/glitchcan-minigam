@@ -7,7 +7,7 @@ import frames from '../../../docs/studies/hands/hand-frames.json' with { type: '
 
 // The original 49 frames precede the touch/tension data. Additional
 // frames and the four CMC angles use the extension in play::append_hands.
-export const frameOffset = b => b >= 56 ? 1114 + 12*(b-56) : b < 49 ? 12*b : b < 54 ? 1002 + 12*(b-49) : 1088 + 12*(b-54)
+export const frameOffset = b => b >= 58 ? 1140 + 12*(b-58) : b >= 56 ? 1114 + 12*(b-56) : b < 49 ? 12*b : b < 54 ? 1002 + 12*(b-49) : 1088 + 12*(b-54)
 const extended = s => s.length >= 1067 && (s[1062] === 76 || s[1062] >= 78)
 const rad = Math.PI / 180
 const digits = ['index', 'middle', 'ring', 'little', 'thumb']
@@ -119,7 +119,7 @@ export function handAnatomy(w, s, point) {
       if (intrinsic && !(live && s[1067] === 35)) return
       const id = intrinsic ? 68 + side : 34 * side + i
       const o = intrinsic ? 1068 + 10 * side : 684 + 4 * id
-      const line = 1193 + 37 * id
+      const line = (s[1062]===82 ? 1264 : 1193) + 37 * id
       const first = intrinsic ? o+4 : line+1
       const sites = Array.from({ length: intrinsic ? 2 : s[line] }, (_, j) =>
         Array.from(s.subarray(first + 3 * j, first + 3 * j + 3)),
@@ -145,27 +145,35 @@ export function handAnatomy(w, s, point) {
   })
   // Preserve the two 23-axis blocks used by the forearm and hand readouts.
   joints.push(...archJoints)
-  if (s.length >= 1180 && s[1062] === 80) {
+  if (s.length >= 1246 && s[1062] === 82) {
+    const origin = b => Array.from(s.subarray(frameOffset(b),frameOffset(b)+3))
     for (const side of [0,1]) {
-      const prefix = side ? 'Left ' : 'Right ', b=56+side
-      const o=frameOffset(b), a=Array.from(s.subarray(o,o+3)), end=point(side ? 8 : 2,[0,0,0])
-      const name = prefix+'shoulder girdle elevation'
-      bones.push({ id:'link'+b, kind:'bone', name:prefix+'clavicle and scapula', a, b:end,
-        mass:table.girdleMass, length:Math.hypot(...end.map((x,i)=>x-a[i])) })
-      joints.push({id:'hinge'+(78+side),kind:'joint',name,at:a,socket:'hinge',
-        plane:planes(s,[[78+side,name,b,0,side?1:-1]],[s[1138+side]])[0],
-        reach:.10,angle:s[1138+side],rest:0,lo:-10*rad,hi:27*rad})
-      for (const [k,label] of ['upper trapezius','pectoralis minor'].entries()) {
-        const i=2*side+k, t=1140+10*i
+      const prefix = side ? 'Left ' : 'Right ', clav=56+side, blade=58+side
+      const elevation = prefix+'clavicle elevation', upward = prefix+'scapular upward rotation'
+      for (const [b,child,part,mass,j,name,angle,lo,hi] of [
+        [clav,blade,'clavicle',table.girdleMass,78+side,elevation,s[1138+side],-10,27],
+        [blade,side?8:2,'scapula',table.bladeMass,80+side,upward,s[1164+side],-8,31],
+      ]) {
+        const a=origin(b),end=origin(child)
+        bones.push({ id:'link'+b,kind:'bone',name:prefix+part,a,b:end,mass,
+          length:Math.hypot(...end.map((x,i)=>x-a[i])) })
+        joints.push({id:'hinge'+j,kind:'joint',name,at:a,socket:'hinge',
+          plane:planes(s,[[j,name,b,0,side?1:-1]],[angle])[0],
+          reach:.10,angle,rest:0,lo:lo*rad,hi:hi*rad})
+      }
+      const labels=['upper trapezius','pectoralis minor','serratus anterior, lower','rhomboid major']
+      for (const [k,label] of labels.entries()) {
+        const i=4*side+k, t=1166+10*i
         const sites=[Array.from(s.subarray(t+4,t+7)),Array.from(s.subarray(t+7,t+10))]
-        muscles.push({id:'pull'+(70+i),kind:'muscle',name:prefix+label,joint:name,
+        muscles.push({id:'pull'+(70+i),kind:'muscle',name:prefix+label,
+          joint:k ? elevation+', '+upward : elevation,
           at:sites[0],sites,mark:[0,1],drawn:false,activation:s[t],force:s[t+1],
           fmax:s[t+2],force_share:s[t+1]/s[t+2],fibre_ratio:s[t+3],
-          why:'Estimated muscle attachment sites on the trunk and moving shoulder girdle.'})
+          why:'Estimated attachment sites on the trunk, clavicle and scapula.'})
       }
     }
   }
-  const girdles = s[1062] === 80 ? [56,57].map(b => {
+  const girdles = s[1062] === 82 ? [58,59].map(b => {
     const o = frameOffset(b)
     return [3,6,9].map(k => Array.from(s.subarray(o+k,o+k+3)))
   }) : null
@@ -178,13 +186,16 @@ export function handFrames(state) {
   const at = (b) => { const o = frameOffset(b), s = state; return new Matrix4().set(s[o + 3], s[o + 4], s[o + 5], s[o], s[o + 6], s[o + 7], s[o + 8], s[o + 1], s[o + 9], s[o + 10], s[o + 11], s[o + 2], 0, 0, 0, 1) }
   return LINKS.map((links,side) => {
     const bones = links.map(at)
-    if (state.length>=1180 && state[1062]===80) {
-      // The medial clavicle is fixed in the chest frame. Both transforms
-      // have already been interpolated through the physical parent tree.
-      const relative = at(1).invert().multiply(at(56+side))
-      const pivot = new Vector3().setFromMatrixPosition(relative)
-      const rotation = [0,4,8,1,5,9,2,6,10].map(i=>relative.elements[i])
-      bones.girdle = { rotation, elevation:state[1138+side], pivot:pivot.toArray() }
+    if (state.length>=1246 && state[1062]===82) {
+      // Read interpolated link rotations, including the AC centre in
+      // clavicle coordinates, directly from the two physical frames.
+      const chest=at(1).invert(), clav=at(56+side), blade=at(58+side)
+      const local=chest.clone().multiply(clav)
+      const pivot=new Vector3().setFromMatrixPosition(local)
+      const ac=new Vector3().setFromMatrixPosition(clav.invert().multiply(blade)).add(pivot)
+      const axes=m=>[0,4,8,1,5,9,2,6,10].map(i=>m.elements[i])
+      bones.girdle = { rotation:axes(local), elevation:state[1138+side], pivot:pivot.toArray(),
+        blade:axes(chest.multiply(blade)), ac:ac.toArray() }
     }
     if (extended(state)) {
       // Remove each ray's scaled origin in palm coordinates. Its neutral
@@ -206,6 +217,6 @@ export function handFrames(state) {
 export function shoulderFrames(fingers, rest) {
   if (!fingers?.[0]?.girdle || !fingers[1]?.girdle) return null
   return fingers.map(({girdle:g}) => ({
-    ...g, pivot:g.pivot.map((x,k)=>x+rest[1][k])
+    ...g, pivot:g.pivot.map((x,k)=>x+rest[1][k]), ac:g.ac.map((x,k)=>x+rest[1][k])
   }))
 }

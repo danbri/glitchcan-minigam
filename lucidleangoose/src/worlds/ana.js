@@ -179,7 +179,7 @@ export async function anaWorld(canvas, host, q, route, world) {
   world.personLayers = () => ({ ana: { ...states, ...(headBones ? { bones: bodyBones ? 'live' : 'part' } : {}), ...(bodyBones ? { joints: 'part' } : {}), ...(bodyMuscles ? { muscles: 'part', sinew: 'part', ...(ANA_FILES['ana-skin.bin'] ? { fat: 'part' } : {}) } : {}), ...(bodyOrgans ? Object.fromEntries(ORGANS.map((k) => [k, 'live'])) : {}), carried: ana.nodes.carries ? 'live' : 'none', ...(ana.nodes.garment ? {} : { underwear: 'none' }), ...(ana.nodes.bodied ? {} : { body: 'none' }) } })
   /** How each layer is made, in a few words for the list. */
   const STORED = 'Distance field', KINDS = { eyes: 'Mesh', mouth: 'Mesh', hair: 'Strands', facehair: 'Lashes: strands. Brows: colour', shirt: 'Mesh', trousers: 'Mesh', belt: 'Mesh', shoes: 'Mesh', jewellery: 'Mesh', carried: 'Mesh', underwear: STORED, fat: STORED, bones: STORED, joints: STORED, muscles: STORED, sinew: STORED, ...Object.fromEntries(ORGANS.map((k) => [k, STORED])) }
-  world.personKinds = () => ({ ana: { ...KINDS, skin: world.personLook?.ana?.skin?.form?.analytic >= 0.5 ? 'Head: distance functions. Body: distance field. Hands: mesh' : ana.layers.shows.field ? 'Head and body: distance field. Hands: mesh' : 'Head and hands: mesh. Body: distance field' } })
+  world.personKinds = () => ({ ana: { ...KINDS, skin: 'Head and body use distance fields. Hands use surfaces extracted from the arm field.' } })
   /** The bones of the head need the distance field of the head. It goes on when they can be seen, and off again if nobody else put it on. */
   let ownField = false
   const headField = async (list) => {
@@ -205,7 +205,7 @@ export async function anaWorld(canvas, host, q, route, world) {
     loading = (async () => {
       painted ??= await place.paint(LEVELS_LAYERED, targets)
       await headField(next)
-      await ana.nodes.prepare({ layout: person.layout, targets }, next.find((l) => l.id === 'skin').ops.form ? 'analytic' : 'mesh', next)
+      await ana.nodes.prepare({ layout: person.layout, targets }, next)
       person.set(next, !start); ana.nodes.show(next); list = next; stats.layersError = null
     })().catch((e) => { stats.layersError = e.message; console.error(e); if ((!ana.nodes.garment && next.find((l) => l.id === 'underwear').state !== 'none') || (!ana.nodes.bodied && !next.some((l) => l.stuck))) finished = null /* once more, with her clothes on */ }).finally(() => { loading = null; route.onLoading?.(false); world.revision++; // a still picture is drawn again
       stats.passes = list ? person.passes : 0 })

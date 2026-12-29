@@ -5,7 +5,8 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { readHeadSdf } from '../src/engine/characters/skin-shell.js'
 import { COUNT } from '../src/engine/characters/layer-rig.js'
-import { createTissue, workOf } from '../src/engine/characters/tissue.js'
+import { workOf } from '../src/engine/ana/tissue-drive.js'
+import { createTissue } from '../src/engine/characters/tissue.js'
 import { lateTrust, tissueCarrier } from '../src/engine/characters/tissue-bind.js'
 const at = (f) => new URL('../public/characters/' + f, import.meta.url), have = existsSync(at('ana-tissue.bin'))
 const read = () => { const b = readFileSync(at('ana-tissue.bin')); return readHeadSdf(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) }
@@ -26,7 +27,7 @@ test('points go with the volume: at rest they stay where they are, far points an
 })
 
 test('work of the muscle groups: left arm and leg have their own muscles, always 0 to 1', () => {
-  const a = new Float32Array(62); a[32] = 2; a[41] = 0.5; assert.deepEqual([...workOf(['upper arm front', 'thigh front', 'sinew trunk'], a)], [0, 1, 0.5, 0, 0, 0])
+  const a = new Float32Array(150); a.fill(1,44,47); a.fill(0.5,17,21); a[13] = 0.5; assert.deepEqual([...workOf(['upper arm front', 'thigh front', 'sinew trunk'], a)], [0, 1, 0.5, 0, 0, 0])
 })
 
 test('contact of skin with skin does not push the two sides of a raised arm apart below the armpit', { skip: !have && 'no volume in this branch' }, async () => {

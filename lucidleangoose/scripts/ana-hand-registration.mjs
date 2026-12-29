@@ -2,6 +2,8 @@
 // These are geometric checks. They do not score the quality of the skin.
 import assert from 'node:assert/strict'
 import './garments/figure-node.mjs'
+import { layerRig, boneIndex } from '../src/engine/characters/layer-rig.js'
+import rig from '../src/engine/ana/bone-rig.json' with { type:'json' }
 import { startShapes } from '../src/engine/ana/start-body.js'
 import { carry, FINGERS, THUMB } from '../src/engine/characters/skin-shapes.js'
 import { frameOffset, handFrames, shoulderFrames } from '../src/engine/ana/hand-anatomy.js'
@@ -12,14 +14,16 @@ await frames()
 const { FRAMES, PARTS } = await import('../docs/studies/hands/hand-skin.js?v=7')
 
 export function registration({rest,poses}) {
+  const inside=layerRig(rig,rest)
   const digits=[...FINGERS,THUMB]
-  const errors=table.sides.map(()=>({sdfMm:0,outerPadMm:0,cupDegrees:[0,0],wristMm:0,carpalMm:0,flexionError:0,peakBend:[0,0],dorsalAxis:0}))
+  const errors=table.sides.map(()=>({acMm:0,socketMm:0,bladeRadians:0,sdfMm:0,outerPadMm:0,cupDegrees:[0,0],wristMm:0,carpalMm:0,flexionError:0,peakBend:[0,0],dorsalAxis:0}))
   const distance=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]))
   for(const pose of poses){
     const links=Float32Array.from(pose)
     const hands=handFrames(links)
     const palette=matrices(links,rest,hands,true)
     palette.girdles=shoulderFrames(hands,rest)
+    const layers=inside(palette,null,0)
     const parts=carry(startShapes(),palette).limbs[1].parts
     wrists(rest,true).forEach(({at},side)=>{
       const ids=table.sides[side].links.map(([b])=>b)
@@ -30,8 +34,23 @@ export function registration({rest,poses}) {
         return v.reduce((sum,n,k)=>sum+n*palette[o+k],w*palette[o+3])
       })
       const coord=(link,axis)=>[0,1,2].map(k=>links[frameOffset(link)+(axis===0?k:2+axis+3*k)])
+      // The AC centre belongs to both bones. Test each end separately
+      // against the GPU frame, including the rotated humeral socket.
+      const project=(bone,v)=>[0,1,2].map(row=>{
+        const o=12*boneIndex(bone,side)+4*row
+        return v.reduce((sum,x,k)=>sum+x*layers[o+k],layers[o+3])
+      })
+      const sc=56+side,ac=58+side,upper=side?8:2
+      for(const bone of ['clavicle','scapula'])
+        error.acMm=Math.max(error.acMm,1000*distance(project(bone,rest[ac]),coord(ac,0)))
+      error.socketMm=Math.max(error.socketMm,1000*distance(project('scapula',rest[upper]),coord(upper,0)))
+      // Rotation about mirrored X at the AC joint, recovered independently
+      // from the two live world-space frames.
+      const product=(a,b)=>a.reduce((v,x,k)=>v+x*b[k],0)
+      const turn=-s*Math.atan2(product(coord(sc,3),coord(ac,2)),product(coord(sc,2),coord(ac,2)))
+      error.bladeRadians=Math.max(error.bladeRadians,Math.abs(turn-links[1164+side]))
       error.wristMm=Math.max(error.wristMm,1000*distance(coord(ids[15],0),apply(0,at,1)))
-      assert.equal(links[1062],80)
+      assert.equal(links[1062],82)
       // Independently recover both rotations from the measured frames.
       // Midcarpal deviation about local Z leaves its dorsal axis unchanged.
       const carpus=table.sides[side].carpus.link
@@ -68,6 +87,6 @@ export function registration({rest,poses}) {
     })
   }
   assert.ok(poses.length>=12)
-  for(const e of errors) assert.ok(e.sdfMm<.3 && e.outerPadMm<.3 && e.cupDegrees[0]>.2 && e.cupDegrees[1]>4 && e.wristMm<.001 && e.carpalMm<.001 && e.peakBend.every(q=>q>1) && e.flexionError<1e-5 && e.dorsalAxis<1e-5,JSON.stringify(e))
+  for(const e of errors) assert.ok(e.acMm<.001 && e.socketMm<.001 && e.bladeRadians<1e-5 && e.sdfMm<.3 && e.outerPadMm<.3 && e.cupDegrees[0]>.2 && e.cupDegrees[1]>4 && e.wristMm<.001 && e.carpalMm<.001 && e.peakBend.every(q=>q>1) && e.flexionError<1e-5 && e.dorsalAxis<1e-5,JSON.stringify(e))
   return errors
 }

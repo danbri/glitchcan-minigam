@@ -27,16 +27,23 @@ Run from the lucidleangoose directory with the project's dependencies and genera
 npm run dev
 # Open /holosuite.html
 SHIPPED=1 npm run build:holosuite -- --outDir /tmp/holosuite
-node --test --test-isolation=none tests/{holosuite,ana-places,ana-speed,person-layers}.test.js
+node --test --test-isolation=none tests/{holosuite,ana-places,ana-speed,person-layers,tissue-drive}.test.js
 node scripts/holosuite-props.mjs
 node scripts/holosuite-check.mjs /tmp/holosuite /tmp/holosuite-captures
 ```
 
 The browser check uses Playwright Chromium with SwiftShader. Set CHROMIUM to override /usr/bin/chromium. The preview uses holosuite.html as index.html and its relative assets under ana-preview/holosuite/. Keep the main app and existing preview routes independent.
 
+## Body and contact checks
 
-## Preview provenance
+The shared engine and Holosuite both use the 60-link model with 82 rotational axes and 150 muscle paths. The Body panel reads those counts from the WebGPU model. The first Pages build in 617c18935 used a newer body than its source checkout. Build this version directly from master.
 
-The isolated Pages build in 617c18935 was built from 288015573 with the experimental 60-link body, 82 axes and 150 muscle paths. The entry point on master reads topology from the installed shared engine. At integration that engine has 58 links, 80 axes and 146 paths. Keep the Body panel accurate when those change.
+Use the following commands from lucidleangoose to check the physical model.
 
-The larger engine change remains separate pending resolution of two CPU reference test regressions. The running test crossed a wrist stop and the recovery test reached phase 6 instead of the expected supported seat in phase 4. The existing Bin lift test also failed on the previous master. Holosuite exercises the unified WebGPU motor, with no Bin or Orchard activity. The room tests cover interface behaviour and prop mechanics, not successful running or recovery.
+```sh
+node --test --test-isolation=none --test-name-pattern='impact envelopes|supported seat' tests/ana-articulated.test.js tests/ana-rise.test.js
+node scripts/ana-motor-webgpu.mjs --stops
+node scripts/ana-motor-webgpu.mjs --mechanics
+```
+
+The first check uses the CPU reference. The second applies opposing initial angular velocities to the wrist and palm axes in separate GPU actors. The third compares free motion, momentum, shoulder and hand mechanics. See [impact loads](ana-momentum.md#impact-loads-at-the-wrist-and-palm) for the measured limits. A trial can pass the impact checks even if Ana falls. Running and independent recovery to standing remain experimental.

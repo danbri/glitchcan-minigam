@@ -6,9 +6,11 @@ import { startWaysNow } from './start-file.mjs'
 const src = (f) => import(new URL('../../src/engine/' + f + '.js', import.meta.url)), bytes = (n) => Uint8Array.from(gunzipSync(readFileSync(new URL('../../public/characters/' + n, import.meta.url)))).buffer
 const [{ armOf }, { readDesign, solve }, { START }, { surface }, { skinShapes }, mesh, outfit] = await Promise.all(['ana/clothes-follow', 'characters/body-design', 'ana/start-body', 'characters/body-tape', 'characters/skin-shapes', 'ana/clothes-mesh', 'ana/outfit'].map(src))
 const sets = [['plain', mesh.arraysOf(mesh.open(bytes('ana-clothes-mesh.bin')), false), (a, i) => [2, 3, 4].includes(a.part[i])], ['orchard', outfit.open(bytes('ana-orchard.bin')), () => true]], first = skinShapes()
+// Keep the reference wardrobe for comparisons, and also check the live articulated binding.
+sets.push(['studio', mesh.arraysOf(mesh.open(bytes('ana-clothes-mesh.bin')), true), sets[0][2]])
 const inside = (b, at, arm) => { const t = surface(b, at, 'rest'), s = surface(b, at, 'arms'); return t.map((d, i) => (arm[i] > 0.5 ? s[i] : d)) }
 for (const text of process.argv.length > 2 ? process.argv.slice(2) : ['start', 'soft.250_belly.60', 'soft.-100_build.-100', 'soft.300_build.300']) {
-  const shapes = solve(text === 'start' ? START : readDesign(text)).shapes, ways = await startWaysNow(shapes)
+  const shapes = solve(text === 'start' ? START : readDesign(text)).shapes, ways = await startWaysNow(shapes, process.env.ANA_VOLUME)
   sets.forEach(([name, a, cloth], g) => {
     const list = [...Array(a.n).keys()].filter((i) => cloth(a, i) && a.pos[3 * i + 1] > 0.15 && a.pos[3 * i + 1] < 1.42), at = (w) => Float32Array.from(list.flatMap((i) => [0, 1, 2].map((c) => a.pos[3 * i + c] + (w ? w[3 * i + c] : 0))))
     const arm = list.map(armOf(a)), deep = (d) => { let n = 0, m = 0; for (const v of d) { n += v < -2; m = Math.min(m, v) } return `${n} (${m.toFixed(0)} mm)` }

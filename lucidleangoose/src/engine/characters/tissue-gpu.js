@@ -105,7 +105,13 @@ export async function createTissueGpu(device, tables, { slack, press, beat }, { 
   await Promise.all([...tissueWGSL.matchAll(/@compute @workgroup_size\(\d+\) fn (\w+)/g)].map(async ([, entryPoint]) => { pipe[entryPoint] = await device.createComputePipelineAsync({ label: 'Tissue · ' + entryPoint, layout: pipelineLayout, compute: { module, entryPoint } }) }))
   const group = next.map((n) => device.createBindGroup({ layout, entries: [steps, { buffer: pass, size: 64 }, ...fixed, state, bones, told, n, (surroundings ?? own).buffer].map((b, binding) => ({ binding, resource: b.buffer ? b : { buffer: b } })) }))
   const work = new Float32Array(4 * round4(muscles)), last = Array.from({ length: people }, () => new Float32Array(12 * matrices)), size = new Float32Array(people).fill(1), still = Float32Array.from({ length: 12 * matrices }, (_, i) => (i % 12 % 5 === 0 ? 1 : 0)), offset = (p) => 16 * rows * p, lane = (name) => 16 * LANES.indexOf(name) * N * people
-  const run = (label, use) => { const cmd = device.createCommandEncoder({ label }), c = cmd.beginComputePass({ label }); use(c); c.end(); device.queue.submit([cmd.finish()]) }
+  const run = (label, use, recruitment = null) => {
+    const cmd = device.createCommandEncoder({ label })
+    if (recruitment) for (let p = 0; p < people; p++) {
+      cmd.copyBufferToBuffer(recruitment, 4*p*muscles, bones, offset(p) + 144*matrices, 4*muscles)
+    }
+    const c = cmd.beginComputePass({ label }); use(c); c.end(); device.queue.submit([cmd.finish()])
+  }
   function setStep(time) { const s = new Float32Array(16); s.set([time, slack, press, beat[0], beat[1], beat[2]]); new Uint32Array(s.buffer).set([N, T, people, matrices, muscles, base.on, 0, base.order, base.skin, on.length], 6); put(steps, s) }
   setStep(1 / 60)
   const one = (name, who, R = null) => { const w = new Float32Array(16); new Uint32Array(w.buffer).set([0, 0, 0, who]); if (R) w.set(R.subarray(0, 12), 4); const k = passes + who; put(pass, w, STRIDE * k); run('Tissue · ' + name, (c) => { c.setPipeline(pipe[name]); c.setBindGroup(0, group[0], [STRIDE * k]); c.dispatchWorkgroups(Math.ceil(N / 64)) }) }
@@ -116,8 +122,9 @@ export async function createTissueGpu(device, tables, { slack, press, beat }, { 
     /** The size of a person against the rest pose; contact with other people and with the surroundings is in the world. */
     size(p, s) { size[p] = s; put(bones, new Float32Array([s, 0, 0, 0]), offset(p) + 16 * (rows - 3)) },
     /** M: matrices at the size of the rest pose, one list for each person after the other; or null: another solver wrote them in the buffer `bones`. */
-    step(time, M, rounds = 2) {
-      setStep(time); for (let p = 0; p < people; p++) { if (M) { const own = M.subarray(12 * matrices * p, 12 * matrices * (p + 1)); last[p].set(own); put(bones, own, offset(p)) } put(bones, work, offset(p) + 144 * matrices); put(told, clean, 4 * (SLOTS + 3) * p) } for (const n of next) put(n, first)
+    step(time, M, rounds = 2, recruitment = null) {
+      if (recruitment && recruitment.size !== 4*people*muscles) throw Error('Mismatched tissue recruitment')
+      setStep(time); for (let p = 0; p < people; p++) { if (M) { const own = M.subarray(12 * matrices * p, 12 * matrices * (p + 1)); last[p].set(own); put(bones, own, offset(p)) } if (!recruitment) put(bones, work, offset(p) + 144 * matrices); put(told, clean, 4 * (SLOTS + 3) * p) } for (const n of next) put(n, first)
       run('Tissue', (c) => {
         const go = (name, count, k = 0, write = 0) => { c.setPipeline(pipe[name]); c.setBindGroup(0, group[write], [STRIDE * k]); c.dispatchWorkgroups(Math.ceil(count / 64)) }, nn = N * people, nt = T * people, all = on.length * people
         // k: the pass; slot: whose number of groups; the other buffer takes the number for the pass after it.
@@ -127,7 +134,7 @@ export async function createTissueGpu(device, tables, { slack, press, beat }, { 
         if (on.length && press) { go('outs', all); if (people > 1) { c.setPipeline(pipe.bounds); c.setBindGroup(0, group[0], [0]); c.dispatchWorkgroups(people) } go('touch', all) }
         for (let k = 0; k < rounds; k++) for (let q = 0; q < colours; q++) { const i = k & 1 ? colours - 1 - q : q; go('solve', (order.start[i + 1] - order.start[i]) * people, 1 + SLOTS + i) }
         go('finish', nn); go('sizes', nt); loop(G + 1, W, 'swing', 'small', 'weaken', 'plain'); go('tell', nn)
-      })
+      }, recruitment)
     },
     reset(p = 0) { put(bones, still, offset(p) + 48 * matrices); last[p].set(still); one('reset', p) },
     turn(R, p = 0) { put(bones, after(R, last[p]), offset(p) + 48 * matrices); one('turn', p, R) },

@@ -1,5 +1,5 @@
 """Stored distance and cage of the body in the plain suit, from the distance functions in the rest pose: python3 cage.py <shapes.json> <out folder> <edge> <poses>. Used by cage.mjs.
-The suit is a garment: the body, smoothed as cloth that spans hollows. <out folder>/head and /clothes hold the head and the dressed mesh (the two target.mjs): the hem lies on that neck, and each corner knows how far it must go in under a garment. Only these numbers are kept, no mesh.
+All three surfaces come from fields. Only the cloth variants consult garment clearance after the surface bake.
 With a last argument that starts with {: { kind: 'skin' }, her skin, the body form with toes, complete below every garment; or { kind: 'underwear', ... } (UNDERWEAR in suit-body.js), a top and shorts over it."""
 import json, os, sys, numpy as np, pymeshlab as ml
 from scipy.ndimage import gaussian_filter, map_coordinates
@@ -41,22 +41,20 @@ if WEAR and WEAR['kind'] == 'underwear':
     near = lambda Q, q: np.min([L(q)[0] for L in Q], 0)
     at = np.nonzero((np.abs(body_) < 40) & (cover(g) > -4)); q = g[at]; r_ = cover(q); r_ = np.where((q[:, 1] < 1100) & (near(arms_, q) < np.minimum(T(q)[0], near(legs_, q)) - 1), -9., r_)
     F = body_.copy(); w_ = step(-4, 26, r_); F[at] = body_[at] * (1 - w_) + C_[at] * w_ - WEAR['thick'] * step(-2.5, 1.5, r_)
-if WEAR and WEAR['kind'] == 'skin':
-    cq = [np.fromfile(out + '/clothes/' + k, t_).reshape(-1, c_) for k, t_, c_ in (('pos.f32', '<f4', 3), ('nor.f32', '<f4', 3), ('part.u8', 'u1', 1))]; k = (cq[2][:, 0] == 1) & (np.abs(cq[0][:, 2]) > .17) & (cq[0][:, 1] > .85) & (cq[0][:, 1] < 1.03); fp, fn_ = cq[0] * 1000., cq[1]; t_ = np.fromfile(out + '/clothes/tri.u32', '<u4').reshape(-1, 3); t_ = t_[k[t_].all(1)]; m_ = np.array([(a, b, 8 - a - b) for a in range(9) for b in range(9 - a)]) / 8.; fp, fn_ = [np.einsum('mk,tkc->tmc', m_, v[t_]).reshape(-1, 3) for v in (fp, fn_)]; fn_ /= np.linalg.norm(fn_, axis=1, keepdims=True); print('points of the forearm', len(fp))
-    at = np.nonzero((np.abs(F) < 30) & (np.abs(g[..., 2]) > 165) & (g[..., 1] < 965) & (g[..., 1] > 865)); q = g[at]; d, i = cKDTree(fp).query(q, k=6); w = 1 / (d + 1) ** 2; own_ = (((q[:, None] - fp[i]) * fn_[i]).sum(-1) * w).sum(1) / w.sum(1); u = (1 - step(905, 955, q[:, 1])) * (1 - step(8, 24, d[:, 0])); F[at] = F[at] * (1 - u) + own_ * u
-# The hem: from 45 mm below its line the suit goes over to the skin of the head and its neck, 1.2 mm outside, and the last 6 mm are a small roll.
-import sys as _s; _s.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + '/../sdf-head'); from common import Target, normals
-from look import ORIGIN
-EYES = np.array([90.1, 1651.5, -12.5]) # middle of the eyes of the head that the app draws, in the body at rest
-h = Target(out + '/head'); hp = h.pose('rest') + ORIGIN; ht = h.tri[(h.part[h.tri] == 0).all(1)]; hn = normals(hp, ht); k = np.unique(ht); k = k[(hp[k, 1] < 1560)]; hp, hn = hp[k], hn[k]
-hem = 1462 - .32 * g[..., 0] - g[..., 1]; at = np.nonzero((hem < 48) & (hem > -40) & (np.abs(F) < 30) & (np.abs(g[..., 2]) < 110)); q = g[at]; d, i = cKDTree(hp).query(q, k=6); w = 1 / (d + 1) ** 2; skin1 = ((((q[:, None] - hp[i]) * hn[i]).sum(-1) * w).sum(1) / w.sum(1)); u = step(-45, -10, -hem[at]) * (1 - step(6, 22, d[:, 0]))
-if not WEAR: F[at] = F[at] * (1 - u) + (skin1 - 1.2) * u
+# The forearm ends in the wrist of the analytic arm. The other side of the seam
+# must follow that surface. Never fit the field to vertices of a dressed model.
+from look import ORIGIN, MODEL, FD
+head = FD.Field(os.path.join(os.path.dirname(__file__), '../..', MODEL['head']), True)
+hem = 1462 - .32 * g[..., 0] - g[..., 1]
+if not WEAR:
+    at = np.nonzero((hem < 48) & (hem > -40) & (np.abs(F) < 30) & (np.abs(g[..., 2]) < 110))
+    neck = head(g[at] - ORIGIN)
+    u = step(-45, -10, -hem[at]) * (1 - step(6, 22, np.abs(neck)))
+    F[at] = F[at] * (1 - u) + (neck - 1.2) * u
 else:
-    # Her skin: the neck of the head and the shoulder slope of the body together, so that no groove comes between them. The slope runs out from the join line on (joinLine in body-joins.js: 0 mm in front, 30 mm at the back), and there the surface is that of the head.
-    at = np.nonzero((hem < 60) & (hem > -75) & (np.abs(F) < 60) & (np.abs(g[..., 2]) < 150)); q = g[at]; d, i = cKDTree(hp).query(q, k=6); w = 1 / (d + 1) ** 2; hh = -hem[at]
-    # The neck is that of the one head, public/characters/ana-head.json, so head and body are one form there (HEAD_JOIN in body-joins.js). The neck of the mesh was 423 mm round, too much for her.
-    import field as FD_
-    head_ = np.clip(FD_.Field(os.path.dirname(os.path.abspath(__file__)) + '/../../public/characters/ana-head.json', True)(q - EYES), -60, 60) + 60 * (1 - step(-48, -26, hh))
+    at = np.nonzero((hem < 60) & (hem > -75) & (np.abs(F) < 60) & (np.abs(g[..., 2]) < 150))
+    q = g[at]; hh = -hem[at]
+    head_ = np.clip(head(q - ORIGIN), -60, 60) + 60 * (1 - step(-48, -26, hh))
     slope_ = F[at] + 14 * step(-5, 35, hh); round_ = 4 + 10 * step(-.7, 0., -(q[:, 0] + 15) / np.maximum(np.hypot(q[:, 0] + 15, q[:, 2]), 1e-6)); e_ = np.maximum(round_ - np.abs(slope_ - head_), 0) / round_
     F[at] = np.minimum(slope_, head_) - e_ * e_ * round_ / 4
 ease = (0 if WEAR else 1) * step(-75, -45, -hem) * (1 - step(4, 14, -hem)) * (np.abs(g[..., 2]) < 125) # the join, made even as cloth
@@ -116,12 +114,14 @@ for file in sys.argv[4:]:
     p = bent(Q['arc'], v) * (1 - share[:, None]) + go * share[:, None]; off = np.maximum(off, np.abs(Body(Q, None, 0)(p)[0] - level))
 sure = off < .6; print('points that need no field: %d of %d' % (sure.sum(), len(v)))
 # Under a garment that is partly clear the suit goes in, so that it stays 3 mm inside the cloth. way in: from the points of the cloth near each corner, then even over the neighbours.
-cp = np.fromfile(out + '/clothes/pos.f32', '<f4').reshape(-1, 3) * 1000.; ct = np.fromfile(out + '/clothes/tri.u32', '<u4').reshape(-1, 3); cq = np.fromfile(out + '/clothes/part.u8', 'u1'); ct = ct[np.isin(cq[ct[:, 0]], (2, 3))]; cs = np.concatenate([np.einsum('k,nkd->nd', w, cp[ct]) for w in W] + [cp[np.unique(ct)]]); cs = cs[cs[:, 1] < 1450]
-cv = cloth(cs); need = cKDTree(cs[cv < 3]); value = 3.5 - cv[cv < 3]; into = np.zeros(len(v))
-for j, l in enumerate(need.query_ball_point(v, 38)):
-    if l: l = np.array(l); a = cs[cv < 3][l] - v[j]; side = np.linalg.norm(a - (a @ N[j])[:, None] * N[j], axis=1); a = side < 24; into[j] = (value[l][a] * (1 - (side[a] / 24) ** 4)).max(initial=0)
-E_ = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]); E_ = np.concatenate([E_, E_[:, ::-1]]); most = np.where(nearest_arm := np.array([names[i] == 'arm' for i in nearest]) & (share > .5), 16., np.where(share > .5, 26., 38.))
-for _ in range(3): m_ = np.zeros(len(v)); c_ = np.zeros(len(v)); np.add.at(m_, E_[:, 0], into[E_[:, 1]]); np.add.at(c_, E_[:, 0], 1); into = np.maximum(into, .5 * into + .5 * m_ / np.maximum(c_, 1))
-into = np.minimum(into, most); print('way in under the cloth, mm: mean %.1f, greatest %.1f' % (into.mean(), into.max()))
+into = np.zeros(len(v))
+if not WEAR or WEAR['kind'] != 'skin':
+    cp = np.fromfile(out + '/clothes/pos.f32', '<f4').reshape(-1, 3) * 1000.; ct = np.fromfile(out + '/clothes/tri.u32', '<u4').reshape(-1, 3); cq = np.fromfile(out + '/clothes/part.u8', 'u1'); ct = ct[np.isin(cq[ct[:, 0]], (2, 3))]; cs = np.concatenate([np.einsum('k,nkd->nd', w, cp[ct]) for w in W] + [cp[np.unique(ct)]]); cs = cs[cs[:, 1] < 1450]
+    cv = cloth(cs); need = cKDTree(cs[cv < 3]); value = 3.5 - cv[cv < 3]
+    for j, l in enumerate(need.query_ball_point(v, 38)):
+        if l: l = np.array(l); a = cs[cv < 3][l] - v[j]; side = np.linalg.norm(a - (a @ N[j])[:, None] * N[j], axis=1); a = side < 24; into[j] = (value[l][a] * (1 - (side[a] / 24) ** 4)).max(initial=0)
+    E_ = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]); E_ = np.concatenate([E_, E_[:, ::-1]]); most = np.where(nearest_arm := np.array([names[i] == 'arm' for i in nearest]) & (share > .5), 16., np.where(share > .5, 26., 38.))
+    for _ in range(3): m_ = np.zeros(len(v)); c_ = np.zeros(len(v)); np.add.at(m_, E_[:, 0], into[E_[:, 1]]); np.add.at(c_, E_[:, 0], 1); into = np.maximum(into, .5 * into + .5 * m_ / np.maximum(c_, 1))
+    into = np.minimum(into, most); print('way in under the cloth, mm: mean %.1f, greatest %.1f' % (into.mean(), into.max()))
 G = far.reshape(len(W), -1).max(0); print('triangles farther than a prism is thick:', (G > 12).sum(), np.hstack([v[t].mean(1).round(), G[:, None].round()])[G > 12].astype(int).tolist()); print('points', len(v), 'triangles', len(t), 'edge', EDGE, 'surface from the cage, mm: 95 %% %.2f, greatest %.2f' % (np.percentile(far, 95), far.max()), 'grid', n.tolist())
 json.dump(dict(lo=lo.tolist(), size=size.tolist(), h=H, band=BAND, rest=v.ravel().tolist(), normal=N.ravel().tolist(), out=thick[:, 0].tolist(), into=thick[:, 1].tolist(), limb=[names[i] for i in nearest], share=share.tolist(), sure=sure.tolist(), level=level.tolist(), inside=into.tolist(), fine=fine, cage=t.ravel().tolist()), open(out + '/cage.json', 'w'))

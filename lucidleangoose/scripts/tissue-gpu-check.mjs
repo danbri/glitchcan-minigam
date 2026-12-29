@@ -20,13 +20,35 @@ try {
     const two = (a, b) => { const o = new Float32Array(24 * COUNT); o.set(a); o.set(b, 12 * COUNT); return o }, beside = (M, x) => { const o = Float32Array.from(M); for (let i = 0; i < COUNT; i++) o[12 * i + 3] += x; return o }, ease = (u) => { u = Math.min(1, u); return u * u * (3 - 2 * u) }
     const three = (lane, p = 0) => Float32Array.from({ length: 3 * N }, (_, i) => lane[4 * (N * p + Math.floor(i / 3)) + (i % 3)]), far = (a, b, x = 0) => { let m = 0, s = 0; for (let i = 0; i < 3 * N; i += 3) { const d = Math.hypot(a[i] - b[i] - x, a[i + 1] - b[i + 1], a[i + 2] - b[i + 2]); m = Math.max(m, d); s += d * d } return [Math.sqrt(s / N), m] }
     const both = await createTissueGpu(device, tables, values, { people: 2 }), gpu = both, free = await createTissueGpu(device, tables, { ...values, press: 0 }, { people: 2 }), work = new Float32Array(tables.muscles).fill(0.3); gpu.work.set(work); free.work.set(work)
+    // Feed the second body a different, entirely passive path vector.
+    // Keep both CPU work arrays active so a stale upload cannot pass this check.
+    const signals = device.createBuffer({size:2*work.byteLength,usage:GPUBufferUsage.COPY_SRC|GPUBufferUsage.COPY_DST})
+    device.queue.writeBuffer(signals,0,work)
     // Two people far from each other move as the reference does.
     // In a fold the nearest face can be another one after rounding, so with contact single nodes differ; without contact all must agree.
-    for (const [name, k, press] of [['trunk bend', 30, 1], ['deep knee bend', 40, 0], ['deep knee bend', 40, 1]]) {
-      const gpu = press ? both : free, cpu = tissueReference(tables, press ? values : { ...values, press: 0 }); cpu.reset(); cpu.work.set(work); gpu.reset(0); gpu.reset(1); gpu.turn(Float32Array.from([1, 0, 0, 5, 0, 1, 0, 0, 0, 0, 1, 0]), 1)
-      for (let i = 1; i <= k; i++) { const M = pose(POSES[name], ease(i / k)); cpu.step(1 / 60, M, 2); gpu.step(1 / 60, two(M, beside(M, 5))) }
-      const r = await gpu.read('SHOW', 'BASE'), a = far(three(r.SHOW), cpu.show), b = far(three(r.SHOW, 1), cpu.show, 5), c = await gpu.check(1), d = cpu.check(); say(name + (press ? '' : ' without contact') + ', two people against the reference', a[0] < (press ? 0.001 : 0.0001) && b[0] < (press ? 0.001 : 0.0001) && a[1] < (press ? 0.02 : 0.001) && !c.turned && Math.abs(c.volume - d.volume) < 0.002, `mean ${mm(a[0])} and ${mm(b[0])}, most ${mm(a[1])}; volume ${c.volume.toFixed(3)} / ${d.volume.toFixed(3)}, least ${c.least.toFixed(3)} / ${d.least.toFixed(3)}, skin in skin ${c.met.nodes} / ${d.met ?? cpu.met[0]}, refused ${c.refused}`)
+    for (const [name, k, press, independent = false] of [
+      ['trunk bend', 30, 1], ['deep knee bend', 40, 0], ['deep knee bend', 40, 1],
+      ['deep knee bend', 40, 0, true],
+    ]) {
+      // With contact off, run the different drives in the same local frame
+      // to isolate recruitment from single-precision translation error.
+      const separation = independent ? 0 : 5
+      const gpu = press ? both : free, cpu = tissueReference(tables, press ? values : { ...values, press: 0 }); cpu.reset(); cpu.work.set(work); gpu.reset(0); gpu.reset(1); gpu.turn(Float32Array.from([1, 0, 0, separation, 0, 1, 0, 0, 0, 0, 1, 0]), 1)
+      const second = !independent ? cpu : tissueReference(tables, { ...values, press: 0 })
+      if (independent) second.reset()
+      for (let i = 1; i <= k; i++) {
+        const M = pose(POSES[name], ease(i / k))
+        cpu.step(1 / 60, M, 2)
+        if (independent) second.step(1 / 60, M, 2)
+        gpu.step(1 / 60, two(M, beside(M, separation)), 2, independent ? signals : null)
+      }
+      if (independent) {
+        const a = far(second.show, cpu.show)
+        say('distinct work produces distinct reference deformation', a[0] > .0002, mm(a[0]))
+      }
+      const r = await gpu.read('SHOW', 'BASE'), a = far(three(r.SHOW), cpu.show), b = far(three(r.SHOW, 1), second.show, separation), c = await gpu.check(1), d = second.check(); say(name + (independent ? ' with independent activation' : '') + (press ? '' : ' without contact') + ', two people against the reference', a[0] < (press ? 0.001 : 0.0001) && b[0] < (press ? 0.001 : 0.0001) && a[1] < (press ? 0.02 : 0.001) && !c.turned && Math.abs(c.volume - d.volume) < 0.002, `mean ${mm(a[0])} and ${mm(b[0])}, most ${mm(a[1])} and ${mm(b[1])}; volume ${c.volume.toFixed(3)} / ${d.volume.toFixed(3)}, least ${c.least.toFixed(3)} / ${d.least.toFixed(3)}, skin in skin ${c.met.nodes} / ${d.met ?? cpu.met[0]}, refused ${c.refused}`)
     }
+    signals.destroy()
     // Side by side, the arms and hips press on each other.
     { gpu.reset(0); gpu.reset(1); gpu.turn(Float32Array.from([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0.9]), 1); const M = pose({}), side = (z) => { const o = Float32Array.from(M); for (let i = 0; i < COUNT; i++) o[12 * i + 11] += z; return o }; let z = 0.9; const wide = () => { let lo = 9, hi = -9; for (const i of tables.on) { lo = Math.min(lo, tables.node[3 * i + 2]); hi = Math.max(hi, tables.node[3 * i + 2]) } return hi - lo }, w = wide(); z = w + 0.02
       gpu.reset(1); gpu.turn(Float32Array.from([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, z]), 1); for (let i = 0; i < 40; i++) { z = Math.max(w - 0.012, z - 0.0012); gpu.step(1 / 60, two(M, side(z))) } const r = await gpu.read('SHOW', 'BASE', 'PLANE'), hit = [0, 1].map((p) => { let n = 0; for (let i = 0; i < N; i++) if (r.PLANE[4 * (N * p + i)] || r.PLANE[4 * (N * p + i) + 2]) n++; return n }), c = [await gpu.check(0), await gpu.check(1)]

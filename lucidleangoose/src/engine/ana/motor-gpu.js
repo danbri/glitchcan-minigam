@@ -238,10 +238,11 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32,pace:f32){
  }
 }
 
-// The seated push uses the arm support cues in BACK directly. The
-// learned offsets for these two angles assumed fixed shoulder sockets.
+// Hand placement and the seated push use the BACK cues directly. The
+// learned arm offsets assumed fixed shoulder sockets.
 fn riseTarget(base:u32,index:u32)->f32{
- if(state[17]==0. && (index==3*9+5 || index==3*9+7)){return x(base+index);}
+ let arm=(index>=2*9+5 && index<=2*9+7) || index==3*9+5 || index==3*9+7;
+ if(state[17]==0. && arm){return x(base+index);}
  return x(base+index)+residual[index];
 }
 fn riseGoal(i:u32,t:f32)->f32{
@@ -404,6 +405,9 @@ fn shoulderSupport(k:u32){
  let elevation=acos(clamp(cos(q(a))*cos(q(a+1)),-1.,1.));
  let shrug=.31*smoothstep(.30,1.95,elevation);
  ask[clav]=-x(joint(clav)+4)+servo(clav,shrug,68.,5.);
+ let blade=80+k;
+ let upward=.39*smoothstep(.30,1.95,elevation);
+ ask[blade]=-x(joint(blade)+4)+servo(blade,upward,32.,2.8);
 }
 fn movement(mode:u32,t:f32){
  let cue=u32(t/3.)%6;
@@ -427,9 +431,20 @@ fn movement(mode:u32,t:f32){
  }
  let accelerating=run && state[20]>0.;
  let ramp=select(0.,smoothstep(0.,.8,(x(3)-state[20])*dt),accelerating);
- // Let the body establish forward speed before increasing stride and
- // arm swing. A quarter-strength start toppled the moving girdle model.
- let pace=ramp*mix(.14,1.,smoothstep(.1,.75,x(8)));
+ // Keep more time for weight transfer when the next footfalls
+ // change height. Sample the same terrain profile as the contact solver
+ // over half a metre ahead of the feet, including dips and crests.
+ var launch=.14;
+ if(accelerating){
+   let start=.5*(foot(0).x+foot(1).x);
+   var lo=surface(start);var hi=lo;
+   for(var i=1u;i<=3;i++){
+     let y=surface(start+.16*f32(i));
+     lo=min(lo,y);hi=max(hi,y);
+   }
+   launch=mix(.14,.11,smoothstep(.001,.004,hi-lo));
+ }
+ let pace=ramp*mix(launch,1.,smoothstep(.1,.75,x(8)));
  legs(task,t,bend,shift,pace);
  ask[0]+=servo(0,.32*bend,45.,21.);
  if(accelerating){ask[0]+=pace*servo(0,.12,45.,5.);}
@@ -620,6 +635,15 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
     get transfers() { return {...transfers} },
     // A render may run while the next submission is pending. Only the
     // last committed snapshot is safe to sample. A restart invalidates it.
+    copyActivation(w, cmd, buffer) {
+      const state = states.get(w)
+      if (!state || state.fresh || !w.motor_read(0,0)) {
+        cmd.clearBuffer(buffer, 0, 4*muscleCount)
+        return
+      }
+      const start = state.slot*(poseWords+memory) + terrain - muscleCount
+      cmd.copyBufferToBuffer(snapshot, 4*start, buffer, 0, 4*muscleCount)
+    },
     copyHands(w, cmd, buffer) {
       const state = states.get(w)
       if (!state || state.fresh || !w.motor_read(0,0)) {
@@ -669,6 +693,9 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
             const model=w.gpu_model()
             device.queue.writeBuffer(models, slot*modelWords*4, w.memory.buffer, model, modelWords*4)
             device.queue.writeBuffer(poses,at,w.memory.buffer,ptr,seedWords*4)
+            // A new body can reuse any dispatch row. No warm-start impulse,
+            // hand filter or foot history belongs to its previous occupant.
+            cmd.clearBuffer(poses,at+4*seedWords,4*(poseWords-seedWords))
           }else{
             // Leave the event fields alone. Only GPU state can supply
             // positions, velocities, activation and prior contact impulses.

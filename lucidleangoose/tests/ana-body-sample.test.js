@@ -48,13 +48,13 @@ for (const name of ['pick', 'bin', 'dance']) {
     // body-2 table goes directly from forearm to palm at link 4.
     const runtime = (await WebAssembly.instantiate(await readFile(new URL('src/engine/ana/controller.wasm', root)), {})).instance.exports
     runtime.hand_who(0)
-    const sockets = [56,57].map(b => [0,1,2].map(k => runtime.hand_rest(b,k)))
+    const sockets = [56,57,58,59].map(b => [0,1,2].map(k => runtime.hand_rest(b,k)))
     const anchors = [54,55].map(b => [0,1,2].map(k => runtime.hand_rest(b,k)))
     for (let n = 0; n < 180; n++) {
       live.advance(1/60)
       const s = live.links
       const sample = live.handSample
-      assert.equal(sample[1062],80)
+      assert.equal(sample[1062],82)
       for (const [side, [fore,palm]] of [[3,4],[32,33]].entries()) {
         const row = frameOffset(54+side), centre = anchors[side]
         rigid(sample,row)
@@ -69,10 +69,13 @@ for (const name of ['pick', 'bin', 'dance']) {
         if (parent < 0 || j === 4) continue
         if (j === 2 || j === 8) {
           const side = j === 2 ? 0 : 1, p=frameOffset(56+side), q=sockets[side]
+          const ac=frameOffset(58+side), outer=sockets[2+side]
           rigid(sample,p)
+          rigid(sample,ac)
           for (let k=0;k<3;k++) {
             close(sample[p+k],s[12+k]+q.reduce((v,x,i)=>v+(x-rest[1][i])*s[15+3*k+i],0))
-            close(s[12*j+k],sample[p+k]+rest[j].reduce((v,x,i)=>v+(x-q[i])*sample[p+3+3*k+i],0))
+            close(sample[ac+k],sample[p+k]+outer.reduce((v,x,i)=>v+(x-q[i])*sample[p+3+3*k+i],0))
+            close(s[12*j+k],sample[ac+k]+rest[j].reduce((v,x,i)=>v+(x-outer[i])*sample[ac+3+3*k+i],0))
           }
           continue
         }
@@ -86,14 +89,15 @@ for (const name of ['pick', 'bin', 'dance']) {
       M.girdles=shoulderFrames(h,rest)
       const layers = inside(M,null,0.7)
       for (const [side,upper] of [2,8].entries()) {
-        const b=frameOffset(56+side)
+        const sc=frameOffset(56+side), ac=frameOffset(58+side)
         const pivot=M.girdles[side].pivot
         for (const name of ['clavicle','scapula']) {
-          const index=boneIndex(name,side)
+          const index=boneIndex(name,side), b=name==='clavicle'?sc:ac
+          const points=[[sockets[side+2],ac],name==='clavicle'?[pivot,sc]:[rest[upper],12*upper]]
           for(let k=0;k<3;k++){
             const o=12*index+4*k
             // The medial joint and the humeral head both remain seated.
-            for (const [at,target] of [[pivot,b],[rest[upper],12*upper]]) {
+            for (const [at,target] of points) {
               close(at.reduce((y,x,i)=>y+x*layers[o+i],layers[o+3]),sample[target+k])
             }
             for(let i=0;i<3;i++) close(layers[o+i],sample[b+3+3*k+i])
@@ -118,7 +122,7 @@ test('Hand readouts and the fruit follow the pose without modifying either saved
   const a = live.trial.state, old = a.slice()
   live.advance(.1)
   const b = live.trial.state, last = b.slice()
-  assert.equal(a.length, 1040+1193+68*37+92+4*72)
+  assert.equal(a.length, 1040+1264+68*37+92+4*72)
   for (const t of [0,.5,1]) {
     const sample = bodySample(a, b, t, live.rest, 1040, 1)
     rigid(sample, 290)

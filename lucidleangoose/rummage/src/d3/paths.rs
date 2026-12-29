@@ -129,16 +129,19 @@ impl Row {
         let dst = mv(&rot, b);
         // Shoulder guide points are relative to the moving socket.
         let source = match first {
-            ARM if REAL => GIRDLE,
-            LARM if REAL => GIRDLE+1,
+            ARM if REAL => SCAPULA,
+            LARM if REAL => SCAPULA+1,
             _ => v[3] as usize,
         };
         let trunk = v[11] == -3.;
         let b = s.model.hinges[first].body;
         let offset = s.model.links[b].at;
         let socket = mv(&s.kin.r[source],offset);
+        let mut collar = [0.;3];
         let line = if trunk {
-            sub(mv(&s.kin.r[CHEST],add(a,offset)),add(socket,dst))
+            let ac = s.model.links[source].at;
+            collar = mv(&s.kin.r[s.model.links[source].parent],ac);
+            sub(mv(&s.kin.r[CHEST],add(add(a,offset),ac)),add(collar,add(socket,dst)))
         } else { sub(mv(&s.kin.r[source], a), dst) };
         let l = len(line);
         let moment = cross(dst, mul(line, 1. / l.max(1e-9)));
@@ -147,10 +150,13 @@ impl Row {
             self.n += 1
         }
         if trunk {
-            let j=ELEVATE+source-GIRDLE;
-            let r=cross(add(socket,dst),mul(line,1./l.max(1e-9)));
-            self.arms[self.n]=(j,dot(r,s.kin.s[j+6].w));
-            self.n+=1;
+            let side=source-SCAPULA;
+            let distal=add(socket,dst);
+            for (j,v) in [(ELEVATE+side,add(collar,distal)),(UPWARD+side,distal)] {
+                let r=cross(v,mul(line,1./l.max(1e-9)));
+                self.arms[self.n]=(j,dot(r,s.kin.s[j+6].w));
+                self.n+=1;
+            }
         }
         if v[11] == -2. {
             // Excursion = effective radius(elbow) * pronation.
@@ -378,40 +384,55 @@ mod tests {
                 s.kin();
                 let neutral=s.kin.p[upper];
                 let fixed=s.kin.p[other];
+                let k=UPWARD+side;
                 s.q[j]=0.22;
+                s.q[k]=0.19;
                 s.qd[6+j]=0.73;
+                s.qd[6+k]=-0.42;
                 s.kin();
                 assert!(s.kin.p[upper][1]-neutral[1]>0.025);
                 assert!(len(sub(fixed,s.kin.p[other]))<1e-12);
-                let mut count=0;
-                for i in 0..N {
-                    let (arms,n,_)=s.route_geometry(i);
-                    let r=arms[..n].iter().find(|(k,_)|*k==j).map_or(0.,|a|a.1);
-                    if r!=0. {count+=1;}
-                    let measure=|d| {
-                        let mut a=s.clone();
-                        a.q[j]+=d;
-                        a.kin();
-                        a.measure_route(i,&mut Row::default()).0
-                    };
-                    assert!(((measure(-1e-6)-measure(1e-6))/2e-6-r).abs()<1e-8);
+                for axis in [j,k] {
+                    let mut count=0;
+                    for i in 0..N {
+                        let (arms,n,_)=s.route_geometry(i);
+                        let r=arms[..n].iter().find(|(j,_)|*j==axis).map_or(0.,|a|a.1);
+                        if r!=0. {count+=1;}
+                        let measure=|d| {
+                            let mut a=s.clone();
+                            a.q[axis]+=d;
+                            a.kin();
+                            a.measure_route(i,&mut Row::default()).0
+                        };
+                        assert!(((measure(-1e-6)-measure(1e-6))/2e-6-r).abs()<1e-8);
+                    }
+                    assert_eq!(count,2);
                 }
-                assert_eq!(count,2);
-                for k in 0..2 {
-                    let t=&s.model.tendons[2*super::super::hand::TENDONS_PER_HAND+2*side+k];
+                for n in 0..4 {
+                    let t=&s.model.tendons[2*super::super::hand::TENDONS_PER_HAND+4*side+n];
                     let span=t.span.as_ref().unwrap();
+                    let child=if n==0 {GIRDLE+side} else {SCAPULA+side};
                     let a=s.place(CHEST,span.origin);
-                    let b=s.place(GIRDLE+side,span.insertion);
+                    let b=s.place(child,span.insertion);
                     let mut arms=[(0,0.);8];
-                    t.at(&s.q,&mut arms);
-                    let (axis,arm)=arms[0];
-                    assert_eq!(axis,j);
-                    assert!(arm*if k==0 {1.} else {-1.}>0.045);
-                    let power=dot(sub(s.speed_at(GIRDLE+side,b),s.speed_at(CHEST,a)),unit(sub(a,b)));
-                    assert!((power-arm*0.73).abs()<1e-10);
+                    let (_,count)=t.at(&s.q,&mut arms);
+                    assert_eq!(count,if n==0 {1} else {2});
+                    if n<2 {assert!(arms[0].1*if n==0 {1.} else {-1.}>0.045);}
+                    else {assert!(arms[1].1*if n==2 {1.} else {-1.}>0.015);}
+                    let power=dot(sub(s.speed_at(child,b),s.speed_at(CHEST,a)),unit(sub(a,b)));
+                    let work:f64=arms[..count].iter().map(|&(axis,r)|r*s.qd[6+axis]).sum();
+                    assert!((power-work).abs()<1e-10);
+                    for &(axis,r) in &arms[..count] {
+                        let length=|q| {
+                            let mut other=s.clone();
+                            other.q[axis]+=q;
+                            other.kin();
+                            len(sub(other.place(CHEST,span.origin),other.place(child,span.insertion)))
+                        };
+                        assert!(((length(-1e-6)-length(1e-6))/2e-6-r).abs()<1e-8);
+                    }
                 }
-                s.q[j]=0.;
-                s.qd[6+j]=0.;
+                for axis in [j,k] {s.q[axis]=0.;s.qd[6+axis]=0.;}
             }
         }
     }

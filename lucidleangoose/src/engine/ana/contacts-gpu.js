@@ -1,4 +1,10 @@
+import hands from './hand-table.json' with { type: 'json' }
 import { handMotionWGSL } from './hand-gpu.js'
+// Same row order as the reference solve in world.rs. The first two
+// wrist axes share flexion, and both tighten the lateral wrist limit.
+const stopAxes=hands.sides.flatMap(s=>[s.joints[1][0],s.carpus.axis,s.joints[2][0],...s.arch.map(a=>a.axis)])
+export const stopCount=stopAxes.length
+if(stopCount>16)throw Error('Hand stop rows exceed the Jacobian workgroup')
 // Observations only. The command to speed up is independent of the
 // sequence of supports, flight intervals and landings measured here.
 // Time and distances use the dimensionless body scale of the solver.
@@ -144,9 +150,38 @@ fn warm(n:u32,c:Contact)->vec3f{
  }
  return vec3f(0.);
 }
+// These internal impulses share the full articulated mass matrix with
+// the contact solver. They cannot contribute to external ground loads.
+const stopAxes=array<u32,${stopCount}>(${stopAxes.map(j=>j+'u').join(',')});
+fn stopJacobian(n:u32){
+ let j=stopAxes[n];let h=hinge(j);
+ let scale=rangeScale(j);let x=angle(j)/scale;
+ let row=&work[id].stops[n];
+ for(var i=0u;i<nd;i++){(*row).jac[i]=0.;}
+ (*row).jac[6+j]=1./scale;
+ for(var k=0u;k<3;k++){
+   if(m(h+7+2*k)==0.){break;}
+   let other=u32(m(h+6+2*k));
+   (*row).jac[6+other]=couplingGradient(h,k,x);
+ }
+ var norm=0.;
+ for(var slot=nd;slot>0;slot--){
+   let i=solveOrder(slot-1);let w=(*row).jac[i];
+   if(w==0.){continue;}
+   for(var a=parentOf(i);a<nd;a=parentOf(a)){
+     (*row).jac[a]-=work[id].matrix[nd*i+a]*w;
+   }
+   let v=w*work[id].di[i];(*row).jac[i]=v;norm+=v*v;
+ }
+ (*row).inverseMass=norm;
+ (*row).lower=min(0.,m(h+3)-x)/dt;
+ (*row).upper=max(0.,m(h+4)-x)/dt;
+ (*row).impulse=0.;
+}
 @compute @workgroup_size(16)
 fn jacobians(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) lane:u32){
  init(group.x);
+ if(lane<${stopCount}){stopJacobian(lane);}
  for(var n=lane;n<work[id].count;n+=16){
    let c=contact(n);let q=c.pt-pv(0);let start=nd*n;
    let frame=transpose(mat3x3f(c.n,c.t,c.u));
@@ -201,6 +236,22 @@ fn integrate(@builtin(workgroup_id) group:vec3u){
      let amount=length(f);if(amount>limit){f*=limit/amount;}
      applyImpulse(nd*n,vec3f(0.,f-old.yz));
      work[id].lambda[n]=vec3f(normal,f);
+   }
+   // Release previous impulses when the contact no longer loads the stop.
+   // Zero lies in the interval even under pre-existing strain.
+   for(var n=0u;n<${stopCount};n++){
+     let row=&work[id].stops[n];
+     let inv=(*row).inverseMass;
+     if(inv<=1e-9){continue;}
+     var rate=0.;
+     for(var i=0u;i<nd;i++){rate+=velocity[i]*(*row).jac[i];}
+     let old=(*row).impulse;
+     let free=rate-inv*old;
+     let next=(clamp(free,(*row).lower,(*row).upper)-free)/inv;
+     if(next!=old){
+       for(var i=0u;i<nd;i++){velocity[i]+=(*row).jac[i]*(next-old);}
+       (*row).impulse=next;
+     }
    }
  }
  let com=vec3f(obs(4),obs(5),obs(6));
@@ -283,14 +334,14 @@ fn transport(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index)
  if(i==0){save3(8,pv(8)+correction.v);save3(12,pv(12)+correction.w);}
  storageBarrier();
  for(var j=i;j<nb;j+=16){
-   let a=seedWords+18*j;let f=parts[j];let r=transpose(f.r);
+   let a=groundBase+64+18*j;let f=parts[j];let r=transpose(f.r);
    write3(a,pv(0)+f.pos);write3(a+3,r[0]);write3(a+6,r[1]);write3(a+9,r[2]);
    write3(a+12,f.w+correction.w);write3(a+15,f.v+correction.v);
  }
  // In the presentation copy only, reuse the terrain region for
  // measured post-integration joint angles and coupled ranges.
  for(var j=i;j<groundBase;j+=16){write(j,p(j));}
- for(var j=i;j<32;j+=16){write3(groundBase+3*j,vec3f(angle(j),limits(j)));}
+ for(var j=i;j<32;j+=16){let lim=limits(j);write(groundBase+2*j,lim.x);write(groundBase+2*j+1,lim.y);}
  // Publish the corrected mass-centre velocities and kinetic energies.
  for(var j=i;j<nb;j+=16){parts[j].w+=correction.w;parts[j].v+=correction.v;}
  workgroupBarrier();
