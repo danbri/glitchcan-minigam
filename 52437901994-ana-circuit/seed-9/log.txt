@@ -1,0 +1,70 @@
+job ana-circuit seed 9 minutes 12 commit 50423884a7ffc56006826f6856c775420760f538
+4
+model name	: Intel(R) Xeon(R) 6975P-C
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded libm v0.2.16
+   Compiling libm v0.2.16
+   Compiling rummage v0.1.0 (/home/runner/work/_temp/ana/rummage)
+warning: field `y` is never read
+  --> src/task.rs:89:66
+   |
+89 | pub struct Script { pub p: [f64; 14], phase: u8, t: f64, x: f64, y: f64, tries: usize, goal: (f64, f64) }
+   |            ------ field in this struct                           ^
+   |
+   = note: `Script` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rummage` (lib) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 28.78s
+parent ../docs/people-body/circuit/8-2.json acceleration penalty 40
+round=0 loss=15.5722 lead=8.055 onset=8.355
+round=1 loss=9.7652 lead=7.918 onset=6.775
+round=2 loss=2.9215 lead=8.136 onset=6.774
+round=3 loss=3.7283 lead=8.715 onset=7.000
+round=4 loss=12.0621 lead=8.645 onset=6.999
+round=5 loss=8.8697 lead=8.645 onset=6.546
+round=6 loss=5.8920 lead=8.644 onset=6.869
+round=7 loss=25.2764 lead=8.760 onset=6.601
+round=8 loss=12.8495 lead=8.929 onset=6.446
+round=9 loss=9.4380 lead=9.146 onset=6.888
+round=10 loss=2.5811 lead=9.505 onset=6.628
+round=11 loss=3.8281 lead=9.516 onset=5.815
+round=12 loss=13.1079 lead=9.440 onset=4.843
+round=13 loss=9.3477 lead=9.454 onset=5.068
+round=14 loss=5.1213 lead=9.623 onset=5.089
+round=15 loss=24.5725 lead=9.681 onset=5.258
+round=16 loss=14.3719 lead=9.698 onset=4.938
+round=17 loss=8.8805 lead=9.843 onset=5.795
+round=18 loss=14.1917 lead=9.881 onset=5.357
+round=19 loss=6.0761 lead=9.759 onset=5.541
+round=20 loss=13.3649 lead=9.688 onset=5.522
+round=21 loss=8.5210 lead=9.804 onset=5.660
+round=22 loss=4.3892 lead=9.930 onset=5.629
+round=23 loss=31.2174 lead=9.943 onset=5.611
+passes 173 falls 0 within 250 ms 0 mean ticks incl misses 82.3056
+round=0 loss=11.6041 lead=9.751 onset=6.662
+round=1 loss=7.9586 lead=9.845 onset=7.290
+round=2 loss=2.4632 lead=9.943 onset=7.277
+round=3 loss=5.4443 lead=9.547 onset=6.517
+round=4 loss=12.4008 lead=9.213 onset=6.291
+round=5 loss=7.8883 lead=9.043 onset=7.710
+round=6 loss=6.3018 lead=8.898 onset=7.807
+round=7 loss=27.1624 lead=8.889 onset=7.506
+round=8 loss=14.3827 lead=8.638 onset=7.151
+round=9 loss=9.0710 lead=8.614 onset=7.842
+round=10 loss=3.6505 lead=8.775 onset=7.654
+round=11 loss=13.4405 lead=8.522 onset=7.639
+round=12 loss=11.1794 lead=8.516 onset=8.036
+round=13 loss=9.0827 lead=8.292 onset=7.961
+round=14 loss=7.0472 lead=8.461 onset=8.141
+round=15 loss=35.7282 lead=8.416 onset=7.850
+round=16 loss=12.3109 lead=8.437 onset=7.437
+round=17 loss=9.2301 lead=8.472 onset=7.624
+round=18 loss=3.3807 lead=8.382 onset=7.251
+round=19 loss=3.8624 lead=8.402 onset=7.696
+round=20 loss=13.5008 lead=8.555 onset=7.924
+round=21 loss=10.0320 lead=8.475 onset=7.556
+round=22 loss=5.8578 lead=8.558 onset=7.729
+round=23 loss=33.9668 lead=8.551 onset=7.740
+passes 168 falls 0 within 250 ms 0 mean ticks incl misses 78.0694
