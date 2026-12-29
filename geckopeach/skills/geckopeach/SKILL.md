@@ -2550,7 +2550,12 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - **Look at the waves of a creak, not only at the amount.** The first one had the right share of frames without pitch, but its pulses were 9 dB too strong under 500 Hz. The folds are tight in a creak: lower `Rd` also.
 - Stops were too weak mostly where no vowel follows ("hat", "back": 8 to 10 dB). A number for each letter hides that: split by the next sound (`scripts/paired.py`, sound by sound in the same texts).
 - A rule that comes nearer to the teacher also comes nearer to readers who are like the teacher (ljm: 0.32 to 0.34; limit 0.35). Measure the likeness after each change of the folds too.
-- Open: T with no vowel after it is still 5 to 6 dB too weak in the middle value (after a hiss it was right in `away`); the start of the voice; nobody has listened yet. (DH: next section.)
+- **Look at the loudest sounds of a kind, not only at its middle value** (independent check, `scripts/check/single.py`, `starts.py`). `'T-'` +12 dB repaired "hat" and made the T of "lift" and "August" a spit, 17 dB over hers; the table of middle values said "kept". The numbers with `-` now need a vowel, L, R, W or Y before the sound.
+- **Do not add breath where the networks already give it.** `leak` at the start of a vowel after H, P, T, K was a burst (one of twenty over 12 dB). Now it starts 30 ms after a sound without voice.
+- A single pulse of a creak must not be louder than the voice before it (`top`), else it is a click.
+- The form of the irregular voice can be measured: `scripts/check/form.py` (single wild places, cepstrum, lost voice, tremble, one period against the one before).
+- Compare a consonant with real women too: DH and F are "wrong" only against af_heart. T, P, K with no vowel after them are 2 to 6 dB weaker than in the weakest woman: give them a level, not more dB.
+- Open: that T and P; the start of the voice; nobody has listened yet. (DH and the range over 7 kHz: next section.)
 
 ### The high sounds, 7 to 11 kHz (2026-12-29; record: `research/high-sounds-20261229/README.md`)
 - **All networks learned at 16 kHz and the filters hold their value of 8 kHz for all higher frequencies.** So a new voice can be dull or too sharp there, and no 16 kHz measure (small.en, Parakeet, UTMOS22, likeness, `sounds.py`) shows it. Measure with `scripts/levels.py` at 48 kHz against Kokoro (24 kHz, good to 11 kHz).
