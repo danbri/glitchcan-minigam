@@ -66,10 +66,12 @@ If P and F differ by 3 points or more (of 10), the page says which one was neare
 
 ## 3. The choice of the clips (rules written before the choice)
 
-- **Texts:** the rule of `../../natural-20261222/real/README.md`, section 3: from the "clean" dev and test files of readers 6097 and 9017; a complete sentence of 5 to 12 words that ends with a full stop, a question mark or an exclamation mark; no name of a person, place or people; no old word or old word order; no quotation; nothing about violence, religion, illness or a private person.
-  Not used: a sentence of an earlier test. The list is put in a random order (seed 20261229). I read only the texts and take the first 14 that fit.
-- **H:** the first text that fits of each reader, if its recording has 1.6 to 3.6 s of speech, a quiet background (30 dB under the speech), and one recogniser reads the whole text. Else the next one, and this file says why.
-- **The 12 other texts** go to K, P, F, O, S, B by a shuffle with the same seed. So the text does not say what is a computer.
+- **Texts, first form (03:47 UTC):** sentences of 5 to 12 words of the readers 6097 and 9017 only. The list had 43 rows and about 15 fitted, most of them very short questions of 5 or 6 words (1.5 s). Such clips are too short to judge a voice.
+- **Texts, second form (03:52 UTC, after I had read that list, before any sound or measurement):** all readers of the "clean" and "other" dev and test files of Hi-Fi TTS, sentences of **7 to 12 words**. The other conditions are those of `../../natural-20261222/real/README.md`, section 3:
+  a complete sentence with everyday meaning that ends with a full stop, a question mark or an exclamation mark; no name of a person, place or people; no old word or old word order; no quotation; nothing about violence, religion, illness or a private person; also no insult.
+  Not used: a sentence of an earlier test. The list is put in a random order (seed 20261229). I read only the texts, in this order.
+- **H:** the first text that fits of reader 6097 and the first of reader 9017, if the recording has 1.6 to 3.6 s of speech, a quiet background (30 dB under the speech), and one recogniser reads the whole text. Else the next one, and this file says why.
+- **The 12 texts of the computers:** the first 12 others that fit, from any reader. They go to K, P, F, O, S, B by a shuffle with the same seed. So all texts are of the same sort, and the text does not say what is a computer.
 - **One render for each clip.** No clip is left out or made again for its sound, its score or its words, only for a technical fault (no sound, a cut, a value that is not finite). A word that a voice says badly belongs to the voice.
 - **Speaker of Glassvoice:** Thomas with the values of its page, because its author calls him a baritone, and the measurements of today used him. No change of pitch: the test is about the voice as its author gives it.
 
