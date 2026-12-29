@@ -17,10 +17,10 @@
 import {
   Geckospeach, Speaker, Tracks, Timer, Sentence, MouthNetwork, VOWELS, VOICED,
   answer, clip, inFours, layer, pauseInputsOf, planned, randomFrom, readText, sum, withMatrices,
-} from './geckospeach.js?v=20261229womanfolds'
+} from './geckospeach.js?v=20261229high'
 
 const STEP = 0.01 // s
-const version = '?v=20261229womanfolds' // a new one after each change of this file, of its data or of geckospeach.js
+const version = '?v=20261229high' // a new one after each change of this file, of its data or of geckospeach.js
 const CORE = new URL('new-voice-core.js' + version, import.meta.url)
 const files = {}
 
@@ -136,7 +136,8 @@ const SEEN = ['lipAp', 'lipLen', 'tipDeg', 'bodyDeg', 'velum']
 //   That file can also have own networks for the picture and the mouth, with the tube and the pulses that they learned:
 //   research/woman-picture-20261229/README.md
 //   back: how near the body of the tongue comes to the soft palate and the throat in the vowels BACK, against that man.
-//   hiss: { S: [3, -4], 'T-': [5, 5] }: the noise of single sounds, dB more or less: beside the tube, and through it. A third number: the pulses. 'T-': a T
+//   hiss: { S: [3, -4], 'T-': [5, 5] }: the noise of single sounds, dB more or less: beside the tube, and through it. A third and a fourth
+//   number are for the pulses: voiceMore(). 'T-': a T
 //   with no vowel, L, R, W or Y after it. The networks make S
 //   beside the tube, but SH, CH, ZH and JH mostly as breath through it. So another tube changes SH and not S:
 //   research/woman-repair-20261229/README.md
@@ -455,14 +456,16 @@ class LongTracks extends Tracks {
       }
     }
   }
-  // The third number of `hiss`, dB more or less for the pulses of the folds in this sound, as ln.
+  // The third number of `hiss`: dB more or less for the pulses of the folds in this sound; the fourth: how much later, s. As ln.
   voiceMore(time) {
     const { hiss } = this.score.person
     if (!hiss) return 0
-    const own = this.score.segments.findLast(({ t0 }) => t0 - 0.01 <= time)
-    const dB = hiss[own?.p]?.[2]
-    if (!dB || time > own.t1 + 0.01) return 0
-    return (clip(Math.min(time - own.t0, own.t1 - time) / 0.02 + 0.5, 0, 1) * dB) / 8.686
+    let all = 0
+    for (const { p, t0, t1 } of this.score.segments) {
+      const [, , dB, late = 0] = hiss[p] || []
+      if (dB && t0 + late - 0.01 < time && time < t1 + late + 0.01) all += clip(Math.min(time - t0 - late, t1 + late - time) / 0.02 + 0.5, 0, 1) * dB
+    }
+    return all / 8.686
   }
   // In 40 ms from the sound before to the vowel, and back. Beside K, G and NG all of it is in the vowel: they need the tongue.
   moveBack(rows, count, back) {
