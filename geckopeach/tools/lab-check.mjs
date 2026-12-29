@@ -151,13 +151,16 @@ ok((await p.getAttribute('#before', 'aria-pressed')) === 'true', 'Before is mark
 
 // ---- the switch of the vocal folds
 await p.evaluate(() => document.querySelector('[data-mix="Plain"]').click())
-await p.set('repair', 1)
-const k1 = await p.say('#now', true)
-ok(good(k1) && same(k1.x)[0] > n / 2 && (await p.inputValue('#code')) === 'G1k1' && (await p.textContent('output[for=repair]')) === 'repair 1', 'Vocal folds, repair 1: another sound, code G1k1, ' + line(k1))
-await p.set('repair', 2)
-const k2 = await p.say('#now', true)
-ok(good(k2) && k2.x.filter((v, i) => Math.abs(v - k1.x[i]) > 1e-3).length > n / 4 && (await p.inputValue('#code')) === 'G1k2' && (await p.getAttribute('#repair', 'aria-valuetext')) === 'repairs 1 and 2', 'Vocal folds, repairs 1 and 2: code G1k2, ' + line(k2))
-ok(same((await p.say('#before', true)).x)[1] < 1e-4, 'Before is the homepage, without a repair')
+const folds = all.find(([k]) => k === 'repair')[1]
+let last = a.x // the homepage
+for (const v of [0, 1, 2].filter((v) => v !== folds.off)) { // the two settings that the homepage does not have
+  await p.set('repair', v)
+  const k = await p.say('#now', true)
+  const say = await p.textContent('output[for=repair]')
+  ok(good(k) && k.x.filter((x, i) => Math.abs(x - last[i]) > 1e-3).length > n / 4 && (await p.inputValue('#code')) === 'G1k' + v && say === folds.text(v) && (await p.getAttribute('#repair', 'aria-valuetext')) === say, `Vocal folds, ${say}: another sound, code G1k${v}, ${line(k)}`)
+  last = k.x
+}
+ok(same((await p.say('#before', true)).x)[1] < 1e-4, 'Before is the homepage')
 
 // ---- another reading
 await p.evaluate(() => document.querySelector('[data-mix="Plain"]').click())
