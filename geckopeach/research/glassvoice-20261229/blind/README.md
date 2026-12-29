@@ -151,7 +151,7 @@ Hi-Fi TTS: CC BY 4.0. Kokoro-82M: Apache 2.0. Glassvoice: MIT; a part of its tra
 
 ## 11. Independent check (29 December, 04:04 to 04:20 UTC, by an agent that did not make the page)
 
-All measured with own programs; no person listened.
+All measured; no person listened. Own programs: the comparison, the renders of Glassvoice (its real page) and of O (our real homepage), the search for the readers, the rules, the visits. **Not independent:** S and B were made again with `say.mjs`, Kokoro with `kokoro.py` of this record.
 - **Key:** all 14 clips were made again and compared with the MP3 files of the page (80 Hz to 9 kHz). Correlation: readers 1.0000 (found again by text in the data set), Kokoro 0.994 and 0.997, Glassvoice Pure 1.0000, Fast 0.997 and 0.9995, O 0.990 and 0.995 (taken from the loudspeaker path of the homepage in Chromium), S and B 0.986 to 0.9995.
   The rest below 1 is probably the limiter [inferred]. The two networks of S and B are byte for byte those of the results branch.
 - **Side by side page:** all 36 clips compared in the same way: 0.982 to 1.0000. The clips `today` and `sound` have the same rhythm, but are not the same sound (0.88 to 0.93).
