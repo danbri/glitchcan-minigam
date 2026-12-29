@@ -351,7 +351,9 @@ fn tendons(s: usize, h: &Hand, k: f64, force: f64) -> Vec<Tendon> { let mut v = 
     put("wrist extensors, thumb side", 5, 589.0, 70.0, 0.02, &[(w, -13.4, 0.0), (d, 19.6, 0.0)], &[], [0.0; 2]);
     put("wrist extensor, little finger side", 5, 193.0, 62.0, 0.02, &[(w, -4.0, 0.0), (d, -27.8, 0.0)], &[], [0.0; 2]);
     put("pronators", 5, 842.0, 45.0, 0.0, &[(t, 10.0, 0.0)], &[], [0.0; 2]);
-    put("supinator and biceps", 5, 850.0, 60.0, 0.0, &[(t, -10.0, 0.0)], &[], [0.0; 2]);
+    // Both biceps heads now wind their own distal tendon around the radius.
+    // The remaining monoarticular supinator capacity is an estimate.
+    put("supinator", 5, 250.0, 60.0, 0.0, &[(t, -10.0, 0.0)], &[], [0.0; 2]);
     v }
 
 /// Skin frame tree. The internal right elbow and radius share an origin,

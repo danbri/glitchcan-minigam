@@ -107,9 +107,10 @@ function section(model, from, to, radius) {
   return seg
 }
 
-// Both hands have dedicated tendons for rotation of the radius, wrist
-// and fingers. Use the non-rotating elbow frame on both sides for the
-// proximal biceps routes. The hand supinator group owns the twist.
+// Use the elbow frame for the approach to the radial tuberosity. The
+// distal tendon winds onto the radius during pronation. A reduced wrap
+// model gives both heads a common effective radius, largest at 90 degrees.
+// The 6 mm maximum and 55% extension factor are estimates.
 export function articulatedPaths(model) {
   return musclePaths(model, skeleton, true)
 }
@@ -138,6 +139,11 @@ export function musclePaths(model, doc = skeleton, articulated = false) {
           seg.ulna = true
           seg.count = 1
         }
+      }
+      if (articulated && points.at(-1).id === 'radial') {
+        const seg = segments.at(-1)
+        if (seg.count !== 1 || seg.wrap || seg.guide) throw Error('Unexpected distal biceps route')
+        seg.radial = { axis: side > 0 ? 7 : 49, radius: .006 }
       }
       let slack = 0
       for (const seg of segments) slack += segmentLength(seg, null, null)

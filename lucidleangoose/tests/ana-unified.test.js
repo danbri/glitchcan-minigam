@@ -14,7 +14,7 @@ test('a weighted articulated actor has one mass budget and all joint axes have l
   assert.equal(w.ana_tick(1),0)
   const hand = grasp(w,512,w.ana_rest)
   const p = w.gpu_begin()
-  const a = new Float32Array(w.memory.buffer,p,w.gpu_frame_words())
+  const a = new Float32Array(w.memory.buffer,p,w.gpu_frame_words()).slice()
   const axes = new Set()
   for (let i=0;i<140;i++) {
     const j = 992+5*i
@@ -54,6 +54,15 @@ test('a weighted articulated actor has one mass budget and all joint axes have l
   assert.equal(new Set(info.joints.map(j=>j.id)).size,72)
   assert.equal(info.joints.find(j=>j.id==='hinge31').name,'Neck side bend right')
   assert.equal(info.muscles.length,140)
+  const biceps=info.muscles.filter(m=>m.name.includes('Biceps brachii'))
+  assert.equal(biceps.length,4)
+  for(const muscle of biceps){
+    const i=Number(muscle.id.slice(4)), right=muscle.name.startsWith('Right')
+    assert.match(muscle.joint,/forearm supination/)
+    assert.ok(moment(i,right?6:16)>0)
+    assert.ok(moment(i,right?7:49)<-.003)
+    assert.equal(moment(i,right?49:7),0)
+  }
   assert.ok(info.muscles[0].force>0 && info.muscles[139].force>0)
   assert.equal(info.massMotion.length,50)
   assert.equal(new Set(info.bones.flatMap(b=>b.links)).size,50)

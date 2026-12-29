@@ -321,7 +321,12 @@ impl Sim {
                 if direct.is_none() && (j < HAND || (super::hand::HANDS[1].turn..=super::hand::HANDS[1].side).contains(&j)) {
                     req[j] = self.ask_pair(j, u);
                 }
-                t = 0.0; k = 0.0; } // the tendons do this work
+                // Preserve routed biceps tension across the radioulnar
+                // joint. The legacy pair request is never a physical torque.
+                #[cfg(not(feature = "paths"))]
+                { t = 0.; }
+                k = 0.;
+            }
             k += p.damp * 0.25; t -= p.damp * 0.25 * qd; 
             if edge.abs() > 0.6 { t -= back * (edge.signum() * (edge.abs() - 0.6) + 0.02 * qd); k += 0.02 * back; }
             // Ligaments: a soft zone before the limit, then a stiff stop.

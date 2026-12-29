@@ -230,10 +230,20 @@ fn section(v:u32,a:u32)->Span{
    return Span(l,lever(a,first,-m(v+8)*arc/l),1);
  }
  var r=parts[tag&31u].r;
- if(tag>=4096){r=turn(r,1,-angle(7));}
+ if(tag>=4096){r=parts[u32(m(hinge(first)+2))].r;}
  let point=r*end;
  let line=parts[u32(m(v+3))].r*start-point;
  let l=length(line);let moment=cross(point,line/max(l,1e-9));
+ if(m(v+11)==-2.){
+   // Distal biceps. Wind about the radius, with the elbow derivative
+   // of that same excursion included in the flexion leverage.
+   let j=u32(m(v+9));let radius=m(v+10);let sc=rotation(angle(first));
+   let arm=radius*(.55+.45*sc.x);
+   let flex=dot(moment,axes[first].w)-radius*.45*sc.y*angle(j);
+   rate=lever(a,first,flex);
+   rate+=lever(a+2,j,-arm);
+   return Span(l+arm*angle(j),rate,2);
+ }
  for(var k=0u;k<n;k++){
    rate+=lever(a+2*k,first+k,dot(moment,axes[first+k].w));
  }
