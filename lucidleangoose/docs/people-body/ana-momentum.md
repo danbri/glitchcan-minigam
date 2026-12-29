@@ -4,6 +4,48 @@ Training is stopped at the owner's request. GitHub run 52479295560 was cancelled
 
 [Moving shoulders](#moving-shoulders) · [Two wrist centres](#two-wrist-centres) · [Opening the thumb](#opening-the-thumb) · [Anatomical fidelity](#anatomical-fidelity) · [Acceleration and measured gait](#acceleration-and-measured-gait) · [Foot pressure and recovery steps](#foot-pressure-and-recovery-steps) · [Earlier bilateral hand views](#paired-views-from-22aebf301) · [Weight transfer results](#weight-transfer-trial) · [Earlier neck and gait baseline](#three-axis-neck-trial-ffee803b)
 
+## Thigh inertia experiment
+
+[Open the test in Holosuite](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?inertia=1). The comparison uses the same GPU controller and muscle paths. Two extra passive coordinates participate in the articulated solve, one along each femur's local X axis. They receive no motor commands. The 82 skeletal axes keep their indices. A change of the inertia setting starts a fresh trial.
+
+### From SDF volume to reduced coordinates
+
+Run `node scripts/layers/thigh-modes.mjs --write` after changing the installed tissue volume or shear parameters. The script uses the same tetrahedra and passive shear stiffness as the surface solver. It assigns each node to the largest bone weight, fixes the boundaries of each selected region and solves K u = M 1 for transverse unit acceleration by preconditioned conjugate gradients.
+
+The effective mass is (1ᵀMu)² / (uᵀMu). Divide by the total assigned mass including attached nodes, then apply this fraction to the existing link mass. The spring rate per unit mobile mass is (uᵀKu) / (uᵀMu). The damper uses the surface model's mass and stiffness coefficients. The generated file contains the two reduced coefficients and participating fraction per side. Only the dimensionless body scaling changes with the individual on the GPU. A body-shape edit does not refit the modes.
+
+| Side | Free nodes | Participating fraction | Frequency at reference scale |
+|---|---:|---:|---:|
+| Right | 585 | 0.66148 | 5.15 Hz |
+| Left | 590 | 0.66195 | 5.21 Hz |
+
+These are effective parameters for one translational mode. The model centres that mode at the fitted link mass centre, retains the link's intrinsic spin inertia and ignores spatial asymmetry within each cross-section. Static compliance estimates neither a measured tissue fraction nor a true first eigenvector. Each side uses passive shear even during recruitment. The higher-resolution visual volume and surface still deform separately. The readout is the mechanical displacement, which can differ from individual points on the visible skin.
+
+### Mechanical accounting
+
+For original mass M, moving fraction f and local offset q, the combined centre moves by f q. Inertia about the combined centre increases by M f (1−f) q² on the two perpendicular axes. The spatial bias includes the Coriolis terms and the change of inertia with q. Each leaf's cross terms enter the same tree factorization as its femur. The passive spring and damper are implicit, so contact impulses on a leg can excite the mass and the mass can react against the skeleton. No force from the renderer enters the solve.
+
+The ordinary mass ledger still totals 60 links, including the thigh mass once. Each thigh's translational energy includes the relative kinetic term ½ M f (1−f) q̇². The spring energy and instantaneous dissipated power are available separately in `ana.state.thighMotion`. The kinetic total excludes stored spring energy. `await ana.state.readThighMass()` reads the last committed core and moving mass centres, their velocities in world and rotating pelvis frames, and world translational energy. These four rows subdivide the two ledger entries. Adding them again would count the mass twice. The split rows omit intrinsic spin energy.
+
+### Verification
+
+`node scripts/ana-motor-webgpu.mjs --elastic` starts a spinning actor in flight, its loaded counterpart and a rigid control. It reverses dispatch order between batches. A separate sum uses the reference transforms and the two offsets and speeds to rebuild mass, COM, momentum, inertia and kinetic energy. This checks accounting for the motion seen, not the underlying anatomical fit.
+
+
+Over 96 ticks on Chromium SwiftShader, peak absolute angular momentum drift was 0.000022 kg·m²/s per component and linear residual after gravity was 0.000321 N·s. The 74 kg and 77 kg actors had initial vertical angular momenta of 8.051 and 12.213 kg·m²/s. The loaded actor carried 3 kg on the right foot. Maximum excursions were 3.98 mm right and 3.71 mm left. The unloaded hip angle differed from the rigid control by up to 0.00244 rad.
+
+Five paired trials over 720 ticks tested other intents. These are individual deterministic examples sampled every eight ticks. Travel is signed forward displacement of the pelvis from its initial −27.55 mm position. The run request uses a walking lead-in for at least 700 ticks and requires two loaded landings. This trial does not establish running.
+
+| Intent | Peak excursion mm | Forward travel mm, rigid | Forward travel mm, compliant | First observed fall, both |
+|---|---:|---:|---:|---|
+| Balance | 1.41 | 41.7 | 41.8 | None |
+| Dance | 4.51 | 15.3 | 15.5 | None |
+| Walk | 12.58 | 129.5 | 3.7 | None |
+| Run request | 12.58 | 129.5 | 3.7 | None |
+| Balance with a −50 N·s shove at tick 120 | 55.42 | −1242.4 | −1237.5 | Tick 344 |
+
+**Keep this experiment opt-in.** The loss of forward travel is substantial. The impact excursion is large for a linear mode. Before enabling it by default, check the actual support transfer, derive strain limits and recruitment-dependent stiffness, and compare the reduced response with the full tissue solve across speeds. The full tetrahedral model still contributes no direct reaction impulse.
+
 ## Neck impacts
 
 The [cervical fit](ana-fields.md) supplies the physical head pivot and the paired sternocleidomastoid and splenius capitis routes. The former estimated mastoid and occipital attachments lay below the skull field. Fitting a straight line from sternum to mastoid also gave poor leverage. The anterior routes now pass through a chest-fixed point inside the neck and then pull on the skull. All four actuators enter the same tension and work calculation as the other muscle paths. The controller weights are unchanged.
@@ -476,11 +518,11 @@ The flat walk gained 109 ticks of balance and two steps while losing 0.096 m of 
 
 `rummage/src/d3/mass_motion.rs` returns a row per simulated link, including the small joint carriers. The left forearm and hand now reserve their mirrored mass before fitting the other segments. All twelve bodies retain their prescribed total mass. The optional foot load is a 24 × 10 × 10 cm box centred at the foot mass centre, aligned with its principal axes. Its mass and inertia enter the actual mass matrix. The boot has no separate mesh or collision surface. Changing it during a spin would require modelling an incoming load, so this control starts a new trial.
 
-`ana.state.massMotion` and the anatomy data expose 50 SI rows. Position, linear and angular velocities are available in world axes and relative to the translating, rotating pelvis origin. For a point at offset r from the pelvis, relative linear velocity is Rᵀ(v − v₀ − ω₀ × r). Link inertia is in its principal frame. Energy includes translation and local spin. The displayed bones group short joint carriers by link number. Sum the ledger only once.
+`ana.state.massMotion` and the anatomy data expose 60 SI rows. Position, linear and angular velocities are available in world axes and relative to the translating, rotating pelvis origin. For a point at offset r from the pelvis, relative linear velocity is Rᵀ(v − v₀ − ω₀ × r). Link inertia is in its principal frame. Energy includes translation and local spin. The displayed bones group short joint carriers by link number. Sum the ledger only once.
 
-`ana.state.momentum` exposes total mass, world COM, linear momentum, angular momentum about the COM, vertical inertia, kinetic energy and the latest external contact angular impulse about the sampled COM. It excludes internal contacts. A separate shove must be accounted for separately. The controller frame retains the three components of angular momentum about the COM at words 88–90 in simulation units. The shader writes a separate 50-row SI ledger on the device each tick. The UI reads the GPU ledger after integration. The parity test additionally samples the pre-integration ledger. Angular momentum includes both the spin of each segment and the motion of its centre about the whole-body COM. Vertical momentum divided by inertia here means Lᵧ / Iᵧ, an equivalent spin rate, which can differ from pelvis yaw rate during articulation.
+`ana.state.momentum` exposes total mass, world COM, linear momentum, angular momentum about the COM, vertical inertia, kinetic energy and the latest external contact angular impulse about the sampled COM. It excludes internal contacts. A separate shove must be accounted for separately. The controller frame retains the three components of angular momentum about the COM at words 88–90 in simulation units. The shader writes a separate 60-row SI ledger on the device each tick. The UI reads the GPU ledger after integration. The parity test additionally samples the pre-integration ledger. Angular momentum includes both the spin of each segment and the motion of its centre about the whole-body COM. Vertical momentum divided by inertia here means Lᵧ / Iᵧ, an equivalent spin rate, which can differ from pelvis yaw rate during articulation.
 
-The secondary tissue solver exposes `await ana.layers.soft.gpu.readMotion()` for the free volume nodes. Four vec4 lanes contain world position with solver mass in w, pelvis-frame position and the two velocities. Positions are differenced in each frame. The rigid mass budget already includes tissue. The secondary solver does not yet return tissue reaction impulses to the skeleton. Its motion cannot be added again to the rigid momentum totals. A future two-way coupling needs an explicit mass partition and equal and opposite exchange impulses.
+The secondary tissue solver exposes `await ana.layers.soft.gpu.readMotion()` for the free volume nodes. Four vec4 lanes contain world position with solver mass in w, pelvis-frame position and the two velocities. Positions are differenced in each frame. The rigid mass budget already includes tissue. The secondary solver does not yet return tissue reaction impulses to the skeleton. Its motion cannot be added again to the rigid momentum totals. The [thigh inertia experiment](#thigh-inertia-experiment) provides a separate reduced coupling inside the mechanical solve.
 
 ## Rust reference skater checks
 

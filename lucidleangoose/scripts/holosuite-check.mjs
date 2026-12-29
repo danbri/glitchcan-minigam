@@ -1,4 +1,4 @@
-// node scripts/holosuite-check.mjs <production build folder> <captures> [--skin|--tissue|--parts|--dressed]
+// node scripts/holosuite-check.mjs <production build folder> <captures> [--skin|--tissue|--parts|--dressed|--inertia]
 import { chromium } from 'playwright'
 import { existsSync, mkdirSync } from 'node:fs'
 import { resolve,sep } from 'node:path'
@@ -11,11 +11,12 @@ const browser=await chromium.launch({
   args:['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-vulkan=swiftshader','--enable-features=Vulkan'],
 })
 try{
+  const inertia=process.argv.includes('--inertia')
   const parts=process.argv.includes('--parts')
   // Keep the phone layout and all simulation steps when testing the
   // compute dispatches with a smaller framebuffer on a software adapter.
   const low=process.argv.includes('--small-buffer') && process.argv.includes('--tissue')
-  const page=await browser.newPage(low ? {viewport:{width:390,height:710},hasTouch:true,deviceScaleFactor:.25} : parts ? {viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'} : {viewport:{width:1440,height:946}})
+  const page=await browser.newPage(inertia ? {viewport:{width:390,height:844},hasTouch:true,deviceScaleFactor:.5} : low ? {viewport:{width:390,height:710},hasTouch:true,deviceScaleFactor:.25} : parts ? {viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'} : {viewport:{width:1440,height:946}})
   page.setDefaultTimeout(540000)
   const errors=[]
   await page.route('**/*',r=>{
@@ -79,7 +80,7 @@ try{
       }
     })
   }
-  await page.goto('https://suite.test/holosuite.html'+(parts?'?explode=1':skin?'?layer=skin':tissue?'?layer=muscles':''),{waitUntil:'domcontentloaded'})
+  await page.goto('https://suite.test/holosuite.html'+(inertia?'?inertia=1':parts?'?explode=1':skin?'?layer=skin':tissue?'?layer=muscles':''),{waitUntil:'domcontentloaded'})
   const shot=async n=>{await page.screenshot({path:out+'/'+n+'.png'});console.log(n)}
   const click=async (id,v)=>page.click('[data-action="'+id+'"]'+(v?'[data-val="'+v+'"]':''))
   const tick=()=>page.locator('#tick').textContent().then(parseFloat)
@@ -97,11 +98,45 @@ try{
   }
   await page.waitForFunction(()=>document.querySelector('#loading').hidden || document.querySelector('#live').textContent==='Offline')
   assert.deepEqual(errors,[])
-  if(parts)await checkParts()
+  if(inertia)await checkInertia()
+  else if(parts)await checkParts()
   else if(dressed)await checkDressed()
   else if(tissue)await checkTissue()
   else if(skin)await checkSkin()
   else await checkStudio()
+
+  async function checkInertia(){
+    const toggle=page.locator('label:has([data-key=elastic])')
+    assert.ok(await toggle.locator('input').isChecked())
+    await checkStage()
+    await toggle.scrollIntoViewIfNeeded()
+    const initial=await page.locator('#mass').textContent()
+    await step()
+    await step()
+    const read=()=>page.locator('.thighs output').allTextContents()
+    const values=await read()
+    assert.equal(values.length,2)
+    assert.ok(values.every(x=>Number.isFinite(parseFloat(x))))
+    assert.equal(await page.locator('#mass').textContent(),initial)
+    console.log('Shear',values,initial)
+    await shot('inertia')
+    await toggle.tap()
+    await page.waitForSelector('.thighs',{state:'detached'})
+    await page.waitForFunction(()=>parseInt(document.querySelector('#tick').textContent)===0)
+    assert.ok(!new URL(page.url()).searchParams.has('inertia'))
+    await step()
+    await toggle.tap()
+    await page.waitForSelector('.thighs',{state:'attached'})
+    await page.waitForFunction(()=>parseInt(document.querySelector('#tick').textContent)===0)
+    assert.deepEqual(await read(),['0.0 mm','0.0 mm'])
+    await step()
+    await step()
+    assert.deepEqual(await read(),values)
+    assert.equal(await page.locator('#mass').textContent(),initial)
+    assert.deepEqual(errors,[])
+    await checkStage()
+    console.log('Inertia restart passed')
+  }
 
   async function checkStage(){
     const overlaps=await page.evaluate(()=>{

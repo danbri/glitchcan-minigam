@@ -10,10 +10,12 @@ const narrow=matchMedia('(max-width:730px)')
 const layer=initialLayer(location.search)
 const query=new URLSearchParams(location.search)
 const preview=query.get('explode')
+const inertia=query.get('inertia')==='1'
+const study=inertia && !preview && layer==='Dressed'
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let travel=0, prior=null
 const state={
-  room, tab:!preview && layer==='Dressed'?'Motion':'Anatomy', group:'Study', move:'balance', impulse:24, direction:'front', hand:'0',
+  room, elastic:inertia, tab:study?'Body':!preview && layer==='Dressed'?'Motion':'Anatomy', group:'Study', move:'balance', impulse:24, direction:'front', hand:'0',
   recovery:true, strength:100, boot:'0', limp:false, wear:'studio',
   floor:'0', wind:0, bearing:0, water:0, grid:true, hilly:false, fixed:'0', mass:6,
   layer, levels:{}, explode:false, mood:'', moods:{}, spread:0, assembly:Object.hasOwn(assemblies,preview)?preview:'Assembly',
@@ -28,7 +30,7 @@ const button=name=>$('[data-action="'+name+'"]')
 const mark=(id,on)=>button(id).setAttribute('aria-pressed',String(on))
 $('#ui').innerHTML=shell()
 const measurements=$('#metrics')
-suite.classList.toggle('closed',narrow.matches)
+suite.classList.toggle('closed',narrow.matches && !study)
 function preset() {
   state.custom=false
   state.levels=presetLevels(state.layer)
@@ -96,6 +98,8 @@ function home(part='body') {
 }
 function updateURL() {
   const url=new URL(location.href)
+  if(state.elastic)url.searchParams.set('inertia','1')
+  else url.searchParams.delete('inertia')
   url.searchParams.set('layer',state.layer.toLowerCase())
   if(state.explode)url.searchParams.set('explode',state.assembly)
   else url.searchParams.delete('explode')
@@ -185,7 +189,8 @@ async function click(action,v) {
       await studio.ana.dress(v==='linen'?{shirt:'linen',trousers:'jeans',shoes:'boots'}:{shirt:'navy',trousers:'brown',shoes:'black'})
       break
     case 'defaults':
-      Object.assign(state,{boot:'0',strength:100,recovery:true,limp:false,wear:'studio'})
+      Object.assign(state,{elastic:false,boot:'0',strength:100,recovery:true,limp:false,wear:'studio'})
+      studio.setting('elastic',false);updateURL()
       studio.setting('strength',1);studio.setting('limp',false);studio.setting('recovery',true);studio.setting('boot','0')
       resetData();await click('wear','studio');break
     case 'layer':case 'restore':
@@ -262,6 +267,12 @@ function update(el) {
     state.custom=true;changed=true
   } else {
     state[k]=v
+    if(k==='elastic')queue(()=>{
+      studio.setting('elastic',v)
+      resetData()
+      updateURL()
+      refresh()
+    })
     if(k==='grid') { room.grid=+v;mark('grid',v) }
     if(k==='water')room.water=v/100
     if(k==='wind')room.wind=v
@@ -327,6 +338,12 @@ function metrics() {
   const pad=x=>String(Math.floor(x)).padStart(2,'0')
   $('#time').textContent=pad(seconds/60)+':'+pad(seconds%60)+'.'+pad(seconds*100%100)
   $('#tick').textContent=t+' ticks'
+  if(state.tab==='Body' && state.elastic){
+    for(const [i,row] of (actor.thighMotion??[]).entries()){
+      const cell=$('#thigh-'+i)
+      if(cell)cell.textContent=(row.offset*1000).toFixed(1)+' mm'
+    }
+  }
   const m=actor.momentum
   $('#mass').textContent=m.mass.toFixed(1)+' kg'
   $('#velocity').textContent=(Math.hypot(...m.linear)/m.mass).toFixed(2)+' m/s'
@@ -415,6 +432,7 @@ async function frame(now) {
 preset();refresh();playback(false)
 openStudio(canvas,room,title,fail).then(async result=>{
   studio=result
+  if(state.elastic)studio.setting('elastic',true)
   if(preview)await inspect()
   else if(state.layer!=='Dressed') {
     title('Preparing '+state.layer)

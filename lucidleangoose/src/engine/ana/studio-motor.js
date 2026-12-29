@@ -38,7 +38,7 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
   let kind = choices.some(([v]) => v === drill) ? drill : 'balance'
   const mode = () => name === 'push' ? kind : name === 'face' ? 'balance' : name
   let state, hand, terrain, info, elapsed, owed, fault, off = false, busy = false, closed = false, revision = 0
-  let intent = 0, shove = null, completed = 0, size = 15, recover = true, pose = 0, mood = 'Relaxed', audit = false
+  let elastic = false, intent = 0, shove = null, completed = 0, size = 15, recover = true, pose = 0, mood = 'Relaxed', audit = false
   // Skip the 4,601-float render snapshot on intermediate physics ticks.
   // A displayed frame gets one immutable sample, shared by every layer.
   const sample = () => state ??= hand.read(w.ana_tick(0))
@@ -84,7 +84,7 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
         // A single submission advances several complete physics ticks.
         // Keep externally scheduled impulses on their exact boundaries.
         const ticks = Math.min(8, Math.floor(owed), impact && elapsed<144 ? 144-elapsed : 8)
-        const [result] = await batch.step([{ runtime:w, mode:mode(), hand:pose, recover }], ticks)
+        const [result] = await batch.step([{ runtime:w, mode:mode(), hand:pose, recover, elastic }], ticks)
         if (start !== revision || closed) break
         if (current === intent) { info = result; elapsed += ticks }
         owed = Math.max(0, owed - ticks)
@@ -138,6 +138,8 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
       const ptr = w.gpu_body_joints()
       return ptr ? new Float32Array(w.memory.buffer, ptr, 32*3).slice() : null
     },
+    readThighMass() { return batch.readThighMass(w) },
+    get thighMotion() { return info.thighs },
     get massMotion() { return massMotion(w) },
     get momentum() { return momentum(w) },
     get contacts() { const frame = sample(); return Array.from({length:frame[2]}, (_,i) => Array.from(frame.subarray(270+4*i,274+4*i))) },
@@ -173,6 +175,8 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
       return [
         ...(main ? [{ ...main, main:true }] : []),
         { id:'audit', label:'Show mass, vertical inertia and angular momentum', get:() => audit, set:v => { audit = v } },
+        { id:'elastic', label:'Thigh inertia (restarts trial)', get:() => elastic,
+          set:v => { if(elastic!==!!v){ elastic=!!v; restart() } } },
         { id:'boot', label:'Right boot load · kg (restarts trial)', choices:[0,1,2,3].map(i => [String(i),i+' kg']),
           get:() => String(boot), set:v => { boot = Number(v); restart() } },
         { id:'size', label:'Push · N·s', range:[4,70,1], get:() => size, set:v => { size = v } },

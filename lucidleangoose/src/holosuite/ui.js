@@ -108,7 +108,11 @@ export function panel(s) {
       choices('direction',{front:'Front',back:'Back',left:'Left',right:'Right'},s.direction)+btn('push','Zap','Apply push (P)','Apply push','primary')+
       toggle('recovery','Try to get up',s.recovery)
   }
-  if(s.tab==='Body') body=section('Model')+`<div class="spec"><b>${linkCount}</b> links <b>${jointCount}</b> axes <b>${muscleCount}</b> paths</div>`+
+  if(s.tab==='Body') body=toggle('elastic','Thigh inertia · experimental',s.elastic)+
+    (s.elastic?'<div class="thighs"><span>Right <output id="thigh-0">0.0 mm</output></span><span>Left <output id="thigh-1">0.0 mm</output></span></div>'+
+      hint('Movement relative to each femur. Positive values point forward. Try a push or a dance.'):'')+
+    hint('Changing this setting restarts the trial. Tissue can move and pull back on each femur.')+'<hr>'+
+    section('Model')+`<div class="spec"><b>${linkCount}</b> links <b>${jointCount}</b> axes <b>${muscleCount}</b> paths</div>`+
     range('strength','Strength',s.strength,30,130,5,'%')+toggle('limp','Relax all muscles',s.limp)+toggle('recovery','Try to get up',s.recovery)+
     section('Right boot load')+choices('boot',{0:'0 kg',1:'1 kg',2:'2 kg',3:'3 kg'},s.boot)+hint('Changing the boot mass restarts the trial.')+
     '<hr>'+section('Wardrobe')+choices('wear',{studio:'Studio',linen:'Field'},s.wear)+btn('defaults','RotateCcw','Reset body','Reset body','wide')

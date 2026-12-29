@@ -25,6 +25,12 @@ Use **All parts** or isolate [Skeleton](https://danbri.github.io/glitchcan-minig
 
 Optional shortcuts are R for restart, Space for play or pause, period for step, F for frame, O for orbit, S for Skin, G for markings and P for push. Shift-drag pans and the wheel zooms.
 
+## Compare thigh inertia
+
+[Open the Body controls](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?inertia=1). Press Play or step forward. **Body → Thigh inertia** shows signed motion in millimetres relative to each femur. Try **Motion → Dance** or **Apply push**, then return to Body for the two readings. Toggle inertia to restart the same trial with the mass fixed to the femur. Use the same boot weight and repeat the push at the same tick.
+
+This optional [mechanical experiment](ana-momentum.md#thigh-inertia-experiment) changes the joint solve. Skin motion still uses its own higher-resolution elastic solver. Neither the camera nor the visible layer drives the reaction.
+
 ## What is simulated
 
 Holosuite opens one instance of the existing Ana world with a new site. The room has no pose driver or private body geometry. Motion choices change the shared studio motor's intent. A push or wind load enters through the external impulse input. Clinical accuracy and successful completion of a drill are not guaranteed. The trace samples mean activation of 72 body paths. Speed is the magnitude of total linear momentum divided by mass.

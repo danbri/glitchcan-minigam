@@ -2,7 +2,7 @@ import { reliefBase, reliefCount } from './hand-gpu.js'
 // WebGPU reconstructs the articulated anatomy, then runs feedback and
 // recruitment. Muscle forces, contacts and all integration run in WGSL.
 import { mechanicsWGSL } from './mechanics-gpu.js'
-import { linkCount, muscleCount, jointCount, fibres, hill, terrain, modelWords, seedWords, poseWords, frameWords, ledgerWords } from './anatomy-gpu.js'
+import { linkCount, muscleCount, jointCount, fibres, hill, terrain, modelWords, seedWords, poseWords, modeBase, splitBase, splitWords, frameWords, ledgerWords } from './anatomy-gpu.js'
 import walk from './walk.json' with { type: 'json' }
 import trail from './trail.json' with { type: 'json' }
 import sports from './sports.json' with { type: 'json' }
@@ -653,6 +653,27 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
       const start = state.slot*(poseWords+memory) + terrain - muscleCount
       cmd.copyBufferToBuffer(snapshot, 4*start, buffer, 0, 4*muscleCount)
     },
+    // Separate mass centres for the two thigh rows. No additional
+    // readback on the animation path, including when inertia is enabled.
+    async readThighMass(w) {
+      const state=states.get(w)
+      if(!state || state.fresh || !w.motor_read(0,0)) throw Error('No committed physical pose')
+      const cmd=device.createCommandEncoder()
+      const data=device.createBuffer({size:4*splitWords,usage:U.COPY_DST|U.MAP_READ})
+      try{
+        const offset=state.slot*(poseWords+memory)+splitBase
+        cmd.copyBufferToBuffer(snapshot,4*offset,data,0,4*splitWords)
+        device.queue.submit([cmd.finish()])
+        await data.mapAsync(GPUMapMode.READ)
+        const raw=new Float32Array(data.getMappedRange())
+        return Array.from({length:4},(_,i)=>{
+          const o=16*i,vec=k=>Array.from(raw.subarray(o+k,o+k+3))
+          return {link:i<2?10:13,part:i%2?'mobile':'core',mass:raw[o+3],
+            world:vec(0),worldVelocity:vec(4),linearEnergy:raw[o+7],
+            body:vec(8),bodyVelocity:vec(12)}
+        })
+      }finally{data.destroy()}
+    },
     copyHands(w, cmd, buffer) {
       const state = states.get(w)
       if (!state || state.fresh || !w.motor_read(0,0)) {
@@ -704,11 +725,13 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
             device.queue.writeBuffer(poses,at,w.memory.buffer,ptr,seedWords*4)
             // A new body can reuse any dispatch row. No warm-start impulse,
             // hand filter or foot history belongs to its previous occupant.
-            cmd.clearBuffer(poses,at+4*seedWords,4*(poseWords-seedWords))
+            cmd.clearBuffer(poses,at+4*seedWords,4*(modeBase+4-seedWords))
+            device.queue.writeBuffer(poses,at+4*(modeBase+4),new Float32Array([+!!a.elastic]))
+            cmd.clearBuffer(poses,at+4*(modeBase+5),4*(poseWords-modeBase-5))
           }else{
             // Leave the event fields alone. Only GPU state can supply
             // positions, velocities, activation and prior contact impulses.
-            for(const [lo,hi] of [[0,11],[12,16],[23,26],[30,terrain],[seedWords,poseWords]])
+            for(const [lo,hi] of [[0,11],[12,16],[23,26],[30,terrain],[seedWords,splitBase]])
               cmd.copyBufferToBuffer(snapshot,from+4*lo,poses,at+4*lo,4*(hi-lo))
             cmd.copyBufferToBuffer(snapshot,from+4*poseWords,history,8*memory*i,4*memory)
           }
@@ -818,8 +841,13 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
           states.get(w).fresh=false
           const at=i*stride
           const gait=n*stride+i*packed+1987
+          const thigh=side=>{
+            const j=n*stride+i*packed+1954+6*side
+            return {kg:result[j],offset:result[j+1],speed:result[j+2],relativeKinetic:result[j+3],
+              potential:result[j+4],dissipation:result[j+5]}
+          }
           return {
-            phase:result[at+count]&3, runRequested:result[at+count]>=4,
+            thighs:[thigh(0),thigh(1)],phase:result[at+count]&3, runRequested:result[at+count]>=4,
             steps:result[at+count+1], recovery:result[at+count+2],
             aerialSteps:result[gait], bestAerialSteps:result[gait+1],
             forwardLandings:result[gait+2], stepSpeed:result[gait+3],

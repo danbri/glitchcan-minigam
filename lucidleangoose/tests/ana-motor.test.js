@@ -102,7 +102,7 @@ test('additional feedback uses prior visual input and cannot act through a mask'
   assert.notDeepEqual(releasing.links, original.links)
 })
 
-test('the trained preview reproduces the first two measured reaches through the actor', async () => {
+test('historical CPU replay reproduces its first two reaches on the current body', async () => {
   const active = await start(await controller(), 'push', 'trained')
   const hidden = await start(await controller(), 'push', 'trained')
   setting(hidden, 'react').set('2')
@@ -122,5 +122,7 @@ test('the trained preview reproduces the first two measured reaches through the 
     }
     times.push(move)
   }
-  assert.deepEqual(times, [49, 54])
+  // Measured with the 60-link controller.wasm from 25424c667, including
+  // the revised neck and digit stops. This is not a GPU response benchmark.
+  assert.deepEqual(times, [42, 50])
 })

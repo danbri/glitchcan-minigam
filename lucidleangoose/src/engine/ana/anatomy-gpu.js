@@ -1,3 +1,4 @@
+import thighModes from './thigh-modes.json' with { type: 'json' }
 import { reliefBase, reliefCount } from './hand-gpu.js'
 // Physical topology and body parameters come from d3/gpu_anatomy.rs.
 // One workgroup per body. Link positions are relative to the pelvis
@@ -6,7 +7,10 @@ import { reliefBase, reliefCount } from './hand-gpu.js'
 export const linkCount = 60, jointCount = 82, fibres = 128 + 12*jointCount
 export const muscleCount = 150
 export const hill = fibres + 5*muscleCount + 2*576, terrain = 32 + 2*jointCount + muscleCount
-export const modelWords = 16384 + 24*linkCount, seedWords = terrain + 100, poseWords = reliefBase + 144, frameWords = hill + 192, ledgerWords = linkCount*24
+export const splitBase=reliefBase+144, splitWords=4*16
+export const modelWords = 16384 + 24*linkCount, seedWords = terrain + 100, poseWords = splitBase + splitWords, frameWords = hill + 192, ledgerWords = linkCount*24
+export const modeBase = reliefBase + reliefCount + 18 + 6
+if(modeBase+5>splitBase-16) throw Error('Tissue history overlaps gait')
 const orderBase = 106, linkBase = 16384, hingeBase = 168, routeBase = hingeBase + 12*jointCount
 export const tendonBase = routeBase + 32*72
 if (orderBase + linkCount > hingeBase || terrain + 64 + 18*linkCount > 1504 || seedWords + 1024 > reliefBase || tendonBase + 48*(muscleCount-72) > 7808 || 1504+3*muscleCount > 1969) throw Error('Overlapping anatomy fields')
@@ -14,11 +18,19 @@ export const anatomyWGSL = /* wgsl */ `
 // Persistent plantar centres after the two 9-word palm histories.
 // No extra CPU download. A tick-zero actor has no prior contact.
 const soleBase=${reliefBase+reliefCount+18}u;
-const gaitBase=${poseWords-16}u;
+const gaitBase=${splitBase-16}u;
+const splitBase=${splitBase}u;
 const seedWords=${seedWords}u;
 const nb=${linkCount}u;
 const nj=${jointCount}u;
-const nd=nj+6u;
+// Two passive prismatic leaves follow the 82 anatomical joint axes.
+// Their state is private to the actor. They have no controller input.
+const skeletal=nj+6u;
+const nd=skeletal+2u;
+const modeBase=${modeBase}u;
+const modes=array<vec3f,2>(${thighModes.map(x=>'vec3f('+[x.fraction,x.omega2,x.damping]+')')});
+fn thigh(side:u32)->u32{return 10u+3u*side;}
+fn movingMass()->bool{return p(modeBase+4)>0.;}
 const driveBase=${fibres}u;
 const muscleCount=${muscleCount}u;
 const actBase=${terrain-muscleCount}u;
@@ -106,12 +118,48 @@ fn place(i:u32){
  }
  parts[i]=b;reaction[i]=acc;
 }
+// Condense transverse motion to one coordinate through the link centre.
+// The nominal link retains all intrinsic inertia. Redistributing its mass
+// by q along local X adds only the parallel-axis term about Y and Z.
+struct Shear { axis:vec3f, point:vec3f, mass:f32, force:f32, resistance:f32 }
+var<workgroup> shear:array<Shear,2>;
+fn shearRow(j:u32){
+ let mode=shear[j-skeletal];
+ let f=Axis(cross(mode.point,mode.axis)*mode.mass,mode.mass*mode.axis);
+ work[id].axis[j]=Axis(vec3f(0.),mode.axis);
+ work[id].matrix[nd*j+j]=select(1.,mode.mass+dt*mode.resistance,movingMass());
+ for(var k=parentOf(j);k<nd;k=parentOf(k)){
+   work[id].matrix[nd*j+k]=pairing(axisOf(k),f);
+ }
+ work[id].rhs[j]=mode.force;
+}
 // A link's velocity is evaluated at its mass centre, including the
 // offset from the joint. Subtract the moving base before rotating axes.
 fn weigh(i:u32,solve:bool){
  let a=link(i);let b=parts[i];let root=parts[0];
- let r=b.pos+b.r*mv(a+4);
- let v=b.v+cross(b.w,r);let mass=m(a+7);let inertia=mv(a+8);
+ var r=b.pos+b.r*mv(a+4);
+ let mass=m(a+7);var inertia=mv(a+8);
+ var slip=vec3f(0.);var relativeEnergy=0.;var inertiaRate=0.;
+ if(movingMass() && (i==10 || i==13)){
+   let side=(i-10)/3;let at=modeBase+2*side;
+   let q=p(at);let u=p(at+1);let e=b.r[0];
+   let mode=modes[side];let f=mode.x;let mu=mass*f;
+   let reduced=mu*(1.-f);
+   let point=r+q*e;
+   if(solve){
+     let a0=reaction[i];
+     let accel=a0.v+cross(a0.w,point)+cross(b.w,b.v+cross(b.w,point));
+     // The axial projection of Coriolis is zero. Backward Euler adds
+     // the positive damping and stiffness term to the diagonal.
+     let k=mu*mode.y;let c=mu*mode.z+dt*k;
+     shear[side]=Shear(e,point,mu,-mu*dot(e,accel)-k*q-c*u,c);
+   }
+   r+=f*q*e;slip=f*u*e;
+   inertia+=vec3f(0.,1.,1.)*(reduced*q*q);
+   inertiaRate=2.*reduced*q*u;
+   relativeEnergy=.5*reduced*u*u;
+ }
+ let rigid=b.v+cross(b.w,r);let v=rigid+slip;
  let local=transpose(b.r)*b.w;
  // Only the assembly pass holds accelerations in the shared reaction
  // buffer. A post-contact ledger refresh must never reuse subtree forces.
@@ -124,7 +172,15 @@ fn weigh(i:u32,solve:bool){
    let rr=mat3x3f(r*r.x,r*r.y,r*r.z);
    inertiaTree[i]=diag*transpose(b.r)+mass*(identity()*dot(r,r)-rr);
    let a0=reaction[i];let h=spatial(i,a0);
-   reaction[i]=Axis(h.w+cross(b.w,spin[i])+cross(b.v,momentum[i]),h.v+cross(b.w,momentum[i]));
+   var bias=Axis(h.w+cross(b.w,spin[i])+cross(b.v,momentum[i]),h.v+cross(b.w,momentum[i]));
+   if(movingMass() && (i==10 || i==13)){
+     // The moving centre contributes 2ω×v_rel. The spatial product
+     // above already supplied one copy and rigid×P_rel.
+     let extra=mass*cross(b.w,slip);
+     bias.v+=extra;
+     bias.w+=cross(r,extra)-cross(rigid,mass*slip)+inertiaRate*(b.w-b.r[0]*local.x);
+   }
+   reaction[i]=bias;
  }
  let len=m(0);let time=m(2);let kg=mass*m(1);let speedScale=len/time;
  let principal=inertia*m(1)*len*len;
@@ -134,7 +190,7 @@ fn weigh(i:u32,solve:bool){
  store3(d+10,(inv*r)*len);
  store3(d+13,inv*(v-root.v-cross(root.w,r))*speedScale);
  store3(d+16,inv*(b.w-root.w)/time);store3(d+19,principal);
- ledger[rows+d+22]=.5*kg*dot(v,v)*speedScale*speedScale;
+ ledger[rows+d+22]=(.5*kg*dot(v,v)+relativeEnergy*m(1))*speedScale*speedScale;
  ledger[rows+d+23]=.5*dot(principal,local*local)/(time*time);
 }
 fn heading(r:mat3x3f)->f32{
@@ -390,6 +446,7 @@ fn observe(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) i
  if(i<2){thumbRay(i);}
  for(var j=i;j<nb;j+=16){work[id].part[j]=parts[j];}
  for(var j=i;j<nd;j+=16){
+   if(j>=skeletal){shearRow(j);continue;}
    if(j>=6){joint(j-6);}
    let a=axisOf(j);let b=bodyOf(j);
    work[id].axis[j]=a;

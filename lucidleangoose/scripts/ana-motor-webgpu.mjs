@@ -6,12 +6,13 @@ import assert from 'node:assert/strict'
 const tissue = process.argv.includes('--tissue')
 const cervical = process.argv.includes('--cervical')
 const prior = cervical && process.argv.includes('--prior') ? readFileSync(process.argv[process.argv.indexOf('--prior')+1]) : null
-const files = ['tissue-drive.js', 'controller.wasm', 'motor-gpu.js', 'anatomy-gpu.js', 'mechanics-gpu.js', 'contacts-gpu.js', 'hand-gpu.js', 'walk.json', 'sports.json', 'rise.json', 'sprint.json', 'trail.json', 'hand-table.json']
+const files = ['thigh-modes.json', 'tissue-drive.js', 'controller.wasm', 'motor-gpu.js', 'anatomy-gpu.js', 'mechanics-gpu.js', 'contacts-gpu.js', 'hand-gpu.js', 'walk.json', 'sports.json', 'rise.json', 'sprint.json', 'trail.json', 'hand-table.json']
 // Test-only shader variant. Keep the same frame and physical solver,
 // but walk all muscles in index order on a single invocation.
 const thumbs = process.argv.includes('--thumbs')
 const stops = process.argv.includes('--stops')
-const mechanics = process.argv.includes('--mechanics') || thumbs || stops
+const elastic = process.argv.includes('--elastic')
+const mechanics = elastic || process.argv.includes('--mechanics') || thumbs || stops
 const parity = process.argv.includes('--parity')
 function referenceModule() {
   const source=readFileSync(new URL('../src/engine/ana/motor-gpu.js', import.meta.url),'utf8')
@@ -40,7 +41,7 @@ try {
       contentType: file.endsWith('.js') ? 'text/javascript' : file.endsWith('.wasm') ? 'application/wasm' : 'application/json' })
   })
   await page.goto('https://ana.test/')
-  const result = await page.evaluate(async ({hardware,parity,mechanics,thumbs,tissue,stops,cervical,baseline}) => {
+  const result = await page.evaluate(async ({hardware,parity,mechanics,elastic,thumbs,tissue,stops,cervical,baseline}) => {
     const { motorBatch } = await import('./motor-gpu.js')
     const adapter = await navigator.gpu.requestAdapter()
     if (!adapter || (hardware && adapter.info.isFallbackAdapter)) throw Error('Requested WebGPU adapter unavailable')
@@ -359,6 +360,85 @@ try {
         if(faults.length)throw Error(faults.join(' / '))
         return {stops:trials.length,reached:reached.length,recoil,gap,late,fingers,maxima,device:adapter.info.architecture}
       }
+      if(elastic){
+        async function verifySplit(actor,modes){
+          const {w}=actor
+          const address=w.mass_motion()
+          const ledger=new Float64Array(w.memory.buffer,address,w.gpu_ledger_words()).slice()
+          const split=await batch.readThighMass(actor.runtime)
+          for(const side of [0,1]){
+            const [core,soft]=split.slice(2*side,2*side+2)
+            const o=24*(10+3*side),mass=ledger[o]
+            bound('splitMass',Math.abs(mass-core.mass-soft.mass),1e-5)
+            bound('splitMass',Math.abs(modes[side].kg-soft.mass),1e-5)
+            for(const [key,j] of [['world',1],['worldVelocity',4],['body',10],['bodyVelocity',13]]){
+              for(let k=0;k<3;k++){
+                const mean=(core.mass*core[key][k]+soft.mass*soft[key][k])/mass
+                bound('splitCentre',Math.abs(mean-ledger[o+j+k]),1e-5)
+              }
+            }
+            const gap=Math.hypot(...core.world.map((x,k)=>x-soft.world[k]))
+            bound('splitTravel',Math.abs(gap-Math.abs(modes[side].offset)),1e-6)
+          }
+        }
+        const actors=[build(0,true),build(3,true),build(0,true),build(),build()]
+        for(const i of [0,1,3])actors[i].elastic=true
+        const first=await batch.step(actors)
+        const start=actors.slice(0,2).map((a,i)=>measure(a,first[i].thighs))
+        bound('bootMass',Math.abs(start[1][0]-start[0][0]-3),1e-5)
+        const peak=[0,0],last=[]
+        let reaction=0
+        for(let frame=0;frame<12;frame++){
+          const order=frame%2?actors:actors.slice().reverse()
+          const state=await batch.step(order,8)
+          for(const [i,a] of actors.entries()){
+            const modes=state[order.indexOf(a)].thighs
+            if(!a.elastic && modes.some(row=>Object.values(row).some(x=>x!==0)))throw Error('Cross-actor tissue state')
+            if(i>1)continue
+            await verifySplit(a,modes)
+            const m=measure(a,modes),s=start[i]
+            for(let j=0;j<3;j++){
+              bound('angularDrift',Math.abs(m[7+j]-s[7+j]),.001)
+              bound('linearDrift',Math.abs(m[4+j]-s[4+j]+(j===1?m[0]*9.81*(frame+1)*8/240:0)),.01)
+            }
+            last[i]=[s[0],s[8],m[8],s[10],m[10]]
+            modes.forEach(({offset,potential,dissipation},side)=>{
+              if(!(potential>=0 && dissipation>=0))throw Error('Active damping')
+              peak[side]=Math.max(peak[side],Math.abs(offset))
+            })
+          }
+          const a=pose(actors[0]),b=pose(actors[2])
+          reaction=Math.max(reaction,Math.abs(a[32+2*17]-b[32+2*17]))
+        }
+        if(!peak.every(x=>x>1e-4 && x<.08) || !(reaction>1e-5))throw Error('Missing or excessive response '+JSON.stringify({peak,reaction}))
+        for(const a of actors)batch.release(a.runtime)
+        const cases=['balance','dance','walk','run','balance'].flatMap((mode,j)=>[false,true].map(elastic=>{
+          const actor=build()
+          Object.assign(actor,{mode,elastic})
+          return {actor,origin:pose(actor)[0],history:{mode,elastic,shove:j===4,peak:0,fall:null,distance:0}}
+        }))
+        // The same intents and environment in adjacent slots. Pair a
+        // rigid and compliant actor for each task, without resetting on falls.
+        for(let t=0;t<720;t+=8){
+          if(t===120)for(const {actor,history} of cases)if(history.shove)actor.w.ana_push(-50,0)
+          const rows=await batch.step(cases.map(c=>c.actor),8)
+          cases.forEach(({actor,origin,history:h},i)=>{
+            const modes=rows[i].thighs
+            h.peak=Math.max(h.peak,...modes.map(row=>Math.abs(row.offset)))
+            const frame=new Float32Array(actor.w.memory.buffer,actor.w.ana_tick(0),4)
+            if(frame[1] && h.fall===null)h.fall=t+8
+            h.distance=pose(actor)[0]-origin
+          })
+        }
+        const trials=cases.map(c=>c.history)
+        console.log(JSON.stringify(trials))
+        if(trials.some(h=>h.elastic ? !(h.peak>0 && h.peak<.10) : h.peak!==0))
+          throw Error('Invalid passive response')
+        if(trials.slice(0,4).some(h=>h.fall))throw Error('Lost balance in unforced trial')
+        batch.close()
+        if(faults.length)throw Error(faults.join(' / '))
+        return {mechanics:true,maxima,peak,hipDifference:reaction,spin:last,trials}
+      }
       const {checkHands,landmarks}=await import('./ana-hand-checks.mjs')
       const skin=checkHands(device,batch,bound)
       const subject=build(), oracle=build(), h=oracle.w
@@ -389,19 +469,39 @@ try {
         throw Error('Substeps changed shove timing, physics or recruitment')
       // Compare the GPU totals with a separate sum of link momenta after
       // recomputing all world transforms and velocities in double precision.
-      function measure({w}){
+      function measure({w},modes){
         const ptr=w.momentum()
         const m=new Float64Array(w.memory.buffer,ptr,15).slice()
         w.gpu_begin()
         w.gpu_abort()
         const lp=w.gpu_reference_ledger(), rp=w.ana_tick(0)
-        const l=new Float64Array(w.memory.buffer,lp,w.gpu_ledger_words())
+        const l=new Float64Array(w.memory.buffer,lp,w.gpu_ledger_words()).slice()
         const r=new Float32Array(w.memory.buffer,rp,512+1246+60)
         const totals=new Float64Array(12)
         if(l.length!==60*24) throw Error('Missing forearm mass')
         for(let i=0;i<l.length/24;i++){
           // The internal right elbow frame follows the public skin sample.
           const o=24*i, j=512+(i>=58?1140+12*(i-58):i>=56?1114+12*(i-56):i>=54?1088+12*(i-54):i>=49?1002+12*(i-49):12*i)+3
+          if(modes && (i===10 || i===13)){
+            // Independently split the original Rust rigid mass, advancing
+            // its second part along the femur's local X direction.
+            const {kg,offset,speed,relativeKinetic}=modes[(i-10)/3]
+            const f=kg/l[o]
+            if(!(f>.5 && f<.8)) throw Error('Invalid mass split '+f)
+            const x=[r[j],r[j+3],r[j+6]]
+            const reduced=kg*(1-f)
+            bound('relativeEnergy',Math.abs(relativeKinetic-.5*reduced*speed**2),.0001)
+            let energy=0
+            for(let d=0;d<3;d++){
+              const y=(d+1)%3,z=(d+2)%3
+              const value=(l[o+7+y]*x[z]-l[o+7+z]*x[y])*offset+speed*x[d]
+              energy+=.5*((l[o]-kg)*l[o+4+d]**2+kg*(l[o+4+d]+value)**2)
+              l[o+1+d]+=f*offset*x[d]
+              l[o+4+d]+=f*value
+            }
+            l[o+22]=energy
+            for(const a of [20,21])l[o+a]+=reduced*offset**2
+          }
           totals[0]+=l[o]
           for(let k=0;k<3;k++){
             const y=(k+1)%3,z=(k+2)%3
@@ -420,7 +520,7 @@ try {
       }
       const flight=[build(0,true),build(3,true)]
       await batch.step(flight)
-      const first=flight.map(measure)
+      const first=flight.map(actor=>measure(actor))
       for(let i=0;i<12;i++) await batch.step(flight,8)
       const spin=flight.map((actor,i)=>{
         const m=measure(actor), s=first[i]
@@ -692,7 +792,7 @@ try {
     if(faults.length) throw Error(faults.join(' / '))
     batch.close()
     return {elapsed,transfers:batch.transfers,device:adapter.info.architecture,states:states.map(s=>({...s,phases:[...s.phases]}))}
-  }, {hardware,parity,mechanics,thumbs,tissue,stops,cervical,baseline:!!prior})
+  }, {hardware,parity,mechanics,elastic,thumbs,tissue,stops,cervical,baseline:!!prior})
   if(cervical){
     const {layerRig,carry,boneIndex,NM}=await import('../src/engine/characters/layer-rig.js')
     const info=JSON.parse(readFileSync(new URL('../src/engine/ana/bone-rig.json',import.meta.url)))
@@ -716,7 +816,7 @@ try {
       delete run.poses;delete run.up
     }
   }
-  if(mechanics && !thumbs && !stops) {
+  if(mechanics && !thumbs && !stops && !elastic) {
     const {registration}=await import('./ana-hand-registration.mjs')
     result.registration=registration(result.frames)
     delete result.frames
