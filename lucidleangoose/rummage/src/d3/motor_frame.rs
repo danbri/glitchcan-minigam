@@ -64,7 +64,21 @@ impl Sim {
             .sum::<f64>() as f32;
         input[31] = m.links.iter().map(|l| l.m).sum::<f64>() as f32;
         for (i, b) in [RFOOT, LFOOT].into_iter().enumerate() {
-            input[35 + 20 * i] = self.push(b, GROUND) as f32;
+            let load = self.push(b, GROUND);
+            input[35 + 20 * i] = load as f32;
+            // Independent CPU audit of the previous normal-force centroid
+            // and the current point velocity. The live actor uses WGSL.
+            if self.steps > 0 && load > 0. {
+                let mut centre = [0.; 3];
+                for c in self.contacts.iter().filter(|c| c.a == b && c.b == GROUND) {
+                    centre = add(centre, mul(c.pt, c.lam[0] / DT));
+                }
+                let at = 92 + 6 * i;
+                let point = mul(centre, 1. / load.max(1e-12));
+                input[at..at + 3].copy_from_slice(&point.map(|x| x as f32));
+                let velocity = self.speed_at(b, point);
+                input[at + 3..at + 6].copy_from_slice(&velocity.map(|x| x as f32));
+            }
             input[39 + 20 * i] = libm::atan2(-k.r[b][2][0], k.r[b][0][0]) as f32;
         }
         for j in 0..NJ {
@@ -146,6 +160,35 @@ impl Sim {
 mod tests {
     use super::super::{people::*, step::standing};
     use super::*;
+
+    #[test]
+    fn pressure_centre_tracks_weight_and_ankle_rotation() {
+        let mut s = standing(person(&CAST[0]).into(), 1.);
+        assert_eq!(&s.motor_frame().input[92..104], &[0.; 12]);
+        s.integrate_fibres(&[0.; MUSCLES]);
+        let mut ends = [[0.; 3]; 2];
+        for c in &mut s.contacts {
+            c.lam = [0.; 3];
+            if c.b == GROUND && c.a == RFOOT && matches!(c.zone, 30 | 32) {
+                let i = (c.zone - 30) / 2;
+                ends[i] = c.pt;
+                c.lam[0] = [1., 3.][i];
+            }
+        }
+        assert!(ends[1][0] - ends[0][0] > 0.1);
+        s.qd[6 + 21] = 2.;
+        s.kin();
+        let at = add(mul(ends[0], 0.25), mul(ends[1], 0.75));
+        let ankle = s.kin.p[RFOOT];
+        let v = add(s.speed_at(RFOOT, ankle), cross(s.kin.vel[RFOOT].w, sub(at, ankle)));
+        let frame = s.motor_frame();
+        assert_eq!(frame.input[35], (4. / DT) as f32);
+        assert_eq!(&frame.input[98..104], &[0.; 6]);
+        for k in 0..3 {
+            assert!((frame.input[92+k] as f64 - at[k]).abs() < 1e-6);
+            assert!((frame.input[95+k] as f64 - v[k]).abs() < 1e-6);
+        }
+    }
 
     #[test]
     fn moving_hand_capacity_matches_the_tendon_solver() {

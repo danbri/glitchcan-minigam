@@ -42,8 +42,10 @@ try {
     const faults=[]
     device.addEventListener('uncapturederror', e => faults.push(e.error.message))
     const expected=new Map(), maxima={}
-    const tolerance={topology:0, capacity:.03, leverage:2e-6, body:.0005, joints:.0005, state:0, massMotion:.0002}
+    const pressure=[0,1].map(()=>({loaded:0,unloaded:0,rolling:0}))
+    const tolerance={centre:2e-6,pointVelocity:.0005,topology:0, capacity:.03, leverage:2e-6, body:.0005, joints:.0005, state:0, massMotion:.0002}
     function field(i){
+      if(i>=92 && i<104) return (i-92)%6<3 ? "centre" : "pointVelocity"
       if(i<128) return i>=80 && i<88 ? 'topology' : 'body'
       if(i<992) return 'joints'
       if(i<1692) return ['state','capacity','topology','topology','topology'][(i-992)%5]
@@ -72,6 +74,19 @@ try {
       for(let i=0;i<frame.length;i++){
         if(i>=72 && i<78) continue // Host dispatch metadata
         check(field(i),i,frame[i],ref.frame[i])
+      }
+      for(let side=0;side<2;side++){
+        const j=92+6*side, foot=32+20*side, count=pressure[side]
+        if(frame[foot+3]===0 || frame[3]===0){
+          if(frame.subarray(j,j+6).some(v=>v!==0)) throw Error('Stale pressure sample')
+          count.unloaded++
+        }else{
+          const distance=Math.hypot(...[0,1,2].map(k=>frame[j+k]-frame[foot+k]))
+          if(!(distance<.25)) throw Error('Pressure centre outside foot')
+          const rotation=Math.hypot(...[0,1,2].map(k=>frame[j+3+k]-frame[foot+4+k]))
+          if(rotation>.01) count.rolling++
+          count.loaded++
+        }
       }
       for(let i=0;i<ledger.length;i++) check('massMotion',i,ledger[i],ref.ledger[i])
     }
@@ -316,7 +331,7 @@ try {
       if(faults.length) throw Error(faults.join(' / '))
       batch.close()
       reference.close()
-      return {comparisons,samples,maxima,device:adapter.info.architecture}
+      return {comparisons,samples,pressure,maxima,device:adapter.info.architecture}
     }
     const actors = ['balance','walk','trail','sprint','rise','dance','box','hands','chair','balance','chair','dance','sprint','sprint'].map((mode,i) => {
       const w = new WebAssembly.Instance(module, {}).exports
@@ -397,6 +412,7 @@ try {
   else if(parity) {
     assert.equal(result.comparisons,403200)
     assert.equal(result.samples,12*240)
+    for(const p of result.pressure) assert.ok(p.loaded && p.unloaded && p.rolling)
   }
   else {
     const {states} = result

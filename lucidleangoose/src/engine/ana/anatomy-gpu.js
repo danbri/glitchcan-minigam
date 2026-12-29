@@ -10,6 +10,9 @@ const linkBase = 192, hingeBase = linkBase + 24*49, routeBase = hingeBase + 12*j
 export const tendonBase = routeBase + 32*72
 if (terrain + 100 > 416 || tendonBase + 48*68 > 7808) throw Error('Overlapping anatomy fields')
 export const anatomyWGSL = /* wgsl */ `
+// Persistent plantar centres after the two 9-word palm histories.
+// No extra CPU download. A tick-zero actor has no prior contact.
+const soleBase=${reliefBase+96+18}u;
 const nj=${jointCount}u;
 const nd=nj+6u;
 const driveBase=${fibres}u;
@@ -150,6 +153,14 @@ fn totals(){
    let i=12+3*side;let f=parts[i];let a=32+20*side;
    vector(a,pv(0)+f.pos);put(a+3,p(23+side));
    vector(a+4,f.v+cross(f.w,f.pos));put(a+7,heading(f.r));
+   // The centre of pressure belongs to the preceding contact solve.
+   // Query the current rigid velocity at that world point, including
+   // the ankle's angular contribution. Ignore old data on slot reuse.
+   let support=92+6*side;
+   let loaded=p(3)>0. && p(23+side)>0.;
+   let cop=select(vec3f(0.),pv(soleBase+3*side),loaded);
+   vector(support,cop);
+   vector(support+3,select(vec3f(0.),f.v+cross(f.w,cop-pv(0)),loaded));
    vector(a+8,f.w);vector(a+12,f.r[1]);vector(a+16,pv(0)+parts[i-2].pos);
  }
 }

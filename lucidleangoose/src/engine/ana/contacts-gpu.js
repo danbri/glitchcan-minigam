@@ -144,6 +144,7 @@ fn integrate(@builtin(workgroup_id) group:vec3u){
  }
  let com=vec3f(obs(4),obs(5),obs(6));
  var impulse=vec3f(0.);var loads=vec3f(0.);
+ var weighted=array<vec3f,2>(vec3f(0.),vec3f(0.));
  for(var n=0u;n<count;n++){
    let c=contact(n);let f=work[id].lambda[n];let t=c.t*f.y+c.u*f.z;
    let at=416+8*n;save(at,f32(c.key));save(at+1,f.x);save3(at+2,t);
@@ -152,10 +153,16 @@ fn integrate(@builtin(workgroup_id) group:vec3u){
      work[id].linear+=force;impulse+=cross(c.pt-com,force);
      let slot=select(select(2u,1u,c.a==15),0u,c.a==12);
      loads[slot]+=f.x/dt;
+     if(slot<2){weighted[slot]+=c.pt*(f.x/dt);}
    }
    let o=2000+n*16;write(o,f32(c.key));write(o+1,f32(c.a));write(o+2,f32(c.b));
    write(o+3,f32(c.zones%256));write(o+4,f32(c.zones/256));
    write3(o+5,c.pt);write3(o+8,c.n);write3(o+11,f);write(o+14,c.gap);write(o+15,c.mu);
+ }
+ // Include all ground reactions on the foot, including on a slope.
+ // Body and self-contact do not belong to the plantar pressure signal.
+ for(var side=0u;side<2;side++){
+   save3(soleBase+3*side,weighted[side]/max(loads[side],1e-12));
  }
  save(30,f32(count));save3(23,loads);write(1969,f32(count));
  work[id].angular+=impulse;write3(1966,impulse);
