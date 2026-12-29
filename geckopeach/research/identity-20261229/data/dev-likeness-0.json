@@ -1,0 +1,131 @@
+{
+ "refs": {
+  "resnet": {
+   "same person, halves, lowest": 0.9632250656551222,
+   "median": 0.9736240275497914,
+   "michael, halves": 0.9783288190835231,
+   "men median": 0.23617410954221493,
+   "men highest": 0.4198920393915987,
+   "women median": 0.2648477847735025,
+   "women highest": 0.52737439125241,
+   "man and woman median": 0.056115119479262066,
+   "man and woman highest": 0.1733872739310291,
+   "michael to the men, highest": 0.23973032997417454,
+   "michael to the women, highest": 0.11022364854614192
+  },
+  "titanet": {
+   "same person, halves, lowest": 0.9744824082980451,
+   "median": 0.9791029314960955,
+   "michael, halves": 0.9848113795799975,
+   "men median": 0.3092782077677837,
+   "men highest": 0.49194368512374786,
+   "women median": 0.3263858794043673,
+   "women highest": 0.5191471253469304,
+   "man and woman median": 0.22708849903198547,
+   "man and woman highest": 0.4231837659029003,
+   "michael to the men, highest": 0.2835711563078461,
+   "michael to the women, highest": 0.19662163080995515
+  },
+  "eres2net": {
+   "same person, halves, lowest": 0.9518773032460759,
+   "median": 0.9708185509608807,
+   "michael, halves": 0.9752054681274295,
+   "men median": 0.25281551125352353,
+   "men highest": 0.37760554092467646,
+   "women median": 0.2350920719121674,
+   "women highest": 0.4527283984269048,
+   "man and woman median": 0.055103407575025985,
+   "man and woman highest": 0.15524001706642382,
+   "michael to the men, highest": 0.22782276995174852,
+   "michael to the women, highest": 0.1328301244779463
+  }
+ },
+ "man3": {
+  "michael": [
+   0.098,
+   -0.027,
+   0.047
+  ],
+  "present": [
+   0.469,
+   0.264,
+   0.494
+  ],
+  "man3": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "men": [
+   0.394,
+   0.382,
+   0.337
+  ],
+  "women": [
+   0.147,
+   0.221,
+   0.104
+  ],
+  "mean men": [
+   0.23,
+   0.287,
+   0.233
+  ],
+  "mean women": [
+   0.083,
+   0.185,
+   0.057
+  ],
+  "others": {
+   "present": [
+    0.469,
+    0.264,
+    0.494
+   ]
+  }
+ },
+ "present": {
+  "michael": [
+   0.608,
+   0.697,
+   0.628
+  ],
+  "present": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "man3": [
+   0.469,
+   0.264,
+   0.494
+  ],
+  "men": [
+   0.21,
+   0.34,
+   0.18
+  ],
+  "women": [
+   0.137,
+   0.26,
+   0.139
+  ],
+  "mean men": [
+   0.103,
+   0.196,
+   0.102
+  ],
+  "mean women": [
+   0.041,
+   0.149,
+   0.037
+  ],
+  "others": {
+   "man3": [
+    0.469,
+    0.264,
+    0.494
+   ]
+  }
+ }
+}

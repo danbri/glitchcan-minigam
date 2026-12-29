@@ -1,13 +1,16 @@
-// Checks snapshots/new-voice-live/ in Chromium at phone size: node geckopeach/tools/new-voice-page-check.mjs [folder for pictures] [slow=1]
+// Checks a page of the new voice in Chromium at phone size:
+//   node geckopeach/tools/new-voice-page-check.mjs [folder for pictures] [slow=1] [page=new-voice-live, or new-voice-people]
 // slow: this many times slower main thread (Chromium does not slow the audio thread). Lessons: skills/geckopeach/SKILL.md, "The new voice live".
 import { serve, launch, phone, counter } from './lib-page.mjs'
 
 const pictures = process.argv[2]
 const slow = +(process.argv[3] || 1)
+const page = process.argv[4] || 'new-voice-live'
+const people = page === 'new-voice-people'
 const { ok, end } = counter()
 const site = serve()
 const browser = await launch()
-const url = site.url + 'snapshots/new-voice-live/index.html'
+const url = site.url + `snapshots/${page}/index.html`
 const p = await phone(browser, url)
 
 // Time from the press to the first sample that is not silent, by a second worklet at the loudspeaker. It stays there from the first press on.
@@ -71,12 +74,13 @@ ok((await p.peak(500)) < 0.001, 'silent after Stop')
 await p.fill('#text', LONG)
 await p.waitForTimeout(slow > 1 ? 3000 : 1000) // the page makes the start of this text now; that must not disturb the test
 const late = await p.evaluate(async () => {
-  const { NewVoice } = await import('../../new-voice.js?v=20261229live3b')
+  const { NewVoice } = await import('../../new-voice.js?v=20261229people1')
   const context = new AudioContext({ sampleRate: 48000 })
   const v = await NewVoice.create({ context })
   const texts = ['Hello there.', document.querySelector('#text').value]
   const out = []
-  for (const folds of ['none', 'full']) for (const text of texts) {
+  const persons = document.querySelector('#persons') ? ['lower', 'woman'] : ['present']
+  for (const person of persons) for (const folds of ['none', 'full']) for (const text of texts) {
     let starts = 0
     let start = -1 // Chromium sometimes says a clock that is a few blocks of 2.7 ms wrong; a real stop is 0.1 s or more
     let worst = 1e9
@@ -91,7 +95,7 @@ const late = await p.evaluate(async () => {
     }
     const seen = []
     const timer = setInterval(() => seen.push(v.mouth()), 50)
-    await v.play(v.score(text, { folds }))
+    await v.play(v.score(text, { folds, person }))
     clearInterval(timer)
     const m = seen.filter(Boolean)
     out.push({ starts, worst, mouths: m.length, bad: m.filter((q) => ![q.lips, q.lipLength, q.tip, q.body, q.velum].every(Number.isFinite)).length, labels: new Set(m.map((q) => q.label)).size, load: v.load })
@@ -105,14 +109,15 @@ const folds = await p.evaluate(() => {
   const set = document.querySelector('#folds')
   return { legend: set.querySelector('legend').textContent, now: set.querySelector(':checked').value, names: [...set.querySelectorAll('label')].map((l) => l.textContent.trim()), note: document.getElementById(set.getAttribute('aria-describedby')).textContent }
 })
-ok(folds.legend === 'How the vocal folds work' && folds.now === 'breath' && /voice of today/.test(folds.note) &&
+ok(folds.legend === 'How the vocal folds work' && folds.now === 'breath' && (people ? /same for all persons/ : /voice of today/).test(folds.note) &&
   folds.names.join() === 'Even (build 2),Breath follows the folds,Also small changes of the pulses,Also larger changes of the pulses', 'the choice of the folds: ' + JSON.stringify(folds))
 await p.evaluate(async () => {
-  const { NewVoice } = await import('../../new-voice.js?v=20261229live3b')
+  const { NewVoice } = await import('../../new-voice.js?v=20261229people1')
   const { score, play } = NewVoice.prototype
   window.__folds = []
-  NewVoice.prototype.score = function (text, o) { window.__folds.push(o.folds); return score.call(this, text, o) }
-  NewVoice.prototype.play = function (s) { window.__played = s.folds; return play.call(this, s) }
+  window.__persons = []
+  NewVoice.prototype.score = function (text, o) { window.__folds.push(o.folds); window.__persons.push(o.person); return score.call(this, text, o) }
+  NewVoice.prototype.play = function (s) { window.__played = s.folds; window.__pitch = s.shift; return play.call(this, s) }
 })
 await p.fill('#text', LONG)
 await p.tap('#say')
@@ -139,12 +144,41 @@ await p.keyboard.press('ArrowUp')
 ok(await p.isChecked('[value=soft]'), 'arrow keys change the choice')
 await p.check('[value=breath]')
 
-await p.check('[value=today]')
-await p.waitForTimeout(1500)
-await p.fill('#text', 'Hello there.')
-await p.tap('#say')
-ok(await p.sound(), 'voice of today sounds')
-await p.finished()
+if (people) {
+  const set = await p.evaluate(() => ({ legend: document.querySelector('#persons legend').textContent, now: document.querySelector('[name=person]:checked').value, names: [...document.querySelectorAll('#persons label')].map((l) => l.textContent.trim()).join('; ') }))
+  ok(set.legend === 'Person' && set.now === 'present' && set.names === 'Present voice; Man, lower; Man, higher; Woman', 'the choice of the person: ' + JSON.stringify(set))
+  const seen = new Set()
+  for (const value of ['lower', 'higher', 'woman', 'present']) {
+    await p.check(`[value=${value}]`)
+    await p.waitForTimeout(800)
+    await p.fill('#text', 'Hello there, ' + value + '.')
+    await p.tap('#say')
+    const sounds = await p.sound()
+    const [who, pitch] = await p.evaluate(() => [window.__persons.at(-1), window.__pitch])
+    seen.add(pitch)
+    ok(sounds && who === value, `person ${value}: sounds, pitch ${pitch.toFixed(1)} semitones`)
+    if (value !== 'present') await p.finished()
+  }
+  ok(seen.size === 4, 'four different pitches')
+  await p.finished()
+  await p.fill('#text', LONG)
+  await p.tap('#say')
+  await p.sound()
+  await p.check('[value=woman]')
+  await p.waitForTimeout(700)
+  ok((await p.state()) === 'The voice speaks.' && (await p.evaluate(() => window.__pitch)) === 0 && (await p.peak(400)) > 0.01, 'another person while the voice speaks: it goes on')
+  await p.tap('#say')
+  ok(await p.sound(), 'the next press speaks as the woman')
+  ok((await p.evaluate(() => window.__pitch)) > 5, 'with her pitch')
+  await p.tap('#stop')
+} else {
+  await p.check('[value=today]')
+  await p.waitForTimeout(1500)
+  await p.fill('#text', 'Hello there.')
+  await p.tap('#say')
+  ok(await p.sound(), 'voice of today sounds')
+}
+if (!people) await p.finished()
 await p.waitForTimeout(400)
 await p.fill('#text', '   ')
 await p.tap('#say')
@@ -152,7 +186,7 @@ ok(/no text/.test(await p.error()), 'no text: a message')
 await p.fill('#text', '?!')
 await p.tap('#say')
 ok(/no English/.test(await p.error()), 'no words: a message')
-await p.check('[value=fresh]')
+if (!people) await p.check('[value=fresh]')
 await p.fill('#text', LONG)
 await p.focus('#say')
 await p.keyboard.press('Enter')
@@ -180,7 +214,7 @@ ok(!order.some((s) => /NO FOCUS/.test(s)), 'Tab: ' + order.join(' > '))
 const said = await p.evaluate(() => window.__said)
 ok(!said.some((s) => s.peak > 0.02), 'a screen reader does not talk over the voice: ' + [...new Set(said.map((s) => s.text + (s.peak > 0.02 ? ' OVER ' + s.peak.toFixed(2) : '')))].join(' | '))
 ok(!p.errors.length, 'no errors ' + p.errors.join(' ; '))
-if (pictures) await p.screenshot({ path: pictures + '/new-voice-live.png', fullPage: true })
+if (pictures) await p.screenshot({ path: pictures + `/${page}.png`, fullPage: true })
 await browser.close()
 site.close()
 end()

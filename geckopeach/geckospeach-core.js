@@ -56,7 +56,7 @@ export function nextSample(voice) {
 
   // 6. What leaves the head (0.6 and 0.5 are only levels; valve() shuts the mouth for P, T, K, B, D, G). Then the
   // colour of the microphone and the quiet noise of a room.
-  const sound = 0.6 * ((mouth * 0.5 + hiss * gain.hissOutside) * voice.valve() + hum * voice.humLevel)
+  const sound = voice.loudness * ((mouth * 0.5 + hiss * gain.hissOutside) * voice.valve() + hum * voice.humLevel)
   voice.room += (random() - voice.room) * 0.15
   voice.sample++
   return voice.microphone.run(sound) + voice.roomColour.run(voice.room) * voice.roomLevel
@@ -206,6 +206,7 @@ export class Voice {
     this.tube = new Tube(slices, fs, person)
     this.mouth = new Mouth(slices, tracks, person)
     this.inTube = placeInTube(person)
+    this.loudness = 0.6 * 10 ** ((person?.gain ?? 0) / 20)
     this.softer = person?.soft ? new Filter(shelfFilter(person.soft, fs)) : null
     this.folds = new Folds(score)
     this.gain = {}

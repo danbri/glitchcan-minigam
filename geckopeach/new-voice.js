@@ -17,10 +17,10 @@
 import {
   Geckospeach, Speaker, Tracks, Timer, Sentence, MouthNetwork, VOWELS, VOICED,
   answer, clip, inFours, layer, pauseInputsOf, planned, randomFrom, readText, sum,
-} from './geckospeach.js?v=20261229live3b'
+} from './geckospeach.js?v=20261229people1'
 
 const STEP = 0.01 // s
-const version = '?v=20261229live3b' // a new one after each change of this file, of its data or of geckospeach.js
+const version = '?v=20261229people1' // a new one after each change of this file, of its data or of geckospeach.js
 const CORE = new URL('new-voice-core.js' + version, import.meta.url)
 const files = {}
 
@@ -117,13 +117,13 @@ const SEEN = ['lipAp', 'lipLen', 'tipDeg', 'bodyDeg', 'velum']
 // Other persons with the same networks: they get another body, in six numbers against the present voice (all 1, soft 0).
 //   length: of the tube (1 = 17.5 cm). throat: length of the throat against the mouth. larynx: width of the narrow tube over
 //   the folds. reach: how far the tongue moves from its rest. pitch: of the folds. soft: how softly the folds close, dB less
-//   at 3 kHz; soft folds also let more breath through.
+//   at 3 kHz; soft folds also let more breath through. (gain, dB, only makes all persons equally loud.)
 // The networks do not know of it: they say the words as always. Why these numbers: research/identity-20261229/README.md
 export const PEOPLE = {
   present: {},
-  lower: { length: 1.167, throat: 1.2, larynx: 0.85, reach: 1.1, pitch: 0.85, soft: 0 },
-  higher: { length: 0.854, throat: 1.15, larynx: 0.88, reach: 1.15, pitch: 1.17, soft: -3 },
-  woman: { length: 0.8125, throat: 0.906, larynx: 1.3, reach: 0.85, pitch: 1.7, soft: 3 },
+  lower: { length: 1.167, throat: 1.2, larynx: 0.85, reach: 1.1, pitch: 0.85, soft: 0, gain: 2.4 },
+  higher: { length: 0.854, throat: 1.15, larynx: 0.88, reach: 1.15, pitch: 1.17, soft: -3, gain: -0.3 },
+  woman: { length: 0.8125, throat: 0.906, larynx: 1.3, reach: 0.85, pitch: 1.7, soft: 3, gain: -7.5 },
 }
 
 // ==== The text, sentence by sentence ====
