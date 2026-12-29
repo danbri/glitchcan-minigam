@@ -31,7 +31,7 @@ The sets T20 and V are never trained. T20 is not on the runner at all. V is only
 ## Compare
 Take the same STEP of two arms, not the same leg: `control` makes more steps in an hour. `net/net-man3.bin` of a leg has the format of `geckopeach/data/net-man3.bin`; The network for more training is `ema.pkl` in the artifact `state-sound-<arm>-<seed>` of the run (kept 21 days).
 
-## Test of the discriminators alone (written 24 December, 21:45 UTC, before the numbers)
+## Test of the discriminators alone (written 24 December, 21:39 UTC, before the numbers)
 Reason: in the first tests they were right in 0.46 to 0.53 of the cases (0.5 = guess) after 360 to 971 steps, but their push on the voice was scaled up to a half of that of HuBERT.
 `sound.sh ... judges 0|1`: the voice of today is frozen; 600 crops to learn (training sentences), 60 held out (set V), 1,000 steps of 4 crops.
 Rates 0.00001 (the plan), 0.0001, 0.0003, 0.001 with 16 channels; 32 channels with 0.0001 and 0.0003. Two checks of the program: equal sounds (must stay at 0.5), and an echo of 2.5 ms on the recording (must be found).

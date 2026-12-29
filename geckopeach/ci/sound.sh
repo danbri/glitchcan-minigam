@@ -24,8 +24,8 @@ elif [ "$arm" = speed ]; then # a test: one run of the engine for each crop agai
 elif [ "$arm" = judges ]; then # a test: can the six discriminators learn to tell the voice of today from the recordings, and at which rate? The voice is frozen
   if [ "$seed" = 0 ]; then q=plan:1e-5:16:voice,ten:1e-4:16:voice,thirty:3e-4:16:voice,hundred:1e-3:16:voice; else q=equal:3e-4:16:equal,defect:3e-4:16:defect,wide:3e-4:32:voice,wide10:1e-4:32:voice; fi
   train "$out" "$state" 0 disc 0 --slow --steps 1000 --judges "$q"; train "$out" "$state" 60 control 0 --steps 1 --plain --slow
-elif [ "$arm" = switch ]; then # a test: the discriminators come in at step 60, with a restart, and two waves that are not finite (before and after)
-  p=$(mktemp -d); x="--slow --plain --every 25 --warm 60 --ramp 60 --poison 40 150"; train "$p/a" "$p/none" 60 disc 1 --steps 180 $x; train "$p/b" "$p/a/state" 60 disc 1 --steps 180 $x; cp "$p/b/state/state.pkl" "$out/state/"; cp "$p/b/ema.pkl" "$p/b/train.json" "$out/"
+elif [ "$arm" = switch ]; then # a test: the gate of the discriminators opens and shuts each 25 steps from step 60, with a restart, and two waves that are not finite
+  p=$(mktemp -d); x="--slow --plain --every 25 --warm 60 --ramp 40 --open .3 --shut .7 --poison 40 150"; train "$p/a" "$p/none" 60 judge 1 --steps 180 $x; train "$p/b" "$p/a/state" 60 judge 1 --steps 100 $x; cp "$p/b/state/state.pkl" "$out/state/"; cp "$p/b/ema.pkl" "$p/b/train.json" "$out/"
 elif [ "$arm" = proof ]; then # a test, not an arm: 40 steps at once against 20 + 20 through the files of the state, on this processor
   p=$(mktemp -d); train "$out" "$state" 0 disc 0 --hash 10 | tee "$out/hash.txt"
   train "$p/a" "$p/none" 60 disc 0 --steps 40 --every 20 --plain; train "$p/b" "$p/none" 60 disc 0 --steps 20 --every 20 --plain; train "$p/c" "$p/b/state" 60 disc 0 --steps 20 --every 20 --plain

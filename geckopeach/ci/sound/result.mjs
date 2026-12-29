@@ -12,6 +12,7 @@ measures.steps_per_hour = Math.round((t.steps_leg / Math.max(1, t.seconds_leg)) 
 if (!existsSync(out + '/clips/t1.mp3')) notes.push('no clips in this leg')
 if (t.slow) notes.push('the rate of the discriminators was lowered one time')
 if (t.back) notes.push('the training went back one time because the loss was not finite')
+if (t.ears) Object.assign(measures, { judges_right_heldout: t.ears.mean, judges_pairs_heldout: +(t.ears.pair.reduce((a, b) => a + b, 0) / t.ears.pair.length).toFixed(3), judges_push: +(t.push * (t.lam ? 1 : 0)).toFixed(3) })
 if (t.lam) measures.discriminator_weight = +t.lam.toFixed(4)
 if (t.bad) notes.push(`${t.bad} steps were not used because a value was not finite`)
 for (const k in measures) if (!Number.isFinite(measures[k])) measures[k] = null
