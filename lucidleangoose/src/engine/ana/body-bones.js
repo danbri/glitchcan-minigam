@@ -75,7 +75,7 @@ async function createTissueRun(device, drive) {
     close() { lattice.destroy(); gpu.destroy() },
     reset() { jobs = null; stats = null },
     update(M, dt) {
-      // Never advance while paused, including the three draws of Explode.
+      // Never advance while paused, including during Explode.
       // Warm from the current pose after a restart or a hidden movement.
       if (dt > 0) {
         if (!stats) {

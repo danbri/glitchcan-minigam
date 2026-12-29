@@ -129,7 +129,7 @@ export async function muscleBodies({ device, asset, light, data, breath = null, 
         project ??= lattice.bind(sides.map((s,i)=>({
           rest:restOf(s), bones:bonesOf(s), shares:data.a.share, air:air?.[i], back:back[i],
         })), places)
-        project(M, amount)
+        project(amount)
         return
       }
       shapes.place(M, placed)

@@ -1,6 +1,7 @@
 // Move SDF lattice corners directly from the solver's TELL lane. The rest
 // tetrahedron search is shared with the CPU reference in tissue-bind.js.
 // Each instance owns its palette and validation flag, including in a batch.
+import { backPipeline, bindBack } from './broad-back-gpu.js'
 import { tissueCarrier } from './tissue-bind.js'
 
 const code = /* wgsl */ `
@@ -79,8 +80,8 @@ export async function createTissueLattice(device, file, tables, solver, actor=0)
   const first=solver.shift.offset/16+actor*N
   const label='Tissue · lattice'
   const module=device.createShaderModule({label,code})
-  const [follow,place]=await Promise.all(['follow','place'].map(entryPoint=>
-    device.createComputePipelineAsync({label,layout:'auto',compute:{module,entryPoint}})))
+  const pipeline=entryPoint=>device.createComputePipelineAsync({label,layout:'auto',compute:{module,entryPoint}})
+  const [follow,place,backPass]=await Promise.all([pipeline('follow'),pipeline('place'),backPipeline(device)])
   const owned=[]
   const storage=(size,initial)=>{
     const buffer=device.createBuffer({label,size,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST})
@@ -100,8 +101,9 @@ export async function createTissueLattice(device, file, tables, solver, actor=0)
       buffer?[{binding,resource:{buffer}}]:[])})
   const nodes=group(follow,[storage(data.byteLength,data)])
   const carrier=tissueCarrier(file)
-  const dispatch=(pipe,bindings,count)=>{
+  const dispatch=(pipe,bindings,count,before)=>{
     const cmd=device.createCommandEncoder({label}), pass=cmd.beginComputePass({label})
+    before?.(pass)
     pass.setPipeline(pipe)
     pass.setBindGroup(0,bindings)
     pass.dispatchWorkgroups(Math.ceil(count/64))
@@ -126,7 +128,7 @@ export async function createTissueLattice(device, file, tables, solver, actor=0)
       let o=0
       for(const {rest,bones,shares,air,back} of sides){
         if(back){
-          glides.push({back,from:next})
+          glides.push({back,rest,from:next})
           for(const i of back.list)u[o+28*i+27]=next++
         }
         const b=carrier.bind(rest,bones,shares)
@@ -145,14 +147,13 @@ export async function createTissueLattice(device, file, tables, solver, actor=0)
           }
         }
       }
-      const post=new Float32Array(4*next), changes=storage(post.byteLength)
+      const changes=storage(16*next), breath=new Float32Array(1)
+      const glide=glides.length ? bindBack(device,backPass,storage,palette,changes,glides) : null
       const corners=group(place,[null,storage(f.byteLength,f),places,changes])
-      return (M,amount=0)=>{
-        post.fill(0)
-        post[0]=amount
-        for(const {back,from} of glides)back.move(M,post,from,true)
-        device.queue.writeBuffer(changes,0,post)
-        dispatch(place,corners,count)
+      return (amount=0)=>{
+        breath[0]=amount
+        device.queue.writeBuffer(changes,0,breath)
+        dispatch(place,corners,count,glide)
       }
     },
     destroy(){for(const b of owned)b.destroy()},

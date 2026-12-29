@@ -42,8 +42,15 @@ try {
       for(const actor of [0,1]){
         const lattice=await createTissueLattice(device,file,tables,solver,actor)
         const place=lattice.bind(sides,out)
-        const P=Float32Array.from(M,v=>v*(actor ? .93 : 1.06))
-        for(const mode of ['cold','active','invalid','restored']){
+        const scale=actor ? .93 : 1.06
+        const extra={
+          right:pose({upper:[-150,0,0]}),
+          left:pose({'upper/1':[150,0,0]}),
+          twist:pose(POSES['trunk twist']),
+          hanging:pose({}),
+        }
+        for(const mode of ['cold','active','invalid','restored',...Object.keys(extra)]){
+          const P=Float32Array.from(extra[mode]??M,v=>v*scale)
           const ready=mode!=='cold', invalid=mode==='invalid'
           const offset=solver.shift.offset+actor*16*N
           if(invalid)device.queue.writeBuffer(solver.state,offset,new Float32Array([.45]))
@@ -68,7 +75,7 @@ try {
             breathe(air,amount,P,air.bones,shares,expected,side*count)
           }
           lattice.update(P,ready)
-          place(P,amount)
+          place(amount)
           const cmd=device.createCommandEncoder()
           cmd.copyBufferToBuffer(out,0,read,0,size)
           device.queue.submit([cmd.finish()])
