@@ -112,19 +112,19 @@ So of 3.9 dB, 3.1 is the mouth, the tube and the folds, 0.2 the rule for the pul
 **No form keeps all limits.** `picture`: too near to clb, never as a product voice. `mix`: too near to ljm and, in one model, to af_heart. **`body` keeps all limits of the identity and of the words, but misses F2 by 0.2 points and colour by 0.5 dB.** No stop limit is reached. So Person "Woman" on the page is still `vowels`; I did not change it.
 In my order (I, from numbers, no ear): `body` for the page after the owner hears it; `picture` shows how good this way can be.
 
-What the page needs for `body` (the engine can already do it):
-1. `python3 research/woman-picture-20261229/scripts/make.py research/woman-picture-20261229/scripts/forms.json data body` writes `data/new-voice-body.json` and `.bin` (rhythm, picture and mouth of her; the dictionary and the other persons stay in the old files).
-2. In `PEOPLE` of `new-voice.js`, `woman`: `rhythm: 'body'`, length 0.93, throat 0.95, larynx 1.7, soft 3, pitch 1.72 and `gain` about -7.1 (I, from -16.6 LUFS to -23.7); no `back`, no `colour`.
-3. The files that name `new-voice-woman` (`tools/new-voice-render.mjs`, `tools/new-voice-page-check.mjs`), a new `?v=`, and the text of the page about the networks and the size.
+What the page needs for `body` (15 minutes; I tried it in a copy outside the repository):
+1. `python3 research/woman-picture-20261229/scripts/make.py research/woman-picture-20261229/scripts/forms.json <folder> body`, then copy `new-voice-body.json` and `.bin` over `data/new-voice-woman.json` and `.bin`. They hold her rhythm, picture and mouth. The other persons and the dictionary stay in the old files.
+2. `PEOPLE.woman` in `new-voice.js`: `{ rhythm: 'woman', length: 0.93, throat: 0.95, larynx: 1.7, pitch: 1.72, soft: 3, gain: -7.1 }`; no `back`, no `colour`.
+3. `tools/make-new-voice-data.py` must then make these files, a new `?v=`, and the text of the page about the networks and the size (0.25 MB is written there).
 
 | | today's woman | `body` | limit |
 |---|---|---|---|
 | more files, only for her (M) | 0.31 MB | 1.79 MB, 1.50 MB with gzip | 2.5 MB kept |
 | networks until the first piece of sound, Node, middle of 15 (M; `scripts/speed.mjs`) | 61 ms | 59 ms | |
 | to read the files (M, Node) | | 150 ms, one time | |
-| first sound on the page | | N; the same sizes of the networks, so as today (I) | |
+| first sound on the page, this machine (M): text there before / press at once | 60 to 69 / 173 to 187 ms | 59 to 75 / 132 to 197 ms; all people-page checks pass in the copy | 300 ms kept |
 
-**Engine:** `new-voice.js` now takes own networks, own tube and own pulse numbers from the file of a person (`others`). Checked (M): 180 sounds of the other persons and 40 of today's woman are sample for sample the same as in f75c32abc. The new mark is `?v=20261229woman2`. Page checks: CHECKS
+**Engine:** `new-voice.js` now takes own networks, own tube and own pulse numbers from the file of a person (`others`). Checked (M): 180 sounds of the other persons and 40 of today's woman are sample for sample the same as in f75c32abc. The new mark is `?v=20261229woman2`. Page checks: new-voice-live, new-voice-people, homepage, sound lab and compact engine all pass; `a11y-check.mjs` has only the two old failures of `progress.html`. `new-voice-check.mjs` (needs a Python reference file) was not run.
 
 ## 9. Open
 1. **The ear.** Nobody has heard these forms with a judgement. The first question: is `body` a woman, and does she sound too small or too bright?
