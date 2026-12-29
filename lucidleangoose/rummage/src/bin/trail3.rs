@@ -45,17 +45,45 @@ impl Score {
         )
     }
 }
+fn sprint() -> bool {
+    static SPRINT: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *SPRINT.get_or_init(|| std::env::var("GAIT").as_deref() == Ok("sprint"))
+}
+fn sports(key: &str) -> [f64; 24] {
+    let json = include_str!("../../../src/engine/ana/sports.json");
+    // The existing sports checkpoint has a shorter array for shadowboxing.
+    parse(
+        json.split_once(&format!("\"{key}\""))
+            .unwrap()
+            .1
+            .split_once('[')
+            .unwrap()
+            .1
+            .split_once(']')
+            .unwrap()
+            .0,
+    )
+}
 fn run(p: Gains, seed: u32) -> Score {
     let mut s = standing(Arc::new(person(&CAST[0]).with(2)), 1.);
     let walk = parse(include_str!("../../../src/engine/ana/walk.json"));
     let mut trial = Trail::new(&mut s, walk, seed);
     trial.gains = p;
+    let (accel, fast, brake, end) = if sprint() {
+        trial.sprint = Some(Sprint {
+            run: sports("run"),
+            brake: sports("brake"),
+        });
+        (BURST, BURST, COAST, FINISH)
+    } else {
+        (ACCEL, FAST, BRAKE, END)
+    };
     let mut g = Score::default();
     let start = s.kin.com[0];
     let mut x = start;
     let mut sway = 0.;
     let mut last = s.kin.vcom;
-    for i in 1..=END {
+    for i in 1..=end {
         trial.tick(&mut s);
         if !s.finite() {
             return Score {
@@ -77,16 +105,16 @@ fn run(p: Gains, seed: u32) -> Score {
         }
         sway += (s.kin.vcom[2] - last[2]).abs();
         last = s.kin.vcom;
-        if i == ACCEL {
-            g.walk = (c[0] - start) / (ACCEL as f64 * DT);
+        if i == accel {
+            g.walk = (c[0] - start) / (accel as f64 * DT);
         }
-        if i == FAST {
+        if i == fast {
             x = c[0];
         }
-        if i == BRAKE {
-            g.fast = (c[0] - x) / ((BRAKE - FAST) as f64 * DT);
+        if i == brake {
+            g.fast = (c[0] - x) / ((brake - fast) as f64 * DT);
         }
-        if i > END - 120 {
+        if i > end - 120 {
             g.stop = g.stop.max(last[0].hypot(last[2]));
         }
         if s.fallen() || c[1] - s.surface(c[0]).0 < 0.62 {
@@ -99,7 +127,7 @@ fn run(p: Gains, seed: u32) -> Score {
     // Reward sustained progress only with actual alternating support. Require
     // upright recovery, with a large cost for any fall even after the finish.
     g.loss = if g.fall {
-        20. + 10. * (END - s.steps) as f64 / END as f64
+        20. + 10. * (end - s.steps) as f64 / end as f64
     } else {
         -12. * g.fast.min(1.8) - 0.14 * g.steps.min(15) as f64 - 0.45 * g.flight.min(10) as f64
             + 12. * (g.walk + 0.06 - g.fast).max(0.)
@@ -110,6 +138,16 @@ fn run(p: Gains, seed: u32) -> Score {
             + 6. * g.stop
             + 0.017 * sway
     };
+    if sprint() {
+        // A stumble after launch should still supply a learning signal.
+        // Score the landing and the following two seconds, even after flight.
+        if g.fall {
+            g.loss = 35. + 16. * (end - s.steps) as f64 / end as f64 - 0.7 * g.flight.min(4) as f64;
+        } else {
+            g.loss +=
+                6. * (3 - g.flight.min(3)) as f64 + 7. * (0.75 - g.fast).max(0.) + 5. * g.stop;
+        }
+    }
     g
 }
 fn batch(policies: &[Gains], seed: u32, n: usize) -> Vec<Score> {
@@ -151,6 +189,23 @@ fn train(out: &str, id: u32, secs: u64, initial: Gains) {
     let high = [
         0.29, 0.64, 0.13, 0.12, 0.21, 4.2, 0.04, 0.035, 105., 1.6, 0.6, 1., 1., 90.,
     ];
+    let (scale, low, high) = if sprint() {
+        (
+            [
+                28., 0.31, 0.056, 0.036, 0.027, 0.047, 0.036, 0.034, 0.17, 0.024, 0.046, 0.14,
+                0.05, 0.087,
+            ],
+            [
+                120., -2., -0.26, -0.14, -0.14, -0.2, -0.16, -0.2, -0.9, -0.11, -0.26, -0.6, -0.18,
+                -0.37,
+            ],
+            [
+                280., 2., 0.26, 0.14, 0.14, 0.2, 0.16, 0.2, 0.9, 0.11, 0.26, 0.6, 0.18, 0.22,
+            ],
+        )
+    } else {
+        (scale, low, high)
+    };
     for r in 0..128 {
         let width = (1. - (r % 20) as f64 / 25.) * if id % 2 == 1 { 0.52 } else { 1. };
         let mut pop = vec![best, mean];
