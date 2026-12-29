@@ -1,0 +1,46 @@
+{
+ "air": {
+  "texts": 64,
+  "harmonics": 10.1,
+  "jitter": 1.33,
+  "steps": 14,
+  "clicks": 0,
+  "largest": 0.67,
+  "finite": true,
+  "utmos22": 4.16,
+  "utmos_se": 0.02
+ },
+ "airhigh": {
+  "texts": 64,
+  "harmonics": 10.0,
+  "jitter": 1.33,
+  "steps": 16,
+  "clicks": 0,
+  "largest": 0.67,
+  "finite": true,
+  "utmos22": 4.13,
+  "utmos_se": 0.03
+ },
+ "present": {
+  "texts": 64,
+  "harmonics": 9.0,
+  "jitter": 1.54,
+  "steps": 0,
+  "clicks": 0,
+  "largest": 0.71,
+  "finite": true,
+  "utmos22": 3.98,
+  "utmos_se": 0.02
+ },
+ "presenthigh": {
+  "texts": 64,
+  "harmonics": 9.0,
+  "jitter": 1.54,
+  "steps": 0,
+  "clicks": 0,
+  "largest": 0.71,
+  "finite": true,
+  "utmos22": 3.98,
+  "utmos_se": 0.02
+ }
+}

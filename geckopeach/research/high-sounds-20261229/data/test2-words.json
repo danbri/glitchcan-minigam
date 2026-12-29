@@ -1,0 +1,84 @@
+{
+ "small.en": {
+  "heart": {
+   "pct": 0.41,
+   "words": 246,
+   "wrong": {
+    "d20": 1.0
+   }
+  },
+  "air": {
+   "pct": 0.81,
+   "words": 246,
+   "wrong": {
+    "d07": 1.0,
+    "d20": 1.0
+   }
+  },
+  "airhigh": {
+   "pct": 1.22,
+   "words": 246,
+   "wrong": {
+    "d07": 1.0,
+    "d13": 1.0,
+    "d20": 1.0
+   }
+  },
+  "present": {
+   "pct": 0.81,
+   "words": 246,
+   "wrong": {
+    "d13": 1.0,
+    "d20": 1.0
+   }
+  },
+  "presenthigh": {
+   "pct": 0.81,
+   "words": 246,
+   "wrong": {
+    "d13": 1.0,
+    "d20": 1.0
+   }
+  }
+ },
+ "parakeet-tdt": {
+  "heart": {
+   "pct": 0.41,
+   "words": 246,
+   "wrong": {
+    "d20": 1.0
+   }
+  },
+  "air": {
+   "pct": 0.81,
+   "words": 246,
+   "wrong": {
+    "d16": 1.0,
+    "d20": 1.0
+   }
+  },
+  "airhigh": {
+   "pct": 0.81,
+   "words": 246,
+   "wrong": {
+    "d16": 1.0,
+    "d20": 1.0
+   }
+  },
+  "present": {
+   "pct": 0.81,
+   "words": 246,
+   "wrong": {
+    "d05": 1.0,
+    "d20": 1.0
+   }
+  },
+  "presenthigh": {
+   "pct": 0.41,
+   "words": 246,
+   "wrong": {
+    "d20": 1.0
+   }
+  }
+ }
+}

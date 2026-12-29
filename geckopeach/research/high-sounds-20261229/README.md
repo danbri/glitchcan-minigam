@@ -45,7 +45,7 @@ Levels: power of a sound in a band against the mean power of all vowels, each so
 ## 5. Clips
 `clips/<text>-<form>.mp3`; text = k1 to k6, t1, t6, p1; folds = `breath`; -23 LUFS; mp3, 128 kbit/s if it keeps the range up to 11 kHz, else 160.
 
-**Final clips:** `clips/`, commit c9bc29217, the same names, 128 kbit/s, -23.5 to -23.4 LUFS. The coder changes the bands up to 12 kHz by less than 0.7 dB (M), so 160 is not necessary. `air` and `present` are the sound of the pages of today.
+**Final clips:** `clips/`, commit 57731b750 (with the repaired folds of section 11; c9bc29217 has them before it), the same names, 128 kbit/s, -23.5 to -23.4 LUFS. The coder changes the bands up to 12 kHz by less than 0.7 dB (M), so 160 is not necessary. `air` and `present` are the sound of the pages of today.
 - `airhigh`: more sound over 7 kHz in "s", "z", "t", "k", "f" and the breath; "the" and "this" start softer; last "t" and "p" are stronger.
 - `presenthigh`: softer "sh" and "ch"; last "t", "k", "p" are stronger. The rest is as in `present`.
 
@@ -155,7 +155,7 @@ Our sound less the teacher in the same place, dB, old form -> new form (`data/te
 **The forecast was wrong for the man:** I expected him 20 to 35 dB too dull. He was not dull (section 6).
 
 ## 9. The live page
-`scripts/page.mjs <folder of people-live-5> <new folder>` makes it: the old page with the engine of this branch and two more persons, `airhigh` (chosen at the start) and `presenthigh`: nine persons, no new data file. `airhigh` and `presenthigh` have the numbers of `scripts/forms.json`; the seven old persons keep theirs.
+`scripts/page.mjs <folder of people-live-5> <new folder>` makes it: the old page with the engine of this branch and two more persons, `airhigh` (chosen at the start) and `presenthigh`: nine persons, no new data file. `airhigh` and `presenthigh` have the numbers of `scripts/forms.json`; the seven old persons keep theirs, but `air` and `creak` sound a little different, because the check of the folds repaired the engine, and `creak` gets its new limit `top`.
 
 Test in Chromium at phone size (`scripts/page-check.mjs`, M): each of the nine persons speaks with each of the four choices of the folds; first sound after 59 to 81 ms (limit 300); Stop gives silence; one load of the files of the woman; no errors. Not tested: a real phone, Safari.
 
@@ -169,3 +169,38 @@ Test in Chromium at phone size (`scripts/page-check.mjs`, M): each of the nine p
 The independent check of the folds changed the engine while I tested (branch `wip/geckospeach-womanfolds`, commit 5cc4854a5): a number such as `T-` now works only after a vowel, L, R, W or Y ("hat", not "lift"), and the breath at the start of vowels after H, P, T, K is less. My forms had the same two faults, so I merged the repair (a3e6a5d49). The first test (section 8), and the clips of c9bc29217, are the engine before it. On the 80 choice sentences all goals are still met (M), so I changed no number of `scripts/forms.json`.
 
 Second test, written before its first number: the 64 texts of that check (`../woman-folds-20261229/scripts/check/texts.json`, `texts-2.json`), which no step of this work used. Limits as in section 4. Forecast (I): the same picture; T without a vowel after it weaker than in section 8 (about -4 dB), because the T of "lift" gets no help now.
+
+**Results of the second test (M)**, our sound less the teacher, dB, old form -> new form (`data/test2-*.json`):
+
+| | number | woman 7.5-9.5 kHz | woman 9.5-11 kHz | woman loud | man 7.5-9.5 | man 9.5-11 | man loud |
+|---|---|---|---|---|---|---|---|
+| S | 86 | -8.5 -> -3.0 | -20.6 -> -4.2 | -5.2 -> -2.5 | +2.1 -> +1.1 | +0.5 -> -0.5 | +0.4 -> -0.5 |
+| Z | 50 | -9.6 -> -2.6 | -22.2 -> -4.7 | -5.7 -> -2.1 | -1.1 -> -1.1 | -1.0 -> -1.0 | -2.4 -> -2.3 |
+| SH | 6 | -4.3 -> -1.7 | -4.4 -> -2.3 | 0.0 -> +0.2 | +5.7 -> 0.0 | +3.3 -> -4.1 | +1.1 -> -1.2 |
+| CH | 18 | -5.7 -> -3.8 | -4.2 -> -2.4 | -0.9 -> -0.8 | +5.5 -> -0.5 | +3.8 -> -4.1 | +1.3 -> -1.1 |
+| JH | 8 | -7.8 -> -3.6 | -6.8 -> -0.1 | -2.4 -> -1.8 | +2.6 -> +1.4 | +1.6 -> -0.3 | -2.6 -> -2.7 |
+| F | 45 | -4.7 -> -2.8 | -13.7 -> -5.8 | -3.7 -> -3.2 | -1.1 -> -0.9 | -5.5 -> -4.2 | -0.1 -> +0.1 |
+| TH | 9 | -7.1 -> -4.3 | -15.0 -> **-6.3** | -2.1 -> -2.8 | -1.1 -> -0.9 | -6.1 -> -5.3 | -1.6 -> -1.5 |
+| DH | 91 | -10.6 -> -4.1 | -18.2 -> -4.6 | +3.6 -> -1.3 | -1.3 -> -1.0 | -2.6 -> -2.5 | 0.0 -> 0.0 |
+| T | 154 | -8.8 -> -2.3 | -13.2 -> **-5.6** | -2.6 -> -2.0 | -2.4 -> -1.0 | -1.4 -> +0.6 | -2.1 -> -1.8 |
+| T, no vowel after it | 64 | -9.9 -> -6.1 | -18.8 -> -8.5 | -6.9 -> **-5.7** | -5.8 -> -2.7 | -5.9 -> -2.1 | -6.0 -> **-4.9** |
+| K | 57 | -7.8 -> +0.1 | -16.0 -> -0.9 | -3.1 -> -2.8 | -1.0 -> -0.6 | -1.7 -> -1.3 | -1.3 -> -1.2 |
+| P | 50 | -6.0 -> 0.0 | -11.0 -> -2.2 | -3.5 -> -3.2 | -0.3 -> 0.0 | +1.3 -> +2.2 | -1.7 -> -1.5 |
+| D | 102 | -13.2 -> -4.4 | -21.5 -> **-6.5** | -1.4 -> -0.6 | -3.4 -> -2.4 | +1.0 -> +2.1 | -0.2 -> +0.3 |
+| HH | 65 | -3.3 -> +0.4 | -8.0 -> +2.0 | -2.1 -> -2.0 | +0.1 -> +0.1 | +4.1 -> +4.1 | +0.8 -> +0.8 |
+| vowels | 825 | -13.8 -> -4.4 | -24.2 -> -7.3 | -0.1 -> -0.2 | -6.7 -> -6.7 | -2.2 -> -2.3 | 0.0 -> 0.0 |
+
+| other measures (M) | `air` | `airhigh` | `present` | `presenthigh` |
+|---|---|---|---|---|
+| wrong words of 246 (the 24 texts d01 to d24), small.en / Parakeet; af_heart 1 / 1 | 2 / 2 | 3 / 2 | 2 / 2 | 2 / 1 |
+| UTMOS22, 64 texts (standard error 0.02 to 0.03) | 4.16 | 4.13 | 3.98 | 3.98 |
+| highest likeness to one of ten ARCTIC readers, three models | 0.21 0.32 0.09 | 0.21 0.32 0.09 | - | - |
+| highest end of its range | 0.33 | 0.32 | - | - |
+| clicks; values not finite; largest sample | 0; 0; 0.67 | 0; 0; 0.67 | 0; 0; 0.71 | 0; 0; 0.71 |
+
+- **Misses, all on the weak side:** woman at 9.5 to 11 kHz: T -5.6 (limit 5), TH -6.3 and D -6.5 (limit 6). **The last T is still 5.7 dB (woman) and 4.9 dB (man) too weak** (limit 4). The rule of the check helps only a T after a vowel; I did not raise it again, because the same check found one that was too loud.
+- The silence between words of the woman has again 1.8 dB more at 9.5 to 11 kHz (limit 1), and is there as loud as in af_heart (+0.2).
+- In the first 30 texts S and T were 2 to 3 dB nearer to the teacher than here, in the old and the new form alike. So one set of texts can be 3 dB away from another. No sound is too strong by more than 3 dB in this test, but HH of the man at the top (+4.1, as before).
+- **Persons without `high`:** 216 sounds in this engine and in the engine of 5cc4854a5 are the same samples (`data/same.txt`).
+- **Page made again** with this engine: nine persons, each with four choices of the folds, first sound after 61 to 77 ms, Stop, no errors (`data/test-page.txt`).
+- Not measured again with the repaired folds: buzz, thread time, pieces. The repair adds no noise source and no filter.
