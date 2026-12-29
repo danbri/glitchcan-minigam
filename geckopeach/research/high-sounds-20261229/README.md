@@ -204,3 +204,29 @@ Second test, written before its first number: the 64 texts of that check (`../wo
 - **Persons without `high`:** 216 sounds in this engine and in the engine of 5cc4854a5 are the same samples (`data/same.txt`).
 - **Page made again** with this engine: nine persons, each with four choices of the folds, first sound after 61 to 77 ms, Stop, no errors (`data/test-page.txt`).
 - Not measured again with the repaired folds: buzz, thread time, pieces. The repair adds no noise source and no filter.
+
+## 12. Independent check (started 29 December 2026, 22:58 UTC)
+Another agent. I had read sections 1 to 11, the scripts and the code of the engine before. No training. **This plan was pushed before the first number of the check.** Own scripts: `scripts/check/`, results: `data/check/`.
+
+**Texts:** 40 new ones, `scripts/check/texts.json`: many S, Z, SH beside vowels and stops, sentences with almost only voice ("My uncle owns eleven yellow umbrellas"), short sentences with pauses, last T and D. Folds `breath`, one time. Voices: `air`, `airhigh`, `present`, `presenthigh`, and af_heart and am_michael in the same texts. Real readers: HiFi-TTS (44.1 kHz) from the local copy.
+
+| question | measure | limit, or forecast (I) |
+|---|---|---|
+| Test text in a training or in the choice of the numbers? | own program: the 30 texts of section 8, the 64 of section 11 and my 40 against the speech of the networks, the 80 choice sentences, ARCTIC | no equal text; five common words are named |
+| Limits changed after numbers? | sections 1 to 4 against their first commit; every value of the tables against the limits, not only the named misses | equal; all misses named |
+| Clips from the committed code? | all 36 clips made again | equal byte for byte |
+| Level of each sound, 7.5 to 9.5 and 9.5 to 11 kHz, and loudness | own program; middle value and the 95 % value (one loud sound does not move a middle value) | middle as in section 4; 95 % value not over the teacher by +9 dB, and not over the old form in the loudness by more than 2 dB; forecast: S of the woman 2 to 4 dB weak |
+| The same against real speech | sentences of HiFi-TTS that our voice says too; times from an alignment of the two sounds (DTW, only under 8 kHz), sound by sound | woman S inside af_heart and reader 92 by 3 dB; named, no limit for the others |
+| S that whistles or hurts | narrowest peak in the spectrum of each long S and Z, 4 to 11 kHz, in dB over its neighbours; middle of the energy; loudest 10 ms of S against the loudest vowel | peak not over the teacher's by 3 dB; loudest 10 ms not over the teacher + 2; hole between the old and the new part (6.5 to 8.5 kHz) not deeper than in the teacher by 4 dB |
+| Low and high part at the same time | start and end (half of the level) of 7.5 to 11 kHz against 3 to 7 kHz in each S, SH, F and release of T, K | middle value of the difference within 5 ms of the teacher's; 90 % within 20 ms |
+| Do the two parts swell together? | correlation of the loudness each 10 ms of the high and the low part inside long S | not under the teacher's by 0.2 |
+| Noise that stays on | level at 7.5 to 11 kHz in pauses, in the closure before T, K, P, and in long voiced parts (R, L, W, M, N, vowels), against af_heart | pauses and closures not over the teacher by 3 dB; voiced parts not over +2 dB |
+| Buzz or rough hiss in the vowels | own measure of the beat with the pulses at 7.5 to 11 kHz (depth of the loudness over one period, after the noise of the measure is taken away), for each form, the teachers and real readers | not over the largest of the teacher and the readers by 0.1; forecast: `airhigh` misses it |
+| Pops | loudest 2 ms over 7 kHz against its 40 ms round it, outside the releases of stops; steps of the shelf `less` | number for 100 s not over the teacher's; 0 clicks |
+| Words | small.en, Parakeet, my 40 texts | not over the old form by more than 4 in each |
+| UTMOS22 | with standard error | not under the old form by 0.1 |
+| Likeness | three models, ten readers, range over texts; my 40, and 40 + 64 + 30 together | value 0.35 or less; the upper end named |
+| Other persons | sha256 against the engine of `snapshots/people-live-5` (same samples but for the named repair of the folds) and against the folds branch, with other rates, pitches and folds than in `data/same.txt` | equal |
+| Real time on a slow processor | audio thread, ms for one second of speech, with the final engine; page with a processor 4 and 6 times slower | under +15 %; no gap at 4 times |
+
+The first fault that a listener hears, and the smallest next step, come from these numbers only: I cannot hear.
