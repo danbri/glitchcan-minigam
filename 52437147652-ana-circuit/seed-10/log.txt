@@ -1,0 +1,69 @@
+job ana-circuit seed 10 minutes 12 commit 6aadbbd895b6d4993e309c51febf19db757cb705
+4
+model name	: AMD EPYC 9V74 80-Core Processor
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded libm v0.2.16
+   Compiling libm v0.2.16
+   Compiling rummage v0.1.0 (/home/runner/work/_temp/ana/rummage)
+warning: field `y` is never read
+  --> src/task.rs:89:66
+   |
+89 | pub struct Script { pub p: [f64; 14], phase: u8, t: f64, x: f64, y: f64, tries: usize, goal: (f64, f64) }
+   |            ------ field in this struct                           ^
+   |
+   = note: `Script` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rummage` (lib) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 28.88s
+round=0 loss=15.7470 lead=8.007
+round=1 loss=11.6534 lead=7.926
+round=2 loss=14.0242 lead=8.713
+round=3 loss=1.6672 lead=8.335
+round=4 loss=14.6092 lead=8.900
+round=5 loss=10.3328 lead=9.032
+round=6 loss=12.8197 lead=9.601
+round=7 loss=1.5774 lead=9.508
+round=8 loss=11.8078 lead=9.712
+round=9 loss=9.0109 lead=9.281
+round=10 loss=13.8736 lead=9.273
+round=11 loss=1.6163 lead=8.875
+round=12 loss=13.3308 lead=9.255
+round=13 loss=8.7630 lead=9.220
+round=14 loss=12.4946 lead=9.149
+round=15 loss=2.7729 lead=9.208
+round=16 loss=12.7014 lead=9.260
+round=17 loss=9.4612 lead=9.345
+round=18 loss=11.7016 lead=9.262
+round=19 loss=1.6354 lead=9.319
+round=20 loss=13.0088 lead=9.308
+round=21 loss=8.1889 lead=9.404
+round=22 loss=11.3460 lead=9.485
+round=23 loss=2.4099 lead=9.634
+passes 171 falls 1 within 250 ms 2 mean ticks incl misses 95.875
+round=0 loss=11.3929 lead=9.551
+round=1 loss=8.5516 lead=8.905
+round=2 loss=12.0642 lead=9.373
+round=3 loss=1.4898 lead=9.610
+round=4 loss=12.3356 lead=9.334
+round=5 loss=6.8526 lead=8.888
+round=6 loss=12.9477 lead=8.884
+round=7 loss=2.4343 lead=9.053
+round=8 loss=12.5851 lead=8.807
+round=9 loss=7.6469 lead=8.637
+round=10 loss=11.0656 lead=8.559
+round=11 loss=1.4532 lead=8.979
+round=12 loss=11.2349 lead=8.551
+round=13 loss=8.9617 lead=8.695
+round=14 loss=10.8078 lead=8.336
+round=15 loss=2.0465 lead=8.221
+round=16 loss=12.9950 lead=8.216
+round=17 loss=8.7204 lead=8.268
+round=18 loss=11.0403 lead=8.316
+round=19 loss=1.4838 lead=8.368
+round=20 loss=10.9887 lead=8.234
+round=21 loss=9.1745 lead=8.307
+round=22 loss=11.1663 lead=8.158
+round=23 loss=1.5085 lead=8.310
+passes 170 falls 0 within 250 ms 2 mean ticks incl misses 68.7778
