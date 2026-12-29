@@ -1,0 +1,107 @@
+job ana-sprint seed 9 minutes 4 commit ed1ec207d5de34b516b70baa227ce20c517fef2f
+4
+model name	: Intel(R) Xeon(R) 6975P-C
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded libm v0.2.16
+   Compiling libm v0.2.16
+   Compiling rummage v0.1.0 (/home/runner/work/_temp/ana/rummage)
+warning: field `y` is never read
+  --> src/task.rs:89:66
+   |
+89 | pub struct Script { pub p: [f64; 14], phase: u8, t: f64, x: f64, y: f64, tries: usize, goal: (f64, f64) }
+   |            ------ field in this struct                           ^
+   |
+   = note: `Script` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rummage` (lib) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 30.12s
+round 1 score 31.514
+round 2 score 31.514
+round 3 score 31.514
+round 4 score 30.087
+round 5 score 30.087
+round 6 score 30.087
+round 7 score 25.936
+round 8 score 25.936
+round 9 score 25.936
+round 10 score 25.936
+round 11 score 25.936
+round 12 score 25.936
+round 13 score 25.936
+round 14 score 25.936
+round 15 score 25.936
+round 16 score 25.936
+round 17 score 25.936
+round 18 score 25.936
+round 19 score 25.936
+round 20 score 25.936
+round 21 score 25.936
+round 22 score 25.936
+round 23 score 25.936
+round 24 score 25.936
+round 25 score 25.936
+round 26 score 25.936
+round 27 score 25.936
+round 28 score 25.936
+round 29 score 25.936
+round 30 score 25.936
+round 31 score 25.936
+round 32 score 25.936
+round 33 score 25.936
+round 34 score 25.936
+round 35 score 25.936
+round 36 score 25.936
+round 37 score 25.936
+round 38 score 25.936
+round 39 score 25.936
+round 40 score 25.936
+round 41 score 25.936
+round 42 score 25.936
+round 43 score 25.936
+round 44 score 24.633
+round 45 score 24.113
+round 46 score 24.113
+round 47 score 24.113
+round 48 score 24.113
+round 49 score 23.122
+round 50 score 21.634
+round 51 score 21.634
+round 52 score 21.634
+round 53 score 21.634
+round 54 score 21.634
+round 55 score 21.634
+round 56 score 21.634
+round 57 score 21.634
+round 58 score 21.634
+round 59 score 21.634
+round 60 score 21.634
+round 61 score 21.634
+round 62 score 21.634
+round 63 score 21.634
+round 64 score 21.634
+round 65 score 21.634
+round 66 score 21.634
+round 67 score 21.634
+round 68 score 21.634
+round 69 score 21.289
+round 70 score 21.289
+round 71 score 21.289
+round 72 score 21.289
+round 73 score 21.289
+round 74 score 21.289
+round 75 score 21.289
+round 76 score 20.519
+round 77 score 20.519
+round 78 score 19.682
+round 79 score 19.682
+round 80 score 19.682
+round 81 score 19.586
+round 82 score 19.586
+round 83 score 19.586
+round 84 score 19.586
+round 85 score 19.586
+round 86 score 19.586
+round 87 score 19.586
+round 88 score 19.586

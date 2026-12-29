@@ -1,0 +1,90 @@
+job ana-sprint seed 1 minutes 4 commit ed1ec207d5de34b516b70baa227ce20c517fef2f
+4
+model name	: AMD EPYC 7763 64-Core Processor
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded libm v0.2.16
+   Compiling libm v0.2.16
+   Compiling rummage v0.1.0 (/home/runner/work/_temp/ana/rummage)
+warning: field `y` is never read
+  --> src/task.rs:89:66
+   |
+89 | pub struct Script { pub p: [f64; 14], phase: u8, t: f64, x: f64, y: f64, tries: usize, goal: (f64, f64) }
+   |            ------ field in this struct                           ^
+   |
+   = note: `Script` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rummage` (lib) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 28.05s
+round 1 score 30.632
+round 2 score 30.632
+round 3 score 30.632
+round 4 score 30.632
+round 5 score 30.632
+round 6 score 30.632
+round 7 score 30.632
+round 8 score 30.632
+round 9 score 30.632
+round 10 score 30.632
+round 11 score 30.632
+round 12 score 30.632
+round 13 score 30.632
+round 14 score 27.871
+round 15 score 27.871
+round 16 score 27.871
+round 17 score 27.871
+round 18 score 27.871
+round 19 score 27.871
+round 20 score 27.871
+round 21 score 27.871
+round 22 score 27.871
+round 23 score 27.871
+round 24 score 27.871
+round 25 score 27.731
+round 26 score 27.731
+round 27 score 26.761
+round 28 score 26.761
+round 29 score 25.771
+round 30 score 25.771
+round 31 score 25.771
+round 32 score 25.771
+round 33 score 25.771
+round 34 score 25.771
+round 35 score 25.771
+round 36 score 25.771
+round 37 score 25.771
+round 38 score 25.771
+round 39 score 24.773
+round 40 score 24.773
+round 41 score 24.773
+round 42 score 24.773
+round 43 score 24.773
+round 44 score 24.296
+round 45 score 24.296
+round 46 score 24.296
+round 47 score 24.296
+round 48 score 24.296
+round 49 score 24.256
+round 50 score 24.256
+round 51 score 24.256
+round 52 score 24.256
+round 53 score 24.256
+round 54 score 24.256
+round 55 score 24.256
+round 56 score 24.256
+round 57 score 24.256
+round 58 score 24.256
+round 59 score 24.256
+round 60 score 24.249
+round 61 score 24.249
+round 62 score 24.249
+round 63 score 24.249
+round 64 score 23.157
+round 65 score 23.157
+round 66 score 23.157
+round 67 score 23.157
+round 68 score 22.699
+round 69 score 22.699
+round 70 score 22.699
+round 71 score 22.699
