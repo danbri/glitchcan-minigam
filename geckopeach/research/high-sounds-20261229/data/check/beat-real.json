@@ -1,0 +1,122 @@
+{
+ "reader-92": {
+  "pause": null,
+  "shut": null,
+  "tail": null,
+  "voiced": null,
+  "beat": {
+   "3-7": 0.8,
+   "7.5-11": 1.06
+  },
+  "pops": 0.0,
+  "places": []
+ },
+ "reader-8051": {
+  "pause": null,
+  "shut": null,
+  "tail": null,
+  "voiced": null,
+  "beat": {
+   "3-7": 0.9,
+   "7.5-11": 0.77
+  },
+  "pops": 0.0,
+  "places": []
+ },
+ "reader-9136": {
+  "pause": null,
+  "shut": null,
+  "tail": null,
+  "voiced": null,
+  "beat": {
+   "3-7": 0.66,
+   "7.5-11": 0.78
+  },
+  "pops": 0.0,
+  "places": []
+ },
+ "reader-11614": {
+  "pause": null,
+  "shut": null,
+  "tail": null,
+  "voiced": null,
+  "beat": {
+   "3-7": 0.78,
+   "7.5-11": 0.58
+  },
+  "pops": 0.0,
+  "places": []
+ },
+ "reader-11697": {
+  "pause": null,
+  "shut": null,
+  "tail": null,
+  "voiced": null,
+  "beat": {
+   "3-7": 0.96,
+   "7.5-11": 1.03
+  },
+  "pops": 0.0,
+  "places": []
+ },
+ "reader-12787": {
+  "pause": null,
+  "shut": null,
+  "tail": null,
+  "voiced": null,
+  "beat": {
+   "3-7": 1.03,
+   "7.5-11": 1.01
+  },
+  "pops": 0.0,
+  "places": []
+ },
+ "reader-6097": {
+  "pause": null,
+  "shut": null,
+  "tail": null,
+  "voiced": null,
+  "beat": {
+   "3-7": 1.14,
+   "7.5-11": 1.1
+  },
+  "pops": 0.0,
+  "places": []
+ },
+ "reader-9017": {
+  "pause": null,
+  "shut": null,
+  "tail": null,
+  "voiced": null,
+  "beat": {
+   "3-7": 1.12,
+   "7.5-11": 1.1
+  },
+  "pops": 0.0,
+  "places": []
+ },
+ "reader-6670": {
+  "pause": null,
+  "shut": null,
+  "tail": null,
+  "voiced": null,
+  "beat": {
+   "3-7": 1.01,
+   "7.5-11": 0.96
+  },
+  "pops": 0.0,
+  "places": []
+ },
+ "reader-6671": {
+  "pause": null,
+  "shut": null,
+  "tail": null,
+  "voiced": null,
+  "beat": {
+   "3-7": 1.0,
+   "7.5-11": 0.93
+  },
+  "pops": 0.0,
+  "places": []
+ }
+}

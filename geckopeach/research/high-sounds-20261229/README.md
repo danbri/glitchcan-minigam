@@ -205,7 +205,7 @@ Second test, written before its first number: the 64 texts of that check (`../wo
 - **Page made again** with this engine: nine persons, each with four choices of the folds, first sound after 61 to 77 ms, Stop, no errors (`data/test-page.txt`).
 - Not measured again with the repaired folds: buzz, thread time, pieces. The repair adds no noise source and no filter.
 
-## 12. Independent check (started 29 December 2026, 22:58 UTC)
+## 12. Independent check (started 29 December 2026, 22:49 UTC)
 Another agent. I had read sections 1 to 11, the scripts and the code of the engine before. No training. **This plan was pushed before the first number of the check.** Own scripts: `scripts/check/`, results: `data/check/`.
 
 **Texts:** 40 new ones, `scripts/check/texts.json`: many S, Z, SH beside vowels and stops, sentences with almost only voice ("My uncle owns eleven yellow umbrellas"), short sentences with pauses, last T and D. Folds `breath`, one time. Voices: `air`, `airhigh`, `present`, `presenthigh`, and af_heart and am_michael in the same texts. Real readers: HiFi-TTS (44.1 kHz) from the local copy.
