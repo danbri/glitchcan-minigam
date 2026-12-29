@@ -45,9 +45,10 @@ One method for all voices (`scripts/irregular.py`, from `../pulse-20261229/scrip
 ## 5. Clips
 `clips/<text>-<form>.mp3`; text = k1 to k6, t1, t6, p1; folds = `breath`; -23.5 to -23.4 LUFS; mp3, 96 kbit/s. Text to speech.
 - `away`: as live (byte for byte the clip of the record before).
-- `air`, **first form**: small changes of the pulses and more breath where the voice is weak, starts or ends.
-- `creak`, **first form**: the same, and slow single pulses at the end of some sentences, as af_heart has.
-**First clips: commit ae92b1b72.** The stops and SH are not yet repaired in these first clips. The final clips will take their place.
+- `air`: less regular pulses and more breath where the voice is weak, starts or ends; repaired stops and SH.
+- `creak`: the same, and slow single pulses at the end of some sentences. In k1 and k5 no creak starts, so these two are the same as `air`.
+
+First clips: commit ae92b1b72 (stops and SH not yet repaired). **Final clips: commit 882d08859**, with the same names.
 
 ## 6. The irregular part of a woman's voice (M; `scripts/irregular.py`, `data/people.json`)
 **The method** (made vowels with known values, `data/method-test.json`): period changes of 1 and 2 % read 0.85 and 1.63 %; strength changes of 1 dB read 1.02 dB; noise at -10 dB reads -9.5 to -14.5 dB in the bands. Noise at -10 dB alone also reads as a period change of 0.9 %. So the two are not independent. In the band over 2 kHz a moving vowel without noise already reads -16 to -12 dB.
@@ -77,5 +78,54 @@ af_heart: 60 sentences; slt and clb: 60 sentences each; `away`: 20 dev sentences
 All numbers stand in the person (`pulses`, `leak`, `creak`, `hiss`), so nobody else changes.
 - **Pulses** (class `Uneven`, which the man has as a choice): 0.2 % in loud voice, ten times as much for 18 dB less, at most 3 %, and a slow change that grows in the same way. Beside a sound without voice the pulses change as if the voice was 6 dB weaker.
 - **`leak`**: weak folds do not close, so more air goes through: up to 12, 15, 11 and 2 dB more breath in the bands round 0.8, 1.8, 3 and over 5 kHz. Nothing in loud voice. The same in 45 ms beside a sound without voice, where the folds go apart. The breath still beats with the pulses (`full`: also in weak voice).
-- **`creak`**: at the end of a sentence some pulses of the plan sound louder and the ones between them are silent. The length comes by chance from the measured lengths, and only a low melody lets it start. The same text always gives the same sound.
+- **`creak`**: at the end of a sentence some pulses of the plan sound louder and the ones between them are silent. The length comes by chance from the measured lengths, and only a low melody lets it start. These pulses are tight (Rd lower), because the folds stay closed for most of the period. The same text always gives the same sound.
 - **`hiss`** (from `wip/geckospeach-woman3`, new: `'T-'` = a T with no vowel, L, R, W or Y after it).
+
+**How the numbers were chosen:** on the 20 dev sentences and 30 sentences of af_heart's training text (`scripts/numbers.json`). Tried and not taken: more change of the period (0.3 %; more irregular than all women in weak voice); breath as flat as in `away` in weak voice (`full` 57: the noise over 4 kHz does not beat).
+
+## 8. Test on 30 new texts (M)
+344 words. No text is in the 53,116 texts of all labels, in 3,528 sentences of ARCTIC, or in 512 older test texts. Three have five common words in a row with a label ("at the end of the"), some with older tests.
+
+**One change after the first look:** the picture of the waves showed that the last pulses of `creak` were 9 dB too strong under 500 Hz. I found the same on 8 of the dev sentences, repaired it there (tight pulses, `dB` -9 to -11, `falls` 8 to 20) and measured `creak` again on the same 30 texts. So for `creak` the test is not fully new. `air` was measured one time.
+
+| | `away` | `air` | `creak` | af_heart | limit | |
+|---|---|---|---|---|---|---|
+| harmonics to noise, dB | 15.9 | 14.1 | 14.1 | 13.0 | 13 to 15.5 | kept |
+| change of the period (Praat), % | 1.38 | 1.92 | 1.86 | 2.32 | 1.6 to 2.4 | kept |
+| irregular part, 20 cells: mean size of the difference to af_heart, dB | 2.91 | 1.15 | 1.17 | 0 | 2.5 | kept |
+| the same: distance outside the three women, dB | 1.04 | 0.30 | 0.31 | 0 | | |
+| one cell over all women, dB | 1.1 | 1.1 | 1.1 | | 2 | kept |
+| change of the period at equal loudness, largest against the largest woman | 0.6 | **1.26** | **1.25** | 1 | 1.2 | **missed** (0.87 % at -4 to -8 dB; women 0.43 to 0.69) |
+| drift over 10 periods against the smallest woman | 0.77 | 0.90 | 0.94 | | 0.7 | kept |
+| beat of the noise, smallest against the smallest woman | **0.56** | 0.83 | 0.83 | | 0.8 | kept |
+| no clear pitch in the last 50 ms / 50 to 100 ms, part of the frames | 0.21 / 0.05 | 0.40 / 0.16 | 0.60 / 0.55 | 0.70 / 0.73 | | |
+| stops 0.6 to 7.5 kHz: mean, worst, dB | -1.3, -3.1 | 0.1, 2.4 (B) | 0.1, 2.4 (B) | 0 | 1.5, 3 | kept |
+| SH; CH; S; Z, dB | 5.0; 2.5; -0.1; -1.2 | 1.8; -0.5; -0.1; -0.6 | 1.7; -0.5; -0.1; -0.6 | 0 | 2; 3; 3; 3 | kept |
+| JH, dB (3 sounds) | -0.7 | -1.3 | -1.3 | 0 | 3 | kept |
+| colour, 14 bands, dB | 1.39 | 1.11 | 1.11 | 0 | 1.4 | kept |
+| wrong words of 344, small.en / Parakeet | 3 / 2 | 2 / 3 | 2 / 3 | 3 / 4 | away + 4 | kept |
+| likeness, three models | 0.23 0.32 0.09 | 0.25 0.34 0.09 | 0.25 0.34 0.10 | | 0.35 | kept |
+| upper end of the range, second model | 0.332 | 0.350 | **0.357** | | 0.35 | `air` at the limit, `creak` **missed** |
+| clicks; not finite | 0; 0 | 0; 0 | 0; 0 | | 0 | kept |
+
+- **Likeness.** The nearest reader is ljm (a woman). af_heart herself has 0.49 with ljm. The new folds take our voice a little nearer to af_heart (0.66 to 0.70), and so also to ljm (I). With the 20 dev sentences added (50 texts, `data/likeness-50.json`): `away` 0.317 (0.313 to 0.326), `air` 0.340 (0.328 to 0.351), `creak` 0.342 (0.329 to 0.352). So the value is under 0.35, but there is no reserve.
+- **Single stops, final sounds.** T with no vowel after it is still 5.7 dB too weak (before 9.9), P 4.5 (before 6.8), K 0.9 (before 8.4), D right (before -1.9). On the choice sentences T was -2; the 30 new texts are harder. The largest part of the lack is under 3.5 kHz.
+- **DH is 4.4 dB too strong** in all forms, also in `away`. Not in this task; not repaired.
+- **Creak is less than hers** in the last 100 to 200 ms (0.28 against 0.74), and its pulses are 9 to 11 dB too weak from 1.5 to 4 kHz at the end (6 texts that end in a vowel). `away` is also too dull there.
+- Not better: the start of a voice is still 2 to 3 dB too regular from 0.5 to 2 kHz.
+- **Other persons and `away`: the same samples** (M): sha256 of 180 sounds (5 persons, 4 choices of the folds, 9 texts), old and new engine (`scripts/same.mjs`, `data/same.txt`).
+- The sound is the same for pieces of 1, 7, 10 and 50 steps (`scripts/pieces.mjs`); finite at rates 0.6 and 1.6 and pitches 0.7 and 1.5.
+- **Nobody has judged the new forms by ear.** The amounts are nearer to af_heart. That does not prove a better voice.
+- Teacher and goal are one synthetic woman. slt and clb, real women, are more regular in the mean (18.5 and 23.0 dB) and hardly creak. So `creak` copies a habit of af_heart, not of all women.
+
+## 9. What a live page needs
+Start: `snapshots/people-live-4` on master. No new data file: both forms use `engine/data/new-voice-away.json` and `.bin`. `node scripts/page.mjs <people-live-4> <new folder> [first person]` makes the folder; by hand it is:
+1. `engine/new-voice.js`: the file of this branch, plus three entries at the end of `PEOPLE`: `away` as on master, `air` and `creak` = `away` with the numbers of `scripts/numbers.json`.
+2. `engine/new-voice-core.js`: the only change is its tag `?v=20261229womanfolds`. `engine/geckospeach.js` and `engine/geckospeach-core.js` do not change.
+3. `index.html`: the tag `?v=20261229woman2` to `?v=20261229womanfolds`; two radio buttons after "Woman, trained" (`value="air"`, `value="creak"`); the number of persons in the title, the heading and the description; one paragraph about the two forms.
+
+Choice A of the folds ("Even") has no less regular pulses and no creak; only the stops and hisses are other. C and D have 1.4 and 2 times the change of the period (not measured for the new forms).
+
+**Tested in a copy outside the repository** (M, Chromium at phone size, `scripts/page-check.mjs`): all seven persons with all four choices of the folds speak to the end; first sound after 58 to 80 ms with the files there (limit 300); Stop, then silence; the files of the trained woman load one time; no errors. Not tested: a real phone, Safari.
+
+If only one new form goes live, take `air`: it keeps the limit of the likeness (at the edge). `creak` misses it by 0.007.

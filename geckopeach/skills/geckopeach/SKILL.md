@@ -2542,3 +2542,12 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - **`loud` in a form = strength of the loud pulses.** Take the 90 % value that `say.mjs` prints, plus 0.25.
 - **A mouth that learned from one teacher becomes the teacher** (likeness to af_heart 0.56 0.75 0.57, over two different women). A mix with other speakers did not move her away; **35 in place of 36 sections and a throat of 0.9 did** (highest of ten readers 0.45 -> 0.30). 34 sections make SH 7 dB too strong again.
 - **Now the folds are the largest loss** (`scripts/parts.py`: her irregular part of the voice in place of ours takes away 1.2 of 1.84 dB). A distance in dB cannot reward a change by chance, so measure the amount of it. Then come the picture network (0.9 dB; more speech helps) and the stops, 3 to 5 dB too weak over 600 Hz also with her own picture.
+
+### Less regular folds of the woman (2026-12-29; record: `research/woman-folds-20261229/README.md`)
+- **Compare voices at the same loudness, and with more than one woman** (`scripts/irregular.py`, `compare.py`). The mean (harmonics to noise) said "too regular by 3 dB"; but in loud vowels she was already right, and two real women (slt 18.5, clb 23.0 dB) are more regular than af_heart (13.4). She was 4 to 6 dB too regular only where the voice is weak, starts or ends. More noise everywhere would be wrong.
+- Period change and breath mix in each measure: noise at -10 dB alone reads as a period change of 0.9 %. Use the bands: a change of the period grows with the frequency.
+- **Rules of a person in `new-voice.js`:** `pulses` (class `Uneven`: grows when the voice is weak), `leak` (more breath there), `creak` (slow single pulses at the end), `hiss` (single sounds; `'T-'` = with no vowel after it). Without these numbers the sound stays the same: test with `scripts/same.mjs`.
+- **Look at the waves of a creak, not only at the amount.** The first one had the right share of frames without pitch, but its pulses were 9 dB too strong under 500 Hz. The folds are tight in a creak: lower `Rd` also.
+- Stops were too weak mostly where no vowel follows ("hat", "back": 8 to 10 dB). A number for each letter hides that: split by the next sound (`scripts/paired.py`, sound by sound in the same texts).
+- A rule that comes nearer to the teacher also comes nearer to readers who are like the teacher (ljm: 0.32 to 0.34; limit 0.35). Measure the likeness after each change of the folds too.
+- Open: DH 4.4 dB too strong; final T still 6 dB too weak; the start of the voice; nobody has listened yet.

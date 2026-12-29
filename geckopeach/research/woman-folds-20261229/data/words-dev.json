@@ -1,0 +1,48 @@
+{
+ "small.en": {
+  "away": {
+   "pct": 1.58,
+   "words": 190,
+   "wrong": {
+    "mic-b0125": 1.0,
+    "mic-b0135": 1.0,
+    "mic-b0136": 1.0
+   }
+  },
+  "air": {
+   "pct": 1.58,
+   "words": 190,
+   "wrong": {
+    "mic-b0125": 1.0,
+    "mic-b0135": 1.0,
+    "mic-b0136": 1.0
+   }
+  },
+  "creak": {
+   "pct": 1.58,
+   "words": 190,
+   "wrong": {
+    "mic-b0125": 1.0,
+    "mic-b0135": 1.0,
+    "mic-b0136": 1.0
+   }
+  }
+ },
+ "parakeet-tdt": {
+  "away": {
+   "pct": 0.0,
+   "words": 190,
+   "wrong": {}
+  },
+  "air": {
+   "pct": 0.0,
+   "words": 190,
+   "wrong": {}
+  },
+  "creak": {
+   "pct": 0.0,
+   "words": 190,
+   "wrong": {}
+  }
+ }
+}

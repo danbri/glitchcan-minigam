@@ -37,6 +37,6 @@ page = change(page, '<h1>The new voice as five persons</h1>', '<h1>The new voice
 page = change(page, '<title>Test build: five persons, live</title>', '<title>Test build: seven persons, live</title>')
 page = change(page, 'Geckospeach as five persons.', 'Geckospeach as seven persons.')
 page = change(page, 'Known faults: the sound "sh" is a little too strong, and the tone is too regular.</p>', `Known faults: the sound "sh" is a little too strong, and the tone is too regular.</p>
-    <p><strong>${NAMES.air}</strong> has the same networks and the same body. Her vocal folds change more from pulse to pulse and let more air through where the voice is weak, starts or ends. The last sound of a word such as "back" or "hat" is clearer, and "sh" is softer. <strong>${NAMES.creak}</strong> also ends some sentences with slow single pulses, as many women do. Computer programs chose the numbers. No person has judged them.</p>`)
+    <p><strong>${NAMES.air}</strong> has the same networks and the same body. Her vocal folds change more from pulse to pulse and let more air through where the voice is weak, starts or ends. The last sound of a word such as "back" or "hat" is clearer, and "sh" is softer. <strong>${NAMES.creak}</strong> also ends some sentences with slow single pulses, as the synthetic voice that taught her does. Computer programs chose the numbers. No person has judged them.</p>`)
 writeFileSync(to + '/index.html', page)
 console.log('made', to)
