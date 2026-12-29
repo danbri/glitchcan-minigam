@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { LABELS, REPO, RESULTS, idOf, jobs } from './lib.mjs'
+import { LABELS, REPO, RESULTS, WEIGHTS, idOf, jobs, verdict } from './lib.mjs'
 const [id, out] = process.argv.slice(2)
 const job = jobs().jobs.find((x) => idOf(x) === id)
 if (!job) throw new Error('not in jobs.json: ' + id)
@@ -43,6 +43,7 @@ async function push(branch, change, message) {
   throw new Error('cannot push to ' + branch)
 }
 
+const git_changed = (dir) => execFileSync('git', ['-C', dir, 'status', '--porcelain'], { encoding: 'utf8' }).trim() !== ''
 const run = +process.env.GITHUB_RUN_ID || 0
 const when = new Date().toISOString()
 const result = read(out + '/result.json')
@@ -64,6 +65,7 @@ if (existsSync(out + '/share')) {
     }, `Labels of ${id}, run ${run}`)
   } catch (e) { labels = e } // the result comes first
 }
+if (existsSync(out + '/weights')) await push(WEIGHTS, (dir) => (cpSync(out + '/weights', dir, { recursive: true }), git_changed(dir)), `Weights of ${id}, run ${run}`)
 await push(RESULTS, (dir) => {
   const index = read(dir + '/index.json') || { results: [], faults: [] }
   if (existsSync(dir + '/index.json') && !read(dir + '/index.json')) throw new Error('index.json on the branch cannot be read')
@@ -73,10 +75,11 @@ await push(RESULTS, (dir) => {
   else {
     const path = `${id}/leg-${result.leg}` + (index.results.some((r) => idOf(r) === id && r.leg === result.leg) ? '-' + run : '')
     mkdirSync(`${dir}/${path}`, { recursive: true })
-    for (const f of ['result.json', 'judge.json', 'clips', 'net']) if (existsSync(`${out}/${f}`)) cpSync(`${out}/${f}`, `${dir}/${path}/${f}`, { recursive: true })
+    for (const f of ['result.json', 'judge.json', 'clips', 'net', 'heard']) if (existsSync(`${out}/${f}`)) cpSync(`${out}/${f}`, `${dir}/${path}/${f}`, { recursive: true })
     const files = (f) => (existsSync(`${out}/${f}`) ? readdirSync(`${out}/${f}`) : [])
     index.results.push({ ...result, when, run, path, clips: files('clips').filter((f) => f.endsWith('.mp3')).map((f) => f.slice(0, -4)), net: files('net') })
   }
+  index.verdicts = Object.fromEntries(Object.entries(list.rules || {}).map(([k, r]) => [k, { ...verdict(r, index.results), rule: r }]))
   index.faults = index.faults.slice(-200)
   writeFileSync(dir + '/index.json', JSON.stringify(index, null, 1) + '\n')
   return true

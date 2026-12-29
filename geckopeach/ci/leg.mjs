@@ -1,5 +1,6 @@
 // One leg of one job on a runner.
 //   node leg.mjs get <id> <state dir>          the state of the last good leg, from the artifacts (env TOKEN, actions: read)
+//                                              kind save: the newest states of all jobs in the list "of" of the job, one folder for each
 //   node leg.mjs run <id> <out> <state dir>    runs <kind>.sh <out> <state> <minutes> <arm> <seed>, then checks what it left. No token here.
 // Writes <out>/result.json (completed: leg, minutes, marks of judge.json) or <out>/fault.json, and <out>/keep-state if the state may be used by the next leg.
 import { spawn, execFileSync } from 'node:child_process'
@@ -12,7 +13,19 @@ if (!job) throw new Error('not in jobs.json: ' + id)
 const read = (f) => { try { return JSON.parse(readFileSync(f, 'utf8')) } catch { return null } }
 const size = (d) => readdirSync(d, { recursive: true, withFileTypes: true }).reduce((s, f) => s + (f.isFile() ? statSync(f.parentPath + '/' + f.name).size : 0), 0)
 
-if (what === 'get') {
+if (what === 'get' && job.kind === 'save') {
+  mkdirSync(a, { recursive: true })
+  for (const name of job.of) {
+    const all = (await (await api(`actions/artifacts?per_page=20&name=state-${name}`)).json()).artifacts || []
+    const x = all.filter((y) => !y.expired).sort((y, z) => z.created_at.localeCompare(y.created_at))[0]
+    if (!x) throw new Error('no artifact state-' + name)
+    writeFileSync(`${a}.${name}.zip`, Buffer.from(await (await api(`actions/artifacts/${x.id}/zip`)).arrayBuffer()))
+    mkdirSync(`${a}/${name}`, { recursive: true })
+    execFileSync('unzip', ['-q', '-o', `${a}.${name}.zip`, '-d', `${a}/${name}`])
+    writeFileSync(`${a}/${name}/artifact.json`, JSON.stringify({ artifact: x.id, name: x.name, made: x.created_at, expires: x.expires_at, zip_bytes: x.size_in_bytes, run: x.workflow_run?.id }))
+    console.log(name, 'leg', read(`${a}/${name}/frame.json`)?.leg, (size(`${a}/${name}`) / 1e6).toFixed(2), 'MB')
+  }
+} else if (what === 'get') {
   mkdirSync(a, { recursive: true })
   const all = (await (await api(`actions/artifacts?per_page=20&name=${artifactOf(job)}`)).json()).artifacts || []
   const good = all.filter((x) => !x.expired).sort((x, y) => y.created_at.localeCompare(x.created_at))

@@ -4,6 +4,7 @@ export const REPO = process.env.GITHUB_REPOSITORY || 'danbri/glitchcan-minigam'
 export const WORKFLOW = 'geckospeach-practice.yml'
 export const RESULTS = 'ml/geckospeach-results'
 export const LABELS = 'ml/geckospeach-labels'
+export const WEIGHTS = 'ml/geckospeach-weights' // full-precision states that must not expire with the artifacts (save.mjs)
 export const idOf = (j) => `${j.kind}/${j.arm}-${j.seed}`
 export const artifactOf = (j) => `state-${j.kind}-${j.arm}-${j.seed}`
 
@@ -32,17 +33,41 @@ export async function index() {
 
 const HOUR = 3600e3
 export const FAULTS = 6 // so many failed legs one after the other end a job
-// May this job start a leg now? { due, why }
-export function due(j, { results = [], faults = [] }, end, now = Date.now()) {
+// The limits of a test, fixed in jobs.json ("rules") before the first run. A rule reads the same measure of all its jobs after part `first.after` and after part `last.after`.
+// { state, text, first, last }: open (parts are missing) | person (a value is missing) | on (goes on after the first part) | stopped (all over first.stopOver) | listen (all at last.passUpTo or less) | larger | road (all over last.stopOver)
+export function verdict(rule, results) {
+  const at = (n) => rule.jobs.map((id) => results.filter((r) => idOf(r) === id && r.leg === n).at(-1))
+  const values = (l) => l.map((r) => (r ? (r.measures?.[rule.measure] ?? null) : undefined))
+  const first = values(at(rule.first.after))
+  const last = values(at(rule.last.after))
+  const say = (state, text) => ({ state, text, first, last })
+  const show = (l) => l.map((v) => v.toFixed(2)).join(' and ') + ' dB'
+  if (first.includes(undefined)) return say('open', `part ${rule.first.after} is not ready in all runs`)
+  if (!first.every(Number.isFinite)) return say('person', `part ${rule.first.after} has no value of ${rule.measure}: a person must look`)
+  if (first.every((v) => v > rule.first.stopOver)) return say('stopped', `${show(first)} after part ${rule.first.after}: over ${rule.first.stopOver} dB in all runs`)
+  if (last.includes(undefined)) return say('on', `${show(first)} after part ${rule.first.after}: goes on to part ${rule.last.after}`)
+  if (!last.every(Number.isFinite)) return say('person', `part ${rule.last.after} has no value of ${rule.measure}: a person must look`)
+  if (last.every((v) => v <= rule.last.passUpTo)) return say('listen', `${show(last)} after part ${rule.last.after}: ${rule.last.passUpTo} dB or less in all runs. Next: a blind listening test`)
+  if (last.every((v) => v > rule.last.stopOver)) return say('road', `${show(last)} after part ${rule.last.after}: over ${rule.last.stopOver} dB in all runs. This road stops`)
+  return say('larger', `${show(last)} after part ${rule.last.after}: between the limits, or the runs do not agree. Next: one test with a larger network`)
+}
+// May this job start a leg now? { due, why }. A job with hand: true gets its first part only by a start by hand (a run of the workflow with its name); then it goes on by itself.
+export function due(j, { results = [], faults = [] }, end, now = Date.now(), { rules = {}, hand = false } = {}) {
   const id = idOf(j)
   const mine = results.filter((r) => idOf(r) === id)
   const last = mine.at(-1)
   const bad = faults.filter((f) => f.id === id && (!last || f.when > last.when))
   const since = (x) => now - Date.parse(x.when)
   if (j.paused) return { due: false, why: 'paused in jobs.json' }
-  if (now >= Date.parse(end)) return { due: false, why: 'the end of the training, ' + end }
+  if (now >= Date.parse(j.end || end)) return { due: false, why: 'the end of the training, ' + (j.end || end) }
   if (last?.stopped) return { due: false, why: 'ended: ' + last.stopped }
   if (j.legs && mine.length >= j.legs) return { due: false, why: `ended: ${j.legs} parts, as planned` }
+  if (j.hand && !hand && !last && !bad.length) return { due: false, why: 'waits for its start by hand' }
+  if (j.rule && last) {
+    const v = verdict(rules[j.rule], results)
+    if (v.state === 'stopped') return { due: false, why: 'ended by its rule: ' + v.text }
+    if (v.state !== 'on') return { due: false, why: 'waits: ' + v.text }
+  }
   if (bad.length >= FAULTS) return { due: false, why: `ended: ${FAULTS} parts failed one after the other` }
   if (bad.length && since(bad.at(-1)) < 0.4 * HOUR * bad.length) return { due: false, why: 'the last part failed, it waits before the next try' }
   // A training leg that ends within 10 minutes is a fault of the program: no quick endless loop.
