@@ -136,13 +136,14 @@ const SEEN = ['lipAp', 'lipLen', 'tipDeg', 'bodyDeg', 'velum']
 //   That file can also have own networks for the picture and the mouth, with the tube and the pulses that they learned:
 //   research/woman-picture-20261229/README.md
 //   back: how near the body of the tongue comes to the soft palate and the throat in the vowels BACK, against that man.
-//   hiss: { S: [3, -4], 'T-': [5, 5] }: the noise of single sounds, dB more or less: beside the tube, and through it. 'T-': a T
+//   hiss: { S: [3, -4], 'T-': [5, 5] }: the noise of single sounds, dB more or less: beside the tube, and through it. A third number: the pulses. 'T-': a T
 //   with no vowel, L, R, W or Y after it. The networks make S
 //   beside the tube, but SH, CH, ZH and JH mostly as breath through it. So another tube changes SH and not S:
 //   research/woman-repair-20261229/README.md
 //   pulses: the own numbers of a person for class Uneven; then the pulses also change with the choice `breath`. leak: dB more breath
 //   in the bands n1 to n4 when the voice is weak. creak: { least, dB, breath }: single slow pulses at the end of a
 //   sentence: creakOf(). Why these numbers: research/woman-folds-20261229/README.md
+//   high: the noise over 7 kHz, see highOf(): research/high-sounds-20261229/README.md
 //   colour: [Hz, dB] of peaks and dips that stay the same in all sounds.
 export const PEOPLE = {
   present: {},
@@ -156,6 +157,7 @@ export const PEOPLE = {
 const OPEN = new Set('AA AE AH AO AW AY EH ER EY IH IY OW OY UH UW M N NG L R W Y'.split(' '))
 const NOSE = new Set(['M', 'N', 'NG'])
 const LENGTHS = [[0, 0], [0.1, 0.014], [0.25, 0.028], [0.5, 0.074], [0.75, 0.144], [0.9, 0.193], [1, 0.22]]
+const PARTS = [[39, 40], [36, 39], [30, 36], [20, 30], [0, 20]] // of the 40 bands of the picture, for highOf()
 const BACK = new Set('AA AO AH OW UH UW ER'.split(' '))
 const personOf = (person) => {
   const who = typeof person === 'string' ? PEOPLE[person] : person
@@ -266,6 +268,7 @@ class LongTracks extends Tracks {
     const corners = FOLDS[score.folds].corners && { ...FOLDS[score.folds].corners, ...own, full: pulses?.full ?? own?.full ?? CORNERS.full }
     // Each person has the pulses of the own pitch: so a high voice is not a tense low one.
     this.higher = (score.person.pitch ?? 1) / (speaker.voice.pitch ?? 1)
+    if (score.person.high) this.names.push('high0', 'high1', 'less')
     this.corners = corners ? { ...corners, period: corners.period / this.higher } : null
     this.creaks = [] // for each sentence: { from, to (s), pulses: number of the pulse -> its time and its level }
     if (!(pulses ? more : uneven)) return
@@ -297,8 +300,10 @@ class LongTracks extends Tracks {
     // The next sentence must be there a little before the present one ends.
     while (this.done + count + 20 > score.end / STEP && score.more()) this.add(score.sentences.at(-1))
     if (this.uneven) this.moveUntil(this.done + count < score.steps ? (this.done + count) * STEP : Infinity)
+    const high = this.score.person.high && this.highOf(count)
     const piece = super.next(count)
     if (!piece) return null
+    if (high) piece.rows.set(high, piece.rows.length - high.length)
     this.forPerson(piece)
     piece.moved = this.uneven && this.closings.slice(piece.firstPulse, this.pulse)
     for (const name of SEEN) {
@@ -331,6 +336,45 @@ class LongTracks extends Tracks {
       for (const [k, v] of slack.entries()) if (this.inCreak(firstPulse + k)) slack[k] = low + (high - low) / (1 + Math.exp(creak.tight) * ((high - low) / (v - low) - 1))
     }
     if (back !== 1) this.moveBack(rows, count, back)
+  }
+  // How loud the noise over 7 kHz is (class High in the core), ln, for the next steps: first all values of the lower band, then
+  // those of the upper one, then dB that the rest of the sound loses there. The picture ends at 8 kHz, but it says how much comes after it. high: { from: for each band the
+  // weights of five parts of the picture and a constant, dB; sounds: { S: [dB, dB, less], ... } more or less }. In `sounds`:
+  // 'vowel', 'open' (M N L R W Y) and 'T-', as for hiss.
+  highOf(count) {
+    const { score, mouths, done } = this
+    const { from: weights, sounds } = score.person.high
+    count = Math.min(count, score.steps - done)
+    if (!(count > 0)) return null
+    const rows = new Float32Array(3 * count)
+    const { sentences, segments } = score
+    for (let i = 0; i < count; i++) {
+      const step = done + i
+      const s = Math.max(0, sentences.findLastIndex(({ at }) => at <= step))
+      const mouth = mouths[s]
+      const k = step - sentences[s].at
+      let sizes = [-120, -120]
+      if (mouth && k < mouth.steps) {
+        const bands = mouth.picture.at(k)
+        const parts = PARTS.map(([a, b]) => sum(Array.from(bands.slice(a, b), (v) => Math.max(v, -6))) / (b - a))
+        sizes = weights.map((w) => sum(parts.map((v, j) => v * w[j])) + w[5])
+      }
+      const t = step * STEP
+      let more = [0, 0, 0]
+      let all = 0
+      for (const [n, { p, t0, t1 }] of segments.entries()) {
+        if (t1 + 0.01 < t || t0 - 0.01 > t) continue
+        const next = segments[n + 1]
+        const alone = !(next && next.t0 < t1 + 0.03 && OPEN.has(next.p) && !NOSE.has(next.p))
+        const own = (alone && sounds[p + '-']) || sounds[p] || (VOWELS.has(p) ? sounds.vowel : OPEN.has(p) ? sounds.open : null) || []
+        const part = clip(Math.min(t - t0, t1 - t) / 0.02 + 0.5, 0, 1)
+        more = more.map((v, j) => v + part * (own[j] ?? 0))
+        all += part
+      }
+      for (const j of [0, 1]) rows[j * count + i] = Math.max(-14, (sizes[j] + more[j] / Math.max(1, all)) / 8.686)
+      rows[2 * count + i] = more[2] / Math.max(1, all)
+    }
+    return rows
   }
   // Weak folds do not close, so more air goes through: `leak` dB more breath from 10 dB under the loud voice on, nothing in the
   // loud voice and in the voice of a closed mouth. The same beside a sound without voice, where the folds go apart. In a creak they stay closed between two pulses: less breath.
@@ -411,6 +455,15 @@ class LongTracks extends Tracks {
       }
     }
   }
+  // The third number of `hiss`, dB more or less for the pulses of the folds in this sound, as ln.
+  voiceMore(time) {
+    const { hiss } = this.score.person
+    if (!hiss) return 0
+    const own = this.score.segments.findLast(({ t0 }) => t0 - 0.01 <= time)
+    const dB = hiss[own?.p]?.[2]
+    if (!dB || time > own.t1 + 0.01) return 0
+    return (clip(Math.min(time - own.t0, own.t1 - time) / 0.02 + 0.5, 0, 1) * dB) / 8.686
+  }
   // In 40 ms from the sound before to the vowel, and back. Beside K, G and NG all of it is in the vowel: they need the tongue.
   moveBack(rows, count, back) {
     const row = this.names.indexOf('bodyDeg') * count
@@ -456,7 +509,7 @@ class LongTracks extends Tracks {
         }
       }
       this.closings.push(closings[n] + late)
-      this.stronger.push(stronger)
+      this.stronger.push(stronger + this.voiceMore(closings[n]))
     }
   }
 }

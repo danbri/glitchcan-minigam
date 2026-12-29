@@ -56,11 +56,14 @@ export function nextSample(voice) {
 
   // 6. What leaves the head (0.6 and 0.5 are only levels; valve() shuts the mouth for P, T, K, B, D, G). Then the
   // colour of the microphone and the quiet noise of a room.
-  let sound = voice.loudness * ((mouth * 0.5 + hiss * gain.hissOutside) * voice.valve() + hum * voice.humLevel)
+  const valve = voice.valve()
+  let sound = voice.loudness * ((mouth * 0.5 + hiss * gain.hissOutside) * valve + hum * voice.humLevel)
   for (const filter of voice.colour) sound = filter.run(sound)
   voice.room += (random() - voice.room) * 0.15
   voice.sample++
-  return voice.microphone.run(sound) + voice.roomColour.run(voice.room) * voice.roomLevel
+  const heard = voice.microphone.run(sound) + voice.roomColour.run(voice.room) * voice.roomLevel
+  // 7. For some persons: the part of the hiss, the bursts and the breath over 7 kHz (class High). It is only noise.
+  return voice.high ? voice.high.run(heard, open * valve, voice.loudness) : heard
 }
 
 // The pulse at time t. Each period has its own shape: slack (breathy) or tight (sharp).
@@ -226,6 +229,7 @@ export class Voice {
     this.hissColour = new LongFilter(filters.hiss)
     this.microphone = new LongFilter(filters.microphone)
     this.roomColour = new LongFilter(filters.room)
+    this.high = person?.high ? new High(fs, filters.microphone.length / 2) : null
     this.belowTop = this.below500Hz = this.lastRush = this.room = 0
     this.skin = new Float64Array(6)
     this.skinSpeed = 1 - Math.exp((-2 * Math.PI * 401.628) / fs) // six times: at 200 Hz half of the power is left
@@ -259,6 +263,7 @@ export class Voice {
       gain.hissOutside *= left
     }
     this.peak.set(peakFilter(at('pk'), at('db'), fs))
+    if (this.high) this.high.set(Math.exp(at('high0')), Math.exp(at('high1')), at('less'))
 
     const low = this.breathBands.taps.fill(0)
     const top = closing ? this.breathTop.taps.fill(0) : low
@@ -601,6 +606,15 @@ function shelfFilter(dB, fs) {
   const [a, b] = [root / w, 1 / (root * w)]
   return [(1 + a) / (1 + b), (1 - a) / (1 + b), 0, (1 - b) / (1 + b), 0]
 }
+// dB more or less over this frequency (R. Bristow-Johnson).
+function highShelf(hz, dB, fs) {
+  const g = 10 ** (dB / 40)
+  const c = Math.cos(angle(hz, fs))
+  const a = 2 * Math.sqrt(g) * Math.sin(angle(hz, fs)) * Math.SQRT1_2
+  const b = g + 1 - (g - 1) * c + a
+  return [g * (g + 1 + (g - 1) * c + a), -2 * g * (g - 1 + (g + 1) * c), g * (g + 1 + (g - 1) * c - a), 2 * (g - 1 - (g + 1) * c), g + 1 - (g - 1) * c - a]
+    .map((v) => v / b)
+}
 function bandFilter(hz, width, fs) {
   const r = Math.exp((-Math.PI * width) / fs)
   return [(1 - r * r) * 0.5, 0, 0, -2 * r * Math.cos(angle(hz, fs)), r * r]
@@ -629,6 +643,42 @@ class LongFilter {
       s += h[j] * z[k] + h[j + 1] * z[k + 1] + h[j + 2] * z[k + 2] + h[j + 3] * z[k + 3]
     }
     return s
+  }
+}
+
+// Noise in two bands, 7.3 to 9.3 and 9.3 to 11.2 kHz: over 8 kHz the networks and their filters know nothing, because they
+// learned from sound with 16,000 samples in a second. The page says how loud each band is (highOf() in new-voice.js).
+// It comes as late as the sound from the microphone filter. `less`: dB that the rest of the sound loses over 7 kHz. Why: research/high-sounds-20261229/README.md
+class High {
+  constructor(fs, late) {
+    this.fs = fs
+    this.random = noise(11)
+    const taps = 128
+    this.bands = [[7300, 9300], [9300, 11200]].map(([from, to]) => {
+      const [a, b] = [from, to].map((hz) => (2 * Math.PI * Math.min(hz, fs * 0.45)) / fs)
+      const h = Float64Array.from({ length: taps }, (_, i) => {
+        const t = i - taps / 2 || 1e-9
+        return ((Math.sin(b * t) - Math.sin(a * t)) / (Math.PI * t)) * (0.5 + 0.5 * Math.cos((2 * Math.PI * t) / taps))
+      })
+      const size = Math.sqrt(h.reduce((s, v) => s + v * v, 0) / 3) || 1 // the noise has the power 1/3
+      return h.map((v) => v / size)
+    })
+    this.filter = new LongFilter(new Float64Array(taps))
+    this.waiting = new Float64Array(Math.max(1, late - taps / 2))
+    this.i = 0
+    this.less = 0
+    this.shelf = new Filter([1, 0, 0, 0, 0])
+  }
+  set(low, high, less) {
+    const { taps } = this.filter
+    if (less !== this.less) this.shelf.set(highShelf(8000, (this.less = less), this.fs))
+    for (let i = 0; i < taps.length; i++) taps[i] = low * this.bands[0][i] + high * this.bands[1][i]
+  }
+  run(sound, size, loudness) {
+    const more = this.waiting[this.i]
+    this.waiting[this.i] = this.filter.run(this.random() * size)
+    if (++this.i === this.waiting.length) this.i = 0
+    return this.shelf.run(sound) + loudness * more
   }
 }
 

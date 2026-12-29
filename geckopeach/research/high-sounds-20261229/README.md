@@ -44,3 +44,43 @@ Levels: power of a sound in a band against the mean power of all vowels, each so
 
 ## 5. Clips
 `clips/<text>-<form>.mp3`; text = k1 to k6, t1, t6, p1; folds = `breath`; -23 LUFS; mp3, 128 kbit/s if it keeps the range up to 11 kHz, else 160.
+
+First clips (forms `scripts/forms-first.json`, not final): `clips-first/`, 128 kbit/s. The coder changes the bands up to 12 kHz by less than 0.6 dB (M).
+
+## 6. The high range before the repair (M; 80 sentences: 20 dev, 60 others)
+Middle value over all sounds of a kind, dB against the mean power of the vowels; then our voice less the teacher in the same place. `data/before-woman.json`, `data/before-man.json` have all sounds and bands (`scripts/levels.py`).
+
+| | number | af_heart 7.5-9.5 / 9.5-11 kHz | `air` less af_heart | am_michael 7.5-9.5 / 9.5-11 | `present` less am_michael |
+|---|---|---|---|---|---|
+| S | 120 | -11.9 / -11.4 | -7.0 / -19.1 | -19.7 / -25.1 | **+3.3 / +1.4** |
+| Z | 75 | -11.8 / -12.0 | -8.6 / -20.3 | -21.6 / -29.0 | -0.6 / -0.5 |
+| SH | 21 | -17.6 / -25.5 | -3.1 / -2.6 | -24.9 / -26.8 | **+6.3 / +4.4** |
+| CH | 11 | -19.4 / -28.1 | -3.1 / -2.7 | -29.9 / -31.2 | **+8.3 / +5.8** |
+| JH | 15 | -21.5 / -29.6 | -6.9 / -5.3 | -30.9 / -33.7 | +2.4 / +1.5 |
+| F | 40 | -29.4 / -27.6 | -3.6 / -12.7 | -22.5 / -23.6 | -1.0 / -5.4 |
+| V | 36 | -34.8 / -32.4 | -6.7 / -16.2 | -27.6 / -29.1 | -3.0 / -5.4 |
+| TH | 14 | -31.4 / -33.3 | -4.8 / -12.3 | -24.9 / -24.4 | +0.6 / -5.4 |
+| DH | 67 | -35.5 / -37.0 | -9.7 / -17.2 | -35.7 / -38.8 | +0.8 / -1.4 |
+| T | 182 | -29.9 / -30.7 | -8.4 / -12.8 | -35.3 / -41.9 | -1.6 / -0.8 |
+| K | 73 | -40.2 / -38.7 | -7.8 / -15.5 | -36.8 / -41.1 | -2.1 / -0.6 |
+| P | 44 | -40.5 / -42.3 | -4.6 / -10.2 | -37.5 / -42.6 | -0.6 / +2.1 |
+| D | 128 | -36.3 / -37.0 | -11.5 / -18.4 | -38.0 / -44.3 | -2.9 / +0.5 |
+| HH | 56 | -36.5 / -37.2 | -5.5 / -11.5 | -32.8 / -38.8 | -1.6 / +0.7 |
+| vowels | 916 | -37.1 / -33.1 | -13.4 / -23.9 | -30.1 / -37.5 | -6.9 / -1.9 |
+
+**Real readers** (HiFi-TTS, CC BY 4.0, 44.1 kHz, 60 sentences each; `scripts/readers.py`, `data/readers.json`). Other method: S and SH are found by their spectrum, without labels.
+
+| dB, bands 5.5-7.5 / 7.5-9.5 / 9.5-11 kHz | S | SH | vowels |
+|---|---|---|---|
+| reader 92 (woman) | -13.6 / -15.9 / -20.8 | -15.4 / -24.2 / -30.5 | -37.3 / -40.4 / -43.5 |
+| af_heart | -16.0 / **-12.3 / -12.8** | -17.2 / -19.2 / -27.3 | -45.0 / -40.1 / **-36.8** |
+| `air` | -15.5 / **-19.7 / -31.9** | -17.3 / -23.3 / -30.8 | -44.3 / **-56.4 / -61.7** |
+| reader 6097 (man) | -12.4 / -19.0 / -21.3 | -20.0 / -25.9 / -30.3 | -36.8 / -46.3 / -50.4 |
+| reader 9017 (man) | -18.3 / -22.5 / -23.5 | -22.5 / -25.6 / -28.7 | -47.2 / -50.7 / -54.8 |
+| am_michael | -9.5 / -18.2 / -22.1 | -12.6 / -21.1 / -25.9 | -31.5 / -32.7 / -40.4 |
+| `present` | (his S counts as SH here) | -10.5 / **-16.8 / -23.6** | -31.4 / -38.9 / -41.1 |
+
+1. **The woman is dull over 7.5 kHz in all sounds**, most in S, Z, T, D and the vowels: this is the fault that the check found.
+2. **The man is not dull there. My forecast (-20 dB) and the sentence "all our voices of this kind" are wrong for him.** His S is as strong as that of am_michael and stronger than that of two real men. He has the opposite fault: SH and CH are 6 to 8 dB too bright over 7.5 kHz.
+3. **af_heart is brighter than the real woman** in S (4 dB at 7.5 to 9.5 kHz, 8 dB over it), and in the vowels over 9.5 kHz (7 dB). So her numbers are the upper limit, not the goal. One real woman is few.
+4. Over 12 kHz `air` is under all references, `present` is under the real men in S and 4 to 13 dB over them in the vowels.
