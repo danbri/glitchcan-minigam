@@ -51,3 +51,7 @@ Methods: the scripts of `../identity-20261229/`, `../woman-20261229/` and `../te
 
 TitaNet gives higher values than the other two: af_heart herself, another person, has 0.49 to her nearest ARCTIC woman (R, `../woman-20261229/`). So 0.35 in TitaNet is a hard limit. I do not change it.
 My forecast for the ear (I): `picture` sounds clearly more like a woman than `vowels`, with a small roughness of the picture; the voice is still too regular.
+
+## 5. Clips
+`clips/<text>-<form>.mp3`; text = k1 to k6, t1, t6, p1; form = section 3; `folds` = `breath`; -23 LUFS before the mp3 coder. `vowels` is byte for byte the clip of `../woman-20261229/clips/`.
+**First clips: `picture` beside `vowels`, commit CLIPCOMMIT** (branch `wip/geckospeach-woman2`). This is text to speech: no sound, label or weight of Kokoro is in the path. `picture` is only to decide: it is too near to the real reader clb (section 7).
