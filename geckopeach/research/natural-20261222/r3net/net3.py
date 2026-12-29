@@ -31,7 +31,8 @@ def withcorner(g, hz):
     E = np.arange(-100, 101) / 1000; e = [E[np.argmax([float(corners(w[None], x)[0]) for x in E])] for w in np.asarray(g['w0'])]; return {**g, 'co': jnp.asarray([[x / EARLY, np.log(1 / h), 1.5] for x, h in zip(e, hz)], jnp.float32)}
 def engine3(c, raw, g, gci, keys, half=True, rel=None, px=None):
     """px: changes of single pulses and of the breath (research/pulse-20261229): dA (N) ln strength, dR (N) shape, one for each closure instant; nz (5) ln gains of the breath bands and hf (1) of the hiss at the folds where there is voice;
-    be (2) ln size of the measured beat of the breath, under and over 2.5 kHz (None = the gate of before)"""
+    fr (1) ln gain of the hiss in the mouth where there is voice; be (2, 12) ln size of the breath over the period, under and over 2.5 kHz;
+    co (4) the closing corner of corner(): size, place, ln period, power. LF pulse and all else stay"""
     K = raw.shape[0]; T = 2 * K; L = T * M.HOP; g = fixlen(g) if c.n != 43 else g; P = params(raw, {k: g[k] for k in ('rp', 'length', 'bar', 'floor', 'eq')}); t = gci * 100; i = jnp.clip(t.astype(int), 0, K - 2); f = jnp.clip(t - i, 0, 1); at = lambda j: raw[i, j] * (1 - f) + raw[i + 1, j] * f
     X, G = S.decode(c, 'a', P, T); X['place'] = (X['place'] + .5) * c.n / 43 - .5 if getattr(c, 'own', False) else X['place']; r2 = jnp.concatenate([raw, raw[-1:], raw[-1:]]); X['nz'], X['m56'] = jnp.clip(r2[:, 22:27], -9, 2), .5 * jnp.tanh(r2[:, 27:29]); fr = {k: S.at_frames(X[k], T) for k in X}; fk = {k: v[:K] for k, v in X.items()} if half else fr; logA = at(21); rRd = at(20)
     if px is not None: logA, rRd = logA + px['dA'], rRd + px['dR']
@@ -40,13 +41,14 @@ def engine3(c, raw, g, gci, keys, half=True, rel=None, px=None):
     lp = jnp.log(jnp.maximum(jnp.diff(gci, append=gci[-1] + .008), .002) / .008); a1, a2, a3 = rRd, jnp.clip(logA, -6, 1) + 2.5, 3 * jnp.clip(lp, -1, 1); st = jnp.stack([a1, a2, a3, a1 * a1, a2 * a2, a3 * a3, a1 * a2, a1 * a3, a2 * a3], 1)
     We = jnp.concatenate([jnp.ones((len(gci), 1)), st @ g['ws']], 1); tab = jnp.concatenate([g['w0'][None], g['wb']]) @ HARM; amp = jnp.exp(jnp.clip(logA, -12, 3))[:, None] * We; w = amp[q] * (1 - ph / 256)[:, None] + amp[q + 1] * (ph / 256)[:, None]; v = (0. if 'co' in g else v) + jnp.sum(w * (tab[:, j0] * (1 - u) + tab[:, j0 + 1] * u).T, 1)
     if 'co' in g: v = v + corner(g, gci, amp, q, ph / 256)
+    if px is not None and 'co' in px: v = v + px['co'][0] * corner({**g, 'co': px['co'][1:]}, gci, amp, q, ph / 256)
     ex = lambda k: jnp.exp(jnp.clip(g[k] @ MQ(g[k].shape[-1]), -3, 3)); lv = jax.lax.stop_gradient(jnp.interp(ts, gci, jnp.clip(jnp.exp(logA) * 5, 0, 1))); gate = 1 - lv + lv * (.3 + .7 * flow); gg = None
     if 'co' in g: gg = beats(g, ph / 256, lv); gate = gg[1]; flow = (gate - 1 + lv) / jnp.maximum(lv, 1e-3) / .7 - 3 / 7
-    if px is not None and 'be' in px: u_ = ph / 256 * 12; i_ = u_.astype(int) % 12; f_ = u_ - u_.astype(int); gg = [1 - lv + lv * (b[i_] * (1 - f_) + b[(i_ + 1) % 12] * f_) for b in jnp.exp(px['be'])]
+    if px is not None and 'be' in px: u_ = ph / 256 * 12; i_ = u_.astype(int) % 12; f_ = u_ - u_.astype(int); gg = [1 - lv + lv * (b[i_] * (1 - f_) + b[(i_ + 1) % 12] * f_) for b in jnp.exp(px['be'])]; gate = gg[1]
     j = jnp.arange(M.NOISE0, c.n); wn = jax.nn.softmax(-.5 * ((j[None] - fk['place'][:, None]) / .7) ** 2, axis=1)
     H_, Hn = M.tract(c, A, fk['velum'], fk['lat'], None, G['length'] * jnp.ones(len(A)), wn); up = lambda h: jnp.stack([h, .5 * (h + jnp.concatenate([h[1:], h[-1:]]))], 1).reshape(T, -1)
     if half: H_, Hn = up(H_), up(Hn)
-    if px is not None: lf_ = lv[::L // T][:T, None]; fr = {**fr, 'nz': fr['nz'] + lf_ * px['nz'], 'hf': fr['hf'] + lf_[:, 0] * px['hf'], 'asp': fr['asp'] + lf_[:, 0] * px['nz'].mean()}
+    if px is not None: lf_ = lv[::L // T][:T, None]; fr = {**fr, 'nz': fr['nz'] + lf_ * px['nz'], 'hf': fr['hf'] + lf_[:, 0] * px['hf'], 'asp': fr['asp'] + lf_[:, 0] * px['nz'].mean(), 'fr': fr['fr'] + lf_[:, 0] * px['fr'], 'fout': fr['fout'] + lf_[:, 0] * px['fr']}
     og = c.ACOUSTIC['outGain'] * .33; V = M.spec(v, T); BAR = V * c.bar * jnp.exp(G['bar']); D0 = H_ * V * og + (BAR if rel is None else 0); va = None if rel is None else valve(jnp.arange(T * 80) / 16000, rel, g['vb']); BR = (c.aspH * jnp.exp(fr['asp'])[:, None] * ex('ea') + (jnp.exp(fr['nz']) @ NBH) * .5) * H_ * og; BH = c.hfH * jnp.exp(fr['hf'])[:, None] * ex('ea') * H_ * og
     if 'co' in g: op = 1 - lv[::L // T][:T, None] * (1 - 1 / (1 + (jnp.min((up(A) if half else A)[:, c.n // 2:], 1, keepdims=True) / .1) ** 4)); fr = {**fr, 'fr': fr['fr'] + jnp.log(op[:, 0]), 'fout': fr['fout'] + jnp.log(op[:, 0])}  # with voice and an open mouth the air makes no hiss
     FC = M.fric_colour(c, fr['fc'], fr['pk'], fr['db']) * ex('ef') * (Hn * (jnp.exp(fr['fr'])[:, None] * og * .5) + jnp.exp(fr['fout'])[:, None]); E = .6 * jnp.exp(jnp.clip(g['eq'] @ S.EQB + g['eq2'] @ MQ(25)[7:], -3, 3)); FL = c.floorH * jnp.exp(G['floor']) * ex('el'); o = []
