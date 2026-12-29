@@ -1,0 +1,37 @@
+{
+ "higher": {
+  "texts": 30,
+  "lufs": -23.73,
+  "spread": 0.88,
+  "peak": 0.97,
+  "clicks": 0
+ },
+ "lower": {
+  "texts": 30,
+  "lufs": -23.56,
+  "spread": 0.85,
+  "peak": 0.815,
+  "clicks": 0
+ },
+ "man3": {
+  "texts": 30,
+  "lufs": -28.76,
+  "spread": 0.73,
+  "peak": 0.388,
+  "clicks": 0
+ },
+ "present": {
+  "texts": 30,
+  "lufs": -23.64,
+  "spread": 0.78,
+  "peak": 0.966,
+  "clicks": 0
+ },
+ "woman": {
+  "texts": 30,
+  "lufs": -23.67,
+  "spread": 1.27,
+  "peak": 1.105,
+  "clicks": 0
+ }
+}

@@ -60,3 +60,64 @@ My forecast for the ear (I): the men are good, the woman is a man's speech in a 
 ## 5. First clips
 `clips/<text>-<person>-<folds>.mp3`; text = k1 to k6, t1, t6, p1; person = `present` (Present voice), `lower` (Man, lower), `higher` (Man, higher), `woman` (Woman); folds = `breath` or `soft`. -23 LUFS before the mp3 coder, as the clips of the pulse folder.
 **First clips: commit 8316984dd** (branch `wip/geckospeach-identity`). First choice of the numbers; the final clips can differ, section 8 says so.
+
+## 6. The numbers of a person (`PEOPLE` in `new-voice.js`; the score carries them as `person`)
+`new NewSpeaker(...).score(text, rate, pitch, folds, person)`; in the page `NewVoice.create({ person })` or `voice.score(text, { person })`. `person` is a name or an object. Empty = the present voice.
+
+| number | what it does | present | lower | higher | woman | from where |
+|---|---|---|---|---|---|---|
+| `length` | length of the tube, 1 = 17.5 cm (48 parts at 48 kHz). S and SH move with it | 1 | 1.167 (20.4 cm) | 0.854 (14.9 cm) | 0.8125 (14.2 cm) | woman: Fant and Nordstrom (section 4), 0.81. Men: trials |
+| `throat` | length of the throat against the mouth | 1 | 1.2 | 1.15 | 0.906 | woman: 0.77 / 0.85. Men: trials |
+| `larynx` | width of the narrow tube over the folds | 1 | 0.85 | 0.88 | 1.3 | trials (woman: against the colour of slt and clb) |
+| `reach` | how far the tongue moves from its rest | 1 | 1.1 | 1.15 | 0.85 | trials |
+| `pitch` | pitch of the folds; the pulses keep their own form, so a high voice is not a tense low one | 1 | 0.85 | 1.17 | 1.7 | woman: about 199 Hz in the mean of adult women. Men: a step of 2.7 semitones |
+| `soft` | the folds close more softly: dB less at 3 kHz and higher, half of it at 1 kHz; 0.4 dB more breath for each dB | 0 | 0 | -3 | 3 | woman: Hanson and Chuang; Klatt and Klatt. The size is a choice, not their 9.6 dB |
+
+`gain` (dB) is not a seventh number of the person: it only makes all persons equally loud.
+The tube of `lower` is longer than a normal man's (I). That is the price of the distance to am_michael, and it is a reason to listen for a "giant".
+
+**One number at a time** (20 dev sentences; likeness to am_michael in ResNet34 / TitaNet / ERes2Net; the present voice has 0.61 / 0.70 / 0.63). M:
+
+| step | likeness to am_michael | change of the colour, dB |
+|---|---|---|
+| length 0.917 / 1.083 | 0.46 0.65 0.52 / 0.41 0.59 0.48 | 0.6 / 1.0 |
+| throat 0.8 / 1.25 | 0.62 0.67 0.62 / 0.57 0.65 0.58 | 0.7 / 0.4 |
+| larynx 0.75 / 1.35 | 0.56 0.67 0.56 / 0.65 0.68 0.66 | 2.0 / 2.0 |
+| pitch 0.88 / 1.2 | 0.59 0.66 0.60 / 0.55 0.63 0.59 | 0.9 / 1.2 |
+| reach 0.8 / 1.2 | 0.60 0.68 0.62 / 0.58 0.68 0.58 | 0.4 / 0.2 |
+| soft -6 / 6; more or less breath; width of the whole tube; range of the melody; nose; rest place of the tongue; opening of the lips; speed; no filter of the microphone | changes of 0.05 or less | 0.0 to 1.4; without the filter 3.3 |
+
+The length does most of the work. The nose, the width of the whole tube, the range of the melody and the rest did little and are not in the engine now.
+`soft` stays because it changes the colour, and `reach` because it moves the first two formants. Files: `data/dev-*.json`.
+
+**Default unchanged (M):** see section 8.
+
+## 7. Results on the 30 texts (folds `soft`), M
+**References measured again:** the same person, halves: lowest 0.96 / 0.97 / 0.95. am_michael, halves: 0.98 in all three. Two men: median 0.24 / 0.31 / 0.25, highest 0.42 / 0.49 / 0.38. Two women: median 0.26 / 0.33 / 0.24, highest 0.53 / 0.52 / 0.45. Man and woman: median 0.06 / 0.23 / 0.06, highest 0.17 / 0.42 / 0.16.
+
+| voice | to am_michael | to the present voice | to man 3 | mean, 5 men | mean, 5 women |
+|---|---|---|---|---|---|
+| present | 0.60 0.68 0.61 | | 0.48 0.29 0.52 | 0.09 0.20 0.09 | 0.04 0.15 0.04 |
+| man 3 | 0.11 -0.01 0.08 | 0.48 0.29 0.52 | | 0.25 0.31 0.24 | 0.09 0.20 0.07 |
+| lower | 0.28 0.43 0.36 | 0.51 **0.68 0.57** | 0.20 0.19 0.26 | 0.02 0.08 0.06 | -0.02 0.10 0.02 |
+| higher | 0.17 0.43 0.20 | 0.53 **0.72** 0.44 | 0.31 0.24 0.28 | 0.10 0.23 0.11 | 0.03 0.16 0.00 |
+| woman | 0.12 0.29 0.13 | 0.29 0.51 0.27 | 0.22 0.28 0.15 | 0.02 0.18 0.00 | 0.08 0.20 0.02 |
+
+lower to higher 0.38 0.46 0.32; lower to woman 0.25 0.29 0.17; higher to woman 0.51 **0.55** 0.51 (0.549 against the limit of 0.54). Bold = over the limit.
+
+- **Limit 1 (another person than am_michael): kept by all three voices in all three models.** "Clearly" (not over the median of two men): the woman in all three; the higher man in two (TitaNet 0.43 against 0.31); **the lower man in none**.
+- **Limit 2 (another person than the present voice): missed by both men.** TitaNet gives 0.68 and 0.72 against 0.54; ERes2Net gives the lower man 0.57 against 0.55. Against man 3 all keep it.
+  All voices say each text with the same times, melody and movements, and TitaNet seems to hear that (I; the speed and the range alone changed nothing).
+- **Limit 3 (nearer to women): kept, but by very little.** 0.08 / 0.20 / 0.02 to the women; a real woman has a median of 0.26 / 0.33 / 0.24 to another one. The models do not hear a normal woman here.
+- No voice is near one of the ten ARCTIC speakers: highest 0.24 / 0.34 / 0.27 for a man, 0.19 / 0.28 / 0.17 for the woman.
+
+| voice | median pitch, Hz | F1, F2, F3 against the mean of slt and clb: mean size of the error, % | ratio |
+|---|---|---|---|
+| slt, clb (recordings) | 174, 181 | 8.8 4.0 2.0 (each against the mean of both) | |
+| present | 115 | 25.1 24.7 14.4 | 0.75 0.75 0.86 |
+| lower | 98 | 31.0 24.7 21.9 | 0.69 0.75 0.78 |
+| higher | 135 | 13.9 16.7 8.4 | 0.89 0.85 0.92 |
+| woman | 196 | 8.5 **14.6** 5.7, mean 9.6 | 1.02 0.89 1.06 |
+
+The woman misses the limit of 8 % in the mean of F1 to F3. She keeps the second form of the limit (distance of slt to clb, 9.9 %, plus 3 points), but that form was too loose: it hides F2. F2 is too low in the back vowels:
+OW 979 Hz against 1386, UW 1266 against 1652, AO 960 against 1224, AH 1433 against 1858. am_michael has the same habit against bdl and rms (F2 ratio 0.92), so the networks learned it from him, and no tube can remove it.
