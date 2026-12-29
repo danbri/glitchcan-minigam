@@ -39,7 +39,9 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
   const mode = () => name === 'push' ? kind : name === 'face' ? 'balance' : name
   let state, hand, terrain, info, elapsed, owed, fault, off = false, busy = false, closed = false, revision = 0
   let completed = 0, size = 15, recover = true, pose = 0, mood = 'Relaxed', audit = false
-  const read = () => { state = hand.read(w.ana_tick(0)) }
+  // Skip the 4,601-float render snapshot on intermediate physics ticks.
+  // A displayed frame gets one immutable sample, shared by every layer.
+  const sample = () => state ??= hand.read(w.ana_tick(0))
   const hill = () => {
     if (!terrain && ['trail','sprint'].includes(mode())) {
       w.trail_start(course)
@@ -59,7 +61,7 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
     w.ana_limp(+off)
     hill()
     hand ??= grasp(w, 512, w.ana_rest)
-    read()
+    state = null
   }
   function change(task) {
     name = task
@@ -79,7 +81,7 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
         elapsed++
         owed = Math.max(0, owed - 1)
         completed++
-        read()
+        state = null
       }
     } catch (e) {
       if (start === revision && !closed) { fault = true; console.error(e) }
@@ -107,23 +109,23 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
     push(amount, [x,z]) { const l = Math.hypot(x,z) || 1; w.ana_push(amount*x/l,amount*z/l) },
     get gpu() { return !fault },
     get name() { return name },
-    get fallen() { return !!state[1] },
+    get fallen() { return !!sample()[1] },
     get recovery() { return info.recovery },
-    get links() { return hand.links(state) },
-    get network() { return hand.network(state) },
-    get fingers() { return hand.fingers(state) },
-    get handSample() { return hand.sampleHands(state) },
-    handAnatomy: point => hand.inspect(state, point),
-    get muscles() { return state.subarray(208,270) },
+    get links() { return hand.links(sample()) },
+    get network() { return hand.network(sample()) },
+    get fingers() { return hand.fingers(sample()) },
+    get handSample() { return hand.sampleHands(sample()) },
+    handAnatomy: point => hand.inspect(sample(), point),
+    get muscles() { return sample().subarray(208,270) },
     get massMotion() { return massMotion(w) },
     get momentum() { return momentum(w) },
-    get contacts() { return Array.from({length:state[2]}, (_,i) => Array.from(state.subarray(270+4*i,274+4*i))) },
+    get contacts() { const frame = sample(); return Array.from({length:frame[2]}, (_,i) => Array.from(frame.subarray(270+4*i,274+4*i))) },
     get signals() { return { act:this.muscles, look:null, pop:0, down:this.fallen } },
     get expression() { return name === 'face' ? STARTS[mood] : null },
     get terrain() { return terrain },
     get from() { return terrain ? { whole:[-1.21,.16], feet:[-1.4,.28] } : undefined },
     get says() {
-      if (fault || !state[3]) return 'GPU stopped · Restart'
+      if (fault || !sample()[3]) return 'GPU stopped · Restart'
       if (off) return 'Muscles off'
       if (audit) {
         const s = this.momentum

@@ -23,13 +23,15 @@ try {
     const adapter = await navigator.gpu.requestAdapter()
     if (!adapter || (hardware && adapter.info.isFallbackAdapter)) throw Error('Requested WebGPU adapter unavailable')
     const device = await adapter.requestDevice()
-    device.addEventListener('uncapturederror', e => console.error(e.error.message))
-    const batch = await motorBatch(device, 12)
+    const faults=[]
+    device.addEventListener('uncapturederror', e => faults.push(e.error.message))
+    const batch = await motorBatch(device, 14)
     const module = await WebAssembly.compileStreaming(fetch('./controller.wasm'))
-    const actors = ['balance','walk','trail','sprint','rise','dance','box','hands','chair','balance','chair','dance'].map((mode,i) => {
+    const actors = ['balance','walk','trail','sprint','rise','dance','box','hands','chair','balance','chair','dance','sprint','sprint'].map((mode,i) => {
       const w = new WebAssembly.Instance(module, {}).exports
       w.ana_who(i===9 ? 2 : 0); w.ana_body(2); if (!w.gpu_stand(i===9 ? .96 : 1, i===10 ? 3 : 0, 0)) throw Error('Boot initialisation failed')
       if (i===2||i===3) w.trail_start(3000021)
+      if(i===12||i===13) w.trail_start(i===12 ? 38 : 9124)
       return {mode,runtime:w, hand:1}
     })
     const start=performance.now()
@@ -54,6 +56,10 @@ try {
         }
         s.max=Math.max(s.max,...path.subarray(72,144))
         s.min=Math.min(s.min,a[5])
+        if(tick===0) s.startX=a[4]
+        if(result[i].runStarted && !s.runTick) s.runTick=tick+1
+        if(!s.fall && a[1]) s.fallTick=tick+1
+        if(!s.fall && !a[1]) {s.beforeFallX=a[4]-s.startX; s.loadedBeforeFall=result[i].steps}
         s.fall ||= !!a[1]
         s.x=a[4];s.y=a[5];s.phase=result[i].phase;s.steps=result[i].steps
         s.phases.add(result[i].recovery)
@@ -61,8 +67,34 @@ try {
       if(tick%120===119) console.log([tick,...states.map(s=>[s.x.toFixed(2),s.y.toFixed(2),s.steps,s.phase].join('/'))].join(' '))
     }
     if (states[5].x !== states[11].x || states[5].max !== states[11].max) throw Error('Actor interference')
+    const elapsed=performance.now()-start
+    // Abort an in-flight batch by restarting its last actor. The first
+    // actor must neither advance nor remember the rejected command.
+    const twin=actors[11], active=actors[5], other=actors[4]
+    const pending=batch.step([{...active,mode:'box'},other])
+    other.runtime.gpu_stand(1,0,0)
+    let rejected=false
+    try { await pending } catch(e) { rejected=e.message.includes('stale motor tick') }
+    if(!rejected || !active.runtime.gpu_supported() || active.runtime.motor_read(0,0)!==1920)
+      throw Error('Cancelled tick leaked into physics')
+    // The two identical dancers run out of phase while the other is
+    // omitted. Both must reproduce exactly the same forces afterwards.
+    for (const actor of [active,twin]) for(let i=0;i<12;i++) await batch.step([actor])
+    function tensions({runtime:w}) {
+      const ptr=w.motor_paths(0)
+      return new Float64Array(w.memory.buffer,ptr,288)
+    }
+    const a=tensions(active), b=tensions(twin)
+    if(!a.every((x,i)=>x===b[i])) throw Error('Cancelled or omitted actor lost its GPU memory')
+    batch.release(other.runtime)
+    const replacement=new WebAssembly.Instance(module,{}).exports
+    replacement.ana_body(2)
+    replacement.gpu_stand(1,0,0)
+    const [fresh]=await batch.step([{runtime:replacement,mode:'balance'}])
+    if(fresh.recovery!==0 || fresh.steps!==0) throw Error('Reused slot retained state')
+    if(faults.length) throw Error(faults.join(' / '))
     batch.close()
-    return {elapsed:performance.now()-start,device:adapter.info.architecture,states:states.map(s=>({...s,phases:[...s.phases]}))}
+    return {elapsed,device:adapter.info.architecture,states:states.map(s=>({...s,phases:[...s.phases]}))}
   }, hardware)
   console.log(JSON.stringify(result))
   const {states} = result
@@ -71,6 +103,12 @@ try {
   assert.ok(states[8].min<.93 && states[8].min!==states[10].min)
   assert.ok(Math.abs(states[10].mass-states[8].mass-3)<1e-8)
   assert.ok(Math.abs(states[0].mass-states[9].mass)>1)
-  for(const i of [1,2,3]) assert.ok(states[i].steps>=2)
+  // A contact after toppling or a shuffle in place cannot pass.
+  for(const i of [1,2,3,12,13]) {
+    const s=states[i]
+    if(i===3 || i>=12) assert.ok(s.runTick>700 && s.runTick<(s.fallTick ?? 1920))
+    assert.ok(s.loadedBeforeFall>=4 && s.beforeFallX>.12 && (s.fallTick ?? 1920)>840,
+      'Insufficient steps, travel or time to first fall for actor '+i)
+  }
   assert.ok(states[4].fall && states[4].phases.includes(2))
 } finally { await browser.close() }

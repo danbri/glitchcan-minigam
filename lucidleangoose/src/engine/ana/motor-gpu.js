@@ -9,11 +9,15 @@ import rise from './rise.json' with { type: 'json' }
 import hands from './hand-table.json' with { type: 'json' }
 
 export const motions = ['balance','walk','trail','sprint','rise','dance','box','hands','star','reach','chair','circuit','run','fall','flow']
-const count = 140, words = 5632, stride = 256
+// Frame header and geometry offsets are shared with d3/motor_frame.rs.
+const count = 140, fibres = 128 + 12 * 71, hill = fibres + count * 5 + 2 * 512
+const words = hill + 192, stride = count + 4, memory = 256 - count
 const policy = a => 'array<f32,' + a.length + '>(' + a.map(n => n.toExponential(8)).join(',') + ')'
 export const motorWGSL = `
 @group(0) @binding(0) var<storage,read> body:array<f32>;
-@group(0) @binding(1) var<storage,read_write> out:array<f32>;
+@group(0) @binding(1) var<storage,read_write> history:array<f32>;
+@group(0) @binding(2) var<storage,read_write> result:array<f32>;
+var<workgroup> out:array<f32,256>;
 const dt=1./240.;
 const pi=3.14159265;
 const walk=${policy(walk)};
@@ -26,7 +30,7 @@ const punch=${policy(sports.box)};
 const residual=${policy(rise)};
 const hand=array<u32,46>(${hands.sides.flatMap(s=>s.joints.map(j=>j[0]+'u')).join(',')});
 var<private> b:u32;
-var<private> o:u32;
+
 var<workgroup> ask:array<f32,71>;
 var<workgroup> act:array<f32,140>;
 var<workgroup> low:array<f32,140>;
@@ -34,7 +38,7 @@ var<workgroup> high:array<f32,140>;
 var<workgroup> denom:array<f32,140>;
 fn x(i:u32)->f32{return body[b+i];}
 fn vec(i:u32)->vec3f{return vec3f(x(i),x(i+1),x(i+2));}
-fn joint(j:u32)->u32{return 128+16*j;}
+fn joint(j:u32)->u32{return 128+12*j;}
 fn q(j:u32)->f32{return x(joint(j));}
 fn dq(j:u32)->f32{return x(joint(j)+1);}
 fn axis(j:u32)->vec3f{return vec(joint(j)+6);}
@@ -48,7 +52,7 @@ fn servo(j:u32,goal:f32,k:f32,d:f32)->f32{
 fn surface(u:f32)->f32{
  let p=clamp(u/.16,0.,99.);
  let i=min(98u,u32(p));
- return mix(x(4064+i),x(4065+i),p-f32(i));
+ return mix(x(${hill}u+i),x(${hill+1}u+i),p-f32(i));
 }
 fn foot(n:u32)->vec3f{return vec(32+20*n);}
 fn load(n:u32)->f32{return x(35+20*n);}
@@ -61,7 +65,7 @@ fn pressure(c:vec2f,swing:bool,leg:u32)->vec3f{
  return vec3f(m+clamp(c-m,vec2f(-.088,-.036),vec2f(.095,.036)),w);
 }
 
-// Memory in out[o+140..] belongs to this actor. A contact ends a swing
+// Memory in out[140..] belongs to this actor. A contact ends a swing
 // only after unloading. The desired foot path changes effort, never pose.
 fn legs(mode:u32,t:f32,bend:f32,shift:f32){
  let hip=vec(0);let com=vec(4);let v=vec(8);
@@ -70,45 +74,49 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32){
  let xi=com.xz+v.xz*sqrt(h/9.81);
  let up=vec(16);let om=vec(12);let mass=x(31);
  let terrain=mode==2;
- let go=mode==1 || (terrain && t<9.) || (mode==3 && t<700.*dt);
+ let go=mode==1 || (terrain && t<9.) || (mode==3 && out[160]==0.);
  let u=select(0.,smoothstep(3.,4.,t)*clamp((9.-t)*2.,0.,1.),terrain);
- var phase=u32(out[o+141]);var n=u32(out[o+142]);
- var clock=out[o+143]+dt;
- let outside=xi-pressure(xi,false,0).xy;
+ var phase=u32(out[141]);var n=u32(out[142]);
+ var clock=out[143]+dt;
+ // Estimate the next support from momentum about the feet. Horizontal
+ // spin contributes to a tipping step, not to translational ankle feedback.
+ let spin=vec(88);
+ let capture=xi+vec2f(-spin.z,spin.x)/(mass*sqrt(9.81*h));
+ let outside=capture-pressure(capture,false,0).xy;
  let slipping=length(outside)>.024;
- if(phase==0 && (slipping || (go && t>=max(.6,out[o+144])))){
-   n=u32(out[o+145]);
-   if(slipping){n=select(1u,0u,xi.y>mid.y);}
-   phase=1;clock=0.;out[o+142]=f32(n);out[o+145]=f32(1-n);
-   out[o+144]=t+max(.75,mix(walk[2],trail[1],u));
+ if(phase==0 && (slipping || (go && t>=max(.6,out[144])))){
+   n=u32(out[145]);
+   if(slipping){n=select(1u,0u,capture.y>mid.y);}
+   phase=1;clock=0.;out[142]=f32(n);out[145]=f32(1-n);
+   out[144]=t+max(.75,mix(walk[2],trail[1],u));
  }
  let side=signOf(n);let stance=foot(1-n);let f=foot(n);
  if(phase==1){
    let inner=(xi.y-stance.z)*side;
    if(slipping || (inner<.051 && inner>-.026 && abs(xi.x-stance.x-.045)<.085)){
-     phase=2;out[o+146]=clamp(.42-clock,.24,.36);clock=0.;
-     out[o+147]=f.x;out[o+148]=f.y;out[o+149]=f.z;
+     phase=2;out[146]=clamp(.42-clock,.24,.36);clock=0.;
+     out[147]=f.x;out[148]=f.y;out[149]=f.z;
      // Do not place the next support far ahead of a slowing COM.
      let reach=xi.x-stance.x-.045+.25*v.x;
      let forward=clamp(min(reach,mix(walk[0],trail[0],u)+walk[11]*v.x),.025,.20);
      let width=mix(walk[1],trail[4],u)-side*.1*clamp(com.z,-.1,.1);
      var dest=stance.xz+vec2f(forward,side*width);
      if(slipping){
-       let catchAt=xi+1.6*outside;
+       let catchAt=capture+1.6*outside;
        dest=stance.xz+vec2f(clamp(catchAt.x-stance.x-.04,-.32,.42),side*clamp(side*(catchAt.y-stance.z),.13,.32));
      }
-     out[o+150]=dest.x;out[o+151]=dest.y;out[o+152]=0.;
+     out[150]=dest.x;out[151]=dest.y;out[152]=0.;
    }else if(clock>.55){phase=0;clock=0.;}
  }
- let duration=max(.2,out[o+146]);
+ let duration=max(.2,out[146]);
  if(phase==2){
-   if(load(n)<12. && f.y>.086+surface(f.x)){out[o+152]=1.;}
-   if((out[o+152]>0. && clock>.6*duration && load(n)>30.) || clock>duration+.25){
-     if(out[o+152]>0. && load(n)>30.){out[o+153]+=1.;}
+   if(load(n)<12. && f.y>.086+surface(f.x)){out[152]=1.;}
+   if((out[152]>0. && clock>.6*duration && load(n)>30.) || clock>duration+.25){
+     if(out[152]>0. && load(n)>30.){out[153]+=1.;}
      phase=3;clock=0.;
    }
  }else if(phase==3 && clock>.065){phase=0;clock=0.;}
- out[o+141]=f32(phase);out[o+143]=clock;
+ out[141]=f32(phase);out[143]=clock;
  let swing=phase==2;
  var aim=mid+vec2f(0.,shift);
  if(phase==1 || swing){
@@ -136,8 +144,8 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32){
    let s=c*c*c*(10.-15.*c+6.*c*c);
    let ds=30.*c*c*(1.-c)*(1.-c)/span;
    let dds=60.*c*(1.-c)*(1.-2.*c)/(span*span);
-   let start=vec3f(out[o+147],out[o+148],out[o+149]);
-   let way=vec3f(out[o+150],.082+surface(out[o+150]),out[o+151])-start;
+   let start=vec3f(out[147],out[148],out[149]);
+   let way=vec3f(out[150],.082+surface(out[150]),out[151])-start;
    let lift=mix(walk[3],trail[3],u);
    let p=start+s*way+vec3f(0.,lift*sin(pi*a)-.02*s-.5*max(0.,clock-duration),0.);
    let vel=ds*way+vec3f(0.,select(lift*pi/duration*cos(pi*a),-.4,a>=1.),0.);
@@ -172,7 +180,7 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32){
 }
 
 fn riseGoal(i:u32,t:f32)->f32{
- let base=select(4164u,4209u,out[o+157]>0.);
+ let base=select(${hill+100}u,${hill+145}u,out[157]>0.);
  var left=t;var row=0u;
  for(;row<36;row+=9){
    let duration=clamp(x(base+row)+residual[row],.20,.93);
@@ -181,31 +189,31 @@ fn riseGoal(i:u32,t:f32)->f32{
  }
  let goal=x(base+row+i)+residual[row+i];
  if(row==0){return goal;}
- let u=select(smoothstep(0.,.65*clamp(x(base+row)+residual[row],.20,.93),left),0.,row==36 && out[o+158]==0.);
+ let u=select(smoothstep(0.,.65*clamp(x(base+row)+residual[row],.20,.93),left),0.,row==36 && out[158]==0.);
  return mix(x(base+row+i-9)+residual[row+i-9],goal,u);
 }
 fn recovery(t:f32,canRise:bool)->bool{
  let h=x(5)-x(23);let hip=x(1)-x(23);
  let dist=length(vec(4).xz-(foot(0).xz+foot(1).xz)*.5);
  let speed=length(vec(8));let feet=load(0)+load(1);
- if(out[o+154]==0. && (h<.58 || hip<.55 || (x(9)<-.35 && h<guard[0]))){
-   out[o+154]=1.;out[o+155]=0.;out[o+156]=select(0.,1.,x(8)<0.);
+ if(out[154]==0. && (h<.58 || hip<.55 || (x(9)<-.35 && h<guard[0]))){
+   out[154]=1.;out[155]=0.;out[156]=select(0.,1.,x(8)<0.);
  }
- if(out[o+154]==0.){return false;}
- if(h<.4 || out[o+154]>=2.){out[o+155]+=dt;}
- let time=out[o+155];let r=time-1.5;
+ if(out[154]==0.){return false;}
+ if(h<.4 || out[154]>=2.){out[155]+=dt;}
+ let time=out[155];let r=time-1.5;
  let upright=hip>.8 && h>.86 && x(21)>.93 && speed<.27 && dist<.18 && x(27)<10. && min(load(0),load(1))>40.;
  if(upright){
-   out[o+159]+=dt;
-   if(out[o+159]>1.){out[o+154]=0.;out[o+158]=0.;out[o+141]=0.;}
+   out[159]+=dt;
+   if(out[159]>1.){out[154]=0.;out[158]=0.;out[141]=0.;}
    return false;
  }
- out[o+159]=0.;
+ out[159]=0.;
  if(r>0. && canRise){
-   if(out[o+154]==1.){out[o+157]=select(0.,1.,x(24)<0.);out[o+154]=2.;}
-   if(hip>.19 && dist<.32 && feet>180. && x(21)>.35){out[o+158]=1.;}
+   if(out[154]==1.){out[157]=select(0.,1.,x(24)<0.);out[154]=2.;}
+   if(hip>.19 && dist<.32 && feet>180. && x(21)>.35){out[158]=1.;}
    if(hip>.6 && h>.66 && x(21)>.62 && dist<.22 && feet>220. && x(27)<35.){return false;}
-   if(r>4.5){out[o+154]=select(6.,4.,x(21)>.7 && h>.24 && speed<.4 && feet>40.);}
+   if(r>4.5){out[154]=select(6.,4.,x(21)>.7 && h>.24 && speed<.4 && feet>40.);}
    ask[0]=servo(0,riseGoal(1,r),340.,28.);
    ask[1]=servo(1,0.,180.,18.);ask[2]=servo(2,0.,90.,9.);
    ask[29]=servo(29,.33,28.,2.5);ask[30]=servo(30,0.,12.,1.);
@@ -224,7 +232,7 @@ fn recovery(t:f32,canRise:bool)->bool{
      ask[l+5]=servo(l+5,0.,100.,4.);
    }
  }else{
-   let back=out[o+156];let relax=smoothstep(.5,2.,time);
+   let back=out[156];let relax=smoothstep(.5,2.,time);
    ask[0]=servo(0,mix(.1,.55,back),140.,14.)+guard[1];
    ask[29]=servo(29,mix(-.35,.75,back),22.,2.2)+guard[2];
    for(var k=0u;k<2;k++){
@@ -283,6 +291,12 @@ fn movement(mode:u32,t:f32){
  let bend=select(select(0.,.15+.12*beat,task==5),.55*lift,task==10);
  let shift=select(0.,.04*beat,task==5);
  for(var j=0u;j<31;j++){ask[j]=-x(joint(j)+4);}
+ // Start running from a loaded pair of feet after the walking lead-in.
+ // A delayed landing on uneven ground delays the transition.
+ if(task==3 && out[160]==0. && t>=700.*dt && out[153]>out[161] &&
+    out[141]!=2. && min(load(0),load(1))>.1*x(31)*9.81){
+   out[160]=x(3);
+ }
  legs(task,t,bend,shift);
  ask[0]+=servo(0,.32*bend,45.,21.);
  ask[1]+=servo(1,shift,76.,19.);
@@ -308,8 +322,8 @@ fn movement(mode:u32,t:f32){
    ask[a+1]+=servo(a+1,goal.y,gain,7.);
    ask[a+2]+=servo(a+2,goal.z,12.,2.);
    ask[a+3]+=servo(a+3,goal.w,.72*gain,3.);
-   let tick=t*240.-select(700.,144.,task==12);
-   if((task==3 || task==12) && tick>=0. && tick<400.){
+   let tick=select(x(3)-out[160],t*240.-144.,task==12);
+   if(((task==3 && out[160]>0.) || task==12) && tick>=0. && tick<400.){
      var p=run;
      for(var j=0u;j<24;j++){p[j]=mix(run[j],brake[j],clamp((tick-sprint[0])/60.,0.,1.));}
      let indices=array<u32,12>(0,1,2,4,5,8,13,14,15,16,17,22);
@@ -334,125 +348,175 @@ fn movement(mode:u32,t:f32){
 
 // Sparse bounded least squares. Each fibre can only pull along its own
 // anatomical route. Unmet effort is discarded, never sent to the solver.
-fn recruit(){
+fn recruit(lane:u32){
  let slow=x(11);
  let riseRate=dt/(.025*slow+dt);
  let fallRate=dt/(.050*slow+dt);
- for(var j=0u;j<71;j++){
-   let m=o+180+j;
-   out[m]+=dt/(.023+dt)*(ask[j]-out[m]);
-   ask[j]=out[m];
- }
- for(var i=0u;i<140;i++){
-   let a=1264+20*i;let old=x(a);let cap=x(a+1);
+ let first=u32(x(80+lane));
+ // The frame links muscles by joint connectivity. No two lanes ever
+ // write the same residual. Multi-joint paths stay in one lane.
+ for(var i=first;i<140;i=u32(x(${fibres+4}u+5*i))){
+   let a=${fibres}u+5*i;let old=x(a);let cap=x(a+1);
    low[i]=old*(1.-fallRate);high[i]=old+riseRate*(1.-old);
    act[i]=old;
    var norm=.01;
+   let start=u32(x(a+3));
    for(var k=0u;k<u32(x(a+2));k++){
-     let h=a+4+2*k;let j=u32(x(h));let lever=cap*x(h+1);
+     let h=start+2*k;let j=u32(x(h));let lever=cap*x(h+1);
      ask[j]-=old*lever;
      norm+=lever*lever;
    }
    denom[i]=norm;
  }
  for(var sweep=0u;sweep<6;sweep++){
-   for(var i=0u;i<140;i++){
-     let a=1264+20*i;let cap=x(a+1);let n=u32(x(a+2));
+   for(var i=first;i<140;i=u32(x(${fibres+4}u+5*i))){
+     let a=${fibres}u+5*i;let cap=x(a+1);let n=u32(x(a+2));
+     let start=u32(x(a+3));
      var error=-.01*act[i];
      for(var k=0u;k<n;k++){
-       let h=a+4+2*k;error+=cap*x(h+1)*ask[u32(x(h))];
+       let h=start+2*k;error+=cap*x(h+1)*ask[u32(x(h))];
      }
      let next=clamp(act[i]+error/denom[i],low[i],high[i]);
      let delta=(next-act[i])*cap;
      for(var k=0u;k<n;k++){
-       let h=a+4+2*k;ask[u32(x(h))]-=delta*x(h+1);
+       let h=start+2*k;ask[u32(x(h))]-=delta*x(h+1);
      }
      act[i]=next;
    }
  }
- for(var i=0u;i<140;i++){
-   let old=x(1264+20*i);
-   out[o+i]=clamp(old+(act[i]-old)/select(fallRate,riseRate,act[i]>old),0.,1.);
+ for(var i=first;i<140;i=u32(x(${fibres+4}u+5*i))){
+   let old=x(${fibres}u+5*i);
+   out[i]=clamp(old+(act[i]-old)/select(fallRate,riseRate,act[i]>old),0.,1.);
  }
 }
-@compute @workgroup_size(1)
-fn control(@builtin(workgroup_id) group:vec3u){
- b=group.x*5632u;o=group.x*256u;
- if(x(3)==0.){for(var j=0u;j<256;j++){out[o+j]=0.;}}
- let mode=u32(x(72));
- if(out[o+252]!=x(72)){
-   out[o+252]=x(72);out[o+253]=x(3);out[o+144]=0.;
+@compute @workgroup_size(8)
+fn control(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) lane:u32){
+ b=group.x*${words}u;
+ let dst=group.x*${stride}u;
+ let live=x(7)>0.;
+ if(x(3)>0.){
+   for(var i=lane;i<${memory}u;i+=8){out[140+i]=history[u32(x(75))+i];}
  }
- let t=(x(3)-out[o+253])*dt;
- if(x(7)==0.){for(var i=0u;i<140;i++){out[o+i]=0.;}return;}
- let down=recovery(t,x(74)>0. && mode!=13);
- if(!down){movement(mode,t);}
- digits(mode,t,down);
- recruit();
+ workgroupBarrier();
+ if(lane==0 && live){
+   let mode=u32(x(72));
+   if(out[252]!=x(72)){
+     out[160]=0.;out[161]=out[153];out[252]=x(72);out[253]=x(3);out[144]=0.;
+   }
+   let t=(x(3)-out[253])*dt;
+   let down=recovery(t,x(74)>0. && mode!=13);
+   if(!down){movement(mode,t);}
+   digits(mode,t,down);
+   for(var j=0u;j<71;j++){
+     let m=180+j;
+     out[m]+=dt/(.023+dt)*(ask[j]-out[m]);
+     ask[j]=out[m];
+   }
+ }
+ workgroupBarrier();
+ if(live){recruit(lane);}
+ workgroupBarrier();
+ for(var i=lane;i<140;i+=8){result[dst+i]=out[i];}
+ for(var i=lane;i<${memory}u;i+=8){history[u32(x(76))+i]=out[140+i];}
+ if(lane==0){
+   // Low two bits identify the step phase. Bit 2 records the run transition.
+   result[dst+140]=out[141]+select(0.,4.,out[160]>0.);result[dst+141]=out[153];
+   result[dst+142]=out[154];result[dst+143]=x(77);
+ }
 }
 `
 
-// Each instance has its own persistent GPU state. Slot order can change
-// between submissions. No readback is used as the next controller state.
+// One pair of GPU-resident memory banks per resident actor. The inactive
+// bank receives the proposal. Flip only once the entire batch is valid.
 export async function motorBatch(device, capacity = 16) {
   const U = GPUBufferUsage
+  const limit = Math.min(device.limits.maxBufferSize, device.limits.maxStorageBufferBindingSize)
   if (!Number.isInteger(capacity) || capacity < 1 || capacity > device.limits.maxComputeWorkgroupsPerDimension ||
-      capacity * words * 4 > device.limits.maxStorageBufferBindingSize) throw RangeError('Invalid motor batch capacity')
+      capacity * words * 4 > limit) throw RangeError('Invalid motor batch capacity')
   const module = device.createShaderModule({ code: motorWGSL, label: 'Ana · muscle controller' })
   const pipeline = await device.createComputePipelineAsync({ layout: 'auto', compute: { module, entryPoint: 'control' } })
-  const buffer = (size, usage) => device.createBuffer({ size, usage })
-  const input = buffer(4 * words * capacity, U.STORAGE | U.COPY_DST)
-  const bytes = 4 * stride
-  const output = buffer(bytes * capacity, U.STORAGE | U.COPY_DST | U.COPY_SRC)
-  const read = buffer(bytes * capacity, U.MAP_READ | U.COPY_DST)
+  const buffer = (label, width, usage) => device.createBuffer({ label, size:4*capacity*width, usage })
+  const input = buffer('Ana · observations', words, U.STORAGE | U.COPY_DST)
+  const history = buffer('Ana · controller memory', 2*memory, U.STORAGE)
+  const output = buffer('Ana · excitations', stride, U.STORAGE | U.COPY_SRC)
+  const read = buffer('Ana · physics input', stride, U.MAP_READ | U.COPY_DST)
   const group = device.createBindGroup({ layout: pipeline.getBindGroupLayout(0),
-    entries: [input, output].map((buffer, binding) => ({ binding, resource: { buffer } })) })
+    entries: [input, history, output].map((buffer, binding) => ({ binding, resource: { buffer } })) })
   const frames = new Float32Array(capacity * words)
   const states = new Map()
-  let busy = false, closed = false
+  const free = Array.from({ length:capacity }, (_,i) => capacity-1-i)
+  let busy = false, closed = false, serial = 0
+  function available() {
+    if (closed || busy) throw Error('GPU motor batch unavailable')
+  }
   return {
+    // Release after permanently removing a body. Omitted actors retain
+    // their exact state while other actors take more steps.
+    release(w) {
+      available()
+      const state = states.get(w)
+      if (state) { states.delete(w); free.push(state.slot) }
+    },
     async step(actors) {
-      if (closed || busy) throw Error('GPU motor batch unavailable')
+      available()
       const n = actors.length
       const bodies = actors.map(a => a.runtime)
       if (!n || n > capacity || new Set(bodies).size !== n ||
-          actors.some(a => !a.runtime.gpu_supported() || !motions.includes(a.mode) || a.runtime.motor_path_count() !== 72))
+          actors.some(a => a.runtime.gpu_frame_words?.() !== words || !a.runtime.gpu_supported() ||
+            !motions.includes(a.mode) || a.runtime.motor_path_count() !== 72 ||
+            ![0,1,2,3].includes(a.hand ?? 0)))
         throw Error('Expected distinct articulated actors with a supported movement')
+      const incoming = bodies.filter(w => !states.has(w))
+      if (incoming.length > free.length) throw Error('Release unused actors before adding more')
+      const begun = []
       busy = true
+      serial = serial % 0xffffff + 1
       try {
-        const cmd = device.createCommandEncoder()
+        for (const w of incoming) states.set(w, { slot:free.pop(), bank:0, fresh:true })
         for (const [i, a] of actors.entries()) {
-          const w = a.runtime
+          const w = bodies[i], state = states.get(w)
           const ptr = w.gpu_begin()
           if (!ptr) throw Error('Motor rejected tick')
-          frames.set(new Float32Array(w.memory.buffer, ptr, words), i * words)
-          frames.set([motions.indexOf(a.mode), a.hand ?? 0, +(a.recover !== false)], i * words + 72)
-          if (!states.has(w)) states.set(w, buffer(bytes, U.COPY_SRC | U.COPY_DST))
-          cmd.copyBufferToBuffer(states.get(w), 0, output, i * bytes, bytes)
+          begun.push(w)
+          const frame = new Float32Array(w.memory.buffer, ptr, words)
+          if (state.fresh && frame[3] !== 0) throw Error('A new actor must start at tick zero')
+          frames.set(frame, i*words)
+          const base = 2*state.slot
+          frames.set([motions.indexOf(a.mode), a.hand ?? 0, +(a.recover !== false),
+            (base+state.bank)*memory, (base+1-state.bank)*memory, serial], i*words+72)
         }
         device.queue.writeBuffer(input, 0, frames, 0, n * words)
+        const cmd = device.createCommandEncoder()
         const pass = cmd.beginComputePass()
         pass.setPipeline(pipeline)
         pass.setBindGroup(0, group)
         pass.dispatchWorkgroups(n)
         pass.end()
-        for (const [i,w] of bodies.entries()) cmd.copyBufferToBuffer(output, i * bytes, states.get(w), 0, bytes)
-        cmd.copyBufferToBuffer(output, 0, read, 0, n * bytes)
+        const bytes = n * stride * 4
+        cmd.copyBufferToBuffer(output, 0, read, 0, bytes)
         device.queue.submit([cmd.finish()])
-        await read.mapAsync(GPUMapMode.READ, 0, n * bytes)
-        const result = new Float32Array(read.getMappedRange(0, n * bytes))
+        await read.mapAsync(GPUMapMode.READ, 0, bytes)
+        const result = new Float32Array(read.getMappedRange(0, bytes))
         for (const [i, w] of bodies.entries()) {
           const ptr = w.gpu_output()
-          if (!ptr) throw Error('Actor changed during tick')
-          const commands = result.subarray(i * stride, i * stride + count)
+          const offset = i*stride
+          if (!ptr || result[offset+143] !== serial) throw Error('Invalid or stale motor tick')
+          const commands = result.subarray(offset, offset + count)
           if (!commands.every(x => x >= 0 && x <= 1)) throw Error('Invalid muscle excitation')
           new Float32Array(w.memory.buffer, ptr, count).set(commands)
         }
-        return bodies.map((w,i) => {
+        return bodies.map((w, i) => {
           if (w.gpu_commit() !== 0) throw Error('Motor rejected command')
-          const at = i * stride
-          return { phase: result[at+141], steps: result[at+153], recovery: result[at+154] }
+          const state = states.get(w)
+          state.bank ^= 1
+          state.fresh = false
+          const at = i*stride
+          return { phase: result[at+140] & 3, runStarted: result[at+140] >= 4, steps: result[at+141], recovery: result[at+142] }
         })
+      } catch (e) {
+        for (const w of begun) w.gpu_abort()
+        for (const w of incoming) { free.push(states.get(w).slot); states.delete(w) }
+        throw e
       } finally {
         if (read.mapState === 'mapped') read.unmap()
         busy = false
@@ -461,7 +525,7 @@ export async function motorBatch(device, capacity = 16) {
     close() {
       if (busy) throw Error('Motor tick in progress')
       closed = true
-      for (const b of [input, output, read, ...states.values()]) b.destroy()
+      for (const b of [input, history, output, read]) b.destroy()
       states.clear()
     },
   }

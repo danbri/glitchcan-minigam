@@ -14,12 +14,12 @@ test('a weighted articulated actor has one mass budget and all joint axes have l
   assert.equal(w.ana_tick(1),0)
   const hand = grasp(w,512,w.ana_rest)
   const p = w.gpu_begin()
-  const a = new Float32Array(w.memory.buffer,p,5632)
+  const a = new Float32Array(w.memory.buffer,p,w.gpu_frame_words())
   const axes = new Set()
   for (let i=0;i<140;i++) {
-    const j = 1264+20*i
+    const j = 980+5*i
     assert.ok(a[j+1]>0)
-    for (let k=0;k<a[j+2];k++) if (Math.abs(a[j+5+2*k])>1e-6) axes.add(a[j+4+2*k])
+    for (let k=0;k<a[j+2];k++) if (Math.abs(a[a[j+3]+1+2*k])>1e-6) axes.add(a[a[j+3]+2*k])
   }
   assert.equal(axes.size,71)
   const out = new Float32Array(w.memory.buffer,w.gpu_output(),140)
@@ -50,4 +50,38 @@ test('registering the anatomy provider before the first frame does not read mass
   const world = {}
   const provider = anaAnatomy(world, {})
   assert.equal(world.anatomy.get('ana'), provider)
+})
+
+test('each parallel chain owns its axes and every muscle is visited exactly once', async () => {
+  const w = await controller()
+  w.ana_body(2)
+  for (let person=0; person<12; person++) {
+    w.ana_who(person)
+    assert.equal(w.gpu_stand(1,0,0),1)
+    const ptr=w.gpu_begin()
+    const frame=new Float32Array(w.memory.buffer,ptr,w.gpu_frame_words())
+    const seen=new Set(), owner=new Map()
+    for (let lane=0; lane<8; lane++) {
+      let i=frame[80+lane]
+      while (i<140) {
+        assert.ok(!seen.has(i))
+        seen.add(i)
+        const j=980+5*i, start=frame[j+3]
+        for (let k=0;k<frame[j+2];k++) {
+          const axis=frame[start+2*k]
+          assert.equal(owner.get(axis) ?? lane,lane)
+          owner.set(axis,lane)
+        }
+        const next=frame[j+4]
+        assert.ok(next>i)
+        i=next
+      }
+    }
+    assert.equal(seen.size,140)
+    assert.equal(owner.size,71)
+    w.gpu_abort()
+    assert.ok(w.gpu_supported())
+    assert.equal(w.gpu_output(),0)
+    assert.equal(w.motor_read(0,0),0)
+  }
 })
