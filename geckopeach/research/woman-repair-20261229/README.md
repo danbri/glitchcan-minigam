@@ -74,9 +74,25 @@ The likeness did not change with the filters (TitaNet 0.33 -> 0.35, the others 0
 
 **The repair:** (a) `filters` in a form (`../woman-picture-20261229/scripts/make.py`): the fixed filters come from the two real women only, 0.45 slt and 0.55 clb. (b) `hiss` of a person in `new-voice.js`: dB for single sounds, because S and SH need different corrections in each body.
 
-## 6. A larger body: choice on the dev sentences
-The first trials (`data/sweeps.json`):
-- 0.25 in place of 0.4 of bdl minus rms, new filters (start of the plan, trial `r`): colour 2.0 dB, size 1.10, TitaNet 0.35 to slt. One section more: size 1.07, but 0.44 to slt. Other parts of slt and clb do not help (0.43 to 0.44).
-- **A better way: a part of the movements of the two men, both with plus** (bdl 0.3, rms 0.3, slt 0.3, clb 0.1). Then F2, F3 and F4 are lower in the same short tube: ratios 1.05, 1.00, 1.05 in place of 1.09, 1.05, 1.12, with TitaNet 0.38 and SH at -11 dB. The nearest reader changes between clb and slt; the best is in the middle.
+## 6. A larger body: choice on the dev sentences (M; 70 trials, `data/sweeps.json`)
+| step | nearest reader, TitaNet | F1 F2 F3 F4, ratio to slt and clb | mean of the first three | colour, dB | UTMOS22 |
+|---|---|---|---|---|---|
+| `body` | 0.33 slt | 1.09 1.09 1.09 1.09 | 1.088 | 3.5 | 3.30 |
+| trial `r` with the new filters (`r1`) | 0.35 slt | 1.17 1.09 1.05 1.12 | 1.101 | 2.0 | N |
+| the same, one section more (`c2`) | **0.44 slt** | 1.14 1.06 1.03 1.08 | 1.075 | 1.6 | N |
+| no part of the men (`v3`) | **0.39 slt** | 1.20 1.01 1.00 1.08 | 1.070 | 1.7 | 3.95 |
+| both men with plus (`z2`) | 0.34 clb | 1.19 1.00 1.00 1.05 | 1.065 | 1.6 | 3.91 |
+| much of bdl minus rms (`y1b`) | 0.32 clb | 1.09 1.00 1.02 1.08 | 1.035 | 2.2 | **3.03** |
+| first choice (`first-final`) | 0.34 slt | 1.18 1.01 1.02 1.09 | 1.067 | 1.5 | 3.75 |
+| **`repaired`** | 0.34 clb | 1.16 1.02 0.96 1.12 | 1.045 | 1.7 | 3.70 |
 
-**First clips: `clips-first/`** (`scripts/forms-first.json`): `body` (as live, byte for byte) and a first `repaired`: hisses and colour repaired (S -15, SH -8, colour 1.8 dB), size not yet (1.10 as `body`), TitaNet 0.34. **It is a step on the way; the final form will have its own clips in `clips/`.**
+1. **What made her larger without a longer tube:** the learned direction of the size. The mouth network also knows four of the readers played slower and faster (`b50`, `r51`, `r44`, `s33`, `s39`, `c35`); the difference of those pairs is "the same movements for a tube of n sections". Now the movements are those for 28 sections, but the tube has 35 (33 slices with the length 0.95). Then F2 and F3 go down by 6 to 12 %, while the tube stays as short as before; and the short tube is what keeps her away from slt and clb. This goes past all that the network heard (I: a risk; so I looked at UTMOS22 and the words).
+2. **bdl minus rms costs naturalness, if UTMOS22 is right:** 3.0 to 3.4 in all forms with 0.35 or more of it, 3.7 to 4.0 in all others; `picture` has 3.75. `body` has 0.4 of it. UTMOS22 is no ear. But it is a second reason, besides the microphones, to take less: now bdl 0.46, rms -0.18.
+3. **"Women less men"** falls to 0.05 0.06 0.00 with both men at plus. So rms stays a little under zero.
+4. Lower pitch (1.62 in place of 1.72: 176 Hz) and less reach of the tongue: each 0.01 to 0.02 less likeness. But a reach of 0.88 opens the closed vowels (F1 of IY 476 Hz, slt and clb 356): so 0.94 now, and a longer throat (1.07), which makes IY closer (438).
+
+**First clips: `clips-first/`, commit e6858b542** (`scripts/forms-first.json`): `body` (as live, byte for byte) and a first repair: hisses and colour (S -15, SH -8, colour 1.8 dB), size as `body`, TitaNet 0.34. It was a step on the way.
+
+## 7. First test, 30 new texts (`scripts/new-texts.json`): the first choice misses the size
+Chosen on the dev sentences, pushed (33bcc4391) and then measured one time (M): TitaNet 0.33 (0.32 to 0.34), colour 1.4 dB, S -11.8, SH -8.6, wrong words 5 / 6 of 307 (`body` 4 / 5, af_heart 3 / 3). **But the mean of the ratios was 1.077, limit 1.07** (`body` there: 1.083), because F1 was 21 % high: the closed vowels were too open. So this form did not keep the limits, and it is not the result.
+I looked for the cause on the dev sentences (reach and throat, point 4 above) and made a second choice. **These 30 texts are now used. The second choice gets 30 other new texts, `scripts/new-texts-2.json`, written and pushed before its first number. The limits stay as in section 4.** Two tests are two chances; the reader must know this.
