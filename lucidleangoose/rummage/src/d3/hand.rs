@@ -568,10 +568,14 @@ fn attach_girdles(md: &mut Model, load:f64) {
         // neutral glenoid position when inserting the scapula into the tree.
         let ac=fit(-0.045389822,-0.020925451,0.138828988);
         let (blade,k)=(SCAPULA+side,UPWARD+side);
-        for (id,parent,pivot,centre,fraction,radii) in [
+        // Both fitted mass centres are offsets from SC, as is ac.
+        // The trunk ledger needs chest coordinates. Each link needs
+        // its own local displacement from SC or AC respectively.
+        for (id,parent,pivot,sc_offset,fraction,radii) in [
             (b,CHEST,at,mul(ac,0.5),0.006,[0.043,0.045,0.011]),
             (blade,b,add(at,ac),fit(-0.112,-0.098,0.105),0.012,[0.056,0.044,0.049]),
         ] {
+            let centre=add(at,sc_offset);
             let m=chest.m*fraction;
             let i=mul(radii.map(|r|r*r),m*scale*scale);
             first=sub(first,mul(centre,m));
@@ -676,6 +680,25 @@ pub extern "C" fn hand_parent(b: usize) -> i32 {
 #[cfg(all(test, feature = "hands"))]
 mod first_web {
     use super::*;
+
+    #[test]
+    fn shoulder_mass_centres_follow_the_bones() {
+        let mut model = plain();
+        finish(&mut model, 1.);
+        for side in 0..2 {
+            let sign = if side == 0 { 1. } else { -1. };
+            let collar = &model.links[GIRDLE + side];
+            let blade = &model.links[SCAPULA + side];
+            let sc_to_ac = sub(blade.rest, collar.rest);
+            assert!(len(sub(collar.c, mul(sc_to_ac, 0.5))) < 1e-12);
+            // The blade centroid lies behind, below and medial to AC,
+            // inside the approximate height and width of the scapula.
+            let [x, y, z] = blade.c;
+            assert!((-0.10..-0.03).contains(&x));
+            assert!((-0.13..-0.03).contains(&y));
+            assert!((-0.09..-0.01).contains(&(sign * z)));
+        }
+    }
 
     #[test]
     fn girdles_redistribute_neutral_mass_and_do_not_depend_on_grip() {
