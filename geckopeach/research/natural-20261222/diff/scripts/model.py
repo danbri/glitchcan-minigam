@@ -191,6 +191,7 @@ def lf(Rd, rp):
     Rg = (Rk / 4 * (.5 + 1.2 * Rk)) / (.11 * Rd - Ra * (.5 + 1.2 * Rk))
     Tp = 1 / (2 * Rg)
     Te = Tp + Tp * Rk
+    Te = jnp.where(jnp.abs(1 - Te) < 1e-4, 1 - 1e-4, Te)  # at Te = 1 the return phase has no room: 0 / 0
     eps = 1 / Ra
     sh = jnp.exp(-eps * (1 - Te))
     D = 1 - sh

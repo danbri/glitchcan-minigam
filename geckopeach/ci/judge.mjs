@@ -76,9 +76,9 @@ function words(files, texts) {
     rmSync(work, { recursive: true })
   }
 }
-export function judge(folder, reference = REFERENCE) {
-  const T = JSON.parse(readFileSync(HERE + 'texts.json'))
-  const texts = { ...T.clips, ...T.words }
+export function judge(folder, reference = REFERENCE, given = null) {
+  const T = given ? null : JSON.parse(readFileSync(HERE + 'texts.json'))
+  const texts = given ?? { ...T.clips, ...T.words }
   const files = {}
   for (const f of readdirSync(folder)) { const m = /^(\w+)\.(wav|mp3)$/.exec(f); if (m && texts[m[1]]) files[m[1]] = folder + '/' + f }
   const ids = Object.keys(files)

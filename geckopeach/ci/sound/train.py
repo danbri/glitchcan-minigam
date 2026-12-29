@@ -2,7 +2,8 @@
 Data, engine, persons, spectral loss and HuBERT loss: those of ../../research/natural-20261222/g4four/train.py (network h1). Start: g4four/nets/h1t.pkl = man 3 of the page. New here: legs with an exact restart, four persons of a step on four cores, a rate that falls slowly with the step number, and the discriminators.
 Arms (ARMS): control = the loss of h1. disc = the same + six small networks on log spectra (plansound/disctime.py: windows 4 to 128 ms), least squares and features. Both sounds get the same band (100 Hz to 7 kHz) and the same noise 50 dB under speech, so that there is no easy mark.
  w: size of the discriminator gradient at the wave over that of HuBERT, fixed one time, when the gate opens (not before step WARM; until then only the discriminators learn, so all arms of a seed are equal until there); dlr: rate of the discriminators over that of the network.
-band = control + the loss for the regular and the irregular part of the voice in 5 bands (g4man/bandloss.py). period = control + the energy of these two parts in 5 bands and 5 parts of each period of the voice (r3net/net3.py cellloss), the goal inside the period. Weights: extra.json, so that at the start their gradient in the network is as large as that of the spectral loss (measured, README.md).
+band = control + the loss for the regular and the irregular part of the voice in 5 bands (g4man/bandloss.py). period = control + the energy of these two parts in 5 bands and 5 parts of each period of the voice (r3net/net3.py cellloss), the goal inside the period. hear = control + one input: the sound picture of the recording (hear.py, HEAR.md); all else is control, also the crops, their order and the random numbers.
+ Weights of band and period: extra.json, so that at the start their gradient in the network is as large as that of the spectral loss (measured, README.md).
 Stop rules (docs/geckospeach-plan-sound-20261224.md 5): discriminators right in over 95 % in 2,000 steps -> their rate / 3, one time; again -> the arm stops. Loss not finite in 3 steps one after the other -> back to the last good state with half of the rate, one time; again -> stop."""
 import argparse, copy, ctypes, gc, hashlib, json, os, pickle, sys, time
 from concurrent.futures import ThreadPoolExecutor
@@ -11,22 +12,26 @@ from mnet import *
 from mdata import mdata, scaled, SCALED
 from hubloss import Hub
 from bandloss import bandloss
+from hear import BatchH, hearing, norm, picture, withear
 import optax
-ARMS = dict(control=None, disc=dict(w=.5, dlr=.01), discx=dict(w=1.5, dlr=.03), judge=dict(w=.5, dlr=.3), band=None, period=None); HALF = 50000; W0 = '/home/user/wt-diff-dl/'
+ARMS = dict(control=None, disc=dict(w=.5, dlr=.01), discx=dict(w=1.5, dlr=.03), judge=dict(w=.5, dlr=.3), band=None, period=None, hear=None); HALF = 50000; W0 = '/home/user/wt-diff-dl/'
 jax.config.update('jax_compilation_cache_dir', os.environ.get('JAXCACHE', os.path.expanduser('~/.cache/geckospeach-jax/here'))); jax.config.update('jax_persistent_cache_min_compile_time_secs', 2)
 ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('state'); ap.add_argument('minutes', type=float); ap.add_argument('arm', choices=list(ARMS)); ap.add_argument('seed', type=int); ap.add_argument('--steps', type=int, default=10 ** 9); ap.add_argument('--hash', type=int, default=0); ap.add_argument('--slow', action='store_true', help='the engine runs two times where one is enough (all long legs use this; without it a step is 5 to 8 % shorter, but after 150 steps the weights are not equal, and the reason is not examined)'); ap.add_argument('--open', type=float, default=.65); ap.add_argument('--shut', type=float, default=.58); ap.add_argument('--judges', default='', help='only the discriminators, the voice is frozen: name:rate:channels:made ... (judges in sound.sh)'); ap.add_argument('--warm', type=int, default=1000, help='test only: the step where the discriminators come in'); ap.add_argument('--ramp', type=int, default=500); ap.add_argument('--poison', type=int, nargs='*', default=[], help='test only: at these steps one made wave gets a value that is not finite'); ap.add_argument('--weigh', action='store_true', help='only the size of the gradients of the extra goals at the start'); ap.add_argument('--every', type=int, default=250); ap.add_argument('--grid', type=int, default=5000); ap.add_argument('--plain', action='store_true', help='no held-out loss (test)'); a = ap.parse_args(); WARM, RAMP = a.warm, a.ramp; SPAN = min(300, WARM // 2); t0 = time.time()
 lr, slr, glr, drop, smc, rc, wd, off, nh, k4 = .0005, .0015, .0025, .12, .15, .01, .02, 14, 2, 4; DC = ARMS[a.arm]; SF = a.out + '/state/state.pkl'; os.makedirs(a.out + '/state', exist_ok=True); say = lambda *z: print(*z, flush=True)
 spk = 'bdl,rms,slt,clb,b50,r51,r44,s33,s39,c35'.split(','); D, tr, va, te = mdata(spk[:4]); E, t2, v2, hz = scaled(spk[4:]); D |= E; tr |= t2; va |= v2; SECT |= {c: SCALED[c][2] for c in t2}
+if a.arm == 'hear': z_ = norm(); [d.update(mel=picture(d, z_)) for d in D.values()]
 for d in D.values(): d['x'] = np.asarray(d['x'], np.float16)
 gc.collect(); ctypes.CDLL('libc.so.6').malloc_trim(0); T20 = {i[4:] for i in open(W0 + 't20.txt').read().split()}; V20 = {i[4:] for s in spk for i in va[s]}; assert len(T20) == 20 and len(V20) == 20 and not {i[4:] for s in spk for i in tr[s]} & (T20 | V20) and max(i[4:] for i in D) <= 'b0148'
-rng = np.random.default_rng(a.seed); B, K = 1, 120; mk = [jnp.asarray(m) for m in masks(B, K)]; q = pickle.load(open(R + '/g4four/nets/h1t.pkl', 'rb')); assert q['spk'] == spk; Q = jax.tree.map(jnp.asarray, q['SH']); hear = set(spk) - {'r51'}; say(a.arm, a.seed, DC, {s: (len(tr[s]), len(va[s])) for s in spk}, 'data %.0f s' % (time.time() - t0))
-def batch(ids): b = BatchR(D, ids, B, K, rng); b.N = int(K * 3.5); return b
-trb = [batch([i for i in tr[s] for _ in range(round(len(D[i]['idx']) / 100))]) for s in spk]; vab = [batch(va[s]).all() for s in spk]; I = np.eye(len(spk), dtype=np.float32)
+rng = np.random.default_rng(a.seed); B, K = 1, 120; mk = [jnp.asarray(m) for m in masks(B, K)]; q = pickle.load(open(R + '/g4four/nets/h1t.pkl', 'rb')); assert q['spk'] == spk; Q = jax.tree.map(jnp.asarray, q['SH']); Q = {**Q, 'net': withear(Q['net'], a.seed)} if a.arm == 'hear' else Q; hear = set(spk) - {'r51'}; say(a.arm, a.seed, DC, {s: (len(tr[s]), len(va[s])) for s in spk}, 'data %.0f s' % (time.time() - t0))
+def batch(ids): b = (BatchH if a.arm == 'hear' else BatchR)(D, ids, B, K, rng); b.N = int(K * 3.5); return b
+trb = [batch([i for i in tr[s] for _ in range(round(len(D[i]['idx']) / 100))]) for s in spk]; vab = [batch(va[s]).all() for s in spk]
+ALL = sorted(set.intersection(*[{i[4:] for i in tr[s]} for s in spk])); L20 = {ALL[i] for i in np.random.default_rng(77).choice(len(ALL), 20, False)}; lab_ = [batch([i for i in tr[s] if i[4:] in L20]).all() for s in spk]  # 20 training sentences, the same for all runs and persons: measured without dropout beside the held-out ones
+I = np.eye(len(spk), dtype=np.float32)
 HB = Hub(W0 + 'signal/hubert/pytorch_model.bin', W0 + 'signal/stats.npz', [7], B, K); HP = HB.P; WJ = json.load(open(R + '/g4four/weights.json')); wh = [WJ[s] if s in hear else 0. for s in spk]
 def hubd(HP, y, x, ok): ok = ok.reshape(B, K); f = lambda s: HB.feats(HP, s.reshape(B, K * 160) * jnp.repeat(ok, 160, 1)); return HB.dist(f(y), jax.lax.stop_gradient(f(x)), ok)[0]
 def dead(Q): return dict(Q, net={**Q['net'], 'o': Q['net']['o'].at[:, off].set(0.), 'ob': Q['net']['ob'].at[off].set(-3.5)}, s={**Q['s'], 'o': Q['s']['o'].at[:, off].set(0.)})
 def sound(Q, b, mix, key, train, c):
-    SH = fold(dead(Q), mix); k1, k2 = jax.random.split(key); r = net(SH['net'], b['idx'], b['flt'], b['pr'], k1 if train else None, drop)[:, MG:-MG].reshape(B * K, -1); y, X = engine3(c, r, SH['g'], b['gci'], [k2], train, b['rel']); return r, y[0], X
+    SH = fold(dead(Q), mix); k1, k2 = jax.random.split(key); r = net(hearing(SH['net'], b['mel']) if 'mel' in b else SH['net'], b['idx'], b['flt'], b['pr'], k1 if train else None, drop)[:, MG:-MG].reshape(B * K, -1); y, X = engine3(c, r, SH['g'], b['gci'], [k2], train, b['rel']); return r, y[0], X
 def spec(y, b): fl = melfloor(b['x'], B); return specloss_(lms(b['x'], fl), lms(y, fl), mk, b['ok'], K).mean()
 EXTRA = dict(band=lambda y, b: bandloss(y, b['x'], b['gci'], b['pm'])[0], period=lambda y, b: cellloss(y, b['x'], b['gci'], b['pm'])[0]); XF = EXTRA.get(a.arm); XW = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'extra.json')))[a.arm] if XF and not a.weigh else 0.
 def loss(Q, b, mix, key, c, gy): r, y, X = sound(Q, b, mix, key, True, c); l = spec(y, b); return l + (XW * XF(y, b) if XF else 0.) + (y * gy).sum() + smoothcost(X, B, K, smc) + rc * rawcost(r), l
@@ -116,7 +121,10 @@ if a.judges:
 def heldright():
     def f(j): return [score(z['P'], b['x'], jnp.nan_to_num(wave[j](z['Q'], b, I[j], jax.random.PRNGKey(31 * n + j))), b['ok'], jax.random.PRNGKey(77 * n + j)) for n, b in enumerate(vab[j][:4])]
     e = [x for u in pool.map(f, range(len(spk))) for x in u]; return [np.mean([np.asarray(x[i], float) for x in e], 0).round(3).tolist() for i in range(2)]
-def held(): t = time.time(); r = dict(zip(spk, pool.map(lambda j: np.mean([np.asarray(ev[j](z['EM'], HP, b, I[j])) for b in vab[j]], 0).round(4).tolist(), range(len(spk))))); say('V %.0f s' % (time.time() - t)); return r
+def held(sets=None):
+    """{person: [spectral, HuBERT]} on set V. A crop with a value that is not finite is left out and counted (z['miss']); a person without any finite crop gets nan, and the readers must not take it as 0"""
+    t = time.time(); R_ = list(pool.map(lambda j: np.array([np.asarray(ev[j](z['EM'], HP, b, I[j])) for b in (sets or vab)[j]]), range(len(spk)))); fi = [np.isfinite(e).all(1) for e in R_]; m = sum(int((~f).sum()) for f in fi); z['miss'] = z.get('miss', 0) + m
+    r = {s: (e[f].mean(0).round(4).tolist() if f.any() else [np.nan, np.nan]) for s, e, f in zip(spk, R_, fi)}; say('%s %.0f s, %d crops, %d not finite' % ('training sentences' if sets else 'V', time.time() - t, sum(map(len, R_)), m)); return r
 def one(q):
     y_, j, bt, k, w = q; m = I[j]; h, gy, D_, y = np.nan, Z0, None, None
     if not a.slow: (y, _, l), v = fwd[j](z['Q'], bt, m, k)
@@ -130,10 +138,10 @@ def one(q):
     if not (np.isfinite(float(l)) and bool(fin(g))): say('NOT FINITE at step', z['n'], spk[j], dict(loss=float(l), wave=y is None or bool(jnp.isfinite(y).all()), hubert=not w or bool(jnp.isfinite(h)), discriminators=D_ is None or bool(np.isfinite(D_[2])), goal_at_the_wave=bool(jnp.isfinite(gy).all())), '- this step is not used')
     return g, float(l), float(h), D_
 tr_s = time.time(); left = a.minutes * 60; ls = []; ds_ = []; gn = []; good = keep()
-if a.minutes and not z['Hs'] and not a.plain: z['Hs'].append(dict(step=0, V=held())); say(json.dumps(z['Hs'][-1]))
+if a.minutes and not z['Hs'] and not a.plain: z['Hs'].append(dict(step=0, V=held(), T=held(lab_))); say(json.dumps(z['Hs'][-1]))
 tt = time.time()
-def log(v=None):
-    r = dict(step=z['n'], train=np.round(np.nanmean(ls, (0, 1)), 4).tolist() if ls else None, grad=round(float(np.median(gn)), 3) if gn else None, bad=z['bad'], s=round(z['sec']), **({'right': np.mean([d[0] for d in ds_], 0).round(3).tolist(), 'dgen': round(float(np.nanmean([d[1] for d in ds_])), 4), 'lam': round(z['lam'], 5), 'held_right': z['ears'], 'push': round(z['push'], 3)} if ds_ else {}), **({'V': v} if v else {})); z['Hs'].append(r); say(json.dumps(r)); ls.clear(); ds_.clear(); gn.clear()
+def log(v=None, t=None):
+    r = dict(step=z['n'], train=np.round(np.nanmean(ls, (0, 1)), 4).tolist() if ls else None, grad=round(float(np.median(gn)), 3) if gn else None, bad=z['bad'], s=round(z['sec']), **({'right': np.mean([d[0] for d in ds_], 0).round(3).tolist(), 'dgen': round(float(np.nanmean([d[1] for d in ds_])), 4), 'lam': round(z['lam'], 5), 'held_right': z['ears'], 'push': round(z['push'], 3)} if ds_ else {}), **({'V': v} if v else {}), **({'T': t} if t else {})); z['Hs'].append(r); say(json.dumps(r)); ls.clear(); ds_.clear(); gn.clear()
 def go(n): return n - n1 < a.steps and (time.time() - t0 < left or n - n1 < 20) and not z['stopped']
 while go(z['n']):
     n = z['n']; jobs = []
@@ -166,9 +174,9 @@ while go(z['n']):
         if fine: good = keep(); write(good)
         tt = time.time()
     if z['n'] - n1 in (4, 20, 100): say('step', z['n'], 'after %.0f s' % (time.time() - tr_s))
-steps = z['n'] - n1; v = held() if not a.plain else None; log(v)
+steps = z['n'] - n1; v, t = (held(), held(lab_)) if not a.plain else (None, None); log(v, t)
 if not (z['row'] == 0 and bool(fin((z['Q'], z['EM'])))): put({**good, 'stopped': z['stopped'], 'Hs': z['Hs']})
 write(keep()); say('state written', os.path.getsize(SF), 'bytes; peak memory %.1f GB' % (__import__('resource').getrusage(__import__('resource').RUSAGE_SELF).ru_maxrss / 1e6))
-pickle.dump(dict(SH=J(dead(z['EM'])), spk=spk, step=z['n'], val=round(float(np.mean([x[0] for x in v.values()])), 4) if v else 0., args={**q['args'], 'arm': a.arm, 'seed': a.seed}, hist=[]), open(a.out + '/ema.pkl', 'wb'))
+pickle.dump(dict(SH=J(dead(z['EM'])), spk=spk, step=z['n'], val=(lambda u: round(float(np.mean(u)), 4) if u else None)([x[0] for x in v.values() if np.isfinite(x[0])] if v else [0.]), args={**q['args'], 'arm': a.arm, 'seed': a.seed}, hist=[]), open(a.out + '/ema.pkl', 'wb'))
 clean = lambda v: {k: clean(x) for k, x in v.items()} if isinstance(v, dict) else [clean(x) for x in v] if isinstance(v, (list, tuple)) else None if isinstance(v, float) and not np.isfinite(v) else v
-json.dump(clean(dict(arm=a.arm, seed=a.seed, leg=z['leg'], step=z['n'], steps_leg=steps, seconds_leg=round(time.time() - tr_s), hours=round(z['sec'] / 3600, 3), stopped=z['stopped'], lam=z['lam'], ears=z['ears'], push=z['push'], bad=z['bad'], slow=z['slow'], back=z['back'], hist=z['Hs'])), open(a.out + '/train.json', 'w'), allow_nan=False)
+json.dump(clean(dict(arm=a.arm, seed=a.seed, leg=z['leg'], step=z['n'], steps_leg=steps, seconds_leg=round(time.time() - tr_s), hours=round(z['sec'] / 3600, 3), stopped=z['stopped'], lam=z['lam'], ears=z['ears'], push=z['push'], bad=z['bad'], miss=z.get('miss', 0), slow=z['slow'], back=z['back'], hist=z['Hs'])), open(a.out + '/train.json', 'w'), allow_nan=False)

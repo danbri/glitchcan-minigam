@@ -1,6 +1,6 @@
 #!/bin/bash
 # One leg of the training of the SOUND of man 3 on a runner (contract: README.md of this folder; record: sound/README.md).
-#   sound.sh <out> <state> <minutes> <arm> <seed>      arms: control | disc | discx | band | period (sound/train.py). proof = the test of restart and data
+#   sound.sh <out> <state> <minutes> <arm> <seed>      arms: control | disc | discx | band | period | hear (sound/train.py). proof = the test of restart and data
 set -euo pipefail
 out=$(realpath -m "$1"); state=$(realpath -m "$2"); minutes=$3; arm=$4; seed=$5
 here=$(cd "$(dirname "$0")" && pwd); G=$here/..; N=$G/research/natural-20261222; W=/home/user/wt-diff-dl; t0=$(date +%s)
@@ -37,8 +37,13 @@ else
 fi
 touch "$out/state.ok"   # from here on the training of this leg is safe
 # 4. the network in the format of the page, clips by the page's engine, measures. A fault here does not lose the training
+if [ "$arm" = hear ]; then # this network needs a recording: no file for the page; clips of recorded held-out sentences; its weights go to the results branch (float32), so they do not expire
+  h=$(mktemp -d); { OMP_NUM_THREADS=1 "$PYTHON" "$here/sound/heard.py" "$out/ema.pkl" "$h" && node "$here/sound/heard.mjs" "$h" "$out"; } || echo "clips failed"
+  "$PYTHON" "$here/sound/plain.py" "$out/ema.pkl" "$out/net/hear.npz"
+else
 "$PYTHON" "$G/tools/export-net.py" "$out/ema.pkl" "$out/net/net-man3.bin" --bits 8 --voices "$here/sound/man3.json" | cut -c1-200
 ( cd "$here/../.." && node "$here/clips.mjs" "$out/net/net-man3.bin" "$out" voice=man ) || echo "clips failed"
+fi
 OMP_NUM_THREADS=1 "$PYTHON" "$here/sound/measure.py" "$out/ema.pkl" "$out/measure.json" || echo "measures failed"
 node "$here/sound/result.mjs" "$out"; mv "$out/ema.pkl" "$out/state/ema.pkl"
 echo "leg ready after $(( ($(date +%s) - t0) / 60 )) minutes"
