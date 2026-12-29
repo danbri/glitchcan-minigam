@@ -89,7 +89,23 @@ The current walking controller resists toe drop through the swing muscles and tr
 
 Run `node scripts/ana-motor-webgpu.mjs --parity` to check parallel recruitment against a single-lane WGSL sweep in original muscle order. The reference exists only in the test server. It reads identical starting geometry and uses the same solver equations. The test reads the applied commands from the presentation report. On SwiftShader all 403,200 excitations matched exactly over 240 ticks for 12 different bodies with varied strength, boot mass and a common shove. This checks scheduling equivalence and actor isolation. It cannot detect an anatomical error shared by both implementations.
 
-## Testing the GPU anatomy
+## Preview ed9aa493
+
+The 14-actor check ran for 1,920 individual submissions at 240 Hz of body time. Balance, squats, shadowboxing, dance and the hands trial stayed upright. She fell on tick 274 after the 100 N·s shove and failed to stand again.
+
+| Course | Run request tick | Loaded steps before first fall | Forward displacement before first fall | First fall |
+|---|---:|---:|---:|---:|
+| Walk | — | 10 | 0.393 m | None in 8 s |
+| Hill walk | — | 9 | 0.444 m | None in 8 s |
+| Walk to run, 3000021 | 786 | 5 | 0.708 m | 1141 |
+| Walk to run, 38 | 785 | 5 | 0.703 m | 1136 |
+| Walk to run, 9124 | 785 | 5 | 0.724 m | 1138 |
+
+The steps are very short. The walk-to-run displacement includes toppling. These are single trials with identical starting anatomy. In the comparison below both the contact model and the muscle requests changed. The improvement cannot be attributed to GPU execution alone.
+
+On Chromium SwiftShader the instrumented 14-actor run took 212.2 seconds. This measures software emulation with a readback every tick. It gives no hardware or phone frame-rate guarantee. In a separate 390 × 750 Chromium check, the studio reported 49 mass rows and 77 kg with the 3 kg boot. Switching between the squat, hands, hill transition and dance kept GPU control active.
+
+## Historical GPU observation tests
 
 The same `--parity` check takes an independent Rust observation before integration, reorders the actors and compares all fields except the host dispatch metadata. It also compares every field of all 49 link rows across 2,880 actor frames. One runtime changes body and moves its boot from right to left at tick 80. The cohort receives an external shove at tick 125. Topology, activation inputs and the terrain table must agree exactly. In the initial integration check on Chromium SwiftShader the largest capacity difference was 0.001709 N in model units and the largest moment-arm difference was 2.99 × 10⁻⁸ m in model units. The largest absolute difference across all SI link fields was below 0.000020. All 403,200 serial and parallel drives agreed exactly.
 
