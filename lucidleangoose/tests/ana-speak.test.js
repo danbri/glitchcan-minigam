@@ -52,7 +52,7 @@ registerHooks({ resolve: (name, context, next) => (/\?url/.test(name) ? { url: '
 const withPage = (name, run) => test(name, async () => { const { fetch, AudioContext } = globalThis; try { await run() } finally { globalThis.fetch = fetch; if (AudioContext) globalThis.AudioContext = AudioContext; else delete globalThis.AudioContext } })
 /** The task with a stand-in for the voice and for the audio of the browser. */
 async function speaker(options = {}) {
-  const log = [], solver = readFileSync(new URL('../docs/studies/ana-push/ana.wasm', import.meta.url))
+  const log = [], solver = readFileSync(new URL('../src/engine/ana/controller.wasm', import.meta.url))
   globalThis.fetch = async () => new Response(solver)
   globalThis.AudioContext = class { state = options.blocked ? 'suspended' : 'running'; resume() { return options.blocked ? new Promise(() => {}) : Promise.resolve() } suspend() { log.push('suspend') } close() { log.push('close'); return Promise.resolve() } }
   let done; class Voice {
