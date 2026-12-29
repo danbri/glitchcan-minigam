@@ -32,6 +32,7 @@ impl Contact { /// Force of the pad spring at this depth.
     pub asleep: bool, calm: usize,
     /// The whole body can touch the ground, not only the soles. Off in practice, where a fall ends the trial. On for the push page.
     pub floor: bool,
+    pub terrain: Option<Box<super::terrain::Terrain>>,
     /// Step reflex (step.rs). None in practice: then the feet stay where they are.
     pub stepper: Option<super::step::Stepper>,
     /// Her own strength as her tendons report it: what the reflex counts on. She starts with the true value (she is used to her body); a sudden
@@ -108,7 +109,7 @@ impl Sim {
         let mut s = Sim {
             motor: Default::default(),
             #[cfg(feature = "paths")] paths: super::paths::Paths::new(),
-            tendon: super::hand::Pull::new(model.tendons.len()), held: None, still: false, walls: walls(&case), model, case, x: [0.0, HIP_Y, 0.0], wish: [0.0; 3], quat: [1.0, 0.0, 0.0, 0.0], q: [0.0; NJ], qd: [0.0; ND], act: [0.02; NM], force: [0.0; NM], len: [1.0; NM], speed: [0.0; NM], arm: [0.01; NM], fl: [1.0; NM], objs: vec![], contacts: vec![], old: vec![], rows: vec![], kin: Kin::new(), steps: 0, iters: 14, reflex: REFLEX, ext: [0.0; 3], l0, trig, asleep: false, calm: 0, floor: false, stepper: None, tumble: None, tired: [0.0; NM], felt: None, tree: None, nod: 0.52, know: case.strength };
+            tendon: super::hand::Pull::new(model.tendons.len()), held: None, still: false, walls: walls(&case), model, case, x: [0.0, HIP_Y, 0.0], wish: [0.0; 3], quat: [1.0, 0.0, 0.0, 0.0], q: [0.0; NJ], qd: [0.0; ND], act: [0.02; NM], force: [0.0; NM], len: [1.0; NM], speed: [0.0; NM], arm: [0.01; NM], fl: [1.0; NM], objs: vec![], contacts: vec![], old: vec![], rows: vec![], kin: Kin::new(), steps: 0, iters: 14, reflex: REFLEX, ext: [0.0; 3], l0, trig, asleep: false, calm: 0, floor: false, terrain: None, stepper: None, tumble: None, tired: [0.0; NM], felt: None, tree: None, nod: 0.52, know: case.strength };
         for l in [RLEG, LLEG] { s.q[l] = STAND[0]; s.q[l + 3] = STAND[1]; s.q[l + 4] = STAND[2]; }
         s.q[ARM + 3] = 0.25; s.q[ARM + 1] = 0.05; s.q[LARM + 3] = 0.25; s.q[LARM + 1] = 0.05; s.q[HAND] = -0.2; s.q[HAND + 1] = -0.2; s.q[HAND + 2] = -0.2; s.q[NECK] = 0.52; if REAL { s.easy_hands(); }
         s.ground(); s.fill(scale); s
@@ -331,9 +332,9 @@ let (k, d, press) = if REAL && (super::hand::skin(zone) || super::hand::skin(zon
             // On the ground, or when she steps, her feet can meet the bin too.
             if self.floor || self.stepper.is_some() { for (i, c) in md.parts.iter().enumerate() { if c.body == RFOOT || c.body == LFOOT { ws[n] = (c.body, 50 + i, 10, self.place(c.body, c.a), self.place(c.body, c.b), c.r); n += 1; } } } } let first = n;
         for (i, o) in self.objs.iter().enumerate() { for (j, c) in o.caps.iter().enumerate() { ws[n] = (OBJ + i, j, 20, o.place(c.0), o.place(c.1), c.2); n += 1; } }
-        if body { for k in 0..8 { let (b, p) = self.sole(k); if p[1] < M { self.touch((60, k, 0), b, GROUND, 30 + k, 0, [p[0], 0.0, p[2]], [0.0, 1.0, 0.0], p[1], 0.8, 2.0e5, 2500.0); } } }
+        if body { for k in 0..8 { let (b, p) = self.sole(k); let (h, normal) = self.surface(p[0]); let gap = (p[1] - h) * normal[1]; if gap < M { self.touch((60, k, 0), b, GROUND, 30 + k, 0, [p[0], h, p[2]], normal, gap, 0.8, 2.0e5, 2500.0); } } }
         if body && self.floor {
-            for i in 0..first { let (b, id, zone, p, q, r) = ws[i]; for (e, x) in [p, q].into_iter().enumerate() { if x[1] < r + M { self.touch((62, id, e), b, GROUND, zone, 0, [x[0], 0.0, x[2]], [0.0, 1.0, 0.0], x[1] - r, 0.6, 6.0e4, 1500.0); } if p == q { break; } } }
+            for i in 0..first { let (b, id, zone, p, q, r) = ws[i]; for (e, x) in [p, q].into_iter().enumerate() { if x[1] > r + M + 0.03 { continue; } let (h, normal) = self.surface(x[0]); let gap = (x[1] - h) * normal[1] - r; if gap < M { self.touch((62, id, e), b, GROUND, zone, 0, [x[0], h, x[2]], normal, gap, 0.6, 6.0e4, 1500.0); } if p == q { break; } } }
         }
         let c = self.case; let (blo, bhi) = ([c.near, c.rim - c.depth, c.side - c.span / 2.0], [c.near + c.width, c.rim, c.side + c.span / 2.0]);
         // The legs of the bin, as the page draws them. They matter when she is down or steps: a person who stands still does not reach them.
