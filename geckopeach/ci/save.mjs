@@ -14,7 +14,8 @@ for (const name of readdirSync(from).sort()) {
     bytes += size
   }
   const read = (f) => { try { return JSON.parse(readFileSync(`${from}/${name}/${f}`, 'utf8')) } catch { return {} } }
-  list.push({ name, leg: read('frame.json').leg ?? null, ...read('artifact.json'), files })
+  const { name: of, ...more } = read('artifact.json')
+  list.push({ name, leg: read('frame.json').leg ?? null, of, ...more, files })
   mkdirSync(out + '/weights', { recursive: true })
   cpSync(`${from}/${name}`, `${out}/weights/${name}`, { recursive: true })
 }
