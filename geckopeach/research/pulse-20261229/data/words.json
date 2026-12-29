@@ -14,6 +14,20 @@
     "p1": 1.0
    }
   },
+  "own3breath": {
+   "pct": 0.5,
+   "words": 202,
+   "wrong": {
+    "p1": 1.0
+   }
+  },
+  "own3pulse": {
+   "pct": 0.5,
+   "words": 202,
+   "wrong": {
+    "p1": 1.0
+   }
+  },
   "chain2": {
    "pct": 0.99,
    "words": 202,
@@ -41,14 +55,35 @@
    }
   },
   "own3": {
+   "pct": 0.5,
+   "words": 202,
+   "wrong": {
+    "p1": 1.0
+   }
+  },
+  "own3breath": {
    "pct": 0.99,
    "words": 202,
    "wrong": {
-    "k3": 1.0,
+    "p1": 1.0,
+    "t7": 1.0
+   }
+  },
+  "own3pulse": {
+   "pct": 0.5,
+   "words": 202,
+   "wrong": {
     "p1": 1.0
    }
   },
   "chain2": {
+   "pct": 0.5,
+   "words": 202,
+   "wrong": {
+    "p1": 1.0
+   }
+  },
+  "chain3": {
    "pct": 0.5,
    "words": 202,
    "wrong": {

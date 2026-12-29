@@ -1,0 +1,122 @@
+{
+ "rule before": {
+  "level": 2.137,
+  "se": 0.117,
+  "colour": 1.828,
+  "breath": -5.18
+ },
+ "rule after seed 1": {
+  "level": 2.223,
+  "se": 0.105,
+  "colour": 1.949,
+  "breath": -3.93
+ },
+ "rule after seed 2": {
+  "level": 2.173,
+  "se": 0.102,
+  "colour": 1.898,
+  "breath": -3.3
+ },
+ "rule after seed 3": {
+  "level": 2.309,
+  "se": 0.117,
+  "colour": 1.991,
+  "breath": -3.74
+ },
+ "rule breath alone seed 1": {
+  "level": 2.2,
+  "se": 0.117,
+  "colour": 1.927,
+  "breath": -5.19
+ },
+ "rule breath alone seed 2": {
+  "level": 2.2,
+  "se": 0.117,
+  "colour": 1.927,
+  "breath": -5.19
+ },
+ "rule breath alone seed 3": {
+  "level": 2.2,
+  "se": 0.117,
+  "colour": 1.927,
+  "breath": -5.19
+ },
+ "rule pulses alone seed 1": {
+  "level": 2.149,
+  "se": 0.108,
+  "colour": 1.845,
+  "breath": -3.93
+ },
+ "rule pulses alone seed 2": {
+  "level": 2.087,
+  "se": 0.1,
+  "colour": 1.793,
+  "breath": -3.3
+ },
+ "rule pulses alone seed 3": {
+  "level": 2.251,
+  "se": 0.116,
+  "colour": 1.893,
+  "breath": -3.74
+ },
+ "rec before": {
+  "level": 1.657,
+  "se": 0.107,
+  "colour": 1.462,
+  "breath": -6.32
+ },
+ "rec after seed 1": {
+  "level": 1.887,
+  "se": 0.131,
+  "colour": 1.669,
+  "breath": -4.46
+ },
+ "rec after seed 2": {
+  "level": 2.033,
+  "se": 0.159,
+  "colour": 1.765,
+  "breath": -3.7
+ },
+ "rec after seed 3": {
+  "level": 1.966,
+  "se": 0.131,
+  "colour": 1.733,
+  "breath": -3.89
+ },
+ "rec breath alone seed 1": {
+  "level": 1.76,
+  "se": 0.107,
+  "colour": 1.576,
+  "breath": -6.27
+ },
+ "rec breath alone seed 2": {
+  "level": 1.76,
+  "se": 0.107,
+  "colour": 1.576,
+  "breath": -6.27
+ },
+ "rec breath alone seed 3": {
+  "level": 1.76,
+  "se": 0.107,
+  "colour": 1.576,
+  "breath": -6.27
+ },
+ "rec pulses alone seed 1": {
+  "level": 1.795,
+  "se": 0.136,
+  "colour": 1.562,
+  "breath": -4.37
+ },
+ "rec pulses alone seed 2": {
+  "level": 1.994,
+  "se": 0.166,
+  "colour": 1.687,
+  "breath": -3.49
+ },
+ "rec pulses alone seed 3": {
+  "level": 1.874,
+  "se": 0.134,
+  "colour": 1.623,
+  "breath": -3.88
+ }
+}

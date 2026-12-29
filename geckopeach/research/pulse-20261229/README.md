@@ -3,7 +3,7 @@
 Branch `wip/geckospeach-pulse`, from `wip/geckospeach-text`. Marks: M measured, R read, I inferred, N not tested. **No person has listened to anything of this folder.**
 The voice: `own2` and `chain2` of `../text-20261229/README.md` (text -> pictures of the sound -> 29 slow controls -> physical engine). Largest fault found there: our voice is 2.5 to 3 dB more regular than its teacher Kokoro.
 
-**State, 09:45 UTC. Clips before and after: `clips/<text>-own2.mp3` (before) and `clips/<text>-own3.mp3` (after); section 8.** @@STATE@@
+**State, 10:10 UTC. Clips before and after: `clips/<text>-own2.mp3` (before) and `clips/<text>-own3.mp3` (after); section 8.** **Repaired: the breath now beats with the pulses, and the pulses change from one to the next as in a person, more when the voice is weak. Not repaired: against Kokoro the voice is still 2.7 dB too regular under 1 kHz (before 3.9), which is over my own stop limit; against two real men it is inside their range. Words are the same. Distance to Kokoro 0.09 dB larger with pulses by rule, 0.30 dB larger with his recorded pulses (at the stop limit). No person has listened.**
 
 Sections 1 to 3 were written and pushed before any number of this work.
 
@@ -112,4 +112,62 @@ No network, no recording. A pulse comes at most 3.5 ms early or late (M, one tes
 All numbers chosen on the 20 dev sentences, by hand, in 7 rounds (`data/parts*.json`).
 Tried and not taken: stronger rules (`weak` 10, `most` 8: period 3.7 % at -10 dB, over each person, and level +0.11 dB); corner 2 (level +0.24 dB); breath under 1 kHz +25 dB (no effect).
 
-@@REST@@
+## 8. Before and after (M, 15 listening texts, `data/final.json`, `levels.json`, `words.json`, `utmos.json`)
+**Clips** (`clips/`, same times, -23 LUFS, 96 kbit/s): `<text>-own2.mp3` before, `<text>-own3.mp3` after = text to speech, no Kokoro in the path. `-own3breath` = only the breath and the corner; `-own3pulse` = only the pulses. `-chain2` before, `-chain3` after = times and pitch of Kokoro, pulses by rule. **`chain2` here is not the `chain2` of the text folder** (that one has the pulses of his recording). Made by `scripts/clips2.py`.
+
+| | own2 | own3 | chain2 | chain3 | Kokoro | persons (section 5) |
+|---|---|---|---|---|---|---|
+| `irr` low, 1 period, dB | -14.7 | **-13.5** | -14.0 | -13.2 | -10.8 | -13.6 to -10.7 |
+| `irr` mid | -1.1 | **-0.3** | -0.3 | +0.2 | +1.3 | -1.7 to +1.3 |
+| `irr` high | +5.8 | **+3.6** | +5.5 | +3.7 | +3.5 | +0.2 to +3.4 |
+| `period` 1, % | 0.24 | **0.92** | 0.27 | 0.81 | 1.05 | 0.50 to 1.03 |
+| `period` 3, % | 0.9 | **1.6** | 1.3 | 1.7 | 2.0 | 1.4 to 2.1 |
+| `strength` low, 1 period, dB | 0.20 | 0.29 | 0.20 | 0.28 | 0.37 | 0.18 to 0.39 |
+| `beat` mid / high | 0.39 / 0.09 | **0.61 / 0.80** | 0.44 / 0.12 | 0.63 / 0.81 | 0.52 / 0.82 | 0.50-0.82 / 0.80-1.3 |
+| `clear` | 0.90 | 0.87 | 0.87 | 0.84 | 0.72 | 0.72 to 0.75 |
+| `creak` | 0.00 | 0.01 | 0.00 | 0.02 | 0.02 | 0.03 to 0.04 |
+| start of voicing less regular than the middle by, dB | 3.1 | **1.5** | 3.0 | 1.9 | 3.1 | 3.1 (Kokoro) |
+| wrong words of 202, Whisper / Parakeet | 1 / 2 | 1 / 1 | 2 / 1 | 2 / 1 | - | |
+| UTMOS22 (a machine; decides nothing) | 4.05 | 4.05 | 4.09 | 4.14 | 4.31 | |
+
+In weak voice (`scripts/weak.py`, `own2` -> `own3`, Kokoro): period change at -8 to -12 dB 0.41 -> 2.5 % (2.2); at -12 to -16 dB 0.59 -> 3.6 % (3.0). Loudness in each of the 5 bands: 0.1 dB.
+
+**Distance to Kokoro, dB** (mean of three random seeds; one seed moves it by up to 0.15):
+
+| | before | after | breath and corner alone | pulses alone |
+|---|---|---|---|---|
+| pulses by rule (as from text) | 2.14 +-0.12 | 2.23 | 2.20 | 2.16 |
+| pulses of his recording | 1.66 +-0.11 | **1.96** | 1.76 | 1.89 |
+
+With his recorded pulses the rule puts a second chance on top of his own. Do not use the pulse rule there.
+
+**Against my limits:**
+| | result | |
+|---|---|---|
+| `irr` low and mid within 1 dB of Kokoro | 2.7 and 1.6 dB (`own3`) | **not reached; low is over the stop limit of 2 dB** |
+| `irr` low and mid inside the persons | yes (low: 0.1 dB from the edge) | reached |
+| `period`, `strength`, `beat` inside the persons | yes (`beat` high: at the lowest person) | reached |
+| level +0.10 dB | +0.09 by rule; +0.30 with recorded pulses (the 1.66 of the limit) | **reached by rule; not with recorded pulses** |
+| words, loudness in bands | 0 more; 0.1 dB | reached |
+
+I did not make the rule stronger to reach Kokoro under 1 kHz: then the period changes are larger than in each person (section 7).
+
+**Not good:**
+- The voice is still too clear in weak vowels at 0.2 to 1 kHz. The breath bands there are nearly dead in this network.
+- The start of a voiced part now differs less from the middle than in Kokoro. I did not find the reason.
+- UTMOS22 gives the breath +0.06 +-0.02 (14 of 15 clips) and the pulses -0.05 +-0.02 (4 of 15); together 0.01 +-0.03. So the pulses may sound rough: compare `own3breath` with `own3`.
+- The rule was chosen by hand on 20 sentences of one voice. Another voice needs another `loud` and corner.
+
+**What the owner should hear first:** `own2`, `own3breath`, `own3` of the same text, for example `clips/t5-*.mp3` and `clips/k1-*.mp3`.
+
+## 9. Is a new training of `hear2` necessary? Not before the owner has heard the clips.
+The rules work without it. It could win back the 0.06 to 0.10 dB of the breath and the corner. It cannot learn the pulses: a distance to one recording always punishes chance (I).
+Prepared, not started: arm `beat` of `ci/text.sh` (as `hear`, start `nets/hear2-48min.pkl`, engine with the breath that beats and the corner; `voice.py --engine data/rule.json`; the finished network then always speaks with them) and `ci-jobs.patch` (two jobs, started by hand only).
+- **Cost:** free GitHub runners, two runs of up to 4 hours, no paid compute.
+- **Stop rule (before any number of a run):** after the one part, both runs over 2.04 dB on the 20 dev sentences with pulses by rule (= today without the repair): stop. Both 1.98 or less: blind listening test against `own3`.
+- **Not tested:** the whole job on a runner. Tested: the patch applies; the training and the reading of its network run here.
+@@TRAIN@@
+
+**Off = before (M):** without the repair the changed engine gives the same samples as that of `wip/geckospeach-text` (two texts, largest difference 0).
+
+**Not tested:** any person's ear; a phone; the rule in the page; other voices; a loss on irregular energy; true instants in the training; the effect of each cause on the ear.
