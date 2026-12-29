@@ -19,6 +19,8 @@ Question: what does it say, is the sound really from its simulator, and how fast
 
 **Why Thomas:** the page calls him "Baritone", so he should be nearest to our low man; he also has fewer clicks than Jerry. Jerry was measured too. The choice was not made by the count of words.
 
+**Blind test and side by side page:** record in [`blind/README.md`](blind/README.md) (do not read it before you listen).
+
 ## Table (measured, 55 texts each: the 15 above and the 40 of our words test, 551 words)
 
 | | Pure, Thomas | Fast, Thomas | Pure, Jerry | Fast, Jerry | man 3 |

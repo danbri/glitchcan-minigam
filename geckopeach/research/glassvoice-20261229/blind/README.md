@@ -83,3 +83,68 @@ If P and F differ by 3 points or more (of 10), the page says which one was neare
 `../../natural-20261222/real/finish.py`: mono, 48 kHz, filter 60 Hz to **11 kHz for all**, 0.30 s of silence at both ends, fades, -18 LUFS with one limiter, MP3 128 kbit/s, no tags, names by chance.
 **Why 11 kHz and not 7.3 kHz:** Kokoro ends at 12 kHz, so 11 kHz is the highest band that all sources have. With 7.3 kHz the two readers had 6 of 10 in `real.html`, with the full band 10. The new sound of our training is quieter over 7.5 kHz, and the listener must be able to hear that.
 All names have six letters by chance, and all files have the same format. The length of a file still depends on the sentence.
+
+## 5. The clips as they are [measured on the MP3 files; `clips.json`, `check.json`]
+
+| clip | file | sentence | speech, s | LUFS | limiter, most dB | pitch, Hz | 7.5 to 11 kHz, dB | words: Parakeet; Whisper small.en |
+|---|---|---|---|---|---|---|---|---|
+| H1 | rjqpnk.mp3 | Is there any man here who will make place for her? | 2.13 | -18.4 | -0.0 | 140 | -25.6 | all; all |
+| H2 | mfhbnh.mp3 | No, but I have just met with a terrible adventure! | 3.48 | -18.4 | 0.1 | 142 | -28.7 | all; all |
+| K1 | hrcnqh.mp3 | At last it came, revealing a landscape blind with snow. | 3.55 | -18.4 | 3.5 | 117 | -21.5 | all; all |
+| K2 | hgwtpf.mp3 | If not in good walking condition, this would be much the better plan. | 4.11 | -18.5 | 2.1 | 120 | -21.7 | all; all |
+| P1 | jzcxpc.mp3 | She got her hand-bag, an umbrella, with an impassive face. | 2.33 | -18.5 | -0.0 | 197 | -30.0 | "She got her handbag umbrella with an impassive face."; "She got her head back in umbrella with an impassive face." |
+| P2 | whxfpr.mp3 | The other, without flinching, lowered and raised his head slowly. | 2.32 | -18.5 | -0.0 | 201 | -22.3 | all; all |
+| F1 | tppztc.mp3 | Of course, what is she to do to keep up? | 1.36 | -18.5 | 2.0 | 138 | -21.0 | "Of course, what is she did?"; "Of course, what history did you keep up with?" |
+| F2 | jjbggw.mp3 | Water may be got at the station, and the billy boiled right away. | 2.43 | -18.4 | 1.0 | 152 | -34.3 | "Water may be got at the station and the billy ball right away."; all |
+| O1 | gzbbtv.mp3 | You may not find another so favourable, so humane. | 2.46 | -18.5 | 2.7 | 82 | -33.4 | all; all |
+| O2 | rxpgcd.mp3 | Enough, however - the world grew older, and the dream vanished. | 2.6 | -18.5 | 3.4 | 85 | -36.2 | all; all |
+| S1 | khfrgz.mp3 | All the money there was in the bank, or what? | 1.7 | -18.5 | 3.8 | 87 | -45.0 | all; all |
+| S2 | ffdxnm.mp3 | The same is of course true of those who live in water, air or ether. | 2.75 | -18.4 | 0.9 | 82 | -37.0 | all; all |
+| B1 | hqmzsv.mp3 | It was in her veins, in her bones, in the roots of her hair. | 2.66 | -18.5 | 4.0 | 91 | -39.7 | all; "It was in her veins and her bones, in the roots of her hair." |
+| B2 | zcrmsf.mp3 | She scrubbed hard, snuffling all the time, and talking volubly. | 2.89 | -18.4 | 5.0 | 88 | -36.0 | all; "She scrubbed hard, snuffling all the time and talking fallibly." |
+
+- H1: Hi-Fi TTS, reader 6097, `14843/bambatse_03_haggard_0052`. H2: reader 9017, `13130/dartagnan01_38_dumas_0037`. The other texts come from readers 92 and 6097 of the same files.
+- 12 renders with the third form of the texts, one for each clip; the clips of the second form (section 3) were all put away before. No clip was made again or left out for its sound. All clips have silence at both ends and nothing over 11.5 kHz (at least 87 dB under the whole).
+- S and B come from the research engine (`say.mjs`), O from the two files of the homepage. A test sentence (k1) of S and B is byte for byte that of the safety test in `../../training-20261228/`; the two engines agree for man 3 of today (k1: correlation 0.999999).
+
+## 6. The page and the tests
+
+- `geckopeach/glass.html`, `geckopeach/glass/` (`code.js` rules, `key.js`, `count.mjs`, `test.mjs`, `results.txt`); shared: `geckopeach/real/`. Read a code: `node geckopeach/glass/count.mjs GL5-...`
+- `test.mjs`: all checks pass (measured). One pass with the full sound of all clips takes 50 s, plus the time to think. Three of my own expected values in this test were wrong at first (L3 where section 2 gives L2); the rule was not changed.
+- All 177,147 sets of points for the five computer kinds (with three values for the people) give exactly one line T, G, V and L.
+- `listener.mjs`, a listener by program (hidden value for each kind, chance for each clip; SD 0.7, and in brackets 1.2). The right line comes in:
+
+| true state | right line | in % of 4,000 tests |
+|---|---|---|
+| all physical voices are robots | G3; V4 | 98 (88); 93 (73) |
+| Glassvoice in between, ours a robot | G2 | 88 (61) |
+| Glassvoice a person, ours a robot | G1 | 98 (82) |
+| the training helps by 2 steps, both rhythms | V1 | 73 (50) |
+| the training helps by 1 step, both rhythms | V1 | 15 (13): V4 comes in 52 (47) |
+| only the new rhythm helps, by 2 steps | V2 | 81 (58) |
+| the readers are heard only as well as bdl was | T2 | 99 (93) |
+
+So G can be read for a clear difference. **V4 does not prove that the training did nothing: a small gain is usually not found.** V1 to V3 should be read as "something changed".
+
+## 7. Limits known before the test
+
+- One listener. The owner knows the sound of our man 3, so six of the 14 clips can be recognised as him. This can pull all six down, and it can hide a gain of the training.
+- **Pitch:** Glassvoice Pure speaks at about 200 Hz, high for a man; Fast at about 145 Hz; ours at 82 to 91 Hz; the readers at 140 Hz. A strange pitch can decide the answer. The test is about the voices as they are, so a bad result for Pure is not a proof against its method.
+- F1 loses words ("is she to do to keep up" is not read by either recogniser), P1 loses "an". This belongs to the voice, but a listener can call it a robot for that reason.
+- The new sound is quieter over 7.5 kHz (S1: 45 dB under the whole); a phone loudspeaker can hide this.
+- Speech from 1.4 to 4.1 s; Kokoro is the slowest voice (3.6 and 4.1 s), F1 the shortest clip.
+- The page https://danbri.github.io/glitchcan-minigam/geckopeach/snapshots/glassvoice-first/ is already public and names the voices. A listener who used it knows how Glassvoice sounds. No sentence is the same.
+- No test on an iPhone, with VoiceOver, or in Safari. **No person has listened to any clip.**
+
+## 8. Side by side page
+
+https://danbri.github.io/glitchcan-minigam/geckopeach/snapshots/glassvoice-1/ (after the merge): six short sentences by Kokoro, Glassvoice Pure and Fast, our voice today, with the new sound, and with the new sound and rhythm. 36 clips at -20 LUFS (+- 0.1), one limiter; made by `../snapshot.py`. It asks for the blind test first.
+
+## 9. Licences
+
+Hi-Fi TTS: CC BY 4.0. Kokoro-82M: Apache 2.0. Glassvoice: MIT; a part of its training speech, Meta Expresso, is CC BY-NC 4.0 (read by the licence study of 29 December). We publish clips for a comparison with credit; no weights and no program of Glassvoice are on our site.
+
+## 10. Repeat
+
+`python3 texts.py` (list), `python3 choose.py` (kinds), `python3 texts.py 9 14 <work>/src` (readers), `sh render.sh <work> <glassvoice> <file:///.../geckopeach/src/ of wip/geckospeach-ci>` (12 renders),
+`python3 ../../natural-20261222/real/finish.py <work> glass . 11000` (clips, key), `python3 check.py`, `node geckopeach/glass/test.mjs`.
