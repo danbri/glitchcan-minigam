@@ -126,6 +126,6 @@ Start: `snapshots/people-live-4` on master. No new data file: both forms use `en
 
 Choice A of the folds ("Even") has no less regular pulses and no creak; only the stops and hisses are other. C and D have 1.4 and 2 times the change of the period (not measured for the new forms).
 
-**Tested in a copy outside the repository** (M, Chromium at phone size, `scripts/page-check.mjs`): all seven persons with all four choices of the folds speak to the end; first sound after 58 to 80 ms with the files there (limit 300); Stop, then silence; the files of the trained woman load one time; no errors. Not tested: a real phone, Safari.
+**Tested in a copy outside the repository** (M, Chromium at phone size, `scripts/page-check.mjs`): all seven persons with all four choices of the folds speak to the end; first sound after 62 to 76 ms when the text was there for a second, 164 to 247 ms when Say is pressed at once after a new text (limit 300; in a run under more load the largest was 291); Stop, then silence; the files of the trained woman load one time; no errors. `tools/new-voice-page-check.mjs` passes on the page `new-voice-people` of this branch. `compact-check.mjs`: the words are equal; the rest did not end in its time (its engine files did not change). Not tested: a real phone, Safari, `new-voice-check.mjs` (it needs a file of the Python reference).
 
 If only one new form goes live, take `air`: it keeps the limit of the likeness (at the edge). `creak` misses it by 0.007.

@@ -56,9 +56,9 @@ for (const person of persons) {
   await p.waitForTimeout(300)
   await p.finished()
   const times = []
-  for (const text of texts) {
+  for (const [i, text] of [...texts, ...texts.map((t) => 'Now, ' + t)].entries()) {
     await p.fill('#text', text)
-    await p.waitForTimeout(1000)
+    if (i < texts.length) await p.waitForTimeout(1000) // then three times: press at once after a new text
     await p.tap('#say')
     times.push(await first())
     await p.tap('#stop')
