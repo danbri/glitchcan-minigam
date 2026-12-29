@@ -112,3 +112,16 @@ So release the app before, or together with, the homepage.
 
 A release goes with `scripts/release/rel2.sh <commit> <message file>` and then `pub-k.sh`, by the session that has the agreement about releases of Lucid Goose
 ([handoff](../lucidleangoose/docs/handoff-20261224.md)). After it: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#ana?do=speak&view=face
+
+## In the newest Ana (2026-12-29)
+
+Branch `wip/ana-face-voice`, from `wip/ana-anatomical-paths` (49 links, one shared controller, real hands). What changed for Speak:
+
+- **Controller.** Speak uses the same motor context as Balance and Moods (`contexts` in `src/engine/ana/controller.js`). Without this entry she does not open the task.
+- **Breath.** The new body has one clock of breath for all layers and clothes. In Speak the task changes its number (`breathe()` in `actor.js`), and a held breath of a check still wins.
+- **Head.** Speech does not turn the head. `head-turn.js` is gone; the head goes with the solver, and only her eyes find the viewer.
+- **Address.** `say=` goes away when she changes task, also when the other task is at another place.
+- **Voice.** `geckopeach/` is that of master, with `mouth()` and `heard()`, and with the optional sinus of the other branch, which is off for Ana.
+
+Measured again with `scripts/ana-speak-check.mjs`: the same numbers as in the table above (280 of 280, 112 of 116, 3 of 224 and 3 of 244 over 40 ms, 1.8 rad/s).
+A standalone snapshot is checked with `node scripts/ana-snapshot-check.mjs <folder> <folder for pictures>`: it serves only that folder at the address that it will have.
