@@ -50,3 +50,7 @@ Methods: `../identity-20261229/scripts/` (formants, pitch, colour, likeness, wor
 | page checks | all pass | all pass | |
 
 My forecast for the ear (I): the sentences sound more like a woman, because the melody and the pauses fit. The vowels O and U and the smooth voice still say "machine". She will not yet be good enough for Ana.
+
+## 5. Clips
+`clips/<text>-<form>.mp3`; text = k1 to k6, t1, t6, p1; form = section 3; folds = `breath` for all. -23 LUFS before the mp3 coder.
+**First clips: commit 077b9313e** (`today` and `melody`; branch `wip/geckospeach-woman`).
