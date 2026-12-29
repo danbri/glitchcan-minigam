@@ -149,7 +149,7 @@ Our sound less the teacher in the same place, dB, old form -> new form (`data/te
 **Limits of section 4**
 - Woman: kept, but for one: the silence between words has 1.7 dB more at 9.5 to 11 kHz than before (limit 1 dB). Its level is about -70 dB against the vowels.
 - Man: two misses that the old form also has and that I did not repair: Z +4.2 dB at 7.5 to 9.5 kHz (limit 4) and HH +6.4 dB at 9.5 to 11 kHz (limit 6). Z had one more miss before the change above.
-- Not a limit, but a risk: SH of the woman is still the loudest in its peak (+4.7 dB; +4.3 before), and **her new noise beats more with the pulses than in her teacher** (0.64; af_heart 0.36, am_michael 0.53). If a listener hears a rough or buzzing hiss in the vowels, reduce this first: a flatter `open` for the class `High`.
+- Not a limit, but a risk: SH of the woman is still the loudest in its peak (+4.7 dB; +4.3 before), and **her new noise beats more with the pulses than in her teacher** (0.64; af_heart 0.36, am_michael 0.53). If a listener hears a rough or buzzing hiss in the vowels, reduce this first: a flatter `open` for the class `High`. (Corrected by the check, section 12: six real women have 0.58 to 1.06 in its measure, `airhigh` 0.93, af_heart 0.52. So this beat is normal and af_heart is the exception.)
 - Sounds with few examples: ZH 7, G 8, TH 10, JH 11.
 
 **The forecast was wrong for the man:** I expected him 20 to 35 dB too dull. He was not dull (section 6).
@@ -198,7 +198,7 @@ Second test, written before its first number: the 64 texts of that check (`../wo
 | highest end of its range | 0.33 | 0.32 | - | - |
 | clicks; values not finite; largest sample | 0; 0; 0.67 | 0; 0; 0.67 | 0; 0; 0.71 | 0; 0; 0.71 |
 
-- **Misses, all on the weak side:** woman at 9.5 to 11 kHz: T -5.6 (limit 5), TH -6.3 and D -6.5 (limit 6). **The last T is still 5.7 dB (woman) and 4.9 dB (man) too weak** (limit 4). The rule of the check helps only a T after a vowel; I did not raise it again, because the same check found one that was too loud.
+- **Misses, all on the weak side:** woman at 9.5 to 11 kHz: T -5.6 (limit 5), TH -6.3 and D -6.5 (limit 6). T with no vowel after it, woman: -6.1 at 7.5 to 9.5 kHz (limit 4) and -8.5 at 9.5 to 11 kHz (limit 5) (added by the check). **The last T is still 5.7 dB (woman) and 4.9 dB (man) too weak** (limit 4). The rule of the check helps only a T after a vowel; I did not raise it again, because the same check found one that was too loud.
 - The silence between words of the woman has again 1.8 dB more at 9.5 to 11 kHz (limit 1), and is there as loud as in af_heart (+0.2).
 - In the first 30 texts S and T were 2 to 3 dB nearer to the teacher than here, in the old and the new form alike. So one set of texts can be 3 dB away from another. No sound is too strong by more than 3 dB in this test, but HH of the man at the top (+4.1, as before).
 - **Persons without `high`:** 216 sounds in this engine and in the engine of 5cc4854a5 are the same samples (`data/same.txt`).
@@ -230,3 +230,60 @@ Another agent. I had read sections 1 to 11, the scripts and the code of the engi
 | Real time on a slow processor | audio thread, ms for one second of speech, with the final engine; page with a processor 4 and 6 times slower | under +15 %; no gap at 4 times |
 
 The first fault that a listener hears, and the smallest next step, come from these numbers only: I cannot hear.
+
+### Results of the check (M if not marked)
+**Kept:**
+- *Test texts:* no equal text and no five words in a row between the 134 test texts (30, 64, 40) and the 80 choice sentences, 542 sentences of the picture networks, 492 of the mouth network, 885 of ARCTIC, or between the three sets.
+- *Limits:* sections 1 to 4 are equal to their first commit (a6b22bfd7, 21:34:46); the first sound file is later. The numbers of the forms changed one time after a test (Z of the man), as section 8 says.
+- *Clips:* all 36 made again: equal byte for byte. They are the clips on `snapshots/high-1` (there with other names), and `forms.json` is equal to the persons on `snapshots/people-live-6`. The table of the second test, made again from new sound: no value differs.
+- *Whistle:* the highest narrow peak in S and Z is 6.1 and 6.5 dB (af_heart 5.4, 5.9); man 6.3 (am_michael 9.8). *Hole* between the old and the new part: +0.9 dB, so none (af_heart -4.1). Loudest 10 ms of S: +1.2 dB over af_heart, man +2.0 over am_michael (limit 2).
+- *Time:* the high and the low part of S, SH, T, K start and end within 0 to 4 ms of each other (`scripts/check/timing.py`); inside S they swell together as in af_heart (correlation 0.55; 0.61). The high part of S begins 10 to 16 ms earlier than in the teacher, in the old forms too (10 to 12 ms).
+- *Noise that stays on:* pauses -67.5 dB (af_heart -68.2), closures before T K P -68.5 (-66.4), voiced sounds -43.4 (-36.9).
+- *Pops:* 0 in 88 s, each form.
+- *Beat of the noise with the pulses at 7.5 to 11 kHz:* `airhigh` 0.93, `air` 0.81; **six real women 0.58 to 1.06**, four real men 0.93 to 1.10; af_heart 0.52. So my forecast (a miss) and the risk of section 8 are wrong: this is how real hiss behaves. Do not make it flatter.
+- *Words* (334), small.en / Parakeet: `air` 5 / 1, `airhigh` 5 / 1, `present` 2 / 0, `presenthigh` 2 / 0; af_heart 2 / 0. *UTMOS22:* 4.19, 4.15, 3.96, 3.95 (error 0.03 to 0.04). *Clicks* 0.
+- *Likeness* of `airhigh` to the nearest of ten readers (ljm), my 40 texts: 0.25 0.32 0.13, upper end 0.26 0.33 0.15; with the 64 texts: 0.23 0.31 0.11, upper end 0.32.
+- *Other persons:* `present`, `lower`, `higher`, `woman`, `away`, four choices of the folds, three pairs of rate and pitch, four texts: 240 sounds equal between the engine of `people-live-5` and of `people-live-6`.
+- *Work of the audio thread*, final engine, least of 9 runs: `air` 165, `airhigh` 172 ms for 1 s (+4 %); `present` 181, `presenthigh` 190 (+5 %). So less than section 8 says. A processor 5 times slower than this one cannot keep up with any of these persons, old or new (I).
+SLOWLINE
+
+**Wrong or incomplete:**
+1. **The teachers were the only goal for single sounds, and they are not like real readers.** I took ten readers of HiFi-TTS (44.1 kHz; 6 women, 4 men), let our voice say their sentences (151 and 111), and laid both sounds on each other (`scripts/check/real.py`; error of the borders in a test with af_heart: 8 ms). Level against the own vowels, dB: ours (middle of the readers; lowest to highest):
+
+| | n | woman 7.5-9.5 kHz | woman 9.5-11 | woman loud | man 7.5-9.5 | man 9.5-11 | man loud |
+|---|---|---|---|---|---|---|---|
+| S | 223, 170 | -12 (-15; -22 to -6) | -15 (-20; -32 to -6) | -1 (0; -6 to 8) | -16 (-17; -22 to -13) | -23 (-21; -23 to -20) | **+6 (2; -6 to 4)** |
+| SH | 44, 40 | -18 (-27; -28 to -14) | -26 (-34; -40 to -19) | +1 (-2; -3 to 7) | -21 (-27; -31 to -19) | -28 (-35; -39 to -24) | **+5 (2; -4 to 3)** |
+| CH | 24, 23 | **-20 (-30; -34 to -26)** | **-28 (-39; -41 to -34)** | **0 (-6; -10 to -1)** | -26 (-30; two readers) | -31 (-40) | +2 (-5) |
+| F | 107, 73 | -30 (-31; -43 to -24) | -31 (-33; -47 to -24) | -13 (-15; -26 to -7) | **-23 (-33; -36 to -29)** | -27 (-35; -38 to -27) | **-8 (-16; -17 to -11)** |
+| K before a vowel | 82, 56 | -31 (-37; -44 to -28) | -33 (-43; -48 to -31) | -12 (-14; -18 to -7) | **-29 (-42; -45 to -36)** | **-34 (-44; -48 to -40)** | -8 (-10; -15 to -7) |
+| T, no vowel after it | 121, 64 | -43 (-41; -53 to -26) | -46 (-47; -59 to -27) | -15 (-16; -24 to -12) | -46 (-47; -57 to -40) | -47 (-55; -58 to -45) | -23 (-21; -24 to -20) |
+| HH | 145, 104 | -35 (-38; -49 to -32) | -37 (-50; -58 to -35) | -10 (-11; -15 to -9) | **-34 (-43; -46 to -41)** | **-38 (-49; -54 to -43)** | -9 (-10; -11 to -6) |
+| vowels | 1729, 1325 | -41 (-34; -48 to -29) | -41 (-42; -55 to -33) | -2 | **-37 (-42; -44 to -40)** | **-39 (-49; -50 to -47)** | -6 (-3) |
+
+   - **Woman:** S, Z, F, T, K, the breath and the vowels are now inside the range of real women. So the repair is right. CH (and J, one reader only) is stronger than in every reader; SH is 3 dB louder than the middle reader, 9 dB at 7.5 to 11 kHz.
+   - **Man: he is too bright, in the old form and in the new.** The vowels, L, N, V, F, K, P, HH have 5 to 14 dB more over 7.5 kHz than in the middle man, most of them more than in any of the four; S is 4 dB, SH 2 dB louder than in the middle one. am_michael has this noise too, so "nothing wrong" against him was no proof. On my 40 texts S is also too loud against am_michael: `present` +4.8, `presenthigh` **+3.8 dB: limit 3 missed** (first test +2.2, second -0.5: three sets of texts, three answers).
+   - Last K of the woman is 9 to 13 dB weaker than in the middle woman over 7.5 kHz, a little under the weakest one.
+   - Last T: against af_heart -4.4 dB, but against six real women right in the middle. ARCTIC (slt, clb) says too weak. So the fault "last T too weak" depends on the reader; do not raise it more.
+2. **Over 11.3 kHz the woman still ends like a wall:** S at 12 to 20 kHz -40 dB; six women -33 to -12. The man -32; four men -28 to -22. Kokoro cannot show it, because it ends at 12 kHz. A young ear can hear this (I).
+3. My 95 % limit is missed: single last T, K, D, P and HH of the woman are 13 to 20 dB over af_heart at 7.5 to 11 kHz. These are places where af_heart has almost no release; The loudness of the loudest last T is +9.4 dB (`air` +6.5: my limit of 2 dB more is missed too). T of "street" (v26) is the largest: +9.6 dB.
+4. SH: the two parts swell less together than in af_heart (0.39; 0.71; 11 sounds). `air` had 0.3.
+
+**The first fault that a listener hears (I, from the numbers; nobody has listened):**
+- **Woman (`airhigh`): "ch", "j" and "sh" are too strong and sharp** ("chair", "judge", "she") beside a now normal "s".
+- **Man (`presenthigh`): "s", "sh" and "f" are too loud, and a hiss lies over the whole voice.** It is not new: `present` has it too, and more in "sh".
+
+### The smallest next step (trial, no training)
+`scripts/check/trial-forms.json`, only numbers of the person, chosen by hand from the table above. `womantrial`: SH and CH 2 to 2.5 dB weaker, J 2, and 3 to 4 dB less over 8 kHz in them. `mantrial`: S 2.5 dB weaker, SH and CH 2, F 4, V and TH 3, and 6 dB less over 8 kHz in all sounds but S, Z, SH, CH, J.
+
+| | `airhigh` | `womantrial` | | `presenthigh` | `mantrial` |
+|---|---|---|---|---|---|
+| SH / CH / JH loud, against af_heart (40 texts) | +2.7 / +0.6 / 0.0 | +1.2 / -0.9 / -1.4 | S / SH / F loud, against am_michael | +3.8 / +2.0 / +0.4 | +1.4 / +0.1 / -3.6 |
+| the same against the middle woman | +3.0 / +5.5 / +8.2 | +1.7 / +3.8 / +6.7 | the same against the middle man | +4.0 / +2.4 / +8.6 | +1.8 / +0.4 / +4.5 |
+| | | | vowels at 7.5-9.5 / 9.5-11 kHz, against the middle man | +6 / +10 | +2 / +6 |
+| wrong words of 334 | 5 / 1 | 5 / 1 | | 2 / 0 | 2 / 0 |
+
+Clips of the trial: `clips-trial/`, 18 files, same texts, loudness and coder. **Next: the owner hears k5 and p1 as `presenthigh` and `mantrial`, then k5 and k2 as `airhigh` and `womantrial`.** If he prefers the trial, give it a test on new texts with real readers (not only Kokoro) as the goal. The trial is not a finished form: its numbers come from the same readers that show its effect.
+
+**Repaired by the check:** only the record and the skill: the beat (section 8), the last T in the high bands (section 11, a miss that had no name), the real readers. No number of a form, no code of the engine and no clip of `clips/` changed.
+**Not tested:** a person's ear; a real phone; Safari; a slow audio thread (Chromium cannot slow it); the folds C and D of the new forms; more than one reader for J; sound over 12 kHz against a teacher.

@@ -1,0 +1,109 @@
+{
+ "small.en": {
+  "heart": {
+   "pct": 0.6,
+   "words": 334,
+   "wrong": {
+    "v27": 1.0,
+    "v40": 1.0
+   }
+  },
+  "air": {
+   "pct": 1.5,
+   "words": 334,
+   "wrong": {
+    "v04": 1.0,
+    "v14": 2.0,
+    "v27": 1.0,
+    "v36": 1.0
+   }
+  },
+  "airhigh": {
+   "pct": 1.5,
+   "words": 334,
+   "wrong": {
+    "v04": 1.0,
+    "v14": 2.0,
+    "v27": 1.0,
+    "v36": 1.0
+   }
+  },
+  "present": {
+   "pct": 0.6,
+   "words": 334,
+   "wrong": {
+    "v08": 1.0,
+    "v27": 1.0
+   }
+  },
+  "presenthigh": {
+   "pct": 0.6,
+   "words": 334,
+   "wrong": {
+    "v08": 1.0,
+    "v27": 1.0
+   }
+  },
+  "mantrial": {
+   "pct": 0.6,
+   "words": 334,
+   "wrong": {
+    "v08": 1.0,
+    "v27": 1.0
+   }
+  },
+  "womantrial": {
+   "pct": 1.5,
+   "words": 334,
+   "wrong": {
+    "v04": 1.0,
+    "v14": 2.0,
+    "v27": 1.0,
+    "v36": 1.0
+   }
+  }
+ },
+ "parakeet-tdt": {
+  "heart": {
+   "pct": 0.0,
+   "words": 334,
+   "wrong": {}
+  },
+  "air": {
+   "pct": 0.3,
+   "words": 334,
+   "wrong": {
+    "v27": 1.0
+   }
+  },
+  "airhigh": {
+   "pct": 0.3,
+   "words": 334,
+   "wrong": {
+    "v27": 1.0
+   }
+  },
+  "present": {
+   "pct": 0.0,
+   "words": 334,
+   "wrong": {}
+  },
+  "presenthigh": {
+   "pct": 0.0,
+   "words": 334,
+   "wrong": {}
+  },
+  "mantrial": {
+   "pct": 0.0,
+   "words": 334,
+   "wrong": {}
+  },
+  "womantrial": {
+   "pct": 0.3,
+   "words": 334,
+   "wrong": {
+    "v27": 1.0
+   }
+  }
+ }
+}

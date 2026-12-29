@@ -1,0 +1,68 @@
+{
+ "air": {
+  "texts": 40,
+  "harmonics": 10.2,
+  "jitter": 1.28,
+  "steps": 6,
+  "clicks": 0,
+  "largest": 0.63,
+  "finite": true,
+  "utmos22": 4.19,
+  "utmos_se": 0.03
+ },
+ "airhigh": {
+  "texts": 40,
+  "harmonics": 10.1,
+  "jitter": 1.32,
+  "steps": 7,
+  "clicks": 0,
+  "largest": 0.64,
+  "finite": true,
+  "utmos22": 4.15,
+  "utmos_se": 0.04
+ },
+ "present": {
+  "texts": 40,
+  "harmonics": 9.7,
+  "jitter": 1.34,
+  "steps": 1,
+  "clicks": 0,
+  "largest": 0.66,
+  "finite": true,
+  "utmos22": 3.96,
+  "utmos_se": 0.03
+ },
+ "presenthigh": {
+  "texts": 40,
+  "harmonics": 9.7,
+  "jitter": 1.34,
+  "steps": 1,
+  "clicks": 0,
+  "largest": 0.66,
+  "finite": true,
+  "utmos22": 3.95,
+  "utmos_se": 0.03
+ },
+ "heart": {
+  "texts": 40,
+  "harmonics": 9.1,
+  "jitter": 1.33,
+  "steps": 31,
+  "clicks": 0,
+  "largest": 0.68,
+  "finite": true,
+  "utmos22": 4.47,
+  "utmos_se": 0.01
+ },
+ "michael": {
+  "texts": 40,
+  "harmonics": 6.2,
+  "jitter": 2.64,
+  "steps": 32,
+  "clicks": 0,
+  "largest": 0.87,
+  "finite": true,
+  "utmos22": 4.17,
+  "utmos_se": 0.02
+ }
+}
