@@ -56,7 +56,7 @@ There is no file to load. Nothing runs while the inside of her body is not in th
 **Skull and bones in a cut.** A ray finds these bodies. The old cut threw the first hit away, so the far half was absent too. Now the ray begins at the plane, and the side that stays partly clear is a second drawing.
 This also gives a correct side cut to the bones of the left arm and leg, which are mirrored pieces (the cut had looked at the place of the right one).
 
-**The neck bones.** In the general model that is fitted to her, C5 to C7 stood 2 to 3 cm in front of T1 (measured): no room for larynx and windpipe. `BACK` in `head-field.js` moves C3 to C7 back by 3, 7, 14.5, 20 and 24 mm at drawing time. The file of the bones did not change. The better repair is a new fit of the neck.
+**The neck bones.** In the general model that is fitted to her, C5 to C7 stood 2 to 3 cm in front of T1 (measured): no room for larynx and windpipe. `BACK` in `neck-back.js` moves C3 to C7 back by 3, 9.5, 14.5, 20 and 24 mm at drawing time. The file of the bones did not change. The better repair is a new fit of the neck.
 
 ## Numbers (measured in Node with `scripts/voice-muscles/check.mjs`, 29 December)
 Limits, in mm, for 99 % of all points: bone 1.5, teeth 1.5, skin 1; tongue volume 15 %. All 17 sounds are inside them. The first two and last two rings of each body are not in the bone number, because a root is in the bone on purpose. A negative number is on the correct side.

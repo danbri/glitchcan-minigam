@@ -1,10 +1,10 @@
 // Tongue, soft palate and larynx by numbers for held sounds: the tongue is not in bone or teeth and keeps its volume, a stop closes the mouth, the soft palate shuts the nose, the folds meet.
 //   node scripts/voice-muscles/check.mjs [--all]      some seconds; ends with 1 when a limit is not met. --all: each body. Record: docs/voice-muscles-20261229.md.
-import { M, near, newFace, outer, root, Surface, tooth } from '../face-muscles/head.mjs'
+import { M, bodies, near, newFace, outer, root, Surface, tooth } from '../face-muscles/head.mjs'
 const forms = await import(new URL('src/engine/ana/voice-forms.js', root)), { VOICE_BODIES, STILL, alongOf, frameOf, placeOn, ringsOf } = forms, { heldSound } = await import(new URL('src/engine/ana/voice-pose.js', root)), { jawAt } = await import(new URL('src/engine/ana/speech-mouth.js', root))
 const frame = frameOf(M), MM = 1000, all = process.argv.includes('--all'), by = (id, side = 0) => VOICE_BODIES.find((b) => b.id === id && b.side === side), quantile = (l, q) => l.sort((x, y) => x - y)[Math.min(l.length - 1, Math.floor(q * l.length))]
-/** mm (bone, teeth, skin: the most that one point in a hundred may have), share of the volume, gap of a closing, gap between soft palate and tongue in K. */
-export const LIMIT = { bone: 1.5, teeth: 1.5, skin: 1, volume: 0.15, gap: 3 }
+/** mm (bone, teeth, skin: the most that one point in a hundred may have), share of the volume, gap of a closing, gap between soft palate and tongue in K; neck bones, mm: the most that any point may have. */
+export const LIMIT = { bone: 1.5, teeth: 1.5, skin: 1, volume: 0.15, gap: 3, neck: 1 }
 const INSIDE = new Set(['tongue', 'genioglossus', 'hyoglossus', 'styloglossus', 'palate', 'levatorveli']) // behind the open mouth: no side of the skin there
 /** Bodies that are fixed in bone, and at which end (0 first, 1 last ring): the rings there are not in the number for bone. All other ends are, also the tip of the tongue. */
 const ROOT = { genioglossus: [1, 0], mylohyoid: [1, 0], geniohyoid: [1, 0], digastric: [1, 1], levatorveli: [1, 0], palate: [1, 0], styloid: [1, 0] }
@@ -29,4 +29,13 @@ for (const name of SOUNDS) {
 }
 const L = (hz) => { const r = ringsOf(heldSound('AA', { hz }), frame, null), b = by('vocalfolds', 1), y = (id) => placeOn(r, by(id), 0.5, 0)[1]; return [hz, Math.hypot(...placeOn(r, b, 0, 0).slice(0, 3).map((v, k) => v - placeOn(r, b, 1, 0)[k])) * MM, y('thyroid')] }, low = L(75), high = L(170)
 console.log(`pitch 75 -> 170 Hz: folds ${low[1].toFixed(1)} -> ${high[1].toFixed(1)} mm, larynx ${((high[2] - low[2]) * MM).toFixed(1)} mm higher`); if (high[1] <= low[1] || high[2] <= low[2]) bad++
+// The neck bones at rest, moved back as head-field.js does it: larynx, windpipe and muscles stay in front of them, also at a high pitch.
+const { BACK } = await import(new URL('src/engine/ana/neck-back.js', root)), neckAt = (p) => bodies.neck.reduce((least, b, i) => {
+  const l = [p[0] + BACK[i], p[1], p[2]].map((v, k) => (v - b.lo[k]) / b.h); if (l.some((v, k) => v < 0 || v >= 8 * b.size[k])) return least
+  const c = l.map((v) => Math.floor(v / 8)), id = b.map[c[0] + b.size[0] * (c[1] + b.size[1] * c[2])], o = l.map((v, k) => Math.min(8, Math.round(v - 8 * c[k]))); return Math.min(least, id < 2 ? (id ? -b.band : b.band) : (b.kept[id - 2][o[0] + 9 * (o[1] + 9 * o[2])] * b.band) / 127)
+}, 1)
+for (const [name, pose] of [['quiet', STILL], ...['AA', 'IY', 'K'].flatMap((s) => [75, 130, 170].map((hz) => [s + ' ' + hz + ' Hz', heldSound(s, { hz })]))]) {
+  const r = ringsOf(pose, frame, null); let most = -99, where = ''; for (const b of VOICE_BODIES) for (let i = 0; i < b.nu; i++) for (let j = 0; j < b.nv; j++) { const d = -neckAt(placeOn(r, b, alongOf(b, i), j / b.nv).slice(0, 3)) * MM; if (d > most) { most = d; where = b.id } }
+  if (most > LIMIT.neck) bad++; console.log(`neck bones, ${name}: ${most > 0 ? most.toFixed(1) + ' mm in, ' + where : 'free'}${most > LIMIT.neck ? ' OVER' : ''}`)
+}
 if (bad) { console.log(bad, 'limits not met'); process.exitCode = 1 }
