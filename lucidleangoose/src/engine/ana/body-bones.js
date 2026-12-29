@@ -42,6 +42,7 @@ export async function createBodyMuscles(host, { muscles = true, breath = null, d
   await Promise.all([bodies?.joinSkin(), bodies?.mendCells()]); let fleshy = false
   return {
     ...(bodies ?? organs), organs, tissue, place: (bodies ?? organs).update,
+    explode(amount) { for (const b of all) b.explode(amount) },
     /** M: the matrices that update() of the bones gives. dt: s since the last picture. figure: the matrices of the figure, for the size and for the skin that holds the muscles. air: as for the bones. on: clearOf(); muscles that nobody sees are not moved. */
     update(M, dt, figure, air = 0, on = null) {
       fleshy = !!bodies && (!on || on.sinew > 0 || LAYER_PARTS.some((p) => p.parent === 'muscles' && on[p.id] > 0))

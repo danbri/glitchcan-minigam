@@ -269,7 +269,6 @@ export async function build({ device, asset }, ana, room) {
       room.dt=0;room.kick=null
     },
     draw(pass,[floor,wall,orb,water,wind]) {
-      if(room.isolate) return
       pass.setPipeline(floor);pass.setBindGroup(0,ana.light.bindGroup);pass.setBindGroup(1,frame)
       pass.setVertexBuffer(0,strip);pass.draw(count)
       pass.setPipeline(wall);pass.draw(3)

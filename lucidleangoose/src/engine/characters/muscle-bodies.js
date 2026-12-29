@@ -1,3 +1,4 @@
+import { latticeFlights } from './field-explode.js'
 // Muscles, tendons and fascia as signed distance that bends with the bones, drawn by rays (WebGPU). Each brick (8 cells) is one cell of a lattice: its eight
 // corners follow the bones, and in it the ray marches through the distance at rest. The right side is stored, the left side is its mirror.
 // Data: scripts/layers/body-muscles-bake.mjs. Record: docs/people-body/body-sdf.md, "Muscles and tendons".
@@ -22,7 +23,17 @@ const common = (bricks, corners, band, row) => grainWGSL + /* wgsl */ `
 @group(2) @binding(5) var slopes:texture_3d<f32>;               // way out of the surface at each voxel, with the neighbour bricks
 const BRICKS=${bricks}u; const CORNERS=${corners}u; const BAND=${band}; const ROW=${row}u;
 struct Cell{ @builtin(position) pos:vec4f, @location(0) @interpolate(perspective,centroid) p:vec3f, @location(1) @interpolate(perspective,centroid) u:vec3f, @location(2) @interpolate(flat) id:u32 }
-fn placeOf(id:u32,k:u32)->vec3f{ let b=id%BRICKS; return placed[cells[8u*b+k]+select(0u,CORNERS,id>=BRICKS)].xyz; }
+struct Flight { a:vec4f, b:vec4f, c:vec4f, pivot:vec4u }
+struct Paths { enabled:u32, groups:u32, piece:array<u32,${bricks}>, path:array<Flight> }
+@group(2) @binding(6) var<storage,read> paths:Paths;
+fn placeOf(id:u32,k:u32)->vec3f{
+ let b=id%BRICKS; let q=placed[cells[8u*b+k]+select(0u,CORNERS,id>=BRICKS)].xyz;
+ if(paths.enabled==0u){return q;}
+ let f=paths.path[paths.piece[b]+select(0u,paths.groups,id>=BRICKS)];
+ let pivot=placed[f.pivot.x].xyz;
+ let p=vec4f(q-pivot,1.);
+ return pivot+vec3f(dot(f.a,p),dot(f.b,p),dot(f.c,p));
+}
 fn cube(i:u32,id:u32)->vec4f{ // place in the world, a little larger than the cell, and the number of the corner
  let C=array<u32,36>(0u,2u,1u,1u,2u,3u, 4u,5u,6u,5u,7u,6u, 0u,1u,4u,1u,5u,4u, 2u,6u,3u,3u,6u,7u, 0u,4u,2u,2u,4u,6u, 1u,3u,5u,3u,7u,5u);
  let c=C[select(i,3u*(i/3u)+(3u-i%3u)%3u,id>=BRICKS)]; let p=placeOf(id,c); let o=placeOf(id,7u-c); return vec4f(p+(p-o)*.02,f32(c)); }
@@ -85,7 +96,10 @@ export async function muscleBodies({ device, asset, light, data, breath = null, 
   const wayOut = device.createTexture({ label: 'Muscles · slope', size: atlas.size, dimension: '3d', format: 'rgba8snorm', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST }); device.queue.writeTexture({ texture: wayOut }, slopes, { bytesPerRow: 4 * atlas.size[0], rowsPerImage: atlas.size[1] }, atlas.size)
   const rest = new Float32Array(4 * corners); for (let i = 0; i < corners; i++) rest.set(corner.subarray(3 * i, 3 * i + 3), 4 * i)
   const placed = new Float32Array(8 * corners), store = (l, d) => asset('Muscles · ' + l, d, U.STORAGE), places = store('places', placed)
-  const list = [texture.createView(), device.createSampler({ magFilter: 'linear', minFilter: 'linear' }), store('cells', cell), places, store('rest', rest), wayOut.createView()]
+  const flights=latticeFlights({groups,cell,corner,single})
+  const paths=store('field transforms',flights.data)
+  let spread=0
+  const list = [texture.createView(), device.createSampler({ magFilter: 'linear', minFilter: 'linear' }), store('cells', cell), places, store('rest', rest), wayOut.createView(), paths]
   const layout = device.createBindGroupLayout({ entries: list.map((r, binding) => ({ binding, visibility: V | S, ...(r instanceof GPUSampler ? { sampler: {} } : r instanceof GPUBuffer ? { buffer: { type: 'read-only-storage' } } : { texture: { viewDimension: '3d' } }) })) })
   const group = device.createBindGroup({ layout, entries: list.map((r, binding) => ({ binding, resource: r instanceof GPUBuffer ? { buffer: r } : r })) }), empty = device.createBindGroupLayout({ entries: [] }), nothing = device.createBindGroup({ layout: empty, entries: [] })
   const check = async (code) => { const module = device.createShaderModule({ label: 'Muscles · distance', code }), wrong = (await module.getCompilationInfo()).messages.find((m) => m.type === 'error'); if (wrong) throw Error('Muscles ' + wrong.lineNum + ':' + wrong.linePos + ' ' + wrong.message); return module }
@@ -101,6 +115,11 @@ export async function muscleBodies({ device, asset, light, data, breath = null, 
   let painted = null, project = null, join = null, mend = null; const shown = new Set(groups.map((g) => g.name))
   const draw = (pass, on) => { pass.setBindGroup(1, nothing); pass.setBindGroup(2, group); for (const g of groups) if (g.count && shown.has(g.name) && on[id.get(g)] > 0) { pass.draw(36, g.count, 0, g.first); if (!single) pass.draw(36, g.count, 0, g.first + count) } }
   return {
+    explode(amount) {
+      if(spread===amount)return
+      spread=amount
+      device.queue.writeBuffer(paths,0,flights.update(amount))
+    },
     get painted() { return !!painted }, groups, shapes, bricks: count, corners, bytes: 5 * atlas.data.length + cell.byteLength, places: placed,
     /** Which groups are drawn: names, or null for all. */
     show(names) { shown.clear(); for (const g of groups) if (!names || names.includes(g.name)) shown.add(g.name) },

@@ -1,5 +1,5 @@
 import './suite.css'
-import { cameraView, initialLayer, presetLevels, separatedViews } from './view.js'
+import { cameraView, initialLayer, presetLevels, assemblies } from './view.js'
 import { openStudio } from './engine.js'
 import { roomState, spawn, clearRoom, capacity } from './room.js'
 import { shell, panel, icon, allMoves, groupOf } from './ui.js'
@@ -8,11 +8,15 @@ const $=q=>document.querySelector(q)
 const suite=$('#suite'), canvas=$('#stage'), room=roomState()
 const narrow=matchMedia('(max-width:730px)')
 const layer=initialLayer(location.search)
+const query=new URLSearchParams(location.search)
+const preview=query.get('explode')
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+let travel=0, prior=null
 const state={
-  room, tab:layer==='Dressed'?'Motion':'Anatomy', group:'Study', move:'balance', impulse:24, direction:'front', hand:'0',
+  room, tab:!preview && layer==='Dressed'?'Motion':'Anatomy', group:'Study', move:'balance', impulse:24, direction:'front', hand:'0',
   recovery:true, strength:100, boot:'0', limp:false, wear:'studio',
   floor:'0', wind:0, bearing:0, water:0, grid:true, hilly:false, fixed:'0', mass:6,
-  layer, levels:{}, explode:false, mood:'', moods:{}, spread:108,
+  layer, levels:{}, explode:false, mood:'', moods:{}, spread:0, assembly:Object.hasOwn(assemblies,preview)?preview:'Assembly',
 }
 let studio, running=false, rate=1, single=0, capture=false, orbit=false, last=0
 let dirty=true, ready=false, active=false, changed=false, noteTimer, stopped=false
@@ -23,6 +27,8 @@ const title=s=>$('#loading b').textContent=s
 const button=name=>$('[data-action="'+name+'"]')
 const mark=(id,on)=>button(id).setAttribute('aria-pressed',String(on))
 $('#ui').innerHTML=shell()
+$('#viewer').append($('#loading'))
+const measurements=$('#metrics')
 suite.classList.toggle('closed',narrow.matches)
 function preset() {
   state.custom=false
@@ -35,13 +41,20 @@ function levels() {
 function refresh(reset=false) {
   const el=$('#panel'),old=el.scrollTop
   el.innerHTML=panel(state)
+  if(state.tab==='Body')el.querySelector('.body').prepend(measurements)
+  else $('.telemetry').append(measurements)
   el.scrollTop=reset?0:old
   for(const btn of document.querySelectorAll('nav button')) btn.setAttribute('aria-pressed',String(btn.dataset.val===state.tab && !suite.classList.contains('closed')))
   mark('surface',state.layer==='Skin')
-  $('#labels span').textContent=separatedViews(state.layer)[0]
+  mark('explode',state.explode)
+  button('explode').querySelector('span').textContent=state.explode?'Join':'Explode'
+  button('explode').title=state.explode?'Reassemble':'Explode parts'
+  button('explode').setAttribute('aria-label',button('explode').title)
+  $('#parts').hidden=!state.explode
+  suite.classList.toggle('inspecting',state.explode)
+  $('[data-key=assembly]').value=state.assembly
   mark('grid',state.grid);mark('orbit',orbit)
-  $('#intent').textContent=state.explode?'Layers separated':allMoves[state.move]
-  $('#labels').hidden=!state.explode
+  $('#intent').textContent=state.explode?assemblies[state.assembly]:allMoves[state.move]
   dirty=true
 }
 function notify(s) {
@@ -81,11 +94,50 @@ function home(part='body') {
   $('[data-key=view]').value=part
   dirty=true
 }
+function updateURL() {
+  const url=new URL(location.href)
+  url.searchParams.set('layer',state.layer.toLowerCase())
+  if(state.explode)url.searchParams.set('explode',state.assembly)
+  else url.searchParams.delete('explode')
+  window.history.replaceState(window.history.state,'',url)
+}
+function showSpread(value) {
+  state.spread=value
+  const slider=$('[data-key=spread]')
+  slider.value=Math.round(value)
+  slider.style.setProperty('--fill',slider.value+'%')
+  slider.parentElement.querySelector('output').textContent=slider.value+'%'
+}
+async function inspect(){
+  prior={view,yaw,pitch,zoom,pan,lift}
+  resume=running
+  playback(false)
+  title('Preparing anatomical fields')
+  $('#loading').hidden=false
+  await studio.setLayers(state.assembly)
+  state.explode=true
+  showSpread(reduced.matches?100:0)
+  travel=reduced.matches?0:1
+  home()
+  if(narrow.matches)suite.classList.add('closed')
+  updateURL()
+  refresh()
+}
 async function layersOff() {
   if (!state.explode) return
   state.explode=false
+  travel=0
+  showSpread(0)
   await studio.setLayers(state.layer,levels())
-  home();playback(resume)
+  view=prior.view
+  yaw=prior.yaw
+  pitch=prior.pitch
+  zoom=prior.zoom
+  pan=prior.pan
+  lift=prior.lift
+  $('[data-key=view]').value=view
+  updateURL()
+  playback(resume)
 }
 async function move(id) {
   await layersOff()
@@ -142,15 +194,12 @@ async function click(action,v) {
       if(v)state.layer=v
       preset()
       await studio.setLayers(state.layer)
-      if(v) {
-        const url=new URL(location.href)
-        url.searchParams.set('layer',v.toLowerCase())
-        window.history.replaceState(window.history.state,'',url)
-      }
+      if(v)updateURL()
       break
-    case 'explode':
-      if(state.explode)await layersOff()
-      else { resume=running;playback(false);state.explode=true;home();if(narrow.matches)suite.classList.add('closed') }
+    case 'explode':case 'inspect':case 'return':
+      if(!state.explode)await inspect()
+      else if(reduced.matches || state.spread===0)await layersOff()
+      else travel=-1
       break
     case 'capture':capture=true;break
     case 'add':
@@ -170,11 +219,13 @@ function action(id,v) {
     case 'menu':suite.classList.toggle('closed');refresh();return
     case 'help':$('#guide').showModal();return
     case 'close':$('#guide').close();return
-    case 'full':
-      if(document.fullscreenElement)document.exitFullscreen()
-      else if(suite.requestFullscreen)suite.requestFullscreen().catch(()=>notify('Fullscreen unavailable'))
-      else notify('Fullscreen unavailable in this browser')
+    case 'full':{
+      const expand=!suite.classList.contains('expanded')
+      expandView(expand)
+      if(!expand && document.fullscreenElement)document.exitFullscreen()
+      else if(expand && document.fullscreenEnabled)suite.requestFullscreen().catch(()=>{})
       return
+    }
     case 'group':case 'fixed':case 'direction':state[id]=v;refresh();return
     case 'rate':rate=rate===1?.25:rate===.25?.5:1;$('#rate').textContent=rate+'×';return
     case 'orbit':orbit=!orbit;mark('orbit',orbit);break
@@ -195,6 +246,17 @@ function update(el) {
     el.parentElement.querySelector('output').textContent=v+el.dataset.unit
   }
   if(k==='view'){home(v);return}
+  if(k==='spread'){travel=0;showSpread(v);dirty=true;return}
+  if(k==='assembly'){
+    queue(async()=>{
+      if(!state.explode)return
+      state.assembly=v
+      await studio.setLayers(v)
+      updateURL()
+      refresh()
+    })
+    return
+  }
   if(k.startsWith('layer-')) {
     state.levels[k.slice(6)]=v
     state.custom=true;changed=true
@@ -213,9 +275,18 @@ $('#ui').addEventListener('click',e=>{
   if(b)action(b.dataset.action,b.dataset.val)
 })
 $('#ui').addEventListener('input',e=>update(e.target))
-document.addEventListener('fullscreenchange',()=>button('full').innerHTML=icon(document.fullscreenElement?'Minimize':'Maximize'))
+function expandView(expanded){
+  suite.classList.toggle('expanded',expanded)
+  const b=button('full')
+  b.innerHTML=icon(expanded?'Minimize':'Maximize')+(expanded?'Show controls':'')
+  b.title=expanded?'Show controls':'Expand view'
+  b.setAttribute('aria-label',b.title)
+  dirty=true
+}
+document.addEventListener('fullscreenchange',()=>expandView(!!document.fullscreenElement))
 window.addEventListener('keydown',e=>{
   if(e.target.matches('input,select,textarea')||$('#guide').open||e.altKey||e.ctrlKey||e.metaKey)return
+  if(e.key==='Escape' && suite.classList.contains('expanded'))expandView(false)
   if(e.key===' '&&e.target.matches('button'))return
   const code={' ':'play','.':'step',f:'home',o:'orbit',r:'restart',g:'grid',p:'push',s:'surface'}[e.key.toLowerCase()]
   if(code){e.preventDefault();action(code)}
@@ -280,27 +351,30 @@ function fit() {
   const target=studio.ana.pivot(view)
   if(view==='body')target[1]=Math.max(.42,target[1]+.20)
   target[1]+=lift
-  const distance=state.explode?Math.max(4.7,(2.7+state.spread*.034)/a):view==='body'?Math.max(3.72,2.24/a):studio.route.far(view,a)
-  if(state.explode) {
-    const labels=$('#labels')
-    labels.hidden=Math.abs(Math.cos(yaw))<.58 || view!=='body' || zoom>1.15 || Math.abs(pan)>.2 || state.spread<80
-    labels.style.flexDirection=Math.cos(yaw)>0?'row':'row-reverse'
-  }
+  const opening=state.spread/100
+  const distance=view==='body'?Math.max(3.72+opening*1.4,(2.24+opening*2.55)/a):studio.route.far(view,a)
   $('#compass').setAttribute('transform','rotate('+yaw*180/Math.PI+' 36 36)')
   $('#yaw').textContent=Math.round((yaw*180/Math.PI%360+360)%360)+'°'
   return cameraView(target,yaw,pitch,distance/zoom,pan)
 }
 async function frame(now) {
   if(stopped||active)return
-  const dt=last?Math.min(.05,(now-last)/1000):1/60
+  const elapsed=last?Math.max(0,(now-last)/1000):1/60
+  const dt=Math.min(.05,elapsed)
   last=now
-  if(document.hidden||(!running&&!single&&!dirty&&!orbit&&!actions.length)){requestAnimationFrame(frame);return}
+  if(document.hidden||(!running&&!single&&!dirty&&!orbit&&!travel&&!actions.length)){requestAnimationFrame(frame);return}
   active=true;dirty=false
   try{
     while(ready && actions.length)await actions.shift()()
     if(ready && changed&&!state.explode) {
       changed=false
       await studio.setLayers(state.layer,levels())
+    }
+    if(travel && canvas.dataset.exploded==='true'){
+      const value=state.spread+travel*Math.min(18,elapsed*60)
+      showSpread(Math.min(100,Math.max(0,value)))
+      if(value>=100)travel=0
+      if(value<=0 && travel<0){await layersOff();refresh()}
     }
     const t=studio.state.physicsTick
     if(room.wind>0 && running && t>=windTick) {
@@ -319,10 +393,11 @@ async function frame(now) {
     room.dt=Math.max(0,studio.state.physicsTick-t)/240
     room.time+=room.dt;studio.world.time=room.time
     if(orbit)yaw+=dt*.38
-    const assembling=state.explode && canvas.dataset.exploded!=='true'
-    if(assembling){title('Separating layers');$('#loading').hidden=false}
-    await studio.render(fit(),state.explode?state.spread/100:0,capture?save:null,state.layer)
-    if(assembling)$('#loading').hidden=true
+    const spread=state.explode?state.spread/100:null
+    await studio.render(fit(),spread,capture?save:null)
+    $('#loading').hidden=true
+    canvas.dataset.spread=String(Math.round(100*(spread??0)))
+    canvas.dataset.assembly=state.explode?state.assembly:''
     canvas.dataset.layer=state.layer
     canvas.dataset.exploded=String(state.explode)
     capture=false
@@ -331,7 +406,7 @@ async function frame(now) {
       ready=true
       $('#loading').hidden=true;$('#poster')?.remove()
       $('#device').classList.add('connected')
-      playback(!studio.software && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+      playback(!state.explode && !studio.software && !reduced.matches)
     }
   } catch(e){fail(e)}
   finally {active=false}
@@ -340,7 +415,8 @@ async function frame(now) {
 preset();refresh();playback(false)
 openStudio(canvas,room,title,fail).then(async result=>{
   studio=result
-  if(state.layer!=='Dressed') {
+  if(preview)await inspect()
+  else if(state.layer!=='Dressed') {
     title('Preparing '+state.layer)
     await studio.setLayers(state.layer)
   }

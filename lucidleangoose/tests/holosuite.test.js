@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { capacity, clearRoom, roomState, spawn } from '../src/holosuite/room.js'
-import { cameraView, initialLayer, layers, presetLevels, separatedViews, views } from '../src/holosuite/view.js'
+import { cameraView, initialLayer, layers, presetLevels, assemblies, views } from '../src/holosuite/view.js'
 import { LAYERS, planOf, resolveFigure } from '../src/engine/person-layers.js'
 
 test('the room sends inverse masses and independent world positions to the GPU', () => {
@@ -70,8 +70,6 @@ test('Skin is a shareable whole-body view with the shared surface, hair and no w
   assert.equal(initialLayer('?layer=skin'),'Skin')
   assert.equal(initialLayer('?layer=unknown'),'Dressed')
   assert.equal(initialLayer(''),'Dressed')
-  assert.deepEqual(separatedViews('Skin'),['Skin','Muscles','Bones'])
-  assert.deepEqual(separatedViews('Dressed'),['Dressed','Muscles','Bones'])
   const live=Object.fromEntries(LAYERS.map(({id})=>[id,'live']))
   const parts=layers('Skin')
   for(const {id,group} of LAYERS)assert.equal(parts[id].show.clear,+(group==='surface'),id)
@@ -105,4 +103,13 @@ test('slider defaults match every Holosuite preset and can overlay skin on muscl
   assert.equal(mix.skin.show.clear,.4)
   assert.equal(mix.muscles.show.clear,1)
   assert.equal(mix.shirt.show.clear,0)
+})
+
+test('explosion uses the real anatomical layers and can isolate each family',()=>{
+  const visible=name=>LAYERS.filter(l=>layers(name)[l.id].show.clear).map(l=>l.id)
+  assert.deepEqual(visible('Skeleton'),['bones','joints'])
+  assert.deepEqual(visible('Fibres'),['sinew','muscles'])
+  assert.deepEqual(visible('Viscera'),LAYERS.filter(l=>l.group==='organs').map(l=>l.id))
+  const families=Object.keys(assemblies).slice(1).flatMap(visible)
+  assert.deepEqual(visible('Assembly').sort(),families.sort())
 })

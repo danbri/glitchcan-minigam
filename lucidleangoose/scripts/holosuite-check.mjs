@@ -1,4 +1,4 @@
-// node scripts/holosuite-check.mjs <production build folder> <captures> [--skin|--tissue]
+// node scripts/holosuite-check.mjs <production build folder> <captures> [--skin|--tissue|--parts]
 import { chromium } from 'playwright'
 import { existsSync, mkdirSync } from 'node:fs'
 import { resolve,sep } from 'node:path'
@@ -11,7 +11,8 @@ const browser=await chromium.launch({
   args:['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-vulkan=swiftshader','--enable-features=Vulkan'],
 })
 try{
-  const page=await browser.newPage({viewport:{width:1440,height:946}})
+  const parts=process.argv.includes('--parts')
+  const page=await browser.newPage(parts ? {viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'} : {viewport:{width:1440,height:946}})
   page.setDefaultTimeout(540000)
   const errors=[]
   await page.route('**/*',r=>{
@@ -39,7 +40,7 @@ try{
       }
     })
   }
-  await page.goto('https://suite.test/holosuite.html'+(skin?'?layer=skin':tissue?'?layer=muscles':''),{waitUntil:'domcontentloaded'})
+  await page.goto('https://suite.test/holosuite.html'+(parts?'?explode=1':skin?'?layer=skin':tissue?'?layer=muscles':''),{waitUntil:'domcontentloaded'})
   const shot=async n=>{await page.screenshot({path:out+'/'+n+'.png'});console.log(n)}
   const click=async (id,v)=>page.click('[data-action="'+id+'"]'+(v?'[data-val="'+v+'"]':''))
   const tick=()=>page.locator('#tick').textContent().then(parseFloat)
@@ -50,16 +51,46 @@ try{
     await page.evaluate(()=>document.fonts.ready)
     for(const width of [320,366,390,731,841,1440]) {
       await page.setViewportSize({width,height:844})
-      const [toggle,stats]=await Promise.all(['.skin-toggle','.telemetry'].map(q=>page.locator(q).boundingBox()))
+      const [toggle,stats]=await Promise.all(['.skin-toggle','.rail'].map(q=>page.locator(q).boundingBox()))
       assert.ok(toggle.width>40 && toggle.x+toggle.width<stats.x,'Skin overlaps telemetry at '+width)
     }
     console.log('Skin button fits desktop and phone')
   }
   await page.waitForFunction(()=>document.querySelector('#loading').hidden || document.querySelector('#live').textContent==='Offline')
   assert.deepEqual(errors,[])
-  if(tissue)await checkTissue()
+  if(parts)await checkParts()
+  else if(tissue)await checkTissue()
   else if(skin)await checkSkin()
   else await checkStudio()
+
+  async function checkParts(){
+    const wait=async (spread,assembly='Assembly')=>{
+      await page.waitForFunction(([spread,assembly])=>{
+        const d=document.querySelector('#stage').dataset
+        return (d.assembly===assembly && +d.spread===spread) || document.querySelector('#live').textContent==='Offline'
+      },[spread,assembly])
+      assert.deepEqual(errors,[])
+    }
+    await wait(100)
+    const frozen=await tick()
+    await shot('separated')
+    const slider=page.locator('[data-key=spread]')
+    for(const amount of [45,0,100]){
+      await slider.fill(String(amount))
+      await wait(amount)
+      await shot('parts-'+amount)
+    }
+    for(const group of ['Skeleton','Fibres','Viscera']){
+      await page.selectOption('[data-key=assembly]',group)
+      await wait(100,group)
+      await shot(group)
+    }
+    await page.tap('[data-action=explode]')
+    await wait(0,'')
+    assert.equal(await tick(),frozen)
+    await shot('returned')
+    console.log('Reassembled at tick',frozen)
+  }
 
   async function checkTissue(){
     const counts=()=>page.evaluate(()=>window.tissueCounts)
@@ -115,7 +146,7 @@ try{
     await rendered('Skin')
     await click('explode')
     await rendered('Skin',true)
-    assert.deepEqual(await page.locator('#labels span').allTextContents(),['Skin','Muscles','Bones'])
+    assert.equal(await page.getAttribute('#stage','data-assembly'),'Assembly')
     await click('explode')
     await rendered('Skin')
     assert.equal(await tick(),frozen)
@@ -172,11 +203,11 @@ try{
     await click('tab','Anatomy')
     const frozen=await tick()
     await click('explode')
-    await page.waitForSelector('#labels:not([hidden])')
+    await page.waitForSelector('#parts:not([hidden])')
     await page.waitForFunction(()=>document.querySelector('#stage').dataset.exploded==='true' || document.querySelector('#live').textContent==='Offline')
     await shot('layers')
     assert.equal(await tick(),frozen)
-    await page.locator('[data-key=spread]').fill('125')
+    await page.locator('[data-key=spread]').fill('75')
     assert.deepEqual(errors,[])
     await click('explode')
     await page.waitForFunction(()=>document.querySelector('#stage').dataset.exploded==='false')

@@ -4,24 +4,32 @@
 
 ## Inspect the surface
 
-[Open Skin directly](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?layer=skin) or select **Anatomy → Skin**. Pause, then use **Skin** beside the camera menu or press **S** to compare the surface with the previous preset. Switching presets resets the compositor sliders. The URL records the preset only.
+[Open Skin directly](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?layer=skin) or select **Anatomy → Skin**. Pause, then use **Skin** beside the camera menu or press **S** to compare the surface with the previous preset. Switching presets resets the compositor sliders. The URL records the preset and inspection group. Slider levels are local.
 
-Skin uses the shared anatomical illustration shading. To compare contours, choose **Muscles** and raise the **Skin** slider. Hair has its own slider. From **Skin**, **Explode layers** places Skin, Muscles and Bones side by side on the same tick.
+Skin uses the shared anatomical illustration shading. To compare contours, choose **Muscles** and raise the **Skin** slider. Hair has its own slider.
+
+## Inspect the assembly
+
+[Open Explode](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?explode=1) or tap **Explode** beside **Skin**. Each internal field rotates away on its own curve. Use **Separation** to trace the paths in either direction. With reduced motion enabled, the view opens fully separated. At zero you can inspect the assembled interiors. Tap **Join** to return to the prior layers, camera and playback state.
+
+Use **All parts** or isolate [Skeleton](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?explode=Skeleton), [Muscles](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?explode=Fibres) or [Organs](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?explode=Viscera). Drag to orbit, pinch to zoom, and drag with two fingers to pan. A second tap on a selected tab closes its drawer. The viewer resizes to fit the remaining space. **Expand view** hides the controls except for the restore button and the inspection strip. This works on phones without browser fullscreen.
 
 ## Try a trial
 
-1. Choose **Motion → Study → Chair squat**. Drag to orbit and use the wheel or pinch to zoom. Shift-drag or drag with two fingers to pan. Use the camera menu for a close view. Press F to frame the whole body.
-2. Press Space to pause or play, and period to advance one 60 Hz frame. The physics clock runs at 240 Hz for the default body. P applies the selected impulse. R restarts the trial and removes the spheres.
-3. Open **Anatomy → Explode layers**. All three views use one paused pose. Change the separation and orbit to check alignment. The room props and weather overlays disappear while inspecting. Reassemble to return to the previous layer mix.
+1. Choose **Motion → Study → Chair squat**. Use the camera menu for a close view. Tap the focus icon to frame the whole body and the orbit icon to turn automatically.
+2. Use the bottom controls to restart, pause, play or advance one 60 Hz frame. The physics clock runs at 240 Hz for the default body. **Motion → Apply push** applies the selected impulse. Restart removes the spheres.
+3. Tap **Anatomy → Explode parts** to inspect the current pose. The room props and weather overlays disappear while inspecting.
 4. Try **Room → Generate hill walk**, change the wind bearing, or send a gust. The three floor patterns change the markings. The hill course also changes the physical support surface. **Body** lets you change strength and recovery, relax the muscles and load the right boot. A boot change restarts the trial.
 5. Under **Objects**, add fixed and movable spheres. Compare the same launch impulse on a light and a heavy sphere. Raise the water to 40 cm. A fully submerged 20 cm radius sphere displaces about 33.5 kg of water. Try 6 kg and 60 kg.
-6. **Capture** saves a PNG of the rendered view. O toggles automatic orbit. G toggles floor markings.
+6. **Capture** saves a PNG of the rendered view. Use **Room → Floor markings** to hide or show the floor pattern.
+
+Optional shortcuts are R for restart, Space for play or pause, period for step, F for frame, O for orbit, S for Skin, G for markings and P for push. Shift-drag pans and the wheel zooms.
 
 ## What is simulated
 
 Holosuite opens one instance of the existing Ana world with a new site. The room has no pose driver or private body geometry. Motion choices change the shared studio motor's intent. A push or wind load enters through the external impulse input. Clinical accuracy and successful completion of a drill are not guaranteed. The trace samples mean activation of 72 body paths. Speed is the magnitude of total linear momentum divided by mass.
 
-Explode renders the same actor through three compositor configurations, shifts the camera for each and resolves overlap by reversed depth. It does not disassemble the mechanical body or create three independently simulated bodies. The SDF-derived surfaces and existing presentation assets retain the limitations of the shared renderer.
+Explode freezes one actor. Display transforms rotate each skeletal field and each muscle or organ group around a local pivot. The two sides separate independently where the SDF is mirrored. Bricks belonging to a field stay together. Fused structures such as the thorax stay fused. The outer skin, fat and clothing are hidden during inspection. These transforms never enter the muscle paths, contact model or tissue simulation.
 
 The prop kernel runs on WebGPU. Up to eight spheres use inverse mass, ground and pair impulses, air drag, submerged spherical-cap buoyancy and water drag. The floor and the kernel use the same terrain samples as Ana. The water plane has visual ripples. The water forces act on spheres only. Body-to-prop contact, swimming and fluid flow are outside this version. The room uses a bulk wind load, with no skin pressure model.
 
@@ -33,8 +41,10 @@ Run from the lucidleangoose directory with the project's dependencies and genera
 npm run dev
 # Open /holosuite.html
 SHIPPED=1 npm run build:holosuite -- --outDir /tmp/holosuite
-node --test --test-isolation=none tests/{holosuite,ana-places,ana-speed,person-layers,tissue-drive}.test.js
+node --test --test-isolation=none tests/{holosuite,field-explode,ana-places,ana-speed,person-layers,tissue-drive}.test.js
 node scripts/holosuite-props.mjs
+node scripts/holosuite-layout.mjs /tmp/holosuite /tmp/holosuite-captures
+node scripts/holosuite-check.mjs /tmp/holosuite /tmp/holosuite-captures --parts
 node scripts/holosuite-check.mjs /tmp/holosuite /tmp/holosuite-captures
 node scripts/holosuite-check.mjs /tmp/holosuite /tmp/holosuite-captures --skin
 node scripts/holosuite-check.mjs /tmp/holosuite /tmp/holosuite-captures --tissue

@@ -1,3 +1,4 @@
+import { fieldCentre, flight, turnField } from './field-explode.js'
 // Head and neck as signed distance, drawn by rays (WebGPU). The distance is in the rest pose (brick-sdf.js). A cage of thin prisms round the skin, three
 // tetrahedra each, follows the points of the face (25 pairs of muscles, jaw, neck). In one tetrahedron the map from the world to the rest pose is linear: the
 // ray goes through it and marches there. Skull, jaw bone and neck bones are stiff: each has its own bricks and one matrix. Record: docs/people-body/body-sdf.md.
@@ -236,6 +237,7 @@ export async function headField({ device, format, asset, light, person, data, sa
       make(empty, ofBone.layout, world + out + common + seenWGSL(!!table) + boneCode.replaceAll('SEAMS', seams + 'u'), [['boneVertex', 'boneFragment', { cullMode: 'front' }], ['cutVertex', 'cutFragment', { topology: 'triangle-strip' }]])])
     return { skin: skin[0], bone: bone[0], cut: bone[1] }
   }
+  let amount = 0
   const usual = await paint(DIRECT, [{ format }]); let layers = null
   const castModule = await check(light.shadowWgsl + common.replace(/fn pixel.*\n/, '') + castCode), cast = await device.createRenderPipelineAsync({ label: 'Head · shadow of the bones', layout: device.createPipelineLayout({ bindGroupLayouts: [light.shadowLayout, empty, ofBone.layout] }), vertex: { module: castModule, entryPoint: 'castVertex' }, fragment: { module: castModule, entryPoint: 'castFragment', targets: [] }, primitive: { cullMode: 'front' }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'less' } })
   const draw = (pass, pipes, on) => {
@@ -246,6 +248,7 @@ export async function headField({ device, format, asset, light, person, data, sa
     pass.setPipeline(pipes.skin); pass.setBindGroup(1, person.group.group); pass.setBindGroup(2, ofSkin.group); pass.draw(3)
   }
   return {
+    explode(value) { amount = value },
     bricks: atlas.bricks, bytes: atlas.data.length + maps.byteLength, tetrahedra: 3 * count, shows: { skin: 1, skull: 1, neck: 1 },
     /** plane: [x, y, z, w] in the world: what lies on the side of the normal is taken away; null: no cut. steps: show the number of steps as a colour. stop: 3 only the tetrahedra, 2 also the march, 0 all (to measure the time of each). */
     look({ plane = null, steps = false, stop = 0 } = {}) { cut.set([...(plane ?? [0, 0, 0, 0]), plane ? 1 : 0, steps ? 1 : 0, stop, 0]); device.queue.writeBuffer(cutBuffer, 0, cut) },
@@ -255,6 +258,11 @@ export async function headField({ device, format, asset, light, person, data, sa
         const m = M.subarray(12 * b.matrix, 12 * b.matrix + 12)
         if (b.name !== 'mandible' || !jaw) return void rows.set(m, 12 * i)
         for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) rows[12 * i + 4 * r + c] = m[4 * r] * jaw[c] + m[4 * r + 1] * jaw[4 + c] + m[4 * r + 2] * jaw[8 + c] + (c === 3 ? m[4 * r + 3] : 0)
+      })
+      if (amount) data.bodies.forEach((b,i)=>{
+        if (!i || i===seams) return
+        const p=fieldCentre(b)
+        turnField(rows,12*i,p,flight('bone',b.name,0,100+i,p,amount))
       })
       device.queue.writeBuffer(rowBuffer, 0, rows)
     },

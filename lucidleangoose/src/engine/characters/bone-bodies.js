@@ -1,3 +1,4 @@
+import { fieldCentre, flight, turnField } from './field-explode.js'
 // Stiff bones as signed distance, drawn by rays (WebGPU): each body has its own bricks (../brick-sdf.js) and one matrix. A pair is stored once, for the
 // right side; the left side is its mirror. Data: scripts/layers/body-bones.mjs. Movement: layer-rig.js. Record: docs/people-body/body-sdf.md.
 import { brickAtlas, brickWGSL } from '../brick-sdf.js'
@@ -62,9 +63,10 @@ export async function boneBodies({ device, asset, light, data, index, breath = n
   const check = async (code) => { const module = device.createShaderModule({ label: 'Bones · distance', code }), wrong = (await module.getCompilationInfo()).messages.find((m) => m.type === 'error'); if (wrong) throw Error('Bones ' + wrong.lineNum + ':' + wrong.linePos + ' ' + wrong.message); return module }
   const pipe = async (code, [v, f], first, more, rest) => { const module = await check(code); return device.createRenderPipelineAsync({ label: 'Bones · ' + f, layout: device.createPipelineLayout({ bindGroupLayouts: [first, empty, layout, ...more] }), vertex: { module, entryPoint: v }, fragment: { module, entryPoint: f, targets: rest.targets }, primitive: { cullMode: 'front' }, multisample: { count: rest.count }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: rest.compare } }) }
   const cast = await pipe(light.shadowWgsl + common(breath?.wgsl) + shadowCode, ['castVertex', 'castFragment'], light.shadowLayout, [], { targets: [], count: 1, compare: 'less' })
-  let painted = null
+  let painted = null, amount = 0
   const draw = (pass, on) => { pass.setBindGroup(1, nothing); pass.setBindGroup(2, group); if (on.bones) pass.draw(36, bones); if (on.joints) pass.draw(36, pieces.length - bones, 0, bones) }
   return {
+    explode(value) { amount = value },
     get painted() { return !!painted },
     bricks: atlas.bricks, bytes: atlas.data.length + maps.byteLength, pieces: pieces.length,
     /** Opaque hand surfaces enclose all palm and digit pieces, including their shadows. */
@@ -79,6 +81,10 @@ export async function boneBodies({ device, asset, light, data, index, breath = n
     /** M: 12 numbers for each matrix (layer-rig.js). air: breaths above the end of a quiet breath out. */
     update(M, air = 0) {
       pieces.forEach((p, k) => { const o = 20 * k; rows.set(M.subarray(12 * p.matrix, 12 * p.matrix + 12), o); if (p.left) for (const c of [2, 6, 10]) rows[o + c] *= -1; rows[o + 16] = breath && data.bodies[p.i].name === 'chest' ? air : 0 })
+      if (amount) pieces.forEach(({i,left},k)=>{
+        const b=data.bodies[i], p=fieldCentre(b)
+        turnField(rows,20*k,p,flight('bone',b.name,b.pair?(left?-1:1):0,k,p,amount))
+      })
       device.queue.writeBuffer(rowBuffer, 0, bytes)
     },
     /** wgsl: layered(3) of ../ana/look.js, layout: its table, targets: colour and number. */

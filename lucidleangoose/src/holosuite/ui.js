@@ -1,4 +1,4 @@
-import { views } from './view.js'
+import { views, assemblies } from './view.js'
 import { linkCount, jointCount, muscleCount } from '../engine/ana/anatomy-gpu.js'
 import {
   createElement, PersonStanding, Layers3, Box, Wind, SlidersHorizontal,
@@ -58,33 +58,40 @@ export function shell() {
   const brand=`<svg viewBox="0 0 40 40" width="35" height="35" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M20 3 37 12 20 21 3 12Z" fill="#6effde20"/><path d="M3 12V27L20 37 37 27V12M20 21V37M3 19.5 20 29 37 19.5"/><path d="M11 16.2 28 7.4"/></svg>`
   return `<header><div class="brand">${brand}Holosuite</div>
     <nav aria-label="Studio">${Object.entries(tabs).map(([key,g])=>`<button data-action="tab" data-val="${key}">${icon(g)}${key}</button>`).join('')}</nav>
-    <div class="top-tools">${btn('help','CircleHelp','Keyboard and controls')}${btn('capture','Camera','Save image','<span>Capture</span>','capture')}${btn('full','Maximize','Fullscreen')}</div></header>
+    <div class="top-tools">${btn('help','CircleHelp','Keyboard and controls')}${btn('capture','Camera','Save image','<span>Capture</span>','capture')}${btn('full','Maximize','Expand view')}</div></header>
     <aside id="panel"></aside>
     <div class="hud">
       <div class="views">${btn('menu','PanelLeft','Toggle controls')}
         <label class="lens">${icon('Cuboid')}<select aria-label="Camera" data-key="view">
         <option value="body">Full body</option><option value="face">Face</option><option value="hands">Hands</option><option value="trunk">Torso</option><option value="feet">Feet</option>
         </select>${icon('ChevronDown')}</label>
-        ${btn('surface','Eye','Toggle Skin view (S)','Skin','skin-toggle')}</div>
-      <div class="telemetry"><div><b>Ana</b><span id="live">Starting</span></div><strong id="intent">Balance</strong>
+        ${btn('surface','Eye','Toggle Skin view (S)','Skin','skin-toggle')}
+        ${btn('explode','Layers3','Explode parts','<span>Explode</span>','parts-toggle')}</div>
+      <div class="telemetry">
       <div id="metrics"><div>Mass <b id="mass">—</b></div><div>Speed <b id="velocity">—</b></div><div>Contacts <b id="touch">—</b></div></div></div>
       <div class="rail">${btn('home','Focus','Frame subject (F)')}${btn('closer','Plus','Zoom in')}${btn('farther','Minus','Zoom out')}${btn('orbit','Orbit','Auto orbit (O)')}${btn('grid','Grid2X2','Floor markings (G)')}</div>
-      <div id="message" role="status"></div>
-      <div class="camera-tip">${icon('Move3d')}<span>Drag to orbit</span><i></i><span>Scroll to zoom</span></div>
       <div id="loading"><span></span><b>Preparing room</b></div>
-      <div id="labels" hidden><span>Dressed</span><span>Muscles</span><span>Bones</span></div>
+      <div id="message" role="status"></div>
+      <div id="parts" hidden>
+        <select aria-label="Anatomical parts" data-key="assembly">${Object.entries(assemblies).map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select>
+        ${range('spread','Separation',0,0,100,1,'%')}
+        ${btn('return','RotateCcw','Reassemble','Join')}
+      </div>
       <div class="bearing"><svg viewBox="0 0 72 72"><g id="compass"><circle cx="36" cy="36" r="30" stroke="#698699" stroke-dasharray="1.2 5.08" fill="none"/><path d="M36 8L32 17L36 15L40 17Z" fill="var(--mint)"/></g><text id="yaw" text-anchor="middle" x="36" y="40" fill="currentColor">0°</text></svg></div>
     </div>
     <footer>
       <div class="controls">${btn('restart','RotateCcw','Restart trial (R)')}${btn('play','Play','Play or pause (Space)','','main')}${btn('step','StepForward','Advance one frame (.)')}
       <button data-action="rate" id="rate" title="Playback speed">1×</button></div>
       <div class="readout"><span id="time">00:00.00</span><small id="tick">0 ticks</small></div>
+      <div class="status"><span id="live">Starting</span><strong id="intent">Balance</strong></div>
       <div class="trace"><div>${icon('Activity')}Muscle activity <b id="effort">—</b></div><canvas id="trace"></canvas></div>
       <div class="chip" id="device"><i></i>WebGPU</div>
     </footer>
     <dialog id="guide"><div class="title">Room controls${btn('close','X','Close')}</div>
-     <p>Drag or swipe to orbit. Use the scroll wheel or pinch to zoom. Shift-drag or use two fingers to pan.</p>
-     <p>Space plays or pauses. Press . for one frame, R to restart, F to frame Ana, O to orbit, S to compare Skin with the previous preset, G for the grid and P to push.</p>
+     <p>Drag to orbit. Pinch to zoom and drag two fingers together to pan. Tap the focus icon to frame Ana, or the orbit icon to turn automatically.</p>
+     <p>Tap Explode to separate the internal fields. Drag Separation to follow their paths in either direction. Tap Join to return. Use Expand view to hide the panels, then Show controls to restore them.</p>
+     <p>Use the bottom controls to restart, play or pause and step one frame. Tap Skin to compare surfaces. Floor markings are in Room and Apply push is in Motion.</p>
+     <p>Keyboard shortcuts include R for restart, Space for play or pause, . for step, F for frame, O for orbit, S for Skin, G for markings and P for push.</p>
      <p>Ana uses muscle-driven WebGPU mechanics. The graph shows mean activation of 72 body paths. Speed is measured at the centre of mass. Movements are experimental and she can lose her balance.</p>
      <p>Wind applies a chest impulse and sphere drag. Water affects the spheres. The props collide with each other and the floor. They do not yet collide with Ana.</p></dialog>`
 }
@@ -118,7 +125,7 @@ export function panel(s) {
     (s.room.objects[s.room.selected]?.fixed?'':btn('kick','ArrowUpRight','Launch selected sphere','Launch selected','wide'))+
     btn('clear','Trash2','Clear objects','Clear objects','wide'):'')+hint('Spheres collide with the ground and one another. Body contact is still in development.')
   if(s.tab==='Anatomy') body=section('Whole-body view')+choices('layer',Object.fromEntries(views.map(name=>[name,name])),s.layer,'presets')+
-    btn('explode','Layers3','Toggle exploded layers',s.explode?'Reassemble':'Explode layers','primary')+hint(s.explode?'One paused pose, separated in 3D. Drag to orbit the three layers.':s.layer==='Skin'?'Compare skin, muscles and skeleton in one frozen pose.':'Compare clothing, muscles and skeleton in one frozen pose.')+
-    (!s.explode?'<hr>'+section('Compositor')+Object.entries(s.levels).map(([k,v])=>range('layer-'+k,k[0].toUpperCase()+k.slice(1),v,0,100,1,'%')).join('')+btn('restore','RotateCcw','Restore preset','Restore preset','wide'):range('spread','Separation',s.spread,45,140,1,' cm'))
+    btn('inspect','Layers3',s.explode?'Reassemble':'Explode parts',s.explode?'Reassemble':'Explode parts','primary')+hint(s.explode?'Drag Separation to trace the curves. Orbit with one finger.':'See how the bones, muscles and organs fit together in this pose.')+
+    (!s.explode?'<hr>'+section('Compositor')+Object.entries(s.levels).map(([k,v])=>range('layer-'+k,k[0].toUpperCase()+k.slice(1),v,0,100,1,'%')).join('')+btn('restore','RotateCcw','Restore preset','Restore preset','wide'):'')
   return `<div class="title">${titles[s.tab]}${btn('menu','X','Hide panel')}</div><div class="body">${body}</div>`
 }

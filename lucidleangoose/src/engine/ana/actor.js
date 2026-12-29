@@ -91,6 +91,12 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       /** Load the bones below the neck (body-bones.js). They are drawn when a layer over them is away. */
       async bones() { inner ??= await (await import('./body-bones.js')).createBodyBones({ ...host, light }, now.rest) },
       get bodyBones() { return inner },
+      // Only the matrices consumed by the SDF render passes are separated.
+      explode(amount) {
+        field?.explode(amount)
+        inner?.explode(amount)
+        flesh?.explode(amount)
+      },
       /** Load the muscles, tendons and fascia below the head; they need the bones. */
       async muscles(what) { flesh ??= await (await import('./body-bones.js')).createBodyMuscles({ ...host, light }, { ...what, breath: inner?.breath, drive }) },
       get bodyMuscles() { return flesh },
