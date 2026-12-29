@@ -2,12 +2,12 @@
 
 Question: does the source of man 3 (the pulse of the vocal folds and the breath) explain "Robot, Robot"? What is the smallest physical repair?
 Branch: https://github.com/danbri/glitchcan-minigam/tree/wip/geckospeach-folds/geckopeach/research/folds-20261229
-Marks: **[m]** measured here, **[r]** read (in a source or in an older record), **[i]** inferred, **[nt]** not tested. **No person has listened to anything here.** The page and the engine files are not changed.
+Marks: **[m]** measured here, **[r]** read (in a source or in an older record), **[i]** inferred, **[nt]** not tested. **No person has listened to anything here.** "The man" is always `bdl` of CMU ARCTIC, one real person. Man 3 is a mix of several ARCTIC speakers (details page: "no copy of one person"), so a small difference to bdl is not a fault; the large differences below are. The page and the engine files are not changed.
 
 ## 1. Short result
 
 1. **The record is right.** The LF formula gives 1.6 % of the energy of the pulse of man 3, five stored curves give 96.5 % (the rest is the product of the two). The return phase is at its lower limit, 0.200. The LF pulse closes after the end of its period in 100 % of the voiced periods; for 92.9 % the engine finds no solution and uses a limit value (this is the "92 %" of the record). [m]
-2. **A new fault, and it is large: the page speaks at pitch 0.8, and there the first harmonic of the pulse falls away.** In vowels of 80 to 90 Hz the level of harmonic 1 minus harmonic 2 (H1-H2) is -11.6 dB in man 3. The man himself has -6.1 dB at this pitch, and -1.2 dB at his usual pitch. The cause is one term of one formula: the size of the stored curves is a polynomial of the length of the period, and at pitch 0.8 this length is outside the recordings. [m]
+2. **A new fault, and it is large: the page speaks at pitch 0.8, and there the first harmonic of the pulse falls away.** In vowels of 80 to 90 Hz the level of harmonic 1 minus harmonic 2 (H1-H2) is -11.6 dB in man 3. The real man has -6.1 dB at this pitch, and -1.2 dB at his usual pitch. The cause is one term of one formula: the size of the stored curves is a polynomial of the length of the period, and at pitch 0.8 this length is outside the recordings. [m]
 3. **Over 2.5 kHz man 3 has no closure of the folds.** The curves have 24 harmonics; at 88 Hz they stop at 2.1 kHz. At the moment of closure the regular sound at 2.5 to 4.5 kHz is 16.6 dB too weak, and the breath is flat over the period; in the man both are strongest at the closure and then fall by 14 to 19 dB (regular) and 7 dB (breath). [m]
 4. **The pulse is not constant.** From text, the change of the pulse from period to period is as large as in the man under 2.5 kHz. "A constant pulse" is not the fault of man 3. [m]
 5. **Trial** (same tube, times, pitch; no training): the faults 2 and 3 become much smaller, and the words do not get worse. See section 5. **Whether it sounds better: only the owner can say.**
@@ -147,7 +147,7 @@ Listen first to today, N, F of k1:
 
 ## 6. How to put it into the engine and the training
 
-1. **Now, no training:** give `shapeWeights` (`src/net-voice.js`, call in `NetScore.next`) the period x min(1, pitch factor of the reader). This is one argument. The value 1 leaves the sound as it is. The network itself still gets the low pitch as input (level, tube, Rd); I did not change that. [nt]
+1. **Now, no training:** give `shapeWeights` (`src/net-voice.js`, call in `NetScore.next`) the period x min(1, pitch factor of the reader). This is one argument. The value 1 leaves the sound as it is. The network itself still gets the low pitch as input (level, tube, Rd); I did not change that. **The exact change is in `natural-period.patch`** (`geckospeach.js` of the page and `src/`; from the repository root: `git apply`). I put it in for a test and took it out again: the weights of the page change at pitch 0.8 and are the same as before at 1.0 and 1.2; in `src/` the same calculation agrees with `folds.mjs` to 3e-7. `tools/compact-check.mjs` then reports a fault at a pitch under 1, because it makes its `NetScore` without the new last argument: give it `Math.min(1, pitch)` there. No other check of the page was run. [m]
 2. **In the training copy** (`r3net/net3.py engine3`): `scripts/trainpulse.py` has the legal pulse in JAX. Against the browser class: error -48 dB, correlation 0.99999 (2 sentences). Values and gradients are finite for all Rd 0.3 to 2.7 and return times x 0.2 to 2; latest closure 0.968 of the period. Replace the old LF term by `foldpulse(...)`. Start from the values of the man (`START`): five constants for one voice.
 3. Then let the network give Rd (the output exists). Target from the recordings: NAQ / 0.11, only in periods with a good inverse filter. Limits 0.4 to 2.4.
 4. Loss: energy of the regular and irregular part in 5 bands and 10 parts of the period (`cellloss` in net3.py). [r] Without this loss the training has no reason to use the closure: this is probably how the LF part went to 2 %. [i]
@@ -157,6 +157,7 @@ Listen first to today, N, F of k1:
 
 ## 7. Faults and not tested
 
+- The renders use the tables of times `prosody-man3.json`; the page may use another table, so its melody can be a little different.
 - No person has listened. No loudspeaker or room.
 - One man (bdl). A second man as a range: not done.
 - H1-H2 and NAQ come from inverse filtering (order 18, 50 Hz high-pass); at low pitch this is less exact. The fall of the first harmonic is also in the pulse inside the engine, with no inverse filter (section 4).
