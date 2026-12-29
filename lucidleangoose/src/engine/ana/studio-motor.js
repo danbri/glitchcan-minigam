@@ -14,8 +14,8 @@ const drills = {
 
 export function massMotion(w) {
   const p = w.mass_motion()
-  const rows = new Float64Array(w.memory.buffer, p, 49 * 24)
-  return Array.from({ length: 49 }, (_, link) => {
+  const rows = new Float64Array(w.memory.buffer, p, w.gpu_ledger_words())
+  return Array.from({ length: rows.length / 24 }, (_, link) => {
     const i = link * 24
     const vec = k => Array.from(rows.subarray(i+k, i+k+3))
     return { link, mass: rows[i], world: vec(1), worldVelocity: vec(4), worldAngularVelocity: vec(7),

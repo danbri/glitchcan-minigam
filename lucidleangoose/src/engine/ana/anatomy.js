@@ -72,9 +72,9 @@ export function readAna(state, point, soft = null) {
   }
   if (massMotion) for (const b of bones) {
     const i = Number(b.id.replace(/^link/, ''))
-    // Short joint carriers share a displayed bone, but keep their own
+    // Both forearm groups and short joint carriers keep their own
     // velocities and inertia in the ledger.
-    b.links = ({ 9:[9,32], 17:[5,17], 20:[6,20], 29:[7,29] })[i] ?? [i]
+    b.links = ({ 3:[49,3], 9:[9,32], 17:[5,17], 20:[6,20], 29:[7,29] })[i] ?? [i]
     b.mass = b.links.reduce((m,j) => m + massMotion[j].mass, 0)
   }
   const note = hands && network

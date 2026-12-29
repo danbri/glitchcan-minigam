@@ -12,7 +12,7 @@ struct Contact {
  u:vec3f, bias:f32, key:u32, a:u32,b:u32,zones:u32,
 }
 struct Work {
- part:array<Part,49>, axis:array<Axis,nd>, geometry:array<vec4f,140>,
+ part:array<Part,nb>, axis:array<Axis,nd>, geometry:array<vec4f,140>,
  matrix:array<f32,nd*nd>, rhs:array<f32,nd>, di:array<f32,nd>, vel:array<f32,nd>,
  linear:vec3f, angular:vec3f, fault:u32,
  candidate:array<Contact,768>, selected:array<u32,126>, count:u32,

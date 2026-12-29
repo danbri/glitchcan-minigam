@@ -3,17 +3,18 @@ import { reliefBase } from './hand-gpu.js'
 // One workgroup per body. Link positions are relative to the pelvis
 // origin in world axes, just like the solver's spatial velocity fields.
 // Keep the packed sections aligned with gpu_anatomy.rs and motor_frame.rs.
-export const jointCount = 72, fibres = 128 + 12*jointCount
+export const linkCount = 50, jointCount = 72, fibres = 128 + 12*jointCount
 export const hill = fibres + 5*140 + 2*512, terrain = 32 + 2*jointCount + 140
-export const modelWords = 16384, poseWords = reliefBase + 144, frameWords = hill + 192, ledgerWords = 49*24
-const linkBase = 192, hingeBase = linkBase + 24*49, routeBase = hingeBase + 12*jointCount
+export const modelWords = 16384, poseWords = reliefBase + 144, frameWords = hill + 192, ledgerWords = linkCount*24
+const orderBase = 106, linkBase = 160, hingeBase = linkBase + 24*linkCount, routeBase = hingeBase + 12*jointCount
 export const tendonBase = routeBase + 32*72
-if (terrain + 100 > 416 || tendonBase + 48*68 > 7808) throw Error('Overlapping anatomy fields')
+if (orderBase + linkCount > linkBase || 416 + 18*linkCount > 1400 || terrain + 100 > 416 || tendonBase + 48*68 > 7808) throw Error('Overlapping anatomy fields')
 export const anatomyWGSL = /* wgsl */ `
 // Persistent plantar centres after the two 9-word palm histories.
 // No extra CPU download. A tick-zero actor has no prior contact.
 const soleBase=${reliefBase+96+18}u;
 const gaitBase=${poseWords-16}u;
+const nb=${linkCount}u;
 const nj=${jointCount}u;
 const nd=nj+6u;
 const driveBase=${fibres}u;
@@ -74,14 +75,14 @@ fn rootRotation()->mat3x3f{
 }
 struct Part {r:mat3x3f, pos:vec3f, w:vec3f, v:vec3f}
 struct Axis {w:vec3f,v:vec3f}
-var<workgroup> accel:array<Axis,49>;
-var<workgroup> reaction:array<Axis,49>;
-var<workgroup> inertiaTree:array<mat3x3f,49>;
-var<workgroup> parts:array<Part,49>;
+var<workgroup> accel:array<Axis,nb>;
+var<workgroup> reaction:array<Axis,nb>;
+var<workgroup> inertiaTree:array<mat3x3f,nb>;
+var<workgroup> parts:array<Part,nb>;
 var<workgroup> axes:array<Axis,nj>;
-var<workgroup> composite:array<vec4f,49>;
-var<workgroup> momentum:array<vec3f,49>;
-var<workgroup> spin:array<vec3f,49>;
+var<workgroup> composite:array<vec4f,nb>;
+var<workgroup> momentum:array<vec3f,nb>;
+var<workgroup> spin:array<vec3f,nb>;
 fn place(i:u32){
  let a=link(i);
  var b=parts[u32(m(a+3))];var acc=accel[u32(m(a+3))];
@@ -136,7 +137,8 @@ fn heading(r:mat3x3f)->f32{
 fn totals(){
  var linear=momentum[0];var angular=spin[0];
  // Accumulate the exact subtree mass and first moment for each joint.
- for(var i=48u;i>0;i--){
+ for(var ordinal=nb-1;ordinal>0;ordinal--){
+   let i=u32(m(${orderBase}u+ordinal));
    let parent=u32(m(link(i)+3));
    composite[parent]+=composite[i];inertiaTree[parent]+=inertiaTree[i];
    reaction[parent].w+=reaction[i].w;reaction[parent].v+=reaction[i].v;
@@ -299,12 +301,12 @@ fn assemble(i:u32){
  // depth have finished. No mirrored limb shortcuts.
  for(var level=1u;level<=12;level++){
    workgroupBarrier();
-   for(var j=i;j<49;j+=16){
+   for(var j=i;j<nb;j+=16){
      if(u32(m(link(j)+11))==level){place(j);}
    }
  }
  workgroupBarrier();
- for(var j=i;j<49;j+=16){weigh(j);}
+ for(var j=i;j<nb;j+=16){weigh(j);}
  workgroupBarrier();
  if(i==0){totals();}
  workgroupBarrier();
@@ -318,7 +320,7 @@ fn observe(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) i
  for(var k=i;k<90;k+=16){put(${hill+100}u+k,m(16+k));}
  assemble(i);
  if(i<2){thumbRay(i);}
- for(var j=i;j<49;j+=16){work[id].part[j]=parts[j];}
+ for(var j=i;j<nb;j+=16){work[id].part[j]=parts[j];}
  for(var j=i;j<nd;j+=16){
    if(j>=6){joint(j-6);}
    let a=axisOf(j);let b=bodyOf(j);
