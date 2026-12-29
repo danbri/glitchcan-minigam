@@ -2451,3 +2451,5 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - Kokoro is less regular than two real men (bdl, rms) under 1 kHz. Use real men as the goal for the folds, Kokoro only for the colour.
 - A network with a distance to one recording as its goal learns no noise and no chance: they make the distance larger. So chance belongs in the engine, as a rule, not in the goal.
 - UTMOS22 likes the breath and the corner (+0.06) and dislikes the changes from pulse to pulse (-0.05), as in 2026-12-21. It decided nothing.
+- Test of 13 minutes: a training with the beating breath wins back most of its cost in level, but makes the breath flatter again (`beat` 0.80 -> 0.71). Measure `beat` after each training, not only the level.
+- The rule for the pulses goes only on pulses made by rule. On the instants of a recording it adds a second chance to the real one (+0.23 dB).

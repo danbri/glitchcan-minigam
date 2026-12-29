@@ -3,7 +3,7 @@
 Branch `wip/geckospeach-pulse`, from `wip/geckospeach-text`. Marks: M measured, R read, I inferred, N not tested. **No person has listened to anything of this folder.**
 The voice: `own2` and `chain2` of `../text-20261229/README.md` (text -> pictures of the sound -> 29 slow controls -> physical engine). Largest fault found there: our voice is 2.5 to 3 dB more regular than its teacher Kokoro.
 
-**State, 10:10 UTC. Clips before and after: `clips/<text>-own2.mp3` (before) and `clips/<text>-own3.mp3` (after); section 8.** **Repaired: the breath now beats with the pulses, and the pulses change from one to the next as in a person, more when the voice is weak. Not repaired: against Kokoro the voice is still 2.7 dB too regular under 1 kHz (before 3.9), which is over my own stop limit; against two real men it is inside their range. Words are the same. Distance to Kokoro 0.09 dB larger with pulses by rule, 0.30 dB larger with his recorded pulses (at the stop limit). No person has listened.**
+**State, 10:25 UTC. Clips before and after: `clips/<text>-own2.mp3` (before) and `clips/<text>-own3.mp3` (after); section 8.** **Repaired: the breath now beats with the pulses, and the pulses change from one to the next as in a person, more when the voice is weak. Not repaired: against Kokoro the voice is still 2.7 dB too regular under 1 kHz (before 3.9), which is over my own stop limit; against two real men it is inside their range. Words are the same. Distance to Kokoro 0.09 dB larger with pulses by rule, 0.30 dB larger with his recorded pulses (at the stop limit). No person has listened.**
 
 Sections 1 to 3 were written and pushed before any number of this work.
 
@@ -154,19 +154,28 @@ I did not make the rule stronger to reach Kokoro under 1 kHz: then the period ch
 
 **Not good:**
 - The voice is still too clear in weak vowels at 0.2 to 1 kHz. The breath bands there are nearly dead in this network.
-- The start of a voiced part now differs less from the middle than in Kokoro. I did not find the reason.
+- The start of a voiced part (first 50 ms) did not become less regular (about -12 dB before and after; Kokoro about -8), but the middle did. So the starts are still too clean (I, from the table).
 - UTMOS22 gives the breath +0.06 +-0.02 (14 of 15 clips) and the pulses -0.05 +-0.02 (4 of 15); together 0.01 +-0.03. So the pulses may sound rough: compare `own3breath` with `own3`.
 - The rule was chosen by hand on 20 sentences of one voice. Another voice needs another `loud` and corner.
 
 **What the owner should hear first:** `own2`, `own3breath`, `own3` of the same text, for example `clips/t5-*.mp3` and `clips/k1-*.mp3`.
 
 ## 9. Is a new training of `hear2` necessary? Not before the owner has heard the clips.
-The rules work without it. It could win back the 0.06 to 0.10 dB of the breath and the corner. It cannot learn the pulses: a distance to one recording always punishes chance (I).
+The rules work without it. It can win back most of what the breath and the corner cost (0.06 dB on the listening texts, 0.15 on the dev sentences). It cannot learn the pulses: a distance to one recording always punishes chance (I).
 Prepared, not started: arm `beat` of `ci/text.sh` (as `hear`, start `nets/hear2-48min.pkl`, engine with the breath that beats and the corner; `voice.py --engine data/rule.json`; the finished network then always speaks with them) and `ci-jobs.patch` (two jobs, started by hand only).
 - **Cost:** free GitHub runners, two runs of up to 4 hours, no paid compute.
 - **Stop rule (before any number of a run):** after the one part, both runs over 2.04 dB on the 20 dev sentences with pulses by rule (= today without the repair): stop. Both 1.98 or less: blind listening test against `own3`.
 - **Not tested:** the whole job on a runner. Tested: the patch applies; the training and the reading of its network run here.
-@@TRAIN@@
+**A short test here (M, one seed, 371 sentences of Kokoro, 24 minutes of speech; distance to Kokoro on the 20 dev sentences, pulses by rule without random changes):**
+| network | engine of before | with the breath and the corner |
+|---|---|---|
+| `hear2` (today) | 2.04 | 2.19 |
+| 620 more steps with the new engine (13 minutes) | 2.14 | **2.08** |
+| about 650 more steps with the old engine (control) | 2.06 | 2.21 |
+
+So the training wins back 0.11 of the 0.15 dB, and the control does not. **But it also starts to undo the repair:** with the full rule on the 15 texts `beat` high falls from 0.80 to 0.71 (persons 0.80 or more) and `irr` high rises from 3.6 to 4.5 dB. `irr` low and mid stay (-13.2, +0.1). This fits the cause (g): the goal pulls to a flat hiss. The spectral loss on the dev sentences moved from 3.39 to 3.33 in 200 steps and then not more, so 4 hours will possibly win little (I).
+**Added to the stop rule for this reason:** with the full rule, `beat` high on the 15 texts under 0.71 (`scripts/regular.py`): stop, also when the level is good. The runner does not measure this; do it by hand with `ema.pkl`.
+I made no clips of this network for the page, and it is not kept (13 minutes repeat it).
 
 **Off = before (M):** without the repair the changed engine gives the same samples as that of `wip/geckospeach-text` (two texts, largest difference 0).
 
