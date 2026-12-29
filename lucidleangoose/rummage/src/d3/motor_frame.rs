@@ -10,7 +10,7 @@ pub const WORDS: usize = HILL + 192;
 pub const LANES: usize = 8;
 /// Separate chains may be solved concurrently. Never split a coupled
 /// tendon or biarticular path. Preserve the original order within a chain.
-fn chain(j: usize) -> usize {
+pub(super) fn chain(j: usize) -> usize {
     match j {
         0..=2 => 0,
         3..=6 => 1,

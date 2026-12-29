@@ -3,7 +3,7 @@ import { chromium } from 'playwright'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 
-const files = ['controller.wasm', 'motor-gpu.js', 'walk.json', 'sports.json', 'rise.json', 'sprint.json', 'trail.json', 'hand-table.json']
+const files = ['controller.wasm', 'motor-gpu.js', 'anatomy-gpu.js', 'walk.json', 'sports.json', 'rise.json', 'sprint.json', 'trail.json', 'hand-table.json']
 // Test-only shader variant. Keep the same frame and physical solver,
 // but walk all muscles in index order on a single invocation.
 const parity = process.argv.includes('--parity')
@@ -38,7 +38,41 @@ try {
     const device = await adapter.requestDevice()
     const faults=[]
     device.addEventListener('uncapturederror', e => faults.push(e.error.message))
-    const batch = await motorBatch(device, 14)
+    const expected=new Map(), maxima={}
+    const tolerance={topology:0, capacity:.03, leverage:2e-6, body:.0005, joints:.0005, state:0, massMotion:.0002}
+    function field(i){
+      if(i<128) return i>=80 && i<88 ? 'topology' : 'body'
+      if(i<980) return 'joints'
+      if(i<1680) return ['state','capacity','topology','topology','topology'][(i-980)%5]
+      if(i<2704) return i%2===0 ? 'topology' : 'leverage'
+      return 'state'
+    }
+    let samples=0
+    function sample(w){
+      const ptr=w.gpu_begin()
+      if(!ptr) throw Error('Observation oracle unavailable')
+      const frame=new Float32Array(w.memory.buffer,ptr,w.gpu_frame_words()).slice()
+      w.gpu_abort()
+      const ledger=new Float64Array(w.memory.buffer,w.mass_motion(),49*24).slice()
+      expected.set(w,{frame,ledger})
+    }
+    function compare(w,frame,ledger){
+      const ref=expected.get(w)
+      if(!ref) throw Error('Missing physical reference')
+      expected.delete(w)
+      samples++
+      function check(name,i,a,b){
+        const error=Math.abs(a-b)
+        maxima[name]=Math.max(maxima[name]??0,error)
+        if(!(error<=tolerance[name])) throw Error(name+' at '+i+' sample '+samples+': '+a+' vs '+b)
+      }
+      for(let i=0;i<frame.length;i++){
+        if(i>=72 && i<78) continue // Host dispatch metadata
+        check(field(i),i,frame[i],ref.frame[i])
+      }
+      for(let i=0;i<ledger.length;i++) check('massMotion',i,ledger[i],ref.ledger[i])
+    }
+    const batch = await motorBatch(device, 14, {audit:parity && compare})
     const module = await WebAssembly.compileStreaming(fetch('./controller.wasm'))
     if (parity) {
       const reference=await (await import('./serial.js')).motorBatch(device,12)
@@ -58,7 +92,16 @@ try {
       const a=cohort(), b=cohort()
       let comparisons=0
       for(let t=0;t<240;t++){
+        // Repeat with different anatomy in the same runtime and slot.
+        if(t===80) for(const {runtime:w} of [a[1],b[1]]) {
+          w.ana_who(6)
+          w.ana_body(2)
+          if(!w.gpu_stand(.9,0,3)) throw Error('Anatomy replacement failed')
+          w.trail_start(9124)
+        }
         if(t===125) for(const actor of a.concat(b)) actor.runtime.ana_push(20,8)
+        for(const actor of a) sample(actor.runtime)
+        if(t%2) {a.reverse();b.reverse()}
         const parallel=await batch.step(a), serial=await reference.step(b)
         if(JSON.stringify(parallel)!==JSON.stringify(serial)) throw Error('Status divergence at tick '+t)
         for(let i=0;i<a.length;i++) for(let j=0;j<a[i].drives.length;j++){
@@ -69,7 +112,7 @@ try {
       if(faults.length) throw Error(faults.join(' / '))
       batch.close()
       reference.close()
-      return {comparisons,device:adapter.info.architecture}
+      return {comparisons,samples,maxima,device:adapter.info.architecture}
     }
     const actors = ['balance','walk','trail','sprint','rise','dance','box','hands','chair','balance','chair','dance','sprint','sprint'].map((mode,i) => {
       const w = new WebAssembly.Instance(module, {}).exports
@@ -141,7 +184,10 @@ try {
     return {elapsed,device:adapter.info.architecture,states:states.map(s=>({...s,phases:[...s.phases]}))}
   }, {hardware,parity})
   console.log(JSON.stringify(result))
-  if(parity) assert.equal(result.comparisons,403200)
+  if(parity) {
+    assert.equal(result.comparisons,403200)
+    assert.equal(result.samples,12*240)
+  }
   else {
     const {states} = result
     assert.ok(states.every(s=>s.max>1))

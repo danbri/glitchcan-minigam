@@ -1,6 +1,6 @@
-// Full feedback and muscle recruitment in WGSL. Rust provides physical
-// observations (motor_frame.rs), accepts only bounded muscle stimuli and
-// advances the mechanical system. No target angles cross that boundary.
+// WebGPU reconstructs the articulated anatomy, then runs feedback and
+// recruitment. The host advances dynamics from bounded excitations.
+import { anatomyWGSL, modelWords, poseWords, frameWords, ledgerWords } from './anatomy-gpu.js'
 import walk from './walk.json' with { type: 'json' }
 import trail from './trail.json' with { type: 'json' }
 import sprint from './sprint.json' with { type: 'json' }
@@ -11,7 +11,7 @@ import hands from './hand-table.json' with { type: 'json' }
 export const motions = ['balance','walk','trail','sprint','rise','dance','box','hands','star','reach','chair','circuit','run','fall','flow']
 // Frame header and geometry offsets are shared with d3/motor_frame.rs.
 const count = 140, fibres = 128 + 12 * 71, hill = fibres + count * 5 + 2 * 512
-const words = hill + 192, stride = count + 4, memory = 256 - count
+const words = frameWords, stride = count + 4, memory = 256 - count
 const policy = a => 'array<f32,' + a.length + '>(' + a.map(n => n.toExponential(8)).join(',') + ')'
 export const motorWGSL = `
 @group(0) @binding(0) var<storage,read> body:array<f32>;
@@ -428,21 +428,30 @@ fn control(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) l
 
 // One pair of GPU-resident memory banks per resident actor. The inactive
 // bank receives the proposal. Flip only once the entire batch is valid.
-export async function motorBatch(device, capacity = 16) {
+export async function motorBatch(device, capacity = 16, { audit = false } = {}) {
   const U = GPUBufferUsage
   const limit = Math.min(device.limits.maxBufferSize, device.limits.maxStorageBufferBindingSize)
   if (!Number.isInteger(capacity) || capacity < 1 || capacity > device.limits.maxComputeWorkgroupsPerDimension ||
-      capacity * words * 4 > limit) throw RangeError('Invalid motor batch capacity')
+      capacity * modelWords * 4 > limit) throw RangeError('Invalid motor batch capacity')
   const module = device.createShaderModule({ code: motorWGSL, label: 'Ana · muscle controller' })
-  const pipeline = await device.createComputePipelineAsync({ layout: 'auto', compute: { module, entryPoint: 'control' } })
+  const anatomy = device.createShaderModule({ code: anatomyWGSL, label: 'Ana · articulated anatomy' })
+  const [observe, pipeline] = await Promise.all([[anatomy, 'observe'], [module, 'control']].map(([module, entryPoint]) =>
+    device.createComputePipelineAsync({ layout: 'auto', compute: { module, entryPoint } })))
   const buffer = (label, width, usage) => device.createBuffer({ label, size:4*capacity*width, usage })
-  const input = buffer('Ana · observations', words, U.STORAGE | U.COPY_DST)
+  const models = buffer('Ana · anatomy', modelWords, U.STORAGE | U.COPY_DST)
+  const poses = buffer('Ana · physical state', poseWords, U.STORAGE | U.COPY_DST)
+  const debugUsage = audit ? U.COPY_SRC : 0
+  const input = buffer('Ana · observations', words, U.STORAGE | debugUsage)
+  const ledger = buffer('Ana · link motion', ledgerWords, U.STORAGE | debugUsage)
+  const inspect = audit ? buffer('Ana · anatomy comparison', words + ledgerWords, U.MAP_READ | U.COPY_DST) : null
+  const anatomyGroup = device.createBindGroup({ layout: observe.getBindGroupLayout(0),
+    entries: [models, poses, input, ledger].map((buffer, binding) => ({ binding, resource: { buffer } })) })
   const history = buffer('Ana · controller memory', 2*memory, U.STORAGE)
   const output = buffer('Ana · excitations', stride, U.STORAGE | U.COPY_SRC)
   const read = buffer('Ana · physics input', stride, U.MAP_READ | U.COPY_DST)
   const group = device.createBindGroup({ layout: pipeline.getBindGroupLayout(0),
     entries: [input, history, output].map((buffer, binding) => ({ binding, resource: { buffer } })) })
-  const frames = new Float32Array(capacity * words)
+  const frames = new Float32Array(capacity * poseWords)
   const states = new Map()
   const free = Array.from({ length:capacity }, (_,i) => capacity-1-i)
   let busy = false, closed = false, serial = 0
@@ -462,7 +471,9 @@ export async function motorBatch(device, capacity = 16) {
       const n = actors.length
       const bodies = actors.map(a => a.runtime)
       if (!n || n > capacity || new Set(bodies).size !== n ||
-          actors.some(a => a.runtime.gpu_frame_words?.() !== words || !a.runtime.gpu_supported() ||
+          actors.some(a => a.runtime.gpu_frame_words?.() !== words ||
+            a.runtime.gpu_pose_words?.() !== poseWords || a.runtime.gpu_model_words?.() !== modelWords ||
+            !a.runtime.gpu_supported() ||
             !motions.includes(a.mode) || a.runtime.motor_path_count() !== 72 ||
             ![0,1,2,3].includes(a.hand ?? 0)))
         throw Error('Expected distinct articulated actors with a supported movement')
@@ -475,28 +486,50 @@ export async function motorBatch(device, capacity = 16) {
         for (const w of incoming) states.set(w, { slot:free.pop(), bank:0, fresh:true })
         for (const [i, a] of actors.entries()) {
           const w = bodies[i], state = states.get(w)
-          const ptr = w.gpu_begin()
+          const ptr = w.gpu_pose_begin()
           if (!ptr) throw Error('Motor rejected tick')
           begun.push(w)
-          const frame = new Float32Array(w.memory.buffer, ptr, words)
+          const frame = new Float32Array(w.memory.buffer, ptr, poseWords)
           if (state.fresh && frame[3] !== 0) throw Error('A new actor must start at tick zero')
-          frames.set(frame, i*words)
+          frames.set(frame, i*poseWords)
+          // A reset can change segment inertias, proportions or tendon
+          // parameters while keeping the same WebAssembly instance.
+          if (frame[3] === 0) {
+            const model = w.gpu_model()
+            device.queue.writeBuffer(models, state.slot * modelWords * 4, w.memory.buffer, model, modelWords * 4)
+          }
           const base = 2*state.slot
-          frames.set([motions.indexOf(a.mode), a.hand ?? 0, +(a.recover !== false),
-            (base+state.bank)*memory, (base+1-state.bank)*memory, serial], i*words+72)
+          frames.set([state.slot, motions.indexOf(a.mode), a.hand ?? 0, +(a.recover !== false),
+            (base+state.bank)*memory, (base+1-state.bank)*memory, serial], i*poseWords+16)
         }
-        device.queue.writeBuffer(input, 0, frames, 0, n * words)
+        device.queue.writeBuffer(poses, 0, frames, 0, n * poseWords)
         const cmd = device.createCommandEncoder()
         const pass = cmd.beginComputePass()
+        pass.setPipeline(observe)
+        pass.setBindGroup(0, anatomyGroup)
+        pass.dispatchWorkgroups(n)
         pass.setPipeline(pipeline)
         pass.setBindGroup(0, group)
         pass.dispatchWorkgroups(n)
         pass.end()
         const bytes = n * stride * 4
         cmd.copyBufferToBuffer(output, 0, read, 0, bytes)
+        if (inspect) {
+          cmd.copyBufferToBuffer(input, 0, inspect, 0, n*words*4)
+          cmd.copyBufferToBuffer(ledger, 0, inspect, n*words*4, n*ledgerWords*4)
+        }
         device.queue.submit([cmd.finish()])
         await read.mapAsync(GPUMapMode.READ, 0, bytes)
         const result = new Float32Array(read.getMappedRange(0, bytes))
+        if (inspect) {
+          const size = n*(words+ledgerWords)*4
+          await inspect.mapAsync(GPUMapMode.READ, 0, size)
+          const snapshot = new Float32Array(inspect.getMappedRange(0,size))
+          for (const [i,w] of bodies.entries()) {
+            const at = n*words+i*ledgerWords
+            audit(w, snapshot.subarray(i*words,(i+1)*words), snapshot.subarray(at,at+ledgerWords))
+          }
+        }
         for (const [i, w] of bodies.entries()) {
           const ptr = w.gpu_output()
           const offset = i*stride
@@ -519,13 +552,15 @@ export async function motorBatch(device, capacity = 16) {
         throw e
       } finally {
         if (read.mapState === 'mapped') read.unmap()
+        if (inspect?.mapState === 'mapped') inspect.unmap()
         busy = false
       }
     },
     close() {
       if (busy) throw Error('Motor tick in progress')
       closed = true
-      for (const b of [input, history, output, read]) b.destroy()
+      for (const b of [models, poses, input, ledger, history, output, read]) b.destroy()
+      inspect?.destroy()
       states.clear()
     },
   }

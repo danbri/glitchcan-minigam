@@ -27,4 +27,5 @@ pub mod terrain;
 #[cfg(feature = "hands")] pub mod trail;
 #[cfg(feature = "hands")] pub mod rise;
 #[cfg(feature = "hands")] pub mod motor_frame;
+#[cfg(feature = "hands")] pub mod gpu_anatomy;
 #[cfg(feature = "hands")] pub mod mass_motion;

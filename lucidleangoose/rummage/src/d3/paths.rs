@@ -7,6 +7,11 @@ use super::{
 };
 include!(concat!(env!("OUT_DIR"), "/table.rs"));
 
+#[cfg(feature = "hands")]
+pub(super) fn route_table() -> &'static [[f64; 28]; N] {
+    &TABLE
+}
+
 #[derive(Clone)]
 #[repr(C)]
 pub struct Paths {

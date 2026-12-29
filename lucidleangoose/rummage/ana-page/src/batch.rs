@@ -95,3 +95,32 @@ pub extern "C" fn momentum() -> *const f64 {
     a.momentum = a.sim.momentum(&ledger);
     a.momentum.as_ptr()
 }
+
+use rummage::d3::gpu_anatomy::{MODEL_WORDS, POSE_WORDS};
+
+#[no_mangle]
+pub extern "C" fn gpu_model_words() -> usize {
+    MODEL_WORDS
+}
+#[no_mangle]
+pub extern "C" fn gpu_pose_words() -> usize {
+    POSE_WORDS
+}
+#[no_mangle]
+pub extern "C" fn gpu_model() -> *const f32 {
+    let a = app();
+    if a.gpu_model.is_empty() {
+        a.gpu_model = a.sim.gpu_anatomy();
+    }
+    a.gpu_model.as_ptr()
+}
+
+#[no_mangle]
+pub extern "C" fn gpu_pose_begin() -> *const f32 {
+    if !gpu_supported() {
+        return std::ptr::null();
+    }
+    let a = app();
+    a.gpu_owner = true;
+    a.pending.insert(Box::new(a.sim.gpu_pose())).input.as_ptr()
+}
