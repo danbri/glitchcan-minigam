@@ -28,7 +28,7 @@ https://danbri.github.io/glitchcan-minigam/geckopeach/lab.html?s=G1k1 and https:
 ## Checks (results/)
 - **Off = today:** `scripts/same.mjs` against `origin/master`, both engines, man 3, woman 2, man 2: 51 cases, 8,203,520 samples, **0 different**.
 - **Two engines equal:** `tools/compact-check.mjs`, also with the repairs: 128 cases, 0 faults, largest difference -136 dB.
-- **Many settings:** `scripts/stress.mjs`: 72 random cases (rate 0.6 to 1.6, pitch 0.6 to 1.4, physics). All values finite. Peaks: man 3 0.41 (today 0.36), woman 2 1.30 (today 1.28; the limiter of the player is after this), man 2 0.75 (0.61).
+- **Many settings:** `scripts/stress.mjs`: 72 random cases (rate 0.6 to 1.6, pitch 0.6 to 1.4, physics). All values finite. Peaks: man 3 0.38 (today 0.36), woman 2 1.30 (today 1.28; the limiter of the player is after this), man 2 0.75 (0.61).
 - **Whispers, S SH F TH P T K HH, starts, ends, sample rates:** `scripts/edges.mjs`: unvoiced sounds within 0.7 dB of today; start and end move by less than 5 ms; no new click; 24, 44.1, 48 and 96 kHz agree within 0.5 dB.
 - **Singing** uses the older engine (`src/geckopeach.js`), which has no repair. `tools/song-check.mjs` passes. The network voices do not sing.
 - The npm package builds and its tests pass; it stays without the repairs.
@@ -82,5 +82,5 @@ An older code of the lab without the letter `k` then means the new voice; `k0` g
 - The owner has not listened. An iPhone and Safari are not tested.
 - **Man 2:** his LF part has real energy, and repair 2 removes it: 1 to 2.5 kHz changes by about 3 dB. Repair 2 is made for man 3 and woman 2; do not use it for man 2.
 - Voice over 4.5 kHz falls from -37 dB (pitch 0.6 to 1) to -41 dB at pitch 1.4; the harmonics stop at 200, and the filter of the microphone is dark there.
-- Two spectra are not repaired: the curves of the breath come from one man (bdl), also for woman 2.
+- The curves of the breath over the period come from one man; they are used for woman 2 too.
 - The weak part of man 3 is still the way from text to the sound (`ci/sound/HEAR.md`). This repair changes the source only.
