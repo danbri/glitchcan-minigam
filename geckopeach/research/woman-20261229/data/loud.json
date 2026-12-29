@@ -1,0 +1,23 @@
+{
+ "melody": {
+  "texts": 30,
+  "lufs": -23.76,
+  "spread": 1.22,
+  "peak": 1.075,
+  "clicks": 0
+ },
+ "today": {
+  "texts": 30,
+  "lufs": -23.67,
+  "spread": 1.27,
+  "peak": 1.105,
+  "clicks": 0
+ },
+ "vowels": {
+  "texts": 30,
+  "lufs": -23.7,
+  "spread": 0.99,
+  "peak": 1.001,
+  "clicks": 0
+ }
+}

@@ -95,3 +95,62 @@ I changed one number of the mouth at a time in the vowels AA AO AH OW UH UW ER:
 The rule is one number, `back` 0.3: in these seven vowels the body of the tongue comes only 0.3 as near. It starts and ends in 40 ms; beside K, G and NG only inside the vowel, because they need the tongue.
 More rules (lips, bends) gave 4.1 % in place of 7.1 %, but F1 became worse and ER lost its R (F3 2327 Hz in place of 1980). I did not take them.
 **Colour:** the rule moved F2, but the wrong colour stayed (2.7 to 6 dB too much at 0.7 to 0.9 kHz, 5 dB too little at 1.5 to 2.4 kHz against slt, clb and af_heart). So its cause is not F2; I do not know it. Fixed filter: -3 dB at 780 Hz, +3 dB at 1900 Hz (`colour`). It repairs about half.
+
+## 8. Results on the 30 texts (folds `soft`, as in the identity record), M
+
+| | `today` | `melody` | `vowels` | reference | limit of section 4 (for `melody` and `vowels`) |
+|---|---|---|---|---|---|
+| median pitch, Hz | 195.8 | 194.6 | 194.3 | af_heart 192.8; slt 174, clb 181 | kept |
+| spread of the melody, semitones | 3.02 | 3.06 | 3.09 | af_heart 3.29; slt 1.95, clb 1.91 | kept (0.2 from af_heart). **Not nearer to slt and clb** |
+| distance to the melody of af_heart, semitones | 2.31 | 1.82 | 1.82 | | |
+| last 0.2 s against the middle of the text, semitones | -4.42 | -3.14 | -3.25 | af_heart -2.62 | |
+| mean size of the error of this fall | 2.30 | 1.83 | 1.83 | | **missed (1.5)** |
+| texts that rise where af_heart falls | 0 | 0 | 0 | | kept |
+| times: error of ln length of a sound | 0.157 | 0.133 | 0.133 | | kept (smaller) |
+| length of all speech against af_heart | 1.099 | 0.998 | 0.998 | 1 | kept |
+| pauses in 30 texts | 42 | 46 | 46 | af_heart 41 | |
+| F1, F2, F3: error against the mean of slt and clb, % | 8.5 14.6 5.7 | 7.2 14.6 5.0 | **6.2 8.2 2.1** | af_heart 14.4 9.1 2.8; slt and clb each 8.8 4.0 2.0 | kept |
+| colour, 14 bands: mean difference from slt and clb, dB | 2.7 | 2.7 | 1.8 | af_heart 1.8 | |
+| wrong words of 430: Whisper small.en / Parakeet | 20 / 16 | 20 / 16 | 23 / 15 | | kept |
+| clicks; values not finite | 0; 0 | 0; 0 | 0; 0 | | kept |
+| loudness, LUFS (mean, spread) | -23.7, 1.3 | -23.8, 1.2 | -23.7, 1.0 | present voice -23.6 | |
+
+F2 of the back and central vowels, Hz:
+
+| | AA | AO | AH | OW | UH | UW | ER |
+|---|---|---|---|---|---|---|---|
+| slt / clb | 1497 / 1344 | 1303 / 1145 | 1841 / 1875 | 1491 / 1282 | 1524 / 1281 | 1839 / 1465 | 1621 / 1527 |
+| af_heart | 1340 | 1105 | 1994 | 1236 | 1714 | 1382 | 1685 |
+| `today` | 1275 | 960 | 1433 | 979 | 1233 | 1266 | 1341 |
+| `vowels` | 1332 | 1186 | 1575 | 1275 | 1510 | 1448 | 1470 |
+
+AH and ER are still 7 to 15 % low.
+
+**Likeness** (ResNet34 / TitaNet / ERes2Net):
+
+| | to am_michael | to af_heart | mean, 5 women | mean, 5 men | women less men | highest of the ten ARCTIC speakers |
+|---|---|---|---|---|---|---|
+| `today` | 0.12 0.29 0.13 | 0.03 0.16 -0.04 | 0.08 0.20 0.02 | 0.02 0.18 0.00 | 0.06 0.01 0.02 | 0.19 0.28 0.17 |
+| `melody` | 0.13 0.31 0.13 | 0.05 0.17 -0.01 | 0.08 0.20 0.03 | 0.02 0.18 -0.01 | 0.06 0.02 0.04 | 0.21 0.27 0.19 |
+| `vowels` | 0.11 0.32 0.12 | 0.03 0.17 -0.02 | 0.06 0.19 0.03 | 0.02 0.19 0.00 | 0.04 0.01 0.03 | 0.20 0.25 0.19 |
+| af_heart | -0.01 0.12 -0.01 | | 0.21 0.30 0.14 | 0.07 0.20 0.09 | 0.14 0.10 0.05 | 0.29 0.49 0.26 |
+
+- **The speaker models hear no difference:** the three forms have 0.97 to 0.99 to each other. Limit "nearer to women in all three models": kept by `melody` by almost nothing (0.003 to 0.014), **missed by `vowels`** (lower in two). Limit "not higher to am_michael": missed by 0.01 to 0.03 in some models; that is inside the noise (I).
+- She is not af_heart (0.03 / 0.17 / -0.02) and no ARCTIC speaker.
+
+**Forecast against result:** spread 3.1 (forecast 2.6: af_heart is livelier than I thought). F2: 14.6 and 8.2 (forecast 14 and 8). Likeness: forecast +0.02, result 0. Wrong words: forecast 2 more, result 0, and 3 more / 1 fewer.
+
+**The three known faults, honest state:**
+1. F2 of the back vowels: 10 to 29 % too low before, now 1 to 15 %. Repaired by a rule, not learned.
+2. The melody: now a (synthetic) woman's. But its spread did not become smaller. The 1.9 semitones of slt and clb come from people who read single sentences flatly for a database (I); af_heart has 3.3. A wide melody was not the fault.
+3. The colour: half repaired.
+
+What did not change: how the mouth moves and how loud each part is. This is his. The speaker models still find her almost as near to men as to women.
+
+## 9. The page (M)
+`snapshots/new-voice-people`, Person: Woman = the form `vowels` (`PEOPLE.woman`). In my order of the forms (I, from numbers, no ear): `vowels`, `melody`, `today`. If the owner prefers `melody`: take away `back` and `colour`, and set `gain` -6.9.
+- **More data:** `data/new-voice-woman.json` and `.bin`, 308 kB, 249 kB with gzip. The page loads them only when the woman is chosen, one time. A slow network shows "Loading."; a fault shows a message, and the next press tries again.
+- Program: `NewVoice.learn(person)`; `create()` and `prepare()` do it themselves, before `score()` with another person it must be awaited.
+- **First sound of the woman:** 60 to 74 ms with the text there for 1.5 s, 173 to 274 ms at once after a new text. The present voice: 62 to 78 and 228 to 275 ms. Other programs used the machine; in one of two runs one press of the present voice took 313 ms (limit 300).
+- The other persons: 180 sha256 sums equal against bfc053aa0 (present, lower, higher, and the woman of the identity record as an object; `scripts/same.mjs`).
+- Work for 1 s of sound: audio thread 223 ms (present 243, before this work 252; the differences are noise of the machine), networks 142 ms.
