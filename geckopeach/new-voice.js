@@ -15,10 +15,10 @@
 import {
   Geckospeach, Speaker, Tracks, Timer, Sentence, MouthNetwork, VOWELS, VOICED,
   answer, clip, inFours, layer, pauseInputsOf, planned, readText, sum,
-} from './geckospeach.js?v=20261229p'
+} from './geckospeach.js?v=20261229q'
 
 const STEP = 0.01 // s
-const version = '?v=20261229p' // a new one after each change of this file, of its data or of geckospeach.js
+const version = '?v=20261229q' // a new one after each change of this file, of its data or of geckospeach.js
 const CORE = new URL('new-voice-core.js' + version, import.meta.url)
 const files = {}
 
@@ -42,6 +42,10 @@ export class NewVoice extends Geckospeach {
     }
     return files[key]
   }
+  // Makes the start of this text before the press, if there is time: then the sound comes 0.1 s sooner, on a slow page more.
+  static async prepare(text, { rate = 1, pitch = 1, repair = 0, base } = {}) {
+    (await NewVoice.preload(base)).prepare(text, rate, pitch, repair)
+  }
   // Rate 1 and pitch 1 are those of the speech that the networks learned.
   static async create({ context, rate = 1, pitch = 1, repair = 0, base, destination = context.destination }) {
     const [speaker] = await Promise.all([NewVoice.preload(base), context.audioWorklet.addModule(CORE)])
@@ -49,12 +53,10 @@ export class NewVoice extends Geckospeach {
   }
   constructor(...all) {
     super(...all)
-    this.first = 10 // steps: so the first sound comes soon
+    this.first = START
   }
-  // The first piece is four times the work of another one, because the picture looks 0.6 s ahead. A fast page starts
-  // at once. A page that needs a third of the time of the sound or more makes a reserve first.
   reserve(work) {
-    return clip(Math.ceil(10 * (work / 40 - 3)), 20, 200)
+    return reserveOf(work)
   }
   play(score) {
     this.heardLast = null
@@ -67,7 +69,10 @@ export class NewVoice extends Geckospeach {
     this.heardLast = null
   }
   tracksOf(score) {
-    return (this.tracks = new LongTracks(this.speaker, score, this.ctx.sampleRate))
+    const { made } = score
+    score.made = null // it can be used only one time
+    const fs = this.ctx.sampleRate
+    return (this.tracks = made?.fs === fs ? made : new LongTracks(this.speaker, score, fs))
   }
   message(m) {
     if (m.type === 'start' && m.id === this.playing?.id) this.playing.start = m.start
@@ -97,6 +102,11 @@ export class NewVoice extends Geckospeach {
     return { t, lips, lipLength, tip, body, velum: Math.sqrt(velum / 1.2), shut, label, strong }
   }
 }
+const START = 10 // steps in the first piece: so the first sound comes soon
+// Steps in the second piece, from the time for the first one, ms. The first piece is the work of 40 later steps, because the
+// picture looks 0.6 s ahead. A fast page starts at once. A page that needs a third of the time of the sound or more makes a
+// reserve first.
+const reserveOf = (work) => clip(Math.ceil(10 * (work / 40 - 3)), 20, 200)
 const LOUDNESS = 0.62 // as loud as today's voice
 const LATE = 0.011 // s: the filter of the microphone and the limiter
 const SEEN = ['lipAp', 'lipLen', 'tipDeg', 'bodyDeg', 'velum']
@@ -110,7 +120,20 @@ export class NewSpeaker extends Speaker {
     this.timer = new SentenceTimer(this.timing)
   }
   score(text, rate = 1, pitch = 1, repair = 0) {
+    const ready = this.ready
+    this.ready = null
+    if (ready?.name === [text, rate, pitch, repair].join()) return ready.score
     return new Score(this, readText(text, this.dictionary), rate, pitch, repair)
+  }
+  prepare(text, rate, pitch, repair, fs = 48000) {
+    const name = [text, rate, pitch, repair].join()
+    if (this.ready?.name === name) return
+    const score = this.score(text, rate, pitch, repair)
+    if (score.sentences.length) {
+      score.made = new LongTracks(this, score, fs)
+      score.made.prepare()
+    }
+    this.ready = { name, score }
   }
 }
 
@@ -160,11 +183,21 @@ class LongTracks extends Tracks {
   mouthOf(sentence) {
     return new HearingMouth(this.speaker, sentence)
   }
+  // The first message and the first two pieces, for later.
+  prepare() {
+    const first = this.empty()
+    const began = performance.now()
+    const pieces = [this.next(START)]
+    pieces.push(this.next(reserveOf(performance.now() - began)))
+    Object.assign(this, { made: first, pieces })
+  }
   empty() {
+    if (this.made) return this.made
     this.sent = { times: this.score.closings.length, stops: this.stops.length }
     return { ...super.empty(2), stops: this.stops.slice() }
   }
   next(count) {
+    if (this.pieces?.length) return this.pieces.shift()
     const { score, sent, names, stops } = this
     // The next sentence must be there a little before the present one ends.
     while (this.done + count + 20 > score.end / STEP && score.more()) this.add(score.sentences.at(-1))

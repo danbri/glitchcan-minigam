@@ -43,7 +43,7 @@ const first = async () => {
   return p.evaluate(() => window.__first)
 }
 
-await p.waitForTimeout(2500)
+await p.waitForTimeout(3000)
 if (slow > 1) await (await p.context().newCDPSession(p)).send('Emulation.setCPUThrottlingRate', { rate: slow })
 await p.tap('#say')
 const cold = await first()
@@ -52,22 +52,25 @@ ok((await p.state()) === 'The voice speaks.', 'state: The voice speaks.')
 await p.finished()
 ok(true, 'finished')
 const LONG = 'My neighbour has a small garden behind the house. Every morning she waters the beans, talks to the cat, and sits down with a cup of tea. Last week she gave me a bag of green apples. They were a bit sour, but they made a very good cake.'
-const times = []
-for (const text of ['I left my keys on the kitchen table again.', 'Yes.', 'Why is it always so cold in your kitchen, even in July?', LONG, 'When the film ended, nobody in our row wanted to go home.']) {
-  await p.fill('#text', text)
+for (const early of [true, false]) {
+  const times = []
+  for (const text of ['I left my keys on the kitchen table again.', 'Yes.', 'Why is it always so cold in your kitchen, even in July?', LONG, 'When the film ended, nobody in our row wanted to go home.']) {
+    await p.fill('#text', text)
+    if (early) await p.waitForTimeout(slow > 1 ? 2500 : 1000)
     await p.tap('#say')
-  times.push(await first())
-  await p.tap('#stop')
-  await p.waitForTimeout(700)
+    times.push(await first())
+    await p.tap('#stop')
+    await p.waitForTimeout(700)
+  }
+  ok(Math.max(...times) < (slow > 1 ? 1000 : 300), `next presses, ${early ? 'text there for a second before' : 'press at once after a new text'}: first sound after ${times.map((t) => t.toFixed(0)).join(', ')} ms (goal without a slower processor: under 300)`)
 }
-ok(Math.max(...times) < (slow > 1 ? 1000 : 300), `next presses: first sound after ${times.map((t) => t.toFixed(0)).join(', ')} ms (goal without a slower processor: under 300)`)
 ok((await p.state()) === 'Stopped.', 'Stop')
 ok((await p.peak(500)) < 0.001, 'silent after Stop')
 
 // Does a piece come late? The thread waits then, so the text takes longer than its score.
 await p.fill('#text', LONG)
 const late = await p.evaluate(async () => {
-  const { NewVoice } = await import('../../new-voice.js?v=20261229p')
+  const { NewVoice } = await import('../../new-voice.js?v=20261229q')
   const context = new AudioContext({ sampleRate: 48000 })
   const v = await NewVoice.create({ context })
   const texts = ['Hello there.', document.querySelector('#text').value]

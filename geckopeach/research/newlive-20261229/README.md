@@ -47,24 +47,23 @@ the folds, equal; `tools/compact-check.mjs`: 128 cases, 0 faults; words of 49,49
 
 ## Speed
 
-Chromium headless on this machine, which other programs used at the same time (load 1 to 4). From the press of Say to the first sample over 0.003 at the
-loudspeaker node, without the delay of the sound card. `tools/new-voice-page-check.mjs [folder] [slow]`.
+Chromium headless on this machine, which other programs used at the same time (load 4 to 8 on 4 cores). From the press of Say to the first sample over 0.003 at the loudspeaker node, without the
+delay of the sound card. `tools/new-voice-page-check.mjs [folder] [slow]`. All M.
 
-| | new voice | voice of today |
-|---|---|---|
-| next presses | 158 to 215 ms (M) | 98 to 172 ms (M) |
-| first press, files here (makes the audio context) | 290 ms (M) | 217 ms (M) |
-| next presses, page thread 4 times slower | 720 to 980 ms (M) | 173 to 440 ms (M) |
-| first press, page thread 4 times slower | 1.3 s (M) | 0.8 s (M) |
-| networks, page thread, for 1 s of sound | 115 ms (M) | 42 ms (M) |
-| audio thread, for 1 s of sound | 170 ms (M) | 173 ms (M) |
+SPEEDTABLE
 
-- The goal "under 0.3 s" is met at the normal speed of this machine. **It is not met with a page thread 4 times slower.** The voice does not stop there: the
-  networks need about one half of the time of the sound, and the reserve grows to 4 s.
+- **The page makes the first 0.3 s of the text while nothing sounds** (`NewVoice.prepare`, 0.4 s after the last change of the text or of a slider). So a normal press only plays it. It is about 70 ms of
+  work of the page thread; the voice of today does not do that.
+- Under 0.3 s: yes in each case at the normal speed, and also on a page 4 times slower if the text stood there for a second. **Not on a page 4 times slower with a press at once after a new text, and not for
+  the first press there.**
+- The networks need about one eighth of the time of the sound, on a page 4 times slower about one half. The reserve grows, up to 4 s.
 - Chromium slows only the page thread, not the audio thread. A device that is really 4 times slower needs 0.7 s of its audio thread for 1 s of sound, as today (I).
-- With 10 to 14 programs on the 4 cores: once a short stop at the start of "Hello there." (M). The start reserve is 0.22 s now, before 0.14 s.
-- When a page is too slow, the voice fades out in 10 ms, waits for 0.5 s of new steps and goes on. Today's voice stops with a hard edge.
-- Not done, possible: the page can make the first piece before the press; a second thread for the networks; WebAssembly with SIMD (the rule is JavaScript and shaders).
+- **The live samples are those of Node:** 15 s of text recorded from the page: difference 221 dB under the sound, no stop (M, `scripts/live.mjs`).
+- With other heavy programs (load 9 to 14 on 4 cores) the start had a short stop in some runs. So the reserve at the start is 0.3 s now, before 0.14 s, and more on a slow page. After that, at the same load:
+  0 stops at the normal speed, 1 stop in one of two runs with the page 4 times slower (M).
+- When a page is too slow, the voice fades out in 10 ms, waits for 0.5 s of new steps, and each time two times longer. 8 times slower: 4 stops in 15 s (M): that is too slow for this voice. Today's voice stops
+  with a hard edge.
+- Not done, possible: a second thread for the networks; WebAssembly with SIMD (the rule is JavaScript and shaders).
 
 ## 30 texts (`texts.json`: numbers, prices, names, questions, one word, 57 words)
 
@@ -75,8 +74,8 @@ loudspeaker node, without the delay of the sound card. `tools/new-voice-page-che
 | clicks (rule of `../glassvoice-20261229/scripts/clicks.py`) | 0 (M) | 0 (M) |
 | values that are not finite | 0 (M) | 0 (M) |
 
-15 of the 17 wrong words of the new voice are in the five texts with figures, and man 3 has nearly the same: the reference has words, the recogniser writes figures (I). The other two: one in
-the text of the thistles, one in the text of the river. Machines find the words; they do not say if the voice is good.
+16 of the 17 wrong words of the new voice are only another way to write: "1987" for "nineteen eighty seven", "neighbor" for "neighbour" (M, from the text that Whisper wrote). One is
+a real fault: "sheep's wall" for "sheep's wool"; man 3 says it right. Machines find the words; they do not say if the voice is good.
 
 Also finite, without a fault (M): "Shh.", "Hmm.", "A.", "...", "Pst!", a number of 9 figures, a small picture sign, 32 words without a stop, 4,200 words (first piece after 63 ms);
 pieces of 1, 7, 10 and 50 steps give the same samples; 16, 24, 44.1, 48 and 96 kHz.
@@ -102,7 +101,8 @@ they learned, and only the folds go faster or slower. The change of the colour (
 | change of the colour of each sound, dB (M) | 3.8 | 2.8 | 2.0 | 1.3 | 1.6 | 2.4 | 3.0 | 3.5 |
 | the same, man 3 | | 2.6 | | | | 2.2 | | 3.3 |
 
-WORDS_RANGE
+Words wrong at the ends, 113 words, Whisper / Parakeet (M): speed 0.6: 0 / 1; 0.7, 1.3 and 1.45: 0 / 0; 1.6: 0 / 1; pitch 0.6, 0.8, 1.3, 1.6: 0 / 0. Man 3: speed 0.7: 0 / 2; 1.6: 1 / 4;
+pitch 0.7 and 1.3: 0 / 0. So the words stay clear far outside the range of the page; it is the colour that moves away.
 
 There is no sudden edge. The page has **speed 0.7 to 1.3 and pitch 0.8 to 1.3**: there the change is about that of man 3 at the same settings. This is a choice by numbers; nobody has listened.
 

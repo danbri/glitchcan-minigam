@@ -1,5 +1,5 @@
 // The samples that the live page really makes (with pieces, messages and the real audio clock) against those of Node.
-//   node live.mjs [slow] : page thread this many times slower
+//   node live.mjs [slow] [early] : page thread this many times slower; early: the first pieces are made before the press
 import { serve, launch, phone } from '../../../tools/lib-page.mjs'
 import { renderer } from '../../../tools/new-voice-render.mjs'
 const slow = +(process.argv[2] || 1)
@@ -9,7 +9,7 @@ const browser = await launch()
 const p = await phone(browser, site.url + 'snapshots/new-voice-live/index.html')
 await p.waitForTimeout(1500)
 if (slow > 1) await (await p.context().newCDPSession(p)).send('Emulation.setCPUThrottlingRate', { rate: slow })
-const { got, starts } = await p.evaluate(async (text) => {
+const { got, starts } = await p.evaluate(async ([text, early]) => {
   const { NewVoice } = await import('../../new-voice.js' + performance.getEntriesByType('resource').find((r) => /new-voice\.js/.test(r.name)).name.replace(/.*js/, ''))
   const context = new AudioContext({ sampleRate: 48000 })
   await context.resume()
@@ -26,6 +26,7 @@ const { got, starts } = await p.evaluate(async (text) => {
     if (data.type === 'start') starts.push(+data.start.toFixed(3))
     message(data)
   }
+  if (early) await NewVoice.prepare(text)
   await v.play(v.score(text))
   await new Promise((r) => setTimeout(r, 500))
   const blocks = await new Promise((done) => {
@@ -33,7 +34,7 @@ const { got, starts } = await p.evaluate(async (text) => {
     tape.port.postMessage(0)
   })
   return { starts, got: blocks.flatMap((b) => Array.from(b)) }
-}, TEXT)
+}, [TEXT, process.argv[3] === 'early'])
 await browser.close()
 site.close()
 const { sound } = (await renderer('new')).say(TEXT)

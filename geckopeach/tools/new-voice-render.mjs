@@ -11,7 +11,7 @@ const processors = {}
 let port = null
 globalThis.AudioWorkletProcessor = class { constructor() { this.port = port } }
 globalThis.registerProcessor = (name, Class) => (processors[name] = Class)
-const tag = '?v=20261229p'
+const tag = '?v=20261229q'
 export const VOICES = {
   new: { data: 'new-voice', thread: 'geckospeach-long', rate: 1, pitch: 1 },
   today: { data: 'man3', thread: 'geckospeach', rate: 1.3, pitch: 0.8 },

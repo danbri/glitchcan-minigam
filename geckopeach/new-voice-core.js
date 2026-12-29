@@ -4,7 +4,7 @@
 // When the page is too slow, the voice fades out, waits for 0.5 s of new steps, and fades in again.
 // Each time it waits two times longer, so there are few stops.
 // One more message out: { type: 'start', id, start: when the text began on the clock of the context, s }.
-import { Voice, VoiceThread, nextSample } from './geckospeach-core.js?v=20261229p'
+import { Voice, VoiceThread, nextSample } from './geckospeach-core.js?v=20261229q'
 
 const longer = (old, size, rest = 0) => {
   const more = new old.constructor(size)
@@ -14,6 +14,10 @@ const longer = (old, size, rest = 0) => {
 }
 
 class LongThread extends VoiceThread {
+  play(message) {
+    super.play(message)
+    this.next.wait = 12 // steps: the voice starts when the second piece is here too
+  }
   piece(message) {
     const { id, from, count, times, stops, steps } = message
     const p = [this.next, this.now].find((q) => q && q.id === id)
