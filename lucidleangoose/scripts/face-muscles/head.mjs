@@ -13,6 +13,8 @@ export const face = newFace(), a = face.common.a, n = face.n
 export const id = (i) => (i < n ? i : a.dup[i - n])
 /** Triangles of the outside of the skin (not mouth, not lashes). */
 export const outer = []; for (let t = 0; t < a.tri.length; t += 3) { const q = [0, 1, 2].map((k) => id(a.tri[t + k])); if (!q.some((i) => a.part[i])) outer.push(...q) }
+/** The same with the lining of lips and cheeks, for the check: at the line between the lips the outside alone has an edge, and no side there. */
+export const lined = []; for (let t = 0; t < a.tri.length; t += 3) { const q = [0, 1, 2].map((k) => id(a.tri[t + k])); if (!q.some((i) => a.part[i] > 1)) lined.push(...q) }
 const file = await readHeadSdf(get('public/characters/ana-head-bones.bin')), body = (k) => file.bodies.find((b) => b.name === k)
 export const bodies = { cranium: body('cranium'), mandible: body('mandible'), neck: file.bodies.filter((b) => b.name.startsWith('neck')) }
 /** Distance to a stored bone; farther than its band the band itself. */

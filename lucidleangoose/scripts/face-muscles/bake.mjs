@@ -23,7 +23,7 @@ const at = (p, s) => { const x = s ? -p[0] : p[0]; return place([x, p[1], p[2] ?
 // ---------- lines between the control points (Catmull-Rom)
 const curve = (c, t) => { const n = c.length - 1; if (n < 1) return c[0]; const i = min(n - 1, floor(t * n)), f = t * n - i, p = (k) => (k < 0 ? c[0].map((v, q) => 2 * v - c[1][q]) : k > n ? c[n].map((v, q) => 2 * v - c[n - 1][q]) : c[k]), [A, B, C, D] = [p(i - 1), p(i), p(i + 1), p(i + 2)]; return B.map((v, q) => 0.5 * (2 * v + (C[q] - A[q]) * f + (2 * A[q] - 5 * v + 4 * C[q] - D[q]) * f * f + (3 * v - A[q] - 3 * C[q] + D[q]) * f * f * f)) }
 // ---------- how much soft tissue lies under a place of the skin
-function room(s, n, most = 0.016) { let z = 0.0004; while (z < most) { const p = s.map((v, k) => v - n[k] * z), d = min(hard(p).d, eye(p) - 0.0003); if (d < 0.0001) return z; z += max(0.00025, d * 0.8) } return most }
+function room(s, n, most = 0.016) { let z = 0.0004; while (z < most) { const p = s.map((v, k) => v - n[k] * z), d = min(hard(p).d, eye(p) - 0.0003); if (d < 0.0001) return z; if (z > 0.001 && z < 0.012 && skin.nearest(p, 0.004)?.d > 0) return z - 0.0004; z += max(0.00025, d * 0.8) } return most }
 /** One grid of points: { nu, nv, C, N, h, ... } from a form. */
 function sheet(id, form, s) {
   let point, nu, nv, closed = false, keep = (t) => !ofEar(t)
@@ -62,11 +62,13 @@ function sheet(id, form, s) {
   // depth of the middle under the skin
   if (form.ray) {
     let D = G.map((g) => { g.C = g.bone.map((v, k) => v + g.n[k] * (form.off * MM + g.h)); return g.C })
-    const blur = (v) => { for (let r = 0; r < 6; r++) v = v.map((c, at) => { const i = at % nu, j = floor(at / nu), l = [[i - 1, j], [i + 1, j], [i, j - 1], [i, j + 1]].filter(([x, y]) => x >= 0 && x < nu && y >= 0 && y < nv).map(([x, y]) => v[id2(x, y)]); return mix(c, XYZ.map((k) => l.reduce((q, p) => q + p[k], 0) / l.length), i === 0 || i === nu - 1 ? 0.15 : 0.55) }); return v }
+    const blur = (v, n = 6) => { for (let r = 0; r < n; r++) v = v.map((c, at) => { const i = at % nu, j = floor(at / nu), l = [[i - 1, j], [i + 1, j], [i, j - 1], [i, j + 1]].filter(([x, y]) => x >= 0 && x < nu && y >= 0 && y < nv).map(([x, y]) => v[id2(x, y)]); return mix(c, XYZ.map((k) => l.reduce((q, p) => q + p[k], 0) / l.length), i === 0 || i === nu - 1 ? 0.15 : 0.55) }); return v }
     D = blur(D); G.forEach((g, i) => (g.C = D[i]))
     for (const g of G) { g.S = skin.nearest(g.C, 0.045, (t) => !ofEar(t)); g.n = unit(mix(g.n, g.S.n, 0.5)) }
+    for (let r = 0; r < 4; r++) { for (const g of G) for (let k = 0; k < 6; k++) { const d = hard(g.C.map((v, q) => v - g.n[q] * g.h)).d; if (d < 0.0002) g.C = g.C.map((v, q) => v + g.n[q] * (0.0003 - d)) } if (r < 3) blur(G.map((g) => g.C), 1).forEach((c, i) => (G[i].C = c)) }
   } else if (form.free) {
     for (const g of G) g.C = g.q
+    if (id === 'openers') for (let r = 0; r < 6; r++) for (const g of G) { const S = skin.nearest(g.C, 0.045), d = -S.d - g.h - 0.0015; if (d < 0) g.C = g.C.map((v, k) => v + S.n[k] * d) }
     for (let r = 0; r < 12; r++) for (const g of G) for (const [f, least] of [[(p) => hard(p).d, g.h * 0.75], [(p) => eye(p), g.h + 0.0004]]) { const d = f(g.C); if (d < least) { const e = 0.0008, w = unit(XYZ.map((k) => f(g.C.map((v, q) => v + (q === k ? e : 0))) - f(g.C.map((v, q) => v - (q === k ? e : 0))))); g.C = g.C.map((v, k) => v + w[k] * (least - d) * 0.6) } }
   } else {
     for (const g of G) { g.T = room(g.S.p, g.n); g.stand = g.T }
@@ -86,11 +88,12 @@ function sheet(id, form, s) {
     const b = hard(g.C), m = min(b.m, 0.004), c = min(b.c, 0.004), wa = XYZ.reduce((q, k) => q + g.S.w[k] * W[outer[g.S.t + k]], 0), D = abs(g.S.d ?? hypot(...XYZ.map((k) => g.C[k] - g.S.p[k])))
     let w = soft(-0.003, 0.003, c - m); const loose = soft(0.001, 0.004, min(c, m, b.t)); if (b.t < min(c, m)) w = b.jaw
     const under = g.T ?? D + 0.004, f = form.ray || form.free ? 0 : clamp(1 - soft(0.12, 0.92, g.D / under) * (1 - loose))
-    g.f = f; g.w = form.jaw ? (form.jaw === 'end' ? soft(0.02, 0.98, g.u) : 1 - soft(0, 1, g.u)) : w * (1 - f) + wa * f
+    g.f = f; g.w = form.jaw ? (form.jaw === 'end' ? soft(id === 'temporalis' ? 0.6 : 0.02, 0.98, g.u) : 1 - soft(0, 1, g.u)) : w * (1 - f) + wa * f
     if (id === 'levatorPalpebrae') { g.f = soft(0.62, 1, g.u) * 0.9; g.w = 0 }
-    g.grow = form.grow * g.h
+    const depth = form.free ? 0.02 : form.ray ? -skin.nearest(g.C, 0.045, (t) => !ofEar(t)).d : g.D
+    g.grow = max(0, min(form.grow * g.h, depth - g.h - (id === 'oculiLid' ? 0.3 : 0.6) * MM)) // no more than there is room under the skin
   }
-  return { id, side: s, nu, nv, closed, G, ends: form.ends ?? [0, 0], jaw: !!form.jaw }
+  return { id, side: s, nu, nv, closed, G, ends: form.ends ?? [0, 0], jaw: !!form.jaw, ragged: form.ragged ?? [0, 0], tone: form.tone ?? 1 }
 }
 const wanted = process.env.ONLY?.split(','), sheets = []
 for (const s of [0, 1]) for (const [id, form] of [...Object.entries(FORMS), ['cartilage', CARTILAGE]]) if (!wanted || wanted.includes(id)) sheets.push(sheet(id, form, s))
@@ -108,11 +111,11 @@ export function triangles(sh, from = 0) {
   return T
 }
 if (process.argv[1]?.endsWith('bake.mjs')) {
-  const { MUSCLE_BAND } = await import(new URL('src/engine/ana/face-muscles-data.js', root)), list = [], P16 = [], F = [], I = [], S = [], R = []; let count = 0, tri = 0
-  for (const sh of sheets) { const p = points(sh); list.push({ id: sh.id, side: sh.side, nu: sh.nu, nv: sh.nv, closed: +sh.closed, first: count, ends: sh.ends, jaw: +sh.jaw }); count += p.length; tri += triangles(sh).length / 3
+  const list = [], P16 = [], F = [], I = [], S = [], R = []; let count = 0, tri = 0
+  for (const sh of sheets) { const p = points(sh); list.push({ id: sh.id, side: sh.side, nu: sh.nu, nv: sh.nv, closed: +sh.closed, first: count, ends: sh.ends, jaw: +sh.jaw, ragged: sh.ragged, tone: sh.tone }); count += p.length; tri += triangles(sh).length / 3
     for (const q of p) { for (const k of XYZ) P16.push(round((q.p[k] - (k === 1 ? 1.6 : 0)) / 1e-5)); F.push(round(255 * q.f), round(255 * clamp(q.w))); I.push(...q.ids); S.push(round(65535 * clamp(q.s[0])), round(65535 * clamp(q.s[1]))); for (const k of XYZ) R.push(round(q.grow[k] / 1e-5)) } }
   const arrays = { p: Int16Array.from(P16), i: Uint16Array.from(I), s: Uint16Array.from(S), g: Int16Array.from(R), f: Uint8Array.from(F) }, head = { note: 'Muscles of the face and jaw of Ana. Our own forms (scripts/face-muscles/forms.mjs), fitted between her skin and her skull. unit m: 0.00001; y from 1.6.', points: count, muscles: list, arrays: {} }; let size = 0; const blobs = []
   for (const [k, v] of Object.entries(arrays)) { const b = Buffer.from(v.buffer, v.byteOffset, v.byteLength); head.arrays[k] = [size, v.length, v.constructor.name]; const pad = (8 - (b.length % 8)) % 8; blobs.push(b, Buffer.alloc(pad)); size += b.length + pad }
   let text = JSON.stringify(head); while ((8 + text.length) % 8) text += ' '; const top = Buffer.alloc(8); top.write('LGFM', 0); top.writeUInt32LE(text.length, 4); const packed = gzipSync(Buffer.concat([top, Buffer.from(text), ...blobs]), { level: 9 })
-  writeFileSync(new URL('public/characters/ana-face-muscles.bin', root), packed); console.log(list.length, 'bodies,', count, 'points,', tri, 'triangles,', packed.length, 'bytes', MUSCLE_BAND ?? '')
+  writeFileSync(new URL('public/characters/ana-face-muscles.bin', root), packed); console.log(list.length, 'bodies,', count, 'points,', tri, 'triangles,', packed.length, 'bytes')
 }
