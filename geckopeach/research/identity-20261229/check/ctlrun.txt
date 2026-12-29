@@ -1,0 +1,17 @@
+models ['resnet', 'titanet', 'eres2net', 'campp', 'speakernet']
+men highest   0.42  0.49  0.38  0.47  0.56
+men median    0.24  0.31  0.25  0.25  0.34
+women highest  0.53  0.52  0.45  0.58  0.69
+women median  0.26  0.33  0.24  0.27  0.41
+halves lowest  0.96  0.97  0.95  0.97  0.95
+clip threshold {'resnet': [0.505, 0.001, 0.001], 'titanet': [0.565, 0.0, 0.0], 'eres2net': [0.472, 0.001, 0.001], 'campp': [0.575, 0.003, 0.003], 'speakernet': [0.535, 0.017, 0.017]}
+copy        michael  0.93  0.95  0.94  0.96  0.99 | 5 men: mean  0.94  0.95  0.94  0.95  0.98 | lowest  0.93  0.94  0.93  0.95  0.98 | over highest-two-men:  1.00  1.00  1.00  1.00  1.00
+pitch-      michael  0.85  0.89  0.87  0.90  0.96 | 5 men: mean  0.88  0.89  0.89  0.89  0.96 | lowest  0.85  0.88  0.87  0.86  0.95 | over highest-two-men:  1.00  1.00  1.00  1.00  1.00
+pitch+      michael  0.91  0.91  0.91  0.94  0.98 | 5 men: mean  0.89  0.91  0.90  0.92  0.97 | lowest  0.86  0.88  0.88  0.90  0.96 | over highest-two-men:  1.00  1.00  1.00  1.00  1.00
+speed-      michael  0.90  0.92  0.90  0.93  0.97 | 5 men: mean  0.91  0.93  0.91  0.92  0.97 | lowest  0.89  0.91  0.89  0.90  0.96 | over highest-two-men:  1.00  1.00  1.00  1.00  1.00
+speed+      michael  0.94  0.96  0.94  0.96  0.98 | 5 men: mean  0.94  0.96  0.95  0.96  0.98 | lowest  0.93  0.94  0.93  0.94  0.97 | over highest-two-men:  1.00  1.00  1.00  1.00  1.00
+colour-     michael  0.99  0.96  0.99  0.99  0.99 | 5 men: mean  0.99  0.96  0.99  0.99  0.98 | lowest  0.99  0.95  0.99  0.98  0.96 | over highest-two-men:  1.00  1.00  1.00  1.00  1.00
+colour+     michael  1.00  0.97  1.00  1.00  1.00 | 5 men: mean  1.00  0.97  1.00  1.00  1.00 | lowest  1.00  0.95  1.00  0.99  0.99 | over highest-two-men:  1.00  1.00  1.00  1.00  1.00
+quiet       michael  1.00  1.00  1.00  1.00  1.00 | 5 men: mean  1.00  1.00  1.00  1.00  1.00 | lowest  1.00  1.00  1.00  1.00  1.00 | over highest-two-men:  1.00  1.00  1.00  1.00  1.00
+tube-long   michael  0.35  0.51  0.36  0.30  0.25 | 5 men: mean  0.36  0.63  0.37  0.40  0.45 | lowest  0.29  0.54  0.27  0.26  0.45 | over highest-two-men:  0.17  1.00  0.50  0.17  0.00
+tube-short  michael  0.31  0.47  0.26  0.42  0.19 | 5 men: mean  0.36  0.53  0.29  0.45  0.41 | lowest  0.26  0.49  0.24  0.32  0.30 | over highest-two-men:  0.17  0.67  0.00  0.50  0.00
