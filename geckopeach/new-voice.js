@@ -137,7 +137,7 @@ const SEEN = ['lipAp', 'lipLen', 'tipDeg', 'bodyDeg', 'velum']
 //   research/woman-picture-20261229/README.md
 //   back: how near the body of the tongue comes to the soft palate and the throat in the vowels BACK, against that man.
 //   hiss: { S: [3, -4], 'T-': [5, 5] }: the noise of single sounds, dB more or less: beside the tube, and through it. A third and a fourth
-//   number are for the pulses: voiceMore(). 'T-': a T
+//   number are for the pulses: voiceMore(). The fifth: dB; what the hiss beside the tube has over this level gets 0.3 times as large. 'T-': a T
 //   with no vowel, L, R, W or Y after it, but with one before it ("hat", not "lift"). The networks make S
 //   beside the tube, but SH, CH, ZH and JH mostly as breath through it. So another tube changes SH and not S:
 //   research/woman-repair-20261229/README.md
@@ -457,12 +457,14 @@ class LongTracks extends Tracks {
     for (const [k, { p, t0, t1 }] of segments.entries()) {
       const own = (closesWord(segments, k) && hiss[p + '-']) || hiss[p] || (VOWELS.has(p) ? hiss.vowel : OPEN.has(p) ? hiss.open : null)
       if (!own || t1 + 0.01 < from || t0 - 0.01 > from + count * STEP) continue
-      const [beside, through] = own
+      const [beside, through, , , most] = own
       const changes = [[row('fout'), beside], ...[...BREATH, 'fr'].map((name) => [row(name), through])]
       for (let i = 0; i < count; i++) {
         const t = from + i * STEP
         const part = clip(Math.min(t - t0, t1 - t) / 0.02 + 0.5, 0, 1)
         for (const [at, dB] of changes) rows[at + i] += (part * dB) / 8.686
+        const over = rows[changes[0][0] + i] - most / 8.686
+        if (over > 0) rows[changes[0][0] + i] -= part * 0.7 * over
       }
     }
   }
