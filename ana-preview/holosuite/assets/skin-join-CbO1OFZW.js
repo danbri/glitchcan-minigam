@@ -1,0 +1,31 @@
+import{Z as P,$ as m,a0 as M,a1 as W,a2 as J,a3 as N,a4 as U}from"./holosuite-CSPUkAWz.js";const s=Object.freeze({slack:2.5,soft:1,near:20,far:70,inside:2,most:30}),n=7,R=(r,l)=>J+N+U+`
+@group(0) @binding(0) var<storage,read_write> places:array<vec4f>; // m, both sides
+@group(0) @binding(1) var<storage,read_write> rest:array<vec4f>;   // m, and the depth under the form at rest, mm
+@group(0) @binding(2) var<storage,read_write> middle:array<f32>;   // depth of the middles at rest, mm
+@group(0) @binding(3) var<storage,read> cells:array<u32>;
+@group(0) @binding(4) var<storage,read_write> shift:array<vec4f>;  // the move of each corner, mm; then the push of each cell and its size
+@group(0) @binding(5) var<storage,read_write> strongest:array<atomic<u32>>;
+const CORNERS=${r}u; const CELLS=${l}u; const ALL=${2*r}u; const BOTH=${2*l}u;
+/** Way out and distance, from four values round the place. One call of body() in the code: more of them take long to compile. */
+fn slope(q:vec3f)->vec4f{ var g=vec4f(1e-9,0.,0.,0.); for(var i=0u;i<4u;i++){ let k=vec3f(select(-1.,1.,i==0u||i==3u),select(-1.,1.,i>=2u),select(-1.,1.,i==1u||i==3u)); let v=body(q+k*1.5); g+=vec4f(k*v,v*.25); } return vec4f(normalize(g.xyz),g.w); }
+fn fade(deep:f32)->f32{ return 1.-smoothstep(${s.near.toFixed(1)},${s.far.toFixed(1)},deep); }
+/** Where the form has a surface: not the head, the hands and the toes. There the depth gets a large number, which switches the pull off. */
+fn held(r:vec3f)->f32{ return smoothstep(.09,.12,r.y)*(1.-smoothstep(1.41,1.44,r.y))*select(smoothstep(.86,.89,r.y),1.,abs(r.z)<.17); }
+fn cornerOf(c:u32,k:u32)->u32{ return cells[8u*(c%CELLS)+k]+select(0u,CORNERS,c>=CELLS); }
+fn share(j:u32,k:u32)->f32{ var u=vec3f(.5); if(j>0u){ u[(j-1u)/2u]=f32((j-1u)&1u); } let w=select(1.-u,u,vec3<bool>((k&1u)!=0u,(k&2u)!=0u,(k&4u)!=0u)); return w.x*w.y*w.z; }
+/** The breath goes on after the join, and the form of the pose is without it: so it is taken off first and comes back at the end. Its share as in wallWays() of breathing.js. */
+fn aired(i:u32)->vec3f{ let r=rest[i].xyz; return airWay(r*1000.,1.-smoothstep(.125,.165,abs(r.z)))*S[0].w*.001; }
+fn now(i:u32)->vec3f{ return places[i].xyz*1000./S[0].w+shift[i].xyz; }
+@compute @workgroup_size(64) fn restCorners(@builtin(global_invocation_id) g:vec3u){ if(g.x>=ALL){return;} let r=rest[g.x].xyz; rest[g.x].w=-body(r*1000.)+500.*(1.-held(r)); }
+@compute @workgroup_size(32) fn restMiddles(@builtin(global_invocation_id) g:vec3u){ if(g.x>=BOTH){return;} for(var j=0u;j<${n}u;j++){ var p=vec3f(0.); for(var k=0u;k<8u;k++){ p+=share(j,k)*rest[cornerOf(g.x,k)].xyz; } middle[${n}u*g.x+j]=-body(p*1000.)+500.*(1.-held(p)); } }
+@compute @workgroup_size(64) fn pull(@builtin(global_invocation_id) g:vec3u){
+ if(g.x>=ALL){return;} atomicStore(&strongest[g.x],0u); places[g.x]=vec4f(places[g.x].xyz-aired(g.x),places[g.x].w); let from_=places[g.x].xyz*1000./S[0].w; let deep=rest[g.x].w; let w=fade(deep); var q=from_;
+ for(var i=0;i<2&&w>0.;i++){ let v=slope(q); let x=(deep+v.w-${s.slack.toFixed(1)})/${s.soft.toFixed(1)}; let go=select(log(1.+exp(min(x,30.))),x,x>30.)*${s.soft.toFixed(1)}*w; if(go<.02){break;} q-=v.xyz*go; }
+ let m=q-from_; shift[g.x]=vec4f(m*min(1.,${s.most.toFixed(1)}/max(length(m),1e-6)),0.); }
+@compute @workgroup_size(32) fn middles(@builtin(global_invocation_id) g:vec3u){
+ if(g.x>=BOTH){return;} var best=0.; var spot=vec3f(0.); var at:array<vec3f,8>; for(var k=0u;k<8u;k++){ at[k]=now(cornerOf(g.x,k)); }
+ for(var j=0u;j<${n}u;j++){ let deep=middle[${n}u*g.x+j]; let w=fade(deep); if(w<=0.){continue;} var p=vec3f(0.); for(var k=0u;k<8u;k++){ p+=share(j,k)*at[k]; } let go=clamp(body(p)+min(deep,${s.inside.toFixed(1)}),0.,${s.most.toFixed(1)})*w; if(go>best){ best=go; spot=p; } }
+ if(best<.05){return;} shift[ALL+g.x]=vec4f(-slope(spot).xyz*best,best); let mark=(u32(best*100.)<<17u)|g.x; for(var k=0u;k<8u;k++){ atomicMax(&strongest[cornerOf(g.x,k)],mark); } }
+@compute @workgroup_size(64) fn settle(@builtin(global_invocation_id) g:vec3u){
+ if(g.x>=ALL){return;} var m=shift[g.x].xyz; let mark=atomicLoad(&strongest[g.x]); if(mark>0u){ m+=shift[ALL+(mark&131071u)].xyz; } m*=min(1.,${s.most.toFixed(1)}/max(length(m),1e-6)); places[g.x]=vec4f(places[g.x].xyz+m*S[0].w*.001+aired(g.x),places[g.x].w); }
+`;async function H({device:r},{places:l,cells:j,rest:h,count:t}){if(2*t.cells>=1<<17)throw Error("Too many cells for the join with the skin");const x=GPUBufferUsage,a=(e,o)=>r.createBuffer({label:"Join · "+e,size:o,usage:x.STORAGE|x.COPY_DST}),b=a("rest",h.byteLength),c=a("form",16*m),v=a("form at rest",16*m);r.queue.writeBuffer(b,0,h);const y=new Float32Array(1320);for(let e=0;e<110;e++)y.set([1,0,0,0,0,1,0,0,0,0,1,0],12*e);r.queue.writeBuffer(v,0,P(y));const k=r.createShaderModule({label:"Join of tissue and skin",code:R(t.corners,t.cells)}),u=(await k.getCompilationInfo()).messages.find(e=>e.type==="error");if(u)throw Error("Join "+u.lineNum+":"+u.linePos+" "+u.message);const w=GPUShaderStage.COMPUTE,d=[r.createBindGroupLayout({entries:["storage","storage","storage","read-only-storage","storage","storage"].map((e,o)=>({binding:o,visibility:w,buffer:{type:e}}))}),r.createBindGroupLayout({entries:[{binding:0,visibility:w,buffer:{type:"read-only-storage"}}]})],$=r.createPipelineLayout({bindGroupLayouts:d}),[O,C,B,G,E]=await Promise.all(["restCorners","restMiddles","pull","middles","settle"].map(e=>r.createComputePipelineAsync({label:"Join · "+e,layout:$,compute:{module:k,entryPoint:e}}))),q=r.createBindGroup({layout:d[0],entries:[l,b,a("middles",8*t.cells*n),j,a("moves",32*(t.corners+t.cells)),a("strongest",8*t.corners)].map((e,o)=>({binding:o,resource:{buffer:e}}))}),L=e=>r.createBindGroup({layout:d[1],entries:[{binding:0,resource:{buffer:e}}]}),z={still:L(v),now:L(c)},_=(e,o,f)=>{const i=e.beginComputePass({label:"Join of tissue and skin"});i.setBindGroup(0,q),i.setBindGroup(1,o);for(const[T,A]of f)i.setPipeline(T),i.dispatchWorkgroups(A);i.end()},g=Math.ceil(2*t.corners/64),S=Math.ceil(2*t.cells/32),F=new Float32Array(4*m);{const e=r.createCommandEncoder();_(e,z.still,[[O,g],[C,S]]),r.queue.submit([e.finish()])}let p=!1;return{update(e,o=0,f=null){f?f.request(c):r.queue.writeBuffer(c,0,M(e,F,W,o)),p=!0},place(e){p&&(p=!1,_(e,z.now,[[B,g],[G,S],[E,g]]))}}}export{s as JOIN,H as createSkinJoin,R as joinWGSL};

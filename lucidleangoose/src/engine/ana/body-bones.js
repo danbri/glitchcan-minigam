@@ -31,12 +31,12 @@ export async function createBodyMuscles(host, { muscles = true, breath = null, d
     ...(bodies ?? organs), organs, tissue, place: (bodies ?? organs).update,
     explode(amount) { for (const b of all) b.explode(amount) },
     /** dt: s since the last picture. figure: the matrices of the figure, for the size and for the skin that holds the muscles. air: as for the bones. on: clearOf(); muscles that nobody sees are not moved. */
-    update(dt, figure, air = 0, on = null) {
+    update(dt, figure, air = 0, on = null, surfacePose = null) {
       fleshy = !!bodies && (!on || on.sinew > 0 || LAYER_PARTS.some((p) => p.parent === 'muscles' && on[p.id] > 0))
       tissue?.update(dt)
       const M = tissue ? null : palette.initial()
       for (const b of all) if (b !== bodies || fleshy) b.update(M, tissue?.lattice, air)
-      if (fleshy) bodies.figure(figure, air)
+      if (fleshy) bodies.figure(figure, air, surfacePose)
     },
     /** Before the passes: the muscles stay under the skin of the pose, and cells that a movement turned over are put right. */
     settle(cmd) { if (fleshy) bodies.settle(cmd) },

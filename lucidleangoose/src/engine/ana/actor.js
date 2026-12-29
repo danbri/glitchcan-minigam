@@ -7,6 +7,8 @@ import { createMix } from './expression-mix.js'
 import { planOf } from '../person-layers.js'
 import { PEOPLE } from '../../../docs/studies/rummage/people.js'
 import { STUDIO, anaLight } from './light.js'
+import { presentShapes, surfaceBinding } from './suit-body.js'
+import { createSurfacePose } from './surface-gpu.js'
 import { createFigurePlacement } from './figure-gpu.js'
 import { handRestFrames } from './hand-anatomy.js'
 import { createPerson } from './person.js'
@@ -32,6 +34,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
   const palette = await createLayerPalette(host.device, person.bones, RIG)
   const primary = await createFigurePlacement(host.device, person.bones, palette.shoulder,
     now.rest, handRestFrames, who.len, now.copyLinks)
+  const surface = await createSurfacePose(host.device, palette, who.len)
   const drive = tissueDrive(host.device, now.copyActivation)
   person.calm = calm
   const calmFace = person.live.reflex.resting, mix = createMix(); let asked = {}
@@ -68,7 +71,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       asked = {}
       ana.advance(0)
     },
-    close() { flesh?.tissue?.close(); inner?.close(); field?.close(); soft?.close(); primary.destroy(); palette.destroy(); drive.close(); person.closeHands(); now.close?.() },
+    close() { flesh?.tissue?.close(); inner?.close(); field?.close(); soft?.close(); surface.destroy(); primary.destroy(); palette.destroy(); drive.close(); person.closeHands(); now.close?.() },
     /** What she wears: { shirt, trousers, shoes } with the names of wardrobe.js. Resolves when the picture has it. */
     dress: (choice) => person.dress(choice),
     /** f: called when the clothes went to another body. */
@@ -184,7 +187,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       air = held ?? breath.advance(dt, effort(now.network?.activation ?? now.muscles))
       // Before the first solve (also after restart), only the seed exists.
       const committed = now.physicsTick ? primary : null
-      person.update(frame, width, height, air, now, committed)
+      person.update(frame, width, height, air, now, committed && surface)
       things.update(now.things ?? [], who.len)
       // Expand the figure buffer once. Inspection affects only the final SDF pieces.
       const inside = nodes?.inside
@@ -193,7 +196,8 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       if (physical > 0 || !now.physicsTick) drive.update()
       soft?.update(person.matrices, physical)
       if (!now.physicsTick || (!inside && physical > 0)) flesh?.tissue?.reset()
-      if (inside) flesh?.update(physical, person.matrices, air, nodes.on)
+      if (inside) flesh?.update(physical, person.matrices, air, nodes.on, committed && surface)
+      if (committed) surface.update(air, presentShapes(), surfaceBinding)
       if (now.beat) (nodes ? ring2 : ring).update([0, 0], now.beat)
     },
     shadow(cmd, table = null) { analytic.update(cmd); if (person.shows.field) field.place(cmd); if (nodes) person.placeSuit(cmd, table, view); if (nodes?.inside) flesh?.settle(cmd); const pass = light.open(cmd); if (nodes && table) person.shadowLayered(pass, nodes.on, table); else person.shadow(pass); if (nodes?.inside && nodes.on.skin < 1) { inner.shadow(pass, nodes.on); flesh?.shadow(pass, nodes.on) } if (nodes && nodes.on.bones > 0 && nodes.on.skin < 1 && person.shows.field) field.shadow(pass); if (!nodes || nodes.on.carried > 0.6) things.shadow(pass); pass.end(); if (person.shows.field) field.prepare(cmd, ...view) },

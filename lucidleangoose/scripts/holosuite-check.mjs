@@ -1,4 +1,4 @@
-// node scripts/holosuite-check.mjs <production build folder> <captures> [--skin|--tissue|--parts]
+// node scripts/holosuite-check.mjs <production build folder> <captures> [--skin|--tissue|--parts|--dressed]
 import { chromium } from 'playwright'
 import { existsSync, mkdirSync } from 'node:fs'
 import { resolve,sep } from 'node:path'
@@ -35,20 +35,23 @@ try{
       return write.apply(this,args)
     }
   })
-  if(tissue) {
+  const dressed=process.argv.includes('--dressed')
+  if(tissue||dressed) {
     await page.setViewportSize({width:390,height:710})
     await page.addInitScript(()=>{
-      const counts=window.tissueCounts={solves:0,lattice:0,copies:0,glides:0,boneWrites:0,bytes:0,rigs:0,placements:0,primary:0,hostFigure:0,extraPoses:0}
+      const counts=window.tissueCounts={solves:0,lattice:0,copies:0,glides:0,boneWrites:0,bytes:0,rigs:0,placements:0,primary:0,hostFigure:0,surfaces:0,hostSurface:0,joins:0,skinCopies:0,extraPoses:0}
       const set=GPUComputePassEncoder.prototype.setPipeline
       GPUComputePassEncoder.prototype.setPipeline=function(pipeline){
         if(pipeline.label==='Tissue · back glide')counts.glides++
         if(pipeline.label==='Anatomy · primary figure')counts.primary++
+        if(pipeline.label==='Anatomy · SDF surface finish')counts.surfaces++
         if(pipeline.label==='Anatomy · layer rig')counts.rigs++
         if(pipeline.label==='Anatomy · SDF bones')counts.placements++
         return set.call(this,pipeline)
       }
       const write=GPUQueue.prototype.writeBuffer
       GPUQueue.prototype.writeBuffer=function(...args){
+        if(['Ana · suit, shapes','Join · form'].includes(args[0].label))counts.hostSurface++
         if(args[0].label==='Tissue · bones')counts.boneWrites++
         if(args[0].label==='Anatomy · shoulders'||(args[0].label==='Ana · bones'&&[0,48*253].includes(args[1])))counts.hostFigure++
         if(['Bones · places','Swing · bones','Anatomy · world','Anatomy · reference metres'].includes(args[0].label))counts.extraPoses++
@@ -63,6 +66,8 @@ try{
         return begin.call(this,desc)
       }
       proto.copyBufferToBuffer=function(...args) {
+        if(args[0]?.label==='Anatomy · SDF surface pose' && args[2]?.label==='Join · form')counts.joins++
+        if(args[0]?.label==='Anatomy · SDF surface pose' && args[2]?.label==='Ana · suit, shapes')counts.skinCopies++
         if(args[0]?.label==='Tissue · state')counts.copies++
         return copy.apply(this,args)
       }
@@ -87,6 +92,7 @@ try{
   await page.waitForFunction(()=>document.querySelector('#loading').hidden || document.querySelector('#live').textContent==='Offline')
   assert.deepEqual(errors,[])
   if(parts)await checkParts()
+  else if(dressed)await checkDressed()
   else if(tissue)await checkTissue()
   else if(skin)await checkSkin()
   else await checkStudio()
@@ -132,6 +138,28 @@ try{
     console.log('Reassembled at tick',frozen,head)
   }
 
+  async function checkDressed(){
+    const counts=()=>page.evaluate(()=>window.tissueCounts)
+    await click('tab','Anatomy')
+    // Fully opaque clothing culls the underlying field. Make the shirt
+    // just translucent enough to require projection beneath the fabric.
+    await page.locator('[data-key=layer-shirt]').fill('99')
+    await page.waitForFunction(()=>window.tissueCounts.hostSurface>0 || document.querySelector('#live').textContent==='Offline')
+    assert.deepEqual(errors,[])
+    console.log('Surface loaded',await counts())
+    await step()
+    const before=await counts()
+    await step()
+    const after=await counts()
+    console.log('Dressed',before,after)
+    assert.ok(after.skinCopies>before.skinCopies,'Missing GPU skin pose')
+    assert.equal(after.surfaces-before.surfaces,after.primary-before.primary)
+    assert.equal(after.hostSurface,before.hostSurface,'Host sent a surface during motion')
+    assert.deepEqual(errors,[])
+    await click('tab','Anatomy')
+    await shot('dressed')
+  }
+
   async function checkTissue(){
     const counts=()=>page.evaluate(()=>window.tissueCounts)
     console.log('Muscles loaded',await counts())
@@ -146,8 +174,9 @@ try{
         // CPU copy of a derived palette for any consumer.
         const frames=after.glides-before.glides
         assert.equal(after.bytes-before.bytes,frames*(24+8))
-        for(const key of ['rigs','placements','primary'])assert.equal(after[key]-before[key],frames,key)
+        for(const key of ['rigs','placements','primary','surfaces','joins'])assert.equal(after[key]-before[key],frames,key)
         assert.equal(after.hostFigure,before.hostFigure,'CPU overwrote committed figure or shoulder matrices')
+        assert.equal(after.hostSurface,before.hostSurface,'CPU overwrote the SDF surface')
         assert.equal(after.extraPoses,before.extraPoses)
       }
       assert.deepEqual(errors,[])

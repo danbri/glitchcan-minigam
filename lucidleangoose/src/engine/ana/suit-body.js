@@ -7,7 +7,7 @@
 import { BEHIND, NECK, WRISTWARD, joinsWGSL, overNeck } from './body-joins.js'
 import { skinMaterialWGSL } from './skin-material.js'
 import { SEAM } from '../characters/foot-form.js'
-import { FRAMES, STEPS, carry, skinShapes } from '../characters/skin-shapes.js'
+import { BONE_INDEX, FRAMES, STEPS, carry, skinShapes } from '../characters/skin-shapes.js'
 import { brickAtlas, brickWGSL, readBricks } from '../brick-sdf.js'
 import { readHeadSdf } from '../characters/skin-shell.js'
 import { LAYER_COUNT } from '../person-layers.js'
@@ -33,8 +33,8 @@ export const SKIN = 2
 export const UNDERWEAR = Object.freeze({ top: 1188, neck: 1452, wide: 80, front: 104, back: 66, side: [176, 124, 1235, 1318], waist: 1046, leg: 812, thick: 1.8, shoulder: [J.shoulder[0], J.shoulder[1], J.shoulder[2]], elbow: J.elbow, arm: 64 })
 /** The parts of a group in the order of the shader (without the toes, which are in the stored forms alone): outline, outlines and solids that go with a bone, hills in the rest pose, hills that go with a bone, hills over all. */
 function sorted(parts, right, left) {
-  const sides = (p) => (left && right ? (p.w ? [p.v, p.w] : [p.v]) : [left ? p.w : p.v]), hill = (p, i) => ({ v: sides(p)[i], high: i || (left && !right) ? p.highw ?? p.high : p.high })
-  const solid = (p) => (left && right ? sides(p).map((v, i, a) => ({ p, v, k: a.length > 1 && !i ? -p.k : p.k })) : [{ p, v: sides(p)[0], k: p.k }]), hills = (l) => l.flatMap((p) => sides(p).map((_, i) => hill(p, i)))
+  const sides = (p) => (left && right ? (p.w ? [p.v, p.w] : [p.v]) : [left ? p.w : p.v]), hill = (p, i) => ({ p, side: i || +(left && !right), v: sides(p)[i], high: i || (left && !right) ? p.highw ?? p.high : p.high })
+  const solid = (p) => (left && right ? sides(p).map((v, i, a) => ({ p, side: i, v, k: a.length > 1 && !i ? -p.k : p.k })) : [{ p, side: +left, v: sides(p)[0], k: p.k }]), hills = (l) => l.flatMap((p) => sides(p).map((_, i) => hill(p, i)))
   const list = parts.filter((p) => own(p) && !p.bake), of = (f) => list.filter(f), b = of((p) => p.t === 'b')
   return { sweeps: of((p) => p.t === 's').map((p) => ({ p, v: sides(p)[0], tab: (left && !right && p.tabw) || p.tab })), solids: of((p) => p.t === 'e' || p.t === 'c').flatMap(solid), rest: hills(b.filter((p) => !p.over && (p.rest || (left && right)))), moved: hills(b.filter((p) => !p.over && !p.rest && !(left && right))), over: hills(b.filter((p) => p.over)) }
 }
@@ -104,6 +104,75 @@ function trunkBox(g) {
   const [behind, before, side] = roomOf(shapes), at = (f, y, wide) => { for (const x of [behind, before]) for (const z of [-wide, wide]) { const d = [(x - f[0]) * f[15], y - f[1], (z - f[2]) * f[15]]; for (let r = 0; r < 3; r++) { const v = f[12 + r] + f[3 + 3 * r] * d[0] + f[4 + 3 * r] * d[1] + f[5 + 3 * r] * d[2]; lo[r] = Math.min(lo[r], v); hi[r] = Math.max(hi[r], v) } } }
   const F = g.arc; if (from < F[0][1]) at(F[0], from, side); for (const f of F) if (f[1] > from - 20 && f[1] < to + 20) at(f, f[1], side); if (to > F.at(-1)[1]) at(F.at(-1), to, side + 25)
   return [lo, hi]
+}
+
+// Compile the same SDF list as poseSuit into attachment and bounding
+// instructions. Only changes to the body definition need a new binding.
+export function surfaceBinding() {
+  const rest=poseSuit(still()), body=carry(shapes,still()), list=groups(body)
+  const ops=[], samples=[], arcs=[], quats=[]
+  const [behind,before,wide]=roomOf(shapes)
+  const mirror=(v,s)=>v.map((x,i)=>s && (i===2||i===5)?-x:x)
+  for(const [i,g] of list.entries()){
+    const side=i?(i-1)%2:0, trunk=i===0, o=AT[i]
+    const first=samples.length/8
+    const bones=p=>p.bones.map(b=>BONE_INDEX[b][side])
+    const sample=(type,b,q,t,p,r)=>samples.push(type,b,q,t,...p,r)
+    for(const k of ['solids','rest','moved','over'])for(const [j,{p,side:s}] of g[k].entries()){
+      const q=o[k]+3*j, cone=p.t==='c', hill=p.t==='b'
+      if(!cone)quats.push(q+2)
+      if(p.bend)rest[4*q+3]=shapes.trunk[body.trunk.indexOf(p)].high
+      const [a,b=a]=p.bones.map(name=>BONE_INDEX[name][s])
+      if(!trunk && !hill){
+        sample(1,0,q,0,[0,0,0],cone?-1:Math.max(...p.v.slice(3,6))*(s&&p.odd?1+.015*p.odd[3]:1))
+        if(cone)sample(1,0,q+1,1,[0,0,0],-1)
+      }
+      if(p.rest || (trunk && !(p.lift||p.blade||p.share||p.bend)))continue
+      const [l,m=l]=[p.lift??0].flat()
+      const flags=+trunk+2*s+4*!!p.blade+8*!!p.bend+16*!!p.raised+32*!!hill
+      ops.push(q,cone?1:0,a,b,flags,l,m,p.share??p.follow??0,...(p.raised?mirror(p.raised,s):[0,0,0,0,0,0,0,0]),+(!!p.follow),0,0,0)
+    }
+    if(trunk){
+      const tab=g.sweeps[0].tab, from=Math.min(tab.lo-40,g.low), to=tab.hi+30
+      const at=(j,y,z)=>{for(const x of [behind,before])for(const t of [-z,z])sample(3,0,o.arc+4*j,0,[x,y,t],0)}
+      if(from<g.arc[0][1])at(0,from,wide)
+      g.arc.forEach((f,j)=>{if(f[1]>from-20&&f[1]<to+20)at(j,f[1],wide)})
+      if(to>g.arc.at(-1)[1])at(FRAMES-1,to,wide+25)
+    }else{
+      for(const [j,{p,tab,v}] of g.sweeps.entries()){
+        const q=o.sweeps+j*SWEEP, [a,b=a]=bones(p)
+        if(!p.rest)ops.push(q,2,a,b,...Array(16).fill(0))
+        for(let n=0;n<STEPS;n++){
+          const row=q+4+n*2, t=tab.lo+(tab.hi-tab.lo)*n/(STEPS-1)
+          if(p.swing)ops.push(q,3,a,b,side,row,p.swing[n],t,...p.v.slice(3,6),...Array(9).fill(0))
+          const joint=shapes.joints[g.n==='leg'?'knee':'elbow'][1]
+          const y=v[1]+v[4]*t+v[7]*tab.rows[n][0]+v[10]*tab.rows[n][1]
+          const on=p.rest?(y>joint?a:b):-1
+          sample(2,on,q,t,[row,0,0],-1)
+          if(n===0||n===STEPS-1)sample(2,on,q,t,[row,0,0],p.caps[+(n>0)])
+        }
+      }
+      // The stored field also contains the fingers and toes. Their
+      // extremities still count towards the box used for pruning.
+      for(const p of body.limbs[(i-1)>>1].parts){
+        if((own(p)&&!p.bake)||p.t==='b')continue
+        const v=side?p.w:p.v, [a,b=a]=bones(p)
+        if(p.t==='c'){
+          sample(0,a,0,0,v.slice(0,3),v[6]);sample(0,b,0,0,v.slice(3,6),v[7])
+        }else if(p.t==='s'){
+          const tab=(side&&p.tabw)||p.tab
+          tab.rows.forEach((r,n)=>{
+            const t=tab.lo+(tab.hi-tab.lo)*n/(STEPS-1)
+            const x=v.slice(0,3).map((c,k)=>c+t*v[k+3]+r[0]*v[k+6]+r[1]*v[k+9])
+            sample(0,a,0,0,x,Math.max(...r.slice(2,6),n===0?p.caps[0]:n===STEPS-1?p.caps[1]:0))
+          })
+        }else sample(0,a,0,0,v.slice(0,3),Math.max(...v.slice(3,6)))
+      }
+    }
+    const [lower,upper]=trunk?[0,1]:bones(g.sweeps[0].p).reverse()
+    arcs.push(o.arc,lower,upper,+trunk,first,samples.length/8,0,0)
+  }
+  return {rest,ops:new Float32Array(ops),samples:new Float32Array(samples),arcs:new Float32Array(arcs),quats,frames:FRAMES}
 }
 
 export const field = `
@@ -488,7 +557,20 @@ export async function createSuitBody({ device, light, make, samples = 4 }, table
     /** The stored form for another shader: its distance blocks and their numbers (the head joins it at the neck, analytic-head.js). */
     field: { texture: own[0], sampler: own[1], map: own[2], numbers },
     /** matrices: the bones for this picture. need: the parts that no garment covers, null when it is not drawn. need.slice: { axis, at }: a plane with lines of equal distance. eye: place of the viewer, m. shade: the whole body gives a shadow, also when it is not drawn. air: breaths above the end of a breath out. */
-    update(matrices, need = NEED, eye = null, shade = false, air = 0, lens = 0) { far = eye && lens ? 2000 * lens * Math.max(0, Math.min(...[1300, 700].map((y) => Math.hypot(...[0, 1, 2].map((i) => matrices[4 * i + 1] * y / 1000 + matrices[4 * i + 3] - eye[i])))) - 0.7) : 0; runs = need ? PARTS.drawn(need, ends) : []; bare = !!need?.feet; all = shade; if (!need && !shade) return; if (shade) need = { ...NEED, under: need?.under, slice: need?.slice }; posed(matrices, values, need, air); headAndChest(matrices, values); device.queue.writeBuffer(shapesNow, 0, values); const cut = need.slice && eye ? planeOf(need.slice, matrices, eye) : null; cutting = !!cut; if (bare) { feet?.update(matrices, cut); if (cut && ends[4]) runs.push([ends[3], ends[4]]) } device.queue.writeBuffer(numbers, 48, new Float32Array([Math.hypot(matrices[0], matrices[4], matrices[8]) / 1000, 0, 0, 0, ...(cut ?? [0, 0, 0, 1])])) },
+    update(matrices, need = NEED, eye = null, shade = false, air = 0, lens = 0, surfacePose = null) {
+      far = eye && lens ? 2000 * lens * Math.max(0, Math.min(...[1300, 700].map((y) => Math.hypot(...[0, 1, 2].map((i) => matrices[4 * i + 1] * y / 1000 + matrices[4 * i + 3] - eye[i])))) - 0.7) : 0
+      runs = need ? PARTS.drawn(need, ends) : []
+      bare = !!need?.feet
+      all = shade
+      if (!need && !shade) return
+      if (shade) need = { ...NEED, under: need?.under, slice: need?.slice }
+      if (surfacePose) surfacePose.request(shapesNow, partsOf(need))
+      else {
+        posed(matrices, values, need, air)
+        headAndChest(matrices, values)
+        device.queue.writeBuffer(shapesNow, 0, values)
+      }
+      const cut = need.slice && eye ? planeOf(need.slice, matrices, eye) : null; cutting = !!cut; if (bare) { feet?.update(matrices, cut); if (cut && ends[4]) runs.push([ends[3], ends[4]]) } device.queue.writeBuffer(numbers, 48, new Float32Array([Math.hypot(matrices[0], matrices[4], matrices[8]) / 1000, 0, 0, 0, ...(cut ?? [0, 0, 0, 1])])) },
     /** The part of the picture where she is, [x, y, width, height] (boxOf): the second step looks at no other point. null: all of it. */
     box: null,
     /** Before the passes of a picture: the corners of the cage. */

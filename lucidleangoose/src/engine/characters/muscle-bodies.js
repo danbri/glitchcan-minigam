@@ -141,7 +141,7 @@ export async function muscleBodies({ device, asset, light, data, breath = null, 
     async joinSkin() { join = await (await import('./skin-join.js')).createSkinJoin({ device }, { places, cells: list[2], rest: bothSides(), count: { corners, cells: count } }) },
     /** Put cells right that a movement turns over (cell-mend.js); figure() and settle() as for the join. */
     async mendCells() { mend = await createCellMend({ device }, { places, cells: list[2], rest: bothSides(), count: { corners, cells: count } }) },
-    figure(matrices, air = 0) { join?.update(matrices, air); mend?.update(matrices) },
+    figure(matrices, air = 0, surfacePose = null) { join?.update(matrices, air, surfacePose); mend?.update(matrices) },
     settle(cmd) { join?.place(cmd); mend?.place(cmd) },
     /** wgsl: layered(3) of ../ana/look.js, layout: its table, targets: colour and number. */
     async paintWith({ wgsl, layout: table, targets }) { painted = await pipe(light.wgsl + (/fn project\(/.test(light.wgsl) ? '' : projectionWGSL) + wgsl + shared + seenWGSL(true) + (single ? '' : coverCode) + pictureCode(sinew, muscles.map((g, i) => [g.first + g.count, layer(id.get(g)).n + 'u']).reverse(), single ? groups.map((g) => [g.first + g.count, ORGANS[g.name].join()]).reverse() : []), ['cellVertex', 'cellFragment'], light.layout, [table], { targets, count: samples, compare: 'greater' }) },
