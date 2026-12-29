@@ -14870,6 +14870,250 @@
    "net": [
     "hear.npz"
    ]
+  },
+  {
+   "kind": "sound",
+   "arm": "hear",
+   "seed": 1,
+   "leg": 3,
+   "step": 96274,
+   "hours": 10.925,
+   "measures": {
+    "level_lufs": -23.2,
+    "clicks": 0,
+    "longest_silence_s": 0.13,
+    "seconds": 19.3,
+    "words_wrong_percent": 2.5,
+    "words_wrong_recording_percent": 2.5,
+    "words_wrong_today_percent": 1.25,
+    "heldout_spectral": 2.8646,
+    "heldout_hubert": 0.5924,
+    "heldout_spectral_ten": 2.8701,
+    "training_spectral": 2.8565,
+    "training_hubert": 0.5786,
+    "training_spectral_ten": 2.88,
+    "heldout_minus_training": 0.0081,
+    "heldout_minus_training_ten": -0.0099,
+    "heldout_minus_training_ten_first": 0.1244,
+    "bdl_sentences_missing": 0,
+    "bdl_level_dB": 1.0098,
+    "bdl_level_dB_se": 0.0444,
+    "bdl_beat": 0.0418,
+    "bdl_beat_se": 0.0032,
+    "bdl_border_level_dB": 0.4981,
+    "bdl_border_level_dB_se": 0.0278,
+    "bdl_border_beat": 0.0277,
+    "bdl_border_beat_se": 0.0018,
+    "wrong_sentences_missing": 0,
+    "wrong_level_dB": 17.6879,
+    "wrong_level_dB_se": 0.5462,
+    "wrong_beat": 0.0971,
+    "wrong_beat_se": 0.0037,
+    "wrong_border_level_dB": 5.2327,
+    "wrong_border_level_dB_se": 0.1648,
+    "wrong_border_beat": 0.092,
+    "wrong_border_beat_se": 0.0025,
+    "bdl_colour_dB": 1.005,
+    "bdl_colour_dB_se": 0.045,
+    "bdl_breath_dB": -2.0363,
+    "bdl_breath_dB_se": 0.3171,
+    "sentences": 20,
+    "steps_per_hour": 11884
+   },
+   "persons": {
+    "bdl": {
+     "heldout": [
+      3.1721,
+      0.629
+     ],
+     "training": [
+      3.0277,
+      0.6031
+     ],
+     "heldout_first": [
+      4.7179,
+      0.7857
+     ],
+     "training_first": [
+      4.3053,
+      0.7411
+     ]
+    },
+    "rms": {
+     "heldout": [
+      3.1213,
+      0.641
+     ],
+     "training": [
+      3.1503,
+      0.6339
+     ],
+     "heldout_first": [
+      4.5805,
+      0.7861
+     ],
+     "training_first": [
+      4.5447,
+      0.7767
+     ]
+    },
+    "slt": {
+     "heldout": [
+      2.7177,
+      0.5483
+     ],
+     "training": [
+      2.8541,
+      0.5473
+     ],
+     "heldout_first": [
+      3.9979,
+      0.705
+     ],
+     "training_first": [
+      4.0391,
+      0.6928
+     ]
+    },
+    "clb": {
+     "heldout": [
+      2.4474,
+      0.5513
+     ],
+     "training": [
+      2.3939,
+      0.5303
+     ],
+     "heldout_first": [
+      3.6846,
+      0.7113
+     ],
+     "training_first": [
+      3.5107,
+      0.6834
+     ]
+    },
+    "b50": {
+     "heldout": [
+      3.1072,
+      0.6393
+     ],
+     "training": [
+      2.9615,
+      0.6101
+     ],
+     "heldout_first": [
+      4.6913,
+      0.7906
+     ],
+     "training_first": [
+      4.1846,
+      0.7428
+     ]
+    },
+    "r51": {
+     "heldout": [
+      3.0516,
+      0.6797
+     ],
+     "training": [
+      3.069,
+      0.6654
+     ],
+     "heldout_first": [
+      4.5159,
+      0.813
+     ],
+     "training_first": [
+      4.4745,
+      0.798
+     ]
+    },
+    "r44": {
+     "heldout": [
+      3.1291,
+      0.6407
+     ],
+     "training": [
+      3.1666,
+      0.6189
+     ],
+     "heldout_first": [
+      4.5903,
+      0.7918
+     ],
+     "training_first": [
+      4.5804,
+      0.7723
+     ]
+    },
+    "s33": {
+     "heldout": [
+      2.8434,
+      0.5545
+     ],
+     "training": [
+      2.9196,
+      0.5485
+     ],
+     "heldout_first": [
+      4.1238,
+      0.7022
+     ],
+     "training_first": [
+      4.087,
+      0.6893
+     ]
+    },
+    "s39": {
+     "heldout": [
+      2.6432,
+      0.5582
+     ],
+     "training": [
+      2.8079,
+      0.5541
+     ],
+     "heldout_first": [
+      3.879,
+      0.7034
+     ],
+     "training_first": [
+      3.9758,
+      0.6915
+     ]
+    },
+    "c35": {
+     "heldout": [
+      2.4678,
+      0.5492
+     ],
+     "training": [
+      2.4492,
+      0.5264
+     ],
+     "heldout_first": [
+      3.7056,
+      0.7116
+     ],
+     "training_first": [
+      3.5413,
+      0.6767
+     ]
+    }
+   },
+   "marks": [],
+   "stopped": "",
+   "notes": "Not text to speech: this network hears the recording",
+   "minutes": 227.3,
+   "why": [],
+   "when": "2026-12-29T17:21:32.562Z",
+   "run": 52531567064,
+   "path": "sound/hear-1/leg-3",
+   "clips": [],
+   "net": [
+    "hear.npz"
+   ]
   }
  ],
  "faults": [
@@ -14939,7 +15183,7 @@
   }
  ],
  "about": "Results of the training on GitHub, newest last. Record: geckopeach/ci/README.md on wip/geckospeach-ci. Page: https://danbri.github.io/glitchcan-minigam/geckopeach/progress.html",
- "updated": "2026-12-29T13:32:36.471Z",
+ "updated": "2026-12-29T17:21:32.562Z",
  "end": "2026-12-28T06:00:00Z",
  "jobs": [
   {
@@ -15513,7 +15757,7 @@
    ],
    "last": [
     null,
-    null
+    1.0098
    ],
    "rule": {
     "about": "Limits of docs/geckospeach-plan-20261229.md section 6, written 29 December 2026 before the first run. Both runs over 3.1 dB after part 1: stop. After part 3: both 1.9 dB or less: blind listening test; both over 2.9 dB: stop this road; all other results: one test with a larger network. Control has 3.24 dB, the full copy 0.50.",
