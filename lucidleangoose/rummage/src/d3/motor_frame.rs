@@ -50,6 +50,26 @@ impl Sim {
             vec(pos + 12, [k.r[b][0][1], k.r[b][1][1], k.r[b][2][1]]);
             vec(pos + 16, k.p[b - 2]);
         }
+        // Independent audit of thumb direction in each moving palm frame.
+        // Differentiate the actual line between the two joints, including
+        // moving origins, rather than reusing the shader's angular formula.
+        for (side, h) in super::hand::HANDS.iter().enumerate() {
+            let root = k.p[h.meta];
+            let end = k.p[h.tprox];
+            let ray = unit(sub(end, root));
+            let local = |v| {
+                let [x, y, z] = tmv(&k.r[h.palm], v);
+                [x, y, if side == 0 { z } else { -z }]
+            };
+            let a = 104 + 12 * side;
+            let velocity = sub(self.speed_at(h.tprox, end), self.speed_at(h.meta, root));
+            let length = len(sub(end, root));
+            vec(a, local(ray));
+            vec(a + 3, local(sub(mul(velocity, 1. / length), cross(k.vel[h.palm].w, ray))));
+            for (d, j) in h.cmc.iter().enumerate() {
+                vec(a + 6 + 3 * d, local(cross(k.s[*j + 6].w, ray)));
+            }
+        }
         input[3] = self.steps as f32;
         input[7] = self.case.strength as f32;
         input[11] = (m.dim.slow / m.dim.time()) as f32;
@@ -160,6 +180,49 @@ impl Sim {
 mod tests {
     use super::super::{people::*, step::standing};
     use super::*;
+
+    #[test]
+    fn thumb_rays_are_relative_to_the_palm_and_differentiate_on_both_sides() {
+        use super::super::hand::HANDS;
+        for who in CAST {
+            let mut s = standing(person(&who).into(), 1.);
+            for (side, h) in HANDS.iter().enumerate() {
+                // Give the wrists different movements under identical thumb effort.
+                s.q[h.turn] = 0.4 - side as f64;
+                s.qd[6 + h.bend] = 1.3 * (1. - 2. * side as f64);
+                for (i, &j) in h.cmc.iter().enumerate() {
+                    s.q[j] = [0.21, -0.17][i];
+                    s.qd[j + 6] = [0.35, -0.7][i];
+                }
+            }
+            s.kin();
+            let f = s.motor_frame().input;
+            for k in 0..12 {
+                assert!((f[104+k] - f[116+k]).abs() < 1e-6);
+            }
+            for (side, h) in HANDS.iter().enumerate() {
+                let a = 104 + 12 * side;
+                let read = |i| [0,1,2].map(|k| f[a+i+k] as f64);
+                assert!((len(read(0)) - 1.).abs() < 1e-6);
+                assert!(dot(read(0), read(3)).abs() < 1e-6);
+                let mut rate = [0.; 3];
+                for (i, &j) in h.cmc.iter().enumerate() {
+                    let ray = |delta| {
+                        let mut t = s.clone();
+                        t.q[j] += delta;
+                        t.kin();
+                        let g = t.motor_frame().input;
+                        [0,1,2].map(|k| g[a+k] as f64)
+                    };
+                    let numeric = mul(sub(ray(0.001), ray(-0.001)), 500.);
+                    let gradient = read(6 + 3*i);
+                    assert!(len(sub(numeric, gradient)) < 0.0001);
+                    rate = add(rate, mul(gradient, s.qd[j+6]));
+                }
+                assert!(len(sub(rate, read(3))) < 1e-6);
+            }
+        }
+    }
 
     #[test]
     fn pressure_centre_tracks_weight_and_ankle_rotation() {

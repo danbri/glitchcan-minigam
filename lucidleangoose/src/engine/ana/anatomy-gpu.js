@@ -165,6 +165,23 @@ fn totals(){
    vector(a+8,f.w);vector(a+12,f.r[1]);vector(a+16,pv(0)+parts[i-2].pos);
  }
 }
+// A unit vector from the thumb saddle to its knuckle. The velocity
+// excludes rigid palm motion. Reflect vectors after the cross product
+// so that the two axial rotations have the correct handedness.
+fn thumbRay(side:u32){
+ let h=8660+8*side;
+ let palm=parts[u32(m(link(u32(m(h+3)))+3))];
+ let metacarpal=parts[u32(m(link(u32(m(h+5)))+3))];
+ let inv=transpose(palm.r);
+ let reflectSide=vec3f(1.,1.,select(1.,-1.,side==1));
+ let ray=-metacarpal.r[1];
+ let a=104+12*side;
+ vector(a,reflectSide*(inv*ray));
+ vector(a+3,reflectSide*(inv*cross(metacarpal.w-palm.w,ray)));
+ for(var i=0u;i<2;i++){
+   vector(a+6+3*i,reflectSide*(inv*cross(axes[u32(m(h+i))].w,ray)));
+ }
+}
 fn rangeScale(j:u32)->f32{
  let h=hinge(j);
  var scale=1.;
@@ -300,6 +317,7 @@ fn observe(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) i
  for(var k=i;k<100;k+=16){put(${hill}u+k,p(groundBase+k));}
  for(var k=i;k<90;k+=16){put(${hill+100}u+k,m(16+k));}
  assemble(i);
+ if(i<2){thumbRay(i);}
  for(var j=i;j<49;j+=16){work[id].part[j]=parts[j];}
  for(var j=i;j<nd;j+=16){
    if(j>=6){joint(j-6);}
