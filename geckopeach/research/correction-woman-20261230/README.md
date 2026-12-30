@@ -152,3 +152,15 @@ If yes: her numbers beside the man's in JavaScript (off by default, loaded only 
 | from text, against 33 sections without a correction | +0.053 (0.010) | +0.100 (0.041) |
 
   Likeness from text: **ljm 0.36** (0.34 to 0.39) in TitaNet, 0.20 or less in the two others; af_heart 0.73. True picture 0.32. **0.36 is over the limit of 0.35, so this form is not permitted.** The limit does not move. Next: amounts 0.5 and 0.6, then 32 sections, from text.
+- 23:07 UTC, from text (M, 24 choice texts, four noises, against `body` from text):
+
+| form | UTMOS22 | NISQA | highest reader, TitaNet | af_heart |
+|---|---|---|---|---|
+| 33 sections, 0.75 | +0.023 (0.011) | +0.157 (0.044) | ljm 0.36, over the limit | 0.73 |
+| **33 sections, 0.5** | +0.009 (0.012) | +0.091 (0.037) | ljm 0.33 (0.31 to 0.35) | 0.67 |
+| 32 sections, 0.75 | -0.025 (0.012) | +0.196 (0.050) | aew 0.32 | 0.61 |
+
+  True picture, 33 sections at 0.5, in the engine: UTMOS22 +0.003 (0.005), NISQA +0.124 (0.048) against `body`, share 0.37 (0.24 to 0.54); against 33 sections without a correction +0.027 (0.005), +0.074 (0.042), share 0.46. Highest reader 0.31.
+- 23:12 UTC, **frozen before the test: 33 sections, second leg, amount 0.5**, inside the engine. It is the only form in which both models are not lower and the limit holds from text. Its share on the choice sentences (0.37) is just over the rule (0.33) and I chose it after more than 20 looks at these sentences, so I expect **less** on the test: share 0.25 (I), and I expect that the rule fails.
+
+  **The one test** (24 sentences g01 to g24, nobody has used them in this work). *Main comparison:* the frozen form against `body` without a correction, true picture, share = mean of the shares of UTMOS22 and NISQA, loss of `body`. This is the base of section 2; a change of the base after the fact would make the share larger. "Not worse" with the true picture: the mean is not under zero by more than 2 standard errors, as for the chain from text. *Beside it, for knowledge only, they cannot make the rule pass:* the same against 33 sections without a correction; the whole correction in `body` at 0.75 (the first form, not permitted because of the likeness); `still` and `swap` in `body`. From text: `body`, 33 sections without, frozen form. Words clear and at 0 dB. Likeness of the frozen form.
