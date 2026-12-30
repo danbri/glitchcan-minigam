@@ -21,7 +21,7 @@ All at 16 kHz. Sounds without voice always come from the teacher or the recordin
 1. **Cut.** Each voiced pulse k has a window of two periods round the closing of the folds. All windows add up to the sound again, sample by sample.
 2. **Take the tube away.** The envelope H(k) comes from three periods (CheapTrick of WORLD), mean over the pulse and its two neighbours (1 2 1), minimum phase. Source of the pulse = spectrum of the window / H(k).
 3. **Parts of the source.**
-   - P(k), the mean form: weighted mean of 4 pulses before and 4 after, without the pulse itself, after a small correction of the closing time (0.3 ms at the most). It has a size and a phase at each frequency.
+   - P(k), the mean form: weighted mean of 3 pulses before and 3 after (weights of a bell, 1.2 pulses), without the pulse itself, after a small correction of the closing time (0.4 ms at the most; bands that are the same from pulse to pulse count more). It has a size and a phase at each frequency.
    - C(k), the change from pulse to pulse: one complex number in each of about 10 bands (strength, form), against its own mean over the neighbours. The period: time of the closing against a smooth line through the neighbours.
    - N(k), the noise: all that stays.
    - source = C x P + N, exactly.
@@ -65,3 +65,8 @@ All at 16 kHz. Sounds without voice always come from the teacher or the recordin
 ## 6. Numbers for the builders
 For each reader (LibriTTS), then the middle and the range (10 to 90 %) of the readers, women and men apart (by pitch, border 160 Hz): change of the period, %, of the strength, dB, of the form in bands, dB; how each is related to loudness (steps of 4 dB under the loud voice), to pitch, to the place in the phrase (first 0.15 s, middle, last 0.3 s before a pause) and to the change of the pulse before; power of the noise against the pulses by band; form of the noise in the period by band. The same for af_heart, am_michael and our own sounds.
 **Test of the numbers first:** the same program on made sounds with known changes and known noise. A number that does not come back within 25 % is not used as a goal.
+
+## 7. Log
+- 09:00 UTC, before any opinion score. Settings chosen on 3 to 5 choice sentences of the man, the woman and bdl, by the depth between the harmonics of the controls and by the likeness of N from pulse to pulse (it must be near 0): neighbours 3 in place of 4, and more weight for the sure bands in the correction of the time.
+- A fault repaired: the first trial read our sound (24 kHz) as if it was 16 kHz. All forms `mix...` were wrong then. No number of it is used.
+- The rebuilt sound `true` is equal to the original (error -233 dB).
