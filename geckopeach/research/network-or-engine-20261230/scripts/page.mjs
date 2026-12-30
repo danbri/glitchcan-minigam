@@ -7,7 +7,7 @@ const [input, controls, folder, arms, only = ''] = process.argv.slice(2)
 const { VOWELS } = await import('../../../geckospeach.js' + tag)
 const { Voice } = await import('../../../geckospeach-core.js' + tag)
 const r = await renderer('new')
-const person = {} // the body and the filters that the networks learned, as `heard` of where-lost-20261230/scripts/steps.mjs
+const person = process.env.VALVE === 'last' ? { lastValve: true } : {} // the body and the filters that the networks learned, as `heard` of where-lost-20261230/scripts/steps.mjs
 const D = JSON.parse(readFileSync(input))
 const F = JSON.parse(readFileSync(controls)) // { curves, fir, arms: { arm: { id: { raw, gci, am, br } } } }
 const HALF = 0.0125
@@ -21,6 +21,7 @@ class Richer {
     this.index = Array.from(voice.score.pulses.times, (t) => fit.gci.reduce((best, x, k) => (Math.abs(x - t) < Math.abs(fit.gci[best] - t) ? k : best), 0))
   }
   noise() {
+    if (process.env.QUIET) return 0
     this.seed ^= this.seed << 13
     this.seed ^= this.seed >>> 17
     this.seed ^= this.seed << 5
@@ -58,11 +59,19 @@ class Richer {
     return pulse + more
   }
 }
-const { nextShape } = Voice.prototype
+// VALVE=last: the stops shut the mouth after the microphone filter, as in the training (LastValve in geckospeach-core.js)
+const { nextShape, valve } = Voice.prototype
 let fit = null
 Voice.prototype.nextShape = function () {
   if (fit?.am && !this.softer) this.softer = new Richer(this, fit)
+  if (process.env.SEED && !this.otherNoise) for (let k = (this.otherNoise = +process.env.SEED * 1e5); k--; ) this.random()
+  if (process.env.QUIET) this.random = () => 0 // no noise: to compare the pulses alone with the training copy
   nextShape.call(this)
+}
+// STOPS=rule: the stops open when the page's rule says. Otherwise when they open in the teacher's sound, as in the training copy.
+Voice.prototype.valve = function () {
+  if (fit?.stops && process.env.STOPS !== 'rule') this.score.stops = fit.stops
+  return valve.call(this)
 }
 const timer = r.speaker.timerOf(person)
 const usual = timer.say

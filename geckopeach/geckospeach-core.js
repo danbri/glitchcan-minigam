@@ -59,11 +59,13 @@ export function nextSample(voice) {
   // 6. What leaves the head (0.6 and 0.5 are only levels; valve() shuts the mouth for P, T, K, B, D, G). Then the
   // colour of the microphone and the quiet noise of a room.
   const valve = voice.valve()
-  let sound = voice.loudness * ((mouth * 0.5 + hiss * gain.hissOutside) * valve + hum * voice.humLevel)
+  const out = voice.loudness * (mouth * 0.5 + hiss * gain.hissOutside)
+  let sound = (voice.lastValve ? out : out * valve) + voice.loudness * hum * voice.humLevel
   for (const filter of voice.colour) sound = filter.run(sound)
   voice.room += (random() - voice.room) * 0.15
   voice.sample++
-  const heard = voice.microphone.run(sound) + voice.roomColour.run(voice.room) * voice.roomLevel
+  let heard = voice.microphone.run(sound) + voice.roomColour.run(voice.room) * voice.roomLevel
+  if (voice.lastValve) heard -= voice.lastValve.run(out, valve)
   // 7. For some persons: the part of the hiss, the bursts and the breath over 7 kHz (class High). It is only noise.
   return voice.high ? voice.high.run(heard, open * valve, voice.loudness) : heard
 }
@@ -233,6 +235,8 @@ export class Voice {
     this.hissColour = new LongFilter(filters.hiss)
     this.microphone = new LongFilter(filters.microphone)
     this.roomColour = new LongFilter(filters.room)
+    // The training shuts the mouth AFTER the microphone filter. Before it, each opening makes a click over 4 kHz.
+    this.lastValve = person?.lastValve ? new LastValve(filters.microphone, person.colour ?? [], fs) : null
     this.high = person?.high ? new High(fs, filters.microphone.length / 2, person.high.over) : null
     this.belowTop = this.below500Hz = this.lastRush = this.room = 0
     this.skin = new Float64Array(6)
@@ -642,16 +646,39 @@ class LongFilter {
     this.memory = new Float64Array(2 * taps.length)
     this.i = 0
   }
+  keep(x) {
+    const n = this.taps.length
+    this.i = (this.i || n) - 1
+    this.memory[this.i] = this.memory[this.i + n] = x
+  }
   run(x) {
-    const { taps: h, memory: z } = this
+    this.keep(x)
+    const { taps: h, memory: z, i } = this
     const n = h.length
-    const i = (this.i = (this.i || n) - 1)
-    z[i] = z[i + n] = x
     let s = 0
     for (let j = 0, k = i; j < n; j += 4, k += 4) {
       s += h[j] * z[k] + h[j + 1] * z[k + 1] + h[j + 2] * z[k + 2] + h[j + 3] * z[k + 3]
     }
     return s
+  }
+}
+
+// What a shut mouth takes away from the sound behind the microphone filter. The filter works only while the mouth is not open.
+class LastValve {
+  constructor(taps, colour, fs) {
+    this.filter = new LongFilter(taps)
+    this.colour = colour.map(([hz, dB]) => new Filter(peakFilter(hz, dB, fs)))
+    this.waiting = new Float64Array(taps.length / 2).fill(1) // the filter makes the sound late: so the valve waits too
+    this.i = 0
+  }
+  run(sound, valve) {
+    const size = this.waiting[this.i]
+    this.waiting[this.i] = valve
+    if (++this.i === this.waiting.length) this.i = 0
+    for (const filter of this.colour) sound = filter.run(sound)
+    if (size !== 1) return (1 - size) * this.filter.run(sound)
+    this.filter.keep(sound)
+    return 0
   }
 }
 

@@ -1,7 +1,7 @@
 """Controls of the engine fitted to a sound of the teacher, with gradients through the training copy of the engine. Arms and losses: ../README.md, section 3.
   python3 fit.py <person.pkl of inputs.py> <out folder> <now|c|a|b> <id,id,...> [--steps 500] [--size .5] [--phase 4] [--noise .3] [--hub 8.6] [--every 100]
 Writes <out>/<arm>/<id>.npz (raw: 29 controls each 10 ms after the means; gci; am, br of arm b; log) and <id>.wav (training copy, 16 kHz). TRACT_SO: the compiled tract.c."""
-import argparse, json, os, pickle, sys, time; from functools import partial; H = os.path.dirname(os.path.abspath(__file__)); G = H + '/../../..'; sys.path[:0] = [H, G + '/research/text-20261229/scripts']
+import argparse, json, os, pickle, sys, time; from functools import partial; H = os.path.dirname(os.path.abspath(globals().get('__file__', sys.argv[0]))); G = H + '/../../..'; sys.path[:0] = [H, G + '/research/text-20261229/scripts']
 os.environ.setdefault('XLA_FLAGS', '--xla_cpu_multi_thread_eigen=true intra_op_parallelism_threads=2'); os.environ.setdefault('NT', '2')
 import numpy as np, soundfile as sf; from drive import *; from net3 import BatchR, irregular; sys.path[:0] = [R0 + '/signal', R0 + '/speakers']
 from hubloss import Hub; import optax, rich
