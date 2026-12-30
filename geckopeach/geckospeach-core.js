@@ -316,7 +316,7 @@ export class Voice {
     const { times } = folds.score.pulses
     const from = this.sample ? this.sample + late : 0
     for (let i = from; i <= this.sample + late; i++) {
-      if (i % BLOCK === 0) this.nextNoise(i)
+      if (i % BLOCK === 0) this.nextNoise(Math.min(i, this.end * this.fs - BLOCK)) // not after the end of the text
       sources(this, i)
       correction.run(now.pulse, now.throat - now.pulse, now.hiss, times)
       const open = opened[i % late]

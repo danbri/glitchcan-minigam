@@ -21,8 +21,8 @@ const T = { audio: 0, network: 0, sound: 0 }
 for (const [id, text] of Object.entries(JSON.parse(readFileSync(input)))) for (noise of noises.split(',').map(Number)) {
   const { sound, ms } = r.say(text, { folds: 'none', person })
   for (const k in T) T[k] += ms[k]
+  if (sound.some((v) => !Number.isFinite(v))) throw new Error('not finite')
   const y = third(sound); const z = new Float32Array(y.length); z.set(y.subarray(82))
-  if (z.some((v) => !Number.isFinite(v))) throw new Error('not finite')
   mkdirSync(`${folder}/${noise}`, { recursive: true })
   writeFileSync(`${folder}/${noise}/${id}.wav`, wav(z, 16000))
 }
