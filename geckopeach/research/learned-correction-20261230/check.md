@@ -64,3 +64,18 @@ By a second assistant that did not write the work. Marks: M measured, R read, I 
 - 22:47 UTC, test D (M, the same 16 texts, the page of `page.sh`, four noises; loss = Kokoro minus `manplain`: UTMOS22 0.338, NISQA 0.541). `mancorrect` over `manplain`: UTMOS22 **+0.170** (0.026), NISQA **+0.173** (0.032), share **0.41** (0.38 to 0.45). `man9`, the man of the live page, is LOWER than the plain man for these judges: -0.052 (0.020), -0.159 (0.034). So `mancorrect` over `man9`: +0.223 (0.032), +0.332 (0.045). `man9` with the correction: UTMOS22 -0.24, NISQA +0.09 against `manplain`: do not put the two together.
 - 22:52 UTC, **a fault that the record did not see, found and repaired.** In the page (48 kHz) the correction made the voiced sounds 11 dB louder from 7.3 to 14 kHz (M: 7.3 to 9 kHz -35.6 -> -24.2 dB, 9 to 11 kHz -34.1 -> -23.5 dB; Kokoro has -29.0 and -35.7). A person can hear this as a sharp, thin buzz (I); no judge can, because the preparation and the clips stop at 7.2 kHz. Cause: the last of the 32 sizes stands at 7,600 Hz, where the learning had no weight. It is +16.6 dB in the mean, and the filter kept it up to 24 kHz. Repair in `correction.js` and `model.py`: over 7.3 kHz a size goes back to no change at 9.5 kHz. After it: -32.5 and -33.7 dB. Jumps over 7 kHz: 0.07 each second in `manplain`, 0.28 before the repair, 0.14 after it (`man9` 0.28).
 - The clips `k1` to `k3`, made again from the committed code, are equal to the mp3 files of the branch (M: `now` bit for bit, the correction -108 dB; the end of the text was repaired between them).
+- 23:12 UTC, test C (M, 16 sentences, four noises, against `now` or `manplain`; in brackets SE; u = UTMOS22, n = NISQA):
+
+| | first judge | second judge | better in |
+|---|---|---|---|
+| SCOREQ and DistillMOS, true picture, inside the engine | +0.195 (0.015), share 1.09 | +0.100 (0.013), share 0.72 | 16 and 16 of 16 |
+| the same, `colour` / `flat` | -0.006 / -0.027 | -0.050 / -0.170 | |
+| the same, from text | +0.218 (0.025), share 0.61 | +0.457 (0.074), share 0.80 | 16 and 16 |
+| floor at -35 dB | u +0.114 (0.014), 0.65 | n +0.206 (0.031), 0.59 | 16 and 16 |
+| only 300 to 3,400 Hz | u +0.354 (0.024), 1.17 | n +0.121 (0.037), 0.70 | 16 and 12 |
+| opposite sign for all | u +0.149 (0.015), 0.87 | n +0.236 (0.040), 0.41 | 16 and 15 |
+
+  So the gain does not hang on two judges, one floor, the high band or the sign. The corrected pulses have the sign of ours (likeness with `now` under 1 kHz +0.74).
+- 23:12 UTC, after the repair over 7.3 kHz (M): scores from text the same (difference 0.002), `page-check.mjs` passes, first sound 154 to 161 ms, `man9`, `woman9`, `man8` and `folds9` give the same samples as people-live-9. JavaScript against Python -62 dB with the same 8-bit numbers, the 8 bits -36 dB. Cost (Node, 64 texts with noises, machine shared): audio thread 0.198 -> 0.228, networks 0.119 -> 0.137 of real time, 15 % more in one run, 11 % in a second one; the record says 13 %.
+- Whistling tones (M): teacher 0.89 each second, `now` 0.20, `small` 0.11, engine 0.21. The program finds about half of tones that I put in for a test. No new tones.
+- Levels (M, 48 kHz): hisses at 2.5 to 5 kHz are 3.9 dB weaker with the correction than without, and 2.4 dB weaker than those of Kokoro. The voice can sound a little dull in S, SH and F (I).

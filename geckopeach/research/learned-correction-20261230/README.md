@@ -7,6 +7,8 @@ Sections 1 to 6 were written and pushed before any number of this work.
 
 **Answer (30 December 2026, 22:06 UTC, section 9): yes, by the rule.** A network of 136,464 numbers that corrects each pulse of the folds and the noise gives back half of the man's loss of opinion on 24 new sentences (share 0.50, inside the engine 0.57), and from plain text UTMOS22 goes up by 0.20 and NISQA by 0.14. It is an option of the engine, off by default. The owner has not listened yet.
 
+**An independent check ([check.md](check.md), the same day) repeated the gain on 16 other sentences and from text, and repaired one fault: over 7.3 kHz the correction was 11 dB too loud in the page.** The numbers below are from before this repair; the scores do not hear that range.
+
 ## 1. Question
 Can a small network know a correction of our sound for NEW sentences, and from plain text? Does this bring back a clear part of the naturalness that the man loses between the teacher and our engine?
 
@@ -190,7 +192,7 @@ From text: wrong words clear 4 -> 5 of 263, in noise at 0 dB 168 -> 169 of 526; 
 
 ## 12. Limits
 - No person listened. One man, one synthetic teacher. The correction goes toward the sound of Kokoro `am_michael`, and the opinion models may like exactly this kind of voice.
-- 16 kHz: over 7,300 Hz the correction keeps the last number. Learned at speed 1 and pitch 1 only; at 0.7 and 1.5 the sound is finite and has the same level, its quality is not tested.
+- 16 kHz: over 7,300 Hz nothing was learned; there each size goes back to no change at 9,500 Hz (first the last number was kept up to 24 kHz: a fault, see `check.md`). Learned at speed 1 and pitch 1 only; at 0.7 and 1.5 the sound is finite and has the same level, its quality is not tested.
 - The plain man (`reading: 'man'`, last valve), not man9 with its hand-made filters and softer hisses. The two together are not tested, and the filters of man9 can be too much with the correction.
 - The amount 0.75 is a compromise: at 1 NISQA goes on up and UTMOS22 goes down. The share is the mean of two models.
 - The woman is not tested here. A correction must be learned for each voice.

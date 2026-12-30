@@ -33,4 +33,4 @@ else:
         n, d = a.split('=', 1); s = sorted(os.listdir(d))[0]; o = J.setdefault(n, {})
         for i in sorted(x[:-4] for x in os.listdir(f'{d}/{s}')):
             x = norm(read(d, s, i), 16000, 1).astype(float); t = TX[i]; r = 10 ** (-26 / 20); o.setdefault(i, {})['words'] = [len(clean(t)), wrong(clean(t), clean(hear(x))), *[sum(wrong(clean(t), clean(hear(.5 * (x + r * 10 ** (-q / 20) * speechnoise(len(x), 100 * z + 7))))) for z in (1, 2)) for q in SNR]]
-        w = np.array([v['words'] for v in o.values()]).sum(0); print(n, 'words', w[0], 'wrong: clear %d, noise %g dB %d of %d, noise %g dB %d' % (w[1], SNR[0], w[2], 2 * w[0], SNR[1], w[3]), flush=True); json.dump(J, open(out, 'w'))
+        w = np.array([v['words'] for v in o.values()]).sum(0); print(n, 'words', w[0], 'wrong: clear %d;' % w[1], *('noise %g dB: %d of %d;' % (q, v, 2 * w[0]) for q, v in zip(SNR, w[2:])), flush=True); json.dump(J, open(out, 'w'))

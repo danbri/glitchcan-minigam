@@ -1,5 +1,5 @@
 // Persons of a page from text, through its own audio thread, with several noises.   node persons.mjs <folder of page.sh> <texts.json> <out folder> <noises 5,6,7,8> [persons]
-//   -> <out>/<person>/<noise>/<id>.wav (16 kHz) and, for the first noise, <out>/<person>48/<id>.wav (48 kHz). man9correct: man9 with the learned correction. Prints the cost.
+//   -> <out>/<person>/<noise>/<id>.wav (16 kHz) and, for the first noise, <out>/<person>48/<id>.wav (48 kHz). man9correct: man9 with the learned correction. Prints the cost. RATE, PITCH: other speed and pitch.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 const [page, input, out, noises, who = 'manplain,mancorrect,man9,man9correct'] = process.argv.slice(2)
@@ -29,7 +29,7 @@ function wav(x, fs) { const b = Buffer.alloc(58 + 4 * x.length); b.write('RIFF',
 function say(text, person) {
   const T = { audio: 0, network: 0 }
   globalThis.currentTime = 0
-  const score = speaker.score(text, 1, 1, person.startsWith('man9') ? 'breath' : 'none', person)
+  const score = speaker.score(text, +(process.env.RATE || 1), +(process.env.PITCH || 1), person.startsWith('man9') ? 'breath' : 'none', person)
   const tracks = NewVoice.prototype.tracksOf.call({ speaker, ctx: { sampleRate: FS } }, score)
   let ended = false, more = true; const all = []
   port = { postMessage: (m) => (ended ||= m.type === 'ended') }
