@@ -67,5 +67,5 @@ I expect that (a) stays a little under half and that (b) passes.
 
 ## 8. Early clips: `f1` and `f2` (11:45 UTC)
 `clips/<sentence>-man-<teacher|now|c|a|b>.mp3`, played by the engine of the page, all 70 Hz to 7.2 kHz, -23 LUFS. The same fits from the training copy: `clips/copy/`. Two sentences decide nothing; the numbers so far are in `data/score.json`.
-Commit of these clips: EARLYCOMMIT.
+Commit of these clips: `ef05f756ec`.
 Other work uses the machine too, so a step takes 1.0 to 1.5 s, not 0.6 s. If this stays, six sentences are ready in time, not eight (order: f1 to f6, then f7, f8).
