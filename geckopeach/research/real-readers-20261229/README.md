@@ -158,7 +158,7 @@ Half C has only one microphone kind, and its range is narrow (8 readers), so mor
 | likeness to the ten ARCTIC readers, highest: resnet, TitaNet, eres2net | .19 .35 .18 | .22 **.36** (.34 to .37) .21 | .23 .31 .10 | .23 .33 (.31 to .35) .11 | man **missed by 0.01** |
 | likeness to the 66 readers of the goal (same three), highest | .36 .34 .31 | .36 **.41** (.37 to .43) .31 | .38 .44 .28 | **.40** (.36 to .42) **.43** (.38 to .46) .29 | **missed by both** |
 
-Pieces of 1, 7, 10 and 50 steps: the same samples. Rates 48, 44.1 and 24 kHz: finite. With other pitch, speed or folds the largest sample of the man is 1.09 (old form 1.14); the output has a limiter at -3 dB (R: `geckospeach.js`). Eight persons without the new options: 216 sounds equal to the engine of 2250a3e2a.
+Pieces of 1, 7, 10 and 50 steps: the same samples. Rates 48, 44.1 and 24 kHz: finite. With other pitch, speed or folds the largest sample of the man is 1.09 (old form 1.14); the output has a limiter at -3 dB (R: `geckospeach.js`). Eight persons without the new options: 216 sounds equal to the engine of 2250a3e2a; the voice of today (without `new-voice.js`): equal in two texts. Audio thread for one second of sound: `airhigh` 173, `airreal` 172, `presenthigh` 190, `presentreal` 182 ms (least of 9 runs).
 
 **The likeness limit is not kept.** One stop value of section 4 is reached: the man was under 0.35 for TitaNet (0.34) and is now 0.41, to VCTK p226. What this means:
 - Real readers in the same set are nearer to each other than our voices are to them: the nearest other reader has 0.39 to 0.56 (middle value), and 22 to 31 of 32 to 34 readers have another reader over 0.35. With 66 readers in place of ten, 0.35 is a very strict limit for the highest value.
