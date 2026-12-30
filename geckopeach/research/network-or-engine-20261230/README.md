@@ -155,3 +155,16 @@ Worth hearing first (I): `f1` (today / now: the B and the T of "but I"), then `f
 
 ## 15. To repeat
 `say.py scripts/texts.json say.pkl`; `inputs.py say.pkl in` (`../where-lost-20261230/scripts`); compile `diff/scripts/tract.c` and set `TRACT_SO`; `fit.py in/person.pkl fits <now|c|a|b> f1,... --steps 400 --lr .04`; `export.py`; `VALVE=last node page.mjs`; `score.py run`, `score.py table`; `clips.py`. Each program says its arguments at the top.
+
+## 16. Independent check: what I measure and what I expect (30 December 2026, 14:05 UTC, before any number of the check)
+By a second assistant, not the one that wrote sections 1 to 15. Seen before this text: `data/score.json`, `data/score-mix.json`, `data/valve24.json` (from the last one I had also the median and the number of better sentences, so test 4 has no true forecast).
+
+| test | how | what makes the answer wrong or weak |
+|---|---|---|
+| 1. scores again | f1 to f5, copy: sound again from the fitted controls with the committed code, noise 99 and three other noises (1, 2, 3), four arms; page: from the committed code, compared with the mp3 clips | noise 99 does not give the same sound and scores (0.01); the mean of four noises gives a share of 0.5 or more to (a) or (b) |
+| 2. smooth controls | all controls once more through the last step of the network (70 and 30 ms), for `now` too; the amounts of (b) through a mean of 5 pulses; noises 1, 2, 3 | an arm loses over half of its gain in the near frame, or its UTMOS22 falls by 0.1 more than `now` falls: then it lives from movements that no network gives |
+| 3. can this search find controls at all? | the target is our OWN sound (`now`, noise 7), so good controls exist by construction. The start is worse: the controls of the same network that gets no picture. If that costs less than 0.15 in UTMOS22 on `s0`: `now` with a slow random error added. Arm (a) with the same settings, 400 steps, three sentences | the search brings back less than half of the loss in UTMOS22 and NISQA: then the failure of (a) and (b) in section 10 says nothing about the network |
+| 4. the stops | the 24 sentences: how many get better, median, without the best two; six sentences again from the committed code | the gain is in one or two sentences |
+| 5. `lastValve` | off: same samples as before the change, for all persons; on: processor time | another sample |
+
+Forecasts (I): 1: same sound, shares stay under 0.3. 2: small, under 0.03 for `now`, (c), (a); (b) loses 0.05. 3: the search brings back 0.6 to 0.8 of the UTMOS22 loss. 4: median under the mean. 5: equal; under 10 % more time.
