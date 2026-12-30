@@ -1,0 +1,510 @@
+{
+"readers": 50,
+"usual resnet": [
+0.29,
+0.43,
+0.58
+],
+"presentreal2 resnet": [
+[
+0.37,
+"l460"
+],
+[
+0.32,
+"p298"
+],
+[
+0.29,
+"l8797"
+]
+],
+"presentclear resnet": [
+[
+0.34,
+"p298"
+],
+[
+0.34,
+"l8797"
+],
+[
+0.29,
+"l460"
+]
+],
+"lower resnet": [
+[
+0.25,
+"p298"
+],
+[
+0.16,
+"l460"
+],
+[
+0.16,
+"l1088"
+]
+],
+"lowerclear resnet": [
+[
+0.32,
+"l460"
+],
+[
+0.3,
+"l2136"
+],
+[
+0.29,
+"p298"
+]
+],
+"higher resnet": [
+[
+0.33,
+"l5808"
+],
+[
+0.3,
+"l1263"
+],
+[
+0.23,
+"l3112"
+]
+],
+"higherclear resnet": [
+[
+0.35,
+"l1263"
+],
+[
+0.29,
+"l5808"
+],
+[
+0.29,
+"l3259"
+]
+],
+"presentclearfolds resnet": [
+[
+0.35,
+"p298"
+],
+[
+0.35,
+"l8797"
+],
+[
+0.31,
+"l460"
+]
+],
+"presentclear2 resnet": [
+[
+0.33,
+"p298"
+],
+[
+0.33,
+"l8797"
+],
+[
+0.3,
+"l460"
+]
+],
+"presentclearfolds2 resnet": [
+[
+0.34,
+"p298"
+],
+[
+0.34,
+"l8797"
+],
+[
+0.31,
+"l460"
+]
+],
+"men resnet": {
+"presentreal2 presentclear": 0.83,
+"presentreal2 lower": 0.47,
+"presentreal2 lowerclear": 0.72,
+"presentreal2 higher": 0.53,
+"presentreal2 higherclear": 0.49,
+"presentreal2 presentclearfolds": 0.8,
+"presentreal2 presentclear2": 0.84,
+"presentreal2 presentclearfolds2": 0.8,
+"presentclear lower": 0.42,
+"presentclear lowerclear": 0.73,
+"presentclear higher": 0.54,
+"presentclear higherclear": 0.59,
+"presentclear presentclearfolds": 0.96,
+"presentclear presentclear2": 1.0,
+"presentclear presentclearfolds2": 0.95,
+"lower lowerclear": 0.63,
+"lower higher": 0.38,
+"lower higherclear": 0.32,
+"lower presentclearfolds": 0.37,
+"lower presentclear2": 0.42,
+"lower presentclearfolds2": 0.36,
+"lowerclear higher": 0.48,
+"lowerclear higherclear": 0.48,
+"lowerclear presentclearfolds": 0.7,
+"lowerclear presentclear2": 0.72,
+"lowerclear presentclearfolds2": 0.69,
+"higher higherclear": 0.82,
+"higher presentclearfolds": 0.49,
+"higher presentclear2": 0.54,
+"higher presentclearfolds2": 0.49,
+"higherclear presentclearfolds": 0.53,
+"higherclear presentclear2": 0.58,
+"higherclear presentclearfolds2": 0.53,
+"presentclearfolds presentclear2": 0.96,
+"presentclearfolds presentclearfolds2": 1.0,
+"presentclear2 presentclearfolds2": 0.96
+},
+"usual titanet": [
+0.32,
+0.43,
+0.6
+],
+"presentreal2 titanet": [
+[
+0.41,
+"p298"
+],
+[
+0.3,
+"p374"
+],
+[
+0.27,
+"p275"
+]
+],
+"presentclear titanet": [
+[
+0.4,
+"p298"
+],
+[
+0.32,
+"p374"
+],
+[
+0.28,
+"l8108"
+]
+],
+"lower titanet": [
+[
+0.25,
+"l2911"
+],
+[
+0.22,
+"p298"
+],
+[
+0.21,
+"l2289"
+]
+],
+"lowerclear titanet": [
+[
+0.29,
+"p298"
+],
+[
+0.26,
+"p374"
+],
+[
+0.23,
+"l2136"
+]
+],
+"higher titanet": [
+[
+0.32,
+"p298"
+],
+[
+0.3,
+"l8108"
+],
+[
+0.27,
+"p284"
+]
+],
+"higherclear titanet": [
+[
+0.34,
+"l8108"
+],
+[
+0.28,
+"p298"
+],
+[
+0.25,
+"l6367"
+]
+],
+"presentclearfolds titanet": [
+[
+0.38,
+"p298"
+],
+[
+0.34,
+"p374"
+],
+[
+0.29,
+"l8108"
+]
+],
+"presentclear2 titanet": [
+[
+0.39,
+"p298"
+],
+[
+0.31,
+"p374"
+],
+[
+0.28,
+"l8108"
+]
+],
+"presentclearfolds2 titanet": [
+[
+0.38,
+"p298"
+],
+[
+0.34,
+"p374"
+],
+[
+0.29,
+"l8108"
+]
+],
+"men titanet": {
+"presentreal2 presentclear": 0.89,
+"presentreal2 lower": 0.58,
+"presentreal2 lowerclear": 0.77,
+"presentreal2 higher": 0.72,
+"presentreal2 higherclear": 0.65,
+"presentreal2 presentclearfolds": 0.87,
+"presentreal2 presentclear2": 0.9,
+"presentreal2 presentclearfolds2": 0.88,
+"presentclear lower": 0.53,
+"presentclear lowerclear": 0.81,
+"presentclear higher": 0.72,
+"presentclear higherclear": 0.74,
+"presentclear presentclearfolds": 0.98,
+"presentclear presentclear2": 1.0,
+"presentclear presentclearfolds2": 0.98,
+"lower lowerclear": 0.68,
+"lower higher": 0.45,
+"lower higherclear": 0.35,
+"lower presentclearfolds": 0.52,
+"lower presentclear2": 0.53,
+"lower presentclearfolds2": 0.53,
+"lowerclear higher": 0.59,
+"lowerclear higherclear": 0.56,
+"lowerclear presentclearfolds": 0.81,
+"lowerclear presentclear2": 0.8,
+"lowerclear presentclearfolds2": 0.81,
+"higher higherclear": 0.9,
+"higher presentclearfolds": 0.69,
+"higher presentclear2": 0.72,
+"higher presentclearfolds2": 0.7,
+"higherclear presentclearfolds": 0.72,
+"higherclear presentclear2": 0.75,
+"higherclear presentclearfolds2": 0.72,
+"presentclearfolds presentclear2": 0.98,
+"presentclearfolds presentclearfolds2": 1.0,
+"presentclear2 presentclearfolds2": 0.98
+},
+"usual eres2net": [
+0.3,
+0.39,
+0.54
+],
+"presentreal2 eres2net": [
+[
+0.32,
+"l460"
+],
+[
+0.24,
+"l2136"
+],
+[
+0.21,
+"p298"
+]
+],
+"presentclear eres2net": [
+[
+0.27,
+"l8797"
+],
+[
+0.24,
+"p298"
+],
+[
+0.24,
+"l460"
+]
+],
+"lower eres2net": [
+[
+0.24,
+"l460"
+],
+[
+0.21,
+"p298"
+],
+[
+0.19,
+"l2289"
+]
+],
+"lowerclear eres2net": [
+[
+0.27,
+"l460"
+],
+[
+0.25,
+"l2136"
+],
+[
+0.21,
+"l2911"
+]
+],
+"higher eres2net": [
+[
+0.29,
+"l5808"
+],
+[
+0.25,
+"l1263"
+],
+[
+0.23,
+"l3112"
+]
+],
+"higherclear eres2net": [
+[
+0.35,
+"l1263"
+],
+[
+0.25,
+"l5808"
+],
+[
+0.25,
+"l3259"
+]
+],
+"presentclearfolds eres2net": [
+[
+0.27,
+"l8797"
+],
+[
+0.25,
+"p298"
+],
+[
+0.24,
+"l460"
+]
+],
+"presentclear2 eres2net": [
+[
+0.26,
+"l8797"
+],
+[
+0.25,
+"l460"
+],
+[
+0.23,
+"p298"
+]
+],
+"presentclearfolds2 eres2net": [
+[
+0.27,
+"l8797"
+],
+[
+0.25,
+"p298"
+],
+[
+0.25,
+"l460"
+]
+],
+"men eres2net": {
+"presentreal2 presentclear": 0.83,
+"presentreal2 lower": 0.53,
+"presentreal2 lowerclear": 0.75,
+"presentreal2 higher": 0.46,
+"presentreal2 higherclear": 0.43,
+"presentreal2 presentclearfolds": 0.8,
+"presentreal2 presentclear2": 0.83,
+"presentreal2 presentclearfolds2": 0.8,
+"presentclear lower": 0.43,
+"presentclear lowerclear": 0.71,
+"presentclear higher": 0.47,
+"presentclear higherclear": 0.46,
+"presentclear presentclearfolds": 0.97,
+"presentclear presentclear2": 1.0,
+"presentclear presentclearfolds2": 0.96,
+"lower lowerclear": 0.65,
+"lower higher": 0.35,
+"lower higherclear": 0.28,
+"lower presentclearfolds": 0.41,
+"lower presentclear2": 0.43,
+"lower presentclearfolds2": 0.41,
+"lowerclear higher": 0.36,
+"lowerclear higherclear": 0.32,
+"lowerclear presentclearfolds": 0.71,
+"lowerclear presentclear2": 0.71,
+"lowerclear presentclearfolds2": 0.71,
+"higher higherclear": 0.81,
+"higher presentclearfolds": 0.41,
+"higher presentclear2": 0.47,
+"higher presentclearfolds2": 0.41,
+"higherclear presentclearfolds": 0.4,
+"higherclear presentclear2": 0.47,
+"higherclear presentclearfolds2": 0.41,
+"presentclearfolds presentclear2": 0.96,
+"presentclearfolds presentclearfolds2": 1.0,
+"presentclear2 presentclearfolds2": 0.97
+}
+}

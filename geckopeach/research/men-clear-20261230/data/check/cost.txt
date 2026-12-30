@@ -1,0 +1,15 @@
+presentclearfolds2 audio thread 468 ms for 1 s of sound; largest sample 0.72
+presentclear2 audio thread 477 ms for 1 s of sound; largest sample 0.71
+LUFS -23.5 to -23.4 peak -2.1 coder [-0.5  -0.56 -0.63] [-0.32 -0.26 -0.09]
+presentclear2 gain 1.71
+presentclearfolds2 gain 1.71
+clips2
+presentreal2 233 ms for 1 s
+presentclear 192 ms for 1 s
+presentclear2 205 ms for 1 s
+presentclearfolds2 196 ms for 1 s
+lower 216 ms for 1 s
+lowerclear 209 ms for 1 s
+higher 184 ms for 1 s
+higherclear 181 ms for 1 s
+cost

@@ -13,6 +13,9 @@ const NEW = [
   ['lower8', 'Man, lower', 'lowerclear', 'man'], ['higher8', 'Man, higher', 'higherclear', 'man'],
 ]
 const OLD = [['airreal', 'Woman, melody before'], ['presentclear', 'Man, melody before']]
+// Without the narrow tone at 3.8 kHz: research/men-clear-20261230/README.md, section 16
+const FORMS = JSON.parse(readFileSync(near('../men-clear-20261230/scripts/forms.json'), 'utf8'))
+const QUIET = ['presentclear', 'presentclearfolds'].map((id) => `PEOPLE.${id} = { ...PEOPLE.${id}, source: ${JSON.stringify(FORMS[id + '2'].source)} }`)
 const change = (text, a, b) => {
   if (text.split(a).length !== 2) throw new Error('Not one time in the file: ' + a)
   return text.replace(a, () => b)
@@ -26,11 +29,12 @@ const part = (text, a, b, now) => {
 const file = to + '/engine/new-voice.js'
 writeFileSync(file, change(readFileSync(file, 'utf8'), '\n}\nconst OPEN = new Set(', `\n}
 // The same persons with the pauses, the melody and the speed of the sentences from many readers: research/real-rhythm-20261230/README.md
+${QUIET.join('\n')}
 ${NEW.map(([id, , of, reading]) => `PEOPLE.${id} = { ...PEOPLE.${of}, reading: '${reading}'${reading === 'man' ? ', softer: [5, 1.2]' : ''} }`).join('\n')}
 const OPEN = new Set(`))
 let page = readFileSync(to + '/index.html', 'utf8')
 page = part(page, '  <h1>', '</header>', `  <h1>The new voice: clearer men, and the melody of real readers</h1>
-  <p><strong>A test build of 30 December 2026. No person has judged these voices yet. The independent check of the melody is finished; the check of the clearer men still runs.</strong></p>
+  <p><strong>A test build of 30 December 2026. No person has judged these voices yet. The independent checks of the melody and of the clearer men are finished. They repaired some faults; others are named below.</strong></p>
   <p><strong>New melody:</strong> all persons now pause and move their voice as many real readers do. They learned this from 245 readers.</p>
   <p><strong>Clearer men:</strong> a part of their sound was missing after the last repair. It is back now, and there is still much less hiss than at first.</p>
   <p>The last two choices have the melody of before, so you can compare.</p>
@@ -39,11 +43,11 @@ page = part(page, '  <h1>', '</header>', `  <h1>The new voice: clearer men, and 
 const radio = ([id, name], i) => `      <label><input type="radio" name="person" value="${id}"${i ? '' : ' checked'}> ${name}</label>\n`
 page = part(page, '      <legend>Person</legend>', '      <p id="persons-note"', `      <legend>Person</legend>\n${[...NEW, ...OLD].map(radio).join('')}`)
 page = part(page, '    <p><strong>Faults that are still there:</strong>', '    <p>The numbers go to the middle', `    <p><strong>The new melody:</strong> until now, the pauses and the melody came from two synthetic voices. These voices paused at most commas, fell deep at the end, and did nearly the same in each sentence. New small networks learned from 245 readers of LibriTTS where readers pause and how their voices move. Each sentence also gets its own height, width and speed, by chance. The chance does not know what the text means, so it can put weight on the wrong word.</p>
-    <p><strong>Faults that are still there:</strong> the melody of one sentence is still more like the next one than in real readers. The woman moves her voice too little inside a syllable. The two parts of this page were tested apart, not together. A better tool found (still in work): small words such as "the" and "of" are too short, and each word has nearly the same length in each sentence. In real readers, these lengths change more.</p>
+    <p><strong>Faults that are still there:</strong> the melody of one sentence is still more like the next one than in real readers. The woman moves her voice too little inside a syllable. <strong>The vocal folds are too regular: none of 31 real men is so regular. This can sound like a buzz.</strong> The lower man is nearly the same person as the man. A better tool found (still in work): small words such as "the" and "of" are too short, and each word has nearly the same length in each sentence. In real readers, these lengths change more.</p>
 `)
 page = page.replace('LibriTTS (Google, CC BY 4.0)', 'LibriTTS (H. Zen and others, 2019, CC BY 4.0; made from LibriVox recordings)')
 page = page.replace(/<title>.*<\/title>/, '<title>Test build: clearer men and the melody of real readers, live</title>').replaceAll('five persons', 'seven persons')
 writeFileSync(to + '/index.html', page)
 for (const f of ['index.html', ...readdirSync(to + '/engine').filter((f) => f.endsWith('.js')).map((f) => 'engine/' + f)])
-  writeFileSync(`${to}/${f}`, readFileSync(`${to}/${f}`, 'utf8').replace(/\?v=[\w-]{8,}/g, '?v=20261230join6'))
+  writeFileSync(`${to}/${f}`, readFileSync(`${to}/${f}`, 'utf8').replace(/\?v=[\w-]{8,}/g, '?v=20261230join7'))
 console.log('made', to)

@@ -1,4 +1,5 @@
-import sys,glob,json,numpy as np; sys.path.insert(0,'/home/user/wt-men2/geckopeach/research/men-clear-20261230/scripts'); from size import person,one
+import os; H = os.path.dirname(os.path.abspath(__file__))
+import sys,glob,json,numpy as np; sys.path.insert(0,H); from size import person,one
 d,b,*N=sys.argv[1:]; B=np.array([.954,.934,1.029,1.023])
 def P(n):
     R=[one((w,[dict(q,t0=q['t0']+.011,t1=q['t1']+.011) for q in json.load(open(w[:-3]+'json'))])) for w in sorted(glob.glob(f'{d}/{n}/*.wav'))]; G={}

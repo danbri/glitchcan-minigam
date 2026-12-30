@@ -1,4 +1,5 @@
-import json,sys,os; sys.path.insert(0,'/home/user/wt-men2/geckopeach/research/real-readers-20261229/scripts/check'); from score import words,rep
+import os; H = os.path.dirname(os.path.abspath(__file__))
+import json,sys,os; sys.path.insert(0,H+'/../../real-readers-20261229/scripts/check'); from score import words,rep
 for f in ('tv-p.json','tv-s.json'):
     if not os.path.exists(f): continue
     R=json.load(open(f))
