@@ -159,4 +159,4 @@ Way of the spectrum loss from `now` to the lowest value:
 | **`d`** | **21 %** | 17 % | 20 % | 16 % |
 | arm (b) of the older record (free pulses) | 33 % | 31 % | - | - |
 
-First clips (16:20 UTC): `clips/constants/<f5 f6 f7>-man-<teacher | now | d>.mp3`, from the training copy, 70 Hz to 7.2 kHz, -23 LUFS, mp3 128 kbit/s.
+First clips (16:20 UTC, commit 114297766): `clips/constants/<f5 f6 f7>-man-<teacher | now | d>.mp3`, from the training copy, 70 Hz to 7.2 kHz, -23 LUFS, mp3 128 kbit/s.
