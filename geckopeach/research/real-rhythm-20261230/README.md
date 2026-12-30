@@ -219,3 +219,9 @@ So Kokoro is too sure about its pauses: real readers make them at half of these 
 - On the plan (M, table `data/repair-new-dev.txt`) most values are now inside those of the readers. Still outside or at the edge: the man's melody of one sentence is like that of the next (0.39; readers 0.08 to 0.37), and there are fewer pauses without a comma than in the middle reader (0.6 %; 2.2 and 3.7 %).
 - The old persons give the same sound as before, sample for sample (M, 216 sounds, `high-sounds-20261229/scripts/same.mjs`, before the last edit of class Style, which only persons with `reading` use).
 - **Clips:** `clips/<text>-<form>.mp3`, same texts and forms as in section 11.
+- **Words on dev.clean (M, 88 sentences, 1,362 words, clear, no test):** wrong words now and new: small.en 86 and 77 (man), equal (woman); Parakeet 25 and 23 (woman), 26 and 27 (man). No difference is larger than its error.
+
+## 13. Frozen (30 December, 03:52 UTC), before any number of the test
+Frozen: `new-voice.js`, `repair/new-voice-readers.json` and `.bin`, `repair/numbers.json`, `repair/forms.json`, and the programs `repair/collect.py`, `arctic.py`, `heard.py`, `test.py`.
+Test, one time: (1) LibriTTS test.clean without the 19 readers of task 1, at most 9 utterances of 8 to 26 words for each reader; our four forms say the same sentences. (2) CMU ARCTIC, nine readers from the USA (4 men, 5 women), 40 sentences of 9 to 16 words that all of them read, chosen by chance. Our networks for the mouth learned from ARCTIC sounds earlier; the networks for the rhythm did not. (3) Words with small.en and Parakeet, UTMOS22, and the extreme places, on the sound of the same sentences.
+Limits: section 9. Changes to section 9 (made now, before the numbers): the readers of the test have no fixed width, so all semitones are as they are; "last vowel" and "strong vowels" are taken as last syllable and strong syllables.
