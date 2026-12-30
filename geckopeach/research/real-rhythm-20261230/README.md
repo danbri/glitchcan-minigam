@@ -327,7 +327,7 @@ In sentences of not more than 14 words, at commas beside an item of one or two w
 ## 19. Results of the check (M if not marked)
 | | result | limit |
 |---|---|---|
-| A | No reader is in two parts (33 of the test, 26 of dev.clean, 19 of task 1; the parts of LibriTTS have no common readers, R). No list of texts is left from the older Kokoro training, so its texts were not compared: **not tested** | kept as far as tested |
+| A | No reader is in two parts (33 of the test, 26 of dev.clean, 19 of task 1; the parts of LibriTTS have no common readers, R). The older rhythm network g144 learned Kokoro's rhythm for sentences of Common Voice (CC0), and `ci/rhythm/exclude.txt.gz` kept 884 ARCTIC sentences out: 32 of the 40 ARCTIC test sentences are on that list, 8 are not. I did not search for these 8 in the 236,000 texts | kept as far as tested |
 | B | Section 9 is word for word the same from the first push (01:50) to the end; the test programs are the same but for the address of the ARCTIC files | kept |
 | C | All 36 clips come again from the committed code: r 0.9997 or more, same length but for the silence at both ends | kept |
 | D | 216 sounds of the other persons are the same, sample for sample | kept |
@@ -357,3 +357,17 @@ A voice with no rhythm at all still gets 0.48. That is also the value of eSpeak 
 - **The man: strong and weak vowels are too different in length:** 0.61 (ln) against 0.36, 0.41, 0.53 of the readers. Same before.
 
 **P was a wrong suspicion.** On the same 150 short statements of 2 to 7 words, ours end over the mean in 1 % (woman) and 10 % (man) of them, readers in 11 %. The middle end is -3.3 and -2.9 semitones, readers -3.5, before -6.5 and -6.2. Questions: see section 20.
+
+## 20. Questions, and a second repair (written 05:58 UTC, before the numbers of the repair)
+Measured in the sound, the same texts, readers of dev.clean and test.clean (40 yes-or-no questions, 59 with a question word):
+
+| | readers | woman: before, new | man: before, new |
+|---|---|---|---|
+| yes-or-no: last vowel less the rest of the sentence, middle, semitones | 0.2 | -6.2, **-0.2** | -5.4, **0.6** |
+| yes-or-no: movement inside the last vowel, middle (25 %, 75 %) | **1.6** (0.8, 3.5) | -3.6, **-1.4** (-2.2, 0.7) | -4.1, **-0.7** (-1.6, 1.0) |
+| yes-or-no: share that goes up by more than 1 semitone in the last vowel | **62 +- 8 %** (women 84 %) | 5, **15 %** | 0, **25 %** |
+| question word: last vowel less the rest, middle | -3.1 | -6.3, -2.8 | -6.4, -2.4 |
+
+The builder made the questions much better: before, "Do you want milk?" ended like a statement. But the last vowel is only high, it does not go up. A network that learns the mean of many readers makes such a movement small.
+
+**Repair:** one number `rise`, semitones from the first to the last point of the last syllable, its mean stays. Only for yes-or-no questions and statements with a question mark, not for "tea or coffee?". Choice from 3, 4 and 5 on the 15 questions of dev.clean only: the middle movement nearest to that of those readers (1.1). Test, one time: the 25 questions of test.clean. Limit: share that goes up within two standard errors of the readers, middle movement between their 25 and 75 %.

@@ -16,7 +16,7 @@
 // research/live3-20261229/scripts/. Data: tools/make-new-voice-data.py.
 import {
   Geckospeach, Speaker, Tracks, Timer, Sentence, MouthNetwork, VOWELS, VOICED,
-  answer, clip, inFours, layer, pauseInputsOf, planned, randomFrom, readText, sum, withMatrices,
+  answer, clip, inFours, kindsOfParts, layer, pauseInputsOf, planned, randomFrom, readText, sum, withMatrices,
 } from './geckospeach.js?v=20261230rhythm'
 
 const STEP = 0.01 // s
@@ -617,6 +617,9 @@ class Style {
     const RISE = s.words.at(-1).end === '?' ? 2 : 0.5
     this.values = Array.from(layer(style.together, this.chance), (v, j) => clip(usual[j] + life[j] * Math.min(v, j === 2 || j === 3 ? RISE : 2), -2, 2))
     this.slow = Math.exp(style.speed * this.values[4])
+    // A question for yes or no goes up in its last syllable: semitones from the first to the last point. Not "tea or coffee?".
+    const question = ['yn', 'say'].includes(kindsOfParts(s.words).at(-1)) && !s.words.some((w) => w.text.toLowerCase() === 'or')
+    this.rise = question ? (reading.rise ?? 0) : 0
   }
   pause(input) {
     const { pauseLength, pauseSpread, most } = this.reading
@@ -632,7 +635,8 @@ class Style {
     return out.map((y, i) => {
       const own = sum(y) / 4
       const mean = middle + width * (own - middle) + strong * (syllables[i].accent - 0.5)
-      return y.map((v) => mean + width * move * (v - own))
+      const up = i === out.length - 1 ? this.rise / 3 : 0
+      return y.map((v, j) => mean + width * move * (v - own) + up * (j / 3 - 0.5))
     })
   }
 }
