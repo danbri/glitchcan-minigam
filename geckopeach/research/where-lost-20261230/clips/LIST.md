@@ -12,6 +12,17 @@
 | `6folds` | the same, with the repaired vocal folds of the person |
 | `7person` | the present person: woman8 and man8 of people-live-8 |
 
+More clips, to look inside the largest loss (they hold parts of the teacher's sound, so they are no text to speech; band to 7.3 kHz):
+
+| name | what you hear |
+|---|---|
+| `1heard-sizes` | as `1heard`, but each harmonic and the noise beside it have the teacher's size, pulse by pulse |
+| `1heard-voice` | as `1heard`, but all of the vocal folds' sound is the teacher's; only our stops and hisses stay |
+| man: `8trial-quick` | `7person` with the option `rough.quick`. The programs do not agree about it (UTMOS22 worse, NISQA better), so it is a trial and no repair |
+| man: `9folds8` | the person folds8 of people-live-8, with less regular folds |
+
+To hear the largest loss: `0teacher`, `1heard-voice`, `1heard-sizes`, `1heard`.
+
 Texts: k1 I left my keys on the kitchen table again. k2 Could you turn the music down a little, please? k3 The train was late, so we walked home in the rain. k4 What did you have for lunch today? k5 She makes the best tomato soup I have ever tasted. k6 If it stays warm this weekend, we can eat outside. p1 My neighbour has a small garden behind the house. (and three more sentences)
 
 Kokoro-82M is under the Apache-2.0 licence. No recording of a person is here.
