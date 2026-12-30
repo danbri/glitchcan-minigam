@@ -1,0 +1,34 @@
+import { tissueChain, tissueSetup } from '../characters/tissue.js'
+import { createTissueGpu } from '../characters/tissue-gpu.js'
+import { createTissueLattice } from '../characters/tissue-lattice.js'
+import { COUNT } from '../characters/layer-rig.js'
+
+// One SDF-derived volume per actor. First the elastic wave pass writes
+// relative displacements into field. The bulk solve checks that proposal
+// and publishes the accepted deformation before any layer samples it.
+export async function createTissueRun(device, file, field, recruitment, palette, joints) {
+  const setup = tissueSetup(file, COUNT)
+  const solver = await createTissueGpu(device, setup.tables, setup.values)
+  const start = await solver.starting(palette.unit, tissueChain(file, COUNT, setup.index, joints))
+  const lattice = await createTissueLattice(device, file, setup.tables, solver, 0, palette.world, field)
+  let stats = null
+  return {
+    lattice, solver, get stats() { return stats },
+    check: () => solver.check(),
+    close() { start.destroy(); lattice.destroy(); solver.destroy() },
+    update(dt, first) {
+      if (first) { start.reset(); stats = null }
+      // Settle once per restart. Changing visibility must never change
+      // the physical state. Reproject only if the palette was redrawn.
+      const advance = dt > 0 && (!!stats || start.advance())
+      lattice.pose(null, !!stats || advance, advance)
+      if (advance) {
+        const t = Math.min(.1, dt)
+        const steps = Math.min(3, Math.max(1, Math.round(t * 60)))
+        for (let i = 0; i < steps; i++) solver.step(t / steps, null, 2, recruitment, field)
+        stats = { steps, frames: (stats?.frames ?? 0) + 1 }
+      }
+      lattice.follow()
+    },
+  }
+}

@@ -52,14 +52,15 @@ struct Term { group:u32, delta:f32 }
 const LANES = 12, STRIDE = 256 // state: u, v, base, went, kick, right side, two guesses, world and body positions and velocities
 export const swingWGSL = /* wgsl */ `
 struct Step{ h:f32, big:f32, stiff:f32, gain:f32, w:f32, turn:u32, sub:f32, time:f32, first:u32, size:f32, restScale:f32, most:f32, n:u32, skin:u32, pad:vec2u }
-struct Node{ rest:vec3f, mass:f32, share:vec4f, bone:vec4u, reserved:f32, deep:f32, start:u32, end:u32 }
+struct Node{ rest:vec3f, mass:f32, share:vec4f, bone:vec4u, full:u32, deep:f32, start:u32, end:u32 }
 @group(0) @binding(7) var<storage,read> stiffness:array<f32>;
 @group(0) @binding(0) var<uniform> S:Step;
 @group(0) @binding(1) var<storage,read> node:array<Node>;
 @group(0) @binding(2) var<storage,read> edge:array<u32>;
 @group(0) @binding(3) var<storage,read_write> state:array<vec4f>;
 @group(0) @binding(4) var<storage,read> bones:array<vec4f>; // three rows for each matrix, at the size of the rest pose
-@group(0) @binding(5) var<storage,read> skin:array<i32>; // free node or -1 for a bone attachment
+@group(0) @binding(5) var<storage,read> skin:array<u32>; // full tissue index
+@group(0) @binding(8) var<storage,read_write> field:array<vec4f>;
 @group(0) @binding(6) var<storage,read_write> way:array<vec4f>; // of each point of the skin, m in the world; w: 1 / size of the person
 const U=0u; const V=1u; const BASE=2u; const WENT=3u; const KICK=4u; const RIGHT=5u; const GUESS=6u;
 fn at(lane:u32,i:u32)->u32{ return lane*S.n+i; }
@@ -88,12 +89,22 @@ fn at(lane:u32,i:u32)->u32{ return lane*S.n+i; }
  let y=state[to].xyz; state[to]=vec4f(y+S.w*(x+S.gain*((state[at(RIGHT,i)].xyz-S.stiff*s)/d-x)-y),0.); }
 @compute @workgroup_size(64) fn finish(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=S.n){ return; } let x=state[at(GUESS,i)].xyz; let v=state[at(V,i)].xyz; var u=state[at(U,i)].xyz+.5*S.h*(v+x); let good=dot(u,u)<1.&&dot(x,x)<1e4; // also false for a number that is none
  state[at(U,i)]=vec4f(select(vec3f(0.),u,good),0.); state[at(V,i)]=vec4f(select(vec3f(0.),x,good),0.); }
+// Scatter the motion of free nodes to the original SDF volume order.
+// XYZ is in reference metres. W is the available fraction of the wave.
+// The volume pass can reduce it to protect adjacent cells.
+@compute @workgroup_size(64) fn propose(@builtin(global_invocation_id) g:vec3u){
+ let i=g.x; if(i>=S.n){return;}
+ let u=state[at(U,i)].xyz;
+ let l=length(u); let m=S.most*node[i].deep;
+ let scale=m*tanh(min(l/max(m,1e-9),20.))/max(l,1e-12);
+ field[node[i].full]=vec4f(select(vec3f(0.),u*scale,l>1e-9),1.);
+}
 // Every massive free node including interior tissue. Differencing in
 // pelvis coordinates removes translation and rotation, including omega x r.
 // The solver offset U is in world axes. V alone omits transport by bones.
 @compute @workgroup_size(64) fn motion(@builtin(global_invocation_id) g:vec3u){
  let i=g.x; if(i>=S.n){return;}
- let p=state[at(BASE,i)].xyz+state[at(U,i)].xyz;
+ let p=state[at(BASE,i)].xyz+field[node[i].full].xyz;
  let r=p-vec3f(bones[0].w,bones[1].w,bones[2].w);
  let localPos=S.size*(bones[0].xyz*r.x+bones[1].xyz*r.y+bones[2].xyz*r.z);
  let world=S.size*p;
@@ -103,8 +114,12 @@ fn at(lane:u32,i:u32)->u32{ return lane*S.n+i; }
  state[at(8u,i)]=vec4f(world,node[i].mass);
  state[at(9u,i)]=vec4f(localPos,0.);
 }
-// The way comes near most of the depth and never goes past it.
-@compute @workgroup_size(64) fn show(@builtin(global_invocation_id) g:vec3u){ let j=g.x; if(j>=S.skin){ return; } let k=skin[j]; if(k<0){ way[j]=vec4f(0.,0.,0.,1./S.size); return; } let i=u32(k); let u=state[at(U,i)].xyz; let l=length(u); let m=S.most*node[i].deep; way[j]=vec4f(select(vec3f(0.),u*(m*tanh(min(l/max(m,1e-9),20.))/max(l,1e-12)),l>1e-9)*S.size,1./S.size); }
+// Publish exactly the field consumed by the internal SDF lattice,
+ // including solved movement at compliant bone attachments.
+@compute @workgroup_size(64) fn show(@builtin(global_invocation_id) g:vec3u){
+ let j=g.x; if(j>=S.skin){return;}
+ way[j]=vec4f(S.size*field[skin[j]].xyz,1./S.size);
+}
 `
 export const spreadWGSL = /* wgsl */ `
 @group(0) @binding(0) var<storage,read> way:array<vec4f>; @group(0) @binding(1) var<storage,read> tie:array<vec4u>; @group(0) @binding(2) var<storage,read_write> to:array<vec4f>;
@@ -115,7 +130,8 @@ export async function createSwingGpu(device, tables, skin, recruitment = null, s
   const U = GPUBufferUsage, { N } = tables, buffer = (label, size, usage) => device.createBuffer({ label: 'Swing · ' + label, size, usage: usage | U.COPY_DST }), put = (b, d) => { device.queue.writeBuffer(b, 0, d); return b }
   const nodes = buffer('nodes', 64 * N, U.STORAGE), edges = buffer('edges', 4 * tables.to.length, U.STORAGE), state = buffer('state', 16 * LANES * N, U.STORAGE | U.COPY_SRC), matrices = 1 + tables.index.reduce((a, b) => Math.max(a, b), 0), bones = sharedBones ?? buffer('bones', 48 * matrices, U.STORAGE), way = buffer('way', 16 * skin.length, U.STORAGE | U.COPY_SRC), most = 1 + ROUNDS, steps = buffer('steps', STRIDE * most, U.UNIFORM)
   if (bones.size < 48 * matrices) throw Error('Incomplete surface bone palette')
-  const points = put(buffer('skin', 4 * skin.length, U.STORAGE), Int32Array.from(skin, i => tables.free[i]))
+  const points = put(buffer('skin', 4 * skin.length, U.STORAGE), Uint32Array.from(skin))
+  const field = buffer('node displacement', 16 * tables.nodes, U.STORAGE | U.COPY_SRC)
   const assemble = await device.createComputePipelineAsync({
     label: 'Swing · activation', layout: 'auto',
     compute: { module: device.createShaderModule({ code: stiffnessWGSL }), entryPoint: 'assemble' },
@@ -137,21 +153,26 @@ export async function createSwingGpu(device, tables, skin, recruitment = null, s
     if (data.rows.byteLength !== rows.size || data.terms.byteLength !== terms.size ||
         t.changes.length !== tables.changes.length || t.N !== N) throw Error('Swing topology changed')
     span = t.span; const f = new Float32Array(16 * N), u = new Uint32Array(f.buffer)
-    for (let i = 0; i < N; i++) { const j = t.node[i], o = 16 * i; for (let c = 0; c < 3; c++) f[o + c] = t.place[3 * j + c]; f[o + 3] = t.mass[i]; for (let k = 0; k < 4; k++) { f[o + 4 + k] = t.share[4 * j + k]; u[o + 8 + k] = t.index[t.bone[4 * j + k]] } f[o + 13] = t.deep[j] * t.stretch[j]; u[o + 14] = t.start[i]; u[o + 15] = t.start[i + 1] }
+    for (let i = 0; i < N; i++) { const j = t.node[i], o = 16 * i; for (let c = 0; c < 3; c++) f[o + c] = t.place[3 * j + c]; f[o + 3] = t.mass[i]; for (let k = 0; k < 4; k++) { f[o + 4 + k] = t.share[4 * j + k]; u[o + 8 + k] = t.index[t.bone[4 * j + k]] } u[o + 12] = j; f[o + 13] = t.deep[j] * t.stretch[j]; u[o + 14] = t.start[i]; u[o + 15] = t.start[i + 1] }
     put(rows, data.rows); put(terms, data.terms)
     // The boundary bit travels with each neighbour, using the existing
     // storage binding. Both the force and solve passes mask the index.
     put(nodes, f); put(edges, t.to.map((id,j)=>id | (t.shell[j]<<31)))
   }
   fill(tables, packed)
-  const V = GPUShaderStage.COMPUTE, layout = device.createBindGroupLayout({ entries: ['uniform', 'read-only-storage', 'read-only-storage', 'storage', 'read-only-storage', 'read-only-storage', 'storage', 'read-only-storage'].map((type, binding) => ({ binding, visibility: V, buffer: { type, hasDynamicOffset: !binding } })) }), pipelineLayout = device.createPipelineLayout({ bindGroupLayouts: [layout] }), module = device.createShaderModule({ label: 'Swing', code: swingWGSL }), pipe = {}
-  await Promise.all(['begin', 'right', 'round', 'finish', 'motion', 'show'].map(async (entryPoint) => { pipe[entryPoint] = await device.createComputePipelineAsync({ label: 'Swing · ' + entryPoint, layout: pipelineLayout, compute: { module, entryPoint } }) }))
+  const V = GPUShaderStage.COMPUTE, layout = device.createBindGroupLayout({ entries: ['uniform', 'read-only-storage', 'read-only-storage', 'storage', 'read-only-storage', 'read-only-storage', 'storage', 'read-only-storage', 'storage'].map((type, binding) => ({ binding, visibility: V, buffer: { type, hasDynamicOffset: !binding } })) }), pipelineLayout = device.createPipelineLayout({ bindGroupLayouts: [layout] }), module = device.createShaderModule({ label: 'Swing', code: swingWGSL }), pipe = {}
+  await Promise.all(['begin', 'right', 'round', 'finish', 'propose', 'motion', 'show'].map(async (entryPoint) => { pipe[entryPoint] = await device.createComputePipelineAsync({ label: 'Swing · ' + entryPoint, layout: pipelineLayout, compute: { module, entryPoint } }) }))
   const spread = await device.createComputePipelineAsync({ label: 'Swing · spread', layout: 'auto', compute: { module: device.createShaderModule({ code: spreadWGSL }), entryPoint: 'spread' } })
-  const group = device.createBindGroup({ layout, entries: [{ buffer: steps, size: 64 }, nodes, edges, state, bones, points, way, stiffness].map((b, binding) => ({ binding, resource: b.size === 64 && b.buffer ? b : { buffer: b } })) }), words = new ArrayBuffer(STRIDE * most), ties = [], copies = []; let fresh = true
+  const group = device.createBindGroup({ layout, entries: [{ buffer: steps, size: 64 }, nodes, edges, state, bones, points, way, stiffness, field].map((b, binding) => ({ binding, resource: b.size === 64 && b.buffer ? b : { buffer: b } })) }), words = new ArrayBuffer(STRIDE * most), ties = [], copies = []; let fresh = true
   let restScale=1
-  const encode = (work) => { const cmd = device.createCommandEncoder({ label: 'Swing' }); if (work) { const pass = cmd.beginComputePass({ label: 'Swing' }); work(pass); pass.end() } if (ties.length) { const pass = cmd.beginComputePass({ label: 'Swing · spread' }); pass.setPipeline(spread); for (const t of ties) { pass.setBindGroup(0, t.group); pass.dispatchWorkgroups(Math.ceil(t.count / 64)) } pass.end() } for (const c of copies) cmd.copyBufferToBuffer(way, 0, c.buffer, c.offset, 16 * skin.length); device.queue.submit([cmd.finish()]) }
+  const encode = (work, predict = false) => {
+    const cmd = device.createCommandEncoder({ label: 'Swing' })
+    if (predict) cmd.clearBuffer(field)
+    if (work) { const pass = cmd.beginComputePass({ label: 'Swing' }); work(pass); pass.end() }
+    if (predict) { device.queue.submit([cmd.finish()]); return }
+    if (ties.length) { const pass = cmd.beginComputePass({ label: 'Swing · spread' }); pass.setPipeline(spread); for (const t of ties) { pass.setBindGroup(0, t.group); pass.dispatchWorkgroups(Math.ceil(t.count / 64)) } pass.end() } for (const c of copies) cmd.copyBufferToBuffer(way, 0, c.buffer, c.offset, 16 * skin.length); device.queue.submit([cmd.finish()]) }
   return {
-    way, fill, again: () => encode(null),
+    way, field, fill, again: () => encode(null),
     setSurfaceScale(value) { restScale=surfaceScale(value) },
     /** node (4 x uint16) and share (4 x unorm8) of points: their swing, in mm at the size of the rest pose, goes to the buffer `to` (vec4f each) after each step. -> take it away again */
     tie({ node, share }, to) { const count = share.length / 4, d = new Uint32Array(4 * count), a = new Uint32Array(node.buffer, node.byteOffset, 2 * count), b = new Uint32Array(share.buffer, share.byteOffset, count); for (let i = 0; i < count; i++) d.set([a[2 * i], a[2 * i + 1], b[i], 0], 4 * i); const from = put(buffer('ties', d.byteLength, U.STORAGE), d), t = { count, group: device.createBindGroup({ layout: spread.getBindGroupLayout(0), entries: [way, from, to].map((b, binding) => ({ binding, resource: { buffer: b } })) }) }; ties.push(t); return () => { ties.splice(ties.indexOf(t), 1); from.destroy() } },
@@ -159,7 +180,7 @@ export async function createSwingGpu(device, tables, skin, recruitment = null, s
     copy(to, offset) { copies.push({ buffer: to, offset }) },
     /** A shared normalized rig needs only its actor scale. Standalone
      * clients can still supply world matrices. First clears pose history. */
-    step(time, palette, { first = false, work = null, size = Math.hypot(palette[0], palette[4], palette[8]) } = {}) {
+    step(time, palette, { first = false, work = null, volume = null, size = Math.hypot(palette[0], palette[4], palette[8]) } = {}) {
       if (!sharedBones) put(bones, Float32Array.from(palette.subarray(0, 12 * matrices), (v) => v / size))
       first ||= fresh; if (!first && !(time > 0)) return; fresh = false
       if (work && work.length !== tables.changes.length) throw Error('Invalid muscle group count')
@@ -168,11 +189,28 @@ export async function createSwingGpu(device, tables, skin, recruitment = null, s
       // actual elapsed simulation time for velocities and impulses.
       const s = stepsOf(Math.min(.05, time || 1 / 60), tables.values, span), f = new Float32Array(words), u = new Uint32Array(words), one = (k, w, turn, begin) => { const o = (STRIDE / 4) * k; f.set([s.h, s.big, s.stiff, s.gain, w], o); u[o + 5] = turn; f[o + 6] = s.sub; f[o + 7] = time; u[o + 8] = begin; f[o + 9] = size; f[o + 10] = restScale; f[o + 11] = tables.values.most; u[o + 12] = N; u[o + 13] = skin.length }
       one(0, 0, 0, +first); s.w.forEach((w, k) => one(1 + k, w, k & 1, 0)); device.queue.writeBuffer(steps, 0, words, 0, STRIDE * (1 + ROUNDS))
+      const go = (pass, name, k = 0, count = N) => {
+        pass.setPipeline(pipe[name])
+        pass.setBindGroup(0, group, [STRIDE * k])
+        pass.dispatchWorkgroups(Math.ceil(count / 64))
+      }
       encode((pass) => {
         pass.setPipeline(assemble)
         pass.setBindGroup(0, activation)
         pass.dispatchWorkgroups(Math.ceil(tables.rest.length / 64))
-        const go = (name, k, count = N) => { pass.setPipeline(pipe[name]); pass.setBindGroup(0, group, [STRIDE * k]); pass.dispatchWorkgroups(Math.ceil(count / 64)) }; go('begin', 0); if (!first) for (let i = 0; i < s.sub; i++) { go('right', 0); for (let k = 0; k < ROUNDS; k++) go('round', 1 + k); go('finish', 0) } go('motion', 0); go('show', 0, skin.length)
+        go(pass,'begin')
+        if (!first) for (let i = 0; i < s.sub; i++) {
+          go(pass,'right')
+          for (let k = 0; k < ROUNDS; k++) go(pass,'round',1+k)
+          go(pass,'finish')
+        }
+        go(pass,'propose')
+      },true)
+      // Submission order is the barrier. Never map the field on the host.
+      volume?.update(time,first)
+      encode(pass=>{
+        go(pass,'motion')
+        go(pass,'show',0,skin.length)
       })
     },
     // Four vec4 lanes per mass node, stored by lane. Mass belongs to
@@ -192,6 +230,6 @@ export async function createSwingGpu(device, tables, skin, recruitment = null, s
     },
     /** For checks: the swing of the points of the skin, 4 numbers each, m in the world. */
     async read() { const b = device.createBuffer({ size: way.size, usage: U.COPY_DST | U.MAP_READ }), c = device.createCommandEncoder(); c.copyBufferToBuffer(way, 0, b, 0, way.size); device.queue.submit([c.finish()]); await b.mapAsync(GPUMapMode.READ); const d = new Float32Array(b.getMappedRange().slice(0)); b.destroy(); return d },
-    destroy() { for (const b of [nodes, edges, state, way, steps, points, stiffness, rows, terms]) b.destroy(); if (!sharedBones) bones.destroy(); if (!recruitment) active.destroy() },
+    destroy() { for (const b of [nodes, edges, state, way, steps, points, stiffness, rows, terms, field]) b.destroy(); if (!sharedBones) bones.destroy(); if (!recruitment) active.destroy() },
   }
 }

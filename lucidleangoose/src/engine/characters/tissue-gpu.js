@@ -7,9 +7,9 @@ import { createSurroundings, surroundingsWGSL } from './surroundings.js'
 const LANES = ['X', 'LAST', 'V', 'BASE', 'NOW', 'DOWN', 'D', 'OUT', 'PLANE', 'WALL', 'OFF', 'RUN', 'WENT', 'SHOW', 'TELL'], NODE = 24, CELL = 24, STRIDE = 256
 const G = RULES.guess, W = RULES.swing, SLOTS = G + W + 2, f = (v) => (Number.isInteger(v) ? v + '.' : String(v))
 export const tissueWGSL = /* wgsl */ `
-struct Step{ h:f32, slack:f32, press:f32, w:f32, damp:f32, most:f32, n:u32, cells:u32, people:u32, matrices:u32, muscles:u32, on:u32, fan:u32, order:u32, skin:u32, tris:u32 }
+struct Step{ h:f32, slack:f32, press:f32, w:f32, damp:f32, most:f32, n:u32, cells:u32, people:u32, matrices:u32, muscles:u32, on:u32, waves:u32, order:u32, skin:u32, tris:u32 }
 struct Pass{ first:u32, count:u32, pass_:u32, who:u32, turn:array<vec4f,3> }
-struct Node{ rest:vec3f, mass:f32, share:vec4f, way:vec4f, stood:vec3f, hold:f32, bone:u32, limb:u32, far:f32, r0:u32, r1:u32, f0:u32, f1:u32, pad:u32 }
+struct Node{ rest:vec3f, mass:f32, share:vec4f, way:vec4f, stood:vec3f, hold:f32, bone:u32, limb:u32, far:f32, r0:u32, r1:u32, f0:u32, f1:u32, depth:f32 }
 struct Cell{ i:vec4u, a:vec4f, b:vec4f, c:vec4f, dir:vec4f, muscle:u32, over:f32, goal:f32, pad:u32 } // w of a: shear, b: bulk, c: viscous time, dir: fibres; all but the time with the volume
 @group(0) @binding(0) var<uniform> S:Step;
 @group(0) @binding(1) var<uniform> P:Pass;
@@ -27,6 +27,10 @@ fn cellAt(t:u32)->u32{ return ${LANES.length}u*S.n*S.people+t; }
 fn boneAt(p:u32)->u32{ return p*(9u*S.matrices+(S.muscles+3u)/4u+3u); }
 fn tail(p:u32)->u32{ return boneAt(p)+9u*S.matrices+(S.muscles+3u)/4u; } // size; low, high of the skin
 fn toldAt(p:u32,k:u32)->u32{ return p*${SLOTS + 3}u+k; }
+// Shared nodes also carry a wave correction. Reserve bulk volume
+// before applying it. Previously compressed cells (e.g. after startup)
+// may recover without requiring an instantaneous jump to the floor.
+fn bulkFloor()->f32{ return select(LEAST,.20,S.waves!=0u); }
 fn open(p:u32)->bool{ return P.pass_==0u||P.pass_==${G + 1}u||atomicLoad(&told[toldAt(p,P.pass_)])!=0u; }
 fn go(m:u32,q:vec3f)->vec3f{ let p=vec4f(q,1.); return vec3f(dot(bones[m],p),dot(bones[m+1u],p),dot(bones[m+2u],p)); }
 fn volume(lane:u32,t:u32)->f32{ let p=t/S.cells; let c=cell[t%S.cells]; let o=at(lane,p*S.n); let a=state[o+c.i.x].xyz; return dot(state[o+c.i.y].xyz-a,cross(state[o+c.i.z].xyz-a,state[o+c.i.w].xyz-a))*c.over; }
@@ -35,6 +39,21 @@ fn volume(lane:u32,t:u32)->f32{ let p=t/S.cells; let c=cell[t%S.cells]; let o=at
  for(var r=0u;r<3u;r++){ let b=bones[o+r]; let v=s*vec3f(dot(b.xyz,a[0]),dot(b.xyz,a[1]),dot(b.xyz,a[2])); bones[to+r]=vec4f(v,b.w-dot(v,t)); } for(var r=0u;r<3u;r++){ bones[was+r]=bones[o+r]; } }
 @compute @workgroup_size(64) fn begin(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=S.n*S.people){ return; } let q=node[i%S.n]; let o=boneAt(i/S.n); let b=unpack4xU8(q.bone); let x=state[at(X,i)].xyz; var to=vec3f(0.); var up=vec3f(0.); var way=vec3f(0.);
  for(var k=0u;k<4u;k++){ let s=q.share[k]; if(s==0.){ continue; } let m=o+3u*b[k]; to+=s*go(m,q.rest); up+=s*bones[m+1u].xyz; way+=s*go(m+6u*S.matrices,x); }
+ // In the coupled solve the elastic history is already in the wave
+ // pass. Transport the residual bulk strain relative to the *previous
+ // binding*, never an absolute point shared between rotating limbs.
+ // Backward Euler relaxation at the material time scale prevents
+ // accumulation of the error in a sequence of blended rotations.
+ if(S.waves!=0u){
+   let base=state[at(BASE,i)].xyz;
+   var strain=vec3f(0.);
+   for(var k=0u;k<4u;k++){
+     let m=o+3u*b[k]+6u*S.matrices;
+     strain+=q.share[k]*(go(m,x)-go(m,base));
+   }
+   let tau=.02;
+   way=to+select(strain*tau/(tau+S.h),vec3f(0.),q.hold>0.);
+ }
  state[at(NOW,i)]=vec4f((to-state[at(BASE,i)].xyz)/S.h,0.); state[at(BASE,i)]=vec4f(to,0.); state[at(DOWN,i)]=vec4f(9.81*(up-vec3f(0.,1.,0.)),0.); state[at(LAST,i)]=vec4f(x,0.); state[at(D,i)]=vec4f(way-x,0.); state[at(PLANE,i)]=vec4f(0.); state[at(WALL,i)]=vec4f(0.); }
 @compute @workgroup_size(64) fn sizes(@builtin(global_invocation_id) g:vec3u){ let t=g.x; if(t>=S.cells*S.people){ return; } state[cellAt(t)]=vec4f(0.,0.,0.,max(volume(X,t),1e-9)); }
 fn more(p:u32){ let k=P.pass_+1u; atomicStore(&told[toldAt(p,k)],1u); atomicMax(&next[6u*k],(S.n*S.people+63u)/64u); atomicMax(&next[6u*k+3u],(S.cells*S.people+63u)/64u); }
@@ -66,23 +85,45 @@ fn closest(p:vec3f,c:array<vec3f,3>)->vec3f{ let u=c[1]-c[0]; let v=c[2]-c[0]; l
  if(q.hold==0.){ state[at(PLANE,me)]=vec4f(m,(.5*dot(at_+to,m)+.0005)/size); } }
 struct Sum{ f:vec3f, a:vec3f, b:vec3f } // force; second derivatives: xx xy xz, yy yz zz
 fn pull(s:ptr<function,Sum>,e:f32,k:f32,w:vec3f){ (*s).f+=k*e*w; (*s).a+=k*w.x*w; (*s).b+=k*vec3f(w.y*w.y,w.y*w.z,w.z*w.z); }
-@compute @workgroup_size(64) fn solve(@builtin(global_invocation_id) g:vec3u){ if(g.x>=P.count*S.people){ return; } let p=g.x/P.count; let id=refs[S.order+P.first+g.x%P.count]; let i=p*S.n+id; let q=node[id]; let h=S.h; let m=q.mass/(h*h); let x=state[at(X,i)].xyz; let last=state[at(LAST,i)].xyz; let goal=state[at(BASE,i)].xyz-x; let step=x-last;
- var s:Sum; s.f=m*(last+h*state[at(V,i)].xyz+h*h*state[at(DOWN,i)].xyz-x)+q.hold*goal; s.a=vec3f(m+q.hold,0.,0.); s.b=vec3f(m+q.hold,0.,m+q.hold); var kept:array<vec4f,${64}>; let ox=at(X,p*S.n); let ol=at(LAST,p*S.n); let work=boneAt(p)+9u*S.matrices;
- for(var r=q.r0;r<q.r1;r++){ let own=refs[r]&3u; let c=cell[refs[r]>>2u]; var gs=array<vec3f,4>(-c.a.xyz-c.b.xyz-c.c.xyz,c.a.xyz,c.b.xyz,c.c.xyz); let gi=gs[own]; var F=mat3x3f(); var lag=vec3f(0.);
+@compute @workgroup_size(64) fn solve(@builtin(global_invocation_id) g:vec3u){ if(g.x>=P.count*S.people){ return; } let p=g.x/P.count; let id=refs[S.order+P.first+g.x%P.count]; let i=p*S.n+id; let q=node[id]; let h=S.h;
+ // With an external elastic wave solve, its nodal masses already take
+ // gravity and acceleration. Solve the underlying material quasistatically
+ // with viscosity, fibre forces, volume resistance and attachments.
+ let m=select(q.mass/(h*h),0.,S.waves!=0u); let x=state[at(X,i)].xyz; let last=state[at(LAST,i)].xyz; let goal=state[at(BASE,i)].xyz-x; let step=x-last;
+ // Firm nodes are embedded in bone, not free tissue.
+ let pin=q.hold*select(1.,10.,S.waves!=0u);
+ var s:Sum; s.f=m*(last+h*state[at(V,i)].xyz+h*h*state[at(DOWN,i)].xyz-x)+pin*goal; s.a=vec3f(m+pin,0.,0.); s.b=vec3f(m+pin,0.,m+pin); var kept:array<vec4f,${64}>; let ox=at(X,p*S.n); let ol=at(LAST,p*S.n); var shearVolume=0.; let work=boneAt(p)+9u*S.matrices;
+ for(var r=q.r0;r<q.r1;r++){ let own=refs[r]&3u; let c=cell[refs[r]>>2u]; shearVolume+=.25*c.a.w; var gs=array<vec3f,4>(-c.a.xyz-c.b.xyz-c.c.xyz,c.a.xyz,c.b.xyz,c.c.xyz); let gi=gs[own]; var F=mat3x3f(); var lag=vec3f(0.);
   for(var k=1u;k<4u;k++){ let o=(own+k)&3u; let y=state[ox+c.i[o]].xyz; let e=y-x; let u=gs[o]; F[0]+=e*u.x; F[1]+=e*u.y; F[2]+=e*u.z; lag+=dot(u,gi)*(y-state[ol+c.i[o]].xyz-step); }
   let a=cross(F[1],F[2]); let j=dot(F[0],a); let e=a*gi.x+cross(F[2],F[0])*gi.y+cross(F[0],F[1])*gi.z; kept[r-q.r0]=vec4f(e,j); let oil=c.a.w*c.c.w/h; let z=(c.a.w+oil)*dot(gi,gi);
   s.f-=c.a.w*(F*gi)+oil*lag; pull(&s,-(j-c.goal),c.b.w,e); s.a.x+=z; s.b.x+=z; s.b.z+=z;
   if(c.dir.w>0.){ var u=F*c.dir.xyz; let l=max(length(u),1e-6); u/=l; let y=dot(gi,c.dir.xyz); let on=select(0.,c.dir.w*bones[work+c.muscle/4u][c.muscle%4u],l>.7); let long=select(0.,c.dir.w*S.slack,l>1.); s.f-=(on*(l-.7)+long*(l-1.))*y*u; pull(&s,0.,(on+long)*y*y,u); } }
+ // Distributed collagen tether from a free node to its local skeletal
+ // support. Resist large shear while leaving small movements compliant.
+ // E = G V |dx/depth|^6 / 6. Add its gradient and full Hessian to VBD.
+ // Depth is measured on the rest tets. Bone nodes already have a hold.
+ if(S.waves!=0u && q.depth>0.){
+   let inv=1./(q.depth*q.depth);
+   let strain2=dot(goal,goal)*inv;
+   let k=shearVolume*inv*strain2*strain2;
+   s.f+=k*goal;
+   s.a.x+=k; s.a.z+=k; s.b.z+=k;
+   pull(&s,0.,4.*shearVolume*inv*inv*strain2,goal);
+ }
  if(q.way.w!=0.){ let b=boneAt(p)+3u*(q.bone&255u); let w=vec3f(dot(bones[b].xyz,q.way.xyz),dot(bones[b+1u].xyz,q.way.xyz),dot(bones[b+2u].xyz,q.way.xyz)); pull(&s,dot(goal,w),q.way.w,w); }
  for(var k=PLANE;k<=WALL;k++){ let w=state[at(k,i)]; let e=w.w-dot(x,w.xyz); if(e>0.&&any(w.xyz!=vec3f(0.))){ pull(&s,e,S.press,w.xyz); } }
  let k0=s.b.x*s.b.z-s.b.y*s.b.y; let k1=s.a.z*s.b.y-s.a.y*s.b.z; let k2=s.a.y*s.b.y-s.a.z*s.b.x; let det=s.a.x*k0+s.a.y*k1+s.a.z*k2; if(!(det>0.)){ return; } let k4=s.a.y*s.a.z-s.a.x*s.b.y;
  let d=vec3f(dot(vec3f(k0,k1,k2),s.f),dot(vec3f(k1,s.a.x*s.b.z-s.a.z*s.a.z,k4),s.f),dot(vec3f(k2,k4,s.a.x*s.b.x-s.a.y*s.a.y),s.f))/det;
- var need=1.; for(var r=0u;r<q.r1-q.r0;r++){ let c=kept[r]; let e=-dot(c.xyz,d); if(e>0.){ need=max(need,e/(.95*max(0.,c.w-LEAST)+1e-9)); } } let to=x+d/need; if(dot(to,to)<1e12){ state[at(X,i)]=vec4f(to,0.); } }
+ var need=1.; for(var r=0u;r<q.r1-q.r0;r++){ let c=kept[r]; let e=-dot(c.xyz,d); if(e>0.){ need=max(need,e/(.95*max(0.,c.w-bulkFloor())+1e-9)); } } let to=x+d/need; if(dot(to,to)<1e12){ state[at(X,i)]=vec4f(to,0.); } }
 // The rounds find the shape, but not the swing after a stop: each node away from the bones has a spring and a damper to that place, driven by a change in the speed of the bones.
-@compute @workgroup_size(64) fn finish(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=S.n*S.people){ return; } let x=state[at(X,i)].xyz; state[at(V,i)]=vec4f((x-state[at(LAST,i)].xyz)/S.h,0.); let now=state[at(NOW,i)].xyz; var u=state[at(RUN,i)].xyz+state[at(WENT,i)].xyz-now; var o=state[at(OFF,i)].xyz; let h=.25*S.h;
+@compute @workgroup_size(64) fn finish(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=S.n*S.people){ return; } let x=state[at(X,i)].xyz; state[at(V,i)]=vec4f((x-state[at(LAST,i)].xyz)/S.h,0.); // An actor with elastic waves supplied OFF for all of its nodes.
+ // Keep that proposal for the volume checks instead of adding a second
+ // oscillator, including on cells at fixed attachments.
+ if(S.waves!=0u){return;}
+ let now=state[at(NOW,i)].xyz; var u=state[at(RUN,i)].xyz+state[at(WENT,i)].xyz-now; var o=state[at(OFF,i)].xyz; let h=.25*S.h;
  for(var k=0u;k<4u;k++){ u=(u-h*S.w*S.w*o)/(1.+2.*S.damp*h+h*h*S.w*S.w); o+=h*u; } let l=length(o); let s=select(1.,S.most/l,l>S.most); let far=select(0.,node[i%S.n].far,S.w>0.); state[at(OFF,i)]=vec4f(o*s,far); state[at(RUN,i)]=vec4f(u*s,0.); state[at(WENT,i)]=vec4f(now,0.); }
 @compute @workgroup_size(64) fn swing(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=S.n*S.people||!open(i/S.n)){ return; } let o=state[at(OFF,i)]; state[at(SHOW,i)]=vec4f(state[at(X,i)].xyz+o.w*o.xyz,0.); }
-@compute @workgroup_size(64) fn small(@builtin(global_invocation_id) g:vec3u){ let t=g.x; if(t>=S.cells*S.people||!open(t/S.cells)){ return; } let w=abs(state[cellAt(t)].w); let bad=volume(SHOW,t)<.6*w; state[cellAt(t)].w=select(w,-w,bad); if(bad){ more(t/S.cells); } }
+@compute @workgroup_size(64) fn small(@builtin(global_invocation_id) g:vec3u){ let t=g.x; if(t>=S.cells*S.people||!open(t/S.cells)){ return; } let w=abs(state[cellAt(t)].w); let floor_=select(.6*w,max(.6*w,min(.75*bulkFloor(),.98*w)),S.waves!=0u); let bad=volume(SHOW,t)<floor_; state[cellAt(t)].w=select(w,-w,bad); if(bad){ more(t/S.cells); } }
 @compute @workgroup_size(64) fn weaken(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=S.n*S.people||!open(i/S.n)){ return; } let q=node[i%S.n]; for(var r=q.r0;r<q.r1;r++){ if(state[cellAt((i/S.n)*S.cells+(refs[r]>>2u))].w<0.){ state[at(OFF,i)].w*=select(0.,.4,P.pass_<=${G + 4}u); return; } } }
 @compute @workgroup_size(64) fn plain(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=S.n*S.people||!open(i/S.n)){ return; } state[at(SHOW,i)]=state[at(X,i)]; }
 @compute @workgroup_size(64) fn tell(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=S.n*S.people){ return; } state[at(TELL,i)]=vec4f(state[at(SHOW,i)].xyz-state[at(BASE,i)].xyz,0.); }
@@ -117,7 +158,7 @@ export async function createTissueGpu(device, tables, { slack, press, beat }, { 
   const U = GPUBufferUsage, { N, T, matrices, muscles, round, fan, order, on, skin } = tables, own = surroundings ? null : createSurroundings(device, 1), round4 = (n) => Math.ceil(n / 4), rows = 9 * matrices + round4(muscles) + 3
   const buffer = (label, size, usage = U.STORAGE) => device.createBuffer({ label: 'Tissue · ' + label, size, usage: usage | U.COPY_DST | U.COPY_SRC }), put = (b, d, o = 0) => { device.queue.writeBuffer(b, o, d); return b }
   const nodes = new Float32Array(NODE * N), nu = new Uint32Array(nodes.buffer), cells = new Float32Array(CELL * T), cu = new Uint32Array(cells.buffer), base = { fan: round.all.length, order: 0, on: 0, skin: 0 }; base.order = base.fan + fan.all.length; base.on = base.order + N; base.skin = base.on + on.length
-  for (let i = 0; i < N; i++) { const o = NODE * i; nodes.set([...tables.node.subarray(3 * i, 3 * i + 3), tables.mass[i], ...tables.share.subarray(4 * i, 4 * i + 4), ...tables.way.subarray(4 * i, 4 * i + 4), ...tables.stood.subarray(3 * i, 3 * i + 3), tables.hold[i]], o); const b = tables.bone.subarray(4 * i, 4 * i + 4); nu[o + 16] = b[0] | (b[1] << 8) | (b[2] << 16) | (b[3] << 24); nu[o + 17] = tables.limb[i]; nodes[o + 18] = tables.far[i]; nu[o + 19] = round.start[i]; nu[o + 20] = round.start[i + 1]; nu[o + 21] = base.fan + fan.start[i]; nu[o + 22] = base.fan + fan.start[i + 1] }
+  for (let i = 0; i < N; i++) { const o = NODE * i; nodes.set([...tables.node.subarray(3 * i, 3 * i + 3), tables.mass[i], ...tables.share.subarray(4 * i, 4 * i + 4), ...tables.way.subarray(4 * i, 4 * i + 4), ...tables.stood.subarray(3 * i, 3 * i + 3), tables.hold[i]], o); const b = tables.bone.subarray(4 * i, 4 * i + 4); nu[o + 16] = b[0] | (b[1] << 8) | (b[2] << 16) | (b[3] << 24); nu[o + 17] = tables.limb[i]; nodes[o + 18] = tables.far[i]; nu[o + 19] = round.start[i]; nu[o + 20] = round.start[i + 1]; nu[o + 21] = base.fan + fan.start[i]; nu[o + 22] = base.fan + fan.start[i + 1]; nodes[o + 23] = tables.depth[i] }
   for (let t = 0; t < T; t++) { const o = CELL * t, v = tables.vol[t], s = tables.stuff.subarray(9 * t, 9 * t + 9), g = tables.grad.subarray(12 * t, 12 * t + 12); cu.set(tables.tet.subarray(4 * t, 4 * t + 4), o); cells.set([g[3], g[4], g[5], v * s[0], g[6], g[7], g[8], v * s[1], g[9], g[10], g[11], s[2], s[6], s[7], s[8], v * s[3] / 0.3], o + 4); cu[o + 20] = s[5]; cells[o + 21] = 1 / (6 * v); cells[o + 22] = 1 + s[0] / s[1] }
   const refs = new Uint32Array(base.skin + skin.length); refs.set(round.all); refs.set(fan.all, base.fan); refs.set(order.all, base.order); refs.set(on, base.on); refs.set(skin, base.skin)
   const colours = order.start.length - 1, passes = 1 + SLOTS + colours, first = Uint32Array.from({ length: 6 * SLOTS }, (_, i) => (i % 3 ? 1 : 0)), clean = new Uint32Array(SLOTS + 2) // the number of refused guesses stays
@@ -127,14 +168,15 @@ export async function createTissueGpu(device, tables, { slack, press, beat }, { 
   await Promise.all([...tissueWGSL.matchAll(/@compute @workgroup_size\(\d+\) fn (\w+)/g)].map(async ([, entryPoint]) => { pipe[entryPoint] = await device.createComputePipelineAsync({ label: 'Tissue · ' + entryPoint, layout: pipelineLayout, compute: { module, entryPoint } }) }))
   const group = next.map((n) => device.createBindGroup({ layout, entries: [steps, { buffer: pass, size: 64 }, ...fixed, state, bones, told, n, (surroundings ?? own).buffer].map((b, binding) => ({ binding, resource: b.buffer ? b : { buffer: b } })) }))
   const work = new Float32Array(4 * round4(muscles)), offset = (p) => 16 * rows * p, lane = (name) => 16 * LANES.indexOf(name) * N * people
-  const run = (label, use, recruitment = null) => {
+  const run = (label, use, recruitment = null, waves = null) => {
     const cmd = device.createCommandEncoder({ label })
+    if (waves) cmd.copyBufferToBuffer(waves, 0, state, lane('OFF'), waves.size)
     if (recruitment) for (let p = 0; p < people; p++) {
       cmd.copyBufferToBuffer(recruitment, 4*p*muscles, bones, offset(p) + 144*matrices, 4*muscles)
     }
     const c = cmd.beginComputePass({ label }); use(c); c.end(); device.queue.submit([cmd.finish()])
   }
-  function setStep(time) { const s = new Float32Array(16); s.set([time, slack, press, beat[0], beat[1], beat[2]]); new Uint32Array(s.buffer).set([N, T, people, matrices, muscles, base.on, 0, base.order, base.skin, on.length], 6); put(steps, s) }
+  function setStep(time, waves = null) { const s = new Float32Array(16); s.set([time, slack, press, beat[0], beat[1], beat[2]]); new Uint32Array(s.buffer).set([N, T, people, matrices, muscles, base.on, +!!waves, base.order, base.skin, on.length], 6); put(steps, s) }
   setStep(1 / 60)
   function individual(c, name, who) {
     c.setPipeline(pipe[name])
@@ -203,10 +245,11 @@ export async function createTissueGpu(device, tables, { slack, press, beat }, { 
     /** Storage rows (vec4f) writable by the world-to-solver compute pass. */
     poseRows(p) { return { first: rows*p, scale: rows*(p+1)-3 } },
     /** M: matrices at the size of the rest pose, one list for each person after the other; or null: another solver wrote them in the buffer `bones`. */
-    step(time, M, rounds = 2, recruitment = null) {
+    step(time, M, rounds = 2, recruitment = null, waves = null) {
+      if (waves && waves.size !== 16*N*people) throw Error('Mismatched tissue waves')
       if (recruitment && recruitment.size !== 4*people*muscles) throw Error('Mismatched tissue recruitment')
-      setStep(time); for (let p = 0; p < people; p++) { if (M) { const own = M.subarray(12 * matrices * p, 12 * matrices * (p + 1)); put(bones, own, offset(p)) } if (!recruitment) put(bones, work, offset(p) + 144 * matrices); put(told, clean, 4 * (SLOTS + 3) * p) } for (const n of next) put(n, first)
-      run('Tissue', c => solve(c, rounds), recruitment)
+      setStep(time, waves); for (let p = 0; p < people; p++) { if (M) { const own = M.subarray(12 * matrices * p, 12 * matrices * (p + 1)); put(bones, own, offset(p)) } if (!recruitment) put(bones, work, offset(p) + 144 * matrices); put(told, clean, 4 * (SLOTS + 3) * p) } for (const n of next) put(n, first)
+      run('Tissue', c => solve(c, rounds), recruitment, waves)
     },
     reset(p = 0) { one('reset', p) },
     turn(R, p = 0) { one('turn', p, R) },

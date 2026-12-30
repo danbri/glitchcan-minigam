@@ -26,11 +26,21 @@ Use **All parts** or isolate [Skeleton](https://danbri.github.io/glitchcan-minig
 
 [Open Face](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?explode=Face) for a close view. The same pieces appear under **All parts**. Drag **Separation** slowly. Cool and ivory pieces add material. Amber pieces cut material away. The live analytic head supplies the operands, including each reflected side. At zero the operands overlap. The final skin blends and subtracts them and adds lid, mouth and surface detail. Those modifiers have no separate solid to rotate out. Return to **Skin** to see the composite.
 
+## Inspect the muscle attachments
+
+[Facial muscles](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?layer=muscles&view=face) opens the Face camera in the Muscles view. [Star stretch](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?layer=muscles&view=trunk&move=star) opens the Torso camera. To inspect the bands alone, turn Bones down in Anatomy. The camera menu supports links with `view=body`, `face`, `trunk`, `hands` and `feet`.
+
+The face has 25 paired control groups. WebGPU draws 196 swept sections from their skull, jaw, chest and skin attachments. The lower platysma attachments sample the chest SDF below the collarbone and follow the thorax. Neighbouring fibres share their edges across the neck, brow, masseter and temporalis. The orbital and oral sheets span the arcs between muscle landmarks and the moving eyelid and lip margins. Eyes are enabled in this preset. The mandibular ends use the same jaw transform as the teeth. The Muscles preset omits the face skin field and its solid facial shadow. Fat still uses a simplified envelope. The Face explosion shows the outer SDF operands. Choose Muscles under Explode to separate the fibre groups.
+
+These are anatomical estimates. The signed transverse profile supplies the surface for each strip. This reuses the actor's expression data, including host-computed recruitment, without assigning mesh points any authority over the pose. The face lacks a volumetric muscle and fascia solve. The renderer does not test the bands for intersection with bone or each other.
+
 ## Inspect tissue during a stretch
 
 [Open Star stretch with Tets](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?move=star&layer=tets). Press play if paused. Use the camera menu to frame the torso. Pause at the widest span, then tap **Skin** to compare at the same instant. Tap **Skin** again to return. The selected motion travels with a shared URL, which starts a fresh trial.
 
 **Anatomy → Tets** draws the actual exterior faces of the SDF-derived tetrahedral volume. Each corner uses the live bone palette and the same bounded displacement buffer that drives the surface. Fixed attachments remain in the sheet. The volume covers the trunk and limbs. The head and distal anatomy outside its boundary have no invented cells. The wire edges are triangle boundaries. The strongest change in edge length on each triangle determines its colour, blue near rest, mint in extension and amber in compression. Colour saturates at 20% engineering strain. This measures total deformation from rest, including pose. It is neither stress nor a measurement of muscle activation. Internal tetrahedra are occluded.
+
+The actor keeps simulating tissue under clothing. After eight moving updates, the [shared GPU field](ana-fields.md#shared-tissue-displacement) includes the bulk response to the moving skeleton and active muscle fibres. The skin, clothing, internal fields and Tets sample that result. Switch views while paused to compare the same instant.
 
 The surface solver now carries a fraction of tensile extension across neighbouring free nodes even in a held pose. The input is relative length change of the moving bone bindings. Common rigid motion leaves lengths unchanged. Each pulling edge applies opposite loads at its ends using the current activation-dependent stiffness. The estimated fraction is 0.35, with input strain limited to 0.20 near joints. The existing implicit elasticity, damping and depth bound still apply. This is a one-way deformation model. It does not conserve tissue volume or apply the whole surface load back to the skeleton.
 
@@ -84,9 +94,10 @@ node scripts/holosuite-check.mjs /tmp/holosuite /tmp/holosuite-captures --parts
 node scripts/holosuite-check.mjs /tmp/holosuite /tmp/holosuite-captures
 node scripts/holosuite-check.mjs /tmp/holosuite /tmp/holosuite-captures --skin
 node scripts/holosuite-check.mjs /tmp/holosuite /tmp/holosuite-captures --tissue
+node scripts/holosuite-check.mjs /tmp/holosuite /tmp/holosuite-captures --fibres
 ```
 
-The `--tissue` check opens [Muscles](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?layer=muscles), advances ten frames, switches to Organs while paused and checks WebGPU commands for tissue readbacks. After warmup it checks one measured shoulder input, one layer rig dispatch, one skeletal placement pass and one back glide per muscle draw. It also checks for redundant pose uploads and verifies the 32-byte lattice input. See [the shared rig checks](ana-fields.md#one-layer-rig-per-actor).
+The `--tissue` check opens [Muscles](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?layer=muscles), advances ten frames, switches to Organs while paused and checks WebGPU commands for tissue readbacks. It continues through Dressed and back to Muscles without restarting the volume. After warmup it checks one measured shoulder input, one layer rig dispatch, one skeletal placement pass and one back glide per muscle draw. It also checks for redundant pose uploads and verifies the 32-byte lattice input. See [the shared rig checks](ana-fields.md#one-layer-rig-per-actor).
 
 The browser check uses Playwright Chromium with SwiftShader. Set CHROMIUM to override /usr/bin/chromium. The preview uses holosuite.html as index.html and its relative assets under ana-preview/holosuite/. Keep the main app and existing preview routes independent.
 

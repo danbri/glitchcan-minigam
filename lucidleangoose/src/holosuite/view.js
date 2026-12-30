@@ -19,6 +19,7 @@ function visibility(name,levels) {
       name==='Face' ? false :
       name==='Tets' ? ['bones','joints'].includes(id) :
       name==='Skin' ? group==='surface' :
+      name==='Muscles' ? tissue.includes(id) || id==='eyes' :
       name==='Assembly' ? tissue.includes(id) || group==='organs' :
       name==='Fibres' ? ['muscles','sinew'].includes(id) :
       name==='Viscera' ? group==='organs' :

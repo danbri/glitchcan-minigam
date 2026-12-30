@@ -6,10 +6,7 @@ import { readHeadSdf } from '../characters/skin-shell.js'
 import { boneBodies } from '../characters/bone-bodies.js'
 import { breathField } from '../characters/breathing.js'
 import { muscleBodies } from '../characters/muscle-bodies.js'
-import { tissueChain, tissueSetup } from '../characters/tissue.js'
-import { createTissueGpu } from '../characters/tissue-gpu.js'
-import { createTissueLattice } from '../characters/tissue-lattice.js'
-import { COUNT, boneIndex } from '../characters/layer-rig.js'
+import { boneIndex } from '../characters/layer-rig.js'
 
 export const HAS_BODY_BONES = !!ANA_FILES['ana-body-bones.bin']
 /** host: { device, asset, light }. palette: the shared per-actor GPU rig. */
@@ -23,9 +20,9 @@ export async function createBodyBones(host, palette) {
 export const HAS_ORGANS = !!ANA_FILES['ana-organs.bin']
 export const HAS_BODY_MUSCLES = !!ANA_FILES['ana-body-muscles.bin']
 /** Organs, and with muscles: true also muscles, tendons and fascia; all use the same world palette. */
-export async function createBodyMuscles(host, { muscles = true, breath = null, drive, palette, joints } = {}) {
+export async function createBodyMuscles(host, { muscles = true, breath = null, tissue, palette } = {}) {
   const load = async (name) => { const r = await fetch(ANA_FILES[name]); if (!r.ok) throw Error('The muscles or the organs did not load.'); return muscleBodies({ ...host, breath, data: await readHeadSdf(await r.arrayBuffer()) }) }
-  const bodies = muscles ? await load('ana-body-muscles.bin') : null, organs = HAS_ORGANS ? await load('ana-organs.bin') : null, tissue = ANA_FILES['ana-tissue.bin'] ? await createTissueRun(host.device, drive, palette, joints) : null, all = [bodies, organs].filter(Boolean)
+  const bodies = muscles ? await load('ana-body-muscles.bin') : null, organs = HAS_ORGANS ? await load('ana-organs.bin') : null, all = [bodies, organs].filter(Boolean)
   await Promise.all([bodies?.joinSkin(), bodies?.mendCells()]); let fleshy = false
   return {
     ...(bodies ?? organs), organs, tissue, place: (bodies ?? organs).update,
@@ -33,7 +30,6 @@ export async function createBodyMuscles(host, { muscles = true, breath = null, d
     /** dt: s since the last picture. figure: the matrices of the figure, for the size and for the skin that holds the muscles. air: as for the bones. on: clearOf(); muscles that nobody sees are not moved. */
     update(dt, figure, air = 0, on = null, surfacePose = null) {
       fleshy = !!bodies && (!on || on.sinew > 0 || LAYER_PARTS.some((p) => p.parent === 'muscles' && on[p.id] > 0))
-      tissue?.update(dt)
       const M = tissue ? null : palette.initial()
       for (const b of all) if (b !== bodies || fleshy) b.update(M, tissue?.lattice, air)
       if (fleshy) bodies.figure(figure, air, surfacePose)
@@ -43,39 +39,5 @@ export async function createBodyMuscles(host, { muscles = true, breath = null, d
     async paintWith(o) { await Promise.all(all.map((b) => b.paintWith(o))) },
     renderLayered(pass, on, table) { for (const b of all) b.renderLayered(pass, on, table) },
     shadow(pass, on) { for (const b of all) b.shadow(pass, on) },
-  }
-}
-/** The internal solver and the two SDF lattices share GPU state. No frame
- * waits for a readback. Only an explicit diagnostic check maps the solver. */
-async function createTissueRun(device, drive, palette, joints) {
-  const r = await fetch(ANA_FILES['ana-tissue.bin'])
-  if (!r.ok) throw Error('The tissue did not load.')
-  const file = await readHeadSdf(await r.arrayBuffer())
-  const setup = tissueSetup(file, COUNT)
-  const gpu = await createTissueGpu(device, setup.tables, setup.values)
-  const start = await gpu.starting(palette.unit, tissueChain(file, COUNT, setup.index, joints))
-  const recruitment = await drive.bind(file.volume.groups)
-  const lattice = await createTissueLattice(device, file, setup.tables, gpu, 0, palette.world)
-  let stats = null
-  return {
-    lattice, solver: gpu, get stats() { return stats },
-    check: () => gpu.check(),
-    close() { start.destroy(); lattice.destroy(); gpu.destroy() },
-    reset() { start.reset(); stats = null },
-    update(dt) {
-      // Never advance while paused, including during Explode.
-      // Warm from the current pose after a restart or a hidden movement.
-      const advance = dt > 0 && (!!stats || start.advance())
-      lattice.pose(null, !!stats || advance, advance)
-      if (advance) {
-        const t = Math.min(.1, dt)
-        const steps = Math.min(3, Math.max(1, Math.round(t * 60)))
-        // The lattice has written the scaled pose into the solver. All
-        // substeps share it, including their own GPU pose history.
-        for (let i = 0; i < steps; i++) gpu.step(t / steps, null, 2, recruitment)
-        stats = { steps, frames: (stats?.frames ?? 0) + 1 }
-      }
-      lattice.follow()
-    },
   }
 }

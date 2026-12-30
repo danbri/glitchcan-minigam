@@ -1,5 +1,6 @@
 // The head and neck of Ana as a signed distance field in place of the mesh of her face: a proof (docs/one-platform.md, "Ana becomes a signed distance field").
 // On with ana.layers.set('field', 1). Bake: scripts/layers/head-sdf.mjs. Drawing: ../characters/skin-shell.js. Record: docs/people-body/body-sdf.md.
+import { createFacialFibres } from './facial-fibres.js'
 import { ANA_FILES } from './files.js'
 import { headField, readHeadSdf } from '../characters/skin-shell.js'
 
@@ -17,5 +18,21 @@ export async function createHeadField(host, person, palette) {
   if (far > 0.0005) throw Error('The distance field is of an older face (' + (1000 * far).toFixed(1) + ' mm away): run scripts/layers/head-sdf.mjs')
   const data = { ...skin, bodies: [...skin.bodies, ...(bones?.bodies ?? [])] }
   const field = await headField({ ...host, person: person.surface, data, palette })
-  return Object.assign(field, { bones: !!bones })
+  const {paintWith,renderLayered,close,explode}=field
+  let fibres, spread=0
+  return Object.assign(field, {
+    bones: !!bones,
+    async paintWith(table) {
+      const [bands]=await Promise.all([
+        createFacialFibres(host,person,palette,table),paintWith(table)
+      ])
+      fibres=bands
+    },
+    explode(value){spread=value;explode(value)},
+    renderLayered(pass,on,table){
+      renderLayered(pass,on,table)
+      if(on.muscles)fibres?.draw(pass,table,spread)
+    },
+    close(){fibres?.close();close()}
+  })
 }

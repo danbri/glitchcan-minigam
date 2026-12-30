@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { readHeadSdf } from '../src/engine/characters/skin-shell.js'
-import { COUNT } from '../src/engine/characters/layer-rig.js'
+import { COUNT, boneIndex } from '../src/engine/characters/layer-rig.js'
 import { workOf } from '../src/engine/ana/tissue-drive.js'
 import { createTissue } from '../src/engine/characters/tissue.js'
 import { tissueReference, tissueTables } from '../src/engine/characters/tissue-solve.js'
@@ -90,4 +90,33 @@ test('a compressed cell can translate as a whole while further collapse is refus
   body.step(1/60,move,0)
   assert.ok(body.passes>1)
   assert.ok(body.check().least>.0239)
+})
+
+test('a muscle keeps its own posed attachment and takes only scaled displacement from its cell', () => {
+  const file = {
+    volume: { bones: ['chest'] },
+    a: {
+      node: Float32Array.of(0,0,0, .02,0,0, 0,.02,0, 0,0,.02),
+      tet: Uint16Array.of(0,1,2,3),
+      bone: new Uint8Array(16),
+      share: Float32Array.from({length:16}, (_,i)=>+(i%4===0)),
+    },
+  }
+  const carrier=tissueCarrier(file)
+  const point=Float32Array.of(.005,.005,.005)
+  const tie=carrier.bind(point,Uint8Array.of(boneIndex('chest'),0,0,0),Uint8Array.of(255,0,0,0))
+  assert.equal(tie.sure[0],1)
+  const pose=still()
+  for(let i=0;i<COUNT;i++)pose.set([0,-1.2,0,1, 1.2,0,0,2, 0,0,1.2,0],12*i)
+  const posed=Float32Array.of(.2,.3,.4,1), out=posed.slice()
+  carrier.follow(pose)
+  carrier.move(tie,out)
+  assert.deepEqual(out,posed)
+  const delta=new Float32Array(12)
+  delta[3]=.008
+  carrier.take(delta)
+  carrier.follow(pose,.5)
+  carrier.move(tie,out)
+  assert.ok(Math.abs(out[0]-posed[0]-.008*.25*1.2*.5)<1e-7)
+  assert.deepEqual(out.slice(1),posed.slice(1))
 })

@@ -1,4 +1,4 @@
-// node scripts/holosuite-check.mjs <production build folder> <captures> [--skin|--tissue|--parts|--dressed|--inertia|--face|--tets|--support]
+// node scripts/holosuite-check.mjs <production build folder> <captures> [--skin|--tissue|--parts|--dressed|--inertia|--face|--fibres [--raise]|--tets|--support]
 import { chromium } from 'playwright'
 import { existsSync, mkdirSync } from 'node:fs'
 import { resolve,sep } from 'node:path'
@@ -17,9 +17,10 @@ try{
   const parts=process.argv.includes('--parts')
   // Keep the phone layout and all simulation steps when testing the
   // compute dispatches with a smaller framebuffer on a software adapter.
+  const fibres=process.argv.includes('--fibres')
   const low=process.argv.includes('--small-buffer') && process.argv.includes('--tissue')
-  const page=await browser.newPage(face||tets||support ? {viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'} : inertia ? {viewport:{width:390,height:844},hasTouch:true,deviceScaleFactor:.5} : low ? {viewport:{width:390,height:710},hasTouch:true,deviceScaleFactor:.25} : parts ? {viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'} : {viewport:{width:1440,height:946}})
-  page.setDefaultTimeout(face||tets||support?1200000:540000)
+  const page=await browser.newPage(face||tets||support||fibres ? {viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'} : inertia ? {viewport:{width:390,height:844},hasTouch:true,deviceScaleFactor:.5} : low ? {viewport:{width:390,height:710},hasTouch:true,deviceScaleFactor:.25} : parts ? {viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'} : {viewport:{width:1440,height:946}})
+  page.setDefaultTimeout(face||tets||support||fibres||low?1200000:540000)
   const errors=[]
   await page.route('**/*',r=>{
     const u=new URL(r.request().url()),p=resolve(root,decodeURIComponent(u.pathname.slice(1)))
@@ -27,7 +28,7 @@ try{
     console.log('missing',u.pathname);return r.abort()
   })
   page.on('console',m=>{ if(m.type()==='error'){console.error(m.text().slice(0,320));errors.push(m.text())} })
-  if(face||tets||support){
+  if(face||tets||support||fibres||low){
     page.on('console',m=>{if(m.text().startsWith('Stage '))console.log(m.text())})
     await page.addInitScript(()=>{
       let last
@@ -52,10 +53,34 @@ try{
     }
   })
   const dressed=process.argv.includes('--dressed')
+  if(fibres)await page.addInitScript(()=>{
+    const stats=window.bands={bundles:0,mask:0}
+    const proto=GPURenderPassEncoder.prototype, draw=proto.drawIndexed, set=proto.setPipeline
+    const bind=new WeakMap()
+    proto.setPipeline=function(pipe){bind.set(this,pipe.label);return set.call(this,pipe)}
+    proto.drawIndexed=function(...a){
+      if(bind.get(this)==='Facial muscles')stats.bundles=a[1]
+      return draw.apply(this,a)
+    }
+    const compute=GPUComputePassEncoder.prototype, start=compute.setPipeline
+    compute.setPipeline=function(pipe){
+      if(pipe.label==='Head · corners')stats.mask++
+      return start.call(this,pipe)
+    }
+  })
+  // Optional on software adapters. Exercise the complete compute path and
+  // compositor lifecycle, skipping raster draws. Use --fibres for pixels.
+  if(tissue && process.argv.includes('--compute-only')){
+    console.log('Compute and layer transitions only, no raster draws')
+    await page.addInitScript(()=>{
+      const pass=GPURenderPassEncoder.prototype
+      for(const method of ['draw','drawIndexed','drawIndirect','drawIndexedIndirect'])pass[method]=()=>{}
+    })
+  }
   if(tissue||dressed) {
     await page.setViewportSize({width:390,height:710})
     await page.addInitScript(()=>{
-      const counts=window.tissueCounts={settling:0,targets:0,snapshots:0,solves:0,lattice:0,copies:0,glides:0,boneWrites:0,bytes:0,rigs:0,placements:0,primary:0,hostFigure:0,surfaces:0,hostSurface:0,joins:0,skinCopies:0,extraPoses:0}
+      const counts=window.tissueCounts={settling:0,targets:0,snapshots:0,waves:0,solves:0,lattice:0,copies:0,glides:0,boneWrites:0,bytes:0,rigs:0,placements:0,primary:0,hostFigure:0,surfaces:0,hostSurface:0,joins:0,skinCopies:0,extraPoses:0}
       const set=GPUComputePassEncoder.prototype.setPipeline
       GPUComputePassEncoder.prototype.setPipeline=function(pipeline){
         if(pipeline.label==='Tissue · prepare poses')counts.settling++
@@ -87,12 +112,13 @@ try{
         if(args[0]?.label==='Anatomy · SDF surface pose' && args[2]?.label==='Ana · suit, shapes')counts.skinCopies++
         if(args[0]?.label==='Tissue · settling frames')counts.targets++
         if(args[2]?.label==='Tissue · initial frame')counts.snapshots++
+        if(args[0]?.label==='Swing · node displacement' && args[2]?.label==='Tissue · state')counts.waves++
         if(args[0]?.label==='Tissue · state')counts.copies++
         return copy.apply(this,args)
       }
     })
   }
-  await page.goto('https://suite.test/holosuite.html'+(support?'?support=1':face?'?explode=Face':tets?'?layer=tets&move=star&tighten=3':inertia?'?inertia=1':parts?'?explode=1':skin?'?layer=skin':tissue?'?layer=muscles':''),{waitUntil:'domcontentloaded'})
+  await page.goto('https://suite.test/holosuite.html'+(fibres?'?layer=muscles&view=face&move=star':support?'?support=1':face?'?explode=Face':tets?'?layer=tets&move=star&tighten=3':inertia?'?inertia=1':parts?'?explode=1':skin?'?layer=skin':tissue?'?layer=muscles':''),{waitUntil:'domcontentloaded'})
   const shot=async n=>{await page.screenshot({path:out+'/'+n+'.png'});console.log(n)}
   const click=async (id,v)=>page.click('[data-action="'+id+'"]'+(v?'[data-val="'+v+'"]':''))
   const tick=()=>page.locator('#tick').textContent().then(parseFloat)
@@ -110,7 +136,40 @@ try{
   }
   await page.waitForFunction(()=>document.querySelector('#loading').hidden || document.querySelector('#live').textContent==='Offline')
   assert.deepEqual(errors,[])
-  if(support){
+  if(fibres){
+    await checkStage()
+    assert.equal(await page.inputValue('[data-key=view]'),'face')
+    await shot('muscle-face')
+    const stats=await page.evaluate(()=>window.bands)
+    console.log('Facial muscle instances',stats)
+    assert.deepEqual(stats,{bundles:196,mask:0})
+    await page.selectOption('[data-key=view]','trunk')
+    await step()
+    await checkStage()
+    await shot('muscle-arms')
+    if(process.argv.includes('--raise')){
+      // Software adapters can skip intermediate raster draws. Keep every
+      // controller, tissue and placement pass, then render the paused pose.
+      await page.evaluate(()=>{
+        const proto=GPURenderPassEncoder.prototype
+        for(const key of ['draw','drawIndexed','drawIndirect','drawIndexedIndirect']){
+          const draw=proto[key]
+          proto[key]=function(...args){
+            if(parseInt(document.querySelector('#tick').textContent)>=320)return draw.apply(this,args)
+          }
+        }
+      })
+      await click('play')
+      await page.waitForFunction(()=>parseInt(document.querySelector('#tick').textContent)>=320)
+      await click('play')
+      await page.waitForFunction(()=>document.querySelector('#live').textContent==='Paused')
+      await step()
+      await checkStage()
+      console.log('Star stretch at tick',await tick())
+      await shot('muscle-raised')
+    }
+    assert.deepEqual(errors,[])
+  }else if(support){
     await checkStage()
     assert.equal(await page.inputValue('[data-key=view]'),'feet')
     await step()
@@ -305,6 +364,7 @@ try{
     const live=await counts()
     assert.ok(live.solves>60 && live.lattice>=30)
     assert.equal(live.copies,0)
+    assert.equal(live.waves,live.solves-live.targets)
     assert.equal(live.settling,8)
     assert.equal(live.targets,60)
     assert.equal(live.snapshots,1)
@@ -317,11 +377,27 @@ try{
     assert.equal(frozen.solves,live.solves)
     assert.ok(frozen.lattice>live.lattice)
     await step()
-    const resumed=await counts()
+    let resumed=await counts()
     assert.equal(resumed.solves,live.solves+1)
     assert.equal(resumed.copies,0)
     assert.deepEqual(errors,[])
     console.log('Organs resumed',resumed)
+    // The actor owns the solver even when every cutaway is hidden.
+    for(const layer of ['Dressed','Muscles']){
+      await click('layer',layer)
+      await page.waitForFunction(name=>document.querySelector('#stage').dataset.layer===name,layer)
+      assert.equal((await counts()).solves,resumed.solves,'Visibility advanced physics')
+      await step()
+      const next=await counts()
+      assert.equal(next.solves,resumed.solves+1,layer+' lost the bulk solve')
+      assert.equal(next.waves,resumed.waves+1)
+      assert.equal(next.snapshots,live.snapshots)
+      assert.equal(next.targets,live.targets)
+      assert.equal(next.copies,0)
+      assert.deepEqual(errors,[])
+      resumed=next
+      console.log(layer+' continued without resettling',next.solves)
+    }
     await click('restart')
     await page.waitForFunction(()=>parseInt(document.querySelector('#tick').textContent)===0)
     assert.equal((await counts()).solves,resumed.solves,'Paused restart advanced the solver')

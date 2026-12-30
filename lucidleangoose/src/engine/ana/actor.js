@@ -47,7 +47,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
   let passed = 0, air = 0, held = null, view = [4, 4], field = null, inner = null, flesh = null, nodes = null, ring2 = null, ready = {}, painted = null, skinTable = null
   // The soft body loads beside the first pictures; until it is there she moves without it.
   let inspection, overlay
-  let soft = null; const softly = HAS_TISSUE ? createSoftBody(host, { calm, drive, palette, size: who.len }).then(async (s) => { await person.soften(s); return (soft = s) }).catch((e) => { console.warn(e); return null }) : Promise.resolve(null)
+  let soft = null; const softly = HAS_TISSUE ? createSoftBody(host, { calm, drive, palette, joints: now.rest, size: who.len }).then(async (s) => { await person.soften(s); return (soft = s) }).catch((e) => { console.warn(e); return null }) : Promise.resolve(null)
   const plan = (list) => planOf(list, { bones: !!inner, muscles: !!flesh })
   // The viewer can draw the eyes' attention. The head and torso always
   // use the solver frames, including in the articulated hand study.
@@ -73,7 +73,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       asked = {}
       ana.advance(0)
     },
-    close() { inspection?.close(); flesh?.tissue?.close(); inner?.close(); field?.close(); soft?.close(); surface.destroy(); primary.destroy(); palette.destroy(); drive.close(); person.closeHands(); now.close?.() },
+    close() { inspection?.close(); inner?.close(); field?.close(); soft?.close(); surface.destroy(); primary.destroy(); palette.destroy(); drive.close(); person.closeHands(); now.close?.() },
     /** What she wears: { shirt, trousers, shoes } with the names of wardrobe.js. Resolves when the picture has it. */
     dress: (choice) => person.dress(choice),
     /** f: called when the clothes went to another body. */
@@ -120,7 +120,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
         flesh?.explode(amount)
       },
       /** Load the muscles, tendons and fascia below the head; they need the bones. */
-      async muscles(what) { flesh ??= await (await import('./body-bones.js')).createBodyMuscles({ ...host, light }, { ...what, breath: inner?.breath, drive, palette, joints: now.rest }) },
+      async muscles(what) { flesh ??= await (await import('./body-bones.js')).createBodyMuscles({ ...host, light }, { ...what, breath: inner?.breath, palette, tissue: (await softly)?.tissue }) },
       get bodyMuscles() { return flesh },
       /** The soft body, when it is loaded: { stats } (soft-body.js); softly: a promise of it. */
       get soft() { return soft }, softly,
@@ -211,12 +211,11 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       const restarted = lastRevision !== now.revision
       lastRevision = now.revision
       soft?.update(physical, restarted)
-      if (restarted || (!inside && physical > 0)) flesh?.tissue?.reset()
       if (inside) flesh?.update(physical, person.matrices, air, nodes.on, committed && surface)
       if (committed) surface.update(air, presentShapes(), surfaceBinding)
       if (now.beat) (nodes ? ring2 : ring).update([0, 0], now.beat)
     },
-    shadow(cmd, table = null) { analytic.update(cmd); if (person.shows.field) field.place(cmd); if (nodes) person.placeSuit(cmd, table, view); if (nodes?.inside) flesh?.settle(cmd); const pass = light.open(cmd); if (nodes && table) person.shadowLayered(pass, nodes.on, table); else person.shadow(pass); if (nodes?.inside && nodes.on.skin < 1) { inner.shadow(pass, nodes.on); flesh?.shadow(pass, nodes.on) } if (nodes && nodes.on.bones > 0 && nodes.on.skin < 1 && person.shows.field) field.shadow(pass); if (!nodes || nodes.on.carried > 0.6) things.shadow(pass); pass.end(); if (person.shows.field) field.prepare(cmd, ...view) },
+    shadow(cmd, table = null) { analytic.update(cmd); if (person.shows.field) field.place(cmd); if (nodes) person.placeSuit(cmd, table, view); if (nodes?.inside) flesh?.settle(cmd); const pass = light.open(cmd); if (nodes && table) person.shadowLayered(pass, nodes.on, table); else person.shadow(pass); if (nodes?.inside && nodes.on.skin < 1) { inner.shadow(pass, nodes.on); flesh?.shadow(pass, nodes.on) } if (nodes && nodes.on.bones > 0 && nodes.on.skin < 1 && person.shows.field) field.shadow(pass); if (!nodes || nodes.on.carried > 0.6) things.shadow(pass); pass.end(); if (person.shows.field && (!nodes || nodes.on.fat)) field.prepare(cmd, ...view) },
     /** In a pass of the format of the host, depth32float ('greater'), four samples. */
     /** start: with the tone of the start look (look.js). */
     render(pass, start) { person.render(pass, start); things.draw(pass) },

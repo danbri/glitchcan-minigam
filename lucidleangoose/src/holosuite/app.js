@@ -110,6 +110,10 @@ function updateURL() {
   else url.searchParams.delete('support')
   if(state.elastic)url.searchParams.set('inertia','1')
   else url.searchParams.delete('inertia')
+  if(!state.explode){
+    if(view==='body')url.searchParams.delete('view')
+    else url.searchParams.set('view',view)
+  }
   url.searchParams.set('layer',state.layer.toLowerCase())
   if(state.explode)url.searchParams.set('explode',state.assembly)
   else url.searchParams.delete('explode')
@@ -273,7 +277,7 @@ function update(el) {
     el.style.setProperty('--fill',100*(v-el.min)/(el.max-el.min)+'%')
     el.parentElement.querySelector('output').textContent=v+el.dataset.unit
   }
-  if(k==='view'){home(v);return}
+  if(k==='view'){home(v);updateURL();return}
   if(k==='spread'){travel=0;showSpread(v);dirty=true;return}
   if(k==='assembly'){
     queue(async()=>{
@@ -470,7 +474,9 @@ openStudio(canvas,room,title,fail).then(async result=>{
   studio.ana.layers.soft.gpu.setSurfaceScale(1-state.tighten/100)
   if(state.elastic)studio.setting('elastic',true)
   if(Object.hasOwn(allMoves,motion)){await move(motion);playback(false)}
-  if(room.support)home('feet')
+  const initialView=query.get('view')
+  if(Array.from($('[data-key=view]').options).some(o=>o.value===initialView))home(initialView)
+  else if(room.support)home('feet')
   if(preview)await inspect()
   else if(state.layer!=='Dressed') {
     title('Preparing '+state.layer)

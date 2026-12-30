@@ -1,6 +1,6 @@
 # Ana's anatomical fields
 
-29 December 2026 · Current implementation on `master`. Training remains stopped. [Shared design rule](../one-platform.md#anas-geometry).
+30 December 2026 · Current implementation on `master`. Training remains stopped. [Shared design rule](../one-platform.md#anas-geometry).
 
 ## Source and consumers
 
@@ -81,7 +81,46 @@ A prior cell volume fraction near 0.024 could round below that threshold on a ri
 
 The surface solver uses the controller restart counter to reset its history, including a restart while paused. Speed is no longer used to detect a restart. A long frame limits the elastic integration to 50 ms but keeps the actual elapsed simulation time in the velocity estimate. The standalone surface check covers a 90 ms moving frame after a paused reset.
 
-The internal solver warms from the current pose over eight moving updates. It uses the bone transforms alone for the binding until ready. Pausing and changing views at the same tick preserves the state. Moving with the internal view hidden invalidates that state so reopening cannot apply old offsets to a new pose. A non-finite displacement or component of at least 40 cm suppresses the entire displacement field for that actor until the data is valid again.
+### Shared tissue displacement
+
+The actor owns one SDF-derived tissue volume in `src/engine/ana/soft-body.js` and `tissue-run.js`. Changing visibility leaves the simulation running. Pause allows projection without advancing time. A restart clears both histories. Over the first eight moving updates the bulk solver settles through 60 poses from a snapshot of the initial rig. During this interval all layers use the elastic prediction.
+
+1. The GPU wave solve computes gravity response, acceleration, elastic stretch and damping. It writes depth-limited displacements in reference metres at the full volume node indices. Fixed nodes have zero wave displacement.
+2. The bulk solve transports the volume with the committed bones. It uses two rounds of vertex block descent per substep for passive strain, volume resistance, attachments, contact and recruited fibres. In this path the wave solve owns inertia. The bulk pass omits its inertial term and standalone spring oscillator. It tests the wave offsets on top of the new bulk shape, reducing or rejecting offsets that compress cells excessively.
+3. The lattice validates the resulting difference between the displayed and bone-bound nodes. A non-finite component or magnitude of at least 40 cm on any axis suppresses the field for that actor until valid again. A second dispatch publishes the accepted field for the internal SDF corners, skin, clothing ties, Tets and mass-node velocities. GPU submission order carries the result between passes. No host mapping is required for display.
+
+In the coupled path, the predictor rotates the previous displacement relative to the previous blended bone binding and adds it to the new binding. Transporting absolute positions separately by each contributing bone allowed the attachment error to accumulate. The prior bulk residual decays with an estimated 20 ms material relaxation time. The wave state retains its elastic history. A bone node starts its prediction at its current attachment and has ten times the reference positional stiffness in the block solve. These constraints act inside the tetrahedral solve. They do not set any joint angle or velocity.
+
+The coupled pass reserves 20% of rest volume in the bulk line search. The wave pass aims to leave at least 15%, or 60% of the current bulk volume if larger. A cell already below the target may recover gradually. These are numerical safeguards. They do not imply that a cell containing 15% of its original volume is anatomically acceptable.
+
+An experimental passive attachment term at each free node has energy $G V (|x-b|/d)^6 / 6$. Here $b$ is the local bone-weighted reference, $d$ the distance to the nearest held node at rest and $G V$ the sum of incident shear moduli times their shares of volume. It opposes excessive shear without adding small-strain stiffness at rest. It has no learned drive. This is an estimate of connective restraint and has no calibrated anatomical fibre directions.
+
+This is a split approximation. The wave history remains independent of the bulk correction. The inversion checks limit new damage and do not guarantee a physiologically credible cell shape. Surface and muscle bindings interpolate the same displacements at different points. Skin fitting, breath, and scapular glide can add local differences. The standalone reference checks below still exercise each component separately.
+
+### Controller and attachment checks
+
+Run `node scripts/tissue-gpu-check.mjs --live-star` with Chromium WebGPU. Each 1/30 s frame advances the production motor through eight 240 Hz ticks. The committed links, shoulder frames, recruitment, tetrahedra and lattice are the same GPU passes as the actor. Only the test maps buffers for measurements. The seven observations between ticks 72 and 488 report two different distances.
+
+- Arm displacement is the largest Euclidean difference from the bone-bound position of a volume node classified as upper arm or forearm. The bone column is the maximum over firm nodes throughout the body.
+- The corner check compares 1,017 lattice corners on each side with each corner's own weighted bone binding. Read this before skin clearance and cell repair. The check does not measure the final ray intersection. The live test fails at 35 mm arm displacement, 2 mm firm attachment slip, 20 mm 95th percentile or 30 mm maximum corner displacement. These engineering limits guard against regressions. Passing them does not establish anatomical accuracy.
+
+### Star stretch measurements on SwiftShader
+
+There were two independent errors. First, the bulk predictor transported absolute positions again at each step, allowing drift from the moving bone. Second, interpolating absolute positions of nearby tetrahedra imposed their bone weights on the muscle lattice. A corner at a fold could follow a different part of the body. Now each corner starts with its own skeletal binding and adds only the interpolated displacement of its neighbours in world axes, scaled once. Both sides use independent bone weights.
+
+These maxima in millimetres cover the same seven samples, 0.30–2.03 s. The comparisons isolate the two changes in development builds. They are not measurements taken from the original screenshots.
+
+| Measurement | Before | After |
+|---|---:|---:|
+| Firm attachment slip anywhere in the volume | 43.48 | 0.86 |
+| Right arm volume displacement | 94.38 | 24.38 |
+| Left arm volume displacement | 50.99 | 18.55 |
+| Right arm corner displacement after fixing transport | 80.88 | 21.64 |
+| Left arm corner displacement after fixing transport | 92.40 | 21.08 |
+
+The smallest sampled signed volume ratio was 0.153. Total volume was 99.74–100.98% of rest. Severe local compression remains possible even without a sampled inversion. The test measures the onset of the movement. Add `--extended` for continuous integration through ticks 9,428, 10,772 and 12,332. The extended test targets the observed simulation times. Controller state and frame cadence may differ from the phone session.
+
+The separate `--shared` diagnostic uses prescribed reference rotations, a 1.12 scale actor, 25% uniform muscle loading and 3% surface shortening. It includes a stationary start, a half-second arm raise, a hold, three quick reversals, pause and reset. It cannot certify controller stability.
 
 ### One layer rig per actor
 
@@ -130,9 +169,9 @@ For the current body this replaces a host upload of 24,064 bytes for muscle clea
 
 The original corner upload was 490,496 bytes and the original readback was 79,440 bytes per internal solve. Direct solver binding and GPU back glide reduced the lattice inputs to 8,096 bytes. Sharing the expanded world buffer removes 8,064 of those bytes. The remaining 32 bytes are one control block and two breath inputs. The live figure pass also replaces host writes of 113 matrices and a 208-byte shoulder packet, saving 5,632 bytes of host uploads per posed frame. It copies 4,320 bytes within GPU memory per actor commit and again on placement. Bone placement takes a 16-byte control block in place of 7,200 bytes of draw records. Changing the separation amount also sends the inspection rotations. These figures exclude rest data, startup and unrelated passes. No phone speedup has been measured.
 
-In Chromium SwiftShader, `scripts/tissue-gpu-check.mjs --lattice` checks actors at 1.06 and 0.93 of reference size. It snapshots the reusable test rig separately for each pose. The maximum component error against CPU binding of the same GPU displacements was 0.477 µm over 24,172 bilateral muscle corners per actor. Each unilateral raise must engage the corresponding correction, leave the opposite side alone, and release on return to rest. The check also covers a twisted trunk, breathing, cold start, a bad displacement and recovery, paused projection, and consecutive whole-body transforms of just one actor. This measures transfer accuracy separately from the solver discrepancies above.
+In Chromium SwiftShader, `scripts/tissue-gpu-check.mjs --lattice` checks actors at 1.06 and 0.93 of reference size. It snapshots the reusable test rig separately for each pose. The maximum component error against CPU binding of the same GPU displacements was 0.596 µm over 24,172 bilateral muscle corners per actor. Each unilateral raise must engage the corresponding correction, leave the opposite side alone, and release on return to rest. The check also covers a twisted trunk, breathing, cold start, a bad displacement and recovery, paused projection, and consecutive whole-body transforms of just one actor. This measures transfer accuracy separately from the solver discrepancies above.
 
-The host still reads the display report and reconstructs a parallel reference pose for fitting, culling and inspection. Face and hair inputs also involve the CPU. The surface and internal solvers are distinct and neither returns forces to the articulated model. The physical mass of the tissue is already included in the links. Before adding reaction impulses, split the mass budget and verify linear and angular momentum.
+The host still reads the display report and reconstructs a parallel reference pose for fitting, culling and inspection. Face and hair inputs also involve the CPU. The shared displacement field does not return forces to the articulated model. The physical mass of the tissue is already included in the links. Before adding reaction impulses, split the mass budget and verify linear and angular momentum.
 
 ```sh
 node --test --test-isolation=none tests/tissue-drive.test.js tests/tissue.test.js tests/soft-body.test.js
@@ -141,6 +180,8 @@ node scripts/ana-figure-webgpu.mjs --live
 node scripts/layer-rig-gpu-check.mjs --motion
 node scripts/tissue-gpu-check.mjs --start
 node scripts/tissue-gpu-check.mjs --lattice
+node scripts/tissue-gpu-check.mjs --shared
+node scripts/tissue-gpu-check.mjs --live-star
 node scripts/tissue-gpu-check.mjs
 node scripts/swing-gpu-check.mjs
 ```

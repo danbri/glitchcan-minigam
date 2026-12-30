@@ -223,6 +223,9 @@ In `tests/soft-body.test.js`, the body moves down at 0.6 m/s and stops. The tabl
 The softer trials at 3,900/540 and 4,400/575 Pa slowed the seat rebound to 2.5 Hz in the 60 Hz stop test. At 4,550/590 Pa it remained at 2.73 Hz. All four regional means settled to within 0.12 mm by 1.5 seconds. The hands have a [separate passive surface response](ana-hand-audit.md#hand-motion-during-bin-and-orchard) below the end of the volume.
 
 ## The swing of the soft body (2026-12-24)
+
+**Live integration update.** The [shared GPU field](ana-fields.md#shared-tissue-displacement) now combines the following elastic prediction with the bulk volume solve. The standalone tests here isolate the prediction.
+
 The volume now moves the skin, the underwear and the clothes of Ana, also when no muscle is drawn. The owner asked for this on 2026-12-24: the volume was made for it, and the bodies of all mammals are soft.
 
 **Rule.** A compute shader (`src/engine/characters/swing-gpu.js`) solves one equation for elastic waves in the tetrahedra, held at the bones: mass from the volume of each cell, stiffness from its share of muscle and other tissue. There is no table of regions. How fast and how far a part swings follows from its depth, its tissue and its mass, so another body or another mammal needs a volume file and no new numbers. The movement of the bones and the change of the direction of gravity drive it. The first version was in Rust, which the owner had not approved; it was replaced on the same day, before any release. The owner prefers all physics in shaders. Muscles and organs still have the older rule of one spring for each node (10.5 Hz for all regions), in `tissue-gpu.js`.

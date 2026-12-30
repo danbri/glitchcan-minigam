@@ -20,11 +20,12 @@ export function tissueTables({ node, bone, share, hold, way, tet, stuff, skin, l
   const colour = new Int16Array(N).fill(-1); for (let i = 0; i < N; i++) { const used = new Set(); for (const r of round[i]) for (let k = 0; k < 4; k++) used.add(colour[tet[(r & ~3) + k]]); let c = 0; while (used.has(c)) c++; colour[i] = c }
   const colours = Array.from({ length: 1 + Math.max(...colour) }, (_, c) => Array.from({ length: N }, (_, i) => i).filter((i) => colour[i] === c))
   // How much a node may swing: 0 at a node that the bones hold, 1 from 5 cm away.
-  const held = Array.from({ length: N }, (_, i) => i).filter((i) => hold[i] > 0).map(at), far = Float32Array.from({ length: N }, (_, i) => { const p = at(i); let d = 1; for (const q of held) d = Math.min(d, (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2); const u = Math.min(1, Math.sqrt(d) / 0.05); return u * u * (3 - 2 * u) })
+  const depth = new Float32Array(N)
+  const held = Array.from({ length: N }, (_, i) => i).filter((i) => hold[i] > 0).map(at), far = Float32Array.from({ length: N }, (_, i) => { const p = at(i); let d = 1; for (const q of held) d = Math.min(d, (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2); depth[i] = Math.sqrt(d); const u = Math.min(1, depth[i] / 0.05); return u * u * (3 - 2 * u) })
   const stood = new Float32Array(3 * N), tri = skin.length / 3; for (let f = 0; f < tri; f++) { const q = [skin[3 * f], skin[3 * f + 1], skin[3 * f + 2]], p = q.map(at), c = cross(less(p[1], p[0]), less(p[2], p[0])); for (const i of q) { fan[i].push(f); for (let r = 0; r < 3; r++) stood[3 * i + r] += c[r] } }
   for (let i = 0; i < N; i++) { const l = Math.max(1e-12, Math.hypot(stood[3 * i], stood[3 * i + 1], stood[3 * i + 2])); for (let r = 0; r < 3; r++) stood[3 * i + r] /= l }
   const on = Uint32Array.from(fan.flatMap((f, i) => (f.length ? [i] : [])))
-  return { N, T, node, bone, share, hold, way, tet, stuff, skin, limb, matrices, muscles, grad, vol, mass, far, stood, on, round: list(round), fan: list(fan), order: list(colours), most: Math.max(...round.map((r) => r.length)) }
+  return { N, T, node, bone, share, hold, way, tet, stuff, skin, limb, matrices, muscles, grad, vol, mass, far, depth, stood, on, round: list(round), fan: list(fan), order: list(colours), most: Math.max(...round.map((r) => r.length)) }
 }
 const STILL = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0], still = (n) => Float32Array.from({ length: 12 * n }, (_, i) => STILL[i % 12])
 /** b after the inverse of a, for each matrix: matrices of a turn and a move with one size. */
