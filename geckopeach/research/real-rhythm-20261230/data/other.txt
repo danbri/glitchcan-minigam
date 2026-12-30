@@ -1,0 +1,2 @@
+F {'same': 'lowest 0.85 middle 0.88 highest 0.90', 'other': 'lowest 0.66 middle 0.69 highest 0.74'}
+M {'same': 'lowest 0.76 middle 0.83 highest 0.85', 'other': 'lowest 0.64 middle 0.70 highest 0.71'}
