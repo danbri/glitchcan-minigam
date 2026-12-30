@@ -181,4 +181,45 @@ If yes: her numbers beside the man's in JavaScript (off by default, loaded only 
 - 23:34 UTC, **likeness of the frozen form** (M, 24 test texts, three models; highest reader, then af_heart in TitaNet): from text aew **0.30** (0.30 to 0.32), af_heart 0.65; true picture slt 0.31, af_heart 0.68. `body` without a correction from text: clb 0.31, af_heart 0.61. No model is over 0.35, no draw of 200 is over 0.35. On the choice texts it was ljm 0.33, and 22 of 200 draws were over 0.35, so the distance to the limit is small.
 - 23:35 UTC, the man's branch found a fault over 7.3 kHz in the page (11 dB too loud) and repaired it. I took the repair. **The woman did not have this fault** (M, 48 kHz, 6 texts, part of the whole power): 7.3 to 9 kHz without -23.0, with -25.1 before the repair, -24.7 after it; 9 to 11 kHz -33.2, -34.5, -32.6 dB.
 - Colour (M, k1 to k6, 4 to 7 kHz, part of the whole power): teacher -17.3 dB, `body` -14.2, 33 sections -10.7, frozen -15.6. So the woman of now has 3 dB more hiss range than her teacher, the shorter body 7 dB more, and the correction takes most of it away.
-- 23:37 UTC, engine (M): JavaScript against Python -65 to -67 dB with the same 8-bit numbers, after the repair. All 28 other persons with and without breath of the folds give the same samples as people-live-13 (sha256); only `mancorrect` is different, and only by the man's own repair (with the file before the repair he is the same too). Finite samples in all 126 tests: 16, 22.05, 44.1, 48 and 96 kHz, speeds 0.7, 1, 1.3, pitches 0.8, 1, 1.3, odd texts. "Shh!" alone gets 4 to 5 dB weaker with the correction. Cost (Node, machine shared): audio thread 0.179 -> 0.219, networks 0.123 -> 0.151 of real time, together **23 % more**: over my limit of 15 % (forecast 18 %). She has about 1.8 times as many pulses as the man.
+- 23:37 UTC, engine (M): JavaScript against Python -65 to -67 dB with the same 8-bit numbers, after the repair. All 28 other persons with and without breath of the folds give the same samples as people-live-13 (sha256); only `mancorrect` is different, and only by the man's own repair (with the file before the repair he is the same too). Finite samples in all 135 tests: 16, 22.05, 44.1, 48 and 96 kHz, speeds 0.7, 1, 1.3, pitches 0.8, 1, 1.3, odd texts. "Shh!" alone gets 4 to 5 dB weaker with the correction. Cost (Node, machine shared): audio thread 0.179 -> 0.219, networks 0.123 -> 0.151 of real time, together **23 % more**: over my limit of 15 % (forecast 18 %). She has about 1.8 times as many pulses as the man.
+
+## 8. Answer (state 23:50 UTC; the words of the chain from text are in the log)
+**No. By the rule of section 5 the correction is not good enough for the woman.** The share is 0.324 and the rule asks for 1/3. There is no page. No person has listened to any of these sounds.
+
+What it gives (M): a small gain. From text UTMOS22 +0.016 and NISQA +0.127. The man got +0.20 and +0.14.
+
+Why less than for the man:
+1. **There is less to win in the engine** (M). Her loss with the true picture is 0.064 UTMOS22 and 0.213 NISQA; the man's was about 0.20 and 0.6. `body` is already near to her teacher in UTMOS22.
+2. **Most of her loss from text is not in the engine** (M, choice texts): about 60 % comes from the text side, that is times, melody and picture. This program does not touch it.
+3. **The likeness limit takes a part** (M). In her own body the correction makes her nearly af_heart, and af_heart is near to one ARCTIC reader. The permitted form needs a shorter tube and a smaller amount.
+4. **Less learning** (M): 7,771 steps in 44 minutes, the man 9,910 in 20 minutes, because the machine was shared. But the second leg brought only little, so I do not think that this is the main reason (I).
+
+### Forecasts against results
+| | forecast | result |
+|---|---|---|
+| base | `body` | `body` |
+| loss of `body`, UTMOS22 / NISQA | 0.10 / 0.40 | choice 0.057 / 0.177, test 0.064 / 0.213 |
+| share, test | 0.35; before the test 0.25 | 0.324 |
+| best amount | 0.75 | 0.75 to 1 in her own body; 0.5 in the permitted form |
+| `still` | 0.05 | -0.83 |
+| `swap` | under -1 | -20 |
+| from text | +0.05 / +0.10 | +0.016 / +0.127 |
+| highest likeness, ARCTIC | 0.34 | 0.48 in her own body; 0.30 to 0.33 in the permitted form |
+| likeness to af_heart | 0.72 | 0.85 in her own body; 0.65 to 0.67 |
+| cost | 18 % | 23 % |
+
+### Limits
+- Two computer judges, one teacher, 24 short sentences. Her loss is small, so the share has a large error. I looked more than 20 times at the 23 choice sentences.
+- The body with 33 sections was not in the first plan. I added it after the first form broke the likeness limit, and before the test sentences were used.
+- The scores stop at 7.2 kHz.
+- `page.sh`, `page.py` and `page-check.mjs` are written but **not run** (not tested), because the rule failed.
+
+### What stays in the code
+`correction.js` has two new options (`raise`, `stretch`) and `new-voice.js` can load a second correction by name (`correct: 'woman'`). Nothing uses it by default, and all other persons give the same samples. Her numbers are in `data/new-voice-correction-woman.json` and `.bin` (155 kB). The float numbers are in `data/small2.pkl` here.
+
+### Next (I)
+1. The text side of the woman: compare times and melody of the text networks with those of af_heart, one at a time, in the same engine. There is two times as much to win there as in the engine.
+2. A listener should compare `clips/`: `1-now` and `3-correction`. Only that decides if the small gain is worth 23 % more time.
+
+### How to repeat
+`make.mjs` (sounds for the learning) -> `hers.py pack.py` (teacher) -> `hers.py train.py w net pulsemean 22 --width 96 --hidden 160 --lr 2e-3 --name small`, then the second leg `--lr 1e-3 --name small2 --start net/small.pkl --seed 1` -> `export.py net/small2.pkl <a .json of make.mjs> 0.5 data 0.942857` -> `say.mjs <page folder> <texts> body33 <out> 1,2,3,4 own woman` -> `score.py` and `measure.py` of the man's record -> `range.py`. Tables: `score.py data/scores-test.json table teacher now`.
