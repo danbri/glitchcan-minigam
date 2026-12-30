@@ -34,6 +34,12 @@ The face has 25 paired control groups. WebGPU draws 220 swept sections from thei
 
 These are anatomical estimates. The signed transverse profile supplies the surface for each strip. This reuses the actor's expression data, including host-computed recruitment, without assigning mesh points any authority over the pose. The face lacks a volumetric muscle and fascia solve. The renderer does not test the bands for intersection with bone or each other.
 
+### What the WebGPU checks show
+
+Build `07bd92c01` in Chromium with SwiftShader, 390 × 844 CSS pixels. The captures show [the face at rest](captures/07bd92c01/muscle-face.png), [both arms raised at tick 340](captures/07bd92c01/muscle-raised.png) and [the return at tick 700](captures/07bd92c01/muscle-lowered.png). To reproduce, run the production build through `node scripts/holosuite-check.mjs <build> <captures> --fibres --raise`. It advances the live muscle controller and tissue through the stretch and skips intermediate raster draws. The exact pause ticks depend on the adapter.
+
+The upper arms stay connected in these frames. The right armpit has an abrupt fold and there are gaps around the elbows, nose and throat. Muscle coverage of the wrists and hands is incomplete. The phone-sized viewport clips the outer fingers at peak reach. For the separate, longer test of both arm attachments, see [Star stretch measurements](ana-fields.md#star-stretch-measurements-on-swiftshader).
+
 ## Inspect tissue during a stretch
 
 [Open Star stretch with Tets](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?move=star&layer=tets). Press play if paused. Use the camera menu to frame the torso. Pause at the widest span, then tap **Skin** to compare at the same instant. Tap **Skin** again to return. The selected motion travels with a shared URL, which starts a fresh trial.

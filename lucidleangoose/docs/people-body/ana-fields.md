@@ -120,6 +120,16 @@ These maxima in millimetres cover the same seven samples, 0.30–2.03 s. The com
 
 The smallest sampled signed volume ratio was 0.153. Total volume was 99.74–100.98% of rest. Severe local compression remains possible even without a sampled inversion. The test measures the onset of the movement. Add `--extended` for continuous integration through ticks 9,428, 10,772 and 12,332. The extended test targets the observed simulation times. Controller state and frame cadence may differ from the phone session.
 
+The [extended measurements](captures/07bd92c01/star.csv) on build `07bd92c01` cover 59 observations through tick 12,332 without a restart. Peak firm attachment slip reached 1.25 mm. Peak arm corner displacements stayed within the maxima measured over the first seven samples. At the three reported times the readings were as follows.
+
+| Tick | Seconds | Right corner peak (mm) | Left corner peak (mm) | Minimum signed volume ratio |
+|---:|---:|---:|---:|---:|
+| 9,428 | 39.28 | 7.82 | 4.76 | 0.497 |
+| 10,772 | 44.88 | 7.57 | 6.40 | 0.570 |
+| 12,332 | 51.38 | 7.77 | 6.01 | 0.520 |
+
+No sampled cell inverted. The minimum local ratio at tick 10,808 was **0.083**, while total volume was 99.55% of rest. Local collapse remains unresolved. Before increasing tissue softness, locate those cells and measure their attachment weights, constraint residuals and compression before and after each solve. The [phone-sized captures](holosuite.md#what-the-webgpu-checks-show) are from a separate render check early in the cycle.
+
 The separate `--shared` diagnostic uses prescribed reference rotations, a 1.12 scale actor, 25% uniform muscle loading and 3% surface shortening. It includes a stationary start, a half-second arm raise, a hold, three quick reversals, pause and reset. It cannot certify controller stability.
 
 ### One layer rig per actor
