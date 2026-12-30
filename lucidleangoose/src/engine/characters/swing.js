@@ -28,7 +28,7 @@ export function stepsOf(time, { a, b }, span) {
   return { sub, h, big, stiff, gain: 2 / (l0 + high), w }
 }
 /** The tables. file: what readHeadSdf gives for a tissue volume. */
-export function swingTables(file, values = SWING) {
+export function swingTables(file, values = SWING, material = null) {
   const { a, volume } = file, P = a.node, T = a.tet, n = P.length / 3, tets = T.length / 4, index = volume.bones.map((b) => boneIndex(b.replace(/\/1$/, ''), b.endsWith('/1') ? 1 : 0))
   // Only free nodes participate in the relative wave solve. The bulk
   // solve also moves attached nodes. Account for both in the motion field.
@@ -59,16 +59,29 @@ export function swingTables(file, values = SWING) {
   // Assemble the passive stiffness once, plus the contribution of each
   // muscle group at full activation. Each tet contributes both halves of
   // each edge and its diagonal, including edges ending at a fixed bone.
+  const regional = 2 * volume.groups.length
+  const { muscles = regional, families } = material ?? {}
+  if (families && families.start.length !== tets) throw Error('Mismatched wave material')
   const rest = new Float64Array(N + K.length), changes = []
   function fill() {
     rest.fill(0)
-    const groups = Array.from({ length: 2 * volume.groups.length }, () => new Map())
+    const groups = Array.from({ length: muscles }, () => new Map())
     for (let t = 0; t < tets; t++) {
       const s = (stretch[T[4*t]] + stretch[T[4*t+1]] + stretch[T[4*t+2]] + stretch[T[4*t+3]]) / 4
-      const group = groups[a.group[t]], rise = ((values.contracted ?? values.muscle) - values.muscle) * a.made[2*t+1] / 255
+      // Use the same fractions as active stress, once per tet. The
+      // shear modulus is scalar so only the lane and share enter here.
+      const first = families?.start[t], data = families?.data
+      const group = a.group[t] < regional ? groups[a.group[t]] : null
+      const rise = ((values.contracted ?? values.muscle) - values.muscle) * a.made[2*t+1] / 255
       const add = (i, w) => {
         rest[i] += soft[t] * w
-        if (group && rise) group.set(i, (group.get(i) ?? 0) + rise * w)
+        if (!rise) return
+        if (first) {
+          for (let j = 0; j < data[first]; j++) {
+            const row = first + 1 + 5*j, lane = groups[data[row]]
+            lane.set(i, (lane.get(i) ?? 0) + rise * data[row+1] * w)
+          }
+        } else if (group) group.set(i, (group.get(i) ?? 0) + rise * w)
       }
       for (let j = 0; j < 6; j++) {
         const w = face[6*t+j] / (s*s), x = free[T[4*t+EDGE[j][0]]], y = free[T[4*t+EDGE[j][1]]]
@@ -113,8 +126,8 @@ export function swingStiffness({ rest, changes }, work, out) {
   return out
 }
 /** The same steps as the shader, in JavaScript: for checks. */
-export function createSwing(file, values = SWING) {
-  const T = swingTables(file, values), { N, node, mass, own, start, to, K, deep, stretch, index } = T, list = () => new Float64Array(3 * N), u = list(), v = list(), went = list(), kick = list(), base = list(), r = list(), z = list(), q = list(), way = new Float32Array(3 * T.nodes); let fresh = true, x = list(), y = list()
+export function createSwing(file, values = SWING, material = null) {
+  const T = swingTables(file, values, material), { N, node, mass, own, start, to, K, deep, stretch, index } = T, list = () => new Float64Array(3 * N), u = list(), v = list(), went = list(), kick = list(), base = list(), r = list(), z = list(), q = list(), way = new Float32Array(3 * T.nodes); let fresh = true, x = list(), y = list()
   const coefficients = new Float64Array(T.rest.length)
   /** out = a mass x + b K x */
   function times(a, b, x, out) { for (let i = 0; i < N; i++) for (let c = 0; c < 3; c++) { let s = (b * own[i] + a * mass[i]) * x[3 * i + c]; for (let j = start[i]; j < start[i + 1]; j++) s += b * K[j] * x[3 * to[j] + c]; out[3 * i + c] = s } }

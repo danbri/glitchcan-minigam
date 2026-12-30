@@ -13,12 +13,17 @@ export function advanceTissueBulk(solver, dt, recruitment, field) {
   return steps
 }
 
+// Both solvers must use the same rest geometry and recruitment order.
+export function tissueMaterial(file, linkRest) {
+  const setup = tissueSetup(file, COUNT)
+  if (linkRest) setup.tables = trunkFibres(file, setup.tables, linkRest)
+  return setup
+}
+
 // One SDF-derived volume per actor. First the elastic wave pass writes
 // relative displacements into field. The bulk solve checks that proposal
 // and publishes the accepted deformation before any layer samples it.
-export async function createTissueRun(device, file, field, recruitment, palette, joints, linkRest=null) {
-  const setup = tissueSetup(file, COUNT)
-  if(linkRest)setup.tables=trunkFibres(file,setup.tables,linkRest)
+export async function createTissueRun(device, file, field, recruitment, palette, joints, setup) {
   if(recruitment.size!==4*setup.tables.muscles)throw Error('Unexpected bulk recruitment width')
   const solver = await createTissueGpu(device, setup.tables, setup.values)
   const start = await solver.starting(palette.unit, tissueChain(file, COUNT, setup.index, joints))

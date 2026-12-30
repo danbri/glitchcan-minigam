@@ -2,7 +2,7 @@
 // Record: docs/people-body/body-sdf.md, "The swing of the soft body".
 import { ANA_FILES } from './files.js'
 import SwingWorker from '../characters/swing-worker.js?worker'
-import { createTissueRun } from './tissue-run.js'
+import { createTissueRun, tissueMaterial } from './tissue-run.js'
 import { createSwingGpu } from '../characters/swing-gpu.js'
 import { readHeadSdf } from '../characters/skin-shell.js'
 import { skinOf, softBind } from '../characters/soft-bind.js'
@@ -17,8 +17,11 @@ export async function createSoftBody({ device }, { calm = false, drive, palette,
   const r = await fetch(ANA_FILES['ana-tissue.bin']); if (!r.ok) throw Error('The tissue did not load.')
   const file = await r.arrayBuffer(), volume = await readHeadSdf(file.slice(0)), skin = skinOf(volume), normal = outward(volume.a, skin.node), bind = softBind(skin), count = skin.node.length, worker = new SwingWorker(), ask = (what, move) => new Promise((yes, no) => { worker.onmessage = ({ data }) => yes(data); worker.onerror = (e) => no(Error('Soft body: ' + e.message)); worker.postMessage(what, move ?? []) })
   const recruitment = await drive.bind(volume.volume.groups)
-  const gpu = await createSwingGpu(device, await ask({ file, skin: skin.node, calm }, [file]), skin.node, recruitment, palette.unit)
-  const tissue = await createTissueRun(device, volume, gpu.field, drive.bulk, palette, joints, linkRest)
+  const setup = tissueMaterial(volume, linkRest)
+  const { muscles, families } = setup.tables
+  const waves = await ask({ file, skin: skin.node, calm, material: { muscles, families } }, [file])
+  const gpu = await createSwingGpu(device, waves, skin.node, recruitment, palette.unit)
+  const tissue = await createTissueRun(device, volume, gpu.field, recruitment, palette, joints, setup)
   let initialized = false
   let shapes = firstShapes(), asked = null, since = 0, first = null, busy = false, later = 0
   /** Another body (design or editor): how many metres deeper the tissue is at each point of the skin. The bones stay, so all that the surface moves out is tissue. */

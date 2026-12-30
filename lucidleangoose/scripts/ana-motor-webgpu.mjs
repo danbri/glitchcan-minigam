@@ -285,12 +285,10 @@ try {
         const { runtime:w, drive, output } = actor
         drive.update()
         const muscleBytes=12*muscleCount, linkBytes=empty ? 0 : 72*linkCount
-        const read = device.createBuffer({ size:output.size+muscleBytes+linkBytes+drive.bulk.size, usage:GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ })
+        const read = device.createBuffer({ size:output.size+muscleBytes+linkBytes, usage:GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ })
         const cmd = device.createCommandEncoder()
         batch.copyMuscles(w,cmd,read)
         cmd.copyBufferToBuffer(output,0,read,muscleBytes,output.size)
-        const bulkStart=muscleBytes+output.size+linkBytes
-        cmd.copyBufferToBuffer(drive.bulk,0,read,bulkStart,drive.bulk.size)
         const links=empty?null:device.createBuffer({size:linkBytes,usage:GPUBufferUsage.COPY_SRC|GPUBufferUsage.COPY_DST})
         if(links){
           batch.copyLinks(w,cmd,links)
@@ -299,10 +297,8 @@ try {
         device.queue.submit([cmd.finish()])
         await read.mapAsync(GPUMapMode.READ)
         const data=read.getMappedRange()
-        const regional=new Float32Array(data,muscleBytes,output.size/4)
-        const measured=new Float32Array(data.slice(bulkStart))
-        if(measured.length!==regional.length+trunkChannels.length ||
-          !regional.every((x,i)=>x===measured[i]))throw Error('Wave and bulk region lanes disagree')
+        const measured=new Float32Array(data.slice(muscleBytes,muscleBytes+output.size))
+        if(measured.length!==2*groups.length+trunkChannels.length)throw Error('Wrong tissue recruitment width')
         const mirror=empty ? null : w.gpu_mailbox()
         function same(offset,size,start){
           const actual=new Float32Array(data,offset,size/4)

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { readHeadSdf } from '../src/engine/characters/skin-shell.js'
 import { tissueSetup } from '../src/engine/characters/tissue.js'
+import { SWING, swingTables, swingStiffness } from '../src/engine/characters/swing.js'
 import { tissueReference } from '../src/engine/characters/tissue-solve.js'
 import { COUNT } from '../src/engine/characters/layer-rig.js'
 import { linkCount } from '../src/engine/ana/anatomy-gpu.js'
@@ -94,4 +95,53 @@ test('each isolated path shortens its own weighted fibres with the bones at rest
     }
     assert.ok(sum/total>0,'channel '+trunkChannels[j]+' failed to shorten')
   }
+})
+
+test('wave shear uses the local fractions on both edges and bone attachments',()=>{
+  // Unit simplex. Vertex 3 is fixed, so K00 must still include edge 03.
+  const cell={volume:{groups:['test'],bones:[]},a:{
+    node:Float32Array.of(0,0,0, 1,0,0, 0,1,0, 0,0,1),
+    tet:Uint32Array.of(0,1,2,3),firm:[0,0,0,1],group:[0],made:[0,255],
+  }}
+  const waves=swingTables(cell,undefined,{muscles:4,families:{
+    start:[1],data:[0,2, 2,.25,1,0,0, 3,.75,0,1,0],
+  }})
+  const out=new Float64Array(waves.rest.length)
+  for(const depth of [1,1.5]){
+    if(depth!==1)waves.deeper(new Float32Array(4).fill(depth))
+    for(const [a,b] of [[1,0],[0,1],[1,1],[0,0]]){
+      swingStiffness(waves,[1,1,a,b],out)
+      const shear=SWING.muscle+(SWING.contracted-SWING.muscle)*(.25*a+.75*b)
+      const unit=shear/(6*depth*depth)
+      assert.ok(Math.abs(out[0]-3*unit)<1e-9)
+      assert.ok(Math.abs(out[1]-unit)<1e-9)
+      for(let j=0;j<waves.to.length;j++){
+        const i=waves.N+j
+        assert.ok(Math.abs(out[i]-(waves.rest[i]===0?0:-unit))<1e-9)
+      }
+    }
+    assert.deepEqual(out,waves.rest)
+  }
+})
+
+test('equal path activations reproduce regional stiffness on the whole SDF body',()=>{
+  const before=swingTables(file),after=swingTables(file,undefined,mixed)
+  assert.deepEqual(before.fullMass,after.fullMass)
+  assert.deepEqual(before.rest,after.rest)
+  assert.equal(after.changes.length,mixed.muscles)
+  const regional=Float32Array.from({length:tables.muscles},(_,j)=>(j+1)/tables.muscles)
+  const work=new Float32Array(mixed.muscles)
+  work.set(regional)
+  for(const [g,paths] of pathGroups(file.volume.groups).entries()){
+    for(const i of paths){
+      const lane=trunkChannels.indexOf(i)
+      if(lane<0)continue
+      assert.ok(after.changes[tables.muscles+lane].at.length>0)
+      assert.equal(after.changes[g].at.length,0)
+      work[tables.muscles+lane]=regional[g]
+    }
+  }
+  const old=swingStiffness(before,regional,before.rest.slice())
+  const next=swingStiffness(after,work,after.rest.slice())
+  for(let i=0;i<next.length;i++)assert.ok(Math.abs(old[i]-next[i])<1e-4,'coefficient '+i)
 })

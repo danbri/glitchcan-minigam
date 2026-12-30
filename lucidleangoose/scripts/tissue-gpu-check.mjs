@@ -293,8 +293,8 @@ try {
       return {rows,errors}
     }
     if(shared){
-      const {skinOf,createSwingGpu,swingTables,createTissueRun}=await import(entry)
-      const skin=skinOf(file).node, sw=swingTables(file), live=shared==='live', size=live?1:1.12
+      const {skinOf,createSwingGpu,swingTables,createTissueRun,tissueMaterial}=await import(entry)
+      const skin=skinOf(file).node, live=shared==='live', size=live?1:1.12
       const buffer=size=>device.createBuffer({size,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC|GPUBufferUsage.COPY_DST})
       let actor, palette, primary, drive, body
       if(live && !replay){
@@ -365,14 +365,15 @@ try {
           inputs[1]=btoa(padded(old,old.length,paths))
         }
       }
-      const waveWork=drive?await drive.bind(file.volume.groups):buffer(4*tables.muscles)
       const linkRest=actor?.linkRest??replay?.linkRest
       const {trunkChannels}=await import(entry)
-      const active=drive?.bulk??(linkRest?buffer(waveWork.size+4*trunkChannels.length):waveWork)
+      const setup=tissueMaterial(file,linkRest)
+      const sw=swingTables(file,undefined,setup.tables)
+      const active=drive?await drive.bind(file.volume.groups):buffer(4*setup.tables.muscles)
       // Shadowbox captures use the reference body scale, so their world
       // palette also supplies the reference-metre transforms.
-      const gpu=await createSwingGpu(device,sw,skin,waveWork,replay?world:unit)
-      const volume=await createTissueRun(device,file,gpu.field,active,{unit,world},actor?.rest??joints.rest??joints,linkRest)
+      const gpu=await createSwingGpu(device,sw,skin,active,replay?world:unit)
+      const volume=await createTissueRun(device,file,gpu.field,active,{unit,world},actor?.rest??joints.rest??joints,setup)
       const rest=pose({}), star={upper:[-75,0,0],'upper/1':[75,0,0]}
       function advance(M,first=false){
         device.queue.writeBuffer(unit,0,M)
@@ -672,7 +673,7 @@ try {
                 restore([world,active,gpu.field],inputs)
                 if(control==='mute'){
                   for(const {group} of regions)device.queue.writeBuffer(active,4*group,new Float32Array(2))
-                  if(linkRest)device.queue.writeBuffer(active,waveWork.size,new Float32Array(trunkChannels.length))
+                  if(linkRest)device.queue.writeBuffer(active,4*tables.muscles,new Float32Array(trunkChannels.length))
                 }else if(control==='equal'){
                   const work=new Float32Array(Uint8Array.from(atob(inputs[1]),c=>c.charCodeAt(0)).buffer)
                   let lane=tables.muscles
@@ -712,7 +713,7 @@ try {
               }
             }
           }
-          placed.destroy();dst.destroy();volume.close();gpu.destroy();if(waveWork!==active)waveWork.destroy();active.destroy();world.destroy();unit.destroy()
+          placed.destroy();dst.destroy();volume.close();gpu.destroy();active.destroy();world.destroy();unit.destroy()
           return {rows,errors}
         }
         async function showDigest(){
