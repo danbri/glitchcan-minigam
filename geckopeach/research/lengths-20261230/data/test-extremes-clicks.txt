@@ -1,0 +1,14 @@
+readers 8263 sounds; ms: vowels [  7. 430.] consonants [ 13. 305.]
+woman8             4104 sounds: too short 1.0, too long 0.0 of 1,000; shortest 6 ms, longest 308 ms; under 25 ms 45, vowels under 30 ms 156 of 1,000
+woman9             4104 sounds: too short 0.7, too long 0.0 of 1,000; shortest 6 ms, longest 359 ms; under 25 ms 44, vowels under 30 ms 124 of 1,000
+man8               4159 sounds: too short 0.0, too long 0.0 of 1,000; shortest 7 ms, longest 349 ms; under 25 ms 27, vowels under 30 ms 93 of 1,000
+man9               4159 sounds: too short 0.2, too long 0.0 of 1,000; shortest 7 ms, longest 320 ms; under 25 ms 33, vowels under 30 ms 94 of 1,000
+readers 8263 sounds; ms: vowels [  7. 430.] consonants [ 13. 305.]
+woman8             4104 sounds: too short 0.0, too long 0.0 of 1,000; shortest 18 ms, longest 336 ms; under 25 ms 91, vowels under 30 ms 232 of 1,000
+woman9             4104 sounds: too short 0.0, too long 0.0 of 1,000; shortest 18 ms, longest 355 ms; under 25 ms 35, vowels under 30 ms 112 of 1,000
+man8               4159 sounds: too short 0.0, too long 0.0 of 1,000; shortest 21 ms, longest 328 ms; under 25 ms 60, vowels under 30 ms 172 of 1,000
+man9               4159 sounds: too short 0.0, too long 0.0 of 1,000; shortest 21 ms, longest 335 ms; under 25 ms 37, vowels under 30 ms 103 of 1,000
+woman8     clicks 0, not finite 0, largest burst: 99 % of the vowels 12.0 dB, all 12.8; largest step 0.56 of the largest sample
+woman9     clicks 0, not finite 0, largest burst: 99 % of the vowels 12.1 dB, all 15.5; largest step 0.74 of the largest sample
+man8       clicks 0, not finite 0, largest burst: 99 % of the vowels 17.3 dB, all 18.5; largest step 0.73 of the largest sample
+man9       clicks 0, not finite 0, largest burst: 99 % of the vowels 17.7 dB, all 19.2; largest step 0.88 of the largest sample
