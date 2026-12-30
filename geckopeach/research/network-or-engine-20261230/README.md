@@ -54,3 +54,13 @@ Eight sentences are few. A share with an error that reaches over 0.5 on both sid
 | page against training copy | -0.08 | -0.1 |
 
 I expect that (a) stays a little under half and that (b) passes.
+
+## 7. The settings, found with `s0` only (10:57 UTC)
+- **Polarity (M).** The teacher's sound has the opposite sign of ours: with the sign turned, the phases of the harmonics 1 to 5 agree with a mean cosine of 0.31 to 0.42 (3 sentences), without it 0.15 to 0.18. The fit turns the sign of the teacher. Nobody can hear this, but a loss on phases needs it.
+- **The page has the controls of the training copy (M).** The page's own network gives the same 29 controls as the copy: mean difference 0.000 to 0.028, where the controls move with a deviation of 0.2 to 3.
+- **Two ways to sound (M).** With equal controls the page's sound comes 5.5 ms later; after this the spectrum differs by 1 dB, which is the size of a different noise. No band is over 0.3 dB away.
+- **Time (M).** A step takes 0.6 s (b: 0.8 s), with HuBERT in each second step (its weight is then doubled). Inside a condition of the compiled program HuBERT was over ten times slower, so there are two compiled steps.
+- **Chosen:** 400 steps, rate 0.04 with a fall to 5 %; weights: size 0.5, phase 4, noise 0.3, HuBERT 8.6, movement 0.15. For the trap "short fits decide nothing" I also fit `f1` with 1200 steps in (a) and (b).
+- **What `s0` showed in the losses after 300 steps** (spectrum, HuBERT, size dB, phase, noise dB): start 2.56, 0.58, 2.81, 0.79, 6.1; (c) 2.35, 0.50, 2.59, 0.78, 4.4; (a) 2.39, 0.55, 2.59, 0.65, 0.9; (b) 2.20, 0.45, 2.17, 0.59, 0.4.
+- **A limit of (b), seen here:** the free amounts change from pulse to pulse as much as their own size (0.62 against 0.52). So (b) also copies the irregular part of each period. It is an upper bound for a pulse with more freedom, not a thing that a network can give from a picture.
+- `s0` counts in no result: its loss is small (UTMOS22 0.12), and one sentence decides nothing.
