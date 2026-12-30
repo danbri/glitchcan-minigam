@@ -239,3 +239,21 @@ Another agent. I had read all of this record, `scripts/`, the changes of the eng
 | page | `scripts/page.mjs` and `page-check.mjs` at 390 px | passes |
 
 If I repair a small fault, the number is chosen on the 80 choice sentences and readers of the choice, and tested on `v`; I name it here.
+
+### First results of the check, and a plan for a repair (30 December, 07:40 UTC, before any number of the repair)
+Readers: 16 men of LibriTTS train.clean.100 and 14 of VCTK half D. (M)
+- **Limits, forms, texts:** sections 1 to 4 are equal to their first commit (cc4fd6e17). The forms changed after e7153363e only as sections 10 and 12 say. No equal text and no five equal words in a row between the choice sentences and `m`; `n` has "half an hour to reach the" in common with one of them. My `v` and `n` both have "the river rose quickly after the storm": found after I wrote it.
+- **The hiss and the buzz are not back:** vowels at 5.5 to 11 kHz -1, 0, +3 dB (man), -2, 0, -1 (lower), -3, -1, 0 (higher) against the goal, all inside the range.
+- **A narrow tone at 3.8 kHz (new measure `ripple.py`).** The long-term spectrum of the man's vowels has a peak of 9.4 dB at 3.8 kHz over its surroundings; the readers have a peak of 5.5 (90 %: 9.0). `presentreal2` had 8.4 at 3.4 kHz. At this place his vowels are 12 dB over the goal (before +1). The table of section 13 does not show it: it has no row for 3 to 4 kHz (there: +4 dB on `m`, +7 on `v`), and the band 4 to 5.5 kHz is a mean of this peak and of a small rest of the hole at 5.4 kHz (-4 dB). A listener can hear such a fixed tone as metallic (I).
+- **The hole went to the lower man:** his vowels have a dip of 12.9 dB at 5.1 kHz (readers 90 %: not deeper than 10.8; the old lower man 8.3).
+- **Too regular:** peak of the cepstrum of 31 real men 7.8 to 11.0 dB; our men 14.8, 13.6, 15.5, with less regular folds 12.7. No real man is so high. This confirms point 7 of section 14 on other readers.
+
+**Repair, numbers only:** the filters `source` of the man (both forms) near 3.8 kHz, and of the lower man near 5 kHz. **Choice:** the texts `m` (they are used up) and the VCTK readers. **Test, one time:** 24 new texts, `scripts/check/texts-2.json` (`y`), the LibriTTS readers; words also on `v`.
+| limit (against the form before the repair) | |
+|---|---|
+| peak and dip of `ripple.py` | peak 9.0 or less, dip not deeper than 10.8 |
+| vowels at 4 to 5.5 kHz and at 5.5 to 11 kHz | still within 3 dB of the goal, or inside the range |
+| wrong words in six noises, Parakeet, `v` and `y` | not more by 2 standard errors, and not by 3 % of the words |
+| wrong words, clear, and the 74 words clear | not more by 4; not under by 5 |
+| UTMOS22 | not under by 0.1 |
+| sounds without the folds (S, F, T) | the same |
