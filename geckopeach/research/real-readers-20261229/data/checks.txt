@@ -1,0 +1,7 @@
+216 sounds, old engine 2250a3e2a and new engine: no difference
+48000 airreal largest difference between pieces of 1, 7, 10 and 50 steps: 0 not finite: 0 largest sample: 0.55
+48000 presentreal largest difference between pieces of 1, 7, 10 and 50 steps: 0 not finite: 0 largest sample: 1.09
+44100 airreal largest difference between pieces of 1, 7, 10 and 50 steps: 0 not finite: 0 largest sample: 0.58
+44100 presentreal largest difference between pieces of 1, 7, 10 and 50 steps: 0 not finite: 0 largest sample: 1.13
+24000 airreal largest difference between pieces of 1, 7, 10 and 50 steps: 0 not finite: 0 largest sample: 0.73
+24000 presentreal largest difference between pieces of 1, 7, 10 and 50 steps: 0 not finite: 0 largest sample: 1.39

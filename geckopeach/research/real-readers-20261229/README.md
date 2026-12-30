@@ -130,3 +130,52 @@ Numbers frozen in b654d66cb before. `data/testB-*.json` holds this first test.
 **Two stop values were reached:** (1) S of the woman at 14 to 16 kHz is now +7 dB, over the 90 % reader, and her vowels there +15 dB: the soft end over 11 kHz is too strong. (2) T before a vowel of the man is +6 dB in the loudness, before +4: 2 dB worse. In addition the vowels of the man at 3 to 4 kHz went from +8 to +10 dB, because of the peak at 4600 Hz.
 
 **So I change these three things, choose again on half A only, and test on new people, half C:** 8 women and 8 men of VCTK that no step used: women from England, the next ones in the order of their numbers (p225, p228, p229, p230, p231, p233, p236, p239), men from Scotland and Ireland (p237, p241, p245, p246, p247, p252, p255, p260), microphone 2, the 24 shared sentences. Half B is for this second form not a new test any more. Limits as in section 4. Written before any sound of half C was loaded.
+
+## 11. The second form (frozen in e1d8cc451 before half C) and its test (M)
+Changes against section 9: man `source` 3300 -3, 4700 +9, 6500 -14 dB, T +2 in place of +5; woman `over` -9, -8 in place of -5, -4, T 1 dB less, HH 2 to 3 dB less. Data: `data/testC-*.json`, `words.json`, `quality.json`, `likeness.json`, `checks.txt`. Half C: 8 women, 8 men, new for all steps.
+
+| half C, 24 sentences | `presenthigh` | `presentreal` | `airhigh` | `airreal` |
+|---|---|---|---|---|
+| faults of 420 (all bands) | 240 | **160** | 240 | **164** |
+| faults at 3 kHz and more | 161 | **92** | 155 | **85** |
+| vowels at 4 / 5.5 / 7.5 / 9.5 / 11 / 12.5 / 14 kHz, dB over the middle | -1 +15 +11 +14 +11 +10 +12 | **-7 +2 +2 +6 +5 +4 +1** | +8 +10 +6 +8 +1 -3 -7 | +8 +10 +5 +4 0 +2 +4 |
+| S, loudness; at 12.5 and 14 kHz | +12; +3, 0 | **+5** (inside); +4, +1 | +8; -7, -11 | **+2** (inside); 0, +3 |
+| SH, CH, JH, F loudness | +10 +6 +6 +8 | **+1 -3 0 +1** (inside) | +7 +6 +7 +4 | **+1 +1 +2 +1** (inside) |
+| T before a vowel; last T | +2; -4 | +3; -1 | +8; -3 | +5 (outside); -6 (outside) |
+| slope of the long-term spectrum (readers: men -4.8 [-6.0, -3.7], women -5.5 [-6.8, -4.4]) | -2.0 | **-4.3** | -2.8 | **-4.4** (at the edge) |
+| long-term spectrum, mean difference | 3.4 dB | **2.1** | 3.3 | **2.2** |
+
+Half C has only one microphone kind, and its range is narrow (8 readers), so more values are "faults" than in half A. The comparison old to new is fair; the number alone is not.
+
+| 30 new texts | `presenthigh` | `presentreal` | `airhigh` | `airreal` | limit |
+|---|---|---|---|---|---|
+| wrong words of 369, small.en; Parakeet | 1; 1 | 1; 1 | 1; 1 | 1; 1 | kept (the one word is "neighbour", spelled "neighbor") |
+| UTMOS22 (error 0.03 to 0.04) | 4.02 | 3.97 | 4.18 | 4.13 | kept (0.05 less) |
+| beat of the hiss with the pulses, 7.5 to 11 kHz | 0.86 | 0.90 | 0.91 | 0.91 | kept |
+| clicks; not finite; largest sample | 0; 0; 0.79 | 0; 0; 0.78 | 0; 0; 0.73 | 0; 0; 0.73 | kept |
+| 7.5 to 11 kHz in all vowels and L R W Y M N, middle and 95 % | -38, -28 dB | **-48, -37** | -44, -28 | -47, -31 | |
+| loudest single S, SH, CH, F, T, dB over the goal | 10 9 11 15 11 | **3 0 2 12 11** | 13 9 13 22 13 | **7 3 8 18 7** | not over the old form: kept |
+| likeness to the ten ARCTIC readers, highest: resnet, TitaNet, eres2net | .19 .35 .18 | .22 **.36** (.34 to .37) .21 | .23 .31 .10 | .23 .33 (.31 to .35) .11 | man **missed by 0.01** |
+| likeness to the 66 readers of the goal (same three), highest | .36 .34 .31 | .36 **.41** (.37 to .43) .31 | .38 .44 .28 | **.40** (.36 to .42) **.43** (.38 to .46) .29 | **missed by both** |
+
+Pieces of 1, 7, 10 and 50 steps: the same samples. Rates 48, 44.1 and 24 kHz: finite. With other pitch, speed or folds the largest sample of the man is 1.09 (old form 1.14); the output has a limiter at -3 dB (R: `geckospeach.js`). Eight persons without the new options: 216 sounds equal to the engine of 2250a3e2a.
+
+**The likeness limit is not kept.** One stop value of section 4 is reached: the man was under 0.35 for TitaNet (0.34) and is now 0.41, to VCTK p226. What this means:
+- Real readers in the same set are nearer to each other than our voices are to them: the nearest other reader has 0.39 to 0.56 (middle value), and 22 to 31 of 32 to 34 readers have another reader over 0.35. With 66 readers in place of ten, 0.35 is a very strict limit for the highest value.
+- The man came nearer to most men at the same time (mean TitaNet 0.17 to 0.21; four men over 0.35, before none). That is the effect of a more usual spectrum, not a step to one man. The mean of real men to each other is 0.28. No number was chosen with p226 as a goal.
+- The woman's values are almost the same as before (0.38, 0.44, 0.28).
+- I do not change the limit after the number. The coordinator and the owner decide.
+
+**Other limits:** man, vowels inside the range: only in part (4 kHz: 2 dB too weak; 9.5 kHz: 2 dB too strong). T of the woman: outside, but 3 dB better before a vowel; the last T is 3 dB worse (-6; sixteen sounds in half C; +2 in half B; so not sure).
+
+## 12. What is still different from real readers, in order
+1. Man: vowels at 4 to 5.5 kHz 7 to 9 dB too weak, S too strong at 3 to 4 kHz (+11; his S is too low in frequency: this is the place of the narrow part, not a level).
+2. Woman: vowels, M, N at 3 to 5.5 kHz 4 to 10 dB too strong (this can be heard as thin or nasal: I), and SH too weak at 1.5 to 3 kHz (its low resonance is missing).
+3. Woman: one F ("from" in r28) is 18 dB over the middle (old form 22): a whistle at 4 kHz. Single faults of the picture network remain.
+4. Both: too much under 100 to 160 Hz in vowels, M, N, Z (+2 to +8).
+5. **The lower and the higher man still have the old hiss.** They use the networks of the man, so the same `source`, `air`, `hiss.vowel`, `hiss.open` should repair them (N: not tested).
+6. Nobody has listened yet. All of this is levels; nothing here measures melody or life in the voice.
+
+## 13. Clips and page
+- Clips, final: `clips/` (commit ca5f34d17), 36 mp3, all -23.5 LUFS. First clips: `clips-first/` (ca5243338).
+- `scripts/page.mjs` makes the page with four persons from `snapshots/people-live-6`; test: `../high-sounds-20261229/scripts/page-check.mjs`. In Chromium at phone size: first sound 62 to 75 ms, Stop silent, all choices of the folds, 0 errors, no scroll to the side. Because a limit is not kept, the folder is **not** in the repository; the coordinator decides.
