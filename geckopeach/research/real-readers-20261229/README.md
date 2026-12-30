@@ -241,7 +241,7 @@ If I find a small fault and repair it, I choose the number on half A and the 80 
 | other persons | 256 sounds of 8 persons (other rates, pitches, folds, 44.1 and 48 kHz) equal to `people-live-6` |
 | levels, 47 new readers | values outside the range at 3 kHz and more, old -> new: woman 121 -> 63 (VCTK), 8 -> 4 (LibriTTS); man 156 -> 97 and 41 -> 28. The repair is real on a third kind of recording too |
 | hiss between the sounds | quietest 5 to 30 % of the speech at 4 to 11 kHz: inside the readers or under them for both; man 9 to 11 dB less than before at 30 % |
-| audio thread | no change that I can measure (185 to 206 ms for 1 s, on a busy machine) |
+| audio thread, least of 9 runs, ms for 1 s of sound | man 200 -> 191 (`presentreal2` 189, `presentfolds` 190), woman 178 -> 179; pages 107 to 114: no real change |
 
 **What is wrong or missing in it.**
 1. The borders of the VCTK readers (above). The middle values stay usable; the "error 8 ms" of the record is true only for a file without a quiet start. `measure.py` still has this fault: use `scripts/check/lay.py` for new work.
