@@ -313,3 +313,9 @@ Texts: `check/texts.json`, 68 texts that I wrote now (795 words): questions (yes
 | O | licences, read again at the source | commercial use permitted | kept |
 
 F is the most important row: the builder names a wrong weight as the largest danger and did not measure it.
+
+**Added at 05:24 UTC, after I had read the plan of our voice (times and pitch before the sound) for my 68 texts, before any number of a reader for it.** Two things in that plan look wrong, and the test of section 14 cannot see them, because it used only texts of 8 to 26 words and has no table for lists:
+- P: **short statements that end high.** "Sorry, wrong door." ends at +3 and +4 semitones, "The flat is small, but the light is lovely." ends going up. Questions with a question word also go up at their end.
+- Q: **lists have lost the pauses that they had.** "We need flour, sugar, lemons" had 0.12 and 0.13 s, now 0 s. The builder wrote "no pause, now and before".
+
+The test for I, P and Q: readers of LibriTTS test.clean and dev.clean, chosen by a rule on the text only (`check/pick.py`): single statements of 2 to 7 words, questions with a question word, yes-or-no questions, lists of three or more short items. Our four forms say the same texts, and the same program measures all of them in the sound. Limits: the last syllable against the mean of the sentence, share of statements that end over the mean, share of ends that go up, share of list commas with a pause: difference from the readers not larger than two standard errors, or not worse than now. Forecast: P and Q fail.
