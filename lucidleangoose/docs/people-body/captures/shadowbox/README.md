@@ -68,3 +68,17 @@ Run `node scripts/tissue-gpu-check.mjs --live-box --guard --head --compression` 
 [Previous measurements](box.csv) · [Candidate measurements](box-guard.csv)
 
 The head and neck volume had zero inverted cells at the four samples. No bulk step was refused. The right muscle peak at tick 120 has 0.79 mm of margin. Left tissue travel increased 0.43 mm at tick 72. The tests took about 7½ minutes each on software WebGPU, including startup, with partially overlapping runs. Neither the later failures at ticks 1964–1980 and 2572 nor visual floating on a phone have been cleared by this short check.
+
+### Short GPU replays
+
+From `lucidleangoose`, run the recorded opening with
+
+```sh
+node scripts/tissue-gpu-check.mjs --replay=tests/fixtures/shadowbox/box-64.json.gz --compression
+```
+
+To capture from the live controller, supply a new directory with `--live-box --capture-dir=/tmp/ana-box`. Add `--guard` for the opening alone. The recording contains the previous bulk state and bone history, then world transforms, muscle recruitment, elapsed time and incoming elastic waves at each update. The recorder reads the waves before the bulk solver overwrites the field. No checkpoint is loaded by the app.
+
+Replay runs the same WebGPU bulk steps and muscle lattice with those inputs. It primes velocity history from the preceding accepted positions, checks the attachment and compression limits and compares a digest of the last displayed position buffer against the live run. Bitwise agreement is expected on the same backend and build. Driver or solver changes can change the digest. A replay tests downstream response to a recorded movement. Controller or wave changes require a fresh live run.
+
+At tick 72 all 4,965 displayed tissue positions matched the original live run exactly. The peak velocity component at attached nodes was 0.919 m/s. Across all nodes the motion field differed from the accepted positions by at most 4.7 × 10⁻¹⁰ m and from finite differences by at most 6.0 × 10⁻⁸ m/s in each frame.

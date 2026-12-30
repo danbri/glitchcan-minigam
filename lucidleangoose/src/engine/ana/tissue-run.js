@@ -3,6 +3,15 @@ import { createTissueGpu } from '../characters/tissue-gpu.js'
 import { createTissueLattice } from '../characters/tissue-lattice.js'
 import { COUNT } from '../characters/layer-rig.js'
 
+// The incoming wave proposal and recruitment buffers have already been
+// written by their GPU producers. This interval is also replayable in tests.
+export function advanceTissueBulk(solver, dt, recruitment, field) {
+  const t = Math.min(.1, dt)
+  const steps = Math.min(3, Math.max(1, Math.round(t * 60)))
+  for (let i = 0; i < steps; i++) solver.step(t / steps, null, 2, recruitment, field)
+  return steps
+}
+
 // One SDF-derived volume per actor. First the elastic wave pass writes
 // relative displacements into field. The bulk solve checks that proposal
 // and publishes the accepted deformation before any layer samples it.
@@ -29,9 +38,7 @@ export async function createTissueRun(device, file, field, recruitment, palette,
       }
       lattice.pose(null, !!stats || advance, advance)
       if (advance) {
-        const t = Math.min(.1, dt)
-        const steps = Math.min(3, Math.max(1, Math.round(t * 60)))
-        for (let i = 0; i < steps; i++) solver.step(t / steps, null, 2, recruitment, field)
+        const steps = advanceTissueBulk(solver, dt, recruitment, field)
         stats = { steps, frames: (stats?.frames ?? 0) + 1 }
       }
       lattice.follow()

@@ -49,7 +49,9 @@ struct Term { group:u32, delta:f32 }
   result[i] = value;
 }`
 
-const LANES = 12, STRIDE = 256 // state: u, v, base, went, kick, right side, two guesses, world and body positions and velocities
+// Eight wave lanes in free-node order followed by four motion lanes in
+// full volume order. No extra storage binding on mobile WebGPU devices.
+const WAVE_LANES = 8, STRIDE = 256
 export const swingWGSL = /* wgsl */ `
 struct Step{ h:f32, big:f32, stiff:f32, gain:f32, w:f32, turn:u32, sub:f32, time:f32, first:u32, size:f32, restScale:f32, most:f32, n:u32, skin:u32, pad:vec2u }
 struct Node{ rest:vec3f, mass:f32, share:vec4f, bone:vec4u, full:u32, deep:f32, start:u32, end:u32 }
@@ -99,20 +101,35 @@ fn at(lane:u32,i:u32)->u32{ return lane*S.n+i; }
  let scale=m*tanh(min(l/max(m,1e-9),20.))/max(l,1e-12);
  field[node[i].full]=vec4f(select(vec3f(0.),u*scale,l>1e-9),1.);
 }
-// Every massive free node including interior tissue. Differencing in
+// Every material point, including compliant attachments. Differencing in
 // pelvis coordinates removes translation and rotation, including omega x r.
 // The solver offset U is in world axes. V alone omits transport by bones.
 @compute @workgroup_size(64) fn motion(@builtin(global_invocation_id) g:vec3u){
- let i=g.x; if(i>=S.n){return;}
- let p=state[at(BASE,i)].xyz+field[node[i].full].xyz;
+ let i=g.x; let count=arrayLength(&node);
+ if(i>=count){return;}
+ let q=node[i];
+ var base=vec3f(0.);
+ if(i<S.n){
+   base=state[at(BASE,i)].xyz;
+ }else{
+   // Attached nodes have no wave state. Their actual bulk displacement
+   // still follows the same validated field as all the free nodes.
+   let rest=vec4f(q.rest,1.);
+   for(var k=0u;k<4u;k++){
+     let m=3u*q.bone[k];
+     base+=q.share[k]*vec3f(dot(bones[m],rest),dot(bones[m+1u],rest),dot(bones[m+2u],rest));
+   }
+ }
+ let p=base+field[q.full].xyz;
  let r=p-vec3f(bones[0].w,bones[1].w,bones[2].w);
  let localPos=S.size*(bones[0].xyz*r.x+bones[1].xyz*r.y+bones[2].xyz*r.z);
  let world=S.size*p;
  let inv=select(1./max(S.time,1e-8),0.,S.first==1u);
- state[at(10u,i)]=vec4f((world-state[at(8u,i)].xyz)*inv,0.);
- state[at(11u,i)]=vec4f((localPos-state[at(9u,i)].xyz)*inv,0.);
- state[at(8u,i)]=vec4f(world,node[i].mass);
- state[at(9u,i)]=vec4f(localPos,0.);
+ let o=at(${WAVE_LANES}u,q.full);
+ state[o+2u*count]=vec4f((world-state[o].xyz)*inv,0.);
+ state[o+3u*count]=vec4f((localPos-state[o+count].xyz)*inv,0.);
+ state[o]=vec4f(world,q.mass);
+ state[o+count]=vec4f(localPos,0.);
 }
 // Publish exactly the field consumed by the internal SDF lattice,
  // including solved movement at compliant bone attachments.
@@ -127,8 +144,8 @@ export const spreadWGSL = /* wgsl */ `
 `
 /** tables: swingTables (or a copy from a thread). skin: for each point the node of the volume. */
 export async function createSwingGpu(device, tables, skin, recruitment = null, sharedBones = null) {
-  const U = GPUBufferUsage, { N } = tables, buffer = (label, size, usage) => device.createBuffer({ label: 'Swing · ' + label, size, usage: usage | U.COPY_DST }), put = (b, d) => { device.queue.writeBuffer(b, 0, d); return b }
-  const nodes = buffer('nodes', 64 * N, U.STORAGE), edges = buffer('edges', 4 * tables.to.length, U.STORAGE), state = buffer('state', 16 * LANES * N, U.STORAGE | U.COPY_SRC), matrices = 1 + tables.index.reduce((a, b) => Math.max(a, b), 0), bones = sharedBones ?? buffer('bones', 48 * matrices, U.STORAGE), way = buffer('way', 16 * skin.length, U.STORAGE | U.COPY_SRC), most = 1 + ROUNDS, steps = buffer('steps', STRIDE * most, U.UNIFORM)
+  const U = GPUBufferUsage, { N, nodes: count } = tables, buffer = (label, size, usage) => device.createBuffer({ label: 'Swing · ' + label, size, usage: usage | U.COPY_DST }), put = (b, d) => { device.queue.writeBuffer(b, 0, d); return b }
+  const nodes = buffer('nodes', 64 * count, U.STORAGE), edges = buffer('edges', 4 * tables.to.length, U.STORAGE), state = buffer('state', 16 * (WAVE_LANES * N + 4 * count), U.STORAGE | U.COPY_SRC), matrices = 1 + tables.index.reduce((a, b) => Math.max(a, b), 0), bones = sharedBones ?? buffer('bones', 48 * matrices, U.STORAGE), way = buffer('way', 16 * skin.length, U.STORAGE | U.COPY_SRC), most = 1 + ROUNDS, steps = buffer('steps', STRIDE * most, U.UNIFORM)
   if (bones.size < 48 * matrices) throw Error('Incomplete surface bone palette')
   const points = put(buffer('skin', 4 * skin.length, U.STORAGE), Uint32Array.from(skin))
   const field = buffer('node displacement', 16 * tables.nodes, U.STORAGE | U.COPY_SRC)
@@ -151,9 +168,26 @@ export async function createSwingGpu(device, tables, skin, recruitment = null, s
   /** Again after a change of the body. */
   function fill(t, data = stiffnessRows(t)) {
     if (data.rows.byteLength !== rows.size || data.terms.byteLength !== terms.size ||
-        t.changes.length !== tables.changes.length || t.N !== N) throw Error('Swing topology changed')
-    span = t.span; const f = new Float32Array(16 * N), u = new Uint32Array(f.buffer)
-    for (let i = 0; i < N; i++) { const j = t.node[i], o = 16 * i; for (let c = 0; c < 3; c++) f[o + c] = t.place[3 * j + c]; f[o + 3] = t.mass[i]; for (let k = 0; k < 4; k++) { f[o + 4 + k] = t.share[4 * j + k]; u[o + 8 + k] = t.index[t.bone[4 * j + k]] } u[o + 12] = j; f[o + 13] = t.deep[j] * t.stretch[j]; u[o + 14] = t.start[i]; u[o + 15] = t.start[i + 1] }
+        t.changes.length !== tables.changes.length || t.N !== N || t.nodes !== count) throw Error('Swing topology changed')
+    span = t.span
+    const f = new Float32Array(16 * count), u = new Uint32Array(f.buffer)
+    // Keep the wave adjacency indices unchanged. Append the attached
+    // samples after them. Each writes to its own original volume index.
+    let attached = N
+    for (let j = 0; j < count; j++) {
+      const i = t.free[j] < 0 ? attached++ : t.free[j], o = 16 * i
+      for (let c = 0; c < 3; c++) f[o + c] = t.place[3 * j + c]
+      f[o + 3] = t.fullMass[j]
+      for (let k = 0; k < 4; k++) {
+        f[o + 4 + k] = t.share[4 * j + k]
+        u[o + 8 + k] = t.index[t.bone[4 * j + k]]
+      }
+      u[o + 12] = j
+      if (i >= N) continue
+      f[o + 13] = t.deep[j] * t.stretch[j]
+      u[o + 14] = t.start[i]
+      u[o + 15] = t.start[i + 1]
+    }
     put(rows, data.rows); put(terms, data.terms)
     // The boundary bit travels with each neighbour, using the existing
     // storage binding. Both the force and solve passes mask the index.
@@ -172,6 +206,9 @@ export async function createSwingGpu(device, tables, skin, recruitment = null, s
     if (predict) { device.queue.submit([cmd.finish()]); return }
     if (ties.length) { const pass = cmd.beginComputePass({ label: 'Swing · spread' }); pass.setPipeline(spread); for (const t of ties) { pass.setBindGroup(0, t.group); pass.dispatchWorkgroups(Math.ceil(t.count / 64)) } pass.end() } for (const c of copies) cmd.copyBufferToBuffer(way, 0, c.buffer, c.offset, 16 * skin.length); device.queue.submit([cmd.finish()]) }
   return {
+    // Reference-volume kg in world.w, already accounted for by the rigid
+    // segment masses. GPU clients can bind the state and index from first.
+    motion: { buffer: state, first: WAVE_LANES * N, count },
     way, field, fill, again: () => encode(null),
     setSurfaceScale(value) { restScale=surfaceScale(value) },
     /** node (4 x uint16) and share (4 x unorm8) of points: their swing, in mm at the size of the rest pose, goes to the buffer `to` (vec4f each) after each step. -> take it away again */
@@ -209,23 +246,22 @@ export async function createSwingGpu(device, tables, skin, recruitment = null, s
       // Submission order is the barrier. Never map the field on the host.
       volume?.update(time,first)
       encode(pass=>{
-        go(pass,'motion')
+        go(pass,'motion',0,count)
         go(pass,'show',0,skin.length)
       })
     },
-    // Four vec4 lanes per mass node, stored by lane. Mass belongs to
-    // the soft solver and is already included in segment masses.
+    // Diagnostic readback of the four full-volume motion lanes.
     async readMotion() {
-      const size = 64 * N
+      const size = 64 * count
       const read = device.createBuffer({ size, usage: U.COPY_DST | U.MAP_READ })
       const cmd = device.createCommandEncoder()
-      cmd.copyBufferToBuffer(state, 128 * N, read, 0, size)
+      cmd.copyBufferToBuffer(state, 16 * WAVE_LANES * N, read, 0, size)
       device.queue.submit([cmd.finish()])
       try {
         await read.mapAsync(GPUMapMode.READ)
         const data = new Float32Array(read.getMappedRange().slice(0))
-        const lane = i => data.subarray(4*N*i, 4*N*(i+1))
-        return { count: N, world: lane(0), body: lane(1), worldVelocity: lane(2), bodyVelocity: lane(3) }
+        const lane = i => data.subarray(4*count*i, 4*count*(i+1))
+        return { count, world: lane(0), body: lane(1), worldVelocity: lane(2), bodyVelocity: lane(3) }
       } finally { read.destroy() }
     },
     /** For checks: the swing of the points of the skin, 4 numbers each, m in the world. */

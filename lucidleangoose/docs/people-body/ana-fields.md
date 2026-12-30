@@ -507,3 +507,13 @@ Run `node scripts/tissue-gpu-check.mjs --contact` to check two bodies at rest. T
 | 0.92 | −12 mm | 4 / 4 | 2,098 ms | 423 ms |
 
 The one-time rest binding search also reuses limb distributions and exterior face candidates. Across 12,086 muscle corners on each side, the tetrahedron indices, weights and confidence buffers were byte-identical to the earlier two-pass search. One Node run took 845 ms for both sides, down from 3,834 ms. This is preparation on the CPU. The per-step deformation and contact search run on WebGPU.
+
+### Velocity coverage of the bulk volume
+
+The WebGPU motion field now follows all 4,965 nodes of the trunk and limb volume in original tetrahedral node order. The wave integrator still has 4,114 independent nodes. The other 851 follow the bone binding and the **accepted** compliant displacement from the bulk solve. Previously their positions were available to the renderer but their velocity records were missing from this field.
+
+The SDF-derived rest volume assigns 64.3310 kg by density and volume, including 12.8123 kg at attached nodes. These reference masses are already represented by segment masses. Adding them to the rigid body again would double count them. This diagnostic does not model reaction forces on the skeleton, fit density to each actor or count the separate head and hand detail volumes as new masses.
+
+For each actor, `gpu.motion` exposes its storage buffer, the first vec4 index and the node count. Four consecutive arrays hold world positions with reference kilograms in w, pelvis-relative positions, world velocities and pelvis-relative velocities. Differencing in each frame includes transport and removes rigid motion in the pelvis frame. Restart clears old velocities. `readMotion()` is test readback in the same full-volume order.
+
+Run `node --test tests/tissue-mass.test.js` for the mass partition and `node scripts/swing-gpu-check.mjs` for the GPU comparison, including rigid translation, rotation, slow frames and reset. [Replay checks](captures/shadowbox/README.md) compare the motion field against the accepted bulk positions.

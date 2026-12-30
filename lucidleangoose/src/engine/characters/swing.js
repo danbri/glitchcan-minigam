@@ -30,17 +30,19 @@ export function stepsOf(time, { a, b }, span) {
 /** The tables. file: what readHeadSdf gives for a tissue volume. */
 export function swingTables(file, values = SWING) {
   const { a, volume } = file, P = a.node, T = a.tet, n = P.length / 3, tets = T.length / 4, index = volume.bones.map((b) => boneIndex(b.replace(/\/1$/, ''), b.endsWith('/1') ? 1 : 0))
-  // Only nodes away from the bones move: they get a number, the others are -1.
+  // Only free nodes participate in the relative wave solve. The bulk
+  // solve also moves attached nodes. Account for both in the motion field.
   const free = new Int32Array(n).fill(-1), node = []; for (let i = 0; i < n; i++) if (!(a.firm[i] > 0)) { free[i] = node.length; node.push(i) }
-  const N = node.length, mass = new Float64Array(N), soft = new Float64Array(tets), face = new Float64Array(6 * tets), near = Array.from({ length: N }, () => new Set())
+  const N = node.length, fullMass = new Float64Array(n), soft = new Float64Array(tets), face = new Float64Array(6 * tets), near = Array.from({ length: N }, () => new Set())
   for (let t = 0; t < tets; t++) {
     const q = T.subarray(4 * t, 4 * t + 4), p = Array.from(q, (i) => [P[3 * i], P[3 * i + 1], P[3 * i + 2]]), e = [1, 2, 3].map((k) => p[k].map((v, c) => v - p[0][c]))
     const cross = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], dot = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2], six = dot(e[0], cross(e[1], e[2])), vol = Math.abs(six) / 6
     const g = [cross(e[1], e[2]), cross(e[2], e[0]), cross(e[0], e[1])].map((v) => v.map((x) => x / six)); g.unshift([0, 1, 2].map((c) => -g[0][c] - g[1][c] - g[2][c]))
     const b = a.made[2 * t] / 255, m = a.made[2 * t + 1] / 255, mix = (v) => b * v.bone + m * v.muscle + (1 - b - m) * v.other; soft[t] = mix(values)
-    for (const i of q) if (free[i] >= 0) mass[free[i]] += (mix(values.dense) * vol) / 4
+    for (const i of q) fullMass[i] += (mix(values.dense) * vol) / 4
     EDGE.forEach(([k, l], j) => { face[6 * t + j] = vol * dot(g[k], g[l]); const x = free[q[k]], y = free[q[l]]; if (x >= 0 && y >= 0) { near[x].add(y); near[y].add(x) } })
   }
+  const mass = Float64Array.from(node, i => fullMass[i])
   const start = new Uint32Array(N + 1); near.forEach((s, i) => { start[i + 1] = start[i] + s.size }); const to = new Uint32Array(start[N]), K = new Float64Array(start[N]), own = new Float64Array(N), at = near.map((s, i) => new Map([...s].sort((x, y) => x - y).map((j, k) => { to[start[i] + k] = j; return [j, start[i] + k] })))
   // Mark actual boundary edges in both directions. A chord between
   // two exterior vertices can run inside the volume and must stay free.
@@ -95,7 +97,7 @@ export function swingTables(file, values = SWING) {
     const active = bounds(1), passive = bounds(0)
     return [Math.min(active[0], passive[0]), Math.max(active[1], passive[1]), passive[2]]
   }
-  return { nodes: n, N, node, free, index, mass, own, start, to, shell, K, rest, changes, deep, stretch, values, place: P, bone: a.bone, share: a.share, span: rebuild(), deeper(by) { stretch.set(by); this.span = rebuild() } }
+  return { nodes: n, N, node, free, index, mass, fullMass, own, start, to, shell, K, rest, changes, deep, stretch, values, place: P, bone: a.bone, share: a.share, span: rebuild(), deeper(by) { stretch.set(by); this.span = rebuild() } }
 }
 
 /** Shared CPU/GPU assembly. Only muscle shear depends on the current work.

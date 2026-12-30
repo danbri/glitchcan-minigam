@@ -38,15 +38,36 @@ try {
     const compare = async (name, min=2, max=Infinity) => { const w = await gpu.read(); let far = 0, most = 0; skin.forEach((i, j) => { const d = Math.hypot(...[0, 1, 2].map((c) => w[4 * j + c] - size * cpu.way[3 * i + c])); far = Math.max(far, d); most = Math.max(most, Math.hypot(w[4 * j], w[4 * j + 1], w[4 * j + 2])) }); rows.push({ name, min, max, far: 1000 * far, most: 1000 * most }) }
     go(0, true)
     const initial = await gpu.readMotion()
+    if(initial.count!==tables.nodes || initial.count!==gpu.motion.count)throw Error('Missing attached node motion')
+    let attached=0
+    for(let i=0;i<initial.count;i++){
+      if(tables.free[i]<0)attached++
+      if(initial.world[4*i+3]!==Math.fround(tables.fullMass[i]))throw Error('Wrong reference mass at '+i)
+    }
+    if(!attached || attached+tables.N!==initial.count)throw Error('Attachment coverage')
     if (initial.worldVelocity.some(v => v !== 0) || initial.bodyVelocity.some(v => v !== 0)) throw Error('restart velocity')
     y -= .01
     go(1/60)
     const moving = await gpu.readMotion()
-    for (let i=0; i<tables.N; i++) {
+    for (let i=0; i<tables.nodes; i++) {
       const j=4*i
       if (!(moving.world[j+3] > 0 && Math.abs(moving.worldVelocity[j+1] + .6*size) < .001 &&
           Math.hypot(...moving.bodyVelocity.slice(j,j+3)) < .001)) throw Error('Node velocity ' + i)
     }
+    // With the bulk solver absent, attached points move rigidly. Rotation
+    // should have speed in world space and none in pelvis coordinates.
+    turn=.08
+    go(1/60)
+    const rotated=await gpu.readMotion()
+    let peak=0
+    for(let i=0;i<rotated.count;i++)if(tables.free[i]<0){
+      const j=4*i
+      const v=Math.hypot(...rotated.bodyVelocity.subarray(j,j+3))
+      if(!(v<.001))throw Error('Attached rotation in body frame '+i+': '+v)
+      peak=Math.max(peak,Math.hypot(...rotated.worldVelocity.subarray(j,j+3)))
+    }
+    if(!(peak>1))throw Error('No attached rotation in world frame')
+    turn=0
     y = 0
     go(0, true); for (let i = 0; i < 40; i++) { y -= 0.01; go(1 / 60) } for (let i = 0; i < 4; i++) go(1 / 60); await compare('4 pictures after a stop'); for (let i = 0; i < 12; i++) go(1 / 45); await compare('16 pictures after')
     work = Float32Array.from({ length: 2 * file.volume.groups.length }, (_, i) => i % 2 ? .85 : .1)
@@ -62,7 +83,7 @@ try {
       throw Error('Restart retained pre-reset motion')
     y=.036;go(.09)
     const slow=await gpu.readMotion()
-    for(let i=0;i<tables.N;i++){
+    for(let i=0;i<tables.nodes;i++){
       if(!(Math.abs(slow.worldVelocity[4*i+1]-.4*size)<.001 &&
            Math.hypot(...slow.bodyVelocity.slice(4*i,4*i+3))<.001))
         throw Error('Velocity error on a slow frame at '+i)
@@ -85,8 +106,9 @@ try {
       gpu.step(1/60,null,{first:!i,size})
     }
     await compare('held chest displacement')
-    await device.queue.onSubmittedWorkDone(); const t = performance.now(); for (let i = 0; i < 30; i++) gpu.step(1 / 60, null, {size}); await device.queue.onSubmittedWorkDone(); return { rows, ms: (performance.now() - t) / 30, make: (t1 - t0) / 2, errors }
+    await device.queue.onSubmittedWorkDone(); const t = performance.now(); for (let i = 0; i < 30; i++) gpu.step(1 / 60, null, {size}); await device.queue.onSubmittedWorkDone(); return { rows, attached, nodes:initial.count, ms: (performance.now() - t) / 30, make: (t1 - t0) / 2, errors }
   }, entry)
+  console.log('ok   mass and motion in both frames: '+r.nodes+' nodes including '+r.attached+' attachments')
   for (const { name, far, most, min, max } of r.rows) { const ok = far < 0.05 && (min===0 ? most>=0 : most>min) && most < max; bad += !ok; console.log(ok ? 'ok  ' : 'FAIL', name + ': greatest difference', far.toFixed(4), 'mm, greatest swing', most.toFixed(1), 'mm') }
   if (r.errors.length) { bad++; console.log('FAIL', r.errors[0]) } console.log('     tables', r.make.toFixed(0), 'ms; one picture', r.ms.toFixed(2), 'ms in software')
 } catch (e) { bad++; console.log('FAIL', e.stack) } finally { await browser.close() }

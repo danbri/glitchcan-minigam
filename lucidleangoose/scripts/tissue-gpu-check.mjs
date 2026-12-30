@@ -14,7 +14,10 @@
 //   Add --start to check joint arcs, attachment error and GPU settling against single steps.
 //   Add --lattice for just history, scaling and bilateral field placement.
 //   node scripts/tissue-gpu-check.mjs        Software WebGPU, so the time says nothing about a phone.
-import { existsSync } from 'node:fs'
+//   Append --capture-dir=/tmp/box to --live-box for exact short tissue replays.
+//   --replay=/tmp/box/box-1928.json.gz re-runs just the saved bulk and muscle checks.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { gzipSync, gunzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import { resolve, sep } from 'node:path'
 import { build } from 'vite'
@@ -23,6 +26,26 @@ import { chromium } from 'playwright'
 // Add --head to --live-box or --live-star for the scalp and neck volume.
 const cranial = process.argv.includes('--head')
 const boxing = process.argv.includes('--live-box')
+function pathOption(name){
+  const arg=process.argv.find(a=>a===name || a.startsWith(name+'='))
+  if(!arg)return null
+  const path=arg.slice(name.length+1)
+  if(!path)throw Error('Expected '+name+'=PATH')
+  return path
+}
+const replayPath = pathOption('--replay')
+const replay = replayPath ? JSON.parse(gunzipSync(readFileSync(replayPath),{maxOutputLength:8<<20})) : null
+if (replayPath && (!replay || process.argv.slice(2).some(a=>a!=='--compression' && !a.startsWith('--replay='))))
+  throw Error('Use --replay=PATH by itself or with --compression')
+const captureDir = pathOption('--capture-dir')
+const windows = [[64,72],[1928,1980],[2552,2580]]
+if (replay && !windows.some(([a,b])=>a===replay.start && b===replay.end)) throw Error('Unexpected replay interval')
+if (captureDir) {
+  if (!boxing) throw Error('Captures require --live-box')
+  mkdirSync(captureDir,{recursive:true})
+  for(const [start] of windows)if(existsSync(resolve(captureDir,'box-'+start+'.json.gz')))
+    throw Error('Choose a new capture directory to preserve previous results')
+}
 const guardOnly = process.argv.includes('--guard')
 if (guardOnly && !boxing) throw Error('--guard requires --live-box')
 const root = fileURLToPath(new URL('..', import.meta.url)), browser = await chromium.launch({ executablePath: ['/opt/pw-browsers/chromium', '/usr/bin/chromium'].find((f) => existsSync(f)), args: ['--no-sandbox', '--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan'] })
@@ -40,7 +63,13 @@ try {
   const page = await browser.newPage(); page.setDefaultTimeout(100000); page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/ERR_|Failed to load|powerPreference/.test(m.text()) && (console.log('FAIL', m.text().slice(0, 500)), bad++))
   page.on('console',m=>{if(m.text().match(/^(Star|Box) tick /))console.log(m.text())})
   await page.route('**/*', (r) => { const n = decodeURIComponent(new URL(r.request().url()).pathname), p = resolve(root, n.slice(1)), c = chunks.get(n); return c?.code ? r.fulfill({ contentType: 'text/javascript', body: c.code }) : n === '/' ? r.fulfill({ contentType: 'text/html', body: '<!doctype html>' }) : p.startsWith(resolve(root) + sep) && existsSync(p) ? r.fulfill({ path: p }) : r.abort() }); await page.goto('https://soft.test/')
-  const r = await page.evaluate(async ([entry,onlyLattice,onlyStart,shared,extended,compression,cellTest,onlyScapula,box,checkHead,guardOnly]) => {
+  if (captureDir) await page.exposeFunction('saveWindow', data => {
+    if (!windows.some(([a,b])=>a===data.start && b===data.end)) throw Error('Unknown capture')
+    const path=resolve(captureDir,'box-'+data.start+'.json.gz')
+    writeFileSync(path,gzipSync(JSON.stringify(data)),{flag:'wx'})
+    console.log('Saved',path)
+  })
+  const r = await page.evaluate(async ([entry,onlyLattice,onlyStart,shared,extended,compression,cellTest,onlyScapula,box,checkHead,guardOnly,windows,replay]) => {
     const { readHeadSdf, tissueSetup, createTissueStart, tissueChain, boneIndex, tissueReference, after, createTissueGpu, createTissueLattice, tissueCarrier, ownCorners, broadBack, wallWays, breathField, breathe, createSurroundings, POSES, poser, restOf, COUNT, NM, createLayerPalette } = await import(entry), get = async (f) => (await fetch(f)).arrayBuffer(), joints = await (await fetch('/scripts/layers/ana-poses.json')).json()
     const file = await readHeadSdf(await get('/public/characters/ana-tissue.bin')), fillPose = poser((await readHeadSdf(await get('/public/characters/ana-body-bones.bin'))).rest, joints.rest ?? joints), adapter = await navigator.gpu.requestAdapter(), device = await adapter.requestDevice(), errors = []; device.onuncapturederror = (e) => errors.push(e.error.message)
     // layerRig reuses its output. Capture independent poses for both actors and each arm.
@@ -200,7 +229,7 @@ try {
       const skin=skinOf(file).node, sw=swingTables(file), live=shared==='live', size=live?1:1.12
       const buffer=size=>device.createBuffer({size,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC|GPUBufferUsage.COPY_DST})
       let actor, palette, primary, drive, body
-      if(live){
+      if(live && !replay){
         const {studioMotor,handRestFrames,tissueDrive,createFigurePlacement}=await import(entry)
         const runtime=(await WebAssembly.instantiate(await get('/src/engine/ana/controller.wasm'),{})).instance.exports
         actor=await studioMotor(device,{len:size},runtime,'push',{drill:box?'box':'star'})
@@ -237,8 +266,10 @@ try {
         dst.destroy();drive.close();primary.destroy();palette.destroy();body.destroy();actor.close()
         return {rows,errors,shoulders}
       }
-      const active=live?await drive.bind(file.volume.groups):buffer(4*tables.muscles)
-      const gpu=await createSwingGpu(device,sw,skin,active,unit)
+      const active=drive?await drive.bind(file.volume.groups):buffer(4*tables.muscles)
+      // Shadowbox captures use the reference body scale, so their world
+      // palette also supplies the reference-metre transforms.
+      const gpu=await createSwingGpu(device,sw,skin,active,replay?world:unit)
       const volume=await createTissueRun(device,file,gpu.field,active,{unit,world},actor?.rest??joints.rest??joints)
       const rest=pose({}), star={upper:[-75,0,0],'upper/1':[75,0,0]}
       function advance(M,first=false){
@@ -260,8 +291,9 @@ try {
           }
           peak=Math.max(peak,Math.hypot(...way.subarray(4*j,4*j+3)))
         }
-        for(let j=0;j<sw.N;j++)for(let k=0;k<3;k++){
-          position=Math.max(position,Math.abs(motion.world[4*j+k]-size*SHOW[4*sw.node[j]+k]))
+        if(motion.count!==N)throw Error('Incomplete bulk motion')
+        for(let j=0;j<N;j++)for(let k=0;k<3;k++){
+          position=Math.max(position,Math.abs(motion.world[4*j+k]-size*SHOW[4*j+k]))
           speed=Math.max(speed,Math.abs(motion.worldVelocity[4*j+k]))
         }
         for(let i=0;i<N;i++){
@@ -275,7 +307,7 @@ try {
           const rest=[...tables.node.slice(3*i,3*i+3)].map(v=>Math.round(1000*v))
           console.log(label+' node '+i+' at '+rest+' mm · anchor depth '+mm(tables.depth[i])+', shear path '+mm(tables.support?.[i] || tables.depth[i])+', bulk '+mm(gap(X,BASE))+', wave '+mm(gap(X,SHOW)))
         }
-        say(label+' · '+skin.length+' skin samples and '+sw.N+' mass nodes',
+        say(label+' · '+skin.length+' skin samples and '+motion.count+' mass nodes',
           mismatch<1e-6 && position<1e-6 && (label==='settled'?peak<1e-5:peak>1e-4) && Number.isFinite(speed) && measure.turned===0 && Math.max(...arms)<(live?.035:.06) && anchor<(live?.002:.015) &&
           measure.refused===0 && measure.least>=(live?.299:.20) && measure.volume>.95 && measure.volume<1.05,
           'errors '+mismatch.toExponential(1)+' / '+position.toExponential(1)+', peak '+mm(peak)+', '+speed.toFixed(2)+' m/s, arms '+arms.map(mm).join(' / ')+', bone '+mm(anchor)+', min J '+measure.least.toFixed(3)+', volume '+measure.volume.toFixed(4)+', refused '+measure.refused)
@@ -361,6 +393,87 @@ try {
             console.log((box?'Box':'Star')+' tick '+tick+' cell '+cell+' '+group+' at '+centre+' mm, hold '+corners.map(i=>Math.round(hold[i]))+' N/m, J previous/binding/bulk/final '+stages.join('/')+', below half '+minima.map(m=>m.bad).join('/')+', refused '+met[0].refused)
           }
         }
+        if(replay){
+          // The recorded transforms, recruitment and incoming waves replace
+          // upstream producers only. Every bulk step still runs on the GPU.
+          const {advanceTissueBulk}=await import(entry)
+          const {solver,lattice}=volume
+          const restore=(buffers,inputs)=>{
+            if(inputs.length!==buffers.length)throw Error('Missing replay inputs')
+            for(const [i,b] of buffers.entries()){
+              const bytes=Uint8Array.from(atob(inputs[i]),c=>c.charCodeAt(0))
+              if(bytes.byteLength!==b.size)throw Error('Tissue replay buffer size changed')
+              device.queue.writeBuffer(b,0,bytes)
+            }
+          }
+          restore([solver.state,solver.bones],replay.initial)
+          // Prime the finite differences from the preceding accepted
+          // frame, so the first replayed step has a real velocity too.
+          const copy=(src,offset,dst)=>{
+            const cmd=device.createCommandEncoder()
+            cmd.copyBufferToBuffer(src,offset,dst,0,dst.size)
+            device.queue.submit([cmd.finish()])
+          }
+          copy(solver.bones,0,world)
+          gpu.step(0,null,{size,first:true,volume:{update(){
+            copy(solver.state,solver.shift.offset,gpu.field)
+          }}})
+          let last=replay.start, prior=(await solver.read('SHOW')).SHOW
+          let previousBody=(await gpu.readMotion()).body
+          for(const {tick,dt,inputs} of replay.frames){
+            if(!Number.isInteger(tick) || tick<=last || tick-last>8 || !(dt>0 && dt<=.1))throw Error('Invalid replay timing')
+            const [pose,work,waves]=inputs
+            restore([world,active],[pose,work])
+            // Replace the predicted waves at the same barrier as capture.
+            // The real motion shader runs after the bulk solve and must
+            // agree with the accepted positions, including attached nodes.
+            gpu.step(dt,null,{size,volume:{update(){
+              restore([gpu.field],[waves])
+              lattice.pose(null,true,true)
+              advanceTissueBulk(solver,dt,active,gpu.field)
+              lattice.follow()
+            }}})
+            last=tick
+            const {TELL,SHOW,met}=await solver.read('TELL','SHOW')
+            const motion=await gpu.readMotion()
+            let pos=0,velocity=0,relative=0,peak=0
+            for(let i=0;i<4*N;i++)if(i%4!==3){
+              pos=Math.max(pos,Math.abs(SHOW[i]-motion.world[i]))
+              const v=(SHOW[i]-prior[i])/dt
+              const u=(motion.body[i]-previousBody[i])/dt
+              velocity=Math.max(velocity,Math.abs(v-motion.worldVelocity[i]))
+              relative=Math.max(relative,Math.abs(u-motion.bodyVelocity[i]))
+              if(tables.hold[i>>2]>0)peak=Math.max(peak,Math.abs(v))
+            }
+            prior=SHOW
+            previousBody=motion.body
+            say('Motion tick '+tick,motion.count===N && pos<1e-6 && velocity<.001 && relative<.001 && peak>0,
+              N+' nodes, peak attached component '+peak.toFixed(3)+' m/s, errors '+pos.toExponential(1)+' m / '+
+              velocity.toExponential(1)+' world / '+relative.toExponential(1)+' body m/s')
+            let anchor=0,arm=0
+            for(let i=0;i<N;i++){
+              const d=Math.hypot(...TELL.subarray(4*i,4*i+3))
+              if(tables.hold[i]>=40000)anchor=Math.max(anchor,d)
+              if([1,2].includes(tables.limb[i]%8))arm=Math.max(arm,d)
+            }
+            const m=await solver.check()
+            say('Box tick '+tick,!m.turned && m.least>=.299 && m.volume>.95 && m.volume<1.05 &&
+              arm<.035 && anchor<.002 && !met[0].refused,
+              'min J '+m.least.toFixed(5)+', arm '+mm(arm)+', bone '+mm(anchor)+', refused '+met[0].refused)
+            await checkArms(tick)
+            if(compression)await audit(tick)
+          }
+          const result=await showDigest()
+          say('Exact final tissue positions',last===replay.end && result===replay.result,
+            replay.start+'–'+last+' · '+replay.frames.length+' frame(s), '+N+' nodes')
+          placed.destroy();dst.destroy();volume.close();gpu.destroy();active.destroy();world.destroy();unit.destroy()
+          return {rows,errors}
+        }
+        async function showDigest(){
+          const {SHOW}=await volume.solver.read('SHOW')
+          const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',SHOW))
+          return btoa(String.fromCharCode(...bytes))
+        }
         // Live body, including torso sway. Isolate the cervical chain
         // by leaving expression landmarks and mandible in their rest frame.
         let scalp
@@ -404,7 +517,34 @@ try {
           ticks.push(736,9428,10772,12332)
           ticks.sort((a,b)=>a-b)
         }
-        let tick=0
+        // Test harness only. Snapshot bulk state at the start of a short
+        // interval and the real GPU inputs before each bulk update. The field
+        // here still contains the incoming waves, before lattice.follow().
+        const {solver}=volume
+        const snapshot=async buffers=>{
+          const cmd=device.createCommandEncoder()
+          const copies=buffers.map(b=>{
+            const dst=device.createBuffer({size:b.size,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
+            cmd.copyBufferToBuffer(b,0,dst,0,b.size)
+            return dst
+          })
+          device.queue.submit([cmd.finish()])
+          return Promise.all(copies.map(async b=>{
+            await b.mapAsync(GPUMapMode.READ)
+            const bytes=new Uint8Array(b.getMappedRange())
+            let text=''
+            for(let i=0;i<bytes.length;i+=16384)text+=String.fromCharCode(...bytes.subarray(i,i+16384))
+            b.destroy()
+            return btoa(text)
+          }))
+        }
+        let tick=0, capture=null, pending
+        const recorder={
+          update(dt,first){
+            pending=snapshot([world,active,gpu.field])
+            volume.update(dt,first)
+          }
+        }
         for(const target of ticks){
           if(guardOnly && target>120)break
           while(tick<target){
@@ -413,8 +553,19 @@ try {
             if(!actor.gpu || (!box && actor.fallen) || actor.physicsTick!==tick+count)throw Error('Failed at tick '+actor.physicsTick)
             palette.update(null,actor.rest,null,0,primary)
             drive.update()
-            gpu.step(actor.takeSeconds(),null,{first:tick===0,size,volume})
+            const interval=windows.find(([start])=>start===tick)
+            if(interval)capture={start:tick,end:interval[1],initial:await snapshot([solver.state,solver.bones]),frames:[]}
+            const dt=actor.takeSeconds()
+            gpu.step(dt,null,{first:tick===0,size,volume:capture?recorder:volume})
             tick+=count
+            if(capture){
+              capture.frames.push({dt,tick,inputs:await pending})
+              if(tick===capture.end){
+                capture.result=await showDigest()
+                await window.saveWindow(capture)
+                capture=null
+              }
+            }
           }
           await sample((box?'Box':'Star')+' tick '+tick)
           await checkArms(tick)
@@ -762,7 +913,7 @@ try {
     { const things = createSurroundings(device, 4), solo = await createTissueGpu(device, tables, values, { surroundings: things }), M = pose({}); let hi = -9; for (const i of tables.on) if (tables.node[3 * i + 1] > 0.8 && tables.node[3 * i + 1] < 0.95) hi = Math.max(hi, tables.node[3 * i]); for (let i = 0; i < 30; i++) { things.set([{ kind: 'box', at: [hi + 0.1 - 0.02 * ease(i / 20), 0.87, 0], half: [0.1, 0.1, 0.5] }]); solo.step(1 / 60, M) }
       const r = await solo.read('SHOW', 'WALL'); let deep = 0, n = 0; for (const i of tables.on) if (r.WALL[4 * i] && !tables.hold[i]) { n++; deep = Math.max(deep, r.WALL[4 * i] * -r.SHOW[4 * i] + r.WALL[4 * i + 3]) } const c = await solo.check(); say('a box pressed 20 mm into the body', n > 3 && deep < 0.006 && !c.turned, `${n} skin nodes on it, deepest ${mm(deep)}, volume ${c.volume.toFixed(3)}`); solo.destroy() }
     await device.queue.onSubmittedWorkDone(); const t = performance.now(), M = pose({}); for (let i = 0; i < 10; i++) gpu.step(1 / 60, two(M, beside(M, 5))); await device.queue.onSubmittedWorkDone(); return { rows, ms: (performance.now() - t) / 10, errors, adapter: adapter.info?.description }
-  }, [entry,process.argv.includes('--lattice'),process.argv.includes('--start'),(boxing || process.argv.includes('--live-star'))?'live':process.argv.includes('--contact')?'contact':process.argv.includes('--elbow')?'elbow':process.argv.includes('--fold')?'fold':process.argv.includes('--shared'),process.argv.includes('--extended'),process.argv.includes('--compression'),process.argv.includes('--cell'), process.argv.includes('--scapula'),boxing,cranial,guardOnly])
+  }, [entry,process.argv.includes('--lattice'),process.argv.includes('--start'),(boxing || replay || process.argv.includes('--live-star'))?'live':process.argv.includes('--contact')?'contact':process.argv.includes('--elbow')?'elbow':process.argv.includes('--fold')?'fold':process.argv.includes('--shared'),process.argv.includes('--extended'),process.argv.includes('--compression'),process.argv.includes('--cell'), process.argv.includes('--scapula'),boxing||!!replay,cranial,guardOnly,captureDir?windows:[],replay])
   if (r.shoulders) {
     const { measured, count } = await scapularGap()
     const peaks=[0,0,0,0]
