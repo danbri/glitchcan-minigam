@@ -2654,3 +2654,5 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - A sharper closing gives no better score; it only makes the voice more regular (cepstrum +0.6 to +1.2 dB).
 - The peak of the cepstrum of LibriTTS readers is low also because of noise and rooms (bdl in a quiet room: 20.7 dB; the middle man: 18.7). Do not add noise only to reach the middle.
 - Never call one trial at a load of 15 "the cost of the audio thread": the numbers go from 190 to 980 ms for the same code. Take the least of several runs with both forms in turn (`scripts/physics/cost.mjs`).
+- **Result of the one test:** the period is inside the range of the readers at 19 of 20 steps (before: 5), the cepstrum of the men falls by 1.5 to 2.5 dB, UTMOS22 loses 0.01 to 0.05 (`folds8` loses 0.13). NISQA does not change. So regular folds are a real fault, but not the main loss.
+- **Test every person in noise.** The same recipe cost the lower man 3 to 8 % more wrong words at 0 dB; the man and the higher man did not lose this with both judges. A deep voice needs smaller numbers.

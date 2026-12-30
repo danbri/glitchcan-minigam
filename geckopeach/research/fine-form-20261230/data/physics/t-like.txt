@@ -1,0 +1,27 @@
+resnet readers, nearest other: 5, 50, 95 % [0.34, 0.44, 0.56]
+  woman8       nearest reader 0.46
+  woman8fine   nearest reader 0.49; to the form before it 0.98
+  man8         nearest reader 0.35
+  man8fine     nearest reader 0.36; to the form before it 0.97
+  lower8       nearest reader 0.33
+  lower8fine   nearest reader 0.32; to the form before it 0.98
+  higher8      nearest reader 0.28
+  higher8fine  nearest reader 0.30; to the form before it 0.98
+titanet readers, nearest other: 5, 50, 95 % [0.3, 0.41, 0.52]
+  woman8       nearest reader 0.49
+  woman8fine   nearest reader 0.49; to the form before it 0.99
+  man8         nearest reader 0.38
+  man8fine     nearest reader 0.37; to the form before it 0.98
+  lower8       nearest reader 0.26
+  lower8fine   nearest reader 0.28; to the form before it 0.99
+  higher8      nearest reader 0.32
+  higher8fine  nearest reader 0.33; to the form before it 0.99
+eres2net readers, nearest other: 5, 50, 95 % [0.32, 0.43, 0.53]
+  woman8       nearest reader 0.43
+  woman8fine   nearest reader 0.44; to the form before it 0.99
+  man8         nearest reader 0.33
+  man8fine     nearest reader 0.33; to the form before it 0.98
+  lower8       nearest reader 0.29
+  lower8fine   nearest reader 0.28; to the form before it 0.99
+  higher8      nearest reader 0.29
+  higher8fine  nearest reader 0.28; to the form before it 0.98

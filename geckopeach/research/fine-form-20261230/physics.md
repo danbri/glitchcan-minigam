@@ -142,6 +142,26 @@ New minus now; in brackets the number of standard errors (pairs of the same sent
 
 Against the limits of section 4:
 - **Kept (M):** NISQA; UTMOS22 (loss not over 0.05); no new hiss (at most +0.9 dB over 3.5 kHz, limit 1.5); period; hoarseness; words clear (Parakeet); clicks; largest sample; cost; pieces of 3, 10 and 37 steps give equal samples; other persons equal.
-- **Not kept (M):** peak of the cepstrum of the three men; near frame of the lower man (2.2 standard errors, limit 2); wrong words in noise at 0 dB of the woman, the man and the lower man. The harmonics to noise of the new voices are still higher than the middle reader, so the new voices are not hoarse by this measure.
+- **Not kept (M):** peak of the cepstrum of the three men; near frame of the lower man (2.2 standard errors, limit 2); wrong words in noise at 0 dB with Parakeet of the woman, the man and the lower man (small.en: only the lower man, see below); likeness of the woman, who was over this limit before too. The harmonics to noise of the new voices are still higher than the middle reader, so the new voices are not hoarse by this measure.
 - **Against my forecasts:** part C was near (man NISQA 0.00 and UTMOS22 -0.08 expected, -0.01 and -0.04 measured; cepstrum -2.5 and -2.4 dB). Part A was wrong (+0.10 expected, a loss measured). The cost was smaller than expected.
 - **What it says:** our folds are now as irregular as real readers at each loudness, and this costs a third of what `folds8` cost in UTMOS22. **But no measure of quality gets better by more than chance.** So this does not repair the loss that the diagnosis found (NISQA 0.55 for the man). It is a repair of one measured fault (too regular). Whether it takes away the "buzz" is a question for the ear only.
+
+**small.en** (the second judge of words; wrong words in %, new minus now, range of 90 %):
+
+| person | clear | noise 0 dB |
+|---|---|---|
+| woman | 1.1 -> 1.4 (+0.3) | 7.8 -> 8.4 (+0.6; -1.7 to +2.9) |
+| man | 1.4 -> 1.4 | 13.4 -> 12.0 (-1.4; -3.9 to +1.1) |
+| lower man | 1.4 -> 1.4 | **16.8 -> 24.9 (+8.1; +3.3 to +13.4)** |
+| higher man | 1.4 -> 1.7 (+0.3) | 14.6 -> 15.4 (+0.8; -2.6 to +4.2) |
+
+- **The lower man is clearly worse in noise** (both judges: +2.8 and +8.1). His form is not good enough to replace `lower8`. The loss of the man in Parakeet (+3.9) does not come back with small.en (-1.4), so it is not proved.
+- Possible cause for the lower man (I, not tested): his pulses are far apart, so changes of the period and more breath fill the gaps between his weak harmonics first. A next form for him: a smaller `period` (0.35) and no `rough.breath`, chosen on other sentences and tested on new ones. I did not change the form after the test.
+- **Likeness (M, 78 readers, three recognisers):** nearest reader for the woman 0.49, 0.49, 0.44 (now 0.46, 0.49, 0.43); men 0.28 to 0.37 (now 0.26 to 0.38). Real readers to their nearest other: middle 0.44, 0.41, 0.43; 95 % 0.56, 0.52, 0.53. So the men are under the limit. The woman is over the middle reader, now and before, and under the 95 % reader. New and now are the same person to the recognisers (0.97 to 0.99).
+
+## 8. Open
+- No person has listened. First question for the ear: man and woman, `now` against `new` in `clips-physics/new/`: is there less buzz, or only more roughness?
+- The peak of the cepstrum of the three men is still over the 90 % reader. The rooms and the noise of LibriTTS make the readers' value lower (I), so I do not know if this rest is a fault.
+- Part A (coupling with the windpipe) can only be judged with networks that learn with it (N).
+- The physics gives irregular folds, but it does not give the form that belongs to each pulse and each sound. The larger part of the loss from the diagnosis stays.
+- What the test did not cover: words only in whole sentences (no single words), noise with the spectrum of speech only; near frame against the reference of `../where-lost-20261230/`; the page only in Chromium.
