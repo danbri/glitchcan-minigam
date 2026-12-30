@@ -82,3 +82,11 @@ To capture from the live controller, supply a new directory with `--live-box --c
 Replay runs the same WebGPU bulk steps and muscle lattice with those inputs. It primes velocity history from the preceding accepted positions, checks the attachment and compression limits and compares a digest of the last displayed position buffer against the live run. Bitwise agreement is expected on the same backend and build. Driver or solver changes can change the digest. A replay tests downstream response to a recorded movement. Controller or wave changes require a fresh live run.
 
 At tick 72 all 4,965 displayed tissue positions matched the original live run exactly. The peak velocity component at attached nodes was 0.919 m/s. Across all nodes the motion field differed from the accepted positions by at most 4.7 × 10⁻¹⁰ m and from finite differences by at most 6.0 × 10⁻⁸ m/s in each frame.
+
+### Skin and Dressed
+
+The solver moves both layers. The renderer also needs to carry the changing slope of the surface. For each outer node the GPU sums the oriented areas of its triangles twice, with and without the accepted tissue offset. It sends the shortest rotation between the normals to the SDF cage and the garment vertices with their existing spatial weights. Nearly folded fans fade to the underlying skeletal normal. Neither this rotation nor a view change drives the motor.
+
+The tick 72 replay independently summed the surface triangles in double precision. Of 2,212 samples, 2,209 had a reliable direction (cosine above 0.25). Of these, 1,454 turned more than one degree and the maximum unit direction error was 1.47 × 10⁻⁷. The displayed position digest stayed identical.
+
+Run `node scripts/holosuite-check.mjs BUILD CAPTURES --surface-pair` against a production build. The test uses software WebGPU at 390 × 844 with reduced motion enabled. It advances eight physics ticks, reads the SDF cage and the weighted shirt and trouser inputs, switches from Skin to Dressed, then reads them again while paused. The angles measure rotations of the input frame. Screen-space changes depend on the surface direction, camera and light. Cloth still follows underlying tissue with separate hem dynamics. This is not a full fabric simulation.

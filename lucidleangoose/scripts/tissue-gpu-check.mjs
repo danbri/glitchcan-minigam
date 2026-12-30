@@ -418,6 +418,38 @@ try {
           gpu.step(0,null,{size,first:true,volume:{update(){
             copy(solver.state,solver.shift.offset,gpu.field)
           }}})
+          // Independent reference. Sum each oriented triangle once into
+          // all three vertices, then rotate the initial unit normals with
+          // the returned GPU quaternions and compare the end directions.
+          async function checkRotation(tick,show,shift){
+            const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
+            const normals=solved=>{
+              const sums=Array.from({length:N},()=>[0,0,0])
+              const edge=(i,j)=>[0,1,2].map(k=>show[4*j+k]-show[4*i+k]-
+                (solved?0:shift[4*j+k]-shift[4*i+k]))
+              const faces=file.a.skin
+              for(let i=0;i<faces.length;i+=3){
+                const a=faces[i],b=faces[i+1],c=faces[i+2],n=cross(edge(a,b),edge(a,c))
+                for(const j of [a,b,c])for(let k=0;k<3;k++)sums[j][k]+=n[k]
+              }
+              return sums.map(n=>n.map(x=>x/Math.hypot(...n)))
+            }
+            const start=normals(false), end=normals(true), tilt=await gpu.read(true)
+            let checked=0,worst=0,turned=0
+            skin.forEach((id,j)=>{
+              const a=start[id],b=end[id],q=tilt.subarray(4*j,4*j+3)
+              const l=Math.hypot(...q), w=Math.sqrt(1-l*l)
+              if(!(l<=1))throw Error('Invalid skin rotation')
+              const cosine=a.reduce((s,x,k)=>s+x*b[k],0)
+              if(!(cosine>.25))return // unreliable folds taper toward identity
+              const v=cross(q,cross(q,a).map((x,k)=>x+w*a[k]))
+              worst=Math.max(worst,Math.hypot(...a.map((x,k)=>x+2*v[k]-b[k])))
+              if(l>.00873)turned++ // over one degree
+              checked++
+            })
+            say('Surface normals tick '+tick,checked>.95*skin.length && worst<.001 && turned>0,
+              checked+' reliable samples, '+turned+' turned over 1 degree, max direction error '+worst.toExponential(2))
+          }
           let last=replay.start, prior=(await solver.read('SHOW')).SHOW
           let previousBody=(await gpu.readMotion()).body
           for(const {tick,dt,inputs} of replay.frames){
@@ -445,6 +477,7 @@ try {
               relative=Math.max(relative,Math.abs(u-motion.bodyVelocity[i]))
               if(tables.hold[i>>2]>0)peak=Math.max(peak,Math.abs(v))
             }
+            await checkRotation(tick,SHOW,TELL)
             prior=SHOW
             previousBody=motion.body
             say('Motion tick '+tick,motion.count===N && pos<1e-6 && velocity<.001 && relative<.001 && peak>0,

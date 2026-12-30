@@ -25,7 +25,7 @@ import { REACH, boxOf, createSuitBody, presentShapes } from './suit-body.js'
 import skinFile from '../../../public/characters/ana-skin.bin?url&no-inline'
 import feetFile from '../../../public/characters/ana-feet.bin?url&no-inline'
 import underwearFile from '../../../public/characters/ana-underwear.bin?url&no-inline'
-import { PERSON, SWAY, bodyWGSL, bonesWGSL, castLayersWGSL, castWGSL, faceWGSL } from './skin.js'
+import { PERSON, SWAY, SWAYS, bodyWGSL, bonesWGSL, castLayersWGSL, castWGSL, faceWGSL } from './skin.js'
 import { bytes, pictures, table } from './textures.js'
 import { ANA_BODY } from '../characters/skin-shapes.js'
 import { WATCH_PART, watch } from './watch.js'
@@ -34,8 +34,9 @@ import { PLAIN } from './wardrobe.js'
 import { armOf, startWays } from './clothes-follow.js'
 import { startShapes } from './start-body.js'
 
+export { SWAYS }
 export const BONES = 512 // room in the shared buffer: 0 to 109 here, the layers of the body write theirs from 110 on, the two elbow bones and the belt bone of the clothes are 253 to 255
-export const OWN = 110, ELBOW = 253, STRIDE = 96, SWAYS = 4096, WORDS = STRIDE / 4, SAMPLES = 4
+export const OWN = 110, ELBOW = 253, STRIDE = 96, WORDS = STRIDE / 4, SAMPLES = 4
 
 const pause = () => new Promise((ok) => setTimeout(ok))
 /** who: people.js. rest: the joints of the solver. phone: fewer strands. */
@@ -49,7 +50,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   const u = head.u, val = (k) => u[k].value
   const [L, R] = face.eyes, tint = mesh.geometry.attributes.color.array // with the dye of bodySkin
   // ---------- buffers
-  const bones = make('Ana · bones', BONES * 48 + 16 * SWAYS, U.STORAGE), person = make('Ana · person', PERSON.reduce((s, [, n]) => s + 16 * n, 0), U.UNIFORM)
+  const bones = make('Ana · bones', BONES * 48 + 32 * SWAYS, U.STORAGE), person = make('Ana · person', PERSON.reduce((s, [, n]) => s + 16 * n, 0), U.UNIFORM)
   const order = mesh.geometry.index.array, worn = () => (a.part ? watch({ ...a, index: order }, who.len, rest[4]) : { count: 0, points: [], index: [] }); let extra = worn()
   const packed = new ArrayBuffer((a.n + extra.count) * STRIDE), f = new Float32Array(packed), b8 = new Uint8Array(packed)
   const ways = new Uint8Array(a.way.buffer) // breath and swing: the same for both bodies (clothes-mesh.js)
@@ -215,7 +216,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   }
   const person2 = {
     /** The soft body (soft-body.js): from now on clothes, skin and underwear go with its swing. */
-    async soften(volume) { soft = volume; await tie(packed, a.n, { pos: fitted.first, arm: armOf(a) }); if (outfitData) await tieOutfit(); sendBody(); refit(); volume.changed = refit; for (const f of Object.values(forms)) { const s = await f; await s?.bound?.(volume) } volume.gpu.copy(bones, 16 * SWAY); volume.gpu.again() },
+    async soften(volume) { soft = volume; await tie(packed, a.n, { pos: fitted.first, arm: armOf(a) }); if (outfitData) await tieOutfit(); sendBody(); refit(); volume.changed = refit; for (const f of Object.values(forms)) { const s = await f; await s?.bound?.(volume) } volume.gpu.copy(bones, 16 * SWAY, 16 * (SWAY+SWAYS)); volume.gpu.again() },
     get wearing() { return wearing },
     /** Told when the clothes went to another body: a still picture is then old. */
     onFit: null,

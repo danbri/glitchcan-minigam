@@ -4,6 +4,7 @@
 // The fat is no form of its own: it lies between 2 mm under the skin and the first muscle or bone (array `fat` of the skin, scripts/sdf-body/fat.mjs), in the same cage, and a plane through it shows its thickness.
 // Distance functions in each step of a ray cost too much (record). So the rest pose is baked to bricks (scripts/sdf-body/cage.mjs), and a cage of prisms carries it. The corners of the
 // cage come from the distance functions in each picture: bends, folds and the lift of the shoulder stay. Distances: Inigo Quilez, https://iquilezles.org/articles/distfunctions/ (MIT). Shapes: our own. Record: docs/people-body/sdf-body.md.
+import { tissueNormalWGSL } from './tissue-normal.js'
 import { BEHIND, NECK, WRISTWARD, joinsWGSL, overNeck } from './body-joins.js'
 import { skinMaterialWGSL } from './skin-material.js'
 import { SEAM } from '../characters/foot-form.js'
@@ -225,7 +226,7 @@ fn airWay(r:vec3f,share:f32)->vec3f{ let air=S[2].w*share; if(air==0.){ return v
 // omits that union with the head. Keep its projection out of the join
 // and taper it over one cage edge before the protected band.
 const neckBand = 50, cageEdge = 34
-const placeWGSL = field + bendWGSL + airWGSL + `
+const placeWGSL = field + bendWGSL + airWGSL + tissueNormalWGSL + `
 /** A place of the rest pose with the head (0) or the chest (1): the two bones that carry the neck of the head mesh. */
 fn onBone(k:u32,q:vec3f,w:f32)->vec3f{ let o=${COUNT}u+3u*k; let v=vec4f(q,w); return vec3f(dot(S[o],v),dot(S[o+1u],v),dot(S[o+2u],v)); }
 struct Point{ rest:vec3f, share:f32, way:vec3f, group:f32, level:f32, inside:f32, chest:f32, neck:f32 } // group: 0 and 1 legs, 2 and 3 arms (1, 3: left); 4 more: the bones alone place it well. level: how far the cloth stands off the body, mm. inside: the way in under a garment that shows, mm. neck: how much of the point goes with the head mesh, and chest: its share of the chest there (withHead)
@@ -263,6 +264,7 @@ fn slope(q:vec3f)->vec4f{ let k=vec2f(1.,-1.); let s=1.5; let a=body(q+k.xyy*s);
  // The breath, last, so that the way on to the shape at rest does not take it back; it turns with the trunk and leaves the limbs still.
  q+=airWay(p.rest,(1.-p.share)*(1.-smoothstep(${STILL[0]}.,${STILL[1]}.,p.rest.y+.32*p.rest.x-${NECK}.)));
  q+=sway[g.x].xyz*(1.-p.neck);
+ n=tissueNormal(n,sway[arrayLength(&points)+g.x].xyz*(1.-p.neck));
  placed[2u*g.x]=vec4f(q,1.); placed[2u*g.x+1u]=vec4f(n,0.); }
 `
 export const cornersWGSL = placeWGSL
@@ -543,7 +545,7 @@ export async function createSuitBody({ device, light, make, samples = 4 }, table
     const cmd = device.createCommandEncoder({ label: `Ana · ${kind}, fit` }), pass = cmd.beginComputePass(), used = [0, 1, 2, 3, 4, 6]; pass.setPipeline(fit); pass.setBindGroup(0, device.createBindGroup({ layout: fit.getBindGroupLayout(0), entries: [...used.map((binding) => ({ binding, resource: own[binding] instanceof GPUBuffer ? { buffer: own[binding] } : own[binding] })), { binding: 7, resource: { buffer: ways } }] })); pass.dispatchWorkgroups(Math.ceil((count * NET_POINTS) / 64)); pass.end(); device.queue.submit([cmd.finish()])
     return { bound, pipeline, wide, each: index.length / count, group: device.createBindGroup({ layout: bound, entries: [{ binding: 0, resource: { buffer: ways } }] }) }
   })()
-  const points = filled('Ana · suit, points', a.points, U.STORAGE), soft = make('Ana · suit, swing', 16 * count, U.STORAGE), groups = [[points, placed, soft], [shapesNow]].map((l, i) => device.createBindGroup({ layout: corners.getBindGroupLayout(i), entries: l.map((buffer, binding) => ({ binding, resource: { buffer } })) })); let runs = [], bare = false, all = false, cutting = false, fat = null, fatty = null
+  const points = filled('Ana · suit, points', a.points, U.STORAGE), soft = make('Ana · suit, swing', 32 * count, U.STORAGE), groups = [[points, placed, soft], [shapesNow]].map((l, i) => device.createBindGroup({ layout: corners.getBindGroupLayout(i), entries: l.map((buffer, binding) => ({ binding, resource: { buffer } })) })); let runs = [], bare = false, all = false, cutting = false, fat = null, fatty = null
   return {
     /** The stored form at a place of the rest pose, m: { d, n } distance and way out, null where nothing is stored. */
     near(p) { const d = readBricks(b, p), e = 0.001; if (Math.abs(d) > 0.0135) return null; const n = [0, 1, 2].map((k) => { const q = [...p]; q[k] += e; const more = readBricks(b, q); q[k] -= 2 * e; return more - readBricks(b, q) }), l = Math.hypot(...n); return l > 0 ? { d, n: n.map((v) => v / l) } : null },

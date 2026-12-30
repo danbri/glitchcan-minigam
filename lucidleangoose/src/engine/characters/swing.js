@@ -97,7 +97,7 @@ export function swingTables(file, values = SWING) {
     const active = bounds(1), passive = bounds(0)
     return [Math.min(active[0], passive[0]), Math.max(active[1], passive[1]), passive[2]]
   }
-  return { nodes: n, N, node, free, index, mass, fullMass, own, start, to, shell, K, rest, changes, deep, stretch, values, place: P, bone: a.bone, share: a.share, span: rebuild(), deeper(by) { stretch.set(by); this.span = rebuild() } }
+  return { nodes: n, N, node, free, index, mass, fullMass, faces: a.skin, own, start, to, shell, K, rest, changes, deep, stretch, values, place: P, bone: a.bone, share: a.share, span: rebuild(), deeper(by) { stretch.set(by); this.span = rebuild() } }
 }
 
 /** Shared CPU/GPU assembly. Only muscle shear depends on the current work.
