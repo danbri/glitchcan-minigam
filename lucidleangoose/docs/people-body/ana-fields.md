@@ -380,3 +380,21 @@ The practice-only contact shader accumulates normal impulses for the head agains
 The [first local comparison](captures/stability-314159/episodes.jsonl) used the final action gate to credit a decision. The [second](captures/stability-314159/interval.jsonl) credited decisions that were active for any part of their interval. Both used the old contact sampling. Each got 90/90 stable observations in quiet stance and 82/90 in the shove episode, including the six observations before the impulse. The reference had the same counts. Maximum hip heights during recovery were 0.232 m for the reference, 0.254 m for the first trial and 0.234 m for the second. None stood back up. The second recorded 4,993 N against a sampled reference peak of 326 N. Sampling only every eighth step cannot resolve peak safety. The first new every-tick practice run already registered 4,766 N on the falling actor. These are simulated normal loads, with no injury calibration.
 
 The CPU reference also fails `tests/ana-rise.test.js` on the supported seat case. Both the pre-contact-change Wasm and its replacement ended in phase 6 (still down) after 2,400 ticks. The supported seat expectation remains in place.
+
+### Shadowbox under deep elbow flexion
+
+Replay with `node scripts/tissue-gpu-check.mjs --live-box --compression`. This drives the live WebGPU motor, palette, waves, tetrahedra and muscle corners. It follows eight-tick batches, splitting around the requested observations. Results below are SwiftShader measurements before the final render and skin clearance. A matching tick on a phone can have a different display cadence.
+
+Before the change the initial pose was frozen for eight display submissions as the articulated skeleton kept moving. At tick 72 a firm attachment was 427.58 mm adrift. By tick 248 there had been 45 refused steps. Scheduling the complete rest continuation against the first snapshot reduced the tick 72 error to 65.96 mm. A second issue remained. Bone blending can invert cells on the inside of the elbow, and resetting the previous volume correction at each sliding attachment made the solver backtrack the entire step.
+
+The coupled predictor transports the last accepted correction through bone rotation with a 120 ms relaxation time. It allows 32 more indirect projection rounds before global backtracking, aims four percentage points above the volume reserve and permits stretched cells to return to rest. The passive sixth-power shear energy now equals linear shear in force at 32% strain. That threshold is an experimental model parameter. The wave guard gets one further attenuation attempt before discarding a correction. The articulated body receives no pose updates from this solver. Startup now queues more work on the first active frame. Phone frame time remains unmeasured.
+
+[Shadowbox measurements](captures/shadowbox/box.csv) · [Star stretch control](captures/shadowbox/star.csv)
+
+| Tick | Firm attachment max, mm | Right muscle corner max, mm | Left muscle corner max, mm | Minimum volume ratio |
+| --- | ---: | ---: | ---: | ---: |
+| 72 | 0.78 | 33.29 | 27.24 | 0.302 |
+| 1972 | 1.51 | 31.63 | 30.30 | 0.307 |
+| 2572 | 0.85 | 32.97 | 26.69 | 0.304 |
+
+All 22 Star samples passed. Shadowbox had zero refused steps through tick 2580. **Shadowbox still fails the deformation checks.** Eleven of twenty samples exceeded 35 mm for free arm tissue. Sixteen right and ten left muscle samples exceeded 30 mm at one or more corners. The 95th percentiles stayed below 20 mm. At 2572 the largest right-arm displacement was node 1162, 48.09 mm from a rest attachment. The bulk correction was 38.15 mm and the wave contribution 1.68 mm in a different direction. Review the fold geometry and the sliding interface against the humerus and forearm before increasing stiffness further.

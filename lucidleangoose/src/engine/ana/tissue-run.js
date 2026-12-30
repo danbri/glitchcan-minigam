@@ -20,7 +20,13 @@ export async function createTissueRun(device, file, field, recruitment, palette,
       if (first) { start.reset(); stats = null }
       // Settle once per restart. Changing visibility must never change
       // the physical state. Reproject only if the palette was redrawn.
-      const advance = dt > 0 && (!!stats || start.advance())
+      // Submit the entire rest-to-pose continuation against one snapshot.
+      // Spreading its eight submissions across live frames left a fast arm
+      // seven frames ahead of its attachment at the first bulk solve.
+      const advance = dt > 0
+      if (advance && !stats) {
+        while (!start.advance()) { /* bounded GPU submissions, no readback */ }
+      }
       lattice.pose(null, !!stats || advance, advance)
       if (advance) {
         const t = Math.min(.1, dt)
