@@ -1,0 +1,109 @@
+# Clearer men (started 30 December 2026, 02:35 UTC)
+
+Branch `wip/geckospeach-men2`, from `wip/geckospeach-readers` (79d4a8b37). The independent check in `../real-readers-20261229/README.md` (section 14) found the faults. M measured, R read, I inferred, N not tested. **No person has judged the new forms. Computer scores do not prove a good voice.** No training. I cannot hear.
+
+Sections 1 to 4 and the test texts were written and pushed before the first number of this work. I had read all of the record before.
+
+## 1. The questions
+1. The man (`presentreal2`) has a hole at 4 to 5.5 kHz: vowels 4 (VCTK) and 9 dB (LibriTTS) too weak, L M N NG W G 8 to 12 dB. What makes it? How can the pulses of the folds or the resonances of the tube fill it, without more noise?
+2. Single sounds: N, NG and the last K too weak, the last T too loud, S too strong at 3 to 4 kHz.
+3. The lower and the higher man still have the old hiss. The same repair for them. The lower man gets the size of a large but usual man (tube 18 to 19 cm in place of 20.4).
+4. Each step also with less regular folds (`presentfolds`). Is the hole a part of the too regular sound?
+
+## 2. How I find the cause (each source alone)
+- Each part of the way alone, as curves: the pulse (the model of the folds, the five learned curves, the sharp corner of the closing), the tube (its answer in each vowel: places and widths of the resonances to 8 kHz), the filter of the microphone and the colour of the hiss, the filters that the last repair added (`source`, `colour`).
+- Then the same in the voice: the pulses alone, the noises alone, level in the vowels and in L M N NG W G in bands (`../real-readers-20261229/scripts/parts.mjs`).
+- A cause is accepted only if a change of this part alone moves the hole.
+
+## 3. Readers and texts
+| | choice | test, one time |
+|---|---|---|
+| VCTK, microphone 2 | the 10 men of half A | the men that no step has used: p251, p347, p364, p376 |
+| LibriTTS (24 kHz, CC BY 4.0) | men of dev.clean and test.clean (used by the check, so they are no new test) | up to 16 men of dev.other and test.other, new for all steps |
+| texts | the 80 choice sentences; the texts of the check (`q`, `u`), which are used up | 40 new texts, `scripts/new-texts.json`; the sentences of the new readers |
+
+The sex of the LibriTTS readers comes from the pitch (middle under 155 Hz), because the copy has no list of speakers. Borders: `../real-readers-20261229/scripts/check/lay.py`. Levels: `check/levels.py`, dB against the own vowels. The goal is the mean of the middle reader of VCTK and the middle reader of LibriTTS: one kind of microphone must not decide. Over 11 kHz only VCTK counts.
+
+## 4. Limits and forecasts (I), before any number
+Old form: `presentreal2` for the man, `lower` and `higher` for the two others. Folds `breath`.
+| on the test | forecast | good enough | stop |
+|---|---|---|---|
+| vowels at 4 to 5.5 kHz against the goal | -6 now; -1 after | within 3 dB, or inside the range of both kinds | further than now |
+| L M N NG W G at 4 to 5.5 kHz | -10 now; -3 after | within 4 dB of the goal, or inside the range | further than now |
+| noise alone in the vowels at 4 to 11 kHz, against the old form | the same | not over by more than 1 dB | over by 2 dB |
+| vowels at 5.5 to 7.5 kHz, all sound (buzz) | +1 more than now | not over the 90 % reader of VCTK by more than 1 dB | over it by 3 dB |
+| S at 3 to 4 kHz | 4 dB less than now | inside the range, or within 4 dB | S louder or weaker than the range |
+| SH less S (`check/sh.py`) | as now, 12 | 8 or more | under 4 |
+| weakest 5 % of N, NG, last K against the 5 % value of all readers | N, K in the limit; NG not sure | not under it by more than 3 dB | weaker than now |
+| loudest 5 % of the last T | in the limit | not over it by more than 3 dB | louder than now |
+| wrong words, clear, small.en and Parakeet | the same | not more than 4 over the old form, each | 8 more |
+| wrong words in noise, Parakeet, 6 noises, equal loudness, paired | fewer than `presentreal2`, between it and `presenthigh` | fewer than `presentreal2`, and against `presenthigh` not over by 3 % of the words | more than `presentreal2` by 2 standard errors |
+| UTMOS22 | the same | not under the old form by more than 0.1 | |
+| peak of the cepstrum; change of the period (folds forms) | 12; 2.7 % | 9 to 12.3 dB; 2.3 to 3.4 % | |
+| likeness to the readers, highest of three models | as now, 0.45 | not over the old form by more than 0.05, and under 0.56 (what a usual real reader has to the nearest other reader) | 0.6 |
+| likeness of the three men to each other, highest pair, each model | 0.7 in TitaNet, as before | under 0.80 (the same real person has 0.89 or more) | 0.85 |
+| the three men: pitch; formants (mean of F1 to F4 over the vowels) | | 2 semitones or more between neighbours; 4 % or more | |
+| lower man: formants against low real men | tube 18.5 cm | inside the range (10 to 90 %) of the men with a low voice | outside |
+| clicks; not finite; largest sample | 0; 0; as before | 0; 0; not over the old form by 10 % | any |
+| work of the audio thread | +2 % | +15 % | |
+| persons without a new option | the same samples | sha256 equal | one different |
+
+**Forecast of the cause (I):** the pulses. The five learned curves end at harmonic 24 (2.7 kHz); over this only the corner of the closing makes regular sound, and its sizes were fitted to am_michael with a filter of a 16 kHz microphone path. The tube alone should have resonances at 4 to 5.5 kHz as in a person. Second: the filter `source` at 6500 Hz (-14 dB) takes away about 3 dB at 5 kHz too.
+**Forecast for the folds:** less regular folds do not fill the hole: a change of the period spreads the lines but keeps the power in a band of 1.5 kHz.
+
+## 5. The cause of the hole (M, half A and the choice sentences; `scripts/way.mjs`)
+Each part of the way as a curve, dB, in the vowels of the man (each curve against its own level at 0.3 to 3 kHz; pulse: against 2.7 kHz):
+
+| kHz | 3 | 3.5 | 4 | 4.5 | 5 | 5.5 | 6 | 6.5 | 6.75 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| pulse of the folds | -3 | -7 | -8 | -10 | -12 | -13 | -15 | -17 | -17 | -18 | -20 |
+| **tube** | 0 | -3 | **-45** | **-25** | -21 | -19 | -19 | -22 | -19 | -18 | -17 |
+| **filter of the microphone** | -1 | +2 | +3 | **-9** | **-9** | **-10** | -1 | **+17** | **+21** | **+17** | -12 |
+
+**My forecast was wrong: the pulse is innocent. It falls without a hole. Two other parts make it:**
+1. **The small pocket beside the larynx** (piriform fossa). In our tube it is 2.2 cm deep, and a closed pocket takes away the tones round 35000 / (4 x depth) = 4.0 kHz. It is as wide as the larynx tube, so the dip goes from 3.7 to 5.8 kHz. With a depth of 1.46 cm the same vowels have +5.7 dB at 4 to 5.5 kHz, N +6, L +6, W +5, and 9 dB **less** at 5.5 to 7.5 kHz: the dip moves to the place of the buzz.
+2. **The filter of the microphone, learned from am_michael.** It has a hole of 10 dB at 4.5 to 5.75 kHz and a hump of 21 dB at 6.75 kHz. The hump is the buzz near 6 kHz of the old record. (That record said "the pulses have a hump": it is this filter.) The learned noise had covered the hole; the last repair took the noise away, and the hole came out.
+
+**Each alone in the voice (40 choice sentences), vowels at 4 to 5.5 kHz against the goal:** `presentreal2` -8; only the filter repaired -5; only the pocket -0; both +2. The noise is not changed by the pocket.
+
+**The repair, first numbers:** `pocket` [1.5 cm, 0.6 cm2]; `source` 5000 Hz +9 and 6750 Hz -14 with sharper peaks (Q 2.5 and 4), only for the folds and their breath, not for S, F, T.
+
+**Single sounds (`ctx.py`, by what follows).** N is right before a vowel and before D, but 10 dB too weak before a pause (-40, readers -30) and 5 dB before a sound without voice (-23, readers -18); M and NG the same. T and K before a pause 7 dB too weak. The T that is too loud stands before H, S or SH ("meet her", "its"). So a number for a letter hides it. New keys of `hiss`: `'N_'` before a pause, `'N.'` before a sound without voice; the third number makes the pulses louder.
+
+## 6. First clips (30 December, 03:00 UTC): not final
+`clips-first/` (commit 8eef4d276), forms `scripts/forms-first.json`. Chosen on the choice set only, no test yet. `presentreal2` is there for comparison.
+- `presentclear` against `presentreal2`: more light in the vowels and in L, M, N; the ends of words with N, T, K are easier to hear.
+- `presentclearfolds`: the same with less regular folds.
+- `lowerclear`: much less hiss than the lower man before (vowels at 5.5 to 7.5 kHz +20 -> +2 dB against the goal), tube 18.6 cm in place of 20.4.
+- `higherclear`: the same repair (+10 -> -1 dB).
+
+## 7. From the first clips to the frozen forms (M, choice sentences only)
+**The first clips did not repair the words in noise.** On 40 choice sentences `presentclear` had 503 wrong words in six noises, `presentreal2` 512, `presenthigh` 421 (Parakeet). The hole at 4 to 5.5 kHz was filled, but it was not the reason. His vowels were also 3 to 4 dB under the goal at 0.8 to 2 kHz. A broad +3.5 dB of the folds at 1.5 kHz (`source` [1500, 3.5, 1]) puts this back:
+
+| wrong words in six noises, equal loudness | presenthigh | presentreal2 | first clips | with 1.5 kHz |
+|---|---|---|---|---|
+| choice sentences 1 to 40 | 421 | 512 | 503 | **399** |
+| choice sentences 41 to 80 | 444 | 558 | - | **418** |
+
+So the loss of clearness of `presentreal2` came from 0.8 to 2 kHz, not from the hole at 4 to 5.5 kHz.
+
+**Other changes after the first clips:** Y, G, K a little stronger; P weaker (small mistakes "clay" for "play", "cocket" for "pocket"); the noise beside the tube in vowels 2 dB less, so that it is not over `presentreal2`; period change of `presentclearfolds` 0.8 -> 1.05 (peak of the cepstrum was 12.7).
+
+**Each source alone, vowels (`parts.mjs`, 12 texts):** pulses at 4 to 5.5 kHz -47.9 -> -34.1 dB, at 5.5 to 7.5 kHz -47.1 -> -49.3. So the hole is filled by the pulses, and the buzz is a little smaller.
+
+**The size of the lower man** (`size.py`; middle of F1 to F4 over the vowels against 48 real men; 21 of them have a pitch under 105 Hz: lowest 0.920, 10 % 0.955, middle 0.99, 90 % 1.04; F3 and F4 alone 0.887, 0.937, 1.01, 1.04):
+
+| | tube | pitch | F1 to F4 | F3 and F4 |
+|---|---|---|---|---|
+| man, frozen | 17.5 cm | 115 Hz | 0.984 | 1.026 |
+| lower man, old | 20.4 | 98 | 0.931 | 0.951 |
+| lower man, frozen | 18.2 | 88 to 90 | 0.92 | 0.96 to 0.97 |
+| higher man, frozen | 14.9 | 135 | 1.07 | 1.035 |
+
+- F3 and F4, the better sign of the length, are inside the range of low men. The mean of all four is at the lowest real man and under my 10 % limit: **this limit is missed already here.** The reason: F1 is low (0.83), because our middle man is low too (0.95).
+- A shorter tube brought the two men too near to each other (likeness in TitaNet 0.85 for the first clips, limit 0.80). A pocket beside the larynx of 1.75 cm and a narrow larynx (0.6) keep them apart (0.80 to 0.81) with a tube of usual size.
+
+**Less regular folds.** `presentfolds` has the same hole as `presentreal2`: the hole was no part of the too regular sound (I from the numbers of both forms on the choice sentences; the test says it again). The repair makes the voice a little **more** regular in the measure (peak of the cepstrum 14.1 -> 14.6, 12.3 -> 12.7), because there are now more pulses between 1 and 5.5 kHz.
+
+## 8. Frozen: `scripts/forms.json` (made by `make-forms.py`)
+`presentclear`, `presentclearfolds`, `lowerclear`, `higherclear`. Frozen and pushed before the test. After this I change no number, or I say so.

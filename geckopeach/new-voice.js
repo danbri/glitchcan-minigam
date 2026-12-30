@@ -140,7 +140,7 @@ const SEEN = ['lipAp', 'lipLen', 'tipDeg', 'bodyDeg', 'velum']
 //   back: how near the body of the tongue comes to the soft palate and the throat in the vowels BACK, against that man.
 //   hiss: { S: [3, -4], 'T-': [5, 5] }: the noise of single sounds, dB more or less: beside the tube, and through it. A third and a fourth
 //   number are for the pulses: voiceMore(). The fifth: dB; what the hiss beside the tube has over this level gets 0.3 times as large. 'T-': a T
-//   with no vowel, L, R, W or Y after it, but with one before it ("hat", not "lift"). The networks make S
+//   with no vowel, L, R, W or Y after it, but with one before it ("hat", not "lift"). 'T_': before a pause; 'T.': before a sound without voice. The networks make S
 //   beside the tube, but SH, CH, ZH and JH mostly as breath through it. So another tube changes SH and not S:
 //   research/woman-repair-20261229/README.md
 //   pulses: the own numbers of a person for class Uneven; then the pulses also change with the choice `breath`. leak: dB more breath
@@ -150,7 +150,9 @@ const SEEN = ['lipAp', 'lipLen', 'tipDeg', 'bodyDeg', 'velum']
 //   air: [Hz, dB]: the breath of the folds is so many dB weaker over this frequency. 'vowel' and 'open' in `hiss`: the noise of the lips and the tongue
 //   in a sound that has none. high.over: a soft end over 11 kHz. Why: research/real-readers-20261229/README.md
 //   hissTop: Hz: over this frequency the hiss of S, F and T falls by 24 dB for each octave; without it 8312, the end of the sound that the networks know.
-//   source: [Hz, dB] of peaks and dips of the folds and their breath only, not of the hiss of S, F or T.
+//   pocket: [cm, cm2]: depth and width of the small pocket beside the larynx (2.2 cm, 0.6 cm2 in the present voice). It takes away the tones round
+//   35000 / (4 x depth) Hz: research/men-clear-20261230/README.md
+//   source: [Hz, dB, how sharp (Q, 1.58 without it)] of peaks and dips of the folds and their breath only, not of the hiss of S, F or T.
 //   colour: [Hz, dB] of peaks and dips that stay the same in all sounds.
 export const PEOPLE = {
   present: {},
@@ -168,6 +170,12 @@ const isOpen = (p) => OPEN.has(p) && !NOSE.has(p)
 const closesWord = (segments, k) => {
   const [before, { t0, t1 }, next] = [segments[k - 1], segments[k], segments[k + 1]]
   return !!before && before.t1 > t0 - 0.03 && isOpen(before.p) && !(next && next.t0 < t1 + 0.03 && isOpen(next.p))
+}
+// The numbers of a list such as `hiss` for sound k: 'N_' = an N before a pause, 'N.' = before a sound without voice, 'T-': see above.
+const ownOf = (list, segments, k) => {
+  const [{ p, t1 }, next] = [segments[k], segments[k + 1]]
+  const after = !next || next.t0 > t1 + 0.03 ? '_' : VOICED.has(next.p) ? '' : '.'
+  return (after && list[p + after]) || (closesWord(segments, k) && list[p + '-']) || list[p] || (VOWELS.has(p) ? list.vowel : OPEN.has(p) ? list.open : null)
 }
 const LENGTHS = [[0, 0], [0.1, 0.014], [0.25, 0.028], [0.5, 0.074], [0.75, 0.144], [0.9, 0.193], [1, 0.22]]
 const PARTS = [[39, 40], [36, 39], [30, 36], [20, 30], [0, 20]] // of the 40 bands of the picture, for highOf()
@@ -304,9 +312,10 @@ class LongTracks extends Tracks {
     if (score.person.high) this.names.push('high0', 'high1', 'less')
     this.corners = corners ? { ...corners, period: corners.period / this.higher } : null
     this.creaks = [] // for each sentence: { from, to (s), pulses: number of the pulse -> its time and its level }
-    if (!(pulses ? more : uneven)) return
+    const louder = Object.values(score.person.hiss ?? {}).some(([, , dB]) => dB) // single sounds have other pulses
+    if (!(pulses ? more : uneven) && !louder) return
     this.closings = []
-    const numbers = pulses ? { ...pulses, period: pulses.period * more } : { weaker: uneven }
+    const numbers = !(pulses ? more : uneven) ? EVEN : pulses ? { ...pulses, period: pulses.period * more } : { weaker: uneven }
     this.uneven = new Uneven({ loud: own?.loud, ...numbers }, randomFrom(score.text))
   }
   mouthOf(sentence) {
@@ -395,9 +404,9 @@ class LongTracks extends Tracks {
       const t = step * STEP
       let more = [0, 0, 0]
       let all = 0
-      for (const [n, { p, t0, t1 }] of segments.entries()) {
+      for (const [n, { t0, t1 }] of segments.entries()) {
         if (t1 + 0.01 < t || t0 - 0.01 > t) continue
-        const own = (closesWord(segments, n) && sounds[p + '-']) || sounds[p] || (VOWELS.has(p) ? sounds.vowel : OPEN.has(p) ? sounds.open : null) || []
+        const own = ownOf(sounds, segments, n) || []
         const part = clip(Math.min(t - t0, t1 - t) / 0.02 + 0.5, 0, 1)
         more = more.map((v, j) => v + part * (own[j] ?? 0))
         all += part
@@ -476,8 +485,8 @@ class LongTracks extends Tracks {
     const from = (this.done - count) * STEP
     const row = (name) => this.names.indexOf(name) * count
     const { segments } = this.score
-    for (const [k, { p, t0, t1 }] of segments.entries()) {
-      const own = (closesWord(segments, k) && hiss[p + '-']) || hiss[p] || (VOWELS.has(p) ? hiss.vowel : OPEN.has(p) ? hiss.open : null)
+    for (const [k, { t0, t1 }] of segments.entries()) {
+      const own = ownOf(hiss, segments, k)
       if (!own || t1 + 0.01 < from || t0 - 0.01 > from + count * STEP) continue
       const [beside, through, , , most] = own
       const changes = [[row('fout'), beside], ...[...BREATH, 'fr'].map((name) => [row(name), through])]
@@ -495,8 +504,9 @@ class LongTracks extends Tracks {
     const { hiss } = this.score.person
     if (!hiss) return 0
     let all = 0
-    for (const { p, t0, t1 } of this.score.segments) {
-      const [, , dB, late = 0] = hiss[p] || []
+    const { segments } = this.score
+    for (const [k, { p, t0, t1 }] of segments.entries()) {
+      const [, , dB, late = 0] = (hiss[p + '_'] || hiss[p + '.'] ? ownOf(hiss, segments, k) : hiss[p]) || []
       if (dB && t0 + late - 0.01 < time && time < t1 + late + 0.01) all += clip(Math.min(time - t0 - late, t1 + late - time) / 0.02 + 0.5, 0, 1) * dB
     }
     return all / 8.686
@@ -949,4 +959,5 @@ export class Uneven {
     return { late: this.late, stronger: voiced ? (this.strength * size * c) / 8.686 : 0 }
   }
 }
+const EVEN = { weaker: 20, period: 0, slow: 0, strength: 0 }
 const LOUD = -1.57 // ln of the size of a loud pulse of this voice

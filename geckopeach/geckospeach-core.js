@@ -215,7 +215,7 @@ export class Voice {
     this.loudness = 0.6 * 10 ** ((person?.gain ?? 0) / 20)
     this.softer = person?.soft ? new Filter(shelfFilter(person.soft, fs)) : null
     this.airTop = person?.air ? new Filter(highShelf(...person.air, fs)) : null // the breath of the folds gets weaker over this frequency
-    this.source = (person?.source ?? []).map(([hz, dB]) => new Filter(peakFilter(hz, dB, fs)))
+    this.source = (person?.source ?? []).map(([hz, dB, sharp]) => new Filter(peakFilter(hz, dB, fs, sharp)))
     this.colour = (person?.colour ?? []).map(([hz, dB]) => new Filter(peakFilter(hz, dB, fs)))
     this.folds = new Folds(score)
     this.gain = {}
@@ -354,7 +354,8 @@ class Tube {
     const share = (x) => Math.round(n * x)
     const place = placeInTube(person)
     this.nose = { at: share(place(0.4)) }
-    this.larynxPocket = new Pocket(share(place(0.14)), share(0.13))
+    const [deep, wide] = person?.pocket ?? [] // cm, cm2
+    this.larynxPocket = new Pocket(share(place(0.14)), deep ? deep / this.slice : share(0.13), wide)
     this.tonguePocket = new Pocket(share(place(0.762035)), share(0.238891))
     // A soft wall at each third border that has no other branch.
     this.walls = []
@@ -424,7 +425,7 @@ class Tube {
       j.share = 2 / (areas[j.at - 1] + areas[j.at] + area)
     }
     join(this.nose, noseArea)
-    join(this.larynxPocket, 0.6)
+    join(this.larynxPocket, this.larynxPocket.area)
     join(this.tonguePocket, tongueArea)
     this.noseArea = this.noseAreas[0] = noseArea
     this.noseBorder(1)
@@ -446,14 +447,18 @@ const border = (a, b) => (a - b) / (a + b)
 
 // A side tube with a closed end: what goes in comes back later, a little weaker.
 class Pocket {
-  constructor(at, length) {
+  // length: in slices, also 4.5. area: cm2.
+  constructor(at, length, area = 0.6) {
     this.at = at
-    this.waves = new Float64Array(2 * length)
+    this.area = area
+    this.waves = new Float64Array(Math.ceil(2 * length))
     this.i = 0
+    this.sooner = this.waves.length - 2 * length // a part of one step
     this.loss = LOSS ** (2 * length)
   }
   back() {
-    return this.waves[this.i]
+    const { waves, i, sooner } = this
+    return sooner ? waves[i] + sooner * (waves[(i + 1) % waves.length] - waves[i]) : waves[i]
   }
   turn(wave) {
     this.waves[this.i] = wave * this.loss
@@ -623,9 +628,9 @@ function bandFilter(hz, width, fs) {
   const r = Math.exp((-Math.PI * width) / fs)
   return [(1 - r * r) * 0.5, 0, 0, -2 * r * Math.cos(angle(hz, fs)), r * r]
 }
-function peakFilter(hz, dB, fs) {
+function peakFilter(hz, dB, fs, sharp = 1.57998) {
   const g = 10 ** (dB / 40)
-  const a = Math.sin(angle(hz, fs)) / (2 * 1.57998) // 1.57998: how sharp the peak is (Q)
+  const a = Math.sin(angle(hz, fs)) / (2 * sharp) // the Q of the peak
   const c = (-2 * Math.cos(angle(hz, fs))) / (1 + a / g)
   return [(1 + a * g) / (1 + a / g), c, (1 - a * g) / (1 + a / g), c, (1 - a / g) / (1 + a / g)]
 }
