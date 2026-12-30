@@ -6,11 +6,24 @@ def show(g, name, a, now, new):
     q = np.nanquantile(a, [.05, .25, .5, .75, .95]); mark = lambda w: '*' if not q[0] <= w <= q[4] else '+' if not q[1] <= w <= q[3] else ' '; O.setdefault(g, {})[name] = dict(now=now, new=new, readers=[round(float(v), 3) for v in q]); print(f'{name:56s}{now:8.2f}{mark(now)}{new:8.2f}{mark(new)} |' + ''.join('%8.2f' % v for v in q))
 def more(S):
     r = measures(S); r['longest pause inside a sentence, s'] = max([p for s in S for p in s['pauses']] or [0]); r['last syllable without a pitch, %'] = 100 * np.mean([not np.isfinite(s['last']).any() for s in S]); z = [np.nanmean(s['y'], 1) for s in S]; r['largest step between two syllables'] = max(np.nanmax(np.abs(np.diff(v[np.isfinite(v)]))) for v in z); return r
+LB = lines(ln)
+def far(n, keep):
+    """for each sentence: largest step, highest, lowest syllable against the middle of the voice, longest sound, longest pause inside"""
+    m = np.nanmedian(np.concatenate([np.nanmean(s['y'], 1) for s in RD[n]])); r = []
+    for s in RD[n]:
+        if s['id'] not in keep: continue
+        v = np.nanmean(s['y'], 1); w = v[np.isfinite(v)]; b = LB[s['id'], n]['b']; r.append([np.abs(np.diff(w)).max(), (w - m).max(), (m - w).max(), max(b - a for a, b in b), max(s['pauses'] or [0])])
+    return np.array(r)
+def extremes(g, w, ids):
+    A = np.concatenate([far(n, ids[n]) for n in ids]); I = set().union(*ids.values()); print('extreme places: share of our sentences over the 99.5 % value of the readers, %')
+    for j, k in enumerate(['largest step, semitones', 'highest syllable', 'lowest syllable', 'longest sound, s', 'longest pause inside, s']):
+        L = np.quantile(A[:, j], .995); v = {f: far(f'{w}-{f}', I)[:, j] for f in ('now', 'rhythm')}; O[g][k + ', extreme'] = dict(limit=round(float(L), 3), **{f: [round(float(100 * (x > L).mean()), 2), round(float(x.max()), 2)] for f, x in v.items()}); print(f'  {k:28s} limit {L:6.2f}   ' + '   '.join(f'{f} {100 * (x > L).mean():.1f} % (highest {x.max():.2f})' for f, x in v.items()))
 if kind == 'libri':
     for g, w in (('F', 'woman'), ('M', 'man')):
         Q = [n for n in R if sex(n) == g and len(RD[n]) >= 8]; ids = {n: {s['id'] for s in RD[n]} for n in Q}; own = {f: {s['id']: s for s in RD[f'{w}-{f}']} for f in ('now', 'rhythm')}; ids = {n: [i for i in v if all(i in own[f] for f in own)] for n, v in ids.items()}
         a = [more([s for s in RD[n] if s['id'] in ids[n]]) for n in Q]; b = {f: [more([own[f][i] for i in ids[n]]) for n in Q] for f in own}; print(f'\n{w}: {len(Q)} readers, {sum(map(len, ids.values()))} sentences\n{"":56s}     now     new |     5 %    25 %    50 %    75 %    95 %')
         for k in a[0]: show(w, k, [x[k] for x in a], *(float(np.nanmean([x[k] for x in b[f]])) for f in ('now', 'rhythm')))
+        extremes(g, w, {n: set(v) for n, v in ids.items()})
 else:
     S = {n: {s['id']: s for s in RD[n]} for n in RD}; LN = {}; 
     for q in T.S: LN[q['reader'], q['id']] = q

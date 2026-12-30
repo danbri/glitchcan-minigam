@@ -597,7 +597,9 @@ class Style {
     const usual = layer(style.usual, styleInputs(s, index, before ?? null))
     // Two neighbours are a little alike: `keep`.
     this.chance = style.keep.map((k) => this.normal() * Math.sqrt(1 - k * k)).map((v, j) => clip(v + (old ? style.keep[j] * old[j] : 0), -2, 2))
-    this.values = Array.from(layer(style.together, this.chance), (v, j) => clip(usual[j] + life[j] * v, -2, 2)) // 1 = the SD of the readers
+    // 1 = the SD of the readers. A statement that goes up at its end sounds unfinished: no chance for more than RISE.
+    const RISE = s.words.at(-1).end === '?' ? 2 : 0.5
+    this.values = Array.from(layer(style.together, this.chance), (v, j) => clip(usual[j] + life[j] * Math.min(v, j === 2 || j === 3 ? RISE : 2), -2, 2))
     this.slow = Math.exp(style.speed * this.values[4])
   }
   pause(input) {
