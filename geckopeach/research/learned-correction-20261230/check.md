@@ -59,3 +59,5 @@ By a second assistant that did not write the work. Marks: M measured, R read, I 
 | F | equal |
 
 ## 6. Log
+- 22:36 UTC, tests A and B (M, 16 new sentences, true picture, four new noises, against `now`; loss UTMOS22 0.177 (0.020), NISQA 0.589 (0.075)). The gain is there again: `small` +0.126 (0.013) and +0.178 (0.035), share **0.51**; inside the engine +0.135 (0.013) and +0.238 (0.044), share **0.59** (0.55 to 0.63). A simple change does not give it: `colour` 0.00, `flat` -0.20. `slow` 0.20, `later` -3.6, only the pulses 0.26, only the noise 0.15.
+- Reading of the controls of the record: a correction that is 100 ms too late is as bad as that of another sentence. So the network must hit the right moment.
