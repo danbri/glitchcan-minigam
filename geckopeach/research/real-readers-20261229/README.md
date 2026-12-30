@@ -228,3 +228,54 @@ If I find a small fault and repair it, I choose the number on half A and the 80 
 **Trial, not a repair:** the man's folds are too regular (peak of the cepstrum 14.4 dB; 11 real men of ARCTIC and LibriTTS 8.5 to 12.3; change of the period 1.7 %; the men 2.3 to 3.4 %). The woman has rules for this (`pulses`, `leak`), the man does not. I try them on him, chosen on the choice sentences, and give the result as a trial form with clips. Limits: peak of the cepstrum 9 to 12.3; change of the period 2.3 to 3.4 %; not one of ten vowels without pitch; wrong words not over the old form by 4; clicks 0; UTMOS22 not under by 0.1.
 
 **Choice (M, half A and 26 choice sentences; 01:20 UTC, before the test):** man, form `presentreal2`: SH [-18, -8], CH [-16, -8.5], ZH [-14, -6], JH [-11, -5] in place of [-10, -10], [-11, -11], [-7, -7], [-6, -6]: SH less S 2.3 -> 11.6 dB, loudness of SH +1 -> -1 dB. Trial `presentfolds`: the same and `pulses` { weaker 18, period 0.8, slow 0.8, grows 1, strength 0.3, most 3, edge 6, full 400 } and `leak` [6, 9, 6, 0]: peak of the cepstrum 14.0 -> 12.3 dB, change of the period 1.7 -> 2.7 %. **Woman: no change.** More body in SH made it 3 dB louder than before (+5 over the middle), and against half A (right borders) the gap at 2 to 3 kHz went only from -9 to -7 dB: this is not a repair by these numbers.
+
+### Results of the check (M unless another letter is given; no person has listened)
+
+**What is right in the report of sections 1 to 13.**
+| check | result |
+|---|---|
+| limits and forecasts | sections 1 to 5 are equal to their first commit; `forms.json` was frozen (00:12:31) before the data of half C (00:15:17) |
+| readers | no reader is in two halves. **But half C has new readers, not new sentences:** its 24 shared sentences are also in A and B |
+| texts | no equal texts between the 30 texts, my 40 and the VCTK sentences |
+| clips | all 36 made again: equal byte for byte |
+| other persons | 256 sounds of 8 persons (other rates, pitches, folds, 44.1 and 48 kHz) equal to `people-live-6` |
+| levels, 47 new readers | values outside the range at 3 kHz and more, old -> new: woman 121 -> 63 (VCTK), 8 -> 4 (LibriTTS); man 156 -> 97 and 41 -> 28. The repair is real on a third kind of recording too |
+| hiss between the sounds | quietest 5 to 30 % of the speech at 4 to 11 kHz: inside the readers or under them for both; man 9 to 11 dB less than before at 30 % |
+| audio thread | no change that I can measure (185 to 206 ms for 1 s, on a busy machine) |
+
+**What is wrong or missing in it.**
+1. The borders of the VCTK readers (above). The middle values stay usable; the "error 8 ms" of the record is true only for a file without a quiet start. `measure.py` still has this fault: use `scripts/check/lay.py` for new work.
+2. **The man's SH came too near to his S** (5.2 -> 2.4 dB; every reader has more). No measure of the plan could see it, because each sound was compared alone. Repaired, see below.
+3. **A hole at 4 to 5.5 kHz in the man, new from the repair:** vowels -4 (VCTK) and -9 dB (LibriTTS), L -9 and -12, M, N, NG -10, W -8 and -9, G -9 and -12; before it was near 0. Named in section 12 for vowels only. Not repaired.
+4. The man is a little dull against LibriTTS: power over 1 kHz -11.5 dB (readers -10.9 to -6.4), over 2 kHz -16.0 (-13.8 to -10.5). Against VCTK he is inside the range. The woman is inside for both.
+5. The woman's SH and CH have less body at 2 to 4 kHz than before: SH -11 / -15 dB at 2 to 3 kHz (VCTK / LibriTTS), before -5 / -9; CH -8 / -19, before -3 / -14. Not repaired: my trial made SH too loud.
+6. Single sounds, my 40 texts, limit 3 dB: too loud: the last T of the man (+6.9 and +3.8 dB over the 95 % value; not changed by the repair), his T before a vowel (+4.7 and +3.0; before +6.8 and +5.1), the last T of the woman (+4.4, LibriTTS only). Too weak: N of the man (-10.5 and -9.0; before -8.2 and -6.8), his NG (-8.3, VCTK), his last K (-11.1; before -8.8). **The limit is missed;** S, SH, F, TH are not missing.
+
+**Repair on the branch: `presentreal2`** (`scripts/forms.json`). Only the four `hiss` numbers of SH, CH, ZH, JH are different from `presentreal`. Test on 24 new texts and my 40: SH less S 3.5 -> 13.0 and 2.4 -> 11.9 dB (VCTK lowest 11, LibriTTS lowest 4): limit kept. Loudness of SH -1.6 and -3.9 dB: inside the VCTK range, on my 40 texts 1.7 dB under the LibriTTS range (before 0.4 under). CH -2.3 and -5.8: inside VCTK, under LibriTTS (before the same). Outside these four sounds the samples are equal to 3 millionths of full scale. (in work) Clips: `clips-check/<text>-presentreal2.mp3`. **The published https://danbri.github.io/glitchcan-minigam/geckopeach/snapshots/people-live-7/ has `presentreal`, not this form.**
+
+**Words.** (in work)
+
+**Likeness.** (in work)
+
+**UTMOS22.** (in work)
+
+### All kinds of faults: what a listener would hear first
+The same 24 VCTK sentences by 34 women and 21 men (22 and 7 from the USA or Canada), and the recordings of ten ARCTIC and twelve LibriTTS readers as a control for the voice and the end of the melody. Tables: `data/check/all.json`, `all-us.json`, `melody.json`, `tune.json`, `voice.json`. **Two numbers of my first table were false:** "our lengths are not like those of the readers" and "our speed is too equal" come from the borders, which are exact for us and laid for the readers. Lengths from the score against the mean reader: r 0.92 for the woman and 0.83 for the man, as good as a reader; the total length of a sentence also varies as in readers (`lengths.py`, `speed.py`).
+
+**Woman: the melody.** (M for the numbers; that it is the first thing heard is I.)
+| measure, no borders needed | ours | readers 5 %, middle, 95 % |
+|---|---|---|
+| likeness of the tune of one sentence to that of the next (r) | **0.57** | 0.14, 0.35, 0.56 |
+| end of the sentence under the middle, semitones | **-5.9** | -2.8, -1.8, -0.6 |
+| how much the width of the melody differs between sentences | **0.10** | 0.11, 0.18, 0.35 |
+| start over the middle, semitones | 7.1 | 4.1, 5.8, 7.3 |
+
+So she starts high, falls deep, and does this again in each sentence. The seven women of LibriTTS on their own texts end at +1.1 to -3.7, she at -3.3 to -5.8 on the same texts; the five women of ARCTIC at -1.7 to -3.3.
+
+**Man: the voice is too regular, a buzz.** Peak of the cepstrum 14.4 dB (the repair made it higher: 13.6 before); the eleven men of ARCTIC and LibriTTS 8.5 to 12.3, the 21 men of VCTK 7.7 to 9.9 (5 to 95 %). Change of the period from pulse to pulse 1.7 %; those men 2.3 to 3.4 %. The woman has rules for uneven pulses and for breath in a weak voice (`pulses`, `leak`), the man has none. His second fault is the same end of each sentence: -4.9 semitones (VCTK -3.5 to -1.0; the best comparison, five men of LibriTTS on the same texts, -0.8 to -5.3 and he -4.4 to -5.2), and the width of the melody is more equal than in any reader (0.06; readers 0.10 to 0.23).
+
+**Smallest next step.**
+- Man: listen to `clips-check/<text>-presentfolds.mp3` beside `presentreal2`. This trial gives him the rules of the woman's folds with own numbers: peak of the cepstrum 14.0 -> 12.3 dB, change of the period 1.7 -> 2.7 % (choice texts). (in work) If it sounds less like a buzz, take it. It is only numbers, no new code.
+- Woman (and man): make the fall at the end less deep (about half, -3 semitones) in statements inside a text, and let the width change from sentence to sentence. One number for each sentence in the plan of the melody. Not tried here. A branch about the rhythm and melody of real readers (`real-rhythm-20261230`) was already in work on this machine during my check.
+
+**Not tested:** Safari, a real iPhone, listeners, the ten HiFi-TTS readers with right borders, long texts, `lower` and `higher` with these options, small.en with noise (too slow on the shared machine).
