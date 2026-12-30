@@ -1,6 +1,6 @@
 // The page's engine plays controls that fit.py found: new-voice.js and its audio thread, only the numbers of the mouth network are exchanged. Arms: ../README.md.
 //   node page.mjs <in.json of inputs.py> <controls.json of export.py> <out folder> <arm,arm> [ids]
-// arm "heard": nothing exchanged (the page's own network). The others: the controls of the file. Writes <out>/<arm>/<id>.wav, 48 kHz.
+// arm "heard": the page's own network; the file may give it only the stops. The others: the controls of the file. Writes <out>/<arm>/<id>.wav, 48 kHz.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { renderer, wav, tag } from '../../../tools/new-voice-render.mjs'
 const [input, controls, folder, arms, only = ''] = process.argv.slice(2)
@@ -79,7 +79,7 @@ for (const arm of arms.split(',')) {
   mkdirSync(`${folder}/${arm}`, { recursive: true })
   for (const [id, d] of Object.entries(D)) {
     if (only && !only.split(',').includes(id)) continue
-    fit = arm === 'heard' ? null : F.arms[arm]?.[id]
+    fit = F.arms[arm]?.[id] ?? null
     if (arm !== 'heard' && !fit) continue
     const pitch = d.hz.map((hz, i) => [(i + 0.5) * HALF - LATE, hz]).filter(([, hz]) => hz > 0)
     const hers = d.p.map((p, i) => ({ p, t0: d.t0[i], t1: d.t1[i] }))
@@ -98,7 +98,7 @@ for (const arm of arms.split(',')) {
     const { at } = Picture.prototype
     const own = Object.getOwnPropertyDescriptor(mouth, 'smooth')
     Picture.prototype.at = (i) => d.heard[Math.min(i, d.heard.length - 1)]
-    if (fit) mouth.smooth = (i) => fit.raw[Math.max(0, Math.min(i, fit.raw.length - 1))]
+    if (fit?.raw) mouth.smooth = (i) => fit.raw[Math.max(0, Math.min(i, fit.raw.length - 1))]
     if (process.env.RAW) {
       // the controls of the page's own network, to compare with the training copy
       const m = r.tracksOf(r.speaker.score(d.text, 1, 1, 'none', person)).mouths[0]

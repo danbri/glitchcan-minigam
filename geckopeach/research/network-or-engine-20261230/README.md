@@ -69,3 +69,22 @@ I expect that (a) stays a little under half and that (b) passes.
 `clips/<sentence>-man-<teacher|now|c|a|b>.mp3`, played by the engine of the page, all 70 Hz to 7.2 kHz, -23 LUFS. The same fits from the training copy: `clips/copy/`. Two sentences decide nothing; the numbers so far are in `data/score.json`.
 Commit of these clips: `ef05f756ec`.
 Other work uses the machine too, so a step takes 1.0 to 1.5 s, not 0.6 s. If this stays, six sentences are ready in time, not eight (order: f1 to f6, then f7, f8).
+
+## 9. Why the page loses against the training copy: two faults, both found (M, 12:11 UTC)
+With the first two sentences the page lost up to 0.55 of UTMOS22 against the training copy, but only in `f1`, not in `f2`. I put the page's sound into the copy's sound for one short part at a time: all of the loss is in 0.24 s, at the B and the T of "but I". The pulses of the folds are the same in both (error -81 dB), and the other noise changes UTMOS22 by only 0.04.
+
+1. **When a stop opens.** The training copy opens the mouth when the TEACHER's stop opens (measured in his sound). The page opens it by a rule from the phone, up to 13 ms away in these two sentences. The B opened 9 ms before the first pulse of the folds: a click, then nothing, then the voice.
+2. **Where the mouth shuts.** The training shuts the mouth after the filter of the microphone, the page before it. The step at the opening then goes through a filter that lifts the high sounds: 12 to 18 dB more over 4 kHz for 10 ms. Repair in `geckospeach-core.js`: option `lastValve` of a person (off by default, so no voice changes yet).
+
+Test on 24 sentences of the `test` list, the page's own network with the teacher's picture (`heard`), equal preparation, paired:
+
+| | UTMOS22 | NISQA-TTS | near frame |
+|---|---|---|---|
+| `heard` against the teacher | -0.24 (0.03) | -0.64 (0.07) | +8.7 |
+| repair 2 alone | +0.02 (0.01) | 0.00 | +0.1 |
+| the teacher's openings alone | +0.04 (0.01) | +0.01 (0.01) | -0.6 |
+| **both** | **+0.07 (0.01)** | +0.01 (0.01) | -0.6 |
+
+So 28 % of the UTMOS22 loss of the man at the step `heard` is in the stops, and nothing of the NISQA loss. This is neither the mouth network nor the pulses. Repair 2 costs nothing and can be used at once. For repair 1 a text needs a better rule or a small network for the opening; with the true openings we know only the upper limit. (`where-lost-20261230` counted both as "engine or network".)
+
+From here on the page plays the fits with the teacher's openings and with `lastValve`, as the training copy does. The clips of section 8 were made before this.
