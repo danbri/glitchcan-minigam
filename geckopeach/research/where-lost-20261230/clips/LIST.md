@@ -21,8 +21,9 @@ More clips, to look inside the largest loss (they hold parts of the teacher's so
 | woman: `8trial-lighthiss` | `7person` with a shorter list `hiss` (`data/forms.json`, woman8light); a trial |
 | man: `8trial-quick` | `7person` with the option `rough.quick`. The programs do not agree about it (UTMOS22 worse, NISQA better), so it is a trial and no repair |
 | man: `9folds8` | the person folds8 of people-live-8, with less regular folds |
+| `0teacher-7k`, `1heard-7k` | the teacher and `1heard`, made in the same way and with the same band (to 7.3 kHz) as the two clips above |
 
-To hear the largest loss: `0teacher`, `1heard-voice`, `1heard-sizes`, `1heard`.
+**To hear the largest loss: `0teacher-7k`, `1heard-voice`, `1heard-sizes`, `1heard-7k`.** Do not compare `1heard-voice` with `1heard`: `1heard` goes to 11 kHz and `1heard-voice` only to 7.3 kHz (measured: about 50 dB less sound at 7.5 to 11 kHz), so a listener also hears the band.
 
 Texts: k1 I left my keys on the kitchen table again. k2 Could you turn the music down a little, please? k3 The train was late, so we walked home in the rain. k4 What did you have for lunch today? k5 She makes the best tomato soup I have ever tasted. k6 If it stays warm this weekend, we can eat outside. p1 My neighbour has a small garden behind the house. (and three more sentences)
 
