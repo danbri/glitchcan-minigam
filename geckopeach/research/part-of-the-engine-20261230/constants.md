@@ -82,3 +82,7 @@ Three sentences are few. If the error of the share reaches over 1/3 on both side
 | near frame, `d` against `now` | -3 | -2 |
 
 I expect that the constants help the losses clearly and the opinion only a little, so that `d` does not pass. Of the constants I expect the largest movement in the phase filter, the microphone and the breath over the period, and little in the length. In the map I expect the largest rest in the vowels over 2 kHz, in the irregular part, in the open half of the period.
+
+## 8. Log
+- 14:52 UTC (M): the new copy of the engine with free constants gives the sound of the old copy at the start (error -120 dB), and its gradients agree with small steps by hand for all 41 groups of constants but `ws` (0.012 against -0.004; the amounts by softness, level and period, very bent there; it has one weak direction). 801 numbers move.
+- 15:39 UTC (M): the common fit of f1 to f4 is ready (400 steps, 46 minutes on the shared machine). Spectrum loss, mean of four: `now` 2.485, `a` 2.328, **`d` 2.270**, arm (b) of the older record 2.157. HuBERT 0.592, 0.517, 0.450; size 2.70, 2.47, 2.33 dB; phase 0.811, 0.666, 0.599; noise 6.0, 0.9, 0.9 dB. So the constants take the spectrum loss only a little farther than the controls alone. The held-out sentences run now.
