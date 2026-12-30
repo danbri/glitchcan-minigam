@@ -64,3 +64,8 @@ I expect that (a) stays a little under half and that (b) passes.
 - **What `s0` showed in the losses after 300 steps** (spectrum, HuBERT, size dB, phase, noise dB): start 2.56, 0.58, 2.81, 0.79, 6.1; (c) 2.35, 0.50, 2.59, 0.78, 4.4; (a) 2.39, 0.55, 2.59, 0.65, 0.9; (b) 2.20, 0.45, 2.17, 0.59, 0.4.
 - **A limit of (b), seen here:** the free amounts change from pulse to pulse as much as their own size (0.62 against 0.52). So (b) also copies the irregular part of each period. It is an upper bound for a pulse with more freedom, not a thing that a network can give from a picture.
 - `s0` counts in no result: its loss is small (UTMOS22 0.12), and one sentence decides nothing.
+
+## 8. Early clips: `f1` and `f2` (11:45 UTC)
+`clips/<sentence>-man-<teacher|now|c|a|b>.mp3`, played by the engine of the page, all 70 Hz to 7.2 kHz, -23 LUFS. The same fits from the training copy: `clips/copy/`. Two sentences decide nothing; the numbers so far are in `data/score.json`.
+Commit of these clips: EARLYCOMMIT.
+Other work uses the machine too, so a step takes 1.0 to 1.5 s, not 0.6 s. If this stays, six sentences are ready in time, not eight (order: f1 to f6, then f7, f8).

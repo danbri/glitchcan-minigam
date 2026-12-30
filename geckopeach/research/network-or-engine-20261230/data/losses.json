@@ -95,6 +95,52 @@
 "amount_change": 0.6919999718666077
 }
 },
+"c": {
+"f1": {
+"steps": 400,
+"start": {
+"spectrum": 2.479,
+"hubert": 0.558,
+"size": 2.797,
+"phase": 0.795,
+"noise": 5.877
+},
+"end": {
+"spectrum": 2.275,
+"hubert": 0.476,
+"size": 2.543,
+"phase": 0.79,
+"noise": 4.274
+},
+"speed": 0.185,
+"over_limit": 0.51,
+"seconds": 480,
+"closings_ms": 0.0,
+"controls_moved": 0.8360000252723694
+},
+"f2": {
+"steps": 400,
+"start": {
+"spectrum": 2.458,
+"hubert": 0.611,
+"size": 2.667,
+"phase": 0.813,
+"noise": 5.8
+},
+"end": {
+"spectrum": 2.252,
+"hubert": 0.491,
+"size": 2.464,
+"phase": 0.81,
+"noise": 3.783
+},
+"speed": 0.178,
+"over_limit": 0.29,
+"seconds": 576,
+"closings_ms": 0.0,
+"controls_moved": 0.8629999756813049
+}
+},
 "now": {
 "f1": {
 "steps": 0,

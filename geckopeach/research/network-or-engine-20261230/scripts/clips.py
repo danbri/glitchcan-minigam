@@ -8,5 +8,5 @@ for q in arms:
     for i in ids.split(','):
         x, fs = sf.read(f'{d}/{i}.wav'); x = librosa.resample(x, orig_sr=fs, target_sr=48000, res_type='soxr_hq') if fs != 48000 else x; y = sosfiltfilt(BP, x); e = np.convolve(y ** 2, np.ones(480) / 480, 'same'); k = np.flatnonzero(e > e.max() * 1e-5); y = np.r_[np.zeros(4800), y[max(0, k[0] - 960):k[-1] + 2400], np.zeros(9600)]
         with tempfile.TemporaryDirectory() as t:
-            y = y / np.abs(y).max() * .5; sf.write(t + '/a.wav', y, 48000, subtype='FLOAT'); g = 10 ** ((-23 - lufs(t + '/a.wav')[0]) / 20); sf.write(t + '/b.wav', y * g, 48000, subtype='FLOAT'); o = f'{out}/{i}-man-{n}.mp3'; subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', t + '/b.wav', '-ac', '1', '-b:a', '128k', o], check=True); J[os.path.basename(o)] = lufs(o)
+            y = y / np.abs(y).max() * .5; sf.write(t + '/a.wav', y, 48000, subtype='FLOAT'); g = 10 ** ((-22.55 - lufs(t + '/a.wav')[0]) / 20); sf.write(t + '/b.wav', y * g, 48000, subtype='FLOAT'); o = f'{out}/{i}-man-{n}.mp3'; subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', t + '/b.wav', '-ac', '1', '-b:a', '128k', o], check=True); J[os.path.basename(o)] = lufs(o)
 json.dump(J, open(js, 'w'), indent=0, sort_keys=True); v = np.array(list(J.values())); print(len(J), 'clips; LUFS', v[:, 0].min(), 'to', v[:, 0].max(), '; highest peak', v[:, 1].max(), 'dB')
