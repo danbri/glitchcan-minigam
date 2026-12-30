@@ -96,8 +96,10 @@ function home(part=state.explode && state.assembly==='Face'?'face':'body') {
   yaw=state.explode?0:part==='hands'?-.22:-.57
   pitch=state.explode?.05:part==='hands'?.35:part==='face'?0:.16
   if(part==='right' || part==='left'){
-    yaw=part==='right'?-1.03:1.03
-    pitch=.06
+    // Keep the opposite forearm clear of the raised palm. The usual
+    // floor-level orbit limit would snap back on the first touch.
+    yaw=part==='right'?-1.25:1.25
+    pitch=-.89
   }
   if(part==='feet' && state.support)pitch=.74
   zoom=1;lift=pan=0
@@ -363,7 +365,8 @@ canvas.onpointermove=e=>{
     const unit=2.2/canvas.clientHeight/zoom/(other?2:1)
     pan-=dx*unit;lift+=dy*unit
   } else {
-    yaw+=dx*.009;pitch=Math.min(1.48,Math.max(-.15,pitch+dy*.008))
+    const low=view==='right'||view==='left' ? -1.48 : -.15
+    yaw+=dx*.009;pitch=Math.min(1.48,Math.max(low,pitch+dy*.008))
     orbit=false;mark('orbit',false)
   }
   dirty=true
