@@ -115,7 +115,7 @@ What the losses did (mean of five; the same noise for all):
 
 - **The depth between the harmonics is repaired and the opinion models hear nothing better.** (a) and (b) bring it from +6 dB to under +0.5 dB. Moving only the closings by 0.14 ms (mean) does nearly all of it (24.8 -> 20.0 dB, teacher 18.6, four sentences, `data/score-mix.json`), and UTMOS22 goes from 3.99 to 3.94. So a goal "less regular" is not a goal for naturalness on its own.
 - **Sizes and phases come only a little nearer.** With all its freedom (b) takes 0.6 of 2.7 dB of the size error and a quarter of the phase error. Section 16 of `where-lost` gave back the loss only with the teacher's sizes AND phases, nearly his own wave. So we do not know that a sound of this engine with a half of that error would be natural; a small gain in these losses gives no gain for the models.
-- **The near frame gets better in all arms, most of its loss with today's losses alone** ((c) 62 %, (b) 63 %, (a) 46 %). The three measures do not agree, so no single one may be the goal of a training.
+- **(Corrected in section 17: this was one noise, the true gain is about half as large.)** **The near frame gets better in all arms, most of its loss with today's losses alone** ((c) 62 %, (b) 63 %, (a) 46 %). The three measures do not agree, so no single one may be the goal of a training.
 - **Free amounts of the pulses:** size 0.56, change from pulse to pulse 0.65. So they are nearly chance from pulse to pulse, a copy of details of this one recording.
 
 **Speed of the tongue, lips and tube** (mean, as a part of the limit; part of the time over the limit): `now` 0.115, 0.1 %; (c) 0.179, 0.4 %; (a) 0.174, 0.4 %; (b) 0.169, 0.3 %. So a fitted mouth moves 1.5 times faster than the network's, but nearly always inside the limit. The fits do not win with movements that a mouth cannot make.
@@ -172,3 +172,23 @@ Forecasts (I): 1: same sound, shares stay under 0.3. 2: small, under 0.03 for `n
 **Test 6, added at 14:20 UTC after tests 1 and 2 and before its own first number.** Test 2 showed that one more smoothing costs `now` 0.03 in UTMOS22 and 0.10 in NISQA. So the means of 70 and 30 ms at the end of the network may cost something too, and all fits had to go through them. Test: turn the smoothing back in part: controls + k (controls - their smoothed copy), k = 0.5 and 1, for `now`, eight sentences (f1 to f8), noises 1, 2, 3. "The smoothing costs something" only if NISQA or UTMOS22 rises by 2 standard errors and the other does not fall by 2. Forecast (I): NISQA +0.05, UTMOS22 0.0.
 
 **Setting of test 3, from `s0` only, 14:32 UTC, before any fit of the test.** The network without a picture gives no speech (UTMOS22 1.27): too hard, not used. A slow random error of 0.6 of the usual movement of each control starts at a spectrum loss of 2.51, the same as `now` against the teacher (2.52), and costs 0.54 in UTMOS22 and 0.17 in NISQA on `s0`. So this is the start; f1, f3, f5; arm (a); 400 steps; the limit stays: half of the loss. With the true controls the losses are 1.47 (spectrum), 0.32 (HuBERT), 1.06 dB (size), 0.21 (phase), 0.39 dB (noise): the lowest values that this engine can reach with new noise. The fits to the teacher ended at 2.17 to 2.34, 0.47 to 0.51, 2.1 to 2.5 dB, 0.59 to 0.66 (section 10).
+
+## 17. Result of the check
+**Test 1, scores again (M, `data/check-noise.json`).** The committed code and the fitted controls give the same sounds and scores (largest difference 0.007 in UTMOS22, 0.008 in NISQA). The page gives the same files, byte for byte (25 sounds), and all 50 clips are these sounds. The preparation is the same for all. With the mean of four noises, five sentences:
+
+| arm against `now`, training copy | UTMOS22 | NISQA | near frame | share, mean of the two models | with noise 99 only (section 10) |
+|---|---|---|---|---|---|
+| (c) | -0.04 (0.08) | +0.01 (0.05) | -2.8 (1.2) | -0.08 | -0.16 |
+| (a) | -0.12 (0.06) | +0.06 (0.05) | -1.8 (1.8) | -0.25 | -0.28 |
+| (b) | +0.03 (0.08) | +0.06 (0.07) | -3.6 (1.5) | +0.13 | +0.10 |
+
+- "Neither gives back half" stays. The arms go in different directions in single sentences: `f1` gets better in all arms (up to +0.25 in UTMOS22), `f3` worse in all (-0.2 to -0.3).
+- **Wrong in section 10: "the near frame gets better in all arms, most of its loss".** This was one noise: with noise 99 `now` is unusually far away (+8.0), with the other three +5.7 to +6.2. With noises 1 to 3 the gain is 36 % (c), 20 % (a) and 52 % (b) of the loss, not 62, 46 and 63 %, and for (a) it is not different from 0.
+
+**Test 2, smooth controls (M).** The fits do not live from fast movements: after one more smoothing the arms stand against `now` nearly as before (UTMOS22 (c) -0.01, (a) -0.06, (b) +0.02; near frame -1.6, -1.2, -2.6). No arm loses over half of its gain.
+
+**Test 6, less smoothing (M, eight sentences, `data/check-sharp.json`).** k = 0.5: UTMOS22 -0.020 (0.005), NISQA +0.029 (0.008). k = 1: -0.071 (0.012) and +0.035 (0.019). By the rule: the smoothing at the end of the network is not the loss.
+
+**Test 5, `lastValve` (M).** Off: the same samples as before the change, four persons of `PEOPLE`, folds `none` and `full`. On: no wrong numbers for any of them; the audio thread needs up to 10 % more time (0.18 -> 0.20 s for a second of sound, Node; a second run showed no difference).
+
+**Third versions in the data that the text did not name.** `data/score-mix.json`, four sentences, UTMOS22 and NISQA (`now` 3.99 and 3.33): `actrl` = the controls of (a) with the closings of `now` 3.92 and 3.37; `bnoam` = (b) without the amounts 3.97 and 3.32; `bnobr` = (b) without the breath 4.00 and 3.35. None has the opposite answer. The longer fit that section 7 promised (`f1`, 1200 steps, (a) and (b)) was not made; section 13 is another one.
