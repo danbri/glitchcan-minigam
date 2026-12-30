@@ -56,3 +56,6 @@ I expect the engine with its mouth network to be the largest loss, and inside it
 2. A repair is an option, off by default. It is chosen on the 24 choice sentences and tested one time on 24 new sentences, not used before.
 3. A repair is good enough to be offered to the ear of the owner if: two families get better by over 2 standard errors, none gets worse by over 2, the wrong words do not grow by more than 1 point, and the physical measure that it repairs comes nearer to the teacher or the readers.
 4. If these rules fail, the record says so. No limit changes after a number.
+
+## 6. Clips
+`clips/<text>-<woman|man>-<step>.mp3`, list in `clips/LIST.md`: 6 short texts and 1 paragraph, 8 steps, 2 persons (112 files). They were made before any score. Commit: see the next line.

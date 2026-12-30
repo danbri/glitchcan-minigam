@@ -10,5 +10,5 @@ for n, d in F:
     for c in ('k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'p1'):
         X = [read(f'{d}/{i}.wav' if os.path.exists(f'{d}/{i}.wav') else f'{d}/{i}.flac') for i in ([c] if c != 'p1' else ['p1a', 'p1b', 'p1c', 'p1d'])]; y = np.concatenate([v for x in X for v in (x, np.zeros(int(.38 * 48000)))][:-1]); y = sosfiltfilt(LP, y); y = np.r_[np.zeros(4800), y, np.zeros(9600)]
         with tempfile.TemporaryDirectory() as t:
-            y = y / np.abs(y).max() * .5; sf.write(t + '/a.wav', y, 48000, subtype='FLOAT'); g = 10 ** ((-23 - lufs(t + '/a.wav')[0]) / 20); sf.write(t + '/b.wav', y * g, 48000, subtype='FLOAT'); o = f'{out}/{c}-{who}-{n}.mp3'; subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', t + '/b.wav', '-ac', '1', '-b:a', '128k', o], check=True); J[os.path.basename(o)] = lufs(o)
+            y = y / np.abs(y).max() * .5; sf.write(t + '/a.wav', y, 48000, subtype='FLOAT'); g = 10 ** ((-22.55 - lufs(t + '/a.wav')[0]) / 20); sf.write(t + '/b.wav', y * g, 48000, subtype='FLOAT'); o = f'{out}/{c}-{who}-{n}.mp3'; subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', t + '/b.wav', '-ac', '1', '-b:a', '128k', o], check=True); J[os.path.basename(o)] = lufs(o)
 json.dump(J, open(js, 'w'), indent=0); v = np.array(list(J.values())); print(len(J), 'clips; LUFS', v[:, 0].min(), v[:, 0].max(), 'highest peak', v[:, 1].max())
