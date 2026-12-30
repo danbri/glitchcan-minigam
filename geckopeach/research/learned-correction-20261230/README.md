@@ -7,7 +7,7 @@ Sections 1 to 6 were written and pushed before any number of this work.
 
 **Answer (30 December 2026, 22:06 UTC, section 9): yes, by the rule.** A network of 136,464 numbers that corrects each pulse of the folds and the noise gives back half of the man's loss of opinion on 24 new sentences (share 0.50, inside the engine 0.57), and from plain text UTMOS22 goes up by 0.20 and NISQA by 0.14. It is an option of the engine, off by default. The owner has not listened yet.
 
-**An independent check ([check.md](check.md), the same day) repeated the gain on 16 other sentences and from text, and repaired one fault: over 7.3 kHz the correction was 11 dB too loud in the page.** The numbers below are from before this repair; the scores do not hear that range.
+**An independent check ([check.md](check.md), the same day) repeated the gain on 16 other sentences and from text, and repaired one fault: over 7.3 kHz the correction was 11 dB too loud in the page.** The numbers below are from before this repair; the scores do not hear that range. From text the words are perhaps a little less clear in loud noise (+3.4 points of wrong words, SE 2.1, seven noises), not equal as section 8 says.
 
 ## 1. Question
 Can a small network know a correction of our sound for NEW sentences, and from plain text? Does this bring back a clear part of the naturalness that the man loses between the teacher and our engine?
