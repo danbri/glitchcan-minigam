@@ -187,3 +187,37 @@ The full table is in [data/goals.md](data/goals.md): 72 readers, five steps of l
 - The mixtures use the true envelope and only the time with voice. They say nothing about the other half of the loss.
 - The two runs differ in the closings, in the time that is exchanged and in our source (made again). The fall of the man from -0.55 to -0.21 can be the weak voice (I); it is not separated.
 - Not tested: whether the phases of N are a movement of the folds or a rest of the division.
+
+## 11. Independent check of the diagnosis and of the two repairs (started 16:20 UTC)
+Another agent does this check. `physics.md` and `learned.md` are merged into this branch. Texts: `check/texts.json` (24 new sentences) and `check/clip-texts.json` (6 texts). I wrote them for this check; no five words in a row are in an older text of the project (`check/overlap.py`, 5230 files, M).
+**Sections 11.1 to 11.4 were written and pushed before the first number of the check. A computer score never proves a good voice.**
+
+### 11.1 Forms (woman and man, all at the same loudness, -23 LUFS)
+| form | what |
+|---|---|
+| now | `woman8`, `man8` |
+| physics | `woman8fine`, `man8fine`, as frozen |
+| learned | `woman10`, `man10`, as frozen |
+| only noise (control) | now, with more breath in all voiced sounds, the same in all bands. Nothing else changes |
+| only random periods (control) | now, with a chance in each period that does not depend on the loudness. No change of strength, form or breath |
+
+Size of the controls: as much as is necessary for the same peak of the cepstrum as `physics`, chosen on 8 old choice sentences (used up before), then fixed.
+
+### 11.2 Measures
+The measures of the builders: NISQA-TTS, UTMOS22, near frame, peak of the cepstrum, depth between the harmonics, 50 numbers of the pulses (`learned/compare.py`), hoarse frames, clicks, level over 3.5 kHz in the vowels, words with Parakeet and small.en (clear, speech noise at 5 and 0 dB), likeness to readers, cost, equal samples of other persons, clips against the committed code.
+Measures that no builder used for a choice: DNSMOS (signal, whole), and trembling: changes of the pitch at 3 to 12 Hz inside voiced pieces of 0.25 s or more, in cents, beside real readers.
+**Distance to real readers:** for each of the 50 numbers of the pulses, the 4 depths, the harmonics to noise and the trembling: difference to the middle reader of that sex, divided by half of the 10 to 90 % range, without sign, 4 at the most; then the mean. Range of 90 % from sentences that are drawn again.
+
+### 11.3 Rules
+1. A measure **rewards roughness** if a control gets as good a value as a repair (inside 2 standard errors). A gain of the repair in this measure is then no evidence for nature.
+2. One way is nearer to real voices than the other only if its distance is smaller and the 90 % range of the difference does not hold 0. The builders used most of these numbers as goals, so a small distance shows that the goal was reached, not that the voice is natural.
+3. A new fault: more than 1.5 dB more level over 3.5 kHz in the vowels; trembling or hoarse frames over the 90 % reader; one click more than now; 2 % more wrong words in noise with both judges, or with one judge and the 90 % range over 0; 1 % more clear.
+4. The 24 sentences are used one time. No form changes after them.
+
+### 11.4 Forecasts (I)
+| | man | woman |
+|---|---|---|
+| NISQA against now: physics; learned; noise; periods | 0.00; -0.08; -0.05; -0.05 | +0.03; -0.03; -0.05; -0.05 |
+| UTMOS22, the same | -0.04; -0.09; -0.08; -0.12 | -0.02; -0.14; -0.05; -0.10 |
+| pulse numbers inside, of 50: now; physics; learned; noise; periods | 26; 40; 46; 30; 32 | 44; 44; 44; 42; 40 |
+| the nearer way by distance | learned, a little | no difference |
