@@ -9,7 +9,7 @@ def white(x, p):
         a, b, c = int(np.ceil(g[k - 1] * S.FS)), int(np.floor(g[k + 1] * S.FS)), int(round(p['at'][j] * S.FS)); t = np.arange(a, b + 1) / S.FS - g[k]; w = np.where(t < 0, .5 + .5 * np.cos(np.pi * t / (g[k] - g[k - 1])), .5 + .5 * np.cos(np.pi * t / (g[k + 1] - g[k]))); F[j] = np.fft.rfft(np.roll(np.pad(x[a:b + 1] * w, (0, S.NF - (b + 1 - a))), a - c)) * np.exp(1j * S.W * (p['at'][j] * S.FS - c))
     return F
 for who in ('woman', 'man'):
-    P = pickle.load(open(f'{W0}/in-{who}/person.pkl', 'rb'))['D']; q = per or ([0, 0, -.2, -1.] if who == 'woman' else [.6, .6, .2, -1.])
+    P = pickle.load(open(f'{W0}/in-{who}/person.pkl', 'rb'))['D']; q = per or ([-.6, -.5, -.4, -.6] if who == 'woman' else [.6, .3, .4, -.7])
     for r, i in enumerate(list(IDS)[:n]):
         d = P[i]; x = S.sosfiltfilt(L.lp, d['x'].astype(float)); g, v = np.asarray(d['gci'], float), np.asarray(d['vo']) > 0; t = S.cut(x, g, v); y, _ = MK.ours(f'{W0}/s-{who}/heard/{i}.wav', x); o = S.cut(y, g, v, t); Ro = o['R'] * np.exp(-1j * S.W * S.FS * (o['at'] - t['at'])[:, None]); F = {}
         if not os.path.exists(f'{out}/{who}-true/{i}.flac'): F = dict(true=t['R'], ours=Ro, high=t['R'] * (1 - hi) + Ro * hi)
