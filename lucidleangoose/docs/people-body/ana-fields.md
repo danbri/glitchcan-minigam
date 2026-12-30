@@ -138,6 +138,25 @@ No sampled cell inverted. The minimum local ratio at tick 10,808 was **0.083**, 
 
 The separate `--shared` diagnostic uses prescribed reference rotations, a 1.12 scale actor, 25% uniform muscle loading and 3% surface shortening. It includes a stationary start, a half-second arm raise, a hold, three quick reversals, pause and reset. It cannot certify controller stability. With the new compression energy and adaptive predictor it also samples every frame of the first rapid descent and ascent. The minimum sampled volume fraction was 0.208, peak firm-node displacement was 6.92 mm and there were no refused predictions. The synthetic test requires a minimum of 0.20, less than 15 mm of firm-node slip, less than 60 mm of arm displacement, total volume within 5% of rest and zero refused predictions.
 
+### Compression and the shoulder blade
+
+Source `e280b7ff2`. Run `node scripts/tissue-gpu-check.mjs --live-star --compression --extended`. The [motion and attachment readings](captures/e280b7ff2/star.csv) sample 60 times through tick 12,332. The [compression trace](captures/e280b7ff2/compression.csv) identifies the worst cells at each observation. The controller, posture and voluntary drive were unchanged. This test reads the simulation buffers, without rendering or restarting the actor.
+
+| Tick | Previous minimum J | New minimum J | Previous firm slip (mm) | New firm slip (mm) |
+|---:|---:|---:|---:|---:|
+| 728 | 0.107 | 0.320 | 1.25 | 1.40 |
+| 736 | 0.075 | 0.320 | 1.28 | 1.51 |
+| 9,428 | 0.497 | 0.512 | 0.16 | 0.19 |
+| 10,772 | 0.570 | 0.647 | 0.19 | 0.19 |
+| 10,808 | 0.083 | 0.320 | 1.10 | 1.40 |
+| 12,332 | 0.520 | 0.542 | 0.19 | 0.20 |
+
+Tick 736 is an extra sample. Its previous values come from a separate first-cycle run. The other rows use the previous 59-sample series. The change trades some firm-node slip for less local collapse. Peak absolute velocity component of the sampled mass nodes was 1.39 m/s in both series. Across all 60 observations no sampled cell was inverted and the cumulative refused count stayed at zero. Minimum displayed volume ratio was 0.300. Total volume ranged from 99.56% to 101.05% of rest. Whole-body volume alone would have missed the problem.
+
+At tick 736 the four corners of right shoulder cell 12219 would give a negative signed volume ratio of −0.118 if they exactly followed their bindings. Three nodes (2542, 2433, 2473) are held by the chest and one (2619) by the scapula. Each has nominal attachment stiffness 40,000 N/m. The SDF volume builder groups both bones with the trunk, leaving tetrahedra across the moving interface. A local guard can prevent inversion while leaving excessive compression and attachment strain. The next anatomical issue is relative sliding between scapula and rib cage, with contact and tissue mass preserved. Tissue corrections here do not feed a reaction back into the articulated motor.
+
+Separate Chromium checks rendered the [raised arms](captures/e280b7ff2/muscle-raised.png) at tick 340 and [return](captures/e280b7ff2/muscle-lowered.png) at tick 699. They used the production build at 390 × 844 with `scripts/holosuite-check.mjs --fibres --raise`. Both elbows fit. The raised view crops fingers at the edges. The facial bundles are simplified, and the hands lack full muscle coverage. These frames cannot verify the later pictures or phone performance.
+
 ### One layer rig per actor
 
 After validation, the motor copies all 60 solved link records from the GPU report into persistent storage indexed by actor slot. Each record contains origin, rotation rows, angular velocity and linear velocity. A batch can change order, and drawing can overlap the next solve without using an uncommitted result. The first frame and restart use the seeded pose until a step commits.
