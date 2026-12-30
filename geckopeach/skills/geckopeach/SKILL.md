@@ -2644,3 +2644,13 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - The form of the noise inside the period cannot be measured this way: made sounds with constant noise read 2 to 7 dB.
 - Compare noise shares only on the same pulses. A program that keeps only clearly voiced pulses reads several dB less noise.
 - `lack.load` reads 16 and 48 kHz only; a 24 kHz file gives a wrong sound with no error. Do not name a Python file `numbers.py`: it hides a standard module.
+
+### Whole pulses from a small network (option `whole`, 2026-12-30; record: `research/fine-form-20261230/learned.md`)
+- `whole-pulses.js` runs a network one time for each pulse in the page (32 learned curves, time, strength, noise). The audio thread only adds the ready pulses. Persons: `research/fine-form-20261230/learned/persons.json`.
+- **The numbers of real readers are reached, and the scores fall.** man10 is inside the range of real men in most numbers of the pulses (man8 in half), but NISQA and UTMOS22 fall by about 0.1. They like a regular voice. Do not choose the amount of change by these scores alone; the ear of the owner decides.
+- **Make the polarity of all recordings equal before you learn pulses or phases.** 20 of 130 readers of LibriTTS are upside down. A mean over both polarities is a weaker pulse.
+- **Test the polarity of a new source against the old one** (middle white pulse at the closings, `data.py`). The learned pulses were upside down in the engine for hours, and NISQA, UTMOS22, the cepstrum and the depths did not show it.
+- **A distance on spectra does not see the changes from pulse to pulse.** The first networks made too much change under 0.8 kHz and in the period, and too little over 0.8 kHz. An energy distance on three pulses together, each at its own closing, repaired it. Print the spread by loudness for each network, before you listen.
+- Our engine has irregular movements of its own (woman8). With the true numbers of real women on top she gets too rough in the weak voice.
+- Fix the polarity in a program that measures our voice. If it chooses the polarity itself from irregular pulses, the change of the period jumps from 0.5 to 1.7 % with the same sound.
+- A pulse of minimum phase with the same spectrum in place of the old pulse costs 0.13 (NISQA) and 0.17 (UTMOS22): the phases of a pulse count.

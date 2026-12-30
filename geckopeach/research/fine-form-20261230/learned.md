@@ -169,3 +169,42 @@ I go on with the one test, because the numbers of the pulses are the reason for 
 m3 (the middle of the real men, chance 0.7) is at the middle reader for the loud voice: change of the period 0.68 % (middle man 0.68), change of the strength 0.27 dB (0.26), noise under
 0.8 kHz -18.8 dB (-18.8). So the amounts that the network learned are those of real men. The frozen `man10` stays m6. m3 also gets clips and a place on the page (`man11`), marked as not in the test.
 `lower10` has more noise over 5 kHz than lower8 and than real men: a fault.
+
+## 7. The one test (measured, 40 new sentences, after the freeze at `bce6ee433`)
+Difference new - now, standard error in brackets. **Bold** = the goal of section 4 is not reached.
+
+| | woman8 -> woman10 | man8 -> man10 | folds8 -> folds10 | lower8 -> lower10 | higher8 -> higher10 |
+|---|---|---|---|---|---|
+| NISQA | 3.62; -0.02 (0.04) | 3.15; **-0.10** (0.03) | 3.10; **-0.08** (0.02) | 3.14; **-0.13** (0.02) | 3.03; -0.05 (0.03) |
+| UTMOS22 | 4.00; **-0.14** (0.03) | 3.89; **-0.09** (0.02) | 3.75; -0.03 (0.02) | 3.71; **-0.09** (0.01) | 3.67; **-0.10** (0.02) |
+| near frame (more = less near) | **+1.5** (0.4) | **+2.4** (0.6) | **+1.7** (0.7) | **+3.1** (0.6) | **+1.7** (0.6) |
+| numbers of the pulses inside the range of real readers, of 50 | 44 -> 44 | 25 -> 47 | 44 -> 47 | 33 -> 37 | 7 -> 32 |
+| peak of the cepstrum, dB (women 19.4 to 22.6, men 17.6 to 21.2) | 21.9 -> 20.7 | 23.9 -> 21.2 (at the limit) | 21.6 -> 21.2 | 22.4 -> 20.1 | 25.5 -> **22.6** |
+| depth under 1 kHz, dB (24.7 to 27.1; 20.2 to 23.1) | 26.4 -> 26.1 | 26.1 -> **23.6** | 21.1 -> **23.5** | 21.7 -> **20.1** | 26.6 -> **24.4** |
+| depth in the middle, dB (13.0 to 17.4; 6.8 to 9.3) | 15.8 -> 14.8 | 12.7 -> 9.1 | 7.1 -> 8.9 | 8.3 -> **6.1** | 15.2 -> **11.3** |
+| depth high, dB (7.1 to 13.0; 3.1 to 5.9) | 10.2 -> 9.1 | 4.3 -> 3.2 | 2.2 -> 3.1 | 3.4 -> **2.4** | 8.3 -> **6.3** |
+| change of the period, steps of loudness inside, of 5 | 5 -> 5 | 0 -> 5 | 3 -> 5 | 0 -> 5 | 0 -> **1** |
+| change of the strength, the same | 4 -> 5 | 1 -> 4 | 5 -> 5 | 5 -> 5 | 0 -> **3** |
+| hoarseness, loud voice: change of the period, %; noise under 0.8 kHz, dB (90 % reader 0.98; -18.8 and 1.07; -15.0) | 0.64; -24.6 | 0.51; -20.5 | 0.52; -20.4 | 0.57; -20.7 | 0.41; -20.4 |
+| level at 3.5 to 5; 5 to 8; 8 to 11 kHz, dB more | -0.6; 0.0; -0.1 | -0.2; 0.0; 0.0 | -0.3; 0.0; 0.0 | -0.6; 0.0; 0.0 | -0.6; 0.0; 0.0 |
+| wrong words, Parakeet, clear, % | 1.0 -> 1.2 | 1.7 -> 1.4 | 1.4 -> 1.4 | 2.2 -> 2.2 | 1.7 -> 1.9 |
+| speech noise 5 dB | 2.4 -> 1.7 | 2.9 -> 3.4 | 2.9 -> 3.1 | 3.1 -> 3.1 | 2.4 -> 4.3 |
+| speech noise 0 dB | 7.9 -> 7.2 | 8.7 -> 8.7 | 9.1 -> 9.4 | 12.3 -> **15.4** | 10.8 -> 10.3 |
+| street noise 0 dB | 3.4 -> 3.6 | 4.8 -> 5.0 | 5.8 -> 5.3 | 5.8 -> 7.0 | 6.5 -> 6.0 |
+| highest likeness to 74 readers (TitaNet) | 0.45 -> 0.44 | 0.33 -> 0.32 | 0.33 -> 0.32 | 0.27 -> 0.26 | 0.29 -> **0.32** (an usual reader to his nearest: 0.41) |
+| clicks; largest sample | 0 -> 0; 0.60 | 0 -> 0; 0.69 | 0 -> 0; 0.69 | 4 -> 0; 0.73 | 0 -> 0; 0.75 |
+
+The numbers of the pulses come from 20 of the 40 sentences ([data/learned-test.md](data/learned-test.md)); the other rows from all 40. 416 words: one word is 0.24 %, so a difference under 2 % is not certain.
+The noise over the pulses at 3.5 to 5 kHz goes over the 90 % reader for woman10, folds10 and lower10 in the loud voice; the level there does not grow, so this is a loss of regular pulses, not new hiss.
+
+**Cost** (measured in Node on a busy machine, the two forms in turn, middle of 16 pairs): audio thread x 1.07, 1.10, 0.98 (woman, man, lower); goal at most 1.25. The networks in the page: x 1.28, 1.24, 1.13.
+Files: 71.5 kB of numbers and 1.6 kB of names (goal under 150 kB).
+**Option off:** 216 sounds of the older persons (two sample rates, four choices of the folds) and 30 of the five persons of today have the same sha256 as before.
+**Page:** `learned/page.mjs` makes it from people-live-8; tested in Chromium at 390 px (11 persons, first sound under 90 ms, Stop, no errors, no sideways scroll). Not tested on an iPhone.
+
+**What this says.** The learned folds do what they are made for: the man gets the irregularity, the strength and the noise of real men, and he is no longer more regular than all of them. The scores do not
+go up; they go down a little for all persons. The words stay as clear, but not for the lower man in strong noise. The forecasts for NISQA (+0.1) and the cepstrum (10 to 11 dB on the old scale) were wrong; the forecast
+for UTMOS22 (-0.05) was too good. Two readings are open, and only an ear can separate them: (1) the scores like a regular voice (where-lost, section 18); (2) the new changes do not fit to the
+sound that the tube makes. **No person has listened.** For the woman I see no reason to use it: her numbers were good already.
+
+**Next, if the ear likes it** (not done): learn again with equal polarity of the readers; own numbers for lower10 (less noise) and higher10 (more change).

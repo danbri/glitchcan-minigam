@@ -42,7 +42,7 @@ page = part(page, '  <h1>', '</header>', `  <h1>The new voice with learned vocal
   <p>Your browser makes the sound now, from your text. No recording is played, and no text leaves your device.</p>
 `)
 page = part(page, '    <p><strong>What is new:</strong> we compared', '    <p><strong>The new melody:', `    <p><strong>The learned vocal folds:</strong> the network runs one time for each pulse of the folds. It sees the loudness, the colour and the pitch of the sound, and it gets numbers by chance. It mixes 32 learned curves to one pulse. Then the same model of the throat, mouth and nose makes the sound, as before. Over 3,400 Hz the old pulses stay.</p>
-    <p>The network learned from numbers of 130 readers of LibriTTS, with ${'`'}more or less rough${'`'} as an input. The persons here use the middle of the women and of the men. No recording of a reader is in this page.</p>
+    <p>The network learned from numbers of 130 readers of LibriTTS, with ${'`'}more or less rough${'`'} as an input. The rougher man uses the middle of the real men. The other persons are a little calmer, because the scores fall when the pulses change more. No recording of a reader is in this page.</p>
 `.replaceAll('`', ''))
 page = page.replace('<strong>The vocal folds are too regular: none of 31 real men is so regular. This can sound like a buzz.</strong>', '<strong>The vocal folds of the persons "as before" are too regular: none of 31 real men is so regular. This can sound like a buzz.</strong>')
 page = page.replace(/<title>.*<\/title>/, '<title>Test build: learned vocal folds, live</title>').replace('as seven persons', `as ${pairs.length} persons`).replace('../people-live-7/">The persons before this change', '../people-live-8/">The persons before this change')
