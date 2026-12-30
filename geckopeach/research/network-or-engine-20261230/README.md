@@ -121,3 +121,27 @@ What the losses did (mean of five; the same noise for all):
 **Speed of the tongue, lips and tube** (mean, as a part of the limit; part of the time over the limit): `now` 0.115, 0.1 %; (c) 0.179, 0.4 %; (a) 0.174, 0.4 %; (b) 0.169, 0.3 %. So a fitted mouth moves 1.5 times faster than the network's, but nearly always inside the limit. The fits do not win with movements that a mouth cannot make.
 
 **The way from the copy to the page** (teacher's openings, `lastValve`): `now` 0.00 (0.02), (c) -0.01 (0.07), (a) -0.06 (0.06), (b) -0.05 (0.03) in UTMOS22; NISQA -0.08 to +0.06. With today's page it is -0.11, -0.16, -0.19, -0.24: the older loss of 0.15 comes back, and the stops explain nearly all of it. NISQA did not have the older loss of 0.24 here.
+
+## 11. Answer
+**Network or engine? This test does not put the loss into the 29 controls: with controls found for each single sentence, today's engine sounds no better to the opinion models. Free amounts for each pulse and free breath do not bring it back either.** Three parts are now apart:
+
+1. **The stops (M):** time of the opening and place of the valve, 0.07 of 0.24 in UTMOS22, 0 in NISQA. A fault of the page, not of the network.
+2. **Not in the measures that we can fit (M):** depth between the harmonics, level of the noise between them, size and phase in part. These get better and the opinion does not.
+3. **The rest (I):** probably in the exact form of each period, which only the teacher's own sizes and phases gave back. Which part of it a person hears is open.
+
+It corrects one more thing: section 23, point 3 of `where-lost` compared a fit in the training copy with `heard` in the page (+0.18 in UTMOS22) and gave the gain to better controls. The way to the page is worth 0.11 to 0.24 by itself. So that gain was probably the stops and not the controls (I; other teacher, other network).
+
+**Limits.** Five sentences, one teacher, one start and one setting of the weights. 400 steps with a falling rate; section 13 shows one longer fit. A fit that fails shows only that THIS search found nothing; it does not prove that no better controls exist. The constants of the voice (pulse curves, filters) did not move. UTMOS22 moves by 0.04 with other noise, and in `f1` by 0.3 from one badly timed stop. No person has listened.
+
+## 12. Plan of what follows (nothing started)
+**No training of the mouth network with the new losses.** If somebody wants it nevertheless: from `hear2`, 7,000 steps = 0.8 hours of training and 0.35 hours of preparation on a runner (R, `hear2`); the new losses add under 0.03 s to a step of 0.4 s (M here, I for the runner). Two arms with two seeds: **4.6 runner hours**. Expected gain (I): UTMOS22 0.0 (-0.1 to +0.05), NISQA +0.05 (0 to +0.15). A network cannot do better than the fit of one sentence that it copies.
+
+In this order:
+
+| step | what | cost | expected gain at `heard`, man | stop if |
+|---|---|---|---|---|
+| 1 | `lastValve` on for all persons; hear the clips `clips/stops/*-today` against `clips/*-now` (these have step 2 at its upper limit too) | no runner; one hour for the checks | UTMOS22 +0.02 (0.01), M | a person hears no better or a worse stop |
+| 2 | the opening and the depth of each stop from the picture and the phones, a small network of its own. The rule of today misses the teacher's opening by 6.8 ms (median; 90 %: 19 ms) and the depth by 5 dB, and makes 157 stops where he has 142 (24 sentences, M) | 0.5 runner hours for an hour of Kokoro, some minutes of training here | UTMOS22 +0.02 (I); +0.04 (0.01) is the upper limit, M | median error over 4 ms on sentences that it never saw |
+| 3 | before any larger training: put the teacher's periods into our sound for one group at a time (kinds of sounds, bands, strong or weak voice), as for the stops in section 9, and score NISQA and UTMOS22. Only a group that gives back a third or more of the NISQA loss gets a new model | no runner; 2 hours here | none; it says where to look | no group gives a third: then the loss is everywhere, and the next step is another kind of pulse model |
+
+Honest sum: steps 1 and 2 give 0.04 to 0.07 of the 0.24 in UTMOS22 and nothing in NISQA. Nothing in this plan is known to repair the larger NISQA loss (0.6).

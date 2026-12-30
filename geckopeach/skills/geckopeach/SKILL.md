@@ -2644,3 +2644,12 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - **PSOLA is no tool to judge our melody on a natural voice:** changed and changed back, it loses 0.25 to 0.38 in UTMOS22, more than our melody itself.
 - Before you write "engine, not network", read all versions in your own data file: one had the opposite answer.
 
+
+### Network or engine: controls fitted to one sentence (2026-12-30; record: `research/network-or-engine-20261230/README.md`; programs in `scripts/`)
+- **Better controls did not bring naturalness back, free pulses did not either** (five sentences of the man, 400 steps): share of the UTMOS22 and NISQA loss -0.28 with the 29 controls and closings, +0.10 with 16 free amounts for each pulse. So no training with losses on the size and phase of the harmonics and on the noise between them.
+- **"Less regular" is not "more natural".** Closings moved by 0.14 ms (mean) take the depth between the harmonics from +6 dB to near the teacher's, and no opinion model hears it as better.
+- **A loss in one sentence and not in the next: look for the place.** `loc`: put one part of 0.4 s of sound A into sound B and score, part by part. All of the page's loss was in 0.24 s, at two stops. A mean over the spectrum showed nothing (1 dB everywhere).
+- **The page and the training copy differ in the stops.** The copy uses the teacher's openings, the page a rule (median error 6.8 ms); the training shuts the mouth after the microphone filter, the page before it, so each opening clicks over 4 kHz. Person option `lastValve` repairs the second. Together 0.07 of 0.24 in UTMOS22 (24 sentences). Give both engines the same `rel` before you compare them: `scripts/page.mjs`.
+- **To find out if a difference is noise, take the noise away:** `QUIET=1` in `page.mjs`, `_NZ` = 0 in `net.py` and `net3.py`. The pulses are then equal to -81 dB. `SEED=n` gives another noise: UTMOS22 moves by 0.04.
+- **Never put HuBERT inside `lax.cond`:** its convolutions are over ten times slower there. Compile two steps, with and without it (static argument).
+- **The teacher's sound has the opposite sign of ours.** Turn it before a loss on phases: cosine 0.4 and not 0.2 for the harmonics 1 to 5.
