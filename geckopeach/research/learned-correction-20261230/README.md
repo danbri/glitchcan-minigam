@@ -5,6 +5,10 @@ Sections 1 to 6 were written and pushed before any number of this work.
 
 **What this is, said honestly: a correction after or inside the tube that a network learned is not physics.** The physical engine still makes the sound (folds, tube, nose, hiss). A small network then changes the size and the time structure of its parts. If it works, the voice is "a physical engine, corrected by a small network", not a better model of a throat.
 
+**Answer (30 December 2026, 22:06 UTC, section 9): yes, by the rule.** A network of 136,464 numbers that corrects each pulse of the folds and the noise gives back half of the man's loss of opinion on 24 new sentences (share 0.50, inside the engine 0.57), and from plain text UTMOS22 goes up by 0.20 and NISQA by 0.14. It is an option of the engine, off by default. The owner has not listened yet.
+
+**An independent check ([check.md](check.md), the same day) repeated the gain on 16 other sentences and from text, and repaired one fault: over 7.3 kHz the correction was 11 dB too loud in the page.** The numbers below are from before this repair; the scores do not hear that range.
+
 ## 1. Question
 Can a small network know a correction of our sound for NEW sentences, and from plain text? Does this bring back a clear part of the naturalness that the man loses between the teacher and our engine?
 
@@ -112,3 +116,88 @@ Reason (I): small speech programs with a filter for pulses and a filter for nois
 - The test now: 24 sentences of `groups.md`, folders `now`, teacher, `small`, `small` in the engine, `mean` 0.5, `judge` 0.5, `fine` 0.75, `still` 1, `swap`; then the chain from text of the same 24 texts through the JavaScript engine.
 - 20:49 UTC, **a fault found and repaired**: `same.mjs` (new) looks for samples that are not finite in the sound of the page. With the correction, the sources run 61 ms ahead, so at the end of a text they read tracks after their end: the last 60 ms (silence) were not finite. `text.mjs` did not see it, because its filter made zeros of them. Now the time stops at the end of the text, and `text.mjs` looks before its filter. All other samples are the same as before (difference under 4e-6), so the sounds of the test stay valid. With the option off, man9, woman9, man8 and folds9 give the same samples as people-live-9 (sha256). Speeds 0.7 and 1.5, pitches 0.7 and 1.5, 44.1 and 96 kHz give finite sound with near the same level; nobody judged their quality.
 - 21:00 UTC, the one test is running; first means (M, 24 test sentences, four noises): `now` 4.089 / 3.241, teacher 4.284 / 3.860, `small` 4.223 / 3.440, `small` inside the engine 4.232 / 3.494, `mean` 4.131 / 3.404, `judge` 4.103 / 3.419, `fine` 4.229 / 3.500, `still` 4.067 / 3.232 (UTMOS22 / NISQA).
+- 21:26 UTC, **result of the one test in the opinion models** (M, 24 sentences, four noises). True picture, share of the loss: `small` 0.50 (0.48 to 0.53), `small` inside the engine 0.57 (0.55 to 0.59), `fine` 0.57, `mean` 0.24, `judge` 0.18, `still` -0.06, `swap` -3.6. From text: UTMOS22 +0.197 (0.023), better in 24 of 24; NISQA +0.135 (0.034), better in 20 of 24; DNSMOS +0.11 and +0.10. The words, the last part of the rule, are being counted.
+- 22:12 UTC, last check of the older voices with the changed core: `tools/compact-check.mjs` has 0 faults in 128 cases (M, largest difference -136 dB). Two other branches go on from here: `wip/geckospeach-correction-half` (the other half of the loss) and `wip/geckospeach-correction-woman`.
+
+## 8. Result of the one test (30 December 2026)
+All numbers: measured, 24 sentences of `groups.md` that no learning and no choice used, four noises, one common preparation. No person listened.
+
+### True picture of the teacher
+Loss: UTMOS22 0.195 (0.021), NISQA 0.619 (0.065), DNSMOS P.808 0.216 (0.028). DNSMOS overall finds no loss (-0.042).
+
+| arm | UTMOS22 | NISQA | DNSMOS P.808 | DNSMOS overall | share UTMOS22 | share NISQA | **share** (16 to 84 %) |
+|---|---|---|---|---|---|---|---|
+| (a) `mean`, 0.5 | +0.042 (0.014) | +0.163 (0.021) | +0.080 | -0.064 | 0.22 | 0.26 | 0.24 (0.21 to 0.27) |
+| (b2) `judge`, 0.5 | +0.015 (0.012) | +0.178 (0.021) | +0.061 | -0.098 | 0.08 | 0.29 | 0.18 (0.15 to 0.21) |
+| **(c) `small`, 0.75, Python** | **+0.134** (0.018) | **+0.198** (0.027) | +0.066 | -0.023 | 0.69 | 0.32 | **0.50** (0.48 to 0.53) |
+| **(c) the same inside the engine, JavaScript** | **+0.143** (0.018) | **+0.253** (0.026) | +0.101 | -0.031 | 0.73 | 0.41 | **0.57** (0.55 to 0.59) |
+| control `fine`, sees the teacher's spectrum | +0.141 (0.019) | +0.259 (0.037) | +0.047 | -0.023 | 0.72 | 0.42 | 0.57 (0.54 to 0.60) |
+| control `still` | -0.021 (0.008) | -0.010 (0.010) | -0.090 | -0.016 | -0.11 | -0.02 | -0.06 (-0.09 to -0.04) |
+| control `swap`, another sentence | -1.380 (0.072) | -0.072 (0.040) | -0.165 | -0.369 | -7.1 | -0.12 | -3.6 |
+
+`small` is better than `now` in 24 of 24 sentences (UTMOS22) and 22 of 24 (NISQA); inside the engine in 24 and 24.
+
+### From plain text (melody, picture, mouth, engine and correction in JavaScript, through the audio thread)
+| | now | with the correction | change | better in |
+|---|---|---|---|---|
+| UTMOS22 | 3.879 | 4.076 | **+0.197** (0.023) | 24 of 24 |
+| NISQA | 3.266 | 3.401 | **+0.135** (0.034) | 20 of 24 |
+| DNSMOS P.808 | 3.692 | 3.803 | +0.111 (0.021) | 21 of 24 |
+| DNSMOS overall | 3.106 | 3.208 | +0.102 (0.030) | 16 of 24 |
+
+### Other measures
+| | teacher | now | `mean` | `small` | in the engine | `fine` | `swap` |
+|---|---|---|---|---|---|---|---|
+| error of the size against this recording, dB | 0 | 3.49 | 2.95 | 2.80 | 2.84 | 2.44 | 4.14 |
+| error of the phase (0 = equal) | 0 | 0.824 | 0.821 | 0.679 | 0.678 | 0.589 | 0.880 |
+| clicks each second | 0.000 | 0.003 | 0.003 | 0.023 | 0.011 | 0.081 | 0.079 |
+| wrong words, clear, of 263 | 5 | 5 | | 4 | 5 | | 5 |
+| wrong words, noise 0 dB, of 526 | 98 | 133 | | 116 | 129 | | 237 |
+| near frame of WavLM (lower = nearer to real readers) | 265.8 | 272.8 | | 268.4 | 268.9 | | 286.2 |
+| numbers of the pulses inside the range of real men, of 50 | 42 | 29 | 35 | 40 | 40 | | |
+
+From text: wrong words clear 4 -> 5 of 263, in noise at 0 dB 168 -> 169 of 526; near frame 274.5 -> 271.0; numbers of the pulses inside the range 27 -> 42. The number of the teacher in the last row changes much with the sentences (24 on the choice sentences, 42 here), so read it as a hint only. At -5 dB Whisper writes more words than were said, for all sounds, so these counts say nothing and I do not use them.
+
+## 9. Answer
+**Yes, by the rule of section 5. The share with the true picture is 0.50 (0.57 inside the engine; a third was needed), and both models are better than `now`. The chain from text does not lose: both models go up, and the wrong words go up by 0.4 points (clear) and 0.2 points (noise).**
+
+1. **A small network can know a correction for new sentences and from plain text.** It has 136,464 numbers of 8 bits (154 kB) and learned from 56 minutes of the teacher in 20 minutes on this machine.
+2. **The place matters most.** The same network with the same way of learning gives 0.24 as a filter behind the tube each 5 ms, and 0.50 as a correction of each pulse and of the noise at four places between two pulses. Behind the tube it can hardly change the phase (0.824 -> 0.821); at the pulses it can (0.679).
+3. **The mean is enough for this half.** The mean gives no fast detail of the recording, but the opinion models do not ask for it. The judge network (15 minutes) and the energy distance (10 minutes) made the sound worse or not better. They are not shown to be impossible.
+4. **More knowledge would not help much in this form.** The control that sees the teacher's own spectrum gives 0.57, and the network without it 0.50 to 0.57. So the limit is the form, the distance or the amount, not what the network can know (inferred; `fine` learned only 12 minutes after `pulsemean`).
+5. **Not the same as test H of `check.md`,** which found 5 % known and no gain. That test asked a linear prediction, from six sentences, for the exact filter of one recording. Here the network sees also the picture, has 889 sentences, and learns the distance of the sound itself, not the filter of a fit (inferred).
+
+**What this means for this kind of engine.** The physical engine can stay as it is. The missing part is a good part of the source: how strong and how late each part of the pulse is, with the sound that is said now. Our formula of the pulse has a few numbers for that; the network has 48 and knows them from the picture and the controls. This is a learned correction, **not physics**: the physical engine still makes the pulses, the noise and the tube, and a small network corrects the first two before they go into the tube. A physical model of the folds that gives the same numbers is a possible next question; it is not tested.
+
+**What stays.** Nearly half of the loss with the true picture. NISQA alone gets back only 0.32 (Python) and 0.41 (engine). From text the man with the correction stands at 4.08 and 3.40, the teacher at 4.28 and 3.86. And the owner has not listened: the scores do not prove a better voice.
+
+## 10. Forecasts against results
+| | forecast | result |
+|---|---|---|
+| (a) `mean` | 0.05 | 0.24, better |
+| (b1) energy distance | 0.10 | far worse than `now` on the choice sentences; wrong |
+| (b2) with a judge | 0.20 | 0.18, right |
+| (c) pulses | 0.35 | 0.50 and 0.57, better |
+| `fine` | 0.65 | 0.57, near |
+| `swap` | under -0.5 | -3.6, right |
+| `still` | 0.05 | -0.06, near |
+| from text | UTMOS22 +0.03, NISQA +0.15 | +0.197, +0.135: UTMOS22 much better |
+
+## 11. In the page
+- `correction.js` (network, order of the steps, filter), an option of `geckospeach-core.js`, `new-voice.js` and `new-voice-core.js`: a person with `correct: true`. Off by default. With the option off, the samples are the same as those of people-live-9 (sha256, four persons, two texts).
+- **Equal to Python** (measured): -61 dB with the same 8-bit numbers; the 8 bits themselves cost -36 dB.
+- **Cost** (measured, Node, 64 s of sound): audio thread 0.19 -> 0.22 and networks 0.117 -> 0.131 of real time, 13 % more. The first form (`pulsemean`) needed 21 %; it was over my limit. A phone is not tested.
+- **Wait:** the correction needs 0.42 s of the controls ahead and 61 ms of the sources. The first sound comes after 152 to 216 ms, without it after 57 to 73 ms (measured, Chromium in this machine).
+- **Page:** `bash scripts/page.sh <empty folder>` makes it from people-live-9 of master: the man with and without the correction, and man9 of that page. `scripts/page-check.mjs` (Chromium at phone size) and `scripts/same.mjs` (Node) pass.
+
+## 12. Limits
+- No person listened. One man, one synthetic teacher. The correction goes toward the sound of Kokoro `am_michael`, and the opinion models may like exactly this kind of voice.
+- 16 kHz: over 7,300 Hz nothing was learned; there each size goes back to no change at 9,500 Hz (first the last number was kept up to 24 kHz: a fault, see `check.md`). Learned at speed 1 and pitch 1 only; at 0.7 and 1.5 the sound is finite and has the same level, its quality is not tested.
+- The plain man (`reading: 'man'`, last valve), not man9 with its hand-made filters and softer hisses. The two together are not tested, and the filters of man9 can be too much with the correction.
+- The amount 0.75 is a compromise: at 1 NISQA goes on up and UTMOS22 goes down. The share is the mean of two models.
+- The woman is not tested here. A correction must be learned for each voice.
+- Clicks: 0.011 to 0.023 each second against 0.003. Rare, but more.
+- Minutes of learning: 102 of 150 permitted.
+
+## 13. Files
+`data/small.pkl` (the numbers before the rounding, to learn on from) and `stats.npz` (means of the inputs), `scores-choice.json`, `scores-choice-text.json`, `scores-test.json`, `scores-test-text.json`, `measures-test.json`, `measures-test-text.json`; `../../data/new-voice-correction.json` and `.bin`; `near-test.json`, `folds-test.json`; clips: `clips-first/` (arm `mean`) and `clips-test/` (the frozen form, see its README; commit 1a80267e0db6508e19c09cbf4a8bb10ec5ad17b0, and g01 to g03 in the commit after it).

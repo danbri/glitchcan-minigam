@@ -3,9 +3,9 @@ import glob, json, os; os.environ.setdefault('XLA_FLAGS', '--xla_cpu_multi_threa
 import numpy as np, jax, jax.numpy as jnp
 FS = 16000; HOP = 160; LATE = 82; BANDS = 32; NB = 24; PH = 16; HALFW = 288; NP = 200; CTX = 12
 mel = lambda f: 2595 * np.log10(1 + np.asarray(f, float) / 700)
-def spread(n, bins, lo=60., hi=7600.):
-    """(n, bins): numbers at places even on the scale of the ear -> each frequency of an FFT, straight lines between"""
-    c = np.linspace(mel(lo), mel(hi), n); f = mel(np.linspace(0, 8000, bins)); return jnp.asarray(np.stack([np.interp(f, c, np.eye(n)[j]) for j in range(n)]), jnp.float32)
+def spread(n, bins, lo=60., hi=7600., top=None):
+    """(n, bins): numbers at places even on the scale of the ear -> each frequency of an FFT, straight lines between. top: over this frequency back to nothing at 9.5 kHz, as correction.js"""
+    c = np.linspace(mel(lo), mel(hi), n); h = np.linspace(0, 8000, bins); f = mel(np.minimum(h, top or 8000)); return jnp.asarray(np.stack([np.interp(f, c, np.eye(n)[j]) for j in range(n)]) * (np.clip((9500 - h) / 2200, 0, 1) if top else 1), jnp.float32)
 # ---- data
 def load(root, i, kind):
     """one sentence: sounds (float32, moved so that they come as early as the teacher's), features each 10 ms, pulses"""
@@ -35,7 +35,7 @@ def trunk(P, F):
     x = shifts(run(P['i'], F), P['s'])
     for b in P['B']: x = x + run(b['b'], act(run(b['a'], shifts(x, b['c']))))
     return x
-SB, SN, SP = spread(BANDS, 513), spread(NB, 257), spread(PH, 513); SF = spread(BANDS, 257); LIM = 3.
+SB, SN, SP = spread(BANDS, 513, top=7300.), spread(NB, 257, top=7300.), spread(PH, 513); SF = spread(BANDS, 257); LIM = 3.
 soft = lambda z: LIM * jnp.tanh(z / LIM)
 HANN = jnp.asarray(.5 - .5 * np.cos(2 * np.pi * np.arange(160) / 160), jnp.float32)
 def frames(x, n, hop): N = (x.shape[-1] - n) // hop + 1; return x[..., jnp.arange(N)[:, None] * hop + jnp.arange(n)]

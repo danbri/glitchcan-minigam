@@ -1,4 +1,52 @@
 {
+"g01-0-teacher.mp3": [
+-23.0,
+-1.2
+],
+"g01-1-now.mp3": [
+-23.0,
+-2.0
+],
+"g01-2-correction.mp3": [
+-23.0,
+-1.9
+],
+"g01-3-control-wrong-sentence.mp3": [
+-23.0,
+-0.7
+],
+"g02-0-teacher.mp3": [
+-23.0,
+-2.3
+],
+"g02-1-now.mp3": [
+-23.0,
+-3.1
+],
+"g02-2-correction.mp3": [
+-22.9,
+-2.6
+],
+"g02-3-control-wrong-sentence.mp3": [
+-23.0,
+-3.9
+],
+"g03-0-teacher.mp3": [
+-23.0,
+-3.3
+],
+"g03-1-now.mp3": [
+-23.0,
+-2.0
+],
+"g03-2-correction.mp3": [
+-23.0,
+-1.9
+],
+"g03-3-control-wrong-sentence.mp3": [
+-23.0,
+-1.5
+],
 "k1-1-now.mp3": [
 -23.0,
 -2.7
