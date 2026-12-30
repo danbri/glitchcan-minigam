@@ -398,3 +398,19 @@ The coupled predictor transports the last accepted correction through bone rotat
 | 2572 | 0.85 | 32.97 | 26.69 | 0.304 |
 
 All 22 Star samples passed. Shadowbox had zero refused steps through tick 2580. **Shadowbox still fails the deformation checks.** Eleven of twenty samples exceeded 35 mm for free arm tissue. Sixteen right and ten left muscle samples exceeded 30 mm at one or more corners. The 95th percentiles stayed below 20 mm. At 2572 the largest right-arm displacement was node 1162, 48.09 mm from a rest attachment. The bulk correction was 38.15 mm and the wave contribution 1.68 mm in a different direction. Review the fold geometry and the sliding interface against the humerus and forearm before increasing stiffness further.
+
+### Two completed GitHub practice streams
+
+[Actions run 52707385571](https://github.com/danbri/glitchcan-minigam/actions/runs/52707385571) used source `04bf3584d`, before the every-tick head-load instrument. It completed 398 and 432 updates across the two streams, with 16,312 and 17,727 active decisions respectively. [Paired results](captures/stability-52707385571/pairs.csv) include only completed 9 s comparisons with matching pushes and checkpoint update numbers. Each pair evaluates a different checkpoint on one held-out set of impulses. These counts measure the course of learning. A fixed candidate still needs independent evaluation.
+
+| Measure across 137 pairs | Reference | PPO |
+| --- | ---: | ---: |
+| Quiet stable samples | 12,330 | 12,330 |
+| Shove episode stable samples | 7,435 | 7,511 |
+| Shove episodes entering recovery | 51 | 50 |
+| Mean maximum hip height while rising | 244 mm | 246 mm |
+| Sustained stands after a fall | 0 | 0 |
+
+Shove stability improved in 23 pairs, was unchanged in 102 and regressed in 12. The old sampled peak head load in the fall trial increased in 60 pairs. No policy qualified. Two research checkpoints are retained in the same directory for follow-up. Seed 1280 trial 59 went from 77 to 79 stable shove samples and seed 1551 trial 66 went from 73 to 77. These were selected after seeing the results and neither recovered from the floor. They must be assessed from fresh impulses with the new contact measurement. No runtime loads them.
+
+Standing alone was already at the ceiling of the sampled metric. More informative milestones for recovery are sustained off-head support, a stable seat, weight on the feet and clearance of the pelvis. The backward fall needs practice reaching these intermediate states before an upright bonus can differentiate policies.
