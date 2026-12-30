@@ -1,16 +1,20 @@
 """Exchange of whole parts between the teacher's sound and ours, equal times. Method and groups: ../groups.md, sections 3 to 5.
-  S = Sentence(d, teacher, ours_folder, id, late)   d: the sentence of in.json (inputs.py + stops.py);  S.mix(base, other, mask);  S.masks();  S.moved(mask, rng);  S.dose(k, how);  S.end(x) -> prepared for the judges"""
+  S = Sentence(d, teacher, phones, late = (delay, sign), sounds of ours by noise)   d: the sentence of in.json (inputs.py + stops.py);  S.mix(base, other, mask);  S.masks();  S.moved(mask, rng);  S.dose(k, how);  S.end(x) -> prepared for the judges"""
 import json, os, sys; H = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [H + '/../../natural-20261222/ear/scripts']
 import numpy as np, soundfile as sf; from scipy.signal import fftconvolve, firwin, resample_poly; from scipy.ndimage import median_filter; from norm import BAND, LEVEL, FLOOR, active, pink
 FS = 16000; FADE = np.hanning(130)[1:-1]; FADE /= FADE.sum(); LOW = [firwin(801, f, fs=FS) for f in (1000, 3500)]
 VOW = set('AA AE AH AO AW AY EH EY IH IY OW OY UH UW'.split()); NAS = set('M N NG'.split()); LIQ = set('L R W Y ER'.split()); VHI = set('V Z DH ZH'.split()); HIS = set('S SH F TH HH'.split()); STO = set('P T K B D G CH JH'.split())
 GROUPS = 'strong weak nasal lrwy vhiss hiss closure release edge change loud soft'.split(); band = lambda x: fftconvolve(x, BAND, 'same')
-def ours(f, late, n): x, fs = sf.read(f); assert fs == 48000; x = -band(resample_poly(x, 1, 3)); return np.pad(x[late:], (0, n))[:n]
-def delay(f, t): x, _ = sf.read(f); x = -band(resample_poly(x, 1, 3)); t = band(t); n = min(len(x), len(t)); c = [(x[k:n] * t[:n - k]).sum() for k in range(60, 130)]; return 60 + int(np.argmax(c)), max(c) / np.sqrt((x[:n] ** 2).sum() * (t[:n] ** 2).sum()), max(c) / -min(c)
+def ours(f, late, n, sign): x, fs = sf.read(f); assert fs == 48000; x = sign * band(resample_poly(x, 1, 3)); return np.pad(x[late:], (0, n))[:n]
+def delay(sounds, teachers):
+    """how late our sounds come (samples) and with which sign, the same for all sentences of a voice: the highest mean likeness of the waves"""
+    C = []
+    for f, t in zip(sounds, teachers): x = band(resample_poly(sf.read(f)[0], 1, 3)); t = band(np.asarray(t, float)); n = min(len(x), len(t)); C.append([(x[k:n] * t[:n - k]).sum() / np.sqrt((x ** 2).sum() * (t ** 2).sum()) for k in range(40, 140)])
+    C = np.array(C); m = C.mean(0); k = int(np.argmax(np.abs(m))); s = 1 if m[k] > 0 else -1; print('delay %d samples, sign %+d, likeness %.2f, best with the other sign %.2f; best delay of each sentence %d to %d' % (40 + k, s, abs(m[k]), (-s * m).max(), *np.percentile(40 + (s * C).argmax(1), [5, 95])), flush=True); return 40 + k, s
 class Sentence:
     def __init__(s, d, teacher, phones, late, seeds):
         s.d = d; t = band(teacher.astype(np.float64)); n = len(t); a, r = active(t); i = np.flatnonzero(a); s.a, s.b = max(0, i[0] * 160 - 800), min(n, (i[-1] + 1) * 160 + 1600); s.T = t / r; s.O = {}
-        for k, f in seeds.items(): x = ours(f, late, n); s.O[k] = x / active(x)[1]
+        for k, f in seeds.items(): x = ours(f, *late[:1], n, late[1]); s.O[k] = x / active(x)[1]
         s.n = n; s.P = phones; s.g = np.asarray(d['gci']); s.v = np.asarray(d['vo']) > 0
         m = np.arange(n // 16) / 1000; z = lambda: np.zeros(len(m), bool); s.speech = (m >= phones[0]['t0']) & (m <= phones[-1]['t1']); vo = z()
         for q, w, on, on1 in zip(s.g[:-1], s.g[1:], s.v[:-1], s.v[1:]):
@@ -69,7 +73,7 @@ def conditions(S, k, k2, rng, near=False):
 if __name__ == '__main__':
     import pickle; W = sys.argv[1]
     for w, v in (('man', 'am_michael'), ('woman', 'af_heart')):
-        J, R = json.load(open(f'{W}/in-{w}/in.json')), pickle.load(open(f'{W}/say/{v}.pkl', 'rb')); L = [delay(f'{W}/s-{w}/1/{i}.wav', R[i]['x'].astype(float)) for i in J if os.path.exists(f'{W}/s-{w}/1/{i}.wav')]; L = np.array(L); print(w, 'delay', np.median(L[:, 0]), 'samples, spread', L[:, 0].std().round(1), L[:, 0].astype(int).tolist(), 'likeness', L[:, 1].mean().round(3), 'against the other sign', L[:, 2].mean().round(2)); late = int(np.median(L[:, 0])); sh = []; lost = 0
+        J, R = json.load(open(f'{W}/in-{w}/in.json')), pickle.load(open(f'{W}/say/{v}.pkl', 'rb')); late = delay([f'{W}/s-{w}/1/{i}.wav' for i in J], [R[i]['x'] for i in J]); sh = []; lost = 0
         for i in J:
             if not os.path.exists(f'{W}/s-{w}/1/{i}.wav'): continue
             S = everything(J[i], R[i]['x'], f'{W}/s-{w}', i, late, (1,)); sh.append([S.M[g].sum() for g in GROUPS] + [S.voiced.sum(), S.speech.sum()]); lost += S.lost

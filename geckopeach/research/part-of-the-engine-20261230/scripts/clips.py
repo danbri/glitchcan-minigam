@@ -1,0 +1,11 @@
+"""Clips of the exchanges: 70 Hz to 7.2 kHz, -23 LUFS, mp3 128 kbit/s, no added noise.   python3 clips.py <work folder> <out folder> <id,id,...> <man|woman> <condition,condition,...>   (conditions of exchange.py; noise as in turn 0)"""
+import json, os, pickle, re, subprocess, sys, tempfile, numpy as np, soundfile as sf; from scipy.signal import resample_poly; from exchange import everything, conditions, delay
+W, out, ids, w, names = sys.argv[1:]; os.makedirs(out, exist_ok=True); js = out + '/loudness.json'; L = json.load(open(js)) if os.path.exists(js) else {}; J, P = json.load(open(f'{W}/in-{w}/in.json')), pickle.load(open(f'{W}/say/{dict(man="am_michael", woman="af_heart")[w]}.pkl', 'rb')); late = delay([f'{W}/s-{w}/1/{i}.wav' for i in J], [P[i]['x'] for i in J])
+def lufs(f): t = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', f, '-af', 'ebur128=peak=true', '-f', 'null', '-'], capture_output=True, text=True).stderr; return float(re.findall(r'I:\s+(-?[\d.]+) LUFS', t)[-1]), float(re.findall(r'Peak:\s+(-?[\d.]+) dBFS', t)[-1])
+FILE = {'T': '0-teacher', 'O': '1-ours', 'c2-change': '8-control-other-noise', 'dose0.5': '9-half-way', 'dose0.75': '9-three-quarters', 'dose0.9': '9-nine-tenths'}
+for i in ids.split(','):
+    n = int(i[1:]) - 1; k = 1 + n % 4; S = everything(J[i], P[i]['x'], f'{W}/s-{w}', i, late); C = conditions(S, k, 1 + k % 4, np.random.default_rng([n, k, w == 'man']))
+    for c in names.split(','):
+        name = FILE.get(c) or {'A-': '2-ours-with-teacher-in-', 'B-': '3-teacher-with-ours-in-', 'A~': '7-control-by-lot-time-of-'}[c[:2]] + c[2:]; x = C[c][0][S.a:S.b]; e = np.ones(len(x)); q = np.linspace(0, 1, 160); e[:160] = q; e[-160:] = q[::-1]; y = np.r_[np.zeros(4800), resample_poly(x * e, 3, 1), np.zeros(9600)]
+        with tempfile.TemporaryDirectory() as t: y = y / np.abs(y).max() * .5; sf.write(t + '/a.wav', y, 48000, subtype='FLOAT'); g = 10 ** ((-22.55 - lufs(t + '/a.wav')[0]) / 20); sf.write(t + '/b.wav', y * g, 48000, subtype='FLOAT'); f = f'{i}-{w}-{name}.mp3'; subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', t + '/b.wav', '-ac', '1', '-b:a', '128k', f'{out}/{f}'], check=True); L[f] = lufs(f'{out}/{f}')
+json.dump(L, open(js, 'w'), indent=0, sort_keys=True); v = np.array(list(L.values())); print(len(L), 'clips; LUFS', v[:, 0].min(), 'to', v[:, 0].max(), '; highest peak', v[:, 1].max())
