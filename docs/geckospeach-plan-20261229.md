@@ -3,6 +3,8 @@
 **No person has listened to the new sounds in this plan. Only your ear decides about quality.**
 Marks: [M] measured, [R] read in the code, [I] our inference. "Checked" = read again in its source file today.
 
+The newest results are at the end: "Results of the night, 30 December 2026".
+
 ## Update, 29 December, 09:20 UTC: results of steps 1 and 2
 
 No person has listened to these sounds yet. Distances are in dB of sound colour; a lower number is nearer.
@@ -151,3 +153,39 @@ UTMOS22 is a computer score for naturalness (1 to 5). Here Kokoro's woman has 4.
 3. May Ana's voice sound similar to the Kokoro voice?
 
 **Branches of the evening:** `wip/geckospeach-woman3`, `-womanmouth`, `-womanfolds`, `-high`, `-readers`. Each has its record. `-high` contains the newest engine. Not on master: the engine files of the root folder; the snapshots have their own copies.
+
+## Results of the night, 30 December 2026 (06:30 UTC)
+
+No person has listened to these voices yet. All repairs were made without a large training.
+
+**Newest pages:** all persons live, https://danbri.github.io/glitchcan-minigam/geckopeach/snapshots/people-live-8/ · two questions about speed and beat, https://danbri.github.io/glitchcan-minigam/geckopeach/snapshots/rhythm-3/ · the clearer men as clips, https://danbri.github.io/glitchcan-minigam/geckopeach/snapshots/men-2/
+
+| step | result | record |
+|---|---|---|
+| Levels of the sounds with real readers as the goal | less hiss, also against 103 other readers (M, checked). The likeness of both voices to the nearest of 103 readers is 0.45. Our limit is 0.35, so the limit is missed. Real readers have 0.40 to 0.56 to each other | [record](https://github.com/danbri/glitchcan-minigam/blob/wip/geckospeach-readers/geckopeach/research/real-readers-20261229/README.md) |
+| Clearer men: a pocket beside the larynx that was too deep, a wrong filter learned from the teacher, and more sound at 1.5 kHz | wrong words in noise, new texts: man 702 to 578, less regular folds 701 to 585, higher man 559 to 547, lower man 673 to 613 after a second repair (not sure). M, **not checked yet** | [record](https://github.com/danbri/glitchcan-minigam/blob/wip/geckospeach-men2/geckopeach/research/men-clear-20261230/README.md) |
+| Pauses and melody learned from 245 real readers (LibriTTS) | wrong pauses for 10 sentences: woman 0.66 to 0.03, man 0.99 to 0.03. Melody against nine new readers: woman 0.69 to 0.79, man 0.77 to 0.79 (readers 0.75 to 0.80). UTMOS22 is 0.08 to 0.09 lower. M, checked | [record](https://github.com/danbri/glitchcan-minigam/blob/wip/geckospeach-rhythm2/geckopeach/research/real-rhythm-20261230/README.md) |
+| Repairs of the independent check of the melody | short lists have pauses again; yes-or-no questions go up at the end in 52 % (woman) and 56 % (man), before 24 and 32 %, readers 64 % (M) | the same record, sections 18 to 21 |
+| Joined page, high vowels less loud | the loudest vowel of the man is 7.9 dB over the loud sounds of the sentence, 9.3 dB without the repair, 6.3 dB with the old melody (M, not checked) | [record](https://github.com/danbri/glitchcan-minigam/blob/wip/geckospeach-join/geckopeach/research/join-20261230/README.md) |
+
+**Lessons**
+- **Test your tool with a known fault first.** We thought that the lengths of our sounds were wrong. The borders came from our own voice, so the test was not fair. Then a second tool said "no fault", but it cannot see errors under about 30 %. The question is open.
+- The hole at 4 to 5.5 kHz was a real fault, but its repair did not make the words clearer in noise. More sound at 1.5 kHz did.
+- After each change of the melody, measure how loud each vowel is.
+- After each change of the throat, do the word test again. The lower man became worse because this step was missing.
+
+**Known faults now**
+- The woman speaks about 13 % quicker than the middle of 12 real readers (M).
+- The strong vowels of the man are too long and his weak vowels too short (M, but the tool is not precise).
+- The man has nearly the same tune in each sentence: 0.40, readers up to 0.36 (M).
+- Some short lists still have no pause (M).
+- Words in noise are not tested for the men with the new melody.
+
+**Runs now:** the independent check of the clearer men comes next. Two new jobs: `wip/geckospeach-lost` measures in which part of the chain the naturalness gets lost; `wip/geckospeach-beat` measures the lengths of the sounds with a more precise tool.
+
+**Waits for the owner**
+1. On people-live-8: does "Woman" sound more like a person than "Woman, melody before"?
+2. On rhythm-3: is the slower woman better, and is the more even man better?
+3. The questions of 29 December, above. The training of the woman's picture network is still not started.
+
+**Branches of the night:** `wip/geckospeach-join` contains `-rhythm2`, `-men2` (up to 05:18 UTC) and `-readers`. Not on master: the engine files of the root folder; the snapshots have their own copies.
