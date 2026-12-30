@@ -81,3 +81,14 @@ I expect the engine with its mouth network to be the largest loss, and inside it
 `scripts/swap.py` exchanges parts of the teacher's sound and our sound with the same times (48 test sentences):
 `sizes` = our sound with the teacher's loudness in each of 40 bands each 5 ms (what stays is the fine form: pulses, noise, phases); `ours_sizes` = the teacher's sound with our loudness; `low`, `mid`, `high` = only the bands to 1 kHz, 1 to 3.5 kHz, over 3.5 kHz are ours; `voiced`, `noise` = only our vowels, nasals and L R W Y, or only our P T K B D G, hisses and H.
 Forecast (I): `sizes` gets back 40 % of the loss of UTMOS22 and `ours_sizes` keeps 50 %; `voiced` loses more than `noise`; `mid` is the worst band. A joint between two sounds makes faults of its own, so a part under 2 standard errors counts as nothing.
+
+## 9. The old number of `hear2`, 1.0 dB (measured)
+The old distance (`Judge` of `text-20261229/scripts/drive.py`, dB over its floor) for the present page engine, 48 test sentences, error in brackets. Program `scripts/olddist.py`.
+
+| sound | man | woman |
+|---|---|---|
+| `heard`: true picture, closings from the teacher | **1.21** (0.05) | 1.80 (0.03) |
+| `even`: the same, folds by rule | 1.75 (0.08) | 2.35 (0.07) |
+| `picture`: picture of T | 2.30 (0.09) | 3.26 (0.07) |
+
+The old value was 0.94 to 1.00 (0.06 to 0.08) on 20 and on the listening texts. With 48 other sentences and the page engine it is 1.2: about confirmed, 0.2 to 0.3 larger. The woman's mouth (`hear-heart`) is 0.6 dB worse than the man's.
