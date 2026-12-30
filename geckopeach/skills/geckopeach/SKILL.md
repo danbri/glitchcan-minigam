@@ -2625,5 +2625,20 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - **Test short lists and short questions apart from book sentences.** The limit for pauses at commas was right in long sentences and took nearly all pauses out of "Monday, Wednesday, and Friday". `limitInList` repairs it.
 - **High is not the same as rising.** The last syllable of a yes-or-no question was as high as that of readers, but fell inside (15 to 25 % went up; readers 62 %). A network that learns the mean flattens a movement. `rise` (4 semitones) repairs it. Measure the movement inside the last vowel, not only its height.
 - **Read all rows of your own table.** Speed of the woman (13 % over the middle reader) and long strong vowels of the man were in the tables, but not in the text of the record.
-- **The man's strong vowels are too long and his weak vowels too short** (0.75 ln; readers' middle 0.47 to 0.55). Factors 0.9 and 1.18 bring him to 0.63. Not in the engine: the owner must hear it first.
+- **Later corrected (see the next section):** "the man's strong vowels are too long and his weak vowels too short" (0.75 ln; readers' middle 0.47 to 0.55) was mostly an error of PocketSphinx. Do not use the factors 0.9 and 1.18.
 - **A suspicion needs a number too.** "Short statements end too high" was wrong: readers do it as often.
+
+### Lengths of the sounds learned from real readers (2026-12-30; record: `research/lengths-20261230/README.md`)
+- **`lengths: 'woman'` or `'man'` in the data of a person** takes the lengths from a network of 245 LibriTTS readers (`new-voice-lengths.json`, `.bin`; `speaker.addLengths`). **`chance: '<name>'`** gives this person other chances for the same text. Both are off by default. Without `chance`, two persons with `reading` make the same choices for the same text (r 1.00).
+- **The Montreal Forced Aligner runs without its database part:** conda-forge `kaldi` (cpu build) and the model `english_us_arpa` 3.0.0 from GitHub; `scripts/align.py` calls the Kaldi programs directly, 0.1 s for a sentence. Average several starts of the 10 ms grid.
+- **Montreal alone shows only a part of a true change** (strong vowels 0.8, weak vowels 0.5) and makes weak vowels 27 % too long. The mean with a small network that says the sound for each 5 ms (`scripts/frames.py`) is much better: one length SD 0.25 ln (0.37 before), border 6 ms. Teach such a network with own voices whose lengths are **wrong by chance**, or it learns a usual length.
+- **Judge an aligner with a voice it never heard and whose times you know:** Kokoro.
+- **Groups of sounds: differences from 4 to 10 % can be seen. Single sounds: only 65 % and more.** Never make a table of single sounds into a repair.
+- **Take the constant error of the tool away before you learn from it** (`scripts/bias.py`: a ridge from the inputs of the length network to the error on our own voices).
+- **What was wrong in our lengths, and in Kokoro too, their teacher:** vowels of small words 15 to 17 % too short, vowels with second stress 27 % too long (man), each word in its usual time in each sentence (SD of content words 0.07 to 0.11, readers 0.15 to 0.25). "The man's strong vowels are too long" and "the woman is 13 % quick" were mostly errors of PocketSphinx.
+- **An improvement in the plan is not the improvement in the sound:** r with the reader +0.07 to +0.08 in the plan, +0.02 in the sound. The tool pulls all voices to the same lengths. Say both numbers.
+- **One name for the chance moves the likeness of the melody by +-0.015** (`scripts/tune.py`, four names). A smaller change of a repair is not proved with one name.
+- **The melody of the man repeats from sentence to sentence** (r 0.38 to 0.43 for each chance; readers up to 0.37). No single number repairs it: more chance costs likeness, more pitch on strong syllables goes outside the readers. It needs a new melody network.
+- **In write.py, a larger `speed` is slower** (ln of the length). A wrong sign made the man too quick in the first clips.
+- `git add` leaves out files that a sparse checkout rule hides, and `git commit` then says nothing. After a commit with clips: `git ls-tree -r HEAD --name-only <folder> | wc -l`.
+- JAX and `multiprocessing`: use `get_context('spawn')`, or the program can stop for ever. Fill inputs to a few fixed sizes, or each sentence is compiled again.
