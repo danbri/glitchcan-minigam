@@ -2608,4 +2608,4 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - The most probable choice at each border gives too many pauses at commas and too few at other borders: use two limits.
 - Hugging Face limits the list calls for each hour. Write the file names into the program.
 - PocketSphinx puts a quiet part into the next B, D, DH, L or N: "longest sound" 0.5 s is then a border fault. Look at our own score.
-
+- **After a new melody, measure the loudness of each vowel** (`repair/levels.py`). The learned pulses get about 0.8 dB louder for each semitone, also over the pitch that the networks heard: one "water" of the man was 10 dB too loud. `softer: [7, 0.9]` in the data of a person repairs it. To change the size of a pulse, change `level` and its five `weights`.

@@ -266,3 +266,24 @@ LibriTTS test.clean: 12 women with 103 sentences, 16 men with 135 (readers with 
 - The first try changed the input of the network for the loudness, and nothing happened: the size of a pulse is also in its five `weights`.
 - Persons without `softer` and `reading` are the same, sample for sample (216 sounds, run again after the last edit of class Style).
 - `clips/` was made again with this form at 04:40 UTC. In the first and second set the man can have a first strong word that is too loud.
+
+## 17. Words, UTMOS22, and what is not decided
+The 231 test sentences (3,769 words), clear, the same sentences for now and new. The last column is the form after the repair of section 16.
+
+| measure | woman: now, new | man: now, new (frozen), new (last form) | limit kept? |
+|---|---|---|---|
+| 11: wrong words, small.en | 248, **258** (+10, standard error 20) | 278, 283, **292** (+14, standard error 16) | yes: +0.3 % and +0.4 % of the words; limit 1 % |
+| 11: wrong words, Parakeet | 90, **85** (-5, 7) | 96, 92, **93** (-3, 7) | yes |
+| 12: UTMOS22 (40 clips) | 4.11, **4.03** | 3.98, 3.90, **3.89** (standard error 0.03) | yes, just: 0.08 and 0.09 lower; limit 0.1 |
+
+Forecasts: right for 1, 2, 3, 4, 6, 11 and 12. Wrong: 7, 8 and 5 (man) missed just; 9 was better for the woman (+0.10), not for the man (+0.02); 13 was right as the most probable fault, but the real fault was the loudness of high vowels of the man, which section 9 did not measure.
+
+**What is not good or not known**
+- Nobody has listened. UTMOS22 is a little lower for both. It can mean "less smooth" or "more alive": only the owner's ear can say.
+- The man still has nearly the same tune in each sentence (0.40; readers up to 0.36).
+- Both still fall a little deeper at the end than the middle half of the readers, much less than before (6.5 and 5.3 semitones before, 3.5 and 3.6 now).
+- The chance puts weight on words without knowledge of the meaning. This is the first thing to listen for.
+- Between short items ("eggs, milk, bread, and butter", "one, two, three") there is no pause, now and before. Readers were not measured on such lists.
+- The new pauses at commas are about 0.07 s longer than those of the middle reader.
+- No creaky end for the man, and his vowels are still too far apart (task 1, faults 4 and 5): not part of this repair.
+- 12 women and 16 men with 5 or more sentences each: values near a limit are not safe.
