@@ -1,4 +1,6 @@
 import './suite.css'
+import { features, cells, senses } from '../engine/ana/ctrnn-gpu.js'
+import { corePaths, standingDefaults } from '../engine/ana/motor-gpu.js'
 import { cameraView, initialLayer, gestures, initialGesture, presetLevels, assemblies } from './view.js'
 import { openStudio } from './engine.js'
 import { roomState, spawn, clearRoom, capacity } from './room.js'
@@ -13,10 +15,11 @@ const preview=query.get('explode')
 const motion=query.get('move')
 const inertia=query.get('inertia')==='1'
 room.support=query.get('support')==='1'
-const study=inertia && !preview && layer==='Dressed'
+const study=(inertia || query.get('stance')==='1') && !preview && layer==='Dressed'
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let travel=0, prior=null
 const state={
+  brain:query.get('brain')==='1',tuning:'kneeBend', standing:{...standingDefaults},
   activation:query.get('activation')==='1', room, support:room.support, elastic:inertia, tab:study?'Body':!preview && layer==='Dressed'?'Motion':'Anatomy', group:'Study', move:'balance', impulse:18, direction:'front', hand:initialGesture(location.search),
   tighten:Math.min(5,Math.max(0,Math.round(Number(query.get('tighten'))||0))),
   recovery:true, strength:100, boot:'0', limp:false, wear:'studio',
@@ -118,6 +121,8 @@ function updateURL() {
   else url.searchParams.delete('activation')
   if(state.support)url.searchParams.set('support','1')
   else url.searchParams.delete('support')
+  if(state.brain)url.searchParams.set('brain','1')
+  else url.searchParams.delete('brain')
   if(state.elastic)url.searchParams.set('inertia','1')
   else url.searchParams.delete('inertia')
   if(!state.explode){
@@ -224,7 +229,19 @@ async function click(action,v) {
       state.wear=v
       await studio.ana.dress(v==='linen'?{shirt:'linen',trousers:'jeans',shoes:'boots'}:{shirt:'navy',trousers:'brown',shoes:'black'})
       break
+    case 'apply-standing':case 'reset-standing':
+      await layersOff()
+      if(action==='reset-standing')state.standing={...standingDefaults}
+      await studio.motion('balance')
+      state.move='balance';state.group=groupOf('balance');state.hilly=false
+      studio.state.setStanding(state.standing)
+      resetData();updateURL();playback(true)
+      notify(state.limp?'Muscles are switched off':'Balance restarted')
+      break
     case 'defaults':
+      state.brain=false;studio.state.setBrain(false)
+      state.standing={...standingDefaults}
+      studio.state.setStanding(state.standing)
       Object.assign(state,{tighten:0,elastic:false,boot:'0',strength:100,recovery:true,limp:false,wear:'studio'})
       studio.ana.layers.soft.gpu.setSurfaceScale(1)
       studio.setting('elastic',false);updateURL()
@@ -287,6 +304,8 @@ function update(el) {
     el.style.setProperty('--fill',100*(v-el.min)/(el.max-el.min)+'%')
     el.parentElement.querySelector('output').textContent=v+el.dataset.unit
   }
+  if(k==='tuning'){state.tuning=v;refresh();return}
+  if(k==='gain'){state.standing[state.tuning]=v;return}
   if(k==='view'){home(v);updateURL();return}
   if(k==='spread'){travel=0;showSpread(v);dirty=true;return}
   if(k==='assembly'){
@@ -306,6 +325,12 @@ function update(el) {
     state.custom=true;changed=true
   } else {
     state[k]=v
+    if(k==='brain')queue(()=>{
+      studio.state.setBrain(v)
+      resetData()
+      updateURL()
+      refresh()
+    })
     if(k==='elastic')queue(()=>{
       studio.setting('elastic',v)
       resetData()
@@ -399,6 +424,24 @@ function metrics() {
     }
   }
   if(state.tab==='Body'){
+    const peak=$('#neural-peak')
+    if(peak){
+      peak.textContent=actor.neuralPeak.toFixed(3)+' Nm'
+      const data=actor.neuralState
+      if(data){
+        const read=k=>data[senses.indexOf(k)].toFixed(2)
+        $('#retina').textContent=read('leftPop')+' / '+read('rightPop')
+        $('#sound').textContent=read('sound')
+        for(let i=0;i<cells;i++){
+          const v=data[features+i],bar=$('#cell-'+i)
+          bar.style.setProperty('--v',50*v+'%')
+          bar.textContent=v.toFixed(2)
+        }
+      }
+    }
+    const activation=actor.network.activation
+    const mean=corePaths.reduce((s,i)=>s+activation[i]**2,0)/corePaths.length
+    $('#core-rms').textContent=(100*Math.sqrt(mean)).toFixed(1)+'%'
     for(const i of [0,1]){
       const row=actor.palmMotion?.[i], cell=$('#palm-'+i)
       if(cell)cell.textContent=row ? (row.offset*(i?-1000:1000)).toFixed(2)+' mm' : '—'
@@ -466,6 +509,7 @@ async function frame(now) {
       studio.ana.push(.1*force,[Math.cos(room.bearing),Math.sin(room.bearing)])
       windTick=t+24
     }
+    studio.state.monitorBrain=state.brain && state.tab==='Body' && !suite.classList.contains('closed')
     const step=single?1/60:running?dt*rate:0
     if(single)single--
     if(step>0) {
@@ -498,6 +542,7 @@ async function frame(now) {
 preset();refresh();playback(false)
 openStudio(canvas,room,title,fail).then(async result=>{
   studio=result
+  studio.state.setBrain(state.brain)
   studio.ana.layers.soft.gpu.setSurfaceScale(1-state.tighten/100)
   if(state.elastic)studio.setting('elastic',true)
   if(Object.hasOwn(allMoves,motion)){await move(motion);playback(false)}

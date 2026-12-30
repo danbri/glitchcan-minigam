@@ -1,3 +1,4 @@
+import { ctrnnWGSL, reflexWeights, checkedWeights, sceneWords, brainWords } from './ctrnn-gpu.js'
 import { reliefBase, reliefCount, digitBase } from './hand-gpu.js'
 // WebGPU reconstructs the articulated anatomy, then runs feedback and
 // recruitment. Muscle forces, contacts and all integration run in WGSL.
@@ -12,8 +13,8 @@ import hands from './hand-table.json' with { type: 'json' }
 export const motions = ['balance','walk','trail','sprint','rise','dance','box','hands','star','reach','chair','circuit','run','fall','flow']
 // Use one body configuration for the studio, live trials and practice.
 // The low-level batch also supports fixed masses for reference comparisons.
-export function studioActor(runtime, mode, {hand=0, recover=true, elastic=false}={}) {
-  return {runtime,mode,hand,recover,elastic,palmInertia:true}
+export function studioActor(runtime, mode, {hand=0, recover=true, elastic=false, standing, brain, scene}={}) {
+  return {runtime,mode,hand,recover,elastic,palmInertia:true,...(brain?{brain,scene}:{}),...(standing===undefined?{}:{standing})}
 }
 
 // Frame header and geometry offsets are shared with d3/motor_frame.rs.
@@ -21,7 +22,29 @@ const count = muscleCount
 // Slot 36 starts the per-axis request filters. The intent ID and
 // start tick follow the entire array, including both distal joints.
 const intentSlot = 36 + jointCount
-const words = frameWords, stride = count + 4, memory = intentSlot + 2
+// Persistent per-body controls. Defaults reproduce the standing reflex in
+// reference-body units. No gain changes the muscle capacities or the joints.
+const tuning = {
+  kneeBend:[0,0,.24], pressureGain:[1.3,.5,3], pressureFeedback:[.75,0,1.5],
+  liftK:[7000,3000,12000], liftD:[900,300,1600],
+  pelvisK:[82.71,20,180], pelvisD:[35.13,10,75],
+  pitchK:[45,10,120], pitchD:[21,4,48], rollK:[76,10,180], rollD:[19,4,48],
+  ankleK:[15,0,45], ankleD:[3,0,10], kneeK:[92,20,180], kneeD:[8,1,20],
+}
+export const corePaths=Object.freeze([30,31,32,33,66,67,68,69])
+export const standingLimits=Object.freeze(Object.fromEntries(Object.entries(tuning).map(([k,[,lo,hi]])=>[k,Object.freeze([lo,hi])])))
+export const standingDefaults=Object.freeze(Object.fromEntries(Object.entries(tuning).map(([k,[v]])=>[k,v])))
+export function standingProfile(options={}){
+  for(const k of Object.keys(options))if(!Object.hasOwn(tuning,k))throw RangeError('Unknown standing parameter '+k)
+  return Float32Array.from(Object.entries(tuning),([k,[value,min,max]])=>{
+    const v=Object.hasOwn(options,k)?options[k]:value
+    if(!Number.isFinite(v)||v<min||v>max)throw RangeError('Invalid standing parameter '+k)
+    return v
+  })
+}
+const profileStart=intentSlot+2
+const words = frameWords, stride = count + 4, brainStart = profileStart+Object.keys(tuning).length, memory=brainStart+brainWords
+const gain=Object.fromEntries(Object.keys(tuning).map((k,i)=>[k,'state['+(profileStart+i)+']']))
 const policy = a => 'array<f32,' + a.length + '>(' + a.map(n => n.toExponential(8)).join(',') + ')'
 // Each hand lists turn, wrist flexion and deviation before its digits.
 // Joint IDs themselves need not be contiguous across actors or fingers.
@@ -209,7 +232,9 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32,pace:f32){
  if(pace>0.){
    aim.x+=pace*clamp(.09-.11*v.x,-.04,.09);
  }
- var cop=pressure(xi+select(1.3,mix(walk[4],trail[5],u),go)*(xi-aim),swing,n);
+ let standing=mode==0;
+ let feedback=select(1.3,${gain.pressureGain},standing);
+ var cop=pressure(xi+select(feedback,mix(walk[4],trail[5],u),go)*(xi-aim),swing,n);
  // In quiet stance, recruit the ankles against an actual pressure
  // shortfall. Gate on motion and measured double support. The physical
  // centre of pressure still comes entirely from the contact solver.
@@ -218,7 +243,7 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32,pace:f32){
    let measured=(load(0)*vec(92).xz+load(1)*vec(98).xz)/total;
    let speed=smoothstep(.035,.16,abs(v.x));
    let error=clamp(cop.x-measured.x,-.055,.055);
-   cop.x+=speed*.75*error;
+   cop.x+=speed*${gain.pressureFeedback}*error;
    // A trailing heel can be almost unloaded despite having landed.
    // During the transfer, recruit against lateral pressure error too.
    let drift=clamp(cop.y-measured.y,-.06,.06);
@@ -232,9 +257,13 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32,pace:f32){
  }
  tall-=.79*(cos(.1)-cos(.1+.5*flex));
  let weight=mass*9.81;
- let fy=clamp(weight+7000.*(tall-hip.y)-900.*x(29),.3*weight,1.8*weight);
+ let liftK=select(7000.,${gain.liftK},standing);
+ let liftD=select(900.,${gain.liftD},standing);
+ let fy=clamp(weight+liftK*(tall-hip.y)-liftD*x(29),.3*weight,1.8*weight);
  let force=fy*vec3f((com.x-cop.x)/h,1.,(com.z-cop.y)/h);
- var mw=82.71*vec3f(-up.z,-x(15),up.x)-35.13*om;
+ let pelvisK=select(82.71,${gain.pelvisK},standing);
+ let pelvisD=select(35.13,${gain.pelvisD},standing);
+ var mw=pelvisK*vec3f(-up.z,-x(15),up.x)-pelvisD*om;
  if(swing){
    let a=min(1.,clock/duration);
    // Keep normal walking on its original time base. Only shorten
@@ -292,8 +321,8 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32,pace:f32){
    if(!swing && (!go || phase==0 || phase==3)){
      ask[l]+=servo(l,.1+.5*flex,14.,5.);
      ask[l+1]+=servo(l+1,0.,100.,9.);
-     ask[l+3]+=servo(l+3,.2+flex,92.,8.);
-     ask[l+4]+=servo(l+4,.1+.5*flex,15.,3.);
+     ask[l+3]+=servo(l+3,.2+flex,select(92.,${gain.kneeK},standing),select(8.,${gain.kneeD},standing));
+     ask[l+4]+=servo(l+4,.1+.5*flex,select(15.,${gain.ankleK},standing),select(3.,${gain.ankleD},standing));
    }
  }
 }
@@ -479,7 +508,8 @@ fn movement(mode:u32,t:f32){
  let cycle=fract(t/3.);
  let lift=smoothstep(.02,.32,cycle)*(1.-smoothstep(.62,.97,cycle));
  let beat=sin(2.*pi*t*.85);
- let bend=select(select(0.,.15+.12*beat,task==5),.55*lift,task==10);
+ let neutral=select(0.,${gain.kneeBend},task==0);
+ let bend=select(select(neutral,.15+.12*beat,task==5),.55*lift,task==10);
  let shift=select(0.,.04*beat,task==5);
  for(var j=0u;j<32;j++){ask[j]=-x(joint(j)+4);}
  // Both starts use the same walking lead-in. Accept acceleration
@@ -510,9 +540,9 @@ fn movement(mode:u32,t:f32){
  // the measured shoulder angles, including on release or a blocked raise.
  let bilateral=smoothstep(.35,1.25,min(q(4),q(14)));
  let extend=select(0.,.10*bilateral,task==8);
- ask[0]+=servo(0,.32*bend-extend,45.,21.);
+ ask[0]+=servo(0,.32*bend-extend,select(45.,${gain.pitchK},task==0),select(21.,${gain.pitchD},task==0));
  if(accelerating){ask[0]+=pace*servo(0,.12,45.,5.);}
- ask[1]+=servo(1,shift,76.,19.);
+ ask[1]+=servo(1,shift,select(76.,${gain.rollK},task==0),select(19.,${gain.rollD},task==0));
  ask[2]+=servo(2,select(0.,.14*beat,task==5),76.,16.);
  ask[29]+=servo(29,clamp(.06-atan2(x(20),x(21)),-.7,.9),15.,1.5);
  ask[30]+=servo(30,-x(19),15.,1.5);
@@ -591,14 +621,21 @@ fn recruit(lane:u32){
    out[i]=clamp(old+(act[i]-old)/select(fallRate,riseRate,act[i]>old),0.,1.);
  }
 }
+${ctrnnWGSL(brainStart,terrain+64,count,fibres)}
 @compute @workgroup_size(8)
 fn control(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) lane:u32){
+ row=group.x;
  b=group.x*${words}u;
  let dst=group.x*${stride}u;
  let live=x(7)>0.;
- if(x(3)>0.){
-   for(var i=lane;i<${memory}u;i+=8){state[i]=history[u32(x(75))+i];}
- }
+ // At tick zero the dynamic state is zero-initialised. Only load this
+ // actor's profile. All subsequent ticks inherit the committed history.
+ let begin=select(${profileStart}u,0u,x(3)>0.);
+ let stop=select(${brainStart}u,${memory}u,x(3)>0.);
+ for(var i=lane+begin;i<stop;i+=8){state[i]=history[u32(x(75))+i];}
+ let thinking=roomSense(0)>0. && live;
+ see(lane);
+ if(lane==0){previous[row*4096+4094]=0.;}
  workgroupBarrier();
  // Do not retain an old pressure map during a passive fall.
  if(lane==0){for(var j=24u;j<36u;j++){state[j]=0.;}}
@@ -614,6 +651,7 @@ fn control(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) l
      shoulderSupport(0);shoulderSupport(1);
    }
    digits(mode,t,down);
+   if(thinking && x(3)>0.){recurrentControl(down);}
    for(var j=0u;j<${jointCount};j++){
      let m=36+j;
      // The digits have low inertia. A second long delay between tendon
@@ -628,6 +666,8 @@ fn control(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) l
  workgroupBarrier();
  if(live){recruit(lane);}
  workgroupBarrier();
+ if(thinking && lane==0){rememberCommands();}
+ workgroupBarrier();
  for(var i=lane;i<${count}u;i+=8){result[dst+i]=out[i];}
  for(var i=lane;i<${memory}u;i+=8){history[u32(x(76))+i]=state[i];}
  if(lane==0){
@@ -641,7 +681,7 @@ fn control(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) l
 // A tick never depends on a CPU physics result. The working copy is
 // committed on-device only after validating the complete cohort. An
 // interrupted submission leaves the previous pose and memory intact.
-export async function motorBatch(device, capacity = 16, { audit = false, contactRows = 32 } = {}) {
+export async function motorBatch(device, capacity = 16, { audit = false, contactRows = 32, weights=reflexWeights() } = {}) {
   const U = GPUBufferUsage
   const limit = Math.min(device.limits.maxBufferSize, device.limits.maxStorageBufferBindingSize)
   const scratchWords = 81920, reportWords = 4096
@@ -688,17 +728,22 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
   // The muscle report is adjacent to the links. Keep force, normalized
   // length and rate in the same atomic publication, in actor slot order.
   const reportStart = terrain+64, muscleOffset = muscleReport-reportStart
-  const committedWords = muscleOffset+3*muscleCount
+  const committedWords = reportWords-reportStart
   const committedLinks = buffer('Ana · committed links', committedWords, copy)
-  const display = buffer('Ana · render state', reportWords, U.STORAGE | U.COPY_SRC)
+  const display = buffer('Ana · render state', reportWords, U.STORAGE | copy)
+  const scene=buffer('Ana · head sensors',sceneWords,U.STORAGE|U.COPY_DST)
+  const parameters=checkedWeights(weights)
+  const neural=device.createBuffer({label:'Ana · continuous feedback',size:parameters.byteLength,usage:U.STORAGE|U.COPY_DST})
+  buffers.push(neural)
+  device.queue.writeBuffer(neural,0,parameters)
   // Reserve capacity once. Only map and transfer the used prefix.
-  const read = buffer('Ana · display download', reportWords+stride+ledgerWords, U.MAP_READ | U.COPY_DST)
+  const read = buffer('Ana · display download', reportWords+stride+ledgerWords+brainWords, U.MAP_READ | U.COPY_DST)
   let spill
   const transfers = {batches:0, bytes:0, spills:0, peakContacts:0, rows:contactRows}
   const bind=(layout,resources)=>device.createBindGroup({layout,
     entries:resources.map((buffer,binding)=>({binding,resource:{buffer}}))})
   const dynamics=bind(layout,[models,poses,input,ledger,scratch,output,display])
-  const motor=bind(pipelines[1].getBindGroupLayout(0),[input,history,output])
+  const motor=bind(pipelines[1].getBindGroupLayout(0),[input,history,output,display,scene,neural])
   const states = new Map()
   const free = Array.from({ length:capacity }, (_,i) => capacity-1-i)
   let busy = false, closed = false, serial = 0
@@ -724,6 +769,12 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
     },
     // The floor reads the same capture point and plantar observations
     // as the controller. No CPU download or second balance model.
+    copyBrain(w,cmd,buffer,offset=0) {
+      const s=states.get(w)
+      if(!s || s.fresh || !w.motor_read(0,0))throw Error('No committed brain')
+      const from=s.slot*(poseWords+memory)+poseWords+brainStart
+      cmd.copyBufferToBuffer(snapshot,4*from,buffer,offset,4*brainWords)
+    },
     copySupport(w,cmd,buffer,offset=0) {
       const state=states.get(w)
       if(!state || state.fresh || !w.motor_read(0,0)){
@@ -813,6 +864,7 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
           begun.push({w,mailbox,start,event})
           if(first){
             const model=w.gpu_model()
+            state.length=new Float32Array(w.memory.buffer,model,1)[0]
             const material=new Float32Array(w.memory.buffer,model+4*digitBase,3)
             if(!material.every(x=>x>0))throw Error('Reload the controller for digit contact')
             const shoulder=new Float32Array(w.memory.buffer,model+4*7912,8)
@@ -824,6 +876,7 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
               if(new Float32Array(w.memory.buffer,model+4*(row+7),1)[0]!==-3)
                 throw Error('Reload the controller for thumb opposition')
             }
+            device.queue.writeBuffer(history,4*(2*memory*i+profileStart),standingProfile(a.standing))
             device.queue.writeBuffer(models, slot*modelWords*4, w.memory.buffer, model, modelWords*4)
             device.queue.writeBuffer(poses,at,w.memory.buffer,ptr,seedWords*4)
             // A new body can reuse any dispatch row. No warm-start impulse,
@@ -837,6 +890,21 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
             for(const [lo,hi] of [[0,11],[12,16],[23,26],[30,terrain],[seedWords,splitBase]])
               cmd.copyBufferToBuffer(snapshot,from+4*lo,poses,at+4*lo,4*(hi-lo))
             cmd.copyBufferToBuffer(snapshot,from+4*poseWords,history,8*memory*i,4*memory)
+          }
+          const environment=a.scene
+          const nProps=environment?.count??0
+          if(!Number.isInteger(nProps)||nProps<0||nProps>8)throw RangeError('Invalid object count')
+          const wind=environment?.air??[0,0]
+          if(wind.length!==2||!wind.every(Number.isFinite))throw RangeError('Invalid wind')
+          const sceneAt=4*sceneWords*i
+          device.queue.writeBuffer(scene,sceneAt,new Float32Array([+!!a.brain,nProps,state.length,...wind]))
+          if(a.brain){
+            // Read last tick's tension, contact and head rows, in actor
+            // order even after a change of cohort. Later substeps already
+            // have the preceding integration in this dispatch row.
+            if(!first)cmd.copyBufferToBuffer(committedLinks,4*committedWords*slot,display,4*(i*reportWords+reportStart),4*committedWords)
+            if(nProps)cmd.copyBufferToBuffer(environment.buffer,0,scene,sceneAt+32,9*32)
+            else cmd.clearBuffer(scene,sceneAt+32,9*32)
           }
           device.queue.writeBuffer(poses,at+44,event,0,1)
           device.queue.writeBuffer(poses,at+16*4,new Float32Array([slot,motions.indexOf(a.mode),a.hand??0,
@@ -860,7 +928,15 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
         const budget=transfers.rows
         const prefix=contactBase+budget*rowWords
         const packed=prefix+reportWords-tail
-        const bytes=4*n*(packed+stride+ledgerWords)
+        // Optional observer, one extra slice of the existing display map.
+        // Never feed the decoded values back into the controller.
+        const brainRow=n*(packed+stride+ledgerWords)
+        const monitor=actors.some(a=>a.brain && a.monitor)
+        const bytes=4*(brainRow+(monitor?n*brainWords:0))
+        if(monitor)for(let i=0;i<n;i++){
+          const pos=(2*i+ticks%2)*memory+brainStart
+          cmd.copyBufferToBuffer(history,4*pos,read,4*(brainRow+i*brainWords),4*brainWords)
+        }
         cmd.copyBufferToBuffer(output,0,read,0,n*stride*4)
         if(packed===reportWords) cmd.copyBufferToBuffer(display,0,read,n*stride*4,n*reportWords*4)
         else for(let i=0;i<n;i++){
@@ -952,6 +1028,9 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
           }
           const slip=n*stride+i*packed+prefix+4090-tail
           return {
+            neuralPeak:result[slip+4],
+            monitor:monitor && actors[i].brain && actors[i].monitor
+              ? result.slice(brainRow+i*brainWords,brainRow+(i+1)*brainWords) : null,
             // Right then left, metres since entry into this motion.
             soleSlip:[0,2].map(k=>({path:result[slip+k],forward:result[slip+k+1]})),
             thighs:[massMode(1954,0),massMode(1954,1)],palms:[massMode(4078,0),massMode(4078,1)],

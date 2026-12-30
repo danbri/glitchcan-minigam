@@ -60,6 +60,10 @@ fn surface(x:f32)->vec2f {
 // sides receive the same impulse without atomics or cross-group races.
 @compute @workgroup_size(1) fn integrate() {
  let n=room.counts.x;
+ // Extra slot carries the loudest recent collision. The network
+ // hears a directional impulse cue, independent of speaker volume.
+ var hit=balls[8].p;
+ hit.w*=exp(-room.air.w/.1);
  let h=room.air.w/8.;
  for(var step=0; step<8; step++) {
   for(var i=0u; i<n; i++) {
@@ -80,6 +84,8 @@ fn surface(x:f32)->vec2f {
     if(gap<0.) {
       p-=gap*normal;
       let speed=min(0.,dot(normal,v));
+      let loudness=max(0.,-speed-.3)*.3;
+      if(loudness>hit.w){hit=vec4f(p,loudness);}
       v-=normal*speed*select(1.,1.54,speed<-.3);
       v-=min(1.,2.1*h)*(v-normal*dot(normal,v));
     }
@@ -94,6 +100,8 @@ fn surface(x:f32)->vec2f {
     if (inv>0. && depth>0.) {
       let dir=select(vec3f(0.,1.,0.),delta/max(d,1e-6),d>1e-6);
       let impulse=-1.55*min(0.,dot(b.v.xyz-a.v.xyz,dir))/inv;
+      let loudness=max(0.,impulse*inv-.3)*.2;
+      if(loudness>hit.w){hit=vec4f((a.p.xyz+b.p.xyz)*.5,loudness);}
       balls[i].p-=vec4f(dir*depth*(a.v.w/inv),0.);
       balls[j].p+=vec4f(dir*depth*(b.v.w/inv),0.);
       balls[i].v-=vec4f(dir*impulse*a.v.w,0.);
@@ -101,6 +109,7 @@ fn surface(x:f32)->vec2f {
     }
   }}
  }
+ balls[8].p=hit;
 }`
 const graphics = common + `
 @group(1) @binding(0) var<uniform> room:Chamber;
@@ -248,7 +257,7 @@ export async function build({ device, asset }, ana, room) {
   const map=16+128*4
   const data=new Float32Array(map+16), ints=new Uint32Array(data.buffer)
   const params=asset('Chamber',data,U.UNIFORM)
-  const sphere=asset('Weights',new Float32Array(8*capacity),U.STORAGE|U.COPY_SRC)
+  const sphere=asset('Weights',new Float32Array(8*(capacity+1)),U.STORAGE|U.COPY_SRC)
   const bind = layout => device.createBindGroup({layout,entries:[params,sphere].map((buffer,binding)=>({binding,resource:{buffer}}))})
   const compute=await device.createComputePipelineAsync({layout:'auto',compute:{module:device.createShaderModule({code:physics}),entryPoint:'integrate'}})
   const scene=bind(compute.getBindGroupLayout(0))
@@ -289,6 +298,8 @@ export async function build({ device, asset }, ana, room) {
       device.queue.writeBuffer(params,0,data,0,map+4)
       if(data[map])ana.state.copySupport(cmd,params,4*(map+4))
       for(const {id,data} of room.commands) device.queue.writeBuffer(sphere,32*id,Float32Array.from(data))
+      if(room.commands.some(c=>c.id===0))device.queue.writeBuffer(sphere,32*capacity,new Float32Array(8))
+      ana.state.perceive({buffer:sphere,count:room.objects.length,air:[data[0],data[1]]})
       room.commands.length=0
       if(room.objects.length && (room.dt>0 || room.kick)) {
         const pass=cmd.beginComputePass()

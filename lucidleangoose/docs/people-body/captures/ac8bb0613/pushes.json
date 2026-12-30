@@ -1,0 +1,172 @@
+{
+  "runs": [
+    {
+      "push": [
+        0,
+        0
+      ],
+      "fall": null,
+      "swingMs": null,
+      "low": 0.9572908282279968,
+      "steps": 0,
+      "latePath": 2.6940164039711803e-06,
+      "lateSpeed": 5.994657817083707e-06,
+      "lateTravel": 7.263934200790228e-07
+    },
+    {
+      "push": [
+        -18,
+        0
+      ],
+      "fall": null,
+      "swingMs": 400,
+      "low": 0.9341396689414978,
+      "steps": 1,
+      "latePath": 3.4757701102699757e-06,
+      "lateSpeed": 1.1626257737979635e-05,
+      "lateTravel": 2.2268170097638486e-06
+    },
+    {
+      "push": [
+        0,
+        -18
+      ],
+      "fall": null,
+      "swingMs": null,
+      "low": 0.9569647908210754,
+      "steps": 0,
+      "latePath": 2.5924009098950476e-06,
+      "lateSpeed": 8.300512157870134e-06,
+      "lateTravel": 1.6507544857543679e-06
+    },
+    {
+      "push": [
+        -26,
+        0
+      ],
+      "fall": 368,
+      "swingMs": 100,
+      "low": 0.5413926243782043,
+      "steps": 1,
+      "latePath": 0,
+      "lateSpeed": 0
+    },
+    {
+      "push": [
+        0,
+        -26
+      ],
+      "fall": 352,
+      "swingMs": 100,
+      "low": 0.5075947642326355,
+      "steps": 2,
+      "latePath": 0,
+      "lateSpeed": 0
+    },
+    {
+      "push": [
+        -34,
+        0
+      ],
+      "fall": 456,
+      "swingMs": 67,
+      "low": 0.49433666467666626,
+      "steps": 2,
+      "latePath": 0,
+      "lateSpeed": 0
+    },
+    {
+      "push": [
+        0,
+        -34
+      ],
+      "fall": 304,
+      "swingMs": 100,
+      "low": 0.543396532535553,
+      "steps": 1,
+      "latePath": 0,
+      "lateSpeed": 0
+    },
+    {
+      "push": [
+        18,
+        0
+      ],
+      "fall": null,
+      "swingMs": null,
+      "low": 0.9540532827377319,
+      "steps": 0,
+      "latePath": 1.0054455323782527e-05,
+      "lateSpeed": 2.185320306456153e-05,
+      "lateTravel": 9.95775355978489e-06
+    },
+    {
+      "push": [
+        0,
+        18
+      ],
+      "fall": null,
+      "swingMs": null,
+      "low": 0.9568559527397156,
+      "steps": 0,
+      "latePath": 4.462067059768071e-06,
+      "lateSpeed": 9.018241705559063e-06,
+      "lateTravel": 1.9964436868036402e-06
+    },
+    {
+      "push": [
+        26,
+        0
+      ],
+      "fall": 488,
+      "swingMs": 100,
+      "low": 0.5294426083564758,
+      "steps": 2,
+      "latePath": 0,
+      "lateSpeed": 0
+    },
+    {
+      "push": [
+        0,
+        26
+      ],
+      "fall": 352,
+      "swingMs": 100,
+      "low": 0.5140223503112793,
+      "steps": 2,
+      "latePath": 0,
+      "lateSpeed": 0
+    },
+    {
+      "push": [
+        34,
+        0
+      ],
+      "fall": 408,
+      "swingMs": 67,
+      "low": 0.5372534990310669,
+      "steps": 3,
+      "latePath": 0,
+      "lateSpeed": 0
+    },
+    {
+      "push": [
+        0,
+        34
+      ],
+      "fall": 304,
+      "swingMs": 100,
+      "low": 0.5477490425109863,
+      "steps": 1,
+      "latePath": 0,
+      "lateSpeed": 0
+    }
+  ],
+  "duration": 1440,
+  "recovery": {
+    "trials": 12,
+    "standing": 4,
+    "settled": 4,
+    "settledWithStep": 1
+  }
+}

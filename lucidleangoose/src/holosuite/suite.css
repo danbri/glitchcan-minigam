@@ -224,3 +224,6 @@ dialog p{line-height:1.65;color:#c1d0dd;font-size:13px}
 .expanded .hud{left:0}
 
 .heat-scale{display:flex;justify-content:space-between;color:inherit;font-size:.8rem;font-variant-numeric:tabular-nums;padding-top:10px;margin:2px 0 6px;background:linear-gradient(90deg,#0e45ff,#26e0ff 30%,#ffcf59 50%,#ff0b17 88%) top/100% 5px no-repeat}
+.neural{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:12px 0}
+.neural output{--v:0%;font:11px ui-monospace,monospace;text-align:center;position:relative;padding-bottom:10px;background:linear-gradient(#334556,#334556) bottom/100% 4px no-repeat}
+.neural output::after{content:"";position:absolute;bottom:0;height:4px;left:min(50%,calc(50% + var(--v)));right:min(50%,calc(50% - var(--v)));background:var(--mint)}

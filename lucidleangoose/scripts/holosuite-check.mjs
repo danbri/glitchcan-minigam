@@ -1,4 +1,4 @@
-// node scripts/holosuite-check.mjs <production build folder> <captures> [--activation|--surface-pair|--skin|--tissue|--parts|--dressed|--inertia|--face|--palms [--gesture]|--shadowbox [--overhead]|--fibres [--raise]|--tets [--hands [--activation]|--head]|--support]
+// node scripts/holosuite-check.mjs <production build folder> <captures> [--activation|--surface-pair|--skin|--tissue|--parts|--dressed|--inertia|--face|--palms [--gesture]|--shadowbox [--overhead]|--fibres [--raise]|--tets [--hands [--activation]|--head]|--support|--stance]
 import { chromium } from 'playwright'
 import { existsSync, mkdirSync } from 'node:fs'
 import { resolve,sep } from 'node:path'
@@ -11,7 +11,8 @@ const browser=await chromium.launch({
   args:['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-vulkan=swiftshader','--enable-features=Vulkan'],
 })
 try{
-  const support=process.argv.includes('--support')
+  const stance=process.argv.includes('--stance'), brain=process.argv.includes('--brain')
+  const support=stance || process.argv.includes('--support')
   const face=process.argv.includes('--face'), tets=process.argv.includes('--tets')
   const headTets=tets && process.argv.includes('--head')
   const handTets=tets && process.argv.includes('--hands')
@@ -270,7 +271,7 @@ try{
     }
   })
   const html=existsSync(resolve(root,'holosuite.html'))?'holosuite.html':'index.html'
-  await page.goto('https://suite.test/'+html+(activation && handTets?'?move=hands&layer=tets&view=right&activation=1':activation?'?activation=1&move=box&view=trunk':pair?'?layer=skin&view=trunk&move=box':shadowbox?'?layer=muscles&view=trunk&move=box':palms?'?layer=muscles&view=right&move=hands':fibres?'?layer=muscles&view=face&move=star':support?'?support=1':face?'?explode=Face':headTets?'?move=face&layer=tets&view=face':handTets?'?move=hands&layer=tets&view=right':tets?'?layer=tets&move=star&tighten=3':inertia?'?inertia=1':parts?'?explode=1':skin?'?layer=skin':tissue?'?layer=muscles':''),{waitUntil:'domcontentloaded'})
+  await page.goto('https://suite.test/'+html+(stance && brain?'?stance=1&brain=1':stance?'?stance=1':activation && handTets?'?move=hands&layer=tets&view=right&activation=1':activation?'?activation=1&move=box&view=trunk':pair?'?layer=skin&view=trunk&move=box':shadowbox?'?layer=muscles&view=trunk&move=box':palms?'?layer=muscles&view=right&move=hands':fibres?'?layer=muscles&view=face&move=star':support?'?support=1':face?'?explode=Face':headTets?'?move=face&layer=tets&view=face':handTets?'?move=hands&layer=tets&view=right':tets?'?layer=tets&move=star&tighten=3':inertia?'?inertia=1':parts?'?explode=1':skin?'?layer=skin':tissue?'?layer=muscles':''),{waitUntil:'domcontentloaded'})
   const shot=async n=>{await page.screenshot({path:out+'/'+n+'.png'});console.log(n)}
   const click=async (id,v)=>page.click('[data-action="'+id+'"]'+(v?'[data-val="'+v+'"]':''))
   const tick=()=>page.locator('#tick').textContent().then(parseFloat)
@@ -459,6 +460,40 @@ try{
         await shot('muscle-'+name)
       }
     }
+    assert.deepEqual(errors,[])
+  }else if(stance){
+    await checkStage()
+    const knob=page.locator('[data-key=gain]')
+    await knob.fill('0.06')
+    await page.selectOption('[data-key=tuning]','rollK')
+    assert.equal(await knob.inputValue(),'76')
+    await page.selectOption('[data-key=tuning]','kneeBend')
+    assert.equal(await knob.inputValue(),'0.06')
+    await click('apply-standing')
+    await page.waitForFunction(()=>parseInt(document.querySelector('#tick').textContent)>=16)
+    await click('play')
+    await page.waitForFunction(()=>document.querySelector('#live').textContent==='Paused')
+    await page.waitForFunction(()=>document.querySelector("#core-rms")?.textContent.endsWith("%"))
+    assert.match(await page.textContent('#core-rms'),/^\d+\.\d%$/)
+    if(brain){
+      assert.equal(await page.locator('.neural output').count(),6)
+      assert.ok(parseFloat(await page.textContent('#neural-peak'))>0)
+      assert.ok((await page.locator('.neural output').allTextContents()).every(v=>Number.isFinite(parseFloat(v))))
+      await page.locator('#neural-peak').scrollIntoViewIfNeeded()
+      await shot('recurrent')
+      await click('tab','Objects')
+      await click('add')
+      await click('tab','Body')
+      await page.waitForFunction(()=>parseFloat(document.querySelector('#retina').textContent)>0)
+      await click('play')
+      await page.waitForFunction(()=>document.querySelector('#live').textContent==='Paused')
+      await page.locator('#retina').scrollIntoViewIfNeeded()
+      await shot('seeing')
+    }
+    await shot('standing')
+    await click('reset-standing')
+    await page.waitForFunction(()=>document.querySelector('[data-key=gain]').value==='0')
+    await checkStage()
     assert.deepEqual(errors,[])
   }else if(support){
     await checkStage()

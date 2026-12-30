@@ -1,4 +1,6 @@
 import { views, assemblies, gestures } from './view.js'
+import { cells } from '../engine/ana/ctrnn-gpu.js'
+import { standingDefaults, standingLimits } from '../engine/ana/motor-gpu.js'
 import { linkCount, jointCount, muscleCount } from '../engine/ana/anatomy-gpu.js'
 import {
   createElement, PersonStanding, Layers3, Box, Wind, SlidersHorizontal,
@@ -98,6 +100,27 @@ export function shell() {
      <p>Wind applies a chest impulse and sphere drag. Water affects the spheres. The props collide with each other and the floor. They do not yet collide with Ana.</p></dialog>`
 }
 
+const names={
+  kneeBend:'Extra knee bend', pressureGain:'Balance response', pressureFeedback:'Pressure correction',
+  liftK:'Leg support', liftD:'Vertical damping', pelvisK:'Pelvis righting', pelvisD:'Pelvis damping',
+  pitchK:'Trunk pitch', pitchD:'Pitch damping', rollK:'Trunk roll', rollD:'Roll damping',
+  ankleK:'Ankle stiffness', ankleD:'Ankle damping', kneeK:'Knee stiffness', kneeD:'Knee damping',
+}
+function standingPanel(s){
+  const k=s.tuning, value=standingDefaults[k]
+  const step=k==='kneeBend'?.005:k==='pelvisK'||k==='pelvisD'?.01:value>=300?10:value>=10?1:.05
+  return toggle('brain','CTRNN · experimental · restarts trial',s.brain)+
+    (s.brain?'<div class="mass-pair">Peak effort adjustment <output id="neural-peak">—</output></div>'+
+      '<div class="mass-pair"><span>Vision L / R <output id="retina">—</output></span><span>Impact <output id="sound">—</output></span></div>'+
+      '<div class="neural" aria-label="Recurrent cell states">'+Array.from({length:cells},(_,i)=>'<output id="cell-'+i+'">—</output>').join('')+'</div>'+
+      hint('Six recurrent cells. The initial weights are hand-set. Drop a sphere under Objects or add wind in Room.'):'')+
+    section('Standing balance','<span>Core <output id="core-rms">—</output></span>')+
+    options('tuning',names,k,'Reflex')+
+    range('gain','Default '+value,s.standing[k],...standingLimits[k],step,k==='kneeBend'?' rad':'')+
+    btn('apply-standing','PersonStanding','Apply changes and restart Balance','Apply and stand','primary')+
+    btn('reset-standing','RotateCcw','Restore all standing defaults and restart Balance','Restore standing defaults','wide')+
+    hint('Adjust one or more reflexes, then apply. Core shows RMS activation of eight trunk muscle paths. Try a push under Motion.')+'<hr>'
+}
 export function panel(s) {
   const titles={Motion:'Motion library',Room:'Environment',Objects:'Objects',Anatomy:'Anatomy',Body:'Body settings'}
   let body=''
@@ -119,7 +142,7 @@ export function panel(s) {
       (s.support?hint('Mint rings show pressure under each foot. The amber cross estimates where support is needed. The violet diamond marks the planned ankle landing. Use Feet to look down.'):'')+
       toggle('recovery','Try to get up',s.recovery)
   }
-  if(s.tab==='Body') body=tensionControl(s)+section('Palm inertia')+
+  if(s.tab==='Body') body=standingPanel(s)+tensionControl(s)+section('Palm inertia')+
     '<div class="mass-pair palms"><span>Right <output id="palm-0">—</output></span><span>Left <output id="palm-1">—</output></span></div>'+
     hint('Pad movement relative to the hand bones. Positive is towards the back of the hand. Try Shadowbox.')+'<hr>'+
     toggle('elastic','Thigh inertia · experimental',s.elastic)+

@@ -202,3 +202,28 @@ Open [Walk with the balance map](https://danbri.github.io/glitchcan-minigam/ana-
 * **Estimated sole slip** integrates distance along the terrain for each foot carrying over 10% of body weight while upright. Every physics tick the GPU evaluates the foot's velocity at its current centre of pressure, including angular motion and the momentum correction. The calculation removes the component normal to the ground. It resets on a change of motor mode. It measures aggregate sliding at the loaded point and can miss a pivot or local toe skid. The pressure point can move along a rolling sole even with zero slip.
 
 Run `node scripts/ana-motor-webgpu.mjs --support` for fifteen simultaneous WebGPU actors. The final JSON contains case summaries and event rows at changes in step phase and every half second. An event has tick, phase, loaded steps, pelvis xyz, centre-of-mass velocity xz, right and left ankle xyz, estimated capture xz, planned landing xz, then pressure xz, load in body weights and swing flag for each foot. Pressure and plan come from the decision before the final integration of the batch. Each actor stops at its first detected fall. This test cannot measure getting back up. The separate `--recovery` check includes the stronger 34 N·s shoves.
+
+#### Measured baseline with palm inertia
+
+[Support trials](captures/ac8bb0613/support.csv) on `ac8bb0613` ran in Chromium software WebGPU with the standard body, both palm pads active, thigh inertia off, no boot mass or wind. The check uses 240 Hz physics and samples every eight ticks. A clean script exit validates measurement and quiet stance. Inspect the fall column for walking performance.
+
+| Motion | First fall (s) | Loaded steps | Forward transfers | Last upright pelvis advance (m) | Slip R / L (mm) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Walk | 7.47 | 8 | 0 | 0.287 | 52 / 106 |
+| Hill 3000021 | 8.67 | 9 | 0 | 0.208 | 65 / 97 |
+| Hill 38 | 8.60 | 9 | 1 | 0.804 | 126 / 157 |
+| Hill 9124 | 7.70 | 9 | 0 | 0.265 | 70 / 63 |
+
+All four walks failed. The last upright sample requires a hip height over 0.85 m and a chest up vector with vertical component over 0.85. It includes the initial shift to stand and may include leaning into a fall. At 6.70 s on level ground the right foot was already being asked to swing while carrying 63% of body weight and the left foot carried none. The estimated lateral capture position moved from 14 cm to 32 cm by 6.90 s, past the 17 cm landing target. The sample interval limits how precisely we can time the start of the swing.
+
+Quiet stance, Dance and Shadowbox each lasted 12 s without a fall. Quiet stance needed no steps and the hip stayed above 0.957 m. This says nothing about the quality or extent of the dance. In the [direct push check](captures/ac8bb0613/pushes.json) with matching palm inertia, 4 of 12 pushes settled, all at 18 N·s. The only successful step began within the 400 ms sample. All eight stronger impulses triggered a swing within 100 ms and ended in falls. These were controller evaluations with fixed parameters. No PPO updates were made.
+
+A separate test of pressure error feedback in walking double support and a requirement that the opposite foot bear at least 10% of weight before swing made all four walks fall at tick 808 (3.37 s). That combination was discarded.
+
+### Standing balance controls
+
+Open [Body settings](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?stance=1). Select a reflex, adjust the slider and repeat for other reflexes. **Apply and stand** restarts Balance with that profile. **Restore standing defaults** resets all 15 settings. Other motions retain their original feedback. Each body stores its own gains in GPU history. Stiffness and damping change the controller's demand for muscular effort. The joint limits, available muscle force, gravity and friction remain fixed.
+
+Run `node scripts/ana-motor-webgpu.mjs --equilibrium`. The [eleven measurements](captures/standing/equilibrium.json) use 5 s of reference time, the standing reflex and no recurrent adjustment. The comparison has quiet twins, Ana with four small nudges, three other bodies with a backward nudge, Ana with a 3 kg boot and a backward nudge, and a quiet trial with 0.06 rad more knee bend. The impulse at tick 480 was 3% of mass × √(gravity × length scale), about 6.95 N·s for Ana. The models use a 74 kg reference mass, time proportional to the square root of length, and individual mass distributions and strength. The 15 samples in the last half second measure RMS activation, the highest individual activation and mean sum of absolute path powers in watts for 72 proximal paths. Core RMS includes the bilateral rectus abdominis, longissimus thoracis and internal and external obliques.
+
+All eleven settled without a step. Quiet twin results matched. At rest, core RMS was 4.81%, proximal RMS 9.49%, maximum activation 32.47%, and absolute mechanical power 0.073 W. The two lateral nudges left 21.5–21.8% proximal RMS and 98.8–98.9% peak activation despite little visible movement. This is a reserve problem. Mechanical work alone cannot measure the effort of holding still. Check antagonist coactivation before accepting a quieter-looking posture. The gain limits in the panel are experimental tuning bounds.

@@ -612,3 +612,43 @@ The bulk solve includes a nonlinear restoring force where tissue shears away fro
 The crossover strain is an estimate shared by predictor mobility, bulk energy and wave response. It was lowered from 0.32 to 0.28 after the corrected gravity exposed a large excursion during the first punch. At tick 248 the peak displacement of a right-arm muscle corner was 32.19 mm with the gravity correction alone, 30.14 mm with incremental resistance and 28.97 mm after the change of strain in a new run. This frame was used for tuning. The test limit stayed at 30 mm.
 
 This remains a local small-signal approximation. It leaves the internal wave history independent of the volume correction. The response does not supply reaction impulses to the skeleton. These limits matter when interpreting a bounce or a fall.
+
+### Continuous-time feedback and curriculum design
+
+Holosuite can run a shared continuous-time recurrent neural network (CTRNN) on top of the existing reflexes. Enable **Body → CTRNN** or [open the standing experiment](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?stance=1&brain=1). It starts with explicit reference weights. The older linear PPO checkpoints have a different layout and cannot supply these weights.
+
+**What runs now.** [ctrnn-gpu.js](../../src/engine/ana/ctrnn-gpu.js) exports the exact input order, joint indices and weight layout. The 384 floats are 6 × 44 input weights, 6 × 6 recurrent weights, 6 biases, 6 time constants and a 12 × 6 output projection. Each batch shares the weights. Every body retains independent hidden values, filtered commands and held sensory values through dispatch reordering. A fresh actor loads its own posture profile and clears transient state. Both brain and body commit only after the submission passes validation. The optional monitor copies a 70-float slice into the ordinary display transfer for the visible Body tab.
+
+The motor reads current joint feedback for all 82 axes, muscle activity and capacity for all 150 paths, prior path tension, length and velocity, centre of mass, spin, trunk and pelvis orientation, sole loads and slip, contacts, four passive tissue modes, recent excitation in four groups, task and swing side. These are pooled features. The path power estimate covers the first 72, whose length rates have linear units. Tendon rates are normalized to fibre length. There is no cardiovascular, respiratory or metabolic model. The mechanical signals cannot establish physiological fatigue.
+
+[retina-gpu.js](../../src/engine/ana/retina-gpu.js) constructs a 16 × 12 image at 20 Hz in reference time using the head transform and the GPU chamber buffer. It shades terrain and highlights visible spheres. A fixed convolutional filter bank pools visual salience and contrast to four values. This camera omits the actor's own occlusion, clothing and water. The policy sees neither the object coordinates nor spectator view. Two signals encode the horizontal wind projected into head coordinates. A decaying impulse at the loudest recent sphere impact supplies a distance-attenuated level and direction. This is a synthetic sound cue without a microphone or acoustic propagation solver. The room supplies one snapshot per displayed frame. Body dynamics and recurrent updates continue at the physics cadence.
+
+Each of the twelve outputs is bounded at ±2 reference Nm and only changes an effort request. Two address the trunk. The others address hip, knee and ankle axes independently on both sides. The arm and hand reflexes still run separately. Passive falling and getting up suppress recurrent adjustments. Disabling muscles disables recruitment. The network does not write generalized forces, joint states or the root. It is experimental and defaults off. Run `node scripts/ana-motor-webgpu.mjs --brain` for the seven-body check and `node scripts/holosuite-check.mjs dist/holosuite /tmp/ana-ctrnn --stance --brain` for mobile controls and live object input.
+
+**For future training**
+
+**Reference state.** Start from a supported quiet trial for each body. Record settled height, body tilt, load split, mean activation, usable activation reserve and the variation in these signals across repeated starts. The rest pose alone is insufficient. A steady pose can have substantial isometric tension with almost zero external work. Test both no disturbance and a distribution of small impulses. Keep the knees, hips, ankles and trunk free to move. Never restore coordinates during a trial.
+
+**Units.** The solver already uses a 74 kg body reference. For dimensionless policy inputs use a fixed reference length L per body (one metre times the actor scale), gravity g and measured total mass M. Divide positions relative to the support centre by L, speed by √(gL), ground reactions by Mg, moment requests by MgL, and impulse by M√(gL). Multiply angular velocity by √(L/g). Use physical units once, or use the corresponding reference units throughout. A boot changes mass distribution and inertia even at a matched normalized push. Preserve a terrain normal and local heading. Never center the inputs on a moving average of the current trial, which would hide a slow fall.
+
+**Recurrent update.** The current update at each physics tick is
+
+```
+target = tanh(W_in observation + W_rec h + bias)
+h_next = h + (1 - exp(-dt / tau)) * (target - h)
+request = bounded_scale * tanh(W_out h_next)
+```
+
+The initial time constants range from 40 to 220 ms in body time. This integration treats the target as frozen for one tick. A bounded hidden state does not establish closed-loop stability. Compare the seed with a zero projection before exploring new weights. Preserve the passive fall and muscle-off gates. The network may ask for effort only. Contact impulses, tendon force, momentum, joint constraints and integration stay in the mechanical solver.
+
+**Recurrent PPO.** Roll out contiguous sequences with per-actor episode boundaries. Record the initial hidden state, observations, sampled actions, old log probabilities and value targets. Recompute recurrence through each sequence with a warm-up prefix during optimization. Keep memory across ordinary task changes and clear it on reset. Do not shuffle individual ticks or reuse the linear policy's checkpoints as recurrent weights. Use the likelihood of the sampled policy command, before deterministic allocation. Keep the optimizer separate from inference.
+
+| Stage | Evidence to collect before increasing difficulty |
+| --- | --- |
+| Quiet balance and nudges | Settle without stepping for small disturbances. Measure trunk and whole-body effort, peak activation, head load, sway and slip. Include the passive control. |
+| Weight transfer | Unload either foot on cue, hold briefly and return. Verify measured pressure, trunk tilt and velocity at the return. |
+| Protective step | Vary push time, impulse and direction. Require successful arrest and sustained support. Report onset latency only alongside success. |
+| Walking | Require alternating loaded supports, forward travel, a commanded stop and no fall. Track lateral drift and slip. Vary slopes only after level trials pass. |
+| Mixed activity | Interleave walking, stretching, dance and defence. Retest quiet balance and direction changes. Score meaningful movement, not just survival. |
+
+At every stage compare fixed candidates with the baseline on the same unseen conditions. Keep prior exercises in the mix. Vary proportions, load, strength and terrain separately before combining them. A promotion needs retained performance on the easier exercises. This curriculum is a proposal. No recurrent PPO training has run.

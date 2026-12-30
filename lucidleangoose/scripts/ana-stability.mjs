@@ -3,7 +3,7 @@
 export const inputs=18, actions=8, weights=actions*inputs, row=64, interval=24
 export const sigma=.25
 export const shader=/* wgsl */ `
-@group(0) @binding(3) var<storage,read_write> practice:array<f32>;
+@group(0) @binding(6) var<storage,read_write> practice:array<f32>;
 fn stability(actor:u32,down:bool){
  let at=${weights}u+actor*${row}u;
  let height=x(5)-x(23);
@@ -64,7 +64,7 @@ export function trainingMotor(source) {
   }
   patch('audit = false, contactRows = 32','practice, audit = false, contactRows = 32')
   patch('code: motorWGSL,','code: motorWGSL+'+JSON.stringify(shader)+',')
-  patch('[input,history,output]', '[input,history,output,practice]')
+  patch('[input,history,output,display,scene,neural]', '[input,history,output,display,scene,neural,practice]')
   patch('digits(mode,t,down);','digits(mode,t,down);stability(group.x,down);')
   return source
 }

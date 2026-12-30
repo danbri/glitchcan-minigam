@@ -1,8 +1,27 @@
-// Imported only by ana-motor-webgpu.mjs --support. Use the Holosuite
+// Imported only by ana-motor-webgpu.mjs --support or --equilibrium. Use the Holosuite
 // defaults and the ordinary actor. Read support after each 8-tick batch.
 
-export async function supportTrials(device,batch,module,studioActor){
-  const specs=[
+// Core group in articulatedPaths, bilateral rectus, longissimus and obliques.
+function effort(w,scale,e,core){
+  const ptr=w.motor_paths(0), paths=new Float64Array(w.memory.buffer,ptr,288)
+  if(!paths.every(Number.isFinite))throw Error('Invalid muscle telemetry')
+  e.samples++
+  for(let k=0;k<72;k++){
+    const a=paths[k]
+    e.meanSquare+=a*a/72
+    e.peak=Math.max(e.peak,a)
+    if(core.includes(k))e.coreSquare+=a*a/core.length
+    // |tension × path velocity|, no cancellation across antagonists.
+    e.watts+=Math.abs(paths[k+72]*paths[k+216])*scale
+  }
+}
+export async function supportTrials(device,batch,module,studioActor,equilibrium,core){
+  const impact=equilibrium?480:120
+  const specs=equilibrium?[
+    {},...[ [1,0],[-1,0],[0,1],[0,-1] ].map(axis=>({axis})),
+    ...[1,2,6].map(person=>({person,axis:[-1,0]})),
+    {boot:3,axis:[-1,0]},{standing:{kneeBend:.06}},{}
+  ].map(r=>({mode:'balance',...r})) : [
     {mode:'balance'},{mode:'walk'},
     ...[3000021,38,9124].map(course=>({mode:'trail',course})),
     ...[18,26].flatMap(strength=>[[1,0],[-1,0],[0,1],[0,-1]].map(axis=>
@@ -11,23 +30,30 @@ export async function supportTrials(device,batch,module,studioActor){
   ]
   const trials=specs.map((spec,id)=>{
     const runtime=new WebAssembly.Instance(module,{}).exports
-    runtime.ana_who(0);runtime.ana_body(2)
-    if(!runtime.gpu_stand(1,0,0))throw Error('Invalid standing body')
+    runtime.ana_who(spec.person??0);runtime.ana_body(2)
+    if(!runtime.gpu_stand(1,spec.boot??0,0))throw Error('Invalid standing body')
     if(spec.course)runtime.trail_start(spec.course)
+    const ptr=runtime.gpu_model()
+    const [length,mass,time]=new Float32Array(runtime.memory.buffer,ptr,3)
+    if(spec.axis){
+      // Equal normalized impulse J / (M sqrt(g L)) on every morphology.
+      const impulse=.03*(74*mass+(spec.boot??0))*Math.sqrt(9.81*length)
+      spec.push=spec.axis.map(v=>v*impulse)
+    }
     const seed=runtime.gpu_pose_begin()
-    if(!seed)throw Error("Missing pose")
+    if(!seed)throw Error('Missing pose')
     const start=new Float32Array(runtime.memory.buffer,seed,3).slice()
     runtime.gpu_abort()
-    const duration=spec.push?1440:spec.course?2160:2880
-    return {actor:studioActor(runtime,spec.mode),start,
-      stats:{id,...spec,duration,fall:null,low:2,loaded:0,forward:0,firstSwing:null,travel:0,peakPad:0,lateSpeed:0,lateNet:0,latePath:0},
+    const duration=equilibrium?1200:spec.push?1440:spec.course?2160:2880
+    return {actor:studioActor(runtime,spec.mode,spec),start,scale:mass*length/time,
+      stats:{id,...spec,duration,effort:{samples:0,meanSquare:0,coreSquare:0,peak:0,watts:0},fall:null,low:2,loaded:0,forward:0,firstSwing:null,travel:0,peakPad:0,lateSpeed:0,lateNet:0,latePath:0},
       events:[],previous:0,last:start}
   })
   const read=device.createBuffer({size:48*trials.length,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
   for(let t=0;t<2880;t+=8){
     const active=trials.filter(({stats:s})=>!s.fall && t<s.duration)
     if(!active.length)break
-    if(t===120)for(const {actor,stats} of active)if(stats.push)actor.runtime.ana_push(...stats.push)
+    if(t===impact)for(const {actor,stats} of active)if(stats.push)actor.runtime.ana_push(...stats.push)
     if(t%16)active.reverse()
     const state=await batch.step(active.map(r=>r.actor),8)
     const cmd=device.createCommandEncoder()
@@ -53,8 +79,9 @@ export async function supportTrials(device,batch,module,studioActor){
         s.travel=a[4]-start[0]
         s.loaded=r.steps;s.forward=r.forwardLandings
       }
-      if(s.push && t>=120 && r.phase===2 && s.firstSwing==null)s.firstSwing=(tick-120)/240
+      if(s.push && t>=impact && r.phase===2 && s.firstSwing==null)s.firstSwing=(tick-impact)/240
       if(t>=s.duration-120){
+        effort(w,trial.scale,s.effort,core)
         trial.lateStart??=last
         s.lateNet=Math.hypot(a[4]-trial.lateStart[0],a[6]-trial.lateStart[2])
         s.lateSpeed=Math.max(s.lateSpeed,Math.hypot(...m.slice(4,7))/m[0])
@@ -68,6 +95,9 @@ export async function supportTrials(device,batch,module,studioActor){
       }
       if(s.fall || tick===s.duration){
         s.settled=s.mode==='balance' && s.lateNet<.05 && !s.fall && s.low>.8 && s.lateSpeed<.20 && s.latePath<.075
+        const e=s.effort
+        s.effort=e.samples?{samples:e.samples,rms:Math.sqrt(e.meanSquare/e.samples),
+          coreRms:Math.sqrt(e.coreSquare/e.samples),peak:e.peak,watts:e.watts/e.samples}:null
         console.log('Trial '+JSON.stringify(s))
       }
     })
