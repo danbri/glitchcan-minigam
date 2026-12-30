@@ -19,11 +19,14 @@ def start(j):
         def M(x): s = R.create_stream(); s.accept_waveform(16000, x); R.decode_stream(s); return s.result.text
     else:
         from faster_whisper import WhisperModel; W = WhisperModel(j, device='cpu', compute_type='int8', cpu_threads=1)
-        def M(x): return ' '.join(s.text for s in W.transcribe(x, language='en', beam_size=5, condition_on_previous_text=False, temperature=0)[0])
+        def M(x): return ' '.join(s.text for s in W.transcribe(x, language='en', beam_size=5, condition_on_previous_text=False, temperature=0, max_new_tokens=48)[0])
 def job(a): n, i, f, k, s = a; return n, i, k, s, M(sound(f, k, s, i))
 if __name__ == '__main__':
+    if os.environ.get('SHORT'): C = CP = [('clear', 0)] # small.en is slow in noise
     j, our, texts, pairs, out, *N = sys.argv[1:]; T = json.load(open(texts)); P = json.load(open(pairs)); J = [(n, i, f'{our}/{n}/{i}.wav', *c) for n in N for i in T for c in C] + [(n, 'w_' + w, f'{our}/{n}/w_{w}.wav', *c) for n in N for w in P['words'] for c in CP]
-    R = {}
+    R = {}; z = 0
     with Pool(int(os.environ.get('JOBS', 2)), start, (j,)) as p:
-        for n, i, k, s, h in p.imap_unordered(job, J, chunksize=2): R.setdefault(n, {}).setdefault(f'{k} {s}', {})[i] = h
+        for n, i, k, s, h in p.imap_unordered(job, J, chunksize=2):
+            R.setdefault(n, {}).setdefault(f'{k} {s}', {})[i] = h; z += 1
+            if z % 50 == 0: print(z, 'of', len(J), flush=True), json.dump(R, open(out + '.part', 'w'))
     json.dump(R, open(out, 'w'), indent=0)
