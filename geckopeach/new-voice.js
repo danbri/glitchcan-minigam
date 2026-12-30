@@ -148,6 +148,7 @@ const SEEN = ['lipAp', 'lipLen', 'tipDeg', 'bodyDeg', 'velum']
 //   in the bands n1 to n4 when the voice is weak. rough: { breath: dB more breath there in every voiced sound, shape: changeShapes() }. creak: { least, dB, breath, top }: single slow pulses at the end of a
 //   sentence: creakOf(). Why these numbers: research/woman-folds-20261229/README.md
 //   high: the noise over 7 kHz, see highOf(): research/high-sounds-20261229/README.md
+//   lastValve: true: the stops shut the mouth after the microphone filter, as in the training: research/network-or-engine-20261230/README.md
 //   air: [Hz, dB]: the breath of the folds is so many dB weaker over this frequency. 'vowel' and 'open' in `hiss`: the noise of the lips and the tongue
 //   in a sound that has none. high.over: a soft end over 11 kHz. Why: research/real-readers-20261229/README.md
 //   hissTop: Hz: over this frequency the hiss of S, F and T falls by 24 dB for each octave; without it 8312, the end of the sound that the networks know.

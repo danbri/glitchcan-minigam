@@ -8,7 +8,7 @@ The man loses most of his naturalness between the picture of the teacher's sound
 Test: we look for better controls directly, with gradients, for single sentences. If good controls exist for today's engine, the network is the cause. If they exist only with richer pulses, the engine is. This is no text to speech: each fit hears the teacher's sound of the sentence.
 
 ## 2. Sentences
-Teacher: Kokoro `am_michael` (synthetic, Apache-2.0). Nine new sentences, written for this work before any sound (`scripts/texts.json`). `s0` is only for the settings and counts in no result. `f1` to `f8` are the test. None was in a choice, a test or a training of this project (I check the exact text in the list of the training texts).
+Teacher: Kokoro `am_michael` (synthetic, Apache-2.0). Nine new sentences, written for this work before any sound (`scripts/texts.json`). `s0` is only for the settings and counts in no result. `f1` to `f8` are the test. None was in a choice, a test or a training of this project (M: no text is in the list of the 14-hour training texts of Kokoro, `texts.json`).
 
 ## 3. The arms
 Start of each: the 29 controls that today's mouth network (`../text-20261229/nets/hear2-48min.pkl`) gives for the true picture, the closings found in the teacher's sound, today's constants of the voice. The constants (pulse curves, filters) do not move in any arm, so (c) and (a) need no change of the page.
@@ -145,3 +145,13 @@ In this order:
 | 3 | before any larger training: put the teacher's periods into our sound for one group at a time (kinds of sounds, bands, strong or weak voice), as for the stops in section 9, and score NISQA and UTMOS22. Only a group that gives back a third or more of the NISQA loss gets a new model | no runner; 2 hours here | none; it says where to look | no group gives a third: then the loss is everywhere, and the next step is another kind of pulse model |
 
 Honest sum: steps 1 and 2 give 0.04 to 0.07 of the 0.24 in UTMOS22 and nothing in NISQA. Nothing in this plan is known to repair the larger NISQA loss (0.6).
+
+## 13. The test for a fit that is too short (M, 13:58 UTC)
+Arm (b) on `f3` with 800 steps, not 400 (started again from `now`): spectrum 2.25 -> 2.16, HuBERT 0.486 -> 0.457, size 2.22 -> 2.08 dB, phase 0.61 -> 0.55, noise 0.49 -> 0.36. The opinion in the training copy hardly moves: UTMOS22 3.73 -> 3.76, NISQA 3.37 -> 3.37 (`now` 3.96 and 3.17, teacher 4.03 and 4.38). One sentence, `data/long-f3.json`. The amounts grow (0.83, change 0.94), so the longer fit mostly copies more detail. A longer fit of (a) is not tested.
+
+## 14. Final clips
+Commit `2961737c1`, folder `clips/`: `<f1 to f5>-man-<teacher|now|c|a|b>.mp3`, engine of the page with the teacher's openings and `lastValve`, 70 Hz to 7.2 kHz, -23 LUFS, mp3 128 kbit/s (the early clips of section 8 are replaced). `clips/stops/<f1 to f5>-man-today.mp3`: `now` with the stops of today's page; compare with `clips/<f1 to f5>-man-now.mp3`. `clips/copy/`: the same fits from the training copy.
+Worth hearing first (I): `f1` (today / now: the B and the T of "but I"), then `f3` (teacher, now, b).
+
+## 15. To repeat
+`say.py scripts/texts.json say.pkl`; `inputs.py say.pkl in` (`../where-lost-20261230/scripts`); compile `diff/scripts/tract.c` and set `TRACT_SO`; `fit.py in/person.pkl fits <now|c|a|b> f1,... --steps 400 --lr .04`; `export.py`; `VALVE=last node page.mjs`; `score.py run`, `score.py table`; `clips.py`. Each program says its arguments at the top.
