@@ -1,0 +1,182 @@
+{
+"woman": {
+"pauses of 150 ms where no other reader makes one, in 10 sentences": {
+"now": 0.6606606606606606,
+"new": 0.030030030030030033,
+"readers": [
+0.0,
+0.0,
+0.0,
+0.27,
+1.568
+]
+},
+"no pause where more than half of the readers make one, in 10 sentences": {
+"now": 0.0,
+"new": 0.7807807807807807,
+"readers": [
+0.0,
+0.0,
+0.811,
+0.811,
+1.135
+]
+},
+"melody like the mean of the other readers (r)": {
+"now": 0.6886501120674566,
+"new": 0.7853872760345184,
+"readers": [
+0.654,
+0.75,
+0.784,
+0.801,
+0.822
+]
+},
+"melody like one other reader (r)": {
+"now": 0.5699739264009742,
+"new": 0.6487799917440777,
+"readers": [
+0.549,
+0.635,
+0.656,
+0.659,
+0.683
+]
+},
+"lengths like the mean of the other readers (r)": {
+"now": 0.8170774714725451,
+"new": 0.8334059527634676,
+"readers": [
+0.768,
+0.797,
+0.813,
+0.836,
+0.844
+]
+},
+"height from sentence to sentence, SD": {
+"now": 0.459155410528183,
+"new": 1.099653959274292,
+"readers": [
+0.556,
+0.643,
+0.845,
+0.981,
+1.02
+]
+},
+"speed from sentence to sentence, SD": {
+"now": 0.06368248219009397,
+"new": 0.08745626771395291,
+"readers": [
+0.065,
+0.067,
+0.07,
+0.086,
+0.108
+]
+},
+"tune like the next one, r": {
+"now": 0.6353397916696903,
+"new": 0.5810177535311298,
+"readers": [
+0.349,
+0.467,
+0.518,
+0.572,
+0.615
+]
+}
+},
+"man": {
+"pauses of 150 ms where no other reader makes one, in 10 sentences": {
+"now": 0.9909909909909911,
+"new": 0.030030030030030033,
+"readers": [
+0.0,
+0.0,
+0.0,
+0.27,
+1.568
+]
+},
+"no pause where more than half of the readers make one, in 10 sentences": {
+"now": 0.12012012012012013,
+"new": 0.6606606606606606,
+"readers": [
+0.0,
+0.0,
+0.811,
+0.811,
+1.135
+]
+},
+"melody like the mean of the other readers (r)": {
+"now": 0.7683098711181526,
+"new": 0.7923760983347905,
+"readers": [
+0.654,
+0.75,
+0.784,
+0.801,
+0.822
+]
+},
+"melody like one other reader (r)": {
+"now": 0.6243081556548938,
+"new": 0.6532398386067789,
+"readers": [
+0.549,
+0.635,
+0.656,
+0.659,
+0.683
+]
+},
+"lengths like the mean of the other readers (r)": {
+"now": 0.8048981704442856,
+"new": 0.8052433643126486,
+"readers": [
+0.768,
+0.797,
+0.813,
+0.836,
+0.844
+]
+},
+"height from sentence to sentence, SD": {
+"now": 0.4057614803314209,
+"new": 1.0742665529251099,
+"readers": [
+0.556,
+0.643,
+0.845,
+0.981,
+1.02
+]
+},
+"speed from sentence to sentence, SD": {
+"now": 0.061586550051840626,
+"new": 0.08687828454461641,
+"readers": [
+0.065,
+0.067,
+0.07,
+0.086,
+0.108
+]
+},
+"tune like the next one, r": {
+"now": 0.4922862606022316,
+"new": 0.5492683360392097,
+"readers": [
+0.349,
+0.467,
+0.518,
+0.572,
+0.615
+]
+}
+}
+}

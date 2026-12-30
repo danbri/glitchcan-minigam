@@ -225,3 +225,26 @@ So Kokoro is too sure about its pauses: real readers make them at half of these 
 Frozen: `new-voice.js`, `repair/new-voice-readers.json` and `.bin`, `repair/numbers.json`, `repair/forms.json`, and the programs `repair/collect.py`, `arctic.py`, `heard.py`, `test.py`.
 Test, one time: (1) LibriTTS test.clean without the 19 readers of task 1, at most 9 utterances of 8 to 26 words for each reader; our four forms say the same sentences. (2) CMU ARCTIC, nine readers from the USA (4 men, 5 women), 40 sentences of 9 to 16 words that all of them read, chosen by chance. Our networks for the mouth learned from ARCTIC sounds earlier; the networks for the rhythm did not. (3) Words with small.en and Parakeet, UTMOS22, and the extreme places, on the sound of the same sentences.
 Limits: section 9. Changes to section 9 (made now, before the numbers): the readers of the test have no fixed width, so all semitones are as they are; "last vowel" and "strong vowels" are taken as last syllable and strong syllables.
+
+## 14. The test (M, one time; frozen form of 5a3fa708b; tables `data/repair-test.txt`)
+LibriTTS test.clean: 12 women with 103 sentences, 16 men with 135 (readers with at least 5 usable sentences). ARCTIC: 9 readers, 37 sentences that all have. Readers: 25 %, middle, 75 %.
+
+| | measure | woman: now, **new** (readers) | man: now, **new** (readers) | limit kept? |
+|---|---|---|---|---|
+| 1 | pauses of 150 ms where no ARCTIC reader makes one, for 10 sentences | 0.66, **0.03** (0 0 0.27) | 0.99, **0.03** (0 0 0.27) | yes |
+| 2 | pauses, % of the time | 7.5, **5.7** (2.2 4.9 8.6) | 7.5, **6.6** (2.4 7.4 11.1) | yes |
+| 3 | commas with a pause, % | 81, **58** (46 60 75) | 84, **71** (43 60 86) | yes; the man just (11 of 12 points) |
+| 4 | height from sentence to sentence, SD, semitones | 0.38, **0.94** (0.5 1.2 1.8) | 0.32, **0.99** (0.7 1.0 1.5) | yes |
+| 5 | speed from sentence to sentence, SD of ln | 0.052, **0.074** (0.11 0.12 0.13) | 0.047, **0.065** (0.07 0.08 0.11) | woman yes, **man no** (0.07) |
+| 6 | strong less other syllables, semitones | 0.9, **0.9** (0.5 0.8 1.4) | 2.4, **1.3** (0.6 1.1 2.0) | yes: 1.25 over the readers before, 0.2 now |
+| 7 | last syllable, semitones | -6.5, **-3.5** (-3.5 -2.4 -1.6) | -5.3, **-3.6** (-3.5 -3.0 -2.3) | **no, just:** 0.03 and 0.19 semitones too deep |
+| 8 | tune of one sentence like the next (r); readers 5 % to 95 % | 0.49, **0.38** (0.06 to 0.37) | 0.39, **0.40** (0.04 to 0.36) | **no**; the man did not get better |
+| 9 | melody like the mean of the ARCTIC readers (r) | 0.69, **0.79** (0.75 0.78 0.80) | 0.77, **0.79** | yes: now as good as the middle reader |
+| 10 | lengths like the mean reader (r) | 0.82, **0.83** (0.80 0.81 0.84) | 0.80, **0.81** | yes (the lengths were not trained) |
+| 13 | extreme places | one of 103 sentences: highest syllable 12.0 (limit 11.75) | see below | **woman no, just** |
+| 14 | speed | 2.59, **2.59** | 2.49, **2.50** | yes |
+
+- Measure 9 is the most important number here. These sentences and readers had no part in the work, and each of them said the same words. The new melody of the woman went from the lower end of the readers to their middle.
+- **"Longest sound" of the man (0.60 s, limit 0.41) is a fault of the borders, not of the voice (M):** in all 17 places over 0.42 s, of all four forms, PocketSphinx put a quiet part into the next B, DH, D, L or N. The longest sound in our own score of these sentences is 0.27 s.
+- The voice still moves less inside a syllable than the middle woman reader (1.7; 1.9 2.5 2.6), and the readers often end with a creaky vowel (0 to 12 %); ours never.
+- The new pauses are longer than before (0.37 and 0.40 s; readers 0.29 and 0.32 in the middle).
