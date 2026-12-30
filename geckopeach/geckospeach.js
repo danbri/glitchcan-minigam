@@ -813,7 +813,7 @@ export class Timer {
   }
   // 1 for each word with a pause after it.
   pausesOf(words) {
-    const wish = this.pauseWishes(pauseInputsOf(words))
+    const wish = this.pauseWishes(pauseInputsOf(words), words)
     const out = words.map((_, i) => one(wish[i] > (this.pauseLimit ?? -0.4)))
     const count = words.map(syllableCount)
     const kinds = words.map(wordKind)

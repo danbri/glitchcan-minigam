@@ -655,10 +655,21 @@ const FRAME = 0.0125 // s, the steps of the pitch in the speech that the network
 const EARLY = 0.004 // s
 const RIME = [0.04, 0.35, 0.65, 0.96] // the four points of the pitch in a syllable
 
+// "Eggs, milk, bread, and butter": the commas beside an item of one or two words, if the sentence has not more than 14 words. Readers pause there
+// more often than the network thinks: research/real-rhythm-20261230/README.md, section 19.
+function commasOfShortList(words) {
+  if (words.length > 14) return []
+  const marks = words.flatMap((w, i) => (w.end && i < words.length - 1 ? [i] : []))
+  const size = (k) => (k > 0 && k < marks.length ? marks[k] - marks[k - 1] : k === 0 ? marks[0] + 1 : 9)
+  return marks.length < 2 ? [] : marks.filter((_, k) => Math.min(k ? size(k) : 9, size(k + 1)) <= 2)
+}
+
 class SentenceTimer extends Timer {
-  pauseWishes(inputs) {
-    const { limitAtMark = 0 } = this // more is needed for a pause at a mark; the first input: is there a mark?
-    return inputs.length ? readBothWays(this.pause, inputs).map(([v], i) => v - limitAtMark * inputs[i][0]) : []
+  pauseWishes(inputs, words) {
+    if (!inputs.length) return []
+    const { limitAtMark = 0, limitInList = limitAtMark } = this // more is needed for a pause at a mark
+    const inList = limitInList === limitAtMark ? [] : commasOfShortList(words)
+    return readBothWays(this.pause, inputs).map(([v], i) => (words[i].end ? v - (inList.includes(i) ? limitInList : limitAtMark) : v))
   }
   // One sentence -> { phones: [{ p, t0, t1, strong }], closings (s), duration (s), voiced, levels }.
   // slow: 1 = the speed of the learned speech, less is faster; shift: semitones. place: { index, before (syllables), style } of the sentence before.
