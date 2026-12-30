@@ -18,6 +18,7 @@ import {
   Geckospeach, Speaker, Tracks, Timer, Sentence, MouthNetwork, VOWELS, VOICED,
   answer, clip, inFours, kindsOfParts, layer, pauseInputsOf, planned, randomFrom, readText, sum, withMatrices,
 } from './geckospeach.js?v=20261230rhythm'
+import { LONG, RATE, WholePulses, pulseNetwork } from './whole-pulses.js?v=20261230rhythm'
 
 const STEP = 0.01 // s
 const version = '?v=20261230rhythm' // a new one after each change of this file, of its data or of geckospeach.js
@@ -155,6 +156,7 @@ const SEEN = ['lipAp', 'lipLen', 'tipDeg', 'bodyDeg', 'velum']
 //   hissTop: Hz: over this frequency the hiss of S, F and T falls by 24 dB for each octave; without it 8312, the end of the sound that the networks know.
 //   pocket: [cm, cm2]: depth and width of the small pocket beside the larynx (2.2 cm, 0.6 cm2 in the present voice). It takes away the tones round
 //   35000 / (4 x depth) Hz: research/men-clear-20261230/README.md
+//   whole: { person, life, least }: a small network makes whole pulses of the folds, in place of class Uneven: whole-pulses.js.
 //   source: [Hz, dB, how sharp (Q, 1.58 without it)] of peaks and dips of the folds and their breath only, not of the hiss of S, F or T.
 //   colour: [Hz, dB] of peaks and dips that stay the same in all sounds.
 export const PEOPLE = {
@@ -181,6 +183,7 @@ const ownOf = (list, segments, k) => {
   return (after && list[p + after]) || (closesWord(segments, k) && list[p + '-']) || list[p] || (VOWELS.has(p) ? list.vowel : OPEN.has(p) ? list.open : null)
 }
 const LENGTHS = [[0, 0], [0.1, 0.014], [0.25, 0.028], [0.5, 0.074], [0.75, 0.144], [0.9, 0.193], [1, 0.22]]
+const COLOURS = [[0, 6], [6, 12], [12, 19], [19, 27], [27, 34]] // of the 40 bands of the picture, for seenAt()
 const PARTS = [[39, 40], [36, 39], [30, 36], [20, 30], [0, 20]] // of the 40 bands of the picture, for highOf()
 const BACK = new Set('AA AO AH OW UH UW ER'.split(' '))
 const personOf = (person) => {
@@ -200,16 +203,18 @@ export class NewSpeaker extends Speaker {
     this.lessons = {}
   }
   knows(person) {
-    return !!this.timerOf(personOf(person))
+    const who = personOf(person)
+    return !!this.timerOf(who) && (!who.whole || !!this.pulses)
   }
   // Loads the times and the melody of a person, one time.
   learn(person) {
     const who = personOf(person)
     const { rhythm = 'own' } = who
-    if (this.timerOf(who)) return Promise.resolve()
+    if (this.knows(who)) return Promise.resolve()
     return Promise.all([
       this.timers[rhythm] || this.lesson(rhythm, (...files) => this.addRhythm(rhythm, ...files)),
       who.reading && !this.readings && this.lesson('readers', (...files) => this.addReadings(...files)),
+      who.whole && !this.pulses && this.lesson('pulses', (...files) => this.addPulses(...files)),
     ])
   }
   lesson(name, add) {
@@ -233,6 +238,10 @@ export class NewSpeaker extends Speaker {
   }
   addReadings(json, weights) {
     this.readings = withMatrices(json, weights)
+  }
+  addPulses(json, weights) {
+    this.pulses = pulseNetwork(json, weights)
+    for (const other of Object.values(this.others)) other.pulses = this.pulses
   }
   addRhythm(name, json, weights) {
     const { timing, ...sound } = withMatrices(json, weights)
@@ -306,6 +315,7 @@ class LongTracks extends Tracks {
     super(speaker, score, fs)
     this.seen = Object.fromEntries(SEEN.map((name) => [name, []])) // for mouth()
     this.sent = { times: 0, stops: 0 }
+    this.wholeOf(score)
     const { uneven, more = 0 } = FOLDS[score.folds]
     const { pulses } = score.person
     const own = speaker.voice.folds // the numbers of a voice with own networks
@@ -318,11 +328,66 @@ class LongTracks extends Tracks {
     if (corners && open) this.corners.open = open
     this.creaks = [] // for each sentence: { from, to (s), pulses: number of the pulse -> its time and its level }
     const louder = Object.entries(score.person.hiss ?? {}).some(([key, [, , dB]]) => dB && /[_.]$/.test(key)) // 'N_' has other pulses, also with even folds
-    if (!(pulses ? more : uneven) && !louder) return
+    if (!(pulses ? more : uneven) && !louder && !this.whole) return
     this.closings = []
     const numbers = !(pulses ? more : uneven) ? EVEN : pulses ? { ...pulses, period: pulses.period * more } : { weaker: uneven }
     this.uneven = new Uneven({ loud: own?.loud, ...numbers }, randomFrom(score.text))
     if (this.uneven.softer) this.softer = [] // for each pulse
+  }
+  // The option `whole`: see whole-pulses.js.
+  wholeOf({ person, text }) {
+    if (!person.whole) return
+    const { pulses } = this.speaker
+    if (!pulses) throw new Error('First await learn(person).')
+    this.whole = new WholePulses(pulses, person.whole, { curves: this.filters.pulseShapes, returnPhase: this.speaker.voice.returnPhase }, text)
+  }
+  // What the network of the pulses sees at the closing n (`SEEN` in research/fine-form-20261230/learned/data.py): the loudness and its change, the
+  // colour of the sound in five bands, the pitch, and how near the start and the end of the voice are.
+  seenAt(n, s) {
+    const { sentences, closings } = this.score
+    const { mean, spread, loud } = this.whole.net
+    const own = closings[n] - sentences[s].at * STEP
+    const { picture, steps } = this.mouths[s]
+    const bands = (t) => {
+      const x = clip(t / STEP, 0, steps - 1)
+      const i = Math.floor(x)
+      const [a, b] = [picture.at(i), picture.at(Math.min(i + 1, steps - 1))]
+      return mean.map((m, k) => m - loud + spread[k] * (a[k] + (x - i) * (b[k] - a[k])))
+    }
+    const power = (p) => 10 * Math.log10(sum(p.slice(0, 34).map((v) => 10 ** (v / 10))) / 34 + 1e-9)
+    const now = bands(own)
+    const [a, b, c] = [power(now), power(bands(own - 0.03)), power(bands(own + 0.03))]
+    const T = n + 1 < closings.length ? (closings[n + 1] - closings[n - 1]) / 2 : closings[n] - closings[n - 1]
+    const voiced = (t) => voiceAt(sentences[s], t) > 0.5
+    let [from, to] = [n, n]
+    while (from > 0 && closings[n] - closings[from] < 0.15 && voiced(closings[from - 1] - sentences[s].at * STEP)) from--
+    while (to + 1 < closings.length && closings[to] - closings[n] < 0.15 && voiced(closings[to + 1] - sentences[s].at * STEP)) to++
+    const colour = COLOURS.map(([i, j]) => clip(sum(now.slice(i, j)) / (j - i) - a, -40, 12) / 10)
+    return {
+      T, start: from === n,
+      c: [clip(a, -40, 10) / 10, clip(a - b, -12, 12) / 6, clip(c - a, -12, 12) / 6, ...colour, Math.log2(1 / T / 150), Math.min(closings[n] - closings[from], 0.15) / 0.05, Math.min(closings[to] - closings[n], 0.15) / 0.05],
+    }
+  }
+  // The pulses of this piece for the audio thread.
+  addWaves(piece) {
+    const { whole } = this
+    const { firstPulse, slack, level, weights } = piece
+    const { sizes, early } = this.corners ?? {}
+    piece.whole = new Uint8Array(slack.length)
+    piece.waves = []
+    for (let j = 0; j < slack.length; j++) {
+      const n = firstPulse + j
+      const p = whole.pulses.get(n)
+      if (!p) continue
+      const own = weights.slice(5 * j, 5 * j + 5)
+      const corner = sizes ? Math.max(0, sum(sizes.map((v, k) => v * own[k]))) * (Math.min(0.016, p.T) / this.corners.period) ** 1.5 : 0
+      const { start, data } = whole.shape({ ...p, slack: slack[j], weights: own, corner, early }, !p.start && whole.pulses.get(n - 1)?.noise, !whole.pulses.get(n + 1)?.start && whole.pulses.get(n + 1)?.noise, p.start)
+      piece.whole[j] = 1
+      piece.waves.push({ start: p.time + start, rate: RATE, data })
+      level[j] += p.gain
+      for (let k = 5 * j; k < 5 * j + 5; k++) weights[k] *= Math.exp(p.gain)
+      whole.pulses.delete(n - 2)
+    }
   }
   mouthOf(sentence) {
     const mouth = new HearingMouth(this.speaker, sentence)
@@ -342,6 +407,7 @@ class LongTracks extends Tracks {
     this.sent = { times: this.score.closings.length, stops: this.stops.length }
     const { person } = this.score
     const own = super.empty(2)
+    if (this.whole) Object.assign(own.pulses, { waves: [], whole: new Uint8Array(own.pulses.times.length) })
     return { ...own, slices: Math.round(own.slices * (person.length ?? 1)), stops: this.stops.slice(), corners: this.corners, person }
   }
   next(count) {
@@ -357,6 +423,7 @@ class LongTracks extends Tracks {
     if (this.softer) this.soften(piece)
     this.forPerson(piece)
     piece.moved = this.uneven && this.closings.slice(piece.firstPulse, this.pulse)
+    if (this.whole) this.addWaves(piece)
     for (const name of SEEN) {
       const row = names.indexOf(name) * piece.count
       this.seen[name].push(...piece.rows.subarray(row, row + piece.count))
@@ -587,7 +654,16 @@ class LongTracks extends Tracks {
       const [a, b] = voiced ? [i, i + 1].map((k) => this.mouths[s].smooth(k)[21]) : [0, 0]
       const level = a + (at - i) * (b - a)
       const edge = this.uneven.edge && this.uneven.edge * edgeAt(sentences[s], at * STEP)
-      const { late, stronger, softer = 0 } = this.uneven.next(closings[n] - closings[n - 1], level - edge / 8.686, voiced)
+      let { late, stronger, softer = 0 } = this.uneven.next(closings[n] - closings[n - 1], level - edge / 8.686, voiced)
+      if (this.whole) {
+        ;[late, stronger] = [0, 0]
+        if (voiced && n) {
+          const { T, start, c } = this.seenAt(n, s)
+          const p = this.whole.next(c, start)
+          late = p.late * T
+          this.whole.pulses.set(n, { ...p, start, T: Math.min(T, LONG), move: late, time: closings[n] + late, at: this.whole.place(closings[n] + late) })
+        }
+      }
       if (this.score.person.creak) {
         const creak = (this.creaks[s] ??= this.creakOf(sentences[s], n, this.score.person.creak) || false)
         const single = creak && creak.pulses.get(n)
@@ -595,6 +671,7 @@ class LongTracks extends Tracks {
           this.closings.push(single.time)
           creak.top ??= level + (this.score.person.creak.top ?? 99) / 8.686
           this.stronger.push(Math.min(single.level, creak.top) - level)
+          this.whole?.pulses.delete(n)
           continue
         }
       }

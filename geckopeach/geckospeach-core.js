@@ -96,10 +96,11 @@ function foldPulse(folds, t) {
   folds.voiced = voiced(k) * (1 - part) + voiced(k + 1) * part
   let pulse = ownPulse(folds.score, k, part)
   if (!closing?.alone) pulse += pulseAt(folds.shape, u) * folds.size
-  if (!closing) return pulse
-  pulse += closing.at(k, part)
-  folds.flow = (closing.beat(1) - 0.3) / 0.7 // the breath has its own beat
-  return pulse
+  if (closing) {
+    pulse += closing.at(k, part)
+    folds.flow = (closing.beat(1) - 0.3) / 0.7 // the breath has its own beat
+  }
+  return folds.whole ? folds.whole.run(pulse, k, part, t) : pulse
 }
 
 // The two waves in slice i are right[i] and left[i]. They are pressure times the square root of the area: then their
@@ -217,7 +218,7 @@ export class Voice {
     this.airTop = person?.air ? new Filter(highShelf(...person.air, fs)) : null // the breath of the folds gets weaker over this frequency
     this.source = (person?.source ?? []).map(([hz, dB, sharp]) => new Filter(peakFilter(hz, dB, fs, sharp)))
     this.colour = (person?.colour ?? []).map(([hz, dB]) => new Filter(peakFilter(hz, dB, fs)))
-    this.folds = new Folds(score)
+    this.folds = new Folds(score, fs)
     this.gain = {}
     this.stop = 0 // the present one of score.stops
 
@@ -470,16 +471,17 @@ class Pocket {
 
 // score.pulses gives each closing of the folds: its time, how slack the folds are, and the size of the pulse.
 class Folds {
-  constructor(score) {
+  constructor(score, fs) {
     this.score = score
     this.period = 0
     this.shapeOf = -1 // the pulse that this.shape belongs to
     this.closing = score.corners && new Closing(score) // repair 2
+    this.whole = score.pulses.waves && new Whole(score.pulses, fs)
   }
 }
 
 // The model of Liljencrants and Fant, with one number: Rd = slackness, 0.3 (tight) to 2.7 (slack).
-function pulseShape(slack, returnPhase) {
+export function pulseShape(slack, returnPhase) {
   const Rd = Math.min(2.7, Math.max(0.3, slack))
   const Rk = 0.224 + 0.118 * Rd
   const Ra = Math.max(0.002, (-0.01 + 0.048 * Rd) * returnPhase) // how long the folds need to close, part of the period
@@ -496,7 +498,7 @@ function pulseShape(slack, returnPhase) {
   const growth = Math.log(area > 0.02 ? area : 0.02) / (opens / 2 - closes)
   return { opens, closes, fall, shift, growth, turn, size: -1 / (sine * Math.exp(growth * closes)) }
 }
-function pulseAt({ closes, fall, shift, growth, turn, size }, t) {
+export function pulseAt({ closes, fall, shift, growth, turn, size }, t) {
   if (t > closes) return (-Math.exp(-fall * (t - closes)) + shift) / (1 - shift)
   return size * Math.exp(growth * t) * Math.sin(turn * t)
 }
@@ -571,9 +573,10 @@ class Closing {
     return 1 - voiced * (1 - 1 / (1 + (narrow / 0.1) ** 4))
   }
 }
+export const CORNERS_FROM = 25 // the first harmonic of the closing
 const CORNER = Float64Array.from({ length: 1025 }, (_, i) => {
   let s = 0
-  for (let k = 25; k <= 200; k++) s -= (2 * Math.cos((2 * Math.PI * k * i) / 1024)) / (2 * Math.PI * k) ** 2
+  for (let k = CORNERS_FROM; k <= 200; k++) s -= (2 * Math.cos((2 * Math.PI * k * i) / 1024)) / (2 * Math.PI * k) ** 2
   return s
 })
 // The breath over one period from corner to corner, under and over 2.5 kHz, measured in a man: dB, used times 1.6 because
@@ -583,6 +586,34 @@ const BEAT = [
   [0.6, 0.2, 0.2, 0.1, 0.1, 0, 0, 0.3, 0.1, -0.5, -0.5, -0.2, 0.6],
   [3.9, 2.4, 0.4, -0.6, -2, -3.4, -3.2, -1.2, -1, -2, -1, 1.5, 3.9],
 ]
+
+// Pulses that come ready from the page (whole-pulses.js), an option. pulses.waves: [{ start (s), rate, data }] in the order of time;
+// pulses.whole: 1 for each pulse that has one. The old pulse stays only over 3.4 kHz there.
+class Whole {
+  constructor(pulses, fs) {
+    Object.assign(this, { pulses, first: 0 })
+    this.high = [0.5176, 0.7071, 1.9319].map((q) => new Filter(highPass(3400, fs, q)))
+  }
+  run(pulse, k, part, t) {
+    const { whole, waves } = this.pulses
+    const on = whole[k] * (1 - part) + whole[k + 1] * part
+    let old = pulse * on
+    for (const filter of this.high) old = filter.run(old)
+    let sum = pulse * (1 - on) + old
+    while (this.first < waves.length && t > waves[this.first].end) waves[this.first++] = null
+    for (let i = this.first; i < waves.length; i++) {
+      const { start, rate, data } = waves[i]
+      const x = (t - start) * rate
+      if (x < 0) break
+      const j = Math.floor(x)
+      if (j + 2 >= data.length || j < 1) continue
+      const f = x - j // a smooth line through four points
+      const [a, b, c, d] = [data[j - 1], data[j], data[j + 1], data[j + 2]]
+      sum += b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)))
+    }
+    return sum
+  }
+}
 
 // ---- Filters
 
@@ -626,6 +657,12 @@ function highShelf(hz, dB, fs) {
   const b = g + 1 - (g - 1) * c + a
   return [g * (g + 1 + (g - 1) * c + a), -2 * g * (g - 1 + (g + 1) * c), g * (g + 1 + (g - 1) * c - a), 2 * (g - 1 - (g + 1) * c), g + 1 - (g - 1) * c - a]
     .map((v) => v / b)
+}
+function highPass(hz, fs, q) {
+  const w = (2 * Math.PI * hz) / fs
+  const a = Math.sin(w) / (2 * q)
+  const c = Math.cos(w)
+  return [(1 + c) / 2, -(1 + c), (1 + c) / 2, -2 * c, 1 - a].map((v) => v / (1 + a))
 }
 function bandFilter(hz, width, fs) {
   const r = Math.exp((-Math.PI * width) / fs)
@@ -788,7 +825,7 @@ export class VoiceThread extends (globalThis.AudioWorkletProcessor || Object) {
     this.next = null
     if (this.now) this.now.stop = true
   }
-  piece({ id, from, count, rows, firstPulse, slack, level, weights }) {
+  piece({ id, from, count, rows, firstPulse, slack, level, weights, whole, waves }) {
     const p = [this.next, this.now].find((q) => q && q.id === id)
     if (!p) return
     const { tracks, pulses } = p.score
@@ -796,6 +833,10 @@ export class VoiceThread extends (globalThis.AudioWorkletProcessor || Object) {
     pulses.slack.set(slack, firstPulse)
     pulses.level.set(level, firstPulse)
     pulses.weights.set(weights, 5 * firstPulse)
+    if (waves) {
+      pulses.whole.set(whole, firstPulse)
+      for (const w of waves) pulses.waves.push({ ...w, end: w.start + w.data.length / w.rate })
+    }
     p.ready = from + count
   }
 

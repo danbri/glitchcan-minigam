@@ -1,0 +1,5 @@
+"""Do the learned folds make a person more like one reader? TitaNet against 130 readers of LibriTTS (up to 6 clips each).   python3 likeness.py <folder of readers> <our folder> <forms ...>"""
+import glob, os, sys, collections, numpy as np; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + '/../../natural-20261222/speakers'); import likeness as K
+[K.X.pop(k) for k in ('resnet', 'eres2net')]; by = collections.defaultdict(list); [by[os.path.basename(f).split('_')[0]].append(f) for f in sorted(glob.glob(sys.argv[1] + '/*.flac'))]; v = lambda F: K.unit(np.mean([K.vec(f)['titanet'] for f in F], 0)); R = {w: v(F[:6]) for w, F in by.items() if len(F) > 2}
+M = np.array(list(R.values())); q = M @ M.T - 2 * np.eye(len(M)); print('%d readers; nearest other reader, middle and 95 %%: %s' % (len(M), np.quantile(q.max(1), [.5, .95]).round(2)))
+for n in sys.argv[3:]: s = M @ v(sorted(glob.glob(f'{sys.argv[2]}/{n}/*.wav'))[:20]); print('%-9s highest %.2f, second %.2f' % (n, *np.sort(s)[::-1][:2]))
