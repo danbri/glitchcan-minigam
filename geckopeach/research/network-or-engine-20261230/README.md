@@ -1,7 +1,7 @@
 # Network or engine? (started 30 December 2026, 10:30 UTC)
 
 Branch `wip/geckospeach-fit`, from `wip/geckospeach-lost` (606beb9a6). Marks: M measured, R read, I inferred, N not tested.
-**No person has judged this. A computer score never proves a good voice.** Sections 1 to 6 were written and pushed before any number of this work.
+**No person has judged this. A computer score never proves a good voice.** Checked by a second assistant: sections 16 to 18; the answer after the check is section 18. Sections 1 to 6 were written and pushed before any number of this work.
 
 ## 1. The question
 The man loses most of his naturalness between the picture of the teacher's sound and our sound (`../where-lost-20261230/README.md`, sections 12, 16 and 23). Is the cause the mouth network, which gives the wrong controls, or the engine, which cannot make the sound?
@@ -123,6 +123,8 @@ What the losses did (mean of five; the same noise for all):
 **The way from the copy to the page** (teacher's openings, `lastValve`): `now` 0.00 (0.02), (c) -0.01 (0.07), (a) -0.06 (0.06), (b) -0.05 (0.03) in UTMOS22; NISQA -0.08 to +0.06. With today's page it is -0.11, -0.16, -0.19, -0.24: the older loss of 0.15 comes back, and the stops explain nearly all of it. NISQA did not have the older loss of 0.24 here.
 
 ## 11. Answer
+(Before the check. Section 18 is clearer: the search finds controls where they exist, so the loss is in the engine.)
+
 **Network or engine? This test does not put the loss into the 29 controls: with controls found for each single sentence, today's engine sounds no better to the opinion models. Free amounts for each pulse and free breath do not bring it back either.** Three parts are now apart:
 
 1. **The stops (M):** time of the opening and place of the valve, 0.07 of 0.24 in UTMOS22, 0 in NISQA. A fault of the page, not of the network.
@@ -192,3 +194,34 @@ Forecasts (I): 1: same sound, shares stay under 0.3. 2: small, under 0.03 for `n
 **Test 5, `lastValve` (M).** Off: the same samples as before the change, four persons of `PEOPLE`, folds `none` and `full`. On: no wrong numbers for any of them; the audio thread needs up to 10 % more time (0.18 -> 0.20 s for a second of sound, Node; a second run showed no difference).
 
 **Third versions in the data that the text did not name.** `data/score-mix.json`, four sentences, UTMOS22 and NISQA (`now` 3.99 and 3.33): `actrl` = the controls of (a) with the closings of `now` 3.92 and 3.37; `bnoam` = (b) without the amounts 3.97 and 3.32; `bnobr` = (b) without the breath 4.00 and 3.35. None has the opposite answer. The longer fit that section 7 promised (`f1`, 1200 steps, (a) and (b)) was not made; section 13 is another one.
+
+**Test 3, can the search find controls that exist? Yes (M, f1, f3, f5, `data/check-search.json`).** The target is our own sound, the start has a random slow error in all 29 controls. Arm (a), the settings of section 10, 400 steps. Limit: half. Result: 90 % of the UTMOS22 loss comes back (98, 88, 85 %; 3.43 -> 3.92, true controls 3.97), 90 % of the (small, 0.10) NISQA loss, all of the near frame.
+
+How much of the way from the start to the lowest value that this engine can reach (mean of the same three sentences):
+
+| target | arm | spectrum | HuBERT | size | phase | noise between harmonics |
+|---|---|---|---|---|---|---|
+| our own sound | (a) | 100 % | all | all | all | all |
+| the teacher | (c) | 19 % | 43 % | 15 % | 1 % | 32 % |
+| the teacher | (a) | 16 % | 33 % | 15 % | 27 % | 92 % |
+| the teacher | (b) | 31 % | 47 % | 37 % | 39 % | all |
+
+Both tasks start at the same spectrum loss (2.5 to 2.6). So the search is not too weak or too short: where the engine can make the sound, 400 steps are enough. For the teacher it stops after a fifth of the way. **This is the proof that was missing in section 11, and it makes the answer clearer: with its fixed parts the engine cannot make this teacher's sound, and better controls would not change it.**
+- Limit: the error at the start was random and slow; real controls of the teacher could be farther away than a search with gradients can go.
+- New (M): the sound comes back, the controls do not. Their mean error GROWS from 0.16 to 0.77 of their usual movement. Many sets of controls give the same sound. So never train a network on fitted controls as numbers; compare sounds.
+
+**Test 4, the stops (M).** Seven of the 24 sentences made again: equal scores. Both repairs: better in 23 of 24 sentences, mean +0.066 (0.015), but **median +0.048**, and without the two best sentences +0.049; one sentence has +0.35. `lastValve` alone: mean +0.019 (0.007), 21 of 24 better, **median +0.006**. NISQA: nothing. So the fault is real, a usual sentence gets 0.05 and not 0.07 (a fifth of the loss, not 28 %), and `lastValve` alone does nearly nothing in most sentences and more in a few.
+
+**Forecasts:** 1, 2, 5 right ((b) lost 0.05 as expected, `now` 0.03); 3 too low (0.9, not 0.6 to 0.8); 6 half right (NISQA +0.03, UTMOS22 -0.02).
+
+## 18. Answer after the check
+**Engine, not network** (for the man of this teacher; quite sure about the sound losses, less sure about the opinion of people). Three facts together (M): the same search finds controls when they exist; for the teacher it closes only a fifth of the way; and the opinion models do not rise. The two arms of section 5 do not name the part of the engine, because (b), more freedom for each pulse, does not repair it either.
+What was never free in any arm (I, the open places): the constants of the voice (form of the usual pulse, tube, microphone filter, curves of hiss and breath), and everything finer than 8 bands or faster than one pulse.
+"No training of the mouth network" stays.
+
+**Smallest next steps, in this order. No runner.**
+1. A person hears `clips/stops/f1-man-today.mp3` against `clips/f1-man-now.mp3`. Two minutes. If better: `lastValve` on, and the small network for the openings (section 12, step 2).
+2. A new arm (d): (a), and the constants of the voice free, one set for f1 to f4 together; scored on f1 to f4 and, with these constants and new controls, on f5. About 2 hours on this machine (I). If the share is a third or more: the voice of the man needs new constants, a new data file and no new program. If not: section 12, step 3 (exchange the teacher's periods for one group of sounds at a time, 2 hours), before anybody builds a new pulse model.
+
+Faults repaired by the check: the near frame of section 10 (one noise); the fitted controls are now in `data/controls.npz` (`<arm>/<sentence>/<raw|gci|am|br|...>`) and the stops of the 24 sentences in `data/stops24.json`, both were only in a temporary folder; versions without a name in the text (above). No limit was changed after a number (M, history of this file); five sentences instead of eight and the new stops of the page are said in the text.
+Not tested by the check: the woman, other persons with `lastValve` by ear, other weights, the arms with f6 to f8. No person has listened.
