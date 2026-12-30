@@ -88,3 +88,36 @@ Test on 24 sentences of the `test` list, the page's own network with the teacher
 So 28 % of the UTMOS22 loss of the man at the step `heard` is in the stops, and nothing of the NISQA loss. This is neither the mouth network nor the pulses. Repair 2 costs nothing and can be used at once. For repair 1 a text needs a better rule or a small network for the opening; with the true openings we know only the upper limit. (`where-lost-20261230` counted both as "engine or network".)
 
 From here on the page plays the fits with the teacher's openings and with `lastValve`, as the training copy does. The clips of section 8 were made before this.
+
+## 10. Result, five sentences (M, 13:36 UTC)
+The machine was shared with other work, so a step took 1.2 to 2.6 s and not 0.6 s. Eight sentences would have taken over 5 hours. So **five** (f1 to f5); f6 to f8 were not fitted. Table with all errors: `data/table.txt`; each sentence: `data/score.json`.
+
+Change against `now`, in brackets standard errors. `now` against the teacher: training copy UTMOS22 -0.19 (0.05), NISQA -0.56 (0.23), near frame +8.0 (1.9).
+
+| arm | copy UTMOS22 | copy NISQA | copy near frame (less is better) | copy share, mean of the two models | page UTMOS22 | page NISQA | page share |
+|---|---|---|---|---|---|---|---|
+| (c) today's losses | -0.05 (0.08) | -0.02 (0.05) | -4.9 (1.0) | -0.16 | -0.07 (0.01) | +0.12 (0.04) | -0.09 |
+| (a) new losses, 29 controls, closings | -0.12 (0.07) | +0.05 (0.05) | -3.7 (1.7) | **-0.28** (16 to 84 %: -0.60 to -0.09) | -0.18 (0.01) | +0.09 (0.05) | -0.43 |
+| (b) and 16 free amounts, breath | +0.02 (0.07) | +0.05 (0.05) | -5.0 (1.8) | **+0.10** (-0.12 to 0.24) | -0.03 (0.06) | +0.15 (0.06) | +0.02 |
+
+**By the rule of section 5: neither (a) nor (b) gives back half. No training starts.** Both are far from 0.5, so more sentences would hardly change this (I). My forecast was wrong: I expected 0.45 to 0.6 for (a) and 0.65 to 0.8 for (b).
+
+What the losses did (mean of five; the same noise for all):
+
+| | spectrum | HuBERT | size of harmonics, dB | phase (0 = equal, 1 = chance) | noise between harmonics, dB | depth under 1 kHz against the teacher, dB |
+|---|---|---|---|---|---|---|
+| `now` | 2.52 | 0.59 | 2.68 | 0.81 | 5.8 | +6.0 |
+| (c) | 2.30 | 0.48 | 2.46 | 0.81 | 4.1 | +4.5 |
+| (a) | 2.34 | 0.51 | 2.46 | 0.66 | 0.9 | +0.5 |
+| (b) | 2.17 | 0.47 | 2.11 | 0.59 | 0.4 | +0.3 |
+
+(`now` is the mean of eight sentences.)
+
+- **The depth between the harmonics is repaired and the opinion models hear nothing better.** (a) and (b) bring it from +6 dB to under +0.5 dB. Moving only the closings by 0.14 ms (mean) does nearly all of it (24.8 -> 20.0 dB, teacher 18.6, four sentences, `data/score-mix.json`), and UTMOS22 goes from 3.99 to 3.94. So a goal "less regular" is not a goal for naturalness on its own.
+- **Sizes and phases come only a little nearer.** With all its freedom (b) takes 0.6 of 2.7 dB of the size error and a quarter of the phase error. Section 16 of `where-lost` gave back the loss only with the teacher's sizes AND phases, nearly his own wave. So we do not know that a sound of this engine with a half of that error would be natural; a small gain in these losses gives no gain for the models.
+- **The near frame gets better in all arms, most of its loss with today's losses alone** ((c) 62 %, (b) 63 %, (a) 46 %). The three measures do not agree, so no single one may be the goal of a training.
+- **Free amounts of the pulses:** size 0.56, change from pulse to pulse 0.65. So they are nearly chance from pulse to pulse, a copy of details of this one recording.
+
+**Speed of the tongue, lips and tube** (mean, as a part of the limit; part of the time over the limit): `now` 0.115, 0.1 %; (c) 0.179, 0.4 %; (a) 0.174, 0.4 %; (b) 0.169, 0.3 %. So a fitted mouth moves 1.5 times faster than the network's, but nearly always inside the limit. The fits do not win with movements that a mouth cannot make.
+
+**The way from the copy to the page** (teacher's openings, `lastValve`): `now` 0.00 (0.02), (c) -0.01 (0.07), (a) -0.06 (0.06), (b) -0.05 (0.03) in UTMOS22; NISQA -0.08 to +0.06. With today's page it is -0.11, -0.16, -0.19, -0.24: the older loss of 0.15 comes back, and the stops explain nearly all of it. NISQA did not have the older loss of 0.24 here.

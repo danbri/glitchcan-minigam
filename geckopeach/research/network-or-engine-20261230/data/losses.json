@@ -87,6 +87,28 @@
 "seconds": 646,
 "closings_ms": 0.134,
 "controls_moved": 0.6330000162124634
+},
+"f5": {
+"steps": 400,
+"start": {
+"spectrum": 2.519,
+"hubert": 0.601,
+"size": 2.63,
+"phase": 0.804,
+"noise": 5.654
+},
+"end": {
+"spectrum": 2.364,
+"hubert": 0.497,
+"size": 2.433,
+"phase": 0.657,
+"noise": 0.822
+},
+"speed": 0.167,
+"over_limit": 0.34,
+"seconds": 756,
+"closings_ms": 0.14,
+"controls_moved": 0.6470000147819519
 }
 },
 "b": {
@@ -161,6 +183,54 @@
 "controls_moved": 0.7009999752044678,
 "amount": 0.5249999761581421,
 "amount_change": 0.6100000143051147
+},
+"f4": {
+"steps": 400,
+"start": {
+"spectrum": 2.433,
+"hubert": 0.599,
+"size": 2.493,
+"phase": 0.826,
+"noise": 6.342
+},
+"end": {
+"spectrum": 2.127,
+"hubert": 0.454,
+"size": 1.974,
+"phase": 0.581,
+"noise": 0.379
+},
+"speed": 0.169,
+"over_limit": 0.34,
+"seconds": 846,
+"closings_ms": 0.125,
+"controls_moved": 0.7509999871253967,
+"amount": 0.6100000143051147,
+"amount_change": 0.6899999976158142
+},
+"f5": {
+"steps": 400,
+"start": {
+"spectrum": 2.521,
+"hubert": 0.585,
+"size": 2.636,
+"phase": 0.804,
+"noise": 5.724
+},
+"end": {
+"spectrum": 2.196,
+"hubert": 0.455,
+"size": 2.071,
+"phase": 0.576,
+"noise": 0.418
+},
+"speed": 0.175,
+"over_limit": 0.18,
+"seconds": 851,
+"closings_ms": 0.137,
+"controls_moved": 0.7039999961853027,
+"amount": 0.5609999895095825,
+"amount_change": 0.6480000019073486
 }
 },
 "c": {
@@ -229,6 +299,50 @@
 "seconds": 403,
 "closings_ms": 0.0,
 "controls_moved": 0.8539999723434448
+},
+"f4": {
+"steps": 400,
+"start": {
+"spectrum": 2.42,
+"hubert": 0.601,
+"size": 2.487,
+"phase": 0.822,
+"noise": 6.248
+},
+"end": {
+"spectrum": 2.267,
+"hubert": 0.488,
+"size": 2.294,
+"phase": 0.823,
+"noise": 4.327
+},
+"speed": 0.181,
+"over_limit": 0.34,
+"seconds": 712,
+"closings_ms": 0.0,
+"controls_moved": 0.8349999785423279
+},
+"f5": {
+"steps": 400,
+"start": {
+"spectrum": 2.519,
+"hubert": 0.601,
+"size": 2.63,
+"phase": 0.804,
+"noise": 5.654
+},
+"end": {
+"spectrum": 2.318,
+"hubert": 0.473,
+"size": 2.449,
+"phase": 0.8,
+"noise": 4.017
+},
+"speed": 0.175,
+"over_limit": 0.44,
+"seconds": 471,
+"closings_ms": 0.0,
+"controls_moved": 0.8429999947547913
 }
 },
 "now": {
