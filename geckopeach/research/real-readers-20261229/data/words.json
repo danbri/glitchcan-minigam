@@ -20,6 +20,43 @@
    "wrong": {
     "r22": 1.0
    }
+  },
+  "presentreal": {
+   "pct": 0.27,
+   "words": 369,
+   "wrong": {
+    "r22": 1.0
+   }
+  }
+ },
+ "parakeet-tdt": {
+  "airhigh": {
+   "pct": 0.27,
+   "words": 369,
+   "wrong": {
+    "r22": 1.0
+   }
+  },
+  "airreal": {
+   "pct": 0.27,
+   "words": 369,
+   "wrong": {
+    "r22": 1.0
+   }
+  },
+  "presenthigh": {
+   "pct": 0.27,
+   "words": 369,
+   "wrong": {
+    "r22": 1.0
+   }
+  },
+  "presentreal": {
+   "pct": 0.27,
+   "words": 369,
+   "wrong": {
+    "r22": 1.0
+   }
   }
  }
 }

@@ -1,0 +1,396 @@
+{
+ "readers": {
+  "F": {
+   "resnet": {
+    "n": 34,
+    "middle": 0.16,
+    "p95": 0.38,
+    "highest": 0.55,
+    "nearest other reader": {
+     "middle": 0.43,
+     "lowest": 0.25,
+     "over035": 28
+    }
+   },
+   "titanet": {
+    "n": 34,
+    "middle": 0.25,
+    "p95": 0.5,
+    "highest": 0.72,
+    "nearest other reader": {
+     "middle": 0.53,
+     "lowest": 0.21,
+     "over035": 31
+    }
+   },
+   "eres2net": {
+    "n": 34,
+    "middle": 0.14,
+    "p95": 0.36,
+    "highest": 0.52,
+    "nearest other reader": {
+     "middle": 0.4,
+     "lowest": 0.24,
+     "over035": 25
+    }
+   }
+  },
+  "M": {
+   "resnet": {
+    "n": 32,
+    "middle": 0.16,
+    "p95": 0.37,
+    "highest": 0.55,
+    "nearest other reader": {
+     "middle": 0.39,
+     "lowest": 0.28,
+     "over035": 23
+    }
+   },
+   "titanet": {
+    "n": 32,
+    "middle": 0.29,
+    "p95": 0.53,
+    "highest": 0.62,
+    "nearest other reader": {
+     "middle": 0.56,
+     "lowest": 0.22,
+     "over035": 29
+    }
+   },
+   "eres2net": {
+    "n": 32,
+    "middle": 0.15,
+    "p95": 0.38,
+    "highest": 0.51,
+    "nearest other reader": {
+     "middle": 0.4,
+     "lowest": 0.24,
+     "over035": 22
+    }
+   }
+  }
+ },
+ "ours": {
+  "airhigh": {
+   "arctic resnet": {
+    "highest": 0.23,
+    "reader": "ljm",
+    "range": [
+     0.19,
+     0.26
+    ],
+    "next": [
+     0.1,
+     0.11,
+     0.14
+    ]
+   },
+   "arctic titanet": {
+    "highest": 0.31,
+    "reader": "aew",
+    "range": [
+     0.29,
+     0.33
+    ],
+    "next": [
+     0.26,
+     0.27,
+     0.29
+    ]
+   },
+   "arctic eres2net": {
+    "highest": 0.1,
+    "reader": "ljm",
+    "range": [
+     0.08,
+     0.13
+    ],
+    "next": [
+     0.02,
+     0.03,
+     0.05
+    ]
+   },
+   "goal resnet": {
+    "highest": 0.38,
+    "reader": "h12787",
+    "range": [
+     0.34,
+     0.41
+    ],
+    "next": [
+     0.24,
+     0.26,
+     0.38
+    ]
+   },
+   "goal titanet": {
+    "highest": 0.44,
+    "reader": "p236",
+    "range": [
+     0.42,
+     0.46
+    ],
+    "next": [
+     0.38,
+     0.39,
+     0.42
+    ]
+   },
+   "goal eres2net": {
+    "highest": 0.28,
+    "reader": "h12787",
+    "range": [
+     0.25,
+     0.3
+    ],
+    "next": [
+     0.19,
+     0.22,
+     0.25
+    ]
+   }
+  },
+  "airreal": {
+   "arctic resnet": {
+    "highest": 0.23,
+    "reader": "ljm",
+    "range": [
+     0.19,
+     0.26
+    ],
+    "next": [
+     0.08,
+     0.11,
+     0.13
+    ]
+   },
+   "arctic titanet": {
+    "highest": 0.33,
+    "reader": "aew",
+    "range": [
+     0.31,
+     0.35
+    ],
+    "next": [
+     0.27,
+     0.28,
+     0.29
+    ]
+   },
+   "arctic eres2net": {
+    "highest": 0.11,
+    "reader": "ljm",
+    "range": [
+     0.08,
+     0.14
+    ],
+    "next": [
+     0.01,
+     0.02,
+     0.04
+    ]
+   },
+   "goal resnet": {
+    "highest": 0.4,
+    "reader": "h12787",
+    "range": [
+     0.36,
+     0.42
+    ],
+    "next": [
+     0.26,
+     0.27,
+     0.36
+    ]
+   },
+   "goal titanet": {
+    "highest": 0.43,
+    "reader": "h92",
+    "range": [
+     0.38,
+     0.46
+    ],
+    "next": [
+     0.4,
+     0.41,
+     0.43
+    ]
+   },
+   "goal eres2net": {
+    "highest": 0.29,
+    "reader": "h12787",
+    "range": [
+     0.25,
+     0.31
+    ],
+    "next": [
+     0.21,
+     0.22,
+     0.22
+    ]
+   }
+  },
+  "presenthigh": {
+   "arctic resnet": {
+    "highest": 0.19,
+    "reader": "rms",
+    "range": [
+     0.16,
+     0.2
+    ],
+    "next": [
+     0.1,
+     0.13,
+     0.18
+    ]
+   },
+   "arctic titanet": {
+    "highest": 0.35,
+    "reader": "jmk",
+    "range": [
+     0.33,
+     0.36
+    ],
+    "next": [
+     0.18,
+     0.21,
+     0.28
+    ]
+   },
+   "arctic eres2net": {
+    "highest": 0.18,
+    "reader": "jmk",
+    "range": [
+     0.15,
+     0.21
+    ],
+    "next": [
+     0.12,
+     0.14,
+     0.14
+    ]
+   },
+   "goal resnet": {
+    "highest": 0.36,
+    "reader": "p226",
+    "range": [
+     0.33,
+     0.38
+    ],
+    "next": [
+     0.3,
+     0.31,
+     0.36
+    ]
+   },
+   "goal titanet": {
+    "highest": 0.34,
+    "reader": "p226",
+    "range": [
+     0.31,
+     0.36
+    ],
+    "next": [
+     0.3,
+     0.31,
+     0.32
+    ]
+   },
+   "goal eres2net": {
+    "highest": 0.31,
+    "reader": "p270",
+    "range": [
+     0.27,
+     0.34
+    ],
+    "next": [
+     0.21,
+     0.22,
+     0.27
+    ]
+   }
+  },
+  "presentreal": {
+   "arctic resnet": {
+    "highest": 0.22,
+    "reader": "jmk",
+    "range": [
+     0.2,
+     0.24
+    ],
+    "next": [
+     0.1,
+     0.14,
+     0.19
+    ]
+   },
+   "arctic titanet": {
+    "highest": 0.36,
+    "reader": "jmk",
+    "range": [
+     0.34,
+     0.37
+    ],
+    "next": [
+     0.26,
+     0.26,
+     0.27
+    ]
+   },
+   "arctic eres2net": {
+    "highest": 0.21,
+    "reader": "jmk",
+    "range": [
+     0.18,
+     0.23
+    ],
+    "next": [
+     0.11,
+     0.13,
+     0.16
+    ]
+   },
+   "goal resnet": {
+    "highest": 0.36,
+    "reader": "p226",
+    "range": [
+     0.32,
+     0.38
+    ],
+    "next": [
+     0.33,
+     0.34,
+     0.35
+    ]
+   },
+   "goal titanet": {
+    "highest": 0.41,
+    "reader": "p226",
+    "range": [
+     0.37,
+     0.43
+    ],
+    "next": [
+     0.36,
+     0.37,
+     0.38
+    ]
+   },
+   "goal eres2net": {
+    "highest": 0.31,
+    "reader": "p270",
+    "range": [
+     0.26,
+     0.34
+    ],
+    "next": [
+     0.23,
+     0.25,
+     0.28
+    ]
+   }
+  }
+ }
+}
