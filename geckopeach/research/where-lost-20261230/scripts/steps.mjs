@@ -20,6 +20,8 @@ const STEPS = {
   melody: { person: bare, folds: 'none' },
   folds: { person: folds, folds: 'breath' },
   person: { person: full, folds: 'breath' },
+  // only when asked: `even` with the folds of the person.json, to choose a repair at the teacher's times
+  rough: { picture: 'true', times: 'true', melody: 'true', person: bare, folds: 'breath', asked: true },
 }
 const r = await renderer('new')
 const data = (f) => { const b = readFileSync(`${page}/engine/data/${f}`); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }
@@ -41,7 +43,7 @@ const closingsOf = (hzAt, end) => {
 }
 const D = JSON.parse(readFileSync(input))
 for (const [name, step] of Object.entries(STEPS)) {
-  if (only && !only.split(',').includes(name)) continue
+  if (only ? !only.split(',').includes(name) : step.asked) continue
   const person = { ...step.person, ...more }
   mkdirSync(`${folder}/${name}`, { recursive: true })
   const { speaker } = r

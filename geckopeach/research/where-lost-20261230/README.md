@@ -125,3 +125,38 @@ The old value was 0.94 to 1.00 (0.06 to 0.08) on 20 and on the listening texts. 
 So the stops are about right, and the **voiced sounds** are too constant from one pulse to the next. The depth between the harmonics says the same: man 25 dB against 18 dB of the teacher (0.1 to 1 kHz) and 8.7 against 4.7 (1 to 2 kHz); woman 27.5 against 26.6 and 18.1 against 13.9. The slower changes (section 7) have the right size. The true closings of the teacher (`heard`) do not help, so the missing part is in the form, the strength and the noise of the pulses, not in their times.
 
 **Plan of a repair (written before its first score).** Option `rough` of a person, off by default: larger changes of the period and the strength from pulse to pulse, and more breath in ALL voiced sounds (today `leak` works only in weak voice). Choice on the 24 choice sentences: the setting nearest to the teacher in section 11 and in the depth, but not over it, and not worse in UTMOS22, NISQA-TTS and near frame by more than 2 standard errors; if two are equal, the smaller one. Test one time on the 24 new sentences with the rule of section 5. Forecast (I): NISQA +0.2 for the man, UTMOS22 -0.05, near frame nearer by 0.02; for the woman nothing over the error, because `woman8` already has rough folds.
+
+## 12. The loss of each part (measured, 08:15 UTC; all numbers with errors: `data/steps.json`)
+48 test sentences; change from the step before; **bold** = over 5 standard errors. Near frame x 100, more is worse. "Quick" = size of the changes at 25 to 50 Hz, dB.
+
+| part that changes | UTMOS22, woman / man | NISQA-TTS, woman / man | near frame (WavLM 6), woman / man | quick, woman / man |
+|---|---|---|---|---|
+| **mouth network and engine** (teacher -> `heard`) | **-0.09 / -0.25** | **-0.44 / -1.20** | **+4.5 / +8.2** | **-0.34 / -0.43** |
+| folds by rule (`even`) | 0.00 / -0.02 | -0.02 / -0.01 | -0.4 / +0.4 | -0.01 / +0.01 |
+| picture from text (`picture`) | +0.01 / +0.03 | +0.09 / +0.05 | +0.4 / -2.4 | +0.01 / 0.00 |
+| own times (`times`) | -0.04 / -0.03 | -0.07 / +0.09 | +0.7 / +1.2 | -0.02 / -0.03 |
+| own melody (`melody`) | **-0.09** / -0.10 | -0.19 / -0.03 | -1.8 / +1.8 | -0.01 / -0.03 |
+| folds of the person (`folds`) | **-0.06 / +0.06** | +0.11 / +0.07 | +1.7 / +1.2 | **+0.04** / 0.00 |
+| filters and tube of the person (`person`) | **-0.14 / -0.07** | +0.02 / -0.10 | **+3.7 / +2.7** | -0.03 / -0.04 |
+| all | -0.42 / -0.39 | -0.51 / -1.12 | +8.8 / +13.1 | -0.36 / -0.52 |
+
+Values at the ends: UTMOS22 4.49 -> 4.07 (woman), 4.25 -> 3.87 (man); NISQA 4.15 -> 3.64, 4.26 -> 3.14. Other real sentences (48 of LibriTTS, not in the reference): UTMOS22 4.03, NISQA 3.62, quick 1.76.
+
+- **The largest loss is between the teacher's picture and the sound: the mouth network and the engine.** It is the largest in each family for the man, and in NISQA, near frame and the physical measures for the woman. In UTMOS22 the woman loses more by `person` (0.14).
+- Text side: the picture of T, the times and the folds by rule cost nearly nothing here. The melody costs 0.1 in UTMOS22.
+- **What these measures cannot say:** real readers get 4.03 and 3.62, the same as our woman. So a score like that of a real reader does not make our voice natural; UTMOS22 and NISQA mix the quality of the recording with nature. The Frechet and kernel distances to the readers do not fall in the order of the steps at all (the teacher is not nearer than we are: 0.85 against 0.76 to 0.78 for the woman): one person against 79 readers is far for the colour of the voice, not for nature. I do not use them for the decision. One sentence alone says nothing about a tiring melody over minutes.
+
+## 13. The cause of the missing quick changes: two means after the mouth network (measured, 08:12 UTC)
+After the network the page takes a mean over 7 steps (70 ms) of the tongue, lips and tube, and over 3 steps (30 ms) of breath, hiss and pulses (`smooth()` in `geckospeach.js`). 12 choice sentences, the man, teacher's times:
+
+| mean over [mouth, breath and pulses] steps | quick changes in vowels, 3 bands, ours over the teacher | all quick, dB (teacher 1.82) | colour in 20 ms (teacher 6.16) | error of the picture, dB | likeness of the quick part |
+|---|---|---|---|---|---|
+| [7, 3], now | 0.51 0.63 0.87 | 1.38 | 5.58 | 4.68 | 0.81 |
+| [7, 1] | 0.81 0.77 1.03 | 1.72 | 5.99 | 4.71 | 0.81 |
+| [5, 1] | 0.81 0.79 1.04 | 1.75 | 6.12 | 4.68 | 0.82 |
+| [3, 1] | 0.81 0.82 1.06 | 1.79 | 6.25 | 4.69 | 0.82 |
+| [1, 1] | 0.81 0.83 1.08 | 1.85 | 6.38 | 4.73 | 0.82 |
+
+The changes get the size of the teacher's, and their likeness to the teacher's does not fall: they are not only noise. Larger changes of the pulses alone (period, strength, form, breath) do not do this: they make the depth right but not the quick changes, or too much shimmer. Real readers of ARCTIC have the same gap (quick 1.99 -> 1.54, 2.08 -> 1.61, 1.71 -> 1.41, 1.78 -> 1.46 for bdl, rms, slt, clb), so it is not a mark of the synthetic teacher.
+
+**The repair `rough.quick`** in `new-voice.js` (off by default). Candidates on the choice sentences, chosen by the rule of section 11: man8 and folds8 with [5, 1], folds8 with [3, 1], folds8 with [5, 1] and small changes of the pulse form (0.2); woman8 with [5, 1], [3, 1], and [5, 1] with the form.

@@ -145,7 +145,7 @@ const SEEN = ['lipAp', 'lipLen', 'tipDeg', 'bodyDeg', 'velum']
 //   beside the tube, but SH, CH, ZH and JH mostly as breath through it. So another tube changes SH and not S:
 //   research/woman-repair-20261229/README.md
 //   pulses: the own numbers of a person for class Uneven; then the pulses also change with the choice `breath`. leak: dB more breath
-//   in the bands n1 to n4 when the voice is weak. creak: { least, dB, breath, top }: single slow pulses at the end of a
+//   in the bands n1 to n4 when the voice is weak. rough: { breath: dB more breath there in every voiced sound, shape: changeShapes() }. creak: { least, dB, breath, top }: single slow pulses at the end of a
 //   sentence: creakOf(). Why these numbers: research/woman-folds-20261229/README.md
 //   high: the noise over 7 kHz, see highOf(): research/high-sounds-20261229/README.md
 //   air: [Hz, dB]: the breath of the folds is so many dB weaker over this frequency. 'vowel' and 'open' in `hiss`: the noise of the lips and the tongue
@@ -320,7 +320,9 @@ class LongTracks extends Tracks {
     this.uneven = new Uneven({ loud: own?.loud, ...numbers }, randomFrom(score.text))
   }
   mouthOf(sentence) {
-    return new HearingMouth(this.speaker, sentence)
+    const mouth = new HearingMouth(this.speaker, sentence)
+    mouth.quick = this.score.person.rough?.quick
+    return mouth
   }
   // The first message and the first two pieces, for later.
   prepare() {
@@ -362,7 +364,7 @@ class LongTracks extends Tracks {
   // mouth has higher ones. The breath: soft folds let more air through, 0.4 dB for each dB of `soft`.
   forPerson(piece) {
     const { rows, count } = piece
-    const { length = 1, soft = 0, back = 1, hiss, leak, creak, softer } = this.score.person
+    const { length = 1, soft = 0, back = 1, hiss, leak, rough, creak, softer } = this.score.person
     const change = (names, f) => {
       for (const name of names) {
         const row = this.names.indexOf(name) * count
@@ -373,7 +375,8 @@ class LongTracks extends Tracks {
     if (soft) change(BREATH, (ln) => ln + (0.4 * soft) / 8.686)
     if (hiss) this.setHiss(rows, count, hiss)
     if (softer) this.softenHigh(piece, softer)
-    if (leak && this.uneven) this.letLeak(piece, leak)
+    if ((leak || rough?.breath) && this.uneven) this.letLeak(piece, leak ?? [0, 0, 0, 0], rough?.breath ?? [0, 0, 0, 0])
+    if (rough?.shape && this.uneven) this.changeShapes(piece, rough.shape)
     if (creak?.tight && this.creaks.length) {
       const [low, high] = this.outputs[20].range
       const { slack, firstPulse } = piece
@@ -418,6 +421,16 @@ class LongTracks extends Tracks {
     }
     return rows
   }
+  // No two pulses of a person have the same form. shape: standard deviation of the changes (0.3 = 30 %) of the five parts of a
+  // pulse and of its slackness. Its strength changes in class Uneven.
+  changeShapes({ slack, weights }, shape) {
+    const random = (this.forms ??= randomFrom(this.score.text + ' shape'))
+    const change = () => Math.exp(shape * Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random()))
+    for (let k = 0; k < slack.length; k++) {
+      slack[k] *= change()
+      for (let j = 5 * k + 1; j < 5 * k + 5; j++) weights[j] *= change()
+    }
+  }
   // The learned level of a vowel grows with its pitch, also over the pitch that the networks know.
   softenHigh({ level, weights, firstPulse }, [from, less]) {
     const { sentences, closings } = this.score
@@ -435,9 +448,10 @@ class LongTracks extends Tracks {
   // Weak folds do not close, so more air goes through: `leak` dB more breath from 10 dB under the loud voice on, nothing in the
   // loud voice and in the voice of a closed mouth. The same beside a sound without voice, where the folds go apart. But not in the first 30 ms after
   // such a sound: the networks give that breath. In a creak they stay closed between two pulses: less breath.
-  letLeak({ rows, count, level, firstPulse }, leak) {
+  // rough: at least so many dB more breath in every voiced sound, loud ones too.
+  letLeak({ rows, count, level, firstPulse }, leak, rough) {
     const { sentences, segments, person } = this.score
-    const bands = leak.map((dB, k) => [this.names.indexOf('n' + (k + 1)) * count, dB / 8.686])
+    const bands = leak.map((dB, k) => [this.names.indexOf('n' + (k + 1)) * count, dB / 8.686, rough[k] / 8.686])
     const from = this.done - count
     let pulse = firstPulse - 1
     for (let i = 0; i < count; i++) {
@@ -453,8 +467,9 @@ class LongTracks extends Tracks {
       const weak = clip(Math.min((quiet - 2) / 8, (30 - quiet) / 6), 0, 1)
       const before = segments[segments.indexOf(sound) - 1]
       const after = before && !VOICED.has(before.p) && before.t1 > sound.t0 - 0.03 ? clip((t - sound.t0) / 0.03 - 1, 0, 1) : 1
-      const part = after * Math.max(weak, edgeAt(sentence, own)) * voiceAt(sentence, own)
-      for (const [row, more] of bands) rows[row + i] += creak ? person.creak.breath / 8.686 : part * more
+      const voice = after * voiceAt(sentence, own)
+      const part = Math.max(weak, edgeAt(sentence, own))
+      for (const [row, more, least] of bands) rows[row + i] += creak ? person.creak.breath / 8.686 : voice * Math.max(part * more, least)
     }
   }
   // At the end of a sentence a woman's folds often go over to single pulses, 11 to 20 ms from each other, with the folds
@@ -923,6 +938,22 @@ class HearingMouth extends MouthNetwork {
     const own = twoLayers(net.first, pair.map((k) => Float64Array.from(this.input(Math.min(k, end)))))
     pair.forEach((k, n) => (this.firsts[k] ||= own[n].map((v, j) => Math.tanh(v + heard[n][j]))))
     return this.firsts[i]
+  }
+  // quick: [a, b]: a mean over a and b steps (1, 3, 5 or 7) in place of 7 for the mouth and 3 for breath, hiss and pulses.
+  smooth(i) {
+    if (!this.quick) return super.smooth(i)
+    const near = [-3, -2, -1, 0, 1, 2, 3].map((d) => this.raw(i + d))
+    const mean = (n, j) => {
+      let all = 0
+      let size = 0
+      for (let d = (1 - n) / 2; d <= (n - 1) / 2; d++) {
+        const w = 1 + Math.cos((2 * Math.PI * d) / (n + 1))
+        all += w * near[d + 3][j]
+        size += w
+      }
+      return all / size
+    }
+    return this.net.outputs.map((_, j) => mean(j < 12 || j > 26 ? this.quick[0] : this.quick[1], j))
   }
   raw(i) {
     i = Math.max(0, i)
