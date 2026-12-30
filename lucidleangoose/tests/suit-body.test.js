@@ -13,6 +13,20 @@ const bones = (m) => { const M = new Float32Array(12 * 110); for (let i = 0; i <
 test('the suit has finite numbers, and its box goes from the feet to the neck', () => {
   const v = poseSuit(bones(rest)); assert.equal(v.length, 4 * COUNT); assert.ok(v.every(Number.isFinite)); assert.ok(v[1] < 0.01 && v[5] > 1.45 && v[5] < 1.6)
 })
+test('a nearly straight knee preserves the signed bend after f32 rounding',()=>{
+  const {arcs,frames}=surfaceBinding()
+  for(const [region,angle] of [[1,.00015],[2,-.00015]]){
+    const m=bones(rest), [start,,thigh]=arcs.slice(8*region)
+    const c=Math.cos(angle), s=Math.sin(angle)
+    m.set([c,-s,0,0,s,c,0,0,0,0,1,0],12*thigh)
+    assert.equal(m[12*thigh],1) // The diagonal has lost the bend.
+    const field=poseSuit(m)
+    for(const j of [0,(frames-1)/2,frames-1]){
+      const y=field[4*(start+4*j+1)+1]
+      assert.ok(Math.abs(y-Math.sin(angle*j/(frames-1)))<1e-8)
+    }
+  }
+})
 test('SDF surface binding has independent writers, joint curves and complete bounds on both sides', () => {
   const { rest, ops, arcs, samples, frames } = surfaceBinding()
   for (const a of [rest, ops, arcs, samples]) assert.ok(a.every(Number.isFinite))

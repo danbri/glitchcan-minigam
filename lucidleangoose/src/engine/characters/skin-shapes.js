@@ -190,8 +190,12 @@ const rowsOf = ([x, y, z]) => {
   return [c + t * x * x, t * x * y - s * z, t * x * z + s * y, t * x * y + s * z, c + t * y * y, t * y * z - s * x, t * x * z - s * y, t * y * z + s * x, c + t * z * z]
 }
 const times = (a, b) => [0, 1, 2].flatMap((i) => [0, 1, 2].map((j) => a[3 * i] * b[j] + a[3 * i + 1] * b[3 + j] + a[3 * i + 2] * b[6 + j]))
-const turnOf = (m) => {
-  const c = Math.min(1, Math.max(-1, (m[0] + m[4] + m[8] - 1) / 2)), a = Math.acos(c), w = [m[7] - m[5], m[2] - m[6], m[3] - m[1]], l = Math.hypot(...w)
+const turnOf = (m, jointArc = false) => {
+  const c = Math.min(1, Math.max(-1, (m[0] + m[4] + m[8] - 1) / 2))
+  // The trace loses small bends when the two bone bases are rounded to
+  // f32. The skew part retains sin(angle) even at a nearly straight knee.
+  const w = [m[7] - m[5], m[2] - m[6], m[3] - m[1]], l = Math.hypot(...w)
+  const a = jointArc ? Math.atan2(0.5 * l, c) : Math.acos(c)
   if (l > 1e-9) return w.map((v) => (v / l) * a)
   if (c > 0) return [0, 0, 0]
   const d = [m[0], m[4], m[8]].map((v) => Math.sqrt(Math.max(0, (v + 1) / 2))), i = d.indexOf(Math.max(...d)); return [0, 1, 2].map((j) => (j === i ? d[i] : m[3 * i + j] / (2 * d[i])) * Math.PI) // half a turn
@@ -204,7 +208,7 @@ export const FRAMES = 21
 /** Frames [place at rest 3, turn 9 (rows), place 3, width]. The angle grows evenly in a knee and an elbow, and with a soft start and end in the spine. width: where the bones make the middle line shorter, the section grows, so that the volume stays. */
 function arc([lower, upper, from, to, x, z], M, side, unit) {
   const m = (b) => Array.from({ length: 12 }, (_, i) => M[12 * BONE_INDEX[b][side] + i] * (i % 4 === 3 ? unit : 1)), P = m(lower), C = m(upper), R = (q) => [q[0], q[1], q[2], q[4], q[5], q[6], q[8], q[9], q[10]], mul = times, flip = (a) => [0, 3, 6, 1, 4, 7, 2, 5, 8].map((i) => a[i])
-  if (side) z = -z; const on = (q, p) => [0, 4, 8].map((r) => q[r] * p[0] + q[r + 1] * p[1] + q[r + 2] * p[2] + q[r + 3]), w = turnOf(mul(flip(R(P)), R(C))), n = FRAMES, soft = lower === 'pelvis' ? 0.8 : 0, ease = (f) => lerp(f, f * f * (3 - 2 * f), soft), dy = (to - from) / (n - 1), at = (f) => mul(R(P), rowsOf(w.map((v) => v * f))), pos = [on(P, [x, from, z])]
+  if (side) z = -z; const on = (q, p) => [0, 4, 8].map((r) => q[r] * p[0] + q[r + 1] * p[1] + q[r + 2] * p[2] + q[r + 3]), w = turnOf(mul(flip(R(P)), R(C)), true), n = FRAMES, soft = lower === 'pelvis' ? 0.8 : 0, ease = (f) => lerp(f, f * f * (3 - 2 * f), soft), dy = (to - from) / (n - 1), at = (f) => mul(R(P), rowsOf(w.map((v) => v * f))), pos = [on(P, [x, from, z])]
   for (let i = 1; i < n; i++) { const Q = at(ease((i - 0.5) / (n - 1))); pos.push([0, 1, 2].map((r) => pos[i - 1][r] + Q[3 * r + 1] * dy)) }
   const miss = add(on(C, [x, to, z]), pos[n - 1], -1), F = pos.map((p, i) => [x, from + i * dy, z, ...at(ease(i / (n - 1))), ...add(p, miss, i / (n - 1))])
   return F.map((f, i) => [...f, i && i < n - 1 ? 1 + (soft ? 1.1 : 1.4) * Math.sin((Math.PI * i) / (n - 1)) ** 2 * (Math.min(1.12, Math.max(0.95, Math.sqrt((2 * dy) / Math.hypot(...add(F[i + 1].slice(12), F[i - 1].slice(12), -1))))) - 1) : 1])
