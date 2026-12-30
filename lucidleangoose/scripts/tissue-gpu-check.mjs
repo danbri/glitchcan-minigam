@@ -16,6 +16,8 @@
 //   node scripts/tissue-gpu-check.mjs        Software WebGPU, so the time says nothing about a phone.
 //   Append --capture-dir=/tmp/box to --live-box for exact short tissue replays.
 //   --replay=/tmp/box/box-1928.json.gz re-runs just the saved bulk and muscle checks.
+//   --stress-trunk redistributes recorded regional effort in older replays.
+//   --isolate-trunk compares normal and muted effort, plus equal effort for new captures.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { gzipSync, gunzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
@@ -35,11 +37,13 @@ function pathOption(name){
 }
 const replayPath = pathOption('--replay')
 const replay = replayPath ? JSON.parse(gunzipSync(readFileSync(replayPath),{maxOutputLength:8<<20})) : null
-if (replayPath && (!replay || process.argv.slice(2).some(a=>a!=='--compression' && a!=='--isolate-trunk' && !a.startsWith('--replay='))))
-  throw Error('Use --replay=PATH by itself or with --compression or --isolate-trunk')
+if (replayPath && (!replay || process.argv.slice(2).some(a=>a!=='--compression' && a!=='--isolate-trunk' && a!=='--stress-trunk' && !a.startsWith('--replay='))))
+  throw Error('Use --replay=PATH by itself or with --compression, --isolate-trunk or --stress-trunk')
 const isolate = process.argv.includes('--isolate-trunk')
 if (isolate && !replay) throw Error('--isolate-trunk requires --replay=PATH')
-if (replay) replay.isolate = isolate
+const stress = process.argv.includes('--stress-trunk')
+if(stress && (!replay || replay.linkRest || isolate))throw Error('--stress-trunk requires an unmodified regional replay')
+if(replay)Object.assign(replay,{isolate,stress})
 const captureDir = pathOption('--capture-dir')
 const windows = [[64,72],[240,248],[1928,1980],[2552,2580]]
 if (replay && !windows.some(([a,b])=>a===replay.start && b===replay.end)) throw Error('Unexpected replay interval')
@@ -56,7 +60,7 @@ let bad = 0
 const parts = [...(cranial?['src/engine/ana/head-volume','src/engine/ana/inspect-gpu','scripts/layers/tet-check']:[]),
   'src/engine/characters/skin-shell', 'src/engine/characters/tissue', 'src/engine/characters/tissue-solve', 'src/engine/characters/tissue-gpu', 'src/engine/characters/tissue-start-gpu', 'src/engine/characters/tissue-lattice', 'src/engine/characters/tissue-bind', 'src/engine/characters/broad-back', 'src/engine/characters/breathing', 'src/engine/characters/surroundings', 'src/engine/characters/layer-rig', 'src/engine/characters/layer-rig-gpu', 'scripts/layers/body-poses',
   'src/engine/characters/soft-bind','src/engine/characters/swing','src/engine/characters/swing-gpu','src/engine/ana/tissue-run',
-  'src/engine/ana/tissue-drive',
+  'src/engine/ana/tissue-drive','src/engine/ana/anatomy-gpu',
   ...(boxing || process.argv.includes('--live-star'))?['src/engine/ana/studio-motor','src/engine/ana/hand-anatomy',
     'src/engine/ana/figure-gpu']:[]], ID = 'virtual:tissue-check'
 const made = await build({ root, configFile: false, publicDir: false,
@@ -330,6 +334,37 @@ try {
         dst.destroy();drive.close();primary.destroy();palette.destroy();body.destroy();actor.close()
         return {rows,errors,shoulders}
       }
+      if(replay?.stress){
+        // The original fixture recorded only regional means. Keep those
+        // exact sums, alternating the most heavily loaded family each
+        // update. This is an adversarial material test, not a live trace.
+        const {instance:{exports:w}}=await WebAssembly.instantiate(await get('/src/engine/ana/controller.wasm'),{})
+        w.ana_who(0);w.ana_body(2)
+        if(!w.gpu_stand(1,0,0))throw Error('Missing rest skeleton')
+        const {linkCount}=await import(entry)
+        replay.linkRest=Array.from({length:linkCount},(_,b)=>[0,1,2].map(k=>w.ana_rest(b,k)))
+        const {trunkChannels,trunkGroups}=await import(entry)
+        const padded=(old,offset,values)=>{
+          const bytes=new Uint8Array(values.buffer)
+          return old.slice(0,offset)+String.fromCharCode(...bytes)+old.slice(offset)
+        }
+        const bones=atob(replay.initial[1])
+        // The last three vec4s hold the scale and bounds of the actor.
+        replay.initial[1]=btoa(padded(bones,bones.length-48,new Float32Array(trunkChannels.length)))
+        for(const [index,{inputs}] of replay.frames.entries()){
+          const old=atob(inputs[1])
+          const work=new Float32Array(Uint8Array.from(old,c=>c.charCodeAt(0)).buffer)
+          const paths=new Float32Array(trunkChannels.length)
+          let lane=0
+          for(const name of trunkGroups)for(const side of [0,1]){
+            const sum=3*work[2*file.volume.groups.indexOf(name)+side]
+            if(!(sum>=0 && sum<=3))throw Error('Invalid region mean')
+            for(let k=0;k<3;k++)paths[lane+(index+k+side)%3]=Math.min(1,Math.max(0,sum-k))
+            lane+=3
+          }
+          inputs[1]=btoa(padded(old,old.length,paths))
+        }
+      }
       const waveWork=drive?await drive.bind(file.volume.groups):buffer(4*tables.muscles)
       const linkRest=actor?.linkRest??replay?.linkRest
       const {trunkChannels}=await import(entry)
@@ -597,8 +632,9 @@ try {
             if(compression)await audit(tick)
           }
           const result=await showDigest()
-          say('Exact final tissue positions',last===replay.end && result===replay.result,
-            replay.start+'–'+last+' · '+replay.frames.length+' frame(s), '+N+' nodes')
+          const interval=replay.start+'–'+last+' · '+replay.frames.length+' frame(s), '+N+' nodes'
+          if(replay.stress)say('Redistributed effort changes the surface',last===replay.end && result!==replay.result,interval)
+          else say('Exact final tissue positions',last===replay.end && result===replay.result,interval)
           if(replay.isolate){
             // Freeze incoming waves and bone trajectories. Measure only the
             // additional active stress in the bulk solver over this interval.

@@ -1,4 +1,4 @@
-import{a5 as H,a6 as _,B as j,a7 as C,L as M,y as U,c as B,a8 as G}from"./holosuite-B8-oAy3W.js";import{p as q}from"./analytic-head-wgsl-tiff_lJz.js";import{p as I}from"./analytic-head-data-BE4brAC4.js";const A=j("head"),L=j("chest"),S=65535;function R({a:e,exterior:g,fields:m},l,v){const h=e.node.length/3,y=Uint32Array.from(e.tet),{refs:u,batches:i}=_(h,y),o=m.map(a=>a==="mandible"?S:j(a==="cranium"?"head":a)),c=new Float32Array(h*24);for(let a=0;a<h;a++){const t=24*a;c.set(e.node.subarray(3*a,3*a+3),t),c[t+3]=e.distance[a],c.set(e.weight.subarray(4*a,4*a+4),t+4);for(let s=0;s<4;s++)c[t+8+s]=o[e.link[4*a+s]];if(a<g)c.set(e.landmark.subarray(4*a,4*a+4),t+12),c.set(e.share.subarray(4*a,4*a+4),t+16),c.set(e.base.subarray(3*a,3*a+3),t+20),c[t+23]=1;else if(a<g+v.length){const s=v[a-g];c.set(l.subarray(12*s+4,12*s+12),t+4),c[t+23]=-1-s}}for(const a of e.inner)c[24*a+23]=2;return{nodes:c,cells:y,refs:u,batches:i}}const D=e=>`
+import{a6 as H,a7 as _,D as j,a8 as M,M as C,z as U,c as B,a9 as G}from"./holosuite-lxSN5n3M.js";import{p as q}from"./analytic-head-wgsl-CZTdOdcy.js";import{p as D}from"./analytic-head-data-DOxxk4SG.js";const A=j("head"),I=j("chest"),S=65535;function R({a:e,exterior:g,fields:m},l,v){const h=e.node.length/3,y=Uint32Array.from(e.tet),{refs:u,batches:i}=_(h,y),o=m.map(a=>a==="mandible"?S:j(a==="cranium"?"head":a)),c=new Float32Array(h*24);for(let a=0;a<h;a++){const t=24*a;c.set(e.node.subarray(3*a,3*a+3),t),c[t+3]=e.distance[a],c.set(e.weight.subarray(4*a,4*a+4),t+4);for(let s=0;s<4;s++)c[t+8+s]=o[e.link[4*a+s]];if(a<g)c.set(e.landmark.subarray(4*a,4*a+4),t+12),c.set(e.share.subarray(4*a,4*a+4),t+16),c.set(e.base.subarray(3*a,3*a+3),t+20),c[t+23]=1;else if(a<g+v.length){const s=v[a-g];c.set(l.subarray(12*s+4,12*s+12),t+4),c[t+23]=-1-s}}for(const a of e.inner)c[24*a+23]=2;return{nodes:c,cells:y,refs:u,batches:i}}const L=e=>`
 struct Node {
  rest:vec4f, weight:vec4f, link:vec4f,
  landmark:vec4f, share:vec4f, base:vec4f
@@ -18,7 +18,7 @@ alias Rows=mat3x4f;
 @group(0) @binding(9) var<uniform> face:array<vec4f,${e+3}>;
 
 fn restPoint(i:u32)->vec3f{return nodes[i].rest.xyz;}
-${C}
+${M}
 
 fn localDelta(h:Rows,v:vec3f)->vec3f {
  return (h*v).xyz*(1000./dot(h[0].xyz,h[0].xyz));
@@ -49,7 +49,7 @@ fn localDelta(h:Rows,v:vec3f)->vec3f {
    // Smooth initial deformation across the cervical chain. The detailed
    // field attachments and expression displacements act through springs.
    let neck=1.-smoothstep(1470.,1580.,a.rest.y+.36*max(0.,a.rest.x-10.));
-   u=neck*localDelta(h,p*rig[${L}]-origin);
+   u=neck*localDelta(h,p*rig[${I}]-origin);
    let rigid=exp(-a.rest.w/8.);
    goal=mix(u,skeleton,rigid);
    spring=.05+rigid*3.;
@@ -109,7 +109,7 @@ const I=mat3x3f(vec3f(1.,0.,0.),vec3f(0.,1.,0.),vec3f(0.,0.,1.));
  let p=vec4f((restPoint(i)+state[i].u.xyz)*.001,1.);
  state[i].world=vec4f(p*rig[${A}],1.);
 }
-`;async function O(e,g,m,l,v,h,y){const u=R(g,m,l);return H(e,u,{name:"Head tissue",n:g.a.node.length/3,code:D(y.jawRow),stateBytes:48,inputs:[v,h,y.moving[0],y.uniform],targets:"attach",sweeps:4})}const $=`
+`;async function O(e,g,m,l,v,h,y){const u=R(g,m,l);return H(e,u,{name:"Head tissue",n:g.a.node.length/3,code:L(y.jawRow),stateBytes:48,inputs:[v,h,y.moving[0],y.uniform],targets:"attach",sweeps:4})}const $=`
 struct Camera { eye:vec4f, fw:vec4f, rt:vec4f, up:vec4f }
 @group(0) @binding(0) var<uniform> F:Camera;
 @group(0) @binding(1) var<storage,read> rig:array<mat3x4f>;
@@ -226,4 +226,4 @@ fn placed(j:u32)->vec3f{
  let d=p.uvw/max(fwidth(p.uvw),vec3f(.0001));
  let line=smoothstep(.05,.8,min(d.x,min(d.y,d.z)));
  return vec4f(p.colour*(.55+.45*line),1.);
-}`;function Y({device:e,format:g,frame:m,make:l,asset:v},h,y){let u,i,o;const c=[];async function a(t,s,p,r,f=1){const n=e.createShaderModule({label:t,code:s}),d=await e.createRenderPipelineAsync({label:t,layout:"auto",vertex:{module:n,entryPoint:"vs"},fragment:{module:n,entryPoint:"fs",targets:[{format:g}]},depthStencil:{format:"depth32float",depthWriteEnabled:!0,depthCompare:"greater"}}),k=[m,h.world,...p].map((x,w)=>({binding:w,resource:{buffer:x}})),b=e.createBindGroup({layout:d.getBindGroupLayout(0),entries:k});return{draw(x,w,P){const z=x.beginRenderPass({label:t,colorAttachments:[{view:w.createView(),loadOp:"load",storeOp:"store"}],depthStencilAttachment:{view:P.createView(),depthLoadOp:"load",depthStoreOp:"store"}});z.setPipeline(d),z.setBindGroup(0,b),z.draw(r,f),z.end()}}}return{async face(){if(!u){const t=l("Face separation",16,GPUBufferUsage.UNIFORM),s=v("Face · layout",T(I(y.start)),GPUBufferUsage.STORAGE);c.push(t,s),u=await a("Face · operands",V(y.parts),[y.store,t,s],3,2*y.parts.n),u.spread=p=>e.queue.writeBuffer(t,0,new Float32Array([p]))}return u},async tets(t,s,p,r,f){if(!i){const n=await fetch(f);if(!n.ok)throw Error("Head tissue did not load");const d=await M(await n.arrayBuffer()),{nodes:k,faces:b,neck:x}=W(t,s,d);o=await O(e,d,k,x,h.world,t.gpu.way,r);const w=[k,b].map(z=>v("Tissue boundary",z,GPUBufferUsage.STORAGE));c.push(...w),w.push(t.gpu.way),s&&w.push(p,s.body),w.push(o.state);const P=await a("Tissue · edge strain",Z(!!s,!0),w,b.length);i={draw(z,J,E){const F=z.beginComputePass({label:"Head tissue"});o.solve(F),F.end(),P.draw(z,J,E)}}}return i},close(){o?.close();for(const t of c)t.destroy()}}}export{W as boundary,Y as createInspection,T as faceLayout,Z as tissueShader};
+}`;function Y({device:e,format:g,frame:m,make:l,asset:v},h,y){let u,i,o;const c=[];async function a(t,s,p,r,f=1){const n=e.createShaderModule({label:t,code:s}),d=await e.createRenderPipelineAsync({label:t,layout:"auto",vertex:{module:n,entryPoint:"vs"},fragment:{module:n,entryPoint:"fs",targets:[{format:g}]},depthStencil:{format:"depth32float",depthWriteEnabled:!0,depthCompare:"greater"}}),k=[m,h.world,...p].map((x,w)=>({binding:w,resource:{buffer:x}})),b=e.createBindGroup({layout:d.getBindGroupLayout(0),entries:k});return{draw(x,w,P){const z=x.beginRenderPass({label:t,colorAttachments:[{view:w.createView(),loadOp:"load",storeOp:"store"}],depthStencilAttachment:{view:P.createView(),depthLoadOp:"load",depthStoreOp:"store"}});z.setPipeline(d),z.setBindGroup(0,b),z.draw(r,f),z.end()}}}return{async face(){if(!u){const t=l("Face separation",16,GPUBufferUsage.UNIFORM),s=v("Face · layout",T(D(y.start)),GPUBufferUsage.STORAGE);c.push(t,s),u=await a("Face · operands",V(y.parts),[y.store,t,s],3,2*y.parts.n),u.spread=p=>e.queue.writeBuffer(t,0,new Float32Array([p]))}return u},async tets(t,s,p,r,f){if(!i){const n=await fetch(f);if(!n.ok)throw Error("Head tissue did not load");const d=await C(await n.arrayBuffer()),{nodes:k,faces:b,neck:x}=W(t,s,d);o=await O(e,d,k,x,h.world,t.gpu.way,r);const w=[k,b].map(z=>v("Tissue boundary",z,GPUBufferUsage.STORAGE));c.push(...w),w.push(t.gpu.way),s&&w.push(p,s.body),w.push(o.state);const P=await a("Tissue · edge strain",Z(!!s,!0),w,b.length);i={draw(z,J,E){const F=z.beginComputePass({label:"Head tissue"});o.solve(F),F.end(),P.draw(z,J,E)}}}return i},close(){o?.close();for(const t of c)t.destroy()}}}export{W as boundary,Y as createInspection,T as faceLayout,Z as tissueShader};

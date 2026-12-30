@@ -1,5 +1,40 @@
 # Shadowbox arm comparison
 
+## Individual trunk recruitment, 30 December
+
+[Open Shadowbox with the muscle signals visible](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?activation=1&move=box&view=trunk&rev=3b634d19d). The active bulk calculation in `3b634d19d` uses the [twelve individual paths](../../ana-fields.md#activation-on-the-gpu). The original regional captures below remain available for comparison.
+
+The live run reached tick 968 (4.03 s). Across eight sample times, the lowest displayed cell volume ratio was 0.307, whole-body volume was within 0.63% of rest, peak motion at the bone anchors was 1.47 mm and there were no reported refusals. The run was interrupted before the late poses. In a separate 390 × 844 production test, Skin and Dressed retained identical displacement and rotation statistics at paused tick 8. The 95th percentile displacement was 2.39 mm for the skin samples and 3.74 mm for garment samples. This confirms transfer through the renderer. It cannot establish lifelike motion.
+
+### Paired bulk tests
+
+The new fixtures include reference link origins and the 12 extra channels. Each replay restores the same initial state, recorded bone motion and incoming waves. One control removes all active trunk stress. Another gives each of the three paths on a side their mean, keeping the new directions and shares. Values are RMS / maximum differences in anterior surface position in mm. Unmodified repeat positions matched exactly.
+
+| Ticks | Chest vs muted | Abdomen vs muted | Chest vs mean | Abdomen vs mean |
+|---|---:|---:|---:|---:|
+| 64–72 | 0.20 / 0.57 | 0.19 / 0.63 | 0.31 / 0.86 | 0.10 / 0.33 |
+| 240–248 | 0.12 / 0.38 | 0.13 / 0.43 | 0.64 / 2.13 | 0.08 / 0.23 |
+
+At tick 248 the motor recruited the right lower serratus at 60.7% while both right pectorals were below 0.1%. The mean would have recruited each at 20.2%. Preserving the distinction reduced anterior chest excursion from direct muscle stress. These short intervals give no evidence for an increase in passive wobble.
+
+```sh
+for tick in 64 240; do
+  node scripts/tissue-gpu-check.mjs --replay=tests/fixtures/shadowbox/trunk/box-$tick.json.gz --isolate-trunk
+done
+```
+
+### Late-pose stress test
+
+The older fixtures record regional means. The stress test keeps the measured total for each side and region, allocating as much as possible to one family per update and alternating families. The original bone trajectories, initial deformation and waves remain fixed. These inputs test attachment under uneven recruitment. The original individual motor signals cannot be recovered from these means.
+
+```sh
+for tick in 1928 2552; do
+  node scripts/tissue-gpu-check.mjs --replay=tests/fixtures/shadowbox/box-$tick.json.gz --stress-trunk
+done
+```
+
+Both windows passed across 11 updates on Chromium with SwiftShader. The minimum displayed volume ratio was 0.30030, close to the 0.30 floor. Peak displacement relative to binding was 29.84 mm at arm nodes and 1.51 mm at firm attachments. No steps were refused. This tests a short interval under concentrated stress, without establishing long-term stability.
+
 ## Holosuite with corrected gravity, 30 December
 
 [Arm measurements](box-loaded.csv) · [Torso movement and activation](box-torso.csv) · [Method](../../ana-fields.md#tissue-loading-during-a-lean)
