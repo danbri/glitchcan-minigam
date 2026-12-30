@@ -14,7 +14,7 @@ if __name__ == '__main__':
     for r, w in zip(rds.split(','), whos.split(',')):
         for s, v in json.load(open(w)).items(): S[s] = v['sex']; F = sorted(f for f in glob.glob(f'{r}/{s}/*.*') if f.endswith(('wav', 'flac'))); J.append((s, F[::max(1, len(F) // 12)][:12], tmp))
     for n in N: J += [(n + '-q', sorted(glob.glob(f'{our}/{n}/q*.wav')), tmp), (n + '-r', sorted(glob.glob(f'{our}/{n}/s*.wav')), tmp)]
-    with Pool(3) as p: V = dict(p.map(job, J, chunksize=1))
+    with Pool(int(os.environ.get("JOBS", 3))) as p: V = dict(p.map(job, J, chunksize=1))
     A = {s: voice(W + 'real/' + s) for s in os.listdir(W + 'real')}; R = {}
     for g in 'FM':
         L = [s for s in S if S[s] == g]
