@@ -25,7 +25,7 @@ Real readers: the networks of the ten ARCTIC persons (`hear-0`) learned from rec
 Texts: 48 sentences for the test and 24 others for choices, from LibriTTS `test.clean` and `dev.clean`; no network learned them (the melody networks learned from `train.clean.100`; I check the words against the texts of the training of T and of the mouth). Each sentence is said alone.
 
 ## 3. The measures
-All at 16 kHz, 70 to 7200 Hz, one level, the same low noise floor (`../natural-20261222/ear/scripts/norm.py`).
+All at 16 kHz, 70 to 7200 Hz, one level, the same low noise floor (`../natural-20261222/ear/scripts/norm.py`). **Correction of the check: only the WavLM and HuBERT measures got this preparation; UTMOS22, NISQA-TTS and the physical measures got the raw sound. See section 23.**
 
 | family | measure | better |
 |---|---|---|
@@ -213,7 +213,7 @@ Frames of two periods with the teacher's closings. Change against the teacher (a
 | ours, one fixed filter to the teacher's mean spectrum (60 Hz fine) | -1.06 | -0.23 | not ready | not ready |
 
 - For the man the sizes of the single harmonics are the largest part (they give back 57 % of the NISQA loss); for the woman sizes, phases and irregular part weigh about the same. One fixed filter gives nothing.
-- **Network or engine?** Eight old sentences of the reader bdl have all 29 controls fitted to the recording itself (`natural-20261222/ladder2`, fit B, an engine of 24 December). Loss against the recording, UTMOS22: fitted controls -0.47 (error 0.08), network `heard` -0.49 (0.09); NISQA -0.32 and -0.36. **With the best controls the loss stays. So it is in the engine: in its pulses and its noise, not in the network** (measured on 8 sentences of one man only; the fit has the old folds without the sharp closing).
+- **Network or engine?** Eight old sentences of the reader bdl have all 29 controls fitted to the recording itself (`natural-20261222/ladder2`, fit B, an engine of 24 December). Loss against the recording, UTMOS22: fitted controls -0.47 (error 0.08), network `heard` -0.49 (0.09); NISQA -0.32 and -0.36. ~~With the best controls the loss stays. So it is in the engine: in its pulses and its noise, not in the network~~ **Corrected by the check (section 23): these numbers are the controls played by the page's code of 24 December. In the engine where they were fitted (`fit-copy` in the same file) the loss is only -0.31 in UTMOS22 and -0.08 in NISQA. Network or engine is not decided** (8 sentences of one man only; the fit has the old folds without the sharp closing).
 
 **Next look (written before its numbers).** How many numbers must a pulse have? `pulse.py` moves the sizes of our harmonics to those of the teacher, but only (a) at the harmonics, smooth between them; (b) the same as a mean over 7 pulses; (c) with 4, 8 or 16 fixed curves over frequency, learned on the other half of the sentences, their amounts free for each pulse. Forecast (I): (a) keeps 80 % of the gain of `size`, (b) 50 %, (c) with 8 curves 50 %.
 
@@ -262,6 +262,7 @@ Change by the damage. **Bold** = over 3 standard errors in the right direction.
 - None of the measures was made for a voice from a physical model. None can say "robot".
 
 ## 19. The plan for a training (not started; no paid compute)
+**The check changes the first small proof and halves the expected gain: see the end of section 23.**
 **Goal:** the engine gets pulses that can change as those of a person, and the mouth network gives their form.
 
 1. **Engine:** today a pulse is a sum of five learned curves, and their amounts come from only three numbers (slackness, level, period). New: 16 curves over one period (sizes and phases to 7 kHz), with 16 amounts from the network for each pulse; and the breath gets 4 bands x 4 parts of the period. The old way stays the start (first five curves; the new amounts begin at zero), so step 0 is the voice of today.
@@ -315,11 +316,12 @@ CMU ARCTIC, 40 sentences each that the network `hear-0` did not learn, Python en
 **The same place, with persons and not with a synthetic teacher:** mouth network and engine lose in all four readers and in each family; folds by rule cost nothing in these measures. The men lose more than clb, as am_michael does. Here the Frechet distance (WavLM 6) also gets worse, by 0.03 to 0.11 (2.3 to 5.4 standard errors).
 
 ## 22. Answer
+**Read section 23 first: the independent check corrects points 1 and 2 (the woman; "engine"; the size of the NISQA loss).**
 1. The naturalness gets lost **between the picture of the sound and the sound: in the pulses and the noise of the engine in voiced sounds**, more for the man than for the woman. Three families of measures and four real readers agree.
 2. Of the UTMOS22 loss of the whole chain this part is 64 % for the man (0.25 of 0.39) and 22 % for the woman (0.09 of 0.42); of the NISQA loss 107 % (1.20 of 1.12: later steps give a little back) and 86 % (0.44 of 0.51). For the woman UTMOS22 puts the filters of her person (0.14) and the melody (0.09) at the same height or over it.
 3. It cannot be repaired by a rule: fixed curves do nothing, chance makes it worse. The plan of section 19 comes next, first its small proof.
 4. Forecasts of section 4: `heard` -0.30 (measured -0.09 and -0.25: too dark), `even` -0.03 (0.00 and -0.02), `picture` -0.10 (+0.01 and +0.03: wrong), `times` -0.03 (right), `melody` -0.03 and -0.05 (-0.09 and -0.10: too bright), `melody` -> `person` (folds and filters together) woman +0.05 (-0.20: wrong), man -0.10 (-0.01: too dark). "The folds, too regular" was right as a place, but making them less regular by rule does not help.
-5. Nobody has listened. The owner's ear decides if `1heard-voice` is really nearer to a person than `1heard`. **If the owner hears no large difference there, the plan of section 19 repairs the wrong thing.**
+5. Nobody has listened. The owner's ear decides if `1heard-voice` is really nearer to a person than `1heard`. **If the owner hears no large difference there, the plan of section 19 repairs the wrong thing.** (Check: compare `1heard-voice` with `1heard-7k`, not with `1heard`, which has a wider band.)
 
 Deviations from the plan: DNSMOS P.808 was stopped; the exchanges have 24 of the 48 test sentences; the damage has 12 sentences for each voice; the quick opinions of sections 16 and 17 use only the two opinion models. Test sentences were used for the look inside, so they are not new for a later choice. The 24 new sentences are now used (woman, one test).
 
@@ -331,3 +333,31 @@ Marks as above. Written before the new numbers: I say the 48 sentences of both t
 2. **The clips of the decisive pair have different bands (M).** `1heard-voice` ends at 7.3 kHz, `1heard` at 11 kHz. New clips `0teacher-7k` and `1heard-7k` have the band of `1heard-voice`.
 3. **"With the best controls the loss stays. So it is in the engine, not in the network" (section 16) is not supported by its own file.** `data/fit.json` has a third version that the text does not name: `fit-copy`, the sound of the engine in which the 29 controls were fitted. Eight sentences of bdl, against the recording: UTMOS22 -0.31, NISQA **-0.08 (error 0.08)**. Against `heard`: UTMOS22 **+0.18 (0.04; better in 8 of 8)**, NISQA **+0.28 (0.09)**. Only the same controls played by the page's code of 24 December (`fit-page`) lose as much as the network. So in this small sample better controls take away about a third of the UTMOS22 loss and most of the NISQA loss, and the way from the controls to the page costs a part. The network is not cleared.
 4. **The rule of section 5 was not kept to the letter.** Its family "distance to people" is the Frechet and the kernel distance (section 3). They do not show a loss at `heard`: WavLM 6 woman -0.089 (7.6 standard errors, NEARER to people), man -0.016. The near frame took their place after the numbers, and "Deviations" did not say it. By the rule as written the man keeps three of four families (so his result stands), **the woman has two of four, and no largest loss may be named for her**.
+
+**The new numbers (M, 10:20 UTC; `data/check.json`, programs in `scripts/check/`).** The steps made again give the values of section 12 (man `teacher` 4.25 and 4.26, `heard` 4.00 and 3.06; woman 4.49 and 4.15, 4.39 and 3.71; ends 3.87 and 4.07). The committed clips come from the committed code (likeness of the waves 0.96 to 0.99, k1 to k6, six steps, both persons).
+
+Change from the step before, 48 test sentences, in brackets standard errors:
+
+| step | UTMOS22 raw | UTMOS22 prepared | NISQA raw | NISQA, equal band and cut | NISQA, equal floor too |
+|---|---|---|---|---|---|
+| man, teacher -> `heard` | -0.25 (8.2) | -0.26 (9.7) | -1.20 (28) | -0.76 (13) | **-0.62 (12)** |
+| man, `heard` -> `melody` (picture, times, melody) | -0.13 (4.5) | -0.09 (3.1) | +0.10 | +0.05 | +0.02 |
+| man, `melody` -> `person` | -0.01 | 0.00 | -0.01 | -0.16 (6.8) | -0.17 (7.6) |
+| man, all | -0.39 | -0.36 | -1.10 | -0.87 | -0.77 |
+| woman, teacher -> `heard` | -0.09 (5.7) | -0.11 (7.0) | -0.44 (8.8) | -0.33 (5.6) | **-0.30 (5.6)** |
+| woman, `heard` -> `melody` | -0.13 (6.1) | -0.12 (5.7) | -0.19 (4.0) | -0.14 (2.9) | -0.09 (2.1) |
+| woman, `melody` -> `person` | -0.20 (10) | -0.23 (13) | +0.12 (2.5) | +0.02 | +0.03 |
+| woman, all | -0.42 | -0.46 | -0.51 | -0.45 | -0.36 |
+
+- **The place of the largest loss of the man stays, also with equal band, silence, level and floor.** But half of his NISQA loss (1.20 -> 0.62) was the preparation. UTMOS22 does not change.
+- **The woman: not decided.** UTMOS22 puts her own tube, hisses and folds (0.23) before the step `heard` (0.11). NISQA says the opposite (0.03 against 0.30). The near frame has 4.5 against 3.7 (+1.7 for the folds), nearly equal.
+- **Parts of the pulse (section 16), prepared, 24 sentences:** the teacher's size of each harmonic gives back 34 % of the man's NISQA loss (-0.60 -> -0.40; raw: 57 %), and **nothing in UTMOS22** (-0.24 -> -0.27). For the woman 48 % and 30 %, but only 9 % of NISQA without the noise floor. Only sizes AND phases together give nearly all back (man -0.11 and -0.02, woman +0.02 and -0.01). That is nearly the teacher's own sound, so it shows the place and is no proof that a new engine can reach it.
+- **"Not the loudness of the bands" is true for the opinion models, not for WavLM.** In the table of section 14 the teacher's loudness takes the near frame from +5.0 to +1.9 (woman) and from +8.3 to +2.6 (man): two thirds of that loss. And in UTMOS22 the woman's stops and hisses lose as much as her voiced sounds (0.07 and 0.05).
+- **The other order: our times and melody on the teacher's own sound.** Against PSOLA with nothing changed: man UTMOS22 -0.27 (9.4), NISQA -0.17; woman -0.21 (9.1), -0.27. On our sound the same two parts cost 0.10 to 0.13. But the control (changed and changed back, so the melody is the teacher's again) loses even more: man -0.38, woman -0.25. So the method itself makes most of this loss. **It gives only an upper limit: times and melody cost 0.1 to 0.27 of UTMOS22 on a natural sound.** My forecast (0.2) is not proved.
+- **No other person changed (M):** all 16 persons of people-live-8 give the same samples with the engine before and after this work (one sentence, `folds: 'breath'`).
+- The known damage was measured after the steps, not before them as section 3 says.
+
+**What this changes in the plan (section 19).**
+1. The small proof needs **two arms** on the same sentences of am_michael, with today's engine: (a) only today's 29 controls and closings, fitted with the new losses (sizes, phases, noise between the harmonics); (b) the same and the 16 free amounts for each pulse. If (a) gives most of the gain, no new pulse is necessary: a longer training of the mouth network with these losses is (it learned from less than one hour of each teacher). If only (b) gives it, the engine must change. If neither, stop.
+2. The gain must be measured on prepared sound, in the page's code and in the training copy, because the way between them costs 0.15 in UTMOS22 and 0.24 in NISQA (8 old sentences).
+3. Expected gain for the man from the sizes alone: NISQA +0.2 at most, UTMOS22 0. The phases must come right too; then at most +0.5 and +0.2. The numbers of point 5 in section 19 are about two times too high.
