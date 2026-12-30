@@ -58,3 +58,62 @@ Choose on half A and the 80 choice sentences; write the numbers into `scripts/fo
 `clips-first/`, forms `scripts/forms-first.json`, 128 kbit/s, commit ca5243338. Chosen on half A only, no test yet.
 - `presentreal` against `presenthigh`: much less hiss over the whole voice, softer S, SH, CH, F.
 - `airreal` against `airhigh`: softer S, SH, CH, J, T; S ends slowly to 16 kHz and not like a wall at 11 kHz.
+
+## 7. What half A says (M; 13 women, 12 men)
+Tables of all sounds and bands: `data/choice-woman.json`, `data/choice-man.json` (`goal` = middle, 10 %, 90 % of the readers; `ours` = our voice less the middle, and the list of faults). In one text of three (of 40 VCTK readers and 10 of HiFi-TTS) the two sounds could not be laid on each other; it is left out.
+
+**The recording changes the high part as much as the person.** Middle readers of half A, dB against the own vowels:
+
+| | men, vowels 5.5-7.5 / 7.5-9.5 / 9.5-11 kHz | men, S loud | women, vowels, the same bands | women, S loud | slope of the long-term spectrum, men / women |
+|---|---|---|---|---|---|
+| VCTK, microphone 2 | -48 / -48 / -52 | -5 | -46 / -51 / -52 | -10 | -4.8 / -6.1 dB for each octave |
+| VCTK, microphone 1, the same readings | -47 / -45 / -50 | -2 | -42 / -44 / -45 | -6 | -3.6 / -4.8 |
+| HiFi-TTS (near microphones, often made brighter) | -35 / -44 / -50 | +3 | -31 / -30 / -41 | -1 | -2.2 / -3.4 |
+| ours before (`presenthigh`, `airhigh`) | **-29 / -36 / -38** | **+6** | -37 / -41 / -41 | 0 | -2.0 / -2.8 |
+
+So one corpus is not enough for a goal. **Decision after I saw half A, before any test: the size of a repair goes to the mean of the three rows** (`scripts/goal.py`, `data/goalA.json`); the rule for a fault (outside the range of all readers) stays as in section 3.
+
+**Faults of the man, largest first** (dB over the middle reader; in brackets: over the 90 % reader). 206 of 390 values are faults, 135 of them at 3 kHz and more.
+1. **The vowels: +18 (7) at 5.5 to 7.5 kHz, +11 (6) at 7.5 to 9.5, +13 (9) at 9.5 to 11, +9 to 12 (4 to 8) over it.** The same in L, R, W, M, N (+14 to +21 at 5.5 to 7.5 kHz). This is the hiss and the buzz over the whole voice. The largest part is lower than the check of the last record looked: 5.5 to 7.5 kHz.
+2. **S: +10 (4) in the loudness**, most at 3 to 5.5 kHz; also too wide at the low end (+7 at 1 to 2 kHz). SH, CH +7 (not clearly outside), F +9.
+3. K, P, G, B, V, DH: +10 to +18 at 5.5 to 11 kHz.
+
+**Faults of the woman** (162 values, 83 at 3 kHz and more; most only 1 to 5 dB outside):
+1. Vowels: +4 (3) at 1 to 1.5 kHz, +3 (1.5) at 80 to 250 Hz, +4 (1) at 2 to 3 kHz; +9 (1) at 9.5 to 11 kHz.
+2. **S and Z: +8 to +12 (3 to 5) at 7.5 to 11 kHz, and 3 dB under the lowest reader over 14 kHz:** too bright, then a wall.
+3. **SH, CH, JH: +11 to +15 (6 to 10) at 4 to 11 kHz**; K, T, G, HH +12 to +18 there.
+
+**The teachers are the origin (M).** Against the same goal: am_michael has +14 to +16 dB at 5.5 to 11 kHz in vowels, L, N, V, K; af_heart +12 at 9.5 to 11 kHz in all sounds. Both end over 12 kHz.
+
+## 8. The cause of the man's hiss (M: `scripts/parts.mjs`, `parts.py`)
+Each source of the voice alone, the others off; the parts add up to the voice. Level in the vowels, dB against all of the vowels, 12 texts:
+
+| kHz | 4-5.5 | 5.5-7.5 | 7.5-9.5 | 9.5-11 | 11-12.5 | 14-16 |
+|---|---|---|---|---|---|---|
+| all | -37 | -28 | -35 | -36 | -42 | -43 |
+| the pulses of the folds alone | -47 | **-35** | -56 | -59 | -69 | -71 |
+| with the noise of S, F, T beside the tube (`fout`) | **-37** | **-31** | **-37** | -43 | -48 | -59 |
+| with the breath of the folds (`hf`) | -46 | -34 | **-38** | **-37** | **-44** | **-43** |
+| middle reader | -39 | -47 | -48 | -51 | -55 | -59 |
+
+(In N the noise beside the tube makes all of the sound over 4 kHz: -27 dB, without it -56.) Three causes, each one from the noise of the teacher that the networks copied:
+1. **The network keeps the noise source of the lips and the tongue on in vowels and nasal sounds.** A person has no such noise there. It is the largest part at 4 to 9 kHz in L, M, N.
+2. **The breath through the folds is white noise up to 24 kHz.** The networks knew only the part to 8 kHz. Real breath falls.
+3. **The pulses have a hump at 5.5 to 7.5 kHz**, 12 dB over the middle reader: the colour of am_michael's microphone, learned as a part of the folds. This is a buzz, not a hiss. My forecast had only cause 2.
+
+**The wall of both voices (M from the code, then from the sound):** the noise for S, F, T goes through two low-pass filters at 8.3 kHz (24 dB for each octave), because the networks learned at 16 kHz. The addition of the last record ended at 11.2 kHz.
+
+## 9. The repairs (JavaScript; `scripts/forms.json`; no new data file)
+Five small options of a person; without them there is no new step in the engine.
+| option | what | man | woman |
+|---|---|---|---|
+| `hiss.vowel`, `hiss.open`, `hiss.N` ... | the noise of the lips and the tongue in vowels and in M N L R W Y, dB | -9; -11 to -15 | not used |
+| `air` [Hz, dB] | the breath of the folds is weaker over this frequency | 7500, -13 | not used |
+| `source` [[Hz, dB]] | peaks and dips of the folds and their breath, not of S, F, T | 4600 +12, 6500 -14 | not used |
+| `hissTop` Hz | the two low-pass filters of S, F, T | 10000 | 9600 |
+| `high.over` [dB, dB] | the noise over 7 kHz goes on to 13.4 and 16.5 kHz, weaker | not used | -5, -4 |
+
+- The man does not need the addition `high` of the last record any more.
+- A fifth number in `hiss`: the noise over a level grows only 0.3 times (T and P of the man), because single T ("two") were 15 dB over the middle: more than the 95 % value of the readers.
+- Levels of single sounds: the man S -7.5, SH -10, CH -11, F -9, K -8 dB; the woman S -6, SH -6, CH -5, Z -5, T -6 dB.
+- A dip in the woman's vowels at 200 Hz and 1250 Hz did not help (the other bands went up): not used.
