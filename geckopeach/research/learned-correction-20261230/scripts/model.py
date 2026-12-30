@@ -57,12 +57,12 @@ def fineof(b):
     T = b['T']; Tb = jnp.concatenate([T[:, :1], T[:, :-1]], 1); N = b['t'].shape[1]; Bn = SB / SB.sum(1, keepdims=True); X, Y = (jnp.fft.rfft(pieces(x, b['g'], Tb, T, HALFW, 1024)[0], axis=-1) for x in (b['v'], b['t'])); p = lambda Z: jnp.log((jnp.abs(Z) ** 2) @ Bn.T + 1e-6); c = (Y * jnp.conj(X)) @ Bn.T.astype(complex); c = c / jnp.sqrt((jnp.abs(X) ** 2 @ Bn.T) * (jnp.abs(Y) ** 2 @ Bn.T) + 1e-9)
     B, P = b['g'].shape; q = (b['g'][..., None] + T[..., None] * jnp.arange(4) / 4).reshape(B, 4 * P); d = jnp.repeat(T / 4, 4, 1); db = jnp.concatenate([d[:, :1], d[:, :-1]], 1); Sn = SN / SN.sum(1, keepdims=True); Z = jnp.log(jnp.abs(jnp.fft.rfft(pieces(b['t'], q, db, d, 80, 512)[0], axis=-1)) ** 2 @ Sn.T + 1e-6); return jnp.concatenate([p(Y) / 3, (p(Y) - p(X)) / 3, c.real, c.imag], -1), Z.reshape(B, P, 4 * NB) / 3
 FINE = 4 * BANDS
-def correct(P, b, noise, z, form, fine=False):
-    """b: F (batch, T + 2 CTX, features), Q, g, T, m, v (voice part). z: chance numbers, (batch, 2 T, c) or (batch, P, c); noise: our noise part -> the corrected sound"""
+def correct(P, b, noise, z, form, fine=False, much=1.):
+    """b: F (batch, T + 2 CTX, features), Q, g, T, m, v (voice part). z: chance numbers, (batch, 2 T, c) or (batch, P, c); noise: our noise part -> the corrected sound. much: part of the correction that is used"""
     h = trunk(P, b['F'])
     if form == 'filter':
-        h = h[:, CTX:-CTX]; N = h.shape[1]; h = jnp.repeat(h, 2, 1); u = run(P['h2'], act(run(P['h1'], jnp.concatenate([h, z], -1)))).reshape(h.shape[0], 2 * N, 2, BANDS); G = jnp.where((jnp.arange(2 * N) % 2 == 0)[None, :, None], u[:, :, 0], u[:, :, 1]); return filtered(G, b['v'] + noise)
-    e = jnp.concatenate([at(h, b['g'] / HOP + CTX), b['Q'], z], -1); f1, f2 = fineof(b) if fine else (e[..., :0], e[..., :0]); A = run(P['p2'], act(run(P['p1'], jnp.concatenate([e, f1], -1)))); H = run(P['n2'], act(run(P['n1'], jnp.concatenate([e, f2], -1)))); y, n = pulsed(A, H.reshape(*H.shape[:2], 4, NB), b['g'], b['T'], b['m'], b['v'], noise); return y + n
+        h = h[:, CTX:-CTX]; N = h.shape[1]; h = jnp.repeat(h, 2, 1); u = run(P['h2'], act(run(P['h1'], jnp.concatenate([h, z], -1)))).reshape(h.shape[0], 2 * N, 2, BANDS); G = jnp.where((jnp.arange(2 * N) % 2 == 0)[None, :, None], u[:, :, 0], u[:, :, 1]); return filtered(much * G, b['v'] + noise)
+    e = jnp.concatenate([at(h, b['g'] / HOP + CTX), b['Q'], z], -1); f1, f2 = fineof(b) if fine else (e[..., :0], e[..., :0]); A = run(P['p2'], act(run(P['p1'], jnp.concatenate([e, f1], -1)))); H = run(P['n2'], act(run(P['n1'], jnp.concatenate([e, f2], -1)))); y, n = pulsed(much * A, much * H.reshape(*H.shape[:2], 4, NB), b['g'], b['T'], b['m'], b['v'], noise); return y + n
 # ---- distances
 WIN = (128, 256, 512, 1024, 2048); RMS = 10 ** (-24.5 / 20)
 def spectra(x):

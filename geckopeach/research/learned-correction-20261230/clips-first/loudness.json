@@ -1,0 +1,162 @@
+{
+"k1-0-teacher.mp3": [
+-23.0,
+-2.3
+],
+"k1-1-now.mp3": [
+-23.0,
+-2.7
+],
+"k1-2-correction.mp3": [
+-23.0,
+-1.2
+],
+"k1-3-control-wrong-sentence.mp3": [
+-22.9,
+-2.6
+],
+"k2-0-teacher.mp3": [
+-23.0,
+-4.7
+],
+"k2-1-now.mp3": [
+-23.0,
+-2.3
+],
+"k2-2-correction.mp3": [
+-22.9,
+-4.1
+],
+"k2-3-control-wrong-sentence.mp3": [
+-23.0,
+-0.5
+],
+"k3-0-teacher.mp3": [
+-23.0,
+-5.4
+],
+"k3-1-now.mp3": [
+-23.0,
+-5.0
+],
+"k3-2-correction.mp3": [
+-23.0,
+-4.1
+],
+"k3-3-control-wrong-sentence.mp3": [
+-23.0,
+-1.2
+],
+"k4-0-teacher.mp3": [
+-23.0,
+-3.3
+],
+"k4-1-now.mp3": [
+-23.0,
+-2.8
+],
+"k4-2-correction.mp3": [
+-23.0,
+-2.5
+],
+"k4-3-control-wrong-sentence.mp3": [
+-23.0,
+-2.5
+],
+"k5-0-teacher.mp3": [
+-23.0,
+-4.6
+],
+"k5-1-now.mp3": [
+-22.9,
+-6.4
+],
+"k5-2-correction.mp3": [
+-23.0,
+-5.4
+],
+"k5-3-control-wrong-sentence.mp3": [
+-23.0,
+-4.9
+],
+"k6-0-teacher.mp3": [
+-23.0,
+-3.9
+],
+"k6-1-now.mp3": [
+-23.0,
+-7.0
+],
+"k6-2-correction.mp3": [
+-23.0,
+-6.3
+],
+"k6-3-control-wrong-sentence.mp3": [
+-23.0,
+-4.9
+],
+"p1-0-teacher.mp3": [
+-23.0,
+-1.4
+],
+"p1-1-now.mp3": [
+-23.0,
+-2.0
+],
+"p1-2-correction.mp3": [
+-23.0,
+-1.6
+],
+"p1-3-control-wrong-sentence.mp3": [
+-23.0,
+-2.1
+],
+"v01-0-teacher.mp3": [
+-23.0,
+-6.7
+],
+"v01-1-now.mp3": [
+-22.9,
+-6.3
+],
+"v01-2-correction.mp3": [
+-23.0,
+-6.6
+],
+"v01-3-control-wrong-sentence.mp3": [
+-23.0,
+-3.0
+],
+"v02-0-teacher.mp3": [
+-22.9,
+-3.2
+],
+"v02-1-now.mp3": [
+-23.0,
+-2.9
+],
+"v02-2-correction.mp3": [
+-23.0,
+-3.5
+],
+"v02-3-control-wrong-sentence.mp3": [
+-23.0,
+-1.2
+],
+"v03-0-teacher.mp3": [
+-23.0,
+-5.5
+],
+"v03-1-now.mp3": [
+-23.0,
+-3.9
+],
+"v03-2-correction.mp3": [
+-23.0,
+-3.3
+],
+"v03-3-control-wrong-sentence.mp3": [
+-23.0,
+-0.9
+]
+}
