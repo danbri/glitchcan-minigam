@@ -116,3 +116,10 @@ Our voice with known errors, 20 sentences; five voices with known times (three o
 **In words:** a person does not say each word in its usual time. Some words are 15 % longer, some 15 % shorter, and small words are not so short. Our voices, and Kokoro, give each word nearly the same time in each sentence. This is the largest difference in the lengths. Whether a listener hears it is not tested.
 Single sounds of the man (100 or more examples together): TH +0.30, HH +0.30, W, AA +0.16, Z -0.24, AH -0.17. The woman: AH, IH -0.16, B, P, F +0.12 to +0.15.
 Forecasts: man strong less weak: wrong (smaller). Woman's speed: wrong (smaller). Kokoro has the same faults: mostly right. Last syllable inside: right for the woman. Neighbouring words change too little: right.
+
+## 8. First clips (30 December, 07:55 UTC): not final
+Commit **914284b1a85603a7274d5e28bb5764aa75f97fc9**. `clips-first/<text>-<person>-<now or lengths>.mp3`; persons `woman8`, `man8`, `lower8`; texts k1 to k6, t1, t6 (short), p1, p2 (paragraphs); -23 LUFS, mp3 128 kbit/s. Only the lengths of the sounds are different. The melody numbers and the pauses are the same; the pitch of a syllable can change a little, because it sees the new length.
+The network learned for 1 minute from 26 readers (683 sentences). **Nobody has listened. No test is done.**
+What I expect a listener to notice (I): the man is less hammering, small words are less swallowed, single words are a little longer or shorter than now.
+
+On the plan, against the readers of dev.clean (M): r with the reader of the same sentence woman 0.716 to **0.739**, man 0.700 to **0.721**; man strong less weak vowels +0.09 over the reader, now 0.00; vowels of small words -0.19 and -0.14 under the reader, now -0.09 and -0.06.
