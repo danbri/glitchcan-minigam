@@ -61,7 +61,7 @@ I expect the engine with its mouth network to be the largest loss, and inside it
 `clips/<text>-<woman|man>-<step>.mp3`, list in `clips/LIST.md`: 6 short texts and 1 paragraph, 8 steps, 2 persons (112 files). They were made before any score. Commit: see the next line.
 **First clips: commit 7cd588f50, branch `wip/geckospeach-lost`.** Order for listening: 0teacher, 1heard, 3picture, 5melody, 7person.
 
-**Second set of clips: commit bc3f664be** (`1heard-sizes`, `1heard-voice`, `8trial-quick`, `9folds8`; list in `clips/LIST.md`).
+**Third set (woman: `8trial-lighthiss`): commit 186b0a413.** **Second set of clips: commit bc3f664be** (`1heard-sizes`, `1heard-voice`, `8trial-quick`, `9folds8`; list in `clips/LIST.md`).
 
 ## 7. First result: is the picture of network T too smooth? No (measured, 07:00 UTC)
 48 test sentences with the teacher's times and pitch. The picture (40 bands, 10 ms) against the teacher's true picture, dB in speech, each sentence at one mean level. Size: spread of ours over spread of the teacher inside one kind of sound; 1.00 is right, under 1 is too smooth. Program `scripts/picture.py`, all numbers in `data/pic-woman.json` and `data/pic-man.json`.
