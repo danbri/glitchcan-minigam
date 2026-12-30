@@ -90,7 +90,7 @@ Our voice with known errors, 20 sentences; five voices with known times (three o
 | last syllable | 0.88 to 1.01 | -0.04 to +0.01 | **5 %** |
 | one single sound | | SD 0.25 (ours), 0.33 (Kokoro) | **65 to 95 %** (2 SD) |
 
-- True errors of 5, 10, 20 and 35 % of a group are all seen: the measured change is 2.5 standard errors or more in all 40 cases.
+- True errors of 5, 10, 20 and 35 % of a group are all seen: the measured change is 3 standard errors or more in all 40 cases.
 - **My limit B is missed for weak vowels** (0.43 to 0.59; limit 0.7) and in part for consonants after the vowel. I do not know the cause. One explanation (I): our mouth moves so slowly that a weak vowel with a longer time does not sound longer by the same amount.
 - r with one reader is a blunt measure: it falls by 0.05 to 0.06 for chance errors of 35 %, but by only 0.015 +- 0.008 for 20 %. So limit C is just missed in one voice and just kept in the other. All sounds of one length: 0.39 and 0.37 (0.70 and 0.71 with our lengths), eSpeak NG 0.46.
 - **So:** the tool is good for groups from 4 to 10 % on, not for single sounds. The work goes on.
@@ -103,7 +103,7 @@ Our voice with known errors, 20 sentences; five voices with known times (three o
 | strong less weak vowels | 0.64 (0.30 0.59 0.76) | +0.02 | 0.69 (0.21 0.59 0.87) | +0.08, 76 % | man yes, more | **the suspicion against the man is small: probable, not proved.** PocketSphinx made it larger |
 | speed, sounds for 1 s | 13.4 (11.2 13.0 14.3) | +0.7 | 11.9 (10.6 12.2 14.1) | -0.8 | yes | **the woman is 3 to 5 % quick, not 13 %**; inside the readers |
 | **vowels of small words** (the, of, he) | **-0.34** (-0.32 -0.16 -0.01) | **-0.17, 100 %** | -0.37 (-0.37 -0.24 -0.07) | **-0.15, 100 %** | half | **proved: too short** |
-| **vowels with second stress** | 0.07 (-0.35 0.06 0.17) | +0.08, 83 % | 0.19 (-0.17 -0.03 0.28) | **+0.27, 100 %** | yes, more | **man proved: too long** ("afterNOON", "every BODY") |
+| **vowels with second stress** | 0.07 (-0.35 0.06 0.17) | +0.08, 83 % | 0.19 (-0.17 -0.03 0.28) | **+0.27, 100 %** | yes, more | **man proved: too long** (the BO of "everybody", the A of "afternoon") |
 | **groups of consonants before the vowel** | **0.14** (-0.15 0.04 0.13) | **+0.10, 95 %** | 0.17 (0.02 0.13 0.25) | +0.04 | yes | woman proved: too long |
 | one consonant before the vowel | 0.31 (0.14 0.22 0.35) | +0.09, 100 % | 0.31 (0.20 0.25 0.35) | +0.04 | yes | probable |
 | last vowel of a sentence | 0.64 (0.23 0.71 0.87) | +0.02 | 0.63 (0.22 0.52 0.72) | +0.15, 82 % | man yes | probable in the man |
