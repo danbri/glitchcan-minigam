@@ -11,3 +11,5 @@
 | s5 | On warm evenings we often eat in the garden. |
 | s6 | One, two, three, and then you pull the handle. |
 | p1, p2 | two paragraphs: `scripts/physics/clip-texts.json` |
+
+`new/`: the frozen forms, 12:25 UTC: man, woman and lower man. Names: `<text>-<man|woman|lower>-<now|new>.mp3`. Use this folder for a page; `first/` is only an earlier trial. In `new/` the pulses have no chance in their form (softness), and there is 3 to 6 dB more breath, 40 % of it moved to the open part of the period.
