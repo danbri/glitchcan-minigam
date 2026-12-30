@@ -91,3 +91,14 @@ If yes: her numbers beside the man's in JavaScript (off by default, loaded only 
   - **A fault for her, found here:** two inputs tell the network where the voice is ("voice" and how long it has been there, and the level of the pulse). They are made for the level of the man. Her pulses are 1.2 weaker (ln, middle -4.07 against -2.85). By that rule she has **no** pulse with voice (man 34 %), and a quarter of her pulses lies under the end of the level input. **Changed: 4 is added to the level of each pulse** before the inputs are made (`raise` in the data file; 0 for the man, so his numbers stay the same). For the man this rule also finds only a third of the voice: maybe he can gain from it too (N).
 - 21:58 UTC: the material is ready (M): 867 sentences, 44.4 minutes of af_heart (24.3 from before, 20.1 new), 1,156 versions (289 also with the picture of the text network). The learning started; the machine is shared with two other jobs, so one step takes two times as long as for the man.
 - 22:05 UTC, early look (M, 12 choice sentences, two noises, the network after 4.4 minutes, 750 steps, 0.75): UTMOS22 -0.013 (0.008), NISQA -0.011 (0.037). No gain yet. The man had his gain after 5 minutes, but with about three times as many steps.
+- 22:06 UTC, **first clips**: commit `c837a05065cc215fc58a886f9a23f1336ce443db`, folder `clips-first/` (6 sentences and a paragraph from text; teacher, now, the early network). No person has listened.
+- 22:12 UTC, **where is her loss from text?** (M, 24 choice texts, the whole chain in JavaScript, no correction, four noises): UTMOS22 4.313, NISQA 3.381. That is 0.145 (0.019) and 0.433 (0.062) under af_heart. The engine gives 0.057 and 0.177 of it; **about 60 % (0.088 and 0.256) come from the text side** (times, melody and pauses of real readers, picture from text). For the man the text side costs little in NISQA (R). A correction of the engine cannot repair the text side.
+- 22:24 UTC, `small` after 22 minutes, **only 4,250 steps** (the man had 9,910 steps in 20 minutes; the machine is shared). Distance to the teacher on the choice sentences: 1.697 -> 1.301 (man 1.619 -> 1.186). M, 23 choice sentences, four noises, against `body`:
+
+| amount | UTMOS22 | NISQA | share UTMOS22 | share NISQA | mean share (16 to 84 %) |
+|---|---|---|---|---|---|
+| 0.5 | +0.012 (0.004) | +0.028 (0.034) | 0.21 | 0.16 | 0.18 (0.07 to 0.27) |
+| 0.75 | +0.007 (0.006) | +0.090 (0.044) | 0.13 | 0.51 | 0.32 (0.21 to 0.42) |
+| 1 | -0.005 (0.008) | +0.144 (0.046) | -0.09 | 0.81 | 0.36 (0.23 to 0.51) |
+
+- Reason for a second leg: less than half of the man's steps. The same network goes on for 22 minutes (rate 1e-3, falling). Learning until now 24 of 60 minutes.
