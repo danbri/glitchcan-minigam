@@ -92,3 +92,21 @@ The old distance (`Judge` of `text-20261229/scripts/drive.py`, dB over its floor
 | `picture`: picture of T | 2.30 (0.09) | 3.26 (0.07) |
 
 The old value was 0.94 to 1.00 (0.06 to 0.08) on 20 and on the listening texts. With 48 other sentences and the page engine it is 1.2: about confirmed, 0.2 to 0.3 larger. The woman's mouth (`hear-heart`) is 0.6 dB worse than the man's.
+
+## 10. First scores of the steps, the woman (measured, 07:50 UTC; the check of the measures with known damage is not ready)
+48 test sentences; in brackets the change from the step before, in standard errors. "Near frame" is the distance of each 20 ms to the nearest frame of 445 real sentences (WavLM layer 6; smaller is nearer).
+
+| step | UTMOS22 | NISQA-TTS | near frame | harmonics over the middle, 1 to 2 kHz, dB | change of the period, % |
+|---|---|---|---|---|---|
+| teacher af_heart | 4.49 | 4.15 | 2.660 | 13.9 | 2.22 |
+| `heard`: engine, all else from the teacher | 4.39 (-5.7) | 3.71 (-8.8) | 2.705 (+9.4) | 18.1 (+23) | 1.57 (-18) |
+| `even`: folds by rule | 4.39 (0) | 3.69 (-1.5) | 2.701 (-2.0) | 18.2 | 1.56 |
+| `picture`: picture of T | 4.40 (+0.8) | 3.77 (+2.6) | 2.705 (+0.8) | 18.3 | 1.54 |
+| `times`: own times | 4.36 (-2.6) | 3.71 (-1.5) | 2.712 (+1.0) | 18.3 | 1.57 |
+| `melody`: own melody | 4.27 (-5.0) | 3.52 (-4.9) | 2.694 (-3.0) | 19.4 (+6) | 1.16 (-14) |
+| `folds`: repaired folds | 4.21 (-5.3) | 3.62 (+3.1) | 2.711 (+4.3) | 15.5 (-20) | 1.69 (+20) |
+| `person`: woman8 | 4.07 (-8.1) | 3.64 (+0.5) | 2.749 (+10.7) | 15.6 | 1.68 |
+
+- **Confirmed:** UTMOS22 of af_heart 4.48 (here 4.49) and of the woman 4.03 to 4.2 (here 4.07 to 4.27).
+- The picture of T and our own times cost almost nothing in each measure.
+- DNSMOS P.808 was stopped (it used 45 % of the time); only af_heart has a value.
