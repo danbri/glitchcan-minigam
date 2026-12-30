@@ -124,3 +124,22 @@ One voice, one teacher, two opinion models that can be deceived, sentences of 2 
 
   Read with care: NISQA goes **over** the teacher (+0.47 is the loss) when there is no noise. It is known that NISQA does not hear a buzz. UTMOS22 hears it: over 2.5 kHz it does not care if there are pulses or noise (+0.13 to +0.15 for all mixtures), but at 1 to 2.5 kHz it wants pulses (noise -0.16, 60 % pulses -0.02, 90 % +0.09), and then the right phase (+0.16). So the safe part of the finding is **1 to 2.5 kHz**; over 2.5 kHz pulses are a gain in one model only.
 - Arm 1, `split`: today's network goes on from `small` for 14 minutes with the sharp closing in the pulses and the new distance (pulses 90 % at 1.3 to 2.3 kHz, 75 % over 3 kHz). **Forecast (I): 0.62 on the choice sentences** (`small` 0.52).
+- 23:14 UTC, **arm 1 `split`, 14 minutes** (M, 23 choice sentences, two noises, against `now` on the same two noises; `today` = `small` at 0.75; error of the difference about 0.04). The options change the correction after the learning, so they cost no minutes of learning:
+
+| form | UTMOS22 | NISQA | share |
+|---|---|---|---|
+| `today` | +0.136 | +0.247 | 0.54 |
+| only the sharp closing, **no learned correction** | +0.082 | +0.044 | **0.24** |
+| `split`, amount 1 | +0.073 | +0.356 | 0.48 |
+| amount 0.75 | +0.127 | +0.216 | 0.49 |
+| no phases | +0.094 | +0.309 | 0.49 |
+| no sizes under 1 kHz | +0.038 | +0.214 | 0.28 |
+| numbers smoothed over 3 pulses / 7 pulses | +0.065 / +0.028 | +0.210 / +0.109 | 0.34 / 0.16 |
+| pulses over 1 kHz 4 dB weaker | +0.043 | +0.305 | 0.37 |
+| noise in voiced sounds over 1 kHz 3 dB weaker | +0.079 | +0.384 | 0.52 |
+| noise 6 dB weaker, pulses 2 dB stronger | +0.095 | +0.455 | 0.62 |
+| noise 12 dB weaker, pulses 2 dB stronger | +0.100 | +0.501 | 0.67 |
+| **amount 0.75, noise 9 dB weaker, pulses 2 dB stronger** | **+0.148** | **+0.337** | **0.65** |
+
+  (1) A plain physical repair, the sharp closing of the folds, gives a quarter of the loss back without any network. (2) The changes from pulse to pulse that the network knows are needed: smoothing takes most of the gain away. (3) As the table of the teacher said: more pulses and less noise over 1 kHz help. The forecast (0.62) is met only with less noise than I had planned (75 to 90 % pulses).
+- Arm 2 is running: 12 minutes more with 97 % and 90 % pulses (`split2`), then judge networks from there (20 minutes). **Forecast (I): `split2` 0.66, `judge` 0.70.**
