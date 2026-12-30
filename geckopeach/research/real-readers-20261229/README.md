@@ -179,3 +179,32 @@ Pieces of 1, 7, 10 and 50 steps: the same samples. Rates 48, 44.1 and 24 kHz: fi
 ## 13. Clips and page
 - Clips, final: `clips/` (commit ca5f34d17), 36 mp3, all -23.5 LUFS. First clips: `clips-first/` (ca5243338).
 - `scripts/page.mjs` makes the page with four persons from `snapshots/people-live-6`; test: `../high-sounds-20261229/scripts/page-check.mjs`. In Chromium at phone size: first sound 62 to 75 ms, Stop silent, all choices of the folds, 0 errors, no scroll to the side. Because a limit is not kept, the folder is **not** in the repository; the coordinator decides.
+
+## 14. Independent check (started 30 December 2026, 00:33 UTC)
+Another agent. I had read sections 1 to 13, the scripts, the code of the engine, and section 12 of the record of the high sounds before. No training. **This plan was pushed before the first number of the check.** Own scripts: `scripts/check/`, results: `data/check/`. I cannot hear.
+
+**Texts:** 40 new ones, `scripts/check/texts.json` (many S, SH, F, TH, H and stops, and sentences with almost only voice), and 74 words that differ in one sound (`scripts/check/pairs.json`), each in the same short sentence. Folds `breath`.
+
+**Readers, new for all steps (half D):** VCTK, microphone 2, women p361 p362 p234 p240 p244 p249 p250 p257 p262 p267 p276 p282 p293 p313, men p263 p271 p272 p275 p281 p284 p285 p286 p287 p292 p298 p304 p326 p374; the shared sentences and up to 12 own sentences of each, which no step used. And a third kind of recording: LibriTTS (24 kHz, CC BY 4.0, read), dev.clean and test.clean, the 20 readers with the most sentences, up to 12 sentences with 5 to 18 words of each; over 11 kHz it is not used. For rhythm and melody also the readers from the USA and Canada of halves A and B: nobody measured these two on them.
+
+| question | measure | limit, or forecast (I) |
+|---|---|---|
+| Readers or sentences of the test used for the choice? | own program: lists of the halves, sentences of A, B, C, the 80 choice sentences, the 30 texts, my 40 | no reader in two halves; equal sentences are named |
+| Limits changed after numbers? | sections 1 to 5 and `forms.json` against their commits | equal |
+| Clips from the committed code? | all 36 made again | equal byte for byte |
+| Levels against new readers | own program (not `measure.py`): bands and loudness of each sound on half D, old and new form | fewer values outside the range than the old form at 3 kHz and more; S, SH, F, CH, vowels at 5.5 to 11 kHz inside the range; forecast: kept |
+| Single sounds that are too loud | loudest 5 % of each kind on my 40 texts, against the 95 % value of all readers | not over it by more than 3 dB |
+| Sounds that are now missing | weakest 5 % of S, SH, CH, F, TH, HH, T, K, P against the 5 % value of all readers; and against the noise and the voice beside them | not under it by more than 3 dB; forecast: K, P, F of the man are at risk (8 to 11 dB less) |
+| Words, clear | small.en and Parakeet, my 40 texts | not over the old form by more than 4 in each |
+| Words, with noise | the same with noise of the shape of speech and with the noise of a street (more low sound), 5, 0 and -5 dB; the same noise for old and new, equal loudness of the voice | in the sum over the noises not over the old form by more than 2 standard errors of the paired difference (over the texts), and not by more than 3 % of the words |
+| Words that differ in one sound | the 74 words, clear and with noise at 5 dB; share that small.en and Parakeet write right | not under the old form by more than 5 of 100 |
+| Dull or closed? | part of the power over 2, 4 and 8 kHz in the whole speech; slope; vowels alone at 2 to 4 and 4 to 5.5 kHz | inside 10 to 90 % of the readers |
+| Hiss between the sounds | level in pauses, in closures of T, K, P; noise against pulses in vowels at 2 to 4, 4 to 8 kHz, in readers and ours | not over the old form; not over the 90 % value of the readers |
+| Likeness | three models; the 66 readers, my 48 new ones and ten of ARCTIC; my texts; a second set of sentences of the nearest reader. What a real "same person" gives in the same models, and how often a random reader is as near | value 0.35 or less, as before; named: how far from "the same person". Forecast: over 0.35 for one or more of 124 readers, far under the same person |
+| Other persons | sha256 against `people-live-6`, with other rates, pitches and folds than `same.mjs` | equal |
+| Work of the audio thread | least of 9 runs | not over the old form by 15 % |
+| **All kinds of faults** (rhythm, melody, voice, single sounds, transitions) | the shared VCTK sentences: for each reader and for our voices one value for each measure: speed, pauses, length of each sound against the mean reader, long to short vowels, last vowel; width of the melody, its likeness to the mean melody of the readers, fall at the end, change from sentence to sentence; harmonics to noise in bands, change of period and loudness, peak of the cepstrum; speed of the change of the spectrum at borders and inside sounds, variation of one sound from place to place; UTMOS22 | place of our value in the readers; outside 5 to 95 % is a fault; order by distance in standard deviations of the readers |
+
+**Forecast (I) of the first fault:** woman and man: not a level any more, but the melody or the rhythm: too little change from sentence to sentence, and sounds with too equal length and spectrum.
+
+If I find a small fault and repair it, I choose the number on half A and the 80 choice sentences, test it on half D and on 24 more texts, and name both. The table of section 11 stays.
