@@ -266,3 +266,142 @@ LibriTTS test.clean: 12 women with 103 sentences, 16 men with 135 (readers with 
 - The first try changed the input of the network for the loudness, and nothing happened: the size of a pulse is also in its five `weights`.
 - Persons without `softer` and `reading` are the same, sample for sample (216 sounds, run again after the last edit of class Style).
 - `clips/` was made again with this form at 04:40 UTC. In the first and second set the man can have a first strong word that is too loud.
+
+## 17. Words, UTMOS22, and what is not decided
+The 231 test sentences (3,769 words), clear, the same sentences for now and new. The last column is the form after the repair of section 16.
+
+| measure | woman: now, new | man: now, new (frozen), new (last form) | limit kept? |
+|---|---|---|---|
+| 11: wrong words, small.en | 248, **258** (+10, standard error 20) | 278, 283, **292** (+14, standard error 16) | yes: +0.3 % and +0.4 % of the words; limit 1 % |
+| 11: wrong words, Parakeet | 90, **85** (-5, 7) | 96, 92, **93** (-3, 7) | yes |
+| 12: UTMOS22 (40 clips) | 4.11, **4.03** | 3.98, 3.90, **3.89** (standard error 0.03) | yes, just: 0.08 and 0.09 lower; limit 0.1 |
+
+Forecasts: right for 1, 2, 3, 4, 6, 11 and 12. Wrong: 7, 8 and 5 (man) missed just; 9 was better for the woman (+0.10), not for the man (+0.02); 13 was right as the most probable fault, but the real fault was the loudness of high vowels of the man, which section 9 did not measure.
+
+**What is not good or not known**
+- Nobody has listened. UTMOS22 is a little lower for both. It can mean "less smooth" or "more alive": only the owner's ear can say.
+- The man still has nearly the same tune in each sentence (0.40; readers up to 0.36).
+- Both still fall a little deeper at the end than the middle half of the readers, much less than before (6.5 and 5.3 semitones before, 3.5 and 3.6 now).
+- The chance puts weight on words without knowledge of the meaning. This is the first thing to listen for.
+- Between short items ("eggs, milk, bread, and butter", "one, two, three") there is no pause, now and before. Readers were not measured on such lists.
+- The new pauses at commas are about 0.07 s longer than those of the middle reader.
+- No creaky end for the man, and his vowels are still too far apart (task 1, faults 4 and 5): not part of this repair.
+- 12 women and 16 men with 5 or more sentences each: values near a limit are not safe.
+
+# Task 3: independent check
+Started 30 December 2026, 05:16 UTC, by an agent that did not make tasks 1 and 2. **This plan was pushed before the first number of the check.** I had read sections 1 to 17, the programs and the tables of the builder.
+
+## 18. What I test, limits, forecasts
+Texts: `check/texts.json`, 68 texts that I wrote now (795 words): questions (yes or no; with a question word), lists, numbers, very short texts, sentences of 30 to 45 words, ordinary sentences, four paragraphs. "Now" and "new" are `woman-now`, `man-now` and `woman-rhythm`, `man-rhythm` of `repair/forms.json` (last form, bf073fa88).
+
+| | test | limit | forecast (I) |
+|---|---|---|---|
+| A | readers and sentences of the test are not in the learning data, also not in the texts from which the older networks learned Kokoro's rhythm | none | readers: none. Texts of ARCTIC: probably in the older data |
+| B | limits and test programs did not change after the numbers | no change | no change |
+| C | the clips come from the committed code: I make all 18 new clips again | same length, correlation over 0.99 | kept |
+| D | other persons are the same as before the branch (216 sounds, code before the merge base and code now) | all the same | kept |
+| E | can the measure of task 1 see a wrong rhythm of a known size? The lengths of our own sounds are changed by chance (SD of ln 0.15, 0.3, 0.45) and made equal (half and whole way to one length), then PocketSphinx | r must fall by more than 0.05 at SD 0.3, else section 2 is not proved | falls by 0.06 at 0.3: it sees only large faults |
+| F | **weight on a wrong word**, ARCTIC, 9 readers of 37 same sentences: share of sentences in which our highest word is the highest word of none of the readers; words more than 1 semitone over the highest of all other readers or under the lowest, for 10 sentences | not over the highest reader (each reader against the 8 others) | new worse than now; woman kept, man just outside |
+| G | the highest syllable of a sentence is in a small word (the, of, he), LibriTTS test | inside the readers, 5 to 95 % | kept |
+| H | step of the height from one sentence to the next one in the same text: readers of LibriTTS test and dev against our texts | middle and 90 % value inside 5 to 95 % of the readers | kept |
+| I | end of yes-or-no questions (last syllable less the mean of the sentence; movement in it), readers of LibriTTS dev and test against ours | inside 25 to 75 % of the questions of the readers | outside: too small a rise |
+| J | short texts, lists, numbers, long sentences: vowels under 25 ms with stress, sounds over 0.35 s, statements that end over the mean, lists without a pause, pauses inside a phrase | each place is named | lists have no pause; one or two short texts end too high |
+| K | pause between two sentences: readers against ours | inside 25 to 75 % | ours is one fixed length: section 8 planned a change and the code has none (R) |
+| L | wrong words of the 68 texts, small.en and Parakeet | not over now by more than 1.5 % of the words | kept |
+| M | UTMOS22 of the 68 texts | not more than 0.1 under now | -0.08 |
+| N | time of the first sound on the page, phone size, 7 persons | under 300 ms after the files are loaded | kept |
+| O | licences, read again at the source | commercial use permitted | kept |
+
+F is the most important row: the builder names a wrong weight as the largest danger and did not measure it.
+
+**Added at 05:18 UTC, after I had read the plan of our voice (times and pitch before the sound) for my 68 texts, before any number of a reader for it.** Two things in that plan look wrong, and the test of section 14 cannot see them, because it used only texts of 8 to 26 words and has no table for lists:
+- P: **short statements that end high.** "Sorry, wrong door." ends at +3 and +4 semitones, "The flat is small, but the light is lovely." ends going up. Questions with a question word also go up at their end.
+- Q: **lists have lost the pauses that they had.** "We need flour, sugar, lemons" had 0.12 and 0.13 s, now 0 s. The builder wrote "no pause, now and before".
+
+The test for I, P and Q: readers of LibriTTS test.clean and dev.clean, chosen by a rule on the text only (`check/pick.py`): single statements of 2 to 7 words, questions with a question word, yes-or-no questions, lists of three or more short items. Our four forms say the same texts, and the same program measures all of them in the sound. Limits: the last syllable against the mean of the sentence, share of statements that end over the mean, share of ends that go up, share of list commas with a pause: difference from the readers not larger than two standard errors, or not worse than now. Forecast: P and Q fail.
+
+### A repair of row Q, chosen on dev.clean (05:26 UTC), before the test on test.clean
+In sentences of not more than 14 words, at commas beside an item of one or two words, readers of dev.clean pause at 40 % (one word, 25 commas) and 77 % (two words, 13 commas). The new voice does it at 8 % and 23 %. In longer sentences it is right. So one number was added, `limitInList`, only for these commas. On dev.clean 0.9 gives 28 and 62 %, 0.6 gives 48 and 85 %; I take **0.7**. Test: the lists of test.clean and my eight lists, one time. Limit: within 20 points of the readers (13 and 11 commas only).
+**Result on test.clean (M, one time):** one word 38 % (readers 31 %, 13 commas), two words 73 % (readers 45 %, 11 commas). So the limit of 20 points is **missed for two words**, by three commas; for one word it is kept. dev.clean and test.clean together: readers 37 and 62 %. I keep the number, because without it the voice had 8 and 33 %. In my own eight lists: 7 and 8 of 23 commas before this branch, 0 of 23 in the form of the builder, 5 of 23 now. "We need flour, sugar, lemons, and a dozen eggs" still has none.
+
+## 19. Results of the check (M if not marked)
+| | result | limit |
+|---|---|---|
+| A | No reader is in two parts (33 of the test, 26 of dev.clean, 19 of task 1; the parts of LibriTTS have no common readers, R). The older rhythm network g144 learned Kokoro's rhythm for sentences of Common Voice (CC0), and `ci/rhythm/exclude.txt.gz` kept 884 ARCTIC sentences out: 32 of the 40 ARCTIC test sentences are on that list, 8 are not. I did not search for these 8 in the 236,000 texts | kept as far as tested |
+| B | Section 9 is word for word the same from the first push (01:50) to the end; the test programs are the same but for the address of the ARCTIC files | kept |
+| C | All 36 clips come again from the committed code: r 0.9997 or more, same length but for the silence at both ends | kept |
+| D | 216 sounds of the other persons are the same, sample for sample | kept |
+| E | see below | **missed** |
+| F | Highest word is that of no reader: woman 15 % of the sentences (before 11), man 18 % (before 31); readers 3, 11, 16. Words more than 1 semitone over all readers, same width for all: 3.6 and 2.8 in 10 sentences (before 6.4 and 6.7); readers 1.1, 2.4, 7.6. Pitch of the content words like the mean reader: r 0.84 and 0.86 (before 0.59 and 0.76); readers 0.70, 0.88, 0.91 | woman kept, man missed by one sentence |
+| G | on ARCTIC (not on LibriTTS as planned): highest syllable in a small word 11 % in both; readers 14 to 35 % | not outside to the bad side |
+| H | Step of the height to the next sentence, middle and 90 %: 1.30 and 3.1 semitones (before 0.40 and 1.0); 22 readers 5, 50, 95 %: 0.3, 0.85, 1.4 and 0.9, 2.5, 4.7 | kept, but the middle step is larger than that of 3 of 4 readers |
+| K | 0.45 s for each pair of sentences; middle of the readers 0.42 s, 25 to 75 % 0.21 to 0.64 s. Section 8 promised pauses "from readers". The code has only one fixed value, and the record did not say so | kept; the promise was not |
+
+**E: PocketSphinx pulls each voice to its own rhythm.** I made our lengths wrong by a known size and measured r as task 1 did:
+
+| our lengths | woman | man |
+|---|---|---|
+| as they are | 0.85 | 0.79 |
+| each sound wrong by chance, SD of ln 0.15 | 0.84 | 0.78 |
+| 0.30 (about 35 %) | 0.80 | 0.75 |
+| 0.45 (about 57 %) | 0.74 | 0.68 |
+| half way to one equal length | 0.79 | 0.75 |
+| **all sounds have the same length, no rhythm** | **0.48** | **0.46** |
+| readers, lowest, middle, highest | 0.72 0.84 0.86 | 0.76 0.79 0.82 |
+
+A voice with no rhythm at all still gets 0.48. That is also the value of eSpeak NG, which section 2 used to show that the tool sees a bad rhythm. Chance errors of 35 % in each sound leave the woman inside the readers. So task 1 is right that the old values 0.66 and 0.69 came from the template (its proof with real readers stands). But "our lengths are as good as those of a reader" is **not proved**: this tool would not see errors of 30 %.
+
+**What the builder's tables show and the text of section 14 does not say**
+- **The woman is quick.** 13.3 sounds for 1 s without the pauses. LibriTTS test, 12 women: 8.9, middle 11.7, 75 % 12.6, highest 14.3. ARCTIC: middle 12.2, highest 13.4. So she is about 13 % quicker than the middle woman who reads a book. It was the same before. The man is right (12.3; 12.3).
+- **Single sentences: too much change of height.** On ARCTIC the SD of the height is 1.10 and 1.07 semitones, over all nine readers (0.56, 0.85, 1.02). In the book sentences it is inside.
+- **The man: strong and weak vowels are too different in length:** 0.61 (ln) against 0.36, 0.41, 0.53 of the readers. Same before. More in section 21.
+
+**P was a wrong suspicion.** On the same 150 short statements of 2 to 7 words, ours end over the mean in 1 % (woman) and 10 % (man) of them, readers in 11 %. The middle end is -3.3 and -2.9 semitones, readers -3.5, before -6.5 and -6.2. Questions: see section 20.
+
+## 20. Questions, and a second repair (written 05:52 UTC, before the numbers of the repair)
+Measured in the sound, the same texts, readers of dev.clean and test.clean (40 yes-or-no questions, 59 with a question word):
+
+| | readers | woman: before, new | man: before, new |
+|---|---|---|---|
+| yes-or-no: last vowel less the rest of the sentence, middle, semitones | 0.2 | -6.2, **-0.2** | -5.4, **0.6** |
+| yes-or-no: movement inside the last vowel, middle (25 %, 75 %) | **1.6** (0.8, 3.5) | -3.6, **-1.4** (-2.2, 0.7) | -4.1, **-0.7** (-1.6, 1.0) |
+| yes-or-no: share that goes up by more than 1 semitone in the last vowel | **62 +- 8 %** (women 84 %) | 5, **15 %** | 0, **25 %** |
+| question word: last vowel less the rest, middle | -3.1 | -6.3, -2.8 | -6.4, -2.4 |
+
+The builder made the questions much better: before, "Do you want milk?" ended like a statement. But the last vowel is only high, it does not go up. A network that learns the mean of many readers makes such a movement small.
+
+**Repair:** one number `rise`, semitones from the first to the last point of the last syllable, its mean stays. Only for yes-or-no questions and statements with a question mark, not for "tea or coffee?". Choice from 3, 4 and 5 on the 15 questions of dev.clean only: the middle movement nearest to that of those readers (1.1). Test, one time: the 25 questions of test.clean. Limit: share that goes up within two standard errors of the readers, middle movement between their 25 and 75 %.
+
+**Choice (dev.clean, 15 questions):** middle movement with 3: 0.5 and 0.8 (woman, man), with 4: 0.8 and 1.3, with 5: 1.8 and 1.9; readers 1.1. I take **4**.
+**Test (test.clean, 25 questions, one time):** the last vowel goes up by more than 1 semitone in 52 +- 10 % (woman, before 24) and 56 +- 10 % (man, before 32); readers 64 +- 10 %. Middle movement 1.1 and 1.4 semitones; readers 2.2 (25 to 75 %: 0.9 to 3.3). **Both limits kept.** Statements, questions with a question word and lists without a question do not change (M, plans of 68 texts).
+
+Not repaired: "Did they ever find the missing dog?" and "Do you understand?" still end low. The network gives the last syllable a low place there, and the rise is added to it.
+
+**Clips, before and after both repairs:** `clips-check/<text>-<woman or man>-<before or after>.mp3`: "Do you want milk in your coffee?", "Have you been to Scotland before?", "The class meets on Monday, Wednesday, and Friday.", "He plays the piano, the drums, and the violin." `clips/k2-*-rhythm.mp3` was made again; the other clips do not change.
+
+A limit of this test: I had already seen what the readers of test.clean do before I made the repair. The number 4 did not come from them.
+
+## 21. Words, UTMOS22, page, and the end of the check (M if not marked)
+| | before | new rhythm | limit |
+|---|---|---|---|
+| L. Wrong words of 798 on my 68 new texts, small.en: woman, man | 113, 151 | 122 (+9 +- 15), 113 (-38 +- 24) | kept |
+| L. Parakeet: woman, man | 11, 6 | 7, 7 | kept |
+| M. UTMOS22 in two groups of 40 and 28 texts: woman | 4.06, 4.00 | 4.03, 3.98 | kept |
+| M. The same, man | 3.91, 3.79 | 3.88, 3.70 | kept (the second is 0.09 lower) |
+| N. First sound on a page (Chromium on this machine), 7 persons, people-live-8 with both repairs | 57 to 82 ms | 61 to 79 ms | kept |
+| D. 216 sounds of the other persons, after my repairs | | the same, sample for sample | kept |
+
+- L and M are for the form of the builder. After my repairs I tested only Parakeet, on the 121 words of the 14 texts that changed: 1 and 0 wrong, as before. UTMOS22 was not measured again. Most errors of small.en are in long texts, where it leaves out or repeats parts; Parakeet has 1 and 0 errors there.
+- **Loud vowels in people-live-8:** the new rhythm does not make them louder. Over 7 dB: woman, man and lower man 0; the higher man 4 of 727, highest 9.2 dB, and the same 4 and 9.1 dB without the new rhythm.
+- **Licences (R, on the cards of the copies at Hugging Face):** LibriTTS CC BY 4.0; the ARCTIC copy is marked MIT. I could not reach openslr.org and festvox.org.
+- **people-live-8 on master has the builder's rhythm without my two repairs.** The engine change goes into that newer engine with one conflict, in the import list of `new-voice.js`: add `kindsOfParts` there. A page with it needs a new `?v=` tag.
+
+**The man: strong vowels too long, weak vowels too short.** Strong less other vowels, ln, without the last vowel, small words not counted as strong: 0.75, before 0.76. 17 men of LibriTTS: 0.20, 0.55, 0.74; 4 men of ARCTIC: 0.44, 0.47, 0.59. The woman is inside (0.55; readers 0.39, 0.55, 0.77). This gives a hammering beat (I).
+A trial, not in the engine: strong vowels x 0.9, other vowels x 1.18. Contrast 0.63, sentence time the same, r with the mean reader 0.814 (0.808 before). I tried two pairs of factors on the ARCTIC sentences of the test and gave no forecast, so this is not a proof.
+
+**Verdict.** The new rhythm is a real improvement in pauses, melody and questions, on readers that the training did not see. The old lengths are not proved good. Nobody has listened.
+- **Woman, first fault that a listener would hear (I):** she speaks too quickly for a reader, and the height jumps more than usual between short sentences.
+- **Man (I):** a hammering beat from long strong and short weak vowels, with nearly the same tune in each sentence.
+- **Smallest next step:** put the two repairs into the live page. Then let the owner compare `clips-check/p1-woman-now` with `p1-woman-slower` (speed 0.92) and `p1-man-now` with `p1-man-even`. Change the numbers only if the owner prefers the second.
+
+**Not tested:** a real phone; Safari; meaning (which word should be strong); more than one paragraph; the clear, lower and higher men against readers; whole lists against more than 11 commas of two-word items.

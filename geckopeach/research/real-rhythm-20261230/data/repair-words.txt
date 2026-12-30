@@ -1,0 +1,20 @@
+judge.log:words in the texts 3769
+judge.log:woman-now -> woman-rhythm
+judge.log:   clear 0   wrong  248 ->  258   difference  +10, standard error 19.7
+judge.log:man-now -> man-rhythm
+judge.log:   clear 0   wrong  278 ->  283   difference   +5, standard error 15.4
+judge.log:words in the texts 3769
+judge.log:woman-now -> woman-rhythm
+judge.log:   clear 0   wrong   90 ->   85   difference   -5, standard error  7.1
+judge.log:man-now -> man-rhythm
+judge.log:   clear 0   wrong   96 ->   92   difference   -4, standard error  6.8
+last.log:words in the texts 3769
+last.log:man-now -> man-soft
+last.log:   clear 0   wrong  278 ->  292   difference  +14, standard error 16.3
+last.log:man-rhythm -> man-soft
+last.log:   clear 0   wrong  283 ->  292   difference   +9, standard error  6.1
+last.log:words in the texts 3769
+last.log:man-now -> man-soft
+last.log:   clear 0   wrong   96 ->   93   difference   -3, standard error  6.9
+last.log:man-rhythm -> man-soft
+last.log:   clear 0   wrong   92 ->   93   difference   +1, standard error  1.0

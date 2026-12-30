@@ -16,7 +16,7 @@
 // research/live3-20261229/scripts/. Data: tools/make-new-voice-data.py.
 import {
   Geckospeach, Speaker, Tracks, Timer, Sentence, MouthNetwork, VOWELS, VOICED,
-  answer, clip, inFours, layer, pauseInputsOf, planned, randomFrom, readText, sum, withMatrices,
+  answer, clip, inFours, kindsOfParts, layer, pauseInputsOf, planned, randomFrom, readText, sum, withMatrices,
 } from './geckospeach.js?v=20261230rhythm'
 
 const STEP = 0.01 // s
@@ -627,6 +627,9 @@ class Style {
     const RISE = s.words.at(-1).end === '?' ? 2 : 0.5
     this.values = Array.from(layer(style.together, this.chance), (v, j) => clip(usual[j] + life[j] * Math.min(v, j === 2 || j === 3 ? RISE : 2), -2, 2))
     this.slow = Math.exp(style.speed * this.values[4])
+    // A question for yes or no goes up in its last syllable: semitones from the first to the last point. Not "tea or coffee?".
+    const question = ['yn', 'say'].includes(kindsOfParts(s.words).at(-1)) && !s.words.some((w) => w.text.toLowerCase() === 'or')
+    this.rise = question ? (reading.rise ?? 0) : 0
   }
   pause(input) {
     const { pauseLength, pauseSpread, most } = this.reading
@@ -642,7 +645,8 @@ class Style {
     return out.map((y, i) => {
       const own = sum(y) / 4
       const mean = middle + width * (own - middle) + strong * (syllables[i].accent - 0.5)
-      return y.map((v) => mean + width * move * (v - own))
+      const up = i === out.length - 1 ? this.rise / 3 : 0
+      return y.map((v, j) => mean + width * move * (v - own) + up * (j / 3 - 0.5))
     })
   }
 }
@@ -665,10 +669,21 @@ const FRAME = 0.0125 // s, the steps of the pitch in the speech that the network
 const EARLY = 0.004 // s
 const RIME = [0.04, 0.35, 0.65, 0.96] // the four points of the pitch in a syllable
 
+// "Eggs, milk, bread, and butter": the commas beside an item of one or two words, if the sentence has not more than 14 words. Readers pause there
+// more often than the network thinks: research/real-rhythm-20261230/README.md, section 19.
+function commasOfShortList(words) {
+  if (words.length > 14) return []
+  const marks = words.flatMap((w, i) => (w.end && i < words.length - 1 ? [i] : []))
+  const size = (k) => (k > 0 && k < marks.length ? marks[k] - marks[k - 1] : k === 0 ? marks[0] + 1 : 9)
+  return marks.length < 2 ? [] : marks.filter((_, k) => Math.min(k ? size(k) : 9, size(k + 1)) <= 2)
+}
+
 class SentenceTimer extends Timer {
-  pauseWishes(inputs) {
-    const { limitAtMark = 0 } = this // more is needed for a pause at a mark; the first input: is there a mark?
-    return inputs.length ? readBothWays(this.pause, inputs).map(([v], i) => v - limitAtMark * inputs[i][0]) : []
+  pauseWishes(inputs, words) {
+    if (!inputs.length) return []
+    const { limitAtMark = 0, limitInList = limitAtMark } = this // more is needed for a pause at a mark
+    const inList = limitInList === limitAtMark ? [] : commasOfShortList(words)
+    return readBothWays(this.pause, inputs).map(([v], i) => (words[i].end ? v - (inList.includes(i) ? limitInList : limitAtMark) : v))
   }
   // One sentence -> { phones: [{ p, t0, t1, strong }], closings (s), duration (s), voiced, levels }.
   // slow: 1 = the speed of the learned speech, less is faster; shift: semitones. place: { index, before (syllables), style } of the sentence before.

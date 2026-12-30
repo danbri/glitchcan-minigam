@@ -813,7 +813,7 @@ export class Timer {
   }
   // 1 for each word with a pause after it.
   pausesOf(words) {
-    const wish = this.pauseWishes(pauseInputsOf(words))
+    const wish = this.pauseWishes(pauseInputsOf(words), words)
     const out = words.map((_, i) => one(wish[i] > (this.pauseLimit ?? -0.4)))
     const count = words.map(syllableCount)
     const kinds = words.map(wordKind)
@@ -1207,7 +1207,7 @@ const WH = setOf('who whom whose what which where when why how')
 const HELPERS = setOf('is are was were am do does did have has had can could will would shall should may might must ' +
   'ain')
 const LEADERS = setOf('and but so then well oh now or yes no please')
-function kindsOfParts(words) {
+export function kindsOfParts(words) {
   const text = words.map((w) => w.text.toLowerCase().replace(/n?'.*/, ''))
   const parts = [] // first and last word
   let from = 0

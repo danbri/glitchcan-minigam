@@ -2,6 +2,7 @@
  "pauses": {
   "pauseLimit": -0.8,
   "limitAtMark": 1.35,
+  "limitInList": 0.7,
   "pauseSpread": 0.35,
   "longest": 26,
   "longestWithoutMark": 34,
@@ -20,7 +21,8 @@
   ],
   "speed": 1,
   "move": 1.2,
-  "strong": -0.4
+  "strong": -0.4,
+  "rise": 4
  },
  "man": {
   "width": 1.38,
@@ -34,6 +36,7 @@
   ],
   "speed": 1,
   "move": 1.2,
-  "strong": -0.3
+  "strong": -0.3,
+  "rise": 4
  }
 }
