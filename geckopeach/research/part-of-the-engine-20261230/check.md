@@ -54,3 +54,32 @@ Each also with the natural pair, to see what the operation itself costs.
 
 ## 5. Log
 - 17:24 UTC, test C, before any fit: the first draw (curves with 0.3 of their limits) gave a sound that is 20 dB too loud and no voice. The curves now move by lot as far as the real search moved them (0.2, 0.16 and 0.09 for the pulse curves, 0.15 for breath and microphone). All single numbers (tube, losses, walls, nose) stay in the middle 60 % of their limits.
+
+## 6. Results (M)
+### A. The files give the sounds: yes
+`now`, `a` and `d` of f5 to f7, made again from committed files with a kernel compiled from the committed source, are equal to the sounds of the record (-200 and -145 dB). The controls of `a` for f6 and f7 were not committed; I added them (`data/controls-a-f6-f7.npz`). With four new noises (11 to 14) and the same preparation:
+
+| f5 to f7, against `now` | UTMOS22 | NISQA | near frame | mean share |
+|---|---|---|---|---|
+| teacher | +0.21 (0.00) | +0.81 (0.18) | -7.8 (2.1) | 1 |
+| `a` | -0.11 (0.06) | +0.02 (0.04) | -2.8 (1.7) | -0.26 (record -0.32) |
+| `d` | +0.01 (0.05) | +0.14 (0.05) | -3.2 (1.1) | **0.12** (record 0.12) |
+
+So the scores do not hang on one noise.
+
+### C. The search does find constants that exist
+Target: our engine with other constants (section 5). Way of each loss from the start to the lowest value (true constants and controls, other noise):
+
+| | spectrum | size | phase | noise |
+|---|---|---|---|---|
+| f1, f2, f3 (the constants heard them) | 93 to 95 % | 94 to 95 % | 96 to 97 % | 98 to 99 % |
+| **f5, held out, found constants** | **94 %** | 96 % | 98 % | 99 % |
+| f5, constants of today | 41 % | 36 % | 23 % | 86 % |
+| the real teacher, held out, `d` / `a` (R) | 18 % / 17 % | | | |
+
+By rule 2 the search is good enough (over 60 %, and far over today's constants). **This closes the largest open point of `constants.md`:** a voice of this engine with wrong constants would show 94 % against 41 %. The teacher shows 18 % against 17 %. So he is not a voice of this engine with other constants.
+
+The sound is found, but not each constant (`scripts/known.py compare`). Found well: length (81 % of the error gone), loss that grows with the root of the frequency (83 %), echo at the nostrils (81 %), pockets' length, equal loss, phase and size of the microphone (about half or more). Not found: air mass and resistance at the lips, mass of the walls, area and length of the nose, the gap between the folds (true 1.54, found 0.02), the widths. So from `constants.md` one may read the length and the root loss as physics, but not the other numbers.
+
+### G. The places of the groups do not hold
+With Holm over all 96 places (2 voices, 3 models, 16 groups and bands; both directions), **none passes** (`data/check/holm.txt`). Nearest: the woman's nasals in UTMOS22 (corrected p 0.12) and the man's band under 1 kHz in NISQA (0.24). "Strong vowels, loud voice, weak vowels" of `groups.md` are hints, not places. Its main sentence, no single sort of sound carries the loss, gets stronger by this.

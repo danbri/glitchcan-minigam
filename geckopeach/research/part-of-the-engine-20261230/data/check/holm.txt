@@ -1,0 +1,15 @@
+96 places tested; p both directions, over the time by lot A and B in % of the loss, part of the time
+woman  UTMOS22  nasal    p 0.00121, corrected 0.116 | A +22 % (p 0.0012), B +8 % (p 0.0010), time 9 %
+man    NISQA    low      p 0.00254, corrected 0.241 | A +18 % (p 0.0001), B +22 % (p 0.0025), time 83 %
+man    UTMOS22  mid      p 0.01537, corrected 1.000 | A +17 % (p 0.0154), B +29 % (p 0.0002), time 83 %
+man    near     mid      p 0.02223, corrected 1.000 | A +38 % (p 0.0066), B +28 % (p 0.0222), time 83 %
+man    NISQA    strong   p 0.02268, corrected 1.000 | A +10 % (p 0.0227), B +23 % (p 0.0002), time 24 %
+man    UTMOS22  weak     p 0.02598, corrected 1.000 | A +14 % (p 0.0260), B +13 % (p 0.0028), time 12 %
+man    NISQA    loud     p 0.02768, corrected 1.000 | A +20 % (p 0.0006), B +9 % (p 0.0277), time 42 %
+man    UTMOS22  nasal    p 0.03055, corrected 1.000 | A +9 % (p 0.0306), B +7 % (p 0.0285), time 9 %
+man    UTMOS22  change   p 0.03923, corrected 1.000 | A +31 % (p 0.0030), B +16 % (p 0.0392), time 53 %
+woman  near     change   p 0.04504, corrected 1.000 | A +30 % (p 0.0403), B +27 % (p 0.0450), time 57 %
+woman  NISQA    low      p 0.04561, corrected 1.000 | A +25 % (p 0.0100), B +21 % (p 0.0456), time 85 %
+woman  near     mid      p 0.05955, corrected 1.000 | A +20 % (p 0.0596), B +25 % (p 0.0142), time 85 %
+woman  near     loud     p 0.06113, corrected 1.000 | A +34 % (p 0.0087), B +21 % (p 0.0611), time 43 %
+man    NISQA    weak     p 0.08132, corrected 1.000 | A +7 % (p 0.0438), B +6 % (p 0.0813), time 12 %

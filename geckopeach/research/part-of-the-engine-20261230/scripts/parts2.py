@@ -31,7 +31,7 @@ HOW = ('size', 'phase', 'cover', 'slowcover', 'fine')
 def load(W): from exchange import delay; J, P = json.load(open(f'{W}/in-man/in.json')), pickle.load(open(f'{W}/say/am_michael.pkl', 'rb')); return J, P, delay([f'{W}/s-man/1/{i}.wav' for i in J], [P[i]['x'] for i in J])
 def judged(out, i, C, S, near=False):
     R = json.load(open(out)) if os.path.exists(out) else {}; global J_
-    if 'J_' not in globals(): import judges; J_ = judges.Utmos(), judges.Nisqa()
+    if 'J_' not in globals(): sys.path.insert(0, H); import judges; J_ = judges.Utmos(), judges.Nisqa()
     r = R.setdefault(i, {}); n = [c for c in C if c not in r]; X = [S.end(C[c]) for c in n]
     if n: u, q = J_[0](X), J_[1](X); r.update({c: [round(float(a), 4), round(float(b), 4)] for c, a, b in zip(n, u, q)}); json.dump(R, open(out, 'w'))
     print(i, len(n), flush=True)

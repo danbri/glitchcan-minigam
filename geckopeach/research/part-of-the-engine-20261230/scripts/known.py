@@ -1,6 +1,6 @@
 """Can the common search of fit2.py find constants that are known? (../check.md, test C.) The target is our own engine with constants drawn by lot and the fitted controls of arm d.
   python3 known.py target <person.pkl> <controls-d.npz> <out folder> <id,id,...> <seed>    -> person.pkl (x = the target), constants.npz (the true ones), lowest.json (losses of the true constants and controls, other noise), target/<id>.wav, true/<noise>/<id>.wav
-  python3 known.py compare <true constants.npz> <found> <today>                   error of each constant, start (today) and found, over its step
+  python3 known.py compare <true constants.npz> <found constants.npz> <person.pkl>                   error of each constant, start (today) and found, over its step
 Then fit2.py joint and hold with this person.pkl."""
 import sys; J, *B = sys.argv[1:]; H2 = __file__.rsplit('/', 1)[0]; sys.argv = ['fit2.py', 'none', B[0] if J == 'target' else '-', '-', '-', B[3] if J == 'target' else 'f1']
 if J == 'target':
@@ -15,6 +15,5 @@ if J == 'target':
         D[i] = N[i]; b, n, NG, keep, d = prepare(i); b['r0'] = jnp.asarray(np.pad(z['raw'], ((0, T - n), (0, 0)), mode='edge'), jnp.float32); P = dict(t={str(s): jnp.zeros((T // s + 2, 29)) for s in LV}, dt=jnp.zeros(600), lag=jnp.float32(0.)); low[i] = np.asarray(look(P, {k: (K[k] - K0[k]) / V.STEP[k] for k in K0}, b, jax.random.PRNGKey(98), HB.P)).round(4).tolist(); print(i, 'level', np.sqrt((y ** 2).mean()), np.abs(y).max(), NAMES % tuple(low[i]), flush=True)
     pickle.dump(dict(D=N, shift=SHIFT), open(O_ + '/person.pkl', 'wb'), protocol=4); json.dump(low, open(O_ + '/lowest.json', 'w'))
 else:
-    import numpy as np, os; os.environ.setdefault('TRACT2_SO', ''); a, b = np.load(B[0]), np.load(B[1]); sys.path.insert(0, H2 + '/../../natural-20261222/r3net'); t = np.load(B[2]); print('constant: true, today, found; error found / error today')
-    for k in a.files:
-        e0, e1 = np.sqrt(((a[k] - t[k]) ** 2).mean()), np.sqrt(((a[k] - b[k]) ** 2).mean()); print('%-9s' % k, *(['%.4g' % float(v[k]) for v in (a, t, b)] if a[k].shape == () else ['rms error today %.3g' % e0]), '%.2f' % (e1 / max(e0, 1e-9)))
+    __file__ = H2 + '/fit2.py'; sys.argv[2] = B[2]; exec(open(__file__).read().split("if __name__ == '__main__'")[0]); a, b = np.load(B[0]), np.load(B[1]); t = {k: np.asarray(v) for k, v in K0.items()}; print('constant: true, today, found (single numbers) or mean error (curves); error of found / error of today')
+    for k in a.files: r = lambda v: float(np.sqrt(((a[k] - v) ** 2).mean())); print('%-9s' % k, *(['%.4g' % float(v) for v in (a[k], t[k], b[k])] if a[k].shape == () else ['error today %.3g, found %.3g' % (r(t[k]), r(b[k]))]), '%.2f' % (r(b[k]) / max(r(t[k]), 1e-9)))
