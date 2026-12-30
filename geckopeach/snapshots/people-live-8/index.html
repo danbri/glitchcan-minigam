@@ -98,7 +98,7 @@ fieldset label, .dial label, .dial b, input { user-select: none; -webkit-user-se
   <section aria-labelledby="what-h">
     <h2 id="what-h">What this is</h2>
     <p>Small networks choose the times, the melody and the sound of each word. They set the shape of the mouth in a model of the human throat, mouth and nose. This model then makes the sound.</p>
-    <p><strong>What is new:</strong> we compared the men with many real readers (VCTK and LibriTTS). Two parts of the model took too much sound away at 4,000 to 5,500 Hz. One was a small pocket beside the larynx: it was too deep. The other was a filter that the man learned from a synthetic voice. That filter also made a buzz near 6,700 Hz. Both are repaired. The ends of words with "n", "ng", "t" and "k" are now easier to hear.</p>
+    <p><strong>What is new:</strong> we compared the men with many real readers (VCTK and LibriTTS). Two parts of the model took too much sound away at 4,000 to 5,500 Hz. One was a small pocket beside the larynx: it was too deep. The other was a filter that the man learned from a synthetic voice. That filter also made a buzz near 6,700 Hz. Both are repaired. The vowels also got more sound at 1,500 Hz: this helps most in a noisy place. The ends of words with "n", "ng", "t" and "k" are now easier to hear.</p>
     <p><strong>Man, lower</strong> and <strong>Man, higher</strong> had the old hiss until now. They have the same repair, with numbers for their size. The throat and mouth of the lower man are now 18.2 cm long, not 20.4 cm: the size of a large but usual man.</p>
     <p><strong>Man, less regular vocal folds</strong> is a trial. The vocal folds of the man are more regular than those of 11 real men. In this version, each pulse is a little different and more air goes through.</p>
     <p><strong>The new melody:</strong> until now, the pauses and the melody came from two synthetic voices. These voices paused at most commas, fell deep at the end, and did nearly the same in each sentence. New small networks learned from 245 readers of LibriTTS where readers pause and how their voices move. Each sentence also gets its own height, width and speed, by chance. The chance does not know what the text means, so it can put weight on the wrong word.</p>
@@ -122,7 +122,7 @@ let code = null
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const chosen = (name) => document.querySelector(`[name=${name}]:checked`).value
-const load = () => (code ||= import('./engine/new-voice.js?v=20261230join5').then(({ NewVoice }) => {
+const load = () => (code ||= import('./engine/new-voice.js?v=20261230join6').then(({ NewVoice }) => {
   NewVoice.preload().then((s) => (speaker = s), () => {}) // a fault is told at the press
   return NewVoice
 }).catch((e) => {
