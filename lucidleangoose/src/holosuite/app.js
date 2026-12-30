@@ -1,5 +1,5 @@
 import './suite.css'
-import { cameraView, initialLayer, presetLevels, assemblies } from './view.js'
+import { cameraView, initialLayer, gestures, initialGesture, presetLevels, assemblies } from './view.js'
 import { openStudio } from './engine.js'
 import { roomState, spawn, clearRoom, capacity } from './room.js'
 import { shell, panel, icon, allMoves, groupOf } from './ui.js'
@@ -17,7 +17,7 @@ const study=inertia && !preview && layer==='Dressed'
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let travel=0, prior=null
 const state={
-  room, support:room.support, elastic:inertia, tab:study?'Body':!preview && layer==='Dressed'?'Motion':'Anatomy', group:'Study', move:'balance', impulse:18, direction:'front', hand:'0',
+  room, support:room.support, elastic:inertia, tab:study?'Body':!preview && layer==='Dressed'?'Motion':'Anatomy', group:'Study', move:'balance', impulse:18, direction:'front', hand:initialGesture(location.search),
   tighten:Math.min(5,Math.max(0,Math.round(Number(query.get('tighten'))||0))),
   recovery:true, strength:100, boot:'0', limp:false, wear:'studio',
   floor:'0', wind:0, bearing:0, water:0, grid:true, hilly:false, fixed:'0', mass:6,
@@ -110,6 +110,8 @@ function updateURL() {
   const url=new URL(location.href)
   if(state.move==='balance')url.searchParams.delete('move')
   else url.searchParams.set('move',state.move)
+  if(state.move==='hands' && state.hand!=='0')url.searchParams.set('gesture',gestures[state.hand].toLowerCase())
+  else url.searchParams.delete('gesture')
   if(state.tighten)url.searchParams.set('tighten',state.tighten)
   else url.searchParams.delete('tighten')
   if(state.support)url.searchParams.set('support','1')
@@ -174,8 +176,8 @@ async function move(id) {
     state.moods=Object.fromEntries(ctl.choices);state.mood=ctl.get()
   }
   if (state.hilly || studio.state.physicsTick===0) resetData()
-  updateURL()
   home(id==='hands'?'hands':id==='face'?'face':'body')
+  updateURL()
   if(narrow.matches) suite.classList.add('closed')
   playback(true);refresh()
 }
@@ -198,7 +200,7 @@ async function click(action,v) {
     case 'step':await layersOff();playback(false);single++;break
     case 'restart':await layersOff();restart();home();break
     case 'move':await move(v);return
-    case 'hand':state.hand=v;studio.setting('pose',v);playback(true);break
+    case 'hand':state.hand=v;studio.setting('pose',v);updateURL();playback(true);break
     case 'push':await layersOff();impulse(state.impulse,dir[state.direction]);notify('Push · '+state.impulse+' N·s');break
     case 'trial':{
       await layersOff()
@@ -484,6 +486,7 @@ openStudio(canvas,room,title,fail).then(async result=>{
   const initialView=query.get('view')
   if(Array.from($('[data-key=view]').options).some(o=>o.value===initialView))home(initialView)
   else if(room.support)home('feet')
+  if(!preview && motion==='hands')updateURL()
   if(preview)await inspect()
   else if(state.layer!=='Dressed') {
     title('Preparing '+state.layer)

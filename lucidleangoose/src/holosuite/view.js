@@ -1,5 +1,13 @@
 import { LAYERS } from '../engine/person-layers.js'
 
+// Values match the existing muscle recruitment commands in the studio.
+export const gestures = {0:'Rest',1:'Fist',2:'Open',3:'Point'}
+export function initialGesture(search) {
+  const q = new URLSearchParams(search)
+  const id = q.get('move')==='hands' && q.get('gesture')?.toLowerCase()
+  return Object.keys(gestures).find(k=>gestures[k].toLowerCase()===id) ?? '0'
+}
+
 export const views = ['Dressed','Skin','Fat','Muscles','Organs','Bones','Tets']
 export const initialLayer = search => {
   const id = new URLSearchParams(search).get('layer')?.toLowerCase()

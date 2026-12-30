@@ -1,8 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { capacity, clearRoom, roomState, spawn } from '../src/holosuite/room.js'
-import { cameraView, initialLayer, layers, presetLevels, assemblies, views } from '../src/holosuite/view.js'
+import { cameraView, initialLayer, initialGesture, layers, presetLevels, assemblies, views } from '../src/holosuite/view.js'
 import { LAYERS, planOf, resolveFigure } from '../src/engine/person-layers.js'
+
+test('gesture links restore the hand command only in the Hands exercise', () => {
+  for (const [k,id] of ['rest','Fist','open','point'].entries()) {
+    assert.equal(initialGesture('?move=hands&view=left&gesture='+id),String(k))
+  }
+  for (const q of ['?move=hands','?move=hands&gesture=foo','?move=star&gesture=fist','?gesture=open'])
+    assert.equal(initialGesture(q),'0')
+})
 
 test('the room sends inverse masses and independent world positions to the GPU', () => {
   const room = roomState()

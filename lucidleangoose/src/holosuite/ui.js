@@ -1,4 +1,4 @@
-import { views, assemblies } from './view.js'
+import { views, assemblies, gestures } from './view.js'
 import { linkCount, jointCount, muscleCount } from '../engine/ana/anatomy-gpu.js'
 import {
   createElement, PersonStanding, Layers3, Box, Wind, SlidersHorizontal,
@@ -104,7 +104,7 @@ export function panel(s) {
   if(s.tab==='Motion') {
     const cards=Object.fromEntries(Object.entries(library[s.group]).map(([id,label])=>[id,sketch(id)+label]))
     body=choices('group',{Study:'Study',Travel:'Travel',Action:'Action'},s.group)+choices('move',cards,s.move,'cards')
-    if(s.move==='hands') body+=section('Gesture')+choices('hand',{0:'Rest',1:'Fist',2:'Open',3:'Point'},s.hand)
+    if(s.move==='hands') body+=section('Gesture')+choices('hand',gestures,s.hand)
     if(s.move==='face') body+=options('mood',s.moods,s.mood,'Expression')
     body+='<hr>'+section('Balance test',icon('Crosshair'))+range('impulse','Impulse',s.impulse,4,70,1,' N·s')+
       choices('direction',{front:'Front',back:'Back',left:'Left',right:'Right'},s.direction)+btn('push','Zap','Apply push (P)','Apply push','primary')+
