@@ -11,6 +11,7 @@ const F = JSON.parse(read(forms)), T = Object.entries(JSON.parse(read(texts)))
 const r = await renderer('new')
 r.speaker.addRhythm('away', read(`${nets}/new-voice-away.json`, 'utf8').toString(), buf(`${nets}/new-voice-away.bin`))
 r.speaker.addReadings(read(`${nets}/new-voice-readers.json`).toString(), buf(`${nets}/new-voice-readers.bin`))
+if (existsSync(`${nets}/new-voice-lengths.json`)) r.speaker.addLengths(read(`${nets}/new-voice-lengths.json`).toString(), buf(`${nets}/new-voice-lengths.bin`))
 const proto = Object.getPrototypeOf(r.speaker.timers.own), usual = proto.lengthsOf
 let change = null, seen = []
 proto.lengthsOf = function (s, ...more) {

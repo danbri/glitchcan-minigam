@@ -138,6 +138,8 @@ const SEEN = ['lipAp', 'lipLen', 'tipDeg', 'bodyDeg', 'velum']
 //   softer: [semitones over 100 Hz, dB]: over this pitch the pulses get so many dB weaker for each semitone.
 //   reading: 'woman' or 'man': the pauses, the melody and the speed of each sentence as real readers do it; data/new-voice-readers.json and .bin:
 //   class Style, research/real-rhythm-20261230/README.md
+//   lengths: 'woman' or 'man': the lengths of the sounds as many real readers have them; data/new-voice-lengths.json and .bin:
+//   research/lengths-20261230/README.md. chance: a name; persons with another name get other chances for the same text.
 //   back: how near the body of the tongue comes to the soft palate and the throat in the vowels BACK, against that man.
 //   hiss: { S: [3, -4], 'T-': [5, 5] }: the noise of single sounds, dB more or less: beside the tube, and through it. A third and a fourth
 //   number are for the pulses: voiceMore(). The fifth: dB; what the hiss beside the tube has over this level gets 0.3 times as large. 'T-': a T
@@ -208,6 +210,7 @@ export class NewSpeaker extends Speaker {
     return Promise.all([
       this.timers[rhythm] || this.lesson(rhythm, (...files) => this.addRhythm(rhythm, ...files)),
       who.reading && !this.readings && this.lesson('readers', (...files) => this.addReadings(...files)),
+      who.lengths && !this.manyLengths && this.lesson('lengths', (...files) => this.addLengths(...files)),
     ])
   }
   lesson(name, add) {
@@ -221,13 +224,23 @@ export class NewSpeaker extends Speaker {
     return this.lessons[name]
   }
   // The times and the melody of a person. With `reading`: the pauses and the melody come from real readers.
-  timerOf({ rhythm = 'own', reading }) {
+  timerOf({ rhythm = 'own', reading, lengths }) {
+    if (lengths) {
+      const timer = this.timerOf({ rhythm, reading })
+      if (!timer || !this.manyLengths) return undefined
+      const { net, [lengths]: own } = this.manyLengths
+      if (!own) throw new Error('lengths: ' + lengths)
+      return (this.timers[`${rhythm} ${reading} ${lengths}`] ||= Object.assign(Object.create(timer), { lengths: { net, ...own } }))
+    }
     const timer = this.timers[rhythm]
     if (!reading || !timer) return timer
     if (!this.readings) return undefined
     const { pauses, [reading]: own } = this.readings
     if (!own) throw new Error('reading: ' + reading)
     return (this.timers[`${rhythm} ${reading}`] ||= Object.assign(Object.create(timer), pauses, { reading: { ...pauses, ...own } }))
+  }
+  addLengths(json, weights) {
+    this.manyLengths = withMatrices(json, weights)
   }
   addReadings(json, weights) {
     this.readings = withMatrices(json, weights)
@@ -283,7 +296,7 @@ class Score {
     if (!phrases.length) return false
     const last = phrases.findIndex((p) => p.end !== ',')
     const part = phrases.splice(0, last < 0 ? phrases.length : last + 1)
-    const said = timer.say(part, this.slow, this.shift, { index: sentences.length, before: this.before, style: this.style })
+    const said = timer.say(part, this.slow, this.shift, { index: sentences.length, before: this.before, style: this.style, chance: this.person.chance })
     ;[this.before, this.style] = [said.size, said.style]
     const start = at * STEP
     // Between two sentences the pulses go on; the voice is silent there.
@@ -615,11 +628,12 @@ function readOneWay({ input, gates, state }, rows) {
 // large as readers have it. The network then makes the melody that belongs to this style. The same text always gives the same chance.
 // Why, and all numbers: research/real-rhythm-20261230/README.md
 class Style {
-  constructor(reading, s, { index, before, style: old }) {
+  constructor(reading, s, { index, before, style: old, chance = '' }) {
     const { style, life } = reading
-    const random = randomFrom(`style ${index} ` + s.words.map((w) => w.text).join(' '))
-    this.normal = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random())
-    Object.assign(this, { reading, s })
+    const text = `style ${index} ${chance}` + s.words.map((w) => w.text).join(' ')
+    const chances = (random) => () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random())
+    this.normal = chances(randomFrom(text))
+    Object.assign(this, { reading, s, ofWords: chances(randomFrom('words ' + text)), words: [] })
     const usual = layer(style.usual, styleInputs(s, index, before ?? null))
     // Two neighbours are a little alike: `keep`.
     this.chance = style.keep.map((k) => this.normal() * Math.sqrt(1 - k * k)).map((v, j) => clip(v + (old ? style.keep[j] * old[j] : 0), -2, 2))
@@ -631,6 +645,12 @@ class Style {
     const question = ['yn', 'say'].includes(kindsOfParts(s.words).at(-1)) && !s.words.some((w) => w.text.toLowerCase() === 'or')
     this.rise = question ? (reading.rise ?? 0) : 0
   }
+  // ln: how much longer or shorter each word is than usual, by chance; a small word half of it. `with`: a longer strong word is also a little higher.
+  wordLengths({ word = 0, with: higher = 0 }) {
+    this.words = this.s.words.map((w) => clip(this.ofWords(), -1.8, 1.8) * (w.func ? 0.5 : 1))
+    this.higher = higher
+    return this.words.map((v) => word * v)
+  }
   pause(input) {
     const { pauseLength, pauseSpread, most } = this.reading
     return Math.min(most * 10, Math.exp(layer(pauseLength, input)[0] + pauseSpread * clip(this.normal(), -1.5, 1.5)))
@@ -639,7 +659,7 @@ class Style {
   melody(inputs) {
     const { pitch, weight, width, move, strong } = this.reading // move: the movement inside a syllable; strong: more pitch on strong syllables
     const { syllables } = this.s
-    const rows = inputs.map((x, i) => [...x, ...this.values.slice(0, 4), syllables[i].accent * clip(this.normal(), -2, 2) * weight])
+    const rows = inputs.map((x, i) => [...x, ...this.values.slice(0, 4), syllables[i].accent * clip(this.normal() + (this.higher ? this.higher * this.words[syllables[i].word] : 0), -2, 2) * weight])
     const out = readBothWays(pitch, rows)
     const middle = sum(out.map(sum)) / out.length / 4
     return out.map((y, i) => {
@@ -685,6 +705,18 @@ class SentenceTimer extends Timer {
     const inList = limitInList === limitAtMark ? [] : commasOfShortList(words)
     return readBothWays(this.pause, inputs).map(([v], i) => (words[i].end ? v - (inList.includes(i) ? limitInList : limitAtMark) : v))
   }
+  // Of each sound, s. A consonant takes half of a change of the speed.
+  lengthsOf(s, slow, style) {
+    const half = (s, i, slow) => Math.pow(slow, s.phones[i].role === 1 ? 1 : 0.5)
+    if (!this.lengths) return readBothWays(this.length, s.phoneInputs()).map(([v], i) => 0.08 * half(s, i, slow) * Math.exp(0.5 * v))
+    // `lengths` of a person: a network that learned from many readers also how a quick reader divides the time. So most of the speed is an input.
+    const { net, female, speed, life } = this.lengths
+    const own = clip(Math.log(slow), -0.25, 0.25)
+    const rest = slow / Math.exp(own)
+    const words = style ? style.wordLengths(life) : s.words.map(() => 0)
+    return readBothWays(net, s.phoneInputs().map((x) => [...x, (speed + own) / 0.2, female])).map(([v], i) =>
+      (0.08 / this.slower) * half(s, i, rest) * Math.exp(0.5 * v + words[s.phones[i].word]))
+  }
   // One sentence -> { phones: [{ p, t0, t1, strong }], closings (s), duration (s), voiced, levels }.
   // slow: 1 = the speed of the learned speech, less is faster; shift: semitones. place: { index, before (syllables), style } of the sentence before.
   say(phrases, slow, shift, place = { index: 0 }) {
@@ -694,9 +726,7 @@ class SentenceTimer extends Timer {
     const style = this.reading && new Style(this.reading, s, place)
     if (style) slow *= style.slow
 
-    // Lengths, s. A consonant takes half of a change of the speed.
-    const lengths = readBothWays(this.length, s.phoneInputs()).map(([v], i) =>
-      0.08 * Math.pow(slow, s.phones[i].role === 1 ? 1 : 0.5) * Math.exp(0.5 * v))
+    const lengths = this.lengthsOf(s, slow, style)
     const pauseInputs = pauseInputsOf(words)
     let t = 0.0475
     const phones = s.phones.map((q, i) => {

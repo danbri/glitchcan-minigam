@@ -16,5 +16,5 @@ if __name__ == '__main__':
     else:
         U = [dict(spk=r['reader'], id=r['id'], y=sf.read(f'{more[0]}/{r["id"]}.wav')[0].astype(np.float32), words=[w['phones'] for q in r['phrases'] for w in q['words']], b=np.asarray(r['b'], float)) for f in a.split(',') for r in pickle.load(open(f, 'rb'))]
         if len(more) > 1:
-            from frames import Net; B = Net(more[1]).align(U); U = [dict(u, b=B[u['id']]) for u in U if u['id'] in B]
+            from frames import Net; B = Net(more[1]).align([dict(u, near=u['b']) for u in U]); U = [dict(u, b=B[u['id']]) for u in U if u['id'] in B]
     pickle.dump(U, open(out, 'wb')); print(kind, len(U))

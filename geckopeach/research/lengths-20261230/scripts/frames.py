@@ -2,7 +2,7 @@
   python3 frames.py <out.pkl> <minutes> <known.pkl> <readers.pkl or -> [start.pkl]     files: list of dict(y 16 kHz, words, b)
   from frames import Net; Net(file).align([dict(spk, id, y, words)]) -> as align.align"""
 import os; os.environ.setdefault('XLA_FLAGS', '--xla_cpu_multi_thread_eigen=true intra_op_parallelism_threads=2')
-import pickle, sys, time, numpy as np, jax, jax.numpy as jnp, optax
+import pickle, sys, time, numba, numpy as np, jax, jax.numpy as jnp, optax
 P = ['sil'] + 'AA AE AH AO AW AY B CH D DH EH ER EY F G HH IH IY JH K L M N NG OW OY P R S SH T TH UH UW V W Y Z ZH AH0 ER0 IH0 IY0'.split(); ID = {p: i for i, p in enumerate(P)}; HOP = 80; WIN = 320; NF = 512; BANDS = 48; BLANK = int(WIN / 2)
 code = lambda p, s: ID[(lambda q: q + '0' if q + '0' in ID and not s else q)({'AX': 'AH', 'DX': 'T'}.get(p, p))]
 def bank():
@@ -27,21 +27,40 @@ def labels(u, n):
     for k, (a, b) in zip(c, u['b']):
         a, b = a / .005, b / .005; i = np.arange(max(0, int(a)), min(n, int(np.ceil(b)))); L[i, k] += np.clip(np.minimum(i + 1, b) - np.maximum(i, a), 0, 1)
     L[:, 0] += np.maximum(0, 1 - L.sum(1)); return L / L.sum(1, keepdims=True)
-def path(S, words, sil=-1.):
-    """S: log likelihood of each step for each sound. States: a pause before each word and at the end (may be left out), the sounds."""
+@numba.njit(cache=True)
+def best(E, opt):
+    T, n = E.shape; D = np.full(n, -1e9); D[0] = E[0, 0]; D[1] = E[0, 1]; B = np.zeros((T, n), np.int8)
+    for t in range(1, T):
+        for i in range(n - 1, -1, -1):
+            v = D[i]; k = 0
+            if i > 0 and D[i - 1] > v: v = D[i - 1]; k = 1
+            if i > 1 and i < n - 1 and opt[i - 1] and D[i - 2] > v: v = D[i - 2]; k = 2 # over a pause
+            D[i] = v + E[t, i]; B[t, i] = k
+    i = n - 1 if D[n - 1] > D[n - 2] else n - 2; r = np.zeros(T, np.int64)
+    for t in range(T - 1, -1, -1): r[t] = i; i -= B[t, i]
+    return r
+def fence(E, opt, near, reach):
+    if near is None: return
+    t = (np.arange(len(E)) + .5) * .005; k = 0; n = len(near); end = 0.
+    for i, o in enumerate(opt):
+        if o: a = near[k - 1][1] if k else -1; b = near[k][0] if k < n else 1e9
+        else: a, b = near[k]; k += 1
+        E[(t < a - reach) | (t > b + reach), i] -= 1e4
+def path(S, words, near=None, reach=.04):
+    """S: log likelihood of each step for each sound. States: a pause before each word and at the end (may be left out), the sounds. near: borders of align.py; no border goes further away from them than `reach` s."""
     st = []; first = []
     for w in words: st.append((0, True)); st += [(code(*p), False) for p in w]
-    st.append((0, True)); n = len(st); E = S[:, [a for a, _ in st]]; opt = np.array([o for _, o in st]); T = len(S); D = np.full(n, -1e9); D[0] = E[0, 0]; D[1] = E[0, 1]; B = np.zeros((T, n), np.int8); can = np.r_[False, False, opt[1:-1]] # from i - 2, over a pause
-    for t in range(1, T):
-        a = np.r_[-1e9, D[:-1]]; b = np.where(can, np.r_[-1e9, -1e9, D[:-2]], -1e9); q = np.stack([D, a, b]); k = q.argmax(0); B[t] = k; D = q[k, np.arange(n)] + E[t]
-    i = n - 1 if D[-1] > D[-2] else n - 2; r = np.zeros(T, int)
-    for t in range(T - 1, -1, -1): r[t] = i; i -= B[t, i]
+    st.append((0, True)); n = len(st); E = S[:, [a for a, _ in st]].copy(); opt = np.array([o for _, o in st]); fence(E, opt, near, reach); r = best(np.ascontiguousarray(E, np.float64), opt)
     F = [np.flatnonzero(r == i) for i in range(n) if not opt[i]]; return None if any(len(f) == 0 for f in F) else F, r, E, opt
+SHARE = .6
+def both(net, U, tmp=None):
+    """The tool of the record: align.py finds the place, the network the border not further than 40 ms away, and the result is between the two (their errors are different: together the error of one length is a quarter smaller). 7.8 and 5.5 ms: how late each one is on our own voices."""
+    from align import align; A = align(U, tmp); N = net.align([dict(u, near=A[u['id']]) for u in U if u['id'] in A]); return {i: (1 - SHARE) * (A[i] - .0078) + SHARE * (b - .0055) + .0065 for i, b in N.items()}
 class Net:
     def __init__(s, f): q = pickle.load(open(f, 'rb')) if isinstance(f, str) else f; s.w = jax.tree.map(jnp.asarray, q['w']); s.prior = q['prior']; s.f = jax.jit(net)
-    def scores(s, y): x = feats(y); n = len(x); m = 256 * -(-n // 256); z = np.zeros((1, m, BANDS), np.float32); z[0, :n] = x; return np.asarray(jax.nn.log_softmax(s.f(s.w, z)[0, :n])) - .6 * s.prior
-    def one(s, y, words):
-        S = s.scores(y); F, r, E, opt = path(S, words)
+    def scores(s, y): x = feats(y); n = len(x); m = 768 * -(-n // 768); z = np.zeros((1, m, BANDS), np.float32); z[0, :n] = x; return np.asarray(jax.nn.log_softmax(s.f(s.w, z)[0, :n])) - .6 * s.prior
+    def one(s, y, words, near=None):
+        S = s.scores(y); F, r, E, opt = path(S, words, near)
         if F is None: return None
         b = []
         for f in F: b.append([f[0] * .005, (f[-1] + 1) * .005])
@@ -54,7 +73,7 @@ class Net:
                     u = E[t, i] - E[t, r[o]]; v = E[o, r[o]] - E[o, i]
                     if u > 0 and v > 0: b[j, side] += d * .005 * np.clip(u / (u + v) - .5, -.5, .5)
         return b
-    def align(s, U): return {u['id']: b for u in U for b in [s.one(np.asarray(u['y']), u['words'])] if b is not None}
+    def align(s, U): return {u['id']: b for u in U for b in [s.one(np.asarray(u['y']), u['words'], u.get('near'))] if b is not None}
 def batch(D, rng, B=24, n=192):
     x = np.zeros((B, n, BANDS), np.float32); y = np.zeros((B, n, len(P)), np.float32); w = np.zeros((B, n), np.float32)
     for k in range(B):

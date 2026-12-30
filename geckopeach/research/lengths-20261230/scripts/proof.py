@@ -1,4 +1,4 @@
-"""Can the aligner see errors of a known size in the lengths of our own voice?   python3 proof.py <texts.json> <folder of say.mjs: name/id.wav, .json> <folder with the readers of the same ids, 16 kHz wav> <collected .pkl of the readers> <kokoro folder: voice/id.wav, .json> <out.json>    tool: TOOL = mfa or ps"""
+"""Can the aligner see errors of a known size in the lengths of our own voice?   python3 proof.py <texts.json> <folder of say.mjs: name/id.wav, .json> <folder with the readers of the same ids, 16 kHz wav> <collected .pkl of the readers> <kokoro folder: voice/id.wav, .json> <out.json>    tool: TOOL = mfa or ps; FRAMES as in collect.py"""
 import glob, json, os, pickle, subprocess, sys, tempfile, numpy as np, librosa, warnings; warnings.simplefilter('ignore')
 from multiprocessing import Pool; from align import align
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H + '/../../real-rhythm-20261230/scripts'); TOOL = os.environ.get('TOOL', 'mfa'); texts, ours, rdir, pk, kdir, out = sys.argv[1:7]; T = json.load(open(texts)); I = list(T)
@@ -10,7 +10,7 @@ def borders_of(name, files):
     F = {i: f for i, f in files.items() if os.path.exists(f)}
     if TOOL == 'ps':
         with Pool(2) as p: return {k: np.array(b) for k, b in p.map(ps, [(i, f, W[i]) for i, f in F.items()]) if b}
-    return align([dict(spk=name if name else Q[i]['reader'], id=i, y=librosa.load(f, sr=16000)[0], words=W[i]) for i, f in F.items()])
+    from collect import tool; return tool([dict(spk=name if name else Q[i]['reader'], id=i, y=librosa.load(f, sr=16000)[0], words=W[i]) for i, f in F.items()])
 def ln(b): return np.log(np.maximum(.01, b[:, 1] - b[:, 0]))
 J = {i: json.load(open(f'{ours}/woman8/{i}.json')) for i in I}; G = {}
 for i in I: # groups, from the plan of the woman; last = last syllable of the sentence (the pauses of the forms differ)

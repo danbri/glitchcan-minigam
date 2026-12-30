@@ -61,3 +61,19 @@ If 3, 5, 6, 8 or 9 fails, the new form is not for the page before the owner has 
 
 ## 5. Different chances for man and woman, and the similar melody
 Both persons get their chance from the text only, so they say the same text with the same choices. The repair adds the name of the reading to the chance. Test: r between the chance values of woman and man over 100 texts, now 1, then near 0. The melody of one sentence against the next (man 0.40; readers up to 0.36): if one number of class Style brings the man to 0.30 to 0.36 on dev.clean and the likeness to the reader falls by less than 0.02, I take it.
+
+## 6. What was built for the test of the tool (30 December, 06:50 to 07:35 UTC)
+**Changes of the plan, made after the first numbers of the tool on our own voice, before any reader was compared:**
+- 20 sentences of 8 to 14 words, not 40 (time): `data/proof-aligner-first.txt`.
+- **The Montreal model alone missed my limit** (section 2, B): it sees a change of 5 % in each group, but it shows only a part of it: strong vowels 0.8, consonants before the vowel 0.7, after it 0.63, **weak vowels 0.45 to 0.5**. It makes weak vowels 0.27 (ln) too long. One sound: SD 0.35 to 0.37. The settings of its search do not help.
+- **So I added a second tool** (`scripts/frames.py`): a small network says for each 5 ms which sound it is. It learned the borders from 153 sentences of our five persons, whose times are known and were made wrong by chance (SD 0.4), so it cannot learn a usual length; and from 577 sentences of 26 readers with the borders of the Montreal model, then with its own (22 minutes in all). It may move a border by at most 40 ms. The result is the mean of both tools (0.6 of the network). Their errors are different, so the mean is better than each one.
+- **Kokoro is the judge of this tool**, because the network never heard Kokoro and Kokoro has known times (+-15 ms).
+
+| | Montreal model | with the network |
+|---|---|---|
+| border, middle error: our voice / Kokoro woman / man | 9.8 / 10.0 / 9.4 ms | **5.9 / 7.5 / 7.1 ms** |
+| one length, SD of ln: the same three | 0.37 / 0.41 / 0.38 | **0.28 / 0.33 / 0.33** |
+| the same on 368 other sentences of our voices | 0.35 | **0.245**, and 0.22 without the constant error |
+| constant error of weak vowels: the same three | +0.26 / +0.27 / +0.21 | +0.09 / +0.11 / +0.06 |
+
+- **Real voices.** Praat made one group of sounds in the recordings of 35 readers 1.2 or 0.83 times as long (`scripts/stretch.py`). The Montreal model shows 0.87 and 0.94 of the change for strong vowels, 0.74 and 0.63 for weak ones, 0.70 to 0.75 for consonants. So it works on real voices too, a little better than on ours.

@@ -1,16 +1,17 @@
 """Lengths of our voices against readers who say the same sentences.   python3 compare.py <sex.json {reader: F or M}> <out.json> <readers.pkl,...> <ours.pkl,...> <woman's names, e.g. woman8,af_heart> <man's names>
-Each length counts against the mean of its sentence (ln, without the last syllable before a pause). One value for each reader; ours: the same sentences. * = outside 5 to 95 % of the readers, + = outside 25 to 75 %. `pair`: ours less the reader, middle over the readers; `side`: share of readers on this side."""
+Each length counts against the mean of its sentence (ln, without the last syllable before a pause). One value for each reader; ours: the same sentences. * = outside 5 to 95 % of the readers, + = outside 25 to 75 %. `pair`: ours less the reader, middle over the readers; `side`: share of readers on this side.
+BIAS = file of bias.py: then ours are the plans of heard.py with PLAN=1."""
 import json, os, pickle, subprocess, sys, tempfile, numpy as np, warnings; warnings.simplefilter('ignore'); H = os.path.dirname(os.path.abspath(__file__))
 def places(R, inputs=None, net=()):
     d = tempfile.mkdtemp(); open(d + '/i', 'w').writelines(json.dumps(dict(id=r['id'], reader=r['reader'], phrases=r['phrases'], quiet=r['quiet'])) + '\n' for r in R); subprocess.run(['node', H + '/places.mjs', d + '/i', d + '/o', inputs or '-', *net], check=True); return json.load(open(d + '/o'))
 V = set('AA AE AH AO AW AY EH ER EY IH IY OW OY UH UW'.split())
-def rows(R):
-    """one dict of arrays for each sentence with 8 sounds or more"""
-    O = {}
-    for r, o in zip(R, places(R)):
+def rows(R, bias=None):
+    """one dict of arrays for each sentence with 8 sounds or more. bias (bias.py): the constant error of the aligner is taken away"""
+    O = {}; j = 0; t = tempfile.mkdtemp(); PL = places(R, t + '/x' if bias else None); C = np.fromfile(t + '/x', np.float32).reshape(-1, len(bias['c'])) @ bias['c'] + bias['k'] if bias else None
+    for r, o in zip(R, PL):
         k = 0
         for z, s in enumerate(o['S']):
-            n = len(s['p']); b = np.asarray(r['b'][k:k + n], float); k += n; L = np.log(np.maximum(.01, b[:, 1] - b[:, 0])); q = {a: np.array(s[a]) for a in ('p', 'w', 's', 'r', 'st', 'ac', 'last', 'func', 'end', 'kind', 'usual')}; m = q['last'] == 0
+            n = len(s['p']); b = np.asarray(r['b'][k:k + n], float); k += n; L = np.log(np.maximum(.01, b[:, 1] - b[:, 0])) - (C[j:j + n] if bias else 0); j += n; q = {a: np.array(s[a]) for a in ('p', 'w', 's', 'r', 'st', 'ac', 'last', 'func', 'end', 'kind', 'usual')}; m = q['last'] == 0
             if n < 8 or m.sum() < 6 or np.exp(L.max()) > .8: continue
             pau = np.array(s['pauses']); quiet = np.array((r['quiet'] + [0.])[q['w'][0]:q['w'][-1] + 1]); T = b[-1, 1] - b[0, 0] - (quiet * (quiet >= .1))[:-1].sum(); O[r['id'], z] = dict(q, L=L - L[m].mean(), raw=L, res=(L - q['usual']) - (L - q['usual'])[m].mean(), m=m, speed=np.log(n / T), pauses=pau, id=r['id'])
     return O
@@ -26,7 +27,7 @@ def measures(S):
 def kinds(S): 
     d = {}; [d.setdefault(p, []).append(l) for s in S for p, l, m in zip(s['p'], s['L'], s['m']) if m]; return {p: np.mean(v) for p, v in d.items() if len(v) >= 3}
 if __name__ == '__main__':
-    sex = json.load(open(sys.argv[1])); L = lambda a: [r for f in a.split(',') for r in pickle.load(open(f, 'rb'))]; RD = L(sys.argv[3]); OU = L(sys.argv[4]); by = {}; [by.setdefault(r['reader'], []).append(r) for r in RD]; A = {n: rows(v) for n, v in by.items()}; bo = {}; [bo.setdefault(r['reader'], []).append(r) for r in OU]; Z = {n: rows(v) for n, v in bo.items()}; O = {}
+    sex = json.load(open(sys.argv[1])); L = lambda a: [r for f in a.split(',') for r in pickle.load(open(f, 'rb'))]; RD = L(sys.argv[3]); OU = L(sys.argv[4]); by = {}; [by.setdefault(r['reader'], []).append(r) for r in RD]; BI = pickle.load(open(os.environ['BIAS'], 'rb')) if os.environ.get('BIAS') else None; A = {n: rows(v, BI) for n, v in by.items()}; bo = {}; [bo.setdefault(r['reader'], []).append(r) for r in OU]; Z = {n: rows(v) for n, v in bo.items()}; O = {}
     for g, names in (('F', sys.argv[5]), ('M', sys.argv[6])):
         N = names.split(','); D = [n for n in A if sex.get(n) == g]; K = {o: {n: [k for k in A[n] if k in Z[o] and len(A[n][k]['p']) == len(Z[o][k]['p'])] for n in D} for o in N}; Q = [n for n in D if len(K[N[0]][n]) >= 4]; X = {n: measures([A[n][k] for k in K[N[0]][n]]) for n in Q}; Y = {o: {n: (measures([Z[o][k] for k in K[o][n]]), measures([A[n][k] for k in K[o][n]])) for n in Q if len(K[o][n]) >= 3} for o in N}; O[g] = dict(readers=len(Q), sentences=sum(len(K[N[0]][n]) for n in Q), measures={}, kinds={})
         print(f'\n{"women" if g == "F" else "men"}: {len(Q)} readers, {O[g]["sentences"]} sentences\n{"":56s}|     5 %    25 %    50 %    75 %    95 % |' + ''.join(f' {o[:14]:>14s} (pair, side)' for o in N))
