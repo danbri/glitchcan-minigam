@@ -177,7 +177,12 @@ No person has listened to these voices yet. All repairs were made without a larg
 **Known faults now**
 - Corrected at 07:50 UTC with a better tool and 38 readers (M, not checked yet, [record](https://github.com/danbri/glitchcan-minigam/blob/wip/geckospeach-beat/geckopeach/research/lengths-20261230/README.md)): the woman is only 3 to 5 % quicker than the middle reader, not 13 %. The man's strong vowels are only a little too long.
 - Corrected at 09:55 UTC: "each word has nearly the same length in each sentence" is not proved. The measure compared each voice with our own network. A network of lengths from 245 readers is nearer to 15 of 16 other readers, whose sounds were marked by hand (M, checked): r 0.52 to 0.62 for women and 0.56 to 0.61 for men; a reader with a reader has 0.74 on two sentences.
-- **The largest loss of naturalness is in the pulses and the noise of the vocal folds** (M, three kinds of measures, Kokoro and four real readers; the check runs, [record](https://github.com/danbri/glitchcan-minigam/blob/wip/geckospeach-lost/geckopeach/research/where-lost-20261230/README.md)). The plan from the text costs almost nothing. Random changes of the pulses make the voice worse: what is lost follows the speech.
+- **Where the naturalness gets lost** (M, checked at 10:20 UTC, [record, section 23](https://github.com/danbri/glitchcan-minigam/blob/wip/geckospeach-lost/geckopeach/research/where-lost-20261230/README.md)):
+  - Man: most is lost where the mouth network and the engine make the voiced sounds (UTMOS22 -0.26, NISQA-TTS -0.62; an earlier value of -1.20 was two times too large).
+  - Woman: not decided. One measure puts her own filters, hisses and folds first, the other the same place as for the man.
+  - Open: is it the engine or the network that controls it? An earlier sentence said "the engine"; the data do not support it. A small proof with two arms runs (branch wip/geckospeach-fit).
+  - The plan from the text costs little: probably about 0.1 in UTMOS22. Random changes of the pulses make the voice worse.
+- **The new lengths are live** beside the old ones: https://danbri.github.io/glitchcan-minigam/geckopeach/snapshots/people-live-9/ . Wrong words in speech noise (Parakeet): woman 11.9 to 8.3 %, man 14.4 to 12.4 %; only the change of the woman is larger than the error.
 - The man has nearly the same tune in each sentence: 0.40, readers up to 0.36 (M).
 - Some short lists still have no pause (M).
 - Words in noise are not tested for the men with the new melody.
