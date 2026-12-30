@@ -238,3 +238,23 @@ By my rule of section 4 (rows 3, 5, 6, 8, 9), **the new form must not go on a pa
 
 ## 16. The checked men (09:20 UTC, after the test)
 While I tested, the join branch got the men of the independent check (`source` without the narrow tone at 3.8 kHz). I merged it. So on the page of section 12, `man8`, `man9`, `folds8` and `folds9` have the newer sound; the clips and the test have the sound of people-live-8. This changes the colour of the sound, not the lengths: the lengths do not see `source`. Words and UTMOS22 of `man9` with the newer sound are not tested. The page check ran again after the merge: all ten persons passed.
+
+## 17. Independent check: plan (30 December, 09:30 UTC, written and pushed before its numbers)
+By another worker than sections 1 to 16. I had read the record, the scripts and the tables, and no more. Three doubts from this reading (R):
+- **The measure "speed of a word against the usual one" (section 7, the "largest difference") compares each voice with our own length network of today** (`res` in `compare.py` is the length less `usual`, and `usual` is the network that makes the man). So woman8 and man8 have a small value because they are made by this network (or by its sister), not because of what a reader does. For a reader the value also holds each error of our network. The measure cannot show that "each word has nearly the same length in each sentence".
+- **Section 3 says "proved" only if ours is outside the 5 to 95 % range.** The table says for man8: vowels of small words -0.366 (range from -0.374), second stress 0.185 (range to 0.279). Both are inside. By the rule written before the numbers they are "probable", not "proved".
+- The tool, its network and the numbers of the readers are deleted and not in the repository. So nobody can repeat the comparison as it was made.
+
+**Another judge, without any aligner:** the open sample of TIMIT (16 American readers, 8 women, 8 men, 10 sentences each; the borders of the sounds and words were set and checked **by people**; CC BY-NC-SA, used only on this machine, only summary numbers go into the record). Our lengths come from the plan. So no tool is in the comparison, and the network cannot win by a habit of the tool.
+
+| | question | measure | limit |
+|---|---|---|---|
+| K1 | is the gain of the new lengths real? | r of ln(length) with the reader of the same sentence, as in section 13, new less now; mean and standard error over the 16 readers | real if over 2 standard errors. Like the plan (+0.065 to +0.083) = no habit of the tool; +0.02 or less = mostly habit |
+| K2 | are the faults of section 7 there with borders by hand? | vowels of small words, second stress, strong less weak, spread of the consonants, speed: ours less the reader | same sign, and more than 2 standard errors |
+| K3 | do we change words too little? Without our network as the reference | sa1 and sa2, which all 16 say: SD of a word against the mean of the **other** readers, for a reader, for now, for new, for new without the chance of a word; and SD of one and the same small word in different sentences of one voice | new is nearer to a reader than now |
+| K4 | what does the chance of a word cost or give? | K1 with chance 0 and 0.10 | |
+| K5 | the counts "outside the readers: 4 to 2, 5 to 3" without the measures that use our network as the reference | from `data/test-compare.txt` | |
+| K6 | can the work be repeated? | clips of commit 9208a04b6 again from its code; old persons on the join branch and here; page and page check; words from the saved texts | the same samples, or a reason |
+
+Forecasts (I): K1 +0.03 to +0.05. K2 small words yes, second stress yes but with few examples. K3 a reader has 0.12 to 0.16 against the others, now 0.12 (because our network is wrong in some words), new 0.10 without and 0.14 with the chance. K4 the chance costs 0.01. K5 2 to 2 and 2 to 2.
+One more doubt: the clips "9" change two things at once, the lengths and the dice of the melody. If the owner hears a difference, they cannot tell which one it is. I will add clips with only the lengths changed.
