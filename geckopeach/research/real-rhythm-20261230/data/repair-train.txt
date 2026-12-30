@@ -1,0 +1,95 @@
+1245
+{ pause: [ 74, 1, 1 ], pitch: [ 134, 4, 4, 1, 1 ], plen: [ 74, 1, 1 ] } { pause: 21464, pitch: 32466, plen: 1916 } 1355
+567
+{ pause: [ 74, 1, 1 ], pitch: [ 134, 4, 4, 1, 1 ], plen: [ 74, 1, 1 ] } { pause: 8199, pitch: 12251, plen: 701 } 622
+532
+{ pause: [ 74, 1, 1 ], plen: [ 74, 1, 1 ], pitch: [ 134, 4, 4, 1, 1 ] } { pause: 9828, plen: 882, pitch: 14969 } 572
+509
+{ pause: [ 74, 1, 1 ], plen: [ 74, 1, 1 ], pitch: [ 134, 4, 4, 1, 1 ] } { pause: 8035, plen: 708, pitch: 12030 } 556
+493
+{ pause: [ 74, 1, 1 ], plen: [ 74, 1, 1 ], pitch: [ 134, 4, 4, 1, 1 ] } { pause: 7102, plen: 675, pitch: 11092 } 552
+474
+{ pause: [ 74, 1, 1 ], pitch: [ 134, 4, 4, 1, 1 ], plen: [ 74, 1, 1 ] } { pause: 7543, pitch: 11641, plen: 752 } 512
+463
+{ pause: [ 74, 1, 1 ], pitch: [ 134, 4, 4, 1, 1 ], plen: [ 74, 1, 1 ] } { pause: 7455, pitch: 11115, plen: 556 } 512
+455
+{ pause: [ 74, 1, 1 ], plen: [ 74, 1, 1 ], pitch: [ 134, 4, 4, 1, 1 ] } { pause: 7175, plen: 670, pitch: 11092 } 494
+478
+{ pause: [ 74, 1, 1 ], plen: [ 74, 1, 1 ], pitch: [ 134, 4, 4, 1, 1 ] } { pause: 7386, plen: 636, pitch: 11201 } 508
+/tmp/claude-0/s/771556418488/scratchpad/rhythm2/t00 /tmp/claude-0/s/771556418488/scratchpad/rhythm2/t01 /tmp/claude-0/s/771556418488/scratchpad/rhythm2/t02 /tmp/claude-0/s/771556418488/scratchpad/rhythm2/t03 /tmp/claude-0/s/771556418488/scratchpad/rhythm2/t04 /tmp/claude-0/s/771556418488/scratchpad/rhythm2/t05 /tmp/claude-0/s/771556418488/scratchpad/rhythm2/t06 /tmp/claude-0/s/771556418488/scratchpad/rhythm2/t07 /tmp/claude-0/s/771556418488/scratchpad/rhythm2/t08 /tmp/claude-0/s/771556418488/scratchpad/rhythm2/t09 /tmp/claude-0/s/771556418488/scratchpad/rhythm2/t10 /tmp/claude-0/s/771556418488/scratchpad/rhythm2/t11 /tmp/claude-0/s/771556418488/scratchpad/rhythm2/t12 /tmp/claude-0/s/771556418488/scratchpad/rhythm2/t13 /tmp/claude-0/s/771556418488/scratchpad/rhythm2/t14 /tmp/claude-0/s/771556418488/scratchpad/rhythm2/t15 /tmp/claude-0/s/771556418488/scratchpad/rhythm2/t16 /tmp/claude-0/s/771556418488/scratchpad/rhythm2/t17
+dev sentences 1355 women 14 men 12 width (st) {'M': 3.45, 'F': 3.37}
+learn sentences 10493 women 123 men 122 width (st) {'M': 3.49, 'F': 3.35}
+pauses of today F loss on dev 0.306 share 0.09 readers 0.089
+pauses of today M loss on dev 0.275 share 0.091 readers 0.089
+pauses start 0.3182
+pauses pass 5 test 0.1557 best 0.1557 42 s
+pauses pass 10 test 0.1534 best 0.1534 56 s
+pauses pass 15 test 0.1529 best 0.1529 70 s
+pauses pass 20 test 0.1527 best 0.1527 84 s
+pauses pass 23 test 0.1526 best 0.1526 90 s
+pauses new 0.1511 share over 0 0.081
+length of a pause: SD of ln 0.597 rest 0.558 middle (s) 0.3
+style F SD (height, ln width, slope, last, ln speed) [1.659 0.392 3.396 2.665 0.103] mean [ 0.447  0.809 -3.207 -0.948  0.007] 
+   explained by the text, other readers [0.031 0.171 0.054 0.044 0.119] neighbours [0.26 0.13 0.11 0.12 0.18] 1179
+   between the five:
+ [[ 1.    0.25 -0.05 -0.09  0.03]
+ [ 0.25  1.    0.04 -0.18  0.08]
+ [-0.05  0.04  1.   -0.15 -0.03]
+ [-0.09 -0.18 -0.15  1.   -0.  ]
+ [ 0.03  0.08 -0.03 -0.    1.  ]]
+style M SD (height, ln width, slope, last, ln speed) [1.86  0.393 3.528 2.942 0.099] mean [ 0.448  0.868 -3.322 -1.294  0.006] 
+   explained by the text, other readers [0.082 0.179 0.12  0.037 0.121] neighbours [0.31 0.23 0.15 0.14 0.06] 990
+   between the five:
+ [[ 1.    0.26 -0.01 -0.07  0.04]
+ [ 0.26  1.    0.02 -0.14  0.03]
+ [-0.01  0.02  1.   -0.08 -0.02]
+ [-0.07 -0.14 -0.08  1.   -0.03]
+ [ 0.04  0.03 -0.02 -0.03  1.  ]]
+F melody of today explained on other readers: all -0.44 inside a sentence 0.053 SD 3.01 readers 3.36
+F melody of today x 0.53 explained on other readers: all 0.207 inside a sentence 0.252 SD 1.58 readers 3.36
+F style start 0.711
+F style pass 5 test 0.2624 best 0.2624 76 s
+F style pass 10 test 0.2575 best 0.2575 128 s
+F style pass 15 test 0.2578 best 0.2561 165 s
+F style pass 20 test 0.2559 best 0.2559 211 s
+F style pass 25 test 0.2566 best 0.2559 251 s
+F style pass 30 test 0.256 best 0.2559 293 s
+F style pass 32 test 0.2559 best 0.2559 301 s
+F readers, style known explained on other readers: all 0.524 inside a sentence 0.463 SD 2.57 readers 3.36
+F readers, style from the text explained on other readers: all 0.311 inside a sentence 0.359 SD 1.96 readers 3.36
+F weight of a strong word: SD 2.11 semitones; other readers 2.03
+F weight start 0.2559
+F weight pass 5 test 0.1732 best 0.173 58 s
+F weight pass 10 test 0.1696 best 0.1696 95 s
+F weight pass 15 test 0.1697 best 0.1687 129 s
+F weight pass 20 test 0.168 best 0.168 162 s
+F weight pass 25 test 0.1684 best 0.168 200 s
+F weight pass 30 test 0.1678 best 0.1676 242 s
+F weight pass 35 test 0.1682 best 0.1676 280 s
+F weight pass 38 test 0.1683 best 0.1676 300 s
+F readers, style and weights known explained on other readers: all 0.698 inside a sentence 0.66 SD 2.89 readers 3.36
+F   the same network, weights 0 explained on other readers: all 0.518 inside a sentence 0.455 SD 2.66 readers 3.36
+M melody of today explained on other readers: all -0.687 inside a sentence 0.141 SD 3.12 readers 3.51
+M melody of today x 0.58 explained on other readers: all 0.251 inside a sentence 0.294 SD 1.8 readers 3.51
+M style start 0.7712
+M style pass 5 test 0.2989 best 0.2989 55 s
+M style pass 10 test 0.2942 best 0.2942 91 s
+M style pass 15 test 0.2928 best 0.2928 125 s
+M style pass 20 test 0.2933 best 0.2925 160 s
+M style pass 25 test 0.2927 best 0.2923 195 s
+M style pass 30 test 0.2927 best 0.2923 230 s
+M style pass 34 test 0.293 best 0.2923 258 s
+M readers, style known explained on other readers: all 0.473 inside a sentence 0.417 SD 2.49 readers 3.51
+M readers, style from the text explained on other readers: all 0.308 inside a sentence 0.342 SD 2.03 readers 3.51
+M weight of a strong word: SD 2.09 semitones; other readers 2.21
+M weight start 0.2923
+M weight pass 5 test 0.2008 best 0.2008 47 s
+M weight pass 10 test 0.1968 best 0.1968 82 s
+M weight pass 15 test 0.1962 best 0.1961 119 s
+M weight pass 20 test 0.1957 best 0.1957 154 s
+M weight pass 25 test 0.1949 best 0.1949 191 s
+M weight pass 30 test 0.1954 best 0.1949 228 s
+M weight pass 35 test 0.1952 best 0.1949 263 s
+M weight pass 38 test 0.1954 best 0.1949 284 s
+M readers, style and weights known explained on other readers: all 0.652 inside a sentence 0.616 SD 2.89 readers 3.51
+M   the same network, weights 0 explained on other readers: all 0.465 inside a sentence 0.408 SD 2.61 readers 3.51

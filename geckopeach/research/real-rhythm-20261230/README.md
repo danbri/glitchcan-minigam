@@ -198,3 +198,24 @@ What the first training shows (M, 26 other readers, dev.clean; log `data/repair-
 | the same, men | 0.29 | 0.28 without the style, 0.33 with it |
 
 So Kokoro is too sure about its pauses: real readers make them at half of these places. For the men 27 readers are not enough yet; the next training uses more of them.
+
+## 12. The second form (chosen on dev.clean; 30 December, 03:38 UTC)
+- **Data (M):** 10,493 sentences of 123 women and 122 men (LibriTTS train.clean.100, CC BY 4.0), as numbers only. No recording is kept.
+- **Training (M):** 21 minutes for these networks; with the two earlier trainings (10 and 19 minutes) 50 minutes, limit 60. Logs: `data/repair-train-first.txt`, `data/repair-train.txt`.
+- **What the melody network learned (M, 26 other readers, part of the melody inside a sentence that is explained):** women 0.36 without the style and 0.46 with it (today at its best width: 0.25); men 0.34 and 0.42 (0.29).
+- **Chance costs likeness (M).** Correlation of our melody with the reader of the same sentence, 582 and 553 sentences:
+
+| | woman | man |
+|---|---|---|
+| now | 0.518 | 0.526 |
+| new, no chance | 0.578 | 0.553 |
+| new, chance as in the first clips (weight 0.7) | about 0.51 | about 0.48 |
+| new, as chosen (weight 0.4; style 0.45 to 0.65) | **0.538** | **0.512** |
+
+ Without chance the melody is nearer to each reader, but each sentence has the same tune (r 0.47 and 0.51 from one sentence to the next; readers 0.27 and 0.20) and the voice is too narrow. So I took a small chance: more life than now, about the same likeness.
+- **A statement must not go up at its end.** In the first clips "a very good cake" ended 4 semitones over the middle. Now the chance for the end and for the slope has a limit, except in questions.
+- **Corrections of the mean (numbers in `repair/numbers.json`):** width 1.3 and 1.38, because a prediction is narrower than a reader; the usual fall of the sentence is set back for this width; movement inside a syllable 1.2; strong syllables 0.4 and 0.3 semitones less against the others.
+- **Pauses:** a comma needs more for a pause than another border needs (`limitAtMark`), because the most probable choice alone gives a pause at 78 % of the commas and at 0.2 % of the other borders.
+- On the plan (M, table `data/repair-new-dev.txt`) most values are now inside those of the readers. Still outside or at the edge: the man's melody of one sentence is like that of the next (0.39; readers 0.08 to 0.37), and there are fewer pauses without a comma than in the middle reader (0.6 %; 2.2 and 3.7 %).
+- The old persons give the same sound as before, sample for sample (M, 216 sounds, `high-sounds-20261229/scripts/same.mjs`, before the last edit of class Style, which only persons with `reading` use).
+- **Clips:** `clips/<text>-<form>.mp3`, same texts and forms as in section 11.

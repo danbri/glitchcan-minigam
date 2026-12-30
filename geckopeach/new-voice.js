@@ -597,7 +597,9 @@ class Style {
     const usual = layer(style.usual, styleInputs(s, index, before ?? null))
     // Two neighbours are a little alike: `keep`.
     this.chance = style.keep.map((k) => this.normal() * Math.sqrt(1 - k * k)).map((v, j) => clip(v + (old ? style.keep[j] * old[j] : 0), -2, 2))
-    this.values = Array.from(layer(style.together, this.chance), (v, j) => clip(usual[j] + life[j] * v, -2, 2)) // 1 = the SD of the readers
+    // 1 = the SD of the readers. A statement that goes up at its end sounds unfinished: no chance for more than RISE.
+    const RISE = s.words.at(-1).end === '?' ? 2 : 0.5
+    this.values = Array.from(layer(style.together, this.chance), (v, j) => clip(usual[j] + life[j] * Math.min(v, j === 2 || j === 3 ? RISE : 2), -2, 2))
     this.slow = Math.exp(style.speed * this.values[4])
   }
   pause(input) {
@@ -606,12 +608,16 @@ class Style {
   }
   // Four values for each syllable. A strong word gets a little more or less than usual.
   melody(inputs) {
-    const { pitch, weight, width } = this.reading
+    const { pitch, weight, width, move, strong } = this.reading // move: the movement inside a syllable; strong: more pitch on strong syllables
     const { syllables } = this.s
     const rows = inputs.map((x, i) => [...x, ...this.values.slice(0, 4), syllables[i].accent * clip(this.normal(), -2, 2) * weight])
     const out = readBothWays(pitch, rows)
     const middle = sum(out.map(sum)) / out.length / 4
-    return out.map((y) => y.map((v) => middle + width * (v - middle)))
+    return out.map((y, i) => {
+      const own = sum(y) / 4
+      const mean = middle + width * (own - middle) + strong * (syllables[i].accent - 0.5)
+      return y.map((v) => mean + width * move * (v - own))
+    })
   }
 }
 // What the style of a sentence can depend on: its length, its place in the text, what kind of sentence it is. before: syllables of the sentence before it.
