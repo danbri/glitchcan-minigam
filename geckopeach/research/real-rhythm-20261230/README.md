@@ -257,3 +257,12 @@ LibriTTS test.clean: 12 women with 103 sentences, 16 men with 135 (readers with 
 - **Rule of section 9:** measure 13 failed in one sentence of the woman. So the page is a test build for the owner's ear, not a new standard voice.
 
 **Licences (R):** LibriTTS: CC BY 4.0 (card of https://huggingface.co/datasets/mythicinfinity/libritts). CMU ARCTIC: free for any use with the copyright notice of Carnegie Mellon University; the card of the copy https://huggingface.co/datasets/MikhailT/cmu-arctic says MIT. ARCTIC was used for the test only.
+
+## 16. Does the engine accept the new times and melody? One fault found after the test, and its repair
+`repair/levels.py`, 231 test sentences, 14,101 sounds (tables `data/repair-levels.txt`). The woman: yes. Her vowels are as loud as before (highest +5.6 dB, before +5.7), the shortest 0.5 % of the vowels are 19 ms, as before.
+- **The man: a fault (M).** 19 of 5,500 vowels were more than 7 dB louder than the loud sounds of their sentence (before: 3), highest +10.6 dB ("water" at the start of a sentence). Cause: the learned size of the pulses grows with the pitch, about 0.8 dB for each semitone, and the new melody goes 2 to 4 semitones higher than the networks ever heard.
+- **Repair:** `softer: [7, 0.9]` in the data of the man. Over 7 semitones (150 Hz in his voice) the pulses get 0.9 dB weaker for each semitone. Now 2 of 5,500 are over 7 dB, highest +8.2 dB.
+- This changes the loudness of high vowels only. Times, pauses and pitch are the same, so measures 1 to 10 and 14 stand. The words were measured again (section 17). This form is later than the frozen one.
+- The first try changed the input of the network for the loudness, and nothing happened: the size of a pulse is also in its five `weights`.
+- Persons without `softer` and `reading` are the same, sample for sample (216 sounds, run again after the last edit of class Style).
+- `clips/` was made again with this form at 04:40 UTC. In the first and second set the man can have a first strong word that is too loud.
