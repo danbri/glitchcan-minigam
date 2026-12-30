@@ -87,8 +87,10 @@ struct Node{ rest:vec3f, mass:f32, share:vec4f, bone:vec4u, full:u32, deep:f32, 
 const U=0u; const V=1u; const BASE=2u; const WENT=3u; const KICK=4u; const RIGHT=5u; const GUESS=6u;
 fn at(lane:u32,i:u32)->u32{ return lane*S.n+i; }
 // The rest shape is that of a standing person: her weight is in it. Only the change of direction acts.
+// Rotate the standing preload with the material. Each bone has three
+// rows, so R * local +Y is the second column in world coordinates.
 @compute @workgroup_size(64) fn begin(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=S.n){ return; } let q=node[i]; let p=vec4f(q.rest,1.); var b=vec3f(0.); var up=vec3f(0.);
- for(var k=0u;k<4u;k++){ let m=3u*q.bone[k]; let s=q.share[k]; b+=s*vec3f(dot(bones[m],p),dot(bones[m+1u],p),dot(bones[m+2u],p)); up+=s*bones[m+1u].xyz; }
+ for(var k=0u;k<4u;k++){ let m=3u*q.bone[k]; let s=q.share[k]; b+=s*vec3f(dot(bones[m],p),dot(bones[m+1u],p),dot(bones[m+2u],p)); up+=s*vec3f(bones[m].y,bones[m+1u].y,bones[m+2u].y); }
  if(S.first==1u){ state[at(U,i)]=vec4f(0.); state[at(V,i)]=vec4f(0.); state[at(WENT,i)]=vec4f(0.); state[at(BASE,i)]=vec4f(b,0.); return; }
  let was=state[at(WENT,i)]; let now=(b-state[at(BASE,i)].xyz)/S.time; // was.w 0: the bones have no speed yet, they begin at this one
  state[at(KICK,i)]=vec4f(was.w*(was.xyz-now)/S.sub+S.h*9.81*(up-vec3f(0.,1.,0.)),0.); state[at(WENT,i)]=vec4f(now,1.); state[at(BASE,i)]=vec4f(b,0.); }

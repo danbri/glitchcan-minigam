@@ -165,7 +165,7 @@ export function createSwing(file, values = SWING) {
       const step = stepsOf(time || 1, T.values, T.span)
       for (let i = 0; i < N; i++) {
         const j = node[i], b = [0, 0, 0], up = [0, 0, 0]
-        for (let k = 4 * j; k < 4 * j + 4; k++) for (let c = 0; c < 3; c++) { const s = T.share[k] * unit, m = 12 * index[T.bone[k]] + 4 * c; b[c] += s * (palette[m] * T.place[3 * j] + palette[m + 1] * T.place[3 * j + 1] + palette[m + 2] * T.place[3 * j + 2] + palette[m + 3]); up[c] += s * palette[12 * index[T.bone[k]] + 4 + c] }
+        for (let k = 4 * j; k < 4 * j + 4; k++) for (let c = 0; c < 3; c++) { const s = T.share[k] * unit, m = 12 * index[T.bone[k]] + 4 * c; b[c] += s * (palette[m] * T.place[3 * j] + palette[m + 1] * T.place[3 * j + 1] + palette[m + 2] * T.place[3 * j + 2] + palette[m + 3]); up[c] += s * palette[m + 1] }
         // The rest shape is that of a standing person: her weight is in it. Only the change of direction acts. The first step has no speed before it: the bones begin at this speed.
         for (let c = 0, o = 3 * i; c < 3; c++, o++) { if (!first) { const now = (b[c] - base[o]) / time; kick[o] = (fresh ? 0 : (went[o] - now) / step.sub) + step.h * 9.81 * (up[c] - (c === 1 ? 1 : 0)); went[o] = now } base[o] = b[c] }
       }

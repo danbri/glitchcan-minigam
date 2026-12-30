@@ -46,6 +46,29 @@ try {
     }
     if(!attached || attached+tables.N!==initial.count)throw Error('Attachment coverage')
     if (initial.worldVelocity.some(v => v !== 0) || initial.bodyVelocity.some(v => v !== 0)) throw Error('restart velocity')
+    // The torso starts tilted, with no previous velocity and no change
+    // of shape. Its standing preload follows local +Y into world space.
+    const trunk=skinOf(file).part
+    for(const sign of [-1,1]){
+      const held=pose(0,-sign*Math.PI/6)
+      device.queue.writeBuffer(rig.unit,0,held.map(x=>x/size))
+      for(let i=0;i<=8;i++){
+        cpu.follow(1/60,held,!i)
+        gpu.step(1/60,null,{first:!i,size})
+      }
+      const offset=await gpu.read()
+      let n=0,dx=0,dy=0
+      skin.forEach((id,j)=>{
+        const h=file.a.node[3*id+1]
+        if(trunk[j] || h<=.95 || h>=1.4)return
+        dx+=offset[4*j];dy+=offset[4*j+1];n++
+      })
+      // At 30° the load is proportional to (±1/2, sqrt(3)/2 - 1, 0).
+      if(!(n>50 && sign*dx>0 && dy<0 && Math.abs(dy/dx+sign*Math.tan(Math.PI/12))<.001))
+        throw Error('Incorrect torso gravity direction '+dx+' / '+dy)
+      await compare('held tilt '+sign*30+'°, torso mean '+(dx*1000/n).toFixed(2)+' mm')
+    }
+    go(0,true)
     y -= .01
     go(1/60)
     const moving = await gpu.readMotion()

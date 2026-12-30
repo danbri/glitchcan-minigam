@@ -470,7 +470,7 @@ The coupled predictor transports the last accepted correction through bone rotat
 | 1972 | 1.51 | 31.63 | 30.30 | 0.307 |
 | 2572 | 0.85 | 32.97 | 26.69 | 0.304 |
 
-All 22 Star samples passed. Shadowbox had zero refused steps through tick 2580. **Shadowbox still fails the deformation checks.** Eleven of twenty samples exceeded 35 mm for free arm tissue. Sixteen right and ten left muscle samples exceeded 30 mm at one or more corners. The 95th percentiles stayed below 20 mm. At 2572 the largest right-arm displacement was node 1162, 48.09 mm from a rest attachment. The bulk correction was 38.15 mm and the wave contribution 1.68 mm in a different direction. Review the fold geometry and the sliding interface against the humerus and forearm before increasing stiffness further.
+All 22 Star samples passed. Shadowbox had zero refused steps through tick 2580. **This earlier version failed the deformation checks.** The [subsequent full run](captures/shadowbox/README.md) passed the 20 sample times. Eleven of twenty samples exceeded 35 mm for free arm tissue. Sixteen right and ten left muscle samples exceeded 30 mm at one or more corners. The 95th percentiles stayed below 20 mm. At 2572 the largest right-arm displacement was node 1162, 48.09 mm from a rest attachment. The bulk correction was 38.15 mm and the wave contribution 1.68 mm in a different direction. Review the fold geometry and the sliding interface against the humerus and forearm before increasing stiffness further.
 
 ### Two completed GitHub practice streams
 
@@ -517,3 +517,15 @@ The SDF-derived rest volume assigns 64.3310 kg by density and volume, including 
 For each actor, `gpu.motion` exposes its storage buffer, the first vec4 index and the node count. Four consecutive arrays hold world positions with reference kilograms in w, pelvis-relative positions, world velocities and pelvis-relative velocities. Differencing in each frame includes transport and removes rigid motion in the pelvis frame. Restart clears old velocities. `readMotion()` is test readback in the same full-volume order.
 
 Run `node --test tests/tissue-mass.test.js` for the mass partition and `node scripts/swing-gpu-check.mjs` for the GPU comparison, including rigid translation, rotation, slow frames and reset. [Replay checks](captures/shadowbox/README.md) compare the motion field against the accepted bulk positions.
+
+
+### Tissue loading during a lean
+
+The standing SDF already includes sag under gravity. When a bone rotates, the support implicit in that rest shape rotates with it. Subtract the standing acceleration in its new orientation from world gravity. For a rotation R from the rest pose into the world, the residual is `9.81 (R e_y − e_y)` m/s². Each node takes the weighted sum over its supporting bones. In the coupled WebGPU run only the wave predictor applies this force. The standalone bulk solver needs it when that predictor is absent.
+
+Previously both WebGPU passes and both JavaScript references read row Y of R. That gives the inverse rotation. CPU and GPU agreed while the lateral load was reversed. A stationary body tilted toward +X by 30° now gets a residual of (+4.905, −1.314, 0) m/s². The isolated reference predictor moved the mean torso surface +4.10 mm along X after eight 1/60 s steps, previously −4.10 mm. The corresponding WebGPU measurement at 1.02 scale was +4.18 mm. This measures the wave proposal before volume and contact corrections.
+
+- `node --test tests/tissue-gravity.test.js` checks both signs along X and Z on the SDF volume.
+- `node scripts/swing-gpu-check.mjs` checks the sign and angle of the torso response independently of CPU agreement.
+- `node scripts/tissue-gpu-check.mjs --cell` checks the acceleration for two differently oriented actors in the same WebGPU dispatch.
+- `node scripts/tissue-gpu-check.mjs --live-box --head --compression` also reports chest and abdomen activation and RMS surface movement. The sample regions are anterior trunk nodes within 150 mm of the midline and 0.95 to 1.40 m above the floor in the rest shape, divided at 1.20 m. These are measurement regions only. Bulk is relative to skeletal binding, wave is the accepted change from bulk, and combined is the vector sum before computing RMS.

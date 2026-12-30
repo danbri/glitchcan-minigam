@@ -64,8 +64,10 @@ fn volume(lane:u32,t:u32)->f32{ let p=t/S.cells; let c=cell[t%S.cells]; let o=at
 @compute @workgroup_size(64) fn change(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=S.matrices*S.people){ return; } let o=boneAt(i/S.matrices)+3u*(i%S.matrices); let was=o+3u*S.matrices; let to=was+3u*S.matrices;
  let a=mat3x3f(bones[was].xyz,bones[was+1u].xyz,bones[was+2u].xyz); let t=vec3f(bones[was].w,bones[was+1u].w,bones[was+2u].w); let s=1./max(dot(vec3f(a[0].x,a[1].x,a[2].x),vec3f(a[0].x,a[1].x,a[2].x)),1e-12);
  for(var r=0u;r<3u;r++){ let b=bones[o+r]; let v=s*vec3f(dot(b.xyz,a[0]),dot(b.xyz,a[1]),dot(b.xyz,a[2])); bones[to+r]=vec4f(v,b.w-dot(v,t)); } for(var r=0u;r<3u;r++){ bones[was+r]=bones[o+r]; } }
+// Rotate the standing preload with the material. Each bone has three
+// rows, so R * local +Y is the second column in world coordinates.
 @compute @workgroup_size(64) fn begin(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=S.n*S.people){ return; } let q=node[i%S.n]; let o=boneAt(i/S.n); let b=unpack4xU8(q.bone); let x=state[at(X,i)].xyz; var to=vec3f(0.); var up=vec3f(0.); var way=vec3f(0.);
- for(var k=0u;k<4u;k++){ let s=q.share[k]; if(s==0.){ continue; } let m=o+3u*b[k]; to+=s*go(m,q.rest); up+=s*bones[m+1u].xyz; way+=s*go(m+6u*S.matrices,x); }
+ for(var k=0u;k<4u;k++){ let s=q.share[k]; if(s==0.){ continue; } let m=o+3u*b[k]; to+=s*go(m,q.rest); up+=s*vec3f(bones[m].y,bones[m+1u].y,bones[m+2u].y); way+=s*go(m+6u*S.matrices,x); }
  // In the coupled solve the elastic history is already in the wave
  // pass. Transport the residual bulk strain relative to the *previous
  // binding*, never an absolute point shared between rotating limbs.

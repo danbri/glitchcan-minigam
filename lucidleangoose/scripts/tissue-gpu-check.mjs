@@ -126,7 +126,15 @@ try {
       device.queue.writeBuffer(waves,0,new Float32Array(32))
       const moving=palette(1,1.1)
       shear.step(1/60,two(moving,after(R,moving)),4,null,waves)
-      const {X}=await shear.read('X')
+      const {X,DOWN}=await shear.read('X','DOWN')
+      // R sends standing +Y to +X. Gravity remains world -Y. A
+      // transposed preload instead generates a spurious +Z load.
+      let loadError=0
+      for(let i=0;i<8;i++){
+        const expected=i<4?[0,0,0]:[9.81,-9.81,0]
+        for(let k=0;k<3;k++)loadError=Math.max(loadError,Math.abs(DOWN[4*i+k]-expected[k]))
+      }
+      say('standing preload in two world orientations',loadError<1e-5,loadError.toExponential(2)+' m/s²')
       const error=Math.max(...[0,1,2].map(r=>Math.abs(X[28+r]-X[12+(r+1)%3])))
       say('free tissue rotates with the body',error<1e-5 && X[12]>.01 && X[12]<1,error.toExponential(2)+' m')
       shear.reset(0);shear.reset(1)
@@ -277,6 +285,33 @@ try {
         device.queue.writeBuffer(world,0,M.map(x=>x*size))
         gpu.step(first?0:1/60,null,{size,volume,first})
       }
+      // Classify the anterior surface once, in the standing SDF. Report
+      // accepted movement, separating the wave from the bulk deformation.
+      const front=skin.filter(i=>!tables.limb[i] && tables.node[3*i]>0 &&
+        Math.abs(tables.node[3*i+2])<.15 && tables.node[3*i+1]>=.95 && tables.node[3*i+1]<1.4)
+      async function torso(label,show,base,bulk){
+        const read=device.createBuffer({size:active.size,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
+        const cmd=device.createCommandEncoder()
+        cmd.copyBufferToBuffer(active,0,read,0,active.size)
+        device.queue.submit([cmd.finish()])
+        await read.mapAsync(GPUMapMode.READ)
+        const work=new Float32Array(read.getMappedRange().slice(0))
+        read.destroy()
+        for(const region of ['chest','abdomen']){
+          const group=2*file.volume.groups.indexOf(region)
+          const ids=front.filter(i=>(tables.node[3*i+1]>=1.2)===(region==='chest'))
+          if(group<0 || ids.length<10)throw Error('Missing '+region+' samples')
+          const rms=(a,b)=>Math.sqrt(ids.reduce((sum,i)=>{
+            for(let k=0;k<3;k++)sum+=(a[4*i+k]-b[4*i+k])**2
+            return sum
+          },0)/ids.length)
+          const act=[work[group],work[group+1]]
+          if(!act.every(x=>x>=0 && x<=1))throw Error('Invalid recruitment')
+          console.log(label+' '+region+' '+ids.length+' nodes, activation '+
+            act.map(x=>x.toFixed(4)).join(' / ')+', RMS bulk '+mm(rms(bulk,base))+
+            ', wave '+mm(rms(show,bulk))+', combined '+mm(rms(show,base)))
+        }
+      }
       async function sample(label){
         const {SHOW,BASE,TELL,X}=await volume.solver.read('SHOW','BASE','TELL','X')
         const measure=await volume.check(), way=await gpu.read(), motion=await gpu.readMotion()
@@ -291,6 +326,7 @@ try {
           }
           peak=Math.max(peak,Math.hypot(...way.subarray(4*j,4*j+3)))
         }
+        if(live)await torso(label,SHOW,BASE,X)
         if(motion.count!==N)throw Error('Incomplete bulk motion')
         for(let j=0;j<N;j++)for(let k=0;k<3;k++){
           position=Math.max(position,Math.abs(motion.world[4*j+k]-size*SHOW[4*j+k]))
@@ -466,7 +502,8 @@ try {
               lattice.follow()
             }}})
             last=tick
-            const {TELL,SHOW,met}=await solver.read('TELL','SHOW')
+            const {TELL,SHOW,BASE,X,met}=await solver.read('TELL','SHOW','BASE','X')
+            await torso('Box tick '+tick,SHOW,BASE,X)
             const motion=await gpu.readMotion()
             let pos=0,velocity=0,relative=0,peak=0
             for(let i=0;i<4*N;i++)if(i%4!==3){

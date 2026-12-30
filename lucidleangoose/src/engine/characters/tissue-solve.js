@@ -55,7 +55,7 @@ export function tissueReference(tables, { slack, press, beat }) {
     from.set(base)
     for (let i = 0; i < N; i++) {
       const p = 3 * i, a = node[p], b = node[p + 1], c = node[p + 2]; let q0 = 0, q1 = 0, q2 = 0, u0 = 0, u1 = 0, u2 = 0
-      for (let k = 0; k < 4; k++) { const s = share[4 * i + k], m = 12 * bone[4 * i + k]; if (!s) continue; q0 += s * (M[m] * a + M[m + 1] * b + M[m + 2] * c + M[m + 3]); q1 += s * (M[m + 4] * a + M[m + 5] * b + M[m + 6] * c + M[m + 7]); q2 += s * (M[m + 8] * a + M[m + 9] * b + M[m + 10] * c + M[m + 11]); u0 += s * M[m + 4]; u1 += s * M[m + 5]; u2 += s * M[m + 6] }
+      for (let k = 0; k < 4; k++) { const s = share[4 * i + k], m = 12 * bone[4 * i + k]; if (!s) continue; q0 += s * (M[m] * a + M[m + 1] * b + M[m + 2] * c + M[m + 3]); q1 += s * (M[m + 4] * a + M[m + 5] * b + M[m + 6] * c + M[m + 7]); q2 += s * (M[m + 8] * a + M[m + 9] * b + M[m + 10] * c + M[m + 11]); u0 += s * M[m + 1]; u1 += s * M[m + 5]; u2 += s * M[m + 9] }
       base[p] = q0; base[p + 1] = q1; base[p + 2] = q2; down[p] = 9.81 * u0; down[p + 1] = 9.81 * u1 - 9.81; down[p + 2] = 9.81 * u2 // the rest shape is that of a standing person: her weight is in it. Only the change of direction acts.
       const m = 12 * bone[4 * i]; for (let r = 0; r < 3; r++) turned[4 * i + r] = M[m + 4 * r] * way[4 * i] + M[m + 4 * r + 1] * way[4 * i + 1] + M[m + 4 * r + 2] * way[4 * i + 2]; turned[4 * i + 3] = way[4 * i + 3]
     }
