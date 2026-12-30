@@ -40,6 +40,12 @@ export function tissueSetup(file, matrices, tissue = TISSUE) {
     stuff.set([sum('shear'), sum('bulk'), sum('tau'), g < 255 && l > 1 ? tissue.pull * m : 0, sum('density'), g < 255 ? g : 0, a.fibre[3 * t] / l, a.fibre[3 * t + 1] / l, a.fibre[3 * t + 2] / l], 9 * t)
   }
   const tables = tissueTables({ node: a.node, bone: Uint8Array.from(a.bone, (b) => index[b]), share: a.share, hold: Float32Array.from(a.firm, (h) => h * tissue.hold), way: a.way ? Float32Array.from(a.way, (v, i) => (i % 4 === 3 ? v * tissue.hold : v)) : new Float32Array(4 * n), tet: Uint32Array.from(a.tet), stuff, skin: Uint32Array.from(a.skin ?? []), limb: limbs(file), matrices, muscles: 2 * volume.groups.length })
+  // The wave model retains its distance to pinned nodes. Only the passive
+  // shear energy uses the resolved tissue thickness to the bone surface.
+  if (a.support) {
+    if (a.support.length !== n) throw Error("Mismatched tissue support cache")
+    tables.support = a.support
+  }
   return { tables, index, values: { slack: tissue.passive, press: tissue.press, beat: [2 * Math.PI * tissue.wobble.hz, tissue.wobble.decay / 2, tissue.wobble.most] } }
 }
 /** Rest-position sums and counts, shared by both settling implementations. */

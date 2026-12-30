@@ -8,6 +8,38 @@ const LIMB = new Map([0, 1].flatMap((s) => [...['humerus', 'ulna', 'radius'].map
 export function lateTrust(late, was = 1, dt = 1) {
   const t = Math.min(1, Math.max(0, (late - 0.12) / 0.28)), to = 1 - t * t * (3 - 2 * t); return Math.min(was + 3 * dt, Math.max(was - 8 * dt, to))
 }
+// Outside a tetrahedron the closest material point lies on a face visible
+// from the query. Negative barycentric coordinates identify those faces.
+// Work in rest metres. Clipping barycentric coordinates instead biases the
+// result towards large cells and can collapse a whole patch onto a vertex.
+function projectFace(node, tet, t, f, x, y, z, limit, result) {
+  const a=(f+1)&3, b=(f+2)&3, c=(f+3)&3
+  const A=3*tet[4*t+a], B=3*tet[4*t+b], C=3*tet[4*t+c]
+  const px=x-node[A], py=y-node[A+1], pz=z-node[A+2]
+  const ux=node[B]-node[A], uy=node[B+1]-node[A+1], uz=node[B+2]-node[A+2]
+  const vx=node[C]-node[A], vy=node[C+1]-node[A+1], vz=node[C+2]-node[A+2]
+  const uu=ux*ux+uy*uy+uz*uz, uv=ux*vx+uy*vy+uz*vz, vv=vx*vx+vy*vy+vz*vz
+  const pu=px*ux+py*uy+pz*uz, pv=px*vx+py*vy+pz*vz
+  const det=uu*vv-uv*uv
+  const u=(pu*vv-pv*uv)/det, v=(pv*uu-pu*uv)/det
+  function check(s,r){
+    const dx=px-s*ux-r*vx, dy=py-s*uy-r*vy, dz=pz-s*uz-r*vz
+    const d=dx*dx+dy*dy+dz*dz
+    if(d<limit){
+      limit=d
+      result[f]=0;result[a]=Math.max(0,1-s-r);result[b]=s;result[c]=r
+    }
+  }
+  if(u>=0 && v>=0 && u+v<=1)check(u,v)
+  else{
+    check(Math.min(1,Math.max(0,pu/uu)),0)
+    check(0,Math.min(1,Math.max(0,pv/vv)))
+    const e=Math.min(1,Math.max(0,(pv-pu+uu-uv)/(uu-2*uv+vv)))
+    check(1-e,e)
+  }
+  return limit
+}
+
 /** file: readHeadSdf() of scripts/layers/volume.py. */
 export function tissueCarrier(file) {
   const { a, volume } = file, n = a.node.length / 3, nt = a.tet.length / 4, names = volume.bones.map((b) => boneIndex(b.replace(/\/1$/, ''), b.endsWith('/1') ? 1 : 0)), bone = Uint8Array.from(a.bone, (b) => names[b]), at = new Float32Array(3 * n), shift = new Float32Array(3 * n), size = 0.03, cells = new Map(), key = (x, y, z) => (x + 64) * 65536 + (y + 64) * 256 + z + 64
@@ -41,20 +73,33 @@ export function tissueCarrier(file) {
       const limb = (b) => LIMB.get(b) ?? 0, parts = new Float32Array(5), mix = (b, v, at, w) => { for (let j = 0; j < 4; j++) parts[limb(b[at + j])] += w * v[at + j] }
       /** How much a point and a place in a tetrahedron belong to the same limb, 0 to 1. */
       const agree = (i, t) => { parts.fill(0); for (let k = 0; k < 4; k++) mix(bone, a.share, 4 * a.tet[4 * t + k], Math.max(0, w[k])); const all = parts.reduce((u, v) => u + v, 0), cell = Array.from(parts, (v) => v / all); parts.fill(0); mix(bones, shares, 4 * i, 1); const own = parts.reduce((u, v) => u + v, 0); return cell.reduce((u, v, k) => u + Math.min(v, parts[k] / own), 0) }
+      const closest=new Float64Array(4)
       for (let i = 0; i < count; i++) {
         const x = points[3 * i], y = points[3 * i + 1], z = points[3 * i + 2]; let best = -1, low = -1.2, fit = 1, top = -9
-        for (const t of cells.get(key(Math.floor(x / size), Math.floor(y / size), Math.floor(z / size))) ?? []) {
+        const nearby=cells.get(key(Math.floor(x / size), Math.floor(y / size), Math.floor(z / size))) ?? []
+        for (const t of nearby) {
           const o = 12 * t, p = x - inverse[o + 9], q = y - inverse[o + 10], r = z - inverse[o + 11]; for (let k = 0; k < 3; k++) w[k + 1] = inverse[o + 3 * k] * p + inverse[o + 3 * k + 1] * q + inverse[o + 3 * k + 2] * r
           w[0] = 1 - w[1] - w[2] - w[3]; const least = Math.min(...w); if (least <= -1.2 || !same(i, t)) continue
           const g = bones ? agree(i, t) : 1, score = Math.min(0, least) + 1.5 * Math.min(1, g / 0.7); if (score > top) { top = score; low = least; fit = g; best = t; share.set(w, 4 * i) } if (low >= -1e-4 && fit > 0.7) break
         }
         if (best < 0) continue
-        if (bones) {
-          // Do not extrapolate the tissue displacement outside a cell.
-          // The original skeletal binding carries the entire rest offset.
-          let all = 0
-          for (let k = 0; k < 4; k++) all += share[4 * i + k] = Math.max(0, share[4 * i + k])
-          for (let k = 0; k < 4; k++) share[4 * i + k] /= all
+        if (bones && low < 0) {
+          // Preserve the original confidence and limb eligibility. Only
+          // change the interpolation site for exterior lattice samples.
+          let distance=Infinity
+          for (const t of nearby) {
+            const o=12*t, p=x-inverse[o+9], q=y-inverse[o+10], r=z-inverse[o+11]
+            for(let k=0;k<3;k++)w[k+1]=inverse[o+3*k]*p+inverse[o+3*k+1]*q+inverse[o+3*k+2]*r
+            w[0]=1-w[1]-w[2]-w[3]
+            const least=Math.min(...w)
+            if (least<=-1.2 || least>=0 || !same(i,t) || agree(i,t)<Math.min(.7,fit))continue
+            for(let f=0;f<4;f++)if(w[f]<0){
+              const next=projectFace(a.node,a.tet,t,f,x,y,z,distance,closest)
+              if(next<distance){best=t;distance=next}
+            }
+          }
+          if(!Number.isFinite(distance))throw Error('No compatible face on the tissue volume')
+          share.set(closest,4*i)
         }
         node.set(a.tet.subarray(4 * best, 4 * best + 4), 4 * i); sure[i] = Math.min(1, Math.max(0, (low + 1.2) / 0.4)) * Math.min(1, Math.max(0, (fit - 0.15) / 0.35))
       }

@@ -120,3 +120,43 @@ test('a muscle keeps its own posed attachment and takes only scaled displacement
   assert.ok(Math.abs(out[0]-posed[0]-.008*.25*1.2*.5)<1e-7)
   assert.deepEqual(out.slice(1),posed.slice(1))
 })
+
+test('exterior muscle sites sample the closest face, edge or corner without losing displacement',()=>{
+  const carrier=tissueCarrier({
+    volume:{bones:['chest']},
+    a:{
+      node:Float32Array.of(0,0,0, .02,0,0, 0,.02,0, 0,0,.02),
+      tet:Uint16Array.of(0,1,2,3),
+      bone:new Uint8Array(16),
+      share:Float32Array.from({length:16},(_,i)=>+(i%4===0))
+    }
+  })
+  for(const [p,expected] of [
+    [[.005,.006,-.002],[.45,.25,.3,0]],
+    [[.006,-.002,-.003],[.70,.30,0,0]],
+    [[-.003,-.001,-.002],[1,0,0,0]],
+    [[.014,.008,.004],[0,.60,.30,.10]]
+  ]){
+    const t=carrier.bind(p,Uint8Array.of(boneIndex('chest'),0,0,0),Uint8Array.of(255,0,0,0))
+    assert.equal(t.sure[0],1)
+    t.share.forEach((w,j)=>assert.ok(Math.abs(w-expected[j])<1e-6))
+  }
+})
+
+test('distance to an exterior muscle point is compared in metres across cells of different sizes',()=>{
+  const carrier=tissueCarrier({
+    volume:{bones:['chest']},
+    a:{
+      // Larger tetrahedron ends at z=0. The smaller one starts at z=6 mm.
+      node:Float32Array.of(0,0,0, 0,.03,0, .03,0,0, 0,0,-.03,
+                            0,0,.006, .01,0,.006, 0,.01,.006, 0,0,.016),
+      tet:Uint16Array.of(0,1,2,3,4,5,6,7),
+      bone:new Uint8Array(32),
+      share:Float32Array.from({length:32},(_,i)=>+(i%4===0))
+    }
+  })
+  const t=carrier.bind([.002,.003,.004],Uint8Array.of(boneIndex('chest'),0,0,0),Uint8Array.of(255,0,0,0))
+  assert.equal(t.sure[0],1)
+  assert.deepEqual([...t.node],[4,5,6,7])
+  t.share.forEach((w,j)=>assert.ok(Math.abs(w-[.5,.2,.3,0][j])<1e-6))
+})

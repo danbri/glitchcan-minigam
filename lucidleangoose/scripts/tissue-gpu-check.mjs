@@ -1,4 +1,7 @@
 // The compute shader of the tissue volume (src/engine/characters/tissue-gpu.js) against the same steps in JavaScript (tissue-solve.js), for two people; then contact between them and with a box; and its time.
+//   --elbow isolates the compressed Shadowbox forearm cell and its neighbours.
+//   --elbow --extended runs a faster 12-step bend at three angles.
+//   --fold tests the passive arm response to prescribed bilateral flexion.
 //   Add --cell to isolate compression, wave limits and rotation on two tetrahedra.
 //   Add --live-star to measure both arm volumes during the actual WebGPU Star controller.
 //   Combine --live-star --scapula to sample the bone palette at 30 Hz without tissue.
@@ -102,7 +105,66 @@ try {
       say('volume correction respects the pinned face and tangential glide',
         movedBase<1e-6 && Math.abs(projected.X[12]-.05)<1e-6 && ratio(projected.X,0)>=.32,
         'base '+movedBase.toExponential(2)+' m, apex '+projected.X[14].toFixed(3))
-      shear.destroy();waves.destroy()
+      shear.destroy()
+      // Shortening the tissue support length must strengthen the passive
+      // shear response without pinning the node or the other actor.
+      const thin=simplex(6000,6000,0)
+      thin.support=Float32Array.of(0,0,0,.5)
+      const supported=await create(thin)
+      supported.step(1/60,two(moving,palette(1)),4,null,waves)
+      const result=await supported.read('X')
+      say('shorter shear path resists sliding',result.X[12]>X[12] && result.X[12]<1.1 && Math.abs(result.X[28])<1e-6,
+        'free apex '+X[12].toFixed(4)+' vs '+result.X[12].toFixed(4))
+      supported.destroy();waves.destroy()
+      return {rows,errors}
+    }
+    if(shared==='elbow'){
+      // Cut two rings around the worst folded cell at Shadowbox tick 2572.
+      // Keep its actual neighbouring cells, SDF weights and passive materials.
+      // No torso contact, motor, active fibres or injected waves in this test.
+      const {tissueTables,measure}=await import(entry)
+      const focus=16544, ids=new Set([focus]), vertices=new Set()
+      for(let layer=0;layer<2;layer++){
+        for(const t of ids)for(const j of tables.tet.subarray(4*t,4*t+4))vertices.add(j)
+        for(const j of vertices)for(let r=tables.round.start[j];r<tables.round.start[j+1];r++)ids.add(tables.round.all[r]>>2)
+      }
+      const cells=[...ids]
+      const old=cells.flatMap(t=>Array.from(tables.tet.subarray(4*t,4*t+4)))
+      const nodes=[...new Set(old)].sort((a,b)=>a-b)
+      const pick=(a,n,indices=nodes)=>a.constructor.from(indices.flatMap(i=>Array.from(a.subarray(i*n,i*n+n))))
+      const patch=tissueTables({node:pick(tables.node,3),bone:pick(tables.bone,4),share:pick(tables.share,4),
+        hold:pick(tables.hold,1),way:pick(tables.way,4),limb:pick(tables.limb,1),
+        tet:Uint32Array.from(old,j=>nodes.indexOf(j)),stuff:pick(tables.stuff,9,cells),
+        matrices:COUNT,muscles:tables.muscles,skin:new Uint32Array()})
+      patch.depth=pick(tables.depth,1)
+      if(tables.support)patch.support=pick(tables.support,1)
+      const sim=await createTissueGpu(device,patch,{...values,press:0},{people:2})
+      const wave=device.createBuffer({size:32*patch.N,usage:GPUBufferUsage.COPY_SRC|GPUBufferUsage.COPY_DST})
+      const rest=pose({})
+      const steps=extended?12:16
+      for(const angle of extended?[130,140,145]:[115,125,135,145]){
+        sim.reset(0);sim.reset(1)
+        let least=1,at=0,firm=0,quiet=0,refused=0,slip=0,plain=1
+        for(let step=1;step<=steps+8;step++){
+          const u=Math.min(1,step/steps)
+          const M=pose({fore:[0,0,angle]},u)
+          sim.step(1/60,two(M,rest),2,null,wave)
+          const {SHOW,BASE,met}=await sim.read('SHOW','BASE')
+          refused+=met[0].refused+met[1].refused
+          const packed=a=>Float32Array.from(patch.node,(_,i)=>a[i+Math.floor(i/3)])
+          const stats=measure(patch,packed(SHOW),packed(BASE))
+          if(stats.least<least){least=stats.least;at=step}
+          plain=Math.min(plain,stats.plain.least)
+          for(let i=0;i<patch.N;i++){
+            const shift=j=>Math.hypot(...[0,1,2].map(k=>SHOW[4*j+k]-BASE[4*j+k]))
+            if(patch.hold[i]>=40000)firm=Math.max(firm,shift(i))
+            slip=Math.max(slip,shift(i));quiet=Math.max(quiet,shift(i+patch.N))
+          }
+        }
+        say('elbow '+angle+' deg, '+cells.length+' tets',least>=.299 && slip<.035 && quiet<1e-5 && !refused && firm<.002,
+          'min J '+least.toFixed(5)+' at step '+at+', binding '+plain.toFixed(4)+', firm '+mm(firm)+', peak '+mm(slip)+', resting neighbour '+mm(quiet)+', refused '+refused)
+      }
+      sim.destroy();wave.destroy()
       return {rows,errors}
     }
     if(shared){
@@ -183,13 +245,26 @@ try {
         if(box && compression)for(const i of worst){
           const gap=(a,b)=>Math.hypot(...[0,1,2].map(k=>a[4*i+k]-b[4*i+k]))
           const rest=[...tables.node.slice(3*i,3*i+3)].map(v=>Math.round(1000*v))
-          console.log(label+' node '+i+' at '+rest+' mm · depth '+mm(tables.depth[i])+', bulk '+mm(gap(X,BASE))+', wave '+mm(gap(X,SHOW)))
+          console.log(label+' node '+i+' at '+rest+' mm · anchor depth '+mm(tables.depth[i])+', shear path '+mm(tables.support?.[i] || tables.depth[i])+', bulk '+mm(gap(X,BASE))+', wave '+mm(gap(X,SHOW)))
         }
         say(label+' · '+skin.length+' skin samples and '+sw.N+' mass nodes',
           mismatch<1e-6 && position<1e-6 && (label==='settled'?peak<1e-5:peak>1e-4) && Number.isFinite(speed) && measure.turned===0 && Math.max(...arms)<(live?.035:.06) && anchor<(live?.002:.015) &&
           measure.refused===0 && measure.least>=(live?.299:.20) && measure.volume>.95 && measure.volume<1.05,
           'errors '+mismatch.toExponential(1)+' / '+position.toExponential(1)+', peak '+mm(peak)+', '+speed.toFixed(2)+' m/s, arms '+arms.map(mm).join(' / ')+', bone '+mm(anchor)+', min J '+measure.least.toFixed(3)+', volume '+measure.volume.toFixed(4)+', refused '+measure.refused)
         return {way,speed}
+      }
+      if(shared==='fold'){
+        // Drive the tissue boundary alone through the same arc on each side.
+        // This omits the motor to separate passive folding from recruitment.
+        const bent={upper:[-12,0,25],fore:[0,0,120],'upper/1':[12,0,25],'fore/1':[0,0,120]}
+        advance(rest,true)
+        for(let i=1;i<=48;i++){
+          const angle=ease(Math.min(1,i/20,(48-i)/20))
+          advance(pose(bent,angle))
+          if([10,20,28,38,48].includes(i))await sample('fold '+i)
+        }
+        volume.close();gpu.destroy();unit.destroy();world.destroy();active.destroy()
+        return {rows,errors}
       }
       if(live){
         // Sample the actual muscle lattice before skin clearance. Compare
@@ -657,7 +732,7 @@ try {
     { const things = createSurroundings(device, 4), solo = await createTissueGpu(device, tables, values, { surroundings: things }), M = pose({}); let hi = -9; for (const i of tables.on) if (tables.node[3 * i + 1] > 0.8 && tables.node[3 * i + 1] < 0.95) hi = Math.max(hi, tables.node[3 * i]); for (let i = 0; i < 30; i++) { things.set([{ kind: 'box', at: [hi + 0.1 - 0.02 * ease(i / 20), 0.87, 0], half: [0.1, 0.1, 0.5] }]); solo.step(1 / 60, M) }
       const r = await solo.read('SHOW', 'WALL'); let deep = 0, n = 0; for (const i of tables.on) if (r.WALL[4 * i] && !tables.hold[i]) { n++; deep = Math.max(deep, r.WALL[4 * i] * -r.SHOW[4 * i] + r.WALL[4 * i + 3]) } const c = await solo.check(); say('a box pressed 20 mm into the body', n > 3 && deep < 0.006 && !c.turned, `${n} skin nodes on it, deepest ${mm(deep)}, volume ${c.volume.toFixed(3)}`); solo.destroy() }
     await device.queue.onSubmittedWorkDone(); const t = performance.now(), M = pose({}); for (let i = 0; i < 10; i++) gpu.step(1 / 60, two(M, beside(M, 5))); await device.queue.onSubmittedWorkDone(); return { rows, ms: (performance.now() - t) / 10, errors, adapter: adapter.info?.description }
-  }, [entry,process.argv.includes('--lattice'),process.argv.includes('--start'),(boxing || process.argv.includes('--live-star'))?'live':process.argv.includes('--shared'),process.argv.includes('--extended'),process.argv.includes('--compression'),process.argv.includes('--cell'), process.argv.includes('--scapula'),boxing,cranial])
+  }, [entry,process.argv.includes('--lattice'),process.argv.includes('--start'),(boxing || process.argv.includes('--live-star'))?'live':process.argv.includes('--elbow')?'elbow':process.argv.includes('--fold')?'fold':process.argv.includes('--shared'),process.argv.includes('--extended'),process.argv.includes('--compression'),process.argv.includes('--cell'), process.argv.includes('--scapula'),boxing,cranial])
   if (r.shoulders) {
     const { measured, count } = await scapularGap()
     const peaks=[0,0,0,0]

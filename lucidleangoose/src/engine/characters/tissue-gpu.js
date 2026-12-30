@@ -5,7 +5,9 @@ import { measure, RULES } from './tissue-solve.js'
 import { createSurroundings, surroundingsWGSL } from './surroundings.js'
 
 const LANES = ['X', 'LAST', 'V', 'BASE', 'NOW', 'DOWN', 'D', 'OUT', 'PLANE', 'WALL', 'OFF', 'RUN', 'WENT', 'SHOW', 'TELL'], NODE = 24, CELL = 24, STRIDE = 256
-const extra = 32, G = RULES.guess + extra, W = RULES.swing, SLOTS = G + W + 2, f = (v) => (Number.isInteger(v) ? v + '.' : String(v))
+// The coupled predictor can spend up to 112 passes on deep folds.
+// Indirect dispatches do no further work once all actors converge.
+const extra = 88, G = RULES.guess + extra, W = RULES.swing, SLOTS = G + W + 2, f = (v) => (Number.isInteger(v) ? v + '.' : String(v))
 export const tissueWGSL = /* wgsl */ `
 struct Step{ h:f32, slack:f32, press:f32, w:f32, damp:f32, most:f32, n:u32, cells:u32, people:u32, matrices:u32, muscles:u32, on:u32, waves:u32, order:u32, skin:u32, tris:u32 }
 struct Pass{ first:u32, count:u32, pass_:u32, who:u32, turn:array<vec4f,3> }
@@ -84,9 +86,17 @@ fn shrinkAt()->u32{ return select(${RULES.shrink}u,${RULES.shrink+extra}u,S.wave
 // Linearized signed-volume constraint. Minimize the mass-weighted
 // correction plus the attachment energy at this step. Only the normal
 // component of the motion changes. A free corner can slide tangentially.
-fn mobility(i:u32)->f32{
+fn mobility(p:u32,i:u32)->f32{
  let q=node[i];
- return 1./max(1e-9,q.mass+S.h*S.h*10.*q.hold);
+ // Reduce predictor mobility on already strained free tissue.
+ // Use the same strain scale as the collagen energy below.
+ var weight=1.;
+ if(q.depth>0.){
+   let j=p*S.n+i;
+   let strain=(state[at(X,j)].xyz-state[at(BASE,j)].xyz)/(.32*q.depth);
+   weight+=dot(strain,strain);
+ }
+ return 1./max(1e-9,q.mass*weight+S.h*S.h*10.*q.hold);
 }
 fn projectVolume(p:u32,link:u32,w:f32,fallback:vec3f)->vec3f{
  let t=cell[link>>2u];
@@ -100,13 +110,13 @@ fn projectVolume(p:u32,link:u32,w:f32,fallback:vec3f)->vec3f{
  let z=cross(b,c)*t.over;
  let grad=array<vec3f,4>(-v-u-z,v,u,z);
  var den=0.;
- for(var k=0u;k<4u;k++){ den+=mobility(t.i[k])*dot(grad[k],grad[k]); }
+ for(var k=0u;k<4u;k++){ den+=mobility(p,t.i[k])*dot(grad[k],grad[k]); }
  if(!(den>1e-12)){return fallback;}
  let k=link&3u;
  // Leave four percentage points of margin for shared corners and
  // cap a single correction at 8 mm before recomputing the gradient.
  let desired=bulkFloor();
- let delta=(desired+.04-dot(b,v))*mobility(t.i[k])/den*grad[k];
+ let delta=(desired+.04-dot(b,v))*mobility(p,t.i[k])/den*grad[k];
  return delta*min(1.,.008/max(length(delta),1e-8));
 }
 @compute @workgroup_size(64) fn gather(@builtin(global_invocation_id) g:vec3u){
@@ -177,7 +187,7 @@ fn pull(s:ptr<function,Sum>,e:f32,k:f32,w:vec3f){ (*s).f+=k*e*w; (*s).a+=k*w.x*w
  // support. Resist large shear while leaving small movements compliant.
  // E = G V |dx/depth|^6 / (6 s^4). The nonlinear shear stress
  // equals linear shear at strain s. Retain the full Hessian in VBD.
- // Depth is measured on the rest tets. Bone nodes already have a hold.
+ // Use the rest SDF support length where available. Bone nodes have a hold.
  if(S.waves!=0u && q.depth>0.){
    let s0=.32;
    shearVolume/=s0*s0*s0*s0;
@@ -201,7 +211,8 @@ fn pull(s:ptr<function,Sum>,e:f32,k:f32,w:vec3f){ (*s).f+=k*e*w; (*s).a+=k*w.x*w
  let now=state[at(NOW,i)].xyz; var u=state[at(RUN,i)].xyz+state[at(WENT,i)].xyz-now; var o=state[at(OFF,i)].xyz; let h=.25*S.h;
  for(var k=0u;k<4u;k++){ u=(u-h*S.w*S.w*o)/(1.+2.*S.damp*h+h*h*S.w*S.w); o+=h*u; } let l=length(o); let s=select(1.,S.most/l,l>S.most); let far=select(0.,node[i%S.n].far,S.w>0.); state[at(OFF,i)]=vec4f(o*s,far); state[at(RUN,i)]=vec4f(u*s,0.); state[at(WENT,i)]=vec4f(now,0.); }
 @compute @workgroup_size(64) fn swing(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=S.n*S.people||!open(i/S.n)){ return; } let o=state[at(OFF,i)]; state[at(SHOW,i)]=vec4f(state[at(X,i)].xyz+o.w*o.xyz,0.); }
-@compute @workgroup_size(64) fn small(@builtin(global_invocation_id) g:vec3u){ let t=g.x; if(t>=S.cells*S.people||!open(t/S.cells)){ return; } let w=abs(state[cellAt(t)].w); let floor_=select(.6*w,max(.6*w,min(.30,.98*w)),S.waves!=0u); let bad=volume(SHOW,t)<floor_; state[cellAt(t)].w=select(w,-w,bad); if(bad){ more(t/S.cells); } }
+// An already compressed cell has no remaining volume to spend on waves.
+@compute @workgroup_size(64) fn small(@builtin(global_invocation_id) g:vec3u){ let t=g.x; if(t>=S.cells*S.people||!open(t/S.cells)){ return; } let w=abs(state[cellAt(t)].w); let floor_=select(.6*w,max(.6*w,min(.30,w)),S.waves!=0u); let bad=volume(SHOW,t)<floor_; state[cellAt(t)].w=select(w,-w,bad); if(bad){ more(t/S.cells); } }
 @compute @workgroup_size(64) fn weaken(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=S.n*S.people||!open(i/S.n)){ return; } let q=node[i%S.n]; for(var r=q.r0;r<q.r1;r++){ if(state[cellAt((i/S.n)*S.cells+(refs[r]>>2u))].w<0.){ state[at(OFF,i)].w*=select(0.,.4,P.pass_<=select(${G + 4}u,${G + 5}u,S.waves!=0u)); return; } } }
 @compute @workgroup_size(64) fn plain(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=S.n*S.people||!open(i/S.n)){ return; } state[at(SHOW,i)]=state[at(X,i)]; }
 @compute @workgroup_size(64) fn tell(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=S.n*S.people){ return; } state[at(TELL,i)]=vec4f(state[at(SHOW,i)].xyz-state[at(BASE,i)].xyz,0.); }
@@ -236,7 +247,7 @@ export async function createTissueGpu(device, tables, { slack, press, beat }, { 
   const U = GPUBufferUsage, { N, T, matrices, muscles, round, fan, order, on, skin } = tables, own = surroundings ? null : createSurroundings(device, 1), round4 = (n) => Math.ceil(n / 4), rows = 9 * matrices + round4(muscles) + 3
   const buffer = (label, size, usage = U.STORAGE) => device.createBuffer({ label: 'Tissue · ' + label, size, usage: usage | U.COPY_DST | U.COPY_SRC }), put = (b, d, o = 0) => { device.queue.writeBuffer(b, o, d); return b }
   const nodes = new Float32Array(NODE * N), nu = new Uint32Array(nodes.buffer), cells = new Float32Array(CELL * T), cu = new Uint32Array(cells.buffer), base = { fan: round.all.length, order: 0, on: 0, skin: 0 }; base.order = base.fan + fan.all.length; base.on = base.order + N; base.skin = base.on + on.length
-  for (let i = 0; i < N; i++) { const o = NODE * i; nodes.set([...tables.node.subarray(3 * i, 3 * i + 3), tables.mass[i], ...tables.share.subarray(4 * i, 4 * i + 4), ...tables.way.subarray(4 * i, 4 * i + 4), ...tables.stood.subarray(3 * i, 3 * i + 3), tables.hold[i]], o); const b = tables.bone.subarray(4 * i, 4 * i + 4); nu[o + 16] = b[0] | (b[1] << 8) | (b[2] << 16) | (b[3] << 24); nu[o + 17] = tables.limb[i]; nodes[o + 18] = tables.far[i]; nu[o + 19] = round.start[i]; nu[o + 20] = round.start[i + 1]; nu[o + 21] = base.fan + fan.start[i]; nu[o + 22] = base.fan + fan.start[i + 1]; nodes[o + 23] = tables.depth[i] }
+  for (let i = 0; i < N; i++) { const o = NODE * i; nodes.set([...tables.node.subarray(3 * i, 3 * i + 3), tables.mass[i], ...tables.share.subarray(4 * i, 4 * i + 4), ...tables.way.subarray(4 * i, 4 * i + 4), ...tables.stood.subarray(3 * i, 3 * i + 3), tables.hold[i]], o); const b = tables.bone.subarray(4 * i, 4 * i + 4); nu[o + 16] = b[0] | (b[1] << 8) | (b[2] << 16) | (b[3] << 24); nu[o + 17] = tables.limb[i]; nodes[o + 18] = tables.far[i]; nu[o + 19] = round.start[i]; nu[o + 20] = round.start[i + 1]; nu[o + 21] = base.fan + fan.start[i]; nu[o + 22] = base.fan + fan.start[i + 1]; nodes[o + 23] = tables.support?.[i] || tables.depth[i] }
   for (let t = 0; t < T; t++) { const o = CELL * t, v = tables.vol[t], s = tables.stuff.subarray(9 * t, 9 * t + 9), g = tables.grad.subarray(12 * t, 12 * t + 12); cu.set(tables.tet.subarray(4 * t, 4 * t + 4), o); cells.set([g[3], g[4], g[5], v * s[0], g[6], g[7], g[8], v * s[1], g[9], g[10], g[11], s[2], s[6], s[7], s[8], v * s[3] / 0.3], o + 4); cu[o + 20] = s[5]; cells[o + 21] = 1 / (6 * v); cells[o + 22] = 1 + s[0] / s[1] }
   const refs = new Uint32Array(base.skin + skin.length); refs.set(round.all); refs.set(fan.all, base.fan); refs.set(order.all, base.order); refs.set(on, base.on); refs.set(skin, base.skin)
   const colours = order.start.length - 1, passes = 1 + SLOTS + colours, first = Uint32Array.from({ length: 6 * SLOTS }, (_, i) => (i % 3 ? 1 : 0)), clean = new Uint32Array(SLOTS + 2) // the number of refused guesses stays

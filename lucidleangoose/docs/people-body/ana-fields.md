@@ -487,3 +487,9 @@ All 22 Star samples passed. Shadowbox had zero refused steps through tick 2580. 
 Shove stability improved in 23 pairs, was unchanged in 102 and regressed in 12. The old sampled peak head load in the fall trial increased in 60 pairs. No policy qualified. Two research checkpoints are retained in the same directory for follow-up. Seed 1280 trial 59 went from 77 to 79 stable shove samples and seed 1551 trial 66 went from 73 to 77. These were selected after seeing the results and neither recovered from the floor. They must be assessed from fresh impulses with the new contact measurement. No runtime loads them.
 
 Standing alone was already at the ceiling of the sampled metric. More informative milestones for recovery are sustained off-head support, a stable seat, weight on the feet and clearance of the pelvis. The backward fall needs practice reaching these intermediate states before an upright bonus can differentiate policies.
+
+### Arm support and deep flexion candidate
+
+The source build now resolves passive shear lengths at 451 free arm nodes against the humerus, radius and ulna SDFs. Rebuild the extra array on the existing rest volume with `python3 scripts/layers/arm_support.py /tmp/ana-tissue.bin` from `lucidleangoose`. Compare with `public/characters/ana-tissue.bin`. Regenerate this array after changing the rest volume or bone fields. Topology, mass, skeletal weights and wave distances are unchanged. Exterior muscle sites sample the closest compatible tetrahedron face, edge or vertex by distance in metres. Their skeletal binding still supplies the rest offset.
+
+See the [Shadowbox comparisons and elbow stress test](captures/shadowbox/README.md) for the separate measurements of support alone and the newer GPU predictor. The published Holosuite build has not been updated with this candidate.

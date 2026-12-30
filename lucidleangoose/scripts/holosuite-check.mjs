@@ -1,4 +1,4 @@
-// node scripts/holosuite-check.mjs <production build folder> <captures> [--skin|--tissue|--parts|--dressed|--inertia|--face|--palms [--gesture]|--fibres [--raise]|--tets [--hands|--head]|--support]
+// node scripts/holosuite-check.mjs <production build folder> <captures> [--skin|--tissue|--parts|--dressed|--inertia|--face|--palms [--gesture]|--shadowbox [--overhead]|--fibres [--raise]|--tets [--hands|--head]|--support]
 import { chromium } from 'playwright'
 import { existsSync, mkdirSync } from 'node:fs'
 import { resolve,sep } from 'node:path'
@@ -21,7 +21,8 @@ try{
   // compute dispatches with a smaller framebuffer on a software adapter.
   const palms=process.argv.includes('--palms')
   const measurePalms=palms && process.argv.includes('--gesture')
-  const fibres=palms || process.argv.includes('--fibres')
+  const shadowbox=process.argv.includes('--shadowbox')
+  const fibres=shadowbox || palms || process.argv.includes('--fibres')
   const low=process.argv.includes('--small-buffer') && process.argv.includes('--tissue')
   const page=await browser.newPage(face||tets||support||fibres ? {viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'} : inertia ? {viewport:{width:390,height:844},hasTouch:true,deviceScaleFactor:.5} : low ? {viewport:{width:390,height:710},hasTouch:true,deviceScaleFactor:.25} : parts ? {viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'} : {viewport:{width:1440,height:946}})
   if(measurePalms)await (await import('./ana-palm-clearance.mjs')).trackPalms(page)
@@ -162,7 +163,7 @@ try{
       }
     })
   }
-  await page.goto('https://suite.test/holosuite.html'+(palms?'?layer=muscles&view=right&move=hands':fibres?'?layer=muscles&view=face&move=star':support?'?support=1':face?'?explode=Face':headTets?'?move=face&layer=tets&view=face':handTets?'?move=hands&layer=tets&view=right':tets?'?layer=tets&move=star&tighten=3':inertia?'?inertia=1':parts?'?explode=1':skin?'?layer=skin':tissue?'?layer=muscles':''),{waitUntil:'domcontentloaded'})
+  await page.goto('https://suite.test/holosuite.html'+(shadowbox?'?layer=muscles&view=trunk&move=box':palms?'?layer=muscles&view=right&move=hands':fibres?'?layer=muscles&view=face&move=star':support?'?support=1':face?'?explode=Face':headTets?'?move=face&layer=tets&view=face':handTets?'?move=hands&layer=tets&view=right':tets?'?layer=tets&move=star&tighten=3':inertia?'?inertia=1':parts?'?explode=1':skin?'?layer=skin':tissue?'?layer=muscles':''),{waitUntil:'domcontentloaded'})
   const shot=async n=>{await page.screenshot({path:out+'/'+n+'.png'});console.log(n)}
   const click=async (id,v)=>page.click('[data-action="'+id+'"]'+(v?'[data-val="'+v+'"]':''))
   const tick=()=>page.locator('#tick').textContent().then(parseFloat)
@@ -193,7 +194,34 @@ try{
       }
     })
   }
-  if(palms){
+  if(shadowbox){
+    await checkStage()
+    assert.equal(await page.inputValue('[data-key=view]'),'trunk')
+    assert.equal(await page.getAttribute('#stage','data-layer'),'Muscles')
+    assert.equal(await tick(),0)
+    await skipIntermediateDraws()
+    const overhead=process.argv.includes('--overhead')
+    if(overhead){
+      // Orbit and widen the torso view to see both elbow folds together.
+      const b=await page.locator('#stage').boundingBox()
+      const x=b.x+b.width/2, y=b.y+b.height/2
+      await page.mouse.move(x,y)
+      await page.mouse.down()
+      await page.mouse.move(x+64,y+130)
+      await page.mouse.up()
+      await page.mouse.wheel(0,360)
+    }
+    // Use the ordinary phone step button, four motor ticks at a time.
+    // The display cadence differs from the eight-tick numerical replay.
+    for(const target of [72,120]){
+      await page.evaluate(t=>{window.renderFrom=t-4},target)
+      while(await tick()<target)await step()
+      await checkStage()
+      assert.equal(await tick(),target)
+      await shot('shadowbox-'+(overhead?'overhead-':'')+target)
+    }
+    assert.deepEqual(errors,[])
+  }else if(palms){
     await checkStage()
     assert.equal(await page.inputValue('[data-key=view]'),'right')
     await shot('hand-right')
