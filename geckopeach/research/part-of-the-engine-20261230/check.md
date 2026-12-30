@@ -1,4 +1,4 @@
-# Independent check of `constants.md` and `groups.md` (started 30 December 2026, 17:35 UTC)
+# Independent check of `constants.md` and `groups.md` (started 30 December 2026, 17:21 UTC)
 
 By a second assistant that did not write the two works. Marks: M measured, R read, I inferred, N not tested. **No person has judged this. A computer score never proves a good voice.** Sections 1 to 4 were written and pushed before any number of the check. I had read both records with all their numbers.
 
@@ -51,3 +51,6 @@ Each also with the natural pair, to see what the operation itself costs.
 | E | `size` gives back 25 %, `phase` 40 %, `cover` 15 %; none passes rule 4 |
 | F | the free filter is at 30 % in size and at 10 % in phase, the half dose at 50 % in both |
 | G | under half of the named places pass |
+
+## 5. Log
+- 17:24 UTC, test C, before any fit: the first draw (curves with 0.3 of their limits) gave a sound that is 20 dB too loud and no voice. The curves now move by lot as far as the real search moved them (0.2, 0.16 and 0.09 for the pulse curves, 0.15 for breath and microphone). All single numbers (tube, losses, walls, nose) stay in the middle 60 % of their limits.
