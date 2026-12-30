@@ -1,4 +1,5 @@
 // The compute shader of the tissue volume (src/engine/characters/tissue-gpu.js) against the same steps in JavaScript (tissue-solve.js), for two people; then contact between them and with a box; and its time.
+//   --forearms isolates each of 12 local muscle compartments on both actors.
 //   --elbow isolates the compressed Shadowbox forearm cell and its neighbours.
 //   --elbow --left uses the left forearm patch with independent SDF weights.
 //   --elbow --extended runs a faster 12-step bend at three angles.
@@ -16,9 +17,10 @@
 //   Add --lattice for just history, scaling and bilateral field placement.
 //   node scripts/tissue-gpu-check.mjs        Software WebGPU, so the time says nothing about a phone.
 //   Append --capture-dir=/tmp/box to --live-box for exact short tissue replays.
-//   --replay=all checks all six archived Shadowbox windows.
+//   --replay=all checks all seven archived Shadowbox windows.
 //   --replay=/tmp/box/box-1928.json.gz re-runs just the saved bulk and muscle checks.
 //   --stress-trunk redistributes recorded regional effort in older replays.
+//   --isolate-forearms compares normal, regional and muted forearm stress on a new capture.
 //   --isolate-trunk compares normal and muted effort, plus equal effort for new captures.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { gzipSync, gunzipSync } from 'node:zlib'
@@ -41,13 +43,15 @@ const replayPath = pathOption('--replay')
 const captureDir = pathOption('--capture-dir')
 const windows = [[64,72],[240,248],[1928,1980],[2552,2580]]
 const archive = new URL('../tests/fixtures/shadowbox/',import.meta.url)
-const isolate = process.argv.includes('--isolate-trunk')
+const armsOnly = process.argv.includes('--isolate-forearms')
+const isolate = armsOnly || process.argv.includes('--isolate-trunk')
 const stress = process.argv.includes('--stress-trunk')
-if (replayPath && process.argv.slice(2).some(a=>a!=='--compression' && a!=='--isolate-trunk' && a!=='--stress-trunk' && !a.startsWith('--replay=')))
-  throw Error('Use --replay=PATH by itself or with --compression, --isolate-trunk or --stress-trunk')
-if (isolate && !replayPath) throw Error('--isolate-trunk requires --replay=PATH')
+if (replayPath && process.argv.slice(2).some(a=>a!=='--compression' && a!=='--isolate-trunk' && a!=='--isolate-forearms' && a!=='--stress-trunk' && !a.startsWith('--replay=')))
+  throw Error('Use --replay=PATH by itself or with --compression, --isolate-forearms, --isolate-trunk or --stress-trunk')
+if (armsOnly && (process.argv.includes('--isolate-trunk') || replayPath==='all')) throw Error('Select a single forearm replay and isolation mode')
+if (isolate && !replayPath) throw Error('Isolation requires --replay=PATH')
 if (stress && (!replayPath || isolate || replayPath==='all')) throw Error('--stress-trunk requires one regional replay')
-const paths = replayPath==='all' ? ['box-64','box-240','box-1928','box-2552','trunk/box-64','trunk/box-240']
+const paths = replayPath==='all' ? ['box-64','box-240','box-1928','box-2552','trunk/box-64','trunk/box-240','forearms/box-64']
   .map(name=>new URL(name+'.json.gz',archive)) : [replayPath]
 function readReplay(path){
   if(!path)return null
@@ -58,7 +62,8 @@ function readReplay(path){
   // its inputs under different pressure or attachment laws gives a new result.
   const references=JSON.parse(readFileSync(new URL('compression.json',archive),'utf8'))
   const sample=references.find(r=>r.recorded===trace.result)
-  return {...trace,isolate,stress,expected:sample?.support??trace.result}
+  if(armsOnly && !trace.forearms)throw Error('Requires a capture with forearm recruitment')
+  return {...trace,isolate,armsOnly,stress,expected:sample?.support??trace.result}
 }
 if (captureDir) {
   if (!boxing) throw Error('Captures require --live-box')
@@ -298,6 +303,71 @@ async function check(replay){
       sim.destroy()
       return {rows,errors}
     }
+    if(shared==='forearms'){
+      const {tissueMaterial,linkCount,trunkChannels}=await import(entry)
+      const {instance:{exports:w}}=await WebAssembly.instantiate(await get('/src/engine/ana/controller.wasm'),{})
+      w.ana_who(0);w.ana_body(2)
+      if(!w.gpu_stand(1,0,0))throw Error('Missing rest skeleton')
+      const rest=Array.from({length:linkCount},(_,b)=>[0,1,2].map(k=>w.ana_rest(b,k)))
+      const {tables:material}=tissueMaterial(file,rest)
+      const {families:{start,data},vol,grad,tet,T,muscles}=material
+      const first=tables.muscles+trunkChannels.length
+      const count=(muscles-first)/2
+      if(count!==12)throw Error('Check forearm channel layout')
+      const sim=await createTissueGpu(device,material,{...values,press:0,beat:[0,0,0]},{people:2})
+      const buffer=size=>device.createBuffer({size,usage:GPUBufferUsage.COPY_SRC|GPUBufferUsage.COPY_DST})
+      const wave=buffer(32*N),work=buffer(8*muscles),fixed=two(pose({}),pose({}))
+      async function sample(j){
+        sim.reset(0);sim.reset(1)
+        const active=new Float32Array(2*muscles)
+        if(j>=0){
+          active[first+j]=.35
+          active[muscles+first+count+j]=.35
+        }
+        device.queue.writeBuffer(work,0,active)
+        sim.step(1/60,fixed,2,work,wave)
+        const {SHOW,met}=await sim.read('SHOW')
+        if(met.some(m=>m.refused))throw Error('Refused forearm step')
+        return SHOW
+      }
+      // Integrate axial strain over the muscle-volume share of one
+      // compartment. Both actors receive the same effort on opposite arms.
+      const off=await sample(-1)
+      for(let j=0;j<count;j++){
+        const on=await sample(j)
+        for(let p=0;p<2;p++){
+          const lane=first+p*count+j
+          let total=0,shorter=0,leak=0
+          for(let t=0;t<T;t++){
+            const at=start[t]
+            if(!at || data[at+1]<first)continue
+            for(let k=0;k<data[at];k++){
+              const row=at+1+5*k
+              if(data[row]!==lane)continue
+              const amount=vol[t]*file.a.made[2*t+1]/255*data[row+1]
+              function length(x,actor){
+                const d=[0,0,0]
+                const a=4*(actor*N+tet[4*t])
+                for(let h=1;h<4;h++){
+                  const b=4*(actor*N+tet[4*t+h])
+                  let g=0
+                  for(let c=0;c<3;c++)g+=grad[12*t+3*h+c]*data[row+2+c]
+                  for(let c=0;c<3;c++)d[c]+=g*(x[b+c]-x[a+c])
+                }
+                return Math.hypot(...d)
+              }
+              total+=amount
+              shorter+=amount*(length(off,p)-length(on,p))
+              leak+=amount*Math.abs(length(off,1-p)-length(on,1-p))
+            }
+          }
+          say('Forearm '+(p?'L':'R')+' compartment '+j,shorter>0 && leak/total<1e-5,
+            (total*1e6).toFixed(2)+' mL, shortened '+(100*shorter/total).toFixed(4)+'%, opposite strain '+(leak/total).toExponential(1))
+        }
+      }
+      sim.destroy();wave.destroy();work.destroy()
+      return {rows,errors}
+    }
     if(shared==='elbow'){
       // Cut two rings around a deeply compressed elbow cell on this side.
       // Keep its actual neighbouring cells, SDF weights and passive materials.
@@ -435,7 +505,8 @@ async function check(replay){
       }
       const linkRest=actor?.linkRest??replay?.linkRest
       const {trunkChannels}=await import(entry)
-      const setup=tissueMaterial(file,linkRest)
+      // Older captures have no separate forearm signals. Never invent them.
+      const setup=tissueMaterial(file,linkRest,{forearms:!replay || !!replay.forearms})
       const sw=swingTables(file,undefined,setup.tables)
       const active=drive?await drive.bind(file.volume.groups):buffer(4*setup.tables.muscles)
       // Shadowbox captures use the reference body scale, so their world
@@ -711,14 +782,22 @@ async function check(replay){
           if(replay.isolate){
             // Freeze incoming waves and bone trajectories. Measure only the
             // additional active stress in the bulk solver over this interval.
-            // Equalise the three signals within each side as a second
+            // Equalise the signals within each side as a second
             // control. An unmodified pass checks exact state restoration.
             const {tet,grad,vol,stuff}=tables
+            const arms=replay.armsOnly
+            const armGroup=2*file.volume.groups.indexOf('forearm')
+            const armStart=tables.muscles+trunkChannels.length
+            const samples=arms?[0,1].map(side=>({
+              group:armGroup+side,region:side?'left forearm':'right forearm',
+              ids:skin.filter(i=>tables.limb[i]%8===side+1 &&
+                tables.node[3*i+1]<=linkRest[side?9:3][1] && tables.node[3*i+1]>=linkRest[54+side][1]),
+            })):regions
             function stretch(x,group){
               // Volume-weighted length of the deformed unit fibre F f.
               let total=0,sum=0
               for(let t=0;t<tables.T;t++){
-                if((file.a.group[t]>>1)!==group/2 || !stuff[9*t+3])continue
+                if((arms?file.a.group[t]!==group:(file.a.group[t]>>1)!==group/2) || !stuff[9*t+3])continue
                 const v=vol[t]*file.a.made[2*t+1]/255
                 const a=4*tet[4*t],first=volume.families?.start[t]
                 const data=volume.families?.data
@@ -743,7 +822,16 @@ async function check(replay){
               restore([solver.state,solver.bones],replay.initial)
               for(const [j,{tick,dt,inputs}] of replay.frames.entries()){
                 restore([world,active,gpu.field],inputs)
-                if(control==='mute'){
+                if(arms && control!=='repeat'){
+                  const work=new Float32Array(Uint8Array.from(atob(inputs[1]),c=>c.charCodeAt(0)).buffer)
+                  if(work.length!==armStart+24)throw Error('Unexpected forearm material')
+                  for(let s=0;s<2;s++){
+                    const value=control==='mute'?0:work[armGroup+s]
+                    work[armGroup+s]=value
+                    work.fill(value,armStart+12*s,armStart+12*(s+1))
+                  }
+                  device.queue.writeBuffer(active,0,work)
+                }else if(control==='mute'){
                   for(const {group} of regions)device.queue.writeBuffer(active,4*group,new Float32Array(2))
                   if(linkRest)device.queue.writeBuffer(active,4*tables.muscles,new Float32Array(trunkChannels.length))
                 }else if(control==='equal'){
@@ -769,7 +857,7 @@ async function check(replay){
                     X.every((x,k)=>x===ref.X[k]),'repeat bulk and surface positions')
                   continue
                 }
-                for(const {region,group,ids} of regions){
+                for(const {region,group,ids} of samples){
                   let sum=0,peak=0
                   for(const i of ids){
                     let d=0
@@ -778,7 +866,7 @@ async function check(replay){
                     peak=Math.max(peak,d)
                   }
                   const shortening=100*(1-stretch(ref.X,group)/stretch(X,group))
-                  say((control==='mute'?'Trunk ':'Equalised ')+tick+' '+region,matched && sum>0 && Number.isFinite(shortening),
+                  say((control==='mute'?(arms?'Muted ':'Trunk '):'Equalised ')+tick+' '+region,matched && sum>0 && Number.isFinite(shortening),
                     'surface RMS '+mm(Math.sqrt(sum/ids.length))+', peak '+mm(Math.sqrt(peak))+
                     ', relative shortening '+shortening.toFixed(3)+'%')
                 }
@@ -873,7 +961,7 @@ async function check(replay){
             palette.update(null,actor.rest,null,0,primary)
             drive.update()
             const interval=windows.find(([start])=>start===tick)
-            if(interval)capture={linkRest,start:tick,end:interval[1],initial:await snapshot([solver.state,solver.bones]),frames:[]}
+            if(interval)capture={linkRest,forearms:true,start:tick,end:interval[1],initial:await snapshot([solver.state,solver.bones]),frames:[]}
             const dt=actor.takeSeconds()
             gpu.step(dt,null,{first:tick===0,size,volume:capture?recorder:volume})
             tick+=count
@@ -1232,7 +1320,7 @@ async function check(replay){
     { const things = createSurroundings(device, 4), solo = await createTissueGpu(device, tables, values, { surroundings: things }), M = pose({}); let hi = -9; for (const i of tables.on) if (tables.node[3 * i + 1] > 0.8 && tables.node[3 * i + 1] < 0.95) hi = Math.max(hi, tables.node[3 * i]); for (let i = 0; i < 30; i++) { things.set([{ kind: 'box', at: [hi + 0.1 - 0.02 * ease(i / 20), 0.87, 0], half: [0.1, 0.1, 0.5] }]); solo.step(1 / 60, M) }
       const r = await solo.read('SHOW', 'WALL'); let deep = 0, n = 0; for (const i of tables.on) if (r.WALL[4 * i] && !tables.hold[i]) { n++; deep = Math.max(deep, r.WALL[4 * i] * -r.SHOW[4 * i] + r.WALL[4 * i + 3]) } const c = await solo.check(); say('a box pressed 20 mm into the body', n > 3 && deep < 0.006 && !c.turned, `${n} skin nodes on it, deepest ${mm(deep)}, volume ${c.volume.toFixed(3)}`); solo.destroy() }
     await device.queue.onSubmittedWorkDone(); const t = performance.now(), M = pose({}); for (let i = 0; i < 10; i++) gpu.step(1 / 60, two(M, beside(M, 5))); await device.queue.onSubmittedWorkDone(); return { rows, ms: (performance.now() - t) / 10, errors, adapter: adapter.info?.description }
-  }, [entry,process.argv.includes('--lattice'),process.argv.includes('--start'),(boxing || replay || process.argv.includes('--live-star'))?'live':process.argv.includes('--contact')?'contact':process.argv.includes('--elbow')?'elbow':process.argv.includes('--fold')?'fold':process.argv.includes('--shared'),process.argv.includes('--extended'),process.argv.includes('--compression'),process.argv.includes('--cell'), process.argv.includes('--scapula'),boxing||!!replay,cranial,guardOnly,captureDir?windows:[],replay,process.argv.includes('--left')])
+  }, [entry,process.argv.includes('--lattice'),process.argv.includes('--start'),(boxing || replay || process.argv.includes('--live-star'))?'live':process.argv.includes('--contact')?'contact':process.argv.includes('--forearms')?'forearms':process.argv.includes('--elbow')?'elbow':process.argv.includes('--fold')?'fold':process.argv.includes('--shared'),process.argv.includes('--extended'),process.argv.includes('--compression'),process.argv.includes('--cell'), process.argv.includes('--scapula'),boxing||!!replay,cranial,guardOnly,captureDir?windows:[],replay,process.argv.includes('--left')])
   if (r.shoulders) {
     const { measured, count } = await scapularGap()
     const peaks=[0,0,0,0]

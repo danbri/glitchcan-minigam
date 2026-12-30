@@ -12,7 +12,7 @@ const trace=process.argv.includes('--trace')
 const recovery = trace || process.argv.includes('--recovery')
 const cervical = process.argv.includes('--cervical')
 const prior = cervical && process.argv.includes('--prior') ? readFileSync(process.argv[process.argv.indexOf('--prior')+1]) : null
-const files = ['thigh-modes.json', 'tissue-drive.js', 'controller.wasm', 'motor-gpu.js', 'anatomy-gpu.js', 'mechanics-gpu.js', 'contacts-gpu.js', 'hand-gpu.js', 'walk.json', 'sports.json', 'rise.json', 'sprint.json', 'trail.json', 'hand-table.json']
+const files = ['thigh-modes.json', 'tissue-drive.js', 'forearm-groups.js', 'controller.wasm', 'motor-gpu.js', 'anatomy-gpu.js', 'mechanics-gpu.js', 'contacts-gpu.js', 'hand-gpu.js', 'walk.json', 'sports.json', 'rise.json', 'sprint.json', 'trail.json', 'hand-table.json']
 // Test-only shader variant. Keep the same frame and physical solver,
 // but walk all muscles in index order on a single invocation.
 const thumbs = process.argv.includes('--thumbs')
@@ -268,7 +268,7 @@ try {
       return {runs}
     }
     if (tissue) {
-      const { tissueDrive, workOf, trunkChannels } = await import('./tissue-drive.js')
+      const { tissueDrive, workOf, fibreWork } = await import('./tissue-drive.js')
       const { terrain, muscleCount, muscleReport, linkCount } = await import('./anatomy-gpu.js')
       const groups = ['forearm', 'hand', 'upper back', 'shoulder', 'chest', 'thigh front', 'calf', 'neck', 'sinew arm', 'abdomen']
       const actors = await Promise.all(['hands','star'].map(async (mode,i) => {
@@ -298,7 +298,7 @@ try {
         await read.mapAsync(GPUMapMode.READ)
         const data=read.getMappedRange()
         const measured=new Float32Array(data.slice(muscleBytes,muscleBytes+output.size))
-        if(measured.length!==2*groups.length+trunkChannels.length)throw Error('Wrong tissue recruitment width')
+        if(measured.length!==2*groups.length+fibreWork(new Float32Array(muscleCount)).length)throw Error('Wrong tissue recruitment width')
         const mirror=empty ? null : w.gpu_mailbox()
         function same(offset,size,start){
           const actual=new Float32Array(data,offset,size/4)
@@ -317,7 +317,7 @@ try {
           if (!p) throw Error('Missing mirror pose')
           const commands=new Float32Array(w.memory.buffer,p+4*(terrain-muscleCount),muscleCount)
           expected.set(workOf(groups,commands))
-          expected.set(trunkChannels.map(i=>commands[i]),2*groups.length)
+          expected.set(fibreWork(commands),2*groups.length)
           w.gpu_abort()
         }
         for (let i=0; i<measured.length; i++) {
@@ -1073,7 +1073,7 @@ try {
         assert.ok(run.peak<10)
       }
     }
-  } else if(tissue) {assert.equal(result.checks,192);assert.equal(result.reports,6)}
+  } else if(tissue) {assert.equal(result.checks,336);assert.equal(result.reports,6)}
   else if(stops) { assert.equal(result.stops,106); assert.equal(result.blades,8) }
   else if(thumbs) {
     const hands=result.casts.flat()

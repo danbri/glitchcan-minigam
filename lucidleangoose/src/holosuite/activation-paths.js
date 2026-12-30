@@ -1,16 +1,17 @@
 // Display coordinates only. Channels follow the committed motor, including
 // the two independent forearms and scapulae. Each end is link-local in metres.
 import { person } from '../engine/characters/muscle-body/model.js'
-import { articulatedPaths, musclePaths } from '../engine/characters/muscle-body/paths.js'
+import { articulatedPaths } from '../engine/characters/muscle-body/paths.js'
 import { palmFields } from '../engine/ana/palm-fields.js'
 import hands from '../engine/ana/hand-table.json' with { type:'json' }
 import frames from '../../docs/studies/hands/hand-frames.json' with { type:'json' }
+import { forearmPaths } from '../engine/ana/forearm-paths.js'
 import { girdlePaths } from '../engine/ana/girdle-paths.js'
 
 export function activationPaths(rest) {
   const rows=[],model=person()
-  function add(i,a,b,sigma){
-    rows.push(...a,...b,i,sigma,0,0)
+  function add(i,a,b,sigma,count=1,weight=1){
+    rows.push(...a,...b,i,sigma,count,weight)
   }
   // Estimate a visual width from peak force and a reference specific
   // tension of 0.30 N/mm². The Gaussian is a display kernel, not a mass.
@@ -31,10 +32,6 @@ export function activationPaths(rest) {
     })
     for(let k=1;k<sites.length;k++)add(i,sites[k-1],sites[k],width(peak))
   })
-  // The excursion-only channels lack separate physical belly sites.
-  // Reuse the corresponding SDF forearm corridors up to the wrist,
-  // leaving the long passive tendons out of the heat map.
-  const fore=musclePaths(model).slice(36,48)
   const palm=palmFields()
   for(const [side,{links,arch}] of hands.sides.entries()){
     const sign=side?-1:1
@@ -52,15 +49,11 @@ export function activationPaths(rest) {
       return [...mirror([0,1,2].map(k=>d[0]*r[k]+d[1]*r[k+3]+d[2]*r[k+6])),links[j-1][0]]
     }
     for(const {pull,a,b,width:w} of palm)add(channel+pull,site(a),site(b),w*.00075*scale)
-    const corridors=[6,6,7,null,null,8,8,9,null,null,8,8,9,null,null,8,8,9,null,null,
-      10,null,null,null,null,11,11,11,2,3,4,5,0,1]
-    corridors.forEach((route,j)=>{
-      if(route==null)return
-      const [a,b]=fore[route].points, radius=side?32:3
-      const start=[...mirror(a.at),a.body===2?(side?8:2):radius]
-      const end=b.body===4?[0,0,0,hands.sides[side].carpus.link]:[...mirror(b.at),radius]
-      add(channel+j,start,end,width(hands.pulls[j][1]))
-    })
+    // The first record draws the shared belly. Consecutive records
+    // supply tendon weights with the same order as tissueDrive.
+    for(const {channels,weights,peak,points:[a,b]} of forearmPaths(rest,side)){
+      channels.forEach((i,k)=>add(i,[...a.at,a.body],[...b.at,b.body],width(peak),k?0:channels.length,weights[k]))
+    }
     for(const {channel,points:[a,b],peak} of girdlePaths(rest,side)){
       add(channel,[...a.at,a.body],[...b.at,b.body],width(peak))
     }

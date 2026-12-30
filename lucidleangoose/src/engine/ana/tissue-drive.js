@@ -3,6 +3,7 @@
 // d3/hand.rs. Each muscle belly contributes once, on its own side.
 // Equal means are a regional estimate until the field labels individual
 // fascicles. Tendon-only regions and the unmodelled intrinsic foot stay passive.
+import { forearmGroups } from './forearm-groups.js'
 import { muscleCount } from './anatomy-gpu.js'
 import hands from './hand-table.json' with { type: 'json' }
 
@@ -40,6 +41,12 @@ export function workOf(groups, activation) {
     paths.reduce((sum,i) => sum + Math.max(0, Math.min(1, activation[i])), 0) / paths.length : 0)
 }
 
+// Reference for the per-path readout test.
+export function fibreWork(activation) {
+  return trunkChannels.map(i=>activation[i]).concat(forearmGroups.flat().map(({channels,weights})=>
+    channels.reduce((sum,j,i)=>sum+weights[i]*activation[j],0)))
+}
+
 // One activation snapshot per actor feeds the wave and bulk passes.
 // Both consumers must agree on the order stored in the tissue asset.
 export function tissueDrive(device, copyActivation) {
@@ -47,11 +54,17 @@ export function tissueDrive(device, copyActivation) {
   async function prepare(groups) {
     const map = pathGroups(groups)
     const lanes = map.concat(trunkChannels.map(i=>[i]))
+    const forearms = forearmGroups.flat()
     const cases = lanes.map((paths, i) => {
       const terms = paths.map(j => 'clamp(act[' + j + '],0.,1.)')
       const value = terms.length ? '(' + terms.join('+') + ')/' + terms.length + '.' : '0.'
       return 'case ' + i + 'u: { work[i] = ' + value + '; }'
     })
+    for(const {channels,weights} of forearms){
+      const terms=channels.map((j,i)=>'clamp(act['+j+'],0.,1.)*'+weights[i].toExponential(9))
+      const i=cases.length
+      cases.push('case '+i+'u: { work[i] = '+terms.join('+')+'; }')
+    }
     const code = `
       @group(0) @binding(0) var<storage,read> act:array<f32>;
       @group(0) @binding(1) var<storage,read_write> work:array<f32>;
@@ -66,7 +79,7 @@ export function tissueDrive(device, copyActivation) {
     if (closed) throw Error('Tissue drive closed')
     const U = GPUBufferUsage
     input = device.createBuffer({ label, size: 4*muscleCount, usage: U.STORAGE | U.COPY_DST })
-    output = device.createBuffer({ label, size: 4*lanes.length, usage: U.STORAGE | U.COPY_SRC })
+    output = device.createBuffer({ label, size: 4*cases.length, usage: U.STORAGE | U.COPY_SRC })
     const bind = device.createBindGroup({
       layout: pipeline.getBindGroupLayout(0),
       entries: [input,output].map((buffer,binding) => ({ binding, resource: { buffer } })),
@@ -77,7 +90,7 @@ export function tissueDrive(device, copyActivation) {
       const pass = cmd.beginComputePass({ label })
       pass.setPipeline(pipeline)
       pass.setBindGroup(0, bind)
-      pass.dispatchWorkgroups(Math.ceil(lanes.length / 64))
+      pass.dispatchWorkgroups(Math.ceil(cases.length / 64))
       pass.end()
       device.queue.submit([cmd.finish()])
     }

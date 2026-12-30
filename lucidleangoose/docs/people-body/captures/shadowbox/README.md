@@ -1,5 +1,30 @@
 # Shadowbox arm comparison
 
+## Forearm recruitment
+
+[Inspect both arms with activation enabled](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?activation=1&move=hands&view=hands&layer=muscles). The [material description](../../ana-fields.md#activation-on-the-gpu) gives the signal and geometry estimates.
+
+### What reaches the surface
+
+[The recorded tick 64–72 interval](../../../../tests/fixtures/shadowbox/forearms/box-64.json.gz) contains all 24 compartment signals. Starting with the same positions, velocities, incoming waves and bone motion, change only the forearm effort in the bulk solve. The first control mutes it. The second assigns each compartment the original mean of its side’s 21 extrinsic motor signals while retaining local fibre directions. The untouched repeat matched all 4,965 final positions exactly.
+
+RMS and peak measure surface displacement differences between the elbow and carpus. Shortening is the percentage reduction in volume-weighted fibre length compared with the control. A negative number means the local signals produced less overall shortening than the uniform mean.
+
+| Control | Arm | RMS (mm) | Peak (mm) | Shortening |
+|---|---|---:|---:|---:|
+| Muted | Right | 0.79 | 1.80 | 0.999% |
+| Muted | Left | 0.87 | 2.20 | 0.928% |
+| Uniform | Right | 0.30 | 1.03 | −0.183% |
+| Uniform | Left | 0.27 | 0.84 | −0.025% |
+
+The physical change from subdividing the region is small in this interval. The overlay makes the activation easier to see than the deformation itself. This comparison excludes any additional changes from the wave solver.
+
+### Reproduce the checks
+
+- `node scripts/tissue-gpu-check.mjs --replay=tests/fixtures/shadowbox/forearms/box-64.json.gz --isolate-forearms` runs the paired comparison above. Previous captures still replay with their recorded signal layout.
+- `node scripts/tissue-gpu-check.mjs --forearms` uses two bodies with fixed bones. For each compartment one actor activates the right side at 35% and the other activates the left, each from rest for one 60 Hz step. All 24 measurements showed shortening, from 0.116% to 1.093%. No strain difference was detected on the opposite side. This is an isolated material test.
+- `node scripts/tissue-gpu-check.mjs --live-box --guard --head --compression` runs the motor from startup. At tick 120 (0.5 s), right and left muscle corner peaks were 29.09 and 29.22 mm. Minimum displayed volume ratio was 0.318. All four sampled ticks passed without a refused step. At tick 72 the deficit below half volume increased from 26.89 to 27.20 mL versus `c9a5d47b4`. At tick 120 it decreased from 30.91 to 30.87 mL. This short test does not establish long-term stability.
+
 ## Passive support around the elbow
 
 The [WebGPU support pass](../../ana-fields.md#passive-supports-at-a-folded-joint) changes where connective tissue pulls, leaving the physical motion to the solver. The two measures below answer different questions. A support fold is a tetrahedron turned inside out in the reference points. A volume deficit measures compression in the actual displayed tissue, as defined in the next section.

@@ -1,3 +1,4 @@
+import { forearmFibres } from './forearm-fibres.js'
 import { trunkFibres } from './trunk-fibres.js'
 import { tissueChain, tissueSetup } from '../characters/tissue.js'
 import { createTissueGpu } from '../characters/tissue-gpu.js'
@@ -14,9 +15,10 @@ export function advanceTissueBulk(solver, dt, recruitment, field) {
 }
 
 // Both solvers must use the same rest geometry and recruitment order.
-export function tissueMaterial(file, linkRest) {
+export function tissueMaterial(file, linkRest, { forearms = true } = {}) {
   const setup = tissueSetup(file, COUNT)
   if (linkRest) setup.tables = trunkFibres(file, setup.tables, linkRest)
+  if (linkRest && forearms) setup.tables = forearmFibres(file, setup.tables, linkRest)
   return setup
 }
 

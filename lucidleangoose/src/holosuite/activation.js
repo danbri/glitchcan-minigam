@@ -29,15 +29,24 @@ struct Strip {
 }
 @vertex fn projectMuscle(@builtin(vertex_index) v:u32,@builtin(instance_index) j:u32)->Strip {
   let m=routes[j];
+  var out:Strip;
+  let count=u32(m.info.z);
+  if(count==0u){out.pos=vec4f(0.,0.,-1.,1.);return out;}
   var a=site(m.a); var b=site(m.b);
   let za=dot(a,F.fw.xyz); let zb=dot(b,F.fw.xyz);
-  var out:Strip;
   if(max(za,zb)<=.018){out.pos=vec4f(0.,0.,-1.,1.);return out;}
   if(za<.018){a=mix(a,b,(.018-za)/(zb-za));}
   if(zb<.018){b=mix(b,a,(.018-zb)/(za-zb));}
   out.a=pixel(a); out.b=pixel(b);
   let width=m.info.y*size*F.params.y/(2.*F.fw.w);
-  out.data=vec2f(width,clamp(activation[u32(m.info.x)],0.,1.));
+  // Several digital tendons can share a single active compartment.
+  // Combine before projection so the strongest digit cannot light all of it.
+  var effort=0.;
+  for(var k=0u;k<count;k++){
+    let info=routes[j+k].info;
+    effort+=info.w*clamp(activation[u32(info.x)],0.,1.);
+  }
+  out.data=vec2f(width,effort);
   let pad=3.*max(1.25,width/min(out.a.z,out.b.z));
   let uv=vec2f(f32(v&1),f32(v>>1));
   let p=mix(min(out.a.xy,out.b.xy)-pad,max(out.a.xy,out.b.xy)+pad,uv);
