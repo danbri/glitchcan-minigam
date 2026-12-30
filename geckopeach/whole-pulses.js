@@ -60,7 +60,7 @@ const times = ({ rows, columns, v }, x, out, from = 0) => { // x is a row: x tim
 const sigmoid = (x) => 1 / (1 + Math.exp(-x))
 
 export class WholePulses {
-  // net: pulseNetwork(). own: { person: [4 numbers], life: 1 (size of the chance), noise: 1 (size of the made noise), late: 1 (size of the changes of the period) }. engine: { curves (pulseShapes), returnPhase }. text: for the chance.
+  // net: pulseNetwork(). own: { person: [4 numbers], life: 1 (size of the chance), noise: 1 (size of the made noise), late: 1 (size of the changes of the period), least: the smallest loudness, 10 dB }. engine: { curves (pulseShapes), returnPhase }. text: for the chance.
   constructor(net, own, engine, text) {
     Object.assign(this, { net, own, engine })
     const { cells } = net
@@ -80,7 +80,7 @@ export class WholePulses {
     const { net, own, state } = this
     const { cells: H, curves: J, chance, bands, knots } = net
     if (start) state.fill(0)
-    const x = Float64Array.from([...c, ...own.person, ...Array.from({ length: chance }, () => (own.life ?? 1) * this.normal())])
+    const x = Float64Array.from([Math.max(c[0], own.least ?? -4), ...c.slice(1), ...own.person, ...Array.from({ length: chance }, () => (own.life ?? 1) * this.normal())])
     const g = times(net.gx, x, net.gb.v.slice())
     const q = times(net.gh, state, new Float64Array(3 * H))
     for (let k = 0; k < H; k++) {

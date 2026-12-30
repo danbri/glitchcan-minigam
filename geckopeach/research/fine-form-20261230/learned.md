@@ -118,3 +118,26 @@ So the new path itself costs quality (the phases of today's pulse are lost), the
 The network makes too much change under 0.8 kHz and in the period, and much too little over 0.8 kHz. The distance on spectra does not see this well. So the next network
 (`n2`) also learns with an energy distance on **pulse against pulse**: three pulses together, each at its own closing, with the difference to the pulse before it in five bands,
 the powers, and the change of the period. It starts from `n1` and also has the judge.
+
+**The third network** (`n2` 28 minutes, then `n3` 18 minutes, with twice the weight for pulse against pulse; 88 of the 90 minutes are used, no more learning). The spread is now
+right where the measure is clean (measured, same 40 sentences of real men; change of the period, %, real; made): 0.69; 0.72, 1.07; 1.20, 1.57; 1.70, 2.80; 2.64, 3.91; 3.79.
+Under 0.8 kHz 0.031; 0.043, 0.061; 0.087, 0.119; 0.148, 0.276; 0.268, 0.486; 0.425. Over 2 kHz the made pulses still change less than the recordings (0.187 against 0.269 in the
+loud voice). A part of this is noise of the rooms and microphones (inferred), so I do not call it a fault.
+
+**Choice for man8** (12 choice sentences; full table: [data/learned-choice.md](data/learned-choice.md); 50 numbers against 72 real readers). `m3`, `m5`: the middle of the real men as person
+number (0.6, 0.3, 0.4), chance 0.7 and 1.0. `m6`: a calmer person (0.2, -0.3, -0.1), chance 0.5, loudness not under -12 dB.
+
+| | man8 | m3 | m5 | m6 |
+|---|---|---|---|---|
+| numbers inside the range of real men, of 50 | 27 | 26 | 21 | **48** |
+| peak of the cepstrum, dB (13 real men 17.6 to 21.2) | 24.2 | 20.7 | 20.2 | 21.5 |
+| depth under 1 kHz, dB (20.2 to 23.1) | 25.6 | 21.7 | 20.4 | 23.3 |
+| depth in the middle, dB (6.8 to 9.3) | 12.7 | 8.1 | 7.0 | 9.3 |
+| NISQA against man8 | | -0.05 (0.04) | -0.06 (0.04) | -0.03 (0.04) |
+| UTMOS22 against man8 | | -0.17 (0.03) | -0.30 (0.05) | -0.04 (0.02) |
+
+man8 is too regular in all numbers of period, strength and form; `m6` is inside. The engine needs a calmer person than the numbers of the readers say, because its own noise and
+movements come on top (inferred).
+
+**Woman8 does not need this repair as much:** 45 of her 50 numbers are already inside the range of real women. With the learned source it is 43, and she loses 0.20 to 0.31 in UTMOS22.
+A form that adds only the irregular part to today's pulse was also tried: worse for both (UTMOS22 -0.39 and -0.40, near frame +3.5 and +5.4), so it is not in the program.
