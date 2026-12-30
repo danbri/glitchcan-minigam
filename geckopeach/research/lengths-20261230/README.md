@@ -173,3 +173,35 @@ Commit **9208a04b6046bd7c9b061f3665f34002f04b2516**, `clips/<text>-<person>.mp3`
 - They replace the first clips (section 8), in which the man speaks too quickly. The first clips are only in the history now.
 
 **The live page:** `node ../join-20261230/page.mjs <folder of people-live-7> <new folder>` makes ten persons: 9 with the new lengths, 8 with the lengths of people-live-8. Tested in Chromium at phone size (M): all ten speak with all four choices of the folds, first sound after 61 to 76 ms, Stop works, no errors.
+
+## 13. Result of the test (M; one time; 20 women and 20 men of train.clean.360, 5 sentences each)
+In the **sound**, tables in `data/test-compare.txt`, `data/test-extremes-clicks.txt`, `data/test-utmos22.json`, `data/same.txt`. "Now" is woman8 and man8, "new" is woman9 and man9.
+
+| | measure | woman now, **new** (readers 5, 25, 50, 75, 95 %) | man now, **new** (readers) | limit kept? |
+|---|---|---|---|---|
+| 1 | strong less weak vowels, ln | 0.56, **0.60** (0.30 0.44 0.62 0.74 0.96) | 0.74, **0.69** (0.40 0.57 0.66 0.81 0.93) | yes, yes. But "now" was inside too |
+| 2 | measures outside the 5 to 95 % range | 4, **2** | 5, **3** | yes, none new |
+| 3 | r with the reader of the same sentence | 0.708, **0.729**: +0.021 +- 0.007 | 0.713, **0.735**: +0.022 +- 0.007 | yes; at the low end of section 4, **under the forecast of section 11** |
+| | the same, our lengths from the plan | 0.672, **0.755**: +0.083 +- 0.007 | 0.698, **0.763**: +0.065 +- 0.008 | (not a limit) |
+| 4 | sounds for 1 s | 13.2, **12.6** (9.3 11.1 11.9 12.4 14.0) | 11.9, **12.4** (11.2 11.7 12.4 13.0 14.3) | **woman no, just** (12.4); man yes |
+| 7 | UTMOS22, 40 clips | 4.01, **4.05** +- 0.04 | 3.85, **3.91** +- 0.03 | yes |
+| 8 | longer than 99.9 % of the readers / shorter than 0.1 %, of 1,000 sounds | 0 and 1.0, **0 and 0.7** | 0 and 0, **0 and 0.2** | woman yes; **man no: one sound of 4,159** |
+| 9 | clicks, not finite values | 0, **0** | 0, **0** | yes; the largest step between two samples is larger (0.74 and 0.88 of the largest sample; before 0.56 and 0.73), in one place each |
+| 10 | persons without the options, 116 sounds | the same, sample for sample | | yes |
+
+**What got better in the sound:**
+- vowels of small words against the reader of the same sentence: woman -0.09 to **-0.02**, man -0.08 to **0.00**.
+- length of a whole word against what the text says, SD of content words: woman 0.10 to **0.14** (readers 0.13 to 0.26), man 0.06 to **0.14** (0.12 to 0.25). Still less than the middle reader (0.17 and 0.19).
+- last consonants of the man -0.18 to -0.08; one consonant before the vowel, woman +0.08 to +0.05.
+
+**What did not get better:** the spread of the consonants in a sentence stays too small (0.43 and 0.43; readers 0.44 to 0.63 and 0.48 to 0.62). A network that learns a mean gives means. The spread of all sounds is also too small.
+
+**Not measured:** second stress (only one reader has 5 such vowels in the test). This repair rests on dev.clean only.
+
+**Two readings of row 3.** In the plan the gain is large, in the sound it is small. The tool shows only a part of a change (section 6), so the sound hides a part of the gain. But the network learned from numbers of the same tool, so it may also have learned a habit of the tool, and that part of the gain in the plan is not real. The truth is between 0.02 and 0.08. I cannot say where.
+
+**Similar melody with the new form** (plan, dev.clean): man 0.42 to 0.40, woman 0.45 to 0.44. I also gave the man four other names for his chance: 0.38 to 0.41 with the old lengths, 0.38 to 0.43 with the new ones; the likeness to the readers is 0.48 to 0.51 in both. So the new lengths do not change the melody, and one name for the chance is worth +-0.015.
+
+**Does a reader slow down at important words?** Yes, some words are longer than the text says (SD 0.14 to 0.16 for content words), but these words are not higher (r 0.03 to 0.06) and the next word does not change with them (r -0.06). I cannot say from the text which words they are. So our chance puts them at random places: this is the largest risk for the ear.
+
+Forecasts: 1 right. 2 right for the number of faults, right for the spread. 3 wrong (too high) in the sound, right in the plan. 4 wrong for the woman. 7 right for the woman, just wrong for the man (+0.06). 8 wrong: no long sounds.
