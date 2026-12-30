@@ -1,0 +1,5 @@
+"""Better closings of the folds for the inputs of steps.mjs: python3 closings.py <folder of inputs.py> <new folder>   -> in.json with the closings of real.py, closings.pkl {id: (times, voiced)}. The polarity is that of person.pkl."""
+import json, os, pickle, sys; H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H); import numpy as np, real as R, source as S, lack as L
+a, b = sys.argv[1:3]; os.makedirs(b, exist_ok=True); D = pickle.load(open(a + '/person.pkl', 'rb'))['D']; J = json.load(open(a + '/in.json')); G = {}; moved = []
+for i in J: g, v, _ = R.pulses(S.sosfiltfilt(L.lp, D[i]['x'].astype(float)), D[i]['polarity']); G[i] = (g, v); J[i]['gci'] = np.round(g, 6).tolist(); o = np.asarray(D[i]['gci'])[np.asarray(D[i]['vo']) > 0]; moved += [np.abs(o - t).min() for t in g[v]]
+json.dump(J, open(b + '/in.json', 'w')); pickle.dump(G, open(b + '/closings.pkl', 'wb')); print(b, len(J), 'distance of the new closings to the old, ms: middle %.3f, 90 %% %.3f; over 1 ms %.1f %%' % (1000 * np.median(moved), 1000 * np.percentile(moved, 90), 100 * np.mean(np.array(moved) > .001)))

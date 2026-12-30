@@ -4,7 +4,7 @@
 FORMS(t, o, voice, sounds, seed)    -> all forms of a sentence: t, o = parts of the teacher and of ours"""
 import os; os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
 import numpy as np, pyworld; from scipy.signal import butter, sosfiltfilt
-FS, NF = 16000, 1024; W = 2 * np.pi * np.arange(NF // 2 + 1) / NF; HZ = np.arange(NF // 2 + 1) * FS / NF; REACH, WIDE = 3, 1.2; SURE = True
+FS, NF = 16000, 1024; W = 2 * np.pi * np.arange(NF // 2 + 1) / NF; HZ = np.arange(NF // 2 + 1) * FS / NF; REACH, WIDE = 3, 1.2; SURE = True; FAR, TURNS, HOLD = 24, 4, .02
 erb = lambda f: 21.4 * np.log10(1 + .00437 * f); inv = lambda e: (10 ** (e / 21.4) - 1) / .00437
 BEAT = ((100, 800), (800, 1500), (1500, 2500), (2500, 3500), (3500, 5000), (5000, 7200))
 def triangles(c): return np.stack([np.interp(HZ, c, np.eye(len(c))[k]) for k in range(len(c))])
@@ -45,12 +45,12 @@ def cut(x, g, v, like=None):
     E = np.log(pyworld.cheaptrick(x.astype(np.float64), 1 / T, g[K], FS, q1=-.15, fft_size=NF) + 1e-14) / 2; q = np.eye(m) * .5
     for j in range(m):
         for i in (j - 1, j + 1): q[j, i if 0 <= i < m and run[i] == run[j] else j] += .25
-    H = minimum(q @ E); R = S / H; at = g[K].copy(); no = near(run); f = np.interp(HZ, (0, 80, 3000, 4500), (0, 1, 1, 0)); cap = np.interp(HZ, (60, 100, 4500, 5500), (0, 1, 1, 0)); D = np.arange(-24, 25) / FS / 4 # +- 0.375 ms, steps of 16 us
+    H = minimum(q @ E); R = S / H; at = g[K].copy(); no = near(run); f = np.interp(HZ, (0, 80, 3000, 4500), (0, 1, 1, 0)); cap = np.interp(HZ, (60, 100, 4500, 5500), (0, 1, 1, 0)); D = np.arange(-FAR, FAR + 1) / FS / 4 # FAR 24 = +- 0.375 ms, steps of 16 us
     late = np.zeros(m)
-    for _ in range(4):
+    for _ in range(TURNS):
         Z = R * np.exp(1j * W * FS * late[:, None]); M = no @ Z
         if SURE and m: like_ = np.abs(((np.conj(M) * Z).sum(0) @ B24.T)) / np.sqrt(((np.abs(M) ** 2).sum(0) @ B24.T) * ((np.abs(Z) ** 2).sum(0) @ B24.T)); like_ = np.clip(like_, 0, .98) ** 2; f = ((like_ / (1 - like_)) / (((np.abs(Z) ** 2).sum(0) @ B24.T) / B24.sum(1))) @ B24 * cap # bands that are the same from pulse to pulse count more
-        U = np.exp(1j * W[None] * FS * D[:, None]) * f; s = np.real((np.conj(M) * R) @ U.T) - 0; s = s / (np.abs(s).max(1, keepdims=True) + 1e-9) - .02 * (D * 1000 / .3) ** 2; i = s.argmax(1); late = D[i] * .999
+        U = np.exp(1j * W[None] * FS * D[:, None]) * f; s = np.real((np.conj(M) * R) @ U.T) - 0; s = s / (np.abs(s).max(1, keepdims=True) + 1e-9) - HOLD * (D * 1000 / .3) ** 2; i = s.argmax(1); late = D[i] * .999
         late -= (no + np.eye(m)) @ late / 2
     R = R * np.exp(1j * W * FS * late[:, None]); at = at + late; M = no @ R; hz = float(np.median(1 / T)) if m else 150.; B = bands_of(hz) if like is None else like['B']
     G = ((np.conj(M) * R) @ B.T) / ((np.abs(M) ** 2) @ B.T + 1e-9); own = near(run, True); mean = own @ G; C = np.where(np.abs(mean) > .3, G / np.where(np.abs(mean) > .3, mean, 1), 1); C = np.where(np.abs(C - 1) > 2, 1, C); P = (mean @ B) * M
