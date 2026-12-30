@@ -216,3 +216,26 @@ Lower man: 89.6 Hz, F1 to F4 0.927, F3 and F4 0.963 of the mean man (old: 97.8 H
 ## 15. The page
 `node scripts/page.mjs <folder of snapshots/people-live-7 of master> <new folder>`: a copy with the engine of this branch, four new entries of persons, no new data file, and one new `?v=` tag in all four places. Persons: Woman (no change), Man, Man less regular folds, Man lower, Man higher. Test with `../high-sounds-20261229/scripts/page-check.mjs <new folder>` in Chromium, 390 px wide (M): all passed; first sound after 58 to 77 ms; Stop; all choices of the folds; no errors; no scroll to the side.
 Put it beside `people-live-7`, for example as `geckopeach/snapshots/people-live-8` (it links to `../people-live-7/` and `../rhythm-1/`).
+
+## 16. Independent check (started 30 December 2026, 07:15 UTC)
+Another agent. I had read all of this record, `scripts/`, the changes of the engine and the check before (`../real-readers-20261229/README.md`, section 14). I cannot hear. No training. **This plan was pushed before the first number of the check.** Scripts: `scripts/check/`; results: `data/check/`.
+
+**Texts:** 40 new ones, `scripts/check/texts.json` (`v`), written now, and the 74 words that differ in one sound. **Readers:** men of LibriTTS train.clean.100 (new for all steps, up to 14, pitch under 155 Hz) and, because all men of VCTK are used up, the VCTK men of half D (used in the check before, not for a choice here). Folds `breath`.
+
+| question | measure | limit (the limits of section 4 count again), or forecast (I) |
+|---|---|---|
+| texts or readers of the test used for the choice? | own program: equal texts and five equal words in a row between the choice sentences and `m`, `n`, `v`; lists of readers | none |
+| limits changed after numbers? | sections 1 to 4 and `forms.json` against their commits | equal, or named |
+| clips from the committed code? | all 45 made again | equal byte for byte |
+| hiss or buzz back? | bands of the vowels, L, M, N on `v`; noise alone | 5.5 to 11 kHz not over the 90 % reader of both kinds |
+| narrow resonances (hollow, nasal, metallic) | (a) ripple: long-term spectrum of the vowels in steps of 1/12 octave less the same with 1 octave of smoothing, 300 to 8000 Hz: standard deviation and largest peak, for readers and ours; (b) the same for each vowel sound | standard deviation and largest peak not over the 90 % reader; forecast: the peaks at 1.5 and 5 kHz (Q 1 and 2.5) are inside, the lower man (+14 dB at 4.9 kHz) is at risk |
+| single sounds too loud or missing | 5 and 95 % of each sound, by the next sound (pause, without voice, with voice, open), against single sounds of the readers | 3 dB outside is a fault. At risk: N, M, NG before a pause (pulses +10 to +11 dB), L, last K |
+| does the voice jump at the start of a last N, M, NG? | loudness of N less loudness of the vowel before it, and the change of loudness in 20 ms at the border | inside 5 to 95 % of the readers |
+| words, clear and in noise | Parakeet, `v` and the 74 words, other noise than before (other seed); small.en in noise at 0 dB (speech and street) for the man and the lower man | as section 4; forecast: man -80 to -120 wrong words, lower man no sure difference |
+| the men | pitch, formants, likeness to each other on `v`; in addition the likeness of one real man to the nearest other man, and of a man to himself with other texts | under 0.80; F1 to F4 inside 10 to 90 % of men |
+| too regular | peak of the cepstrum and change of the period against the readers | named |
+| other persons | sha256 against the engine of 79d4a8b37, own texts, folds, rates, 24 kHz too | equal |
+| cost | least of 9 runs | not over the old form by 15 % |
+| page | `scripts/page.mjs` and `page-check.mjs` at 390 px | passes |
+
+If I repair a small fault, the number is chosen on the 80 choice sentences and readers of the choice, and tested on `v`; I name it here.
