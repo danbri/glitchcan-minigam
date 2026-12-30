@@ -198,4 +198,4 @@ From text: wrong words clear 4 -> 5 of 263, in noise at 0 dB 168 -> 169 of 526; 
 - Minutes of learning: 102 of 150 permitted.
 
 ## 13. Files
-`data/scores-choice.json`, `scores-choice-text.json`, `scores-test.json`, `scores-test-text.json`, `measures-test.json`, `measures-test-text.json`; `../../data/new-voice-correction.json` and `.bin`; `near-test.json`, `folds-test.json`; clips: `clips-first/` (arm `mean`) and `clips-test/` (the frozen form, see its README; commit 1a80267e0db6508e19c09cbf4a8bb10ec5ad17b0, and g01 to g03 in the commit after it).
+`data/small.pkl` (the numbers before the rounding, to learn on from) and `stats.npz` (means of the inputs), `scores-choice.json`, `scores-choice-text.json`, `scores-test.json`, `scores-test-text.json`, `measures-test.json`, `measures-test-text.json`; `../../data/new-voice-correction.json` and `.bin`; `near-test.json`, `folds-test.json`; clips: `clips-first/` (arm `mean`) and `clips-test/` (the frozen form, see its README; commit 1a80267e0db6508e19c09cbf4a8bb10ec5ad17b0, and g01 to g03 in the commit after it).
