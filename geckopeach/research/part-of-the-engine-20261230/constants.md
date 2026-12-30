@@ -139,3 +139,24 @@ The irregular part has the right mean size now (in `now` it is 7 to 12 dB too we
 One new model with four sentences takes 50 minutes and tells about one idea. The map leaves three places open: the resonances (tube), single harmonics that change from pulse to pulse (folds), and speed. So I first ask **which freedom the engine lacks**, with upper limits: the fit of f5, f6 and f7 goes on from `d` for 150 steps with ONE more thing free for each sentence (`scripts/freedom.py`): `none` (the control: only more steps), `tube` (12 widths in time, a second narrow place is one of these forms), `pulse` (16 amounts for each pulse), `filter` (24 numbers of a filter each 10 ms; not physical), and `filter+pulse` if there is time.
 A freedom **counts** if both opinion models gain against `none`, one of them by 2 standard errors, and the mean share grows by 1/3 of the loss or more. If `filter` does not count, no change of the tube, the losses, the walls or the nose can count, because each of these is a filter that moves in time (I; only the change inside one period is not in it).
 Forecast (I): `tube` spectrum -0.05, opinion nothing; `pulse` -0.12, share +0.2; `filter` -0.25, share +0.2; `filter+pulse` share +0.5.
+
+## 11. Result of arm (d) on the held-out sentences (M, 16:19 UTC, mean of four noises, training copy)
+
+| f5, f6, f7 | UTMOS22 | NISQA-TTS | near frame | depth between the harmonics under 1 kHz / 1 to 2 kHz, dB |
+|---|---|---|---|---|
+| teacher | 4.26 | 4.08 | 266.7 | 19.3 / 5.4 |
+| `now` - teacher | -0.19 (0.00) | -0.83 (0.18) | +7.2 (2.1) | +5.4 / +3.0 |
+| **`d` - `now`** | **0.00 (0.04)** | **+0.17 (0.10)** | -2.8 (0.6) | -4.8 / -3.1 |
+| share of the loss | 0.03 | 0.21 | 39 % | |
+
+**Mean share 0.12 (16 to 84 %: -0.03 to 0.26). By the rule of section 6: under 1/3, so the constants are not the reason. No trial person is made.** Each sentence, UTMOS22 / NISQA: f5 -0.08 / 0.00, f6 +0.01 / +0.33, f7 +0.08 / +0.19. My forecast (0.1 and 0.2) was right.
+
+Way of the spectrum loss from `now` to the lowest value:
+
+| | f1 to f4 (the constants heard them) | f5 | f6 | f7 |
+|---|---|---|---|---|
+| `a` | 16 % | 15 % | comes later | comes later |
+| **`d`** | **21 %** | 17 % | 20 % | 16 % |
+| arm (b) of the older record (free pulses) | 33 % | 31 % | - | - |
+
+First clips (16:20 UTC): `clips/constants/<f5 f6 f7>-man-<teacher | now | d>.mp3`, from the training copy, 70 Hz to 7.2 kHz, -23 LUFS, mp3 128 kbit/s.
