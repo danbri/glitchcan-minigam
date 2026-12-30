@@ -276,3 +276,14 @@ This changes the voice in one place only. The melody (0.1 in UTMOS22) and the fi
 
 ## 20. The step `person` of the woman, one part at a time (written before the numbers, 09:10 UTC)
 The filters and the tube of `woman8` cost 0.14 in UTMOS22. I take away one part of `woman8` at a time, 24 choice sentences: `notube` (length and throat back to 1), `nohiss` (no list `hiss`), `nohigh` (no noise over 7 kHz from `high`, no `hissTop`), `nofolds` (no `pulses`, no `leak`). Only a report: these numbers were chosen for size, words and clearness, so I change nothing. Forecast (I): the tube costs most.
+
+**Result (measured, 09:12 UTC; change against `woman8`, in brackets standard errors).** woman8: UTMOS22 3.95, NISQA 3.64.
+
+| taken away | UTMOS22 | NISQA-TTS |
+|---|---|---|
+| tube (length, throat) | +0.03 (2.5) | +0.02 (0.6) |
+| **list `hiss`** | **+0.17 (6.7)** | **+0.06 (2.5)** |
+| noise over 7 kHz | 0.00 | -0.08 (4.4): keep it |
+| folds (`pulses`, `leak`) | +0.09 (4.8) | 0.00 |
+
+The forecast (tube) was wrong: it is the list of the hisses. Both opinion models agree, so this is a candidate for a small repair. **Rule, written before the numbers:** I take away one group of sounds of the list at a time (weak stops `T- K- P- D-`; `S Z SH ZH CH JH`; `TH F V DH HH`; `T K P B D G N`) on the 24 choice sentences. The form that goes to the test keeps as much of the list as possible and gets at least half of the gain. The list was made for clear words, so the test counts the wrong words too. The test runs one time, on the 24 new sentences, with the rule of section 5.
