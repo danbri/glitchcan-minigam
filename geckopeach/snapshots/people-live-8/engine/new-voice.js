@@ -17,10 +17,10 @@
 import {
   Geckospeach, Speaker, Tracks, Timer, Sentence, MouthNetwork, VOWELS, VOICED,
   answer, clip, inFours, layer, pauseInputsOf, planned, randomFrom, readText, sum, withMatrices,
-} from './geckospeach.js?v=20261230join'
+} from './geckospeach.js?v=20261230join2'
 
 const STEP = 0.01 // s
-const version = '?v=20261230join' // a new one after each change of this file, of its data or of geckospeach.js
+const version = '?v=20261230join2' // a new one after each change of this file, of its data or of geckospeach.js
 const CORE = new URL('new-voice-core.js' + version, import.meta.url)
 const files = {}
 
@@ -135,6 +135,7 @@ const SEEN = ['lipAp', 'lipLen', 'tipDeg', 'bodyDeg', 'velum']
 //   to the middle pitch of the voice that the networks know, and `pitch` puts the folds back: research/woman-20261229/README.md
 //   That file can also have own networks for the picture and the mouth, with the tube and the pulses that they learned:
 //   research/woman-picture-20261229/README.md
+//   softer: [semitones over 100 Hz, dB]: over this pitch the pulses get so many dB weaker for each semitone.
 //   reading: 'woman' or 'man': the pauses, the melody and the speed of each sentence as real readers do it; data/new-voice-readers.json and .bin:
 //   class Style, research/real-rhythm-20261230/README.md
 //   back: how near the body of the tongue comes to the soft palate and the throat in the vowels BACK, against that man.
@@ -171,10 +172,10 @@ export const PEOPLE = {
 }
 // The same persons with the pauses, the melody and the speed of the sentences from many readers: research/real-rhythm-20261230/README.md
 PEOPLE.woman8 = { ...PEOPLE.airreal, reading: 'woman' }
-PEOPLE.man8 = { ...PEOPLE.presentclear, reading: 'man' }
-PEOPLE.folds8 = { ...PEOPLE.presentclearfolds, reading: 'man' }
-PEOPLE.lower8 = { ...PEOPLE.lowerclear, reading: 'man' }
-PEOPLE.higher8 = { ...PEOPLE.higherclear, reading: 'man' }
+PEOPLE.man8 = { ...PEOPLE.presentclear, reading: 'man', softer: [7, 0.9] }
+PEOPLE.folds8 = { ...PEOPLE.presentclearfolds, reading: 'man', softer: [7, 0.9] }
+PEOPLE.lower8 = { ...PEOPLE.lowerclear, reading: 'man', softer: [7, 0.9] }
+PEOPLE.higher8 = { ...PEOPLE.higherclear, reading: 'man', softer: [7, 0.9] }
 const OPEN = new Set('AA AE AH AO AW AY EH ER EY IH IY OW OY UH UW M N NG L R W Y'.split(' '))
 const NOSE = new Set(['M', 'N', 'NG'])
 const isOpen = (p) => OPEN.has(p) && !NOSE.has(p)
@@ -373,7 +374,7 @@ class LongTracks extends Tracks {
   // mouth has higher ones. The breath: soft folds let more air through, 0.4 dB for each dB of `soft`.
   forPerson(piece) {
     const { rows, count } = piece
-    const { length = 1, soft = 0, back = 1, hiss, leak, creak } = this.score.person
+    const { length = 1, soft = 0, back = 1, hiss, leak, creak, softer } = this.score.person
     const change = (names, f) => {
       for (const name of names) {
         const row = this.names.indexOf(name) * count
@@ -383,6 +384,7 @@ class LongTracks extends Tracks {
     if (length !== 1) change(['pk', 'fc'], (hz) => hz / length)
     if (soft) change(BREATH, (ln) => ln + (0.4 * soft) / 8.686)
     if (hiss) this.setHiss(rows, count, hiss)
+    if (softer) this.softenHigh(piece, softer)
     if (leak && this.uneven) this.letLeak(piece, leak)
     if (creak?.tight && this.creaks.length) {
       const [low, high] = this.outputs[20].range
@@ -427,6 +429,20 @@ class LongTracks extends Tracks {
       rows[2 * count + i] = more[2] / Math.max(1, all)
     }
     return rows
+  }
+  // The learned level of a vowel grows with its pitch, also over the pitch that the networks know.
+  softenHigh({ level, weights, firstPulse }, [from, less]) {
+    const { sentences, closings } = this.score
+    let s = 0
+    for (let k = 0; k < level.length; k++) {
+      const n = firstPulse + k
+      if (n < 1) continue
+      while (s + 1 < sentences.length && sentences[s + 1].at * STEP <= closings[n]) s++
+      const semitones = -12 * Math.log2(100 * (closings[n] - closings[n - 1])) - sentences[s].shift
+      const minus = (less * Math.max(0, Math.min(semitones, 20) - from)) / 8.686
+      level[k] -= minus
+      for (let j = 5 * k; j < 5 * k + 5; j++) weights[j] *= Math.exp(-minus)
+    }
   }
   // Weak folds do not close, so more air goes through: `leak` dB more breath from 10 dB under the loud voice on, nothing in the
   // loud voice and in the voice of a closed mouth. The same beside a sound without voice, where the folds go apart. But not in the first 30 ms after
