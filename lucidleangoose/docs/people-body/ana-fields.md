@@ -377,7 +377,16 @@ This is a quasistatic correction to a hand envelope that includes the space occu
 
 The bone field generator previously used joint-end normals to round long, sparsely sampled phalanges. The ring and little finger shafts extended about 3.2 and 3.0 mm outside the straight hand field. The hand bake now limits rounding displacement to half a grid cell, reserves an estimated 0.75 mm at each articulating surface and leaves the frame centres and segment lengths unchanged. The heel of the outer palm pad extends over the pisiform. This fit does not introduce a cartilage simulation.
 
-Checks on the shipped caches
+##### Hand fit comparison
+
+The same Holosuite mobile viewport and Star stretch ticks on Chromium SwiftShader. Both columns use the fine volumes. The first uses the original rigid fields and palm pad. The second uses the revised bone fit and SDF pad. The protruding finger bone surfaces disappear at these two instants. These early frames do not test the full range of motion.
+
+| Hand | Initial volume | After fitting |
+|---|---|---|
+| Right, tick 8 | ![Right hand before fitting](field-check/tets-right-before.png) | ![Right hand after fitting](field-check/tets-right-fit.png) |
+| Left, tick 12 | ![Left hand before fitting](field-check/tets-left-before.png) | ![Left hand after fitting](field-check/tets-left-fit.png) |
+
+##### Checks on the shipped caches
 
 - Every resting cell had positive volume. The combined boundary was closed. Sampling triangle corners, edge midpoints and face centres against the rigid hand fields gave minimum clearance 0.497 mm on both sides.
 - The 32 sampled wrist and digit interfaces had resting gaps of 0.1 to 1.7 mm. The 12 archived poses still showed overlap at the right wrist (0.3 mm), index and middle knuckles (1.5 and 1.0 mm) and thumb MCP (1.1 mm). Worst overlap fell from 2.7 to 1.5 mm in this set. These archived poses are separate from live WebGPU trials.
