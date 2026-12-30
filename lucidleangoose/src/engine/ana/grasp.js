@@ -31,7 +31,7 @@ export function grasp(w, START = 1040, getRest = w.bin_rest) {
   }
   parents.forEach((_,j)=>visit(j))
   return {
-    rest: rest.slice(0,COUNT),
+    rest: rest.slice(0,COUNT), linkRest: rest,
     // Capture actual path tensions alongside the hand tendons. Replay and
     // interpolation use the same timestamps as the displayed links.
     read(offset) {

@@ -134,6 +134,8 @@ export function panel(s) {
     (s.room.objects[s.room.selected]?.fixed?'':btn('kick','ArrowUpRight','Launch selected sphere','Launch selected','wide'))+
     btn('clear','Trash2','Clear objects','Clear objects','wide'):'')+hint('Spheres collide with the ground and one another. Body contact is still in development.')
   if(s.tab==='Anatomy') body=section('Whole-body view')+choices('layer',Object.fromEntries(views.map(name=>[name,name])),s.layer,'presets')+
+    toggle('activation','Muscle activation',s.activation)+
+    (s.activation?(s.explode?hint('Reassemble to see activation.'):('<div class="heat-scale"><span>0%</span><span>25%</span><span>100%</span></div>'+hint('Blue is quiet, red is highly active. Paths show recruitment, including when holding still. Forearm routes are estimated.'))):'')+
     (s.layer==='Tets'?hint('Outer faces of the tissue tetrahedra. Finer cells cover the hands, neck, face and scalp. The skull is rigid. Head and hand strain is estimated. Blue is near rest, mint is stretch, amber is compression. Colour saturates at 20% edge strain.')+tensionControl(s):'')+
     btn('inspect','Layers3',s.explode?'Reassemble':'Explode parts',s.explode?'Reassemble':'Explode parts','primary')+hint(s.explode && ['Face','Assembly'].includes(s.assembly)?'Face shows the head’s SDF shapes. Amber pieces carve away material. Drag Separation to trace each arc.':s.explode?'Drag Separation to trace the curves. Orbit with one finger.':'See how the bones, muscles and organs fit together in this pose.')+
     (!s.explode?'<hr>'+section('Compositor')+Object.entries(s.levels).map(([k,v])=>range('layer-'+k,k[0].toUpperCase()+k.slice(1),v,0,100,1,'%')).join('')+btn('restore','RotateCcw','Restore preset','Restore preset','wide'):'')

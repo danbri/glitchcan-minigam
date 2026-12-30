@@ -101,7 +101,7 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
   }
   restart()
   return {
-    real:true, ownHead:true, rest:hand.rest, change, again:restart,
+    real:true, ownHead:true, rest:hand.rest, linkRest:hand.linkRest, change, again:restart,
     close() { if (!closed && !busy) batch.close(); closed = true },
     // Physics may run slower than wall time. Drive the volume on the
     // same clock as its skeleton, including when the GPU is saturated.

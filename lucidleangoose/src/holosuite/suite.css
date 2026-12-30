@@ -222,3 +222,5 @@ dialog p{line-height:1.65;color:#c1d0dd;font-size:13px}
 .expanded .top-tools button[data-action=full]{min-height:42px;color:var(--mint)}
 .expanded:not(.inspecting) .hud{display:none}
 .expanded .hud{left:0}
+
+.heat-scale{display:flex;justify-content:space-between;color:inherit;font-size:.8rem;font-variant-numeric:tabular-nums;padding-top:10px;margin:2px 0 6px;background:linear-gradient(90deg,#0e45ff,#26e0ff 30%,#ffcf59 50%,#ff0b17 88%) top/100% 5px no-repeat}

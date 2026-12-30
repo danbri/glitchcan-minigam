@@ -17,7 +17,7 @@ const study=inertia && !preview && layer==='Dressed'
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let travel=0, prior=null
 const state={
-  room, support:room.support, elastic:inertia, tab:study?'Body':!preview && layer==='Dressed'?'Motion':'Anatomy', group:'Study', move:'balance', impulse:18, direction:'front', hand:initialGesture(location.search),
+  activation:query.get('activation')==='1', room, support:room.support, elastic:inertia, tab:study?'Body':!preview && layer==='Dressed'?'Motion':'Anatomy', group:'Study', move:'balance', impulse:18, direction:'front', hand:initialGesture(location.search),
   tighten:Math.min(5,Math.max(0,Math.round(Number(query.get('tighten'))||0))),
   recovery:true, strength:100, boot:'0', limp:false, wear:'studio',
   floor:'0', wind:0, bearing:0, water:0, grid:true, hilly:false, fixed:'0', mass:6,
@@ -114,6 +114,8 @@ function updateURL() {
   else url.searchParams.delete('gesture')
   if(state.tighten)url.searchParams.set('tighten',state.tighten)
   else url.searchParams.delete('tighten')
+  if(state.activation)url.searchParams.set('activation','1')
+  else url.searchParams.delete('activation')
   if(state.support)url.searchParams.set('support','1')
   else url.searchParams.delete('support')
   if(state.elastic)url.searchParams.set('inertia','1')
@@ -314,6 +316,7 @@ function update(el) {
       studio.ana.layers.soft.gpu.setSurfaceScale(1-state.tighten/100)
       updateURL()
     })
+    if(k==='activation'){updateURL();refresh()}
     if(k==='support'){
       room.support=v
       if(!state.explode)home(v?'feet':'body')
@@ -459,7 +462,7 @@ async function frame(now) {
     room.time+=room.dt;studio.world.time=room.time
     if(orbit)yaw+=dt*.38
     const spread=state.explode?state.spread/100:null
-    await studio.render(fit(),spread,capture?save:null)
+    await studio.render(fit(),spread,capture?save:null,state.activation)
     $('#loading').hidden=true
     canvas.dataset.spread=String(Math.round(100*(spread??0)))
     canvas.dataset.assembly=state.explode?state.assembly:''

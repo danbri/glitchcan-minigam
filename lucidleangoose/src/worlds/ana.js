@@ -254,6 +254,7 @@ export async function anaWorld(canvas, host, q, route, world) {
     flat.setPipeline(single); flat.setBindGroup(0, one); flat.draw(3); flat.end()
     if (shown) person.finish(cmd, route.light ?? output, z, { linear: !!route.light, view: simple(shown) ? null : view, sun: ana.light.place.sun.to, tone: route.plain ? null : LOOKS.portrait, tier, film, rows, draw: (pass, table) => ana.nodes.render(pass, table) })
     if (shown && !route.light) ana.layers.drawInspection(cmd, output, z)
+    route.drawActivation?.(cmd,output,z)
     device.queue.submit([cmd.finish()])
     route.lit = !!(shown && route.light)
     Object.assign(stats, { strands: ana.strands, says: ana.state.says, fallen: ana.state.fallen })

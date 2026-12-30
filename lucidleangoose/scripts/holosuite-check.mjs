@@ -1,4 +1,4 @@
-// node scripts/holosuite-check.mjs <production build folder> <captures> [--surface-pair|--skin|--tissue|--parts|--dressed|--inertia|--face|--palms [--gesture]|--shadowbox [--overhead]|--fibres [--raise]|--tets [--hands|--head]|--support]
+// node scripts/holosuite-check.mjs <production build folder> <captures> [--activation|--surface-pair|--skin|--tissue|--parts|--dressed|--inertia|--face|--palms [--gesture]|--shadowbox [--overhead]|--fibres [--raise]|--tets [--hands|--head]|--support]
 import { chromium } from 'playwright'
 import { existsSync, mkdirSync } from 'node:fs'
 import { resolve,sep } from 'node:path'
@@ -23,7 +23,8 @@ try{
   const measurePalms=palms && process.argv.includes('--gesture')
   const pair=process.argv.includes('--surface-pair')
   const shadowbox=process.argv.includes('--shadowbox')
-  const fibres=pair || shadowbox || palms || process.argv.includes('--fibres')
+  const activation=process.argv.includes('--activation')
+  const fibres=activation || pair || shadowbox || palms || process.argv.includes('--fibres')
   const low=process.argv.includes('--small-buffer') && process.argv.includes('--tissue')
   const page=await browser.newPage(face||tets||support||fibres ? {viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'} : inertia ? {viewport:{width:390,height:844},hasTouch:true,deviceScaleFactor:.5} : low ? {viewport:{width:390,height:710},hasTouch:true,deviceScaleFactor:.25} : parts ? {viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'} : {viewport:{width:1440,height:946}})
   if(measurePalms)await (await import('./ana-palm-clearance.mjs')).trackPalms(page)
@@ -214,8 +215,36 @@ try{
       return b
     }
   })
+  if(activation)await page.addInitScript(()=>{
+    const create=GPUDevice.prototype.createTexture
+    GPUDevice.prototype.createTexture=function(desc){
+      if(desc.label!=='Holosuite · muscle activation')return create.call(this,desc)
+      const heat=create.call(this,{...desc,usage:desc.usage|GPUTextureUsage.COPY_SRC})
+      window.sampleHeat=async()=>{
+        const {width,height}=heat, pitch=Math.ceil(width/64)*256
+        const out=this.createBuffer({size:pitch*height,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
+        const cmd=this.createCommandEncoder()
+        cmd.copyTextureToBuffer({texture:heat},{buffer:out,bytesPerRow:pitch},[width,height])
+        this.queue.submit([cmd.finish()])
+        await out.mapAsync(GPUMapMode.READ)
+        const pixels=new Uint8Array(out.getMappedRange())
+        let cool=0,warm=0,sum=0,peak=0
+        for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+          const i=pitch*y+4*x
+          if(pixels[i]<100)continue
+          sum+=pixels[i+1]
+          peak=Math.max(peak,(pixels[i+1]/pixels[i])**2)
+          if(pixels[i+1]<.31*pixels[i])cool++
+          if(pixels[i+1]>.49*pixels[i])warm++
+        }
+        out.destroy()
+        return {cool,warm,sum,peak}
+      }
+      return heat
+    }
+  })
   const html=existsSync(resolve(root,'holosuite.html'))?'holosuite.html':'index.html'
-  await page.goto('https://suite.test/'+html+(pair?'?layer=skin&view=trunk&move=box':shadowbox?'?layer=muscles&view=trunk&move=box':palms?'?layer=muscles&view=right&move=hands':fibres?'?layer=muscles&view=face&move=star':support?'?support=1':face?'?explode=Face':headTets?'?move=face&layer=tets&view=face':handTets?'?move=hands&layer=tets&view=right':tets?'?layer=tets&move=star&tighten=3':inertia?'?inertia=1':parts?'?explode=1':skin?'?layer=skin':tissue?'?layer=muscles':''),{waitUntil:'domcontentloaded'})
+  await page.goto('https://suite.test/'+html+(activation?'?activation=1&move=box&view=trunk':pair?'?layer=skin&view=trunk&move=box':shadowbox?'?layer=muscles&view=trunk&move=box':palms?'?layer=muscles&view=right&move=hands':fibres?'?layer=muscles&view=face&move=star':support?'?support=1':face?'?explode=Face':headTets?'?move=face&layer=tets&view=face':handTets?'?move=hands&layer=tets&view=right':tets?'?layer=tets&move=star&tighten=3':inertia?'?inertia=1':parts?'?explode=1':skin?'?layer=skin':tissue?'?layer=muscles':''),{waitUntil:'domcontentloaded'})
   const shot=async n=>{await page.screenshot({path:out+'/'+n+'.png'});console.log(n)}
   const click=async (id,v)=>page.click('[data-action="'+id+'"]'+(v?'[data-val="'+v+'"]':''))
   const tick=()=>page.locator('#tick').textContent().then(parseFloat)
@@ -246,7 +275,46 @@ try{
       }
     })
   }
-  if(pair){
+  if(activation){
+    await checkStage()
+    const sample=async()=>{
+      const data=await page.evaluate(()=>window.sampleHeat())
+      console.log('Activity',await tick(),data)
+      assert.ok(data.sum>0)
+      return data
+    }
+    await step()
+    const first=await sample()
+    await step()
+    const second=await sample()
+    assert.notEqual(first.sum,second.sum)
+    assert.ok(second.cool && second.peak>.1)
+    const paused=await tick()
+    await shot('activation-dressed')
+    await click('surface')
+    await page.waitForFunction(()=>document.querySelector('#stage').dataset.layer==='Skin')
+    await sample()
+    assert.equal(await tick(),paused)
+    await click('tab','Anatomy')
+    const toggle=page.locator('label:has([data-key=activation])')
+    await toggle.scrollIntoViewIfNeeded()
+    assert.ok(await toggle.locator('input').isChecked())
+    await toggle.tap()
+    await page.waitForFunction(()=>!location.search.includes('activation=1'))
+    await toggle.tap()
+    await page.waitForFunction(()=>location.search.includes('activation=1'))
+    await click('layer','Muscles')
+    await page.waitForFunction(()=>document.querySelector('#stage').dataset.layer==='Muscles')
+    await checkStage()
+    await sample()
+    assert.equal(await tick(),paused)
+    await shot('activation-panel')
+    await click('tab','Anatomy')
+    await step()
+    await sample()
+    await shot('activation-muscles')
+    assert.deepEqual(errors,[])
+  }else if(pair){
     await checkStage()
     const layer=async name=>{
       await page.waitForFunction(v=>document.querySelector('#stage').dataset.layer===v,name)

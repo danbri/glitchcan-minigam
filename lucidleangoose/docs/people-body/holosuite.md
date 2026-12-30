@@ -2,6 +2,20 @@
 
 [Open the standalone preview](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/). Use HTTPS or localhost with WebGPU enabled. The startup image comes from the actual room. Wait for the WebGPU indicator and live measurements before judging motion. Software adapters and reduced-motion browsers start paused. Software shader compilation can take several minutes.
 
+## See muscle activation during motion
+
+[Shadowbox with activation](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?activation=1&move=box&view=trunk) opens the torso camera. Press Play or step once if paused. Choose **Anatomy → Muscle activation** to toggle the overlay in any assembled view. Pause to compare Dressed, Skin, Muscles, Bones or Tets on one tick. Explode temporarily suspends the overlay because the physical attachments stay together as the display separates.
+
+Blue means low activation. Cyan, amber and red indicate progressively higher activation. The midpoint of the scale represents 25% activation. A muscle can be active while holding still or lengthening under load. To check whether recruitment actually shortens the tissue, see the [paired Shadowbox measurements](captures/shadowbox/README.md#how-much-motion-comes-directly-from-trunk-recruitment).
+
+The WebGPU pass reads 150 activation values and 60 solved link frames from the displayed actor. It projects the mounted endpoints and guides of each path, with Gaussian falloff across the path and around its ends. Width is estimated from peak force or the intrinsic hand field. A depth fade allows the signal to show through nearby tissue and clothing. Overlap uses the strongest spatially weighted signal, with a square-root colour scale to keep low levels distinguishable. The pass has no influence on muscle force or pose.
+
+* Proximal routes use the SDF attachment and guide points. Straight segments approximate curved wraps. The shoulder girdle uses the fitted sites in the mechanical model.
+* Palm routes use the shared hand fields. Several forearm channels share estimated belly locations since the controller defines tendon excursions at the joints. A patch of colour there can represent several muscles.
+* The map covers the motor’s body and hand channels. It does not infer facial activity from expressions. Tissue strain in Tets has its own colour scale. Turn the overlay off to read strain alone.
+
+Run `node --test tests/activation-paths.test.js` and `npm run build:holosuite`, then `node scripts/holosuite-check.mjs dist/holosuite /tmp/holosuite-activation --activation` for the phone test.
+
 ## Inspect balance
 
 [Open the balance map](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?support=1) or turn on **Motion → Balance map**. Start playback or advance one step if paused. Choose **Feet** for a closer view. In Balance, set the impulse and direction, then choose **Restart · push at 0.5 s**. This resets the trial and schedules one push at tick 120 regardless of frame rate. The direction names refer to the side Ana is pushed from. **Front** pushes her backwards. To push at any time or during Walk, use **Apply push**. Turn off Explode to return to live mechanics.

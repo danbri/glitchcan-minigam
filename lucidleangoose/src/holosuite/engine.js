@@ -43,7 +43,14 @@ export async function openStudio(canvas,room,status,fail) {
     await route.layersReady()
     if(route.stats.layersError) throw Error(route.stats.layersError)
   }
-  async function render(view, spread, capture) {
+  let activation
+  world.cleanup(()=>activation?.close())
+  async function render(view, spread, capture, showActivation) {
+    if(showActivation && spread==null && !activation){
+      const {activationMap}=await import('./activation.js')
+      activation=await activationMap(device,format,state,ana.light.frame)
+    }
+    route.drawActivation=showActivation && spread==null ? activation.draw : null
     const tick=state.physicsTick
     room.inspect=spread!=null
     ana.layers.explode(spread??0)
