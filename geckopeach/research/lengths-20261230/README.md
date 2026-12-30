@@ -227,7 +227,7 @@ Wrong words, %. In brackets: change, and the range of 95 % (sentences drawn agai
 
 The new errors of the man in the clear: about half are only other spellings ("there four", "1830", "two" for "too", "Rachel"). Real ones: "deity" for "gaiety", "death" for "deft", "tape" for "cape", "drive" for "doctor".
 
-## 14. What this means for the page
+## 14. What this means for the page (for the repaired form see section 19)
 By my rule of section 4 (rows 3, 5, 6, 8, 9), **the new form must not go on a page as the normal voice before the owner has listened to the clips.** Three limits are missed, all by a little: words in noise for the woman with one of two judges, one very short sound of the man, and the largest step at three releases. The page of section 12 is ready and shows both forms side by side. It gives the choice to the owner and does not replace a voice.
 
 ## 15. Open
@@ -277,3 +277,46 @@ All 16 readers: **+0.061 +- 0.011**, better for 15 of 16. So the network did not
 
 **Repair, one number: `life.word` 0.10 becomes 0, for both persons.** Chosen on the 16 readers of TIMIT. Nothing else in the network or the engine changes. The melody keeps its dice.
 **Plan of the confirmation, written before its numbers:** the 200 test sentences of section 11, form 9 with this repair against the saved answers of form 8 and 9. Limits as in section 4: Parakeet clear +1 %, in noise +2 % against now; small.en, woman, 50 sentences in noise, +2 % (the limit that was missed); UTMOS22 not under now by more than 0.1. No choice follows from these numbers: if a limit is missed, I write it down.
+
+## 19. Independent check: result (30 December, 10:25 UTC)
+All tables with borders set by hand: `data/check-hand.txt`. 16 readers, 160 sentences. "Now" is form 8, "new" is form 9 with the repair of section 18 (no chance of a word).
+
+**Are our lengths like those of real readers? Not before, and nearer now.** The gain is real. Two of the main statements of sections 7 and 13 were not correct.
+
+| ours less the reader of the same sentence, ln, +- standard error | woman now, **new** | man now, **new** | |
+|---|---|---|---|
+| vowels of small words, against all vowels | -0.21 +- 0.02, **-0.10 +- 0.02** | -0.16 +- 0.03, **-0.05 +- 0.02** | fault confirmed (16 of 16 readers); half or more is gone, not all |
+| strong less weak vowels | +0.05 +- 0.03, **-0.04** | **+0.13 +- 0.04**, **-0.02** | **the old suspicion against the man was right**, only smaller than PocketSphinx said. The tool shows only half of a change in weak vowels, so it hid this |
+| second stress, against all vowels | +0.14 +- 0.06, **-0.07 +- 0.06** | +0.12 +- 0.05, **+0.01 +- 0.04** | in both persons, not only the man; half as large as the tool said. The repair works; this was open in section 13 |
+| SD of the consonants in a sentence | -0.11 +- 0.02, **-0.15 +- 0.01** | -0.13 +- 0.01, **-0.15 +- 0.01** | fault confirmed, **a little worse now** |
+| SD of the vowels in a sentence | +0.18 +- 0.02, **+0.08 +- 0.01** | +0.13 +- 0.02, **+0.06 +- 0.02** | ours are too different, not too equal, as the tool said |
+| speed (ln) | +0.08 +- 0.03, **+0.02 +- 0.03** | -0.07 +- 0.02, **-0.02 +- 0.02** | the woman was about 8 % quick, more than the 3 to 5 % of section 7 |
+
+**"Each word has nearly the same length in each sentence" is wrong.** One and the same word (3 times or more, 40 words) changes in different sentences by SD 0.28 (woman) and 0.33 (man) now; readers 0.32 and 0.38; new 0.23 and 0.26. The measure of section 7 had our own network as the reference. Without this measure the count of section 13 "outside the readers" is 2 to 2 for the woman and 2 to 2 for the man, not 4 to 2 and 5 to 3.
+**Labels:** by the rule of section 3, "vowels of small words" and "second stress" of the man were "probable" and not "proved". The hand borders now confirm both.
+
+**Confirmation of the repair (limits of section 18; the 200 test sentences):**
+
+| | woman now, frozen form, **repaired** | man now, frozen form, **repaired** | limit |
+|---|---|---|---|
+| wrong words, clear, Parakeet, % | 2.7, 2.8, **2.8** | 2.4, 3.3, **3.0** (+0.6; -0.1 to +1.5) | +1: kept |
+| wrong words, speech noise 0 dB, Parakeet, % | 11.9, 10.2, **8.3** (-3.6; -5.9 to -1.4) | 14.4, 13.2, **12.4** (-2.0; -4.9 to +0.7) | +2: kept; the woman is better by more than the error |
+| wrong words, speech noise 0 dB, small.en, 50 sentences, % | 17.6, 19.9, **17.1** (-0.5; -5.4 to +4.1) | 22.6, 22.0, **22.9** (+0.4; -4.8 to +5.5) | +2: kept; the frozen form of the woman missed it |
+| wrong words, clear, small.en, 50 sentences, % | 5.2, 4.4, **4.0** (-1.2; -2.5 to -0.2) | 6.0, 5.7, **6.2** (+0.2; -1.4 to +1.8) | +1: kept |
+| UTMOS22, 40 clips | 4.01, 4.05, **4.06** | 3.85, 3.91, **3.91** | kept |
+| largest step between two samples, of the largest sample | 0.56, 0.74, **0.64** | 0.73, 0.88, **0.80** | not more than now: **missed**, by less than before; one release each |
+
+**What was checked and is correct (M):** the 60 clips of section 12 come from their commit, byte for byte. The five sums of section 11 are right. The 116 sounds of the old persons are the same as on the join branch before the merge of this work. The wrong words of section 13 come out again from the saved texts, and 16 of 16 saved answers of Parakeet come out again from new sound. The 40 test readers are in no other file of this project. The limits of section 4 did not change after numbers.
+**What cannot be checked:** sections 6, 7 and the rows 1 to 4 of section 13, because the network of the tool, its error table and the numbers of the readers were deleted.
+
+**Repaired in this check:**
+1. `new-voice-lengths.json` and `scripts/numbers.json`: the chance of a word 0.10 is now 0. The network is the same.
+2. **New clips, commit 5f00e22abe97204abdfedf5a074dd02f4e06c119**: `clips/<text>-<woman8|man8|lower8>-<now|lengths>.mp3`, 60 files. In a pair only the lengths are different: same choices for pauses and melody, same loudness (0.1 dB; -24.5 to -23.4 LUFS). The old clips changed the choices too. `now` of the man has the newest sound of the join branch (without the narrow tone at 3.8 kHz). They replace section 12.
+3. `../join-20261230/page.mjs`: each person is on the page two times with the same choices (`woman9` and `woman9old`), so only the lengths are different. New text. Page check: all ten persons passed (first sound after about 60 to 85 ms), `data/check-page.txt`.
+4. Corrected text in sections 0, 7 and 12, and in the skill.
+
+**For the page:** with the repair, one limit of section 4 is still missed, by a little (largest step at one release of a sound). By that rule the owner must listen before the new lengths become the normal voice. The page of `page.mjs` shows both forms, so it can go live as a comparison.
+
+**Limits of this check.** The sample of TIMIT is 16 American readers with single short sentences, not a book. People who set borders have habits too (they give all vowels about 0.2 ln more than our plan), so I compare vowels with vowels. The chance was switched off because of these same 16 readers; the words and UTMOS22 are from other readers. Reader with reader is r 0.74 on sa1 and sa2, ours 0.63: about a third of the way is done. **Nobody has listened.**
+
+**Next step.** The work on the lengths can stop here. The branch `wip/geckospeach-lost` measured that our own times cost 0.03 to 0.04 of UTMOS22, and the fine form of the voiced sounds (pulses of the folds, noise between the harmonics) costs the most. So for a listener the largest gain is there, not in the lengths. The owner can decide about the new lengths with five pairs of clips.
