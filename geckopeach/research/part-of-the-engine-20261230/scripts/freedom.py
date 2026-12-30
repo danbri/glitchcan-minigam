@@ -3,7 +3,7 @@
 none: nothing more. tube: 12 widths from the folds to the lips, each at most 0.6 cm, as fast as the controls of the mouth. pulse: 16 amounts for each pulse (arm b of the older record).
 filter: 24 numbers of a filter for each 10 ms, at most 26 dB. slow: the same filter, but through the mean over 70 ms of the mouth. branch: parts of the throat that stand still in the engine move, as slowly as the mouth: area and length of the pockets beside the voice box,
 the hollow spaces beside the nose, the gap between the folds with the windpipe under it, the echo at the folds, the length of the tube. fast: the 29 controls without the means over 70 and 30 ms. Joined with +: more than one.
-Writes <out>/<what>/<id>.npz (losses) and <out>/<what>/<noise>/<id>.wav (noises 99, 1, 2, 3, 7)."""
+Writes <out>/<what>/<id>.npz (losses) and <out>/<what>/<noise>/<id>.wav (noises 99, 1, 2, 3, 7). SEED in the environment: the noises of the search (1)."""
 import sys; P_, FROM, CONST, OUT_, WHAT, IDS, N_ = sys.argv[1:]; sys.argv = ['fit2.py', 'hold', P_, '-', '-', IDS, N_, CONST]; __file__ = __file__.rsplit('/', 1)[0] + '/fit2.py'
 exec(open(__file__).read().split("if __name__ == '__main__'")[0]); import rich
 KD = {**K0, **fromfile(CONST)}; TAB_ = jnp.asarray(rich.curves(100.8)); PL_ = jnp.asarray(np.stack([np.interp(c.u, np.linspace(.02, .98, 12), np.eye(12)[j]) for j in range(12)]), jnp.float32); half = lambda z, T_: (lambda t: (lambda i, f: z[i] * (1 - f) + z[i + 1] * f)(t.astype(int), (t - t.astype(int))[:, None]))(jnp.minimum(jnp.arange(T_) / 2, z.shape[0] - 1.001))
@@ -42,9 +42,9 @@ for what in WHAT.split(','):
             O_ = optx(P)
             @partial(jax.jit, static_argnums=5)
             def go(P, st, b, key, HP, hub): (_, v), gr = jax.value_and_grad(loss3, has_aux=True)(P, b, key, HP, hub); fin = jax.tree.reduce(lambda u, z: u & jnp.all(jnp.isfinite(z)), gr, True); gr = jax.tree.map(lambda z: jnp.where(fin, z, 0), gr); u, st = O_.update(gr, st, P); return optax.apply_updates(P, u), st, v
-        st = O_.init(P); key = jax.random.PRNGKey(1); log = [np.asarray(lk(P, b, jax.random.PRNGKey(98), HB.P)).tolist()]; t0 = time.time()
+        st = O_.init(P); key = jax.random.PRNGKey(int(os.environ.get('SEED', 1))); log = [np.asarray(lk(P, b, jax.random.PRNGKey(98), HB.P)).tolist()]; t0 = time.time()
         for k in range(a.steps):
             key, z = jax.random.split(key); P, st, v = go(P, st, b, z, HB.P, k % 2 == 0)
             if (k + 1) % 50 == 0: log.append(np.asarray(lk(P, b, jax.random.PRNGKey(98), HB.P)).tolist())
         for s in (99, 1, 2, 3, 7): os.makedirs(f'{OUT_}/{what}/{s}', exist_ok=True); r, g, y, X = f1(P, b, jax.random.PRNGKey(s)); y = np.asarray(y); assert np.isfinite(y).all(); sf.write(f'{OUT_}/{what}/{s}/{i}.wav', np.clip(y[:int(d['dur'] * 16000)], -1, 1), 16000, subtype='FLOAT')
-        np.savez(f'{OUT_}/{what}/{i}.npz', log=np.array(log), raw=np.asarray(r)[:n], speed=np.array(speeds(X, n)), **{k: np.asarray(P[k]) for k in ('am', 'f') if k in P}, **{k: np.asarray(smooth(up(P[k])[None], 7)[0]) for k in ('s', 'b') if k in P}, **({'w': np.asarray(.6 * jnp.tanh(smooth(up(P['w'])[None], 7)[0]))} if 'w' in P else {})); print(what, i, 'start', NAMES % tuple(log[0]), '| end', NAMES % tuple(log[-1]), '%.0f s' % (time.time() - t0), flush=True)
+        np.savez(f'{OUT_}/{what}/{i}.npz', log=np.array(log), raw=np.asarray(r)[:n], gci=np.asarray(g, float)[:NG], speed=np.array(speeds(X, n)), **{k: np.asarray(P[k]) for k in ('am', 'f') if k in P}, **{k: np.asarray(smooth(up(P[k])[None], 7)[0]) for k in ('s', 'b') if k in P}, **({'w': np.asarray(.6 * jnp.tanh(smooth(up(P['w'])[None], 7)[0]))} if 'w' in P else {})); print(what, i, 'start', NAMES % tuple(log[0]), '| end', NAMES % tuple(log[-1]), '%.0f s' % (time.time() - t0), flush=True)

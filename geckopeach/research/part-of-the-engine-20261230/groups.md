@@ -1,6 +1,8 @@
 # In which sounds, bands and moments is the naturalness lost? (started 30 December 2026, 14:44 UTC)
 
 Branch `wip/geckospeach-groups`, from `wip/geckospeach-fit`. Marks: M measured, R read, I inferred, N not tested.
+**Correction by the independent check (30 December 2026, [check.md](check.md), sections D, F and G).** (1) The dose curve of section 11 ("only near the end") is made by the method: halfway between two good natural voices the scores fall by the same amount. So the curve does not say when the opinion rises, and the rule "stop under half of the way" (section 13, point 3) is withdrawn. (2) No place of section 10 passes a correction for all 96 places; read them as hints. (3) What stays: no single sort of sound carries the loss.
+
 **No person has judged this. A computer score never proves a good voice.** Sections 1 to 6 were written and pushed before any number of this work.
 
 ## 1. The question

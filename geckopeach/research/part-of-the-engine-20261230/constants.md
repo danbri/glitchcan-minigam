@@ -1,6 +1,8 @@
 # Wrong constants or a model that is too poor? (started 30 December 2026, 14:44 UTC)
 
 Branch `wip/geckospeach-constants`, from `wip/geckospeach-fit`. Marks: M measured, R read, I inferred, N not tested.
+**Added by the independent check (30 December 2026, [check.md](check.md)).** The test that section 15 misses was made: the common search finds constants that exist (94 % of the way on a sentence that it did not hear, 41 % with the constants of today). So the answer of section 13 holds. Of the constants themselves only the length and the loss that grows with the root of the frequency may be read as physics; the search cannot find the lips, the mass of the walls, the nose and the gap between the folds.
+
 **No person has judged this. A computer score never proves a good voice.** Sections 1 to 7 were written and pushed before any number of this work.
 
 ## 1. The question

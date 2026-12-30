@@ -129,3 +129,7 @@ Losses of `fit.py`; "gone" = part of the error of `now` that is gone.
 
 A fitted sound at the same distance gets three times the opinion of the mixed sound, although its phases are farther away. So the judges do see a repair of a third. **The test that `groups.md` proposes ("fit a model, stop if it is under half of the way") would have stopped the best form, `filter`. Do not use it.**
 And the gain of `filter` is not only "a better cover of the spectrum": the teacher's exact cover on our sound gives nothing. The fit moves the filter, the pulses, the noise and the controls together (I).
+
+### Test H, added 18:14 UTC, before its numbers: can the free filter be known?
+The next step of `constants.md` is to ask if a network can know the filter. A first look costs little: (1) the same fit with other noises in the search: how equal are the two filters? What is not equal nobody can know. (2) A linear prediction from the controls and the speech sounds (now, 30 and 70 ms before and after), each of six sentences left out once. (3) The sound with the known filter, beside the same controls with no filter, with the fitted filter, and with the fitted filter 400 ms late.
+Rule: under 10 % of the power known, and a gain under a quarter of the gain of the fitted filter: this data gives no ground for a network. Six sentences are few, so a good result would count more than a bad one. Forecast (I): two searches 60 % equal; known 10 %; gain nothing.
