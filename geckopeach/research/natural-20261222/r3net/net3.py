@@ -29,8 +29,9 @@ def beats(g, f, lv):
 def withcorner(g, hz):
     """start of `co` for each person (g: constants of all persons, hz: their median pitch): the place where the corner of the first curve is largest, their own period, power 1.5"""
     E = np.arange(-100, 101) / 1000; e = [E[np.argmax([float(corners(w[None], x)[0]) for x in E])] for w in np.asarray(g['w0'])]; return {**g, 'co': jnp.asarray([[x / EARLY, np.log(1 / h), 1.5] for x, h in zip(e, hz)], jnp.float32)}
-def engine3(c, raw, g, gci, keys, half=True, rel=None, px=None):
-    """px: changes of single pulses and of the breath (research/pulse-20261229): dA (N) ln strength, dR (N) shape, one for each closure instant; nz (5) ln gains of the breath bands and hf (1) of the hiss at the folds where there is voice;
+def engine3(c, raw, g, gci, keys, half=True, rel=None, px=None, more=None):
+    """more: a sound (48 kHz) that is added to the pulses of the folds (research/network-or-engine-20261230);
+    px: changes of single pulses and of the breath (research/pulse-20261229): dA (N) ln strength, dR (N) shape, one for each closure instant; nz (5) ln gains of the breath bands and hf (1) of the hiss at the folds where there is voice;
     fr (1) ln gain of the hiss in the mouth where there is voice; be (2, 12) ln size of the breath over the period, under and over 2.5 kHz;
     lk (1): how much earlier a pulse counts as full voice for the beat of the breath (1 = level 0.2);
     hb (1): the hiss in the mouth beats as the breath does (1) or as before (0);
@@ -44,6 +45,7 @@ def engine3(c, raw, g, gci, keys, half=True, rel=None, px=None):
     We = jnp.concatenate([jnp.ones((len(gci), 1)), st @ g['ws']], 1); tab = jnp.concatenate([g['w0'][None], g['wb']]) @ HARM; amp = jnp.exp(jnp.clip(logA, -12, 3))[:, None] * We; w = amp[q] * (1 - ph / 256)[:, None] + amp[q + 1] * (ph / 256)[:, None]; v = (0. if 'co' in g else v) + jnp.sum(w * (tab[:, j0] * (1 - u) + tab[:, j0 + 1] * u).T, 1)
     if 'co' in g: v = v + corner(g, gci, amp, q, ph / 256)
     if px is not None and 'co' in px: v = v + px['co'][0] * corner({**g, 'co': px['co'][1:]}, gci, amp, q, ph / 256)
+    if more is not None: v = v + more
     ex = lambda k: jnp.exp(jnp.clip(g[k] @ MQ(g[k].shape[-1]), -3, 3)); lv = jax.lax.stop_gradient(jnp.interp(ts, gci, jnp.clip(jnp.exp(logA) * (5 if px is None else 5 * px['lk']), 0, 1))); gate = 1 - lv + lv * (.3 + .7 * flow); gg = None
     if 'co' in g: gg = beats(g, ph / 256, lv); gate = gg[1]; flow = (gate - 1 + lv) / jnp.maximum(lv, 1e-3) / .7 - 3 / 7
     if px is not None and 'be' in px: u_ = ph / 256 * 12; i_ = u_.astype(int) % 12; f_ = u_ - u_.astype(int); gg = [1 - lv + lv * (b[i_] * (1 - f_) + b[(i_ + 1) % 12] * f_) for b in jnp.exp(px['be'])]; gate = gg[1]

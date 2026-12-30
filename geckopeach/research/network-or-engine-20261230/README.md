@@ -1,4 +1,4 @@
-# Network or engine? (started 30 December 2026, 10:50 UTC)
+# Network or engine? (started 30 December 2026, 10:30 UTC)
 
 Branch `wip/geckospeach-fit`, from `wip/geckospeach-lost` (606beb9a6). Marks: M measured, R read, I inferred, N not tested.
 **No person has judged this. A computer score never proves a good voice.** Sections 1 to 6 were written and pushed before any number of this work.
