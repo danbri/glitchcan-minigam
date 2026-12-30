@@ -125,3 +125,30 @@ If yes: her numbers beside the man's in JavaScript (off by default, loaded only 
 
   **No part keeps the gain and the limit together.** The forecast for `fast` was wrong. For her the gain is only there when all parts work together. Also the phases alone bring her nearer to af_heart.
 - 22:38 UTC, the last way of the plan: **another body.** The correction gives her the formants of af_heart back (36 sections; `body` has 35). In a body with 34 or 33 sections, with the places of the correction moved by the same part (34/35, 33/35), the result should be af_heart with all formants 3 or 6 % higher, so another person. No new learning. Risk (R): 34 sections had a too strong SH; the correction can repair that. Forecast (I), 34 sections: highest reader 0.36, share against the same body without a correction 0.3; 33 sections: 0.30 and 0.2.
+- 22:50 UTC, the second leg of 22 minutes ended (M): 7,771 steps in sum, distance 1.301 -> 1.288. In `body` at 0.75: UTMOS22 +0.011 (0.005), NISQA +0.082 (0.049), share 0.34 (first leg 0.25 on the same two noises). So more time brings little. Learning until now 46 of 60 minutes.
+- 22:51 UTC, **other bodies** (M, 23 choice sentences, true picture, two noises, all against `body` with 35 sections; likeness: TitaNet, highest of the ten readers; net of the first leg if not told otherwise):
+
+| body, amount | UTMOS22 | NISQA | mean share | highest reader | af_heart |
+|---|---|---|---|---|---|
+| 34 sections, none | -0.062 | +0.086 | -0.29 | 0.28 | 0.53 |
+| 34, 0.75 | -0.032 (0.006) | +0.178 (0.051) | 0.24 | 0.33 | 0.77 |
+| 34, 1 | -0.045 (0.009) | +0.139 (0.060) | 0.02 | 0.37 | 0.83 |
+| 33, none | -0.026 | +0.033 | -0.13 | 0.29 | 0.62 |
+| **33, 0.75** | -0.010 (0.007) | +0.186 (0.046) | **0.46** | 0.35 | 0.77 |
+| 33, 1 | -0.025 (0.008) | +0.240 (0.052) | 0.48 | 0.35 | 0.81 |
+| 33, 0.75, second leg | -0.016 (0.014) | +0.188 (0.045) | 0.41 | 0.34 | 0.77 |
+| 33, long throat, 0.75 | -0.052 (0.009) | +0.138 (0.055) | -0.05 | 0.31 | 0.67 |
+| 33, short throat, 0.75 | -0.031 (0.006) | +0.184 (0.049) | 0.27 | 0.32 | 0.72 |
+| 32, 0.75 | -0.046 (0.007) | +0.170 (0.044) | 0.10 | 0.30 | 0.64 |
+
+  These are 15 looks at the same 23 sentences (with the parts above: more than 20), so the best value is too good by chance. Only the test sentences count.
+- 22:59 UTC, **33 sections, second leg, 0.75, inside the engine** (M, four noises). The places of the numbers move by 35/33 (`stretch` in `correction.js`; JavaScript equal to Python to -61.5 dB with the same 8-bit numbers; the 8 bits cost -36 dB).
+
+| | UTMOS22 | NISQA |
+|---|---|---|
+| true picture, against `body` | +0.009 (0.006) | +0.150 (0.052) |
+| true picture, against 33 sections without a correction | +0.034 (0.006) | +0.100 (0.049) |
+| from text, against `body` | +0.023 (0.011) | +0.157 (0.044) |
+| from text, against 33 sections without a correction | +0.053 (0.010) | +0.100 (0.041) |
+
+  Likeness from text: **ljm 0.36** (0.34 to 0.39) in TitaNet, 0.20 or less in the two others; af_heart 0.73. True picture 0.32. **0.36 is over the limit of 0.35, so this form is not permitted.** The limit does not move. Next: amounts 0.5 and 0.6, then 32 sections, from text.

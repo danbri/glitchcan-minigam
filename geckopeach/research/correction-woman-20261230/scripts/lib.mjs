@@ -10,6 +10,11 @@ const away = { rhythm: 'away', pitch: 1.78, reading: 'woman', lengths: 'woman', 
 export const FORMS = {
   tube36: { person: away, folds: 'none' },
   body: { person: { ...away, length: 0.972, throat: 0.9 }, folds: 'none' },
+  body34: { person: { ...away, length: 34 / 36, throat: 0.9 }, folds: 'none' },
+  body33: { person: { ...away, length: 33 / 36, throat: 0.9 }, folds: 'none' },
+  body32: { person: { ...away, length: 32 / 36, throat: 0.9 }, folds: 'none' },
+  wide33: { person: { ...away, length: 33 / 36, throat: 1 }, folds: 'none' },
+  narrow33: { person: { ...away, length: 33 / 36, throat: 0.8 }, folds: 'none' },
   woman9: { person: 'woman9', folds: 'breath' },
   manplain: { person: 'manplain', folds: 'none' },
 }

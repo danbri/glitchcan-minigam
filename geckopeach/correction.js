@@ -21,8 +21,10 @@ export class CorrectionNet {
   // about: { names: of the tracks that it sees, mean, deviation: of its 73 inputs, layers: [{ name, rows, columns, scale }], much }
   // numbers: Int8Array, all layers one after the other. scale: for each column, or for each row of a layer over time.
   // raise: added to the level of each pulse (ln), so that a weaker voice comes into the range of the inputs.
-  constructor({ names, mean, deviation, layers, much = 1, raise = 0 }, numbers) {
+  // stretch: for a body that is so many times as long as the one it learned with: the places of its numbers move up by 1 / stretch.
+  constructor({ names, mean, deviation, layers, much = 1, raise = 0, stretch = 1 }, numbers) {
     Object.assign(this, { names, mean, deviation, much, raise })
+    this.places = stretch === 1 ? null : [BANDS, PHASES, NOISE, NOISE, NOISE, NOISE].map((n) => movedPlaces(n, stretch))
     let at = 0
     for (const { name, rows, columns, scale } of layers) {
       const w = new Float32Array(rows * columns)
@@ -166,6 +168,15 @@ export class Corrector {
     out.forEach((v, k) => values.set(v, NUMBERS * k))
     return { first: this.done - out.length, values }
   }
+  moved(y) {
+    const { places } = this.net
+    if (!places) return y
+    let from = 0
+    return y.constructor.from(places.flatMap((line) => {
+      const own = y.subarray(from, (from += line.length))
+      return line.map((u) => { const i = Math.min(own.length - 2, Math.floor(u)); return own[i] + (u - i) * (own[i + 1] - own[i]) })
+    }))
+  }
   numbersOf(k, a, b, f) {
     const { net, pulses } = this
     const [p, q, r] = [pulses[k], pulses[k - 1] || pulses[k], pulses[k + 1] || pulses[k]]
@@ -177,8 +188,17 @@ export class Corrector {
     y.set(net.dense('pulse2', bend(net.dense('pulse1', x))))
     y.set(net.dense('noise2', bend(net.dense('noise1', x))), BANDS + PHASES)
     // The sizes as ln, not over 3; the phases as angles.
-    return y.map((v, j) => (j < BANDS || j >= BANDS + PHASES ? 3 * Math.tanh((net.much * v) / 3) : 3 * net.much * v))
+    return this.moved(y).map((v, j) => (j < BANDS || j >= BANDS + PHASES ? 3 * Math.tanh((net.much * v) / 3) : 3 * net.much * v))
   }
+}
+
+// For each of n places of a line of numbers: where on the line of the shorter body it is.
+function movedPlaces(n, stretch) {
+  const [low, high] = [mel(60), mel(7600)]
+  return Array.from({ length: n }, (_, j) => {
+    const hz = 700 * (10 ** ((low + (j / (n - 1)) * (high - low)) / 2595) - 1)
+    return clip(((mel(hz * stretch) - low) / (high - low)) * (n - 1), 0, n - 1)
+  })
 }
 
 // ==== 2. The filter ====
