@@ -111,7 +111,7 @@ So the loss of clearness of `presentreal2` came from 0.8 to 2 kHz, not from the 
 ## 9. The test, one time (M, 40 new texts `m`, 427 words)
 **Words, Parakeet, equal loudness, the same noise.** Sum of six noises; standard error of the paired difference over the texts.
 
-| | clear | in noise | difference | share of the words | 74 words right: clear / noise 5 dB / 0 dB |
+| | clear | in noise | difference, clear and noise | share of the words | 74 words right: clear / noise 5 dB / 0 dB |
 |---|---|---|---|---|---|
 | `presentreal2` -> `presentclear` | 2 -> 3 | 702 -> 578 | **-123** (21.6) | -4.8 % | 69 -> 66 / 40 -> 43 / 28 -> 31 |
 | `presenthigh` -> `presentclear` | 3 -> 3 | 558 -> 578 | +20 (28.6) | +0.8 % | 70 -> 66 / 44 -> 43 / 36 -> 31 |
@@ -122,3 +122,18 @@ So the loss of clearness of `presentreal2` came from 0.8 to 2 kHz, not from the 
 - The man, with and without less regular folds, and the higher man keep the limit.
 - **The lower man fails (stop limit).** My mistake: after the last words test on the choice sentences (641 against 636, equal) I changed his tube again for the likeness (larynx 0.7 -> 0.6, `reach` 1.15 -> 1.0, pocket deeper, shorter tube) and froze him without a new words test.
 - He gets a repair on the choice sentences and then a second test with **new** texts. The texts `m` are used up for him.
+
+## 10. The repair of the lower man (M, choice sentences), frozen again
+Wrong words in six noises, choice sentences 1 to 40 / 41 to 80; the old lower man has 660 / 636:
+
+| change | words in noise | formants F1 to F4 / F3 and F4 | likeness to the middle man (TitaNet) |
+|---|---|---|---|
+| `lowerclear` of the first test | 712 / - | 0.92 / 0.96 | 0.80 |
+| larynx 0.7, `reach` 1.15, pocket 1.65 cm | 636 / - | 0.94 / 0.96 | 0.82 |
+| the same with more 2.1 kHz | 592 / - | - | 0.80 |
+| the same with `reach` 1.3 | 704 / - | 0.95 / 0.97 | 0.79 |
+| throat 1.2, larynx 0.85 (the form of the old lower man) | 560 / - | 0.94 / 0.97 | 0.81 |
+| **this with 1.5 kHz +2, 2.3 kHz +3, pocket 1.7 cm (frozen)** | **518 / 516** | 0.93 / 0.96 | 0.80 |
+
+So the narrow larynx and the small movements of the tongue (`reach` 1.0) made him unclear. Tube 18.2 cm as before. In `forms.json` the first form is kept as `lowerclear-test1`.
+Forecast for the second test (I), with `scripts/new-texts-2.json` (40 new texts, no measure has used them): 5 % fewer wrong words in noise than the old lower man. Limits as in section 4.
