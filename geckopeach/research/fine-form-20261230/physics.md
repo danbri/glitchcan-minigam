@@ -54,3 +54,36 @@ Branch `wip/geckospeach-fine-physics`, from `wip/geckospeach-fine`. The diagnosi
 The largest risk: A makes the first resonance weak, so the voice gets thin or the words less clear. The mouth network learned its movements with the constant 90 %.
 
 ## 6. Log
+- 11:20 to 11:35 UTC, part A (24 choice sentences, `man8`; first trials of 6 sentences for the level of the bands, M). Three faults of my first formulas, found with the level of the bands before any score: (1) the learned pulse already is the flow with the load of the mouth. With the pulse inside the coupling the resonances lost 4 to 10 dB; without it the lowest 60 to 300 Hz came back too strong. The coupling now works only over 300 Hz. (2) A filter for the high part with a delay made the tube unstable. The mass of the air in the gap does it without a delay. (3) The quick shutting of the gap makes a wide kick, and the learned filter of the microphone of this man has a hump of 21 dB at 6.75 kHz: the band 5.5 to 7.5 kHz rose by 12 to 20 dB. The filter `source` of the man is now also in the coupling.
+- **Part A fails (M).** Change against `man8`, in brackets standard errors:
+
+| form | NISQA | UTMOS22 | near frame | peak of the cepstrum |
+|---|---|---|---|---|
+| gap 0.03 cm2 | -0.06 (3) | -0.20 (14) | +0.4 (1) | -0.29 |
+| gap 0.08 | -0.04 (2) | -0.51 (20) | +2.5 (5) | -0.25 |
+| gap 0.08 and windpipe of 15 cm | -0.02 (1) | -0.54 (19) | +2.8 (5) | -0.28 |
+| gap 0.20 and windpipe | -0.03 (1) | -0.89 (21) | +5.2 (7) | -0.22 |
+| only a weaker echo at the folds while they are open, 0.9 -> 0.8 | -0.02 (4) | -0.01 (9) | -0.1 | +0.10 |
+| the same, 0.9 -> 0.6 | -0.04 (3) | -0.04 (10) | -0.1 | +0.22 |
+
+  My forecast (+0.10) was wrong. The mouth network learned its movements with a constant echo of 0.9, so its bandwidths already hold the mean loss (I). The coupling moves the first resonance and makes it stronger (+1 to +4 dB at 300 to 800 Hz). By rule 2 part A is not kept. A network that is trained with the coupling can give another result (N).
+- 11:35 to 11:55 UTC, parts B, C, D (24 choice sentences, M). Change against `man8`; standard errors in brackets.
+
+| form | NISQA | UTMOS22 | peak of the cepstrum, dB (`man8` 24.0) |
+|---|---|---|---|
+| `folds8`, today | -0.07 (2) | -0.14 (9) | -2.25 |
+| only `full: 400` of `folds8` (the breath follows the folds also in weak voice), no changes | +0.02 (2) | **-0.07 (8)**, near frame +1.4 (6) | **+0.32** |
+| changes with the loudness law of the readers | 0.00 | -0.11 (12) | -1.54 |
+| the same, linked with the gap (C and D) | +0.06 (4) | -0.14 (7) | -1.63 |
+| **C and D without `full: 400`** (`mW`) | **+0.05 (3)** | -0.10 (6) | -1.93 |
+| and the breath of each pulse follows the gap (factor 1.5), B | -0.11 (2) | **-0.32 (12)** | -2.57 |
+| the same with factor 0.5 | +0.04 (2) | -0.11 (7) | -2.06 |
+| `mW`, a part of the breath in the open phase, B | +0.05 (2) | -0.09 (6) | -1.90 |
+| `mW`, 3 to 4 dB more breath in all voiced sounds | +0.02 (1) | -0.10 (6) | -2.23 |
+| `mW`, two times larger changes of the gap | -0.02 (1) | -0.28 (12) | -2.16 |
+| sharper closing, 4 and 8 dB | 0.00; -0.02 | -0.02; -0.06 | +0.63; +1.15 |
+
+  The numbers of `real.py` by loudness for `mW` are now all inside the range of real men (`man8` was outside in nearly all rows): period 0.94 1.48 2.72 2.93 3.91 %, strength 0.22 0.34 0.75 1.10 1.61 dB, N under 0.8 kHz -20.7 -19.3 -15.9 -13.8 -12.0 dB. The period changes too much in the loud voice and too little in the weak voice, so the next forms have a steeper law.
+- **Real readers on the same program** (`judge.py`, 38 men and 40 women, 4 sentences each, 10, 50 and 90 %, M): peak of the cepstrum men 17.1, 18.7, 20.8; women 18.0, 20.6, 22.3 dB. Depth between the harmonics at 0.1 to 1, 1 to 2, 2 to 4 kHz: men 18.8 to 23.5, 5.3 to 9.9, 2.2 to 6.2 dB; women 23.7 to 28.4, 10.5 to 17.5, 5.4 to 13.3. `man8`: 24.0; 26.1, 12.4, 4.7. The readers have noise and echo of rooms, which make these values lower; bdl in a quiet room has 20.7. So the limit is strict for us.
+- The woman (M): 7 dB less breath over 4.5 kHz (`air`) is a small gain in both, +0.03 (2) and +0.02 (4), and she comes nearer to the readers there. Her `full: 400` must stay: without it -0.04 in UTMOS22, because her pulses are weaker in the network.
+- **12:00 UTC, first clips** in `clips-physics/first/` (32 mp3 files: 6 short texts and 2 paragraphs; man and woman, `now` = people-live-8, `new` = first choice: C, D and a part of B, no A). Not the final form. The numbers of the forms: `scripts/physics/` and the table above (`mW` with a part of the breath in the open phase; woman: C with half the size, D, and 7 dB less breath over 4.5 kHz). No person has listened before this commit.

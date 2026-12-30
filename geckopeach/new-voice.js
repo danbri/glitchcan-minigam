@@ -312,6 +312,9 @@ class LongTracks extends Tracks {
     this.higher = (score.person.pitch ?? 1) / (speaker.voice.pitch ?? 1)
     if (score.person.high) this.names.push('high0', 'high1', 'less')
     this.corners = corners ? { ...corners, period: corners.period / this.higher } : null
+    const { sharp, open, link } = score.person.fine ?? {} // dB: a sharper closing; the breath in a period: see class Closing
+    if (corners && sharp) this.corners.sizes = corners.sizes.map((v) => v * 10 ** (sharp / 20))
+    if (corners) Object.assign(this.corners, open && { open }, link && { link })
     this.creaks = [] // for each sentence: { from, to (s), pulses: number of the pulse -> its time and its level }
     const louder = Object.entries(score.person.hiss ?? {}).some(([key, [, , dB]]) => dB && /[_.]$/.test(key)) // 'N_' has other pulses, also with even folds
     if (!(pulses ? more : uneven) && !louder) return
@@ -1035,7 +1038,7 @@ export class Uneven {
     // The folds come a little less near to each other, or nearer: one chance for all that follows from it.
     this.gap = 0.5 * this.gap + 0.87 * this.normal()
     const wider = voiced ? this.wide * Math.sqrt(size) * clip(this.gap, -2.5, 2.5) : 0
-    return { late: this.late, stronger: voiced ? (this.strength * size * (0.6 * c - 0.8 * this.gap)) / 8.686 : 0, wider: wider + this.softer * Math.min(quiet, 20) }
+    return { late: this.late, stronger: voiced ? clip(this.strength * size * (0.6 * c - 0.8 * this.gap), -6, 2.5) / 8.686 : 0, wider: wider + this.softer * Math.min(quiet, 20) }
   }
 }
 const EVEN = { weaker: 20, period: 0, slow: 0, strength: 0 }

@@ -577,6 +577,11 @@ class Closing {
   constructor({ corners, pulses }) {
     Object.assign(this, corners, { pulses, k: -1, part: 0, now: 0, next: 0 })
     this.beats = BEAT.map((row, i) => row.map((dB) => 0.62 * 10 ** ((1.6 * dB + this.breath[i]) / 20)))
+    // open: how much of the breath, under and over 2.5 kHz, comes in the open part of the period and not at the closing.
+    this.open?.forEach((share, i) => {
+      this.beats[i] = this.beats[i].map((v, j) => v * (1 + share * (OPEN_PART[j] - 1)))
+    })
+    this.air = 1 // more with a wider gap, less with a narrow one: `wide` of this pulse, times `link`
   }
   // Only the breath of a voiced sound: without voice it stays as the network says.
   gain(name, voiced) {
@@ -588,6 +593,7 @@ class Closing {
       this.now = k === this.k + 1 && this.k >= 0 ? this.next : this.size(k)
       this.next = this.size(k + 1)
       this.k = k
+      if (this.link) this.air = Math.exp(this.link * (this.pulses.wide[k] ?? 0))
     }
     this.part = Math.min(0.9999, f)
     const u = this.part + this.early
@@ -611,7 +617,7 @@ class Closing {
     const u = this.part + this.breathEarly
     const place = (u - Math.floor(u)) * 12
     const i = Math.floor(place)
-    return sizes[i] + (place - i) * (sizes[i + 1] - sizes[i])
+    return this.air * (sizes[i] + (place - i) * (sizes[i + 1] - sizes[i]))
   }
   // What is left of the hiss: with voice and an open mouth (cm2) the air is slow and makes none. 0.1 cm2: one half.
   hiss(areas, voiced) {
@@ -626,6 +632,7 @@ const CORNER = Float64Array.from({ length: 1025 }, (_, i) => {
 })
 // The breath over one period from corner to corner, under and over 2.5 kHz, measured in a man: dB, used times 1.6 because
 // the filters make it weaker.
+const OPEN_PART = Array.from({ length: 13 }, (_, i) => (i > 4 && i < 12 ? 3 * Math.sin((Math.PI * (i - 4)) / 8) ** 2 : 0))
 const BEAT = [
   [0.6, 0.2, 0.2, 0.1, 0.1, 0, 0, 0.3, 0.1, -0.5, -0.5, -0.2, 0.6],
   [3.9, 2.4, 0.4, -0.6, -2, -3.4, -3.2, -1.2, -1, -2, -1, 1.5, 3.9],
