@@ -147,3 +147,21 @@ On the plan, against the readers of dev.clean (M): r with the reader of the same
 - Plan against readers of dev.clean, r with the reader of the same sentence: woman **0.716 to 0.801**, man **0.700 to 0.776**. All proved faults in groups of sounds are gone in the plan: vowels of small words -0.19 to 0.00 and -0.14 to 0.00; second stress +0.16 to 0.00 and +0.24 to +0.02; groups before the vowel +0.11 to +0.05; last vowel of the man +0.18 to +0.02.
 - **Words by chance.** The network explains most of a word. What it does not explain: SD 0.14 to 0.16 for content words in the middle reader (`scripts/words.py`; the error of the tool, 0.05, is taken away). A longer word is not higher (r 0.03 to 0.06), and it says nothing about the next word (r -0.06). So the new lengths get a chance for each word. It costs likeness, because our chance does not know the text: SD 0.10 gives r 0.791 and 0.766. I take **0.10**, less than the readers have. A larger value could put weight on a wrong word.
 - **Speed.** The network says 12.8 (woman) and 12.6 sounds/s (man), middle readers 13.0 and 12.2. The man gets 4 % slower.
+
+## 11. Frozen (08:30 UTC), before the test
+- **Chosen network:** 245 readers of train.clean.100 (126 women), 6,362 sentences, 324,741 sounds, 10 minutes. All length networks together learned for 22 minutes; the network of the tool learned for 22 minutes. SD of one error on dev.clean 0.3685 (women), 0.386 (men). 107 kB, and 22 kB of numbers: `new-voice-lengths.bin`, `.json`.
+- **Numbers** (`scripts/numbers.json`): chance of a word 0.10 for both; the man 0.036 slower than the middle man says. A mistake: in the first clips the man was made 5 % *quicker*, not slower (wrong sign). So he speaks too quickly there.
+- Plan on dev.clean (`data/plan-dev-chosen.txt`): r with the reader woman 0.716 to **0.794**, man 0.700 to **0.769**; speed 12.7 and 12.4 sounds/s (readers 13.0 and 12.2).
+- **Engine:** option `lengths` ('woman' or 'man') and option `chance` (a name), both off by default.
+
+```
+577cd7752a21b6759a36366930bccf0834524e3c8d11e113ab0aecc886cf42bb  new-voice-lengths.bin
+b37d361656067cb01b34771f82d12c45636baad1221210f536aee1112a63d846  new-voice-lengths.json
+6efadfb33983abdbfd5f74f2a36ae062b4051995be47d36f01d95dc2c26c766f  scripts/numbers.json
+6ba65fc0d05477dd1f773a9e69993fb5f06e9bd6eecf734fedfd99ca0ff8356c  scripts/forms.json
+034a5de38a08f9b6be4b35191a7da0c2b4bf1c14b13e9d413cbb0cb1eb2c0a69  geckopeach/new-voice.js
+```
+
+**The test, one time.** LibriTTS train.clean.360, parts 3, 20, 37, 54, 66: no reader is in the parts of sections 3 and 10 (checked by number). `scripts/pick.py` took 20 women and 20 men by chance, 5 sentences of 6 to 18 words each (200 sentences). The numbers of these readers were collected while the network still learned; I compared nothing with them before this freeze. Our woman8 and woman9 say the sentences of the women, man8 and man9 those of the men; the lower man says 40 of them. All in the **sound**, measured with the tool of section 6, the constant error taken away for all.
+Limits: the table in section 4. Rows 5 and 6 with small.en and Parakeet on 100 sentences of each sex, clear and in speech noise at 0 dB; row 7 with 40 sentences for each form; row 8 with the 0.1 % and 99.9 % values of the readers of the test.
+Forecasts (I): 1 kept for both. 2: 4 to 6 faults now, 1 or 2 new; the spread of the whole words and of the consonants stays too small. 3: +0.04 to +0.07. 4 kept. 5 and 6 kept, a little better in noise, because there are fewer very short vowels. 7 not changed by more than 0.05. 8: a few more long sounds. 9 and 10 kept.
