@@ -160,3 +160,21 @@ After the network the page takes a mean over 7 steps (70 ms) of the tongue, lips
 The changes get the size of the teacher's, and their likeness to the teacher's does not fall: they are not only noise. Larger changes of the pulses alone (period, strength, form, breath) do not do this: they make the depth right but not the quick changes, or too much shimmer. Real readers of ARCTIC have the same gap (quick 1.99 -> 1.54, 2.08 -> 1.61, 1.71 -> 1.41, 1.78 -> 1.46 for bdl, rms, slt, clb), so it is not a mark of the synthetic teacher.
 
 **The repair `rough.quick`** in `new-voice.js` (off by default). Candidates on the choice sentences, chosen by the rule of section 11: man8 and folds8 with [5, 1], folds8 with [3, 1], folds8 with [5, 1] and small changes of the pulse form (0.2); woman8 with [5, 1], [3, 1], and [5, 1] with the form.
+
+## 14. Look inside the largest loss (measured, 08:30 UTC, 24 test sentences, `data/inside.json`)
+Parts of the sounds of the teacher and of `heard` exchanged (section 8). Change against the teacher, in brackets standard errors.
+
+| sound | UTMOS22, woman / man | NISQA-TTS, woman / man | near frame x 100, woman / man |
+|---|---|---|---|
+| all ours (`heard`) | -0.09 (3.8) / -0.20 (6.0) | -0.46 (6.8) / -1.24 (25) | +5.0 / +8.3 |
+| **our fine form, the teacher's loudness in 40 bands each 5 ms** | -0.08 (3.2) / -0.13 (5.1) | **-0.42 (7.8) / -1.09 (21)** | +1.9 / +2.6 |
+| the teacher's fine form, our loudness of the bands | -0.01 (3.6) / -0.03 (5.1) | -0.06 (3.4) / -0.27 (6.8) | +0.6 / +0.8 |
+| only our **voiced sounds** | -0.05 (4.2) / -0.26 (8.9) | **-0.44 (7.2) / -0.91 (16)** | +2.6 / +4.5 |
+| only our stops, hisses and H | -0.07 (3.4) / -0.20 (5.9) | -0.19 (3.9) / -0.25 (5.6) | +1.2 / +3.1 |
+| only under 1 kHz ours | -0.08 / -0.09 | -0.21 / -0.53 | +1.4 / +2.7 |
+| only 1 to 3.5 kHz ours | -0.04 / -0.07 | -0.05 / -0.13 | +1.7 / +3.4 |
+| only over 3.5 kHz ours | -0.02 / -0.08 | -0.19 / -0.51 | +0.5 / 0.0 |
+
+- **The loss is in the fine form of the voiced sounds** (pulses, noise between the harmonics, phases), not in the loudness of the bands. With the teacher's loudness in all bands our sound stays bad for NISQA; with our loudness on the teacher's sound nearly nothing is lost. So the picture and the movements of the mouth are good enough, and the **folds and the noise beside them** are not.
+- Forecast check: I said that `sizes` gets back 40 % of the UTMOS22 loss (measured 15 % and 35 %) and that `ours_sizes` keeps 50 % of it (measured 9 % and 15 %): wrong, the fine form weighs more. `voiced` worse than `noise`: right for NISQA in both, in UTMOS22 only for the man. `mid` the worst band: wrong, it is the band under 1 kHz, then over 3.5 kHz.
+- So `rough.quick` (section 13) can repair only the small part. I test it all the same, as planned.
