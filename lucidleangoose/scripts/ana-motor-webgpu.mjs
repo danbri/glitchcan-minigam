@@ -269,7 +269,7 @@ try {
     }
     if (tissue) {
       const { tissueDrive, workOf } = await import('./tissue-drive.js')
-      const { terrain, muscleCount } = await import('./anatomy-gpu.js')
+      const { terrain, muscleCount, muscleReport, linkCount } = await import('./anatomy-gpu.js')
       const groups = ['forearm', 'hand', 'upper back', 'shoulder', 'chest', 'thigh front', 'calf', 'neck', 'sinew arm']
       const actors = await Promise.all(['hands','star'].map(async (mode,i) => {
         const runtime = new WebAssembly.Instance(module,{}).exports
@@ -280,16 +280,34 @@ try {
         if (output !== await drive.bind(groups.slice())) throw Error('Unshared muscle groups')
         return { runtime, mode, hand: 1, drive, output }
       }))
-      let maxError = 0, checks = 0
+      let maxError = 0, checks = 0, reports = 0
       async function check(actor, empty = false) {
         const { runtime:w, drive, output } = actor
         drive.update()
-        const read = device.createBuffer({ size:output.size, usage:GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ })
+        const muscleBytes=12*muscleCount, linkBytes=empty ? 0 : 72*linkCount
+        const read = device.createBuffer({ size:output.size+muscleBytes+linkBytes, usage:GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ })
         const cmd = device.createCommandEncoder()
-        cmd.copyBufferToBuffer(output,0,read,0,output.size)
+        batch.copyMuscles(w,cmd,read)
+        cmd.copyBufferToBuffer(output,0,read,muscleBytes,output.size)
+        const links=empty?null:device.createBuffer({size:linkBytes,usage:GPUBufferUsage.COPY_SRC|GPUBufferUsage.COPY_DST})
+        if(links){
+          batch.copyLinks(w,cmd,links)
+          cmd.copyBufferToBuffer(links,0,read,muscleBytes+output.size,linkBytes)
+        }
         device.queue.submit([cmd.finish()])
         await read.mapAsync(GPUMapMode.READ)
-        const measured = new Float32Array(read.getMappedRange().slice(0))
+        const data=read.getMappedRange()
+        const measured=new Float32Array(data.slice(muscleBytes,muscleBytes+output.size))
+        const mirror=empty ? null : w.gpu_mailbox()
+        function same(offset,size,start){
+          const actual=new Float32Array(data,offset,size/4)
+          const want=empty?new Float32Array(size/4):new Float32Array(w.memory.buffer,mirror+4*start,size/4)
+          if(!actual.every((v,i)=>Number.isFinite(v) && v===want[i]))throw Error('Stale actor report at '+start)
+        }
+        same(0,muscleBytes,muscleReport)
+        if(links)same(muscleBytes+output.size,linkBytes,terrain+64)
+        links?.destroy()
+        reports++
         read.unmap()
         read.destroy()
         let expected = new Float32Array(measured.length)
@@ -321,7 +339,7 @@ try {
       for (const actor of actors) actor.drive.close()
       batch.close()
       if (faults.length) throw Error(faults.join(' / '))
-      return { checks, maxError, forearms:[active[0],active[1]] }
+      return { checks, reports, maxError, forearms:[active[0],active[1]] }
     }
     if (thumbs) {
       const {checkThumbRelease}=await import('./ana-hand-checks.mjs')
@@ -1051,7 +1069,7 @@ try {
         assert.ok(run.peak<10)
       }
     }
-  } else if(tissue) assert.equal(result.checks,108)
+  } else if(tissue) {assert.equal(result.checks,108);assert.equal(result.reports,6)}
   else if(stops) { assert.equal(result.stops,106); assert.equal(result.blades,8) }
   else if(thumbs) assert.equal(result.casts.flat().length,24)
   else if(mechanics) assert.equal(result.mechanics,true)

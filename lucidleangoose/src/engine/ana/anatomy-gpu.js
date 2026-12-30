@@ -5,7 +5,7 @@ import { reliefBase, reliefCount } from './hand-gpu.js'
 // origin in world axes, just like the solver's spatial velocity fields.
 // Keep the packed sections aligned with gpu_anatomy.rs and motor_frame.rs.
 export const linkCount = 60, jointCount = 82, fibres = 128 + 12*jointCount
-export const muscleCount = 150
+export const muscleCount = 150, muscleReport = 1504
 export const hill = fibres + 5*muscleCount + 2*576, terrain = 32 + 2*jointCount + muscleCount
 export const splitBase=reliefBase+144, splitWords=4*16
 export const modelWords = 16384 + 24*linkCount, seedWords = terrain + 100, poseWords = splitBase + splitWords, frameWords = hill + 192, ledgerWords = linkCount*24
@@ -13,7 +13,7 @@ export const modeBase = reliefBase + reliefCount + 18 + 6
 if(modeBase+5>splitBase-16) throw Error('Tissue history overlaps gait')
 const orderBase = 106, linkBase = 16384, hingeBase = 168, routeBase = hingeBase + 12*jointCount
 export const tendonBase = routeBase + 32*72
-if (orderBase + linkCount > hingeBase || terrain + 64 + 18*linkCount > 1504 || seedWords + 1024 > reliefBase || tendonBase + 48*(muscleCount-72) > 7808 || 1504+3*muscleCount > 1969) throw Error('Overlapping anatomy fields')
+if (orderBase + linkCount > hingeBase || terrain + 64 + 18*linkCount > muscleReport || seedWords + 1024 > reliefBase || tendonBase + 48*(muscleCount-72) > 7808 || muscleReport+3*muscleCount > 1969) throw Error('Overlapping anatomy fields')
 export const anatomyWGSL = /* wgsl */ `
 // Persistent plantar centres after the two 9-word palm histories.
 // No extra CPU download. A tick-zero actor has no prior contact.
@@ -36,6 +36,7 @@ const muscleCount=${muscleCount}u;
 const actBase=${terrain-muscleCount}u;
 const groundBase=${terrain}u;
 const tendonBase=${tendonBase}u;
+const muscleReport=${muscleReport}u;
 @group(0) @binding(0) var<storage,read> models:array<f32>;
 @group(0) @binding(1) var<storage,read_write> poses:array<f32>;
 @group(0) @binding(2) var<storage,read_write> frames:array<f32>;

@@ -232,7 +232,7 @@ fn contract(i:u32){
  save(actBase+i,act);
  // Drives already have their own buffer. Keep the report compact
  // as the two proximal rows also publish full transforms and velocities.
- write3(1504+3*i,vec3f(f,g.x,g.y));
+ write3(muscleReport+3*i,vec3f(f,g.x,g.y));
  for(var k=0u;k<count;k++){
    let j=u32(obs(start+2*k));let r=obs(start+2*k+1);
    effort(j,next*r);

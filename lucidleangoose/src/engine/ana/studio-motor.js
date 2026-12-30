@@ -136,6 +136,7 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
     get supportScale() { return who.len },
     copySupport(cmd, buffer, offset) { batch.copySupport(w, cmd, buffer, offset) },
     copyLinks(cmd, buffer) { batch.copyLinks(w, cmd, buffer) },
+    copyMuscles(cmd, buffer) { batch.copyMuscles(w, cmd, buffer) },
     copyActivation(cmd, buffer) { batch.copyActivation(w, cmd, buffer) },
     copyHands(cmd, buffer) { batch.copyHands(w, cmd, buffer) },
     get handSample() { return hand.sampleHands(sample()) },

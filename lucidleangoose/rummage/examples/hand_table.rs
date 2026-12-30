@@ -68,7 +68,15 @@ fn main() {
                 .iter()
                 .map(|p| HANDS[0].all().into_iter().chain(HANDS[0].cup).position(|j| j == p.0).unwrap())
                 .collect::<Vec<_>>();
-            format!(r#"["{}", {:.6}, {:?}]"#, t.name, t.peak * m.dim.mass, ids)
+            // Keep real straight spans attached to the same two links
+            // in the distance fields. Insertion is local to the child.
+            let span = t.span.as_ref().map(|s| {
+                let b = m.hinges[t.path[0].0].body;
+                let link = &m.links[b];
+                format!(r#",{{"parent":{},"child":{},"origin":{:?},"insertion":{:?}}}"#,
+                    link.parent, b, s.origin, s.insertion)
+            }).unwrap_or_default();
+            format!(r#"["{}", {:.6}, {:?}{}]"#, t.name, t.peak * m.dim.mass, ids, span)
         })
         .collect::<Vec<_>>();
     let j = rummage::d3::body::NECK_SIDE;

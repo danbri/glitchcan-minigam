@@ -2,7 +2,7 @@ import { reliefBase, reliefCount } from './hand-gpu.js'
 // WebGPU reconstructs the articulated anatomy, then runs feedback and
 // recruitment. Muscle forces, contacts and all integration run in WGSL.
 import { mechanicsWGSL } from './mechanics-gpu.js'
-import { linkCount, muscleCount, jointCount, fibres, hill, terrain, modelWords, seedWords, poseWords, modeBase, splitBase, splitWords, frameWords, ledgerWords } from './anatomy-gpu.js'
+import { linkCount, muscleCount, muscleReport, jointCount, fibres, hill, terrain, modelWords, seedWords, poseWords, modeBase, splitBase, splitWords, frameWords, ledgerWords } from './anatomy-gpu.js'
 import walk from './walk.json' with { type: 'json' }
 import trail from './trail.json' with { type: 'json' }
 import sports from './sports.json' with { type: 'json' }
@@ -679,7 +679,11 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
   // Committed joint origins, rotation rows and angular/linear velocities.
   // Dispatch order can change at any tick. Preserve these by actor slot.
   const linkWords = linkCount*18
-  const committedLinks = buffer('Ana · committed links', linkWords, copy)
+  // The muscle report is adjacent to the links. Keep force, normalized
+  // length and rate in the same atomic publication, in actor slot order.
+  const reportStart = terrain+64, muscleOffset = muscleReport-reportStart
+  const committedWords = muscleOffset+3*muscleCount
+  const committedLinks = buffer('Ana · committed links', committedWords, copy)
   const display = buffer('Ana · render state', reportWords, U.STORAGE | U.COPY_SRC)
   // Reserve capacity once. Only map and transfer the used prefix.
   const read = buffer('Ana · display download', reportWords+stride+ledgerWords, U.MAP_READ | U.COPY_DST)
@@ -702,7 +706,15 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
     copyLinks(w, cmd, buffer) {
       const state = states.get(w)
       if (!state || state.fresh || !w.motor_read(0,0)) throw Error('No committed physical pose')
-      cmd.copyBufferToBuffer(committedLinks, 4*linkWords*state.slot, buffer, 0, 4*linkWords)
+      cmd.copyBufferToBuffer(committedLinks, 4*committedWords*state.slot, buffer, 0, 4*linkWords)
+    },
+    copyMuscles(w,cmd,buffer) {
+      const state=states.get(w)
+      if(!state || state.fresh || !w.motor_read(0,0)){
+        cmd.clearBuffer(buffer,0,12*muscleCount)
+        return
+      }
+      cmd.copyBufferToBuffer(committedLinks,4*(committedWords*state.slot+muscleOffset),buffer,0,12*muscleCount)
     },
     // The floor reads the same capture point and plantar observations
     // as the controller. No CPU download or second balance model.
@@ -898,7 +910,7 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
           if(!links.every(Number.isFinite)) throw Error('Nonfinite GPU mass ledger')
           new Float32Array(w.memory.buffer,mailbox+4*reportWords,ledgerWords).set(links)
           const slot=states.get(w).slot
-          commit.copyBufferToBuffer(display,4*(i*reportWords+terrain+64),committedLinks,4*linkWords*slot,4*linkWords)
+          commit.copyBufferToBuffer(display,4*(i*reportWords+reportStart),committedLinks,4*committedWords*slot,4*committedWords)
           const to=4*(poseWords+memory)*slot
           commit.copyBufferToBuffer(poses,4*poseWords*i,snapshot,to,4*poseWords)
           commit.copyBufferToBuffer(history,4*memory*(2*i+ticks%2),snapshot,to+4*poseWords,4*memory)

@@ -22,7 +22,7 @@ fn relaxSurface(index:u32,goal:f32,tau:f32,step:f32){
 }
 fn handEffort(t:u32)->f32{
  let peak=m(tendonBase+48*t+2);
- return clamp(report[id*4096+1504+3*(72+t)]/max(peak,.0001),0.,1.);
+ return clamp(report[id*4096+muscleReport+3*(72+t)]/max(peak,.0001),0.,1.);
 }
 fn handMotion(side:u32){
  let offset=reliefBase+48*side;
@@ -49,7 +49,7 @@ fn handMotion(side:u32){
  // fibre length drives the force curve. Do not infer a contraction from
  // the gesture, activation or a force when the muscle is isometric.
  let odm=72u+first+34u;
- let ratio=report[id*4096+1504+1+3*odm];
+ let ratio=report[id*4096+muscleReport+1+3*odm];
  let radial=${hypothenarRadius}*(inverseSqrt(clamp(ratio,.6,1.5))-1.);
  relaxSurface(reliefBase+${hypothenarBase}u+side,radial,.036,step);
 
