@@ -529,3 +529,11 @@ Previously both WebGPU passes and both JavaScript references read row Y of R. Th
 - `node scripts/swing-gpu-check.mjs` checks the sign and angle of the torso response independently of CPU agreement.
 - `node scripts/tissue-gpu-check.mjs --cell` checks the acceleration for two differently oriented actors in the same WebGPU dispatch.
 - `node scripts/tissue-gpu-check.mjs --live-box --head --compression` also reports chest and abdomen activation and RMS surface movement. The sample regions are anterior trunk nodes within 150 mm of the midline and 0.95 to 1.40 m above the floor in the rest shape, divided at 1.20 m. These are measurement regions only. Bulk is relative to skeletal binding, wave is the accepted change from bulk, and combined is the vector sum before computing RMS.
+
+### Wave response under load
+
+The bulk solve includes a nonlinear restoring force where tissue shears away from its skeletal support. Previously the wave displacement bypassed that resistance and was only checked for cell compression. The GPU now applies the local tangent of that same restoring force to the wave before the cell checks. Let u be the bulk offset divided by the support depth and the crossover strain. In units of the local linear shear stiffness, the added force is proportional to `|u|⁴ u`. Its derivative contributes `k = |u|⁴` across the strain direction and `5k` along it. The wave components are divided by `1 + k` and `1 + 5k` respectively. This leaves an unstretched node unchanged. The test with two actors verifies both components and the relaxed neighbour.
+
+The crossover strain is an estimate shared by predictor mobility, bulk energy and wave response. It was lowered from 0.32 to 0.28 after the corrected gravity exposed a large excursion during the first punch. At tick 248 the peak displacement of a right-arm muscle corner was 32.19 mm with the gravity correction alone, 30.14 mm with incremental resistance and 28.97 mm after the change of strain in a new run. This frame was used for tuning. The test limit stayed at 30 mm.
+
+This remains a local small-signal approximation. It leaves the internal wave history independent of the volume correction. The response does not supply reaction impulses to the skeleton. These limits matter when interpreting a bounce or a fall.

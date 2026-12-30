@@ -38,7 +38,7 @@ const replay = replayPath ? JSON.parse(gunzipSync(readFileSync(replayPath),{maxO
 if (replayPath && (!replay || process.argv.slice(2).some(a=>a!=='--compression' && !a.startsWith('--replay='))))
   throw Error('Use --replay=PATH by itself or with --compression')
 const captureDir = pathOption('--capture-dir')
-const windows = [[64,72],[1928,1980],[2552,2580]]
+const windows = [[64,72],[240,248],[1928,1980],[2552,2580]]
 if (replay && !windows.some(([a,b])=>a===replay.start && b===replay.end)) throw Error('Unexpected replay interval')
 if (captureDir) {
   if (!boxing) throw Error('Captures require --live-box')
@@ -156,6 +156,29 @@ try {
       const result=await supported.read('X')
       say('shorter shear path resists sliding',result.X[12]>X[12] && result.X[12]<1.1 && Math.abs(result.X[28])<1e-6,
         'free apex '+X[12].toFixed(4)+' vs '+result.X[12].toFixed(4))
+      // Both apexes receive the same diagonal perturbation. Split the
+      // loaded actor's response into radial and tangent components by
+      // hand. Its neighbour has no initial strain and keeps the wave.
+      supported.reset(0);supported.reset(1)
+      proposal.fill(0)
+      for(const offset of [12,28])proposal.set([.004,.003,0,1],offset)
+      device.queue.writeBuffer(waves,0,proposal)
+      supported.step(1/60,two(palette(1,.32),palette(1)),4,null,waves)
+      const out=await supported.read('X','BASE','SHOW')
+      const strain=[0,1,2].map(j=>out.X[12+j]-out.BASE[12+j])
+      const length=Math.hypot(...strain), axis=strain.map(v=>v/length)
+      const k=(length/(.5*.28))**4
+      const radial=axis.reduce((sum,x,j)=>sum+x*proposal[12+j],0)
+      const along=radial/(1+5*k)
+      let waveError=0,freeError=0
+      for(let j=0;j<3;j++){
+        const expected=along*axis[j]+(proposal[12+j]-radial*axis[j])/(1+k)
+        waveError=Math.max(waveError,Math.abs(out.SHOW[12+j]-out.X[12+j]-expected))
+        freeError=Math.max(freeError,Math.abs(out.SHOW[28+j]-out.X[28+j]-proposal[28+j]))
+      }
+      say('preloaded tissue resists radial waves more than tangential ones',
+        k>.001 && waveError<1e-6 && freeError<1e-6,
+        'relative stiffness '+k.toFixed(3)+', errors '+waveError.toExponential(2)+' / '+freeError.toExponential(2)+' m')
       supported.destroy();waves.destroy()
       return {rows,errors}
     }
