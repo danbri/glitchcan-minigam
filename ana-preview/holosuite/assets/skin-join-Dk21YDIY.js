@@ -1,4 +1,4 @@
-import{a3 as P,a4 as m,a5 as M,a6 as W,a7 as J,a8 as N,a9 as U}from"./holosuite-hxWjU3ZD.js";const s=Object.freeze({slack:2.5,soft:1,near:20,far:70,inside:2,most:30}),n=7,R=(r,l)=>J+N+U+`
+import{a3 as P,a4 as m,a5 as M,a6 as W,a7 as J,a8 as N,a9 as U}from"./holosuite-DmjmxtY1.js";const s=Object.freeze({slack:2.5,soft:1,near:20,far:70,inside:2,most:30}),n=7,R=(r,l)=>J+N+U+`
 @group(0) @binding(0) var<storage,read_write> places:array<vec4f>; // m, both sides
 @group(0) @binding(1) var<storage,read_write> rest:array<vec4f>;   // m, and the depth under the form at rest, mm
 @group(0) @binding(2) var<storage,read_write> middle:array<f32>;   // depth of the middles at rest, mm
