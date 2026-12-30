@@ -36,7 +36,7 @@ def dist(p, q):
 BAND = np.array([(60, 400), (400, 800), (800, 1500), (1500, 2400), (2400, 3500)])
 def pulses(x, q, late):
     u = jnp.arange(-32, 32) / 32; i = jnp.clip((q['t'] + late * q['T'])[..., None] + u * q['T'][..., None], 0, N - 2); k = jnp.floor(i).astype(int); f = i - k; g = lambda m: jnp.take_along_axis(x, m.reshape(len(x), -1), 1).reshape(m.shape); F = jnp.fft.rfft((g(k) * (1 - f) + g(k + 1) * f) * (.5 + .5 * jnp.cos(np.pi * u))); h = jnp.arange(33) / 2 * 8000 / q['T'][..., None]
-    M = jax.nn.sigmoid((h[..., None, :] - BAND[:, :1]) / 40) * jax.nn.sigmoid((BAND[:, 1:] - h[..., None, :]) / 40); e = lambda F: ((F.real ** 2 + F.imag ** 2)[..., None, :] * M[:, 1:]).sum(-1) / 32; o = jnp.log(jnp.concatenate([e(F[:, 1:] - F[:, :-1]), e(F[:, 1:])], -1) + 3e-3) / 1.5; r = jnp.log(e(F[:, 1:] - F[:, :-1]) + 1e-3) - jnp.log(e(F[:, 1:]) + e(F[:, :-1]) + 2e-3); dl = jnp.arcsinh((late[:, 1:] - late[:, :-1]) / .005); o = jnp.concatenate([o, r, dl[..., None] * 1.5, late[:, 1:, None] * 25], -1); ok = q['ok'][:, 1:] * q['ok'][:, :-1]
+    M = jax.nn.sigmoid((h[..., None, :] - BAND[:, :1]) / 40) * jax.nn.sigmoid((BAND[:, 1:] - h[..., None, :]) / 40); e = lambda F: ((F.real ** 2 + F.imag ** 2)[..., None, :] * M[:, 1:]).sum(-1) / 32; o = jnp.log(jnp.concatenate([e(F[:, 1:] - F[:, :-1]), e(F[:, 1:])], -1) + 3e-3) / 1.5; r = jnp.log(e(F[:, 1:] - F[:, :-1]) + 1e-3) - jnp.log(e(F[:, 1:]) + e(F[:, :-1]) + 2e-3); dl = jnp.arcsinh((late[:, 1:] - late[:, :-1]) / .005); o = jnp.concatenate([o, r, dl[..., None] * 1.5, late[:, 1:, None] * float(os.environ.get('LATE', 60))], -1); ok = q['ok'][:, 1:] * q['ok'][:, :-1]
     return jnp.concatenate([o[:, :-2], o[:, 1:-1], o[:, 2:]], -1), ok[:, :-2] * ok[:, 1:-1] * ok[:, 2:]
 def pdist(a, b, ok): return (jnp.sqrt(((a - b) ** 2).mean(-1) + 1e-6) * ok).sum() / (ok.sum() + 1)
 # the judge: waveform with the place in the period, and the spectrum with narrow lines
@@ -76,7 +76,7 @@ else: # the start: the main forms of real pulses
     A = []; m = G.M; U = np.arange(-m, m) / m
     for q in rng.choice(len(RUN), 1500, p=w): d, a, n, _, _ = RUN[q]; t = d['line'][a:a + n]; k = int(rng.integers(1, n - 1)); A.append(np.interp((d['t'][a + k] + U * (t[k + 1] - t[k - 1]) / 2) * 8000, np.arange(len(d['s'])), d['s']) * G.HANN)
     A = np.array(A); mean = A.mean(0); u, s_, v = np.linalg.svd(A - mean, full_matrices=False); C = np.r_[mean[None] / 3, v[:G.J - 1] * (s_[:G.J - 1, None] / len(A) ** .5)] / np.maximum(G.HANN, .02); W = G.init(rng, C)
-V = dinit(rng); zero = lambda p: (jax.tree.map(jnp.zeros_like, p), jax.tree.map(jnp.zeros_like, p), 0); sg, sd = zero(W), zero(V); E = jax.tree.map(lambda v: v, W); t0 = time.time(); n = 0; log = []; seen = False
+V = dinit(rng); V = {k: jnp.asarray(v) for k, v in np.load(sys.argv[6]).items()} if len(sys.argv) > 6 else V; zero = lambda p: (jax.tree.map(jnp.zeros_like, p), jax.tree.map(jnp.zeros_like, p), 0); sg, sd = zero(W), zero(V); E = jax.tree.map(lambda v: v, W); t0 = time.time(); n = 0; log = []; seen = False
 while True:
     t = (time.time() - t0) / 60 / minutes
     if t >= 1: break
@@ -88,4 +88,4 @@ while True:
     W, sg, a = gstep(W, V, sg, q, ramp, LRG * f); E = jax.tree.map(lambda e, v: .998 * e + .002 * v, E, W) if n > 500 else W; log.append([float(v) for v in a] + [float(dl) if on else 0]); n += 1
     if n % 500 == 0: print(n, 'steps, %.1f min' % ((time.time() - t0) / 60), 'energy distance %.4f, of the pulses %.4f, judge against us %.3f, judge %.3f' % tuple(np.mean(log[-500:], 0)), flush=True)
     if n % 2000 == 0: np.savez(out, **{k: np.asarray(v) for k, v in E.items()}, _pm=PM, _ps=PS)
-np.savez(out, **{k: np.asarray(v) for k, v in E.items()}, _pm=PM, _ps=PS); pickle.dump(P, open(out[:-4] + '-persons.pkl', 'wb')); print('end', n, 'steps')
+np.savez(out, **{k: np.asarray(v) for k, v in E.items()}, _pm=PM, _ps=PS); pickle.dump(P, open(out[:-4] + '-persons.pkl', 'wb')); np.savez(out[:-4] + '-judge.npz', **{k: np.asarray(v) for k, v in V.items()}); print('end', n, 'steps')
