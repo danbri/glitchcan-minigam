@@ -737,3 +737,14 @@ The manual GitHub workflow uses `--recover`. Without that flag the same trainer 
 During learning the first actor also performs a squat. Practice can branch for three more seconds from the loaded squat and the best available intermediate recovery states. A bookmark preserves a complete committed GPU snapshot, including motion, contact history, activations, sensors and cell state. Repeated attempts receive new exploration. Only states from the same rollout and actor can be restored. These bookmarks are temporary. The model and critic are saved to disk. Inspect `practice` and `branches` in the log to distinguish rehearsal from continuous trials.
 
 Early milestones increase cumulative return. A smooth rise can earn credit for a loss of measured kinetic energy coincident with an increase in gravitational potential. This proxy cannot prove causal energy transfer. Absolute proximal muscle power, excessive activation, abrupt changes in acceleration, spin and head load incur costs. The energy measure excludes distal tendon work. An actor must also retain quiet stance and nudge performance to pass screening. No training run installs its own weights.
+
+### Standing streams on GitHub
+
+[Run 52838503938](https://github.com/danbri/glitchcan-minigam/actions/runs/52838503938) completed before the change to mandatory recurrence, the default release setting and the rise curriculum. The streams used the hand-set seed as reference. Both downloaded artifacts passed the paired report checks.
+
+| Seed | Updates | Active decisions | Completed comparisons | Passed |
+|---|---:|---:|---:|---:|
+| 2289 | 555 | 239,427 | 110 | 4 |
+| 2560 | 984 | 424,497 | 196 | 25 |
+
+The [retained files](captures/ctrnn-52838503938/) include each latest resumable state, last passing checkpoint and its matched trials, and stream summaries. Quiet effort vetoed 106 comparisons for seed 2289 and 87 for seed 2560. A pass covers only one small set of conditions. These checkpoints have not replaced the local actor.
