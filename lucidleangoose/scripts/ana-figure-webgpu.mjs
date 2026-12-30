@@ -17,15 +17,23 @@ function serializeBinding(){
 const bindings=[serializeBinding()]
 const figure=await import(new URL('docs/studies/rummage/figure.js',root))
 await figure.frames()
+const {bindPalms}=await import('../src/engine/ana/palm-fields.js')
 const quick=process.argv.includes('--quick')
 const cases=[], offsets=Array.from({length:60},(_,b)=>frameOffset(b))
 for(const [name,size] of [['dance',.91],['push',1.08]]){
   const actor=await (await import('../src/engine/ana/'+name+'.js'))[name](who)
+  const palms=bindPalms(figure.wrists(actor.rest,true))
+  const fifth=palms.filter(f=>f.name==='Opponens digiti minimi')
+  if(fifth.length!==2)throw Error('Missing bilateral fifth-ray fields')
   const poses=[]
   for(let i=0;i<(quick?12:180);i++){
     if(i===30)actor.push(24,[-1,.5])
     actor.advance(1/60)
-    if(i%6)continue
+    // Dance replays its 30 Hz telemetry with a straight interpolation
+    // of world points, while its links follow arcs. Keep the intermediate
+    // poses for the rig comparison. Sample adjacent whole ticks as well
+    // so the independent tendon sites and the links have the same pose.
+    if(i%6 && !(name==='dance' && i%6===1))continue
     const state=actor.handSample, fingers=actor.fingers
     const links=new Float32Array(60*18)
     offsets.forEach((o,b)=>links.set(state.subarray(o,o+12),18*b))
@@ -40,9 +48,13 @@ for(const [name,size] of [['dance',.91],['push',1.08]]){
     primary.girdles=shoulderFrames(fingers,actor.rest)
     const air=.5+.4*Math.sin(i/9)
     const surface=[...poseSuit(primary,undefined,undefined,air)]
-    poses.push({links:[...links],expected,shoulders,surface,air})
+    // Read the mechanical endpoints independently of the field fit.
+    // Hand report rows 1068 and 1078 end in two world-space positions.
+    if(state[1067]!==35)throw Error('Missing mechanical fifth-ray spans')
+    const spans=name==='dance' && i%2===0 ? null : [1072,1082].map(i=>Array.from(state.slice(i,i+6),x=>x*size))
+    poses.push({links:[...links],expected,shoulders,surface,air,spans})
   }
-  cases.push({name,size,poses,rest:actor.rest})
+  cases.push({name,size,poses,rest:actor.rest,palms,fifth})
   if(name==='push'){
     // Stress the field independent of controller competence. These are
     // reference fixtures only. No joint targets enter the live actor.
@@ -92,9 +104,12 @@ try{
     const palette=await createLayerPalette(device,bones,info)
     const form=storage(binding.rest.byteLength+96), join=storage(binding.rest.byteLength)
     const at=bones.size+palette.shoulder.size
-    const result=read(at+form.size+join.size)
+    const worldAt=at+form.size+join.size
+    const result=read(worldAt+palette.world.size)
     device.pushErrorScope('validation')
-    for(const {name,size,poses,rest} of cases){
+    for(const {name,size,poses,rest,palms,fifth} of cases){
+      const errors=[0,0]
+      let minSpan=Infinity,maxSpan=0
       const place=await createFigurePlacement(device,bones,palette.shoulder,rest,frames,size,
         (cmd,buffer)=>cmd.copyBufferToBuffer(source,0,buffer,0,source.size))
       const field=await createSurfacePose(device,palette,size)
@@ -102,7 +117,7 @@ try{
       const maxima={},peak={}
       const arcs=Array.from({length:5},(_,i)=>binding.arcs[i*8])
       const turns=new Set(binding.quats)
-      for(const [i,{links,expected,shoulders,surface,air,girdles,variant=0}] of poses.entries()){
+      for(const [i,{links,expected,shoulders,surface,air,girdles,spans,variant=0}] of poses.entries()){
         if(links){
           device.queue.writeBuffer(source,0,new Float32Array(links))
           palette.update(null,rest,null,0,place)
@@ -117,6 +132,7 @@ try{
         const cmd=device.createCommandEncoder()
         cmd.copyBufferToBuffer(form,0,result,at,form.size)
         cmd.copyBufferToBuffer(join,0,result,at+form.size,join.size)
+        cmd.copyBufferToBuffer(palette.world,0,result,worldAt,palette.world.size)
         cmd.copyBufferToBuffer(bones,0,result,0,bones.size)
         cmd.copyBufferToBuffer(palette.shoulder,0,result,bones.size,palette.shoulder.size)
         device.queue.submit([cmd.finish()])
@@ -130,6 +146,30 @@ try{
           const key=b<17?'body':b<45?'twist':b<77?'right':b<109?'left':b<110?'palm':b<253?'reserved':b<256?'extras':'shoulder'
           if(!(err>=0))throw Error('Nonfinite frame '+name+' '+i+' slot '+b)
           if(!maxima[key]||maxima[key].err<err)maxima[key]={err,i,b,row:j%12,ref,gpu:a[j]}
+        }
+        if(links){
+          const world=a.subarray(worldAt/4)
+          function atPoint([x,y,z,b]){
+            return [0,4,8].map(r=>{
+              const o=12*b+r
+              return x*world[o]+y*world[o+1]+z*world[o+2]+world[o+3]
+            })
+          }
+          if(spans)for(const [side,f] of fifth.entries()){
+            const points=[...atPoint(f.a),...atPoint(f.b)]
+            for(const j of [0,3]){
+              const dist=Math.hypot(...[0,1,2].map(k=>points[j+k]-spans[side][j+k]))
+              errors[side]=Math.max(errors[side],dist)
+              if(!(dist<.00001))throw Error('Fifth ray '+name+' '+i+' side '+side+' end '+j+' error '+dist)
+            }
+          }
+          for(const {a,b,name} of palms){
+            const p=atPoint(a),q=atPoint(b)
+            const ratio=Math.hypot(...p.map((v,k)=>v-q[k]))/(size*Math.hypot(...p.map((_,k)=>a[k]-b[k])))
+            if(!(ratio>=.5 && ratio<=2))throw Error(name+' span outside volume compensation '+ratio)
+            minSpan=Math.min(minSpan,ratio)
+            maxSpan=Math.max(maxSpan,ratio)
+          }
         }
         const gpu=a.subarray(at/4,(at+form.size)/4)
         const other=a.subarray((at+form.size)/4)
@@ -149,6 +189,7 @@ try{
         }
         result.unmap()
       }
+      console.log(name,'intrinsics',JSON.stringify({errors,minSpan,maxSpan}))
       console.log(name,JSON.stringify(Object.fromEntries(Object.entries(maxima).map(([k,v])=>[k,v.err]))))
       const bad=Object.entries(maxima).filter(([k,v])=>v.err>(k==='reserved'?0:2e-5))
       if(bad.length)throw Error(JSON.stringify(bad))
