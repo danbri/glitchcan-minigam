@@ -12,10 +12,10 @@ def numbers(W, c, z):
     """c [B, K, NC], z [B, K, NZ] -> amounts of the curves, lateness (part of the period), ln of the strength, sizes of the made noise [B, K, NB, NQ]"""
     x = jnp.concatenate([c, z], -1); h, y = jax.lax.scan(lambda h, x: (lambda q: (q, q))(cell(W, h, x)), jnp.zeros((len(c), H)), x.swapaxes(0, 1)); y = y.swapaxes(0, 1); y = jnp.tanh(jnp.concatenate([y, x], -1) @ W['la'] + W['lb']) @ W['oa'] + W['ob']; g = .7 * jnp.tanh(y[..., J + 1:J + 2])
     return y[..., :J] * jnp.exp(g), .12 * jnp.tanh(y[..., J]), g[..., 0], jnp.exp(jnp.clip(y[..., J + 2:], -7, 1.5)).reshape(*c.shape[:2], NB, NQ)
-def sound(W, c, z, t, T, j, noise, n):
+def sound(W, c, z, t, T, j, noise, n, more=False):
     """t, T [B, K] times of the even closings and periods, in samples; j [B, N] the last closing before each sample; noise [B, NB, N] -> [B, N]"""
     a, d, _, G = numbers(W, c, z); w = (a @ W['curves']) * HANN; w = jnp.pad(w, ((0, 0), (0, 0), (1, 2))); K = t.shape[1]; s = jnp.arange(n)[None]; o = 0.
     for q in (-1, 0, 1, 2):
         k = jnp.clip(j + q, 0, K - 1); ok = (j + q >= 0) & (j + q < K); u = (s - jnp.take_along_axis(t + d * T, k, 1)) / jnp.take_along_axis(T, k, 1) * M + M + 1; i = jnp.clip(jnp.floor(u), 0, 2 * M + 1); f = jnp.clip(u - i, 0, 1); i = i.astype(int); b = jnp.arange(len(t))[:, None]; o += jnp.where(ok, w[b, k, i] * (1 - f) + w[b, k, i + 1] * f, 0.)
     p = jnp.clip((s - jnp.take_along_axis(t, jnp.clip(j, 0, K - 1), 1)) / jnp.take_along_axis(T, jnp.clip(j, 0, K - 1), 1), 0, .9999) * NQ + jnp.clip(j, 0, K - 1) * NQ; g = G.transpose(0, 2, 1, 3).reshape(len(t), NB, K * NQ); i = jnp.floor(p).astype(int); f = (p - i)[:, None]; i = i[:, None].repeat(NB, 1); g = jnp.take_along_axis(g, i, 2) * (1 - f) + jnp.take_along_axis(g, jnp.minimum(i + 1, K * NQ - 1), 2) * f
-    return o + (g * noise).sum(1)
+    o = o + (g * noise).sum(1); return (o, d) if more else o

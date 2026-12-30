@@ -60,7 +60,7 @@ const times = ({ rows, columns, v }, x, out, from = 0) => { // x is a row: x tim
 const sigmoid = (x) => 1 / (1 + Math.exp(-x))
 
 export class WholePulses {
-  // net: pulseNetwork(). own: { person: [4 numbers], life: 1 }. engine: { curves (pulseShapes), returnPhase }. text: for the chance.
+  // net: pulseNetwork(). own: { person: [4 numbers], life: 1 (size of the chance), noise: 1 (size of the made noise), late: 1 (size of the changes of the period) }. engine: { curves (pulseShapes), returnPhase }. text: for the chance.
   constructor(net, own, engine, text) {
     Object.assign(this, { net, own, engine })
     const { cells } = net
@@ -90,7 +90,7 @@ export class WholePulses {
     const h = times(net.la, [...state, ...x], net.lb.v.slice()).map(Math.tanh)
     const y = times(net.oa, h, net.ob.v.slice())
     const gain = 0.7 * Math.tanh(y[J + 1])
-    return { a: y.slice(0, J).map((v) => v * Math.exp(gain)), late: 0.12 * Math.tanh(y[J]), gain, noise: y.slice(J + 2, J + 2 + bands * knots).map((v) => Math.exp(clip(v, -7, 1.5))) }
+    return { a: y.slice(0, J).map((v) => v * Math.exp(gain)), late: (own.late ?? 1) * 0.12 * Math.tanh(y[J]), gain, noise: y.slice(J + 2, J + 2 + bands * knots).map((v) => (own.noise ?? 1) * Math.exp(clip(v, -7, 1.5))) }
   }
   // The white pulse in the time from t - 1.02 period to t + 1.02 period, t in the middle of the block. from: the even closing.
   // before, after: the noise of the pulses before and after it.
@@ -105,6 +105,7 @@ export class WholePulses {
     }
     for (let i = 0; i < 2 * M; i++) table[i + 1] *= 0.5 + 0.5 * Math.cos((Math.PI * (i - M)) / M)
     const re = new Float64Array(SIZE)
+    if (this.own.plain) { re[0] = RATE * Math.sqrt(T / 16000); return re }
     const n = Math.ceil(1.02 * T * RATE)
     for (let i = -n; i <= n; i++) {
       const u = (i / RATE / T) * M + M + 1
@@ -129,7 +130,7 @@ export class WholePulses {
   // The smooth spectrum of the old pulse at the frequencies k RATE / SIZE under 4 kHz, ln.
   spectrum({ slack, weights, corner, early = 0, alone, T }) {
     const { curves, models } = this
-        const top = Math.min(110, Math.ceil(4000 * T))
+    const top = Math.min(110, Math.ceil(4000 * T))
     const ln = new Float64Array(top + 2)
     const s = clip((slack - 0.3) / 0.05, 0, 47.999)
     const i = Math.floor(s)

@@ -92,3 +92,29 @@ One change at a time for man8 (12 choice sentences, difference to man8):
 | a more regular person (-1, -1, -1) | -0.15 (0.04) | -0.13 (0.04) | +2.7 (1.1) | +1.19 |
 
 So UTMOS22 falls with the size of the chance, and NISQA falls for all four forms.
+
+**The network with the judge** (`n1`, 40 minutes in total; measured, 12 choice sentences, man8 -> new): NISQA -0.03 (0.05), so 0.14 better than the first network;
+UTMOS22 -0.38 (0.06), no better. Woman8: -0.20 (0.07) and -0.42 (0.07). Controls on the same sentences:
+
+| form | NISQA | UTMOS22 | near frame |
+|---|---|---|---|
+| man8, the old pulse through the new path (one pulse of minimum phase, no network) | -0.13 (0.02) | -0.17 (0.02) | +4.4 (0.8) |
+| man8, no chance and no made noise | -0.03 (0.04) | +0.01 (0.02) | +1.0 (0.9) |
+| man8, no changes of the period | -0.08 (0.04) | -0.33 (0.05) | +2.8 (1.1) |
+| woman8, no chance and no made noise | -0.07 (0.04) | -0.13 (0.03) | +1.7 (0.6) |
+
+So the new path itself costs quality (the phases of today's pulse are lost), the network gives that back, and the changes of the form cost UTMOS22, not those of the period.
+
+**Is the spread right? No** (measured, `n1`, 40 sentences of real men with their own conditions; difference of a white pulse and the one before it, as a part of their power):
+
+| loudness, dB | under 0.8 kHz, real; made | 0.8 to 2 kHz, real; made | 2 to 3.6 kHz, real; made | change of the period, %, real; made |
+|---|---|---|---|---|
+| over -4 | 0.031; 0.043 | 0.129; 0.075 | 0.269; 0.100 | 0.69; 0.89 |
+| -4 to -8 | 0.061; 0.093 | 0.249; 0.121 | 0.447; 0.152 | 1.07; 1.51 |
+| -8 to -12 | 0.119; 0.148 | 0.485; 0.176 | 0.720; 0.208 | 1.57; 2.12 |
+| -12 to -16 | 0.276; 0.254 | 0.717; 0.258 | 0.868; 0.298 | 2.80; 3.56 |
+| -16 to -24 | 0.486; 0.367 | 0.838; 0.349 | 0.936; 0.369 | 3.91; 5.02 |
+
+The network makes too much change under 0.8 kHz and in the period, and much too little over 0.8 kHz. The distance on spectra does not see this well. So the next network
+(`n2`) also learns with an energy distance on **pulse against pulse**: three pulses together, each at its own closing, with the difference to the pulse before it in five bands,
+the powers, and the change of the period. It starts from `n1` and also has the judge.

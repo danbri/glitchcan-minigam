@@ -7,14 +7,15 @@ def f(a):
     try:
         x = R.load(a[0]); x = x[max(0, np.flatnonzero(np.abs(x) > .01)[0] - 800):]; p = phys(x); r, s = R.one(x, a[1]); return a[0], r and {k: v for k, v in r.items() if k != 'beat'}, s, dict(cepstrum=cepstrum(x), **{k: p[k] for k in DEEP[1:]})
     except Exception as e: print(a[0], repr(e)[:80]); return a[0], None, 0, None
+def sign(v): x = R.load(v); return R.one(x[max(0, np.flatnonzero(np.abs(x) > .01)[0] - 800):], None)[1]
 def run(files, pool):
-    s = np.sign(sum(q[2] for q in pool.map(f, [(v, None) for v in files[:5]])) + .1); return pool.map(f, [(v, s) for v in files], chunksize=2)
+    s = np.sign(sum(pool.map(sign, files[:3])) + .1); return pool.map(f, [(v, s) for v in files], chunksize=2)
 def deep(Q): return {k: float(np.mean([q[3][k] for q in Q if q[3]])) for k in DEEP}
 if __name__ == '__main__':
     C = pickle.load(open(sys.argv[2], 'rb')) if os.path.exists(sys.argv[2]) else {}; N = {}
     with Pool(int(os.environ.get('JOBS', 2))) as pool:
         if 'readers' not in C:
-            by = {}; [by.setdefault(os.path.basename(q).split('_')[0], []).append(q) for q in sorted(glob.glob(sys.argv[1] + '/*.flac'))]; C['readers'] = {w: (lambda Q: (float(np.median(np.concatenate([q[1]['hz'] for q in Q if q[1]]))), deep(Q)))(run(v[:4], pool)) for w, v in by.items() if len(v) > 2}; pickle.dump(C, open(sys.argv[2], 'wb'))
+            by = {}; [by.setdefault(os.path.basename(q).split('_')[0], []).append(q) for q in sorted(glob.glob(sys.argv[1] + '/*.flac'))]; C['readers'] = {w: (lambda Q: (float(np.median(np.concatenate([q[1]['hz'] for q in Q if q[1]]))), deep(Q)))(run(v[:3], pool)) for w, v in list(by.items())[::3] if len(v) > 2}; pickle.dump(C, open(sys.argv[2], 'wb'))
         for a in sys.argv[3:]:
             sex, d = a.split('='); F = sorted(glob.glob(d + '/*.wav') + glob.glob(d + '/*.flac')); key = (d, len(F))
             if key not in C: C[key] = run(F, pool); pickle.dump(C, open(sys.argv[2], 'wb'))
