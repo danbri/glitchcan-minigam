@@ -3,6 +3,7 @@
 // 48 channels per side, then both hypothenar offsets, then two SI spring states.
 import table from './hand-table.json' with { type: 'json' }
 
+export const digitBase = 15000
 export const reliefBase = 1472
 export const hypothenarBase = 96
 export const reliefCount = hypothenarBase + 2
@@ -10,6 +11,7 @@ export const reliefCount = hypothenarBase + 2
 // This describes the reference mesh. The vertex fit applies the body scale.
 export const hypothenarRadius = Math.sqrt(table.pulls[34][1] / (.30 * Math.PI))
 export const handMotionWGSL = /* wgsl */ `
+const digitBase=${digitBase}u;
 const reliefBase=${reliefBase}u;
 const archLinks=array<u32,4>(${table.sides.flatMap(s=>s.arch.map(a=>a.link+'u')).join(',')});
 const digitLinks=array<u32,32>(${table.sides.flatMap(s=>s.links.map(([b])=>b+'u')).join(',')});
@@ -77,9 +79,11 @@ fn handMotion(side:u32){
  }
  for(var k=0u;k<16;k++){
    let pad=pressure[k].x;let back=pressure[k].y;
-   let depth=select(select(1.35,1.85,k%3==2),3.,k==15);
-   relaxSurface(offset+12+k,-depth*pad/(pad+3.5),select(.045,.016,pad>0.),step);
-   relaxSurface(offset+28+k,-.65*back/(back+7.),select(.032,.014,back>0.),step);
+   let depth=select(1.35,3.,k==15);
+   let padMM=max(depth,abs(m(digitBase+3+digitLinks[16*side+k])));
+   let halfLoad=m(digitBase+2);
+   relaxSurface(offset+12+k,-padMM*pad/(pad+halfLoad),select(.045,.016,pad>0.),step);
+   relaxSurface(offset+28+k,-m(digitBase+1)*back/(back+2.*halfLoad),select(.032,.014,back>0.),step);
  }
 
  // Track the actual palm COM in world space, including angular motion.

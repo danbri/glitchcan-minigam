@@ -60,6 +60,29 @@ SHIPPED=1 npm run build:holosuite -- --outDir /tmp/ana-palm
 node scripts/holosuite-check.mjs /tmp/ana-palm /tmp/ana-palm-check --palms --gesture
 ```
 
+### Directional finger contact
+
+Open `?move=hands&view=right&gesture=fist` or `?move=hands&view=left&gesture=open`. Changing Motion → Gesture sends an ordinary muscle command and updates the link. A link starts from the normal initial condition. It stores no joint angles.
+
+The earlier measurements above used the same exponential pulp spring on every side of a digit. Phalanx pairs now share the fitted indentation curves used for hand relief. The per-link table specifies 1.85 mm at the end segment, 1.35 mm for other phalanges and 0.65 mm on the back. Multiply by the actor’s hand scale. Blend pad and back by the inward normal in each link’s local frame, reflecting the left hand. For total weighted pad depth A and back depth B, combined compression in reference mm is
+
+    x = A F/(F+3.5) + B F/(F+7)
+
+Both surfaces carry the same normal force F in newtons. Rust and WGSL invert this relation and compute its tangent for the implicit solve, continuing linearly above 14 N. The friction cone and the rest shapes stay unchanged. Other contact types still use their existing laws. These coefficients are estimates. The skin still uses broad pressure regions and a time filter, so these numbers cannot measure actual skin intersections.
+
+Chromium SwiftShader, 12 bodies, both hands, identical commands and strengths. The independent capsule test covers 24 pairs per hand. Force and loaded depth were sampled every eight ticks during each of five 120-tick holds. The 24 extra settling ticks before the first fist were excluded from the force samples.
+
+| Measure | Earlier | Directional |
+|---|---:|---:|
+| Mean compression after first fist | 2.831 mm | 1.360 mm |
+| Maximum sampled loaded depth | 3.377 mm | 1.904 mm |
+| Maximum sampled normal force on one pair | 8.65 N | 9.24 N |
+| Mean total thumb-to-finger force after first fist | 5.72 N | 7.84 N |
+| Mean open clearance | 23.54 mm | 23.54 mm |
+| Hands with residual thumb force at release | 0/24 | 0/24 |
+
+The stronger closing load is a tradeoff. Full closure did not improve the resting silhouette. In particular, the side of the index finger can be loaded without much visible indentation. The joint motion and stored energy of a volumetric hand remain separate work.
+
 ## The role of the tetrahedra
 
 The **rest discretization** can be regenerated. The **running state** has a lifetime of its own. Keep rest coordinates, material regions, fibre directions, bone attachments and quadrature weights separate from current positions, velocities, strain and contact state. A renderer can resample the current deformation without changing the mechanical model. A running remesh would need a conservative state transfer and checks on mass, centre of mass, linear and angular momentum, stored energy and constraint impulses. The body must count mass shared with rigid links exactly once. This interface is still open. There is no live remeshing or new source of actuation in this change.

@@ -13,6 +13,8 @@ const TERRAIN: usize = ACT + MUSCLES;
 const _: () = assert!(1504 + 3*MUSCLES <= 1969);
 const ORDER: usize = 106;
 const LINK: usize = 16384;
+const DIGITS: usize = 15000;
+const _: () = assert!(10000 + 6*768 <= DIGITS && DIGITS + 3 + NB <= LINK);
 const _: () = assert!(ORDER + NB <= JOINT && TERRAIN + 64 + 18 * NB <= 1504);
 const JOINT: usize = 168;
 const ROUTE: usize = JOINT + NJ * 12;
@@ -372,6 +374,10 @@ impl Sim {
             ]);
         }
         data[7819] = count as f32;
+        data[DIGITS] = (HAND_LENGTH * m.dim.hand / 190.) as f32;
+        data[DIGITS+1] = DORSAL_MM as f32;
+        data[DIGITS+2] = PAD_HALF_N as f32;
+        for b in 0..NB { data[DIGITS+3+b] = digit_depth(b) as f32; }
         for b in 0..NB {
             data[LINK + b * 24 + 23] = (m.first[b] + m.count[b] - 1) as f32;
         }

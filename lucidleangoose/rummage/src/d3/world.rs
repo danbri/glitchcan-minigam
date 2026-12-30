@@ -61,7 +61,7 @@ pub const REFLEX: Reflex = Reflex { p: [0.4234, 1.0004, 0.6246, 16.5, 69.6, 154.
 pub fn seg_seg(p1: V3, q1: V3, p2: V3, q2: V3) -> (V3, V3) {
     let (d1, d2, r) = (sub(q1, p1), sub(q2, p2), sub(p1, p2)); let (a, e, f) = (dot(d1, d1), dot(d2, d2), dot(d2, r)); let c = dot(d1, r); let b = dot(d1, d2); let den = a * e - b * b;
     let mut s = if den > 1e-10 * a * e + 1e-18 { ((b * f - c * e) / den).clamp(0.0, 1.0) } else { 0.5 }; let mut t = if e > 1e-14 { (b * s + f) / e } else { 0.0 };
-    if !(0.0..=1.0).contains(&t) { t = t.clamp(0.0, 1.0); s = if a > 1e-14 { ((b * t - c) / a).clamp(0.0, 1.0) } else { 0.0 }; }
+    if e <= 1e-14 || !(0.0..=1.0).contains(&t) { t = t.clamp(0.0, 1.0); s = if a > 1e-14 { ((b * t - c) / a).clamp(0.0, 1.0) } else { 0.0 }; }
     (add(p1, mul(d1, s)), add(p2, mul(d2, t)))
 }
 fn clampbox(p: V3, w: &Wall) -> V3 { [p[0].clamp(w.lo[0], w.hi[0]), p[1].clamp(w.lo[1], w.hi[1]), p[2].clamp(w.lo[2], w.hi[2])] }
@@ -481,7 +481,18 @@ impl Sim {
         // denotes a finger pad only when it belongs to an actual link.
         let pad_a = a < NB && super::hand::skin(zone);
         let pad_b = b < NB && super::hand::skin(zone_b);
-        let (k, d, press) = if REAL && (pad_a || pad_b) { super::hand::pad(gap, super::hand::wide(zone).max(super::hand::wide(zone_b))) } else { (k, d, gap) };
+        use super::hand::{digit_depth, digit_surface, digit_pair, wide, pad};
+        let (k, d, press) = if REAL && (pad_a || pad_b) {
+            let (da, db) = if pad_a && pad_b { (digit_depth(a), digit_depth(b)) } else { (0., 0.) };
+            if da != 0. && db != 0. {
+                let left = digit_surface(da, tmv(&self.kin.r[a], n)[2]);
+                let right = digit_surface(db, -tmv(&self.kin.r[b], n)[2]);
+                let dim = &self.model.dim;
+                digit_pair(gap, left, right, HAND_LENGTH * dim.hand / 190., dim.mass)
+            } else {
+                pad(gap, wide(zone).max(wide(zone_b)))
+            }
+        } else { (k, d, gap) };
         self.contacts.push(Contact { key, a, b, zone, zone_b, pt, n, t: [t0, t1], gap, mu, k, d, press, lam });
     }
     fn contacts_of(&mut self, body: bool) {
@@ -622,6 +633,63 @@ mod contact_tests {
                 assert!(sign*s.qd[j+6] < 0., "axis {j} stayed loaded");
                 for _ in 0..8 { s.step(&[0.; NM], &[0.; NJ]); }
                 assert!(sign*(s.q[j]-end) < -0.003, "axis {j} did not clear the limit");
+            }
+        }
+    }
+
+    #[test]
+    fn capsule_and_point_use_the_same_closest_sites_in_both_orders() {
+        let a = [0., 0., 0.];
+        let b = [0., 0.05, 0.];
+        for t in [-0.3_f64, 0., 0.05, 0.76, 1.3] {
+            let point = [0.01, t * b[1], 0.];
+            let site = mul(b, t.clamp(0., 1.));
+            let (x,y) = seg_seg(a,b,point,point);
+            let (u,v) = seg_seg(point,point,a,b);
+            assert_eq!(y,point);
+            assert_eq!(u,point);
+            assert!(len(sub(site,x)) < 1e-12 && len(sub(site,v)) < 1e-12);
+        }
+        assert_eq!(seg_seg(a,a,b,b), (a,b));
+    }
+
+    #[test]
+    fn digit_contacts_match_the_two_tissue_curves_and_their_tangent() {
+        use super::super::hand::*;
+        for person in &CAST {
+            let m = super::super::people::person(person);
+            let mm = HAND_LENGTH * m.dim.hand / 190.;
+            let mass = m.dim.mass;
+            assert_eq!((0..NB).filter(|&b| digit_depth(b)!=0.).count(),28);
+            for (side,h) in HANDS.iter().enumerate() {
+                let sign = if side == 0 { 1. } else { -1. };
+                let finger = digit_depth(h.mid[0]);
+                let thumb = digit_depth(h.tend);
+                assert_eq!(finger, 1.35 * sign);
+                assert_eq!(thumb, 1.85 * sign);
+                assert_eq!(digit_depth(h.meta),0.);
+                for (a,b) in [(-1.,-1.),(-1.,1.),(0.,0.),(1.,1.),(-0.42,0.75)] {
+                    let first = digit_surface(finger,a*sign);
+                    let second = digit_surface(thumb,b*sign);
+                    let row = |gap| digit_pair(gap,first,second,mm,mass);
+                    let force = |gap| { let (k,_,p)=row(gap); -k*p };
+                    for f in [0.001, 0.5, 3.5, 7., 12., 14.] {
+                        let distance = |z:f64,depth:f64| {
+                            let w = 0.5 + 0.5*z;
+                            depth*w*f/(f+3.5) + 0.65*(1.-w)*f/(f+7.)
+                        };
+                        let gap = -mm*(distance(a,1.35)+distance(b,1.85));
+                        let (k,d,p) = row(gap);
+                        assert!(k>0. && d>0.);
+                        assert!((-k*p*mass-f).abs()<1e-10);
+                        assert_eq!(row(gap),digit_pair(gap,second,first,mm,mass));
+                        let dk = (force(gap-1e-10)-force(gap+1e-10))/2e-10;
+                        assert!((dk/k-1.).abs()<1e-5);
+                    }
+                    assert_eq!(row(0.001).2,0.001);
+                    assert_eq!(force(0.),0.);
+                    assert!(force(-0.01).is_finite() && force(-0.01)>force(-0.005));
+                }
             }
         }
     }

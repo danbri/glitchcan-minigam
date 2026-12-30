@@ -1,4 +1,4 @@
-import { reliefBase, reliefCount } from './hand-gpu.js'
+import { reliefBase, reliefCount, digitBase } from './hand-gpu.js'
 // WebGPU reconstructs the articulated anatomy, then runs feedback and
 // recruitment. Muscle forces, contacts and all integration run in WGSL.
 import { mechanicsWGSL } from './mechanics-gpu.js'
@@ -804,6 +804,8 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
           begun.push({w,mailbox,start,event})
           if(first){
             const model=w.gpu_model()
+            const material=new Float32Array(w.memory.buffer,model+4*digitBase,3)
+            if(!material.every(x=>x>0))throw Error('Reload the controller for digit contact')
             const shoulder=new Float32Array(w.memory.buffer,model+4*7912,8)
             if(!shoulder.every((x,i)=>i%2 ? x<0 : x>0)) throw Error('Reload the controller for scapular contact')
             // A mixed controller and shader build could silently treat

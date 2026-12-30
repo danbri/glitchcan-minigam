@@ -54,10 +54,45 @@ fn observeGait(prev:Gait, mode:f32, upright:bool, comX:f32, load:vec2f)->Gait{
 }
 `
 
+// Standalone functions also exercised with synthetic contacts in the GPU test.
+export const digitContactWGSL = /* wgsl */ `
+fn digitSurface(depth:f32,inwardZ:f32,dorsal:f32)->vec2f{
+ let w=clamp(.5+.5*sign(depth)*inwardZ,0.,1.);
+ return vec2f(w*abs(depth),(1.-w)*dorsal);
+}
+// The same normal force compresses both surfaces. Invert the sum of
+// the two saturating indentation curves and return the local tangent
+// and its equivalent signed depth for the implicit contact solve.
+fn digitPair(gap:f32,depths:vec2f,mm:f32,kg:f32,halfLoad:f32)->vec2f{
+ let x=max(0.,-gap/mm);
+ let y=min(x,.8*depths.x+(2./3.)*depths.y);
+ let u=depths.x+depths.y-y;
+ let v=2.*depths.x+depths.y-3.*y;
+ let disc=sqrt(v*v+8.*u*y);
+ var f=0.;
+ if(v>=0.){f=4.*y/(disc+v);}else{f=(disc-v)/(2.*u);}
+ let den=vec2f(1.,2.)+f;
+ let slope=dot(depths,vec2f(1.,2.)/(den*den));
+ return vec2f(halfLoad/(kg*mm*slope),select(-mm*(f*slope+x-y),gap,gap>0.));
+}
+fn segmentPair(x:vec3f,y:vec3f,r:vec3f)->vec2f{
+ let xx=dot(x,x);let yy=dot(y,y);let yr=dot(y,r);let xr=dot(x,r);let xy=dot(x,y);
+ let det=xx*yy-xy*xy;
+ var s=.5;
+ if(det>1e-10*xx*yy+1e-18){s=clamp((xy*yr-xr*yy)/det,0.,1.);}
+ var t=0.;
+ if(yy>1e-14){t=(xy*s+yr)/yy;}
+ // A spherical second capsule still needs a projection onto the first.
+ if(yy<=1e-14 || t<0. || t>1.){t=clamp(t,0.,1.);s=clamp((xy*t-xr)/max(1e-14,xx),0.,1.);}
+ return vec2f(s,t);
+}
+`
+
 // Contact impulses in mass-scaled generalized velocity space. A single
 // deterministic sweep order is shared across bodies and hardware.
 export const contactWGSL = /* wgsl */ `
 ${gaitWGSL}
+${digitContactWGSL}
 fn measureStride(x:f32,kg:f32){
  let a=gaitBase;
  var g=Gait();
@@ -87,7 +122,15 @@ fn touch(key:u32,a:u32,b:u32,zones:u32,pt:vec3f,n:vec3f,gap:f32,mu:f32,
  stiffness:f32,damping:f32,width:f32){
  let t=normalize(cross(n,select(vec3f(0.,1.,0.),vec3f(0.,0.,1.),abs(n.y)>.7)));
  var k=stiffness;var d=damping;var press=gap;
- if(width>0.){
+ var da=0.;var db=0.;
+ if(b<nb && width>0.){da=m(digitBase+3+a);db=m(digitBase+3+b);}
+ if(da!=0. && db!=0.){
+   let back=m(digitBase+1);
+   let first=digitSurface(da,dot(work[id].part[a].r[2],n),back);
+   let second=digitSurface(db,-dot(work[id].part[b].r[2],n),back);
+   let pair=digitPair(gap,first+second,m(digitBase),m(1),m(digitBase+2));
+   k=pair.x;press=pair.y;d=5.+.002*k;
+ }else if(width>0.){
    let x=max(0.,-gap);let y=min(.006,x);let e=exp(1310.*y);let w=.079*width;
    k=w*1310.*e;d=5.+.002*k;press=select(-(w*(e-1.)/k+x-y),gap,gap>0.);
  }
@@ -115,13 +158,8 @@ fn detect(key:u32){
  let margin=ra+rb+m(o+5);
  if(any(min(p1,q1)>max(p2,q2)+margin)||any(min(p2,q2)>max(p1,q1)+margin)){return;}
  let x=q1-p1;let y=q2-p2;let r=p1-p2;
- let xx=dot(x,x);let yy=dot(y,y);let yr=dot(y,r);let xr=dot(x,r);let xy=dot(x,y);
- let det=xx*yy-xy*xy;
- var s=.5;
- if(det>1e-10*xx*yy+1e-18){s=clamp((xy*yr-xr*yy)/det,0.,1.);}
- var t=0.;
- if(yy>1e-14){t=(xy*s+yr)/yy;}
- if(t<0. || t>1.){t=clamp(t,0.,1.);s=clamp((xy*t-xr)/max(1e-14,xx),0.,1.);}
+ let st=segmentPair(x,y,r);
+ let s=st.x;let t=st.y;
  let right=p2+t*y;let line=p1+s*x-right;let l=length(line);
  if(l<1e-7 || l>margin){return;}
  let gap=l-ra-rb;let n=line/l;

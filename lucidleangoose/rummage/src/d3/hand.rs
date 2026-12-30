@@ -133,6 +133,48 @@ pub fn skin(z: usize) -> bool { z < 7 || (12..19).contains(&z) }
 /// `wide`: how many finger pads one contact stands for. The palm and the ball of the thumb have one contact point for the breadth of about three fingers (choice), so 3 times the force at the same depth.
 pub fn pad(gap: f64, wide: f64) -> (f64, f64, f64) { let a = 0.079 * wide; const B: f64 = 1310.0; let x = (-gap).max(0.0); let y = x.min(0.006); let e = libm::exp(B * y); let k = a * B * e; let f = a * (e - 1.0) + k * (x - y); (k, 5.0 + 0.002 * k, if gap > 0.0 { gap } else { -f / k }) }
 
+/// Two phalanges press on each other. Use the same two estimated
+/// indentation curves as hand-gpu.js. The signed pad depth encodes the
+/// side of the hand, so either local frame can receive the contact.
+pub const DORSAL_MM: f64 = 0.65;
+pub const PAD_HALF_N: f64 = 3.5;
+
+pub fn digit_depth(link: usize) -> f64 {
+    for (side, h) in HANDS.iter().enumerate() {
+        let sign = if side == 0 { 1. } else { -1. };
+        if h.end.contains(&link) || h.tend == link { return sign * 1.85; }
+        if h.prox.contains(&link) || h.mid.contains(&link) || h.tprox == link {
+            return sign * 1.35;
+        }
+    }
+    0.
+}
+
+/// Effective soft depths in reference mm. The local inward normal
+/// points dorsally when the palmar surface is loaded. At the side the
+/// two tissues contribute equally. Keep the transition continuous.
+pub fn digit_surface(depth: f64, inward_z: f64) -> [f64; 2] {
+    let w = (0.5 + 0.5 * depth.signum() * inward_z).clamp(0., 1.);
+    [w * depth.abs(), (1. - w) * DORSAL_MM]
+}
+
+/// Invert x = A f/(1+f) + B f/(2+f), where f = force / PAD_HALF_N.
+/// The two tissues carry equal normal force, and their indentations add.
+/// Use the tangent beyond 14 N to keep the implicit row finite on impact.
+pub fn digit_pair(gap: f64, a: [f64; 2], b: [f64; 2], mm: f64, mass: f64) -> (f64,f64,f64) {
+    let (p, d) = (a[0] + b[0], a[1] + b[1]);
+    let x = (-gap / mm).max(0.);
+    let y = x.min(0.8 * p + (2./3.) * d);
+    let u = p + d - y;
+    let v = 2.*p + d - 3.*y;
+    let disc = (v*v + 8.*u*y).sqrt();
+    let f = if v >= 0. { 4.*y / (disc+v) } else { (disc-v) / (2.*u) };
+    let compliance = p/((1.+f)*(1.+f)) + 2.*d/((2.+f)*(2.+f));
+    let k = PAD_HALF_N / (mass * mm * compliance);
+    let press = if gap > 0. { gap } else { -mm * (f*compliance + x-y) };
+    (k, 5. + 0.002*k, press)
+}
+
 /// `wide` of a zone.
 pub fn wide(z: usize) -> f64 { if z == 6 || z == 18 { 3.0 } else { 1.0 } }
 

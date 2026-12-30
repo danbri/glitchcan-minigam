@@ -148,6 +148,32 @@ test('a weighted articulated actor has one mass budget and all joint axes have l
   assert.ok(Math.abs(info.massMotion.reduce((e,r)=>e+r.linearEnergy+r.rotationalEnergy,0)-info.momentum.kineticEnergy)<1e-9)
 })
 
+test('each WebGPU body exports its local finger pad depths with mirrored signs', async () => {
+  const { digitBase } = await import('../src/engine/ana/hand-gpu.js')
+  const w = await controller(), scales = new Set()
+  for (let person = 0; person < 12; person++) {
+    w.ana_who(person)
+    w.ana_body(2)
+    assert.equal(w.gpu_stand(1,0,0),1)
+    const ptr = w.gpu_model()
+    const m = new Float32Array(w.memory.buffer,ptr,w.gpu_model_words())
+    const mm = m[digitBase]
+    assert.ok(mm > .0005 && mm < .0015)
+    scales.add(mm)
+    assert.equal(m[digitBase+1],Math.fround(.65))
+    assert.equal(m[digitBase+2],3.5)
+    const depths = m.subarray(digitBase+3,digitBase+3+60)
+    assert.equal(depths.filter(x=>x!==0).length,28)
+    for (const [side,{links}] of handTable.sides.entries()) {
+      for (const [i,[b]] of links.entries()) {
+        const mm = i===12 || i===15 ? 0 : i%3===2 ? 1.85 : 1.35
+        assert.ok(Math.abs(depths[b] - (side ? -mm : mm)) < 1e-6)
+      }
+    }
+  }
+  assert.ok(scales.size>1)
+})
+
 test('registering the anatomy provider before the first frame does not read mass data', async () => {
   const { anaAnatomy } = await import('../src/engine/ana/anatomy.js')
   const world = {}

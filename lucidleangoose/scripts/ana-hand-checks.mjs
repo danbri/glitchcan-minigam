@@ -176,6 +176,32 @@ function thumbClearance(w){
   })
 }
 
+// The reported normal impulse belongs to the last substep. Compare the
+// two local surfaces in that contact, ignoring tangential friction.
+function loadedDigits(w){
+  const state=sample(w)
+  const rows=new Float32Array(w.memory.buffer,w.gpu_mailbox(),4016)
+  const mass=new Float32Array(w.memory.buffer,w.gpu_model(),3)[1]
+  return table.sides.map(({links},side)=>{
+    const ids=links.map(l=>l[0])
+    let peak=0,depth=0,sum=0,pair=null
+    for(let j=0;j<rows[1969];j++){
+      const o=2000+16*j, a=rows[o+1], b=rows[o+2]
+      const i=ids.indexOf(a), k=ids.indexOf(b)
+      if(i<0 || i>=12 || k<13 || k>14 || rows[o+11]<=0)continue
+      const force=rows[o+11]*mass*240
+      peak=Math.max(peak,force)
+      sum+=force
+      const mm=-1000*rows[o+14]
+      if(mm<=depth)continue
+      depth=mm
+      const pad=id=>(side?-1:1)*[0,1,2].reduce((v,q)=>v+rows[o+8+q]*state[12*id+5+3*q],0)
+      pair=[i,k,pad(a),-pad(b)]
+    }
+    return {peak,sum,depth,pair}
+  })
+}
+
 // Different bodies share the dispatch, never a palm frame. Two extra
 // copies of Ana receive opposite commands with muscle strength zero.
 // Compare actual published joint origins, independent of the ray sensor.
@@ -196,8 +222,12 @@ export async function checkThumbRelease(module,batch,device) {
         (side && k===2?-1:1)/Math.hypot(...v))
     })
   }
+  const records=new Map(actors.map(a=>[a,[[],[]]]))
   async function hold(){
-    for(let i=0;i<15;i++) await batch.step(actors.reverse(),8)
+    for(let i=0;i<15;i++){
+      await batch.step(actors.reverse(),8)
+      for(const a of actors)loadedDigits(a.runtime).forEach((v,s)=>records.get(a)[s].push(v))
+    }
     actors.reverse()
     return actors.map(rays)
   }
@@ -274,6 +304,66 @@ export async function checkThumbRelease(module,batch,device) {
          b.length-Math.max(a.length,c.length)>.0003))
       throw Error('Hypothenar contraction or release failed '+JSON.stringify({i,side,palm}))
     const clearance=[rest,raised,clenched,extended,released].map(v=>v[i][side])
-    return {radial,distal,dorsal,start,end,palm,clearance}
+    const loads=records.get(actors[i])[side]
+    const deepest=loads.reduce((a,b)=>a.depth>b.depth?a:b)
+    const maximum=Math.max(...loads.map(l=>l.peak))
+    const held=[14,29,44,59,74].map(j=>loads[j].sum)
+    return {radial,distal,dorsal,start,end,palm,clearance,deepest,maximum,held}
   }))
+}
+
+// Isolate the production contact functions. The oracle evaluates depth
+// directly at a known load rather than repeating the shader's inverse.
+export async function checkDigitContact(device) {
+  const {digitContactWGSL}=await import('./contacts-gpu.js')
+  const cases=[]
+  for(const z of [-1,-.42,0,1])for(const t of [-1,.75,1]){
+    for(const f of [.001,.5,3.5,7,12,14])for(const sign of [-1,1]){
+      const mm=sign===1?.00084:.0011, mass=sign===1?.82:1.12
+      const pad=(1+z)*1.35/2+(1+t)*1.85/2
+      const back=(2-z-t)*.65/2
+      const gap=-mm*(pad*f/(3.5+f)+back*f/(7+f))
+      const k=1/(mass*mm*(pad*3.5/(3.5+f)**2+back*7/(7+f)**2))
+      cases.push([sign,z,t,mm,mass,gap,k,f])
+    }
+  }
+  const values=new Float32Array(cases.flat()),size=values.byteLength
+  const U=GPUBufferUsage
+  const output=device.createBuffer({size,usage:U.STORAGE|U.COPY_DST|U.COPY_SRC})
+  const read=device.createBuffer({size,usage:U.MAP_READ|U.COPY_DST})
+  device.queue.writeBuffer(output,0,values)
+  const module=device.createShaderModule({code:digitContactWGSL+`
+    @group(0) @binding(0) var<storage,read_write> data:array<f32>;
+    @compute @workgroup_size(1) fn samplePair(@builtin(global_invocation_id) id:vec3u){
+      let i=id.x*8;
+      let s=data[i];
+      let a=digitSurface(1.35*s,data[i+1]*s,.65);
+      let b=digitSurface(1.85*s,data[i+2]*s,.65);
+      let row=digitPair(data[i+5],a+b,data[i+3],data[i+4],3.5);
+      data[i+6]=row.x;
+      data[i+7]=-row.x*row.y*data[i+4];
+      let line=vec3f(0.,.05,0.);
+      let pt=vec3f(.01,.04,0.);
+      data[i]=segmentPair(line,vec3f(0.),-pt).x;
+      data[i+1]=segmentPair(vec3f(0.),line,pt).y;
+    }`})
+  const pipe=await device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'samplePair'}})
+  const encoder=device.createCommandEncoder(),pass=encoder.beginComputePass()
+  pass.setPipeline(pipe)
+  pass.setBindGroup(0,device.createBindGroup({layout:pipe.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:output}}]}))
+  pass.dispatchWorkgroups(cases.length)
+  pass.end()
+  encoder.copyBufferToBuffer(output,0,read,0,size)
+  device.queue.submit([encoder.finish()])
+  await read.mapAsync(GPUMapMode.READ)
+  const data=new Float32Array(read.getMappedRange().slice())
+  output.destroy()
+  read.destroy()
+  for(const [i,row] of cases.entries()){
+    for(const k of [0,1,6,7]){
+      const expected=k<2?.8:row[k]
+      if(!(Math.abs(data[i*8+k]/expected-1)<1e-5))
+        throw Error('Digit contact '+i+' channel '+k+' got '+data[i*8+k]+' expected '+expected)
+    }
+  }
 }

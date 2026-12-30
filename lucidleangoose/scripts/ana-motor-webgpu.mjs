@@ -349,6 +349,7 @@ try {
       return {casts,device:adapter.info.architecture}
     }
     if (mechanics) {
+      await (await import('./ana-hand-checks.mjs')).checkDigitContact(device)
       // Exercise the same landing detector with known force histories.
       // This fixture has no access to the motor or mechanical state.
       const {gaitWGSL}=await import('./contacts-gpu.js')
@@ -1074,13 +1075,19 @@ try {
   else if(thumbs) {
     const hands=result.casts.flat()
     assert.equal(hands.length,24)
-    for(const {clearance} of hands){
+    for(const {clearance,deepest,held,maximum} of hands){
       const [rest,raised,closed,open,released]=clearance
       // Geometric regression limits for these scaled capsule models.
       // A still hand could pass the free-space checks alone.
       for(const {mm,q} of clearance)assert.ok(Number.isFinite(mm) && q.every(Number.isFinite))
       for(const {mm} of [rest,raised,open,released])assert.ok(mm>10 && mm<40)
-      assert.ok(closed.mm>=-5 && closed.mm<=2)
+      assert.ok(closed.mm>=-2 && closed.mm<0)
+      // Force and geometry are separate checks. An unpowered fist or
+      // a transient pressure spike must not pass on rest geometry alone.
+      assert.ok(deepest.depth>0 && deepest.depth<2.5 && deepest.pair.every(Number.isFinite))
+      assert.ok(maximum>0 && maximum<15)
+      assert.ok(held[1]>0 && held[3]>0)
+      for(const i of [0,2,4])assert.equal(held[i],0)
       assert.ok(Math.abs(rest.mm-released.mm)<2)
     }
   }
