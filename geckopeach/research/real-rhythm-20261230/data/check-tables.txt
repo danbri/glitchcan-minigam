@@ -211,3 +211,37 @@ higher8 vowels 727 over 7 dB 4 over 5 16 highest [[9.2,"g6","AA",0.2066765663160
 
 == pan.py: known errors of the lengths
 see the table in section 19
+
+== strong.py
+ts.jsonl woman 12 readers: strong less weak, lowest 0.39 middle 0.55 highest 0.77; ms strong 105 weak 56 | woman-now 0.55 (89, 51 ms)  woman-rhythm 0.55 (88, 51 ms)
+ts.jsonl man 17 readers: strong less weak, lowest 0.20 middle 0.55 highest 0.74; ms strong 93 weak 53 | man-now 0.76 (102, 48 ms)  man-rhythm 0.75 (100, 47 ms)
+ta.jsonl woman 5 readers: strong less weak, lowest 0.48 middle 0.54 highest 0.63; ms strong 91 weak 55 | woman-now 0.64 (92, 49 ms)  woman-rhythm 0.63 (93, 50 ms)
+ta.jsonl man 4 readers: strong less weak, lowest 0.44 middle 0.47 highest 0.59; ms strong 97 weak 58 | man-now 0.77 (105, 48 ms)  man-rhythm 0.75 (104, 49 ms)
+
+== run2: words and UTMOS22 on 68 new texts
+1506 of 1508
+HEARD
+words in the texts 798
+woman-now -> woman-rhythm
+   clear 0   wrong  113 ->  122   difference   +9, standard error 14.5
+   all noises: +9, standard error 14.5, 0.2 % of the words
+man-now -> man-rhythm
+   clear 0   wrong  151 ->  113   difference  -38, standard error 23.7
+   all noises: -38, standard error 23.7, -0.8 % of the words
+words in the texts 798
+woman-now -> woman-rhythm
+   clear 0   wrong   11 ->    7   difference   -4, standard error  3.5
+   all noises: -4, standard error 3.5, -0.1 % of the words
+man-now -> man-rhythm
+   clear 0   wrong    6 ->    7   difference   +1, standard error  1.7
+   all noises: +1, standard error 1.7, 0.0 % of the words
+WORDS
+woman-now [4.055, 0.04, 40]
+woman-now [4.004, 0.058, 28]
+woman-rhythm [4.029, 0.039, 40]
+woman-rhythm [3.982, 0.047, 28]
+man-now [3.911, 0.034, 40]
+man-now [3.791, 0.05, 28]
+man-rhythm [3.878, 0.034, 40]
+man-rhythm [3.702, 0.04, 28]
+RUN2DONE
