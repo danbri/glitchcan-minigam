@@ -30,3 +30,20 @@ test('PPO learns a rewarded direction, ignores protective actions and bootstraps
   update(m,[[s(1,false)]])
   assert.equal(m.updates,1)
 })
+
+test('head impacts include intermediate steps and veto recovery regressions', async ()=>{
+  const {trainingContacts,screen}=await import('../scripts/ana-stability.mjs')
+  const code=trainingContacts(readFileSync(new URL('../src/engine/ana/contacts-gpu.js',import.meta.url),'utf8'))
+  assert.match(code,/write\(4095,max\(previous,headLoad/)
+  const base=Array.from({length:3},()=>({stable:82,longest:76,down:0,headN:0,speed:1,reward:1}))
+  base[2].headN=326
+  const trial=structuredClone(base)
+  trial[2].headN=4993
+  trial[2].reward=999
+  assert.deepEqual(screen(base,trial),['fall head load increased','no sustained stand after fall'])
+  trial[2].headN=305
+  trial[2].stoodAfterFall=true
+  assert.deepEqual(screen(base,trial),[])
+  trial[0].stable--
+  assert.deepEqual(screen(base,trial),['quiet lost stability'])
+})

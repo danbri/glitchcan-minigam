@@ -3,7 +3,7 @@
 // Host code optimises batches and records candidates. Never auto-install.
 import { chromium } from 'playwright'
 import { readFileSync, mkdirSync, writeFileSync, renameSync, appendFileSync } from 'node:fs'
-import { trainingMotor, fresh, weights, inputs } from './ana-stability.mjs'
+import { trainingMotor, trainingContacts, fresh, weights, inputs } from './ana-stability.mjs'
 const [out,minutes='30',seed='1',resume]=process.argv.slice(2)
 if(!out || !(+minutes>0 && +minutes<=120) || !Number.isSafeInteger(+seed))throw Error('Expected OUT MINUTES SEED')
 mkdirSync(out,{recursive:true})
@@ -33,12 +33,13 @@ try{
     if(!/^[a-z-]+\.(js|wasm|json)$/.test(name))return r.abort()
     const file=new URL('../src/engine/ana/'+name,import.meta.url)
     const contentType=name.endsWith('.js')?'text/javascript':name.endsWith('.json')?'application/json':'application/wasm'
-    return r.fulfill({body:name==='motor-gpu.js'?trainingMotor(readFileSync(file,'utf8')):readFileSync(file),contentType})
+    const patch={'motor-gpu.js':trainingMotor,'contacts-gpu.js':trainingContacts}[name]
+    return r.fulfill({body:patch?patch(readFileSync(file,'utf8')):readFileSync(file),contentType})
   })
   await page.goto('https://ana.test/')
   await page.evaluate(async ({model,seed,minutes})=>{
     const {motorBatch}=await import('./motor-gpu.js')
-    const {actions,inputs,weights,row,interval,random,normal,sigma,update}=await import('./ana-stability.mjs')
+    const {actions,inputs,weights,row,interval,random,normal,sigma,update,screen}=await import('./ana-stability.mjs')
     const module=await WebAssembly.compileStreaming(fetch('./controller.wasm'))
     const adapter=await navigator.gpu.requestAdapter()
     if(!adapter)throw Error('WebGPU unavailable')
@@ -52,6 +53,7 @@ try{
     const limit=90
     const entry=model.updates
     console.log('Ready '+adapter.info.architecture+' seed '+seed)
+    const pair={}
     async function episode(id,stage){
       const train=stage==='train', rng=random(seed+7919*id+(train?0:1000000))
       const push=[[0,0],[(rng()-.5)*24,(rng()<.5?1:-1)*(13+rng()*12)],[-96-rng()*14,(rng()-.5)*6]]
@@ -60,12 +62,9 @@ try{
         runtime.ana_who(0)
         runtime.ana_body(2)
         if(!runtime.gpu_stand(1,0,0))throw Error('No body')
-        const ptr=runtime.gpu_model()
-        const mass=new Float32Array(runtime.memory.buffer,ptr,2)[1]
-        if(!(mass>0))throw Error('Invalid body mass')
-        return {runtime,mass,mode:i===2?'rise':'balance',recover:true}
+        return {runtime,mode:i===2?'rise':'balance',recover:true}
       })
-      const stats=actors.map(()=>({reward:0,stable:0,streak:0,longest:0,down:0,rising:0,stoodAfterFall:false,maxRise:0,headN:0,speed:0}))
+      const stats=actors.map(()=>({reward:0,stable:0,streak:0,longest:0,down:0,rising:0,grounded:false,stoodAfterFall:false,maxRise:0,headN:0,speed:0}))
       let paths=actors.map(()=>[]),steps=0
       for(let t=0;t<limit;t++){
         if(t*interval===144)for(const i of [1,2])actors[i].runtime.ana_push(...push[i])
@@ -77,17 +76,11 @@ try{
           return eps
         })
         device.queue.writeBuffer(practice,0,block)
-        const head=actors.map(()=>0)
-        for(let i=0;i<interval;i+=8){
-          await batch.step(actors,8)
-          for(const [j,{runtime:w,mass}] of actors.entries()){
-            const state=new Float32Array(w.memory.buffer,w.gpu_mailbox(),4016)
-            for(let k=0;k<state[1969];k++){
-              const a=2000+k*16
-              if(state[a+1]===16 && state[a+2]===1001)head[j]=Math.max(head[j],state[a+11]*mass*240)
-            }
-          }
-        }
+        for(let i=0;i<interval;i+=8)await batch.step(actors,8)
+        const head=actors.map(({runtime:w})=>{
+          const mailbox=w.gpu_mailbox()
+          return new Float32Array(w.memory.buffer,mailbox,4096)[4095]
+        })
         const enc=device.createCommandEncoder()
         enc.copyBufferToBuffer(practice,0,dst,0,size)
         device.queue.submit([enc.finish()])
@@ -111,7 +104,9 @@ try{
           s.reward+=reward;s.stable+=steady;s.down+=down;s.rising+=rising;s.speed+=speed
           s.streak=steady?s.streak+1:0
           s.longest=Math.max(s.longest,s.streak)
-          if(s.down && s.streak>=10)s.stoodAfterFall=true
+          // A stumble caught on the feet is not a floor recovery.
+          if(down && hip<.4 && other>.1)s.grounded=true
+          if(s.grounded && s.streak>=10)s.stoodAfterFall=true
           if(s.rising)s.maxRise=Math.max(s.maxRise,hip)
           s.headN=Math.max(s.headN,head[i])
         }
@@ -122,7 +117,10 @@ try{
         }
         if(performance.now()>deadline && model.updates>entry)break
       }
-      if(!train)await window.record({id,stage,steps,seed,updates:model.updates,stats,push})
+      if(!train){
+        pair[stage]=stats
+        await window.record({id,stage,steps,seed,updates:model.updates,stats,push,headHz:240})
+      }
       for(const a of actors)batch.release(a.runtime)
       return steps===limit
     }
@@ -130,7 +128,7 @@ try{
       if(!await episode(epoch,'train'))break
       if(performance.now()>=deadline || !await episode(epoch,'reference'))break
       if(performance.now()>=deadline || !await episode(epoch,'candidate'))break
-      await window.record({id:epoch,stage:'paired',seed,updates:model.updates,snapshot:model})
+      await window.record({id:epoch,stage:'paired',seed,updates:model.updates,failures:screen(pair.reference,pair.candidate),snapshot:model})
     }
     batch.close();dst.destroy();practice.destroy();device.destroy()
   },{model,seed:+seed,minutes:+minutes})

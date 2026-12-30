@@ -122,3 +122,38 @@ export function update(model,paths){
   model.updates++
   model.samples+=n
 }
+
+// Training only. The live report uses 4016..4077 for antagonists. Use a
+// spare tail word for the peak total normal head load over all 24 ticks.
+// Reading the last contact list every 8 ticks can miss a whole impact.
+export function trainingContacts(source) {
+  const patch=(from,to)=>{
+    if(source.split(from).length!==2)throw Error('Check contact interface '+from)
+    source=source.replace(from,()=>to)
+  }
+  patch('var emitted=0u;', 'var headLoad=0.; var emitted=0u;')
+  patch('let force=c.n*f.x+t;', 'if(c.a==16){headLoad+=f.x;} let force=c.n*f.x+t;')
+  patch('write(1969,f32(emitted));', `write(1969,f32(emitted));
+ let previous=select(report[4096*id+4095],0.,u32(p(3))%${interval}u==0u);
+ write(4095,max(previous,headLoad*m(1)/dt));`)
+  return source
+}
+
+// This screen can reject a trial. No single pair validates deployment.
+export function screen(reference,candidate){
+  if(reference.length!==3 || candidate.length!==3)throw Error('Incomplete stability pair')
+  const failures=[]
+  for(const [i,base] of reference.entries()){
+    const trial=candidate[i], name=['quiet','shove','fall'][i]
+    for(const key of ['stable','longest','down','headN','speed','reward']){
+      if(!Number.isFinite(trial[key]) || !Number.isFinite(base[key]))throw Error('Invalid '+key)
+    }
+    if(trial.headN>base.headN)failures.push(name+' head load increased')
+    if(trial.down>base.down || trial.stable<base.stable || trial.longest<base.longest)
+      failures.push(name+' lost stability')
+    if(i<2 && trial.speed>base.speed*1.05)failures.push(name+' increased motion')
+    if(base.stoodAfterFall && !trial.stoodAfterFall)failures.push(name+' lost recovery')
+  }
+  if(!candidate[2].stoodAfterFall)failures.push('no sustained stand after fall')
+  return failures
+}
