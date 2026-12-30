@@ -8,7 +8,7 @@ import { brickSlopes } from './brick-slope.js'
 import { muscleShapes } from './muscle-shapes.js'
 import { N } from '../ana/look.js'
 import { LAYER_PARTS, layer } from '../person-layers.js'
-import { boneIndex } from './layer-rig.js'
+import { organData } from './organ-bind.js'
 import { broadBack, ownCorners } from './broad-back.js'
 import { breathe, organBend, organWays, wallWays } from './breathing.js'
 import { projectionWGSL } from '../planet-light.js'
@@ -58,8 +58,6 @@ fn march(id:u32,p:vec3f,exit:vec3f,ray:vec3f)->Hit{
 `
 /** Matt colours of a school book, linear. */
 const ORGANS = { diaphragm: [0.56, 0.27, 0.22], kidneys: [0.36, 0.14, 0.12], brain: [0.62, 0.45, 0.4], lungs: [0.6, 0.36, 0.35], heart: [0.42, 0.13, 0.12], liver: [0.31, 0.13, 0.095], stomach: [0.66, 0.4, 0.27], smallbowel: [0.68, 0.45, 0.33], largebowel: [0.55, 0.31, 0.21] }
-/** The file of scripts/layers/organs.py in the form of the muscles: one side only, bones by the names of the tissue volume; 255 is the head. */
-function organData({ muscles, a }) { const bones = muscles.bones.map((b) => boneIndex(b.replace(/\/1$/, ''), b.endsWith('/1') ? 1 : 0)), bone = new Uint8Array(2 * a.bone.length); for (let i = 0; i < a.bone.length; i++) bone[8 * (i >> 2) + (i & 3)] = bone[8 * (i >> 2) + 4 + (i & 3)] = a.bone[i] === 255 ? 16 : bones[a.bone[i]]; return { muscles, a: { ...a, bone } } }
 /** Where a covering hides the muscles: rest pose, m. A muscle is not drawn under a covering that is whole and not cut there, because in some poses the tissue still comes through the form of the skin (record: "Under the skin in poses"). The skin has only the neck, the forearms and the hands; elsewhere it is the form in its suit, which is drawn only while the skin is whole (needsForm in person-layers.js, actor.js). */
 export const coverCode = /* wgsl */ `
 fn whole(k:mat4x4f,rest:vec3f)->bool{ return k[0].x>=1.&&!(any(k[2].xyz!=vec3f(0.))&&dot(k[2].xyz,rest)>k[2].w); }
@@ -127,7 +125,7 @@ export async function muscleBodies({ device, asset, light, data, breath = null, 
     update(M, lattice = null, amount = 0) {
       if (lattice) {
         project ??= lattice.bind(sides.map((s,i)=>({
-          rest:restOf(s), bones:bonesOf(s), shares:data.a.share, air:air?.[i], back:back[i],
+          rest:restOf(s), bones:bonesOf(s), shares:data.a.share, air:air?.[i], back:back[i], cavity:data.cavity,
         })), places)
         project(amount)
         return

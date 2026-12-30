@@ -165,7 +165,7 @@ export async function createTissueLattice(device, file, tables, solver, actor=0,
       const glides=[]
       let next=1
       let o=0
-      for(const {rest,bones,shares,air,back} of sides){
+      for(const {rest,bones,shares,air,back,cavity} of sides){
         if(back){
           glides.push({back,rest,from:next})
           for(const i of back.list)u[o+28*i+27]=next++
@@ -177,7 +177,7 @@ export async function createTissueLattice(device, file, tables, solver, actor=0,
           for(let k=0;k<4;k++)f[o+4+k]=shares[4*i+k]/255
           u.set(b.node.subarray(4*i,4*i+4),o+8)
           f.set(b.share.subarray(4*i,4*i+4),o+12)
-          f[o+19]=b.sure[i]
+          f[o+19]=cavity?.[i] ? 0 : b.sure[i]
           if(air){
             f.set(air.ways.subarray(3*i,3*i+3),o+20)
             u[o+23]=pack(air.bones,4*i)
