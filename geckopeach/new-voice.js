@@ -313,7 +313,7 @@ class LongTracks extends Tracks {
     if (score.person.high) this.names.push('high0', 'high1', 'less')
     this.corners = corners ? { ...corners, period: corners.period / this.higher } : null
     this.creaks = [] // for each sentence: { from, to (s), pulses: number of the pulse -> its time and its level }
-    const louder = Object.values(score.person.hiss ?? {}).some(([, , dB]) => dB) // single sounds have other pulses
+    const louder = Object.entries(score.person.hiss ?? {}).some(([key, [, , dB]]) => dB && /[_.]$/.test(key)) // 'N_' has other pulses, also with even folds
     if (!(pulses ? more : uneven) && !louder) return
     this.closings = []
     const numbers = !(pulses ? more : uneven) ? EVEN : pulses ? { ...pulses, period: pulses.period * more } : { weaker: uneven }
