@@ -320,5 +320,40 @@ F is the most important row: the builder names a wrong weight as the largest dan
 
 The test for I, P and Q: readers of LibriTTS test.clean and dev.clean, chosen by a rule on the text only (`check/pick.py`): single statements of 2 to 7 words, questions with a question word, yes-or-no questions, lists of three or more short items. Our four forms say the same texts, and the same program measures all of them in the sound. Limits: the last syllable against the mean of the sentence, share of statements that end over the mean, share of ends that go up, share of list commas with a pause: difference from the readers not larger than two standard errors, or not worse than now. Forecast: P and Q fail.
 
-### A repair of row Q, chosen on dev.clean (05:33 UTC), before the test on test.clean
+### A repair of row Q, chosen on dev.clean (05:26 UTC), before the test on test.clean
 In sentences of not more than 14 words, at commas beside an item of one or two words, readers of dev.clean pause at 40 % (one word, 25 commas) and 77 % (two words, 13 commas). The new voice does it at 8 % and 23 %. In longer sentences it is right. So one number was added, `limitInList`, only for these commas. On dev.clean 0.9 gives 28 and 62 %, 0.6 gives 48 and 85 %; I take **0.7**. Test: the lists of test.clean and my eight lists, one time. Limit: within 20 points of the readers (13 and 11 commas only).
+**Result on test.clean (M, one time):** one word 38 % (readers 31 %, 13 commas), two words 73 % (readers 45 %, 11 commas). So the limit of 20 points is **missed for two words**, by three commas; for one word it is kept. dev.clean and test.clean together: readers 37 and 62 %. I keep the number, because without it the voice had 8 and 33 %. In my own eight lists: 7 and 8 of 23 commas before this branch, 0 of 23 in the form of the builder, 5 of 23 now. "We need flour, sugar, lemons, and a dozen eggs" still has none.
+
+## 19. Results of the check (M if not marked)
+| | result | limit |
+|---|---|---|
+| A | No reader is in two parts (33 of the test, 26 of dev.clean, 19 of task 1; the parts of LibriTTS have no common readers, R). No list of texts is left from the older Kokoro training, so its texts were not compared: **not tested** | kept as far as tested |
+| B | Section 9 is word for word the same from the first push (01:50) to the end; the test programs are the same but for the address of the ARCTIC files | kept |
+| C | All 36 clips come again from the committed code: r 0.9997 or more, same length but for the silence at both ends | kept |
+| D | 216 sounds of the other persons are the same, sample for sample | kept |
+| E | see below | **missed** |
+| F | Highest word is that of no reader: woman 15 % of the sentences (before 11), man 18 % (before 31); readers 3, 11, 16. Words more than 1 semitone over all readers, same width for all: 3.6 and 2.8 in 10 sentences (before 6.4 and 6.7); readers 1.1, 2.4, 7.6. Pitch of the content words like the mean reader: r 0.84 and 0.86 (before 0.59 and 0.76); readers 0.70, 0.88, 0.91 | woman kept, man missed by one sentence |
+| G | on ARCTIC (not on LibriTTS as planned): highest syllable in a small word 11 % in both; readers 14 to 35 % | not outside to the bad side |
+| H | Step of the height to the next sentence, middle and 90 %: 1.30 and 3.1 semitones (before 0.40 and 1.0); 22 readers 5, 50, 95 %: 0.3, 0.85, 1.4 and 0.9, 2.5, 4.7 | kept, but the middle step is larger than that of 3 of 4 readers |
+| K | 0.45 s for each pair of sentences; middle of the readers 0.42 s, 25 to 75 % 0.21 to 0.64 s. Section 8 promised pauses "from readers". The code has only one fixed value, and the record did not say so | kept; the promise was not |
+
+**E: PocketSphinx pulls each voice to its own rhythm.** I made our lengths wrong by a known size and measured r as task 1 did:
+
+| our lengths | woman | man |
+|---|---|---|
+| as they are | 0.85 | 0.79 |
+| each sound wrong by chance, SD of ln 0.15 | 0.84 | 0.78 |
+| 0.30 (about 35 %) | 0.80 | 0.75 |
+| 0.45 (about 57 %) | 0.74 | 0.68 |
+| half way to one equal length | 0.79 | 0.75 |
+| **all sounds have the same length, no rhythm** | **0.48** | **0.46** |
+| readers, lowest, middle, highest | 0.72 0.84 0.86 | 0.76 0.79 0.82 |
+
+A voice with no rhythm at all still gets 0.48. That is also the value of eSpeak NG, which section 2 used to show that the tool sees a bad rhythm. Chance errors of 35 % in each sound leave the woman inside the readers. So task 1 is right that the old values 0.66 and 0.69 came from the template (its proof with real readers stands). But "our lengths are as good as those of a reader" is **not proved**: this tool would not see errors of 30 %.
+
+**What the builder's tables show and the text of section 14 does not say**
+- **The woman is quick.** 13.3 sounds for 1 s without the pauses. LibriTTS test, 12 women: 8.9, middle 11.7, 75 % 12.6, highest 14.3. ARCTIC: middle 12.2, highest 13.4. So she is about 13 % quicker than the middle woman who reads a book. It was the same before. The man is right (12.3; 12.3).
+- **Single sentences: too much change of height.** On ARCTIC the SD of the height is 1.10 and 1.07 semitones, over all nine readers (0.56, 0.85, 1.02). In the book sentences it is inside.
+- **The man: strong and weak vowels are too different in length:** 0.61 (ln) against 0.36, 0.41, 0.53 of the readers. Same before.
+
+**P was a wrong suspicion.** On the same 150 short statements of 2 to 7 words, ours end over the mean in 1 % (woman) and 10 % (man) of them, readers in 11 %. The middle end is -3.3 and -2.9 semitones, readers -3.5, before -6.5 and -6.2. Questions: see section 20.

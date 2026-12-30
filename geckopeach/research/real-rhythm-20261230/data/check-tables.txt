@@ -1,0 +1,131 @@
+== weight.py, ARCTIC (row F)
+37 sentences 9 readers
+
+semitones as they are
+highest word is that of no reader, %                 readers low, middle, high   2.70  10.81  16.22 | woman-now 11.41  woman-rhythm 15.02  man-now 30.63  man-rhythm 17.72
+readers with the same highest word, %                readers low, middle, high  42.23  45.95  52.70 | woman-now 47.75  woman-rhythm 46.55  man-now 37.84  man-rhythm 46.55
+words > 1 st over all readers, in 10 sentences       readers low, middle, high   0.81   1.89  24.86 | woman-now 11.41  woman-rhythm 5.32  man-now 9.88  man-rhythm 5.26
+words > 1 st under all readers                       readers low, middle, high   0.27   1.35  18.38 | woman-now 8.29  woman-rhythm 4.65  man-now 3.93  man-rhythm 3.93
+highest word is a small word, %                      readers low, middle, high  13.51  21.62  35.14 | woman-now 32.43  woman-rhythm 10.81  man-now 10.81  man-rhythm 10.81
+content words like the mean reader, r                readers low, middle, high   0.70   0.87   0.90 | woman-now 0.59  woman-rhythm 0.83  man-now 0.76  man-rhythm 0.85
+
+width of all persons made equal
+highest word is that of no reader, %                 readers low, middle, high   2.70  10.81  16.22 | woman-now 11.41  woman-rhythm 15.02  man-now 30.63  man-rhythm 17.72
+readers with the same highest word, %                readers low, middle, high  42.23  45.95  52.70 | woman-now 47.75  woman-rhythm 46.55  man-now 37.84  man-rhythm 46.55
+words > 1 st over all readers, in 10 sentences       readers low, middle, high   1.08   2.43   7.57 | woman-now 6.43  woman-rhythm 3.60  man-now 6.73  man-rhythm 2.79
+words > 1 st under all readers                       readers low, middle, high   0.81   2.16   5.68 | woman-now 4.89  woman-rhythm 3.39  man-now 1.68  man-rhythm 2.82
+highest word is a small word, %                      readers low, middle, high  13.51  21.62  35.14 | woman-now 32.43  woman-rhythm 10.81  man-now 10.81  man-rhythm 10.81
+content words like the mean reader, r                readers low, middle, high   0.70   0.88   0.91 | woman-now 0.59  woman-rhythm 0.84  man-now 0.76  man-rhythm 0.86
+
+    a0007 woman-rhythm highest: always | readers: ['see', 'always', 'always', 'see', 'always', 'always', 'see', 'always', 'always'] | over all readers: [('you', 1.5)]
+    a0022 woman-rhythm highest: Hardly | readers: ['Hardly', 'Hardly', 'Hardly', 'public', 'Hardly', 'Hardly', 'Hardly', 'Hardly', 'Hardly'] | over all readers: [('were', 2.3)]
+    a0095 woman-rhythm highest: big | readers: ['first', 'first', 'big', 'first', 'canvas', 'big', 'canvas', 'canvas', 'big'] | over all readers: [('thing', 1.5)]
+    a0145 woman-rhythm highest: tear | readers: ['to', 'careful', 'have', 'careful', 'to', 'have', 'to', 'to', 'be'] | over all readers: []
+    a0171 woman-rhythm highest: come | readers: ['come', 'come', 'you', 'you', 'come', 'come', 'come', 'come', 'come'] | over all readers: [('few', 1.2)]
+    a0180 woman-rhythm highest: not | readers: ['If', 'not', 'say', 'If', 'our', 'say', 'If', 'If', 'If'] | over all readers: [('not', 1.8), ("let's", 1.6)]
+    a0186 woman-rhythm highest: launched | readers: ['feathered', 'he', 'Like', 'a', 'he', 'he', 'feathered', 'a', 'a'] | over all readers: [('launched', 1.2)]
+    a0212 woman-rhythm highest: Fresh | readers: ['able', 'cases', 'Fresh', 'Fresh', 'Fresh', 'clustered', 'able', 'Fresh', 'to'] | over all readers: [('Fresh', 1.5)]
+    a0270 woman-rhythm highest: after | readers: ['And', 'after', 'after', 'after', 'after', 'after', 'shave', 'after', 'after'] | over all readers: [('the', 1.0)]
+    a0297 woman-rhythm highest: There's | readers: ['big', 'big', 'big', 'big', 'English', 'English', 'English', 'Roberts', "There's"] | over all readers: [("There's", 4.7), ('a', 2.0), ('now', 1.2)]
+    a0360 woman-rhythm highest: no | readers: ['longer', 'longer', 'no', 'longer', 'longer', 'he', 'longer', 'longer', 'longer'] | over all readers: [('no', 2.1), ('much', 1.1), ('diversion', 2.0)]
+    a0422 woman-rhythm highest: donkey | readers: ['Halfway', 'Halfway', 'Halfway', 'Halfway', 'Halfway', 'Halfway', 'Halfway', 'Halfway', 'Halfway'] | over all readers: []
+    a0475 woman-rhythm highest: arm | readers: ['outstretched', 'outstretched', 'outstretched', 'outstretched', 'outstretched', 'outstretched', 'outstretched', 'outstretched', 'His'] | over all readers: [('arm', 1.4)]
+    a0477 woman-rhythm highest: steward | readers: ['servants', 'servants', 'Wada', 'Louis', 'Wada', 'Wada', 'Wada', 'Wada', 'Wada'] | over all readers: []
+    a0494 woman-rhythm highest: O'Brien | readers: ['took', "O'Brien", "O'Brien", 'took', 'took', "O'Brien", 'his', 'his', 'took'] | over all readers: [("O'Brien", 1.5)]
+    a0527 woman-rhythm highest: lush | readers: ['lush', 'sheltered', 'lush', 'lush', 'vegetation', 'vegetation', 'lush', 'vegetation', 'The'] | over all readers: [('vegetation', 1.9)]
+    a0012 man-rhythm highest: Gregson | readers: ['shoved', 'Gregson', 'Gregson', 'Gregson', 'his', 'Gregson', 'Gregson', 'Gregson', 'Gregson'] | over all readers: [('Gregson', 1.2)]
+    a0029 man-rhythm highest: forces | readers: ['forces', 'forces', 'forces', 'forces', 'forces', 'forces', 'forces', 'forces', 'forces'] | over all readers: [('country', 1.4)]
+    a0095 man-rhythm highest: big | readers: ['first', 'first', 'big', 'first', 'canvas', 'big', 'canvas', 'canvas', 'big'] | over all readers: [('thing', 1.4)]
+    a0145 man-rhythm highest: tear | readers: ['to', 'careful', 'have', 'careful', 'to', 'have', 'to', 'to', 'be'] | over all readers: []
+    a0171 man-rhythm highest: come | readers: ['come', 'come', 'you', 'you', 'come', 'come', 'come', 'come', 'come'] | over all readers: [('few', 1.2)]
+    a0180 man-rhythm highest: not | readers: ['If', 'not', 'say', 'If', 'our', 'say', 'If', 'If', 'If'] | over all readers: [('not', 1.6), ("let's", 1.4)]
+    a0186 man-rhythm highest: launched | readers: ['feathered', 'he', 'Like', 'a', 'he', 'he', 'feathered', 'a', 'a'] | over all readers: []
+    a0212 man-rhythm highest: Fresh | readers: ['able', 'cases', 'Fresh', 'Fresh', 'Fresh', 'clustered', 'able', 'Fresh', 'to'] | over all readers: [('Fresh', 2.9)]
+    a0214 man-rhythm highest: paid | readers: ['he', 'Besides', 'one', 'case', 'Besides', 'he', 'case', 'case', 'Besides'] | over all readers: []
+    a0270 man-rhythm highest: after | readers: ['And', 'after', 'after', 'after', 'after', 'after', 'shave', 'after', 'after'] | over all readers: [('the', 2.9)]
+    a0297 man-rhythm highest: There's | readers: ['big', 'big', 'big', 'big', 'English', 'English', 'English', 'Roberts', "There's"] | over all readers: [("There's", 5.0), ('a', 2.2), ('now', 1.0)]
+    a0360 man-rhythm highest: no | readers: ['longer', 'longer', 'no', 'longer', 'longer', 'he', 'longer', 'longer', 'longer'] | over all readers: [('no', 2.4), ('diversion', 1.9)]
+    a0408 man-rhythm highest: Eldorado | readers: ['Eldorado', 'Eldorado', 'emptied', 'Eldorado', 'emptied', 'emptied', 'Eldorado', 'Eldorado', 'emptied'] | over all readers: [('The', 1.0)]
+    a0422 man-rhythm highest: donkey | readers: ['Halfway', 'Halfway', 'Halfway', 'Halfway', 'Halfway', 'Halfway', 'Halfway', 'Halfway', 'Halfway'] | over all readers: []
+    a0475 man-rhythm highest: arm | readers: ['outstretched', 'outstretched', 'outstretched', 'outstretched', 'outstretched', 'outstretched', 'outstretched', 'outstretched', 'His'] | over all readers: [('arm', 2.0)]
+    a0477 man-rhythm highest: steward | readers: ['servants', 'servants', 'Wada', 'Louis', 'Wada', 'Wada', 'Wada', 'Wada', 'Wada'] | over all readers: []
+    a0494 man-rhythm highest: O'Brien | readers: ['took', "O'Brien", "O'Brien", 'took', 'took', "O'Brien", 'his', 'his', 'took'] | over all readers: [("O'Brien", 1.8)]
+    a0527 man-rhythm highest: lush | readers: ['lush', 'sheltered', 'lush', 'lush', 'vegetation', 'vegetation', 'lush', 'vegetation', 'The'] | over all readers: [('vegetation', 1.1)]
+
+== between.py (rows H, K)
+22 readers with 8 or more pairs, 403 pairs
+step of the height to the next sentence, middle  [0.28 0.57 0.85 1.18 1.41]
+                                         90 %     [0.89 1.43 2.45 3.4  4.65]
+woman-now middle 0.40, 90 % 0.99, highest 1.21, 16 pairs
+woman-rhythm middle 1.30, 90 % 3.13, highest 4.30, 16 pairs
+man-now middle 0.42, 90 % 0.77, highest 1.02, 16 pairs
+man-rhythm middle 1.29, 90 % 2.84, highest 3.77, 16 pairs
+pause between two sentences in one utterance, s: 5 25 50 75 95 % [0.01 0.21 0.44 0.64 1.05] 128 ; middle of each reader [0.05 0.26 0.42 0.58 0.69]
+
+== flat.py, ARCTIC
+spread of the lengths, SD of ln          readers low middle high   0.48   0.51   0.51 | woman-now 0.52  woman-rhythm 0.51  man-now 0.54  man-rhythm 0.53
+slope against the mean reader            readers low middle high   0.90   0.94   1.00 | woman-now 1.00  woman-rhythm 0.99  man-now 1.02  man-rhythm 1.00
+distance to the mean reader, SD of ln    readers low middle high   0.26   0.29   0.34 | woman-now 0.29  woman-rhythm 0.27  man-now 0.32  man-rhythm 0.31
+strong less weak vowels, ln              readers low middle high   0.36   0.41   0.53 | woman-now 0.52  woman-rhythm 0.49  man-now 0.62  man-rhythm 0.61
+last vowel less the others, ln           readers low middle high   0.30   0.50   0.57 | woman-now 0.63  woman-rhythm 0.60  man-now 0.57  man-rhythm 0.56
+ln time of the sentence                  readers low middle high   1.05   1.15   1.32 | woman-now 1.07  woman-rhythm 1.05  man-now 1.19  man-rhythm 1.16
+sounds for 1 s without pauses            readers low middle high  10.36  12.05  13.19 | woman-now 13.27  woman-rhythm 13.18  man-now 11.95  man-rhythm 11.96
+
+== quick.py
+LibriTTS test woman 12 readers, sounds for 1 s: lowest 8.9 25 10.8 middle 11.7 75 12.6 highest 14.3 | woman-now 13.3  woman-rhythm 13.3
+LibriTTS test man 17 readers, sounds for 1 s: lowest 9.9 25 11.0 middle 12.3 75 12.7 highest 13.9 | man-now 12.1  man-rhythm 12.3
+ARCTIC woman 5 readers, sounds for 1 s: lowest 10.6 25 12.1 middle 12.2 75 12.5 highest 13.4 | woman-now 13.3  woman-rhythm 13.3
+ARCTIC man 4 readers, sounds for 1 s: lowest 10.2 25 10.4 middle 11.2 75 12.1 highest 12.8 | man-now 11.9  man-rhythm 12.0
+LibriTTS dev woman 14 readers, sounds for 1 s: lowest 9.4 25 11.4 middle 11.9 75 13.5 highest 13.9 | 
+LibriTTS dev man 12 readers, sounds for 1 s: lowest 10.4 25 11.6 middle 12.0 75 13.5 highest 14.3 | 
+short, questions, lists woman 32 readers, sounds for 1 s: lowest 8.7 25 10.8 middle 12.0 75 12.9 highest 14.5 | 
+short, questions, lists man 27 readers, sounds for 1 s: lowest 9.0 25 11.1 middle 11.9 75 12.6 highest 14.1 | 
+
+== lists.py, dev.clean and test.clean, before the repair
+('1 word', 'long') {'readers': 'n 93 pause 39 % 0.29 s', 'woman-now': 'n 93 pause 60 % 0.18 s', 'woman-rhythm': 'n 93 pause 37 % 0.27 s', 'man-now': 'n 93 pause 63 % 0.23 s', 'man-rhythm': 'n 93 pause 37 % 0.30 s'}
+('1 word', 'short sentence') {'readers': 'n 38 pause 37 % 0.31 s', 'woman-now': 'n 38 pause 32 % 0.14 s', 'woman-rhythm': 'n 38 pause 8 % 0.37 s', 'man-now': 'n 38 pause 39 % 0.15 s', 'man-rhythm': 'n 38 pause 8 % 0.41 s'}
+('2 words', 'long') {'readers': 'n 78 pause 59 % 0.30 s', 'woman-now': 'n 78 pause 79 % 0.20 s', 'woman-rhythm': 'n 78 pause 60 % 0.28 s', 'man-now': 'n 78 pause 77 % 0.25 s', 'man-rhythm': 'n 78 pause 60 % 0.31 s'}
+('2 words', 'short sentence') {'readers': 'n 24 pause 62 % 0.29 s', 'woman-now': 'n 24 pause 54 % 0.18 s', 'woman-rhythm': 'n 24 pause 33 % 0.32 s', 'man-now': 'n 24 pause 54 % 0.22 s', 'man-rhythm': 'n 24 pause 33 % 0.36 s'}
+('longer', 'long') {'readers': 'n 143 pause 71 % 0.32 s', 'woman-now': 'n 143 pause 87 % 0.25 s', 'woman-rhythm': 'n 143 pause 83 % 0.30 s', 'man-now': 'n 143 pause 90 % 0.29 s', 'man-rhythm': 'n 143 pause 83 % 0.34 s'}
+('longer', 'short sentence') {'readers': 'n 25 pause 52 % 0.34 s', 'woman-now': 'n 25 pause 76 % 0.18 s', 'woman-rhythm': 'n 25 pause 48 % 0.36 s', 'man-now': 'n 25 pause 76 % 0.24 s', 'man-rhythm': 'n 25 pause 48 % 0.41 s'}
+== lists.py, test.clean, limitInList 0.7
+('1 word', 'long') {'readers': 'n 44 pause 36 % 0.26 s', 'woman-rhythm': 'n 44 pause 30 % 0.26 s', 'man-rhythm': 'n 44 pause 30 % 0.30 s'}
+('1 word', 'short sentence') {'readers': 'n 13 pause 31 % 0.34 s', 'woman-rhythm': 'n 13 pause 38 % 0.28 s', 'man-rhythm': 'n 13 pause 38 % 0.32 s'}
+('2 words', 'long') {'readers': 'n 32 pause 50 % 0.32 s', 'woman-rhythm': 'n 32 pause 56 % 0.35 s', 'man-rhythm': 'n 32 pause 56 % 0.40 s'}
+('2 words', 'short sentence') {'readers': 'n 11 pause 45 % 0.28 s', 'woman-rhythm': 'n 11 pause 73 % 0.25 s', 'man-rhythm': 'n 11 pause 73 % 0.28 s'}
+('longer', 'long') {'readers': 'n 49 pause 65 % 0.25 s', 'woman-rhythm': 'n 49 pause 78 % 0.28 s', 'man-rhythm': 'n 49 pause 78 % 0.32 s'}
+('longer', 'short sentence') {'readers': 'n 12 pause 50 % 0.29 s', 'woman-rhythm': 'n 12 pause 50 % 0.39 s', 'man-rhythm': 'n 12 pause 50 % 0.44 s'}
+
+== ends.py, readers
+== short
+  readers F   n 187 | last vowel less the rest, middle  -3.2 (25 75 %:  -5.5  -1.5) mean  -3.3+-0.2 | over the mean  11+-2 % | over +2 st   3 % | goes up > 1 st  10+-2 % | high and up   2 % | no pitch 10 %
+  readers M   n 162 | last vowel less the rest, middle  -3.9 (25 75 %:  -5.5  -1.6) mean  -3.6+-0.3 | over the mean  10+-2 % | over +2 st   7 % | goes up > 1 st   7+-2 % | high and up   2 % | no pitch 19 %
+  readers FM  n 349 | last vowel less the rest, middle  -3.5 (25 75 %:  -5.5  -1.6) mean  -3.4+-0.2 | over the mean  11+-2 % | over +2 st   5 % | goes up > 1 st   9+-2 % | high and up   2 % | no pitch 14 %
+== wh
+  readers F   n  36 | last vowel less the rest, middle  -3.1 (25 75 %:  -6.3  -2.1) mean  -3.4+-0.7 | over the mean  17+-6 % | over +2 st   6 % | goes up > 1 st  14+-6 % | high and up   6 % | no pitch 6 %
+  readers M   n  23 | last vowel less the rest, middle  -3.2 (25 75 %:  -6.3   1.7) mean  -2.6+-1.3 | over the mean  35+-10 % | over +2 st  22 % | goes up > 1 st   9+-6 % | high and up   9 % | no pitch 4 %
+  readers FM  n  59 | last vowel less the rest, middle  -3.1 (25 75 %:  -6.3  -0.1) mean  -3.1+-0.7 | over the mean  24+-6 % | over +2 st  12 % | goes up > 1 st  12+-4 % | high and up   7 % | no pitch 5 %
+== yesno
+  readers F   n  19 | last vowel less the rest, middle  -0.3 (25 75 %:  -2.8   1.4) mean  -0.7+-0.9 | over the mean  47+-11 % | over +2 st  21 % | goes up > 1 st  84+-8 % | high and up  37 % | no pitch 0 %
+  readers M   n  21 | last vowel less the rest, middle   0.6 (25 75 %:  -0.8   2.3) mean   0.5+-0.7 | over the mean  57+-11 % | over +2 st  33 % | goes up > 1 st  43+-11 % | high and up  33 % | no pitch 0 %
+  readers FM  n  40 | last vowel less the rest, middle   0.2 (25 75 %:  -2.0   2.2) mean  -0.0+-0.6 | over the mean  52+-8 % | over +2 st  28 % | goes up > 1 st  62+-8 % | high and up  35 % | no pitch 0 %
+== list: commas of the text inside the list part
+  readers F 157 commas, with a pause of 0.1 s 49 %, of 0.05 s 66 %, length 0.28 s; for each reader or half: 
+  readers M 149 commas, with a pause of 0.1 s 59 %, of 0.05 s 74 %, length 0.34 s; for each reader or half: 
+== pend.py, plan of our voice, the same texts
+short  woman-now     n 150 middle  -6.5 25 75  -8.5  -5.1 | over the mean   0 % over +2   0 % | up > 1 st   8 % | high and up   0 %
+short  woman-rhythm  n 150 middle  -3.3 25 75  -4.6  -1.8 | over the mean   1 % over +2   0 % | up > 1 st  17 % | high and up   1 %
+short  man-now       n 150 middle  -6.2 25 75  -7.2  -5.2 | over the mean   0 % over +2   0 % | up > 1 st   4 % | high and up   0 %
+short  man-rhythm    n 150 middle  -2.9 25 75  -4.7  -1.6 | over the mean  10 % over +2   0 % | up > 1 st  24 % | high and up   3 %
+wh     woman-now     n 59 middle  -6.5 25 75  -8.5  -5.2 | over the mean   0 % over +2   0 % | up > 1 st   7 % | high and up   0 %
+wh     woman-rhythm  n 59 middle  -3.0 25 75  -5.0  -1.7 | over the mean  15 % over +2   7 % | up > 1 st  12 % | high and up   7 %
+wh     man-now       n 59 middle  -6.4 25 75  -7.3  -5.5 | over the mean   0 % over +2   0 % | up > 1 st   2 % | high and up   0 %
+wh     man-rhythm    n 59 middle  -2.1 25 75  -4.0   0.2 | over the mean  31 % over +2  14 % | up > 1 st  10 % | high and up   7 %
+yesno  woman-now     n 40 middle  -6.1 25 75  -7.9  -4.4 | over the mean   0 % over +2   0 % | up > 1 st  10 % | high and up   0 %
+yesno  woman-rhythm  n 40 middle   0.3 25 75  -2.0   1.6 | over the mean  55 % over +2  22 % | up > 1 st  32 % | high and up  32 %
+yesno  man-now       n 40 middle  -5.7 25 75  -7.0  -4.8 | over the mean   0 % over +2   0 % | up > 1 st   0 % | high and up   0 %
+yesno  man-rhythm    n 40 middle   1.3 25 75  -1.0   2.8 | over the mean  70 % over +2  38 % | up > 1 st  40 % | high and up  40 %
+list woman-now 308 69 % length 0.19
+list woman-rhythm 308 48 % length 0.30
+list man-now 308 70 % length 0.24
+list man-rhythm 308 48 % length 0.34
