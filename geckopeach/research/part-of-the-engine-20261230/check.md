@@ -143,6 +143,63 @@ Losses of `fit.py`; "gone" = part of the error of `now` that is gone.
 A fitted sound at the same distance gets three times the opinion of the mixed sound, although its phases are farther away. So the judges do see a repair of a third. **The test that `groups.md` proposes ("fit a model, stop if it is under half of the way") would have stopped the best form, `filter`. Do not use it.**
 And the gain of `filter` is not only "a better cover of the spectrum": the teacher's exact cover on our sound gives nothing. The fit moves the filter, the pulses, the noise and the controls together (I).
 
-### Test H, added 18:14 UTC, before its numbers: can the free filter be known?
+### Test H, added 18:11 UTC, before its numbers: can the free filter be known?
 The next step of `constants.md` is to ask if a network can know the filter. A first look costs little: (1) the same fit with other noises in the search: how equal are the two filters? What is not equal nobody can know. (2) A linear prediction from the controls and the speech sounds (now, 30 and 70 ms before and after), each of six sentences left out once. (3) The sound with the known filter, beside the same controls with no filter, with the fitted filter, and with the fitted filter 400 ms late.
 Rule: under 10 % of the power known, and a gain under a quarter of the gain of the fitted filter: this data gives no ground for a network. Six sentences are few, so a good result would count more than a bad one. Forecast (I): two searches 60 % equal; known 10 %; gain nothing.
+
+**Result (M, 19:11 UTC, six sentences, four noises).**
+1. Two searches with other noises find nearly the same filter: likeness 0.83 in f5, f6 and f7; one explains 54 to 67 % of the power of the other (forecast 60 %). So most of the filter is a property of the recording, not chance.
+2. From the controls and the speech sounds the best linear prediction knows **5 %** of its power (forecast 10 %).
+3. Against the same controls with no filter: the fitted filter gives UTMOS22 +0.14 (0.04) and NISQA +0.25 (0.05). **The predicted filter gives 0.00 (0.01) and -0.03 (0.02): nothing.** The fitted filter 400 ms late: UTMOS22 -1.03, much worse than none.
+4. The mean over 70 ms holds 41 % of the power. So more than half is faster than the mouth.
+
+By the rule this data gives no ground for a network that makes the filter from today's controls. The same was found for the free pulses (5 %, `constants.md`, section 9). Limits: six sentences, a linear prediction, no picture as input. A large network with much speech is not tested.
+
+## 7. Answer
+**Verdict on `constants.md`: it holds.** The numbers come back from the files, with other noises, and on three new sentences. The test that it missed (known constants) now supports it. Not to be read from it: single constants of the lips, the walls, the nose and the gap.
+**Verdict on `groups.md`: half of it holds.** True: no single sort of sound and no band carries the loss. Not shown: the named places, and that the opinion rises only near the end of the way. That curve is the price of mixing two voices.
+
+**Which part of the engine limits the voice?** The step from the controls to the wave: the pulses of the folds and the tube with their few slow controls make a voiced sound that is too simple. In the teacher the size and the phase of the harmonics change from period to period, in all voiced sounds, in ways that our 29 controls cannot make and do not know.
+
+| statement | how sure |
+|---|---|
+| It is not the constants | very sure for this man, this teacher and these losses (M: known constants 94 % against 41 %; teacher 18 % against 17 %; `d` 0.04 of the loss on six sentences) |
+| It is not one sort of sound or one band | sure (M) |
+| It is the model from controls to wave, mostly in voiced sounds | sure as the part that stays (I from M) |
+| Which physical piece (folds, side spaces, walls) | not known. Tube form, side spaces and gap that move slowly bring little (M, three sentences, R); size alone or phase alone do not repair it (M) |
+
+**Do the two works agree?** In the main point yes: the loss is spread over all voiced sounds, no constant and no single repair brings it back. They did not agree on how the opinion rises; there `groups.md` was wrong.
+
+**Can this kind of engine reach the teacher?** Not with these controls, by all that is measured. The best case so far, 24 free numbers each 10 ms fitted to the teacher's own sound, brings back about half of the opinion loss (0.56). Nobody can say these numbers from the text or from our controls yet (5 %). So the other half is lost even in the best case.
+
+## 8. One next step
+**The owner listens to the best case, before any more work on this engine for naturalness.** Three sentences that no choice used, in this order: `clips/check/h1-man-now`, `h1-man-filter`, `h1-man-teacher`, then the same with `h2` and `f8`. One question: is `filter` clearly nearer to a person than `now`?
+- **Cost:** 2 minutes of the owner, no computing.
+- **Expected gain:** none in the voice itself. It decides.
+- If no: stop repairs for naturalness in this engine. It stays what it is: real time, physical, small. A natural voice then needs another kind of engine.
+- If yes: the only open way is a learned part that makes the fast detail from the text. My honest guess (I) is 0 to 0.1 of the opinion loss from today's controls, because the first look gives zero. It needs much teacher speech, and it is no longer pure physics.
+
+Not worth hearing for a decision: the clips `g07-man-9-half-way` and `three-quarters`, which `groups.md` names first. Mixing damages them. To hear that: `clips/check/g07-man-near-voice.mp3` and `g07-man-near-voice-half-way.mp3` are a good voice and the halfway to another good voice.
+
+## 9. Forecasts against results
+| test | forecast | result |
+|---|---|---|
+| A | equal sound, scores within 0.03 and 0.06 | right |
+| B | `d` 0.1, `a` -0.1, `filter` 0.35 over `none` | 0.04, -0.35, about 0.6: `filter` better than I expected |
+| C | 65 % and 30 % | 94 % and 41 %: the search is much better than I expected |
+| D | halfway costs 0.1 and 0.3 | 0.07 to 0.24 and 0.20 to 0.49: right |
+| E | `size` 25 %, `phase` 40 %, `cover` 15 %; none passes | 32, 27, 16 % (mean of both models); none passes: right |
+| F | `filter` at 30 % in size, 10 % in phase; half dose 50 % in both | 35 and 32 %; 35 and 61 %: half wrong |
+| G | under half of the places pass | none passes |
+
+## 10. Limits
+- No person listened. One man, one synthetic teacher, six sentences for the arms, 12 for the mixing. The woman was only in test G.
+- Everything in tests A to C, F and H comes from the training copy at 16 kHz, not from the page.
+- Test C used one draw of constants and one held-out sentence, and its target has the controls of `d`, so it lies near to what the engine can do. Its opinion scores were not measured, only the losses.
+- The natural pairs have other pulses than ours against the teacher. The near voice is nearer to the teacher (0.68) than ours (0.51), the two others farther, so ours lies between them.
+- UTMOS22 in tests D and E with 8-bit weights, in the other tests with full weights. The natural pairs have no noise of the engine, so they have one value for each sentence.
+- A fit of `filter` again gave nearly the same score (mean share 0.51 against 0.56 on six sentences).
+- The controls and closings of the free forms of f5 to f7 (`tube`, `pulse`, `filter` and so on) were not saved with their closings, so those clips cannot be made again from files, only by the 2-minute fit. `freedom.py` saves the closings now. The sounds of `now`, `a` and `d` (test A) and five clips of `groups.md` were made again and agree.
+
+## 11. Files
+Programs: `scripts/known.py` (C), `newnoise.py` (A, B), `parts2.py` (D, E), `axis.py` (F), `holm.py` (G), `knowfilter.py` (H). Numbers: `data/check/`. Clips (17, 70 Hz to 7.2 kHz, -23 LUFS, mp3 128 kbit/s): `clips/check/`.
