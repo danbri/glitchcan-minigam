@@ -360,3 +360,17 @@ Chromium with SwiftShader. The captures below cover the back of each hand in Rel
 | Fist | ![Right fist](field-check/hands-fist-right.png) | ![Left fist](field-check/hands-fist-left.png) |
 
 Four transverse sections between 110 and 125 mm below each wrist now resolve four fingers. At 110 mm the previous straight field had only two connected groups. The new extracted arm has 7,673 vertices per side. The sampled absolute distance to the right field was 0.041 mm at the 95th percentile and 0.113 mm maximum. This measures extraction accuracy alone.
+
+### What the Holosuite Tets layer measures
+
+The coloured triangles are the exposed faces of the live elastic volume. Their colour reports edge strain. The [volume generator](../../scripts/layers/volume.py) takes the maximum of the skin field and the cut planes in [Ana's build job](../../scripts/layers/ana-job.json) before meshing. In rest coordinates the neck cut is 1.47 m. The wrist cut is 0.885 m in the lateral regions beyond 0.17 m on either side. These boundaries are baked into the data. Changing opacity cannot reveal missing cells.
+
+The face has a separate tetrahedral cage for carrying the head distance field, described in [Body SDF](body-sdf.md). Those interpolation weights do not supply elastic tissue mass or strain to this solver. The hands also have separate contact and surface mechanics. At the body's nominal 22 mm edge length, a finger can be narrower than a single cell. Extending the solver requires locally refined SDF volumes, continuous attachment across the two wrists and the neck, sliding at moving joints, and a check that tissue mass is counted once. The skull should be a rigid boundary for scalp and facial tissue, with a separate moving jaw.
+
+### Standing and rising practice
+
+Run `node scripts/ana-stability-ppo.mjs OUT MINUTES SEED [checkpoint.json]` with Playwright and WebGPU Chromium. The manual **Ana stability PPO** workflow on master runs two independent seeds. The browser batches three isolated bodies on flat ground. One stands quietly, one gets an oblique shove and one receives a stronger backward impulse to initiate a fall. No joint or root is repositioned during the exercise.
+
+A shared linear Gaussian policy reads 18 values and requests eight bounded effort adjustments every 24 physics ticks. The WebGPU controller filters these requests and allocates muscle recruitment. During the protective phase of a fall the adjustments are disabled. The offline optimiser takes five clipped PPO passes per rollout with a separate linear value estimate. The candidate checkpoint includes both sets of weights. A resumed run starts a new episode.
+
+Read `episodes.jsonl` in actor order (quiet, shove, fall). Every 15 decisions the trainer saves `candidate.json`. For complete 9 s trials, compare **reference** and **candidate** rows with the same seed and id, and use the corresponding `paired-ID.json`. The two replay trials use identical held-out impulses with exploration off. Stable, down, rising and longest are counts of 100 ms samples. The speed field is a sum over those observations. Head load is a sampled peak every eight ticks, which can miss short impacts. A stand after a fall requires ten consecutive stable samples after entering recovery. Check actual height, support, motion and safety on independent trials before considering a candidate for deployment. The workflow cannot install weights.
