@@ -71,7 +71,7 @@ Each part of the way as a curve, dB, in the vowels of the man (each curve agains
 **Single sounds (`ctx.py`, by what follows).** N is right before a vowel and before D, but 10 dB too weak before a pause (-40, readers -30) and 5 dB before a sound without voice (-23, readers -18); M and NG the same. T and K before a pause 7 dB too weak. The T that is too loud stands before H, S or SH ("meet her", "its"). So a number for a letter hides it. New keys of `hiss`: `'N_'` before a pause, `'N.'` before a sound without voice; the third number makes the pulses louder.
 
 ## 6. First clips (30 December, 03:00 UTC): not final
-`clips-first/`, forms `scripts/forms-first.json`. Chosen on the choice set only, no test yet. `presentreal2` is there for comparison.
+`clips-first/` (commit 8eef4d276), forms `scripts/forms-first.json`. Chosen on the choice set only, no test yet. `presentreal2` is there for comparison.
 - `presentclear` against `presentreal2`: more light in the vowels and in L, M, N; the ends of words with N, T, K are easier to hear.
 - `presentclearfolds`: the same with less regular folds.
 - `lowerclear`: much less hiss than the lower man before (vowels at 5.5 to 7.5 kHz +20 -> +2 dB against the goal), tube 18.6 cm in place of 20.4.
