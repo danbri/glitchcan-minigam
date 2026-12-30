@@ -2,6 +2,7 @@
  "PEOPLE": {
   "woman10": { "of": "woman8", "whole": { "person": [-1.7, -1.7, -1.5, -0.6], "life": 0.4, "least": -1.2 } },
   "man10": { "of": "man8", "whole": { "person": [0.2, -0.3, -0.1, -0.7], "life": 0.5, "least": -1.2 } },
+  "man11": { "of": "man8", "whole": { "person": [0.6, 0.3, 0.4, -0.7], "life": 0.7 } },
   "folds10": { "of": "folds8", "whole": { "person": [0.2, -0.3, -0.1, -0.7], "life": 0.5, "least": -1.2 } },
   "lower10": { "of": "lower8", "whole": { "person": [0.2, -0.2, -0.1, -0.6], "life": 0.4, "least": -1.2 } },
   "higher10": { "of": "higher8", "whole": { "person": [0, -0.5, -0.3, -0.7], "life": 0.35, "least": -1.2 } }

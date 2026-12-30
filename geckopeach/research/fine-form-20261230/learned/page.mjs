@@ -33,12 +33,12 @@ const more = Object.entries(PEOPLE).map(([id, { of, ...own }]) => `PEOPLE.${id} 
 writeFileSync(to + '/engine/new-voice.js', now.slice(0, c) + old.slice(a, b) + `// The same persons with learned vocal folds: research/fine-form-20261230/learned.md\n${more}\n` + now.slice(d))
 let page = text(to + '/index.html')
 const radio = ([id, name], i) => `      <label><input type="radio" name="person" value="${id}"${i ? '' : ' checked'}> ${name}</label>\n`
-const pairs = Object.entries(PEOPLE).flatMap(([id, { of }]) => [[id, NAMES[of] + ', learned vocal folds'], [of, NAMES[of] + ', as before']])
+const pairs = Object.entries(PEOPLE).flatMap(([id, { of }]) => id === 'man11' ? [[id, 'Man, learned vocal folds, rougher: as in the middle of real men']] : [[id, NAMES[of] + ', learned vocal folds'], [of, NAMES[of] + ', as before']])
 page = part(page, '      <legend>Person</legend>', '      <p id="persons-note"', `      <legend>Person</legend>\n${pairs.map(radio).join('')}`)
 page = part(page, '  <h1>', '</header>', `  <h1>The new voice with learned vocal folds</h1>
   <p><strong>A test build of 30 December 2026. It is an experiment. No person has judged it yet, and the computer scores do not show that it is better.</strong></p>
   <p><strong>What is new:</strong> the vocal folds of the older persons repeat nearly the same pulse. Real vocal folds change each pulse a little. A small network learned these changes from 130 readers. It gives each pulse its form, its time and its noise.</p>
-  <p>Each person is here two times: with the learned vocal folds, and as before. Please compare them.</p>
+  <p>Each person is here two times: with the learned vocal folds, and as before. The man also has a rougher form. Please compare them.</p>
   <p>Your browser makes the sound now, from your text. No recording is played, and no text leaves your device.</p>
 `)
 page = part(page, '    <p><strong>What is new:</strong> we compared', '    <p><strong>The new melody:', `    <p><strong>The learned vocal folds:</strong> the network runs one time for each pulse of the folds. It sees the loudness, the colour and the pitch of the sound, and it gets numbers by chance. It mixes 32 learned curves to one pulse. Then the same model of the throat, mouth and nose makes the sound, as before. Over 3,400 Hz the old pulses stay.</p>

@@ -163,3 +163,9 @@ I go on with the one test, because the numbers of the pulses are the reason for 
 
 **Frozen** (before the test): `learned/persons.json`: `woman10` = w7, `man10` = m6, `folds10` = f6, `lower10` = l7, `higher10` = h7. Weights `data/new-voice-pulses.bin` (n3). The new sentences:
 `learned/texts-test.json`, 40 sentences of 22 readers of LibriTTS test.clean, in none of the lists of texts of this folder.
+
+**The choice beside real readers, after the repair of the polarity** (measured; came after the freeze and before any number of the test; table:
+[data/learned-choice.md](data/learned-choice.md)). Numbers inside the 10 to 90 % range, of 50: man8 27, m3 **47**, m6 45, m7 41; folds8 42 -> 46; lower8 35 -> 38; higher8 6 -> 31; woman8 45 -> 44.
+m3 (the middle of the real men, chance 0.7) is at the middle reader for the loud voice: change of the period 0.68 % (middle man 0.68), change of the strength 0.27 dB (0.26), noise under
+0.8 kHz -18.8 dB (-18.8). So the amounts that the network learned are those of real men. The frozen `man10` stays m6. m3 also gets clips and a place on the page (`man11`), marked as not in the test.
+`lower10` has more noise over 5 kHz than lower8 and than real men: a fault.
