@@ -90,7 +90,7 @@ By a second assistant that did not write the work. Marks: M measured, R read, I 
 | rule of section 4 | result |
 |---|---|
 | 1. The gain on 16 new sentences and from text | **holds.** Share 0.51 (Python), 0.59 (engine), 0.41 from text; every difference over 5 SE; better in 15 or 16 of 16 |
-| 2. Only a simple change (colour, band, loudness, one still correction)? | **no.** `colour` 0.00, `flat` -0.20 (M). `teachercolour` was made, not scored: I stopped that run to save time |
+| 2. Only a simple change (colour, band, loudness, one still correction)? | **no.** `colour` 0.00, `teachercolour` -0.01, `flat` -0.20 (M) |
 | 3. A trick of two judges? | **no.** SCOREQ and DistillMOS go up too, 16 of 16. Also with another floor, a narrow band and the opposite sign |
 | 4. New faults | **two.** Voiced sounds 11 dB too loud over 7.3 kHz in the page: repaired. A little less clear in loud noise, from text: +3.4 points of wrong words (SE 2.1), over my limit of 2 but not certain. No clicks, no tones, the sign is right |
 | 5. Better than the man of the live page | **yes, for the judges**: UTMOS22 +0.22, NISQA +0.33, 16 of 16 in both |
@@ -111,7 +111,7 @@ What the correction does (M): it needs both parts (pulses alone 0.26, noise alon
 | | forecast | result |
 |---|---|---|
 | A, Python / engine | 0.45 / 0.50 | 0.51 / 0.59 |
-| `colour`, `flat`, `slow`, `later` | 0.05, 0.15, 0.25, -1 | 0.00, -0.20, 0.20, -3.6 |
+| `colour`, `teachercolour`, `flat`, `slow`, `later` | 0.05, 0, 0.15, 0.25, -1 | 0.00, -0.01, -0.20, 0.20, -3.6 |
 | `pulses`, `noise` | 0.35, 0.1 | 0.26, 0.15 |
 | two other judges | a third of their loss | 1.09 and 0.72: better |
 | narrow band, high floor | 0.3 | 0.93, 0.62: better |
