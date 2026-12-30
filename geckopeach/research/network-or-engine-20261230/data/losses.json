@@ -1,0 +1,276 @@
+{
+"a": {
+"f1": {
+"steps": 400,
+"start": {
+"spectrum": 2.479,
+"hubert": 0.558,
+"size": 2.797,
+"phase": 0.795,
+"noise": 5.877
+},
+"end": {
+"spectrum": 2.304,
+"hubert": 0.498,
+"size": 2.554,
+"phase": 0.66,
+"noise": 0.867
+},
+"speed": 0.186,
+"over_limit": 0.49,
+"seconds": 280,
+"closings_ms": 0.141,
+"controls_moved": 0.6579999923706055
+},
+"f2": {
+"steps": 400,
+"start": {
+"spectrum": 2.458,
+"hubert": 0.611,
+"size": 2.667,
+"phase": 0.813,
+"noise": 5.8
+},
+"end": {
+"spectrum": 2.31,
+"hubert": 0.541,
+"size": 2.451,
+"phase": 0.675,
+"noise": 0.82
+},
+"speed": 0.171,
+"over_limit": 0.4,
+"seconds": 257,
+"closings_ms": 0.129,
+"controls_moved": 0.6330000162124634
+}
+},
+"b": {
+"f1": {
+"steps": 400,
+"start": {
+"spectrum": 2.479,
+"hubert": 0.562,
+"size": 2.806,
+"phase": 0.796,
+"noise": 5.882
+},
+"end": {
+"spectrum": 2.161,
+"hubert": 0.472,
+"size": 2.243,
+"phase": 0.589,
+"noise": 0.414
+},
+"speed": 0.181,
+"over_limit": 0.56,
+"seconds": 512,
+"closings_ms": 0.128,
+"controls_moved": 0.6470000147819519,
+"amount": 0.5170000195503235,
+"amount_change": 0.609000027179718
+},
+"f2": {
+"steps": 400,
+"start": {
+"spectrum": 2.449,
+"hubert": 0.609,
+"size": 2.634,
+"phase": 0.816,
+"noise": 5.735
+},
+"end": {
+"spectrum": 2.095,
+"hubert": 0.487,
+"size": 2.043,
+"phase": 0.578,
+"noise": 0.353
+},
+"speed": 0.16,
+"over_limit": 0.29,
+"seconds": 447,
+"closings_ms": 0.128,
+"controls_moved": 0.7350000143051147,
+"amount": 0.6000000238418579,
+"amount_change": 0.6919999718666077
+}
+},
+"now": {
+"f1": {
+"steps": 0,
+"start": {
+"spectrum": 2.479,
+"hubert": 0.558,
+"size": 2.797,
+"phase": 0.795,
+"noise": 5.877
+},
+"end": {
+"spectrum": 2.479,
+"hubert": 0.558,
+"size": 2.797,
+"phase": 0.795,
+"noise": 5.877
+},
+"speed": 0.126,
+"over_limit": 0.13,
+"seconds": 0,
+"closings_ms": 0.0,
+"controls_moved": 0.0
+},
+"f2": {
+"steps": 0,
+"start": {
+"spectrum": 2.458,
+"hubert": 0.611,
+"size": 2.667,
+"phase": 0.813,
+"noise": 5.8
+},
+"end": {
+"spectrum": 2.458,
+"hubert": 0.611,
+"size": 2.667,
+"phase": 0.813,
+"noise": 5.8
+},
+"speed": 0.111,
+"over_limit": 0.03,
+"seconds": 0,
+"closings_ms": 0.0,
+"controls_moved": 0.0
+},
+"f3": {
+"steps": 0,
+"start": {
+"spectrum": 2.582,
+"hubert": 0.598,
+"size": 2.829,
+"phase": 0.815,
+"noise": 5.886
+},
+"end": {
+"spectrum": 2.582,
+"hubert": 0.598,
+"size": 2.829,
+"phase": 0.815,
+"noise": 5.886
+},
+"speed": 0.117,
+"over_limit": 0.09,
+"seconds": 0,
+"closings_ms": 0.0,
+"controls_moved": 0.0
+},
+"f4": {
+"steps": 0,
+"start": {
+"spectrum": 2.42,
+"hubert": 0.601,
+"size": 2.487,
+"phase": 0.822,
+"noise": 6.248
+},
+"end": {
+"spectrum": 2.42,
+"hubert": 0.601,
+"size": 2.487,
+"phase": 0.822,
+"noise": 6.248
+},
+"speed": 0.114,
+"over_limit": 0.16,
+"seconds": 0,
+"closings_ms": 0.0,
+"controls_moved": 0.0
+},
+"f5": {
+"steps": 0,
+"start": {
+"spectrum": 2.519,
+"hubert": 0.601,
+"size": 2.63,
+"phase": 0.804,
+"noise": 5.654
+},
+"end": {
+"spectrum": 2.519,
+"hubert": 0.601,
+"size": 2.63,
+"phase": 0.804,
+"noise": 5.654
+},
+"speed": 0.12,
+"over_limit": 0.08,
+"seconds": 0,
+"closings_ms": 0.0,
+"controls_moved": 0.0
+},
+"f6": {
+"steps": 0,
+"start": {
+"spectrum": 2.609,
+"hubert": 0.594,
+"size": 2.604,
+"phase": 0.791,
+"noise": 5.32
+},
+"end": {
+"spectrum": 2.609,
+"hubert": 0.594,
+"size": 2.604,
+"phase": 0.791,
+"noise": 5.32
+},
+"speed": 0.113,
+"over_limit": 0.22,
+"seconds": 0,
+"closings_ms": 0.0,
+"controls_moved": 0.0
+},
+"f7": {
+"steps": 0,
+"start": {
+"spectrum": 2.512,
+"hubert": 0.58,
+"size": 2.754,
+"phase": 0.799,
+"noise": 5.671
+},
+"end": {
+"spectrum": 2.512,
+"hubert": 0.58,
+"size": 2.754,
+"phase": 0.799,
+"noise": 5.671
+},
+"speed": 0.113,
+"over_limit": 0.18,
+"seconds": 0,
+"closings_ms": 0.0,
+"controls_moved": 0.0
+},
+"f8": {
+"steps": 0,
+"start": {
+"spectrum": 2.591,
+"hubert": 0.611,
+"size": 2.691,
+"phase": 0.812,
+"noise": 6.043
+},
+"end": {
+"spectrum": 2.591,
+"hubert": 0.611,
+"size": 2.691,
+"phase": 0.812,
+"noise": 6.043
+},
+"speed": 0.108,
+"over_limit": 0.16,
+"seconds": 0,
+"closings_ms": 0.0,
+"controls_moved": 0.0
+}
+}
+}
