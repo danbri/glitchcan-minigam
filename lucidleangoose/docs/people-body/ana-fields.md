@@ -486,7 +486,15 @@ Run `node scripts/hand-volume-check.mjs --cycle` for the paired test. The WebGPU
 | Open | 0.224 / 0.284 | 4.17 / 4.17 | 35.13 / 35.12 |
 | Rest again | 0.163 / 0.134 | 6.36 / 6.36 | 26.63 / 26.60 |
 
-The fist approached both volume limits even when the intrinsic stress was muted. The total deformation includes the passive response to surface targets. A blue or red activation overlay cannot establish the amount of muscle shortening. Run `node scripts/holosuite-check.mjs dist/holosuite /tmp/ana-palm --tets --hands --activation` to compare the activation inputs of the overlay and tissue solver on the same frames.
+In Fist, total pre-articulation volume increased by 0.773% right and 0.781% left. Eight right cells and seven left cells had a volume ratio below 0.34 or above 1.68. Together they represented about 0.0015% and 0.0004% of the respective hand volumes at rest. Muting the intrinsic stress left those counts unchanged. The total deformation includes the passive response to surface targets. A blue or red activation overlay cannot establish the amount of muscle shortening. Run `node scripts/holosuite-check.mjs dist/holosuite /tmp/ana-palm --tets --hands --activation` to compare the activation inputs of the overlay and tissue solver on the same frames.
+
+##### Activation over the hand volumes
+
+At ticks 4 and 8 all 150 activation values matched exactly between the overlay and the palm solver on Chromium SwiftShader. These are two successive steps in Hands → Rest, with a camera change between them. They show the activation signal over the strain colours. They do not show the later Fist hold.
+
+| [Right hand, tick 4](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?move=hands&layer=tets&view=right&activation=1) | [Left hand, tick 8](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?move=hands&layer=tets&view=left&activation=1) |
+|---|---|
+| ![Right palm and forearm with activation](field-check/palm-activation-right.png) | ![Left palm and forearm with activation](field-check/palm-activation-left.png) |
 
 Rebuild from `lucidleangoose` with NumPy, SciPy, scikit-image, PyMeshLab, trimesh and TetGen installed. Omit `--hands` to regenerate every rigid body field when changing the shared rig.
 

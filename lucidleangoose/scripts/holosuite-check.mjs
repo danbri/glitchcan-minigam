@@ -24,7 +24,7 @@ try{
   const pair=process.argv.includes('--surface-pair')
   const shadowbox=process.argv.includes('--shadowbox')
   const activation=process.argv.includes('--activation')
-  const fibres=activation || pair || shadowbox || palms || process.argv.includes('--fibres')
+  const fibres=!handTets && (activation || pair || shadowbox || palms || process.argv.includes('--fibres'))
   const low=process.argv.includes('--small-buffer') && process.argv.includes('--tissue')
   const page=await browser.newPage(face||tets||support||fibres ? {viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'} : inertia ? {viewport:{width:390,height:844},hasTouch:true,deviceScaleFactor:.5} : low ? {viewport:{width:390,height:710},hasTouch:true,deviceScaleFactor:.25} : parts ? {viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'} : {viewport:{width:1440,height:946}})
   if(measurePalms)await (await import('./ana-palm-clearance.mjs')).trackPalms(page)

@@ -170,8 +170,16 @@ try {
         if(v>=0)m.unit=Math.max(m.unit,Math.abs(1-Math.hypot(...mesh.subarray(v*stride+3,v*stride+6))))
         if(v>=0)for(let k=0;k<3;k++)m.skin=Math.max(m.skin,Math.abs((mesh[v*stride+k]-a.base[v*stride+k])/(scale[v]||.001)-u[8*i+k]))
       }
+      // Count near-limit cells and weight their contribution by rest volume.
+      // The largest single-cell strain can come from a tiny boundary sliver.
+      const totals=[0,1].map(()=>({volume:0,gain:0,near:0,nearVolume:0}))
       for(let i=0;i<cells.length;i+=4){
-        const J=det(i,u)/det(i)
+        const rest=det(i)
+        const J=det(i,u)/rest
+        const s=totals[+(i>=a.tet0.length)]
+        s.volume+=rest
+        s.gain+=rest*(J-1)
+        if(J<.34 || J>1.68){s.near++;s.nearVolume+=rest}
         m.minJ=Math.min(J,m.minJ);m.maxJ=Math.max(J,m.maxJ)
       }
       if(lane!=null){
@@ -184,6 +192,7 @@ try {
       }
       if(actor && muted)reference=u.slice()
       if(actor && !muted){
+        m.volume=totals.map(s=>({change:s.gain/s.volume,near:s.near,nearFraction:s.nearVolume/s.volume}))
         const peak=[0,0]
         for(let i=0;i<vertices.length;i++)if(vertices[i]>=0){
           const side=+(i>=a.node0.length/3)
@@ -210,7 +219,11 @@ try {
     assert.ok(m.minJ>=.319 && m.maxJ<=1.701)
     assert.ok(m.skin<.0001 && m.seam===0 && m.unit<.0001)
     if(cycle){
-      if(m.motion)console.log('Hold',m.hand,JSON.stringify(m.motion))
+      if(m.motion){
+        console.log('Hold',m.hand,JSON.stringify(m.motion))
+        console.log('Volume',m.hand,JSON.stringify(m.volume))
+        for(const side of m.volume)assert.ok(Number.isFinite(side.change) && side.nearFraction>=0 && side.nearFraction<=1)
+      }
       continue
     }
     if(m.lane!=null){
