@@ -77,3 +77,42 @@ Both persons get their chance from the text only, so they say the same text with
 | constant error of weak vowels: the same three | +0.26 / +0.27 / +0.21 | +0.09 / +0.11 / +0.06 |
 
 - **Real voices.** Praat made one group of sounds in the recordings of 35 readers 1.2 or 0.83 times as long (`scripts/stretch.py`). The Montreal model shows 0.87 and 0.94 of the change for strong vowels, 0.74 and 0.63 for weak ones, 0.70 to 0.75 for consonants. So it works on real voices too, a little better than on ours.
+
+### The smallest error that this tool can see (M; `data/proof-both.txt`)
+Our voice with known errors, 20 sentences; five voices with known times (three of ours, two of Kokoro).
+
+| group | share of a true change that it shows | constant error, lowest and highest of the five voices | **smallest difference that I call proved** (range of the constant error / share) |
+|---|---|---|---|
+| strong vowels | 0.72 to 0.90 | -0.06 to -0.01 | **6 %** |
+| weak vowels | 0.43 to 0.59 | +0.07 to +0.12 | **10 %** |
+| consonants before the vowel | 0.68 to 0.74 | -0.02 to +0.02 | **6 %** |
+| consonants after the vowel | 0.43 to 0.73 | -0.06 to -0.04 | **4 %** |
+| last syllable | 0.88 to 1.01 | -0.04 to +0.01 | **5 %** |
+| one single sound | | SD 0.25 (ours), 0.33 (Kokoro) | **65 to 95 %** (2 SD) |
+
+- True errors of 5, 10, 20 and 35 % of a group are all seen: the measured change is 2.5 standard errors or more in all 40 cases.
+- **My limit B is missed for weak vowels** (0.43 to 0.59; limit 0.7) and in part for consonants after the vowel. I do not know the cause. One explanation (I): our mouth moves so slowly that a weak vowel with a longer time does not sound longer by the same amount.
+- r with one reader is a blunt measure: it falls by 0.05 to 0.06 for chance errors of 35 %, but by only 0.015 +- 0.008 for 20 %. So limit C is just missed in one voice and just kept in the other. All sounds of one length: 0.39 and 0.37 (0.70 and 0.71 with our lengths), eSpeak NG 0.46.
+- **So:** the tool is good for groups from 4 to 10 % on, not for single sounds. The work goes on.
+
+## 7. Our lengths against 38 readers of dev.clean (M, choice data; `data/compare-dev.txt`)
+21 women with 212 sentences, 17 men with 171; ours and Kokoro say the same sentences. ln against the mean of the sentence. Readers: 5 %, middle, 95 %. "Pair": ours less the reader of the same sentence, middle over the readers, and the share of the readers on this side.
+
+| | woman8 (readers) | pair | man8 (readers) | pair | Kokoro has it | |
+|---|---|---|---|---|---|---|
+| strong less weak vowels | 0.64 (0.30 0.59 0.76) | +0.02 | 0.69 (0.21 0.59 0.87) | +0.08, 76 % | man yes, more | **the suspicion against the man is small: probable, not proved.** PocketSphinx made it larger |
+| speed, sounds for 1 s | 13.4 (11.2 13.0 14.3) | +0.7 | 11.9 (10.6 12.2 14.1) | -0.8 | yes | **the woman is 3 to 5 % quick, not 13 %**; inside the readers |
+| **vowels of small words** (the, of, he) | **-0.34** (-0.32 -0.16 -0.01) | **-0.17, 100 %** | -0.37 (-0.37 -0.24 -0.07) | **-0.15, 100 %** | half | **proved: too short** |
+| **vowels with second stress** | 0.07 (-0.35 0.06 0.17) | +0.08, 83 % | 0.19 (-0.17 -0.03 0.28) | **+0.27, 100 %** | yes, more | **man proved: too long** ("afterNOON", "every BODY") |
+| **groups of consonants before the vowel** | **0.14** (-0.15 0.04 0.13) | **+0.10, 95 %** | 0.17 (0.02 0.13 0.25) | +0.04 | yes | woman proved: too long |
+| one consonant before the vowel | 0.31 (0.14 0.22 0.35) | +0.09, 100 % | 0.31 (0.20 0.25 0.35) | +0.04 | yes | probable |
+| last vowel of a sentence | 0.64 (0.23 0.71 0.87) | +0.02 | 0.63 (0.22 0.52 0.72) | +0.15, 82 % | man yes | probable in the man |
+| last consonants of a sentence | 0.65 (0.35 0.67 0.96) | +0.03 | 0.47 (0.35 0.56 0.83) | -0.16, 82 % | no | probable in the man: too short |
+| **the length of a whole word against what the text says: SD, content words** | **0.11** (0.15 0.18 0.22) | -0.08, 100 % | **0.07** (0.15 0.19 0.25) | -0.12, 100 % | yes (0.12, 0.11) | **proved, the largest difference** |
+| **SD of the consonants in a sentence** | 0.45 (0.43 0.54 0.59) | -0.09, 90 % | **0.42** (0.48 0.54 0.59) | **-0.12, 100 %** | half | man proved: his consonants are too equal |
+| last third less first third of a sentence | -0.06 (-0.18 -0.02 0.05) | -0.02 | -0.02 (-0.15 -0.05 0.09) | +0.03 | | inside |
+| r with the reader of the same sentence | 0.726 | | 0.696 | | 0.729, 0.702 | |
+
+**In words:** a person does not say each word in its usual time. Some words are 15 % longer, some 15 % shorter, and small words are not so short. Our voices, and Kokoro, give each word nearly the same time in each sentence. This is the largest difference in the lengths. Whether a listener hears it is not tested.
+Single sounds of the man (100 or more examples together): TH +0.30, HH +0.30, W, AA +0.16, Z -0.24, AH -0.17. The woman: AH, IH -0.16, B, P, F +0.12 to +0.15.
+Forecasts: man strong less weak: wrong (smaller). Woman's speed: wrong (smaller). Kokoro has the same faults: mostly right. Last syllable inside: right for the woman. Neighbouring words change too little: right.
