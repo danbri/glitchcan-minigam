@@ -1,0 +1,94 @@
+{
+"T": {
+"all": {
+"error": 3.58,
+"still": 1.2,
+"slow": 1.7,
+"quick": 2.67,
+"size_slow": 1.0,
+"size_quick": 1.01,
+"like_slow": 0.96,
+"like_quick": 0.88
+},
+"low": {
+"error": 3.93,
+"still": 1.54,
+"slow": 1.83,
+"quick": 2.89,
+"size_slow": 0.99,
+"size_quick": 1.0,
+"like_slow": 0.97,
+"like_quick": 0.89
+},
+"mid": {
+"error": 3.79,
+"still": 1.27,
+"slow": 1.79,
+"quick": 2.85,
+"size_slow": 1.0,
+"size_quick": 1.01,
+"like_slow": 0.95,
+"like_quick": 0.87
+},
+"high": {
+"error": 3.11,
+"still": 0.83,
+"slow": 1.53,
+"quick": 2.34,
+"size_slow": 1.01,
+"size_quick": 1.01,
+"like_slow": 0.95,
+"like_quick": 0.89
+},
+"vowels": {
+"error": 3.62,
+"still": 1.33,
+"slow": 1.75,
+"quick": 2.6,
+"size_slow": 1.0,
+"size_quick": 0.99,
+"like_slow": 0.96,
+"like_quick": 0.85
+},
+"nasals": {
+"error": 3.03,
+"still": 1.1,
+"slow": 1.47,
+"quick": 2.33,
+"size_slow": 1.02,
+"size_quick": 1.01,
+"like_slow": 0.97,
+"like_quick": 0.87
+},
+"liquids": {
+"error": 3.53,
+"still": 1.22,
+"slow": 1.76,
+"quick": 2.54,
+"size_slow": 0.99,
+"size_quick": 1.0,
+"like_slow": 0.96,
+"like_quick": 0.88
+},
+"hisses": {
+"error": 3.62,
+"still": 1.17,
+"slow": 1.73,
+"quick": 2.71,
+"size_slow": 0.99,
+"size_quick": 1.0,
+"like_slow": 0.95,
+"like_quick": 0.9
+},
+"stops": {
+"error": 3.83,
+"still": 0.87,
+"slow": 1.63,
+"quick": 3.14,
+"size_slow": 1.0,
+"size_quick": 1.04,
+"like_slow": 0.96,
+"like_quick": 0.92
+}
+}
+}

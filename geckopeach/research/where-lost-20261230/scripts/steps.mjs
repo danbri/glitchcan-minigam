@@ -77,6 +77,14 @@ for (const [name, step] of Object.entries(STEPS)) {
     const Picture = r.tracksOf(speaker.score(d.text, 1, 1, 'none', person)).mouths[0].picture.constructor
     said = null
     const { at } = Picture.prototype
+    if (process.env.BANDS) {
+      // only the picture of network T, for picture.py: BANDS=<file.json>
+      const { picture, steps } = r.tracksOf(speaker.score(d.text, 1, 1, 'none', person)).mouths[0]
+      const rows = Array.from({ length: Math.ceil(said.duration * 100) }, (_, i) => Array.from(picture.at(Math.min(i, steps - 1)), (v) => +v.toFixed(2)))
+      ;(globalThis.bands ||= {})[id] = rows
+      said = null
+      continue
+    }
     if (step.picture === 'true') Picture.prototype.at = (i) => d.heard[Math.min(i, d.heard.length - 1)]
     const { sound, score } = r.say(d.text, { folds: step.folds, person })
     Picture.prototype.at = at
@@ -86,5 +94,6 @@ for (const [name, step] of Object.entries(STEPS)) {
     said = null
   }
   timer.say = usual
+  if (process.env.BANDS) writeFileSync(process.env.BANDS, JSON.stringify(globalThis.bands))
   console.log(who, name, 'ready')
 }
