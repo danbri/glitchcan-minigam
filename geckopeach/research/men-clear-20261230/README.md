@@ -50,3 +50,29 @@ Old form: `presentreal2` for the man, `lower` and `higher` for the two others. F
 
 **Forecast of the cause (I):** the pulses. The five learned curves end at harmonic 24 (2.7 kHz); over this only the corner of the closing makes regular sound, and its sizes were fitted to am_michael with a filter of a 16 kHz microphone path. The tube alone should have resonances at 4 to 5.5 kHz as in a person. Second: the filter `source` at 6500 Hz (-14 dB) takes away about 3 dB at 5 kHz too.
 **Forecast for the folds:** less regular folds do not fill the hole: a change of the period spreads the lines but keeps the power in a band of 1.5 kHz.
+
+## 5. The cause of the hole (M, half A and the choice sentences; `scripts/way.mjs`)
+Each part of the way as a curve, dB, in the vowels of the man (each curve against its own level at 0.3 to 3 kHz; pulse: against 2.7 kHz):
+
+| kHz | 3 | 3.5 | 4 | 4.5 | 5 | 5.5 | 6 | 6.5 | 6.75 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| pulse of the folds | -3 | -7 | -8 | -10 | -12 | -13 | -15 | -17 | -17 | -18 | -20 |
+| **tube** | 0 | -3 | **-45** | **-25** | -21 | -19 | -19 | -22 | -19 | -18 | -17 |
+| **filter of the microphone** | -1 | +2 | +3 | **-9** | **-9** | **-10** | -1 | **+17** | **+21** | **+17** | -12 |
+
+**My forecast was wrong: the pulse is innocent. It falls without a hole. Two other parts make it:**
+1. **The small pocket beside the larynx** (piriform fossa). In our tube it is 2.2 cm deep, and a closed pocket takes away the tones round 35000 / (4 x depth) = 4.0 kHz. It is as wide as the larynx tube, so the dip goes from 3.7 to 5.8 kHz. With a depth of 1.46 cm the same vowels have +5.7 dB at 4 to 5.5 kHz, N +6, L +6, W +5, and 9 dB **less** at 5.5 to 7.5 kHz: the dip moves to the place of the buzz.
+2. **The filter of the microphone, learned from am_michael.** It has a hole of 10 dB at 4.5 to 5.75 kHz and a hump of 21 dB at 6.75 kHz. The hump is the buzz near 6 kHz of the old record. (That record said "the pulses have a hump": it is this filter.) The learned noise had covered the hole; the last repair took the noise away, and the hole came out.
+
+**Each alone in the voice (40 choice sentences), vowels at 4 to 5.5 kHz against the goal:** `presentreal2` -8; only the filter repaired -5; only the pocket -0; both +2. The noise is not changed by the pocket.
+
+**The repair, first numbers:** `pocket` [1.5 cm, 0.6 cm2]; `source` 5000 Hz +9 and 6750 Hz -14 with sharper peaks (Q 2.5 and 4), only for the folds and their breath, not for S, F, T.
+
+**Single sounds (`ctx.py`, by what follows).** N is right before a vowel and before D, but 10 dB too weak before a pause (-40, readers -30) and 5 dB before a sound without voice (-23, readers -18); M and NG the same. T and K before a pause 7 dB too weak. The T that is too loud stands before H, S or SH ("meet her", "its"). So a number for a letter hides it. New keys of `hiss`: `'N_'` before a pause, `'N.'` before a sound without voice; the third number makes the pulses louder.
+
+## 6. First clips (30 December, 03:00 UTC): not final
+`clips-first/`, forms `scripts/forms-first.json`. Chosen on the choice set only, no test yet. `presentreal2` is there for comparison.
+- `presentclear` against `presentreal2`: more light in the vowels and in L, M, N; the ends of words with N, T, K are easier to hear.
+- `presentclearfolds`: the same with less regular folds.
+- `lowerclear`: much less hiss than the lower man before (vowels at 5.5 to 7.5 kHz +20 -> +2 dB against the goal), tube 18.6 cm in place of 20.4.
+- `higherclear`: the same repair (+10 -> -1 dB).
