@@ -88,3 +88,17 @@ One voice, one teacher, two opinion models that can be deceived, sentences of 2 
 
   So the corrected voice is **not** much smoother than the teacher in these numbers: 0.9 to 1.0 of his changes from pulse to pulse (my forecast, 0.5, was wrong), and the other good voice is more regular than ours. But **the noise over 2.5 kHz is 2.5 to 3.5 dB too weak**, and it was right before the correction. Reason (I): the distance counts complex values; noise can never agree with the teacher's noise, so less noise is cheaper. That is reason D of section 2.
 - What small programs with a judge network need (R, [FARGAN](https://arxiv.org/html/2405.21069), 820,000 numbers): first the distance of spectra alone (470,000 steps), then six judges on spectra of 64 to 2048 samples with 380,000 steps of 160 pieces and a rate of only 0.000002. We have about 5,000 steps of 8 pieces. So here a judge can only improve a voice that is already good.
+- 21:46 UTC, **direct fit** (M, true picture, `scripts/fit.py`): the numbers of today's form, fitted to each sentence with the distance of the first work, take the distance from 1.26 to 0.51 (the network reaches about 1.2 on this scale of whole sentences, not measured again). But the share of opinion is only **0.56** (12 sentences; UTMOS22 +0.058, NISQA +0.452), against 0.51 for `small` at 0.75 and 0.62 for `fine`, on the same 12. So better knowledge of today's numbers can give nearly nothing more. This answers the main question: **the limit is not the network.** On the first 6 sentences the fit with the proper distance has the teacher's noise level and all his other numbers of `life.py`, and only 0.36 (`fit` 0.55, `small` 0.41 there): the proper distance is not the way.
+- 21:50 UTC, **what it costs when a part of the teacher's OWN sound becomes noise** with his own size in time and frequency (24 bands, 4 places of each period, as our noise; M, 6 choice sentences, four noises, `scripts/chance.py`). One voice only, so this is no exchange between two voices; the way through the filters alone changes nothing (loss 0.00):
+
+| his sound becomes noise | loses this part of our whole loss |
+|---|---|
+| over 4.5 kHz | 0.04 |
+| over 2.5 kHz | **0.31** |
+| over 2.5 kHz, 8 places in each period | 0.38 |
+| over 2.5 kHz, the noise repeats from period to period (0.3, 0.6, 0.9) | 0.33, 0.34, 0.29 |
+| over 1 kHz | **1.18** |
+
+  So the ear models hear if the sound between 1 and 4.5 kHz is made by the pulses or by chance, also when its size is right at each moment. That it repeats is not the point; that it is a pulse is (I).
+- **Our engine has no pulses there** (M, `scripts/parts.py`, voiced periods of 4 sentences). Its pulses against the teacher's whole sound: 1.7 to 2.5 kHz -1.7 dB, **2.5 to 3.5 kHz -12 dB, 3.5 to 4.5 kHz -29 dB**. All the rest there is noise (noise over pulses: +11 and +30 dB). The correction can make this noise louder or softer, but it cannot make a pulse out of it. The teacher's sound at 2.5 to 4.5 kHz is 2.4 times its mean at the closing of the folds and half of it later, so he has pulses there.
+- Cause in the engine (R): the learned curves of a pulse end at harmonic 24 (2.6 kHz for this man), and the folds of the model close softly. The engine already has a repair for that, the sharp closing (`corners`, class `Closing`, harmonics 25 to 200), but the plain man of all these works does not use it. Next test, before any learning: the same direct fit with this sharp closing in the pulse part. **Forecast (I, before its number): 0.75 with the old distance.**
