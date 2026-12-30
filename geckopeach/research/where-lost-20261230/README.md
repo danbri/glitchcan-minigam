@@ -1,0 +1,58 @@
+# Where does the naturalness get lost? (started 30 December 2026, 06:45 UTC)
+
+Branch `wip/geckospeach-lost`, from `wip/geckospeach-join` (effe53c82). Marks: M measured, R read, I inferred, N not tested.
+**No person has judged this. A computer score never proves a good voice.** Sections 1 to 5 were written and pushed before any number of this work.
+
+## 1. The question
+The voice is a chain: text -> times and melody -> picture of the sound (40 bands, network T) -> mouth and folds (29 controls, network) -> physical engine -> levels and filters of the person. Which part loses most of the naturalness? Only one part changes from step to step.
+
+## 2. The steps
+Woman: teacher Kokoro `af_heart`. Man: teacher Kokoro `am_michael` (synthetic voices, Apache-2.0). The engine is that of the page people-live-8.
+
+| name | sound | what changes against the step before |
+|---|---|---|
+| `teacher` | the teacher, same band and level as the others | |
+| `heard` | our mouth network and engine; it sees the true picture of the teacher's sound; times, pitch and vowel levels of the teacher; the closings of the folds are those found in the teacher's sound | mouth network, folds, tube, noise |
+| `even` | the same, but the closings come by rule from the teacher's pitch, as on the page | small irregular changes of the folds |
+| `picture` | the same, but the picture comes from network T | picture |
+| `times` | the same, with our own lengths and pauses; the teacher's pitch and vowel levels are moved with the sounds | lengths and pauses |
+| `melody` | our own pitch and vowel levels too: all from text | melody |
+| `folds` | the folds of the person (`folds: 'breath'`; uneven pulses, more breath in weak voice, creak where the person has them) | |
+| `person` | `woman8` and `man8` complete (body, hiss, high sounds, filters) | body, levels, filters |
+
+Real readers: the networks of the ten ARCTIC persons (`hear-0`) learned from recordings. For four of them (bdl, rms, clb, slt), with sentences that the network did not learn: `teacher` (the recording), `heard`, `even`. There is no picture network for them.
+
+Texts: 48 sentences for the test and 24 others for choices, from LibriTTS `test.clean` and `dev.clean`; no network learned them (the melody networks learned from `train.clean.100`; I check the words against the texts of the training of T and of the mouth). Each sentence is said alone.
+
+## 3. The measures
+All at 16 kHz, 70 to 7200 Hz, one level, the same low noise floor (`../natural-20261222/ear/scripts/norm.py`).
+
+| family | measure | better |
+|---|---|---|
+| opinions 1 | UTMOS22 (wav2vec 2.0, learned from the VoiceMOS 2022 ratings) | higher |
+| opinions 2 | NISQA-TTS (convolution network and LSTM on a mel picture, learned from ratings of synthetic speech; no speech model in it); beside it DNSMOS P.808 | higher |
+| distance to people | WavLM base+ layers 6 and 9 and HuBERT base layer 6: Frechet distance of the 20 ms frames in 64 main directions, and a kernel distance of whole sentences, to about 450 sentences of about 75 readers of LibriTTS. Scale: each reader alone against all others | lower |
+| physical | speed of the picture (modulation spectrum of 40 bands: 1 to 4, 4 to 10, 10 to 25, 25 to 50 Hz); how much a band differs from its mean in the same sound; period and strength changes of the folds; depth between the harmonics in four bands | like the teacher and the readers |
+
+**Known damage first.** Each damage is made on the teachers and on real readers, 24 sentences: vocoder faults (WORLD analysis and synthesis; Griffin-Lim from a mel picture), buzz (WORLD with no noise part), flat melody (Praat PSOLA; control: PSOLA with nothing changed), noise (20 and 30 dB under the voice), smoothed picture (40 bands, over 60 ms and over 120 ms; and all changes in the bands x 0.7). A measure may speak about a step only if it sees the damage of that kind with the correct sign and 3 standard errors.
+
+## 4. Forecasts (I, before any number)
+
+| | woman | man |
+|---|---|---|
+| UTMOS22 of the teacher | 4.45 | 4.3 |
+| loss `teacher` -> `heard` | -0.30 | -0.30 |
+| `heard` -> `even` | -0.03 | -0.03 |
+| `even` -> `picture` | -0.10 | -0.10 |
+| `picture` -> `times` | -0.03 | -0.03 |
+| `times` -> `melody` | -0.03 | -0.05 |
+| `melody` -> `person` | +0.05 | -0.10 |
+| distance to people, share of the whole loss in `teacher` -> `heard` | 60 % | 60 % |
+
+I expect the engine with its mouth network to be the largest loss, and inside it the folds (too regular, too deep between the harmonics) and stops. The old value "hear2: 1.0 dB from the teacher" is a mean distance, and it hides this. I expect NISQA-TTS to hear the picture step more than UTMOS22 does.
+
+## 5. Rules (before any number)
+1. A step is the largest loss of a person if it has the largest loss in at least three of the four families (opinions 1, opinions 2, distance to people, physical), each over 2 standard errors of the paired difference. If the families do not agree, I say so and do not name one.
+2. A repair is an option, off by default. It is chosen on the 24 choice sentences and tested one time on 24 new sentences, not used before.
+3. A repair is good enough to be offered to the ear of the owner if: two families get better by over 2 standard errors, none gets worse by over 2, the wrong words do not grow by more than 1 point, and the physical measure that it repairs comes nearer to the teacher or the readers.
+4. If these rules fail, the record says so. No limit changes after a number.
