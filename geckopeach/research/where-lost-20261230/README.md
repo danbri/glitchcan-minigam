@@ -59,3 +59,4 @@ I expect the engine with its mouth network to be the largest loss, and inside it
 
 ## 6. Clips
 `clips/<text>-<woman|man>-<step>.mp3`, list in `clips/LIST.md`: 6 short texts and 1 paragraph, 8 steps, 2 persons (112 files). They were made before any score. Commit: see the next line.
+**First clips: commit 7cd588f50, branch `wip/geckospeach-lost`.** Order for listening: 0teacher, 1heard, 3picture, 5melody, 7person.
