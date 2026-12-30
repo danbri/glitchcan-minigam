@@ -1,5 +1,4 @@
 import './suite.css'
-import trial from '../../docs/people-body/captures/standing/ctrnn-4239/paired-6.json' with { type: 'json' }
 import { features, cells, senses } from '../engine/ana/ctrnn-gpu.js'
 import { corePaths, standingDefaults } from '../engine/ana/motor-gpu.js'
 import { cameraView, initialLayer, gestures, initialGesture, presetLevels, assemblies } from './view.js'
@@ -19,11 +18,10 @@ room.support=query.get('support')==='1'
 const study=(inertia || query.get('stance')==='1') && !preview && layer==='Dressed'
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let travel=0, prior=null
-const initialRelease=Number(query.get('release'))
-let appliedRelease=initialRelease>0 && initialRelease<=1?Math.round(initialRelease*20)/20:standingDefaults.release
+const initialRelease=query.has('release')?Number(query.get('release')):NaN
+let appliedRelease=initialRelease>=0 && initialRelease<=1?Math.round(initialRelease*20)/20:standingDefaults.release
 const state={
-  brain:query.get('brain')==='1',policy:query.get('policy')==='ppo'?'ppo':'seed',
-  tuning:appliedRelease?'release':'kneeBend', standing:{...standingDefaults,release:appliedRelease},
+  tuning:query.has('release')?'release':'kneeBend', standing:{...standingDefaults,release:appliedRelease},
   activation:query.get('activation')==='1', room, support:room.support, elastic:inertia, tab:study?'Body':!preview && layer==='Dressed'?'Motion':'Anatomy', group:'Study', move:'balance', impulse:18, direction:'front', hand:initialGesture(location.search),
   tighten:Math.min(5,Math.max(0,Math.round(Number(query.get('tighten'))||0))),
   recovery:true, strength:100, boot:'0', limp:false, wear:'studio',
@@ -41,9 +39,6 @@ const mark=(id,on)=>button(id).setAttribute('aria-pressed',String(on))
 $('#ui').innerHTML=shell()
 const measurements=$('#metrics')
 suite.classList.toggle('closed',narrow.matches && !study)
-function applyBrain(){
-  studio.state.setBrain(state.brain,state.policy==='ppo'?trial.actor:undefined)
-}
 function preset() {
   state.custom=false
   state.levels=presetLevels(state.layer)
@@ -128,11 +123,9 @@ function updateURL() {
   else url.searchParams.delete('activation')
   if(state.support)url.searchParams.set('support','1')
   else url.searchParams.delete('support')
-  if(state.brain)url.searchParams.set('brain','1')
-  else url.searchParams.delete('brain')
-  if(state.brain&&state.policy==='ppo')url.searchParams.set('policy','ppo')
-  else url.searchParams.delete('policy')
-  if(appliedRelease)url.searchParams.set('release',String(appliedRelease))
+  url.searchParams.delete('brain')
+  url.searchParams.delete('policy')
+  if(appliedRelease!==standingDefaults.release)url.searchParams.set('release',String(appliedRelease))
   else url.searchParams.delete('release')
   if(state.elastic)url.searchParams.set('inertia','1')
   else url.searchParams.delete('inertia')
@@ -251,7 +244,6 @@ async function click(action,v) {
       notify(state.limp?'Muscles are switched off':'Balance restarted')
       break
     case 'defaults':
-      state.brain=false;state.policy='seed';applyBrain()
       state.standing={...standingDefaults}
       appliedRelease=state.standing.release
       studio.state.setStanding(state.standing)
@@ -338,12 +330,6 @@ function update(el) {
     state.custom=true;changed=true
   } else {
     state[k]=v
-    if(k==='brain'||k==='policy')queue(()=>{
-      applyBrain()
-      resetData()
-      updateURL()
-      refresh()
-    })
     if(k==='elastic')queue(()=>{
       studio.setting('elastic',v)
       resetData()
@@ -522,7 +508,7 @@ async function frame(now) {
       studio.ana.push(.1*force,[Math.cos(room.bearing),Math.sin(room.bearing)])
       windTick=t+24
     }
-    studio.state.monitorBrain=state.brain && state.tab==='Body' && !suite.classList.contains('closed')
+    studio.state.monitorBrain=state.tab==='Body' && !suite.classList.contains('closed')
     const step=single?1/60:running?dt*rate:0
     if(single)single--
     if(step>0) {
@@ -555,8 +541,7 @@ async function frame(now) {
 preset();refresh();playback(false)
 openStudio(canvas,room,title,fail).then(async result=>{
   studio=result
-  applyBrain()
-  if(appliedRelease)studio.state.setStanding(state.standing)
+  if(appliedRelease!==standingDefaults.release)studio.state.setStanding(state.standing)
   studio.ana.layers.soft.gpu.setSurfaceScale(1-state.tighten/100)
   if(state.elastic)studio.setting('elastic',true)
   if(Object.hasOwn(allMoves,motion)){await move(motion);playback(false)}

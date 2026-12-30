@@ -41,7 +41,7 @@ export async function supportTrials(device,batch,module,studioActor,equilibrium,
     {},{axis:[0,1]},{axis:[0,-1]},{axis:[1,0]},{axis:[-1,0]},
     {axis:[0,1],person:2},{axis:[0,-1],person:6}
   ]
-  const specs=raw?checks.flatMap(spec=>[0,.25].map(release=>({...spec,brain:true,mode:'balance',standing:{release}}))):equilibrium?[
+  const specs=raw?checks.flatMap(spec=>[0,.25].map(release=>({...spec,mode:'balance',standing:{release}}))):equilibrium?[
     {},...[ [1,0],[-1,0],[0,1],[0,-1] ].map(axis=>({axis})),
     ...[1,2,6].map(person=>({person,axis:[-1,0]})),
     {boot:3,axis:[-1,0]},{standing:{kneeBend:.06}},{}

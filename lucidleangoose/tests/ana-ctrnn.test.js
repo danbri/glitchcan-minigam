@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { initial, validate, parity, fit, replay, policy, compare, traceMotor, traceBrain } from '../scripts/ana-ctrnn.mjs'
-import { fresh, random } from '../scripts/ana-stability.mjs'
+import { random } from '../scripts/ana-stability.mjs'
 import { checkedWeights, parameterCount, cells, features, outputs } from '../src/engine/ana/ctrnn-gpu.js'
 
 function fixture(){
@@ -34,7 +34,7 @@ test('recurrent PPO gradient matches central differences for all 384 weights, in
 
 test('PPO updates recurrent parameters, resumes and refuses stale or unrelated data',()=>{
   const {m,path}=fixture()
-  assert.throws(()=>validate(fresh()),/checkpoint/)
+  assert.throws(()=>validate({actor:Array(144).fill(0)}),/checkpoint/)
   assert.throws(()=>validate({...m,actor:[null,...m.actor.slice(1)]}),/actor/)
   assert.equal(parity(m.actor,path),0)
   const saved=m.actor.slice()
@@ -98,12 +98,48 @@ test('Holosuite trial has matching weights and cleared its paired comparison',()
   assert.deepEqual(compare(base.stats,candidate.stats),[])
 })
 
-test('quiet release is local to proximal recruitment and disabled by default',async()=>{
+test('quiet release is local to proximal recruitment and defaults to a quarter',async()=>{
   const {motorWGSL,standingDefaults,standingProfile}=await import('../src/engine/ana/motor-gpu.js')
-  assert.equal(standingDefaults.release,0)
-  assert.equal(standingProfile({release:.25}).filter((x,i)=>x!==standingProfile()[i]).length,1)
+  assert.equal(standingDefaults.release,.25)
+  assert.equal(standingProfile({release:0}).filter((x,i)=>x!==standingProfile()[i]).length,1)
   const allocator=motorWGSL.slice(motorWGSL.indexOf('fn recruit('),motorWGSL.indexOf('fn recurrentControl('))
   assert.match(allocator,/select\(0\.,release,i<72u\)/)
   assert.match(allocator,/ask\[j\]-=act\[i\]\*lever/)
   assert.match(allocator,/low\[i\],high\[i\]/)
+})
+
+test('ground, seated contact and one second of final support are distinct milestones',async()=>{
+  const {recoveryScore,recoveryScreen}=await import('../scripts/ana-ctrnn.mjs')
+  const s={ticks:0}
+  const step=(n,{hip=.17,com=.38,up=.8,seat=.3,head=0,feet=.1,other=.4}={})=>{
+    const f=new Float32Array(89)
+    f.set([0,.1,up,hip,feet,other,.02,.3,0],64)
+    f.set([com,seat,head,1,.03,0,0,0,.1,.65],79)
+    while(n--){s.ticks++;assert.ok(Number.isFinite(recoveryScore(s,f)))}
+  }
+  const stand={hip:.93,com:.96,up:1,seat:0,feet:.45,other:0}
+  step(260,stand)
+  assert.ok(!s.grounded&&!s.recovered)
+  step(70,{up:.2});step(70,{head:50});step(80,{seat:0})
+  assert.ok(s.grounded&&!s.satAt)
+  step(47);assert.ok(!s.satAt)
+  step(1);assert.ok(s.satAt)
+  step(239,stand);assert.ok(!s.recovered)
+  step(1,stand);assert.ok(s.recovered)
+  step(1);assert.ok(!s.recovered)
+  assert.throws(()=>recoveryScreen([],[]),/Incomplete/)
+})
+
+test('the only live policy is recurrent, including rise, without practice state injection',async()=>{
+  const {motorWGSL,studioActor}=await import('../src/engine/ana/motor-gpu.js')
+  const {defaultWeights}=await import('../src/engine/ana/ctrnn-gpu.js')
+  const trial=JSON.parse(readFileSync(new URL('../docs/people-body/captures/standing/ctrnn-4239/paired-6.json',import.meta.url)))
+  assert.deepEqual([...defaultWeights()],trial.actor)
+  assert.deepEqual(studioActor({},'rise',{brain:false}),studioActor({},'rise'))
+  assert.match(motorWGSL,/down && !rising/)
+  assert.match(motorWGSL,/ask\[j\]=reflexInput\[j\]\*\(1\.\+gain/)
+  assert.doesNotMatch(motorWGSL,/if\(thinking|practice\[|tape\[/)
+  const source=readFileSync(new URL('../src/engine/ana/motor-gpu.js',import.meta.url),'utf8')
+  assert.doesNotMatch(source,/bookmark\(|a\.brain\b/)
+  assert.match(traceMotor(source),/bookmark\(w\)/)
 })

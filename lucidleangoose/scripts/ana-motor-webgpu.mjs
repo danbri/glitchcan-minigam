@@ -31,7 +31,7 @@ const trace=process.argv.includes('--trace')
 const recovery = trace || process.argv.includes('--recovery')
 const cervical = process.argv.includes('--cervical')
 const prior = cervical && process.argv.includes('--prior') ? readFileSync(process.argv[process.argv.indexOf('--prior')+1]) : null
-const files = ['retina-gpu.js','ctrnn-gpu.js','thigh-modes.json','palm-modes.json', 'tissue-drive.js', 'forearm-groups.js', 'controller.wasm', 'motor-gpu.js', 'anatomy-gpu.js', 'mechanics-gpu.js', 'contacts-gpu.js', 'hand-gpu.js', 'walk.json', 'sports.json', 'rise.json', 'sprint.json', 'trail.json', 'hand-table.json']
+const files = ['stance.json','retina-gpu.js','ctrnn-gpu.js','thigh-modes.json','palm-modes.json', 'tissue-drive.js', 'forearm-groups.js', 'controller.wasm', 'motor-gpu.js', 'anatomy-gpu.js', 'mechanics-gpu.js', 'contacts-gpu.js', 'hand-gpu.js', 'walk.json', 'sports.json', 'rise.json', 'sprint.json', 'trail.json', 'hand-table.json']
 // Test-only shader variant. Keep the same frame and physical solver,
 // but walk all muscles in index order on a single invocation.
 const thumbs = process.argv.includes('--thumbs')
@@ -148,8 +148,7 @@ try {
     }
     if(support){
       const {supportTrials}=await import('./ana-support-trials.mjs')
-      const actor=weights?(w,mode,spec)=>studioActor(w,mode,{...spec,brain:true}):studioActor
-      const data=await supportTrials(device,batch,module,actor,equilibrium,corePaths,reserve?raw:null,stress)
+      const data=await supportTrials(device,batch,module,studioActor,equilibrium,corePaths,reserve?raw:null,stress)
       if(weights)data.controller='ana-ctrnn-v1'
       if(faults.length)throw Error(faults.join(' / '))
       return data
@@ -1088,8 +1087,8 @@ try {
   console.log(JSON.stringify(result))
   if(brain){
     const {runs,probes:p}=result
-    const [off,quiet,left,right,sound]=p[8]
-    assert.ok(off.u.every(x=>x===0) && runs[0].peak===0)
+    const [duplicate,quiet,left,right,sound]=p[8]
+    assert.deepEqual(duplicate,quiet)
     assert.ok(left.x.leftPop>right.x.leftPop && right.x.rightPop>left.x.rightPop)
     assert.notDeepEqual(left.u,right.u)
     assert.ok(sound.x.sound>0 && sound.x.windSide>0)
@@ -1099,7 +1098,7 @@ try {
       const values=Object.values(p).map(rows=>rows[1].x[key])
       assert.ok(values.every(v=>Math.abs(v)<1) && Math.max(...values)-Math.min(...values)>1e-5,key+' saturated')
     }
-    assert.ok(runs.slice(1).every(s=>s.peak>0 && s.peak<=2 && !s.fall && s.lastSpeed<.20))
+    assert.ok(runs.every(s=>s.peak>0 && s.peak<=2 && !s.fall && s.lastSpeed<.20))
   }else if(support){
     if(stress){
       assert.equal(result.cases.length,24)

@@ -513,7 +513,7 @@ node scripts/holosuite-check.mjs /tmp/ana-hsuite /tmp/ana-check --tets --hands
 
 ### Earlier linear standing and rising practice
 
-Run `node scripts/ana-stability-ppo.mjs OUT MINUTES SEED [checkpoint.json]` with Playwright and WebGPU Chromium. The manual **Ana stability PPO** workflow has moved to [recurrent training](#training-the-holosuite-ctrnn). The command without `--ctrnn` reproduces the old linear experiment. The browser batches three isolated bodies on flat ground. One stands quietly, one gets an oblique shove and one receives a stronger backward impulse to initiate a fall. No joint or root is repositioned during the exercise.
+Historical results below used a separate linear policy. The executable trainer and the Action now use [recurrent training](#training-the-holosuite-ctrnn).
 
 Holosuite, the [walking and support checks](holosuite.md#foot-support-in-motion) and practice now create actors with the same `studioActor` defaults. Both palm pads contribute inertia. The optional thigh degree of freedom starts off. New paired rows record `palmInertia: true`. Compare a candidate and its reference with the same mechanics. The 52707385571 results below predate this coupling.
 
@@ -615,7 +615,7 @@ This remains a local small-signal approximation. It leaves the internal wave his
 
 ### Continuous-time feedback and curriculum design
 
-Holosuite can run a shared continuous-time recurrent neural network (CTRNN) on top of the existing reflexes. Enable **Body → CTRNN** or [open the standing experiment](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?stance=1&brain=1). It starts with explicit reference weights. The older linear PPO checkpoints have a different layout and cannot supply these weights.
+Holosuite runs one continuous-time recurrent neural network (CTRNN) for every live motion. [Open Body](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?stance=1) for monitoring. The default [stance weights](../../src/engine/ana/stance.json) come from local stream 4239 at update 35. Linear policy checkpoints are incompatible.
 
 **What runs now.** [ctrnn-gpu.js](../../src/engine/ana/ctrnn-gpu.js) exports the exact input order, joint indices and weight layout. The 384 floats are 6 × 44 input weights, 6 × 6 recurrent weights, 6 biases, 6 time constants and a 12 × 6 output projection. Each batch shares the weights. Every body retains independent hidden values, filtered commands and held sensory values through dispatch reordering. A fresh actor loads its own posture profile and clears transient state. Both brain and body commit only after the submission passes validation. The optional monitor copies a 70-float slice into the ordinary display transfer for the visible Body tab.
 
@@ -623,7 +623,7 @@ The motor reads current joint feedback for all 82 axes, muscle activity and capa
 
 [retina-gpu.js](../../src/engine/ana/retina-gpu.js) constructs a 16 × 12 image at 20 Hz in reference time using the head transform and the GPU chamber buffer. It shades terrain and highlights visible spheres. A fixed convolutional filter bank pools visual salience and contrast to four values. This camera omits the actor's own occlusion, clothing and water. The policy sees neither the object coordinates nor spectator view. Two signals encode the horizontal wind projected into head coordinates. A decaying impulse at the loudest recent sphere impact supplies a distance-attenuated level and direction. This is a synthetic sound cue without a microphone or acoustic propagation solver. The room supplies one snapshot per displayed frame. Body dynamics and recurrent updates continue at the physics cadence.
 
-Each of the twelve outputs is bounded at ±2 reference Nm and only changes an effort request. Two address the trunk. The others address hip, knee and ankle axes independently on both sides. The arm and hand reflexes still run separately. Passive falling and getting up suppress recurrent adjustments. Disabling muscles disables recruitment. The network does not write generalized forces, joint states or the root. It is experimental and defaults off. Run `node scripts/ana-motor-webgpu.mjs --brain` for the seven-body check and `node scripts/holosuite-check.mjs dist/holosuite /tmp/ana-ctrnn --stance --brain` for mobile controls and live object input.
+The twelve bounded outputs modulate joint feedback before recruitment. They also request independent trunk and leg effort, with larger gains and coupled shoulder and elbow requests during get-up attempts. The initial tick bootstraps on reflex input. Protective impact bracing suppresses the added effort. The existing feedback laws and task cues, including the rise sequence, remain part of this controller. They have no independent actuator path. Only excitation enters the muscle solver. The recurrent layer has no authority over pose, velocity, ground reaction or joint constraints. Run `node scripts/ana-motor-webgpu.mjs --brain` and `node scripts/holosuite-check.mjs dist/holosuite /tmp/ana-ctrnn --trained` for the seven-body and phone checks.
 
 **For future training**
 
@@ -651,7 +651,7 @@ The initial time constants range from 40 to 220 ms in body time. This integratio
 | Walking | Require alternating loaded supports, forward travel, a commanded stop and no fall. Track lateral drift and slip. Vary slopes only after level trials pass. |
 | Mixed activity | Interleave walking, stretching, dance and defence. Retest quiet balance and direction changes. Score meaningful movement, not just survival. |
 
-At every stage compare fixed candidates with the baseline on the same unseen conditions. Keep prior exercises in the mix. Vary proportions, load, strength and terrain separately before combining them. A promotion needs retained performance on the easier exercises. This curriculum is a proposal. No recurrent PPO training has run.
+At every stage compare fixed candidates with the baseline on the same unseen conditions. Keep prior exercises in the mix. Vary proportions, load, strength and terrain separately before combining them. A promotion needs retained performance on the easier exercises. Standing and floor transitions have training code. The later stages remain proposed.
 
 ### Training the Holosuite CTRNN
 
@@ -659,8 +659,8 @@ Run the manual **Ana stability PPO** workflow on master for two independent stre
 
 ```sh
 node --test tests/ana-ctrnn.test.js tests/ana-stability.test.js
-node scripts/ana-stability-ppo.mjs --ctrnn /tmp/ana-1 45 123
-node scripts/ana-stability-ppo.mjs --ctrnn /tmp/ana-2 45 456 /tmp/ana-1/candidate.json
+node scripts/ana-stability-ppo.mjs --recover /tmp/ana-1 45 123
+node scripts/ana-stability-ppo.mjs --recover /tmp/ana-2 45 456 /tmp/ana-1/candidate.json
 ```
 
 Each stream starts with the 384 Holosuite reflex weights unless given an `ana-ctrnn-v1` checkpoint. The optimizer also stores a separate linear value estimate and curriculum counters. A restart uses new episodes and zero initial neural state. Supply a fresh seed and output directory. To evaluate a saved actor in the ordinary batch, pass its `actor` array as `weights` to `motorBatch` and set `brain:true` on the studio actors.
@@ -669,7 +669,7 @@ The practice browser instruments the live WebGPU controller. It adds independent
 
 The tape holds 44 sensors, hidden state before and after, raw sampled actions, and the tick and physical measurements for each actor. The trainer retains the sampled innovations for the old likelihood. Tick zero lacks a preceding head and force frame and is excluded. Every 144 ticks (0.6 s) the trainer replays each sequence from its recorded initial state. It stops before optimization for a hidden or sampled-command discrepancy of 0.0001 or more. The four clipped PPO passes differentiate through the sequence, including log time constants. History is detached at rollout boundaries. There is no extra warm-up prefix yet. The critic uses the last observation as an approximate cutoff bootstrap and zero at episode end.
 
-**First curriculum stage.** Each 3 s episode has quiet stance and opposite lateral impulses with randomized onset, magnitude and a small fore-aft component. Visual distractors vary independently of the impulses. All three actors use the same body proportions and moving palm masses. Measure speed, foot support, tilt, non-foot support, slip, falls, peak head load and the RMS and maximum activation of the 72 proximal paths. The reward charges for motion, effort and losing support. The fixed comparison is the original CTRNN seed with exploration disabled. Reference and candidate see the same fresh test conditions. These comparisons guide the curriculum, so reserve separate trials for final evaluation.
+**First curriculum stage.** Each 3 s episode has quiet stance and opposite lateral impulses with randomized onset, magnitude and a small fore-aft component. Visual distractors vary independently of the impulses. All three actors use the same body proportions and moving palm masses. Measure speed, foot support, tilt, non-foot support, slip, falls, peak head load and the RMS and maximum activation of the 72 proximal paths. The reward charges for motion, effort and losing support. The fixed comparison is the default CTRNN checkpoint with exploration disabled. Reference and candidate see the same fresh test conditions. These comparisons guide the curriculum, so reserve separate trials for final evaluation.
 
 Read `episodes.jsonl` in quiet, positive lateral, negative lateral order. Impulse onset is in blocks of 24 ticks. The initial lateral range is 5–9 N·s. Two consecutive passing pairs raise both bounds by 1 N·s up to 13–17 N·s. The screen requires higher mean reward and rejects falls, recovery, head contact, lost steady time or excessive motion, slip or effort relative to the seed. See `compare` for tolerances. A pair tests one checkpoint under three conditions. Passing it does not qualify a checkpoint for deployment.
 
@@ -686,7 +686,7 @@ node scripts/ana-motor-webgpu.mjs --equilibrium --checkpoint /tmp/ana-1/paired-0
 node scripts/ana-motor-webgpu.mjs --support --checkpoint /tmp/ana-1/paired-0.json
 ```
 
-`--brain` keeps one nonrecurrent actor as a comparison and tests vision, sound, wind, hidden state isolation and a backward nudge. With a checkpoint, `--equilibrium` and `--support` enable recurrence throughout the batch. They use the ordinary controller with frozen weights and no training shader. Without a checkpoint these two commands retain their original reflex-only baseline.
+`--brain` uses seven recurrent actors and checks duplicate empty scenes, vision, sound, wind, state isolation and a backward nudge. All three commands use the ordinary controller with frozen weights and no training shader.
 
 #### First recurrent checkpoint, local smoke test
 
@@ -696,7 +696,7 @@ The saved weights also ran in [seven ordinary actors](captures/standing/ctrnn-42
 
 #### Muscle release with a frozen policy
 
-[Try the 35-update checkpoint with release set to 0.25](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?stance=1&brain=1&policy=ppo&release=0.25). Body → Weights selects the [saved local PPO actor](captures/standing/ctrnn-4239/paired-6.json) or the original hand-set seed. Changing weights resets body and memory. Body → Reflex → Muscle release independently controls the allocation experiment. Tap **Apply and stand** to apply changes. Set it to zero to recover the original allocator. The default remains unchanged.
+[Try the 35-update checkpoint](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?stance=1). Body → Reflex → Muscle release controls the allocation experiment. Tap **Apply and stand**. The default is now 0.25. Set zero for the original allocation. The following measurements predate the additional recurrent gain on every joint.
 
 This local practice session used fixed distractor sides and increased the disturbance range according to update count. Four of eight complete comparisons passed. The [selected pair](captures/standing/ctrnn-4239/trial-6.jsonl) used the original allocation during learning and comparison. The GitHub run independently samples the distractors and requires two consecutive passes before increasing the range.
 
@@ -724,3 +724,16 @@ node scripts/ana-motor-webgpu.mjs --reserve-stress --checkpoint "$actor"
 The lateral gastrocnemius was the peak path after side pushes at zero release. Opposed moment fell substantially, while net moment increased slightly. This is an allocator result at fixed weights. It does not measure how much PPO improved the policy.
 
 [Six-second challenges](captures/standing/ctrnn-4239/shoves.jsonl) paired four directions at each of 18, 26 and 34 N·s. At 18 the policy settled in three directions at zero release, all four at 0.25. The successful backward catch began swinging at 433 ms. At both higher impulses every actor fell. Early swing by itself does not meet the 250 ms recovery goal. Each condition was run once on SwiftShader.
+
+### Get-up practice
+
+The manual GitHub workflow uses `--recover`. Without that flag the same trainer practises stance only. The recovery batch includes quiet balance, both lateral nudges and two larger disturbances for nine seconds. Capture occurs every tick. Screen a frozen actor against the shipped checkpoint with noise off. Match the impulses, onset and distractors. Evaluation starts on the feet and never branches.
+
+1. Establish a fall through low hip and centre of mass plus ground support outside the feet. Keep the protective reflex during impact.
+2. Reward clearing the head and bringing the trunk upright. A seat requires pelvic ground load, low hips, a raised unloaded head, trunk up component above 0.6 and speed below 0.48 m/s for 48 consecutive ticks.
+3. Reward transferring weight to both feet under the body and lifting the pelvis. A seated actor gains more for extending under load than for staying seated.
+4. Require 240 consecutive ticks of upright, slow, elevated support on both feet without significant other support. The actor must still meet the condition at the end. A direct rise without the seat gets movement credit but fails this particular sequence.
+
+During learning the first actor also performs a squat. Practice can branch for three more seconds from the loaded squat and the best available intermediate recovery states. A bookmark preserves a complete committed GPU snapshot, including motion, contact history, activations, sensors and cell state. Repeated attempts receive new exploration. Only states from the same rollout and actor can be restored. These bookmarks are temporary. The model and critic are saved to disk. Inspect `practice` and `branches` in the log to distinguish rehearsal from continuous trials.
+
+Early milestones increase cumulative return. A smooth rise can earn credit for a loss of measured kinetic energy coincident with an increase in gravitational potential. This proxy cannot prove causal energy transfer. Absolute proximal muscle power, excessive activation, abrupt changes in acceleration, spin and head load incur costs. The energy measure excludes distal tendon work. An actor must also retain quiet stance and nudge performance to pass screening. No training run installs its own weights.

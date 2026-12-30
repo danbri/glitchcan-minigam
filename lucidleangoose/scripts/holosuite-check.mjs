@@ -272,7 +272,7 @@ try{
     }
   })
   const html=existsSync(resolve(root,'holosuite.html'))?'holosuite.html':'index.html'
-  await page.goto('https://suite.test/'+html+(trained?'?stance=1&brain=1&policy=ppo&release=0.25':stance && brain?'?stance=1&brain=1':stance?'?stance=1':activation && handTets?'?move=hands&layer=tets&view=right&activation=1':activation?'?activation=1&move=box&view=trunk':pair?'?layer=skin&view=trunk&move=box':shadowbox?'?layer=muscles&view=trunk&move=box':palms?'?layer=muscles&view=right&move=hands':fibres?'?layer=muscles&view=face&move=star':support?'?support=1':face?'?explode=Face':headTets?'?move=face&layer=tets&view=face':handTets?'?move=hands&layer=tets&view=right':tets?'?layer=tets&move=star&tighten=3':inertia?'?inertia=1':parts?'?explode=1':skin?'?layer=skin':tissue?'?layer=muscles':''),{waitUntil:'domcontentloaded'})
+  await page.goto('https://suite.test/'+html+(trained?'?stance=1&release=0.25':stance && brain?'?stance=1&brain=1':stance?'?stance=1':activation && handTets?'?move=hands&layer=tets&view=right&activation=1':activation?'?activation=1&move=box&view=trunk':pair?'?layer=skin&view=trunk&move=box':shadowbox?'?layer=muscles&view=trunk&move=box':palms?'?layer=muscles&view=right&move=hands':fibres?'?layer=muscles&view=face&move=star':support?'?support=1':face?'?explode=Face':headTets?'?move=face&layer=tets&view=face':handTets?'?move=hands&layer=tets&view=right':tets?'?layer=tets&move=star&tighten=3':inertia?'?inertia=1':parts?'?explode=1':skin?'?layer=skin':tissue?'?layer=muscles':''),{waitUntil:'domcontentloaded'})
   const shot=async n=>{await page.screenshot({path:out+'/'+n+'.png'});console.log(n)}
   const click=async (id,v)=>page.click('[data-action="'+id+'"]'+(v?'[data-val="'+v+'"]':''))
   const tick=()=>page.locator('#tick').textContent().then(parseFloat)
@@ -466,13 +466,9 @@ try{
     await checkStage()
     const knob=page.locator('[data-key=gain]')
     if(trained){
-      assert.equal(await page.inputValue('[data-key=policy]'),'ppo')
+      assert.equal(await page.locator('[data-key=policy],[data-key=brain]').count(),0)
       assert.equal(await page.inputValue('[data-key=tuning]'),'release')
       assert.equal(await knob.inputValue(),'0.25')
-      for(const v of ['seed','ppo']){
-        await page.selectOption('[data-key=policy]',v)
-        await page.waitForFunction(value=>(new URL(location.href).searchParams.get('policy')??'seed')===value,v)
-      }
       await page.selectOption('[data-key=tuning]','kneeBend')
     }
     await knob.fill('0.06')

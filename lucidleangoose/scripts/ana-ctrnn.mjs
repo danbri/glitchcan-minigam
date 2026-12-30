@@ -1,12 +1,12 @@
 // Recurrent PPO for the *same* weights used by motorBatch({weights}).
 // Only the training browser gets Gaussian exploration and a rollout tape.
 import { cells as H, outputs as A, features as F, parameterCount as N,
-  checkedWeights, reflexWeights } from '../src/engine/ana/ctrnn-gpu.js'
+  checkedWeights, defaultWeights } from '../src/engine/ana/ctrnn-gpu.js'
 import { interval } from './ana-stability.mjs'
 const rec=H*F, bias=rec+H*H, tau=bias+H, read=tau+H
-export const sigma=.55, width=79, block=interval*width
+export const sigma=.55, width=89, block=interval*width
 export function initial(){
-  return {kind:'ana-ctrnn-v1',actor:[...reflexWeights()],critic:Array(F+1).fill(0),updates:0,samples:0}
+  return {kind:'ana-ctrnn-v1',actor:[...defaultWeights()],critic:Array(F+1).fill(0),updates:0,samples:0}
 }
 export function validate(m){
   if(m.kind!=='ana-ctrnn-v1'||m.critic.length!==F+1||!m.critic.every(Number.isFinite)||
@@ -24,19 +24,49 @@ function replace(source,from,to){
 export function traceMotor(source){
   source=replace(source,'audit = false, contactRows = 32','practice, audit = false, contactRows = 32')
   source=replace(source,'[input,history,output,display,scene,neural]', '[input,history,output,display,scene,neural,practice]')
+  // Practice only. Branch from a complete, committed on-device tick.
+  // Copy the pose, contact cache, muscle history, hidden state and prior
+  // observations together. No CPU pose data is accepted.
+  source=replace(source,'    setWeights(data=defaultWeights()){',`
+    bookmark(w){
+      available()
+      const actor=states.get(w), tick=w.motor_read(0,0)
+      if(!actor||actor.fresh||!tick||tick%24||actor.resume)throw Error('Invalid branch point')
+      const k=actor.slot
+      const rows=[[snapshot,4*(poseWords+memory)],[committedLinks,4*committedWords]]
+      const saved=rows.map(([,size])=>device.createBuffer({size,usage:copy}))
+      function transfer(restore){
+        const cmd=device.createCommandEncoder()
+        rows.forEach(([pool,size],i)=>{
+          if(restore)cmd.copyBufferToBuffer(saved[i],0,pool,k*size,size)
+          else cmd.copyBufferToBuffer(pool,k*size,saved[i],0,size)
+        })
+        device.queue.submit([cmd.finish()])
+      }
+      transfer(false)
+      return {tick,close(){for(const b of saved)b.destroy()},restore(){
+        available()
+        if(states.get(w)!==actor||actor.resume)throw Error('Expired branch')
+        transfer(true)
+        actor.resume=tick
+      }}
+    },
+    setWeights(data=defaultWeights()){`)
+  source=replace(source,'const start=w.motor_read(0,0)','const start=state.resume??w.motor_read(0,0)')
+  source=replace(source,'states.get(w).fresh=false','states.get(w).fresh=false;delete states.get(w).resume')
   return source
 }
 export function traceBrain(source){
-  source=replace(source,'fn recurrentControl(down:bool){',`
+  source=replace(source,'fn recurrentControl(down:bool,rising:bool){',`
 @group(0) @binding(6) var<storage,read_write> tape:array<f32>;
-fn recurrentControl(down:bool){
+fn recurrentControl(down:bool,rising:bool){
  let at=(row*${interval}u+u32(x(3))%${interval}u)*${width}u;
  for(var k=0u;k<${H};k++){tape[at+44+k]=state[hidden+k];}
 `)
-  source=replace(source,'   let effort=select(2.*tanh(.5*z),0.,down);',`
+  source=replace(source,'   let effort=select(2.*tanh(.5*z),0.,down && !rising);',`
    z+=tape[at+50+i];
    tape[at+50+i]=z;
-   let effort=select(2.*tanh(.5*z),0.,down);`)
+   let effort=select(2.*tanh(.5*z),0.,down && !rising);`)
   return replace(source,' previous[4096*row+4094]=peak;',`
  for(var k=0u;k<${F};k++){tape[at+k]=state[obs0+k];}
  let offset=length(vec(4).xz-.5*(foot(0).xz+foot(1).xz)-vec2f(.045,0.));
@@ -45,13 +75,27 @@ fn recurrentControl(down:bool){
    let a=x(\${drives}u+5*k);
    sq+=a*a;highest=max(highest,a);
  }
- tape[at+62]=x(3);tape[at+63]=select(1.,0.,down);
+ tape[at+62]=x(3);tape[at+63]=select(1.,0.,down && !rising);
  tape[at+64]=length(vec(8));tape[at+65]=offset;
  tape[at+66]=x(21);tape[at+67]=x(1)-x(23);
  tape[at+68]=min(load(0),load(1))/(9.81*x(31));tape[at+69]=x(27)/(9.81*x(31));
  tape[at+70]=sq/72.;tape[at+71]=highest;
  tape[at+72]=length(vec(12));
  for(var k=0u;k<${H};k++){tape[at+73+k]=state[hidden+k];}
+ // Same contact impulses and mechanical powers that drove this body.
+ var seat=0.;var head=0.;var workRate=0.;
+ for(var k=0u;k<u32(last(1969));k++){
+   let d=2000+16*k;let part=u32(last(d+1));
+   if(u32(last(d+2))!=1001){continue;}
+   let loadN=abs(last(d+11))/dt;
+   if(part==0){seat+=loadN;}
+   if(part==16){head+=loadN;}
+ }
+ for(var k=0u;k<72;k++){workRate+=abs(last(1504+3*k)*last(1506+3*k));}
+ tape[at+79]=x(5)-x(23);tape[at+80]=seat/(9.81*x(31));tape[at+81]=head;
+ tape[at+82]=select(0.,1.,rising);tape[at+83]=workRate/x(31);
+ tape[at+84]=x(8);tape[at+85]=x(9);tape[at+86]=x(10);
+ tape[at+87]=last(1983)/max(.001,last(1972));tape[at+88]=headPosition().y-x(23);
  previous[4096*row+4094]=peak;`)
 }
 
@@ -178,4 +222,69 @@ export function advance(model,failures){
   let passes=failures.length?0:(model.passes??0)+1
   if(passes===2){level=Math.min(8,level+1);passes=0}
   Object.assign(model,{level,passes})
+}
+
+// Progress must follow actual contact. A stable seat requires load under
+// the pelvis and a clear head. An incidental crouch is not a completed rise.
+export function recoveryScore(s,frame){
+  const [speed,offset,up,hip,feet,other,square,peak,spin]=frame.slice(64,73)
+  const [com,seat,head,rising,power,vx,vy,vz,ke,eye]=frame.slice(79,89)
+  const v=[vx,vy,vz]
+  const a=v.map((z,i)=>240*(z-(s.velocity?.[i]??z)))
+  const jerk=Math.hypot(...a.map((z,i)=>z-(s.acceleration?.[i]??z)))
+  s.velocity=v;s.acceleration=a
+  if(hip<.37&&com<.52&&other>.1)s.grounded=true
+  if(!s.grounded)return 0
+  s.lastHead=head;s.currentUp=up
+  const clear=head<2 && eye>.32
+  const seated=clear&&seat>.045&&hip<.38&&up>.60&&speed<.48
+  const upright=clear&&hip>.80&&up>.93&&com>.86&&feet>.06&&other<.015&&speed<.18&&offset<.14
+  s.seatTicks=seated?(s.seatTicks??0)+1:0
+  s.standTicks=upright?(s.standTicks??0)+1:0
+  s.sitHold=Math.max(s.sitHold??0,s.seatTicks)
+  if(s.seatTicks>=48)s.satAt??=s.ticks
+  const load=clear&&up>.38?Math.min(1,feet/.18)*Math.max(0,1-offset/.55):0
+  const extend=load*Math.min(1,Math.max(0,(hip-.18)/.64))
+  if(s.satAt&&load>.45)s.loadedAt??=s.ticks
+  if(s.loadedAt&&extend>.35)s.extendedAt??=s.ticks
+  if(s.satAt&&s.standTicks>=240)s.stoodAt??=s.ticks
+  s.recovered=!!s.stoodAt&&s.standTicks>=240
+  if(rising)s.riseTicks=(s.riseTicks??0)+1
+  s.absoluteWork=(s.absoluteWork??0)+power/240
+  s.maxSeatLoad=Math.max(s.maxSeatLoad??0,seat)
+  s.maxUp=Math.max(s.maxUp??-1,up)
+  // Reward turning existing kinetic energy into upward progress. Only
+  // credit a drop in speed/spin during a rise, capped by potential gain.
+  const lift=Math.max(0,9.81*(com-(s.com??com)))
+  const carry=clear?Math.min(lift,Math.max(0,(s.ke??ke)-ke)):0
+  s.com=com;s.ke=ke
+  s.carry=(s.carry??0)+carry
+  const potential=.5*up+.4*com+.2*hip+.1*Math.min(1,eye)
+  const progress=potential-(s.potential??potential)
+  s.potential=potential
+  // Pay for moving on from a held seat. Repeating the same seat cannot
+  // farm milestones, and a loaded squat still earns extension credit.
+  const phase=s.satAt ? .8+.65*load+.85*extend:.65*seated+.2*load
+  return .45*potential+.35*clear+phase+1.8*upright+1.2*s.recovered
+    +Math.max(-1,Math.min(1,30*progress))+Math.min(.6,carry*25)
+    -.025*Math.min(20,power)-.03*Math.min(8,jerk)-.03*spin-.3*square-.15*peak-.002*head
+}
+
+export function recoveryScreen(a,b){
+  if(a.length!==5||b.length!==5)throw Error('Incomplete recovery pair')
+  const failures=compare(a.slice(0,3),b.slice(0,3)).filter(f=>f!=='no reward gain')
+  for(const i of [3,4]){
+    const t=b[i],base=a[i]
+    if(!t.grounded||!t.riseTicks||!t.satAt||!t.recovered)failures.push('incomplete rise '+i)
+    if(t.headN>base.headN)failures.push('head load '+i)
+    if(t.reward<=base.reward)failures.push('no recovery gain '+i)
+  }
+  return failures
+}
+
+// Prefer a held seat over a transient upright torso or a lift during a roll.
+export function branchQuality(s){
+  if(!s.grounded||s.lastHead>5||s.stoodAt)return -Infinity
+  const upright=s.currentUp
+  return (s.seatTicks>=48?10:0)+Math.min(1,s.seatTicks/48)+s.com+upright-.15*Math.hypot(...s.velocity)
 }

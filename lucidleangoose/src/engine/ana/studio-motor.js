@@ -38,7 +38,7 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
   let kind = choices.some(([v]) => v === drill) ? drill : 'balance'
   const mode = () => name === 'push' ? kind : name === 'face' ? 'balance' : name
   let state, hand, terrain, info, elapsed, owed, fault, off = false, busy = false, closed = false, revision = 0
-  let standing, brain=false, scene, monitor=false
+  let standing, scene, monitor=false
   let elastic = false, intent = 0, shove = null, completed = 0, size = 15, recover = true, pose = 0, mood = 'Relaxed', audit = false
   // Skip the 4,601-float render snapshot on intermediate physics ticks.
   // A displayed frame gets one immutable sample, shared by every layer.
@@ -86,7 +86,7 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
         // A single submission advances several complete physics ticks.
         // Keep externally scheduled impulses on their exact boundaries.
         const ticks = Math.min(8, Math.floor(owed), shove ? shove.at-elapsed : 8, impact && elapsed<144 ? 144-elapsed : 8)
-        const actor=studioActor(w,mode(),{hand:pose,recover,elastic,standing,brain,scene})
+        const actor=studioActor(w,mode(),{hand:pose,recover,elastic,standing,scene})
         actor.monitor=monitor
         const [result] = await batch.step([actor], ticks)
         if (start !== revision || closed) break
@@ -130,10 +130,6 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
     get fallen() { return !!sample()[1] },
     get recovery() { return info.recovery },
     perceive(next){scene=next},
-    setBrain(enabled,weights){
-      if(enabled)batch.setWeights(weights)
-      if(enabled||brain){brain=!!enabled;restart()}
-    },
     set monitorBrain(on){monitor=on},
     get neuralState(){return info.monitor},
     get neuralPeak(){return info.neuralPeak??0},

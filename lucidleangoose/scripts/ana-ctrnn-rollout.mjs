@@ -1,18 +1,18 @@
-import { outputs, reflexWeights } from '../src/engine/ana/ctrnn-gpu.js'
+import { outputs, defaultWeights } from '../src/engine/ana/ctrnn-gpu.js'
 import { interval, random, normal } from './ana-stability.mjs'
-import { block, width, sigma, fit, parity, compare, advance } from './ana-ctrnn.mjs'
+import { block, width, sigma, fit, parity, compare, advance, recoveryScore, recoveryScreen, branchQuality } from './ana-ctrnn.mjs'
 import { motorBatch, studioActor } from '../src/engine/ana/motor-gpu.js'
 
-export async function run({device,module,model,minutes,seed,errors}){
-  const count=3,size=4*block*count,U=GPUBufferUsage
+export async function run({device,module,model,minutes,seed,errors,recovery}){
+  const count=recovery?5:3,size=4*block*count,U=GPUBufferUsage
   const practice=device.createBuffer({size,usage:U.STORAGE|U.COPY_SRC|U.COPY_DST})
   const read=device.createBuffer({size,usage:U.MAP_READ|U.COPY_DST})
   const batch=await motorBatch(device,count,{practice})
   const rng=random(seed),deadline=performance.now()+minutes*60000
-  const entry=model.updates, limit=30
+  const entry=model.updates, limit=recovery?90:30
   console.log('Ready CTRNN seed '+seed+' updates '+entry)
   async function episode(id,stage,push,impact,objects){
-    const train=stage==='train',weights=stage==='reference'?reflexWeights():model.actor
+    const train=stage==='train',weights=stage==='reference'?defaultWeights():model.actor
     batch.setWeights(weights)
     const actors=push.map((_,i)=>{
       const runtime=new WebAssembly.Instance(module,{}).exports
@@ -23,13 +23,29 @@ export async function run({device,module,model,minutes,seed,errors}){
       const data=new Float32Array(72)
       data.set([1.5,1.55,objects[i],.26,0,0,0,1])
       device.queue.writeBuffer(buffer,0,data)
-      return studioActor(runtime,'balance',{brain:true,scene:{count:+(objects[i]!==0),buffer}})
+      return studioActor(runtime,i>=3?'rise':'balance',{scene:{count:+(objects[i]!==0),buffer}})
     })
+    const branches=new Map(),starts=actors.map(()=>0)
+    const practiceEnd=limit+(recovery&&train?30:0)
     try{
       const stats=actors.map(()=>({ticks:0,fall:0,steady:0,down:0,headN:0,speed:0,rms:0,peak:0,slip:0,reward:0}))
       let paths=actors.map(()=>[]),step=0
-      for(;step<limit;step++){
-        if(step===impact)for(const i of [1,2])actors[i].runtime.ana_push(...push[i])
+      for(;step<practiceEnd;step++){
+        if(recovery&&train){
+          // A deliberate squat supplies a loaded, bent-leg transition
+          // even when neither fall has reached the feet yet.
+          if(step===24)actors[0].mode='chair'
+          if(step===36)actors[0].mode='balance'
+          if(step===limit){
+            for(const [i,{saved,stats:copy}] of branches){
+              saved.restore()
+              starts[i]=saved.tick-step*interval
+              stats[i]={...copy,ticks:0,steady:0,speed:0,rms:0,peak:0,reward:0,headN:0,
+                down:0,fall:0,riseTicks:0,absoluteWork:0,carry:0,stoodAt:null,recovered:false}
+            }
+          }
+        }
+        if(step===impact)for(let i=1;i<count;i++)actors[i].runtime.ana_push(...push[i])
         const tape=new Float32Array(size/4)
         if(train)for(let p=0;p<tape.length;p+=width)
           for(let j=0;j<outputs;j++)tape[p+50+j]=normal(rng)*sigma
@@ -56,19 +72,31 @@ export async function run({device,module,model,minutes,seed,errors}){
           const load=new Float32Array(w.memory.buffer,w.gpu_mailbox(),4096)[4095]
           s.headN=Math.max(s.headN,load)
           for(let k=0;k<interval;k++){
-            const t=step*interval+k
+            const t=starts[i]+step*interval+k
             if(!t)continue // First observation requires a committed head and muscle frame.
             const p=i*block+k*width
             const [tick,active,speed,offset,up,hip,feet,other,square,peak,spin]=data.subarray(p+62,p+73)
             if(tick!==t)throw Error('Stale recurrent sample '+tick+' expected '+t)
             const steady=+(up>.93&&hip>.8&&feet>.05&&other<.02&&speed<.1&&offset<.14)
-            const reward=.4*steady+.2*up+.2*Math.min(hip,1)-.6*speed-.07*spin-.6*offset
+            const recoveryReward=i>=3?recoveryScore(s,data.subarray(p,p+width)):0
+            const reward=s.grounded?recoveryReward:.4*steady+.2*up+.2*Math.min(hip,1)-.6*speed-.07*spin-.6*offset
               -1.5*square-.35*Math.max(0,peak-.5)**2-.4*(1-active)-.001*load
             s.ticks++;s.reward+=reward;s.steady+=steady;s.down+=1-active;s.speed+=speed
             s.rms+=square;s.peak=Math.max(s.peak,peak)
             const slice=(a,b)=>[...data.subarray(p+a,p+b)]
             paths[i].push({x:slice(0,44),before:slice(44,50),after:slice(73,79),
-              action:slice(50,62),noise:[...tape.subarray(p+50,p+62)],reward,active,terminal:t===limit*interval-1})
+              action:slice(50,62),noise:[...tape.subarray(p+50,p+62)],reward,active,terminal:(step+1===limit||step+1===practiceEnd)&&k===interval-1})
+          }
+        }
+        if(recovery&&train&&step<limit){
+          for(const i of [0,3,4]){
+            const s=stats[i]
+            if(i===0?step!==35:(!s.grounded||!s.riseTicks||s.recovered))continue
+            const quality=i===0?1:branchQuality(s)
+            if(!Number.isFinite(quality)||quality<=(branches.get(i)?.quality??-Infinity))continue
+            const saved=batch.bookmark(actors[i].runtime)
+            branches.get(i)?.saved.close()
+            branches.set(i,{saved,stats:{...s},quality})
           }
         }
         if((step+1)%6===0){
@@ -77,19 +105,25 @@ export async function run({device,module,model,minutes,seed,errors}){
           if(train)batch.setWeights(model.actor)
           const results=stats.map(s=>({...s,rms:Math.sqrt(s.rms/s.ticks),steady:s.steady/s.ticks,
             speed:s.speed/s.ticks,reward:s.reward/s.ticks}))
-          if(train||step+1===limit)await window.record({id,stage,steps:step+1,seed,push,impact,objects,error,
+          if(train||step+1===limit)await window.record({id,stage,steps:step+1,
+            ...(recovery&&train?{practice:step>=limit?'branch':'whole',branches:[...branches].map(([i,b])=>[i,b.saved.tick,b.stats.satAt?'seat':i===0?'squat':'partial'])}:{}),seed,push,impact,objects,error,
             updates:model.updates,samples:model.samples,stats:results,snapshot:train?model:undefined})
-          if(step+1===limit)return results
+          if(step+1===practiceEnd)return results
         }
         if(performance.now()>=deadline&&model.updates>entry)return null
       }
     }finally{
+      for(const b of branches.values())b.saved.close()
       for(const a of actors){batch.release(a.runtime);a.scene.buffer.destroy()}
     }
   }
   for(let id=0;performance.now()<deadline||model.updates===entry;id++){
-    const pushes=(r,m)=>[[0,0],[(r()-.5)*4,m+4*r()],[(r()-.5)*4,-m-4*r()]]
-    const distractors=r=>[0,...[1,2].map(()=>r()<.25?0:r()<.5?-.53:.53)]
+    const pushes=(r,m)=>[[0,0],[(r()-.5)*4,m+4*r()],[(r()-.5)*4,-m-4*r()],
+      // Keep the hard backward fall. Alternate the second disturbance
+      // between front, long backward and slower backward tumbles.
+      ...(recovery?[[-92-14*r(),(r()-.5)*8],
+        [id%3===1?90+14*r():id%3===2?-34-18*r():-78-12*r(),(r()-.5)*14]]:[])]
+    const distractors=r=>[0,...Array.from({length:count-1}).map(()=>r()<.25?0:r()<.5?-.53:.53)]
     const test=random(seed+1000003+id*997)
     const m=5+(model.level??0)
     if(!await episode(id,'train',pushes(rng,m),6+Math.floor(rng()*6),distractors(rng)))break
@@ -99,7 +133,7 @@ export async function run({device,module,model,minutes,seed,errors}){
     if(!base||performance.now()>=deadline)break
     const candidate=await episode(id,'candidate',pair,impact,objects)
     if(!candidate)break
-    const failures=compare(base,candidate)
+    const failures=(recovery?recoveryScreen:compare)(base,candidate)
     advance(model,failures)
     await window.record({id,stage:'paired',seed,updates:model.updates,
       failures,minimumImpulse:m,nextLevel:model.level,snapshot:model})

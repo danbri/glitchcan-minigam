@@ -14,7 +14,7 @@ export async function checkBrain(device,batch,module,studioActor){
     if(i===4)data.set([1.,1.,.6,1.5],64)
     device.queue.writeBuffer(buffer,0,data)
     const scene={count:i>=2 && i<=5?1:0,buffer,air:i===4?[0,5]:[0,0]}
-    return {...studioActor(runtime,'balance',{brain:i!==0}),scene,monitor:true}
+    return {...studioActor(runtime,'balance'),scene,monitor:true}
   })
   const bytes=4*brainWords
   const read=device.createBuffer({size:bytes*actors.length,usage:U.MAP_READ|U.COPY_DST})
@@ -55,7 +55,7 @@ export async function checkBrain(device,batch,module,studioActor){
     }
     if([8,64,160,480,520,1200].includes(t+8)){
       const rows=await sample()
-      for(let i=1;i<actors.length;i++){
+      for(let i=0;i<actors.length;i++){
         const m=state[i].monitor
         if(!m || !rows[i].h.every((v,k)=>v===m[features+k]))throw Error('Incorrect live monitor')
       }

@@ -1,5 +1,7 @@
-// Shared 6-cell continuous-time residual. Weights are an explicit starting
-// reflex, not a trained checkpoint. Each body owns a transactional state.
+// Shared recurrent muscle controller. The shipped actor comes from
+// local PPO stream 4239, update 35. The hand-set seed is for comparison.
+import trained from './stance.json' with { type: 'json' }
+export const defaultWeights=()=>checkedWeights(trained)
 import { retinaWGSL } from './retina-gpu.js'
 export const senses=[
   'forward','side','vx','vz','vertical','pitch','roll','pitchRate','rollRate','height',
@@ -123,10 +125,15 @@ fn interoception(){
    state[recent],state[recent+1],state[recent+2],state[recent+3],wind.x/12.,wind.z/12.,
    amplitude,amplitude*sound.z/max(length(sound),.1),
    state[retina],state[retina+1],state[retina+2],state[retina+3],
-   select(0.,1.,(mode>=1 && mode<=3) || mode==12),select(0.,signOf(u32(state[2])),state[1]==2.));
+   select(select(0.,1.,(mode>=1 && mode<=3) || mode==12),-1.,state[14]>=2.),
+   select(select(0.,signOf(u32(state[2])),state[1]==2.),x(24),state[14]>=2.));
  for(var i=0u;i<${features};i++){state[obs0+i]=clamp(values[i],-1.,1.);}
 }
-fn recurrentControl(down:bool){
+fn recurrentControl(down:bool,rising:bool){
+ if(x(3)==0.){
+   for(var j=0u;j<82;j++){ask[j]=reflexInput[j];}
+   return;
+ }
  interoception();
  var next:array<f32,${cells}>;
  for(var i=0u;i<${cells};i++){
@@ -141,9 +148,33 @@ fn recurrentControl(down:bool){
  for(var i=0u;i<${outputs};i++){
    var z=0.;
    for(var j=0u;j<${cells};j++){z+=neural[${readout}u+i*${cells}u+j]*next[j];}
-   let effort=select(2.*tanh(.5*z),0.,down);
+   let effort=select(2.*tanh(.5*z),0.,down && !rising);
    state[adjust+i]=effort;peak=max(peak,abs(effort));
+ }
+ // Joint reflexes are feed-through inputs. The recurrent readout sets
+ // their gain, then requests extra recruitment on the larger axes.
+ // Protective bracing remains intact while actually falling.
+ for(var j=0u;j<82;j++){
+   var channel=0u;
+   if(j>=3 && j<17){channel=select(2u,7u,j>=13);}
+   if(j>=17 && j<29){channel=select(2u,7u,j>=23);}
+   if(j>=32){channel=1u;}
+   let gain=select(.005,.08,rising);
+   ask[j]=reflexInput[j]*(1.+gain*state[adjust+channel]);
+ }
+ for(var i=0u;i<${outputs};i++){
+   let effort=state[adjust+i]*select(1.,select(8.,4.,i==5||i==6||i==10||i==11),rising);
    ask[jointEffector[i]]+=effort;
+ }
+ if(rising){
+   // Coordinate reaching behind the hips, planting the hands and
+   // extending the elbows with the corresponding leg effort.
+   for(var k=0u;k<2;k++){
+     let a=3+10*k;let s=adjust+2+5*k;
+     ask[a]-=6.*state[s];
+     ask[a+1]+=4.*state[s+1];
+     ask[a+3]+=5.*state[s+2];
+   }
  }
  previous[4096*row+4094]=peak;
 }

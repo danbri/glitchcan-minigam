@@ -1,4 +1,4 @@
-import { ctrnnWGSL, reflexWeights, checkedWeights, sceneWords, brainWords } from './ctrnn-gpu.js'
+import { ctrnnWGSL, defaultWeights, checkedWeights, sceneWords, brainWords } from './ctrnn-gpu.js'
 import { reliefBase, reliefCount, digitBase } from './hand-gpu.js'
 // WebGPU reconstructs the articulated anatomy, then runs feedback and
 // recruitment. Muscle forces, contacts and all integration run in WGSL.
@@ -13,8 +13,8 @@ import hands from './hand-table.json' with { type: 'json' }
 export const motions = ['balance','walk','trail','sprint','rise','dance','box','hands','star','reach','chair','circuit','run','fall','flow']
 // Use one body configuration for the studio, live trials and practice.
 // The low-level batch also supports fixed masses for reference comparisons.
-export function studioActor(runtime, mode, {hand=0, recover=true, elastic=false, standing, brain, scene}={}) {
-  return {runtime,mode,hand,recover,elastic,palmInertia:true,...(brain?{brain,scene}:{}),...(standing===undefined?{}:{standing})}
+export function studioActor(runtime, mode, {hand=0, recover=true, elastic=false, standing, scene}={}) {
+  return {runtime,mode,hand,recover,elastic,palmInertia:true,...(scene?{scene}:{}),...(standing===undefined?{}:{standing})}
 }
 
 // Frame header and geometry offsets are shared with d3/motor_frame.rs.
@@ -25,7 +25,7 @@ const intentSlot = 36 + jointCount
 // Persistent per-body controls. Defaults reproduce the standing reflex in
 // reference-body units. No gain changes the muscle capacities or the joints.
 const tuning = {
-  release:[0,0,1],
+  release:[.25,0,1],
   kneeBend:[0,0,.24], pressureGain:[1.3,.5,3], pressureFeedback:[.75,0,1.5],
   liftK:[7000,3000,12000], liftD:[900,300,1600],
   pelvisK:[82.71,20,180], pelvisD:[35.13,10,75],
@@ -70,6 +70,7 @@ const digit=array<bool,${jointCount}>(${Array.from({length:jointCount},(_,j)=>di
 var<private> b:u32;
 
 var<workgroup> ask:array<f32,${jointCount}>;
+var<workgroup> reflexInput:array<f32,${jointCount}>;
 var<workgroup> act:array<f32,${count}>;
 var<workgroup> low:array<f32,${count}>;
 var<workgroup> high:array<f32,${count}>;
@@ -295,9 +296,9 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32,pace:f32){
    let toes=.12*pace*smoothstep(.15,.6,a);
    let rot=2.*walk[7]*vec3f(-r.z,-x(39+20*n),r.x+toes)-1.5*walk[8]*vec(40+20*n);
    let l=17+6*n;
-   for(var j=l;j<l+6;j++){ask[j]+=moment(j,f-hip,pull)+select(0.,dot(axis(j),rot),j>=l+4);}
-   ask[l+2]+=-51.9*q(l+2)-3.*dq(l+2);
-   ask[l+3]+=select(walk[9],.50*walk[9],mode==0)*max(0.,1.-a/.6)*clamp(1.1-q(l+3),0.,1.);
+   for(var j=l;j<l+6;j++){reflexInput[j]+=moment(j,f-hip,pull)+select(0.,dot(axis(j),rot),j>=l+4);}
+   reflexInput[l+2]+=-51.9*q(l+2)-3.*dq(l+2);
+   reflexInput[l+3]+=select(walk[9],.50*walk[9],mode==0)*max(0.,1.-a/.6)*clamp(1.1-q(l+3),0.,1.);
    mw+=.56*cross(f-hip,pull);
    mw.y=clamp(mw.y,-18.,18.);
  }
@@ -308,22 +309,22 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32,pace:f32){
    let at=foot(k)+vec3f(cop.x-base.x,-.082,cop.y-base.y);
    for(var j=l;j<l+6;j++){
      let damp=array<f32,6>(4.,4.,3.,5.,3.,2.);
-     ask[j]-=moment(j,at-hip,share*force)+damp[j-l]*dq(j);
-     if(j<l+3){ask[j]-=share*dot(axis(j),mw);}
+     reflexInput[j]-=moment(j,at-hip,share*force)+damp[j-l]*dq(j);
+     if(j<l+3){reflexInput[j]-=share*dot(axis(j),mw);}
    }
    // Damp heel roll after contact using the measured sole normal
    // and angular velocity. The floor solver still owns all loads.
    if(cushion>0. && !swing){
      let r=vec(44+20*k);
      let flat=vec3f(-r.z,0.,r.x)*42.-vec(40+20*k)*3.;
-     for(var j=l+4;j<l+6;j++){ask[j]+=cushion*dot(axis(j),flat);}
+     for(var j=l+4;j<l+6;j++){reflexInput[j]+=cushion*dot(axis(j),flat);}
    }
-   ask[l+2]-=51.9*q(l+2);
+   reflexInput[l+2]-=51.9*q(l+2);
    if(!swing && (!go || phase==0 || phase==3)){
-     ask[l]+=servo(l,.1+.5*flex,14.,5.);
-     ask[l+1]+=servo(l+1,0.,100.,9.);
-     ask[l+3]+=servo(l+3,.2+flex,select(92.,${gain.kneeK},standing),select(8.,${gain.kneeD},standing));
-     ask[l+4]+=servo(l+4,.1+.5*flex,select(15.,${gain.ankleK},standing),select(3.,${gain.ankleD},standing));
+     reflexInput[l]+=servo(l,.1+.5*flex,14.,5.);
+     reflexInput[l+1]+=servo(l+1,0.,100.,9.);
+     reflexInput[l+3]+=servo(l+3,.2+flex,select(92.,${gain.kneeK},standing),select(8.,${gain.kneeD},standing));
+     reflexInput[l+4]+=servo(l+4,.1+.5*flex,select(15.,${gain.ankleK},standing),select(3.,${gain.ankleD},standing));
    }
  }
 }
@@ -357,7 +358,7 @@ fn recovery(t:f32,canRise:bool)->bool{
  }
  if(state[14]==0.){return false;}
  if(h<.4 || state[14]>=2.){state[15]+=dt;}
- let time=state[15];let r=time-1.5;
+ let time=state[15];var r=time-1.5;
  let upright=hip>.8 && h>.86 && x(21)>.93 && speed<.27 && dist<.18 && x(27)<10. && min(load(0),load(1))>40.;
  if(upright){
    state[19]+=dt;
@@ -366,44 +367,47 @@ fn recovery(t:f32,canRise:bool)->bool{
  }
  state[19]=0.;
  if(r>0. && canRise){
+   if(r>4.5 && hip<.34 && speed<.24 && x(27)>40.){
+     r=0.;state[15]=1.5;state[18]=0.;state[14]=1.;
+   }
    if(state[14]==1.){state[17]=select(0.,1.,x(24)<0.);state[14]=2.;}
    if(hip>.19 && dist<.32 && feet>180. && x(21)>.35){state[18]=1.;}
    if(hip>.6 && h>.66 && x(21)>.62 && dist<.22 && feet>220. && x(27)<35.){return false;}
    if(r>4.5){state[14]=select(6.,4.,x(21)>.7 && h>.24 && speed<.4 && feet>40.);}
-   ask[0]=servo(0,riseGoal(1,r),340.,28.);
-   ask[1]=servo(1,0.,180.,18.);ask[2]=servo(2,0.,90.,9.);
-   ask[31]=servo(31,0.,18.,1.8);
-   ask[29]=servo(29,.33,28.,2.5);ask[30]=servo(30,0.,12.,1.);
+   reflexInput[0]=servo(0,riseGoal(1,r),340.,28.);
+   reflexInput[1]=servo(1,0.,180.,18.);reflexInput[2]=servo(2,0.,90.,9.);
+   reflexInput[31]=servo(31,0.,18.,1.8);
+   reflexInput[29]=servo(29,.33,28.,2.5);reflexInput[30]=servo(30,0.,12.,1.);
    for(var k=0u;k<2;k++){
      let a=3+10*k;let l=17+6*k;
      let asym=signOf(k)*riseGoal(8,r)*select(1.,-1.,x(26)<0.);
-     ask[a]=servo(a,riseGoal(5,r),80.,6.);
-     ask[a+1]=servo(a+1,riseGoal(7,r),75.,6.);
-     ask[a+2]=servo(a+2,0.,20.,1.8);
-     ask[a+3]=servo(a+3,riseGoal(6,r),45.,3.);
-     ask[l]=servo(l,riseGoal(2,r)+asym,490.,29.);
-     ask[l+1]=servo(l+1,.11,210.,16.);
-     ask[l+2]=servo(l+2,0.,90.,6.);
-     ask[l+3]=servo(l+3,riseGoal(3,r)-.6*asym,420.,23.);
-     ask[l+4]=servo(l+4,riseGoal(4,r),190.,8.);
-     ask[l+5]=servo(l+5,0.,100.,4.);
+     reflexInput[a]=servo(a,riseGoal(5,r),80.,6.);
+     reflexInput[a+1]=servo(a+1,riseGoal(7,r),75.,6.);
+     reflexInput[a+2]=servo(a+2,0.,20.,1.8);
+     reflexInput[a+3]=servo(a+3,riseGoal(6,r),45.,3.);
+     reflexInput[l]=servo(l,riseGoal(2,r)+asym,490.,29.);
+     reflexInput[l+1]=servo(l+1,.11,210.,16.);
+     reflexInput[l+2]=servo(l+2,0.,90.,6.);
+     reflexInput[l+3]=servo(l+3,riseGoal(3,r)-.6*asym,420.,23.);
+     reflexInput[l+4]=servo(l+4,riseGoal(4,r),190.,8.);
+     reflexInput[l+5]=servo(l+5,0.,100.,4.);
    }
  }else{
    let back=state[16];let relax=smoothstep(.5,2.,time);
-   ask[0]=servo(0,mix(.1,.55,back),140.,14.)+guard[1];
-   ask[31]=servo(31,0.,18.,1.8);
-   ask[29]=servo(29,mix(-.35,.75,back),22.,2.2)+guard[2];
+   reflexInput[0]=servo(0,mix(.1,.55,back),140.,14.)+guard[1];
+   reflexInput[31]=servo(31,0.,18.,1.8);
+   reflexInput[29]=servo(29,mix(-.35,.75,back),22.,2.2)+guard[2];
    for(var k=0u;k<2;k++){
      let a=3+10*k;let l=17+6*k;
-     ask[a]=servo(a,mix(1.3,-.4,back),45.,4.)+guard[6];
-     ask[a+1]=servo(a+1,.45,35.,3.);
-     ask[a+3]=servo(a+3,.4,30.,2.5)+guard[3];
-     ask[l]=servo(l,mix(.35,1.,back),130.,13.)+guard[4];
-     ask[l+1]=servo(l+1,.08,90.,9.);
-     ask[l+3]=servo(l+3,mix(.6,1.3,back),130.,13.)+guard[5];
-     ask[l+4]=servo(l+4,-.3*back,30.,2.5);
+     reflexInput[a]=servo(a,mix(1.3,-.4,back),45.,4.)+guard[6];
+     reflexInput[a+1]=servo(a+1,.45,35.,3.);
+     reflexInput[a+3]=servo(a+3,.4,30.,2.5)+guard[3];
+     reflexInput[l]=servo(l,mix(.35,1.,back),130.,13.)+guard[4];
+     reflexInput[l+1]=servo(l+1,.08,90.,9.);
+     reflexInput[l+3]=servo(l+3,mix(.6,1.3,back),130.,13.)+guard[5];
+     reflexInput[l+4]=servo(l+4,-.3*back,30.,2.5);
    }
-   for(var j=0u;j<32;j++){ask[j]*=1.-.85*relax;}
+   for(var j=0u;j<32;j++){reflexInput[j]*=1.-.85*relax;}
  }
  return true;
 }
@@ -429,7 +433,7 @@ fn digits(mode:u32,t:f32,down:bool){
    let fist=pose==1 || (mode==6 && !down);
    let open=pose==2;
    let lift=select(.08,.65,mode==7);
-   ask[turn]=servo(turn,lift,4.,.32);
+   reflexInput[turn]=servo(turn,lift,4.,.32);
    // Co-recruit the wrist extensors as the long flexors close the
    // fingers. Keep some ulnar deviation under load. Feedback uses the
    // measured finger curl, so a blocked closure cannot command a full brace.
@@ -440,21 +444,21 @@ fn digits(mode:u32,t:f32,down:bool){
    let mid=array<u32,2>(${hands.sides.map(s=>s.carpus.axis+'u').join(',')})[k];
    let demandBend=(5.+3.*brace)*(-.13-.18*brace-q(wrist)-q(mid))
                  -(.23+.08*brace)*(dq(wrist)+dq(mid));
-   ask[wrist]=demandBend;ask[mid]=demandBend;
-   ask[side]=servo(side,-.04-.08*brace,5.,.22);
+   reflexInput[wrist]=demandBend;reflexInput[mid]=demandBend;
+   reflexInput[side]=servo(side,-.04-.08*brace,5.,.22);
    for(var d=0u;d<4;d++){
      let j=base+3+d*4;
      let curl=select(select(.24+.045*f32(d),.025,open),1.,fist || (pose==3 && d>0));
      let m=hand[j];let p=hand[j+2];let e=hand[j+3];let s=hand[j+1];
      let wrap=smoothstep(.5,1.,curl);
-     ask[m]=servo(m,(1.18+.25*wrap)*curl,1.15,.023);
+     reflexInput[m]=servo(m,(1.18+.25*wrap)*curl,1.15,.023);
      // As MCP flexion tightens the collateral ligaments, draw the
      // digits together. Fade the request to fan out until extension.
      let folded=smoothstep(.4,1.2,q(m));
      let closing=max(folded,wrap);
-     ask[s]=servo(s,select(0.,(.22-.16*f32(d))*(1.-folded),open),mix(.38,2.,closing),.02);
-     ask[p]=servo(p,(1.53+.26*wrap)*curl,.76,.013);
-     ask[e]=servo(e,(.87+.18*wrap)*curl,.27,.005);
+     reflexInput[s]=servo(s,select(0.,(.22-.16*f32(d))*(1.-folded),open),mix(.38,2.,closing),.02);
+     reflexInput[p]=servo(p,(1.53+.26*wrap)*curl,.76,.013);
+     reflexInput[e]=servo(e,(.87+.18*wrap)*curl,.27,.005);
    }
    // Close the ulnar arch with measured finger flexion. These are
    // moment requests to the shared flexor/extensor allocator only.
@@ -463,7 +467,7 @@ fn digits(mode:u32,t:f32,down:bool){
    for(var n=0u;n<2;n++){
      let j=cup[2*k+n];
      let cupAngle=select(.12,.27,n==1)*arch;
-     ask[j]=servo(j,cupAngle,.65,.018);
+     reflexInput[j]=servo(j,cupAngle,.65,.018);
    }
    // Keep the saddle joint inside its working range. Let the fingers
    // close before recruiting thumb opposition over the index finger.
@@ -478,12 +482,12 @@ fn digits(mode:u32,t:f32,down:bool){
    for(var d=0u;d<4;d++){
      let j=hand[base+19+d];
      if(open && d<2){
-       ask[j]=spread[d];
+       reflexInput[j]=spread[d];
        continue;
      }
      let extended=select(.10,.08,d==3);
      let demand=mix(select(rest[d],extended,open),closed[d],oppose);
-     ask[j]=servo(j,demand,gain[d],select(.019,.014,d==3));
+     reflexInput[j]=servo(j,demand,gain[d],select(.019,.014,d==3));
    }
  }
 }
@@ -494,10 +498,10 @@ fn shoulderSupport(k:u32){
  let clav=78+k;
  let elevation=acos(clamp(cos(q(a))*cos(q(a+1)),-1.,1.));
  let shrug=.31*smoothstep(.30,1.95,elevation);
- ask[clav]=-x(joint(clav)+4)+servo(clav,shrug,68.,5.);
+ reflexInput[clav]=-x(joint(clav)+4)+servo(clav,shrug,68.,5.);
  let blade=80+k;
  let upward=.39*smoothstep(.30,1.95,elevation);
- ask[blade]=-x(joint(blade)+4)+servo(blade,upward,32.,2.8);
+ reflexInput[blade]=-x(joint(blade)+4)+servo(blade,upward,32.,2.8);
 }
 fn movement(mode:u32,t:f32){
  let cue=u32(t/3.)%6;
@@ -512,7 +516,7 @@ fn movement(mode:u32,t:f32){
  let neutral=select(0.,${gain.kneeBend},task==0);
  let bend=select(select(neutral,.15+.12*beat,task==5),.55*lift,task==10);
  let shift=select(0.,.04*beat,task==5);
- for(var j=0u;j<32;j++){ask[j]=-x(joint(j)+4);}
+ for(var j=0u;j<32;j++){reflexInput[j]=-x(joint(j)+4);}
  // Both starts use the same walking lead-in. Accept acceleration
  // only in double support after at least two loaded landings.
  let run=task==3 || task==12;
@@ -541,17 +545,17 @@ fn movement(mode:u32,t:f32){
  // the measured shoulder angles, including on release or a blocked raise.
  let bilateral=smoothstep(.35,1.25,min(q(4),q(14)));
  let extend=select(0.,.10*bilateral,task==8);
- ask[0]+=servo(0,.32*bend-extend,select(45.,${gain.pitchK},task==0),select(21.,${gain.pitchD},task==0));
- if(accelerating){ask[0]+=pace*servo(0,.12,45.,5.);}
- ask[1]+=servo(1,shift,select(76.,${gain.rollK},task==0),select(19.,${gain.rollD},task==0));
- ask[2]+=servo(2,select(0.,.14*beat,task==5),76.,16.);
- ask[29]+=servo(29,clamp(.06-atan2(x(20),x(21)),-.7,.9),15.,1.5);
- ask[30]+=servo(30,-x(19),15.,1.5);
+ reflexInput[0]+=servo(0,.32*bend-extend,select(45.,${gain.pitchK},task==0),select(21.,${gain.pitchD},task==0));
+ if(accelerating){reflexInput[0]+=pace*servo(0,.12,45.,5.);}
+ reflexInput[1]+=servo(1,shift,select(76.,${gain.rollK},task==0),select(19.,${gain.rollD},task==0));
+ reflexInput[2]+=servo(2,select(0.,.14*beat,task==5),76.,16.);
+ reflexInput[29]+=servo(29,clamp(.06-atan2(x(20),x(21)),-.7,.9),15.,1.5);
+ reflexInput[30]+=servo(30,-x(19),15.,1.5);
  // Vestibular righting. Project world up into the head's lateral plane
  // after pitch and yaw. This is a muscle request, never a pose write.
  let level=atan2(dot(vec(24),vec3f(sin(q(30))*cos(q(29)),-sin(q(30))*sin(q(29)),cos(q(30)))),
                    dot(vec(24),vec3f(sin(q(29)),cos(q(29)),0.)));
- ask[31]+=servo(31,clamp(level,-.48,.48),18.,1.8);
+ reflexInput[31]+=servo(31,clamp(level,-.48,.48),18.,1.8);
  for(var k=0u;k<2;k++){
    let a=3+10*k;let arm=signOf(k);
    var goal=vec4f(.05,.08,.1,.30);
@@ -572,10 +576,10 @@ fn movement(mode:u32,t:f32){
    // The arm swing and its stiffness are shared by level and hill
    // starts. Reserve the stronger recruitment for upper body tasks.
    let gain=select(10.,42.,task>=5 && task<=10);
-   ask[a]+=servo(a,goal.x,gain,7.);
-   ask[a+1]+=servo(a+1,goal.y,gain,7.);
-   ask[a+2]+=servo(a+2,goal.z,12.,2.);
-   ask[a+3]+=servo(a+3,goal.w,.72*gain,3.);
+   reflexInput[a]+=servo(a,goal.x,gain,7.);
+   reflexInput[a+1]+=servo(a+1,goal.y,gain,7.);
+   reflexInput[a+2]+=servo(a+2,goal.z,12.,2.);
+   reflexInput[a+3]+=servo(a+3,goal.w,.72*gain,3.);
  }
 }
 
@@ -641,7 +645,6 @@ fn control(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) l
  let begin=select(${profileStart}u,0u,x(3)>0.);
  let stop=select(${brainStart}u,${memory}u,x(3)>0.);
  for(var i=lane+begin;i<stop;i+=8){state[i]=history[u32(x(75))+i];}
- let thinking=roomSense(0)>0. && live;
  see(lane);
  if(lane==0){previous[row*4096+4094]=0.;}
  workgroupBarrier();
@@ -659,7 +662,10 @@ fn control(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) l
      shoulderSupport(0);shoulderSupport(1);
    }
    digits(mode,t,down);
-   if(thinking && x(3)>0.){recurrentControl(down);}
+   // The first tick has no prior sensory frame. Bootstrap the same
+   // motor pool with zero cell output and the current reflex input.
+   let rising=down && state[14]>=2. && x(74)>0. && mode!=13;
+   recurrentControl(down,rising);
    for(var j=0u;j<${jointCount};j++){
      let m=36+j;
      // The digits have low inertia. A second long delay between tendon
@@ -674,7 +680,7 @@ fn control(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) l
  workgroupBarrier();
  if(live){recruit(lane);}
  workgroupBarrier();
- if(thinking && lane==0){rememberCommands();}
+ if(live && lane==0){rememberCommands();}
  workgroupBarrier();
  for(var i=lane;i<${count}u;i+=8){result[dst+i]=out[i];}
  for(var i=lane;i<${memory}u;i+=8){history[u32(x(76))+i]=state[i];}
@@ -689,7 +695,7 @@ fn control(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) l
 // A tick never depends on a CPU physics result. The working copy is
 // committed on-device only after validating the complete cohort. An
 // interrupted submission leaves the previous pose and memory intact.
-export async function motorBatch(device, capacity = 16, { audit = false, contactRows = 32, weights=reflexWeights() } = {}) {
+export async function motorBatch(device, capacity = 16, { audit = false, contactRows = 32, weights=defaultWeights() } = {}) {
   const U = GPUBufferUsage
   const limit = Math.min(device.limits.maxBufferSize, device.limits.maxStorageBufferBindingSize)
   const scratchWords = 81920, reportWords = 4096
@@ -761,7 +767,7 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
   return {
     // One shared policy per cohort. Swapping weights changes no pose,
     // muscle excitation or recurrent state until the next live tick.
-    setWeights(data=reflexWeights()){
+    setWeights(data=defaultWeights()){
       available()
       device.queue.writeBuffer(neural,0,checkedWeights(data))
     },
@@ -911,8 +917,8 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
           const wind=environment?.air??[0,0]
           if(wind.length!==2||!wind.every(Number.isFinite))throw RangeError('Invalid wind')
           const sceneAt=4*sceneWords*i
-          device.queue.writeBuffer(scene,sceneAt,new Float32Array([+!!a.brain,nProps,state.length,...wind]))
-          if(a.brain){
+          device.queue.writeBuffer(scene,sceneAt,new Float32Array([1,nProps,state.length,...wind]))
+          {
             // Read last tick's tension, contact and head rows, in actor
             // order even after a change of cohort. Later substeps already
             // have the preceding integration in this dispatch row.
@@ -945,7 +951,7 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
         // Optional observer, one extra slice of the existing display map.
         // Never feed the decoded values back into the controller.
         const brainRow=n*(packed+stride+ledgerWords)
-        const monitor=actors.some(a=>a.brain && a.monitor)
+        const monitor=actors.some(a=>a.monitor)
         const bytes=4*(brainRow+(monitor?n*brainWords:0))
         if(monitor)for(let i=0;i<n;i++){
           const pos=(2*i+ticks%2)*memory+brainStart
@@ -1043,7 +1049,7 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
           const slip=n*stride+i*packed+prefix+4090-tail
           return {
             neuralPeak:result[slip+4],
-            monitor:monitor && actors[i].brain && actors[i].monitor
+            monitor:monitor && actors[i].monitor
               ? result.slice(brainRow+i*brainWords,brainRow+(i+1)*brainWords) : null,
             // Right then left, metres since entry into this motion.
             soleSlip:[0,2].map(k=>({path:result[slip+k],forward:result[slip+k+1]})),

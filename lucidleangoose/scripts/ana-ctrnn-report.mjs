@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import assert from 'node:assert/strict'
-import { compare, validate } from './ana-ctrnn.mjs'
+import { compare, validate, recoveryScreen } from './ana-ctrnn.mjs'
 
 for(const dir of process.argv.slice(2)){
   const load=name=>JSON.parse(readFileSync(join(dir,name),'utf8'))
@@ -15,6 +15,7 @@ for(const dir of process.argv.slice(2)){
   assert.equal(last.updates,latest.updates)
   assert.equal(last.samples,latest.samples)
   const paired=rows.filter(x=>x.stage==='paired')
+  const recovery=last.stats.length===5
   const failures={},passed=[]
   const cases=['quiet','positive','negative'].map(name=>({name,reference:[],candidate:[]}))
   for(const p of paired){
@@ -27,12 +28,12 @@ for(const dir of process.argv.slice(2)){
       assert.equal(s.seed,p.seed)
       assert.equal(s.updates,p.updates)
       assert.equal(s.samples,checkpoint.samples)
-      assert.ok(s.stats.every(t=>t.ticks===719))
+      assert.ok(s.stats.every(t=>t.ticks===(recovery?2159:719)))
       return s
     }
     const a=get('reference'),b=get('candidate')
     for(const k of ['push','impact','objects'])assert.deepEqual(a[k],b[k])
-    assert.deepEqual(compare(a.stats,b.stats),p.failures)
+    assert.deepEqual((recovery?recoveryScreen:compare)(a.stats,b.stats),p.failures)
     for(const f of p.failures)failures[f]=(failures[f]??0)+1
     if(!p.failures.length)passed.push(p.id)
     for(const [i,c] of cases.entries()){
@@ -40,12 +41,19 @@ for(const dir of process.argv.slice(2)){
       c.candidate.push(b.stats[i])
     }
   }
+  const outcomes={}
+  if(recovery)for(const stage of ['reference','candidate']){
+    const records=rows.filter(x=>x.stage===stage&&paired.some(p=>p.id===x.id)).flatMap(r=>r.stats.slice(3))
+    outcomes[stage]={trials:records.length}
+    for(const k of ['grounded','riseTicks','satAt','loadedAt','extendedAt','recovered'])
+      outcomes[stage][k]=records.filter(r=>r[k]).length
+  }
   const metrics=['fall','steady','speed','slip','rms','peak','reward']
   const mean=arr=>Object.fromEntries(metrics.map(k=>[k,arr.reduce((v,s)=>v+s[k],0)/arr.length]))
   const worstReplay=Math.max(...rows.filter(r=>r.stage!=='paired').map(r=>r.error))
   assert.ok(worstReplay<.0001)
   console.log(JSON.stringify({dir,seed:last.seed,updates:latest.updates,samples:latest.samples,
-    worstReplay,pairs:paired.length,passed,failures,level:latest.level,
+    worstReplay,outcomes,pairs:paired.length,passed,failures,level:latest.level,
     means:paired.length?cases.map(({name,reference,candidate})=>({name,
       reference:mean(reference),candidate:mean(candidate)})):[]}))
 }

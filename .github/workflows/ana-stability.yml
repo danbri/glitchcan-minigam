@@ -38,14 +38,16 @@ jobs:
         run: echo "CHROMIUM=$(command -v google-chrome)" >> "$GITHUB_ENV"
       - name: Check recurrent gradients, checkpoints and muscle-only wiring
         run: node --test tests/ana-ctrnn.test.js tests/ana-stability.test.js
-      - name: Train the Holosuite CTRNN on standing and lateral disturbances
+      - name: Train the CTRNN on balance, falls and intermediate get-up states
         env:
           MINUTES: ${{ inputs.minutes }}
           STREAM: ${{ matrix.stream }}
         run: |
           case "$MINUTES" in 15|45|90) ;; *) exit 1 ;; esac
           seed=$(( GITHUB_RUN_NUMBER * 1009 + STREAM * 271 ))
-          node scripts/ana-stability-ppo.mjs --ctrnn "$RUNNER_TEMP/ana" "$MINUTES" "$seed"
+          node scripts/ana-stability-ppo.mjs --recover "$RUNNER_TEMP/ana" "$MINUTES" "$seed"
+      - name: Audit frozen comparisons
+        run: node scripts/ana-ctrnn-report.mjs "$RUNNER_TEMP/ana"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
