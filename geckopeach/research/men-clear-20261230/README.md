@@ -137,3 +137,9 @@ Wrong words in six noises, choice sentences 1 to 40 / 41 to 80; the old lower ma
 
 So the narrow larynx and the small movements of the tongue (`reach` 1.0) made him unclear. Tube 18.2 cm as before. In `forms.json` the first form is kept as `lowerclear-test1`.
 Forecast for the second test (I), with `scripts/new-texts-2.json` (40 new texts, no measure has used them): 5 % fewer wrong words in noise than the old lower man. Limits as in section 4.
+
+**Second test, lower man alone (M, 40 new texts `n`, 386 words):** in noise 673 -> 613 wrong words, clear 3 -> 5; difference -58, standard error 49.8 (-2.5 %). 74 words right 67 -> 69 clear, 41 -> 38 and 27 -> 27 in noise. **The limit is kept** (not worse than the old form). The gain is smaller than on the choice sentences and is not sure.
+
+## 11. Final clips
+`clips/<text>-<form>.mp3`, texts k1 to k6, t1, t6, p1; -23 LUFS, mp3 128 kbit/s; `clips/loudness.json`.
+`presentreal2` (before), `presentclear` (the man), `presentclearfolds` (less regular folds), `lowerclear`, `higherclear`. They replace `clips-first/`.
