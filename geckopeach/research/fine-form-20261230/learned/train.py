@@ -1,7 +1,7 @@
-"""Trains net.py.   python3 train.py <folder of data.py> <out.npz> <minutes> [seed] [start.npz]
+"""Trains pulsenet.py.   python3 train.py <folder of data.py> <out.npz> <minutes> [seed] [start.npz]
 Goal: (1) an energy distance between two made sources and the real one with the same conditions: 2 d(real, made 1) - d(made 1, made 2). It is least when the made ones have the right spread, not when they are the mean. d: spectra of five lengths, and the waveform itself in pieces under 1 kHz and under 3.6 kHz. (2) from a third of the time on: a judge network that sees windows of 128 ms with the conditions."""
 import glob, os, pickle, sys, time; os.environ.setdefault('XLA_FLAGS', '--xla_cpu_multi_thread_eigen=true intra_op_parallelism_threads=2'); H0 = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H0)
-import numpy as np, jax, jax.numpy as jnp, net as G; from functools import partial
+import numpy as np, jax, jax.numpy as jnp, pulsenet as G; from functools import partial
 folder, out, minutes = sys.argv[1], sys.argv[2], float(sys.argv[3]); seed = int(sys.argv[4]) if len(sys.argv) > 4 else 0; rng = np.random.default_rng(seed); B, K, N = 16, 40, 1024; WG, WJ = 1., float(os.environ.get('JUDGE', 1.)); LRG, LRJ = 1e-3, 3e-4
 D = [d for f in sorted(glob.glob(folder + '/*.pkl')) if not os.path.basename(f).startswith('t-') for d in pickle.load(open(f, 'rb'))]; WHO = sorted({d['who'] for d in D})
 # four numbers of a person: noise under 0.8 kHz and at 1.5 to 2.5 kHz, change of the period, all in the loud voice; quiet part of the recording
