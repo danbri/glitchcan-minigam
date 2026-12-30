@@ -633,7 +633,7 @@ class Style {
     const text = `style ${index} ${chance}` + s.words.map((w) => w.text).join(' ')
     const chances = (random) => () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random())
     this.normal = chances(randomFrom(text))
-    Object.assign(this, { reading, s, ofWords: chances(randomFrom('words ' + text)), words: [] })
+    Object.assign(this, { reading, s, ofWords: chances(randomFrom('words ' + text)) })
     const usual = layer(style.usual, styleInputs(s, index, before ?? null))
     // Two neighbours are a little alike: `keep`.
     this.chance = style.keep.map((k) => this.normal() * Math.sqrt(1 - k * k)).map((v, j) => clip(v + (old ? style.keep[j] * old[j] : 0), -2, 2))
@@ -645,11 +645,9 @@ class Style {
     const question = ['yn', 'say'].includes(kindsOfParts(s.words).at(-1)) && !s.words.some((w) => w.text.toLowerCase() === 'or')
     this.rise = question ? (reading.rise ?? 0) : 0
   }
-  // ln: how much longer or shorter each word is than usual, by chance; a small word half of it. `with`: a longer strong word is also a little higher.
-  wordLengths({ word = 0, with: higher = 0 }) {
-    this.words = this.s.words.map((w) => clip(this.ofWords(), -1.8, 1.8) * (w.func ? 0.5 : 1))
-    this.higher = higher
-    return this.words.map((v) => word * v)
+  // ln: how much longer or shorter each word is than usual, by chance.
+  wordLengths({ word = 0, small = word }) {
+    return this.s.words.map((w) => clip(this.ofWords(), -1.8, 1.8) * (w.func ? small : word))
   }
   pause(input) {
     const { pauseLength, pauseSpread, most } = this.reading
@@ -659,7 +657,7 @@ class Style {
   melody(inputs) {
     const { pitch, weight, width, move, strong } = this.reading // move: the movement inside a syllable; strong: more pitch on strong syllables
     const { syllables } = this.s
-    const rows = inputs.map((x, i) => [...x, ...this.values.slice(0, 4), syllables[i].accent * clip(this.normal() + (this.higher ? this.higher * this.words[syllables[i].word] : 0), -2, 2) * weight])
+    const rows = inputs.map((x, i) => [...x, ...this.values.slice(0, 4), syllables[i].accent * clip(this.normal(), -2, 2) * weight])
     const out = readBothWays(pitch, rows)
     const middle = sum(out.map(sum)) / out.length / 4
     return out.map((y, i) => {

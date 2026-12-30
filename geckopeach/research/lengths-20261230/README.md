@@ -123,3 +123,20 @@ The network learned for 1 minute from 26 readers (683 sentences). **Nobody has l
 What I expect a listener to notice (I): the man is less hammering, small words are less swallowed, single words are a little longer or shorter than now.
 
 On the plan, against the readers of dev.clean (M): r with the reader of the same sentence woman 0.716 to **0.739**, man 0.700 to **0.721**; man strong less weak vowels +0.09 over the reader, now 0.00; vowels of small words -0.19 and -0.14 under the reader, now -0.09 and -0.06.
+
+## 9. Different chances, and the similar melody (M)
+**Chances:** r of the chance values of woman and man over 100 texts (525 values): **1.000 now, -0.07 with the option `chance`** (a name for each person; without it all samples stay the same). So the two persons no longer say the same text with the same choices. `scripts/chance.mjs`.
+
+**The melody of one sentence against the next one** (`scripts/tune.py`, dev.clean, pitch of each vowel; readers in the sound, ours in the plan):
+
+| | man: like the next sentence | like the reader of the same sentence | strong less other syllables, semitones |
+|---|---|---|---|
+| readers, 5 / 50 / 75 / 95 % | 0.02 / 0.19 / 0.26 / **0.37** | | -0.1 / 1.5 / 1.95 / 2.4 |
+| man8 now | **0.42** | 0.509 +- 0.02 | 1.1 |
+| more chance on strong words (0.4 to 0.7) | 0.38 | 0.477 | 1.1 |
+| the same, 1.0 | 0.34 | 0.439 | 1.1 |
+| more pitch on strong syllables (-0.1 to 0.2) | 0.40 | 0.518 | 2.0 |
+| the same, 0.4 / 0.7 | 0.38 / 0.34 | 0.518 / 0.511 | 2.6 / 3.5 (outside) |
+| both, 0.55 and 0.2 | 0.38 | 0.505 | 2.0 |
+
+**One number is not enough, so I did not repair it.** To get under 0.37, the man loses 0.05 or more of his likeness to the readers, or his strong syllables go higher than in 95 % of the readers. The woman has 0.45; readers of her sex go up to 0.58, so she is inside. The cause is probably that the melody network gives the same usual line to each sentence (I). That needs a new network, not a number.

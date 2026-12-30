@@ -1,7 +1,7 @@
 // Our forms say texts, also with lengths that are wrong by a known size.
 //   node say.mjs <forms.json { name: person }> <folder with new-voice-away.*, new-voice-readers.*> <texts.json { id: text }> <out folder> <part, e.g. 0/2> <form or form~change> ...
 // change: strong, weak, before, after, last (all sounds of the last syllable of a phrase) and a factor: man8~strong1.2; chance0.2 = each length wrong by chance (SD of ln); equal = one length for all.
-// plan (in place of <part>): no sound, only the times.   -> <out>/<name>/<id>.wav and .json: [{ p, t0, t1, w (word), s (syllable), r (role: 0 before the vowel, 1 vowel, 2 after it), st (stress), ac (strong), last, func }]
+// plan (in place of <part>): no sound, only the times.   -> <out>/<name>/<id>.wav and .json: [{ p, t0, t1, w (word), s (syllable), r (role: 0 before the vowel, 1 vowel, 2 after it), st (stress), ac (strong), last, func, hz (vowels, plan only: the pitch) }]
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { renderer, wav, tag } from '../../../tools/new-voice-render.mjs'
 const { Sentence, randomFrom } = await import('../../../geckospeach.js' + tag)
@@ -45,6 +45,7 @@ for (const name of names) {
       ;[w0, y0] = [w0 + s.words.length, y0 + s.syllables.length]
       return o
     })
+    if (part === 'plan') { const y = score.sentences.flatMap((q) => q.points.map(([, v]) => v)); for (const q of rows) if (q.r === 1) { const a = y.slice(4 * q.s, 4 * q.s + 4); q.hz = +(100 * 2 ** (a.reduce((x, z) => x + z) / 48)).toFixed(1) } }
     if (rows.length !== score.segments.length) throw new Error('sounds: ' + id)
     if (sound) { for (const v of sound) if (!Number.isFinite(v)) throw new Error('not finite: ' + id); writeFileSync(`${folder}/${name}/${id}.wav`, wav(sound, 48000)) }
     writeFileSync(`${folder}/${name}/${id}.json`, JSON.stringify(score.segments.map(({ p, t0, t1 }, i) => ({ p, t0: +t0.toFixed(4), t1: +t1.toFixed(4), ...rows[i] }))))
