@@ -1,0 +1,7 @@
+airhigh audio thread 178 page 108 ms for 1 s of sound
+airreal audio thread 179 page 114 ms for 1 s of sound
+presenthigh audio thread 200 page 110 ms for 1 s of sound
+presentreal audio thread 191 page 107 ms for 1 s of sound
+presentreal2 audio thread 189 page 109 ms for 1 s of sound
+presentfolds audio thread 190 page 109 ms for 1 s of sound
+done
