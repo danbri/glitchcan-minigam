@@ -1,4 +1,4 @@
-import{$ as H,a0 as _,o as j,a1 as C,z as M,m as U,N as B,a2 as G}from"./holosuite-BXa_OM7f.js";import{p as q}from"./analytic-head-wgsl-COvYR-_v.js";import{p as I}from"./analytic-head-data-AB1bTZbq.js";const A=j("head"),R=j("chest"),S=65535;function D({a:e,exterior:g,fields:m},l,v){const h=e.node.length/3,y=Uint32Array.from(e.tet),{refs:u,batches:i}=_(h,y),o=m.map(a=>a==="mandible"?S:j(a==="cranium"?"head":a)),c=new Float32Array(h*24);for(let a=0;a<h;a++){const t=24*a;c.set(e.node.subarray(3*a,3*a+3),t),c[t+3]=e.distance[a],c.set(e.weight.subarray(4*a,4*a+4),t+4);for(let s=0;s<4;s++)c[t+8+s]=o[e.link[4*a+s]];if(a<g)c.set(e.landmark.subarray(4*a,4*a+4),t+12),c.set(e.share.subarray(4*a,4*a+4),t+16),c.set(e.base.subarray(3*a,3*a+3),t+20),c[t+23]=1;else if(a<g+v.length){const s=v[a-g];c.set(l.subarray(12*s+4,12*s+12),t+4),c[t+23]=-1-s}}for(const a of e.inner)c[24*a+23]=2;return{nodes:c,cells:y,refs:u,batches:i}}const L=e=>`
+import{a5 as H,a6 as _,B as j,a7 as C,L as M,y as U,c as B,a8 as G}from"./holosuite-B8-oAy3W.js";import{p as q}from"./analytic-head-wgsl-tiff_lJz.js";import{p as I}from"./analytic-head-data-BE4brAC4.js";const A=j("head"),L=j("chest"),S=65535;function R({a:e,exterior:g,fields:m},l,v){const h=e.node.length/3,y=Uint32Array.from(e.tet),{refs:u,batches:i}=_(h,y),o=m.map(a=>a==="mandible"?S:j(a==="cranium"?"head":a)),c=new Float32Array(h*24);for(let a=0;a<h;a++){const t=24*a;c.set(e.node.subarray(3*a,3*a+3),t),c[t+3]=e.distance[a],c.set(e.weight.subarray(4*a,4*a+4),t+4);for(let s=0;s<4;s++)c[t+8+s]=o[e.link[4*a+s]];if(a<g)c.set(e.landmark.subarray(4*a,4*a+4),t+12),c.set(e.share.subarray(4*a,4*a+4),t+16),c.set(e.base.subarray(3*a,3*a+3),t+20),c[t+23]=1;else if(a<g+v.length){const s=v[a-g];c.set(l.subarray(12*s+4,12*s+12),t+4),c[t+23]=-1-s}}for(const a of e.inner)c[24*a+23]=2;return{nodes:c,cells:y,refs:u,batches:i}}const D=e=>`
 struct Node {
  rest:vec4f, weight:vec4f, link:vec4f,
  landmark:vec4f, share:vec4f, base:vec4f
@@ -49,7 +49,7 @@ fn localDelta(h:Rows,v:vec3f)->vec3f {
    // Smooth initial deformation across the cervical chain. The detailed
    // field attachments and expression displacements act through springs.
    let neck=1.-smoothstep(1470.,1580.,a.rest.y+.36*max(0.,a.rest.x-10.));
-   u=neck*localDelta(h,p*rig[${R}]-origin);
+   u=neck*localDelta(h,p*rig[${L}]-origin);
    let rigid=exp(-a.rest.w/8.);
    goal=mix(u,skeleton,rigid);
    spring=.05+rigid*3.;
@@ -109,7 +109,7 @@ const I=mat3x3f(vec3f(1.,0.,0.),vec3f(0.,1.,0.),vec3f(0.,0.,1.));
  let p=vec4f((restPoint(i)+state[i].u.xyz)*.001,1.);
  state[i].world=vec4f(p*rig[${A}],1.);
 }
-`;async function O(e,g,m,l,v,h,y){const u=D(g,m,l);return H(e,u,{name:"Head tissue",n:g.a.node.length/3,code:L(y.jawRow),stateBytes:48,inputs:[v,h,y.moving[0],y.uniform],targets:"attach",sweeps:4})}const $=`
+`;async function O(e,g,m,l,v,h,y){const u=R(g,m,l);return H(e,u,{name:"Head tissue",n:g.a.node.length/3,code:D(y.jawRow),stateBytes:48,inputs:[v,h,y.moving[0],y.uniform],targets:"attach",sweeps:4})}const $=`
 struct Camera { eye:vec4f, fw:vec4f, rt:vec4f, up:vec4f }
 @group(0) @binding(0) var<uniform> F:Camera;
 @group(0) @binding(1) var<storage,read> rig:array<mat3x4f>;
