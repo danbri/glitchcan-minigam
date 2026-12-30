@@ -1,0 +1,25 @@
+ok   woman8fine {} 130688 samples
+ok   woman8fine {"rate":0.7,"pitch":0.8} 160000 samples
+ok   woman8fine {"rate":1.3,"pitch":1.3,"folds":"full"} 113408 samples
+ok   woman8fine {} 810368 samples
+ok   woman8fine {"rate":0.7,"pitch":0.8} 1015808 samples
+ok   woman8fine {"rate":1.3,"pitch":1.3,"folds":"full"} 695168 samples
+ok   man8fine {} 138880 samples
+ok   man8fine {"rate":0.7,"pitch":0.8} 171008 samples
+ok   man8fine {"rate":1.3,"pitch":1.3,"folds":"full"} 120704 samples
+ok   man8fine {} 902528 samples
+ok   man8fine {"rate":0.7,"pitch":0.8} 1136384 samples
+ok   man8fine {"rate":1.3,"pitch":1.3,"folds":"full"} 771584 samples
+ok   lower8fine {} 138880 samples
+ok   lower8fine {"rate":0.7,"pitch":0.8} 171008 samples
+ok   lower8fine {"rate":1.3,"pitch":1.3,"folds":"full"} 120704 samples
+ok   lower8fine {} 902528 samples
+ok   lower8fine {"rate":0.7,"pitch":0.8} 1136384 samples
+ok   lower8fine {"rate":1.3,"pitch":1.3,"folds":"full"} 771584 samples
+ok   higher8fine {} 138880 samples
+ok   higher8fine {"rate":0.7,"pitch":0.8} 171008 samples
+ok   higher8fine {"rate":1.3,"pitch":1.3,"folds":"full"} 120704 samples
+ok   higher8fine {} 902528 samples
+ok   higher8fine {"rate":0.7,"pitch":0.8} 1136384 samples
+ok   higher8fine {"rate":1.3,"pitch":1.3,"folds":"full"} 771584 samples
+all equal

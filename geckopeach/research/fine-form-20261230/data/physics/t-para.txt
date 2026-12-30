@@ -1,0 +1,8 @@
+woman8       clear 0:   1.1  speech 5:   1.7  speech 0:   7.3  speech -5:  58.0
+woman8fine   clear 0:   1.1 (+0.0; +0.0 to +0.0)  speech 5:   2.2 (+0.6; +0.0 to +1.3)  speech 0:   9.5 (+2.2; -0.3 to +5.1)  speech -5:  60.5 (+2.5; -3.6 to +8.2)
+man8         clear 0:   1.4  speech 5:   3.1  speech 0:   9.0  speech -5:  69.7
+man8fine     clear 0:   0.8 (-0.6; -1.7 to +0.0)  speech 5:   3.1 (+0.0; -1.7 to +1.6)  speech 0:  12.9 (+3.9; +0.8 to +7.2)  speech -5:  70.9 (+1.1; -4.4 to +6.4)
+lower8       clear 0:   1.7  speech 5:   4.5  speech 0:  16.0  speech -5:  77.0
+lower8fine   clear 0:   1.7 (+0.0; +0.0 to +0.0)  speech 5:   3.4 (-1.1; -2.6 to +0.3)  speech 0:  18.8 (+2.8; -1.7 to +7.2)  speech -5:  79.0 (+2.0; -3.0 to +6.9)
+higher8      clear 0:   1.7  speech 5:   2.2  speech 0:  12.0  speech -5:  66.7
+higher8fine  clear 0:   1.7 (+0.0; +0.0 to +0.0)  speech 5:   2.8 (+0.6; +0.0 to +1.4)  speech 0:  10.6 (-1.4; -4.8 to +2.0)  speech -5:  65.0 (-1.7; -7.7 to +4.2)

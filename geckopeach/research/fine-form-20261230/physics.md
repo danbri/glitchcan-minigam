@@ -120,3 +120,28 @@ The largest risk: A makes the first resonance weak, so the voice gets thin or th
 | higher man new | 1.7 (0.0) | 2.8 (+0.6) | 10.6 (-1.4) | 65.0 (-1.7) |
 
   Clear: inside the limit for all. **In noise at 0 dB the limit of 2 % is not kept for the woman, the man and the lower man**; only for the man is the difference more than chance. Means of the three noises: +1.8, +1.7, +1.2, -0.8.
+
+## 7. Test (12:20 to 13:20 UTC, one time, 40 new sentences, forms frozen at 0b5094923; M)
+New minus now; in brackets the number of standard errors (pairs of the same sentence).
+
+| measure | woman | man | lower man | higher man | `folds8` minus `man8` |
+|---|---|---|---|---|---|
+| NISQA-TTS | 3.63 -> 3.68, +0.05 (1.6) | 3.17 -> 3.16, -0.01 (0.6) | 3.17 -> 3.15, -0.02 (1.1) | 3.03 -> 3.03, 0.00 | -0.03 (1.1) |
+| UTMOS22 | 4.13 -> 4.11, -0.02 (1.0) | 3.89 -> 3.85, -0.04 (3.6) | 3.70 -> 3.69, -0.01 (1.0) | 3.67 -> 3.62, -0.05 (4.2) | **-0.13 (10.7)** |
+| near frame (lower is nearer) | -0.7 (1.9) | -0.4 (1.2) | **+0.9 (2.2)** | -0.3 (0.6) | +0.9 (2.4) |
+| peak of the cepstrum, dB | 22.7 -> 21.9 | 24.0 -> 21.6 | 22.5 -> 21.0 | 25.6 -> 23.2 | 24.0 -> 21.6 |
+| the same, 10 to 90 % of real readers | 18.0 to 22.3: **inside** | 17.1 to 20.8: outside | outside by 0.2 | outside | outside |
+| depth between the harmonics, dB: 0.1 to 1; 1 to 2; 2 to 4 kHz | 25.8; 15.4; 9.8: inside | 23.3; 8.7; 2.5: inside (now 26.8; 13.3; 4.3) | 19.5; 6.1; 2.5: inside | 23.8; 11.0; 5.1: near (now 27.1; 15.9; 8.3) | |
+| change of the period: steps of loudness inside the readers' range | 5 of 5 (now 5) | 4 of 5 (now **0**) | 5 of 5 (now **0**) | 5 of 5 (now **0**) | |
+| level in the vowels, dB: 3.5 to 5.5; 5.5 to 7.5; 7.5 to 11 kHz | -1.2; -2.6; -0.6 | +0.9; -0.5; -0.6 | +0.8; -0.4; -0.6 | +0.2; -0.4; -0.6 | |
+| hoarse frames, % (`hoarse.py`; 90 % reader: men 57, women 37) | 13.7 -> 13.9 | 13.8 -> 15.3 | 13.5 -> 14.1 | 17.4 -> 20.1 | 20.3 |
+| harmonics to noise, dB (middle reader: men 7.5, women 11.0) | 13.7 -> 13.3 | 10.7 -> 9.8 | 10.1 -> 9.6 | 10.3 -> 9.4 | 8.8 |
+| clicks; largest sample | 0; 0.60 | 0; 0.77 | 0 (now 1); 0.81 | 0; 0.76 | |
+| audio thread, least of 6 runs in turn | +3 % | +1 % | -3 % | +3 % | |
+| wrong words, Parakeet: clear; 0 dB | 0.0; **+2.2** | -0.6; **+3.9** | 0.0; **+2.8** | 0.0; -1.4 | |
+
+Against the limits of section 4:
+- **Kept (M):** NISQA; UTMOS22 (loss not over 0.05); no new hiss (at most +0.9 dB over 3.5 kHz, limit 1.5); period; hoarseness; words clear (Parakeet); clicks; largest sample; cost; pieces of 3, 10 and 37 steps give equal samples; other persons equal.
+- **Not kept (M):** peak of the cepstrum of the three men; near frame of the lower man (2.2 standard errors, limit 2); wrong words in noise at 0 dB of the woman, the man and the lower man. The harmonics to noise of the new voices are still higher than the middle reader, so the new voices are not hoarse by this measure.
+- **Against my forecasts:** part C was near (man NISQA 0.00 and UTMOS22 -0.08 expected, -0.01 and -0.04 measured; cepstrum -2.5 and -2.4 dB). Part A was wrong (+0.10 expected, a loss measured). The cost was smaller than expected.
+- **What it says:** our folds are now as irregular as real readers at each loudness, and this costs a third of what `folds8` cost in UTMOS22. **But no measure of quality gets better by more than chance.** So this does not repair the loss that the diagnosis found (NISQA 0.55 for the man). It is a repair of one measured fault (too regular). Whether it takes away the "buzz" is a question for the ear only.

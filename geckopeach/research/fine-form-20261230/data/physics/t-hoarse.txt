@@ -1,0 +1,11 @@
+men            37 hnr [4.16, 7.48, 9.67]  rough [20.05, 30.26, 57.22]  breaks [1.01, 1.85, 3.36]  hz [98.01, 121.66, 135.26]
+women          41 hnr [7.4, 10.95, 15.31]  rough [12.95, 21.88, 37.14]  breaks [1.25, 2.17, 3.12]  hz [172.97, 193.61, 230.88]
+woman8          1 hnr 13.65  rough 13.73  breaks 1.49  hz 200.79
+woman8fine      1 hnr 13.29  rough 13.87  breaks 1.43  hz 199.39
+man8            1 hnr 10.72  rough 13.77  breaks 0.71  hz 117.98
+man8fine        1 hnr 9.8  rough 15.34  breaks 0.7  hz 118.06
+lower8          1 hnr 10.14  rough 13.51  breaks 0.63  hz 92.26
+lower8fine      1 hnr 9.63  rough 14.1  breaks 0.63  hz 92.8
+higher8         1 hnr 10.3  rough 17.39  breaks 0.63  hz 137.72
+higher8fine     1 hnr 9.39  rough 20.13  breaks 0.71  hz 138.38
+folds8          1 hnr 8.83  rough 20.3  breaks 0.58  hz 117.96

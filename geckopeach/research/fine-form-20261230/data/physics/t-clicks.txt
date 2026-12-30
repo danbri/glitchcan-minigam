@@ -1,0 +1,8 @@
+woman8     clicks 0, not finite 0, largest burst: 99 % of the vowels 11.5 dB, all 13.6; largest step 0.80 of the largest sample
+woman8fine clicks 0, not finite 0, largest burst: 99 % of the vowels 10.5 dB, all 10.9; largest step 0.76 of the largest sample
+man8       clicks 0, not finite 0, largest burst: 99 % of the vowels 16.6 dB, all 18.0; largest step 0.56 of the largest sample
+man8fine   clicks 0, not finite 0, largest burst: 99 % of the vowels 15.1 dB, all 17.0; largest step 0.53 of the largest sample
+lower8     clicks 1, not finite 0, largest burst: 99 % of the vowels 18.9 dB, all 20.2; largest step 0.44 of the largest sample
+lower8fine clicks 0, not finite 0, largest burst: 99 % of the vowels 17.5 dB, all 19.1; largest step 0.44 of the largest sample
+higher8    clicks 0, not finite 0, largest burst: 99 % of the vowels 19.2 dB, all 19.4; largest step 0.64 of the largest sample
+higher8fine clicks 0, not finite 0, largest burst: 99 % of the vowels 18.2 dB, all 18.9; largest step 0.66 of the largest sample

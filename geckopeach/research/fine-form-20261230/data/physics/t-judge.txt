@@ -1,0 +1,9 @@
+woman8               40 nisqa 3.63 utmos 4.13 near 274.22 cepstrum 22.70 mod25 1.65 period 1.64 strength 0.83 depth_low 26.87 depth_mid 16.86 depth_high 10.69 depth_top 1.90
+woman8fine           40 nisqa 3.68 utmos 4.11 near 273.58 cepstrum 21.91 mod25 1.63 period 1.98 strength 0.85 depth_low 25.75 depth_mid 15.38 depth_high 9.78 depth_top 2.16
+man8                 40 nisqa 3.17 utmos 3.89 near 278.71 cepstrum 24.01 mod25 1.41 period 1.41 strength 1.02 depth_low 26.81 depth_mid 13.29 depth_high 4.30 depth_top 0.97
+man8fine             40 nisqa 3.16 utmos 3.85 near 278.28 cepstrum 21.62 mod25 1.47 period 2.54 strength 1.03 depth_low 23.31 depth_mid 8.74 depth_high 2.54 depth_top 0.68
+lower8               40 nisqa 3.17 utmos 3.70 near 285.54 cepstrum 22.50 mod25 1.44 period 1.63 strength 1.06 depth_low 22.43 depth_mid 8.85 depth_high 3.47 depth_top 0.62
+lower8fine           40 nisqa 3.15 utmos 3.69 near 286.48 cepstrum 20.98 mod25 1.50 period 2.69 strength 1.07 depth_low 19.54 depth_mid 6.12 depth_high 2.45 depth_top 0.55
+higher8              40 nisqa 3.03 utmos 3.67 near 290.51 cepstrum 25.62 mod25 1.36 period 1.27 strength 1.02 depth_low 27.06 depth_mid 15.92 depth_high 8.33 depth_top 2.09
+higher8fine          40 nisqa 3.03 utmos 3.62 near 290.23 cepstrum 23.15 mod25 1.41 period 2.32 strength 1.04 depth_low 23.83 depth_mid 10.97 depth_high 5.07 depth_top 1.48
+folds8               40 nisqa 3.14 utmos 3.76 near 279.63 cepstrum 21.63 mod25 1.44 period 2.58 strength 1.13 depth_low 21.41 depth_mid 7.40 depth_high 2.19 depth_top 0.65

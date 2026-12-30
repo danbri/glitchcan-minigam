@@ -1,0 +1,8 @@
+woman8 272.5 
+woman8fine 280.1 ratio 1.028
+man8 287.4 
+man8fine 290.9 ratio 1.012
+lower8 290.9 
+lower8fine 281.8 ratio 0.969
+higher8 268.5 
+higher8fine 276.3 ratio 1.029
