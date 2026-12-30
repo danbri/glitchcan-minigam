@@ -287,3 +287,29 @@ Forecasts: right for 1, 2, 3, 4, 6, 11 and 12. Wrong: 7, 8 and 5 (man) missed ju
 - The new pauses at commas are about 0.07 s longer than those of the middle reader.
 - No creaky end for the man, and his vowels are still too far apart (task 1, faults 4 and 5): not part of this repair.
 - 12 women and 16 men with 5 or more sentences each: values near a limit are not safe.
+
+# Task 3: independent check
+Started 30 December 2026, 05:16 UTC, by an agent that did not make tasks 1 and 2. **This plan was pushed before the first number of the check.** I had read sections 1 to 17, the programs and the tables of the builder.
+
+## 18. What I test, limits, forecasts
+Texts: `check/texts.json`, 68 texts that I wrote now (795 words): questions (yes or no; with a question word), lists, numbers, very short texts, sentences of 30 to 45 words, ordinary sentences, four paragraphs. "Now" and "new" are `woman-now`, `man-now` and `woman-rhythm`, `man-rhythm` of `repair/forms.json` (last form, bf073fa88).
+
+| | test | limit | forecast (I) |
+|---|---|---|---|
+| A | readers and sentences of the test are not in the learning data, also not in the texts from which the older networks learned Kokoro's rhythm | none | readers: none. Texts of ARCTIC: probably in the older data |
+| B | limits and test programs did not change after the numbers | no change | no change |
+| C | the clips come from the committed code: I make all 18 new clips again | same length, correlation over 0.99 | kept |
+| D | other persons are the same as before the branch (216 sounds, code before the merge base and code now) | all the same | kept |
+| E | can the measure of task 1 see a wrong rhythm of a known size? The lengths of our own sounds are changed by chance (SD of ln 0.15, 0.3, 0.45) and made equal (half and whole way to one length), then PocketSphinx | r must fall by more than 0.05 at SD 0.3, else section 2 is not proved | falls by 0.06 at 0.3: it sees only large faults |
+| F | **weight on a wrong word**, ARCTIC, 9 readers of 37 same sentences: share of sentences in which our highest word is the highest word of none of the readers; words more than 1 semitone over the highest of all other readers or under the lowest, for 10 sentences | not over the highest reader (each reader against the 8 others) | new worse than now; woman kept, man just outside |
+| G | the highest syllable of a sentence is in a small word (the, of, he), LibriTTS test | inside the readers, 5 to 95 % | kept |
+| H | step of the height from one sentence to the next one in the same text: readers of LibriTTS test and dev against our texts | middle and 90 % value inside 5 to 95 % of the readers | kept |
+| I | end of yes-or-no questions (last syllable less the mean of the sentence; movement in it), readers of LibriTTS dev and test against ours | inside 25 to 75 % of the questions of the readers | outside: too small a rise |
+| J | short texts, lists, numbers, long sentences: vowels under 25 ms with stress, sounds over 0.35 s, statements that end over the mean, lists without a pause, pauses inside a phrase | each place is named | lists have no pause; one or two short texts end too high |
+| K | pause between two sentences: readers against ours | inside 25 to 75 % | ours is one fixed length: section 8 planned a change and the code has none (R) |
+| L | wrong words of the 68 texts, small.en and Parakeet | not over now by more than 1.5 % of the words | kept |
+| M | UTMOS22 of the 68 texts | not more than 0.1 under now | -0.08 |
+| N | time of the first sound on the page, phone size, 7 persons | under 300 ms after the files are loaded | kept |
+| O | licences, read again at the source | commercial use permitted | kept |
+
+F is the most important row: the builder names a wrong weight as the largest danger and did not measure it.
