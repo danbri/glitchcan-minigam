@@ -11,7 +11,7 @@ def load(f, toes=True):
     D = json.load(open(f))
     for l in D['limbs']: l['parts'] = [{**p, 'k': 18} if p.get('bake') and not WEAR else p for p in l['parts'] if own(p) and (toes or not p.get('bake'))] # the suit goes over the toes; the shader has no toes (footParts in foot-form.js)
     return D
-own = lambda p: not any(b.startswith(('palm', 'index', 'middle', 'ring', 'little', 'thumb')) for b in p['bones'])
+own = lambda p: not any(b.startswith(('palm', 'hypothenar', 'index', 'middle', 'ring', 'little', 'thumb')) for b in p['bones'])
 D = load(sys.argv[1]); out = sys.argv[2]; H, BAND, EDGE = 4., 16., float(sys.argv[3])
 B = Body(D, None, 0); T = Body({**D, 'limbs': []}, None, 0); Ls = [Body({**D, 'trunk': [], 'limbs': [l]}, None, 0) for l in D['limbs']]
 f = lambda p: B(p)[0]

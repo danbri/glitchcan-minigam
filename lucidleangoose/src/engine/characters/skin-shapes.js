@@ -177,6 +177,10 @@ export function skinShapes(B = ANA_BODY) {
 }
 
 /** The bones that the shapes name, in the order of the matrices of docs/studies/rummage/figure.js: [right, left]. The three parts of a finger: index1 to thumb3. */
+// The whole articulated hand, including the moving MC V pad, belongs
+// to the arm extraction. Never put a second copy on the trunk cage.
+export const handBone = name => /^(palm|hypothenar|index|middle|ring|little|thumb)/.test(name)
+
 export const BONE_INDEX = Object.freeze({ pelvis: [0, 0], chest: [1, 1], upper: [2, 8], fore: [3, 9], palm: [45, 77], hypothenar: [61, 93], thigh: [10, 13], shin: [11, 14], foot: [12, 15], ...Object.fromEntries(['index', 'middle', 'ring', 'little', 'thumb'].flatMap((f, i) => [1, 2, 3].map((j) => [f + j, [45 + 3 * i + j, 77 + 3 * i + j]]))) })
 
 const MIRROR = { e: [1, 1, -1, 1, 1, 1, -1, -1, 1], c: [1, 1, -1, 1, 1, -1, 1, 1], s: [1, 1, -1, 1, 1, -1, 1, 1, -1, 1, 1, -1] }; MIRROR.b = MIRROR.e

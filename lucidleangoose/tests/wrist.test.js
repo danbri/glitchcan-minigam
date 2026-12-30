@@ -5,28 +5,62 @@ import assert from 'node:assert/strict'
 import { rest, who } from '../scripts/garments/figure-node.mjs'
 import { skinShapes } from '../src/engine/characters/skin-shapes.js'
 import { wristField } from '../src/engine/characters/body-tape.js'
+import { shapesIn } from '../scripts/sdf-body/shapes.mjs'
 import { border } from '../src/engine/ana/wrist.js'
 const { clothesMesh } = await import('../src/engine/ana/clothes-mesh.js')
 const { hands } = await import('../src/engine/ana/hands.js')
 
-function section(a, index, y, side) {
-  const points = [], p = a.pos
+function section(a, index, y, side, centre) {
+  const points = [], mid = [], p = a.pos
   for (let j=0; j<index.length; j+=3) {
     if (a.part[index[j]] !== 1 || side*p[3*index[j]+2] < .15) continue
+    const start=points.length
     for (let c=0; c<3; ++c) {
       const u=3*index[j+c], v=3*index[j+(c+1)%3]
       if ((p[u+1] > y) === (p[v+1] > y)) continue
       const t=(y-p[u+1])/(p[v+1]-p[u+1])
       points.push([0,2].map(k=>1000*(p[u+k]+t*(p[v+k]-p[u+k]))))
     }
+    if(points.length===start+2) {
+      const [[x,z],[u,v]]=points.slice(start)
+      if((x>centre)!==(u>centre))mid.push(z+(v-z)*(centre-x)/(u-x))
+    }
   }
-  return [0,1].map(k=>Math.max(...points.map(q=>q[k])) - Math.min(...points.map(q=>q[k])))
+  const span=a=>Math.max(...a)-Math.min(...a)
+  return [span(points.map(q=>q[0])),span(points.map(q=>q[1])),span(mid)]
+}
+
+test('both hypothenar pads have a valid fifth-ray frame during arm extraction',()=>{
+  const body=skinShapes(), arm=b=>b.limbs.find(l=>l.n==='arm').parts.find(p=>p.n==='outer pad')
+  const pad=arm(shapesIn({hand:'straight'}))
+  assert.deepEqual(pad.v,arm(body).v)
+  assert.deepEqual(pad.w,pad.v.map((x,i)=>i===2||i===5?-x:x))
+})
+
+// The articulated arm includes the thumb base, which extends forward
+// past the central wrist section. Compare its entire envelope with the
+// source field and keep the taper constraint through the wrist centre.
+function envelope(field,[x,y,z],mm) {
+  const reach=sign=>{
+    let max=0
+    for(let u=-40;u<=40;u++){
+      let lo=0,hi=60
+      for(let i=0;i<12;i++){
+        const t=(lo+hi)/2
+        if(field([x+u,y+mm,z+sign*t])<0)lo=t
+        else hi=t
+      }
+      max=Math.max(max,lo)
+    }
+    return max
+  }
+  return reach(1)+reach(-1)
 }
 
 for (const real of [false, true]) test('closed wrist surfaces with consistent taper, body ' + (real ? 3 : 2), async () => {
   const joints = await rest(real), mesh = await clothesMesh(who, joints, real)
   const a = mesh.userData, index = mesh.geometry.index.array, y = joints[4][1]
-  const body = skinShapes(), field = wristField(body)
+  const body = skinShapes(), field = wristField(body,real)
   for (const side of [1, -1]) {
     const { near, free } = border(a, index, y - .012, side)
     assert.ok(near.length > 100)
@@ -56,10 +90,13 @@ for (const real of [false, true]) test('closed wrist surfaces with consistent ta
     for (const count of edges.values()) assert.equal(count, 2, 'two faces per edge')
   }
   for (const mm of [20, 10, 0, -10, -15, -20, -25]) {
-    const [right, left] = [1,-1].map(side => section(a,index,y + mm/1000,side))
-    for (const [width, depth] of [right, left]) {
+    const [right, left] = [1,-1].map(side => section(a,index,y + mm/1000,side,1000*joints[4][0]))
+    const total=real && envelope(field,body.joints.wrist,mm)
+    for (const [width, depth, central] of [right, left]) {
       assert.ok(width > 54 && width < 72)
-      assert.ok(depth > 32 && depth < 41)
+      if(real)assert.ok(Math.abs(depth-total)<.4,'full depth at '+mm+' mm: '+depth+' vs '+total)
+      const throughWrist=real ? central : depth
+      assert.ok(throughWrist > 32 && throughWrist < 41)
       if (!mm) assert.ok(width < 62 && depth < 40)
     }
     for (const k of [0,1]) assert.ok(Math.abs(right[k] - left[k]) < 2, 'mismatch at ' + mm + ' mm')

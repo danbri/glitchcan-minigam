@@ -7,7 +7,7 @@
 import { BEHIND, NECK, WRISTWARD, joinsWGSL, overNeck } from './body-joins.js'
 import { skinMaterialWGSL } from './skin-material.js'
 import { SEAM } from '../characters/foot-form.js'
-import { BONE_INDEX, FRAMES, STEPS, carry, skinShapes } from '../characters/skin-shapes.js'
+import { handBone, BONE_INDEX, FRAMES, STEPS, carry, skinShapes } from '../characters/skin-shapes.js'
 import { brickAtlas, brickWGSL, readBricks } from '../brick-sdf.js'
 import { readHeadSdf } from '../characters/skin-shell.js'
 import { LAYER_COUNT } from '../person-layers.js'
@@ -23,7 +23,7 @@ export const reshape = (next) => { if (next && next !== shapes) { shapes = next;
 export const firstShapes = () => FIRST
 /** The body that is drawn now: another object after each reshape(). */
 export const presentShapes = () => shapes
-const HAND = /^(palm|index|middle|ring|little|thumb)/, own = (p) => !p.bones.some((b) => HAND.test(b)) // the hands are a part of the layer skin
+const own = (p) => !p.bones.some(handBone) // the hands are a part of the layer skin
 const J = shapes.joints
 /** Places in the rest pose, mm: shirt above the waist line, trousers below; ends of the suit at the neck and at the forearm, where the skin of the arm begins (its edge is uneven up to 1134 mm: the suit lies on it); top of the shoes. */
 const WAIST = 1000, LOW = 110, CUFF = 1010, SHOE = J.ankle[1] + 38
