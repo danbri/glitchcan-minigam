@@ -52,13 +52,14 @@ export class CorrectionNet {
     }
     return y
   }
-  // Seven steps, each channel by itself.
-  over(name, seven) {
+  // Seven steps from step i on, each channel by itself.
+  over(name, steps, i) {
     const { columns, w } = this[name]
     const y = new Float32Array(columns)
-    seven.forEach((x, k) => {
-      for (let j = 0, p = k * columns; j < columns; j++) y[j] += x[j] * w[p + j]
-    })
+    for (let k = 0, p = 0; k < 7; k++) {
+      const x = steps[i + k]
+      for (let j = 0; j < columns; j++, p++) y[j] += x[j] * w[p]
+    }
     return y
   }
 }
@@ -143,7 +144,7 @@ export class Corrector {
       const before = layers[d]
       while (now.length + 7 <= before.length) {
         const i = now.length
-        const x = net.over('over' + d, before.slice(i, i + 7))
+        const x = net.over('over' + d, before, i)
         if (d) {
           const more = net.dense('down' + d, bend(net.dense('up' + d, x)))
           for (let j = 0; j < more.length; j++) x[j] = before[i + 3][j] + more[j]
@@ -194,8 +195,8 @@ export class PulseFilter {
     this.sizes = lines(BANDS, this.long.n, fs)
     this.phases = lines(PHASES, this.long.n, fs)
     this.noises = lines(NOISE, this.short.n, fs)
-    const ring = powerOf2(4 * this.long.n)
-    for (const k of ['pulseIn', 'breathIn', 'hissIn', 'pulseOut', 'breathOut', 'hissOut']) this[k] = new Float64Array(ring)
+    const ring = 2 * this.long.n
+    for (const k of ['pulseIn', 'breathIn', 'hissIn', 'pulseOut', 'breathOut', 'hissOut']) this[k] = new Float32Array(ring)
     this.mask = ring - 1
     this.values = new Float32Array(0)
     this.now = 0 // samples that came in
@@ -307,16 +308,28 @@ export class PulseFilter {
   // A piece of one or two streams round the time `at`: it rises from the place before and falls to the place after.
   piece(from, from2, re, im, n, half, at, before, after) {
     const middle = Math.round(at)
-    const low = Math.max(-half, -middle)
-    for (let i = low; i < half; i++) {
-      const d = i - (at - middle)
-      const f = d < 0 ? -d / before : d / after
-      if (f >= 1) continue
-      const w = 0.5 + 0.5 * Math.cos(Math.PI * f)
-      const j = (middle + i) & this.mask
-      re[n / 2 + i] = w * from[j]
-      if (im) im[n / 2 + i] = w * from2[j]
+    const { mask } = this
+    const side = (first, last, period) => {
+      if (last < first) return
+      // cos of the next sample from the two before it: much faster than Math.cos
+      const turn = Math.PI / period
+      const twice = 2 * Math.cos(turn)
+      let now = Math.cos(turn * (middle + first - at))
+      let old = Math.cos(turn * (middle + first - 1 - at))
+      for (let i = first; i <= last; i++) {
+        const w = 0.5 + 0.5 * now
+        const j = (middle + i) & mask
+        re[n / 2 + i] = w * from[j]
+        if (im) im[n / 2 + i] = w * from2[j]
+        const next = twice * now - old
+        old = now
+        now = next
+      }
     }
+    const d = at - middle
+    const turnAt = Math.ceil(d) // the first sample at or after the time `at`
+    side(Math.max(-half, -middle, Math.floor(d - before) + 1), turnAt - 1, before)
+    side(turnAt, Math.min(half - 1, Math.ceil(d + after) - 1), after)
   }
 }
 const powerOf2 = (x) => 2 ** Math.ceil(Math.log2(x) - 1e-9)
