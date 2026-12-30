@@ -26,7 +26,7 @@ const part = (text, a, b, now) => {
 const file = to + '/engine/new-voice.js'
 writeFileSync(file, change(readFileSync(file, 'utf8'), '\n}\nconst OPEN = new Set(', `\n}
 // The same persons with the pauses, the melody and the speed of the sentences from many readers: research/real-rhythm-20261230/README.md
-${NEW.map(([id, , of, reading]) => `PEOPLE.${id} = { ...PEOPLE.${of}, reading: '${reading}'${reading === 'man' ? ', softer: [7, 0.9]' : ''} }`).join('\n')}
+${NEW.map(([id, , of, reading]) => `PEOPLE.${id} = { ...PEOPLE.${of}, reading: '${reading}'${reading === 'man' ? ', softer: [5, 1.2]' : ''} }`).join('\n')}
 const OPEN = new Set(`))
 let page = readFileSync(to + '/index.html', 'utf8')
 page = part(page, '  <h1>', '</header>', `  <h1>The new voice: clearer men, and the melody of real readers</h1>
@@ -45,5 +45,5 @@ page = page.replace('LibriTTS (Google, CC BY 4.0)', 'LibriTTS (H. Zen and others
 page = page.replace(/<title>.*<\/title>/, '<title>Test build: clearer men and the melody of real readers, live</title>').replaceAll('five persons', 'seven persons')
 writeFileSync(to + '/index.html', page)
 for (const f of ['index.html', ...readdirSync(to + '/engine').filter((f) => f.endsWith('.js')).map((f) => 'engine/' + f)])
-  writeFileSync(`${to}/${f}`, readFileSync(`${to}/${f}`, 'utf8').replace(/\?v=[\w-]{8,}/g, '?v=20261230join2'))
+  writeFileSync(`${to}/${f}`, readFileSync(`${to}/${f}`, 'utf8').replace(/\?v=[\w-]{8,}/g, '?v=20261230join3'))
 console.log('made', to)
