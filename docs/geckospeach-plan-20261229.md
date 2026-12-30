@@ -175,8 +175,8 @@ No person has listened to these voices yet. All repairs were made without a larg
 - After each change of the throat, do the word test again. The lower man became worse because this step was missing.
 
 **Known faults now**
-- The woman speaks about 13 % quicker than the middle of 12 real readers (M).
-- The strong vowels of the man are too long and his weak vowels too short (M, but the tool is not precise).
+- Corrected at 07:50 UTC with a better tool and 38 readers (M, not checked yet, [record](https://github.com/danbri/glitchcan-minigam/blob/wip/geckospeach-beat/geckopeach/research/lengths-20261230/README.md)): the woman is only 3 to 5 % quicker than the middle reader, not 13 %. The man's strong vowels are only a little too long.
+- **Each word has nearly the same length in each sentence** (spread of content words 0.11 and 0.07; readers 0.15 to 0.25). Small words are too short. Kokoro has these faults too. This is the largest difference in the lengths (M).
 - The man has nearly the same tune in each sentence: 0.40, readers up to 0.36 (M).
 - Some short lists still have no pause (M).
 - Words in noise are not tested for the men with the new melody.
