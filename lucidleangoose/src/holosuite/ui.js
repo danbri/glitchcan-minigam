@@ -110,10 +110,11 @@ function standingPanel(s){
   const k=s.tuning, value=standingDefaults[k]
   const step=k==='kneeBend'?.005:k==='pelvisK'||k==='pelvisD'?.01:value>=300?10:value>=10?1:.05
   return section('Muscle controller','<span>WebGPU · CTRNN</span>')+
+      '<div class="mass-pair">Spine · stored energy <output id="spine-energy">—</output></div>'+
       '<div class="mass-pair">Peak effort adjustment <output id="neural-peak">—</output></div>'+
       '<div class="mass-pair"><span>Vision L / R <output id="retina">—</output></span><span>Impact <output id="sound">—</output></span></div>'+
       '<div class="neural" aria-label="Recurrent cell states">'+Array.from({length:cells},(_,i)=>'<output id="cell-'+i+'">—</output>').join('')+'</div>'+
-      hint('Six recurrent cells drive muscle recruitment. Choose Get up under Motion to test recovery.')+
+      hint('Relax all muscles keeps passive joint tension. Spine energy tracks the elastic bend and twist of the lower back.')+
     section('Standing balance','<span>Core <output id="core-rms">—</output></span>')+
     options('tuning',names,k,'Reflex')+
     range('gain','Default '+value,s.standing[k],...standingLimits[k],step,k==='kneeBend'?' rad':'')+

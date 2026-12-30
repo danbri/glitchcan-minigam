@@ -15,7 +15,7 @@ export const modeBase = palmBase + 18 + 6
 if(modeBase+6>splitBase-16) throw Error('Tissue history overlaps gait')
 const orderBase = 106, linkBase = 16384, hingeBase = 168, routeBase = hingeBase + 12*jointCount
 export const tendonBase = routeBase + 32*72
-if (orderBase + linkCount > hingeBase || terrain + 64 + 18*linkCount > muscleReport || seedWords + 1024 > reliefBase || tendonBase + 48*(muscleCount-72) > 7808 || muscleReport+3*muscleCount > 1969) throw Error('Overlapping anatomy fields')
+if (orderBase + linkCount > hingeBase || terrain + 64 + 18*linkCount > muscleReport || seedWords + 1024 > reliefBase || tendonBase + 48*(muscleCount-72) > 7808 || muscleReport+3*muscleCount+12+3 > 1969) throw Error('Overlapping anatomy fields')
 export const anatomyWGSL = /* wgsl */ `
 // Two palm coordinates occupy four words before the plantar histories.
 // No extra CPU download. A tick-zero actor has no prior contact.

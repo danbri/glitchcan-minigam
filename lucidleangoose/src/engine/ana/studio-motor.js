@@ -132,6 +132,7 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
     perceive(next){scene=next},
     set monitorBrain(on){monitor=on},
     get neuralState(){return info.monitor},
+    get spineEnergy(){return info.spineEnergy??0},
     get neuralPeak(){return info.neuralPeak??0},
     setStanding(options){
       standingProfile(options)

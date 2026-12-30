@@ -1046,9 +1046,11 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
             return {kg:result[j],offset:result[j+1],speed:result[j+2],relativeKinetic:result[j+3],
               potential:result[j+4],dissipation:result[j+5]}
           }
+          const lumbar=n*stride+i*packed+1966
           const slip=n*stride+i*packed+prefix+4090-tail
           return {
             neuralPeak:result[slip+4],
+            spineEnergy:result[lumbar]+result[lumbar+1]+result[lumbar+2],
             monitor:monitor && actors[i].monitor
               ? result.slice(brainRow+i*brainWords,brainRow+(i+1)*brainWords) : null,
             // Right then left, metres since entry into this motion.

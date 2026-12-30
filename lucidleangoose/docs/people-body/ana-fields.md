@@ -748,3 +748,60 @@ Early milestones increase cumulative return. A smooth rise can earn credit for a
 | 2560 | 984 | 424,497 | 196 | 25 |
 
 The [retained files](captures/ctrnn-52838503938/) include each latest resumable state, last passing checkpoint and its matched trials, and stream summaries. Quiet effort vetoed 106 comparisons for seed 2289 and 87 for seed 2560. A pass covers only one small set of conditions. These checkpoints have not replaced the local actor.
+
+### Passive midrange joint resistance
+
+The WebGPU actor now uses one aggregate elastic profile for each of 26
+axes. These cover the three trunk axes, both shoulders and elbows, both
+hips, knees and ankles, and the three neck axes. Existing coupled limits,
+scapular restraint, hand ligaments, tendon elasticity and joint damping
+remain separate. Relax all muscles removes voluntary strength. It cannot
+turn off the passive mechanics. An unsupported body can still fall.
+
+The reference coefficients in `rummage/src/d3/passive.rs` estimate the
+combined effect of joint capsules, discs and stretched tissue. The trunk
+still has one mechanical joint between pelvis and chest, even though the
+display distributes its motion along the vertebrae. This does not resolve
+individual ligaments, discs, tissue injury, or resting neural tone.
+
+For displacement x in radians from passive rest, b is half the travel
+towards that side's uncoupled limit, with a 0.05 rad minimum. The elastic
+moment is −x(k + c x²/(b² + x²)). The energy is
+
+    E = (k x² + c (x² − b² log(1 + x²/b²))) / 2
+
+Its gradient is continuous through rest. Holding the travel fixed on
+each side keeps the spring independent of neighbouring axes. The
+implicit integrator uses the curvature bound k + 9c/8. For a step dx
+the discrete work (moment − bound dx) dx plus the change in stored
+energy is nonpositive, including when the step crosses neutral. This is
+a local passivity check. It is not a proof about the entire integrator.
+
+`node scripts/ana-motor-webgpu.mjs --passive` compares pairs with identical
+muscle control, changing only these new entries before model upload.
+It samples every eight ticks and compares the GPU's pre-integration
+energy against an independent calculation. A decrease in stored energy
+can be dissipated. It does not measure useful work in getting up.
+
+### First staged recovery streams
+
+[GitHub run 52853591941](https://github.com/danbri/glitchcan-minigam/actions/runs/52853591941)
+used the body **before** midrange elasticity. The two streams made 196
+and 320 updates from 349,235 decisions in total. The 24 paired screens
+included 48 held-out recovery attempts per treatment. Both the reference
+and the candidates achieved three supported seats, zero foot-loading
+milestones after sitting and zero completed rises. No comparison passed.
+The [resumable candidates and results](captures/ctrnn-52853591941/) are
+for analysis only. Live weights did not change. The immediate curriculum
+bottleneck is holding a seat and transferring load onto the feet.
+
+The first six matched pairs ran on Chromium software WebGPU. In the
+two active recovery trials, the largest sampled absolute trunk angle
+across the three axes went from 59.5° to 55.4° and 67.9° to 48.2°.
+Neither actor got up. In the strength-off trial the largest angle
+increased from 16.3° to 33.3°. The passive model stored up to 2.64 J
+while all 72 proximal path forces were zero after the switch. These
+are different landing trajectories, not a controlled measurement of
+stiffness. Both configurations stayed up in quiet balance, the lateral
+7 N s nudge and the star stretch. One pair per scenario cannot establish
+a recovery rate or impact safety.

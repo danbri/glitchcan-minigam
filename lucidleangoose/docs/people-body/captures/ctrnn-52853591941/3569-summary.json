@@ -1,0 +1,102 @@
+{
+  "seed": 3569,
+  "updates": 320,
+  "samples": 216687,
+  "worstReplay": 1.5922686693592425e-06,
+  "outcomes": {
+    "reference": {
+      "trials": 30,
+      "grounded": 30,
+      "riseTicks": 30,
+      "satAt": 1,
+      "loadedAt": 0,
+      "extendedAt": 0,
+      "recovered": 0
+    },
+    "candidate": {
+      "trials": 30,
+      "grounded": 30,
+      "riseTicks": 30,
+      "satAt": 2,
+      "loadedAt": 0,
+      "extendedAt": 0,
+      "recovered": 0
+    }
+  },
+  "pairs": 15,
+  "passed": [],
+  "failures": {
+    "incomplete rise 3": 15,
+    "incomplete rise 4": 15,
+    "head load 3": 6,
+    "no recovery gain 3": 6,
+    "no recovery gain 4": 6,
+    "head load 4": 2
+  },
+  "level": 0,
+  "means": [
+    {
+      "name": "quiet",
+      "reference": {
+        "fall": 0,
+        "steady": 1,
+        "speed": 0.00446710225660661,
+        "slip": 1.7048787412932143e-05,
+        "rms": 0.05902008229338395,
+        "peak": 0.3549944758415222,
+        "reward": 0.7814750543888446
+      },
+      "candidate": {
+        "fall": 0,
+        "steady": 1,
+        "speed": 0.0044398163937488765,
+        "slip": 1.671463572468686e-05,
+        "rms": 0.05887288765437392,
+        "peak": 0.3500788450241089,
+        "reward": 0.7816297600808498
+      }
+    },
+    {
+      "name": "positive",
+      "reference": {
+        "fall": 0,
+        "steady": 0.9984251968503935,
+        "speed": 0.006642866861743426,
+        "slip": 0.0006011425439282903,
+        "rms": 0.07588113927837552,
+        "peak": 0.999640142917633,
+        "reward": 0.7721699402953758
+      },
+      "candidate": {
+        "fall": 0,
+        "steady": 0.9983634398641346,
+        "speed": 0.006622481010004506,
+        "slip": 0.0005868514215762843,
+        "rms": 0.07585741254874573,
+        "peak": 0.9996416171391805,
+        "reward": 0.7722436552288926
+      }
+    },
+    {
+      "name": "negative",
+      "reference": {
+        "fall": 0,
+        "steady": 0.9974988420565077,
+        "speed": 0.0066396317377547176,
+        "slip": 0.0003593449360171993,
+        "rms": 0.07514952265542554,
+        "peak": 0.9995261828104655,
+        "reward": 0.7721116625426477
+      },
+      "candidate": {
+        "fall": 0,
+        "steady": 0.9975297205496372,
+        "speed": 0.00660987147805355,
+        "slip": 0.0003672032744968116,
+        "rms": 0.0750188664742883,
+        "peak": 0.9995486934979757,
+        "reward": 0.7722678653140885
+      }
+    }
+  ]
+}

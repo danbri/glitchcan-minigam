@@ -3,6 +3,7 @@ import { chromium } from 'playwright'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 
+const passive = process.argv.includes('--passive')
 const brain = process.argv.includes('--brain')
 const stress=process.argv.includes('--reserve-stress')
 const reserve=stress||process.argv.includes('--reserve')
@@ -59,6 +60,7 @@ try {
     const file = new URL(r.request().url()).pathname.slice(1)
     if (!file) return r.fulfill({ body: '<!doctype html>', contentType: 'text/html' })
     if (parity && file==='serial.js') return r.fulfill({ body:referenceModule(), contentType:'text/javascript' })
+    if (passive && file==='ana-passive-check.mjs')return r.fulfill({body:readFileSync(new URL(file,import.meta.url)),contentType:'text/javascript'})
     if (brain && file==='ana-brain-check.mjs')return r.fulfill({body:readFileSync(new URL(file,import.meta.url)),contentType:'text/javascript'})
     if (support && file==='ana-support-trials.mjs') return r.fulfill({body:trialSource,contentType:'text/javascript'})
     if (mechanics && file==='ana-hand-checks.mjs') return r.fulfill({body:readFileSync(new URL(file,import.meta.url)),contentType:'text/javascript'})
@@ -69,7 +71,7 @@ try {
       contentType: file.endsWith('.js') ? 'text/javascript' : file.endsWith('.wasm') ? 'application/wasm' : 'application/json' })
   })
   await page.goto('https://ana.test/')
-  const result = await page.evaluate(async ({hardware,parity,mechanics,elastic,palms,brain,support,equilibrium,reserve,stress,weights,thumbs,tissue,stops,cervical,recovery,star,oblique,trace,baseline}) => {
+  const result = await page.evaluate(async ({hardware,parity,mechanics,elastic,palms,brain,passive,support,equilibrium,reserve,stress,weights,thumbs,tissue,stops,cervical,recovery,star,oblique,trace,baseline}) => {
     const { motorBatch, studioActor, corePaths } = await import('./motor-gpu.js')
     const adapter = await navigator.gpu.requestAdapter()
     if (!adapter || (hardware && adapter.info.isFallbackAdapter)) throw Error('Requested WebGPU adapter unavailable')
@@ -138,8 +140,14 @@ try {
     }
     const raw=new Map()
     const capture=Object.assign((w,f)=>raw.set(w,f.slice()),{lastOnly:true})
-    const batch = await motorBatch(device, stops ? 106 : stress ? 24 : 15, {weights,audit:reserve ? capture : trace ? traceFrame : parity && compare, contactRows:parity?2:undefined})
+    const batch = await motorBatch(device, stops ? 106 : stress ? 24 : 15, {weights,audit:reserve||passive ? capture : trace ? traceFrame : parity && compare, contactRows:parity?2:undefined})
     const module = await WebAssembly.compileStreaming(fetch('./controller.wasm'))
+    if(passive){
+      const {checkPassive}=await import('./ana-passive-check.mjs')
+      const data=await checkPassive(device,batch,module,studioActor,raw)
+      if(faults.length)throw Error(faults.join(' / '))
+      return data
+    }
     if(brain){
       const {checkBrain}=await import('./ana-brain-check.mjs')
       const data=await checkBrain(device,batch,module,studioActor)
@@ -1006,7 +1014,7 @@ try {
     if(faults.length) throw Error(faults.join(' / '))
     batch.close()
     return {elapsed,transfers:batch.transfers,device:adapter.info.architecture,states:states.map(s=>({...s,phases:[...s.phases]}))}
-  }, {hardware,parity,mechanics,elastic,palms,brain,support,equilibrium,reserve,stress,weights,thumbs,tissue,stops,cervical,recovery,star,oblique,trace,baseline:!!prior})
+  }, {hardware,parity,mechanics,elastic,palms,brain,passive,support,equilibrium,reserve,stress,weights,thumbs,tissue,stops,cervical,recovery,star,oblique,trace,baseline:!!prior})
   if(cervical){
     const {layerRig,carry,boneIndex,NM}=await import('../src/engine/characters/layer-rig.js')
     const info=JSON.parse(readFileSync(new URL('../src/engine/ana/bone-rig.json',import.meta.url)))
@@ -1085,7 +1093,19 @@ try {
       settledWithStep:settled.filter(r=>r.steps>0).length}
   }
   console.log(JSON.stringify(result))
-  if(brain){
+  if(passive){
+    assert.equal(result.trials.length,12)
+    for(const s of result.trials){
+      assert.ok(s.error<1e-4 && Number.isFinite(s.peakAngle))
+      if(!s.enabled)assert.equal(s.store,0)
+      if(s.mode==='relax'){
+        assert.equal(s.lateForce,0)
+        assert.ok(s.height<.5)
+        if(s.enabled)assert.ok(s.store>.01 && s.released>.01)
+      }
+      if(s.mode==='balance'||s.mode==='nudge')assert.ok(s.height>.8 && s.up>.9)
+    }
+  }else if(brain){
     const {runs,probes:p}=result
     const [duplicate,quiet,left,right,sound]=p[8]
     assert.deepEqual(duplicate,quiet)

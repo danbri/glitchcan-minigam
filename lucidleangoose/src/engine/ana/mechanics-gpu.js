@@ -121,7 +121,21 @@ fn passiveJoint(j:u32){
    }
  }
  jointStop(j,m(a+1));
- t-=m(a+3)*(q+dt*v-m(a+4));k+=dt*m(a+3);
+ // Mid-range elasticity is independent of muscle strength. Model
+ // constants match d3/passive.rs. Use uncoupled travel for this term,
+ // leaving the full coupled gradient to the end stops above.
+ let neutral=m(a+4);let x=q-neutral;let slope=m(a+3);let band=m(8412+j);
+ let h=hinge(j);
+ let radius=max(.05,.5*abs(select(m(h+3),m(h+4),x>0.)-neutral));
+ let b=radius*radius;
+ let implicit=dt*(slope+1.125*band);
+ t-=x*(slope+band*x*x/(b+x*x))+implicit*v;k+=implicit;
+ if(j<3u){
+   // Pre-integration lumbar potential in joules, distinct from kinetic
+   // energy. The passive law uses the same scale as the mass ledger.
+   let e=.5*(slope*x*x+band*(x*x-b*log(1.+x*x/b)));
+   write(1966+j,max(0.,e)*m(1)*m(0)*m(0)/(m(2)*m(2)));
+ }
  effort(j,t);resistance(d,d,k);
 }
 fn wrap(x:f32)->f32{return x-2.*pi*floor((x+pi)/(2.*pi));}

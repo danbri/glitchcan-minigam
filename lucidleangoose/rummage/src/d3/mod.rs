@@ -3,6 +3,7 @@ pub mod math;
 pub mod body; pub mod hand; #[cfg(feature = "hands")] pub mod bench;
 #[cfg(feature = "hands")] pub mod play;
 pub mod people;
+#[cfg(feature = "hands")] pub mod passive;
 pub mod world;
 #[cfg(feature = "paths")] pub mod paths;
 pub mod task;

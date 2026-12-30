@@ -425,6 +425,7 @@ function metrics() {
   if(state.tab==='Body'){
     const peak=$('#neural-peak')
     if(peak){
+      $('#spine-energy').textContent=actor.spineEnergy.toFixed(3)+' J'
       peak.textContent=actor.neuralPeak.toFixed(3)+' Nm'
       const data=actor.neuralState
       if(data){

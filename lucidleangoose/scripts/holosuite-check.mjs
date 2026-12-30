@@ -481,6 +481,7 @@ try{
     await click('play')
     await page.waitForFunction(()=>document.querySelector('#live').textContent==='Paused')
     await page.waitForFunction(()=>document.querySelector("#core-rms")?.textContent.endsWith("%"))
+    assert.match(await page.textContent('#spine-energy'),/^\d+\.\d{3} J$/)
     assert.match(await page.textContent('#core-rms'),/^\d+\.\d%$/)
     if(brain){
       assert.equal(await page.locator('.neural output').count(),6)

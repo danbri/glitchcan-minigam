@@ -339,6 +339,12 @@ impl Sim {
             }
             k += p.damp * 0.25; t -= p.damp * 0.25 * qd; 
             if edge.abs() > 0.6 { t -= back * (edge.signum() * (edge.abs() - 0.6) + 0.02 * qd); k += 0.02 * back; }
+            #[cfg(feature="hands")]
+            if j <= NECK_SIDE {
+                let (moment, bound) = super::passive::spring(j,self.q[j],p.lim);
+                t += moment - DT * bound * qd;
+                k += DT * bound;
+            }
             // Ligaments: a soft zone before the limit, then a stiff stop.
             let (x, row, count) = coupled_excursion(&md, &self.q, j);
             let [lo, hi] = p.lim;

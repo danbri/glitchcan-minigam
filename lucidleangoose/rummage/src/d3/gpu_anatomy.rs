@@ -263,6 +263,10 @@ impl Sim {
             data[o] = m.pairs[j].damp as f32;
             data[o + 1] = m.pairs[j].stop as f32;
             data[o + 5] = m.hinges[j].skew as f32;
+            let [k,band,rest] = super::passive::profile(j);
+            data[o + 3] = k as f32;
+            data[o + 4] = rest.to_radians() as f32;
+            data[super::passive::BAND+j] = band as f32;
             if j < BJ {
                 data[o + 2] = (super::comfort::REST[j] / 57.29578) as f32;
             }

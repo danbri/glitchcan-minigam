@@ -237,3 +237,12 @@ The earlier [seven-body test](captures/standing/brain.csv) compared the ordinary
 At tick 64 (267 ms) left versus right vision changed the requested trunk roll from +0.131 to −0.139 reference Nm. The largest difference among the 72 proximal muscle activations was 0.01272. The hidden-object control matched the empty scene, and both empty-scene actors matched across dispatch reordering. All seven stayed up through five seconds without a step, with final half-second peak mass-centre speed below 0.00034 m/s. The control also passed. This verifies an active signal path and gives no evidence of improved walking or stronger push recovery.
 
 The first sensor check revealed two saturated inputs. The corrected reserve signal divides summed remaining capacity by summed current capacity across the 150 paths. The length signal now reads length from the second field of each path record. Proximal lengths are divided by a 1/3 m reference and distal lengths use their existing fibre normalization. The network receives the mean minus one. The 1/3 m reference is a scaling estimate, not measured slack length. In the empty scene the six probes spanned 0.9452–0.9586 in reserve and −0.0706 to −0.0682 in length. A pooled reserve can hide individual overloaded muscles.
+
+### Passive response
+
+In **Body**, **Spine · stored energy** reports joules in the three
+passive trunk springs at the last sampled pose, immediately before
+integration. This excludes damping, muscle work and end stops. Try
+**Motion → Fall** or **Relax all muscles**. A bent trunk can retain
+energy with all voluntary strength off. The joint coefficients are
+estimates. See [the joint model](ana-fields.md#passive-midrange-joint-resistance).
