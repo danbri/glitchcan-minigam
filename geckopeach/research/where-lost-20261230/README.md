@@ -289,3 +289,36 @@ The filters and the tube of `woman8` cost 0.14 in UTMOS22. I take away one part 
 The forecast (tube) was wrong: it is the list of the hisses. Both opinion models agree, so this is a candidate for a small repair. **Rule, written before the numbers:** I take away one group of sounds of the list at a time (weak stops `T- K- P- D-`; `S Z SH ZH CH JH`; `TH F V DH HH`; `T K P B D G N`) on the 24 choice sentences. The form that goes to the test keeps as much of the list as possible and gets at least half of the gain. The list was made for clear words, so the test counts the wrong words too. The test runs one time, on the 24 new sentences, with the rule of section 5.
 
 **Choice (measured, 09:25 UTC).** Change against `woman8`: without the weak stops UTMOS22 +0.07 (2.9), NISQA -0.01; without `S Z SH ZH CH JH` +0.04 (4.5), +0.02; without `TH F V DH HH` +0.04 (3.1), +0.03 (2.1); without `T K P B D G N` +0.02 (3.2), +0.01. The parts add up, no single one is the fault. The form with at least half of the gain that keeps the most: **`lighthiss`** = the list without `T- K- P- D- TH F V DH HH`: +0.11 (4.1), +0.02 (1.2). It goes to the one test on the 24 new sentences.
+
+**The one test (measured, 09:33 UTC, 24 new sentences, `data/new-test.json`).** `lighthiss` against `woman8`:
+
+| measure | woman8 | lighthiss | change (standard errors) |
+|---|---|---|---|
+| UTMOS22 | 4.09 | 4.14 | +0.05 (3.2) |
+| NISQA-TTS | 3.71 | 3.72 | +0.01 (0.5) |
+| near frame x 100, WavLM 6 / WavLM 9 / HuBERT 6 | 276.3 / 240.2 / 382.3 | 275.1 / 238.7 / 381.9 | -1.2 (3.0) / -1.5 (3.8) / -0.4 (1.1) |
+| wrong words (small.en) | 1 of 231 | 1 of 231 | 0 |
+| loudness of `T- D- TH F V DH HH` against af_heart, mean size of the error in two bands | 4.0 dB | 3.2 dB | nearer; but the weak T gets worse over 3 kHz (-5.0 -> -8.6 dB) |
+
+It passes the rule of section 5 (two families better, none worse, words equal, the physical measure nearer). **The gain is small** (an eighth of her whole UTMOS22 loss) and half as large as on the choice sentences. It is `woman8light` in `data/forms.json`: an own form, nothing changes for `woman8`. I advise it only after an ear has heard `8trial-lighthiss` beside `7person`, because a weaker last T can make "hat" less clear, and words in noise are not tested.
+
+## 21. The same steps from four real readers (measured, 09:33 UTC, `data/arctic.json`)
+CMU ARCTIC, 40 sentences each that the network `hear-0` did not learn, Python engine at 16 kHz. Change against the recording.
+
+| reader | UTMOS22 of the recording | `heard`: UTMOS22 | NISQA | near frame x 100 | quick changes, dB | then `even`: UTMOS22 | NISQA |
+|---|---|---|---|---|---|---|---|
+| slt (woman) | 4.39 | -0.24 (6.9) | -0.68 (9.9) | +5.9 (9.9) | -0.32 (15) | +0.04 | -0.03 |
+| clb (woman) | 4.41 | -0.18 (6.9) | -0.18 (2.6) | +5.9 (13) | -0.32 (13) | +0.03 | -0.02 |
+| bdl (man) | 4.31 | -0.50 (15) | -0.80 (10) | +7.2 (11) | -0.44 (17) | +0.09 | -0.01 |
+| rms (man) | 4.42 | -0.23 (14) | -0.55 (6.6) | +11.7 (15) | -0.47 (26) | +0.03 | -0.04 |
+
+**The same place, with persons and not with a synthetic teacher:** mouth network and engine lose in all four readers and in each family; folds by rule cost nothing in these measures. The men lose more than clb, as am_michael does. Here the Frechet distance (WavLM 6) also gets worse, by 0.03 to 0.11 (2.3 to 5.4 standard errors).
+
+## 22. Answer
+1. The naturalness gets lost **between the picture of the sound and the sound: in the pulses and the noise of the engine in voiced sounds**, more for the man than for the woman. Three families of measures and four real readers agree.
+2. Of the UTMOS22 loss of the whole chain this part is 64 % for the man (0.25 of 0.39) and 22 % for the woman (0.09 of 0.42); of the NISQA loss 107 % (1.20 of 1.12: later steps give a little back) and 86 % (0.44 of 0.51). For the woman UTMOS22 puts the filters of her person (0.14) and the melody (0.09) at the same height or over it.
+3. It cannot be repaired by a rule: fixed curves do nothing, chance makes it worse. The plan of section 19 comes next, first its small proof.
+4. Forecasts of section 4: `heard` -0.30 (measured -0.09 and -0.25: too dark), `even` -0.03 (0.00 and -0.02), `picture` -0.10 (+0.01 and +0.03: wrong), `times` -0.03 (right), `melody` -0.03 and -0.05 (-0.09 and -0.10: too bright), `melody` -> `person` (folds and filters together) woman +0.05 (-0.20: wrong), man -0.10 (-0.01: too dark). "The folds, too regular" was right as a place, but making them less regular by rule does not help.
+5. Nobody has listened. The owner's ear decides if `1heard-voice` is really nearer to a person than `1heard`. **If the owner hears no large difference there, the plan of section 19 repairs the wrong thing.**
+
+Deviations from the plan: DNSMOS P.808 was stopped; the exchanges have 24 of the 48 test sentences; the damage has 12 sentences for each voice; the quick opinions of sections 16 and 17 use only the two opinion models. Test sentences were used for the look inside, so they are not new for a later choice. The 24 new sentences are now used (woman, one test).

@@ -18,6 +18,7 @@ More clips, to look inside the largest loss (they hold parts of the teacher's so
 |---|---|
 | `1heard-sizes` | as `1heard`, but each harmonic and the noise beside it have the teacher's size, pulse by pulse |
 | `1heard-voice` | as `1heard`, but all of the vocal folds' sound is the teacher's; only our stops and hisses stay |
+| woman: `8trial-lighthiss` | `7person` with a shorter list `hiss` (`data/forms.json`, woman8light); a trial |
 | man: `8trial-quick` | `7person` with the option `rough.quick`. The programs do not agree about it (UTMOS22 worse, NISQA better), so it is a trial and no repair |
 | man: `9folds8` | the person folds8 of people-live-8, with less regular folds |
 

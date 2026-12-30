@@ -2637,4 +2637,7 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - **Which measure sees what** (known damage): UTMOS22 sees all, most a buzz and lost phases. NISQA-TTS misses a buzz and sometimes a flat melody, and is hard on noise. The near frame of WavLM sees vocoder, buzz and smoothing. The Frechet distance to many readers sees a flat melody and smoothing, not a vocoder; one voice is far from 79 readers for its colour alone, so do not use it to order our steps.
 - Real LibriTTS readers get UTMOS22 4.03 and NISQA 3.62, like our woman. A score like that of a reader proves nothing.
 - Traps: the page engine is 5.75 ms late (92 samples at 16 kHz), not 11 ms. `lack.load` reads 48 or 16 kHz only: a 24 kHz file comes out 1.5 times too slow, without an error. `os.fork` in `person.py` hangs when JAX runs beside it: set `OPENBLAS_NUM_THREADS=1`. In class Uneven `period: 0` takes the limit `most` away.
+- Four real readers of ARCTIC (slt, clb, bdl, rms) lose at the same place as the synthetic teacher: UTMOS22 0.18 to 0.50 from the recording to our engine with their own picture, times and closings.
+- The list `hiss` of `woman8`, made for clear words, costs 0.17 in UTMOS22; `woman8light` (without `T- K- P- D- TH F V DH HH`) gets 0.05 on new sentences with equal words. Trial, not heard.
+- First clips to hear: `clips/<text>-<person>-0teacher`, `1heard-voice`, `1heard`, `7person`.
 
