@@ -126,3 +126,48 @@ VCTK is flat and quick, with few pauses; LibriTTS moves more (men: mean step 3.1
 
 ## 7. Files
 `scripts/kokoro.py` (Kokoro says the texts), `borders.py` (PocketSphinx and laying), `features.py`, `fair.py` (tables), `places.py`, `other.py` (the proof of section 2), `jobs.py` (the list of files; paths of this machine). `data/tables.txt`, `all.json`, `places.txt`, `places.json`, `borders.txt` (errors of the borders), `pauses.txt`. The time of the whole run: about 25 minutes with 2 processes.
+
+# Task 2: repair of the rhythm and the melody
+Started 30 December 2026, 02:05 UTC. **This plan was pushed before the first number of the repair.** I had read sections 1 to 7 and the independent check of the levels (`../real-readers-20261229/README.md`, section 14, "All kinds of faults"). That check found two more faults: the woman says the same tune in each sentence, and her sentences end too low.
+
+## 8. What I change, and what I do not change
+| part of the voice | change |
+|---|---|
+| lengths of the sounds | **no training.** Section 2 says that they are as good as those of a reader. The networks of the mouth also learned with borders of Kokoro, and borders of another tool have other habits. Only one number for the speed of each sentence |
+| where a pause is, how long it is | the two small networks learn again, from readers |
+| pause between two sentences | 0.45 s for all now; from readers |
+| melody | the two networks (woman, man) start from the ones of today and learn from readers of the same sex. Each reader is moved to the same middle pitch and the same width. New inputs: the **style** of a sentence (height, width, start against end, last vowel) and the **weight of each strong word** |
+| style of a sentence | from the text (length, place in the paragraph, question, list, speech of a person) plus a part by chance, as large as readers have it. The chance comes from the text, so the same text always sounds the same |
+
+**Why inputs for style and weight:** many readers say one sentence in different ways. A network that learns the mean of them is flat. With the style as an input it learns one reading at a time. When the voice speaks, the style is chosen first and then the melody follows it.
+
+**Data:** LibriTTS (CC BY 4.0, https://www.openslr.org/60/, copy https://huggingface.co/datasets/mythicinfinity/libritts). Many readers, no reader more than 60 utterances. Borders: PocketSphinx with our own sounds (section 1), so no labels of other people are necessary. Only numbers are kept, no sound.
+| part | readers | use |
+|---|---|---|
+| train.clean.100 | about 200 | learning |
+| dev.clean, without the readers of section 1 | about 25 | choice of all numbers |
+| **test.clean, without the readers of section 1** | about 25 | one test at the end |
+| **CMU ARCTIC**, readers from the USA (free licence of Carnegie Mellon University), sentences that all of them read | about 7 | one test at the end: pauses at wrong places and likeness to the mean reader (many readers for one sentence). Older steps of this project used some of these readers for the sound of the voice, but not for the rhythm |
+
+## 9. Measures and limits, written before the first number
+Measured in the sound of the voice, with PocketSphinx borders, by the programs of section 7. "Now" = today's rhythm, "new" = the repair; the sound (`airreal`, `presentreal2`) is the same.
+| | measure | limit for the new rhythm |
+|---|---|---|
+| 1 | pauses of 150 ms or longer where less than 1 of 10 ARCTIC readers makes one (7 or 8 readers: where none of them makes one), for 10 sentences | less than half of now, and not over the highest reader |
+| 2 | pauses, % of the time (LibriTTS test) | inside 25 to 75 % of the readers |
+| 3 | share of commas with a pause (LibriTTS test) | within 12 points of the middle reader |
+| 4 | height from sentence to sentence, SD, semitones | 0.8 to 1.5 |
+| 5 | speed from sentence to sentence, SD of ln | 0.07 to 0.11 |
+| 6 | man: strong vowels less weak vowels, against the readers | half of now or less |
+| 7 | last vowel against the middle | inside 25 to 75 % of the readers |
+| 8 | likeness of the tune of one sentence to that of the next (r) | inside 5 to 95 % of the readers |
+| 9 | likeness of the melody to the mean of the ARCTIC readers (r) | not under now by more than 0.03 |
+| 10 | likeness of the lengths to the mean reader (r) | not under now by more than 0.02 |
+| 11 | wrong words, small.en and Parakeet, new sentences | not over now by more than 1 % of the words with either |
+| 12 | UTMOS22 | not under now by more than 0.1 |
+| 13 | extreme places: largest step from vowel to vowel in a sentence, longest sound, longest pause inside a sentence, highest and lowest vowel | none over the 99.5 % value of the readers |
+| 14 | speed of the whole speech | not slower than now by more than 3 % |
+
+A limit that is missed stays in the record. The choice is made on dev.clean only. If 9, 11, 12 or 13 fails, the new rhythm is not for the page before the owner has listened.
+
+**Forecasts (I):** 1, 2, 3, 4, 5, 7 and 8 kept. 6: just kept. 9: a little better for the man (0.05), equal for the woman. 11: equal or 0.5 % worse. 12: 0.05 lower, because this judge likes flat read sentences. 13 is the most probable fault: a rare strong word gets too high. The largest danger for a listener: a sing-song from the style by chance, or stress on a wrong word from the chance in the weights. So chance in the weights starts at half of that of the readers.
