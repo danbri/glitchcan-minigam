@@ -11,7 +11,7 @@ def val(w, f, m):
             except KeyError: pass
         if v: o[i] = np.mean(v)
     return np.array([o[i] for i in sorted(o)])
-def sec(w, c): return np.sum([np.mean([C[c]['sec'] for C in N.values() if c in C]) for N in R[w].values() if any(c in C for C in N.values())])
+def sec(w, c): return np.mean([np.mean([C[c]['sec'] for C in N.values() if c in C]) for N in R[w].values() if any(c in C for C in N.values())])
 ms = lambda v: (v.mean(), v.std(ddof=1) / len(v) ** .5) if len(v) > 1 else (np.nan, np.nan); s_ = lambda m: -.1 if m == 'near' else 1.; pr = lambda v, m: '%+.3f (%.3f)' % ms(v)
 def gain(w, d, g, m, by='-'):
     s = -1. if m == 'near' else 1.
@@ -22,7 +22,7 @@ def over(w, d, g, m):
     if g in ('low', 'mid', 'high'):
         a = {b: gain(w, d, b, m) for b in ('low', 'mid', 'high')}; return a[g] - sum(a[b] for b in a if b != g) / 2
     s = -1. if m == 'near' else 1.; g2 = 'change' if g == 'steady' else g; p = ('A' if d == 'A' else 'B') if g != 'steady' else ('B' if d == 'A' else 'A'); q = 1. if d == 'A' else -1.; return val(w, lambda c: s * q * (c(f'{p}-{g2}') - c(f'{p}~{g2}')), m)
-def share(w, g): t = sec(w, 'speech'); return ((t - sec(w, 'A-change')) if g == 'steady' else sec(w, ('A-' if any('A-' + g in C for N in R[w].values() for C in N.values()) else 'A~') + g)) / t
+def share(w, g): t = sec(w, 'speech'); return ((t - sec(w, 'A~change')) if g == 'steady' else sec(w, ('A-' if g in ('low', 'mid', 'high') else 'A~') + g)) / t
 for what in sys.argv[2:]:
     for w in R:
         n = {m: len(loss(w, m)) for m, _ in K}; print('==', what, w, 'sentences', n)
@@ -37,7 +37,7 @@ for what in sys.argv[2:]:
                 for d in 'AB': print(l, d, ' '.join('%.0f%%:%.0f%%' % (100 * share(w, g), 100 * gain(w, d, g, m, '~').mean() / L) for g in sorted(G, key=lambda g: share(w, g))))
         if what in ('groups', 'bands'):
             for g in (G if what == 'groups' else ('low', 'mid', 'high')):
-                t = share(w, g); T = t * sec(w, 'speech') / len(R[w]); r = '%-8s time %2.0f %%' % (g, 100 * t)
+                t = share(w, g); T = t * sec(w, 'speech'); r = '%-8s time %2.0f %%' % (g, 100 * t)
                 for m, l in K:
                     if not n[m]: continue
                     for d in 'AB': v = gain(w, d, g, m); o = ms(over(w, d, g, m)); r += ' | %s %s %s %+.3f/s over lot %+.3f (%.1f)%s' % (l, d, pr(v, m), v.mean() / T, o[0], o[0] / o[1], '*' if o[0] > 2 * o[1] else '-' if o[0] < -2 * o[1] else ' ')

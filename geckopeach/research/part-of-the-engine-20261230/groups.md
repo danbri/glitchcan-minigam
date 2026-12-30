@@ -61,6 +61,9 @@ From ours to the teacher in frames of two periods at the closings (which are equ
 ## 7. Program for speed
 The machine is shared. UTMOS22 runs with 8-bit weights and in groups of equal length; a part of the sounds is scored with the full weights too, to see the error of this. The near frame is measured for one noise only.
 
-## 8. Controls: what was seen before the groups (15:12 UTC)
+## 8. Controls: what was seen before the groups (15:05 UTC)
 - **A fault, found with the controls (M).** The teacher's sound of the MAN has the opposite sign of ours, that of the WOMAN has the same sign. With one sign for both, all numbers of the woman were wrong (the cuts then went through opposite waves). The program now finds sign and delay for each voice from all its sentences: man 82 samples, opposite sign, likeness of the waves 0.51 (0.20 with the other sign); woman 86 samples, equal sign, 0.58 (0.32). First numbers of the woman thrown away; no group was scored before this.
 - **A new control, added now, before any group.** The man showed at once: with the teacher in 54 % of the time by lot only 9 to 24 % of the loss is back, and with ours in 54 % of the time 72 to 77 % of the loss is there. Two explanations: a little of our sound costs nearly as much as much of it, or each change from one sound to the other costs. **Control 5:** one cut only, in the middle of the sentence (teacher first, and ours first). If half the time in one block gives back about half of the loss, the many changes cost, and gains in direction A are too low. Forecast (I): 35 % back.
+
+## 9. First numbers of the man, one noise (15:18 UTC; the final table is in section 10)
+Teacher against ours: UTMOS22 0.20 (0.02), NISQA 0.63 (0.06). Controls 1 and 2 pass. Clips of the man: `clips/`, commit in section 11.
