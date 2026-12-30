@@ -1,0 +1,67 @@
+# Which part of the fine form makes the machine sound? (started 30 December 2026, 08:50 UTC)
+
+Branch `wip/geckospeach-fine`, from `wip/geckospeach-join`, with `wip/geckospeach-lost` merged in. Marks: M measured, R read, I inferred, N not tested.
+**No person has judged this. A computer score never proves a good voice.** Sections 1 to 6 were written and pushed before any number of this work.
+This file is the diagnosis. The two repairs have their own files: `physics.md` (rules in the engine) and `learned.md` (learned from sound).
+
+## 1. The question
+`../where-lost-20261230/README.md`, sections 10 to 14 (M): the largest loss is between the picture of the teacher and our sound, in the fine form of the voiced sounds: pulses, noise between the harmonics, phases. Which of these parts makes the loss, and what does a real source have that ours does not have?
+I had seen the file of scores `form.log` of that work before I wrote this (exchange of irregular part, phase and size of frames, 08:50 UTC). It says for the man: NISQA -1.10, of which our irregular part alone costs 0.85, our sizes of the harmonics 0.88, our phases 0.35; with sizes and phases of the teacher the loss is only 0.14. So my forecasts are not blind.
+
+## 2. Sounds
+| who | sound | sentences |
+|---|---|---|
+| woman `af_heart`, man `am_michael` (Kokoro, Apache-2.0) | teacher, and `heard` = our engine with the picture, the times and the closings of the folds of the teacher | 24 for choices, 24 of LibriTTS `test.clean` for the test |
+| real readers bdl, rms (men), slt, clb (women) of CMU ARCTIC, on this machine only | recording, and `heard` (Python engine, `hear-0`) | 10 for choices, 10 others for the test |
+| many readers: LibriTTS `test.clean` and `dev.clean`, about 79 readers | recording, only for the numbers of section 6 | about 6 each |
+
+All at 16 kHz. Sounds without voice always come from the teacher or the recording. So only the voiced sounds change.
+
+## 3. The method (`scripts/source.py`)
+1. **Cut.** Each voiced pulse k has a window of two periods round the closing of the folds. All windows add up to the sound again, sample by sample.
+2. **Take the tube away.** The envelope H(k) comes from three periods (CheapTrick of WORLD), mean over the pulse and its two neighbours (1 2 1), minimum phase. Source of the pulse = spectrum of the window / H(k).
+3. **Parts of the source.**
+   - P(k), the mean form: weighted mean of 4 pulses before and 4 after, without the pulse itself, after a small correction of the closing time (0.3 ms at the most). It has a size and a phase at each frequency.
+   - C(k), the change from pulse to pulse: one complex number in each of about 10 bands (strength, form), against its own mean over the neighbours. The period: time of the closing against a smooth line through the neighbours.
+   - N(k), the noise: all that stays.
+   - source = C x P + N, exactly.
+4. **Put together again** with H(k) of the teacher. In 24 bands the power over about 8 pulses is held at the power of the teacher (6 dB at the most), so the loudness of the bands is equal in all forms.
+
+## 4. The forms
+| task | name | what changes in the voiced sounds |
+|---|---|---|
+| a | `true` | nothing: all parts cut, taken from the tube, put together (control of the method) |
+| | `chance` | control: the changes of period, strength and form come from another pulse near (2 to 5 pulses away): same size, other chance |
+| | `othernoise` | control: the noise comes from another pulse near |
+| b | `soundform` | P is one mean for the whole sound (each vowel, nasal, L R W Y of the sentence) |
+| | `oneform` | P is one mean for the whole voice |
+| c | `eventime`, `evenstrength`, `evenform`, `evenall` | no quick change of the period, the strength, the form, all three |
+| d | `nonoise`, `flatnoise` | no noise; noise of the same power in each band, constant in the period |
+| e | `beatnoise`, `opennoise` | as `flatnoise`, but with the mean form in the period that this voice has (measured in 6 bands); only in the open part of the period (a rule) |
+| f | `minphase`, `ourphase` | P with minimum phase; P with the phase of our engine |
+| g | `ours` | our source of today (`heard`), the envelope of the teacher |
+| h | 16 mixtures | size of P, phase of P, change C, noise N: each from us or from the teacher. From all 16 comes the share of each part (mean of its effect over all orders, "Shapley value") |
+
+## 5. Measures, forecasts, rules
+**Measures:** NISQA-TTS, UTMOS22 (higher is better); near frame of WavLM layer 6 x 100 (lower); peak of the cepstrum, dB; depth between the harmonics in four bands, dB; quick changes (25 to 50 Hz), dB. The last three must be like the teacher. All paired by sentence, with standard errors.
+**What the measures cannot say:** real readers get 4.03 and 3.62, less than Kokoro. A measure says only that something is different from what its listeners liked. The physical numbers say how far we are from people, not if a person hears it. The sum of parts is not the whole: they work together.
+
+| forecast (I) | woman | man |
+|---|---|---|
+| `ours` against `true`, NISQA | -0.4 | -1.1 |
+| share of size, phase, change, noise | 35, 20, 10, 35 % | 45, 15, 10, 30 % |
+| `evenall` | -0.10 | -0.15 |
+| `flatnoise`; `beatnoise` | -0.15; -0.08 | -0.20; -0.10 |
+| `soundform`; `oneform` | -0.05; -0.25 | -0.05; -0.30 |
+| `minphase` | -0.10 | -0.20 |
+| `chance`, `othernoise` | under 0.05 | under 0.05 |
+
+**Rules:**
+1. A form counts only if its loss is larger than the loss of its control by 2 standard errors.
+2. A part is a cause if its share is 25 % or more in NISQA and in one more of UTMOS22 and near frame, for this person.
+3. If the controls lose over a third of `ours`, the method is too rough and I say so.
+4. Settings of the method are chosen on the choice sentences. The test sentences are used one time.
+
+## 6. Numbers for the builders
+For each reader (LibriTTS), then the middle and the range (10 to 90 %) of the readers, women and men apart (by pitch, border 160 Hz): change of the period, %, of the strength, dB, of the form in bands, dB; how each is related to loudness (steps of 4 dB under the loud voice), to pitch, to the place in the phrase (first 0.15 s, middle, last 0.3 s before a pause) and to the change of the pulse before; power of the noise against the pulses by band; form of the noise in the period by band. The same for af_heart, am_michael and our own sounds.
+**Test of the numbers first:** the same program on made sounds with known changes and known noise. A number that does not come back within 25 % is not used as a goal.
