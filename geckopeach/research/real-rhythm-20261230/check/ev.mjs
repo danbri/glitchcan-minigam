@@ -1,4 +1,5 @@
 // The man with less difference between the lengths of strong and weak vowels; the woman slower. node ev.mjs <texts.json> <out folder> <name=person:strong:weak:rate> ...
+// eng/ is a copy of the engine in which the length of each sound in new-voice.js (0.08 * slow * exp) goes through globalThis.__len(length, 1 strong vowel, 0 other vowel, -1 consonant).
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { renderer, wav } from './eng/tools/new-voice-render.mjs'
 const K = new URL('.', import.meta.url).pathname, F = JSON.parse(readFileSync('/home/user/wt-rhythm2chk/geckopeach/research/real-rhythm-20261230/repair/forms.json')), [texts, out, ...N] = process.argv.slice(2), T = JSON.parse(readFileSync(texts))
