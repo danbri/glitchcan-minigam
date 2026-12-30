@@ -118,7 +118,7 @@ Single sounds of the man (100 or more examples together): TH +0.30, HH +0.30, W,
 Forecasts: man strong less weak: wrong (smaller). Woman's speed: wrong (smaller). Kokoro has the same faults: mostly right. Last syllable inside: right for the woman. Neighbouring words change too little: right.
 
 ## 8. First clips (30 December, 07:55 UTC): not final
-Commit **46c5fe6be2921f9802eb3220e489f5ff8a32ba2b** (914284b1a, named here before, does not hold the clips: a sparse checkout rule kept them out). `clips-first/<text>-<person>-<now or lengths>.mp3`; persons `woman8`, `man8`, `lower8`; texts k1 to k6, t1, t6 (short), p1, p2 (paragraphs); -23 LUFS, mp3 128 kbit/s. Only the lengths of the sounds are different. The melody numbers and the pauses are the same; the pitch of a syllable can change a little, because it sees the new length.
+**Use commit eb75799cffb5919855619855a863452224ac0b9d.** (Two commits before it are wrong: 914284b1a holds no clips, because a sparse checkout rule kept them out. 46c5fe6be holds the men in an older form: the lower man was made for a shorter throat than on the live page. The clips of the woman did not change.) `clips-first/<text>-<person>-<now or lengths>.mp3`; persons `woman8`, `man8`, `lower8`; texts k1 to k6, t1, t6 (short), p1, p2 (paragraphs); -23 LUFS, mp3 128 kbit/s. Only the lengths of the sounds are different. The melody numbers and the pauses are the same; the pitch of a syllable can change a little, because it sees the new length.
 The network learned for 1 minute from 26 readers (683 sentences). **Nobody has listened. No test is done.**
 What I expect a listener to notice (I): the man is less hammering, small words are less swallowed, single words are a little longer or shorter than now.
 
