@@ -30,7 +30,7 @@ def once(x, words, beam):
 def job(j):
     n, i, f, tmpl, own = j; x, _ = read(f); W = [[p for p, _ in w['phones']] for q in PH[i] for w in q['words']]; r = {}
     if own: r['own'] = [[p['t0'], p['t1']] for p in own]
-    try: r['ps'] = sphinx(x, W)
+    try: r['ps'] = None if os.environ.get('SKIP') and set(tmpl or {}) == {'kok'} else sphinx(x, W)
     except Exception as e: print(n, i, repr(e)[:100], flush=True); r['ps'] = None
     for name, (g, late) in (tmpl or {}).items():
         y, _ = read(g + '.wav'); P = [dict(p=q['p'], t0=q['t0'] + late, t1=q['t1'] + late) for q in json.load(open(g + '.json'))]

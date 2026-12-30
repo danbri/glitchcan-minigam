@@ -32,7 +32,7 @@ def one(n, ids, m, others):
     wp = [(p, c, i) for i in Q for p, c in R[n][i]['wordpause']]; r['pauses: % of the time'] = 100 * np.mean([sum(p for p, _ in R[n][i]['wordpause'] if p >= .1) / D[i]['total'] for i in Q]); c = [p for p, c, _ in wp if c]; r['pauses: at commas, how often (%)'] = 100 * np.mean(np.array(c) >= .1) if c else np.nan; r['pauses: length at commas (ms)'] = 1000 * np.mean([p for p in c if p >= .1]) if any(p >= .1 for p in c) else np.nan; r['pauses: at other places, for 100 borders of words'] = 100 * np.mean([p >= .1 for p, c, _ in wp if not c]); r['pauses: 200 ms or longer at other places, for 100 borders'] = 100 * np.mean([p >= .2 for p, c, _ in wp if not c])
     f = {i: st(D[i]['f0']) for i in Q}; med = np.nanmedian(np.concatenate(list(f.values()))); f = {i: v - med for i, v in f.items()}; fin = lambda v: v[np.isfinite(v)]
     r['melody: middle (Hz)'] = 100 * 2 ** (med / 12); r['melody: mean step from vowel to vowel'] = np.mean([np.abs(np.diff(fin(v))).mean() for v in f.values() if len(fin(v)) > 2]); r['melody: middle step from vowel to vowel'] = np.median(np.concatenate([np.abs(np.diff(fin(v))) for v in f.values()])); r['melody: width in a sentence (SD)'] = np.mean([np.nanstd(v) for v in f.values()])
-    r['melody: last vowel with a pitch, against the middle'] = np.mean([fin(v)[-1] for v in f.values() if len(fin(v)) > 3]); z = [f[i][lv[i]] for i in Q]; r['melody: last vowel itself, against the middle'] = np.nanmean([v if v > -14 else np.nan for v in z]); r['melody: last vowel without a pitch or more than 14 semitones down (%)'] = 100 * np.mean([not v > -14 for v in z]); r['melody: part of the last vowel with voice'] = np.mean([D[i]['voiced'][lv[i]] for i in Q])
+    r['melody: last vowel with a pitch, against the middle'] = np.mean([fin(v)[-1] for v in f.values() if len(fin(v)) > 3]); z = [f[i][lv[i]] for i in Q]; r['melody: last vowel itself, against the middle'] = np.nanmean([v if v > -14 else np.nan for v in z]); r['melody: last vowel without a pitch or more than 14 semitones down (%)'] = 100 * np.mean([not v > -14 for v in z]); r['melody: last vowel, middle value (no pitch counts as low)'] = float(np.median([v if v > -14 else -14 for v in z])); r['melody: vowel before the last one'] = np.nanmean([f[i][[k for k, q in enumerate(I[i]) if q['p'] in V][-2]] for i in Q]); r['melody: part of the last vowel with voice'] = np.mean([D[i]['voiced'][lv[i]] for i in Q])
     r['melody: movement inside a vowel'] = np.mean([abs(v) for i in Q for v in D[i]['move'] if abs(v) < 8]); r['melody: height from sentence to sentence (SD)'] = np.std([np.nanmean(v) for v in f.values()]); r['melody: fall from start to end'] = np.mean([np.polyfit(np.arange(len(fin(v))) / len(fin(v)), fin(v), 1)[0] for v in f.values() if len(fin(v)) > 4])
     G = defaultdict(list)
     for i in Q:
@@ -69,7 +69,7 @@ for g in 'FM':
     us = [n for n in W if n[0] == 'p' and W[n]['sex'] == g and W[n]['accent'] in ('American', 'Canadian') and n in R]; uk = [n for n in W if n[0] == 'p' and W[n]['sex'] == g and n not in us and n in R]; li = [n for n in W if n[0] == 'l' and W[n]['sex'] == g and n in R]; P = ['our' + g, 'kok' + g]; o = OUT[g] = {}
     print(f'\n######## {dict(F="WOMEN", M="MEN")[g]}: {len(us)} readers USA and Canada, {len(uk)} other, {len(li)} LibriTTS'); ALL = {}
     for m in ('ps', 'kok', 'ours', 'own'):
-        T = {n: one(n, S24, m, [k for k in us if k != n]) for n in us} if m != 'own' else {n: ALL['ps'][0][n] for n in us}; T = {n: v for n, v in T.items() if v}
+        T = {n: one(n, S24, m, [k for k in us if k != n]) for n in us} if m != 'own' else dict(ALL['ps'][0]); T = {n: v for n, v in T.items() if v}
         for n in P: # own borders: ours and Kokoro against the readers with PocketSphinx borders
             if m == 'own':
                 sv = {}
@@ -78,6 +78,7 @@ for g in 'FM':
                 T[n] = one(n, S24, 'ps', us)
                 for i, v in sv.items(): R[n][i]['ps'] = v
             else: T[n] = one(n, S24, m, us)
+        if m == 'ps' and 'espeak' in R: T['espeak'] = one('espeak', S24, m, us)
         if m == 'ps':
             for n in uk: T[n] = one(n, S24, m, us)
         ALL[m] = (T, None)
@@ -89,13 +90,13 @@ for g in 'FM':
             v = one(k, [i for i in ids if i in R.get(k, {}) and i in R[P[1]]] if P[1] in R else ids, 'ps', None)
             if v: lib.setdefault(n, {})[k] = v
     keys = [k for k in ALL['ps'][0][P[0]] if k[0] != '_' and k != 'groups']
-    print(f"{'measure':70s} | PocketSphinx: ours, Kokoro | readers 5 % middle 95 % (UK middle) | laid on Kokoro: ours, readers | laid on ours: ours, readers | own: ours, Kokoro || LibriTTS (same texts): readers 25 % middle 75 %, ours, Kokoro")
+    print(f"{'measure':70s} | PocketSphinx: ours, Kokoro (eSpeak NG) | readers 5 % middle 95 % (UK middle) | laid on Kokoro: ours, readers | laid on ours: ours, readers | own: ours, Kokoro || LibriTTS (same texts): readers 25 % middle 75 %, ours, Kokoro")
     for k in keys:
         A = {m: [ALL[m][0][n][k] for n in us if ALL[m][0].get(n)] for m in ('ps', 'kok', 'ours')}; q = np.nanquantile(A['ps'], [.05, .5, .95]) if g == 'F' else np.nanquantile(A['ps'], [0, .5, 1]); val = lambda m, n: ALL[m][0][n][k] if ALL[m][0].get(n) else np.nan; u = np.nanmedian([ALL['ps'][0][n][k] for n in uk if ALL['ps'][0].get(n)])
         L = [[lib[n][x][k] for n in lib if x in lib[n] and k in lib[n][x]] for x in (None,)] if False else None; lr = [lib[n][n][k] for n in lib if n in lib[n] and k in lib[n][n]]; lo, lk = [[lib[n][x][k] for n in lib if x in lib[n] and k in lib[n][x]] for x in P]
         qk, qo = [np.nanquantile(A[m], [.05, .5, .95] if g == 'F' else [0, .5, 1]) for m in ('kok', 'ours')]; ql = np.nanquantile(lr, [.25, .5, .75]) if lr else [np.nan] * 3; mark = '*' if val('ps', P[0]) < q[0] or val('ps', P[0]) > q[2] else ' '
-        o['vctk'][k] = dict(ours=val('ps', P[0]), kokoro=val('ps', P[1]), low=q[0], middle=q[1], high=q[2], uk=u, laid_kokoro=[val('kok', P[0]), *qk], laid_ours=[val('ours', P[0]), val('ours', P[1]), *qo], own=[val('own', P[0]), val('own', P[1])], libri=[*ql, float(np.nanmean(lo)) if lo else np.nan, float(np.nanmean(lk)) if lk else np.nan])
-        f = lambda *v: ' '.join('%6.2f' % x for x in v); print(f"{k:70s} |{f(val('ps', P[0]), val('ps', P[1]))}{mark}|{f(*q)} ({f(u)}) |{f(val('kok', P[0]))},{f(*qk)} |{f(val('ours', P[0]), val('ours', P[1]))},{f(*qo)} |{f(val('own', P[0]), val('own', P[1]))} ||{f(*ql)},{f(*(np.nanmean(x) if x else np.nan for x in (lo, lk)))}")
+        o['vctk'][k] = dict(espeak=val('ps', 'espeak'), ours=val('ps', P[0]), kokoro=val('ps', P[1]), low=q[0], middle=q[1], high=q[2], uk=u, laid_kokoro=[val('kok', P[0]), *qk], laid_ours=[val('ours', P[0]), val('ours', P[1]), *qo], own=[val('own', P[0]), val('own', P[1])], libri=[*ql, float(np.nanmean(lo)) if lo else np.nan, float(np.nanmean(lk)) if lk else np.nan])
+        f = lambda *v: ' '.join('%6.2f' % x for x in v); print(f"{k:70s} |{f(val('ps', P[0]), val('ps', P[1]))} ({f(val('ps', 'espeak'))}){mark}|{f(*q)} ({f(u)}) |{f(val('kok', P[0]))},{f(*qk)} |{f(val('ours', P[0]), val('ours', P[1]))},{f(*qo)} |{f(val('own', P[0]), val('own', P[1]))} ||{f(*ql)},{f(*(np.nanmean(x) if x else np.nan for x in (lo, lk)))}")
     # single pairs
     pr = lambda a, b, ids, key: np.nanmean([cor(key(a, i), key(b, i)) for i in ids if i in R[a] and i in R[b]]) if any(i in R[a] and i in R[b] for i in ids) else np.nan; ky = dict(sounds=lambda n, i: prof(n, i, 'ps'), words=lambda n, i: words(i, R[n][i]['ps']['dur']), melody=lambda n, i: st(R[n][i]['ps']['f0']))
     for kn, key in ky.items():
@@ -105,7 +106,7 @@ for g in 'FM':
     T = ALL['ps'][0]; TK = ALL['kok'][0]; TO = ALL['own'][0]; print('\nplaces and sounds: ours less the mean reader in %, (distance in SD of the readers), Kokoro the same; [borders laid on Kokoro: ours; own borders: ours, Kokoro]; number'); o['places'] = {}
     for k, (v, n) in sorted(T[P[0]]['groups'].items(), key=lambda a: (a[0][:6] == 'sound ', -abs(a[1][0]))):
         if n < 5: continue
-        s = np.std([T[r]['groups'][k][0] for r in us]); pc = lambda x: 100 * (np.exp(x) - 1); w = T[P[1]]['groups'][k][0]; o['places'][k] = dict(ours=pc(v), ours_sd=v / s, kokoro=pc(w), kokoro_sd=w / s, laid_kokoro=pc(TK[P[0]]['groups'][k][0]), own=pc(TO[P[0]]['groups'][k][0]), own_kokoro=pc(TO[P[1]]['groups'][k][0]), n=n)
+        s = np.std([T[r]['groups'][k][0] for r in us if T.get(r)]); pc = lambda x: 100 * (np.exp(x) - 1); w = T[P[1]]['groups'][k][0]; o['places'][k] = dict(ours=pc(v), ours_sd=v / s, kokoro=pc(w), kokoro_sd=w / s, laid_kokoro=pc(TK[P[0]]['groups'][k][0]), own=pc(TO[P[0]]['groups'][k][0]), own_kokoro=pc(TO[P[1]]['groups'][k][0]), n=n)
         print(f"{k:45s} {pc(v):+5.0f} % ({v / s:+5.1f})   Kokoro {pc(w):+5.0f} % ({w / s:+5.1f})   [{pc(TK[P[0]]['groups'][k][0]):+4.0f}; {pc(TO[P[0]]['groups'][k][0]):+4.0f} {pc(TO[P[1]]['groups'][k][0]):+4.0f}]  {n}")
     for n in P: b = T[n]['likeness: lengths of all sounds (r)']; print(n, 'r of the lengths %.2f; without the mean fault of each sound %.2f; without that of each place %.2f' % (b, repaired(T[n], ('sound',)), repaired(T[n], ('place',)))); o.setdefault('repaired', {})[n] = [b, repaired(T[n], ('sound',)), repaired(T[n], ('place',))]
 json.dump(OUT, open(sys.argv[4], 'w'), indent=0, default=float)

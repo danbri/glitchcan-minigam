@@ -5,7 +5,7 @@ H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H + '/../../r
 def runs(q):
     e = np.flatnonzero(np.diff(np.r_[False, q, False])).reshape(-1, 2); return e
 def one(a):
-    n, i, f, *_ = a; b = B[n][i]
+    n, i, f, *_ = a; b = {m: P and [[max(u, 0), max(v, 0)] for u, v in P] for m, P in B[n][i].items()}
     if not b.get('ps'): return n, i, None
     x, _ = read(f); x = sosfiltfilt(butter(4, 75, 'hp', fs=FS, output='sos'), x); y = resample_poly(x, 1, 3); y /= np.sqrt((y ** 2).mean())
     M = 10 * np.log10(np.maximum(librosa.feature.melspectrogram(y=y.astype(np.float32), sr=16000, n_fft=320, hop_length=80, n_mels=32, fmin=60, fmax=7800, power=2.0), 1e-14)).T; M = np.maximum(M, M.max() - 65)
