@@ -33,6 +33,7 @@ for (const name of ['new-voice.js', 'new-voice-core.js', 'geckospeach.js', 'geck
   writeFileSync(`${to}/engine/${name}`, text)
 }
 rmSync(work, { recursive: true })
+cpSync(new URL('../../../../whole-pulses.js', import.meta.url), `${to}/engine/whole-pulses.js`) // new-voice.js imports it
 let page = read(from + '/index.html')
 page = between(page, '  <h1>', '</header>', `  <h1>The new voice: vocal folds that are less regular</h1>
   <p><strong>A test build of 30 December 2026. No person has judged these voices yet.</strong></p>
