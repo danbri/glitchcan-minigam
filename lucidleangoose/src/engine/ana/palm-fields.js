@@ -12,7 +12,7 @@ const on = (i,t,x,z) => {
 }
 
 // One row per belly or broad head. Anatomical estimates except for the
-// moving fifth ray span, shared with the physical model in d3/hand.rs.
+// thumb and fifth ray spans, shared with the physical model in d3/hand.rs.
 // Several heads share one motor channel. Never add their forces again.
 export function palmFields() {
   const rows=[]
@@ -28,7 +28,12 @@ export function palmFields() {
   add('Flexor digiti minimi brevis',19,palm(hook[0]-2,hook[1],hook[2]+2),on(9,.04,-2,-5),5.5,4)
   // Thenar group and the two heads of adductor pollicis. The latter
   // insert on the ulnar side of the thumb, across the first web.
-  add('Opponens pollicis',22,palm(7.25,-13,-14.5),on(12,.81,5,-3),7.2,4.25)
+  const thumb=table.pulls[22][3]
+  if(thumb.child!==hand.links[12][0] || thumb.parent!==hand.links[15][0])throw Error('Review thumb saddle span')
+  // The first metacarpal is tilted even in the straight SDF pose.
+  // The export applies that tilt once when placing the insertion.
+  add('Opponens pollicis',22,[...thumb.origin.map(x=>1000*x),0],
+    [...thumb.rest.map(x=>1000*x),13],6.6,3.65)
   add('Abductor pollicis brevis',23,palm(12.75,-13,-15.5),on(13,.06,6.75,-2.9),6,4.5)
   add('Flexor pollicis brevis',21,palm(4,-20,-12.5),on(13,.03,3,-5.5),5.7,4.7)
   add('Adductor pollicis, oblique',24,palm(1.25,-28.5,-6.5),on(13,.03,-5,-6),6.5,4.8)

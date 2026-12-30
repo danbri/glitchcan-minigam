@@ -94,7 +94,7 @@ pub fn append_hands(s: &Sim, out: &mut Vec<f32>) {
     }
     // Keep the 34 original readouts per side at their historical offsets.
     for i in 0..s.tendon.act.len() {
-        if s.model.tendons[i].span.is_some() { continue; }
+        if super::hand::extended_report(i) { continue; }
         put(s.tendon.act[i]);
         put(s.tendon.force[i] * s.model.dim.mass);
         put(s.tendon.tired[i]);
@@ -150,7 +150,7 @@ pub fn append_hands(s: &Sim, out: &mut Vec<f32>) {
     debug_assert_eq!(out.len()-start,1246);
     out.resize(start + 1264, 0.);
     for (i,line) in paths.into_iter().enumerate() {
-        if s.model.tendons[i].span.is_some() { continue; }
+        if super::hand::extended_report(i) { continue; }
         let end = out.len() + 37;
         out.push(line.len().min(12) as f32);
         for pt in line.iter().take(12) { out.extend(pt.map(|x| x as f32)); }

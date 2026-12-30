@@ -359,7 +359,18 @@ fn fibre(i:u32){
    // cross terms and wrist bowing. Leverage is d(excursion)/dq.
    let n=u32(m(a+47));let mixes=u32(m(a+7));
    var e=0.;var rate=0.;
-   if(m(a+7)==-2.){
+   if(m(a+7)==-3.){
+     // Thumb opposition. One tension about two oblique axes meeting
+     // at the saddle. Use the actual palm and first metacarpal frames.
+     let j=u32(m(a+8));let k=u32(m(a+11));
+     let anchor=parts[u32(m(a+39))].r*mv(a+32);
+     let distal=parts[u32(m(a+40))].r*mv(a+35);
+     let line=anchor-distal;
+     let moment=cross(distal,normalize(line));
+     e=m(a+38)-length(line);
+     rate=lever(edge,j,dot(moment,axes[j].w));
+     rate+=lever(edge+2,k,dot(moment,axes[k].w));
+   }else if(m(a+7)==-2.){
      // A single chest-to-scapula line pulls at both joint centres.
      let j=u32(m(a+8));let k=u32(m(a+11));
      let anchor=mv(a+32);let offset=mv(a+35);let insertion=mv(a+38);

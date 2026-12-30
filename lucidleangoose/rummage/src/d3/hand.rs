@@ -137,18 +137,36 @@ pub fn pad(gap: f64, wide: f64) -> (f64, f64, f64) { let a = 0.079 * wide; const
 pub fn wide(z: usize) -> f64 { if z == 6 || z == 18 { 3.0 } else { 1.0 } }
 
 pub const TENDONS_PER_HAND: usize = 35;
+pub const OPPONENS: usize = 22;
+/// The original 34 reports on each hand precede the fifth-ray and
+/// shoulder extensions, irrespective of how their leverage is calculated.
+pub fn extended_report(i:usize) -> bool {
+    i>=2*TENDONS_PER_HAND || i%TENDONS_PER_HAND==TENDONS_PER_HAND-1
+}
 
-/// Direct line between attachments on either side of a single hinge.
-/// Rodrigues gives L² = A + B cos(q) + C sin(q). Positive excursion
-/// shortens the muscle. Its derivative is the signed moment arm.
+/// Straight, tension-only path. The two endpoints are expressed in the
+/// frames before the first joint and after the last joint, respectively.
 #[derive(Clone, Debug)]
 pub struct Span {
     pub origin: V3,
     pub insertion: V3,
-    pub abc: V3,
-    // Two parallel hinge axes. Origin relative to the SC joint and
-    // offset to the AC joint in the clavicle frame.
-    pub via: Option<(V3,V3)>,
+    pub course: Course,
+}
+#[derive(Clone, Debug)]
+pub enum Course {
+    // Rodrigues gives L² = A + B cos(q) + C sin(q).
+    Hinge(V3),
+    // Two parallel axes. Origin relative to SC and offset to AC.
+    Girdle(V3,V3),
+    // Two intersecting oblique axes. Keep the fitted neutral basis and
+    // both hinge signs, including the right hand's intermediate carrier.
+    Saddle(Box<Saddle>),
+}
+#[derive(Clone, Debug)]
+pub struct Saddle {
+    pub pivot: V3,
+    pub tilt: M3,
+    pub hinges: [Hinge;2],
 }
 impl Span {
     fn new(origin: V3, insertion: V3, pivot: V3, axis: V3) -> Self {
@@ -157,10 +175,10 @@ impl Span {
         let fixed = dot(a,axis)*dot(b,axis);
         let abc = [dot(a,a)+dot(b,b)-2.*fixed,
                    -2.*(dot(a,b)-fixed), -2.*dot(a,cross(axis,b))];
-        Self { origin, insertion, abc, via: None }
+        Self { origin, insertion, course: Course::Hinge(abc) }
     }
     fn excursion(&self, q: f64) -> (f64,f64) {
-        let [a,b,c] = self.abc;
+        let Course::Hinge([a,b,c]) = self.course else { unreachable!() };
         let (s,t) = q.sin_cos();
         let length = (a+b*t+c*s).sqrt();
         ((a+b).sqrt()-length, (b*s-c*t)/(2.*length))
@@ -190,7 +208,19 @@ impl Tendon { /// How far the tendon has moved toward the muscle at these angles
     pub fn at(&self, q: &[f64; NJ], arms: &mut [(usize, f64); 8]) -> (f64, usize) {
         if let Some(span) = &self.span {
             let j = self.path[0].0;
-            if let Some((anchor,offset)) = span.via {
+            if let Course::Saddle(ref base) = span.course {
+                let k = self.path[1].0;
+                let (u, r) = base.hinges[0].rotate(base.tilt,q[j]);
+                let (v, r) = base.hinges[1].rotate(r,q[k]);
+                let distal = mv(&r,span.insertion);
+                let anchor = sub(span.origin,base.pivot);
+                let line = sub(anchor,distal);
+                let moment = cross(distal,unit(line));
+                arms[0] = (j,dot(u,moment));
+                arms[1] = (k,dot(v,moment));
+                return (len(sub(anchor,mv(&base.tilt,span.insertion))) - len(line),2);
+            }
+            if let Course::Girdle(anchor,offset) = span.course {
                 let k = self.path[1].0;
                 let sign = if self.hand == 0 { -1. } else { 1. };
                 let axis = [sign, 0., 0.];
@@ -514,7 +544,30 @@ pub fn attach(md: &mut Model, length: f64, force: f64, load: f64) {
             md.ties.push(Tie { a, b, share:1., free:rad(3.), k:0.55*load });
         }
         for f in 0..4 { md.ties.push(Tie { a: h.pip[f], b: h.dip[f], share: 0.85, free: rad(14.0), k: 0.5 * load }); }
-        md.tendons.extend(tendons(s, h, k, force));
+        let mut pulls = tendons(s, h, k, force);
+        // Opponens pollicis. Estimate the retinacular origin and radial
+        // shaft insertion inside the palm field. Local dimensions scale
+        // with hand length. Both CMC moments arise from one moving line.
+        let [j,l] = h.cmc;
+        let carrier = &md.links[md.hinges[j].body];
+        let span = Span {
+            origin: z(mul([0.00675,-0.0218,-0.0166],k)),
+            insertion: z([0.0052*k,-0.81*b[0],-0.00312*k]),
+            course: Course::Saddle(Box::new(Saddle {
+                pivot:carrier.at, tilt:carrier.tilt.unwrap(),
+                hinges:[md.hinges[j].clone(),md.hinges[l].clone()],
+            })),
+        };
+        let mut op = Tendon {
+            name:"opponens", hand:s, digit:4,
+            peak:120.*force, fibre:0.026*k, best:0.,
+            path:vec![(j,0.,0.),(l,0.,0.)], mix:vec![], bow:(h.bend,0.), span:Some(span),
+        };
+        let mut arms=[(0,0.);8];
+        op.at(&[0.;NJ],&mut arms);
+        for (p,(_,r)) in op.path.iter_mut().zip(arms) { p.1=r; }
+        pulls.insert(OPPONENS,op);
+        md.tendons.extend(pulls);
         // Opponens digiti minimi. Estimate the hook of hamate and the
         // ulnar edge of MC V in the fitted palm and ray frames. No new
         // mass here: the hypothenar tissue is already in the palm budget.
@@ -605,7 +658,7 @@ fn attach_girdles(md: &mut Model, load:f64) {
         ] {
             let mut span=Span::new(add(at,a),z,at,md.hinges[j].rotate(EYE,0.).0);
             let mut path=vec![(j,0.,0.)];
-            if on_blade { span.via=Some((a,ac)); path.push((k,0.,0.)); }
+            if on_blade { span.course=Course::Girdle(a,ac); path.push((k,0.,0.)); }
             let mut tendon=Tendon{name,hand:side,digit:6,span:Some(span),
                 peak:peak*force,fibre:fibre*scale,best:0.,path,mix:vec![],bow:(j,0.)};
             let mut arms=[(0,0.);8];
@@ -638,7 +691,7 @@ fn tendons(s: usize, h: &Hand, k: f64, force: f64) -> Vec<Tendon> { let mut v = 
     let (c, a, m, e) = (h.cmc[0], h.cmc[1], h.tmp, h.tip);
     put("long thumb flexor", 4, 201.0, 55.0, 0.05, &[(c, 13.0, 0.0), (a, 1.0, 0.0), (m, 11.0, 0.1), (e, 8.8, 0.1), (w, 11.3, 0.0), (d, 9.0, 0.0)], &[], [3.3, -2.5]);
     put("short thumb flexor", 4, 66.0, 40.0, 0.0, &[(c, 14.0, 0.0), (a, 3.0, 0.0), (m, 8.0, 0.0)], &[], [0.0; 2]);
-    put("opponens", 4, 120.0, 26.0, 0.0, &[(c, 9.0, 0.0), (a, 10.0, 0.0)], &[], [0.0; 2]);
+    // Slot 22 is inserted during attachment, using the fitted CMC frames.
     put("short thumb abductor", 4, 68.0, 40.0, 0.0, &[(c, 3.0, 0.0), (a, 15.0, 0.0), (m, 3.0, 0.0)], &[], [0.0; 2]);
     put("thumb adductor", 4, 180.0, 36.0, 0.0, &[(c, 26.0, 0.0), (a, -11.0, 0.0), (m, 8.0, 0.0)], &[], [0.0; 2]);
     put("long thumb abductor", 4, 117.0, 71.0, 0.0, &[(c, -9.0, 0.0), (a, 10.0, 0.0), (d, 24.0, 0.0), (w, 6.8, 0.0)], &[], [5.7, -1.8]);
@@ -811,6 +864,55 @@ mod first_web {
                     }
                 }
                 assert!(crossing>=16);
+            }
+        }
+    }
+
+    #[test]
+    fn thumb_opposition_work_matches_both_moving_attachments() {
+        for person in &super::super::people::CAST {
+            let mut sim = crate::d3::step::standing(super::super::people::person(person).into(),1.);
+            for (side,h) in HANDS.iter().enumerate() {
+                let t = sim.model.tendons[side*TENDONS_PER_HAND+OPPONENS].clone();
+                let span = t.span.as_ref().unwrap();
+                let [j,k] = h.cmc;
+                let length = |s: &Sim| len(sub(s.place(h.palm,span.origin),s.place(h.meta,span.insertion)));
+                sim.q[j]=0.;
+                sim.q[k]=0.;
+                sim.kin();
+                let rest=length(&sim);
+                // Include upstream motion. A force internal to the hand
+                // must do no work against rigid motion of the whole hand.
+                sim.qd[0]=0.76;
+                sim.qd[4]=-1.1;
+                sim.qd[6+h.turn]=1.2;
+                sim.qd[6+h.bend]=-0.45;
+                sim.qd[6+j]=1.45;
+                sim.qd[6+k]=-0.83;
+                for (flex,spread) in [(0.,0.),(-0.37,0.23),(0.16,-0.2),(0.37,0.31)] {
+                    sim.q[j]=flex;
+                    sim.q[k]=spread;
+                    sim.kin();
+                    let mut arms=[(0,0.);8];
+                    let (shortened,n)=t.at(&sim.q,&mut arms);
+                    assert_eq!((n,arms[0].0,arms[1].0),(2,j,k));
+                    assert!((rest-length(&sim)-shortened).abs()<1e-12);
+                    let a=sim.place(h.palm,span.origin);
+                    let b=sim.place(h.meta,span.insertion);
+                    let power=dot(sub(sim.speed_at(h.meta,b),sim.speed_at(h.palm,a)),unit(sub(a,b)));
+                    let work:f64=arms[..n].iter().map(|&(axis,r)|r*sim.qd[6+axis]).sum();
+                    assert!((power-work).abs()<1e-10);
+                    for &(axis,r) in &arms[..n] {
+                        let measure=|d| {
+                            let mut s=sim.clone();
+                            s.q[axis]+=d;
+                            s.kin();
+                            length(&s)
+                        };
+                        assert!(((measure(-1e-6)-measure(1e-6))/2e-6-r).abs()<1e-8);
+                        if flex==0. {assert!(r>0.004 && r<0.012);}
+                    }
+                }
             }
         }
     }

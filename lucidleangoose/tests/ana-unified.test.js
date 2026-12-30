@@ -4,6 +4,7 @@ import '../scripts/garments/figure-node.mjs'
 import { massMotion, momentum } from '../src/engine/ana/studio-motor.js'
 import { readAna } from '../src/engine/ana/anatomy.js'
 import cervical from '../src/engine/characters/muscle-body/cervical.json' with {type:'json'}
+import handTable from '../src/engine/ana/hand-table.json' with {type:'json'}
 import { grasp } from '../src/engine/ana/grasp.js'
 const { controller } = await import('../src/engine/ana/controller.js')
 
@@ -84,6 +85,25 @@ test('a weighted articulated actor has one mass budget and all joint axes have l
       if(moment(i,a)) crossing++
     }
     assert.ok(crossing>=16)
+  }
+  const thumb=info.muscles.filter(m=>m.name.includes('opponens pollicis'))
+  assert.equal(thumb.length,2)
+  for(const [side,m] of thumb.entries()){
+    const axes=handTable.sides[side].joints.slice(19,21).map(([j])=>j)
+    assert.equal(m.sites.length,2)
+    assert.match(m.joint,/across the palm/)
+    assert.match(m.joint,/away from the palm/)
+    const span=handTable.pulls[22][3]
+    const bones=handTable.sides[side].links
+    for(const [end,b] of [bones[15][0],bones[12][0]].entries()){
+      const [x,y,z]=end ? span.insertion : span.origin
+      for(let k=0;k<3;k++){
+        const o=12*b+3+3*k
+        const expected=links[12*b+k]+links[o]*x+links[o+1]*y+links[o+2]*z*(side?-1:1)
+        assert.ok(Math.abs(expected-m.sites[end][k])<1e-6)
+      }
+    }
+    for(const axis of axes)assert.ok(moment(94+35*side,axis)>.003)
   }
   const odm=info.muscles.filter(m=>m.name.includes('opponens digiti minimi'))
   assert.equal(odm.length,2)

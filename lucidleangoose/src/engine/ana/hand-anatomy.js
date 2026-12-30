@@ -127,16 +127,17 @@ export function handAnatomy(w, s, point) {
         Array.from(s.subarray(first + 3 * j, first + 3 * j + 3)),
       )
       const force = s[o + 1]
+      const saddle = !!table.pulls[i][3]?.rest && sites.length===2
       muscles.push({
         id: 'pull' + id,
         kind: 'muscle',
-        name: prefix + name,
+        name: prefix + (saddle ? 'opponens pollicis' : name),
         joint: path.flatMap(j => rows && j === 1 ? [axes[1][1],mid[1]] : j < axes.length ? [axes[j][1]] : live ? [arch[j-axes.length].name] : []).join(', '),
         at: sites[0],
         mark: [0, 1],
         sites,
         drawn: false,
-        why: intrinsic ? 'Estimated hamate and fifth metacarpal attachments. Their separation determines leverage.' : 'Approximate tendon route. Moment arms determine torque.',
+        why: saddle ? 'Estimated flexor retinaculum and first metacarpal attachments. One pull acts around both thumb base axes.' : intrinsic ? 'Estimated hamate and fifth metacarpal attachments. Their separation determines leverage.' : 'Approximate tendon route. Moment arms determine torque.',
         activation: s[o],
         force,
         fmax,

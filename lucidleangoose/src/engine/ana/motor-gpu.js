@@ -2,7 +2,7 @@ import { reliefBase, reliefCount } from './hand-gpu.js'
 // WebGPU reconstructs the articulated anatomy, then runs feedback and
 // recruitment. Muscle forces, contacts and all integration run in WGSL.
 import { mechanicsWGSL } from './mechanics-gpu.js'
-import { linkCount, muscleCount, muscleReport, jointCount, fibres, hill, terrain, modelWords, seedWords, poseWords, modeBase, splitBase, splitWords, frameWords, ledgerWords } from './anatomy-gpu.js'
+import { linkCount, muscleCount, muscleReport, tendonBase, jointCount, fibres, hill, terrain, modelWords, seedWords, poseWords, modeBase, splitBase, splitWords, frameWords, ledgerWords } from './anatomy-gpu.js'
 import walk from './walk.json' with { type: 'json' }
 import trail from './trail.json' with { type: 'json' }
 import sports from './sports.json' with { type: 'json' }
@@ -806,6 +806,13 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
             const model=w.gpu_model()
             const shoulder=new Float32Array(w.memory.buffer,model+4*7912,8)
             if(!shoulder.every((x,i)=>i%2 ? x<0 : x>0)) throw Error('Reload the controller for scapular contact')
+            // A mixed controller and shader build could silently treat
+            // the saddle as two constant radii. Check both physical rows.
+            for(const side of [0,1]){
+              const row=tendonBase+48*(22+side*hands.pulls.length)
+              if(new Float32Array(w.memory.buffer,model+4*(row+7),1)[0]!==-3)
+                throw Error('Reload the controller for thumb opposition')
+            }
             device.queue.writeBuffer(models, slot*modelWords*4, w.memory.buffer, model, modelWords*4)
             device.queue.writeBuffer(poses,at,w.memory.buffer,ptr,seedWords*4)
             // A new body can reuse any dispatch row. No warm-start impulse,

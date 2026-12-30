@@ -2,7 +2,8 @@
 //! The serial motor_frame calculation remains an independent numerical oracle.
 use super::{
     body::*,
-    math::EYE,
+    math::{EYE,sub,mv,len},
+    hand::Course,
     motor_frame::*,
     paths::{route_table, N},
     world::*,
@@ -118,16 +119,27 @@ impl Sim {
                 }
                 if let Some(span) = &t.span {
                     assert!(t.mix.is_empty() && t.bow.1 == 0.);
-                    if let Some((anchor,offset)) = span.via {
+                    if let Course::Saddle(ref base) = span.course {
+                        assert_eq!(n,2);
+                        let anchor = sub(span.origin,base.pivot);
+                        let parent = m.links[base.hinges[0].body].parent;
+                        let child = base.hinges[1].body;
+                        data[d+7] = -3.;
+                        data[d+32..d+35].copy_from_slice(&anchor.map(|x|x as f32));
+                        data[d+35..d+38].copy_from_slice(&span.insertion.map(|x|x as f32));
+                        data[d+38] = len(sub(anchor,mv(&base.tilt,span.insertion))) as f32;
+                        data[d+39] = parent as f32;
+                        data[d+40] = child as f32;
+                    } else if let Course::Girdle(anchor,offset) = span.course {
                         assert_eq!(n,2);
                         data[d+7] = -2.;
                         for (i,p) in [anchor,offset,span.insertion].iter().enumerate() {
                             data[d+32+3*i..d+35+3*i].copy_from_slice(&p.map(|x|x as f32));
                         }
-                    } else {
+                    } else if let Course::Hinge(abc) = span.course {
                         assert_eq!(n,1);
                         data[d+7] = -1.;
-                        data[d+32..d+35].copy_from_slice(&span.abc.map(|x|x as f32));
+                        data[d+32..d+35].copy_from_slice(&abc.map(|x|x as f32));
                     }
                 }
                 (d, n)

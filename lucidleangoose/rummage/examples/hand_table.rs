@@ -8,7 +8,8 @@ fn main() {
 fn main() {
     use rummage::d3::{
         body::{GIRDLE,SCAPULA},
-        hand::HANDS,
+        hand::{Course,HANDS},
+        math::{add,mv},
         people::{person, CAST},
     };
     let m = person(&CAST[0]);
@@ -73,6 +74,12 @@ fn main() {
             let span = t.span.as_ref().map(|s| {
                 let b = m.hinges[t.path[0].0].body;
                 let link = &m.links[b];
+                if let Course::Saddle(ref base) = s.course {
+                    let child = base.hinges[1].body;
+                    let rest = add(base.pivot,mv(&base.tilt,s.insertion));
+                    return format!(r#",{{"parent":{},"child":{},"origin":{:?},"insertion":{:?},"rest":{:?}}}"#,
+                        link.parent, child, s.origin, s.insertion, rest);
+                }
                 format!(r#",{{"parent":{},"child":{},"origin":{:?},"insertion":{:?}}}"#,
                     link.parent, b, s.origin, s.insertion)
             }).unwrap_or_default();
