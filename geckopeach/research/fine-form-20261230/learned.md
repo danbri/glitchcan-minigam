@@ -188,9 +188,11 @@ Difference new - now, standard error in brackets. **Bold** = the goal of section
 | hoarseness, loud voice: change of the period, %; noise under 0.8 kHz, dB (90 % reader 0.98; -18.8 and 1.07; -15.0) | 0.64; -24.6 | 0.51; -20.5 | 0.52; -20.4 | 0.57; -20.7 | 0.41; -20.4 |
 | level at 3.5 to 5; 5 to 8; 8 to 11 kHz, dB more | -0.6; 0.0; -0.1 | -0.2; 0.0; 0.0 | -0.3; 0.0; 0.0 | -0.6; 0.0; 0.0 | -0.6; 0.0; 0.0 |
 | wrong words, Parakeet, clear, % | 1.0 -> 1.2 | 1.7 -> 1.4 | 1.4 -> 1.4 | 2.2 -> 2.2 | 1.7 -> 1.9 |
-| speech noise 5 dB | 2.4 -> 1.7 | 2.9 -> 3.4 | 2.9 -> 3.1 | 3.1 -> 3.1 | 2.4 -> 4.3 |
-| speech noise 0 dB | 7.9 -> 7.2 | 8.7 -> 8.7 | 9.1 -> 9.4 | 12.3 -> **15.4** | 10.8 -> 10.3 |
-| street noise 0 dB | 3.4 -> 3.6 | 4.8 -> 5.0 | 5.8 -> 5.3 | 5.8 -> 7.0 | 6.5 -> 6.0 |
+| Parakeet, speech noise 5 dB | 2.4 -> 1.7 | 2.9 -> 3.4 | 2.9 -> 3.1 | 3.1 -> 3.1 | 2.4 -> 4.3 |
+| Parakeet, speech noise 0 dB | 7.9 -> 7.2 | 8.7 -> 8.7 | 9.1 -> 9.4 | 12.3 -> **15.4** | 10.8 -> 10.3 |
+| wrong words, small.en, clear, % | 1.9 -> 1.9 | 2.9 -> 3.1 | 2.9 -> 3.1 | 2.2 -> 2.2 | 2.9 -> 3.1 |
+| small.en, speech noise 5 dB | 4.3 -> **6.7** | 4.8 -> 6.0 | 6.0 -> 7.0 | 6.5 -> **9.1** | 6.2 -> 7.2 |
+| Parakeet, street noise 0 dB | 3.4 -> 3.6 | 4.8 -> 5.0 | 5.8 -> 5.3 | 5.8 -> 7.0 | 6.5 -> 6.0 |
 | highest likeness to 74 readers (TitaNet) | 0.45 -> 0.44 | 0.33 -> 0.32 | 0.33 -> 0.32 | 0.27 -> 0.26 | 0.29 -> **0.32** (an usual reader to his nearest: 0.41) |
 | clicks; largest sample | 0 -> 0; 0.60 | 0 -> 0; 0.69 | 0 -> 0; 0.69 | 4 -> 0; 0.73 | 0 -> 0; 0.75 |
 
@@ -203,7 +205,7 @@ Files: 71.5 kB of numbers and 1.6 kB of names (goal under 150 kB).
 **Page:** `learned/page.mjs` makes it from people-live-8; tested in Chromium at 390 px (11 persons, first sound under 90 ms, Stop, no errors, no sideways scroll). Not tested on an iPhone.
 
 **What this says.** The learned folds do what they are made for: the man gets the irregularity, the strength and the noise of real men, and he is no longer more regular than all of them. The scores do not
-go up; they go down a little for all persons. The words stay as clear, but not for the lower man in strong noise. The forecasts for NISQA (+0.1) and the cepstrum (10 to 11 dB on the old scale) were wrong; the forecast
+go up; they go down a little for all persons. The words stay as clear without noise. In noise small.en makes more mistakes for all persons (1.0 to 2.6 % more), over the limit for the woman and the lower man; Parakeet does so for the lower man only. The forecasts for NISQA (+0.1) and the cepstrum (10 to 11 dB on the old scale) were wrong; the forecast
 for UTMOS22 (-0.05) was too good. Two readings are open, and only an ear can separate them: (1) the scores like a regular voice (where-lost, section 18); (2) the new changes do not fit to the
 sound that the tube makes. **No person has listened.** For the woman I see no reason to use it: her numbers were good already.
 

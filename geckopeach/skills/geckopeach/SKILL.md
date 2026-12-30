@@ -2651,6 +2651,7 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - **Make the polarity of all recordings equal before you learn pulses or phases.** 20 of 130 readers of LibriTTS are upside down. A mean over both polarities is a weaker pulse.
 - **Test the polarity of a new source against the old one** (middle white pulse at the closings, `data.py`). The learned pulses were upside down in the engine for hours, and NISQA, UTMOS22, the cepstrum and the depths did not show it.
 - **A distance on spectra does not see the changes from pulse to pulse.** The first networks made too much change under 0.8 kHz and in the period, and too little over 0.8 kHz. An energy distance on three pulses together, each at its own closing, repaired it. Print the spread by loudness for each network, before you listen.
+- Less regular pulses cost words in noise: small.en 1.0 to 2.6 % more wrong words at 5 dB, none without noise.
 - Our engine has irregular movements of its own (woman8). With the true numbers of real women on top she gets too rough in the weak voice.
 - Fix the polarity in a program that measures our voice. If it chooses the polarity itself from irregular pulses, the change of the period jumps from 0.5 to 1.7 % with the same sound.
 - A pulse of minimum phase with the same spectrum in place of the old pulse costs 0.13 (NISQA) and 0.17 (UTMOS22): the phases of a pulse count.
