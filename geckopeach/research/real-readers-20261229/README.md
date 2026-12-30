@@ -60,7 +60,7 @@ Choose on half A and the 80 choice sentences; write the numbers into `scripts/fo
 - `airreal` against `airhigh`: softer S, SH, CH, J, T; S ends slowly to 16 kHz and not like a wall at 11 kHz.
 
 ## 7. What half A says (M; 13 women, 12 men)
-Tables of all sounds and bands: `data/choice-woman.json`, `data/choice-man.json` (`goal` = middle, 10 %, 90 % of the readers; `ours` = our voice less the middle, and the list of faults). In one text of three (of 40 VCTK readers and 10 of HiFi-TTS) the two sounds could not be laid on each other; it is left out.
+Tables of all sounds and bands: `data/choice-woman.json`, `data/choice-man.json` (`goal` = middle, 10 %, 90 % of the readers; `ours` = our voice less the middle, and the list of faults). 6 of 1028 readings could not be laid on our sound; they are left out.
 
 **The recording changes the high part as much as the person.** Middle readers of half A, dB against the own vowels:
 
@@ -73,9 +73,9 @@ Tables of all sounds and bands: `data/choice-woman.json`, `data/choice-man.json`
 
 So one corpus is not enough for a goal. **Decision after I saw half A, before any test: the size of a repair goes to the mean of the three rows** (`scripts/goal.py`, `data/goalA.json`); the rule for a fault (outside the range of all readers) stays as in section 3.
 
-**Faults of the man, largest first** (dB over the middle reader; in brackets: over the 90 % reader). 206 of 390 values are faults, 135 of them at 3 kHz and more.
+**Faults of the man, largest first** (dB over the middle reader; in brackets: over the 90 % reader). 206 of 420 values are faults, 135 of them at 3 kHz and more.
 1. **The vowels: +18 (7) at 5.5 to 7.5 kHz, +11 (6) at 7.5 to 9.5, +13 (9) at 9.5 to 11, +9 to 12 (4 to 8) over it.** The same in L, R, W, M, N (+14 to +21 at 5.5 to 7.5 kHz). This is the hiss and the buzz over the whole voice. The largest part is lower than the check of the last record looked: 5.5 to 7.5 kHz.
-2. **S: +10 (4) in the loudness**, most at 3 to 5.5 kHz; also too wide at the low end (+7 at 1 to 2 kHz). SH, CH +7 (not clearly outside), F +9.
+2. **S: +10 (4) in the loudness**, most at 3 to 5.5 kHz; also too wide at the low end (+7 at 1 to 2 kHz). SH, CH +7 and F +9 too.
 3. K, P, G, B, V, DH: +10 to +18 at 5.5 to 11 kHz.
 
 **Faults of the woman** (162 values, 83 at 3 kHz and more; most only 1 to 5 dB outside):
