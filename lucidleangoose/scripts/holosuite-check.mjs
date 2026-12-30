@@ -142,7 +142,7 @@ try{
     await shot('muscle-face')
     const stats=await page.evaluate(()=>window.bands)
     console.log('Facial muscle instances',stats)
-    assert.deepEqual(stats,{bundles:196,mask:0})
+    assert.deepEqual(stats,{bundles:220,mask:0})
     await page.selectOption('[data-key=view]','trunk')
     await step()
     await checkStage()
@@ -155,18 +155,23 @@ try{
         for(const key of ['draw','drawIndexed','drawIndirect','drawIndexedIndirect']){
           const draw=proto[key]
           proto[key]=function(...args){
-            if(parseInt(document.querySelector('#tick').textContent)>=320)return draw.apply(this,args)
+            if(parseInt(document.querySelector('#tick').textContent)>=window.renderFrom)return draw.apply(this,args)
           }
         }
       })
-      await click('play')
-      await page.waitForFunction(()=>parseInt(document.querySelector('#tick').textContent)>=320)
-      await click('play')
-      await page.waitForFunction(()=>document.querySelector('#live').textContent==='Paused')
-      await step()
-      await checkStage()
-      console.log('Star stretch at tick',await tick())
-      await shot('muscle-raised')
+      // Both elbows must fit in the inspection frame.
+      await page.selectOption('[data-key=view]','body')
+      for(const [target,name] of [[320,'raised'],[680,'lowered']]){
+        await page.evaluate(t=>{window.renderFrom=t},target)
+        await click('play')
+        await page.waitForFunction(t=>parseInt(document.querySelector('#tick').textContent)>=t,target)
+        await click('play')
+        await page.waitForFunction(()=>document.querySelector('#live').textContent==='Paused')
+        await step()
+        await checkStage()
+        console.log('Star stretch at tick',await tick())
+        await shot('muscle-'+name)
+      }
     }
     assert.deepEqual(errors,[])
   }else if(support){

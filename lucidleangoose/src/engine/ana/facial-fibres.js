@@ -2,6 +2,10 @@
 // come from face.bin. Bilateral skin insertions use its vertex mirror map.
 // The jaw paths complete the groups without authored insertion landmarks
 // (adapted from docs/studies/faces/fibres.js, in cm).
+import { headOriginMm } from './model.js'
+import { chestShare } from './body-joins.js'
+import { pack } from './analytic-head-data.js'
+import { headAt } from './head-pick.js'
 import rig from './bone-rig.json' with { type: 'json' }
 import { surface } from '../characters/body-tape.js'
 import { ANA_BODY, skinShapes } from '../characters/skin-shapes.js'
@@ -33,7 +37,30 @@ function fascia(body,side,fraction){
   return [(lo+hi)*.5,y,z,-3]
 }
 
-export function facialSweeps({common,person},body=skinShapes(ANA_BODY)) {
+// Sample the same rest field used for Skin. y and lateral distance are
+// in millimetres relative to the eyes. Negative indices between -4 and
+// -3 store the neck blend from the field, from the head to the chest.
+function contour(parts,side,y,lateral){
+  const z=(side?1:-1)*lateral
+  let rear=-100,front=70
+  // Find the frontmost crossing. Along the chin the distance need not
+  // be monotone all the way back to the neck.
+  while(front>rear && headAt(parts,[front,y,z]).distance> -4)front-=2
+  // An edited head can be narrower than the reference at this level.
+  if(front<=rear && lateral>1)return contour(parts,side,y,.9*lateral)
+  if(front<=rear)throw Error('Missing facial attachment at '+[y,z])
+  rear=front
+  front+=2
+  for(let i=0;i<8;i++){
+    const x=(front+rear)/2
+    if(headAt(parts,[x,y,z]).distance> -4)front=x
+    else rear=x
+  }
+  return [...[(front+rear)/2,y,z].map((v,i)=>(v+headOriginMm[i])/1000),-4+chestShare(y)]
+}
+
+export function facialSweeps({common,person},head,body=skinShapes(ANA_BODY)) {
+  const parts=pack(head)
   const paths=[]
   for(const [i,m] of common.muscles.entries())for(const side of [0,1]){
     const rigid=(p,jaw=false)=>[...person.hard.map(r=>
@@ -47,7 +74,14 @@ export function facialSweeps({common,person},body=skinShapes(ANA_BODY)) {
     const fan=(edges,depth)=>{
       for(let j=1;j<edges.length;j++)add(...edges[j-1],depth,false,...edges[j])
     }
-    if(m.id==='masseter'||m.id==='temporalis'){
+    const row=(a,b,depth)=>fan(a.map((p,j)=>[p,b[j]]),depth)
+    if(m.id==='buccinator'){
+      // The deep cheek fans from the alveolar margins and raphe toward
+      // the modiolus, under the more superficial zygomatic and smile bands.
+      const corner=common.muscles.find(p=>p.lips==='outer').at
+      fan([[[4.6,-1,6.7],insert(corner[3])],[[5,-2.7,5.8],at[0]],[[4.4,-4.7,6.7],insert(corner[5])]]
+        .map(([p,q],j)=>[rigid(p,j===2),q]),3.3)
+    }else if(m.id==='masseter'||m.id==='temporalis'){
       fan(jawPaths[m.id].map(([a,b])=>[rigid(a),rigid(b,true)]),m.id==='masseter'?6:4)
     }else if(jawPaths[m.id]){
       for(const [a,b,w] of jawPaths[m.id])add(rigid(a),rigid(b,true),w)
@@ -71,15 +105,22 @@ export function facialSweeps({common,person},body=skinShapes(ANA_BODY)) {
       // distance from midline alone reverses the last two attachments.
       at.sort((a,b)=>person.a.p[3*b[3]]-person.a.p[3*a[3]])
       const margin=[rigid([1,-6.8,9.5],true),...at]
-      fan(margin.map((p,j)=>[fascia(body,side,j/(margin.length-1)),p]),1.5)
+      // As the sheet passes under the chin it turns toward the
+      // throat. Follow the neck contour before fanning over the chest.
+      const collar=margin.map((_,j)=>fascia(body,side,j/(margin.length-1)))
+      const throat=margin.map((_,j)=>contour(parts,side,-159,1+7.5*j))
+      const jaw=margin.map((_,j)=>contour(parts,side,-142+3*j,1+7.5*j))
+      row(collar,throat,1.6)
+      row(throat,jaw,1.5)
+      row(jaw,margin,1.5)
     }else if(m.id.startsWith('frontalis')){
       const inner=m.id==='frontalisInner'
-      // Along the galea from the midline around the curve of the forehead.
-      const arc=inner?[[.2,11.2,9.1],[1.5,11.2,9],[3.1,11.1,8.5]]:
-        [[3.1,11.1,8.5],[4.5,11,6.9],[5.7,10.4,5]]
       const brow=inner?[...at,insert(common.muscles.find(g=>g.id==='frontalisOuter').at[0])]:at
-      if(inner)arc.splice(2,0,[2.3,11.2,8.8])
-      fan(brow.map((p,j)=>[rigid(arc[j]),p]),2.1)
+      const span=inner?[1,11,21,33]:[33,43,50]
+      const galea=span.map(z=>contour(parts,side,65-.003*z*z,z))
+      const middle=span.map(z=>contour(parts,side,45-.002*z*z,z))
+      row(galea,middle,2.1)
+      row(middle,brow,2.1)
     }else if(m.bone){
       const width=14*m.r/Math.sqrt(at.length)
       for(const p of at)add(rigid(m.bone,m.jaw),p,width)
@@ -106,7 +147,8 @@ fn landmark(a:vec4f)->vec3f {
    let h=rig[${boneIndex('head')}u];
    let chest=rig[${boneIndex('chest')}u];
    let delta=vec4f(a.xyz,1.)*chest-vec4f(0.,0.,0.,1.)*h;
-   return (h*delta).xyz/max(dot(h[0].xyz,h[0].xyz),1e-8);
+   let onChest=(h*delta).xyz/max(dot(h[0].xyz,h[0].xyz),1e-8);
+   return mix(a.xyz,onChest,4.+a.w);
  }
  if(a.w< -1.5){
    let j=${jawRow}u;
@@ -152,7 +194,7 @@ struct Band {
    let direction=select(-1.,1.,dot(surfaceNormal,radialOut)>0.);
    let out=normalize(select(radialOut,surfaceNormal*direction,length(surfaceNormal)>.01));
    let r=f.shape.x*(1.+.14*power);
-   let swell=select(0.,min(.004,.08*distance(a,b))*belly,f.shape.y>2.);
+   let swell=select(0.,min(.002,.045*distance(a,b))*belly,f.shape.y>2.);
    x=mid+cos(angle)*gap+out*(r*sin(angle)+swell);
    normal=normalize(tangent*cos(angle)*r+out*max(length(gap),.0005)*sin(angle));
  }
@@ -163,7 +205,7 @@ struct Band {
  let travel=vec3f(.1*sin(spread*3.14159),.18*spread*(key-.5),f.shape.w*spread*(.14+.18*key));
  let p=vec4f(x+delta+travel,1.)*h-F.eye.xyz;
  let n=normalize(vec4f(normal,0.)*h);
- let red=mix(vec3f(.36,.096,.071),vec3f(.51,.14,.099),power)*(.92+.16*key);
+ let red=mix(vec3f(.415,.135,.105),vec3f(.54,.165,.122),power)*(.92+.16*key);
  let tone=mix(red,vec3f(.78,.58,.43),.32*(1.-belly)*(1.-min(1.,f.shape.y)));
  return Band(project(p),p,n,x,tone);
 }
@@ -174,7 +216,7 @@ struct Band {
 }`
 
 export async function createFacialFibres({device,light,asset},person,palette,{wgsl,layout,targets}) {
-  const {face,surface}=person, paths=facialSweeps(face)
+  const {face,surface}=person, paths=facialSweeps(face,person.skinForm.data)
   const data=new Float32Array(paths.flatMap(p=>[...p.a,...p.b,...(p.c??p.a),...(p.d??p.b),p.width,p.c?(p.ring?2:3):+p.ring,1+p.channel,p.side?1:-1]))
   const index=[]
   for(let y=0;y<rings;y++)for(let x=0;x<sides;x++){
