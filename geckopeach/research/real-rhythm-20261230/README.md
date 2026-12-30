@@ -188,7 +188,7 @@ This table compares the plan of our voice (times and pitch before the sound is m
 So both voices start high, fall deep, and do the same in each sentence. No reader does this so strongly. The independent check found the same with other readers and another method.
 
 ## 11. First clips (30 December, 02:26 UTC): not final
-`clips-first/<text>-<form>.mp3`, texts k1 to k6, t1, t6, p1; -23 LUFS, mp3 128 kbit/s. Forms: `woman-now`, `woman-rhythm`, `man-now`, `man-rhythm`. The sound is `airreal` and `presentreal2` in all; only times and melody are different. The networks learned from the first 4 of 18 files (59 readers, 2,166 utterances) for 9 minutes. **Nobody has listened. The test of section 9 is not done.**
+Commit bc9d329ebb8ecd2aa4f259f367b5e9120c8bee22. `clips-first/<text>-<form>.mp3`, texts k1 to k6, t1, t6, p1; -23 LUFS, mp3 128 kbit/s. Forms: `woman-now`, `woman-rhythm`, `man-now`, `man-rhythm`. The sound is `airreal` and `presentreal2` in all; only times and melody are different. The networks learned from the first 4 of 18 files (59 readers, 2,166 utterances) for 9 minutes. **Nobody has listened. The test of section 9 is not done.**
 
 What the first training shows (M, 26 other readers, dev.clean; log `data/repair-train-first.txt`):
 | | today (learned from Kokoro) | learned from readers |
