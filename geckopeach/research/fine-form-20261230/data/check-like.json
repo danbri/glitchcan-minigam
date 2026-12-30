@@ -1,0 +1,89 @@
+{
+"readers resnet": [
+0.33,
+0.43,
+0.57
+],
+"woman-now resnet": [
+0.48,
+1
+],
+"woman-physics resnet": [
+0.48,
+0.98
+],
+"woman-learned resnet": [
+0.47,
+1
+],
+"man-now resnet": [
+0.33,
+0.21
+],
+"man-physics resnet": [
+0.32,
+1
+],
+"man-learned resnet": [
+0.34,
+0.97
+],
+"readers titanet": [
+0.28,
+0.4,
+0.52
+],
+"woman-now titanet": [
+0.41,
+1
+],
+"woman-physics titanet": [
+0.4,
+0.99
+],
+"woman-learned titanet": [
+0.38,
+1
+],
+"man-now titanet": [
+0.38,
+0.28
+],
+"man-physics titanet": [
+0.37,
+1
+],
+"man-learned titanet": [
+0.38,
+0.98
+],
+"readers eres2net": [
+0.29,
+0.42,
+0.5
+],
+"woman-now eres2net": [
+0.44,
+1
+],
+"woman-physics eres2net": [
+0.46,
+0.98
+],
+"woman-learned eres2net": [
+0.44,
+1
+],
+"man-now eres2net": [
+0.29,
+0.15
+],
+"man-physics eres2net": [
+0.28,
+1
+],
+"man-learned eres2net": [
+0.29,
+0.98
+]
+}

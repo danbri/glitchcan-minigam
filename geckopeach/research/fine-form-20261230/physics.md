@@ -140,6 +140,8 @@ New minus now; in brackets the number of standard errors (pairs of the same sent
 | audio thread, least of 6 runs in turn | +3 % | +1 % | -3 % | +3 % | |
 | wrong words, Parakeet: clear; 0 dB | 0.0; **+2.2** | -0.6; **+3.9** | 0.0; **+2.8** | 0.0; -1.4 | |
 
+**Correction by the independent check (README.md, section 11):** the row "change of the period" above and `data/physics/loud.txt` come from only 5 of the 40 sentences, because `real.py` cut the names of the `.wav` files. On 24 other sentences with the repaired program the man and the woman are inside the range in 5 of 5 steps (M). The lower and the higher man are not measured again. The loss of words of the man in noise (+3.9 %) did not come back (-0.4 % and -1.6 %).
+
 Against the limits of section 4:
 - **Kept (M):** NISQA; UTMOS22 (loss not over 0.05); no new hiss (at most +0.9 dB over 3.5 kHz, limit 1.5); period; hoarseness; words clear (Parakeet); clicks; largest sample; cost; pieces of 3, 10 and 37 steps give equal samples; other persons equal.
 - **Not kept (M):** peak of the cepstrum of the three men; near frame of the lower man (2.2 standard errors, limit 2); wrong words in noise at 0 dB with Parakeet of the woman, the man and the lower man (small.en: only the lower man, see below); likeness of the woman, who was over this limit before too. The harmonics to noise of the new voices are still higher than the middle reader, so the new voices are not hoarse by this measure.

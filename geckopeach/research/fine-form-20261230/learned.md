@@ -210,3 +210,5 @@ for UTMOS22 (-0.05) was too good. Two readings are open, and only an ear can sep
 sound that the tube makes. **No person has listened.** For the woman I see no reason to use it: her numbers were good already.
 
 **Next, if the ear likes it** (not done): learn again with equal polarity of the readers; own numbers for lower10 (less noise) and higher10 (more change).
+
+**Independent check (README.md, section 11; 24 other sentences):** the man has 45 of 50 numbers inside the range; his loss of NISQA did not come back (+0.05, standard error 0.04); UTMOS22 -0.07 (0.03) and the near frame +1.7 (0.8) did. The woman loses 0.09 (0.03) in UTMOS22 and 2.6 (0.5) in the near frame, as here.

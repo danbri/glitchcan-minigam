@@ -2667,3 +2667,10 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - Our engine has irregular movements of its own (woman8). With the true numbers of real women on top she gets too rough in the weak voice.
 - Fix the polarity in a program that measures our voice. If it chooses the polarity itself from irregular pulses, the change of the period jumps from 0.5 to 1.7 % with the same sound.
 - A pulse of minimum phase with the same spectrum in place of the old pulse costs 0.13 (NISQA) and 0.17 (UTMOS22): the phases of a pulse count.
+
+### Check a repair of the folds against stupid controls (2026-12-30; record: `research/fine-form-20261230/README.md`, section 11)
+- **Always run two controls of the same size:** only more breath, and only random periods, both set to the same peak of the cepstrum. Both brought the cepstrum into the range of readers. Random periods got the same UTMOS22, NISQA (man) and near frame as the physics rules. So these measures do not show that a change is natural.
+- `physics` and `learned` are equal in quality scores for the man. `learned` has the better pulses, `physics` keeps the rest of the sound nearer. For the woman `learned` costs UTMOS22 (0.09) and the near frame.
+- A loss of 0.10 in NISQA over 40 sentences (3 standard errors) turned to +0.05 on 24 other sentences. A loss of 4 % of the words in noise did the same. Do not decide on one list of sentences.
+- A program that uses the name of a file as a key must keep the whole name. `[:-5]` for `.flac` made 5 sentences from 40 `.wav` files, with no error. Print the number of sentences and read it.
+- Clips and code: `check/fromcode.py` compares a clip with a new sound of the same code; `check/same.mjs` compares old persons; `check/cost.mjs` measures the cost with the forms in turn.

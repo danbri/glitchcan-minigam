@@ -4,7 +4,7 @@ Branch `wip/geckospeach-fine`, from `wip/geckospeach-join`, with `wip/geckospeac
 **No person has judged this. A computer score never proves a good voice.** Sections 1 to 6 were written and pushed before any number of this work.
 This file is the diagnosis. The two repairs have their own files: `physics.md` (rules in the engine) and `learned.md` (learned from sound).
 
-**State, 11:10 UTC:** ready. The answer is in section 8, the goals for the builders in section 9, the limits in section 10. The controls fail by rule 3; read this first.
+**State, 17:50 UTC:** ready and checked. The independent check of this file and of the two repairs is in section 11. **State, 11:10 UTC:** ready. The answer is in section 8, the goals for the builders in section 9, the limits in section 10. The controls fail by rule 3; read this first.
 
 ## 1. The question
 `../where-lost-20261230/README.md`, sections 10 to 14 (M): the largest loss is between the picture of the teacher and our sound, in the fine form of the voiced sounds: pulses, noise between the harmonics, phases. Which of these parts makes the loss, and what does a real source have that ours does not have?
@@ -248,6 +248,7 @@ Measures that no builder used for a choice: DNSMOS (signal, whole), and tremblin
 | distance to real women, 56 numbers (now 0.49) | 0.43 | 0.44 | 0.44 | 0.49 |
 | distance, only depths, harmonics to noise, trembling (now 0.51) | 0.43 | 0.54 | 0.46 | 0.52 |
 
+
 **What rewards roughness (rule 1).** The peak of the cepstrum: noise alone or random periods alone give the same fall. The count of numbers inside, for the woman. For the man random periods alone get NISQA, UTMOS22 and the near frame as good as `physics`. So no score shows that the loudness law, the softer closing and the moved breath of `physics` are better than a simple chance in the periods; only the table of the pulses shows it (0.60 against 0.81), and this table was its goal.
 **Which way is nearer (rule 2).**
 - Man: `learned` is nearer in the 56 numbers (-0.08; 90 % range -0.11 to -0.02), but `physics` is nearer in the part that is not from the pulse table (`learned` +0.13; +0.07 to +0.19) and in the near frame (2.0, 2.4 standard errors). With only period, strength and the noise under 0.8 kHz, the numbers that section 9 calls safe goals, the difference is not certain (-0.13 to +0.02). So `learned` has the better pulses, and `physics` disturbs the rest of the sound less.
@@ -257,3 +258,22 @@ Measures that no builder used for a choice: DNSMOS (signal, whole), and tremblin
 **New faults (rule 3).** Level over 3.5 kHz in the voiced frames: at most +0.8 dB (woman, learned). Trembling: under the 90 % reader for all. Hoarse frames: 11 to 17 %, under the middle reader for all. Clicks: 0. The largest changes (99 % of the pulses) are inside the range of readers or under it. The polarity of the learned pulses is right in all 8 sounds that I tested.
 **Words, Parakeet (247 words):** clear and at 5 dB no difference over 0.4 %. At 0 dB: woman now 5.3 %, physics 5.3, **learned 7.7 (+2.4; +0.4 to +4.9)**; man 9.7, 9.3, 8.9.
 **Clips and code:** 36 clips of the builders, made again from the merged code, are equal to the files in the repository (likeness 0.9998 or more; mp3 takes the rest). Nine persons without the new options give the same samples as before in 27 of 27 cases (sha256). No code and no person changed after the freeze; two lines of comment and one rougher man were added. No test sentence of a builder is in an older list. The limits of both builders did not change after their numbers.
+**Words, small.en (247 words; new minus now, 90 % range):** clear +0.4 % at most. At 0 dB: woman physics +2.0 (-2.8 to +7.4), learned -0.4 (-4.0 to +3.3); man physics -1.6 (-7.3 to +3.6), learned -4.9 (-12.4 to +2.8). So the loss of the learned woman with Parakeet does not come back with the second judge: not proved. No other loss of words is more than chance. The lower, the higher and the less regular man are not in this check.
+**Likeness to one reader (76 readers, three recognisers):** woman now 0.48, 0.41, 0.44; physics 0.48, 0.40, 0.46; learned 0.47, 0.38, 0.44; men 0.28 to 0.38. A real reader to the nearest other: middle 0.43, 0.40, 0.42; 95 % 0.57, 0.52, 0.50. No new form comes nearer to a reader by more than 0.02. The woman is a little over the middle reader, as before.
+**Cost (Node, forms in turn, least of 6 runs, load 4):** audio thread now 179 to 189 ms for 1 s of sound; physics x 1.02; learned x 1.07. Networks in the page: physics x 0.98 to 1.05; learned x 1.35 (woman), 1.25 (man). First piece after 59 to 69 ms. So both are cheap beside the voice of today. **Not tested: a real phone.**
+
+### 11.7 Check of the diagnosis (sections 8 and 9)
+- (M) I calculated the shares again from `data/forms-1.json` and `data/forms-2.json`: they are right.
+- (M) **"N is the largest part" is not sure for the man.** In the second run his share of N in NISQA is -0.04 with a standard error of 0.03, so not different from 0; there the phase of the pulse is the largest part (-0.13, standard error 0.03). In UTMOS22 and the near frame N is the largest in both runs.
+- (M) For the woman N and the changes are equal inside the standard errors.
+- With the controls that fail (section 8), the diagnosis says only: the source as a whole costs about half of the NISQA loss. It does not say which part to repair. Both repairs put in the correct amounts of the irregular part, and no score of quality went up. This agrees with the warning in section 9 (do not add the numbers by chance).
+- (I) The order of work that section 9 gives (under 1 kHz first) has one measure for it (NISQA) and one against it for the man (UTMOS22).
+
+### 11.8 Verdict of the check
+1. **No way is clearly nearer to real voices.** Man: `learned` has the pulses that are a little nearer to real men (0.52 against 0.60), `physics` is nearer in the depth between the harmonics, the trembling and the near frame. Woman: `physics` is a little better, or no change at all. Both ways repair the same measured fault (the man was too regular), and both leave the quality scores where they were or a little lower.
+2. **What a listener will probably notice first (I, from the numbers, nobody has listened):** in the loud vowels, noise over 5 kHz that does not go with the pulses, as a thin layer of breath on the voice. It is the largest distance to real readers in both persons with `learned` and in the woman with `physics` (1.5 to 2.2 half ranges), and the woman of today has it too. For the man, the rest of the buzz: his peak of the cepstrum is still at the limit of the 90 % reader (21.7 and 21.5; limit 21.6).
+3. **Smallest next step:** the owner listens to `clips-check/t5-man-A.mp3`, `B` and `C`, without the key: which one is least like a machine, or is there no difference? If there is no clear difference, stop the work on the vocal folds and go to the other half of the loss (envelope, edges, sounds without voice).
+4. **Forecasts:** wrong for the man in NISQA with `learned` (-0.08 expected, +0.05 measured) and for the noise control (-0.05; -0.19). Right that `learned` is a little nearer for the man by the 56 numbers, and that the woman has no difference.
+
+**Repairs of the check:** `scripts/real.py` (names of `.wav` files), a note at the table in `physics.md`, both ways together in one engine (`new-voice.js`: the merge had one conflict; the two options are not made to work together in one person, N).
+**Limits:** 24 sentences, two persons, one speed, no person has listened. The readers have noise of rooms. The distance counts many numbers that depend on each other, and I chose its form.
