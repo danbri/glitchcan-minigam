@@ -292,6 +292,8 @@ Readers: 16 men of LibriTTS train.clean.100 and 14 of VCTK half D. (M)
 | `higher` -> `higherclear` | 380 -> 401 | +1.4 % (1.2): no gain, no sure loss |
 | `presentclear` -> `presentclearfolds` | 393 -> 405 | +0.8 % (1.3) |
 
+A second judge, small.en, on `v` in two noises (speech 0 dB, street -5 dB): `presentreal2` -> `presentclear` 288 -> 210 wrong words (-10.4 %, standard error 2.4). So the gain of the man does not come from one judge.
+
 **Repair on the branch: `presentclear2` and `presentclearfolds2`.** Test on 24 new texts `y`:
 | | man, before -> repaired | folds, before -> repaired | limit |
 |---|---|---|---|
