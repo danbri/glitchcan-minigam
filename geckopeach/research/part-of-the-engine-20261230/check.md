@@ -83,3 +83,49 @@ The sound is found, but not each constant (`scripts/known.py compare`). Found we
 
 ### G. The places of the groups do not hold
 With Holm over all 96 places (2 voices, 3 models, 16 groups and bands; both directions), **none passes** (`data/check/holm.txt`). Nearest: the woman's nasals in UTMOS22 (corrected p 0.12) and the man's band under 1 kHz in NISQA (0.24). "Strong vowels, loud voice, weak vowels" of `groups.md` are hints, not places. Its main sentence, no single sort of sound carries the loss, gets stronger by this.
+
+### D. The dose curve of `groups.md` is made by its method
+Kokoro said 12 sentences again with equal times, pitch and energy and another timbre: 40 % on the way from am_michael to am_fenrir ("near voice"; likeness of the waves 0.68), am_puck (0.38) and am_fenrir (0.34). Ours against the teacher has 0.51, so it lies between them. Every end is a good voice (UTMOS22 4.10 to 4.43, NISQA 3.68 to 3.94). Then the same program goes a part of the way from one to the other. **Distance of the score from the straight line between both ends:**
+
+| part of the way | ours to teacher (24 sentences, R) | near voice to teacher | am_puck to teacher | am_fenrir to teacher |
+|---|---|---|---|---|
+| NISQA, 25 % | -0.11 (0.02) | -0.10 (0.03) | -0.24 (0.04) | -0.33 (0.07) |
+| NISQA, 50 % | -0.21 (0.03) | -0.20 (0.04) | -0.33 (0.07) | -0.49 (0.07) |
+| NISQA, 75 % | -0.17 (0.03) | -0.12 (0.03) | -0.23 (0.06) | -0.34 (0.07) |
+| UTMOS22, 50 % | -0.06 (0.02) | -0.07 (0.01) | -0.22 (0.02) | -0.24 (0.03) |
+
+By rule 3 the method makes damage (all three pairs are over 0.2 in NISQA at half of the way, the near voice only just). Halfway between two GOOD voices sounds as much worse to the judges as halfway between ours and the teacher. When this is taken away, nothing is left of the bend: **"the opinion rises only near the end of the way" is not shown, and also not "these models can hardly see a small repair".** The curve cannot say how the opinion rises.
+
+The exchange of parts has the same cost. For the man with half of the time by lot, NISQA lies 0.15 and 0.13 under the straight line; for the natural pairs 0.09 to 0.20. So "the parts do not add up" and "half of the time by lot gives back only 26 %" are mostly the price of the changes between two voices, not a property of our sound. The comparison with the time by lot, which `groups.md` uses for its groups, stays fair.
+
+### E. No single part of the period is the limit
+12 sentences, four noises. Loss: UTMOS22 0.205, NISQA 0.636. Part of the loss in %, UTMOS22; NISQA:
+
+| part | the teacher's part in ours gives back | our part in the teacher costs |
+|---|---|---|
+| size of each harmonic | 16; 48 | 66; 80 |
+| phase | 34; 20 | 83; 52 |
+| smooth cover of the size, each period | -5; 38 | 66; 61 |
+| the same as slow as the mouth (70 ms) | -10; 9 | 43; 33 |
+| size without the cover | -37; 7 | 49; 46 |
+
+By rule 4 nothing passes. The teacher's exact cover in each period, the most that a filter free in time can copy, does not give back half in either model. The natural pairs lose 0.07 to 0.31 in UTMOS22 by such hybrids, so the operation costs too much to name a part. What stays: size and phase of the pulses are both wrong, and a repair of one alone is not enough. This agrees with `../where-lost-20261230/README.md`, section 14.
+
+### F. Both works on one axis (f5, f6, f7, four noises)
+Losses of `fit.py`; "gone" = part of the error of `now` that is gone.
+
+| sound | spectrum | size gone | phase gone | mean share of the opinion loss |
+|---|---|---|---|---|
+| `a` | 2.37 | 9 % | 18 % | -0.32 |
+| `d` | 2.36 | 13 % | 25 % | 0.12 |
+| `pulse` | 2.22 | 22 % | 33 % | 0.36 |
+| `slow` | 2.20 | 23 % | 32 % | 0.24 |
+| **`filter`** | 2.01 | **35 %** | **32 %** | **0.48** |
+| **dose, half of the way** | 1.91 | **35 %** | **61 %** | **0.16** |
+| dose, three quarters | 1.40 | 69 % | 90 % | 0.58 |
+| the teacher's cover on `now` | 2.03 | 30 % | 0 % | -0.03 |
+| the teacher's sizes on `now` | 1.73 | 47 % | 0 % | 0.12 |
+| the teacher's phases on `now` | 2.20 | 22 % | 92 % | 0.27 |
+
+A fitted sound at the same distance gets three times the opinion of the mixed sound, although its phases are farther away. So the judges do see a repair of a third. **The test that `groups.md` proposes ("fit a model, stop if it is under half of the way") would have stopped the best form, `filter`. Do not use it.**
+And the gain of `filter` is not only "a better cover of the spectrum": the teacher's exact cover on our sound gives nothing. The fit moves the filter, the pulses, the noise and the controls together (I).
