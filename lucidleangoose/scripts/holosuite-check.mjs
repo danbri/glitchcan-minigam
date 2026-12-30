@@ -28,7 +28,7 @@ try{
   const low=process.argv.includes('--small-buffer') && process.argv.includes('--tissue')
   const page=await browser.newPage(face||tets||support||fibres ? {viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'} : inertia ? {viewport:{width:390,height:844},hasTouch:true,deviceScaleFactor:.5} : low ? {viewport:{width:390,height:710},hasTouch:true,deviceScaleFactor:.25} : parts ? {viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'} : {viewport:{width:1440,height:946}})
   if(measurePalms)await (await import('./ana-palm-clearance.mjs')).trackPalms(page)
-  page.setDefaultTimeout(face||tets||support||fibres||low?1200000:540000)
+  page.setDefaultTimeout(face||tets||support||fibres||low||inertia?1200000:540000)
   const errors=[]
   await page.route('**/*',r=>{
     const u=new URL(r.request().url()),p=resolve(root,decodeURIComponent(u.pathname.slice(1)))
@@ -36,7 +36,7 @@ try{
     console.log('missing',u.pathname);return r.abort()
   })
   page.on('console',m=>{ if(m.type()==='error'){console.error(m.text().slice(0,320));errors.push(m.text())} })
-  if(face||tets||support||fibres||low){
+  if(face||tets||support||fibres||low||inertia){
     page.on('console',m=>{if(m.text().startsWith('Stage '))console.log(m.text())})
     await page.addInitScript(()=>{
       let last
@@ -595,7 +595,11 @@ try{
     await step()
     await step()
     const read=()=>page.locator('.thighs output').allTextContents()
-    const values=await read()
+    const pads=()=>page.locator('.palms output').allTextContents()
+    const values=await read(), offsets=await pads()
+    assert.equal(offsets.length,2)
+    assert.ok(offsets.every(x=>Number.isFinite(parseFloat(x))) && offsets.some(x=>Math.abs(parseFloat(x))>0))
+    console.log('Palm motion',offsets)
     assert.equal(values.length,2)
     assert.ok(values.every(x=>Number.isFinite(parseFloat(x))))
     assert.equal(await page.locator('#mass').textContent(),initial)
@@ -613,6 +617,7 @@ try{
     await step()
     await step()
     assert.deepEqual(await read(),values)
+    assert.deepEqual(await pads(),offsets)
     assert.equal(await page.locator('#mass').textContent(),initial)
     assert.deepEqual(errors,[])
     await checkStage()

@@ -12,7 +12,7 @@ const { readHeadSdf }=await import('../src/engine/characters/skin-shell.js')
 const {palmMaterial}=await import('../src/engine/ana/palm-material.js')
 const material=palmMaterial()
 const cycle=process.argv.includes('--cycle')
-const motor=['thigh-modes.json','controller.wasm','motor-gpu.js','anatomy-gpu.js','mechanics-gpu.js',
+const motor=['thigh-modes.json','palm-modes.json','controller.wasm','motor-gpu.js','anatomy-gpu.js','mechanics-gpu.js',
   'contacts-gpu.js','walk.json','sports.json','rise.json','sprint.json','trail.json','hand-tissue.js']
 const joints=await rest(true)
 const a=(await clothesMesh(who,joints,true)).userData
@@ -62,7 +62,7 @@ try {
       const {instance:{exports:w}}=await WebAssembly.instantiateStreaming(fetch('./controller.wasm'),{})
       w.ana_who(0);w.ana_body(2)
       if(!w.gpu_stand(1,0,0))throw Error('Cannot stand')
-      actor={mode:'hands',runtime:w,hand:0}
+      actor={mode:'hands',runtime:w,hand:0,palmInertia:true}
     }
     const volume=await handVolume(device,file,body,offset,count,stride,{data:a.heads,pull,muscleCount},
       (cmd,buffer)=>actor&&!muted ? batch.copyActivation(actor.runtime,cmd,buffer) :

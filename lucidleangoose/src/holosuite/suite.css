@@ -58,9 +58,9 @@ h3{margin:18px 0 15px;font-size:15px;font-weight:600;letter-spacing:-.35px;justi
 h3 svg,small{color:var(--dim)}
 .range,.toggle,.pick,.spec,.hint{display:block;font-size:13px;color:#becbda;margin:16px 0}
 .range span,.toggle,.pick{display:flex;justify-content:space-between;gap:10px}
-.thighs,.thighs span{display:flex;gap:5px;flex-wrap:wrap;align-items:baseline}
-.thighs{font-size:13px;justify-content:space-between;padding:10px 0;border-block:1px solid var(--line)}
-.thighs output{min-width:64px;text-align:right}
+.mass-pair,.mass-pair span{display:flex;gap:5px;flex-wrap:wrap;align-items:baseline}
+.mass-pair{font-size:13px;justify-content:space-between;padding:10px 0;border-block:1px solid var(--line)}
+.mass-pair output{min-width:64px;text-align:right}
 output,.spec b{font:12px Plex,monospace;color:var(--mint)}
 input[type=range]{display:block;width:100%;margin:8px 0 -3px;appearance:none;background:transparent;height:20px}
 input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:6px;background:linear-gradient(to right,var(--mint) var(--fill),#2d3b4c var(--fill))}

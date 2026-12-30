@@ -85,7 +85,7 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
         // A single submission advances several complete physics ticks.
         // Keep externally scheduled impulses on their exact boundaries.
         const ticks = Math.min(8, Math.floor(owed), shove ? shove.at-elapsed : 8, impact && elapsed<144 ? 144-elapsed : 8)
-        const [result] = await batch.step([{ runtime:w, mode:mode(), hand:pose, recover, elastic }], ticks)
+        const [result] = await batch.step([{ runtime:w, mode:mode(), hand:pose, recover, elastic, palmInertia:true }], ticks)
         if (start !== revision || closed) break
         if (current === intent) { info = result; elapsed += ticks }
         owed = Math.max(0, owed - ticks)
@@ -147,6 +147,8 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
       return ptr ? new Float32Array(w.memory.buffer, ptr, 32*3).slice() : null
     },
     readThighMass() { return batch.readThighMass(w) },
+    readPalmMass() { return batch.readPalmMass(w) },
+    get palmMotion() { return info.palms },
     get thighMotion() { return info.thighs },
     get massMotion() { return massMotion(w) },
     get momentum() { return momentum(w) },

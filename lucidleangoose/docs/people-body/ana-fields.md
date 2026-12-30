@@ -454,7 +454,7 @@ The production build at 390 × 844 in Chromium SwiftShader had zero inverted hea
 
 Each evaluation reads the committed actor's GPU activation buffer. For fibre direction **f** and displacement gradient ∇u, the stretch is λ = |(I + ∇u)**f**|. Each occupied sample contributes tensile energy (V/4) a P max(0, λ − 0.7)² / 0.6, with rest cell volume V, activation a and estimated peak stress P = 150 kPa. The fibre stops pulling below 70% length. This replaces the two broad palm bulges in the local surface pass. Knuckle, long tendon, pressure and inertial targets remain coupled through area-weighted boundary springs. The solver uses two sweeps, small-strain passive elasticity with estimated shear modulus 3.5 kPa and Poisson ratio 0.4, and a signed-volume limiter. Graph colouring separates simultaneous vertex updates. The cofactor transports normals.
 
-This is a quasistatic correction to a hand envelope that includes the space occupied by bones. The existing links retain all mass and momentum. There is no additional hand inertia, feedback force or stress transfer through the wrist. The wrist shares positions with the forearm and fixes relative correction to zero. Interior nodes are solved in material coordinates. The volume bound applies there and does not guarantee non-inversion after finger articulation.
+This is a quasistatic correction to a hand envelope that includes the space occupied by bones. Each palm link shares its existing mass with a [passive pad coordinate](ana-momentum.md#palm-inertia) which reacts against the skeleton. The fine cells have no additional mass and do not return their full stress through the wrist. The wrist shares positions with the forearm and fixes relative correction to zero. Interior nodes are solved in material coordinates. The volume bound applies there and does not guarantee non-inversion after finger articulation.
 
 The bone field generator previously used joint-end normals to round long, sparsely sampled phalanges. The ring and little finger shafts extended about 3.2 and 3.0 mm outside the straight hand field. The hand bake now limits rounding displacement to half a grid cell, reserves an estimated 0.75 mm at each articulating surface and leaves the frame centres and segment lengths unchanged. The heel of the outer palm pad extends over the pisiform. This fit does not introduce a cartilage simulation.
 
@@ -481,12 +481,12 @@ Run `node scripts/hand-volume-check.mjs --cycle` for the paired test. The WebGPU
 
 | Gesture | Surface R / L (mm) | Wrist R / L (°) | Pad gap R / L (mm) |
 |---|---|---|---|
-| Rest | 0.162 / 0.138 | 6.65 / 6.65 | 26.24 / 26.16 |
-| Fist | 0.513 / 0.331 | 18.86 / 18.86 | −0.17 / −0.18 |
-| Open | 0.224 / 0.284 | 4.17 / 4.17 | 35.13 / 35.12 |
-| Rest again | 0.163 / 0.134 | 6.36 / 6.36 | 26.63 / 26.60 |
+| Rest | 0.164 / 0.138 | 6.65 / 6.64 | 26.20 / 26.12 |
+| Fist | 0.518 / 0.334 | 18.86 / 18.86 | -0.18 / -0.18 |
+| Open | 0.225 / 0.284 | 4.17 / 4.17 | 35.12 / 35.12 |
+| Rest again | 0.164 / 0.135 | 6.35 / 6.36 | 26.61 / 26.60 |
 
-In Fist, total pre-articulation volume increased by 0.773% right and 0.781% left. Eight right cells and seven left cells had a volume ratio below 0.34 or above 1.68. Together they represented about 0.0015% and 0.0004% of the respective hand volumes at rest. Muting the intrinsic stress left those counts unchanged. The total deformation includes the passive response to surface targets. A blue or red activation overlay cannot establish the amount of muscle shortening. Run `node scripts/holosuite-check.mjs dist/holosuite /tmp/ana-palm --tets --hands --activation` to compare the activation inputs of the overlay and tissue solver on the same frames.
+The coupled palm with shear stiffness alone changed total volume by +1.538% right and +1.553% left in Fist. Including compression reduced this to +0.969% and +0.974%. The previous fixed-mass hand with a visual spring measured +0.773% and +0.781%, so some extra expansion remains. Eight cells per hand had a volume ratio below 0.34 or above 1.68, about 0.0015% and 0.0004% of the respective hand volumes at rest. A blue or red activation overlay cannot establish the amount of muscle shortening. Run `node scripts/holosuite-check.mjs dist/holosuite /tmp/ana-palm --tets --hands --activation` to compare the activation inputs of the overlay and tissue solver on the same frames.
 
 ##### Activation over the hand volumes
 

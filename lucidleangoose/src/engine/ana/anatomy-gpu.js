@@ -1,3 +1,4 @@
+import palmModes from './palm-modes.json' with { type: 'json' }
 import thighModes from './thigh-modes.json' with { type: 'json' }
 import { reliefBase, reliefCount } from './hand-gpu.js'
 // Physical topology and body parameters come from d3/gpu_anatomy.rs.
@@ -7,15 +8,16 @@ import { reliefBase, reliefCount } from './hand-gpu.js'
 export const linkCount = 60, jointCount = 82, fibres = 128 + 12*jointCount
 export const muscleCount = 150, muscleReport = 1504
 export const hill = fibres + 5*muscleCount + 2*576, terrain = 32 + 2*jointCount + muscleCount
-export const splitBase=reliefBase+144, splitWords=4*16
+export const splitBase=reliefBase+144, splitWords=8*16
 export const modelWords = 16384 + 24*linkCount, seedWords = terrain + 100, poseWords = splitBase + splitWords, frameWords = hill + 192, ledgerWords = linkCount*24
-export const modeBase = reliefBase + reliefCount + 18 + 6
-if(modeBase+5>splitBase-16) throw Error('Tissue history overlaps gait')
+const palmBase = reliefBase + reliefCount
+export const modeBase = palmBase + 18 + 6
+if(modeBase+6>splitBase-16) throw Error('Tissue history overlaps gait')
 const orderBase = 106, linkBase = 16384, hingeBase = 168, routeBase = hingeBase + 12*jointCount
 export const tendonBase = routeBase + 32*72
 if (orderBase + linkCount > hingeBase || terrain + 64 + 18*linkCount > muscleReport || seedWords + 1024 > reliefBase || tendonBase + 48*(muscleCount-72) > 7808 || muscleReport+3*muscleCount > 1969) throw Error('Overlapping anatomy fields')
 export const anatomyWGSL = /* wgsl */ `
-// Persistent plantar centres after the two 9-word palm histories.
+// Two palm coordinates occupy four words before the plantar histories.
 // No extra CPU download. A tick-zero actor has no prior contact.
 const soleBase=${reliefBase+reliefCount+18}u;
 const gaitBase=${splitBase-16}u;
@@ -23,14 +25,21 @@ const splitBase=${splitBase}u;
 const seedWords=${seedWords}u;
 const nb=${linkCount}u;
 const nj=${jointCount}u;
-// Two passive prismatic leaves follow the 82 anatomical joint axes.
-// Their state is private to the actor. They have no controller input.
+// Four passive prismatic leaves, two thighs and two palm pads. Each
+// replaces a fraction of an existing link. No motor can command them.
 const skeletal=nj+6u;
-const nd=skeletal+2u;
+const nd=skeletal+4u;
 const modeBase=${modeBase}u;
-const modes=array<vec3f,2>(${thighModes.map(x=>'vec3f('+[x.fraction,x.omega2,x.damping]+')')});
-fn thigh(side:u32)->u32{return 10u+3u*side;}
-fn movingMass()->bool{return p(modeBase+4)>0.;}
+const modes=array<vec3f,4>(${[...thighModes,...palmModes].map(x=>'vec3f('+[x.fraction,x.omega2,x.damping]+')')});
+const modeLinks=array<u32,4>(10,13,${palmModes.map(x=>x.link+'u')});
+const padScale=array<f32,2>(${palmModes.map(x=>x.scale)});
+fn modeAt(i:u32)->u32{return select(modeBase,${palmBase}u,i>=2)+2*(i%2);}
+fn movingMass(i:u32)->bool{return p(modeBase+4+u32(i>=2))>0.;}
+fn modeAxis(i:u32)->u32{return select(0u,2u,i>=2);}
+fn modeIndex(i:u32)->u32{
+ for(var j=0u;j<4;j++){if(modeLinks[j]==i){return j;}}
+ return 4u;
+}
 const driveBase=${fibres}u;
 const muscleCount=${muscleCount}u;
 const actBase=${terrain-muscleCount}u;
@@ -121,14 +130,14 @@ fn place(i:u32){
 }
 // Condense transverse motion to one coordinate through the link centre.
 // The nominal link retains all intrinsic inertia. Redistributing its mass
-// by q along local X adds only the parallel-axis term about Y and Z.
+// by q adds parallel-axis inertia about the two transverse axes.
 struct Shear { axis:vec3f, point:vec3f, mass:f32, force:f32, resistance:f32 }
-var<workgroup> shear:array<Shear,2>;
+var<workgroup> shear:array<Shear,4>;
 fn shearRow(j:u32){
  let mode=shear[j-skeletal];
  let f=Axis(cross(mode.point,mode.axis)*mode.mass,mode.mass*mode.axis);
  work[id].axis[j]=Axis(vec3f(0.),mode.axis);
- work[id].matrix[nd*j+j]=select(1.,mode.mass+dt*mode.resistance,movingMass());
+ work[id].matrix[nd*j+j]=select(1.,mode.mass+dt*mode.resistance,movingMass(j-skeletal));
  for(var k=parentOf(j);k<nd;k=parentOf(k)){
    work[id].matrix[nd*j+k]=pairing(axisOf(k),f);
  }
@@ -141,10 +150,13 @@ fn weigh(i:u32,solve:bool){
  var r=b.pos+b.r*mv(a+4);
  let mass=m(a+7);var inertia=mv(a+8);
  var slip=vec3f(0.);var relativeEnergy=0.;var inertiaRate=0.;
- if(movingMass() && (i==10 || i==13)){
-   let side=(i-10)/3;let at=modeBase+2*side;
-   let q=p(at);let u=p(at+1);let e=b.r[0];
-   let mode=modes[side];let f=mode.x;let mu=mass*f;
+ let index=modeIndex(i);
+ let mobile=index<4 && movingMass(index);
+ let axis=modeAxis(index);
+ if(mobile){
+   let at=modeAt(index);
+   let q=p(at);let u=p(at+1);let e=b.r[axis];
+   let mode=modes[index];let f=mode.x;let mu=mass*f;
    let reduced=mu*(1.-f);
    let point=r+q*e;
    if(solve){
@@ -153,10 +165,10 @@ fn weigh(i:u32,solve:bool){
      // The axial projection of Coriolis is zero. Backward Euler adds
      // the positive damping and stiffness term to the diagonal.
      let k=mu*mode.y;let c=mu*mode.z+dt*k;
-     shear[side]=Shear(e,point,mu,-mu*dot(e,accel)-k*q-c*u,c);
+     shear[index]=Shear(e,point,mu,-mu*dot(e,accel)-k*q-c*u,c);
    }
    r+=f*q*e;slip=f*u*e;
-   inertia+=vec3f(0.,1.,1.)*(reduced*q*q);
+   inertia+=(vec3f(1.)-identity()[axis])*(reduced*q*q);
    inertiaRate=2.*reduced*q*u;
    relativeEnergy=.5*reduced*u*u;
  }
@@ -174,12 +186,12 @@ fn weigh(i:u32,solve:bool){
    inertiaTree[i]=diag*transpose(b.r)+mass*(identity()*dot(r,r)-rr);
    let a0=reaction[i];let h=spatial(i,a0);
    var bias=Axis(h.w+cross(b.w,spin[i])+cross(b.v,momentum[i]),h.v+cross(b.w,momentum[i]));
-   if(movingMass() && (i==10 || i==13)){
+   if(mobile){
      // The moving centre contributes 2ω×v_rel. The spatial product
      // above already supplied one copy and rigid×P_rel.
      let extra=mass*cross(b.w,slip);
      bias.v+=extra;
-     bias.w+=cross(r,extra)-cross(rigid,mass*slip)+inertiaRate*(b.w-b.r[0]*local.x);
+     bias.w+=cross(r,extra)-cross(rigid,mass*slip)+inertiaRate*(b.w-b.r[axis]*local[axis]);
    }
    reaction[i]=bias;
  }

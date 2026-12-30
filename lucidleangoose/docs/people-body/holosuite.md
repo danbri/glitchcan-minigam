@@ -85,6 +85,10 @@ Houdini 21 provides useful distinctions here. [Tissue Solidify Otis](https://www
 
 Optional shortcuts are R for restart, Space for play or pause, period for step, F for frame, O for orbit, S for Skin, G for markings and P for push. Shift-drag pans and the wheel zooms.
 
+## Feel the load on the wrists
+
+[Shadowbox with the hands camera](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?move=box&view=hands&activation=1) and open **Body → Palm inertia**. The millimetre readings show how far the moving part of each palm travels relative to the hand bones. Positive points towards the back of the hand. This [passive movement](ana-momentum.md#palm-inertia) affects wrist mechanics and stays enabled when you turn off the thigh experiment or change layers.
+
 ## Compare thigh inertia
 
 [Open the Body controls](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?inertia=1). Press Play or step forward. **Body → Thigh inertia** shows signed motion in millimetres relative to each femur. Try **Motion → Dance** or **Apply push**, then return to Body for the two readings. Toggle inertia to restart the same trial with the mass fixed to the femur. Use the same boot weight and repeat the push at the same tick.

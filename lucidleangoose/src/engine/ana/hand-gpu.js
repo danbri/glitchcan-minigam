@@ -1,6 +1,6 @@
 // The render surface has no independent mass budget. Derive millimetre
 // offsets from the same tick as the muscles, impulses and palm velocities.
-// 48 channels per side, then both hypothenar offsets, then two SI spring states.
+// 48 channels per side, then both hypothenar offsets, then two coupled displacement/rate pairs.
 import table from './hand-table.json' with { type: 'json' }
 
 export const digitBase = 15000
@@ -31,7 +31,7 @@ fn handMotion(side:u32){
  let signZ=select(1.,-1.,side==1);
  let step=dt*m(2);
  let first=${table.pulls.length}u*side;
- var effort=0.;
+
  for(var finger=0u;finger<4;finger++){
    let j=23*side+3+4*finger;
    let flex=smoothstep(-8.,82.,degrees(angle(digitJoints[j])));
@@ -41,7 +41,7 @@ fn handMotion(side:u32){
    relaxSurface(offset+finger,.55+1.65*flex,.024,step);
    relaxSurface(offset+4+finger,.22+.85*curl,.021,step);
    relaxSurface(offset+8+finger,.14+1.05*sqrt(ext),.041,step);
-   effort+=.25*max(ext,max(handEffort(t),handEffort(t+1)));
+
  }
  let thumb=max(max(handEffort(first+21),handEffort(first+22)),
                max(handEffort(first+23),handEffort(first+24)));
@@ -86,24 +86,11 @@ fn handMotion(side:u32){
    relaxSurface(offset+28+k,-m(digitBase+1)*back/(back+2.*halfLoad),select(.032,.014,back>0.),step);
  }
 
- // Track the actual palm COM in world space, including angular motion.
- // Use the corrected mass ledger, so grouped submissions and irregular
- // redraws give the same inertial response. Project to the bind frame once.
- let palm=digitLinks[16*side+15];
- let d=rows+24*palm+4;
- let v=vec3f(ledger[d],ledger[d+1],ledger[d+2]);
- let h=reliefBase+${reliefCount}u+9*side;
- var disp=vec3f(0.);var rate=vec3f(0.);
- if(p(3)>1.){
-   let accelPalm=clamp((v-pv(h))/step,vec3f(-45.),vec3f(45.));
-   let omega=67.+43.*effort+18.*thumb;
-   disp=pv(h+3);rate=pv(h+6);
-   rate-=step*(.65*accelPalm+omega*omega*disp+.86*omega*rate);
-   disp+=step*rate;
- }
- save3(h,v);save3(h+3,disp);save3(h+6,rate);
- let mm=1000.*disp*inverseSqrt(1.+dot(disp,disp)/.000009);
- save3(offset+45,(transpose(parts[palm].r)*mm)*vec3f(1.,1.,signZ));
+ // Apply the normal mode integrated with the wrist. Convert the mass
+ // coordinate to the pad shape amplitude in the straight reference hand.
+ // bindHands applies the actor length scale and mirrors the normal once.
+ let q=p(modeAt(side+2));
+ save3(offset+45,vec3f(0.,0.,signZ*1000.*padScale[side]*q));
 }
 `
 

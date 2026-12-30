@@ -37,7 +37,7 @@ fn solveOrder(i:u32)->u32{
  return i-4;
 }
 fn parentOf(d:u32)->u32{
- if(d>=skeletal){return lastOf(thigh(d-skeletal));}
+ if(d>=skeletal){return lastOf(modeLinks[d-skeletal]);}
  let parent=u32(m(7820+d));
  return select(parent,nd,parent==skeletal);
 }
@@ -60,7 +60,7 @@ fn write3(i:u32,v:vec3f){write(i,v.x);write(i+1,v.y);write(i+2,v.z);}
 fn save(i:u32,v:f32){poses[base+i]=v;}
 fn save3(i:u32,v:vec3f){save(i,v.x);save(i+1,v.y);save(i+2,v.z);}
 fn velIndex(d:u32)->u32{
- if(d>=skeletal){return modeBase+1+2*(d-skeletal);}
+ if(d>=skeletal){return modeAt(d-skeletal)+1;}
  if(d<3){return 8+d;}if(d<6){return 9+d;}return 33+2*(d-6);
 }
 fn resistance(a:u32,b:u32,c:f32){

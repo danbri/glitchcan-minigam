@@ -4,6 +4,38 @@ Training is stopped at the owner's request. GitHub run 52479295560 was cancelled
 
 [Moving shoulders](#moving-shoulders) · [Two wrist centres](#two-wrist-centres) · [Opening the thumb](#opening-the-thumb) · [Anatomical fidelity](#anatomical-fidelity) · [Acceleration and measured gait](#acceleration-and-measured-gait) · [Foot pressure and recovery steps](#foot-pressure-and-recovery-steps) · [Earlier bilateral hand views](#paired-views-from-22aebf301) · [Weight transfer results](#weight-transfer-trial) · [Earlier neck and gait baseline](#three-axis-neck-trial-ffee803b)
 
+## Palm inertia
+
+[Shadowbox in Holosuite](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?move=box&view=hands&activation=1), then open **Body → Palm inertia**. Displacement describes the moving fraction relative to the hand bones. Positive points towards the back of each hand. The actuator overlay shows recruitment, which can differ from the response to acceleration.
+
+Each Holosuite actor has two additional passive coordinates, one per palm. They travel along the local normal through the fitted mass centre. The muscle and tendon paths still supply all voluntary movement. A change in wrist acceleration can load the palm, whose inertia then affects the wrist, elbow, shoulder and base through the same matrix factorisation. The solver updates the two coordinates at 240 Hz, including between display frames. A passive mode cannot receive a motor command.
+
+The [bake](../../scripts/layers/palm-modes.mjs) samples a smooth pad shape h in the SDF-derived hand cells. The shape tapers at the metacarpal core, wrist and digits. We integrate A = ∫ρh, B = ∫ρh² and K = ∫μ(|∇h|² + 5(∂h/∂z)²) over the cells using linear shape functions. The effective moving mass is A²/B and the amplitude scale is A/B. This preserves the first momentum and kinetic energy of the assumed shape under normal translation. Shear modulus, density and damping come from the body swing solver. Compression along the pad normal uses the hand solver’s Poisson ratio of 0.4, giving λ = 4μ. These are estimates.
+
+| Side | Link | Share of link mass | Moving mass at reference size | Undamped frequency |
+|---|---:|---:|---:|---:|
+| Right | 4 | 29.47% | 74.7 g | 26.84 Hz |
+| Left | 33 | 29.05% | 74.0 g | 27.07 Hz |
+
+The core keeps the remaining mass. As for the thigh calculation below, the centre of mass, relative kinetic energy, angular inertia and velocity-dependent forces change with the moving mass. The active modes have separate state in each actor's committed GPU snapshot. `readPalmMass()` provides core and pad positions and velocities in world and pelvis coordinates for inspection. These subdivide rows 4 and 33 and must never be added again to whole-body totals.
+
+The [fine volume](ana-fields.md#hands-and-wrists) uses the corresponding surface-normal displacement as a boundary target. The returned force in this version comes from a single moving mass per hand. The complete set of hand cells still lacks independent momentum, direct contact and two-way stress transfer. Tangential pad movement and variations in pad thickness around individual metacarpals are unresolved. The model uses the original palm contact shapes. The CPU hand replay retains its historical visual filter for archived samples only.
+
+Run `node scripts/layers/palm-modes.mjs --write` after changing the hand volume, pad shape or shear parameters. Run `node scripts/ana-motor-webgpu.mjs --palm-inertia` to compare mobile and fixed palm masses, `node scripts/hand-volume-check.mjs --cycle` for the live gesture cycle and `node scripts/holosuite-check.mjs dist/holosuite /tmp/ana-inertia --inertia` for the phone controls.
+
+### Validation on Chromium SwiftShader
+
+Five actors shared a dispatch. Tests reversed their order between submissions and compared actors with moving and fixed palm mass. During 96 ticks in free flight after the first step, with and without a 3 kg boot, the largest angular momentum drift was 0.0000195 kg m²/s and gravity-adjusted linear momentum drift was below 0.00030 kg m/s. The mass sums agreed exactly at readback precision. In world and pelvis coordinates, the largest discrepancy in a mass-weighted position or velocity component was under 0.00000024 m or m/s. Peak absolute pad travel was 0.247 mm right and 0.233 mm left. Compared with an otherwise identical rigid-palm actor, the maximum radiocarpal flexion difference was 0.016°. This measures a small mechanical reaction in a short test.
+
+A second batch ran matched fixed and mobile palms for 480 ticks per task. No falls were reported among the eight actors. The measured peak below is the largest absolute mechanical displacement on either hand at eight-tick intervals. It can miss peaks between samples. The hand skin also responds to tendon, pressure and intrinsic activation. The test does not establish sustained balance.
+
+| Task | Peak pad travel (mm) |
+|---|---:|
+| Balance | 0.186 |
+| Dance | 1.035 |
+| Hands, Fist | 0.592 |
+| Shadowbox | 1.602 |
+
 ## Thigh inertia experiment
 
 [Open the test in Holosuite](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?inertia=1). The comparison uses the same GPU controller and muscle paths. Two extra passive coordinates participate in the articulated solve, one along each femur's local X axis. They receive no motor commands. The 82 skeletal axes keep their indices. A change of the inertia setting starts a fresh trial.
@@ -588,11 +620,11 @@ Closing fingers recruit the wrist extensors progressively using the measured pro
 
 ### Hand tissue and drawing
 
-The last two channels describe the hypothenar pads. The outer palm responds to normalized fibre length from the same tick as the opponens digiti minimi force calculation. For a constant-volume cylindrical approximation, the change of radius is the reference radius times (1/√length ratio − 1). The reference muscle area uses the fitted peak tension divided by an estimated specific tension of 0.30 N/mm². A 36 ms filter passes this offset to a smooth patch on the palmar surface over MC V. The estimate accounts for shortening, with no extra bulge for isometric activation.
+The two historical hypothenar channels remain available for comparison. The active hand volume now suppresses these and the two broad thenar offsets before applying its own muscle stress. The outer palm responds to normalized fibre length from the same tick as the opponens digiti minimi force calculation. For a constant-volume cylindrical approximation, the change of radius is the reference radius times (1/√length ratio − 1). The reference muscle area uses the fitted peak tension divided by an estimated specific tension of 0.30 N/mm². A 36 ms filter passes this offset to a smooth patch on the palmar surface over MC V. The estimate accounts for shortening, with no extra bulge for isometric activation.
 
 In a Chromium SwiftShader test, all 24 hands showed a smaller offset after opening than during either fist hold. The mean GPU channel amplitudes at the three samples were 0.133, 0.024 and 0.138 mm in the reference hand. Vertex weights, scale and pressure affect the final surface. These values measure a local rendering response, not independent tissue mass or direct observations of a person's hand. A separate 16-tick check compared all non-inertial channels with the CPU test reference to within 0.000001 mm.
 
-The transport pass evolves 49 channels per hand each physical tick. The inputs are measured knuckle angles, tendon force divided by individual capacity, normal impulses resolved into the local pad or dorsal surface, and world velocity of the palm centre including rotation. The two spring states have independent displacement and velocity. Their inertia is a secondary surface approximation. Finger and palm mass remain in the articulated ledger. There is no extra reaction force or independent accounting of skin mass.
+The transport pass uses 49 channels per hand each physical tick. The inputs are measured knuckle angles, tendon force divided by individual capacity, normal impulses resolved into the local pad or dorsal surface and the [coupled palm coordinate](#palm-inertia). Holosuite enables both palms at initialisation. The motor test harness can keep the full mass rigid for comparison with the Rust reference.
 
 The GPU copies the 98 channels from the last committed snapshot for that actor. A compute pass applies sparse relief and normal gradients to the existing skin buffer used by the regular view, layers and shadow passes. Fine tendon shading uses the same GPU amplitudes. Rest data and influence weights are uploaded at fit time. Reduced motion suppresses the oscillatory displacement in the presentation copy. There is no additional per-frame hand readback. Mesh binding, the render palette and other presentation systems still use JavaScript.
 

@@ -363,18 +363,18 @@ fn integrate(@builtin(workgroup_id) group:vec3u){
 // Solve the 6 floating modes as translation and spin about COM. The
 // angular correction is common to the tree. Joint rates are unchanged.
 ${handMotionWGSL}
-// Refine the two existing mass rows for inspection after the common
+// Refine the four existing mass rows for inspection after the common
 // floating-base correction. Do not add these to whole-body totals.
-fn splitThigh(side:u32){
- let i=thigh(side);let b=parts[i];let root=parts[0];
- let a=link(i);let at=modeBase+2*side;
- let f=select(0.,modes[side].x,movingMass());
+fn splitMass(side:u32){
+ let i=modeLinks[side];let b=parts[i];let root=parts[0];
+ let a=link(i);let at=modeAt(side);let axis=b.r[modeAxis(side)];
+ let f=select(0.,modes[side].x,movingMass(side));
  let len=m(0);let rate=len/m(2);let inv=transpose(root.r);
  for(var part=0u;part<2;part++){
    let o=splitBase+16*(2*side+part);
    let kg=m(a+7)*m(1)*select(1.-f,f,part==1);
-   let r=b.pos+b.r*mv(a+4)+select(vec3f(0.),b.r[0]*p(at),part==1);
-   let v=b.v+cross(b.w,r)+select(vec3f(0.),b.r[0]*p(at+1),part==1);
+   let r=b.pos+b.r*mv(a+4)+select(vec3f(0.),axis*p(at),part==1);
+   let v=b.v+cross(b.w,r)+select(vec3f(0.),axis*p(at+1),part==1);
    save3(o,len*(pv(0)+r));save(o+3,kg);
    save3(o+4,rate*v);save(o+7,.5*kg*rate*rate*dot(v,v));
    save3(o+8,len*(inv*r));
@@ -424,12 +424,14 @@ fn transport(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index)
  workgroupBarrier();
  for(var j=i;j<nb;j+=16){weigh(j,false);}
  storageBarrier();
- if(i<2){
-   handMotion(i);
-   splitThigh(i);
-   let off=1954u+6u*i;let at=modeBase+2u*i;
-   let f=select(0.,modes[i].x,movingMass());
-   let kg=f*m(link(thigh(i))+7)*m(1);
+ if(i<2){handMotion(i);}
+ if(i<4){
+   splitMass(i);
+   // Thigh diagnostics precede the gait rows. Palm diagnostics follow
+   // the 62 joint summaries in the fixed 4096-word report.
+   let off=select(1954u,4078u,i>=2)+6u*(i%2);let at=modeAt(i);
+   let f=select(0.,modes[i].x,movingMass(i));
+   let kg=f*m(link(modeLinks[i])+7)*m(1);
    let x=p(at)*m(0);let speed0=p(at+1)*m(0)/m(2);
    write(off,kg);write(off+1,x);write(off+2,speed0);
    write(off+3,.5*kg*(1.-f)*speed0*speed0);

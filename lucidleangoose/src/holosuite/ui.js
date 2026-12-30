@@ -113,8 +113,11 @@ export function panel(s) {
       (s.support?hint('Mint rings show pressure under each foot. The amber cross estimates where support is needed. The violet diamond marks the planned ankle landing. Use Feet to look down.'):'')+
       toggle('recovery','Try to get up',s.recovery)
   }
-  if(s.tab==='Body') body=tensionControl(s)+toggle('elastic','Thigh inertia · experimental',s.elastic)+
-    (s.elastic?'<div class="thighs"><span>Right <output id="thigh-0">0.0 mm</output></span><span>Left <output id="thigh-1">0.0 mm</output></span></div>'+
+  if(s.tab==='Body') body=tensionControl(s)+section('Palm inertia')+
+    '<div class="mass-pair palms"><span>Right <output id="palm-0">—</output></span><span>Left <output id="palm-1">—</output></span></div>'+
+    hint('Pad movement relative to the hand bones. Positive is towards the back of the hand. Try Shadowbox.')+'<hr>'+
+    toggle('elastic','Thigh inertia · experimental',s.elastic)+
+    (s.elastic?'<div class="mass-pair thighs"><span>Right <output id="thigh-0">0.0 mm</output></span><span>Left <output id="thigh-1">0.0 mm</output></span></div>'+
       hint('Movement relative to each femur. Positive values point forward. Try a push or a dance.'):'')+
     hint('Changing this setting restarts the trial. Tissue can move and pull back on each femur.')+'<hr>'+
     section('Model')+`<div class="spec"><b>${linkCount}</b> links <b>${jointCount}</b> axes <b>${muscleCount}</b> paths</div>`+

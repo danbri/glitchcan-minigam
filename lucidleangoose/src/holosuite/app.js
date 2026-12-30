@@ -389,6 +389,12 @@ function metrics() {
   const pad=x=>String(Math.floor(x)).padStart(2,'0')
   $('#time').textContent=pad(seconds/60)+':'+pad(seconds%60)+'.'+pad(seconds*100%100)
   $('#tick').textContent=t+' ticks'
+  if(state.tab==='Body'){
+    for(const i of [0,1]){
+      const row=actor.palmMotion?.[i], cell=$('#palm-'+i)
+      if(cell)cell.textContent=row ? (row.offset*(i?-1000:1000)).toFixed(2)+' mm' : '—'
+    }
+  }
   if(state.tab==='Body' && state.elastic){
     for(const [i,row] of (actor.thighMotion??[]).entries()){
       const cell=$('#thigh-'+i)

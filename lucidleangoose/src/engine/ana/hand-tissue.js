@@ -118,6 +118,18 @@ export function handResponse() {
   return { values, step }
 }
 
+// Scalar Ritz shape of the soft pad on the palmar side of the
+// metacarpals. Canonical wrist coordinates in mm. bindHands applies
+// the separate wrist fade, also included in the mass integration.
+export function palmPad(x,y,z) {
+  const t=clamp((-z-3)/13), u=clamp((y+86)/24)
+  const bell=Math.exp(-.5*((x/30)**2+((y+42)/21)**2))
+  const h=smooth(t)*smooth(u)*bell
+  return [h,-x*h/900,-(y+42)*h/441+bell*smooth(t)*6*u*(1-u)/24,
+    -bell*smooth(u)*6*t*(1-t)/13]
+}
+export const wristFade=y=>smooth(-y/18)
+
 // Bind in the straight hand frame, mirrored once. Store height and its
 // gradient, so the moving silhouette and the light use the same relief.
 function influences(p, n, add) {
@@ -188,8 +200,8 @@ function influences(p, n, add) {
   hill(BACK + 15, dorsal, x / 26, (y + 46) / 23, [1 / 26, 0, 0], [0, 1 / 23, 0])
   // The fat pads have the most travel. Keep the wrist seam, joint heads
   // and tips anchored. Tangential motion contributes no change of height.
-  for (const k of axes)
-    hill(LAG + k, n[k] * (0.18 + 0.82 * palm), x / 30, (y + 42) / 21, [1 / 30, 0, 0], [0, 1 / 21, 0])
+  const pad=palmPad(x,y,z)
+  if(pad[0]>0)for(const k of axes)add(LAG+k,...pad.map(h=>n[k]*h))
 }
 
 // The original mesh uses six influences. Transfer only palm weight to
@@ -238,7 +250,7 @@ export function bindHands(a, wrists, stride) {
     const n = axes.map((j) => a.nor[3 * i + j])
     n[2] *= sign
     const first = basis.length,
-      fade = smooth(-p[1] / 18)
+      fade = wristFade(p[1])
     influences(p, n, (c, h, x, y, z) =>
       basis.push(channelIndex(c, side), fade * h, fade * x, fade * y, fade * z * sign),
     )

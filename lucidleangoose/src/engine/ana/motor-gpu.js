@@ -736,22 +736,25 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
       const start = state.slot*(poseWords+memory) + terrain - muscleCount
       cmd.copyBufferToBuffer(snapshot, 4*start, buffer, 0, 4*muscleCount)
     },
-    // Separate mass centres for the two thigh rows. No additional
+    // Separate mass centres for one pair of links. No additional
     // readback on the animation path, including when inertia is enabled.
-    async readThighMass(w) {
+    readThighMass(w) { return this.readMassPair(w,0) },
+    readPalmMass(w) { return this.readMassPair(w,1) },
+    async readMassPair(w,pair) {
       const state=states.get(w)
       if(!state || state.fresh || !w.motor_read(0,0)) throw Error('No committed physical pose')
       const cmd=device.createCommandEncoder()
-      const data=device.createBuffer({size:4*splitWords,usage:U.COPY_DST|U.MAP_READ})
+      const bytes=4*splitWords/2
+      const data=device.createBuffer({size:bytes,usage:U.COPY_DST|U.MAP_READ})
       try{
         const offset=state.slot*(poseWords+memory)+splitBase
-        cmd.copyBufferToBuffer(snapshot,4*offset,data,0,4*splitWords)
+        cmd.copyBufferToBuffer(snapshot,4*offset+pair*bytes,data,0,bytes)
         device.queue.submit([cmd.finish()])
         await data.mapAsync(GPUMapMode.READ)
         const raw=new Float32Array(data.getMappedRange())
         return Array.from({length:4},(_,i)=>{
           const o=16*i,vec=k=>Array.from(raw.subarray(o+k,o+k+3))
-          return {link:i<2?10:13,part:i%2?'mobile':'core',mass:raw[o+3],
+          return {link:pair?hands.sides[i>>1].links[15][0]:i<2?10:13,part:i%2?'mobile':'core',mass:raw[o+3],
             world:vec(0),worldVelocity:vec(4),linearEnergy:raw[o+7],
             body:vec(8),bodyVelocity:vec(12)}
         })
@@ -820,8 +823,8 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
             // A new body can reuse any dispatch row. No warm-start impulse,
             // hand filter or foot history belongs to its previous occupant.
             cmd.clearBuffer(poses,at+4*seedWords,4*(modeBase+4-seedWords))
-            device.queue.writeBuffer(poses,at+4*(modeBase+4),new Float32Array([+!!a.elastic]))
-            cmd.clearBuffer(poses,at+4*(modeBase+5),4*(poseWords-modeBase-5))
+            device.queue.writeBuffer(poses,at+4*(modeBase+4),new Float32Array([+!!a.elastic,+!!a.palmInertia]))
+            cmd.clearBuffer(poses,at+4*(modeBase+6),4*(poseWords-modeBase-6))
           }else{
             // Leave the event fields alone. Only GPU state can supply
             // positions, velocities, activation and prior contact impulses.
@@ -935,13 +938,15 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
           states.get(w).fresh=false
           const at=i*stride
           const gait=n*stride+i*packed+1987
-          const thigh=side=>{
-            const j=n*stride+i*packed+1954+6*side
+          const massMode=(start,side)=>{
+            // Palm rows follow the variable-length contact prefix.
+            const j=n*stride+i*packed+(start>=tail?prefix+start-tail:start)+6*side
             return {kg:result[j],offset:result[j+1],speed:result[j+2],relativeKinetic:result[j+3],
               potential:result[j+4],dissipation:result[j+5]}
           }
           return {
-            thighs:[thigh(0),thigh(1)],phase:result[at+count]&3, runRequested:result[at+count]>=4,
+            thighs:[massMode(1954,0),massMode(1954,1)],palms:[massMode(4078,0),massMode(4078,1)],
+            phase:result[at+count]&3, runRequested:result[at+count]>=4,
             steps:result[at+count+1], recovery:result[at+count+2],
             aerialSteps:result[gait], bestAerialSteps:result[gait+1],
             forwardLandings:result[gait+2], stepSpeed:result[gait+3],
