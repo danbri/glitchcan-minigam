@@ -2627,3 +2627,14 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - **Read all rows of your own table.** Speed of the woman (13 % over the middle reader) and long strong vowels of the man were in the tables, but not in the text of the record.
 - **The man's strong vowels are too long and his weak vowels too short** (0.75 ln; readers' middle 0.47 to 0.55). Factors 0.9 and 1.18 bring him to 0.63. Not in the engine: the owner must hear it first.
 - **A suspicion needs a number too.** "Short statements end too high" was wrong: readers do it as often.
+
+### Where the naturalness gets lost: from the teacher to our text to speech, one part at a time (2026-12-30; record: `research/where-lost-20261230/README.md`)
+- **The largest loss is in the engine's voiced sounds, not in the text side.** Picture of T, times and even closings cost nearly nothing. Our engine on the TRUE picture loses NISQA 0.44 (woman) and 1.2 (man), UTMOS22 0.09 and 0.25. With all 29 controls fitted to the recording the loss stays (8 sentences of bdl), so a better mouth network alone does not repair it.
+- **It is the fine form of the pulses, not the loudness of the 40 bands.** Teacher's band loudness on our sound: no gain. Our band loudness on the teacher's sound: nearly no loss. Do not spend more work on dB of bands. Exchange parts (`swap.py`, `form.py`, `pulse.py`) before you repair.
+- **The form changes from pulse to pulse and follows the speech.** A fixed filter or a mean over 7 pulses gives nothing. Random changes of the right size are much worse (UTMOS22 -1.3 to -1.5). So no rule with random numbers; it needs a training. Plan: section 19 of the record.
+- **A nearer physical number is not a better voice.** `rough.quick` (shorter means after the mouth network) brings the changes at 25 to 50 Hz from 0.5 to 0.8 of the teacher's, and UTMOS22 falls (man 0.08, woman 0.43). It stays off.
+- The picture of T is not too smooth: size of its changes 0.98 to 1.03 of the teacher's in each group of sounds.
+- **Which measure sees what** (known damage): UTMOS22 sees all, most a buzz and lost phases. NISQA-TTS misses a buzz and sometimes a flat melody, and is hard on noise. The near frame of WavLM sees vocoder, buzz and smoothing. The Frechet distance to many readers sees a flat melody and smoothing, not a vocoder; one voice is far from 79 readers for its colour alone, so do not use it to order our steps.
+- Real LibriTTS readers get UTMOS22 4.03 and NISQA 3.62, like our woman. A score like that of a reader proves nothing.
+- Traps: the page engine is 5.75 ms late (92 samples at 16 kHz), not 11 ms. `lack.load` reads 48 or 16 kHz only: a 24 kHz file comes out 1.5 times too slow, without an error. `os.fork` in `person.py` hangs when JAX runs beside it: set `OPENBLAS_NUM_THREADS=1`. In class Uneven `period: 0` takes the limit `most` away.
+

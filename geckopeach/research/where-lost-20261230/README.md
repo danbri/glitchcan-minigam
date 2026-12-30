@@ -216,3 +216,60 @@ Frames of two periods with the teacher's closings. Change against the teacher (a
 - **Network or engine?** Eight old sentences of the reader bdl have all 29 controls fitted to the recording itself (`natural-20261222/ladder2`, fit B, an engine of 24 December). Loss against the recording, UTMOS22: fitted controls -0.47 (error 0.08), network `heard` -0.49 (0.09); NISQA -0.32 and -0.36. **With the best controls the loss stays. So it is in the engine: in its pulses and its noise, not in the network** (measured on 8 sentences of one man only; the fit has the old folds without the sharp closing).
 
 **Next look (written before its numbers).** How many numbers must a pulse have? `pulse.py` moves the sizes of our harmonics to those of the teacher, but only (a) at the harmonics, smooth between them; (b) the same as a mean over 7 pulses; (c) with 4, 8 or 16 fixed curves over frequency, learned on the other half of the sentences, their amounts free for each pulse. Forecast (I): (a) keeps 80 % of the gain of `size`, (b) 50 %, (c) with 8 curves 50 %.
+
+## 17. How many numbers must a pulse have? (measured, 09:05 UTC, 24 test sentences, `data/form-*.json`)
+The sizes of our harmonics moved to the teacher's in each frame of two periods. Change against the teacher.
+
+| sound | NISQA, man | UTMOS22, man | NISQA, woman | UTMOS22, woman |
+|---|---|---|---|---|
+| ours (`heard`) | -1.10 | -0.21 | -0.55 | -0.12 |
+| all sizes, also between the harmonics | -0.48 | -0.22 | -0.42 | -0.06 |
+| only at the harmonics, new for each pulse | -0.72 | -0.18 | -0.43 | -0.05 |
+| the same as a mean over 7 pulses | -0.97 | -0.28 | -0.55 | -0.21 |
+| 16 curves, amounts new for each pulse | -0.76 | -0.23 | -0.40 | -0.10 |
+| 8 curves / 4 curves | -0.82 / -0.95 | -0.29 / -0.25 | -0.44 / -0.48 | -0.12 / -0.13 |
+| one fixed curve | -1.12 | -0.22 | -0.55 | -0.12 |
+| only the quick part of the 16 curves, the right one | -1.00 | -0.24 | -0.51 | -0.10 |
+| **the quick part of ANOTHER sentence (right size, by chance)** | -1.04 | **-1.30** | **-1.26** | **-1.51** |
+| half of that | -1.06 | -0.66 | -0.91 | -0.80 |
+
+- What is lost is a form that **changes with the pulses and follows the speech**. A mean over 7 pulses loses nearly all of the gain; fixed curves give nothing.
+- **Changes by chance make the voice much worse**, even with the right size. So a rule with random numbers cannot repair this part. That also explains why `rough`, `folds8` and `quick` cost UTMOS22.
+- Forecast check: (a) 80 % of the gain of `size`: measured 61 % (man), 93 % (woman); (b) 50 %: measured 20 % and 3 %, wrong; (c) 8 curves 50 %: measured 46 % and 85 %.
+- The rest is in the phases and the noise between the harmonics: sizes and phases together give back 87 % (man) and 83 % (woman) of the NISQA loss and all of the UTMOS22 loss (section 16).
+
+## 18. Which measure sees which damage? (measured, 09:07 UTC, 12 sentences each: af_heart / am_michael / 12 real readers; `data/damage.json`)
+Change by the damage. **Bold** = over 3 standard errors in the right direction.
+
+| damage | UTMOS22 | NISQA-TTS | near frame x 100 (WavLM 6) | Frechet, HuBERT 6 | the physical measure that sees it best |
+|---|---|---|---|---|---|
+| vocoder WORLD | **-0.39 / -0.31 / -0.70** | **-0.26 / -0.22** / -0.14 | **+4 / +4 / +6** | +0.03 / -0.07 / +0.13 | depth 1 to 2 kHz **+4.8 / +3.4 / +3.9 dB** |
+| WORLD without noise (buzz) | **-0.89 / -0.88 / -1.22** | -0.18 / **-0.22** / -0.34 | **+8 / +9 / +10** | +0.08 / -0.05 / +0.30 | depth 2 to 4 kHz **+3.4 / +2.3 / +3.6 dB** |
+| phases lost (Griffin-Lim) | **-1.96 / -1.96 / -2.74** | **-1.18 / -1.06 / -1.04** | +3 / +2 / +4 | **+0.26** / 0.00 / **+0.37** | strength of the pulses **+0.6 / +0.5 / +0.7 dB** |
+| PSOLA, nothing changed | -0.01 / -0.07 / -0.10 | 0.01 / -0.03 / -0.10 | 0 / +1 / 0 | -0.02 | period **-0.55 / -0.91 / -0.52 %** |
+| flat melody | **-0.26 / -0.66 / -0.81** | **-0.43** / -0.08 / **-0.55** | +1 / +2 / +3 | **+0.47 / +0.28 / +0.46** | spread of the pitch **-2.7 / -2.9 / -2.9 semitones** |
+| noise, 30 dB under | **-0.25 / -0.26 / -0.26** | **-0.37 / -0.32 / -0.85** | +1 / +1 / +1 | 0 | colour spread **-0.8 dB** |
+| noise, 20 dB under | **-0.67 / -0.71 / -0.93** | **-1.31 / -1.31 / -1.34** | **+3 / +7 / +9** | **+0.19 / +0.31 / +0.67** | colour spread **-2.4 dB** |
+| picture smoothed, 60 ms | **-0.14 / -0.21 / -0.33** | **-0.32 / -0.22 / -0.71** | **+2 / +2 / +3** | +0.15 / **+0.24 / +0.20** | changes at 10 to 25 Hz **-1.8 / -1.5 / -1.3 dB** |
+| picture smoothed, 120 ms | **-1.38 / -1.22 / -1.38** | **-1.58 / -1.03 / -1.51** | **+14 / +22 / +20** | **+0.70 / +0.81 / +0.81** | the same, **-2.2 / -1.7 / -1.4 dB** |
+| all colours 30 % nearer to the mean | **-0.10 / -0.26 / -0.32** | **-0.24** / -0.13 / **-0.68** | **+3 / +2** / +1 | **+0.16 / +0.15** / +0.12 | colour spread **-2.2 dB** |
+
+- UTMOS22 sees each kind of damage. It is hardest on a buzz and on lost phases.
+- **NISQA-TTS nearly misses a buzz** (0.2 of 5) and a flat melody of the man; it is hard on noise. So its large loss for our man is not a loss for "too regular". It fits a wrong form of the harmonics.
+- The near frame sees the vocoder, the buzz and strong smoothing, nearly not the melody and not a little noise.
+- The Frechet distance sees the flat melody and the smoothing, not the vocoder and the buzz. So its silence in section 12 says: our melody and our movement are not worse than the teacher's for it.
+- The vocoder WORLD on the true teacher costs 0.3 to 0.4 in UTMOS22; our engine on the true picture 0.09 to 0.25. By this number our engine is already better than WORLD.
+- None of the measures was made for a voice from a physical model. None can say "robot".
+
+## 19. The plan for a training (not started; no paid compute)
+**Goal:** the engine gets pulses that can change as those of a person, and the mouth network gives their form.
+
+1. **Engine:** today a pulse is a sum of five learned curves, and their amounts come from only three numbers (slackness, level, period). New: 16 curves over one period (sizes and phases to 7 kHz), with 16 amounts from the network for each pulse; and the breath gets 4 bands x 4 parts of the period. The old way stays the start (first five curves; the new amounts begin at zero), so step 0 is the voice of today.
+2. **Losses:** those of the arm `hear`, and new: the sizes of the harmonics and of the noise between them in frames of two periods at the known closings (that of section 16, "sizes"), the phases of the first 24 harmonics against the closing, and the arm `band` (regular and irregular part). The means of 70 ms and 30 ms after the network get shorter ([5, 1]) **in the training**, because the network then learns to be quiet itself. A judge network (critic) only in the last leg, on frames of two periods.
+3. **Data:** Kokoro-82M (Apache-2.0), af_heart and am_michael, 2 hours each, texts of LibriTTS train.clean.100 (CC BY 4.0) that are in no test; closings with `person.py build`. A real control: slt and bdl of CMU ARCTIC (free licence), 0.5 hours each. Known speed (read): 14.9 hours of Kokoro took 31 minutes on 6 runners.
+4. **Time on 4 free GitHub runners (I):** data 1 hour; then two persons x two seeds, one runner each, 3 legs of 3.6 hours: 11 hours; test and clips 1 hour. Together about 13 hours, 50 runner hours.
+5. **Expected gain (I, from the exchanges of sections 16 and 17):** for the sound from the true picture NISQA +0.3 to +0.6 (man), +0.1 to +0.15 (woman), UTMOS22 0 to +0.06 with the sizes alone; up to +0.9 / +0.45 and +0.2 / +0.1 if the phases come right too. The network must guess the changes from a picture with 25 ms windows, so I expect half of it.
+6. **First small proof, before any runner (2 to 3 hours here):** fit the 16 free amounts of each pulse with gradients to 8 sentences of am_michael and 8 of af_heart, all other controls from today's network. Passed if the NISQA loss falls by a third or more for the man and UTMOS22 does not get worse by 2 standard errors. If this fails, the pulses are not enough, and the noise or the tube must change first: then no training starts.
+7. Second proof (1 runner, 1 leg): the network learns the 16 amounts for 40 minutes of speech; on 20 held-out sentences the gain must be half of that of the fit.
+
+This changes the voice in one place only. The melody (0.1 in UTMOS22) and the filters of `woman8` (0.14) are apart from it; the latter can be looked at at once: her tube, hiss and high part, one by one.
