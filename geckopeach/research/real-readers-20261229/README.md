@@ -209,7 +209,7 @@ Another agent. I had read sections 1 to 13, the scripts, the code of the engine,
 
 If I find a small fault and repair it, I choose the number on half A and the 80 choice sentences, test it on half D and on 24 more texts, and name both. The table of section 11 stays.
 
-### First results of the check, and a plan for repairs (30 December, 01:14 UTC, before any number of the repairs)
+### First results of the check, and a plan for repairs (30 December, 01:09 UTC, before any number of the repairs)
 **The borders of the VCTK readers were wrong in 28 to 47 % of the places (M).** `measure.py` lays the whole file on our sound, and the path may stretch only 3 times. But a VCTK file has 0.4 to 0.9 s of rumble before the first word. So the first words landed in the rumble. Test with known borders (our man as the "reader", 0.7 s of rumble before him): 19 % of the borders are more than 50 ms wrong, without the rumble 4 %. `scripts/check/lay.py` cuts the quiet parts first (3 %) and leaves out a reading if more than one of ten vowels is almost silent. The middle values of the readers move by only 0 to 3 dB (S +2 to +3 dB over 3 kHz), because a middle value forgives wrong places. So the choice stays usable; the ranges of the test tables were too wide. My first run had the same fault; the tables in `data/check/` are the repaired ones.
 
 **Two faults for a repair, from the levels on half D and LibriTTS:**
@@ -226,3 +226,5 @@ If I find a small fault and repair it, I choose the number on half A and the 80 
 | all other sounds | the same samples outside these sounds (but for the filters' tails) |
 
 **Trial, not a repair:** the man's folds are too regular (peak of the cepstrum 14.4 dB; 11 real men of ARCTIC and LibriTTS 8.5 to 12.3; change of the period 1.7 %; the men 2.3 to 3.4 %). The woman has rules for this (`pulses`, `leak`), the man does not. I try them on him, chosen on the choice sentences, and give the result as a trial form with clips. Limits: peak of the cepstrum 9 to 12.3; change of the period 2.3 to 3.4 %; not one of ten vowels without pitch; wrong words not over the old form by 4; clicks 0; UTMOS22 not under by 0.1.
+
+**Choice (M, half A and 26 choice sentences; 01:20 UTC, before the test):** man, form `presentreal2`: SH [-18, -8], CH [-16, -8.5], ZH [-14, -6], JH [-11, -5] in place of [-10, -10], [-11, -11], [-7, -7], [-6, -6]: SH less S 2.3 -> 11.6 dB, loudness of SH +1 -> -1 dB. Trial `presentfolds`: the same and `pulses` { weaker 18, period 0.8, slow 0.8, grows 1, strength 0.3, most 3, edge 6, full 400 } and `leak` [6, 9, 6, 0]: peak of the cepstrum 14.0 -> 12.3 dB, change of the period 1.7 -> 2.7 %. **Woman: no change.** More body in SH made it 3 dB louder than before (+5 over the middle), and against half A (right borders) the gap at 2 to 3 kHz went only from -9 to -7 dB: this is not a repair by these numbers.
