@@ -26,7 +26,7 @@ if __name__ == '__main__':
     if sys.argv[1] == 'measure':
         out = sys.argv[2]; O = pickle.load(open(out, 'rb')) if os.path.exists(out) else {}
         for a in sys.argv[3:]:
-            n, q = a.split('=', 1); o = O.setdefault(n, {}); F = [f for f in sorted(glob.glob(q + '/*.flac') if os.path.isdir(q) else glob.glob(q)) if os.path.basename(f)[:-5] not in o]; X = {f: load(f) for f in F}
+            n, q = a.split('=', 1); o = O.setdefault(n, {}); F = [f for f in sorted(glob.glob(q + '/*.flac') if os.path.isdir(q) else glob.glob(q)) if os.path.splitext(os.path.basename(f))[0] not in o]; X = {f: load(f) for f in F}
             if not F: continue
             by = {}; [by.setdefault(os.path.basename(f).split('_')[0] if '/readers' in f else n, []).append(f) for f in F] # one polarity for one microphone
             for who, G in by.items():
@@ -34,7 +34,7 @@ if __name__ == '__main__':
                 for f in G:
                     try: r = one(X[f], sg)[0]
                     except Exception as z: r = None; print(f, str(z)[:80])
-                    if r: o[os.path.basename(f)[:-5]] = r
+                    if r: o[os.path.splitext(os.path.basename(f))[0]] = r
             pickle.dump(O, open(out + '.t', 'wb')); os.replace(out + '.t', out); t = table(list(o.values())); print('%-18s %3d ' % (n, len(o)) + ' '.join('%s %.2f' % (k, v) for k, v in t.items()), flush=True)
     else:
         import make as M
