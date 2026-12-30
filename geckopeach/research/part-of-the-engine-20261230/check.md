@@ -67,6 +67,19 @@ Each also with the natural pair, to see what the operation itself costs.
 
 So the scores do not hang on one noise.
 
+### B. New sentences: `d` stays without gain, `filter` holds
+Three sentences that no fit and no choice used (h1, h2, f8), four noises, against `now`:
+
+| | UTMOS22 | NISQA | near frame | mean share, new three | mean share, all six (16 to 84 %) |
+|---|---|---|---|---|---|
+| teacher | +0.10 (0.05) | +0.69 (0.13) | -10.1 (1.3) | 1 | 1 |
+| `a`, controls, constants of today | -0.11 (0.05) | +0.12 (0.11) | -3.7 (3.2) | -0.44 | -0.35 (-0.49 to -0.25) |
+| **`d`, controls, new constants** | -0.06 (0.07) | +0.20 (0.09) | -5.1 (1.9) | **-0.13** | **0.04** (-0.11 to 0.15) |
+| `none`, `d` with 150 steps more | -0.10 (0.11) | +0.26 (0.07) | -4.5 (2.2) | -0.30 | -0.05 (-0.27 to 0.12) |
+| **`filter`** | +0.08 (0.04) | +0.40 (0.06) | -8.6 (1.7) | **0.70** | **0.56** (0.48 to 0.65) |
+
+By rule 1 `constants.md` holds: new constants give 0.04 of the loss on six sentences. They did not learn f1 to f4 by heart either; they simply do not help. The gain of the free filter is no luck of three sentences: all six sentences gain in both models. Over `none` it is UTMOS22 +0.14 (0.04) and NISQA +0.22 (0.06). (The share of UTMOS22 is uncertain for the new three, because their loss is only 0.10.)
+
 ### C. The search does find constants that exist
 Target: our engine with other constants (section 5). Way of each loss from the start to the lowest value (true constants and controls, other noise):
 
