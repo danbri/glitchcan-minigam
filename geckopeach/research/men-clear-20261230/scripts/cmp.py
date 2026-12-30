@@ -1,4 +1,5 @@
-import json,sys,numpy as np; sys.path.insert(0,'/home/user/wt-men2/geckopeach/research/real-readers-20261229/scripts/check'); from score import words,dist
+import os; H = os.path.dirname(os.path.abspath(__file__))
+import json,sys,numpy as np; sys.path.insert(0,H+'/../../real-readers-20261229/scripts/check'); from score import words,dist
 T=json.load(open(sys.argv[1])); 
 def E(a):
     f,n=a.split(':'); R=json.load(open(f))[n]; return {c:np.array([dist(words(T[i]),words(R[c][i])) for i in T]) for c in R}

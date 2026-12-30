@@ -1,5 +1,6 @@
+import os; H = os.path.dirname(os.path.abspath(__file__))
 import json,glob,collections,sys,numpy as np
-sys.path.insert(0,'/home/user/wt-men2/geckopeach/research/men-clear-20261230/scripts'); from trial import measure
+sys.path.insert(0,H); from trial import measure
 VL=set('P T K F TH S SH CH HH'.split()); VC=set('B D G V DH Z ZH JH'.split())
 def cl(x): return '_' if x=='_' else 'voiceless' if x in VL else 'voiced' if x in VC else 'open'
 def get(snd,P):

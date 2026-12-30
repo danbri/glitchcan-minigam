@@ -235,3 +235,6 @@ By my rule of section 4 (rows 3, 5, 6, 8, 9), **the new form must not go on a pa
 - Only woman8 and man8 were tested with all measures. The lower man has clips; `folds9` and `higher9` only spoke in the page check. All four men use the same lengths.
 - The Kokoro test of the aligner has 20 sentences of each voice; its times are known to +-15 ms.
 - Data: LibriTTS (H. Zen and others, 2019, CC BY 4.0, from LibriVox). The acoustic model of the Montreal Forced Aligner was used as a tool only and is not in the repository.
+
+## 16. The checked men (09:20 UTC, after the test)
+While I tested, the join branch got the men of the independent check (`source` without the narrow tone at 3.8 kHz). I merged it. So on the page of section 12, `man8`, `man9`, `folds8` and `folds9` have the newer sound; the clips and the test have the sound of people-live-8. This changes the colour of the sound, not the lengths: the lengths do not see `source`. Words and UTMOS22 of `man9` with the newer sound are not tested. The page check ran again after the merge: all ten persons passed.
