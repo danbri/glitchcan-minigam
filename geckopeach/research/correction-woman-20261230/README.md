@@ -73,3 +73,14 @@ If yes: her numbers beside the man's in JavaScript (off by default, loaded only 
 | cost | 18 %: two times as many pulses as for the man |
 
 ## 7. Log
+- 21:55 UTC, **her loss, before any learning** (M, 23 choice sentences, af_heart's true picture, times and closings, four noises; teacher UTMOS22 4.458, NISQA 3.814; in brackets the standard error):
+
+| form | UTMOS22 | loss | NISQA | loss |
+|---|---|---|---|---|
+| **`body`** | 4.401 | **0.057** (0.005) | 3.636 | **0.177** (0.058) |
+| `woman9` | 4.253 | 0.205 (0.035) | 3.604 | 0.210 (0.062) |
+| `tube36` (for comparison) | 4.416 | 0.042 | 3.554 | 0.260 |
+
+- **The base is `body`**: it is nearer to her teacher than `woman9` (by the rule: 0.56 against 1). The repairs of `woman9` that people made by hand cost 0.15 in UTMOS22 (they were made for clear words and for the levels of real readers, not for this score).
+- **Her loss is small**: a quarter (UTMOS22) and a third (NISQA) of the man's. A third of it is 0.019 and 0.059. The standard error of a paired difference between two forms of her on these sentences is 0.002 to 0.036 (UTMOS22) and 0.023 (NISQA). So a third is just over the error in both models, and by the rule of section 5 both count. But the loss in NISQA itself is known only to a third of its size, so the share in NISQA will have a wide range. The 24 test sentences have a larger loss in NISQA (0.325 with `tube36`, R).
+- Checked (M): voice part + noise part = the whole sound (-61 dB). The program for the learning gives the same sound as the real audio thread (-66 dB). Sign of af_heart equal to ours, delay 80 to 92 samples, middle 85: 86 is kept.
