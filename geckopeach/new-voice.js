@@ -318,6 +318,7 @@ class LongTracks extends Tracks {
     this.closings = []
     const numbers = !(pulses ? more : uneven) ? EVEN : pulses ? { ...pulses, period: pulses.period * more } : { weaker: uneven }
     this.uneven = new Uneven({ loud: own?.loud, ...numbers }, randomFrom(score.text))
+    if (score.person.fine && this.uneven.wide) this.wider = [] // for each pulse
   }
   mouthOf(sentence) {
     const mouth = new HearingMouth(this.speaker, sentence)
@@ -337,6 +338,7 @@ class LongTracks extends Tracks {
     this.sent = { times: this.score.closings.length, stops: this.stops.length }
     const { person } = this.score
     const own = super.empty(2)
+    if (person.fine) own.pulses.wide = new Float32Array(own.pulses.slack.length)
     return { ...own, slices: Math.round(own.slices * (person.length ?? 1)), stops: this.stops.slice(), corners: this.corners, person }
   }
   next(count) {
@@ -349,7 +351,9 @@ class LongTracks extends Tracks {
     const piece = super.next(count)
     if (!piece) return null
     if (high) piece.rows.set(high, piece.rows.length - high.length)
+    if (piece.wide) this.widen(piece)
     this.forPerson(piece)
+    if (this.wider) piece.wide = Float32Array.from({ length: piece.slack.length }, (_, k) => this.wider[piece.firstPulse + k] ?? 0)
     piece.moved = this.uneven && this.closings.slice(piece.firstPulse, this.pulse)
     for (const name of SEEN) {
       const row = names.indexOf(name) * piece.count
@@ -359,6 +363,11 @@ class LongTracks extends Tracks {
     Object.assign(piece, { times: closings.slice(sent.times), stops: stops.slice(sent.stops), steps })
     this.sent = { times: closings.length, stops: stops.length }
     return piece
+  }
+  // The pulse of a wider gap is also softer in the model of Liljencrants and Fant.
+  widen({ slack, wide }) {
+    const [low, high] = this.outputs[20].range
+    for (const [k, v] of slack.entries()) slack[k] = low + (high - low) / (1 + Math.exp(-wide[k]) * ((high - low) / (v - low) - 1))
   }
   // What another person changes in the tracks. S and SH: their colour comes from the space before the tongue, so a shorter
   // mouth has higher ones. The breath: soft folds let more air through, 0.4 dB for each dB of `soft`.
@@ -559,7 +568,7 @@ class LongTracks extends Tracks {
   }
   pulseWeights(Rd, logA, period) {
     const tight = this.creaks.length && this.inCreak(this.pulse) ? this.score.person.creak.tight ?? 0 : 0
-    return super.pulseWeights(Rd - tight, logA, period * this.higher)
+    return super.pulseWeights(Rd - tight + (this.wider?.[this.pulse] ?? 0), logA, period * this.higher)
   }
   inCreak(n) {
     return this.creaks.some((c) => c && c.pulses.has(n))
@@ -576,7 +585,7 @@ class LongTracks extends Tracks {
       const [a, b] = voiced ? [i, i + 1].map((k) => this.mouths[s].smooth(k)[21]) : [0, 0]
       const level = a + (at - i) * (b - a)
       const edge = this.uneven.edge && this.uneven.edge * edgeAt(sentences[s], at * STEP)
-      const { late, stronger } = this.uneven.next(closings[n] - closings[n - 1], level - edge / 8.686, voiced)
+      const { late, stronger, wider = 0 } = this.uneven.next(closings[n] - closings[n - 1], level - edge / 8.686, voiced)
       if (this.score.person.creak) {
         const creak = (this.creaks[s] ??= this.creakOf(sentences[s], n, this.score.person.creak) || false)
         const single = creak && creak.pulses.get(n)
@@ -587,6 +596,7 @@ class LongTracks extends Tracks {
           continue
         }
       }
+      if (this.wider) this.wider[n] = wider
       this.closings.push(closings[n] + late)
       this.stronger.push(stronger + this.voiceMore(closings[n]))
     }
@@ -1002,8 +1012,11 @@ export class Uneven {
   // The numbers: weaker: see FOLDS. loud: ln of the size of a loud pulse of this voice. period: change in loud voice, %;
   // slow: slow change, %; grows: 1 = the slow change also grows in weak voice; strength: dB; most: %.
   // edge: the voice beside a sound without voice changes as if it was so many dB weaker.
-  constructor({ weaker, loud = LOUD, period = 0.55, slow = 1, grows = 0, strength = 0.1, most = 6, edge = 0 }, random) {
-    Object.assign(this, { weaker, loud, period, wander: slow, grows, strength, most, edge })
+  // wide, softer: how much the gap between the folds changes by chance, and by how much it grows for each dB of a weaker voice.
+  // A wider gap makes the pulse weaker and softer (output Rd of the network), and more breath goes through: `fine` of a person.
+  constructor({ weaker, loud = LOUD, period = 0.55, slow = 1, grows = 0, strength = 0.1, most = 6, edge = 0, wide = 0, softer = 0 }, random) {
+    Object.assign(this, { weaker, loud, period, wander: slow, grows, strength, most, edge, wide, softer })
+    this.gap = 0
     this.normal = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random())
     this.slow = 0
     this.late = 0
@@ -1018,7 +1031,11 @@ export class Uneven {
     const change = clip(this.period * size * a + this.wander * size ** this.grows * this.slow, -12, 12) // of the period, %
     // The lateness goes away again, so the pulses never leave the times of the melody.
     this.late = 0.92 * this.late + (voiced ? (before * change) / 100 : 0)
-    return { late: this.late, stronger: voiced ? (this.strength * size * c) / 8.686 : 0 }
+    if (!this.wide) return { late: this.late, stronger: voiced ? (this.strength * size * c) / 8.686 : 0 }
+    // The folds come a little less near to each other, or nearer: one chance for all that follows from it.
+    this.gap = 0.5 * this.gap + 0.87 * this.normal()
+    const wider = voiced ? this.wide * Math.sqrt(size) * clip(this.gap, -2.5, 2.5) : 0
+    return { late: this.late, stronger: voiced ? (this.strength * size * (0.6 * c - 0.8 * this.gap)) / 8.686 : 0, wider: wider + this.softer * Math.min(quiet, 20) }
   }
 }
 const EVEN = { weaker: 20, period: 0, slow: 0, strength: 0 }

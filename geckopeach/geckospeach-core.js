@@ -22,6 +22,7 @@ export function nextSample(voice) {
   // 1. The vocal folds open and close, about 100 times in a second. Each time, one pulse of pressure.
   let pulse = foldPulse(folds, voice.sample / voice.fs)
   if (voice.softer) pulse = voice.softer.run(pulse)
+  if (tube.gap) tube.gap.open(folds)
   const { flow, voiced } = folds // both 0 to 1. flow: air between the folds. voiced: 0 = no voice (S, F), 1 = voice
 
   // 2. Breath: noise from the folds. It is stronger while they are open.
@@ -88,6 +89,7 @@ function foldPulse(folds, t) {
   }
   const { opens, closes } = folds.shape // the largest flow, and the closing, as parts of the period
   const u = Math.max(0, Math.min(1, k + f - near + closes))
+  folds.place = u
   folds.flow = 0
   if (u < opens) folds.flow = Math.sin((0.5 * Math.PI * u) / opens) ** 2
   else if (u < closes) folds.flow = Math.cos((0.5 * Math.PI * (u - opens)) / (closes - opens)) ** 2
@@ -122,6 +124,7 @@ function tubeStep(tube, throat, hiss, place) {
 
   // The two ends: the vocal folds send 90 % back, the lips send back their echo of the last step.
   toRight[0] = left[0] * 0.9 + throat * root[0]
+  if (tube.gap) toRight[0] -= tube.gap.lost(left[0], root[0], throat)
   toLeft[n] = tube.lipEcho
 
   // Each border of two slices: a part of the wave passes and a part turns round. This loop makes the vowels.
@@ -218,6 +221,7 @@ export class Voice {
     this.source = (person?.source ?? []).map(([hz, dB, sharp]) => new Filter(peakFilter(hz, dB, fs, sharp)))
     this.colour = (person?.colour ?? []).map(([hz, dB]) => new Filter(peakFilter(hz, dB, fs)))
     this.folds = new Folds(score)
+    if (person?.fine?.gap) this.tube.gap = new Gap(fs, person.fine, this.folds.closing?.early)
     this.gain = {}
     this.stop = 0 // the present one of score.stops
 
@@ -477,6 +481,52 @@ class Folds {
     this.closing = score.corners && new Closing(score) // repair 2
   }
 }
+
+// The gap between the folds, an option (person.fine): while it is open, a part of the wave from the mouth goes through it
+// into the windpipe, and a part of this comes back later. When the gap shuts, the flow through it stops at once: a small
+// extra pulse, stronger or weaker with the pressure of that moment. So each pulse is a little different when the pitch or
+// the vowel changes, without chance. Numbers and formulas: research/fine-form-20261230/physics.md
+class Gap {
+  // gap: the largest area, cm2. rest: what stays open in loud voice, cm2. windpipe: its length, cm; 0: nothing comes back.
+  constructor(fs, { gap, rest = 0, windpipe = 0, echo = 0.7, drain = 250, cuts = [], own = 0, simple = 0 }, early = 0) {
+    Object.assign(this, { gap, rest, early, echo: windpipe ? echo : 0 })
+    this.pipe = new Float64Array(Math.max(2, Math.round((4 * fs * (windpipe || 1)) / SPEED_OF_SOUND)))
+    this.i = this.low = this.sum = this.last = this.area = this.before = this.now = 0
+    this.keep = Math.exp((-2 * Math.PI * drain) / (2 * fs)) // of the sum: under this many Hz the folds do not feel the mouth
+    this.own = own
+    this.simple = simple
+    this.cuts = cuts.map(([hz, dB, sharp]) => new Filter(peakFilter(hz, dB, 2 * fs, sharp)))
+    this.mass = 0.00114 * 0.3 * 2 * fs
+    this.first = true
+  }
+  // The area now, for the two steps of the tube in this sample.
+  open({ shape: { opens, closes }, place, size, voiced }) {
+    const u = place + this.early
+    const wide = u < opens ? Math.sin((0.5 * Math.PI * u) / opens) ** 2 : u < closes ? Math.cos((0.5 * Math.PI * (u - opens)) / (closes - opens)) ** 2 : 0
+    this.before = this.area
+    this.area = voiced * (this.rest + this.gap * Math.min(1.5, Math.sqrt(size * 4.8)) * wide)
+  }
+  // What the wave loses at the folds: the flow that the pressure there drives back through the gap. Resistances: 40 / area for a tube, 4.3 / area for the gap. The air in
+  // the gap (0.3 cm long) has a mass too: over 2 kHz it hardly moves.
+  lost(wave, root, throat) {
+    const { pipe } = this
+    this.first = !this.first
+    const area = this.first ? 0.5 * (this.before + this.area) : this.area
+    const mouth = 40 / (root * root)
+    if (this.simple) return this.simple * (area / this.gap) * wave
+    const back = pipe[this.i]
+    this.sum = this.sum * this.keep + wave / root + this.own * throat - back
+    const through = (this.mass * this.last + 2 * mouth * area * this.sum) / (this.mass + 4.3 + area * (mouth + PIPE))
+    let change = through - this.last
+    this.last = through
+    for (const cut of this.cuts) change = cut.run(change)
+    this.low += 0.5 * (back + (PIPE / mouth) * change - this.low)
+    pipe[this.i] = -this.echo * this.low
+    if (++this.i === pipe.length) this.i = 0
+    return change * root
+  }
+}
+const PIPE = 16 // the resistance of the windpipe, 2.5 cm2
 
 // The model of Liljencrants and Fant, with one number: Rd = slackness, 0.3 (tight) to 2.7 (slack).
 function pulseShape(slack, returnPhase) {
@@ -785,7 +835,7 @@ export class VoiceThread extends (globalThis.AudioWorkletProcessor || Object) {
     this.next = null
     if (this.now) this.now.stop = true
   }
-  piece({ id, from, count, rows, firstPulse, slack, level, weights }) {
+  piece({ id, from, count, rows, firstPulse, slack, level, weights, wide }) {
     const p = [this.next, this.now].find((q) => q && q.id === id)
     if (!p) return
     const { tracks, pulses } = p.score
@@ -793,6 +843,7 @@ export class VoiceThread extends (globalThis.AudioWorkletProcessor || Object) {
     pulses.slack.set(slack, firstPulse)
     pulses.level.set(level, firstPulse)
     pulses.weights.set(weights, 5 * firstPulse)
+    if (wide) pulses.wide.set(wide, firstPulse)
     p.ready = from + count
   }
 

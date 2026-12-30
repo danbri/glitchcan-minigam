@@ -41,6 +41,7 @@ class LongThread extends VoiceThread {
       pulses.slack = longer(pulses.slack, n)
       pulses.level = longer(pulses.level, n, -12)
       pulses.weights = longer(pulses.weights, 5 * n)
+      if (pulses.wide) pulses.wide = longer(pulses.wide, n)
     }
     if (moved) pulses.times.set(moved, firstPulse)
     p.score.stops.push(...stops)
