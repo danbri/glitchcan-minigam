@@ -70,3 +70,4 @@ For each reader (LibriTTS), then the middle and the range (10 to 90 %) of the re
 - 09:00 UTC, before any opinion score. Settings chosen on 3 to 5 choice sentences of the man, the woman and bdl, by the depth between the harmonics of the controls and by the likeness of N from pulse to pulse (it must be near 0): neighbours 3 in place of 4, and more weight for the sure bands in the correction of the time.
 - A fault repaired: the first trial read our sound (24 kHz) as if it was 16 kHz. All forms `mix...` were wrong then. No number of it is used.
 - The rebuilt sound `true` is equal to the original (error -233 dB).
+- **Clips: commit e4ed5d9b3** (176 files, `clips/LIST.md`; 4 texts, woman and man, 22 forms). Made before any score.
