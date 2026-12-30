@@ -221,3 +221,6 @@ Measures that no builder used for a choice: DNSMOS (signal, whole), and tremblin
 | UTMOS22, the same | -0.04; -0.09; -0.08; -0.12 | -0.02; -0.14; -0.05; -0.10 |
 | pulse numbers inside, of 50: now; physics; learned; noise; periods | 26; 40; 46; 30; 32 | 44; 44; 44; 42; 40 |
 | the nearer way by distance | learned, a little | no difference |
+
+### 11.5 Log of the check
+- 16:16 UTC, controls fixed before any number of the new sentences (`check/persons.json`): more breath 18 dB (man), 9 dB (woman); random periods 2.25 % (man), 1.2 % (woman). Peak of the cepstrum on 6 old choice sentences (the plan said 8), dB, man: now 24.5, physics 21.8, learned 21.5, noise with 16 dB 22.2, periods 21.9; woman: 23.1, 22.2, 21.4, 22.4, 22.1 (M).

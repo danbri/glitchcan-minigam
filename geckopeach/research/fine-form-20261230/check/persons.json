@@ -1,0 +1,140 @@
+{
+ "woman-now": {
+  "of": "woman8"
+ },
+ "woman-physics": {
+  "of": "woman8",
+  "fine": {
+   "open": [
+    0.4,
+    0.2
+   ]
+  },
+  "air": [
+   4500,
+   -7
+  ],
+  "pulses": {
+   "weaker": 19,
+   "period": 0.45,
+   "slow": 0.2,
+   "grows": 1,
+   "strength": 0.15,
+   "most": 5,
+   "edge": 6,
+   "full": 400,
+   "softer": 0.02
+  },
+  "rough": {
+   "breath": [
+    3,
+    4,
+    3,
+    0
+   ]
+  }
+ },
+ "woman-learned": {
+  "of": "woman8",
+  "whole": {
+   "person": [
+    -1.7,
+    -1.7,
+    -1.5,
+    -0.6
+   ],
+   "life": 0.4,
+   "least": -1.2
+  }
+ },
+ "woman-noise": {
+  "of": "woman8",
+  "rough": {
+   "breath": [
+    9,
+    9,
+    9,
+    9
+   ]
+  }
+ },
+ "woman-periods": {
+  "of": "woman8",
+  "pulses": {
+   "weaker": 1000000000.0,
+   "slow": 0,
+   "grows": 0,
+   "strength": 0,
+   "most": 99,
+   "edge": 0,
+   "period": 1.2,
+   "full": 400
+  }
+ },
+ "man-now": {
+  "of": "man8"
+ },
+ "man-physics": {
+  "of": "man8",
+  "fine": {
+   "open": [
+    0.4,
+    0.2
+   ]
+  },
+  "pulses": {
+   "weaker": 15.5,
+   "period": 0.5,
+   "slow": 0.15,
+   "grows": 1,
+   "strength": 0.18,
+   "most": 6,
+   "edge": 6,
+   "softer": 0.03
+  },
+  "rough": {
+   "breath": [
+    4,
+    6,
+    5,
+    0
+   ]
+  }
+ },
+ "man-learned": {
+  "of": "man8",
+  "whole": {
+   "person": [
+    0.2,
+    -0.3,
+    -0.1,
+    -0.7
+   ],
+   "life": 0.5,
+   "least": -1.2
+  }
+ },
+ "man-noise": {
+  "of": "man8",
+  "rough": {
+   "breath": [
+    18,
+    18,
+    18,
+    18
+   ]
+  }
+ },
+ "man-periods": {
+  "of": "man8",
+  "pulses": {
+   "weaker": 1000000000.0,
+   "slow": 0,
+   "grows": 0,
+   "strength": 0,
+   "most": 99,
+   "edge": 0,
+   "period": 2.25
+  }
+ }
+}
