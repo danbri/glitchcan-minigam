@@ -68,13 +68,14 @@ I expect the engine with its mouth network to be the largest loss, and inside it
 |---|---|---|
 | picture of T: error | 4.14 | 3.58 |
 | picture of T: size of slow changes (under 5 Hz), quick changes (over 5 Hz) | 1.00, 1.00 | 1.00, 1.01 |
-| our sound from the true picture (`heard`): error | 4.80 | 4.93 |
-| our sound from the true picture: size of slow, quick changes | 1.06, 1.04 | 1.04, 1.01 |
-| our sound from the picture of T: error | 5.57 | 5.40 |
+| our sound from the true picture (`heard`): error | 4.09 | 4.38 |
+| our sound from the true picture: size of slow, quick changes | 1.06, 1.04 | 1.03, 1.01 |
+| our sound from the picture of T: error | 5.10 | 4.96 |
 
+- **Correction (07:22 UTC):** the first push of this table took 11 ms as the delay of our engine. The delay is 5.75 ms (measured: the smallest error is there, for both). The first numbers for our sound were therefore 0.4 to 0.7 dB too large. This table has the correct numbers.
 - **The repair "restore the size of the changes" has no object.** T has the right size in each group of sounds and bands (lowest 0.98). It was trained to have it (read).
-- The error is in the form of the changes, not in their size. The largest errors are in P T K B D G (6.1 to 6.3 dB in `heard`), and under 1 kHz.
-- The mouth and the engine alone make more error (4.8 and 4.9) than T alone (4.1 and 3.6). An error of T can be another good reading of the same sentence; an error of `heard` cannot. A part of each error is the chance of the noise and the place of the pulses in the 25 ms window; the vocoder WORLD on the same sounds will show its size.
+- The error is in the form of the changes, not in their size. The largest errors are in P T K B D G (5.8 and 5.4 dB in `heard`), and under 1 kHz.
+- The mouth and the engine alone make about as much error (4.1 and 4.4) as T alone (4.1 and 3.6). An error of T can be another good reading of the same sentence; an error of `heard` cannot. A part of each error is the chance of the noise and the place of the pulses in the 25 ms window; the vocoder WORLD on the same sounds will show its size.
 
 ## 8. Look inside `heard` and `picture` (written before the first score, 07:14 UTC)
 `scripts/swap.py` exchanges parts of the teacher's sound and our sound with the same times (48 test sentences):

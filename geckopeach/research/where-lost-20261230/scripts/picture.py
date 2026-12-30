@@ -15,7 +15,7 @@ if __name__ == '__main__':
             d, t = I[i], T[i]
             if B: y = np.array(B[i]) * s + m
             else:
-                x = load(next(p for p in (f'{f}/{i}.flac', f'{f}/{i}.wav') if os.path.exists(p))); k = 176 if 'teacher' not in n else 0; x = x[k:]; y = raw(x * .08 / np.sqrt((x ** 2).mean()), len(t))
+                x = load(next(p for p in (f'{f}/{i}.flac', f'{f}/{i}.wav') if os.path.exists(p))); k = 92 if 'teacher' not in n else 0; x = x[k:]; y = raw(x * .08 / np.sqrt((x ** 2).mean()), len(t))
             q = min(len(t), len(y)); t, y = t[:q], y[:q]; e = t.max(1); on = e > np.percentile(e, 95) - 35; fl = np.percentile(e, 95) - 55; t, y0 = np.maximum(t, fl), y; y = y + (t[on].mean() - y[on].mean()); y = np.maximum(y, fl); ph = np.full(q, '', object)
             for p, a0, a1 in zip(d['p'], d['t0'], d['t1']): ph[int(round(a0 * 100)):int(round(a1 * 100))] = p
             on &= ph != ''; qt, qy = quick(t, on), quick(y, on); E.append(np.stack([t, y, qt, qy], 2)[on]); K += list(ph[on])
