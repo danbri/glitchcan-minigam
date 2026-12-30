@@ -1,5 +1,7 @@
 // The compute shader of the tissue volume (src/engine/characters/tissue-gpu.js) against the same steps in JavaScript (tissue-solve.js), for two people; then contact between them and with a box; and its time.
+//   Add --cell to isolate compression, wave limits and rotation on two tetrahedra.
 //   Add --live-star to measure both arm volumes during the actual WebGPU Star controller.
+//   Combine --live-star --compression to trace the most compressed cells through two returns.
 //   Combine --live-star --extended for the later observations at 39–52 seconds.
 //   Add --shared to compare the coupled skin, internal lattice input and mass motion.
 //   Add --start to check joint arcs, attachment error and GPU settling against single steps.
@@ -24,14 +26,78 @@ try {
   const page = await browser.newPage(); page.setDefaultTimeout(100000); page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/ERR_|Failed to load|powerPreference/.test(m.text()) && (console.log('FAIL', m.text().slice(0, 500)), bad++))
   page.on('console',m=>{if(m.text().startsWith('Star tick '))console.log(m.text())})
   await page.route('**/*', (r) => { const n = decodeURIComponent(new URL(r.request().url()).pathname), p = resolve(root, n.slice(1)), c = chunks.get(n); return c?.code ? r.fulfill({ contentType: 'text/javascript', body: c.code }) : n === '/' ? r.fulfill({ contentType: 'text/html', body: '<!doctype html>' }) : p.startsWith(resolve(root) + sep) && existsSync(p) ? r.fulfill({ path: p }) : r.abort() }); await page.goto('https://soft.test/')
-  const r = await page.evaluate(async ([entry,onlyLattice,onlyStart,shared,extended]) => {
+  const r = await page.evaluate(async ([entry,onlyLattice,onlyStart,shared,extended,compression,cellTest]) => {
     const { readHeadSdf, tissueSetup, createTissueStart, tissueChain, boneIndex, tissueReference, after, createTissueGpu, createTissueLattice, tissueCarrier, ownCorners, broadBack, wallWays, breathField, breathe, createSurroundings, POSES, poser, restOf, COUNT, NM, createLayerPalette } = await import(entry), get = async (f) => (await fetch(f)).arrayBuffer(), joints = await (await fetch('/scripts/layers/ana-poses.json')).json()
     const file = await readHeadSdf(await get('/public/characters/ana-tissue.bin')), fillPose = poser((await readHeadSdf(await get('/public/characters/ana-body-bones.bin'))).rest, joints.rest ?? joints), adapter = await navigator.gpu.requestAdapter(), device = await adapter.requestDevice(), errors = []; device.onuncapturederror = (e) => errors.push(e.error.message)
     // layerRig reuses its output. Capture independent poses for both actors and each arm.
     const pose=(...args)=>fillPose(...args).slice()
     const setup = tissueSetup(file, COUNT), { tables, values } = setup, N = tables.N, rows = [], say = (name, ok, text) => rows.push({ name, ok, text }), mm = (v) => (1000 * v).toFixed(2) + ' mm'
-    const two = (a, b) => { const o = new Float32Array(24 * COUNT); o.set(a); o.set(b, 12 * COUNT); return o }, beside = (M, x) => { const o = Float32Array.from(M); for (let i = 0; i < COUNT; i++) o[12 * i + 3] += x; return o }, ease = (u) => { u = Math.min(1, u); return u * u * (3 - 2 * u) }
+    const two = (a, b) => { const o = new Float32Array(a.length + b.length); o.set(a); o.set(b, a.length); return o }, beside = (M, x) => { const o = Float32Array.from(M); for (let i = 0; i < COUNT; i++) o[12 * i + 3] += x; return o }, ease = (u) => { u = Math.min(1, u); return u * u * (3 - 2 * u) }
     const three = (lane, p = 0) => Float32Array.from({ length: 3 * N }, (_, i) => lane[4 * (N * p + Math.floor(i / 3)) + (i % 3)]), far = (a, b, x = 0) => { let m = 0, s = 0; for (let i = 0; i < 3 * N; i += 3) { const d = Math.hypot(a[i] - b[i] - x, a[i + 1] - b[i + 1], a[i + 2] - b[i + 2]); m = Math.max(m, d); s += d * d } return [Math.sqrt(s / N), m] }
+    if(cellTest){
+      const {tissueTables}=await import(entry)
+      // Isolate one volume mode. A unit simplex has volume 1/6. Pin its
+      // base firmly, move the apex with the second bone, disable contact.
+      const simplex=(shear,bulk,apex)=>tissueTables({
+        node:Float32Array.of(0,0,0, 1,0,0, 0,1,0, 0,0,1), tet:Uint32Array.of(0,1,2,3),
+        bone:Uint8Array.from({length:16},(_,i)=>+(i===12)),
+        share:Float32Array.from({length:16},(_,i)=>+(i%4===0)),
+        stuff:Float32Array.of(shear,bulk,0,0,1,0,0,0,0),
+        hold:Float32Array.of(1e8,1e8,1e8,apex), way:new Float32Array(16),
+        limb:new Uint8Array(4),skin:new Uint32Array(),matrices:2,muscles:1
+      })
+      const create=t=>createTissueGpu(device,t,{...values,press:0},{people:2})
+      const waves=device.createBuffer({size:128,usage:GPUBufferUsage.COPY_SRC|GPUBufferUsage.COPY_DST})
+      const identity=[1,0,0,0,0,1,0,0,0,0,1,0]
+      function palette(height,x=0){
+        const m=Float32Array.from([...identity,...identity])
+        m[15]=x;m[23]=height-1
+        return m
+      }
+      // KV = 1000, pin = 1000. First Newton step at J=.65 and J=1.2.
+      const cell=simplex(0,6000,100)
+      const volume=await create(cell)
+      volume.step(1/60,two(palette(.65),palette(1.2)),1,null,waves)
+      const first=await volume.read('X')
+      const expected=.65+(1/.65-1)/(1+1/.65**2)
+      say('compression pressure and tangent',Math.abs(first.X[14]-expected)<1e-5,first.X[14].toFixed(6))
+      say('extension stays quadratic',Math.abs(first.X[30]-1.1)<1e-5,first.X[30].toFixed(6))
+      volume.reset(0);volume.reset(1)
+      const proposal=new Float32Array(32)
+      proposal[14]=-.65;proposal[15]=1
+      device.queue.writeBuffer(waves,0,proposal)
+      volume.step(1/60,two(palette(.1),palette(1)),0,null,waves)
+      const guard=await volume.read('X','SHOW')
+      const {measure}=await import(entry)
+      const ratio=(lane,actor)=>measure(cell,Float32Array.from(cell.node,(_,i)=>lane[4*cell.N*actor+i+Math.floor(i/3)]),cell.node).least
+      const bulk=ratio(guard.X,0),shown=ratio(guard.SHOW,0)
+      say('predictor and wave both preserve local volume',bulk>=.32 && bulk<1 && shown>=.30 && shown<bulk,
+        'bulk '+bulk.toFixed(3)+' final '+shown.toFixed(3))
+      say('neighbour stays at rest',Math.abs(ratio(guard.SHOW,1)-1)<1e-6 && !guard.met[1].refused,'J '+ratio(guard.SHOW,1))
+      volume.destroy()
+      // One free apex shears over the pinned base. Swap axes by a proper
+      // cyclic rotation. Each component of the displacement must follow.
+      const shear=await create(simplex(6000,6000,0))
+      const R=Float32Array.of(0,1,0,0,0,0,1,0,1,0,0,0)
+      shear.turn(R,1)
+      device.queue.writeBuffer(waves,0,new Float32Array(32))
+      const moving=palette(1,1.1)
+      shear.step(1/60,two(moving,after(R,moving)),4,null,waves)
+      const {X}=await shear.read('X')
+      const error=Math.max(...[0,1,2].map(r=>Math.abs(X[28+r]-X[12+(r+1)%3])))
+      say('free tissue rotates with the body',error<1e-5 && X[12]>.01 && X[12]<1,error.toExponential(2)+' m')
+      shear.reset(0);shear.reset(1)
+      // A free corner may separate from its binding. Its anchored
+      // neighbours should not have to accompany a pure normal correction.
+      shear.step(1/60,two(palette(.31,.05),palette(1)),0,null,waves)
+      const projected=await shear.read('X')
+      const movedBase=Math.max(...cell.node.slice(0,9).map((v,k)=>Math.abs(projected.X[k+Math.floor(k/3)]-v)))
+      say('volume correction respects the pinned face and tangential glide',
+        movedBase<1e-6 && Math.abs(projected.X[12]-.05)<1e-6 && ratio(projected.X,0)>=.32,
+        'base '+movedBase.toExponential(2)+' m, apex '+projected.X[14].toFixed(3))
+      shear.destroy();waves.destroy()
+      return {rows,errors}
+    }
     if(shared){
       const {skinOf,createSwingGpu,swingTables,createTissueRun}=await import(entry)
       const skin=skinOf(file).node, sw=swingTables(file), live=shared==='live', size=live?1:1.12
@@ -82,8 +148,9 @@ try {
           if(tables.hold[i]>=40000)anchor=Math.max(anchor,slip)
         }
         say(label+' · '+skin.length+' skin samples and '+sw.N+' mass nodes',
-          mismatch<1e-6 && position<1e-6 && (label==='settled'?peak<1e-5:peak>1e-4) && Number.isFinite(speed) && measure.turned===0 && Math.max(...arms)<(live?.035:.06) && anchor<(live?.002:.015),
-          'errors '+mismatch.toExponential(1)+' / '+position.toExponential(1)+', peak '+mm(peak)+', '+speed.toFixed(2)+' m/s, arms '+arms.map(mm).join(' / ')+', bone '+mm(anchor)+', min J '+measure.least.toFixed(3)+', volume '+measure.volume.toFixed(4))
+          mismatch<1e-6 && position<1e-6 && (label==='settled'?peak<1e-5:peak>1e-4) && Number.isFinite(speed) && measure.turned===0 && Math.max(...arms)<(live?.035:.06) && anchor<(live?.002:.015) &&
+          measure.refused===0 && measure.least>=(live?.299:.20) && measure.volume>.95 && measure.volume<1.05,
+          'errors '+mismatch.toExponential(1)+' / '+position.toExponential(1)+', peak '+mm(peak)+', '+speed.toFixed(2)+' m/s, arms '+arms.map(mm).join(' / ')+', bone '+mm(anchor)+', min J '+measure.least.toFixed(3)+', volume '+measure.volume.toFixed(4)+', refused '+measure.refused)
         return {way,speed}
       }
       if(live){
@@ -121,12 +188,48 @@ try {
           }
           dst.unmap()
         }
+        // Test-only readback of one completed substep. Compare the same
+        // four material points across the solve, including moving anchors.
+        async function audit(tick){
+          const {tet,vol,hold,node,T}=tables
+          const {X,LAST,BASE,SHOW,met}=await volume.solver.read('X','LAST','BASE','SHOW')
+          function ratio(coords,t){
+            const a=4*tet[4*t], b=4*tet[4*t+1], c=4*tet[4*t+2], d=4*tet[4*t+3]
+            const u=coords[b]-coords[a], v=coords[b+1]-coords[a+1], w=coords[b+2]-coords[a+2]
+            const x=coords[c]-coords[a], y=coords[c+1]-coords[a+1], z=coords[c+2]-coords[a+2]
+            const i=coords[d]-coords[a], j=coords[d+1]-coords[a+1], k=coords[d+2]-coords[a+2]
+            return (u*(y*k-z*j)+v*(z*i-x*k)+w*(x*j-y*i))/(6*vol[t])
+          }
+          const minima=[]
+          for(const positions of [X,SHOW]){
+            let bad=0,low=Infinity,cell=-1
+            for(let t=0;t<T;t++){
+              const J=ratio(positions,t)
+              if(J<low){low=J;cell=t}
+              if(J<.5)bad++
+            }
+            minima.push({cell,low,bad})
+          }
+          for(const cell of new Set(minima.map(m=>m.cell))){
+            const corners=Array.from(tet.subarray(4*cell,4*cell+4))
+            const stages=[LAST,BASE,X,SHOW].map(p=>ratio(p,cell).toFixed(3))
+            const centre=[0,1,2].map(r=>Math.round(250*corners.reduce((a,i)=>a+node[3*i+r],0)))
+            const groupId=file.a.group[cell]
+            const group=groupId===255?'passive':file.volume.groups[groupId>>1]+(groupId&1?' L':' R')
+            console.log('Star tick '+tick+' cell '+cell+' '+group+' at '+centre+' mm, hold '+corners.map(i=>Math.round(hold[i]))+' N/m, J previous/binding/bulk/final '+stages.join('/')+', below half '+minima.map(m=>m.bad).join('/')+', refused '+met[0].refused)
+          }
+        }
         // Stop on the exact observed frames, including the partial batch
         // at 9428. Never seek the motor or reset the volume between samples.
         const ticks=[72,88,168,248,328,408,488]
+        if(!extended){
+          // First return at 30 Hz. On the second return split the batch
+          // like ticks 10772–10808, two half frames bracketing four full ones.
+          ticks.push(568,608,648,680,696,712,720,728,736,968,1208,1408,1412,1448)
+        }
         if(extended){
           for(let t=728;t<12332;t+=240)ticks.push(t)
-          ticks.push(9428,10772,12332)
+          ticks.push(736,9428,10772,12332)
           ticks.sort((a,b)=>a-b)
         }
         let tick=0
@@ -142,6 +245,7 @@ try {
           }
           await sample('Star tick '+tick)
           await checkArms()
+          if(compression)await audit(tick)
           console.log(rows.at(-3).name+' · '+rows.slice(-3).map(row=>row.text).join(' · '))
         }
         placed.destroy();dst.destroy();volume.close();gpu.destroy();drive.close();primary.destroy();palette.destroy();body.destroy();actor.close()
@@ -169,9 +273,15 @@ try {
       // Reverse rapidly after the hold. Check both the armpit and the
       // arm near the trunk, where nearest points can belong to the torso.
       for(let cycle=0;cycle<3;cycle++){
-        for(let i=1;i<=10;i++)advance(pose(star,ease(1-i/10)))
+        for(let i=1;i<=10;i++){
+          advance(pose(star,ease(1-i/10)))
+          if(!cycle && i<10)await sample('down '+i)
+        }
         await sample('lowered '+cycle)
-        for(let i=1;i<=10;i++)advance(pose(star,ease(i/10)))
+        for(let i=1;i<=10;i++){
+          advance(pose(star,ease(i/10)))
+          if(!cycle && i<10)await sample('up '+i)
+        }
         await sample('raised '+cycle)
       }
       advance(rest,true)
@@ -476,7 +586,7 @@ try {
     { const things = createSurroundings(device, 4), solo = await createTissueGpu(device, tables, values, { surroundings: things }), M = pose({}); let hi = -9; for (const i of tables.on) if (tables.node[3 * i + 1] > 0.8 && tables.node[3 * i + 1] < 0.95) hi = Math.max(hi, tables.node[3 * i]); for (let i = 0; i < 30; i++) { things.set([{ kind: 'box', at: [hi + 0.1 - 0.02 * ease(i / 20), 0.87, 0], half: [0.1, 0.1, 0.5] }]); solo.step(1 / 60, M) }
       const r = await solo.read('SHOW', 'WALL'); let deep = 0, n = 0; for (const i of tables.on) if (r.WALL[4 * i] && !tables.hold[i]) { n++; deep = Math.max(deep, r.WALL[4 * i] * -r.SHOW[4 * i] + r.WALL[4 * i + 3]) } const c = await solo.check(); say('a box pressed 20 mm into the body', n > 3 && deep < 0.006 && !c.turned, `${n} skin nodes on it, deepest ${mm(deep)}, volume ${c.volume.toFixed(3)}`); solo.destroy() }
     await device.queue.onSubmittedWorkDone(); const t = performance.now(), M = pose({}); for (let i = 0; i < 10; i++) gpu.step(1 / 60, two(M, beside(M, 5))); await device.queue.onSubmittedWorkDone(); return { rows, ms: (performance.now() - t) / 10, errors, adapter: adapter.info?.description }
-  }, [entry,process.argv.includes('--lattice'),process.argv.includes('--start'),process.argv.includes('--live-star')?'live':process.argv.includes('--shared'),process.argv.includes('--extended')])
+  }, [entry,process.argv.includes('--lattice'),process.argv.includes('--start'),process.argv.includes('--live-star')?'live':process.argv.includes('--shared'),process.argv.includes('--extended'),process.argv.includes('--compression'),process.argv.includes('--cell')])
   for (const { name, ok, text } of r.rows) { bad += !ok; console.log(ok ? 'ok  ' : 'FAIL', name + ':', text) }
   if (r.errors.length) { bad++; console.log('FAIL', r.errors[0].slice(0, 900)) } if(r.ms!=null)console.log('     one step of two people', r.ms.toFixed(0), 'ms in software (' + r.adapter + ')')
 } catch (e) { bad++; console.log('FAIL', e.stack) } finally { await browser.close() }

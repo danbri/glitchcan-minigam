@@ -30,7 +30,7 @@ fn toldAt(p:u32,k:u32)->u32{ return p*${SLOTS + 3}u+k; }
 // Shared nodes also carry a wave correction. Reserve bulk volume
 // before applying it. Previously compressed cells (e.g. after startup)
 // may recover without requiring an instantaneous jump to the floor.
-fn bulkFloor()->f32{ return select(LEAST,.20,S.waves!=0u); }
+fn bulkFloor()->f32{ return select(LEAST,.32,S.waves!=0u); }
 fn open(p:u32)->bool{ return P.pass_==0u||P.pass_==${G + 1}u||atomicLoad(&told[toldAt(p,P.pass_)])!=0u; }
 fn go(m:u32,q:vec3f)->vec3f{ let p=vec4f(q,1.); return vec3f(dot(bones[m],p),dot(bones[m+1u],p),dot(bones[m+2u],p)); }
 fn volume(lane:u32,t:u32)->f32{ let p=t/S.cells; let c=cell[t%S.cells]; let o=at(lane,p*S.n); let a=state[o+c.i.x].xyz; return dot(state[o+c.i.y].xyz-a,cross(state[o+c.i.z].xyz-a,state[o+c.i.w].xyz-a))*c.over; }
@@ -61,9 +61,68 @@ fn more(p:u32){ let k=P.pass_+1u; atomicStore(&told[toldAt(p,k)],1u); atomicMax(
 @compute @workgroup_size(64) fn guess(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=S.n*S.people||!open(i/S.n)){ return; } let k=pow(.7,f32(max(P.pass_+1u,${RULES.shrink}u)-${RULES.shrink}u)); state[at(X,i)]=vec4f(state[at(LAST,i)].xyz+k*state[at(D,i)].xyz,0.); }
 @compute @workgroup_size(64) fn look(@builtin(global_invocation_id) g:vec3u){ let t=g.x; if(t>=S.cells*S.people){ return; } let p=t/S.cells; if(!open(p)){ return; } let j=volume(X,t); let w=abs(state[cellAt(t)].w);
  // Match the reference when a frame change rounds the prior volume below the floor.
- if(j<min(.3*LEAST,${RULES.retain}*w)||(j<LEAST&&j<.7*w)||j<.3*w){ let c=cell[t%S.cells].i; let o=at(D,p*S.n); state[cellAt(t)]=vec4f(.25*(state[o+c.x].xyz+state[o+c.y].xyz+state[o+c.z].xyz+state[o+c.w].xyz),-w); more(p); } else { state[cellAt(t)]=vec4f(0.,0.,0.,w); } }
-@compute @workgroup_size(64) fn gather(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=S.n*S.people){ return; } let p=i/S.n; if(!open(p)){ return; } let q=node[i%S.n]; var m=vec4f(0.);
- for(var r=q.r0;r<q.r1;r++){ let c=state[cellAt(p*S.cells+(refs[r]>>2u))]; if(c.w<0.){ m+=vec4f(c.xyz,1.); } } if(m.w>0.){ let d=state[at(D,i)].xyz; state[at(D,i)]=vec4f(d+.7*(m.xyz/m.w-d),0.); } }
+ // Keep the coupled predictor in the same feasible region used by
+ // the descent. A cell already below it can translate or decompress.
+ // Relax only the predictor reserve on difficult steps before resorting
+ // to global backtracking. Keep the full target during elastic descent.
+ let reserve=mix(bulkFloor(),LEAST,smoothstep(9.,16.,f32(P.pass_)));
+ let floor_=select(.3*LEAST,reserve,S.waves!=0u);
+ let limit=max(min(floor_,${RULES.retain}*w),.3*w);
+ if(j<limit||(j<LEAST&&j<.7*w)){
+   let c=cell[t%S.cells].i;
+   let o=at(D,p*S.n);
+   state[cellAt(t)]=vec4f(.25*(state[o+c.x].xyz+state[o+c.y].xyz+state[o+c.z].xyz+state[o+c.w].xyz),-w);
+   more(p);
+ }else{ state[cellAt(t)]=vec4f(0.,0.,0.,w); }
+}
+// Linearized signed-volume constraint. Minimize the mass-weighted
+// correction plus the attachment energy at this step. Only the normal
+// component of the motion changes. A free corner can slide tangentially.
+fn mobility(i:u32)->f32{
+ let q=node[i];
+ return 1./max(1e-9,q.mass+S.h*S.h*10.*q.hold);
+}
+fn projectVolume(p:u32,link:u32,w:f32,fallback:vec3f)->vec3f{
+ let t=cell[link>>2u];
+ let o=at(X,p*S.n);
+ let a=state[o+t.i.x].xyz;
+ let b=state[o+t.i.y].xyz-a;
+ let c=state[o+t.i.z].xyz-a;
+ let d=state[o+t.i.w].xyz-a;
+ let v=cross(c,d)*t.over;
+ let u=cross(d,b)*t.over;
+ let z=cross(b,c)*t.over;
+ let grad=array<vec3f,4>(-v-u-z,v,u,z);
+ var den=0.;
+ for(var k=0u;k<4u;k++){ den+=mobility(t.i[k])*dot(grad[k],grad[k]); }
+ if(!(den>1e-12)){return fallback;}
+ let k=link&3u;
+ // Leave 1.5 percentage points of margin for shared corners and
+ // cap a single correction at 8 mm before recomputing the gradient.
+ let desired=max(min(bulkFloor(),w),.3*w);
+ let delta=(desired+.015-dot(b,v))*mobility(t.i[k])/den*grad[k];
+ return delta*min(1.,.008/max(length(delta),1e-8));
+}
+@compute @workgroup_size(64) fn gather(@builtin(global_invocation_id) g:vec3u){
+ let i=g.x; if(i>=S.n*S.people){return;}
+ let p=i/S.n; if(!open(p)){return;}
+ let q=node[i%S.n]; var m=vec4f(0.);
+ let d=state[at(D,i)].xyz;
+ let project=S.waves!=0u && P.pass_<${RULES.shrink}u;
+ for(var r=q.r0;r<q.r1;r++){
+   let link=refs[r];
+   let c=state[cellAt(p*S.cells+(link>>2u))];
+   if(c.w>=0.){continue;}
+   // During global backtracking return to the original rigid mean.
+   if(project){
+     m+=vec4f(projectVolume(p,link,-c.w,.7*(c.xyz-d)),1.);
+   }else{ m+=vec4f(c.xyz,1.); }
+ }
+ if(m.w>0.){
+   let average=m.xyz/m.w;
+   state[at(D,i)]=vec4f(d+select(.7*(average-d),average,project),0.);
+ }
+}
 @compute @workgroup_size(64) fn refuse(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=S.n*S.people||!open(i/S.n)){ return; } state[at(X,i)]=state[at(LAST,i)]; if(i%S.n==0u){ atomicAdd(&told[toldAt(i/S.n,${SLOTS + 2}u)],1u); } }
 // Skin: its normals, the bounds of each person, and what each node meets.
 fn face(p:u32,f:u32)->array<vec3f,3>{ let o=at(X,p*S.n); let k=S.skin+3u*f; return array<vec3f,3>(state[o+refs[k]].xyz,state[o+refs[k+1u]].xyz,state[o+refs[k+2u]].xyz); }
@@ -97,6 +156,16 @@ fn pull(s:ptr<function,Sum>,e:f32,k:f32,w:vec3f){ (*s).f+=k*e*w; (*s).a+=k*w.x*w
   for(var k=1u;k<4u;k++){ let o=(own+k)&3u; let y=state[ox+c.i[o]].xyz; let e=y-x; let u=gs[o]; F[0]+=e*u.x; F[1]+=e*u.y; F[2]+=e*u.z; lag+=dot(u,gi)*(y-state[ol+c.i[o]].xyz-step); }
   let a=cross(F[1],F[2]); let j=dot(F[0],a); let e=a*gi.x+cross(F[2],F[0])*gi.y+cross(F[0],F[1])*gi.z; kept[r-q.r0]=vec4f(e,j); let oil=c.a.w*c.c.w/h; let z=(c.a.w+oil)*dot(gi,gi);
   s.f-=c.a.w*(F*gi)+oil*lag; pull(&s,-(j-c.goal),c.b.w,e); s.a.x+=z; s.b.x+=z; s.b.z+=z;
+  // Compression-only volumetric energy in addition to the usual
+  // quadratic. Per unit bulk modulus and rest volume, integrate
+  // -(1-J)^2/J. Its first two derivatives vanish at rest. J is
+  // affine in one vertex, so its local Hessian is rank one.
+  if(S.waves!=0u && j<1.){
+    let u=max(j,1.e-5);
+    let pressure=c.b.w*(1.-u)*(1.-u)/u;
+    s.f+=pressure*e;
+    pull(&s,0.,c.b.w*(1./(u*u)-1.),e);
+  }
   if(c.dir.w>0.){ var u=F*c.dir.xyz; let l=max(length(u),1e-6); u/=l; let y=dot(gi,c.dir.xyz); let on=select(0.,c.dir.w*bones[work+c.muscle/4u][c.muscle%4u],l>.7); let long=select(0.,c.dir.w*S.slack,l>1.); s.f-=(on*(l-.7)+long*(l-1.))*y*u; pull(&s,0.,(on+long)*y*y,u); } }
  // Distributed collagen tether from a free node to its local skeletal
  // support. Resist large shear while leaving small movements compliant.
@@ -107,7 +176,7 @@ fn pull(s:ptr<function,Sum>,e:f32,k:f32,w:vec3f){ (*s).f+=k*e*w; (*s).a+=k*w.x*w
    let strain2=dot(goal,goal)*inv;
    let k=shearVolume*inv*strain2*strain2;
    s.f+=k*goal;
-   s.a.x+=k; s.a.z+=k; s.b.z+=k;
+   s.a.x+=k; s.b.x+=k; s.b.z+=k;
    pull(&s,0.,4.*shearVolume*inv*inv*strain2,goal);
  }
  if(q.way.w!=0.){ let b=boneAt(p)+3u*(q.bone&255u); let w=vec3f(dot(bones[b].xyz,q.way.xyz),dot(bones[b+1u].xyz,q.way.xyz),dot(bones[b+2u].xyz,q.way.xyz)); pull(&s,dot(goal,w),q.way.w,w); }
@@ -123,7 +192,7 @@ fn pull(s:ptr<function,Sum>,e:f32,k:f32,w:vec3f){ (*s).f+=k*e*w; (*s).a+=k*w.x*w
  let now=state[at(NOW,i)].xyz; var u=state[at(RUN,i)].xyz+state[at(WENT,i)].xyz-now; var o=state[at(OFF,i)].xyz; let h=.25*S.h;
  for(var k=0u;k<4u;k++){ u=(u-h*S.w*S.w*o)/(1.+2.*S.damp*h+h*h*S.w*S.w); o+=h*u; } let l=length(o); let s=select(1.,S.most/l,l>S.most); let far=select(0.,node[i%S.n].far,S.w>0.); state[at(OFF,i)]=vec4f(o*s,far); state[at(RUN,i)]=vec4f(u*s,0.); state[at(WENT,i)]=vec4f(now,0.); }
 @compute @workgroup_size(64) fn swing(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=S.n*S.people||!open(i/S.n)){ return; } let o=state[at(OFF,i)]; state[at(SHOW,i)]=vec4f(state[at(X,i)].xyz+o.w*o.xyz,0.); }
-@compute @workgroup_size(64) fn small(@builtin(global_invocation_id) g:vec3u){ let t=g.x; if(t>=S.cells*S.people||!open(t/S.cells)){ return; } let w=abs(state[cellAt(t)].w); let floor_=select(.6*w,max(.6*w,min(.75*bulkFloor(),.98*w)),S.waves!=0u); let bad=volume(SHOW,t)<floor_; state[cellAt(t)].w=select(w,-w,bad); if(bad){ more(t/S.cells); } }
+@compute @workgroup_size(64) fn small(@builtin(global_invocation_id) g:vec3u){ let t=g.x; if(t>=S.cells*S.people||!open(t/S.cells)){ return; } let w=abs(state[cellAt(t)].w); let floor_=select(.6*w,max(.6*w,min(.30,.98*w)),S.waves!=0u); let bad=volume(SHOW,t)<floor_; state[cellAt(t)].w=select(w,-w,bad); if(bad){ more(t/S.cells); } }
 @compute @workgroup_size(64) fn weaken(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=S.n*S.people||!open(i/S.n)){ return; } let q=node[i%S.n]; for(var r=q.r0;r<q.r1;r++){ if(state[cellAt((i/S.n)*S.cells+(refs[r]>>2u))].w<0.){ state[at(OFF,i)].w*=select(0.,.4,P.pass_<=${G + 4}u); return; } } }
 @compute @workgroup_size(64) fn plain(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=S.n*S.people||!open(i/S.n)){ return; } state[at(SHOW,i)]=state[at(X,i)]; }
 @compute @workgroup_size(64) fn tell(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=S.n*S.people){ return; } state[at(TELL,i)]=vec4f(state[at(SHOW,i)].xyz-state[at(BASE,i)].xyz,0.); }
