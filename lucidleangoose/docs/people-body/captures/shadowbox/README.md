@@ -1,6 +1,16 @@
 # Shadowbox arm comparison
 
-These captures show a **local experiment** with support lengths measured from the bone SDF. The public Holosuite preview still uses its previous arm solver. The experiment kept the motor, masses, poses, tissue topology and wave parameters unchanged. The arm muscle check measures the displacement of corners of the muscle field relative to their own skeletal binding. It does not certify anatomical correctness.
+## Published Holosuite, 30 December
+
+[Shadowbox in Dressed](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?layer=dressed&view=trunk&move=box&rev=2825eba70) · [Skin](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?layer=skin&view=trunk&move=box&rev=2825eba70) · [20 measured frames](box-full.csv)
+
+Run `node scripts/tissue-gpu-check.mjs --live-box --compression --head` from `lucidleangoose`. The full 10.75 s WebGPU run passed 101 checks at 20 sample times, with no rejected steps reported. The largest arm displacement was 32.11 mm. Peak displacement of the muscle field from its skeletal binding was 29.82 mm on the right and 27.66 mm on the left. Maximum firm attachment drift was 1.51 mm. The three right-arm samples at ticks 1964, 1972 and 1980 were below 30 mm, with just 0.18 mm to spare. At tick 2572 the minimum volume ratio rose from 0.289 in the support experiment to 0.302. The threshold is 0.299. The measurements bound drift and compression in one motion. They cannot establish that tissue never visibly separates.
+
+The full run used the bulk solver at 306f4182e with capture enabled. The velocity reporting and renderer changes followed. See the short replays below for comparison against the captured solver states.
+
+## Earlier experiments
+
+The images below show an earlier experiment with support lengths measured from the bone SDF. The experiment kept the motor, masses, poses, tissue topology and wave parameters unchanged. The arm muscle check measures the displacement of corners of the muscle field relative to their own skeletal binding. It does not certify anatomical correctness.
 
 | 0.30 s | 0.50 s |
 | --- | --- |
@@ -50,7 +60,7 @@ The predictor reduces mobility as a free node stretches away from its skeletal b
 | 12 steps | 140° | 0.32000 | 31.34 mm | 0.74 mm |
 | 12 steps | 145° | 0.30694 | 33.46 mm | 0.87 mm |
 
-Use `--elbow --extended` for the faster cases. The fastest 145° bend has little margin. Full-body Shadowbox, Star stretch and phone performance remain unverified for this candidate. The screenshots above predate both this solver change and the change to how exterior muscle corners sample the volume.
+Use `--elbow --extended` for the faster cases. The fastest 145° bend has little margin. The full Shadowbox measurements above supersede the opening check below. Star stretch and phone performance remain unverified for this revision. The screenshots above predate both this solver change and the change to how exterior muscle corners sample the volume.
 
 ### Full-body opening guard, 0–0.50 seconds
 
@@ -77,6 +87,8 @@ From `lucidleangoose`, run the recorded opening with
 node scripts/tissue-gpu-check.mjs --replay=tests/fixtures/shadowbox/box-64.json.gz --compression
 ```
 
+Use `box-1928.json.gz` and `box-2552.json.gz` in the same command to check the two later intervals. All seven updates in the first and all four in the second passed the added motion and surface checks. Both final position buffers matched the full run bit for bit across all 4,965 nodes.
+
 To capture from the live controller, supply a new directory with `--live-box --capture-dir=/tmp/ana-box`. Add `--guard` for the opening alone. The recording contains the previous bulk state and bone history, then world transforms, muscle recruitment, elapsed time and incoming elastic waves at each update. The recorder reads the waves before the bulk solver overwrites the field. No checkpoint is loaded by the app.
 
 Replay runs the same WebGPU bulk steps and muscle lattice with those inputs. It primes velocity history from the preceding accepted positions, checks the attachment and compression limits and compares a digest of the last displayed position buffer against the live run. Bitwise agreement is expected on the same backend and build. Driver or solver changes can change the digest. A replay tests downstream response to a recorded movement. Controller or wave changes require a fresh live run.
@@ -90,3 +102,12 @@ The solver moves both layers. The renderer also needs to carry the changing slop
 The tick 72 replay independently summed the surface triangles in double precision. Of 2,212 samples, 2,209 had a reliable direction (cosine above 0.25). Of these, 1,454 turned more than one degree and the maximum unit direction error was 1.47 × 10⁻⁷. The displayed position digest stayed identical.
 
 Run `node scripts/holosuite-check.mjs BUILD CAPTURES --surface-pair` against a production build. The test uses software WebGPU at 390 × 844 with reduced motion enabled. It advances eight physics ticks, reads the SDF cage and the weighted shirt and trouser inputs, switches from Skin to Dressed, then reads them again while paused. The angles measure rotations of the input frame. Screen-space changes depend on the surface direction, camera and light. Cloth still follows underlying tissue with separate hem dynamics. This is not a full fabric simulation.
+
+Both the previous and updated Pages builds passed the paused switch test. These are 95th percentiles at tick 8, about 33 ms after starting. The previous build had no separate tissue angle input.
+
+| Input | Sample count | Previous offset | Updated offset | Updated rotation |
+| --- | ---: | ---: | ---: | ---: |
+| SDF cage | 2,602 | 2.57 mm | 2.56 mm | 1.87° |
+| Shirt and trousers | 12,952 | 5.02 mm | 4.90 mm | 3.70° |
+
+The early frames look very similar. Over the shirt region (x 105–284, y 250–514) of the two Dressed PNGs the mean absolute change was just 0.076 per RGB channel on an 8-bit scale. This check says little about peak movement during a punch. A separate garment test found up to 10.05 mm of additional penetration during a maximum excursion of the shirt tail in a forward bend. Including the fitted belt in the contact patches brought the tested penetration below 0.5 mm. The test measures travel into a surface from the starting pose, so it cannot rule out existing intersections.
