@@ -110,7 +110,25 @@ export function tissueReference(tables, { slack, press, beat }) {
       const soft = vol[t] * stuff[o], bulk = vol[t] * stuff[o + 1], push = bulk * (j - 1 - stuff[o] / stuff[o + 1]), oil = soft * stuff[o + 2] / h, z = (soft + oil) * (g0 * g0 + g1 * g1 + g2 * g2)
       f0 -= push * e0 + soft * (F0 * g0 + F3 * g1 + F6 * g2) + oil * w0; f1 -= push * e1 + soft * (F1 * g0 + F4 * g1 + F7 * g2) + oil * w1; f2 -= push * e2 + soft * (F2 * g0 + F5 * g1 + F8 * g2) + oil * w2
       a0 += bulk * e0 * e0 + z; a1 += bulk * e0 * e1; a2 += bulk * e0 * e2; a3 += bulk * e1 * e1 + z; a4 += bulk * e1 * e2; a5 += bulk * e2 * e2 + z
-      if (stuff[o + 3] > 0) { const d0 = stuff[o + 6], d1 = stuff[o + 7], d2 = stuff[o + 8]; let u0 = F0 * d0 + F3 * d1 + F6 * d2, u1 = F1 * d0 + F4 * d1 + F7 * d2, u2 = F2 * d0 + F5 * d1 + F8 * d2; const l = Math.max(1e-6, Math.hypot(u0, u1, u2)), y = g0 * d0 + g1 * d1 + g2 * d2, k = vol[t] * stuff[o + 3] / 0.3, a = l > 0.7 ? k * act[stuff[o + 5]] : 0, b = l > 1 ? k * slack : 0, q = (a * (l - 0.7) + b * (l - 1)) * y, s = (a + b) * y * y; u0 /= l; u1 /= l; u2 /= l; f0 -= q * u0; f1 -= q * u1; f2 -= q * u2; a0 += s * u0 * u0; a1 += s * u0 * u1; a2 += s * u0 * u2; a3 += s * u1 * u1; a4 += s * u1 * u2; a5 += s * u2 * u2 }
+      if (stuff[o + 3] > 0) {
+        const k = vol[t] * stuff[o + 3] / 0.3
+        const first = tables.families?.start[t] ?? 0
+        const data = tables.families?.data
+        const count = first ? data[first] : 0
+        for (let path = 0; path <= count; path++) {
+          const row = first + 1 + 5 * (path - 1)
+          const index = path ? row + 2 : o + 6, dir = path ? data : stuff
+          const d0 = dir[index], d1 = dir[index+1], d2 = dir[index+2]
+          let u0 = F0*d0 + F3*d1 + F6*d2, u1 = F1*d0 + F4*d1 + F7*d2, u2 = F2*d0 + F5*d1 + F8*d2
+          const l = Math.max(1e-6, Math.hypot(u0,u1,u2)), y = g0*d0 + g1*d1 + g2*d2
+          const signal = path ? data[row+1]*act[data[row]] : first ? 0 : act[stuff[o+5]]
+          const a = l > .7 ? k*signal : 0, b = !path && l > 1 ? k*slack : 0
+          const q = (a*(l-.7) + b*(l-1))*y, s = (a+b)*y*y
+          u0 /= l; u1 /= l; u2 /= l
+          f0 -= q*u0; f1 -= q*u1; f2 -= q*u2
+          a0 += s*u0*u0; a1 += s*u0*u1; a2 += s*u0*u2; a3 += s*u1*u1; a4 += s*u1*u2; a5 += s*u2*u2
+        }
+      }
     }
     const pull = (e, k, w0, w1, w2) => { f0 += k * e * w0; f1 += k * e * w1; f2 += k * e * w2; a0 += k * w0 * w0; a1 += k * w0 * w1; a2 += k * w0 * w2; a3 += k * w1 * w1; a4 += k * w1 * w2; a5 += k * w2 * w2 }, q = 4 * i
     if (turned[q + 3]) pull((base[p] - X) * turned[q] + (base[p + 1] - Y) * turned[q + 1] + (base[p + 2] - Z) * turned[q + 2], turned[q + 3], turned[q], turned[q + 1], turned[q + 2])

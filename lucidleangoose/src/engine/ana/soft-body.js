@@ -13,12 +13,12 @@ import { firstShapes, presentShapes } from './suit-body.js'
 
 export const HAS_TISSUE = !!ANA_FILES['ana-tissue.bin']
 /** calm: reduced motion, then the tissue goes to its place without a swing back. */
-export async function createSoftBody({ device }, { calm = false, drive, palette, joints, size = 1 } = {}) {
+export async function createSoftBody({ device }, { calm = false, drive, palette, joints, linkRest, size = 1 } = {}) {
   const r = await fetch(ANA_FILES['ana-tissue.bin']); if (!r.ok) throw Error('The tissue did not load.')
   const file = await r.arrayBuffer(), volume = await readHeadSdf(file.slice(0)), skin = skinOf(volume), normal = outward(volume.a, skin.node), bind = softBind(skin), count = skin.node.length, worker = new SwingWorker(), ask = (what, move) => new Promise((yes, no) => { worker.onmessage = ({ data }) => yes(data); worker.onerror = (e) => no(Error('Soft body: ' + e.message)); worker.postMessage(what, move ?? []) })
   const recruitment = await drive.bind(volume.volume.groups)
   const gpu = await createSwingGpu(device, await ask({ file, skin: skin.node, calm }, [file]), skin.node, recruitment, palette.unit)
-  const tissue = await createTissueRun(device, volume, gpu.field, recruitment, palette, joints)
+  const tissue = await createTissueRun(device, volume, gpu.field, drive.bulk, palette, joints, linkRest)
   let initialized = false
   let shapes = firstShapes(), asked = null, since = 0, first = null, busy = false, later = 0
   /** Another body (design or editor): how many metres deeper the tissue is at each point of the skin. The bones stay, so all that the surface moves out is tissue. */

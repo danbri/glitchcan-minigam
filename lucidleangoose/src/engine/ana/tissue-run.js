@@ -1,3 +1,4 @@
+import { trunkFibres } from './trunk-fibres.js'
 import { tissueChain, tissueSetup } from '../characters/tissue.js'
 import { createTissueGpu } from '../characters/tissue-gpu.js'
 import { createTissueLattice } from '../characters/tissue-lattice.js'
@@ -15,14 +16,16 @@ export function advanceTissueBulk(solver, dt, recruitment, field) {
 // One SDF-derived volume per actor. First the elastic wave pass writes
 // relative displacements into field. The bulk solve checks that proposal
 // and publishes the accepted deformation before any layer samples it.
-export async function createTissueRun(device, file, field, recruitment, palette, joints) {
+export async function createTissueRun(device, file, field, recruitment, palette, joints, linkRest=null) {
   const setup = tissueSetup(file, COUNT)
+  if(linkRest)setup.tables=trunkFibres(file,setup.tables,linkRest)
+  if(recruitment.size!==4*setup.tables.muscles)throw Error('Unexpected bulk recruitment width')
   const solver = await createTissueGpu(device, setup.tables, setup.values)
   const start = await solver.starting(palette.unit, tissueChain(file, COUNT, setup.index, joints))
   const lattice = await createTissueLattice(device, file, setup.tables, solver, 0, palette.world, field)
   let stats = null
   return {
-    lattice, solver, get stats() { return stats },
+    lattice, solver, families:setup.tables.families, get stats() { return stats },
     check: () => solver.check(),
     close() { start.destroy(); lattice.destroy(); solver.destroy() },
     update(dt, first) {

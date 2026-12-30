@@ -29,6 +29,10 @@ export function pathGroups(groups) {
   }))
 }
 
+// Keep both sides of each region consecutive in the appended bulk lanes.
+export const trunkGroups=['chest','abdomen']
+export const trunkChannels=pathGroups(trunkGroups).flat()
+
 // Reference only. The actor reads the last committed pose directly on GPU.
 export function workOf(groups, activation) {
   if (activation.length !== muscleCount) throw Error('Expected the complete path activation vector')
@@ -36,13 +40,14 @@ export function workOf(groups, activation) {
     paths.reduce((sum,i) => sum + Math.max(0, Math.min(1, activation[i])), 0) / paths.length : 0)
 }
 
-// One output per actor, shared by the visible surface and internal volume.
+// One activation snapshot per actor feeds the wave and bulk passes.
 // Both consumers must agree on the order stored in the tissue asset.
 export function tissueDrive(device, copyActivation) {
-  let key, ready, input, output, dispatch, closed = false
+  let key, ready, input, output, bulk, dispatch, closed = false
   async function prepare(groups) {
     const map = pathGroups(groups)
-    const cases = map.map((paths, i) => {
+    const lanes = map.concat(trunkChannels.map(i=>[i]))
+    const cases = lanes.map((paths, i) => {
       const terms = paths.map(j => 'clamp(act[' + j + '],0.,1.)')
       const value = terms.length ? '(' + terms.join('+') + ')/' + terms.length + '.' : '0.'
       return 'case ' + i + 'u: { work[i] = ' + value + '; }'
@@ -61,10 +66,13 @@ export function tissueDrive(device, copyActivation) {
     if (closed) throw Error('Tissue drive closed')
     const U = GPUBufferUsage
     input = device.createBuffer({ label, size: 4*muscleCount, usage: U.STORAGE | U.COPY_DST })
-    output = device.createBuffer({ label, size: 4*map.length, usage: U.STORAGE | U.COPY_SRC })
+    // Preserve the compact region table for the wave shader. The bulk
+    // solver additionally takes individual paths from the same tick.
+    bulk = device.createBuffer({ label, size: 4*lanes.length, usage: U.STORAGE | U.COPY_SRC })
+    output = device.createBuffer({ label, size: 4*map.length, usage: U.STORAGE | U.COPY_SRC | U.COPY_DST })
     const bind = device.createBindGroup({
       layout: pipeline.getBindGroupLayout(0),
-      entries: [input,output].map((buffer,binding) => ({ binding, resource: { buffer } })),
+      entries: [input,bulk].map((buffer,binding) => ({ binding, resource: { buffer } })),
     })
     dispatch = () => {
       const cmd = device.createCommandEncoder({ label })
@@ -72,14 +80,16 @@ export function tissueDrive(device, copyActivation) {
       const pass = cmd.beginComputePass({ label })
       pass.setPipeline(pipeline)
       pass.setBindGroup(0, bind)
-      pass.dispatchWorkgroups(Math.ceil(map.length / 64))
+      pass.dispatchWorkgroups(Math.ceil(lanes.length / 64))
       pass.end()
+      cmd.copyBufferToBuffer(bulk,0,output,0,output.size)
       device.queue.submit([cmd.finish()])
     }
     dispatch()
     return output
   }
   return {
+    get bulk() { return bulk },
     bind(groups) {
       const order = JSON.stringify(groups)
       if (ready && key !== order) throw Error('Mismatched tissue group order')
@@ -87,6 +97,6 @@ export function tissueDrive(device, copyActivation) {
       return ready ??= prepare(groups)
     },
     update() { dispatch?.() },
-    close() { closed = true; dispatch = null; input?.destroy(); output?.destroy() },
+    close() { closed = true; dispatch = null; input?.destroy(); output?.destroy(); bulk?.destroy() },
   }
 }

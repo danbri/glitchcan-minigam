@@ -5,14 +5,8 @@ import { articulatedPaths, musclePaths } from '../engine/characters/muscle-body/
 import { palmFields } from '../engine/ana/palm-fields.js'
 import hands from '../engine/ana/hand-table.json' with { type:'json' }
 import frames from '../../docs/studies/hands/hand-frames.json' with { type:'json' }
+import { girdlePaths } from '../engine/ana/girdle-paths.js'
 
-// SC-relative origins and clavicle/AC insertions in d3/hand.rs::attach_girdles.
-const girdle=[
-  [[-106,105,-10],[-46,-20,126],430],
-  [[12,-194,42],[39,-22,-22],310],
-  [[-18,-245,146],[-76,-134,-69],390],
-  [[-168,-82,-9],[-81,-93,-80],260],
-]
 export function activationPaths(rest) {
   const rows=[],model=person()
   function add(i,a,b,sigma){
@@ -67,11 +61,9 @@ export function activationPaths(rest) {
       const end=b.body===4?[0,0,0,hands.sides[side].carpus.link]:[...mirror(b.at),radius]
       add(channel+j,start,end,width(hands.pulls[j][1]))
     })
-    const sc=56+side, factor=Math.abs(rest[side?8:2][2]-rest[1][2])/.184
-    girdle.forEach(([a,b,peak],j)=>{
-      const origin=mirror(a).map((v,k)=>v*.001*factor+rest[sc][k]-rest[1][k])
-      add(142+side*4+j,[...origin,1],[...mirror(b).map(v=>v*.001*factor),j?58+side:sc],width(peak))
-    })
+    for(const {channel,points:[a,b],peak} of girdlePaths(rest,side)){
+      add(channel,[...a.at,a.body],[...b.at,b.body],width(peak))
+    }
   }
   return new Float32Array(rows)
 }

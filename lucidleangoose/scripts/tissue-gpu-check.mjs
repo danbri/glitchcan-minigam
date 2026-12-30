@@ -56,8 +56,9 @@ let bad = 0
 const parts = [...(cranial?['src/engine/ana/head-volume','src/engine/ana/inspect-gpu','scripts/layers/tet-check']:[]),
   'src/engine/characters/skin-shell', 'src/engine/characters/tissue', 'src/engine/characters/tissue-solve', 'src/engine/characters/tissue-gpu', 'src/engine/characters/tissue-start-gpu', 'src/engine/characters/tissue-lattice', 'src/engine/characters/tissue-bind', 'src/engine/characters/broad-back', 'src/engine/characters/breathing', 'src/engine/characters/surroundings', 'src/engine/characters/layer-rig', 'src/engine/characters/layer-rig-gpu', 'scripts/layers/body-poses',
   'src/engine/characters/soft-bind','src/engine/characters/swing','src/engine/characters/swing-gpu','src/engine/ana/tissue-run',
+  'src/engine/ana/tissue-drive',
   ...(boxing || process.argv.includes('--live-star'))?['src/engine/ana/studio-motor','src/engine/ana/hand-anatomy',
-    'src/engine/ana/tissue-drive','src/engine/ana/figure-gpu']:[]], ID = 'virtual:tissue-check'
+    'src/engine/ana/figure-gpu']:[]], ID = 'virtual:tissue-check'
 const made = await build({ root, configFile: false, publicDir: false,
   resolve: { alias: [{ find: /^.*\/trees\/vendor\/three\.module\.min\.js$/, replacement: 'three' }, { find: /^(\.[^?]*\.js)\?v=\d+$/, replacement: '$1' }] },
   logLevel: 'error', plugins: [{ name: 'parts', enforce: 'pre', resolveId: (id) => (id === ID ? id : id === 'node:fs' ? '\0fs' : null), load: (id) => (id === '\0fs' ? 'export const readFileSync = null' : id === ID ? parts.map((p) => `export * from '${root}${p}.${p.startsWith('scripts') ? 'mjs' : 'js'}'`).join('\n') : null) }], build: { write: false, minify: false, target: 'esnext', modulePreload: false, assetsInlineLimit: 0, rollupOptions: { input: ID, preserveEntrySignatures: 'strict', output: { format: 'es' } } } })
@@ -100,6 +101,35 @@ try {
         m[15]=x;m[23]=height-1
         return m
       }
+      // Equal regional averages but opposite oblique fibres. Two actors
+      // sharing the same material must shear in opposite directions.
+      const mixed=simplex(6000,6000,0),d=Math.SQRT1_2
+      mixed.stuff[3]=3000
+      mixed.stuff[8]=1
+      mixed.muscles=3
+      mixed.families={start:Uint32Array.of(1),
+        data:Float32Array.of(0,2, 1,.5,d,0,d, 2,.5,-d,0,d)}
+      const pair=await create(mixed)
+      const signals=device.createBuffer({size:24,usage:GPUBufferUsage.COPY_SRC|GPUBufferUsage.COPY_DST})
+      device.queue.writeBuffer(signals,0,Float32Array.of(.5,1,0, .5,0,1))
+      pair.step(1/60,two(palette(1),palette(1)),1,signals)
+      const mixedStep=await pair.read('X')
+      const cpu=tissueReference(mixed,{...values,press:0})
+      cpu.work.set([.5,1,0])
+      cpu.step(1/60,palette(1),1)
+      const diff=Math.max(...cpu.show.map((x,i)=>Math.abs(x-mixedStep.X[i+Math.floor(i/3)])))
+      const x0=mixedStep.X[12],x1=mixedStep.X[28]
+      say('independent oblique fibres',x0<-.01 && x1>.01 && Math.abs(x0+x1)<1e-5 &&
+        diff<1e-5 && mixedStep.X[14]<1 && mixedStep.X[30]<1,
+        [x0,x1].map(mm).join(' / ')+', reference error '+diff.toExponential(2)+' m')
+      pair.reset(0);pair.reset(1)
+      device.queue.writeBuffer(signals,0,Float32Array.of(1,0,0, 0,0,0))
+      pair.step(1/60,two(palette(1),palette(1)),1,signals)
+      const quiet=await pair.read('X')
+      say('no double recruitment',Math.abs(quiet.X[14]-1)<1e-6 && Math.abs(quiet.X[30]-1)<1e-6,
+        'no active load from the old region lane')
+      pair.destroy()
+      signals.destroy()
       // KV = 1000, pin = 1000. First Newton step at J=.65 and J=1.2.
       const cell=simplex(0,6000,100)
       const volume=await create(cell)
@@ -300,11 +330,14 @@ try {
         dst.destroy();drive.close();primary.destroy();palette.destroy();body.destroy();actor.close()
         return {rows,errors,shoulders}
       }
-      const active=drive?await drive.bind(file.volume.groups):buffer(4*tables.muscles)
+      const waveWork=drive?await drive.bind(file.volume.groups):buffer(4*tables.muscles)
+      const linkRest=actor?.linkRest??replay?.linkRest
+      const {trunkChannels}=await import(entry)
+      const active=drive?.bulk??(linkRest?buffer(waveWork.size+4*trunkChannels.length):waveWork)
       // Shadowbox captures use the reference body scale, so their world
       // palette also supplies the reference-metre transforms.
-      const gpu=await createSwingGpu(device,sw,skin,active,replay?world:unit)
-      const volume=await createTissueRun(device,file,gpu.field,active,{unit,world},actor?.rest??joints.rest??joints)
+      const gpu=await createSwingGpu(device,sw,skin,waveWork,replay?world:unit)
+      const volume=await createTissueRun(device,file,gpu.field,active,{unit,world},actor?.rest??joints.rest??joints,linkRest)
       const rest=pose({}), star={upper:[-75,0,0],'upper/1':[75,0,0]}
       function advance(M,first=false){
         device.queue.writeBuffer(unit,0,M)
@@ -569,7 +602,8 @@ try {
           if(replay.isolate){
             // Freeze incoming waves and bone trajectories. Measure only the
             // additional active stress in the bulk solver over this interval.
-            // A second, unmodified pass checks that restoring state is exact.
+            // Equalise the three signals within each side as a second
+            // control. An unmodified pass checks exact state restoration.
             const {tet,grad,vol,stuff}=tables
             function stretch(x,group){
               // Volume-weighted length of the deformed unit fibre F f.
@@ -577,29 +611,51 @@ try {
               for(let t=0;t<tables.T;t++){
                 if((file.a.group[t]>>1)!==group/2 || !stuff[9*t+3])continue
                 const v=vol[t]*file.a.made[2*t+1]/255
-                const a=4*tet[4*t],f=[0,0,0]
-                for(let k=1;k<4;k++){
-                  const b=4*tet[4*t+k]
-                  let w=0
-                  for(let c=0;c<3;c++)w+=grad[12*t+3*k+c]*stuff[9*t+6+c]
-                  for(let c=0;c<3;c++)f[c]+=w*(x[b+c]-x[a+c])
+                const a=4*tet[4*t],first=volume.families?.start[t]
+                const data=volume.families?.data
+                for(let h=0;h<(first?data[first]:1);h++){
+                  const row=first+1+5*h
+                  const dir=first?data:stuff, offset=first?row+2:9*t+6
+                  const f=[0,0,0]
+                  for(let k=1;k<4;k++){
+                    const b=4*tet[4*t+k]
+                    let w=0
+                    for(let c=0;c<3;c++)w+=grad[12*t+3*k+c]*dir[offset+c]
+                    for(let c=0;c<3;c++)f[c]+=w*(x[b+c]-x[a+c])
+                  }
+                  const share=first?data[row+1]:1
+                  total+=v*share
+                  sum+=v*share*Math.hypot(...f)
                 }
-                total+=v
-                sum+=v*Math.hypot(...f)
               }
               return sum/total
             }
-            for(const mute of [true,false]){
+            for(const control of (linkRest?['mute','equal','repeat']:['mute','repeat'])){
               restore([solver.state,solver.bones],replay.initial)
               for(const [j,{tick,dt,inputs}] of replay.frames.entries()){
                 restore([world,active,gpu.field],inputs)
-                if(mute)for(const {group} of regions)device.queue.writeBuffer(active,4*group,new Float32Array(2))
+                if(control==='mute'){
+                  for(const {group} of regions)device.queue.writeBuffer(active,4*group,new Float32Array(2))
+                  if(linkRest)device.queue.writeBuffer(active,waveWork.size,new Float32Array(trunkChannels.length))
+                }else if(control==='equal'){
+                  const work=new Float32Array(Uint8Array.from(atob(inputs[1]),c=>c.charCodeAt(0)).buffer)
+                  let lane=tables.muscles
+                  for(const {group} of regions)for(let side=0;side<2;side++){
+                    const mean=work[group+side]
+                    const paths=work.subarray(lane,lane+3)
+                    if(!paths.every(v=>v>=0 && v<=1) || Math.abs(mean-paths.reduce((a,b)=>a+b,0)/3)>1e-6)
+                      throw Error('Path / region mismatch at tick '+tick)
+                    paths.fill(mean)
+                    lane+=3
+                  }
+                  device.queue.writeBuffer(active,0,work)
+                }
                 lattice.pose(null,true,true)
                 advanceTissueBulk(solver,dt,active,gpu.field)
                 lattice.follow()
                 const {SHOW,BASE,X,met}=await solver.read('SHOW','BASE','X'),ref=reference[j]
                 const matched=BASE.every((x,k)=>x===ref.BASE[k]) && !met[0].refused
-                if(!mute){
+                if(control==='repeat'){
                   say('Matched control '+tick,matched && SHOW.every((x,k)=>x===ref.SHOW[k]) &&
                     X.every((x,k)=>x===ref.X[k]),'repeat bulk and surface positions')
                   continue
@@ -613,14 +669,14 @@ try {
                     peak=Math.max(peak,d)
                   }
                   const shortening=100*(1-stretch(ref.X,group)/stretch(X,group))
-                  say('Trunk '+tick+' '+region,matched && sum>0 && Number.isFinite(shortening),
+                  say((control==='mute'?'Trunk ':'Equalised ')+tick+' '+region,matched && sum>0 && Number.isFinite(shortening),
                     'surface RMS '+mm(Math.sqrt(sum/ids.length))+', peak '+mm(Math.sqrt(peak))+
-                    ', mean fibre shortening '+shortening.toFixed(3)+'%')
+                    ', relative shortening '+shortening.toFixed(3)+'%')
                 }
               }
             }
           }
-          placed.destroy();dst.destroy();volume.close();gpu.destroy();active.destroy();world.destroy();unit.destroy()
+          placed.destroy();dst.destroy();volume.close();gpu.destroy();if(waveWork!==active)waveWork.destroy();active.destroy();world.destroy();unit.destroy()
           return {rows,errors}
         }
         async function showDigest(){
@@ -708,7 +764,7 @@ try {
             palette.update(null,actor.rest,null,0,primary)
             drive.update()
             const interval=windows.find(([start])=>start===tick)
-            if(interval)capture={start:tick,end:interval[1],initial:await snapshot([solver.state,solver.bones]),frames:[]}
+            if(interval)capture={linkRest,start:tick,end:interval[1],initial:await snapshot([solver.state,solver.bones]),frames:[]}
             const dt=actor.takeSeconds()
             gpu.step(dt,null,{first:tick===0,size,volume:capture?recorder:volume})
             tick+=count

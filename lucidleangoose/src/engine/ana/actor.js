@@ -48,7 +48,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
   let passed = 0, air = 0, held = null, view = [4, 4], field = null, inner = null, flesh = null, nodes = null, ring2 = null, ready = {}, painted = null, skinTable = null
   // The soft body loads beside the first pictures; until it is there she moves without it.
   let inspection, overlay
-  let soft = null; const softly = HAS_TISSUE ? createSoftBody(host, { calm, drive, palette, joints: now.rest, size: who.len }).then(async (s) => { await person.soften(s); return (soft = s) }).catch((e) => { console.warn(e); return null }) : Promise.resolve(null)
+  let soft = null; const softly = HAS_TISSUE ? createSoftBody(host, { calm, drive, palette, joints: now.rest, linkRest: now.linkRest, size: who.len }).then(async (s) => { await person.soften(s); return (soft = s) }).catch((e) => { console.warn(e); return null }) : Promise.resolve(null)
   const plan = (list) => planOf(list, { bones: !!inner, muscles: !!flesh })
   // The viewer can draw the eyes' attention. The head and torso always
   // use the solver frames, including in the articulated hand study.

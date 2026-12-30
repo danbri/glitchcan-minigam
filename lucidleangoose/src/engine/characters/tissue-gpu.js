@@ -37,7 +37,7 @@ export const tissueWGSL = /* wgsl */ `
 struct Step{ h:f32, slack:f32, press:f32, w:f32, damp:f32, most:f32, n:u32, cells:u32, people:u32, matrices:u32, muscles:u32, on:u32, waves:u32, order:u32, skin:u32, tris:u32 }
 struct Pass{ first:u32, count:u32, pass_:u32, who:u32, turn:array<vec4f,3> }
 struct Node{ rest:vec3f, mass:f32, share:vec4f, way:vec4f, stood:vec3f, hold:f32, bone:u32, limb:u32, far:f32, r0:u32, r1:u32, f0:u32, f1:u32, depth:f32 }
-struct Cell{ i:vec4u, a:vec4f, b:vec4f, c:vec4f, dir:vec4f, muscle:u32, over:f32, goal:f32, pad:u32 } // w of a: shear, b: bulk, c: viscous time, dir: fibres; all but the time with the volume
+struct Cell{ i:vec4u, a:vec4f, b:vec4f, c:vec4f, dir:vec4f, muscle:u32, over:f32, goal:f32, family:u32 } // w of a: shear, b: bulk, c: viscous time, dir: fibres; all but the time with the volume
 @group(0) @binding(0) var<uniform> S:Step;
 @group(0) @binding(1) var<uniform> P:Pass;
 @group(0) @binding(2) var<storage,read> node:array<Node>;
@@ -238,7 +238,36 @@ fn pull(s:ptr<function,Sum>,e:f32,k:f32,w:vec3f){ (*s).f+=k*e*w; (*s).a+=k*w.x*w
     s.f+=pressure*e;
     pull(&s,0.,c.b.w*(1./(u*u)-1.),e);
   }
-  if(c.dir.w>0.){ var u=F*c.dir.xyz; let l=max(length(u),1e-6); u/=l; let y=dot(gi,c.dir.xyz); let on=select(0.,c.dir.w*bones[work+c.muscle/4u][c.muscle%4u],l>.7); let long=select(0.,c.dir.w*S.slack,l>1.); s.f-=(on*(l-.7)+long*(l-1.))*y*u; pull(&s,0.,(on+long)*y*y,u); } }
+  if(c.dir.w>0.){
+    // Preserve the passive response along the baked material axis.
+    // Ordinary cells also recruit along that axis. In a mixed cell
+    // each family instead contributes its own active energy once.
+    var u=F*c.dir.xyz; let l=max(length(u),1e-6); u/=l;
+    let y=dot(gi,c.dir.xyz);
+    let on=select(0.,c.dir.w*bones[work+c.muscle/4u][c.muscle%4u],l>.7 && c.family==0u);
+    let long=select(0.,c.dir.w*S.slack,l>1.);
+    s.f-=(on*(l-.7)+long*(l-1.))*y*u;
+    pull(&s,0.,(on+long)*y*y,u);
+    if(c.family!=0u){
+      let count=u32(bitcast<f32>(refs[c.family]));
+      for(var r0=0u;r0<count;r0++){
+        let first=c.family+1u+5u*r0;
+        let lane=u32(bitcast<f32>(refs[first]));
+        let weight=bitcast<f32>(refs[first+1]);
+        let axis=bitcast<vec3f>(vec3u(refs[first+2],refs[first+3],refs[first+4]));
+        let fibre=F*axis;
+        let stretch=length(fibre);
+        if(stretch>.7){
+          let k=c.dir.w*weight*bones[work+lane/4u][lane%4u];
+          let g=dot(gi,axis);
+          let dir=fibre/stretch;
+          s.f-=k*(stretch-.7)*g*dir;
+          pull(&s,0.,k*g*g,dir);
+        }
+      }
+    }
+  }
+ }
  // Distributed collagen tether from a free node to its local skeletal
  // support. Resist large shear while leaving small movements compliant.
  // E = G V |dx/depth|^6 / (6 s^4). The nonlinear shear stress
@@ -319,7 +348,15 @@ export async function createTissueGpu(device, tables, { slack, press, beat }, { 
   const nodes = new Float32Array(NODE * N), nu = new Uint32Array(nodes.buffer), cells = new Float32Array(CELL * T), cu = new Uint32Array(cells.buffer), base = { fan: round.all.length, order: 0, on: 0, skin: 0 }; base.order = base.fan + fan.all.length; base.on = base.order + N; base.skin = base.on + on.length
   for (let i = 0; i < N; i++) { const o = NODE * i; nodes.set([...tables.node.subarray(3 * i, 3 * i + 3), tables.mass[i], ...tables.share.subarray(4 * i, 4 * i + 4), ...tables.way.subarray(4 * i, 4 * i + 4), ...tables.stood.subarray(3 * i, 3 * i + 3), tables.hold[i]], o); const b = tables.bone.subarray(4 * i, 4 * i + 4); nu[o + 16] = b[0] | (b[1] << 8) | (b[2] << 16) | (b[3] << 24); nu[o + 17] = tables.limb[i]; nodes[o + 18] = tables.far[i]; nu[o + 19] = round.start[i]; nu[o + 20] = round.start[i + 1]; nu[o + 21] = base.fan + fan.start[i]; nu[o + 22] = base.fan + fan.start[i + 1]; nodes[o + 23] = tables.support?.[i] || tables.depth[i] }
   for (let t = 0; t < T; t++) { const o = CELL * t, v = tables.vol[t], s = tables.stuff.subarray(9 * t, 9 * t + 9), g = tables.grad.subarray(12 * t, 12 * t + 12); cu.set(tables.tet.subarray(4 * t, 4 * t + 4), o); cells.set([g[3], g[4], g[5], v * s[0], g[6], g[7], g[8], v * s[1], g[9], g[10], g[11], s[2], s[6], s[7], s[8], v * s[3] / 0.3], o + 4); cu[o + 20] = s[5]; cells[o + 21] = 1 / (6 * v); cells[o + 22] = 1 + s[0] / s[1] }
-  const refs = new Uint32Array(base.skin + skin.length); refs.set(round.all); refs.set(fan.all, base.fan); refs.set(order.all, base.order); refs.set(contactOrder(on, tables.node), base.on); refs.set(skin, base.skin)
+  // Append immutable material rows to the existing topology buffer.
+  // This stays within the eight-storage-buffer limit on mobile WebGPU.
+  const firstFamily=base.skin+skin.length
+  const refs = new Uint32Array(firstFamily+(tables.families?.data.length??0)); refs.set(round.all); refs.set(fan.all, base.fan); refs.set(order.all, base.order); refs.set(contactOrder(on, tables.node), base.on); refs.set(skin, base.skin)
+  if(tables.families){
+    const {data,start}=tables.families
+    new Float32Array(refs.buffer,4*firstFamily).set(data)
+    for(let t=0;t<T;t++)if(start[t])cu[CELL*t+23]=firstFamily+start[t]
+  }
   const colours = order.start.length - 1, passes = 1 + SLOTS + colours, first = Uint32Array.from({ length: 6 * SLOTS }, (_, i) => (i % 3 ? 1 : 0)), clean = new Uint32Array(SLOTS + 2) // the number of refused guesses stays
   const steps = buffer('step', 64, U.UNIFORM), pass = buffer('passes', STRIDE * (passes + people), U.UNIFORM), state = buffer('state', 16 * people * (LANES.length * N + T + 2 * Math.ceil(on.length / BLOCK))), bones = buffer('bones', 16 * rows * people), told = buffer('told', 4 * (SLOTS + 3) * people), next = [0, 1].map((i) => buffer('next ' + i, 4 * first.length, U.STORAGE | U.INDIRECT)), fixed = [put(buffer('nodes', nodes.byteLength), nodes), put(buffer('cells', cells.byteLength), cells), put(buffer('lists', refs.byteLength), refs)]
   { const w = new Uint32Array((STRIDE / 4) * passes); for (let k = 0; k < SLOTS; k++) w[(STRIDE / 4) * k + 2] = k; for (let c = 0; c < colours; c++) w.set([order.start[c], order.start[c + 1] - order.start[c]], (STRIDE / 4) * (1 + SLOTS + c)); put(pass, w) }
