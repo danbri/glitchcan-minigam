@@ -71,10 +71,10 @@ def tract2(c, A, velum, lat, K, wn, more=0.):
     P0, U0_, Pv, N = kernel(c)(A, lam, wn, la, lb, jnp.stack([Yw.real, Yw.imag]).astype(jnp.float32), *[sp(x.astype(jnp.complex64)) for x in (Plip, Ulip, Yg, Yside, Ylat, Ynose)])
     src = (un(U0_) + Yg * un(P0)) * (1 + K['echo']) / (2 * A0); return (Ulip + c.K['nasalGain'] * K['noseloud'] * Tnose * un(Pv)) / src * c.hold, Ulip * un(N)
 WIDTH = lambda c: jnp.asarray(np.stack([np.interp(c.u, PLACES, np.eye(8)[j]) for j in range(8)]), jnp.float32)
-def shape2(c, x, m, K):
-    """shape6 of ctrl/net.py with other widths of the tube at rest and other humps"""
+def shape2(c, x, m, K, more=0.):
+    """shape6 of ctrl/net.py with other widths of the tube at rest and other humps; more: (T, n) cm, free widths in time (freedom.py)"""
     u0 = jnp.asarray(c.u, jnp.float32)[None]; R = c.LARYNX; nd = np.where(c.u < R['len'], R['d0'] + c.u / R['len'] * (R['d1'] - R['d0']), np.where(c.u < R['len'] + R['ramp'], R['d1'] + (c.u - R['len']) / R['ramp'] * (1.7 - R['d1']), 1.7))
-    um = np.clip((c.u - .08) / (.99 - .08), 0, 1); tap = np.minimum(1, np.minimum(4 * um, 6 * (1 - um))) * ((c.u > .08) & (c.u < .99)); B = np.stack([np.cos((k + 1) * np.pi * um) * tap for k in range(6)], 1); q = jnp.concatenate([jnp.stack([x['q%d' % k] for k in range(4)], 1), m], 1); d = jnp.maximum(.08, (jnp.asarray(nd, jnp.float32) + K['width'] @ WIDTH(c))[None] + q @ jnp.asarray(B.T, jnp.float32))
+    um = np.clip((c.u - .08) / (.99 - .08), 0, 1); tap = np.minimum(1, np.minimum(4 * um, 6 * (1 - um))) * ((c.u > .08) & (c.u < .99)); B = np.stack([np.cos((k + 1) * np.pi * um) * tap for k in range(6)], 1); q = jnp.concatenate([jnp.stack([x['q%d' % k] for k in range(4)], 1), m], 1); d = jnp.maximum(.08, (jnp.asarray(nd, jnp.float32) + K['width'] @ WIDTH(c))[None] + more + q @ jnp.asarray(B.T, jnp.float32))
     bump = lambda p, w: .5 + .5 * jnp.cos(np.pi * jnp.clip((u0 - p[:, None]) / w, -1, 1)); d = d * jnp.maximum(0, 1 - x['bodyDeg'][:, None] * bump(x['bodyPlace'], K['body'])); d = d * jnp.maximum(0, 1 - x['tipDeg'][:, None] * bump(x['tipPlace'], K['tip']))
     e = jnp.asarray((np.arange(c.n) + 1) / c.n, jnp.float32)[None]; cov = jnp.clip((e - (1 - x['lipLen'][:, None])) * c.n, 0, 1); d = d * (1 - cov) + jnp.minimum(d, jnp.maximum(0, x['lipAp'])[:, None]) * cov; return d * d
 GRID = 1024
@@ -87,11 +87,12 @@ def look1(tab, p, n):
 def sound2(c, raw, g, K, gci, key, rel, E=None):
     T = 2 * raw.shape[0]; L = T * M.HOP; Kn = raw.shape[0]; g = fixlen(g); P = params(raw, {k: g[k] for k in ('rp', 'length', 'bar', 'floor', 'eq')}); t = gci * 100; i = jnp.clip(t.astype(int), 0, Kn - 2); f = jnp.clip(t - i, 0, 1); at = lambda j: raw[i, j] * (1 - f) + raw[i + 1, j] * f
     X, G = S.decode(c, 'a', P, T); X['place'] = (X['place'] + .5) * c.n / 43 - .5 if getattr(c, 'own', False) else X['place']; r2 = jnp.concatenate([raw, raw[-1:], raw[-1:]]); X['nz'], X['m56'] = jnp.clip(r2[:, 22:27], -9, 2), .5 * jnp.tanh(r2[:, 27:29]); fr = {k: S.at_frames(X[k], T) for k in X}; logA, rRd = at(21), at(20)
-    A = shape2(c, fr, fr['m56'], K) + 2.5e-5; v, flow = M.pulses(gci, jnp.zeros_like(gci), .3 + 2.4 * jax.nn.sigmoid(rRd), jnp.clip(logA, -12, 3), G['rp'], L)
+    A = shape2(c, fr, fr['m56'], K, 0. if E is None or 'widths' not in E else E['widths'](T)) + 2.5e-5; v, flow = M.pulses(gci, jnp.zeros_like(gci), .3 + 2.4 * jax.nn.sigmoid(rRd), jnp.clip(logA, -12, 3), G['rp'], L)
     ts = jnp.arange(L) / M.FS; q = jnp.clip(jnp.searchsorted(gci, ts, side='right') - 1, 0, gci.shape[0] - 2); ph = jnp.clip((ts - gci[q]) / (gci[q + 1] - gci[q]), 0, .9999)
     # the pulses: five curves, their amounts follow softness, level and period
     lp = jnp.log(jnp.maximum(jnp.diff(gci, append=gci[-1] + .008), .002) / .008); a1, a2, a3 = rRd, jnp.clip(logA, -6, 1) + 2.5, 3 * jnp.clip(lp, -1, 1); st = jnp.stack([a1, a2, a3, a1 * a1, a2 * a2, a3 * a3, a1 * a2, a1 * a3, a2 * a3], 1); We = jnp.concatenate([jnp.ones((len(gci), 1)), st @ (g['ws'] + K['ws'])], 1)
     tab = jnp.concatenate([(g['w0'] + K['w0'])[None], g['wb'] + K['wb']]) @ HARM; high = jnp.einsum('mak,akt->mt', jnp.concatenate([K['h0'][None], K['hb']]), HIGH); amp = jnp.exp(jnp.clip(logA, -12, 3))[:, None] * We; w = amp[q] * (1 - ph)[:, None] + amp[q + 1] * ph[:, None]; v = v + jnp.sum(w.T * (look1(tab, ph * 256, 256) + look1(high, ph * GRID, GRID)), 0)
+    X['_logA'] = logA
     if E is not None and 'pulse' in E: v = v + E['pulse'](E, X, raw, gci, q, ph, amp)
     # breath and hiss
     lv = jax.lax.stop_gradient(jnp.interp(ts, gci, jnp.clip(jnp.exp(logA) * 5, 0, 1))); a12 = ph * 12; i12 = a12.astype(int) % 12; f12 = a12 - a12.astype(int); tb = jnp.exp(K['beat']); own = [tb[b][i12] * (1 - f12) + tb[b][(i12 + 1) % 12] * f12 for b in range(2)]; own = [a * b for a, b in zip(own, E['breath'](E, raw, gci, q, ph))] if E is not None and 'breath' in E else own; gate = [1 - lv + lv * (.3 + .7 * flow) * o for o in own]
@@ -101,5 +102,5 @@ def sound2(c, raw, g, K, gci, key, rel, E=None):
     BR = H_ * og * ((c.aspH * jnp.exp(fr['asp'])[:, None] * ea + nz[:, :3] @ NBH[:3] * .5) * M.spec(n1 * gate[0], T) + nz[:, 3:] @ NBH[3:] * .5 * M.spec(n1 * gate[1], T)); BH = c.hfH * jnp.exp(fr['hf'])[:, None] * ea * H_ * og * M.spec(n2 * gate[1], T)
     FC = M.fric_colour(c, fr['fc'], fr['pk'], fr['db']) * curve('ef') * (Hn * (jnp.exp(fr['fr'])[:, None] * og * .5) + jnp.exp(fr['fout'])[:, None]) * M.spec(n3 * (1 - K['hissbeat'] * lv * (1 - flow)), T)
     # microphone (size and phase), noise floor, stops
-    Q_ = .6 * jnp.exp(jnp.clip(g['eq'] @ S.EQB + g['eq2'] @ MQ(25)[7:] + K['mic'] @ MQ(25)[1:], -3, 3)) * jnp.exp(1j * (K['phase'] @ PHB)); FL = c.floorH * jnp.exp(G['floor'] + K['floor']) * curve('el'); va = valve(jnp.arange(T * 80) / 16000, rel, g['vb'] + K['vb'])
+    Q_ = .6 * jnp.exp(jnp.clip(g['eq'] @ S.EQB + g['eq2'] @ MQ(25)[7:] + K['mic'] @ MQ(25)[1:], -3, 3)) * jnp.exp(1j * (K['phase'] @ PHB)) * (1. if E is None or 'filter' not in E else E['filter'](T)); FL = c.floorH * jnp.exp(G['floor'] + K['floor']) * curve('el'); va = valve(jnp.arange(T * 80) / 16000, rel, g['vb'] + K['vb'])
     return M.ola((H_ * V * og + BR + BH + FC) * Q_) * va + M.ola(BAR * Q_ + M.spec(n4, T) * FL), X

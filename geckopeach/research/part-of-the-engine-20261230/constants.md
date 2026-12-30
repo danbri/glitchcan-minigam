@@ -86,3 +86,56 @@ I expect that the constants help the losses clearly and the opinion only a littl
 ## 8. Log
 - 14:52 UTC (M): the new copy of the engine with free constants gives the sound of the old copy at the start (error -120 dB), and its gradients agree with small steps by hand for all 41 groups of constants but `ws` (0.012 against -0.004; the amounts by softness, level and period, very bent there; it has one weak direction). 801 numbers move.
 - 15:39 UTC (M): the common fit of f1 to f4 is ready (400 steps, 46 minutes on the shared machine). Spectrum loss, mean of four: `now` 2.485, `a` 2.328, **`d` 2.270**, arm (b) of the older record 2.157. HuBERT 0.592, 0.517, 0.450; size 2.70, 2.47, 2.33 dB; phase 0.811, 0.666, 0.599; noise 6.0, 0.9, 0.9 dB. So the constants take the spectrum loss only a little farther than the controls alone. The held-out sentences run now.
+- 15:43 UTC (M): the first map (f1 to f4) is ready, section 9. Section 10 is written after it and before the numbers of the held-out sentences.
+
+## 9. The map of the error that remains (M, f1 to f4, four noises)
+All tables: [data/map-f1-f4.md](data/map-f1-f4.md). Here arm `d`, the best constants and the best controls. The noise is taken away.
+
+**Where in the spectrum loss (share in %):**
+
+| kind of sound | under 0.3 kHz | 0.3-0.6 | 0.6-1 | 1-1.7 | 1.7-2.7 | 2.7-3.8 | 3.8-5.5 | 5.5-8 | all |
+|---|---|---|---|---|---|---|---|---|---|
+| vowels | 6.9 | 7.5 | 7.3 | 8.0 | 6.9 | 4.8 | 4.4 | 5.3 | **51.1** |
+| L R W Y | 1.9 | 2.2 | 2.4 | 2.5 | 1.1 | 1.3 | 0.9 | 1.5 | 13.8 |
+| M N NG | 1.6 | 1.7 | 1.4 | 1.4 | 1.3 | 0.4 | 0.3 | 0.4 | 8.6 |
+| B D G V DH Z ZH JH | 2.1 | 2.9 | 1.9 | 1.2 | 0.8 | 0.7 | 0.6 | 0.7 | 10.8 |
+| S SH F TH CH | 1.6 | 1.7 | 1.1 | 0.2 | 0.2 | 0.6 | 0.6 | 0.7 | 6.8 |
+| P T K HH | 1.7 | 1.6 | 1.1 | 1.1 | 0.4 | 0.4 | 0.3 | 0.3 | 7.1 |
+| all | 16.5 | 18.0 | 15.4 | 14.7 | 10.8 | 8.3 | 7.2 | 9.0 | 100 |
+
+**How fast and how wide is the error?** Power in dB x dB (5 ms steps, 32 ms windows). Wide = over the scale of the ear.
+
+| speed | one level for all bands | tilt and halves | 3 to 7 waves | 8 to 19 waves (as wide as a resonance) | 20 and more (single harmonics) | all |
+|---|---|---|---|---|---|---|
+| constant in the sentence | 0.0 | 0.0 | 0.0 | 0.0 | 0.1 | 0.2 |
+| under 2 Hz | 0.0 | 0.0 | 0.1 | 0.4 | 0.3 | 0.9 |
+| 2 to 6 Hz | 0.0 | 0.1 | 0.3 | 0.6 | 0.5 | 1.5 |
+| 6 to 15 Hz | 0.1 | 0.1 | 0.2 | 0.5 | 0.5 | 1.4 |
+| 15 to 40 Hz | 0.1 | 0.1 | 0.2 | 0.3 | 0.5 | 1.2 |
+| over 40 Hz | 0.0 | 0.0 | 0.0 | 0.1 | 0.2 | 0.4 |
+| all (`now` 7.1, `a` 5.8) | 0.2 | 0.4 | 0.9 | **2.1** | **2.0** | 5.6 |
+
+**Place in the period** (even voiced periods; distance in dB, in brackets with its sign, + = we are too loud):
+
+| regular part, kHz | 0 to 0.1 of the period after the closing | 0.1-0.3 | 0.3-0.6 | 0.6-0.9 | 0.9-1 |
+|---|---|---|---|---|---|
+| 0.07-0.35 | 3.5 (+2.7) | 1.6 (+0.8) | 1.5 (+0.4) | 1.6 (0.0) | 4.3 (-3.2) |
+| 0.35-1 | 2.1 (+1.3) | 1.3 (+0.1) | 1.9 (-0.8) | 2.4 (-0.2) | 3.0 (+2.0) |
+| 1-2.5 | 2.2 (+0.7) | 2.0 (-0.4) | 2.0 (-1.2) | 2.1 (-0.4) | 2.9 (+2.1) |
+| 2.5-4.5 | 2.1 (-0.7) | 2.3 (-1.6) | 1.6 (-1.2) | 1.4 (0.0) | 2.0 (+0.5) |
+| 4.5-7.5 | 1.6 (-2.4) | 1.2 (-1.4) | 0.4 (+0.6) | 0.9 (+0.5) | 1.4 (-2.5) |
+
+The irregular part has the right mean size now (in `now` it is 7 to 12 dB too weak under 1 kHz), but stays 1.7 to 3.6 dB away under 2.5 kHz in each period.
+
+**What I read from it:**
+1. **Nothing constant is left** (0.2 of 5.6). A filter or a curve that stands still cannot repair more. That is the direct answer to "are the constants wrong": they were a little wrong, and this is used up.
+2. **Half of the loss is under 1 kHz and half is in vowels.** My forecast (over 2 kHz) was wrong. Edges of sounds are only a little worse than their middles (1.49 against 1.43 in vowels).
+3. The error moves with the speech (2 to 15 Hz) and is as wide as a resonance or a harmonic. Of the harmonics 1 to 12 in vowels the strong ones are right to 0 to 2 dB; the error (3 to 5 dB rms) is mostly in the weak ones between the resonances (`f1`, read point by point).
+4. The gain of `d` over `a` in the spectrum loss is a smaller chance part, not a nearer mean: over the noise both are 0.87 (`now` 1.04).
+5. **The search used the usual physics of the tube.** The new loss that grows with the root of the frequency went from 0 to 0.00085 for each cm at 1 kHz; a hard smooth wall has 0.00094. The equal losses fell by a third. The echo at the folds went from 0.90 to 0.80. The length did not move (0.991).
+6. **The amounts of the free pulses of arm (b) cannot be known from the controls** (`scripts/predict.py`, five sentences, each left out once): 4 to 5 % of their power, 10 % with the pulse before, 31 % of their mean over 7 pulses with the mean's own past pulse. So a pulse form that follows softness, level, period and all other controls in a smooth way can bring back little of what (b) found. I planned this as the first change of the model; the numbers say no.
+
+## 10. Arm (e), changed plan (15:47 UTC, before its numbers and before the scores of `d`)
+One new model with four sentences takes 50 minutes and tells about one idea. The map leaves three places open: the resonances (tube), single harmonics that change from pulse to pulse (folds), and speed. So I first ask **which freedom the engine lacks**, with upper limits: the fit of f5, f6 and f7 goes on from `d` for 150 steps with ONE more thing free for each sentence (`scripts/freedom.py`): `none` (the control: only more steps), `tube` (12 widths in time, a second narrow place is one of these forms), `pulse` (16 amounts for each pulse), `filter` (24 numbers of a filter each 10 ms; not physical), and `filter+pulse` if there is time.
+A freedom **counts** if both opinion models gain against `none`, one of them by 2 standard errors, and the mean share grows by 1/3 of the loss or more. If `filter` does not count, no change of the tube, the losses, the walls or the nose can count, because each of these is a filter that moves in time (I; only the change inside one period is not in it).
+Forecast (I): `tube` spectrum -0.05, opinion nothing; `pulse` -0.12, share +0.2; `filter` -0.25, share +0.2; `filter+pulse` share +0.5.
