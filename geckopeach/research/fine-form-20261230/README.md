@@ -224,3 +224,6 @@ Measures that no builder used for a choice: DNSMOS (signal, whole), and tremblin
 
 ### 11.5 Log of the check
 - 16:16 UTC, controls fixed before any number of the new sentences (`check/persons.json`): more breath 18 dB (man), 9 dB (woman); random periods 2.25 % (man), 1.2 % (woman). Peak of the cepstrum on 6 old choice sentences (the plan said 8), dB, man: now 24.5, physics 21.8, learned 21.5, noise with 16 dB 22.2, periods 21.9; woman: 23.1, 22.2, 21.4, 22.4, 22.1 (M).
+- 16:24 UTC, clips for a blind test in `clips-check/` (36 files; the key is `check/clips-key.json`), before any score was read.
+- 16:33 UTC, first scores (M): the control with only random periods gets as good a NISQA (man) and UTMOS22 (both) as `physics`, and both controls bring the peak of the cepstrum as far down as the repairs.
+- **A fault in a program (M):** `scripts/real.py` cut five letters from the name of each file. For `.wav` files this leaves one name for ten sentences. So the row "change of the period: steps of loudness" in the test of `physics.md`, and `data/physics/loud.txt`, come from **5 of the 40 sentences**. The program is repaired. The goals of section 9 are not changed: they come from `.flac` files, where the name was right.
