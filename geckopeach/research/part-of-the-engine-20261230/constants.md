@@ -84,7 +84,7 @@ Three sentences are few. If the error of the share reaches over 1/3 on both side
 I expect that the constants help the losses clearly and the opinion only a little, so that `d` does not pass. Of the constants I expect the largest movement in the phase filter, the microphone and the breath over the period, and little in the length. In the map I expect the largest rest in the vowels over 2 kHz, in the irregular part, in the open half of the period.
 
 ## 8. Log
-- 14:52 UTC (M): the new copy of the engine with free constants gives the sound of the old copy at the start (error -120 dB), and its gradients agree with small steps by hand for all 41 groups of constants but `ws` (0.012 against -0.004; the amounts by softness, level and period, very bent there; it has one weak direction). 801 numbers move.
+- 14:52 UTC (M): the new copy of the engine with free constants gives the sound of the old copy at the start (error -120 dB), and its gradients agree with small steps by hand for all 38 groups of constants (corrected 17:20 UTC, I wrote 41 first) but `ws` (0.012 against -0.004; the amounts by softness, level and period, very bent there; it has one weak direction). 801 numbers move.
 - 15:39 UTC (M): the common fit of f1 to f4 is ready (400 steps, 46 minutes on the shared machine). Spectrum loss, mean of four: `now` 2.485, `a` 2.328, **`d` 2.270**, arm (b) of the older record 2.157. HuBERT 0.592, 0.517, 0.450; size 2.70, 2.47, 2.33 dB; phase 0.811, 0.666, 0.599; noise 6.0, 0.9, 0.9 dB. So the constants take the spectrum loss only a little farther than the controls alone. The held-out sentences run now.
 - 15:43 UTC (M): the first map (f1 to f4) is ready, section 9. Section 10 is written after it and before the numbers of the held-out sentences.
 
@@ -135,6 +135,8 @@ The irregular part has the right mean size now (in `now` it is 7 to 12 dB too we
 5. **The search used the usual physics of the tube.** The new loss that grows with the root of the frequency went from 0 to 0.00085 for each cm at 1 kHz; a hard smooth wall has 0.00094. The equal losses fell by a third. The echo at the folds went from 0.90 to 0.80. The length did not move (0.991).
 6. **The amounts of the free pulses of arm (b) cannot be known from the controls** (`scripts/predict.py`, five sentences, each left out once): at best 5 % of their power, 10 % with the pulse before, 12 % of their mean over 7 pulses (all from the controls of the same moment). So a pulse form that follows softness, level, period and all other controls in a smooth way can bring back little of what (b) found. I planned this as the first change of the model; the numbers say no.
 
+**Correction (17:20 UTC, M).** Points 1 and 4 need a limit. (1) "Nothing constant is left" is true for the spectrum as a mean over time, not for the place in the period: there the signs repeat in both sets of sentences. I checked if this is only a shift of the marks (`scripts/shift.py`, `d`, f5 to f7). At marks 0.2 ms earlier, which is also the shift that the fits found (0.14 to 0.25 ms), the +2.8 dB under 0.35 kHz in the first tenth goes to 0.0 and the +2.4 dB at 0.35 to 1 kHz in the last tenth to +0.3. So **do not read these two numbers as errors of the voice.** Two signs stay: under 0.35 kHz we are 3 dB too weak in the last tenth, and at 4.5 to 7.5 kHz the regular part is 3 dB too weak in the tenths before and after the closing. The mean distance hardly changes (2.71 to 2.63 dB). (4) On f5 to f7 `d` is a little worse than `a` over the noise (0.94 against 0.89).
+
 ## 10. Arm (e), changed plan (15:47 UTC, before its numbers and before the scores of `d`)
 One new model with four sentences takes 50 minutes and tells about one idea. The map leaves three places open: the resonances (tube), single harmonics that change from pulse to pulse (folds), and speed. So I first ask **which freedom the engine lacks**, with upper limits: the fit of f5, f6 and f7 goes on from `d` for 150 steps with ONE more thing free for each sentence (`scripts/freedom.py`): `none` (the control: only more steps), `tube` (12 widths in time, a second narrow place is one of these forms), `pulse` (16 amounts for each pulse), `filter` (24 numbers of a filter each 10 ms; not physical), and `filter+pulse` if there is time.
 A freedom **counts** if both opinion models gain against `none`, one of them by 2 standard errors, and the mean share grows by 1/3 of the loss or more. If `filter` does not count, no change of the tube, the losses, the walls or the nose can count, because each of these is a filter that moves in time (I; only the change inside one period is not in it).
@@ -155,7 +157,7 @@ Way of the spectrum loss from `now` to the lowest value:
 
 | | f1 to f4 (the constants heard them) | f5 | f6 | f7 |
 |---|---|---|---|---|
-| `a` | 16 % | 15 % | comes later | comes later |
+| `a` | 16 % | 15 % | 20 % | 17 % |
 | **`d`** | **21 %** | 17 % | 20 % | 16 % |
 | arm (b) of the older record (free pulses) | 33 % | 31 % | - | - |
 
@@ -180,3 +182,64 @@ All forms go on from `d` for 150 steps. Change against `now`:
 - `branch`: the physical candidates for a filter that the tube cannot make. These parts stand still in the engine and now move as slowly as the mouth: area and length of the two pockets beside the voice box, the hollow spaces beside the nose, the gap between the folds with the windpipe under it, the echo at the folds, the length of the tube.
 - `filter+pulse`: both upper limits together. Forecast of section 10: 0.5.
 Forecast (I): `slow` keeps 45 % of the gain in the share; `branch` spectrum loss -0.03, opinion nothing.
+
+## 13. End result (M, 17:18 UTC, f5 to f7, four noises, training copy)
+Map of these sentences: [data/map-f5-f7.md](data/map-f5-f7.md). All scores: [data/score-constants.json](data/score-constants.json).
+
+| arm | spectrum loss | way | loss over the noise | UTMOS22 - `now` | NISQA - `now` | near frame - `now` | mean share (16 to 84 %) | share more than `none` |
+|---|---|---|---|---|---|---|---|---|
+| `now` | 2.547 | 0 | 1.08 | - | - | - | 0 | |
+| `a`, controls, constants of today | 2.365 | 17 % | 0.89 | -0.12 (0.05) | +0.01 (0.03) | -2.3 (2.0) | -0.32 (-0.44 to -0.19) | |
+| **`d`, controls, new constants** | 2.357 | **18 %** | 0.94 | 0.00 (0.04) | +0.17 (0.10) | -2.8 (0.6) | **0.12** (-0.03 to 0.26) | |
+| `none`, `d` and 150 steps | 2.349 | 19 % | - | -0.01 (0.05) | +0.17 (0.09) | -2.8 (0.3) | 0.07 (-0.08 to 0.21) | 0 |
+| `tube` | 2.348 | 19 % | 0.93 | -0.03 (0.07) | +0.21 (0.08) | -2.0 (0.3) | 0.05 (-0.16 to 0.26) | -0.02 |
+| `branch` | 2.315 | 22 % | - | +0.02 (0.05) | +0.23 (0.05) | -3.2 (0.7) | 0.21 (0.09 to 0.32) | 0.14 |
+| `slow` | 2.201 | 33 % | - | 0.00 (0.07) | +0.41 (0.14) | -3.3 (0.9) | 0.24 (0.04 to 0.48) | 0.17 |
+| `pulse` | 2.218 | 31 % | 0.83 | +0.07 (0.02) | +0.29 (0.09) | -3.4 (2.0) | 0.36 (0.30 to 0.42) | 0.30 |
+| `filter` | 2.013 | 50 % | 0.61 | +0.08 (0.02) | +0.45 (0.11) | -6.1 (1.5) | 0.48 (0.40 to 0.56) | **0.41** |
+| `filter+pulse` | 2.022 | 49 % | 0.63 | +0.01 (0.12) | +0.54 (0.07) | -4.7 (0.6) | 0.34 (0.09 to 0.61) | 0.28 |
+
+In brackets standard errors over three sentences, except for the shares.
+
+**Answer to the question.**
+1. **The constants are not the reason (M).** New constants bring the held-out sentences no nearer in the spectrum (18 % of the way against 17 % with today's) and 0.12 of the opinion loss, under the rule of 1/3. No trial person was made, and the test on 24 sentences and in noise was not done, as the rule says.
+2. The new constants did repair one thing: with today's constants the fit lowers the opinion (-0.32), with the new ones it does not. `d` against `a`: UTMOS22 +0.13 (0.02), NISQA +0.16 (0.10).
+3. **By the rule of section 10 only the free `filter` counts.** `pulse` misses the limit narrowly (0.30 against 0.33). `tube` and `branch` do not count.
+4. So the evidence says that the **model** is too poor, in the spectrum that changes in time (I). It does not say which physical part is missing: the physical candidates that I tried (12 free widths, pockets, nose spaces, gap of the folds with the windpipe, echo, length) bring little.
+5. **How fast?** `slow` keeps 42 % of the gain of `filter` in the share and 44 % in the spectrum loss. My limits were two thirds and one third, so this is not decided: both the speed of the mouth and faster changes take part.
+
+**What the free filter is and is not.** It gets 24 numbers each 10 ms, fitted to the teacher's own sound. It copies a part of the answer. It is an upper limit for what a filter that moves can give, not a model and not a voice that the page can speak.
+
+## 14. Forecasts against results
+
+| forecast | result |
+|---|---|
+| way of `d` 35 % on f1 to f4, 28 % on f5 to f7 | 21 %, 18 %: too high |
+| share of `d` 0.1 in UTMOS22, 0.2 in NISQA | 0.03, 0.21: right |
+| near frame of `d` -2 | -2.8 (0.6): right |
+| largest movement in phase filter, microphone, breath | wrong; the losses of the tube moved most, the breath next |
+| length moves little | right (0.991) |
+| largest rest in vowels over 2 kHz | half wrong: vowels yes, but most of it is under 1.7 kHz |
+| `tube` -0.05 in the spectrum loss, opinion nothing | 0.00, nothing: right in opinion |
+| `pulse` -0.12, share +0.2 | -0.13, +0.30 |
+| `filter` -0.25, share +0.2 | -0.34, +0.41: too low |
+| `filter+pulse` share +0.5 | +0.28: too high, but see the limits |
+| `slow` keeps 45 % | 42 %: right |
+| `branch` -0.03, opinion nothing | -0.03, +0.14 of the loss (UTMOS22 +0.04, NISQA +0.06) |
+
+## 15. Limits
+- Three held-out sentences, one teacher, one man, computer scores. No person listened. I compared eight forms on the same three sentences, so the best of them looks a little too good.
+- **I did not test if the common search can find constants that are known.** For controls this test exists (90 % came back), for constants it does not. A wrong constant that the search cannot reach would look like a poor model. Against this speaks only that the error has no constant part in the mean spectrum.
+- No new model was trained with one set of constants for all sentences. The forms of section 12 are free for each sentence. `scripts/model2.py` (three model changes) is written and was **never run**.
+- `filter+pulse` ended in f6 at a higher loss (2.218) than `filter` alone (2.041), so its search failed there. Its score is no upper limit.
+- The free forms had 150 steps and `d` had 400. More steps alone (`none`) gave nothing.
+- All sounds come from the training copy at 16 kHz. The engine of the page has no loss that grows with the root of the frequency and no phase filter.
+- One gradient (`ws`, amounts by softness, level and period) did not agree with small steps by hand, and I did not find out why. That group could move less well than it should.
+
+## 16. What I would do next
+1. **Ear first.** The owner compares teacher, `now`, `d` and `filter` of f5 to f7. If `filter` does not sound nearer to the teacher than `now`, this whole way ends, because it is the best case.
+2. If it does: ask if a network can know the movements of the filter from the text or from the controls (leave one sentence out, as in `scripts/predict.py`, with about 40 sentences). The free pulses failed this test.
+3. Only then choose: a small learned filter after the tube (quick in the browser, but no physics), or a search for the physical cause.
+4. Test the search for constants on a target with known constants (about 45 minutes, inferred from the time of the common fit).
+
+Clips (17:20 UTC): `clips/constants/<f5 f6 f7>-man-<teacher | now | a | d | tube | branch | slow | pulse | filter>.mp3`, 27 files.

@@ -2657,3 +2657,13 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - **Fitted controls are not unique:** the sound came back while the error of the controls grew five times. Do not train a network on fitted controls as numbers.
 - **Score each arm with three or more noises** (`scripts/again.py`): with one noise the near frame of WavLM showed a gain two times too large. UTMOS22 moves by 0.03 and NISQA by 0.05 from noise to noise in one sentence.
 - **Less smoothing at the end of the network does not help** (UTMOS22 -0.02, NISQA +0.03).
+
+### Constants or model: one set of constants fitted to four sentences (2026-12-30; record: `research/part-of-the-engine-20261230/constants.md`; programs in `scripts/`)
+- **New constants of the man are not the reason for the lost naturalness.** 801 numbers (pulse curves, tube, losses, breath, nose, microphone, phase) fitted together on f1 to f4: on three held-out sentences 18 % of the way in the spectrum loss (17 % with today's constants) and 0.12 of the opinion loss. No trial person.
+- **What the search wanted from the tube is ordinary physics:** wall loss that grows with the root of the frequency, 0.00085 for each cm at 1 kHz (a hard smooth wall has 0.00094), and in exchange a third less equal loss. The length stayed.
+- **A lower spectrum loss can be only less chance.** Take away the same loss measured on our own sound with another noise (`scripts/errormap.py`). `d` was better than `a` in the raw loss and not better after this.
+- **Ask which freedom is missing before you build a model** (`scripts/freedom.py`, 2 minutes for each sentence): go on from the fit with one more thing free, and always with a control that gets only more steps. 12 free widths of the tube gave nothing, moving pockets, nose spaces and windpipe little, a filter free in time (24 numbers each 10 ms) 0.41 of the opinion loss, free pulses 0.30. These are upper limits, not models.
+- **The amounts of free pulses cannot be known from the controls** (5 % of their power, `scripts/predict.py`). Test this before you plan a network for them.
+- **An error with a sign over the period can be a shift of the marks.** Read the cells again with marks moved by 0.2 ms (`scripts/shift.py`): two of the four largest numbers went away.
+- **A common fit can be worse than its start at step 100** and good at step 200. Do not stop it for that.
+- Not done: the search for constants was never tested on a target with known constants.
