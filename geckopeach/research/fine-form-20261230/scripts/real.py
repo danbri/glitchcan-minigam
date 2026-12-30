@@ -28,7 +28,7 @@ if __name__ == '__main__':
         for a in sys.argv[3:]:
             n, q = a.split('=', 1); o = O.setdefault(n, {}); F = [f for f in sorted(glob.glob(q + '/*.flac') if os.path.isdir(q) else glob.glob(q)) if os.path.basename(f)[:-5] not in o]; X = {f: load(f) for f in F}
             if not F: continue
-            by = {}; [by.setdefault(os.path.basename(f).split('_')[0] if 'readers' in f else n, []).append(f) for f in F] # one polarity for one microphone
+            by = {}; [by.setdefault(os.path.basename(f).split('_')[0] if '/readers' in f else n, []).append(f) for f in F] # one polarity for one microphone
             for who, G in by.items():
                 sg = np.sign(sum(one(X[f])[1] for f in G[:5]) + .1)
                 for f in G:
@@ -40,13 +40,13 @@ if __name__ == '__main__':
         import make as M
         rng = np.random.default_rng(0); print('put in: period %, strength dB, form dB (each band), noise over pulses dB, peak of the noise over its lowest part in the period -> what comes back')
         for who in ('man', 'woman'):
-            A = M.data(who, 'choice')[:8]; V = np.load(f'{sys.argv[2]}/{who}-voice.npz')
+            A = M.data(who, 'choice')[:5]; V = np.load(f'{sys.argv[2]}/{who}-voice.npz')
             for per, stre, form, dB, how in ((0, 0, 0, None, None), (.5, .5, .5, None, None), (1, 1, 1, None, None), (2, 2, 2, None, None), (0, 0, 0, -20, None), (0, 0, 0, -10, None), (0, 0, 0, -10, 'beat'), (1, 1, 1, -10, 'beat'), (1, 1, 1, -20, 'beat')):
                 R = []
                 for i, x, g, v, ss, _ in A:
                     x = S.sosfiltfilt(L.lp, x); p = S.cut(x, g, v); m = len(p['k']); T = np.diff(p['line'], append=p['line'][-1] + p['T'][-1]); late = np.zeros(m); z = 0
                     for k in range(m): z = .9 * z + rng.standard_normal() * per / 100 * T[k]; late[k] = z
-                    want = 100 * np.diff(late) / T[:-1]; want = want[np.diff(p['run']) == 0]; C = 10 ** ((stre * rng.standard_normal((m, 1)) + form * rng.standard_normal((m, len(p['B'])))) / 20); P = np.repeat(np.abs(V['form'])[None], m, 0) * np.exp(1j * np.angle(V['form'])); C2 = C.astype(complex)
+                    want = 100 * np.diff(late) / T[:-1]; want = want[np.diff(p['run']) == 0]; C = 10 ** ((stre * rng.standard_normal((m, 1)) + form * rng.standard_normal((m, len(p['B'])))) / 20); P = np.ones_like(p['P']); C2 = C.astype(complex)
                     if dB is None: N = 0 * p['N']
                     else:
                         reg = np.abs(P * p['H']) ** 2; q = {**p, 'N': np.ones_like(p['N'])}; N = S.made(q, len(x), V['beat'] if how else None, rng); nn = np.abs(N * p['H']) ** 2; bb = np.stack([(S.HZ >= a) & (S.HZ < b) for a, b in S.BEAT]) * 1.; N = N * np.sqrt(((p['own'] @ (reg @ bb.T)) / (p['own'] @ (nn @ bb.T) + 1e-20)) @ bb * 10 ** (dB / 10))

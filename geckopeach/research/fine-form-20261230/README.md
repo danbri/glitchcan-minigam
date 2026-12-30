@@ -71,3 +71,4 @@ For each reader (LibriTTS), then the middle and the range (10 to 90 %) of the re
 - A fault repaired: the first trial read our sound (24 kHz) as if it was 16 kHz. All forms `mix...` were wrong then. No number of it is used.
 - The rebuilt sound `true` is equal to the original (error -233 dB).
 - **Clips: commit e4ed5d9b3** (176 files, `clips/LIST.md`; 4 texts, woman and man, 22 forms). Made before any score.
+- 09:15 UTC, **addition after the first number** (two controls, no other rule changes): `chance` costs the man 0.45 in UTMOS22, more than our whole source (0.21). `chance` takes each change from another pulse by lot, so it also takes away the order of the changes (one change and the next are related). New controls `laterchance` and `laternoise`: the changes, or the noise, of the pulse 4 places later, in their order. Rule 1 uses the better of the two controls; rule 3 is told for both.

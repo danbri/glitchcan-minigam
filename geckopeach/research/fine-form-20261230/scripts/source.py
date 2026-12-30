@@ -98,13 +98,18 @@ def FORMS(x, t, y, o, V, sounds, seed, only=None):
         j = np.arange(m)
         for k in range(m): c = [q for q in range(max(0, k - hi), min(m, k + hi + 1)) if abs(q - k) >= lo and t['run'][q] == t['run'][k]]; j[k] = rng.choice(c) if c else k
         return j
+    def later(d=4):
+        """the pulse d places later in the same run, in order (at the end of a run: earlier ones, backwards)"""
+        j = np.arange(m)
+        for r in np.unique(t['run']): i = np.flatnonzero(t['run'] == r); a = np.arange(len(i)) + d; a = np.where(a < len(i), a, 2 * (len(i) - 1) - a); j[i] = i[np.clip(a, 0, len(i) - 1)]
+        return j
     def per_sound():
         P = t['P'].copy(); j = np.full(m, -1)
         for q, (a, b) in enumerate(sounds): j[(t['at'] >= a) & (t['at'] < b)] = q
         for q in np.unique(j[j >= 0]): i = j == q; P[i] = np.abs(P[i]).mean(0) * np.exp(1j * np.angle(P[i].mean(0)))
         return P
     one = np.ones_like(t['C']); k = other(); size = np.abs(t['P'])
-    F = dict(true=dict(), chance=dict(C=t['C'][k], at=t['line'] + dev[k]), othernoise=dict(N=t['N'][other()]), soundform=dict(P=per_sound()), oneform=dict(P=np.repeat(V['form'][None], m, 0)), eventime=dict(at=t['line']), evenstrength=dict(C=t['C'] / s), evenform=dict(C=one * s), evenall=dict(C=one, at=t['line']), nonoise=dict(N=0 * t['N']), flatnoise=dict(N=made(t, n, None, rng)), beatnoise=dict(N=made(t, n, V['beat'], rng)), opennoise=dict(N=made(t, n, 'open', rng)), minphase=dict(P=size + 0j))
+    F = dict(true=dict(), chance=dict(C=t['C'][k], at=t['line'] + dev[k]), othernoise=dict(N=t['N'][other()]), soundform=dict(P=per_sound()), oneform=dict(P=np.repeat(V['form'][None], m, 0)), eventime=dict(at=t['line']), evenstrength=dict(C=t['C'] / s), evenform=dict(C=one * s), evenall=dict(C=one, at=t['line']), nonoise=dict(N=0 * t['N']), flatnoise=dict(N=made(t, n, None, rng)), beatnoise=dict(N=made(t, n, V['beat'], rng)), opennoise=dict(N=made(t, n, 'open', rng)), minphase=dict(P=size + 0j), laterchance=dict(C=t['C'][later()], at=t['line'] + dev[later()]), laternoise=dict(N=t['N'][later()]))
     if o is not None:
         so, ph = np.abs(o['P']), lambda p: np.exp(1j * np.angle(p['P'])); F['ourphase'] = dict(P=size * ph(o))
         for c in range(1, 16): a = [(c >> q) & 1 for q in (3, 2, 1, 0)]; F['mix' + ''.join('to'[q] for q in a)] = dict(P=(so if a[0] else size) * ph(o if a[1] else t), C=o['C'] if a[2] else t['C'], at=o['at'] if a[2] else t['at'], N=o['N'] if a[3] else t['N'])
