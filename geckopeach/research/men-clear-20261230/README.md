@@ -147,3 +147,70 @@ Forecast for the second test (I), with `scripts/new-texts-2.json` (40 new texts,
 ## 12. A change after the test: the T before a pause
 **small.en, clear (M):** wrong words of the sentences the same for all four men (2 -> 2, 3 -> 2, 4 -> 4, lower man on `n` 8 -> 8). But of the 74 words the higher man lost 6 (64 -> 58; Parakeet 66 -> 61): **over the limit of 5.** Both judges heard a last T before a pause as K ("seat" as "seek", "bat" as "back"), in all four men. The cause: the noise that goes through the tube; with the zero at 4 kHz gone, the tube gives it more sound at 2 to 5 kHz, like a K.
 **Repair:** only the entry `'T_'` of `hiss`: 3 dB more beside the tube, 6 dB less through it. On 34 words with a last T in two sentences (Parakeet, wrong of 68): higher man 19 -> 13, lower man 13 -> 10, man 16 -> 16. The 74 words again, Parakeet, clear: man 66 -> 68, less regular folds 67 -> 68, higher man 61 -> 63, lower man 69 (old forms 69, 66, 66, 67): **inside the limit.** I made this choice with the same 74 words, so it is no independent test. Nothing else in the voices changed: only T before a pause. All numbers after this line are from the forms with this change.
+
+## 13. The test: levels, voice, likeness, engine (M; 40 new texts `m`; 20 new readers: 4 VCTK, 16 LibriTTS men)
+Final forms (with section 12). dB against the goal of the **test** readers; the range of these readers is wide, because the LibriTTS books have many microphones.
+
+| | man, before -> now | folds, before -> now | lower, before -> now | higher, before -> now |
+|---|---|---|---|---|
+| vowels at 4 to 5.5 kHz | **-7 -> +2** | -6 -> +2 | +4 -> -2 | +7 -> +3 |
+| vowels at 5.5 to 7.5 kHz (hiss and buzz) | 0 -> -2 | 0 -> -2 | **+20 -> -2** | **+10 -> -3** |
+| vowels at 7.5 to 9.5 kHz | +2 -> +1 | +2 -> +1 | +15 -> +1 | +7 -> -1 |
+| L at 4 to 5.5 kHz | -11 -> -7 | -11 -> -5 | +4 -> -8 | +4 -> -4 |
+| N | -11 -> -6 | -11 -> -6 | +4 -> -4 | -1 -> -5 |
+| M | -11 -> -8 | -12 -> -8 | +5 -> -3 | -3 -> -4 |
+| NG | -9 -> +1 | -9 -> +3 | +4 -> +1 | +2 -> -2 |
+| W | -9 -> -5 | -9 -> -5 | +6 -> -5 | +5 -> +2 |
+| G | -10 -> -4 | -11 -> -4 | +4 -> -4 | +2 -> -3 |
+| S at 3 to 4 kHz | +8 -> +7 | +7 -> +6 | +24 -> +7 | +12 -> +2 |
+| SH less S (8 or more) | 12.4 -> 13.6 | 11.7 -> 12.9 | 0.2 -> 15.3 | 7.4 -> 13.5 |
+| weakest 5 % of N against all readers | -9.8 -> -3.3 | -10.1 -> -2.5 | -4.6 -> -1.5 | -8.6 -> -2.5 |
+| of NG | -4.6 -> +3.1 | -4.8 -> +3.1 | +0.4 -> +5.9 | -4.3 -> +3.3 |
+| of the last K | -8.9 -> -7.6 | -9.5 -> -7.6 | -4.8 -> -6.2 | -8.5 -> -7.6 |
+| loudest 5 % of the last T | -8.1 -> -4.6 | -8.4 -> -5.1 | -3.5 -> -3.8 | -6.0 -> -6.2 |
+| UTMOS22 (error 0.03) | 3.94 -> 3.92 | 3.81 -> 3.78 | 3.43 -> **3.71** | 3.76 -> 3.71 |
+| peak of the cepstrum, dB | 14.5 -> 15.0 | 12.4 -> 12.7 | 12.7 -> 13.7 | 14.9 -> 15.8 |
+| change of the period, % | 1.6 -> 1.7 | 2.5 -> 2.7 | 1.8 -> 1.9 | 1.5 -> 1.4 |
+| highest likeness to one of 68 readers, three models | 0.43 -> 0.41 | 0.40 -> 0.39 | 0.30 -> 0.33 | 0.38 -> 0.41 |
+| largest sample | 0.80 -> 0.81 | 0.80 -> 0.84 | 0.86 -> 0.86 | 0.86 -> 0.85 |
+| audio thread, ms for 1 s, least of 9 | 188 -> 184 | 184 -> 184 | 188 -> 191 | 172 -> 171 |
+| clicks; not finite | 0; 0 | 0; 0 | 0; 0 | 0; 0 |
+
+A usual real reader has a likeness of 0.40 to 0.51 to the nearest other reader (middle value, three models; `like-test.py`), so our men are not nearer to a real person than people are to each other.
+
+**The three men against each other:**
+
+| | ResNet / TitaNet / ERes2Net | before | pitch, half tones | formants F1 to F4 |
+|---|---|---|---|---|
+| man, lower man | 0.75 / **0.82** / 0.71 | 0.46 / 0.60 / 0.50 | 4.3 | 4 % |
+| man, higher man | 0.57 / 0.75 / 0.46 | 0.54 / 0.73 / 0.45 | 2.7 | 9 % |
+| lower, higher man | 0.48 / 0.54 / 0.32 | 0.40 / 0.46 / 0.33 | 7.0 | 14 % |
+
+Lower man: 89.6 Hz, F1 to F4 0.927, F3 and F4 0.963 of the mean man (old: 97.8 Hz, 0.905, 0.942). The low real men: 10 % at 0.955 and 0.937, lowest 0.920 and 0.887.
+
+**Engine.** All persons without a new option (present, lower, higher, woman, airreal, presentreal, presentreal2, presentfolds, presenthigh) give the same samples as the engine of 79d4a8b37: 216 of 216 sha256 equal (3 texts, 2 sample rates, 4 kinds of folds with other speeds and pitches; `same.mjs`). The first run showed 6 differences: the woman with even folds; repaired. Pieces of 1, 7, 10 and 50 steps give the same sound. At extreme settings the new men reach 1.4 to 1.85 before the limiter of the page (old ones 1.06 to 1.5).
+
+## 14. Limits kept and missed
+**Kept:** vowels at 4 to 5.5 kHz (all four men); noise and buzz; SH; NG; last T not too loud; words clear; words in noise (man, folds, higher man at once; lower man after a repair and a second set of texts); UTMOS22; likeness to readers; change of the period; clicks; largest sample; work; old persons the same.
+
+**Missed:**
+1. **The last K** is still too weak in its weakest 5 % (-7.6 dB, limit -3). These are K before a sound with voice ("back door").
+2. **N, weakest 5 %** of the man: -3.3 dB, limit -3 (a little).
+3. **L of the lower man** at 4 to 5.5 kHz: -8 dB, outside the range. L and M of the man (-7, -8) are over 4 dB from the goal but inside the range.
+4. **S at 3 to 4 kHz** of the man hardly changed (+8 -> +7; forecast 4 dB less). It is inside the range of the readers.
+5. **Man and lower man are nearer to each other** than the limit: 0.82 in TitaNet (limit 0.80; stop 0.85; one real person with himself 0.89 or more). A lower man of usual size with the same mouth movements and the same rhythm is a near relative. Pitch and formants keep their limits.
+6. **The size of the lower man:** the mean of F1 to F4 (0.927) is under the 10 % value of low real men (0.955), but over the lowest. F3 and F4 are inside. He is now less large than the old one.
+7. **The peak of the cepstrum** of `presentclearfolds`: 12.7 dB (limit 12.3). The even men are 13.7 to 15.8: more regular than real men (8 to 12). This is the largest known difference to real voices.
+8. The 74 words: kept only after the repair of section 12, chosen with the same words.
+
+**The questions of the task:**
+- *What made the hole?* The zero of the pocket beside the larynx at 4.0 kHz, and the learned filter of the microphone. My forecast (the pulses) was wrong.
+- *What made him unclear in noise?* Not the hole: the vowels were 3 to 4 dB too weak at 0.8 to 2 kHz.
+- *Was the hole a part of the too regular sound?* No. `presentfolds` had the same hole (-6 against -7 dB) and the same loss of words, and the same repair fills both. The repair makes the voice a little more regular in the measure (+0.3 to +1.0 dB), because there is more sound of pulses.
+- *Less regular folds:* in noise the same as the even man on the new texts (585 against 578 wrong words), UTMOS22 0.15 lower.
+
+**Not tested:** listeners; a real iPhone; small.en with noise; other choices of the folds for the words; long texts.
+
+## 15. The page
+`node scripts/page.mjs <folder of snapshots/people-live-7 of master> <new folder>`: a copy with the engine of this branch, four new entries of persons, no new data file, and one new `?v=` tag in all four places. Persons: Woman (no change), Man, Man less regular folds, Man lower, Man higher. Test with `../high-sounds-20261229/scripts/page-check.mjs <new folder>` in Chromium, 390 px wide (M): all passed; first sound after 58 to 77 ms; Stop; all choices of the folds; no errors; no scroll to the side.
+Put it beside `people-live-7`, for example as `geckopeach/snapshots/people-live-8` (it links to `../people-live-7/` and `../rhythm-1/`).
