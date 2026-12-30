@@ -42,6 +42,7 @@ page = part(page, '    <p><strong>Faults that are still there:</strong>', '    <
     <p><strong>Faults that are still there:</strong> the melody of one sentence is still more like the next one than in real readers. The woman moves her voice too little inside a syllable. The two parts of this page were tested apart, not together. In short lists such as "flour, sugar, lemons" the voices now make no pause; the independent check works on this.</p>
 `)
 page = page.replace('LibriTTS (Google, CC BY 4.0)', 'LibriTTS (H. Zen and others, 2019, CC BY 4.0; made from LibriVox recordings)')
+page = change(page, 'now 18.6 cm long', 'now 18.2 cm long')
 page = page.replace(/<title>.*<\/title>/, '<title>Test build: clearer men and the melody of real readers, live</title>').replaceAll('five persons', 'seven persons')
 writeFileSync(to + '/index.html', page)
 for (const f of ['index.html', ...readdirSync(to + '/engine').filter((f) => f.endsWith('.js')).map((f) => 'engine/' + f)])
