@@ -1,4 +1,4 @@
-"""The learned source in JAX: conditions of each pulse and chance -> whole pulses -> a white source at 8 kHz. The same in JavaScript: learned-source.js. Record: ../learned.md
+"""The learned source in JAX: conditions of each pulse and chance -> whole pulses -> a white source at 8 kHz. The same in JavaScript: whole-pulses.js. Record: ../learned.md
 Weights W: a GRU of H cells and one more layer; curves [J, 2 M] over two periods, 0 = closing in the middle; persons (4 numbers) are inputs."""
 import numpy as np, jax, jax.numpy as jnp
 M, J, H, NZ, NB, NQ, FS = 128, 32, 64, 16, 3, 4, 8000 # points of a period; curves; cells; chance numbers; bands of made noise (0 to 1, 1 to 2.2, 2.2 to 4 kHz); knots in a period

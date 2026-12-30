@@ -154,6 +154,7 @@ const SEEN = ['lipAp', 'lipLen', 'tipDeg', 'bodyDeg', 'velum']
 //   hissTop: Hz: over this frequency the hiss of S, F and T falls by 24 dB for each octave; without it 8312, the end of the sound that the networks know.
 //   pocket: [cm, cm2]: depth and width of the small pocket beside the larynx (2.2 cm, 0.6 cm2 in the present voice). It takes away the tones round
 //   35000 / (4 x depth) Hz: research/men-clear-20261230/README.md
+//   whole: { person, life, least }: a small network makes whole pulses of the folds, in place of class Uneven: whole-pulses.js.
 //   source: [Hz, dB, how sharp (Q, 1.58 without it)] of peaks and dips of the folds and their breath only, not of the hiss of S, F or T.
 //   colour: [Hz, dB] of peaks and dips that stay the same in all sounds.
 export const PEOPLE = {
@@ -321,7 +322,6 @@ class LongTracks extends Tracks {
     this.higher = (score.person.pitch ?? 1) / (speaker.voice.pitch ?? 1)
     if (score.person.high) this.names.push('high0', 'high1', 'less')
     this.corners = corners ? { ...corners, period: corners.period / this.higher } : null
-    if (this.whole && corners) this.corners.gains = { ...corners.gains, ...score.person.whole.gains }
     this.creaks = [] // for each sentence: { from, to (s), pulses: number of the pulse -> its time and its level }
     const louder = Object.entries(score.person.hiss ?? {}).some(([key, [, , dB]]) => dB && /[_.]$/.test(key)) // 'N_' has other pulses, also with even folds
     if (!(pulses ? more : uneven) && !louder && !this.whole) return

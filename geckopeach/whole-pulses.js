@@ -60,7 +60,7 @@ const times = ({ rows, columns, v }, x, out, from = 0) => { // x is a row: x tim
 const sigmoid = (x) => 1 / (1 + Math.exp(-x))
 
 export class WholePulses {
-  // net: pulseNetwork(). own: { person: [4 numbers], life: 1 (size of the chance), noise: 1 (size of the made noise), late: 1 (size of the changes of the period), least: the smallest loudness, 10 dB }. engine: { curves (pulseShapes), returnPhase }. text: for the chance.
+  // net: pulseNetwork(). own: { person: [4 numbers], life: 1 (size of the chance), least: the smallest loudness, 10 dB }. engine: { curves (pulseShapes), returnPhase }. text: for the chance.
   constructor(net, own, engine, text) {
     Object.assign(this, { net, own, engine })
     const { cells } = net
@@ -90,7 +90,7 @@ export class WholePulses {
     const h = times(net.la, [...state, ...x], net.lb.v.slice()).map(Math.tanh)
     const y = times(net.oa, h, net.ob.v.slice())
     const gain = 0.7 * Math.tanh(y[J + 1])
-    return { a: y.slice(0, J).map((v) => v * Math.exp(gain)), late: (own.late ?? 1) * 0.12 * Math.tanh(y[J]), gain, noise: y.slice(J + 2, J + 2 + bands * knots).map((v) => (own.noise ?? 1) * Math.exp(clip(v, -7, 1.5))) }
+    return { a: y.slice(0, J).map((v) => v * Math.exp(gain)), late: 0.12 * Math.tanh(y[J]), gain, noise: y.slice(J + 2, J + 2 + bands * knots).map((v) => Math.exp(clip(v, -7, 1.5))) }
   }
   // The white pulse in the time from t - 1.02 period to t + 1.02 period, t in the middle of the block. from: the even closing.
   // before, after: the noise of the pulses before and after it.
@@ -105,7 +105,6 @@ export class WholePulses {
     }
     for (let i = 0; i < 2 * M; i++) table[i + 1] *= 0.5 + 0.5 * Math.cos((Math.PI * (i - M)) / M)
     const re = new Float64Array(SIZE)
-    if (this.own.plain) { re[0] = RATE * Math.sqrt(T / 16000); return re }
     const n = Math.ceil(1.02 * T * RATE)
     for (let i = -n; i <= n; i++) {
       const u = (i / RATE / T) * M + M + 1
@@ -182,8 +181,8 @@ export class WholePulses {
       const size = f * Math.exp(re[k]) * scale
       const [c, s] = [size * Math.cos(im[k]), size * Math.sin(im[k])]
       const [a, b] = [x[k], y[k]]
-      x[k] = -(a * c - b * s)
-      y[k] = -(a * s + b * c)
+      x[k] = a * c - b * s
+      y[k] = a * s + b * c
       if (k && k < SIZE / 2) { x[SIZE - k] = x[k]; y[SIZE - k] = -y[k] }
     }
     fourier(x, y, true)

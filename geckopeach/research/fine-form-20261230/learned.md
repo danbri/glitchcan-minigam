@@ -124,20 +124,42 @@ right where the measure is clean (measured, same 40 sentences of real men; chang
 Under 0.8 kHz 0.031; 0.043, 0.061; 0.087, 0.119; 0.148, 0.276; 0.268, 0.486; 0.425. Over 2 kHz the made pulses still change less than the recordings (0.187 against 0.269 in the
 loud voice). A part of this is noise of the rooms and microphones (inferred), so I do not call it a fault.
 
-**Choice for man8** (12 choice sentences; full table: [data/learned-choice.md](data/learned-choice.md); 50 numbers against 72 real readers). `m3`, `m5`: the middle of the real men as person
-number (0.6, 0.3, 0.4), chance 0.7 and 1.0. `m6`: a calmer person (0.2, -0.3, -0.1), chance 0.5, loudness not under -12 dB.
+**Two faults that I found after this** (measured):
+1. **The polarity in the engine was wrong.** The learned pulses went into the tube upside down against the old pulses, which stay over 3.4 kHz. The middle white pulse of the sound
+shows it: man8 +2.9 at the closing, the new form -1.1, after the repair +2.9. The **first clips have this fault**, and so has every number above for step B. After the repair the scores are nearly the
+same (man: UTMOS22 -0.10 in place of -0.04, NISQA -0.09 in place of -0.03; woman -0.12 and -0.05). So the scores do not hear a wrong polarity.
+2. **20 of the 130 readers have the other polarity** (their microphones or files), and I did not make them equal before the learning. The network took the polarity of the 110 others: no
+pulse of the loud voice of man8 is upside down (0 to 0.4 % in the weak voice, 2 to 5 % in the weak voice of the woman), and the middle made pulse is that of the readers (peak 2.3; real 2.5). But the
+learning worked with 15 % of false examples, so the network can be better. The 90 minutes are used, so I did not learn again. `data.py` gives the polarity (`sg`); a next learning must multiply by it.
 
-| | man8 | m3 | m5 | m6 |
-|---|---|---|---|---|
-| numbers inside the range of real men, of 50 | 27 | 26 | 21 | **48** |
-| peak of the cepstrum, dB (13 real men 17.6 to 21.2) | 24.2 | 20.7 | 20.2 | 21.5 |
-| depth under 1 kHz, dB (20.2 to 23.1) | 25.6 | 21.7 | 20.4 | 23.3 |
-| depth in the middle, dB (6.8 to 9.3) | 12.7 | 8.1 | 7.0 | 9.3 |
-| NISQA against man8 | | -0.05 (0.04) | -0.06 (0.04) | -0.03 (0.04) |
-| UTMOS22 against man8 | | -0.17 (0.03) | -0.30 (0.05) | -0.04 (0.02) |
+A first table of choice numbers also had a wrong polarity for some forms. It is replaced by [data/learned-choice.md](data/learned-choice.md).
 
-man8 is too regular in all numbers of period, strength and form; `m6` is inside. The engine needs a calmer person than the numbers of the readers say, because its own noise and
-movements come on top (inferred).
-
-**Woman8 does not need this repair as much:** 45 of her 50 numbers are already inside the range of real women. With the learned source it is 43, and she loses 0.20 to 0.31 in UTMOS22.
+**Woman8 does not need this repair as much:** 45 of her 50 numbers are already inside the range of real women. With the learned source it is 42 or 43, and she loses 0.12 to 0.28 in UTMOS22.
 A form that adds only the irregular part to today's pulse was also tried: worse for both (UTMOS22 -0.39 and -0.40, near frame +3.5 and +5.4), so it is not in the program.
+
+**Choice after the repair of the polarity** (measured, 12 choice sentences, difference to the person of today, standard error in brackets). Person = the four person numbers in standard units
+(noise under 0.8 kHz, noise at 1.5 to 2.5 kHz, change of the period, quiet floor); chance = size of the chance numbers.
+
+| form | person; chance | NISQA | UTMOS22 | near frame | peak of the cepstrum, dB | depth under 1 kHz; middle; high, dB |
+|---|---|---|---|---|---|---|
+| man8 | | 3.07 | 3.82 | 275.7 | 24.3 | 25.5; 12.8; 4.8 |
+| m5 | 0.6, 0.3, 0.4; 1 | -0.09 (0.04) | -0.34 (0.06) | +2.0 (1.2) | 20.4 | 20.7; 7.2; 2.5 |
+| m3 | the same; 0.7 | -0.07 (0.03) | -0.22 (0.03) | +1.7 (1.0) | 20.8 | 21.8; 8.1; 2.8 |
+| **m6** | 0.2, -0.3, -0.1; 0.5 | -0.09 (0.03) | -0.10 (0.03) | +1.7 (0.8) | 21.6 | 23.4; 9.3; 3.5 |
+| m7 | the same; 0.3 | -0.07 (0.03) | -0.06 (0.02) | +1.0 (1.0) | 22.0 | 24.1; 10.2; 4.0 |
+| 13 real men (10 to 90 %) | | | | | 17.6 to 21.2 | 20.2 to 23.1; 6.8 to 9.3; 3.1 to 5.9 |
+| woman8 | | 3.64 | 3.85 | 270.3 | 22.1 | 26.1; 15.8; 11.1 |
+| w3 | -0.6, -0.5, -0.4; 0.7 | -0.10 (0.05) | -0.28 (0.05) | +2.5 (0.7) | 19.6 | 24.7; 13.5; 8.1 |
+| **w7** | -1.7, -1.7, -1.5; 0.4 | -0.05 (0.04) | -0.12 (0.03) | +2.2 (0.5) | 20.8 | 25.5; 14.8; 9.6 |
+| 11 real women | | | | | 19.4 to 22.6 | 24.7 to 27.1; 13.0 to 17.4; 7.1 to 13.0 |
+| **f6** against folds8 | as m6 | -0.05 (0.04) | -0.06 (0.03) | +1.2 (0.9) | 22.0 -> 21.6 | 20.7 -> 23.4; 7.2 -> 9.1; 2.6 -> 3.4 |
+| **l7** against lower8 | 0.2, -0.2, -0.1; 0.4 | -0.16 (0.03) | -0.12 (0.02) | +3.7 (1.1) | 22.6 -> 20.2 | 20.6 -> 19.1; 8.3 -> 6.8; 3.8 -> 2.9 |
+| **h7** against higher8 | 0, -0.5, -0.3; 0.35 | -0.09 (0.05) | -0.14 (0.04) | +1.4 (1.0) | 26.0 -> 23.1 | 26.2 -> 24.0; 15.2 -> 11.6; 8.5 -> 6.7 |
+
+These peaks of the cepstrum come from `scripts/judge.py`; the 12.7 to 15.5 dB of the older record come from another program. Compare only inside one table.
+
+**Step B is not passed** by my own rule: the persons go nearer to real readers, but NISQA and UTMOS22 fall by more than 2 standard errors (small steps for m6, m7, f6, w7; larger for lower8).
+I go on with the one test, because the numbers of the pulses are the reason for this work, and only an ear can decide between them and the scores.
+
+**Frozen** (before the test): `learned/persons.json`: `woman10` = w7, `man10` = m6, `folds10` = f6, `lower10` = l7, `higher10` = h7. Weights `data/new-voice-pulses.bin` (n3). The new sentences:
+`learned/texts-test.json`, 40 sentences of 22 readers of LibriTTS test.clean, in none of the lists of texts of this folder.

@@ -1,4 +1,4 @@
-"""The learned source in numpy, one pulse after the other (the pattern for learned-source.js).
+"""The learned source in numpy, one pulse after the other (the pattern for whole-pulses.js).
   W = load(npz);  s = say(W, c, t, T, run, z, noise, fs, n)     c: rows of SEEN + 4 numbers of the person; t, T: even closings and periods, s; z [pulses, NZ]; noise [NB, n]: made noise in the three bands, power 1 for white noise of 8 kHz
   person(W, L) -> the middle numbers of the persons in the file of train.py"""
 import numpy as np, pulsenet as G; from scipy.signal import firwin, fftconvolve
