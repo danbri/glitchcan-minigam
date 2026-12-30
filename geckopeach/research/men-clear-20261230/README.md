@@ -107,3 +107,18 @@ So the loss of clearness of `presentreal2` came from 0.8 to 2 kHz, not from the 
 
 ## 8. Frozen: `scripts/forms.json` (made by `make-forms.py`)
 `presentclear`, `presentclearfolds`, `lowerclear`, `higherclear`. Frozen and pushed before the test. After this I change no number, or I say so.
+
+## 9. The test, one time (M, 40 new texts `m`, 427 words)
+**Words, Parakeet, equal loudness, the same noise.** Sum of six noises; standard error of the paired difference over the texts.
+
+| | clear | in noise | difference | share of the words | 74 words right: clear / noise 5 dB / 0 dB |
+|---|---|---|---|---|---|
+| `presentreal2` -> `presentclear` | 2 -> 3 | 702 -> 578 | **-123** (21.6) | -4.8 % | 69 -> 66 / 40 -> 43 / 28 -> 31 |
+| `presenthigh` -> `presentclear` | 3 -> 3 | 558 -> 578 | +20 (28.6) | +0.8 % | 70 -> 66 / 44 -> 43 / 36 -> 31 |
+| `presentfolds` -> `presentclearfolds` | 2 -> 1 | 701 -> 585 | **-117** (23.0) | -4.6 % | 66 -> 67 / 39 -> 41 / 23 -> 26 |
+| `higher` -> `higherclear` | 6 -> 6 | 559 -> 547 | -12 (24.7) | -0.5 % | 66 -> 61 / 45 -> 45 / 31 -> 31 |
+| `lower` -> `lowerclear` | 4 -> 7 | 748 -> 948 | **+203** (44.1) | **+7.9 %** | 67 -> 66 / 41 -> 38 / 27 -> 19 |
+
+- The man, with and without less regular folds, and the higher man keep the limit.
+- **The lower man fails (stop limit).** My mistake: after the last words test on the choice sentences (641 against 636, equal) I changed his tube again for the likeness (larynx 0.7 -> 0.6, `reach` 1.15 -> 1.0, pocket deeper, shorter tube) and froze him without a new words test.
+- He gets a repair on the choice sentences and then a second test with **new** texts. The texts `m` are used up for him.
