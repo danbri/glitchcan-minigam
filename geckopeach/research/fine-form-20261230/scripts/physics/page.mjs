@@ -38,7 +38,7 @@ page = between(page, '  <h1>', '</header>', `  <h1>The new voice: vocal folds th
   <p><strong>A test build of 30 December 2026. No person has judged these voices yet.</strong></p>
   <p><strong>New:</strong> the vocal folds of our persons were too regular. This can sound like a buzz. In the new persons, the time and the strength of each pulse change a little, as in many real readers: little in a loud voice, more in a weak voice and at the start and the end of a sound. In a weak voice, the folds also close more softly. A little more breath goes through while the folds are open.</p>
   <p>Each person is here two times: with the new vocal folds, and as before. Use the same text for both. Only the pulses and the breath are different. The new woman also has less breath above 4,500 Hz.</p>
-  <p><strong>What we do not know:</strong> our programs do not give the new vocal folds a better score. Please listen: is the voice less like a machine, or is it only more rough?</p>
+  <p><strong>What we do not know:</strong> our programs do not give the new vocal folds a better score. In a noisy place, the words of three of the persons were a little less clear in one test. Please listen: is the voice less like a machine, or is it only more rough?</p>
   <p>Your browser makes the sound now, from your text. No recording is played, and no text leaves your device.</p>
 `)
 const radio = ([id, name], i) => `      <label><input type="radio" name="person" value="${id}"${i ? '' : ' checked'}> ${name}</label>\n`
