@@ -17,10 +17,10 @@
 import {
   Geckospeach, Speaker, Tracks, Timer, Sentence, MouthNetwork, VOWELS, VOICED,
   answer, clip, inFours, kindsOfParts, layer, pauseInputsOf, planned, randomFrom, readText, sum, withMatrices,
-} from './geckospeach.js?v=20261230join6'
+} from './geckospeach.js?v=20261230join7'
 
 const STEP = 0.01 // s
-const version = '?v=20261230join6' // a new one after each change of this file, of its data or of geckospeach.js
+const version = '?v=20261230join7' // a new one after each change of this file, of its data or of geckospeach.js
 const CORE = new URL('new-voice-core.js' + version, import.meta.url)
 const files = {}
 
@@ -171,6 +171,8 @@ export const PEOPLE = {
   higherclear: {"hiss":{"S":[-9,-10],"Z":[-4,-2],"SH":[-13,-4],"ZH":[-14,-6],"CH":[-12,-4],"JH":[-11,-5],"T-":[11,19,0,0,-6],"T":[2,2,0,0,-3],"P-":[0,8],"K-":[4,12,0,0,-10],"D-":[3,8],"P":[-15,-14,0,0,-8],"K":[-4,-1],"B":[-8,-6],"F":[-9,-9],"V":[-10,-7],"TH":[-6,-6],"DH":[-8,-6],"G":[-3,0,2],"D":[-3,-2],"HH":[-6,-3],"vowel":[-10,-2],"open":[-11,2],"N":[-9,2],"L":[-15,1],"R":[-11,3],"NG":[-11,0],"M":[-9,3],"N_":[-7,1,11],"NG_":[-9,0,11],"M_":[-11,0,10],"N.":[-11,0,4],"NG.":[-11,0,4],"T_":[20,20,0,0,-6],"T.":[7,12,0,0,-10],"K_":[4,12],"P_":[2,8],"Y":[-10,2,5]},"source":[[1700,4,1],[3900,-6,1.6],[5300,9,2.5],[7000,-13,4]],"air":[7500,-13],"hissTop":10000,"pocket":[1.3,0.6],"gain":-1.3,"length":0.854,"throat":1.15,"larynx":0.88,"reach":1.15,"pitch":1.17,"soft":-3},
 }
 // The same persons with the pauses, the melody and the speed of the sentences from many readers: research/real-rhythm-20261230/README.md
+PEOPLE.presentclear = { ...PEOPLE.presentclear, source: [[1500,3.5,1],[3800,-7,3],[5000,10,2.5],[6750,-14,4]] }
+PEOPLE.presentclearfolds = { ...PEOPLE.presentclearfolds, source: [[1500,3.5,1],[3800,-7,3],[5000,10,2.5],[6750,-14,4]] }
 PEOPLE.woman8 = { ...PEOPLE.airreal, reading: 'woman' }
 PEOPLE.man8 = { ...PEOPLE.presentclear, reading: 'man', softer: [5, 1.2] }
 PEOPLE.folds8 = { ...PEOPLE.presentclearfolds, reading: 'man', softer: [5, 1.2] }
