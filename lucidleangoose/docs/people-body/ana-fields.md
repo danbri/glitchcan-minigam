@@ -398,6 +398,8 @@ The production build at 390 × 844 in Chromium SwiftShader had zero inverted hea
 |---|---|
 | ![Tissue surface across the face, scalp and neck](field-check/tets-face-step.png) | ![Joined tissue boundary with finer cells at both hands and the head](field-check/tets-neck.png) |
 
+[Shadowbox measurements](field-check/box-neck.csv) at 240 ticks per second used the same source as `7af9a03cb` on Chromium SwiftShader with `--live-box --head`. All 20 sampled head volumes were within 0.45% of rest, with zero inverted cells. Minimum cell volume ratios were 0.7770 at tick 1972 and 0.8554 at tick 2572. These measurements isolate neck motion with the expression held neutral. The replay still failed the arm checks. Free arm tissue crossed 35 mm in 11 samples. The muscle corner checks failed on the right in 16 and left in 10. Peak corner distances at the two reported ticks were 31.63 and 32.97 mm on the right, 30.30 and 26.69 mm on the left.
+
 #### Hands and wrists
 
 [hand-volume.py](../../scripts/layers/hand-volume.py) fills the same SDF-derived hand surfaces used by Skin. It mirrors the straight hand once and preserves each forearm's own cap triangles. There are 26,487 cells on the right and 26,515 on the left, with median sampled edges of 3.83 and 3.84 mm. The two interior caps are omitted from the drawing. The transition triangles reuse the forearm node indices. The remaining surface points read the same live vertex positions, six link weights and forearm displacement as Skin.
