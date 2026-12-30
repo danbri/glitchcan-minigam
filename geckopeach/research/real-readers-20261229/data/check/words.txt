@@ -1,0 +1,84 @@
+== para
+words in the texts 449
+presenthigh -> presentreal
+   clear 0   wrong    6 ->    5   difference   -1, standard error  1.0
+   speech 5  wrong   11 ->   23   difference  +12, standard error  4.3
+   speech 0  wrong   51 ->   71   difference  +20, standard error 10.7
+   speech -5 wrong  269 ->  316   difference  +47, standard error 12.6
+   street 5  wrong   10 ->   15   difference   +5, standard error  2.9
+   street 0  wrong   27 ->   35   difference   +8, standard error  3.3
+   street -5 wrong  144 ->  190   difference  +46, standard error 13.6
+   all noises: +137, standard error 19.5, 5.1 % of the words
+   74 words, clear 0   right 70 -> 70; lost: thin(is fin); won: sheet(is sheet)
+   74 words, speech 5  right 44 -> 40; lost: sip(is sit) three(is free) tip(is tit) leaf(is leak) bat(is back) van(is man) ear(is year); won: face(is face) mess(is mess) miss(is miss)
+   74 words, speech 0  right 36 -> 29; lost: see(is sleep) she(is speak) ship(is shit) fin(is and) first(is perks) cape(is cake) choke(is trope) path(is pat) cat(is cap) rise(is rhyme); won: fake(is fake) miss(is miss) rice(is rice)
+presentreal -> presentreal2
+   clear 0   wrong    5 ->    5   difference   +0, standard error  0.0
+   speech 5  wrong   23 ->   23   difference   +0, standard error  1.4
+   speech 0  wrong   71 ->   72   difference   +1, standard error  1.0
+   speech -5 wrong  316 ->  316   difference   +0, standard error  5.2
+   street 5  wrong   15 ->   15   difference   +0, standard error  0.0
+   street 0  wrong   35 ->   37   difference   +2, standard error  2.8
+   street -5 wrong  190 ->  185   difference   -5, standard error  6.9
+   all noises: -2, standard error 9.8, -0.1 % of the words
+   74 words, clear 0   right 70 -> 69; lost: sheet(is sheep); won: 
+   74 words, speech 5  right 40 -> 40; lost: ; won: 
+   74 words, speech 0  right 29 -> 28; lost: short(is tor) chip(is kit) cheap(is keep); won: jeep(is jeep) choke(is choke)
+presenthigh -> presentreal2
+   clear 0   wrong    6 ->    5   difference   -1, standard error  1.0
+   speech 5  wrong   11 ->   23   difference  +12, standard error  4.3
+   speech 0  wrong   51 ->   72   difference  +21, standard error 10.8
+   speech -5 wrong  269 ->  316   difference  +47, standard error 12.2
+   street 5  wrong   10 ->   15   difference   +5, standard error  2.9
+   street 0  wrong   27 ->   37   difference  +10, standard error  4.0
+   street -5 wrong  144 ->  185   difference  +41, standard error 15.1
+   all noises: +135, standard error 21.9, 5.0 % of the words
+   74 words, clear 0   right 70 -> 69; lost: thin(is fin); won: 
+   74 words, speech 5  right 44 -> 40; lost: sip(is sit) three(is free) tip(is tit) leaf(is leak) bat(is back) van(is man) ear(is year); won: face(is face) mess(is mess) miss(is miss)
+   74 words, speech 0  right 36 -> 28; lost: see(is sleep) she(is keep) ship(is kick) short(is tor) fin(is and) first(is perks) cape(is cake) chip(is kit) cheap(is keep) path(is pat) cat(is cap) rise(is rhyme); won: fake(is fake) jeep(is jeep) miss(is miss) rice(is rice)
+presentreal2 -> presentfolds
+   clear 0   wrong    5 ->    6   difference   +1, standard error  1.0
+   speech 5  wrong   23 ->   25   difference   +2, standard error  4.5
+   speech 0  wrong   72 ->   85   difference  +13, standard error 10.1
+   speech -5 wrong  316 ->  295   difference  -21, standard error 13.0
+   street 5  wrong   15 ->   10   difference   -5, standard error  2.1
+   street 0  wrong   37 ->   34   difference   -3, standard error  7.6
+   street -5 wrong  185 ->  208   difference  +23, standard error 15.2
+   all noises: +10, standard error 24.5, 0.4 % of the words
+   74 words, clear 0   right 69 -> 66; lost: fake(is fate) pack(is packed) bat(is bath); won: 
+   74 words, speech 5  right 40 -> 39; lost: see(is he) ship(is shit) first(is perks) kin(is can) half(is ha) path(is pa) very(is bare) hold(is hole); won: sip(is sip) sort(is sort) pack(is pack) tin(is tin) cap(is cap) van(is van) ear(is ear)
+   74 words, speech 0  right 28 -> 23; lost: fake(is faith) kin(is king) jeep(is jupiter) joke(is yoke) half(is cut) mess(is miss) rice(is right) eyes(is odds) van(is vain); won: sip(is sip) cap(is cap) cat(is cat) vet(is vet)
+airhigh -> airreal
+   clear 0   wrong    3 ->    2   difference   -1, standard error  1.0
+   speech 5  wrong    6 ->    6   difference   +0, standard error  1.4
+   speech 0  wrong   34 ->   30   difference   -4, standard error  5.1
+   speech -5 wrong  212 ->  235   difference  +23, standard error  8.1
+   street 5  wrong    8 ->    6   difference   -2, standard error  1.4
+   street 0  wrong   13 ->   17   difference   +4, standard error  2.8
+   street -5 wrong   77 ->   73   difference   -4, standard error  7.0
+   all noises: +16, standard error 13.6, 0.6 % of the words
+   74 words, clear 0   right 69 -> 68; lost: wipe(is white); won: 
+   74 words, speech 5  right 51 -> 53; lost: heart(is art) wife(is white); won: sort(is sort) thin(is thin) tin(is tin) path(is path)
+   74 words, speech 0  right 33 -> 31; lost: short(is four) fin(is in) chin(is chang) half(is that) like(is life); won: she(is she) take(is take) tip(is tip)
+== small
+words in the texts 449
+presenthigh -> presentreal
+   clear 0   wrong    8 ->    9   difference   +1, standard error  1.0
+   all noises: +1, standard error 1.0, 0.0 % of the words
+   74 words, clear 0   right 69 -> 69; lost: art(is ark); won: bat(is bat)
+presentreal -> presentreal2
+   clear 0   wrong    9 ->    9   difference   +0, standard error  0.0
+   all noises: +0, standard error 0.0, 0.0 % of the words
+   74 words, clear 0   right 69 -> 69; lost: ; won: 
+presenthigh -> presentreal2
+   clear 0   wrong    8 ->    9   difference   +1, standard error  1.0
+   all noises: +1, standard error 1.0, 0.0 % of the words
+   74 words, clear 0   right 69 -> 69; lost: art(is ark); won: bat(is bat)
+presentreal2 -> presentfolds
+   clear 0   wrong    9 ->    9   difference   +0, standard error  0.0
+   all noises: +0, standard error 0.0, 0.0 % of the words
+   74 words, clear 0   right 69 -> 66; lost: fin(is finn) thin(is finn) bat(is bath); won: 
+airhigh -> airreal
+   clear 0   wrong    9 ->    8   difference   -1, standard error  3.0
+   all noises: -1, standard error 3.0, -0.0 % of the words
+   74 words, clear 0   right 69 -> 69; lost: ; won: 
