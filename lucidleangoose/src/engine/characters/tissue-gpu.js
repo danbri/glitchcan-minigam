@@ -228,15 +228,16 @@ fn pull(s:ptr<function,Sum>,e:f32,k:f32,w:vec3f){ (*s).f+=k*e*w; (*s).a+=k*w.x*w
   for(var k=1u;k<4u;k++){ let o=(own+k)&3u; let y=state[ox+c.i[o]].xyz; let e=y-x; let u=gs[o]; F[0]+=e*u.x; F[1]+=e*u.y; F[2]+=e*u.z; lag+=dot(u,gi)*(y-state[ol+c.i[o]].xyz-step); }
   let a=cross(F[1],F[2]); let j=dot(F[0],a); let e=a*gi.x+cross(F[2],F[0])*gi.y+cross(F[0],F[1])*gi.z; kept[r-q.r0]=vec4f(e,j); let oil=c.a.w*c.c.w/h; let z=(c.a.w+oil)*dot(gi,gi);
   s.f-=c.a.w*(F*gi)+oil*lag; pull(&s,-(j-c.goal),c.b.w,e); s.a.x+=z; s.b.x+=z; s.b.z+=z;
-  // Compression-only volumetric energy in addition to the usual
-  // quadratic. Per unit bulk modulus and rest volume, integrate
-  // -(1-J)^2/J. Its first two derivatives vanish at rest. J is
-  // affine in one vertex, so its local Hessian is rank one.
+  // Compressed tissue resists volume change per current volume.
+  // Replace K (1-J)^2/2 with K (1-J)^2/(2J) for J<1. The extra
+  // pressure and its tangent vanish at rest. J is affine in one
+  // vertex so the local Hessian contribution is rank one.
   if(S.waves!=0u && j<1.){
     let u=max(j,1.e-5);
-    let pressure=c.b.w*(1.-u)*(1.-u)/u;
+    let lost=1.-u;
+    let pressure=c.b.w*.5*lost*lost*(1.+2.*u)/(u*u);
     s.f+=pressure*e;
-    pull(&s,0.,c.b.w*(1./(u*u)-1.),e);
+    pull(&s,0.,c.b.w*(1./(u*u*u)-1.),e);
   }
   if(c.dir.w>0.){
     // Preserve the passive response along the baked material axis.

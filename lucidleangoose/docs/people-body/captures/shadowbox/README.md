@@ -1,5 +1,30 @@
 # Shadowbox arm comparison
 
+## Bilateral elbow compression
+
+The old bone binding at the inner elbow can invert before elastic correction. For example, in right cell 16544 one node follows the ulna and three others blend the humerus, ulna and radius. The left comparison uses cell 21633 from the independently sampled left side. Both patches include two rings of neighbours. During a fast 145° bend the minimum ratio of signed volume to rest volume (J) in the uncorrected patches was −1.066 on the right and −0.944 on the left.
+
+The minimum J often stays at the solver's 0.32 reserve. To measure the severity and duration of compression, for each step sum the amount by which each cell falls short of half its rest volume. Average over the 12 bending steps and 8 held steps at 60 Hz. This is a local volume deficit, so an expanded neighbour cannot cancel it. Patch sizes differ. Compare each side with its own previous result.
+
+| Patch | Flexion | Previous deficit (mL) | New deficit (mL) | Previous peak firm drift (mm) | New peak firm drift (mm) |
+|---|---:|---:|---:|---:|---:|
+| Right, 177 cells | 130° | 5.534 | 4.450 | 0.64 | 0.90 |
+| Right | 140° | 7.762 | 6.829 | 0.81 | 1.25 |
+| Right | 145° | 8.722 | 7.770 | 0.86 | 1.48 |
+| Left, 150 cells | 130° | 5.891 | 4.726 | 0.58 | 1.02 |
+| Left | 140° | 8.193 | 7.147 | 0.79 | 1.30 |
+| Left | 145° | 9.085 | 7.966 | 0.83 | 1.55 |
+
+The [compression energy](../../ana-fields.md) increased resistance at high compression. The patch tests still reached about 32% of rest volume. The peak drift at firm nodes increased but stayed below the existing 2 mm limit. A separate trial projected the unused Newton displacement along the first limiting volume plane. It increased the mean deficit on both sides at all three angles and was discarded.
+
+Reproduce with `node scripts/tissue-gpu-check.mjs --elbow --extended` and repeat with `--left`. The second actor stays at rest. With and without `--extended`, all 14 bends passed. Across the two speeds, peak travel was 33.69 mm. These tests prescribe a bend to isolate passive response. They do not measure learned movement.
+
+### Live Shadowbox and archived replays
+
+`node scripts/tissue-gpu-check.mjs --live-box --guard --head --compression` advances the actual motor and wave predictor. At tick 120 (0.50 s), 119 displayed cells fell below half volume, down from 137 in `4a20cba3f`. The minimum volume ratio rose from 0.308 to 0.315. Whole-body volume was 99.42% of rest. No step was refused at the four samples. The tradeoff is measurable. At tick 120, firm attachment drift rose from 0.74 to 1.28 mm, peak arm travel from 29.36 to 30.69 mm and peak left muscle corner travel from 25.70 to 28.44 mm. These remain inside the existing 2, 35 and 30 mm checks. The forearm binding still folds. The short run cannot establish long-term stability or the visual quality on a phone.
+
+`node scripts/tissue-gpu-check.mjs --replay=all --compression` checks six frozen input windows, including two with individual trunk signals. The captures retain the original initial state, input trajectories, waves and live position digests. [compression.json](../../../../tests/fixtures/shadowbox/compression.json) records separate SwiftShader digests for the new pressure law on those inputs. Each digest covers all 4,965 final node positions. An input without a matching historical digest uses its own recorded value. The arm, attachment, volume, velocity and surface checks are independent of these digests. All 81 replay checks passed on the second pass, including six exact final position comparisons. The archived intervals after tick 120 test the tissue solver from saved states. They do not replace a longer live run.
+
 ## Individual trunk recruitment, 30 December
 
 [Open Shadowbox with the muscle signals visible](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?activation=1&move=box&view=trunk&rev=3b634d19d). The active bulk calculation in `3b634d19d` uses the [twelve individual paths](../../ana-fields.md#activation-on-the-gpu). The original regional captures below remain available for comparison.

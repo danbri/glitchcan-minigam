@@ -1,5 +1,6 @@
 // The compute shader of the tissue volume (src/engine/characters/tissue-gpu.js) against the same steps in JavaScript (tissue-solve.js), for two people; then contact between them and with a box; and its time.
 //   --elbow isolates the compressed Shadowbox forearm cell and its neighbours.
+//   --elbow --left uses the left forearm patch with independent SDF weights.
 //   --elbow --extended runs a faster 12-step bend at three angles.
 //   --contact checks two actors against separate and overlapping surface bounds.
 //   --fold tests the passive arm response to prescribed bilateral flexion.
@@ -15,6 +16,7 @@
 //   Add --lattice for just history, scaling and bilateral field placement.
 //   node scripts/tissue-gpu-check.mjs        Software WebGPU, so the time says nothing about a phone.
 //   Append --capture-dir=/tmp/box to --live-box for exact short tissue replays.
+//   --replay=all checks all six archived Shadowbox windows.
 //   --replay=/tmp/box/box-1928.json.gz re-runs just the saved bulk and muscle checks.
 //   --stress-trunk redistributes recorded regional effort in older replays.
 //   --isolate-trunk compares normal and muted effort, plus equal effort for new captures.
@@ -36,17 +38,28 @@ function pathOption(name){
   return path
 }
 const replayPath = pathOption('--replay')
-const replay = replayPath ? JSON.parse(gunzipSync(readFileSync(replayPath),{maxOutputLength:8<<20})) : null
-if (replayPath && (!replay || process.argv.slice(2).some(a=>a!=='--compression' && a!=='--isolate-trunk' && a!=='--stress-trunk' && !a.startsWith('--replay='))))
-  throw Error('Use --replay=PATH by itself or with --compression, --isolate-trunk or --stress-trunk')
-const isolate = process.argv.includes('--isolate-trunk')
-if (isolate && !replay) throw Error('--isolate-trunk requires --replay=PATH')
-const stress = process.argv.includes('--stress-trunk')
-if(stress && (!replay || replay.linkRest || isolate))throw Error('--stress-trunk requires an unmodified regional replay')
-if(replay)Object.assign(replay,{isolate,stress})
 const captureDir = pathOption('--capture-dir')
 const windows = [[64,72],[240,248],[1928,1980],[2552,2580]]
-if (replay && !windows.some(([a,b])=>a===replay.start && b===replay.end)) throw Error('Unexpected replay interval')
+const archive = new URL('../tests/fixtures/shadowbox/',import.meta.url)
+const isolate = process.argv.includes('--isolate-trunk')
+const stress = process.argv.includes('--stress-trunk')
+if (replayPath && process.argv.slice(2).some(a=>a!=='--compression' && a!=='--isolate-trunk' && a!=='--stress-trunk' && !a.startsWith('--replay=')))
+  throw Error('Use --replay=PATH by itself or with --compression, --isolate-trunk or --stress-trunk')
+if (isolate && !replayPath) throw Error('--isolate-trunk requires --replay=PATH')
+if (stress && (!replayPath || isolate || replayPath==='all')) throw Error('--stress-trunk requires one regional replay')
+const paths = replayPath==='all' ? ['box-64','box-240','box-1928','box-2552','trunk/box-64','trunk/box-240']
+  .map(name=>new URL(name+'.json.gz',archive)) : [replayPath]
+function readReplay(path){
+  if(!path)return null
+  const trace=JSON.parse(gunzipSync(readFileSync(path),{maxOutputLength:8<<20}))
+  if(!windows.some(([a,b])=>a===trace.start && b===trace.end))throw Error('Unexpected replay interval')
+  if(stress && trace.linkRest)throw Error('--stress-trunk requires an unmodified regional replay')
+  // Preserve the positions recorded by the original live build. Replaying
+  // its inputs under a different pressure law has a distinct exact result.
+  const references=JSON.parse(readFileSync(new URL('compression.json',archive),'utf8'))
+  const sample=references.find(r=>r.recorded===trace.result)
+  return {...trace,isolate,stress,expected:sample?.replayed??trace.result}
+}
 if (captureDir) {
   if (!boxing) throw Error('Captures require --live-box')
   mkdirSync(captureDir,{recursive:true})
@@ -67,7 +80,7 @@ const made = await build({ root, configFile: false, publicDir: false,
   resolve: { alias: [{ find: /^.*\/trees\/vendor\/three\.module\.min\.js$/, replacement: 'three' }, { find: /^(\.[^?]*\.js)\?v=\d+$/, replacement: '$1' }] },
   logLevel: 'error', plugins: [{ name: 'parts', enforce: 'pre', resolveId: (id) => (id === ID ? id : id === 'node:fs' ? '\0fs' : null), load: (id) => (id === '\0fs' ? 'export const readFileSync = null' : id === ID ? parts.map((p) => `export * from '${root}${p}.${p.startsWith('scripts') ? 'mjs' : 'js'}'`).join('\n') : null) }], build: { write: false, minify: false, target: 'esnext', modulePreload: false, assetsInlineLimit: 0, rollupOptions: { input: ID, preserveEntrySignatures: 'strict', output: { format: 'es' } } } })
 const chunks = new Map(made.output.map((o) => ['/' + o.fileName, o])), entry = [...chunks].find(([, o]) => o.isEntry)[0]
-try {
+async function check(replay){
   const page = await browser.newPage(); page.setDefaultTimeout(100000); page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/ERR_|Failed to load|powerPreference/.test(m.text()) && (console.log('FAIL', m.text().slice(0, 500)), bad++))
   page.on('console',m=>{if(m.text().match(/^(Star|Box) tick /))console.log(m.text())})
   await page.route('**/*', (r) => { const n = decodeURIComponent(new URL(r.request().url()).pathname), p = resolve(root, n.slice(1)), c = chunks.get(n); return c?.code ? r.fulfill({ contentType: 'text/javascript', body: c.code }) : n === '/' ? r.fulfill({ contentType: 'text/html', body: '<!doctype html>' }) : p.startsWith(resolve(root) + sep) && existsSync(p) ? r.fulfill({ path: p }) : r.abort() }); await page.goto('https://soft.test/')
@@ -77,7 +90,7 @@ try {
     writeFileSync(path,gzipSync(JSON.stringify(data)),{flag:'wx'})
     console.log('Saved',path)
   })
-  const r = await page.evaluate(async ([entry,onlyLattice,onlyStart,shared,extended,compression,cellTest,onlyScapula,box,checkHead,guardOnly,windows,replay]) => {
+  const r = await page.evaluate(async ([entry,onlyLattice,onlyStart,shared,extended,compression,cellTest,onlyScapula,box,checkHead,guardOnly,windows,replay,left]) => {
     const { readHeadSdf, tissueSetup, createTissueStart, tissueChain, boneIndex, tissueReference, after, createTissueGpu, createTissueLattice, tissueCarrier, ownCorners, broadBack, wallWays, breathField, breathe, createSurroundings, POSES, poser, restOf, COUNT, NM, createLayerPalette } = await import(entry), get = async (f) => (await fetch(f)).arrayBuffer(), joints = await (await fetch('/scripts/layers/ana-poses.json')).json()
     const file = await readHeadSdf(await get('/public/characters/ana-tissue.bin')), fillPose = poser((await readHeadSdf(await get('/public/characters/ana-body-bones.bin'))).rest, joints.rest ?? joints), adapter = await navigator.gpu.requestAdapter(), device = await adapter.requestDevice(), errors = []; device.onuncapturederror = (e) => errors.push(e.error.message)
     // layerRig reuses its output. Capture independent poses for both actors and each arm.
@@ -85,6 +98,13 @@ try {
     const setup = tissueSetup(file, COUNT), { tables, values } = setup, N = tables.N, rows = [], say = (name, ok, text) => rows.push({ name, ok, text }), mm = (v) => (1000 * v).toFixed(2) + ' mm'
     const two = (a, b) => { const o = new Float32Array(a.length + b.length); o.set(a); o.set(b, a.length); return o }, beside = (M, x) => { const o = Float32Array.from(M); for (let i = 0; i < COUNT; i++) o[12 * i + 3] += x; return o }, ease = (u) => { u = Math.min(1, u); return u * u * (3 - 2 * u) }
     const three = (lane, p = 0) => Float32Array.from({ length: 3 * N }, (_, i) => lane[4 * (N * p + Math.floor(i / 3)) + (i % 3)]), far = (a, b, x = 0) => { let m = 0, s = 0; for (let i = 0; i < 3 * N; i += 3) { const d = Math.hypot(a[i] - b[i] - x, a[i + 1] - b[i + 1], a[i + 2] - b[i + 2]); m = Math.max(m, d); s += d * d } return [Math.sqrt(s / N), m] }
+    function cellRatio({tet,vol},coords,t){
+      const a=4*tet[4*t], b=4*tet[4*t+1], c=4*tet[4*t+2], d=4*tet[4*t+3]
+      const u=coords[b]-coords[a], v=coords[b+1]-coords[a+1], w=coords[b+2]-coords[a+2]
+      const x=coords[c]-coords[a], y=coords[c+1]-coords[a+1], z=coords[c+2]-coords[a+2]
+      const i=coords[d]-coords[a], j=coords[d+1]-coords[a+1], k=coords[d+2]-coords[a+2]
+      return (u*(y*k-z*j)+v*(z*i-x*k)+w*(x*j-y*i))/(6*vol[t])
+    }
     if(cellTest){
       const {tissueTables}=await import(entry)
       // Isolate one volume mode. A unit simplex has volume 1/6. Pin its
@@ -134,14 +154,18 @@ try {
         'no active load from the old region lane')
       pair.destroy()
       signals.destroy()
-      // KV = 1000, pin = 1000. First Newton step at J=.65 and J=1.2.
+      // KV = 1000, pin = 1000. The first Newton step follows directly
+      // from pressure (J^-2 - 1)/2 and tangent J^-3 below rest volume.
       const cell=simplex(0,6000,100)
       const volume=await create(cell)
-      volume.step(1/60,two(palette(.65),palette(1.2)),1,null,waves)
-      const first=await volume.read('X')
-      const expected=.65+(1/.65-1)/(1+1/.65**2)
-      say('compression pressure and tangent',Math.abs(first.X[14]-expected)<1e-5,first.X[14].toFixed(6))
-      say('extension stays quadratic',Math.abs(first.X[30]-1.1)<1e-5,first.X[30].toFixed(6))
+      for(const j of [.36,.5,.65,.9,1]){
+        volume.reset(0);volume.reset(1)
+        volume.step(1/60,two(palette(j),palette(1.2)),1,null,waves)
+        const first=await volume.read('X')
+        const expected=j+(j**-2-1)/2/(1+j**-3)
+        say('compression pressure and tangent J='+j,Math.abs(first.X[14]-expected)<1e-5,first.X[14].toFixed(6))
+        say('extension stays quadratic alongside J='+j,Math.abs(first.X[30]-1.1)<1e-5,first.X[30].toFixed(6))
+      }
       volume.reset(0);volume.reset(1)
       const proposal=new Float32Array(32)
       proposal[14]=-.65;proposal[15]=1
@@ -244,11 +268,11 @@ try {
       return {rows,errors}
     }
     if(shared==='elbow'){
-      // Cut two rings around the worst folded cell at Shadowbox tick 2572.
+      // Cut two rings around a deeply compressed elbow cell on this side.
       // Keep its actual neighbouring cells, SDF weights and passive materials.
       // No torso contact, motor, active fibres or injected waves in this test.
       const {tissueTables,measure}=await import(entry)
-      const focus=16544, ids=new Set([focus]), vertices=new Set()
+      const focus=left?21633:16544, ids=new Set([focus]), vertices=new Set()
       for(let layer=0;layer<2;layer++){
         for(const t of ids)for(const j of tables.tet.subarray(4*t,4*t+4))vertices.add(j)
         for(const j of vertices)for(let r=tables.round.start[j];r<tables.round.start[j+1];r++)ids.add(tables.round.all[r]>>2)
@@ -269,15 +293,24 @@ try {
       const steps=extended?12:16
       for(const angle of extended?[130,140,145]:[115,125,135,145]){
         sim.reset(0);sim.reset(1)
-        let least=1,at=0,firm=0,quiet=0,refused=0,slip=0,plain=1
+        let compressed=0,deficit=0,least=1,at=0,firm=0,quiet=0,refused=0,slip=0,plain=1
         for(let step=1;step<=steps+8;step++){
           const u=Math.min(1,step/steps)
-          const M=pose({fore:[0,0,angle]},u)
+          const M=pose({[left?'fore/1':'fore']:[0,0,angle]},u)
           sim.step(1/60,two(M,rest),2,null,wave)
           const {SHOW,BASE,met}=await sim.read('SHOW','BASE')
           refused+=met[0].refused+met[1].refused
           const packed=a=>Float32Array.from(patch.node,(_,i)=>a[i+Math.floor(i/3)])
           const stats=measure(patch,packed(SHOW),packed(BASE))
+          // Count and integrate severe compression over the entire bend.
+          // The worst cell alone often sits on the solver's volume reserve.
+          for(let t=0;t<patch.T;t++){
+            const j=cellRatio(patch,SHOW,t)
+            if(j<.5){
+              compressed++
+              deficit+=(.5-j)*patch.vol[t]
+            }
+          }
           if(stats.least<least){least=stats.least;at=step}
           plain=Math.min(plain,stats.plain.least)
           for(let i=0;i<patch.N;i++){
@@ -286,8 +319,9 @@ try {
             slip=Math.max(slip,shift(i));quiet=Math.max(quiet,shift(i+patch.N))
           }
         }
-        say('elbow '+angle+' deg, '+cells.length+' tets',least>=.299 && slip<.035 && quiet<1e-5 && !refused && firm<.002,
-          'min J '+least.toFixed(5)+' at step '+at+', binding '+plain.toFixed(4)+', firm '+mm(firm)+', peak '+mm(slip)+', resting neighbour '+mm(quiet)+', refused '+refused)
+        say((left?'left':'right')+' elbow '+angle+' deg, '+cells.length+' tets',least>=.299 && slip<.035 && quiet<1e-5 && !refused && firm<.002,
+          'min J '+least.toFixed(5)+' at step '+at+', binding '+plain.toFixed(4)+', firm '+mm(firm)+', peak '+mm(slip)+', resting neighbour '+mm(quiet)+', refused '+refused+
+          ', below half '+compressed+' cell-steps, mean deficit '+(1e6*deficit/(steps+8)).toFixed(4)+' mL')
       }
       sim.destroy();wave.destroy()
       return {rows,errors}
@@ -500,30 +534,23 @@ try {
         async function audit(tick){
           const {tet,vol,hold,node,T}=tables
           const {X,LAST,BASE,SHOW,met}=await volume.solver.read('X','LAST','BASE','SHOW')
-          function ratio(coords,t){
-            const a=4*tet[4*t], b=4*tet[4*t+1], c=4*tet[4*t+2], d=4*tet[4*t+3]
-            const u=coords[b]-coords[a], v=coords[b+1]-coords[a+1], w=coords[b+2]-coords[a+2]
-            const x=coords[c]-coords[a], y=coords[c+1]-coords[a+1], z=coords[c+2]-coords[a+2]
-            const i=coords[d]-coords[a], j=coords[d+1]-coords[a+1], k=coords[d+2]-coords[a+2]
-            return (u*(y*k-z*j)+v*(z*i-x*k)+w*(x*j-y*i))/(6*vol[t])
-          }
           const minima=[]
           for(const positions of [X,SHOW]){
-            let bad=0,low=Infinity,cell=-1
+            let bad=0,low=Infinity,cell=-1,deficit=0
             for(let t=0;t<T;t++){
-              const J=ratio(positions,t)
+              const J=cellRatio(tables,positions,t)
               if(J<low){low=J;cell=t}
-              if(J<.5)bad++
+              if(J<.5){bad++;deficit+=(.5-J)*vol[t]}
             }
-            minima.push({cell,low,bad})
+            minima.push({cell,low,bad,deficit})
           }
           for(const cell of new Set(minima.map(m=>m.cell))){
             const corners=Array.from(tet.subarray(4*cell,4*cell+4))
-            const stages=[LAST,BASE,X,SHOW].map(p=>ratio(p,cell).toFixed(3))
+            const stages=[LAST,BASE,X,SHOW].map(p=>cellRatio(tables,p,cell).toFixed(3))
             const centre=[0,1,2].map(r=>Math.round(250*corners.reduce((a,i)=>a+node[3*i+r],0)))
             const groupId=file.a.group[cell]
             const group=groupId===255?'passive':file.volume.groups[groupId>>1]+(groupId&1?' L':' R')
-            console.log((box?'Box':'Star')+' tick '+tick+' cell '+cell+' '+group+' at '+centre+' mm, hold '+corners.map(i=>Math.round(hold[i]))+' N/m, J previous/binding/bulk/final '+stages.join('/')+', below half '+minima.map(m=>m.bad).join('/')+', refused '+met[0].refused)
+            console.log((box?'Box':'Star')+' tick '+tick+' cell '+cell+' '+group+' at '+centre+' mm, hold '+corners.map(i=>Math.round(hold[i]))+' N/m, J previous/binding/bulk/final '+stages.join('/')+', below half '+minima.map(m=>m.bad).join('/')+', deficit mL '+minima.map(m=>(m.deficit*1e6).toFixed(3)).join('/')+', refused '+met[0].refused)
           }
         }
         if(replay){
@@ -634,8 +661,8 @@ try {
           }
           const result=await showDigest()
           const interval=replay.start+'–'+last+' · '+replay.frames.length+' frame(s), '+N+' nodes'
-          if(replay.stress)say('Redistributed effort changes the surface',last===replay.end && result!==replay.result,interval)
-          else say('Exact final tissue positions',last===replay.end && result===replay.result,interval)
+          if(replay.stress)say('Redistributed effort changes the surface',last===replay.end && result!==replay.expected,interval)
+          else say('Exact final tissue positions',last===replay.end && result===replay.expected,interval+' · '+result)
           if(replay.isolate){
             // Freeze incoming waves and bone trajectories. Measure only the
             // additional active stress in the bulk solver over this interval.
@@ -1160,7 +1187,7 @@ try {
     { const things = createSurroundings(device, 4), solo = await createTissueGpu(device, tables, values, { surroundings: things }), M = pose({}); let hi = -9; for (const i of tables.on) if (tables.node[3 * i + 1] > 0.8 && tables.node[3 * i + 1] < 0.95) hi = Math.max(hi, tables.node[3 * i]); for (let i = 0; i < 30; i++) { things.set([{ kind: 'box', at: [hi + 0.1 - 0.02 * ease(i / 20), 0.87, 0], half: [0.1, 0.1, 0.5] }]); solo.step(1 / 60, M) }
       const r = await solo.read('SHOW', 'WALL'); let deep = 0, n = 0; for (const i of tables.on) if (r.WALL[4 * i] && !tables.hold[i]) { n++; deep = Math.max(deep, r.WALL[4 * i] * -r.SHOW[4 * i] + r.WALL[4 * i + 3]) } const c = await solo.check(); say('a box pressed 20 mm into the body', n > 3 && deep < 0.006 && !c.turned, `${n} skin nodes on it, deepest ${mm(deep)}, volume ${c.volume.toFixed(3)}`); solo.destroy() }
     await device.queue.onSubmittedWorkDone(); const t = performance.now(), M = pose({}); for (let i = 0; i < 10; i++) gpu.step(1 / 60, two(M, beside(M, 5))); await device.queue.onSubmittedWorkDone(); return { rows, ms: (performance.now() - t) / 10, errors, adapter: adapter.info?.description }
-  }, [entry,process.argv.includes('--lattice'),process.argv.includes('--start'),(boxing || replay || process.argv.includes('--live-star'))?'live':process.argv.includes('--contact')?'contact':process.argv.includes('--elbow')?'elbow':process.argv.includes('--fold')?'fold':process.argv.includes('--shared'),process.argv.includes('--extended'),process.argv.includes('--compression'),process.argv.includes('--cell'), process.argv.includes('--scapula'),boxing||!!replay,cranial,guardOnly,captureDir?windows:[],replay])
+  }, [entry,process.argv.includes('--lattice'),process.argv.includes('--start'),(boxing || replay || process.argv.includes('--live-star'))?'live':process.argv.includes('--contact')?'contact':process.argv.includes('--elbow')?'elbow':process.argv.includes('--fold')?'fold':process.argv.includes('--shared'),process.argv.includes('--extended'),process.argv.includes('--compression'),process.argv.includes('--cell'), process.argv.includes('--scapula'),boxing||!!replay,cranial,guardOnly,captureDir?windows:[],replay,process.argv.includes('--left')])
   if (r.shoulders) {
     const { measured, count } = await scapularGap()
     const peaks=[0,0,0,0]
@@ -1182,5 +1209,12 @@ try {
   }
   for (const { name, ok, text } of r.rows) { bad += !ok; console.log(ok ? 'ok  ' : 'FAIL', name + ':', text) }
   if (r.errors.length) { bad++; console.log('FAIL', r.errors[0].slice(0, 900)) } if(r.ms!=null)console.log('     one step of two people', r.ms.toFixed(0), 'ms in software (' + r.adapter + ')')
+  await page.close()
+}
+try {
+  for(const path of paths){
+    if(path)console.log('Replay',String(path))
+    await check(readReplay(path))
+  }
 } catch (e) { bad++; console.log('FAIL', e.stack) } finally { await browser.close() }
 process.exit(bad ? 1 : 0)
