@@ -4,11 +4,11 @@
     "scripts/layers/ana-job.json": "56e9077f3ea9321d6ff3241740e8de51949c8540964e352d5bea86bfbc8e5849",
     "scripts/layers/derive-ana.py": "51bb4a37798d933196b1b790324ddd0336477b417731ab0ebc64ff41e87307c5",
     "public/characters/ana-head.json": "2e0814d0cdb9fae33f1438ce8e6f6fbcc5e147e1bbf39480050b9eb00a14eb3b",
-    "public/characters/ana-body-bones.bin": "d60d93944992416ef05e7cbc7ec6b1d08bb416c3ef5dd182e8671312ddc610d5",
+    "public/characters/ana-body-bones.bin": "b247cd3eb17b38886a2ab125081bcf73e866ca8e1e06a76bf9f06c5e2fadecd4",
     "public/characters/ana-body-muscles.bin": "207a2f924dd01faddc6d483334be68df0b531ef5b6219082a6f77ea1c377622a",
     "public/characters/ana-head-bones.bin": "1f36efd8a3cefd4cbd8e1fdb07e8f7f6a6a417fafbb625ea0669a28b1b62b4f1",
     "scripts/layers/ana-poses.json": "e07c4cbee52a4fc6d0663f1b94a8b8ffd7ffd73330602c1848ffe08824110236",
-    "src/engine/characters/skin-shapes.js": "9ebd9f44d821175a8aca0e42d29c1adaa98e9bc961841f48454c3490e8e0cfba",
+    "src/engine/characters/skin-shapes.js": "5edd0cdfa57da45fabec82104ebef479669dd637dfa199b36b67da4466591107",
     "src/engine/characters/shoulder-blade.js": "1a48f1fe65f6d9d8f098aa9fd4b34a90e00becf4935076d153bc03481a676e1b",
     "src/engine/characters/foot-form.js": "fe13106598ccf577b7378361693d120b13979e7b7de9c645f608c523c6a42a2e",
     "src/engine/ana/suit-body.js": "7fd6d1b72451664f5ecfe448402af17a7e43ccd4ddd6170d8c327da35ebb0aec",
@@ -33,7 +33,7 @@
   },
   "outputs": {
     "skin.bin": "8fa5b10f1856a03326e42aa2b4ab9a164aec2f6e72af39c3f213f37a23ccad62",
-    "arms.bin": "7ba08e851c45cbff2fcb04221a551e2d1904959f6d8b7b244f44c2767872fd72",
+    "arms.bin": "b0fb68fe2df5726b892e1a3972901210e3473e9e9808a3231b63988f460e091f",
     "feet.bin": "2c86e7153e02add684c605c7a45630dd675756437a4f5aebe4e34dd95dfd2a46",
     "volume.bin": "959bbb9bf207f67e364b99594b0a6db06b31560d309bf43276fe7df622cdf1b6"
   },
