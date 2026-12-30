@@ -257,3 +257,6 @@ Readers: 16 men of LibriTTS train.clean.100 and 14 of VCTK half D. (M)
 | wrong words, clear, and the 74 words clear | not more by 4; not under by 5 |
 | UTMOS22 | not under by 0.1 |
 | sounds without the folds (S, F, T) | the same |
+
+**Choice (M, 20 texts of `m`; 07:45 UTC, frozen before the test): `presentclear2` and `presentclearfolds2`** (`scripts/forms.json`). Only `source` is different: [3500, -4, 2] and [5000, 9, 2.5] became [3800, -7, 3] and [5000, 10, 2.5]. Peak at 3.8 kHz 9.1 -> 6.9 dB, vowels at 3 to 4 kHz +7 -> +5 dB, at 4 to 5.5 kHz +2 -> 0. L, M, N lose 1 dB at 4 to 5.5 kHz.
+**Lower man: no repair.** Three trials of the filters moved his dip only from 13.5 to 12.1 dB. The cause is his pocket: 1.7 cm takes away the sound round 35000 / (4 x 1.7) = 5.1 kHz. Another pocket is another tube, and the lesson of section 9 is that each change of the tube needs all tests again. The level there (-6 and -8 dB against the goal) is inside the range of the readers.
