@@ -160,3 +160,23 @@ Way of the spectrum loss from `now` to the lowest value:
 | arm (b) of the older record (free pulses) | 33 % | 31 % | - | - |
 
 First clips (16:20 UTC, commit 114297766): `clips/constants/<f5 f6 f7>-man-<teacher | now | d>.mp3`, from the training copy, 70 Hz to 7.2 kHz, -23 LUFS, mp3 128 kbit/s.
+
+## 12. Which freedom does the engine lack? First numbers (M, 16:49 UTC, f5 to f7, four noises)
+All forms go on from `d` for 150 steps. Change against `now`:
+
+| more is free | spectrum loss (`d` 2.36) | way | UTMOS22 | NISQA-TTS | near frame | mean share (16 to 84 %) |
+|---|---|---|---|---|---|---|
+| `none`, only more steps | 2.35 | 19 % | -0.01 (0.05) | +0.17 (0.09) | -2.8 (0.3) | 0.07 (-0.08 to 0.21) |
+| `tube`, 12 widths in time | 2.35 | 19 % | -0.03 (0.07) | +0.21 (0.08) | -2.0 (0.3) | **0.05** (-0.16 to 0.26) |
+| `pulse`, 16 amounts for each pulse | 2.22 | 31 % | +0.07 (0.02) | +0.29 (0.09) | -3.4 (2.0) | **0.36** (0.30 to 0.42) |
+| `filter`, 24 numbers each 10 ms | 2.01 | 50 % | +0.08 (0.02) | +0.45 (0.11) | -6.1 (1.5) | **0.48** (0.40 to 0.56) |
+
+- **A freer tube brings nothing, not even in the spectrum loss.** So a second narrow place, other widths or side walls that move the width of the tube are not what is missing (12 widths, each at most 0.6 cm, as fast as the mouth).
+- **A filter that is free in time brings back half of the loss.** It is no part of a throat. In voiced sounds it moves by 4 dB (standard deviation) at all frequencies, half of its power is faster than 15 Hz, and nearly nothing stands still (1 to 2 %).
+- `fit.py`'s arm (b) had the same free pulses with the constants of today: share 0.10 to 0.13. On the new constants the same freedom gives 0.36 (other sentences, so only a hint).
+
+**Next question, written before its numbers (16:52 UTC).** What must be able to move, and how fast?
+- `slow`: the same free filter, but through the mean over 70 ms as the mouth. If it keeps two thirds of the gain of `filter`, the error moves with the speech and a network could give it from the picture. If it keeps under a third, the gain is in the changes from pulse to pulse.
+- `branch`: the physical candidates for a filter that the tube cannot make. These parts stand still in the engine and now move as slowly as the mouth: area and length of the two pockets beside the voice box, the hollow spaces beside the nose, the gap between the folds with the windpipe under it, the echo at the folds, the length of the tube.
+- `filter+pulse`: both upper limits together. Forecast of section 10: 0.5.
+Forecast (I): `slow` keeps 45 % of the gain in the share; `branch` spectrum loss -0.03, opinion nothing.
