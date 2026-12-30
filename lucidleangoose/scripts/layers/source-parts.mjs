@@ -28,7 +28,7 @@ function close(p) {
 export function box(points) { const lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = 0; i < points.length; i++) { lo[i % 3] = min(lo[i % 3], points[i]); hi[i % 3] = max(hi[i % 3], points[i]) } return { lo, hi } }
 
 /** Round the flat triangles: Phong tessellation (Boubekeur and Alexa 2008), N parts for each edge. */
-export function rounded({ points, triangles }, N = 2) {
+export function rounded({ points, triangles }, N = 2, limit = Infinity) {
   const nor = new Float64Array(points.length), p = (i) => points.subarray(3 * i, 3 * i + 3)
   for (let t = 0; t < triangles.length; t += 3) for (const k of XYZ) {
     const [A, B, D] = [0, 1, 2].map((r) => p(triangles[t + ((k + r) % 3)])), e = XYZ.map((r) => B[r] - A[r]), f = XYZ.map((r) => D[r] - A[r]), c = cross(e, f), l = hypot(...c) || 1, w = Math.acos(max(-1, min(1, (e[0] * f[0] + e[1] * f[1] + e[2] * f[2]) / (hypot(...e) * hypot(...f) || 1))))
@@ -41,7 +41,11 @@ export function rounded({ points, triangles }, N = 2) {
     for (let i = 0; i <= N; i++) { row.push([]); for (let j = 0; j <= N - i; j++) {
       const w = [(N - i - j) / N, i / N, j / N], x = XYZ.map((k) => q.reduce((s, v, r) => s + w[r] * points[3 * v + k], 0)), y = [0, 0, 0]
       q.forEach((v, r) => { const h = XYZ.reduce((s, k) => s + nor[3 * v + k] * (x[k] - points[3 * v + k]), 0); for (const k of XYZ) y[k] += w[r] * (x[k] - h * nor[3 * v + k]) })
-      row[i].push(add(x.map((v, k) => 0.4 * v + 0.6 * y[k])))
+      // On a sparsely sampled shaft, normals at the ends describe the
+      // flared joint heads. Unbounded projection can bow the shaft outward.
+      const distance = hypot(y[0]-x[0], y[1]-x[1], y[2]-x[2])
+      const wPhong = distance > 0 ? min(0.6, limit / distance) : 0.6
+      row[i].push(add(x.map((v, k) => (1-wPhong) * v + wPhong * y[k])))
     } }
     for (let i = 0; i < N; i++) for (let j = 0; j < N - i; j++) { tri(row[i][j], row[i + 1][j], row[i][j + 1]); if (j < N - i - 1) tri(row[i + 1][j], row[i + 1][j + 1], row[i][j + 1]) }
   }

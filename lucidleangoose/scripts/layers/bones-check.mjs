@@ -11,11 +11,15 @@ head.bodies.forEach((q, i) => {
   q.map.forEach((id, m) => { if (id < 2) return; const c = [m % q.size[0], Math.floor(m / q.size[0]) % q.size[1], Math.floor(m / q.size[0] / q.size[1])]; q.kept[id - 2].forEach((d, j) => { const s = (d / 127) * q.band; if (Math.abs(s) < 0.45 * q.h) q.points.push([j % 9, Math.floor(j / 9) % 9, Math.floor(j / 81)].map((x, k) => q.lo[k] + (c[k] * 8 + x) * q.h).concat(s)) }) })
 })
 const body = (name, kind = 'bone') => head.bodies.find((q) => q.name === name && q.kind === kind)
+// --hands evaluates just the radius, palm and digit interfaces, on both
+// sides. Fail on overlap in the straight reference and report motion separately.
+const hands = process.argv.includes('--hands')
 const pairs = [['pelvis', 'femur', 'hip'], ['femur', 'shin', 'knee'], ['femur', 'patella', 'knee cap'], ['shin', 'foot', 'ankle'], ['scapula', 'humerus', 'shoulder'], ['humerus', 'ulna', 'elbow, ulna'], ['humerus', 'radius', 'elbow, radius'], ['ulna', 'radius', 'ulna and radius'], ['radius', 'palm', 'wrist'], ['chest', 'clavicle', 'breast bone and collar bone'], ['scapula', 'clavicle', 'shoulder blade and collar bone'], ['chest', 'scapula', 'ribs and shoulder blade'],
   ...[1, 4, 7, 10].flatMap((f, i) => [['palm', 'finger:' + f, 'knuckle ' + (i + 1)], ['finger:' + f, 'finger:' + (f + 1), 'finger ' + (i + 1) + ', middle joint'], ['finger:' + (f + 1), 'finger:' + (f + 2), 'finger ' + (i + 1) + ', end joint']]), ['palm', 'finger:13', 'thumb, root'], ['finger:13', 'finger:14', 'thumb, middle joint'], ['finger:14', 'finger:15', 'thumb, end joint'], ['pelvis', 'v:1', 'pelvis and lowest vertebra'], ...Array.from({ length: 16 }, (_, i) => ['v:' + (i + 1), 'v:' + (i + 2), 'vertebrae ' + (i + 1) + ' and ' + (i + 2)]), ['v:6', 'chest', 'vertebra 6 (T12) and ribs'], ['pelvis', 'chest', 'pelvis and ribs'], ['chest', 'humerus', 'ribs and upper arm'], ['pelvis', 'palm', 'pelvis and palm']]
 const { rest, poses } = JSON.parse(readFileSync(process.argv[2])), move = layerRig(head.rest, rest), centre = ['pelvis', 'chest'], found = new Map()
 const row = (m, i, s) => Array.from({ length: 12 }, (_, k) => m[12 * i + k] * (s && k % 4 === 2 ? -1 : 1))
 const run = (m, note) => { for (const left of [0, 1]) for (const [an, bn, label] of pairs) {
+  if (hands && !(bn === 'palm' && an === 'radius' || bn.startsWith('finger:'))) continue
   const A = body(an), B = body(bn); if (left && !A.pair && !B.pair) continue
   const M = row(m, boneIndex(an, left), left && A.pair), N = row(m, boneIndex(bn, left), left && B.pair), key = label + (A.pair || B.pair ? (left ? ', left' : ', right') : '')
   // from A to the rest place of B: both are stiff, size 1
@@ -27,3 +31,10 @@ run(move(still), 'rest'); poses.forEach((p) => { const m = move(Float32Array.fro
 const say = (v, band) => (v > band * 0.95 ? '>' + (1000 * band).toFixed(1) : (1000 * v).toFixed(1)).padStart(6)
 console.log('distance between the surfaces, mm (below 0: one bone in the other). rest; then the smallest and the greatest in', poses.length, 'poses')
 for (const [k, f] of found) console.log(k.padEnd(38), say(f.rest[0], f.band), ' ', say(f.moving[0], f.band), say(f.moving[1], f.band))
+
+if (hands) {
+  if (found.size !== 32) throw Error('Incomplete hand joint sample')
+  for (const [key, f] of found) {
+    if (!(f.rest[0] > 0 && f.rest[0] < f.band * .95)) throw Error('Check resting joint space at ' + key)
+  }
+}
