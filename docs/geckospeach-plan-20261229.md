@@ -182,6 +182,8 @@ No person has listened to these voices yet. All repairs were made without a larg
   - Woman: not decided. One measure puts her own filters, hisses and folds first, the other the same place as for the man.
   - Open: is it the engine or the network that controls it? An earlier sentence said "the engine"; the data do not support it. A small proof with two arms runs (branch wip/geckospeach-fit).
   - The plan from the text costs little: probably about 0.1 in UTMOS22. Random changes of the pulses make the voice worse.
+- **Which part of the voiced sounds?** (M, not checked, [record, section 8](https://github.com/danbri/glitchcan-minigam/blob/wip/geckospeach-fine/geckopeach/research/fine-form-20261230/README.md)): our sound of the folds, in the true envelope of Kokoro, costs 0.55 (man) and 0.31 (woman) in NISQA-TTS. This is about half of the loss of the whole engine; in the near frame of WavLM it is about a quarter. For the man the irregular part has the largest share. Made noise of the same power does not replace it. **The controls of the method lose too much, so this is an indication and no proof.**
+- **Two repairs are in work:** breath and resonances that follow the gap of the folds (branch wip/geckospeach-fine-physics), and a small network that gives each pulse its form (branch wip/geckospeach-fine-learned). An independent check comes after them.
 - **The new lengths are live** beside the old ones: https://danbri.github.io/glitchcan-minigam/geckopeach/snapshots/people-live-9/ . Wrong words in speech noise (Parakeet): woman 11.9 to 8.3 %, man 14.4 to 12.4 %; only the change of the woman is larger than the error.
 - The man has nearly the same tune in each sentence: 0.40, readers up to 0.36 (M).
 - Some short lists still have no pause (M).
