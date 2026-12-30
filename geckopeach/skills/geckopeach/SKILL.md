@@ -2644,3 +2644,13 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - The form of the noise inside the period cannot be measured this way: made sounds with constant noise read 2 to 7 dB.
 - Compare noise shares only on the same pulses. A program that keeps only clearly voiced pulses reads several dB less noise.
 - `lack.load` reads 16 and 48 kHz only; a 24 kHz file gives a wrong sound with no error. Do not name a Python file `numbers.py`: it hides a standard module.
+
+### Less regular folds without a buzz: what the physics gave (2026-12-30; record: `research/fine-form-20261230/physics.md`; persons `scripts/physics/new.json`)
+- **A gap that couples the mouth with the windpipe makes the voice worse here** (UTMOS22 -0.2 to -0.9). The networks learned the mouth with a constant echo of 0.9 at the folds, so the mean loss is already in their bandwidths. A wave that comes back moves the first resonance and adds 1 to 4 dB at 300 to 800 Hz. Do this only together with new training.
+- In such a coupling: the learned pulse already is the flow with the load of the mouth, so do not put it in again; a filter with a delay in the loop makes the tube unstable (the mass of the air in the gap does not); check the level of the bands before you run a judge.
+- **Let the chance depend on the loudness.** Law of 72 readers: the period changes 0.6 % in the loud voice and 5 % in the weak voice. `pulses: { weaker: 15.5, period: 0.5, slow: 0.15, grows: 1, strength: 0.18, edge: 6, softer: 0.03 }` brings man8 into the range of the readers in nearly all rows of `loud.py`.
+- **No chance in the form of the pulse.** Changes of the softness (Rd) from pulse to pulse cost more than half of the UTMOS22 loss and do not lower the cepstrum. A softer closing as a rule of the loudness is safe. Breath that follows each single pulse is worse still (-0.32).
+- **`full: 400` of `folds8` costs the man** 0.07 in UTMOS22 and makes the cepstrum higher. The woman needs it.
+- A sharper closing gives no better score; it only makes the voice more regular (cepstrum +0.6 to +1.2 dB).
+- The peak of the cepstrum of LibriTTS readers is low also because of noise and rooms (bdl in a quiet room: 20.7 dB; the middle man: 18.7). Do not add noise only to reach the middle.
+- Never call one trial at a load of 15 "the cost of the audio thread": the numbers go from 190 to 980 ms for the same code. Take the least of several runs with both forms in turn (`scripts/physics/cost.mjs`).

@@ -106,3 +106,17 @@ The largest risk: A makes the first resonance weak, so the voice gets thin or th
 - **12:25 UTC, clips of the frozen forms** in `clips-physics/new/` (48 files: 8 texts; woman, man and lower man; `now` and `new`), before any number of the test.
 - 12:23 to 12:40 UTC (M): **other persons do not change.** sha256 of the samples, old engine (origin/wip/geckospeach-fine) against this branch, 48 and 44.1 kHz, three texts, four settings each of folds, speed and pitch: the five persons of people-live-8 are the same in 120 of 120 (`same.mjs`), nine older persons in 216 of 216 (`men-clear-20261230/scripts/same.mjs`).
 - **Page** (M, Chromium at 390 px, `page-check.mjs`, all passed): `node scripts/physics/page.mjs <people-live-8> <new folder>` makes a copy of the page with the four new persons beside the persons of today; with `<people-live-9>` as a third folder it makes the same for the newer page (the engine of that page and the changes here go together without a conflict). First sound after 60 to 75 ms, no errors, the page is not wider than the screen. Not tested: a real phone, Safari.
+- 12:46 UTC, **test, first result: words, Parakeet, 40 new sentences, wrong words in %** (M; in brackets new minus now, and the range of 90 % when the sentences are drawn again):
+
+| person | clear | noise 5 dB | noise 0 dB | noise -5 dB |
+|---|---|---|---|---|
+| woman now | 1.1 | 1.7 | 7.3 | 58.0 |
+| woman new | 1.1 (0.0) | 2.2 (+0.6) | 9.5 (+2.2; -0.3 to +5.1) | 60.5 (+2.5; -3.6 to +8.2) |
+| man now | 1.4 | 3.1 | 9.0 | 69.7 |
+| man new | 0.8 (-0.6) | 3.1 (0.0) | **12.9 (+3.9; +0.8 to +7.2)** | 70.9 (+1.1; -4.4 to +6.4) |
+| lower man now | 1.7 | 4.5 | 16.0 | 77.0 |
+| lower man new | 1.7 (0.0) | 3.4 (-1.1) | 18.8 (+2.8; -1.7 to +7.2) | 79.0 (+2.0; -3.0 to +6.9) |
+| higher man now | 1.7 | 2.2 | 12.0 | 66.7 |
+| higher man new | 1.7 (0.0) | 2.8 (+0.6) | 10.6 (-1.4) | 65.0 (-1.7) |
+
+  Clear: inside the limit for all. **In noise at 0 dB the limit of 2 % is not kept for the woman, the man and the lower man**; only for the man is the difference more than chance. Means of the three noises: +1.8, +1.7, +1.2, -0.8.

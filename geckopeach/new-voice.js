@@ -147,6 +147,8 @@ const SEEN = ['lipAp', 'lipLen', 'tipDeg', 'bodyDeg', 'velum']
 //   pulses: the own numbers of a person for class Uneven; then the pulses also change with the choice `breath`. leak: dB more breath
 //   in the bands n1 to n4 when the voice is weak. rough: { breath: dB more breath there in every voiced sound, shape: changeShapes() }. creak: { least, dB, breath, top }: single slow pulses at the end of a
 //   sentence: creakOf(). Why these numbers: research/woman-folds-20261229/README.md
+//   pulses.softer: a softer closing in a weak voice, class Uneven. fine: { open: [0.4, 0.2] }: so much of the breath under and over 2.5 kHz
+//   comes in the open part of the period: research/fine-form-20261230/physics.md
 //   high: the noise over 7 kHz, see highOf(): research/high-sounds-20261229/README.md
 //   air: [Hz, dB]: the breath of the folds is so many dB weaker over this frequency. 'vowel' and 'open' in `hiss`: the noise of the lips and the tongue
 //   in a sound that has none. high.over: a soft end over 11 kHz. Why: research/real-readers-20261229/README.md
