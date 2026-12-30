@@ -1,0 +1,75 @@
+# The learned correction for the woman (started 30 December 2026, 21:40 UTC)
+
+Branch `wip/geckospeach-correction-woman`, from `wip/geckospeach-correction`. Marks: M measured, R read, I inferred, N not tested.
+**No person has judged this. Only the owner's ear decides; a computer score never proves a good voice.**
+Sections 1 to 6 were written and pushed before any number of this work.
+
+**The correction is not physics.** The physical engine still makes the sound (folds, tube, nose, hiss). A small network that learned from a synthetic voice changes each pulse and the noise between the pulses.
+
+## 1. Question
+Does the same small learned correction that helped the man bring back a clear part of the lost naturalness of the **woman**, for new sentences and from plain text?
+
+The owner wrote: "Ana - pity we dont have a goid female voice yet".
+
+Known for the man (R, [record](../learned-correction-20261230/README.md), section 7): 136,464 numbers of 8 bits, size and phase of each pulse and the noise at four places of each period, 0.75 of what the network says, 20 minutes of learning as the best mean. Share of the loss of opinion that comes back: 0.50 behind the tube, 0.57 in the engine. From text UTMOS22 +0.20, NISQA +0.14.
+
+Known for the woman (R, [groups.md](../part-of-the-engine-20261230/groups.md)): with the plain form, 36 sections of tube, her loss is UTMOS22 **0.051** (0.007) and NISQA **0.325** (0.054). In UTMOS22 this is a quarter of the man's loss.
+
+## 2. The base
+Her networks (`new-voice-away`: times, melody, picture, mouth) learned from Kokoro `af_heart` (R; Apache-2.0, a synthetic voice). The page people-live-9 uses them for `woman9`. Three forms:
+
+| form | what |
+|---|---|
+| `tube36` | the plain form of `groups.md`: no repairs made by hand, tube of 36 sections. The nearest body to af_heart, but it has a likeness of 0.45 to the ARCTIC reader ljm (R, `../woman-mouth-20261229/README.md`, section 8), over the limit of 0.35. **So it can not become a person of the page. For comparison only.** |
+| `body` | the plain form in the body of `woman9` (35 sections, throat 0.9; likeness at most 0.30, R) |
+| `woman9` | `body` with all repairs made by hand: hisses, irregular pulses, more breath, noise over 7 kHz |
+
+**Choice between `body` and `woman9`:** with af_heart's true picture, times and closings, 23 choice sentences, four noises. The form with the smaller loss is the base (mean of UTMOS22 loss and NISQA loss, each divided by the loss of `woman9`). If the two differ by less than the error, I take `body`: fewer rules made by hand, and the same kind of start as the man.
+
+## 3. Data
+- Teacher: Kokoro `af_heart`. No recording of a person.
+- **Learning:** 24.5 minutes of af_heart are on the machine (492 sentences, Common Voice, CC0; her mouth learned from them). New: sentences of `texts-learn.json` of the man, until there are about 50 minutes.
+- **Choice:** the 24 sentences `v01` to `v24` of the man (`v07` has no plan and is left out). They choose the base, the amount and the form.
+- **Test:** the 24 sentences of `groups.md` (`g01` to `g24`), said by af_heart. One test, at the end.
+- No text of one group is in another group; a program checks it.
+- Each sentence with the true picture, a third of them also with the picture of the text network. The voice part and the noise part alone. One noise for the learning, four for the scores. Less than for the man because of the disk.
+
+## 4. The learning
+The frozen form of the man: `pulsemean`, width 96, 160 inside, 20 to 25 minutes, only the best mean. Then the amount: 0.5, 0.75 or 1.
+
+High pitch (about 200 Hz, 110 for the man). What I check, and change only for a reason:
+1. **The window of a pulse** goes from the pulse before to the pulse after. It follows the period, so it becomes shorter by itself (I).
+2. **The limit of 200 pulses in a piece of 1 s** is too small for her: the pulses after number 200 would get no correction. It must be about 400. This is a fault for her, not a choice.
+3. **The 32 sizes and 16 phases** have places nearer to each other than two harmonics of her voice under about 1 kHz. This costs nothing: the network can say equal numbers (I). Kept.
+4. **The noise at four places of a period:** 1.25 ms from place to place, windows of 2.5 ms. The network then knows less about narrow bands of the noise. Two places would have the timing of the man and half of the cost. I change it only if the cost is over the limit.
+5. **Sign and delay:** af_heart has the same sign as our sound, and a delay of 86 samples (man: opposite, 82) (R).
+- **Controls:** `still` (one filter for all, 2 minutes of learning) and `swap` (the correction of another sentence).
+- Limit: 60 minutes of learning in sum.
+
+## 5. Measures and rule (I keep it)
+Same preparation of all sounds (`ear/scripts/norm.py`) before each score. Loss = teacher minus now. Share = (corrected minus now) / loss, mean of UTMOS22 and NISQA-TTS, mean of four noises.
+
+**First her loss.** If a third of the loss in one model is smaller than the standard error of the paired difference, this model cannot see the rule. Then it counts only as "not worse", and the share is that of the other model. I decide this on the choice sentences, before any learning.
+
+**Good if** on the 24 test sentences with the true picture the share is **1/3 or more** and neither model is worse than now, **and** the chain from text does not lose (neither model lower by more than 2 standard errors; wrong words of Whisper small.en not over 1 point more, clear and in noise at 0 dB).
+
+**Likeness** (the program of the project, three models): no corrected voice comes nearer than **0.35** to one of the ten CMU ARCTIC readers. This is a limit for a page person. Nearness to af_heart is reported.
+
+If yes: her numbers beside the man's in JavaScript (off by default, loaded only for her, equal to Python, all other persons the same samples, finite samples at all speeds, pitches and rates), and a page: woman with and without the correction, `woman9`, and the corrected man; tested in Chromium. If no: I say why. The cost limit is 15 % of the time of the engine.
+
+## 6. Forecasts (I, before any number)
+
+| | forecast |
+|---|---|
+| base | `body` is nearer than `woman9` |
+| loss of `body`, UTMOS22 / NISQA | 0.10 / 0.40 |
+| share, true picture, test sentences | 0.35 (UTMOS22 0.3, NISQA 0.4) |
+| best amount | 0.75 |
+| `still` | 0.05 |
+| `swap` | under -1 |
+| from text | UTMOS22 +0.05, NISQA +0.10 |
+| highest likeness to an ARCTIC reader (limit 0.35) | 0.34, from 0.30: the greatest risk of this work, because af_heart herself has 0.49 to ljm |
+| likeness to af_heart, TitaNet | 0.64 -> 0.72 |
+| cost | 18 %: two times as many pulses as for the man |
+
+## 7. Log
