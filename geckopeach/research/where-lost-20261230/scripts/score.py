@@ -47,14 +47,14 @@ def ref(folder, rows, out):
     np.savez(out, **o)
 def run(z, out, A):
     from harness import mos; from nisqa import Nisqa
-    Z = np.load(z); E = Ears(); U, D, Q = mos.get('utmos22', 2), mos.get('dnsmos-p808', 1), Nisqa(os.environ['NISQA']); O = pickle.load(open(out, 'rb')) if os.path.exists(out) else {}; B = {n: (jnp.asarray(Z[n + 'b']), jnp.asarray((Z[n + 'b'] ** 2).sum(1))) for n in NAMES}; who = jnp.asarray(Z['who'])
+    Z = np.load(z); E = Ears(); U, D, Q = mos.get('utmos22', 3), mos.get('dnsmos-p808', 1), Nisqa(os.environ['NISQA']); O = pickle.load(open(out, 'rb')) if os.path.exists(out) else {}; B = {n: (jnp.asarray(Z[n + 'b']), jnp.asarray((Z[n + 'b'] ** 2).sum(1))) for n in NAMES}; who = jnp.asarray(Z['who'])
     near = jax.jit(lambda x, b, bb, r: jnp.sqrt(jnp.maximum(((x ** 2).sum(1)[:, None] + bb[None] - 2 * x @ b.T + 1e9 * (who == r)[None]).min(1), 0)))
     for a in A:
         n, p = a.split('=', 1); F = sorted(glob.glob(p + '/*.wav') + glob.glob(p + '/*.flac')) if os.path.isdir(p) else sorted(glob.glob(p)); o = O.setdefault(n, {})
         for f in F:
             i = os.path.basename(f).rsplit('.', 1)[0]
             if i in o: continue
-            x = load(f); v = dict(utmos=float(U.score(x)), p808=float(D.score(x)), nisqa=Q(x / np.sqrt((x ** 2).mean()) * .05), sec=len(x) / 16000, **phys(x)); r = int(i.split('_')[0]) if i.split('_')[0].isdigit() and f.endswith('.flac') and 'readers' in f else -1
+            x = load(f); v = dict(utmos=float(U.score(x)), p808=float(D.score(x)) if os.environ.get('P808') else np.nan, nisqa=Q(x / np.sqrt((x ** 2).mean()) * .05), sec=len(x) / 16000, **phys(x)); r = int(i.split('_')[0]) if i.split('_')[0].isdigit() and f.endswith('.flac') and 'readers' in f else -1
             for m, h in zip(NAMES, E(x)): y = (h - Z[m + 'm']) @ Z[m + 'V']; k = len(y); M = (k + 99) // 100 * 100; v |= {m + 'near': float(np.asarray(near(jnp.asarray(np.pad(y, ((0, M - k), (0, 0)))), *B[m], r))[:k].mean()), m + 'n': k, m + 's': y.sum(0), m + 'S': (y.T @ y).astype(np.float32), m + 'm': ((h.mean(0) - Z[m + 'm']) / Z[m + 'sd']).astype(np.float32)}
             o[i] = v
         pickle.dump(O, open(out + '.t', 'wb')); os.replace(out + '.t', out); w = [v for v in o.values()]; print('%-22s %3d ' % (n, len(o)) + ' '.join(f'{k} {np.nanmean([q[k] for q in w]):.3f}' for k in ('utmos', 'nisqa', 'p808', 'wavlm6near', 'wavlm9near', 'hubert6near', 'mod4', 'mod10', 'mod25', 'shape', 'move', 'period', 'depth_low', 'depth_mid', 'depth_high', 'depth_top')), flush=True)
