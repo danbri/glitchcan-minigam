@@ -50,3 +50,8 @@ for what in sys.argv[2:]:
         if what == 'sum': # do the sounds add up?
             for m, l in K:
                 if n[m]: print(l, 'loss %.3f; sum of the 8 sorts of sounds A %.3f, B %.3f' % (loss(w, m).mean(), *[sum(gain(w, d, g, m).mean() for g in G[:8]) for d in 'AB']))
+        if what == 'one': # control 5: one cut in the middle of the sentence; what of the loss is back with the teacher in one half, against the mean of the changes by lot with 40 to 60 % of the time
+            for m, l in K:
+                if not n[m]: continue
+                s = -1. if m == 'near' else 1.; q = loss(w, m); a, b = (val(w, lambda c: s * (c(k) - c('O')), m) for k in ('c5-first', 'c5-last')); many = np.mean([gain(w, 'A', g, m, '~').mean() for g in ('change', 'loud', 'soft')] + [val(w, lambda c: s * (c('B~change') - c('O')), m).mean()]) / loss(w, m).mean()
+                if len(a): print(l, len(a), 'sentences; teacher in the first half %.0f %% (%.0f), in the last half %.0f %% (%.0f), mean %.0f %%; many changes by lot, half of the time: %.0f %%' % (*[100 * v / q.mean() for u in (a, b) for v in ms(u)], 50 * (a.mean() + b.mean()) / q.mean(), 100 * many))

@@ -27,6 +27,10 @@
 -23.0,
 -3.3
 ],
+"g02-man-2-ours-with-teacher-in-weak.mp3": [
+-23.0,
+-2.2
+],
 "g02-man-3-teacher-with-ours-in-change.mp3": [
 -23.0,
 -2.2
@@ -48,6 +52,10 @@
 -2.7
 ],
 "g02-man-9-nine-tenths.mp3": [
+-23.0,
+-2.6
+],
+"g02-man-9-three-quarters.mp3": [
 -23.0,
 -2.6
 ],
@@ -83,6 +91,10 @@
 -23.0,
 -5.7
 ],
+"g02-woman-2-ours-with-teacher-in-weak.mp3": [
+-23.0,
+-5.1
+],
 "g02-woman-3-teacher-with-ours-in-change.mp3": [
 -23.0,
 -5.2
@@ -106,6 +118,10 @@
 "g02-woman-9-nine-tenths.mp3": [
 -23.0,
 -5.4
+],
+"g02-woman-9-three-quarters.mp3": [
+-23.0,
+-5.8
 ],
 "g07-man-0-teacher.mp3": [
 -23.0,
@@ -135,6 +151,10 @@
 -23.0,
 -4.6
 ],
+"g07-man-2-ours-with-teacher-in-weak.mp3": [
+-23.0,
+-4.6
+],
 "g07-man-3-teacher-with-ours-in-change.mp3": [
 -23.0,
 -4.5
@@ -158,6 +178,10 @@
 "g07-man-9-nine-tenths.mp3": [
 -23.0,
 -4.8
+],
+"g07-man-9-three-quarters.mp3": [
+-23.0,
+-4.6
 ],
 "g07-woman-0-teacher.mp3": [
 -23.0,
@@ -191,6 +215,10 @@
 -23.0,
 -5.2
 ],
+"g07-woman-2-ours-with-teacher-in-weak.mp3": [
+-23.0,
+-5.2
+],
 "g07-woman-3-teacher-with-ours-in-change.mp3": [
 -22.9,
 -4.9
@@ -214,6 +242,10 @@
 "g07-woman-9-nine-tenths.mp3": [
 -23.0,
 -5.7
+],
+"g07-woman-9-three-quarters.mp3": [
+-23.0,
+-6.5
 ],
 "g13-man-0-teacher.mp3": [
 -23.0,
@@ -243,6 +275,10 @@
 -23.0,
 -3.4
 ],
+"g13-man-2-ours-with-teacher-in-weak.mp3": [
+-23.0,
+-3.4
+],
 "g13-man-3-teacher-with-ours-in-change.mp3": [
 -23.0,
 -4.7
@@ -266,6 +302,10 @@
 "g13-man-9-nine-tenths.mp3": [
 -23.0,
 -5.3
+],
+"g13-man-9-three-quarters.mp3": [
+-23.0,
+-4.1
 ],
 "g13-woman-0-teacher.mp3": [
 -23.0,
@@ -299,6 +339,10 @@
 -23.0,
 -7.8
 ],
+"g13-woman-2-ours-with-teacher-in-weak.mp3": [
+-23.0,
+-7.8
+],
 "g13-woman-3-teacher-with-ours-in-change.mp3": [
 -23.0,
 -7.8
@@ -322,6 +366,10 @@
 "g13-woman-9-nine-tenths.mp3": [
 -23.0,
 -8.3
+],
+"g13-woman-9-three-quarters.mp3": [
+-23.0,
+-8.4
 ],
 "g21-man-0-teacher.mp3": [
 -23.0,
@@ -351,6 +399,10 @@
 -23.0,
 -4.5
 ],
+"g21-man-2-ours-with-teacher-in-weak.mp3": [
+-23.0,
+-4.6
+],
 "g21-man-3-teacher-with-ours-in-change.mp3": [
 -23.0,
 -4.7
@@ -374,6 +426,10 @@
 "g21-man-9-nine-tenths.mp3": [
 -23.0,
 -5.1
+],
+"g21-man-9-three-quarters.mp3": [
+-23.0,
+-4.7
 ],
 "g21-woman-0-teacher.mp3": [
 -23.0,
@@ -407,6 +463,10 @@
 -23.0,
 -6.1
 ],
+"g21-woman-2-ours-with-teacher-in-weak.mp3": [
+-23.0,
+-6.1
+],
 "g21-woman-3-teacher-with-ours-in-change.mp3": [
 -23.0,
 -6.0
@@ -428,6 +488,10 @@
 -7.1
 ],
 "g21-woman-9-nine-tenths.mp3": [
+-23.0,
+-6.9
+],
+"g21-woman-9-three-quarters.mp3": [
 -23.0,
 -6.9
 ]
