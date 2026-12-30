@@ -51,6 +51,62 @@
 -23.0,
 -2.6
 ],
+"g02-woman-0-teacher.mp3": [
+-23.0,
+-5.2
+],
+"g02-woman-1-ours.mp3": [
+-23.0,
+-5.8
+],
+"g02-woman-2-ours-with-teacher-in-change.mp3": [
+-23.0,
+-5.8
+],
+"g02-woman-2-ours-with-teacher-in-loud.mp3": [
+-23.0,
+-5.3
+],
+"g02-woman-2-ours-with-teacher-in-low.mp3": [
+-23.0,
+-6.3
+],
+"g02-woman-2-ours-with-teacher-in-nasal.mp3": [
+-23.0,
+-5.8
+],
+"g02-woman-2-ours-with-teacher-in-release.mp3": [
+-23.0,
+-5.8
+],
+"g02-woman-2-ours-with-teacher-in-soft.mp3": [
+-23.0,
+-5.7
+],
+"g02-woman-3-teacher-with-ours-in-change.mp3": [
+-23.0,
+-5.2
+],
+"g02-woman-3-teacher-with-ours-in-low.mp3": [
+-23.0,
+-5.4
+],
+"g02-woman-7-control-by-lot-time-of-change.mp3": [
+-23.0,
+-5.2
+],
+"g02-woman-8-control-other-noise.mp3": [
+-23.0,
+-5.8
+],
+"g02-woman-9-half-way.mp3": [
+-23.0,
+-5.9
+],
+"g02-woman-9-nine-tenths.mp3": [
+-23.0,
+-5.4
+],
 "g07-man-0-teacher.mp3": [
 -23.0,
 -5.0
@@ -102,6 +158,62 @@
 "g07-man-9-nine-tenths.mp3": [
 -23.0,
 -4.8
+],
+"g07-woman-0-teacher.mp3": [
+-23.0,
+-5.6
+],
+"g07-woman-1-ours.mp3": [
+-23.0,
+-5.1
+],
+"g07-woman-2-ours-with-teacher-in-change.mp3": [
+-23.0,
+-5.0
+],
+"g07-woman-2-ours-with-teacher-in-loud.mp3": [
+-23.0,
+-5.7
+],
+"g07-woman-2-ours-with-teacher-in-low.mp3": [
+-23.0,
+-6.8
+],
+"g07-woman-2-ours-with-teacher-in-nasal.mp3": [
+-23.0,
+-5.0
+],
+"g07-woman-2-ours-with-teacher-in-release.mp3": [
+-23.0,
+-5.1
+],
+"g07-woman-2-ours-with-teacher-in-soft.mp3": [
+-23.0,
+-5.2
+],
+"g07-woman-3-teacher-with-ours-in-change.mp3": [
+-22.9,
+-4.9
+],
+"g07-woman-3-teacher-with-ours-in-low.mp3": [
+-23.0,
+-6.2
+],
+"g07-woman-7-control-by-lot-time-of-change.mp3": [
+-23.0,
+-5.0
+],
+"g07-woman-8-control-other-noise.mp3": [
+-23.0,
+-5.1
+],
+"g07-woman-9-half-way.mp3": [
+-22.9,
+-6.4
+],
+"g07-woman-9-nine-tenths.mp3": [
+-23.0,
+-5.7
 ],
 "g13-man-0-teacher.mp3": [
 -23.0,
@@ -155,6 +267,62 @@
 -23.0,
 -5.3
 ],
+"g13-woman-0-teacher.mp3": [
+-23.0,
+-8.5
+],
+"g13-woman-1-ours.mp3": [
+-23.0,
+-7.7
+],
+"g13-woman-2-ours-with-teacher-in-change.mp3": [
+-23.0,
+-8.3
+],
+"g13-woman-2-ours-with-teacher-in-loud.mp3": [
+-23.0,
+-8.4
+],
+"g13-woman-2-ours-with-teacher-in-low.mp3": [
+-23.0,
+-7.8
+],
+"g13-woman-2-ours-with-teacher-in-nasal.mp3": [
+-23.0,
+-7.8
+],
+"g13-woman-2-ours-with-teacher-in-release.mp3": [
+-23.0,
+-7.7
+],
+"g13-woman-2-ours-with-teacher-in-soft.mp3": [
+-23.0,
+-7.8
+],
+"g13-woman-3-teacher-with-ours-in-change.mp3": [
+-23.0,
+-7.8
+],
+"g13-woman-3-teacher-with-ours-in-low.mp3": [
+-23.0,
+-8.0
+],
+"g13-woman-7-control-by-lot-time-of-change.mp3": [
+-23.0,
+-7.8
+],
+"g13-woman-8-control-other-noise.mp3": [
+-23.0,
+-7.4
+],
+"g13-woman-9-half-way.mp3": [
+-23.0,
+-8.0
+],
+"g13-woman-9-nine-tenths.mp3": [
+-23.0,
+-8.3
+],
 "g21-man-0-teacher.mp3": [
 -23.0,
 -5.2
@@ -206,5 +374,61 @@
 "g21-man-9-nine-tenths.mp3": [
 -23.0,
 -5.1
+],
+"g21-woman-0-teacher.mp3": [
+-23.0,
+-7.0
+],
+"g21-woman-1-ours.mp3": [
+-23.0,
+-6.1
+],
+"g21-woman-2-ours-with-teacher-in-change.mp3": [
+-23.0,
+-7.0
+],
+"g21-woman-2-ours-with-teacher-in-loud.mp3": [
+-23.0,
+-7.0
+],
+"g21-woman-2-ours-with-teacher-in-low.mp3": [
+-22.9,
+-6.0
+],
+"g21-woman-2-ours-with-teacher-in-nasal.mp3": [
+-23.0,
+-6.0
+],
+"g21-woman-2-ours-with-teacher-in-release.mp3": [
+-23.0,
+-6.1
+],
+"g21-woman-2-ours-with-teacher-in-soft.mp3": [
+-23.0,
+-6.1
+],
+"g21-woman-3-teacher-with-ours-in-change.mp3": [
+-23.0,
+-6.0
+],
+"g21-woman-3-teacher-with-ours-in-low.mp3": [
+-23.0,
+-5.3
+],
+"g21-woman-7-control-by-lot-time-of-change.mp3": [
+-23.0,
+-6.2
+],
+"g21-woman-8-control-other-noise.mp3": [
+-23.0,
+-6.2
+],
+"g21-woman-9-half-way.mp3": [
+-23.0,
+-7.1
+],
+"g21-woman-9-nine-tenths.mp3": [
+-23.0,
+-6.9
 ]
 }
