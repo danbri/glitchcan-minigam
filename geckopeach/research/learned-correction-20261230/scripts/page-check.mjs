@@ -49,7 +49,7 @@ await first()
 await p.tap('#stop')
 const persons = await p.evaluate(() => [...document.querySelectorAll('[name=person]')].map((e) => e.value))
 const texts = ['I left my keys on the kitchen table again.', 'Yes.', 'The clock on the desk stopped at ten past two, and nobody noticed.']
-for (const person of persons) {
+for (const person of persons.reverse()) {
   await p.check(`[name=person][value=${person}]`)
   await p.fill('#text', 'Hello.')
   await p.tap('#say') // loads the files of this person
