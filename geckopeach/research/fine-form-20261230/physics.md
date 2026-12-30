@@ -87,3 +87,19 @@ The largest risk: A makes the first resonance weak, so the voice gets thin or th
 - **Real readers on the same program** (`judge.py`, 38 men and 40 women, 4 sentences each, 10, 50 and 90 %, M): peak of the cepstrum men 17.1, 18.7, 20.8; women 18.0, 20.6, 22.3 dB. Depth between the harmonics at 0.1 to 1, 1 to 2, 2 to 4 kHz: men 18.8 to 23.5, 5.3 to 9.9, 2.2 to 6.2 dB; women 23.7 to 28.4, 10.5 to 17.5, 5.4 to 13.3. `man8`: 24.0; 26.1, 12.4, 4.7. The readers have noise and echo of rooms, which make these values lower; bdl in a quiet room has 20.7. So the limit is strict for us.
 - The woman (M): 7 dB less breath over 4.5 kHz (`air`) is a small gain in both, +0.03 (2) and +0.02 (4), and she comes nearer to the readers there. Her `full: 400` must stay: without it -0.04 in UTMOS22, because her pulses are weaker in the network.
 - **12:00 UTC, first clips** in `clips-physics/first/` (32 mp3 files: 6 short texts and 2 paragraphs; man and woman, `now` = people-live-8, `new` = first choice: C, D and a part of B, no A). Not the final form. The numbers of the forms: `scripts/physics/` and the table above (`mW` with a part of the breath in the open phase; woman: C with half the size, D, and 7 dB less breath over 4.5 kHz). No person has listened before this commit.
+- 12:00 to 12:17 UTC, second round (24 choice sentences, M; change against the person of today; standard errors in brackets):
+
+| form | NISQA | UTMOS22 | peak of the cepstrum, dB |
+|---|---|---|---|
+| man, law steeper, chance of the softness of each pulse on (0.25), 4 to 6 dB more breath | -0.03 (1) | -0.10 (7) | 21.6 (-2.4) |
+| **the same without this chance of the softness** | -0.02 | **-0.04 (3)** | 21.7 (-2.3) |
+| 8 to 10 dB more breath | -0.06 (2) | -0.07 (4) | 21.3 (-2.7) |
+| **man, chosen: period 0.5** | +0.01 (0) | -0.05 (3) | 21.6 (-2.4) |
+| **woman, chosen** | -0.02 (1) | +0.03 (2) | 21.4 (-0.8) |
+| **lower man, chosen** | 0.00 | -0.04 (4) | 21.0 (-1.5) |
+| **higher man, chosen** | -0.08 (3) | -0.05 (3) | 23.0 (-2.7) |
+
+  So the chance of the form (softness) costs more than half of the UTMOS22 loss and brings nothing. The changes of the period and the strength, linked to the loudness, cost little. A softer closing that follows the loudness stays: it has no chance.
+- **What stays and what goes.** Kept: C without the chance of the form, D as a rule (softer closing for each dB of weaker voice), a part of B (40 % and 20 % of the breath in the open part of the period, 3 to 6 dB more breath in loud voice), less breath over 4.5 kHz for the woman. Not kept: A (coupling, windpipe), breath that follows each single pulse, sharper closing. Their code is only in the commits a0572ccc0 and before.
+- **The goal for the cepstrum is not reached for three persons in the choice** (limit for men 20.8; man 21.6, lower 21.0, higher 23.0). More breath and more chance bring 0.3 to 0.5 dB more and cost opinion. I stop there: rule 3 asks for the smallest step into the range, but the step that is necessary costs over 0.1 in UTMOS22 and the measures say it gets worse, not better.
+- **12:20 UTC, FROZEN: `scripts/physics/new.json`** (`woman8fine`, `man8fine`, `lower8fine`, `higher8fine`). The test texts are `scripts/physics/test-texts.json` (40 sentences, written before the choice was ready; no five equal words in a row with an older list, except short common phrases). No number of the test exists at this moment.

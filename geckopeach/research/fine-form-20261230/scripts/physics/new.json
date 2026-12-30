@@ -1,0 +1,6 @@
+{
+"woman8fine": {"of": "woman8", "fine": {"open": [0.4, 0.2]}, "air": [4500, -7], "pulses": {"weaker": 19, "period": 0.45, "slow": 0.2, "grows": 1, "strength": 0.15, "most": 5, "edge": 6, "full": 400, "softer": 0.02}, "rough": {"breath": [3, 4, 3, 0]}},
+"man8fine": {"of": "man8", "fine": {"open": [0.4, 0.2]}, "pulses": {"weaker": 15.5, "period": 0.5, "slow": 0.15, "grows": 1, "strength": 0.18, "most": 6, "edge": 6, "softer": 0.03}, "rough": {"breath": [4, 6, 5, 0]}},
+"lower8fine": {"of": "lower8", "fine": {"open": [0.4, 0.2]}, "pulses": {"weaker": 15.5, "period": 0.5, "slow": 0.15, "grows": 1, "strength": 0.18, "most": 6, "edge": 6, "softer": 0.03}, "rough": {"breath": [4, 6, 5, 0]}},
+"higher8fine": {"of": "higher8", "fine": {"open": [0.4, 0.2]}, "pulses": {"weaker": 15.5, "period": 0.42, "slow": 0.15, "grows": 1, "strength": 0.18, "most": 6, "edge": 6, "softer": 0.03}, "rough": {"breath": [4, 6, 5, 0]}}
+}
