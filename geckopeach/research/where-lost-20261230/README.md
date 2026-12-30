@@ -178,3 +178,39 @@ Parts of the sounds of the teacher and of `heard` exchanged (section 8). Change 
 - **The loss is in the fine form of the voiced sounds** (pulses, noise between the harmonics, phases), not in the loudness of the bands. With the teacher's loudness in all bands our sound stays bad for NISQA; with our loudness on the teacher's sound nearly nothing is lost. So the picture and the movements of the mouth are good enough, and the **folds and the noise beside them** are not.
 - Forecast check: I said that `sizes` gets back 40 % of the UTMOS22 loss (measured 15 % and 35 %) and that `ours_sizes` keeps 50 % of it (measured 9 % and 15 %): wrong, the fine form weighs more. `voiced` worse than `noise`: right for NISQA in both, in UTMOS22 only for the man. `mid` the worst band: wrong, it is the band under 1 kHz, then over 3.5 kHz.
 - So `rough.quick` (section 13) can repair only the small part. I test it all the same, as planned.
+
+## 15. The repair `rough.quick` fails (measured, 08:50 UTC, 24 choice sentences, `data/choice.json`)
+| form | UTMOS22 | NISQA-TTS | near frame x 100 | quick changes, dB |
+|---|---|---|---|---|
+| man8 | 3.83 | 3.05 | 278.6 | 1.35 (teacher 1.85) |
+| folds8 | -0.15 (8.9) | -0.09 (2.5) | +1.2 (2.4) | 1.41 |
+| **man8, quick [5, 1]** | **-0.08 (4.2)** | **+0.08 (3.1)** | -0.3 (0.5) | 1.67 |
+| folds8, quick [5, 1] | -0.22 (10) | +0.06 (1.5) | +0.8 | 1.71 |
+| folds8, larger changes of the pulses, quick [5, 1] | -0.35 (13) | +0.03 | +1.3 | 1.75 |
+| woman8 | 3.95 | 3.64 | 272.2 | 1.59 (teacher 1.9) |
+| **woman8, quick [5, 1]** | **-0.43 (8.9)** | **-0.17 (3.0)** | +2.0 (3.6) | 2.22, too much |
+
+- By the rule no form passes: UTMOS22 is worse by more than 2 standard errors in all. **So nothing goes to the test on the new sentences, and the 24 new sentences stay unused.** The option stays in the code, off by default, only for research. For the man one trial clip exists: an ear can decide between UTMOS22 and NISQA.
+- For the woman the means hide noise of her network: without them the changes are larger than the teacher's.
+- The physical measure of section 11 alone would have chosen this option. A nearer number is not a better voice.
+
+## 16. Which part of the fine form? (measured, 08:55 UTC, 24 test sentences; programs `form.py`, `still.py`, `opinion.py`)
+Frames of two periods with the teacher's closings. Change against the teacher (all with a low-pass at 7.3 kHz); in brackets standard errors.
+
+| sound | NISQA, man | UTMOS22, man | NISQA, woman | UTMOS22, woman |
+|---|---|---|---|---|
+| ours (`heard`) | -1.10 (25) | -0.21 (6) | -0.55 (8) | -0.12 (4) |
+| ours, the teacher's irregular part (what changes from period to period, breath) | -0.93 | -0.41 | -0.63 | -0.13 |
+| ours, the teacher's phases | -0.98 | -0.19 | -0.44 | -0.12 |
+| **ours, the teacher's size of each harmonic and of the noise between them** | **-0.48** | -0.22 | -0.42 | **-0.06** |
+| ours, sizes and phases of the teacher | -0.14 | 0.00 | -0.09 | 0.00 |
+| the teacher, our irregular part | -0.85 | -0.31 | -0.53 | -0.07 |
+| the teacher, our phases | -0.35 | -0.21 | -0.33 | -0.06 |
+| the teacher, our sizes | -0.88 | -0.20 | -0.36 | -0.09 |
+| the teacher without an irregular part | -0.58 | -0.19 | -0.59 | -0.03 |
+| ours, one fixed filter to the teacher's mean spectrum (60 Hz fine) | -1.06 | -0.23 | not ready | not ready |
+
+- For the man the sizes of the single harmonics are the largest part (they give back 57 % of the NISQA loss); for the woman sizes, phases and irregular part weigh about the same. One fixed filter gives nothing.
+- **Network or engine?** Eight old sentences of the reader bdl have all 29 controls fitted to the recording itself (`natural-20261222/ladder2`, fit B, an engine of 24 December). Loss against the recording, UTMOS22: fitted controls -0.47 (error 0.08), network `heard` -0.49 (0.09); NISQA -0.32 and -0.36. **With the best controls the loss stays. So it is in the engine: in its pulses and its noise, not in the network** (measured on 8 sentences of one man only; the fit has the old folds without the sharp closing).
+
+**Next look (written before its numbers).** How many numbers must a pulse have? `pulse.py` moves the sizes of our harmonics to those of the teacher, but only (a) at the harmonics, smooth between them; (b) the same as a mean over 7 pulses; (c) with 4, 8 or 16 fixed curves over frequency, learned on the other half of the sentences, their amounts free for each pulse. Forecast (I): (a) keeps 80 % of the gain of `size`, (b) 50 %, (c) with 8 curves 50 %.
