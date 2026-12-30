@@ -29,7 +29,7 @@ const change = (file, ...pairs) => {
 change(to + '/engine/new-voice.js', ["\n}\nconst OPEN = new Set(", `\n}
 // The same persons with pauses, melody and speed of the sentences from many readers: research/real-rhythm-20261230/README.md
 PEOPLE.womanrhythm = { ...PEOPLE.${woman}, reading: 'woman' }
-PEOPLE.manrhythm = { ...PEOPLE.${man}, reading: 'man' }
+PEOPLE.manrhythm = { ...PEOPLE.${man}, reading: 'man', softer: [7, 0.9] }
 const OPEN = new Set(`])
 const old = /new-voice\.js\?v=(\w+)/.exec(readFileSync(to + '/index.html', 'utf8'))[1]
 for (const f of ['index.html', 'engine/new-voice.js', 'engine/new-voice-core.js', 'engine/geckospeach.js', 'engine/geckospeach-core.js'])
