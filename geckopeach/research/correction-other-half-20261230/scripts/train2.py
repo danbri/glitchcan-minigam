@@ -1,12 +1,13 @@
 """Learning that starts from a learned pulse form.   python3 train2.py <root of make.mjs + pack.py> <out folder> <name> <minutes> --start net.pkl [--resume 1: also the judges and the rates of <out>/<name>.state]
 [--spread 1: weight of the distance between our two noises (0: the best mean, 1: the proper distance)] [--cx .5: weight of the complex value] [--dist 1: weight of the whole distance] [--adv 0: weight of the judges] [--fm 0: weight of their inner layers]
 [--chance 0: chance numbers for each pulse, half of them slow] [--lr 3e-4] [--jlr 3e-4] [--first 0: steps that only the judges learn] [--fall 1: the rate falls to 5 % in this run] [--jw 1024,256 windows, --jp 2,3,5,7 periods of the judges] [--batch 8] [--sec 1]
+[--cor folder of corner.mjs, --loud 2: the pulses get the sharp closing] [--split .5: weight of the parts of pulses and noise over 1 kHz (split.py), --p1 --p2: the part of the pulses]
 Both noises of a crop get the same chance numbers, so a reward for chance can come only from the judges. All that the judges hear goes through one filter, 80 Hz to 7.2 kHz. Writes <name>.pkl (as train.py, for apply.py) and <name>.state."""
-import argparse, sys, time, pickle; from model import *; import model, optax
-ap = argparse.ArgumentParser(); [ap.add_argument(k) for k in ('root', 'out', 'name')]; ap.add_argument('minutes', type=float); [ap.add_argument('--' + k, type=type(d), default=d) for k, d in dict(start='', resume=0, spread=1., cx=.5, dist=1., adv=0., fm=0., chance=0, lr=3e-4, jlr=3e-4, first=0, fall=1, jw='1024,256', jp='2,3,5,7', batch=8, sec=1., seed=0, steps=10 ** 7, thin=1, only='').items()]; a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
+import argparse, sys, time, pickle; from model import *; import model, optax; from cor import add; from split import distance2, shares
+ap = argparse.ArgumentParser(); [ap.add_argument(k) for k in ('root', 'out', 'name')]; ap.add_argument('minutes', type=float); [ap.add_argument('--' + k, type=type(d), default=d) for k, d in dict(start='', resume=0, spread=1., cx=.5, dist=1., adv=0., fm=0., chance=0, lr=3e-4, jlr=3e-4, first=0, fall=1, jw='1024,256', jp='2,3,5,7', batch=8, sec=1., seed=0, steps=10 ** 7, cor='', loud=2., split=0., p1=.9, p2=.75).items()]; a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
 T = int(100 * a.sec); N = T * HOP; CH = a.chance; rng = np.random.default_rng(a.seed); Z = pickle.load(open(a.start, 'rb')); P = Z['P']; model.W = P['i']['w'].shape[1]; model.HID = P['B'][0]['a']['w'].shape[1]; JUDGE = a.adv > 0; assert Z['form'] == 'pulse' and not Z['fine']
 for k in ('p1', 'n1'): P[k]['w'] = np.concatenate([P[k]['w'], np.zeros((model.W + 6 + CH - len(P[k]['w']), model.W), np.float32)])
-P = jax.tree.map(jnp.asarray, P); ids = sorted(f.split('/')[-1][:-5] for f in glob.glob(a.root + '/true/*.json')); assert not any(i[0] in 'gh' for i in ids); D = {(i, k): load(a.root, i, k) for i in ids for k in ('true', 'text') if os.path.exists(f'{a.root}/{k}/{i}.json')}; tr = [q for q in D if q[0][0] != 'v']; ch = [q for q in D if q[0][0] == 'v'][:24]; sec = np.array([len(D[q]['t']) / 16000 for q in tr]); norm = lambda F: np.clip((F - Z['m']) / Z['s'], -4, 4)
+P = jax.tree.map(jnp.asarray, P); ids = sorted(f.split('/')[-1][:-5] for f in glob.glob(a.root + '/true/*.json')); assert not any(i[0] in 'gh' for i in ids); D = {(i, k): add(load(a.root, i, k), a.cor, a.loud) for i in ids for k in ('true', 'text') if os.path.exists(f'{a.root}/{k}/{i}.json') and (not a.cor or os.path.exists(f'{a.cor}/{k}/{i}.cor'))}; tr = [q for q in D if q[0][0] != 'v']; ch = [q for q in D if q[0][0] == 'v'][:24]; sec = np.array([len(D[q]['t']) / 16000 for q in tr]); norm = lambda F: np.clip((F - Z['m']) / Z['s'], -4, 4)
 NPP = int(NP * a.sec)
 def crop(d, s, n1, n2):
     i = np.clip(np.arange(s - CTX, s + T + CTX), 0, len(d['F']) - 1); g = d['g'] * FS - s * HOP; per = np.diff(g, append=g[-1] + 140); k = np.flatnonzero((g > -HALFW) & (g < N + HALFW))[:NPP]; pad = lambda v, r: np.concatenate([v[k], np.full((NPP - len(k), *v.shape[1:]), r, np.float32)]).astype(np.float32); cut = lambda x: np.pad(x[s * HOP:s * HOP + N], (0, max(0, N - len(x[s * HOP:s * HOP + N])))).astype(np.float32) / 8192
@@ -37,11 +38,13 @@ J = judges(jax.random.PRNGKey(a.seed + 7)); og = optax.chain(optax.clip_by_globa
 if a.resume: S = pickle.load(open(f'{a.out}/{a.name}.state', 'rb')); P, E_, J, sg, sj = (jax.tree.map(jnp.asarray, S[q]) for q in ('P', 'E', 'J', 'sg', 'sj')); k0 = S['k']
 print(a.name, vars(a), count(P), 'numbers;', count(J) if JUDGE else 0, 'in the judges;', len(tr), 'versions', flush=True)
 def loss(P, J, b, key):
-    z = chance(key, a.batch, NPP, CH); X = spectra(b['t']); y1 = correct(P, b, b['n1'], z, 'pulse'); S1 = spectra(y1); d1 = distance(S1, X, a.cx); d2 = d12 = 0.; l = a.dist * d1
-    if a.spread: S2 = spectra(correct(P, b, b['n2'], z, 'pulse')); d2, d12 = distance(S2, X, a.cx), distance(S1, S2, a.cx); l = a.dist * .5 * (d1 + d2 - a.spread * d12)
+    z = chance(key, a.batch, NPP, CH); X = spectra(b['t']); y1 = correct(P, b, b['n1'], z, 'pulse'); d2 = d12 = 0.
+    if a.split: p = correct(P, b, 0. * b['n1'], z, 'pulse'); d1 = distance2(spectra(y1), X, a.cx); l = a.dist * d1 + a.split * (d2 := shares(p, y1 - p, b['t'], b, a.p1, a.p2))
+    else: S1 = spectra(y1); d1 = distance(S1, X, a.cx); l = a.dist * d1
+    if a.spread and not a.split: S2 = spectra(correct(P, b, b['n2'], z, 'pulse')); d2, d12 = distance(S2, X, a.cx), distance(S1, S2, a.cx); l = a.dist * .5 * (d1 + d2 - a.spread * d12)
     g = f = 0.; yc = clean(y1)
     if JUDGE: s, L = judge(J, yc); _, R = judge(J, clean(b['t'])); g = sum(((1 - v) ** 2).mean() for v in s) / len(s); f = sum(jnp.abs(u - v).mean() / (jnp.abs(v).mean() + 1e-3) for u, v in zip(L, map(jax.lax.stop_gradient, R))) / len(L); l = l + a.adv * g + a.fm * f
-    return l, (yc, jnp.stack([d1, .5 * (d1 + d2 - d12), jnp.asarray(g, float), jnp.asarray(f, float)]))
+    return l, (yc, jnp.stack([d1, d2 if a.split else .5 * (d1 + d2 - d12), jnp.asarray(g, float), jnp.asarray(f, float)]))
 def jloss(J, y, t): (s, _), (r, _) = judge(J, y), judge(J, t); return sum(((1 - v) ** 2).mean() + (u ** 2).mean() for u, v in zip(s, r)) / len(s)
 @jax.jit
 def step(P, sg, J, sj, b, key, rate, on):
@@ -56,5 +59,5 @@ key = jax.random.PRNGKey(a.seed + 1 + k0); M = []; k = k0; rng = np.random.defau
 while time.time() - t0 < 60 * a.minutes and n < a.steps:
     q = (time.time() - t0) / 60 / a.minutes; key, z = jax.random.split(key); P, sg, J, sj, v = step(P, sg, J, sj, batch(rng), z, min(1., .05 + n / 50) * ((.05 + .95 * np.cos(np.pi / 2 * q) ** 2) if a.fall else 1.), float(k >= a.first)); M.append(np.asarray(v)); k += 1; n += 1
     if k > a.first: E_ = jax.tree.map(lambda u, w: .995 * u + .005 * w, E_, P)
-    if n == 20 or n % 250 == 0: print('%6d %5.1f min | learn: sum, distance, proper, judged, layers, judges' % (k, (time.time() - t0) / 60), np.mean(M, 0).round(4), '| choice', held().round(4), flush=True); M = []; save()
+    if n == 20 or n % 250 == 0: print('%6d %5.1f min | learn: sum, distance, proper or parts, judged, layers, judges' % (k, (time.time() - t0) / 60), np.mean(M, 0).round(4), '| choice', held().round(4), flush=True); M = []; save()
 save(); print('END', a.name, k, 'steps, %.1f min' % ((time.time() - t0) / 60), flush=True)

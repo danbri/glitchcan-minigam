@@ -1,7 +1,7 @@
 // The sharp closing of the folds alone, through the same tube, for the sentences of ../../learned-correction-20261230/scripts/make.mjs (a copy of it, with less).
 //   node corner.mjs <folder of a page with engine/data> <in.json> <out folder> <true,text> [part k/n]     -> <out>/<picture>/<id>.cor (int16, 16 kHz, x 8192, not moved)
 // The closing is the option `corners` of the engine (class Closing: harmonics 25 to 200 of each pulse). What it adds = the voice part with it - the voice part without it.
-// FULL=1 with the picture kind own and { id: text }: as make.mjs, for text to speech.
+// ROOT=<folder of make.mjs>: takes the voice part from there and does not make it again (two times faster).
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
 import { renderer, tag, wav } from '../../../tools/new-voice-render.mjs'
 const [page, input, folder, kinds, part = '0/1'] = process.argv.slice(2)
@@ -53,7 +53,7 @@ const [k, n] = part.split('/').map(Number)
 let left = 0; let done = 0; const began = performance.now(); let seconds = 0
 const CORNERS = { early: 0.056, sizes: [457.845, 66.224, 42.527, -34.79, 213.682], period: 0.0088, alone: false, full: 15.2, breath: [2.454, 1.894], breathEarly: 0, hissBeats: true, afterFilter: true, gains: {} } // as in new-voice.js
 function write(id, kind, shown, { score }, seconds) {
-  const without = sound(score, seconds, 'voice'); const x = sound({ ...score, corners: CORNERS }, seconds, 'voice')
+  const known = process.env.ROOT && readFileSync(`${process.env.ROOT}/${kind}/${id}.bin`); const without = known ? Float64Array.from({ length: Math.floor(Math.floor(seconds * FS) / 3) }, (_, i) => known.readInt16LE(2 * i) / 8192) : sound(score, seconds, 'voice'); const x = sound({ ...score, corners: CORNERS }, seconds, 'voice')
   mkdirSync(`${folder}/${kind}`, { recursive: true })
   writeFileSync(`${folder}/${kind}/${id}.cor`, Buffer.from(Int16Array.from(x, (v, i) => { if (!Number.isFinite(v)) throw new Error('not finite'); return Math.max(-32767, Math.min(32767, Math.round(8192 * (v - without[i])))) }).buffer))
 }

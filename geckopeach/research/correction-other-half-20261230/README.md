@@ -110,4 +110,17 @@ One voice, one teacher, two opinion models that can be deceived, sentences of 2 
 | 1 kHz | -0.18 | -0.05 | 0.24 | **0.65** (90 %) |
 
   So the ear models want pulses over 1 kHz, and our own pulses are good enough for them, if they are there. UTMOS22 is best between 60 and 100 %, NISQA at 100 %: only pulses can become a buzz, so I shall choose the part on both.
-- More direct fits (M, first 6, `corner` 5 sentences): the finer form 0.65; the sharp closing with the old distance does not help by itself, because this distance does not see if a sound over 1 kHz comes from the pulses or from the noise, and the fit takes the noise that is already there. **So the learning needs a distance that says it**: over 1 kHz a part of the teacher's power in each voiced period must come from the pulses and the rest from the noise (`scripts/split.py`), and the complex value counts only under 1.5 kHz. This is no judge and no opinion model.
+- More direct fits (M, first 6, `corner` 5 sentences): the finer form 0.65; the sharp closing with the old distance gives 0.64 where `fit` has 0.49 (5 sentences, errors 0.1); with the proper distance 0.44 against 0.36. So it helps a little by itself, but this distance does not see if a sound over 1 kHz comes from the pulses or from the noise, and the fit keeps the noise that is already there (I). **So the learning needs a distance that says it**: over 1 kHz a part of the teacher's power in each voiced period must come from the pulses and the rest from the noise (`scripts/split.py`), and the complex value counts only under 1.5 kHz. This is no judge and no opinion model.
+- 22:29 UTC, direct fit with the new distance and the sharp closing (`split`, M, first 6): share **0.60** (UTMOS22 +0.125, NISQA +0.288), `fit` 0.55, `small` 0.41. Less than my forecast of 0.75.
+- Same time, **only pulses, no noise in voiced sounds** (M, 6 sentences, `PURE` of `chance.py`; the teacher's sound over the border is replaced by our pulses with one size curve for each period; before, share of the loss that is there):
+
+| over | sizes | phase | UTMOS22 | NISQA | share |
+|---|---|---|---|---|---|
+| 1 kHz | 32 | ours | +0.096 | +0.648 | 0.91 |
+| 1 kHz | 80 | ours | +0.081 | +0.499 | 0.72 |
+| 1 kHz | 32 | his, 80 bands | +0.159 | +0.554 | 0.96 |
+| 300 Hz | 32 | ours | +0.091 | +0.483 | 0.73 |
+| 300 Hz | 80 | his, 80 bands | +0.180 | +0.466 | 0.91 |
+
+  Read with care: NISQA goes **over** the teacher (+0.47 is the loss) when there is no noise. It is known that NISQA does not hear a buzz. UTMOS22 hears it: over 2.5 kHz it does not care if there are pulses or noise (+0.13 to +0.15 for all mixtures), but at 1 to 2.5 kHz it wants pulses (noise -0.16, 60 % pulses -0.02, 90 % +0.09), and then the right phase (+0.16). So the safe part of the finding is **1 to 2.5 kHz**; over 2.5 kHz pulses are a gain in one model only.
+- Arm 1, `split`: today's network goes on from `small` for 14 minutes with the sharp closing in the pulses and the new distance (pulses 90 % at 1.3 to 2.3 kHz, 75 % over 3 kHz). **Forecast (I): 0.62 on the choice sentences** (`small` 0.52).

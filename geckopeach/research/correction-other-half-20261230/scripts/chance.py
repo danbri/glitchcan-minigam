@@ -38,3 +38,11 @@ if __name__ == '__main__':
                 for z in range(1, 5):
                     q = jj((g[:, None] + T[:, None] * np.arange(4) / 4).ravel()); n = split(np.asarray(cover(jj(hi), jj(split(noise(N, g, 0, 1000 * z + 7), border)[1]), q, jj(np.repeat(T / 4, 4)), 24, 80))[0], border)[1]
                     for a in parts: o = f'{out}/from{border}-p{a}/{z}'; os.makedirs(o, exist_ok=True); sf.write(f'{o}/{i}.wav', lo + (a / 100) ** .5 * P + (1 - a / 100) ** .5 * n, FS, subtype='FLOAT')
+        # PURE=<folder of corner.mjs>: only pulses, no noise, sizes in 32 or 80 bands; the phase from ours (own) or, in smooth bands, from the teacher (his<bands>)
+        if os.environ.get('PURE'):
+            c = np.pad(np.fromfile(f"{os.environ['PURE']}/true/{i}.cor", np.int16)[LATE:], (0, LATE)).astype(float); v = (d['x'][0] + 2 * c) / 8192; jj = lambda x: jnp.asarray(x[None], jnp.float32); Tb = np.r_[T[:1], T[:-1]]
+            for border, bands, ph in ((1000, 32, 0), (1000, 80, 0), (1000, 32, 16), (1000, 32, 80), (300, 32, 0), (300, 80, 0), (300, 32, 16), (300, 80, 80)):
+                lo, hi = split(t, border); w = v.copy()
+                if ph:
+                    S, o = pieces(jj(w), jj(g), jj(Tb), jj(T), HALFW, 1024); Y, _ = pieces(jj(t), jj(g), jj(Tb), jj(T), HALFW, 1024); S, Y = jnp.fft.rfft(S), jnp.fft.rfft(Y); B_ = spread(ph, 513); X = (Y * jnp.conj(S)) @ (B_ / B_.sum(1, keepdims=True)).T.astype(complex); X = X @ B_.astype(complex); w = np.asarray(add(jnp.fft.irfft(S * X / (jnp.abs(X) + 1e-12)), o, N))[0]
+                P = split(np.asarray(cover(jj(hi), jj(split(w, border)[1]), jj(g), jj(T), bands, HALFW))[0], border)[1]; q = f'{out}/pure{border}-{bands}-{f"his{ph}" if ph else "own"}/1'; os.makedirs(q, exist_ok=True); sf.write(f'{q}/{i}.wav', lo + P, FS, subtype='FLOAT')
