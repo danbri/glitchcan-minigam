@@ -1,3 +1,4 @@
+import { ANA_FILES } from './files.js'
 import { headOrigin } from './model.js'
 // Ana as one actor: solver state in, pictures out. No page and no DOM. A world gives the device and the frame uniform, opens the passes and puts things
 // round her. Interface and rules: docs/one-platform.md.
@@ -109,7 +110,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
         person.splitFace = name === 'Face' || name === 'Assembly'
         if (person.splitFace || name === 'Tets') {
           inspection ??= (await import('./inspect-gpu.js')).createInspection(host, palette, analytic)
-          overlay = name === 'Tets' ? await inspection.tets(await softly, person.handTissue, person.bones) : await inspection.face()
+          overlay = name === 'Tets' ? await inspection.tets(await softly, person.handTissue, person.bones, person.surface, ANA_FILES['ana-head-volume.bin']) : await inspection.face()
         }
       },
       drawInspection(cmd, output, depth) { overlay?.draw(cmd, output, depth) },

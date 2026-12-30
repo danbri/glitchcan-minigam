@@ -1,4 +1,4 @@
-// node scripts/holosuite-check.mjs <production build folder> <captures> [--skin|--tissue|--parts|--dressed|--inertia|--face|--palms [--gesture]|--fibres [--raise]|--tets [--hands]|--support]
+// node scripts/holosuite-check.mjs <production build folder> <captures> [--skin|--tissue|--parts|--dressed|--inertia|--face|--palms [--gesture]|--fibres [--raise]|--tets [--hands|--head]|--support]
 import { chromium } from 'playwright'
 import { existsSync, mkdirSync } from 'node:fs'
 import { resolve,sep } from 'node:path'
@@ -13,6 +13,7 @@ const browser=await chromium.launch({
 try{
   const support=process.argv.includes('--support')
   const face=process.argv.includes('--face'), tets=process.argv.includes('--tets')
+  const headTets=tets && process.argv.includes('--head')
   const handTets=tets && process.argv.includes('--hands')
   const inertia=process.argv.includes('--inertia')
   const parts=process.argv.includes('--parts')
@@ -44,6 +45,28 @@ try{
   }
   page.on('pageerror',e=>{console.error(e.stack.slice(0,550));errors.push(e.message)})
   const skin=process.argv.includes('--skin'), tissue=process.argv.includes('--tissue')
+  if(headTets)await page.addInitScript(()=>{
+    // Inspect the real published GPU positions between paused frames.
+    const create=GPUDevice.prototype.createBuffer
+    GPUDevice.prototype.createBuffer=function(desc){
+      const buffer=create.call(this,desc)
+      if(desc.label==='Head tissue · displacement'){
+        window.readHead=async()=>{
+          const out=create.call(this,{size:buffer.size,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
+          const cmd=this.createCommandEncoder()
+          cmd.copyBufferToBuffer(buffer,0,out,0,buffer.size)
+          this.queue.submit([cmd.finish()])
+          await out.mapAsync(GPUMapMode.READ)
+          const floats=new Float32Array(out.getMappedRange())
+          const xyz=Array.from(floats.filter((_,i)=>i%12>=8 && i%12<11))
+          out.unmap()
+          out.destroy()
+          return xyz
+        }
+      }
+      return buffer
+    }
+  })
   if(handTets)await page.addInitScript(()=>{
     // Count actual dispatches, without reading data back from the running app.
     const passes=window.handPasses={prepare:0,loadTargets:0,relax:0,publish:0}
@@ -139,7 +162,7 @@ try{
       }
     })
   }
-  await page.goto('https://suite.test/holosuite.html'+(palms?'?layer=muscles&view=right&move=hands':fibres?'?layer=muscles&view=face&move=star':support?'?support=1':face?'?explode=Face':handTets?'?move=hands&layer=tets&view=right':tets?'?layer=tets&move=star&tighten=3':inertia?'?inertia=1':parts?'?explode=1':skin?'?layer=skin':tissue?'?layer=muscles':''),{waitUntil:'domcontentloaded'})
+  await page.goto('https://suite.test/holosuite.html'+(palms?'?layer=muscles&view=right&move=hands':fibres?'?layer=muscles&view=face&move=star':support?'?support=1':face?'?explode=Face':headTets?'?move=face&layer=tets&view=face':handTets?'?move=hands&layer=tets&view=right':tets?'?layer=tets&move=star&tighten=3':inertia?'?inertia=1':parts?'?explode=1':skin?'?layer=skin':tissue?'?layer=muscles':''),{waitUntil:'domcontentloaded'})
   const shot=async n=>{await page.screenshot({path:out+'/'+n+'.png'});console.log(n)}
   const click=async (id,v)=>page.click('[data-action="'+id+'"]'+(v?'[data-val="'+v+'"]':''))
   const tick=()=>page.locator('#tick').textContent().then(parseFloat)
@@ -270,6 +293,23 @@ try{
     await page.waitForFunction(()=>document.querySelector('#live').textContent==='Paused')
     await checkStage()
     await shot('support-swing')
+    assert.deepEqual(errors,[])
+  }else if(headTets){
+    const {readFileSync}=await import('node:fs')
+    const {readHeadSdf}=await import('../src/engine/characters/skin-shell.js')
+    const {a}=await readHeadSdf(readFileSync('public/characters/ana-head-volume.bin'))
+    const {determinants}=await import('./layers/tet-check.mjs')
+    for(const name of ['face-start','face-step','neck']){
+      if(name==='neck')await page.selectOption('[data-key=view]','body')
+      if(name!=='face-start')await step()
+      await checkStage()
+      assert.equal(await page.getAttribute('#stage','data-layer'),'Tets')
+      await shot('tets-'+name)
+      const world=await page.evaluate(()=>window.readHead())
+      const stats=determinants(a,world)
+      console.log(name,await tick(),JSON.stringify(stats))
+      assert.ok(stats.min>0 && stats.flips===0 && Number.isFinite(stats.max) && Math.abs(stats.volume-1)<.06)
+    }
     assert.deepEqual(errors,[])
   }else if(handTets){
     const counts=()=>page.evaluate(()=>window.handPasses)

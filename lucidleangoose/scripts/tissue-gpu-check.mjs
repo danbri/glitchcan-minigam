@@ -15,10 +15,13 @@ import { resolve, sep } from 'node:path'
 import { build } from 'vite'
 import { scapularGap } from './layers/scapular-contact.mjs'
 import { chromium } from 'playwright'
+// Add --head to --live-box or --live-star for the scalp and neck volume.
+const cranial = process.argv.includes('--head')
 const boxing = process.argv.includes('--live-box')
 const root = fileURLToPath(new URL('..', import.meta.url)), browser = await chromium.launch({ executablePath: ['/opt/pw-browsers/chromium', '/usr/bin/chromium'].find((f) => existsSync(f)), args: ['--no-sandbox', '--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan'] })
 let bad = 0
-const parts = ['src/engine/characters/skin-shell', 'src/engine/characters/tissue', 'src/engine/characters/tissue-solve', 'src/engine/characters/tissue-gpu', 'src/engine/characters/tissue-start-gpu', 'src/engine/characters/tissue-lattice', 'src/engine/characters/tissue-bind', 'src/engine/characters/broad-back', 'src/engine/characters/breathing', 'src/engine/characters/surroundings', 'src/engine/characters/layer-rig', 'src/engine/characters/layer-rig-gpu', 'scripts/layers/body-poses',
+const parts = [...(cranial?['src/engine/ana/head-volume','src/engine/ana/inspect-gpu','scripts/layers/tet-check']:[]),
+  'src/engine/characters/skin-shell', 'src/engine/characters/tissue', 'src/engine/characters/tissue-solve', 'src/engine/characters/tissue-gpu', 'src/engine/characters/tissue-start-gpu', 'src/engine/characters/tissue-lattice', 'src/engine/characters/tissue-bind', 'src/engine/characters/broad-back', 'src/engine/characters/breathing', 'src/engine/characters/surroundings', 'src/engine/characters/layer-rig', 'src/engine/characters/layer-rig-gpu', 'scripts/layers/body-poses',
   'src/engine/characters/soft-bind','src/engine/characters/swing','src/engine/characters/swing-gpu','src/engine/ana/tissue-run',
   ...(boxing || process.argv.includes('--live-star'))?['src/engine/ana/studio-motor','src/engine/ana/hand-anatomy',
     'src/engine/ana/tissue-drive','src/engine/ana/figure-gpu']:[]], ID = 'virtual:tissue-check'
@@ -30,7 +33,7 @@ try {
   const page = await browser.newPage(); page.setDefaultTimeout(100000); page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/ERR_|Failed to load|powerPreference/.test(m.text()) && (console.log('FAIL', m.text().slice(0, 500)), bad++))
   page.on('console',m=>{if(m.text().match(/^(Star|Box) tick /))console.log(m.text())})
   await page.route('**/*', (r) => { const n = decodeURIComponent(new URL(r.request().url()).pathname), p = resolve(root, n.slice(1)), c = chunks.get(n); return c?.code ? r.fulfill({ contentType: 'text/javascript', body: c.code }) : n === '/' ? r.fulfill({ contentType: 'text/html', body: '<!doctype html>' }) : p.startsWith(resolve(root) + sep) && existsSync(p) ? r.fulfill({ path: p }) : r.abort() }); await page.goto('https://soft.test/')
-  const r = await page.evaluate(async ([entry,onlyLattice,onlyStart,shared,extended,compression,cellTest,onlyScapula,box]) => {
+  const r = await page.evaluate(async ([entry,onlyLattice,onlyStart,shared,extended,compression,cellTest,onlyScapula,box,checkHead]) => {
     const { readHeadSdf, tissueSetup, createTissueStart, tissueChain, boneIndex, tissueReference, after, createTissueGpu, createTissueLattice, tissueCarrier, ownCorners, broadBack, wallWays, breathField, breathe, createSurroundings, POSES, poser, restOf, COUNT, NM, createLayerPalette } = await import(entry), get = async (f) => (await fetch(f)).arrayBuffer(), joints = await (await fetch('/scripts/layers/ana-poses.json')).json()
     const file = await readHeadSdf(await get('/public/characters/ana-tissue.bin')), fillPose = poser((await readHeadSdf(await get('/public/characters/ana-body-bones.bin'))).rest, joints.rest ?? joints), adapter = await navigator.gpu.requestAdapter(), device = await adapter.requestDevice(), errors = []; device.onuncapturederror = (e) => errors.push(e.error.message)
     // layerRig reuses its output. Capture independent poses for both actors and each arm.
@@ -255,6 +258,36 @@ try {
             console.log((box?'Box':'Star')+' tick '+tick+' cell '+cell+' '+group+' at '+centre+' mm, hold '+corners.map(i=>Math.round(hold[i]))+' N/m, J previous/binding/bulk/final '+stages.join('/')+', below half '+minima.map(m=>m.bad).join('/')+', refused '+met[0].refused)
           }
         }
+        // Live body, including torso sway. Isolate the cervical chain
+        // by leaving expression landmarks and mandible in their rest frame.
+        let scalp
+        if(checkHead){
+          const {headVolume,boundary,determinants}=await import(entry)
+          const head=await readHeadSdf(await get('/public/characters/ana-head-volume.bin'))
+          const face=await readHeadSdf(await get('/public/characters/ana-head-skin.bin'))
+          const {nodes,neck}=boundary({volume:file,skin:skinOf(file)},null,head)
+          const positions=buffer(face.a.base.byteLength)
+          const uniform=device.createBuffer({size:48,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST})
+          device.queue.writeBuffer(positions,0,face.a.base)
+          device.queue.writeBuffer(uniform,0,new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0]))
+          const tissue=await headVolume(device,head,nodes,neck,world,gpu.way,{moving:[positions],uniform,jawRow:0})
+          const read=device.createBuffer({size:tissue.state.size,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
+          scalp={
+            async check(tick){
+              const cmd=device.createCommandEncoder(),pass=cmd.beginComputePass()
+              tissue.solve(pass);pass.end()
+              cmd.copyBufferToBuffer(tissue.state,0,read,0,read.size)
+              device.queue.submit([cmd.finish()])
+              await read.mapAsync(GPUMapMode.READ)
+              const x=new Float32Array(read.getMappedRange())
+              const {min,max,volume,flips,worst}=determinants(head.a,x.filter((_,i)=>i%12>=8 && i%12<11))
+              read.unmap()
+              say('Head tick '+tick,min>0 && Number.isFinite(max) && Math.abs(volume-1)<.06,
+                'min J '+min.toFixed(4)+' at '+worst+', max '+max.toFixed(4)+', volume '+volume.toFixed(5)+', flipped '+flips)
+            },
+            close(){tissue.close();read.destroy();uniform.destroy();positions.destroy()}
+          }
+        }
         // Stop on the exact observed frames, including the partial batch
         // at 9428. Never seek the motor or reset the volume between samples.
         const ticks=box?[8,32,72,120,248,488,728,968,1208,1448,1688,1928,1964,1972,1980,2168,2408,2564,2572,2580]:[72,88,120,168,248,328,408,488]
@@ -283,7 +316,9 @@ try {
           await checkArms(tick)
           if(compression)await audit(tick)
           console.log(rows.at(-3).name+' · '+rows.slice(-3).map(row=>row.text).join(' · '))
+          await scalp?.check(tick)
         }
+        scalp?.close()
         placed.destroy();dst.destroy();volume.close();gpu.destroy();drive.close();primary.destroy();palette.destroy();body.destroy();actor.close()
         return {rows,errors,shoulders}
       }
@@ -622,7 +657,7 @@ try {
     { const things = createSurroundings(device, 4), solo = await createTissueGpu(device, tables, values, { surroundings: things }), M = pose({}); let hi = -9; for (const i of tables.on) if (tables.node[3 * i + 1] > 0.8 && tables.node[3 * i + 1] < 0.95) hi = Math.max(hi, tables.node[3 * i]); for (let i = 0; i < 30; i++) { things.set([{ kind: 'box', at: [hi + 0.1 - 0.02 * ease(i / 20), 0.87, 0], half: [0.1, 0.1, 0.5] }]); solo.step(1 / 60, M) }
       const r = await solo.read('SHOW', 'WALL'); let deep = 0, n = 0; for (const i of tables.on) if (r.WALL[4 * i] && !tables.hold[i]) { n++; deep = Math.max(deep, r.WALL[4 * i] * -r.SHOW[4 * i] + r.WALL[4 * i + 3]) } const c = await solo.check(); say('a box pressed 20 mm into the body', n > 3 && deep < 0.006 && !c.turned, `${n} skin nodes on it, deepest ${mm(deep)}, volume ${c.volume.toFixed(3)}`); solo.destroy() }
     await device.queue.onSubmittedWorkDone(); const t = performance.now(), M = pose({}); for (let i = 0; i < 10; i++) gpu.step(1 / 60, two(M, beside(M, 5))); await device.queue.onSubmittedWorkDone(); return { rows, ms: (performance.now() - t) / 10, errors, adapter: adapter.info?.description }
-  }, [entry,process.argv.includes('--lattice'),process.argv.includes('--start'),(boxing || process.argv.includes('--live-star'))?'live':process.argv.includes('--shared'),process.argv.includes('--extended'),process.argv.includes('--compression'),process.argv.includes('--cell'), process.argv.includes('--scapula'),boxing])
+  }, [entry,process.argv.includes('--lattice'),process.argv.includes('--start'),(boxing || process.argv.includes('--live-star'))?'live':process.argv.includes('--shared'),process.argv.includes('--extended'),process.argv.includes('--compression'),process.argv.includes('--cell'), process.argv.includes('--scapula'),boxing,cranial])
   if (r.shoulders) {
     const { measured, count } = await scapularGap()
     const peaks=[0,0,0,0]

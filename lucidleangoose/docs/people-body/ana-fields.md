@@ -87,7 +87,7 @@ The stronger closing load is a tradeoff. Full closure did not improve the restin
 
 The **rest discretization** can be regenerated. The **running state** has a lifetime of its own. Keep rest coordinates, material regions, fibre directions, bone attachments and quadrature weights separate from current positions, velocities, strain and contact state. A renderer can resample the current deformation without changing the mechanical model. A running remesh would need a conservative state transfer and checks on mass, centre of mass, linear and angular momentum, stored energy and constraint impulses. The body must count mass shared with rigid links exactly once. This interface is still open. There is no live remeshing or new source of actuation in this change.
 
-The rendering prisms are separate from the tissue tetrahedra. The latter cover the trunk and limbs, with cuts at the neck and wrists. The refined hand volumes are described below. The head still needs its own tissue solve. The current candidate has **10,663 nodes, 52,968 tets and 7,248 outer triangles**. The build checks finite positions, normalized attachment weights, positive rest volumes, index capacity, orphan nodes, closed skin and correspondence between the skin and tet boundary. Two builds gave identical decompressed volume data.
+The rendering prisms are separate from the tissue tetrahedra. The latter cover the trunk and limbs, with cuts at the neck and wrists. The [neck and head](#neck-face-and-scalp) and [hands](#hands-and-wrists) have finer volumes joined at these cuts. The trunk and limb candidate has **10,663 nodes, 52,968 tets and 7,248 outer triangles**. The build checks finite positions, normalized attachment weights, positive rest volumes, index capacity, orphan nodes, closed skin and correspondence between the skin and tet boundary. Two builds gave identical decompressed volume data.
 
 **Hold the mechanical update.** The two-round reference check reported no inverted tets to two decimal places across seven prescribed motions. The greatest bone-node offsets were 15.7 mm at 150° arm elevation, 83.5 mm in a deep knee bend and 89.0 mm with knees together. The last case retained 84.3 mm of error after settling. These are prescribed solver checks. They do not demonstrate voluntary movement. Investigate attachment compliance, joint clearance and convergence before replacing `ana-tissue.bin`. The current actor still uses the previous volume.
 
@@ -365,7 +365,32 @@ Four transverse sections between 110 and 125 mm below each wrist now resolve fou
 
 Holosuite draws exposed faces of the live tetrahedra. Each triangle shows the signed edge strain with greatest magnitude after articulation. Blue is near rest, mint is stretch and amber is compression. Colour saturates at 20%. It includes the effect of joint motion. Use the signed cell volumes in the solver tests to diagnose inversion.
 
-The original [volume generator](../../scripts/layers/volume.py) intersects the skin field with cut planes in [Ana's build job](../../scripts/layers/ana-job.json). It cuts the neck at 1.47 m and the wrists at 0.885 m beyond 0.17 m to either side. The 22 mm nominal spacing can exceed the width of a finger. The face has a separate tetrahedral interpolation cage for the head distance field, described in [Body SDF](body-sdf.md). That cage supplies no elastic mass or strain. The visible cervical bones and skull are rigid fields. Scalp, neck and facial tissue still need a refined volume around the skull, moving jaw and cervical attachments.
+The original [volume generator](../../scripts/layers/volume.py) intersects the skin field with cut planes in [Ana's build job](../../scripts/layers/ana-job.json). It cuts the neck at 1.47 m and the wrists at 0.885 m beyond 0.17 m to either side. The 22 mm nominal spacing can exceed the width of a finger. The face has a separate tetrahedral interpolation cage for the head distance field, described in [Body SDF](body-sdf.md). That cage supplies no elastic mass or strain. The visible cervical bones and skull are rigid fields. The finer tissue volumes below join the three cuts.
+
+#### Neck, face and scalp
+
+[head-volume.py](../../scripts/layers/head-volume.py) samples the same analytic head and trunk SDF on a 2 mm grid. It remeshes the outer surface and uses the signed bone fields to recover clearance lost during sampling. A second surface closes the foramina of the cranium to exclude the vault. This inner envelope is approximate. It reserves about 4.7 mm of scalp in the source grid where the two surfaces approach. The refined tissue contains 19,592 tetrahedra and 5,619 nodes, occupying 2.484 L at rest. The skull remains rigid. The jaw and spine have separate attachments, but there are no separate cavities for those bones, the airway or the mouth.
+
+The 33 vertices of the trunk cap supply the same four bone weights and live displacement on the GPU. Holosuite leaves out the internal triangles and shares the 19 rim indices. The display shows exterior strain. It cannot show the depth of an attachment or prove that all the underlying structures clear one another.
+
+[head-volume.js](../../src/engine/ana/head-volume.js) solves in the head frame. It pins the inside to the cranium and gives the outer surface spring targets from the jaw, the seven cervical transforms and relative movement of nearby facial landmarks. Four sweeps over independent groups of vertices minimise a rotation-invariant energy with a penalty for volume change and a steeper penalty near collapse. A line search limits changes in signed volume. This limits individual updates and cannot guarantee a valid initial deformation in an arbitrary pose.
+
+The Tets layer loads this volume on demand. The solve is quasistatic. It follows the motor and face inputs and adds no inertia or forces to them. Its boundary positions drive this inspection only. The detailed Skin view still samples the head field with its own interpolation cage. The two surfaces can differ, especially at the eyes and lips. The facial inputs still include host work.
+
+**Checks.** At rest the minimum clearance at sampled corners, edge midpoints and triangle centres was 0.77 mm against the nine rigid fields. On Chromium SwiftShader the 17 controlled trials included turns to ±55°, nods to ±30°, tilts to 30°, jaw opening, cheek movement, repetition and scale factors 0.86 and 1.14. No inverted cells were found. Total volume ranged from 94.27% to 103.70% of rest. The maximum error at the neck join was below 0.001 mm. Individual cells ranged from 13% to 211% of rest volume. Large local deformation still needs attention.
+
+Rebuild with the same Python libraries as the hands, plus Node and GCC. Run from `lucidleangoose` after rebuilding the trunk volume, skull fields or facial landmarks.
+
+```sh
+python3 scripts/layers/head-volume.py public/characters/ana-head-volume.bin
+node --test --test-isolation=none tests/head-volume.test.js tests/hand-volume.test.js
+node scripts/head-volume-check.mjs
+SHIPPED=1 npm run build:holosuite -- --outDir /tmp/ana-hsuite
+node scripts/holosuite-check.mjs /tmp/ana-hsuite /tmp/ana-check --tets --head
+node scripts/tissue-gpu-check.mjs --live-box --head
+```
+
+The Holosuite check reads posed world coordinates from the production GPU buffer during Expression. The longer Shadowbox check keeps the face at rest while the motor, torso tissue and neck move. Its arm and scapula checks remain independent of the head checks.
 
 #### Hands and wrists
 

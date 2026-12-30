@@ -1,3 +1,5 @@
+import { vertexBatches, tetBasis, tetPass } from './tet-graph.js'
+
 // Fine SDF hand domains. Solve passive displacements in the material
 // frame before articulation. The pressure, tendon and inertial targets
 // already come from the motor. No second mass or contact impulse here.
@@ -28,36 +30,7 @@ export function handTables({a,armCount}, offset, count) {
     }
     first+=x.length/3
   }
-  // Compressed row list of incident (tet,corner) pairs.
-  const refs=new Uint32Array(1+n+cells.length+n)
-  for(const i of cells)refs[i+1]++
-  refs[0]=n+1
-  for(let i=1;i<=n;i++)refs[i]+=refs[i-1]
-  const cursor=refs.slice(0,n)
-  for(let i=0;i<cells.length;i++)refs[cursor[cells[i]]++]=i
-  // Colour the incidence graph once. Within a dispatch no two writers
-  // share a cell, so each vertex sees a consistent deformation gradient.
-  const colour=new Uint8Array(n), groups=[]
-  for(let i=0;i<n;i++){
-    let used=0
-    for(let j=refs[i];j<refs[i+1];j++){
-      const t=refs[j]&~3
-      for(let k=t;k<t+4;k++)if(cells[k]<i)used|=1<<colour[cells[k]]
-    }
-    let c=0
-    while(c<32 && (used & (1<<c)))c++
-    if(c===32)throw Error('Too many hand tissue colours')
-    colour[i]=c
-    groups[c]??=[]
-    groups[c].push(i)
-  }
-  let index=refs[n]
-  const batches=groups.map(group=>{
-    const start=index
-    refs.set(group,index)
-    index+=group.length
-    return [start,group.length]
-  })
+  const {refs,batches}=vertexBatches(n,cells)
   return {nodes,cells,vertices,refs,batches}
 }
 
@@ -78,16 +51,8 @@ struct State { u:vec4f, goal:vec4f }
 @group(0) @binding(6) var<storage,read_write> state:array<State>;
 @group(0) @binding(7) var<uniform> batch:vec4u;
 
-@compute @workgroup_size(64) fn prepare(@builtin(global_invocation_id) id:vec3u){
- let t=id.x;if(t>=arrayLength(&cells)){return;}
- let c=cells[t];let p=nodes[c.x].xyz;
- let a=nodes[c.y].xyz-p;let b=nodes[c.z].xyz-p;let d=nodes[c.w].xyz-p;
- let det=dot(a,cross(b,d));
- let x=cross(b,d)/det;let y=cross(d,a)/det;let z=cross(a,b)/det;
- let g=array<vec3f,4>(-x-y-z,x,y,z);
- for(var k=0u;k<4u;k++){shape[t].g[k]=vec4f(g[k],det/6.);}
-}
-
+fn restPoint(i:u32)->vec3f{return nodes[i].xyz;}
+${tetBasis}
 @compute @workgroup_size(64) fn loadTargets(@builtin(global_invocation_id) id:vec3u){
  let i=id.x;if(i>=arrayLength(&state)){return;}
  var goal=vec3f(0.);
@@ -100,17 +65,6 @@ struct State { u:vec4f, goal:vec4f }
  state[i]=State(vec4f(0.),vec4f(goal,0.));
 }
 
-fn gradient(t:u32)->mat3x3f{
- let c=cells[t];var du=mat3x3f();
- for(var k=0u;k<4u;k++){
-   let u=state[c[k]].u.xyz;let g=shape[t].g[k].xyz;
-   du+=mat3x3f(g.x*u,g.y*u,g.z*u);
- }
- return du;
-}
-fn cofactor(A:mat3x3f)->mat3x3f{
- return mat3x3f(cross(A[1],A[2]),cross(A[2],A[0]),cross(A[0],A[1]));
-}
 @compute @workgroup_size(64) fn relax(@builtin(global_invocation_id) id:vec3u){
  if(id.x>=batch.y){return;}
  let i=refs[batch.x+id.x];
@@ -166,44 +120,13 @@ fn cofactor(A:mat3x3f)->mat3x3f{
 
 export async function handVolume(device,file,body,offset,count,stride) {
   const {nodes,cells,vertices,refs,batches}=handTables(file,offset,count)
-  const U=GPUBufferUsage, n=vertices.length, nt=cells.length/4
-  const buffers=[]
-  const alloc=(label,data)=>{
-    const buffer=device.createBuffer({label:'Hand tissue · '+label,size:data.byteLength??data,
-      usage:U.STORAGE|U.COPY_DST|U.COPY_SRC})
-    if(data.byteLength)device.queue.writeBuffer(buffer,0,data)
-    buffers.push(buffer)
-    return buffer
-  }
-  const fit=new Float32Array(8*n), fitBuffer=alloc('rest vertices',fit.byteLength)
-  const state=alloc('displacement',32*n)
-  const strideBytes=device.limits.minUniformBufferOffsetAlignment
-  const work=new Uint32Array(batches.length*strideBytes/4)
-  batches.forEach((b,i)=>work.set(b,i*strideBytes/4))
-  const order=device.createBuffer({label:'Hand tissue · vertex colours',size:work.byteLength,usage:U.UNIFORM|U.COPY_DST})
-  device.queue.writeBuffer(order,0,work)
-  buffers.push(order)
-  const items=[alloc('rest',nodes),alloc('cells',cells),alloc('incidence',refs),fitBuffer,body,
-    alloc('basis',64*nt),state,order]
-  const bind=device.createBindGroupLayout({entries:items.map((_,binding)=>({binding,
-    visibility:GPUShaderStage.COMPUTE,buffer:{type:binding===7?'uniform':binding<4?'read-only-storage':'storage',hasDynamicOffset:binding===7}}))})
-  const group=device.createBindGroup({layout:bind,entries:items.map((buffer,binding)=>({binding,resource:{buffer,size:binding===7?16:buffer.size}}))})
-  const layout=device.createPipelineLayout({bindGroupLayouts:[bind]})
-  const module=device.createShaderModule({label:'Hand tissue',code})
-  const stages=await Promise.all(['prepare','loadTargets','relax','publish'].map(entryPoint=>
-    device.createComputePipelineAsync({label:'Hand tissue · '+entryPoint,layout,compute:{module,entryPoint}})))
-  function dispatch(pass,stage,count){
-    pass.setPipeline(stages[stage])
-    pass.dispatchWorkgroups(Math.ceil(count/64))
-  }
-  const cmd=device.createCommandEncoder()
-  const pass=cmd.beginComputePass()
-  pass.setBindGroup(0,group,[0])
-  dispatch(pass,0,nt)
-  pass.end()
-  device.queue.submit([cmd.finish()])
+  const n=vertices.length, fit=new Float32Array(8*n)
+  const fitBuffer=device.createBuffer({label:'Hand tissue · rest vertices',size:fit.byteLength,
+    usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST})
+  const pass=await tetPass(device,{nodes,cells,refs,batches},{name:'Hand tissue',n,code,
+    stateBytes:32,inputs:[fitBuffer,body],targets:'loadTargets',writeMesh:true})
   return {
-    file,body,offset,state,
+    file,body,offset,state:pass.state,
     bind({points},base){
       const active=new Set(points.map(p=>p.at))
       fit.fill(0)
@@ -216,16 +139,7 @@ export async function handVolume(device,file,body,offset,count,stride) {
       })
       device.queue.writeBuffer(fitBuffer,0,fit)
     },
-    solve(pass){
-      pass.setBindGroup(0,group,[0])
-      dispatch(pass,1,n)
-      for(let j=0;j<2*batches.length;j++){
-        const k=j<batches.length?j:2*batches.length-1-j
-        pass.setBindGroup(0,group,[k*strideBytes])
-        dispatch(pass,2,batches[k][1])
-      }
-      dispatch(pass,3,n)
-    },
-    close(){for(const b of buffers)b.destroy()},
+    solve:pass.solve,
+    close(){fitBuffer.destroy();pass.close()},
   }
 }

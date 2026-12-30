@@ -26,7 +26,7 @@ try {
     const name=new URL(r.request().url()).pathname.slice(1)
     if(!name)return r.fulfill({body:'<!doctype html>',contentType:'text/html'})
     if(Object.hasOwn(data,name))return r.fulfill({body:Buffer.from(data[name].buffer,data[name].byteOffset,data[name].byteLength)})
-    if(!['hand-gpu.js','hand-volume.js','hand-table.json'].includes(name))return r.abort()
+    if(!['hand-gpu.js','hand-volume.js','tet-graph.js','hand-table.json'].includes(name))return r.abort()
     return r.fulfill({body:readFileSync('src/engine/ana/'+name),contentType:name.endsWith('.js')?'text/javascript':'application/json'})
   })
   await page.goto('https://ana.test/')
