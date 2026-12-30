@@ -258,3 +258,20 @@ By another worker than sections 1 to 16. I had read the record, the scripts and 
 
 Forecasts (I): K1 +0.03 to +0.05. K2 small words yes, second stress yes but with few examples. K3 a reader has 0.12 to 0.16 against the others, now 0.12 (because our network is wrong in some words), new 0.10 without and 0.14 with the chance. K4 the chance costs 0.01. K5 2 to 2 and 2 to 2.
 One more doubt: the clips "9" change two things at once, the lengths and the dice of the melody. If the owner hears a difference, they cannot tell which one it is. I will add clips with only the lengths changed.
+
+## 18. Independent check: first results, and one small repair (30 December, 10:00 UTC)
+Script: `scripts/check/hand.py` (our sounds beside the borders by hand; 4,878 of 5,286 sounds have a partner), `k1.py`, `k3.py`, `k3n.py`, `k6.py`.
+
+**K1 (M): the gain is real.** r of ln(length) with the reader of the same sentence, borders by hand, 160 sentences:
+
+| | now | new | new without the chance of a word |
+|---|---|---|---|
+| women (8) | 0.524 | **0.611** | **0.620** |
+| men (8) | 0.555 | **0.589** | **0.606** |
+
+All 16 readers: **+0.061 +- 0.011**, better for 15 of 16. So the network did not only learn a habit of the tool; the plan (+0.065 to +0.083) was nearer to the truth than the sound (+0.02). For sa1 and sa2: reader with reader 0.74, ours with a reader 0.58 now, 0.63 new: about a third of the way.
+
+**K3, K4 (M): the chance of a word makes the lengths worse.** On sa1 and sa2 a reader's content words are only **0.114** (ln) away from the mean of the other 15. Ours: now 0.13, new without chance 0.13, **new with chance 0.17** (ten names for the chance). It also costs r 0.013 +- 0.002 (14 of 16 readers; 19 of 20 names and sexes). The value 0.14 to 0.16 of section 10 is what the network does not explain. A large part of this is an error of the network, and more chance does not repair an error. So the limit of K3 is missed by the frozen form.
+
+**Repair, one number: `life.word` 0.10 becomes 0, for both persons.** Chosen on the 16 readers of TIMIT. Nothing else in the network or the engine changes. The melody keeps its dice.
+**Plan of the confirmation, written before its numbers:** the 200 test sentences of section 11, form 9 with this repair against the saved answers of form 8 and 9. Limits as in section 4: Parakeet clear +1 %, in noise +2 % against now; small.en, woman, 50 sentences in noise, +2 % (the limit that was missed); UTMOS22 not under now by more than 0.1. No choice follows from these numbers: if a limit is missed, I write it down.

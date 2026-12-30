@@ -1,0 +1,81 @@
+### k1.py
+
+== woman 8 readers readers sentences 80
+woman8 r 0.524 error SD 0.507
+woman9 r 0.611 error SD 0.435
+woman90 r 0.620 error SD 0.429
+woman8 -> woman9 r +0.087 +- 0.011, better for 8 of 8
+woman8 -> woman90 r +0.096 +- 0.012, better for 8 of 8
+woman90 -> woman9 r -0.008 +- 0.003, better for 2 of 8
+vowels of small words      readers -0.080 [8 readers, 242 ex.]  -0.507 (-0.427 +- 0.019) | -0.344 (-0.264 +- 0.023) | -0.350 (-0.270 +- 0.024)
+second stress              readers  0.358 [7 readers, 42 ex.]   0.279 (-0.079 +- 0.069) |  0.133 (-0.225 +- 0.063) |  0.116 (-0.242 +- 0.063)
+strong vowels              readers  0.437 [8 readers, 393 ex.]   0.308 (-0.129 +- 0.027) |  0.287 (-0.149 +- 0.029) |  0.289 (-0.148 +- 0.029)
+weak vowels                readers -0.103 [8 readers, 225 ex.]  -0.282 (-0.179 +- 0.016) | -0.210 (-0.106 +- 0.019) | -0.208 (-0.105 +- 0.020)
+consonants of small words  readers -0.291 [8 readers, 264 ex.]  -0.164 (+0.127 +- 0.032) | -0.161 (+0.130 +- 0.032) | -0.166 (+0.125 +- 0.034)
+cons before                readers -0.031 [8 readers, 648 ex.]   0.148 (+0.178 +- 0.020) |  0.091 (+0.122 +- 0.018) |  0.092 (+0.123 +- 0.019)
+cons after                 readers -0.130 [8 readers, 365 ex.]   0.004 (+0.134 +- 0.039) | -0.010 (+0.120 +- 0.032) | -0.008 (+0.122 +- 0.030)
+last vowel                 readers  0.564 [8 readers, 89 ex.]   0.513 (-0.050 +- 0.053) |  0.492 (-0.072 +- 0.053) |  0.473 (-0.090 +- 0.052)
+SD all                     readers  0.521 [8 readers, 80 ex.]   0.523 (+0.002 +- 0.010) |  0.456 (-0.065 +- 0.011) |  0.452 (-0.069 +- 0.010)
+SD vowels                  readers  0.456 [8 readers, 80 ex.]   0.631 (+0.176 +- 0.015) |  0.541 (+0.085 +- 0.014) |  0.535 (+0.080 +- 0.013)
+SD consonants              readers  0.507 [8 readers, 80 ex.]   0.396 (-0.111 +- 0.016) |  0.360 (-0.146 +- 0.011) |  0.357 (-0.149 +- 0.010)
+speed                      readers 11.868 [8 readers, 80 ex.]  12.880 (+0.084 +- 0.028) | 12.016 (+0.014 +- 0.031) | 12.066 (+0.018 +- 0.031)
+
+== man 8 readers readers sentences 80
+man8 r 0.555 error SD 0.486
+man9 r 0.589 error SD 0.455
+man90 r 0.606 error SD 0.445
+man8 -> man9 r +0.034 +- 0.014, better for 7 of 8
+man8 -> man90 r +0.051 +- 0.015, better for 7 of 8
+man90 -> man9 r -0.017 +- 0.002, better for 0 of 8
+vowels of small words      readers -0.130 [8 readers, 263 ex.]  -0.463 (-0.333 +- 0.043) | -0.343 (-0.213 +- 0.039) | -0.348 (-0.218 +- 0.041)
+second stress              readers  0.361 [8 readers, 41 ex.]   0.313 (-0.048 +- 0.043) |  0.206 (-0.155 +- 0.041) |  0.201 (-0.160 +- 0.043)
+strong vowels              readers  0.433 [8 readers, 381 ex.]   0.371 (-0.062 +- 0.035) |  0.273 (-0.160 +- 0.032) |  0.275 (-0.158 +- 0.032)
+weak vowels                readers -0.148 [8 readers, 208 ex.]  -0.343 (-0.195 +- 0.039) | -0.297 (-0.149 +- 0.025) | -0.287 (-0.139 +- 0.024)
+consonants of small words  readers -0.280 [8 readers, 270 ex.]  -0.146 (+0.135 +- 0.029) | -0.169 (+0.112 +- 0.028) | -0.171 (+0.109 +- 0.027)
+cons before                readers  0.019 [8 readers, 612 ex.]   0.152 (+0.133 +- 0.019) |  0.130 (+0.111 +- 0.017) |  0.133 (+0.114 +- 0.017)
+cons after                 readers -0.137 [8 readers, 361 ex.]  -0.038 (+0.100 +- 0.037) |  0.012 (+0.149 +- 0.033) |  0.007 (+0.145 +- 0.034)
+last vowel                 readers  0.540 [8 readers, 91 ex.]   0.631 (+0.091 +- 0.035) |  0.557 (+0.017 +- 0.047) |  0.547 (+0.007 +- 0.047)
+SD all                     readers  0.516 [8 readers, 80 ex.]   0.497 (-0.019 +- 0.016) |  0.463 (-0.053 +- 0.014) |  0.457 (-0.059 +- 0.014)
+SD vowels                  readers  0.471 [8 readers, 80 ex.]   0.598 (+0.126 +- 0.022) |  0.535 (+0.064 +- 0.019) |  0.527 (+0.056 +- 0.019)
+SD consonants              readers  0.503 [8 readers, 80 ex.]   0.370 (-0.133 +- 0.013) |  0.361 (-0.142 +- 0.013) |  0.358 (-0.145 +- 0.014)
+speed                      readers 12.347 [8 readers, 80 ex.]  11.562 (-0.065 +- 0.019) | 12.179 (-0.013 +- 0.022) | 12.122 (-0.018 +- 0.020)
+all 16 8>9 +0.061 +- 0.011, better 15
+all 16 8>90 +0.074 +- 0.011, better 15
+all 16 90>9 -0.013 +- 0.002, better 2
+### k3.py
+K3a. sa1, sa2: SD of a word against the mean of the other readers of the same sentence (each less its sentence mean)
+content words {'reader': 0.114, 'woman8': 0.13, 'woman9': 0.185, 'woman90': 0.132, 'man8': 0.136, 'man9': 0.167, 'man90': 0.131}
+small words {'reader': 0.161, 'woman8': 0.259, 'woman9': 0.269, 'woman90': 0.251, 'man8': 0.258, 'man9': 0.308, 'man90': 0.27}
+K3b. one and the same word in different sentences of one voice: SD of ln length less the sentence speed, pooled (words 3 or more times, not before a pause)
+woman 19 words 69 examples {'woman8': 0.282, 'readers': 0.316, 'woman8 r': 0.42, 'woman9': 0.231, 'woman9 r': 0.418, 'woman90': 0.229, 'woman90 r': 0.438}
+man 21 words 72 examples {'man8': 0.328, 'readers': 0.381, 'man8 r': 0.589, 'man9': 0.282, 'man9 r': 0.691, 'man90': 0.259, 'man90 r': 0.705}
+K3c. word against the reader: r over words (not before a pause), content / small; SD of ln word length in a sentence
+woman8 error SD content 0.194 small 0.349 mean ours less reader content +0.058 small -0.084
+woman9 error SD content 0.202 small 0.311 mean ours less reader content +0.015 small -0.021
+woman90 error SD content 0.180 small 0.302 mean ours less reader content +0.019 small -0.027
+man8 error SD content 0.216 small 0.363 mean ours less reader content +0.033 small -0.043
+man9 error SD content 0.214 small 0.350 mean ours less reader content +0.008 small -0.010
+man90 error SD content 0.193 small 0.332 mean ours less reader content +0.009 small -0.012
+groups with the constant difference of all vowels taken away (vowel definition), and strong less weak
+woman8 vowels of small words -0.210 +- 0.023 (8/8)  second stress +0.136 +- 0.061 (6/7)  strong vowels +0.088 +- 0.018 (7/8)  weak vowels +0.038 +- 0.019 (5/8)  strong less weak +0.050 +- 0.033 (6/8)
+woman9 vowels of small words -0.092 +- 0.020 (8/8)  second stress -0.053 +- 0.059 (4/7)  strong vowels +0.022 +- 0.019 (5/8)  weak vowels +0.066 +- 0.018 (7/8)  strong less weak -0.043 +- 0.034 (6/8)
+woman90 vowels of small words -0.098 +- 0.022 (8/8)  second stress -0.069 +- 0.057 (4/7)  strong vowels +0.025 +- 0.020 (6/8)  weak vowels +0.068 +- 0.018 (7/8)  strong less weak -0.043 +- 0.035 (5/8)
+man8 vowels of small words -0.161 +- 0.028 (8/8)  second stress +0.124 +- 0.049 (6/8)  strong vowels +0.110 +- 0.028 (8/8)  weak vowels -0.023 +- 0.018 (6/8)  strong less weak +0.133 +- 0.040 (6/8)
+man9 vowels of small words -0.041 +- 0.021 (7/8)  second stress +0.017 +- 0.040 (4/8)  strong vowels +0.011 +- 0.019 (4/8)  weak vowels +0.022 +- 0.020 (5/8)  strong less weak -0.011 +- 0.035 (4/8)
+man90 vowels of small words -0.047 +- 0.022 (7/8)  second stress +0.010 +- 0.038 (5/8)  strong vowels +0.013 +- 0.019 (4/8)  weak vowels +0.031 +- 0.019 (5/8)  strong less weak -0.019 +- 0.033 (4/8)
+### k3n.py
+=== ten names for the chance
+woman r less the form without the chance of a word: [-0.016, -0.016, -0.018, -0.016, -0.007, -0.014, -0.016, -0.021, -0.012, -0.009]
+woman content words of sa1, sa2 against the mean of 16 readers: SD 0.168 ; n words 11
+man r less the form without the chance of a word: [-0.003, -0.01, -0.013, -0.015, -0.012, -0.001, -0.008, -0.013, -0.01, 0.0]
+man content words of sa1, sa2 against the mean of 16 readers: SD 0.169 ; n words 11
+### k6.py
+slope of the reader on ours (1 = right size of the differences; >1 = ours too small), within each sentence; r; SE over readers
+woman8 all slope 0.54 +- 0.02 r 0.54 | vowels slope 0.52 +- 0.02 r 0.70 | consonants slope 0.65 +- 0.04 r 0.51
+woman90 all slope 0.72 +- 0.03 r 0.63 | vowels slope 0.63 +- 0.03 r 0.72 | consonants slope 0.89 +- 0.04 r 0.64
+man8 all slope 0.59 +- 0.02 r 0.56 | vowels slope 0.57 +- 0.03 r 0.71 | consonants slope 0.72 +- 0.02 r 0.53
+man90 all slope 0.69 +- 0.02 r 0.61 | vowels slope 0.64 +- 0.02 r 0.70 | consonants slope 0.88 +- 0.03 r 0.63
+kinds: mean ours less reader, ln, new without chance (examples 25 or more)
+AH 358: -0.49>-0.32 (reader -0.22)  EH 70: -0.34>-0.31 (reader +0.07)  AE 143: -0.13>-0.28 (reader +0.57)  IH 230: -0.33>-0.23 (reader -0.20)  AA 121: -0.11>-0.23 (reader +0.42)  UW 114: -0.20>-0.20 (reader +0.04)  EY 73: -0.16>-0.19 (reader +0.56)  AO 118: -0.11>-0.18 (reader +0.24)  P 75: -0.07>-0.15 (reader +0.40)  AY 86: -0.17>-0.13 (reader +0.63)  K 194: -0.12>-0.10 (reader +0.22)  HH 66: +0.05>-0.07 (reader -0.10)  SH 65: -0.05>-0.05 (reader +0.42)  T 231: -0.01>-0.04 (reader -0.16)  S 200: -0.01>-0.03 (reader +0.37)  F 70: +0.09>-0.02 (reader +0.28)  IY 235: +0.03>+0.02 (reader +0.09)  OW 75: +0.11>+0.04 (reader +0.47)  CH 26: -0.01>+0.05 (reader +0.40)  D 159: +0.03>+0.06 (reader -0.40)  G 67: +0.09>+0.07 (reader -0.07)  V 60: +0.14>+0.10 (reader -0.19)  JH 33: +0.05>+0.10 (reader +0.21)  ER 114: +0.05>+0.11 (reader +0.18)  OY 30: +0.11>+0.12 (reader +0.76)  B 73: +0.18>+0.12 (reader -0.24)  DH 77: +0.15>+0.14 (reader -0.83)  Z 114: +0.04>+0.16 (reader +0.08)  M 119: +0.15>+0.18 (reader -0.20)  N 273: +0.21>+0.26 (reader -0.40)  R 208: +0.24>+0.31 (reader -0.22)  L 186: +0.46>+0.32 (reader -0.25)  NG 41: +0.52>+0.40 (reader -0.22)  W 122: +0.52>+0.43 (reader -0.19)  Y 45: +0.63>+0.49 (reader -0.42)
+sa1, sa2: r of ours with a reader {'woman8': 0.566, 'woman90': 0.638, 'man8': 0.593, 'man90': 0.617}
+reader with reader r 0.740
