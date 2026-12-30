@@ -1,0 +1,53 @@
+name: Ana stability PPO
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: Maximum practice minutes per worker
+        required: true
+        type: choice
+        options: ['15','45','90']
+        default: '45'
+permissions:
+  contents: read
+concurrency:
+  group: ana-stability
+  cancel-in-progress: false
+jobs:
+  practice:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 115
+    strategy:
+      fail-fast: false
+      matrix:
+        stream: [1, 2]
+    defaults:
+      run:
+        working-directory: lucidleangoose
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: lucidleangoose
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - name: Select Chrome on the runner
+        run: echo "CHROMIUM=$(command -v google-chrome)" >> "$GITHUB_ENV"
+      - name: Train balance and recovery together
+        env:
+          MINUTES: ${{ inputs.minutes }}
+          STREAM: ${{ matrix.stream }}
+        run: |
+          case "$MINUTES" in 15|45|90) ;; *) exit 1 ;; esac
+          seed=$(( GITHUB_RUN_NUMBER * 1009 + STREAM * 271 ))
+          node scripts/ana-stability-ppo.mjs "$RUNNER_TEMP/ana" "$MINUTES" "$seed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ana-stability-${{ matrix.stream }}
+          path: ${{ runner.temp }}/ana/
+          if-no-files-found: error
+          retention-days: 30
