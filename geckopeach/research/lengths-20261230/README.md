@@ -2,6 +2,13 @@
 
 Branch `wip/geckospeach-beat`, from `wip/geckospeach-join` (effe53c82). M measured, R read, I inferred, N not tested. **No person has judged anything here. Computer scores do not prove a good voice.** No sound of a reader or of Kokoro is in the repository.
 
+**In short (details: sections 6, 7, 13).**
+- A precise tool exists now: it sees differences of 4 to 10 % in a group of sounds, but not in one single sound.
+- The old suspicions were mostly errors of PocketSphinx. The man's strong vowels are only a little too long, and the woman is a little quick, not 13 %.
+- Proved, in both persons and in Kokoro, their teacher: small words are too short, and each word has nearly the same length in each sentence. Also in the man: vowels with second stress are too long.
+- Repair: a network of 107 kB that learned the lengths from 245 real readers. Options `lengths` and `chance` of a person, off by default. In the test the likeness to new readers is a little better (r +0.02 in the sound), and the proved faults of the small words are gone.
+- Clips: section 12. Nobody has listened to them.
+
 **Sections 1 to 5 were written and pushed before any number of this work.** I had read `../real-rhythm-20261230/README.md` (sections 1 to 21), `../real-readers-20261229/README.md` and `../join-20261230/README.md`. So I knew these suspicions: the man has too long strong vowels and too short weak vowels (0.75 ln against 0.47 to 0.55), and the woman speaks about 13 % quicker than the middle reader.
 
 ## 1. The tool
@@ -117,7 +124,7 @@ Our voice with known errors, 20 sentences; five voices with known times (three o
 Single sounds of the man (100 or more examples together): TH +0.30, HH +0.30, W, AA +0.16, Z -0.24, AH -0.17. The woman: AH, IH -0.16, B, P, F +0.12 to +0.15.
 Forecasts: man strong less weak: wrong (smaller). Woman's speed: wrong (smaller). Kokoro has the same faults: mostly right. Last syllable inside: right for the woman. Neighbouring words change too little: right.
 
-## 8. First clips (30 December, 07:55 UTC): not final
+## 8. First clips (30 December, 07:55 UTC): not final, replaced by section 12
 **Use commit eb75799cffb5919855619855a863452224ac0b9d.** (Two commits before it are wrong: 914284b1a holds no clips, because a sparse checkout rule kept them out. 46c5fe6be holds the men in an older form: the lower man was made for a shorter throat than on the live page. The clips of the woman did not change.) `clips-first/<text>-<person>-<now or lengths>.mp3`; persons `woman8`, `man8`, `lower8`; texts k1 to k6, t1, t6 (short), p1, p2 (paragraphs); -23 LUFS, mp3 128 kbit/s. Only the lengths of the sounds are different. The melody numbers and the pauses are the same; the pitch of a syllable can change a little, because it sees the new length.
 The network learned for 1 minute from 26 readers (683 sentences). **Nobody has listened. No test is done.**
 What I expect a listener to notice (I): the man is less hammering, small words are less swallowed, single words are a little longer or shorter than now.
@@ -186,7 +193,7 @@ In the **sound**, tables in `data/test-compare.txt`, `data/test-extremes-clicks.
 | 4 | sounds for 1 s | 13.2, **12.6** (9.3 11.1 11.9 12.4 14.0) | 11.9, **12.4** (11.2 11.7 12.4 13.0 14.3) | **woman no, just** (12.4); man yes |
 | 7 | UTMOS22, 40 clips | 4.01, **4.05** +- 0.04 | 3.85, **3.91** +- 0.03 | yes |
 | 8 | longer than 99.9 % of the readers / shorter than 0.1 %, of 1,000 sounds | 0 and 1.0, **0 and 0.7** | 0 and 0, **0 and 0.2** | woman yes; **man no: one sound of 4,159** |
-| 9 | clicks, not finite values | 0, **0** | 0, **0** | yes; the largest step between two samples is larger (0.74 and 0.88 of the largest sample; before 0.56 and 0.73), in one place each |
+| 9 | clicks, not finite values | 0, **0** | 0, **0** | clicks and finite values yes. **Largest step between two samples: no.** It is 0.74 and 0.88 of the largest sample (before 0.56 and 0.73). These are the releases of one D (woman) and of two T (man), not vowels. In the middle file and at 90 % the step is the same (0.26 and 0.27; 0.39; man 0.26 and 0.25; 0.58 and 0.55) |
 | 10 | persons without the options, 116 sounds | the same, sample for sample | | yes |
 
 **What got better in the sound:**
