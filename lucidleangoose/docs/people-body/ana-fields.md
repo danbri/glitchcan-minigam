@@ -11,12 +11,44 @@ The rest anatomy belongs to signed distance fields. Solvers and renderers can ch
 | Trunk, limbs and feet | `src/engine/characters/skin-shapes.js` and `foot-form.js` | Skin bricks, a rendering cage, sampled fat depth and a fine foot field |
 | Face and neck | `public/characters/ana-head.json` and the shared eye centre in `src/engine/ana/model.json` | GPU distance functions, also used at the neck in the offline body field |
 | Forearms, wrists and hands | The arm and hand functions in `skin-shapes.js` | One extracted right surface in wrist space, reflected with reversed triangle winding and separate weights for the left. The articulated actor discards the wardrobe arm triangles. |
+| Intrinsic muscles of both palms | `palm-fields.js` and the tendon table exported from `d3/hand.rs` | WebGPU sweeps the zero sets from moving attachments in both colour and shadow passes |
 | Skull, bones and muscles | Sampled fields listed in `model.json` | Material labels, estimated fibres and attachments for the candidate tissue volume |
 | Joint registration | Solver rest frames and `scripts/layers/ana-poses.json` | Transport from rest to the moving bones |
 
 The field controls the visible face and neck in the ordinary and layered actor. Old links with the head form flag still work. Opening the compositor or resetting the layer cannot switch to the old face surface. The shadow proxy still uses that surface. The earlier [mesh neck fix](ana-neck.md) documents the previous renderer.
 
 **Outstanding dependencies.** The old fitted face still supplies expression and appearance data, hair anchors and the shadow proxy. Eyes, teeth and the stored sectional head have legacy geometry. Existing bone and muscle grids were converted from reference meshes. Their historical conversion tools still depend on those assets. The wardrobe still stores unused arm slots for index compatibility. The live hand surface follows solver links and passive relief. It cannot establish the accuracy of joint axes, tendon paths, finger contact or nail geometry. Current arm extraction assumes bilateral rest symmetry. A genuinely asymmetric design needs a separate extraction for each side. The active mechanical model still uses separate link properties and collision proxies.
+
+## Hands in the moving actor
+
+Open Holosuite with `?move=hands&layer=muscles&view=right` or `?move=hands&layer=muscles&view=left`. Change the view at the top of the screen to follow either wrist. Use Anatomy to compare Dressed, Muscles and Bones at a paused tick. The same actor supplies all three.
+
+The offline arm extraction had left the transform for the fifth metacarpal at zero. That put the pad on the little-finger side at the scene origin. The neutral fifth ray now starts in the palm frame. It still moves independently in the running solver. The hand owns this field during both arm extraction and trunk or garment cage selection. Maximum absolute error against the full wrist field fell from 5.16 mm to 0.052 mm or less at 334 samples per side. Seven transverse sections test the central wrist separately from the thumb pad.
+
+Each palm has four dorsal and three palmar interossei, four lumbricals, three thenar and three hypothenar bellies, and two heads of adductor pollicis. Long finger flexors and extensors have their bellies in the forearm. The old hand sheets retain their lattice indices but are excluded from both drawing passes. Each of the 38 new fields separates independently in the exploded view.
+
+The solver stores tension, relative fibre length and shortening rate in the same GPU snapshot as the links. Each actor reads its own snapshot. In `palm-gpu.js` the attachment span changes the cross section, relative length changes taper and tension affects colour. Volume compensation is limited to a factor of 0.5 to 2 in area for extreme spans. This draws the response of the existing 13 intrinsic channels per side. It adds no force or mass and never writes a joint pose. The fifth-ray opponens span comes from the mechanical model. Other attachments are estimates, including the origins of the lumbricals on the deep flexor tendons. Several heads share a channel.
+
+At rest all 11,172 samples of the canonical palm stayed inside the skin with 0.49 mm minimum clearance. Of these, 441 overlapped a bone field. Deepest overlap was 2.25 mm including the ends and 0.47 mm in the middle 60% of the bellies. The opposite hand mirrors the same rest geometry. This check does not measure soft contact or validate tendon routing through a moving fist. The tissue tet volume still ends at the wrist.
+
+The placement test reads the GPU's world palette and compares the two attachments of opponens digiti minimi with independently sampled mechanical endpoints. Over 30 Dance and 30 Push snapshots on each side, the largest distance was 0.00051 mm at scales 0.91 and 1.08. This checks frame alignment only. Across all 90 poses including 30 intermediate Dance frames the 38 muscle spans ranged from 0.673 to 1.149 times rest length, within the volume compensation range. Intermediate Dance samples are excluded from direct endpoint comparisons because the offline replay blends its telemetry along straight lines while the bones turn. The live studio uses the committed GPU frame. Two actors, reversed dispatch order, an idle slot and a released slot produced six matching reports and 108 checks of tissue drive.
+
+In Chromium with SwiftShader at 390 × 844 the Hands exercise drew 38 palm fields and 38 corresponding shadow instances. These are successive paused steps of the Rest gesture. The thumb appears straight under the curled fingers in this projection. The apparent meeting of their tips does not establish contact. Inspect from a second angle before judging opposition.
+
+| Hand | Muscles | Dressed |
+|---|---|---|
+| Left | [Tick 144](captures/e399a3587/hand-left-live.png) | [Tick 156](captures/e399a3587/hand-left-surface.png) |
+| Right | [Tick 148](captures/e399a3587/hand-right-live.png) | [Tick 152](captures/e399a3587/hand-right-surface.png) |
+
+To reproduce the checks with a WebGPU browser and Node 24, use a fresh build folder.
+
+```sh
+node --test tests/palm-fields.test.js tests/wrist.test.js
+node scripts/ana-motor-webgpu.mjs --tissue
+node scripts/ana-figure-webgpu.mjs
+SHIPPED=1 npm run build:holosuite -- --outDir /tmp/ana-palm
+node scripts/holosuite-check.mjs /tmp/ana-palm /tmp/ana-palm-check --palms --gesture
+```
 
 ## The role of the tetrahedra
 
