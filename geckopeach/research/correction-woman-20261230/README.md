@@ -111,3 +111,17 @@ If yes: her numbers beside the man's in JavaScript (off by default, loaded only 
   4. `phase`: only the phases. `phase-noise`: phases and noise.
   5. If none works: the whole correction on another body (a shorter tube).
   Rule: likeness 0.35 or less to all ten readers in all three models, then the largest mean share with no model worse. Forecast (I): `fast` keeps half of the gain and has 0.36 to ljm; `phase` nearly nothing and 0.33. The test sentences stay untouched.
+- 22:36 UTC, parts taken away (M, 23 choice sentences, true picture, 0.75, two noises, against `body`; likeness: TitaNet, the highest of the ten readers, and af_heart):
+
+| variant | UTMOS22 | NISQA | mean share | highest reader | af_heart |
+|---|---|---|---|---|---|
+| `whole` | +0.007 (0.005) | +0.064 (0.049) | 0.25 | 0.45 | 0.90 |
+| `still-off` | -0.182 (0.029) | +0.036 (0.058) | -1.5 | 0.27 | 0.79 |
+| `fast` | -0.010 (0.006) | -0.011 (0.039) | -0.12 | 0.39 | 0.80 |
+| `fast-all` | -0.023 (0.009) | +0.097 (0.036) | 0.09 | 0.34 | 0.76 |
+| `phase` | -0.004 (0.005) | +0.040 (0.028) | 0.08 | 0.36 | 0.72 |
+| `phase-noise` | -0.028 (0.006) | -0.043 (0.036) | -0.37 | 0.38 | 0.74 |
+| sizes and noise, no phases | 0.000 (0.006) | +0.025 (0.045) | 0.07 | 0.39 | 0.81 |
+
+  **No part keeps the gain and the limit together.** The forecast for `fast` was wrong. For her the gain is only there when all parts work together. Also the phases alone bring her nearer to af_heart.
+- 22:38 UTC, the last way of the plan: **another body.** The correction gives her the formants of af_heart back (36 sections; `body` has 35). In a body with 34 or 33 sections, with the places of the correction moved by the same part (34/35, 33/35), the result should be af_heart with all formants 3 or 6 % higher, so another person. No new learning. Risk (R): 34 sections had a too strong SH; the correction can repair that. Forecast (I), 34 sections: highest reader 0.36, share against the same body without a correction 0.3; 33 sections: 0.30 and 0.2.
