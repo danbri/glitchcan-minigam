@@ -3,6 +3,10 @@ import { chromium } from 'playwright'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 
+const support = process.argv.includes('--support')
+// Snapshot the trial with the motor source, before asynchronous shader
+// compilation. A later edit must not change the reporting ABI mid-run.
+const trialSource = support && readFileSync(new URL('./ana-support-trials.mjs',import.meta.url))
 const tissue = process.argv.includes('--tissue')
 const star = process.argv.includes('--star')
 const oblique = process.argv.includes('--oblique')
@@ -40,6 +44,7 @@ try {
     const file = new URL(r.request().url()).pathname.slice(1)
     if (!file) return r.fulfill({ body: '<!doctype html>', contentType: 'text/html' })
     if (parity && file==='serial.js') return r.fulfill({ body:referenceModule(), contentType:'text/javascript' })
+    if (support && file==='ana-support-trials.mjs') return r.fulfill({body:trialSource,contentType:'text/javascript'})
     if (mechanics && file==='ana-hand-checks.mjs') return r.fulfill({body:readFileSync(new URL(file,import.meta.url)),contentType:'text/javascript'})
     if (mechanics && file==='docs/studies/hands/hand-frames.json') return r.fulfill({body:readFileSync(new URL('../'+file,import.meta.url)),contentType:'application/json'})
     if(prior && file==='prior.wasm')return r.fulfill({body:prior,contentType:'application/wasm'})
@@ -48,8 +53,8 @@ try {
       contentType: file.endsWith('.js') ? 'text/javascript' : file.endsWith('.wasm') ? 'application/wasm' : 'application/json' })
   })
   await page.goto('https://ana.test/')
-  const result = await page.evaluate(async ({hardware,parity,mechanics,elastic,palms,thumbs,tissue,stops,cervical,recovery,star,oblique,trace,baseline}) => {
-    const { motorBatch } = await import('./motor-gpu.js')
+  const result = await page.evaluate(async ({hardware,parity,mechanics,elastic,palms,support,thumbs,tissue,stops,cervical,recovery,star,oblique,trace,baseline}) => {
+    const { motorBatch, studioActor } = await import('./motor-gpu.js')
     const adapter = await navigator.gpu.requestAdapter()
     if (!adapter || (hardware && adapter.info.isFallbackAdapter)) throw Error('Requested WebGPU adapter unavailable')
     const device = await adapter.requestDevice()
@@ -117,11 +122,17 @@ try {
     }
     const batch = await motorBatch(device, stops ? 106 : 15, {audit:trace ? traceFrame : parity && compare, contactRows:parity?2:undefined})
     const module = await WebAssembly.compileStreaming(fetch('./controller.wasm'))
+    if(support){
+      const {supportTrials}=await import('./ana-support-trials.mjs')
+      const data=await supportTrials(device,batch,module,studioActor)
+      if(faults.length)throw Error(faults.join(' / '))
+      return data
+    }
     if(star){
       const w=new WebAssembly.Instance(module,{}).exports
       w.ana_who(0);w.ana_body(2)
       if(!w.gpu_stand(1,0,0))throw Error('Cannot stand')
-      const actor={mode:'star',runtime:w}, poses=[]
+      const actor=studioActor(w,'star'), poses=[]
       for(let t=0;t<360;t+=8){
         await batch.step([actor],8)
         const ptr=w.ana_tick(0)
@@ -144,7 +155,7 @@ try {
         const w=new WebAssembly.Instance(module,{}).exports
         w.ana_who(0);w.ana_body(2)
         if(!w.gpu_stand(1,0,0))throw Error('Cannot stand')
-        return {mode:'balance',runtime:w}
+        return studioActor(w,'balance')
       })
       // Validate the on-device map against the observations for the same
       // decision. Read the map only in the diagnostic, never in Holosuite.
@@ -897,7 +908,7 @@ try {
       w.ana_who(i===9 ? 2 : 0); w.ana_body(2); if (!w.gpu_stand(i===9 ? .96 : 1, i===10 ? 3 : 0, 0)) throw Error('Boot initialisation failed')
       if (i===2||i===3) w.trail_start(3000021)
       if(i===12||i===13) w.trail_start(i===12 ? 38 : 9124)
-      return {mode,runtime:w, hand:1}
+      return studioActor(w,mode,{hand:1})
     })
     const start=performance.now()
     const states = actors.map(()=>({max:0,min:2,fall:false,phases:new Set()}))
@@ -965,12 +976,12 @@ try {
     const replacement=new WebAssembly.Instance(module,{}).exports
     replacement.ana_body(2)
     replacement.gpu_stand(1,0,0)
-    const [fresh]=await batch.step([{runtime:replacement,mode:'balance'}])
+    const [fresh]=await batch.step([studioActor(replacement,'balance')])
     if(fresh.recovery!==0 || fresh.steps!==0) throw Error('Reused slot retained state')
     if(faults.length) throw Error(faults.join(' / '))
     batch.close()
     return {elapsed,transfers:batch.transfers,device:adapter.info.architecture,states:states.map(s=>({...s,phases:[...s.phases]}))}
-  }, {hardware,parity,mechanics,elastic,palms,thumbs,tissue,stops,cervical,recovery,star,oblique,trace,baseline:!!prior})
+  }, {hardware,parity,mechanics,elastic,palms,support,thumbs,tissue,stops,cervical,recovery,star,oblique,trace,baseline:!!prior})
   if(cervical){
     const {layerRig,carry,boneIndex,NM}=await import('../src/engine/characters/layer-rig.js')
     const info=JSON.parse(readFileSync(new URL('../src/engine/ana/bone-rig.json',import.meta.url)))
@@ -1049,7 +1060,11 @@ try {
       settledWithStep:settled.filter(r=>r.steps>0).length}
   }
   console.log(JSON.stringify(result))
-  if(star){
+  if(support){
+    assert.equal(result.cases.length,15)
+    assert.ok(!result.cases[0].fall && result.cases[0].settled)
+    assert.ok(result.cases.every(s=>s.peakPad>0 && Number.isFinite(s.travel)))
+  }else if(star){
     const [initial,raised]=result.held
     assert.ok(raised.elbowSpan>initial.elbowSpan+.1)
     for(const region of ['chest','abdomen']){

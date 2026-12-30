@@ -192,3 +192,13 @@ With the same 12 direct pushes at tick 120, the preceding controller settled 3 t
 All eight stronger pushes still led to falls. The −26 N·s backward trial fell earlier (tick 368 versus 432) and both lateral 34 N·s trials fell at tick 304 versus 312. Do not treat a later fall in the other directions as recovery. These measurements are from Chromium software WebGPU, in simulated time.
 
 In 12 diagonal trials at tick 176, all four combinations of ±16 N·s fore-aft and ±4 N·s sideways settled with both feet planted. The eight harder combinations (±18 or ±20 together with ±4) all fell despite one or more loaded steps. The −18 cases lasted until tick 1136, well beyond the old test window. The direct backward catch does not yet generalise to a sideways component.
+
+### Foot support in motion
+
+Open [Walk with the balance map](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?move=walk&view=feet&support=1). Open **Motion** and watch the two counts and the two distances. Use **Restart** to start both counts from zero.
+
+* **Loaded steps** counts completed swing and weight acceptance cycles since restart. A brief toe strike cannot pass on its own. A step in place can count.
+* **Forward transfers** counts alternating single supports in the current motion. One foot must carry over 25% of weight and the other under 5% for six ticks. The centre of mass must advance over 8 cm between those supports, 0.10 to 0.75 seconds apart. This is a stringent pace test. Short or slow steps can advance the body without incrementing it.
+* **Estimated sole slip** integrates distance along the terrain for each foot carrying over 10% of body weight while upright. Every physics tick the GPU evaluates the foot's velocity at its current centre of pressure, including angular motion and the momentum correction. The calculation removes the component normal to the ground. It resets on a change of motor mode. It measures aggregate sliding at the loaded point and can miss a pivot or local toe skid. The pressure point can move along a rolling sole even with zero slip.
+
+Run `node scripts/ana-motor-webgpu.mjs --support` for fifteen simultaneous WebGPU actors. The final JSON contains case summaries and event rows at changes in step phase and every half second. An event has tick, phase, loaded steps, pelvis xyz, centre-of-mass velocity xz, right and left ankle xyz, estimated capture xz, planned landing xz, then pressure xz, load in body weights and swing flag for each foot. Pressure and plan come from the decision before the final integration of the batch. Each actor stops at its first detected fall. This test cannot measure getting back up. The separate `--recovery` check includes the stronger 34 N·s shoves.

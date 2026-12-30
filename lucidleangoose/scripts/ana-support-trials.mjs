@@ -1,0 +1,79 @@
+// Imported only by ana-motor-webgpu.mjs --support. Use the Holosuite
+// defaults and the ordinary actor. Read support after each 8-tick batch.
+
+export async function supportTrials(device,batch,module,studioActor){
+  const specs=[
+    {mode:'balance'},{mode:'walk'},
+    ...[3000021,38,9124].map(course=>({mode:'trail',course})),
+    ...[18,26].flatMap(strength=>[[1,0],[-1,0],[0,1],[0,-1]].map(axis=>
+      ({mode:'balance',push:axis.map(x=>x*strength)}))),
+    {mode:'dance'},{mode:'box'},
+  ]
+  const trials=specs.map((spec,id)=>{
+    const runtime=new WebAssembly.Instance(module,{}).exports
+    runtime.ana_who(0);runtime.ana_body(2)
+    if(!runtime.gpu_stand(1,0,0))throw Error('Invalid standing body')
+    if(spec.course)runtime.trail_start(spec.course)
+    const seed=runtime.gpu_pose_begin()
+    if(!seed)throw Error("Missing pose")
+    const start=new Float32Array(runtime.memory.buffer,seed,3).slice()
+    runtime.gpu_abort()
+    const duration=spec.push?1440:spec.course?2160:2880
+    return {actor:studioActor(runtime,spec.mode),start,
+      stats:{id,...spec,duration,fall:null,low:2,loaded:0,forward:0,firstSwing:null,travel:0,peakPad:0,lateSpeed:0,lateNet:0,latePath:0},
+      events:[],previous:0,last:start}
+  })
+  const read=device.createBuffer({size:48*trials.length,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
+  for(let t=0;t<2880;t+=8){
+    const active=trials.filter(({stats:s})=>!s.fall && t<s.duration)
+    if(!active.length)break
+    if(t===120)for(const {actor,stats} of active)if(stats.push)actor.runtime.ana_push(...stats.push)
+    if(t%16)active.reverse()
+    const state=await batch.step(active.map(r=>r.actor),8)
+    const cmd=device.createCommandEncoder()
+    active.forEach(({actor},i)=>batch.copySupport(actor.runtime,cmd,read,i*48))
+    device.queue.submit([cmd.finish()])
+    await read.mapAsync(GPUMapMode.READ)
+    const map=new Float32Array(read.getMappedRange())
+    active.forEach((trial,i)=>{
+      const {actor:{runtime:w},stats:s,start,last,events}=trial
+      const a=new Float32Array(w.memory.buffer,w.ana_tick(0),512+16*12)
+      const m=new Float64Array(w.memory.buffer,w.momentum(),15)
+      const p=map.subarray(12*i,12*i+12), r=state[i]
+      const tick=t+8
+      if(!a[3] || !a.every(Number.isFinite) || !p.every(Number.isFinite) || !m.every(Number.isFinite) || !r.palms.every(o=>o.kg>0))
+        throw Error('Invalid live trial '+s.id+' at '+tick)
+      if(!r.soleSlip.every(({path,forward},j)=>Number.isFinite(path) &&
+        path>=Math.abs(forward)-1e-6 && path>=(s.slip?.[j].path??0)))throw Error('Invalid sole displacement')
+      s.slip=r.soleSlip
+      s.low=Math.min(a[5],s.low)
+      s.peakPad=Math.max(s.peakPad,...r.palms.map(o=>Math.abs(o.offset)))
+      if(a[1])s.fall=tick
+      if(!s.fall && a[5]>.85 && a[23]>.85){
+        s.travel=a[4]-start[0]
+        s.loaded=r.steps;s.forward=r.forwardLandings
+      }
+      if(s.push && t>=120 && r.phase===2 && s.firstSwing==null)s.firstSwing=(tick-120)/240
+      if(t>=s.duration-120){
+        trial.lateStart??=last
+        s.lateNet=Math.hypot(a[4]-trial.lateStart[0],a[6]-trial.lateStart[2])
+        s.lateSpeed=Math.max(s.lateSpeed,Math.hypot(...m.slice(4,7))/m[0])
+        s.latePath+=Math.hypot(a[4]-last[0],a[6]-last[2])
+      }
+      trial.last=a.slice(4,7)
+      if(r.phase!==trial.previous || s.fall || tick%120===0 || tick===s.duration){
+        const foot=k=>Array.from(a.slice(512+12*k,515+12*k))
+        events.push([tick,r.phase,r.steps,a[4],a[5],a[6],m[4]/m[0],m[6]/m[0],...foot(12),...foot(15),...p])
+        trial.previous=r.phase
+      }
+      if(s.fall || tick===s.duration){
+        s.settled=s.mode==='balance' && s.lateNet<.05 && !s.fall && s.low>.8 && s.lateSpeed<.20 && s.latePath<.075
+        console.log('Trial '+JSON.stringify(s))
+      }
+    })
+    read.unmap()
+  }
+  read.destroy()
+  batch.close()
+  return {cases:trials.map(t=>t.stats),events:trials.map(t=>t.events)}
+}

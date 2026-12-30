@@ -389,6 +389,15 @@ function metrics() {
   const pad=x=>String(Math.floor(x)).padStart(2,'0')
   $('#time').textContent=pad(seconds/60)+':'+pad(seconds%60)+'.'+pad(seconds*100%100)
   $('#tick').textContent=t+' ticks'
+  if(state.tab==='Motion' && state.support){
+    const {steps,forwardLandings,soleSlip}=actor.gait
+    $('#steps').textContent=steps??0
+    $('#forward').textContent=forwardLandings??0
+    for(const i of [0,1]){
+      const row=soleSlip?.[i]
+      $('#sole-'+i).textContent=row ? (row.path*1000).toFixed(1)+' mm' : '—'
+    }
+  }
   if(state.tab==='Body'){
     for(const i of [0,1]){
       const row=actor.palmMotion?.[i], cell=$('#palm-'+i)

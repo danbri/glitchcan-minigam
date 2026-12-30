@@ -56,13 +56,13 @@ try {
     const activation=new Float32Array(muscleCount)
     let batch,actor,landmarks,muted=false
     if(cycle){
-      const {motorBatch}=await import('./motor-gpu.js')
+      const {motorBatch,studioActor}=await import('./motor-gpu.js')
       landmarks=(await import('./ana-hand-checks.mjs')).landmarks
       batch=await motorBatch(device,1)
       const {instance:{exports:w}}=await WebAssembly.instantiateStreaming(fetch('./controller.wasm'),{})
       w.ana_who(0);w.ana_body(2)
       if(!w.gpu_stand(1,0,0))throw Error('Cannot stand')
-      actor={mode:'hands',runtime:w,hand:0,palmInertia:true}
+      actor=studioActor(w,'hands')
     }
     const volume=await handVolume(device,file,body,offset,count,stride,{data:a.heads,pull,muscleCount},
       (cmd,buffer)=>actor&&!muted ? batch.copyActivation(actor.runtime,cmd,buffer) :

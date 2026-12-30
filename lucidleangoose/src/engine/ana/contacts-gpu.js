@@ -101,6 +101,25 @@ fn measureStride(x:f32,kg:f32){
  }
  let weight=kg*9.81;
  let upright=p(1)-p(15)>.72 && parts[1].r[1].y>.75 && p(25)<.03*weight;
+ // Measure sliding under load independently of the step classifier.
+ // Evaluate the corrected rigid velocity at the pressure point. Tracking
+ // the pressure point itself would count heel-to-toe roll as sliding.
+ for(var side=0u;side<2;side++){
+   let at=a+12+2*side;
+   var path=vec2f(0.);
+   if(p(3)>1. && g.mode==p(17)){path=vec2f(p(at),p(at+1));}
+   if(upright && p(23+side)>.10*weight){
+     let cop=pv(soleBase+3*side);
+     let f=parts[12+3*side];
+     let v=f.v+correction.v+cross(f.w+correction.w,cop-pv(0));
+     let normal=ground(cop.x).xyz;
+     let ds=(v-dot(v,normal)*normal)*dt*m(0);
+     path+=vec2f(length(ds),ds.x);
+   }
+   save(at,path.x);save(at+1,path.y);
+   // Fixed report tail, after palm modes and before the practice head peak.
+   write(4090+2*side,path.x);write(4091+2*side,path.y);
+ }
  g=observeGait(g,p(17),upright,x,vec2f(p(23),p(24))/weight);
  save3(a,vec3f(g.mode,g.candidate,g.held));
  save3(a+3,vec3f(g.stance,g.age,g.startX));

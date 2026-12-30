@@ -10,6 +10,12 @@ import rise from './rise.json' with { type: 'json' }
 import hands from './hand-table.json' with { type: 'json' }
 
 export const motions = ['balance','walk','trail','sprint','rise','dance','box','hands','star','reach','chair','circuit','run','fall','flow']
+// Use one body configuration for the studio, live trials and practice.
+// The low-level batch also supports fixed masses for reference comparisons.
+export function studioActor(runtime, mode, {hand=0, recover=true, elastic=false}={}) {
+  return {runtime,mode,hand,recover,elastic,palmInertia:true}
+}
+
 // Frame header and geometry offsets are shared with d3/motor_frame.rs.
 const count = muscleCount
 // Slot 36 starts the per-axis request filters. The intent ID and
@@ -944,7 +950,10 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
             return {kg:result[j],offset:result[j+1],speed:result[j+2],relativeKinetic:result[j+3],
               potential:result[j+4],dissipation:result[j+5]}
           }
+          const slip=n*stride+i*packed+prefix+4090-tail
           return {
+            // Right then left, metres since entry into this motion.
+            soleSlip:[0,2].map(k=>({path:result[slip+k],forward:result[slip+k+1]})),
             thighs:[massMode(1954,0),massMode(1954,1)],palms:[massMode(4078,0),massMode(4078,1)],
             phase:result[at+count]&3, runRequested:result[at+count]>=4,
             steps:result[at+count+1], recovery:result[at+count+2],

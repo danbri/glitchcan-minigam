@@ -38,7 +38,7 @@ try{
   })
   await page.goto('https://ana.test/')
   await page.evaluate(async ({model,seed,minutes})=>{
-    const {motorBatch}=await import('./motor-gpu.js')
+    const {motorBatch,studioActor}=await import('./motor-gpu.js')
     const {actions,inputs,weights,row,interval,random,normal,sigma,update,screen}=await import('./ana-stability.mjs')
     const module=await WebAssembly.compileStreaming(fetch('./controller.wasm'))
     const adapter=await navigator.gpu.requestAdapter()
@@ -62,7 +62,7 @@ try{
         runtime.ana_who(0)
         runtime.ana_body(2)
         if(!runtime.gpu_stand(1,0,0))throw Error('No body')
-        return {runtime,mode:i===2?'rise':'balance',recover:true}
+        return studioActor(runtime,i===2?'rise':'balance')
       })
       const stats=actors.map(()=>({reward:0,stable:0,streak:0,longest:0,down:0,rising:0,grounded:false,stoodAfterFall:false,maxRise:0,headN:0,speed:0}))
       let paths=actors.map(()=>[]),steps=0
@@ -76,7 +76,10 @@ try{
           return eps
         })
         device.queue.writeBuffer(practice,0,block)
-        for(let i=0;i<interval;i+=8)await batch.step(actors,8)
+        for(let i=0;i<interval;i+=8){
+          const status=await batch.step(actors,8)
+          if(status.some(s=>s.palms.some(p=>!(p.kg>0))))throw Error('Missing palm mass in practice')
+        }
         const head=actors.map(({runtime:w})=>{
           const mailbox=w.gpu_mailbox()
           return new Float32Array(w.memory.buffer,mailbox,4096)[4095]
@@ -119,7 +122,7 @@ try{
       }
       if(!train){
         pair[stage]=stats
-        await window.record({id,stage,steps,seed,updates:model.updates,stats,push,headHz:240})
+        await window.record({id,stage,steps,seed,updates:model.updates,stats,push,headHz:240,palmInertia:true})
       }
       for(const a of actors)batch.release(a.runtime)
       return steps===limit

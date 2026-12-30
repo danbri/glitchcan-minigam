@@ -2,7 +2,7 @@
 // The host schedules physics and external disturbances. All control,
 // including limb feedback and recruitment, lives in motor-gpu.js.
 import { grasp } from './grasp.js'
-import { motorBatch } from './motor-gpu.js'
+import { motorBatch, studioActor } from './motor-gpu.js'
 import { STARTS } from '../../../docs/studies/faces/expressions.js'
 
 const drills = {
@@ -85,7 +85,7 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
         // A single submission advances several complete physics ticks.
         // Keep externally scheduled impulses on their exact boundaries.
         const ticks = Math.min(8, Math.floor(owed), shove ? shove.at-elapsed : 8, impact && elapsed<144 ? 144-elapsed : 8)
-        const [result] = await batch.step([{ runtime:w, mode:mode(), hand:pose, recover, elastic, palmInertia:true }], ticks)
+        const [result] = await batch.step([studioActor(w,mode(),{hand:pose,recover,elastic})], ticks)
         if (start !== revision || closed) break
         if (current === intent) { info = result; elapsed += ticks }
         owed = Math.max(0, owed - ticks)
@@ -127,8 +127,8 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
     get fallen() { return !!sample()[1] },
     get recovery() { return info.recovery },
     get gait() {
-      const { runRequested, aerialSteps, bestAerialSteps, forwardLandings, stepSpeed } = info
-      return { runRequested, aerialSteps, bestAerialSteps, forwardLandings, stepSpeed }
+      const { runRequested, aerialSteps, bestAerialSteps, forwardLandings, stepSpeed, soleSlip, steps } = info
+      return { runRequested, aerialSteps, bestAerialSteps, forwardLandings, stepSpeed, soleSlip, steps }
     },
     get links() { return hand.links(sample()) },
     get network() { return hand.network(sample()) },

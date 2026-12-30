@@ -3,6 +3,16 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { actions, fresh, inputs, trainingMotor, update } from '../scripts/ana-stability.mjs'
 
+test('studio, support trials and practice use the same moving masses',async()=>{
+  const {studioActor}=await import('../src/engine/ana/motor-gpu.js')
+  const runtime={}
+  const trial=studioActor(runtime,'walk')
+  assert.equal(trial.runtime,runtime)
+  assert.deepEqual(trial,{mode:'walk',runtime,palmInertia:true,hand:0,recover:true,elastic:false})
+  const settings={hand:2,recover:false,elastic:true}
+  assert.deepEqual(studioActor(runtime,'hands',settings),{...settings,runtime,mode:'hands',palmInertia:true})
+})
+
 test('the practice shader only changes requests before muscle recruitment',()=>{
   const code=trainingMotor(readFileSync(new URL('../src/engine/ana/motor-gpu.js',import.meta.url),'utf8'))
   const a=code.indexOf('digits(mode,t,down);stability(group.x,down);')

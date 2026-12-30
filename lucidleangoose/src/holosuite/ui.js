@@ -104,6 +104,12 @@ export function panel(s) {
   if(s.tab==='Motion') {
     const cards=Object.fromEntries(Object.entries(library[s.group]).map(([id,label])=>[id,sketch(id)+label]))
     body=choices('group',{Study:'Study',Travel:'Travel',Action:'Action'},s.group)+choices('move',cards,s.move,'cards')
+    if(s.support) body+=section('Foot support')+
+      '<div class="mass-pair"><span>Loaded steps <output id="steps">—</output></span><span>Forward transfers <output id="forward">—</output></span></div>'+
+      hint('Steps count landings that take weight since restart. Forward transfers count changes of supporting foot with over 8 cm of body advance within 0.75 s in this motion.')+
+      section('Estimated sole slip')+
+      '<div class="mass-pair soles"><span>Right <output id="sole-0">—</output></span><span>Left <output id="sole-1">—</output></span></div>'+
+      hint('Distance sliding along the floor while upright and carrying over 10% of body weight in this motion.')
     if(s.move==='hands') body+=section('Gesture')+choices('hand',gestures,s.hand)
     if(s.move==='face') body+=options('mood',s.moods,s.mood,'Expression')
     body+='<hr>'+section('Balance test',icon('Crosshair'))+range('impulse','Impulse',s.impulse,4,70,1,' N·s')+
