@@ -76,3 +76,34 @@ Each part of the way as a curve, dB, in the vowels of the man (each curve agains
 - `presentclearfolds`: the same with less regular folds.
 - `lowerclear`: much less hiss than the lower man before (vowels at 5.5 to 7.5 kHz +20 -> +2 dB against the goal), tube 18.6 cm in place of 20.4.
 - `higherclear`: the same repair (+10 -> -1 dB).
+
+## 7. From the first clips to the frozen forms (M, choice sentences only)
+**The first clips did not repair the words in noise.** On 40 choice sentences `presentclear` had 503 wrong words in six noises, `presentreal2` 512, `presenthigh` 421 (Parakeet). The hole at 4 to 5.5 kHz was filled, but it was not the reason. His vowels were also 3 to 4 dB under the goal at 0.8 to 2 kHz. A broad +3.5 dB of the folds at 1.5 kHz (`source` [1500, 3.5, 1]) puts this back:
+
+| wrong words in six noises, equal loudness | presenthigh | presentreal2 | first clips | with 1.5 kHz |
+|---|---|---|---|---|
+| choice sentences 1 to 40 | 421 | 512 | 503 | **399** |
+| choice sentences 41 to 80 | 444 | 558 | - | **418** |
+
+So the loss of clearness of `presentreal2` came from 0.8 to 2 kHz, not from the hole at 4 to 5.5 kHz.
+
+**Other changes after the first clips:** Y, G, K a little stronger; P weaker (small mistakes "clay" for "play", "cocket" for "pocket"); the noise beside the tube in vowels 2 dB less, so that it is not over `presentreal2`; period change of `presentclearfolds` 0.8 -> 1.05 (peak of the cepstrum was 12.7).
+
+**Each source alone, vowels (`parts.mjs`, 12 texts):** pulses at 4 to 5.5 kHz -47.9 -> -34.1 dB, at 5.5 to 7.5 kHz -47.1 -> -49.3. So the hole is filled by the pulses, and the buzz is a little smaller.
+
+**The size of the lower man** (`size.py`; middle of F1 to F4 over the vowels against 48 real men; 21 of them have a pitch under 105 Hz: lowest 0.920, 10 % 0.955, middle 0.99, 90 % 1.04; F3 and F4 alone 0.887, 0.937, 1.01, 1.04):
+
+| | tube | pitch | F1 to F4 | F3 and F4 |
+|---|---|---|---|---|
+| man, frozen | 17.5 cm | 115 Hz | 0.984 | 1.026 |
+| lower man, old | 20.4 | 98 | 0.931 | 0.951 |
+| lower man, frozen | 18.2 | 88 to 90 | 0.92 | 0.96 to 0.97 |
+| higher man, frozen | 14.9 | 135 | 1.07 | 1.035 |
+
+- F3 and F4, the better sign of the length, are inside the range of low men. The mean of all four is at the lowest real man and under my 10 % limit: **this limit is missed already here.** The reason: F1 is low (0.83), because our middle man is low too (0.95).
+- A shorter tube brought the two men too near to each other (likeness in TitaNet 0.85 for the first clips, limit 0.80). A pocket beside the larynx of 1.75 cm and a narrow larynx (0.6) keep them apart (0.80 to 0.81) with a tube of usual size.
+
+**Less regular folds.** `presentfolds` has the same hole as `presentreal2`: the hole was no part of the too regular sound (I from the numbers of both forms on the choice sentences; the test says it again). The repair makes the voice a little **more** regular in the measure (peak of the cepstrum 14.1 -> 14.6, 12.3 -> 12.7), because there are now more pulses between 1 and 5.5 kHz.
+
+## 8. Frozen: `scripts/forms.json` (made by `make-forms.py`)
+`presentclear`, `presentclearfolds`, `lowerclear`, `higherclear`. Frozen and pushed before the test. After this I change no number, or I say so.
