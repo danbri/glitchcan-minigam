@@ -51,3 +51,20 @@ The predictor reduces mobility as a free node stretches away from its skeletal b
 | 12 steps | 145° | 0.30694 | 33.46 mm | 0.87 mm |
 
 Use `--elbow --extended` for the faster cases. The fastest 145° bend has little margin. Full-body Shadowbox, Star stretch and phone performance remain unverified for this candidate. The screenshots above predate both this solver change and the change to how exterior muscle corners sample the volume.
+
+### Full-body opening guard, 0–0.50 seconds
+
+Run `node scripts/tissue-gpu-check.mjs --live-box --guard --head --compression` in `lucidleangoose`. This advances the live WebGPU motor from restart, including initial settling, eight motor ticks per update, muscle recruitment, wave motion and contact. It checks four samples before the later punches. All 21 checks passed with both the exhaustive search and the [grouped GPU search](../../ana-fields.md#contact-search-and-setup-cost). Every reported measurement agreed at the precision printed by the test.
+
+| Metric | Previous at tick 72 | Candidate at tick 72 | Previous at tick 120 | Candidate at tick 120 |
+| --- | ---: | ---: | ---: | ---: |
+| Right arm tissue travel, mm | 39.59 | 27.95 | 38.56 | 30.79 |
+| Left arm tissue travel, mm | 27.96 | 28.39 | 30.99 | 29.32 |
+| Right muscle peak, mm | 33.29 | 27.95 | 33.52 | 29.21 |
+| Left muscle peak, mm | 27.24 | 25.67 | 30.54 | 25.15 |
+| Firm attachment drift, mm | 0.78 | 0.78 | 0.74 | 0.74 |
+| Minimum J | 0.302 | 0.303 | 0.300 | 0.301 |
+
+[Previous measurements](box.csv) · [Candidate measurements](box-guard.csv)
+
+The head and neck volume had zero inverted cells at the four samples. No bulk step was refused. The right muscle peak at tick 120 has 0.79 mm of margin. Left tissue travel increased 0.43 mm at tick 72. The tests took about 7½ minutes each on software WebGPU, including startup, with partially overlapping runs. Neither the later failures at ticks 1964–1980 and 2572 nor visual floating on a phone have been cleared by this short check.
