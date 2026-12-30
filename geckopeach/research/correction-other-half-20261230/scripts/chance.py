@@ -6,11 +6,11 @@ root, out, ids = sys.argv[1:4]; ONLY = sys.argv[4].split(',') if len(sys.argv) >
 def split(x, f0): X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / FS); w = np.clip((f - f0 * .92) / (f0 * .16), 0, 1); w = np.sin(np.pi / 2 * w) ** 2; return np.fft.irfft(X * (1 - w), len(x)), np.fft.irfft(X * w, len(x))
 def cover(target, n, q, d, bands, HW=80):
     """noise n with the sizes of target: q places (samples), d distances between places"""
-    S_ = spread(bands, 257); Sn = (S_ / S_.sum(1, keepdims=True)).T; db = jnp.concatenate([d[:, :1], d[:, :-1]], 1); N = n.shape[1]; pw = lambda x: jnp.abs(jnp.fft.rfft(pieces(x, q, db, d, HW, 512)[0], axis=-1)) ** 2; t = pw(target); G = 0.; y = n
-    s, o = pieces(n, q, db, d, HW, 512); F = jnp.fft.rfft(s, axis=-1)
+    FL = 512 if HW < 200 else 1024; S_ = spread(bands, FL // 2 + 1); Sn = (S_ / S_.sum(1, keepdims=True)).T; db = jnp.concatenate([d[:, :1], d[:, :-1]], 1); N = n.shape[1]; pw = lambda x: jnp.abs(jnp.fft.rfft(pieces(x, q, db, d, HW, FL)[0], axis=-1)) ** 2; t = pw(target); G = 0.; y = n
+    s, o = pieces(n, q, db, d, HW, FL); F = jnp.fft.rfft(s, axis=-1)
     for _ in range(4): G = jnp.clip(G + .5 * jnp.log((t @ Sn + 1e-9) / (pw(y) @ Sn + 1e-9)), -9, 9); y = add(jnp.fft.irfft(F * jnp.exp(G @ S_), axis=-1), o, N)
     return y
-cover = jax.jit(cover, static_argnums=4)
+cover = jax.jit(cover, static_argnums=(4, 5))
 def noise(N, g, rho, seed):
     r = R(seed)
     if not rho: return r.standard_normal(N) * .05
@@ -26,7 +26,15 @@ if __name__ == '__main__':
             if ONLY and name not in ONLY: continue
             lo, hi = split(t, border)
             for z in range(1, 5):
-                if K: q = jnp.asarray((g[:, None] + T[:, None] * np.arange(K) / K).ravel()[None], jnp.float32); n = split(noise(N, g, rho, 1000 * z + 7), border)[1]; h = np.asarray(cover(jnp.asarray(hi[None], jnp.float32), jnp.asarray(n[None], jnp.float32), q, jnp.asarray(np.repeat(T / K, K)[None], jnp.float32), B))[0]; h = split(h, border)[1]
+                if K: q = jnp.asarray((g[:, None] + T[:, None] * np.arange(K) / K).ravel()[None], jnp.float32); n = split(noise(N, g, rho, 1000 * z + 7), border)[1]; h = np.asarray(cover(jnp.asarray(hi[None], jnp.float32), jnp.asarray(n[None], jnp.float32), q, jnp.asarray(np.repeat(T / K, K)[None], jnp.float32), B, 80))[0]; h = split(h, border)[1]
                 else: h = hi
                 os.makedirs(f'{out}/{name}/{z}', exist_ok=True); sf.write(f'{out}/{name}/{z}/{i}.wav', lo + h, FS, subtype='FLOAT')
         print(i, flush=True)
+        # PULSES=<folder of corner.mjs>: over the border, pulses of OUR folds and tube with the teacher's size in each period, mixed with the noise. -p<part of the power that is pulses, %>
+        if os.environ.get('PULSES'):
+            c = np.pad(np.fromfile(f"{os.environ['PULSES']}/true/{i}.cor", np.int16)[LATE:], (0, LATE)).astype(float); v = (d['x'][0] + 2 * c) / 8192; jj = lambda x: jnp.asarray(x[None], jnp.float32)
+            for border, parts in ((2500, (30, 60, 100)), (1000, (30, 60, 90))):
+                lo, hi = split(t, border); P = split(np.asarray(cover(jj(hi), jj(split(v, border)[1]), jj(g), jj(T), 32, HALFW))[0], border)[1]
+                for z in range(1, 5):
+                    q = jj((g[:, None] + T[:, None] * np.arange(4) / 4).ravel()); n = split(np.asarray(cover(jj(hi), jj(split(noise(N, g, 0, 1000 * z + 7), border)[1]), q, jj(np.repeat(T / 4, 4)), 24, 80))[0], border)[1]
+                    for a in parts: o = f'{out}/from{border}-p{a}/{z}'; os.makedirs(o, exist_ok=True); sf.write(f'{o}/{i}.wav', lo + (a / 100) ** .5 * P + (1 - a / 100) ** .5 * n, FS, subtype='FLOAT')
