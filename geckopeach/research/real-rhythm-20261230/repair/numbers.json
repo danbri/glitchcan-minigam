@@ -21,7 +21,8 @@
   ],
   "speed": 1,
   "move": 1.2,
-  "strong": -0.4
+  "strong": -0.4,
+  "rise": 4
  },
  "man": {
   "width": 1.38,
@@ -35,6 +36,7 @@
   ],
   "speed": 1,
   "move": 1.2,
-  "strong": -0.3
+  "strong": -0.3,
+  "rise": 4
  }
 }

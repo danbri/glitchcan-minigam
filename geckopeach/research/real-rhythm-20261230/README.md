@@ -371,3 +371,10 @@ Measured in the sound, the same texts, readers of dev.clean and test.clean (40 y
 The builder made the questions much better: before, "Do you want milk?" ended like a statement. But the last vowel is only high, it does not go up. A network that learns the mean of many readers makes such a movement small.
 
 **Repair:** one number `rise`, semitones from the first to the last point of the last syllable, its mean stays. Only for yes-or-no questions and statements with a question mark, not for "tea or coffee?". Choice from 3, 4 and 5 on the 15 questions of dev.clean only: the middle movement nearest to that of those readers (1.1). Test, one time: the 25 questions of test.clean. Limit: share that goes up within two standard errors of the readers, middle movement between their 25 and 75 %.
+
+**Choice (dev.clean, 15 questions):** middle movement with 3: 0.5 and 0.8 (woman, man), with 4: 0.8 and 1.3, with 5: 1.8 and 1.9; readers 1.1. I take **4**.
+**Test (test.clean, 25 questions, one time):** the last vowel goes up by more than 1 semitone in 52 +- 10 % (woman, before 24) and 56 +- 10 % (man, before 32); readers 64 +- 10 %. Middle movement 1.1 and 1.4 semitones; readers 2.2 (25 to 75 %: 0.9 to 3.3). **Both limits kept.** Statements, questions with a question word and lists without a question do not change (M, plans of 68 texts).
+
+Not repaired: "Did they ever find the missing dog?" and "Do you understand?" still end low. The network gives the last syllable a low place there, and the rise is added to it.
+
+**Clips, before and after both repairs:** `clips-check/<text>-<woman or man>-<before or after>.mp3`: "Do you want milk in your coffee?", "Have you been to Scotland before?", "The class meets on Monday, Wednesday, and Friday.", "He plays the piano, the drums, and the violin." `clips/k2-*-rhythm.mp3` was made again; the other clips do not change.
