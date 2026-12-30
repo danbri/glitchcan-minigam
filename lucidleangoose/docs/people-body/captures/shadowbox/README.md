@@ -1,6 +1,23 @@
 # Shadowbox arm comparison
 
-## Published Holosuite, 30 December
+## Holosuite with corrected gravity, 30 December
+
+[Arm measurements](box-loaded.csv) · [Torso movement and activation](box-torso.csv) · [Method](../../ana-fields.md#tissue-loading-during-a-lean)
+
+A fresh run of `node scripts/tissue-gpu-check.mjs --live-box --compression --head` passed all 101 checks over 10.75 seconds of simulated Shadowbox. The actor advanced from restart without skipping motor or tissue steps. The old direction error affected the elastic waves. Correcting it alone increased the peak right muscle corner displacement at tick 248 to 32.19 mm. A strain-dependent wave response and earlier onset of shear resistance reduced it to 28.97 mm. That sample informed the choice of the material parameter.
+
+| Across 20 sample times | Prior build | Corrected load and wave response |
+| --- | ---: | ---: |
+| Peak arm displacement, mm | 32.11 | 29.83 |
+| Peak right muscle corner displacement, mm | 29.82 | 29.50 |
+| Peak left muscle corner displacement, mm | 26.44 | 26.42 |
+| Worst left 95th percentile, mm | 18.28 | 18.40 |
+| Firm attachment drift, mm | 1.51 | 1.51 |
+| Minimum volume ratio at tick 2572 | 0.302 | 0.318 |
+
+The new torso readings are distances from skeletal binding. Across the samples, RMS anterior chest movement reached 5.27 mm and abdominal movement reached 4.69 mm. The elastic contribution on the chest reached only 1.04 mm. In the phone-size production test, switching from Skin to Dressed at tick 8 preserved both sets of offsets and rotations. This measures data supplied to the renderer. It does not establish realistic bounce, attachment or phone frame rate.
+
+## Prior Holosuite, 30 December
 
 [Shadowbox in Dressed](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?layer=dressed&view=trunk&move=box&rev=2825eba70) · [Skin](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?layer=skin&view=trunk&move=box&rev=2825eba70) · [20 measured frames](box-full.csv)
 
@@ -87,7 +104,7 @@ From `lucidleangoose`, run the recorded opening with
 node scripts/tissue-gpu-check.mjs --replay=tests/fixtures/shadowbox/box-64.json.gz --compression
 ```
 
-Use `box-1928.json.gz` and `box-2552.json.gz` in the same command to check the two later intervals. All seven updates in the first and all four in the second passed the added motion and surface checks. Both final position buffers matched the full run bit for bit across all 4,965 nodes.
+Use `box-240.json.gz`, `box-1928.json.gz` and `box-2552.json.gz` in the same command for the first punch and the later intervals. The four corrected-load recordings replace the previous version in Git. All four final position buffers matched the live run bit for bit across 4,965 nodes. The original three recordings are in commit `673c640d7`.
 
 To capture from the live controller, supply a new directory with `--live-box --capture-dir=/tmp/ana-box`. Add `--guard` for the opening alone. The recording contains the previous bulk state and bone history, then world transforms, muscle recruitment, elapsed time and incoming elastic waves at each update. The recorder reads the waves before the bulk solver overwrites the field. No checkpoint is loaded by the app.
 
@@ -99,11 +116,11 @@ At tick 72 all 4,965 displayed tissue positions matched the original live run ex
 
 The solver moves both layers. The renderer also needs to carry the changing slope of the surface. For each outer node the GPU sums the oriented areas of its triangles twice, with and without the accepted tissue offset. It sends the shortest rotation between the normals to the SDF cage and the garment vertices with their existing spatial weights. Nearly folded fans fade to the underlying skeletal normal. Neither this rotation nor a view change drives the motor.
 
-The tick 72 replay independently summed the surface triangles in double precision. Of 2,212 samples, 2,209 had a reliable direction (cosine above 0.25). Of these, 1,454 turned more than one degree and the maximum unit direction error was 1.47 × 10⁻⁷. The displayed position digest stayed identical.
+The tick 72 replay independently summed the surface triangles in double precision. Of 2,212 samples, 2,209 had a reliable direction (cosine above 0.25). Of these, 1,470 turned more than one degree and the maximum unit direction error was 1.82 × 10⁻⁷. The displayed position digest stayed identical.
 
 Run `node scripts/holosuite-check.mjs BUILD CAPTURES --surface-pair` against a production build. The test uses software WebGPU at 390 × 844 with reduced motion enabled. It advances eight physics ticks, reads the SDF cage and the weighted shirt and trouser inputs, switches from Skin to Dressed, then reads them again while paused. The angles measure rotations of the input frame. Screen-space changes depend on the surface direction, camera and light. Cloth still follows underlying tissue with separate hem dynamics. This is not a full fabric simulation.
 
-Both the previous and updated Pages builds passed the paused switch test. These are 95th percentiles at tick 8, about 33 ms after starting. The previous build had no separate tissue angle input.
+Before the gravity correction, both the previous and updated Pages builds passed the paused switch test. These are 95th percentiles at tick 8, about 33 ms after starting. The previous build had no separate tissue angle input.
 
 | Input | Sample count | Previous offset | Updated offset | Updated rotation |
 | --- | ---: | ---: | ---: | ---: |

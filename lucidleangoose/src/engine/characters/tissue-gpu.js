@@ -57,6 +57,9 @@ fn toldAt(p:u32,k:u32)->u32{ return p*${SLOTS + 3}u+k; }
 // Shared nodes also carry a wave correction. Reserve bulk volume
 // before applying it. Previously compressed cells (e.g. after startup)
 // may recover without requiring an instantaneous jump to the floor.
+// Estimated shear at which the collagen and linear shear stresses match.
+// Shared by bulk, predictor mobility and wave compliance.
+const SHEAR_STRAIN=.28;
 fn bulkFloor()->f32{ return select(LEAST,.32,S.waves!=0u); }
 fn open(p:u32)->bool{ return P.pass_==0u||P.pass_==${G + 1}u||atomicLoad(&told[toldAt(p,P.pass_)])!=0u; }
 fn go(m:u32,q:vec3f)->vec3f{ let p=vec4f(q,1.); return vec3f(dot(bones[m],p),dot(bones[m+1u],p),dot(bones[m+2u],p)); }
@@ -64,8 +67,10 @@ fn volume(lane:u32,t:u32)->f32{ let p=t/S.cells; let c=cell[t%S.cells]; let o=at
 @compute @workgroup_size(64) fn change(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=S.matrices*S.people){ return; } let o=boneAt(i/S.matrices)+3u*(i%S.matrices); let was=o+3u*S.matrices; let to=was+3u*S.matrices;
  let a=mat3x3f(bones[was].xyz,bones[was+1u].xyz,bones[was+2u].xyz); let t=vec3f(bones[was].w,bones[was+1u].w,bones[was+2u].w); let s=1./max(dot(vec3f(a[0].x,a[1].x,a[2].x),vec3f(a[0].x,a[1].x,a[2].x)),1e-12);
  for(var r=0u;r<3u;r++){ let b=bones[o+r]; let v=s*vec3f(dot(b.xyz,a[0]),dot(b.xyz,a[1]),dot(b.xyz,a[2])); bones[to+r]=vec4f(v,b.w-dot(v,t)); } for(var r=0u;r<3u;r++){ bones[was+r]=bones[o+r]; } }
+// Rotate the standing preload with the material. Each bone has three
+// rows, so R * local +Y is the second column in world coordinates.
 @compute @workgroup_size(64) fn begin(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=S.n*S.people){ return; } let q=node[i%S.n]; let o=boneAt(i/S.n); let b=unpack4xU8(q.bone); let x=state[at(X,i)].xyz; var to=vec3f(0.); var up=vec3f(0.); var way=vec3f(0.);
- for(var k=0u;k<4u;k++){ let s=q.share[k]; if(s==0.){ continue; } let m=o+3u*b[k]; to+=s*go(m,q.rest); up+=s*bones[m+1u].xyz; way+=s*go(m+6u*S.matrices,x); }
+ for(var k=0u;k<4u;k++){ let s=q.share[k]; if(s==0.){ continue; } let m=o+3u*b[k]; to+=s*go(m,q.rest); up+=s*vec3f(bones[m].y,bones[m+1u].y,bones[m+2u].y); way+=s*go(m+6u*S.matrices,x); }
  // In the coupled solve the elastic history is already in the wave
  // pass. Transport the residual bulk strain relative to the *previous
  // binding*, never an absolute point shared between rotating limbs.
@@ -118,7 +123,7 @@ fn mobility(p:u32,i:u32)->f32{
  var weight=1.;
  if(q.depth>0.){
    let j=p*S.n+i;
-   let strain=(state[at(X,j)].xyz-state[at(BASE,j)].xyz)/(.32*q.depth);
+   let strain=(state[at(X,j)].xyz-state[at(BASE,j)].xyz)/(SHEAR_STRAIN*q.depth);
    weight+=dot(strain,strain);
  }
  return 1./max(1e-9,q.mass*weight+S.h*S.h*10.*q.hold);
@@ -240,7 +245,7 @@ fn pull(s:ptr<function,Sum>,e:f32,k:f32,w:vec3f){ (*s).f+=k*e*w; (*s).a+=k*w.x*w
  // equals linear shear at strain s. Retain the full Hessian in VBD.
  // Use the rest SDF support length where available. Bone nodes have a hold.
  if(S.waves!=0u && q.depth>0.){
-   let s0=.32;
+   let s0=SHEAR_STRAIN;
    shearVolume/=s0*s0*s0*s0;
    let inv=1./(q.depth*q.depth);
    let strain2=dot(goal,goal)*inv;
@@ -256,9 +261,23 @@ fn pull(s:ptr<function,Sum>,e:f32,k:f32,w:vec3f){ (*s).f+=k*e*w; (*s).a+=k*w.x*w
  var need=1.; for(var r=0u;r<q.r1-q.r0;r++){ let c=kept[r]; let e=-dot(c.xyz,d); if(e>0.){ need=max(need,e/(.95*max(0.,c.w-bulkFloor())+1e-9)); } } let to=x+d/need; if(dot(to,to)<1e12){ state[at(X,i)]=vec4f(to,0.); } }
 // The rounds find the shape, but not the swing after a stop: each node away from the bones has a spring and a damper to that place, driven by a change in the speed of the bones.
 @compute @workgroup_size(64) fn finish(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=S.n*S.people){ return; } let x=state[at(X,i)].xyz; state[at(V,i)]=vec4f((x-state[at(LAST,i)].xyz)/S.h,0.); // An actor with elastic waves supplied OFF for all of its nodes.
- // Keep that proposal for the volume checks instead of adding a second
- // oscillator, including on cells at fixed attachments.
- if(S.waves!=0u){return;}
+ // The wave predictor already accounts for linear elasticity. Apply
+ // the *incremental* resistance of the collagen tether at this bulk
+ // strain before checking volume. Relative to local shear G V / depth²
+ // its tangent has eigenvalues k across and 5k along the strain axis.
+ // No extra oscillator, pose offsets or force on attached nodes.
+ if(S.waves!=0u){
+   let depth=node[i%S.n].depth;
+   if(depth>0.){
+     let u=(x-state[at(BASE,i)].xyz)/(SHEAR_STRAIN*depth);
+     let r2=dot(u,u);
+     let k=r2*r2;
+     let o=state[at(OFF,i)];
+     let d=(o.xyz-u*(4.*r2*dot(u,o.xyz)/(1.+5.*k)))/(1.+k);
+     state[at(OFF,i)]=vec4f(d,o.w);
+   }
+   return;
+ }
  let now=state[at(NOW,i)].xyz; var u=state[at(RUN,i)].xyz+state[at(WENT,i)].xyz-now; var o=state[at(OFF,i)].xyz; let h=.25*S.h;
  for(var k=0u;k<4u;k++){ u=(u-h*S.w*S.w*o)/(1.+2.*S.damp*h+h*h*S.w*S.w); o+=h*u; } let l=length(o); let s=select(1.,S.most/l,l>S.most); let far=select(0.,node[i%S.n].far,S.w>0.); state[at(OFF,i)]=vec4f(o*s,far); state[at(RUN,i)]=vec4f(u*s,0.); state[at(WENT,i)]=vec4f(now,0.); }
 @compute @workgroup_size(64) fn swing(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=S.n*S.people||!open(i/S.n)){ return; } let o=state[at(OFF,i)]; state[at(SHOW,i)]=vec4f(state[at(X,i)].xyz+o.w*o.xyz,0.); }
