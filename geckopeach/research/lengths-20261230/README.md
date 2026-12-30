@@ -165,3 +165,11 @@ b37d361656067cb01b34771f82d12c45636baad1221210f536aee1112a63d846  new-voice-leng
 **The test, one time.** LibriTTS train.clean.360, parts 3, 20, 37, 54, 66: no reader is in the parts of sections 3 and 10 (checked by number). `scripts/pick.py` took 20 women and 20 men by chance, 5 sentences of 6 to 18 words each (200 sentences). The numbers of these readers were collected while the network still learned; I compared nothing with them before this freeze. Our woman8 and woman9 say the sentences of the women, man8 and man9 those of the men; the lower man says 40 of them. All in the **sound**, measured with the tool of section 6, the constant error taken away for all.
 Limits: the table in section 4. Rows 5 and 6 with small.en and Parakeet on 100 sentences of each sex, clear and in speech noise at 0 dB; row 7 with 40 sentences for each form; row 8 with the 0.1 % and 99.9 % values of the readers of the test.
 Forecasts (I): 1 kept for both. 2: 4 to 6 faults now, 1 or 2 new; the spread of the whole words and of the consonants stays too small. 3: +0.04 to +0.07. 4 kept. 5 and 6 kept, a little better in noise, because there are fewer very short vowels. 7 not changed by more than 0.05. 8: a few more long sounds. 9 and 10 kept.
+
+## 12. Final clips (08:41 UTC)
+Commit **9208a04b6046bd7c9b061f3665f34002f04b2516**, `clips/<text>-<person>.mp3`. Texts k1 to k6, t1, t6, and the paragraphs p1, p2. -23 LUFS, mp3 128 kbit/s. All from the frozen code and numbers.
+- **now:** `woman8`, `man8`, `lower8` (the persons of https://danbri.github.io/glitchcan-minigam/geckopeach/snapshots/people-live-8/ , here with the two later repairs of `../real-rhythm-20261230`, the end of questions and the pauses in lists).
+- **lengths:** `woman9`, `man9`, `lower9`: lengths from real readers, and other chances for woman and man. So the melody is different too. In the first clips it was the same.
+- They replace the first clips (section 8), in which the man speaks too quickly. The first clips are only in the history now.
+
+**The live page:** `node ../join-20261230/page.mjs <folder of people-live-7> <new folder>` makes ten persons: 9 with the new lengths, 8 with the lengths of people-live-8. Tested in Chromium at phone size (M): all ten speak with all four choices of the folds, first sound after 61 to 76 ms, Stop works, no errors.
