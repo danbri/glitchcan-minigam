@@ -83,14 +83,17 @@ fn interoception(){
    limits=max(limits,z);
    speed+=abs(dq(j));position+=min(1.,z);
  }
- var activity=0.;var tension=0.;var extent=0.;var rates=0.;var power=0.;var reserve=0.;
+ var activity=0.;var tension=0.;var extent=0.;var rates=0.;var power=0.;var reserve=0.;var capacity=0.;
  for(var i=0u;i<${muscles}u;i++){
    let a=${drives}u+5*i;let m=1504+3*i;
    let force=last(m);let rate=abs(last(m+2));
    activity+=x(a)*x(a);
+   capacity+=x(a+1);
    reserve+=max(0.,x(a+1)-force);
    tension+=force;
-   extent+=abs(last(m))*select(1.,3.,i<72);
+   // Scale proximal lengths by a 1/3 m reference. Distal paths
+   // already report fibre lengths. Centre both at one reference length.
+   extent+=abs(last(m+1))*select(1.,3.,i<72);
    rates+=rate;
    if(i<72){power+=rate*force;}
  }
@@ -115,7 +118,7 @@ fn interoception(){
    offset.x*6.,offset.y*6.,x(8)*1.5,x(10)*1.5,x(9),x(20)*3.,x(22)*3.,x(14)*.4,x(12)*.4,(x(1)-x(23)-.957)*4.,
    load(0)/weight-.5,load(1)/weight-.5,length(vec(95).xz)*3.,length(vec(101).xz)*3.,x(27)/weight,
    q(20)-.2,q(26)-.2,max(0.,limits-.80)*5.,speed/82.,position/82.,
-   sqrt(activity/${muscles}.),reserve/(weight*80.),tension/(weight*12.),extent/${muscles}.,rates/30.,power/500.,
+   sqrt(activity/${muscles}.),reserve/max(capacity,.001),tension/(weight*12.),extent/${muscles}.-1.,rates/30.,power/500.,
    touch.x,touch.y,tissue,length(vec(88))/(mass*3.13),
    state[recent],state[recent+1],state[recent+2],state[recent+3],wind.x/12.,wind.z/12.,
    amplitude,amplitude*sound.z/max(length(sound),.1),

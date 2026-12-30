@@ -1078,6 +1078,10 @@ try {
     assert.ok(sound.x.sound>0 && sound.x.windSide>0)
     assert.ok(p[160][2].x.leftPop===0 && p[160][3].x.rightPop===0)
     assert.ok(quiet.x.activation>0 && quiet.x.legCommand>0)
+    for(const key of ['reserve','length']){
+      const values=Object.values(p).map(rows=>rows[1].x[key])
+      assert.ok(values.every(v=>Math.abs(v)<1) && Math.max(...values)-Math.min(...values)>1e-5,key+' saturated')
+    }
     assert.ok(runs.slice(1).every(s=>s.peak>0 && s.peak<=2 && !s.fall && s.lastSpeed<.20))
   }else if(support){
     if(equilibrium){
