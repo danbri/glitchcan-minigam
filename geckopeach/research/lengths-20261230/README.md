@@ -140,3 +140,10 @@ On the plan, against the readers of dev.clean (M): r with the reader of the same
 | both, 0.55 and 0.2 | 0.38 | 0.505 | 2.0 |
 
 **One number is not enough, so I did not repair it.** To get under 0.37, the man loses 0.05 or more of his likeness to the readers, or his strong syllables go higher than in 95 % of the readers. The woman has 0.45; readers of her sex go up to 0.58, so she is inside. The cause is probably that the melody network gives the same usual line to each sentence (I). That needs a new network, not a number.
+
+## 10. The length network (choice data dev.clean; 08:20 UTC)
+- **Learned from** LibriTTS train.clean.100: 18 parts, up to 26 sentences of 5 to 32 words of each reader; only numbers are kept. The constant error of the tool on our own voices is taken away first (`scripts/bias.py`). Start: the length network of the woman. New inputs: the speed of the sentence and the sex. `scripts/train.py`.
+- **First network of 10 minutes** (13 parts, 176 readers, 4,614 sentences). SD of the error of one length against the readers of dev.clean: 0.46 now, **0.37 women, 0.39 men** (the tool alone has 0.22 to 0.25).
+- Plan against readers of dev.clean, r with the reader of the same sentence: woman **0.716 to 0.801**, man **0.700 to 0.776**. All proved faults in groups of sounds are gone in the plan: vowels of small words -0.19 to 0.00 and -0.14 to 0.00; second stress +0.16 to 0.00 and +0.24 to +0.02; groups before the vowel +0.11 to +0.05; last vowel of the man +0.18 to +0.02.
+- **Words by chance.** The network explains most of a word. What it does not explain: SD 0.14 to 0.16 for content words in the middle reader (`scripts/words.py`; the error of the tool, 0.05, is taken away). A longer word is not higher (r 0.03 to 0.06), and it says nothing about the next word (r -0.06). So the new lengths get a chance for each word. It costs likeness, because our chance does not know the text: SD 0.10 gives r 0.791 and 0.766. I take **0.10**, less than the readers have. A larger value could put weight on a wrong word.
+- **Speed.** The network says 12.8 (woman) and 12.6 sounds/s (man), middle readers 13.0 and 12.2. The man gets 4 % slower.

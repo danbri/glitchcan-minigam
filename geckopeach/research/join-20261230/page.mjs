@@ -1,6 +1,7 @@
-// One live page with the clearer sound of the men and the rhythm of real readers for all persons.
+// One live page with the clearer sound of the men, the melody of real readers and the lengths of real readers (../lengths-20261230/README.md) for all persons.
 //   node page.mjs <folder of people-live-7> <new folder>
-// It first runs men-clear-20261230/scripts/page.mjs (the engine of this branch, which already has both changes) and then adds `reading`.
+// It first runs men-clear-20261230/scripts/page.mjs (the engine of this branch, which already has both changes) and then adds `reading` and `lengths`.
+// Persons with 9 have the new lengths, persons with 8 have the lengths of people-live-8.
 // Test: node ../high-sounds-20261229/scripts/page-check.mjs <new folder>
 import { execFileSync } from 'node:child_process'
 import { cpSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -8,11 +9,12 @@ const [from, to] = process.argv.slice(2)
 const near = (f) => new URL(f, import.meta.url).pathname
 execFileSync('node', [near('../men-clear-20261230/scripts/page.mjs'), from, to])
 for (const f of ['new-voice-readers.json', 'new-voice-readers.bin']) cpSync(near('../real-rhythm-20261230/repair/' + f), `${to}/engine/data/${f}`)
-const NEW = [
+for (const f of ['new-voice-lengths.json', 'new-voice-lengths.bin']) cpSync(near('../lengths-20261230/' + f), `${to}/engine/data/${f}`)
+const BEFORE = [
   ['woman8', 'Woman', 'airreal', 'woman'], ['man8', 'Man', 'presentclear', 'man'], ['folds8', 'Man, less regular vocal folds', 'presentclearfolds', 'man'],
   ['lower8', 'Man, lower', 'lowerclear', 'man'], ['higher8', 'Man, higher', 'higherclear', 'man'],
 ]
-const OLD = [['airreal', 'Woman, melody before'], ['presentclear', 'Man, melody before']]
+const NEW = BEFORE.map(([id, name, , reading]) => [id.replace('8', '9'), name, id, reading])
 const change = (text, a, b) => {
   if (text.split(a).length !== 2) throw new Error('Not one time in the file: ' + a)
   return text.replace(a, () => b)
@@ -26,7 +28,9 @@ const part = (text, a, b, now) => {
 const file = to + '/engine/new-voice.js'
 writeFileSync(file, change(readFileSync(file, 'utf8'), '\n}\nconst OPEN = new Set(', `\n}
 // The same persons with the pauses, the melody and the speed of the sentences from many readers: research/real-rhythm-20261230/README.md
-${NEW.map(([id, , of, reading]) => `PEOPLE.${id} = { ...PEOPLE.${of}, reading: '${reading}'${reading === 'man' ? ', softer: [5, 1.2]' : ''} }`).join('\n')}
+${BEFORE.map(([id, , of, reading]) => `PEOPLE.${id} = { ...PEOPLE.${of}, reading: '${reading}'${reading === 'man' ? ', softer: [5, 1.2]' : ''} }`).join('\n')}
+// The same persons with the lengths of the sounds from many readers, and other chances for woman and man: research/lengths-20261230/README.md
+${NEW.map(([id, , of, sex]) => `PEOPLE.${id} = { ...PEOPLE.${of}, lengths: '${sex}', chance: '${sex}' }`).join('\n')}
 const OPEN = new Set(`))
 let page = readFileSync(to + '/index.html', 'utf8')
 page = part(page, '  <h1>', '</header>', `  <h1>The new voice: clearer men, and the melody of real readers</h1>
@@ -37,7 +41,7 @@ page = part(page, '  <h1>', '</header>', `  <h1>The new voice: clearer men, and 
   <p>Your browser makes the sound now, from your text. No recording is played, and no text leaves your device.</p>
 `)
 const radio = ([id, name], i) => `      <label><input type="radio" name="person" value="${id}"${i ? '' : ' checked'}> ${name}</label>\n`
-page = part(page, '      <legend>Person</legend>', '      <p id="persons-note"', `      <legend>Person</legend>\n${[...NEW, ...OLD].map(radio).join('')}`)
+page = part(page, '      <legend>Person</legend>', '      <p id="persons-note"', `      <legend>Person</legend>\n${[...NEW, ...BEFORE.map(([id, name]) => [id, name + ' (lengths before)'])].map(radio).join('')}`)
 page = part(page, '    <p><strong>Faults that are still there:</strong>', '    <p>The numbers go to the middle', `    <p><strong>The new melody:</strong> until now, the pauses and the melody came from two synthetic voices. These voices paused at most commas, fell deep at the end, and did nearly the same in each sentence. New small networks learned from 245 readers of LibriTTS where readers pause and how their voices move. Each sentence also gets its own height, width and speed, by chance. The chance does not know what the text means, so it can put weight on the wrong word.</p>
     <p><strong>Faults that are still there:</strong> the melody of one sentence is still more like the next one than in real readers. The woman moves her voice too little inside a syllable. The two parts of this page were tested apart, not together. A better tool found (still in work): small words such as "the" and "of" are too short, and each word has nearly the same length in each sentence. In real readers, these lengths change more.</p>
 `)
