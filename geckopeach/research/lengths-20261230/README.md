@@ -212,3 +212,26 @@ In the **sound**, tables in `data/test-compare.txt`, `data/test-extremes-clicks.
 **Does a reader slow down at important words?** Yes, some words are longer than the text says (SD 0.14 to 0.16 for content words), but these words are not higher (r 0.03 to 0.06) and the next word does not change with them (r -0.06). I cannot say from the text which words they are. So our chance puts them at random places: this is the largest risk for the ear.
 
 Forecasts: 1 right. 2 right for the number of faults, right for the spread. 3 wrong (too high) in the sound, right in the plan. 4 wrong for the woman. 7 right for the woman, just wrong for the man (+0.06). 8 wrong: no long sounds.
+
+### Words (rows 5 and 6; M; `scripts/wrong-words.py`, `data/test-words-*.json`)
+Wrong words, %. In brackets: change, and the range of 95 % (sentences drawn again by chance). small.en got only 50 sentences of each sex, not 100, because the machine was too slow: a change of the plan, made before I saw any number of small.en.
+
+| | woman8, **woman9** | man8, **man9** | limit |
+|---|---|---|---|
+| clear, Parakeet, 100 sentences | 2.7, **2.8** (+0.2; -0.4 to +0.8) | 2.4, **3.3** (+0.9; +0.1 to +1.8) | +1: kept, the man just |
+| clear, small.en, 50 | 5.2, **4.4** (-0.9; -2.3 to +0.3) | 6.0, **5.7** (-0.4; -2.3 to +1.4) | kept |
+| speech noise 0 dB, Parakeet, 100 | 11.9, **10.2** (-1.6; -4.1 to +0.7) | 14.4, **13.2** (-1.2; -3.9 to +1.5) | +2: kept |
+| speech noise 0 dB, small.en, 50 | 17.6, **19.9** (+2.3; -1.8 to +6.1) | 22.6, **22.0** (-0.5; -5.8 to +4.3) | **woman missed** (+2.3); the range is wide, and Parakeet says the opposite |
+
+The new errors of the man in the clear: about half are only other spellings ("there four", "1830", "two" for "too", "Rachel"). Real ones: "deity" for "gaiety", "death" for "deft", "tape" for "cape", "drive" for "doctor".
+
+## 14. What this means for the page
+By my rule of section 4 (rows 3, 5, 6, 8, 9), **the new form must not go on a page as the normal voice before the owner has listened to the clips.** Three limits are missed, all by a little: words in noise for the woman with one of two judges, one very short sound of the man, and the largest step at three releases. The page of section 12 is ready and shows both forms side by side. It gives the choice to the owner and does not replace a voice.
+
+## 15. Open
+- Nobody has listened. The question for the owner: does the voice with the new lengths sound more natural, or do single words get a wrong weight?
+- No independent check. The first thing to check: does the network copy a habit of the tool (section 13, two readings)? Lengths that people marked by hand would decide it.
+- The spread of the consonants is still too small, the melody of the man still repeats, and the weight of a word does not follow the meaning.
+- Only woman8 and man8 were tested with all measures. The lower man has clips; `folds9` and `higher9` only spoke in the page check. All four men use the same lengths.
+- The Kokoro test of the aligner has 20 sentences of each voice; its times are known to +-15 ms.
+- Data: LibriTTS (H. Zen and others, 2019, CC BY 4.0, from LibriVox). The acoustic model of the Montreal Forced Aligner was used as a tool only and is not in the repository.
