@@ -19,6 +19,8 @@ import {
   answer, clip, inFours, kindsOfParts, layer, pauseInputsOf, planned, randomFrom, readText, sum, withMatrices,
 } from './geckospeach.js?v=20261230rhythm'
 
+import { CorrectionNet, Corrector } from './correction.js'
+
 const STEP = 0.01 // s
 const version = '?v=20261230rhythm' // a new one after each change of this file, of its data or of geckospeach.js
 const CORE = new URL('new-voice-core.js' + version, import.meta.url)
@@ -199,14 +201,16 @@ export class NewSpeaker extends Speaker {
     this.lessons = {}
   }
   knows(person) {
-    return !!this.timerOf(personOf(person))
+    const who = personOf(person)
+    return !!this.timerOf(who) && !(who.correct && !this.correction)
   }
   // Loads the times and the melody of a person, one time.
   learn(person) {
     const who = personOf(person)
     const { rhythm = 'own' } = who
-    if (this.timerOf(who)) return Promise.resolve()
+    if (this.timerOf(who) && !(who.correct && !this.correction)) return Promise.resolve()
     return Promise.all([
+      who.correct && !this.correction && this.lesson('correction', (...files) => this.addCorrection(...files)),
       this.timers[rhythm] || this.lesson(rhythm, (...files) => this.addRhythm(rhythm, ...files)),
       who.reading && !this.readings && this.lesson('readers', (...files) => this.addReadings(...files)),
     ])
@@ -229,6 +233,10 @@ export class NewSpeaker extends Speaker {
     const { pauses, [reading]: own } = this.readings
     if (!own) throw new Error('reading: ' + reading)
     return (this.timers[`${rhythm} ${reading}`] ||= Object.assign(Object.create(timer), pauses, { reading: { ...pauses, ...own } }))
+  }
+  // The learned correction of the sound (correction.js).
+  addCorrection(json, weights) {
+    this.correction = new CorrectionNet(JSON.parse(json), new Int8Array(weights))
   }
   addReadings(json, weights) {
     this.readings = withMatrices(json, weights)
@@ -313,6 +321,7 @@ class LongTracks extends Tracks {
     this.higher = (score.person.pitch ?? 1) / (speaker.voice.pitch ?? 1)
     if (score.person.high) this.names.push('high0', 'high1', 'less')
     this.corners = corners ? { ...corners, period: corners.period / this.higher } : null
+    if (score.person.correct) this.corrector = new Corrector(speaker.correction)
     this.creaks = [] // for each sentence: { from, to (s), pulses: number of the pulse -> its time and its level }
     const louder = Object.values(score.person.hiss ?? {}).some(([, , dB]) => dB) // single sounds have other pulses
     if (!(pulses ? more : uneven) && !louder) return
@@ -346,6 +355,7 @@ class LongTracks extends Tracks {
     // The next sentence must be there a little before the present one ends.
     while (this.done + count + 20 > score.end / STEP && score.more()) this.add(score.sentences.at(-1))
     if (this.uneven) this.moveUntil(this.done + count < score.steps ? (this.done + count) * STEP : Infinity)
+    const pictures = this.corrector && this.picturesOf(count)
     const high = this.score.person.high && this.highOf(count)
     const piece = super.next(count)
     if (!piece) return null
@@ -359,7 +369,30 @@ class LongTracks extends Tracks {
     const { closings, steps } = score
     Object.assign(piece, { times: closings.slice(sent.times), stops: stops.slice(sent.stops), steps })
     this.sent = { times: closings.length, stops: stops.length }
+    if (pictures) this.correct(piece, pictures)
     return piece
+  }
+  // The picture of the next steps.
+  picturesOf(count) {
+    const { sentences, steps } = this.score
+    let k = this.sentence
+    const all = []
+    for (let i = this.done; i < Math.min(this.done + count, steps); i++) {
+      while (k + 1 < sentences.length && i >= sentences[k + 1].at) k++
+      all.push(this.mouths[k].picture.at(Math.min(i - sentences[k].at, this.mouths[k].steps - 1)))
+    }
+    return all
+  }
+  // The learned correction of the pulses and the noise. It is ready 0.42 s after the steps: `known` tells the audio thread how far it may go.
+  correct(piece, pictures) {
+    const { corrector, names, closings } = this
+    const { rows, count, from, firstPulse, slack, level, steps } = piece
+    const row = Object.fromEntries(names.map((name, j) => [name, j * count]))
+    pictures.forEach((picture, c) => corrector.addStep(picture, (name) => rows[row[name] + c]))
+    slack.forEach((v, k) => corrector.addPulse(closings[firstPulse + k], v, level[k]))
+    const last = from + count >= steps
+    piece.correction = corrector.next(last)
+    piece.known = last ? from + count : Math.max(0, Math.floor((closings[corrector.done] ?? 0) / STEP) - 9)
   }
   // What another person changes in the tracks. S and SH: their colour comes from the space before the tongue, so a shorter
   // mouth has higher ones. The breath: soft folds let more air through, 0.4 dB for each dB of `soft`.

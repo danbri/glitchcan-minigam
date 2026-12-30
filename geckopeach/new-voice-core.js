@@ -46,9 +46,20 @@ class LongThread extends VoiceThread {
     p.score.stops.push(...stops)
     p.steps = steps
     super.piece(message)
+    if (!message.correction) return
+    p.ready = message.known
+    p.corrections = p.corrections || []
+    p.corrections.push(message.correction)
+    this.addCorrections(p)
+  }
+  // The numbers of the learned correction (an option, correction.js).
+  addCorrections(p) {
+    if (!p.voice || !p.corrections) return
+    for (const c of p.corrections.splice(0)) p.voice.correction.add(c)
   }
   render(p, out) {
     const voice = (p.voice ||= new Voice(sampleRate, p.score))
+    this.addCorrections(p)
     voice.end = (p.steps - 1) * 0.01
     const t = voice.sample / sampleRate
     if (p.ready < p.steps && t + SHORT > p.ready * 0.01 && !(p.wait > p.ready)) {

@@ -2,9 +2,11 @@
 //   node make.mjs <folder of a page with engine/data> <in.json of inputs.py, with stops> <out folder> <true,text> <noises, e.g. 1,2> [part k/n]
 // in.json can also be { id: text } with the picture kind `own`: text to speech, no teacher (own times, melody, closings and stops).
 // Writes <out>/<picture>/<id>.bin (int16, 16 kHz, x 8192: voice, then one noise part for each number) <id>.json { n, names, steps, rows, times, slack, level, weights } and <id>.ctl (float32: the picture, rows x 40, then the tracks, names x steps).
+// ENGINE=1: only the whole sound with the correction (data/new-voice-correction.*) inside the engine, before the tube: <out>/<noise>/<id>.wav, moved as in model.py (82 samples), so that score.py can compare it with apply.py.
 // WHOLE=1: also the whole sound with noise 1, to check that voice + noise is the whole.
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
-import { renderer, tag } from '../../../tools/new-voice-render.mjs'
+import { renderer, tag, wav } from '../../../tools/new-voice-render.mjs'
+import { CorrectionNet, Corrector } from '../../../correction.js'
 const [page, input, folder, kinds, noises, part = '0/1'] = process.argv.slice(2)
 const { VOWELS } = await import('../../../geckospeach.js' + tag)
 const { Voice, nextSample } = await import('../../../geckospeach-core.js' + tag)
@@ -52,7 +54,30 @@ const usual = timer.say
 const D = JSON.parse(readFileSync(input))
 const [k, n] = part.split('/').map(Number)
 let left = 0; let done = 0; const began = performance.now(); let seconds = 0
+const net = process.env.ENGINE && new CorrectionNet(JSON.parse(readFileSync(new URL('../../../data/new-voice-correction.json', import.meta.url), 'utf8')), new Int8Array(readFileSync(new URL('../../../data/new-voice-correction.bin', import.meta.url)).slice().buffer))
+let [work, made] = [0, 0]
+function engine(id, shown, { score, steps }, seconds) {
+  const c = new Corrector(net)
+  for (let i = 0; i < steps; i++) c.addStep(shown[Math.min(i, shown.length - 1)], (name) => score.tracks[name][i])
+  score.pulses.times.forEach((t, j) => c.addPulse(t, score.pulses.slack[j], score.pulses.level[j]))
+  const numbers = c.next(true)
+  for (const noise of noises.split(',')) {
+    const voice = new Voice(FS, { ...score, person: { ...score.person, correct: true }, stops: score.stops.map((s) => ({ ...s })) })
+    voice.correction.add(numbers)
+    for (let j = +noise * 1e5; j--; ) voice.random()
+    const x = new Float32Array(Math.floor(seconds * FS))
+    const began = performance.now()
+    for (let i = 0; i < Math.min(x.length, Math.floor(voice.end * FS)); i++) x[i] = nextSample(voice)
+    work += performance.now() - began; made += seconds
+    const y = third(x); const z = new Float32Array(y.length); z.set(y.subarray(82))
+    if (z.some((v) => !Number.isFinite(v))) throw new Error('not finite')
+    mkdirSync(`${folder}/${noise}`, { recursive: true })
+    writeFileSync(`${folder}/${noise}/${id}.wav`, wav(z, 16000))
+  }
+  console.log(id, 'audio thread', (work / made / 1000).toFixed(3), 'of real time')
+}
 function write(id, kind, shown, { score, steps, names }, seconds) {
+  if (net) return engine(id, shown, { score, steps }, seconds)
   const parts = [sound(score, seconds, 'voice'), ...noises.split(',').map((s) => sound(score, seconds, 'noise', +s))]
   if (process.env.WHOLE) parts.push(sound(score, seconds, 'whole', 1))
   const all = new Int16Array(parts.length * parts[0].length)

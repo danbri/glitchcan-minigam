@@ -10,17 +10,51 @@
 // Read nextSample() first, then tubeStep(). The other parts set up what these two use.
 // Hear it: https://danbri.github.io/glitchcan-minigam/geckopeach/
 
+import { PulseFilter } from './correction.js'
+
 // THE CORE LOOP: one sample of sound.
 export function nextSample(voice) {
-  const { tube, folds, gain, random } = voice
+  const { tube, gain, random } = voice
 
   // 0. The mouth moves: a new aim each 32 samples (0.7 ms), and a small part of the way at each sample.
   const inBlock = voice.sample % BLOCK
   if (inBlock === 0) voice.nextShape()
   tube.glide((inBlock + 1) / BLOCK)
 
+  // The three sources: the pulses of the folds, the breath and the hiss. With a learned correction (an option, correction.js)
+  // they are made 61 ms earlier, and a small network changes them.
+  if (voice.correction) voice.correctSources()
+  else sources(voice, voice.sample)
+  const { pulse, throat, hiss, open } = voice.now
+
+  // 4. The tube. A wave needs half a sample for one slice, so there are two steps.
+  let mouth = tubeStep(tube, throat, hiss * gain.hissInside, gain.hissPlace)
+  mouth += tubeStep(tube, throat, 0, 0)
+
+  // 5. A part of the pulse goes through the skin, as a dull hum. You hear it when the mouth is shut (B, D, G).
+  let hum = pulse
+  for (let i = 0; i < voice.skin.length; i++) hum = voice.skin[i] += (hum - voice.skin[i]) * voice.skinSpeed
+
+  // 6. What leaves the head (0.6 and 0.5 are only levels; valve() shuts the mouth for P, T, K, B, D, G). Then the
+  // colour of the microphone and the quiet noise of a room.
+  const valve = voice.valve()
+  const out = voice.loudness * (mouth * 0.5 + hiss * gain.hissOutside)
+  let sound = (voice.lastValve ? out : out * valve) + voice.loudness * hum * voice.humLevel
+  for (const filter of voice.colour) sound = filter.run(sound)
+  voice.room += (random() - voice.room) * 0.15
+  voice.sample++
+  let heard = voice.microphone.run(sound) + voice.roomColour.run(voice.room) * voice.roomLevel
+  if (voice.lastValve) heard -= voice.lastValve.run(out, valve)
+  // 7. For some persons: the part of the hiss, the bursts and the breath over 7 kHz (class High). It is only noise.
+  return voice.high ? voice.high.run(heard, open * valve, voice.loudness) : heard
+}
+
+// What makes the sound: this sample of the folds, the breath and the hiss.
+function sources(voice, sample) {
+  const { folds, gain, random, now } = voice
+
   // 1. The vocal folds open and close, about 100 times in a second. Each time, one pulse of pressure.
-  let pulse = foldPulse(folds, voice.sample / voice.fs)
+  let pulse = foldPulse(folds, sample / voice.fs)
   if (voice.softer) pulse = voice.softer.run(pulse)
   const { flow, voiced } = folds // both 0 to 1. flow: air between the folds. voiced: 0 = no voice (S, F), 1 = voice
 
@@ -47,27 +81,10 @@ export function nextSample(voice) {
   const rough = voice.peak.run((rush - voice.lastRush) * gain.hissLevel)
   const hiss = voice.hissColour.run(voice.top2.run(voice.top1.run(rough)))
   voice.lastRush = rush
-
-  // 4. The tube. A wave needs half a sample for one slice, so there are two steps.
-  let mouth = tubeStep(tube, throat, hiss * gain.hissInside, gain.hissPlace)
-  mouth += tubeStep(tube, throat, 0, 0)
-
-  // 5. A part of the pulse goes through the skin, as a dull hum. You hear it when the mouth is shut (B, D, G).
-  let hum = pulse
-  for (let i = 0; i < voice.skin.length; i++) hum = voice.skin[i] += (hum - voice.skin[i]) * voice.skinSpeed
-
-  // 6. What leaves the head (0.6 and 0.5 are only levels; valve() shuts the mouth for P, T, K, B, D, G). Then the
-  // colour of the microphone and the quiet noise of a room.
-  const valve = voice.valve()
-  const out = voice.loudness * (mouth * 0.5 + hiss * gain.hissOutside)
-  let sound = (voice.lastValve ? out : out * valve) + voice.loudness * hum * voice.humLevel
-  for (const filter of voice.colour) sound = filter.run(sound)
-  voice.room += (random() - voice.room) * 0.15
-  voice.sample++
-  let heard = voice.microphone.run(sound) + voice.roomColour.run(voice.room) * voice.roomLevel
-  if (voice.lastValve) heard -= voice.lastValve.run(out, valve)
-  // 7. For some persons: the part of the hiss, the bursts and the breath over 7 kHz (class High). It is only noise.
-  return voice.high ? voice.high.run(heard, open * valve, voice.loudness) : heard
+  now.pulse = pulse
+  now.throat = throat
+  now.hiss = hiss
+  now.open = open
 }
 
 // The pulse at time t. Each period has its own shape: slack (breathy) or tight (sharp).
@@ -221,6 +238,9 @@ export class Voice {
     this.colour = (person?.colour ?? []).map(([hz, dB]) => new Filter(peakFilter(hz, dB, fs)))
     this.folds = new Folds(score)
     this.gain = {}
+    this.now = { pulse: 0, throat: 0, hiss: 0, open: 1 } // of the sources
+    this.correction = person?.correct ? new PulseFilter(fs) : null
+    this.opened = this.correction && new Float32Array(this.correction.late) // `open`, for later
     this.stop = 0 // the present one of score.stops
 
     this.breathLow = new Filter(bandFilter(2500, 3000, fs))
@@ -248,17 +268,24 @@ export class Voice {
   // Each 0.7 ms: the shape of the mouth at the end of the next block, and the loudness of the noises at its middle.
   nextShape() {
     const { fs, gain, score } = this
-    const { slices, tracks, filters } = score
+    const { slices, tracks } = score
     const end = (this.sample + BLOCK) / fs
     const nose = valueAt(tracks.velum, end)
     this.tube.setShape(this.mouth.areasAt(end), nose < 1e-4 ? 0 : nose, valueAt(tracks.lat, end))
 
     const at = (name) => valueAt(tracks[name], (this.sample + BLOCK / 2) / fs)
-    gain.breathLow = Math.exp(at('asp'))
-    gain.breathHigh = Math.exp(at('hf'))
     gain.hissInside = Math.exp(at('fr'))
     gain.hissOutside = Math.exp(at('fout'))
     gain.hissPlace = Math.max(1, Math.min(slices - 1, this.inTube(at('place')) * slices - 0.5))
+    if (!this.correction) this.nextNoise(this.sample)
+  }
+  // The loudness and the colour of the breath and of the hiss.
+  nextNoise(sample) {
+    const { fs, gain, score } = this
+    const { tracks, filters } = score
+    const at = (name) => valueAt(tracks[name], (sample + BLOCK / 2) / fs)
+    gain.breathLow = Math.exp(at('asp'))
+    gain.breathHigh = Math.exp(at('hf'))
     const corner = at('fc') // Hz
     gain.hissCorner = 1 - Math.exp((-2 * Math.PI * Math.min(corner, fs * 0.45)) / fs)
     gain.hissLevel = (1e4 / corner) ** 0.85
@@ -280,6 +307,25 @@ export class Voice {
       const size = 0.5 * Math.exp(at('n' + k)) * (closing ? closing.gain('n' + k, voiced) : 1)
       for (let i = 0; i < taps.length; i++) taps[i] += size * band[i]
     })
+  }
+
+  // The learned correction: the sources run ahead, so that the filter can look at whole pulses.
+  correctSources() {
+    const { correction, now, opened, folds } = this
+    const { late } = correction
+    const { times } = folds.score.pulses
+    const from = this.sample ? this.sample + late : 0
+    for (let i = from; i <= this.sample + late; i++) {
+      if (i % BLOCK === 0) this.nextNoise(i)
+      sources(this, i)
+      correction.run(now.pulse, now.throat - now.pulse, now.hiss, times)
+      const open = opened[i % late]
+      opened[i % late] = now.open
+      now.open = open
+    }
+    now.pulse = correction.pulse
+    now.throat = correction.pulse + correction.breath
+    now.hiss = correction.hiss
   }
 
   // P, T, K, B, D, G, CH, JH: the mouth is shut for up to 40 ms, then opens in 1.5 ms. The first few ms are louder without
