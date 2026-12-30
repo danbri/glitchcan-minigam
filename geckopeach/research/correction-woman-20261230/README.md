@@ -164,3 +164,17 @@ If yes: her numbers beside the man's in JavaScript (off by default, loaded only 
 - 23:12 UTC, **frozen before the test: 33 sections, second leg, amount 0.5**, inside the engine. It is the only form in which both models are not lower and the limit holds from text. Its share on the choice sentences (0.37) is just over the rule (0.33) and I chose it after more than 20 looks at these sentences, so I expect **less** on the test: share 0.25 (I), and I expect that the rule fails.
 
   **The one test** (24 sentences g01 to g24, nobody has used them in this work). *Main comparison:* the frozen form against `body` without a correction, true picture, share = mean of the shares of UTMOS22 and NISQA, loss of `body`. This is the base of section 2; a change of the base after the fact would make the share larger. "Not worse" with the true picture: the mean is not under zero by more than 2 standard errors, as for the chain from text. *Beside it, for knowledge only, they cannot make the rule pass:* the same against 33 sections without a correction; the whole correction in `body` at 0.75 (the first form, not permitted because of the likeness); `still` and `swap` in `body`. From text: `body`, 33 sections without, frozen form. Words clear and at 0 dB. Likeness of the frozen form.
+- 23:18 UTC, **clips of the frozen form**: commit `45f8714dbb18de1cc7de91a4305a7b72baf32997`, folder `clips/` (6 sentences and a paragraph from text: teacher, now, other body without a correction, with it). No person has listened.
+- 23:32 UTC, **the one test: the rule fails, by very little** (M, 24 test sentences, four noises, true picture, all against `body`; loss UTMOS22 0.064 (0.007), NISQA 0.213 (0.064)):
+
+| form | UTMOS22 | NISQA | share UTMOS22 | share NISQA | mean share (16 to 84 %) |
+|---|---|---|---|---|---|
+| **frozen (33 sections, 0.5)** | +0.008 (0.008) | +0.112 (0.042) | 0.12 | 0.53 | **0.324** (0.24 to 0.43) |
+| 33 sections, no correction | -0.035 (0.006) | +0.042 (0.022) | -0.54 | 0.20 | -0.17 |
+| first form (35 sections, 0.75; not permitted, likeness) | +0.021 (0.005) | +0.069 (0.051) | 0.32 | 0.33 | 0.32 (0.22 to 0.41) |
+| `still` | -0.074 (0.018) | -0.107 (0.038) | -1.15 | -0.50 | -0.83 |
+| `swap` | -2.26 (0.08) | -0.93 (0.08) | -35 | -4.4 | -20 |
+
+  The rule asked for 1/3 (0.333); 0.324 is under it. I keep the rule: **not good enough.** The number is not sure: with other sentences the share lies between 0.15 and 0.55 (95 %, sentences drawn again), and the chance that it is 1/3 or more is about one half. With one noise it lies between 0.20 and 0.44. So the test says "about a third", not "a clear part".
+  For knowledge only (it can not make the rule pass): against its own body without a correction the share is 0.42 (0.33 to 0.52), UTMOS22 +0.043 (0.006), better in 23 of 24, NISQA +0.070 (0.042).
+- From text (M, the same 24 texts, whole chain in JavaScript): frozen against `body` UTMOS22 **+0.016** (0.011), better in 19 of 24; NISQA **+0.127** (0.040), better in 19 of 24. Against 33 sections without a correction +0.056 (0.013), +0.090 (0.035). So the chain does not lose in the opinion models. The words are still to come.
