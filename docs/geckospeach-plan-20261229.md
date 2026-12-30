@@ -176,7 +176,8 @@ No person has listened to these voices yet. All repairs were made without a larg
 
 **Known faults now**
 - Corrected at 07:50 UTC with a better tool and 38 readers (M, not checked yet, [record](https://github.com/danbri/glitchcan-minigam/blob/wip/geckospeach-beat/geckopeach/research/lengths-20261230/README.md)): the woman is only 3 to 5 % quicker than the middle reader, not 13 %. The man's strong vowels are only a little too long.
-- **Each word has nearly the same length in each sentence** (spread of content words 0.11 and 0.07; readers 0.15 to 0.25). Small words are too short. Kokoro has these faults too. This is the largest difference in the lengths (M).
+- Corrected at 09:55 UTC: "each word has nearly the same length in each sentence" is not proved. The measure compared each voice with our own network. A network of lengths from 245 readers is nearer to 15 of 16 other readers, whose sounds were marked by hand (M, checked): r 0.52 to 0.62 for women and 0.56 to 0.61 for men; a reader with a reader has 0.74 on two sentences.
+- **The largest loss of naturalness is in the pulses and the noise of the vocal folds** (M, three kinds of measures, Kokoro and four real readers; the check runs, [record](https://github.com/danbri/glitchcan-minigam/blob/wip/geckospeach-lost/geckopeach/research/where-lost-20261230/README.md)). The plan from the text costs almost nothing. Random changes of the pulses make the voice worse: what is lost follows the speech.
 - The man has nearly the same tune in each sentence: 0.40, readers up to 0.36 (M).
 - Some short lists still have no pause (M).
 - Words in noise are not tested for the men with the new melody.
