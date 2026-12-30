@@ -425,6 +425,34 @@ try {
         const {w:source}=build()
         const address=source.gpu_model() // May grow WASM memory
         const model=new Float32Array(source.memory.buffer,address,168+12*82)
+        // Exercise each SDF-derived scapular contact in both directions.
+        // Initial conditions only. Check independent actors before reusing
+        // their GPU slots for the distal and cervical impacts below.
+        const planes=new Float32Array(source.memory.buffer,address+7912*4,8)
+        const blades=[]
+        for(let i=0;i<4;i++)for(const direction of [-1,1]){
+          const j=78+(i>>1), k=j+2, slope=planes[2*i], intercept=planes[2*i+1]
+          const up=i%2?.1:-.045, elevation=intercept-slope*up+.0005
+          const actor=build(i,true,p=>{
+            p[32+2*j]=elevation
+            p[32+2*k]=up
+            p[33+2*j]=direction*3
+            p[33+2*k]=1
+          })
+          blades.push({...actor,j,k,slope,intercept,up,elevation,direction})
+        }
+        await batch.step(blades)
+        for(const b of blades){
+          const p=pose(b), {j,k,up,elevation,direction,slope,intercept}=b
+          const gap=p[32+2*j]+slope*p[32+2*k]-intercept
+          for(const [i,q] of [[j,elevation],[k,up]])
+            bound('bladeIntegral',Math.abs(p[32+2*i]-q-p[33+2*i]/240),1e-6)
+          if(direction<0){
+            bound('bladeContact',Math.abs(gap),5e-5)
+            if(Math.abs(p[32+2*k]-up)<1e-4)throw Error('Blade did not slide')
+          }else if(!(gap>.001))throw Error('Blade did not separate')
+          batch.release(b.runtime)
+        }
         const digits=hands.map(side=>side.joints.slice(3).map(([j])=>j))
         for(const axes of digits)groups.push({axes,ranges:axes.map(j=>model.slice(168+12*j+3,168+12*j+5))})
         for(const {axes,ranges} of groups) {
@@ -477,7 +505,7 @@ try {
         if(late.some((x,j)=>!(x>.001 && x>recoil[j])))throw Error('Head stayed loaded '+JSON.stringify({recoil,gap,late}))
         batch.close()
         if(faults.length)throw Error(faults.join(' / '))
-        return {stops:trials.length,reached:reached.length,recoil,gap,late,fingers,maxima,device:adapter.info.architecture}
+        return {stops:trials.length,blades:blades.length,reached:reached.length,recoil,gap,late,fingers,maxima,device:adapter.info.architecture}
       }
       if(elastic){
         async function verifySplit(actor,modes){
@@ -1024,7 +1052,7 @@ try {
       }
     }
   } else if(tissue) assert.equal(result.checks,108)
-  else if(stops) assert.equal(result.stops,106)
+  else if(stops) { assert.equal(result.stops,106); assert.equal(result.blades,8) }
   else if(thumbs) assert.equal(result.casts.flat().length,24)
   else if(mechanics) assert.equal(result.mechanics,true)
   else if(parity) {

@@ -8,8 +8,10 @@ const wristAxes=hands.sides.flatMap(s=>[s.joints[1][0],s.carpus.axis,s.joints[2]
 // axes including spread (opposition for the thumb).
 const digitAxes=hands.sides.flatMap(s=>s.joints.slice(3).map(([axis])=>axis))
 const stopAxes=[...wristAxes,29,30,31,...digitAxes]
-export const stopCount=stopAxes.length
-if(new Set(stopAxes).size!==stopCount)throw Error('Duplicate joint stop')
+// SDF-derived scapulothoracic contacts. The model supplies two
+// supporting lines per side in elevation/upward-rotation space.
+export const stopCount=stopAxes.length+4
+if(new Set(stopAxes).size!==stopAxes.length)throw Error('Duplicate joint stop')
 // Observations only. The command to speed up is independent of the
 // sequence of supports, flight intervals and landings measured here.
 // Time and distances use the dimensionless body scale of the solver.
@@ -157,17 +159,33 @@ fn warm(n:u32,c:Contact)->vec3f{
 }
 // These internal impulses share the full articulated mass matrix with
 // the contact solver. They cannot contribute to external ground loads.
-const stopAxes=array<u32,${stopCount}>(${stopAxes.map(j=>j+'u').join(',')});
+const stopAxes=array<u32,${stopAxes.length}>(${stopAxes.map(j=>j+'u').join(',')});
 fn stopJacobian(n:u32){
- let j=stopAxes[n];let h=hinge(j);
- let scale=rangeScale(j);let x=angle(j)/scale;
  let row=&work[id].stops[n];
  for(var i=0u;i<nd;i++){(*row).jac[i]=0.;}
- (*row).jac[6+j]=1./scale;
- for(var k=0u;k<3;k++){
-   if(m(h+7+2*k)==0.){break;}
-   let other=u32(m(h+6+2*k));
-   (*row).jac[6+other]=couplingGradient(h,k,x);
+ if(n<${stopAxes.length}u){
+   let j=stopAxes[n];let h=hinge(j);
+   let scale=rangeScale(j);let x=angle(j)/scale;
+   (*row).jac[6+j]=1./scale;
+   for(var k=0u;k<3;k++){
+     if(m(h+7+2*k)==0.){break;}
+     let other=u32(m(h+6+2*k));
+     (*row).jac[6+other]=couplingGradient(h,k,x);
+   }
+   (*row).lower=min(0.,m(h+3)-x)/dt;
+   (*row).upper=max(0.,m(h+4)-x)/dt;
+ }else{
+   // One internal reaction distributed over the two physical axes.
+   // No impulse for sliding or opening. Even an initially compressed
+   // shoulder cannot receive a velocity kick to correct its position.
+   let plane=n-${stopAxes.length}u;
+   let j=78u+plane/2u;let k=j+2u;
+   let slope=m(7912+2*plane);
+   let gap=angle(j)+slope*angle(k)-m(7913+2*plane);
+   (*row).jac[6+j]=1.;
+   (*row).jac[6+k]=slope;
+   (*row).lower=-max(0.,gap)/dt;
+   (*row).upper=1e30;
  }
  var norm=0.;
  for(var slot=nd;slot>0;slot--){
@@ -179,8 +197,6 @@ fn stopJacobian(n:u32){
    let v=w*work[id].di[i];(*row).jac[i]=v;norm+=v*v;
  }
  (*row).inverseMass=norm;
- (*row).lower=min(0.,m(h+3)-x)/dt;
- (*row).upper=max(0.,m(h+4)-x)/dt;
  (*row).impulse=0.;
 }
 @compute @workgroup_size(16)

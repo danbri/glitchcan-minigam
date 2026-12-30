@@ -237,6 +237,13 @@ impl Sim {
                 m.parent[d] as f32
             };
         }
+        // Between the parent indices and passive joints. Two supporting
+        // planes per side, in the same order as world.rs and contacts-gpu.
+        const _: () = assert!(7820 + ND <= 7912);
+        for (row, &[slope, intercept]) in super::paths::SCAPULAR_CONTACT.iter().flatten().enumerate() {
+            let at = 7912 + 2 * row;
+            data[at..at+2].copy_from_slice(&[slope as f32, intercept as f32]);
+        }
         for j in 0..NJ {
             let o = 7920 + j * 6;
             data[o] = m.pairs[j].damp as f32;

@@ -792,6 +792,8 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
           begun.push({w,mailbox,start,event})
           if(first){
             const model=w.gpu_model()
+            const shoulder=new Float32Array(w.memory.buffer,model+4*7912,8)
+            if(!shoulder.every((x,i)=>i%2 ? x<0 : x>0)) throw Error('Reload the controller for scapular contact')
             device.queue.writeBuffer(models, slot*modelWords*4, w.memory.buffer, model, modelWords*4)
             device.queue.writeBuffer(poses,at,w.memory.buffer,ptr,seedWords*4)
             // A new body can reuse any dispatch row. No warm-start impulse,

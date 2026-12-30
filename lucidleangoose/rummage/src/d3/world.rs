@@ -419,6 +419,26 @@ impl Sim {
                     upper: (hi-x).max(0.) / DT, impulse: 0.,
                 });
             }
+            // The scapula can glide tangentially over the ribs. Only a
+            // closing velocity can load a contact. No positional bias.
+            #[cfg(feature = "hands")]
+            for (side, planes) in super::paths::SCAPULAR_CONTACT.iter().enumerate() {
+                let (j, k) = (ELEVATE + side, UPWARD + side);
+                if k + 6 >= on { continue; }
+                for &[slope, intercept] in planes {
+                    let gap = self.q[j] + slope * self.q[k] - intercept;
+                    let mut z = [0.; NZ];
+                    z[j + 6] = 1.;
+                    z[k + 6] = slope;
+                    down(&mut z[..ND], Mask::MAX);
+                    let inverse_mass = z[..on].iter().map(|a| a*a).sum::<f64>();
+                    if inverse_mass <= 1e-9 { continue; }
+                    limits.push(JointStop {
+                        z, inverse_mass, lower: -gap.max(0.) / DT,
+                        upper: f64::INFINITY, impulse: 0.,
+                    });
+                }
+            }
         }
         self.solve_rows(&mut vel, &mut limits);
         for slot in 0..on { let i=solve_order(slot,on); let mut s = vel[i] * di[i]; for &j in &md.depth[i] { s -= l[i][j] * self.qd[j]; } self.qd[i] = s; }
@@ -548,6 +568,39 @@ mod contact_tests {
     }
 
     #[cfg(feature = "hands")]
+    #[test]
+    fn blades_glide_on_the_ribs_and_release() {
+        for (side, planes) in super::super::paths::SCAPULAR_CONTACT.iter().enumerate() {
+            let (j, k) = (ELEVATE + side, UPWARD + side);
+            for (plane, &[slope, intercept]) in planes.iter().enumerate() {
+                let mut s = standing(person(&CAST[0]).into(), 1.);
+                s.x[1] += 3.;
+                s.q.fill(0.);
+                s.qd.fill(0.);
+                // Approach the relevant face with the other one clear.
+                s.q[k] = if plane == 0 { -0.045 } else { 0.1 };
+                s.q[j] = intercept - slope * s.q[k] + 0.0005;
+                s.qd[j+6] = -2.;
+                s.qd[k+6] = 1.;
+                let start = s.q;
+                s.kin();
+                s.step(&[0.; NM], &[0.; NJ]);
+                let gap = s.q[j] + slope * s.q[k] - intercept;
+                assert!(gap.abs() < 1e-6, "side {side} plane {plane} gap {gap}");
+                for a in [j, k] {
+                    assert!((s.q[a]-start[a]-DT*s.qd[a+6]).abs() < 1e-10);
+                }
+                assert!((s.q[k]-start[k]).abs() > 1e-4, "locked blade");
+                assert!(s.qd[6..9].iter().any(|v| v.abs() > 1e-4), "no trunk response");
+                s.qd.fill(0.);
+                s.qd[j+6] = 1.;
+                s.kin();
+                s.step(&[0.; NM], &[0.; NJ]);
+                assert!(s.q[j] + slope*s.q[k] - intercept > 0.001, "stuck on release");
+            }
+        }
+    }
+
     #[test]
     fn a_neck_impact_loads_the_trunk_and_releases() {
         for j in NECK..=NECK_SIDE {

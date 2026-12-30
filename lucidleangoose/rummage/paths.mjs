@@ -1,5 +1,6 @@
 // Reuse the WebGPU model table, including mirrored SDF attachment sites.
 import { writeFileSync } from 'node:fs'
+import scapular from '../src/engine/characters/muscle-body/scapular-contact.json' with { type:'json' }
 import { headOrigin } from '../src/engine/ana/model.js'
 import cervical from '../src/engine/characters/muscle-body/cervical.json' with { type:'json' }
 import { person, LINK } from '../src/engine/characters/muscle-body/model.js'
@@ -22,6 +23,8 @@ if (process.env.CARGO_FEATURE_HANDS) network.paths.forEach((path,i) => {
 })
 const rows = network.paths.map((_, i) => '[' + Array.from(data.slice(i*28, i*28+28), x => x.toExponential()).join(',') + ']')
 writeFileSync(process.argv[2], `#[cfg(feature = "hands")]
+pub const SCAPULAR_CONTACT: [[[f64; 2]; 2]; 2] = ${JSON.stringify(scapular.sides)};
+#[cfg(feature = "hands")]
 pub const EYE_OFFSET: [f64; 3] = [${eyes.join(',')}];
 #[cfg(feature = "hands")]
 pub const HEAD_SHIFT: [f64; 3] = [${shift.join(',')}];

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import contact from '../src/engine/characters/muscle-body/scapular-contact.json' with { type: 'json' }
 import { who } from '../scripts/garments/figure-node.mjs'
 
 const { push } = await import('../src/engine/ana/push.js')
@@ -15,7 +16,15 @@ test('one unbroken flow moves both arms, bends both legs and earns the next leve
     tick(t, 8)
     assert.ok(!t.fallen && t.links.every(Number.isFinite))
     const { joints } = t.handAnatomy((b) => t.links.slice(12 * b, 12 * b + 3))
-    assert.equal(joints.length, 50)
+    // Two 23-axis hands, six carpal/arch axes and two axes per girdle.
+    assert.equal(joints.length, 56)
+    const angles = new Map(joints.map(joint => [joint.id, joint.angle]))
+    for (const [side, planes] of contact.sides.entries()) {
+      const elevation = angles.get('hinge' + (78 + side))
+      const upward = angles.get('hinge' + (80 + side))
+      for (const [slope, intercept] of planes)
+        assert.ok(elevation + slope * upward >= intercept - 5e-5)
+    }
     for (const base of [0, 23])
       assert.ok(Math.hypot(joints[base + 1].angle, joints[base + 2].angle) < 0.57)
     const { phase, name } = t.lesson
