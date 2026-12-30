@@ -128,7 +128,7 @@ VCTK is flat and quick, with few pauses; LibriTTS moves more (men: mean step 3.1
 `scripts/kokoro.py` (Kokoro says the texts), `borders.py` (PocketSphinx and laying), `features.py`, `fair.py` (tables), `places.py`, `other.py` (the proof of section 2), `jobs.py` (the list of files; paths of this machine). `data/tables.txt`, `all.json`, `places.txt`, `places.json`, `borders.txt` (errors of the borders), `pauses.txt`. The time of the whole run: about 25 minutes with 2 processes.
 
 # Task 2: repair of the rhythm and the melody
-Started 30 December 2026, 02:05 UTC. **This plan was pushed before the first number of the repair.** I had read sections 1 to 7 and the independent check of the levels (`../real-readers-20261229/README.md`, section 14, "All kinds of faults"). That check found two more faults: the woman says the same tune in each sentence, and her sentences end too low.
+Started 30 December 2026, 01:48 UTC. **This plan was pushed before the first number of the repair.** I had read sections 1 to 7 and the independent check of the levels (`../real-readers-20261229/README.md`, section 14, "All kinds of faults"). That check found two more faults: the woman says the same tune in each sentence, and her sentences end too low.
 
 ## 8. What I change, and what I do not change
 | part of the voice | change |

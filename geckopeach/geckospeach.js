@@ -826,7 +826,7 @@ export class Timer {
     }
     const split = (a, b) => {
       const all = sum(count.slice(a, b + 1))
-      if (all <= LONGEST || (all <= LONGEST_WITHOUT_MARK && !words.slice(a, b).some((w) => w.end))) return
+      if (all <= (this.longest ?? LONGEST) || (all <= (this.longestWithoutMark ?? LONGEST_WITHOUT_MARK) && !words.slice(a, b).some((w) => w.end))) return
       let best = -1
       let top = -Infinity
       for (let i = a; i < b; i++) {

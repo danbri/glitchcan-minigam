@@ -135,6 +135,8 @@ const SEEN = ['lipAp', 'lipLen', 'tipDeg', 'bodyDeg', 'velum']
 //   to the middle pitch of the voice that the networks know, and `pitch` puts the folds back: research/woman-20261229/README.md
 //   That file can also have own networks for the picture and the mouth, with the tube and the pulses that they learned:
 //   research/woman-picture-20261229/README.md
+//   reading: 'woman' or 'man': the pauses, the melody and the speed of each sentence as real readers do it; data/new-voice-readers.json and .bin:
+//   class Style, research/real-rhythm-20261230/README.md
 //   back: how near the body of the tongue comes to the soft palate and the throat in the vowels BACK, against that man.
 //   hiss: { S: [3, -4], 'T-': [5, 5] }: the noise of single sounds, dB more or less: beside the tube, and through it. A third and a fourth
 //   number are for the pulses: voiceMore(). The fifth: dB; what the hiss beside the tube has over this level gets 0.3 times as large. 'T-': a T
@@ -187,20 +189,39 @@ export class NewSpeaker extends Speaker {
     this.lessons = {}
   }
   knows(person) {
-    return !!this.timers[personOf(person).rhythm || 'own']
+    return !!this.timerOf(personOf(person))
   }
   // Loads the times and the melody of a person, one time.
   learn(person) {
-    const { rhythm = 'own' } = personOf(person)
-    if (this.timers[rhythm]) return Promise.resolve()
-    const name = 'new-voice-' + rhythm
-    this.lessons[rhythm] ||= Promise.all([this.fetch(name + '.json', 'text'), this.fetch(name + '.bin', 'arrayBuffer')])
-      .then((files) => this.addRhythm(rhythm, ...files))
+    const who = personOf(person)
+    const { rhythm = 'own' } = who
+    if (this.timerOf(who)) return Promise.resolve()
+    return Promise.all([
+      this.timers[rhythm] || this.lesson(rhythm, (...files) => this.addRhythm(rhythm, ...files)),
+      who.reading && !this.readings && this.lesson('readers', (...files) => this.addReadings(...files)),
+    ])
+  }
+  lesson(name, add) {
+    const file = 'new-voice-' + name
+    this.lessons[name] ||= Promise.all([this.fetch(file + '.json', 'text'), this.fetch(file + '.bin', 'arrayBuffer')])
+      .then((files) => add(...files))
       .catch((e) => {
-        delete this.lessons[rhythm] // the next call tries again, also after a file that is damaged
+        delete this.lessons[name] // the next call tries again, also after a file that is damaged
         throw e
       })
-    return this.lessons[rhythm]
+    return this.lessons[name]
+  }
+  // The times and the melody of a person. With `reading`: the pauses and the melody come from real readers.
+  timerOf({ rhythm = 'own', reading }) {
+    const timer = this.timers[rhythm]
+    if (!reading || !timer) return timer
+    if (!this.readings) return undefined
+    const { pauses, [reading]: own } = this.readings
+    if (!own) throw new Error('reading: ' + reading)
+    return (this.timers[`${rhythm} ${reading}`] ||= Object.assign(Object.create(timer), pauses, { reading: { ...pauses, ...own } }))
+  }
+  addReadings(json, weights) {
+    this.readings = withMatrices(json, weights)
   }
   addRhythm(name, json, weights) {
     const { timing, ...sound } = withMatrices(json, weights)
@@ -230,7 +251,7 @@ class Score {
   constructor(speaker, text, rate, pitch, folds, person = 'present') {
     if (!FOLDS[folds]) throw new Error('folds: ' + Object.keys(FOLDS).join(', '))
     const who = personOf(person)
-    const timer = speaker.timers[who.rhythm || 'own']
+    const timer = speaker.timerOf(who)
     if (!timer) throw new Error('First await learn(person).')
     speaker = speaker.others[who.rhythm] || speaker
     Object.assign(this, { speaker, timer, text, pitch, folds, person: who, slow: 1 / rate, shift: 12 * Math.log2(pitch * (who.pitch ?? 1)) })
@@ -253,7 +274,8 @@ class Score {
     if (!phrases.length) return false
     const last = phrases.findIndex((p) => p.end !== ',')
     const part = phrases.splice(0, last < 0 ? phrases.length : last + 1)
-    const said = timer.say(part, this.slow, this.shift)
+    const said = timer.say(part, this.slow, this.shift, { index: sentences.length, before: this.before, style: this.style })
+    ;[this.before, this.style] = [said.size, said.style]
     const start = at * STEP
     // Between two sentences the pulses go on; the voice is silent there.
     const next = closings.length ? start + said.closings[0] - 0.004 : 0
@@ -533,7 +555,7 @@ class LongTracks extends Tracks {
 // ==== 1. Times and pitch ====
 
 // A network that reads a sentence in both directions (GRU): rows = the inputs of all sounds or syllables, in their order.
-function readBothWays(net, rows) {
+export function readBothWays(net, rows) {
   let now = rows.map((x) => layer(net.first, x).map(Math.tanh))
   for (const [forwards, backwards] of net.layers) {
     const a = readOneWay(forwards, now)
@@ -562,6 +584,51 @@ function readOneWay({ input, gates, state }, rows) {
   })
 }
 
+// The melody and the pauses of real readers (`reading` in the data of a person). A mean of many readings is flat. So first comes the style of
+// this reading of the sentence: height, width, start against end, last syllable, speed; a part of it follows from the text, the rest is chance, as
+// large as readers have it. The network then makes the melody that belongs to this style. The same text always gives the same chance.
+// Why, and all numbers: research/real-rhythm-20261230/README.md
+class Style {
+  constructor(reading, s, { index, before, style: old }) {
+    const { style, life } = reading
+    const random = randomFrom(`style ${index} ` + s.words.map((w) => w.text).join(' '))
+    this.normal = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random())
+    Object.assign(this, { reading, s })
+    const usual = layer(style.usual, styleInputs(s, index, before ?? null))
+    // Two neighbours are a little alike: `keep`.
+    this.chance = style.keep.map((k) => this.normal() * Math.sqrt(1 - k * k)).map((v, j) => clip(v + (old ? style.keep[j] * old[j] : 0), -2, 2))
+    this.values = Array.from(layer(style.together, this.chance), (v, j) => clip(usual[j] + life[j] * v, -2, 2)) // 1 = the SD of the readers
+    this.slow = Math.exp(style.speed * this.values[4])
+  }
+  pause(input) {
+    const { pauseLength, pauseSpread, most } = this.reading
+    return Math.min(most * 10, Math.exp(layer(pauseLength, input)[0] + pauseSpread * clip(this.normal(), -1.5, 1.5)))
+  }
+  // Four values for each syllable. A strong word gets a little more or less than usual.
+  melody(inputs) {
+    const { pitch, weight, width } = this.reading
+    const { syllables } = this.s
+    const rows = inputs.map((x, i) => [...x, ...this.values.slice(0, 4), syllables[i].accent * clip(this.normal(), -2, 2) * weight])
+    const out = readBothWays(pitch, rows)
+    const middle = sum(out.map(sum)) / out.length / 4
+    return out.map((y) => y.map((v) => middle + width * (v - middle)))
+  }
+}
+// What the style of a sentence can depend on: its length, its place in the text, what kind of sentence it is. before: syllables of the sentence before it.
+const styleSize = (v, most) => Math.min(v, most) / most
+export function styleInputs({ syllables, words, pauses }, place, before) {
+  const n = syllables.length
+  const first = words[0].text.toLowerCase()
+  const mark = words.at(-1).end
+  const commas = words.slice(0, -1).filter((w) => w.end).length
+  const yes = (test) => (test ? 1 : 0)
+  return [
+    styleSize(n, 5), styleSize(n, 12), styleSize(n, 30), styleSize(n, 60), styleSize(commas, 1), styleSize(commas, 4), styleSize(sum(pauses), 3),
+    syllables.reduce((a, s) => a + s.accent, 0) / n, yes(mark === '?'), yes(mark === '!'), yes(/^(who|what|where|when|why|how|which)$/.test(first)),
+    yes(/^(and|but|so|or|then)$/.test(first)), yes(/^(i|you|we|my|your)$/.test(first)), yes(place === 0), styleSize(place, 3), before === null ? 0 : styleSize(before, 20),
+  ]
+}
+
 const FRAME = 0.0125 // s, the steps of the pitch in the speech that the networks learned
 const EARLY = 0.004 // s
 const RIME = [0.04, 0.35, 0.65, 0.96] // the four points of the pitch in a syllable
@@ -571,11 +638,13 @@ class SentenceTimer extends Timer {
     return inputs.length ? readBothWays(this.pause, inputs).map(([v]) => v) : []
   }
   // One sentence -> { phones: [{ p, t0, t1, strong }], closings (s), duration (s), voiced, levels }.
-  // slow: 1 = the speed of the learned speech, less is faster; shift: semitones.
-  say(phrases, slow, shift) {
+  // slow: 1 = the speed of the learned speech, less is faster; shift: semitones. place: { index, before (syllables), style } of the sentence before.
+  say(phrases, slow, shift, place = { index: 0 }) {
     const words = phrases.flatMap((p) => p.words.map((w, i) => ({ ...w, end: i === p.words.length - 1 ? p.end : '' })))
     const pauses = this.pausesOf(words)
     const s = new Sentence(words, pauses)
+    const style = this.reading && new Style(this.reading, s, place)
+    if (style) slow *= style.slow
 
     // Lengths, s. A consonant takes half of a change of the speed.
     const lengths = readBothWays(this.length, s.phoneInputs()).map(([v], i) =>
@@ -586,8 +655,8 @@ class SentenceTimer extends Timer {
       const strong = q.role === 1 ? s.syllables[q.syllable].accent : 0
       const o = { p: q.p, t0: t, t1: (t += Math.max(0.02, lengths[i])), strong }
       if (pauses[q.word] && s.phones[i + 1] && s.phones[i + 1].word !== q.word) {
-        const usual = 0.1 * slow * Math.exp(answer(this.pauseLength, pauseInputs[q.word])[0])
-        const breath = s.syllables.length > 28 && s.syllablesSincePause(q.word) > 10
+        const usual = 0.1 * slow * (style ? style.pause(pauseInputs[q.word]) : Math.exp(answer(this.pauseLength, pauseInputs[q.word])[0]))
+        const breath = !style && s.syllables.length > 28 && s.syllablesSincePause(q.word) > 10
         t += Math.max(breath ? 0.28 * slow : 0.05, usual)
       }
       return o
@@ -596,21 +665,21 @@ class SentenceTimer extends Timer {
     // Pitch: four values for each syllable, in units of three semitones.
     const lengthOf = s.syllables.map((y) => phones[y.phones.at(-1)].t1 - phones[y.phones[0]].t0)
     const inputs = s.pitchInputs(lengthOf)
-    const pitch = readBothWays(this.pitch, inputs)
+    const pitch = style ? style.melody(inputs) : readBothWays(this.pitch, inputs)
     const points = s.syllables.flatMap((y, k) => {
       const from = y.vowel >= 0 ? y.vowel : y.phones[0]
       let to = from
       while (to < y.phones.at(-1) && /^(M|N|NG|L|R)$/.test(phones[to + 1].p)) to++
       const a = phones[from].t0
       const b = phones[to].t1
-      return RIME.map((f, j) => [a + (b - a) * f, shift + this.higher + 3 * pitch[k][j]])
+      return RIME.map((f, j) => [a + (b - a) * f, shift + (style ? this.reading.middle : this.higher) + 3 * pitch[k][j]])
     })
     const levels = this.levelsOf(s, phones, inputs, pitch)
 
     for (const o of phones) Object.assign(o, { t0: o.t0 * this.slower, t1: o.t1 * this.slower })
     for (const o of [...points, ...levels]) o[0] *= this.slower
     const duration = phones.at(-1).t1 + 0.12
-    return { phones, duration, levels, shift, ...this.pulsesOf(phones, points, duration) }
+    return { phones, duration, levels, shift, points, pauses, size: s.syllables.length, style: style?.chance, ...this.pulsesOf(phones, points, duration) }
   }
 
   // How loud each vowel is against the others: [middle of the vowel (s), units of 10 dB].
