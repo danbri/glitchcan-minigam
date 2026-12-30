@@ -273,3 +273,6 @@ Change by the damage. **Bold** = over 3 standard errors in the right direction.
 7. Second proof (1 runner, 1 leg): the network learns the 16 amounts for 40 minutes of speech; on 20 held-out sentences the gain must be half of that of the fit.
 
 This changes the voice in one place only. The melody (0.1 in UTMOS22) and the filters of `woman8` (0.14) are apart from it; the latter can be looked at at once: her tube, hiss and high part, one by one.
+
+## 20. The step `person` of the woman, one part at a time (written before the numbers, 09:10 UTC)
+The filters and the tube of `woman8` cost 0.14 in UTMOS22. I take away one part of `woman8` at a time, 24 choice sentences: `notube` (length and throat back to 1), `nohiss` (no list `hiss`), `nohigh` (no noise over 7 kHz from `high`, no `hissTop`), `nofolds` (no `pulses`, no `leak`). Only a report: these numbers were chosen for size, words and clearness, so I change nothing. Forecast (I): the tube costs most.
