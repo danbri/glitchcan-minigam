@@ -392,6 +392,12 @@ node scripts/tissue-gpu-check.mjs --live-box --head
 
 The Holosuite check reads posed world coordinates from the production GPU buffer during Expression. The longer Shadowbox check keeps the face at rest while the motor, torso tissue and neck move. Its arm and scapula checks remain independent of the head checks.
 
+The production build at 390 × 844 in Chromium SwiftShader had zero inverted head and neck cells at ticks 0, 4 and 8. Total volume was 100.52–100.56% of rest. These early frames show continuity at the base of the neck. Small patches of bone break through the coarser torso and foot surfaces, notably at the sternum and shoulder. The Tets display leaves them visible for diagnosis.
+
+| Expression, tick 4 | Whole body, tick 8 |
+|---|---|
+| ![Tissue surface across the face, scalp and neck](field-check/tets-face-step.png) | ![Joined tissue boundary with finer cells at both hands and the head](field-check/tets-neck.png) |
+
 #### Hands and wrists
 
 [hand-volume.py](../../scripts/layers/hand-volume.py) fills the same SDF-derived hand surfaces used by Skin. It mirrors the straight hand once and preserves each forearm's own cap triangles. There are 26,487 cells on the right and 26,515 on the left, with median sampled edges of 3.83 and 3.84 mm. The two interior caps are omitted from the drawing. The transition triangles reuse the forearm node indices. The remaining surface points read the same live vertex positions, six link weights and forearm displacement as Skin.
