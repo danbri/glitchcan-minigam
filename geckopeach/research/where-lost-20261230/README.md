@@ -60,3 +60,23 @@ I expect the engine with its mouth network to be the largest loss, and inside it
 ## 6. Clips
 `clips/<text>-<woman|man>-<step>.mp3`, list in `clips/LIST.md`: 6 short texts and 1 paragraph, 8 steps, 2 persons (112 files). They were made before any score. Commit: see the next line.
 **First clips: commit 7cd588f50, branch `wip/geckospeach-lost`.** Order for listening: 0teacher, 1heard, 3picture, 5melody, 7person.
+
+## 7. First result: is the picture of network T too smooth? No (measured, 07:00 UTC)
+48 test sentences with the teacher's times and pitch. The picture (40 bands, 10 ms) against the teacher's true picture, dB in speech, each sentence at one mean level. Size: spread of ours over spread of the teacher inside one kind of sound; 1.00 is right, under 1 is too smooth. Program `scripts/picture.py`, all numbers in `data/pic-woman.json` and `data/pic-man.json`.
+
+| what | woman | man |
+|---|---|---|
+| picture of T: error | 4.14 | 3.58 |
+| picture of T: size of slow changes (under 5 Hz), quick changes (over 5 Hz) | 1.00, 1.00 | 1.00, 1.01 |
+| our sound from the true picture (`heard`): error | 4.80 | 4.93 |
+| our sound from the true picture: size of slow, quick changes | 1.06, 1.04 | 1.04, 1.01 |
+| our sound from the picture of T: error | 5.57 | 5.40 |
+
+- **The repair "restore the size of the changes" has no object.** T has the right size in each group of sounds and bands (lowest 0.98). It was trained to have it (read).
+- The error is in the form of the changes, not in their size. The largest errors are in P T K B D G (6.1 to 6.3 dB in `heard`), and under 1 kHz.
+- The mouth and the engine alone make more error (4.8 and 4.9) than T alone (4.1 and 3.6). An error of T can be another good reading of the same sentence; an error of `heard` cannot. A part of each error is the chance of the noise and the place of the pulses in the 25 ms window; the vocoder WORLD on the same sounds will show its size.
+
+## 8. Look inside `heard` and `picture` (written before the first score, 07:14 UTC)
+`scripts/swap.py` exchanges parts of the teacher's sound and our sound with the same times (48 test sentences):
+`sizes` = our sound with the teacher's loudness in each of 40 bands each 5 ms (what stays is the fine form: pulses, noise, phases); `ours_sizes` = the teacher's sound with our loudness; `low`, `mid`, `high` = only the bands to 1 kHz, 1 to 3.5 kHz, over 3.5 kHz are ours; `voiced`, `noise` = only our vowels, nasals and L R W Y, or only our P T K B D G, hisses and H.
+Forecast (I): `sizes` gets back 40 % of the loss of UTMOS22 and `ours_sizes` keeps 50 %; `voiced` loses more than `noise`; `mid` is the worst band. A joint between two sounds makes faults of its own, so a part under 2 standard errors counts as nothing.

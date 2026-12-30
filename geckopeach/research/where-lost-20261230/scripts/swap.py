@@ -16,8 +16,9 @@ def as_(x, y):
 def same(x): return x / np.sqrt((x ** 2).mean()) * .05
 def lag(a, b): f = lambda x: np.convolve(np.abs(x), np.hanning(160), 'same')[::16]; a, b = f(a), f(b); a, b = a - a.mean(), b - b.mean(); return int(np.argmax([(a[20:-20] * np.roll(b, -k)[20:-20]).sum() for k in range(-20, 21)]) - 20) * 16
 if __name__ == '__main__':
-    J, T, F, out, name = json.load(open(sys.argv[1])), *sys.argv[2:6]; lp = [firwin(801, 1000, fs=16000), firwin(801, 3500, fs=16000)]; L = []
+    J, T, F, out, name = json.load(open(sys.argv[1])), *sys.argv[2:6]; lp = [firwin(801, 1000, fs=16000), firwin(801, 3500, fs=16000)]; L = []; TEST = json.load(open(H + '/../data/texts.json'))['test']
     for i, d in J.items():
+        if i not in TEST: continue
         f = [f'{F}/{i}.{e}' for e in ('wav', 'flac') if os.path.exists(f'{F}/{i}.{e}')]
         if not f: continue
         t, y = load(f'{T}/{i}.wav'), load(f[0]); m = min(len(t), len(y)); k = lag(t[:m], y[:m]); L.append(k); y = np.roll(np.pad(y, (0, max(0, len(t) - len(y))))[:len(t)], -k); t, y = same(t), same(y); O = dict(sizes=as_(y, t), ours_sizes=as_(t, y)); lo = lambda x, q: fftconvolve(x, lp[q], 'same'); O |= dict(low=lo(y, 0) + t - lo(t, 0), mid=lo(y, 1) - lo(y, 0) + t - lo(t, 1) + lo(t, 0), high=y - lo(y, 1) + lo(t, 1))
