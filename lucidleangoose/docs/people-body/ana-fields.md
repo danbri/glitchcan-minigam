@@ -493,3 +493,17 @@ Standing alone was already at the ceiling of the sampled metric. More informativ
 The source build now resolves passive shear lengths at 451 free arm nodes against the humerus, radius and ulna SDFs. Rebuild the extra array on the existing rest volume with `python3 scripts/layers/arm_support.py /tmp/ana-tissue.bin` from `lucidleangoose`. Compare with `public/characters/ana-tissue.bin`. Regenerate this array after changing the rest volume or bone fields. Topology, mass, skeletal weights and wave distances are unchanged. Exterior muscle sites sample the closest compatible tetrahedron face, edge or vertex by distance in metres. Their skeletal binding still supplies the rest offset.
 
 See the [Shadowbox comparisons and elbow stress test](captures/shadowbox/README.md) for the separate measurements of support alone and the newer GPU predictor. The published Holosuite build has not been updated with this candidate.
+
+### Contact search and setup cost
+
+The WebGPU skin contact pass groups 16 nearby surface nodes in rest space. After each predictor step the GPU recomputes world bounds using the solved positions and each actor's scale. A group is skipped only if the shortest distance to its box exceeds the closest candidate so far, with a rounding margin. Self-contact still uses the rest-space and limb exclusions. Equal distances use actor and node order. This adds two vec4 rows per group, 4,448 bytes per actor for 2,212 surface nodes.
+
+Run `node scripts/tissue-gpu-check.mjs --contact` to check two bodies at rest. The test prints digests of the contact planes and all final node positions for comparing builds on the same backend. On Chromium SwiftShader both digests matched the exhaustive search at `6a40c9ed4` in all three cases. Times are single-step observations including readback, with other work running. They do not predict phone frame rates.
+
+| Second scale | Initial separation | Contacts per body | Exhaustive | Grouped |
+| --- | ---: | ---: | ---: | ---: |
+| 1.00 | 120 mm | 0 / 0 | 1,446 ms | 735 ms |
+| 1.00 | −12 mm | 6 / 7 | 1,931 ms | 369 ms |
+| 0.92 | −12 mm | 4 / 4 | 2,098 ms | 423 ms |
+
+The one-time rest binding search also reuses limb distributions and exterior face candidates. Across 12,086 muscle corners on each side, the tetrahedron indices, weights and confidence buffers were byte-identical to the earlier two-pass search. One Node run took 845 ms for both sides, down from 3,834 ms. This is preparation on the CPU. The per-step deformation and contact search run on WebGPU.

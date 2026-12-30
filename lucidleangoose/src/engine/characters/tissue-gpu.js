@@ -4,6 +4,31 @@ import { createTissueStart } from './tissue-start-gpu.js'
 import { measure, RULES } from './tissue-solve.js'
 import { createSurroundings, surroundingsWGSL } from './surroundings.js'
 
+// Construct a spatially coherent search order once from the rest volume.
+// The topology is shared. Each actor refits its own world boxes on the GPU
+// after every prediction, including while the volume settles.
+const BLOCK = 16
+function contactOrder(on, node) {
+  const ids = on.slice()
+  function split(first, end) {
+    if (end - first <= BLOCK) return
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]
+    for (let i = first; i < end; i++) for (let k = 0; k < 3; k++) {
+      const v = node[3 * ids[i] + k]
+      lo[k] = Math.min(lo[k], v)
+      hi[k] = Math.max(hi[k], v)
+    }
+    let axis = 0
+    for (let k = 1; k < 3; k++) if (hi[k] - lo[k] > hi[axis] - lo[axis]) axis = k
+    ids.subarray(first, end).sort((a, b) => node[3*a+axis] - node[3*b+axis])
+    const mid = first + BLOCK * Math.ceil((end - first) / (2 * BLOCK))
+    split(first, mid)
+    split(mid, end)
+  }
+  split(0, ids.length)
+  return ids
+}
+
 const LANES = ['X', 'LAST', 'V', 'BASE', 'NOW', 'DOWN', 'D', 'OUT', 'PLANE', 'WALL', 'OFF', 'RUN', 'WENT', 'SHOW', 'TELL'], NODE = 24, CELL = 24, STRIDE = 256
 // The coupled predictor can spend up to 112 passes on deep folds.
 // Indirect dispatches do no further work once all actors converge.
@@ -143,7 +168,28 @@ fn projectVolume(p:u32,link:u32,w:f32,fallback:vec3f)->vec3f{
 // Skin: its normals, the bounds of each person, and what each node meets.
 fn face(p:u32,f:u32)->array<vec3f,3>{ let o=at(X,p*S.n); let k=S.skin+3u*f; return array<vec3f,3>(state[o+refs[k]].xyz,state[o+refs[k+1u]].xyz,state[o+refs[k+2u]].xyz); }
 @compute @workgroup_size(64) fn outs(@builtin(global_invocation_id) g:vec3u){ if(g.x>=S.tris*S.people){ return; } let p=g.x/S.tris; let i=refs[S.on+g.x%S.tris]; let q=node[i]; var n=vec3f(0.); for(var r=q.f0;r<q.f1;r++){ let c=face(p,refs[r]); n+=cross(c[1]-c[0],c[2]-c[0]); } state[at(OUT,p*S.n+i)]=vec4f(n/max(length(n),1e-20),0.); }
-@compute @workgroup_size(1) fn bounds(@builtin(global_invocation_id) g:vec3u){ let p=g.x; if(p>=S.people){ return; } let size=bones[tail(p)].x; var lo=vec3f(1e9); var hi=vec3f(-1e9); for(var k=0u;k<S.tris;k++){ let x=size*state[at(X,p*S.n+refs[S.on+k])].xyz; lo=min(lo,x); hi=max(hi,x); } bones[tail(p)+1u]=vec4f(lo,0.); bones[tail(p)+2u]=vec4f(hi,0.); }
+const BLOCK = ${BLOCK}u;
+fn blocks()->u32{ return (S.tris+BLOCK-1u)/BLOCK; }
+// Two scratch rows per block after the final volume cell.
+fn boxAt(i:u32)->u32{ return cellAt(S.cells*S.people)+2u*i; }
+@compute @workgroup_size(64) fn refit(@builtin(global_invocation_id) g:vec3u){
+ let count=blocks();
+ if(g.x>=S.people*count){return;}
+ let p=g.x/count;
+ let start=(g.x%count)*BLOCK;
+ let scale=bones[tail(p)].x;
+ var lo=vec3f(1e30);
+ var hi=vec3f(-1e30);
+ for(var k=start;k<min(start+BLOCK,S.tris);k++){
+   let x=scale*state[at(X,p*S.n+refs[S.on+k])].xyz;
+   lo=min(lo,x);
+   hi=max(hi,x);
+ }
+ let o=boxAt(g.x);
+ state[o]=vec4f(lo,0.);
+ state[o+1u]=vec4f(hi,0.);
+}
+@compute @workgroup_size(1) fn bounds(@builtin(global_invocation_id) g:vec3u){ let p=g.x; if(p>=S.people){ return; } var lo=vec3f(1e9); var hi=vec3f(-1e9); for(var k=0u;k<blocks();k++){ let o=boxAt(p*blocks()+k); lo=min(lo,state[o].xyz); hi=max(hi,state[o+1u].xyz); } bones[tail(p)+1u]=vec4f(lo,0.); bones[tail(p)+2u]=vec4f(hi,0.); }
 fn closest(p:vec3f,c:array<vec3f,3>)->vec3f{ let u=c[1]-c[0]; let v=c[2]-c[0]; let w=p-c[0]; let a=dot(u,u); let b=dot(u,v); let d=dot(v,v); let e=dot(w,u); let f=dot(w,v); let o=a*d-b*b;
  if(o>1e-14){ let s=(d*e-b*f)/o; let t=(a*f-b*e)/o; if(s>=0.&&t>=0.&&s+t<=1.){ return c[0]+s*u+t*v; } }
  var best=1e30; var q=c[0]; for(var k=0u;k<3u;k++){ let i=c[k]; let g=c[(k+1u)%3u]-i; let r=i+clamp(dot(p-i,g)/max(dot(g,g),1e-12),0.,1.)*g; let h=p-r; let l=dot(h,h); if(l<best){ best=l; q=r; } } return q; }
@@ -151,9 +197,14 @@ fn closest(p:vec3f,c:array<vec3f,3>)->vec3f{ let u=c[1]-c[0]; let v=c[2]-c[0]; l
  if(q.hold==0.){ var deep=.003; for(var k=0u;k<arrayLength(&shapes);k++){ let s=shapes[k]; if(s.on==0.){ continue; } let o=outOf(s,at_); if(o.w<deep){ deep=o.w; state[at(WALL,me)]=vec4f(o.xyz,(dot(at_,o.xyz)-o.w)/size); } } }
  var best=REACH*REACH; var who=0xffffffffu; var whose=p;
  for(var b=0u;b<S.people;b++){ if(b!=p&&(any(at_<bones[tail(b)+1u].xyz-REACH)||any(at_>bones[tail(b)+2u].xyz+REACH))){ continue; } let other=bones[tail(b)].x;
-  for(var k=0u;k<S.tris;k++){ let j=refs[S.on+k]; let d=at_-other*state[at(X,b*S.n+j)].xyz; let l=dot(d,d); if(l>=best||dot(n,state[at(OUT,b*S.n+j)].xyz)>=-.2){ continue; }
+  for(var r=0u;r<blocks();r++){
+   let box=boxAt(b*blocks()+r);
+   let gap=max(vec3f(0.),max(state[box].xyz-at_,at_-state[box+1u].xyz));
+   if(dot(gap,gap)>best+1.e-9){continue;}
+   // Restore the old ascending node order for equal-distance ties.
+   for(var k=r*BLOCK;k<min((r+1u)*BLOCK,S.tris);k++){ let j=refs[S.on+k]; let d=at_-other*state[at(X,b*S.n+j)].xyz; let l=dot(d,d); if(l>best||(l==best&&(who==0xffffffffu||b!=whose||j>=who))||dot(n,state[at(OUT,b*S.n+j)].xyz)>=-.2){ continue; }
    if(b==p){ let o=node[j]; let e=q.rest-o.rest; let far=dot(e,e); let over=dot(q.stood,o.stood); let through=select(over<0.&&dot(e,q.stood)>.4*sqrt(far),q.limb==o.limb||over<.3,q.limb!=0u&&(q.limb&7u)==(o.limb&7u)); if(through||!(far>.0036||(far>.0006&&over>-.2))){ continue; } }
-   best=l; who=j; whose=b; } }
+   best=l; who=j; whose=b; } } }
  if(who==0xffffffffu){ return; } let other=bones[tail(whose)].x; var near=1e30; var to=vec3f(0.); var m=vec3f(0.); let o=node[who];
  for(var r=o.f0;r<o.f1;r++){ let k=S.skin+3u*refs[r]; if(whose==p&&(refs[k]==i||refs[k+1u]==i||refs[k+2u]==i)){ continue; } var c=face(whose,refs[r]); for(var v=0u;v<3u;v++){ c[v]*=other; } let w=cross(c[1]-c[0],c[2]-c[0]); if(dot(w,n)>=0.){ continue; } let s=closest(at_,c); let h=at_-s; let l=dot(h,h); if(l<near){ near=l; to=s; m=w; } }
  let l=length(m); if(near==1e30||l==0.){ return; } m/=l; let gap=dot(at_-to,m); if(gap>.003||gap*gap<.5*near){ return; } if(gap<-.001){ atomicAdd(&told[toldAt(p,${SLOTS}u)],1u); atomicMax(&told[toldAt(p,${SLOTS + 1}u)],u32(-gap*1e6)); }
@@ -249,9 +300,9 @@ export async function createTissueGpu(device, tables, { slack, press, beat }, { 
   const nodes = new Float32Array(NODE * N), nu = new Uint32Array(nodes.buffer), cells = new Float32Array(CELL * T), cu = new Uint32Array(cells.buffer), base = { fan: round.all.length, order: 0, on: 0, skin: 0 }; base.order = base.fan + fan.all.length; base.on = base.order + N; base.skin = base.on + on.length
   for (let i = 0; i < N; i++) { const o = NODE * i; nodes.set([...tables.node.subarray(3 * i, 3 * i + 3), tables.mass[i], ...tables.share.subarray(4 * i, 4 * i + 4), ...tables.way.subarray(4 * i, 4 * i + 4), ...tables.stood.subarray(3 * i, 3 * i + 3), tables.hold[i]], o); const b = tables.bone.subarray(4 * i, 4 * i + 4); nu[o + 16] = b[0] | (b[1] << 8) | (b[2] << 16) | (b[3] << 24); nu[o + 17] = tables.limb[i]; nodes[o + 18] = tables.far[i]; nu[o + 19] = round.start[i]; nu[o + 20] = round.start[i + 1]; nu[o + 21] = base.fan + fan.start[i]; nu[o + 22] = base.fan + fan.start[i + 1]; nodes[o + 23] = tables.support?.[i] || tables.depth[i] }
   for (let t = 0; t < T; t++) { const o = CELL * t, v = tables.vol[t], s = tables.stuff.subarray(9 * t, 9 * t + 9), g = tables.grad.subarray(12 * t, 12 * t + 12); cu.set(tables.tet.subarray(4 * t, 4 * t + 4), o); cells.set([g[3], g[4], g[5], v * s[0], g[6], g[7], g[8], v * s[1], g[9], g[10], g[11], s[2], s[6], s[7], s[8], v * s[3] / 0.3], o + 4); cu[o + 20] = s[5]; cells[o + 21] = 1 / (6 * v); cells[o + 22] = 1 + s[0] / s[1] }
-  const refs = new Uint32Array(base.skin + skin.length); refs.set(round.all); refs.set(fan.all, base.fan); refs.set(order.all, base.order); refs.set(on, base.on); refs.set(skin, base.skin)
+  const refs = new Uint32Array(base.skin + skin.length); refs.set(round.all); refs.set(fan.all, base.fan); refs.set(order.all, base.order); refs.set(contactOrder(on, tables.node), base.on); refs.set(skin, base.skin)
   const colours = order.start.length - 1, passes = 1 + SLOTS + colours, first = Uint32Array.from({ length: 6 * SLOTS }, (_, i) => (i % 3 ? 1 : 0)), clean = new Uint32Array(SLOTS + 2) // the number of refused guesses stays
-  const steps = buffer('step', 64, U.UNIFORM), pass = buffer('passes', STRIDE * (passes + people), U.UNIFORM), state = buffer('state', 16 * people * (LANES.length * N + T)), bones = buffer('bones', 16 * rows * people), told = buffer('told', 4 * (SLOTS + 3) * people), next = [0, 1].map((i) => buffer('next ' + i, 4 * first.length, U.STORAGE | U.INDIRECT)), fixed = [put(buffer('nodes', nodes.byteLength), nodes), put(buffer('cells', cells.byteLength), cells), put(buffer('lists', refs.byteLength), refs)]
+  const steps = buffer('step', 64, U.UNIFORM), pass = buffer('passes', STRIDE * (passes + people), U.UNIFORM), state = buffer('state', 16 * people * (LANES.length * N + T + 2 * Math.ceil(on.length / BLOCK))), bones = buffer('bones', 16 * rows * people), told = buffer('told', 4 * (SLOTS + 3) * people), next = [0, 1].map((i) => buffer('next ' + i, 4 * first.length, U.STORAGE | U.INDIRECT)), fixed = [put(buffer('nodes', nodes.byteLength), nodes), put(buffer('cells', cells.byteLength), cells), put(buffer('lists', refs.byteLength), refs)]
   { const w = new Uint32Array((STRIDE / 4) * passes); for (let k = 0; k < SLOTS; k++) w[(STRIDE / 4) * k + 2] = k; for (let c = 0; c < colours; c++) w.set([order.start[c], order.start[c + 1] - order.start[c]], (STRIDE / 4) * (1 + SLOTS + c)); put(pass, w) }
   const V = GPUShaderStage.COMPUTE, kinds = ['uniform', 'uniform', 'read-only-storage', 'read-only-storage', 'read-only-storage', 'storage', 'storage', 'storage', 'storage', 'read-only-storage'], layout = device.createBindGroupLayout({ entries: kinds.map((type, binding) => ({ binding, visibility: V, buffer: { type, hasDynamicOffset: binding === 1 } })) }), pipelineLayout = device.createPipelineLayout({ bindGroupLayouts: [layout] }), module = device.createShaderModule({ label: 'Tissue', code: tissueWGSL }), pipe = {}
   await Promise.all([...tissueWGSL.matchAll(/@compute @workgroup_size\(\d+\) fn (\w+)/g)].map(async ([, entryPoint]) => { pipe[entryPoint] = await device.createComputePipelineAsync({ label: 'Tissue · ' + entryPoint, layout: pipelineLayout, compute: { module, entryPoint } }) }))
@@ -285,7 +336,7 @@ export async function createTissueGpu(device, tables, { slack, press, beat }, { 
     const maybe = (name, cellsToo, k, slot) => { c.setPipeline(pipe[name]); c.setBindGroup(0, group[1 - (slot & 1)], [STRIDE * k]); c.dispatchWorkgroupsIndirect(next[slot & 1], 24 * slot + (cellsToo ? 12 : 0)) }
     const loop = (from, count, move, look, mend, end) => { for (let k = from; k < from + count; k++) { if (k === from) { go(move, nn, k, 1 - (k & 1)); go(look, nt, k, 1 - (k & 1)) } else { maybe(move, false, k, k); maybe(look, true, k, k) } maybe(mend, false, k + 1, k + 1) } maybe(end, false, from + count, from + count) }
     go('change', matrices * people); go('begin', nn); go('sizes', nt); loop(0, coupled ? G : RULES.guess, 'guess', 'look', 'gather', 'refuse')
-    if (on.length && press) { go('outs', all); if (people > 1) { c.setPipeline(pipe.bounds); c.setBindGroup(0, group[0], [0]); c.dispatchWorkgroups(people) } go('touch', all) }
+    if (on.length && press) { go('outs', all); go('refit', Math.ceil(on.length / BLOCK) * people); if (people > 1) { c.setPipeline(pipe.bounds); c.setBindGroup(0, group[0], [0]); c.dispatchWorkgroups(people) } go('touch', all) }
     for (let k = 0; k < rounds; k++) for (let q = 0; q < colours; q++) { const i = k & 1 ? colours - 1 - q : q; go('solve', (order.start[i + 1] - order.start[i]) * people, 1 + SLOTS + i) }
     go('finish', nn); go('sizes', nt); loop(G + 1, W, 'swing', 'small', 'weaken', 'plain'); go('tell', nn)
   }
