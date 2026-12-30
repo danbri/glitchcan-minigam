@@ -206,13 +206,13 @@ How much of the way from the start to the lowest value that this engine can reac
 | the teacher | (a) | 16 % | 33 % | 15 % | 27 % | 92 % |
 | the teacher | (b) | 31 % | 47 % | 37 % | 39 % | all |
 
-Both tasks start at the same spectrum loss (2.5 to 2.6). So the search is not too weak or too short: where the engine can make the sound, 400 steps are enough. For the teacher it stops after a fifth of the way. **This is the proof that was missing in section 11, and it makes the answer clearer: with its fixed parts the engine cannot make this teacher's sound, and better controls would not change it.**
+Both tasks start at the same spectrum loss (2.5 to 2.6). So the search is not too weak or too short: where the engine can make the sound, 400 steps are enough. For the teacher it stops after a fifth of the way. **This is the evidence that was missing in section 11. It makes the answer clearer (I, strong): with its fixed parts the engine cannot make this teacher's sound, and better controls would change little.**
 - Limit: the error at the start was random and slow; real controls of the teacher could be farther away than a search with gradients can go.
 - New (M): the sound comes back, the controls do not. Their mean error GROWS from 0.16 to 0.77 of their usual movement. Many sets of controls give the same sound. So never train a network on fitted controls as numbers; compare sounds.
 
 **Test 4, the stops (M).** Seven of the 24 sentences made again: equal scores. Both repairs: better in 23 of 24 sentences, mean +0.066 (0.015), but **median +0.048**, and without the two best sentences +0.049; one sentence has +0.35. `lastValve` alone: mean +0.019 (0.007), 21 of 24 better, **median +0.006**. NISQA: nothing. So the fault is real, a usual sentence gets 0.05 and not 0.07 (a fifth of the loss, not 28 %), and `lastValve` alone does nearly nothing in most sentences and more in a few.
 
-**Forecasts:** 1, 2, 5 right ((b) lost 0.05 as expected, `now` 0.03); 3 too low (0.9, not 0.6 to 0.8); 6 half right (NISQA +0.03, UTMOS22 -0.02).
+**Forecasts:** 1 and 5 right; 2 nearly ((b) lost 0.05 as expected, `now` 0.034 and not under 0.03); 3 too low (0.9, not 0.6 to 0.8); 6 half right (NISQA +0.03, UTMOS22 -0.02).
 
 ## 18. Answer after the check
 **Engine, not network** (for the man of this teacher; quite sure about the sound losses, less sure about the opinion of people). Three facts together (M): the same search finds controls when they exist; for the teacher it closes only a fifth of the way; and the opinion models do not rise. The two arms of section 5 do not name the part of the engine, because (b), more freedom for each pulse, does not repair it either.
