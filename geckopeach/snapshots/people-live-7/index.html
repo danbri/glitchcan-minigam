@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="description" content="A test build: the new voice of Geckospeach as four persons. They speak any English text live in your browser.">
-<title>Test build: four persons, live</title>
+<meta name="description" content="A test build: the new voice of Geckospeach as five persons. They speak any English text live in your browser.">
+<title>Test build: five persons, live</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="./engine/page.css">
 <style>
@@ -20,10 +20,10 @@ fieldset label, .dial label, .dial b, input { user-select: none; -webkit-user-se
 <body>
 <header>
   <p class="back"><a href="../../">Back to the voice</a></p>
-  <h1>The new voice as four persons</h1>
-  <p><strong>A test build of 30 December 2026. No person has judged these voices yet, and the independent check is not done.</strong></p>
+  <h1>The new voice as five persons</h1>
+  <p><strong>A test build of 30 December 2026. No person has judged these voices yet, but the independent check is done.</strong></p>
   <p><strong><a href="../high-3/">Before and after, next to each other, as finished clips</a></strong></p>
-  <p><strong><a href="../man-folds-1/">Newer trial: the man with less regular vocal folds, as clips</a></strong></p>
+  <p><strong><a href="../man-folds-1/">The man with less regular vocal folds, as finished clips</a></strong></p>
   <p>The new woman and the new man have less hiss. The loudness of "s", "sh", "ch", "f" and "t" now agrees better with real readers.</p>
   <p>Your browser makes the sound now, from your text. No recording is played, and no text leaves your device.</p>
 </header>
@@ -36,7 +36,8 @@ fieldset label, .dial label, .dial b, input { user-select: none; -webkit-user-se
     <fieldset id="persons" aria-describedby="persons-note">
       <legend>Person</legend>
       <label><input type="radio" name="person" value="airreal" checked> Woman</label>
-      <label><input type="radio" name="person" value="presentreal"> Man</label>
+      <label><input type="radio" name="person" value="presentreal2"> Man</label>
+      <label><input type="radio" name="person" value="presentfolds"> Man, less regular vocal folds</label>
       <label><input type="radio" name="person" value="lower"> Man, lower</label>
       <label><input type="radio" name="person" value="higher"> Man, higher</label>
       <p id="persons-note" class="soft">A change starts with the next press of Say.</p>
@@ -96,6 +97,8 @@ fieldset label, .dial label, .dial b, input { user-select: none; -webkit-user-se
     <h2 id="what-h">What this is</h2>
     <p>Small networks choose the times, the melody and the sound of each word. They set the shape of the mouth in a model of the human throat, mouth and nose. This model then makes the sound.</p>
     <p><strong>What is new:</strong> until now, the levels of the sounds came from two synthetic voices. We compared our voices with many real readers (VCTK and HiFi-TTS). The man had a hiss over his whole voice. The noise source for "s" and "f" stayed on in his vowels, his breath was too bright, and his vocal folds had a buzz near 6,000 Hz. The "sh", "ch" and "j" of the woman were too strong. These faults are now smaller, not gone.</p>
+    <p><strong>The independent check</strong> compared the voices with 103 real readers. It confirmed that the hiss is less. It also found that the "sh" of the man was too near to his "s"; this is repaired here since 02:30 UTC. Faults that are still there: each sentence of the woman has nearly the same melody and falls too deep at the end. The man lost some clearness in a noisy place.</p>
+    <p><strong>Man, less regular vocal folds</strong> is a trial. The vocal folds of the man are more regular than those of 11 real men. In this version, each pulse is a little different and more air goes through.</p>
     <p><strong>Man, lower</strong> and <strong>Man, higher</strong> do not have this change yet. They still have the hiss. The tube of the lower man is 20.4 cm long, longer than that of most men, so he can sound too large.</p>
     <p>The numbers go to the middle of many readers, never to one reader. None of these voices is a copy of a real person. The woman can still sound similar to the Kokoro voice af_heart, because her networks learned from it.</p>
     <p>The networks learned from the speech of Kokoro (Kokoro-82M, voices am_michael and af_heart, Apache 2.0) and from CMU ARCTIC, free recordings of real readers (copyright 2003 Carnegie Mellon University). The levels come from VCTK (University of Edinburgh, CC BY 4.0) and HiFi-TTS (NVIDIA, CC BY 4.0). The dictionary comes from CMUdict (Carnegie Mellon University). None of them takes part when these voices speak.</p>
@@ -116,7 +119,7 @@ let code = null
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const chosen = (name) => document.querySelector(`[name=${name}]:checked`).value
-const load = () => (code ||= import('./engine/new-voice.js?v=20261229real').then(({ NewVoice }) => {
+const load = () => (code ||= import('./engine/new-voice.js?v=20261230sh').then(({ NewVoice }) => {
   NewVoice.preload().then((s) => (speaker = s), () => {}) // a fault is told at the press
   return NewVoice
 }).catch((e) => {
