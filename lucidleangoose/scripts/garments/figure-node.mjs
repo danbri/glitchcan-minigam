@@ -41,15 +41,17 @@ export async function rest(real = false) {
 export const plain = async (real = false) => figure(who, await rest(real), real)
 export const dressed = async (real = false) => computed(who, await rest(real), real)
 /** The links of a task, one state for each picture: 'push', 'reach' or 'dance'. pushes: [[time, N s, [x, z]], ...]. steps: false, she cannot step. The dance has no pushes. */
-export async function moves(name, seconds, rate, pushes = [], steps = true) {
+export async function moves(name, seconds, rate, pushes = [], steps = true, { recovery = true } = {}) {
   // The music comes from Math.random(); here it is the same song each time.
   const random = Math.random; if (name === 'dance') { let n = 1; Math.random = () => { n = (Math.imul(n, 1664525) + 1013904223) >>> 0; return n / 2 ** 32 } }
-  try { return await record(name, seconds, rate, pushes, steps) } finally { Math.random = random }
+  try { return await record(name, seconds, rate, pushes, steps, recovery) } finally { Math.random = random }
 }
-async function record(name, seconds, rate, pushes, steps) {
+async function record(name, seconds, rate, pushes, steps, recovery) {
   const mode = name === 'reach' ? 'push' : name
   const options = name === 'reach' ? { walk: true, drill: 'reach' } : { steps }
   const task = await (await import(new URL('src/engine/ana/' + mode + '.js', root)))[mode](who, options)
+  // Isolate cloth settling after landing in the hem decay test.
+  if (mode === 'push' && !recovery) task.settings.find(s => s.id === 'recovery').set(false)
   const out = [Float32Array.from(task.links)], todo = [...pushes]
   // She dances only to sound: music goes to her ears, 12 s to find the beat, then one step of the network at a time. Between two steps the links are mixed, as in the app.
   if (name === 'dance') { const each = Math.sqrt(who.len) / 30, step = () => { task.feed(1e-6); return Float32Array.from(task.links) }; task.feed(12); let a = step(), b = step(), at = 0; out.length = 0; for (let i = 0; i <= seconds * rate; i++) { for (; i / rate >= at + each; at += each) { a = b; b = step() } const t = (i / rate - at) / each; out.push(a.map((v, k) => v + (b[k] - v) * t)) } return { links: out, rest: task.rest, says: task.says } }
