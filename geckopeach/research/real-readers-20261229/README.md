@@ -117,3 +117,16 @@ Five small options of a person; without them there is no new step in the engine.
 - A fifth number in `hiss`: the noise over a level grows only 0.3 times (T and P of the man), because single T ("two") were 15 dB over the middle: more than the 95 % value of the readers.
 - Levels of single sounds: the man S -7.5, SH -10, CH -11, F -9, K -8 dB; the woman S -6, SH -6, CH -5, Z -5, T -6 dB.
 - A dip in the woman's vowels at 200 Hz and 1250 Hz did not help (the other bands went up): not used.
+
+## 10. First test on half B (M), and what it changed (30 December, 00:15 UTC)
+Numbers frozen in b654d66cb before. `data/testB-*.json` holds this first test.
+| half B | `presenthigh` | `presentreal` | `airhigh` | `airreal` |
+|---|---|---|---|---|
+| faults (of 420), at 3 kHz and more | 228, 153 | **138, 82** | 166, 113 | **132, 84** |
+| largest fault (weight of section 3) | vowels 5.5-7.5 kHz, 415 | vowels 3-4 kHz, 59 | vowels 9.5-11 kHz, 173 | vowels 4-5.5 kHz, 79 |
+| long-term spectrum, mean difference | 3.5 dB | 2.4 | 3.1 | 2.1 |
+| slope (readers -5.0; men -6.4 to -3.6, women -7.3 to -4.7) | -2.0 | -3.9 | -2.8 | -4.3 |
+
+**Two stop values were reached:** (1) S of the woman at 14 to 16 kHz is now +7 dB, over the 90 % reader, and her vowels there +15 dB: the soft end over 11 kHz is too strong. (2) T before a vowel of the man is +6 dB in the loudness, before +4: 2 dB worse. In addition the vowels of the man at 3 to 4 kHz went from +8 to +10 dB, because of the peak at 4600 Hz.
+
+**So I change these three things, choose again on half A only, and test on new people, half C:** 8 women and 8 men of VCTK that no step used: women from England, the next ones in the order of their numbers (p225, p228, p229, p230, p231, p233, p236, p239), men from Scotland and Ireland (p237, p241, p245, p246, p247, p252, p255, p260), microphone 2, the 24 shared sentences. Half B is for this second form not a new test any more. Limits as in section 4. Written before any sound of half C was loaded.
