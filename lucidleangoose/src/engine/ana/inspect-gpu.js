@@ -4,6 +4,7 @@ import { projectionWGSL } from '../planet-light.js'
 import { boneIndex } from '../characters/layer-rig.js'
 import { primitiveWGSL } from './analytic-head-wgsl.js'
 import { pack } from './analytic-head-data.js'
+import { bonesWGSL } from './skin.js'
 import { headOrigin } from './model.js'
 
 const common = `
@@ -118,9 +119,10 @@ struct Pixel { @builtin(frag_depth) z:f32, @location(0) rgb:vec4f }
 
 // Preserve the order of the skin indices used by the swing shader, including
 // fixed attachment nodes. No triangulation of the rendered skin is involved.
-export function boundary({volume:{a,volume},skin}) {
+export function boundary({volume:{a,volume},skin}, hands) {
   const index=volume.bones.map(b=>boneIndex(b.replace(/\/1$/,''),b.endsWith('/1')?1:0))
-  const nodes=new Float32Array(12*skin.node.length), map=new Uint32Array(a.node.length/3)
+  const extra=hands ? hands.file.a.arm0.length+hands.file.a.arm1.length : 0
+  const nodes=new Float32Array(12*(skin.node.length+extra)), map=new Int32Array(a.node.length/3).fill(-1)
   skin.node.forEach((j,i)=>{
     map[j]=i
     nodes.set(a.node.subarray(3*j,3*j+3),12*i)
@@ -129,10 +131,46 @@ export function boundary({volume:{a,volume},skin}) {
       nodes[12*i+8+k]=index[a.bone[4*j+k]]
     }
   })
-  return {nodes,faces:Uint32Array.from(a.skin,j=>map[j])}
+  if(!hands)return {nodes,faces:Uint32Array.from(a.skin,j=>map[j])}
+  // Each cap is an internal interface now. Reuse the actual body indices
+  // for the rim so the two domains cannot diverge at a wrist.
+  const {a:h,armCount}=hands.file, hidden=new Set([...h.cap0,...h.cap1])
+  const faces=[]
+  for(let i=0;i<a.skin.length;i+=3){
+    if(!hidden.has(i/3))faces.push(map[a.skin[i]],map[a.skin[i+1]],map[a.skin[i+2]])
+  }
+  let next=skin.node.length
+  for(const side of [0,1]){
+    const arm=h['arm'+side], wrist=h['wrist'+side], x=h['node'+side]
+    const ids=new Uint32Array(arm.length+wrist.length)
+    arm.forEach((j,i)=>{
+      ids[i]=next
+      nodes.set([.001*x[3*i],.001*x[3*i+1],.001*x[3*i+2],1+hands.offset+side*armCount+j],12*next++)
+    })
+    wrist.forEach((j,i)=>{
+      if(map[j]<0)throw Error('Missing wrist attachment')
+      ids[arm.length+i]=map[j]
+    })
+    for(const j of h['skin'+side])faces.push(ids[j])
+  }
+  return {nodes,faces:Uint32Array.from(faces)}
 }
 
-const tissueShader = common + `
+// Use the same six bone influences, palm arch, pressure response and
+// forearm sway as the visible surface and its shadow.
+const handPlacement = bonesWGSL(0,5) + `
+@group(0) @binding(6) var<storage,read> mesh:array<u32>;
+fn handPoint(i:u32)->vec3f{
+ let j=i*24u;
+ let b=unpack4xU8(mesh[j+18]);let c=unpack4xU8(mesh[j+19]);
+ let w=bitcast<vec4f>(vec4u(mesh[j+12],mesh[j+13],mesh[j+14],mesh[j+15]));
+ let z=bitcast<vec2f>(vec2u(mesh[j+16],mesh[j+17]));
+ let p=bitcast<vec3f>(vec3u(mesh[j],mesh[j+1],mesh[j+2]));
+ let sn=vec4u(mesh[j+21]&65535u,mesh[j+21]>>16u,mesh[j+22]&65535u,mesh[j+22]>>16u);
+ return moved(blend(b,c,w,z),vec4f(p,1.))+swayed(sn,unpack4x8unorm(mesh[j+23]));
+}
+`
+export const tissueShader = hands => common + (hands?handPlacement:'') + `
 struct Point{ rest:vec4f, weights:vec4f, links:vec4f }
 @group(0) @binding(2) var<storage,read> points:array<Point>;
 @group(0) @binding(3) var<storage,read> tri:array<u32>;
@@ -142,7 +180,9 @@ struct Vertex {
  @location(1) @interpolate(flat) colour:vec3f
 }
 fn placed(j:u32)->vec3f{
- let p=points[j]; var x=way[j].xyz;
+ let p=points[j];
+ ${hands?'if(p.rest.w>0.){return handPoint(u32(p.rest.w)-1u);}':''}
+ var x=way[j].xyz;
  for(var k=0;k<4;k++){ x+=p.weights[k]*(vec4f(p.rest.xyz,1.)*rig[u32(p.links[k])]); }
  return x;
 }
@@ -151,7 +191,7 @@ fn placed(j:u32)->vec3f{
  let j=tri[base];let k=tri[base+1u];let l=tri[base+2u];
  let a=placed(j);let b=placed(k);let c=placed(l);
  let x=points[j].rest.xyz;let y=points[k].rest.xyz;let z=points[l].rest.xyz;
- let e=vec3f(distance(a,b),distance(b,c),distance(c,a))*way[j].w/max(vec3f(.00001),vec3f(distance(x,y),distance(y,z),distance(z,x)))-1.;
+ let e=vec3f(distance(a,b),distance(b,c),distance(c,a))*way[0].w/max(vec3f(.00001),vec3f(distance(x,y),distance(y,z),distance(z,x)))-1.;
  let pair=select(e.x,e.y,abs(e.y)>abs(e.x));let strain=select(pair,e.z,abs(e.z)>abs(pair));
  let paint=mix(vec3f(.32,.52,.89),select(vec3f(1.,.57,.21),vec3f(.17,1.,.73),strain>0.),min(1.,abs(strain)*5.));
  var n=normalize(cross(b-a,c-a));if(dot(n,F.eye.xyz-a)<0.){n=-n;}
@@ -191,12 +231,14 @@ export function createInspection({device,format,frame,make,asset},palette,analyt
       }
       return face
     },
-    async tets(soft){
+    async tets(soft,hands,bones){
       if(!tets){
-        const {nodes,faces}=boundary(soft)
+        const {nodes,faces}=boundary(soft,hands)
         const data=[nodes,faces].map(a=>asset('Tissue boundary',a,GPUBufferUsage.STORAGE))
         owned.push(...data)
-        tets=await pipeline('Tissue · edge strain',tissueShader,[...data,soft.gpu.way],faces.length)
+        data.push(soft.gpu.way)
+        if(hands)data.push(bones,hands.body)
+        tets=await pipeline('Tissue · edge strain',tissueShader(!!hands),data,faces.length)
       }
       return tets
     },

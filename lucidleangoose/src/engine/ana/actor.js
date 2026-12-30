@@ -109,7 +109,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
         person.splitFace = name === 'Face' || name === 'Assembly'
         if (person.splitFace || name === 'Tets') {
           inspection ??= (await import('./inspect-gpu.js')).createInspection(host, palette, analytic)
-          overlay = name === 'Tets' ? await inspection.tets(await softly) : await inspection.face()
+          overlay = name === 'Tets' ? await inspection.tets(await softly, person.handTissue, person.bones) : await inspection.face()
         }
       },
       drawInspection(cmd, output, depth) { overlay?.draw(cmd, output, depth) },

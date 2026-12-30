@@ -1,4 +1,4 @@
-// node scripts/holosuite-check.mjs <production build folder> <captures> [--skin|--tissue|--parts|--dressed|--inertia|--face|--palms [--gesture]|--fibres [--raise]|--tets|--support]
+// node scripts/holosuite-check.mjs <production build folder> <captures> [--skin|--tissue|--parts|--dressed|--inertia|--face|--palms [--gesture]|--fibres [--raise]|--tets [--hands]|--support]
 import { chromium } from 'playwright'
 import { existsSync, mkdirSync } from 'node:fs'
 import { resolve,sep } from 'node:path'
@@ -13,6 +13,7 @@ const browser=await chromium.launch({
 try{
   const support=process.argv.includes('--support')
   const face=process.argv.includes('--face'), tets=process.argv.includes('--tets')
+  const handTets=tets && process.argv.includes('--hands')
   const inertia=process.argv.includes('--inertia')
   const parts=process.argv.includes('--parts')
   // Keep the phone layout and all simulation steps when testing the
@@ -43,6 +44,21 @@ try{
   }
   page.on('pageerror',e=>{console.error(e.stack.slice(0,550));errors.push(e.message)})
   const skin=process.argv.includes('--skin'), tissue=process.argv.includes('--tissue')
+  if(handTets)await page.addInitScript(()=>{
+    // Count actual dispatches, without reading data back from the running app.
+    const passes=window.handPasses={prepare:0,loadTargets:0,relax:0,publish:0}
+    const proto=GPUComputePassEncoder.prototype, set=proto.setPipeline, run=proto.dispatchWorkgroups
+    const bound=new WeakMap()
+    proto.setPipeline=function(pipe){
+      bound.set(this,pipe.label)
+      return set.call(this,pipe)
+    }
+    proto.dispatchWorkgroups=function(...args){
+      const label=bound.get(this)??''
+      if(label.startsWith('Hand tissue · '))passes[label.split(' · ')[1]]++
+      return run.apply(this,args)
+    }
+  })
   if(parts)await page.addInitScript(()=>{
     const counts=window.headCounts={placements:0,uploads:0}
     const set=GPUComputePassEncoder.prototype.setPipeline, write=GPUQueue.prototype.writeBuffer
@@ -123,7 +139,7 @@ try{
       }
     })
   }
-  await page.goto('https://suite.test/holosuite.html'+(palms?'?layer=muscles&view=right&move=hands':fibres?'?layer=muscles&view=face&move=star':support?'?support=1':face?'?explode=Face':tets?'?layer=tets&move=star&tighten=3':inertia?'?inertia=1':parts?'?explode=1':skin?'?layer=skin':tissue?'?layer=muscles':''),{waitUntil:'domcontentloaded'})
+  await page.goto('https://suite.test/holosuite.html'+(palms?'?layer=muscles&view=right&move=hands':fibres?'?layer=muscles&view=face&move=star':support?'?support=1':face?'?explode=Face':handTets?'?move=hands&layer=tets&view=right':tets?'?layer=tets&move=star&tighten=3':inertia?'?inertia=1':parts?'?explode=1':skin?'?layer=skin':tissue?'?layer=muscles':''),{waitUntil:'domcontentloaded'})
   const shot=async n=>{await page.screenshot({path:out+'/'+n+'.png'});console.log(n)}
   const click=async (id,v)=>page.click('[data-action="'+id+'"]'+(v?'[data-val="'+v+'"]':''))
   const tick=()=>page.locator('#tick').textContent().then(parseFloat)
@@ -255,6 +271,24 @@ try{
     await checkStage()
     await shot('support-swing')
     assert.deepEqual(errors,[])
+  }else if(handTets){
+    const counts=()=>page.evaluate(()=>window.handPasses)
+    const initial=await counts()
+    assert.equal(initial.prepare,1)
+    for(const side of ['right','left']){
+      if(side==='left')await page.selectOption('[data-key=view]',side)
+      assert.equal(await page.inputValue('[data-key=view]'),side)
+      await step()
+      await checkStage()
+      assert.equal(await page.getAttribute('#stage','data-layer'),'Tets')
+      await shot('hands-tets-'+side)
+    }
+    const stats=await counts()
+    console.log('Live hand dispatches',stats)
+    assert.equal(stats.prepare,1)
+    assert.ok(stats.publish>=initial.publish+2 && stats.relax>stats.publish)
+    assert.equal(stats.loadTargets,stats.publish)
+    assert.deepEqual(errors,[])
   }else if(face||tets){
     const stage=page.locator('#stage')
     await checkStage()
@@ -274,6 +308,13 @@ try{
     }else{
       await step()
       await shot('tets-step')
+      for(const side of ['right','left']){
+        await page.selectOption('[data-key=view]',side)
+        await page.waitForFunction(side=>new URL(location).searchParams.get('view')===side,side)
+        await step()
+        assert.equal(await stage.getAttribute('data-layer'),'Tets')
+        await shot('tets-'+side)
+      }
       await click('tab','Anatomy')
       const tighten=page.locator('[data-key=tighten]')
       assert.equal(await tighten.inputValue(),'3')

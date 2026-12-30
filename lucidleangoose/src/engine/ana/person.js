@@ -8,7 +8,9 @@ import { handSurface } from './hand-gpu.js'
 import { bindHands, bindPalm } from './hand-tissue.js'
 import { hemSwing } from './hem-swing.js'
 import { chestShare, joinNeck, onBody, putOn, wristShare } from './body-joins.js'
-import './files.js'
+import { ANA_FILES } from './files.js'
+import { readHeadSdf } from '../characters/skin-shell.js'
+import { handVolume } from './hand-volume.js'
 import { matrices, skin as bend, wrists } from '../../../docs/studies/rummage/figure.js'
 import { clothesArrays, clothesMesh } from './clothes-mesh.js'
 import { bodyFace } from '../../../docs/studies/faces/body.js'
@@ -99,7 +101,13 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   const group = (textures, withBones) => { const layout = slots(textures.map(([binding]) => binding), withBones); return { layout, group: fill(layout, textures, withBones) } }
   const G = { face: { layout: slots([2, 3, 4, 5, 6, 7, 8, 9, 10, 11], false) }, body: { layout: slots([2, 3, 4, 5, 6, 7], true) }, cast: group([], true), weave: null } // the groups of face and body come with the pictures; weave: with the picture of the clothes of the other file
   const code = async (label, text) => { const m = device.createShaderModule({ label, code: text }), e = (await m.getCompilationInfo()).messages.find((x) => x.type === 'error'); if (e) throw Error(label + ' ' + e.lineNum + ':' + e.linePos + ' ' + e.message); return m }
-  const surface = await handSurface(device, body, copyHands)
+  let handTissue
+  if (real && a.garmentPoints != null) {
+    const file = await fetch(ANA_FILES['ana-hand-volume.bin'])
+    if (!file.ok) throw Error('Hand volume did not load')
+    handTissue = await handVolume(device, await readHeadSdf(await file.arrayBuffer()), body, a.garmentPoints, a.n, WORDS)
+  }
+  const surface = await handSurface(device, body, copyHands, handTissue)
   let handsBound = false
   const moveHands = () => {
     if (!handsBound) {
@@ -269,7 +277,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     /** The form that gives the shadow of the whole body when a part of what she wears is away: 'skin' or null. */
     shade: null,
     /** The body moved. state: 12 numbers for each link. b: signals of body.js. */
-    handRest, closeHands: surface.close,
+    handRest, handTissue, closeHands: surface.close,
     move(dt, state, b, hands) {
       links = state; fingers = hands
       live.live(dt, state, b)

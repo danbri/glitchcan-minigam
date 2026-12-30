@@ -1,4 +1,4 @@
-// Passive hand surface response. The body tet volume ends above the wrist.
+// Passive hand surface response. Targets for the fine hand tetrahedra.
 // Read the same interpolated sample as hand-anatomy.js, in solver order.
 // No change to links, contact geometry, forces or the inputs to the policy.
 import frames from '../../../docs/studies/hands/hand-frames.json' with { type: 'json' }

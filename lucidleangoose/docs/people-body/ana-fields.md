@@ -87,7 +87,7 @@ The stronger closing load is a tradeoff. Full closure did not improve the restin
 
 The **rest discretization** can be regenerated. The **running state** has a lifetime of its own. Keep rest coordinates, material regions, fibre directions, bone attachments and quadrature weights separate from current positions, velocities, strain and contact state. A renderer can resample the current deformation without changing the mechanical model. A running remesh would need a conservative state transfer and checks on mass, centre of mass, linear and angular momentum, stored energy and constraint impulses. The body must count mass shared with rigid links exactly once. This interface is still open. There is no live remeshing or new source of actuation in this change.
 
-The rendering prisms are separate from the tissue tetrahedra. The latter cover the trunk and limbs, with cuts at the neck and wrists. Hands and head still need their own treatment. The current candidate has **10,663 nodes, 52,968 tets and 7,248 outer triangles**. The build checks finite positions, normalized attachment weights, positive rest volumes, index capacity, orphan nodes, closed skin and correspondence between the skin and tet boundary. Two builds gave identical decompressed volume data.
+The rendering prisms are separate from the tissue tetrahedra. The latter cover the trunk and limbs, with cuts at the neck and wrists. The refined hand volumes are described below. The head still needs its own tissue solve. The current candidate has **10,663 nodes, 52,968 tets and 7,248 outer triangles**. The build checks finite positions, normalized attachment weights, positive rest volumes, index capacity, orphan nodes, closed skin and correspondence between the skin and tet boundary. Two builds gave identical decompressed volume data.
 
 **Hold the mechanical update.** The two-round reference check reported no inverted tets to two decimal places across seven prescribed motions. The greatest bone-node offsets were 15.7 mm at 150° arm elevation, 83.5 mm in a deep knee bend and 89.0 mm with knees together. The last case retained 84.3 mm of error after settling. These are prescribed solver checks. They do not demonstrate voluntary movement. Investigate attachment compliance, joint clearance and convergence before replacing `ana-tissue.bin`. The current actor still uses the previous volume.
 
@@ -359,13 +359,44 @@ Chromium with SwiftShader. The captures below cover the back of each hand in Rel
 | Relax | ![Right hand relaxed](field-check/hands-rest-right.png) | ![Left hand relaxed](field-check/hands-rest-left.png) |
 | Fist | ![Right fist](field-check/hands-fist-right.png) | ![Left fist](field-check/hands-fist-left.png) |
 
-Four transverse sections between 110 and 125 mm below each wrist now resolve four fingers. At 110 mm the previous straight field had only two connected groups. The new extracted arm has 7,673 vertices per side. The sampled absolute distance to the right field was 0.041 mm at the 95th percentile and 0.113 mm maximum. This measures extraction accuracy alone.
+Four transverse sections between 110 and 125 mm below each wrist now resolve four fingers. At 110 mm the previous straight field had only two connected groups. The new extracted arm has 7,673 vertices per side. The sampled absolute distance to the right field was 0.041 mm at the 95th percentile and 0.176 mm maximum after fitting the hypothenar pad over the pisiform. This measures extraction accuracy alone.
 
 ### What the Holosuite Tets layer measures
 
-The coloured triangles are the exposed faces of the live elastic volume. Their colour reports edge strain. The [volume generator](../../scripts/layers/volume.py) takes the maximum of the skin field and the cut planes in [Ana's build job](../../scripts/layers/ana-job.json) before meshing. In rest coordinates the neck cut is 1.47 m. The wrist cut is 0.885 m in the lateral regions beyond 0.17 m on either side. These boundaries are baked into the data. Changing opacity cannot reveal missing cells.
+Holosuite draws exposed faces of the live tetrahedra. Each triangle shows the signed edge strain with greatest magnitude after articulation. Blue is near rest, mint is stretch and amber is compression. Colour saturates at 20%. It includes the effect of joint motion. Use the signed cell volumes in the solver tests to diagnose inversion.
 
-The face has a separate tetrahedral cage for carrying the head distance field, described in [Body SDF](body-sdf.md). Those interpolation weights do not supply elastic tissue mass or strain to this solver. The hands also have separate contact and surface mechanics. At the body's nominal 22 mm edge length, a finger can be narrower than a single cell. Extending the solver requires locally refined SDF volumes, continuous attachment across the two wrists and the neck, sliding at moving joints, and a check that tissue mass is counted once. The skull should be a rigid boundary for scalp and facial tissue, with a separate moving jaw.
+The original [volume generator](../../scripts/layers/volume.py) intersects the skin field with cut planes in [Ana's build job](../../scripts/layers/ana-job.json). It cuts the neck at 1.47 m and the wrists at 0.885 m beyond 0.17 m to either side. The 22 mm nominal spacing can exceed the width of a finger. The face has a separate tetrahedral interpolation cage for the head distance field, described in [Body SDF](body-sdf.md). That cage supplies no elastic mass or strain. The visible cervical bones and skull are rigid fields. Scalp, neck and facial tissue still need a refined volume around the skull, moving jaw and cervical attachments.
+
+#### Hands and wrists
+
+[hand-volume.py](../../scripts/layers/hand-volume.py) fills the same SDF-derived hand surfaces used by Skin. It mirrors the straight hand once and preserves each forearm's own cap triangles. There are 26,487 cells on the right and 26,515 on the left, with median sampled edges of 3.83 and 3.84 mm. The two interior caps are omitted from the drawing. The transition triangles reuse the forearm node indices. The remaining surface points read the same live vertex positions, six link weights and forearm displacement as Skin.
+
+[hand-volume.js](../../src/engine/ana/hand-volume.js) solves passive displacements on WebGPU in the straight hand frame before skeletal articulation. The motor supplies tendon, pressure and inertial signals. Area-weighted springs apply their surface displacement targets. Two sweeps of a small-strain elastic solve use estimated Poisson ratio 0.4 and a signed-volume limiter. Graph colouring prevents simultaneous writes to two corners of any cell. The cofactor transports normals. Reloading the same physics sample gives the same result.
+
+This is a quasistatic correction to a hand envelope that includes the space occupied by bones. The existing links retain all mass and momentum. There is no additional hand inertia, feedback force or stress transfer through the wrist. The wrist shares positions with the forearm and fixes relative correction to zero. Interior nodes are solved in material coordinates. The volume bound applies there and does not guarantee non-inversion after finger articulation.
+
+The bone field generator previously used joint-end normals to round long, sparsely sampled phalanges. The ring and little finger shafts extended about 3.2 and 3.0 mm outside the straight hand field. The hand bake now limits rounding displacement to half a grid cell, reserves an estimated 0.75 mm at each articulating surface and leaves the frame centres and segment lengths unchanged. The heel of the outer palm pad extends over the pisiform. This fit does not introduce a cartilage simulation.
+
+Checks on the shipped caches
+
+- Every resting cell had positive volume. The combined boundary was closed. Sampling triangle corners, edge midpoints and face centres against the rigid hand fields gave minimum clearance 0.497 mm on both sides.
+- The 32 sampled wrist and digit interfaces had resting gaps of 0.1 to 1.7 mm. The 12 archived poses still showed overlap at the right wrist (0.3 mm), index and middle knuckles (1.5 and 1.0 mm) and thumb MCP (1.1 mm). Worst overlap fell from 2.7 to 1.5 mm in this set. These archived poses are separate from live WebGPU trials.
+- In the Chromium SwiftShader synthetic load check the peak material displacement was 1.63 mm right and 1.59 mm left. Interior peaks were 0.48 and 0.45 mm. Cell volume ratios ranged from 0.321 to 1.697. The other hand and the wrist seam had zero relative displacement during unilateral loading. Unloading returned the tissue to rest.
+
+Rebuild from `lucidleangoose` with NumPy, SciPy, scikit-image, PyMeshLab, trimesh and TetGen installed. Omit `--hands` to regenerate every rigid body field when changing the shared rig.
+
+```sh
+node scripts/layers/body-bones.mjs --hands
+python3 scripts/sdf-body/hand-surface.py public/characters/ana-arms.bin
+python3 scripts/layers/hand-volume.py public/characters/ana-hand-volume.bin
+node scripts/garments/mesh-file.mjs
+node scripts/garments/start-file.mjs
+node --test --test-isolation=none tests/hand-volume.test.js tests/body-bones.test.js
+node scripts/layers/bones-check.mjs scripts/layers/ana-poses.json --hands
+node scripts/hand-volume-check.mjs
+SHIPPED=1 npm run build:holosuite -- --outDir /tmp/ana-hsuite
+node scripts/holosuite-check.mjs /tmp/ana-hsuite /tmp/ana-check --tets --hands
+```
 
 ### Standing and rising practice
 

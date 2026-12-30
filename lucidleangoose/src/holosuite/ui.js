@@ -134,7 +134,7 @@ export function panel(s) {
     (s.room.objects[s.room.selected]?.fixed?'':btn('kick','ArrowUpRight','Launch selected sphere','Launch selected','wide'))+
     btn('clear','Trash2','Clear objects','Clear objects','wide'):'')+hint('Spheres collide with the ground and one another. Body contact is still in development.')
   if(s.tab==='Anatomy') body=section('Whole-body view')+choices('layer',Object.fromEntries(views.map(name=>[name,name])),s.layer,'presets')+
-    (s.layer==='Tets'?hint('Outer faces of the tissue tetrahedra. The volume ends at the wrists and base of the neck. Blue is near rest, mint is stretch, amber is compression. Colour saturates at 20% edge strain.')+tensionControl(s):'')+
+    (s.layer==='Tets'?hint('Outer faces of the tissue tetrahedra. Finer cells cover the palms and fingers. The volume ends at the base of the neck. Blue is near rest, mint is stretch, amber is compression. Colour saturates at 20% edge strain.')+tensionControl(s):'')+
     btn('inspect','Layers3',s.explode?'Reassemble':'Explode parts',s.explode?'Reassemble':'Explode parts','primary')+hint(s.explode && ['Face','Assembly'].includes(s.assembly)?'Face shows the head’s SDF shapes. Amber pieces carve away material. Drag Separation to trace each arc.':s.explode?'Drag Separation to trace the curves. Orbit with one finger.':'See how the bones, muscles and organs fit together in this pose.')+
     (!s.explode?'<hr>'+section('Compositor')+Object.entries(s.levels).map(([k,v])=>range('layer-'+k,k[0].toUpperCase()+k.slice(1),v,0,100,1,'%')).join('')+btn('restore','RotateCcw','Restore preset','Restore preset','wide'):'')
   return `<div class="title">${titles[s.tab]}${btn('menu','X','Hide panel')}</div><div class="body">${body}</div>`

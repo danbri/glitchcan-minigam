@@ -110,7 +110,7 @@ fn handMotion(side:u32){
 // Immutable fit data is uploaded only when body dimensions change. Write
 // just XYZ and normal into the existing shared vertex buffer. No per-frame
 // readback, re-skinning on the host, or accumulation on the previous frame.
-export async function handSurface(device, body, copyHands) {
+export async function handSurface(device, body, copyHands, volume) {
   const U=GPUBufferUsage
   const module=device.createShaderModule({label:'Ana · hand surface',code: /* wgsl */ `
 @group(0) @binding(0) var<storage,read> fit:array<f32>;
@@ -157,6 +157,7 @@ fn deform(@builtin(global_invocation_id) id:vec3u){
         fit.set([at,first,end,scale],10*i)
         fit.set(base.subarray(at,at+6),10*i+4)
       })
+      volume?.bind({points:vertices},base)
       points=upload('Ana · hand rest vertices',fit)
       weights=upload('Ana · hand response gradients',basis)
       group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),
@@ -174,12 +175,14 @@ fn deform(@builtin(global_invocation_id) id:vec3u){
       pass.setPipeline(pipeline)
       pass.setBindGroup(0,group)
       pass.dispatchWorkgroups(Math.ceil(count/64))
+      volume?.solve(pass)
       pass.end()
       device.queue.submit([cmd.finish()])
     },
     close(){
       points?.destroy()
       weights?.destroy()
+      volume?.close()
       channels.destroy()
     },
   }
