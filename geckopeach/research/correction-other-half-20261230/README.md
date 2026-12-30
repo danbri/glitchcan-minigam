@@ -75,3 +75,16 @@ Data for the learning: those of the first correction (889 sentences, 55.6 minute
 One voice, one teacher, two opinion models that can be deceived, sentences of 2 to 5 seconds. The machine is shared, 2 threads. `am_michael` is itself a made voice: his score is not the highest that a voice can have.
 
 ## 7. Log
+- 21:18 UTC, two changes before any score. `h19` was already in an older list of sentences, so I wrote a new one. The first direct fit of one sentence learned the noise by heart (UTMOS22 4.13 with the two noises that it heard, 4.01 with two others), so now each step of the fit hears another mixture of four noises.
+- 21:29 UTC, **what is smooth** (M, 23 choice sentences, `scripts/life.py`, `data/life.json`; bands in Hz):
+
+| | teacher | `am_fenrir` | now | `small` 0.75 | `small` 1 | `fine` 0.75 |
+|---|---|---|---|---|---|---|
+| change of the size from one period to the next, dB, 100 to 500 / 1000 to 1700 / 3500 to 4500 / 5700 to 7000 | 1.65 / 4.3 / 4.7 / 4.9 | 1.4 / 3.5 / 4.3 / 4.4 | 1.45 / 3.5 / 4.4 / 3.7 | 1.55 / 3.7 / 4.7 / 4.5 | 1.6 / 3.9 / 4.9 / 4.8 | 1.5 / 4.0 / 4.8 / 4.8 |
+| part that is not equal in two periods, dB, under 700 / 700 to 2500 / 2500 to 4500 | -14.2 / -2.7 / -0.9 | -16.4 / -5.9 / -3.4 | -17.1 / -5.7 / -0.7 | -15.8 / -4.9 / -1.0 | -15.0 / -4.2 / -0.9 | -15.7 / -4.4 / -0.9 |
+| depth between the harmonics, dB, under 1000 / 1000 to 2500 | 17.1 / 2.6 | 22.1 / 7.0 | 24.7 / 9.2 | 20.9 / 7.1 | 19.2 / 5.4 | 20.1 / 6.2 |
+| movement of the bands, dB, 4 to 16 / 16 to 30 / 30 to 50 Hz | 7.3 / 2.2 / 1.6 | 8.5 / 2.4 / 1.6 | 7.6 / 2.1 / 1.2 | 7.5 / 2.2 / 1.45 | 7.5 / 2.3 / 1.5 | 7.4 / 2.2 / 1.5 |
+| level against 0.1 to 1 kHz, dB, 1.7 to 2.5 / 2.5 to 3.5 / 3.5 to 4.5 / 5.7 to 7 kHz | -19.9 / -19.4 / -18.8 / -22.0 | -14 / -17 / -24 / -29 | -20.4 / -19.7 / -18.2 / -24.2 | **-21.7 / -21.9 / -22.0 / -25.5** | -21.4 / -21.6 / -22.4 / -25.0 | -21.8 / -22.1 / -22.0 / -25.3 |
+
+  So the corrected voice is **not** much smoother than the teacher in these numbers: 0.9 to 1.0 of his changes from pulse to pulse (my forecast, 0.5, was wrong), and the other good voice is more regular than ours. But **the noise over 2.5 kHz is 2.5 to 3.5 dB too weak**, and it was right before the correction. Reason (I): the distance counts complex values; noise can never agree with the teacher's noise, so less noise is cheaper. That is reason D of section 2.
+- What small programs with a judge network need (R, [FARGAN](https://arxiv.org/html/2405.21069), 820,000 numbers): first the distance of spectra alone (470,000 steps), then six judges on spectra of 64 to 2048 samples with 380,000 steps of 160 pieces and a rate of only 0.000002. We have about 5,000 steps of 8 pieces. So here a judge can only improve a voice that is already good.
