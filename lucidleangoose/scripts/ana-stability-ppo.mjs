@@ -1,14 +1,17 @@
-// node scripts/ana-stability-ppo.mjs OUT MINUTES SEED [checkpoint.json]
+// node scripts/ana-stability-ppo.mjs [--ctrnn] OUT MINUTES SEED [checkpoint.json]
 // All live decisions and integration run on the regular WebGPU actor.
 // Host code optimises batches and records candidates. Never auto-install.
 import { chromium } from 'playwright'
 import { readFileSync, mkdirSync, writeFileSync, renameSync, appendFileSync } from 'node:fs'
 import { trainingMotor, trainingContacts, fresh, weights, inputs } from './ana-stability.mjs'
-const [out,minutes='30',seed='1',resume]=process.argv.slice(2)
+import { initial, validate, traceBrain, traceMotor } from './ana-ctrnn.mjs'
+const recurrent=process.argv.includes('--ctrnn')
+const [out,minutes='30',seed='1',resume]=process.argv.slice(2).filter(x=>x!=='--ctrnn')
 if(!out || !(+minutes>0 && +minutes<=120) || !Number.isSafeInteger(+seed))throw Error('Expected OUT MINUTES SEED')
 mkdirSync(out,{recursive:true})
-const model=resume?JSON.parse(readFileSync(resume)):fresh()
-if(model.actor.length!==weights || model.critic.length!==inputs ||
+const model=resume?JSON.parse(readFileSync(resume)):recurrent?initial():fresh()
+if(recurrent)validate(model)
+else if(model.actor.length!==weights || model.critic.length!==inputs ||
    ![...model.actor,...model.critic].every(Number.isFinite))throw Error('Invalid checkpoint')
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',
   args:['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-vulkan=swiftshader','--enable-features=Vulkan']})
@@ -20,31 +23,40 @@ try{
       const name=out+'/candidate.json'
       writeFileSync(name+'.new',JSON.stringify(snapshot)+'\n')
       renameSync(name+'.new',name)
-      if(log.stage==='paired')writeFileSync(out+'/paired-'+log.id+'.json',JSON.stringify(snapshot)+'\n')
+      if(log.stage==='paired'){
+        writeFileSync(out+'/paired-'+log.id+'.json',JSON.stringify(snapshot)+'\n')
+        if(recurrent && !log.failures.length)writeFileSync(out+'/screened-'+log.id+'.json',JSON.stringify(snapshot)+'\n')
+      }
     }
     appendFileSync(out+'/episodes.jsonl',JSON.stringify(log)+'\n')
     console.log(JSON.stringify(log))
   })
   await page.route('**/*',r=>{
-    const u=new URL(r.request().url()),name=u.pathname.slice(1)
+    const u=new URL(r.request().url()),name=u.pathname.slice(1).replace(/^src\/engine\/ana\//,'')
     if(u.origin!=='https://ana.test')return r.abort()
     if(!name)return r.fulfill({body:'<!doctype html>',contentType:'text/html'})
-    if(name==='ana-stability.mjs')return r.fulfill({body:readFileSync(new URL(name,import.meta.url)),contentType:'text/javascript'})
+    if(['ana-stability.mjs','ana-ctrnn.mjs','ana-ctrnn-rollout.mjs'].includes(name))return r.fulfill({body:readFileSync(new URL(name,import.meta.url)),contentType:'text/javascript'})
     if(!/^[a-z-]+\.(js|wasm|json)$/.test(name))return r.abort()
     const file=new URL('../src/engine/ana/'+name,import.meta.url)
     const contentType=name.endsWith('.js')?'text/javascript':name.endsWith('.json')?'application/json':'application/wasm'
-    const patch={'motor-gpu.js':trainingMotor,'contacts-gpu.js':trainingContacts}[name]
+    const patch={'motor-gpu.js':recurrent?traceMotor:trainingMotor,'ctrnn-gpu.js':recurrent?traceBrain:null,'contacts-gpu.js':trainingContacts}[name]
     return r.fulfill({body:patch?patch(readFileSync(file,'utf8')):readFileSync(file),contentType})
   })
   await page.goto('https://ana.test/')
-  await page.evaluate(async ({model,seed,minutes})=>{
-    const {motorBatch,studioActor}=await import('./motor-gpu.js')
-    const {actions,inputs,weights,row,interval,random,normal,sigma,update,screen}=await import('./ana-stability.mjs')
+  await page.evaluate(async ({model,seed,minutes,recurrent})=>{
     const module=await WebAssembly.compileStreaming(fetch('./controller.wasm'))
     const adapter=await navigator.gpu.requestAdapter()
     if(!adapter)throw Error('WebGPU unavailable')
     const device=await adapter.requestDevice(), errors=[]
     device.onuncapturederror=e=>errors.push(e.error.message)
+    if(recurrent){
+      const {run}=await import('./ana-ctrnn-rollout.mjs')
+      await run({device,module,model,minutes,seed,errors})
+      device.destroy()
+      return
+    }
+    const {motorBatch,studioActor}=await import('./motor-gpu.js')
+    const {actions,inputs,weights,row,interval,random,normal,sigma,update,screen}=await import('./ana-stability.mjs')
     const count=3,U=GPUBufferUsage,size=4*(weights+count*row)
     const practice=device.createBuffer({size,usage:U.STORAGE|U.COPY_SRC|U.COPY_DST})
     const dst=device.createBuffer({size,usage:U.MAP_READ|U.COPY_DST})
@@ -134,5 +146,5 @@ try{
       await window.record({id:epoch,stage:'paired',seed,updates:model.updates,failures:screen(pair.reference,pair.candidate),snapshot:model})
     }
     batch.close();dst.destroy();practice.destroy();device.destroy()
-  },{model,seed:+seed,minutes:+minutes})
+  },{model,recurrent,seed:+seed,minutes:+minutes})
 }finally{await browser.close()}

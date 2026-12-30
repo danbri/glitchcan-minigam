@@ -511,9 +511,9 @@ SHIPPED=1 npm run build:holosuite -- --outDir /tmp/ana-hsuite
 node scripts/holosuite-check.mjs /tmp/ana-hsuite /tmp/ana-check --tets --hands
 ```
 
-### Standing and rising practice
+### Earlier linear standing and rising practice
 
-Run `node scripts/ana-stability-ppo.mjs OUT MINUTES SEED [checkpoint.json]` with Playwright and WebGPU Chromium. The manual **Ana stability PPO** workflow on master runs two independent seeds. The browser batches three isolated bodies on flat ground. One stands quietly, one gets an oblique shove and one receives a stronger backward impulse to initiate a fall. No joint or root is repositioned during the exercise.
+Run `node scripts/ana-stability-ppo.mjs OUT MINUTES SEED [checkpoint.json]` with Playwright and WebGPU Chromium. The manual **Ana stability PPO** workflow has moved to [recurrent training](#training-the-holosuite-ctrnn). The command without `--ctrnn` reproduces the old linear experiment. The browser batches three isolated bodies on flat ground. One stands quietly, one gets an oblique shove and one receives a stronger backward impulse to initiate a fall. No joint or root is repositioned during the exercise.
 
 Holosuite, the [walking and support checks](holosuite.md#foot-support-in-motion) and practice now create actors with the same `studioActor` defaults. Both palm pads contribute inertia. The optional thigh degree of freedom starts off. New paired rows record `palmInertia: true`. Compare a candidate and its reference with the same mechanics. The 52707385571 results below predate this coupling.
 
@@ -652,3 +652,25 @@ The initial time constants range from 40 to 220 ms in body time. This integratio
 | Mixed activity | Interleave walking, stretching, dance and defence. Retest quiet balance and direction changes. Score meaningful movement, not just survival. |
 
 At every stage compare fixed candidates with the baseline on the same unseen conditions. Keep prior exercises in the mix. Vary proportions, load, strength and terrain separately before combining them. A promotion needs retained performance on the easier exercises. This curriculum is a proposal. No recurrent PPO training has run.
+
+### Training the Holosuite CTRNN
+
+Run the manual **Ana stability PPO** workflow on master for two independent streams or use Chromium with Playwright from `lucidleangoose`.
+
+```sh
+node --test tests/ana-ctrnn.test.js tests/ana-stability.test.js
+node scripts/ana-stability-ppo.mjs --ctrnn /tmp/ana-1 45 123
+node scripts/ana-stability-ppo.mjs --ctrnn /tmp/ana-2 45 456 /tmp/ana-1/candidate.json
+```
+
+Each stream starts with the 384 Holosuite reflex weights unless given an `ana-ctrnn-v1` checkpoint. The optimizer also stores a separate linear value estimate and curriculum counters. A restart uses new episodes and zero initial neural state. Supply a fresh seed and output directory. To evaluate a saved actor in the ordinary batch, pass its `actor` array as `weights` to `motorBatch` and set `brain:true` on the studio actors.
+
+The practice browser instruments the live WebGPU controller. It adds independent Gaussian noise (σ = 0.55) to the twelve readouts before the bounded effort nonlinearity, request filter and muscle recruitment. Falling still suppresses the residual. All observations, hidden updates, inference, muscle recruitment, contact and physical integration run on WebGPU. The host saves checkpoints and performs the offline PPO update. It never drives a body from the replay.
+
+The tape holds 44 sensors, hidden state before and after, raw sampled actions, and the tick and physical measurements for each actor. The trainer retains the sampled innovations for the old likelihood. Tick zero lacks a preceding head and force frame and is excluded. Every 144 ticks (0.6 s) the trainer replays each sequence from its recorded initial state. It stops before optimization for a hidden or sampled-command discrepancy of 0.0001 or more. The four clipped PPO passes differentiate through the sequence, including log time constants. History is detached at rollout boundaries. There is no extra warm-up prefix yet. The critic uses the last observation as an approximate cutoff bootstrap and zero at episode end.
+
+**First curriculum stage.** Each 3 s episode has quiet stance and opposite lateral impulses with randomized onset, magnitude and a small fore-aft component. Visual distractors vary independently of the impulses. All three actors use the same body proportions and moving palm masses. Measure speed, foot support, tilt, non-foot support, slip, falls, peak head load and the RMS and maximum activation of the 72 proximal paths. The reward charges for motion, effort and losing support. The fixed comparison is the original CTRNN seed with exploration disabled. Reference and candidate see the same fresh test conditions. These comparisons guide the curriculum, so reserve separate trials for final evaluation.
+
+Read `episodes.jsonl` in quiet, positive lateral, negative lateral order. Impulse onset is in blocks of 24 ticks. The initial lateral range is 5–9 N·s. Two consecutive passing pairs raise both bounds by 1 N·s up to 13–17 N·s. The screen requires higher mean reward and rejects falls, recovery, head contact, lost steady time or excessive motion, slip or effort relative to the seed. See `compare` for tolerances. A pair tests one checkpoint under three conditions. Passing it does not qualify a checkpoint for deployment.
+
+The latest resumable state is `candidate.json`. Each completed comparison also saves `paired-ID.json`, with a `screened-ID.json` copy for passes. Actions retains the two artifacts for 30 days. No automatic installation. Long stance, new anatomies, larger pushes, walking, grip retention and rising need independent trials.

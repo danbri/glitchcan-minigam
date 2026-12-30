@@ -36,18 +36,20 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Select Chrome on the runner
         run: echo "CHROMIUM=$(command -v google-chrome)" >> "$GITHUB_ENV"
-      - name: Train balance and recovery together
+      - name: Check recurrent gradients, checkpoints and muscle-only wiring
+        run: node --test tests/ana-ctrnn.test.js tests/ana-stability.test.js
+      - name: Train the Holosuite CTRNN on standing and lateral disturbances
         env:
           MINUTES: ${{ inputs.minutes }}
           STREAM: ${{ matrix.stream }}
         run: |
           case "$MINUTES" in 15|45|90) ;; *) exit 1 ;; esac
           seed=$(( GITHUB_RUN_NUMBER * 1009 + STREAM * 271 ))
-          node scripts/ana-stability-ppo.mjs "$RUNNER_TEMP/ana" "$MINUTES" "$seed"
+          node scripts/ana-stability-ppo.mjs --ctrnn "$RUNNER_TEMP/ana" "$MINUTES" "$seed"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ana-stability-${{ matrix.stream }}
+          name: ana-ctrnn-${{ matrix.stream }}
           path: ${{ runner.temp }}/ana/
           if-no-files-found: error
           retention-days: 30
