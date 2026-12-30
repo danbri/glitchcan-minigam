@@ -266,3 +266,56 @@ Readers: 16 men of LibriTTS train.clean.100 and 14 of VCTK half D. (M)
 **Choice (M, 25 texts, frozen before the test):** both first numbers of `'T.'` 7 dB higher in all four men: `presentclear2`, `presentclearfolds2` (these two were frozen in 61c78a1cd and get this change on top), `lowerclear2`, `higherclear2`. T before S, middle value: man -19.9 -> -16.7 dB (`presentreal2` -15.7), lower -20.5 -> -17.0, higher -21.8 -> -17.9; readers -16.1 and -15.2. Loudest T before other sounds: -4.6 -> -0.1, -3.9 -> 0.4, -5.7 -> -1.5 (readers -8.7 and -1.9; `presentreal2` 1.5). Parakeet hears the choice words the same with each number (1, 0 and 1 wrong), so only the level decides.
 
 **Test of the T change (M): the limit is missed, so it is taken back.** On the 25 test texts the middle T before S is -13.6 dB with the present form (man) and -10.0 with the change; the readers have -16.1 and -15.2. So the change makes this T 5 dB too loud there, and Parakeet hears the same number of words (1, 1, 2, 4 wrong before and after). The level of this T changes by 6 dB from text to text (-19.9 on the choice texts, -13.6 on the test texts); my first sign came from too few sounds. `forms.json` is again the one of 61c78a1cd: `presentclear2` and `presentclearfolds2` without the T change; `lowerclear2` and `higherclear2` do not exist.
+
+### Results of the check (M unless another letter is given; no person has listened)
+**What is right in the report.**
+| check | result |
+|---|---|
+| limits, forecasts, forms, texts, readers | as in the first results above: nothing changed after a number, but for the changes that sections 10 and 12 name |
+| clips | all 45 made again from the committed code: equal byte for byte |
+| other persons | 216 sounds of nine persons (other texts, rates, pitches, all folds, 48 and 24 kHz) equal to the engine of 79d4a8b37 |
+| hiss and buzz | not back: 5.5 to 11 kHz inside the range of 30 new readers in all four men |
+| words clear | 40 texts, Parakeet: man 2 -> 3, folds 1, lower 1 -> 2, higher 2 -> 2 wrong. 74 words: man 68, folds 68, lower 67 -> 69, higher 66 -> 63 |
+| size of the lower man | F1 to F4 0.943, F3 and F4 0.968. The 14 men under 105 Hz here: lowest 0.913 and 0.928. So he is large, but not strange |
+| likeness | highest to one of 50 readers 0.40 (man), 0.35 (higher); a usual reader has 0.39 to 0.43 to the nearest other |
+| UTMOS22 | man 3.96 -> 3.95, folds 3.81, lower 3.55 -> 3.72, higher 3.79 -> 3.71 |
+| audio thread, least of 9, busy machine | man 233 -> 192, lower 216 -> 209, higher 184 -> 181 ms for 1 s: no real change |
+| page | `page.mjs` and `page-check.mjs`: all passed, first sound 62 to 80 ms |
+| the live page | https://danbri.github.io/glitchcan-minigam/geckopeach/snapshots/people-live-8/ has the same four forms (compared number by number) |
+
+**Words in noise on `v`, other noise than in the test, Parakeet, four conditions (0 and -5 dB, speech and street), 40 texts:**
+| | wrong words | difference, share of the words (standard error) |
+|---|---|---|
+| `presentreal2` -> `presentclear` | 531 -> 393 | **-9.2 % (1.3)** |
+| `presenthigh` -> `presentclear` | 395 -> 393 | -0.1 % (1.3) |
+| `lower` -> `lowerclear` | 637 -> 511 | **-8.4 % (2.2)**: the gain that was not sure in section 10 is sure here |
+| `higher` -> `higherclear` | 380 -> 401 | +1.4 % (1.2): no gain, no sure loss |
+| `presentclear` -> `presentclearfolds` | 393 -> 405 | +0.8 % (1.3) |
+
+**Repair on the branch: `presentclear2` and `presentclearfolds2`.** Test on 24 new texts `y`:
+| | man, before -> repaired | folds, before -> repaired | limit |
+|---|---|---|---|
+| peak at 3.8 kHz over its surroundings (readers 5.5, 90 % 9.0) | 9.5 -> **7.4** | 9.1 -> **7.0** | kept |
+| the vowels there against the goal | +11 -> +8 | +11 -> +8 | |
+| vowels at 4 to 5.5 kHz | 0 -> -2 | +1 -> -1 | kept |
+| wrong words in six noises, `y` | 259 -> 265 (+0.5 %, 0.6) | 279 -> 280 (+0.1 %, 0.6) | kept |
+| the same, `v`, four noises | 393 -> 388 (-0.3 %, 0.8) | 405 -> 414 (+0.6 %, 0.7) | kept |
+| wrong words clear, `y`; `v`; 74 words right | 1 -> 1; 3 -> 3; 68 -> 68 | 1 -> 2; 1 -> 1; 68 -> 69 | kept |
+| UTMOS22 | 3.95 -> 3.95 | 3.81 -> 3.81 | kept |
+
+Clips: `clips-check/<text>-presentclear2.mp3` and `-presentclearfolds2.mp3`. The live page does not have this repair.
+
+**What is wrong or still open, in the order of what a listener probably hears first (I).**
+1. **All: too regular, a buzz.** Peak of the cepstrum 14.8 (man), 13.6 (lower), 15.5 dB (higher), 12.7 with less regular folds; 31 real men 7.8 to 11.0. No real man is near. The clearer forms are 0.5 to 1 dB more regular than the old ones.
+2. **The lower man is almost the same person as the man:** likeness 0.81 in TitaNet. The man before and after this repair, thus one person with another colour, has 0.89; 95 % of the readers have 0.60 or less to their nearest other reader. The limit (0.80) is missed here too.
+3. **The man had the narrow tone at 3.8 kHz** (repaired). **The lower man has a dip of 12.9 dB at 5.1 kHz**, from his pocket of 1.7 cm (not repaired).
+4. **N before a pause** is still weak, although its pulses are 11 dB stronger: middle -33.8 dB in the man, readers -31.0 and -28.8; before -41.3. The step from the vowel to this N (-14 dB) is large, but inside the range of the readers (middle -5 and -7, lowest 5 % -26 and -24). Weakest 5 % of all N on `v`: -5.6 dB, limit -3 (section 13: -3.3).
+5. **The higher man lost single words:** 63 of 74 right (old form 66); a last P, K and T are mixed ("cap" as "tap", "wipe" as "white", "bat" as "bath"). Inside the limit of 5.
+6. The table of section 13 has no row for vowels at 3 to 4 kHz: +4 dB there on `m`, +7 on `v`. A tone inside a band and a hole beside it give a good mean. `ripple.py` shows both.
+
+**Smallest next step.** The ear first: `presentclear2` beside `presentclearfolds2`. If the folds form sounds less like a machine, make it the man, and give the lower man the same less regular folds with other numbers. This makes him less regular and may also make him another person (I, not tried; `pulses` and `leak` are only numbers). The tube alone cannot do it: section 10 shows that each larger step cost words.
+
+**Not tested:** listeners; Safari and a real iPhone; `presentclear2` with the melody of real readers of people-live-8; long texts; words with other choices of the folds; the noise alone (R: section 13).
+
+My own mistakes in this check: `ripple.py` first took the mean over the vowels; wrong borders put parts of S into the readers and the numbers were false (repaired before any was written here). The T change was chosen from too few sounds.
+
