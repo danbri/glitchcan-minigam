@@ -20,8 +20,9 @@ const clip = (x, a, b) => Math.max(a, Math.min(b, x))
 export class CorrectionNet {
   // about: { names: of the tracks that it sees, mean, deviation: of its 73 inputs, layers: [{ name, rows, columns, scale }], much }
   // numbers: Int8Array, all layers one after the other. scale: for each column, or for each row of a layer over time.
-  constructor({ names, mean, deviation, layers, much = 1 }, numbers) {
-    Object.assign(this, { names, mean, deviation, much })
+  // raise: added to the level of each pulse (ln), so that a weaker voice comes into the range of the inputs.
+  constructor({ names, mean, deviation, layers, much = 1, raise = 0 }, numbers) {
+    Object.assign(this, { names, mean, deviation, much, raise })
     let at = 0
     for (const { name, rows, columns, scale } of layers) {
       const w = new Float32Array(rows * columns)
@@ -94,7 +95,7 @@ export class Corrector {
     this.inputs[this.steps++] = x
   }
   addPulse(time, slack, level) {
-    this.pulses.push({ time, slack, level })
+    this.pulses.push({ time, slack, level: level + this.net.raise })
   }
   // The value `key` of the pulses at time t, on a straight line between two pulses.
   between(t, key) {

@@ -6,6 +6,7 @@ set -e
 here="$(cd "$(dirname "$0")" && pwd)"; code="$here/../../.."; out="$1"; mkdir -p "$out"
 [ -z "$(ls -A "$out")" ] || { echo "the folder is not empty"; exit 1; }
 git -C "$(git -C "$code" rev-parse --show-toplevel)" archive origin/master geckopeach/snapshots/people-live-13 | tar -x -C "$out" --strip-components=3
+cp "$code/correction.js" "$out/engine/"
 cp "$code/data/new-voice-correction-woman.json" "$code/data/new-voice-correction-woman.bin" "$out/engine/data/"
 python3 "$here/hooks.py" "$out/engine"
 python3 "$here/page.py" "$out"
