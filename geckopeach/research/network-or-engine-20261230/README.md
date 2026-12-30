@@ -168,3 +168,5 @@ By a second assistant, not the one that wrote sections 1 to 15. Seen before this
 | 5. `lastValve` | off: same samples as before the change, for all persons; on: processor time | another sample |
 
 Forecasts (I): 1: same sound, shares stay under 0.3. 2: small, under 0.03 for `now`, (c), (a); (b) loses 0.05. 3: the search brings back 0.6 to 0.8 of the UTMOS22 loss. 4: median under the mean. 5: equal; under 10 % more time.
+
+**Test 6, added at 14:20 UTC after tests 1 and 2 and before its own first number.** Test 2 showed that one more smoothing costs `now` 0.03 in UTMOS22 and 0.10 in NISQA. So the means of 70 and 30 ms at the end of the network may cost something too, and all fits had to go through them. Test: turn the smoothing back in part: controls + k (controls - their smoothed copy), k = 0.5 and 1, for `now`, eight sentences (f1 to f8), noises 1, 2, 3. "The smoothing costs something" only if NISQA or UTMOS22 rises by 2 standard errors and the other does not fall by 2. Forecast (I): NISQA +0.05, UTMOS22 0.0.
