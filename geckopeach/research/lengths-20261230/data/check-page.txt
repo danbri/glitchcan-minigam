@@ -1,0 +1,33 @@
+ok   woman9: first sound after 70, 66, 80 ms (goal: under 300)
+ok   woman9: Stop, then silence
+ok   woman9: all four choices of the folds speak to the end
+ok   man9: first sound after 62, 73, 57 ms (goal: under 300)
+ok   man9: Stop, then silence
+ok   man9: all four choices of the folds speak to the end
+ok   folds9: first sound after 66, 78, 69 ms (goal: under 300)
+ok   folds9: Stop, then silence
+ok   folds9: all four choices of the folds speak to the end
+ok   lower9: first sound after 66, 74, 69 ms (goal: under 300)
+ok   lower9: Stop, then silence
+ok   lower9: all four choices of the folds speak to the end
+ok   higher9: first sound after 67, 84, 69 ms (goal: under 300)
+ok   higher9: Stop, then silence
+ok   higher9: all four choices of the folds speak to the end
+ok   woman9old: first sound after 61, 72, 70 ms (goal: under 300)
+ok   woman9old: Stop, then silence
+ok   woman9old: all four choices of the folds speak to the end
+ok   man9old: first sound after 69, 75, 64 ms (goal: under 300)
+ok   man9old: Stop, then silence
+ok   man9old: all four choices of the folds speak to the end
+ok   folds9old: first sound after 66, 72, 65 ms (goal: under 300)
+ok   folds9old: Stop, then silence
+ok   folds9old: all four choices of the folds speak to the end
+ok   lower9old: first sound after 69, 73, 69 ms (goal: under 300)
+ok   lower9old: Stop, then silence
+ok   lower9old: all four choices of the folds speak to the end
+ok   higher9old: first sound after 64, 73, 65 ms (goal: under 300)
+ok   higher9old: Stop, then silence
+ok   higher9old: all four choices of the folds speak to the end
+ok   the files of the trained woman are loaded one time: 2 loads
+ok   no errors 
+all passed

@@ -5,9 +5,9 @@ Branch `wip/geckospeach-beat`, from `wip/geckospeach-join` (effe53c82). M measur
 **In short (details: sections 6, 7, 13).**
 - A precise tool exists now: it sees differences of 4 to 10 % in a group of sounds, but not in one single sound.
 - The old suspicions were mostly errors of PocketSphinx. The man's strong vowels are only a little too long, and the woman is a little quick, not 13 %.
-- Proved, in both persons and in Kokoro, their teacher: small words are too short, and each word has nearly the same length in each sentence. Also in the man: vowels with second stress are too long.
-- Repair: a network of 107 kB that learned the lengths from 245 real readers. Options `lengths` and `chance` of a person, off by default. In the test the likeness to new readers is a little better (r +0.02 in the sound), and the proved faults of the small words are gone.
-- Clips: section 12. Nobody has listened to them.
+- Proved, in both persons and in Kokoro, their teacher: vowels of small words are too short. **Corrected by the independent check (section 19):** "each word has nearly the same length in each sentence" is wrong; the man's strong vowels ARE too long against his weak ones (0.13 ln with borders set by hand); second stress is 0.12 to 0.14 too long in both, not 0.27.
+- Repair: a network of 107 kB that learned the lengths from 245 real readers. Options `lengths` and `chance` of a person, off by default. **With borders set by hand the likeness to 16 readers grows from r 0.54 to 0.61: the gain is real.** About half or more of the fault in small words is gone. The chance of a word (0.10) made it worse and is now off.
+- Clips: section 19. Nobody has listened to them.
 
 **Sections 1 to 5 were written and pushed before any number of this work.** I had read `../real-rhythm-20261230/README.md` (sections 1 to 21), `../real-readers-20261229/README.md` and `../join-20261230/README.md`. So I knew these suspicions: the man has too long strong vowels and too short weak vowels (0.75 ln against 0.47 to 0.55), and the woman speaks about 13 % quicker than the middle reader.
 
@@ -120,7 +120,9 @@ Our voice with known errors, 20 sentences; five voices with known times (three o
 | last third less first third of a sentence | -0.06 (-0.18 -0.02 0.05) | -0.02 | -0.02 (-0.15 -0.05 0.09) | +0.03 | | inside |
 | r with the reader of the same sentence | 0.726 | | 0.696 | | 0.729, 0.702 | |
 
-**In words:** a person does not say each word in its usual time. Some words are 15 % longer, some 15 % shorter, and small words are not so short. Our voices, and Kokoro, give each word nearly the same time in each sentence. This is the largest difference in the lengths. Whether a listener hears it is not tested.
+**Corrected in section 19:** the row "length of a whole word against what the text says" uses our own network as the reference, so it cannot prove this. By the rule of section 3 the vowels of small words and the second stress of the man are "probable", not "proved" (both are inside 5 to 95 %).
+
+**In words (not correct, see section 19):** a person does not say each word in its usual time. Some words are 15 % longer, some 15 % shorter, and small words are not so short. Our voices, and Kokoro, give each word nearly the same time in each sentence. This is the largest difference in the lengths. Whether a listener hears it is not tested.
 Single sounds of the man (100 or more examples together): TH +0.30, HH +0.30, W, AA +0.16, Z -0.24, AH -0.17. The woman: AH, IH -0.16, B, P, F +0.12 to +0.15.
 Forecasts: man strong less weak: wrong (smaller). Woman's speed: wrong (smaller). Kokoro has the same faults: mostly right. Last syllable inside: right for the woman. Neighbouring words change too little: right.
 
@@ -173,7 +175,7 @@ b37d361656067cb01b34771f82d12c45636baad1221210f536aee1112a63d846  new-voice-leng
 Limits: the table in section 4. Rows 5 and 6 with small.en and Parakeet on 100 sentences of each sex, clear and in speech noise at 0 dB; row 7 with 40 sentences for each form; row 8 with the 0.1 % and 99.9 % values of the readers of the test.
 Forecasts (I): 1 kept for both. 2: 4 to 6 faults now, 1 or 2 new; the spread of the whole words and of the consonants stays too small. 3: +0.04 to +0.07. 4 kept. 5 and 6 kept, a little better in noise, because there are fewer very short vowels. 7 not changed by more than 0.05. 8: a few more long sounds. 9 and 10 kept.
 
-## 12. Final clips (08:41 UTC)
+## 12. Final clips (08:41 UTC): replaced by section 19
 Commit **9208a04b6046bd7c9b061f3665f34002f04b2516**, `clips/<text>-<person>.mp3`. Texts k1 to k6, t1, t6, and the paragraphs p1, p2. -23 LUFS, mp3 128 kbit/s. All from the frozen code and numbers.
 - **now:** `woman8`, `man8`, `lower8` (the persons of https://danbri.github.io/glitchcan-minigam/geckopeach/snapshots/people-live-8/ , here with the two later repairs of `../real-rhythm-20261230`, the end of questions and the pauses in lists).
 - **lengths:** `woman9`, `man9`, `lower9`: lengths from real readers, and other chances for woman and man. So the melody is different too. In the first clips it was the same.
