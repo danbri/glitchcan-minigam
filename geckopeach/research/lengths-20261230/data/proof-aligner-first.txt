@@ -1,0 +1,65 @@
+missing {} readers 0
+
+A. one voice against its own times
+lower8       20 shift   7.6 ms, middle error  9.5 ms, over 30 ms  4.4 %; one length: SD 0.356 ln (from the middle: 0.285), over 35 %: 33 %, mean +0.028; groups strong -0.066 weak +0.225 before -0.022 after -0.113 last -0.035
+man8         20 shift   7.4 ms, middle error  9.3 ms, over 30 ms  3.7 %; one length: SD 0.345 ln (from the middle: 0.271), over 35 %: 31 %, mean +0.034; groups strong -0.046 weak +0.217 before -0.036 after -0.102 last -0.029
+woman8       20 shift   7.8 ms, middle error  9.7 ms, over 30 ms  4.9 %; one length: SD 0.374 ln (from the middle: 0.327), over 35 %: 37 %, mean +0.033; groups strong -0.034 weak +0.265 before -0.065 after -0.095 last -0.037
+E. largest difference between two voices: {'strong': 0.032, 'weak': 0.048, 'before': 0.043, 'after': 0.018, 'last': 0.008}
+
+B. one group is longer: measured change / true change (mean ln), standard error
+man8~after1.05       true +0.048 measured +0.023 +- 0.008   ratio 0.48   others +0.005
+man8~after1.1        true +0.093 measured +0.050 +- 0.005   ratio 0.54   others +0.014
+man8~after1.2        true +0.178 measured +0.113 +- 0.007   ratio 0.63   others +0.020
+man8~after1.35       true +0.293 measured +0.183 +- 0.015   ratio 0.62   others +0.038
+man8~before1.05      true +0.049 measured +0.028 +- 0.002   ratio 0.58   others +0.009
+man8~before1.1       true +0.095 measured +0.065 +- 0.005   ratio 0.68   others +0.015
+man8~before1.2       true +0.182 measured +0.127 +- 0.005   ratio 0.70   others +0.030
+man8~before1.35      true +0.300 measured +0.213 +- 0.006   ratio 0.71   others +0.049
+man8~last1.05        true +0.049 measured +0.051 +- 0.009   ratio 1.05   others +0.001
+man8~last1.1         true +0.095 measured +0.088 +- 0.005   ratio 0.93   others +0.003
+man8~last1.2         true +0.182 measured +0.172 +- 0.013   ratio 0.94   others +0.005
+man8~last1.35        true +0.300 measured +0.267 +- 0.020   ratio 0.89   others +0.010
+man8~strong1.05      true +0.049 measured +0.040 +- 0.003   ratio 0.82   others +0.001
+man8~strong1.1       true +0.095 measured +0.077 +- 0.005   ratio 0.81   others +0.001
+man8~strong1.2       true +0.182 measured +0.141 +- 0.007   ratio 0.77   others +0.004
+man8~strong1.35      true +0.300 measured +0.249 +- 0.011   ratio 0.83   others +0.004
+man8~weak1.05        true +0.043 measured +0.030 +- 0.004   ratio 0.68   others +0.001
+man8~weak1.1         true +0.086 measured +0.041 +- 0.007   ratio 0.48   others +0.004
+man8~weak1.2         true +0.167 measured +0.085 +- 0.008   ratio 0.51   others +0.008
+man8~weak1.35        true +0.280 measured +0.155 +- 0.010   ratio 0.55   others +0.012
+woman8~after1.05     true +0.048 measured +0.027 +- 0.005   ratio 0.57   others +0.005
+woman8~after1.1      true +0.093 measured +0.055 +- 0.005   ratio 0.59   others +0.012
+woman8~after1.2      true +0.178 measured +0.112 +- 0.007   ratio 0.63   others +0.023
+woman8~after1.35     true +0.295 measured +0.193 +- 0.009   ratio 0.65   others +0.038
+woman8~before1.05    true +0.049 measured +0.034 +- 0.004   ratio 0.70   others +0.007
+woman8~before1.1     true +0.095 measured +0.069 +- 0.006   ratio 0.72   others +0.014
+woman8~before1.2     true +0.182 measured +0.128 +- 0.006   ratio 0.70   others +0.032
+woman8~before1.35    true +0.300 measured +0.210 +- 0.012   ratio 0.70   others +0.056
+woman8~last1.05      true +0.049 measured +0.056 +- 0.013   ratio 1.16   others +0.001
+woman8~last1.1       true +0.095 measured +0.094 +- 0.012   ratio 0.98   others +0.002
+woman8~last1.2       true +0.182 measured +0.171 +- 0.012   ratio 0.94   others +0.007
+woman8~last1.35      true +0.300 measured +0.276 +- 0.012   ratio 0.92   others +0.011
+woman8~strong1.05    true +0.048 measured +0.034 +- 0.006   ratio 0.70   others +0.001
+woman8~strong1.1     true +0.095 measured +0.074 +- 0.007   ratio 0.79   others +0.003
+woman8~strong1.2     true +0.181 measured +0.145 +- 0.008   ratio 0.80   others +0.006
+woman8~strong1.35    true +0.298 measured +0.244 +- 0.010   ratio 0.82   others +0.008
+woman8~weak1.05      true +0.044 measured +0.017 +- 0.005   ratio 0.39   others +0.002
+woman8~weak1.1       true +0.088 measured +0.037 +- 0.005   ratio 0.42   others +0.004
+woman8~weak1.2       true +0.171 measured +0.078 +- 0.007   ratio 0.45   others +0.008
+woman8~weak1.35      true +0.287 measured +0.136 +- 0.011   ratio 0.47   others +0.014
+
+C. r with the reader of the same sentence
+lower8               r 0.732   change +0.000 +- 0.000
+man8                 r 0.731   change +0.000 +- 0.000
+man8~chance0.05      r 0.726   change -0.005 +- 0.003
+man8~chance0.1       r 0.725   change -0.006 +- 0.006
+man8~chance0.2       r 0.700   change -0.031 +- 0.008
+man8~chance0.35      r 0.669   change -0.062 +- 0.015
+man8~equal           r 0.406   change -0.325 +- 0.043
+woman8               r 0.749   change +0.000 +- 0.000
+woman8~chance0.05    r 0.745   change -0.003 +- 0.005
+woman8~chance0.1     r 0.742   change -0.006 +- 0.006
+woman8~chance0.2     r 0.728   change -0.021 +- 0.008
+woman8~chance0.35    r 0.677   change -0.072 +- 0.010
+woman8~equal         r 0.437   change -0.312 +- 0.024
+espeak               r 0.469   change +0.000 +- 0.000
