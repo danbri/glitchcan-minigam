@@ -2609,3 +2609,13 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - Hugging Face limits the list calls for each hour. Write the file names into the program.
 - PocketSphinx puts a quiet part into the next B, D, DH, L or N: "longest sound" 0.5 s is then a border fault. Look at our own score.
 
+### Clearer men: the hole at 4 to 5.5 kHz and words in noise (2026-12-30; record: `research/men-clear-20261230/README.md`)
+- **A hole in the spectrum is a zero of the tube or a filter before it is a weak source.** Draw each part of the way as a curve (`scripts/way.mjs`: pulse, tube, filter of the microphone, `source`, `colour`). The pulse falls smoothly; the small pocket beside the larynx (piriform fossa) of 2.2 cm put a zero at 4.0 kHz (35000 / (4 x depth in cm)), and the microphone filter learned from am_michael has a hole of 10 dB at 4.5 to 5.75 kHz and a hump of 21 dB at 6.75 kHz. That hump, not the pulses, is the old buzz near 6 kHz.
+- **`pocket: [cm, cm2]` of a person** moves this zero: 1.5 cm gives +14 dB of pulses at 4 to 5.5 kHz and puts the zero on the buzz. It costs nothing in the audio thread. Without `pocket` nothing changes (sha256).
+- **`source` takes a third number, the sharpness** (Q; 1.58 without it). A learned hole and hump need sharper peaks (2.5 and 4).
+- **Filling the hole did not bring the words in noise back; 0.8 to 2 kHz did.** The vowels were 3 to 4 dB under the readers there, and one broad +3.5 dB at 1.5 kHz (Q 1) took away 20 % of the wrong words in noise. Judge "clear in noise" with words in noise (`check/words.py`), never from the spectrum.
+- **A number for a letter hides its places.** N was right before vowels, but 10 dB too weak before a pause and 5 dB before a sound without voice. `scripts/ctx.py` splits by the next sound. Keys of `hiss`: `'N_'` before a pause, `'N.'` before a sound without voice; the third number makes the pulses of this sound louder. A weak N needs pulses, not hiss.
+- **A P with too much hiss is heard as K or T** ("clay" for "play"). Look at the clear mistakes, not only at their number.
+- `colour` works on the hiss too. After you remove it, measure the noise alone again (`parts.mjs`): it came back by 2 dB.
+- **Size of a person:** `scripts/size.py` puts the formants of our men beside 48 real men, vowel by vowel. The old lower man (20.4 cm) is at the lowest real man. A tube of 18.2 cm is usual, but then he sounds like the middle man with a lower pitch (likeness 0.85). The pocket (deeper) and the larynx (`larynx` 0.6, narrower) keep two men apart without a longer tube.
+- Delete the trial sounds of each round: 30 forms with 80 texts are 3 GB.

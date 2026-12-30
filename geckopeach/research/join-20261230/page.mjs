@@ -26,7 +26,7 @@ const part = (text, a, b, now) => {
 const file = to + '/engine/new-voice.js'
 writeFileSync(file, change(readFileSync(file, 'utf8'), '\n}\nconst OPEN = new Set(', `\n}
 // The same persons with the pauses, the melody and the speed of the sentences from many readers: research/real-rhythm-20261230/README.md
-${NEW.map(([id, , of, reading]) => `PEOPLE.${id} = { ...PEOPLE.${of}, reading: '${reading}' }`).join('\n')}
+${NEW.map(([id, , of, reading]) => `PEOPLE.${id} = { ...PEOPLE.${of}, reading: '${reading}'${reading === 'man' ? ', softer: [7, 0.9]' : ''} }`).join('\n')}
 const OPEN = new Set(`))
 let page = readFileSync(to + '/index.html', 'utf8')
 page = part(page, '  <h1>', '</header>', `  <h1>The new voice: clearer men, and the melody of real readers</h1>
@@ -39,11 +39,11 @@ page = part(page, '  <h1>', '</header>', `  <h1>The new voice: clearer men, and 
 const radio = ([id, name], i) => `      <label><input type="radio" name="person" value="${id}"${i ? '' : ' checked'}> ${name}</label>\n`
 page = part(page, '      <legend>Person</legend>', '      <p id="persons-note"', `      <legend>Person</legend>\n${[...NEW, ...OLD].map(radio).join('')}`)
 page = part(page, '    <p><strong>Faults that are still there:</strong>', '    <p>The numbers go to the middle', `    <p><strong>The new melody:</strong> until now, the pauses and the melody came from two synthetic voices. These voices paused at most commas, fell deep at the end, and did nearly the same in each sentence. New small networks learned from 245 readers of LibriTTS where readers pause and how their voices move. Each sentence also gets its own height, width and speed, by chance. The chance does not know what the text means, so it can put weight on the wrong word.</p>
-    <p><strong>Faults that are still there:</strong> the melody of one sentence is still more like the next one than in real readers. The woman moves her voice too little inside a syllable. The two parts of this page were tested apart, not together.</p>
+    <p><strong>Faults that are still there:</strong> the melody of one sentence is still more like the next one than in real readers. The woman moves her voice too little inside a syllable. The two parts of this page were tested apart, not together. <strong>Man, lower</strong> is harder to understand in a noisy place than before; his repair is in work.</p>
 `)
 page = page.replace('LibriTTS (Google, CC BY 4.0)', 'LibriTTS (H. Zen and others, 2019, CC BY 4.0; made from LibriVox recordings)')
 page = page.replace(/<title>.*<\/title>/, '<title>Test build: clearer men and the melody of real readers, live</title>').replaceAll('five persons', 'seven persons')
 writeFileSync(to + '/index.html', page)
 for (const f of ['index.html', ...readdirSync(to + '/engine').filter((f) => f.endsWith('.js')).map((f) => 'engine/' + f)])
-  writeFileSync(`${to}/${f}`, readFileSync(`${to}/${f}`, 'utf8').replace(/\?v=[\w-]{8,}/g, '?v=20261230join'))
+  writeFileSync(`${to}/${f}`, readFileSync(`${to}/${f}`, 'utf8').replace(/\?v=[\w-]{8,}/g, '?v=20261230join2'))
 console.log('made', to)
