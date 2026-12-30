@@ -1,6 +1,6 @@
 """The training copy of the engine (engine3 of ../../natural-20261222/r3net/net3.py, the man's path) with the constants of the voice as free numbers.
 Limits and reasons: ../constants.md, section 3. LIMITS: name -> (shape, today, low, high, step); K: dict of values; today(): the voice of today.
-TRACT2_SO: the compiled tract2.c. sound2(c, raw, g, K, gci, key, rel, E) -> 16 kHz signal, tracks. E: numbers of arm (e), or None (model.py)."""
+TRACT2_SO: the compiled tract2.c. sound2(c, raw, g, K, gci, key, rel, E) -> 16 kHz signal, tracks. E: numbers of arm (e), or None (model2.py)."""
 import ctypes, os, sys
 import numpy as np, jax, jax.numpy as jnp
 from net3 import *
@@ -50,8 +50,8 @@ def kernel(c):
     @jax.custom_vjp
     def f(*a): return jax.pure_callback(fwd, (spec(a[6]),) * 4, *a)
     f.defvjp(lambda *a: (f(*a), a), lambda a, ct: jax.pure_callback(bwd, tuple(spec(x) for x in a), *a, *ct)); _KERNEL[id(c)] = f; return f
-def tract2(c, A, velum, lat, K, wn, lossmore=None):
-    """M.tract with the constants of K. The same equations; at today(c) the same numbers. lossmore: (T,) or None, see model.py."""
+def tract2(c, A, velum, lat, K, wn, more=0.):
+    """M.tract with the constants of K. The same equations; at today(c) the same numbers. more: admittance of the gap between the folds (T, NB), arm (e)."""
     n = c.n; A = jnp.maximum(A, 1e-4); th = jnp.asarray(c.th, jnp.float32); lam = K['length'] * jnp.ones(len(A)); one = jnp.ones((len(A), 1))
     la = K['flat'] * c.dx * jnp.ones(NB); lb = (K['wall'] + K['root'] * jnp.sqrt(KHZ)) * c.dx
     # walls that move: mass and resistance as wallFilter of src/tract-core.js
@@ -66,7 +66,7 @@ def tract2(c, A, velum, lat, K, wn, lossmore=None):
     x = KHZ[None] * 1000 / K['hollowhz'][:, None]; y1 = U / P + jnp.sum(K['hollow'][:, None] * 1j * x / (1 - x * x + 1j * x / 6), 0); t1 = U0 / P
     va = jnp.maximum(velum, 1e-6); rv = jnp.sqrt(jnp.maximum(va, .05) / np.pi)[:, None]; E = tn[None] * jnp.exp((la[None] + lb[None] / rv) * K['noseloss']); ch, sh = (E + 1 / E) / 2, (E - 1 / E) / 2; Pn = ch + sh / va[:, None] * y1; Ynose = (va[:, None] * sh + ch * y1) / Pn; Tnose = t1 / Pn
     # the two pockets beside the voice box, the branch of L, the folds
-    branch = lambda m, s: (lambda g: (1 - g) / (1 + g))(jnp.exp(-2 * m * s * (la + 1j * th))); Yside = one * (K['side'] * branch(c.ns, K['sidelen'])); Ylat = lat[:, None] * branch(c.nl, 1.); A0 = A[:, :1]; Yg = A0 * (1 - K['echo']) / (1 + K['echo']) / (1 + 1j * K['gap'] * KHZ[None])
+    branch = lambda m, s: (lambda g: (1 - g) / (1 + g))(jnp.exp(-2 * m * s * (la + 1j * th))); Yside = one * (K['side'] * branch(c.ns, K['sidelen'])); Ylat = lat[:, None] * branch(c.nl, 1.); A0 = A[:, :1]; Yg = A0 * (1 - K['echo']) / (1 + K['echo']) / (1 + 1j * K['gap'] * KHZ[None]) + more
     sp = lambda x: jnp.stack([x.real, x.imag], 1); un = lambda x: jax.lax.complex(x[:, 0], x[:, 1]); Plip, Ulip = 1 + rl, (1 - rl) * A[:, -1:]
     P0, U0_, Pv, N = kernel(c)(A, lam, wn, la, lb, jnp.stack([Yw.real, Yw.imag]).astype(jnp.float32), *[sp(x.astype(jnp.complex64)) for x in (Plip, Ulip, Yg, Yside, Ylat, Ynose)])
     src = (un(U0_) + Yg * un(P0)) * (1 + K['echo']) / (2 * A0); return (Ulip + c.K['nasalGain'] * K['noseloud'] * Tnose * un(Pv)) / src * c.hold, Ulip * un(N)
@@ -94,8 +94,8 @@ def sound2(c, raw, g, K, gci, key, rel, E=None):
     tab = jnp.concatenate([(g['w0'] + K['w0'])[None], g['wb'] + K['wb']]) @ HARM; high = jnp.einsum('mak,akt->mt', jnp.concatenate([K['h0'][None], K['hb']]), HIGH); amp = jnp.exp(jnp.clip(logA, -12, 3))[:, None] * We; w = amp[q] * (1 - ph)[:, None] + amp[q + 1] * ph[:, None]; v = v + jnp.sum(w.T * (look1(tab, ph * 256, 256) + look1(high, ph * GRID, GRID)), 0)
     if E is not None and 'pulse' in E: v = v + E['pulse'](E, X, raw, gci, q, ph, amp)
     # breath and hiss
-    lv = jax.lax.stop_gradient(jnp.interp(ts, gci, jnp.clip(jnp.exp(logA) * 5, 0, 1))); a12 = ph * 12; i12 = a12.astype(int) % 12; f12 = a12 - a12.astype(int); tb = jnp.exp(K['beat']); own = [tb[b][i12] * (1 - f12) + tb[b][(i12 + 1) % 12] * f12 for b in range(2)]; gate = [1 - lv + lv * (.3 + .7 * flow) * o for o in own]
-    j = jnp.arange(M.NOISE0, c.n); wn = jax.nn.softmax(-.5 * ((j[None] - fr['place'][:, None]) / .7) ** 2, axis=1); H_, Hn = tract2(c, A, fr['velum'], fr['lat'], K, wn)
+    lv = jax.lax.stop_gradient(jnp.interp(ts, gci, jnp.clip(jnp.exp(logA) * 5, 0, 1))); a12 = ph * 12; i12 = a12.astype(int) % 12; f12 = a12 - a12.astype(int); tb = jnp.exp(K['beat']); own = [tb[b][i12] * (1 - f12) + tb[b][(i12 + 1) % 12] * f12 for b in range(2)]; own = [a * b for a, b in zip(own, E['breath'](E, raw, gci, q, ph))] if E is not None and 'breath' in E else own; gate = [1 - lv + lv * (.3 + .7 * flow) * o for o in own]
+    j = jnp.arange(M.NOISE0, c.n); wn = jax.nn.softmax(-.5 * ((j[None] - fr['place'][:, None]) / .7) ** 2, axis=1); H_, Hn = tract2(c, A, fr['velum'], fr['lat'], K, wn, E['leak'](E, raw, T) if E is not None and 'leak' in E else 0.)
     curve = lambda k: jnp.exp(jnp.clip((g[k] + K[k]) @ MQ(24), -3, 3)); og = c.ACOUSTIC['outGain'] * .33; V = M.spec(v, T); BAR = V * c.bar * jnp.exp(G['bar'] + K['bar']); nz = jnp.exp(fr['nz'])
     off = jax.random.randint(key, (4,), 0, _NZ.shape[0] - L); n1, n2, n3, n4 = (jax.lax.dynamic_slice(_NZ, (off[j],), (L,)) for j in range(4)); ea = curve('ea')
     BR = H_ * og * ((c.aspH * jnp.exp(fr['asp'])[:, None] * ea + nz[:, :3] @ NBH[:3] * .5) * M.spec(n1 * gate[0], T) + nz[:, 3:] @ NBH[3:] * .5 * M.spec(n1 * gate[1], T)); BH = c.hfH * jnp.exp(fr['hf'])[:, None] * ea * H_ * og * M.spec(n2 * gate[1], T)

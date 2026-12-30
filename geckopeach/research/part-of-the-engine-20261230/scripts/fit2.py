@@ -3,7 +3,7 @@
   python3 fit2.py hold   <person.pkl> <out folder> <arm> <id,id,...> <steps> <constants.npz | today> [model,...]    only the controls and closings move
   python3 fit2.py render <person.pkl> <folder with <id>.npz> <out folder> <id,id,...> <constants.npz | today> [model,...]    noises 99, 1, 2, 3 (for the scores) and 7 (for map.py) -> <out>/<noise>/<id>.wav
   python3 fit2.py lowest <person.pkl> <folder of now> <out.json> <id,id,...>                        the losses of our own sound against itself with another noise
-model: names of model.py (arm e). TRACT_SO, TRACT2_SO: the compiled tract.c and tract2.c."""
+model: names of model2.py (arm e). TRACT_SO, TRACT2_SO: the compiled tract.c and tract2.c."""
 import sys; JOB, *A = sys.argv[1:]; HERE = __file__.rsplit('/', 1)[0]; STEPS = A[4] if JOB in ('joint', 'hold') else '1'
 sys.argv = ['fit.py', A[0], '/tmp/claude-0/s/771556418488/scratchpad/constants/unused', 'a', A[3], '--steps', STEPS, '--lr', '.04']
 __file__ = HERE + '/../../network-or-engine-20261230/scripts/fit.py'
