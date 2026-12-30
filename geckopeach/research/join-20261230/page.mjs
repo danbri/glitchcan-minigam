@@ -17,6 +17,9 @@ const BEFORE = [
 ]
 const NEW = BEFORE.map(([id, name, , reading]) => [id.replace('8', '9'), name, id, reading])
 const OLD = NEW.map(([id, name, of, sex]) => [id + 'old', name + ' (lengths before)', of, sex])
+// The woman with weaker hisses: ../where-lost-20261230/README.md, section 20
+const LIGHT = ['woman9light', 'Woman, softer consonants (trial)']
+const HISS = JSON.parse(readFileSync(near('light.json'), 'utf8')).woman9light.hiss
 // Without the narrow tone at 3.8 kHz: research/men-clear-20261230/README.md, section 16
 const FORMS = JSON.parse(readFileSync(near('../men-clear-20261230/scripts/forms.json'), 'utf8'))
 const QUIET = ['presentclear', 'presentclearfolds'].map((id) => `PEOPLE.${id} = { ...PEOPLE.${id}, source: ${JSON.stringify(FORMS[id + '2'].source)} }`)
@@ -39,22 +42,24 @@ ${BEFORE.map(([id, , of, reading]) => `PEOPLE.${id} = { ...PEOPLE.${of}, reading
 ${NEW.map(([id, , of, sex]) => `PEOPLE.${id} = { ...PEOPLE.${of}, lengths: '${sex}', chance: '${sex}' }`).join('\n')}
 // To compare: the lengths before, with the same chances
 ${OLD.map(([id, , of, sex]) => `PEOPLE.${id} = { ...PEOPLE.${of}, chance: '${sex}' }`).join('\n')}
+PEOPLE.woman9light = { ...PEOPLE.woman9, hiss: ${JSON.stringify(HISS)} }
 const OPEN = new Set(`))
 let page = readFileSync(to + '/index.html', 'utf8')
 page = part(page, '  <h1>', '</header>', `  <h1>The new voice: the lengths of the sounds from real readers</h1>
   <p><strong>A test build of 30 December 2026. No person has judged these voices yet. The independent checks of the lengths, of the melody and of the clearer men are finished.</strong></p>
   <p><strong>New:</strong> until now, a synthetic voice taught our persons how long each sound is. Small words such as "the" and "of" were too short. Now a small network has learned the lengths from 245 real readers. In a check with 16 other readers, whose sounds were marked by people, the lengths came nearer to the readers for 15 of the 16. A real reader is still nearer to another reader than our voice is. The woman and the man also no longer make the same choices for the same text.</p>
+  <p><strong>Also new:</strong> "Woman, softer consonants" has weaker hisses. The programs give this voice a slightly better score, but a "t" at the end of a word can be less clear.</p>
   <p>Each person is here two times: with the new lengths, and with the lengths of before. Only the lengths are different; they change the melody a little. Use the same text for both. The woman and the man of <a href="../people-live-8/">the page before</a> made other choices for the pauses and the melody, so they do not sound the same as here.</p>
   <p>Your browser makes the sound now, from your text. No recording is played, and no text leaves your device.</p>
 `)
 const radio = ([id, name], i) => `      <label><input type="radio" name="person" value="${id}"${i ? '' : ' checked'}> ${name}</label>\n`
-page = part(page, '      <legend>Person</legend>', '      <p id="persons-note"', `      <legend>Person</legend>\n${[...NEW, ...OLD].map(radio).join('')}`)
+page = part(page, '      <legend>Person</legend>', '      <p id="persons-note"', `      <legend>Person</legend>\n${[NEW[0], LIGHT, ...NEW.slice(1), ...OLD].map(radio).join('')}`)
 page = part(page, '    <p><strong>Faults that are still there:</strong>', '    <p>The numbers go to the middle', `    <p><strong>The new melody:</strong> until now, the pauses and the melody came from two synthetic voices. These voices paused at most commas, fell deep at the end, and did nearly the same in each sentence. New small networks learned from 245 readers of LibriTTS where readers pause and how their voices move. Each sentence also gets its own height, width and speed, by chance. The chance does not know what the text means, so it can put weight on the wrong word.</p>
     <p><strong>Faults that are still there:</strong> the melody of one sentence is still more like the next one than in real readers. The woman moves her voice too little inside a syllable. <strong>The vocal folds are too regular: none of 31 real men is so regular. This can sound like a buzz.</strong> The lower man is nearly the same person as the man. The lengths of the consonants change too little in a sentence. The program does not know which word is important, so it does not make an important word longer.</p>
 `)
 page = page.replace('LibriTTS (Google, CC BY 4.0)', 'LibriTTS (H. Zen and others, 2019, CC BY 4.0; made from LibriVox recordings)')
-page = page.replace(/<title>.*<\/title>/, '<title>Test build: lengths of the sounds from real readers, live</title>').replaceAll('five persons', 'ten persons')
+page = page.replace(/<title>.*<\/title>/, '<title>Test build: lengths of the sounds from real readers, live</title>').replaceAll('five persons', 'eleven persons')
 writeFileSync(to + '/index.html', page)
 for (const f of ['index.html', ...readdirSync(to + '/engine').filter((f) => f.endsWith('.js')).map((f) => 'engine/' + f)])
-  writeFileSync(`${to}/${f}`, readFileSync(`${to}/${f}`, 'utf8').replace(/\?v=[\w-]{8,}/g, '?v=20261230lengths2'))
+  writeFileSync(`${to}/${f}`, readFileSync(`${to}/${f}`, 'utf8').replace(/\?v=[\w-]{8,}/g, '?v=20261230lengths3'))
 console.log('made', to)
