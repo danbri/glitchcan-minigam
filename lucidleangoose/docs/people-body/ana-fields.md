@@ -185,13 +185,27 @@ The distributed tether also now adds its isotropic stiffness to all three diagon
 
 Before vertex descent, corners of a compressed cell can move along the gradients of $J$. The correction minimizes a weighted sum of squared displacements in the linearization, using mass plus the time step squared times attachment stiffness. This lets a free corner move more than a strongly attached one. Shared corners average incident corrections and each contribution is limited to 8 mm before the next gradient calculation. The coupled bulk line search targets 32% of rest volume. The wave pass aims to leave at least 30%, or 60% of the bulk volume if larger. A cell below the target can recover gradually. These are numerical safeguards. A cell at 30% has still lost 70% of its volume.
 
-An experimental passive attachment term at each free node has energy $G V (|x-b|/d)^6 / 6$. Here $b$ is the local bone-weighted reference, $d$ the distance to the nearest held node at rest and $G V$ the sum of incident shear moduli times their shares of volume. It opposes excessive shear without adding small-strain stiffness at rest. It has no learned drive. This is an estimate of connective restraint and has no calibrated anatomical fibre directions.
+The experimental passive attachment term has energy $G V (|x-b|/d)^6 / (6s^4)$. Here $b$ is the local support point described below, $d$ the rest support length (falling back to the depth at rest), $s=0.28$ the shear crossover strain and $G V$ the sum of incident shear moduli times their shares of volume. It opposes excessive shear without adding small-strain stiffness at rest. It has no learned drive. This is an estimate of connective restraint and has no calibrated anatomical fibre directions.
 
 This is a split approximation. The wave history remains independent of the bulk correction. The inversion checks limit new damage and do not guarantee a physiologically credible cell shape. Surface and muscle bindings interpolate the same displacements at different points. Skin fitting, breath, and scapular glide can add local differences. The standalone reference checks below still exercise each component separately.
 
 The predictor first tries to keep the same 32% reserve as the bulk line search. If local projection is still iterating after nine passes, it progressively reduces the reserve to 8% by pass 16. The existing bound against losing more than 70% of the previous volume in one prediction still applies. A fixed reserve of 32% caused the whole body to backtrack for a few cells on fast reversals. In the rejected build some firm nodes lagged over 500 mm behind their targets. The change applies only to tissue prediction. All voluntary motion still comes from the muscle controller.
 
 Run `node scripts/tissue-gpu-check.mjs --cell` for the two-body single-cell tests. They compare the first Newton step against analytic compression and extension, test the wave guard and a resting neighbour, rotate a sheared cell, then project a sliding corner with a strongly held base. The rotation discrepancy fell from 0.675 mm to below the reporting precision on SwiftShader.
+
+### Passive supports at a folded joint
+
+At Shadowbox tick 72 the raw bone blend alone inverts 17 right-arm and 16 left-arm tetrahedra. These are reference positions. The physical nodes have their own elastic solve. A tether centred on an inverted reference can pull a node back into a fold as the volume forces try to free it.
+
+The coupled WebGPU solver builds a second set of **passive support points** for the nonlinear connective tissue force and its wave tangent. The authored SDF, tetrahedral topology, masses, skeletal weights, attachment forces on held nodes, contact surfaces, controller and render bindings stay unchanged. The projection does not write simulated positions or velocities. All consumers still use the same accepted displacement measured from the original bone blend.
+
+Two parallel passes start afresh from that blend each substep. For a tetrahedron with signed volume ratio $J$, let $g_i$ be its gradient with respect to corner $i$, $d_i$ its support depth and $m_i$ its lumped mass. Use compliance $c_i=d_i^2/m_i$ at free corners and zero at held ones. For deficit $e=\max(0,0.5-J)$ the local linear correction is
+
+$$\Delta_i=\frac{e c_i g_i}{\sum_k c_k\lVert g_k\rVert^2}.$$
+
+This minimises the mass-weighted squared change in relative shear for one linearised constraint. Ignore degenerate gradients. At each node sum $e\Delta_i$ over its incident cells and divide by the larger of 0.5 and the total deficit. This fades in the response continuously. Limit total adjustment from the original binding to a quarter of the shear crossover length, $0.07d_i$. The half-volume onset and the two-pass budget are estimates. Neither is an enforcement threshold. Folds can remain in the reference, especially around embedded bone points.
+
+The first pass writes the buffer slot later used for contact normals. The second writes the slot reserved for the standalone oscillator's current binding velocity, which the coupled path does not consume. No extra storage binding, node allocation, CPU transfer or work proportional to the number of rendered layers is required. This adds two dispatches per coupled substep. Phone cost is unmeasured.
 
 ### Controller and attachment checks
 

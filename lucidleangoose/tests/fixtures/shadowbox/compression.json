@@ -2,31 +2,37 @@
   {
     "file": "box-64.json.gz",
     "recorded": "LZ9JSv1fceqQ/FibsLnoQrpD6yboC3uiKNO6tH0CfcQ=",
-    "replayed": "gKShh51hQuEMYvzHUaqnZsKw1EdjpYlCVbX2gYF3qJ0="
+    "replayed": "gKShh51hQuEMYvzHUaqnZsKw1EdjpYlCVbX2gYF3qJ0=",
+    "support": "pWZsZV8ahAQZV5B0EuaZstCDxj0FyeJETto48f1nCmU="
   },
   {
     "file": "box-240.json.gz",
     "recorded": "4we0/BI9p9AoYLjkp39CpSG8XGTn1w4mULfbQFz5LOo=",
-    "replayed": "uHtaX596agZ8vnKLcqtyppoeiFYBQFeBbRvCFK3nse4="
+    "replayed": "uHtaX596agZ8vnKLcqtyppoeiFYBQFeBbRvCFK3nse4=",
+    "support": "YYTpU9qPoWFcDeTn2z5D+Fb0QeRoQL5FxP2+001K2eQ="
   },
   {
     "file": "box-1928.json.gz",
     "recorded": "8rW10A5jK/wfcww20Afhng+gDMuBYsQqCrC9+iNwYbI=",
-    "replayed": "Q1bWHAle3RJRnUx/7UbWqAATMlbIEYFosWmfU6PKHEI="
+    "replayed": "Q1bWHAle3RJRnUx/7UbWqAATMlbIEYFosWmfU6PKHEI=",
+    "support": "x1/DscC63CI1tVjiJTMQNLlVcrGP1KzR/7q5vJIUhfM="
   },
   {
     "file": "box-2552.json.gz",
     "recorded": "jIyrJUunaUCsaVsat4MvaM7W8MXB/a5PRiHkmiRBPYU=",
-    "replayed": "pZ9r8WXWdpnblDDKuao/JOWFIu6s41t2KvN/fPUtJ20="
+    "replayed": "pZ9r8WXWdpnblDDKuao/JOWFIu6s41t2KvN/fPUtJ20=",
+    "support": "Brc1oHPczRgekxeaeM5pWG8pGQosV5RBdAW7IgLafhE="
   },
   {
     "file": "trunk/box-64.json.gz",
     "recorded": "XYU95rQ4Zo9jHTMqxnxYp5o8WY2zDnPN91wbUhjeMe0=",
-    "replayed": "ox8fto6Y03/JcFBLPVM4IGeTtZ+SSr9Sr7nw1dc/z20="
+    "replayed": "ox8fto6Y03/JcFBLPVM4IGeTtZ+SSr9Sr7nw1dc/z20=",
+    "support": "mqqQiQ/o0GgxSeiUVK00LPCuHW5VvDnYJYGyyDX8R3o="
   },
   {
     "file": "trunk/box-240.json.gz",
     "recorded": "BVQihOhYNwu/OCYr0PEyRSvvX5vJ5bsdTAdutOtfvUg=",
-    "replayed": "prpvNptID4KZTrk3Nyy+7GQIQf7pqy/JDwgnhpZMq9M="
+    "replayed": "prpvNptID4KZTrk3Nyy+7GQIQf7pqy/JDwgnhpZMq9M=",
+    "support": "ygalU5y6nlVlrQ/mArjHJUFPbsCKfjSrb7eZkjjPQ/U="
   }
 ]

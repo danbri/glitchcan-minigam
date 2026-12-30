@@ -1,5 +1,37 @@
 # Shadowbox arm comparison
 
+## Passive support around the elbow
+
+The [WebGPU support pass](../../ana-fields.md#passive-supports-at-a-folded-joint) changes where connective tissue pulls, leaving the physical motion to the solver. The two measures below answer different questions. A support fold is a tetrahedron turned inside out in the reference points. A volume deficit measures compression in the actual displayed tissue, as defined in the next section.
+
+Results against the pressure-only solver in `821c07df3` for 12 bending and 8 held steps. Each step counts separately, even for repeat folds of one cell.
+
+| Patch | Flexion | Folds before → after | Mean deficit before → after (mL) |
+|---|---:|---:|---:|
+| Right | 130° | 140 → 67 | 4.450 → 4.417 |
+| Right | 140° | 193 → 117 | 6.829 → 6.701 |
+| Right | 145° | 199 → 128 | 7.770 → 7.679 |
+| Left | 130° | 123 → 85 | 4.726 → 4.499 |
+| Left | 140° | 146 → 119 | 7.147 → 6.826 |
+| Left | 145° | 152 → 130 | 7.966 → 7.739 |
+
+Mean deficit decreased in all six tests. The worst displayed cell at 145° on the right fell from 0.320 to 0.314 of rest volume. All 14 bends across the two speeds passed the existing mechanical limits. The second body stayed at rest. The single-cell test checks the gradient, the bound under a rotated load and a pinned face.
+
+Two versions let the reference move farther. Both passed isolated bends but failed live Shadowbox at tick 120. Peak left muscle corner travel was 30.81 mm with a full shear crossover length and 30.18 mm with half against a 30 mm limit. The smaller adjustment uses a quarter of the crossover length. This fraction is a numerical estimate and needs validation across more motions.
+
+### What changed in live Shadowbox
+
+The startup test (`--live-box --guard --head --compression`) reached 120 ticks, or half a second. The support counts include cells with all four corners on a given arm. The displayed counts and volume deficits cover the whole body.
+
+| Tick | Folds R | Folds L | Cells below half volume | Volume deficit (mL) | Minimum displayed J |
+|---|---:|---:|---:|---:|---:|
+| 72 | 17 → 8 | 16 → 13 | 106 → 103 | 27.90 → 26.89 | 0.319 → 0.319 |
+| 120 | 16 → 11 | 18 → 15 | 119 → 118 | 31.71 → 30.91 | 0.315 → 0.305 |
+
+At tick 120 the left muscle corners travelled up to 29.16 mm, up from 28.44 mm. Peak right corner travel fell from 29.18 to 28.87 mm. The total deficit improved but left cell 5309 compressed more. Folds persist in the reference points. The short test cannot establish visual realism, sustained stability or performance on mobile hardware.
+
+The six [replay records](../../../../tests/fixtures/shadowbox/compression.json) retain the original live digest (`recorded`), the pressure-only result (`replayed`) and the result with support adjustment (`support`). Re-run with `node scripts/tissue-gpu-check.mjs --replay=all --compression`. The initial states, wave inputs and motion are unchanged. All 81 checks passed on SwiftShader, including exact matches for the 4,965 final node positions across each of the six repeats.
+
 ## Bilateral elbow compression
 
 The old bone binding at the inner elbow can invert before elastic correction. For example, in right cell 16544 one node follows the ulna and three others blend the humerus, ulna and radius. The left comparison uses cell 21633 from the independently sampled left side. Both patches include two rings of neighbours. During a fast 145° bend the minimum ratio of signed volume to rest volume (J) in the uncorrected patches was −1.066 on the right and −0.944 on the left.

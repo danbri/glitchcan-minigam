@@ -90,6 +90,58 @@ fn volume(lane:u32,t:u32)->f32{ let p=t/S.cells; let c=cell[t%S.cells]; let o=at
    way=to+strain*tau/(tau+S.h);
  }
  state[at(NOW,i)]=vec4f((to-state[at(BASE,i)].xyz)/S.h,0.); state[at(BASE,i)]=vec4f(to,0.); state[at(DOWN,i)]=vec4f(9.81*(up-vec3f(0.,1.,0.)),0.); state[at(LAST,i)]=vec4f(x,0.); state[at(D,i)]=vec4f(way-x,0.); state[at(PLANE,i)]=vec4f(0.); state[at(WALL,i)]=vec4f(0.); }
+// A blend of individually rigid bones can turn the passive attachment
+// field inside out. Project its compressed cells before computing the
+// connective-tissue strain. This pass never writes a physical position.
+// OUT is scratch until contact normals are computed. In wave mode
+// the standalone oscillator's NOW slot is free for the final support.
+// The half-volume onset is an estimate, not a geometric safety floor.
+const SUPPORT=NOW;
+const SUPPORT_ONSET=.5;
+fn compliance(k:u32)->f32{
+ let n=node[k];
+ return select(0.,n.depth*n.depth/max(n.mass,1.e-12),n.hold==0.);
+}
+@compute @workgroup_size(64) fn supports(@builtin(global_invocation_id) g:vec3u){
+ let i=g.x;
+ if(i>=S.n*S.people){return;}
+ let q=node[i%S.n];
+ let prior=select(BASE,OUT,P.pass_>0u);
+ let dest=select(OUT,SUPPORT,P.pass_>0u);
+ let base=state[at(BASE,i)].xyz;
+ var correction=vec3f(0.);
+ var weight=0.;
+ if(q.depth>0. && q.hold==0.){
+   let offset=at(prior,(i/S.n)*S.n);
+   for(var r=q.r0;r<q.r1;r++){
+     let link=refs[r];
+     let t=cell[link>>2u];
+     let a=state[offset+t.i.x].xyz;
+     let b=state[offset+t.i.y].xyz-a;
+     let c=state[offset+t.i.z].xyz-a;
+     let d=state[offset+t.i.w].xyz-a;
+     let v=cross(c,d)*t.over;
+     let loss=SUPPORT_ONSET-dot(b,v);
+     if(loss<=0.){continue;}
+     let u=cross(d,b)*t.over;
+     let z=cross(b,c)*t.over;
+     let grad=array<vec3f,4>(-v-u-z,v,u,z);
+     // Smallest mass-weighted change in relative shear dx/depth
+     // satisfying the linearized volume constraint, with pins fixed.
+     var den=0.;
+     for(var k=0u;k<4u;k++){den+=compliance(t.i[k])*dot(grad[k],grad[k]);}
+     if(den>1.e-12){
+       correction+=grad[link&3u]*(loss*loss*compliance(i%S.n)/den);
+       weight+=loss;
+     }
+   }
+ }
+ // Blend continuously across the threshold. Limit the adjustment to
+ // a quarter of the shear crossover length, reserving the rest for strain.
+ let delta=(state[at(prior,i)].xyz-base)+correction/max(weight,SUPPORT_ONSET);
+ let radius=.25*SHEAR_STRAIN*q.depth;
+ state[at(dest,i)]=vec4f(base+delta*min(1.,radius/max(length(delta),1.e-9)),0.);
+}
 @compute @workgroup_size(64) fn sizes(@builtin(global_invocation_id) g:vec3u){ let t=g.x; if(t>=S.cells*S.people){ return; } state[cellAt(t)]=vec4f(0.,0.,0.,max(volume(X,t),1e-9)); }
 fn more(p:u32){ let k=P.pass_+1u; atomicStore(&told[toldAt(p,k)],1u); atomicMax(&next[6u*k],(S.n*S.people+63u)/64u); atomicMax(&next[6u*k+3u],(S.cells*S.people+63u)/64u); }
 // First guess: every node goes with its bones, all at the same time. Where a tetrahedron would get too small its four nodes go together.
@@ -275,14 +327,15 @@ fn pull(s:ptr<function,Sum>,e:f32,k:f32,w:vec3f){ (*s).f+=k*e*w; (*s).a+=k*w.x*w
  // equals linear shear at strain s. Retain the full Hessian in VBD.
  // Use the rest SDF support length where available. Bone nodes have a hold.
  if(S.waves!=0u && q.depth>0.){
+   let traction=state[at(SUPPORT,i)].xyz-x;
    let s0=SHEAR_STRAIN;
    shearVolume/=s0*s0*s0*s0;
    let inv=1./(q.depth*q.depth);
-   let strain2=dot(goal,goal)*inv;
+   let strain2=dot(traction,traction)*inv;
    let k=shearVolume*inv*strain2*strain2;
-   s.f+=k*goal;
+   s.f+=k*traction;
    s.a.x+=k; s.b.x+=k; s.b.z+=k;
-   pull(&s,0.,4.*shearVolume*inv*inv*strain2,goal);
+   pull(&s,0.,4.*shearVolume*inv*inv*strain2,traction);
  }
  if(q.way.w!=0.){ let b=boneAt(p)+3u*(q.bone&255u); let w=vec3f(dot(bones[b].xyz,q.way.xyz),dot(bones[b+1u].xyz,q.way.xyz),dot(bones[b+2u].xyz,q.way.xyz)); pull(&s,dot(goal,w),q.way.w,w); }
  for(var k=PLANE;k<=WALL;k++){ let w=state[at(k,i)]; let e=w.w-dot(x,w.xyz); if(e>0.&&any(w.xyz!=vec3f(0.))){ pull(&s,e,S.press,w.xyz); } }
@@ -299,7 +352,7 @@ fn pull(s:ptr<function,Sum>,e:f32,k:f32,w:vec3f){ (*s).f+=k*e*w; (*s).a+=k*w.x*w
  if(S.waves!=0u){
    let depth=node[i%S.n].depth;
    if(depth>0.){
-     let u=(x-state[at(BASE,i)].xyz)/(SHEAR_STRAIN*depth);
+     let u=(x-state[at(SUPPORT,i)].xyz)/(SHEAR_STRAIN*depth);
      let r2=dot(u,u);
      let k=r2*r2;
      let o=state[at(OFF,i)];
@@ -364,7 +417,7 @@ export async function createTissueGpu(device, tables, { slack, press, beat }, { 
   const V = GPUShaderStage.COMPUTE, kinds = ['uniform', 'uniform', 'read-only-storage', 'read-only-storage', 'read-only-storage', 'storage', 'storage', 'storage', 'storage', 'read-only-storage'], layout = device.createBindGroupLayout({ entries: kinds.map((type, binding) => ({ binding, visibility: V, buffer: { type, hasDynamicOffset: binding === 1 } })) }), pipelineLayout = device.createPipelineLayout({ bindGroupLayouts: [layout] }), module = device.createShaderModule({ label: 'Tissue', code: tissueWGSL }), pipe = {}
   await Promise.all([...tissueWGSL.matchAll(/@compute @workgroup_size\(\d+\) fn (\w+)/g)].map(async ([, entryPoint]) => { pipe[entryPoint] = await device.createComputePipelineAsync({ label: 'Tissue · ' + entryPoint, layout: pipelineLayout, compute: { module, entryPoint } }) }))
   const group = next.map((n) => device.createBindGroup({ layout, entries: [steps, { buffer: pass, size: 64 }, ...fixed, state, bones, told, n, (surroundings ?? own).buffer].map((b, binding) => ({ binding, resource: b.buffer ? b : { buffer: b } })) }))
-  const work = new Float32Array(4 * round4(muscles)), offset = (p) => 16 * rows * p, lane = (name) => 16 * LANES.indexOf(name) * N * people
+  const work = new Float32Array(4 * round4(muscles)), offset = (p) => 16 * rows * p, lane = (name) => 16 * LANES.indexOf(name === 'SUPPORT' ? 'NOW' : name) * N * people
   const run = (label, use, recruitment = null, waves = null) => {
     const cmd = device.createCommandEncoder({ label })
     if (waves) cmd.copyBufferToBuffer(waves, 0, state, lane('OFF'), waves.size)
@@ -392,7 +445,12 @@ export async function createTissueGpu(device, tables, { slack, press, beat }, { 
     // k: the pass; slot: whose number of groups; the other buffer takes the number for the pass after it.
     const maybe = (name, cellsToo, k, slot) => { c.setPipeline(pipe[name]); c.setBindGroup(0, group[1 - (slot & 1)], [STRIDE * k]); c.dispatchWorkgroupsIndirect(next[slot & 1], 24 * slot + (cellsToo ? 12 : 0)) }
     const loop = (from, count, move, look, mend, end) => { for (let k = from; k < from + count; k++) { if (k === from) { go(move, nn, k, 1 - (k & 1)); go(look, nt, k, 1 - (k & 1)) } else { maybe(move, false, k, k); maybe(look, true, k, k) } maybe(mend, false, k + 1, k + 1) } maybe(end, false, from + count, from + count) }
-    go('change', matrices * people); go('begin', nn); go('sizes', nt); loop(0, coupled ? G : RULES.guess, 'guess', 'look', 'gather', 'refuse')
+    go('change', matrices * people); go('begin', nn)
+    if (coupled) {
+      go('supports', nn)
+      go('supports', nn, 1)
+    }
+    go('sizes', nt); loop(0, coupled ? G : RULES.guess, 'guess', 'look', 'gather', 'refuse')
     if (on.length && press) { go('outs', all); go('refit', Math.ceil(on.length / BLOCK) * people); if (people > 1) { c.setPipeline(pipe.bounds); c.setBindGroup(0, group[0], [0]); c.dispatchWorkgroups(people) } go('touch', all) }
     for (let k = 0; k < rounds; k++) for (let q = 0; q < colours; q++) { const i = k & 1 ? colours - 1 - q : q; go('solve', (order.start[i + 1] - order.start[i]) * people, 1 + SLOTS + i) }
     go('finish', nn); go('sizes', nt); loop(G + 1, W, 'swing', 'small', 'weaken', 'plain'); go('tell', nn)

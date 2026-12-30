@@ -55,10 +55,10 @@ function readReplay(path){
   if(!windows.some(([a,b])=>a===trace.start && b===trace.end))throw Error('Unexpected replay interval')
   if(stress && trace.linkRest)throw Error('--stress-trunk requires an unmodified regional replay')
   // Preserve the positions recorded by the original live build. Replaying
-  // its inputs under a different pressure law has a distinct exact result.
+  // its inputs under different pressure or attachment laws gives a new result.
   const references=JSON.parse(readFileSync(new URL('compression.json',archive),'utf8'))
   const sample=references.find(r=>r.recorded===trace.result)
-  return {...trace,isolate,stress,expected:sample?.replayed??trace.result}
+  return {...trace,isolate,stress,expected:sample?.support??trace.result}
 }
 if (captureDir) {
   if (!boxing) throw Error('Captures require --live-box')
@@ -104,6 +104,16 @@ async function check(replay){
       const x=coords[c]-coords[a], y=coords[c+1]-coords[a+1], z=coords[c+2]-coords[a+2]
       const i=coords[d]-coords[a], j=coords[d+1]-coords[a+1], k=coords[d+2]-coords[a+2]
       return (u*(y*k-z*j)+v*(z*i-x*k)+w*(x*j-y*i))/(6*vol[t])
+    }
+    // Only passive attachment centres may slide. Check every actor
+    // independently, including a motionless neighbour in the patch test.
+    function checkSupports(t,base,support,restingFrom=Infinity){
+      for(let i=0;i<base.length/4;i++){
+        const n=i%t.N, depth=t.support?.[n]||t.depth[n]
+        const radius=i>=restingFrom||t.hold[n]?0:.07*depth
+        const shift=Math.hypot(...[0,1,2].map(k=>support[4*i+k]-base[4*i+k]))
+        if(!(shift<=radius+1e-6))throw Error('Support exceeds local shear range at '+i)
+      }
     }
     if(cellTest){
       const {tissueTables}=await import(entry)
@@ -207,6 +217,27 @@ async function check(replay){
       say('volume correction respects the pinned face and tangential glide',
         movedBase<1e-6 && Math.abs(projected.X[12]-.05)<1e-6 && ratio(projected.X,0)>=.32,
         'base '+movedBase.toExponential(2)+' m, apex '+projected.X[14].toFixed(3))
+      // Only the apex is mobile. Its gradient is +Z and J = height.
+      // Below the onset, each pass advances by (onset - J)^2 / onset.
+      shear.reset(0);shear.reset(1)
+      shear.step(1/60,two(palette(.36,.05),palette(1)),0,null,waves)
+      const glide=await shear.read('BASE','SUPPORT')
+      const once=z=>z+(.5-z)**2/.5
+      const aim=once(once(.36))
+      say('support follows the volume gradient and preserves tangential glide',
+        Math.abs(glide.SUPPORT[14]-aim)<1e-6 && Math.abs(glide.SUPPORT[12]-.05)<1e-6 &&
+        Math.abs(glide.BASE[14]-.36)<1e-6 && glide.SUPPORT.every((x,i)=>i===14||x===glide.BASE[i]),
+        'original '+glide.BASE[14].toFixed(4)+', support '+glide.SUPPORT[14].toFixed(4))
+      shear.reset(0);shear.reset(1)
+      const squeezed=palette(.1,.05)
+      shear.turn(R,1)
+      shear.step(1/60,two(squeezed,after(R,squeezed)),0,null,waves)
+      const bounded=await shear.read('BASE','SUPPORT')
+      const relative=i=>bounded.SUPPORT[i]-bounded.BASE[i]
+      say('support adjustment is bounded and rotates independently in a batch',
+        Math.abs(relative(14)-.07)<1e-6 && Math.abs(relative(29)-.07)<1e-6 &&
+        bounded.SUPPORT.every((x,i)=>i===14||i===29||x===bounded.BASE[i]),
+        'apex shifts '+relative(14).toFixed(5)+' / '+relative(29).toFixed(5))
       shear.destroy()
       // Shortening the tissue support length must strengthen the passive
       // shear response without pinning the node or the other actor.
@@ -293,18 +324,21 @@ async function check(replay){
       const steps=extended?12:16
       for(const angle of extended?[130,140,145]:[115,125,135,145]){
         sim.reset(0);sim.reset(1)
-        let compressed=0,deficit=0,least=1,at=0,firm=0,quiet=0,refused=0,slip=0,plain=1
+        let raw=0,folds=0,compressed=0,deficit=0,least=1,at=0,firm=0,quiet=0,refused=0,slip=0,plain=1
         for(let step=1;step<=steps+8;step++){
           const u=Math.min(1,step/steps)
           const M=pose({[left?'fore/1':'fore']:[0,0,angle]},u)
           sim.step(1/60,two(M,rest),2,null,wave)
-          const {SHOW,BASE,met}=await sim.read('SHOW','BASE')
+          const {SHOW,BASE,SUPPORT:support,met}=await sim.read('SHOW','BASE','SUPPORT')
           refused+=met[0].refused+met[1].refused
+          checkSupports(patch,BASE,support,patch.N)
           const packed=a=>Float32Array.from(patch.node,(_,i)=>a[i+Math.floor(i/3)])
           const stats=measure(patch,packed(SHOW),packed(BASE))
           // Count and integrate severe compression over the entire bend.
           // The worst cell alone often sits on the solver's volume reserve.
           for(let t=0;t<patch.T;t++){
+            raw+=cellRatio(patch,BASE,t)<=0
+            folds+=cellRatio(patch,support,t)<=0
             const j=cellRatio(patch,SHOW,t)
             if(j<.5){
               compressed++
@@ -319,9 +353,9 @@ async function check(replay){
             slip=Math.max(slip,shift(i));quiet=Math.max(quiet,shift(i+patch.N))
           }
         }
-        say((left?'left':'right')+' elbow '+angle+' deg, '+cells.length+' tets',least>=.299 && slip<.035 && quiet<1e-5 && !refused && firm<.002,
+        say((left?'left':'right')+' elbow '+angle+' deg, '+cells.length+' tets',least>=.299 && slip<.035 && quiet<1e-5 && !refused && firm<.002 && folds<raw,
           'min J '+least.toFixed(5)+' at step '+at+', binding '+plain.toFixed(4)+', firm '+mm(firm)+', peak '+mm(slip)+', resting neighbour '+mm(quiet)+', refused '+refused+
-          ', below half '+compressed+' cell-steps, mean deficit '+(1e6*deficit/(steps+8)).toFixed(4)+' mL')
+          ', below half '+compressed+' cell-steps, mean deficit '+(1e6*deficit/(steps+8)).toFixed(4)+' mL, support folds '+raw+' → '+folds)
       }
       sim.destroy();wave.destroy()
       return {rows,errors}
@@ -533,7 +567,18 @@ async function check(replay){
         // four material points across the solve, including moving anchors.
         async function audit(tick){
           const {tet,vol,hold,node,T}=tables
-          const {X,LAST,BASE,SHOW,met}=await volume.solver.read('X','LAST','BASE','SHOW')
+          const {X,LAST,BASE,SUPPORT:support,SHOW,met}=await volume.solver.read('X','LAST','BASE','SUPPORT','SHOW')
+          checkSupports(tables,BASE,support)
+          const arms=[1,2].map(side=>{
+            let raw=0,folds=0
+            for(let t=0;t<T;t++){
+              if(!tet.subarray(4*t,4*t+4).every(i=>tables.limb[i]%8===side))continue
+              raw+=cellRatio(tables,BASE,t)<=0
+              folds+=cellRatio(tables,support,t)<=0
+            }
+            return raw+' → '+folds
+          })
+          console.log((box?'Box':'Star')+' tick '+tick+' support folds R/L '+arms.join(' / '))
           const minima=[]
           for(const positions of [X,SHOW]){
             let bad=0,low=Infinity,cell=-1,deficit=0
