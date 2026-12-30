@@ -128,3 +128,24 @@ Before the gravity correction, both the previous and updated Pages builds passed
 | Shirt and trousers | 12,952 | 5.02 mm | 4.90 mm | 3.70° |
 
 The early frames look very similar. Over the shirt region (x 105–284, y 250–514) of the two Dressed PNGs the mean absolute change was just 0.076 per RGB channel on an 8-bit scale. This check says little about peak movement during a punch. A separate garment test found up to 10.05 mm of additional penetration during a maximum excursion of the shirt tail in a forward bend. Including the fitted belt in the contact patches brought the tested penetration below 0.5 mm. The test measures travel into a surface from the starting pose, so it cannot rule out existing intersections.
+
+### How much motion comes directly from trunk recruitment?
+
+Run the four paired replays on a WebGPU adapter from `lucidleangoose`.
+
+```sh
+for tick in 64 240 1928 2552; do
+  node scripts/tissue-gpu-check.mjs --replay=tests/fixtures/shadowbox/box-$tick.json.gz --isolate-trunk
+done
+```
+
+At each interval start, restore the same bulk state and transform history. Keep the recorded poses and incoming waves. Suppress only the bilateral chest and abdomen signals in the bulk solve together. Compare per-node displacement vectors on the anterior surface against a normal run. Fibre shortening is one minus the ratio of mean deformed fibre lengths with and without recruitment. Weight the unit fibres by the muscle volume in each tet. The final samples on Chromium with SwiftShader were
+
+| Ticks | Chest RMS / peak (mm) | Abdomen RMS / peak (mm) | Chest shortening | Abdomen shortening |
+|---|---:|---:|---:|---:|
+| 64–72 | 0.51 / 1.74 | 0.17 / 0.46 | 0.763% | 0.213% |
+| 240–248 | 0.63 / 2.14 | 0.12 / 0.29 | 1.005% | 0.157% |
+| 1928–1980 | 1.32 / 4.27 | 0.43 / 0.98 | 1.823% | 0.418% |
+| 2552–2580 | 1.22 / 3.78 | 0.41 / 0.94 | 1.650% | 0.435% |
+
+Unmodified repeats reproduced all 13 bulk and surface frames exactly. These differences measure incremental active stress over 33–217 ms. Earlier activation, bone motion, support and the recruitment-dependent wave prediction are already present in both inputs. The regional tissue signals average several paths. A bright individual path in the Holosuite activation map can therefore coincide with a small surface change. These are tissue-node measurements before skin and garment interpolation.

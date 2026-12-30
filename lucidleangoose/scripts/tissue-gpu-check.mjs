@@ -35,8 +35,11 @@ function pathOption(name){
 }
 const replayPath = pathOption('--replay')
 const replay = replayPath ? JSON.parse(gunzipSync(readFileSync(replayPath),{maxOutputLength:8<<20})) : null
-if (replayPath && (!replay || process.argv.slice(2).some(a=>a!=='--compression' && !a.startsWith('--replay='))))
-  throw Error('Use --replay=PATH by itself or with --compression')
+if (replayPath && (!replay || process.argv.slice(2).some(a=>a!=='--compression' && a!=='--isolate-trunk' && !a.startsWith('--replay='))))
+  throw Error('Use --replay=PATH by itself or with --compression or --isolate-trunk')
+const isolate = process.argv.includes('--isolate-trunk')
+if (isolate && !replay) throw Error('--isolate-trunk requires --replay=PATH')
+if (replay) replay.isolate = isolate
 const captureDir = pathOption('--capture-dir')
 const windows = [[64,72],[240,248],[1928,1980],[2552,2580]]
 if (replay && !windows.some(([a,b])=>a===replay.start && b===replay.end)) throw Error('Unexpected replay interval')
@@ -312,6 +315,10 @@ try {
       // accepted movement, separating the wave from the bulk deformation.
       const front=skin.filter(i=>!tables.limb[i] && tables.node[3*i]>0 &&
         Math.abs(tables.node[3*i+2])<.15 && tables.node[3*i+1]>=.95 && tables.node[3*i+1]<1.4)
+      const regions=['chest','abdomen'].map(region=>({
+        region,group:2*file.volume.groups.indexOf(region),
+        ids:front.filter(i=>(tables.node[3*i+1]>=1.2)===(region==='chest')),
+      }))
       async function torso(label,show,base,bulk){
         const read=device.createBuffer({size:active.size,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
         const cmd=device.createCommandEncoder()
@@ -320,9 +327,7 @@ try {
         await read.mapAsync(GPUMapMode.READ)
         const work=new Float32Array(read.getMappedRange().slice(0))
         read.destroy()
-        for(const region of ['chest','abdomen']){
-          const group=2*file.volume.groups.indexOf(region)
-          const ids=front.filter(i=>(tables.node[3*i+1]>=1.2)===(region==='chest'))
+        for(const {region,group,ids} of regions){
           if(group<0 || ids.length<10)throw Error('Missing '+region+' samples')
           const rms=(a,b)=>Math.sqrt(ids.reduce((sum,i)=>{
             for(let k=0;k<3;k++)sum+=(a[4*i+k]-b[4*i+k])**2
@@ -509,6 +514,7 @@ try {
             say('Surface normals tick '+tick,checked>.95*skin.length && worst<.001 && turned>0,
               checked+' reliable samples, '+turned+' turned over 1 degree, max direction error '+worst.toExponential(2))
           }
+          const reference=[]
           let last=replay.start, prior=(await solver.read('SHOW')).SHOW
           let previousBody=(await gpu.readMotion()).body
           for(const {tick,dt,inputs} of replay.frames){
@@ -526,6 +532,7 @@ try {
             }}})
             last=tick
             const {TELL,SHOW,BASE,X,met}=await solver.read('TELL','SHOW','BASE','X')
+            if(replay.isolate)reference.push({SHOW,BASE,X})
             await torso('Box tick '+tick,SHOW,BASE,X)
             const motion=await gpu.readMotion()
             let pos=0,velocity=0,relative=0,peak=0
@@ -559,6 +566,60 @@ try {
           const result=await showDigest()
           say('Exact final tissue positions',last===replay.end && result===replay.result,
             replay.start+'–'+last+' · '+replay.frames.length+' frame(s), '+N+' nodes')
+          if(replay.isolate){
+            // Freeze incoming waves and bone trajectories. Measure only the
+            // additional active stress in the bulk solver over this interval.
+            // A second, unmodified pass checks that restoring state is exact.
+            const {tet,grad,vol,stuff}=tables
+            function stretch(x,group){
+              // Volume-weighted length of the deformed unit fibre F f.
+              let total=0,sum=0
+              for(let t=0;t<tables.T;t++){
+                if((file.a.group[t]>>1)!==group/2 || !stuff[9*t+3])continue
+                const v=vol[t]*file.a.made[2*t+1]/255
+                const a=4*tet[4*t],f=[0,0,0]
+                for(let k=1;k<4;k++){
+                  const b=4*tet[4*t+k]
+                  let w=0
+                  for(let c=0;c<3;c++)w+=grad[12*t+3*k+c]*stuff[9*t+6+c]
+                  for(let c=0;c<3;c++)f[c]+=w*(x[b+c]-x[a+c])
+                }
+                total+=v
+                sum+=v*Math.hypot(...f)
+              }
+              return sum/total
+            }
+            for(const mute of [true,false]){
+              restore([solver.state,solver.bones],replay.initial)
+              for(const [j,{tick,dt,inputs}] of replay.frames.entries()){
+                restore([world,active,gpu.field],inputs)
+                if(mute)for(const {group} of regions)device.queue.writeBuffer(active,4*group,new Float32Array(2))
+                lattice.pose(null,true,true)
+                advanceTissueBulk(solver,dt,active,gpu.field)
+                lattice.follow()
+                const {SHOW,BASE,X,met}=await solver.read('SHOW','BASE','X'),ref=reference[j]
+                const matched=BASE.every((x,k)=>x===ref.BASE[k]) && !met[0].refused
+                if(!mute){
+                  say('Matched control '+tick,matched && SHOW.every((x,k)=>x===ref.SHOW[k]) &&
+                    X.every((x,k)=>x===ref.X[k]),'repeat bulk and surface positions')
+                  continue
+                }
+                for(const {region,group,ids} of regions){
+                  let sum=0,peak=0
+                  for(const i of ids){
+                    let d=0
+                    for(let c=0;c<3;c++)d+=(SHOW[4*i+c]-ref.SHOW[4*i+c])**2
+                    sum+=d
+                    peak=Math.max(peak,d)
+                  }
+                  const shortening=100*(1-stretch(ref.X,group)/stretch(X,group))
+                  say('Trunk '+tick+' '+region,matched && sum>0 && Number.isFinite(shortening),
+                    'surface RMS '+mm(Math.sqrt(sum/ids.length))+', peak '+mm(Math.sqrt(peak))+
+                    ', mean fibre shortening '+shortening.toFixed(3)+'%')
+                }
+              }
+            }
+          }
           placed.destroy();dst.destroy();volume.close();gpu.destroy();active.destroy();world.destroy();unit.destroy()
           return {rows,errors}
         }
