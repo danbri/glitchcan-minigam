@@ -160,3 +160,25 @@ test('distance to an exterior muscle point is compared in metres across cells of
   assert.deepEqual([...t.node],[4,5,6,7])
   t.share.forEach((w,j)=>assert.ok(Math.abs(w-[.5,.2,.3,0][j])<1e-6))
 })
+
+test('a close exterior match keeps searching for a nearer face on the same limb', () => {
+  // A narrow gap between opposing surfaces. Either face lies within
+  // the tolerance for the first match. The second face is nearer.
+  const gap = 2e-6
+  const carrier = tissueCarrier({
+    volume: { bones: ['humerus', 'humerus/1'] },
+    a: {
+      node: Float32Array.of(0,0,0, 0,.03,0, .03,0,0, 0,0,-.03,
+                            0,0,gap, .03,0,gap, 0,.03,gap, 0,0,.03),
+      tet: Uint16Array.of(0,1,2,3,4,5,6,7),
+      bone: new Uint8Array(32),
+      share: Float32Array.from({length:32}, (_,i) => +(i%4===0))
+    }
+  })
+  const right = boneIndex('humerus'), left = boneIndex('humerus', 1)
+  const t = carrier.bind([.002,.003,1.5e-6, .002,.003,1.5e-6, .002,.003,.5e-6],
+    Uint8Array.of(right,0,0,0, left,0,0,0, right,0,0,0),
+    Uint8Array.of(255,0,0,0, 255,0,0,0, 255,0,0,0))
+  assert.deepEqual([...t.sure], [1,0,1])
+  assert.deepEqual([...t.node], [4,5,6,7, 0,0,0,0, 0,1,2,3])
+})

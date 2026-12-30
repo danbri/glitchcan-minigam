@@ -1,5 +1,6 @@
-// Points that go with the tissue volume (tissue.js): each one belongs to a tetrahedron, in it or beside it. The solver runs in a worker and can be one or two
-// pictures late, so it sends how far each node is from where the bones alone put it; the bones of the present picture are added here. No renderer.
+// Rest-space search shared by the CPU reference and WebGPU lattice.
+// Each muscle corner follows its own bones plus a weighted local tissue
+// displacement. The GPU consumes the binding directly in tissue-lattice.js.
 import { boneIndex } from './layer-rig.js'
 
 /** The matrices of the limbs; all others are the trunk. */
@@ -43,6 +44,7 @@ function projectFace(node, tet, t, f, x, y, z, limit, result) {
 /** file: readHeadSdf() of scripts/layers/volume.py. */
 export function tissueCarrier(file) {
   const { a, volume } = file, n = a.node.length / 3, nt = a.tet.length / 4, names = volume.bones.map((b) => boneIndex(b.replace(/\/1$/, ''), b.endsWith('/1') ? 1 : 0)), bone = Uint8Array.from(a.bone, (b) => names[b]), at = new Float32Array(3 * n), shift = new Float32Array(3 * n), size = 0.03, cells = new Map(), key = (x, y, z) => (x + 64) * 65536 + (y + 64) * 256 + z + 64
+  const limbs = Uint8Array.from(bone, b => LIMB.get(b) ?? 0)
   const inverse = new Float32Array(12 * nt), cross = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
   for (let t = 0; t < nt; t++) {
     const p = [0, 1, 2, 3].map((k) => [0, 1, 2].map((c) => a.node[3 * a.tet[4 * t + k] + c])), e = [1, 2, 3].map((k) => p[k].map((v, c) => v - p[0][c])), r = [cross(e[1], e[2]), cross(e[2], e[0]), cross(e[0], e[1])], det = e[0][0] * r[0][0] + e[0][1] * r[0][1] + e[0][2] * r[0][2]
@@ -70,32 +72,66 @@ export function tissueCarrier(file) {
     bind(points, bones = null, shares = null) {
       const same = (i, t) => { if (!bones) return true; let s = 0, all = 0; for (let j = 0; j < 4; j++) { const u = shares[4 * i + j]; all += u; for (let k = 0; k < 4 && u; k++) for (let q = 0; q < 4; q++) { const n = 4 * a.tet[4 * t + k] + q; if (a.share[n] > 0.02 && bone[n] === bones[4 * i + j]) { s += u; k = 9; break } } } return s > 0.6 * all }
       const count = points.length / 3, node = new Uint16Array(4 * count), share = new Float32Array(4 * count), sure = new Float32Array(count), w = [0, 0, 0, 0]
-      const limb = (b) => LIMB.get(b) ?? 0, parts = new Float32Array(5), mix = (b, v, at, w) => { for (let j = 0; j < 4; j++) parts[limb(b[at + j])] += w * v[at + j] }
-      /** How much a point and a place in a tetrahedron belong to the same limb, 0 to 1. */
-      const agree = (i, t) => { parts.fill(0); for (let k = 0; k < 4; k++) mix(bone, a.share, 4 * a.tet[4 * t + k], Math.max(0, w[k])); const all = parts.reduce((u, v) => u + v, 0), cell = Array.from(parts, (v) => v / all); parts.fill(0); mix(bones, shares, 4 * i, 1); const own = parts.reduce((u, v) => u + v, 0); return cell.reduce((u, v, k) => u + Math.min(v, parts[k] / own), 0) }
-      const closest=new Float64Array(4)
+      // A point's limb distribution is independent of the neighbouring
+      // cells. Compute it once, and reuse the same five bins for each cell.
+      // Keep single-precision accumulation for consistency with the cache.
+      const own = new Float32Array(5), parts = new Float32Array(5)
+      const sum = v => v[0] + v[1] + v[2] + v[3] + v[4]
+      const agree = (t, total) => {
+        parts.fill(0)
+        for (let k = 0; k < 4; k++) {
+          const weight = Math.max(0, w[k]), offset = 4 * a.tet[4*t + k]
+          for (let j = offset; j < offset + 4; j++) parts[limbs[j]] += weight * a.share[j]
+        }
+        const all = sum(parts)
+        let overlap = 0
+        for (let j = 0; j < 5; j++) overlap += Math.min(parts[j] / all, own[j] / total)
+        return overlap
+      }
+      // Keep exterior candidates for projection. The matching limb fraction
+      // is known only once the whole neighbourhood has been scored.
+      const candidates = [], closest = new Float64Array(4)
       for (let i = 0; i < count; i++) {
         const x = points[3 * i], y = points[3 * i + 1], z = points[3 * i + 2]; let best = -1, low = -1.2, fit = 1, top = -9
-        const nearby=cells.get(key(Math.floor(x / size), Math.floor(y / size), Math.floor(z / size))) ?? []
+        if (bones) {
+          own.fill(0)
+          for (let j = 4*i; j < 4*i + 4; j++) own[LIMB.get(bones[j]) ?? 0] += shares[j]
+        }
+        const total = sum(own)
+        const nearby = cells.get(key(Math.floor(x / size), Math.floor(y / size), Math.floor(z / size))) ?? []
+        candidates.length = 0
+        let settled = false
         for (const t of nearby) {
-          const o = 12 * t, p = x - inverse[o + 9], q = y - inverse[o + 10], r = z - inverse[o + 11]; for (let k = 0; k < 3; k++) w[k + 1] = inverse[o + 3 * k] * p + inverse[o + 3 * k + 1] * q + inverse[o + 3 * k + 2] * r
-          w[0] = 1 - w[1] - w[2] - w[3]; const least = Math.min(...w); if (least <= -1.2 || !same(i, t)) continue
-          const g = bones ? agree(i, t) : 1, score = Math.min(0, least) + 1.5 * Math.min(1, g / 0.7); if (score > top) { top = score; low = least; fit = g; best = t; share.set(w, 4 * i) } if (low >= -1e-4 && fit > 0.7) break
+          const o = 12 * t, p = x - inverse[o + 9], q = y - inverse[o + 10], r = z - inverse[o + 11]
+          for (let k = 0; k < 3; k++) w[k + 1] = inverse[o + 3 * k] * p + inverse[o + 3 * k + 1] * q + inverse[o + 3 * k + 2] * r
+          w[0] = 1 - w[1] - w[2] - w[3]
+          const least = Math.min(w[0],w[1],w[2],w[3])
+          if (least <= -1.2 || !same(i, t)) continue
+          const g = bones ? agree(t, total) : 1
+          if (bones && least < 0) {
+            let visible = 0
+            for (let f = 0; f < 4; f++) if (w[f] < 0) visible |= 1 << f
+            candidates.push(t, g, visible)
+          }
+          if (settled) continue
+          const score = Math.min(0, least) + 1.5 * Math.min(1, g / 0.7)
+          if (score > top) {
+            top = score; low = least; fit = g; best = t; share.set(w, 4 * i)
+          }
+          // Keep the first close match for confidence. Just outside a
+          // face, still consider the remaining cells for interpolation.
+          settled = low >= -1e-4 && fit > 0.7
+          if (settled && (!bones || low >= 0)) break
         }
         if (best < 0) continue
         if (bones && low < 0) {
-          // Preserve the original confidence and limb eligibility. Only
-          // change the interpolation site for exterior lattice samples.
-          let distance=Infinity
-          for (const t of nearby) {
-            const o=12*t, p=x-inverse[o+9], q=y-inverse[o+10], r=z-inverse[o+11]
-            for(let k=0;k<3;k++)w[k+1]=inverse[o+3*k]*p+inverse[o+3*k+1]*q+inverse[o+3*k+2]*r
-            w[0]=1-w[1]-w[2]-w[3]
-            const least=Math.min(...w)
-            if (least<=-1.2 || least>=0 || !same(i,t) || agree(i,t)<Math.min(.7,fit))continue
-            for(let f=0;f<4;f++)if(w[f]<0){
-              const next=projectFace(a.node,a.tet,t,f,x,y,z,distance,closest)
-              if(next<distance){best=t;distance=next}
+          let distance = Infinity
+          for (let j = 0; j < candidates.length; j += 3) {
+            if (candidates[j+1] < Math.min(.7, fit)) continue
+            const t = candidates[j], visible = candidates[j+2]
+            for (let f = 0; f < 4; f++) if (visible & (1 << f)) {
+              const next = projectFace(a.node,a.tet,t,f,x,y,z,distance,closest)
+              if (next < distance) { best = t; distance = next }
             }
           }
           if(!Number.isFinite(distance))throw Error('No compatible face on the tissue volume')
