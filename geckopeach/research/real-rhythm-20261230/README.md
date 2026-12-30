@@ -186,3 +186,15 @@ This table compares the plan of our voice (times and pitch before the sound is m
 | speed from sentence to sentence, SD of ln | **0.10** | 0.11 0.13 0.23 | **0.07** | 0.08 0.11 0.17 |
 
 So both voices start high, fall deep, and do the same in each sentence. No reader does this so strongly. The independent check found the same with other readers and another method.
+
+## 11. First clips (30 December, 02:26 UTC): not final
+`clips-first/<text>-<form>.mp3`, texts k1 to k6, t1, t6, p1; -23 LUFS, mp3 128 kbit/s. Forms: `woman-now`, `woman-rhythm`, `man-now`, `man-rhythm`. The sound is `airreal` and `presentreal2` in all; only times and melody are different. The networks learned from the first 4 of 18 files (59 readers, 2,166 utterances) for 9 minutes. **Nobody has listened. The test of section 9 is not done.**
+
+What the first training shows (M, 26 other readers, dev.clean; log `data/repair-train-first.txt`):
+| | today (learned from Kokoro) | learned from readers |
+|---|---|---|
+| a pause or not, for each border of words (loss, less is better) | 0.31 and 0.28 | **0.156** |
+| part of the melody of the readers inside a sentence that it explains, women; today's melody made half as wide, which is the best width for it | 0.25 | **0.32** without the style, 0.41 with the style |
+| the same, men | 0.29 | 0.28 without the style, 0.33 with it |
+
+So Kokoro is too sure about its pauses: real readers make them at half of these places. For the men 27 readers are not enough yet; the next training uses more of them.

@@ -3,8 +3,8 @@ import os; os.environ.setdefault('XLA_FLAGS', '--xla_cpu_multi_thread_eigen=true
 import json, time, numpy as np, jax, jax.numpy as jnp, optax
 G = os.path.dirname(os.path.abspath(__file__)) + '/../../../'; UNIT = 3. # semitones, as in the networks of the page
 class Table:
-    def __init__(s, *prefix):
-        X, P, L, s.S = [], [], [], []
+    def __init__(s, *prefix, scale=True):
+        s.scale = scale; X, P, L, s.S = [], [], [], []
         for p in prefix:
             M = json.load(open(p + '.json')); n = len(s.S); f = lambda k: np.fromfile(f'{p}.{k}', np.float32).reshape(-1, sum(M['n'][k]))
             for k, T in (('pitch', X), ('pause', P), ('plen', L)): a = f(k); a[:, -1] += n; T.append(a)
@@ -19,7 +19,7 @@ class Table:
             if w.sum() < 60: s.o[k] = 0; continue
             m = np.median(v); v = v[np.abs(v - m) < 11] - m; s.who[n] = [m, np.std(v)]
         s.sex = {n: 'M' if m < 12 * np.log2(1.55) else 'F' for n, (m, _) in s.who.items()}; s.width = {g: np.median([w for n, (_, w) in s.who.items() if s.sex[n] == g] or [np.nan]) for g in 'MF'}
-        for n, (m, w) in s.who.items(): k = r == n; s.y[k] = (s.y[k] - m) / w * s.width[s.sex[n]]
+        for n, (m, w) in s.who.items(): k = r == n; s.y[k] = (s.y[k] - m) * (s.width[s.sex[n]] / w if s.scale else 1)
         s.o[np.abs(s.y) > 12] = 0; s.y = np.clip(s.y, -12, 12); s.y[s.o == 0] = 0; F = s.first; Z = np.full((len(s.S), 4), np.nan); s.mean = np.where(s.o.sum(1) > 0, (s.y * s.o).sum(1) / np.maximum(1, s.o.sum(1)), np.nan)
         for j, (a, b) in enumerate(zip(F[:-1], F[1:])):
             m = s.mean[a:b]; k = np.isfinite(m); n = b - a
@@ -77,7 +77,8 @@ def fit(w, X, Y, W, idx, kind='mse', minutes=3., lr=1e-3, drop=.1, wd=.02, B=153
             if done >= 1: break
         if test:
             v = score(ema); best = (v, ema, E) if v < best[0] else best
-            if E % max(1, 5) == 0 or done >= 1: print(say, 'pass', E, 'test', round(float(v), 4), 'best', round(float(best[0]), 4), f'{time.time() - t0:.0f} s', flush=True)
+            if E - best[2] > 12: done = 1. # no gain any more
+            if E % 5 == 0 or done >= 1: print(say, 'pass', E, 'test', round(float(v), 4), 'best', round(float(best[0]), 4), f'{time.time() - t0:.0f} s', flush=True)
     return best[1] if test else ema
 def run(w, X, idx):
     X1 = jnp.asarray(np.concatenate([X, X[:1] * 0]), jnp.float32); out = np.zeros((len(X), w['o'].shape[1]), np.float32); f = jax.jit(gru)

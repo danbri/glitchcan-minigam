@@ -8,15 +8,19 @@ FILES = dict(F=(f'{away}/new-voice-away.json', f'{away}/new-voice-away.bin'), M=
 def ps(t): return t.px, t.py[:, None], np.ones((len(t.py), 1), np.float32), t.pi
 bce = lambda f, y: float(np.mean(np.logaddexp(0, f) - f * y)); X, Y, W, I = ps(T)
 for g, f in FILES.items(): p = run(stored(*f, 'pause'), D.px, D.pi)[:, 0]; print('pauses of today', g, 'loss on dev', round(bce(p, D.py), 4), 'share', round(float((p > 0).mean()), 3), 'readers', round(float(D.py.mean()), 3))
-w = fit(stored(*FILES['F'], 'pause'), X, Y, W, I, 'bce', 2.5, 2e-3, .15, .05, test=ps(D), say='pauses'); P['pause'] = put(w); p = run(w, D.px, D.pi)[:, 0]; print('pauses new', round(bce(p, D.py), 4), 'share over 0', round(float((p > 0).mean()), 3))
+w = fit(stored(*FILES['F'], 'pause'), X, Y, W, I, 'bce', 1.5, 1.5e-3, .2, .08, test=ps(D), say='pauses'); P['pause'] = put(w); p = run(w, D.px, D.pi)[:, 0]; print('pauses new', round(bce(p, D.py), 4), 'share over 0', round(float((p > 0).mean()), 3))
 line = lambda X, Y, k: (lambda A: np.linalg.solve(A.T @ A + k * np.diag(np.r_[np.ones(A.shape[1] - 1), 0]), A.T @ Y))(np.c_[X, np.ones(len(X))]); at = lambda c, X: np.c_[X, np.ones(len(X))] @ c
 c = line(T.lx, T.ly, 30.); e = D.ly - at(c, D.lx); P['pauseLength'] = c; P['pauseRest'] = float(np.std(T.ly - at(c, T.lx))); print('length of a pause: SD of ln', round(float(D.ly.std()), 3), 'rest', round(float(e.std()), 3), 'middle (s)', round(float(.1 * np.exp(np.median(D.ly))), 3))
 # Style
 P['style'] = {}
 def usual(t, S): u = at(S['c'], t.u); return u
 for g in 'FM':
-    k = (T.g == g) & np.isfinite(T.z[:, 0]); Z = T.z[k].copy(); U = T.u[k]; mu, sd = np.nanmean(Z, 0), np.nanstd(Z, 0); Z = (Z - mu) / sd; c = np.stack([line(U[np.isfinite(z)], z[np.isfinite(z)], 60.) for z in Z.T], 1); R = Z - at(c, U); ok = np.isfinite(R).all(1); C = np.cov(R[ok].T); L = np.linalg.cholesky(C + 1e-6 * np.eye(5)); q = R @ np.linalg.inv(L).T; j = np.flatnonzero(k); nb = [a for a in range(len(j) - 1) if j[a + 1] == j[a] + 1 and T.S[j[a]]['reader'] == T.S[j[a + 1]]['reader'] and T.S[j[a + 1]]['place'] > 0 and np.isfinite(q[a]).all() and np.isfinite(q[a + 1]).all()]; nb = np.array(nb, int)
-    keep = [float(np.corrcoef(q[nb, i], q[nb + 1, i])[0, 1]) for i in range(5)] if len(nb) > 50 else [0.] * 5; kd = (D.g == g) & np.isfinite(D.z).all(1); Zd = (D.z[kd] - mu) / sd; P['style'][g] = S = dict(mu=mu, sd=sd, c=c, L=L, keep=np.clip(keep, 0, .9), n=int(k.sum()), pairs=len(nb)); print('style', g, 'SD (height, ln width, slope, last, ln speed)', sd.round(3), 'mean', mu.round(3), '\n   explained by the text, other readers', (1 - ((Zd - at(c, D.u[kd])) ** 2).mean(0) / Zd.var(0)).round(3), 'neighbours', np.round(keep, 2), len(nb)); print('   between the five:\n', np.corrcoef(R[ok].T).round(2), flush=True)
+    k = (T.g == g) & np.isfinite(T.z[:, 0]); Z = T.z[k].copy(); U = T.u[k]; mu, sd = np.nanmean(Z, 0), np.nanstd(Z, 0); Z = (Z - mu) / sd; c = np.stack([line(U[np.isfinite(z)], z[np.isfinite(z)], 60.) for z in Z.T], 1); R = Z - at(c, U); ok = np.isfinite(R).all(1); C = np.cov(R[ok].T); L = np.linalg.cholesky(C + 1e-6 * np.eye(5)); q = R @ np.linalg.inv(L).T; j = np.flatnonzero(k); row = {(T.S[a]['reader'], T.S[a]['text'], T.S[a]['at'], T.S[a]['place']): z for z, a in enumerate(j)}; nb = []
+    for z, a in enumerate(j):
+        v = T.S[a]; w = [row.get((v['reader'], v['text'], v['at'], v['place'] + 1)), row.get((v['reader'], v['text'], v['at'] + 1, 0))]; w = w[0] if w[0] is not None else w[1]
+        if w is not None and np.isfinite(q[z]).all() and np.isfinite(q[w]).all(): nb.append((z, w))
+    nb = np.array(nb, int).reshape(-1, 2)
+    keep = [float(np.corrcoef(q[nb[:, 0], i], q[nb[:, 1], i])[0, 1]) for i in range(5)] if len(nb) > 50 else [0.] * 5; kd = (D.g == g) & np.isfinite(D.z).all(1); Zd = (D.z[kd] - mu) / sd; P['style'][g] = S = dict(mu=mu, sd=sd, c=c, L=L, keep=np.clip(keep, 0, .9), n=int(k.sum()), pairs=len(nb)); print('style', g, 'SD (height, ln width, slope, last, ln speed)', sd.round(3), 'mean', mu.round(3), '\n   explained by the text, other readers', (1 - ((Zd - at(c, D.u[kd])) ** 2).mean(0) / Zd.var(0)).round(3), 'neighbours', np.round(keep, 2), len(nb)); print('   between the five:\n', np.corrcoef(R[ok].T).round(2), flush=True)
 # Melody
 P['pitch'] = {}; P['weight'] = {}; P['width'] = dict(T.width)
 def r2(y, f, o): m = (y * o).sum() / o.sum(); return 1 - (((y - f) ** 2) * o).sum() / (((y - m) ** 2) * o).sum()

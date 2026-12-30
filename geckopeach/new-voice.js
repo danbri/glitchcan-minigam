@@ -635,7 +635,8 @@ const RIME = [0.04, 0.35, 0.65, 0.96] // the four points of the pitch in a sylla
 
 class SentenceTimer extends Timer {
   pauseWishes(inputs) {
-    return inputs.length ? readBothWays(this.pause, inputs).map(([v]) => v) : []
+    const { limitAtMark = 0 } = this // more is needed for a pause at a mark; the first input: is there a mark?
+    return inputs.length ? readBothWays(this.pause, inputs).map(([v], i) => v - limitAtMark * inputs[i][0]) : []
   }
   // One sentence -> { phones: [{ p, t0, t1, strong }], closings (s), duration (s), voiced, levels }.
   // slow: 1 = the speed of the learned speech, less is faster; shift: semitones. place: { index, before (syllables), style } of the sentence before.
