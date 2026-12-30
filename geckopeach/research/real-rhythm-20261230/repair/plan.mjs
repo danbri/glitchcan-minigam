@@ -2,7 +2,7 @@
 // { form: { id: [ sentence: { p, t0, t1 (lists), word, pauses (s after each word), ends (mark after each word), y (four semitone values over 100 Hz for each syllable, without the pitch of the person), vowel, accent, func } ] } }
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { NewSpeaker } from '../../../new-voice.js'
-import { Sentence } from '../../../geckospeach.js?v=20261229real'
+import { Sentence } from '../../../geckospeach.js?v=20261230rhythm'
 const [forms, data, texts, out, ...names] = process.argv.slice(2), D = new URL('../../../data/', import.meta.url), text = (f) => readFileSync(f, 'utf8'), bin = (f) => { const b = readFileSync(f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }
 const speaker = new NewSpeaker(text(new URL('new-voice.json', D)), bin(new URL('new-voice.bin', D)), text(new URL('words.txt', D)))
 speaker.addRhythm('away', text(data + '/new-voice-away.json'), bin(data + '/new-voice-away.bin'))

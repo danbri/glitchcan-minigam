@@ -3,7 +3,7 @@
 // <prefix>.json: columns, and for each sentence { id, reader, place, inputs: styleInputs, syllables, speed (mean ln length less the length of the network), gap (s, to the next sentence) }.
 import { createReadStream, openSync, writeSync, closeSync, readFileSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
-import { Sentence, pauseInputsOf, VOWELS, withMatrices } from '../../../geckospeach.js?v=20261229real'
+import { Sentence, pauseInputsOf, VOWELS, withMatrices } from '../../../geckospeach.js?v=20261230rhythm'
 import { readBothWays, styleInputs } from '../../../new-voice.js'
 const [inp, out, json, bin] = process.argv.slice(2)
 const D = new URL('../../../data/', import.meta.url)

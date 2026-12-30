@@ -248,3 +248,12 @@ LibriTTS test.clean: 12 women with 103 sentences, 16 men with 135 (readers with 
 - **"Longest sound" of the man (0.60 s, limit 0.41) is a fault of the borders, not of the voice (M):** in all 17 places over 0.42 s, of all four forms, PocketSphinx put a quiet part into the next B, DH, D, L or N. The longest sound in our own score of these sentences is 0.27 s.
 - The voice still moves less inside a syllable than the middle woman reader (1.7; 1.9 2.5 2.6), and the readers often end with a creaky vowel (0 to 12 %); ours never.
 - The new pauses are longer than before (0.37 and 0.40 s; readers 0.29 and 0.32 in the middle).
+
+## 15. The page (not published; the coordinator decides)
+`node repair/page.mjs <people-live-7> <new folder> <folder with new-voice-readers.*> [woman's form] [man's form]` makes it. It puts only the changes of this branch into the engine of the given page (three-way merge), so it also works with a newer page. The list then has the woman and the man with the new rhythm and with the rhythm before.
+- Tested (M, Chromium, phone size 390 pixels, Node and two judges at work at the same time): all 7 persons speak to the end with each choice of the folds; first sound 61 to 79 ms after the press; 417 ms when the man is chosen and Say is pressed at once, before his file is loaded; Stop works; no errors; the page is not wider than the screen. Not tested on a real phone.
+- New data: 259 KB (209 KB with gzip). Work of the audio thread for 1 s of sound: 175 and 185 ms, as before.
+- The old persons are the same sample for sample (216 sounds, run again after the last edit: see section 16).
+- **Rule of section 9:** measure 13 failed in one sentence of the woman. So the page is a test build for the owner's ear, not a new standard voice.
+
+**Licences (R):** LibriTTS: CC BY 4.0 (card of https://huggingface.co/datasets/mythicinfinity/libritts). CMU ARCTIC: free for any use with the copyright notice of Carnegie Mellon University; the card of the copy https://huggingface.co/datasets/MikhailT/cmu-arctic says MIT. ARCTIC was used for the test only.

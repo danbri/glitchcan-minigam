@@ -2596,3 +2596,16 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - **A creaky last vowel has no pitch, and then a program takes the vowel before it.** Count the vowels without pitch, and give the last vowel also with "no pitch = low".
 - The steps of 25 ms of Kokoro are not borders. Use `natural-20261222/kokoro/labels.py`.
 - **What remains of the faults (measured, nobody listened):** pauses at places where readers make none (half of them are not in Kokoro), a pause at almost each comma, the same height and speed for each sentence, too much pitch on each strong word of the man, no creaky end in the man, vowels of the man too far apart. Kokoro has all of them too, but for that half of the pauses, a part of the equal height, and the clean end.
+
+### Pauses and melody learned from real readers (2026-12-30; record: `research/real-rhythm-20261230/README.md`, sections 8 to 16; programs in `repair/`)
+- **`reading: 'woman'` or `'man'` in the data of a person** switches the pauses, the melody and the speed of the sentences to networks of 245 LibriTTS readers (`new-voice-readers.json`, `.bin`). The lengths of the sounds stay: they were already as good as a reader.
+- **Real readers explain the melody better than Kokoro did.** Melody like the mean of nine new readers: woman 0.69 to 0.79, man 0.77 to 0.79 (middle reader 0.78). Pauses where no reader makes one: 0.7 and 1.0 to 0.03 in 10 sentences. The older attempt with 2 human readers was too small to see this.
+- **Take the style of each sentence out before you train** (height, width, slope, last syllable, speed) and give it to the network as input. Then the network learns the common tune, and at run time the style brings the life back. Text explains only 3 to 17 % of the style, so the rest must be chance.
+- **Chance has a price: test it with the correlation to a reader of the same sentence** (`repair/like.py`). Chance in the weight of strong words costs the most. With 0.7 the voice was farther from readers than before; 0.4 was the limit.
+- **Never let chance lift the end of a statement.** It sounds unfinished (inferred; seen in the plan of the first clips).
+- **A prediction is narrower than a reader.** Make it wider, but set the usual fall of the sentence back, or the sentence starts too high and falls too deep again.
+- **Choose on the plan, not on sound** (`repair/plan.mjs`, `against.py`: 1,300 sentences in 20 seconds). The sound followed the plan (test).
+- The most probable choice at each border gives too many pauses at commas and too few at other borders: use two limits.
+- Hugging Face limits the list calls for each hour. Write the file names into the program.
+- PocketSphinx puts a quiet part into the next B, D, DH, L or N: "longest sound" 0.5 s is then a border fault. Look at our own score.
+

@@ -17,10 +17,10 @@
 import {
   Geckospeach, Speaker, Tracks, Timer, Sentence, MouthNetwork, VOWELS, VOICED,
   answer, clip, inFours, layer, pauseInputsOf, planned, randomFrom, readText, sum, withMatrices,
-} from './geckospeach.js?v=20261229real'
+} from './geckospeach.js?v=20261230rhythm'
 
 const STEP = 0.01 // s
-const version = '?v=20261229real' // a new one after each change of this file, of its data or of geckospeach.js
+const version = '?v=20261230rhythm' // a new one after each change of this file, of its data or of geckospeach.js
 const CORE = new URL('new-voice-core.js' + version, import.meta.url)
 const files = {}
 
