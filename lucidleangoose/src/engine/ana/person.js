@@ -10,6 +10,7 @@ import { hemSwing } from './hem-swing.js'
 import { chestShare, joinNeck, onBody, putOn, wristShare } from './body-joins.js'
 import { ANA_FILES } from './files.js'
 import { readHeadSdf } from '../characters/skin-shell.js'
+import { palmMaterial } from './palm-material.js'
 import { handVolume } from './hand-volume.js'
 import { matrices, skin as bend, wrists } from '../../../docs/studies/rummage/figure.js'
 import { clothesArrays, clothesMesh } from './clothes-mesh.js'
@@ -40,7 +41,7 @@ export const OWN = 110, ELBOW = 253, STRIDE = 96, WORDS = STRIDE / 4, SAMPLES = 
 
 const pause = () => new Promise((ok) => setTimeout(ok))
 /** who: people.js. rest: the joints of the solver. phone: fewer strands. */
-export async function createPerson({ device, format, light, asset, make }, who, rest, { phone = false, real = false, hairShadow = true, copyHands } = {}) {
+export async function createPerson({ device, format, light, asset, make }, who, rest, { phone = false, real = false, hairShadow = true, copyHands, copyActivation } = {}) {
   const U = GPUBufferUsage, makeAside = hairMaker(), mesh = await clothesMesh(who, rest, real), [live, field] = await Promise.all([bodyFace(mesh, who, rest, { hair: 'other', light: false }), fields(who.name.toLowerCase())])
   const lights = { sun: light.place.sun, rim: light.place.fill, sky: light.place.sky, ground: light.place.ground }
   const look = lookOf(who), { head } = live, face = head.face, level = phone ? 'phone' : 'near'; heal(face); const a = mesh.userData, aside = makeAside(who, face, field, level) // goes on in the worker while the page makes the rest
@@ -106,7 +107,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   if (real && a.garmentPoints != null) {
     const file = await fetch(ANA_FILES['ana-hand-volume.bin'])
     if (!file.ok) throw Error('Hand volume did not load')
-    handTissue = await handVolume(device, await readHeadSdf(await file.arrayBuffer()), body, a.garmentPoints, a.n, WORDS)
+    handTissue = await handVolume(device, await readHeadSdf(await file.arrayBuffer()), body, a.garmentPoints, a.n, WORDS, palmMaterial(), copyActivation)
   }
   const surface = await handSurface(device, body, copyHands, handTissue)
   let handsBound = false

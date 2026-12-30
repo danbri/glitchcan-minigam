@@ -166,6 +166,13 @@ fn deform(@builtin(global_invocation_id) id:vec3u){
     update(uniform,handOffset,calm){
       const cmd=device.createCommandEncoder()
       copyHands(cmd,channels)
+      if(volume){
+        // The active volume replaces both coarse thenar/hypothenar hills.
+        // Leave contact, knuckle, long tendon and inertial loads intact.
+        for(const side of [0,1])cmd.clearBuffer(channels,4*(48*side+44),4)
+        cmd.clearBuffer(channels,4*hypothenarBase,8)
+        volume.recruit(cmd)
+      }
       for(const side of [0,1]){
         const base=4*48*side
         if(calm) cmd.clearBuffer(channels,base+4*45,12)

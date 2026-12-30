@@ -33,7 +33,7 @@ export function vertexBatches(n,cells) {
   return {refs,batches}
 }
 
-export const tetBasis = /* wgsl */ `
+export const basisCode = (material='') => /* wgsl */ `
 @compute @workgroup_size(64) fn prepare(@builtin(global_invocation_id) id:vec3u){
  let t=id.x;if(t>=arrayLength(&cells)){return;}
  let c=cells[t];let p=restPoint(c.x);
@@ -42,6 +42,7 @@ export const tetBasis = /* wgsl */ `
  let x=cross(b,d)/det;let y=cross(d,a)/det;let z=cross(a,b)/det;
  let g=array<vec3f,4>(-x-y-z,x,y,z);
  for(var k=0u;k<4u;k++){shape[t].g[k]=vec4f(g[k],det/6.);}
+ ${material}
 }
 
 fn gradient(t:u32)->mat3x3f{
@@ -57,9 +58,11 @@ fn cofactor(A:mat3x3f)->mat3x3f{
 }
 `
 
+export const tetBasis = basisCode()
+
 // One solver instance owns one actor's state. Slots 3 and 4 hold the
 // attachment inputs. The cranial volume also reads facial points and jaw.
-export async function tetPass(device,graph,{name,n,code,stateBytes,inputs,targets,writeMesh=false,sweeps=2}) {
+export async function tetPass(device,graph,{name,n,code,stateBytes,inputs,targets,writeMesh=false,sweeps=2,basisBytes=64}) {
   const {nodes,cells,refs,batches}=graph
   const U=GPUBufferUsage, nt=cells.length/4
   const buffers=[]
@@ -78,7 +81,7 @@ export async function tetPass(device,graph,{name,n,code,stateBytes,inputs,target
   device.queue.writeBuffer(order,0,work)
   buffers.push(order)
   const items=[alloc('rest',nodes),alloc('cells',cells),alloc('incidence',refs),inputs[0],inputs[1],
-    alloc('basis',64*nt),state,order,...inputs.slice(2)]
+    alloc('basis',basisBytes*nt),state,order,...inputs.slice(2)]
   const bind=device.createBindGroupLayout({entries:items.map((_,binding)=>({binding,
     visibility:GPUShaderStage.COMPUTE,buffer:{type:binding===7 || binding===9?'uniform':
       binding===5 || binding===6 || (binding===4 && writeMesh)?'storage':'read-only-storage',hasDynamicOffset:binding===7}}))})

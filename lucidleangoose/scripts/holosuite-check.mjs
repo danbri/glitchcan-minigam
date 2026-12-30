@@ -1,4 +1,4 @@
-// node scripts/holosuite-check.mjs <production build folder> <captures> [--activation|--surface-pair|--skin|--tissue|--parts|--dressed|--inertia|--face|--palms [--gesture]|--shadowbox [--overhead]|--fibres [--raise]|--tets [--hands|--head]|--support]
+// node scripts/holosuite-check.mjs <production build folder> <captures> [--activation|--surface-pair|--skin|--tissue|--parts|--dressed|--inertia|--face|--palms [--gesture]|--shadowbox [--overhead]|--fibres [--raise]|--tets [--hands [--activation]|--head]|--support]
 import { chromium } from 'playwright'
 import { existsSync, mkdirSync } from 'node:fs'
 import { resolve,sep } from 'node:path'
@@ -70,8 +70,34 @@ try{
       return buffer
     }
   })
-  if(handTets)await page.addInitScript(()=>{
-    // Count actual dispatches, without reading data back from the running app.
+  if(handTets)await page.addInitScript(count=>{
+    // Instrument only the browser test. The app never maps these buffers.
+    const create=GPUDevice.prototype.createBuffer
+    let device,activation,glow
+    GPUDevice.prototype.createBuffer=function(desc){
+      const palm=desc.label==='Hand tissue · recruitment'
+      const overlay=desc.label==='Holosuite · muscle activation' && desc.size===4*count
+      if(!palm && !overlay)return create.call(this,desc)
+      device=this
+      const buffer=create.call(this,{...desc,usage:desc.usage|GPUBufferUsage.COPY_SRC})
+      if(palm)activation=buffer
+      if(overlay)glow=buffer
+      return buffer
+    }
+    window.palmEffort=async groups=>{
+      const size=4*count
+      const dst=device.createBuffer({size:2*size,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
+      const cmd=device.createCommandEncoder()
+      cmd.copyBufferToBuffer(activation,0,dst,0,size)
+      if(glow)cmd.copyBufferToBuffer(glow,0,dst,size,size)
+      device.queue.submit([cmd.finish()])
+      await dst.mapAsync(GPUMapMode.READ)
+      const data=new Float32Array(dst.getMappedRange())
+      const sides=groups.map(ids=>ids.map(i=>data[i]))
+      const same=!!glow && data.subarray(0,count).every((v,i)=>v===data[count+i])
+      dst.destroy()
+      return {sides,same}
+    }
     const passes=window.handPasses={prepare:0,loadTargets:0,relax:0,publish:0}
     const proto=GPUComputePassEncoder.prototype, set=proto.setPipeline, run=proto.dispatchWorkgroups
     const bound=new WeakMap()
@@ -84,7 +110,7 @@ try{
       if(label.startsWith('Hand tissue · '))passes[label.split(' · ')[1]]++
       return run.apply(this,args)
     }
-  })
+  },(await import('../src/engine/ana/anatomy-gpu.js')).muscleCount)
   if(parts)await page.addInitScript(()=>{
     const counts=window.headCounts={placements:0,uploads:0}
     const set=GPUComputePassEncoder.prototype.setPipeline, write=GPUQueue.prototype.writeBuffer
@@ -244,7 +270,7 @@ try{
     }
   })
   const html=existsSync(resolve(root,'holosuite.html'))?'holosuite.html':'index.html'
-  await page.goto('https://suite.test/'+html+(activation?'?activation=1&move=box&view=trunk':pair?'?layer=skin&view=trunk&move=box':shadowbox?'?layer=muscles&view=trunk&move=box':palms?'?layer=muscles&view=right&move=hands':fibres?'?layer=muscles&view=face&move=star':support?'?support=1':face?'?explode=Face':headTets?'?move=face&layer=tets&view=face':handTets?'?move=hands&layer=tets&view=right':tets?'?layer=tets&move=star&tighten=3':inertia?'?inertia=1':parts?'?explode=1':skin?'?layer=skin':tissue?'?layer=muscles':''),{waitUntil:'domcontentloaded'})
+  await page.goto('https://suite.test/'+html+(activation && handTets?'?move=hands&layer=tets&view=right&activation=1':activation?'?activation=1&move=box&view=trunk':pair?'?layer=skin&view=trunk&move=box':shadowbox?'?layer=muscles&view=trunk&move=box':palms?'?layer=muscles&view=right&move=hands':fibres?'?layer=muscles&view=face&move=star':support?'?support=1':face?'?explode=Face':headTets?'?move=face&layer=tets&view=face':handTets?'?move=hands&layer=tets&view=right':tets?'?layer=tets&move=star&tighten=3':inertia?'?inertia=1':parts?'?explode=1':skin?'?layer=skin':tissue?'?layer=muscles':''),{waitUntil:'domcontentloaded'})
   const shot=async n=>{await page.screenshot({path:out+'/'+n+'.png'});console.log(n)}
   const click=async (id,v)=>page.click('[data-action="'+id+'"]'+(v?'[data-val="'+v+'"]':''))
   const tick=()=>page.locator('#tick').textContent().then(parseFloat)
@@ -275,7 +301,7 @@ try{
       }
     })
   }
-  if(activation){
+  if(activation && !handTets){
     await checkStage()
     const sample=async()=>{
       const data=await page.evaluate(()=>window.sampleHeat())
@@ -482,7 +508,10 @@ try{
     }
     assert.deepEqual(errors,[])
   }else if(handTets){
+    const {pathGroups}=await import('../src/engine/ana/tissue-drive.js')
+    const groups=pathGroups(['hand'])
     const counts=()=>page.evaluate(()=>window.handPasses)
+    let previous
     const initial=await counts()
     assert.equal(initial.prepare,1)
     for(const side of ['right','left']){
@@ -492,6 +521,19 @@ try{
       await checkStage()
       assert.equal(await page.getAttribute('#stage','data-layer'),'Tets')
       await shot('hands-tets-'+side)
+      const {sides:signals,same}=await page.evaluate(groups=>window.palmEffort(groups),groups)
+      if(activation){
+        assert.ok(same,'Activation overlay and palm tissue differ')
+        const heat=await page.evaluate(()=>window.sampleHeat())
+        console.log('Matched activation',await tick(),heat)
+        assert.ok(heat.sum>0 && heat.cool && heat.peak>.1)
+      }
+      console.log('Intrinsic peaks',await tick(),signals.map(values=>Math.max(...values)))
+      for(const [i,values] of signals.entries()){
+        assert.ok(values.every(v=>v>=0 && v<=1) && values.some(v=>v>0))
+        if(previous)assert.notDeepEqual(values,previous[i])
+      }
+      previous=signals
     }
     const stats=await counts()
     console.log('Live hand dispatches',stats)

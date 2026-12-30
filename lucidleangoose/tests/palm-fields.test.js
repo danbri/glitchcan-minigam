@@ -72,3 +72,29 @@ test('straight palm fields fit within the skin and between the baked bones',asyn
   assert.ok(inside/count<.05)
   assert.ok(deep<2.4 && belly<1.2)
 })
+
+test('the hand volume uses the rendered muscle sites, cross-sections and channels in each palm',async()=>{
+  const {palmMaterial}=await import('../src/engine/ana/palm-material.js')
+  const {ANA_BODY}=await import('../src/engine/characters/skin-shapes.js')
+  const {data,muscleCount,pull}=palmMaterial()
+  const rows=bindPalms([1,-1].map(sign=>({
+    at:ANA_BODY.joints.wrist.map((x,k)=>x*.001*(k===2?sign:1)),k:1,
+  })))
+  assert.equal(data.length,16*rows.length)
+  assert.ok(pull>0)
+  assert.equal(muscleCount,150)
+  const near=(x,y)=>assert.ok(Math.abs(x-y)<.0001,x+' vs '+y)
+  for(const [i,{a,b,width,depth,channel}] of rows.entries()){
+    const h=data.subarray(i*16,i*16+16)
+    assert.equal(h[12],channel)
+    near(1/h[7],width*1000)
+    near(1/h[11],depth*1000)
+    near(Math.hypot(...h.subarray(4,7)),1)
+    near(Math.hypot(...h.subarray(8,11)),1)
+    near(h[4]*h[8]+h[5]*h[9]+h[6]*h[10],0)
+    for(const k of [0,1,2]){
+      near(h[k]-h[4+k]/h[3],a[k]*1000)
+      near(h[k]+h[4+k]/h[3],b[k]*1000)
+    }
+  }
+})

@@ -31,7 +31,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
   const who = PEOPLE[0], light = anaLight(host.device, host.frame, lamps)
   const runtime = await controller()
   const now = await studioMotor(host.device, who, runtime, first, options)
-  const person = await createPerson({ ...host, light }, who, now.rest, { phone, real: now.real, hairShadow, copyHands: now.copyHands })
+  const person = await createPerson({ ...host, light }, who, now.rest, { phone, real: now.real, hairShadow, copyHands: now.copyHands, copyActivation: now.copyActivation })
   const palette = await createLayerPalette(host.device, person.bones, RIG)
   const primary = await createFigurePlacement(host.device, person.bones, palette.shoulder,
     now.rest, handRestFrames, who.len, now.copyLinks)

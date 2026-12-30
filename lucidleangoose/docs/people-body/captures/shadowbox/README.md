@@ -6,7 +6,7 @@
 
 ### What reaches the surface
 
-[The recorded tick 64–72 interval](../../../../tests/fixtures/shadowbox/forearms/box-64.json.gz) contains all 24 compartment signals. Starting with the same positions, velocities, incoming waves and bone motion, change only the forearm effort in the bulk solve. The first control mutes it. The second assigns each compartment the original mean of its side’s 21 extrinsic motor signals while retaining local fibre directions. The untouched repeat matched all 4,965 final positions exactly.
+[The recorded tick 64–72 interval](../../../../tests/fixtures/shadowbox/forearms/box-64.json.gz) contains all 24 compartment signals. Starting with the same positions, velocities, incoming waves and bone motion, change only the forearm effort in the bulk solve. The first control mutes it. The second assigns each compartment the original mean of its side’s 22 extrinsic motor signals while retaining local fibre directions. The untouched repeat matched all 4,965 final positions exactly.
 
 RMS and peak measure surface displacement differences between the elbow and carpus. Shortening is the percentage reduction in volume-weighted fibre length compared with the control. A negative number means the local signals produced less overall shortening than the uniform mean.
 

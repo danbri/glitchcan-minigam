@@ -1,6 +1,6 @@
-import { vertexBatches, tetBasis, tetPass } from './tet-graph.js'
+import { vertexBatches, basisCode, tetPass } from './tet-graph.js'
 
-// Fine SDF hand domains. Solve passive displacements in the material
+// Fine SDF hand domains. Solve active and passive displacements in the material
 // frame before articulation. The pressure, tendon and inertial targets
 // already come from the motor. No second mass or contact impulse here.
 export function handTables({a,armCount}, offset, count) {
@@ -38,9 +38,9 @@ export function handTables({a,armCount}, offset, count) {
 // tetrahedron, force_i = -V (grad u + grad u^T + 4 tr(grad u) I) grad N_i.
 // The block diagonal is bounded by 6 V |grad N_i|². Update one
 // independent set at a time, reversing the order on the return sweep.
-const code=/* wgsl */ `
+const shader=({muscleCount,pull})=>/* wgsl */ `
 struct Fit { rest:vec4f, normal:vec4f }
-struct Shape { g:array<vec4f,4> }
+struct Shape { g:array<vec4f,4>, heads:vec4u }
 struct State { u:vec4f, goal:vec4f }
 @group(0) @binding(0) var<storage,read> nodes:array<vec4f>;
 @group(0) @binding(1) var<storage,read> cells:array<vec4u>;
@@ -52,13 +52,42 @@ struct State { u:vec4f, goal:vec4f }
 @group(0) @binding(7) var<uniform> batch:vec4u;
 
 fn restPoint(i:u32)->vec3f{return nodes[i].xyz;}
-${tetBasis}
+struct Belly { centre:vec4f, axis:vec4f, across:vec4f, motor:vec4f }
+@group(0) @binding(8) var<storage,read> heads:array<Belly>;
+@group(0) @binding(9) var<uniform> activity:array<vec4f,${Math.ceil(muscleCount/4)}>;
+
+// Symmetric four-point tetrahedral quadrature. A sample inside multiple
+// ellipsoids belongs only to the deepest one in normalised coordinates.
+// A zero index denotes passive material. Assign once, entirely on GPU.
+fn fibres(c:vec4u)->vec4u{
+ let p=restPoint(c.x);let q=restPoint(c.y);let r=restPoint(c.z);let s=restPoint(c.w);
+ let middle=.25*(p+q+r+s);
+ let halfCount=arrayLength(&heads)/2u;
+ let first=select(0u,halfCount,middle.z<0.);
+ let delta=array<vec3f,4>(p-middle,q-middle,r-middle,s-middle);
+ var result=vec4u(0u);
+ var best=vec4f(1.);
+ for(var h=first;h<first+halfCount;h++){
+   let m=heads[h];
+   let centre=middle-m.centre.xyz;
+   let depth=cross(m.axis.xyz,m.across.xyz);
+   for(var j=0u;j<4u;j++){
+     let v=centre+delta[j]*inverseSqrt(5.);
+     let local=vec3f(dot(v,m.axis.xyz)*m.centre.w,dot(v,m.across.xyz)*m.axis.w,dot(v,depth)*m.across.w);
+     let rr=dot(local,local);
+     if(rr<best[j]){best[j]=rr;result[j]=h+1u;}
+   }
+ }
+ return result;
+}
+${basisCode('shape[t].heads=fibres(c);')}
+
 @compute @workgroup_size(64) fn loadTargets(@builtin(global_invocation_id) id:vec3u){
  let i=id.x;if(i>=arrayLength(&state)){return;}
  var goal=vec3f(0.);
  if(fit[i].rest.w>0.){
    let j=u32(fit[i].rest.w)-1;
-   goal=1000.*(vec3f(mesh[j],mesh[j+1],mesh[j+2])-fit[i].rest.xyz);
+   goal=(vec3f(mesh[j],mesh[j+1],mesh[j+2])-fit[i].rest.xyz)/fit[i].normal.w;
  }
  // Restart from rest at every evaluation. Temporal history belongs to
  // the pressure and tendon passes, which advance only on physics ticks.
@@ -76,6 +105,26 @@ ${tetBasis}
    let pressure=4.*(du[0].x+du[1].y+du[2].z);
    f-=g.w*((du+transpose(du))*g.xyz+pressure*g.xyz);
    diag+=6.*g.w*dot(g.xyz,g.xyz);
+   // Same tensile energy as the body solve, in units of shear modulus.
+   // A fibre at rest bears pull * activation. It goes slack at 70%.
+   let loaded=shape[t].heads;
+   if(any(loaded!=vec4u(0u))){
+     for(var k=0u;k<4u;k++){
+       if(loaded[k]==0u){continue;}
+       let m=heads[loaded[k]-1u];
+       let lane=u32(m.motor.x);
+       let effort=clamp(activity[lane/4u][lane%4u],0.,1.);
+       let axis=m.axis.xyz;
+       let line=axis+du*axis;
+       let stretch=length(line);
+       if(effort>0. && stretch>.7){
+         let stiffness=.25*g.w*effort*${pull}/.3;
+         let y=dot(g.xyz,axis);
+         f-=stiffness*(stretch-.7)*y*(line/stretch);
+         diag+=stiffness*y*y;
+       }
+     }
+   }
  }
  let u=state[i].u.xyz;
  // Distributed attachment to the active boundary. In mm, relative
@@ -101,7 +150,7 @@ ${tetBasis}
 @compute @workgroup_size(64) fn publish(@builtin(global_invocation_id) id:vec3u){
  let i=id.x;if(i>=arrayLength(&state) || fit[i].rest.w==0.){return;}
  let j=u32(fit[i].rest.w)-1;
- let x=fit[i].rest.xyz+.001*state[i].u.xyz;
+ let x=fit[i].rest.xyz+fit[i].normal.w*state[i].u.xyz;
  // Transport the rest normal by the volume-weighted cofactor. This
  // includes shear and spreading from adjacent nodes, even at zero load here.
  let n=fit[i].normal.xyz;
@@ -118,17 +167,25 @@ ${tetBasis}
 }
 `
 
-export async function handVolume(device,file,body,offset,count,stride) {
+export async function handVolume(device,file,body,offset,count,stride,material,copyActivation) {
+  const {data,muscleCount}=material
+  if(typeof copyActivation!=='function')throw Error('Hand tissue requires committed motor activation')
+  const heads=device.createBuffer({label:'Hand tissue · palm fields',size:data.byteLength,
+    usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST})
+  device.queue.writeBuffer(heads,0,data)
+  const activity=device.createBuffer({label:'Hand tissue · recruitment',size:16*Math.ceil(muscleCount/4),
+    usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST})
   const {nodes,cells,vertices,refs,batches}=handTables(file,offset,count)
   const n=vertices.length, fit=new Float32Array(8*n)
   const fitBuffer=device.createBuffer({label:'Hand tissue · rest vertices',size:fit.byteLength,
     usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST})
-  const pass=await tetPass(device,{nodes,cells,refs,batches},{name:'Hand tissue',n,code,
-    stateBytes:32,inputs:[fitBuffer,body],targets:'loadTargets',writeMesh:true})
+  const pass=await tetPass(device,{nodes,cells,refs,batches},{name:'Hand tissue',n,code:shader(material),basisBytes:80,
+    stateBytes:32,inputs:[fitBuffer,body,heads,activity],targets:'loadTargets',writeMesh:true})
   return {
     file,body,offset,state:pass.state,
+    recruit(cmd){copyActivation(cmd,activity)},
     bind({points},base){
-      const active=new Set(points.map(p=>p.at))
+      const active=new Map(points.map(p=>[p.at,p.scale]))
       fit.fill(0)
       vertices.forEach((i,k)=>{
         const at=i*stride
@@ -136,10 +193,11 @@ export async function handVolume(device,file,body,offset,count,stride) {
         fit.set(base.subarray(at,at+3),8*k)
         fit.set(base.subarray(at+3,at+6),8*k+4)
         fit[8*k+3]=at+1
+        fit[8*k+7]=active.get(at)
       })
       device.queue.writeBuffer(fitBuffer,0,fit)
     },
     solve:pass.solve,
-    close(){fitBuffer.destroy();pass.close()},
+    close(){heads.destroy();activity.destroy();fitBuffer.destroy();pass.close()},
   }
 }
