@@ -2634,3 +2634,13 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - **For real readers take the middle value over their vowels, not the mean of the power.** One wrong border puts a part of an S into a vowel, and the mean shows only this.
 - **The level of one kind of sound changes by 6 dB between two sets of 25 texts** (T before S: -20 and -14 dB). Choose and test such a number on 40 or more different sentences, not on one carrier sentence.
 - Lower and middle man with one rhythm and one kind of folds stay near each other (TitaNet 0.81; the same man before and after a repair has 0.89).
+
+### Which part of the fine form makes the machine sound? (2026-12-30; record: `research/fine-form-20261230/README.md`)
+- Our source in the true envelope costs about half of the NISQA loss of the engine (man 0.55 of 1.10, woman 0.31 of 0.55), and a quarter of the loss in the near frame.
+- The irregular part of a real source is not noise by chance. The true changes or the true rest, moved 4 pulses, cost as much as a wrong source. Made noise with the correct power in each pulse and band does not repair it. So do not add jitter, shimmer or noise by chance to reach the numbers.
+- These controls also mean that the exchange of single parts is a rough method. Read shares as an indication, and compare whole sources.
+- One true part in our source does not repair the voice. Give size, phase, changes and rest together. Made noise is sufficient over 3.5 kHz.
+- Goals: `data/goals.md`, 72 readers, by loudness. Measure your sound with `scripts/real.py`; the values are in the units of that program. am_michael is less regular than 90 % of real men, so he is not the goal for the folds.
+- The form of the noise inside the period cannot be measured this way: made sounds with constant noise read 2 to 7 dB.
+- Compare noise shares only on the same pulses. A program that keeps only clearly voiced pulses reads several dB less noise.
+- `lack.load` reads 16 and 48 kHz only; a 24 kHz file gives a wrong sound with no error. Do not name a Python file `numbers.py`: it hides a standard module.

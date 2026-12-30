@@ -4,6 +4,8 @@ Branch `wip/geckospeach-fine`, from `wip/geckospeach-join`, with `wip/geckospeac
 **No person has judged this. A computer score never proves a good voice.** Sections 1 to 6 were written and pushed before any number of this work.
 This file is the diagnosis. The two repairs have their own files: `physics.md` (rules in the engine) and `learned.md` (learned from sound).
 
+**State, 11:10 UTC:** ready. The answer is in section 8, the goals for the builders in section 9, the limits in section 10. The controls fail by rule 3; read this first.
+
 ## 1. The question
 `../where-lost-20261230/README.md`, sections 10 to 14 (M): the largest loss is between the picture of the teacher and our sound, in the fine form of the voiced sounds: pulses, noise between the harmonics, phases. Which of these parts makes the loss, and what does a real source have that ours does not have?
 I had seen the file of scores `form.log` of that work before I wrote this (exchange of irregular part, phase and size of frames, 08:50 UTC). It says for the man: NISQA -1.10, of which our irregular part alone costs 0.85, our sizes of the harmonics 0.88, our phases 0.35; with sizes and phases of the teacher the loss is only 0.14. So my forecasts are not blind.
@@ -77,3 +79,111 @@ For each reader (LibriTTS), then the middle and the range (10 to 90 %) of the re
 - Another agent deleted the inputs (`lost/in-*`, our sounds `heard`) at about 09:38 UTC, after all forms of this plan were made. Nothing is lost here.
 - **10:35 UTC, a fault in the closings of the folds, and a second run.** All forms of the first run used the closings of the teacher that `text-20261229/scripts/person.py` finds (they hold the period to 1 % and the place to 0.5 ms). With the closings of `real.py` (Praat pitch, then `epochs.py`, nothing held) the noise share of the same sounds is much smaller: man under 800 Hz -12.6 dB (first -9), at 0.8 to 1.5 kHz -5.3 (-2.3); woman -22.7 (-12.7) and -13.5 (-5). So a large part of what I called noise in the first run was a wrong place of the closing. The first run (`data/forms-1.txt`, `data/forms-1.json`) shows too much noise and too little pulse. **The second run** makes everything again with the better closings, also our own sound (the engine gets the better closings). Same sentences, same rules, same forecasts; no form is chosen, so nothing is fitted to the test. In addition: is our whole sound `heard` better with the better closings? Forecast (I): NISQA +0.05 man, +0.05 woman; the share of the noise falls to 35 %, the share of the change grows to 25 %.
 - **10:50 UTC, correction of the entry of 10:35.** The smaller noise share came mostly from a choice of pulses, not from better closings: `real.py` keeps only the pulses that Praat calls voiced (44 % of the time against 60 %), and these are the regular half. On the same pulses both closings give the same noise under 1.5 kHz (man -15.7 and -15.3 dB, woman -24.3 and -24.6); over 2.5 kHz the first run shows 1.8 to 2 dB too much noise. A wider search for the closing (up to 1.5 ms) changes nothing. **So the first run stands**, and it holds more of the weak and irregular voice. The second run stays as a check on the regular half, with fewer forms.
+
+## 8. Results (24 test sentences; change against `true`; standard errors in the data files)
+Data: `data/forms-1.txt` (first run, 60 % of the time is exchanged), `data/forms-2.txt` (second run, only the regular part, 44 %), `data/people.txt` (four ARCTIC readers, 10 sentences each). No person has listened to these forms before this text.
+
+**Answer in short.**
+1. (M) Our source, put into the true envelope of the teacher, costs the man 0.55 NISQA and the woman 0.31. The whole engine sound costs 1.10 and 0.55. So the source in the voiced sounds explains about half of the NISQA loss. The near frame says less: 2.5 of 9.4 (man), 1.3 of 4.7 (woman), about a quarter. The rest is in the envelope, the edges and the sounds without voice (I).
+2. (M) For the man the largest share is in N, the part that is not the same from pulse to pulse. For the woman N and the changes from pulse to pulse have about equal shares.
+3. (M) N is not noise by chance. Made noise with the same power in each band, in each single pulse, or with the same size at each frequency, does not repair it. The phases of N against its pulse carry it.
+4. (M) One true part in our source does not repair the voice. For the woman no single part gives back a clear amount.
+5. **The controls fail (rule 3), so items 2 to 4 are an indication, not a proof.** See below.
+
+### Shares of the loss of our source (mean over all orders of exchange)
+| | man, first run | man, regular part | woman, first run | woman, regular part |
+|---|---|---|---|---|
+| Loss of `ours`: NISQA; UTMOS22; near frame | -0.55; -0.21; +2.5 | -0.21; -0.22; +1.9 | -0.31; -0.06; +1.3 | -0.31; -0.08; +1.0 |
+| Size of the pulse, share of NISQA; UTMOS22; near | 10; -14; -7 % | 22; -6; -10 % | 15; -104; -2 % | 10; 0; 6 % |
+| Phase of the pulse | 24; 8; 13 % | 61; 18; 24 % | 23; 3; 25 % | 13; 8; 38 % |
+| Changes from pulse to pulse | 14; -1; 22 % | -1; 10; 24 % | 34; 18; 11 % | 38; 52; 16 % |
+| N, the irregular part | **52; 107; 72 %** | 18; 78; 62 % | **28; 182; 65 %** | **39; 40; 40 %** |
+
+A share under 0 or over 100 % is possible: a part of ours can be better with our other parts than with true ones. The woman loses only 0.06 to 0.08 in UTMOS22, so her shares of UTMOS22 say little.
+**Rule 2 applied:** N is a cause for the man in the first run (not in NISQA in the regular part) and for the woman in both. The changes are a cause for the woman only in the regular part. Size and phase do not pass (the phase of the man in the regular part misses by 1 % in the near frame).
+
+### One change at a time, first run (NISQA; UTMOS22; near frame x 100)
+| | form | man | woman |
+|---|---|---|---|
+| a | `true`, absolute | 4.13; 4.28; 267.3 | 3.86; 4.50; 266.4 |
+| b | `soundform`: mean form for each sound | -0.12; -0.21; 0.0 | -0.48; -0.12; +0.5 |
+| b2 | `oneform`: one form for all | -0.14; -0.41; +0.6 | -0.24; -0.12; +0.9 |
+| c1 | `eventime`: no change of the period | -0.03; -0.03; +0.3 | -0.09; -0.01; +0.2 |
+| c2 | `evenstrength` | -0.03; -0.01; -0.5 | -0.06; -0.01; -0.1 |
+| c3 | `evenform` | -0.05; -0.02; 0.0 | -0.12; 0.00; +0.1 |
+| c | `evenall` | -0.09; -0.05; +0.2 | -0.22; -0.02; +0.1 |
+| d | `flatnoise`: made noise, constant in the period | -0.21; -0.87; +1.1 | -0.25; -0.54; +0.7 |
+| d2 | `nonoise`: without N | -0.55; -0.72; +10.9 | -0.24; -0.38; +6.0 |
+| e | `beatnoise`: made noise with the measured form in the period | -0.20; -0.87; +1.9 | -0.29; -0.59; +0.1 |
+| e2 | `opennoise`: made noise in the open phase | -0.25; -0.69; +1.3 | -0.21; -0.33; -0.5 |
+| f | `minphase` | -0.14; -0.18; +0.8 | -0.28; -0.07; +0.5 |
+| f2 | phase of our pulse | -0.19; -0.30; +0.3 | -0.23; -0.13; +0.3 |
+| g | `ours` | -0.55; -0.21; +2.5 | -0.31; -0.06; +1.3 |
+| h1 | ours with the true size | -0.43; -0.43; +3.3 | -0.26; -0.22; +1.6 |
+| h2 | ours with the true phase | -0.35; -0.50; +1.9 | -0.34; -0.19; +1.2 |
+| h3 | ours with the true changes | -0.39; -0.30; +1.4 | -0.29; -0.09; +1.0 |
+| h4 | ours with the true N | -0.25; -0.28; +1.2 | -0.36; -0.15; +0.7 |
+| | only N is ours | -0.41; -0.47; +2.1 | -0.29; -0.32; +0.8 |
+| | only the changes are ours | -0.09; -0.08; -0.3 | -0.26; -0.05; +0.1 |
+| control | `laterchance`: true changes, 4 pulses late | -0.16; -0.36; +0.3 | -0.39; -0.11; -0.3 |
+| control | `laternoise`: true N, 4 pulses late | -0.45; -0.83; +3.1 | -0.50; -0.36; -0.2 |
+| control | `chance`; `othernoise` (by lot), NISQA; UTMOS22 | -0.22; -0.45 and -0.51; -0.75 | -0.33; -0.08 and -0.46; -0.34 |
+
+### The controls (rules 1 and 3)
+- (M) The controls keep each number of the source and only move the irregular part to another pulse. They lose more than a third of `ours`, for the man and the woman, with both kinds of control. **By rule 3 the method is too rough to judge a single form.** By rule 1 almost no single form counts: the losses of (b) to (f) are not clearly larger than those of the controls. The clear exception is `nonoise` in the near frame.
+- `true` passes with no loss, but this form is equal to the original, so it does not test the roughness.
+- Two explanations are possible. (I) N and the changes belong to their pulse, as a real movement of the folds does. Or the division into P, C and N leaves true pulse in N, and each exchange breaks a sound that was whole. These data do not separate them. In both cases the result for a builder is the same: a mean pulse with irregular parts added by chance is not a natural source.
+
+### By band
+- (M) NISQA: our source only under 1 kHz costs the man 0.29 and the woman 0.21, the largest of the three bands. The true source only under 1 kHz gives back 0.39 of 0.55 (man) and 0.23 of 0.31 (woman). In UTMOS22 this same repair makes the man worse (-0.33 against -0.21). The measures do not agree.
+- (M) Made noise only over 3.5 kHz costs little: -0.07 and -0.10 (man), +0.03 and -0.01 (woman).
+
+### What in N is not chance
+| form (NISQA; UTMOS22) | man | woman |
+|---|---|---|
+| `flat2`: made noise, constant | -0.22; -0.71 | -0.28; -0.10 |
+| `pulsenoise`: power of each single pulse, 24 bands | -0.21; -0.69 | -0.30; -0.09 |
+| `sizenoise`: true size at each frequency, phases by chance | -0.33; -0.62 | -0.39; -0.09 |
+| `halfnoise`: half true, half made | -0.09; -0.21 | -0.16; -0.02 |
+
+Both repairs give back under a quarter. By the forecast of 09:55 UTC the phases of N against the pulse carry the loss.
+
+### Better closings for the engine
+(M) The engine with the closings of `real.py` (`heard2`) is not better: man -1.09 (before -1.10), woman -0.77 (before -0.55). UTMOS22 falls for both.
+
+### Real readers (bdl, rms, slt, clb)
+(M) Mean of the four, NISQA; UTMOS22: `ours` -0.16; -0.16. `flatnoise` -0.16; -0.32. `evenall` -0.09; -0.05. `oneform` -0.09; -0.13. `minphase` -0.13; -0.19. Controls -0.18; -0.37 and -0.23; -0.43. The controls lose more than `ours` here also. So the pattern is not only a property of Kokoro.
+
+### Forecasts against results
+| forecast | result |
+|---|---|
+| `ours` -0.4 woman, -1.1 man | -0.31; -0.55: the man was wrong by half |
+| shares size, phase, change, N: 35, 20, 10, 35 woman; 45, 15, 10, 30 man | 15, 23, 34, 28; 10, 24, 14, 52: wrong for the size, which is small |
+| `evenall` -0.10; -0.15 | -0.22; -0.09 |
+| `flatnoise` -0.15; -0.20 | -0.25; -0.21 |
+| `beatnoise` better than `flatnoise` | wrong: no gain |
+| `soundform` -0.05 | wrong: -0.48 woman, -0.12 man |
+| controls under 0.05 | wrong: 0.16 to 0.51 |
+| `flatnoise`: most of the loss under 1 kHz; over 3.5 kHz under 0.05 | man wrong (most at 1 to 3.5 kHz), woman right |
+| second run: `heard2` +0.05; N 35 %, changes 25 % | wrong: 0.00 and -0.22; N 18 and 39 %, changes -1 and 38 % |
+
+## 9. The goals for the two builders
+The full table is in [data/goals.md](data/goals.md): 72 readers, five steps of loudness, women and men apart.
+- **Man (man8), too regular (M; the values of the form and of N are in the units of the program).** Change of the period 0.29 % in the loud voice; real men 0.68 (0.51 to 1.07). At -8 to -12 dB 0.51; real men 1.76 (1.06 to 3.49). Change of the strength 0.11 dB; real men 0.26 (0.18 to 0.42). Change of the form at 1 to 2 kHz 0.24 dB; real men 0.68 (0.33 to 1.15). N under 0.8 kHz at -8 to -12 dB is -21.4 dB; real men -12.5 (-17.2 to -9.8).
+- **folds8 (M):** the period changes too much in the loud voice (1.35 %) and too little in the weak voice (2.8 %; real men 6.0). A real voice becomes 6 to 9 times less regular from loud to weak.
+- **Woman (woman8, M):** inside the range in most rows. Outside: N under 0.8 kHz too low in the loud voice (-26.3; real women -22.5, -25.5 to -18.8) and too much noise over 5 kHz (13.1; 4.6, 1.0 to 9.6).
+- **Order (M, with made sounds as the scale):** changes of the period are nearly independent from pulse to pulse (relation about 0.0). Changes of the strength are slower than independent ones (-0.38; independent changes read -0.72). man8 is too slow in both (+0.18; -0.09).
+- **Place in the phrase (M):** period of men 1.66, 1.30, 1.53 % at the start, inside, at the end (women 1.26, 1.03, 1.19). N under 0.8 kHz of men -13.7, -15.8, -11.8 dB (women -17.6, -18.2, -16.0). The relation to pitch is weak; the relation to loudness is strong.
+- **Do not add these numbers by chance (M here and in where-lost).** The controls have the correct numbers and lose. The irregular part must come with its pulse: from a model of the folds (physics) or from the parts of whole pulses that a network gives (learned). To reach the numbers is necessary for a person-like source (I); it is not sufficient.
+- **For both:** give the size, the phase, the changes and N together, and test the whole source in the true envelope first (`scripts/make.py`, `ours` in place of the new source). Work under 1 kHz first; made noise is sufficient over 3.5 kHz.
+- am_michael is less regular than about 90 % of the real men. Do not use him as the goal for the folds.
+
+**Limits of the numbers (M, `data/made-test.txt`):** period and strength come back within 17 % (noise at -10 dB alone reads as 0.7 dB of strength). The form reads about 0.75 of its true value. The noise reads 1 dB too high under 0.8 kHz, 5 to 7 dB too high over 0.8 to 3.5 kHz at -20 dB, and more above. A man without any noise reads -22.5 dB under 0.8 kHz and -13 to -17 dB over it, and changes of the pulse alone also raise the value (2 % of period and 2 dB: -15.5 dB). By the 25 % rule of section 6 only the value under 0.8 kHz is a goal, down to about -19 dB. Over 0.8 kHz the number is only good to compare two sounds with this program. The form of the noise inside the period does not come back from made sounds; **there is no goal for it.** The task asked for it.
+
+## 10. Limits and open items
+- Computer scores only. The owner has not judged. The clips (commit e4ed5d9b3) are for that; they come from the first run.
+- The first run was read more than one time and forms were added after the first numbers (log). The test sentences are used up for this question.
+- NISQA gives the woman about -0.25 for nearly any change, so it does not order the forms of the woman.
+- The mixtures use the true envelope and only the time with voice. They say nothing about the other half of the loss.
+- The two runs differ in the closings, in the time that is exchanged and in our source (made again). The fall of the man from -0.55 to -0.21 can be the weak voice (I); it is not separated.
+- Not tested: whether the phases of N are a movement of the folds or a rest of the division.

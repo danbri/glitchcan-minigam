@@ -15,7 +15,7 @@ def shares(v):
 def forms(f, whos, out=None):
     O = pickle.load(open(f, 'rb')); J = {}
     for w in whos.split(','):
-        T = O[w + '-true']; ids = sorted(T); J[w] = {}; print('\n' + w, len(ids), 'sentences; true:', ' '.join('%s %.2f' % (k, np.nanmean([T[i][k] for i in ids])) for k in KEYS))
+        T = O[w + '-true']; ids = sorted(i for i in T if all(i in o for n, o in O.items() if n.startswith(w + '-'))); J[w] = {}; print('\n' + w, len(ids), 'sentences; true:', ' '.join('%s %.2f' % (k, np.nanmean([T[i][k] for i in ids])) for k in KEYS))
         for n in [n[len(w) + 1:] for n in O if n.startswith(w + '-')]:
             if n == 'true': continue
             c = []; J[w][n] = {}
@@ -26,6 +26,12 @@ def forms(f, whos, out=None):
             for k in KEYS[:6]:
                 v = {(n[-4:] if 'mix' in n else 'tttt'): np.array([O[n][i][k] for i in ids]) for n in L}; s = shares(v); al = s.sum(0); J[w].setdefault('shares', {})[k] = [[round(float(q.mean()), 4), round(float(q.std(ddof=1) / len(q) ** .5), 4), round(float(q.mean() / al.mean()), 3)] for q in s]; print('share', k, 'all %+.3f' % al.mean(), ' '.join('%s %+.3f (%.1f) %3.0f %%' % (nm, q.mean(), abs(q.mean()) / (q.std(ddof=1) / len(q) ** .5), 100 * q.mean() / al.mean()) for nm, q in zip(('size', 'phase', 'change', 'noise'), s)))
     if out: json.dump(J, open(out, 'w'), indent=0)
+def goals(f):
+    """the numbers for the builders as a table in Markdown, from the json of source"""
+    J = json.load(open(f)); O = J['others']; g = lambda v, d: ('%.' + str(d) + 'f') % v; print('| number | loudness, dB | women: middle (10 to 90 %) | woman8 | af_heart | men: middle (10 to 90 %) | man8 | folds8 | am_michael |\n|---|---|---|---|---|---|---|---|---|')
+    for n, k, d in (('Change of the period, %', 'period', 2), ('Change of the strength, dB', 'strength', 2), ('Change of the form at 1 to 2 kHz, dB', 'form1', 2), ('Change of the form at 2 to 4 kHz, dB', 'form2', 2), *[(f'Noise over pulses, {b} kHz, dB', f'noise{q}', 1) for q, b in enumerate(('0.1 to 0.8', '0.8 to 1.5', '1.5 to 2.5', '2.5 to 3.5', '3.5 to 5', '5 to 7.2'))]):
+        for q, (a, b) in enumerate((('-4', 'over -4'), ('-8', '-8 to -4'), ('-12', '-12 to -8'), ('-16', '-16 to -12'), ('-24', '-24 to -16'))):
+            w, m = J['women'][f'{k} {a}'], J['men'][f'{k} {a}']; c = lambda x, r: g(O[x][f'{k} {a}'], d) if r[0] <= O[x][f'{k} {a}'] <= r[2] else '**' + g(O[x][f'{k} {a}'], d) + '**'; h = lambda r: f'{g(r[1], d)} ({g(r[0], d)} to {g(r[2], d)})'; print(f"| {'' if q else n} | {b} | {h(w)} | {c('woman8', w)} | {c('af_heart', w)} | {h(m)} | {c('man8', m)} | {c('folds8', m)} | {c('am_michael', m)} |")
 def source(f, out=None):
     from real import table, mad; import source as S; O = pickle.load(open(f, 'rb')); P = {n: list(v.values()) for n, v in O.items() if n != 'libri'}; R = {}
     for i, r in O['libri'].items(): R.setdefault('L' + i.split('_')[0], []).append(r)
@@ -50,4 +56,4 @@ def source(f, out=None):
         for nm, G in (('women', W), ('men', M)): v = [N[n][k] for n in G if np.isfinite(N[n][k])]; q = [float(z) for z in np.percentile(v, (10, 50, 90))] if len(v) > 4 else [np.nan] * 3; J[nm][k] = [round(z, 3) for z in q] + [len(v)]; t.append('%6.2f (%.2f to %.2f)' % (q[1], q[0], q[2]))
         print('%-30s %-24s %-24s ' % (k, *t) + ' '.join('%11.2f' % Q[n][k] for n in Q))
     if out: json.dump(json.loads(json.dumps(J, default=float).replace('NaN', 'null')), open(out, 'w'), indent=0)
-if __name__ == '__main__': {'forms': forms, 'source': source}[sys.argv[1]](*sys.argv[2:])
+if __name__ == '__main__': {'forms': forms, 'source': source, 'goals': goals}[sys.argv[1]](*sys.argv[2:])
