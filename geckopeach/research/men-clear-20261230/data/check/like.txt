@@ -1,0 +1,54 @@
+resnet readers, nearest other: 5, 50, 95 % [0.29, 0.43, 0.58]
+  presentreal2       [(0.37, 'l460'), (0.32, 'p298'), (0.29, 'l8797')]
+  presentclear       [(0.34, 'p298'), (0.34, 'l8797'), (0.29, 'l460')]
+  lower              [(0.25, 'p298'), (0.16, 'l460'), (0.16, 'l1088')]
+  lowerclear         [(0.32, 'l460'), (0.3, 'l2136'), (0.29, 'p298')]
+  higher             [(0.33, 'l5808'), (0.3, 'l1263'), (0.23, 'l3112')]
+  higherclear        [(0.35, 'l1263'), (0.29, 'l5808'), (0.29, 'l3259')]
+  presentclearfolds  [(0.35, 'p298'), (0.35, 'l8797'), (0.31, 'l460')]
+  presentclear2      [(0.33, 'p298'), (0.33, 'l8797'), (0.3, 'l460')]
+  presentclearfolds2 [(0.34, 'p298'), (0.34, 'l8797'), (0.31, 'l460')]
+  presentclear, lowerclear: 0.73
+  presentclear, higherclear: 0.59
+  lowerclear, higherclear: 0.48
+  presentreal2, lower: 0.47
+  presentreal2, higher: 0.53
+  presentreal2, presentclear: 0.83
+  lower, lowerclear: 0.63
+  higher, higherclear: 0.82
+titanet readers, nearest other: 5, 50, 95 % [0.32, 0.43, 0.6]
+  presentreal2       [(0.41, 'p298'), (0.3, 'p374'), (0.27, 'p275')]
+  presentclear       [(0.4, 'p298'), (0.32, 'p374'), (0.28, 'l8108')]
+  lower              [(0.25, 'l2911'), (0.22, 'p298'), (0.21, 'l2289')]
+  lowerclear         [(0.29, 'p298'), (0.26, 'p374'), (0.23, 'l2136')]
+  higher             [(0.32, 'p298'), (0.3, 'l8108'), (0.27, 'p284')]
+  higherclear        [(0.34, 'l8108'), (0.28, 'p298'), (0.25, 'l6367')]
+  presentclearfolds  [(0.38, 'p298'), (0.34, 'p374'), (0.29, 'l8108')]
+  presentclear2      [(0.39, 'p298'), (0.31, 'p374'), (0.28, 'l8108')]
+  presentclearfolds2 [(0.38, 'p298'), (0.34, 'p374'), (0.29, 'l8108')]
+  presentclear, lowerclear: 0.81
+  presentclear, higherclear: 0.74
+  lowerclear, higherclear: 0.56
+  presentreal2, lower: 0.58
+  presentreal2, higher: 0.72
+  presentreal2, presentclear: 0.89
+  lower, lowerclear: 0.68
+  higher, higherclear: 0.90
+eres2net readers, nearest other: 5, 50, 95 % [0.3, 0.39, 0.54]
+  presentreal2       [(0.32, 'l460'), (0.24, 'l2136'), (0.21, 'p298')]
+  presentclear       [(0.27, 'l8797'), (0.24, 'p298'), (0.24, 'l460')]
+  lower              [(0.24, 'l460'), (0.21, 'p298'), (0.19, 'l2289')]
+  lowerclear         [(0.27, 'l460'), (0.25, 'l2136'), (0.21, 'l2911')]
+  higher             [(0.29, 'l5808'), (0.25, 'l1263'), (0.23, 'l3112')]
+  higherclear        [(0.35, 'l1263'), (0.25, 'l5808'), (0.25, 'l3259')]
+  presentclearfolds  [(0.27, 'l8797'), (0.25, 'p298'), (0.24, 'l460')]
+  presentclear2      [(0.26, 'l8797'), (0.25, 'l460'), (0.23, 'p298')]
+  presentclearfolds2 [(0.27, 'l8797'), (0.25, 'p298'), (0.25, 'l460')]
+  presentclear, lowerclear: 0.71
+  presentclear, higherclear: 0.46
+  lowerclear, higherclear: 0.32
+  presentreal2, lower: 0.53
+  presentreal2, higher: 0.46
+  presentreal2, presentclear: 0.83
+  lower, lowerclear: 0.65
+  higher, higherclear: 0.81
