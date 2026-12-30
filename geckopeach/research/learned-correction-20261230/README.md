@@ -74,3 +74,6 @@ On the choice sentences during the work, on the test sentences one time:
 Reason (I): small speech programs with a filter for pulses and a filter for noise are known to sound good when a judge network trains them. But most of them have more numbers and much more learning than 2.5 hours on this machine.
 
 ## 7. Log
+- 18:24 UTC, changes before any number of an arm. (1) **Less speech for the learning**: 42 to 56 minutes in place of 75 to 90. Reason: my limit of the disk and the time of this shared machine (Kokoro 1.8 times, our engine 4 times faster than real time for one part). (2) Every second sentence also has the picture of T, not each one. (3) One of the 24 choice sentences (`v07`) has no plan in our front end and is left out: 23 stay.
+- Checked (M): voice part + noise part = the whole sound (error -85 dB, the steps of the 16-bit file). The correction with zeros gives the same sound back (error under -80 dB), in both forms. Our sound comes 82 samples (5.1 ms) after the teacher's and has the opposite sign: both are taken away.
+- The learning distance (for all arms): spectra with windows of 8, 16, 32, 64 and 128 ms; for each the size on the scale of ln (per frame), the size itself, and the complex value with half weight. Weights by the scale of the ear, 60 Hz to 7.3 kHz. All three allow an energy distance.
