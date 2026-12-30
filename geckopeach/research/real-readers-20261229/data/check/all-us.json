@@ -1,0 +1,690 @@
+{
+"F": {
+"rhythm: lengths like the mean reader (r)": {
+"old": 0.669,
+"new": 0.657,
+"sd": -13.16,
+"place": 0.0,
+"middle": 0.873,
+"low": 0.842,
+"high": 0.889
+},
+"transitions: change of the spectrum at 32-64 Hz (dB)": {
+"old": -19.721,
+"new": -20.074,
+"sd": -3.68,
+"place": 0.0,
+"middle": -17.508,
+"low": -18.527,
+"high": -16.294
+},
+"rhythm: speed from sentence to sentence (SD of log)": {
+"old": 0.051,
+"new": 0.052,
+"sd": -2.51,
+"place": 0.0,
+"middle": 0.099,
+"low": 0.075,
+"high": 0.119
+},
+"rhythm: last vowel against the others (log)": {
+"old": 1.075,
+"new": 1.109,
+"sd": 2.24,
+"place": 1.0,
+"middle": 0.788,
+"low": 0.646,
+"high": 0.929
+},
+"loudness: like the mean reader (r)": {
+"old": 0.596,
+"new": 0.592,
+"sd": -2.22,
+"place": 0.05,
+"middle": 0.722,
+"low": 0.617,
+"high": 0.802
+},
+"single sounds: distance between the vowels (dB)": {
+"old": 6.023,
+"new": 6.033,
+"sd": 1.99,
+"place": 1.0,
+"middle": 5.009,
+"low": 4.484,
+"high": 5.785
+},
+"transitions: change of the spectrum at 16-32 Hz (dB)": {
+"old": -14.354,
+"new": -14.579,
+"sd": -1.96,
+"place": 0.14,
+"middle": -13.969,
+"low": -14.859,
+"high": -12.887
+},
+"voice: part of the vowels with voice": {
+"old": 0.924,
+"new": 0.933,
+"sd": 1.86,
+"place": 0.86,
+"middle": 0.883,
+"low": 0.811,
+"high": 0.945
+},
+"melody: movement inside a vowel (mean size)": {
+"old": 1.42,
+"new": 1.467,
+"sd": 1.85,
+"place": 1.0,
+"middle": 1.13,
+"low": 0.961,
+"high": 1.442
+},
+"transitions: change of the spectrum at 4-8 Hz (dB)": {
+"old": -5.567,
+"new": -5.734,
+"sd": -1.8,
+"place": 0.23,
+"middle": -5.368,
+"low": -5.996,
+"high": -5.008
+},
+"loudness: from vowel to vowel (SD, dB)": {
+"old": 3.842,
+"new": 3.964,
+"sd": -1.8,
+"place": 0.0,
+"middle": 4.91,
+"low": 4.404,
+"high": 5.715
+},
+"melody: fall from start to end": {
+"old": -4.632,
+"new": -4.351,
+"sd": 1.56,
+"place": 0.95,
+"middle": -6.828,
+"low": -9.977,
+"high": -4.385
+},
+"voice: pulses against noise, 0.7-1.5 kHz (dB)": {
+"old": 10.385,
+"new": 10.331,
+"sd": -1.56,
+"place": 0.14,
+"middle": 13.188,
+"low": 8.411,
+"high": 15.254
+},
+"melody: height from sentence to sentence (SD)": {
+"old": 0.418,
+"new": 0.421,
+"sd": -1.51,
+"place": 0.0,
+"middle": 0.933,
+"low": 0.585,
+"high": 1.587
+},
+"transitions: the fastest 10 %": {
+"old": 22.457,
+"new": 23.117,
+"sd": 1.42,
+"place": 1.0,
+"middle": 21.109,
+"low": 18.968,
+"high": 22.251
+},
+"transitions: change of the spectrum at 8-16 Hz (dB)": {
+"old": -8.48,
+"new": -8.549,
+"sd": 1.41,
+"place": 0.95,
+"middle": -9.3,
+"low": -10.265,
+"high": -8.723
+},
+"voice: pulses against noise, 4-7 kHz (dB)": {
+"old": -4.944,
+"new": -5.043,
+"sd": -1.35,
+"place": 0.05,
+"middle": -2.054,
+"low": -4.525,
+"high": 0.971
+},
+"transitions: speed at the borders (dB in 20 ms)": {
+"old": 13.991,
+"new": 13.84,
+"sd": 1.34,
+"place": 1.0,
+"middle": 12.062,
+"low": 10.34,
+"high": 13.142
+},
+"rhythm: pauses, % of the time": {
+"old": 7.292,
+"new": 7.673,
+"sd": 1.19,
+"place": 0.91,
+"middle": 5.111,
+"low": 1.904,
+"high": 7.958
+},
+"voice: change of the loudness (shimmer, %)": {
+"old": 8.348,
+"new": 8.545,
+"sd": 1.19,
+"place": 0.86,
+"middle": 7.518,
+"low": 6.4,
+"high": 9.702
+},
+"voice: peak of the cepstrum (dB)": {
+"old": 9.393,
+"new": 9.532,
+"sd": 1.19,
+"place": 1.0,
+"middle": 8.566,
+"low": 7.529,
+"high": 9.352
+},
+"transitions: speed inside sounds": {
+"old": 4.486,
+"new": 4.542,
+"sd": 0.96,
+"place": 0.73,
+"middle": 4.142,
+"low": 3.6,
+"high": 4.807
+},
+"rhythm: vowels, spread of the lengths": {
+"old": 0.71,
+"new": 0.715,
+"sd": -0.94,
+"place": 0.23,
+"middle": 0.767,
+"low": 0.701,
+"high": 0.821
+},
+"voice: change of the period (jitter, %)": {
+"old": 1.805,
+"new": 1.779,
+"sd": -0.93,
+"place": 0.05,
+"middle": 1.975,
+"low": 1.784,
+"high": 2.601
+},
+"transitions: borders against inside": {
+"old": 3.119,
+"new": 3.047,
+"sd": 0.89,
+"place": 0.82,
+"middle": 2.826,
+"low": 2.558,
+"high": 3.142
+},
+"voice: pulses against noise, 1.5-2.5 kHz (dB)": {
+"old": 4.371,
+"new": 4.461,
+"sd": -0.81,
+"place": 0.23,
+"middle": 6.52,
+"low": 2.499,
+"high": 9.297
+},
+"voice: pulses against noise, 2.5-4 kHz (dB)": {
+"old": 0.68,
+"new": 0.735,
+"sd": -0.7,
+"place": 0.32,
+"middle": 2.406,
+"low": -1.683,
+"high": 4.464
+},
+"melody: from vowel to vowel (mean step)": {
+"old": 2.632,
+"new": 2.594,
+"sd": 0.56,
+"place": 0.64,
+"middle": 2.261,
+"low": 1.479,
+"high": 4.234
+},
+"rhythm: spread of the lengths (SD of log)": {
+"old": 0.641,
+"new": 0.647,
+"sd": -0.56,
+"place": 0.27,
+"middle": 0.664,
+"low": 0.623,
+"high": 0.708
+},
+"transitions: change of the spectrum at 1-4 Hz (dB)": {
+"old": -2.731,
+"new": -2.607,
+"sd": 0.42,
+"place": 0.64,
+"middle": -2.725,
+"low": -3.051,
+"high": -2.29
+},
+"single sounds: one sound from place to place (SD, dB)": {
+"old": 6.266,
+"new": 6.237,
+"sd": -0.34,
+"place": 0.41,
+"middle": 6.374,
+"low": 5.544,
+"high": 6.872
+},
+"rhythm: sounds for 1 s, without pauses": {
+"old": 13.442,
+"new": 13.495,
+"sd": 0.32,
+"place": 0.68,
+"middle": 13.152,
+"low": 11.388,
+"high": 14.44
+},
+"melody: width in a sentence (SD, semitones)": {
+"old": 3.099,
+"new": 3.073,
+"sd": -0.23,
+"place": 0.41,
+"middle": 3.288,
+"low": 2.629,
+"high": 5.125
+},
+"voice: pulses against noise, 0.1-0.7 kHz (dB)": {
+"old": 19.341,
+"new": 19.287,
+"sd": -0.23,
+"place": 0.41,
+"middle": 19.814,
+"low": 14.12,
+"high": 21.547
+},
+"melody: last vowel against the middle": {
+"old": -6.267,
+"new": -6.412,
+"sd": 0.18,
+"place": 0.59,
+"middle": -6.91,
+"low": -10.806,
+"high": -3.029
+},
+"melody: middle, Hz": {
+"old": 193.819,
+"new": 194.063,
+"sd": 0.13,
+"place": 0.5,
+"middle": 191.565,
+"low": 170.056,
+"high": 245.657
+},
+"melody: like the mean reader (r)": {
+"old": 0.667,
+"new": 0.666,
+"sd": -0.05,
+"place": 0.41,
+"middle": 0.673,
+"low": 0.574,
+"high": 0.819
+},
+"melody: 5 to 95 % (semitones)": {
+"old": 9.895,
+"new": 9.864,
+"sd": 0.02,
+"place": 0.5,
+"middle": 9.738,
+"low": 6.198,
+"high": 18.922
+}
+},
+"M": {
+"single sounds: distance between the vowels (dB)": {
+"old": 6.962,
+"new": 6.793,
+"sd": 10.13,
+"place": 1.0,
+"middle": 4.757,
+"low": 4.369,
+"high": 5.166
+},
+"rhythm: lengths like the mean reader (r)": {
+"old": 0.672,
+"new": 0.671,
+"sd": -8.31,
+"place": 0.0,
+"middle": 0.835,
+"low": 0.765,
+"high": 0.851
+},
+"voice: change of the period (jitter, %)": {
+"old": 1.699,
+"new": 1.683,
+"sd": -5.07,
+"place": 0.0,
+"middle": 2.92,
+"low": 2.775,
+"high": 4.01
+},
+"melody: middle, Hz": {
+"old": 116.126,
+"new": 115.732,
+"sd": 4.98,
+"place": 0.86,
+"middle": 97.328,
+"low": 94.259,
+"high": 112.869
+},
+"rhythm: pauses, % of the time": {
+"old": 9.114,
+"new": 9.537,
+"sd": 4.91,
+"place": 0.86,
+"middle": 3.117,
+"low": 2.401,
+"high": 8.608
+},
+"voice: peak of the cepstrum (dB)": {
+"old": 13.794,
+"new": 14.346,
+"sd": 4.48,
+"place": 1.0,
+"middle": 8.158,
+"low": 7.274,
+"high": 9.782
+},
+"melody: from vowel to vowel (mean step)": {
+"old": 3.021,
+"new": 3.02,
+"sd": 4.38,
+"place": 1.0,
+"middle": 1.718,
+"low": 1.135,
+"high": 2.017
+},
+"transitions: change of the spectrum at 32-64 Hz (dB)": {
+"old": -20.695,
+"new": -21.085,
+"sd": -4.22,
+"place": 0.0,
+"middle": -16.195,
+"low": -17.389,
+"high": -15.503
+},
+"single sounds: one sound from place to place (SD, dB)": {
+"old": 5.854,
+"new": 5.423,
+"sd": -3.74,
+"place": 0.0,
+"middle": 6.394,
+"low": 6.036,
+"high": 7.344
+},
+"melody: like the mean reader (r)": {
+"old": 0.544,
+"new": 0.554,
+"sd": -3.2,
+"place": 0.14,
+"middle": 0.737,
+"low": 0.565,
+"high": 0.81
+},
+"melody: movement inside a vowel (mean size)": {
+"old": 1.984,
+"new": 1.998,
+"sd": 2.69,
+"place": 1.0,
+"middle": 1.409,
+"low": 1.226,
+"high": 1.728
+},
+"transitions: change of the spectrum at 16-32 Hz (dB)": {
+"old": -15.111,
+"new": -15.19,
+"sd": -2.6,
+"place": 0.0,
+"middle": -13.446,
+"low": -14.256,
+"high": -12.943
+},
+"rhythm: speed from sentence to sentence (SD of log)": {
+"old": 0.053,
+"new": 0.055,
+"sd": -2.55,
+"place": 0.0,
+"middle": 0.109,
+"low": 0.076,
+"high": 0.137
+},
+"loudness: like the mean reader (r)": {
+"old": 0.59,
+"new": 0.591,
+"sd": -2.36,
+"place": 0.29,
+"middle": 0.67,
+"low": 0.524,
+"high": 0.697
+},
+"transitions: change of the spectrum at 1-4 Hz (dB)": {
+"old": -2.503,
+"new": -2.435,
+"sd": 2.17,
+"place": 1.0,
+"middle": -3.12,
+"low": -3.285,
+"high": -2.559
+},
+"melody: width in a sentence (SD, semitones)": {
+"old": 2.993,
+"new": 2.982,
+"sd": 2.12,
+"place": 1.0,
+"middle": 2.168,
+"low": 1.741,
+"high": 2.649
+},
+"melody: last vowel against the middle": {
+"old": -5.341,
+"new": -5.19,
+"sd": -2.06,
+"place": 0.0,
+"middle": -1.592,
+"low": -3.636,
+"high": 1.64
+},
+"voice: part of the vowels with voice": {
+"old": 0.954,
+"new": 0.961,
+"sd": 1.9,
+"place": 1.0,
+"middle": 0.852,
+"low": 0.714,
+"high": 0.887
+},
+"voice: pulses against noise, 0.1-0.7 kHz (dB)": {
+"old": 14.003,
+"new": 13.831,
+"sd": 1.57,
+"place": 1.0,
+"middle": 9.937,
+"low": 8.223,
+"high": 12.175
+},
+"melody: 5 to 95 % (semitones)": {
+"old": 9.699,
+"new": 9.657,
+"sd": 1.54,
+"place": 1.0,
+"middle": 6.786,
+"low": 5.367,
+"high": 8.543
+},
+"rhythm: spread of the lengths (SD of log)": {
+"old": 0.716,
+"new": 0.707,
+"sd": 1.43,
+"place": 0.86,
+"middle": 0.678,
+"low": 0.625,
+"high": 0.721
+},
+"voice: pulses against noise, 4-7 kHz (dB)": {
+"old": -5.905,
+"new": -6.065,
+"sd": -1.25,
+"place": 0.0,
+"middle": -4.943,
+"low": -5.745,
+"high": -3.941
+},
+"melody: fall from start to end": {
+"old": -3.931,
+"new": -3.817,
+"sd": 1.15,
+"place": 0.86,
+"middle": -4.629,
+"low": -5.945,
+"high": -2.175
+},
+"voice: pulses against noise, 1.5-2.5 kHz (dB)": {
+"old": -2.559,
+"new": -2.379,
+"sd": -1.07,
+"place": 0.29,
+"middle": -0.919,
+"low": -3.285,
+"high": -0.136
+},
+"rhythm: vowels, spread of the lengths": {
+"old": 0.812,
+"new": 0.809,
+"sd": 1.05,
+"place": 1.0,
+"middle": 0.718,
+"low": 0.656,
+"high": 0.801
+},
+"transitions: speed inside sounds": {
+"old": 4.274,
+"new": 3.987,
+"sd": -1.03,
+"place": 0.0,
+"middle": 4.406,
+"low": 4.118,
+"high": 4.903
+},
+"transitions: speed at the borders (dB in 20 ms)": {
+"old": 11.519,
+"new": 11.295,
+"sd": -1.0,
+"place": 0.29,
+"middle": 11.869,
+"low": 10.674,
+"high": 12.341
+},
+"melody: height from sentence to sentence (SD)": {
+"old": 0.36,
+"new": 0.338,
+"sd": -0.97,
+"place": 0.0,
+"middle": 0.479,
+"low": 0.417,
+"high": 1.116
+},
+"transitions: borders against inside": {
+"old": 2.695,
+"new": 2.833,
+"sd": 0.74,
+"place": 1.0,
+"middle": 2.622,
+"low": 2.357,
+"high": 2.806
+},
+"voice: pulses against noise, 2.5-4 kHz (dB)": {
+"old": -4.058,
+"new": -3.863,
+"sd": -0.68,
+"place": 0.14,
+"middle": -2.875,
+"low": -4.118,
+"high": -1.708
+},
+"rhythm: sounds for 1 s, without pauses": {
+"old": 12.44,
+"new": 12.514,
+"sd": -0.62,
+"place": 0.29,
+"middle": 13.36,
+"low": 12.377,
+"high": 16.041
+},
+"transitions: change of the spectrum at 4-8 Hz (dB)": {
+"old": -5.395,
+"new": -5.503,
+"sd": -0.61,
+"place": 0.14,
+"middle": -5.313,
+"low": -5.484,
+"high": -4.835
+},
+"rhythm: last vowel against the others (log)": {
+"old": 0.8,
+"new": 0.828,
+"sd": -0.54,
+"place": 0.43,
+"middle": 0.987,
+"low": 0.742,
+"high": 1.16
+},
+"voice: pulses against noise, 0.7-1.5 kHz (dB)": {
+"old": 3.859,
+"new": 3.752,
+"sd": 0.54,
+"place": 0.71,
+"middle": 2.21,
+"low": 0.251,
+"high": 5.109
+},
+"voice: change of the loudness (shimmer, %)": {
+"old": 10.211,
+"new": 10.38,
+"sd": 0.5,
+"place": 0.57,
+"middle": 10.028,
+"low": 9.414,
+"high": 10.776
+},
+"transitions: change of the spectrum at 8-16 Hz (dB)": {
+"old": -9.589,
+"new": -9.61,
+"sd": -0.48,
+"place": 0.14,
+"middle": -9.258,
+"low": -9.841,
+"high": -8.216
+},
+"loudness: from vowel to vowel (SD, dB)": {
+"old": 5.764,
+"new": 5.917,
+"sd": 0.2,
+"place": 0.57,
+"middle": 5.648,
+"low": 4.552,
+"high": 7.713
+},
+"transitions: the fastest 10 %": {
+"old": 20.71,
+"new": 19.82,
+"sd": 0.1,
+"place": 0.57,
+"middle": 19.686,
+"low": 18.987,
+"high": 21.898
+}
+}
+}

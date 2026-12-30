@@ -24,9 +24,11 @@ def one(a):
     for i, f in L.items():
         if not os.path.exists(f'{mine}/{i}.wav'): continue
         x, P = ours(mine, i); y, fs = read(f)
-        try: O[i] = (y, lay(P, x, y))
-        except Exception: print('no path', s, i)
-    r = person(O); r['fs'] = fs; r['texts'] = sorted(O); json.dump({**r, 'borders': {i: P for i, (y, P) in O.items()}}, open(f'{out}/{s}.json', 'w')); print(s, len(O), flush=True)
+        try: Q = lay(P, x, y)
+        except Exception: print('no path', s, i); continue
+        if good(Q, y): O[i] = (y, Q)
+        else: print('laying not good', s, i)
+    r = person(O); r['fs'] = fs; r['texts'] = sorted(O); json.dump({**r, 'borders': {i: P for i, (y, P) in O.items()}}, open(f'{out}/{s}.json', 'w')); print(s, len(O), 'of', len(L), flush=True)
 if __name__ == '__main__':
     rd, who, our, out = sys.argv[1:5]; W = json.load(open(who)); os.makedirs(out, exist_ok=True); L = readers(rd, W); OLD = dict(M='presenthigh', F='airhigh')
     with Pool(3) as p: p.map(one, [(s, L[s], f"{our}/{OLD[W[s]['sex']]}", out) for s in W if not os.path.exists(f'{out}/{s}.json')], chunksize=1)

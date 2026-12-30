@@ -6,7 +6,8 @@ from multiprocessing import Pool; from scipy.signal import butter, sosfiltfilt, 
 from lay import *
 db = lambda v: 10 * np.log10(np.maximum(v, 1e-14)); VOICED = V | set('L R W Y M N NG V DH Z ZH B D G JH'.split())
 def one(x, P):
-    s = parselmouth.Sound(x, FS); y = resample_poly(x, 1, 3); y = y / np.sqrt((y ** 2).mean()); H = 80; M = db(librosa.feature.melspectrogram(y=y.astype(np.float32), sr=16000, n_fft=320, hop_length=H, n_mels=32, fmin=60, fmax=7800, power=2.0)).T; M = np.maximum(M, M.max() - 65); e = db(np.convolve(y ** 2, np.ones(160) / 160, 'same')[::H]); T = np.arange(len(M)) * .005
+    x = sosfiltfilt(butter(4, 75, 'hp', fs=FS, output='sos'), x) # VCTK has rumble under 60 Hz
+    s = parselmouth.Sound(x, FS); y = resample_poly(x, 1, 3); y = y / np.sqrt((y ** 2).mean()); H = 80; M = db(librosa.feature.melspectrogram(y=y.astype(np.float32), sr=16000, n_fft=320, hop_length=H, n_mels=32, fmin=60, fmax=7800, power=2.0)).T; M = np.maximum(M, M.max() - 65); e = db(np.convolve(sosfiltfilt(butter(4, (300, 6000), 'bp', fs=16000, output='sos'), y) ** 2, np.ones(160) / 160, 'same')[::H]); T = np.arange(len(M)) * .005
     a, b = P[0]['t0'], P[-1]['t1']; I = lambda t0, t1: slice(int(t0 / .005), max(int(t1 / .005), int(t0 / .005) + 1)); o = dict(n=len(P), total=b - a)
     q = (e[I(a, b)] < np.quantile(e, .95) - 32); r = 0; pause = 0
     for v in [*q, False]:
@@ -36,6 +37,7 @@ def one(x, P):
 def job(a):
     n, i, f, P, tmpl = a; x, _ = read(f)
     if tmpl: y, Q = ours(tmpl, i); P = lay(Q, y, x)
+    if not good(P, x): print('laying not good', n, i, flush=True); return n, i, None
     try: return n, i, one(x, P)
     except Exception as e: print(n, i, repr(e)); return n, i, None
 if __name__ == '__main__':
@@ -47,7 +49,7 @@ if __name__ == '__main__':
     ids = sorted({j[1] for j in J})
     for n, t in (('presenthigh', 'airhigh'), ('presentreal', 'airhigh'), ('airhigh', 'presenthigh'), ('airreal', 'presenthigh')): J += [(n, i, f'{our}/{n}/{i}.wav', None, f'{our}/{t}') for i in ids if os.path.exists(f'{our}/{n}/{i}.wav') and os.path.exists(f'{our}/{t}/{i}.wav')]
     R = {}
-    with Pool(3) as p:
+    with Pool(int(os.environ.get('JOBS', 3))) as p:
         for n, i, o in p.imap_unordered(job, J, chunksize=4):
             if o: R.setdefault(n, {})[i] = o
     json.dump(R, open(out, 'w'))

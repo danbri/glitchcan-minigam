@@ -208,3 +208,21 @@ Another agent. I had read sections 1 to 13, the scripts, the code of the engine,
 **Forecast (I) of the first fault:** woman and man: not a level any more, but the melody or the rhythm: too little change from sentence to sentence, and sounds with too equal length and spectrum.
 
 If I find a small fault and repair it, I choose the number on half A and the 80 choice sentences, test it on half D and on 24 more texts, and name both. The table of section 11 stays.
+
+### First results of the check, and a plan for repairs (30 December, 01:14 UTC, before any number of the repairs)
+**The borders of the VCTK readers were wrong in 28 to 47 % of the places (M).** `measure.py` lays the whole file on our sound, and the path may stretch only 3 times. But a VCTK file has 0.4 to 0.9 s of rumble before the first word. So the first words landed in the rumble. Test with known borders (our man as the "reader", 0.7 s of rumble before him): 19 % of the borders are more than 50 ms wrong, without the rumble 4 %. `scripts/check/lay.py` cuts the quiet parts first (3 %) and leaves out a reading if more than one of ten vowels is almost silent. The middle values of the readers move by only 0 to 3 dB (S +2 to +3 dB over 3 kHz), because a middle value forgives wrong places. So the choice stays usable; the ranges of the test tables were too wide. My first run had the same fault; the tables in `data/check/` are the repaired ones.
+
+**Two faults for a repair, from the levels on half D and LibriTTS:**
+1. **"sh" of the man is too much like his "s".** Power at 2 to 4 kHz less power at 5.5 to 9.5 kHz, SH less S: 21 men of VCTK 19 dB (lowest 11), 6 of LibriTTS 11 (lowest 4); `presenthigh` 5.2, **`presentreal` 2.4**. The repair of section 9 made it worse. Cause (each path alone): all of his SH over 4 kHz comes from the noise beside the tube, which has the colour of S.
+2. **"sh" of the woman has too little body:** at 2 to 3 kHz -11 dB (VCTK) and -15 dB (LibriTTS), at 3 to 4 kHz -3 and -11; `airhigh` had -5 and -9, +3 and -5. The same in CH.
+
+**Repair (numbers only):** the two paths of SH, CH, ZH, JH, chosen on half A with the right borders and the texts with SH or CH of the 80 choice sentences. **Test:** 24 new texts (`scripts/check/texts-2.json`, written now) and half D and LibriTTS.
+| limit | |
+|---|---|
+| SH less S, man | 8 dB or more (the lowest VCTK reader has 11, LibriTTS 4) |
+| SH and CH loudness against the middle reader | within 3 dB, or inside the range |
+| SH, woman, 2 to 4 kHz | nearer to the middle than `airreal`, in both corpora |
+| words with SH, CH, S; all words | not fewer right than before |
+| all other sounds | the same samples outside these sounds (but for the filters' tails) |
+
+**Trial, not a repair:** the man's folds are too regular (peak of the cepstrum 14.4 dB; 11 real men of ARCTIC and LibriTTS 8.5 to 12.3; change of the period 1.7 %; the men 2.3 to 3.4 %). The woman has rules for this (`pulses`, `leak`), the man does not. I try them on him, chosen on the choice sentences, and give the result as a trial form with clips. Limits: peak of the cepstrum 9 to 12.3; change of the period 2.3 to 3.4 %; not one of ten vowels without pitch; wrong words not over the old form by 4; clicks 0; UTMOS22 not under by 0.1.
