@@ -55,3 +55,40 @@ If A fails, I say so, and go on to B only to make clips for the ear, with this m
 **What the measures cannot say:** UTMOS22 likes a regular voice, NISQA nearly misses a buzz (where-lost, section 18). So a small loss in UTMOS22 with a cepstrum like that of people can still be a better voice, and the other way round. Only an ear decides.
 
 ## 6. Log
+
+**First clips** (2026-12-30, 12:07 UTC): commit `3f2bf3c64b06f00fe2f60d4e0ced7bc2ffa372e6`, folder `clips-learned/first/`. 6 short texts (k1 to k6) and 2 paragraphs (p1, p2), 48 files,
+mp3 128 kbit/s, -23 LUFS. `woman-now` = woman8, `man-now` = man8, `lower-now` = lower8; `-new` = the same person with the learned source of the first network
+(12 minutes of learning with the energy distance only, no judge network). These are not the final form. In the measures the new form is **not** better (see step B below).
+No person has listened.
+
+**Data** (measured): 1004 sentences of 130 readers of LibriTTS train.clean.100 (53 with a low voice), 465,091 pulses. Kokoro is not in the learning: its men are more
+regular than most real men, and the choice sentences come from it. Only numbers were kept, no sound.
+
+**First network** (`n1-first`): 6000 steps, 12.5 minutes, energy distance 4.37 (start 5.4). 31k numbers, 71.5 kB in the page with the curves.
+
+**Python and JavaScript** (measured, `equal.mjs` and `equal.py`, 60 pulses with the same chance numbers): the amounts of the curves differ by 0.00017 at most
+(largest amount 4.8), the white source by -45.5 dB. The cause is the 16 bits of the file (inferred).
+
+**Step A, the learned source in the true envelope of the teacher** (measured, 24 choice sentences, difference to the source of today, standard error in brackets):
+
+| person | NISQA | UTMOS22 | near frame (lower is nearer) | peak of the cepstrum, dB | change of the period, % |
+|---|---|---|---|---|---|
+| man | +0.16 (0.03) | -0.08 (0.04) | +0.99 (0.42) | -1.0 (0.15); today 18.9, true 17.1 | +0.84; today 2.3, true 3.4 |
+| woman | +0.04 (0.04) | -0.02 (0.05) | +0.93 (0.37) | -1.7 (0.22); today 21.8, true 19.1 | +0.44; today 1.7, true 2.2 |
+
+The rule says: better by 2 standard errors in one measure, not worse by 2 in the other. The man is at the limit (UTMOS22 -0.079 with 0.04). I count it as passed, with this
+doubt. The true source over 3.2 to 3.6 kHz replaced by ours (`high`) already costs the man -0.13 and -0.09, so a part of the loss is not in reach of this network.
+
+**Step B, first network in the engine** (measured, 24 choice sentences): man8 NISQA -0.19 (0.05), UTMOS22 -0.33 (0.04), near frame +3.9 (0.8); woman8 -0.18 (0.05),
+-0.37 (0.04), +2.4 (0.5). **Not passed.** The peak of the cepstrum goes down by 4.2 dB (man) and 2.7 dB (woman).
+
+One change at a time for man8 (12 choice sentences, difference to man8):
+
+| form | NISQA | UTMOS22 | near frame | change of the period, % |
+|---|---|---|---|---|
+| full chance | -0.17 (0.05) | -0.33 (0.06) | +3.2 (1.1) | +1.55 |
+| half the size of the chance numbers | -0.18 (0.04) | -0.09 (0.03) | +2.0 (1.0) | +1.18 |
+| no chance | -0.29 (0.08) | 0.00 (0.02) | +0.3 (0.9) | +0.58 |
+| a more regular person (-1, -1, -1) | -0.15 (0.04) | -0.13 (0.04) | +2.7 (1.1) | +1.19 |
+
+So UTMOS22 falls with the size of the chance, and NISQA falls for all four forms.
