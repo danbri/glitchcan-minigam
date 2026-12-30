@@ -14,8 +14,8 @@ def numbers(W, c, z, run):
 def bands(e, fs=8000):
     """white noise [NB, n] at fs, power 1 -> the three bands as in train.py"""
     m = int(64 * fs / 8000); f = lambda *a, **k: firwin(2 * m + 1, *a, fs=fs, **k) * (fs / 8000) ** .5; F = [f(1000), f((1000, 2200), pass_zero=False), f((2200, 3990), pass_zero=False) if fs > 8000 else f(2200, pass_zero=False)]; return np.stack([fftconvolve(v, h, 'same') for v, h in zip(e, F)])
-def say(W, c, t, T, run, z, noise, fs, n):
-    a, late, g, N = numbers(W, c, z, run); w = np.pad((a @ W['curves']) * G.HANN, ((0, 0), (1, 2))); o = np.zeros(n); at = t + late * T; M = G.M
+def say(W, c, t, T, run, z, noise, fs, n, at=None):
+    a, late, g, N = numbers(W, c, z, run); w = np.pad((a @ W['curves']) * G.HANN, ((0, 0), (1, 2))); o = np.zeros(n); at = t + late * T if at is None else at; M = G.M
     for k in range(len(t)):
         i = np.arange(max(0, int((at[k] - 1.02 * T[k]) * fs)), min(n, int((at[k] + 1.02 * T[k]) * fs) + 1)); o[i] += np.interp((i / fs - at[k]) / T[k] * M + M + 1, np.arange(2 * M + 3), w[k], 0, 0)
         i = np.arange(max(0, int(np.ceil(t[k] * fs))), min(n, int(np.ceil((t[k + 1] if k + 1 < len(t) and run[k + 1] == run[k] else t[k] + T[k]) * fs)))); p = np.clip((i / fs - t[k]) / T[k], 0, .9999) * G.NQ; q = np.floor(p).astype(int); f = p - q; nx = N[k + 1] if k + 1 < len(t) and run[k + 1] == run[k] else N[k]; e = np.concatenate([N[k], nx[:, :1]], 1); o[i] += ((e[:, q] * (1 - f) + e[:, np.minimum(q + 1, G.NQ)] * f) * noise[:, i]).sum(0)

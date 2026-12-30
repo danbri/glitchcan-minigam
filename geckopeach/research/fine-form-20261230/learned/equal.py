@@ -1,0 +1,5 @@
+"""Does JavaScript make the same as Python?   python3 equal.py <net.npz> <file of equal.mjs>"""
+import json, os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import numpy as np, speak as K, pulsenet as G
+W, J = K.load(sys.argv[1]), json.load(open(sys.argv[2])); c = np.c_[np.array(J['rows']), np.tile(J['person'], (len(J['rows']), 1))]; z = np.array(J['chance']).reshape(-1, G.NZ); run = np.zeros(len(c), int); t, T = np.array(J['t']), np.array(J['T']); a, late, g, N = K.numbers(W, c, z, run); r = lambda x, y: float(np.abs(np.asarray(x) - np.asarray(y)).max())
+print('largest difference: amounts %.5f of %.2f; late %.6f; gain %.5f; noise %.5f' % (r(a, J['a']), np.abs(a).max(), r(late, J['late']), r(g, J['gain']), r(N.reshape(len(c), -1), J['noise'])))
+s, _ = K.say(W, c, t, T, run, z, np.array(J['ring']), J['rate'], len(J['sound']), np.array(J['at'])); m = slice(int(t[2] * J['rate']), int(t[-3] * J['rate'])); y = np.array(J['sound'])[m]; print('white source: difference %.1f dB under the sound' % (10 * np.log10(((s[m] - y) ** 2).mean() / (s[m] ** 2).mean())))

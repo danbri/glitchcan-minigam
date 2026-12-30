@@ -69,15 +69,16 @@ else: # the start: the main forms of real pulses
     A = []; m = G.M; U = np.arange(-m, m) / m
     for q in rng.choice(len(RUN), 1500, p=w): d, a, n, _, _ = RUN[q]; t = d['line'][a:a + n]; k = int(rng.integers(1, n - 1)); A.append(np.interp((d['t'][a + k] + U * (t[k + 1] - t[k - 1]) / 2) * 8000, np.arange(len(d['s'])), d['s']) * G.HANN)
     A = np.array(A); mean = A.mean(0); u, s_, v = np.linalg.svd(A - mean, full_matrices=False); C = np.r_[mean[None] / 3, v[:G.J - 1] * (s_[:G.J - 1, None] / len(A) ** .5)] / np.maximum(G.HANN, .02); W = G.init(rng, C)
-V = dinit(rng); zero = lambda p: (jax.tree.map(jnp.zeros_like, p), jax.tree.map(jnp.zeros_like, p), 0); sg, sd = zero(W), zero(V); E = jax.tree.map(lambda v: v, W); t0 = time.time(); n = 0; log = []
+V = dinit(rng); zero = lambda p: (jax.tree.map(jnp.zeros_like, p), jax.tree.map(jnp.zeros_like, p), 0); sg, sd = zero(W), zero(V); E = jax.tree.map(lambda v: v, W); t0 = time.time(); n = 0; log = []; seen = False
 while True:
     t = (time.time() - t0) / 60 / minutes
     if t >= 1: break
     f = min(1., n / 200) * (1. if t < .6 else max(.03, (1 - t) / .4)); on = WJ > 0 and (t > (.02 if len(sys.argv) > 5 else .33)); q = batch()
+    if on and not seen: np.savez(out[:-4] + '-first.npz', **{k: np.asarray(v) for k, v in E.items()}, _pm=PM, _ps=PS); seen = True # the energy distance alone
     if on: V, sd, dl = dstep(V, W, sd, q, LRJ * max(f, .3)); 
     if on and n % 8 == 0: V, sd, _ = rstep(V, W, sd, batch(), LRJ * max(f, .3))
     ramp = 0. if not on else WJ * min(1., (t - (.02 if len(sys.argv) > 5 else .33)) / .05) * .3
     W, sg, a = gstep(W, V, sg, q, ramp, LRG * f); E = jax.tree.map(lambda e, v: .998 * e + .002 * v, E, W) if n > 500 else W; log.append([float(v) for v in a] + [float(dl) if on else 0]); n += 1
     if n % 500 == 0: print(n, 'steps, %.1f min' % ((time.time() - t0) / 60), 'energy distance %.4f, judge against us %.3f, judge %.3f' % tuple(np.mean(log[-500:], 0)), flush=True)
     if n % 2000 == 0: np.savez(out, **{k: np.asarray(v) for k, v in E.items()}, _pm=PM, _ps=PS)
-np.savez(out, **{k: np.asarray(v) for k, v in E.items()}, _pm=PM, _ps=PS); print('end', n, 'steps')
+np.savez(out, **{k: np.asarray(v) for k, v in E.items()}, _pm=PM, _ps=PS); pickle.dump(P, open(out[:-4] + '-persons.pkl', 'wb')); print('end', n, 'steps')
