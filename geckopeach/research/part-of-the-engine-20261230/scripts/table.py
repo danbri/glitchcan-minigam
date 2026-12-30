@@ -29,7 +29,7 @@ for what in sys.argv[2:]:
         if what == 'controls':
             for m, l in K:
                 if not n[m]: continue
-                s = -1. if m == 'near' else 1.; print(l, 'teacher %.3f, ours %.3f, loss' % (val(w, lambda c: c('T'), m).mean(), val(w, lambda c: c('O'), m).mean()), pr(loss(w, m), m), '| c1 late', pr(val(w, lambda c: s * (c('c1-late') - c('T')), m), m), '| c2 change, strong (against the mean of the two noises)', *[pr(val(w, lambda c: s * (c('c2-' + g) - (c('O') + c('O2')) / 2), m), m) for g in ('change', 'strong')], '| one noise against another, SD %.3f' % (val(w, lambda c: c('O') - c('O2'), m).std() / 2 ** .5))
+                s = -1. if m == 'near' else 1.; print(l, 'teacher %.3f, ours %.3f, loss' % (val(w, lambda c: c('T'), m).mean(), val(w, lambda c: c('O'), m).mean()), pr(loss(w, m), m), '| c1 late', pr(val(w, lambda c: s * (c('c1-late') - c('T')), m), m), '| c2 change, strong (against the mean of the two noises)', *[pr(val(w, lambda c: s * (c('c2-' + g) - (c('O') + c('O2')) / 2), m), m) for g in ('change', 'strong')])
         if what == 'line': # gain by lot against the time
             for m, l in K:
                 if not n[m]: continue

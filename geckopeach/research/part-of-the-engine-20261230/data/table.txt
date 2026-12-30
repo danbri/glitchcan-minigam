@@ -1,15 +1,15 @@
 == controls man sentences {'u': 24, 'q': 24, 'near': 12}
-UTMOS22 teacher 4.263, ours 4.051, loss +0.212 (0.022) | c1 late -0.012 (0.003) | c2 change, strong (against the mean of the two noises) +0.001 (0.002) +0.005 (0.003) | one noise against another, SD 0.014
-NISQA teacher 3.871, ours 3.251, loss +0.620 (0.059) | c1 late -0.034 (0.013) | c2 change, strong (against the mean of the two noises) +0.008 (0.006) +0.002 (0.003) | one noise against another, SD 0.020
-near teacher 264.777, ours 273.102, loss +8.326 (1.302) | c1 late -0.227 (0.182) | c2 change, strong (against the mean of the two noises) -0.236 (0.268) -0.094 (0.236) | one noise against another, SD 1.261
+UTMOS22 teacher 4.263, ours 4.053, loss +0.210 (0.022) | c1 late -0.012 (0.003) | c2 change, strong (against the mean of the two noises) +0.001 (0.002) +0.005 (0.003)
+NISQA teacher 3.871, ours 3.250, loss +0.621 (0.060) | c1 late -0.034 (0.013) | c2 change, strong (against the mean of the two noises) +0.008 (0.006) +0.002 (0.003)
+near teacher 264.777, ours 273.102, loss +8.326 (1.302) | c1 late -0.227 (0.182) | c2 change, strong (against the mean of the two noises) -0.236 (0.268) -0.094 (0.236)
 == controls woman sentences {'u': 24, 'q': 24, 'near': 12}
-UTMOS22 teacher 4.472, ours 4.420, loss +0.052 (0.007) | c1 late -0.007 (0.001) | c2 change, strong (against the mean of the two noises) -0.001 (0.001) -0.001 (0.001) | one noise against another, SD 0.005
-NISQA teacher 3.714, ours 3.380, loss +0.334 (0.055) | c1 late -0.124 (0.028) | c2 change, strong (against the mean of the two noises) -0.001 (0.013) -0.013 (0.008) | one noise against another, SD 0.038
-near teacher 266.776, ours 270.994, loss +4.218 (0.889) | c1 late -0.111 (0.176) | c2 change, strong (against the mean of the two noises) +0.093 (0.206) -0.200 (0.138) | one noise against another, SD 0.575
+UTMOS22 teacher 4.472, ours 4.420, loss +0.051 (0.007) | c1 late -0.007 (0.001) | c2 change, strong (against the mean of the two noises) -0.001 (0.001) -0.001 (0.001)
+NISQA teacher 3.714, ours 3.389, loss +0.325 (0.054) | c1 late -0.124 (0.028) | c2 change, strong (against the mean of the two noises) -0.001 (0.013) -0.013 (0.008)
+near teacher 266.776, ours 270.994, loss +4.218 (0.889) | c1 late -0.111 (0.176) | c2 change, strong (against the mean of the two noises) +0.093 (0.206) -0.200 (0.138)
 == groups man sentences {'u': 24, 'q': 24, 'near': 12}
 strong   time 24 % | UTMOS22 A +0.022 (0.013) +0.030/s over lot -0.014 (-1.1)  | UTMOS22 B +0.049 (0.007) +0.066/s over lot -0.008 (-0.8)  | NISQA A +0.130 (0.037) +0.176/s over lot +0.062 (2.1)* | NISQA B +0.368 (0.048) +0.498/s over lot +0.141 (4.1)* | near A +2.050 (0.734) +2.775/s over lot -0.169 (-0.4)  | near B +0.990 (0.657) +1.340/s over lot -1.151 (-2.2)-
-weak     time 11 % | UTMOS22 A +0.048 (0.015) +0.135/s over lot +0.039 (2.5)* | UTMOS22 B +0.062 (0.011) +0.173/s over lot +0.029 (3.2)* | NISQA A +0.069 (0.023) +0.194/s over lot +0.033 (1.6)  | NISQA B +0.162 (0.028) +0.455/s over lot +0.032 (1.1)  | near A +1.997 (0.792) +5.606/s over lot +1.155 (1.2)  | near B +0.721 (0.500) +2.023/s over lot +0.141 (0.2) 
-nasal    time  9 % | UTMOS22 A +0.033 (0.009) +0.120/s over lot +0.022 (2.1)* | UTMOS22 B +0.039 (0.009) +0.141/s over lot +0.017 (2.4)* | NISQA A +0.018 (0.010) +0.064/s over lot -0.013 (-1.2)  | NISQA B +0.140 (0.032) +0.511/s over lot +0.057 (1.8)  | near A +2.083 (0.591) +7.588/s over lot +1.333 (2.1)* | near B +0.840 (0.546) +3.058/s over lot +0.349 (0.9) 
+weak     time 12 % | UTMOS22 A +0.047 (0.016) +0.131/s over lot +0.030 (2.0)* | UTMOS22 B +0.062 (0.011) +0.173/s over lot +0.028 (3.1)* | NISQA A +0.078 (0.026) +0.215/s over lot +0.041 (1.8)  | NISQA B +0.163 (0.030) +0.450/s over lot +0.039 (1.4)  | near A +1.997 (0.792) +5.528/s over lot +1.155 (1.2)  | near B +0.721 (0.500) +1.995/s over lot +0.141 (0.2) 
+nasal    time  9 % | UTMOS22 A +0.033 (0.009) +0.121/s over lot +0.018 (2.0)  | UTMOS22 B +0.040 (0.009) +0.144/s over lot +0.015 (2.0)* | NISQA A +0.016 (0.010) +0.058/s over lot -0.013 (-1.1)  | NISQA B +0.139 (0.032) +0.504/s over lot +0.057 (1.7)  | near A +2.083 (0.591) +7.572/s over lot +1.333 (2.1)* | near B +0.840 (0.546) +3.051/s over lot +0.349 (0.9) 
 lrwy     time 16 % | UTMOS22 A +0.000 (0.006) +0.001/s over lot -0.032 (-3.3)- | UTMOS22 B +0.024 (0.005) +0.049/s over lot -0.016 (-3.1)- | NISQA A +0.057 (0.019) +0.114/s over lot +0.011 (0.5)  | NISQA B +0.197 (0.035) +0.397/s over lot +0.041 (1.2)  | near A +1.851 (0.520) +3.725/s over lot +0.036 (0.0)  | near B +0.983 (0.377) +1.979/s over lot -0.149 (-0.2) 
 vhiss    time  9 % | UTMOS22 A +0.019 (0.004) +0.068/s over lot +0.008 (2.1)* | UTMOS22 B +0.016 (0.003) +0.059/s over lot -0.015 (-1.9)  | NISQA A -0.007 (0.010) -0.025/s over lot -0.035 (-3.0)- | NISQA B +0.042 (0.020) +0.149/s over lot -0.057 (-2.2)- | near A +0.388 (0.259) +1.389/s over lot -0.615 (-1.7)  | near B +0.479 (0.209) +1.717/s over lot -0.176 (-0.5) 
 hiss     time 10 % | UTMOS22 A +0.006 (0.006) +0.019/s over lot -0.003 (-0.5)  | UTMOS22 B +0.002 (0.004) +0.005/s over lot -0.020 (-4.4)- | NISQA A +0.021 (0.007) +0.065/s over lot -0.012 (-1.0)  | NISQA B +0.062 (0.014) +0.191/s over lot -0.070 (-2.8)- | near A +0.945 (0.240) +2.894/s over lot -0.220 (-0.4)  | near B +0.228 (0.202) +0.698/s over lot -0.851 (-3.0)-
@@ -22,8 +22,8 @@ loud     time 42 % | UTMOS22 A +0.084 (0.016) +0.065/s over lot +0.037 (2.4)* | 
 soft     time 42 % | UTMOS22 A +0.116 (0.013) +0.090/s over lot +0.061 (5.7)* | UTMOS22 B +0.107 (0.013) +0.082/s over lot +0.005 (0.7)  | NISQA A +0.112 (0.024) +0.086/s over lot -0.015 (-0.4)  | NISQA B +0.255 (0.039) +0.197/s over lot -0.106 (-2.9)- | near A +4.067 (0.716) +3.136/s over lot +0.706 (1.3)  | near B +2.324 (0.808) +1.792/s over lot -0.105 (-0.2) 
 == groups woman sentences {'u': 24, 'q': 24, 'near': 12}
 strong   time 23 % | UTMOS22 A -0.006 (0.004) -0.009/s over lot -0.009 (-1.5)  | UTMOS22 B +0.006 (0.002) +0.010/s over lot -0.008 (-4.2)- | NISQA A -0.010 (0.037) -0.016/s over lot +0.012 (0.3)  | NISQA B +0.263 (0.051) +0.413/s over lot +0.071 (1.3)  | near A +0.773 (0.471) +1.213/s over lot -0.550 (-1.4)  | near B +0.348 (0.358) +0.547/s over lot -1.132 (-3.5)-
-weak     time 12 % | UTMOS22 A +0.004 (0.006) +0.013/s over lot +0.003 (0.5)  | UTMOS22 B +0.012 (0.002) +0.038/s over lot +0.002 (1.4)  | NISQA A -0.019 (0.022) -0.058/s over lot +0.012 (0.4)  | NISQA B +0.131 (0.031) +0.397/s over lot -0.019 (-0.7)  | near A +0.796 (0.330) +2.401/s over lot +0.359 (1.2)  | near B +0.826 (0.379) +2.493/s over lot +0.245 (0.7) 
-nasal    time  9 % | UTMOS22 A +0.011 (0.003) +0.042/s over lot +0.008 (3.2)* | UTMOS22 B +0.010 (0.002) +0.038/s over lot +0.004 (2.8)* | NISQA A -0.013 (0.021) -0.048/s over lot +0.021 (0.8)  | NISQA B +0.159 (0.038) +0.601/s over lot +0.035 (0.8)  | near A +0.918 (0.319) +3.468/s over lot +0.285 (0.8)  | near B +0.745 (0.274) +2.814/s over lot +0.349 (1.0) 
+weak     time 12 % | UTMOS22 A +0.001 (0.008) +0.004/s over lot +0.004 (0.5)  | UTMOS22 B +0.013 (0.002) +0.038/s over lot +0.002 (1.3)  | NISQA A -0.031 (0.021) -0.092/s over lot +0.018 (0.7)  | NISQA B +0.127 (0.032) +0.381/s over lot -0.036 (-1.4)  | near A +0.796 (0.330) +2.378/s over lot +0.359 (1.2)  | near B +0.826 (0.379) +2.470/s over lot +0.245 (0.7) 
+nasal    time  9 % | UTMOS22 A +0.011 (0.002) +0.041/s over lot +0.011 (3.4)* | UTMOS22 B +0.010 (0.002) +0.039/s over lot +0.004 (3.5)* | NISQA A -0.021 (0.019) -0.082/s over lot +0.002 (0.1)  | NISQA B +0.157 (0.037) +0.600/s over lot +0.032 (0.9)  | near A +0.918 (0.319) +3.516/s over lot +0.285 (0.8)  | near B +0.745 (0.274) +2.853/s over lot +0.349 (1.0) 
 lrwy     time 16 % | UTMOS22 A -0.005 (0.003) -0.012/s over lot -0.006 (-1.9)  | UTMOS22 B +0.007 (0.001) +0.015/s over lot -0.010 (-1.5)  | NISQA A -0.041 (0.025) -0.090/s over lot -0.077 (-2.8)- | NISQA B +0.217 (0.037) +0.475/s over lot +0.092 (2.2)* | near A +0.766 (0.199) +1.677/s over lot +0.107 (0.3)  | near B +0.828 (0.255) +1.812/s over lot +0.279 (1.1) 
 vhiss    time  9 % | UTMOS22 A +0.002 (0.001) +0.008/s over lot +0.004 (1.2)  | UTMOS22 B +0.003 (0.001) +0.011/s over lot -0.005 (-2.3)- | NISQA A +0.050 (0.020) +0.196/s over lot +0.087 (2.7)* | NISQA B +0.093 (0.025) +0.360/s over lot -0.030 (-0.9)  | near A +0.193 (0.193) +0.751/s over lot +0.433 (1.8)  | near B +0.049 (0.183) +0.190/s over lot -0.195 (-0.7) 
 hiss     time 11 % | UTMOS22 A +0.001 (0.001) +0.005/s over lot +0.002 (0.9)  | UTMOS22 B +0.002 (0.001) +0.007/s over lot -0.007 (-2.2)- | NISQA A +0.026 (0.013) +0.084/s over lot +0.038 (1.7)  | NISQA B +0.021 (0.017) +0.069/s over lot -0.079 (-2.9)- | near A +0.263 (0.317) +0.858/s over lot -0.341 (-0.8)  | near B +0.269 (0.224) +0.878/s over lot -0.291 (-0.8) 
@@ -43,38 +43,52 @@ low      time 85 % | UTMOS22 A -0.013 (0.010) -0.006/s over lot -0.006 (-0.6)  |
 mid      time 85 % | UTMOS22 A -0.019 (0.006) -0.008/s over lot -0.015 (-2.2)- | UTMOS22 B +0.032 (0.003) +0.013/s over lot +0.010 (3.1)* | NISQA A +0.017 (0.035) +0.007/s over lot -0.090 (-2.7)- | NISQA B +0.082 (0.043) +0.034/s over lot -0.094 (-1.9)  | near A +2.054 (0.625) +0.852/s over lot +0.834 (1.7)  | near B +1.798 (0.588) +0.746/s over lot +1.045 (2.5)*
 high     time 85 % | UTMOS22 A +0.005 (0.002) +0.002/s over lot +0.021 (3.5)* | UTMOS22 B +0.013 (0.001) +0.005/s over lot -0.019 (-5.6)- | NISQA A +0.082 (0.031) +0.034/s over lot +0.008 (0.3)  | NISQA B +0.161 (0.030) +0.067/s over lot +0.026 (0.8)  | near A +1.005 (0.340) +0.417/s over lot -0.739 (-1.2)  | near B +0.230 (0.271) +0.096/s over lot -1.306 (-2.3)-
 == dose man sentences {'u': 24, 'q': 24, 'near': 12}
-UTMOS22 loss +0.212 (0.022) | cost of mixing (c4) dose, plain -0.007 (0.006) +0.002 (0.005)
-    dose 0.25: 23 % (7) 0.5: 24 % (11) 0.75: 90 % (9) 0.9: 103 % (10)
-    plain 0.5: -5 % (15) 0.75: 79 % (10) 0.9: 98 % (10)
-NISQA loss +0.620 (0.059) | cost of mixing (c4) dose, plain -0.016 (0.007) -0.002 (0.008)
-    dose 0.25: 7 % (2) 0.5: 16 % (4) 0.75: 47 % (6) 0.9: 79 % (9)
-    plain 0.5: 16 % (5) 0.75: 54 % (8) 0.9: 85 % (9)
+UTMOS22 loss +0.210 (0.022) | cost of mixing (c4) dose, plain -0.006 (0.004) +0.001 (0.003)
+    dose 0.25: 23 % (7) 0.5: 24 % (11) 0.75: 91 % (9) 0.9: 103 % (10)
+    plain 0.5: -8 % (15) 0.75: 79 % (9) 0.9: 98 % (10)
+NISQA loss +0.621 (0.060) | cost of mixing (c4) dose, plain -0.016 (0.007) -0.000 (0.007)
+    dose 0.25: 8 % (2) 0.5: 16 % (4) 0.75: 47 % (7) 0.9: 79 % (9)
+    plain 0.5: 16 % (5) 0.75: 53 % (7) 0.9: 85 % (9)
 near loss +8.326 (1.302) | cost of mixing (c4) dose, plain -0.034 (0.283) -0.623 (0.330)
     dose 0.25: 55 % (4) 0.5: 94 % (10) 0.75: 105 % (13) 0.9: 103 % (15)
     plain 0.5: 82 % (10) 0.75: 102 % (14) 0.9: 101 % (15)
 == dose woman sentences {'u': 24, 'q': 24, 'near': 12}
-UTMOS22 loss +0.052 (0.007) | cost of mixing (c4) dose, plain -0.005 (0.002) -0.004 (0.002)
-    dose 0.25: 15 % (9) 0.5: -60 % (34) 0.75: 81 % (13) 0.9: 100 % (13)
-    plain 0.5: -110 % (32) 0.75: 69 % (12) 0.9: 98 % (13)
-NISQA loss +0.334 (0.055) | cost of mixing (c4) dose, plain -0.019 (0.016) -0.065 (0.020)
-    dose 0.25: -5 % (6) 0.5: 12 % (10) 0.75: 50 % (14) 0.9: 84 % (16)
-    plain 0.5: 6 % (12) 0.75: 56 % (14) 0.9: 89 % (16)
+UTMOS22 loss +0.051 (0.007) | cost of mixing (c4) dose, plain -0.005 (0.002) -0.006 (0.002)
+    dose 0.25: 18 % (7) 0.5: -55 % (32) 0.75: 82 % (13) 0.9: 100 % (13)
+    plain 0.5: -109 % (31) 0.75: 69 % (12) 0.9: 99 % (13)
+NISQA loss +0.325 (0.054) | cost of mixing (c4) dose, plain -0.033 (0.017) -0.067 (0.016)
+    dose 0.25: -7 % (4) 0.5: 9 % (9) 0.75: 49 % (14) 0.9: 83 % (16)
+    plain 0.5: 5 % (11) 0.75: 56 % (14) 0.9: 89 % (16)
 near loss +4.218 (0.889) | cost of mixing (c4) dose, plain -0.182 (0.201) -0.093 (0.190)
     dose 0.25: 43 % (8) 0.5: 77 % (13) 0.75: 90 % (17) 0.9: 95 % (19)
     plain 0.5: 42 % (15) 0.75: 83 % (19) 0.9: 95 % (21)
 == sum man sentences {'u': 24, 'q': 24, 'near': 12}
-UTMOS22 loss 0.212; sum of the 8 sorts of sounds A 0.209, B 0.229
-NISQA loss 0.620; sum of the 8 sorts of sounds A 0.316, B 1.028
+UTMOS22 loss 0.210; sum of the 8 sorts of sounds A 0.209, B 0.230
+NISQA loss 0.621; sum of the 8 sorts of sounds A 0.323, B 1.027
 near loss 8.326; sum of the 8 sorts of sounds A 11.832, B 5.012
 == sum woman sentences {'u': 24, 'q': 24, 'near': 12}
-UTMOS22 loss 0.052; sum of the 8 sorts of sounds A 0.036, B 0.063
-NISQA loss 0.334; sum of the 8 sorts of sounds A 0.037, B 0.996
+UTMOS22 loss 0.051; sum of the 8 sorts of sounds A 0.033, B 0.064
+NISQA loss 0.325; sum of the 8 sorts of sounds A 0.017, B 0.989
 near loss 4.218; sum of the 8 sorts of sounds A 5.220, B 3.868
 == one man sentences {'u': 24, 'q': 24, 'near': 12}
-UTMOS22 24 sentences; teacher in the first half 43 % (8), in the last half 64 % (9), mean 54 %; many changes by lot, half of the time: 20 %
-NISQA 24 sentences; teacher in the first half 45 % (5), in the last half 20 % (7), mean 32 %; many changes by lot, half of the time: 26 %
+UTMOS22 24 sentences; teacher in the first half 42 % (7), in the last half 57 % (8), mean 49 %; many changes by lot, half of the time: 21 %
+NISQA 24 sentences; teacher in the first half 46 % (5), in the last half 21 % (6), mean 34 %; many changes by lot, half of the time: 26 %
 near 12 sentences; teacher in the first half 51 % (12), in the last half 48 % (12), mean 49 %; many changes by lot, half of the time: 52 %
 == one woman sentences {'u': 24, 'q': 24, 'near': 12}
-UTMOS22 24 sentences; teacher in the first half 46 % (11), in the last half 58 % (11), mean 52 %; many changes by lot, half of the time: 14 %
-NISQA 24 sentences; teacher in the first half 56 % (11), in the last half 40 % (10), mean 48 %; many changes by lot, half of the time: -10 %
+UTMOS22 24 sentences; teacher in the first half 50 % (12), in the last half 55 % (10), mean 53 %; many changes by lot, half of the time: 14 %
+NISQA 24 sentences; teacher in the first half 52 % (11), in the last half 33 % (10), mean 42 %; many changes by lot, half of the time: -11 %
 near 12 sentences; teacher in the first half 42 % (17), in the last half 46 % (13), mean 44 %; many changes by lot, half of the time: 41 %
+== line man sentences {'u': 24, 'q': 24, 'near': 12}
+UTMOS22 A 6%:4% 9%:7% 9%:5% 10%:5% 11%:1% 12%:8% 15%:3% 16%:16% 24%:17% 42%:26% 42%:22% 47%:19% 53%:15%
+UTMOS22 B 6%:9% 9%:12% 9%:15% 10%:10% 11%:19% 12%:17% 15%:22% 16%:19% 24%:27% 42%:49% 42%:54% 47%:86% 53%:82%
+NISQA A 6%:2% 9%:5% 9%:5% 10%:5% 11%:5% 12%:6% 15%:7% 16%:7% 24%:11% 42%:20% 42%:27% 47%:26% 53%:28%
+NISQA B 6%:12% 9%:13% 9%:16% 10%:21% 11%:21% 12%:20% 15%:31% 16%:25% 24%:37% 42%:58% 42%:66% 47%:72% 53%:74%
+near A 6%:7% 9%:9% 9%:12% 10%:14% 11%:23% 12%:10% 15%:13% 16%:22% 24%:27% 42%:40% 42%:48% 47%:62% 53%:57%
+near B 6%:3% 9%:6% 9%:8% 10%:13% 11%:6% 12%:7% 15%:7% 16%:14% 24%:26% 42%:29% 42%:30% 47%:43% 53%:38%
+== line woman sentences {'u': 24, 'q': 24, 'near': 12}
+UTMOS22 A 7%:-4% 9%:-3% 9%:-1% 11%:-8% 11%:-1% 12%:-6% 12%:1% 16%:1% 23%:6% 43%:4% 43%:34% 43%:-8% 57%:28%
+UTMOS22 B 7%:19% 9%:15% 9%:12% 11%:15% 11%:17% 12%:21% 12%:27% 16%:32% 23%:28% 43%:72% 43%:51% 43%:72% 57%:109%
+NISQA A 7%:-6% 9%:-11% 9%:-7% 11%:-15% 11%:-4% 12%:-15% 12%:-10% 16%:11% 23%:-7% 43%:-9% 43%:-3% 43%:-18% 57%:-12%
+NISQA B 7%:38% 9%:38% 9%:38% 11%:40% 11%:31% 12%:50% 12%:59% 16%:39% 23%:59% 43%:93% 43%:84% 43%:115% 57%:121%
+near A 7%:6% 9%:-6% 9%:15% 11%:6% 11%:14% 12%:10% 12%:11% 16%:16% 23%:31% 43%:36% 43%:23% 43%:49% 57%:56%
+near B 7%:1% 9%:6% 9%:9% 11%:4% 11%:13% 12%:14% 12%:16% 16%:13% 23%:35% 43%:43% 43%:36% 43%:44% 57%:51%
