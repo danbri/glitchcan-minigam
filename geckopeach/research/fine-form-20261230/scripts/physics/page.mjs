@@ -37,7 +37,7 @@ let page = read(from + '/index.html')
 page = between(page, '  <h1>', '</header>', `  <h1>The new voice: vocal folds that are less regular</h1>
   <p><strong>A test build of 30 December 2026. No person has judged these voices yet.</strong></p>
   <p><strong>New:</strong> the vocal folds of our persons were too regular. This can sound like a buzz. In the new persons, the time and the strength of each pulse change a little, as in many real readers: little in a loud voice, more in a weak voice and at the start and the end of a sound. In a weak voice, the folds also close more softly. A little more breath goes through while the folds are open.</p>
-  <p>Each person is here two times: with the new vocal folds, and as before. Use the same text for both. Only this is different.</p>
+  <p>Each person is here two times: with the new vocal folds, and as before. Use the same text for both. Only the pulses and the breath are different. The new woman also has less breath above 4,500 Hz.</p>
   <p><strong>What we do not know:</strong> our programs do not give the new vocal folds a better score. Please listen: is the voice less like a machine, or is it only more rough?</p>
   <p>Your browser makes the sound now, from your text. No recording is played, and no text leaves your device.</p>
 `)
@@ -45,6 +45,7 @@ const radio = ([id, name], i) => `      <label><input type="radio" name="person"
 const both = ['woman', 'man', 'lower', 'higher'].flatMap((k) => [[`${k}${n}fine`, `${NAMES[k]}: new vocal folds`], [k + n, `${NAMES[k]}: as before`]])
 page = between(page, '      <legend>Person</legend>', '      <p id="persons-note"', `      <legend>Person</legend>\n${[...both, ['folds' + n, NAMES.folds]].map(radio).join('')}`)
 page = page.replace('<strong>The vocal folds are too regular: none of 31 real men is so regular. This can sound like a buzz.</strong>', 'The vocal folds of the persons "as before" are too regular: none of 31 real men is so regular. The new vocal folds are nearer to the readers, but the man is still a little more regular than nearly all of them.')
+page = page.replace('This choice is the same for all persons.', 'Keep B to compare the new and the old vocal folds. This choice is the same for all persons.')
 page = page.replace(/<title>.*<\/title>/, '<title>Test build: vocal folds that are less regular, live</title>').replaceAll('seven persons', 'nine persons')
 page = page.replace('<a href="../people-live-7/">The persons before this change</a>', `<a href="../people-live-${n}/">The persons before this change</a>`)
 writeFileSync(to + '/index.html', page)
