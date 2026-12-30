@@ -674,3 +674,22 @@ The tape holds 44 sensors, hidden state before and after, raw sampled actions, a
 Read `episodes.jsonl` in quiet, positive lateral, negative lateral order. Impulse onset is in blocks of 24 ticks. The initial lateral range is 5–9 N·s. Two consecutive passing pairs raise both bounds by 1 N·s up to 13–17 N·s. The screen requires higher mean reward and rejects falls, recovery, head contact, lost steady time or excessive motion, slip or effort relative to the seed. See `compare` for tolerances. A pair tests one checkpoint under three conditions. Passing it does not qualify a checkpoint for deployment.
 
 The latest resumable state is `candidate.json`. Each completed comparison also saves `paired-ID.json`, with a `screened-ID.json` copy for passes. Actions retains the two artifacts for 30 days. No automatic installation. Long stance, new anatomies, larger pushes, walking, grip retention and rising need independent trials.
+
+#### Check a training artifact
+
+Run these commands from `lucidleangoose` after downloading a complete stream. The report verifies the actor version, update and sample counts, paired disturbances and screen results. Each output line is JSON. The means describe a succession of different policies within that stream. Evaluate any selected checkpoint on its own.
+
+```sh
+node scripts/ana-ctrnn-report.mjs /tmp/ana-1 /tmp/ana-2
+node scripts/ana-motor-webgpu.mjs --brain --checkpoint /tmp/ana-1/paired-0.json
+node scripts/ana-motor-webgpu.mjs --equilibrium --checkpoint /tmp/ana-1/paired-0.json
+node scripts/ana-motor-webgpu.mjs --support --checkpoint /tmp/ana-1/paired-0.json
+```
+
+`--brain` keeps one nonrecurrent actor as a comparison and tests vision, sound, wind, hidden state isolation and a backward nudge. With a checkpoint, `--equilibrium` and `--support` enable recurrence throughout the batch. They use the ordinary controller with frozen weights and no training shader. Without a checkpoint these two commands retain their original reflex-only baseline.
+
+#### First recurrent checkpoint, local smoke test
+
+The [first 2,157 decisions](captures/standing/ctrnn-4239/first.jsonl) produced [five PPO updates](captures/standing/ctrnn-4239/paired-0.json). This local smoke run used fixed distractors on opposite sides for the pushed actors. The Actions run randomizes their placement independently. The first pair had no falls but failed the reward screen. In particular the positive-side nudge brought both actors to peak activation of 1 on at least one path. This is an integration test checkpoint.
+
+The saved weights also ran in [seven ordinary actors](captures/standing/ctrnn-4239/frozen.json) with the practice code absent. On Chromium SwiftShader all seven, including the control, stayed up without a step for 5 s under a 7 N·s backward nudge. The six recurrent actors reached a maximum late speed below 0.34 mm/s. Moving the distractor between sides changed maximum path activation by 0.00906 in absolute units. This verifies the sensor-to-muscle path and checkpoint transfer. It gives no evidence of a better recovery policy.

@@ -1,0 +1,51 @@
+// node scripts/ana-ctrnn-report.mjs ARTIFACT_DIR [ARTIFACT_DIR ...]
+// Reconcile completed comparison rows against their frozen checkpoints.
+// A partial final training episode only contributes to the update count.
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import assert from 'node:assert/strict'
+import { compare, validate } from './ana-ctrnn.mjs'
+
+for(const dir of process.argv.slice(2)){
+  const load=name=>JSON.parse(readFileSync(join(dir,name),'utf8'))
+  const rows=readFileSync(join(dir,'episodes.jsonl'),'utf8').trim().split('\n').map(l=>JSON.parse(l))
+  const training=rows.filter(x=>x.stage==='train')
+  const latest=validate(load('candidate.json'))
+  const last=training.at(-1)
+  assert.equal(last.updates,latest.updates)
+  assert.equal(last.samples,latest.samples)
+  const paired=rows.filter(x=>x.stage==='paired')
+  const failures={},passed=[]
+  const cases=['quiet','positive','negative'].map(name=>({name,reference:[],candidate:[]}))
+  for(const p of paired){
+    const checkpoint=validate(load('paired-'+p.id+'.json'))
+    assert.equal(checkpoint.updates,p.updates)
+    const get=stage=>{
+      const r=rows.filter(x=>x.stage===stage&&x.id===p.id)
+      assert.equal(r.length,1)
+      const [s]=r
+      assert.equal(s.seed,p.seed)
+      assert.equal(s.updates,p.updates)
+      assert.equal(s.samples,checkpoint.samples)
+      assert.ok(s.stats.every(t=>t.ticks===719))
+      return s
+    }
+    const a=get('reference'),b=get('candidate')
+    for(const k of ['push','impact','objects'])assert.deepEqual(a[k],b[k])
+    assert.deepEqual(compare(a.stats,b.stats),p.failures)
+    for(const f of p.failures)failures[f]=(failures[f]??0)+1
+    if(!p.failures.length)passed.push(p.id)
+    for(const [i,c] of cases.entries()){
+      c.reference.push(a.stats[i])
+      c.candidate.push(b.stats[i])
+    }
+  }
+  const metrics=['fall','steady','speed','slip','rms','peak','reward']
+  const mean=arr=>Object.fromEntries(metrics.map(k=>[k,arr.reduce((v,s)=>v+s[k],0)/arr.length]))
+  const worstReplay=Math.max(...rows.filter(r=>r.stage!=='paired').map(r=>r.error))
+  assert.ok(worstReplay<.0001)
+  console.log(JSON.stringify({dir,seed:last.seed,updates:latest.updates,samples:latest.samples,
+    worstReplay,pairs:paired.length,passed,failures,level:latest.level,
+    means:paired.length?cases.map(({name,reference,candidate})=>({name,
+      reference:mean(reference),candidate:mean(candidate)})):[]}))
+}

@@ -6,6 +6,17 @@ import assert from 'node:assert/strict'
 const brain = process.argv.includes('--brain')
 const equilibrium = process.argv.includes('--equilibrium')
 const support = equilibrium || process.argv.includes('--support')
+// Load the saved policy through the ordinary inference interface. No
+// practice bindings, exploration, or JS feedback into the mechanics.
+const at=process.argv.indexOf('--checkpoint')
+let weights
+if(at!==-1){
+  if(!brain&&!support)throw Error('Use --checkpoint FILE with --brain, --equilibrium or --support')
+  const {validate}=await import('./ana-ctrnn.mjs')
+  const m=validate(JSON.parse(readFileSync(process.argv[at+1],'utf8')))
+  weights=m.actor
+  console.log('Frozen CTRNN',m.updates,'updates',m.samples,'samples')
+}
 // Snapshot the trial with the motor source, before asynchronous shader
 // compilation. A later edit must not change the reporting ABI mid-run.
 const trialSource = support && readFileSync(new URL('./ana-support-trials.mjs',import.meta.url))
@@ -56,7 +67,7 @@ try {
       contentType: file.endsWith('.js') ? 'text/javascript' : file.endsWith('.wasm') ? 'application/wasm' : 'application/json' })
   })
   await page.goto('https://ana.test/')
-  const result = await page.evaluate(async ({hardware,parity,mechanics,elastic,palms,brain,support,equilibrium,thumbs,tissue,stops,cervical,recovery,star,oblique,trace,baseline}) => {
+  const result = await page.evaluate(async ({hardware,parity,mechanics,elastic,palms,brain,support,equilibrium,weights,thumbs,tissue,stops,cervical,recovery,star,oblique,trace,baseline}) => {
     const { motorBatch, studioActor, corePaths } = await import('./motor-gpu.js')
     const adapter = await navigator.gpu.requestAdapter()
     if (!adapter || (hardware && adapter.info.isFallbackAdapter)) throw Error('Requested WebGPU adapter unavailable')
@@ -123,7 +134,7 @@ try {
       // End of the previous integration. Includes the previous sole loads.
       frames.set(w,Array.from(f.subarray(0,104)))
     }
-    const batch = await motorBatch(device, stops ? 106 : 15, {audit:trace ? traceFrame : parity && compare, contactRows:parity?2:undefined})
+    const batch = await motorBatch(device, stops ? 106 : 15, {weights,audit:trace ? traceFrame : parity && compare, contactRows:parity?2:undefined})
     const module = await WebAssembly.compileStreaming(fetch('./controller.wasm'))
     if(brain){
       const {checkBrain}=await import('./ana-brain-check.mjs')
@@ -133,7 +144,9 @@ try {
     }
     if(support){
       const {supportTrials}=await import('./ana-support-trials.mjs')
-      const data=await supportTrials(device,batch,module,studioActor,equilibrium,corePaths)
+      const actor=weights?(w,mode,spec)=>studioActor(w,mode,{...spec,brain:true}):studioActor
+      const data=await supportTrials(device,batch,module,actor,equilibrium,corePaths)
+      if(weights)data.controller='ana-ctrnn-v1'
       if(faults.length)throw Error(faults.join(' / '))
       return data
     }
@@ -990,7 +1003,7 @@ try {
     if(faults.length) throw Error(faults.join(' / '))
     batch.close()
     return {elapsed,transfers:batch.transfers,device:adapter.info.architecture,states:states.map(s=>({...s,phases:[...s.phases]}))}
-  }, {hardware,parity,mechanics,elastic,palms,brain,support,equilibrium,thumbs,tissue,stops,cervical,recovery,star,oblique,trace,baseline:!!prior})
+  }, {hardware,parity,mechanics,elastic,palms,brain,support,equilibrium,weights,thumbs,tissue,stops,cervical,recovery,star,oblique,trace,baseline:!!prior})
   if(cervical){
     const {layerRig,carry,boneIndex,NM}=await import('../src/engine/characters/layer-rig.js')
     const info=JSON.parse(readFileSync(new URL('../src/engine/ana/bone-rig.json',import.meta.url)))
