@@ -1,0 +1,5 @@
+"""Teacher's speech (say.py) -> what steps.mjs needs: texts, sounds, times, pitch, energy, closings of the folds, the true picture.   python3 inputs.py <say.pkl> <out folder>   -> in.json, person.pkl"""
+import json, os, pickle, sys; os.environ.update(JAX_PLATFORMS='cpu', OPENBLAS_NUM_THREADS='1', OMP_NUM_THREADS='1'); H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H + '/../../text-20261229/scripts')
+import numpy as np, person; from drive import picture, Z
+RAW = pickle.load(open(sys.argv[1], 'rb')); w = sys.argv[2]; os.makedirs(w, exist_ok=True); D, s = person.build(RAW, 2); pickle.dump(dict(D=D, shift=s), open(w + '/person.pkl', 'wb'), protocol=4)
+json.dump({i: dict(text=d['text'], p=d['p'], t0=[round(float(v), 5) for v in d['t0']], t1=[round(float(v), 5) for v in d['t1']], hz=np.asarray(d['hz'], float).round(3).tolist(), en=np.asarray(d['en'], float).round(4).tolist(), dur=D[i]['dur'], gci=np.asarray(D[i]['gci'], float).round(6).tolist(), heard=picture(D[i], Z).astype(float).round(3).tolist()) for i, d in RAW.items() if i in D}, open(w + '/in.json', 'w')); print(len(D), 'of', len(RAW))

@@ -1,0 +1,3518 @@
+{
+"woman-teacher 48 files": {
+"utmos": {
+"woman-teacher": {
+"value": 4.4858,
+"se": 0.0061
+},
+"woman-heard": {
+"value": 4.3911,
+"se": 0.0188,
+"step": -0.0947,
+"step_se": 0.0166,
+"all": -0.0947,
+"all_se": 0.0166
+},
+"woman-even": {
+"value": 4.3881,
+"se": 0.0207,
+"step": -0.003,
+"step_se": 0.0109,
+"all": -0.0977,
+"all_se": 0.0185
+},
+"woman-picture": {
+"value": 4.3997,
+"se": 0.0171,
+"step": 0.0116,
+"step_se": 0.0139,
+"all": -0.0861,
+"all_se": 0.0163
+},
+"woman-times": {
+"value": 4.3548,
+"se": 0.0222,
+"step": -0.0449,
+"step_se": 0.0171,
+"all": -0.131,
+"all_se": 0.0206
+},
+"woman-melody": {
+"value": 4.2654,
+"se": 0.0261,
+"step": -0.0894,
+"step_se": 0.0178,
+"all": -0.2204,
+"all_se": 0.0245
+},
+"woman-folds": {
+"value": 4.2082,
+"se": 0.0302,
+"step": -0.0572,
+"step_se": 0.0108,
+"all": -0.2776,
+"all_se": 0.0282
+},
+"woman-person": {
+"value": 4.0659,
+"se": 0.0368,
+"step": -0.1422,
+"step_se": 0.0175,
+"all": -0.4199,
+"all_se": 0.0357
+}
+},
+"nisqa": {
+"woman-teacher": {
+"value": 4.1472,
+"se": 0.0279
+},
+"woman-heard": {
+"value": 3.7081,
+"se": 0.0518,
+"step": -0.4391,
+"step_se": 0.0498,
+"all": -0.4391,
+"all_se": 0.0498
+},
+"woman-even": {
+"value": 3.6851,
+"se": 0.0538,
+"step": -0.023,
+"step_se": 0.0156,
+"all": -0.4621,
+"all_se": 0.0505
+},
+"woman-picture": {
+"value": 3.773,
+"se": 0.0465,
+"step": 0.0879,
+"step_se": 0.0344,
+"all": -0.3742,
+"all_se": 0.0419
+},
+"woman-times": {
+"value": 3.708,
+"se": 0.0498,
+"step": -0.065,
+"step_se": 0.042,
+"all": -0.4392,
+"all_se": 0.051
+},
+"woman-melody": {
+"value": 3.5168,
+"se": 0.0633,
+"step": -0.1912,
+"step_se": 0.0393,
+"all": -0.6304,
+"all_se": 0.065
+},
+"woman-folds": {
+"value": 3.6222,
+"se": 0.0505,
+"step": 0.1054,
+"step_se": 0.0343,
+"all": -0.525,
+"all_se": 0.0502
+},
+"woman-person": {
+"value": 3.638,
+"se": 0.0459,
+"step": 0.0157,
+"step_se": 0.0294,
+"all": -0.5093,
+"all_se": 0.0428
+}
+},
+"p808": {
+"woman-teacher": {
+"value": 4.0763,
+"se": 0.0186
+},
+"woman-heard": {
+"value": NaN,
+"se": 0.0,
+"step": NaN,
+"step_se": 0.0186,
+"all": NaN,
+"all_se": 0.0186
+},
+"woman-even": {
+"value": NaN,
+"se": 0.0,
+"step": NaN,
+"step_se": 0.0,
+"all": NaN,
+"all_se": 0.0186
+},
+"woman-picture": {
+"value": NaN,
+"se": 0.0,
+"step": NaN,
+"step_se": 0.0,
+"all": NaN,
+"all_se": 0.0186
+},
+"woman-times": {
+"value": NaN,
+"se": 0.0,
+"step": NaN,
+"step_se": 0.0,
+"all": NaN,
+"all_se": 0.0186
+},
+"woman-melody": {
+"value": NaN,
+"se": 0.0,
+"step": NaN,
+"step_se": 0.0,
+"all": NaN,
+"all_se": 0.0186
+},
+"woman-folds": {
+"value": NaN,
+"se": 0.0,
+"step": NaN,
+"step_se": 0.0,
+"all": NaN,
+"all_se": 0.0186
+},
+"woman-person": {
+"value": NaN,
+"se": 0.0,
+"step": NaN,
+"step_se": 0.0,
+"all": NaN,
+"all_se": 0.0186
+}
+},
+"wavlm6near": {
+"woman-teacher": {
+"value": 2.6601,
+"se": 0.0102
+},
+"woman-heard": {
+"value": 2.7051,
+"se": 0.0116,
+"step": 0.045,
+"step_se": 0.0048,
+"all": 0.045,
+"all_se": 0.0048
+},
+"woman-even": {
+"value": 2.7008,
+"se": 0.0115,
+"step": -0.0043,
+"step_se": 0.0022,
+"all": 0.0407,
+"all_se": 0.0047
+},
+"woman-picture": {
+"value": 2.7051,
+"se": 0.0117,
+"step": 0.0043,
+"step_se": 0.0053,
+"all": 0.045,
+"all_se": 0.0061
+},
+"woman-times": {
+"value": 2.7115,
+"se": 0.012,
+"step": 0.0063,
+"step_se": 0.0062,
+"all": 0.0513,
+"all_se": 0.0073
+},
+"woman-melody": {
+"value": 2.6936,
+"se": 0.0125,
+"step": -0.0179,
+"step_se": 0.0059,
+"all": 0.0334,
+"all_se": 0.0086
+},
+"woman-folds": {
+"value": 2.7109,
+"se": 0.0126,
+"step": 0.0174,
+"step_se": 0.004,
+"all": 0.0508,
+"all_se": 0.0088
+},
+"woman-person": {
+"value": 2.7485,
+"se": 0.0127,
+"step": 0.0376,
+"step_se": 0.0035,
+"all": 0.0884,
+"all_se": 0.0101
+}
+},
+"wavlm9near": {
+"woman-teacher": {
+"value": 2.3469,
+"se": 0.0169
+},
+"woman-heard": {
+"value": 2.3756,
+"se": 0.018,
+"step": 0.0286,
+"step_se": 0.0045,
+"all": 0.0286,
+"all_se": 0.0045
+},
+"woman-even": {
+"value": 2.375,
+"se": 0.0182,
+"step": -0.0006,
+"step_se": 0.0021,
+"all": 0.028,
+"all_se": 0.0048
+},
+"woman-picture": {
+"value": 2.3857,
+"se": 0.0188,
+"step": 0.0107,
+"step_se": 0.0056,
+"all": 0.0387,
+"all_se": 0.0074
+},
+"woman-times": {
+"value": 2.3859,
+"se": 0.0178,
+"step": 0.0002,
+"step_se": 0.007,
+"all": 0.0389,
+"all_se": 0.007
+},
+"woman-melody": {
+"value": 2.3846,
+"se": 0.0188,
+"step": -0.0013,
+"step_se": 0.0056,
+"all": 0.0376,
+"all_se": 0.0083
+},
+"woman-folds": {
+"value": 2.3938,
+"se": 0.0189,
+"step": 0.0092,
+"step_se": 0.004,
+"all": 0.0469,
+"all_se": 0.0092
+},
+"woman-person": {
+"value": 2.4134,
+"se": 0.0185,
+"step": 0.0196,
+"step_se": 0.0052,
+"all": 0.0665,
+"all_se": 0.0094
+}
+},
+"hubert6near": {
+"woman-teacher": {
+"value": 3.7215,
+"se": 0.0151
+},
+"woman-heard": {
+"value": 3.7753,
+"se": 0.0157,
+"step": 0.0537,
+"step_se": 0.0057,
+"all": 0.0537,
+"all_se": 0.0057
+},
+"woman-even": {
+"value": 3.7788,
+"se": 0.0161,
+"step": 0.0035,
+"step_se": 0.0024,
+"all": 0.0572,
+"all_se": 0.0065
+},
+"woman-picture": {
+"value": 3.7719,
+"se": 0.0161,
+"step": -0.0069,
+"step_se": 0.0065,
+"all": 0.0504,
+"all_se": 0.0066
+},
+"woman-times": {
+"value": 3.7774,
+"se": 0.0165,
+"step": 0.0055,
+"step_se": 0.0057,
+"all": 0.0558,
+"all_se": 0.0076
+},
+"woman-melody": {
+"value": 3.7545,
+"se": 0.0175,
+"step": -0.0229,
+"step_se": 0.0067,
+"all": 0.0329,
+"all_se": 0.0083
+},
+"woman-folds": {
+"value": 3.7679,
+"se": 0.0174,
+"step": 0.0134,
+"step_se": 0.0032,
+"all": 0.0463,
+"all_se": 0.0094
+},
+"woman-person": {
+"value": 3.8085,
+"se": 0.0169,
+"step": 0.0407,
+"step_se": 0.0057,
+"all": 0.087,
+"all_se": 0.0113
+}
+},
+"mod1": {
+"woman-teacher": {
+"value": 8.6715,
+"se": 0.1469
+},
+"woman-heard": {
+"value": 8.8008,
+"se": 0.1459,
+"step": 0.1293,
+"step_se": 0.0376,
+"all": 0.1293,
+"all_se": 0.0376
+},
+"woman-even": {
+"value": 8.8126,
+"se": 0.1466,
+"step": 0.0118,
+"step_se": 0.005,
+"all": 0.1411,
+"all_se": 0.0383
+},
+"woman-picture": {
+"value": 8.7364,
+"se": 0.1591,
+"step": -0.0762,
+"step_se": 0.0434,
+"all": 0.0649,
+"all_se": 0.0502
+},
+"woman-times": {
+"value": 8.2519,
+"se": 0.1492,
+"step": -0.4845,
+"step_se": 0.1352,
+"all": -0.4197,
+"all_se": 0.1396
+},
+"woman-melody": {
+"value": 8.5588,
+"se": 0.1616,
+"step": 0.3069,
+"step_se": 0.0745,
+"all": -0.1127,
+"all_se": 0.1531
+},
+"woman-folds": {
+"value": 8.5507,
+"se": 0.1622,
+"step": -0.0081,
+"step_se": 0.019,
+"all": -0.1208,
+"all_se": 0.1519
+},
+"woman-person": {
+"value": 8.524,
+"se": 0.1623,
+"step": -0.0267,
+"step_se": 0.0283,
+"all": -0.1475,
+"all_se": 0.1521
+}
+},
+"mod4": {
+"woman-teacher": {
+"value": 7.3908,
+"se": 0.13
+},
+"woman-heard": {
+"value": 7.5761,
+"se": 0.1404,
+"step": 0.1853,
+"step_se": 0.0359,
+"all": 0.1853,
+"all_se": 0.0359
+},
+"woman-even": {
+"value": 7.5751,
+"se": 0.1421,
+"step": -0.001,
+"step_se": 0.0057,
+"all": 0.1843,
+"all_se": 0.0373
+},
+"woman-picture": {
+"value": 7.5917,
+"se": 0.1498,
+"step": 0.0166,
+"step_se": 0.0396,
+"all": 0.2009,
+"all_se": 0.0453
+},
+"woman-times": {
+"value": 7.5267,
+"se": 0.1272,
+"step": -0.065,
+"step_se": 0.116,
+"all": 0.1359,
+"all_se": 0.108
+},
+"woman-melody": {
+"value": 7.5918,
+"se": 0.1448,
+"step": 0.0651,
+"step_se": 0.0532,
+"all": 0.201,
+"all_se": 0.1193
+},
+"woman-folds": {
+"value": 7.5758,
+"se": 0.1496,
+"step": -0.0159,
+"step_se": 0.0232,
+"all": 0.1851,
+"all_se": 0.1219
+},
+"woman-person": {
+"value": 7.5047,
+"se": 0.1555,
+"step": -0.0711,
+"step_se": 0.027,
+"all": 0.1139,
+"all_se": 0.12
+}
+},
+"mod10": {
+"woman-teacher": {
+"value": 4.1392,
+"se": 0.078
+},
+"woman-heard": {
+"value": 4.1177,
+"se": 0.0896,
+"step": -0.0215,
+"step_se": 0.029,
+"all": -0.0215,
+"all_se": 0.029
+},
+"woman-even": {
+"value": 4.1084,
+"se": 0.0894,
+"step": -0.0093,
+"step_se": 0.0065,
+"all": -0.0308,
+"all_se": 0.0294
+},
+"woman-picture": {
+"value": 4.1201,
+"se": 0.0918,
+"step": 0.0117,
+"step_se": 0.0242,
+"all": -0.0191,
+"all_se": 0.0361
+},
+"woman-times": {
+"value": 4.0669,
+"se": 0.1051,
+"step": -0.0532,
+"step_se": 0.0557,
+"all": -0.0723,
+"all_se": 0.0644
+},
+"woman-melody": {
+"value": 4.0389,
+"se": 0.1176,
+"step": -0.028,
+"step_se": 0.0431,
+"all": -0.1003,
+"all_se": 0.0767
+},
+"woman-folds": {
+"value": 4.0176,
+"se": 0.1098,
+"step": -0.0213,
+"step_se": 0.0203,
+"all": -0.1216,
+"all_se": 0.0723
+},
+"woman-person": {
+"value": 3.9751,
+"se": 0.1047,
+"step": -0.0425,
+"step_se": 0.0229,
+"all": -0.1641,
+"all_se": 0.0701
+}
+},
+"mod25": {
+"woman-teacher": {
+"value": 1.9534,
+"se": 0.0348
+},
+"woman-heard": {
+"value": 1.6097,
+"se": 0.0332,
+"step": -0.3437,
+"step_se": 0.0242,
+"all": -0.3437,
+"all_se": 0.0242
+},
+"woman-even": {
+"value": 1.6012,
+"se": 0.0319,
+"step": -0.0085,
+"step_se": 0.0051,
+"all": -0.3522,
+"all_se": 0.0244
+},
+"woman-picture": {
+"value": 1.6135,
+"se": 0.0307,
+"step": 0.0123,
+"step_se": 0.01,
+"all": -0.3399,
+"all_se": 0.0288
+},
+"woman-times": {
+"value": 1.5918,
+"se": 0.0339,
+"step": -0.0217,
+"step_se": 0.0193,
+"all": -0.3616,
+"all_se": 0.0323
+},
+"woman-melody": {
+"value": 1.5795,
+"se": 0.0369,
+"step": -0.0123,
+"step_se": 0.01,
+"all": -0.3739,
+"all_se": 0.0345
+},
+"woman-folds": {
+"value": 1.6224,
+"se": 0.0353,
+"step": 0.0428,
+"step_se": 0.0081,
+"all": -0.331,
+"all_se": 0.0354
+},
+"woman-person": {
+"value": 1.5959,
+"se": 0.0319,
+"step": -0.0264,
+"step_se": 0.0074,
+"all": -0.3575,
+"all_se": 0.0323
+}
+},
+"shape": {
+"woman-teacher": {
+"value": 9.384,
+"se": 0.0584
+},
+"woman-heard": {
+"value": 9.6066,
+"se": 0.0663,
+"step": 0.2227,
+"step_se": 0.0197,
+"all": 0.2227,
+"all_se": 0.0197
+},
+"woman-even": {
+"value": 9.6119,
+"se": 0.0666,
+"step": 0.0053,
+"step_se": 0.0045,
+"all": 0.228,
+"all_se": 0.0202
+},
+"woman-picture": {
+"value": 9.406,
+"se": 0.0897,
+"step": -0.2059,
+"step_se": 0.0343,
+"all": 0.0221,
+"all_se": 0.0444
+},
+"woman-times": {
+"value": 9.4022,
+"se": 0.0881,
+"step": -0.0038,
+"step_se": 0.0138,
+"all": 0.0182,
+"all_se": 0.0437
+},
+"woman-melody": {
+"value": 9.567,
+"se": 0.1054,
+"step": 0.1648,
+"step_se": 0.0329,
+"all": 0.183,
+"all_se": 0.0625
+},
+"woman-folds": {
+"value": 9.5779,
+"se": 0.1034,
+"step": 0.0109,
+"step_se": 0.0086,
+"all": 0.1939,
+"all_se": 0.0615
+},
+"woman-person": {
+"value": 9.2123,
+"se": 0.0961,
+"step": -0.3656,
+"step_se": 0.0229,
+"all": -0.1717,
+"all_se": 0.0568
+}
+},
+"move": {
+"woman-teacher": {
+"value": 6.5556,
+"se": 0.0401
+},
+"woman-heard": {
+"value": 6.4773,
+"se": 0.0441,
+"step": -0.0783,
+"step_se": 0.0145,
+"all": -0.0783,
+"all_se": 0.0145
+},
+"woman-even": {
+"value": 6.4726,
+"se": 0.0444,
+"step": -0.0047,
+"step_se": 0.005,
+"all": -0.083,
+"all_se": 0.0146
+},
+"woman-picture": {
+"value": 6.482,
+"se": 0.0526,
+"step": 0.0094,
+"step_se": 0.0229,
+"all": -0.0736,
+"all_se": 0.0279
+},
+"woman-times": {
+"value": 6.4848,
+"se": 0.0586,
+"step": 0.0028,
+"step_se": 0.0276,
+"all": -0.0708,
+"all_se": 0.0379
+},
+"woman-melody": {
+"value": 6.2749,
+"se": 0.0664,
+"step": -0.2099,
+"step_se": 0.025,
+"all": -0.2807,
+"all_se": 0.0463
+},
+"woman-folds": {
+"value": 6.3242,
+"se": 0.0652,
+"step": 0.0493,
+"step_se": 0.0112,
+"all": -0.2314,
+"all_se": 0.0467
+},
+"woman-person": {
+"value": 6.1879,
+"se": 0.0572,
+"step": -0.1362,
+"step_se": 0.0151,
+"all": -0.3677,
+"all_se": 0.0424
+}
+},
+"fine": {
+"woman-teacher": {
+"value": 3.887,
+"se": 0.0244
+},
+"woman-heard": {
+"value": 3.8844,
+"se": 0.0266,
+"step": -0.0026,
+"step_se": 0.0095,
+"all": -0.0026,
+"all_se": 0.0095
+},
+"woman-even": {
+"value": 3.8976,
+"se": 0.0266,
+"step": 0.0132,
+"step_se": 0.0037,
+"all": 0.0106,
+"all_se": 0.0105
+},
+"woman-picture": {
+"value": 3.9146,
+"se": 0.027,
+"step": 0.017,
+"step_se": 0.0054,
+"all": 0.0275,
+"all_se": 0.0102
+},
+"woman-times": {
+"value": 3.9155,
+"se": 0.0297,
+"step": 0.0009,
+"step_se": 0.0134,
+"all": 0.0285,
+"all_se": 0.017
+},
+"woman-melody": {
+"value": 3.7836,
+"se": 0.0773,
+"step": -0.1319,
+"step_se": 0.0737,
+"all": -0.1035,
+"all_se": 0.0726
+},
+"woman-folds": {
+"value": 3.7736,
+"se": 0.0722,
+"step": -0.01,
+"step_se": 0.0076,
+"all": -0.1135,
+"all_se": 0.0671
+},
+"woman-person": {
+"value": 3.9318,
+"se": 0.0707,
+"step": 0.1583,
+"step_se": 0.007,
+"all": 0.0448,
+"all_se": 0.0659
+}
+},
+"period": {
+"woman-teacher": {
+"value": 2.2203,
+"se": 0.0481
+},
+"woman-heard": {
+"value": 1.5667,
+"se": 0.039,
+"step": -0.6536,
+"step_se": 0.0369,
+"all": -0.6536,
+"all_se": 0.0369
+},
+"woman-even": {
+"value": 1.5569,
+"se": 0.0405,
+"step": -0.0098,
+"step_se": 0.0232,
+"all": -0.6634,
+"all_se": 0.0411
+},
+"woman-picture": {
+"value": 1.537,
+"se": 0.0358,
+"step": -0.0199,
+"step_se": 0.0225,
+"all": -0.6833,
+"all_se": 0.0359
+},
+"woman-times": {
+"value": 1.5733,
+"se": 0.039,
+"step": 0.0363,
+"step_se": 0.0244,
+"all": -0.647,
+"all_se": 0.041
+},
+"woman-melody": {
+"value": 1.1582,
+"se": 0.041,
+"step": -0.4151,
+"step_se": 0.0299,
+"all": -1.0621,
+"all_se": 0.0468
+},
+"woman-folds": {
+"value": 1.6934,
+"se": 0.0439,
+"step": 0.5352,
+"step_se": 0.0265,
+"all": -0.5269,
+"all_se": 0.0477
+},
+"woman-person": {
+"value": 1.6754,
+"se": 0.0433,
+"step": -0.018,
+"step_se": 0.0177,
+"all": -0.5449,
+"all_se": 0.0499
+}
+},
+"strength": {
+"woman-teacher": {
+"value": 0.8301,
+"se": 0.0129
+},
+"woman-heard": {
+"value": 0.848,
+"se": 0.0121,
+"step": 0.018,
+"step_se": 0.0115,
+"all": 0.018,
+"all_se": 0.0115
+},
+"woman-even": {
+"value": 0.8545,
+"se": 0.0109,
+"step": 0.0065,
+"step_se": 0.0062,
+"all": 0.0245,
+"all_se": 0.0115
+},
+"woman-picture": {
+"value": 0.8476,
+"se": 0.0119,
+"step": -0.0069,
+"step_se": 0.0086,
+"all": 0.0176,
+"all_se": 0.0129
+},
+"woman-times": {
+"value": 0.8646,
+"se": 0.0167,
+"step": 0.0169,
+"step_se": 0.0106,
+"all": 0.0345,
+"all_se": 0.0154
+},
+"woman-melody": {
+"value": 0.8556,
+"se": 0.0183,
+"step": -0.0089,
+"step_se": 0.0126,
+"all": 0.0256,
+"all_se": 0.017
+},
+"woman-folds": {
+"value": 0.8862,
+"se": 0.0201,
+"step": 0.0305,
+"step_se": 0.0085,
+"all": 0.0561,
+"all_se": 0.0186
+},
+"woman-person": {
+"value": 0.901,
+"se": 0.0209,
+"step": 0.0148,
+"step_se": 0.0065,
+"all": 0.0709,
+"all_se": 0.0182
+}
+},
+"depth_low": {
+"woman-teacher": {
+"value": 26.6082,
+"se": 0.1305
+},
+"woman-heard": {
+"value": 27.5367,
+"se": 0.1147,
+"step": 0.9285,
+"step_se": 0.0899,
+"all": 0.9285,
+"all_se": 0.0899
+},
+"woman-even": {
+"value": 27.6294,
+"se": 0.0889,
+"step": 0.0927,
+"step_se": 0.0753,
+"all": 1.0212,
+"all_se": 0.0963
+},
+"woman-picture": {
+"value": 27.6483,
+"se": 0.1094,
+"step": 0.0189,
+"step_se": 0.0588,
+"all": 1.0401,
+"all_se": 0.11
+},
+"woman-times": {
+"value": 27.6159,
+"se": 0.1058,
+"step": -0.0323,
+"step_se": 0.0862,
+"all": 1.0078,
+"all_se": 0.1292
+},
+"woman-melody": {
+"value": 27.5908,
+"se": 0.1461,
+"step": -0.0251,
+"step_se": 0.117,
+"all": 0.9826,
+"all_se": 0.1564
+},
+"woman-folds": {
+"value": 26.5444,
+"se": 0.1978,
+"step": -1.0464,
+"step_se": 0.0911,
+"all": -0.0638,
+"all_se": 0.2028
+},
+"woman-person": {
+"value": 26.4021,
+"se": 0.2028,
+"step": -0.1422,
+"step_se": 0.0382,
+"all": -0.206,
+"all_se": 0.2052
+}
+},
+"depth_mid": {
+"woman-teacher": {
+"value": 13.9031,
+"se": 0.1989
+},
+"woman-heard": {
+"value": 18.0816,
+"se": 0.2057,
+"step": 4.1785,
+"step_se": 0.1833,
+"all": 4.1785,
+"all_se": 0.1833
+},
+"woman-even": {
+"value": 18.231,
+"se": 0.2187,
+"step": 0.1494,
+"step_se": 0.0926,
+"all": 4.3279,
+"all_se": 0.1926
+},
+"woman-picture": {
+"value": 18.2696,
+"se": 0.2371,
+"step": 0.0386,
+"step_se": 0.1366,
+"all": 4.3665,
+"all_se": 0.2215
+},
+"woman-times": {
+"value": 18.2813,
+"se": 0.2658,
+"step": 0.0117,
+"step_se": 0.164,
+"all": 4.3781,
+"all_se": 0.2369
+},
+"woman-melody": {
+"value": 19.4485,
+"se": 0.3143,
+"step": 1.1672,
+"step_se": 0.1887,
+"all": 5.5454,
+"all_se": 0.2772
+},
+"woman-folds": {
+"value": 15.4526,
+"se": 0.3251,
+"step": -3.9959,
+"step_se": 0.1971,
+"all": 1.5495,
+"all_se": 0.2994
+},
+"woman-person": {
+"value": 15.5748,
+"se": 0.3299,
+"step": 0.1222,
+"step_se": 0.0694,
+"all": 1.6717,
+"all_se": 0.3025
+}
+},
+"depth_high": {
+"woman-teacher": {
+"value": 8.8715,
+"se": 0.1664
+},
+"woman-heard": {
+"value": 12.3375,
+"se": 0.1997,
+"step": 3.466,
+"step_se": 0.1626,
+"all": 3.466,
+"all_se": 0.1626
+},
+"woman-even": {
+"value": 12.5383,
+"se": 0.2118,
+"step": 0.2008,
+"step_se": 0.0761,
+"all": 3.6668,
+"all_se": 0.1701
+},
+"woman-picture": {
+"value": 12.5857,
+"se": 0.2521,
+"step": 0.0473,
+"step_se": 0.1064,
+"all": 3.7141,
+"all_se": 0.2148
+},
+"woman-times": {
+"value": 12.4605,
+"se": 0.2654,
+"step": -0.1252,
+"step_se": 0.1434,
+"all": 3.589,
+"all_se": 0.2415
+},
+"woman-melody": {
+"value": 13.5911,
+"se": 0.282,
+"step": 1.1306,
+"step_se": 0.2293,
+"all": 4.7195,
+"all_se": 0.2748
+},
+"woman-folds": {
+"value": 11.1104,
+"se": 0.2962,
+"step": -2.4806,
+"step_se": 0.1393,
+"all": 2.2389,
+"all_se": 0.2709
+},
+"woman-person": {
+"value": 10.2059,
+"se": 0.2843,
+"step": -0.9046,
+"step_se": 0.0789,
+"all": 1.3343,
+"all_se": 0.2651
+}
+},
+"depth_top": {
+"woman-teacher": {
+"value": 3.3093,
+"se": 0.112
+},
+"woman-heard": {
+"value": 2.16,
+"se": 0.0645,
+"step": -1.1493,
+"step_se": 0.115,
+"all": -1.1493,
+"all_se": 0.115
+},
+"woman-even": {
+"value": 2.184,
+"se": 0.0661,
+"step": 0.024,
+"step_se": 0.0487,
+"all": -1.1253,
+"all_se": 0.1181
+},
+"woman-picture": {
+"value": 2.2527,
+"se": 0.0692,
+"step": 0.0687,
+"step_se": 0.0476,
+"all": -1.0566,
+"all_se": 0.1129
+},
+"woman-times": {
+"value": 2.1364,
+"se": 0.0662,
+"step": -0.1162,
+"step_se": 0.0675,
+"all": -1.1729,
+"all_se": 0.1149
+},
+"woman-melody": {
+"value": 2.2789,
+"se": 0.1294,
+"step": 0.1424,
+"step_se": 0.1359,
+"all": -1.0304,
+"all_se": 0.1425
+},
+"woman-folds": {
+"value": 2.3586,
+"se": 0.1108,
+"step": 0.0798,
+"step_se": 0.0813,
+"all": -0.9507,
+"all_se": 0.1286
+},
+"woman-person": {
+"value": 1.768,
+"se": 0.106,
+"step": -0.5906,
+"step_se": 0.0749,
+"all": -1.5413,
+"all_se": 0.1297
+}
+},
+"hz": {
+"woman-teacher": {
+"value": 197.9547,
+"se": 1.1232
+},
+"woman-heard": {
+"value": 194.1727,
+"se": 0.9815,
+"step": -3.782,
+"step_se": 0.4632,
+"all": -3.782,
+"all_se": 0.4632
+},
+"woman-even": {
+"value": 195.092,
+"se": 0.9449,
+"step": 0.9193,
+"step_se": 0.1633,
+"all": -2.8627,
+"all_se": 0.4266
+},
+"woman-picture": {
+"value": 194.9289,
+"se": 0.9389,
+"step": -0.1631,
+"step_se": 0.1792,
+"all": -3.0258,
+"all_se": 0.4345
+},
+"woman-times": {
+"value": 195.2179,
+"se": 0.9253,
+"step": 0.289,
+"step_se": 0.2715,
+"all": -2.7368,
+"all_se": 0.5505
+},
+"woman-melody": {
+"value": 196.3953,
+"se": 2.4928,
+"step": 1.1774,
+"step_se": 2.3337,
+"all": -1.5594,
+"all_se": 2.3692
+},
+"woman-folds": {
+"value": 196.834,
+"se": 2.4741,
+"step": 0.4387,
+"step_se": 0.1913,
+"all": -1.1207,
+"all_se": 2.3526
+},
+"woman-person": {
+"value": 196.7687,
+"se": 2.445,
+"step": -0.0653,
+"step_se": 0.1067,
+"all": -1.1861,
+"all_se": 2.3355
+}
+},
+"pitch": {
+"woman-teacher": {
+"value": 2.9887,
+"se": 0.0305
+},
+"woman-heard": {
+"value": 3.6181,
+"se": 0.0576,
+"step": 0.6294,
+"step_se": 0.0607,
+"all": 0.6294,
+"all_se": 0.0607
+},
+"woman-even": {
+"value": 3.5834,
+"se": 0.0562,
+"step": -0.0347,
+"step_se": 0.0183,
+"all": 0.5947,
+"all_se": 0.0568
+},
+"woman-picture": {
+"value": 3.5765,
+"se": 0.0579,
+"step": -0.0069,
+"step_se": 0.0176,
+"all": 0.5878,
+"all_se": 0.0614
+},
+"woman-times": {
+"value": 3.5337,
+"se": 0.0581,
+"step": -0.0428,
+"step_se": 0.021,
+"all": 0.545,
+"all_se": 0.0626
+},
+"woman-melody": {
+"value": 2.5623,
+"se": 0.0848,
+"step": -0.9714,
+"step_se": 0.1099,
+"all": -0.4264,
+"all_se": 0.0867
+},
+"woman-folds": {
+"value": 2.5813,
+"se": 0.0846,
+"step": 0.019,
+"step_se": 0.0087,
+"all": -0.4074,
+"all_se": 0.0869
+},
+"woman-person": {
+"value": 2.5789,
+"se": 0.0833,
+"step": -0.0024,
+"step_se": 0.0041,
+"all": -0.4098,
+"all_se": 0.0855
+}
+},
+"frechet_wavlm6": {
+"woman-teacher": {
+"value": 0.8528,
+"se": 0.0455
+},
+"woman-heard": {
+"value": 0.7641,
+"se": 0.0457,
+"step": -0.0886,
+"step_se": 0.0117,
+"all": -0.0886,
+"all_se": 0.0117
+},
+"woman-even": {
+"value": 0.7674,
+"se": 0.0454,
+"step": 0.0033,
+"step_se": 0.0034,
+"all": -0.0854,
+"all_se": 0.0123
+},
+"woman-picture": {
+"value": 0.7777,
+"se": 0.0458,
+"step": 0.0103,
+"step_se": 0.0116,
+"all": -0.0751,
+"all_se": 0.0172
+},
+"woman-times": {
+"value": 0.7672,
+"se": 0.0442,
+"step": -0.0104,
+"step_se": 0.0153,
+"all": -0.0855,
+"all_se": 0.0186
+},
+"woman-melody": {
+"value": 0.7518,
+"se": 0.0465,
+"step": -0.0154,
+"step_se": 0.0185,
+"all": -0.101,
+"all_se": 0.0215
+},
+"woman-folds": {
+"value": 0.7677,
+"se": 0.0475,
+"step": 0.0159,
+"step_se": 0.0058,
+"all": -0.0851,
+"all_se": 0.0224
+},
+"woman-person": {
+"value": 0.7717,
+"se": 0.0505,
+"step": 0.0041,
+"step_se": 0.0204,
+"all": -0.081,
+"all_se": 0.026
+}
+},
+"kernel_wavlm6": {
+"woman-teacher": {
+"value": 0.0476,
+"se": 0.0025
+},
+"woman-heard": {
+"value": 0.0374,
+"se": 0.0025,
+"step": -0.0102,
+"step_se": 0.0007,
+"all": -0.0102,
+"all_se": 0.0007
+},
+"woman-even": {
+"value": 0.0375,
+"se": 0.0025,
+"step": 0.0001,
+"step_se": 0.0002,
+"all": -0.01,
+"all_se": 0.0007
+},
+"woman-picture": {
+"value": 0.0377,
+"se": 0.0025,
+"step": 0.0002,
+"step_se": 0.0005,
+"all": -0.0098,
+"all_se": 0.0008
+},
+"woman-times": {
+"value": 0.0365,
+"se": 0.0025,
+"step": -0.0012,
+"step_se": 0.0006,
+"all": -0.0111,
+"all_se": 0.0009
+},
+"woman-melody": {
+"value": 0.0349,
+"se": 0.0026,
+"step": -0.0016,
+"step_se": 0.0007,
+"all": -0.0127,
+"all_se": 0.001
+},
+"woman-folds": {
+"value": 0.0343,
+"se": 0.0026,
+"step": -0.0005,
+"step_se": 0.0004,
+"all": -0.0132,
+"all_se": 0.001
+},
+"woman-person": {
+"value": 0.0325,
+"se": 0.0027,
+"step": -0.0018,
+"step_se": 0.0005,
+"all": -0.015,
+"all_se": 0.0011
+}
+},
+"frechet_wavlm9": {
+"woman-teacher": {
+"value": 0.6852,
+"se": 0.0652
+},
+"woman-heard": {
+"value": 0.6718,
+"se": 0.0661,
+"step": -0.0134,
+"step_se": 0.0095,
+"all": -0.0134,
+"all_se": 0.0095
+},
+"woman-even": {
+"value": 0.6754,
+"se": 0.0656,
+"step": 0.0036,
+"step_se": 0.0031,
+"all": -0.0098,
+"all_se": 0.0093
+},
+"woman-picture": {
+"value": 0.6814,
+"se": 0.0658,
+"step": 0.006,
+"step_se": 0.0092,
+"all": -0.0038,
+"all_se": 0.012
+},
+"woman-times": {
+"value": 0.6803,
+"se": 0.0658,
+"step": -0.001,
+"step_se": 0.0213,
+"all": -0.0048,
+"all_se": 0.0212
+},
+"woman-melody": {
+"value": 0.6519,
+"se": 0.0633,
+"step": -0.0284,
+"step_se": 0.0136,
+"all": -0.0332,
+"all_se": 0.0229
+},
+"woman-folds": {
+"value": 0.6576,
+"se": 0.0649,
+"step": 0.0057,
+"step_se": 0.0056,
+"all": -0.0275,
+"all_se": 0.0232
+},
+"woman-person": {
+"value": 0.6618,
+"se": 0.0684,
+"step": 0.0042,
+"step_se": 0.015,
+"all": -0.0234,
+"all_se": 0.0274
+}
+},
+"kernel_wavlm9": {
+"woman-teacher": {
+"value": 0.0239,
+"se": 0.0018
+},
+"woman-heard": {
+"value": 0.0211,
+"se": 0.0018,
+"step": -0.0028,
+"step_se": 0.0003,
+"all": -0.0028,
+"all_se": 0.0003
+},
+"woman-even": {
+"value": 0.0214,
+"se": 0.0019,
+"step": 0.0003,
+"step_se": 0.0001,
+"all": -0.0025,
+"all_se": 0.0004
+},
+"woman-picture": {
+"value": 0.021,
+"se": 0.0019,
+"step": -0.0004,
+"step_se": 0.0003,
+"all": -0.0029,
+"all_se": 0.0004
+},
+"woman-times": {
+"value": 0.021,
+"se": 0.002,
+"step": -0.0001,
+"step_se": 0.0007,
+"all": -0.0029,
+"all_se": 0.0009
+},
+"woman-melody": {
+"value": 0.0206,
+"se": 0.002,
+"step": -0.0004,
+"step_se": 0.0004,
+"all": -0.0033,
+"all_se": 0.0009
+},
+"woman-folds": {
+"value": 0.0205,
+"se": 0.0021,
+"step": -0.0,
+"step_se": 0.0002,
+"all": -0.0033,
+"all_se": 0.001
+},
+"woman-person": {
+"value": 0.0199,
+"se": 0.0022,
+"step": -0.0006,
+"step_se": 0.0003,
+"all": -0.004,
+"all_se": 0.001
+}
+},
+"frechet_hubert6": {
+"woman-teacher": {
+"value": 1.4289,
+"se": 0.0624
+},
+"woman-heard": {
+"value": 1.4461,
+"se": 0.0682,
+"step": 0.0172,
+"step_se": 0.0165,
+"all": 0.0172,
+"all_se": 0.0165
+},
+"woman-even": {
+"value": 1.4505,
+"se": 0.0687,
+"step": 0.0043,
+"step_se": 0.0047,
+"all": 0.0216,
+"all_se": 0.0174
+},
+"woman-picture": {
+"value": 1.4731,
+"se": 0.0635,
+"step": 0.0226,
+"step_se": 0.0176,
+"all": 0.0442,
+"all_se": 0.0218
+},
+"woman-times": {
+"value": 1.4483,
+"se": 0.0642,
+"step": -0.0248,
+"step_se": 0.0276,
+"all": 0.0194,
+"all_se": 0.0284
+},
+"woman-melody": {
+"value": 1.3851,
+"se": 0.0693,
+"step": -0.0632,
+"step_se": 0.0246,
+"all": -0.0438,
+"all_se": 0.0311
+},
+"woman-folds": {
+"value": 1.3939,
+"se": 0.0697,
+"step": 0.0088,
+"step_se": 0.0074,
+"all": -0.035,
+"all_se": 0.0322
+},
+"woman-person": {
+"value": 1.5619,
+"se": 0.0737,
+"step": 0.168,
+"step_se": 0.0234,
+"all": 0.133,
+"all_se": 0.0391
+}
+},
+"kernel_hubert6": {
+"woman-teacher": {
+"value": 0.0346,
+"se": 0.0014
+},
+"woman-heard": {
+"value": 0.031,
+"se": 0.0016,
+"step": -0.0036,
+"step_se": 0.0008,
+"all": -0.0036,
+"all_se": 0.0008
+},
+"woman-even": {
+"value": 0.0311,
+"se": 0.0016,
+"step": 0.0001,
+"step_se": 0.0002,
+"all": -0.0035,
+"all_se": 0.0008
+},
+"woman-picture": {
+"value": 0.0324,
+"se": 0.0016,
+"step": 0.0013,
+"step_se": 0.0005,
+"all": -0.0021,
+"all_se": 0.0008
+},
+"woman-times": {
+"value": 0.0315,
+"se": 0.0016,
+"step": -0.0009,
+"step_se": 0.0008,
+"all": -0.003,
+"all_se": 0.0011
+},
+"woman-melody": {
+"value": 0.0312,
+"se": 0.0018,
+"step": -0.0003,
+"step_se": 0.0005,
+"all": -0.0033,
+"all_se": 0.0011
+},
+"woman-folds": {
+"value": 0.0308,
+"se": 0.0018,
+"step": -0.0004,
+"step_se": 0.0003,
+"all": -0.0037,
+"all_se": 0.0012
+},
+"woman-person": {
+"value": 0.0337,
+"se": 0.0019,
+"step": 0.0029,
+"step_se": 0.0004,
+"all": -0.0008,
+"all_se": 0.0013
+}
+}
+},
+"man-teacher 48 files": {
+"utmos": {
+"man-teacher": {
+"value": 4.251,
+"se": 0.0211
+},
+"man-heard": {
+"value": 4.0032,
+"se": 0.0345,
+"step": -0.2478,
+"step_se": 0.0303,
+"all": -0.2478,
+"all_se": 0.0303
+},
+"man-even": {
+"value": 3.9815,
+"se": 0.0358,
+"step": -0.0216,
+"step_se": 0.0095,
+"all": -0.2694,
+"all_se": 0.0325
+},
+"man-picture": {
+"value": 4.0079,
+"se": 0.0326,
+"step": 0.0264,
+"step_se": 0.0111,
+"all": -0.243,
+"all_se": 0.0295
+},
+"man-times": {
+"value": 3.9796,
+"se": 0.0322,
+"step": -0.0283,
+"step_se": 0.0192,
+"all": -0.2713,
+"all_se": 0.0291
+},
+"man-melody": {
+"value": 3.8757,
+"se": 0.0385,
+"step": -0.1039,
+"step_se": 0.023,
+"all": -0.3752,
+"all_se": 0.0309
+},
+"man-folds": {
+"value": 3.937,
+"se": 0.0374,
+"step": 0.0613,
+"step_se": 0.0104,
+"all": -0.3139,
+"all_se": 0.0308
+},
+"man-person": {
+"value": 3.8647,
+"se": 0.0371,
+"step": -0.0723,
+"step_se": 0.0103,
+"all": -0.3863,
+"all_se": 0.0316
+}
+},
+"nisqa": {
+"man-teacher": {
+"value": 4.2582,
+"se": 0.0203
+},
+"man-heard": {
+"value": 3.0618,
+"se": 0.0384,
+"step": -1.1964,
+"step_se": 0.0433,
+"all": -1.1964,
+"all_se": 0.0433
+},
+"man-even": {
+"value": 3.0536,
+"se": 0.0357,
+"step": -0.0082,
+"step_se": 0.014,
+"all": -1.2045,
+"all_se": 0.0402
+},
+"man-picture": {
+"value": 3.1038,
+"se": 0.0377,
+"step": 0.0502,
+"step_se": 0.0216,
+"all": -1.1543,
+"all_se": 0.0437
+},
+"man-times": {
+"value": 3.1913,
+"se": 0.0402,
+"step": 0.0875,
+"step_se": 0.0232,
+"all": -1.0668,
+"all_se": 0.0444
+},
+"man-melody": {
+"value": 3.1615,
+"se": 0.0343,
+"step": -0.0298,
+"step_se": 0.0302,
+"all": -1.0967,
+"all_se": 0.0395
+},
+"man-folds": {
+"value": 3.2351,
+"se": 0.034,
+"step": 0.0736,
+"step_se": 0.0214,
+"all": -1.0231,
+"all_se": 0.0403
+},
+"man-person": {
+"value": 3.1348,
+"se": 0.0286,
+"step": -0.1002,
+"step_se": 0.0268,
+"all": -1.1233,
+"all_se": 0.0314
+}
+},
+"p808": {
+"man-teacher": {
+"value": NaN,
+"se": 0.0
+},
+"man-heard": {
+"value": NaN,
+"se": 0.0,
+"step": NaN,
+"step_se": 0.0,
+"all": NaN,
+"all_se": 0.0
+},
+"man-even": {
+"value": NaN,
+"se": 0.0,
+"step": NaN,
+"step_se": 0.0,
+"all": NaN,
+"all_se": 0.0
+},
+"man-picture": {
+"value": NaN,
+"se": 0.0,
+"step": NaN,
+"step_se": 0.0,
+"all": NaN,
+"all_se": 0.0
+},
+"man-times": {
+"value": NaN,
+"se": 0.0,
+"step": NaN,
+"step_se": 0.0,
+"all": NaN,
+"all_se": 0.0
+},
+"man-melody": {
+"value": NaN,
+"se": 0.0,
+"step": NaN,
+"step_se": 0.0,
+"all": NaN,
+"all_se": 0.0
+},
+"man-folds": {
+"value": NaN,
+"se": 0.0,
+"step": NaN,
+"step_se": 0.0,
+"all": NaN,
+"all_se": 0.0
+},
+"man-person": {
+"value": NaN,
+"se": 0.0,
+"step": NaN,
+"step_se": 0.0,
+"all": NaN,
+"all_se": 0.0
+}
+},
+"wavlm6near": {
+"man-teacher": {
+"value": 2.6718,
+"se": 0.0088
+},
+"man-heard": {
+"value": 2.7544,
+"se": 0.0112,
+"step": 0.0826,
+"step_se": 0.0067,
+"all": 0.0826,
+"all_se": 0.0067
+},
+"man-even": {
+"value": 2.758,
+"se": 0.0107,
+"step": 0.0036,
+"step_se": 0.0022,
+"all": 0.0862,
+"all_se": 0.0072
+},
+"man-picture": {
+"value": 2.7337,
+"se": 0.0112,
+"step": -0.0244,
+"step_se": 0.0056,
+"all": 0.0618,
+"all_se": 0.0075
+},
+"man-times": {
+"value": 2.746,
+"se": 0.0115,
+"step": 0.0123,
+"step_se": 0.0057,
+"all": 0.0742,
+"all_se": 0.0081
+},
+"man-melody": {
+"value": 2.7642,
+"se": 0.0108,
+"step": 0.0182,
+"step_se": 0.0082,
+"all": 0.0924,
+"all_se": 0.0089
+},
+"man-folds": {
+"value": 2.7757,
+"se": 0.0113,
+"step": 0.0115,
+"step_se": 0.0026,
+"all": 0.1039,
+"all_se": 0.0094
+},
+"man-person": {
+"value": 2.8031,
+"se": 0.0115,
+"step": 0.0273,
+"step_se": 0.0033,
+"all": 0.1313,
+"all_se": 0.0094
+}
+},
+"wavlm9near": {
+"man-teacher": {
+"value": 2.3505,
+"se": 0.0164
+},
+"man-heard": {
+"value": 2.4382,
+"se": 0.0165,
+"step": 0.0877,
+"step_se": 0.0068,
+"all": 0.0877,
+"all_se": 0.0068
+},
+"man-even": {
+"value": 2.4352,
+"se": 0.0169,
+"step": -0.003,
+"step_se": 0.0033,
+"all": 0.0847,
+"all_se": 0.0065
+},
+"man-picture": {
+"value": 2.4281,
+"se": 0.0165,
+"step": -0.007,
+"step_se": 0.0055,
+"all": 0.0776,
+"all_se": 0.0064
+},
+"man-times": {
+"value": 2.4255,
+"se": 0.0158,
+"step": -0.0026,
+"step_se": 0.0061,
+"all": 0.075,
+"all_se": 0.0081
+},
+"man-melody": {
+"value": 2.4532,
+"se": 0.0167,
+"step": 0.0277,
+"step_se": 0.008,
+"all": 0.1027,
+"all_se": 0.0095
+},
+"man-folds": {
+"value": 2.4571,
+"se": 0.0168,
+"step": 0.0039,
+"step_se": 0.004,
+"all": 0.1066,
+"all_se": 0.01
+},
+"man-person": {
+"value": 2.4711,
+"se": 0.0178,
+"step": 0.0141,
+"step_se": 0.0048,
+"all": 0.1206,
+"all_se": 0.0104
+}
+},
+"hubert6near": {
+"man-teacher": {
+"value": 3.7667,
+"se": 0.016
+},
+"man-heard": {
+"value": 3.8203,
+"se": 0.0168,
+"step": 0.0535,
+"step_se": 0.0068,
+"all": 0.0535,
+"all_se": 0.0068
+},
+"man-even": {
+"value": 3.8154,
+"se": 0.0168,
+"step": -0.0048,
+"step_se": 0.003,
+"all": 0.0487,
+"all_se": 0.0063
+},
+"man-picture": {
+"value": 3.8084,
+"se": 0.0163,
+"step": -0.007,
+"step_se": 0.0054,
+"all": 0.0417,
+"all_se": 0.0065
+},
+"man-times": {
+"value": 3.8141,
+"se": 0.0161,
+"step": 0.0057,
+"step_se": 0.0059,
+"all": 0.0473,
+"all_se": 0.0086
+},
+"man-melody": {
+"value": 3.8252,
+"se": 0.0166,
+"step": 0.0112,
+"step_se": 0.0091,
+"all": 0.0585,
+"all_se": 0.0081
+},
+"man-folds": {
+"value": 3.83,
+"se": 0.0169,
+"step": 0.0047,
+"step_se": 0.0029,
+"all": 0.0632,
+"all_se": 0.0089
+},
+"man-person": {
+"value": 3.8484,
+"se": 0.0173,
+"step": 0.0184,
+"step_se": 0.0036,
+"all": 0.0817,
+"all_se": 0.0098
+}
+},
+"mod1": {
+"man-teacher": {
+"value": 8.7926,
+"se": 0.1316
+},
+"man-heard": {
+"value": 8.9706,
+"se": 0.132,
+"step": 0.1781,
+"step_se": 0.0343,
+"all": 0.1781,
+"all_se": 0.0343
+},
+"man-even": {
+"value": 8.9757,
+"se": 0.1332,
+"step": 0.005,
+"step_se": 0.0112,
+"all": 0.1831,
+"all_se": 0.0373
+},
+"man-picture": {
+"value": 8.9577,
+"se": 0.1401,
+"step": -0.018,
+"step_se": 0.0431,
+"all": 0.1652,
+"all_se": 0.0523
+},
+"man-times": {
+"value": 8.7363,
+"se": 0.1528,
+"step": -0.2214,
+"step_se": 0.1204,
+"all": -0.0562,
+"all_se": 0.1351
+},
+"man-melody": {
+"value": 8.5974,
+"se": 0.1677,
+"step": -0.1389,
+"step_se": 0.0645,
+"all": -0.1951,
+"all_se": 0.1565
+},
+"man-folds": {
+"value": 8.6156,
+"se": 0.167,
+"step": 0.0182,
+"step_se": 0.0107,
+"all": -0.177,
+"all_se": 0.154
+},
+"man-person": {
+"value": 8.5268,
+"se": 0.1644,
+"step": -0.0888,
+"step_se": 0.046,
+"all": -0.2657,
+"all_se": 0.1514
+}
+},
+"mod4": {
+"man-teacher": {
+"value": 7.0016,
+"se": 0.1228
+},
+"man-heard": {
+"value": 7.1508,
+"se": 0.1346,
+"step": 0.1492,
+"step_se": 0.0374,
+"all": 0.1492,
+"all_se": 0.0374
+},
+"man-even": {
+"value": 7.1452,
+"se": 0.1354,
+"step": -0.0057,
+"step_se": 0.006,
+"all": 0.1435,
+"all_se": 0.0385
+},
+"man-picture": {
+"value": 7.1366,
+"se": 0.1354,
+"step": -0.0086,
+"step_se": 0.0441,
+"all": 0.1349,
+"all_se": 0.0511
+},
+"man-times": {
+"value": 7.0253,
+"se": 0.1372,
+"step": -0.1112,
+"step_se": 0.0808,
+"all": 0.0237,
+"all_se": 0.0877
+},
+"man-melody": {
+"value": 7.0639,
+"se": 0.1487,
+"step": 0.0385,
+"step_se": 0.0504,
+"all": 0.0622,
+"all_se": 0.0904
+},
+"man-folds": {
+"value": 7.0377,
+"se": 0.1494,
+"step": -0.0262,
+"step_se": 0.0124,
+"all": 0.0361,
+"all_se": 0.0907
+},
+"man-person": {
+"value": 6.9585,
+"se": 0.1507,
+"step": -0.0792,
+"step_se": 0.0352,
+"all": -0.0432,
+"all_se": 0.0951
+}
+},
+"mod10": {
+"man-teacher": {
+"value": 3.4701,
+"se": 0.0556
+},
+"man-heard": {
+"value": 3.3895,
+"se": 0.0694,
+"step": -0.0806,
+"step_se": 0.0312,
+"all": -0.0806,
+"all_se": 0.0312
+},
+"man-even": {
+"value": 3.3924,
+"se": 0.0702,
+"step": 0.0028,
+"step_se": 0.0073,
+"all": -0.0777,
+"all_se": 0.0318
+},
+"man-picture": {
+"value": 3.4012,
+"se": 0.0674,
+"step": 0.0088,
+"step_se": 0.0193,
+"all": -0.0689,
+"all_se": 0.028
+},
+"man-times": {
+"value": 3.3921,
+"se": 0.0828,
+"step": -0.0091,
+"step_se": 0.0456,
+"all": -0.078,
+"all_se": 0.0525
+},
+"man-melody": {
+"value": 3.3619,
+"se": 0.0865,
+"step": -0.0302,
+"step_se": 0.0271,
+"all": -0.1082,
+"all_se": 0.0559
+},
+"man-folds": {
+"value": 3.3464,
+"se": 0.0857,
+"step": -0.0155,
+"step_se": 0.0056,
+"all": -0.1238,
+"all_se": 0.0559
+},
+"man-person": {
+"value": 3.3654,
+"se": 0.0878,
+"step": 0.0191,
+"step_se": 0.0178,
+"all": -0.1047,
+"all_se": 0.0541
+}
+},
+"mod25": {
+"man-teacher": {
+"value": 1.8708,
+"se": 0.0347
+},
+"man-heard": {
+"value": 1.4383,
+"se": 0.0311,
+"step": -0.4325,
+"step_se": 0.0286,
+"all": -0.4325,
+"all_se": 0.0286
+},
+"man-even": {
+"value": 1.4443,
+"se": 0.0311,
+"step": 0.006,
+"step_se": 0.0065,
+"all": -0.4265,
+"all_se": 0.0303
+},
+"man-picture": {
+"value": 1.4492,
+"se": 0.0325,
+"step": 0.0049,
+"step_se": 0.009,
+"all": -0.4216,
+"all_se": 0.0337
+},
+"man-times": {
+"value": 1.4201,
+"se": 0.0356,
+"step": -0.0291,
+"step_se": 0.0205,
+"all": -0.4508,
+"all_se": 0.0323
+},
+"man-melody": {
+"value": 1.3945,
+"se": 0.0346,
+"step": -0.0256,
+"step_se": 0.014,
+"all": -0.4764,
+"all_se": 0.0312
+},
+"man-folds": {
+"value": 1.3938,
+"se": 0.0346,
+"step": -0.0007,
+"step_se": 0.005,
+"all": -0.4771,
+"all_se": 0.0312
+},
+"man-person": {
+"value": 1.3522,
+"se": 0.0376,
+"step": -0.0416,
+"step_se": 0.0084,
+"all": -0.5187,
+"all_se": 0.0336
+}
+},
+"shape": {
+"man-teacher": {
+"value": 9.2947,
+"se": 0.0687
+},
+"man-heard": {
+"value": 9.2392,
+"se": 0.0886,
+"step": -0.0554,
+"step_se": 0.0273,
+"all": -0.0554,
+"all_se": 0.0273
+},
+"man-even": {
+"value": 9.2342,
+"se": 0.089,
+"step": -0.005,
+"step_se": 0.0045,
+"all": -0.0605,
+"all_se": 0.0287
+},
+"man-picture": {
+"value": 9.0657,
+"se": 0.1114,
+"step": -0.1685,
+"step_se": 0.0299,
+"all": -0.229,
+"all_se": 0.0515
+},
+"man-times": {
+"value": 9.0498,
+"se": 0.1104,
+"step": -0.0159,
+"step_se": 0.0125,
+"all": -0.2449,
+"all_se": 0.0527
+},
+"man-melody": {
+"value": 9.1039,
+"se": 0.1171,
+"step": 0.0541,
+"step_se": 0.0339,
+"all": -0.1908,
+"all_se": 0.0655
+},
+"man-folds": {
+"value": 9.0722,
+"se": 0.1163,
+"step": -0.0317,
+"step_se": 0.0081,
+"all": -0.2225,
+"all_se": 0.0651
+},
+"man-person": {
+"value": 8.9398,
+"se": 0.1019,
+"step": -0.1324,
+"step_se": 0.0324,
+"all": -0.3549,
+"all_se": 0.062
+}
+},
+"move": {
+"man-teacher": {
+"value": 6.1821,
+"se": 0.0371
+},
+"man-heard": {
+"value": 5.7135,
+"se": 0.0494,
+"step": -0.4686,
+"step_se": 0.0233,
+"all": -0.4686,
+"all_se": 0.0233
+},
+"man-even": {
+"value": 5.7087,
+"se": 0.0493,
+"step": -0.0048,
+"step_se": 0.0051,
+"all": -0.4734,
+"all_se": 0.0215
+},
+"man-picture": {
+"value": 5.7105,
+"se": 0.0564,
+"step": 0.0018,
+"step_se": 0.0188,
+"all": -0.4716,
+"all_se": 0.0316
+},
+"man-times": {
+"value": 5.697,
+"se": 0.0598,
+"step": -0.0135,
+"step_se": 0.0276,
+"all": -0.4851,
+"all_se": 0.0406
+},
+"man-melody": {
+"value": 5.5281,
+"se": 0.0545,
+"step": -0.1689,
+"step_se": 0.018,
+"all": -0.654,
+"all_se": 0.0373
+},
+"man-folds": {
+"value": 5.513,
+"se": 0.0547,
+"step": -0.0151,
+"step_se": 0.0062,
+"all": -0.6691,
+"all_se": 0.0382
+},
+"man-person": {
+"value": 5.4467,
+"se": 0.0484,
+"step": -0.0663,
+"step_se": 0.0152,
+"all": -0.7354,
+"all_se": 0.0367
+}
+},
+"fine": {
+"man-teacher": {
+"value": 3.382,
+"se": 0.0112
+},
+"man-heard": {
+"value": 2.7738,
+"se": 0.0087,
+"step": -0.6081,
+"step_se": 0.0121,
+"all": -0.6081,
+"all_se": 0.0121
+},
+"man-even": {
+"value": 2.7696,
+"se": 0.009,
+"step": -0.0043,
+"step_se": 0.0021,
+"all": -0.6124,
+"all_se": 0.0119
+},
+"man-picture": {
+"value": 2.7641,
+"se": 0.0099,
+"step": -0.0055,
+"step_se": 0.0055,
+"all": -0.6179,
+"all_se": 0.0133
+},
+"man-times": {
+"value": 2.7603,
+"se": 0.0095,
+"step": -0.0038,
+"step_se": 0.0042,
+"all": -0.6217,
+"all_se": 0.013
+},
+"man-melody": {
+"value": 2.7618,
+"se": 0.0099,
+"step": 0.0016,
+"step_se": 0.0065,
+"all": -0.6201,
+"all_se": 0.013
+},
+"man-folds": {
+"value": 2.804,
+"se": 0.0096,
+"step": 0.0421,
+"step_se": 0.0053,
+"all": -0.578,
+"all_se": 0.013
+},
+"man-person": {
+"value": 2.6845,
+"se": 0.0082,
+"step": -0.1194,
+"step_se": 0.0067,
+"all": -0.6974,
+"all_se": 0.0126
+}
+},
+"period": {
+"man-teacher": {
+"value": 3.2838,
+"se": 0.0465
+},
+"man-heard": {
+"value": 2.2529,
+"se": 0.0438,
+"step": -1.0309,
+"step_se": 0.047,
+"all": -1.0309,
+"all_se": 0.047
+},
+"man-even": {
+"value": 2.2286,
+"se": 0.0473,
+"step": -0.0243,
+"step_se": 0.0185,
+"all": -1.0552,
+"all_se": 0.0474
+},
+"man-picture": {
+"value": 2.2252,
+"se": 0.045,
+"step": -0.0034,
+"step_se": 0.017,
+"all": -1.0586,
+"all_se": 0.0438
+},
+"man-times": {
+"value": 2.2534,
+"se": 0.0511,
+"step": 0.0283,
+"step_se": 0.0267,
+"all": -1.0303,
+"all_se": 0.0512
+},
+"man-melody": {
+"value": 1.4917,
+"se": 0.0395,
+"step": -0.7617,
+"step_se": 0.0425,
+"all": -1.792,
+"all_se": 0.0522
+},
+"man-folds": {
+"value": 1.4633,
+"se": 0.0392,
+"step": -0.0284,
+"step_se": 0.0084,
+"all": -1.8204,
+"all_se": 0.0545
+},
+"man-person": {
+"value": 1.4609,
+"se": 0.0398,
+"step": -0.0024,
+"step_se": 0.0096,
+"all": -1.8228,
+"all_se": 0.0522
+}
+},
+"strength": {
+"man-teacher": {
+"value": 1.09,
+"se": 0.0133
+},
+"man-heard": {
+"value": 1.0297,
+"se": 0.0131,
+"step": -0.0603,
+"step_se": 0.0128,
+"all": -0.0603,
+"all_se": 0.0128
+},
+"man-even": {
+"value": 1.035,
+"se": 0.015,
+"step": 0.0053,
+"step_se": 0.008,
+"all": -0.055,
+"all_se": 0.0154
+},
+"man-picture": {
+"value": 1.0396,
+"se": 0.0132,
+"step": 0.0047,
+"step_se": 0.0091,
+"all": -0.0503,
+"all_se": 0.0137
+},
+"man-times": {
+"value": 1.0414,
+"se": 0.016,
+"step": 0.0018,
+"step_se": 0.0104,
+"all": -0.0486,
+"all_se": 0.0156
+},
+"man-melody": {
+"value": 1.0426,
+"se": 0.0165,
+"step": 0.0012,
+"step_se": 0.0151,
+"all": -0.0474,
+"all_se": 0.017
+},
+"man-folds": {
+"value": 1.045,
+"se": 0.0155,
+"step": 0.0024,
+"step_se": 0.0053,
+"all": -0.045,
+"all_se": 0.0167
+},
+"man-person": {
+"value": 1.0537,
+"se": 0.0158,
+"step": 0.0087,
+"step_se": 0.0068,
+"all": -0.0363,
+"all_se": 0.017
+}
+},
+"depth_low": {
+"man-teacher": {
+"value": 18.8682,
+"se": 0.2195
+},
+"man-heard": {
+"value": 24.9897,
+"se": 0.1848,
+"step": 6.1216,
+"step_se": 0.1572,
+"all": 6.1216,
+"all_se": 0.1572
+},
+"man-even": {
+"value": 25.1544,
+"se": 0.176,
+"step": 0.1647,
+"step_se": 0.064,
+"all": 6.2862,
+"all_se": 0.1442
+},
+"man-picture": {
+"value": 25.1815,
+"se": 0.1751,
+"step": 0.0271,
+"step_se": 0.0951,
+"all": 6.3134,
+"all_se": 0.1591
+},
+"man-times": {
+"value": 25.2812,
+"se": 0.1865,
+"step": 0.0997,
+"step_se": 0.1286,
+"all": 6.413,
+"all_se": 0.2084
+},
+"man-melody": {
+"value": 26.6227,
+"se": 0.2249,
+"step": 1.3415,
+"step_se": 0.2164,
+"all": 7.7545,
+"all_se": 0.2874
+},
+"man-folds": {
+"value": 26.6513,
+"se": 0.2249,
+"step": 0.0286,
+"step_se": 0.0162,
+"all": 7.7831,
+"all_se": 0.2861
+},
+"man-person": {
+"value": 26.3858,
+"se": 0.2246,
+"step": -0.2655,
+"step_se": 0.0302,
+"all": 7.5177,
+"all_se": 0.2832
+}
+},
+"depth_mid": {
+"man-teacher": {
+"value": 4.409,
+"se": 0.1124
+},
+"man-heard": {
+"value": 8.3101,
+"se": 0.1931,
+"step": 3.9011,
+"step_se": 0.1596,
+"all": 3.9011,
+"all_se": 0.1596
+},
+"man-even": {
+"value": 8.4156,
+"se": 0.1978,
+"step": 0.1055,
+"step_se": 0.0738,
+"all": 4.0066,
+"all_se": 0.1674
+},
+"man-picture": {
+"value": 8.3428,
+"se": 0.2251,
+"step": -0.0728,
+"step_se": 0.0882,
+"all": 3.9339,
+"all_se": 0.1901
+},
+"man-times": {
+"value": 8.5422,
+"se": 0.2383,
+"step": 0.1994,
+"step_se": 0.1091,
+"all": 4.1333,
+"all_se": 0.2052
+},
+"man-melody": {
+"value": 11.2837,
+"se": 0.3479,
+"step": 2.7415,
+"step_se": 0.3036,
+"all": 6.8748,
+"all_se": 0.3378
+},
+"man-folds": {
+"value": 11.4826,
+"se": 0.345,
+"step": 0.1988,
+"step_se": 0.0565,
+"all": 7.0736,
+"all_se": 0.3311
+},
+"man-person": {
+"value": 12.2506,
+"se": 0.3751,
+"step": 0.7681,
+"step_se": 0.0862,
+"all": 7.8417,
+"all_se": 0.364
+}
+},
+"depth_high": {
+"man-teacher": {
+"value": 2.5789,
+"se": 0.0885
+},
+"man-heard": {
+"value": 2.0668,
+"se": 0.0654,
+"step": -0.5121,
+"step_se": 0.0894,
+"all": -0.5121,
+"all_se": 0.0894
+},
+"man-even": {
+"value": 2.1154,
+"se": 0.0732,
+"step": 0.0486,
+"step_se": 0.0524,
+"all": -0.4635,
+"all_se": 0.0944
+},
+"man-picture": {
+"value": 2.1164,
+"se": 0.0742,
+"step": 0.001,
+"step_se": 0.0575,
+"all": -0.4625,
+"all_se": 0.0971
+},
+"man-times": {
+"value": 2.1853,
+"se": 0.0827,
+"step": 0.0689,
+"step_se": 0.0591,
+"all": -0.3936,
+"all_se": 0.0913
+},
+"man-melody": {
+"value": 2.5045,
+"se": 0.1114,
+"step": 0.3191,
+"step_se": 0.0862,
+"all": -0.0744,
+"all_se": 0.124
+},
+"man-folds": {
+"value": 4.0541,
+"se": 0.1636,
+"step": 1.5496,
+"step_se": 0.0955,
+"all": 1.4752,
+"all_se": 0.156
+},
+"man-person": {
+"value": 4.2672,
+"se": 0.153,
+"step": 0.2131,
+"step_se": 0.0763,
+"all": 1.6883,
+"all_se": 0.1596
+}
+},
+"depth_top": {
+"man-teacher": {
+"value": 0.5015,
+"se": 0.0448
+},
+"man-heard": {
+"value": 0.1998,
+"se": 0.031,
+"step": -0.3018,
+"step_se": 0.0489,
+"all": -0.3018,
+"all_se": 0.0489
+},
+"man-even": {
+"value": 0.1723,
+"se": 0.0303,
+"step": -0.0274,
+"step_se": 0.0391,
+"all": -0.3292,
+"all_se": 0.0502
+},
+"man-picture": {
+"value": 0.0904,
+"se": 0.0338,
+"step": -0.082,
+"step_se": 0.029,
+"all": -0.4111,
+"all_se": 0.0566
+},
+"man-times": {
+"value": 0.202,
+"se": 0.0356,
+"step": 0.1117,
+"step_se": 0.0346,
+"all": -0.2995,
+"all_se": 0.0542
+},
+"man-melody": {
+"value": 0.1803,
+"se": 0.0331,
+"step": -0.0217,
+"step_se": 0.0471,
+"all": -0.3212,
+"all_se": 0.0609
+},
+"man-folds": {
+"value": 0.3861,
+"se": 0.0501,
+"step": 0.2059,
+"step_se": 0.059,
+"all": -0.1154,
+"all_se": 0.0604
+},
+"man-person": {
+"value": 1.2479,
+"se": 0.0811,
+"step": 0.8617,
+"step_se": 0.0721,
+"all": 0.7464,
+"all_se": 0.0929
+}
+},
+"hz": {
+"man-teacher": {
+"value": 114.263,
+"se": 0.4377
+},
+"man-heard": {
+"value": 114.0584,
+"se": 0.3492,
+"step": -0.2046,
+"step_se": 0.2371,
+"all": -0.2046,
+"all_se": 0.2371
+},
+"man-even": {
+"value": 114.755,
+"se": 0.3492,
+"step": 0.6966,
+"step_se": 0.1125,
+"all": 0.4919,
+"all_se": 0.242
+},
+"man-picture": {
+"value": 114.683,
+"se": 0.3872,
+"step": -0.072,
+"step_se": 0.1265,
+"all": 0.4199,
+"all_se": 0.2655
+},
+"man-times": {
+"value": 114.686,
+"se": 0.4037,
+"step": 0.0031,
+"step_se": 0.1191,
+"all": 0.423,
+"all_se": 0.2438
+},
+"man-melody": {
+"value": 115.6437,
+"se": 1.5673,
+"step": 0.9577,
+"step_se": 1.5488,
+"all": 1.3807,
+"all_se": 1.5431
+},
+"man-folds": {
+"value": 115.6502,
+"se": 1.5464,
+"step": 0.0065,
+"step_se": 0.0831,
+"all": 1.3872,
+"all_se": 1.5281
+},
+"man-person": {
+"value": 115.5183,
+"se": 1.4953,
+"step": -0.1319,
+"step_se": 0.1903,
+"all": 1.2553,
+"all_se": 1.4908
+}
+},
+"pitch": {
+"man-teacher": {
+"value": 3.1481,
+"se": 0.0332
+},
+"man-heard": {
+"value": 3.2092,
+"se": 0.0274,
+"step": 0.0612,
+"step_se": 0.0225,
+"all": 0.0612,
+"all_se": 0.0225
+},
+"man-even": {
+"value": 3.1434,
+"se": 0.0297,
+"step": -0.0658,
+"step_se": 0.008,
+"all": -0.0046,
+"all_se": 0.0232
+},
+"man-picture": {
+"value": 3.1578,
+"se": 0.029,
+"step": 0.0144,
+"step_se": 0.0096,
+"all": 0.0097,
+"all_se": 0.0227
+},
+"man-times": {
+"value": 3.1561,
+"se": 0.0304,
+"step": -0.0017,
+"step_se": 0.0095,
+"all": 0.008,
+"all_se": 0.0246
+},
+"man-melody": {
+"value": 2.6549,
+"se": 0.0857,
+"step": -0.5012,
+"step_se": 0.0852,
+"all": -0.4932,
+"all_se": 0.0879
+},
+"man-folds": {
+"value": 2.6557,
+"se": 0.0856,
+"step": 0.0008,
+"step_se": 0.0027,
+"all": -0.4924,
+"all_se": 0.0876
+},
+"man-person": {
+"value": 2.667,
+"se": 0.0886,
+"step": 0.0113,
+"step_se": 0.009,
+"all": -0.481,
+"all_se": 0.0904
+}
+},
+"frechet_wavlm6": {
+"man-teacher": {
+"value": 1.0849,
+"se": 0.0537
+},
+"man-heard": {
+"value": 1.0687,
+"se": 0.0492,
+"step": -0.0162,
+"step_se": 0.019,
+"all": -0.0162,
+"all_se": 0.019
+},
+"man-even": {
+"value": 1.0702,
+"se": 0.0485,
+"step": 0.0015,
+"step_se": 0.005,
+"all": -0.0146,
+"all_se": 0.0186
+},
+"man-picture": {
+"value": 1.1183,
+"se": 0.0521,
+"step": 0.048,
+"step_se": 0.0125,
+"all": 0.0334,
+"all_se": 0.023
+},
+"man-times": {
+"value": 1.1296,
+"se": 0.0518,
+"step": 0.0114,
+"step_se": 0.0128,
+"all": 0.0448,
+"all_se": 0.0253
+},
+"man-melody": {
+"value": 1.1199,
+"se": 0.0564,
+"step": -0.0097,
+"step_se": 0.0193,
+"all": 0.035,
+"all_se": 0.0342
+},
+"man-folds": {
+"value": 1.1203,
+"se": 0.0567,
+"step": 0.0004,
+"step_se": 0.0069,
+"all": 0.0354,
+"all_se": 0.0339
+},
+"man-person": {
+"value": 1.0776,
+"se": 0.0556,
+"step": -0.0426,
+"step_se": 0.0166,
+"all": -0.0072,
+"all_se": 0.0338
+}
+},
+"kernel_wavlm6": {
+"man-teacher": {
+"value": 0.0393,
+"se": 0.0027
+},
+"man-heard": {
+"value": 0.038,
+"se": 0.0027,
+"step": -0.0013,
+"step_se": 0.0008,
+"all": -0.0013,
+"all_se": 0.0008
+},
+"man-even": {
+"value": 0.0378,
+"se": 0.0026,
+"step": -0.0002,
+"step_se": 0.0003,
+"all": -0.0015,
+"all_se": 0.0008
+},
+"man-picture": {
+"value": 0.0387,
+"se": 0.0028,
+"step": 0.0009,
+"step_se": 0.0005,
+"all": -0.0006,
+"all_se": 0.0007
+},
+"man-times": {
+"value": 0.0389,
+"se": 0.0027,
+"step": 0.0002,
+"step_se": 0.0006,
+"all": -0.0004,
+"all_se": 0.0009
+},
+"man-melody": {
+"value": 0.0387,
+"se": 0.0031,
+"step": -0.0002,
+"step_se": 0.0007,
+"all": -0.0006,
+"all_se": 0.0012
+},
+"man-folds": {
+"value": 0.0382,
+"se": 0.0031,
+"step": -0.0005,
+"step_se": 0.0005,
+"all": -0.0011,
+"all_se": 0.0012
+},
+"man-person": {
+"value": 0.0364,
+"se": 0.0031,
+"step": -0.0017,
+"step_se": 0.0005,
+"all": -0.0028,
+"all_se": 0.0013
+}
+},
+"frechet_wavlm9": {
+"man-teacher": {
+"value": 0.9122,
+"se": 0.0581
+},
+"man-heard": {
+"value": 0.9341,
+"se": 0.0554,
+"step": 0.0219,
+"step_se": 0.0163,
+"all": 0.0219,
+"all_se": 0.0163
+},
+"man-even": {
+"value": 0.9356,
+"se": 0.0557,
+"step": 0.0015,
+"step_se": 0.0053,
+"all": 0.0234,
+"all_se": 0.015
+},
+"man-picture": {
+"value": 0.9713,
+"se": 0.0563,
+"step": 0.0357,
+"step_se": 0.0107,
+"all": 0.0591,
+"all_se": 0.0173
+},
+"man-times": {
+"value": 0.9902,
+"se": 0.0567,
+"step": 0.0189,
+"step_se": 0.013,
+"all": 0.0781,
+"all_se": 0.0199
+},
+"man-melody": {
+"value": 0.9388,
+"se": 0.0535,
+"step": -0.0514,
+"step_se": 0.0187,
+"all": 0.0266,
+"all_se": 0.0266
+},
+"man-folds": {
+"value": 0.9464,
+"se": 0.0537,
+"step": 0.0076,
+"step_se": 0.006,
+"all": 0.0342,
+"all_se": 0.0269
+},
+"man-person": {
+"value": 0.8803,
+"se": 0.0551,
+"step": -0.0661,
+"step_se": 0.016,
+"all": -0.0319,
+"all_se": 0.0246
+}
+},
+"kernel_wavlm9": {
+"man-teacher": {
+"value": 0.017,
+"se": 0.0015
+},
+"man-heard": {
+"value": 0.0168,
+"se": 0.0014,
+"step": -0.0002,
+"step_se": 0.0004,
+"all": -0.0002,
+"all_se": 0.0004
+},
+"man-even": {
+"value": 0.0169,
+"se": 0.0014,
+"step": 0.0001,
+"step_se": 0.0001,
+"all": -0.0001,
+"all_se": 0.0004
+},
+"man-picture": {
+"value": 0.0174,
+"se": 0.0014,
+"step": 0.0005,
+"step_se": 0.0003,
+"all": 0.0004,
+"all_se": 0.0004
+},
+"man-times": {
+"value": 0.0178,
+"se": 0.0015,
+"step": 0.0004,
+"step_se": 0.0004,
+"all": 0.0008,
+"all_se": 0.0005
+},
+"man-melody": {
+"value": 0.0175,
+"se": 0.0016,
+"step": -0.0004,
+"step_se": 0.0005,
+"all": 0.0005,
+"all_se": 0.0007
+},
+"man-folds": {
+"value": 0.0173,
+"se": 0.0016,
+"step": -0.0001,
+"step_se": 0.0002,
+"all": 0.0003,
+"all_se": 0.0007
+},
+"man-person": {
+"value": 0.0164,
+"se": 0.0017,
+"step": -0.0009,
+"step_se": 0.0003,
+"all": -0.0006,
+"all_se": 0.0009
+}
+},
+"frechet_hubert6": {
+"man-teacher": {
+"value": 1.8716,
+"se": 0.0589
+},
+"man-heard": {
+"value": 1.9385,
+"se": 0.0589,
+"step": 0.0669,
+"step_se": 0.0245,
+"all": 0.0669,
+"all_se": 0.0245
+},
+"man-even": {
+"value": 1.9469,
+"se": 0.056,
+"step": 0.0085,
+"step_se": 0.0068,
+"all": 0.0753,
+"all_se": 0.0233
+},
+"man-picture": {
+"value": 1.9916,
+"se": 0.0582,
+"step": 0.0447,
+"step_se": 0.0139,
+"all": 0.12,
+"all_se": 0.0263
+},
+"man-times": {
+"value": 1.986,
+"se": 0.0626,
+"step": -0.0056,
+"step_se": 0.0173,
+"all": 0.1144,
+"all_se": 0.028
+},
+"man-melody": {
+"value": 1.8777,
+"se": 0.0687,
+"step": -0.1083,
+"step_se": 0.0288,
+"all": 0.0061,
+"all_se": 0.0395
+},
+"man-folds": {
+"value": 1.9082,
+"se": 0.0675,
+"step": 0.0305,
+"step_se": 0.0086,
+"all": 0.0366,
+"all_se": 0.0381
+},
+"man-person": {
+"value": 1.7371,
+"se": 0.0685,
+"step": -0.1711,
+"step_se": 0.022,
+"all": -0.1345,
+"all_se": 0.0399
+}
+},
+"kernel_hubert6": {
+"man-teacher": {
+"value": 0.0355,
+"se": 0.0015
+},
+"man-heard": {
+"value": 0.0373,
+"se": 0.0017,
+"step": 0.0018,
+"step_se": 0.0009,
+"all": 0.0018,
+"all_se": 0.0009
+},
+"man-even": {
+"value": 0.0367,
+"se": 0.0016,
+"step": -0.0007,
+"step_se": 0.0003,
+"all": 0.0011,
+"all_se": 0.0008
+},
+"man-picture": {
+"value": 0.0373,
+"se": 0.0015,
+"step": 0.0006,
+"step_se": 0.0004,
+"all": 0.0018,
+"all_se": 0.0009
+},
+"man-times": {
+"value": 0.0374,
+"se": 0.0016,
+"step": 0.0001,
+"step_se": 0.0005,
+"all": 0.0019,
+"all_se": 0.001
+},
+"man-melody": {
+"value": 0.0354,
+"se": 0.0016,
+"step": -0.002,
+"step_se": 0.0008,
+"all": -0.0002,
+"all_se": 0.0011
+},
+"man-folds": {
+"value": 0.0358,
+"se": 0.0016,
+"step": 0.0005,
+"step_se": 0.0003,
+"all": 0.0003,
+"all_se": 0.0011
+},
+"man-person": {
+"value": 0.0349,
+"se": 0.0014,
+"step": -0.0009,
+"step_se": 0.0005,
+"all": -0.0006,
+"all_se": 0.0011
+}
+}
+},
+"readers-test 48 files": {
+"utmos": {
+"readers-test": {
+"value": 4.0331,
+"se": 0.042
+}
+},
+"nisqa": {
+"readers-test": {
+"value": 3.6213,
+"se": 0.0871
+}
+},
+"p808": {
+"readers-test": {
+"value": NaN,
+"se": 0.0
+}
+},
+"wavlm6near": {
+"readers-test": {
+"value": 2.8068,
+"se": 0.0132
+}
+},
+"wavlm9near": {
+"readers-test": {
+"value": 2.484,
+"se": 0.0174
+}
+},
+"hubert6near": {
+"readers-test": {
+"value": 3.8767,
+"se": 0.0185
+}
+},
+"mod1": {
+"readers-test": {
+"value": 8.4604,
+"se": 0.2031
+}
+},
+"mod4": {
+"readers-test": {
+"value": 6.2112,
+"se": 0.2005
+}
+},
+"mod10": {
+"readers-test": {
+"value": 3.1824,
+"se": 0.101
+}
+},
+"mod25": {
+"readers-test": {
+"value": 1.7588,
+"se": 0.0471
+}
+},
+"shape": {
+"readers-test": {
+"value": 8.6978,
+"se": 0.1144
+}
+},
+"move": {
+"readers-test": {
+"value": 5.6202,
+"se": 0.0865
+}
+},
+"fine": {
+"readers-test": {
+"value": 3.506,
+"se": 0.0852
+}
+},
+"period": {
+"readers-test": {
+"value": 2.401,
+"se": 0.1057
+}
+},
+"strength": {
+"readers-test": {
+"value": 0.97,
+"se": 0.0245
+}
+},
+"depth_low": {
+"readers-test": {
+"value": 23.4413,
+"se": 0.4507
+}
+},
+"depth_mid": {
+"readers-test": {
+"value": 11.2892,
+"se": 0.6102
+}
+},
+"depth_high": {
+"readers-test": {
+"value": 6.8401,
+"se": 0.5307
+}
+},
+"depth_top": {
+"readers-test": {
+"value": 3.0314,
+"se": 0.3465
+}
+},
+"hz": {
+"readers-test": {
+"value": 156.2561,
+"se": 6.8629
+}
+},
+"pitch": {
+"readers-test": {
+"value": 3.1635,
+"se": 0.1634
+}
+},
+"frechet_wavlm6": {
+"readers-test": {
+"value": 0.2499,
+"se": 0.0387
+}
+},
+"kernel_wavlm6": {
+"readers-test": {
+"value": 0.013,
+"se": 0.0023
+}
+},
+"frechet_wavlm9": {
+"readers-test": {
+"value": 0.3397,
+"se": 0.0536
+}
+},
+"kernel_wavlm9": {
+"readers-test": {
+"value": 0.0076,
+"se": 0.0016
+}
+},
+"frechet_hubert6": {
+"readers-test": {
+"value": 0.3577,
+"se": 0.0466
+}
+},
+"kernel_hubert6": {
+"readers-test": {
+"value": 0.0077,
+"se": 0.0014
+}
+}
+}
+}

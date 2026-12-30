@@ -1,0 +1,180 @@
+# Where does the naturalness get lost? (started 30 December 2026, 06:25 UTC)
+
+Branch `wip/geckospeach-lost`, from `wip/geckospeach-join` (effe53c82). Marks: M measured, R read, I inferred, N not tested.
+**No person has judged this. A computer score never proves a good voice.** Sections 1 to 5 were written and pushed before any number of this work.
+
+## 1. The question
+The voice is a chain: text -> times and melody -> picture of the sound (40 bands, network T) -> mouth and folds (29 controls, network) -> physical engine -> levels and filters of the person. Which part loses most of the naturalness? Only one part changes from step to step.
+
+## 2. The steps
+Woman: teacher Kokoro `af_heart`. Man: teacher Kokoro `am_michael` (synthetic voices, Apache-2.0). The engine is that of the page people-live-8.
+
+| name | sound | what changes against the step before |
+|---|---|---|
+| `teacher` | the teacher, same band and level as the others | |
+| `heard` | our mouth network and engine; it sees the true picture of the teacher's sound; times, pitch and vowel levels of the teacher; the closings of the folds are those found in the teacher's sound | mouth network, folds, tube, noise |
+| `even` | the same, but the closings come by rule from the teacher's pitch, as on the page | small irregular changes of the folds |
+| `picture` | the same, but the picture comes from network T | picture |
+| `times` | the same, with our own lengths and pauses; the teacher's pitch and vowel levels are moved with the sounds | lengths and pauses |
+| `melody` | our own pitch and vowel levels too: all from text | melody |
+| `folds` | the folds of the person (`folds: 'breath'`; uneven pulses, more breath in weak voice, creak where the person has them) | |
+| `person` | `woman8` and `man8` complete (body, hiss, high sounds, filters) | body, levels, filters |
+
+Real readers: the networks of the ten ARCTIC persons (`hear-0`) learned from recordings. For four of them (bdl, rms, clb, slt), with sentences that the network did not learn: `teacher` (the recording), `heard`, `even`. There is no picture network for them.
+
+Texts: 48 sentences for the test and 24 others for choices, from LibriTTS `test.clean` and `dev.clean`; no network learned them (the melody networks learned from `train.clean.100`; I check the words against the texts of the training of T and of the mouth). Each sentence is said alone.
+
+## 3. The measures
+All at 16 kHz, 70 to 7200 Hz, one level, the same low noise floor (`../natural-20261222/ear/scripts/norm.py`).
+
+| family | measure | better |
+|---|---|---|
+| opinions 1 | UTMOS22 (wav2vec 2.0, learned from the VoiceMOS 2022 ratings) | higher |
+| opinions 2 | NISQA-TTS (convolution network and LSTM on a mel picture, learned from ratings of synthetic speech; no speech model in it); beside it DNSMOS P.808 | higher |
+| distance to people | WavLM base+ layers 6 and 9 and HuBERT base layer 6: Frechet distance of the 20 ms frames in 64 main directions, and a kernel distance of whole sentences, to about 450 sentences of about 75 readers of LibriTTS. Scale: each reader alone against all others | lower |
+| physical | speed of the picture (modulation spectrum of 40 bands: 1 to 4, 4 to 10, 10 to 25, 25 to 50 Hz); how much a band differs from its mean in the same sound; period and strength changes of the folds; depth between the harmonics in four bands | like the teacher and the readers |
+
+**Known damage first.** Each damage is made on the teachers and on real readers, 24 sentences: vocoder faults (WORLD analysis and synthesis; Griffin-Lim from a mel picture), buzz (WORLD with no noise part), flat melody (Praat PSOLA; control: PSOLA with nothing changed), noise (20 and 30 dB under the voice), smoothed picture (40 bands, over 60 ms and over 120 ms; and all changes in the bands x 0.7). A measure may speak about a step only if it sees the damage of that kind with the correct sign and 3 standard errors.
+
+## 4. Forecasts (I, before any number)
+
+| | woman | man |
+|---|---|---|
+| UTMOS22 of the teacher | 4.45 | 4.3 |
+| loss `teacher` -> `heard` | -0.30 | -0.30 |
+| `heard` -> `even` | -0.03 | -0.03 |
+| `even` -> `picture` | -0.10 | -0.10 |
+| `picture` -> `times` | -0.03 | -0.03 |
+| `times` -> `melody` | -0.03 | -0.05 |
+| `melody` -> `person` | +0.05 | -0.10 |
+| distance to people, share of the whole loss in `teacher` -> `heard` | 60 % | 60 % |
+
+I expect the engine with its mouth network to be the largest loss, and inside it the folds (too regular, too deep between the harmonics) and stops. The old value "hear2: 1.0 dB from the teacher" is a mean distance, and it hides this. I expect NISQA-TTS to hear the picture step more than UTMOS22 does.
+
+## 5. Rules (before any number)
+1. A step is the largest loss of a person if it has the largest loss in at least three of the four families (opinions 1, opinions 2, distance to people, physical), each over 2 standard errors of the paired difference. If the families do not agree, I say so and do not name one.
+2. A repair is an option, off by default. It is chosen on the 24 choice sentences and tested one time on 24 new sentences, not used before.
+3. A repair is good enough to be offered to the ear of the owner if: two families get better by over 2 standard errors, none gets worse by over 2, the wrong words do not grow by more than 1 point, and the physical measure that it repairs comes nearer to the teacher or the readers.
+4. If these rules fail, the record says so. No limit changes after a number.
+
+## 6. Clips
+`clips/<text>-<woman|man>-<step>.mp3`, list in `clips/LIST.md`: 6 short texts and 1 paragraph, 8 steps, 2 persons (112 files). They were made before any score. Commit: see the next line.
+**First clips: commit 7cd588f50, branch `wip/geckospeach-lost`.** Order for listening: 0teacher, 1heard, 3picture, 5melody, 7person.
+
+## 7. First result: is the picture of network T too smooth? No (measured, 07:00 UTC)
+48 test sentences with the teacher's times and pitch. The picture (40 bands, 10 ms) against the teacher's true picture, dB in speech, each sentence at one mean level. Size: spread of ours over spread of the teacher inside one kind of sound; 1.00 is right, under 1 is too smooth. Program `scripts/picture.py`, all numbers in `data/pic-woman.json` and `data/pic-man.json`.
+
+| what | woman | man |
+|---|---|---|
+| picture of T: error | 4.14 | 3.58 |
+| picture of T: size of slow changes (under 5 Hz), quick changes (over 5 Hz) | 1.00, 1.00 | 1.00, 1.01 |
+| our sound from the true picture (`heard`): error | 4.09 | 4.38 |
+| our sound from the true picture: size of slow, quick changes | 1.06, 1.04 | 1.03, 1.01 |
+| our sound from the picture of T: error | 5.10 | 4.96 |
+
+- **Correction (07:22 UTC):** the first push of this table took 11 ms as the delay of our engine. The delay is 5.75 ms (measured: the smallest error is there, for both). The first numbers for our sound were therefore 0.4 to 0.7 dB too large. This table has the correct numbers.
+- **The repair "restore the size of the changes" has no object.** T has the right size in each group of sounds and bands (lowest 0.98). It was trained to have it (read).
+- The error is in the form of the changes, not in their size. The largest errors are in P T K B D G (5.8 and 5.4 dB in `heard`), and under 1 kHz.
+- The mouth and the engine alone make about as much error (4.1 and 4.4) as T alone (4.1 and 3.6). An error of T can be another good reading of the same sentence; an error of `heard` cannot. A part of each error is the chance of the noise and the place of the pulses in the 25 ms window; the vocoder WORLD on the same sounds will show its size.
+
+## 8. Look inside `heard` and `picture` (written before the first score, 07:14 UTC)
+`scripts/swap.py` exchanges parts of the teacher's sound and our sound with the same times (48 test sentences):
+`sizes` = our sound with the teacher's loudness in each of 40 bands each 5 ms (what stays is the fine form: pulses, noise, phases); `ours_sizes` = the teacher's sound with our loudness; `low`, `mid`, `high` = only the bands to 1 kHz, 1 to 3.5 kHz, over 3.5 kHz are ours; `voiced`, `noise` = only our vowels, nasals and L R W Y, or only our P T K B D G, hisses and H.
+Forecast (I): `sizes` gets back 40 % of the loss of UTMOS22 and `ours_sizes` keeps 50 %; `voiced` loses more than `noise`; `mid` is the worst band. A joint between two sounds makes faults of its own, so a part under 2 standard errors counts as nothing.
+
+## 9. The old number of `hear2`, 1.0 dB (measured)
+The old distance (`Judge` of `text-20261229/scripts/drive.py`, dB over its floor) for the present page engine, 48 test sentences, error in brackets. Program `scripts/olddist.py`.
+
+| sound | man | woman |
+|---|---|---|
+| `heard`: true picture, closings from the teacher | **1.21** (0.05) | 1.80 (0.03) |
+| `even`: the same, folds by rule | 1.75 (0.08) | 2.35 (0.07) |
+| `picture`: picture of T | 2.30 (0.09) | 3.26 (0.07) |
+
+The old value was 0.94 to 1.00 (0.06 to 0.08) on 20 and on the listening texts. With 48 other sentences and the page engine it is 1.2: about confirmed, 0.2 to 0.3 larger. The woman's mouth (`hear-heart`) is 0.6 dB worse than the man's.
+
+## 10. First scores of the steps, the woman (measured, 07:50 UTC; the check of the measures with known damage is not ready)
+48 test sentences; in brackets the change from the step before, in standard errors. "Near frame" is the distance of each 20 ms to the nearest frame of 445 real sentences (WavLM layer 6; smaller is nearer).
+
+| step | UTMOS22 | NISQA-TTS | near frame | harmonics over the middle, 1 to 2 kHz, dB | change of the period, % |
+|---|---|---|---|---|---|
+| teacher af_heart | 4.49 | 4.15 | 2.660 | 13.9 | 2.22 |
+| `heard`: engine, all else from the teacher | 4.39 (-5.7) | 3.71 (-8.8) | 2.705 (+9.4) | 18.1 (+23) | 1.57 (-18) |
+| `even`: folds by rule | 4.39 (0) | 3.69 (-1.5) | 2.701 (-2.0) | 18.2 | 1.56 |
+| `picture`: picture of T | 4.40 (+0.8) | 3.77 (+2.6) | 2.705 (+0.8) | 18.3 | 1.54 |
+| `times`: own times | 4.36 (-2.6) | 3.71 (-1.5) | 2.712 (+1.0) | 18.3 | 1.57 |
+| `melody`: own melody | 4.27 (-5.0) | 3.52 (-4.9) | 2.694 (-3.0) | 19.4 (+6) | 1.16 (-14) |
+| `folds`: repaired folds | 4.21 (-5.3) | 3.62 (+3.1) | 2.711 (+4.3) | 15.5 (-20) | 1.69 (+20) |
+| `person`: woman8 | 4.07 (-8.1) | 3.64 (+0.5) | 2.749 (+10.7) | 15.6 | 1.68 |
+
+- **Confirmed:** UTMOS22 of af_heart 4.48 (here 4.49) and of the woman 4.03 to 4.2 (here 4.07 to 4.27).
+- The picture of T and our own times cost almost nothing in each measure.
+- DNSMOS P.808 was stopped (it used 45 % of the time); only af_heart has a value.
+
+## 11. A fault found inside `heard`: the voiced sounds do not change fast enough (measured, 08:05 UTC, 24 choice sentences)
+`scripts/fast.py`: size of the changes at 25 to 50 Hz (faster than one sound: from pulse to pulse and in the noise), ours over the teacher's, same times. 1.00 is right.
+
+| sounds | man: under 1 kHz, 1 to 3 kHz, over 3 kHz | woman |
+|---|---|---|
+| vowels | **0.46, 0.59, 0.86** | 0.69, 0.66, 0.74 |
+| nasals | 0.52, 0.64, 0.70 | 0.65, 0.74, 0.72 |
+| L R W Y | 0.56, 0.72, 0.87 | 0.75, 0.86, 0.87 |
+| hisses and H | 0.69, 1.00, 0.93 | 0.88, 1.00, 0.92 |
+| P T K B D G | 0.99, 0.88, 0.90 | 0.98, 0.83, 0.87 |
+
+So the stops are about right, and the **voiced sounds** are too constant from one pulse to the next. The depth between the harmonics says the same: man 25 dB against 18 dB of the teacher (0.1 to 1 kHz) and 8.7 against 4.7 (1 to 2 kHz); woman 27.5 against 26.6 and 18.1 against 13.9. The slower changes (section 7) have the right size. The true closings of the teacher (`heard`) do not help, so the missing part is in the form, the strength and the noise of the pulses, not in their times.
+
+**Plan of a repair (written before its first score).** Option `rough` of a person, off by default: larger changes of the period and the strength from pulse to pulse, and more breath in ALL voiced sounds (today `leak` works only in weak voice). Choice on the 24 choice sentences: the setting nearest to the teacher in section 11 and in the depth, but not over it, and not worse in UTMOS22, NISQA-TTS and near frame by more than 2 standard errors; if two are equal, the smaller one. Test one time on the 24 new sentences with the rule of section 5. Forecast (I): NISQA +0.2 for the man, UTMOS22 -0.05, near frame nearer by 0.02; for the woman nothing over the error, because `woman8` already has rough folds.
+
+## 12. The loss of each part (measured, 08:15 UTC; all numbers with errors: `data/steps.json`)
+48 test sentences; change from the step before; **bold** = over 5 standard errors. Near frame x 100, more is worse. "Quick" = size of the changes at 25 to 50 Hz, dB.
+
+| part that changes | UTMOS22, woman / man | NISQA-TTS, woman / man | near frame (WavLM 6), woman / man | quick, woman / man |
+|---|---|---|---|---|
+| **mouth network and engine** (teacher -> `heard`) | **-0.09 / -0.25** | **-0.44 / -1.20** | **+4.5 / +8.2** | **-0.34 / -0.43** |
+| folds by rule (`even`) | 0.00 / -0.02 | -0.02 / -0.01 | -0.4 / +0.4 | -0.01 / +0.01 |
+| picture from text (`picture`) | +0.01 / +0.03 | +0.09 / +0.05 | +0.4 / -2.4 | +0.01 / 0.00 |
+| own times (`times`) | -0.04 / -0.03 | -0.07 / +0.09 | +0.7 / +1.2 | -0.02 / -0.03 |
+| own melody (`melody`) | **-0.09** / -0.10 | -0.19 / -0.03 | -1.8 / +1.8 | -0.01 / -0.03 |
+| folds of the person (`folds`) | **-0.06 / +0.06** | +0.11 / +0.07 | +1.7 / +1.2 | **+0.04** / 0.00 |
+| filters and tube of the person (`person`) | **-0.14 / -0.07** | +0.02 / -0.10 | **+3.7 / +2.7** | -0.03 / -0.04 |
+| all | -0.42 / -0.39 | -0.51 / -1.12 | +8.8 / +13.1 | -0.36 / -0.52 |
+
+Values at the ends: UTMOS22 4.49 -> 4.07 (woman), 4.25 -> 3.87 (man); NISQA 4.15 -> 3.64, 4.26 -> 3.14. Other real sentences (48 of LibriTTS, not in the reference): UTMOS22 4.03, NISQA 3.62, quick 1.76.
+
+- **The largest loss is between the teacher's picture and the sound: the mouth network and the engine.** It is the largest in each family for the man, and in NISQA, near frame and the physical measures for the woman. In UTMOS22 the woman loses more by `person` (0.14).
+- Text side: the picture of T, the times and the folds by rule cost nearly nothing here. The melody costs 0.1 in UTMOS22.
+- **What these measures cannot say:** real readers get 4.03 and 3.62, the same as our woman. So a score like that of a real reader does not make our voice natural; UTMOS22 and NISQA mix the quality of the recording with nature. The Frechet and kernel distances to the readers do not fall in the order of the steps at all (the teacher is not nearer than we are: 0.85 against 0.76 to 0.78 for the woman): one person against 79 readers is far for the colour of the voice, not for nature. I do not use them for the decision. One sentence alone says nothing about a tiring melody over minutes.
+
+## 13. The cause of the missing quick changes: two means after the mouth network (measured, 08:12 UTC)
+After the network the page takes a mean over 7 steps (70 ms) of the tongue, lips and tube, and over 3 steps (30 ms) of breath, hiss and pulses (`smooth()` in `geckospeach.js`). 12 choice sentences, the man, teacher's times:
+
+| mean over [mouth, breath and pulses] steps | quick changes in vowels, 3 bands, ours over the teacher | all quick, dB (teacher 1.82) | colour in 20 ms (teacher 6.16) | error of the picture, dB | likeness of the quick part |
+|---|---|---|---|---|---|
+| [7, 3], now | 0.51 0.63 0.87 | 1.38 | 5.58 | 4.68 | 0.81 |
+| [7, 1] | 0.81 0.77 1.03 | 1.72 | 5.99 | 4.71 | 0.81 |
+| [5, 1] | 0.81 0.79 1.04 | 1.75 | 6.12 | 4.68 | 0.82 |
+| [3, 1] | 0.81 0.82 1.06 | 1.79 | 6.25 | 4.69 | 0.82 |
+| [1, 1] | 0.81 0.83 1.08 | 1.85 | 6.38 | 4.73 | 0.82 |
+
+The changes get the size of the teacher's, and their likeness to the teacher's does not fall: they are not only noise. Larger changes of the pulses alone (period, strength, form, breath) do not do this: they make the depth right but not the quick changes, or too much shimmer. Real readers of ARCTIC have the same gap (quick 1.99 -> 1.54, 2.08 -> 1.61, 1.71 -> 1.41, 1.78 -> 1.46 for bdl, rms, slt, clb), so it is not a mark of the synthetic teacher.
+
+**The repair `rough.quick`** in `new-voice.js` (off by default). Candidates on the choice sentences, chosen by the rule of section 11: man8 and folds8 with [5, 1], folds8 with [3, 1], folds8 with [5, 1] and small changes of the pulse form (0.2); woman8 with [5, 1], [3, 1], and [5, 1] with the form.
+
+## 14. Look inside the largest loss (measured, 08:30 UTC, 24 test sentences, `data/inside.json`)
+Parts of the sounds of the teacher and of `heard` exchanged (section 8). Change against the teacher, in brackets standard errors.
+
+| sound | UTMOS22, woman / man | NISQA-TTS, woman / man | near frame x 100, woman / man |
+|---|---|---|---|
+| all ours (`heard`) | -0.09 (3.8) / -0.20 (6.0) | -0.46 (6.8) / -1.24 (25) | +5.0 / +8.3 |
+| **our fine form, the teacher's loudness in 40 bands each 5 ms** | -0.08 (3.2) / -0.13 (5.1) | **-0.42 (7.8) / -1.09 (21)** | +1.9 / +2.6 |
+| the teacher's fine form, our loudness of the bands | -0.01 (3.6) / -0.03 (5.1) | -0.06 (3.4) / -0.27 (6.8) | +0.6 / +0.8 |
+| only our **voiced sounds** | -0.05 (4.2) / -0.26 (8.9) | **-0.44 (7.2) / -0.91 (16)** | +2.6 / +4.5 |
+| only our stops, hisses and H | -0.07 (3.4) / -0.20 (5.9) | -0.19 (3.9) / -0.25 (5.6) | +1.2 / +3.1 |
+| only under 1 kHz ours | -0.08 / -0.09 | -0.21 / -0.53 | +1.4 / +2.7 |
+| only 1 to 3.5 kHz ours | -0.04 / -0.07 | -0.05 / -0.13 | +1.7 / +3.4 |
+| only over 3.5 kHz ours | -0.02 / -0.08 | -0.19 / -0.51 | +0.5 / 0.0 |
+
+- **The loss is in the fine form of the voiced sounds** (pulses, noise between the harmonics, phases), not in the loudness of the bands. With the teacher's loudness in all bands our sound stays bad for NISQA; with our loudness on the teacher's sound nearly nothing is lost. So the picture and the movements of the mouth are good enough, and the **folds and the noise beside them** are not.
+- Forecast check: I said that `sizes` gets back 40 % of the UTMOS22 loss (measured 15 % and 35 %) and that `ours_sizes` keeps 50 % of it (measured 9 % and 15 %): wrong, the fine form weighs more. `voiced` worse than `noise`: right for NISQA in both, in UTMOS22 only for the man. `mid` the worst band: wrong, it is the band under 1 kHz, then over 3.5 kHz.
+- So `rough.quick` (section 13) can repair only the small part. I test it all the same, as planned.
