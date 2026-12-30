@@ -143,3 +143,7 @@ Forecast for the second test (I), with `scripts/new-texts-2.json` (40 new texts,
 ## 11. Final clips
 `clips/<text>-<form>.mp3`, texts k1 to k6, t1, t6, p1; -23 LUFS, mp3 128 kbit/s; `clips/loudness.json`.
 `presentreal2` (before), `presentclear` (the man), `presentclearfolds` (less regular folds), `lowerclear`, `higherclear`. They replace `clips-first/`.
+
+## 12. A change after the test: the T before a pause
+**small.en, clear (M):** wrong words of the sentences the same for all four men (2 -> 2, 3 -> 2, 4 -> 4, lower man on `n` 8 -> 8). But of the 74 words the higher man lost 6 (64 -> 58; Parakeet 66 -> 61): **over the limit of 5.** Both judges heard a last T before a pause as K ("seat" as "seek", "bat" as "back"), in all four men. The cause: the noise that goes through the tube; with the zero at 4 kHz gone, the tube gives it more sound at 2 to 5 kHz, like a K.
+**Repair:** only the entry `'T_'` of `hiss`: 3 dB more beside the tube, 6 dB less through it. On 34 words with a last T in two sentences (Parakeet, wrong of 68): higher man 19 -> 13, lower man 13 -> 10, man 16 -> 16. The 74 words again, Parakeet, clear: man 66 -> 68, less regular folds 67 -> 68, higher man 61 -> 63, lower man 69 (old forms 69, 66, 66, 67): **inside the limit.** I made this choice with the same 74 words, so it is no independent test. Nothing else in the voices changed: only T before a pause. All numbers after this line are from the forms with this change.
