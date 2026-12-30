@@ -91,7 +91,7 @@ So the loss of clearness of `presentreal2` came from 0.8 to 2 kHz, not from the 
 
 **Each source alone, vowels (`parts.mjs`, 12 texts):** pulses at 4 to 5.5 kHz -47.9 -> -34.1 dB, at 5.5 to 7.5 kHz -47.1 -> -49.3. So the hole is filled by the pulses, and the buzz is a little smaller.
 
-**The size of the lower man** (`size.py`; middle of F1 to F4 over the vowels against 48 real men; 21 of them have a pitch under 105 Hz: lowest 0.920, 10 % 0.955, middle 0.99, 90 % 1.04; F3 and F4 alone 0.887, 0.937, 1.01, 1.04):
+**The size of the lower man at the first freeze; for the final one see section 13** (`size.py`; middle of F1 to F4 over the vowels against 48 real men; 21 of them have a pitch under 105 Hz: lowest 0.920, 10 % 0.955, middle 0.99, 90 % 1.04; F3 and F4 alone 0.887, 0.937, 1.01, 1.04):
 
 | | tube | pitch | F1 to F4 | F3 and F4 |
 |---|---|---|---|---|
@@ -189,6 +189,8 @@ A usual real reader has a likeness of 0.40 to 0.51 to the nearest other reader (
 Lower man: 89.6 Hz, F1 to F4 0.927, F3 and F4 0.963 of the mean man (old: 97.8 Hz, 0.905, 0.942). The low real men: 10 % at 0.955 and 0.937, lowest 0.920 and 0.887.
 
 **Engine.** All persons without a new option (present, lower, higher, woman, airreal, presentreal, presentreal2, presentfolds, presenthigh) give the same samples as the engine of 79d4a8b37: 216 of 216 sha256 equal (3 texts, 2 sample rates, 4 kinds of folds with other speeds and pitches; `same.mjs`). The first run showed 6 differences: the woman with even folds; repaired. Pieces of 1, 7, 10 and 50 steps give the same sound. At extreme settings the new men reach 1.4 to 1.85 before the limiter of the page (old ones 1.06 to 1.5).
+
+**The noise alone** (`parts.mjs`, vowels, 12 of the new texts, power of the pulses taken away): man at 5.5 to 7.5 kHz -44.0 -> -43.5 dB, at 7.5 to 9.5 kHz -43.9 -> -45.0. So it is not over the old form by more than 1 dB. The pulses at 4 to 5.5 kHz: -49.2 -> -35.1 dB; at 5.5 to 7.5 kHz (the buzz) -47.3 -> -49.7. Lower man, noise at 5.5 to 9.5 kHz: about 14 to 17 dB less than before.
 
 ## 14. Limits kept and missed
 **Kept:** vowels at 4 to 5.5 kHz (all four men); noise and buzz; SH; NG; last T not too loud; words clear; words in noise (man, folds, higher man at once; lower man after a repair and a second set of texts); UTMOS22; likeness to readers; change of the period; clicks; largest sample; work; old persons the same.
