@@ -1,0 +1,54 @@
+
+woman-now, 11 readers, 678 sentences
+                                         ours |     5 %    25 %    50 %    75 %    95 %
+pauses, % of the time                    5.80  |    3.19    4.88    5.56    6.71    8.87
+commas with a pause, %                  81.23 *|   38.50   52.55   60.20   72.75   79.36
+other borders with a pause, %            1.52  |    0.39    0.79    2.33    3.06    3.53
+length of a pause at a comma, s          0.26 +|    0.25    0.28    0.33    0.35    0.51
+length of another pause, s               0.22  |    0.12    0.19    0.24    0.26    0.34
+width, all                               3.05 +|    2.94    3.17    3.19    3.26    3.31
+width in a sentence                      3.05 +|    2.59    2.72    2.86    2.98    3.10
+height from sentence to sentence, SD     0.62 *|    0.87    1.13    1.49    1.71    1.96
+speed from sentence to sentence, SD      0.10 *|    0.11    0.12    0.13    0.17    0.23
+speed                                    2.56  |    2.42    2.45    2.48    2.57    2.60
+step, mean                               2.55 *|    1.98    2.17    2.37    2.44    2.55
+step, middle                             1.98 *|    1.44    1.57    1.76    1.85    1.96
+step, 95 %                               6.79  |    5.68    6.02    6.46    6.81    7.01
+step, largest 0.5 %                     10.99 +|    8.68    9.42    9.72   10.40   11.12
+strong less other syllables              0.80 +|   -0.58    0.30    0.53    0.71    0.90
+strong syllables, SD in a sentence       2.60  |    2.35    2.55    2.75    2.88    2.95
+last syllable                           -7.05 *|   -3.83   -3.64   -2.71   -2.16   -1.67
+last syllable, SD                        2.44  |    2.12    2.31    2.54    2.90    3.92
+first syllables                          3.86 *|    2.20    2.43    2.76    3.08    3.58
+highest                                  5.96  |    5.59    5.75    6.10    6.65    7.57
+highest of all                           7.94 *|    9.74   11.11   11.63   11.73   11.93
+lowest of all                          -10.84  |  -11.52  -11.02  -10.92   -8.96   -7.28
+movement in a syllable                   2.45 +|    1.96    2.03    2.32    2.35    2.54
+tune like the next one, r                0.51 *|    0.13    0.22    0.27    0.31    0.39
+
+man-now, 11 readers, 632 sentences
+                                         ours |     5 %    25 %    50 %    75 %    95 %
+pauses, % of the time                    5.52  |    2.72    4.31    8.56    9.22   10.96
+commas with a pause, %                  82.57 +|   50.95   61.07   72.44   79.53   84.54
+other borders with a pause, %            1.74  |    0.63    0.89    3.71    5.65    7.80
+length of a pause at a comma, s          0.31 *|    0.31    0.34    0.39    0.43    0.50
+length of another pause, s               0.25  |    0.18    0.24    0.25    0.26    0.35
+width, all                               3.06 *|    3.14    3.17    3.26    3.34    3.53
+width in a sentence                      3.01  |    2.63    2.76    2.93    3.09    3.27
+height from sentence to sentence, SD     0.41 *|    0.96    1.00    1.20    1.72    2.12
+speed from sentence to sentence, SD      0.07 *|    0.08    0.09    0.11    0.13    0.17
+speed                                    2.47  |    2.36    2.41    2.46    2.59    2.64
+step, mean                               2.83  |    2.40    2.73    2.81    2.93    3.32
+step, middle                             2.40  |    1.85    2.06    2.10    2.40    2.69
+step, 95 %                               7.00 +|    6.15    7.42    7.57    8.17    8.46
+step, largest 0.5 %                      9.99 +|    8.75   11.30   11.56   11.99   12.53
+strong less other syllables              2.09 +|    0.22    0.98    1.19    1.81    2.45
+strong syllables, SD in a sentence       2.77 +|    2.22    2.32    2.67    2.77    3.07
+last syllable                           -6.21 *|   -3.77   -3.41   -2.80   -2.24   -0.63
+last syllable, SD                        1.77 +|    1.63    2.15    2.82    3.34    4.54
+first syllables                          2.50  |    1.17    1.36    2.04    2.75    3.82
+highest                                  5.84 +|    4.62    6.04    6.50    7.15    8.08
+highest of all                           8.51 *|    9.28   10.82   11.21   11.62   11.98
+lowest of all                           -9.42  |  -11.57  -10.40   -9.00   -7.87   -6.58
+movement in a syllable                   2.87 *|    2.02    2.28    2.42    2.60    2.77
+tune like the next one, r                0.44 *|    0.08    0.16    0.20    0.25    0.37

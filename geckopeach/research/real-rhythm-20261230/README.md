@@ -171,3 +171,18 @@ Measured in the sound of the voice, with PocketSphinx borders, by the programs o
 A limit that is missed stays in the record. The choice is made on dev.clean only. If 9, 11, 12 or 13 fails, the new rhythm is not for the page before the owner has listened.
 
 **Forecasts (I):** 1, 2, 3, 4, 5, 7 and 8 kept. 6: just kept. 9: a little better for the man (0.05), equal for the woman. 11: equal or 0.5 % worse. 12: 0.05 lower, because this judge likes flat read sentences. 13 is the most probable fault: a rare strong word gets too high. The largest danger for a listener: a sing-song from the style by chance, or stress on a wrong word from the chance in the weights. So chance in the weights starts at half of that of the readers.
+
+## 10. Where the rhythm of today stands against 26 readers of dev.clean (M, plan of our voice against the numbers of the readers, 1,310 sentences)
+This table compares the plan of our voice (times and pitch before the sound is made) with the borders of PocketSphinx in the readers. It costs seconds, so I choose with it. Complete tables: `data/repair-now-dev.txt`. Readers: 5 %, middle, 95 %. The width of each reader is set to that of the middle reader, so the width is not a comparison.
+
+| | woman, now | 11 women (3 more have too few sentences) | man, now | 11 men |
+|---|---|---|---|---|
+| last syllable less the mean of the sentence, semitones | **-7.1** | -3.8 -2.7 -1.7 | **-6.2** | -3.8 -2.8 -0.6 |
+| tune of one sentence like the tune of another (r) | **0.51** | 0.13 0.27 0.39 | **0.44** | 0.08 0.20 0.37 |
+| height from sentence to sentence, SD | **0.62** | 0.87 1.49 1.96 | **0.41** | 0.96 1.20 2.12 |
+| strong less other syllables | 0.8 | -0.6 0.5 0.9 | 2.1 | 0.2 1.2 2.5 |
+| first syllables over the mean | **3.9** | 2.2 2.8 3.6 | 2.5 | 1.2 2.0 3.8 |
+| commas with a pause, % | **81** | 39 60 79 | 83 | 51 72 85 |
+| speed from sentence to sentence, SD of ln | **0.10** | 0.11 0.13 0.23 | **0.07** | 0.08 0.11 0.17 |
+
+So both voices start high, fall deep, and do the same in each sentence. No reader does this so strongly. The independent check found the same with other readers and another method.
