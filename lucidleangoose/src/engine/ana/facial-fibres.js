@@ -11,8 +11,7 @@ import { surface } from '../characters/body-tape.js'
 import { ANA_BODY, skinShapes } from '../characters/skin-shapes.js'
 import { layer } from '../person-layers.js'
 import { boneIndex } from '../characters/layer-rig.js'
-import { seenWGSL } from '../characters/skin-shell.js'
-import { projectionWGSL } from '../planet-light.js'
+import { sweepSurface } from './sweep-surface.js'
 
 const jawPaths={
   masseter:[[[5.6,.3,7],[4.7,-5.6,5.1]],[[6.2,0,5.6],[5.2,-5,4.2]],[[6.4,-.2,3.6],[5.3,-4.5,2.9]]],
@@ -218,35 +217,20 @@ struct Band {
 export async function createFacialFibres({device,light,asset},person,palette,{wgsl,layout,targets}) {
   const {face,surface}=person, paths=facialSweeps(face,person.skinForm.data)
   const data=new Float32Array(paths.flatMap(p=>[...p.a,...p.b,...(p.c??p.a),...(p.d??p.b),p.width,p.c?(p.ring?2:3):+p.ring,1+p.channel,p.side?1:-1]))
-  const index=[]
-  for(let y=0;y<rings;y++)for(let x=0;x<sides;x++){
-    const a=y*(sides+1)+x,b=a+sides+1
-    index.push(a,b,a+1,a+1,b,b+1)
-  }
   const U=GPUBufferUsage, effort=new Float32Array(face.act.length+1)
   const pathsBuffer=asset('Face · attachments',data,U.STORAGE)
   const active=asset('Face · recruitment',effort,U.STORAGE)
-  const mesh=asset('Face · sweep triangles',new Uint16Array(index),U.INDEX)
-  const buffers=[pathsBuffer,palette.world,...surface.moving.slice(0,2),surface.uniform,active]
-  const links=device.createBindGroupLayout({entries:buffers.map((_,binding)=>({
-    binding,visibility:GPUShaderStage.VERTEX,buffer:{type:binding===4?'uniform':'read-only-storage'}}))})
-  const group=device.createBindGroup({layout:links,entries:buffers.map((buffer,binding)=>({binding,resource:{buffer}}))})
-  const empty=device.createBindGroupLayout({entries:[]}), blank=device.createBindGroup({layout:empty,entries:[]})
-  const code=light.wgsl+(/fn project\(/.test(light.wgsl)?'':projectionWGSL)+wgsl+seenWGSL(true)+fibreCode(surface.jawRow, face.person.hard.map(r=>r[3]))
-  const module=device.createShaderModule({label:'Facial muscle sweeps',code})
-  const pipe=await device.createRenderPipelineAsync({label:'Facial muscles',
-    layout:device.createPipelineLayout({bindGroupLayouts:[light.layout,links,empty,layout]}),
-    vertex:{module,entryPoint:'fibreVertex'},fragment:{module,entryPoint:'fibreFragment',targets},
-    multisample:{count:4},depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:'greater'}})
+  const mesh=await sweepSurface({device,light,asset},{wgsl,layout,targets},{
+    label:'Facial muscles', rings, sides, count:paths.length,
+    code:fibreCode(surface.jawRow,face.person.hard.map(r=>r[3])),
+    buffers:[pathsBuffer,palette.world,...surface.moving.slice(0,2),surface.uniform,active], uniform:4
+  })
   return {
     draw(pass,table,spread){
       effort[0]=spread;effort.set(face.act,1)
       device.queue.writeBuffer(active,0,effort)
-      pass.setPipeline(pipe)
-      pass.setBindGroup(0,light.bindGroup);pass.setBindGroup(1,group)
-      pass.setBindGroup(2,blank);pass.setBindGroup(3,table)
-      pass.setIndexBuffer(mesh,'uint16');pass.drawIndexed(index.length,paths.length)
+      mesh.draw(pass,table)
     },
-    close(){pathsBuffer.destroy();active.destroy();mesh.destroy()}
+    close(){pathsBuffer.destroy();active.destroy();mesh.close()}
   }
 }

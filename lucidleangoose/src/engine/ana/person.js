@@ -269,7 +269,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     /** The form that gives the shadow of the whole body when a part of what she wears is away: 'skin' or null. */
     shade: null,
     /** The body moved. state: 12 numbers for each link. b: signals of body.js. */
-    closeHands: surface.close,
+    handRest, closeHands: surface.close,
     move(dt, state, b, hands) {
       links = state; fingers = hands
       live.live(dt, state, b)

@@ -66,7 +66,7 @@ export function shell() {
     <div class="hud">
       <div class="views">${btn('menu','PanelLeft','Toggle controls')}
         <label class="lens">${icon('Cuboid')}<select aria-label="Camera" data-key="view">
-        <option value="body">Full body</option><option value="face">Face</option><option value="hands">Hands</option><option value="trunk">Torso</option><option value="feet">Feet</option>
+        <option value="body">Full body</option><option value="face">Face</option><option value="hands">Hands</option><option value="right">R hand</option><option value="left">L hand</option><option value="trunk">Torso</option><option value="feet">Feet</option>
         </select>${icon('ChevronDown')}</label>
         ${btn('surface','Eye','Toggle Skin view (S)','Skin','skin-toggle')}
         ${btn('explode','Layers3','Explode parts','<span>Explode</span>','parts-toggle')}</div>

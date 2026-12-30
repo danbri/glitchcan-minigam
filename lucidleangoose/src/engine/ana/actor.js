@@ -73,7 +73,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       asked = {}
       ana.advance(0)
     },
-    close() { inspection?.close(); inner?.close(); field?.close(); soft?.close(); surface.destroy(); primary.destroy(); palette.destroy(); drive.close(); person.closeHands(); now.close?.() },
+    close() { inspection?.close(); flesh?.close(); inner?.close(); field?.close(); soft?.close(); surface.destroy(); primary.destroy(); palette.destroy(); drive.close(); person.closeHands(); now.close?.() },
     /** What she wears: { shirt, trousers, shoes } with the names of wardrobe.js. Resolves when the picture has it. */
     dress: (choice) => person.dress(choice),
     /** f: called when the clothes went to another body. */
@@ -120,7 +120,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
         flesh?.explode(amount)
       },
       /** Load the muscles, tendons and fascia below the head; they need the bones. */
-      async muscles(what) { flesh ??= await (await import('./body-bones.js')).createBodyMuscles({ ...host, light }, { ...what, breath: inner?.breath, palette, tissue: (await softly)?.tissue }) },
+      async muscles(what) { flesh ??= await (await import('./body-bones.js')).createBodyMuscles({ ...host, light }, { ...what, breath: inner?.breath, palette, handRest: person.handRest, copyMuscles: now.copyMuscles, tissue: (await softly)?.tissue }) },
       get bodyMuscles() { return flesh },
       /** The soft body, when it is loaded: { stats } (soft-body.js); softly: a promise of it. */
       get soft() { return soft }, softly,
@@ -171,6 +171,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     push(size, way) { now.push(size, way); person.live.push(Math.min(1, (size / 70) * 1.2)) },
     /** The point that a camera looks at, in metres of the world. */
     pivot(part) { if (part === 'face') return place(16, [0.02, 1.525, 0].map((v,k) => v - now.rest[16][k])); if (part === 'hands') return hold()
+      if (part === 'right' || part === 'left') return place(part === 'right' ? 4 : 33, [0, -0.073, 0])
       if (part === 'trunk') return place(0, [0, 0.24, 0])
       if (part === 'feet') { const a = place(12, [0.04, 0, 0]), b = place(15, [0.04, 0, 0]); return a.map((v, i) => (v + b[i]) / 2) }
       const c = place(0, [0, 0, 0]); c[1] = Math.max(0.35, c[1] * 0.74); return now.beside ? c.map((v, i) => v + now.beside[i]) : c },

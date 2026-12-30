@@ -95,6 +95,10 @@ function home(part=state.explode && state.assembly==='Face'?'face':'body') {
   view=part
   yaw=state.explode?0:part==='hands'?-.22:-.57
   pitch=state.explode?.05:part==='hands'?.35:part==='face'?0:.16
+  if(part==='right' || part==='left'){
+    yaw=part==='right'?-1.03:1.03
+    pitch=.06
+  }
   if(part==='feet' && state.support)pitch=.74
   zoom=1;lift=pan=0
   $('[data-key=view]').value=part
@@ -408,7 +412,7 @@ function fit() {
   if(view==='body')target[1]=Math.max(.42,target[1]+.20)
   target[1]+=lift
   const opening=state.spread/100
-  const distance=view==='feet' && state.support ? 1.85/Math.min(1,a) : view==='face' && state.explode ? (.81+1.02*opening)/Math.min(1,a) : view==='body'?Math.max(3.72+opening*1.4,(2.24+opening*2.55)/a):studio.route.far(view,a)
+  const distance=view==='right'||view==='left' ? .47/Math.min(1,a) : view==='feet' && state.support ? 1.85/Math.min(1,a) : view==='face' && state.explode ? (.81+1.02*opening)/Math.min(1,a) : view==='body'?Math.max(3.72+opening*1.4,(2.24+opening*2.55)/a):studio.route.far(view,a)
   $('#compass').setAttribute('transform','rotate('+yaw*180/Math.PI+' 36 36)')
   $('#yaw').textContent=Math.round((yaw*180/Math.PI%360+360)%360)+'°'
   return cameraView(target,yaw,pitch,distance/zoom,pan)

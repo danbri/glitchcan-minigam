@@ -1,4 +1,4 @@
-// node scripts/holosuite-check.mjs <production build folder> <captures> [--skin|--tissue|--parts|--dressed|--inertia|--face|--fibres [--raise]|--tets|--support]
+// node scripts/holosuite-check.mjs <production build folder> <captures> [--skin|--tissue|--parts|--dressed|--inertia|--face|--palms [--gesture]|--fibres [--raise]|--tets|--support]
 import { chromium } from 'playwright'
 import { existsSync, mkdirSync } from 'node:fs'
 import { resolve,sep } from 'node:path'
@@ -17,7 +17,8 @@ try{
   const parts=process.argv.includes('--parts')
   // Keep the phone layout and all simulation steps when testing the
   // compute dispatches with a smaller framebuffer on a software adapter.
-  const fibres=process.argv.includes('--fibres')
+  const palms=process.argv.includes('--palms')
+  const fibres=palms || process.argv.includes('--fibres')
   const low=process.argv.includes('--small-buffer') && process.argv.includes('--tissue')
   const page=await browser.newPage(face||tets||support||fibres ? {viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'} : inertia ? {viewport:{width:390,height:844},hasTouch:true,deviceScaleFactor:.5} : low ? {viewport:{width:390,height:710},hasTouch:true,deviceScaleFactor:.25} : parts ? {viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'} : {viewport:{width:1440,height:946}})
   page.setDefaultTimeout(face||tets||support||fibres||low?1200000:540000)
@@ -54,12 +55,14 @@ try{
   })
   const dressed=process.argv.includes('--dressed')
   if(fibres)await page.addInitScript(()=>{
-    const stats=window.bands={bundles:0,mask:0}
+    const stats=window.bands={bundles:0,mask:0,palms:0,shadows:0}
     const proto=GPURenderPassEncoder.prototype, draw=proto.drawIndexed, set=proto.setPipeline
     const bind=new WeakMap()
     proto.setPipeline=function(pipe){bind.set(this,pipe.label);return set.call(this,pipe)}
     proto.drawIndexed=function(...a){
       if(bind.get(this)==='Facial muscles')stats.bundles=a[1]
+      if(bind.get(this)==='Palm muscles')stats.palms=a[1]
+      if(bind.get(this)==='Palm muscles · shadow')stats.shadows=a[1]
       return draw.apply(this,a)
     }
     const compute=GPUComputePassEncoder.prototype, start=compute.setPipeline
@@ -118,7 +121,7 @@ try{
       }
     })
   }
-  await page.goto('https://suite.test/holosuite.html'+(fibres?'?layer=muscles&view=face&move=star':support?'?support=1':face?'?explode=Face':tets?'?layer=tets&move=star&tighten=3':inertia?'?inertia=1':parts?'?explode=1':skin?'?layer=skin':tissue?'?layer=muscles':''),{waitUntil:'domcontentloaded'})
+  await page.goto('https://suite.test/holosuite.html'+(palms?'?layer=muscles&view=right&move=hands':fibres?'?layer=muscles&view=face&move=star':support?'?support=1':face?'?explode=Face':tets?'?layer=tets&move=star&tighten=3':inertia?'?inertia=1':parts?'?explode=1':skin?'?layer=skin':tissue?'?layer=muscles':''),{waitUntil:'domcontentloaded'})
   const shot=async n=>{await page.screenshot({path:out+'/'+n+'.png'});console.log(n)}
   const click=async (id,v)=>page.click('[data-action="'+id+'"]'+(v?'[data-val="'+v+'"]':''))
   const tick=()=>page.locator('#tick').textContent().then(parseFloat)
@@ -136,29 +139,70 @@ try{
   }
   await page.waitForFunction(()=>document.querySelector('#loading').hidden || document.querySelector('#live').textContent==='Offline')
   assert.deepEqual(errors,[])
-  if(fibres){
+  async function skipIntermediateDraws(){
+    // Software adapters can skip intermediate raster draws. Keep every
+    // controller, tissue and placement pass, then render the paused pose.
+    await page.evaluate(()=>{
+      const proto=GPURenderPassEncoder.prototype
+      for(const key of ['draw','drawIndexed','drawIndirect','drawIndexedIndirect']){
+        const draw=proto[key]
+        proto[key]=function(...args){
+          if(parseInt(document.querySelector('#tick').textContent)>=window.renderFrom)return draw.apply(this,args)
+        }
+      }
+    })
+  }
+  if(palms){
+    await checkStage()
+    assert.equal(await page.inputValue('[data-key=view]'),'right')
+    await shot('hand-right')
+    const stats=await page.evaluate(()=>window.bands)
+    console.log('Muscle instances',stats)
+    assert.deepEqual(stats,{bundles:220,mask:0,palms:38,shadows:38})
+    const gesture=process.argv.includes('--gesture')
+    if(gesture){
+      await skipIntermediateDraws()
+      await page.evaluate(()=>{window.renderFrom=120})
+      await click('play')
+      await page.waitForFunction(()=>parseInt(document.querySelector('#tick').textContent)>=120)
+      await click('play')
+      await page.waitForFunction(()=>document.querySelector('#live').textContent==='Paused')
+    }
+    for (const side of ['left','right']){
+      await page.selectOption('[data-key=view]',side)
+      await page.waitForFunction(side=>new URL(location).searchParams.get('view')===side,side)
+      await step()
+      await checkStage()
+      console.log('Hand',side,'at tick',await tick())
+      await shot('hand-'+side+'-live')
+    }
+    if(gesture){
+      await click('tab','Anatomy')
+      await click('layer','Dressed')
+      await page.waitForFunction(()=>document.querySelector('#stage').dataset.layer==='Dressed')
+      await click('tab','Anatomy')
+      for(const side of ['right','left']){
+        await page.selectOption('[data-key=view]',side)
+        await step()
+        await checkStage()
+        console.log('Surface',side,'at tick',await tick())
+        await shot('hand-'+side+'-surface')
+      }
+    }
+    assert.deepEqual(errors,[])
+  }else if(fibres){
     await checkStage()
     assert.equal(await page.inputValue('[data-key=view]'),'face')
     await shot('muscle-face')
     const stats=await page.evaluate(()=>window.bands)
     console.log('Facial muscle instances',stats)
-    assert.deepEqual(stats,{bundles:220,mask:0})
+    assert.deepEqual(stats,{bundles:220,mask:0,palms:38,shadows:38})
     await page.selectOption('[data-key=view]','trunk')
     await step()
     await checkStage()
     await shot('muscle-arms')
     if(process.argv.includes('--raise')){
-      // Software adapters can skip intermediate raster draws. Keep every
-      // controller, tissue and placement pass, then render the paused pose.
-      await page.evaluate(()=>{
-        const proto=GPURenderPassEncoder.prototype
-        for(const key of ['draw','drawIndexed','drawIndirect','drawIndexedIndirect']){
-          const draw=proto[key]
-          proto[key]=function(...args){
-            if(parseInt(document.querySelector('#tick').textContent)>=window.renderFrom)return draw.apply(this,args)
-          }
-        }
-      })
+      await skipIntermediateDraws()
       // Both elbows must fit in the inspection frame.
       await page.selectOption('[data-key=view]','body')
       for(const [target,name] of [[320,'raised'],[680,'lowered']]){

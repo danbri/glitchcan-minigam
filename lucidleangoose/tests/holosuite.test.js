@@ -99,6 +99,11 @@ test('slider defaults match every Holosuite preset and can overlay skin on muscl
     const override=Object.fromEntries(Object.entries(levels).map(([id,v])=>[id,v/100]))
     if(name!=='Dressed')assert.deepEqual(layers(name,override),layers(name))
   }
+  const deep=layers('Muscles',{sinew:0,joints:.25})
+  assert.equal(deep.sinew.show.clear,0)
+  assert.equal(deep.joints.show.clear,.25)
+  assert.equal(deep.muscles.show.clear,1)
+  assert.equal(deep.bones.show.clear,1)
   const mix=layers('Muscles',{skin:.4})
   assert.equal(mix.skin.show.clear,.4)
   assert.equal(mix.muscles.show.clear,1)

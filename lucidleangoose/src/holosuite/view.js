@@ -32,7 +32,7 @@ function visibility(name,levels) {
 
 export function presetLevels(name) {
   const parts=visibility(name,{})
-  return Object.fromEntries(['skin','hair','shirt','trousers','fat','muscles','bones'].map(id=>[id,100*parts[id].show.clear]))
+  return Object.fromEntries(['skin','hair','shirt','trousers','fat','muscles','sinew','joints','bones'].map(id=>[id,100*parts[id].show.clear]))
 }
 
 export function cameraView(target,yaw,pitch,range,shift=0) {

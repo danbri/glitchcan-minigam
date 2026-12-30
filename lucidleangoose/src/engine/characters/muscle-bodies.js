@@ -61,7 +61,7 @@ const ORGANS = { diaphragm: [0.56, 0.27, 0.22], kidneys: [0.36, 0.14, 0.12], bra
 /** The file of scripts/layers/organs.py in the form of the muscles: one side only, bones by the names of the tissue volume; 255 is the head. */
 function organData({ muscles, a }) { const bones = muscles.bones.map((b) => boneIndex(b.replace(/\/1$/, ''), b.endsWith('/1') ? 1 : 0)), bone = new Uint8Array(2 * a.bone.length); for (let i = 0; i < a.bone.length; i++) bone[8 * (i >> 2) + (i & 3)] = bone[8 * (i >> 2) + 4 + (i & 3)] = a.bone[i] === 255 ? 16 : bones[a.bone[i]]; return { muscles, a: { ...a, bone } } }
 /** Where a covering hides the muscles: rest pose, m. A muscle is not drawn under a covering that is whole and not cut there, because in some poses the tissue still comes through the form of the skin (record: "Under the skin in poses"). The skin has only the neck, the forearms and the hands; elsewhere it is the form in its suit, which is drawn only while the skin is whole (needsForm in person-layers.js, actor.js). */
-const coverCode = /* wgsl */ `
+export const coverCode = /* wgsl */ `
 fn whole(k:mat4x4f,rest:vec3f)->bool{ return k[0].x>=1.&&!(any(k[2].xyz!=vec3f(0.))&&dot(k[2].xyz,rest)>k[2].w); }
 fn covered(rest:vec3f)->bool{ let y=rest.y; let arm=abs(rest.z)>.178&&y<1.32; let neck=!arm&&y>1.462-.32*rest.x; let low=arm&&y<1.01;
  if(neck||low){ return whole(K[${N.skin}],rest)||(low&&y>.915&&whole(K[${N.fat}],rest))||(low&&y>.9&&whole(K[${N.shirt}],rest)); }
