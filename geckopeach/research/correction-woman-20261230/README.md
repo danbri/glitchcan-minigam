@@ -102,3 +102,12 @@ If yes: her numbers beside the man's in JavaScript (off by default, loaded only 
 | 1 | -0.005 (0.008) | +0.144 (0.046) | -0.09 | 0.81 | 0.36 (0.23 to 0.51) |
 
 - Reason for a second leg: less than half of the man's steps. The same network goes on for 22 minutes (rate 1e-3, falling). Learning until now 24 of 60 minutes.
+- 22:32 UTC, choice sentences (M). **From text** (24, whole chain in JavaScript, 0.75): UTMOS22 **+0.040** (0.008), better in 20 of 24; NISQA +0.051 (0.036), better in 15 of 24. In the engine with the true picture: +0.020 (0.006) and +0.040 (0.036), share 0.29.
+- 22:33 UTC, **the likeness limit is broken** (M, TitaNet, the highest of the three models). From text without a correction: ljm 0.33, af_heart 0.63. With it: **ljm 0.48**, af_heart **0.85** (true picture: 0.45 and 0.90). So the correction makes her into af_heart, and af_heart herself is near to the reader ljm. **In this form she can not become a person of the page**, also if the opinion rule is passed.
+- **New question, before its first number: can the gain stay without the colour of the teacher?** Known (R, the man): a correction that is smoothed over 70 ms gives nothing. So the slow part (colour, formants) may carry the likeness, and the fast part (from pulse to pulse, phases) the gain. I take the network of 22 minutes and take parts away, without learning, on the choice sentences:
+  1. `still-off`: the mean correction of each band over the learning sentences taken away.
+  2. `fast`: from the 32 sizes of a pulse the mean over the pulses round it (60 ms on each side) taken away; phases and noise whole.
+  3. `fast-all`: the same also for the sizes of the noise.
+  4. `phase`: only the phases. `phase-noise`: phases and noise.
+  5. If none works: the whole correction on another body (a shorter tube).
+  Rule: likeness 0.35 or less to all ten readers in all three models, then the largest mean share with no model worse. Forecast (I): `fast` keeps half of the gain and has 0.36 to ljm; `phase` nearly nothing and 0.33. The test sentences stay untouched.
