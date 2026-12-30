@@ -110,3 +110,18 @@ The old value was 0.94 to 1.00 (0.06 to 0.08) on 20 and on the listening texts. 
 - **Confirmed:** UTMOS22 of af_heart 4.48 (here 4.49) and of the woman 4.03 to 4.2 (here 4.07 to 4.27).
 - The picture of T and our own times cost almost nothing in each measure.
 - DNSMOS P.808 was stopped (it used 45 % of the time); only af_heart has a value.
+
+## 11. A fault found inside `heard`: the voiced sounds do not change fast enough (measured, 08:05 UTC, 24 choice sentences)
+`scripts/fast.py`: size of the changes at 25 to 50 Hz (faster than one sound: from pulse to pulse and in the noise), ours over the teacher's, same times. 1.00 is right.
+
+| sounds | man: under 1 kHz, 1 to 3 kHz, over 3 kHz | woman |
+|---|---|---|
+| vowels | **0.46, 0.59, 0.86** | 0.69, 0.66, 0.74 |
+| nasals | 0.52, 0.64, 0.70 | 0.65, 0.74, 0.72 |
+| L R W Y | 0.56, 0.72, 0.87 | 0.75, 0.86, 0.87 |
+| hisses and H | 0.69, 1.00, 0.93 | 0.88, 1.00, 0.92 |
+| P T K B D G | 0.99, 0.88, 0.90 | 0.98, 0.83, 0.87 |
+
+So the stops are about right, and the **voiced sounds** are too constant from one pulse to the next. The depth between the harmonics says the same: man 25 dB against 18 dB of the teacher (0.1 to 1 kHz) and 8.7 against 4.7 (1 to 2 kHz); woman 27.5 against 26.6 and 18.1 against 13.9. The slower changes (section 7) have the right size. The true closings of the teacher (`heard`) do not help, so the missing part is in the form, the strength and the noise of the pulses, not in their times.
+
+**Plan of a repair (written before its first score).** Option `rough` of a person, off by default: larger changes of the period and the strength from pulse to pulse, and more breath in ALL voiced sounds (today `leak` works only in weak voice). Choice on the 24 choice sentences: the setting nearest to the teacher in section 11 and in the depth, but not over it, and not worse in UTMOS22, NISQA-TTS and near frame by more than 2 standard errors; if two are equal, the smaller one. Test one time on the 24 new sentences with the rule of section 5. Forecast (I): NISQA +0.2 for the man, UTMOS22 -0.05, near frame nearer by 0.02; for the woman nothing over the error, because `woman8` already has rough folds.
