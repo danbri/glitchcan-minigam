@@ -55,8 +55,8 @@ def cut(x, g, v, like=None):
     R = R * np.exp(1j * W * FS * late[:, None]); at = at + late; M = no @ R; hz = float(np.median(1 / T)) if m else 150.; B = bands_of(hz) if like is None else like['B']
     G = ((np.conj(M) * R) @ B.T) / ((np.abs(M) ** 2) @ B.T + 1e-9); own = near(run, True); mean = own @ G; C = np.where(np.abs(mean) > .3, G / np.where(np.abs(mean) > .3, mean, 1), 1); C = np.where(np.abs(C - 1) > 2, 1, C); P = (mean @ B) * M
     return dict(k=K, run=run, T=T, H=H, R=R, P=P, C=C, N=R - (C @ B) * P, at=at, line=line(at, run), w0=np.clip(w0[:n], 0, 1), power=power, B=B, hz=hz, late=late, own=own, g=g)
-def sound(x, p, P=None, C=None, N=None, at=None, hold=True):
-    P, C, N, at = p['P'] if P is None else P, p['C'] if C is None else C, p['N'] if N is None else N, p['at'] if at is None else at; R = (C @ p['B']) * P + N; n = len(x); o = np.zeros(n + 2 * NF)
+def sound(x, p, P=None, C=None, N=None, at=None, hold=True, R=None):
+    P, C, N, at = p['P'] if P is None else P, p['C'] if C is None else C, p['N'] if N is None else N, p['at'] if at is None else at; R = (C @ p['B']) * P + N if R is None else R; n = len(x); o = np.zeros(n + 2 * NF)
     if hold: e = lambda q: p['own'] @ ((np.abs(q * p['H']) ** 2) @ B24.T) + 1e-14; dB = np.clip(10 * np.log10(e(p['R']) / e(R)), -6, 6); R = R * 10 ** (dB @ B24 / 20)
     c = np.round(at * FS).astype(int); Y = np.roll(np.fft.irfft(R * p['H'] * np.exp(-1j * W * (at * FS - c)[:, None])), NF // 2, axis=1)
     for j in range(len(Y)): o[c[j] - NF // 2 + NF:c[j] + NF // 2 + NF] += Y[j]
@@ -110,7 +110,11 @@ def FORMS(x, t, y, o, V, sounds, seed, only=None):
         return P
     one = np.ones_like(t['C']); k = other(); size = np.abs(t['P'])
     F = dict(true=dict(), chance=dict(C=t['C'][k], at=t['line'] + dev[k]), othernoise=dict(N=t['N'][other()]), soundform=dict(P=per_sound()), oneform=dict(P=np.repeat(V['form'][None], m, 0)), eventime=dict(at=t['line']), evenstrength=dict(C=t['C'] / s), evenform=dict(C=one * s), evenall=dict(C=one, at=t['line']), nonoise=dict(N=0 * t['N']), flatnoise=dict(N=made(t, n, None, rng)), beatnoise=dict(N=made(t, n, V['beat'], rng)), opennoise=dict(N=made(t, n, 'open', rng)), minphase=dict(P=size + 0j), laterchance=dict(C=t['C'][later()], at=t['line'] + dev[later()]), laternoise=dict(N=t['N'][later()]))
+    lo, hi = np.interp(HZ, (900, 1100), (1, 0)), np.interp(HZ, (3300, 3700), (0, 1)); part = dict(low=lo, mid=1 - lo - hi, high=hi)
+    for q, w in part.items(): F['flat' + q] = dict(N=t['N'] * (1 - w) + F['flatnoise']['N'] * w)
     if o is not None:
+        Ro = o['R'] * np.exp(-1j * W * FS * (o['at'] - t['at'])[:, None])
+        for q, w in part.items(): F['ours' + q] = dict(R=t['R'] * (1 - w) + Ro * w); F['true' + q] = dict(R=Ro * (1 - w) + t['R'] * w)
         so, ph = np.abs(o['P']), lambda p: np.exp(1j * np.angle(p['P'])); F['ourphase'] = dict(P=size * ph(o))
         for c in range(1, 16): a = [(c >> q) & 1 for q in (3, 2, 1, 0)]; F['mix' + ''.join('to'[q] for q in a)] = dict(P=(so if a[0] else size) * ph(o if a[1] else t), C=o['C'] if a[2] else t['C'], at=o['at'] if a[2] else t['at'], N=o['N'] if a[3] else t['N'])
         F.pop('ourphase')
