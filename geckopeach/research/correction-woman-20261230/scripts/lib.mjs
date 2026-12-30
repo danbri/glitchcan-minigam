@@ -18,6 +18,7 @@ export const FORMS = {
   woman9: { person: 'woman9', folds: 'breath' },
   manplain: { person: 'manplain', folds: 'none' },
 }
+const threads = {}
 export async function load(page, fs = 48000) {
   const E = resolve(page) + '/engine/'
   const version = (file, name) => new RegExp(name.replace('.', '\\.') + '(\\?v=\\w+)?').exec(readFileSync(E + file, 'utf8'))?.[1] || ''
@@ -26,7 +27,7 @@ export async function load(page, fs = 48000) {
   const { VOWELS } = await import(E + 'geckospeach.js' + tag)
   delete processors['geckospeach-long']
   await import(E + 'new-voice-core.js' + tag)
-  const Thread = processors['geckospeach-long']
+  const Thread = (threads[E] ??= processors['geckospeach-long']) // Node reads a module only once
   const { Voice, nextSample } = await import(E + 'geckospeach-core.js' + version('new-voice-core.js', './geckospeach-core.js'))
   const { CorrectionNet, Corrector } = existsSync(E + 'correction.js') ? await import(E + 'correction.js' + version('new-voice.js', './correction.js')) : {}
   const d = (f) => readFileSync(E + 'data/' + f)
