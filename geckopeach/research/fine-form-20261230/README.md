@@ -226,4 +226,34 @@ Measures that no builder used for a choice: DNSMOS (signal, whole), and tremblin
 - 16:16 UTC, controls fixed before any number of the new sentences (`check/persons.json`): more breath 18 dB (man), 9 dB (woman); random periods 2.25 % (man), 1.2 % (woman). Peak of the cepstrum on 6 old choice sentences (the plan said 8), dB, man: now 24.5, physics 21.8, learned 21.5, noise with 16 dB 22.2, periods 21.9; woman: 23.1, 22.2, 21.4, 22.4, 22.1 (M).
 - 16:24 UTC, clips for a blind test in `clips-check/` (36 files; the key is `check/clips-key.json`), before any score was read.
 - 16:33 UTC, first scores (M): the control with only random periods gets as good a NISQA (man) and UTMOS22 (both) as `physics`, and both controls bring the peak of the cepstrum as far down as the repairs.
-- **A fault in a program (M):** `scripts/real.py` cut five letters from the name of each file. For `.wav` files this leaves one name for ten sentences. So the row "change of the period: steps of loudness" in the test of `physics.md`, and `data/physics/loud.txt`, come from **5 of the 40 sentences**. The program is repaired. The goals of section 9 are not changed: they come from `.flac` files, where the name was right.
+- **A fault in a program (M):** `scripts/real.py` cut five letters from the name of each file. For `.wav` files this leaves one name for ten sentences. So the row "change of the period: steps of loudness" in the test of `physics.md`, and `data/physics/loud.txt`, come from **5 of the 40 sentences**. The program is repaired. The goals of section 9 stay: the readers are `.flac` files, where the name is right.
+
+### 11.6 Results of the check (M; 24 new sentences; difference to now, standard error in brackets; complete table: `data/check-table.txt`)
+| | physics | learned | only noise | only random periods |
+|---|---|---|---|---|
+| **man:** NISQA (now 3.11) | -0.01 (0.03) | +0.05 (0.04) | -0.19 (0.06) | -0.02 (0.03) |
+| UTMOS22 (3.89) | -0.06 (0.01) | -0.07 (0.03) | -0.24 (0.02) | -0.04 (0.02) |
+| near frame, lower is nearer (279.0) | -0.4 (0.3) | +1.7 (0.8) | +1.5 (0.4) | -0.8 (0.4) |
+| DNSMOS, signal (3.52) | -0.05 (0.01) | -0.03 (0.01) | +0.01 (0.00) | -0.03 (0.01) |
+| peak of the cepstrum, dB (now 24.1; men 17.0 to 21.6) | 21.7 | 21.5 | 21.4 | 22.0 |
+| pulse numbers inside, of 50 (now 26) | 42 | 45 | 30 | 33 |
+| distance to real men, 56 numbers (now 1.02) | 0.60 | 0.52 | 0.92 | 0.81 |
+| distance, only depths, harmonics to noise, trembling (now 1.09) | 0.61 | 0.73 | 0.92 | 0.55 |
+| **woman:** NISQA (3.75) | +0.02 (0.04) | +0.04 (0.04) | -0.06 (0.02) | -0.11 (0.04) |
+| UTMOS22 (4.12) | +0.01 (0.01) | -0.09 (0.03) | -0.01 (0.01) | +0.01 (0.01) |
+| near frame (273.5) | +0.1 (0.3) | +2.6 (0.5) | -0.1 (0.2) | -0.2 (0.2) |
+| DNSMOS, signal (3.33) | -0.04 (0.01) | -0.10 (0.03) | -0.01 (0.00) | -0.07 (0.02) |
+| peak of the cepstrum, dB (now 22.8; women 18.0 to 22.4) | 22.0 | 21.5 | 22.2 | 21.8 |
+| pulse numbers inside, of 50 (now 44) | 44 | 44 | 43 | 46 |
+| distance to real women, 56 numbers (now 0.49) | 0.43 | 0.44 | 0.44 | 0.49 |
+| distance, only depths, harmonics to noise, trembling (now 0.51) | 0.43 | 0.54 | 0.46 | 0.52 |
+
+**What rewards roughness (rule 1).** The peak of the cepstrum: noise alone or random periods alone give the same fall. The count of numbers inside, for the woman. For the man random periods alone get NISQA, UTMOS22 and the near frame as good as `physics`. So no score shows that the loudness law, the softer closing and the moved breath of `physics` are better than a simple chance in the periods; only the table of the pulses shows it (0.60 against 0.81), and this table was its goal.
+**Which way is nearer (rule 2).**
+- Man: `learned` is nearer in the 56 numbers (-0.08; 90 % range -0.11 to -0.02), but `physics` is nearer in the part that is not from the pulse table (`learned` +0.13; +0.07 to +0.19) and in the near frame (2.0, 2.4 standard errors). With only period, strength and the noise under 0.8 kHz, the numbers that section 9 calls safe goals, the difference is not certain (-0.13 to +0.02). So `learned` has the better pulses, and `physics` disturbs the rest of the sound less.
+- Woman: no difference in the 56 numbers (-0.03 to +0.04). `physics` is better in UTMOS22 (0.10, 2.9 standard errors), the near frame (5 standard errors) and DNSMOS.
+- Both ways lose a little in DNSMOS, a measure that no builder used.
+**Not repeated:** the loss of NISQA of man10 (-0.10 in `learned.md`) is +0.05 (0.04) here. The loss of words of the man in noise (+3.9 % in `physics.md`) is -0.4 % here.
+**New faults (rule 3).** Level over 3.5 kHz in the voiced frames: at most +0.8 dB (woman, learned). Trembling: under the 90 % reader for all. Hoarse frames: 11 to 17 %, under the middle reader for all. Clicks: 0. The largest changes (99 % of the pulses) are inside the range of readers or under it. The polarity of the learned pulses is right in all 8 sounds that I tested.
+**Words, Parakeet (247 words):** clear and at 5 dB no difference over 0.4 %. At 0 dB: woman now 5.3 %, physics 5.3, **learned 7.7 (+2.4; +0.4 to +4.9)**; man 9.7, 9.3, 8.9.
+**Clips and code:** 36 clips of the builders, made again from the merged code, are equal to the files in the repository (likeness 0.9998 or more; mp3 takes the rest). Nine persons without the new options give the same samples as before in 27 of 27 cases (sha256). No code and no person changed after the freeze; two lines of comment and one rougher man were added. No test sentence of a builder is in an older list. The limits of both builders did not change after their numbers.

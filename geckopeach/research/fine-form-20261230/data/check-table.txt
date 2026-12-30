@@ -1,0 +1,46 @@
+
+== woman: 24 sentences, 38 readers
+nisqa       now 3.748 | physics +0.022 (0.038) | learned +0.036 (0.038) | noise -0.056 (0.024) | periods -0.107 (0.036) | learned - physics +0.015 (0.030)
+utmos       now 4.119 | physics +0.011 (0.014) | learned -0.088 (0.032) | noise -0.013 (0.008) | periods +0.012 (0.011) | learned - physics -0.099 (0.034)
+near        now 273.496 | physics +0.111 (0.307) | learned +2.598 (0.507) | noise -0.094 (0.158) | periods -0.206 (0.246) | learned - physics +2.487 (0.502)
+dns signal  now 3.333 | physics -0.039 (0.013) | learned -0.095 (0.027) | noise -0.013 (0.003) | periods -0.065 (0.019) | learned - physics -0.056 (0.026)
+dns whole   now 3.013 | physics -0.052 (0.020) | learned -0.122 (0.031) | noise -0.019 (0.005) | periods -0.084 (0.022) | learned - physics -0.070 (0.029)
+dns p808    now 3.760 | physics -0.047 (0.014) | learned +0.000 (0.012) | noise +0.018 (0.012) | periods -0.016 (0.012) | learned - physics +0.047 (0.015)
+hnr         readers 11.67 (7.91 to 15.68) | now 13.38 | physics 13.04 | learned 13.10 | noise 12.86 | periods 12.44
+rough       readers 17.51 (9.21 to 29.24) | now 10.90 | physics 11.60 | learned 10.74 | noise 11.05 | periods 11.13
+tremble     readers 28.81 (23.87 to 34.94) | now 25.75 | physics 24.56 | learned 21.68 | noise 25.06 | periods 23.57
+cepstrum    readers 20.32 (18.00 to 22.37) | now 22.76 | physics 21.98 | learned 21.51 | noise 22.18 | periods 21.82
+depth_low   readers 25.78 (23.62 to 28.08) | now 26.57 | physics 25.39 | learned 26.18 | noise 26.00 | periods 25.11
+depth_mid   readers 14.12 (10.62 to 17.06) | now 16.40 | physics 14.64 | learned 14.94 | noise 15.54 | periods 14.13
+depth_high  readers 10.20 (6.31 to 12.65) | now 10.61 | physics 9.35 | learned 9.67 | noise 9.46 | periods 8.01
+depth_top   readers 4.36 (1.91 to 7.89) | now 1.77 | physics 1.88 | learned 1.41 | noise 1.29 | periods 1.35
+period      now 0.46 0.70 1.38 2.30 3.49 | physics 0.60 1.00 2.04 2.76 4.24 | learned 0.61 0.70 1.53 2.56 3.36 | noise 0.48 0.71 1.43 2.37 3.52 | periods 0.98 1.08 1.34 1.75 2.71 | readers 0.59 0.82 1.39 2.86 4.61
+strength    now 0.14< 0.23 0.49 0.81 1.51 | physics 0.16 0.29 0.72> 1.23 1.75 | learned 0.18 0.29 0.71> 1.23 1.84 | noise 0.19 0.24 0.51 0.84 1.52 | periods 0.16 0.25 0.56 0.83 1.31 | readers 0.21 0.31 0.45 0.82 1.44
+noise0      now -27.10< -23.16< -17.67 -14.15 -11.60 | physics -25.50< -21.49 -15.74 -12.10 -10.27 | learned -25.06 -21.29 -14.99 -11.71 -9.20 | noise -25.24 -22.95< -17.57 -14.19 -11.55 | periods -24.80 -22.62< -17.85 -14.37 -12.23 | readers -22.47 -19.72 -16.44 -12.20 -7.65
+inside of 50  now 44 | physics 44 | learned 44 | noise 43 | periods 46
+distance, all 56 now 0.49 | physics 0.43 | learned 0.44 | noise 0.44 | periods 0.49 | learned - physics +0.00 (-0.03 to +0.04) ; physics - now (-0.09 to -0.03) ; learned - now (-0.11 to -0.01) ; periods - now (-0.03 to +0.02) ; learned - periods (-0.11 to -0.01) ; physics - periods (-0.09 to -0.03)
+distance, 6 of them: depths, hnr, tremble now 0.51 | physics 0.43 | learned 0.54 | noise 0.46 | periods 0.52 | learned - physics +0.11 (+0.04 to +0.17) ; physics - now (-0.19 to +0.04) ; learned - now (-0.05 to +0.13) ; periods - now (-0.08 to +0.15) ; learned - periods (-0.05 to +0.07) ; physics - periods (-0.15 to -0.05)
+level in the voiced frames, more than now, dB (0-3.5; 3.5-5.5; 5.5-7.5; 7.5-11 kHz): physics [ 0.  -1.8 -1.2 -0.4] | learned [-0.  -0.9  0.8  0.8] | noise [0.  3.1 3.1 0.1] | periods [ 0.  0.  0. -0.]
+
+== man: 24 sentences, 35 readers
+nisqa       now 3.113 | physics -0.012 (0.029) | learned +0.049 (0.044) | noise -0.194 (0.063) | periods -0.024 (0.030) | learned - physics +0.061 (0.044)
+utmos       now 3.886 | physics -0.057 (0.014) | learned -0.069 (0.026) | noise -0.242 (0.018) | periods -0.035 (0.017) | learned - physics -0.011 (0.030)
+near        now 278.972 | physics -0.368 (0.299) | learned +1.662 (0.842) | noise +1.519 (0.425) | periods -0.791 (0.366) | learned - physics +2.030 (0.831)
+dns signal  now 3.516 | physics -0.045 (0.013) | learned -0.025 (0.013) | noise +0.007 (0.004) | periods -0.025 (0.011) | learned - physics +0.020 (0.014)
+dns whole   now 3.272 | physics -0.029 (0.016) | learned -0.030 (0.020) | noise -0.003 (0.005) | periods -0.030 (0.013) | learned - physics -0.001 (0.016)
+dns p808    now 3.926 | physics +0.047 (0.011) | learned -0.010 (0.012) | noise -0.040 (0.015) | periods +0.030 (0.008) | learned - physics -0.057 (0.009)
+hnr         readers 7.32 (5.46 to 9.74) | now 10.33 | physics 9.40 | learned 9.49 | noise 8.57 | periods 8.17
+rough       readers 32.19 (19.34 to 46.04) | now 14.54 | physics 16.88 | learned 17.28 | noise 19.67 | periods 24.43
+tremble     readers 33.92 (25.36 to 42.12) | now 24.36 | physics 27.37 | learned 24.02 | noise 24.14 | periods 27.63
+cepstrum    readers 18.62 (16.98 to 21.57) | now 24.06 | physics 21.66 | learned 21.48 | noise 21.42 | periods 21.97
+depth_low   readers 21.87 (18.79 to 23.86) | now 26.50 | physics 22.60 | learned 23.73 | noise 26.36 | periods 20.67
+depth_mid   readers 7.37 (5.25 to 11.26) | now 12.57 | physics 8.16 | learned 9.00 | noise 9.00 | periods 7.00
+depth_high  readers 3.78 (2.35 to 6.13) | now 4.06 | physics 2.30 | learned 2.89 | noise 1.94 | periods 1.95
+depth_top   readers 1.29 (0.68 to 2.59) | now 1.03 | physics 0.77 | learned 0.84 | noise 0.83 | periods 0.69
+period      now 0.26< 0.34< 0.62< 1.27< 1.95< | physics 0.79 1.42 2.64 4.27 4.26 | learned 0.48< 0.85 1.64 2.82 3.68 | noise 0.57 0.80 1.17 1.79 2.57< | periods 1.86> 2.00> 2.04 2.39 2.89 | readers 0.68 1.00 1.76 3.60 6.01
+strength    now 0.11< 0.14< 0.28< 0.73 1.43 | physics 0.21 0.29< 0.68 1.20 1.54 | learned 0.21 0.29< 0.55 1.21 1.61 | noise 0.18< 0.21< 0.38< 0.87 1.52 | periods 0.16< 0.18< 0.31< 0.71 1.24 | readers 0.26 0.43 0.64 1.07 1.84
+noise0      now -22.81< -23.50< -21.01< -16.73< -15.25< | physics -20.74 -19.83< -16.53 -12.98 -12.58 | learned -20.39 -19.92< -16.57 -12.68 -10.33 | noise -21.56 -21.79< -19.51< -15.60< -13.39< | periods -17.24 -18.86 -17.71< -15.53< -13.88< | readers -18.75 -16.47 -12.55 -9.31 -6.29
+inside of 50  now 26 | physics 42 | learned 45 | noise 30 | periods 33
+distance, all 56 now 1.02 | physics 0.60 | learned 0.52 | noise 0.92 | periods 0.81 | learned - physics -0.08 (-0.11 to -0.02) ; physics - now (-0.45 to -0.37) ; learned - now (-0.54 to -0.43) ; periods - now (-0.24 to -0.16) ; learned - periods (-0.32 to -0.24) ; physics - periods (-0.25 to -0.18)
+distance, 6 of them: depths, hnr, tremble now 1.09 | physics 0.61 | learned 0.73 | noise 0.92 | periods 0.55 | learned - physics +0.13 (+0.07 to +0.19) ; physics - now (-0.57 to -0.41) ; learned - now (-0.43 to -0.29) ; periods - now (-0.66 to -0.41) ; learned - periods (+0.10 to +0.26) ; physics - periods (-0.05 to +0.13)
+level in the voiced frames, more than now, dB (0-3.5; 3.5-5.5; 5.5-7.5; 7.5-11 kHz): physics [-0.   0.6 -0.2 -0.4] | learned [-0.1 -1.   0.3  0.5] | noise [0.  9.8 2.9 0.3] | periods [ 0.   0.  -0.4 -0.5]
