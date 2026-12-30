@@ -1,0 +1,12 @@
+{'ourF': {'n': 14, 'odd': 9, 'odd_not_teacher': 5}, 'ourM': {'n': 15, 'odd': 10, 'odd_not_teacher': 6}, 'kokF': {'n': 14, 'odd': 8, 'odd_not_teacher': 0}, 'kokM': {'n': 12, 'odd': 7, 'odd_not_teacher': 0}}
+('ourF', 's19', 'people | have', 280, 0.0)
+('ourM', 's19', 'people | have', 280, 0.0)
+('ourM', 's19', 'rainbow | in', 200, 0.0)
+('ourF', 's10', 'miracle | without', 270, 0.0)
+('ourF', 's20', 'Hebrews | it', 200, 0.07)
+('ourM', 's20', 'token | that', 360, 0.04)
+('ourM', 's13', 'war | or', 185, 0.05)
+('ourM', 's14', 'bridge | over', 335, 0.04)
+('ourF', 's03', 'ideas | about', 200, 0.04)
+('ourM', 's03', 'ideas | about', 160, 0.04)
+('ourF', 's11', 'said | to', 380, 0.08)

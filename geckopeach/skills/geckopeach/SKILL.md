@@ -2581,3 +2581,12 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - **A single loud T lowers a whole clip** (the peak limits the loudness). The fifth number of a `hiss` entry limits what is over a level.
 - When a test finds a fault and you change the voice, that half of the readers is used up. Fetch new readers (VCTK mic 2, 24 shared sentences, 16 readers in one minute) for the next test.
 - A more usual spectrum brings a voice nearer to most real readers in the likeness models. With 66 readers the highest value is over 0.35 for real people too (middle value 0.39 to 0.56 to the nearest other reader). Decide the limit for the number of readers before the test.
+
+### Is a rhythm like that of real readers? (2026-12-30; record: `research/real-rhythm-20261230/README.md`)
+- **Compare lengths of sounds only with borders from the same template, or from a tool from outside.** Borders that come from laying one voice on another copy the template. The check of 30 December found r 0.66 for our lengths and 0.87 for the readers; when the same readers were laid on our other person, they fell to 0.69 too. With PocketSphinx ours has 0.85, the readers 0.84. There was no fault.
+- **PocketSphinx (pip, 0.3 s for a sentence) gives borders of our own sound list:** `scripts/borders.py`. Middle error 8 to 9 ms, constant shift -10 ms, shortest sound 30 ms. Use its default beams first: wide beams fail in long sentences. Give each made-up word a name that is not in its dictionary.
+- **Put a voice with a known bad rhythm into such a test** (eSpeak NG: 0.48). Without it "no fault" can mean "the measure is blind". Faults under about 10 % of a length are not visible.
+- **VCTK is flat and quick with few pauses; LibriTTS readers move more.** The man's step from vowel to vowel is too large against VCTK and normal against LibriTTS. Never take rhythm or melody goals from VCTK alone.
+- **A creaky last vowel has no pitch, and then a program takes the vowel before it.** Count the vowels without pitch, and give the last vowel also with "no pitch = low".
+- The steps of 25 ms of Kokoro are not borders. Use `natural-20261222/kokoro/labels.py`.
+- **What remains of the faults (measured, nobody listened):** pauses at places where readers make none (half of them are not in Kokoro), a pause at almost each comma, the same height and speed for each sentence, too much pitch on each strong word of the man, no creaky end in the man, vowels of the man too far apart. All but the first half, a part of the height, and the end come from Kokoro.

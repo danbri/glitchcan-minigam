@@ -47,3 +47,82 @@ The independent check (`../real-readers-20261229/README.md`, section 14, and `da
 | last vowel of the man too low | half of it is creaky voice of the readers |
 | steps of the melody of the man too large | against LibriTTS it does not remain |
 | distance between the vowels of the man | half is the blur of the borders |
+
+### Changes of the plan after its push
+- Kokoro says 5 sentences of each LibriTTS woman and 9 to 12 of each man, not 12 (time). Ours says all 12.
+- First run: I took Kokoro's own steps of 25 ms as borders (`data/tables-first.txt`). They are wrong by 15 ms in the middle, because the steps of a mark of stress are not part of the vowel. The final tables use the corrected times of `labels.py`, from which our networks learned. The main result did not change.
+- Added after the first tables: eSpeak NG as a voice with a known wrong rhythm (can PocketSphinx see a fault at all?), readers laid on our other person, pauses at places where readers make none, the last vowel with creaky voice counted as low, and `places.py`. So these have no forecast.
+
+## 2. Result: the largest fault was an error of the measure (M)
+**Our lengths of the sounds are as near to the mean reader as a reader is, in both voices.** Correlation r with the mean reader:
+
+| borders | woman: ours | Kokoro | 22 women: 5 %, middle, 95 % | man: ours | Kokoro | 7 men: lowest, middle, highest |
+|---|---|---|---|---|---|---|
+| as in the check (readers laid on our voice, ours laid on our other person) | **0.66** | 0.89 | 0.84 0.87 0.89 | **0.67** | 0.83 | 0.76 0.83 0.85 |
+| PocketSphinx, never heard our voice | **0.85** | 0.86 | 0.79 0.84 0.86 | **0.78** | 0.78 | 0.76 0.79 0.82 |
+| all laid on Kokoro | **0.89** | | 0.85 0.88 0.90 | **0.84** | | 0.76 0.83 0.85 |
+| whole words, PocketSphinx | 0.97 | 0.97 | 0.95 0.96 0.97 | 0.95 | 0.95 | 0.93 0.95 0.96 |
+
+- **The proof:** I laid 14 real readers on our OTHER person, as the check did with our voice. The same recordings then fall from 0.88 to **0.69** (women, 7 readers, 0.66 to 0.74) and from 0.83 to **0.70** (men, 0.64 to 0.71). That is where our voices were. So the number measured which template was used, not the rhythm.
+- LibriTTS (longer sentences from books), one reader against ours: r 0.74 (women) and 0.72 (men). One VCTK reader against another one: 0.70 and 0.67.
+- **PocketSphinx can see a bad rhythm:** eSpeak NG gets 0.48 and 0.40.
+- **But it does not see small faults.** Against the known times of our own sound: middle error 8 to 9 ms after a constant shift of 10 ms, 2 to 5 % of the borders more than 30 ms wrong, error of one length 0.32 to 0.36 (SD of ln). Its shortest sound is 30 ms; 10 to 13 % of our sounds are shorter. So a wrong length of weak vowels under 30 ms is **not tested**, and a mean fault under about 10 % is not safe.
+- An accent costs more than our voice: readers from Great Britain and Ireland against the mean American reader have 0.76 and 0.74.
+- Kokoro and ours: r 0.88 and 0.89 with each other. Our networks learned the lengths of the teacher well.
+
+## 3. What remains, in the order in which a listener probably notices it (the order is I; no person listened)
+VCTK: ours (5 %, middle, 95 % of the women, or lowest, middle, highest of the 7 men). LibriTTS: ours (25 %, middle, 75 %). PocketSphinx borders. "Teacher" = Kokoro has it too.
+
+| | fault | woman | man | Kokoro (woman, man) | cause | where |
+|---|---|---|---|---|---|---|
+| 1 | **Pauses at wrong places**, 150 ms or longer inside a phrase where less than 1 of 10 readers makes one, for 10 sentences | 3.8 (0 0.8 3.0) | 4.2 (0 0.4 3.8) | 3.3, 2.9 | half teacher, **half only our networks** (5 of 9, 6 of 10 are not in Kokoro) | "people / have", "miracle / without", "ideas / about", "token / that", "bridge / over", "said / to": after a noun before its verb or its preposition |
+| 1b | **Too many pauses**, % of the time | 6.8 (0.8 2.5 5.2); LibriTTS 5.4 (0.9 2.7 4.3) | 6.8 (0.8 1.8 5.2); LibriTTS 5.1 (3.5 4.1 6.7): **inside** | 7.2, 6.8 | teacher | at 94 % of the commas (readers 54 and 50 %; LibriTTS 50 and 68 %, ours 78 and 80 %); length 330 and 370 ms (240; LibriTTS 190 and 350, ours 280 and 310) |
+| 2 | **Each sentence has the same height** (SD of the mean pitch, semitones) | 0.35 (0.54 0.75 1.54); LibriTTS 0.44 (1.08 1.48 1.80) | 0.37 (0.46 0.50 1.25); LibriTTS 0.46 (0.98 1.43 1.52) | 0.71, 0.56; LibriTTS 0.77, 0.60 | teacher in part; **our networks make half of what is left** in the woman, two thirds in the man | whole sentences |
+| 2b | **Each sentence has the same speed** (SD of ln) | 0.048 (0.094 0.107 0.127); LibriTTS 0.057 (0.059 0.090 0.104) | 0.052 (0.093 0.110 0.161); LibriTTS 0.054 (0.071 0.087 0.101) | 0.052, 0.055 | teacher | readers say short sentences and lists more slowly ("Please call Stella": women 9.4 sounds for 1 s, ours 12.5) |
+| 3 | **Man: too much melody on each strong word.** Strong vowels against weak vowels (semitones more than the readers) | no (-0.1, -0.5) | strong +1.3, weak -1.2, function words -0.5; LibriTTS +1.2, -0.8, -0.4 (against 6, 6 and 5 of 6 readers) | man +1.1, -1.6, -1.0 | teacher | each content word. So his middle step is 2.4 (0.7 1.1 1.2), LibriTTS 2.7 (1.8 2.4 2.5): many steps of the same size, where readers make many small ones and a few large ones |
+| 4 | **Man: the end of a sentence is too clean and too low** | the last vowel without a pitch (creaky voice): 0 % (0 32 58), inside | 0 % (9 25 44); LibriTTS 2 (11 15 29). Last vowel -5.0 semitones (-3.9 -2.2 +5.2); LibriTTS -5.0 (-4.4 -3.2 -2.2) | creaky 54, 38 %; last vowel of the man +2.0 | **only our networks and folds** | last vowel. If a creaky vowel counts as low: ours -5.6 (-5.0 -3.5 -2.3), LibriTTS -5.3 (-6.6 -4.1 -2.6), inside. So 1 to 2 semitones are left |
+| 5 | **Man: vowels too far apart** (dB) | 6.2 (4.3 5.0 5.9); LibriTTS 5.9 (5.1 5.6 6.1): inside | 6.7 (4.1 4.8 5.3); LibriTTS 7.0 (5.9 6.1 6.2) | 5.7, 6.6; LibriTTS 6.9 (man) | teacher | all vowels. Not a blur of the borders: with four kinds of borders 6.7 to 6.9 |
+| 6 | Man: movement of the pitch inside a vowel (semitones) | LibriTTS inside | 1.85 (1.04 1.18 1.67); LibriTTS 1.90 (1.56 1.66 1.88): only just outside | 2.3 | teacher | |
+| 7 | Small faults of the length, seen by both kinds of borders and both corpora | strong vowels +8 to +9 %, V -14 to -20 %, M -12 to -16 % | one consonant before the vowel +13 to +19 %, AA +18 to +28 %, OW +13 to +45 %, L +11 to +23 %, Z -18 to -25 % | strong vowels +11 %, consonants +18 %, AA, OW, Z the same; V and M not | teacher, but for V and M of the woman | consonants after the last vowel of the man: -31 and -37 %, LibriTTS -16 % in 4 of 6 readers: probable |
+
+### What does not remain
+| fault in the check | after the controls |
+|---|---|
+| lengths of the sounds are not like the readers, 0.66 and 0.69 | **error of the measure** (section 2) |
+| last vowel of the woman too long | 0.78 (0.52 0.64 0.82) PocketSphinx, inside; 1.04 (0.73 0.85 1.02) laid on Kokoro, just outside; LibriTTS 0.69 (0.47 0.54 0.73), inside. She is on the long side, +16 % (LibriTTS +10 %), as Kokoro (+13 %) |
+| last vowel of the man | **not decided:** +46 % with PocketSphinx, -9 % laid on Kokoro, +10 % on LibriTTS |
+| mean step of the melody of the man too large | 2.8 (0.95 1.7 1.95), but LibriTTS 2.9 (2.6 3.1 3.6): inside. VCTK readers read flatly. What remains is row 3 |
+| man too slow | 11.9 sounds for 1 s (12.4 to 15.8), but LibriTTS 12.1 (11.9 12.3 12.7): inside |
+| likeness of his melody to the mean reader | 0.56 (0.52 0.76 0.83): at the low end; Kokoro 0.43. Our man is nearer to people than his teacher is |
+
+### Faults of the style, not of the measure
+VCTK is flat and quick, with few pauses; LibriTTS moves more (men: mean step 3.1 against 1.7 semitones) and makes more pauses (men: 4.1 against 1.8 %). **A goal from VCTK alone would make the voice flat.** For rhythm and melody the goal must come from readers of running text.
+
+## 4. The forecasts
+| forecast | result |
+|---|---|
+| r: readers 0.80 to 0.85, ours 0.70 to 0.75; half is the method | wrong: ours 0.85 and 0.78, all of it is the method |
+| words nearer than sounds | right, but the sounds have no gap either |
+| last vowel of the woman remains | wrong by the rule; the direction is right |
+| speed too equal, Kokoro too | right (woman on LibriTTS only just: 0.057 against 0.059) |
+| pauses: half remains against LibriTTS | woman right (2.7 points more than the middle reader, before 4.3); man: inside |
+| last vowel of the man: half is creaky voice | about right |
+| steps of the man do not remain against LibriTTS | right for the mean step, wrong for the middle step |
+| distance between vowels: half is blur | wrong: none of it is |
+
+## 5. Limits
+- 7 men and 6 men are few. The places in LibriTTS come from sentences that only one reader says.
+- Our voices and Kokoro said each sentence alone. The LibriTTS readers read running text, so a part of their change from sentence to sentence comes from the story. The VCTK readers read single sentences too, and they also change more.
+- A pitch of a creaky vowel from Praat is not safe. Pauses under 100 ms are not counted.
+- "Teacher" means: Kokoro shows the same number. I did not test a network without this teacher.
+- Nothing was repaired. Nobody listened.
+
+## 6. What follows for a repair (I)
+1. **Do not train the lengths of the sounds again for this reason.** They are as good as those of the teacher, and as near to the readers as a reader is.
+2. First the pauses: this is a decision for each border of words, it can be repaired as a rule without a training: no pause inside a phrase if the next word is a verb, a preposition or "that" and no comma is there; at a short comma sometimes only a longer vowel. Test it against the pauses of LibriTTS readers.
+3. Then one height and one speed for each sentence (the length of the sentence, its place in the paragraph, a list): SD about 0.8 to 1.4 semitones and 0.09, by a rule from the text, not by chance alone.
+4. For the man, a smaller distance between strong and weak vowels (about 2 semitones less) and not each content word with the same step. Try this in the melody before a training: a factor on the strong vowels of words that are not the main word.
+5. Compare two voices only with borders from the same template or from a tool from outside.
+
+## 7. Files
+`scripts/kokoro.py` (Kokoro says the texts), `borders.py` (PocketSphinx and laying), `features.py`, `fair.py` (tables), `places.py`, `jobs.py` (the list of files; paths of this machine). `data/tables.txt`, `all.json`, `places.txt`, `places.json`, `borders.txt` (errors of the borders), `pauses.txt`. The time of the whole run: about 25 minutes with 2 processes.

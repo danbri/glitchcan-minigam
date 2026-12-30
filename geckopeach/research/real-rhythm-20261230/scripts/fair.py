@@ -44,6 +44,8 @@ def one(n, ids, m, others):
         for k in ('all', 'vowels', 'consonants'): r[f'likeness: lengths of {k} sounds (r)'.replace('all', 'all').replace('vowels sounds', 'vowels').replace('consonants sounds', 'consonants')] = np.mean([cor(a[i][s], mean[i][s]) for i in Q for s in [kindsof(I[i], i)[k]]])
         r['likeness: lengths of words (r)'] = np.nanmean([cor(words(i, D[i]['dur']), mw[i]) for i in Q]); r['likeness: melody (r)'] = np.nanmean([cor(f[i], mf[i]) for i in Q]); r['likeness: distance of the lengths (SD of ln)'] = np.sqrt(np.mean(np.concatenate([(a[i] - mean[i]) ** 2 for i in Q])))
         ms = {i: np.mean([np.log(len(I[i]) / (R[o][i][m]['total'] - sum(p for p, _ in R[o][i]['wordpause'] if p >= .1))) for o in others if i in R[o] and m in R[o][i]]) for i in Q}; e = np.array([sp[i] - ms[i] for i in Q]); r['rhythm: speed from sentence to sentence, own part (SD of ln)'] = e.std(); r['rhythm: speed like the mean reader (r over sentences)'] = np.corrcoef([sp[i] for i in Q], [ms[i] for i in Q])[0, 1]
+        al = [o for o in R if o[0] == 'p' and W[o]['accent'] in ('American', 'Canadian') and o != n]; odd = [(p, np.mean([R[o][i]['wordpause'][k][0] >= .1 for o in al if i in R[o]])) for i in Q for k, (p, _) in enumerate(R[n][i]['wordpause'])]
+        r['pauses: 150 ms or longer where less than 1 of 10 readers makes one, in 10 sentences'] = 10 * sum(p >= .15 and v < .1 for p, v in odd) / len(Q); r['pauses: left out where more than half of the readers make one, in 10 sentences'] = 10 * sum(p < .1 and v > .5 for p, v in odd) / len(Q)
         g = defaultdict(list)
         for i in Q:
             for k, q in enumerate(I[i]):
