@@ -4,7 +4,9 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 
 const brain = process.argv.includes('--brain')
-const equilibrium = process.argv.includes('--equilibrium')
+const stress=process.argv.includes('--reserve-stress')
+const reserve=stress||process.argv.includes('--reserve')
+const equilibrium = reserve||process.argv.includes('--equilibrium')
 const support = equilibrium || process.argv.includes('--support')
 // Load the saved policy through the ordinary inference interface. No
 // practice bindings, exploration, or JS feedback into the mechanics.
@@ -67,7 +69,7 @@ try {
       contentType: file.endsWith('.js') ? 'text/javascript' : file.endsWith('.wasm') ? 'application/wasm' : 'application/json' })
   })
   await page.goto('https://ana.test/')
-  const result = await page.evaluate(async ({hardware,parity,mechanics,elastic,palms,brain,support,equilibrium,weights,thumbs,tissue,stops,cervical,recovery,star,oblique,trace,baseline}) => {
+  const result = await page.evaluate(async ({hardware,parity,mechanics,elastic,palms,brain,support,equilibrium,reserve,stress,weights,thumbs,tissue,stops,cervical,recovery,star,oblique,trace,baseline}) => {
     const { motorBatch, studioActor, corePaths } = await import('./motor-gpu.js')
     const adapter = await navigator.gpu.requestAdapter()
     if (!adapter || (hardware && adapter.info.isFallbackAdapter)) throw Error('Requested WebGPU adapter unavailable')
@@ -134,7 +136,9 @@ try {
       // End of the previous integration. Includes the previous sole loads.
       frames.set(w,Array.from(f.subarray(0,104)))
     }
-    const batch = await motorBatch(device, stops ? 106 : 15, {weights,audit:trace ? traceFrame : parity && compare, contactRows:parity?2:undefined})
+    const raw=new Map()
+    const capture=Object.assign((w,f)=>raw.set(w,f.slice()),{lastOnly:true})
+    const batch = await motorBatch(device, stops ? 106 : stress ? 24 : 15, {weights,audit:reserve ? capture : trace ? traceFrame : parity && compare, contactRows:parity?2:undefined})
     const module = await WebAssembly.compileStreaming(fetch('./controller.wasm'))
     if(brain){
       const {checkBrain}=await import('./ana-brain-check.mjs')
@@ -145,7 +149,7 @@ try {
     if(support){
       const {supportTrials}=await import('./ana-support-trials.mjs')
       const actor=weights?(w,mode,spec)=>studioActor(w,mode,{...spec,brain:true}):studioActor
-      const data=await supportTrials(device,batch,module,actor,equilibrium,corePaths)
+      const data=await supportTrials(device,batch,module,actor,equilibrium,corePaths,reserve?raw:null,stress)
       if(weights)data.controller='ana-ctrnn-v1'
       if(faults.length)throw Error(faults.join(' / '))
       return data
@@ -1003,7 +1007,7 @@ try {
     if(faults.length) throw Error(faults.join(' / '))
     batch.close()
     return {elapsed,transfers:batch.transfers,device:adapter.info.architecture,states:states.map(s=>({...s,phases:[...s.phases]}))}
-  }, {hardware,parity,mechanics,elastic,palms,brain,support,equilibrium,weights,thumbs,tissue,stops,cervical,recovery,star,oblique,trace,baseline:!!prior})
+  }, {hardware,parity,mechanics,elastic,palms,brain,support,equilibrium,reserve,stress,weights,thumbs,tissue,stops,cervical,recovery,star,oblique,trace,baseline:!!prior})
   if(cervical){
     const {layerRig,carry,boneIndex,NM}=await import('../src/engine/characters/layer-rig.js')
     const info=JSON.parse(readFileSync(new URL('../src/engine/ana/bone-rig.json',import.meta.url)))
@@ -1097,14 +1101,24 @@ try {
     }
     assert.ok(runs.slice(1).every(s=>s.peak>0 && s.peak<=2 && !s.fall && s.lastSpeed<.20))
   }else if(support){
-    if(equilibrium){
+    if(stress){
+      assert.equal(result.cases.length,24)
+      for(let i=0;i<24;i+=2){
+        const [base,trial]=result.cases.slice(i,i+2)
+        assert.deepEqual(base.push,trial.push)
+        assert.ok(!base.settled||trial.settled,'Lost recovery '+base.push)
+      }
+    }else if(reserve){
+      assert.equal(result.cases.length,14)
+      assert.ok(result.cases.every(s=>s.settled && s.effort.samples===15 && Number.isFinite(s.effort.opposed)))
+    }else if(equilibrium){
       const [base,...rest]=result.cases
       assert.equal(rest.length,10)
       assert.equal(rest.at(-1).travel,base.travel,'Actor state leaked into quiet stance')
       assert.notEqual(rest.at(-2).travel,base.travel,'Custom standing profile had no effect')
       assert.ok(result.cases.slice(0,5).every(s=>s.settled && s.effort.samples===15))
     }else assert.equal(result.cases.length,15)
-    assert.ok(!result.cases[0].fall && result.cases[0].settled)
+    if(!stress)assert.ok(!result.cases[0].fall && result.cases[0].settled)
     assert.ok(result.cases.every(s=>s.peakPad>0 && Number.isFinite(s.travel)))
   }else if(star){
     const [initial,raised]=result.held

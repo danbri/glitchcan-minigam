@@ -13,6 +13,7 @@ export function validate(m){
     ![m.samples,m.updates].every(n=>Number.isSafeInteger(n)&&n>=0))throw Error('Invalid CTRNN checkpoint')
   if(!Number.isInteger(m.level??0)||(m.level??0)<0||(m.level??0)>8||![0,1].includes(m.passes??0))
     throw Error('Invalid curriculum')
+  if(!Array.isArray(m.actor)||!m.actor.every(Number.isFinite))throw Error('Invalid CTRNN actor')
   checkedWeights(m.actor)
   return m
 }
@@ -23,8 +24,7 @@ function replace(source,from,to){
 export function traceMotor(source){
   source=replace(source,'audit = false, contactRows = 32','practice, audit = false, contactRows = 32')
   source=replace(source,'[input,history,output,display,scene,neural]', '[input,history,output,display,scene,neural,practice]')
-  return replace(source,'    copyBrain(',`    trainWeights(data){device.queue.writeBuffer(neural,0,checkedWeights(data))},
-    copyBrain(`)
+  return source
 }
 export function traceBrain(source){
   source=replace(source,'fn recurrentControl(down:bool){',`

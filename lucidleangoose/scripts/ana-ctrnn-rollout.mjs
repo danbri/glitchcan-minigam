@@ -13,7 +13,7 @@ export async function run({device,module,model,minutes,seed,errors}){
   console.log('Ready CTRNN seed '+seed+' updates '+entry)
   async function episode(id,stage,push,impact,objects){
     const train=stage==='train',weights=stage==='reference'?reflexWeights():model.actor
-    batch.trainWeights(weights)
+    batch.setWeights(weights)
     const actors=push.map((_,i)=>{
       const runtime=new WebAssembly.Instance(module,{}).exports
       runtime.ana_who(0);runtime.ana_body(2)
@@ -74,7 +74,7 @@ export async function run({device,module,model,minutes,seed,errors}){
         if((step+1)%6===0){
           const error=train?fit(model,paths):Math.max(...paths.map(p=>parity(weights,p)))
           paths=actors.map(()=>[])
-          if(train)batch.trainWeights(model.actor)
+          if(train)batch.setWeights(model.actor)
           const results=stats.map(s=>({...s,rms:Math.sqrt(s.rms/s.ticks),steady:s.steady/s.ticks,
             speed:s.speed/s.ticks,reward:s.reward/s.ticks}))
           if(train||step+1===limit)await window.record({id,stage,steps:step+1,seed,push,impact,objects,error,

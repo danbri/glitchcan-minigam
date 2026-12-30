@@ -2,22 +2,46 @@
 // defaults and the ordinary actor. Read support after each 8-tick batch.
 
 // Core group in articulatedPaths, bilateral rectus, longissimus and obliques.
-function effort(w,scale,e,core){
+function effort(w,scale,e,core,f){
   const ptr=w.motor_paths(0), paths=new Float64Array(w.memory.buffer,ptr,288)
   if(!paths.every(Number.isFinite))throw Error('Invalid muscle telemetry')
   e.samples++
+  const pos=f&&new Float64Array(82),neg=f&&new Float64Array(82)
   for(let k=0;k<72;k++){
     const a=paths[k]
+    if(f){
+      if(a>e.peak)e.path=k
+      // Last pre-integration moment arms and corresponding tension.
+      const d=128+12*82+5*k
+      for(let i=0;i<f[d+2];i++){
+        const edge=f[d+3]+2*i, j=f[edge]
+        const torque=f[edge+1]*paths[72+k]
+        if(!Number.isInteger(j)||j<0||j>=82||!Number.isFinite(torque))throw Error('Invalid leverage')
+        if(torque>0)pos[j]+=torque
+        else neg[j]-=torque
+      }
+    }
     e.meanSquare+=a*a/72
     e.peak=Math.max(e.peak,a)
     if(core.includes(k))e.coreSquare+=a*a/core.length
     // |tension × path velocity|, no cancellation across antagonists.
     e.watts+=Math.abs(paths[k+72]*paths[k+216])*scale
   }
+  if(f){
+    e.opposed??=0;e.net??=0
+    for(let j=0;j<82;j++){
+      e.opposed+=Math.min(pos[j],neg[j])
+      e.net+=Math.abs(pos[j]-neg[j])
+    }
+  }
 }
-export async function supportTrials(device,batch,module,studioActor,equilibrium,core){
-  const impact=equilibrium?480:120
-  const specs=equilibrium?[
+export async function supportTrials(device,batch,module,studioActor,equilibrium,core,raw,stress){
+  const impact=equilibrium&&!stress?480:120
+  const checks=stress?[18,26,34].flatMap(f=>[[f,0],[-f,0],[0,f],[0,-f]].map(push=>({push}))):[
+    {},{axis:[0,1]},{axis:[0,-1]},{axis:[1,0]},{axis:[-1,0]},
+    {axis:[0,1],person:2},{axis:[0,-1],person:6}
+  ]
+  const specs=raw?checks.flatMap(spec=>[0,.25].map(release=>({...spec,brain:true,mode:'balance',standing:{release}}))):equilibrium?[
     {},...[ [1,0],[-1,0],[0,1],[0,-1] ].map(axis=>({axis})),
     ...[1,2,6].map(person=>({person,axis:[-1,0]})),
     {boot:3,axis:[-1,0]},{standing:{kneeBend:.06}},{}
@@ -44,7 +68,7 @@ export async function supportTrials(device,batch,module,studioActor,equilibrium,
     if(!seed)throw Error('Missing pose')
     const start=new Float32Array(runtime.memory.buffer,seed,3).slice()
     runtime.gpu_abort()
-    const duration=equilibrium?1200:spec.push?1440:spec.course?2160:2880
+    const duration=stress?1440:equilibrium?1200:spec.push?1440:spec.course?2160:2880
     return {actor:studioActor(runtime,spec.mode,spec),start,scale:mass*length/time,
       stats:{id,...spec,duration,effort:{samples:0,meanSquare:0,coreSquare:0,peak:0,watts:0},fall:null,low:2,loaded:0,forward:0,firstSwing:null,travel:0,peakPad:0,lateSpeed:0,lateNet:0,latePath:0},
       events:[],previous:0,last:start}
@@ -81,7 +105,7 @@ export async function supportTrials(device,batch,module,studioActor,equilibrium,
       }
       if(s.push && t>=impact && r.phase===2 && s.firstSwing==null)s.firstSwing=(tick-impact)/240
       if(t>=s.duration-120){
-        effort(w,trial.scale,s.effort,core)
+        effort(w,trial.scale,s.effort,core,raw?.get(w))
         trial.lateStart??=last
         s.lateNet=Math.hypot(a[4]-trial.lateStart[0],a[6]-trial.lateStart[2])
         s.lateSpeed=Math.max(s.lateSpeed,Math.hypot(...m.slice(4,7))/m[0])
@@ -96,7 +120,7 @@ export async function supportTrials(device,batch,module,studioActor,equilibrium,
       if(s.fall || tick===s.duration){
         s.settled=s.mode==='balance' && s.lateNet<.05 && !s.fall && s.low>.8 && s.lateSpeed<.20 && s.latePath<.075
         const e=s.effort
-        s.effort=e.samples?{samples:e.samples,rms:Math.sqrt(e.meanSquare/e.samples),
+        s.effort=e.samples?{...(raw?{path:e.path,net:e.net/e.samples,opposed:e.opposed/e.samples}:{}),samples:e.samples,rms:Math.sqrt(e.meanSquare/e.samples),
           coreRms:Math.sqrt(e.coreSquare/e.samples),peak:e.peak,watts:e.watts/e.samples}:null
         console.log('Trial '+JSON.stringify(s))
       }

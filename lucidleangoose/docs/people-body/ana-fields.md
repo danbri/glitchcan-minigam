@@ -693,3 +693,34 @@ node scripts/ana-motor-webgpu.mjs --support --checkpoint /tmp/ana-1/paired-0.jso
 The [first 2,157 decisions](captures/standing/ctrnn-4239/first.jsonl) produced [five PPO updates](captures/standing/ctrnn-4239/paired-0.json). This local smoke run used fixed distractors on opposite sides for the pushed actors. The Actions run randomizes their placement independently. The first pair had no falls but failed the reward screen. In particular the positive-side nudge brought both actors to peak activation of 1 on at least one path. This is an integration test checkpoint.
 
 The saved weights also ran in [seven ordinary actors](captures/standing/ctrnn-4239/frozen.json) with the practice code absent. On Chromium SwiftShader all seven, including the control, stayed up without a step for 5 s under a 7 N·s backward nudge. The six recurrent actors reached a maximum late speed below 0.34 mm/s. Moving the distractor between sides changed maximum path activation by 0.00906 in absolute units. This verifies the sensor-to-muscle path and checkpoint transfer. It gives no evidence of a better recovery policy.
+
+#### Muscle release with a frozen policy
+
+[Try the 35-update checkpoint with release set to 0.25](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?stance=1&brain=1&policy=ppo&release=0.25). Body → Weights selects the [saved local PPO actor](captures/standing/ctrnn-4239/paired-6.json) or the original hand-set seed. Changing weights resets body and memory. Body → Reflex → Muscle release independently controls the allocation experiment. Tap **Apply and stand** to apply changes. Set it to zero to recover the original allocator. The default remains unchanged.
+
+This local practice session used fixed distractor sides and increased the disturbance range according to update count. Four of eight complete comparisons passed. The [selected pair](captures/standing/ctrnn-4239/trial-6.jsonl) used the original allocation during learning and comparison. The GitHub run independently samples the distractors and requires two consecutive passes before increasing the range.
+
+The six bounded recruitment sweeps started at the last activation. Near equilibrium a large pair of opposing tensions can already satisfy the request. In slow, upright double support during Balance, the release setting starts each proximal path a fraction of the way toward its feasible lower activation bound. The fraction tapers to zero from 0.01 to 0.055 reference m/s. The solver still requests the original effort and enforces the same activation rates and capacities. The change leaves the 78 distal paths, motion modes and protective fall logic alone.
+
+Run from `lucidleangoose` on WebGPU Chromium.
+
+```sh
+actor=docs/people-body/captures/standing/ctrnn-4239/paired-6.json
+node scripts/ana-motor-webgpu.mjs --reserve --checkpoint "$actor"
+node scripts/ana-motor-webgpu.mjs --reserve-stress --checkpoint "$actor"
+```
+
+[Five-second trials](captures/standing/ctrnn-4239/reserve.jsonl) sampled the final half-second at 30 Hz. All 14 settled without stepping. RMS is over 72 proximal paths. Opposed moment sums the smaller of positive and negative absolute moment totals at each axis, averaged over samples in reference N·m. Net is the sum of absolute residual moments from those muscles. These are diagnostics across axes, not mechanical work.
+
+| Reference body | Release | RMS | Peak | Opposed | Net |
+|---|---:|---:|---:|---:|---:|
+| Quiet | 0 | 9.59% | 33.54% | 99.1 | 73.4 |
+| Quiet | 0.25 | 5.66% | 20.68% | 57.0 | 78.5 |
+| Lateral +6.95 N·s | 0 | 21.77% | 98.84% | 224.4 | 74.0 |
+| Lateral +6.95 N·s | 0.25 | 5.66% | 20.69% | 57.0 | 78.4 |
+| Lateral −6.95 N·s | 0 | 21.60% | 98.79% | 212.8 | 74.0 |
+| Lateral −6.95 N·s | 0.25 | 5.65% | 20.68% | 57.0 | 78.4 |
+
+The lateral gastrocnemius was the peak path after side pushes at zero release. Opposed moment fell substantially, while net moment increased slightly. This is an allocator result at fixed weights. It does not measure how much PPO improved the policy.
+
+[Six-second challenges](captures/standing/ctrnn-4239/shoves.jsonl) paired four directions at each of 18, 26 and 34 N·s. At 18 the policy settled in three directions at zero release, all four at 0.25. The successful backward catch began swinging at 433 ms. At both higher impulses every actor fell. Early swing by itself does not meet the 250 ms recovery goal. Each condition was run once on SwiftShader.

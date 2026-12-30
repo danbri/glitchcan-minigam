@@ -130,8 +130,9 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
     get fallen() { return !!sample()[1] },
     get recovery() { return info.recovery },
     perceive(next){scene=next},
-    setBrain(enabled){
-      if(brain!==!!enabled){brain=!!enabled;restart()}
+    setBrain(enabled,weights){
+      if(enabled)batch.setWeights(weights)
+      if(enabled||brain){brain=!!enabled;restart()}
     },
     set monitorBrain(on){monitor=on},
     get neuralState(){return info.monitor},

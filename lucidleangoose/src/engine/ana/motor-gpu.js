@@ -25,6 +25,7 @@ const intentSlot = 36 + jointCount
 // Persistent per-body controls. Defaults reproduce the standing reflex in
 // reference-body units. No gain changes the muscle capacities or the joints.
 const tuning = {
+  release:[0,0,1],
   kneeBend:[0,0,.24], pressureGain:[1.3,.5,3], pressureFeedback:[.75,0,1.5],
   liftK:[7000,3000,12000], liftD:[900,300,1600],
   pelvisK:[82.71,20,180], pelvisD:[35.13,10,75],
@@ -584,18 +585,25 @@ fn recruit(lane:u32){
  let slow=x(11);
  let riseRate=dt/(.025*slow+dt);
  let fallRate=dt/(.050*slow+dt);
+ // The previous solution can carry antagonist tension indefinitely.
+ // Only the starting guess decays. Keep full requests, six sweeps and
+ // activation bounds, including on the first tick after a disturbance.
+ let weight=x(31)*9.81;
+ let ready=x(72)==0. && state[1]==0. && state[14]==0. && x(21)>.93 &&
+   min(load(0),load(1))>.10*weight && x(27)<.03*weight;
+ let release=select(0.,${gain.release}*(1.-smoothstep(.01,.055,length(vec(8)))),ready);
  let first=u32(x(80+lane));
  // The frame links muscles by joint connectivity. No two lanes ever
  // write the same residual. Multi-joint paths stay in one lane.
  for(var i=first;i<${count}u;i=u32(x(${fibres+4}u+5*i))){
    let a=${fibres}u+5*i;let old=x(a);let cap=x(a+1);
    low[i]=old*(1.-fallRate);high[i]=old+riseRate*(1.-old);
-   act[i]=old;
+   act[i]=old+select(0.,release,i<72u)*(low[i]-old);
    var norm=.01;
    let start=u32(x(a+3));
    for(var k=0u;k<u32(x(a+2));k++){
      let h=start+2*k;let j=u32(x(h));let lever=cap*x(h+1);
-     ask[j]-=old*lever;
+     ask[j]-=act[i]*lever;
      norm+=lever*lever;
    }
    denom[i]=norm;
@@ -751,6 +759,12 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
     if (closed || busy) throw Error('GPU motor batch unavailable')
   }
   return {
+    // One shared policy per cohort. Swapping weights changes no pose,
+    // muscle excitation or recurrent state until the next live tick.
+    setWeights(data=reflexWeights()){
+      available()
+      device.queue.writeBuffer(neural,0,checkedWeights(data))
+    },
     get transfers() { return {...transfers} },
     // A render may run while the next submission is pending. Only the
     // last committed snapshot is safe to sample. A restart invalidates it.
@@ -835,7 +849,7 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
       available()
       const n = actors.length
       const bodies = actors.map(a => a.runtime)
-      if (!Number.isInteger(ticks) || ticks<1 || ticks>32 || (audit && ticks!==1)) throw RangeError('Invalid physics interval')
+      if (!Number.isInteger(ticks) || ticks<1 || ticks>32 || (audit && !audit.lastOnly && ticks!==1)) throw RangeError('Invalid physics interval')
       if (!n || n > capacity || new Set(bodies).size !== n ||
           actors.some(a => a.runtime.gpu_frame_words?.() !== words ||
             a.runtime.gpu_ledger_words?.() !== ledgerWords ||
@@ -917,7 +931,7 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
           pass.setPipeline(pipeline)
           pass.setBindGroup(0,k===1?motor:dynamics)
           pass.dispatchWorkgroups(n)
-          if(inspect && k===0){
+          if(inspect && k===0 && t===ticks-1){
             pass.end()
             cmd.copyBufferToBuffer(input,0,inspect,0,n*words*4)
             cmd.copyBufferToBuffer(ledger,0,inspect,n*words*4,n*ledgerWords*4)
