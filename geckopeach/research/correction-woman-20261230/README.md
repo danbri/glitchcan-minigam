@@ -1,4 +1,4 @@
-# The learned correction for the woman (started 30 December 2026, 21:40 UTC)
+# The learned correction for the woman (started 30 December 2026, 21:15 UTC)
 
 Branch `wip/geckospeach-correction-woman`, from `wip/geckospeach-correction`. Marks: M measured, R read, I inferred, N not tested.
 **No person has judged this. Only the owner's ear decides; a computer score never proves a good voice.**
@@ -73,7 +73,7 @@ If yes: her numbers beside the man's in JavaScript (off by default, loaded only 
 | cost | 18 %: two times as many pulses as for the man |
 
 ## 7. Log
-- 21:55 UTC, **her loss, before any learning** (M, 23 choice sentences, af_heart's true picture, times and closings, four noises; teacher UTMOS22 4.458, NISQA 3.814; in brackets the standard error):
+- 21:31 UTC, **her loss, before any learning** (M, 23 choice sentences, af_heart's true picture, times and closings, four noises; teacher UTMOS22 4.458, NISQA 3.814; in brackets the standard error):
 
 | form | UTMOS22 | loss | NISQA | loss |
 |---|---|---|---|---|
