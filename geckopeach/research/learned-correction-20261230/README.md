@@ -1,0 +1,76 @@
+# A learned correction of the engine's sound, for new sentences (started 30 December 2026, 18:00 UTC)
+
+Branch `wip/geckospeach-correction`. Marks: M measured, R read, I inferred, N not tested. **No person has judged this. Only the owner's ear decides; a computer score never proves a good voice.**
+Sections 1 to 6 were written and pushed before any number of this work.
+
+**What this is, said honestly: a correction after or inside the tube that a network learned is not physics.** The physical engine still makes the sound (folds, tube, nose, hiss). A small network then changes the size and the time structure of its parts. If it works, the voice is "a physical engine, corrected by a small network", not a better model of a throat.
+
+## 1. Question
+Can a small network know a correction of our sound for NEW sentences, and from plain text? Does this bring back a clear part of the naturalness that the man loses between the teacher and our engine?
+
+Known (M, [constants.md](../part-of-the-engine-20261230/constants.md), [groups.md](../part-of-the-engine-20261230/groups.md)): a filter of 24 numbers each 10 ms, fitted to the teacher's own sound of the sentence, gives back 0.48 of the loss of opinion; at the speed of the mouth 0.24; free pulses 0.36. Those fits copy a part of the answer. They say nothing about a voice that speaks new texts. The free pulses could not be known from the controls (5 % of their power).
+
+Why it is cheap: the engine stays frozen. Its sound is made once for many sentences. Then only the correction learns, and no gradient goes through the tube.
+
+## 2. Data
+- Teacher: Kokoro `am_michael` (Apache-2.0). No recording of a person.
+- **Learning:** 371 sentences of the ARCTIC texts (his sound is on the machine) and about 900 free sentences (Common Voice, CC0). Aim: 75 to 90 minutes.
+- **Choice:** 24 other free sentences (`v01` to `v24`). They choose the arm and the step at which learning stops.
+- **Test:** the 24 sentences of `groups.md` (`g01` to `g24`). One test, at the end. No program reads them before that.
+- No text of one group is in another group.
+- Our sound: the engine of this branch (`people-live` engine with `lastValve`, the plain man, no rules for the folds), with the teacher's times, closings and stops, as in `groups.md`. Each sentence two times: with the **true picture** and with the **picture of the text network T** at the teacher's times. For each: the voice part alone (all noise off) and the noise part alone, with two noises. Voice part + noise part = the whole sound, because the tube is linear in its sources; I check this.
+
+## 3. Arms
+All networks: the same trunk (layers of 128 over time), under 300,000 numbers at 8 bits. Input each 10 ms: the picture (40), the tracks that drive the engine, pitch, voiced or not, time since the voice started and until it ends. No input comes from the teacher's sound except the true picture.
+
+| arm | what it corrects | how it learns |
+|---|---|---|
+| (a) `mean` | the whole sound, behind the tube: 32 numbers of a filter each 5 ms | distance to the teacher in spectra of several window lengths: the best mean |
+| (b) `chance` | the same filter, with chance numbers as more input | b1: energy distance (two sounds of ours for one of his; the distance between our two is a reward). b2: energy distance and a small judge network that learns to tell ours from his |
+| (c) `pulse` | the source: size and phase in 32 bands for EACH pulse, and for the noise 24 bands at four places of each period | the better way of (b1) and (b2) |
+
+For the learning of (c) the correction works on the voice part and the noise part behind the tube, pulse by pulse. A filter for one pulse before the tube gives nearly the same sound as behind it, because the tube changes slowly against one pulse (I; I check this in JavaScript if the rule is passed).
+
+**Controls**
+1. `fine`: the best form, but the network also sees the teacher's own fine spectrum. The upper limit of the form.
+2. `swap`: the correction of another sentence. It must not help.
+3. `still`: one filter that stands still (mean spectrum of the teacher against ours, 32 numbers for the voice part and 24 for the noise). 
+4. `now`: our sound without a correction.
+
+Limit: 2.5 hours of learning for all arms together.
+
+## 4. Measures
+On the choice sentences during the work, on the test sentences one time:
+- UTMOS22 and NISQA-TTS (mean of four noises), after one common preparation for all (`ear/scripts/norm.py`: 70 Hz to 7.2 kHz, silence cut, one level, one floor).
+- DNSMOS (P.808 and overall): no choice uses it.
+- Wrong words, Whisper small.en: clear, and in noise at 0 dB.
+- Clicks: steps in the band over 4 kHz that the teacher does not have.
+- Part of the way to the teacher in the size and in the phase of the harmonics. Only a hint: a natural voice need not follow this one recording.
+- The 50 numbers of the pulses (project of the folds) and the near frame of WavLM: hints.
+- Loss = teacher minus `now`. Share = (arm minus `now`) / loss, mean of UTMOS22 and NISQA-TTS; range from drawing the sentences by lot 4,000 times.
+- **From text:** melody, picture network, mouth network, engine and correction, against the same chain without the correction. No teacher in it, so only the scores and the words.
+
+## 5. Rule (I keep it)
+**The way is good if** on the 24 test sentences with the true picture the best arm has a share of **1/3 or more** and neither UTMOS22 nor NISQA-TTS is worse than `now`, **and** the chain from text does not lose (neither model lower by more than 2 standard errors, and wrong words not more by over 1 point).
+- Yes: the correction goes into JavaScript, off by default, equal to Python, with its cost, and a page with the man with and without it.
+- No: I say why (the mean is not enough, the fast part cannot be known, or the judge fails), and what this means for this kind of engine.
+- The best arm is chosen on the choice sentences only.
+- If (b1) and (b2) on the choice sentences differ by less than their error, I take the cheaper one.
+- Cost limit: 15 % of the time of the engine, under 300 kB.
+
+## 6. Forecasts (I, before any number)
+
+| | share on the test sentences |
+|---|---|
+| (a) `mean` | 0.05 |
+| (b1) energy distance | 0.10 |
+| (b2) with a judge | 0.20 |
+| (c) `pulse` | 0.35 |
+| `fine`, upper limit of the form of (c) | 0.65 |
+| `swap` | under -0.5 |
+| `still` | 0.05 |
+| from text, best arm | UTMOS22 +0.03, NISQA +0.15 |
+
+Reason (I): small speech programs with a filter for pulses and a filter for noise are known to sound good when a judge network trains them. But most of them have more numbers and much more learning than 2.5 hours on this machine.
+
+## 7. Log
