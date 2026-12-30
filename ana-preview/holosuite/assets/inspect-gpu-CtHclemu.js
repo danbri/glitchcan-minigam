@@ -1,21 +1,21 @@
-import{o as w,m as A,N as j}from"./holosuite-h8GxDtIL.js";import{p as M}from"./analytic-head-wgsl-hRbmw7l3.js";import{p as G}from"./analytic-head-data-CSNL6C1k.js";const P=`
+import{o as P,m as A,N as F,$ as M}from"./holosuite-fKF4GZC5.js";import{p as S}from"./analytic-head-wgsl-C2gCyLRw.js";import{p as U}from"./analytic-head-data-2a8-2F-w.js";const j=`
 struct Camera { eye:vec4f, fw:vec4f, rt:vec4f, up:vec4f }
 @group(0) @binding(0) var<uniform> F:Camera;
 @group(0) @binding(1) var<storage,read> rig:array<mat3x4f>;
-${j}
+${F}
 fn shade(n:vec3f)->f32 { return .58+.42*dot(n,normalize(vec3f(.54,.81,.3))); }
-`;function S({values:r,at:h,n:f}){const s=[];for(let e=0;e<2*f;e++){const t=16*e,l=h.ops+4*(e>>1),n=r[l]>.5;if(e%2&&!(r[l+2]&1))continue;const a=r.subarray(t,t+3),o=n?r.subarray(t+4,t+7):a,d=Math.max(r[t+3],r[t+7],n?0:r[t+11])+.5*Math.hypot(a[0]-o[0],a[1]-o[1],a[2]-o[2]),p=(e+1)*2.399963;s.push({id:e,r:d+6,y:a[1]+o[1]+140+20*Math.sin(p),z:2*(a[2]+o[2])+25*Math.cos(p)})}for(let e=0;e<120;e++)for(let t=0;t<s.length;t++){const l=s[t];for(let n=0;n<t;n++){const a=s[n],o=l.y-a.y,d=l.z-a.z,p=Math.sqrt(o*o+d*d),x=a.r+l.r;if(p>=x)continue;const v=(x-p)/Math.max(.001,p),m=a.r/x;a.y-=o*v*(1-m),a.z-=d*v*(1-m),l.y+=o*v*m,l.z+=d*v*m}}const u=new Float32Array(8*f),y=e=>(Math.max(...s.map(t=>t[e]+t.r))+Math.min(...s.map(t=>t[e]-t.r)))/2,i=y("y"),c=y("z");for(const e of s)u.set([120+65*Math.cos(e.id*2.4),e.y-i-100,e.z-c,e.r],4*e.id);return u}const q=({at:r})=>P+`
+`;function G({values:r,at:g,n:y}){const c=[];for(let t=0;t<2*y;t++){const n=16*t,p=g.ops+4*(t>>1),s=r[p]>.5;if(t%2&&!(r[p+2]&1))continue;const a=r.subarray(n,n+3),e=s?r.subarray(n+4,n+7):a,o=Math.max(r[n+3],r[n+7],s?0:r[n+11])+.5*Math.hypot(a[0]-e[0],a[1]-e[1],a[2]-e[2]),i=(t+1)*2.399963;c.push({id:t,r:o+6,y:a[1]+e[1]+140+20*Math.sin(i),z:2*(a[2]+e[2])+25*Math.cos(i)})}for(let t=0;t<120;t++)for(let n=0;n<c.length;n++){const p=c[n];for(let s=0;s<n;s++){const a=c[s],e=p.y-a.y,o=p.z-a.z,i=Math.sqrt(e*e+o*o),u=a.r+p.r;if(i>=u)continue;const d=(u-i)/Math.max(.001,i),v=a.r/u;a.y-=e*d*(1-v),a.z-=o*d*(1-v),p.y+=e*d*v,p.z+=o*d*v}}const x=new Float32Array(8*y),h=t=>(Math.max(...c.map(n=>n[t]+n.r))+Math.min(...c.map(n=>n[t]-n.r)))/2,f=h("y"),l=h("z");for(const t of c)x.set([120+65*Math.cos(t.id*2.4),t.y-f-100,t.z-l,t.r],4*t.id);return x}const E=({at:r})=>j+`
 @group(0) @binding(2) var<storage,read> parts:array<vec4f>;
 @group(0) @binding(3) var<uniform> spread:f32;
 @group(0) @binding(4) var<storage,read> layoutPoints:array<vec4f>;
-${M}
+${S}
 struct Piece {
   @builtin(position) p:vec4f, @location(0) ray:vec3f,
   @location(1) @interpolate(flat) pivot:vec4f,
   @location(2) @interpolate(flat) centre:vec4f,
   @location(3) @interpolate(flat) id:u32
 }
-const HEAD=${w("head")}u;
+const HEAD=${P("head")}u;
 const origin=vec3f(${A.join(",")});
 fn spin(a:f32)->mat3x3f{
  let c=cos(a); let s=sin(a);
@@ -70,7 +70,18 @@ struct Pixel { @builtin(frag_depth) z:f32, @location(0) rgb:vec4f }
    if(t>far){break;}
  }
  discard;return Pixel();
-}`;function U({volume:{a:r,volume:h},skin:f}){const s=h.bones.map(i=>w(i.replace(/\/1$/,""),i.endsWith("/1")?1:0)),u=new Float32Array(12*f.node.length),y=new Uint32Array(r.node.length/3);return f.node.forEach((i,c)=>{y[i]=c,u.set(r.node.subarray(3*i,3*i+3),12*c);for(let e=0;e<4;e++)u[12*c+4+e]=r.share[4*i+e],u[12*c+8+e]=s[r.bone[4*i+e]]}),{nodes:u,faces:Uint32Array.from(r.skin,i=>y[i])}}const O=P+`
+}`;function q({volume:{a:r,volume:g},skin:y},c){const x=g.bones.map(e=>P(e.replace(/\/1$/,""),e.endsWith("/1")?1:0)),h=c?c.file.a.arm0.length+c.file.a.arm1.length:0,f=new Float32Array(12*(y.node.length+h)),l=new Int32Array(r.node.length/3).fill(-1);if(y.node.forEach((e,o)=>{l[e]=o,f.set(r.node.subarray(3*e,3*e+3),12*o);for(let i=0;i<4;i++)f[12*o+4+i]=r.share[4*e+i],f[12*o+8+i]=x[r.bone[4*e+i]]}),!c)return{nodes:f,faces:Uint32Array.from(r.skin,e=>l[e])};const{a:t,armCount:n}=c.file,p=new Set([...t.cap0,...t.cap1]),s=[];for(let e=0;e<r.skin.length;e+=3)p.has(e/3)||s.push(l[r.skin[e]],l[r.skin[e+1]],l[r.skin[e+2]]);let a=y.node.length;for(const e of[0,1]){const o=t["arm"+e],i=t["wrist"+e],u=t["node"+e],d=new Uint32Array(o.length+i.length);o.forEach((v,m)=>{d[m]=a,f.set([.001*u[3*m],.001*u[3*m+1],.001*u[3*m+2],1+c.offset+e*n+v],12*a++)}),i.forEach((v,m)=>{if(l[v]<0)throw Error("Missing wrist attachment");d[o.length+m]=l[v]});for(const v of t["skin"+e])s.push(d[v])}return{nodes:f,faces:Uint32Array.from(s)}}const $=M(0,5)+`
+@group(0) @binding(6) var<storage,read> mesh:array<u32>;
+fn handPoint(i:u32)->vec3f{
+ let j=i*24u;
+ let b=unpack4xU8(mesh[j+18]);let c=unpack4xU8(mesh[j+19]);
+ let w=bitcast<vec4f>(vec4u(mesh[j+12],mesh[j+13],mesh[j+14],mesh[j+15]));
+ let z=bitcast<vec2f>(vec2u(mesh[j+16],mesh[j+17]));
+ let p=bitcast<vec3f>(vec3u(mesh[j],mesh[j+1],mesh[j+2]));
+ let sn=vec4u(mesh[j+21]&65535u,mesh[j+21]>>16u,mesh[j+22]&65535u,mesh[j+22]>>16u);
+ return moved(blend(b,c,w,z),vec4f(p,1.))+swayed(sn,unpack4x8unorm(mesh[j+23]));
+}
+`,O=r=>j+(r?$:"")+`
 struct Point{ rest:vec4f, weights:vec4f, links:vec4f }
 @group(0) @binding(2) var<storage,read> points:array<Point>;
 @group(0) @binding(3) var<storage,read> tri:array<u32>;
@@ -80,7 +91,9 @@ struct Vertex {
  @location(1) @interpolate(flat) colour:vec3f
 }
 fn placed(j:u32)->vec3f{
- let p=points[j]; var x=way[j].xyz;
+ let p=points[j];
+ ${r?"if(p.rest.w>0.){return handPoint(u32(p.rest.w)-1u);}":""}
+ var x=way[j].xyz;
  for(var k=0;k<4;k++){ x+=p.weights[k]*(vec4f(p.rest.xyz,1.)*rig[u32(p.links[k])]); }
  return x;
 }
@@ -89,7 +102,7 @@ fn placed(j:u32)->vec3f{
  let j=tri[base];let k=tri[base+1u];let l=tri[base+2u];
  let a=placed(j);let b=placed(k);let c=placed(l);
  let x=points[j].rest.xyz;let y=points[k].rest.xyz;let z=points[l].rest.xyz;
- let e=vec3f(distance(a,b),distance(b,c),distance(c,a))*way[j].w/max(vec3f(.00001),vec3f(distance(x,y),distance(y,z),distance(z,x)))-1.;
+ let e=vec3f(distance(a,b),distance(b,c),distance(c,a))*way[0].w/max(vec3f(.00001),vec3f(distance(x,y),distance(y,z),distance(z,x)))-1.;
  let pair=select(e.x,e.y,abs(e.y)>abs(e.x));let strain=select(pair,e.z,abs(e.z)>abs(pair));
  let paint=mix(vec3f(.32,.52,.89),select(vec3f(1.,.57,.21),vec3f(.17,1.,.73),strain>0.),min(1.,abs(strain)*5.));
  var n=normalize(cross(b-a,c-a));if(dot(n,F.eye.xyz-a)<0.){n=-n;}
@@ -100,4 +113,4 @@ fn placed(j:u32)->vec3f{
  let d=p.uvw/max(fwidth(p.uvw),vec3f(.0001));
  let line=smoothstep(.05,.8,min(d.x,min(d.y,d.z)));
  return vec4f(p.colour*(.55+.45*line),1.);
-}`;function V({device:r,format:h,frame:f,make:s,asset:u},y,i){let c,e;const t=[];async function l(n,a,o,d,p=1){const x=r.createShaderModule({label:n,code:a}),v=await r.createRenderPipelineAsync({label:n,layout:"auto",vertex:{module:x,entryPoint:"vs"},fragment:{module:x,entryPoint:"fs",targets:[{format:h}]},depthStencil:{format:"depth32float",depthWriteEnabled:!0,depthCompare:"greater"}}),m=[f,y.world,...o].map((z,b)=>({binding:b,resource:{buffer:z}})),k=r.createBindGroup({layout:v.getBindGroupLayout(0),entries:m});return{draw(z,b,F){const g=z.beginRenderPass({label:n,colorAttachments:[{view:b.createView(),loadOp:"load",storeOp:"store"}],depthStencilAttachment:{view:F.createView(),depthLoadOp:"load",depthStoreOp:"store"}});g.setPipeline(v),g.setBindGroup(0,k),g.draw(d,p),g.end()}}}return{async face(){if(!c){const n=s("Face separation",16,GPUBufferUsage.UNIFORM),a=u("Face · layout",S(G(i.start)),GPUBufferUsage.STORAGE);t.push(n,a),c=await l("Face · operands",q(i.parts),[i.store,n,a],3,2*i.parts.n),c.spread=o=>r.queue.writeBuffer(n,0,new Float32Array([o]))}return c},async tets(n){if(!e){const{nodes:a,faces:o}=U(n),d=[a,o].map(p=>u("Tissue boundary",p,GPUBufferUsage.STORAGE));t.push(...d),e=await l("Tissue · edge strain",O,[...d,n.gpu.way],o.length)}return e},close(){for(const n of t)n.destroy()}}}export{U as boundary,V as createInspection,S as faceLayout};
+}`;function R({device:r,format:g,frame:y,make:c,asset:x},h,f){let l,t;const n=[];async function p(s,a,e,o,i=1){const u=r.createShaderModule({label:s,code:a}),d=await r.createRenderPipelineAsync({label:s,layout:"auto",vertex:{module:u,entryPoint:"vs"},fragment:{module:u,entryPoint:"fs",targets:[{format:g}]},depthStencil:{format:"depth32float",depthWriteEnabled:!0,depthCompare:"greater"}}),v=[y,h.world,...e].map((w,z)=>({binding:z,resource:{buffer:w}})),m=r.createBindGroup({layout:d.getBindGroupLayout(0),entries:v});return{draw(w,z,k){const b=w.beginRenderPass({label:s,colorAttachments:[{view:z.createView(),loadOp:"load",storeOp:"store"}],depthStencilAttachment:{view:k.createView(),depthLoadOp:"load",depthStoreOp:"store"}});b.setPipeline(d),b.setBindGroup(0,m),b.draw(o,i),b.end()}}}return{async face(){if(!l){const s=c("Face separation",16,GPUBufferUsage.UNIFORM),a=x("Face · layout",G(U(f.start)),GPUBufferUsage.STORAGE);n.push(s,a),l=await p("Face · operands",E(f.parts),[f.store,s,a],3,2*f.parts.n),l.spread=e=>r.queue.writeBuffer(s,0,new Float32Array([e]))}return l},async tets(s,a,e){if(!t){const{nodes:o,faces:i}=q(s,a),u=[o,i].map(d=>x("Tissue boundary",d,GPUBufferUsage.STORAGE));n.push(...u),u.push(s.gpu.way),a&&u.push(e,a.body),t=await p("Tissue · edge strain",O(!!a),u,i.length)}return t},close(){for(const s of n)s.destroy()}}}export{q as boundary,R as createInspection,G as faceLayout,O as tissueShader};
