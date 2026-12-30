@@ -121,6 +121,61 @@ export function checkHands(device,batch,bound) {
   }
 }
 
+// Distance between any two finite centre lines. Test the unconstrained
+// closest points and the four boundaries separately, including parallels.
+function segmentDistance([a,b],[c,d]){
+  const sub=(x,y)=>x.map((v,i)=>v-y[i])
+  const dot=(x,y)=>x.reduce((q,v,i)=>q+v*y[i],0)
+  const u=sub(b,a), v=sub(d,c), r=sub(a,c)
+  const uu=dot(u,u),vv=dot(v,v),uv=dot(u,v),ur=dot(u,r),vr=dot(v,r)
+  const det=uu*vv-uv*uv
+  let best=Infinity
+  function test(s,t){
+    s=Math.min(1,Math.max(0,s))
+    t=Math.min(1,Math.max(0,t))
+    best=Math.min(best,Math.hypot(...r.map((x,i)=>x+s*u[i]-t*v[i])))
+  }
+  if(det>1e-20)test((uv*vr-vv*ur)/det,(uu*vr-uv*ur)/det)
+  for(const end of [0,1]){
+    test(end,vv?(vr+end*uv)/vv:0)
+    test(uu?(end*uv-ur)/uu:0,end)
+  }
+  return best
+}
+
+// Read the subject's own collision descriptors. Compare both phalanges
+// of the thumb with every phalanx of each finger. No camera, reference
+// hand length or fixed radii enter this measurement.
+function thumbClearance(w){
+  const ptr=w.gpu_model()
+  const m=new Float32Array(w.memory.buffer,ptr,w.gpu_model_words())
+  const s=sample(w)
+  return table.sides.map(({links},side)=>{
+    const ids=links.map(l=>l[0])
+    function cap(i){
+      const a=9000+10*i,b=12*m[a+7]
+      const ends=[a,a+3].map(p=>[0,1,2].map(k=>{
+        const o=b+3+3*k
+        return s[b+k]+s[o]*m[p]+s[o+1]*m[p+1]+s[o+2]*m[p+2]
+      }))
+      return {ends,r:m[a+6]}
+    }
+    let min=Infinity,pairs=0
+    for(let j=0;j<m[7819];j++){
+      const o=10000+6*j
+      if(m[o]!==2)continue
+      const i=m[o+1],k=m[o+2]
+      if(!ids.slice(0,12).includes(m[9007+10*i]) || !ids.slice(13,15).includes(m[9007+10*k]))continue
+      const a=cap(i), b=cap(k)
+      min=Math.min(min,1000*(segmentDistance(a.ends,b.ends)-a.r-b.r-m[o+3]))
+      pairs++
+    }
+    if(pairs!==24 || !Number.isFinite(min))throw Error('Incomplete thumb pairs on hand '+side)
+    const q=[...s.slice(975+23*side,979+23*side)]
+    return {mm:min,q}
+  })
+}
+
 // Different bodies share the dispatch, never a palm frame. Two extra
 // copies of Ana receive opposite commands with muscle strength zero.
 // Compare actual published joint origins, independent of the ray sensor.
@@ -176,7 +231,15 @@ export async function checkThumbRelease(module,batch,device) {
       return {ring:cup(0),little:cup(1),reliefMm:mm[side],length,activation:s[o],force:s[o+1]}
     })
   }
+  const gaps=()=>actors.slice(0,12).map(a=>thumbClearance(a.runtime))
+  for(const a of actors)a.hand=0
+  await hold()
+  const rest=gaps()
+  for(let i=0;i<3;i++)await batch.step(actors,8)
+  const raised=gaps()
+  for(const a of actors)a.hand=1
   const closed=await hold()
+  const clenched=gaps()
   const fist=await palms()
   const twins=()=>actors.slice(12).map(a=>sample(a.runtime))
   const identical=([a,b])=>a.every((x,i)=>Number.isFinite(x) && x===b[i])
@@ -186,12 +249,16 @@ export async function checkThumbRelease(module,batch,device) {
   actors[13].hand=1
   const opened=await hold()
   const spread=await palms()
+  const extended=gaps()
   if(!identical(twins()))
     throw Error('Hand command changed physical state with muscles off')
   actors.length=12
   for(const a of actors) a.hand=1
   const again=await hold()
   const returnFist=await palms()
+  for(const a of actors)a.hand=0
+  await hold()
+  const released=gaps()
   return actors.map((_,i)=>opened[i].map(([radial,distal,dorsal],side)=>{
     const start=closed[i][side][2], end=again[i][side][2]
     if(!(radial>.4 && distal<-.6 && dorsal>-.4 && dorsal<-.1 &&
@@ -206,6 +273,7 @@ export async function checkThumbRelease(module,batch,device) {
          Math.min(a.reliefMm,c.reliefMm)>b.reliefMm+.01 &&
          b.length-Math.max(a.length,c.length)>.0003))
       throw Error('Hypothenar contraction or release failed '+JSON.stringify({i,side,palm}))
-    return {radial,distal,dorsal,start,end,palm}
+    const clearance=[rest,raised,clenched,extended,released].map(v=>v[i][side])
+    return {radial,distal,dorsal,start,end,palm,clearance}
   }))
 }

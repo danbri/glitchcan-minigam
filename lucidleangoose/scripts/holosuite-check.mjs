@@ -18,9 +18,11 @@ try{
   // Keep the phone layout and all simulation steps when testing the
   // compute dispatches with a smaller framebuffer on a software adapter.
   const palms=process.argv.includes('--palms')
+  const measurePalms=palms && process.argv.includes('--gesture')
   const fibres=palms || process.argv.includes('--fibres')
   const low=process.argv.includes('--small-buffer') && process.argv.includes('--tissue')
   const page=await browser.newPage(face||tets||support||fibres ? {viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'} : inertia ? {viewport:{width:390,height:844},hasTouch:true,deviceScaleFactor:.5} : low ? {viewport:{width:390,height:710},hasTouch:true,deviceScaleFactor:.25} : parts ? {viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'} : {viewport:{width:1440,height:946}})
+  if(measurePalms)await (await import('./ana-palm-clearance.mjs')).trackPalms(page)
   page.setDefaultTimeout(face||tets||support||fibres||low?1200000:540000)
   const errors=[]
   await page.route('**/*',r=>{
@@ -187,6 +189,11 @@ try{
         await checkStage()
         console.log('Surface',side,'at tick',await tick())
         await shot('hand-'+side+'-surface')
+        const distances=await page.evaluate(()=>window.palmClearance())
+        console.log('Phalanx separation in mm',JSON.stringify(distances))
+        for(const {lower,upper} of distances){
+          assert.ok(lower>0 && upper>=lower && upper<45,'Unexpected resting thumb clearance')
+        }
       }
     }
     assert.deepEqual(errors,[])

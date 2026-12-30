@@ -1071,7 +1071,19 @@ try {
     }
   } else if(tissue) {assert.equal(result.checks,108);assert.equal(result.reports,6)}
   else if(stops) { assert.equal(result.stops,106); assert.equal(result.blades,8) }
-  else if(thumbs) assert.equal(result.casts.flat().length,24)
+  else if(thumbs) {
+    const hands=result.casts.flat()
+    assert.equal(hands.length,24)
+    for(const {clearance} of hands){
+      const [rest,raised,closed,open,released]=clearance
+      // Geometric regression limits for these scaled capsule models.
+      // A still hand could pass the free-space checks alone.
+      for(const {mm,q} of clearance)assert.ok(Number.isFinite(mm) && q.every(Number.isFinite))
+      for(const {mm} of [rest,raised,open,released])assert.ok(mm>10 && mm<40)
+      assert.ok(closed.mm>=-5 && closed.mm<=2)
+      assert.ok(Math.abs(rest.mm-released.mm)<2)
+    }
+  }
   else if(mechanics) assert.equal(result.mechanics,true)
   else if(parity) {
     const {batches,spills,peakContacts,rows,bytes}=result.transfers

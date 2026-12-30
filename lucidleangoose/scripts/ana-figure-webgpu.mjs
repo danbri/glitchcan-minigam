@@ -23,8 +23,8 @@ const cases=[], offsets=Array.from({length:60},(_,b)=>frameOffset(b))
 for(const [name,size] of [['dance',.91],['push',1.08]]){
   const actor=await (await import('../src/engine/ana/'+name+'.js'))[name](who)
   const palms=bindPalms(figure.wrists(actor.rest,true))
-  const fifth=palms.filter(f=>f.name==='Opponens digiti minimi')
-  if(fifth.length!==2)throw Error('Missing bilateral fifth-ray fields')
+  const opposed=palms.filter(f=>f.name.startsWith('Opponens '))
+  if(opposed.length!==4)throw Error('Missing bilateral thumb or fifth-ray fields')
   const poses=[]
   for(let i=0;i<(quick?12:180);i++){
     if(i===30)actor.push(24,[-1,.5])
@@ -49,12 +49,22 @@ for(const [name,size] of [['dance',.91],['push',1.08]]){
     const air=.5+.4*Math.sin(i/9)
     const surface=[...poseSuit(primary,undefined,undefined,air)]
     // Read the mechanical endpoints independently of the field fit.
-    // Hand report rows 1068 and 1078 end in two world-space positions.
-    if(state[1067]!==35)throw Error('Missing mechanical fifth-ray spans')
-    const spans=name==='dance' && i%2===0 ? null : [1072,1082].map(i=>Array.from(state.slice(i,i+6),x=>x*size))
+    let spans=null
+    if(name!=='dance' || i%2===1){
+      const muscles=actor.handAnatomy((b,p)=>p.map((_,r)=>{
+        const o=18*b+3+3*r
+        return links[18*b+r]+p[0]*links[o]+p[1]*links[o+1]+p[2]*links[o+2]
+      })).muscles
+      spans=opposed.map(f=>{
+        const label=(f.sign===1?'Right ':'Left ')+f.name.toLowerCase()
+        const line=muscles.find(m=>m.name===label)?.sites
+        if(line?.length!==2)throw Error('Missing mechanical line for '+label)
+        return line.flat().map(x=>x*size)
+      })
+    }
     poses.push({links:[...links],expected,shoulders,surface,air,spans})
   }
-  cases.push({name,size,poses,rest:actor.rest,palms,fifth})
+  cases.push({name,size,poses,rest:actor.rest,palms,opposed})
   if(name==='push'){
     // Stress the field independent of controller competence. These are
     // reference fixtures only. No joint targets enter the live actor.
@@ -107,8 +117,8 @@ try{
     const worldAt=at+form.size+join.size
     const result=read(worldAt+palette.world.size)
     device.pushErrorScope('validation')
-    for(const {name,size,poses,rest,palms,fifth} of cases){
-      const errors=[0,0]
+    for(const {name,size,poses,rest,palms,opposed} of cases){
+      const errors=opposed.map(()=>0)
       let minSpan=Infinity,maxSpan=0
       const place=await createFigurePlacement(device,bones,palette.shoulder,rest,frames,size,
         (cmd,buffer)=>cmd.copyBufferToBuffer(source,0,buffer,0,source.size))
@@ -155,12 +165,12 @@ try{
               return x*world[o]+y*world[o+1]+z*world[o+2]+world[o+3]
             })
           }
-          if(spans)for(const [side,f] of fifth.entries()){
+          if(spans)for(const [line,f] of opposed.entries()){
             const points=[...atPoint(f.a),...atPoint(f.b)]
             for(const j of [0,3]){
-              const dist=Math.hypot(...[0,1,2].map(k=>points[j+k]-spans[side][j+k]))
-              errors[side]=Math.max(errors[side],dist)
-              if(!(dist<.00001))throw Error('Fifth ray '+name+' '+i+' side '+side+' end '+j+' error '+dist)
+              const dist=Math.hypot(...[0,1,2].map(k=>points[j+k]-spans[line][j+k]))
+              errors[line]=Math.max(errors[line],dist)
+              if(!(dist<.00001))throw Error(f.name+' '+name+' '+i+' sign '+f.sign+' end '+j+' error '+dist)
             }
           }
           for(const {a,b,name} of palms){
