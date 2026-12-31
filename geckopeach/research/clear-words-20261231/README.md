@@ -71,3 +71,17 @@ The engine makes the whole sound at 48 kHz through its audio thread. Each form u
 | chance that a repair passes the whole rule on B | 45 % |
 
 ## 7. Log
+- 00:28 UTC, a fault of the measure found before any count of words: the page waits 43 ms longer before the first sound when a correction is on (the audio thread waits for the numbers of the correction). A program that puts the times of the sounds on such a file reads each sound 43 ms too early. `say.mjs` now cuts the wait. I do not know if the levels of the check (hisses 3.9 dB weaker) had this shift; my own first table without the cut gave wrong values (hisses 7 dB weaker). Wrong words and opinion are not touched: `norm.py` cuts the silence.
+- 00:30 UTC, **levels** (M, texts A, 40 sentences, 48 kHz, `data/levels-a.json`), dB against the teacher:
+
+| sounds, band | `now` | `today` | `sharp` | `man9` |
+|---|---|---|---|---|
+| hisses S SH F TH, 2.5 to 5 kHz | +1.8 | **-1.5** | 0.0 | -6.6 |
+| hisses, 2.5 to 7 kHz (the band of the rule) | +1.2 | **-1.4** | -0.1 | -6.8 |
+| S only, 2.5 to 7 kHz | +1.0 | -2.2 | -0.2 | -7.0 |
+| SH only, 2.5 to 7 kHz | +0.2 | -2.2 | -0.4 | -10.3 |
+| bursts of P T K, 1 to 2.5 / 2.5 to 7 kHz | -1.0 / -1.4 | -2.1 / -1.5 | -0.9 / +0.2 | +2.2 / -2.6 |
+| V DH Z, 2.5 to 7 kHz | -1.1 | -1.3 | -1.4 | -7.1 |
+| vowels, 1 to 2.5 / 2.5 to 5 kHz | +1.0 / -0.6 | +0.2 / -0.8 | +2.1 / +2.3 | +3.7 / +0.9 |
+
+  So today's correction makes the hisses 2.6 dB weaker than `now`, but `now` was 1.2 dB too strong. The four hisses together are already inside the 1.5 dB of the rule; S and SH alone are not. `sharp` has the level of the teacher. The vowels lose 0.8 dB at 1 to 2.5 kHz, less than the check said for its band.

@@ -36,8 +36,8 @@ export function say(text, person, repair) {
   const score = speaker.score(text, 1, 1, person.startsWith('man9') ? 'breath' : 'none', person)
   Corrector.prototype.numbersOf = repair ? REPAIRS[repair](numbersOf, score) : numbersOf
   const tracks = NewVoice.prototype.tracksOf.call({ speaker, ctx: { sampleRate: FS } }, score)
-  let ended = false, more = true; const all = []
-  port = { postMessage: (m) => (ended ||= m.type === 'ended') }
+  let ended = false, more = true, start = 0; const all = []
+  port = { postMessage: (m) => { ended ||= m.type === 'ended'; if (m.type === 'start') start = m.start } }
   const thread = new Thread({}); const post = (data) => thread.port.onmessage({ data: structuredClone(data) })
   post({ type: 'play', id: 1, score: tracks.empty(), names: tracks.names, steps: score.steps })
   const next = (n) => { const t = performance.now(); const q = tracks.next(n); T.network += performance.now() - t; if (q) post({ type: 'piece', id: 1, ...q }); return q }
@@ -47,7 +47,7 @@ export function say(text, person, repair) {
     const b = new Float32Array(128); const t = performance.now(); thread.process([], [[b]]); T.audio += performance.now() - t; all.push(b); globalThis.currentTime += 128 / FS
     if (all.length > 60000) throw new Error('no end')
   }
-  const s = new Float32Array(all.length * 128); all.forEach((b, i) => s.set(b, 128 * i)); return [s, T, score]
+  const s = new Float32Array(all.length * 128); all.forEach((b, i) => s.set(b, 128 * i)); return [s.subarray(Math.round(start * FS)), T, score] // the thread waits until the correction is there
 }
 const cost = {}; let peak = 0
 for (const [id, text] of Object.entries(JSON.parse(readFileSync(input, 'utf8')))) for (const form of forms) for (noise of noises.split(',').map(Number)) {
