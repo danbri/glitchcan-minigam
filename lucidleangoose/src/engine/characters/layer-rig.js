@@ -35,7 +35,7 @@ export function boneIndex(name, left = 0) {
   return NM + i
 }
 
-const { sqrt, sin, cos, acos, atan2, exp, max, min, hypot } = Math
+const { sqrt, sin, cos, acos, atan2, max, min, hypot } = Math
 const clamp = (v, a = 0, b = 1) => min(b, max(a, v))
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
@@ -81,25 +81,12 @@ export function carry(m, b, p) {
   return [0, 4, 8].map((r) => m[o + r] * p[0] + m[o + r + 1] * p[1] + m[o + r + 2] * p[2] + m[o + r + 3])
 }
 
-export function discWeights(disc, rest) {
-  // Share of the turn for each disc: most near the joint of the solver, and the mean height is the height of that joint.
-  function share(from, to, y, wide) {
-    let lo = y - .2, hi = y + .2, w
-    for (let k = 0; k < 40; k++) {
-      const c = (lo + hi) / 2
-      w = disc.slice(from, to).map((d) => exp(-(((d[1] - c) / wide) ** 2)))
-      const s = w.reduce((a, b) => a + b, 0)
-      w = w.map((v) => v / s)
-      if (w.reduce((a, v, i) => a + v * disc[from + i][1], 0) < y) lo = c
-      else hi = c
-    }
-    return w
-  }
-  // The head link pivots below C7. Fitting its height would concentrate
-  // nearly the entire rotation at T1. Equal compliance minimizes the sum
-  // of squared angular steps and spreads closure error over all six discs.
-  const low = share(0, 6, rest[CHEST][1], .035), high = Array(6).fill(1 / 6)
-  return { low, high }
+// The physical chest and head are aggregate links. Fitting either
+// pivot height with a narrow Gaussian concentrates almost half a trunk
+// turn at one disc. Equal compliance minimizes squared angular steps
+// and shares the position closure residual between both endpoints.
+export function discWeights() {
+  return { low: Array(6).fill(1/6), high: Array(6).fill(1/6) }
 }
 
 /**

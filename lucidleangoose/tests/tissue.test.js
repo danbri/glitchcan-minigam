@@ -182,3 +182,40 @@ test('a close exterior match keeps searching for a nearer face on the same limb'
   assert.deepEqual([...t.sure], [1,0,1])
   assert.deepEqual([...t.node], [4,5,6,7, 0,0,0,0, 0,1,2,3])
 })
+
+test('lumbar closure spreads trunk rotation across six discs', async () => {
+  const {discWeights}=await import('../src/engine/characters/layer-rig.js')
+  const {low,high}=discWeights()
+  for(const chain of [low,high]){
+    assert.equal(chain.length,6)
+    assert.ok(Math.abs(chain.reduce((a,b)=>a+b,0)-1)<1e-7)
+    assert.ok(chain.every(w=>w>0 && w<=.20))
+  }
+})
+
+test('the sliding sheet follows both shoulder blades and the rib-pelvis interface', async () => {
+  const {tissueSetup}=await import('../src/engine/characters/tissue.js')
+  const {slidingSupports}=await import('../src/engine/characters/tissue-glide.js')
+  const {tables}=tissueSetup(await read(),COUNT)
+  const before=tables.share.slice(),ids=slidingSupports(tables)
+  const w=new Float32Array(ids.buffer)
+  const blades=[0,1].map(s=>boneIndex('scapula',s))
+  const sliding=[0,0], waist=[0,0]
+  for(let i=0;i<tables.N;i++){
+    const a=5*i,b=tables.bone[4*i]
+    if(!ids[a])continue
+    const shares=w.slice(a+1,a+5)
+    assert.ok(shares.every(x=>0<=x && x<=1))
+    assert.ok(Math.abs(shares.reduce((s,x)=>s+x,0)-1)<1e-6)
+    if(!tables.hold[i])continue
+    if([boneIndex('pelvis'),boneIndex('chest')].includes(b)){waist[Number(tables.node[3*i+2]>0)]++;continue}
+    assert.ok(blades.includes(b)||[0,1].some(s=>b===boneIndex('clavicle',s)))
+    const side=blades.indexOf(b)
+    for(let k=0;k<4;k++){
+      const frame=(ids[a]>>>(8*k))&255
+      if(side>=0 && frame===boneIndex('chest') && shares[k]>.01)sliding[side]++
+    }
+  }
+  assert.ok(sliding.every(n=>n>0) && waist.every(n=>n>0))
+  assert.deepEqual(tables.share,before)
+})

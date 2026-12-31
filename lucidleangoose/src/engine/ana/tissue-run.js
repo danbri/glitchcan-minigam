@@ -1,3 +1,4 @@
+import { slidingSupports } from '../characters/tissue-glide.js'
 import { forearmFibres } from './forearm-fibres.js'
 import { trunkFibres } from './trunk-fibres.js'
 import { tissueChain, tissueSetup } from '../characters/tissue.js'
@@ -9,8 +10,8 @@ import { COUNT } from '../characters/layer-rig.js'
 // written by their GPU producers. This interval is also replayable in tests.
 export function advanceTissueBulk(solver, dt, recruitment, field) {
   const t = Math.min(.1, dt)
-  const steps = Math.min(3, Math.max(1, Math.round(t * 60)))
-  for (let i = 0; i < steps; i++) solver.step(t / steps, null, 2, recruitment, field)
+  const steps = Math.min(6, Math.max(1, Math.round(t * 60)))
+  for (let i = 0; i < steps; i++) solver.step(t / steps, null, 2, recruitment, field, steps - i)
   return steps
 }
 
@@ -19,6 +20,7 @@ export function tissueMaterial(file, linkRest, { forearms = true } = {}) {
   const setup = tissueSetup(file, COUNT)
   if (linkRest) setup.tables = trunkFibres(file, setup.tables, linkRest)
   if (linkRest && forearms) setup.tables = forearmFibres(file, setup.tables, linkRest)
+  setup.tables.glide=slidingSupports(setup.tables)
   return setup
 }
 
