@@ -122,3 +122,41 @@ I had read the record [README.md](README.md) with all its numbers before I wrote
 
   Reason (R, code): the older Kokoro network ends all sentences low, questions too (in its plan 0 of 10 go up), and `melody: 0.5` halves the rise that the work on the real readers put in on purpose. That work measured 64 % rising ends in questions of real readers and 56 % for our man ([real rhythm](../real-rhythm-20261230/README.md), section 20, R). So `manboth` and all women with `melody: 0.5` (also the woman of people-live-17) lose a repair that was made from real people. A person can hear this: "Did you lock the back door?" sounds like a statement (I).
 - Same time, **and the judges reward this fault** (M, looked at after the fact, 40 texts, `both` - `sharp`): in the five yes-or-no questions (b02, b08, b21, d02, d13) UTMOS22 +0.104 (0.034), SCOREQ +0.081 (0.025), DistillMOS +0.157 (0.065). In the 35 other texts UTMOS22 only **+0.022 (0.016)**, SCOREQ +0.048 (0.018), DistillMOS +0.027 (0.013). So without the questions UTMOS22 does not show the gain (1.4 standard errors); the two others keep a small one.
+- 07:21 UTC, **the melody in the voices of four real men** (M, 20 old-book sentences each, WORLD, every melody in the range of the reader; mean over the men, standard error over the sentences):
+
+| in the voices of real men | UTMOS22 | SCOREQ | DistillMOS | DNSMOS P.808 | NISQA (not used) |
+|---|---|---|---|---|---|
+| middle (manboth) - ours | +0.027 (0.010) | +0.063 (0.011) | -0.012 (0.021) | -0.015 (0.012) | +0.002 (0.015) |
+| his own pitch - ours | +0.037 (0.013) | +0.105 (0.020) | +0.101 (0.026) | -0.016 (0.014) | +0.030 (0.017) |
+| his own pitch - middle | +0.009 (0.014) | +0.042 (0.019) | +0.113 (0.036) | -0.001 (0.013) | +0.028 (0.016) |
+| older Kokoro network - ours | +0.010 (0.014) | +0.045 (0.017) | -0.041 (0.027) | -0.023 (0.013) | +0.004 (0.021) |
+| am_michael's - ours | +0.021 (0.013) | +0.042 (0.019) | +0.054 (0.030) | -0.008 (0.014) | +0.005 (0.013) |
+| am_fenrir's - ours | -0.014 (0.015) | +0.004 (0.021) | +0.031 (0.033) | -0.015 (0.011) | +0.032 (0.015) |
+| wrong sentence - ours | -0.124 (0.012) | -0.143 (0.020) | -0.081 (0.024) | -0.010 (0.010) | -0.001 (0.021) |
+
+  The judges do here what they must do: his own pitch is on top, a wrong sentence is at the bottom. **The new middle melody is over ours in two judges by more than 2 standard errors** (UTMOS22 +0.027 (0.010), SCOREQ +0.063 (0.011)), in a voice that has nothing of Kokoro. DistillMOS and DNSMOS P.808 hear no difference. The melody of am_fenrir gains nothing. So by my rule 3 the gain of the melody of the man is **not** only "more like Kokoro". My forecast (0.00) was wrong. These sentences are statements: they say nothing about the questions.
+- Same time, **the woman, opinion on 16 new texts** (M, from text, four noises), and with the 24 of the record:
+
+| form | texts | UTMOS22 | SCOREQ | DistillMOS | DNSMOS P.808 | NISQA (not used) |
+|---|---|---|---|---|---|---|
+| wboth | 16 | 4.344 | 4.601 | 4.020 | 3.859 | 3.459 |
+| wclear | 16 | 4.347 | 4.594 | 4.054 | 3.857 | 3.457 |
+| wstops | 16 | 4.336 | 4.531 | 3.672 | 3.754 | 3.442 |
+| wstill | 16 | 4.348 | 4.593 | 4.051 | 3.856 | 3.460 |
+| heart | 16 | 4.483 | 4.791 | 4.400 | 3.952 | 3.670 |
+| **wclear - wboth** | 16 | +0.003 (0.002) 13 | -0.007 (0.002) 1 | +0.033 (0.006) 15 | -0.003 (0.005) 7 | -0.001 (0.007) 9 |
+| **wclear - wstops** | 16 | +0.011 (0.009) 12 | +0.063 (0.014) 13 | +0.382 (0.065) 16 | +0.103 (0.029) 13 | +0.015 (0.037) 6 |
+| **wboth - wstops** | 16 | +0.008 (0.008) 9 | +0.070 (0.014) 16 | +0.348 (0.063) 15 | +0.105 (0.030) 13 | +0.016 (0.040) 6 |
+| **wstill - wclear** | 16 | +0.001 (0.001) 10 | -0.001 (0.001) 8 | -0.002 (0.002) 8 | -0.001 (0.001) 7 | +0.002 (0.003) 7 |
+| **heart - wclear** | 16 | +0.136 (0.035) 16 | +0.197 (0.035) 15 | +0.347 (0.064) 15 | +0.095 (0.043) 11 | +0.213 (0.053) 14 |
+
+| form | texts | UTMOS22 | SCOREQ | DistillMOS | DNSMOS P.808 | NISQA (not used) |
+|---|---|---|---|---|---|---|
+| wboth | 40 | 4.349 | 4.539 | 4.049 | 3.850 | 3.490 |
+| wclear | 40 | 4.350 | 4.531 | 4.078 | 3.849 | 3.505 |
+| wstops | 40 | 4.339 | 4.482 | 3.643 | 3.758 | 3.420 |
+| **wclear - wboth** | 40 | +0.001 (0.001) 27 | -0.007 (0.001) 5 | +0.029 (0.004) 36 | -0.001 (0.004) 15 | +0.015 (0.006) 26 |
+| **wclear - wstops** | 40 | +0.011 (0.006) 29 | +0.049 (0.009) 31 | +0.435 (0.048) 37 | +0.090 (0.017) 32 | +0.085 (0.028) 25 |
+| **wboth - wstops** | 40 | +0.010 (0.006) 27 | +0.056 (0.009) 34 | +0.406 (0.048) 36 | +0.092 (0.018) 33 | +0.069 (0.029) 24 |
+
+  The numbers of the record are there again, to the third digit: SCOREQ -0.007 (0.002), DistillMOS up, UTMOS22 and DNSMOS P.808 the same. The strict rule of the record fails again (3 standard errors); with a size of 0.02 (my rule 8, written before the numbers) **the opinion stays**. One still filter behind the engine (`wstill`, five points, the same for all texts) gives the same as `womanclear` within 0.002 in all judges: the colour is an equaliser and nothing more.
