@@ -23,10 +23,10 @@ sub("    this.rise = question ? (reading.rise ?? 0) : 0\n  }\n", """    this.ris
     while (from > 0 && from > n - 3 && !syllables[from].accent) from--
     if (!syllables[from].accent) from = Math.max(0, n - 1)
     const middle = from ? sum(pitch.slice(0, from).map(sum)) / from / 4 : 0
-    const [a, b] = [0, 0].map(() => clip(this.asks(), -1.6, 1.6))
+    const [a, b] = [0, 0].map(() => clip(this.asks(), -1.8, 1.8))
     const after = !this.tag && (words.at(-2)?.end || words.at(-3)?.end) // "..., please?": a smaller rise
-    const end = Math.max(1.5, 4 + 2.8 * a)
-    const size = Math.max(1.5, ((from < n ? 7.2 : 5.6) + 2.9 * (0.42 * a + 0.9 * b)) * (after ? 0.75 : 1))
+    const end = Math.max(1.5, 4 + 3 * a)
+    const size = Math.max(1.5, ((from < n ? 7.2 : 5.6) + 3.5 * (0.4 * a + 0.9 * b)) * (after ? 0.75 : 1))
     for (let i = from; i <= n; i++) {
       const part = i === n ? (from === n ? UP.alone : UP.last) : i === from ? UP.strong : UP.weak
       pitch[i] = part.map((v) => middle + (end - size * (1 - v)) / 3)

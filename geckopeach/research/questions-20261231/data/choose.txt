@@ -1,38 +1,38 @@
 up, end from the sound | up, end from the points: [['womandrift', 'wdrift'], ['womanask', 'wask'], ['mancalm', 'mcalm'], ['manask', 'mask']]
-a01   5.0   2.0 |   6.9   3.7   up  ||    8.1   2.4 |   7.6   1.8   up  ||    6.7   1.7 |   9.8   4.2   up  ||    6.5   4.6 |   7.0   5.0   up   Did the baby sleep through the thunder?
-a02   1.6  -2.5 |   2.5  -2.2   --  ||    8.9   6.4 |  11.3   8.6   up  ||    1.7   1.7 |   2.0   2.0   --  ||    4.4   5.8 |   6.1   5.9   up   Is there any soap in the guest room?
-a03   0.2  -1.7 |   2.4   0.5   --  ||    3.4   2.4 |   4.3   3.4   up  ||    2.5  -1.3 |   4.0   0.2   up  ||    9.2   4.9 |  11.1   7.1   up   Can your cousin really play the harp?
-a04   1.2  -0.4 |   3.1   0.7   --  ||    2.8   2.7 |   2.8   3.0   up  ||    9.4   5.6 |  11.4   4.2   up  ||    6.1   4.2 |   7.3   3.1   up   Were the tickets cheaper on Tuesday?
-a05   4.3   1.8 |   6.4   3.1   up  ||    3.5   0.0 |   8.3   4.3   up  ||    3.5  -1.6 |   6.4   0.4   up  ||    7.2   1.4 |   9.1   2.8   up   Has the doctor called you back yet?
-a06   2.0  -1.2 |   1.7  -1.7   --  ||    6.2   5.7 |   6.9   6.2   up  ||    6.2   8.2 |   7.8   8.4   up  ||    4.7   4.9 |   4.9   5.0   up   Should I put the ladder in the garage?
-a07   0.7  -6.1 |   1.7  -4.6   --  ||    3.0   0.8 |   4.1   2.8   up  ||    4.6   2.5 |   4.2   3.8   up  ||    4.0   2.0 |   3.1   2.6   up   Do you know the woman in the blue coat?
-a08   0.3  -2.2 |   1.6  -1.2   --  ||    1.1   0.9 |   1.7   1.6   --  ||    1.7   0.1 |   2.9   1.6   --  ||    6.0   4.0 |   6.3   4.5   up   Will the shop take it back without a receipt?
-a09   1.6  -2.7 |   3.0  -1.4   --  ||    6.5   2.1 |   6.9   2.9   up  ||    5.9   3.0 |   6.5   5.4   up  ||    5.4   2.4 |   4.9   2.9   up   Am I too late for breakfast?
-a10   2.9   1.3 |   4.3   3.3   up  ||    4.0   2.3 |   4.0   3.1   up  ||    2.3  -0.9 |   4.0   0.6   up  ||    7.6   2.6 |   7.8   3.1   up   Would they mind if we sat here?
-a11   4.0   3.1 |   5.1   4.3   up  ||    7.8   4.7 |   9.7   6.4   up  ||    7.3   4.1 |   8.4   5.4   up  ||    2.7   1.1 |   1.5   1.3   up   Did you see it?
-a12   1.7   0.7 |   2.0   1.0   --  ||    2.8   4.8 |   6.0   4.5   up  ||    3.6   4.3 |   6.8   6.6   up  ||    3.1   3.7 |   7.6   7.3   up   Is that all?
-b01   5.1  -1.9 |   6.7  -0.1   up  ||    6.9   5.6 |   5.9   5.6   up  ||   12.6  11.6 |  11.6  11.5   up  ||    7.9   4.6 |   7.5   4.1   up   Is this seat taken?
-b02   2.7   2.7 |   5.7   4.7   up  ||    6.9   5.0 |   8.5   6.8   up  ||    4.5   0.9 |   7.7   2.3   up  ||    3.9   3.5 |  12.8   5.3   up   Did you lock the back door?
-b03   1.7  -1.9 |   2.6  -1.4   --  ||    8.2   5.4 |   9.7   6.6   up  ||    2.7   0.3 |   3.7  -0.2   up  ||    5.2   2.4 |   6.5   1.9   up   Would your sister like some more tea?
-b04   1.1  -3.5 |   3.6  -1.6   --  ||   10.3   6.4 |  10.2   6.4   up  ||    4.0  -0.2 |   5.8   2.0   up  ||    3.0   1.3 |   3.2   1.6   up   Can we stop for a minute?
-b05   8.2   1.8 |   9.7   4.1   up  ||   10.3   3.4 |   6.2   3.6   up  ||    1.7  -0.9 |   4.2   1.9   --  ||   10.7   4.3 |  10.9   4.9   up   Have they finished painting the kitchen?
-b06   1.9   0.4 |   2.2  -0.4   --  ||    4.8   5.4 |   8.6   5.6   up  ||    5.2   6.8 |   8.5   7.3   up  ||    7.7   8.3 |  10.0   8.8   up   Is it still raining in Leeds?
-b07   4.8   3.9 |   6.7   6.3   up  ||    5.4   1.8 |   5.1   1.9   up  ||    3.1   2.3 |   5.7   4.2   up  ||    3.3   2.0 |   3.2   2.4   up   Do you want me to carry that?
-b08   2.2  -1.3 |   4.7   1.1   up  ||    6.0   3.9 |   6.4   5.6   up  ||    5.7   1.3 |   7.4   3.9   up  ||    4.3   0.3 |   5.0   1.7   up   Are the children asleep yet?
-b09   0.3  -2.5 |   5.2   0.5   --  ||    4.5   1.3 |   8.0   3.8   up  ||    0.1  -2.1 |   5.8   2.5   --  ||    3.2  -0.7 |   6.7   1.6   up   Was that the last train to Norwich?
-b10   2.2   0.8 |   5.8   3.6   up  ||    2.6   1.3 |   3.5   1.5   up  ||    3.7   0.1 |   5.2   1.6   up  ||    6.6   4.8 |   6.7   4.7   up   Does the shop open on Sunday?
-t01   0.4  -4.5 |   0.0  -4.6   --  ||    8.2   4.4 |   6.2   4.9   up  ||    0.6  -2.4 |   0.9  -2.0   --  ||    8.6   1.9 |   6.1   2.1   up   It gets dark early here, doesn't it?
-t02   0.4  -6.5 |   0.0  -8.1   --  ||    4.2   3.1 |   5.0   3.1   up  ||    0.1  -2.0 |   0.6  -3.4   --  ||    4.2   3.8 |   4.3   4.2   up   You haven't told him, have you?
-t03   3.2  -1.6 |   6.1   1.4   up  ||    3.6   3.4 |   3.0   3.1   up  ||    6.4   5.8 |   7.4   6.8   up  ||    6.7   6.1 |   7.0   6.6   up   You're leaving already?
-t04   1.9   0.0 |   2.6  -1.3   --  ||    3.4   2.6 |   6.1   3.5   up  ||    2.9   3.0 |   7.3   3.9   up  ||    1.5   1.6 |   5.9   2.5   --   The whole cake is gone?
-t05   4.2   0.5 |   7.5   2.7   up  ||    7.8   5.6 |   8.3   5.8   up  ||    4.8   2.9 |   7.5   5.5   up  ||    6.9   4.9 |   7.4   5.2   up   Really?
-t06   3.6   0.7 |   6.4   3.2   up  ||    4.0   1.6 |   4.4   1.7   up  ||    3.7  -0.2 |   5.4   1.3   up  ||    6.4   8.3 |   6.5   7.3   up   If the train is late, will you wait for me?
-t07   2.4   0.3 |   4.1   1.8   up  ||   11.3   8.4 |  10.9   8.1   up  ||    9.8   5.5 |  10.4   6.3   up  ||    8.5   1.4 |   8.9   2.0   up   After all that trouble, is the engine still broken?
-t08   5.3   4.1 |   7.0   5.7   up  ||    9.6   1.8 |   9.5   1.7   up  ||    1.4   0.7 |   2.7   2.2   --  ||    6.5   7.8 |   6.6   8.3   up   Didn't he bring his own towel?
-t09   2.3  -0.6 |   4.2   1.1   up  ||    4.1   2.8 |   2.1   2.9   up  ||    4.4   1.8 |   6.6   3.8   up  ||    5.5   5.5 |   3.9   5.6   up   Excuse me, does this bus stop at the hospital?
+a01   5.0   2.0 |   6.9   3.7   up  ||    8.4   2.4 |   7.8   1.8   up  ||    6.7   1.7 |   9.8   4.2   up  ||    6.5   4.7 |   7.0   5.2   up   Did the baby sleep through the thunder?
+a02   1.6  -2.5 |   2.5  -2.2   --  ||    9.8   6.5 |  12.4   8.9   up  ||    1.7   1.7 |   2.0   2.0   --  ||    4.2   6.0 |   6.3   6.1   up   Is there any soap in the guest room?
+a03   0.2  -1.7 |   2.4   0.5   --  ||    3.4   2.4 |   4.1   3.4   up  ||    2.5  -1.3 |   4.0   0.2   up  ||    9.3   5.1 |  11.4   7.4   up   Can your cousin really play the harp?
+a04   1.2  -0.4 |   3.1   0.7   --  ||    2.1   2.7 |   1.9   3.0   up  ||    9.4   5.6 |  11.4   4.2   up  ||    6.2   4.2 |   7.4   3.1   up   Were the tickets cheaper on Tuesday?
+a05   4.3   1.8 |   6.4   3.1   up  ||    4.1   0.1 |   8.8   4.3   up  ||    3.5  -1.6 |   6.4   0.4   up  ||    6.8   0.9 |   9.1   2.9   up   Has the doctor called you back yet?
+a06   2.0  -1.2 |   1.7  -1.7   --  ||    6.3   5.9 |   7.1   6.3   up  ||    6.2   8.2 |   7.8   8.4   up  ||    4.6   5.0 |   4.8   5.1   up   Should I put the ladder in the garage?
+a07   0.7  -6.1 |   1.7  -4.6   --  ||    3.0   0.8 |   4.0   2.7   up  ||    4.6   2.5 |   4.2   3.8   up  ||    4.0   1.9 |   3.0   2.5   up   Do you know the woman in the blue coat?
+a08   0.3  -2.2 |   1.6  -1.2   --  ||    1.1   0.9 |   1.6   1.6   --  ||    1.7   0.1 |   2.9   1.6   --  ||    6.1   4.1 |   6.4   4.6   up   Will the shop take it back without a receipt?
+a09   1.6  -2.7 |   3.0  -1.4   --  ||    6.9   2.2 |   6.9   2.7   up  ||    5.9   3.0 |   6.5   5.4   up  ||    5.3   2.3 |   4.5   2.8   up   Am I too late for breakfast?
+a10   2.9   1.3 |   4.3   3.3   up  ||    3.5   2.0 |   3.5   3.0   up  ||    2.3  -0.9 |   4.0   0.6   up  ||    7.7   2.5 |   8.0   3.0   up   Would they mind if we sat here?
+a11   4.0   3.1 |   5.1   4.3   up  ||    8.8   5.3 |  10.2   6.6   up  ||    7.3   4.1 |   8.4   5.4   up  ||    2.8   1.1 |   1.4   1.3   up   Did you see it?
+a12   1.7   0.7 |   2.0   1.0   --  ||    2.8   4.8 |   5.8   4.6   up  ||    3.6   4.3 |   6.8   6.6   up  ||    3.2   3.8 |   7.9   7.6   up   Is that all?
+b01   5.1  -1.9 |   6.7  -0.1   up  ||    7.1   5.5 |   5.6   5.4   up  ||   12.6  11.6 |  11.6  11.5   up  ||    8.2   4.5 |   7.7   4.1   up   Is this seat taken?
+b02   2.7   2.7 |   5.7   4.7   up  ||    7.4   5.2 |   9.0   6.9   up  ||    4.5   0.9 |   7.7   2.3   up  ||    3.8   3.4 |  12.9   5.3   up   Did you lock the back door?
+b03   1.7  -1.9 |   2.6  -1.4   --  ||    8.0   5.4 |   9.9   6.8   up  ||    2.7   0.3 |   3.7  -0.2   up  ||    5.2   2.4 |   6.5   1.9   up   Would your sister like some more tea?
+b04   1.1  -3.5 |   3.6  -1.6   --  ||   10.2   5.8 |  10.9   6.6   up  ||    4.0  -0.2 |   5.8   2.0   up  ||    2.7   1.2 |   2.6   1.5   up   Can we stop for a minute?
+b05   8.2   1.8 |   9.7   4.1   up  ||   10.3   3.4 |   6.1   3.6   up  ||    1.7  -0.9 |   4.2   1.9   --  ||   11.8   4.5 |  11.8   4.9   up   Have they finished painting the kitchen?
+b06   1.9   0.4 |   2.2  -0.4   --  ||    4.5   5.5 |   8.7   5.7   up  ||    5.2   6.8 |   8.5   7.3   up  ||    7.8   8.9 |  10.6   9.4   up   Is it still raining in Leeds?
+b07   4.8   3.9 |   6.7   6.3   up  ||    5.6   1.8 |   5.2   1.9   up  ||    3.1   2.3 |   5.7   4.2   up  ||    3.0   1.9 |   3.0   2.3   up   Do you want me to carry that?
+b08   2.2  -1.3 |   4.7   1.1   up  ||    6.0   4.2 |   6.5   5.7   up  ||    5.7   1.3 |   7.4   3.9   up  ||    4.4   0.3 |   5.0   1.5   up   Are the children asleep yet?
+b09   0.3  -2.5 |   5.2   0.5   --  ||    4.7   1.3 |   8.2   3.9   up  ||    0.1  -2.1 |   5.8   2.5   --  ||    3.3  -0.5 |   6.7   1.6   up   Was that the last train to Norwich?
+b10   2.2   0.8 |   5.8   3.6   up  ||    2.0   0.9 |   2.9   1.4   up  ||    3.7   0.1 |   5.2   1.6   up  ||    6.6   4.8 |   6.7   4.7   up   Does the shop open on Sunday?
+t01   0.4  -4.5 |   0.0  -4.6   --  ||    8.7   4.5 |   6.5   4.9   up  ||    0.6  -2.4 |   0.9  -2.0   --  ||    9.1   1.7 |   6.5   2.1   up   It gets dark early here, doesn't it?
+t02   0.4  -6.5 |   0.0  -8.1   --  ||    4.5   3.4 |   5.0   3.0   up  ||    0.1  -2.0 |   0.6  -3.4   --  ||    4.1   3.8 |   4.3   4.2   up   You haven't told him, have you?
+t03   3.2  -1.6 |   6.1   1.4   up  ||    3.2   3.3 |   2.1   2.9   up  ||    6.4   5.8 |   7.4   6.8   up  ||    6.6   6.2 |   6.9   6.7   up   You're leaving already?
+t04   1.9   0.0 |   2.6  -1.3   --  ||    3.1   2.6 |   6.1   3.4   up  ||    2.9   3.0 |   7.3   3.9   up  ||    1.5   1.6 |   5.8   2.4   --   The whole cake is gone?
+t05   4.2   0.5 |   7.5   2.7   up  ||    7.9   5.8 |   8.6   6.0   up  ||    4.8   2.9 |   7.5   5.5   up  ||    7.0   5.0 |   7.5   5.2   up   Really?
+t06   3.6   0.7 |   6.4   3.2   up  ||    4.0   1.7 |   4.4   1.7   up  ||    3.7  -0.2 |   5.4   1.3   up  ||    6.7   8.6 |   6.8   7.6   up   If the train is late, will you wait for me?
+t07   2.4   0.3 |   4.1   1.8   up  ||   11.6   8.6 |  11.6   8.4   up  ||    9.8   5.5 |  10.4   6.3   up  ||    9.3   1.7 |   9.5   2.0   up   After all that trouble, is the engine still broken?
+t08   5.3   4.1 |   7.0   5.7   up  ||   10.8   1.8 |  10.8   1.7   up  ||    1.4   0.7 |   2.7   2.2   --  ||    6.6   8.7 |   6.7   9.2   up   Didn't he bring his own towel?
+t09   2.3  -0.6 |   4.2   1.1   up  ||    3.9   2.2 |   1.6   2.3   up  ||    4.4   1.8 |   6.6   3.8   up  ||    5.2   5.6 |   3.7   5.7   up   Excuse me, does this bus stop at the hospital?
 t10   0.8  -4.8 |   0.0  -4.7   --  ||    0.8  -4.8 |   0.0  -4.7   --  ||    0.3  -2.7 |   0.0  -3.0   --  ||    0.3  -2.7 |   0.0  -3.0   --   And did the neighbours complain, or were they asleep?
 t11   2.0  -5.4 |   1.0  -6.8   --  ||    2.0  -5.4 |   1.0  -6.8   --  ||    0.1  -3.7 |   0.3  -3.7   --  ||    0.1  -3.7 |   0.3  -3.7   --   Would you like the red one or the green one?
-t12   1.9  -1.5 |   1.8  -3.4   --  ||    2.3   4.5 |  10.2   5.3   up  ||    6.2   7.0 |   9.6   8.4   up  ||    4.5   3.9 |   6.3   5.1   up   Could you hold this for a moment, please?
+t12   1.9  -1.5 |   1.8  -3.4   --  ||    2.0   4.7 |  10.4   5.5   up  ||    6.2   7.0 |   9.6   8.4   up  ||    3.1   3.8 |   6.4   5.2   up   Could you hold this for a moment, please?
 o01   1.5  -5.3 |   1.2  -5.9   --  ||    1.5  -5.3 |   1.2  -5.9   --  ||    0.6  -7.5 |   0.9  -7.2   --  ||    0.6  -7.5 |   0.9  -7.2   --   Which of these keys opens the cellar?
 o02   0.8  -3.8 |   0.2  -5.1   --  ||    0.8  -3.8 |   0.2  -5.1   --  ||    0.2  -6.5 |   0.0  -6.7   --  ||    0.2  -6.5 |   0.0  -6.7   --   Why does the kettle make that awful noise?
 o03   0.2  -1.3 |   0.0  -2.5   --  ||    0.2  -1.3 |   0.0  -2.5   --  ||    0.9  -4.8 |   0.0  -7.2   --  ||    0.9  -4.8 |   0.0  -7.2   --   How many people work on the night shift?
@@ -43,15 +43,15 @@ womandrift a up 4 of 12 middle size of those 4.2 SD of up 1.5 end middle -0.8
 womandrift b up 6 of 10 middle size of those 3.8 SD of up 2.2 end middle -0.5
 womandrift o up 1 of 6 middle size of those 4.2 SD of up 1.3 end middle -2.8
 womandrift t up 6 of 12 middle size of those 3.4 SD of up 1.4 end middle -1.0
-womanask a up 11 of 12 middle size of those 4.0 SD of up 2.4 end middle 2.4
-womanask b up 10 of 10 middle size of those 6.5 SD of up 2.3 end middle 4.4
+womanask a up 11 of 12 middle size of those 4.1 SD of up 2.8 end middle 2.4
+womanask b up 10 of 10 middle size of those 6.6 SD of up 2.4 end middle 4.7
 womanask o up 1 of 6 middle size of those 4.2 SD of up 1.3 end middle -2.8
-womanask t up 10 of 12 middle size of those 4.1 SD of up 3.2 end middle 2.9
+womanask t up 10 of 12 middle size of those 4.3 SD of up 3.4 end middle 3.0
 mancalm a up 10 of 12 middle size of those 5.2 SD of up 2.4 end middle 2.1
 mancalm b up 8 of 10 middle size of those 4.2 SD of up 3.2 end middle 0.6
 mancalm o up 0 of 6 middle size of those 0.0 SD of up 0.2 end middle -4.8
 mancalm t up 7 of 12 middle size of those 4.8 SD of up 2.9 end middle 1.2
-manask a up 12 of 12 middle size of those 5.7 SD of up 1.8 end middle 3.8
-manask b up 10 of 10 middle size of those 4.8 SD of up 2.5 end middle 3.0
+manask a up 12 of 12 middle size of those 5.7 SD of up 1.8 end middle 3.9
+manask b up 10 of 10 middle size of those 4.8 SD of up 2.8 end middle 2.9
 manask o up 0 of 6 middle size of those 0.0 SD of up 0.2 end middle -4.8
-manask t up 9 of 12 middle size of those 6.5 SD of up 2.8 end middle 3.8
+manask t up 9 of 12 middle size of those 6.6 SD of up 3.0 end middle 3.8

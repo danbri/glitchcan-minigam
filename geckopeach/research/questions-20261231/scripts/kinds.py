@@ -1,11 +1,11 @@
 """The kind of a question from its words. kind(words, ends) -> plain, short, say (a statement with a question mark), tag, choice, polite (please or a name after it), wh, . (no question)"""
 import re
 WH = set('who whom whose what which where when why how'.split()); HELP = set("is are was were am do does did have has had can could will would shall should may might must ain".split())
-LEAD = set('and but so then well oh ah now or yes no please why what'.split()); PRE = set('in on at to for from with by of about under'.split()); PRO = set('i you he she it we they there not'.split())
+LEAD = set('and but so then well oh ah now or yes no please'.split()); PRE = set('in on at to for from with by of about under'.split()); PRO = set('i you he she it we they there not'.split())
 root = lambda w: re.sub(r"n?'.*", '', w.lower()); root = (lambda f: lambda w: {'ca': 'can', 'wo': 'will', 'sha': 'shall', 'does': 'does'}.get(f(w), f(w)))(root)
 def start(t):
     k = 0
-    while k < len(t) - 1 and t[k] in LEAD and not (t[k] in WH and t[k + 1] in HELP): k += 1
+    while k < len(t) - 1 and t[k] in LEAD: k += 1
     if t[k] in WH or (t[k] in PRE and k + 1 < len(t) and t[k + 1] in WH): return 'wh'
     return 'yn' if t[k] in HELP and k + 1 < len(t) else ''
 def kind(words, ends):

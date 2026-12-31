@@ -1,27 +1,27 @@
 
 WOMEN 
 kind, sentences, readers
-plain                               493  110 | up  77 (2) | up by 4  61 (2) | those: size  6.4 (4.5 to 9.2) end over middle  4.1 (1.3 to 6.6) | not up: end -3.7 (-6.5 to -0.6) | SD of up 4.0
-short                               116   56 | up  67 (4) | up by 4  53 (5) | those: size  8.2 (4.4 to 10.3) end over middle  4.9 (2.2 to 7.2) | not up: end -4.7 (-7.2 to -2.6) | SD of up 4.6
-say                                 285   88 | up  51 (3) | up by 4  40 (3) | those: size  6.4 (4.2 to 8.4) end over middle  4.4 (1.3 to 6.3) | not up: end -4.6 (-7.0 to -2.8) | SD of up 4.0
+plain                               492  110 | up  77 (2) | up by 4  61 (2) | those: size  6.4 (4.5 to 9.2) end over middle  4.1 (1.3 to 6.6) | not up: end -3.6 (-6.4 to -0.6) | SD of up 3.9
+short                                83   45 | up  78 (5) | up by 4  63 (5) | those: size  8.2 (4.7 to 11.4) end over middle  5.6 (2.8 to 7.6) | not up: end -4.7 (-6.6 to -2.6) | SD of up 4.6
+say                                 213   78 | up  64 (3) | up by 4  50 (3) | those: size  6.5 (4.2 to 8.5) end over middle  4.5 (1.5 to 6.4) | not up: end -4.1 (-6.7 to -2.1) | SD of up 4.1
 tag                                  55   35 | up  71 (6) | up by 4  58 (7) | those: size  7.0 (4.9 to 9.4) end over middle  4.9 (2.6 to 7.1) | not up: end -4.2 (-5.1 to -3.2) | SD of up 4.3
 choice                               22   14 | up  45 (11) | up by 4  32 (10) | those: size  6.2 (3.3 to 7.5) end over middle  3.2 (-0.3 to 6.0) | not up: end -5.7 (-7.3 to -4.5) | SD of up 3.4
 polite                               64   38 | up  70 (6) | up by 4  41 (6) | those: size  4.4 (2.9 to 6.8) end over middle  3.1 (1.4 to 5.9) | not up: end -2.1 (-5.2 to -0.8) | SD of up 3.6
-wh                                  485  115 | up  27 (2) | up by 4  19 (2) | those: size  5.8 (3.6 to 8.0) end over middle  2.0 (-0.2 to 4.6) | not up: end -5.4 (-7.7 to -3.5) | SD of up 3.2
+wh                                  591  120 | up  26 (2) | up by 4  18 (2) | those: size  5.8 (3.6 to 8.2) end over middle  1.8 (-0.3 to 4.7) | not up: end -5.3 (-7.6 to -3.5) | SD of up 3.2
 .                                 15326  146 | up  24 (0) | up by 4  13 (0) | those: size  4.2 (2.9 to 6.3) end over middle  0.7 (-1.3 to 3.2) | not up: end -3.9 (-5.6 to -2.4) | SD of up 2.5
 plain: by syllables
   2 to 5                            103   55 | up  79 (4) | up by 4  61 (5) | those: size  6.6 (4.3 to 9.3) end over middle  3.8 (1.2 to 7.5) | not up: end -3.4 (-7.1 to -0.4) | SD of up 4.0
   6 to 9                            143   73 | up  78 (3) | up by 4  61 (4) | those: size  5.9 (4.7 to 8.8) end over middle  3.7 (0.7 to 6.9) | not up: end -3.8 (-6.3 to -1.1) | SD of up 4.0
   10 to 14                           97   53 | up  77 (4) | up by 4  63 (5) | those: size  6.2 (4.7 to 9.0) end over middle  3.7 (1.5 to 5.2) | not up: end -4.3 (-5.9 to -0.3) | SD of up 3.8
-  15 to 24                           92   48 | up  72 (5) | up by 4  63 (5) | those: size  7.3 (5.0 to 9.8) end over middle  4.9 (3.3 to 6.7) | not up: end -3.5 (-6.5 to -0.5) | SD of up 4.1
+  15 to 24                           91   48 | up  73 (5) | up by 4  64 (5) | those: size  7.3 (5.0 to 9.8) end over middle  4.9 (3.3 to 6.7) | not up: end -3.3 (-6.3 to -0.4) | SD of up 4.1
   25 to 99                           58   46 | up  79 (5) | up by 4  55 (7) | those: size  5.1 (3.5 to 8.4) end over middle  4.2 (1.6 to 6.6) | not up: end -3.4 (-6.2 to -2.4) | SD of up 3.9
 plain: syllables after the last strong one
   0                                 216   85 | up  75 (3) | up by 4  58 (3) | those: size  5.7 (4.2 to 8.9) end over middle  3.8 (1.3 to 6.3) | not up: end -3.3 (-5.7 to -0.5) | SD of up 3.8
   1                                 178   79 | up  82 (3) | up by 4  69 (3) | those: size  7.1 (4.8 to 10.0) end over middle  4.2 (1.1 to 6.9) | not up: end -4.5 (-6.4 to -2.0) | SD of up 4.0
-  2                                  69   43 | up  72 (5) | up by 4  57 (6) | those: size  6.0 (4.5 to 8.9) end over middle  5.3 (1.8 to 7.8) | not up: end -3.6 (-6.9 to 0.6) | SD of up 4.1
+  2                                  68   43 | up  74 (5) | up by 4  57 (6) | those: size  6.0 (4.5 to 8.9) end over middle  5.3 (1.8 to 7.8) | not up: end -2.9 (-6.6 to 0.7) | SD of up 4.1
   3                                  30   25 | up  73 (8) | up by 4  47 (9) | those: size  5.3 (3.9 to 7.7) end over middle  3.5 (2.3 to 5.0) | not up: end -3.2 (-5.5 to -2.9) | SD of up 3.2
 plain: last word is a small word or not
-  True                              140   67 | up  75 (4) | up by 4  56 (4) | those: size  6.7 (4.0 to 9.2) end over middle  4.1 (1.6 to 7.0) | not up: end -3.8 (-6.3 to -2.2) | SD of up 4.2
+  True                              139   67 | up  76 (4) | up by 4  56 (4) | those: size  6.7 (4.0 to 9.2) end over middle  4.1 (1.6 to 7.0) | not up: end -3.8 (-6.2 to -2.1) | SD of up 4.2
   False                             353  103 | up  78 (2) | up by 4  63 (3) | those: size  6.4 (4.6 to 9.1) end over middle  4.1 (1.2 to 6.5) | not up: end -3.6 (-6.5 to -0.5) | SD of up 3.8
 plain, those that go up:
   after the last strong syllable: 0 161 | lowest point, syllables from the start of the strong one -0.8 (-2.8 to 0.0) | from the lowest to the top  7.6 (5.2 to 10.3) | strong syllable less the mean  0.4 (-1.5 to 2.5) | last less the mean  0.4 (-1.5 to 2.5) | inside the last  4.5 (2.0 to 6.7)
@@ -31,38 +31,30 @@ readers with 5 or more plain questions: 42 share that goes up, 10, 50, 90 %: [0.
 
 MEN 
 kind, sentences, readers
-plain                               330   91 | up  75 (2) | up by 4  60 (3) | those: size  6.7 (4.6 to 10.4) end over middle  4.3 (1.8 to 7.0) | not up: end -3.3 (-5.3 to -0.4) | SD of up 4.5
-short                                93   45 | up  69 (5) | up by 4  47 (5) | those: size  6.1 (3.7 to 9.5) end over middle  3.2 (1.9 to 6.4) | not up: end -5.9 (-8.3 to -3.2) | SD of up 4.5
-say                                 189   70 | up  47 (4) | up by 4  38 (4) | those: size  7.2 (4.3 to 9.7) end over middle  4.2 (2.6 to 6.8) | not up: end -4.4 (-7.4 to -2.2) | SD of up 4.2
+plain                               326   91 | up  75 (2) | up by 4  60 (3) | those: size  6.7 (4.6 to 10.4) end over middle  4.3 (1.8 to 7.0) | not up: end -3.3 (-5.4 to -0.7) | SD of up 4.5
+short                                79   41 | up  73 (5) | up by 4  51 (6) | those: size  6.2 (3.7 to 9.8) end over middle  3.2 (1.9 to 7.0) | not up: end -4.2 (-8.1 to -2.9) | SD of up 4.6
+say                                 140   56 | up  56 (4) | up by 4  46 (4) | those: size  7.7 (5.0 to 9.7) end over middle  4.5 (3.0 to 7.2) | not up: end -4.1 (-6.4 to -1.4) | SD of up 4.3
 tag                                  25   17 | up  76 (9) | up by 4  64 (10) | those: size  6.3 (5.1 to 9.3) end over middle  3.9 (2.7 to 6.2) | not up: end -6.4 (-7.7 to -3.3) | SD of up 4.0
 choice                                9    9 | up  56 (17) | up by 4  22 (14) | those: size  3.3 (3.3 to 8.9) end over middle  4.3 (2.2 to 9.3) | not up: end -7.2 (-7.6 to -6.9) | SD of up 3.4
 polite                               37   28 | up  70 (8) | up by 4  51 (8) | those: size  5.1 (4.0 to 6.6) end over middle  5.3 (2.7 to 6.4) | not up: end -0.8 (-2.7 to 0.6) | SD of up 3.3
-wh                                  345   92 | up  26 (2) | up by 4  17 (2) | those: size  4.9 (3.4 to 7.5) end over middle  3.1 (-0.3 to 4.4) | not up: end -6.1 (-8.6 to -3.4) | SD of up 2.8
+wh                                  412   99 | up  26 (2) | up by 4  17 (2) | those: size  4.9 (3.4 to 7.4) end over middle  3.0 (-0.2 to 4.1) | not up: end -6.1 (-8.4 to -3.4) | SD of up 2.8
 .                                 12184  137 | up  20 (0) | up by 4  11 (0) | those: size  4.3 (2.9 to 6.6) end over middle  0.5 (-1.7 to 3.4) | not up: end -4.9 (-6.7 to -3.2) | SD of up 2.5
 plain: by syllables
   2 to 5                             83   47 | up  73 (5) | up by 4  63 (5) | those: size  7.3 (4.6 to 11.2) end over middle  4.3 (1.8 to 8.7) | not up: end -3.5 (-4.8 to -1.2) | SD of up 4.9
   6 to 9                             87   55 | up  80 (4) | up by 4  61 (5) | those: size  6.1 (4.5 to 10.8) end over middle  4.4 (1.5 to 6.8) | not up: end -3.3 (-5.6 to 0.7) | SD of up 4.6
-  10 to 14                           56   34 | up  75 (6) | up by 4  59 (7) | those: size  6.1 (4.5 to 8.3) end over middle  3.5 (2.1 to 6.2) | not up: end -3.4 (-4.8 to -1.2) | SD of up 4.0
-  15 to 24                           58   37 | up  69 (6) | up by 4  57 (7) | those: size  6.7 (4.8 to 9.5) end over middle  4.6 (2.0 to 6.6) | not up: end -3.7 (-5.3 to -0.9) | SD of up 4.2
-  25 to 99                           46   37 | up  76 (6) | up by 4  57 (7) | those: size  6.2 (4.1 to 9.3) end over middle  4.4 (2.3 to 7.1) | not up: end -2.1 (-5.3 to 0.5) | SD of up 4.3
+  10 to 14                           55   33 | up  75 (6) | up by 4  58 (7) | those: size  6.1 (4.5 to 8.2) end over middle  3.5 (2.0 to 6.2) | not up: end -3.4 (-4.8 to -1.2) | SD of up 4.0
+  15 to 24                           57   36 | up  68 (6) | up by 4  58 (7) | those: size  6.9 (4.9 to 9.7) end over middle  4.6 (2.3 to 6.6) | not up: end -3.7 (-5.3 to -0.9) | SD of up 4.2
+  25 to 99                           44   36 | up  80 (6) | up by 4  59 (7) | those: size  6.2 (4.1 to 9.3) end over middle  4.4 (2.3 to 7.1) | not up: end -3.1 (-6.2 to -2.1) | SD of up 4.3
 plain: syllables after the last strong one
-  0                                 166   70 | up  77 (3) | up by 4  62 (4) | those: size  7.0 (4.6 to 10.1) end over middle  3.9 (2.1 to 6.2) | not up: end -3.7 (-5.4 to -2.8) | SD of up 4.5
-  1                                 102   58 | up  77 (4) | up by 4  67 (5) | those: size  6.3 (4.8 to 10.6) end over middle  5.2 (2.3 to 7.5) | not up: end -2.4 (-4.6 to -0.2) | SD of up 4.4
-  2                                  40   31 | up  60 (8) | up by 4  42 (8) | those: size  5.9 (3.8 to 10.4) end over middle  5.6 (1.1 to 7.9) | not up: end -2.9 (-4.5 to 0.5) | SD of up 4.3
+  0                                 165   70 | up  77 (3) | up by 4  62 (4) | those: size  7.0 (4.6 to 10.2) end over middle  3.9 (2.2 to 6.2) | not up: end -3.7 (-5.4 to -2.8) | SD of up 4.5
+  1                                 100   58 | up  78 (4) | up by 4  67 (5) | those: size  6.2 (4.8 to 10.4) end over middle  5.2 (2.3 to 7.2) | not up: end -2.6 (-5.1 to -1.1) | SD of up 4.3
+  2                                  39   30 | up  62 (8) | up by 4  44 (8) | those: size  5.9 (3.8 to 10.4) end over middle  5.6 (1.1 to 7.9) | not up: end -3.2 (-4.9 to 0.3) | SD of up 4.3
   3                                  22   21 | up  77 (9) | up by 4  41 (10) | those: size  4.5 (2.8 to 10.6) end over middle  4.0 (1.5 to 8.9) | not up: end  0.7 (-4.4 to 0.9) | SD of up 5.2
 plain: last word is a small word or not
   True                               72   47 | up  72 (5) | up by 4  54 (6) | those: size  6.2 (4.2 to 10.9) end over middle  4.2 (0.5 to 7.9) | not up: end -2.7 (-3.7 to 0.5) | SD of up 5.0
-  False                             258   83 | up  76 (3) | up by 4  61 (3) | those: size  6.8 (4.6 to 10.1) end over middle  4.3 (2.2 to 6.9) | not up: end -3.5 (-5.7 to -0.8) | SD of up 4.3
+  False                             254   83 | up  76 (3) | up by 4  62 (3) | those: size  6.8 (4.6 to 10.1) end over middle  4.3 (2.2 to 6.8) | not up: end -3.5 (-5.8 to -1.1) | SD of up 4.3
 plain, those that go up:
-  after the last strong syllable: 0 128 | lowest point, syllables from the start of the strong one -0.2 (-2.2 to -0.2) | from the lowest to the top  8.9 (5.8 to 12.2) | strong syllable less the mean  0.7 (-0.9 to 3.2) | last less the mean  0.7 (-0.9 to 3.2) | inside the last  4.7 (2.8 to 8.2)
-  after the last strong syllable: 1 79 | lowest point, syllables from the start of the strong one -0.2 (-2.2 to 0.1) | from the lowest to the top  9.4 (6.4 to 12.5) | strong syllable less the mean -1.2 (-2.7 to 0.1) | last less the mean  3.3 (1.6 to 6.4) | inside the last  1.7 (0.3 to 3.9)
+  after the last strong syllable: 0 127 | lowest point, syllables from the start of the strong one -0.2 (-2.2 to -0.2) | from the lowest to the top  9.0 (5.9 to 12.3) | strong syllable less the mean  0.7 (-0.9 to 3.2) | last less the mean  0.7 (-0.9 to 3.2) | inside the last  4.8 (2.8 to 8.3)
+  after the last strong syllable: 1 78 | lowest point, syllables from the start of the strong one -0.2 (-2.2 to 0.2) | from the lowest to the top  9.3 (6.4 to 12.4) | strong syllable less the mean -1.2 (-2.8 to 0.1) | last less the mean  3.3 (1.5 to 6.3) | inside the last  1.8 (0.3 to 4.0)
   after the last strong syllable: 2 24 | lowest point, syllables from the start of the strong one  0.5 (-0.2 to 1.8) | from the lowest to the top  9.7 (5.5 to 13.4) | strong syllable less the mean  0.0 (-2.9 to 2.1) | last less the mean  2.9 (-0.7 to 5.7) | inside the last  3.8 (2.6 to 4.2)
 readers with 5 or more plain questions: 27 share that goes up, 10, 50, 90 %: [0.6 0.8 1. ]
-F after the strong one 0 145
-[[0.0, -0.10000000149011612, -0.30000001192092896, -0.30000001192092896], [-0.10000000149011612, -0.4000000059604645, -0.4000000059604645, -0.8999999761581421], [-0.10000000149011612, -0.6000000238418579, -1.0, -1.399999976158142], [-1.2000000476837158, -1.0, 1.7000000476837158, 3.700000047683716]]
-F after the strong one 1 143
-[[0.10000000149011612, -0.10000000149011612, -0.4000000059604645, -0.5], [-0.30000001192092896, -0.5, -0.800000011920929, -1.399999976158142], [-1.399999976158142, -1.899999976158142, -1.5, -1.5], [0.800000011920929, 2.700000047683716, 3.5, 3.700000047683716]]
-M after the strong one 0 120
-[[0.20000000298023224, 0.0, -0.4000000059604645, -0.800000011920929], [0.0, 0.0, -0.10000000149011612, -0.5], [-0.4000000059604645, -0.800000011920929, -1.2000000476837158, -1.600000023841858], [-1.100000023841858, -0.10000000149011612, 2.299999952316284, 3.5999999046325684]]
-M after the strong one 1 79
-[[-0.0, -0.10000000149011612, -0.20000000298023224, -0.5], [0.20000000298023224, -0.20000000298023224, -0.699999988079071, -1.2000000476837158], [-0.800000011920929, -1.2000000476837158, -0.800000011920929, -0.20000000298023224], [2.0999999046325684, 3.200000047683716, 5.400000095367432, 5.800000190734863]]
