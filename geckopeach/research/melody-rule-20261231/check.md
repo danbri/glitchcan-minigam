@@ -1,0 +1,59 @@
+# Independent check of the repair by rule (started 31 December 2026, 18:25 UTC)
+
+By an assistant that did not write this work. Branch `wip/geckospeach-slide-check`. Marks: M measured, R read, I inferred, N not tested. Standard errors (SE) in ( ).
+**No person has judged these voices. Only the owner's ear decides; a computer score never proves a good voice.**
+I had read the record [README.md](README.md) with all its numbers, and all its scripts, before I wrote this. Sections 1 to 5 were written and pushed before any number of this check.
+
+## 1. The question
+The record says: `mpc1` (persons `manevenmean`, `womanevenmean`) passes. Is this true for other readers, sentences and noises, is it more than a flatter melody, and may it go on a page or take the place of the live melody?
+
+## 2. Seen by reading, before any number (R)
+1. **The fit is on `dev.clean`, the last test on `test.clean`.** The scripts show no way from the test readers to the twelve numbers. I make the fit again to be sure.
+2. **The measures are the thing that was repaired.** Twelve numbers were fitted to the mean of the readers, and at least 10 of the 18 faults are the same places (end, movement at the end, start, after and before a comma). That they come inside is nearly certain. The older check showed that a melody of a WRONG sentence is outside in only 8 of 66. So "5 of 66" is a proof that the mean was moved, not of a better voice.
+3. **"Flatter" is hidden by the rule "same spread".** After the correction all that is left is made 1.26 times wider. So the slide gets smaller and all other movements get larger: strong words, and also errors.
+4. **ARCTIC fails, and the rule does not count it.** The older record had likeness on ARCTIC as its rule 3 (not under `p` by more than 0.02). This record took `test.clean` for this guard before its numbers. `mpc1` loses 0.09 and 0.14 there. No judge heard these ARCTIC recordings with the new forms, although the older record has all controls for them. This is the most important hole.
+5. **Short sentences.** The numbers for the start (three syllables) and for the end lie on top of each other in a sentence of two to four syllables. A fixed rise of 2 to 3 semitones inside the last syllable meets "Thank you." and "Not yet.". The record tested ten short statements, none of two or three syllables in a table.
+6. The middle of 32 readings still has a small part of chance: the lot depends on the text and on the place in the paragraph. "No chance" is right for the same text at the same place.
+7. The times in the log of the record are later than the times of the commits with the same results (example: log 13:15, commit 13:02). Not important, but the order must be taken from the commits.
+8. The base is people-live-20. The live voices are now `manask` and `womanask` (people-live-22).
+
+## 3. Tests
+New readers: `dev.other` and `test.other` of LibriTTS (about 66 readers; not in the learning, not in `dev.clean` or `test.clean`). Names as in the record. My controls:
+- `soft`: `p` in statements made smaller toward the middle by ONE factor, so that the last syllable of statements is as low as in `mpc1` on `dev.clean`. Not made wider again. This is "only flatter".
+- `flat2`: the same, but the factor is chosen so that the change (root mean square) is as large as from `p` to `mpc1`.
+- `else`: the correction of `mpc1` on the same middle, but its rows are given to other syllables of the same sentence by lot: the same size, wrong places.
+
+**A. The fit again** from the tables of the author; the numbers that the new readers would give; the 66 measures on the new readers for `p`, `c5`, `mpc1`, `soft`, `flat2`, `else`; how sure is the count (readers drawn again 200 times).
+**B. Recordings of the new readers**, 60 clips (26 statements, 6 yes-or-no, 6 question word, 8 lists, 14 paragraphs; questions only as a control that they are equal): `own4`, `wrong`, `p`, `mpc1`, `c5`, `soft`, `else`; three judges; SE over readers.
+**C. ARCTIC**, 198 recordings, ten readers, plain sentences: `mpc1` and `c5`, three judges, against `p`, `own4` and `other` of the older record.
+**D. In our engine, points of the pitch**: all statements of the new readers (text only): how often the end goes up by 2 semitones or more, or over the middle, by length, against the readers on the same sentences. Short answers (`check/data/texts-short.json`, 42) and what readers do in statements of 1 to 4 syllables.
+**E. In our engine, sound**: 24 new texts with 4 paragraphs (`check/data/texts-check.json`), noises of the engine 11 and 12: opinion of three judges (does it change in the same direction as in B?), wrong words at 0 dB in `people` and `pink` noise (Whisper small, Parakeet, Zipformer, Moonshine, Canary), clicks, level, peak.
+**F. Questions**: 14 alone and 4 in small paragraphs: the same points as today? Does the statement after a question change its start?
+**G. Page**: build from the script, compare with the folder of the author, page-check, first sound with a slow processor (4 times slower), the words of the page against the numbers, 390 px, the clips against the key and their order.
+**H. people-live-22 as base**: engine script, questions, older persons.
+
+## 4. Rules (I keep them)
+- **"Not fitted on the test data" holds** if my fit on `dev.clean` gives the same numbers to 0.01.
+- **"The measures come inside" holds** if on the new readers `mpc1` has at least 5 fewer outside than `p`. **"More than flatter" holds** if it also has at least 5 fewer than `soft` and than `else`.
+- **"No loss inside recordings" holds** if in B the mean of the three judges, `mpc1` less `p` (statements, lists, paragraphs), is -0.02 or higher; **does not hold** if it is under -0.02 by itself and under 0 by 2 SE; else not shown. The same rule for C, reported apart: C is the case "single plain sentence".
+- **"The judges say the same in recordings and in the engine"**: the sign of `mpc1` - `p` is the same for the mean of three in B, C and E, or all are inside 2 SE of 0 (then: "both say nothing").
+- **New fault: ends.** In D the share of statements that go up by 2 or more at the end is over that of the readers by 2 SE and by 5 points, in any length group with 100 sentences or more. Short answers: more than 4 of the 34 with two syllables or more go up by 2 or more, where `p` does not.
+- **Words**: loss if over +1 point and 2 SE for a person.
+- **Questions**: one other point = does not hold.
+- **The page may be shown to the owner as a trial** if it works, says the truth and no fault spoils the comparison. **`mpc1` may take the place of the live melody** only if A, B, C, D, E and F hold AND the owner prefers it. A pass of programs alone is never enough.
+
+## 5. Forecasts (I, before any number)
+| | forecast |
+|---|---|
+| A: fit again / outside of 66 on the new readers: `p`, `c5`, `mpc1`, `soft`, `flat2`, `else` | the same / 17, 12, 6, 14, 20, 22 |
+| B: `mpc1` less `p`, mean of three / `c5` / `soft` / `else` | -0.015 / -0.005 / -0.03 / -0.10 |
+| C: `mpc1` less `p` / `c5` | **-0.05 (0.01)** / -0.01 |
+| D: statements that go up by 2 or more: readers, `p`, `mpc1` | 20 %, 1 %, 15 %; in 2 to 8 syllables 20 %, 2 %, 35 % |
+| D: short answers that go up, of 34: `p` / `mpc1`, man and woman | 1 / 10 each |
+| E: opinion, `mpc1` less `p`, man / woman | -0.01 / 0.00 |
+| E: wrong words, man / woman | 0 (1) / 0 (1) |
+| F | the same points; also in paragraphs |
+| G | passes; with a slow processor the first sound of `mpc1` is 100 ms later |
+| my chance that `mpc1` is fit to take the place of the live melody | 15 % |
+
+## 6. Log
