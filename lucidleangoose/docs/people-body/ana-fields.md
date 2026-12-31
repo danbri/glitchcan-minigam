@@ -1194,3 +1194,46 @@ the −42 N·s trial. Peak head-to-floor load fell from 2,175 N to zero
 at −51 N·s and rose from zero to 1,926 N at −45 N·s. The best transfer
 score dropped from 0.487 to 0.429. The changes correct reversed
 leverage. Recovery and head safety remain unresolved.
+
+### Choosing a landing for repeated practice
+
+A local comparison on the earlier hip and knee geometry used the
+same −38, +1 N·s landing, seed 839 and nine attempts per version.
+An extra bounded PPO step on the six arm readouts raised their
+combined weight norm from 0.022 to 0.443 after 15 updates. Mean
+reward fell from 1.4145 to 1.3980, the mean longest simultaneous
+foot plant shortened from 142 to 128 ticks, and peak head contact
+with the body rose from 281 to 330 N. Neither version lifted.
+The trainer retains the ordinary joint update.
+
+Recovery batches now add a third fall to the quiet stance, two
+lateral nudges and two existing falls. This extra body receives a
+backward impulse of 36–52 N·s with a lateral component of up to
+3 N·s. During training it runs without exploration until a supported
+seat or halfway through the nine seconds. Those decisions inform
+the critic and recurrent history but receive no actor credit. No
+input identifies the extra body. Both frozen policies see the same
+additional fall drawn independently of training. All three falls
+must pass. Archived two-fall comparisons remain readable.
+
+The trainer now chooses the seat for repeated practice after
+observing the entire fall. It prioritizes a sustained supported lift,
+then sustained transfer, then a sustained bilateral plant, breaking
+ties with the instantaneous score of the saved state. Sustained
+finger overload ranks last. The original head-load exclusion still
+applies when saving states. All three bouts use the same choice.
+The report keeps the historical peak transfer count and separately
+counts 100 ms above 0.45 without excess finger loading. A transfer
+alone earns no credit as a completed rise.
+
+Two local WebGPU runs with seed 10509 produced identical statistics
+through the full training fall before replay. The former choice
+held both soles for one tick. The other held them for 94 ticks.
+In the first three parallel attempts from the former seat, none
+reached bilateral support and peak floor load at the head was 615 N.
+From the newly selected seat all three reached support. The peak
+floor load at the head was zero, but head contact with the body
+reached 207 N. The lightest measured pelvic support with both soles
+loaded was 40.7% of body weight. No attempt lifted. This comparison
+preceded the separate sustained transfer counter. It measures a change
+in which state receives training, not a policy gain on unseen falls.

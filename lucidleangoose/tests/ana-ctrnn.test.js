@@ -421,3 +421,78 @@ test('heavy finger support cannot substitute for a palm or pass a recovery scree
   trial.stats[3].fingerHold=24
   assert.ok(recoveryScreen(base.stats,trial.stats).includes('sustained finger load 3'))
 })
+
+test('a moderate landing delays exploration only in its lane, then trains from the live state',async()=>{
+  const {quietApproach,transferImpulse}=await import('../scripts/ana-ctrnn.mjs')
+  const rng=random(73)
+  const pushes=Array.from({length:100},()=>transferImpulse(rng))
+  assert.ok(pushes.every(([x,z])=>x>=-52&&x<=-36&&Math.abs(z)<=3))
+  assert.ok(pushes.some(([x])=>x<-48)&&pushes.some(([x])=>x>-39))
+  assert.ok(pushes.some(([,z])=>z>0)&&pushes.some(([,z])=>z<0))
+  const tape=new Float32Array(6*block)
+  explore(tape,rng,true)
+  const original=tape.slice()
+  assert.equal(quietApproach(tape,null,18,90),true)
+  assert.deepEqual(tape.slice(0,-block),original.slice(0,-block))
+  assert.ok(tape.slice(-block).every(v=>!v))
+  tape.set(original)
+  assert.equal(quietApproach(tape,420,18,90),false)
+  assert.equal(quietApproach(tape,null,45,90),false)
+  assert.deepEqual(tape,original)
+})
+
+test('an extra moderate fall has to recover and cannot weaken the other two gates',async()=>{
+  const {recoveryScreen}=await import('../scripts/ana-ctrnn.mjs')
+  const file='../docs/people-body/captures/ctrnn-52886403517/stream-1-trial-2.jsonl'
+  const [a,b,pair]=readFileSync(new URL(file,import.meta.url),'utf8').trim().split('\n').map(JSON.parse)
+  const ref=[...a.stats,a.stats[4]],trial=[...b.stats,{...b.stats[4],fingerHold:0}]
+  ref[5]={...ref[5],fingerHold:0}
+  assert.throws(()=>recoveryScreen(ref,b.stats),/Incomplete/)
+  const failures=recoveryScreen(ref,trial)
+  assert.deepEqual(failures.slice(0,pair.failures.length),pair.failures)
+  assert.ok(failures.includes('incomplete rise 5'))
+  trial[5].fingerHold=30
+  assert.ok(recoveryScreen(ref,trial).includes('sustained finger load 5'))
+})
+
+test('rehearsal favours demonstrated foot support over a brief promising seat',async()=>{
+  const {practiceSeat}=await import('../scripts/ana-ctrnn.mjs')
+  const seats=new Map([[3,{quality:14,stats:{}}]])
+  const stats={3:{},4:{plantHold:1},5:{plantHold:60}}
+  assert.equal(practiceSeat(seats,stats),undefined)
+  seats.set(4,{quality:12,stats:{satAt:300}})
+  seats.set(5,{quality:11,stats:{satAt:400}})
+  assert.equal(practiceSeat(seats,stats),5)
+  stats[4].plantHold=30
+  assert.equal(practiceSeat(seats,stats),4)
+  stats[5].transferHold=24
+  assert.equal(practiceSeat(seats,stats),5)
+  stats[4].transferHold=36
+  assert.equal(practiceSeat(seats,stats),4)
+  stats[5].liftHold=24
+  assert.equal(practiceSeat(seats,stats),5)
+  stats[5].fingerHold=24
+  assert.equal(practiceSeat(seats,stats),4)
+})
+
+test('sustained transfer excludes impacts, interrupted support and finger overload',async()=>{
+  const {recoveryScore}=await import('../scripts/ana-ctrnn.mjs')
+  const s={grounded:true,satAt:60,ticks:80}
+  const frame=new Float32Array(width)
+  frame.set([.05,.18,.8,.12,.18,.6,.1,.5,.15],telemetry+2)
+  frame.set([.36,.25,0,1,.1,0,0,0,.1,.6],telemetry+17)
+  function step(feet=.18,digits=0){
+    frame[telemetry+6]=feet
+    frame[telemetry+28]=digits
+    s.ticks++
+    recoveryScore(s,frame)
+  }
+  for(let i=0;i<16;i++)step()
+  step(0)
+  for(let i=0;i<16;i++)step()
+  step(.18,.20)
+  assert.ok(s.loadedAt&&!s.transferredAt)
+  assert.equal(s.transferHold,16)
+  for(let i=0;i<24;i++)step()
+  assert.ok(s.transferredAt&&!s.liftedAt&&!s.recovered)
+})

@@ -321,6 +321,30 @@ export function advance(model,failures){
   Object.assign(model,{level,passes})
 }
 
+// One additional fall per group near the backward balance limit.
+// No label identifying this trial is passed to the controller.
+export function transferImpulse(rng){
+  return [-36-16*rng(),(rng()-.5)*6]
+}
+
+// Leave one approach free of exploration until it reaches a held
+// seat, or halfway through the trial if it has not sat. Only silence
+// the noise, never the actual recurrent command. The caller excludes
+// these deterministic decisions from the PPO likelihood.
+export function quietApproach(tape,seat,step,limit){
+  if(seat||step*2>=limit)return false
+  tape.fill(0,tape.length-block)
+  return true
+}
+
+// Choose once, after the whole fall. A good instant can precede a
+// topple. Prefer a seat that actually led to sustained support.
+export function practiceSeat(branches,stats){
+  const rank=s=>s.fingerHold>=24?-1:s.liftHold>=24?3:s.transferHold>=24?2:s.plantHold>=24?1:0
+  return [...branches].filter(([,b])=>b.stats.satAt&&Number.isFinite(b.quality))
+    .sort(([i,a],[j,b])=>rank(stats[j])-rank(stats[i])||b.quality-a.quality)[0]?.[0]
+}
+
 // Progress must follow actual contact. A stable seat requires load under
 // the pelvis and a clear head. An incidental crouch is not a completed rise.
 export function recoveryScore(s,frame){
@@ -367,6 +391,11 @@ export function recoveryScore(s,frame){
     if(planted)s.closestPlant=Math.min(s.closestPlant??Infinity,offset)
     if(s.plantTicks>=24)s.plantedAt??=s.ticks
     s.bestApproach=Math.max(s.bestApproach??0,approach)
+    // A single spike in the transfer score can be an impact.
+    // Record sustained transfer independently of the peak and of lift.
+    s.transferTicks=load>.45&&!excess?(s.transferTicks??0)+1:0
+    s.transferHold=Math.max(s.transferHold??0,s.transferTicks)
+    if(s.transferTicks>=24)s.transferredAt??=s.ticks
     s.currentLoad=load
     s.bestLoad=Math.max(s.bestLoad??0,load)
     // A short collision can meet the load score. Measure actual lift
@@ -417,9 +446,9 @@ export function recoveryScore(s,frame){
 }
 
 export function recoveryScreen(a,b){
-  if(a.length!==5||b.length!==5)throw Error('Incomplete recovery pair')
+  if(![5,6].includes(a.length)||b.length!==a.length)throw Error('Incomplete recovery pair')
   const failures=compare(a.slice(0,3),b.slice(0,3)).filter(f=>f!=='no reward gain')
-  for(const i of [3,4]){
+  for(let i=3;i<a.length;i++){
     const t=b[i],base=a[i]
     if(!t.grounded||!t.riseTicks||!t.satAt||!t.recovered)failures.push('incomplete rise '+i)
     if(t.headN>base.headN)failures.push('head load '+i)

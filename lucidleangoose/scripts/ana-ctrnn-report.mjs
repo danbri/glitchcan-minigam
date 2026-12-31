@@ -23,7 +23,10 @@ for(const dir of process.argv.slice(2)){
     progress={resume:origin.resume,updates:training.length,samples:latest.samples-origin.samples}
   }
   const paired=rows.filter(x=>x.stage==='paired')
-  const recovery=last.stats.length===5
+  const count=last.stats.length
+  assert.ok([3,5,6].includes(count))
+  const recovery=count>3
+  for(const row of training)assert.equal(row.stats.length,count)
   const failures={},passed=[]
   const cases=['quiet','positive','negative'].map(name=>({name,reference:[],candidate:[]}))
   for(const p of paired){
@@ -34,6 +37,8 @@ for(const dir of process.argv.slice(2)){
       assert.equal(r.length,1)
       const [s]=r
       assert.equal(s.seed,p.seed)
+      assert.equal(s.stats.length,count)
+      assert.equal(s.push.length,count)
       assert.equal(s.updates,p.updates)
       assert.equal(s.samples,checkpoint.samples)
       assert.ok(s.stats.every(t=>t.ticks===(recovery?2159:719)))
@@ -63,7 +68,13 @@ for(const dir of process.argv.slice(2)){
     }
     const milestones=['grounded','riseTicks','satAt','loadedAt','extendedAt','recovered']
     if('selfHeadN' in last.stats[3])milestones.push('plantedAt','liftedAt')
+    if('transferHold' in last.stats[3])milestones.push('transferredAt')
     for(const k of milestones)outcomes[stage][k]=records.filter(r=>r[k]).length
+    if(count===6){
+      const moderate=records.filter((_,i)=>i%3===2)
+      outcomes[stage].moderate={trials:moderate.length}
+      for(const k of milestones)outcomes[stage].moderate[k]=moderate.filter(r=>r[k]).length
+    }
     if('fingerHold' in last.stats[3]){
       outcomes[stage].fingerOverloads=records.filter(r=>r.fingerHold>=24).length
       outcomes[stage].palmAssisted=records.filter(r=>r.assistHold>=24).length
@@ -83,6 +94,8 @@ for(const dir of process.argv.slice(2)){
     const supported=efforts.filter(s=>Number.isFinite(s.highestSupportedHip))
     practice={seats:new Set(rehearsals.map(r=>r.id)).size,bouts:rehearsals.length,
       efforts:efforts.length,supported:supported.length,
+      ...('transferHold' in efforts[0]?{sustainedTransfers:efforts.filter(s=>s.transferHold>=24).length,
+        maxTransferTicks:Math.max(...efforts.map(s=>s.transferHold))}:{}),
       ...('fingerHold' in efforts[0]?{assisted:efforts.filter(s=>s.assistHold>=24).length,
         maxAssistTicks:Math.max(...efforts.map(s=>s.assistHold)),
         fingerOverloads:efforts.filter(s=>s.fingerHold>=24).length}:{}),

@@ -1,10 +1,10 @@
 import { defaultWeights, features } from '../src/engine/ana/ctrnn-gpu.js'
 import { interval, random } from './ana-stability.mjs'
-import { block, width, actionStart, telemetry, explore, seatPersistence, fit, parity, compare, advance, recoveryScore, recoveryScreen, branchQuality } from './ana-ctrnn.mjs'
+import { block, width, actionStart, telemetry, explore, seatPersistence, fit, parity, compare, advance, recoveryScore, recoveryScreen, branchQuality, practiceSeat, transferImpulse, quietApproach } from './ana-ctrnn.mjs'
 import { motorBatch, studioActor } from '../src/engine/ana/motor-gpu.js'
 
 export async function run({device,module,model,minutes,seed,errors,recovery}){
-  const count=recovery?5:3,size=4*block*count,U=GPUBufferUsage
+  const count=recovery?6:3,size=4*block*count,U=GPUBufferUsage
   const practice=device.createBuffer({size,usage:U.STORAGE|U.COPY_SRC|U.COPY_DST})
   const read=device.createBuffer({size,usage:U.MAP_READ|U.COPY_DST})
   const batch=await motorBatch(device,count,{practice})
@@ -27,25 +27,24 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
     })
     const branches=new Map(),starts=actors.map(()=>0)
     const scenes=actors.map(a=>a.scene)
-    let peers=[]
+    let peers=[],seat
     const rehearsal=30 // three seconds, five complete PPO rollouts
     let previousNoise=null
     let practiceEnd=limit+(recovery&&train?rehearsal:0)
     try{
-      const stats=actors.map(()=>({ticks:0,fingerHold:0,fall:0,steady:0,down:0,headN:0,selfHeadN:0,speed:0,rms:0,peak:0,slip:0,reward:0}))
+      const stats=actors.map(()=>({ticks:0,fingerHold:0,transferHold:0,fall:0,steady:0,down:0,headN:0,selfHeadN:0,speed:0,rms:0,peak:0,slip:0,reward:0}))
       let paths=actors.map(()=>[]),step=0
       for(;step<practiceEnd;step++){
         if(recovery&&train){
           // A deliberate squat supplies a loaded, bent-leg transition
-          // even when neither fall has reached the feet yet.
+          // even when no fall has reached the feet yet.
           if(step===24)actors[0].mode='chair'
           if(step===36)actors[0].mode='balance'
           if(step>=limit&&(step-limit)%rehearsal===0){
             // The two lateral-push trials finished at the end of the
             // full episode. Use those lanes for independent efforts
             // from the same seated body. Start all three together.
-            const seat=[...branches].filter(([,b])=>b.stats.satAt)
-              .sort((a,b)=>b[1].quality-a[1].quality)[0]?.[0]
+            if(step===limit)seat=practiceSeat(branches,stats)
             if(seat!==undefined){
               // Three separate bouts with fresh actions and updated
               // weights. Only training sees a restored GPU bookmark.
@@ -62,7 +61,7 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
               saved.restore(actors[i].runtime)
               starts[i]=saved.tick-step*interval
               stats[i]={...copy,ticks:0,steady:0,speed:0,rms:0,peak:0,reward:0,headN:0,selfHeadN:0,
-                down:0,fall:0,riseTicks:0,absoluteWork:0,carry:0,stoodAt:null,recovered:false,
+                down:0,fall:0,riseTicks:0,transferTicks:0,transferHold:0,transferredAt:null,absoluteWork:0,carry:0,stoodAt:null,recovered:false,
                 highestSupportedHip:undefined,lightestSeat:undefined,assistTicks:0,assistHold:0,fingerTicks:0,fingerHold:0}
             }
           }
@@ -73,6 +72,7 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
         const rho=seatPersistence[bout]
         const carry=bout&&step%6?previousNoise:null
         if(train)explore(tape,rng,recovery,peers.length?1:3,carry,rho)
+        const quiet=train&&recovery&&quietApproach(tape,stats.at(-1).satAt,step,limit)
         previousNoise=bout?tape:null
         const terminal=step+1===limit||(step>=limit&&(step+1-limit)%rehearsal===0)
         device.queue.writeBuffer(practice,0,tape)
@@ -113,11 +113,12 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
             s.rms+=square;s.peak=Math.max(s.peak,peak)
             const slice=(a,b)=>[...data.subarray(p+a,p+b)]
             paths[i].push({x:slice(0,features),before:slice(features,actionStart),after:slice(telemetry+11,telemetry+17),
-              action:slice(actionStart,telemetry),armActive:!!data[p+telemetry+20],recovering:fallTrial&&!!s.grounded,rho:train&&fallTrial&&(k||carry)?rho:0,noise:[...tape.subarray(p+actionStart,p+telemetry)],reward,active,terminal:k===interval-1&&terminal})
+              action:slice(actionStart,telemetry),armActive:!!data[p+telemetry+20],recovering:fallTrial&&!!s.grounded,rho:train&&fallTrial&&(k||carry)?rho:0,noise:[...tape.subarray(p+actionStart,p+telemetry)],reward,
+              active:active&&!(quiet&&i===count-1),terminal:k===interval-1&&terminal})
           }
         }
         if(recovery&&train&&step<limit){
-          for(const i of [0,3,4]){
+          for(const i of [0,3,4,5]){
             const s=stats[i]
             if(i===0?step!==35:(!s.grounded||!s.riseTicks||s.recovered))continue
             const quality=i===0?1:branchQuality(s)
@@ -140,6 +141,7 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
           const results=stats.map(s=>({...s,rms:Math.sqrt(s.rms/s.ticks),steady:s.steady/s.ticks,
             speed:s.speed/s.ticks,reward:s.reward/s.ticks}))
           if(train||step+1===limit)await window.record({id,stage,steps:step+1,
+            ...(recovery&&train?{quietApproach:quiet}:{}),
             ...(peers.length?{bout,correlation:rho,boutEnd:terminal}:{}),
             ...(recovery&&train?{practice:step>=limit?'branch':'whole',peers,branches:[...branches].map(([i,b])=>[i,b.saved.tick,b.stats.satAt?'seat':i===0?'squat':'partial'])}:{}),seed,push,impact,objects,error,
             updates:model.updates,samples:model.samples,stats:results,snapshot:train?model:undefined})
@@ -158,14 +160,15 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
       // Keep the hard backward fall. Alternate the second disturbance
       // between front, long backward and slower backward tumbles.
       ...(recovery?[[-92-14*r(),(r()-.5)*8],
-        [id%3===1?90+14*r():id%3===2?-34-18*r():-78-12*r(),(r()-.5)*14]]:[])]
+        [id%3===1?90+14*r():id%3===2?-34-18*r():-78-12*r(),(r()-.5)*14],transferImpulse(r)]:[])]
     const distractors=r=>[0,...Array.from({length:count-1}).map(()=>r()<.25?0:r()<.5?-.53:.53)]
     const test=random(seed+1000003+id*997)
     const m=5+(model.level??0)
     const practicePush=pushes(rng,m)
     // In the first paired runs only the lower-impulse falls produced
     // a held seat. Rehearse those alongside a full-strength fall.
-    // Keep the frozen comparison distribution unchanged.
+    // Evaluation retains the two harder fall lanes alongside the
+    // additional moderate impulse drawn from the independent test RNG.
     if(recovery && !model.level)practicePush[4]=[-35-9*rng(),(rng()-.5)*14]
     if(!await episode(id,'train',practicePush,6+Math.floor(rng()*6),distractors(rng)))break
     if(performance.now()>=deadline)break
