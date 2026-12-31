@@ -6,12 +6,13 @@
 // The response comes from src/polish.js. Why this size and this level: research/small-room-20261231/README.md
 import { roomResponse } from './polish.js?v=20261231room1'
 
-export const ROOM = { size: 0.1, dB: -21 } // dB: the energy of the echo against the voice
+export const ROOM = { size: 0.1, dB: -21 } // dB: energy of the response; the echo of our voices is 15 dB under the voice, because its low sounds add up
+// size 0.1: 2.8 x 2.3 x 2.4 m, 60 dB in 0.22 s
 const made = {}
 const responseOf = (rate) => (made[rate] ||= roomResponse(rate, ROOM.size)) // [left, right]
 
 export class Room {
-  // 5 ms of work before the press.
+  // The response, before the press (about 10 ms of work).
   static prepare = () => void responseOf(48000)
   constructor(context) {
     const channels = responseOf(context.sampleRate)
