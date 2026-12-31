@@ -1,0 +1,30 @@
+woman 4789 readers, today, new: 25 (0.6) 2 (0.2) 26 (0.6)
+   said 402 readers, today, new: 32 (2.3) 2 (0.7) 56 (2.5)
+   no said 4387 readers, today, new: 25 (0.7) 2 (0.2) 23 (0.6)
+   test 1735 RMS 1.14, largest syllable 2.6, both 16 %; mean moved 0.29; middle only 1.01; largest point in the last syllable 3 or more: 52 %
+   new 3054 RMS 1.15, largest syllable 2.5, both 16 %; mean moved 0.29; middle only 1.01; largest point in the last syllable 3 or more: 53 %
+  up now, not today: 24 % last point higher by 5.6
+   over 1: readers, today, new 40 (0.7) 21 (0.6) 72 (0.6)
+   over 1.5: readers, today, new 31 (0.7) 8 (0.4) 52 (0.7)
+   over 1.85: readers, today, new 27 (0.6) 3 (0.2) 41 (0.7)
+   over 2: readers, today, new 25 (0.6) 2 (0.2) 26 (0.6)
+   over 2.5: readers, today, new 20 (0.6) 0 (0.1) 23 (0.6)
+   over 3: readers, today, new 16 (0.5) 0 (0.0) 20 (0.6)
+   over 4: readers, today, new 11 (0.4) 0 (0.0) 11 (0.5)
+   over 6: readers, today, new 5 (0.3) 0 (0.0) 3 (0.2)
+   new rises between 1.7 and 1.95: 19 %, readers 3 %
+man 3525 readers, today, new: 19 (0.7) 1 (0.2) 18 (0.6)
+   said 196 readers, today, new: 26 (3.1) 1 (0.7) 45 (3.6)
+   no said 3329 readers, today, new: 19 (0.7) 1 (0.2) 16 (0.6)
+   test 1018 RMS 1.10, largest syllable 2.4, both 9 %; mean moved 0.28; middle only 1.02; largest point in the last syllable 3 or more: 32 %
+   new 2507 RMS 1.16, largest syllable 2.4, both 14 %; mean moved 0.32; middle only 1.07; largest point in the last syllable 3 or more: 38 %
+  up now, not today: 17 % last point higher by 4.8
+   over 1: readers, today, new 28 (0.8) 6 (0.4) 47 (0.8)
+   over 1.5: readers, today, new 23 (0.7) 2 (0.3) 30 (0.8)
+   over 1.85: readers, today, new 20 (0.7) 1 (0.2) 23 (0.7)
+   over 2: readers, today, new 19 (0.7) 1 (0.2) 18 (0.6)
+   over 2.5: readers, today, new 16 (0.6) 0 (0.1) 15 (0.6)
+   over 3: readers, today, new 13 (0.6) 0 (0.0) 11 (0.5)
+   over 4: readers, today, new 9 (0.5) 0 (0.0) 6 (0.4)
+   over 6: readers, today, new 4 (0.3) 0 (0.0) 2 (0.2)
+   new rises between 1.7 and 1.95: 8 %, readers 2 %

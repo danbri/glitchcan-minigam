@@ -57,3 +57,17 @@ The record says: the share of ends can be made right (form `vote`), but the chan
 | "no page now" is right | 85 % |
 
 ## 6. Log
+- 21:01 UTC, rules pushed. 21:06 UTC, **A, the author's files again** (M, own code, `check/scripts/again.py`, `check/data/again.txt`; 8,314 statements). **The numbers are right:** readers, today, new: woman 25, 2, 26 %, man 19, 1, 18 %; RMS difference 1.15; both limits of rule 10 in 16 and 9 to 14 %; recordings -0.0196 (0.009), ARCTIC -0.008 (0.005), clips from paragraphs -0.035 (0.010); less `mpc1` +0.018 (0.006). **But two things are not as the record says:**
+  1. **"Said ..." does not hold on the readers of the test.** The record counted it only on `dev.clean`, where the limits were chosen (readers 44 and 40 %, form 43 and 36 %). On the test readers, with the same list of words: readers **32 (2.3)** and **26 (3.1)** %, the form **56 (2.5)** and **45 (3.6)** % (402 and 196 statements). In all others readers 25 and 19 %, the form 23 and 16 %. So after "said" the form goes up nearly two times too often.
+  2. **The share is right only at the limit of 2 semitones, the number that the form is built on.** The form presses each end without a vote under 1.9; so 19 % of the woman's statements end with a rise of 1.7 to 1.95 (readers 3 %; man 8 and 2 %). Share of ends that rise by more than ...:
+
+| more than | woman: readers, today, new | man: readers, today, new |
+|---|---|---|
+| 1 | 40, 21, **72** | 28, 6, **47** |
+| 1.5 | 31, 8, **52** | 23, 2, 30 |
+| 1.85 | 27, 3, **41** | 20, 1, 23 |
+| 2 | 25, 2, 26 | 19, 1, 18 |
+| 3 | 16, 0, 20 | 13, 0, 11 |
+| 4 | 11, 0, 11 | 9, 0, 6 |
+
+  So with a limit of 1.5 every second statement of the woman goes up, as in `mpc1` with a limit of 2. An ear does not know the limit of 2.
