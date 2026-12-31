@@ -60,8 +60,7 @@ export class ReaderMelody {
     const own = [female, before ? 1 : 0, ...(before ?? [0, 0]).map((v) => clip(v, -3, 3))]
     const rows = moreInputs(s, inputs, this.table, paragraph).map((x) => [...x, ...own])
     const seen = this.readBothWays(this.enc, rows)
-    const all = Array.from({ length: this.readings }, () => this.draw(seen, random)).sort((a, b) => a.likely - b.likely)
-    const { out } = all[Math.floor(all.length / 2)] // not the most usual one, not the strangest one
+    const out = mostLikeTheOthers(Array.from({ length: this.readings }, () => this.draw(seen, random)))
     const height = out.map((y) => sum(y) / 4)
     paragraph.before = [sum(height) / height.length, sum(height.slice(-2)) / Math.min(2, height.length)]
     paragraph.index++
@@ -72,7 +71,7 @@ export class ReaderMelody {
     const normal = (most) => clip(Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random()), -most, most)
     const size = dec.state.rows
     let memory = new Float64Array(size)
-    let [y, last, likely] = [[0, 0, 0, 0], 0, 0]
+    let [y, last] = [[0, 0, 0, 0], 0]
     // One value of a mixture of n normal distributions: numbers = their weights (ln), middles and widths (ln).
     const pick = (numbers, n, much) => {
       const weights = Array.from(numbers.slice(0, n), (v) => v / much ** 2)
@@ -82,30 +81,30 @@ export class ReaderMelody {
       while (k < n - 1 && (left -= Math.exp(weights[k] - top)) > 0) k++
       return numbers[n + k] + much * Math.exp(Math.max(-2.5, numbers[2 * n + k])) * normal(2.5)
     }
-    const out = seen.map((e, i) => {
+    return seen.map((e, i) => {
       const input = layer(dec.input, [...e, ...y, last, i ? 0 : 1])
       const gate = layer(dec.gates, memory).map((v, k) => part(v + input[k]))
       const taken = layer(dec.state, memory.map((v, k) => v * gate[size + k]))
       memory = memory.map((v, k) => (1 - gate[k]) * v + gate[k] * Math.tanh(input[2 * size + k] + taken[k]))
       const h = tanh(dec.h1, [...memory, ...e])
-      const levels = layer(dec.p0, h)
-      const level = clip(pick(levels, 4, chance), -7, 7)
-      likely += chances(levels, 4, level)
+      const level = clip(pick(layer(dec.p0, h), 4, chance), -7, 7)
       const slope = pick(layer(dec.p1, tanh(dec.h2, [...h, level])), 3, chanceInside)
       const q = layer(dec.p2, tanh(dec.h3, [...h, level, slope]))
       const c = [level, slope, ...[0, 1].map((k) => q[k] + chanceInside * Math.exp(Math.max(-3, q[2 + k])) * normal(2))]
       last = sum(y) / 4
       return (y = [0, 1, 2, 3].map((k) => c.reduce((a, v, j) => a + v * HALF[j][k], 0)))
     })
-    return { out, likely }
   }
 }
-// ln of how probable v is in such a mixture
-function chances(numbers, n, v) {
-  const parts = Array.from({ length: n }, (_, k) => {
-    const w = Math.max(-2.5, numbers[2 * n + k])
-    return [numbers[k], numbers[k] - w - 0.5 * ((v - numbers[n + k]) / Math.exp(w)) ** 2]
+// Of some readings, the one whose curve is most like the others: not the mean, which no reader says, and not a strange one.
+function mostLikeTheOthers(all) {
+  const curves = all.map((out) => {
+    const flat = out.flat()
+    const mean = sum(flat) / flat.length
+    const size = Math.sqrt(flat.reduce((a, v) => a + (v - mean) ** 2, 1e-9))
+    return flat.map((v) => (v - mean) / size)
   })
-  const all = (k) => Math.log(parts.reduce((a, p) => a + Math.exp(p[k]), 0))
-  return all(1) - all(0)
+  const total = curves[0].map((_, i) => curves.reduce((a, c) => a + c[i], 0))
+  const likeness = curves.map((c) => c.reduce((a, v, i) => a + v * total[i], 0))
+  return all[likeness.indexOf(Math.max(...likeness))]
 }

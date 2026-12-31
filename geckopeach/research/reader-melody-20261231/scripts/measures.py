@@ -49,4 +49,4 @@ if __name__ == '__main__':
     T = Table(*sys.argv[1].split(',')); D = Of(T); y = {} if T.ours is None or not T.ours.shape[1] else {k: T.same(T.today(k)) for k in 'rph'}
     for a in sys.argv[2:]: n, f = a.split('=', 1); y[n] = T.same(np.load(f))
     R = table(D, y, None, int(os.environ.get('LEAST', 20)))
-    if os.environ.get('OUT'): json.dump(R, open(os.environ['OUT'], 'w'), indent=0)
+    if os.environ.get('OUT'): json.dump(R, open(os.environ['OUT'], 'w'), indent=0, default=float)

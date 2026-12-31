@@ -22,18 +22,19 @@ def between(T):
         k = o[a:b]
         if k.any() and not k.all(): z = np.flatnonzero(k); y[a:b] = np.interp(np.arange(b - a), z, y[a:b][z])
     return y.reshape(-1, 4) / UNIT
-def batches(first, size, rng, B, many):
+def batches(first, size, rng, B, many, times=None):
     q = np.searchsorted(SIZES, size); L = []
     for j, t in enumerate(SIZES):
-        k = np.flatnonzero((q == j) & (size > 1)); k = rng.permutation(k); c = max(4, B // t)
+        k = np.flatnonzero((q == j) & (size > 1)); k = k if times is None else np.repeat(k, times[k]); k = rng.permutation(k); c = max(4, B // t)
         for a in range(0, len(k), c): i = np.resize(k[a:a + c], c) if many else k[a:a + c]; e = first[i][:, None] + np.arange(t); L.append(np.where(np.arange(t) < size[i][:, None], e, -1))
     return [L[i] for i in rng.permutation(len(L))]
 class Data:
     def __init__(s, *prefix): s.T = T = Table(*prefix); z = lambda a: np.concatenate([a, a[:1] * 0]); s.x, s.y, s.o = z(inputs(T)), z(between(T)), z(T.o); s.first, s.size = T.first[:-1], np.diff(T.first); ok = np.array([r in T.who for r in T.reader]); s.size = np.where(ok, s.size, 0)
+    def more(s, k): from measures import kind; return np.where([kind(q) in ('yn', 'wh', 'say') for q in s.T.S], k, 1) # questions are only 3 % of the text: they come k times in each pass
     def at(s, i): return s.x[i].astype(np.float32) / 40, s.y[i], s.o[i], (i >= 0).astype(np.float32)
 if __name__ == '__main__':
     out, mins, dev, tr = sys.argv[1], float(sys.argv[2]), sys.argv[3], sys.argv[4].split(','); D, L = Data(dev), Data(*tr); print('dev', len(D.T.S), 'learn', len(L.T.S), 'sentences', len(L.y), 'syllables', len(L.T.who), 'readers', L.T.width, 'inputs', L.x.shape[1], 'without', DROP, flush=True)
-    rng = np.random.default_rng(SEED); key = jax.random.PRNGKey(SEED); w = fresh(rng, L.x.shape[1], WIDE)
+    times = L.more(int(os.environ.get('ASK', 5))); print('questions', (times > 1).sum()); rng = np.random.default_rng(SEED); key = jax.random.PRNGKey(SEED); w = fresh(rng, L.x.shape[1], WIDE)
     if os.environ.get('NODEC'): w['DW'] = w['DW'].at[E:].set(0.)
     o = optax.chain(optax.clip_by_global_norm(1.), optax.scale_by_adam(b2=.99), optax.add_decayed_weights(.02, mask=lambda t: jax.tree.map(lambda v: v.ndim > 1, t))); st = o.init(w); no = bool(os.environ.get('NODEC'))
     def step(w, e, st, x, y, m, on, key, lr):
@@ -45,7 +46,7 @@ if __name__ == '__main__':
     t0 = time.time(); e = w; best = None; pas = 0; n = 0; done = 0; big = np.arange(0)
     while done < 1:
         pas += 1
-        for i in batches(L.first, L.size, rng, 2048, True):
+        for i in batches(L.first, L.size, rng, 2048, True, times):
             key, q = jax.random.split(key); done = (time.time() - t0) / 60 / mins; w, e2, st, v = step(w, e, st, *L.at(i), q, LR * min(1, n / 300) * (.02 + .98 * .5 * (1 + np.cos(np.pi * min(1, done))))); n += 1; e = e2 if n > 200 else w
             if done >= 1: break
             if n % 1000 == 0 or n == 300: s = score(e); best = (s[0], e, n) if best is None or s[0] < best[0] else best; print(f'step {n} pass {pas} {time.time() - t0:.0f} s: other readers {s[0]:.4f} (level {s[1][0]:.4f} slope {s[1][1]:.4f} bend {s[1][2]:.4f}), learning {float(v):.4f}', flush=True)
