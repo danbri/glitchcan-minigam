@@ -223,3 +223,29 @@ If a part is good: an option (off by default), finite samples at all speeds, pit
 
   In loud noise our man is clearer than am_michael (25.8 % and 35.0 %); the woman with the colour is near af_heart (27.4 % and 25.4 %, error 3.0).
 - Same time, **the page** (M): `page.sh` and `page-check.mjs` pass in Chromium at 390 pixels width; first sound 134 to 210 ms for all four persons; Stop, long text, no errors, no sideways scroll, each data file loaded one time. I looked at the picture. `same.mjs` again with the frozen `womanclear`: 33 older persons with the same samples, 198 sounds of the new persons all finite. One thing to know: `womanclear` at a sample rate of 22,050 Hz and pitch 1.5 has a peak of 0.93 in "Pop, tick, tock, dog." (0.46 before); no clipping. Not tested: Safari, an iPhone.
+- 06:12 UTC, **all forms of the man on the 24 new texts** (M):
+
+| form | UTMOS22 | SCOREQ | DistillMOS | DNSMOS P.808 | NISQA (not used) |
+|---|---|---|---|---|---|
+| michael | 4.276 | 4.314 | 4.242 | 3.944 | 3.901 |
+| plain | 3.944 | 3.982 | 3.698 | 3.703 | 3.308 |
+| today | 4.107 | 4.203 | 4.162 | 3.835 | 3.438 |
+| sharp | 4.123 | 4.253 | 4.250 | 3.883 | 3.681 |
+| both | 4.162 | 4.313 | 4.300 | 3.883 | 3.696 |
+| today - plain | +0.163 (0.013) 24/24 | +0.221 (0.017) 24/24 | +0.464 (0.050) 24/24 | +0.131 (0.022) 23/24 | +0.130 (0.030) 20/24 | share 0.64 (0.49 0.67 0.85 0.55)
+| sharp - plain | +0.180 (0.018) 23/24 | +0.271 (0.018) 24/24 | +0.552 (0.055) 24/24 | +0.180 (0.023) 23/24 | +0.373 (0.039) 24/24 | share 0.78 (0.54 0.82 1.01 0.75)
+| both - plain | +0.218 (0.022) 23/24 | +0.331 (0.026) 24/24 | +0.601 (0.064) 24/24 | +0.180 (0.029) 21/24 | +0.388 (0.046) 22/24 | share 0.88 (0.66 1.00 1.11 0.75)
+
+24 texts, 252 words, 2016 words in noise for each form
+| form | at 0 dB | many | pink | Whisper | Parakeet | clear |
+|---|---|---|---|---|---|---|
+| plain | 39.5 % | 47.5 % | 31.5 % | 44.3 % | 34.7 % | 1.0 % |
+| today | 39.1 % | 47.9 % | 30.3 % | 43.3 % | 34.9 % | 1.0 % |
+| sharp | 29.1 % | 34.5 % | 23.6 % | 31.9 % | 26.2 % | 0.8 % |
+| both | 25.8 % | 31.6 % | 20.0 % | 28.3 % | 23.4 % | 1.0 % |
+| today - plain | -0.4 (1.2) | +0.4 (1.9) | -1.3 (2.2) | -1.1 (1.9) | +0.2 (1.4) | +0.0 (0.4) |
+| sharp - plain | -10.5 (2.0) | -13.0 (2.8) | -7.9 (2.4) | -12.4 (2.6) | -8.5 (2.0) | -0.2 (0.3) |
+| both - plain | -13.7 (2.4) | -15.9 (3.1) | -11.5 (2.8) | -16.1 (2.6) | -11.3 (3.0) | +0.0 (0.5) |
+
+  The last column is the part of the loss against am_michael that came back (mean of the judges with a loss over 0.03): first correction 0.64, sharper pulses 0.78, with stops and melody 0.88. The first correction does not help the words in noise (-0.4 (1.2)); the sharper pulses do (-10.5 (2.0)).
+- A fault found in question 2: the arm "his lengths" got our melody for OUR times, because the engine copy did not read the times that the program gave (`given.py` of the text-side record was not applied). UTMOS22 3.62 was the warning. The arm is made again with it and scored again; the first number is not used.
