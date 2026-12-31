@@ -87,3 +87,17 @@ I expect the melody to be the largest part, and that about half of its loss is o
 | the older networks that learned from this teacher | -0.007 (0.003) | -0.058 (0.042) | -0.030 (0.019) | -0.074 (0.045) |
 
   Read: in a natural sound our lengths and melody lose much less than the 0.088 and 0.256 of the text side in our engine, and in three of the four judges about as much as those of another good voice (DistillMOS puts ours lower). My forecast (0.12 / 0.20) was wrong. So the largest part of the loss must come from what our picture and our engine do with these lengths and this melody. A limit: the teacher's sound part can correct a melody that does not fit, and the sounds have the steps of 25 ms.
+- 00:52 UTC, **the first exchanges in our engine** (M, woman, 23 choice texts, four noises, UTMOS22 / NISQA-TTS; the two other judges wait for the machine). Start: all of the teacher with her true picture, her closings and her stops: 4.401 / 3.636. From text: 4.313 / 3.381.
+
+| change | UTMOS22 | NISQA-TTS |
+|---|---|---|
+| closings of the folds by rule | -0.010 | -0.005 |
+| **stops by rule** (when P T K B D G CH JH open, and how hard they shut) | **-0.062 (0.027), 21 of 23 lower** | -0.005 (0.027) |
+| both | -0.072 (0.031) | -0.019 (0.026) |
+| then network T in place of the true picture | +0.011 (0.026) | +0.049 (0.036) |
+| then our lengths | +0.035 (0.018) | -0.089 (0.038) |
+| then our melody with our times of voice on and off (teacher's lengths) | -0.059 (0.022) | -0.204 (0.057) |
+
+  Read: this is not what I expected. **The picture network loses nothing.** Two parts lose: the stops (UTMOS22) and the melody with the voice on and off (both, mostly NISQA-TTS). The melody loses about three times as much in our engine as in the teacher's natural sound (-0.021 / -0.087). The table of the stops (R, code) is the same for the woman and the man: it came from readers of CMU ARCTIC, not from the teacher whose picture the network learned. Against her sound (M, 143 stops) its middle time error is 6.0 ms, and 33 % are wrong by more than 10 ms.
+
+- 00:55 UTC, **repair 1, plan and forecast, before its first number.** The stops get a table, or a small regression with the picture of network T as input, made from the teacher's own sound with our lengths. No network of the engine learns again. *Forecast (I):* middle time error 6.0 -> 4 ms with a table, 3 ms with the picture; from text UTMOS22 +0.03 and NISQA-TTS 0.00 (I expect less than the 0.062 of her true stops).
