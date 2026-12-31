@@ -4,6 +4,39 @@ Branch `wip/geckospeach-ends` = `wip/geckospeach-slide-check`. Start: the live e
 **No person has judged this. Only the owner's ear decides; a computer score never proves a good voice.**
 Sections 1 to 6 were written and pushed before any number of a trial. I had read the record [../melody-rule-20261231/README.md](../melody-rule-20261231/README.md) with its [check](../melody-rule-20261231/check.md) (so I know that `cap` looked good on `dev.other` and `test.other` with the readers' times), and I had counted the ends of the READERS of `dev.clean` by length and by words (section 7, first line).
 
+## Results in short
+**The share of the ends can be made right, but the change is too small to hear by the rule that I wrote before the numbers. So: no page, no pairs, and the live melody stays.** The opinion of the judges does not fall by more than the limit, but it does not rise.
+
+| rule | result (M) |
+|---|---|
+| 1. share of ends that go up, in the engine | **holds in all ten groups**, 8,314 statements of other readers: woman 26 % (readers 25, today 2, `mpc1` 50), man 18 % (readers 19, today 1, `mpc1` 34) |
+| 2. measures outside, of 66 | **holds**: `test.clean` 3 (today 18), new readers 8 (today 22) |
+| 3. words in noise | not tested: the form had failed already |
+| 4. short answers from the sound | **fails** by my limit: woman 14 of 38 go up (limit 12; today 11), man 1 (today 0). My limit was not a fair one: I did not know that today's voice has 11 |
+| 5. recordings, mean of three judges, new less today | **holds**: ARCTIC, 198 plain sentences, -0.008 (0.005) (`mpc1` -0.026); 60 new clips of story readers **-0.0196 (0.009): just** (limit -0.02). In the 20 clips cut from paragraphs -0.035 (0.010) |
+| 6. likeness | not tested; only the melody changes |
+| 7. clicks | holds |
+| 8. first sound, slow processor | holds: 1.2 s, today 1.0 s |
+| 9. older persons, all questions | holds: the same samples |
+| 10. **can it be heard?** | **fails by far**: the pitch differs from today by 1.1 semitones (RMS, middle of the statements), the most different syllable by 2.5. Both limits (1.5 and 3) are met in 9 to 16 % of the statements; the rule wants 50 % |
+
+1. **The form `vote`:** `mpc1`, but the 32 readings of the network vote about the end. If enough of them go up, the statement goes up; if not, its end stays under 2 semitones over its lowest point. Statements of one to three words get only half of the correction. No lot.
+2. **The vote follows something real, but only in books.** Readers go up in 44 and 40 % of the statements that end with "said ...", "replied ...", and in 19 and 16 % of the others; the form does nearly the same. In 9 to 15 syllables it puts a rising statement before a falling one in 65 % of the pairs; in short statements it knows nothing.
+3. **In everyday texts nearly nothing goes up:** 1 (woman) and 2 (man) of 42 statements in my new texts. So the examples of a page would not show what the numbers show.
+4. **The whole repair of the slide is small, not only this form:** `mpc1` differs from today by 1.2 semitones. The limit of 3 semitones for "heard" is from memory ('t Hart 1981) and is strict; only a person can say if it is right for paragraphs. In books 24 and 15 % of the statements end 4.5 to 5.6 semitones higher than today; that part can be heard (I).
+5. **What stays useful:** the vote and its limits, if a later voice gets a melody that differs more. **I do not advise more work on the melody of statements by rule.**
+
+### Forecasts and results
+| | forecast | result |
+|---|---|---|
+| the vote puts the rising one first, % of the pairs | 57 | 52, 65, 59 (woman), 54, 64, 55 (man); short, middle, long statements |
+| share up on `dev.clean`, woman / man: `cap`, `cap7`, `line`, `vote`, `c5cap` | 20 / 12, 15 / 8, 25 / 18, 25 / 18, 10 / 4 | 19 / 9, 11 / 5, 24 / 16, 22 / 17, 12 / 4 |
+| outside on `dev.clean` | 6, 7, 5, 5, 13 | 4, 10, 5, 5, 11 |
+| ARCTIC / story readers | -0.02 / -0.01 | -0.008 / -0.020 |
+| first sound later | 0.2 s | 0.2 s |
+| can be heard by rule 10 | yes, 2 semitones | **no, 1.1** |
+| all rules met | 40 % | no |
+
 ## 1. Question
 Today 1 to 2 % of our statements go up at the end, real readers 20 to 25 %. The repair `mpc1` puts the mean right, but then 50 % (woman) and 34 % (man) go up. Is there a form that keeps most of the repair and has the right share, by length, in our engine?
 
@@ -106,4 +139,8 @@ A page only if all ten are met. A pass says "no loss for programs and a melody n
 - Same time (M): **rule 9 holds**: 47 older persons, 77 comparisons, all samples the same; 10 questions alone the same samples, 16 questions alone and in paragraphs the same points, times and levels, for each person; 162 sounds with odd texts, speeds, pitches and sample rates are finite. **Rule 7 holds**: clicks each second 0.111 (today 0.130) woman, 0.090 (0.069) man.
 - **Rule 10 on `dev.other` and `test.other`** (5,561 statements): both limits are met in 16 and 14 %. The same as before: does not hold.
 - 20:42 UTC, **rule 8, first sound, holds** (M, processor 4 times slower, busy machine, two rounds of three texts for each person, both persons together): middle 1.0 s today, 1.2 s new (limit +0.3 s). At full speed no difference.
-- Same time: **I do not run rule 3 (words in noise), rule 6 (likeness) and I make no page and no pairs.** Two rules have failed already, and one of them is "can it be heard". Words: N for this form; `mpc1`, whose melody is the same except for the last syllable, lost nothing (R, -1.6 and -2.1 points). The recordings (rule 5) were in work and are finished for the record.
+- Same time: **I do not run rule 3 (words in noise), rule 6 (likeness) and I make no page and no pairs.** Two rules have failed already, and one of them is "can it be heard". Words: N for this form; `mpc1`, whose melody is the same except for the last syllable and for statements of one to three words, lost nothing (R, -1.6 and -2.1 points). The recordings (rule 5) were in work and are finished for the record.
+- 20:59 UTC, **rule 5, recordings: holds, but not with a gain** (M; pitch changed with WORLD in both; the scores of today's melody in ARCTIC are from the older run with the same tools, and that run gives `mpc1` its older value again). New less today, UTMOS22, SCOREQ, DistillMOS, mean (standard error over the readers):
+  - ARCTIC, 198 sentences, ten readers: -0.001, -0.004, -0.018, mean **-0.008 (0.005)**. `mpc1` there: -0.026 (0.006). So the limit for the ends takes away most of the loss (new less `mpc1` +0.018 (0.006)).
+  - 60 new clips, 41 readers: -0.010, -0.003, -0.046, mean **-0.0196 (0.009)**. Single statements -0.024 (0.014), lists (`li`) +0.026 (0.037; 10 clips), clips from paragraphs -0.035 (0.010). SCOREQ alone, the judge that does not like falling ends so much: -0.004 and -0.003, no difference.
+  - The own melody of the reader is +0.028 (0.014) in ARCTIC. The third set (62 clips of `test.clean`) was not a part of the rule; I stopped it.
