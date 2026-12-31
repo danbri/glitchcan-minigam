@@ -203,3 +203,33 @@ test('knuckle, wrist and forearm antagonists keep opposite leverage', () => {
     }
   }
 })
+
+test('both gluteal paths extend through a deep squat and conserve work on all three axes', () => {
+  const s = body(), paths = s.network.paths.filter(p => p.name === 'Gluteus maximus')
+  assert.equal(paths.length, 2)
+  const epsilon = 1e-6
+  s.q.fill(0)
+  for (const [spread, twist] of [[0, 0], [.09, .63], [.23, -.35], [.78, .69], [-.48, -.78]]) {
+    for (let degrees = -25; degrees <= 125; degrees += 5) {
+      const posture = [degrees*Math.PI/180, spread, twist]
+      for (const j of [17, 23]) s.q.set(posture, j)
+      kinematics(s)
+      const [right, left] = paths.map(p => pathState(p, s))
+      assert.ok(Math.abs(right.length-left.length) < 1e-10)
+      for (const [side, {arms}] of [right, left].entries()) {
+        const flex = 17 + side*6
+        assert.ok(arms[flex] < 0, 'lost extension at '+posture)
+        for (let j = flex; j < flex+3; j++) {
+          const length = offset => {
+            s.q[j] = posture[j-flex]+offset
+            kinematics(s)
+            return pathState(paths[side], s).length
+          }
+          const lever = (length(-epsilon)-length(epsilon))/(2*epsilon)
+          s.q[j] = posture[j-flex]
+          assert.ok(Math.abs(arms[j]-lever) < 1e-7, 'axis '+j+' at '+posture)
+        }
+      }
+    }
+  }
+})

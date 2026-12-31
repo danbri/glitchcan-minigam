@@ -1,6 +1,7 @@
 // The same sparse sections and recruitment as paths.js. Append to the
 // existing read-only model table. One solver invocation owns one person.
 import { PATH_COUNT, SWEEPS } from './paths.js'
+import { hipWrapWGSL } from '../../ana/hip-wrap.js'
 
 const STRIDE = 7 // vec4: one header and two sections of three
 export const PATH_WORDS = STRIDE * 4 * PATH_COUNT
@@ -19,12 +20,13 @@ export function packTable(s) {
     const scale = path.fibre + 0.16 * Math.max(0, path.slack - path.fibre)
     data.set([path.peak, path.slack, scale, s.model.slow], at)
     if (path.segments.length > 2) throw RangeError('Too many sections')
-    path.segments.forEach(({ a, b, parent, child, first, count, ulna, wrap, guide, radial }, j) => {
+    path.segments.forEach(({ a, b, parent, child, first, count, ulna, wrap, guide, hip, radial }, j) => {
       // Body, hinge and count have independent fields of five, five and two bits.
       const tag = child + 32 * first + 1024 * count + 4096 * +ulna
       const o = at + 4 + 12*j
       data.set([...a, parent, ...b, tag], o)
       // Additional non-consecutive rotation after the elbow chord.
+      if (hip) data.set([0, hip.r, hip.start, -4], o+8)
       if (radial) data.set([0, radial.axis, radial.radius, -2], o+8)
       if (guide) data.set([0, ...guide, -1], o+8)
       if (wrap) data.set([wrap.r, wrap.onset, wrap.tangent, wrap.dz], o+8)
@@ -34,6 +36,7 @@ export function packTable(s) {
 }
 
 export const pathsWGSL = pathBase => /* wgsl */ `
+${hipWrapWGSL}
 struct Span { arm:vec3f, first:u32, n:u32, metres:f32 }
 struct Fibre { a:Span, b:Span, peak:f32, norm:f32, recruit:f32 }
 var<private> fibres:array<Fibre,${PATH_COUNT}>;
@@ -57,7 +60,9 @@ fn spanOf(i:u32)->Span{
   var rot=K[me].r[link];
   if(tag>=4096u){ rot=turnBy(rot,1u,-P[me].q[7]); }
   let dst=rot*b.xyz;
-  let line=K[me].r[u32(a.w)]*a.xyz-dst;
+  let parent=K[me].r[u32(a.w)];
+  var line=parent*a.xyz-dst;
+  if(guide.w == -4.){ line=hipPull(parent,a.xyz,dst,guide.y,guide.z); }
   let metres=length(line);
   let moment=cross(dst,line/max(1e-9,metres));
   var lever=vec3f(0.);

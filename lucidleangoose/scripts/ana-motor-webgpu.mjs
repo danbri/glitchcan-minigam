@@ -32,7 +32,7 @@ const trace=process.argv.includes('--trace')
 const recovery = trace || process.argv.includes('--recovery')
 const cervical = process.argv.includes('--cervical')
 const prior = cervical && process.argv.includes('--prior') ? readFileSync(process.argv[process.argv.indexOf('--prior')+1]) : null
-const files = ['stance.json','retina-gpu.js','ctrnn-gpu.js','thigh-modes.json','palm-modes.json', 'tissue-drive.js', 'forearm-groups.js', 'controller.wasm', 'motor-gpu.js', 'anatomy-gpu.js', 'mechanics-gpu.js', 'contacts-gpu.js', 'hand-gpu.js', 'walk.json', 'sports.json', 'rise.json', 'sprint.json', 'trail.json', 'hand-table.json']
+const files = ['stance.json','retina-gpu.js','ctrnn-gpu.js','thigh-modes.json','palm-modes.json', 'tissue-drive.js', 'forearm-groups.js', 'controller.wasm', 'motor-gpu.js', 'anatomy-gpu.js', 'hip-wrap.js','mechanics-gpu.js', 'contacts-gpu.js', 'hand-gpu.js', 'walk.json', 'sports.json', 'rise.json', 'sprint.json', 'trail.json', 'hand-table.json']
 // Test-only shader variant. Keep the same frame and physical solver,
 // but walk all muscles in index order on a single invocation.
 const thumbs = process.argv.includes('--thumbs')

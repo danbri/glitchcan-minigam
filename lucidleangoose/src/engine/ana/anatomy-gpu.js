@@ -1,3 +1,4 @@
+import { hipWrapWGSL } from './hip-wrap.js'
 import palmModes from './palm-modes.json' with { type: 'json' }
 import thighModes from './thigh-modes.json' with { type: 'json' }
 import { reliefBase, reliefCount } from './hand-gpu.js'
@@ -294,6 +295,7 @@ fn spanAngle(j:u32,bend:u32,extra:f32)->f32{
  return angle(j)+select(0.,extra,j==bend);
 }
 fn lever(a:u32,j:u32,r:f32)->f32{put(a,f32(j));put(a+1,r);return r*speed(j);}
+${hipWrapWGSL}
 fn section(v:u32,a:u32)->Span{
  let start=mv(v);let end=mv(v+4);let tag=u32(m(v+7));
  let first=(tag>>5)&31u;let n=(tag>>10)&3u;
@@ -317,6 +319,7 @@ fn section(v:u32,a:u32)->Span{
  // Shoulder guide coordinates rotate with the socket on its girdle.
  let source=select(select(u32(m(v+3)),58u,first==3),59u,first==13);
  var line=parts[source].r*start-point;
+ if(m(v+11)==-4.){line=hipPull(parts[source].r,start,point,m(v+9),m(v+10));}
  var radius=point;var collar=vec3f(0.);
  if(m(v+11)==-3.){
    let offset=mv(link(u32(m(hinge(first)+2))));

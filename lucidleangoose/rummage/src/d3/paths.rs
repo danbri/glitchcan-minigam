@@ -142,6 +142,21 @@ impl Row {
             let ac = s.model.links[source].at;
             collar = mv(&s.kin.r[s.model.links[source].parent],ac);
             sub(mv(&s.kin.r[CHEST],add(add(a,offset),ac)),add(collar,add(socket,dst)))
+        } else if v[11] == -4. {
+            // Gluteal wrap about the pelvic transverse axis. Use the
+            // same three-axis distal tangent as hip-wrap.js.
+            let pelvis = &s.kin.r[source];
+            let [x, y, z] = tmv(pelvis, dst);
+            let r = v[9];
+            let d2 = x*x + y*y;
+            let t = libm::sqrt((d2 - r*r).max(0.));
+            let sweep = libm::atan2(y, x) - libm::atan2(t, r) - v[10];
+            if sweep > 0. && d2 > r*r {
+                let run = libm::sqrt(a[0]*a[0] + a[1]*a[1] - r*r) + sweep*r + t;
+                mv(pelvis, [run*(r*y - t*x)/d2, -run*(r*x + t*y)/d2, a[2] - z])
+            } else {
+                sub(mv(pelvis, a), dst)
+            }
         } else { sub(mv(&s.kin.r[source], a), dst) };
         let l = len(line);
         let moment = cross(dst, mul(line, 1. / l.max(1e-9)));
@@ -546,6 +561,9 @@ mod tests {
         s.q[6] = 1.15;
         s.q[7] = -0.6;
         s.q[10] = 0.8;
+        // A wrapped hip path must keep the abduction and twist derivatives.
+        s.q[17..20].copy_from_slice(&[2.05, 0.22, 0.39]);
+        s.q[23..26].copy_from_slice(&[1.95, 0.18, -0.23]);
         s.q[20] = 1.2;
         #[cfg(feature = "hands")]
         s.q[29..32].copy_from_slice(&[0.18, -0.25, 0.24]);

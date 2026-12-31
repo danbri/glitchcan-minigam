@@ -951,3 +951,25 @@ three-second attempts instead of one. Each restores the same complete
 device snapshot and explores new muscle requests. Every trajectory
 ends before a restore and the log records the attempt number. Only
 uninterrupted evaluations qualify for comparisons.
+
+### Deep hip flexion and the get-up trials
+
+At hip angles (flexion, abduction, internal rotation) of (1.98, 0.09,
+0.63) rad the straight gluteus maximus route crossed the hip axis. Its
+9 mm flexion lever meant contracting it helped fold the hip. A posterior
+route around an estimated 38 mm radius in the pelvis gives a 37 mm
+extension lever there. It still uses the authored attachments. The
+distal tangent accounts for abduction and rotation as well as flexion.
+The upright route stays straight. The JS, Rust and both GPU solvers
+use the same path length and its derivatives. The wrap estimates
+leverage, without simulating tissue sliding over the femoral head.
+
+[Six paired WebGPU falls](captures/gluteal-wrap.json) compare the
+old route on c0c1585dc with this change. Each actor used the shipped
+weights, no exploration, an empty scene and nine seconds of uninterrupted
+rise mode. The impulse came after 0.8 seconds. Both variants had three
+supported seats, two sustained bilateral foot plants, zero sustained
+lifts and zero recoveries. The two planted cases held longer after the
+change, but their peak transfer scores dropped from 0.479 and 0.515
+to 0.378 and 0.487. Head loads also rose in several trials. Correcting
+leverage alone did not improve recovery. No weights were replaced.

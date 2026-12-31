@@ -242,3 +242,22 @@ test('Relax all muscles leaves elastic joint properties intact across bodies', a
     w.ana_limp(0)
   }
 })
+
+test('the WebGPU model carries both gluteal guides from the authored routes',async()=>{
+  const {tendonBase}=await import('../src/engine/ana/anatomy-gpu.js')
+  const {articulatedPaths}=await import('../src/engine/characters/muscle-body/paths.js')
+  const {person}=await import('../src/engine/characters/muscle-body/model.js')
+  const paths=articulatedPaths(person()),w=await controller()
+  w.ana_who(0)
+  w.ana_body(2)
+  assert.equal(w.gpu_stand(1,0,0),1)
+  const ptr=w.gpu_model(),table=new Float32Array(w.memory.buffer,ptr,w.gpu_model_words())
+  let guides=0
+  for(const [i,path] of paths.entries())for(const [j,segment] of path.segments.entries()){
+    if(!segment.hip)continue
+    const at=tendonBase-32*(paths.length-i)+8+12*j
+    assert.deepEqual([...table.slice(at+8,at+12)],[0,Math.fround(segment.hip.r),Math.fround(segment.hip.start),-4])
+    guides++
+  }
+  assert.equal(guides,2)
+})
