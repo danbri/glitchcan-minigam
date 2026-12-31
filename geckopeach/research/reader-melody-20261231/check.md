@@ -57,7 +57,7 @@ The record says "no": the drawn melody `n` must not take the place of the presen
 | chance that the "no" of the record stands | 92 % |
 
 ## 6. Log
-- 12:20 UTC, **A, the numbers of the record are right** (M, `check/scripts/again.py`). Again from the files, with SE over the 33 readers: `n` - `p` UTMOS22 -0.119 (0.015), SCOREQ -0.150 (0.021), DistillMOS -0.122 (0.028). ARCTIC, SE over the ten readers: `p` - other +0.066 (0.011), +0.072 (0.015), -0.001 (0.018); `n` - other -0.068 (0.015), -0.119 (0.011), -0.106 (0.027). The order plan, freeze, test in the history of the branch is right: the freeze (09:04) is before the first number of the test (09:09).
+- 12:07 UTC, **A, the numbers of the record are right** (M, `check/scripts/again.py`). Again from the files, with SE over the 33 readers: `n` - `p` UTMOS22 -0.119 (0.015), SCOREQ -0.150 (0.021), DistillMOS -0.122 (0.028). ARCTIC, SE over the ten readers: `p` - other +0.066 (0.011), +0.072 (0.015), -0.001 (0.018); `n` - other -0.068 (0.015), -0.119 (0.011), -0.106 (0.027). The order plan, freeze, test in the history of the branch is right: the freeze (09:04) is before the first number of the test (09:09).
 - Same time, **C, what "1 of 66" shows** (M, `check/scripts/misfit.py`, `check/data/measures-misfit.txt`):
 
 | melody | measures outside, of 66 | likeness with the reader, women, men |
@@ -86,3 +86,19 @@ The record says "no": the drawn melody `n` must not take the place of the presen
   - Last sentence of a paragraph: readers go up in 21.9 (2.2) %, `n` 19.4 (2.1), `p` 1.4. So the end of a paragraph is not special for real readers, and `n` is right there.
   - The highest syllable and the largest step: `n` is over the 99.5 % of the readers in 0.0 to 0.2 % of the sentences. No fault.
 - Same time, **E, questions, points of the pitch** (M). 12 plain ones: up by 2 or more: both men 12, both women 9 (three more are up by 1.6 to 1.7). 12 others: the repair works for "You're leaving already?", "Really?", a part with "if" before it, "Excuse me, ...", "..., please?", and inside a paragraph. It does not work for tags ("doesn't it?") and for "A or B?": there the new persons draw by lot. "Would you like the red one or the green one?" goes up by 6.0 and 5.2 at the end; the present ones fall, and for a choice this is right. One drawing for each, so this is an example and no share.
+- 12:14 UTC, **a change of test F, before any number of it**: the six questions for yes or no have the same samples in both melodies, so they go out. For more power I add 20 texts that another assistant wrote for the work `melody-rule-20261231` (`s21` to `s36`, `l21` to `l24`): 38 texts, `check/data/texts-words.json`.
+- 12:20 UTC, **E, questions from the sound** (M, Praat, noises 9 and 10; up by 2 semitones or more at the end):
+
+| | man, present / new | woman, present / new |
+|---|---|---|
+| 12 plain questions for yes or no | 10 / 10 | **5 / 5** |
+| 12 other kinds | 7 / 10 | 6 / 8 |
+| 6 with a question word | 0 / 1 | 1 / 0 |
+| 12 statements | 1 / 3 | 0 / 1 |
+
+  The repair works: the new persons are never more than one question under the present ones. **But the woman, also the live one, goes up in only 5 of my 12 plain questions** (record: 7 of 10 on its texts; the best-check: 6 of 10). Together 18 of 32, readers about 64 to 74 %. This is a weak point of the live voice, not of the new melody.
+- Same time, **G, faults** (M). 48 kHz, noises 9 and 10: clicks each second man 0.04, new 0.07; woman 0.14, new 0.11; spikes, tones and the depth between the harmonics (22.9 / 5.7 / 2.3 dB, new 22.5 / 6.0 / 2.7; woman 30.7 / 18.9 / 11.4, new 30.4 / 18.5 / 10.9) are the same. Dials: all samples finite, the level is the same to 0.5 dB. Highest sample of the new man at pitch 1.3: 1.15 (present man 0.95), 0.71 after the gain of the page (0.62), and the page has a limiter: no fault. With the 1.42 of the record it is 0.88.
+- Same time, **likeness** (M, my texts, highest of ten readers in three models): new man 0.20 / 0.30 / 0.16, new woman 0.19 / **0.33** / 0.16; present 0.20 / 0.28 / 0.16 and 0.20 / 0.31 / 0.16. In 2 of 200 choices by lot of the texts the new woman is over 0.35 (record: none). Met, but the space is small.
+- Same time, **H** (M, `check/scripts/same2.mjs`): 37 older persons, 63 comparisons with other texts, speeds, pitches and with two paragraphs: all samples the same. The new persons have the same times of the sounds as the present ones, and the same text gives the same samples two times. `new-voice.js` and the data of the melody in people-live-20 are the same as in this branch.
+- Same time, **I, the page** (M): the build gives the same files as the author's; `page-check.mjs`: all passed at 390 px, first sound 121 to 203 ms. The numbers in its text are those of the record.
+- Same time, **I, the six pairs: the key is right, but the order is not even** (M, `check/scripts/clips2.py`). Each clip is the form that the key says (r 1.000 with the engine), the level is the same to 0.1 dB, the length is the same, no tag gives it away. **But "until now" is clip a in five of the six pairs.** A person who likes the second clip a little more, or who sees the row, gives a false result of 5 to 1. I made the same clips with an even order, 3 and 3: `check/clips/`, key `check/data/clips-key-even.json`. Use these.

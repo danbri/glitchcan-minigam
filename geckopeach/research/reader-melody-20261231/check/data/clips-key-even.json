@@ -1,0 +1,38 @@
+{
+ "pair1": {
+  "person": "man",
+  "text": "The village shop closes at noon on Wednesdays. Nobody remembers why. Visitors knock on the door, look at their watches, and walk away. Then the owner opens a window upstairs and asks them what they need. She always says yes in the end.",
+  "a": "until now",
+  "b": "new"
+ },
+ "pair2": {
+  "person": "woman",
+  "text": "I waited for you at the wrong entrance for half an hour.",
+  "a": "new",
+  "b": "until now"
+ },
+ "pair3": {
+  "person": "man",
+  "text": "How did the cat get into the wardrobe with the door shut?",
+  "a": "new",
+  "b": "until now"
+ },
+ "pair4": {
+  "person": "woman",
+  "text": "Pack your boots, a scarf, two jumpers and that silly orange hat.",
+  "a": "new",
+  "b": "until now"
+ },
+ "pair5": {
+  "person": "man",
+  "text": "The river rose in the night, and by breakfast the lower field was a lake.",
+  "a": "until now",
+  "b": "new"
+ },
+ "pair6": {
+  "person": "woman",
+  "text": "Our train stopped outside the city for no clear reason. After ten minutes the driver told us that there was a cow on the line. Everybody laughed. The cow, he said, was in no hurry at all.",
+  "a": "until now",
+  "b": "new"
+ }
+}

@@ -1,0 +1,322 @@
+{
+ "tune": {
+  "resnet": {
+   "nearest": "jmk",
+   "value": 0.203,
+   "range": [
+    0.191,
+    0.219
+   ],
+   "over": 0,
+   "all": {
+    "aew": 0.058,
+    "ahw": 0.03,
+    "bdl": 0.008,
+    "jmk": 0.203,
+    "rms": 0.198,
+    "clb": 0.031,
+    "eey": 0.115,
+    "ljm": 0.03,
+    "lnh": -0.01,
+    "slt": -0.029
+   },
+   "af_heart": 0.015,
+   "af_heart_range": [
+    0.006,
+    0.024
+   ]
+  },
+  "titanet": {
+   "nearest": "jmk",
+   "value": 0.3,
+   "range": [
+    0.287,
+    0.311
+   ],
+   "over": 0,
+   "all": {
+    "aew": 0.273,
+    "ahw": 0.129,
+    "bdl": 0.07,
+    "jmk": 0.3,
+    "rms": 0.157,
+    "clb": 0.18,
+    "eey": 0.197,
+    "ljm": 0.101,
+    "lnh": 0.114,
+    "slt": 0.111
+   },
+   "af_heart": 0.124,
+   "af_heart_range": [
+    0.116,
+    0.133
+   ]
+  },
+  "eres2net": {
+   "nearest": "jmk",
+   "value": 0.163,
+   "range": [
+    0.146,
+    0.18
+   ],
+   "over": 0,
+   "all": {
+    "aew": 0.146,
+    "ahw": -0.007,
+    "bdl": -0.058,
+    "jmk": 0.163,
+    "rms": 0.076,
+    "clb": 0.052,
+    "eey": 0.142,
+    "ljm": 0.017,
+    "lnh": -0.091,
+    "slt": 0.037
+   },
+   "af_heart": -0.024,
+   "af_heart_range": [
+    -0.039,
+    -0.011
+   ]
+  }
+ },
+ "wtune": {
+  "resnet": {
+   "nearest": "ljm",
+   "value": 0.191,
+   "range": [
+    0.175,
+    0.222
+   ],
+   "over": 0,
+   "all": {
+    "aew": 0.183,
+    "ahw": 0.05,
+    "bdl": 0.047,
+    "jmk": 0.026,
+    "rms": 0.111,
+    "clb": 0.094,
+    "eey": 0.047,
+    "ljm": 0.191,
+    "lnh": 0.078,
+    "slt": 0.025
+   },
+   "af_heart": 0.313,
+   "af_heart_range": [
+    0.291,
+    0.33
+   ]
+  },
+  "titanet": {
+   "nearest": "aew",
+   "value": 0.326,
+   "range": [
+    0.315,
+    0.339
+   ],
+   "over": 2,
+   "all": {
+    "aew": 0.326,
+    "ahw": 0.059,
+    "bdl": 0.094,
+    "jmk": 0.07,
+    "rms": 0.076,
+    "clb": 0.305,
+    "eey": 0.05,
+    "ljm": 0.315,
+    "lnh": 0.165,
+    "slt": 0.3
+   },
+   "af_heart": 0.636,
+   "af_heart_range": [
+    0.618,
+    0.647
+   ]
+  },
+  "eres2net": {
+   "nearest": "ljm",
+   "value": 0.157,
+   "range": [
+    0.137,
+    0.176
+   ],
+   "over": 0,
+   "all": {
+    "aew": 0.114,
+    "ahw": -0.024,
+    "bdl": 0.032,
+    "jmk": -0.032,
+    "rms": 0.055,
+    "clb": 0.042,
+    "eey": 0.12,
+    "ljm": 0.157,
+    "lnh": 0.025,
+    "slt": 0.056
+   },
+   "af_heart": 0.28,
+   "af_heart_range": [
+    0.257,
+    0.3
+   ]
+  }
+ },
+ "both": {
+  "resnet": {
+   "nearest": "jmk",
+   "value": 0.202,
+   "range": [
+    0.187,
+    0.216
+   ],
+   "over": 0,
+   "all": {
+    "aew": 0.064,
+    "ahw": 0.041,
+    "bdl": -0.01,
+    "jmk": 0.202,
+    "rms": 0.184,
+    "clb": 0.036,
+    "eey": 0.118,
+    "ljm": 0.024,
+    "lnh": -0.01,
+    "slt": -0.026
+   },
+   "af_heart": 0.01,
+   "af_heart_range": [
+    0.002,
+    0.019
+   ]
+  },
+  "titanet": {
+   "nearest": "jmk",
+   "value": 0.285,
+   "range": [
+    0.276,
+    0.296
+   ],
+   "over": 0,
+   "all": {
+    "aew": 0.28,
+    "ahw": 0.131,
+    "bdl": 0.073,
+    "jmk": 0.285,
+    "rms": 0.152,
+    "clb": 0.197,
+    "eey": 0.205,
+    "ljm": 0.101,
+    "lnh": 0.127,
+    "slt": 0.114
+   },
+   "af_heart": 0.119,
+   "af_heart_range": [
+    0.111,
+    0.127
+   ]
+  },
+  "eres2net": {
+   "nearest": "jmk",
+   "value": 0.162,
+   "range": [
+    0.149,
+    0.174
+   ],
+   "over": 0,
+   "all": {
+    "aew": 0.15,
+    "ahw": 0.007,
+    "bdl": -0.069,
+    "jmk": 0.162,
+    "rms": 0.057,
+    "clb": 0.056,
+    "eey": 0.135,
+    "ljm": 0.013,
+    "lnh": -0.079,
+    "slt": 0.05
+   },
+   "af_heart": -0.021,
+   "af_heart_range": [
+    -0.032,
+    -0.013
+   ]
+  }
+ },
+ "wclear": {
+  "resnet": {
+   "nearest": "ljm",
+   "value": 0.196,
+   "range": [
+    0.18,
+    0.215
+   ],
+   "over": 0,
+   "all": {
+    "aew": 0.184,
+    "ahw": 0.06,
+    "bdl": 0.058,
+    "jmk": 0.034,
+    "rms": 0.115,
+    "clb": 0.087,
+    "eey": 0.061,
+    "ljm": 0.196,
+    "lnh": 0.085,
+    "slt": 0.016
+   },
+   "af_heart": 0.329,
+   "af_heart_range": [
+    0.304,
+    0.347
+   ]
+  },
+  "titanet": {
+   "nearest": "aew",
+   "value": 0.312,
+   "range": [
+    0.305,
+    0.324
+   ],
+   "over": 0,
+   "all": {
+    "aew": 0.312,
+    "ahw": 0.064,
+    "bdl": 0.092,
+    "jmk": 0.068,
+    "rms": 0.073,
+    "clb": 0.302,
+    "eey": 0.056,
+    "ljm": 0.307,
+    "lnh": 0.162,
+    "slt": 0.307
+   },
+   "af_heart": 0.632,
+   "af_heart_range": [
+    0.615,
+    0.643
+   ]
+  },
+  "eres2net": {
+   "nearest": "ljm",
+   "value": 0.159,
+   "range": [
+    0.137,
+    0.178
+   ],
+   "over": 0,
+   "all": {
+    "aew": 0.12,
+    "ahw": -0.014,
+    "bdl": 0.049,
+    "jmk": -0.027,
+    "rms": 0.06,
+    "clb": 0.049,
+    "eey": 0.131,
+    "ljm": 0.159,
+    "lnh": 0.019,
+    "slt": 0.044
+   },
+   "af_heart": 0.278,
+   "af_heart_range": [
+    0.254,
+    0.296
+   ]
+  }
+ }
+}
