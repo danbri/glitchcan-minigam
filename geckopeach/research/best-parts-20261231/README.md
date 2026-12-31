@@ -70,3 +70,21 @@ If a part is good: an option (off by default), finite samples at all speeds, pit
 - 04:03 UTC, **bands of the man** (M, 23 choice texts, one noise, 48 kHz, against `sharp`): `both` at most 0.3 dB in each band from 70 Hz to 14 kHz. So the stops and the melody do not change the colour.
 - 04:03 UTC, **her loss of colour is a hole, not a dull voice** (M, 40 old texts, equal level of the active parts, `wboth` minus `wstops`): -4.6 dB at 3.5 to 4 kHz and -6.5 dB at 4 to 4.5 kHz; all other bands from 1 to 14 kHz within 1.5 dB, some higher. Against af_heart (23 choice texts) `wstops` has +4.2 dB and `wboth` -1.5 dB at 4 to 4.5 kHz: so the correction takes away an excess, and a little too much. Trial 1 (one number over 1 kHz) and trial 2 (2.5 to 5 kHz as one band) cannot fill such a hole, so I made no sound of them. Trial 3 is five points: `clear: [[3150, 0], [3600, 4], [4000, 9], [4450, 6], [4700, 0]]` (Hz, dB; two rounds of fitting on the old texts). With it all bands over 1 kHz are within 1.7 dB of `wstops`, 3.5 to 5 kHz +0.2 dB; hisses -0.2 dB, so it can go into all sounds. *Forecast on old texts (I):* wrong words at 0 dB: `wboth` +2 points, trial 3 +0.5; UTMOS22 and SCOREQ of trial 3 against `wboth` -0.01 and 0.00.
 - 04:06 UTC, **her softer voice at a high pitch, repaired** (M, level against the same tube without a correction, two texts): pitch 1: -1.4 and -0.8 dB; pitch 1.3: -2.3 and -1.6; pitch 1.5: -3.1 and -2.7 (the man at 1.5: -1.7 and -2.2). The network hears a pitch that it heard seldom and makes the pulses weaker. Repair, option `steady: true`: the network hears the pitch of the person and not that of the dial. Then -1.2 and -0.7 dB at 1.5 (the man -0.2 and -0.4). At pitch 1 all samples are the same as without the option. "Shh!": the corrected woman is only 0.5 dB softer than `wstops`; the 3.5 dB of the check are against the tube of 33 sections, which is louder than the longer tube. No repair needed.
+- 04:19 UTC, **the choice of the man's form** (M, 23 old choice texts, four noises 1 to 4; second table: difference to `sharp`, standard error, in how many texts it is higher):
+
+| form | UTMOS22 | SCOREQ | DistillMOS | DNSMOS P.808 | NISQA (not used) |
+|---|---|---|---|---|---|
+| michael | 4.240 | 4.367 | 4.067 | 3.834 | 3.863 |
+| sharp | 4.002 | 4.210 | 3.990 | 3.762 | 3.647 |
+| stops | 4.026 | 4.221 | 4.027 | 3.774 | 3.677 |
+| melody | 4.062 | 4.288 | 4.040 | 3.783 | 3.673 |
+| both | 4.093 | 4.311 | 4.071 | 3.770 | 3.673 |
+
+| against `sharp` | UTMOS22 | SCOREQ | DistillMOS | DNSMOS P.808 | NISQA (not used) | of the loss |
+|---|---|---|---|---|---|---|
+| stops - sharp | +0.024 (0.013) 18/23 | +0.011 (0.007) 16/23 | +0.036 (0.011) 18/23 | +0.011 (0.024) 15/23 | +0.030 (0.024) 13/23 | share 0.20 (0.10 0.07 0.47 0.16) |
+| melody - sharp | +0.060 (0.022) 18/23 | +0.078 (0.020) 19/23 | +0.050 (0.026) 15/23 | +0.020 (0.014) 12/23 | +0.025 (0.027) 14/23 | 0.42 (0.25 0.49 0.65 0.28) |
+| both - sharp | +0.091 (0.025) 19/23 | +0.101 (0.020) 21/23 | +0.081 (0.027) 16/23 | +0.008 (0.026) 13/23 | +0.026 (0.022) 15/23 | 0.55 (0.38 0.64 1.05 0.11) |
+
+  By the rule of section 4 the form is **`both`** (share 0.55; the next is `melody`, 0.42). The two gains add: UTMOS22 +0.024 and +0.060 alone, +0.091 together (forecast +0.06). DNSMOS P.808 hears nothing (+0.008 (0.026)). These texts were used in earlier choices, so the numbers are a little too good (I). `both` is frozen now: `manboth` = `mansharp` + `stops: 'man'` + `melody: 0.5` + `steady: true` (the last one does nothing at pitch 1). *Forecast for the new texts (I):* UTMOS22 +0.07 (0.025), SCOREQ +0.08, DistillMOS +0.06.
+- Same time, **older persons** (M, sha256): 33 persons, 84 comparisons (two texts; other speeds and pitches for the corrected ones) between people-live-17 and the new engine: all samples are the same. 198 sounds of the two new persons (five sample rates 16 to 96 kHz, speeds 0.6 to 1.6, pitches 0.7 to 1.5, odd texts): all finite.
