@@ -87,3 +87,14 @@ UTMOS22, SCOREQ, DistillMOS are reported and do not choose.
   **By the way, the new melody costs more words than we knew:** on these 24 sentences +7.9 (2.3) for the man and +6.0 (2.3) for the woman, dry; `reader-melody-20261231` had +3.7 (1.4) and +3.7 (1.0) on 26 others. In quiet no difference.
 - Same time, 12 easy sentences in the room, in quiet, Whisper small.en: 48 of 48 right (four voices).
 - Same time, **WebKitGTK 2.52 (Linux; the family of Safari, NOT iOS)** (M, `scripts/webkit.mjs`): the echo is the same as in Chromium (16.29 dB under a buzz), dry exactly zero; on the page Say, the change while it speaks, and Stop work; no errors. On a real iPhone: N.
+- 13:31 UTC, **opinion programs, room minus dry** (M, 24 sentences, two noises of the engine; standard error over the sentences; `data/opinion.json`). They do not choose.
+
+| | UTMOS22 | NISQA-TTS | DNSMOS P.808 |
+|---|---|---|---|
+| man, melody until now | +0.041 (0.007) | +0.199 (0.034) | -0.005 (0.016) |
+| man, new melody | +0.053 (0.009) | +0.138 (0.032) | +0.002 (0.009) |
+| woman, melody until now | +0.068 (0.010) | -0.103 (0.031) | +0.026 (0.016) |
+| woman, new melody | +0.066 (0.009) | -0.040 (0.028) | +0.001 (0.014) |
+
+  UTMOS22 likes the room a very little for all four; NISQA likes it for the man and not for the woman (the opposite of the depth between the harmonics); DNSMOS sees nothing. My forecast (-0.05 for UTMOS22) was wrong. **SCOREQ and DistillMOS: N**; the machine was in use by others for a long time, and these numbers choose nothing. To do it: `python3 ../learned-correction-20261230/scripts/judges2.py`.
+- **Left for later (N):** a real iPhone; a still quieter room (18 to 20 dB under the voice), which would lie nearer to the recordings (I); the owner's ear.
