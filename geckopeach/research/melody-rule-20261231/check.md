@@ -100,3 +100,14 @@ New readers: `dev.other` and `test.other` of LibriTTS (about 66 readers; not in 
 
   So **every second statement of the woman goes up at the end**, two times as often as in readers. The same with the other measure (last syllable rises by over 1): 40 % (readers 19 %), men 30 % (13 %). These are low rises: only 2 to 4 % end over the middle of the sentence (readers 11 to 12 %). The record looked at ten short statements in the engine and at 20 ARCTIC sentences; it did not ask this for normal text.
 - Same time, **short answers from the sound** (M, Praat, noises 11 and 12, 34 answers): up by 2 or more: man today 1, `mpc1` **9**; woman today 3, `mpc1` **11** ("Never.", "Monday.", "Thank you.", "My sister.", "On the table."). The sound shows fewer than the points, because the last part of a word is often without voice, but the fault is there.
+- 19:25 UTC, **B, recordings of new readers** (M; 60 clips, 43 readers; 48 clips with a change, 37 readers; SE over the readers; `check/scripts/opinion.py`):
+
+| less `p`, 48 changed clips | UTMOS22 | SCOREQ | DistillMOS | mean of three |
+|---|---|---|---|---|
+| **`mpc1`** | -0.024 (0.016) | -0.007 (0.017) | -0.019 (0.018) | **-0.017 (0.011)** |
+| `c5` | -0.016 (0.015) | -0.007 (0.011) | +0.019 (0.026) | -0.001 (0.012) |
+| `soft`: only flatter | -0.090 (0.014) | -0.075 (0.017) | -0.078 (0.020) | **-0.081 (0.010)** |
+| `else`: same size, wrong places | -0.033 (0.013) | -0.039 (0.015) | -0.081 (0.022) | **-0.051 (0.012)** |
+| `p` less `own4` / `wrong` less `own4` | -0.028 / -0.648 | -0.086 / -0.810 | -0.003 / -0.169 | -0.039 (0.018) / -0.542 (0.035) |
+
+  By kind, `mpc1` less `p`: 26 statements -0.010 (0.013), 8 lists -0.062 (0.037), 14 paragraphs -0.004 (0.014). **It holds by my rule, just** (-0.017, limit -0.02), and the same number as in the 62 changed clips of the record (-0.020). The gain in paragraphs that I saw in the record's files (+0.031) is not there again. The programs can see changes of this size: the controls `soft` and `else` lose 5 and 3 times more. So `mpc1` is not "only flatter", also for the judges.

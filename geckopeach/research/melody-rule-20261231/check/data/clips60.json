@@ -1,0 +1,566 @@
+{
+"yn01": {
+"reader": "7902",
+"ids": [
+"7902_96595_000041_000000"
+],
+"kind": "yn",
+"sex": "M",
+"text": "Well, seen anything suspicious?"
+},
+"yn02": {
+"reader": "3997",
+"ids": [
+"3997_180297_000051_000000"
+],
+"kind": "yn",
+"sex": "F",
+"text": "And do you consent?"
+},
+"yn03": {
+"reader": "3331",
+"ids": [
+"3331_159605_000049_000000"
+],
+"kind": "yn",
+"sex": "F",
+"text": "There was a dreadful little pause, which Polly broke by saying abruptly, How is Fan?"
+},
+"yn04": {
+"reader": "1255",
+"ids": [
+"1255_138279_000061_000000"
+],
+"kind": "yn",
+"sex": "M",
+"text": "You have the permission of the officers?"
+},
+"yn05": {
+"reader": "6432",
+"ids": [
+"6432_63723_000055_000000"
+],
+"kind": "yn",
+"sex": "M",
+"text": "Do you know who killed my cousin?"
+},
+"yn06": {
+"reader": "6070",
+"ids": [
+"6070_86745_000009_000002"
+],
+"kind": "yn",
+"sex": "F",
+"text": "Is the countess up yet?"
+},
+"wh01": {
+"reader": "6070",
+"ids": [
+"6070_63485_000035_000000"
+],
+"kind": "wh",
+"sex": "F",
+"text": "What, then, would you have?"
+},
+"wh02": {
+"reader": "367",
+"ids": [
+"367_130732_000001_000000"
+],
+"kind": "wh",
+"sex": "F",
+"text": "When is a lobster not a lobster?"
+},
+"wh03": {
+"reader": "3528",
+"ids": [
+"3528_168669_000055_000001"
+],
+"kind": "wh",
+"sex": "F",
+"text": "Why do you say more often?"
+},
+"wh04": {
+"reader": "3005",
+"ids": [
+"3005_163391_000021_000002"
+],
+"kind": "wh",
+"sex": "M",
+"text": "How old is the others?"
+},
+"wh05": {
+"reader": "4852",
+"ids": [
+"4852_28311_000001_000001"
+],
+"kind": "wh",
+"sex": "M",
+"text": "Only why didn't you ask him yourself?"
+},
+"wh06": {
+"reader": "116",
+"ids": [
+"116_288048_000028_000017"
+],
+"kind": "wh",
+"sex": "M",
+"text": "And who can number the bitter disappointments caused by such impossible promises?"
+},
+"li01": {
+"reader": "8173",
+"ids": [
+"8173_294714_000011_000000"
+],
+"kind": "li",
+"sex": "F",
+"text": "I ought to have spoken more guardedly of him, I said, bitterly."
+},
+"li02": {
+"reader": "8280",
+"ids": [
+"8280_266249_000032_000000"
+],
+"kind": "li",
+"sex": "F",
+"text": "Thank you, no, I don't smoke."
+},
+"li03": {
+"reader": "1701",
+"ids": [
+"1701_141760_000055_000005"
+],
+"kind": "li",
+"sex": "M",
+"text": "Glancing, however, at Boris, he saw that he too seemed ashamed of the hussar of the line."
+},
+"li04": {
+"reader": "3538",
+"ids": [
+"3538_142836_000003_000000"
+],
+"kind": "li",
+"sex": "F",
+"text": "GENERAL OBSERVATIONS ON PRESERVES, CONFECTIONARY, ICES, AND DESSERT DISHES."
+},
+"li05": {
+"reader": "8254",
+"ids": [
+"8254_84205_000053_000000"
+],
+"kind": "li",
+"sex": "F",
+"text": "Nothing, sir, but wait."
+},
+"li06": {
+"reader": "1255",
+"ids": [
+"1255_138279_000011_000000"
+],
+"kind": "li",
+"sex": "M",
+"text": "The shape went slowly along, but without much exertion, for the snow, though sudden, was not as yet more than two inches deep."
+},
+"li07": {
+"reader": "8288",
+"ids": [
+"8288_274162_000014_000002"
+],
+"kind": "li",
+"sex": "M",
+"text": "I have neither head nor arm, do not despise, but help me."
+},
+"li08": {
+"reader": "4198",
+"ids": [
+"4198_12259_000001_000050"
+],
+"kind": "li",
+"sex": "M",
+"text": "Come, therefore, blades, to this divine liquor and celestial juice, swill it over heartily, and spare not!"
+},
+"pa01": {
+"reader": "3331",
+"ids": [
+"3331_159605_000036_000000",
+"3331_159605_000036_000001"
+],
+"kind": "pa",
+"sex": "F",
+"text": "You seem to find it so. And Polly laughed, with a sudden sparkle in her eyes. She really could n't help it, it was so pleasant to see him again, just when she was feeling so lonely."
+},
+"pa02": {
+"reader": "5764",
+"ids": [
+"5764_299665_000136_000000",
+"5764_299665_000136_000001",
+"5764_299665_000136_000002"
+],
+"kind": "pa",
+"sex": "M",
+"text": "To accomplish this there is but one way. Science must make woman the owner, the mistress of herself. Science, the only possible savior of mankind, must put it in the power of woman to decide for herself whether she will or will not become a mother."
+},
+"pa03": {
+"reader": "8461",
+"ids": [
+"8461_281231_000011_000000",
+"8461_281231_000011_000001"
+],
+"kind": "pa",
+"sex": "F",
+"text": "Go, leave me, fiend! replied the wounded Norman. Leave me and seek the Saxon witch, Ulrica, who was my temptress, let her, as well as I, taste the tortures which anticipate hell."
+},
+"pa04": {
+"reader": "8131",
+"ids": [
+"8131_117016_000064_000000",
+"8131_117016_000064_000001"
+],
+"kind": "pa",
+"sex": "M",
+"text": "The gang had begun to break up, but the nucleus would be the last to go. The police had orders to beat any member on sight, now. Citizens were appearing on the streets at night for the first time in years."
+},
+"pa05": {
+"reader": "5849",
+"ids": [
+"5849_50964_000007_000000",
+"5849_50964_000007_000001",
+"5849_50964_000007_000002"
+],
+"kind": "pa",
+"sex": "F",
+"text": "And we will be on hand, thank you, replied the joking Dorothy. Be sure to have ice cream and chocolates I want some good fresh chocolates. Those we get down here always seem soft and salty, like the spray."
+},
+"pa06": {
+"reader": "3660",
+"ids": [
+"3660_6517_000020_000000",
+"3660_6517_000020_000001",
+"3660_6517_000020_000002"
+],
+"kind": "pa",
+"sex": "M",
+"text": "Abaft the fore hatch is the ice house. We managed to get three tons of ice, one hundred sixty two carcases of mutton, and three carcases of beef, besides some boxes of sweetbreads and kidneys, into this space. The carcases are stowed in tiers with wooden battens between the tiers it looks a triumph of orderly stowage, and I have great hope that it will ensure fresh mutton throughout our winter."
+},
+"pa07": {
+"reader": "1998",
+"ids": [
+"1998_29454_000053_000000",
+"1998_29454_000053_000001"
+],
+"kind": "pa",
+"sex": "F",
+"text": "I got a pencil hold on a bit. He took out of his pocket a new envelope, a new sheet of paper, and a new pencil ready sharpened by machinery. It almost looked, Dickie thought, as though he had brought them out for some special purpose."
+},
+"pa08": {
+"reader": "7641",
+"ids": [
+"7641_96684_000018_000001",
+"7641_96684_000018_000002",
+"7641_96684_000018_000003"
+],
+"kind": "pa",
+"sex": "M",
+"text": "Now the footsteps seemed to stop. It was not so terrible for him as before. He sprang up, and he took the hands of Alcestis and he said, You, then, will take my place?"
+},
+"pa09": {
+"reader": "1630",
+"ids": [
+"1630_96099_000036_000000",
+"1630_96099_000036_000001",
+"1630_96099_000036_000002"
+],
+"kind": "pa",
+"sex": "F",
+"text": "He was so artful, went on Block in further extenuation of his offence. He left everything behind. His overcoat, stick, this book his own private memorandum book seemingly."
+},
+"pa10": {
+"reader": "6123",
+"ids": [
+"6123_59150_000029_000003",
+"6123_59150_000029_000004",
+"6123_59150_000029_000005"
+],
+"kind": "pa",
+"sex": "F",
+"text": "It is surely a kind of faith, though a despairing kind. And beyond the dark night of suffering, and dissipating the night, Dostoevsky still sees the light of Christian compassion. His work is all earthquake and eclipse and dead stars apart from this."
+},
+"pa11": {
+"reader": "6841",
+"ids": [
+"6841_88294_000062_000001",
+"6841_88294_000062_000002",
+"6841_88294_000062_000003"
+],
+"kind": "pa",
+"sex": "M",
+"text": "And I got to have help with the treasure, if it's like this fellow said it was. And the Yaquis and cannibals from Tiburon is through the country. It's money I got to have, and it's money I haven't got, and can't get unless I let somebody in as pardner."
+},
+"pa12": {
+"reader": "4350",
+"ids": [
+"4350_10919_000013_000000",
+"4350_10919_000013_000001",
+"4350_10919_000013_000002",
+"4350_10919_000013_000003"
+],
+"kind": "pa",
+"sex": "M",
+"text": "The commencement of the tuberculous process we are not, as you are aware, able to define, till there are cavities, there is nothing definite. But we may suspect it. And there are indications, malnutrition, nervous excitability, and so on. The question stands thus, in presence of indications of tuberculous process, what is to be done to maintain nutrition?"
+},
+"pa13": {
+"reader": "6432",
+"ids": [
+"6432_63722_000053_000000",
+"6432_63722_000053_000001",
+"6432_63722_000053_000002"
+],
+"kind": "pa",
+"sex": "M",
+"text": "Very interesting, observed the colonel, as he passed the watch back to Donovan, still using only the flat, open palm of his hand on which to rest it. Very interesting. And, Donovan, take a friend's advice and don't be too free with that watch."
+},
+"pa14": {
+"reader": "4831",
+"ids": [
+"4831_18525_000044_000000",
+"4831_18525_000044_000001"
+],
+"kind": "pa",
+"sex": "F",
+"text": "Dare! said Tom, delighted to think that no terrible result had really ensued from his words, that after they were out, had scared him mightily. Oh, if you knew granddaddy! And he sank into a chair by the table, and played with the heap of picture postal cards that Polly was going to address next."
+},
+"st01": {
+"reader": "6841",
+"ids": [
+"6841_88291_000019_000002"
+],
+"kind": "st",
+"sex": "M",
+"text": "When the nooses fell, they turned and walked toward the fire as a matter of course."
+},
+"st02": {
+"reader": "8288",
+"ids": [
+"8288_274150_000024_000001"
+],
+"kind": "st",
+"sex": "M",
+"text": "I knew but too well that you had not ceased to love me."
+},
+"st03": {
+"reader": "7641",
+"ids": [
+"7641_96670_000022_000002"
+],
+"kind": "st",
+"sex": "M",
+"text": "With him there came the mightiest of the heroes of Greece."
+},
+"st04": {
+"reader": "1255",
+"ids": [
+"1255_90413_000036_000001"
+],
+"kind": "st",
+"sex": "M",
+"text": "But the end of the letter was what arrested him."
+},
+"st05": {
+"reader": "8254",
+"ids": [
+"8254_84205_000059_000002"
+],
+"kind": "st",
+"sex": "F",
+"text": "The Indians can wait, we cannot, and they seem to know it."
+},
+"st06": {
+"reader": "5849",
+"ids": [
+"5849_50964_000007_000001"
+],
+"kind": "st",
+"sex": "F",
+"text": "Be sure to have ice cream and chocolates I want some good fresh chocolates."
+},
+"st07": {
+"reader": "7975",
+"ids": [
+"7975_280076_000015_000000"
+],
+"kind": "st",
+"sex": "M",
+"text": "Poor john, he has been hunted down and shot like a wild beast, and never was a boy more innocent."
+},
+"st08": {
+"reader": "4350",
+"ids": [
+"4350_10919_000028_000001"
+],
+"kind": "st",
+"sex": "M",
+"text": "She answered him, and all at once got up, furious."
+},
+"st09": {
+"reader": "5442",
+"ids": [
+"5442_41169_000023_000000"
+],
+"kind": "st",
+"sex": "F",
+"text": "That it may be, but still it ought to be treated a little more respectfully."
+},
+"st10": {
+"reader": "1630",
+"ids": [
+"1630_102884_000013_000001"
+],
+"kind": "st",
+"sex": "F",
+"text": "The head keeps its place apart from the feet, not through some external arrangement or any conspiracy of coercion."
+},
+"st11": {
+"reader": "116",
+"ids": [
+"116_288045_000009_000000"
+],
+"kind": "st",
+"sex": "M",
+"text": "Of course you are going there, too, I said to my friendly guide."
+},
+"st12": {
+"reader": "8188",
+"ids": [
+"8188_269290_000045_000001"
+],
+"kind": "st",
+"sex": "F",
+"text": "I am Jane Heriot, I want to speak to you at once."
+},
+"st13": {
+"reader": "6267",
+"ids": [
+"6267_65525_000015_000001"
+],
+"kind": "st",
+"sex": "M",
+"text": "Since then they had written to each other regularly."
+},
+"st14": {
+"reader": "3915",
+"ids": [
+"3915_57461_000013_000000"
+],
+"kind": "st",
+"sex": "F",
+"text": "Now it chanced that the story reached the ears of a certain wandering priest who lodged in the next street."
+},
+"st15": {
+"reader": "3080",
+"ids": [
+"3080_5040_000022_000011"
+],
+"kind": "st",
+"sex": "F",
+"text": "He is so amongst his children too, though he loves them passionately."
+},
+"st16": {
+"reader": "8131",
+"ids": [
+"8131_117016_000047_000007"
+],
+"kind": "st",
+"sex": "M",
+"text": "But it's going to be tough on them."
+},
+"st17": {
+"reader": "4294",
+"ids": [
+"4294_9934_000056_000001"
+],
+"kind": "st",
+"sex": "F",
+"text": "Besides, had he not said, Let me never hear the name of that blood drinker again!"
+},
+"st18": {
+"reader": "700",
+"ids": [
+"700_122868_000046_000001"
+],
+"kind": "st",
+"sex": "F",
+"text": "The affair of the amethyst brooch cured me of meddling with things that didn't belong to me."
+},
+"st19": {
+"reader": "4570",
+"ids": [
+"4570_14911_000004_000001"
+],
+"kind": "st",
+"sex": "M",
+"text": "In neatness he is really the little model of a Foxhound."
+},
+"st20": {
+"reader": "7105",
+"ids": [
+"7105_2330_000039_000000"
+],
+"kind": "st",
+"sex": "F",
+"text": "Lend us the instruments, said the Chief Organiser."
+},
+"st21": {
+"reader": "3764",
+"ids": [
+"3764_168670_000086_000000"
+],
+"kind": "st",
+"sex": "F",
+"text": "The only thing which troubles me is what will take place at the cemetery."
+},
+"st22": {
+"reader": "4323",
+"ids": [
+"4323_55228_000006_000000"
+],
+"kind": "st",
+"sex": "F",
+"text": "Pete had recovered himself by now, but he did not even glance toward Aunt Hannah."
+},
+"st23": {
+"reader": "5543",
+"ids": [
+"5543_27761_000061_000000"
+],
+"kind": "st",
+"sex": "F",
+"text": "She did not wish to hear any further as to the sort of omen it was, and what it foreboded."
+},
+"st24": {
+"reader": "7902",
+"ids": [
+"7902_96595_000040_000000"
+],
+"kind": "st",
+"sex": "M",
+"text": "Gurr turned angrily away, and to find himself facing Dick."
+},
+"st25": {
+"reader": "1701",
+"ids": [
+"1701_141759_000023_000000"
+],
+"kind": "st",
+"sex": "M",
+"text": "A little wound, but he has been made an officer, he is well now, he wrote himself, said she through her tears."
+},
+"st26": {
+"reader": "3660",
+"ids": [
+"3660_172183_000011_000008"
+],
+"kind": "st",
+"sex": "M",
+"text": "And there was a river before them, and the horses bent down and drank of the water."
+}
+}
