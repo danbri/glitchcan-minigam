@@ -1,0 +1,59 @@
+# Independent check of the ends of statements (started 31 December 2026, 21:01 UTC)
+
+By an assistant that did not write this work. Branch `wip/geckospeach-ends-check` = `wip/geckospeach-ends` (e4a12d637). Marks: M measured, R read, I inferred, N not tested. Standard errors (SE) in ( ).
+**No person has judged these voices. Only the owner's ear decides; a computer score never proves a good voice.**
+I had read the record [README.md](README.md), all its numbers and scripts, before I wrote this. Sections 1 to 5 were written and pushed before any number of this check.
+
+## 1. The question
+The record says: the share of ends can be made right (form `vote`), but the change is too small to hear, so no page and no pairs, and the live melody stays. Is each number right for other readers and texts, and is the "no" a good "no"?
+
+## 2. Seen by reading, before any number (R)
+1. **Rule 10 and rule 1 pull against each other.** Rule 1 wants 20 to 25 % of the ends to go up. Rule 10 wants a syllable that differs by 3 semitones in 50 % of the statements. A form that is right by rule 1 changes only 24 % of the ends much. `mpc1`, with two times too many rises, also gets only 14 %. So rule 10 asked nearly for the impossible; "fails by far" says little about an ear.
+2. A listener hears a paragraph, not a statement. The right count is: how many paragraphs have one end or more that differs clearly?
+3. **"No lot" is only true for the same text at the same place.** The vote is the share of 32 drawn readings, over a limit near 0.4. Its own error by chance is 0.09. Near the limit the draw decides. The record does not count how often.
+4. The readers of `dev.other` and `test.other` were seen before by the older check, and `cap` was looked at there. The author chose on `dev.clean`, but knew this. I take other readers.
+5. The claim "said ..." was counted on `dev.clean`, where the limits were chosen, not on the test readers.
+6. The rule of the share uses one definition of "up" (pitch points, 2 semitones over the lowest point of two syllables), and the form holds an end that does not go up under 1.9 of just this number. So the form is made for the definition. A share from the sound, with another definition, is the real test.
+7. Rule 5 is met by 0.0004. In paragraphs, where the change can be heard best, the loss is -0.035 (0.010), over the limit.
+8. Words in noise and likeness were not tested; so the form is not ready for a page, whatever rule 10 says.
+
+## 3. Tests
+**New readers**: `train.clean.360` and `train.other.500` of LibriTTS (not in the learning of any melody network here, which used `train.clean.100`; not used by the author or by the older checks). About 40 or more readers, one block of 100 recordings each. Texts and pitch only.
+- **A. The author's own files again** with my code: the table of 8,314 statements, "said", 9 to 16 %, 1.1 semitones, the recordings.
+- **B. Ends of the new readers' statements, in the engine, from the points**, by length; my code. Then distributions: size of the rise, height of the end, movement in the last syllable, place in the paragraph.
+- **C. From the sound**: recordings and our sounds of the same texts, one measure for both (my own: pitch of the last voiced 80 ms less the lowest pitch in the last 0.4 s of voice, and other limits 1, 2, 3, 4 semitones). At least 150 statements for each sex.
+- **D. How much is chance?** The vote again with other seeds: how many statements change their end. And the same text at another place.
+- **E. Can it be heard?** By paragraph: share of paragraphs with one or more ends that differ by 3 semitones. The same distance for pairs with a known size: today's melody against the melody of the real reader; persons on pages that are live already.
+- **F. Middle of the statement and joins**: size of the movement and largest step away from both ends; step from the end of a statement to the start of the next, against readers. Statements like questions: end up by 4 or more and over the middle; and how many statements end as our own yes-or-no questions do.
+- **G. Strange and everyday texts** (`check/data/texts-check.json`): one word, lists, quotes, ten short statements in a row, numbers, names, everyday paragraphs. From points and sound; peaks, clicks, not-finite numbers.
+- **H. Recordings** of the new readers: 24 single statements and 24 clips from paragraphs (only clips that change), three judges, new less today.
+- **I. Engine**: older persons and questions the same samples (my texts); likeness to the ten readers.
+- **J. Page and pairs**: there are none. I only look if this is what the job asked for.
+
+## 4. Rules (I keep them)
+- **Share holds** if on the new readers, points: for all lengths together within 6 points of the readers for each sex, and no length group over the readers by more than 6 points and 2 SE. **From the sound**: all lengths within 8 points of the recordings at the limit of 2 semitones.
+- **"The text decides" holds** if under 10 % of the statements change their end with another seed; holds in part 10 to 25 %; over that it does not hold.
+- **"Too small to hear" holds** only if in under a third of the book paragraphs of 4 or more statements an end differs by 3 semitones or more. If more: not shown (only an ear can say).
+- **New fault**: statements like questions more than readers by 2 SE and 3 points; the middle or a join outside 5 to 95 % of the readers where today's voice is inside; a sound that is not finite or a click rate over today by 0.1 each second.
+- **No loss in recordings**: mean of three judges -0.02 or higher; does not hold if under -0.02 and under 0 by 2 SE.
+- **"No page now" is right** if any rule of the job fails for a good reason, or a needed test was not made. I say apart if a small trial for the owner's ear is worth making.
+
+## 5. Forecasts (I, before any number)
+| | forecast |
+|---|---|
+| A | all numbers the same to 1 point |
+| B: share up, readers / new, woman; man | 24 / 26; 18 / 18; no group fails |
+| B: end over the middle, readers / new | 11 % / 2 % |
+| C: from the sound, readers / today / new, woman; man | 25 / 5 / 20; 18 / 2 / 12 |
+| D: other seed changes the end | 18 % of the statements |
+| D: the same text at another place | 20 % |
+| E: book paragraphs of 4 or more with an end that differs by 3 semitones | 65 % (woman), 50 % (man) |
+| E: today against the real reader, RMS | 3 semitones |
+| F: the middle | movement 10 % larger; nothing outside |
+| F: like a question | 2 %, readers 5 % |
+| G: everyday paragraphs with a changed end | 15 % |
+| H: single / paragraphs | -0.01 / -0.02 |
+| I | the same samples; likeness 0.33 to 0.36 |
+| "no page now" is right | 85 % |
+
+## 6. Log
