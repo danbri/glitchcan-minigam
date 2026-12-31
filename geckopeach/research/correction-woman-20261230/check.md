@@ -73,3 +73,19 @@ Woman: `colour` of the same kind.
 - The page of `page2.sh` works in Chromium: first sound of the new man 174 to 229 ms, Stop, long text, no errors. **The page of the woman (`page.sh`) works too**, without a repair; the record says it was never run. First sound of the corrected woman 225 to 259 ms.
 - **The page people-live-15 is not the same man as in the record's test from text** (M). The page gives him the lengths of the sounds of real readers (from people-live-13), the record's test did not. So test D here is the first test of the man that the page has.
 - **The balance of `sharp` works only in loud voice** (M, 16 sentences). The record says "noise in voiced sounds 12 dB weaker". The switch for it is the level of the pulse, and it is made for a louder voice: of the pulses in voiced sounds 15 % get the whole balance, 45 % get nothing; by power 70 % of the voice gets it. So the end of a phrase and weak vowels keep more noise than the strong vowels. A person can perhaps hear this as a change of the voice inside a phrase (I).
+- 02:27 UTC, tests A and B for the man (M, 16 new sentences, true picture and times, noises 5 to 8, inside the engine except where told; loss of the plain man UTMOS22 0.203 (0.034), NISQA 0.462 (0.053); standard error in brackets):
+
+| against the plain man | UTMOS22 | NISQA | share |
+|---|---|---|---|
+| today's correction | +0.148 (0.024) | +0.240 (0.035) | 0.62 |
+| **`sharp`** | +0.163 (0.025) | +0.474 (0.063) | **0.92** (0.78 to 1.08, 95 %) |
+| `colour`: today with the mean spectrum of `sharp` | +0.151 | +0.280 | 0.67 |
+| `closing`: only the sharp closing, no network | +0.060 | +0.034 | 0.18 |
+| `still`: closing and balance, no network | +0.052 | +0.138 | 0.28 |
+| `oldnet`: today's network with the closing and the balance of `sharp` | +0.105 | **+0.624** | 0.93 |
+| `nonoise`: `sharp` with 30 dB less noise in place of 12 dB | +0.162 | +0.521 | 0.96 |
+| behind the tube (Python): `sharp` / `flat` / 100 ms too late | +0.147 / -0.27 / -1.38 | +0.455 / +0.16 / -0.07 | 0.85 / -0.49 / -3.5 |
+
+  1. **The number of the record is there again:** `sharp` is 0.29 (0.19 to 0.42) of the loss over today's correction (record: 0.25). A still filter does not give it (0.05), and one mean correction for the sentence makes the voice worse.
+  2. **But the step is only in NISQA:** +0.235 (0.046). UTMOS22 has +0.015 (0.008), 10 of 16 sentences: not over my limit.
+  3. **NISQA cannot judge this step.** It gives today's old network with the new balance +0.624, that is **over the teacher himself** (+0.462), while UTMOS22 says that this form is worse than today (-0.043 (0.009), 13 of 16 sentences). And it goes up again when nearly all noise is taken away (+0.047 (0.013), 14 of 16), where a voice must begin to buzz (I). By rule 3 I do not count NISQA for the step from today to `sharp`. Its place is taken by SCOREQ, DistillMOS and DNSMOS (below).
