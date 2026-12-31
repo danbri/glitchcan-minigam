@@ -16,12 +16,15 @@ const { person: body } = FORMS.body
 const { person: body33 } = FORMS.body33
 // Her pulses are higher: the closing counts the period (as new-voice.js does for the whole engine).
 for (const [name, dB, dN] of [['wsharp', 3, -12], ['wsharp6', 0, -6], ['wclose', 0, 0]]) add(name, '-woman', { sharp: S.sharp, pulses: dB / 8.6859, noise: dN / 8.6859 })
+// The same with the closing that belongs to HER folds (new-voice-away.json, voice.folds).
+const hers = JSON.parse(readFileSync(page + '/engine/data/new-voice-away.json', 'utf8')).voice.folds
+for (const [name, dB, dN] of [['hclose', 0, 0], ['hsharp', 3, -12]]) add(name, '-woman', { sharp: { loud: 2, early: S.sharp.early, sizes: hers.sizes, period: hers.period }, pulses: dB / 8.6859, noise: dN / 8.6859 })
 const ARMS = { plain: [man], today: [{ ...man, correct: true }], ...Object.fromEntries(['sharp', 'still', 'closing', 'oldnet', 'nonoise'].map((c) => [c, [{ ...man, correct: c }]])),
-  body: [body], body33: [body33], frozen: [{ ...body33, correct: 'woman' }], woman9: ['woman9', 'breath'], ...Object.fromEntries(['wsharp', 'wsharp6', 'wclose'].map((c) => [c, [{ ...body33, correct: c }]])) }
+  body: [body], body33: [body33], frozen: [{ ...body33, correct: 'woman' }], woman9: ['woman9', 'breath'], ...Object.fromEntries(['wsharp', 'wsharp6', 'wclose', 'hclose', 'hsharp'].map((c) => [c, [{ ...body33, correct: c }]])) }
 const D = Object.entries(JSON.parse(readFileSync(input))).filter(([id]) => !only || only.split(',').includes(id))
 for (const arm of names.split(',')) {
   const [person, folds = 'none'] = ARMS[arm]
-  const late = (['body', 'body33', 'frozen', 'woman9'].includes(arm) || arm[0] === 'w' ? 86 : 82) + (person.correct ? 683 : 0) // the filter of a correction needs 683 samples more
+  const late = (['body', 'body33', 'frozen', 'woman9'].includes(arm) || 'wh'.includes(arm[0]) ? 86 : 82) + (person.correct ? 683 : 0) // the filter of a correction needs 683 samples more
   const teacher = kind === 'own' ? null : teach(e, person)
   for (const k in e.ms) e.ms[k] = 0
   for (const [id, d] of D) for (const noise of noises.split(',').map(Number)) {
