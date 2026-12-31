@@ -3,8 +3,8 @@ import os, sys, numpy as np
 S = '/tmp/claude-0/s/771556418488/scratchpad'; H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H + '/../../reader-melody-20261231/scripts')
 from tables import Table; from measures import kind
 F = os.environ.get('FEATURES', '/dev/shm/probe'); P = os.environ.get('FITS', S + '/probe/fits')
-WHERE = {**{f'tr{i}': f'{S}/melody2/tab/tr{i}' for i in range(4)}, 'dev': S + '/melody2/tab/dev', 'test': S + '/melody2/tab/test', 'arctic': S + '/melody2/tab/arctic', 'new': S + '/slidechk/tab/new', 'nr': S + '/endschk/tab/nr'}
-MEAN = {k: f'{S}/{d}/m-{k}.npy' for k, d in dict(dev='ends', test='ends', arctic='ends', new='ends', nr='endschk').items()} # the mean of 32 readings of the network n
+WHERE = {**{f'tr{i}': f'{S}/melody2/tab/tr{i}' for i in range(4)}, 'dev': S + '/melody2/tab/dev', 'test': S + '/melody2/tab/test', 'arctic': S + '/melody2/tab/arctic', 'new': S + '/slidechk/tab/new', 'nr': S + '/endschk/tab/nr', 'same': S + '/probe/tab/same'}
+MEAN = {k: f'{S}/{d}/m-{k}.npy' for k, d in dict(dev='ends', test='ends', arctic='ends', new='ends', nr='endschk', same='probe').items()} # the mean of 32 readings of the network n
 X4 = np.array([-.5, -1 / 6, 1 / 6, .5], np.float32)
 def line(y, o):
     """four points and their weights -> height (mean), movement (line, last less first), and if they were measured (2 and 3 points or more)"""

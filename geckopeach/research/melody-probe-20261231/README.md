@@ -63,3 +63,14 @@ If rule 1 fails: the advice is **do not train**.
 
   Ratio of the small language model: 1.047 (0.003) to the planned control, 1.031 to the harder one. **From here on the control of rule 1 is `b+m+a`, and the language model gets the same company (`b+m+a+` model).** I also give the planned one.
 - 22:25 UTC, **a better way to find the ceiling in stories** (M): in the list of all 373,831 recordings of LibriTTS there are 1,342 sentences of 7 words or more that two to five different readers have read (the same books, read two times). About 24,000 words. I measure their pitch.
+- 22:45 UTC, **the ceiling (question B)** (M; `scripts/ceiling.py`; SE over the sentences or over the pairs of readers). Common = what two readers of the same text share, after each one has his own middle and spread. `part` = how much of this common part our melody has (made with the times of the one reader, asked on the other).
+
+| | plain single sentences (ARCTIC, ten readers, 20 sentences) | stories (LibriTTS: 1,325 pairs of the same sentence, 111 readers, 26,921 syllables) |
+|---|---|---|
+| **common: height / movement** | **0.62 (0.02) / 0.32 (0.03)** | **0.46 (0.02) / 0.23 (0.02)** |
+| part of the common that `p` has | 0.75 / 0.48 | 0.57 (0.01) / 0.32 (0.02) |
+| `m` (the mean of the newer network) | 0.85 / 0.57 | 0.67 / 0.40 |
+| `r`+`p`+`h`+`m` | | 0.69 / 0.45 |
+
+  Read: more than half of the height and three quarters of the movement of a reader of stories is his own free choice (or an error of the measure). No text program can know it. Of the part that is common, the network that we have already (`m`) gives two thirds of the height; in plain sentences 85 %. So the space for ANY better understanding of the text is about 0.15 of the height and 0.13 of the movement in stories.
+- The gain of the small language model comes from everywhere (M, `scripts/where.py`): it is a little larger after commas, in short sentences and in questions with a question word; not larger in yes-or-no questions and paragraphs.

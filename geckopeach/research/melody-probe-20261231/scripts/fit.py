@@ -12,7 +12,7 @@ def load(*n):
             w0 = np.cumsum([0] + [len(s['words']) for s in q.T.S]); k = np.random.default_rng(5).permutation(len(q.T.S)); nx = np.empty(len(k), int); nx[k] = np.roll(k, 1); L = L[np.concatenate([w0[b] + np.arange(w0[a + 1] - w0[a]) % (w0[b + 1] - w0[b]) for a, b in enumerate(nx)])]
         q.L = np.r_[L, np.zeros((1, L.shape[1]), L.dtype)]; q.W = np.stack([q.word, np.where(q.word > q.first_w, q.word - 1, len(L)), np.where(q.word < q.last_w, q.word + 1, len(L))], 1)
     q.X = x; mean = np.where(q.oh, q.h - q.hc, 0); q.Y = np.c_[q.hc, q.v, q.h, q.T.y - mean[:, None]].astype(np.float32); q.O = np.c_[q.oh, q.ov, q.oh, q.T.o * q.oh[:, None]].astype(np.float32); return q
-TR = load('tr0', 'tr1', 'tr2', 'tr3'); E = {n: load(n) for n in ('dev', 'test', 'new', 'nr', 'arctic')}
+TR = load('tr0', 'tr1', 'tr2', 'tr3'); E = {n: load(n) for n in ('dev', 'test', 'new', 'nr', 'arctic', 'same')}
 use = TR.O.sum(1) > 0
 if part < 1: R = np.unique(TR.reader); R = R[np.random.default_rng(100 + seed).permutation(len(R))]; use &= np.isin(TR.reader, R[:round(part * len(R))])
 rows = np.flatnonzero(use); sd = np.array([(TR.Y[:, j][TR.O[:, j] > 0]).std() for j in range(7)]); mu = np.array([(TR.Y[:, j][TR.O[:, j] > 0]).mean() for j in range(7)]); G = np.array([1, 1, .3, .1, .1, .1, .1])
