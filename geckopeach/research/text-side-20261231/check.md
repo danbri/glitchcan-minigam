@@ -181,6 +181,8 @@ And in the recordings of slt and clb themselves (WORLD): their own pitch, our me
 
   All 96 texts (80 of the record and mine, Whisper and Parakeet, 0 dB, my word counter): `today` **-0.2 (0.7)**, `bright` -7.0 (0.7), `sharp` -6.4 (0.7).
   **By level, 96 texts:** at -2 dB `today` is **+3.0 (1.0)** worse, at 3 dB 1.1 (0.5) better. On my texts alone at -2 dB: +2.9 (1.7) with four recognisers, but Whisper makes it alone (+12.0, SE 4.0; the others -2.2, +1.2, +0.5) and only in white noise. So in the loudest noise a small loss is likely, not sure. `bright` and `sharp` were not heard at -2 dB on my texts.
+- 07:20 UTC, words of the woman with the same four recognisers (M, my 16 texts, 0 dB): `now` 32.6 %, repair 31.3 %, **-1.3 (1.0)**. No loss; the gain of the record (11.7 to 9.1 %) is not proved here.
+- The shell programs of all runs are in `check/scripts/runs/`. The stop times of A5 (1.6 MB) are not committed; `check/scripts/stops.mjs` and `stops.py` make them again.
 
 ## 7. Forecasts against results
 Right: A4; the real women under ours in UTMOS22; own pitch best in the recordings; no fault of the words; the hidden gain; clips and pages. Too low: the gain of the repair (+0.087 for +0.04). Wrong: a middle with af_bella or of two draws would give half of the gain (it gives nothing); the wrong melody costs much more in UTMOS22 than I thought (-0.39 for -0.15); the hisses of `bright` and `sharp` are inside the limit here.
