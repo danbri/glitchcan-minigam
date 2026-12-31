@@ -10,7 +10,7 @@
 
 [Physical layout](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?network=physical) · [Spectral layout](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?network=spectral)
 
-Tap the network icon or press N. Switch between Spectral and Physical without changing the simulation. Tap a node or choose one from the list. The waveform button opens a list of signed incoming, outgoing and local weights. See the [monitor layout](ana-clock.md#inspect-the-actual-controller). The overview shows the strongest connections. Choose **All links** for the full network. The movement selector supplies input cues. The new actor is still learning balance and can fall.
+Tap the network icon or press N. Switch between Spectral and Physical without changing the simulation. Tap a node or choose one from the list. Filter by **Joints**, **Moving tissue** or **Orientation and motion** to see individual [sensor signals](ana-clock.md#reference-frames). The waveform button opens a list of signed incoming, outgoing and local weights. See the [monitor layout](ana-clock.md#inspect-the-actual-controller). The overview shows the strongest connections. Choose **All links** for the full network. The movement selector supplies input cues. The new actor is still learning balance and can fall.
 
 ## See muscle activation during motion
 
@@ -97,7 +97,7 @@ Optional shortcuts are R for restart, Space for play or pause, period for step, 
 
 [Open the Body controls](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?inertia=1). Press Play or step forward. **Body → Thigh inertia** shows signed motion in millimetres relative to each femur. Try **Motion → Dance** or **Apply push**, then return to Body for the two readings. Toggle inertia to restart the same trial with the mass fixed to the femur. Use the same boot weight and repeat the push at the same tick.
 
-This optional [mechanical experiment](ana-momentum.md#thigh-inertia-experiment) changes the joint solve. Skin motion still uses its own higher-resolution elastic solver. Neither the camera nor the visible layer drives the reaction.
+Thigh inertia now starts enabled for the room and PPO. This [mechanical experiment](ana-momentum.md#thigh-inertia-experiment) changes the joint solve. Skin motion still uses its own higher-resolution elastic solver. Neither the camera nor the visible layer drives the reaction.
 
 ## What is simulated
 

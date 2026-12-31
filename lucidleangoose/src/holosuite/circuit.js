@@ -1,6 +1,6 @@
 // Read-only controller topology. Slots index the committed GPU monitor,
 // not the order used for drawing. Keep zero coefficients inspectable.
-import { cells,features,sensors as channels,sensorTau,sensorFeedback,checkedMuscles,muscleLayout as L } from '../engine/ana/ctrnn-gpu.js'
+import { cells,features,contextCount,jointFields,tissueFields,tissueNames,vectorNames,sensors as channels,sensorTau,sensorFeedback,checkedMuscles,muscleLayout as L } from '../engine/ana/ctrnn-gpu.js'
 import { motions } from '../engine/ana/motor-gpu.js'
 import { person } from '../engine/characters/muscle-body/model.js'
 import { articulatedPaths } from '../engine/characters/muscle-body/paths.js'
@@ -13,6 +13,44 @@ const sensorLink={
   rightTouch:4,leftTouch:33,rightHandLoad:4,leftHandLoad:33,armCommand:2,trunkCommand:1,
   legCommand:10,digitCommand:4,windFront:16,windSide:16,sound:16,soundSide:16,
   leftPop:16,rightPop:16,leftContrast:16,rightContrast:16,travel:10,swing:13,
+}
+// Public hinge IDs follow d3/body.rs and the packed hand model. Multiple
+// axes on one body remain separate, including both wrist flexion axes.
+export const jointLabels=[]
+function joint(id,name,link){
+  if(jointLabels[id])throw Error('Duplicate hinge '+id)
+  jointLabels[id]={name,link}
+}
+joint(0,'Spine flexion',1);joint(1,'Spine side bend',1);joint(2,'Spine twist',1)
+joint(29,'Neck flexion',16);joint(30,'Neck twist',16);joint(31,'Neck side bend',16)
+for(const [side,h] of hands.sides.entries()){
+  const prefix=side?'L ':'R '
+  const add=(id,name,link)=>joint(id,prefix+name,link)
+  const upper=side?8:2,arm=side?13:3,leg=17+side*6,thigh=10+side*3
+  for(const [i,name] of ['flexion','abduction','inward rotation'].entries()){
+    add(arm+i,'shoulder '+name,upper)
+    add(leg+i,'hip '+name,thigh)
+  }
+  add(arm+3,'elbow flexion',side?9:49)
+  add(leg+3,'knee flexion',thigh+1)
+  add(leg+4,'ankle dorsiflexion',thigh+2)
+  add(leg+5,'ankle inversion',thigh+2)
+  add(78+2*side,'clavicle elevation',56+side*2)
+  add(79+2*side,'scapular rotation',57+side*2)
+  for(const [id,name,link] of h.joints)add(id,name,link)
+  for(const {axis,name,link} of h.arch)add(axis,name,link)
+  add(h.carpus.axis,'midcarpal flexion',side?33:4)
+}
+function sensorBanks(){
+  const rows=channels.slice(0,contextCount).map(k=>[human(k),sensorLink[k]??0,'Body and environment'])
+  for(const {name,link} of jointLabels)
+    for(const field of jointFields)rows.push([name+' · '+field,link,name])
+  for(const [i,name] of tissueNames.entries())
+    for(const field of tissueFields)rows.push([name+' · '+field,[10,13,4,33][i],'Moving tissue'])
+  for(const [i,name] of vectorNames.entries())
+    for(const axis of ['X','Y','Z'])rows.push([name+' '+axis,[16,0,16,16,16,0,0][i],'Orientation and motion'])
+  if(rows.length!==features)throw Error('Missing sensor labels')
+  return rows
 }
 function muscles(){
   const rows=articulatedPaths(person()).map(p=>[(p.side>0?'R ':'L ')+p.name,p.points.at(-1).body])
@@ -44,8 +82,9 @@ export function circuit(policy){
     a.edges.push(edge)
     if(a!==b)b.edges.push(edge)
   }
-  const sensors=channels.map(k=>{
-    const n=add(human(k),'sensor',sensorLink[k]??0)
+  const sensors=sensorBanks().map(([name,link,bank])=>{
+    const n=add(name,'sensor',link)
+    n.bank=bank
     n.tau=sensorTau
     connect(n,n,null)
     return n

@@ -44,7 +44,7 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
   const mode = () => name === 'push' ? kind : name === 'face' ? 'balance' : name
   let state, hand, terrain, info, elapsed, owed, fault, off = false, busy = false, closed = false, revision = 0
   let scene, monitor=false
-  let elastic = false, intent = 0, shove = null, completed = 0, size = 15, recover = true, pose = 0, mood = 'Relaxed', audit = false
+  let elastic = true, intent = 0, shove = null, completed = 0, size = 15, recover = true, pose = 0, mood = 'Relaxed', audit = false
   // Skip the 4,601-float render snapshot on intermediate physics ticks.
   // A displayed frame gets one immutable sample, shared by every layer.
   const sample = () => state ??= hand.read(w.ana_tick(0))

@@ -121,8 +121,37 @@ theorem cascade (r : MotorRow) (old a dt rise release : Rat)
   unfold contract
   grind
 
--- Row k occupies 127 weights following 20280 shared and 2400 cue weights.
-def coefficient (k : Fin 150) (field : Fin 127) := 22680 + k.val * 127 + field.val
+-- Signed angle, rate, gravity, velocity bias and inertial moment form
+-- distinct sensor slots. Every central row reads all five for all 82 axes.
+def jointSensor (axis : Fin 82) (field : Fin 5) : Nat :=
+  47 + 5 * axis.val + field.val
+
+theorem jointSensor_range (j : Fin 82) (a : Fin 5) :
+    47 ≤ jointSensor j a ∧ jointSensor j a < 457 := by
+  unfold jointSensor
+  omega
+
+def jointInput (cell : Fin 120) (j : Fin 82) (a : Fin 5) : Nat :=
+  494 * cell.val + jointSensor j a
+
+theorem distinct_joint_inputs (c d : Fin 120) (i j : Fin 82) (a b : Fin 5) :
+    jointInput c i a = jointInput d j b ↔ c = d ∧ i = j ∧ a = b := by
+  constructor
+  · intro heq
+    unfold jointInput jointSensor at heq
+    have same : c = d := by omega
+    subst d
+    exact ⟨rfl, by omega, by omega⟩
+  · rintro ⟨rfl, rfl, rfl⟩
+    rfl
+
+theorem before_recurrence (c : Fin 120) (j : Fin 82) (a : Fin 5) :
+    jointInput c j a < 59280 := by
+  unfold jointInput jointSensor
+  omega
+
+-- Row k occupies 127 weights following 73920 shared and 2400 cue weights.
+def coefficient (k : Fin 150) (field : Fin 127) := 76320 + k.val * 127 + field.val
 theorem distinct_rows (i j : Fin 150) (a b : Fin 127) :
     coefficient i a = coefficient j b ↔ i = j ∧ a = b := by
   unfold coefficient

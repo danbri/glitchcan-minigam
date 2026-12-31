@@ -13,7 +13,7 @@ test('direct checkpoint rows agree with Lean addresses and cannot load legacy co
   assert.equal(L.cues,motions.length+4+1)
   assert.equal(L.cueStart,cells*(features+cells+2))
   assert.equal(L.rowStart,L.cueStart+cells*L.cues)
-  assert.deepEqual([L.rowStart,L.rowWidth,L.motors,L.parameters],[22680,127,150,41730])
+  assert.deepEqual([L.rowStart,L.rowWidth,L.motors,L.parameters],[76320,127,150,95370])
   assert.equal(L.brainWords,features+cells+muscleCount+8)
   assert.doesNotThrow(()=>checkedMuscles(defaultWeights()))
   assert.throws(()=>checkedMuscles({...defaultWeights(),kind:'ana-ctrnn-v3'}))

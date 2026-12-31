@@ -231,6 +231,7 @@ dialog p{line-height:1.65;color:#c1d0dd;font-size:13px}
 #network{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #network-bar{position:absolute;pointer-events:auto;top:calc(var(--h) + var(--toolbar) + var(--extra));left:var(--w);right:0;height:var(--network);display:flex;justify-content:center;align-items:center;padding:0 8px;gap:4px;background:#0c1722;border-bottom:1px solid var(--line)}
 .closed #network-bar{left:0}
+#node-bank{appearance:auto;background:var(--tile);width:clamp(54px,16vw,170px);min-width:0;text-overflow:ellipsis}
 #node{background:var(--tile);appearance:auto;min-width:0;flex:1;max-width:310px;text-overflow:ellipsis}
 @media(max-width:1150px){.top-tools [data-action=network] span{display:none}}
 @media(min-width:731px) and (max-width:940px){.brand span{display:none}}

@@ -10,7 +10,7 @@ import { cohort } from './ana-cohort.mjs'
 import { motionAdvantages } from './ana-recovery.mjs'
 import { muscleScore, verifyMuscleTape, verifyInnovations } from './ana-muscle-ppo.mjs'
 
-const schema='ana-direct-ppo-v2'
+const schema='ana-proprio-ppo-v1'
 const valueWidth=features+cells+L.cues+2 // task and intercept
 const zeros=n=>Array(n).fill(0)
 const moments=n=>({first:zeros(n),second:zeros(n),step:0})

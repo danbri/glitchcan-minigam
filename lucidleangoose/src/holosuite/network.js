@@ -12,17 +12,19 @@ function spectral({order},w,h){
   const cy=h/2, span=Math.max(20,h-104)
   for(const side of [-1,1]){
     const bank=order.filter(n=>n.group!=='cell' && (n.group==='out'?1:-1)===side)
-    const cols=Math.min(Math.max(1,Math.floor(.25*w/10)),Math.ceil(bank.length*14/span))
+    const width=w*(side<0?.36:.23)
+    const cols=Math.ceil(Math.sqrt(bank.length*width/span))
     const rows=Math.ceil(bank.length/cols)
     bank.forEach((n,i)=>{
-      const y=((i%rows+.5)/rows-.5)
-      n.y=cy+y*span
-      n.x=w/2+side*(w*.43-Math.floor(i/rows)*Math.min(24,.25*w/cols)-y*y*.19*w)
+      n.y=cy+((i%rows+.5)/rows-.5)*span
+      n.x=(side<0?w*.025:w*.745)+width*(Math.floor(i/rows)+.5)/cols
+      n.radius=Math.min(3.6,.34*width/cols,.34*span/rows)
     })
   }
   const rows=12,cols=Math.ceil(cells.length/rows)
   cells.forEach((n,i)=>{
-    n.x=w*(.32+.30*(Math.floor(i/rows)+.5)/cols)
+    n.radius=Math.min(4,.011*w,.33*span/rows)
+    n.x=w*(.41+.31*(Math.floor(i/rows)+.5)/cols)
     n.y=cy+((i%rows+.5)/rows-.5)*Math.min(span,rows*21)
   })
 }
@@ -42,7 +44,7 @@ function physical(graph,w,h,anchor){
       const id=j*(cols+1)+i
       if(taken.has(id))continue
       taken.add(id)
-      n.x=12+i*gap;n.y=44+j*gap
+      n.x=12+i*gap;n.y=44+j*gap;n.radius=Math.min(3.8,.34*gap)
       break
     }
   }
@@ -74,17 +76,34 @@ export function network(canvas,select,stage,studio,invalidate){
   const batches=[edges.filter(e=>e.w>0),edges.filter(e=>e.w<0),edges.filter(e=>!e.w)]
   graph.physical=nodes.slice().sort((a,b)=>Number(b.group==='cell')-Number(a.group==='cell'))
   graph.offsets=[]
-  for(let i=-22;i<=22;i++)for(let j=-22;j<=22;j++)graph.offsets.push([i,j])
+  for(let i=-32;i<=32;i++)for(let j=-32;j<=32;j++)graph.offsets.push([i,j])
   graph.offsets.sort(([a,b],[c,d])=>a*a+b*b-c*c-d*d)
+  // Put the banks within easy reach on a phone. The joint bank
+  // contains hundreds of entries, so allow direct filtering by region.
+  const banks=new Map()
   for(const [key,label] of Object.entries(groups)){
-    const group=document.createElement('optgroup')
-    group.label=label
     nodes.filter(n=>n.group===key).forEach((n,i)=>{
       n.ordinal=i
-      group.append(new Option(n.name,n.id))
+      const title=n.bank??label
+      if(!banks.has(title))banks.set(title,[])
+      banks.get(title).push(n)
     })
-    if(group.children.length)select.append(group)
   }
+  const filter=document.querySelector('#node-bank')
+  function options(){
+    select.length=1
+    for(const [label,bank] of banks){
+      if(filter.value==='joint'){
+        if(bank[0].group!=='sensor'||bank.length!==5)continue
+      }else if(filter.value && bank[0].group!==filter.value && label!==filter.value)continue
+      const group=document.createElement('optgroup')
+      group.label=label
+      for(const n of bank)group.append(new Option(n.name,n.id))
+      select.append(group)
+    }
+  }
+  filter.onchange=()=>{options();select.value='';invalidate()}
+  options()
   const weights=document.querySelector('#weights')
   const dialog=document.querySelector('#coefficients')
   weights.onclick=()=>{
@@ -121,10 +140,11 @@ export function network(canvas,select,stage,studio,invalidate){
       const d=Math.hypot(e.offsetX-n.x,e.offsetY-n.y)
       if(d<best){best=d;id=String(n.id)}
     }
+    if(filter.value){filter.value='';options()}
     select.value=select.value===id?'':id
     invalidate()
   })
-  const peak=Math.max(.001,...edges.map(e=>Math.abs(e.w)))
+  const peak=edges.reduce((p,e)=>Math.max(p,Math.abs(e.w)),.001)
   return function draw(layout,camera,limp){
     const w=canvas.clientWidth,h=canvas.clientHeight
     if(!w||!h)return
@@ -181,7 +201,7 @@ export function network(canvas,select,stage,studio,invalidate){
     }
     ctx.textAlign='center';ctx.textBaseline='middle'
     function dot(n){
-      const cell=n.group==='cell',r=n===focus?6:cell?4:3.4
+      const cell=n.group==='cell',r=n===focus?6:n.radius
       ctx.globalAlpha=linked.has(n)?1:.24
       ctx.beginPath()
       if(cell||n.group==='cue')ctx.rect(n.x-r,n.y-r,r*2,r*2)

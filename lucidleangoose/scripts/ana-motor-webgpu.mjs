@@ -131,7 +131,8 @@ try {
         maxima[name]=Math.max(maxima[name]??0,error)
         if(!(error<=tolerance[name])) throw Error(name+' at '+i+' sample '+samples+': '+a+' vs '+b)
       }
-      for(let i=0;i<frame.length;i++){
+      // The GPU appends live load sensors after the shared reference prefix.
+      for(let i=0;i<ref.frame.length;i++){
         if(i>=72 && i<78) continue // Host dispatch metadata
         check(field(i),i,frame[i],ref.frame[i])
       }

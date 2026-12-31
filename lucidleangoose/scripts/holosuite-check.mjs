@@ -657,7 +657,7 @@ try{
     await toggle.tap()
     await page.waitForSelector('.thighs',{state:'detached'})
     await page.waitForFunction(()=>parseInt(document.querySelector('#tick').textContent)===0)
-    assert.ok(!new URL(page.url()).searchParams.has('inertia'))
+    assert.equal(new URL(page.url()).searchParams.get('inertia'),'0')
     await step()
     await toggle.tap()
     await page.waitForSelector('.thighs',{state:'attached'})

@@ -8,7 +8,7 @@ import { expandedLearner } from '../scripts/ana-expand.mjs'
 
 test('Holosuite uses exact actor weights from the expansion or a recorded continuation',()=>{
   const saved=policyRound===24 ? expandedLearner('0'.repeat(40)) :
-    JSON.parse(readFileSync(new URL('../docs/people-body/central-120/round-'+policyRound+'.json',import.meta.url))).state
+    JSON.parse(readFileSync(new URL('../docs/people-body/proprioception/round-'+policyRound+'.json',import.meta.url))).state
   const deployed=defaultWeights()
   assert.equal(saved.round,policyRound)
   assert.equal(saved.actor.kind,deployed.kind)
@@ -33,11 +33,11 @@ test('the wider policy inherits the direct muscle optimizer and has distinct new
     const outputs=nodes.filter(n=>n.group==='out')
     const inputs=nodes.filter(n=>n.group==='cue'||n.group==='sensor')
     const hidden=nodes.filter(n=>n.group==='cell')
-    assert.equal(inputs.length,67)
+    assert.equal(inputs.length,514)
     assert.equal(outputs.length,150)
     assert.equal(new Set(outputs.map(n=>n.name)).size,outputs.length)
     assert.deepEqual(new Set(order.map(n=>n.id)),new Set(nodes.map(n=>n.id)))
-    assert.equal(edges.length,40637)
+    assert.equal(edges.length,94724)
     assert.equal(hidden.length,120)
     const learned=edges.filter(e=>e.index!==null)
     assert.equal(edges.length-learned.length,features)
@@ -62,7 +62,7 @@ test('the wider policy inherits the direct muscle optimizer and has distinct new
       indices.push(k,k+1,k+3,k+4,k+5,k+6)
     }
     assert.deepEqual(indices.sort((a,b)=>a-b),Array.from(w.keys()))
-    assert.ok(nodes.every(n=>Number.isInteger(n.link)&&n.link>=0&&n.link<49))
+    assert.ok(nodes.every(n=>Number.isInteger(n.link)&&n.link>=0&&n.link<60))
     assert.deepEqual([72,92,107,127].map(i=>outputs[i].link),[17,29,34,46])
   })
 }
@@ -83,5 +83,33 @@ test('physical anchors use the live perspective camera and stage aspect',()=>{
     assert.ok(Math.abs(x-195)<1e-6&&Math.abs(y-300)<1e-6)
     const p=centre.map((c,i)=>c+view.rt[i]*view.f*4)
     assert.ok(Math.abs(project(view,p,390,600)[0]-495)<1e-6)
+  }
+})
+
+test('every local coordinate and moving mass reaches the central bank and has its real link',async()=>{
+  const {jointLabels}=await import('../src/holosuite/circuit.js')
+  const {jointCount,jointInputs,tissueInputs,localInputs,frameWords}=await import('../src/engine/ana/anatomy-gpu.js')
+  const {contextCount,sensors}=await import('../src/engine/ana/ctrnn-gpu.js')
+  const {readFileSync}=await import('node:fs')
+  const runtime=new WebAssembly.Instance(new WebAssembly.Module(readFileSync(new URL('../src/engine/ana/controller.wasm',import.meta.url))),{}).exports
+  runtime.ana_who(0);runtime.ana_body(2)
+  assert.ok(runtime.gpu_stand(1,0,0))
+  const ptr=runtime.gpu_model()
+  const m=new Float32Array(runtime.memory.buffer,ptr,runtime.gpu_model_words())
+  assert.equal(runtime.gpu_frame_words(),jointInputs)
+  assert.equal(jointLabels.length,jointCount)
+  assert.equal(tissueInputs-jointInputs,82*5)
+  assert.equal(localInputs-tissueInputs,4*4)
+  assert.equal(frameWords-localInputs,7*3)
+  const {nodes}=circuit(defaultWeights())
+  assert.equal(new Set(sensors).size,494)
+  for(let j=0;j<jointCount;j++){
+    const body=m[168+j*12+2]
+    assert.equal(jointLabels[j].link,body,'Joint '+j)
+    for(let i=0;i<5;i++)assert.equal(nodes[contextCount+5*j+i].link,body)
+  }
+  for(const n of nodes.slice(contextCount,features)){
+    assert.equal(n.group,'sensor')
+    assert.equal(n.edges.filter(e=>e.b.group==='cell'&&e.w!==0).length,120,n.name)
   }
 })

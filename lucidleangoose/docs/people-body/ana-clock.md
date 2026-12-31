@@ -6,7 +6,7 @@ The [deployed actor](../../src/engine/ana/muscle-policy.json) uses the same musc
 
 ## What is integrated
 
-The [room](../../src/engine/ana/studio-motor.js) budgets ticks from elapsed time. With length ratio L relative to Ana, one tick lasts √L / 240 physical seconds. Reference Ana therefore takes 4.167 ms per tick. The simulation can run slower than real time. Rendering, dispatch size and the 24-tick observation window do not set the neural update frequency. Tick zero initializes the sensory history. On subsequent live ticks, the feedback shader and mechanics run once each.
+The [room](../../src/engine/ana/studio-motor.js) budgets ticks from elapsed time. With length ratio L relative to Ana, one tick lasts √L / 240 physical seconds. Reference Ana therefore takes 4.167 ms per tick. The simulation can run slower than real time. Rendering, dispatch size and the 24-tick observation window do not set the neural update frequency. Tick zero samples the joint, mass and orientation sensors with zero earlier history. On subsequent live ticks, the feedback shader and mechanics run once each.
 
 | State | Equation | Time |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ For sustained full excitation on the reference body, the first update gives 1/7 
 ## Controller pseudocode
 
 ```text
-shared = require_valid_muscle_actor(41_730 floats)
+shared = require_valid_muscle_actor(95_370 floats)
 for each body in parallel on WebGPU, every physics tick:
     dt = sqrt(length_ratio) / 240
     load this body's previous committed state or zero history on reset
@@ -29,8 +29,16 @@ for each body in parallel on WebGPU, every physics tick:
         when enabled, every 12 ticks:
             pixels = sample_floor_sky_and_objects_from_head(16, 12)
             eye = pool_salience_and_contrast_for_each_half(pixels)
-        raw = clip(observe_physics_room_eye_and_recent_commands(), -1, 1)
-        S[47] = approach(S, clip(raw + 0.1*S, -1, 1), dt, 0.0125)
+        update 47 context sensors from contacts, room, eye and recent commands
+    for each of 82 signed joint coordinates:
+        sample local angle, local angular rate and gravity moment
+        sample velocity-dependent bias and negative momentum derivative
+    for each of two thigh and two palm masses:
+        sample signed displacement, velocity, gravity component and shear load
+    sample gravity in head and pelvis frames, head motion and specific force
+    sample relative mass centre and velocity in the rotating pelvis frame
+    for each available sensor of 494:
+        S[i] = approach(S[i], clip(normalize(raw[i]) + 0.1*S[i], -1, 1), dt, 0.0125)
     cues = concat(one_hot(task,15), one_hot(hand,4), recovery_flag)
     old = snapshot(H)
     H[120] = approach(old, tanh(bias + W*S + R*old + C*cues), dt, central_tau)
@@ -57,13 +65,27 @@ per PPO round on GitHub:
 compare the starting and final policies without exploration on matched bodies
 ```
 
-The first tick has zero local feedback. The 317 recurrent nodes comprise 47 fixed sensor filters, 120 dense central cells and 150 muscle cells. Only the central bank is fully recurrent across every pair. Each motor reads the entire central bank and its own history. The 20 externally supplied cues are concatenated separately. Four held eye features and four recent-command averages complete the 325-float per-body history. The training optimizer is offline. The deployed WebGPU path has no critic or exploration.
+The first tick has zero local feedback. The 764 recurrent nodes comprise 494 fixed sensor filters, 120 dense central cells and 150 muscle cells. Only the central bank is fully recurrent across every pair. Each motor reads the entire central bank and its own history. The 20 externally supplied cues are concatenated separately. Four held eye features and four recent-command averages complete the 772-float per-body history. The training optimizer is offline. The deployed WebGPU path has no critic or exploration.
 
 ### Reference frames
 
-The [solver](../../src/engine/ana/anatomy-gpu.js) uses world axes and a pelvis-relative origin for spatial calculations. Gravity points down world Y. It computes the mass centre and divides total linear momentum by total mass for centre-of-mass velocity, including modeled mobile mass. The [sensor shader](../../src/engine/ana/ctrnn-gpu.js) receives all three velocity components in simulation units. Horizontal components are scaled by 1.5 before clipping. Balance offset is horizontal relative to the midpoint of the feet with a forward bias. Chest-up X and Z and pelvis angular velocity Z and X are partial tilt and rate inputs. Inverted and upright poses can have identical tilt components.
+The [solver](../../src/engine/ana/anatomy-gpu.js) appends SI measurements on WebGPU after the shared WASM reference prefix. Values are sampled **before** this tick's voluntary command. Only the sensor and display paths read these channels. No measured moment is added back to the physical solve.
 
-The head frame orients the simplified camera, wind and sound. There is no explicit head-local gravity, head angular velocity, linear acceleration, or platform-relative speed input. A future vestibular front end could rotate world gravity and angular velocity into head axes and compute specific force from the change in velocity at the ear minus gravity. Keep the sensory contract and replay versioned if adding inputs.
+| Sensor slots | Signals |
+| --- | --- |
+| 0–46 | Existing context including contact, centre-of-mass velocity in world axes, wind, sound, four visual features and recent muscle commands |
+| 47–456 | Five per axis in solver order. Angle in radians, rate in rad/s, gravitational moment, velocity bias and inertial moment in N·m |
+| 457–472 | Right and left thigh, right and left palm. Displacement in m, speed in m/s, projected weight and shear equation right-hand side in N |
+| 473–478 | Gravity in head and pelvis axes, m/s² |
+| 479–484 | Head angular velocity and head mass-centre velocity in head axes, rad/s and m/s |
+| 485–487 | Head specific force in head axes, m/s². Subtract gravity from the world velocity derivative before rotating |
+| 488–493 | Whole-body mass centre relative to the pelvis in m, and its derivative in the moving pelvis frame in m/s |
+
+The angle and velocity use the same signed local joint coordinate including skewed axes and mirrored axes. Joint loads use the distal subtree. Gravity is the projected moment of its mass about the hinge. Motion bias is the solver's pre-actuation right-hand side minus gravity. It includes velocity products and moving-mass terms. Inertial moment projects the negative change in angular and linear momentum over the preceding physical step. Shift the old angular momentum to the new pelvis origin before differencing. This estimate includes impacts and acceleration. It is not a measured ligament strain or a separate source of torque. Keep these channels separate because their contributions overlap. Rates requiring a prior sample start at zero. History follows the actor slot across GPU dispatches.
+
+The model includes 60 links and four movable mass fractions. Thigh and palm motion contribute to mass, inertia and momentum. A disabled mode reports zeros and its mass remains rigidly attached. Render-only tissue and individual skin tetrahedra have no separate mechanical loads. Specific force is evaluated at the head mass centre. The model has no separate inner-ear organs or moving-platform sensors.
+
+[Filtering](../../src/engine/ana/ctrnn-gpu.js) scales angles by π, compresses signed moments logarithmically and rates with arctangent, then applies the fixed 12.5 ms filter. The inspector displays filtered dimensionless signals. Physical integration retains its original units and time scaling.
 
 ## Verification
 
@@ -81,7 +103,7 @@ There are 72 proximal, 70 hand and forearm, and eight shoulder-girdle activation
 
 [WebGPU implementation](../../src/engine/ana/ctrnn-gpu.js) · [Batch](../../src/engine/ana/motor-gpu.js) · [Probe](../../scripts/ana-direct-check.mjs) · [Proofs](../../lean/AnaClock.lean)
 
-The sole checkpoint format is `ana-muscle-ctrnn-v2`. The central bank uses 5,640 sensor, 14,400 recurrent, 120 bias, 120 time and 2,400 cue coefficients. The 150 rows starting at offset 22,680 each contain 120 readouts, bias, time constant, self-feedback and four local coefficients. The [offline expansion](../../scripts/ana-expand.mjs) uses the last smaller direct-muscle checkpoint. It retains 25,200 previous decisions and initializes 114 additional coupled cells.
+The sole checkpoint format is `ana-muscle-proprio-v1`. The central bank uses 59,280 sensor, 14,400 recurrent, 120 bias, 120 time and 2,400 cue coefficients. The 150 rows starting at offset 76,320 each contain 120 readouts, bias, time constant, self-feedback and four local coefficients. The [offline expansion](../../scripts/ana-expand.mjs) preserves the deployed 120-cell actor, critic and optimizer history from expanded round 24. It inserts 447 small, nonzero input weights per central cell and zero moments for new coefficients. The 25,200 decisions before this migration predate the new sensors.
 
 Lean proves the two-stage bound over rational arithmetic given a blend strictly between zero and one, disjoint coefficient and output addresses, and single-row isolation at fixed input. The live probe also supplies the lists of nonzero GPU command and activation indices to Lean. These checks trust the extraction, browser, shader compiler and numerical implementation of the exponential. Later ticks can couple muscles through forces and feedback. The proof makes no claim about balance or recovery.
 
@@ -91,7 +113,7 @@ Open **Network** in Holosuite or use `?network=spectral`. For the anatomical lay
 
 Spectral sorts each bank by an approximate Fiedler vector of the symmetrized absolute weights. Physical anchors nodes to projected body frames and packs neighbours to keep them selectable. Global inputs cluster at the pelvis. The 120 central cells use the trunk as a diagram anchor. These positions are illustrative, especially in exploded views.
 
-The overview draws the strongest links for readability. **All links** draws 40,637 connections including fixed sensor feedback and zero weights. Focusing a node always shows every incident edge. For example, a central cell has 456 incident edges and two additional values for bias and time constant.
+The overview draws the strongest links for readability. **All links** draws 94,724 connections including fixed sensor feedback and zero weights. Focusing a node always shows every incident edge. For example, a central cell has 903 incident edges and two additional values for bias and time constant.
 
 ### Fixed-weight results on Chromium with SwiftShader
 
@@ -110,11 +132,11 @@ These are software WebGPU measurements. They do not establish performance on mob
 
 The [offline replay](../../scripts/ana-muscle-replay.mjs) accepts the direct checkpoint and one continuous sequence of observations for one body. It recomputes the 120 hidden states and 150 motor states on each physical tick. The initial state is zero at reset. A recording that starts in motion needs the previous tick's 270 values, body ID and clock. Changing the cue leaves that state intact. External relaxation clears motor excitation while the hidden cells continue to observe.
 
-The [GPU probe](../../scripts/ana-direct-check.mjs) records the same 47 global sensor readings consumed by the actor. Each motor also needs the current observation of physiological activation and capacity, plus the *preceding* report of tension, length and speed. The just-solved report would leak future information. Previous reports and histories travel with the body when dispatch rows change order. The probe uses the unmodified inference shader. Its per-tick readbacks are for auditing only.
+The [GPU probe](../../scripts/ana-direct-check.mjs) records the same 494 filtered sensor readings consumed by the actor. Each motor also needs the current observation of physiological activation and capacity, plus the *preceding* report of tension, length and speed. The just-solved report would leak future information. Previous reports and histories travel with the body when dispatch rows change order. The probe uses the unmodified inference shader. Its per-tick readbacks are for auditing only.
 
 The reverse pass computes how an objective on the excitation sequence changes with each coefficient. It differentiates both neural filters, including self-feedback and the two sets of log time constants. Measured sensory inputs stay fixed, as in policy replay. The gradient stops at the recording boundary. It does not differentiate the mechanical solver. [Tests](../../tests/ana-muscle-replay.test.js) compare 1,602 partial derivatives to central differences, including every motor coefficient type across both sides and the hand and shoulder blocks. A saturated goal can still respond to its time constant.
 
-The expanded six-body run compared 18,000 excitation values across resets and mid-motion restarts. The maximum absolute difference across hidden and motor values was 4.37 × 10⁻⁷ on Chromium with SwiftShader. Run `npm run audit:ana-direct -- --landing` to also follow a fixed-weight actor through its first loaded non-foot floor contact. The rise cue changes only the inputs. This checks the replay across impact. It does not score recovery.
+The expanded six-body run compared 18,000 excitation values across resets and mid-motion restarts. The maximum absolute difference across hidden and motor values was 4.41 × 10⁻⁷ on Chromium with SwiftShader. Run `npm run audit:ana-direct -- --landing` to also follow a fixed-weight actor through its first loaded non-foot floor contact. The rise cue changes only the inputs. This checks the replay across impact. It does not score recovery.
 
 In the reference gravity-only run the chest took the first loaded non-foot contact after about 1.05 s. The trace continued for 100 ms with the rise cue. Maximum error was 7.61 × 10⁻⁷ over 277 ticks from reset and 7.71 × 10⁻⁷ when starting 12 ticks before contact. The probe finds contact from measured floor impulses on each run. Neither the tick number nor the landing orientation is an acceptance criterion.
 
@@ -168,7 +190,7 @@ The [quiet runner](../../scripts/ana-direct-ppo.mjs) calls the [learner](../../s
 - The explicit `mixed` lesson schedules three balance and three recovery recordings. Roles swap after a full rotation. Checkpoints written before the lesson field existed retain this schedule and their original digest. Changing the lesson invalidates outstanding tickets. Recovery tickets have zero wind because the current wind and assistance channels share the external impulse input.
 - Use the ticket ID as the body ID. The exploration stream starts at reset and continues across blocks. Supply one uninterrupted recording per ticket, with the extra successor observation and an explicit terminal flag. An interrupted experiment requires the value of the last observation for bootstrapping. A genuine terminal state has zero continuation value. A fall is not terminal.
 - `propose` validates the entire recording, including the descent, against the behavior policy and independently regenerates the assigned random draws. It rejects missing, repeated, incompatible and stale recordings. The worker is still trusted to instantiate the ticket's physical condition. Recovery recordings must contain post-landing decisions.
-- The linear critic has 189 coefficients for current sensors, hidden state, intent, task and intercept. It never sees the current sampled command. Advantages use the starting critic and per-task RMS scaling. Each body contributes equally even when durations differ.
+- The linear critic has 636 coefficients for current sensors, hidden state, intent, task and intercept. It never sees the current sampled command. Advantages use the starting critic and per-task RMS scaling. Each body contributes equally even when durations differ.
 - Two passes over the same pooled data propose one successor checkpoint. Adam tracks separate moments for the critic and the actor. The two sets of time constants use log seconds. A smaller step is tried when the surrogate fails to improve or the average Gaussian KL divergence exceeds 0.01 per decision. These numerical settings are initial choices. A better surrogate cannot establish a better recovery.
 - `saveLearner` writes an immutable round file using a flushed temporary file and a hard link in one directory on the same filesystem. Repeating a save is safe. A different checkpoint for an occupied round is rejected. `decodeLearner` checks the schema, revision, digest and numerical ranges. The round and seed reproduce the next tickets. A checkpoint covers a completed round, not a partially recorded simulation.
 
@@ -176,7 +198,7 @@ The synthetic restart test compares the entire next proposal including actor, cr
 
 ### From six WebGPU bodies to learner inspection
 
-The following recorded baselines predate expansion. Use the [central-120 checkpoints](central-120/) for current evaluations.
+The following recorded baselines predate expansion. Use the [proprioception checkpoints](proprioception/) for current evaluations.
 
 Run `npm run audit:ana-record` from `lucidleangoose` with Chromium available. The [audit](../../scripts/ana-muscle-record-check.mjs) explicitly selects the mixed lesson, creates a fixed, untrained actor and reverses the ticket order. The [recorder](../../scripts/ana-muscle-record.mjs) checks the direct controller's output layout and its mechanical consumer. It compares the actual browser shader sources with the expected direct shader plus the recording and external impulse probes. Source checks alone cannot establish what a GPU executes.
 

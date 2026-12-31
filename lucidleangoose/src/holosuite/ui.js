@@ -67,6 +67,11 @@ export function shell() {
       <button data-action="layout" data-val="spectral">Spectral</button>
       <button data-action="layout" data-val="physical">Physical</button>
       <button id="density" aria-pressed="false" title="Show all links">All links</button>
+      <select id="node-bank" aria-label="Filter network nodes">
+        <option value="">All</option><option value="joint">Joints</option>
+        <option>Orientation and motion</option><option>Moving tissue</option><option>Body and environment</option>
+        <option value="cell">Central</option><option value="out">Muscles</option><option value="cue">Cues</option>
+      </select>
       <select id="node" aria-label="Inspect a network node"><option value="">All nodes</option></select>
       <button id="weights" aria-label="Inspect weights" title="Inspect weights" disabled>${icon('Activity')}</button>
       ${btn('network','X','Close network')}

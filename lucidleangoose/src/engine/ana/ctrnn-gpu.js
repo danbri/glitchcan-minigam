@@ -3,7 +3,8 @@ import policy from './muscle-policy.json' with {type:'json'}
 export const defaultWeights=()=>({kind:policy.kind,weights:checkedMuscles(policy)})
 export const policyRound=policy.round
 import { retinaWGSL } from './retina-gpu.js'
-export const sensors=[
+import { jointCount, jointInputs, tissueInputs, localInputs, frameWords } from './anatomy-gpu.js'
+const context=[
   'forward','side','vx','vz','vertical','pitch','roll','pitchRate','rollRate','height',
   'rightLoad','leftLoad','rightSlip','leftSlip','otherSupport','rightKnee','leftKnee','limit','jointSpeed','jointPosition',
   'activation','reserve','tension','length','pathSpeed','power','rightTouch','leftTouch','tissue','spin',
@@ -11,6 +12,19 @@ export const sensors=[
   'leftPop','leftContrast','rightPop','rightContrast','travel','swing',
   'rightHandLoad','leftHandLoad','seatLoad',
 ]
+// One filtered state per scalar. Preserve the order of the initial 47
+// observations when extending the training weights and the critic.
+export const jointFields=['Angle','Rate','Gravity moment','Motion bias','Inertial moment']
+export const tissueFields=['Displacement','Rate','Gravity force','Shear load']
+export const tissueNames=['R thigh','L thigh','R palm','L palm']
+export const vectorNames=['Head gravity','Pelvis gravity','Head angular velocity',
+  'Head velocity','Head specific force','Local mass centre','Local mass centre velocity']
+export const sensors=[...context,
+  ...Array.from({length:jointCount},(_,j)=>jointFields.map(label=>'J'+j+' '+label)).flat(),
+  ...tissueNames.flatMap(name=>tissueFields.map(label=>name+' '+label)),
+  ...vectorNames.flatMap(name=>['X','Y','Z'].map(axis=>name+' '+axis))]
+export const contextCount=context.length
+if(sensors.length-contextCount!==frameWords-jointInputs)throw Error('Unexpected proprioception layout')
 export const cells=120, features=sensors.length
 // Sensor cells have a fixed leaky response and weak positive recurrence.
 // Their committed outputs are the observations recorded for PPO.
@@ -100,7 +114,7 @@ fn interoception(){
  let knees=vec2f(q(20),q(26));
  let bend=select(knees-.2,.75*knees-.94,rising);
  let height=x(1)-x(23);
- let values=array<f32,${features}>(
+ let values=array<f32,${contextCount}>(
    offset.x*scale,offset.y*scale,x(8)*1.5,x(10)*1.5,x(9),x(20)*3.,x(22)*3.,x(14)*.4,x(12)*.4,select((height-.957)*4.,(height-.5)*2.,rising),
    load(0)/weight-.5,load(1)/weight-.5,length(vec(95).xz)*3.,length(vec(101).xz)*3.,x(27)/weight,
    bend.x,bend.y,max(0.,limits-.80)*5.,speed/82.,position/82.,
@@ -112,11 +126,35 @@ fn interoception(){
    select(select(0.,1.,(mode>=1 && mode<=3) || mode==12),-1.,rising),
    (load(0)-load(1))/weight,
    support.x,support.y,support.z);
+ for(var i=0u;i<${contextCount}u;i++){sensor(i,values[i]);}
+}
+fn sensor(i:u32,value:f32){
+ let old=state[obs0+i];
+ let raw=clamp(value,-1.,1.);
  let alpha=1.-exp(-neuralStep()/${sensorTau});
- for(var i=0u;i<${features};i++){
-   let old=state[obs0+i];
-   let raw=clamp(values[i],-1.,1.);
-   state[obs0+i]=mix(old,clamp(raw+${sensorFeedback}*old,-1.,1.),alpha);
+ state[obs0+i]=mix(old,clamp(raw+${sensorFeedback}*old,-1.,1.),alpha);
+}
+// SI values in the appended frame. Preserve sign through compression,
+// including small finger moments and large proximal impact loads.
+fn proprioception(lane:u32){
+ for(var k=${jointInputs}u+lane;k<${frameWords}u;k+=128){
+   var v=x(k);
+   if(k<${tissueInputs}u){
+     let field=(k-${jointInputs}u)%5u;
+     if(field==0u){v/=3.14159265;}
+     else if(field==1u){v=atan(v*.25)*.63661977;}
+     else{v=sign(v)*log(1.+abs(v)*50.)/12.;}
+   }else if(k<${localInputs}u){
+     let field=(k-${tissueInputs}u)%4u;
+     let gain=array<f32,4>(100.,2.,.1,.1);
+     v=atan(v*gain[field])*.63661977;
+   }else{
+     let field=(k-${localInputs}u)/3u;
+     let gain=array<f32,7>(1./9.81,1./9.81,.25,.5,1./9.81,5.,1.);
+     v*=gain[field];
+     if(field>=2u){v=atan(v)*.63661977;}
+   }
+   sensor(${contextCount}u+k-${jointInputs}u,v);
  }
 }
 `
@@ -133,7 +171,7 @@ fn rememberCommands(){
 }
 `
 
-export const muscleKind='ana-muscle-ctrnn-v2'
+export const muscleKind='ana-muscle-proprio-v1'
 const intents=15, cues=intents+4+1
 const rowStart=readout+cues*cells, rowWidth=cells+7
 export const muscleLayout=Object.freeze({
@@ -207,6 +245,7 @@ fn control(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) l
  }
  workgroupBarrier();
  see(lane);
+ proprioception(lane);
  if(lane==0 && x(3)>0.){interoception();}
  workgroupBarrier();
  updateHidden(lane);

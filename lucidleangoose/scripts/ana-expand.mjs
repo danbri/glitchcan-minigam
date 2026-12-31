@@ -2,9 +2,10 @@
 // checkpoint can enter the new runtime or be used to initialize training.
 import { createHash } from 'node:crypto'
 import { readFileSync,writeFileSync } from 'node:fs'
+import { cells,features,contextCount,muscleKind,muscleLayout as L } from '../src/engine/ana/ctrnn-gpu.js'
 import { random } from './ana-stability.mjs'
 
-export function expandedLearner(revision){
+function centralLearner(revision){
   const {id,state}=JSON.parse(readFileSync(new URL('../docs/people-body/direct-quiet/round-24.json',import.meta.url)))
   if(createHash('sha256').update(JSON.stringify(state)).digest('hex')!==id ||
     state.actor.kind!=='ana-muscle-ctrnn-v1'||state.actor.weights.length!==2400||
@@ -33,6 +34,27 @@ export function expandedLearner(revision){
     actor:{kind:'ana-muscle-ctrnn-v2',weights:expand(state.actor.weights,true)},
     actorAdam:moments(state.actorAdam,expand),
     critic:critic(state.critic),criticAdam:moments(state.criticAdam,critic)}
+}
+
+// The last promoted 120-cell actor is the migration source. Only insert
+// new sensor columns. Keep every trained row and its Adam history aligned.
+export function expandedLearner(revision){
+  const state=centralLearner(revision)
+  if(contextCount!==47||cells!==120)throw Error('Incompatible central checkpoint')
+  const rng=random(492781)
+  function widen(w,actor=false){
+    const out=new Array(L.parameters)
+    for(let i=0;i<cells;i++)for(let j=0;j<features;j++){
+      out[i*features+j]=j<contextCount?w[i*contextCount+j]:
+        actor?Math.fround((2*rng()-1)*(i<6?.0001:.012)):0
+    }
+    for(let j=cells*contextCount;j<w.length;j++)out[j+cells*(features-contextCount)]=w[j]
+    return out
+  }
+  const critic=w=>[...w.slice(0,contextCount),...Array(features-contextCount).fill(0),...w.slice(contextCount)]
+  const moments=(m,expand)=>({first:expand(m.first),second:expand(m.second),step:m.step})
+  return {...state,kind:'ana-proprio-ppo-v1',actor:{kind:muscleKind,weights:widen(state.actor.weights,true)},
+    actorAdam:moments(state.actorAdam,widen),critic:critic(state.critic),criticAdam:moments(state.criticAdam,critic)}
 }
 
 if(import.meta.main){

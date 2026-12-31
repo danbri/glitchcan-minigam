@@ -5,12 +5,12 @@ import { reliefBase, reliefCount, digitBase } from './hand-gpu.js'
 // one excitation per muscle. Muscle forces, contacts and all integration run in WGSL.
 import { reportContacts as maxContacts } from './contacts-gpu.js'
 import { mechanicsWGSL, scratchWords } from './mechanics-gpu.js'
-import { muscleClockWGSL, linkCount, muscleCount, muscleReport, tendonBase, jointCount, fibres, hill, terrain, modelWords, seedWords, poseWords, modeBase, splitBase, splitWords, frameWords, ledgerWords } from './anatomy-gpu.js'
+import { muscleClockWGSL, linkCount, muscleCount, muscleReport, tendonBase, jointCount, fibres, hill, terrain, modelWords, seedWords, poseWords, jointInputs, modeBase, loadHistory, splitBase, splitWords, frameWords, ledgerWords } from './anatomy-gpu.js'
 export const corePaths=Object.freeze([30,31,32,33,66,67,68,69])
 export const motions = ['balance','walk','trail','sprint','rise','dance','box','hands','star','reach','chair','circuit','run','fall','flow']
 // Use one body configuration for the studio, live trials and practice.
 // The low-level batch also supports fixed masses for reference comparisons.
-export function studioActor(runtime, mode, {hand=0, recover=true, elastic=false, scene}={}) {
+export function studioActor(runtime, mode, {hand=0, recover=true, elastic=true, scene}={}) {
   return {runtime,mode,hand,recover,elastic,palmInertia:true,...(scene?{scene}:{})}
 }
 
@@ -137,8 +137,7 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
       }
       cmd.copyBufferToBuffer(committedLinks,4*(committedWords*state.slot+muscleOffset),buffer,0,12*muscleCount)
     },
-    // The floor reads the same capture point and plantar observations
-    // as the controller. No CPU download or second balance model.
+    // Read only committed recurrent history, even during a new submission.
     copyBrain(w,cmd,buffer,offset=0) {
       const s=states.get(w)
       if(!s || s.fresh || !w.motor_read(0,0))throw Error('No committed brain')
@@ -198,7 +197,7 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
       const bodies = actors.map(a => a.runtime)
       if (!Number.isInteger(ticks) || ticks<1 || ticks>32 || (audit && !audit.lastOnly && ticks!==1)) throw RangeError('Invalid physics interval')
       if (!n || n > capacity || new Set(bodies).size !== n ||
-          actors.some(a => a.runtime.gpu_frame_words?.() !== words ||
+          actors.some(a => a.runtime.gpu_frame_words?.() !== jointInputs ||
             a.runtime.gpu_ledger_words?.() !== ledgerWords ||
             a.runtime.gpu_pose_words?.() !== seedWords || a.runtime.gpu_model_words?.() !== modelWords ||
             !a.runtime.gpu_supported() || !motions.includes(a.mode) || a.runtime.motor_path_count() !== 72 ||
@@ -247,7 +246,7 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
           }else{
             // Leave the event fields alone. Only GPU state can supply
             // positions, velocities, activation and prior contact impulses.
-            for(const [lo,hi] of [[0,11],[12,16],[23,26],[30,terrain],[seedWords,splitBase]])
+            for(const [lo,hi] of [[0,11],[12,16],[23,26],[30,terrain],[seedWords,splitBase],[loadHistory,poseWords]])
               cmd.copyBufferToBuffer(snapshot,from+4*lo,poses,at+4*lo,4*(hi-lo))
             cmd.copyBufferToBuffer(snapshot,from+4*poseWords,history,8*memory*i,4*memory)
           }

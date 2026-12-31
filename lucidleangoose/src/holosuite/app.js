@@ -14,9 +14,9 @@ const layer=initialLayer(location.search)
 const query=new URLSearchParams(location.search)
 const preview=query.get('explode')
 const motion=query.get('move')
-const inertia=query.get('inertia')==='1'
+const inertia=query.get('inertia')!=='0'
 const layout=query.get('network')
-const study=(inertia || query.get('stance')==='1') && !preview && layer==='Dressed'
+const study=(query.has('inertia') || query.get('stance')==='1') && !preview && layer==='Dressed'
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let travel=0, prior=null
 const state={
@@ -126,7 +126,7 @@ function updateURL() {
   if(state.activation)url.searchParams.set('activation','1')
   else url.searchParams.delete('activation')
   for(const key of ['controller','brain','policy','release','support'])url.searchParams.delete(key)
-  if(state.elastic)url.searchParams.set('inertia','1')
+  if(!state.elastic)url.searchParams.set('inertia','0')
   else url.searchParams.delete('inertia')
   if(!state.explode){
     if(view==='body')url.searchParams.delete('view')
@@ -233,9 +233,9 @@ async function click(action,v) {
       await studio.ana.dress(v==='linen'?{shirt:'linen',trousers:'jeans',shoes:'boots'}:{shirt:'navy',trousers:'brown',shoes:'black'})
       break
     case 'defaults':
-      Object.assign(state,{tighten:0,elastic:false,boot:'0',strength:100,recovery:true,limp:false,wear:'studio'})
+      Object.assign(state,{tighten:0,elastic:true,boot:'0',strength:100,recovery:true,limp:false,wear:'studio'})
       studio.ana.layers.soft.gpu.setSurfaceScale(1)
-      studio.setting('elastic',false);updateURL()
+      studio.setting('elastic',true);updateURL()
       studio.setting('strength',1);studio.setting('limp',false);studio.setting('recovery',true);studio.setting('boot','0')
       resetData();await click('wear','studio');break
     case 'layer':case 'restore':
@@ -526,7 +526,7 @@ preset();refresh();playback(false)
 openStudio(canvas,room,title,fail).then(async result=>{
   studio=result
   studio.ana.layers.soft.gpu.setSurfaceScale(1-state.tighten/100)
-  if(state.elastic)studio.setting('elastic',true)
+  studio.setting('elastic',state.elastic)
   if(Object.hasOwn(allMoves,motion)){await move(motion);playback(false)}
   const initialView=query.get('view')
   if(Array.from($('[data-key=view]').options).some(o=>o.value===initialView))home(initialView)

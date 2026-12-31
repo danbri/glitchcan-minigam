@@ -22,7 +22,11 @@ export const linkCount = 60, jointCount = 82, fibres = 128 + 12*jointCount
 export const muscleCount = 150, muscleReport = 1504
 export const hill = fibres + 5*muscleCount + 2*576, terrain = 32 + 2*jointCount + muscleCount
 export const splitBase=reliefBase+144, splitWords=8*16
-export const modelWords = 16384 + 24*linkCount, seedWords = terrain + 100, poseWords = splitBase + splitWords, frameWords = hill + 192, ledgerWords = linkCount*24
+// GPU-only extension after the reference frame. The solver and read-only
+// controller share these offsets. No changes to the WASM seed or report.
+export const loadHistory=splitBase+splitWords
+export const jointInputs=hill+192, tissueInputs=jointInputs+jointCount*5, localInputs=tissueInputs+4*4
+export const modelWords = 16384 + 24*linkCount, seedWords = terrain + 100, poseWords = loadHistory+6*linkCount+6, frameWords = localInputs+7*3, ledgerWords = linkCount*24
 const palmBase = reliefBase + reliefCount
 export const modeBase = palmBase + 18 + 6
 if(modeBase+6>splitBase-16) throw Error('Tissue history overlaps gait')
@@ -291,12 +295,70 @@ fn limits(j:u32)->vec2f{
  let h=hinge(j);
  return rangeScale(j)*vec2f(m(h+3),m(h+4));
 }
+// After totals(), reuse the per-link momentum arrays for inertial loads.
+// Carry angular momentum about the same point before differencing. This
+// matters even in uniform translation when the pelvis origin is moving.
+// No history from a previous occupant of a fresh body slot is admissible.
+fn massFeedback(){
+ let cache=${loadHistory}u;
+ let origin=cache+6*nb;
+ let moved=pv(0)-pv(origin);
+ let prior=p(3)>0.;
+ for(var i=0u;i<nb;i++){
+   let at=cache+6*i;
+   let oldP=pv(at);let oldH=pv(at+3);
+   let linear=momentum[i];let angular=spin[i];
+   save3(at,linear);save3(at+3,angular);
+   momentum[i]=select(vec3f(0.),(oldP-linear)/dt,prior);
+   spin[i]=select(vec3f(0.),(oldH-cross(moved,oldP)-angular)/dt,prior);
+ }
+ save3(origin,pv(0));
+ for(var ordinal=nb-1;ordinal>0;ordinal--){
+   let child=u32(m(${orderBase}u+ordinal));
+   let parent=u32(m(link(child)+3));
+   momentum[parent]+=momentum[child];spin[parent]+=spin[child];
+ }
+ let len=m(0);let time=m(2);let g=vec3f(0.,-m(4),0.);
+ let head=parts[16];let root=parts[0];
+ let ear=head.pos+head.r*mv(link(16)+4);
+ let velocity=head.v+cross(head.w,ear);
+ let acc=select(vec3f(0.),(velocity-pv(origin+3))/dt,prior);
+ save3(origin+3,velocity);
+ let localHead=transpose(head.r);let pelvis=transpose(root.r);
+ let centre=composite[0].xyz/composite[0].w;
+ let rel=totalLinear/composite[0].w-root.v-cross(root.w,centre);
+ let start=${localInputs}u;
+ vector(start,localHead*g*(len/(time*time)));
+ vector(start+3,pelvis*g*(len/(time*time)));
+ vector(start+6,localHead*head.w/time);
+ vector(start+9,localHead*velocity*(len/time));
+ vector(start+12,select(vec3f(0.),localHead*(acc-g)*(len/(time*time)),prior));
+ vector(start+15,pelvis*centre*len);
+ vector(start+18,pelvis*rel*(len/time));
+ for(var i=0u;i<4;i++){
+   let k=${tissueInputs}u+4*i;
+   let at=modeAt(i);let on=movingMass(i);
+   let force=m(1)*len/(time*time);
+   put(k,select(0.,p(at)*len,on));put(k+1,select(0.,p(at+1)*len/time,on));
+   put(k+2,select(0.,shear[i].mass*dot(g,shear[i].axis)*force,on));
+   put(k+3,select(0.,shear[i].force*force,on));
+ }
+}
 fn joint(j:u32){
  let h=hinge(j);let d=128+12*j;let axis=axes[j];
  let c=composite[u32(m(h+2))];let g=vec3f(0.,-m(4),0.);
  let gravity=dot(axis.w,cross(c.xyz,g))+dot(axis.v,c.w*g);
  let range=limits(j);
  put(d,angle(j));put(d+1,speed(j));put(d+2,range.x);put(d+3,range.y);
+ // Signed local coordinates and projected loads. The current solver bias
+ // excludes gravity here. The inertial reaction includes accelerations
+ // and impulses from the preceding interval. These are separate signals.
+ let child=u32(m(h+2));
+ let scale=m(1)*m(0)*m(0)/(m(2)*m(2));
+ let k=${jointInputs}u+5*j;
+ put(k,angle(j));put(k+1,speed(j)/m(2));put(k+2,gravity*scale);
+ put(k+3,(-pairing(axis,reaction[child])-gravity)*scale);
+ put(k+4,pairing(axis,Axis(spin[child],momentum[child]))*scale);
  put(d+4,gravity);put(d+5,m(h+5));vector(d+6,axis.w);vector(d+9,axis.v);
 }
 // Each path owns a disjoint slice of the sparse moment-arm array.
@@ -482,6 +544,8 @@ fn observe(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) i
  for(var k=i;k<100;k+=16){put(${hill}u+k,p(groundBase+k));}
  for(var k=i;k<90;k+=16){put(${hill+100}u+k,m(16+k));}
  assemble(i);
+ if(i==0){massFeedback();}
+ workgroupBarrier();
  if(i<2){thumbRay(i);}
  for(var j=i;j<nb;j+=16){work[id].part[j]=parts[j];}
  for(var j=i;j<nd;j+=16){

@@ -11,7 +11,7 @@ export function checkDirectPolicy(controller=directMotorWGSL,mechanics=mechanics
   assert.deepEqual([...shader.matchAll(/result\[(.*?)\]\s*=\s*([^;]+);/g)].map(m=>m.slice(1)),
     [['dst+i','u'],['dst+150u','0.'],['dst+151u','0.'],['dst+152u','0.'],['dst+153u','x(77)']])
   assert.match(shader,/let dst=row\*154u;/)
-  assert.match(shader,/let k=22680u\+i\*127u;/)
+  assert.match(shader,/let k=76320u\+i\*127u;/)
   assert.match(shader,/u=motorNode\(i\)/)
   assert.match(shader,/1\.-exp\(-neuralStep\(\)\/neural\[p\+1\]\)/)
   assert.match(shader,/state\[adjust\+i\]=u;/)

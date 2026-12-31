@@ -13,15 +13,15 @@ try {
   await practicePage(page,{training:false})
   const result=await page.evaluate(async landing=>{
     const {motorBatch,studioActor,motions}=await import('./motor-gpu.js')
-    const {muscleLayout:L,silentMuscles,cells,features}=await import('./ctrnn-gpu.js')
-    const {secondsPerTick,muscleCount}=await import('./anatomy-gpu.js')
+    const {muscleLayout:L,silentMuscles,cells,features,contextCount,sensorTau,sensorFeedback}=await import('./ctrnn-gpu.js')
+    const {secondsPerTick,muscleCount,jointCount,linkCount,jointInputs,tissueInputs,localInputs}=await import('./anatomy-gpu.js')
     const module=await WebAssembly.compileStreaming(fetch('./controller.wasm'))
     const adapter=await navigator.gpu.requestAdapter()
     const device=await adapter.requestDevice(),errors=[]
     device.onuncapturederror=e=>errors.push(e.error.message)
     const {motorObservation,committedMuscles,replayMuscles}=await import('./ana-muscle-replay.mjs')
-    const frames=new WeakMap()
-    function audit(w,frame){frames.set(w,frame.slice())}
+    const frames=new WeakMap(),ledgers=new WeakMap()
+    function audit(w,frame,ledger){frames.set(w,frame.slice());ledgers.set(w,ledger.slice())}
     audit.lastOnly=true
     const batch=await motorBatch(device,6,{weights:silentMuscles(),audit})
     function spawn(i=0){
@@ -49,6 +49,55 @@ try {
         ...new Float32Array(w.memory.buffer,p+4096*4,w.gpu_ledger_words())]
     }
     const indices=a=>Array.from(a.keys()).filter(i=>a[i]!==0)
+    const sensing={samples:0,gravityError:0,sensorError:0,inertial:0,displacement:[0,0,0,0]}
+    function checkSensors(w,r,track){
+      const f=frames.get(w),ledger=ledgers.get(w)
+      const ptr=w.gpu_model()
+      const model=new Float32Array(w.memory.buffer,ptr,w.gpu_model_words())
+      const [len,kg,time]=model
+      const step=secondsPerTick(len)
+      const prior=track.monitor
+      const clip=x=>Math.max(-1,Math.min(1,x))
+      // Reconstruct subtree gravity from the independently exported SI
+      // mass ledger, using the screw axis about the pelvis for each DOF.
+      const distal=Array.from({length:linkCount},()=>[])
+      for(let i=1;i<linkCount;i++)
+        for(let j=i;j>0;j=model[16384+24*j+3])distal[j].push(i)
+      for(let j=0;j<jointCount;j++){
+        const k=jointInputs+5*j,d=128+12*j
+        check(f[k]===f[d]&&Math.abs(f[k+1]-f[d+1]/time)<1e-4,'Local angle/rate '+j)
+        let torque=0
+        for(const i of distal[model[168+12*j+2]]){
+          const a=24*i
+          const x=ledger[a+1]-len*f[0],z=ledger[a+3]-len*f[2]
+          torque-=9.81*ledger[a]*(f[d+8]*x-f[d+6]*z+len*f[d+10])
+        }
+        sensing.gravityError=Math.max(sensing.gravityError,Math.abs(torque-f[k+2]))
+        if(!prior)check(f[k+4]===0,'Stale momentum')
+        sensing.inertial=Math.max(sensing.inertial,Math.abs(f[k+4]))
+      }
+      for(let i=0;i<4;i++)sensing.displacement[i]=Math.max(sensing.displacement[i],Math.abs(f[tissueInputs+4*i]))
+      for(const at of [localInputs,localInputs+3])
+        check(Math.abs(Math.hypot(...f.slice(at,at+3))-9.81)<.001,'Missing local gravity')
+      for(let k=jointInputs;k<f.length;k++){
+        const i=contextCount+k-jointInputs,old=prior?.[i]??0
+        let v=f[k]
+        if(k<tissueInputs){
+          const field=(k-jointInputs)%5
+          v=field===0?v/Math.PI:field===1?2*Math.atan(v/4)/Math.PI:Math.sign(v)*Math.log1p(50*Math.abs(v))/12
+        }else if(k<localInputs)v=2*Math.atan(v*[100,2,.1,.1][(k-tissueInputs)%4])/Math.PI
+        else{
+          const field=Math.floor((k-localInputs)/3)
+          v*=[1/9.81,1/9.81,.25,.5,1/9.81,5,1][field]
+          if(field>=2)v=2*Math.atan(v)/Math.PI
+        }
+        const target=clip(clip(v)+sensorFeedback*old)
+        const expected=old+(target-old)*(1-Math.exp(-step/sensorTau))
+        sensing.sensorError=Math.max(sensing.sensorError,Math.abs(expected-r.monitor[i]))
+        sensing.samples++
+      }
+      track.monitor=r.monitor.slice()
+    }
     const rows=[],acts=[]
     let first,maxError=0,forceChanges=0
     const initial=spawn()
@@ -159,6 +208,7 @@ try {
           state=await batch.step(group)
           for(const [i,a] of actors.entries()){
             const w=a.runtime,track=tracks[i],r=state[group.indexOf(a)]
+            checkSensors(w,r,track)
             track.path.push(motorObservation(i,track.length,frames.get(w),track.prior,r.monitor))
             track.prior=committedMuscles(w)
             track.expected.push({h:r.monitor.slice(features,features+cells),u:r.drives})
@@ -172,7 +222,7 @@ try {
       }
       if(split)for(const {path,expected} of tracks){
         // Also detach at an actual GPU boundary. The continuation must
-        // carry all 317 recurrent values from that same body.
+        // carry the hidden and motor state from that same body.
         for(const begin of [0,4]){
           const initial=begin?{kind:probe.kind,body:path[0].body,seconds:path[0].seconds,
             tick:path[begin-1].tick,...expected[begin-1]}:undefined
@@ -224,7 +274,7 @@ try {
       batch.release(w)
     }
     copy.destroy();batch.close();device.destroy()
-    return {rows,acts,first,maxError,clocks,releases,forceChanges,leak,drift,replayed,replayError,impact,errors}
+    return {rows,acts,sensing,first,maxError,clocks,releases,forceChanges,leak,drift,replayed,replayError,impact,errors}
   },process.argv.includes('--landing'))
   const {rows,acts,...stats}=result
   console.log(stats)
@@ -236,6 +286,10 @@ try {
   assert.equal(stats.forceChanges,150)
   assert.equal(stats.leak,0)
   assert.equal(stats.drift,0)
+  assert.equal(stats.sensing.samples,6*12*447)
+  assert.ok(stats.sensing.gravityError<.001)
+  assert.ok(stats.sensing.sensorError<1e-5)
+  assert.ok(stats.sensing.inertial>0&&stats.sensing.displacement.every(v=>v>0))
   assert.equal(stats.replayed,6*(12+8)*150)
   assert.ok(stats.replayError<2e-6)
   if(process.argv.includes('--landing')){
