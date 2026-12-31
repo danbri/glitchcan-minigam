@@ -98,6 +98,25 @@ try {
       }
       track.monitor=r.monitor.slice()
     }
+    // The same stance and policy with a right boot added. Gravity from
+    // its mass must register upstream on that leg but never on the other.
+    // At reset there is no preceding motion capable of explaining a change.
+    async function loadedFoot(){
+      const actors=[spawn(),spawn()]
+      check(actors[1].runtime.gpu_stand(1,3,0),'Cannot fit boot')
+      const state=await batch.step(actors)
+      const [bare,boot]=actors.map(a=>frames.get(a.runtime))
+      const knee=20,other=26
+      const moment=j=>jointInputs+5*j+2
+      const signal=j=>contextCount+5*j+2
+      const change=j=>boot[moment(j)]-bare[moment(j)]
+      const response=j=>state[1].monitor[signal(j)]-state[0].monitor[signal(j)]
+      check(change(knee)*response(knee)>0,'Boot weight did not reach knee sensor')
+      check(change(other)===0&&response(other)===0,'Boot weight crossed to opposite knee')
+      for(const a of actors)batch.release(a.runtime)
+      return {momentNm:change(knee),filtered:response(knee),other:response(other)}
+    }
+    const bootResponse=await loadedFoot()
     const rows=[],acts=[]
     let first,maxError=0,forceChanges=0
     const initial=spawn()
@@ -274,7 +293,7 @@ try {
       batch.release(w)
     }
     copy.destroy();batch.close();device.destroy()
-    return {rows,acts,sensing,first,maxError,clocks,releases,forceChanges,leak,drift,replayed,replayError,impact,errors}
+    return {rows,acts,bootResponse,sensing,first,maxError,clocks,releases,forceChanges,leak,drift,replayed,replayError,impact,errors}
   },process.argv.includes('--landing'))
   const {rows,acts,...stats}=result
   console.log(stats)
