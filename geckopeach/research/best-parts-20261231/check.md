@@ -63,3 +63,4 @@ I had read the record [README.md](README.md) with all its numbers before I wrote
 | G | passes |
 
 ## 6. Log
+- 06:30 UTC, **texts** (M, `check/scripts/overlap.py`: all text files of `geckopeach/` and `docs/`, the learning texts of the stops, and the 293 label files of am_michael and af_heart from which the older melody network learned; 13.3 million words). The 24 texts of the record: no equal sentence; the longest shared groups are 5 words ("and only one of them", "was far better than the") and 4 words in two other texts. So **no text of the test was in the learning or in the choice**. Three of my first 16 sentences shared 5 or 6 words with older texts; I changed them before any score. Now my longest shared group is 4 words.
