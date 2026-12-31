@@ -232,3 +232,19 @@ I had read the record [README.md](README.md) with all its numbers before I wrote
 | **c - a** | 16 | -0.011 (0.021) 7 | -0.009 (0.013) 8 | +0.033 (0.025) 10 | +0.026 (0.028) 9 | +0.038 (0.031) 10 |
 
   No melody of another Kokoro voice is clearly worse or better than the one of `manboth`. **So the gain is not only "more like am_michael"** (my rule 3, both halves). But it is also so small on these texts that it cannot be told from zero: `a` against `o` is under 1.3 standard errors in all judges, and ours with only another range (`f`) gets about the same. Of the step of `manboth`, the melody part is the uncertain one.
+- 10:52 UTC, **place in the file and colour as reasons** (M, 16 new texts, the man). `sharpmove`, `bothmove`: each sound 0 to 45 ms later, by lot. `sharpcol`: `sharp` with the mean spectrum of `both` for each sentence:
+
+| form | texts | UTMOS22 | SCOREQ | DistillMOS | DNSMOS P.808 | NISQA (not used) |
+|---|---|---|---|---|---|---|
+| sharp | 16 | 4.154 | 4.265 | 4.230 | 3.878 | 3.616 |
+| both | 16 | 4.177 | 4.306 | 4.263 | 3.894 | 3.602 |
+| sharpmove | 16 | 4.147 | 4.257 | 4.225 | 3.850 | 3.590 |
+| bothmove | 16 | 4.187 | 4.316 | 4.268 | 3.890 | 3.577 |
+| sharpcol | 16 | 4.111 | 4.216 | 4.218 | 3.861 | 3.598 |
+| **both - sharp** | 16 | +0.023 (0.031) 11 | +0.042 (0.024) 11 | +0.033 (0.031) 9 | +0.017 (0.022) 9 | -0.013 (0.035) 8 |
+| **bothmove - sharpmove** | 16 | +0.040 (0.023) 12 | +0.059 (0.021) 12 | +0.043 (0.020) 10 | +0.041 (0.026) 12 | -0.013 (0.041) 7 |
+| **sharpmove - sharp** | 16 | -0.007 (0.009) 8 | -0.008 (0.009) 6 | -0.004 (0.017) 8 | -0.028 (0.024) 6 | -0.026 (0.021) 7 |
+| **bothmove - both** | 16 | +0.010 (0.012) 8 | +0.009 (0.008) 8 | +0.005 (0.011) 7 | -0.004 (0.008) 6 | -0.026 (0.017) 7 |
+| **sharpcol - sharp** | 16 | -0.042 (0.014) 3 | -0.048 (0.017) 3 | -0.012 (0.009) 4 | -0.016 (0.019) 6 | -0.017 (0.019) 8 |
+
+  Neither place nor colour makes the gain; the colour alone goes down (a filter in steps of 1/6 octave can also hurt the voice, so take this only as "not the colour"). With another place in the file the same comparison gives +0.040 (0.023) in place of +0.023 (0.031) in UTMOS22, and 2 or more standard errors in SCOREQ and DistillMOS. So 16 texts are at the limit of what these judges can see.
