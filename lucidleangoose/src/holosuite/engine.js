@@ -3,7 +3,7 @@ import { anaWorld } from '../worlds/ana.js'
 import { site } from './room.js'
 import { layers } from './view.js'
 
-export async function openStudio(canvas,room,status,fail) {
+export async function openStudio(canvas,room,status,fail,controller) {
   if (!navigator.gpu) throw Error('WebGPU is unavailable. Open this page in a WebGPU browser over HTTPS.')
   const adapter=await navigator.gpu.requestAdapter()
   if(!adapter) throw Error('No WebGPU adapter. Check that hardware acceleration is enabled.')
@@ -12,7 +12,7 @@ export async function openStudio(canvas,room,status,fail) {
   device.lost.then(info=>fail('Graphics device lost. '+info.message))
   const format=navigator.gpu.getPreferredCanvasFormat(), context=canvas.getContext('webgpu')
   context.configure({device,format,alphaMode:'opaque',usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_SRC|GPUTextureUsage.TEXTURE_BINDING})
-  const route={site:site(room),plain:true, onFault:fail}
+  const route={controller,site:site(room),plain:true, onFault:fail}
   const world={scene:new Scene(),time:0,revision:0,animate:fn=>world.update=fn,cleanup:fn=>window.addEventListener('pagehide',e=>{ if(!e.persisted) fn() })}
   const q=new URLSearchParams({do:'push',view:'whole',drill:'balance'})
   status('Assembling Ana')
@@ -45,7 +45,7 @@ export async function openStudio(canvas,room,status,fail) {
   }
   let activation
   world.cleanup(()=>activation?.close())
-  async function render(view, spread, capture, showActivation) {
+  async function render(view, spread, capture, showActivation, overlay) {
     if(showActivation && spread==null && !activation){
       const {activationMap}=await import('./activation.js')
       activation=await activationMap(device,format,state,ana.light.frame)
@@ -56,7 +56,15 @@ export async function openStudio(canvas,room,status,fail) {
     ana.layers.explode(spread??0)
     route.render(view)
     if (room.inspect && state.physicsTick!==tick) throw Error('Motion advanced during inspection')
-    if(capture) canvas.toBlob(capture,'image/png')
+    if(capture && overlay){
+      const shot=document.createElement('canvas')
+      shot.width=canvas.width
+      shot.height=canvas.height
+      const ctx=shot.getContext('2d')
+      ctx.drawImage(canvas,0,0)
+      ctx.drawImage(overlay,0,0,shot.width,shot.height)
+      shot.toBlob(capture,'image/png')
+    }else if(capture) canvas.toBlob(capture,'image/png')
     await device.queue.onSubmittedWorkDone()
   }
   return {ana,state,world,device,route,setting,restart,motion,setLayers,render,

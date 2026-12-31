@@ -42,13 +42,13 @@ Run `npm run verify:lean` and `npm run audit:ana-clock` in `lucidleangoose`. The
 
 Held-out conditions use a separate random stream. The incumbent and challenger see the same bodies, shoves, terrain, wind and distractors. Retries carry the original body's parameters, floor, sensory scene and dynamic state. The weight check rejects mismatched conditions. No improvement in generalization or recovery has been measured.
 
-There are 72 proximal, 70 hand and forearm, and eight shoulder-girdle activation states. Some represent muscle groups. The [reference slot test](../../tests/ana-cohort.test.js) checks names and packed capacities. These are downstream states. The existing 22 joint-oriented outputs remain incompatible with the owner requirement. The direct interface below replaces the policy stage for explicitly supplied direct checkpoints. Training remains stopped.
+There are 72 proximal, 70 hand and forearm, and eight shoulder-girdle activation states. Some represent muscle groups. The [reference slot test](../../tests/ana-cohort.test.js) checks names and packed capacities. These are downstream states. The existing 22 joint-oriented outputs remain incompatible with the owner requirement. The direct interface below replaces the policy stage for explicitly supplied direct checkpoints. Keep v3 training stopped. Direct muscle PPO has resumed.
 
 ## Direct motor interface
 
 [WebGPU implementation](../../src/engine/ana/ctrnn-gpu.js) · [Batch](../../src/engine/ana/motor-gpu.js) · [Probe](../../scripts/ana-direct-check.mjs) · [Proofs](../../lean/AnaClock.lean)
 
-This is an untrained interface. The published preview and default weights still use v3. To reproduce the probe, run `npm run audit:ana-direct` with Chromium and Lean on the path. It uses the production shaders, with neither training instrumentation nor an optimizer. It intentionally starts with a silent checkpoint. For example, in a test harness use `motorBatch(device, 6, {weights: silentMuscles()})`. The checkpoint kind selects one shader at batch construction. Changing weights preserves each body's history. Swapping checkpoint kinds requires a fresh batch. A v3 checkpoint has no direct interpretation.
+Holosuite defaults to v3. Select **Body → Try muscle PPO** to reload with the [experimental quiet actor](direct-quiet/). To reproduce the probe, run `npm run audit:ana-direct` with Chromium and Lean on the path. It uses the production shaders, with neither training instrumentation nor an optimizer. It intentionally starts with a silent checkpoint. For example, in a test harness use `motorBatch(device, 6, {weights: silentMuscles()})`. The checkpoint kind selects one shader at batch construction. Changing weights preserves each body's history. Swapping checkpoint kinds requires a fresh batch. A v3 checkpoint has no direct interpretation.
 
 Each tick takes the following steps.
 
@@ -61,7 +61,13 @@ The `ana-muscle-ctrnn-v1` checkpoint has 2,400 floats. The first 330 hold the si
 
 Lean proves the two-stage bound over rational arithmetic given a blend strictly between zero and one, disjoint coefficient and output addresses, and single-row isolation at fixed input. The live probe also supplies the lists of nonzero GPU command and activation indices to Lean. These checks trust the extraction, browser, shader compiler and numerical implementation of the exponential. Later ticks can couple muscles through forces and feedback. The proof makes no claim about balance or recovery.
 
-The running app and the older PPO job still address v3. Keep training stopped. The direct replay and PPO score below run offline with fixed weights. Physical reward and advantage calculations are connected to the offline scorer. The [offline learner](#one-learner-for-six-recordings) has synthetic tests. The direct rollout runner, held-out comparison and publisher still need integration. No checkpoint has earned promotion.
+### Inspect the actual controller
+
+Open **Network** in Holosuite or use `?network=spectral`. For the direct trial use `?controller=direct&network=physical`. Each frame uses the completed GPU monitor and the cues submitted with it. Tap a node or pick it from the list to isolate its connections. The waveform button lists signed weights including self-feedback and the four local feedback coefficients per muscle. Dot fill measures state magnitude, capped at one. Line tint shows weight sign and opacity scales with weight magnitude. Grey includes zero padding. The 150 motor states are filtered excitations. Actual physiological activation is available separately in Anatomy.
+
+Spectral sorts each bank by an approximate Fiedler vector of the symmetrized absolute weights. Physical anchors nodes to projected body frames and packs neighbours to keep them selectable. Global inputs cluster at the pelvis. The six cells use the trunk as a diagram anchor. These positions are illustrative, especially in exploded views.
+
+The 1,488 visible connections on the direct graph include sensory and cue inputs, all 36 recurrent cell weights, cell-to-muscle weights and 150 self loops. Each output also has four sensor coefficients shown in the weight inspector. The 450 v3 links include all joint request rows, even zero weights. The overlay leaves controller inference and mechanical integration untouched.
 
 ### Fixed-weight results on Chromium with SwiftShader
 
@@ -104,7 +110,7 @@ PPO scores the sampled proposal before projection. Using the applied value as a 
 
 The six-body probe checked 21,600 excitations. Reversing the dispatch rows and submitting single ticks reproduced every recorded command exactly. Projection affected 2,827 samples. The largest single-tick change in excitation was 0.10511. One nonzero perturbation affected only row 107. Zero innovations preserved the deterministic output, and the disabled body produced zero excitation. [Numerical tests](../../tests/ana-muscle-ppo.test.js) check the score gradient, both clipping directions, stale histories and the distinction between proposal and applied command.
 
-The unit likelihood check uses synthetic advantages. The physical checks below compute their own advantages. No optimization ran. The offline learner checks the base checkpoint, ticket and exploration stream. Candidates still require physical comparisons before deployment. A zero-weight silent checkpoint is useful for calibration but has zero gradient at the lower clamp under the current derivative convention.
+The unit likelihood check uses synthetic advantages. The physical checks below compute their own advantages. Those checks run without optimization. The offline learner checks the base checkpoint, ticket and exploration stream. Candidates still require physical comparisons before deployment. A zero-weight silent checkpoint is useful for calibration but has zero gradient at the lower clamp under the current derivative convention.
 
 ### Recovery and balance measurements
 
@@ -131,7 +137,7 @@ The fixed-weight SwiftShader run used six short balance recordings and one separ
 
 ### One learner for six recordings
 
-The [offline learner](../../scripts/ana-muscle-learner.mjs) has no launch command. No GitHub workflow imports it. Its [tests](../../tests/ana-muscle-learner.test.js) exercise mathematical updates only on synthetic observations, with temporary checkpoints. No new weights from these tests are suitable for the app.
+The [quiet runner](../../scripts/ana-direct-ppo.mjs) calls the [learner](../../scripts/ana-muscle-learner.mjs) for real WebGPU recordings. The [manual workflow](../../../.github/workflows/ana-direct.yml) resumes the latest committed round on the pinned training revision. Retrieve and verify the resulting artifact, record paired assessments and commit the continuation checkpoint before dispatching another run. It never changes deployed weights automatically. Its [tests](../../tests/ana-muscle-learner.test.js) exercise mathematical updates only on synthetic observations, with temporary checkpoints. No new weights from these tests are suitable for the app.
 
 - `newLearner` takes a direct actor, source revision and seed. The silent actuator calibration vector cannot initialize a learner. Choose a non-saturated starting policy deliberately. Do not convert v3 joint requests into motor rows.
 - `recordingPlan` returns one copy of that actor and six tickets. Each ticket identifies the complete starting checkpoint, task, body condition, slot and random stream. New learners start with the `quiet` lesson. All six tickets request balance on a level floor in still air. One reference body rotates through all six slots. The other five have small variations in strength and proportions. No recovery observation is required to process a quiet batch.

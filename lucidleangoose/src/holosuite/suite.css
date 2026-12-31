@@ -29,7 +29,7 @@ nav button[aria-pressed=true]::after{content:'';position:absolute;height:2px;bac
 #suite.inspecting{--extra:60px}
 #viewer,.hud{position:absolute;left:var(--w);right:0;overflow:hidden}
 .hud{top:var(--h);height:calc(var(--toolbar) + var(--extra));padding:0 12px var(--extra);gap:12px;background:#101923;border-bottom:1px solid var(--line)}
-#viewer{top:calc(var(--h) + var(--toolbar) + var(--extra));bottom:calc(var(--f) + var(--drawer))}
+#viewer{top:calc(var(--h) + var(--toolbar) + var(--extra) + var(--network,0px));bottom:calc(var(--f) + var(--drawer))}
 #viewer{background:radial-gradient(ellipse at center,#193549,#080f1b 70%)}
 #stage{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 #stage:active{cursor:grabbing}
@@ -227,3 +227,19 @@ dialog p{line-height:1.65;color:#c1d0dd;font-size:13px}
 .neural{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:12px 0}
 .neural output{--v:0%;font:11px ui-monospace,monospace;text-align:center;position:relative;padding-bottom:10px;background:linear-gradient(#334556,#334556) bottom/100% 4px no-repeat}
 .neural output::after{content:"";position:absolute;bottom:0;height:4px;left:min(50%,calc(50% + var(--v)));right:min(50%,calc(50% - var(--v)));background:var(--mint)}
+
+/* The inspector occupies its own row. Only the graph crosses the stage. */
+#suite.network-on{--network:46px}
+#network{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#network-bar{position:absolute;pointer-events:auto;top:calc(var(--h) + var(--toolbar) + var(--extra));left:var(--w);right:0;height:var(--network);display:flex;justify-content:center;align-items:center;padding:0 8px;gap:4px;background:#0c1722;border-bottom:1px solid var(--line)}
+.closed #network-bar{left:0}
+#node{background:var(--tile);appearance:auto;min-width:0;flex:1;max-width:310px;text-overflow:ellipsis}
+@media(max-width:1150px){.top-tools [data-action=network] span{display:none}}
+@media(min-width:731px) and (max-width:940px){.brand span{display:none}}
+@media(max-width:480px){#network-bar{padding:0 4px;gap:1px}#network-bar :is(button,select){font-size:12px;padding:0 7px}}
+#weights:disabled{opacity:.38;cursor:default}
+#coefficients{width:410px;max-height:76dvh;padding-inline:16px}
+#coefficients .title{position:sticky;top:0;background:#111d2b;gap:4px;font-size:15px}
+#rows div{display:flex;gap:12px;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+#rows span{font:12px Plex,monospace}
+@media(max-width:365px){#network-bar :is(button,select){padding:0 4px}}
