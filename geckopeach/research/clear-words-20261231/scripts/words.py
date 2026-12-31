@@ -35,13 +35,12 @@ if __name__ == '__main__':
         D = {}
         for l in open(os.environ['CMUDICT'], encoding='latin1'):
             if l[:1].isalpha(): q = l.split(); D.setdefault(re.sub("[^a-z]", '', q[0].split('(')[0].lower()), [re.sub(r'\d', '', p) for p in q[1:]])
-        kind = lambda p: KIND.get(p, 'vowels'); cost = lambda x, y: 0. if x == y else .7 if kind(x) == kind(y) else 1.; ids = [i for i in T if i in J[name]]; K = list(dict.fromkeys(KIND.values())) + ['vowels']; M = {}
+        kind = lambda p: KIND.get(p, 'vowels'); cost = lambda x, y: 0. if x == y else .7 if kind(x) == kind(y) else 1.; ids = [i for i in T if i in J[name]]; K = list(dict.fromkeys(KIND.values())) + ['vowels']; M = {}; C = set.intersection(*[set(J[n][i]) for n in (against, name) for i in ids]) - {'clear_99_5'}
         for n in (against, name):
             m = np.zeros((len(ids), len(K), 2)); lost = 0
             for a, i in enumerate(ids):
                 t = clean(T[i])
-                for c in J[n][i]:
-                    if c == 'clear_99_5': continue
+                for c in C:
                     for h in J[n][i][c]:
                         h = clean(h); _, P = align(t, h); P.append((-1, -1)); A, B = [], []
                         for x, y in P:

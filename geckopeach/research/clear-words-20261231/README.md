@@ -98,3 +98,19 @@ The engine makes the whole sound at 48 kHz through its audio thread. Each form u
   By the rule of section 4 the fault of +3.4 points is **not there** on A. But one group of sounds is really worse (M; part of the sounds that was not heard, %): **S SH CH 11.0 -> 14.1 (+3.1, standard error 0.9)**; B D G +2.1 (1.0); V DH Z +1.5 (0.9); F TH +0.9 (1.2); P T K +0.4 (1.1); vowels +0.2 (0.7).
 - 01:55 UTC, the repairs as programs (`scripts/repairs.mjs`; they change only the noise numbers of the correction). R1 `floor` as planned: hisses at 2.5 to 7 kHz then stand 1.8 dB OVER the teacher (M), because the correction also makes some moments louder and that stays. R2 `levels`: a table of three numbers of dB (1.6, 3.6, 6.1 kHz) for S, SH CH, F TH, P, T, K, and V DH Z ZH, made from the levels of A (`data/levels-table.json`; for `today` S +0.3, +2.6, +1.5 dB; for `sharp` nearly nothing: S -0.9, +0.3, 0). R3 `burst` is left out: P T K are not worse (+0.4, error 1.1).
   Forecasts now (I, before their numbers; 0 dB, A, against `today`): R1 -0.5 points, S SH CH as good as `now`; R2 -0.5 points, S SH CH half of the way back; both keep 90 to 100 % of the gain. With a standard error of about 1 point these differences can not be proved in the sum of all words, only in S SH CH.
+- 02:50 UTC, **the reason is not the level of the hisses, and `sharp` is much clearer** (M, texts A, 8 cells at 0 dB, two recognisers, 7,024 words for each form; difference to `now` in points, standard error in brackets; UTMOS22 / NISQA with four noises):
+
+| form | wrong words, % | against `now` | Whisper | Parakeet | UTMOS22 / NISQA |
+|---|---|---|---|---|---|
+| `teacher` | 26.7 | -7.1 (2.3) | -6.5 | -7.8 | 4.263 / 3.846 |
+| `now` | 33.9 | | | | 3.925 / 3.253 |
+| `today` | 34.5 | +0.7 (1.2) | +1.3 | 0.0 | 4.110 / 3.428 |
+| `voicedonly` | 36.3 | **+2.5 (1.0)** | +2.0 | +2.9 | 4.104 / 3.415 |
+| `quietonly` | 35.3 | +1.4 (0.7) | +1.9 | +1.0 | 3.919 / 3.281 |
+| R2 `levels` | 35.2 | +1.3 (1.0) | +1.1 | +1.5 | being scored |
+| **`sharp`** | **28.2** | **-5.7 (0.9)** | -5.6 | -5.8 | 4.111 / 3.654 |
+
+  1. `voicedonly` has the strong hisses of `now`, and S SH CH are still worse (9.0 -> 12.9 at 0 dB, error 1.1), V DH Z too (+4.0, error 1.2). R2 gives the hisses the level of the teacher and helps nothing. So my forecasts for the repairs were wrong, and the reason that the check inferred is wrong too.
+  2. All of the gain in opinion comes from the sounds with voice (`voicedonly` keeps it, `quietonly` has none).
+  3. `sharp` takes away six of the seven points between `now` and the teacher. The third repair is therefore `sharp` itself: the sharper closing of the folds, with its own correction. This choice comes from A; B is untouched.
+  4. Two questions for the reason, before their numbers. (a) `sharp` has 1 to 2 dB more over 1 kHz in the vowels than `now` (table of 00:30). Is it only this colour? Controls `now-s` = `now` with the mean spectrum of `sharp`, `sharp-c` = `sharp` with that of `now`, one still filter for each sentence. (b) `close` = `now` with only the sharp closing of the folds and no network: is the physical part enough? Forecasts (I): `now-s` -2 points, `sharp-c` -3.5, `close` -3.
