@@ -81,3 +81,32 @@ I had read the record [README.md](README.md) with all its numbers before I wrote
 
   No new fault from this work. But both our voices are more regular than Kokoro over 1 kHz: the man 2.5 dB at 1 to 2.5 kHz, the woman 6.7 dB there and 5 dB at 2.5 to 5 kHz. This is the place where an ear can find a buzz or a hard, electronic sound (I). It was there before this work.
 - Same time, **likeness from text** (M, highest of the ten ARCTIC readers in three models, my 16 texts): `sharp` 0.22 / 0.30 / 0.17, `both` 0.22 / 0.29 / 0.18, `wboth` 0.21 / 0.30 / 0.16, `wclear` 0.21 / 0.31 / 0.16, `wstops` 0.27 / 0.31 / 0.15. In 200 draws of the texts by lot none is over 0.35.
+- 06:50 UTC, **the man, opinion on 16 new texts** (M, from text, noises 9 to 12; difference, standard error, in how many texts higher):
+
+| form | texts | UTMOS22 | SCOREQ | DistillMOS | DNSMOS P.808 | NISQA (not used) |
+|---|---|---|---|---|---|---|
+| sharp | 16 | 4.154 | 4.265 | 4.230 | 3.878 | 3.616 |
+| both | 16 | 4.177 | 4.306 | 4.263 | 3.894 | 3.602 |
+| stops | 16 | 4.166 | 4.287 | 4.257 | 3.917 | 3.623 |
+| melody | 16 | 4.172 | 4.285 | 4.248 | 3.873 | 3.577 |
+| michael | 16 | 4.319 | 4.408 | 4.207 | 3.940 | 3.915 |
+| **both - sharp** | 16 | +0.023 (0.031) 11 | +0.042 (0.024) 11 | +0.033 (0.031) 9 | +0.017 (0.022) 9 | -0.013 (0.035) 8 |
+| **stops - sharp** | 16 | +0.013 (0.014) 13 | +0.022 (0.014) 12 | +0.028 (0.007) 14 | +0.039 (0.012) 12 | +0.007 (0.015) 8 |
+| **melody - sharp** | 16 | +0.019 (0.028) 11 | +0.020 (0.021) 8 | +0.018 (0.029) 8 | -0.004 (0.024) 9 | -0.039 (0.031) 6 |
+| **both - stops** | 16 | +0.010 (0.026) 11 | +0.019 (0.020) 8 | +0.006 (0.028) 7 | -0.022 (0.022) 7 | -0.021 (0.031) 5 |
+| **michael - sharp** | 16 | +0.165 (0.025) 16 | +0.143 (0.041) 14 | -0.022 (0.036) 8 | +0.063 (0.037) 12 | +0.299 (0.088) 14 |
+| **michael - both** | 16 | +0.142 (0.036) 15 | +0.102 (0.036) 13 | -0.056 (0.028) 5 | +0.046 (0.041) 8 | +0.313 (0.073) 15 |
+
+  With the 24 texts of the record, 40 texts:
+
+| form | texts | UTMOS22 | SCOREQ | DistillMOS | DNSMOS P.808 | NISQA (not used) |
+|---|---|---|---|---|---|---|
+| sharp | 40 | 4.135 | 4.258 | 4.242 | 3.881 | 3.655 |
+| both | 40 | 4.168 | 4.310 | 4.285 | 3.888 | 3.659 |
+| michael | 40 | 4.293 | 4.351 | 4.228 | 3.942 | 3.907 |
+| **both - sharp** | 40 | +0.032 (0.015) 27 | +0.052 (0.016) 29 | +0.043 (0.015) 27 | +0.007 (0.017) 19 | +0.004 (0.024) 21 |
+| **michael - both** | 40 | +0.125 (0.022) 36 | +0.041 (0.025) 26 | -0.057 (0.020) 13 | +0.054 (0.028) 24 | +0.248 (0.058) 32 |
+
+  Read: all four differences have the same sign as in the record, but they are about half to two thirds as large and **none is over 2 standard errors on my texts. So my rule 1 is not met on the 16 texts alone.** On all 40 texts UTMOS22 is +0.032 (0.015), that is 2.1 standard errors, SCOREQ 3.3, DistillMOS 2.9; DNSMOS P.808 hears nothing. The stops alone are small but steady: DistillMOS +0.028 (0.007) and DNSMOS P.808 +0.039 (0.012), 14 and 12 of 16 texts: rule 2 is met. The melody part goes up in 8 to 11 of 16 texts and down in the others.
+- Same time, **the melody and real men** (M, 20 old-book sentences that four ARCTIC men read; how alike the pitch curves are for our lengths, mean of the four men): ours 0.673, **middle (`manboth`) 0.745, that is +0.072 (0.016)**, the older Kokoro network alone 0.737, am_michael's own answer 0.687, am_fenrir's answer 0.746; the men with each other 0.700. So for the man the new melody is nearer to real men, and not only nearer to Kokoro. For the woman the check of the text side found no such gain (R). A limit: ours has chance in it, as real readers have; a middle of two curves has less of it, and a curve with less chance is nearer to a mean of people without being more alive (I).
+- Same time, **the page** (M). `page.sh` builds; `page-check.mjs` passes in Chromium at 390 pixels: first sound 119 to 179 ms for the four persons, Stop, a long text, no errors, no sideways scroll, on a machine with load 5. The published https://danbri.github.io/glitchcan-minigam/geckopeach/snapshots/people-live-18/ passes too (134 to 181 ms) and its `manboth` gives the same samples as the tested form (4 texts, 48 kHz). Its engine file still has the older, stronger colour (trial 3) for `womanclear`; that person is not on the page, so nobody hears it. `same.mjs`: 33 older persons, 84 comparisons, 0 other samples; 198 sounds of the two new persons all finite. The peak of 0.92 at 22,050 Hz is there again. Cost: `mansharp` 0.35, `manboth` 0.32, `womanstops` 0.27, `womanboth` 0.34, `womanclear` 0.34 of real time (Node, shared machine): the new parts cost nothing that I can measure.
