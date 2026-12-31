@@ -4,6 +4,31 @@ Branch `wip/geckospeach-melody` = `wip/geckospeach-best-check` + master. Start: 
 **No person has judged this. Only the owner's ear decides; a computer score never proves a good voice.**
 Sections 1 to 6 were written and pushed at 07:22 UTC, before any number of this work.
 
+## Results in short (31 December, 11:20 UTC)
+**The answer is no: the new melody must not take the place of the present one.** It varies as real readers do, but it is less often the melody that fits. It is ready as a test page, if the owner wants to hear it. Until then the live voices keep their melody.
+
+What was wrong with our melody (M, 33 readers of `test.clean`, 66 measures): the present one (`p`) is outside the range of the readers in 18, the network of the readers alone (`r`) in 9. **Each sentence is the same slide:** the top at the start, a large step up after each comma, a deep fall at the end; only 1 to 2 % of the statements end over their middle (readers 12 %). The older Kokoro half makes this worse. Yes-or-no questions, spread, strong words and movement inside a syllable are in the range. Real readers do little at the start and at the end of a paragraph.
+
+What I made: `n`, a network of 244 readers that learned how they differ, and draws one reading (persons `mantune`, `womantune`; 0.2 MB more).
+
+| the five rules of section 5 | result of the one last test (M) | |
+|---|---|---|
+| 1. recordings, 88 clips of 33 readers, `n` less `p` | UTMOS22 **-0.119 (0.016)**, SCOREQ **-0.150 (0.027)**, DistillMOS **-0.122 (0.027)** | not met |
+| 2. measures outside the range of the readers | 1 of 66 (`p` 18) | met |
+| 3. likeness with ten readers on 20 plain sentences | 0.52; `p` 0.72; readers with each other 0.73 | not met |
+| 4. yes-or-no questions go up | man 61 % (readers 62), woman 48 % (68); in the engine 3 and 4 of 10 (present 8 and 6) | not met; repaired after the test |
+| 5. wrong words in noise at 0 dB | man **+3.7 (1.4)** points, woman **+3.7 (1.0)** | not met |
+| 5. likeness to each ARCTIC reader | 0.33 or less | met |
+| 5. opinion in our engine, UTMOS22, SCOREQ | man -0.048 (0.015), -0.047 (0.033); woman -0.099 (0.023), -0.124 (0.024) | not met (woman) |
+
+For the new melody: a small network can tell `p` from a real reader in 96.5 %, `n` in 62 % (50 % = it cannot). Its fit with the text is that of a real reader (-0.2 and -0.6 of a distance of 8 to 12).
+
+**What the numbers can not show.** UTMOS22 also puts the melody of **another real reader** under ours (`p` is 0.066 (0.009) over it, 198 recordings of ARCTIC). So a small loss in it is no proof against a melody. But here five different signs say the same, and the wrong words do not come from a judge of opinion. No person has heard it.
+
+**What I would do next (I).** Not more chance and not more of these inputs (they gave nothing). (1) Let the owner hear the six pairs: they show if more variety is worth anything. (2) If yes: a network that understands the text better. The likeness with one reader stops near 0.6 for all our networks (`r`, `p`, `n` with little chance); inputs from a small language model at the time of learning, and all of LibriTTS (`train.clean.360`, 900 readers more, about 20 hours of two threads for data and learning, I) are the two things to try. (3) The small repair that needs no new network: less fall at the end and a smaller step after a comma in `p`, by rule, to the middle of the readers. N.
+
+Ready: the page (`bash scripts/page.sh <empty folder> data/engine`, all tests passed), six pairs of clips (`clips/`, key in `data/clips-key.json`), the engine option `tune: true` (`scripts/engine.py`; 37 older persons give the same samples).
+
 ## 1. Questions
 1. In which measure is our melody outside the range of many real readers?
 2. Can one or two small changes of the network, its inputs or its way of drawing chance bring it inside?
@@ -125,5 +150,16 @@ The judges in our own engine do not decide more than point 5, because they learn
 - Clicks, spikes, tones, depth between the harmonics: no difference (`both` 0.056, new 0.040 clicks each second; women 0.093, 0.071). Likeness to the ten readers of ARCTIC (highest of ten, three models): new man 0.22, 0.30, 0.18; new woman 0.17, 0.33, 0.13; none of 200 random choices over 0.35. 37 older persons: the same samples in 106 comparisons. 198 odd cases (speed, pitch, sample rate, short words): all finite.
 - Highest sample at the pitch dial 1.3: man 1.42 (until now 1.13), before the gain of the page. At pitch 1: 0.86 (0.78).
 - The page: `bash scripts/page.sh <empty folder> data/engine`; `page-check.mjs`: all passed (390 px, first sound 130 to 165 ms).
+- 11:18 UTC, **last test, part 2: the judges** (M; `data/opinion-*.json`; 88 recordings, standard error over the clips).
+
+| less `own4` | UTMOS22 | SCOREQ | DistillMOS |
+|---|---|---|---|
+| `p` | -0.080 (0.019) | -0.145 (0.030) | +0.010 (0.024) |
+| `r` | -0.129 (0.023) | -0.210 (0.034) | -0.029 (0.028) |
+| `n` | -0.199 (0.022) | -0.295 (0.034) | -0.112 (0.028) |
+| `flat` | -0.319 (0.023) | -0.515 (0.033) | -0.275 (0.034) |
+| `wrong` | -0.673 (0.037) | -0.902 (0.049) | -0.181 (0.041) |
+
+  The three count by the rule of section 3; DNSMOS does not. In each kind of text (statements, lists, questions, paragraphs) `n` is under `p` in UTMOS22; paragraphs -0.133 (0.027). My forecast was -0.08 and -0.09: the loss is larger. Two clips of the 90 had no numbers in the table, so 88.
 - 10:20 UTC, **which of the two changes helps?** (M; three more runs of 10 minutes each, other readers of `dev.clean`, minus ln p for each syllable, less is better): all inputs 1.082 (6,441 steps); **without** word kinds, how usual a word is, place in the paragraph and kind of question 1.064 (7,809 steps); without the syllable before 1.571 (6,152 steps). The numbers of steps differ because the machine was busy, so the first two are equal. So change 1 (the way of drawing, with a memory of the syllables before) does all the work, and **change 2 (more inputs) gives no gain that can be seen**. Forecast wrong (I had expected 0.03 of explained melody from words and place). All learning together: about 100 minutes on two threads.
 - 10:42 UTC, **wrong words in noise at 0 dB: the new melody makes both voices less clear** (M; 26 new texts, 269 words, five recognisers, four noises, two noises of the engine; `data/heard-final.json`). Man 39.1 % to 42.8 %: **+3.7 (1.4)** points; woman 40.1 % to 43.8 %: **+3.7 (1.0)**. Without the yes-or-no questions, where the melody is repaired now: +4.4 (1.6) and +3.7 (1.2). Four of the five recognisers say the same (HuBERT hears nearly nothing in this noise). Without noise: +0.3 (0.4) and +0.6 (0.5). **Rule 5 is not met.** Reason (I): a listener, also a program, uses the usual melody to find the words; an unusual one does not help him. Only the melody differs in these forms. N: if people lose words too.
