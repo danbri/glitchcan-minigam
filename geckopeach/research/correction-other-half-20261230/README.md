@@ -188,6 +188,7 @@ One voice, one teacher, two opinion models that can be deceived, sentences of 2 
 | at least 0.15 of the loss more than today | **yes**, +0.25 (0.21 to 0.29) |
 | neither model worse | **yes**, but UTMOS22 is only equal (+0.012); the gain is in NISQA (+0.22) |
 | from text not worse | **yes**, UTMOS22 +0.009, NISQA +0.225 |
+| words in noise (0 dB, from text), a guard that no choice saw | **better**: 26 % wrong, today 37 %, no correction 35 % |
 | cost under 25 % of the engine | **yes**, +16 % (today's correction: +17 %) |
 
 **How sure:** the reason is measured in three ways (what the teacher's sound may lose, what our pulses give, the closing alone gives 0.24 without a network). The gain is the same direction in all five opinion models. But UTMOS22 sees nearly nothing of the step from today to `sharp`, NISQA is known to miss a buzz, and the two late judges put `sharp` over the teacher. So the scores do not show that a person hears this step. Only an ear can.
@@ -205,3 +206,14 @@ What did not help: judge networks in 20 minutes, 12 more minutes of learning, mo
 
 ## 10. The page
 `bash scripts/page2.sh <empty folder>`, check with `node scripts/page-check2.mjs <folder>` and `node scripts/same2.mjs <folder of people-live-9> <folder>`. Three choices: "Man, sharper pulses", "Man, first correction", "Man, no correction". It is not published.
+- 01:58 UTC, wrong words of Whisper small.en on the test (M, noise 1 of the voice, two noises with the spectrum of speech, 239 words):
+
+| | clear | 0 dB | -5 dB |
+|---|---|---|---|
+| from text, no correction | 8 | 166 of 478 | 482 |
+| from text, today | 7 | 177 | 452 |
+| **from text, `sharp`** | 6 | **123** | 387 |
+| teacher's times, today | 5 | 119 | 636 |
+| teacher's times, `sharp` | 5 | 101 | 458 |
+
+  From text at 0 dB `sharp` has 11.3 points (SE 3.2) fewer wrong words than today's correction, and 9.0 (SE 3.0) fewer than no correction. So the warning of the check (today's correction is less clear in noise) does not hold for `sharp`. At -5 dB Whisper repeats words that nobody said, so that column is weak. I stopped the count before the plain man with the teacher's times.
