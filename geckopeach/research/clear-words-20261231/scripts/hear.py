@@ -1,9 +1,10 @@
 """What two recognisers hear in fixed noises.   python3 hear.py <noise.npz> <out.json> <all|zero> <name>=<folder of say.mjs with <noise>/<id>.wav> ...
-Cells: clear; <kind>_<dB>_<noise of the engine>, kinds many white pink room. zero: only the 8 cells at 0 dB. The same samples of noise for the same sentence and cell in each form. out: name -> id -> cell -> [Whisper small.en, Parakeet TDT 0.6B v2]. What is there is not made again. MINUTES: stops after so many."""
+Cells: clear; <kind>_<dB>_<noise of the engine>, kinds many white pink room. zero: only the 8 cells at 0 dB. The same samples of noise for the same sentence and cell in each form. out: name -> id -> cell -> [Whisper small.en, Parakeet TDT 0.6B v2]. What is there is not made again. MINUTES: stops after so many. CELLS=many_0_5,pink_0_6,clear_99_5: other cells."""
 import glob, json, os, sys, time, zlib, numpy as np, soundfile as sf; from scipy.signal import fftconvolve
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + '/../../natural-20261222/ear/scripts'); from norm import norm, active, LEVEL
 nz, out, much, *names = sys.argv[1:]; Z = np.load(nz); J = json.load(open(out)) if os.path.exists(out) else {}; end = time.time() + 60 * float(os.environ.get('MINUTES', 1e6)); K = ['many', 'white', 'pink', 'room']
 CELLS = [(k, 0, 5 + (j + m) % 4) for j, k in enumerate(K) for m in (0, 1)] + ([] if much == 'zero' else [(k, q, 5 + (j + m) % 4) for q, m in ((-2, 2), (3, 3)) for j, k in enumerate(K)] + [('clear', 99, 5)])
+if 'CELLS' in os.environ: CELLS = [(k, int(q), int(s)) for k, q, s in (c.split('_') for c in os.environ['CELLS'].split(','))]
 from faster_whisper import WhisperModel; from faster_whisper.tokenizer import Tokenizer; import ctranslate2, sherpa_onnx
 w = WhisperModel('small.en', device='cpu', compute_type='int8', cpu_threads=2); tk = Tokenizer(w.hf_tokenizer, False); prompt = [tk.sot, tk.no_timestamps]
 h = glob.glob(os.path.expanduser('~/.cache/huggingface/hub/models--csukuangfj--sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8/snapshots/*/'))[0]
