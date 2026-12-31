@@ -124,3 +124,15 @@ I expect the melody to be the largest part, and that about half of its loss is o
 - 01:12 UTC, the middle of the two melodies with the learned stops (M, form `half`, against the page): **+0.036 (0.009), 20 of 23 / +0.084 (0.029), 16 of 23**, share 0.37. Against the older melody alone: +0.031 (0.019) / -0.075 (0.024). A middle of two melodies is flatter than each of them. *Last trial, forecast (I):* the spread goes back to the mean of the spreads of the two networks (one number from 250 learning texts): +0.035 / +0.12.
 - 01:15 UTC, the spread put back (M): against `half` -0.014 (0.006) / +0.031 (0.015), share 0.35. No clear gain, so it is out. I made four trials of the melody on the same 23 sentences, so the numbers of the best one are a little too good (I).
 - **Frozen for the woman: `half`** = the plain form + `stops: 'woman'` (`stops.js`, `data/new-voice-stops-woman.json`, made from 320 learning texts) + `melody: 0.5`. Nothing changes after this line. *Forecast for the 24 new texts (I):* +0.025 / +0.07 against the page, share 0.30: about an even chance to miss the limit of 1/3. SCOREQ and DistillMOS not worse, wrong words equal, likeness 0.33.
+- 01:30 UTC, **the one test for the woman** (M, 23 of the 24 new texts: `n11` has no plan for the teacher's side; four noises, all four judges):
+
+| | UTMOS22 | NISQA-TTS | SCOREQ | DistillMOS |
+|---|---|---|---|---|
+| engine with all parts of the teacher | 4.373 | 3.489 | 4.683 | 3.918 |
+| the page from text (`now`) | 4.310 | 3.284 | 4.453 | 3.463 |
+| with the two repairs (`half`) | 4.358 | 3.383 | 4.537 | 3.620 |
+| repair minus page | **+0.048 (0.012), 22 of 23** | **+0.099 (0.033), 18 of 23** | **+0.084 (0.017), 19 of 23** | **+0.156 (0.091), 13 of 23** |
+| share of the loss that comes back | 0.76 | 0.48 | 0.36 | 0.34 |
+
+  Share of the rule (mean of the first two): **0.62**, range 0.44 to 1.13 (5 to 95 %, sentences drawn again). Points 1 and 2 of the rule are met. Forecast was 0.30: too low.
+  Likeness from text, the highest of the ten readers in the three models: 0.241, 0.319, 0.138 (before 0.258, 0.323, 0.166). Point 4 is met. The words (point 3) are still to come.
