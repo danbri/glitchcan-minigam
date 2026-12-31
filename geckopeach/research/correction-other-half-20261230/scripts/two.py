@@ -1,0 +1,5 @@
+"""Shares when the scores of the arms have fewer noises: the same noises of teacher and now.   python3 two.py <scores with teacher and now> <scores of the arms> <number of noises> [names]"""
+import json, sys, numpy as np
+A, B = (json.load(open(f)) for f in sys.argv[1:3]); z = int(sys.argv[3]); names = sys.argv[4:] or list(B); J = {**B, **{k: A[k] for k in ('teacher', 'now')}, 'today': A['small-0.75']}; ids = sorted(set.intersection(*[set(J[n]) for n in ('teacher', 'now', *names)])); m = lambda n, k: np.array([np.mean(J[n][i][k][:z]) for i in ids]); L = np.random.default_rng(0).integers(0, len(ids), (4000, len(ids)))
+S = lambda n, L: np.mean([(m(n, k) - m('now', k))[L].mean(-1) / (m('teacher', k) - m('now', k))[L].mean(-1) for k in 'uq'], 0); al = np.arange(len(ids))
+for n in ['today', *names]: print('%-26s UTMOS22 %+.3f NISQA %+.3f share %.2f, more than today %+.2f (%.2f to %.2f)' % (n, *[(m(n, k) - m('now', k)).mean() for k in 'uq'], S(n, al), S(n, al) - S('today', al), *np.percentile(S(n, L) - S('today', L), [16, 84])))
