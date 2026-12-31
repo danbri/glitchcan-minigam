@@ -3,12 +3,12 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { load, PERSONS } from './lib.mjs'
-const [before, after] = process.argv.slice(2)
+const [before, after, only] = process.argv.slice(2) // only = 'odd': only the second part
 const sha = (x) => createHash('sha256').update(Buffer.from(x.buffer)).digest('hex').slice(0, 16)
 const about = (x, fs) => { let p = 0, e = 0, bad = 0; for (const v of x) { if (!Number.isFinite(v)) bad++; p = Math.max(p, Math.abs(v)); e += v * v } return { bad, peak: +p.toFixed(2), level: +(10 * Math.log10(e / x.length)).toFixed(1), seconds: +(x.length / fs).toFixed(2) } }
 const T = ['I left my keys on the kitchen table again.', 'She says that every fish in this pond is older than the house. Do you believe her?']
 let faults = 0
-{
+if (only !== 'odd') {
   const [a, b] = [await load(before), await load(after)]
   const all = { ...a.PEOPLE, 'plain woman': PERSONS.woman.person }
   for (const [name, who] of Object.entries(all)) for (const folds of ['none', 'breath']) {
@@ -27,7 +27,7 @@ for (const fs of [16000, 22050, 44100, 48000, 96000]) {
   for (const rate of [0.7, 1, 1.3]) for (const pitch of [0.8, 1, 1.3]) for (const text of fs === 48000 ? odd : [odd[3], T[0]]) {
     const [x, y] = [PERSONS.woman.person, form].map((person) => about(e.sayAll(text, { person, rate, pitch }, [1])[0], fs))
     n++
-    if (y.bad) faults++
+    if (y.bad || y.seconds < 0.1) faults++
     if (y.bad || y.peak > 1.5 * x.peak + 0.05 || Math.abs(x.level - y.level) > 4) console.log(y.bad ? 'FAIL not finite' : 'look', JSON.stringify({ fs, rate, pitch, text }), JSON.stringify(x), JSON.stringify(y))
   }
 }

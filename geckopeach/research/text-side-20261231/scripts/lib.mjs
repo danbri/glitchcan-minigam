@@ -13,14 +13,16 @@ export const PERSONS = {
 const HALF = 0.0125
 const LATE = 0.004
 // As load() there, and sayAll(text, options, noises) -> [samples for each noise]
+const threads = {} // a page registers its audio thread only the first time
+const heard = { end: false }
 export async function load(page, fs = 48000) {
-  let made = null
+  let made = threads[page]
   const { registerProcessor } = globalThis
-  let ended = false
-  globalThis.AudioWorkletProcessor = class { constructor() { this.port = { postMessage: (m) => (ended ||= m.type === 'ended') } } }
+  globalThis.AudioWorkletProcessor = class { constructor() { this.port = { postMessage: (m) => (heard.end ||= m.type === 'ended') } } }
   globalThis.registerProcessor = (name, Thread) => { if (name === 'geckospeach-long') made = Thread; registerProcessor(name, Thread) }
   const e = await open(page, fs)
   globalThis.registerProcessor = registerProcessor
+  threads[page] = made
   const { nextShape } = e.Voice.prototype
   e.sayAll = (text, { person, folds = 'none', rate = 1, pitch = 1 }, noises) => {
     globalThis.sampleRate = fs
@@ -36,12 +38,12 @@ export async function load(page, fs = 48000) {
     }
     for (const p of posts) p[1] = structuredClone(p[1])
     return noises.map((noise) => {
-      ended = false
+      heard.end = false
       const thread = new made({})
       e.Voice.prototype.nextShape = function () { if (noise && !this.moved) { this.moved = true; for (let j = noise * 1e5; j--; ) this.random() } return nextShape.call(this) }
       globalThis.currentTime = 0
       const out = []
-      for (let k = 0; !ended; ) {
+      for (let k = 0; !heard.end; ) {
         while (k < posts.length && posts[k][0] <= out.length) thread.port.onmessage({ data: structuredClone(posts[k++][1]) })
         const b = new Float32Array(128)
         thread.process([], [[b]])
