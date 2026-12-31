@@ -4,6 +4,13 @@ Branch `wip/geckospeach-best-parts` = `wip/geckospeach-correction-check` + `wip/
 **No person has judged this. Only the owner's ear decides; a computer score never proves a good voice.**
 Sections 1 to 6 were written and pushed at 03:51 UTC, before any number of this work.
 
+## Results in short (06:18 UTC)
+
+- **The man is good by all points of the rule** (24 new texts): `manboth` against `mansharp`: UTMOS22 +0.039 (0.014), SCOREQ +0.059 (0.021), DistillMOS +0.050 (0.015), wrong words in loud noise 29.1 -> 25.8 %, likeness 0.30 or less (limit 0.35), bands the same. DNSMOS P.808 and NISQA-TTS hear no difference. What stays against Kokoro am_michael: the melody.
+- **The woman with the colour is not good by the rule, by one point of four:** `womanclear` against `womanboth`: wrong words 31.6 -> 27.4 % (`womanstops` 30.4 %), UTMOS22 the same, likeness in the limit, but SCOREQ -0.007 (0.002), more than 1 standard error.
+- **One script** builds the page with four persons: `bash scripts/page.sh <empty folder>`, test `node scripts/page-check.mjs <folder>`. Clips: `clips/`.
+- No person has listened.
+
 ## 1. Questions
 1. **The man (the more important one).** Do the repairs of the text side (learned stops, middle of the two melodies) add to the sharper pulses (`correct: 'sharp'`), as the two gains add for the woman?
 2. For the best man: which part of the loss against Kokoro `am_michael` stays, and is it the lengths, the melody, the picture or the engine?
