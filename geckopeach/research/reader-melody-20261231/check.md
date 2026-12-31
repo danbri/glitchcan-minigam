@@ -4,6 +4,31 @@ By an assistant that did not write this work. Branch `wip/geckospeach-melody-che
 **No person has judged these voices. Only the owner's ear decides; a computer score never proves a good voice.**
 I had read the record [README.md](README.md) with all its numbers before I wrote this. Sections 1 to 5 were written and pushed before any number of this check.
 
+## Results in short (31 December, 15:02 UTC)
+**The "no" of the record is right, and the case against the new melody is stronger than the record says. Do not publish it as a voice.** No person has heard it.
+
+| claim of the record | verdict | what I measured (M) |
+|---|---|---|
+| Not better inside recordings | **holds** | 60 other recordings, SE over 30 readers: UTMOS22 -0.126 (0.022), SCOREQ -0.124 (0.026), DistillMOS -0.097 (0.034); a second drawing -0.086, -0.116, -0.123 |
+| Its numbers, and the order plan, freeze, test | **holds** | the same numbers from the files, also with SE over readers |
+| Wrong words in noise +3.7 and +3.7 points | **the direction holds, the size does not** | 38 new texts, other noises, one other recogniser: man **+11.0 (2.1)**, woman **+5.9 (1.6)**; clear sound: no loss |
+| Reason: a usual melody helps to find the words (was I) | **holds for programs** | with the levels of the present melody the loss stays (+9.6, +5.6); the readers' network alone lies between (+3.8, +1.5) |
+| Judges put a real person's melody under ours | **holds** (UTMOS22, SCOREQ) | a second other reader: +0.074 (0.011), +0.082 (0.017). The mean of 3 to 4 real readers is over one reader by the same amount and equal to ours (-0.014, -0.007). So they like the usual melody, not our smooth lines |
+| The new melody is under a real reader | **holds** | the second drawing, the second reader: -0.037 (0.009), -0.078 (0.017), -0.068 (0.019) |
+| "1 of 66 measures outside, `p` 18" | **the count holds, the meaning only in part** | the melody of a WRONG sentence of the same reader is outside in only 8, fewer than our present one. The count says how varied a melody is, not if it fits |
+| Questions repaired | **holds** | 12 plain ones: the same as the live voices (man 10, woman 5). Not for "A or B?" and tags: there it is by lot |
+| No new fault | **in part** | the record did not test its own rule for the ends of statements: the new man goes up by 2 semitones or more at the end in 24.9 % (readers 16.9 %, same sentences), the woman in 29.4 % (25.7 %). In plain single sentences it ends over the middle in 7 and 12 % (readers 1 and 3 %) |
+| Clicks, level, dials, older persons, likeness | **holds** | likeness of the new woman 0.33, 2 of 200 choices over 0.35: small space |
+| Page ready | **holds** | same files, all checks passed. people-live-20 has the same engine |
+| Six blind pairs ready | **does not hold** | key right, but "until now" is clip a in 5 of 6. Use `check/clips/` (3 and 3), key `check/data/clips-key-even.json` |
+
+**Not in the record: our PRESENT melody is worse in the engine than it says.** Of 1,959 statements none ends over its middle (readers 10 to 11 %), and 0.4 % (man) and 1.7 % (woman) go up at the end (readers 17 and 26 %). And the live woman goes up in only 5 of 12 new plain questions.
+
+**Can not be shown by programs:** if the variety is worth more to a person than the lost words. For the judges there is nothing to win in plain sentences: `p` is already equal to the mean of real readers.
+
+**Publish or not:** no new page. people-live-20 already has the trial, so nothing is missing.
+**The one next step with an honest chance:** the owner hears the six pairs in the even order. Programs can not decide this, and all further work on variety depends on it. If he prefers the new melody in 5 or 6 of 6 (by chance alone this happens in 11 % of such tests), more variety is worth work. If not, stop it and keep the usual melody. For any later melody: test wrong words FIRST; it is the fastest and the clearest sign.
+
 ## 1. The question
 The record says "no": the drawn melody `n` must not take the place of the present one `p`. It passes one rule of five in full. Is this "no" right, is it right for the right reasons, and is the test page fit for the owner's ear?
 
@@ -103,7 +128,7 @@ The record says "no": the drawn melody `n` must not take the place of the presen
 - Same time, **I, the page** (M): the build gives the same files as the author's; `page-check.mjs`: all passed at 390 px, first sound 121 to 203 ms. The numbers in its text are those of the record.
 - Same time, **I, the six pairs: the key is right, but the order is not even** (M, `check/scripts/clips2.py`). Each clip is the form that the key says (r 1.000 with the engine), the level is the same to 0.1 dB, the length is the same, no tag gives it away. **But "until now" is clip a in five of the six pairs.** A person who likes the second clip a little more, or who sees the row, gives a false result of 5 to 1. I made the same clips with an even order, 3 and 3: `check/clips/`, key `check/data/clips-key-even.json`. Use these.
 - 12:49 UTC, **B, 60 other clips of `test.clean`, UTMOS22** (M, 30 readers, SE over the readers): `n` - `p` -0.126 (0.022), second drawing `n2` - `p` -0.086 (0.023); `p` - `own4` -0.100 (0.027), wrong sentence -0.708 (0.041). The same loss as in the record. In questions for yes or no there is no loss (0.005 (0.053), before the repair); in all other kinds there is.
-- 13:07 UTC, **B, the other two judges on the 60 new clips**: see the table in "Results".
+- 13:07 UTC, **B, the other two judges on the 60 new clips** (M): `n` - `p` SCOREQ -0.124 (0.026), DistillMOS -0.097 (0.034); `n2` - `p` -0.116 (0.029), -0.123 (0.033); `n` - `n2` -0.008 (0.026), +0.026 (0.030). So the loss does not come from one bad lot.
 - 13:26 UTC, **F, the loss of clear words is real, and larger than the record says** (M; 38 new texts, 436 words, noises `people` (12 real readers) and `pink` at 0 dB, two noises of the engine, five recognisers with Canary new; `check/data/heard-new.json`). Wrong words, %:
 
 | | present | new | new less present | in the record |
@@ -115,3 +140,5 @@ The record says "no": the drawn melody `n` must not take the place of the presen
 - 13:28 UTC, **why? One more test, forecast before the numbers.** The record says that a usual melody helps to find the words (I, not tested). But the levels of the vowels follow from the pitch, so they change too (M: 2.1 dB for the man, 1.7 for the woman, root mean square; the spread is the same). `tunel`: the new melody with the levels of the usual one. `read`: the network of the readers alone, without the older half (its small chance in the style stays). *Forecast (I):* `tunel` as `tune`, not more than 2 points better; `read` +3 points against `both`.
 - 13:55 UTC, **B, ARCTIC, UTMOS22** (M, 198 recordings; SE over the ten readers): `p` less a second other reader +0.074 (0.011) (the first: +0.066 (0.011)). **The mean of three or four real readers, `mean`:** +0.052 (0.012) and +0.060 (0.007) over one real reader, -0.022 (0.010) under the reader's own, and equal to `p` (-0.014 (0.013)). So the judge does not like our smooth lines more than people; **it likes the usual melody, and our present one is already as good for it as the mean of real readers.** In plain sentences there is nothing to win for `p` in this judge. The second drawing `n2` less the second other reader: -0.037 (0.009); `n`: -0.060 (0.013).
 - 14:29 UTC, **why the words are lost: the melody itself, not the levels** (M, the same 38 texts). Less the present melody: `tunel` (new melody, levels of the usual one) +9.6 (1.9) for the man, +5.6 (1.5) for the woman. So the levels are only 1.4 (0.5) of the 11.0 points, and nothing for the woman. `read` (readers' network alone, no older half): +3.8 (1.1) and +1.5 (1.0). As I had forecast. So the order is: the more usual the melody, the fewer wrong words (`p`, then `r`, then `n`). That programs lose words is M; that people do is N. **A warning for the next work:** each step from `p` to more variety can cost words. Test this first, before the judges of opinion.
+- 15:00 UTC, **B, ARCTIC, SCOREQ and DistillMOS** (M, SE over the ten readers): `p` less the second reader +0.082 (0.017), +0.018 (0.021); `mean` less one reader +0.065 (0.013) and +0.075 (0.010), +0.019 (0.008) and +0.038 (0.019); `mean` less `p` -0.007 (0.012), +0.020 (0.020); `n2` less the second reader -0.078 (0.017), -0.068 (0.019); `n` -0.109 (0.014), -0.087 (0.026). A limit: `mean` was made as wide as one reader again, as all other melodies here.
+- **My forecasts:** right for the judges, `mean`, the ends of statements of the present man (3 %: it is 0.4 %, too high), the levels and `read`. Wrong: the loss of words (I said +2.5, it is +11.0 and +5.9); a wrong sentence is outside in 8 measures (I said 1); the woman's plain questions (I said 8 of 12, it is 5 from the sound).
