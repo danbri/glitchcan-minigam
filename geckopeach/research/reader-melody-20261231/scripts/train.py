@@ -1,7 +1,7 @@
 """python3 train.py <out.pkl> <minutes> <dev prefix> <train prefix,...>     DROP=words,place,kind: without these inputs; NODEC=1: dec does not see the syllable before; WIDE=96; SEED
 Learns net.py from all sentences of the readers. The weights with the best result on the other readers of dev count."""
 import os, pickle, sys, time; from net import *; import optax; from tables import Table, UNIT
-out, mins, dev, tr = sys.argv[1], float(sys.argv[2]), sys.argv[3], sys.argv[4].split(','); DROP = set(os.environ.get('DROP', '').split(',')) - {''}; WIDE = int(os.environ.get('WIDE', 96)); SEED = int(os.environ.get('SEED', 0)); LR = 2e-3
+DROP = set(os.environ.get('DROP', '').split(',')) - {''}; WIDE = int(os.environ.get('WIDE', 96)); SEED = int(os.environ.get('SEED', 0)); LR = 2e-3
 SIZES = np.array([12, 24, 48, 100, 240])
 def inputs(T, readers=None):
     """whole numbers / 40; then: woman, has a sentence before it in the paragraph, its height, its end (units of 3 semitones); y: also the places between the measured ones"""
@@ -32,7 +32,7 @@ class Data:
     def __init__(s, *prefix): s.T = T = Table(*prefix); z = lambda a: np.concatenate([a, a[:1] * 0]); s.x, s.y, s.o = z(inputs(T)), z(between(T)), z(T.o); s.first, s.size = T.first[:-1], np.diff(T.first); ok = np.array([r in T.who for r in T.reader]); s.size = np.where(ok, s.size, 0)
     def at(s, i): return s.x[i].astype(np.float32) / 40, s.y[i], s.o[i], (i >= 0).astype(np.float32)
 if __name__ == '__main__':
-    D, L = Data(dev), Data(*tr); print('dev', len(D.T.S), 'learn', len(L.T.S), 'sentences', len(L.y), 'syllables', len(L.T.who), 'readers', L.T.width, 'inputs', L.x.shape[1], 'without', DROP, flush=True)
+    out, mins, dev, tr = sys.argv[1], float(sys.argv[2]), sys.argv[3], sys.argv[4].split(','); D, L = Data(dev), Data(*tr); print('dev', len(D.T.S), 'learn', len(L.T.S), 'sentences', len(L.y), 'syllables', len(L.T.who), 'readers', L.T.width, 'inputs', L.x.shape[1], 'without', DROP, flush=True)
     rng = np.random.default_rng(SEED); key = jax.random.PRNGKey(SEED); w = fresh(rng, L.x.shape[1], WIDE)
     if os.environ.get('NODEC'): w['DW'] = w['DW'].at[E:].set(0.)
     o = optax.chain(optax.clip_by_global_norm(1.), optax.scale_by_adam(b2=.99), optax.add_decayed_weights(.02, mask=lambda t: jax.tree.map(lambda v: v.ndim > 1, t))); st = o.init(w); no = bool(os.environ.get('NODEC'))
