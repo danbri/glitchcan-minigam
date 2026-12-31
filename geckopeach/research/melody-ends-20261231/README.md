@@ -1,0 +1,64 @@
+# The melody by rule with the right share of ends that go up (started 31 December 2026, 20:12 UTC)
+
+Branch `wip/geckospeach-ends` = `wip/geckospeach-slide-check`. Start: the live engine `snapshots/people-live-23/engine/` with `womanask2` and `manask2`. Marks: M measured, R read, I inferred, N not tested. Standard errors (SE) in ( ).
+**No person has judged this. Only the owner's ear decides; a computer score never proves a good voice.**
+Sections 1 to 6 were written and pushed before any number of a trial. I had read the record [../melody-rule-20261231/README.md](../melody-rule-20261231/README.md) with its [check](../melody-rule-20261231/check.md) (so I know that `cap` looked good on `dev.other` and `test.other` with the readers' times), and I had counted the ends of the READERS of `dev.clean` by length and by words (section 7, first line).
+
+## 1. Question
+Today 1 to 2 % of our statements go up at the end, real readers 20 to 25 %. The repair `mpc1` puts the mean right, but then 50 % (woman) and 34 % (man) go up. Is there a form that keeps most of the repair and has the right share, by length, in our engine?
+
+**Up** = the last pitch point is 2 semitones or more over the lowest point of the last two syllables (as in `ends2.py`).
+
+## 2. What I may use to choose
+Only `dev.clean`: its readers with their times (the 66 measures), and its texts in our engine with our own times (the shares). The numbers of `mpc1` and `c5` stay as they are; I add only what decides the last syllable. No lot: the same text at the same place in the paragraph gives the same sound. (The middle of 32 readings uses chance that comes from the text and the place.)
+
+## 3. The trials (six, no more)
+| name | what |
+|---|---|
+| `cap` | `mpc1`; the correction can make the last syllable level, never rising. A rise that today's melody has already stays |
+| `cap7` | the same with the correction at 0.7 of its size, at all places |
+| `line` | `mpc1`; the movement inside the last syllable is a fixed number plus a part of what the melody has there. Two numbers for each length group (2 to 4, 5 to 8, 9 to 15, 16 and more syllables), chosen so that the mean movement and the share in the engine are those of the readers of `dev.clean` |
+| `vote` | `mpc1`; the 32 readings of the network vote: the share of them that goes up at the end is what the network knows about this text. If it is over a limit (one for each length group, chosen for the share of the readers), the end goes up as `mpc1` or the readers' usual rise; if not, the end is as in `cap` |
+| `c5cap` | `c5` (half of the correction, no readings) with the limit of `cap` |
+| `pend` | today's melody, only the last syllable repaired (level and movement), with the best rule for the end of the forms above |
+
+**Statements of one to three words:** the numbers for the start and for the end lie on top of each other there. I look at the mean curve of the readers for 2, 3 and 4 syllables against each form. If a form is wrong there by 1 semitone or more to the same side in both sexes, it gets one own number or no start correction in such statements; this counts as a part of the form, not as a new trial. One syllable alone stays as today.
+
+## 4. How I choose on `dev.clean`
+1. The share in the engine: each length group inside 6 points of the readers, or between today and the readers.
+2. Of these, forms with 13 or fewer of the 66 measures outside.
+3. Of these, the fewest outside. If two are within 3: the one with the higher likeness with the readers on the plain single sentences of `dev.clean`; if equal (0.01), the simpler one.
+Then the form is fixed. If no form passes 1 and 2: the answer is no.
+
+## 5. Rules for the last test (one time, one form; the second best is only made if the first fails in ONE point by less than 1 SE)
+| | rule |
+|---|---|
+| 1. ends in the engine | statements of `test.clean`, `dev.other`, `test.other` (texts only), own times: the share by length group and sex within 6 points of the readers, or between today and the readers; never over the readers by more than 6 |
+| 2. measures | `test.clean`, and again the 62 readers of `dev.other` and `test.other`: 13 or fewer of 66 outside on each |
+| 3. words in noise | 20 sentences and the short answers, two noises at 0 dB, five recognisers: not over +1.0 point against today, for each person |
+| 4. short answers | 36 new ones of two or more syllables, from the SOUND (Praat, two noises of the engine): up by 2 or more in at most 12 (woman) and 10 (man), which is the readers' share plus 6 points; none goes up by more than 6 semitones |
+| 5. recordings | WORLD, only the pitch changes. New clips of story readers (`test.clean`, `dev.other`, `test.other`; only clips that change), and 198 single ARCTIC sentences: the mean of UTMOS22, SCOREQ, DistillMOS, less today, not under -0.02 in each of the two sets. UTMOS22 and DistillMOS like falling ends (R), so I also report SCOREQ alone; it does not rescue a fail |
+| 6. likeness of the voice | 0.35 or less to each of the ten ARCTIC readers, three models |
+| 7. clicks | not over today by more than 0.05 each second |
+| 8. first sound | processor 4 times slower: the middle first sound not later than today's by more than 0.3 s |
+| 9. older persons, questions | the same samples (all persons of people-live-23; all questions of `womanask2` and `manask2`, alone and inside paragraphs) |
+| 10. can it be heard? | in half of the statements or more: RMS difference of the pitch against today 1.5 semitones or more, AND one syllable that differs by 3 semitones or more (differences under 3 semitones are seldom heard as another melody in speech: 't Hart 1981, R from memory). If not: no page |
+
+A page only if all ten are met. A pass says "no loss for programs and a melody nearer to the readers", not "better".
+
+## 6. Forecasts (I)
+| | forecast |
+|---|---|
+| does the network know which statements go up? The vote of the 32 readings puts a rising one before a falling one in | 57 % of the pairs (50 = nothing) |
+| share up in the engine, all lengths, woman / man: `cap`, `cap7`, `line`, `vote`, `c5cap` | 20 / 12, 15 / 8, 25 / 18, 25 / 18, 10 / 4 |
+| outside of 66 on `dev.clean`, the same order | 6, 7, 5, 5, 13 |
+| chosen | `cap` or `vote` |
+| ARCTIC, less today | -0.02 (0.006): at the limit |
+| story readers, less today | -0.01 |
+| words | -1 (1.3) |
+| first sound | 0.2 s later |
+| can be heard by rule 10 | yes, RMS 2 semitones |
+| my chance that all rules are met | 40 % |
+
+## 7. Log
+- 20:08 UTC, the readers of `dev.clean` (M, 4,542 statements): up by 2 or more, women / men: 2 to 4 syllables 32 / 32 %, 5 to 8 29 / 25, 9 to 15 26 / 20, 16 to 30 19 / 15, over 30 16 / 12. By words: one word 36 / 38 % (14 and 8 statements), two 37 / 34, three 33 / 28, four and five 30 / 26, more 20 / 16. So short statements go up more often, not less.
