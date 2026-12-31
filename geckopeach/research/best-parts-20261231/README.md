@@ -88,3 +88,15 @@ If a part is good: an option (off by default), finite samples at all speeds, pit
 
   By the rule of section 4 the form is **`both`** (share 0.55; the next is `melody`, 0.42). The two gains add: UTMOS22 +0.024 and +0.060 alone, +0.091 together (forecast +0.06). DNSMOS P.808 hears nothing (+0.008 (0.026)). These texts were used in earlier choices, so the numbers are a little too good (I). `both` is frozen now: `manboth` = `mansharp` + `stops: 'man'` + `melody: 0.5` + `steady: true` (the last one does nothing at pitch 1). *Forecast for the new texts (I):* UTMOS22 +0.07 (0.025), SCOREQ +0.08, DistillMOS +0.06.
 - Same time, **older persons** (M, sha256): 33 persons, 84 comparisons (two texts; other speeds and pitches for the corrected ones) between people-live-17 and the new engine: all samples are the same. 198 sounds of the two new persons (five sample rates 16 to 96 kHz, speeds 0.6 to 1.6, pitches 0.7 to 1.5, odd texts): all finite.
+- 04:33 UTC, **the colour of the woman gives the words back** (M, Whisper small.en and Parakeet, 40 old texts, 0 dB, noises 5 and 6 of the engine; the colour was made from the spectrum of the same 40 texts, but not from a count of words):
+
+40 texts, 439 words, 3512 words in noise for each form
+| form | at 0 dB | many | pink | Whisper | Parakeet | clear |
+|---|---|---|---|---|---|---|
+| wstops | 24.9 % | 35.6 % | 14.2 % | 27.8 % | 22.0 % | 0.6 % |
+| wboth | 25.9 % | 34.1 % | 17.7 % | 26.9 % | 24.9 % | 0.8 % |
+| the colour, trial 3 | 22.9 % | 30.1 % | 15.8 % | 23.8 % | 22.1 % | 0.8 % |
+| wboth - wstops | +1.0 (1.0) | -1.6 (1.5) | +3.5 (1.2) | -1.0 (1.6) | +2.9 (1.1) | +0.2 (0.2) |
+| the colour, trial 3 - wstops | -2.0 (0.8) | -5.5 (1.6) | +1.6 (1.0) | -4.0 (1.2) | +0.1 (1.1) | +0.2 (0.2) |
+
+  The fault of `wboth` is small in this count (+1.0 (1.0) points; the check had +2.6 (1.5) with other texts and noises), and it is only in the pink noise. With the colour she has 3.0 points fewer wrong words than `wboth` and 2.0 (0.8) fewer than `wstops`. Trial 3 goes on; its opinion on the choice texts is in the queue.
