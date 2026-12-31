@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { evaluateMotion, motionAdvantages, holdSeconds } from '../scripts/ana-recovery.mjs'
+import { evaluateMotion, motionAdvantages, holdSeconds, stanceTrace } from '../scripts/ana-recovery.mjs'
 import { muscleLayout } from '../src/engine/ana/ctrnn-gpu.js'
 import { surprisePlan, surpriseReport } from '../scripts/ana-surprise.mjs'
 import { probeMuscles } from '../scripts/ana-muscle-ppo.mjs'
@@ -158,5 +158,21 @@ test('distinguish resistance, recovery, early collapse and continued assistance 
     const invalid=trial(null)
     Object.assign(invalid.path[0],change)
     assert.throws(()=>report(invalid))
+  }
+})
+
+test('stance trace uses the scorer boundaries and physical clock, including simultaneous failures',()=>{
+  for(const hz of [221,240,257]){
+    const path=episode(hz,[{...stand,left:0,right:0},2],[stand,7],
+      [{...stand,spin:.5,slip:.2},2],[{...stand,speed:.18,left:.06,right:.06},1],[floor,1])
+    const {entered,exit,first}=stanceTrace(path)
+    assert.equal(entered,2*(1/hz))
+    assert.deepEqual(exit,{seconds:9*(1/hz),failed:['spin','slip']})
+    assert.deepEqual(first.total,{seconds:11*(1/hz),value:.12})
+    assert.equal(first.speed.seconds,11*(1/hz))
+    const {report}=evaluateMotion(path,'balance')
+    assert.ok(Math.abs(exit.seconds-entered-report.longest.stand)<1e-9)
+    assert.deepEqual(stanceTrace(episode(hz,[floor,8])),{entered:null,exit:null,first:{}})
+    assert.equal(stanceTrace(episode(hz,[stand,8])).exit,null)
   }
 })

@@ -69,19 +69,47 @@ function checkPath(path){
   }
 }
 
+// The diagnostic and the reward must use the same boundaries. Record all
+// simultaneous violations so e.g. one unloaded foot cannot hide slip.
 function support(p){
-  const lighter=Math.min(p.right,p.left)
-  const clear=p.head<.003&&p.selfHead<.003
-  const safe=clear&&p.digits<.15
-  const feet=safe&&lighter>.06&&p.right+p.left>.55
+  const standChecks={
+    head:p.head<.003,selfHead:p.selfHead<.003,digits:p.digits<.15,
+    right:p.right>.06,left:p.left>.06,total:p.right+p.left>.55,
+    other:p.other<.015,hip:p.hip>.80,com:p.com>.86,up:p.up>.93,
+    speed:p.speed<.18,spin:p.spin<.5,slip:p.slip<.2,offset:p.offset<.14,
+  }
+  const safe=standChecks.head&&standChecks.selfHead&&standChecks.digits
+  const feet=safe&&standChecks.right&&standChecks.left&&standChecks.total
   const aligned=p.up>.5&&p.offset<.35
   return {
     sit:safe&&p.hip<.38&&p.seat>.045&&p.up>.60&&p.speed<.48,
     transfer:feet&&aligned&&p.seat<.2,
     lift:feet&&aligned&&p.seat<.015&&p.hip>.38,
-    stand:feet&&p.other<.015&&p.hip>.80&&p.com>.86&&p.up>.93&&
-      p.speed<.18&&p.spin<.5&&p.slip<.2&&p.offset<.14,
+    stand:Object.values(standChecks).every(Boolean),standChecks,
   }
+}
+
+// Use the first observed interval's exit as well as the subsequent
+// violations. Skip the reset sample, which has no prior contact solve.
+export function stanceTrace(path){
+  checkPath(path)
+  const dt=path[0].seconds
+  let entered=null,exit=null
+  const first={}
+  for(let t=1;t<path.length;t++){
+    const p=path[t].physics
+    const {stand,standChecks}=support(p)
+    if(entered===null){
+      if(path[t-1].live&&stand)entered=t*dt
+      continue
+    }
+    const failed=Object.keys(standChecks).filter(k=>!standChecks[k])
+    if(!path[t-1].live)failed.push('disabled')
+    if(!failed.length)continue
+    exit??={seconds:t*dt,failed}
+    for(const k of failed)first[k]??={seconds:t*dt,value:k==='total'?p.right+p.left:k==='disabled'?1:p[k]}
+  }
+  return {entered,exit,first}
 }
 
 // Height above a ledge must not increase credit while falling off it.

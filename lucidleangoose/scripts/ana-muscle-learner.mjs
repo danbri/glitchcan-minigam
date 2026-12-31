@@ -5,6 +5,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { linkSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { cells, features, muscleLayout as L, muscleKind, checkedMuscles } from '../src/engine/ana/ctrnn-gpu.js'
+import { motions } from '../src/engine/ana/motor-gpu.js'
 import { cohort } from './ana-cohort.mjs'
 import { motionAdvantages } from './ana-recovery.mjs'
 import { muscleScore, verifyMuscleTape, verifyInnovations } from './ana-muscle-ppo.mjs'
@@ -19,6 +20,7 @@ const validVector=(x,n)=>Array.isArray(x)&&x.length===n&&Array.from(x).every(Num
 
 function validate(state){
   if(state?.kind!==schema||!counter(state.seed)||state.seed>0xffffffff||
+    (state.lesson!==undefined&&!['quiet','mixed'].includes(state.lesson))||
     !Number.isFinite(state.scale)||state.scale<=0||!counter(state.round)||!counter(state.decisions)||!counter(state.level)||state.level>8||
     !/^[0-9a-f]{40}$/.test(state.revision)||!validVector(state.critic,valueWidth)||
     !validVector(state.actor?.weights,L.parameters))throw Error('Invalid direct learner checkpoint')
@@ -33,13 +35,13 @@ function validate(state){
 
 // Require an explicit, independently initialized direct policy. The
 // silent calibration vector has zero derivative at every motor clamp.
-export function newLearner(actor,{seed,revision,level=0,scale=.08}){
+export function newLearner(actor,{seed,revision,level=0,scale=.08,lesson='quiet'}){
   if(!(Array.isArray(actor?.weights)||actor?.weights instanceof Float32Array)||
     !Array.from(actor.weights).every(Number.isFinite))throw Error('Expected a direct policy')
   const weights=Array.from(checkedMuscles(actor))
   if(!weights.slice(L.rowStart).some((v,i)=>i%L.rowWidth!==cells+1&&v!==0))
     throw Error('Silent calibration weights cannot learn')
-  return validate({kind:schema,seed,revision,level,scale:Math.fround(scale),round:0,decisions:0,
+  return validate({kind:schema,seed,revision,level,lesson,scale:Math.fround(scale),round:0,decisions:0,
     actor:{kind:muscleKind,weights},critic:zeros(valueWidth),
     actorAdam:moments(L.parameters),criticAdam:moments(valueWidth)})
 }
@@ -79,9 +81,12 @@ export function recordingPlan(state){
   const {seed,round,level}=state
   const conditions=cohort(seed,round,false,level)
   const tickets=conditions.map((condition,slot)=>{
-    const task=(slot+Math.floor(round/6))%2?'recovery':'balance'
+    // Checkpoints predating lessons retain their mixed plan and digest.
+    const quiet=state.lesson==='quiet'
+    const task=!quiet&&(slot+Math.floor(round/6))%2?'recovery':'balance'
+    if(quiet)condition.course=0
     // Wind uses the same external impulse channel as an assisted lift.
-    if(task==='recovery')condition.air=[0,0]
+    if(quiet||task==='recovery')condition.air=[0,0]
     const id=digest({base,slot,task,condition})
     return {id,base,slot,task,condition,scale:state.scale,seed:parseInt(id.slice(0,8),16)}
   })
@@ -117,6 +122,9 @@ function prepare(state,recordings){
     if(!recording||digest(recording.ticket)!==digest(ticket))throw Error('Stale, duplicate or mismatched recording')
     const {path,terminal}=recording
     if(typeof terminal!=='boolean'||path[0]?.body!==ticket.id)throw Error('Wrong trajectory identity or boundary')
+    if(state.lesson==='quiet'&&path.some(s=>s.mode!==motions.indexOf('balance')||
+      !s.live||s.hand!==0||s.physics.external!==0||s.physics.floor!==0))
+      throw Error('Unexpected intervention or terrain in quiet stance')
     // Include the descent and the bootstrap row in the integrity check.
     verifyMuscleTape(state.actor,path)
     verifyInnovations(path,ticket)
@@ -131,6 +139,7 @@ function prepare(state,recordings){
   // Scale by RMS without reversing an advantage's sign through centering.
   for(const task of ['balance','recovery']){
     const group=trials.filter(t=>t.task===task)
+    if(!group.length)continue
     let square=0
     for(const t of group)for(const [j,s] of t.decisions.entries())
       if(s.live)square+=t.advantages[j]**2/t.active

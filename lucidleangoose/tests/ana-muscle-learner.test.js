@@ -14,7 +14,7 @@ import { newLearner, encodeLearner, decodeLearner, saveLearner, estimate, record
 const config={seed:471,revision:'a'.repeat(40)}
 const row=i=>L.rowStart+i*L.rowWidth
 const vector=(n,f)=>Float64Array.from({length:n},(_,i)=>f(i))
-function fixture(){
+function fixture(lesson='mixed'){
   const p=silentMuscles()
   p.weights[L.cueStart]=.25
   p.weights[F*H]=.15
@@ -22,7 +22,7 @@ function fixture(){
     p.weights[row(i)]=.17
     p.weights.set([.2,.04,.25,.05],row(i)+H)
   }
-  return newLearner(p,config)
+  return newLearner(p,{...config,lesson})
 }
 
 function samples(state){
@@ -146,4 +146,33 @@ test('inspection replays six recordings in ticket order without changing the lea
   recordings[1].path[0].command[0]=1
   assert.throws(()=>inspectRecordings(state,recordings),/capture/)
   assert.deepEqual(state,before)
+})
+
+test('quiet lesson accepts six standing trajectories without a fall and preserves old mixed plans',()=>{
+  const state=newLearner(fixture().actor,config)
+  const {tickets}=recordingPlan(state)
+  assert.equal(state.lesson,'quiet')
+  assert.ok(tickets.every(t=>t.task==='balance'&&t.condition.course===0&&t.condition.air.every(x=>x===0)))
+  assert.equal(new Set(tickets.map(t=>t.condition.strength)).size,6)
+  const data=samples(state)
+  const trials=inspectRecordings(state,data)
+  assert.ok(trials.every(t=>t.begin===0&&t.report.groundedAt===null))
+  assert.deepEqual(decodeLearner(encodeLearner(state),config.revision),state)
+  assert.throws(()=>newLearner(state.actor,{...config,lesson:'unknown'}))
+  const old=structuredClone(state)
+  delete old.lesson
+  const encoded=encodeLearner(old)
+  const restored=decodeLearner(encoded,config.revision)
+  assert.equal(encodeLearner(restored),encoded)
+  assert.equal(recordingPlan(restored).tickets.filter(t=>t.task==='recovery').length,3)
+  assert.throws(()=>inspectRecordings(restored,data),/Stale/)
+})
+
+test('quiet trials reject disturbances, changed intent, disabled muscles or terrain at any point',()=>{
+  const state=fixture('quiet'),data=samples(state)
+  for(const change of [{mode:4},{live:false},{hand:1},{physics:{external:1,floor:0}},{physics:{external:0,floor:.01}}]){
+    const copy=structuredClone(data)
+    Object.assign(copy[1].path.at(-1),change)
+    assert.throws(()=>inspectRecordings(state,copy),/quiet stance/)
+  }
 })

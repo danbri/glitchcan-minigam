@@ -134,7 +134,8 @@ The fixed-weight SwiftShader run used six short balance recordings and one separ
 The [offline learner](../../scripts/ana-muscle-learner.mjs) has no launch command. No GitHub workflow imports it. Its [tests](../../tests/ana-muscle-learner.test.js) exercise mathematical updates only on synthetic observations, with temporary checkpoints. No new weights from these tests are suitable for the app.
 
 - `newLearner` takes a direct actor, source revision and seed. The silent actuator calibration vector cannot initialize a learner. Choose a non-saturated starting policy deliberately. Do not convert v3 joint requests into motor rows.
-- `recordingPlan` returns one copy of that actor and six tickets. Each ticket identifies the complete starting checkpoint, task, body condition, slot and random stream. There are three balance and three recovery recordings. The reference body rotates through all six slots. Roles swap after a full rotation. Recovery tickets have zero wind because the current wind and assistance channels share the external impulse input.
+- `recordingPlan` returns one copy of that actor and six tickets. Each ticket identifies the complete starting checkpoint, task, body condition, slot and random stream. New learners start with the `quiet` lesson. All six tickets request balance on a level floor in still air. One reference body rotates through all six slots. The other five have small variations in strength and proportions. No recovery observation is required to process a quiet batch.
+- The explicit `mixed` lesson schedules three balance and three recovery recordings. Roles swap after a full rotation. Checkpoints written before the lesson field existed retain this schedule and their original digest. Changing the lesson invalidates outstanding tickets. Recovery tickets have zero wind because the current wind and assistance channels share the external impulse input.
 - Use the ticket ID as the body ID. The exploration stream starts at reset and continues across blocks. Supply one uninterrupted recording per ticket, with the extra successor observation and an explicit terminal flag. An interrupted experiment requires the value of the last observation for bootstrapping. A genuine terminal state has zero continuation value. A fall is not terminal.
 - `propose` validates the entire recording, including the descent, against the behavior policy and independently regenerates the assigned random draws. It rejects missing, repeated, incompatible and stale recordings. The worker is still trusted to instantiate the ticket's physical condition. Recovery recordings must contain post-landing decisions.
 - The linear critic has 75 coefficients for current senses, hidden state, intent, task and intercept. It never sees the current sampled command. Advantages use the starting critic and per-task RMS scaling. Each body contributes equally even when durations differ.
@@ -145,7 +146,7 @@ The synthetic restart test compares the entire next proposal including actor, cr
 
 ### From six WebGPU bodies to learner inspection
 
-Run `npm run audit:ana-record` from `lucidleangoose` with Chromium available. The [audit](../../scripts/ana-muscle-record-check.mjs) creates a fixed, untrained actor and reverses the ticket order. The [recorder](../../scripts/ana-muscle-record.mjs) checks the direct controller's output layout and its mechanical consumer. It compares the actual browser shader sources with the expected direct shader plus the recording and external impulse probes. Source checks alone cannot establish what a GPU executes.
+Run `npm run audit:ana-record` from `lucidleangoose` with Chromium available. The [audit](../../scripts/ana-muscle-record-check.mjs) explicitly selects the mixed lesson, creates a fixed, untrained actor and reverses the ticket order. The [recorder](../../scripts/ana-muscle-record.mjs) checks the direct controller's output layout and its mechanical consumer. It compares the actual browser shader sources with the expected direct shader plus the recording and external impulse probes. Source checks alone cannot establish what a GPU executes.
 
 Each body receives 26 submissions of 24 mechanical ticks. The controller still updates every tick. The CPU checks strength, mass, terrain and physiological timing at the end of each submission. Recovery starts with a fall intent and zero wind. Once low hip and mass centre plus non-foot support indicate grounding, the next submission cues rising. No reset, external lift or joint command is supplied. A cue can therefore lag contact by up to one submission, about 100 ms on Ana.
 
@@ -192,3 +193,24 @@ The first rise cue follows observed grounding at the next block boundary. Ground
 | Oblique | 32.14 | 58.3 | 1.037 | 0 |
 
 All six reached the ground. None transferred weight to the feet, lifted or stood up. The untrained probe could not sustain even the quiet stance. The first shove arrived about 300 ms after reset. Establish sustained quiet balance before interpreting these as challenges from a stable stance. This baseline says nothing about recovery by the v3 app controller.
+
+### Quiet stance
+
+`npm run audit:ana-record -- --quiet` checks the quiet lesson on six bodies, with fixed diagnostic weights, exploration scale 0.02 and no optimization. Each run spans 14 submissions of 24 ticks, about 1.4 seconds on the reference body. The learner rejects external impulses, nonzero floor height, disabled muscles, non-neutral hand cues and changes of motion intent. Successful balance can therefore supply the whole recording without a forced fall.
+
+`stanceTrace` uses the same standing criteria as the recovery score. It skips the reset sample, waits for observed standing, then reports all limits crossed on the first exit. It also reports the first violation of each individual criterion, in seconds from reset. The first limit crossed describes a symptom. Inferring the cause requires separate physical evidence. Speed, spin and displacement are measured in reference-body units. Loads are multiples of body weight.
+
+`npm run audit:ana-record -- --deterministic` runs the same diagnostic actor with exploration disabled.
+
+`npm run audit:ana-record -- --passive` uses the same body conditions with an independent silent checkpoint, zero exploration and zero external force. It verifies that all 150 excitations and all observed activations remain zero, and excludes those recordings from the learner. All three probes start under gravity from the same initial state for each body. The [GPU seed](../../rummage/src/d3/gpu_anatomy.rs) packs the anatomical path and tendon activation arrays. Direct inspection of the six WASM seeds found zero active slots and zero initial pelvis and joint velocities. The legacy reflex's preliminary activation array does not provide standing tone to this controller.
+
+[Measured crossings](captures/ana-stance.json), seed 501, level 0, Chromium with SwiftShader. The revision in the capture identifies the input to the exploration seed. The quiet probe included small stochastic commands. Its draws change across revisions.
+
+| First observed event since reset | With exploration | Deterministic | Zero excitation |
+| --- | ---: | ---: | ---: |
+| Pelvis angular speed reaches 0.5 | 16.6–16.7 ms | 16.6–16.7 ms | 41.6–41.7 ms |
+| Centre-of-mass speed reaches 0.18 | 196–208 ms | 204–208 ms | 62–63 ms |
+| Combined sole load drops to 0.55 body weights or below after standing | 790–813 ms | 795–803 ms | 67 ms |
+| Grounding criterion met | 1.024–1.075 s | 1.053–1.065 s | 0.524–0.525 s |
+
+All six bodies in each condition first left the standing criteria on pelvis angular speed. That first departure was transient. The actor increased time to grounding while crossing the rotation limit earlier, even with exploration disabled. Track both measurements. These results do not identify which muscle or passive force caused the rotation.
