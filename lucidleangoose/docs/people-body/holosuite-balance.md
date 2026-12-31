@@ -1,7 +1,7 @@
 # Holosuite balance lab
 
 [Open the latest policy paused with gauges](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?lab=1&levels=1&paused=1).
-Use the PPO menu or add `&ppo=624` to pin a round for a comparison.
+Use the PPO menu to pin a round for comparison. Only rounds listed in the current [weight catalogue](../../../ana-preview/holosuite/weights/index.json) are available.
 On a phone use **Body → Spirit levels**. The four bars measure roll in world space. Positive means the right side is higher. They saturate at 30° for display. The numbers continue beyond that. Pitch is positive forward, and knee bends are right then left. Head angles come from its own axes. The other roll readings use pairs of joint centres. Shoulder pitch uses the chest frame.
 
 ## Connect to the running tab
@@ -61,3 +61,9 @@ The [same function](../../src/engine/ana/stance-feedback.js) scores the physical
 - The bonus rate is 0.22 × pressure + 0.14 × bend + 0.10 × head − 0.06 × calf cost − 0.05 × neck cost. Training multiplies this rate by the body's step duration alongside existing stability, effort and impact terms. Paired controls receive identical scoring. Neither a high bonus nor delayed floor contact counts as a completed stand.
 
 Held-out comparisons report mean terms over the opening and full windows (about 0.3 and 1.4 seconds). In these terms `head` means pitch quality. The outer `head` field still measures peak head contact. Compare policies within a single assessment because scores before this curriculum omit the additional terms.
+
+## Check a release against the recorder
+
+Run `node scripts/holosuite-stance.mjs` in `lucidleangoose` with Playwright and Chromium installed. Set `CHROMIUM` to the executable path if needed. The first optional argument is a build directory such as `dist/holosuite`. The second is a round in that build's menu.
+
+The check loads the latest shipped policy by default. It compares the dressed app's lab calls with an independent deterministic training replay every 50 ms across the opening, including the fade of the recruitment costs. Each output line contains one measured frame. It uses software WebGPU and writes no weights. Run this separately from training when investigating disagreements between Holosuite and the recorder.
