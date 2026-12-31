@@ -6,3 +6,5 @@ No person has listened. A computer score never proves a good voice. This is not 
 - `no-correction`: our plain man. `today`: today's correction. `best-arm`: the correction `sharp` (pulses up to 7 kHz, less noise in the voiced sounds).
 - Question for the ear: is `best-arm` less like a machine than `today`, and do you hear a buzz?
 - -23 LUFS, mp3 128 kbit/s, 70 Hz to 7.2 kHz.
+
+**Clips taken away (31 December):** the seven clips `*-no-correction.mp3`. The man without a correction has a likeness of 0.36 to one of the ten ARCTIC readers in one of three models, over our limit of 0.35 (found by the check). They stay in the history of this branch.
