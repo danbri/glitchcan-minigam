@@ -112,3 +112,31 @@ And in the recordings of slt and clb themselves (WORLD): their own pitch, our me
 
   So the gain is not a mean of two errors and not more spread. It comes only from the melody of the one voice whose sound our picture network and mouth network learned.
 - 05:25 UTC, pages (M, Chromium at phone size, machine busy): `page.sh` and `page3.sh` build; all checks passed; first sound: women 61 to 74 ms, `manplain` 66 to 77, `mancorrect` 182 to 201, `mansharp` 186 to 206, `manclear` 160 to 172 ms; Stop works; no errors. `same.mjs`: 60 of 60 comparisons of other persons have equal samples; 135 sounds of the repaired woman are finite.
+- 05:36 UTC, A2, the two other judges (M, SCOREQ / DistillMOS, change against ours): `a` +0.104 (0.018) / +0.017 (0.064); `h` +0.120 (0.029) / +0.132 (0.089); `t` +0.165 (0.030) / +0.204 (0.102); `b` +0.072 (0.034) / -0.021; `c` +0.006 / -0.033; `d` +0.002 / +0.026; `f` +0.019 (0.012) / +0.014. The same picture: a melody of af_heart helps, the other changes do not. Only SCOREQ also gives something to the middle with af_bella.
+- 05:36 UTC, **B1 and B2, first two recognisers** (M, my 16 texts, 150 words, new noises, 8 cells at 0 dB; points of wrong words, SE in brackets):
+
+| form | wrong words, % | against `now` | the same with the colour of Kokoro for all forms, against `now` of that colour |
+|---|---|---|---|
+| `now` | 32.5 | | |
+| `today` | 32.9 | +0.5 (1.8) | **-4.7 (1.9)** |
+| `bright` | 25.4 | **-7.1 (2.0)** | -4.5 (2.2) |
+| `sharp` | 25.5 | **-7.0 (1.5)** | -2.8 (1.7) |
+| Kokoro | 23.2 | -9.2 (3.9) | |
+
+  All three points of the record come back: no fault at 0 dB, a hidden gain of about 5 points under one colour, and about 7 points for `bright` and `sharp`. Under one colour `sharp` and `bright` are not better than `today` (I: most of what they give for words is colour). At all levels together `today` is +1.8 (1.4); Whisper alone says +4.8 (1.7), Parakeet -1.1 (1.7).
+- 05:45 UTC, words of the woman (M, same cells, two recognisers): `now` 21.9 %, repair 20.9 %, -1.0 (1.5). No loss.
+- 05:46 UTC, `same3.mjs` (M): man9, woman9, man8, folds9 have equal samples (8 of 8); 14 sounds of the two new men are finite.
+- 05:46 UTC, **A3, first two judges: on 20 sentences of old books the melody gives nothing in UTMOS22** (M, ARCTIC texts, our lengths, two noises, against ours; UTMOS22 / NISQA-TTS):
+
+| melody | change |
+|---|---|
+| `a` the repair | -0.002 (0.013) / +0.082 (0.044) |
+| `t` af_heart's own answer | +0.001 (0.018) / +0.216 (0.045) |
+| `p` ours in her range | -0.010 (0.012) / +0.057 (0.031) |
+| `w` her own reading, brought over like the readers | -0.067 (0.024) / +0.036 (0.053) |
+| **four real women, mean** | **-0.112 (0.023) / +0.082 (0.028)** |
+| `x` af_bella | -0.159 (0.041) / +0.050 (0.048) |
+| `z` pitch of a wrong sentence | -0.394 (0.066) / -0.009 (0.048) |
+
+  UTMOS22 puts the melody of real women UNDER ours and under the repair, although they are real readings of these sentences. A part of this (0.067) is the way they were brought over. NISQA-TTS does not hear a wrong melody at all. So these two judges cannot say which melody is natural.
+- 05:46 UTC, likeness of the curves, mean of four women (M, 20 sentences): the women among themselves 0.74, ours **0.68**, the repair 0.68 (-0.004, SE 0.019), the older network 0.58, af_heart's own answer 0.56 (-0.12, SE 0.03), af_bella 0.50.
