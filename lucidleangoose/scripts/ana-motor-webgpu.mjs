@@ -2,6 +2,7 @@
 import { chromium } from 'playwright'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
+import { solverContacts } from '../src/engine/ana/contacts-gpu.js'
 
 const passive = process.argv.includes('--passive')
 const brain = process.argv.includes('--brain')
@@ -48,7 +49,26 @@ function referenceModule() {
     .replaceAll('i=u32(x(${fibres+4}u+5*i))','i++')
   assert.ok(serial.includes('if(live && lane==0){recruit(lane);}') && serial.includes('let first=0u;'))
   assert.equal(serial.split('var i=first;i<${count}u;i++').length,4,'Update the serial reference loop')
-  return serial
+  // Stress the last solver and warm-start slots with loaded rows.
+  // Prepend inert, separated constraints to the reference only. The
+  // ordinary cohort has to produce the identical pose and excitations.
+  const marker='work[id].count=count;'
+  const dense=`
+   if(p(3)<2. && u32(m(7819))<768u){
+     let spare=u32(m(7819));
+     var empty=Contact();
+     empty.a=1001u;empty.b=1001u;empty.gap=1.;empty.bias=1./dt;
+     work[id].candidate[spare]=empty;
+     let padding=${solverContacts}u-count;
+     for(var i=count;i>0u;i--){
+       work[id].selected[i-1+padding]=work[id].selected[i-1];
+     }
+     for(var i=0u;i<padding;i++){work[id].selected[i]=spare;}
+     count+=padding;
+   }
+   ${marker}`
+  return serial.replace('code: mechanicsWGSL,',
+    'code: mechanicsWGSL.replace('+JSON.stringify(marker)+','+JSON.stringify(dense)+'),')
 }
 const hardware = process.argv.includes('--hardware')
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium',
@@ -934,7 +954,7 @@ try {
       if(faults.length) throw Error(faults.join(' / '))
       batch.close()
       reference.close()
-      return {comparisons,samples,pressure,transfers:batch.transfers,maxima,device:adapter.info.architecture}
+      return {comparisons,samples,pressure,transfers:batch.transfers,dense:reference.transfers,maxima,device:adapter.info.architecture}
     }
     const actors = ['balance','walk','trail','sprint','rise','dance','box','hands','chair','balance','chair','dance','sprint','sprint','run'].map((mode,i) => {
       const w = new WebAssembly.Instance(module, {}).exports
@@ -1198,6 +1218,8 @@ try {
     const {batches,spills,peakContacts,rows,bytes}=result.transfers
     assert.ok(spills>0 && spills<batches && rows>=peakContacts)
     assert.ok(bytes<result.samples*4*(4096+154+60*24))
+    assert.equal(result.dense.peakConstraints,solverContacts)
+    assert.ok(result.dense.peakContacts<solverContacts)
     assert.equal(result.comparisons,432000)
     assert.equal(result.samples,12*240)
     for(const p of result.pressure) assert.ok(p.loaded && p.unloaded && p.rolling)

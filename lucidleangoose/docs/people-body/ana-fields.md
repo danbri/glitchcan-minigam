@@ -734,7 +734,7 @@ The manual GitHub workflow uses `--recover`. Without that flag the same trainer 
 3. Reward transferring weight to both feet under the body and lifting the pelvis. A seated actor gains more for extending under load than for staying seated.
 4. Require 240 consecutive ticks of upright, slow, elevated support on both feet without significant other support. The actor must still meet the condition at the end. A direct rise without the seat gets movement credit but fails this particular sequence.
 
-During learning the first actor also performs a squat. Practice can branch for three more seconds from the loaded squat and the best available intermediate recovery states. A bookmark preserves a complete committed GPU snapshot, including motion, contact history, activations, sensors and cell state. Repeated attempts receive new exploration. Only states from the same rollout and actor can be restored. These bookmarks are temporary. The model and critic are saved to disk. Inspect `practice` and `branches` in the log to distinguish rehearsal from continuous trials.
+During learning the first actor also performs a squat. Practice can branch for three more seconds from the loaded squat and the best available intermediate recovery states. A bookmark preserves a complete committed GPU snapshot, including motion, contact history, activations, sensors and cell state. Repeated attempts receive new exploration. A practice group can restore a seat into identical actors in the same rollout. The starting observations and hidden states must agree. These bookmarks are temporary. The model and critic are saved to disk. Inspect `practice` and `branches` in the log to distinguish rehearsal from continuous trials.
 
 Early milestones increase cumulative return. A smooth rise can earn credit for a loss of measured kinetic energy coincident with an increase in gravitational potential. This proxy cannot prove causal energy transfer. Absolute proximal muscle power, excessive activation, abrupt changes in acceleration, spin and head load incur costs. The energy measure excludes distal tendon work. An actor must also retain quiet stance and nudge performance to pass screening. No training run installs its own weights.
 
@@ -1019,3 +1019,23 @@ held both feet for 1,045 ticks (4.35 s), with a peak transfer score
 of 0.451. Its [paired record](captures/ctrnn-52883761350/stream-2-trial-2.jsonl)
 shows higher head load and a lower reward in the stronger fall.
 No checkpoint passed. The shipped weights remain unchanged.
+
+### Contact capacity when bracing with both hands
+
+One seated palm-support experiment exceeded the old 126-row limit
+during the landing. The replay reached 139 simultaneous constraints.
+A contact inside the search margin can be unloaded. The solver now
+allows 192 rows with a five-word cache entry (key, normal impulse and
+world tangent impulse) for every row. The small mirror retains its
+126-row layout. When the solver exceeds that size, even a full mirror
+omits zero-impulse rows. Overflow still fails the proposed tick if more
+than 192 rows need solving or more than 126 carry impulse. The transfer
+counters distinguish sampled constraint and reported contact peaks.
+
+Run `node scripts/ana-motor-webgpu.mjs --parity`. The serial test variant
+fills the solver with extra unloaded rows ahead of the real contacts to
+exercise the last slots and the next warm start. With Chromium SwiftShader
+the reference reached 192 constraints, the ordinary solve peaked at 109,
+and the compact mirror peaked at 38. The 12 actors matched for 2,880
+poses and all 432,000 muscle commands. This removes one failure mode of
+practice. No arm-support probe was installed as a movement policy.

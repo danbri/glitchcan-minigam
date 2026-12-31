@@ -1,8 +1,14 @@
 // One reduced-coordinate tree per actor. Spatial motions and wrenches
 // use the pelvis origin with world axes. The only external forces in
 // the movement studio are gravity, pushes and ground contacts.
-import { anatomyWGSL } from './anatomy-gpu.js'
-import { contactWGSL, stopCount } from './contacts-gpu.js'
+import { anatomyWGSL, seedWords, jointCount } from './anatomy-gpu.js'
+import { contactWGSL, stopCount, solverContacts, warmWords } from './contacts-gpu.js'
+import { reliefBase } from './hand-gpu.js'
+if(seedWords+solverContacts*warmWords>reliefBase)throw Error('Overlapping contact cache')
+// Per-contact storage in Work (selected, two padded vectors and one
+// padded vector per degree of freedom). Reserve 36 Ki words for the
+// fixed tables, factorization, stops, candidate rows and alignment.
+export const scratchWords=36*1024+solverContacts*(9+4*(jointCount+6+4))
 
 export const mechanicsWGSL = anatomyWGSL + /* wgsl */ `
 const dt=1./240.;
@@ -19,8 +25,8 @@ struct Work {
  part:array<Part,nb>, axis:array<Axis,nd>, geometry:array<vec4f,muscleCount>,
  matrix:array<f32,nd*nd>, rhs:array<f32,nd>, di:array<f32,nd>, vel:array<f32,nd>,
  linear:vec3f, angular:vec3f, fault:u32,
- candidate:array<Contact,768>, selected:array<u32,126>, count:u32,
- lambda:array<vec3f,126>, norm:array<vec3f,126>, jac:array<vec3f,nd*126>,
+ candidate:array<Contact,768>, selected:array<u32,${solverContacts}>, count:u32,
+ lambda:array<vec3f,${solverContacts}>, norm:array<vec3f,${solverContacts}>, jac:array<vec3f,nd*${solverContacts}>,
 }
 @group(0) @binding(4) var<storage,read_write> work:array<Work>;
 @group(0) @binding(5) var<storage,read> drives:array<f32>;

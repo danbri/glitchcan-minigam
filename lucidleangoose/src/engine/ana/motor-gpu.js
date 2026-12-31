@@ -2,7 +2,8 @@ import { ctrnnWGSL, defaultWeights, checkedWeights, sceneWords, brainWords } fro
 import { reliefBase, reliefCount, digitBase } from './hand-gpu.js'
 // WebGPU reconstructs the articulated anatomy, then runs feedback and
 // recruitment. Muscle forces, contacts and all integration run in WGSL.
-import { mechanicsWGSL } from './mechanics-gpu.js'
+import { reportContacts as maxContacts } from './contacts-gpu.js'
+import { mechanicsWGSL, scratchWords } from './mechanics-gpu.js'
 import { linkCount, muscleCount, muscleReport, tendonBase, jointCount, fibres, hill, terrain, modelWords, seedWords, poseWords, modeBase, splitBase, splitWords, frameWords, ledgerWords } from './anatomy-gpu.js'
 import walk from './walk.json' with { type: 'json' }
 import trail from './trail.json' with { type: 'json' }
@@ -754,10 +755,10 @@ fn control(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) l
 export async function motorBatch(device, capacity = 16, { audit = false, contactRows = 32, weights=defaultWeights() } = {}) {
   const U = GPUBufferUsage
   const limit = Math.min(device.limits.maxBufferSize, device.limits.maxStorageBufferBindingSize)
-  const scratchWords = 81920, reportWords = 4096
+  const reportWords = 4096
   // The contact block is between the joint data and 80 words of
   // activation state. Transfer a prefix and the tail on ordinary frames.
-  const maxContacts=126, contactBase=2000, rowWords=16
+  const contactBase=2000, rowWords=16
   if (!Number.isInteger(contactRows) || contactRows<0 || contactRows>maxContacts)
     throw RangeError('Invalid contact transfer size')
   const tail=contactBase+maxContacts*rowWords
@@ -809,7 +810,7 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
   // Reserve capacity once. Only map and transfer the used prefix.
   const read = buffer('Ana · display download', reportWords+stride+ledgerWords+brainWords, U.MAP_READ | U.COPY_DST)
   let spill
-  const transfers = {batches:0, bytes:0, spills:0, peakContacts:0, rows:contactRows}
+  const transfers = {batches:0, bytes:0, spills:0, peakContacts:0, peakConstraints:0, rows:contactRows}
   const bind=(layout,resources)=>device.createBindGroup({layout,
     entries:resources.map((buffer,binding)=>({binding,resource:{buffer}}))})
   const dynamics=bind(layout,[models,poses,input,ledger,scratch,output,display])
@@ -1065,11 +1066,14 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
         const commit=device.createCommandEncoder()
         for(const [i,{w,mailbox,start}] of begun.entries()){
           const a=i*stride, b=n*stride+i*packed
+          // The mailbox doubles as event input. Read the solved row
+          // count here, before publication reuses the first 105 words.
+          transfers.peakConstraints=Math.max(transfers.peakConstraints,result[b+30])
           const ptr=w.gpu_output()
           if(!ptr || result[a+count+3]!==serial || result[b+1971]!==serial || result[b+3]!==start+ticks)
             throw Error('Invalid or stale motor tick')
           const drives=result.subarray(a,a+count), frame=result.subarray(b,b+packed)
-          if(!drives.every(x=>x>=0 && x<=1) || frame[1970] || frame[1969]>126 || !frame.every(Number.isFinite))
+          if(!drives.every(x=>x>=0 && x<=1) || frame[1970] || frame[1969]>maxContacts || !frame.every(Number.isFinite))
             throw Error('Invalid GPU physics state at '+start+' for actor '+i+' fault '+frame[1970])
           new Float32Array(w.memory.buffer,ptr,count).set(drives)
           const mirror=new Float32Array(w.memory.buffer,mailbox,reportWords)

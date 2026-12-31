@@ -11,6 +11,10 @@ const stopAxes=[...wristAxes,29,30,31,...digitAxes]
 // SDF-derived scapulothoracic contacts. The model supplies two
 // supporting lines per side in elevation/upward-rotation space.
 export const stopCount=stopAxes.length+4
+// The mirror has room for 126 rows. A braced landing can put many
+// more than that inside the collision margin before solving for load.
+// The warm cache stores key, normal impulse and world tangent (5 words).
+export const solverContacts=192, reportContacts=126, warmWords=5
 if(new Set(stopAxes).size!==stopAxes.length)throw Error('Duplicate joint stop')
 // Observations only. The command to speed up is independent of the
 // sequence of supports, flight intervals and landings measured here.
@@ -196,7 +200,7 @@ fn gather(@builtin(workgroup_id) group:vec3u){
  var count=0u;
  for(var k=0u;k<u32(m(7819));k++){
    if(work[id].candidate[k].key!=0){
-     if(count==126){work[id].fault=2;break;}
+     if(count==${solverContacts}u){work[id].fault=2;break;}
      work[id].selected[count]=k;count++;
    }
  }
@@ -206,7 +210,7 @@ fn contact(n:u32)->Contact{return work[id].candidate[work[id].selected[n]];}
 fn warm(n:u32,c:Contact)->vec3f{
  if(c.gap>.002 || p(3)==0.){return vec3f(0.);}
  for(var i=0u;i<u32(p(30));i++){
-   let k=seedWords+i*8;
+   let k=seedWords+i*${warmWords}u;
    if(u32(p(k))==c.key){
      let w=pv(k+2);let scale=select(.95,1.,m(7816)>0. && c.b==1001 && (c.a==12 || c.a==15));
      return vec3f(p(k+1),dot(w,c.t),dot(w,c.u))*scale;
@@ -338,7 +342,7 @@ fn integrate(@builtin(workgroup_id) group:vec3u){
  var weighted=array<vec3f,2>(vec3f(0.),vec3f(0.));
  for(var n=0u;n<count;n++){
    let c=contact(n);let f=work[id].lambda[n];let t=c.t*f.y+c.u*f.z;
-   let at=seedWords+8*n;save(at,f32(c.key));save(at+1,f.x);save3(at+2,t);
+   let at=seedWords+${warmWords}u*n;save(at,f32(c.key));save(at+1,f.x);save3(at+2,t);
    if(c.b==1001){
      let force=c.n*f.x+t;
      work[id].linear+=force;impulse+=cross(c.pt-com,force);
@@ -348,7 +352,9 @@ fn integrate(@builtin(workgroup_id) group:vec3u){
    }
    // Keep the complete constraint set and warm starts on the device.
    // The visual mirror needs only contacts carrying impulse.
-   if(compactContacts && all(f==vec3f(0.))){continue;}
+   if((compactContacts || count>${reportContacts}u) && all(f==vec3f(0.))){continue;}
+   // Never overwrite activation rows or silently lose a loaded contact.
+   if(emitted>=${reportContacts}u){work[id].fault=3;continue;}
    let o=2000+emitted*16;emitted++;
    write(o,f32(c.key));write(o+1,f32(c.a));write(o+2,f32(c.b));
    write(o+3,f32(c.zones%256));write(o+4,f32(c.zones/256));
