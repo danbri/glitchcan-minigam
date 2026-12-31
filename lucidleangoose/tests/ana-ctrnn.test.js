@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { initial, validate, parity, fit, replay, policy, compare, traceMotor, traceBrain } from '../scripts/ana-ctrnn.mjs'
+import { initial, validate, parity, fit, replay, policy, compare, traceMotor, traceBrain, persistence, explore, width, block } from '../scripts/ana-ctrnn.mjs'
 import { random } from '../scripts/ana-stability.mjs'
 import { checkedWeights, parameterCount, cells, features, outputs } from '../src/engine/ana/ctrnn-gpu.js'
 
@@ -17,8 +17,9 @@ function fixture(){
   return {m,path}
 }
 
-test('recurrent PPO gradient matches central differences for all 384 weights, including log time',()=>{
+for(const rho of [0,persistence])test('PPO gradient matches central differences for 384 weights with correlation '+rho,()=>{
   const {m,path}=fixture()
+  for(const s of path)s.rho=rho
   const {grad}=policy(m.actor,[path]), tau=cells*(features+cells+1)
   assert.equal(grad.length,parameterCount)
   for(let i=0;i<grad.length;i++){
@@ -142,4 +143,34 @@ test('the only live policy is recurrent, including rise, without practice state 
   const source=readFileSync(new URL('../src/engine/ana/motor-gpu.js',import.meta.url),'utf8')
   assert.doesNotMatch(source,/bookmark\(|a\.brain\b/)
   assert.match(traceMotor(source),/bookmark\(w\)/)
+})
+
+test('recovery exploration persists within a block and resets across actors',()=>{
+  const independent=new Float32Array(5*block),smooth=independent.slice()
+  explore(independent,random(84),false)
+  explore(smooth,random(84),true)
+  assert.deepEqual(smooth.slice(0,3*block),independent.slice(0,3*block))
+  for(let i=3;i<5;i++){
+    for(let j=0;j<outputs;j++){
+      const p=i*block+50+j
+      assert.equal(smooth[p],independent[p])
+      for(let k=p+width;k<(i+1)*block;k+=width)
+        assert.ok(Math.abs(smooth[k]-persistence*smooth[k-width]-Math.sqrt(1-persistence**2)*independent[k])<1e-6)
+    }
+  }
+})
+
+test('foot approach earns credit without satisfying weight transfer',async()=>{
+  const {recoveryScore}=await import('../scripts/ana-ctrnn.mjs')
+  const score=offset=>{
+    const s={ticks:210,grounded:true,satAt:170}
+    const f=new Float32Array(89)
+    f.set([.1,offset,.8,.22,0,.5,.1,.4,.1],64)
+    f.set([.4,.25,0,1,.03,0,0,0,.1,.69],79)
+    const reward=recoveryScore(s,f)
+    assert.equal(s.loadedAt,undefined)
+    assert.equal(s.bestLoad,0)
+    return reward
+  }
+  assert.ok(score(.18)>score(.65))
 })

@@ -44,7 +44,7 @@ export function standingProfile(options={}){
   })
 }
 const profileStart=intentSlot+2
-const words = frameWords, stride = count + 4, brainStart = profileStart+Object.keys(tuning).length, memory=brainStart+brainWords
+const words = frameWords, stride = count + 4, brainStart = profileStart+Object.keys(tuning).length, seatClock=brainStart+brainWords, memory=seatClock+1
 const gain=Object.fromEntries(Object.keys(tuning).map((k,i)=>[k,'state['+(profileStart+i)+']']))
 const policy = a => 'array<f32,' + a.length + '>(' + a.map(n => n.toExponential(8)).join(',') + ')'
 // Each hand lists turn, wrist flexion and deviation before its digits.
@@ -349,6 +349,19 @@ fn riseGoal(i:u32,t:f32)->f32{
  let u=select(smoothstep(0.,.65*clamp(x(base+row)+residual[row],.20,.93),left),0.,row==36 && state[18]==0.);
  return mix(riseTarget(base,row+i-9),goal,u);
 }
+// A supported seat can occur during the protective landing interval.
+// Count continuous pelvic contact from this actor's last committed solve.
+fn seatedContact()->bool{
+ var pelvis=0.;var head=0.;
+ for(var k=0u;k<u32(last(1969));k++){
+   let d=2000+16*k;
+   if(u32(last(d+2))!=1001u){continue;}
+   let loadN=abs(last(d+11))/dt;
+   if(last(d+1)==0.){pelvis+=loadN;}
+   if(last(d+1)==16.){head+=loadN;}
+ }
+ return pelvis>.045*9.81*x(31) && head<2. && headPosition().y-x(23)>.32;
+}
 fn recovery(t:f32,canRise:bool)->bool{
  let h=x(5)-x(23);let hip=x(1)-x(23);
  let dist=length(vec(4).xz-(foot(0).xz+foot(1).xz)*.5);
@@ -356,7 +369,19 @@ fn recovery(t:f32,canRise:bool)->bool{
  if(state[14]==0. && (h<.58 || hip<.55 || (x(9)<-.35 && h<guard[0]))){
    state[14]=1.;state[15]=0.;state[16]=select(0.,1.,x(8)<0.);
  }
- if(state[14]==0.){return false;}
+ if(state[14]==0.){state[${seatClock}]=0.;return false;}
+ let seated=canRise && hip<.38 && x(21)>.60 && speed<.48 && seatedContact();
+ state[${seatClock}]=select(0.,state[${seatClock}]+1.,seated);
+ // Skip the supine fold if the body is already sitting. Enter the
+ // foot-loading reflex at its start. Preserve all physical state and
+ // require actual foot support before the extension reflex can fire.
+ if(state[${seatClock}]==48. && state[18]==0.){
+   let base=${hill+100}u;
+   let loadStart=clamp(riseTarget(base,0u),.20,.93)+clamp(riseTarget(base,9u),.20,.93);
+   if(state[14]==1. || state[15]<1.5+loadStart){
+     state[14]=2.;state[15]=1.5+loadStart;state[17]=0.;
+   }
+ }
  if(h<.4 || state[14]>=2.){state[15]+=dt;}
  let time=state[15];var r=time-1.5;
  let upright=hip>.8 && h>.86 && x(21)>.93 && speed<.27 && dist<.18 && x(27)<10. && min(load(0),load(1))>40.;

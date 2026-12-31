@@ -1,6 +1,6 @@
-import { outputs, defaultWeights } from '../src/engine/ana/ctrnn-gpu.js'
-import { interval, random, normal } from './ana-stability.mjs'
-import { block, width, sigma, fit, parity, compare, advance, recoveryScore, recoveryScreen, branchQuality } from './ana-ctrnn.mjs'
+import { defaultWeights } from '../src/engine/ana/ctrnn-gpu.js'
+import { interval, random } from './ana-stability.mjs'
+import { block, width, explore, persistence, fit, parity, compare, advance, recoveryScore, recoveryScreen, branchQuality } from './ana-ctrnn.mjs'
 import { motorBatch, studioActor } from '../src/engine/ana/motor-gpu.js'
 
 export async function run({device,module,model,minutes,seed,errors,recovery}){
@@ -47,8 +47,7 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
         }
         if(step===impact)for(let i=1;i<count;i++)actors[i].runtime.ana_push(...push[i])
         const tape=new Float32Array(size/4)
-        if(train)for(let p=0;p<tape.length;p+=width)
-          for(let j=0;j<outputs;j++)tape[p+50+j]=normal(rng)*sigma
+        if(train)explore(tape,rng,recovery)
         device.queue.writeBuffer(practice,0,tape)
         for(let k=0;k<interval;k+=8){
           const status=await batch.step(actors,8)
@@ -85,7 +84,7 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
             s.rms+=square;s.peak=Math.max(s.peak,peak)
             const slice=(a,b)=>[...data.subarray(p+a,p+b)]
             paths[i].push({x:slice(0,44),before:slice(44,50),after:slice(73,79),
-              action:slice(50,62),noise:[...tape.subarray(p+50,p+62)],reward,active,terminal:(step+1===limit||step+1===practiceEnd)&&k===interval-1})
+              action:slice(50,62),rho:train&&i>=3&&k?persistence:0,noise:[...tape.subarray(p+50,p+62)],reward,active,terminal:(step+1===limit||step+1===practiceEnd)&&k===interval-1})
           }
         }
         if(recovery&&train&&step<limit){
@@ -126,7 +125,12 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
     const distractors=r=>[0,...Array.from({length:count-1}).map(()=>r()<.25?0:r()<.5?-.53:.53)]
     const test=random(seed+1000003+id*997)
     const m=5+(model.level??0)
-    if(!await episode(id,'train',pushes(rng,m),6+Math.floor(rng()*6),distractors(rng)))break
+    const practicePush=pushes(rng,m)
+    // In the first paired runs only the lower-impulse falls produced
+    // a held seat. Rehearse those alongside a full-strength fall.
+    // Keep the frozen comparison distribution unchanged.
+    if(recovery && !model.level)practicePush[4]=[-35-9*rng(),(rng()-.5)*14]
+    if(!await episode(id,'train',practicePush,6+Math.floor(rng()*6),distractors(rng)))break
     if(performance.now()>=deadline)break
     const pair=pushes(test,m),impact=6+Math.floor(test()*6),objects=distractors(test)
     const base=await episode(id,'reference',pair,impact,objects)

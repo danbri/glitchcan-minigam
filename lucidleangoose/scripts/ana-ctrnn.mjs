@@ -2,9 +2,21 @@
 // Only the training browser gets Gaussian exploration and a rollout tape.
 import { cells as H, outputs as A, features as F, parameterCount as N,
   checkedWeights, defaultWeights } from '../src/engine/ana/ctrnn-gpu.js'
-import { interval } from './ana-stability.mjs'
+import { interval, normal } from './ana-stability.mjs'
 const rec=H*F, bias=rec+H*H, tau=bias+H, read=tau+H
 export const sigma=.55, width=89, block=interval*width
+// One correlation window per 100 ms action block. The marginal
+// variance stays fixed. Never share an innovation between actors.
+export const persistence=Math.exp(-1/(240*.05))
+export function explore(tape,rng,recovery){
+  for(let p=0;p<tape.length;p+=width){
+    const rho=recovery && p>=3*block && p%block ? persistence : 0
+    for(let j=0;j<A;j++){
+      const i=p+50+j
+      tape[i]=(rho?rho*tape[i-width]:0)+Math.sqrt(1-rho*rho)*sigma*normal(rng)
+    }
+  }
+}
 export function initial(){
   return {kind:'ana-ctrnn-v1',actor:[...defaultWeights()],critic:Array(F+1).fill(0),updates:0,samples:0}
 }
@@ -133,20 +145,36 @@ export function policy(w,paths){
   const grad=Array(N).fill(0)
   for(const path of paths){
     let dh=Array(H).fill(0)
-    for(const {s,prev,h,target,a,mu} of replay(w,path).reverse()){
+    const frames=replay(w,path)
+    // AR(1) exploration has conditional mean mu_t + rho*(a_prev-mu_prev).
+    // The previous mean participates in both likelihoods, even though
+    // the innovation itself is independent. Differentiate both terms.
+    const carry=Array(A).fill(0)
+    for(let t=frames.length-1;t>=0;t--){
+      const {s,prev,h,target,a,mu}=frames[t]
+      const derivative=carry.slice()
+      carry.fill(0)
       if(s.active){
-        const e=mu.map((v,i)=>s.action[i]-v)
-        const log=e.reduce((v,r,i)=>v+s.noise[i]**2-r*r,0)/(2*sigma**2)
+        const prior=frames[t-1]
+        const rho=prior?.s.active&&!prior.s.terminal?(s.rho??0):0
+        const variance=sigma*sigma*(1-rho*rho)
+        const e=mu.map((v,i)=>s.action[i]-v-(rho?rho*(prior.s.action[i]-prior.mu[i]):0))
+        const log=e.reduce((v,r,i)=>{
+          const old=s.noise[i]-(rho?rho*prior.s.noise[i]:0)
+          return v+old*old-r*r
+        },0)/(2*variance)
         const ratio=Math.exp(clamp(log,-12,12))
         const r=s.advantage*ratio, bound=s.advantage*clamp(ratio,.8,1.2)
         objective+=Math.min(r,bound)
         if(r<=bound && Math.abs(log)<12)for(let i=0;i<A;i++){
-          const d=r*e[i]/(sigma*sigma)
-          for(let j=0;j<H;j++){
-            grad[read+i*H+j]+=d*h[j]
-            dh[j]+=d*w[read+i*H+j]
-          }
+          const d=r*e[i]/variance
+          derivative[i]+=d
+          carry[i]=-rho*d
         }
+      }
+      for(let i=0;i<A;i++)for(let j=0;j<H;j++){
+        grad[read+i*H+j]+=derivative[i]*h[j]
+        dh[j]+=derivative[i]*w[read+i*H+j]
       }
       const back=dh.map((v,i)=>v*(1-a[i]))
       for(let i=0;i<H;i++){
@@ -244,6 +272,14 @@ export function recoveryScore(s,frame){
   s.sitHold=Math.max(s.sitHold??0,s.seatTicks)
   if(s.seatTicks>=48)s.satAt??=s.ticks
   const load=clear&&up>.38?Math.min(1,feet/.18)*Math.max(0,1-offset/.55):0
+  // Moving the feet underneath the centre of mass is useful before
+  // both soles can support substantial weight. Track the best actual
+  // load separately so a better approach cannot count as a transfer.
+  const approach=clear&&up>.45?clamp(1-offset/.70,0,1):0
+  if(s.satAt){
+    s.bestApproach=Math.max(s.bestApproach??0,approach)
+    s.bestLoad=Math.max(s.bestLoad??0,load)
+  }
   const extend=load*Math.min(1,Math.max(0,(hip-.18)/.64))
   if(s.satAt&&load>.45)s.loadedAt??=s.ticks
   if(s.loadedAt&&extend>.35)s.extendedAt??=s.ticks
@@ -264,7 +300,7 @@ export function recoveryScore(s,frame){
   s.potential=potential
   // Pay for moving on from a held seat. Repeating the same seat cannot
   // farm milestones, and a loaded squat still earns extension credit.
-  const phase=s.satAt ? .8+.65*load+.85*extend:.65*seated+.2*load
+  const phase=s.satAt ? .8*seated+.6*approach+1.5*load+1.4*extend:.65*seated+.2*load
   return .45*potential+.35*clear+phase+1.8*upright+1.2*s.recovered
     +Math.max(-1,Math.min(1,30*progress))+Math.min(.6,carry*25)
     -.025*Math.min(20,power)-.03*Math.min(8,jerk)-.03*spin-.3*square-.15*peak-.002*head
@@ -286,5 +322,5 @@ export function recoveryScreen(a,b){
 export function branchQuality(s){
   if(!s.grounded||s.lastHead>5||s.stoodAt)return -Infinity
   const upright=s.currentUp
-  return (s.seatTicks>=48?10:0)+Math.min(1,s.seatTicks/48)+s.com+upright-.15*Math.hypot(...s.velocity)
+  return (s.loadedAt?20:s.satAt?10:0)+Math.min(1,s.seatTicks/48)+s.com+upright-.15*Math.hypot(...s.velocity)
 }

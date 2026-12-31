@@ -116,8 +116,13 @@ fn interoception(){
    tissue+=abs(last(at+1))*40.+abs(last(at+2))*.5;
  }
  let mode=u32(x(72));
+ // Standing gains saturate both balance errors on the floor. Preserve
+ // direction and progress towards the feet through the entire sit-up.
+ let rising=state[14]>=2.;
+ let scale=select(6.,1.4,rising);
+ let height=x(1)-x(23);
  let values=array<f32,${features}>(
-   offset.x*6.,offset.y*6.,x(8)*1.5,x(10)*1.5,x(9),x(20)*3.,x(22)*3.,x(14)*.4,x(12)*.4,(x(1)-x(23)-.957)*4.,
+   offset.x*scale,offset.y*scale,x(8)*1.5,x(10)*1.5,x(9),x(20)*3.,x(22)*3.,x(14)*.4,x(12)*.4,select((height-.957)*4.,(height-.5)*2.,rising),
    load(0)/weight-.5,load(1)/weight-.5,length(vec(95).xz)*3.,length(vec(101).xz)*3.,x(27)/weight,
    q(20)-.2,q(26)-.2,max(0.,limits-.80)*5.,speed/82.,position/82.,
    sqrt(activity/${muscles}.),reserve/max(capacity,.001),tension/(weight*12.),extent/${muscles}.-1.,rates/30.,power/500.,
@@ -163,7 +168,12 @@ fn recurrentControl(down:bool,rising:bool){
    ask[j]=reflexInput[j]*(1.+gain*state[adjust+channel]);
  }
  for(var i=0u;i<${outputs};i++){
-   let effort=state[adjust+i]*select(1.,select(8.,4.,i==5||i==6||i==10||i==11),rising);
+   // The hip and knee reflexes request 420–490 Nm per radian. Give
+   // the learned effort authority over roughly 0.15 radian at the
+   // strong joints, still limited by actual muscle capacity.
+   let ankle=i==5||i==6||i==10||i==11;
+   let drive=select(select(36.,18.,i==1||i==3||i==8),12.,ankle);
+   let effort=state[adjust+i]*select(1.,drive,rising);
    ask[jointEffector[i]]+=effort;
  }
  if(rising){
