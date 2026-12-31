@@ -68,7 +68,7 @@ The judges in our own engine do not decide more than point 5, because they learn
 | chance that all points are met | 30 % |
 
 ## 7. Log
-- 07:34 UTC, **where our melody is outside the range of real readers** (M, `dev.clean`, 19 women and 16 men with 20 sentences or more, 5,611 sentences, the times of the readers; all numbers `data/measures-dev-today.txt`). Semitones; readers: 5 %, middle, 95 %.
+- 07:27 UTC, **where our melody is outside the range of real readers** (M, `dev.clean`, 19 women and 16 men with 20 sentences or more, 5,611 sentences, the times of the readers; all numbers `data/measures-dev-today.txt`). Semitones; readers: 5 %, middle, 95 %.
 
 | | women: `r`, `p`, `h` | readers | men: `r`, `p`, `h` | readers |
 |---|---|---|---|---|

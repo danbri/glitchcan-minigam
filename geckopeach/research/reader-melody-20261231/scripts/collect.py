@@ -1,19 +1,10 @@
 """Readers of LibriTTS (CC BY 4.0, H. Zen and others 2019) -> numbers only: words, times of the sounds (labels.py), pitch and level each 10 ms. The sound is read, measured and thrown away.
   python3 collect.py <folder of labels.py> <out folder> <part, e.g. train.clean.100> <first file> <step>      -> <out>/<part>-<file>.pkl
 Why again: the numbers of real-rhythm-20261230 were deleted, had only a part of the sentences of a reader, and so few whole paragraphs."""
-import io, os, pickle, sys, time, numpy as np, pyarrow.parquet as pq, soundfile as sf, parselmouth
+import io, os, pickle, sys, time, pyarrow.parquet as pq, soundfile as sf
 from huggingface_hub import HfFileSystem
-from scipy.signal import butter, sosfiltfilt
+from collect2 import pitch, level
 lab, out, part, a, step = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5])
-def pitch(x, fs):
-    """semitones over 100 Hz, nan = no voice; the second run looks only near the middle pitch of the first"""
-    s = parselmouth.Sound(x, fs); f = s.to_pitch_ac(.01, 60, very_accurate=False, octave_jump_cost=.5, voicing_threshold=.45, pitch_ceiling=500).selected_array['frequency']; v = f[f > 0]
-    if len(v) < 20: return None
-    q1, q3 = np.percentile(v, [25, 75]); p = s.to_pitch_ac(.01, max(50, .7 * q1), very_accurate=False, octave_jump_cost=.8, voiced_unvoiced_cost=.2, pitch_ceiling=min(700, 2.2 * q3)); f = p.selected_array['frequency']
-    return p.xs()[0], np.where(f > 0, 12 * np.log2(np.maximum(f, 1) / 100), np.nan).astype(np.float16)
-def level(x, sr, t0, n):
-    """dB each 10 ms, 30 ms Hann window, 60 to 4000 Hz"""
-    x = sosfiltfilt(butter(2, [60, 4000], 'bandpass', fs=sr, output='sos'), x); w = np.hanning(int(.03 * sr)); e = np.convolve(x ** 2, w / w.sum(), 'same'); i = np.clip(((t0 + .01 * np.arange(n)) * sr).astype(int), 0, len(x) - 1); return np.maximum(-120, 10 * np.log10(e[i] + 1e-12)).round().astype(np.int8)
 if __name__ == '__main__':
     fs = HfFileSystem(); F = sorted(fs.glob(f'datasets/mythicinfinity/libritts/data/{part}/*.parquet')); L = pickle.load(open(f'{lab}/{part.replace(".", "-")}.pkl', 'rb')); os.makedirs(out, exist_ok=True)
     for n in range(a, len(F), step):
