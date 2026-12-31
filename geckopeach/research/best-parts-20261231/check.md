@@ -201,3 +201,15 @@ I had read the record [README.md](README.md) with all its numbers before I wrote
 | wclear - wboth | -1.5 (0.4) | -2.0 (0.7) | -0.7 (0.6) | -1.0 (0.7) | -1.5 (0.4) | -2.6 (1.3) | -0.8 (0.5) | -2.9 (0.8) | -0.6 (0.6) | -1.6 (0.8) | +0.0 (0.0) |
 | wclear - wstops | -1.4 (0.9) | -2.5 (1.4) | +0.1 (1.3) | -0.8 (1.6) | -1.1 (1.4) | -3.9 (1.7) | -1.0 (1.1) | -3.8 (1.6) | -3.9 (1.2) | +3.0 (1.8) | -0.2 (0.2) |
 | wboth - wstops | +0.0 (0.8) | -0.5 (1.1) | +0.8 (1.3) | +0.2 (1.3) | +0.4 (1.4) | -1.3 (1.3) | -0.2 (1.1) | -0.9 (1.5) | -3.4 (1.2) | +4.6 (1.8) | -0.2 (0.2) |
+- 09:15 UTC, **paragraphs of about 90 words** (M, three texts of 25 to 29 s; the judges heard equal windows cut from them; noises from `lg/`):
+
+| form | texts | UTMOS22 | SCOREQ | DistillMOS | DNSMOS P.808 | NISQA (not used) |
+|---|---|---|---|---|---|---|
+| sharp | 9 | 4.202 | 4.021 | 4.498 | 4.097 | 3.392 |
+| both | 9 | 4.251 | 4.080 | 4.541 | 4.157 | 3.359 |
+| wboth | 9 | 4.298 | 4.394 | 3.945 | 4.109 | 3.008 |
+| wclear | 9 | 4.302 | 4.394 | 3.934 | 4.108 | 3.056 |
+| **both - sharp** | 9 | +0.050 (0.014) 8 | +0.058 (0.014) 8 | +0.043 (0.019) 8 | +0.061 (0.031) 5 | -0.033 (0.046) 5 |
+| **wclear - wboth** | 9 | +0.004 (0.005) 6 | -0.000 (0.002) 4 | -0.011 (0.008) 4 | -0.002 (0.005) 4 | +0.049 (0.018) 8 |
+
+  All three paragraphs are complete in all four forms: at most 1 word of about 90 is not as in the text, in all forms the same one. The level of the four quarters stays within 1.7 dB, the pitch does not sink away, the ends are at zero, no sample over 0.81, clicks at most 0.2 each second and not more than before.
