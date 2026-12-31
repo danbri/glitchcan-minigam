@@ -1,8 +1,61 @@
 # Clear words in noise, with the learned correction (started 31 December 2026, 00:20 UTC)
 
-Branch `wip/geckospeach-clear-words`, from `wip/geckospeach-correction`, with `wip/geckospeach-correction-half` merged (state e866d4ca0). Marks: M measured, R read, I inferred, N not tested.
+Branch `wip/geckospeach-clear-words`, from `wip/geckospeach-correction`, with `wip/geckospeach-correction-half` merged (first state e866d4ca0; all numbers of `sharp` come from its final form, 2b06ee1ae with 8eb2565a5). Marks: M measured, R read, I inferred, N not tested.
 **No person has judged this. Only the owner's ear decides; a computer score never proves a good voice.**
 Sections 1 to 6 were written and pushed before any number of this work.
+
+## Answer (31 December 2026, 04:50 UTC)
+1. **The fault is not real** (M). On 80 texts, four kinds of noise, three levels and two recognisers, today's correction has 32.9 % wrong words and the man without it 32.8 %: +0.1 points, standard error 0.6. The +3.4 points of the check do not come back.
+2. **Under this zero are two effects that cancel** (M, texts A). With the same mean spectrum as before, the corrected voice has 6.7 points **fewer** wrong words (error 0.9). But the correction also makes the voice duller, by about 1 dB at 1 to 2 kHz and 3 to 4 dB at 2.5 to 5 kHz, and that costs as much. Single sounds are not the reason: hisses with the old level or with the level of the teacher did not help. S SH CH are the only group that is clearly heard less (+2.2 points, error 0.6).
+3. **The repair `bright` does not pass the rule.** It gives all sounds 2.2 dB more over 1 kHz. Test on 40 new texts (M):
+
+| condition | limit | `bright` | `sharp` |
+|---|---|---|---|
+| wrong words at 0 dB, points against no correction | +1 or less | **-7.2 (1.2)**, passes | **-7.3 (1.2)**, passes |
+| gain of UTMOS22 / NISQA that stays | 85 % or more | **103 % / 129 %**, passes | **110 % / 215 %**, passes |
+| hisses at 2.5 to 7 kHz against the teacher | 1.5 dB or less | **+3.2 dB, fails** | **+2.6 dB, fails** |
+
+   The man without a correction stands at +3.5 dB there and today's correction at +1.3 dB. On texts A `bright` was at +0.6 and `sharp` at +0.1 dB: the teacher speaks the hisses of B 3 dB weaker, our voices only 1 dB. So `bright` can sound too sharp on some texts. That is for the ear (N).
+4. **`sharp`, the form with the sharper closing of the folds, needs no repair for words.** It has the same number of wrong words as `bright` (difference 0.6 points, error 0.5) and a larger gain in NISQA. Its physical part alone, without a network, takes away 4.3 points (error 0.5, texts A).
+
+What it means (I): do not use `bright` as a repair that passed. `sharp` replaces today's correction for this question. `bright` stays in the engine as an option that is off.
+
+| at 0 dB, texts A and B, 80 sentences | `teacher` | `now` | `today` | `bright` | `sharp` | `man9` |
+|---|---|---|---|---|---|---|
+| wrong words, % | 28.2 | 33.1 | 32.8 | 26.1 | 26.7 | 31.3 |
+| against `now` (standard error) | -4.9 (1.6) | | -0.3 (0.8) | -7.0 (0.7) | -6.4 (0.7) | -1.9 (1.2) |
+| UTMOS22 / NISQA on B | 4.261 / 3.804 | 3.944 / 3.250 | 4.103 / 3.392 | 4.108 / 3.433 | 4.119 / 3.556 | 3.900 / 3.144 |
+
+**In the browser.** Persons `manclear` (`bright` with today's correction) and `mansharpclear` (with `sharp`; its number is 0 dB, so it is `sharp` itself). One number `bright` in each correction file; code in `correction.js`. Same cost (M: audio thread 0.21 and networks 0.13 of real time in Node). Four other persons give the same samples as before; no bad samples at speeds 0.7 and 1.5, pitches 0.7 and 1.5, and 44.1, 48 and 96 kHz (M, `scripts/same3.mjs`). The page of `scripts/page3.sh` passes in Chromium at phone size: first sound after 169 ms or less (M; in a first run, with other work on the machine, 373 ms). The page is not published.
+**Likeness** to the ten readers, from text (M, limit 0.35): `bright` 0.22 / 0.30 / 0.18, `sharp` 0.23 / 0.29 / 0.18, both with 0 of 200 draws over the limit. The man without a correction is at the limit in the second model (0.35, 90 of 200 draws over it).
+**Clips:** [clips/](clips/), k1 to k6 and p1, commit b46052a1c48ad87cd2266711ed1c4d6cdcc2a104.
+**Learning used:** none.
+
+### Forecasts against results
+| | forecast | result |
+|---|---|---|
+| `teacher`, `now`, `today` at 0 dB on A | 22, 32, 34 % | 26.7, 33.9, 34.5 % |
+| `today` minus `now`, A | +2.0 | +0.6 (0.9): wrong, and I had thought that the fault was real |
+| largest difference in | `white` | `pink` on A, `white` on B, none clear: wrong |
+| `sharp` minus `now` | +1 | -5.7 (0.9): wrong |
+| `man9` minus `now`, A | 0 | -3.1 (1.6) |
+| `today-c` | half of the difference | -6.7 (0.9), a new effect: wrong |
+| S SH CH F TH more than the vowels | yes | S SH CH yes, F TH no |
+| R1 `floor`, R2 `levels` against `today`, A | -1, -1.5 | +1.0, +0.7: wrong |
+| R3 `bright` against `today`, A | -5 | -7.5 |
+| `bright` minus `now`, B | -4 | -7.2 (1.2) |
+| `sharp` minus `now`, B | -4.5 | -7.3 (1.2) |
+| hisses of `bright` / `sharp`, B | +0.8 / within 0.5 dB | +3.2 / +2.6 dB: wrong |
+| a repair passes the whole rule | 45 % | no |
+
+### Limits
+- Recognisers are not people. How well a person follows this voice in noise is not tested.
+- A brighter voice wins this measure at equal loudness, because the level of a voice comes from the parts under 1 kHz. `bright` and `sharp` have fewer wrong words than the teacher on B. This does not say that they are better voices.
+- The noise is set against the level from 70 Hz to 7.2 kHz, and the recognisers hear up to 8 kHz.
+- `bright` was made after two repairs had failed, and `sharp` was judged beside it: two candidates in one test. The word results are 6 standard errors from the limit, so this does not change them.
+- The split by level (-2 dB worse, 3 dB better for today's correction) was not planned. It is a hint.
+- The controls for the colour were made on A only.
+- 80 texts, one speaker of the engine, one teacher. Other speeds were not tested for words.
 
 ## 1. Question
 With the learned correction ([record](../learned-correction-20261230/README.md), [check](../learned-correction-20261230/check.md)) the man perhaps gives more wrong words in loud noise, from text: 917 to 1,019 of 2,986 at 0 dB (+3.4 points, standard error 2.1; Whisper small.en, one kind of noise). Without noise there is no change.
@@ -150,3 +203,4 @@ The engine makes the whole sound at 48 kHz through its audio thread. Each form u
 
   By the rule of section 4 the fault is not real. What is left: in the loudest noise (-2 dB) `today` has 2.8 points more wrong words on both groups of texts, and at 3 dB 1.6 points fewer. This split was not planned, so it is a hint only. S SH CH stay the only group that is clearly worse (11.1 -> 13.3 % not heard, +2.2, error 0.6), then V DH Z (+1.3, error 0.6); F TH, P T K and the vowels are not worse.
 - 04:28 UTC, R3 and the last forms on A (M, 8 cells at 0 dB, two recognisers; against `now`): **`bright` 27.0 %, -6.9 (0.9)**, better in all four noises and with both recognisers; R1 `floor` 35.5 %, +1.7 (1.0); `man9` 30.8 %, -3.1 (1.6). UTMOS22 / NISQA of `bright` on A: 4.110 / 3.464 (`today` 4.110 / 3.428), so all of the gain stays.
+- 04:44 UTC, **the test on B** (M, 40 new texts, 384 words, 17 cells, two recognisers; against `now`): `bright` -6.2 (0.9) in all noise, -7.2 (1.2) at 0 dB, -5.9 at -2 dB, -4.5 at 3 dB, 0 without noise; Whisper -5.0, Parakeet -7.4; `sharp` -5.9 (0.9), -7.3 (1.2), -5.6, -3.3, 0; -4.2, -7.6. Against `today`, `bright` hears every group of sounds better, by 3.2 (S SH CH) to 5.6 points (L R W Y). `teacher` -2.3 (2.1) and `man9` -0.5 (1.7), 8 cells. Gain of opinion of `bright` against that of `today`: UTMOS22 1.03 (95 %: 1.01 to 1.05), NISQA 1.29 (1.16 to 1.49). Hisses +3.2 dB: **the rule is not passed.**

@@ -2705,3 +2705,13 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - The direct fit to one sentence (`fit.py`) was not the upper limit: the network with another balance was better than the fit. A fit is only the limit of its own distance.
 - Judges (two windows and four periods, 281,000 numbers, with their inner layers) for 20 minutes from the learned form gave nothing. Published programs of this sort use some hundred thousand steps; one core group here makes 57 in a minute.
 - A person names its correction: `correct: true` is the first one, `correct: 'sharp'` this one. A correction file with `sharp` brings the closing with it, `pulses` and `noise` are the balance.
+
+### Words in noise with the learned correction (2026-12-31; record: `research/clear-words-20261231/README.md`; programs in `scripts/`; no person has listened)
+- **The fault of +3.4 points was not real.** 80 texts, four kinds of noise, three levels and two recognisers say +0.1 (standard error 0.6). One recogniser with one kind of noise cannot settle a difference of 3 points.
+- **Give two voices the same mean spectrum before you look for a reason in single sounds** (`colour.py`). With the same colour the corrected voice had 7 points fewer wrong words; its duller colour cost the same 7 points. The table of single sounds pointed to weak hisses, and repairs of the hisses gave nothing.
+- **At equal loudness 1 or 2 dB over 1 kHz are worth many words.** The level of a voice comes from the parts under 1 kHz; 1 dB of noise is worth about 8 points near 0 dB. So this measure likes a bright voice, and a win here is not a better voice.
+- **The sharp closing of the folds gives clear words without a network:** -4.3 points alone, -5.7 with its correction (`correct: 'sharp'`), on the same texts.
+- `clear: true` of a person adds the `bright` of its correction file (dB over 1 kHz, all sounds). It is off. It passed for words and opinion and failed for the hisses (+3.2 dB against the teacher, limit 1.5).
+- **A level fitted on 40 texts moves by 2 dB on 40 others.** The teacher spoke the hisses of the second group 3 dB weaker, our voice 1 dB. Fit levels on more texts, and give the standard error by sentence.
+- With a correction the first sound comes 43 ms later in the audio thread. Cut this wait before you use the times of the sounds (`say.mjs` does it), or all levels are wrong. `shift.py` checks the times: the right ones give the most at 0 ms.
+- Whisper with a window of 10 s in place of 30 s takes a fifth of the time (`hear.py`).
