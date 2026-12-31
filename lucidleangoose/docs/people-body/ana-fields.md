@@ -973,3 +973,26 @@ lifts and zero recoveries. The two planted cases held longer after the
 change, but their peak transfer scores dropped from 0.479 and 0.515
 to 0.378 and 0.487. Head loads also rose in several trials. Correcting
 leverage alone did not improve recovery. No weights were replaced.
+
+### Comparing three efforts from one seat
+
+When a practice fall reaches a seat, the lateral-shove trials have
+already ended. Their GPU lanes now join the original seated actor for
+three seconds. All three start from the same device snapshot with the
+same scene. Training checks the first observation and recurrent state.
+Each lane samples its own temporally correlated exploration. The actor
+compares each advantage to the mean of the other two at equal elapsed
+time. The critic retains the absolute return. This replaces three
+serial attempts under different policies with one parallel group.
+
+The local WebGPU check used the shipped actor for a six-second lead-in
+and a -38, +1 N·s impulse. It retained a seat at five seconds. Five PPO
+updates on the practice branches processed 3,600 active decisions
+across the five lanes. Maximum recurrent replay error stayed below
+0.000001 during those updates. All three seat attempts had zero ticks
+of supported lift. These data check the training mechanism only.
+
+The report separates completed practice groups from held-out falls.
+Highest supported hip (m) and minimum pelvic pressure as a fraction of
+body weight are independent extrema. Only concurrent support, clearance
+and lift held for 100 ms count towards the lift milestone.

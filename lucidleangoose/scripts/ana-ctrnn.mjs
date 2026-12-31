@@ -8,9 +8,9 @@ export const sigma=.55, width=90, block=interval*width
 // One correlation window per 100 ms action block. The marginal
 // variance stays fixed. Never share an innovation between actors.
 export const persistence=Math.exp(-1/(240*.05))
-export function explore(tape,rng,recovery){
+export function explore(tape,rng,recovery,firstFall=3){
   for(let p=0;p<tape.length;p+=width){
-    const rho=recovery && p>=3*block && p%block ? persistence : 0
+    const rho=recovery && p>=firstFall*block && p%block ? persistence : 0
     for(let j=0;j<A;j++){
       const i=p+50+j
       tape[i]=(rho?rho*tape[i-width]:0)+Math.sqrt(1-rho*rho)*sigma*normal(rng)
@@ -50,20 +50,24 @@ export function traceMotor(source){
       const k=actor.slot
       const rows=[[snapshot,4*(poseWords+memory)],[committedLinks,4*committedWords]]
       const saved=rows.map(([,size])=>device.createBuffer({size,usage:copy}))
-      function transfer(restore){
+      function transfer(restore,slot=k){
         const cmd=device.createCommandEncoder()
         rows.forEach(([pool,size],i)=>{
-          if(restore)cmd.copyBufferToBuffer(saved[i],0,pool,k*size,size)
+          if(restore)cmd.copyBufferToBuffer(saved[i],0,pool,slot*size,size)
           else cmd.copyBufferToBuffer(pool,k*size,saved[i],0,size)
         })
         device.queue.submit([cmd.finish()])
       }
       transfer(false)
-      return {tick,close(){for(const b of saved)b.destroy()},restore(){
+      return {tick,close(){for(const b of saved)b.destroy()},restore(target=w){
         available()
-        if(states.get(w)!==actor||actor.resume)throw Error('Expired branch')
-        transfer(true)
-        actor.resume=tick
+        if(states.get(w)!==actor)throw Error('Expired branch')
+        // Practice workers have identical models. Only copy complete
+        // device snapshots, including the contact and recurrent state.
+        const peer=states.get(target)
+        if(!peer||peer.fresh||peer.resume||peer.length!==actor.length)throw Error('Invalid practice peer')
+        transfer(true,peer.slot)
+        peer.resume=tick
       }}
     },
     setWeights(data=defaultWeights()){`)
@@ -203,8 +207,8 @@ export function policy(w,paths){
 // floor attempt starts with a much lower return. Centre each task's
 // advantages around its own active decisions. Protective bracing
 // provides observations, but its suppressed actions get no credit.
-export function advantages(critic,paths){
-  const groups=[[],[]]
+export function advantages(critic,paths,peers=[]){
+  const groups=[[],[],[]]
   for(const path of paths){
     let gae=0
     let next=value(critic,path.at(-1).x)
@@ -215,8 +219,24 @@ export function advantages(critic,paths){
       const lambda=s.recovering ? .998 : .985
       gae=s.reward-v+(s.terminal?0:.996*(next+lambda*gae))
       s.target=v+gae;s.advantage=gae;next=v
-      if(s.active)groups[s.recovering?1:0].push(s)
     }
+  }
+  // Compare efforts from one physical start under the same policy.
+  // Subtract the other independent rollouts at equal elapsed time.
+  // The shared value target still learns the absolute return. Quiet
+  // standing and unrelated falls never enter this baseline.
+  if(peers.length){
+    const length=paths[peers[0]]?.length
+    if(!length||peers.length<2||new Set(peers).size!==peers.length||
+        peers.some(i=>paths[i]?.length!==length))throw Error('Unmatched practice peers')
+    for(let t=0;t<length;t++){
+      const samples=peers.map(i=>paths[i][t])
+      const sum=samples.reduce((v,s)=>v+s.advantage,0)
+      for(const s of samples)s.advantage-=(sum-s.advantage)/(samples.length-1)
+    }
+  }
+  for(const [i,path] of paths.entries())for(const s of path){
+    if(s.active)groups[peers.includes(i)?2:s.recovering?1:0].push(s)
   }
   for(const group of groups){
     const n=group.length
@@ -226,11 +246,11 @@ export function advantages(critic,paths){
     for(const s of group)s.advantage=(s.advantage-mean)/sd
   }
 }
-export function fit(m,paths){
+export function fit(m,paths,peers=[]){
   const error=Math.max(...paths.map(p=>parity(m.actor,p)))
   const samples=paths.flat(), n=samples.filter(s=>s.active).length
   if(!n)throw Error('No active recurrent decisions')
-  advantages(m.critic,paths)
+  advantages(m.critic,paths,peers)
   for(let epoch=0;epoch<4;epoch++){
     const {grad}=policy(m.actor,paths)
     const rate=.009/Math.max(Math.hypot(...grad),1)
@@ -313,7 +333,12 @@ export function recoveryScore(s,frame){
     s.bestLoad=Math.max(s.bestLoad??0,load)
     // A short collision can meet the load score. Measure actual lift
     // separately, with both soles carrying weight for a full 100 ms.
-    const lifted=planted&&feet>.10&&offset<.35&&up>.50&&seat<.015&&hip>.15
+    const supported=planted&&feet>.10&&offset<.35&&up>.50
+    if(supported){
+      s.highestSupportedHip=Math.max(s.highestSupportedHip??0,hip)
+      s.lightestSeat=Math.min(s.lightestSeat??Infinity,seat)
+    }
+    const lifted=supported&&seat<.015&&hip>.15
     s.liftTicks=lifted?(s.liftTicks??0)+1:0
     s.liftHold=Math.max(s.liftHold??0,s.liftTicks)
     if(s.liftTicks>=24)s.liftedAt??=s.ticks

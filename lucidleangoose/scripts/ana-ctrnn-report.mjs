@@ -65,12 +65,28 @@ for(const dir of process.argv.slice(2)){
     if('selfHeadN' in last.stats[3])milestones.push('plantedAt','liftedAt')
     for(const k of milestones)outcomes[stage][k]=records.filter(r=>r[k]).length
   }
+  // Three efforts from one seat are one training start. Keep their
+  // measurements separate from the uninterrupted held-out falls.
+  const rehearsals=training.filter(r=>r.peers?.length&&r.steps===120)
+  let practice
+  if(rehearsals.length){
+    const efforts=rehearsals.flatMap(r=>{
+      assert.equal(r.practice,'branch')
+      assert.equal(new Set(r.peers).size,3)
+      assert.ok(r.branches.some(([slot,,stage])=>stage==='seat'&&r.peers.includes(slot)))
+      return r.peers.map(i=>r.stats[i])
+    })
+    const supported=efforts.filter(s=>Number.isFinite(s.highestSupportedHip))
+    practice={seats:rehearsals.length,efforts:efforts.length,supported:supported.length,
+      highestSupportedHip:supported.length?Math.max(...supported.map(s=>s.highestSupportedHip)):null,
+      lightestSeat:supported.length?Math.min(...supported.map(s=>s.lightestSeat)):null}
+  }
   const metrics=['fall','steady','speed','slip','rms','peak','reward']
   const mean=arr=>Object.fromEntries(metrics.map(k=>[k,arr.reduce((v,s)=>v+s[k],0)/arr.length]))
   const worstReplay=Math.max(...rows.filter(r=>r.stage!=='paired').map(r=>r.error))
   assert.ok(worstReplay<.0001)
   console.log(JSON.stringify({dir,seed:last.seed,progress,updates:latest.updates,samples:latest.samples,
-    worstReplay,outcomes,pairs:paired.length,passed,failures,level:latest.level,
+    worstReplay,practice,outcomes,pairs:paired.length,passed,failures,level:latest.level,
     means:paired.length?cases.map(({name,reference,candidate})=>({name,
       reference:mean(reference),candidate:mean(candidate)})):[]}))
 }

@@ -263,6 +263,8 @@ test('unloading the pelvis onto both feet pays continuously and lift must persis
   step(1,.21)
   assert.equal(start.liftedAt,start.ticks)
   assert.equal(start.liftHold,24)
+  assert.equal(start.highestSupportedHip,Math.fround(.21))
+  assert.equal(start.lightestSeat,0)
   assert.ok(!start.extendedAt&&!start.recovered)
 })
 
@@ -280,4 +282,37 @@ test('retained foot transfer is resumable but fails the full recovery screen',as
   assert.ok(candidate.stats.some(s=>s.loadedAt&&!s.recovered))
   assert.deepEqual(recoveryScreen(base.stats,candidate.stats),pair.failures)
   assert.ok(pair.failures.length)
+})
+
+test('parallel seated efforts compare at the same time, independent of quiet stance and other falls',async()=>{
+  const {advantages}=await import('../scripts/ana-ctrnn.mjs')
+  const {m,path}=fixture()
+  const peers=[1,2,4]
+  function run(common,unrelated){
+    const trials=Array.from({length:5},(_,i)=>path.map((s,t)=>({...s,active:true,
+      recovering:i!==0,reward:peers.includes(i)?common*t+(i===4?1:0):unrelated*t})))
+    advantages(m.critic,trials,peers)
+    return trials
+  }
+  const a=run(0,0),b=run(10,-100)
+  for(const [t,s] of a[4].entries()){
+    assert.ok(s.advantage>0 && a[1][t].advantage<0)
+    assert.ok(Math.abs(peers.reduce((v,i)=>v+a[i][t].advantage,0))<1e-9)
+    for(const i of peers)assert.ok(Math.abs(a[i][t].advantage-b[i][t].advantage)<1e-8)
+  }
+  assert.ok(b[1][0].target>a[1][0].target,'critic must still see the shared reward')
+  assert.throws(()=>advantages(m.critic,a,[1,1]),/Unmatched/)
+})
+
+test('parallel seat practice uses independent smooth exploration in the two former balance lanes',()=>{
+  const a=new Float32Array(5*block),b=new Float32Array(a.length)
+  explore(a,random(91),true,1)
+  explore(b,random(91),false)
+  assert.deepEqual(a.slice(0,block),b.slice(0,block))
+  for(const lane of [1,2,3,4]){
+    const i=lane*block+50
+    assert.equal(a[i],b[i])
+    assert.notEqual(a[i],a[i-block])
+    assert.ok(Math.abs(a[i+width]-persistence*a[i]-Math.sqrt(1-persistence**2)*b[i+width])<1e-6)
+  }
 })

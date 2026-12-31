@@ -26,8 +26,10 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
       return studioActor(runtime,i>=3?'rise':'balance',{scene:{count:+(objects[i]!==0),buffer}})
     })
     const branches=new Map(),starts=actors.map(()=>0)
+    const scenes=actors.map(a=>a.scene)
+    let peers=[]
     const rehearsal=30 // three seconds, five complete PPO rollouts
-    let practiceEnd=limit+(recovery&&train?rehearsal:0)
+    const practiceEnd=limit+(recovery&&train?rehearsal:0)
     try{
       const stats=actors.map(()=>({ticks:0,fall:0,steady:0,down:0,headN:0,selfHeadN:0,speed:0,rms:0,peak:0,slip:0,reward:0}))
       let paths=actors.map(()=>[]),step=0
@@ -37,23 +39,33 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
           // even when neither fall has reached the feet yet.
           if(step===24)actors[0].mode='chair'
           if(step===36)actors[0].mode='balance'
-          if(step>=limit&&(step-limit)%rehearsal===0){
-            // A supported seat is rare. Reuse its complete physical
-            // state for two more independent efforts before discarding
-            // it. Evaluation always runs straight through from standing.
-            if(step===limit&&[...branches.values()].some(b=>b.stats.satAt))
-              practiceEnd+=2*rehearsal
-            for(const [i,{saved,stats:copy}] of branches){
-              saved.restore()
+          if(step===limit){
+            // The two lateral-push trials finished at the end of the
+            // full episode. Use those lanes for independent efforts
+            // from the same seated body. Start all three together.
+            const seat=[...branches].filter(([,b])=>b.stats.satAt)
+              .sort((a,b)=>b[1].quality-a[1].quality)[0]?.[0]
+            if(seat!==undefined){
+              peers=[1,2,seat]
+              for(const i of [1,2]){
+                actors[i].mode='rise'
+                actors[i].scene=scenes[seat]
+              }
+            }
+            const attempts=new Map(branches)
+            for(const i of peers)attempts.set(i,branches.get(seat))
+            for(const [i,{saved,stats:copy}] of attempts){
+              saved.restore(actors[i].runtime)
               starts[i]=saved.tick-step*interval
               stats[i]={...copy,ticks:0,steady:0,speed:0,rms:0,peak:0,reward:0,headN:0,selfHeadN:0,
-                down:0,fall:0,riseTicks:0,absoluteWork:0,carry:0,stoodAt:null,recovered:false}
+                down:0,fall:0,riseTicks:0,absoluteWork:0,carry:0,stoodAt:null,recovered:false,
+                highestSupportedHip:undefined,lightestSeat:undefined}
             }
           }
         }
         if(step===impact)for(let i=1;i<count;i++)actors[i].runtime.ana_push(...push[i])
         const tape=new Float32Array(size/4)
-        if(train)explore(tape,rng,recovery)
+        if(train)explore(tape,rng,recovery,peers.length?1:3)
         device.queue.writeBuffer(practice,0,tape)
         for(let k=0;k<interval;k+=8){
           const status=await batch.step(actors,8)
@@ -84,15 +96,16 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
             const [tick,active,speed,offset,up,hip,feet,other,square,peak,spin]=data.subarray(p+62,p+73)
             if(tick!==t)throw Error('Stale recurrent sample '+tick+' expected '+t)
             const steady=+(up>.93&&hip>.8&&feet>.05&&other<.02&&speed<.1&&offset<.14)
-            const recoveryReward=i>=3?recoveryScore(s,data.subarray(p,p+width)):0
+            const fallTrial=actors[i].mode==='rise'
+            const recoveryReward=fallTrial?recoveryScore(s,data.subarray(p,p+width)):0
             const reward=s.grounded?recoveryReward:.4*steady+.2*up+.2*Math.min(hip,1)-.6*speed-.07*spin-.6*offset
               -1.5*square-.35*Math.max(0,peak-.5)**2-.4*(1-active)-.001*load
             s.ticks++;s.reward+=reward;s.steady+=steady;s.down+=1-active;s.speed+=speed
             s.rms+=square;s.peak=Math.max(s.peak,peak)
             const slice=(a,b)=>[...data.subarray(p+a,p+b)]
             paths[i].push({x:slice(0,44),before:slice(44,50),after:slice(73,79),
-              action:slice(50,62),recovering:i>=3&&!!s.grounded,rho:train&&i>=3&&k?persistence:0,noise:[...tape.subarray(p+50,p+62)],reward,active,terminal:k===interval-1&&
-                (step+1===limit||step+1===practiceEnd||(step+1>limit&&(step+1-limit)%rehearsal===0&&branches.has(i)))})
+              action:slice(50,62),recovering:fallTrial&&!!s.grounded,rho:train&&fallTrial&&k?persistence:0,noise:[...tape.subarray(p+50,p+62)],reward,active,terminal:k===interval-1&&
+                (step+1===limit||step+1===practiceEnd)})
           }
         }
         if(recovery&&train&&step<limit){
@@ -107,13 +120,19 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
           }
         }
         if((step+1)%6===0){
-          const error=train?fit(model,paths):Math.max(...paths.map(p=>parity(weights,p)))
+          if(peers.length&&step+1===limit+6){
+            const first=i=>paths[i][0].x.concat(paths[i][0].before)
+            const ref=first(peers[0])
+            for(const i of peers.slice(1))if(first(i).some((x,j)=>Math.abs(x-ref[j])>1e-5))
+              throw Error('Practice peers did not share initial observations')
+          }
+          const error=train?fit(model,paths,peers):Math.max(...paths.map(p=>parity(weights,p)))
           paths=actors.map(()=>[])
           if(train)batch.setWeights(model.actor)
           const results=stats.map(s=>({...s,rms:Math.sqrt(s.rms/s.ticks),steady:s.steady/s.ticks,
             speed:s.speed/s.ticks,reward:s.reward/s.ticks}))
           if(train||step+1===limit)await window.record({id,stage,steps:step+1,
-            ...(recovery&&train?{practice:step>=limit?'branch':'whole',attempt:step>=limit?1+Math.floor((step-limit)/rehearsal):0,branches:[...branches].map(([i,b])=>[i,b.saved.tick,b.stats.satAt?'seat':i===0?'squat':'partial'])}:{}),seed,push,impact,objects,error,
+            ...(recovery&&train?{practice:step>=limit?'branch':'whole',peers,branches:[...branches].map(([i,b])=>[i,b.saved.tick,b.stats.satAt?'seat':i===0?'squat':'partial'])}:{}),seed,push,impact,objects,error,
             updates:model.updates,samples:model.samples,stats:results,snapshot:train?model:undefined})
           if(step+1===practiceEnd)return results
         }
@@ -121,7 +140,8 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
       }
     }finally{
       for(const b of branches.values())b.saved.close()
-      for(const a of actors){batch.release(a.runtime);a.scene.buffer.destroy()}
+      for(const a of actors)batch.release(a.runtime)
+      for(const scene of scenes)scene.buffer.destroy()
     }
   }
   for(let id=0;performance.now()<deadline||model.updates===entry;id++){
