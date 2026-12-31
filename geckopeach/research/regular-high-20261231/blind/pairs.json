@@ -1,0 +1,38 @@
+[
+ {
+  "pair": 1,
+  "voice": "man",
+  "text": "Turn left at the old mill, then follow the river to the bridge.",
+  "question": "Which one sounds more like a person: a, b, or no difference?"
+ },
+ {
+  "pair": 2,
+  "voice": "woman",
+  "text": "Did the plumber say when he would come back?",
+  "question": "Which one sounds more like a person: a, b, or no difference?"
+ },
+ {
+  "pair": 3,
+  "voice": "man",
+  "text": "Without glasses, he mistook the scarecrow for a visitor.",
+  "question": "Which one sounds more like a person: a, b, or no difference?"
+ },
+ {
+  "pair": 4,
+  "voice": "woman",
+  "text": "The ferry was so late that we ate our sandwiches on the pier.",
+  "question": "Which one sounds more like a person: a, b, or no difference?"
+ },
+ {
+  "pair": 5,
+  "voice": "man",
+  "text": "Several farmers brought their pumpkins to the village hall.",
+  "question": "Which one sounds more like a person: a, b, or no difference?"
+ },
+ {
+  "pair": 6,
+  "voice": "woman",
+  "text": "The soup needs more pepper, a little lemon, and ten more minutes.",
+  "question": "Which one sounds more like a person: a, b, or no difference?"
+ }
+]
