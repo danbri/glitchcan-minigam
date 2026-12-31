@@ -1,0 +1,9 @@
+p      outside 22; drawn again: middle 22, 5 to 95 %% 15 to 25; at fitted places 17 of 28, others 5 of 32; mean distance to the middle reader 1.05 SD of the readers
+c5     outside 13; drawn again: middle 15, 5 to 95 %% 11 to 19; at fitted places 8 of 28, others 5 of 32; mean distance to the middle reader 0.85 SD of the readers
+mpc1   outside 5; drawn again: middle 6, 5 to 95 %% 3 to 10; at fitted places 3 of 28, others 2 of 32; mean distance to the middle reader 0.56 SD of the readers
+soft   outside 27; drawn again: middle 26, 5 to 95 %% 23 to 29; at fitted places 9 of 28, others 18 of 32; mean distance to the middle reader 1.18 SD of the readers
+else   outside 20; drawn again: middle 21, 5 to 95 %% 17 to 25; at fitted places 12 of 28, others 8 of 32; mean distance to the middle reader 1.02 SD of the readers
+p less c5: 2 to 10
+p less mpc1: 10 to 18
+p less soft: -10 to -1
+p less else: -3 to 3

@@ -1,0 +1,114 @@
+
+women: 36 readers, 5007 sentences, width 3.10 semitones
+                                                             r        p        h       c5       c1     mpc1     soft    flat2     else       mp |     5 %    25 %    50 %    75 %    95 %
+likeness with the reader (r)                              0.49     0.52     0.47     0.52     0.49     0.55     0.52     0.52     0.53     0.56 |
+spread in a sentence                                      2.53     2.83+    3.03*    2.75     2.65     2.72     1.94*    1.70*    2.93*    2.88+|    2.32    2.53    2.67    2.77    2.93
+spread, from sentence to sentence (SD)                    0.72     0.50+    0.47+    0.54+    0.59+    0.56+    0.38*    0.38*    0.52+    0.47+|    0.44    0.61    0.73    0.91    1.16
+movement in a syllable                                    1.96     1.98     2.13+    2.07     2.18+    1.99     1.38*    1.21*    1.63+    1.89 |    1.48    1.75    1.86    2.11    2.55
+the same, strong                                          2.19     2.19     2.58+    2.33     2.49+    2.27     1.51*    1.33*    1.85+    2.00 |    1.79    1.97    2.11    2.40    2.84
+strong syllables that go up inside, %                    13.40*   29.59+   47.52*   28.40+   27.11    24.89    25.76    23.99    30.10+   20.76 |   14.81   18.38   23.03   27.84   36.29
+strong less other syllables                               0.50+    0.49+    0.40     0.35     0.18     0.11     0.31     0.26     0.65+    0.69+|   -0.77   -0.11    0.21    0.48    0.69
+strong syllables, SD in a sentence                        2.57+    2.58+    2.51     2.50     2.40     2.54+    1.75*    1.53*    2.72+    2.69+|    2.02    2.26    2.47    2.53    2.73
+step to the next syllable                                 2.06     2.25     2.39+    2.32+    2.39+    2.24     1.53*    1.33*    2.32+    2.11 |    1.78    1.96    2.08    2.28    2.61
+large steps (over 5), %                                   7.50     9.72    11.26+   10.31    11.15+    9.24     2.61*    1.33*    9.64     7.69 |    5.06    6.98    8.84   10.45   13.26
+highest syllable                                          5.18     5.54     5.65     5.44     5.34     5.49     3.79*    3.31*    5.80+    5.71 |    4.53    5.01    5.40    5.72    6.46
+highest word is a small word, %                          46.74+   55.81    65.32    59.49    63.90    62.38    55.81    55.83    50.80+   49.08+|   40.81   51.29   59.71   67.33   77.80
+place of the highest (0 start, 1 end)                     0.22+    0.15*    0.12*    0.18+    0.23+    0.21+    0.15*    0.15*    0.16*    0.13*|    0.17    0.24    0.28    0.34    0.39
+statement: last syllable                                 -3.58+   -5.70*   -6.67*   -4.80*   -3.59+   -3.65+   -3.78+   -3.25+   -5.27*   -5.48*|   -4.40   -3.10   -2.42   -2.05   -0.58
+statement: last syllable, SD                              1.85     1.90     2.66+    1.99     2.13     1.85     1.26*    1.08*    1.86     1.65+|    1.46    1.77    2.18    2.51    3.55
+statement: ends over the mean, %                          2.67+    0.88*    1.79+    1.98+    6.34     3.63+    0.88*    0.88*    0.79*    0.61*|    1.18    4.75    9.56   17.86   33.82
+statement: movement in the last                          -2.34*   -4.36*   -5.48*   -3.11*   -1.51+   -1.27    -2.89*   -2.49*   -2.65*   -3.27*|   -2.25   -1.36   -1.01   -0.54    0.44
+statement: slope of the line                             -4.32+   -5.24*   -5.13*   -4.72+   -3.98+   -4.90*   -3.47    -2.99    -5.78*   -6.05*|   -4.89   -3.88   -3.45   -2.80   -1.95
+comma: last syllable before it                           -2.49*   -2.62*   -2.24+   -2.34+   -1.96+   -1.98+   -1.73    -1.49    -2.53*   -2.60*|   -2.40   -1.91   -1.51   -1.24   -0.63
+the same, SD                                              2.52     2.88+    3.08*    3.01*    3.12*    2.70     1.91*    1.64*    2.61     2.55 |    2.00    2.24    2.51    2.71    2.98
+comma: movement in this syllable                         -1.56+   -0.74     0.19+   -0.78    -0.82    -1.08    -0.49    -0.42    -0.69    -1.21 |   -1.79   -1.35   -0.90   -0.32    0.79
+comma: goes up, %                                        20.38+   30.44    43.51+   31.80    33.50    29.78    27.32    25.64    29.11    22.78 |   15.99   21.51   28.78   36.75   47.79
+comma: step after it                                      3.21+    3.66*    3.40*    3.37*    2.95+    2.41     2.42     2.08     3.20+    3.26+|    0.36    1.59    2.02    2.65    3.29
+height from sentence to sentence, SD                      1.25+    0.94*    0.74*    0.98*    1.02*    1.07+    0.76*    0.72*    0.91*    0.96*|    1.06    1.39    1.62    1.86    2.28
+step of the height to the next sentence                   1.39     0.96*    0.68*    1.02+    1.09+    1.09+    0.71*    0.65*    0.91*    0.94*|    0.97    1.15    1.32    1.54    2.09
+end to the start of the next sentence                     4.68+    6.19*    6.68*    5.50*    4.54+    4.78*    4.18+    3.63     6.17*    6.43*|    1.89    2.99    3.59    4.11    4.71
+tune of one statement like another (r)                    0.37+    0.50*    0.50*    0.44*    0.33+    0.39*    0.50*    0.50*    0.50*    0.55*|    0.08    0.15    0.23    0.29    0.37
+paragraph: first less middle sentences                   -0.10    -0.06    -0.00    -0.07    -0.08     0.06    -0.04    -0.03     0.05     0.06 |   -0.93   -0.28    0.11    0.45    1.03
+paragraph: last less middle sentences                    -0.06    -0.02     0.03    -0.02    -0.02    -0.17    -0.01    -0.01    -0.13    -0.14 |   -0.74   -0.47   -0.11    0.11    0.75
+paragraph: start of the first less start of the middle    0.23     0.14     0.03     0.15     0.16     0.51     0.10     0.08     0.41     0.43 |   -0.77   -0.20    0.25    1.02    2.66
+paragraph: end of the last less end of the middle        -0.10    -0.14    -0.14    -0.13    -0.12    -0.26    -0.09    -0.08    -0.28    -0.25 |   -1.47   -0.66   -0.20    0.47    1.15
+outside 5 to 95 %: {'r': 3, 'p': 11, 'h': 12, 'c5': 7, 'c1': 2, 'mpc1': 3, 'soft': 16, 'flat2': 16, 'else': 11, 'mp': 10}
+  yes or no     readers   276 questions: last syllable less the mean, middle   1.1; movement in it   2.0 (-0.1 to 4.4); goes up by over 1: 61 % (3)
+  yes or no     r         276 questions: last syllable less the mean, middle  -0.5; movement in it   2.3 (0.4 to 4.4); goes up by over 1: 66 % (3)
+  yes or no     p         276 questions: last syllable less the mean, middle  -0.9; movement in it   2.5 (0.1 to 4.8); goes up by over 1: 65 % (3)
+  yes or no     h         276 questions: last syllable less the mean, middle  -6.3; movement in it  -3.8 (-6.6 to -1.6); goes up by over 1: 9 % (2)
+  yes or no     c5        276 questions: last syllable less the mean, middle  -0.9; movement in it   2.5 (0.1 to 4.8); goes up by over 1: 65 % (3)
+  yes or no     c1        276 questions: last syllable less the mean, middle  -0.9; movement in it   2.5 (0.1 to 4.8); goes up by over 1: 65 % (3)
+  yes or no     mpc1      276 questions: last syllable less the mean, middle  -0.9; movement in it   2.5 (0.1 to 4.8); goes up by over 1: 65 % (3)
+  yes or no     soft      276 questions: last syllable less the mean, middle  -0.9; movement in it   2.5 (0.1 to 4.8); goes up by over 1: 65 % (3)
+  yes or no     flat2     276 questions: last syllable less the mean, middle  -0.9; movement in it   2.5 (0.1 to 4.8); goes up by over 1: 65 % (3)
+  yes or no     else      276 questions: last syllable less the mean, middle  -0.9; movement in it   2.5 (0.1 to 4.8); goes up by over 1: 65 % (3)
+  yes or no     mp        276 questions: last syllable less the mean, middle  -0.9; movement in it   2.5 (0.1 to 4.8); goes up by over 1: 65 % (3)
+  question word readers   160 questions: last syllable less the mean, middle  -2.4; movement in it  -1.4 (-4.5 to 0.5); goes up by over 1: 19 % (3)
+  question word r         160 questions: last syllable less the mean, middle  -1.4; movement in it  -0.9 (-3.0 to 0.4); goes up by over 1: 19 % (3)
+  question word p         160 questions: last syllable less the mean, middle  -3.5; movement in it  -2.3 (-4.3 to -0.4); goes up by over 1: 10 % (2)
+  question word h         160 questions: last syllable less the mean, middle  -5.2; movement in it  -3.0 (-5.3 to -1.0); goes up by over 1: 8 % (2)
+  question word c5        160 questions: last syllable less the mean, middle  -3.5; movement in it  -2.3 (-4.3 to -0.4); goes up by over 1: 10 % (2)
+  question word c1        160 questions: last syllable less the mean, middle  -3.5; movement in it  -2.3 (-4.3 to -0.4); goes up by over 1: 10 % (2)
+  question word mpc1      160 questions: last syllable less the mean, middle  -3.5; movement in it  -2.3 (-4.3 to -0.4); goes up by over 1: 10 % (2)
+  question word soft      160 questions: last syllable less the mean, middle  -3.5; movement in it  -2.3 (-4.3 to -0.4); goes up by over 1: 10 % (2)
+  question word flat2     160 questions: last syllable less the mean, middle  -3.5; movement in it  -2.3 (-4.3 to -0.4); goes up by over 1: 10 % (2)
+  question word else      160 questions: last syllable less the mean, middle  -3.5; movement in it  -2.3 (-4.3 to -0.4); goes up by over 1: 10 % (2)
+  question word mp        160 questions: last syllable less the mean, middle  -3.5; movement in it  -2.3 (-4.3 to -0.4); goes up by over 1: 10 % (2)
+
+men: 26 readers, 4128 sentences, width 3.27 semitones
+                                                             r        p        h       c5       c1     mpc1     soft    flat2     else       mp |     5 %    25 %    50 %    75 %    95 %
+likeness with the reader (r)                              0.49     0.54     0.53     0.53     0.50     0.53     0.54     0.54     0.53     0.57 |
+spread in a sentence                                      2.67     2.86     2.98+    2.81     2.75     2.82     2.15*    1.77*    3.05*    2.96+|    2.47    2.60    2.81    2.89    2.99
+spread, from sentence to sentence (SD)                    0.78     0.53+    0.36*    0.58+    0.63+    0.62+    0.41*    0.39*    0.55+    0.50*|    0.53    0.66    0.73    0.88    0.98
+movement in a syllable                                    2.11     2.40+    2.65+    2.38+    2.40+    2.20     1.81+    1.50*    1.72+    2.20 |    1.59    1.87    2.00    2.34    2.77
+the same, strong                                          2.40     3.12*    3.84*    3.12*    3.17*    2.80+    2.34     1.94+    2.23+    2.65 |    1.92    2.29    2.53    2.77    3.11
+strong syllables that go up inside, %                    13.90+   16.94    21.95    22.90    30.59+   26.11    15.33+   13.97+   25.47    15.02+|    9.08   16.84   21.74   27.33   39.21
+strong less other syllables                               1.00     1.63+    2.07+    1.47+    1.24+    1.26+    1.20+    0.97     1.50+    1.59+|    0.34    0.54    0.89    1.09    2.43
+strong syllables, SD in a sentence                        2.67     2.71     2.63     2.68     2.64     2.71     2.02*    1.66*    2.89+    2.82+|    2.04    2.27    2.48    2.71    2.91
+step to the next syllable                                 2.30     2.61+    2.85+    2.62+    2.63+    2.55     1.94+    1.59*    2.68+    2.46 |    1.83    2.09    2.41    2.59    2.85
+large steps (over 5), %                                  10.28    13.10    15.87+   13.40    13.70    12.54     4.86*    2.06*   13.74    10.98 |    5.75    9.15   12.11   13.99   19.16
+highest syllable                                          5.47     5.54     5.49     5.51     5.49     5.62     4.15*    3.42*    5.95     5.81 |    4.26    4.83    5.16    6.23    6.79
+highest word is a small word, %                          39.31+   32.92+   30.80+   36.75+   42.25    41.20    32.92+   32.92+   35.83+   32.08+|   26.03   39.39   46.63   56.34   65.53
+place of the highest (0 start, 1 end)                     0.22+    0.22+    0.28     0.24+    0.27     0.25+    0.22+    0.22+    0.19+    0.16*|    0.17    0.26    0.30    0.33    0.37
+statement: last syllable                                 -3.61+   -5.15*   -5.87*   -4.49+   -3.56    -3.65+   -3.76+   -3.03    -5.28*   -5.44*|   -4.79   -3.60   -2.81   -2.40   -1.36
+statement: last syllable, SD                              1.99+    1.64*    2.01     1.70*    1.85+    1.80*    1.19*    0.96*    1.80*    1.52*|    1.85    2.00    2.51    3.07    3.85
+statement: ends over the mean, %                          2.89*    0.52*    0.95*    1.26*    3.67+    3.45+    0.52*    0.52*    0.38*    0.19*|    2.96    4.38   12.66   20.46   28.77
+statement: movement in the last                          -2.78+   -4.67*   -5.82*   -3.53*   -2.05    -2.04    -3.40*   -2.74+   -2.87+   -3.75*|   -3.31   -2.69   -2.02   -1.28   -0.71
+statement: slope of the line                             -4.58+   -4.99*   -4.59+   -4.66+   -4.15+   -4.90+   -3.64    -2.93    -5.87*   -6.13*|   -4.95   -3.95   -3.43   -2.87   -1.57
+comma: last syllable before it                           -2.66+   -2.97*   -2.79+   -2.42+   -1.69    -1.74    -2.16    -1.74    -2.71+   -2.79+|   -2.80   -2.32   -1.60   -1.02   -0.15
+the same, SD                                              2.85     3.04     3.12+    3.18+    3.30+    2.94     2.21*    1.78*    2.91     2.77 |    2.31    2.57    2.85    3.05    3.69
+comma: movement in this syllable                         -2.01    -3.24*   -3.96*   -3.21*   -3.09*   -2.69+   -2.37+   -1.91    -1.93    -2.80+|   -2.93   -2.33   -1.67   -0.82   -0.28
+comma: goes up, %                                        19.47    11.02+    9.54+   14.20+   17.99    18.79     9.42+    7.86+   18.01    10.09+|    6.69   16.56   23.77   29.89   43.19
+comma: step after it                                      3.39+    3.99*    3.94*    3.23+    2.22     1.71     2.91+    2.35     3.41+    3.36+|   -0.33    0.88    1.80    2.64    3.45
+height from sentence to sentence, SD                      1.25+    0.86*    0.54*    0.91*    0.96*    1.04*    0.71*    0.64*    0.87*    0.90*|    1.20    1.52    1.73    2.05    2.74
+step of the height to the next sentence                   1.42     0.93+    0.56*    1.00+    1.07+    1.06+    0.74*    0.64*    0.87*    0.90+|    0.89    1.26    1.37    1.67    2.17
+end to the start of the next sentence                     4.66+    5.70*    6.06*    5.21+    4.49+    4.54+    4.22+    3.45     6.11*    6.33*|    1.33    2.01    3.73    4.18    5.49
+tune of one statement like another (r)                    0.36+    0.43+    0.41+    0.39+    0.31+    0.36+    0.43+    0.43+    0.47*    0.53*|    0.06    0.16    0.23    0.29    0.45
+paragraph: first less middle sentences                   -0.14    -0.10    -0.04    -0.11    -0.12    -0.04    -0.07    -0.06    -0.04    -0.04 |   -0.84   -0.26   -0.08    0.25    0.70
+paragraph: last less middle sentences                    -0.14    -0.08    -0.02    -0.09    -0.11    -0.29+   -0.06    -0.05    -0.20    -0.24 |   -0.67   -0.28   -0.08    0.25    0.85
+paragraph: start of the first less start of the middle    0.19     0.06    -0.07     0.05     0.04     0.19     0.05     0.04     0.12     0.19 |   -1.56   -0.34    0.50    0.87    1.49
+paragraph: end of the last less end of the middle        -0.07    -0.04    -0.01    -0.06    -0.08    -0.42    -0.03    -0.03    -0.20    -0.31 |   -1.88   -0.70   -0.09    0.25    1.85
+outside 5 to 95 %: {'r': 1, 'p': 11, 'h': 10, 'c5': 6, 'c1': 3, 'mpc1': 2, 'soft': 11, 'flat2': 12, 'else': 9, 'mp': 10}
+  yes or no     readers   238 questions: last syllable less the mean, middle  -0.1; movement in it   0.8 (-1.6 to 3.5); goes up by over 1: 47 % (3)
+  yes or no     r         238 questions: last syllable less the mean, middle   0.5; movement in it   3.1 (0.6 to 5.4); goes up by over 1: 72 % (3)
+  yes or no     p         238 questions: last syllable less the mean, middle  -0.0; movement in it   3.5 (0.2 to 6.0); goes up by over 1: 70 % (3)
+  yes or no     h         238 questions: last syllable less the mean, middle  -5.3; movement in it  -4.5 (-7.0 to -2.5); goes up by over 1: 3 % (1)
+  yes or no     c5        238 questions: last syllable less the mean, middle  -0.0; movement in it   3.5 (0.2 to 6.0); goes up by over 1: 70 % (3)
+  yes or no     c1        238 questions: last syllable less the mean, middle  -0.0; movement in it   3.5 (0.2 to 6.0); goes up by over 1: 70 % (3)
+  yes or no     mpc1      238 questions: last syllable less the mean, middle  -0.0; movement in it   3.5 (0.2 to 6.0); goes up by over 1: 70 % (3)
+  yes or no     soft      238 questions: last syllable less the mean, middle  -0.0; movement in it   3.5 (0.2 to 6.0); goes up by over 1: 70 % (3)
+  yes or no     flat2     238 questions: last syllable less the mean, middle  -0.0; movement in it   3.5 (0.2 to 6.0); goes up by over 1: 70 % (3)
+  yes or no     else      238 questions: last syllable less the mean, middle  -0.0; movement in it   3.5 (0.2 to 6.0); goes up by over 1: 70 % (3)
+  yes or no     mp        238 questions: last syllable less the mean, middle  -0.0; movement in it   3.5 (0.2 to 6.0); goes up by over 1: 70 % (3)
+  question word readers   112 questions: last syllable less the mean, middle  -3.3; movement in it  -2.1 (-5.1 to 0.3); goes up by over 1: 21 % (4)
+  question word r         112 questions: last syllable less the mean, middle  -0.9; movement in it  -1.0 (-2.4 to 0.3); goes up by over 1: 12 % (3)
+  question word p         112 questions: last syllable less the mean, middle  -3.0; movement in it  -3.0 (-4.3 to -1.3); goes up by over 1: 4 % (2)
+  question word h         112 questions: last syllable less the mean, middle  -5.3; movement in it  -3.9 (-6.5 to -2.3); goes up by over 1: 1 % (1)
+  question word c5        112 questions: last syllable less the mean, middle  -3.0; movement in it  -3.0 (-4.3 to -1.3); goes up by over 1: 4 % (2)
+  question word c1        112 questions: last syllable less the mean, middle  -3.0; movement in it  -3.0 (-4.3 to -1.3); goes up by over 1: 4 % (2)
+  question word mpc1      112 questions: last syllable less the mean, middle  -3.0; movement in it  -3.0 (-4.3 to -1.3); goes up by over 1: 4 % (2)
+  question word soft      112 questions: last syllable less the mean, middle  -3.0; movement in it  -3.0 (-4.3 to -1.3); goes up by over 1: 4 % (2)
+  question word flat2     112 questions: last syllable less the mean, middle  -3.0; movement in it  -3.0 (-4.3 to -1.3); goes up by over 1: 4 % (2)
+  question word else      112 questions: last syllable less the mean, middle  -3.0; movement in it  -3.0 (-4.3 to -1.3); goes up by over 1: 4 % (2)
+  question word mp        112 questions: last syllable less the mean, middle  -3.0; movement in it  -3.0 (-4.3 to -1.3); goes up by over 1: 4 % (2)

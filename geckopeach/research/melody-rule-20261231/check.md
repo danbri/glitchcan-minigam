@@ -1,4 +1,4 @@
-# Independent check of the repair by rule (started 31 December 2026, 18:25 UTC)
+# Independent check of the repair by rule (started 31 December 2026, 18:08 UTC)
 
 By an assistant that did not write this work. Branch `wip/geckospeach-slide-check`. Marks: M measured, R read, I inferred, N not tested. Standard errors (SE) in ( ).
 **No person has judged these voices. Only the owner's ear decides; a computer score never proves a good voice.**
@@ -57,3 +57,28 @@ New readers: `dev.other` and `test.other` of LibriTTS (about 66 readers; not in 
 | my chance that `mpc1` is fit to take the place of the live melody | 15 % |
 
 ## 6. Log
+- 18:13 UTC, **A, the fit** (M, `check/scripts/controls.py`): my fit on `dev.clean` gives the twelve numbers of the record exactly (difference 0.00000). None of the readers of learning, `dev.clean`, `test.clean` is in my 65 new readers (`dev.other`, `test.other`). The numbers that the new readers would give are nearly the same (end +2.6 / +2.0, record +2.5 / +2.4; only the movement at the end of the men is smaller, +1.1 in place of +2.0). **So the correction is not fitted on test data, and the mean error is the same in other readers.**
+- 18:20 UTC, **A, the measures on 62 new readers** (M; 36 women, 26 men, 8,900 sentences; `check/data/measures-new.txt`, `measures-boot.txt`):
+
+| | `p` | `c5` | `mpc1` | `soft` (only flatter, same end) | `flat2` (only flatter, same change) | `else` (same size, wrong places) |
+|---|---|---|---|---|---|---|
+| outside, of 66 | 22 | 13 | **5** | 27 | 28 | 20 |
+| readers drawn again, 5 to 95 % | 15 to 25 | 11 to 19 | 3 to 10 | 23 to 29 | | 17 to 25 |
+| at the 28 places that the numbers were fitted to / 32 others | 17 / 5 | 8 / 5 | 3 / 2 | 9 / 18 | | 12 / 8 |
+| likeness with the reader, women, men | 0.52, 0.54 | 0.52, 0.53 | 0.55, 0.53 | 0.52, 0.54 | 0.52, 0.54 | 0.53, 0.53 |
+
+  **It holds, and it is more than a flatter melody.** But most of the gain is where the numbers were fitted; at the other places it is 5 to 2.
+- 18:19 UTC, **D, short answers in our engine: a new fault** (M, points of the pitch, 34 answers of two syllables or more). Up by 2 semitones or more at the end: man today 1, `mpc1` **13**, `c5` 8; woman today 2, `mpc1` **20**, `c5` **15**. Examples of the woman: "Never." +4.5, "Nobody." +8.8, "Thank you." +3.1, "Tomorrow." +5.7, "About ten minutes." +4.2, "On the table." +3.4. Answers of one syllable do not change. My forecast (10) was too low.
+- 18:18 UTC, **D, with the times of the readers** (M, 6,466 statements of the new readers; `check/data/ends-readers-times.txt`). Up by 2 or more at the end, %:
+
+| syllables | women: readers, `p`, `c5`, `mpc1` | men: readers, `p`, `c5`, `mpc1` |
+|---|---|---|
+| 2 to 4 | 33, 13, 43, **64** | 25, 3, 22, **48** |
+| 5 to 8 | 28, 16, 43, **54** | 29, 4, 22, **40** |
+| 9 to 15 | 25, 2, 18, **34** | 21, 0, 7, **28** |
+| 16 to 30 | 26, 1, 15, 32 | 18, 0, 4, 18 |
+| over 30 | 21, 1, 14, 29 | 21, 0, 4, 15 |
+| all | 26, 5, 23, **39** (+12.7 (1.0)) | 22, 1, 10, **27** (+5.3 (1.0)) |
+
+  By my rule a **new fault**: in short statements `mpc1` goes up two times as often as readers. **The 66 measures can not see it**, because they use the MEAN movement of the last syllable; the mean is right, but the spread of `p` round it is too large, and the correction moves too many over zero. (`p` has the other fault: nearly no statement goes up.) The record says this for `c1` on `dev.clean`, but not for `mpc1`, and not for two to four syllables.
+- 18:19 UTC, **F, questions** (M): 14 alone and 4 inside a small paragraph: the same points and times as today, for both forms and both persons.
