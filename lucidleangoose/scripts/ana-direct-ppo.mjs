@@ -49,7 +49,8 @@ try{
   console.log('direct muscle quiet stance',revision,state.round,rounds)
   const initial=state.round
   for(let i=0;i<rounds;i++){
-    const data=await collect(recordingPlan(state),6)
+    // Include the landing and its hand and head loads in the training trajectory.
+    const data=await collect(recordingPlan(state),14)
     const result=propose(state,data)
     const changed=result.state.actorAdam.step>state.actorAdam.step
     state=result.state
