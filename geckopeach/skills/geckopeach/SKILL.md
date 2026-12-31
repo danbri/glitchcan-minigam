@@ -2400,6 +2400,13 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - A compressor node that goes into a running path starts with a step: let it settle 40 ms in silence.
 - Render and test: `NODE_PATH=<folder with playwright> node geckopeach/tools/polish-render.mjs "Text." out.wav room=0.4 top=-9`, or `--test <dir>`. WebKitGTK: `webkit.mjs`.
 
+### A small room behind the live voices (2026-12-31; record: `research/small-room-20261231/README.md`; no person has judged)
+- `room.js`: `new Room(context)` in the press; give `room.input` as `destination`; `room.on = true / false` also while the voice speaks. The echo is beside the voice, so the voice keeps its samples. Page: `scripts/page.sh`; test: `scripts/room-check.mjs`.
+- **Give the level of an echo against the voice, not against the energy of the response.** The reflections add up at the low sounds: the response of `polish.js` with energy 1 is 6 dB louder on a voice (size 0.1). "-15 dB" was 9 dB under the voice. Measure it: `scripts/level.py`.
+- **Real recordings have less room than you think** (`scripts/tail.py`: the quickest falls before a pause, 39 readers): time for 60 dB 0.05 / 0.08 / 0.12 s (10 % / middle / 90 %). Our dry voices are in this range; a room of 0.22 s, 15 dB under the voice, is at its upper end; each larger one is outside. "Recordings have a room, ours not" was wrong for the tail.
+- **A room makes every voice less regular over 1 kHz.** Good for the woman (she comes to the middle of real women), wrong for the man (he is at the low end already).
+- An echo that starts and stops at the *input* of the convolver (gain, 20 ms) gives no click and dies away by itself; dry costs nothing. With 0.22 s no code for Stop is necessary.
+
 ## Physics switches of man 3 (`src/physics.js`; record: `research/physics-20261224/README.md`)
 - `player.physics = { breath, folds, effort, melody, contrast, body, clarity }` or `say.mjs ... breath=1`; the table `PHYSICS` has names, ranges and `off`. The owner sets them by ear: do not tune them with a judge.
 - All off = the samples of master. Check after each change of the code path: `node research/physics-20261224/same.mjs <master geckopeach folder>`; then `--stress 6` (finite, not clipped, cost) and `page.mjs` (browser).
