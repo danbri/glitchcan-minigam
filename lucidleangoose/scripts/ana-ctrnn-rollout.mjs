@@ -1,6 +1,6 @@
-import { defaultWeights } from '../src/engine/ana/ctrnn-gpu.js'
+import { defaultWeights, features } from '../src/engine/ana/ctrnn-gpu.js'
 import { interval, random } from './ana-stability.mjs'
-import { block, width, explore, persistence, fit, parity, compare, advance, recoveryScore, recoveryScreen, branchQuality } from './ana-ctrnn.mjs'
+import { block, width, actionStart, telemetry, explore, persistence, fit, parity, compare, advance, recoveryScore, recoveryScreen, branchQuality } from './ana-ctrnn.mjs'
 import { motorBatch, studioActor } from '../src/engine/ana/motor-gpu.js'
 
 export async function run({device,module,model,minutes,seed,errors,recovery}){
@@ -93,7 +93,7 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
             const t=starts[i]+step*interval+k
             if(!t)continue // First observation requires a committed head and muscle frame.
             const p=i*block+k*width
-            const [tick,active,speed,offset,up,hip,feet,other,square,peak,spin]=data.subarray(p+62,p+73)
+            const [tick,active,speed,offset,up,hip,feet,other,square,peak,spin]=data.subarray(p+telemetry,p+telemetry+11)
             if(tick!==t)throw Error('Stale recurrent sample '+tick+' expected '+t)
             const steady=+(up>.93&&hip>.8&&feet>.05&&other<.02&&speed<.1&&offset<.14)
             const fallTrial=actors[i].mode==='rise'
@@ -103,8 +103,8 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
             s.ticks++;s.reward+=reward;s.steady+=steady;s.down+=1-active;s.speed+=speed
             s.rms+=square;s.peak=Math.max(s.peak,peak)
             const slice=(a,b)=>[...data.subarray(p+a,p+b)]
-            paths[i].push({x:slice(0,44),before:slice(44,50),after:slice(73,79),
-              action:slice(50,62),recovering:fallTrial&&!!s.grounded,rho:train&&fallTrial&&k?persistence:0,noise:[...tape.subarray(p+50,p+62)],reward,active,terminal:k===interval-1&&
+            paths[i].push({x:slice(0,features),before:slice(features,actionStart),after:slice(telemetry+11,telemetry+17),
+              action:slice(actionStart,telemetry),armActive:!!data[p+telemetry+20],recovering:fallTrial&&!!s.grounded,rho:train&&fallTrial&&k?persistence:0,noise:[...tape.subarray(p+actionStart,p+telemetry)],reward,active,terminal:k===interval-1&&
                 (step+1===limit||step+1===practiceEnd)})
           }
         }

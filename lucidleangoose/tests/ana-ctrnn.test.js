@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { initial, validate, parity, fit, replay, policy, compare, traceMotor, traceBrain, persistence, explore, width, block } from '../scripts/ana-ctrnn.mjs'
+import { initial, validate, parity, fit, replay, policy, compare, traceMotor, traceBrain, persistence, explore, width, block, telemetry, actionStart } from '../scripts/ana-ctrnn.mjs'
 import { random } from '../scripts/ana-stability.mjs'
 import { checkedWeights, parameterCount, cells, features, outputs } from '../src/engine/ana/ctrnn-gpu.js'
 
@@ -17,9 +17,9 @@ function fixture(){
   return {m,path}
 }
 
-for(const rho of [0,persistence])test('PPO gradient matches central differences for 384 weights with correlation '+rho,()=>{
+for(const rho of [0,persistence])test('PPO gradient matches central differences for all weights with correlation '+rho,()=>{
   const {m,path}=fixture()
-  for(const s of path)s.rho=rho
+  for(const [t,s] of path.entries()){s.rho=rho;s.armActive=t%5>=2}
   const {grad}=policy(m.actor,[path]), tau=cells*(features+cells+1)
   assert.equal(grad.length,parameterCount)
   for(let i=0;i<grad.length;i++){
@@ -33,6 +33,38 @@ for(const rho of [0,persistence])test('PPO gradient matches central differences 
   }
 })
 
+test('v1 resumes with identical recurrent state and no new arm effort',()=>{
+  const file='../docs/people-body/captures/ctrnn-52883761350/stream-2-paired-2.json'
+  const old=JSON.parse(readFileSync(new URL(file,import.meta.url)))
+  const m=validate(old)
+  assert.equal(old.kind,'ana-ctrnn-v1')
+  assert.equal(m.kind,'ana-ctrnn-v2')
+  assert.equal(m.updates,old.updates)
+  assert.equal(m.samples,old.samples)
+  assert.deepEqual(m.critic,[...old.critic.slice(0,44),0,0,0,old.critic.at(-1)])
+  for(let i=0;i<cells;i++)assert.deepEqual(m.actor.slice(i*features,(i+1)*features),
+    [...old.actor.slice(i*44,(i+1)*44),0,0,0])
+  assert.deepEqual(m.actor.slice(282,402),old.actor.slice(264))
+  assert.deepEqual(m.actor.slice(402),Array(36).fill(0))
+  const {path}=fixture(),loaded=replay(m.actor,path)
+  for(const s of path)s.x.fill(0,44)
+  for(const [i,{h,mu}] of replay(m.actor,path).entries()){
+    assert.deepEqual(h,loaded[i].h)
+    assert.deepEqual(mu,loaded[i].mu)
+    assert.deepEqual(mu.slice(12),Array(6).fill(0))
+  }
+  assert.throws(()=>validate({...old,actor:[null,...old.actor.slice(1)]}),/weights/)
+  assert.throws(()=>validate({...old,critic:[]}),/checkpoint/)
+  assert.throws(()=>validate(null),/checkpoint/)
+})
+
+test('standing rewards cannot train the six arm readouts',()=>{
+  const {m,path}=fixture()
+  for(const s of path)s.armActive=false
+  fit(m,[path])
+  assert.deepEqual(m.actor.slice(-36),Array(36).fill(0))
+})
+
 test('PPO updates recurrent parameters, resumes and refuses stale or unrelated data',()=>{
   const {m,path}=fixture()
   assert.throws(()=>validate({actor:Array(144).fill(0)}),/checkpoint/)
@@ -44,7 +76,7 @@ test('PPO updates recurrent parameters, resumes and refuses stale or unrelated d
   assert.equal(restored.samples,17)
   assert.equal(restored.updates,1)
   assert.deepEqual([...checkedWeights(restored.actor)],m.actor)
-  for(const [lo,hi] of [[0,264],[264,300],[300,306],[306,312],[312,384]])
+  for(const [lo,hi] of [[0,282],[282,318],[318,324],[324,330],[330,402],[402,438]])
     assert.notDeepEqual(m.actor.slice(lo,hi),saved.slice(lo,hi))
   assert.throws(()=>fit(m,[path]),/mismatch/)
   const stale=fixture()
@@ -113,9 +145,9 @@ test('ground, seated contact and one second of final support are distinct milest
   const {recoveryScore,recoveryScreen}=await import('../scripts/ana-ctrnn.mjs')
   const s={ticks:0}
   const step=(n,{hip=.17,com=.38,up=.8,seat=.3,head=0,feet=.1,other=.4}={})=>{
-    const f=new Float32Array(89)
-    f.set([0,.1,up,hip,feet,other,.02,.3,0],64)
-    f.set([com,seat,head,1,.03,0,0,0,.1,.65],79)
+    const f=new Float32Array(width)
+    f.set([0,.1,up,hip,feet,other,.02,.3,0],telemetry+2)
+    f.set([com,seat,head,1,.03,0,0,0,.1,.65],telemetry+17)
     while(n--){s.ticks++;assert.ok(Number.isFinite(recoveryScore(s,f)))}
   }
   const stand={hip:.93,com:.96,up:1,seat:0,feet:.45,other:0}
@@ -135,7 +167,7 @@ test('the only live policy is recurrent, including rise, without practice state 
   const {motorWGSL,studioActor}=await import('../src/engine/ana/motor-gpu.js')
   const {defaultWeights}=await import('../src/engine/ana/ctrnn-gpu.js')
   const trial=JSON.parse(readFileSync(new URL('../docs/people-body/captures/standing/ctrnn-4239/paired-6.json',import.meta.url)))
-  assert.deepEqual([...defaultWeights()],trial.actor)
+  assert.deepEqual([...defaultWeights()],validate(trial).actor)
   assert.deepEqual(studioActor({},'rise',{brain:false}),studioActor({},'rise'))
   assert.match(motorWGSL,/down && !rising/)
   assert.match(motorWGSL,/ask\[j\]=reflexInput\[j\]\*\(1\.\+gain/)
@@ -152,7 +184,7 @@ test('recovery exploration persists within a block and resets across actors',()=
   assert.deepEqual(smooth.slice(0,3*block),independent.slice(0,3*block))
   for(let i=3;i<5;i++){
     for(let j=0;j<outputs;j++){
-      const p=i*block+50+j
+      const p=i*block+actionStart+j
       assert.equal(smooth[p],independent[p])
       for(let k=p+width;k<(i+1)*block;k+=width)
         assert.ok(Math.abs(smooth[k]-persistence*smooth[k-width]-Math.sqrt(1-persistence**2)*independent[k])<1e-6)
@@ -164,9 +196,9 @@ test('foot approach earns credit without satisfying weight transfer',async()=>{
   const {recoveryScore}=await import('../scripts/ana-ctrnn.mjs')
   const score=offset=>{
     const s={ticks:210,grounded:true,satAt:170}
-    const f=new Float32Array(89)
-    f.set([.1,offset,.8,.22,0,.5,.1,.4,.1],64)
-    f.set([.4,.25,0,1,.03,0,0,0,.1,.69],79)
+    const f=new Float32Array(width)
+    f.set([.1,offset,.8,.22,0,.5,.1,.4,.1],telemetry+2)
+    f.set([.4,.25,0,1,.03,0,0,0,.1,.69],telemetry+17)
     const reward=recoveryScore(s,f)
     assert.equal(s.loadedAt,undefined)
     assert.equal(s.bestLoad,0)
@@ -195,9 +227,9 @@ test('brief or interrupted sole contact after sitting cannot earn sustained plan
   const {recoveryScore,branchQuality}=await import('../scripts/ana-ctrnn.mjs')
   const s={ticks:1,grounded:true,satAt:1}
   const step=(frames,feet)=>{
-    const f=new Float32Array(89)
-    f.set([.05,.4,.8,.14,feet,.6,.1,.5,.15],64)
-    f.set([.36,.45,0,1,.1,0,0,0,.1,.6],79)
+    const f=new Float32Array(width)
+    f.set([.05,.4,.8,.14,feet,.6,.1,.5,.15],telemetry+2)
+    f.set([.36,.45,0,1,.1,0,0,0,.1,.6],telemetry+17)
     while(frames--){s.ticks++;recoveryScore(s,f)}
   }
   step(23,.08);step(1,0)
@@ -220,10 +252,10 @@ test('a smaller floor impact cannot hide head-to-body impact during recovery',as
   assert.match(contact,/c.a==16 \|\| c.b==16/)
   assert.match(contact,/write\(4094,max\(internal,selfLoad/)
   const f=new Float32Array(width)
-  f.set([.05,.21,.8,.14,.15,.5,.1,.4,.2],64)
-  f.set([.38,.4,0,1,.1,0,0,0,.1,.66],79)
+  f.set([.05,.21,.8,.14,.15,.5,.1,.4,.2],telemetry+2)
+  f.set([.38,.4,0,1,.1,0,0,0,.1,.66],telemetry+17)
   const score=force=>{
-    f[89]=force
+    f[telemetry+27]=force
     return recoveryScore({ticks:100,grounded:true},f)
   }
   assert.ok(score(500)<score(0))
@@ -241,8 +273,8 @@ test('unloading the pelvis onto both feet pays continuously and lift must persis
   const {recoveryScore}=await import('../scripts/ana-ctrnn.mjs')
   const frame=(seat,hip=.12,feet=.21)=>{
     const f=new Float32Array(width)
-    f.set([.1,.27,.77,hip,feet,seat,.1,.35,.1],64)
-    f.set([.43,seat,0,1,.1,.1,0,0,.1,.7],79)
+    f.set([.1,.27,.77,hip,feet,seat,.1,.35,.1],telemetry+2)
+    f.set([.43,seat,0,1,.1,.1,0,0,.1,.7],telemetry+17)
     return f
   }
   const start={grounded:true,satAt:100,ticks:160,plantTicks:40}
@@ -310,7 +342,7 @@ test('parallel seat practice uses independent smooth exploration in the two form
   explore(b,random(91),false)
   assert.deepEqual(a.slice(0,block),b.slice(0,block))
   for(const lane of [1,2,3,4]){
-    const i=lane*block+50
+    const i=lane*block+actionStart
     assert.equal(a[i],b[i])
     assert.notEqual(a[i],a[i-block])
     assert.ok(Math.abs(a[i+width]-persistence*a[i]-Math.sqrt(1-persistence**2)*b[i+width])<1e-6)

@@ -9,8 +9,7 @@ const recovery=process.argv.includes('--recover')
 const [out,minutes='30',seed='1',resume]=process.argv.slice(2).filter(x=>x!=='--ctrnn'&&x!=='--recover')
 if(!out || !(+minutes>0 && +minutes<=120) || !Number.isSafeInteger(+seed))throw Error('Expected OUT MINUTES SEED')
 mkdirSync(out,{recursive:true})
-const model=resume?JSON.parse(readFileSync(resume)):initial()
-validate(model)
+const model=validate(resume?JSON.parse(readFileSync(resume)):initial())
 // Preserve the starting counters even if the deadline interrupts a pair.
 const origin={seed:+seed,updates:model.updates,samples:model.samples,resume:resume??null}
 writeFileSync(out+'/origin.json',JSON.stringify(origin)+'\n')

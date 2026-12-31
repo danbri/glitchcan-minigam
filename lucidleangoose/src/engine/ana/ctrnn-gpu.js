@@ -1,7 +1,7 @@
 // Shared recurrent muscle controller. The shipped actor comes from
 // local PPO stream 4239, update 35. The hand-set seed is for comparison.
 import trained from './stance.json' with { type: 'json' }
-export const defaultWeights=()=>checkedWeights(trained)
+export const defaultWeights=()=>upgradeActor(trained)
 import { retinaWGSL } from './retina-gpu.js'
 export const senses=[
   'forward','side','vx','vz','vertical','pitch','roll','pitchRate','rollRate','height',
@@ -9,13 +9,30 @@ export const senses=[
   'activation','reserve','tension','length','pathSpeed','power','rightTouch','leftTouch','tissue','spin',
   'armCommand','trunkCommand','legCommand','digitCommand','windFront','windSide','sound','soundSide',
   'leftPop','leftContrast','rightPop','rightContrast','travel','swing',
+  'rightHandLoad','leftHandLoad','seatLoad',
 ]
-export const effectors=[0,1,17,18,20,21,22,23,24,26,27,28]
+// The final six independent requests are used while rising. Zero new
+// readouts preserve every previously learned command, including the
+// existing feed-through from leg effort into the shoulder and elbow.
+export const locomotionOutputs=12
+export const effectors=[0,1,17,18,20,21,22,23,24,26,27,28,3,6,78,13,16,79]
 export const cells=6, outputs=effectors.length, features=senses.length
 const recurrent=cells*features, bias=recurrent+cells*cells, tau=bias+cells, readout=tau+cells
 export const parameterCount=readout+outputs*cells
 export const brainWords=features+cells+outputs+4+4
 export const sceneWords=80
+// Expand the 44-input, 12-output actor without shifting recurrence,
+// time constants or existing readouts. New sensor columns and arm rows
+// start at zero, so no untested arm effort is deployed on upgrade.
+export function upgradeActor(old){
+  if(old.length===parameterCount)return checkedWeights(old)
+  if(old.length!==384||!old.every(Number.isFinite))throw RangeError('Invalid v1 CTRNN weights')
+  const w=new Float32Array(parameterCount)
+  for(let i=0;i<cells;i++)w.set(old.slice(i*44,(i+1)*44),i*features)
+  w.set(old.slice(cells*44),recurrent)
+  return checkedWeights(w)
+}
+
 export function reflexWeights(){
   const w=new Float32Array(parameterCount)
   const drive=(cell,inputs)=>{
@@ -27,9 +44,9 @@ export function reflexWeights(){
   }
   drive(0,{forward:.6,vx:.65,pitch:.5,pitchRate:.25,windFront:.12,trunkCommand:-.04,travel:-.04})
   drive(1,{side:.55,vz:.65,roll:.55,rollRate:.25,windSide:.12,soundSide:.08,swing:-.05})
-  drive(2,{rightLoad:.25,rightSlip:.32,rightKnee:.32,rightTouch:.13,legCommand:-.05,side:.2,vz:.4})
-  drive(3,{leftLoad:.25,leftSlip:.32,leftKnee:.32,leftTouch:.13,legCommand:-.05,side:-.2,vz:-.4})
-  drive(4,{vertical:-.35,height:-.5,otherSupport:.35,limit:.22,jointSpeed:.12,jointPosition:.025,
+  drive(2,{rightLoad:.25,rightSlip:.32,rightKnee:.32,rightTouch:.13,rightHandLoad:.18,legCommand:-.05,side:.2,vz:.4})
+  drive(3,{leftLoad:.25,leftSlip:.32,leftKnee:.32,leftTouch:.13,leftHandLoad:.18,legCommand:-.05,side:-.2,vz:-.4})
+  drive(4,{vertical:-.35,height:-.5,seatLoad:.25,otherSupport:.35,limit:.22,jointSpeed:.12,jointPosition:.025,
     activation:.16,reserve:-.04,tension:.1,length:.02,pathSpeed:.16,power:.16,tissue:.1,spin:.12,
     armCommand:.04,digitCommand:.02})
   drive(5,{leftPop:.8,leftContrast:.22,rightPop:-.8,rightContrast:-.22,sound:.2,soundSide:-.32})
@@ -99,10 +116,18 @@ fn interoception(){
    rates+=rate;
    if(i<72){power+=rate*force;}
  }
- var touch=vec2f(0.);
+ var touch=vec2f(0.);var support=vec3f(0.);
  for(var j=0u;j<u32(last(1969));j++){
    let a=2000+16*j;
    let force=abs(last(a+11))/(dt*weight);
+   // Only the floor can support a palm. Exclude hand-to-thigh and
+   // finger self-contact, which still belong to the general touch signal.
+   if(u32(last(a+2))==1001u){
+     let link=u32(last(a+1));
+     if(link==0u){support.z+=force;}
+     if(link==4u || (link>=17u && link<=31u) || link==50u || link==51u || link==54u){support.x+=force;}
+     if((link>=33u && link<=48u) || link==52u || link==53u || link==55u){support.y+=force;}
+   }
    for(var k=1u;k<=2;k++){
      let part=u32(last(a+k));
      if(part==1001u){continue;}
@@ -135,7 +160,8 @@ fn interoception(){
    amplitude,amplitude*sound.z/max(length(sound),.1),
    state[retina],state[retina+1],state[retina+2],state[retina+3],
    select(select(0.,1.,(mode>=1 && mode<=3) || mode==12),-1.,state[14]>=2.),
-   select(select(0.,signOf(u32(state[2])),state[1]==2.),x(24),state[14]>=2.));
+   select(select(0.,signOf(u32(state[2])),state[1]==2.),x(24),state[14]>=2.),
+   support.x,support.y,support.z);
  for(var i=0u;i<${features};i++){state[obs0+i]=clamp(values[i],-1.,1.);}
 }
 fn recurrentControl(down:bool,rising:bool){
@@ -158,7 +184,8 @@ fn recurrentControl(down:bool,rising:bool){
    var z=0.;
    for(var j=0u;j<${cells};j++){z+=neural[${readout}u+i*${cells}u+j]*next[j];}
    let effort=select(2.*tanh(.5*z),0.,down && !rising);
-   state[adjust+i]=effort;peak=max(peak,abs(effort));
+   let applied=select(effort,0.,!rising && i>=${locomotionOutputs}u);
+   state[adjust+i]=applied;peak=max(peak,abs(applied));
  }
  // Joint reflexes are feed-through inputs. The recurrent readout sets
  // their gain, then requests extra recruitment on the larger axes.
@@ -171,7 +198,7 @@ fn recurrentControl(down:bool,rising:bool){
    let gain=select(.005,.08,rising);
    ask[j]=reflexInput[j]*(1.+gain*state[adjust+channel]);
  }
- for(var i=0u;i<${outputs};i++){
+ for(var i=0u;i<${locomotionOutputs};i++){
    // The hip and knee reflexes request 420–490 Nm per radian. Give
    // the learned effort authority over roughly 0.15 radian at the
    // strong joints, still limited by actual muscle capacity.
@@ -188,6 +215,15 @@ fn recurrentControl(down:bool,rising:bool){
      ask[a]-=6.*state[s];
      ask[a+1]+=4.*state[s+1];
      ask[a+3]+=5.*state[s+2];
+     // Bilateral shoulder flexion, elbow flexion and clavicular
+     // elevation. Signed efforts go through the ordinary bounded
+     // recruitment solve. The girdle load also reaches the scapula.
+     let arm=${locomotionOutputs}u+3*k;
+     ask[jointEffector[arm]]+=48.*state[adjust+arm];
+     ask[jointEffector[arm+1]]+=24.*state[adjust+arm+1];
+     let girdle=32.*state[adjust+arm+2];
+     ask[jointEffector[arm+2]]+=girdle;
+     ask[80+k]+=.6*girdle;
    }
  }
  previous[4096*row+4094]=peak;

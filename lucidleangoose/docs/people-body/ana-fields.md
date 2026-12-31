@@ -617,7 +617,7 @@ This remains a local small-signal approximation. It leaves the internal wave his
 
 Holosuite runs one continuous-time recurrent neural network (CTRNN) for every live motion. [Open Body](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?stance=1) for monitoring. The default [stance weights](../../src/engine/ana/stance.json) come from local stream 4239 at update 35. Linear policy checkpoints are incompatible.
 
-**What runs now.** [ctrnn-gpu.js](../../src/engine/ana/ctrnn-gpu.js) exports the exact input order, joint indices and weight layout. The 384 floats are 6 × 44 input weights, 6 × 6 recurrent weights, 6 biases, 6 time constants and a 12 × 6 output projection. Each batch shares the weights. Every body retains independent hidden values, filtered commands and held sensory values through dispatch reordering. A fresh actor loads its own posture profile and clears transient state. Both brain and body commit only after the submission passes validation. The optional monitor copies a 70-float slice into the ordinary display transfer for the visible Body tab.
+**What runs now.** [ctrnn-gpu.js](../../src/engine/ana/ctrnn-gpu.js) exports the exact input order, joint indices and weight layout. The 438 floats are 6 × 47 input weights, 6 × 6 recurrent weights, 6 biases, 6 time constants and an 18 × 6 output projection. Each batch shares the weights. Every body retains independent hidden values, filtered commands and held sensory values through dispatch reordering. A fresh actor loads its own posture profile and clears transient state. Both brain and body commit only after the submission passes validation. The optional monitor copies a 79-float slice into the ordinary display transfer for the visible Body tab.
 
 The motor reads current joint feedback for all 82 axes, muscle activity and capacity for all 150 paths, prior path tension, length and velocity, centre of mass, spin, trunk and pelvis orientation, sole loads and slip, contacts, four passive tissue modes, recent excitation in four groups, task and swing side. These are pooled features. The path power estimate covers the first 72, whose length rates have linear units. Tendon rates are normalized to fibre length. There is no cardiovascular, respiratory or metabolic model. The mechanical signals cannot establish physiological fatigue.
 
@@ -663,11 +663,11 @@ node scripts/ana-stability-ppo.mjs --recover /tmp/ana-1 45 123
 node scripts/ana-stability-ppo.mjs --recover /tmp/ana-2 45 456 /tmp/ana-1/candidate.json
 ```
 
-Each stream starts with the 384 Holosuite reflex weights unless given an `ana-ctrnn-v1` checkpoint. The optimizer also stores a separate linear value estimate and curriculum counters. A restart uses new episodes and zero initial neural state. Supply a fresh seed and output directory. To evaluate a saved actor in the ordinary batch, pass its `actor` array as `weights` to `motorBatch` and set `brain:true` on the studio actors.
+Each stream starts with the expanded Holosuite weights unless given an `ana-ctrnn-v1` or `ana-ctrnn-v2` checkpoint. The optimizer also stores a separate linear value estimate and curriculum counters. A restart uses new episodes and zero initial neural state. Supply a fresh seed and output directory. To evaluate a saved actor in the ordinary batch, pass `validate(checkpoint).actor` as `weights` to `motorBatch` and set `monitor:true` on the studio actors.
 
 The practice browser instruments the live WebGPU controller. It adds independent Gaussian noise (σ = 0.55) to the twelve readouts before the bounded effort nonlinearity, request filter and muscle recruitment. Falling still suppresses the residual. All observations, hidden updates, inference, muscle recruitment, contact and physical integration run on WebGPU. The host saves checkpoints and performs the offline PPO update. It never drives a body from the replay.
 
-The tape holds 44 sensors, hidden state before and after, raw sampled actions, and the tick and physical measurements for each actor. The trainer retains the sampled innovations for the old likelihood. Tick zero lacks a preceding head and force frame and is excluded. Every 144 ticks (0.6 s) the trainer replays each sequence from its recorded initial state. It stops before optimization for a hidden or sampled-command discrepancy of 0.0001 or more. The four clipped PPO passes differentiate through the sequence, including log time constants. History is detached at rollout boundaries. There is no extra warm-up prefix yet. The critic uses the last observation as an approximate cutoff bootstrap and zero at episode end.
+The tape holds 47 sensors, hidden state before and after, raw sampled actions, and the tick and physical measurements for each actor. The trainer retains the sampled innovations for the old likelihood. Tick zero lacks a preceding head and force frame and is excluded. Every 144 ticks (0.6 s) the trainer replays each sequence from its recorded initial state. It stops before optimization for a hidden or sampled-command discrepancy of 0.0001 or more. The four clipped PPO passes differentiate through the sequence, including log time constants. History is detached at rollout boundaries. There is no extra warm-up prefix yet. The critic uses the last observation as an approximate cutoff bootstrap and zero at episode end.
 
 **First curriculum stage.** Each 3 s episode has quiet stance and opposite lateral impulses with randomized onset, magnitude and a small fore-aft component. Visual distractors vary independently of the impulses. All three actors use the same body proportions and moving palm masses. Measure speed, foot support, tilt, non-foot support, slip, falls, peak head load and the RMS and maximum activation of the 72 proximal paths. The reward charges for motion, effort and losing support. The fixed comparison is the default CTRNN checkpoint with exploration disabled. Reference and candidate see the same fresh test conditions. These comparisons guide the curriculum, so reserve separate trials for final evaluation.
 
@@ -1039,3 +1039,28 @@ the reference reached 192 constraints, the ordinary solve peaked at 109,
 and the compact mirror peaked at 38. The 12 actors matched for 2,880
 poses and all 432,000 muscle commands. This removes one failure mode of
 practice. No arm-support probe was installed as a movement policy.
+
+### Independent recovery arm effort in CTRNN v2
+
+The previous recurrent outputs modulated the shoulders and elbows
+through the hip and knee channels. The same six cells now also receive
+right hand, left hand and pelvic floor loads in body weights, clipped at
+one. These are impulses from the preceding solve. Touching the other
+arm or thigh cannot register as ground support. Six readouts independently
+modulate shoulder flexion, elbow flexion and girdle elevation on each
+side during recovery. Every request goes through muscle recruitment.
+The protective landing and ordinary standing paths suppress those six
+readouts. PPO excludes their samples from the likelihood while suppressed.
+
+The shipped v1 checkpoint retains all of its original coefficients.
+Loading it adds zeros for the three new input columns, six arm readouts
+and three critic features. The controller, optimizer and display share
+the same dimensions. The gradient check includes transitions into and
+out of active arm control with correlated exploration.
+
+A local five-minute Chromium WebGPU wiring run resumed the archived
+update 270 candidate with seed 615. Thirteen updates used 8,504 new
+active decisions. All 18 added input weights and 36 readout weights
+changed. Worst replay error was 1.38e-6. The deadline interrupted
+the first training episode before any paired screen. These are
+implementation checks only. The public checkpoint is unchanged.

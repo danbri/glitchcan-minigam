@@ -1,10 +1,12 @@
 // Recurrent PPO for the *same* weights used by motorBatch({weights}).
 // Only the training browser gets Gaussian exploration and a rollout tape.
 import { cells as H, outputs as A, features as F, parameterCount as N,
-  checkedWeights, defaultWeights } from '../src/engine/ana/ctrnn-gpu.js'
+  upgradeActor, locomotionOutputs, checkedWeights, defaultWeights } from '../src/engine/ana/ctrnn-gpu.js'
 import { interval, normal } from './ana-stability.mjs'
 const rec=H*F, bias=rec+H*H, tau=bias+H, read=tau+H
-export const sigma=.55, width=90, block=interval*width
+// [senses, previous cells, action, telemetry (including next cells)]
+export const actionStart=F+H, telemetry=actionStart+A
+export const sigma=.55, width=telemetry+28, block=interval*width
 // One correlation window per 100 ms action block. The marginal
 // variance stays fixed. Never share an innovation between actors.
 export const persistence=Math.exp(-1/(240*.05))
@@ -12,16 +14,22 @@ export function explore(tape,rng,recovery,firstFall=3){
   for(let p=0;p<tape.length;p+=width){
     const rho=recovery && p>=firstFall*block && p%block ? persistence : 0
     for(let j=0;j<A;j++){
-      const i=p+50+j
+      const i=p+actionStart+j
       tape[i]=(rho?rho*tape[i-width]:0)+Math.sqrt(1-rho*rho)*sigma*normal(rng)
     }
   }
 }
 export function initial(){
-  return {kind:'ana-ctrnn-v1',actor:[...defaultWeights()],critic:Array(F+1).fill(0),updates:0,samples:0}
+  return {kind:'ana-ctrnn-v2',actor:[...defaultWeights()],critic:Array(F+1).fill(0),updates:0,samples:0}
 }
 export function validate(m){
-  if(m.kind!=='ana-ctrnn-v1'||m.critic.length!==F+1||!m.critic.every(Number.isFinite)||
+  if(m?.kind==='ana-ctrnn-v1'){
+    if(!Array.isArray(m.actor)||m.actor.length!==384||!Array.isArray(m.critic)||m.critic.length!==45)
+      throw Error('Invalid v1 CTRNN checkpoint')
+    m={...m,kind:'ana-ctrnn-v2',actor:[...upgradeActor(m.actor)],
+      critic:[...m.critic.slice(0,-1),0,0,0,m.critic.at(-1)]}
+  }
+  if(m?.kind!=='ana-ctrnn-v2'||!Array.isArray(m.critic)||m.critic.length!==F+1||!m.critic.every(Number.isFinite)||
     ![m.samples,m.updates].every(n=>Number.isSafeInteger(n)&&n>=0))throw Error('Invalid CTRNN checkpoint')
   if(!Number.isInteger(m.level??0)||(m.level??0)<0||(m.level??0)>8||![0,1].includes(m.passes??0))
     throw Error('Invalid curriculum')
@@ -80,27 +88,28 @@ export function traceBrain(source){
 @group(0) @binding(6) var<storage,read_write> tape:array<f32>;
 fn recurrentControl(down:bool,rising:bool){
  let at=(row*${interval}u+u32(x(3))%${interval}u)*${width}u;
- for(var k=0u;k<${H};k++){tape[at+44+k]=state[hidden+k];}
+ for(var k=0u;k<${H};k++){tape[at+${F}u+k]=state[hidden+k];}
 `)
   source=replace(source,'   let effort=select(2.*tanh(.5*z),0.,down && !rising);',`
-   z+=tape[at+50+i];
-   tape[at+50+i]=z;
+   z+=tape[at+${actionStart}u+i];
+   tape[at+${actionStart}u+i]=z;
    let effort=select(2.*tanh(.5*z),0.,down && !rising);`)
   return replace(source,' previous[4096*row+4094]=peak;',`
  for(var k=0u;k<${F};k++){tape[at+k]=state[obs0+k];}
+ let metrics=at+${telemetry}u;
  let offset=length(vec(4).xz-.5*(foot(0).xz+foot(1).xz)-vec2f(.045,0.));
  var sq=0.;var highest=0.;
  for(var k=0u;k<72;k++){
    let a=x(\${drives}u+5*k);
    sq+=a*a;highest=max(highest,a);
  }
- tape[at+62]=x(3);tape[at+63]=select(1.,0.,down && !rising);
- tape[at+64]=length(vec(8));tape[at+65]=offset;
- tape[at+66]=x(21);tape[at+67]=x(1)-x(23);
- tape[at+68]=min(load(0),load(1))/(9.81*x(31));tape[at+69]=x(27)/(9.81*x(31));
- tape[at+70]=sq/72.;tape[at+71]=highest;
- tape[at+72]=length(vec(12));
- for(var k=0u;k<${H};k++){tape[at+73+k]=state[hidden+k];}
+ tape[metrics+0]=x(3);tape[metrics+1]=select(1.,0.,down && !rising);
+ tape[metrics+2]=length(vec(8));tape[metrics+3]=offset;
+ tape[metrics+4]=x(21);tape[metrics+5]=x(1)-x(23);
+ tape[metrics+6]=min(load(0),load(1))/(9.81*x(31));tape[metrics+7]=x(27)/(9.81*x(31));
+ tape[metrics+8]=sq/72.;tape[metrics+9]=highest;
+ tape[metrics+10]=length(vec(12));
+ for(var k=0u;k<${H};k++){tape[metrics+11+k]=state[hidden+k];}
  // Same contact impulses and mechanical powers that drove this body.
  var seat=0.;var head=0.;var selfHead=0.;var workRate=0.;
  for(var k=0u;k<u32(last(1969));k++){
@@ -115,11 +124,11 @@ fn recurrentControl(down:bool,rising:bool){
    if(part==16){head+=loadN;}
  }
  for(var k=0u;k<72;k++){workRate+=abs(last(1504+3*k)*last(1506+3*k));}
- tape[at+79]=x(5)-x(23);tape[at+80]=seat/(9.81*x(31));tape[at+81]=head;
- tape[at+82]=select(0.,1.,rising);tape[at+83]=workRate/x(31);
- tape[at+84]=x(8);tape[at+85]=x(9);tape[at+86]=x(10);
- tape[at+87]=last(1983)/max(.001,last(1972));tape[at+88]=headPosition().y-x(23);
- tape[at+89]=selfHead;`)
+ tape[metrics+17]=x(5)-x(23);tape[metrics+18]=seat/(9.81*x(31));tape[metrics+19]=head;
+ tape[metrics+20]=select(0.,1.,rising);tape[metrics+21]=workRate/x(31);
+ tape[metrics+22]=x(8);tape[metrics+23]=x(9);tape[metrics+24]=x(10);
+ tape[metrics+25]=last(1983)/max(.001,last(1972));tape[metrics+26]=headPosition().y-x(23);
+ tape[metrics+27]=selfHead;`)
 }
 
 // Replay the recorded sensor sequence. Hidden state is detached only at
@@ -168,8 +177,15 @@ export function policy(w,paths){
       if(s.active){
         const prior=frames[t-1]
         const rho=prior?.s.active&&!prior.s.terminal?(s.rho??0):0
+        // Arm outputs outside recovery have no physical effect. Do
+        // not give them credit for standing or protective bracing.
+        const used=s.armActive===false?locomotionOutputs:A
         const variance=sigma*sigma*(1-rho*rho)
-        const e=mu.map((v,i)=>s.action[i]-v-(rho?rho*(prior.s.action[i]-prior.mu[i]):0))
+        // When a channel comes online, its preceding sample was
+        // exploration only. Condition on that noise as a constant.
+        const linked=i=>i<locomotionOutputs||prior?.s.armActive!==false
+        const e=mu.slice(0,used).map((v,i)=>s.action[i]-v-
+          (rho?rho*(linked(i)?prior.s.action[i]-prior.mu[i]:prior.s.noise[i]):0))
         const log=e.reduce((v,r,i)=>{
           const old=s.noise[i]-(rho?rho*prior.s.noise[i]:0)
           return v+old*old-r*r
@@ -177,10 +193,10 @@ export function policy(w,paths){
         const ratio=Math.exp(clamp(log,-12,12))
         const r=s.advantage*ratio, bound=s.advantage*clamp(ratio,.8,1.2)
         objective+=Math.min(r,bound)
-        if(r<=bound && Math.abs(log)<12)for(let i=0;i<A;i++){
+        if(r<=bound && Math.abs(log)<12)for(let i=0;i<used;i++){
           const d=r*e[i]/variance
           derivative[i]+=d
-          carry[i]=-rho*d
+          carry[i]=linked(i)?-rho*d:0
         }
       }
       for(let i=0;i<A;i++)for(let j=0;j<H;j++){
@@ -297,15 +313,15 @@ export function advance(model,failures){
 // Progress must follow actual contact. A stable seat requires load under
 // the pelvis and a clear head. An incidental crouch is not a completed rise.
 export function recoveryScore(s,frame){
-  const [speed,offset,up,hip,feet,other,square,peak,spin]=frame.slice(64,73)
-  const [com,seat,head,rising,power,vx,vy,vz,ke,eye]=frame.slice(79,89)
+  const [speed,offset,up,hip,feet,other,square,peak,spin]=frame.slice(telemetry+2,telemetry+11)
+  const [com,seat,head,rising,power,vx,vy,vz,ke,eye]=frame.slice(telemetry+17,telemetry+27)
   const v=[vx,vy,vz]
   const a=v.map((z,i)=>240*(z-(s.velocity?.[i]??z)))
   const jerk=Math.hypot(...a.map((z,i)=>z-(s.acceleration?.[i]??z)))
   s.velocity=v;s.acceleration=a
   if(hip<.37&&com<.52&&other>.1)s.grounded=true
   if(!s.grounded)return 0
-  const selfHead=frame[89]??0
+  const selfHead=frame[telemetry+27]??0
   s.lastHead=head+selfHead;s.currentUp=up
   const clear=head<2 && eye>.32
   const seated=clear&&seat>.045&&hip<.38&&up>.60&&speed<.48

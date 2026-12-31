@@ -38,10 +38,10 @@ test('standing effort measures four bilateral trunk paths',async()=>{
 test('compact continuous controller accepts bounded time scales and independent bilateral requests', async()=>{
   const {cells,senses,effectors,reflexWeights,checkedWeights,parameterCount}=await import('../src/engine/ana/ctrnn-gpu.js')
   const w=reflexWeights()
-  assert.equal(parameterCount,384)
+  assert.equal(parameterCount,438)
   assert.deepEqual(checkedWeights(w),w)
-  assert.equal(new Set(senses).size,44)
-  assert.equal(new Set(effectors).size,12)
+  assert.equal(new Set(senses).size,47)
+  assert.equal(new Set(effectors).size,18)
   assert.throws(()=>checkedWeights(w.slice(1)),RangeError)
   const start=cells*(senses.length+cells+1)
   const invalid=w.slice()

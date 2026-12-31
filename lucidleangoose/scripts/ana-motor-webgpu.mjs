@@ -177,7 +177,7 @@ try {
     if(support){
       const {supportTrials}=await import('./ana-support-trials.mjs')
       const data=await supportTrials(device,batch,module,studioActor,equilibrium,corePaths,reserve?raw:null,stress)
-      if(weights)data.controller='ana-ctrnn-v1'
+      if(weights)data.controller='ana-ctrnn-v2'
       if(faults.length)throw Error(faults.join(' / '))
       return data
     }
