@@ -73,7 +73,7 @@ And in the recordings of slt and clb themselves (WORLD): their own pitch, our me
 
   The parts add up to the whole (UTMOS22 -0.086 of -0.088, NISQA -0.263 of -0.256, SCOREQ -0.282 of -0.253, DistillMOS -0.450 of -0.335), so nothing important is counted two times. But the order "melody, then stops" is over 2 SE in two judges only; in UTMOS22 the two are equal; and the stops lose by 2 SE in two judges only. By my rule 5 the reason is **likely, not sure**.
 - 05:03 UTC, A5 (M, 16 new texts, 126 stops, af_heart with our lengths): middle time error **6.5 -> 4.0 ms**, over 10 ms 30 -> 12 %, error of the depth 6.1 -> 3.6 dB. The record says 6.2 -> 3.8 and 28 -> 11 %. JavaScript and Python: 123 of 124 stops equal in 0.05 ms, the largest difference 1.8 ms.
-- 05:05 UTC, clips (M): made again from the committed code. The 14 clips `now` and `repair` of the woman and the 28 clips of the man are the published ones (likeness of the wave 0.997 to 1.000; the rest is mp3). The page of `page.sh` gives the same samples as people-live-16 of master, both women (one text).
+- 05:05 UTC, clips (M): made again from the committed code. The 14 clips `now` and `repair` of the woman (p1 `now` sentence by sentence) and the 28 clips of the man are the published ones (likeness of the wave 0.997 to 1.000; the rest is mp3). The page of `page.sh` gives the same samples as people-live-16 of master, both women (one text).
 - 05:06 UTC, likeness from text (M, my 16 texts; highest of the ten readers in three models): woman `now` 0.28 / 0.34 / 0.19, repair 0.27 / **0.33** / 0.16; man `today` 0.22 / 0.30 / 0.18, `bright` 0.22 / 0.29 / 0.17, `sharp` 0.22 / 0.30 / 0.18. **The man without a correction 0.36 (reader jmk): over the limit.** On the clip texts he has 0.349. His 7 clips `no-correction` are published on the branch of the clear words.
 - 05:09 UTC, bands at 48 kHz (M, 16 texts, one noise): woman, repair against `now`: no band from 70 Hz to 14 kHz changes by more than 0.14 dB. Man against Kokoro at 9.3 to 11.2 kHz: +1.4 (none), +2.2 (`today`), +1.9 (`bright`, `sharp`) dB: nothing new. Kokoro ends at 12 kHz.
 - 05:09 UTC, B4, hisses at 2.5 to 7 kHz against the teacher (M, 43 hisses in my texts): none +1.8, `today` -0.8, **`bright` +1.2, `sharp` +0.9**. Here both are inside the limit of 1.5 dB. The record had +0.6 and +0.1 on texts A, +3.2 and +2.6 on texts B. So this rule depends on the texts more than on the voice.
@@ -87,3 +87,28 @@ And in the recordings of slt and clb themselves (WORLD): their own pitch, our me
 | lnh | 0.62 | 0.59 | 0.48 | 0.45 |
 
   **Our melody is nearer to real women than Kokoro's melody is.** The repair is as near as ours. So the distance to Kokoro is not a fault by itself.
+- 05:20 UTC, **A1, the repair of the woman on 16 new texts, four new noises** (M, against `now`; in how many texts it is higher):
+
+| | UTMOS22 | NISQA-TTS | SCOREQ | DistillMOS |
+|---|---|---|---|---|
+| af_heart / `now` / repair | 4.472 / 4.259 / 4.346 | 3.640 / 3.324 / 3.468 | 4.809 / 4.350 / 4.528 | 4.363 / 3.463 / 3.688 |
+| **both parts** | **+0.087 (0.022) 14** | **+0.144 (0.062) 12** | **+0.178 (0.035) 15** | **+0.224 (0.062) 12** |
+| only the stops | +0.045 (0.017) 13 | +0.042 (0.028) 10 | +0.077 (0.017) 16 | +0.115 (0.039) 13 |
+| only the melody | +0.047 (0.019) 13 | +0.118 (0.044) 13 | +0.119 (0.026) 15 | +0.099 (0.062) 10 |
+
+  The gain is there again and is larger than in the record. Each part helps by itself (rule 2), and the two gains add up. About 41, 46, 39 and 25 % of the distance to Kokoro's own sound comes back.
+- 05:20 UTC, **A2, first two judges: only a melody of af_heart helps** (M, 16 new texts, our lengths, two noises, change against ours, UTMOS22 / NISQA-TTS):
+
+| melody | change |
+|---|---|
+| `a` middle of ours and the older af_heart network (the repair) | **+0.065 (0.017) / +0.094 (0.044)** |
+| `h` the older af_heart network alone | +0.066 (0.024) / +0.199 (0.043) |
+| `t` af_heart's own answer | +0.075 (0.028) / +0.108 (0.059) |
+| `b` middle of ours and af_bella | -0.019 (0.037) / +0.023 (0.059) |
+| `x` af_bella alone | -0.099 (0.055) / +0.030 (0.050) |
+| `c` middle of two draws of our network | -0.009 (0.016) / -0.060 (0.034) |
+| `d` the second draw alone | +0.002 (0.020) / +0.009 (0.060) |
+| `f` ours, as wide as `a` | +0.009 (0.011) / +0.020 (0.031) |
+
+  So the gain is not a mean of two errors and not more spread. It comes only from the melody of the one voice whose sound our picture network and mouth network learned.
+- 05:25 UTC, pages (M, Chromium at phone size, machine busy): `page.sh` and `page3.sh` build; all checks passed; first sound: women 61 to 74 ms, `manplain` 66 to 77, `mancorrect` 182 to 201, `mansharp` 186 to 206, `manclear` 160 to 172 ms; Stop works; no errors. `same.mjs`: 60 of 60 comparisons of other persons have equal samples; 135 sounds of the repaired woman are finite.
