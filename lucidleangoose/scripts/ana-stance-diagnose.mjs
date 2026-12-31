@@ -93,7 +93,8 @@ export async function compare(state,record){
       const data=await record([seed,back,ankle].join('-'),{actor,tickets},14)
       const rows=data.map(({path})=>{
         const {report:r}=evaluateMotion(path,'balance')
-        return {early:stanceWindow(path,3).quality,quality:stanceWindow(path,14).quality,
+        const opening=stanceWindow(path,3),trial=stanceWindow(path,14)
+        return {early:opening.quality,quality:trial.quality,opening:opening.terms,stance:trial.terms,
           held:r.longest.stand,standing:r.standing,grounded:r.groundedAt,firstExit:stanceTrace(path).exit,
           head:r.peakHead,digits:r.peakDigits,variation:r.commandVariation,effort:r.activationIntegral}
       })
@@ -149,8 +150,28 @@ export async function diagnose(state,record){
     centeredCosine:agreement(centered)}
 }
 
+// Follow the best uninterrupted hold beyond the promotion window.
+// A transient reset wobble can obscure the later loss of balance.
+export async function follow(state,record){
+  const blocks=26
+  const trials=[]
+  for(const seed of [1907,918227]){
+    const tickets=cohort(seed,0,true).map((c,i)=>({id:'test-'+i,seed:i,scale:0,task:'balance',
+      condition:{...c,course:0,air:[0,0]}}))
+    const data=await record(String(seed),{actor:state.actor,tickets},blocks)
+    for(const {ticket,path} of data){
+      const {report:r}=evaluateMotion(path,'balance')
+      const lesson=stanceWindow(path,stanceBlocks[state.level])
+      trials.push({seed,id:ticket.id,lesson:lesson.quality,tail:lesson.tail,
+        held:r.longest.stand,standing:r.standing,grounded:r.groundedAt,
+        duration:path.at(-1).tick*path[0].seconds,best:stanceTrace(path).best})
+    }
+  }
+  return {round:state.round,level:state.level,trials}
+}
+
 if(import.meta.main){
-  const file=process.argv.slice(2).find(s=>s!=='--long')??'docs/people-body/proprioception/deployed.json'
+  const file=process.argv.slice(2).find(s=>!s.startsWith('--'))??'docs/people-body/proprioception/deployed.json'
   const text=readFileSync(file,'utf8')
   const {id,state:{revision}}=JSON.parse(text)
   const state=decodeLearner(text,revision)
@@ -159,7 +180,7 @@ if(import.meta.main){
     args:['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-vulkan=swiftshader','--enable-features=Vulkan']})
   try{
     const session=await openRecorder(await browser.newPage(),recordingPlan(state))
-    const run=process.argv.includes('--long')?compare:diagnose
+    const run=process.argv.includes('--follow')?follow:process.argv.includes('--long')?compare:diagnose
     const result=await run(state,async (name,plan,blocks=stanceBlocks[0])=>{
       const rows=await session.record(plan,{blocks})
       for(const {path,ticket} of rows){

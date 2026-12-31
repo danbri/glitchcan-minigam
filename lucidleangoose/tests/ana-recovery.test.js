@@ -207,7 +207,7 @@ test('stance trace uses the scorer boundaries and physical clock, including simu
     assert.equal(first.speed.seconds,11*(1/hz))
     const {report}=evaluateMotion(path,'balance')
     assert.ok(Math.abs(exit.seconds-entered-report.longest.stand)<1e-9)
-    assert.deepEqual(stanceTrace(episode(hz,[floor,8])),{entered:null,exit:null,first:{}})
+    assert.deepEqual(stanceTrace(episode(hz,[floor,8])),{entered:null,exit:null,first:{},best:null})
     assert.equal(stanceTrace(episode(hz,[stand,8])).exit,null)
   }
 })
@@ -247,4 +247,28 @@ test('calf and neck costs depend on drift, pitch, activation and elapsed seconds
     assert.equal(terms(backwards,id).calfCost,0)
   }
   assert.equal(terms(arched,34).neckCost,0)
+})
+
+test('longest stance distinguishes reset wobble, later failure and a censored hold',()=>{
+  const wobble={...stand,spin:.6}
+  const path=episode(240,[stand,3],[wobble,1],[stand,8],[{...stand,speed:.2,offset:.15},1])
+  const dt=1/240
+  assert.deepEqual(stanceTrace(path).best,{ticks:8,start:3*dt,end:11*dt,failed:['speed','offset']})
+  assert.equal(stanceTrace(path.slice(0,-1)).best.failed,null)
+  path[8].live=false
+  assert.deepEqual(stanceTrace(path).best,{ticks:5,start:3*dt,end:8*dt,failed:['disabled']})
+})
+
+test('frozen comparisons supply both physical windows to the promotion scorer',async()=>{
+  const {compare,follow}=await import('../scripts/ana-stance-diagnose.mjs')
+  const state={round:1,level:6,actor:probeMuscles()}
+  const record=async (_,plan,blocks)=>plan.tickets.map(ticket=>({
+    ticket,path:episode(240,[stand,blocks*interval])
+  }))
+  const {results}=await compare(state,record)
+  assert.equal(results.length,13)
+  assert.ok(results.every(r=>Number.isFinite(r.score)&&!r.improves))
+  const {trials}=await follow(state,record)
+  assert.equal(trials.length,12)
+  assert.ok(trials.every(t=>t.standing&&t.best.failed===null&&t.tail===1))
 })

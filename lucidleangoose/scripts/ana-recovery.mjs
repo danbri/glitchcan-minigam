@@ -108,11 +108,13 @@ function support(p){
 export function stanceTrace(path){
   checkPath(path)
   const dt=path[0].seconds
-  let entered=null,exit=null
+  let entered=null,exit=null,best=null,run=0
   const first={}
   for(let t=1;t<path.length;t++){
     const p=path[t].physics
     const {stand,standChecks}=support(p)
+    run=path[t-1].live&&stand?run+1:0
+    if(run>(best?.ticks??0))best={ticks:run,start:(t-run)*dt,end:t*dt,failed:null}
     if(entered===null){
       if(path[t-1].live&&stand)entered=t*dt
       continue
@@ -120,10 +122,11 @@ export function stanceTrace(path){
     const failed=Object.keys(standChecks).filter(k=>!standChecks[k])
     if(!path[t-1].live)failed.push('disabled')
     if(!failed.length)continue
+    if(best&&best.failed===null)best.failed=failed
     exit??={seconds:t*dt,failed}
     for(const k of failed)first[k]??={seconds:t*dt,value:k==='total'?p.right+p.left:k==='disabled'?1:p[k]}
   }
-  return {entered,exit,first}
+  return {entered,exit,first,best}
 }
 
 // Height above a ledge must not increase credit while falling off it.

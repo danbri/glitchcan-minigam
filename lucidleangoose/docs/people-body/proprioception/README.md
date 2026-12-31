@@ -1,5 +1,7 @@
 # Proprioceptive muscle policy
 
+[Quiet stance review at rounds 980 and 1008](stance-review.md)
+
 [One-time motif initialization after round 172](motifs.md) · [Paired measurements](motif-comparison.json)
 
 [Inspect a live sensor](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?network=physical) · [Input units and frames](../ana-clock.md#reference-frames)
