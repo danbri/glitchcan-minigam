@@ -1,0 +1,30 @@
+{
+ "description": "A test build: the man and the woman of Geckospeach without the slide that was the same in each statement. They speak any English text live in your browser.",
+ "title": "Test build: a repaired melody for the man and the woman, live",
+ "h1": "A repaired melody for the man and the woman",
+ "head": [
+  "<strong>A test build of 31 December 2026. No person has judged the repaired melody yet.</strong>",
+  "<strong>Why:</strong> until now, our voices said each statement with the same slide. The voice started high, made a large step up after each comma, and fell a lot at the end. Real readers do this too, but only about half as much.",
+  "<strong>New:</strong> the slide is smaller, by a simple rule. The rule has twelve numbers for each voice. We took them from the mean of 35 real readers. Nothing comes by chance. Questions are the same as before, and all other parts of the voice are the same.",
+  "<strong>Question 1: which melody is more natural, the repaired one or the one until now?</strong> Use the same text with some sentences for both.",
+  "<strong>Question 2: does the end of a sentence sometimes sound unfinished?</strong> That is the risk of the repair, most of all in short single sentences with the woman. Please note the sentence.",
+  "<strong>Result of the measures:</strong> we made 66 measures of the melody and compared them with 36 other real readers. With the melody until now, 18 are outside the range of the readers. With the repaired one, 5 are outside.",
+  "<strong>Result of the other tests: no clear gain and no clear loss.</strong> Programs that guess the opinion of listeners give both melodies nearly the same points. In loud noise, programs hear the same number of words. In 20 single plain sentences, the repaired melody is less like ten other readers than the melody until now. So your ear must decide."
+ ],
+ "persons": [
+  ["manevenmean", "Man, repaired melody"],
+  ["manboth", "Man, melody until now"],
+  ["womanevenmean", "Woman, repaired melody"],
+  ["womanclear", "Woman, melody until now"]
+ ],
+ "examples": [
+  "The bakery in our street sells one sort of bread. It is brown, heavy and a little salty. On Fridays there is also a cake, but you must come before nine. The baker sings while he works, and he sings badly.",
+  "The village shop closes at noon on Wednesdays. Nobody remembers why. Visitors knock on the door, look at their watches, and walk away. Then the owner opens a window upstairs and asks them what they need. She always says yes in the end.",
+  "I waited for you at the wrong entrance for half an hour.",
+  "Pack your boots, a scarf, two jumpers and that silly orange hat.",
+  "The bridge is closed until spring, so the bus goes round by the farm.",
+  "Our train stopped outside the city for no clear reason. After ten minutes the driver told us that there was a cow on the line. Everybody laughed. The cow, he said, was in no hurry at all."
+ ],
+ "what": "The repaired melody is the middle of the melody until now and of the mean of 32 readings of a network that learned from 244 readers, and then twelve numbers for the place in the sentence. Both networks for this learned from LibriTTS (H. Zen and others, 2019, CC BY 4.0; made from LibriVox recordings); one part of the melody until now learned from Kokoro.",
+ "record": "https://github.com/danbri/glitchcan-minigam/blob/wip/geckospeach-slide/geckopeach/research/melody-rule-20261231/README.md"
+}
