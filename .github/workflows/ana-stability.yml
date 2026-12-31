@@ -8,6 +8,11 @@ on:
         type: choice
         options: ['15','45','90']
         default: '45'
+      transfer_stream:
+        description: Worker to train only the four seated transfer outputs
+        type: choice
+        options: ['none','1','2']
+        default: 'none'
       resume_run:
         description: Optional archived run ID for continued practice
         type: string
@@ -50,6 +55,7 @@ jobs:
         env:
           MINUTES: ${{ inputs.minutes }}
           STREAM: ${{ matrix.stream }}
+          TRANSFER: ${{ inputs.transfer_stream }}
           RESUME: ${{ inputs.resume_run }}
           CANDIDATE: ${{ inputs.resume_candidate }}
         run: |
@@ -69,7 +75,9 @@ jobs:
           elif [[ -n "$CANDIDATE" ]]; then
             exit 1
           fi
-          node scripts/ana-stability-ppo.mjs --recover "$RUNNER_TEMP/ana" "$MINUTES" "$seed" "${checkpoint[@]}"
+          mode=(--recover)
+          if [[ "$STREAM" == "$TRANSFER" ]]; then mode+=(--transfer-only); fi
+          node scripts/ana-stability-ppo.mjs "${mode[@]}" "$RUNNER_TEMP/ana" "$MINUTES" "$seed" "${checkpoint[@]}"
       - name: Audit frozen comparisons
         run: node scripts/ana-ctrnn-report.mjs "$RUNNER_TEMP/ana"
       - name: Test the final checkpoint with the studio controller
