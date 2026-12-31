@@ -88,6 +88,8 @@ const transferAxis=array<u32,${transferAxes.length}>(${transferAxes.join(',')});
 var<private> flexionDrive:array<f32,${transferAxes.length}>;
 var<private> row:u32;
 fn roomSense(i:u32)->f32{return chamber[row*${sceneWords}u+i];}
+// The time elapsed in one mechanical tick, including body scaling.
+fn neuralStep()->f32{return dt*sqrt(roomSense(2));}
 fn scene3(i:u32)->vec3f{return vec3f(roomSense(i),roomSense(i+1),roomSense(i+2));}
 fn last(i:u32)->f32{return previous[row*4096+i];}
 fn last3(i:u32)->vec3f{return vec3f(last(i),last(i+1),last(i+2));}
@@ -183,7 +185,7 @@ fn recurrentControl(down:bool,rising:bool){
    var z=neural[${bias}u+i];
    for(var j=0u;j<${features};j++){z+=neural[i*${features}u+j]*state[obs0+j];}
    for(var j=0u;j<${cells};j++){z+=neural[${recurrent}u+i*${cells}u+j]*state[hidden+j];}
-   let a=1.-exp(-dt/neural[${tau}u+i]);
+   let a=1.-exp(-neuralStep()/neural[${tau}u+i]);
    next[i]=mix(state[hidden+i],tanh(z),a);
  }
  for(var i=0u;i<${cells};i++){state[hidden+i]=next[i];}
@@ -255,6 +257,6 @@ fn rememberCommands(){
    total[group]+=out[i];
  }
  let n=vec4f(26.,12.,34.,${muscles-72}.);
- for(var k=0u;k<4;k++){state[recent+k]+=dt/(.08+dt)*(total[k]/n[k]-state[recent+k]);}
+ for(var k=0u;k<4;k++){state[recent+k]+=neuralStep()/(.08+neuralStep())*(total[k]/n[k]-state[recent+k]);}
 }
 `

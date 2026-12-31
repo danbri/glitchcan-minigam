@@ -8,7 +8,7 @@ import { checkedWeights, parameterCount, cells, features, outputs } from '../src
 function fixture(){
   const m=initial(),r=random(31),samples=n=>Array.from({length:n},()=>r()-.5)
   const path=Array.from({length:18},(_,t)=>({
-    before:samples(cells),x:samples(features),noise:samples(outputs),
+    stepSeconds:Math.sqrt(.985)/240,before:samples(cells),x:samples(features),noise:samples(outputs),
     active:t!==6,advantage:r()-.5,reward:r(),terminal:t===17
   }))
   for(const {s,h,prev,mu} of replay(m.actor,path)){

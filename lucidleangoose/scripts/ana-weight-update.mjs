@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { compare, initial, validate } from './ana-ctrnn.mjs'
 import { checkedWeights } from '../src/engine/ana/ctrnn-gpu.js'
+import { cohort } from './ana-cohort.mjs'
 import { checkPolicy } from './ana-check-policy.mjs'
 
 export function improvement({base, snapshot, reference, candidate}) {
@@ -13,10 +14,12 @@ export function improvement({base, snapshot, reference, candidate}) {
   const actor = [...checkedWeights(validate(snapshot).actor)]
   assert.equal(reference.stage, 'reference')
   assert.equal(candidate.stage, 'candidate')
-  for (const field of ['id','seed','updates','samples','push','impact','objects']) {
+  for (const field of ['id','seed','updates','samples','push','impact','objects','conditions','level']) {
     assert.ok(reference[field] != null)
     assert.deepEqual(reference[field], candidate[field], 'Unmatched '+field)
   }
+  assert.deepEqual(reference.conditions,cohort(reference.seed,reference.id,true,reference.level),
+    'Expected held-out conditions')
   assert.equal(candidate.updates, snapshot.updates)
   assert.equal(candidate.samples, snapshot.samples)
   const a = reference.stats, b = candidate.stats

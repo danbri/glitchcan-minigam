@@ -13,6 +13,7 @@ import Film
 import Nearest
 import Pavement
 import AnaControl
+import AnaClock
 
 /-! Run: lake env lean Axioms.lean. Every theorem may use only propext, Classical.choice and Quot.sound. -/
 #print axioms Pyramid.parent_is_unique
@@ -252,3 +253,11 @@ import AnaControl
 #print axioms AnaControl.reject
 #print axioms AnaControl.hip_difference
 #print axioms AnaControl.zero_reflex_still_commands
+#print axioms AnaClock.within
+#print axioms AnaClock.bounded
+#print axioms AnaClock.gradual
+#print axioms AnaClock.implicit_step
+#print axioms AnaClock.physical_clock
+#print axioms AnaClock.recurrent_pair
+#print axioms AnaClock.reference_rates
+#print axioms AnaClock.isolated

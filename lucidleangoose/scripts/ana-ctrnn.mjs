@@ -2,6 +2,7 @@
 // Only the training browser gets Gaussian exploration and a rollout tape.
 import { cells as H, outputs as A, features as F, parameterCount as N,
   upgradeActor, effectors, locomotionOutputs, checkedWeights, defaultWeights } from '../src/engine/ana/ctrnn-gpu.js'
+import { solverHz } from '../src/engine/ana/anatomy-gpu.js'
 import { interval, normal } from './ana-stability.mjs'
 const rec=H*F, bias=rec+H*H, tau=bias+H, read=tau+H
 // [senses, previous cells, action, telemetry (including next cells)]
@@ -93,6 +94,22 @@ export function traceMotor(source){
   source=replace(source,'if(lane==0){previous[row*4096+4094]=0.;}','')
   source=replace(source,'audit = false, contactRows = 32','practice, audit = false, contactRows = 32')
   source=replace(source,'[input,history,output,display,scene,neural]', '[input,history,output,display,scene,neural,practice]')
+  // Body parameters are immutable for the lifetime of the trajectory.
+  // A peer accepting a bookmark also takes the saved physical model.
+  source=replace(source,'begun.push({w,mailbox,start,event})',`
+          if(first)state.condition=a.condition
+          if(state.condition!==a.condition)throw Error('Mismatched physical condition')
+          if(state.condition){
+            const {spec,terrain:floor}=state.condition
+            event[0]=spec.strength
+            event.set(floor,5)
+          }
+          begun.push({w,mailbox,start,event})`)
+  source=replace(source,'device.queue.writeBuffer(models, slot*modelWords*4, w.memory.buffer, model, modelWords*4)',`
+            if(state.condition){
+              state.length=state.condition.physical[0]
+              device.queue.writeBuffer(models,slot*modelWords*4,state.condition.physical)
+            }else device.queue.writeBuffer(models,slot*modelWords*4,w.memory.buffer,model,modelWords*4)`)
   // Practice only. Branch from a complete, committed on-device tick.
   // Copy the pose, contact cache, muscle history, hidden state and prior
   // observations together. No CPU pose data is accepted.
@@ -101,7 +118,7 @@ export function traceMotor(source){
       available()
       const actor=states.get(w), tick=w.motor_read(0,0)
       if(!actor||actor.fresh||!tick||tick%24||actor.resume)throw Error('Invalid branch point')
-      const k=actor.slot
+      const k=actor.slot,condition=actor.condition
       const rows=[[snapshot,4*(poseWords+memory)],[committedLinks,4*committedWords]]
       const saved=rows.map(([,size])=>device.createBuffer({size,usage:copy}))
       function transfer(restore,slot=k){
@@ -116,12 +133,17 @@ export function traceMotor(source){
       return {tick,close(){for(const b of saved)b.destroy()},restore(target=w){
         available()
         if(states.get(w)!==actor)throw Error('Expired branch')
-        // Practice workers have identical models. Only copy complete
-        // device snapshots, including the contact and recurrent state.
         const peer=states.get(target)
-        if(!peer||peer.fresh||peer.resume||peer.length!==actor.length)throw Error('Invalid practice peer')
+        if(!peer||peer.fresh||peer.resume)throw Error('Invalid practice peer')
+        if(peer.condition!==condition){
+          if(!condition||!peer.condition)throw Error('Missing physical condition')
+          device.queue.writeBuffer(models,peer.slot*modelWords*4,condition.physical)
+          peer.length=condition.physical[0]
+          peer.condition=condition
+        }
         transfer(true,peer.slot)
         peer.resume=tick
+        return condition
       }}
     },
     setWeights(data=defaultWeights()){`)
@@ -192,8 +214,11 @@ const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v))
 const value=(w,x)=>x.reduce((v,s,j)=>v+w[j]*s,w[F])
 export function replay(w,path){
   let h=path[0].before
-  const a=w.slice(tau,read).map(t=>1-Math.exp(-1/(240*t)))
+  const step=path[0].stepSeconds??1/solverHz
+  if(!(step>0&&Number.isFinite(step)))throw RangeError('Invalid recurrent step')
+  const a=w.slice(tau,read).map(t=>-Math.expm1(-step/t))
   return path.map(s=>{
+    if((s.stepSeconds??1/solverHz)!==step)throw Error('Mixed clocks in a trajectory')
     const prev=h
     const target=prev.map((_,i)=>{
       let v=w[bias+i]
@@ -203,7 +228,7 @@ export function replay(w,path){
     })
     h=target.map((v,i)=>prev[i]+a[i]*(v-prev[i]))
     const mu=Array.from({length:A},(_,i)=>h.reduce((v,z,j)=>v+w[read+i*H+j]*z,0))
-    return {s,prev,h,target,a,mu}
+    return {s,prev,h,target,a,mu,step}
   })
 }
 export function parity(w,path){
@@ -229,7 +254,7 @@ export function policy(w,paths){
     // the innovation itself is independent. Differentiate both terms.
     const carry=Array(A).fill(0)
     for(let t=frames.length-1;t>=0;t--){
-      const {s,prev,h,target,a,mu}=frames[t]
+      const {s,prev,h,target,a,mu,step}=frames[t]
       const derivative=carry.slice()
       carry.fill(0)
       if(s.active){
@@ -268,7 +293,7 @@ export function policy(w,paths){
       const back=dh.map((v,i)=>v*(1-a[i]))
       for(let i=0;i<H;i++){
         const d=dh[i]*a[i]*(1-target[i]**2)
-        grad[tau+i]-=dh[i]*(target[i]-prev[i])*(1-a[i])/(240*w[tau+i])
+        grad[tau+i]-=dh[i]*(target[i]-prev[i])*(1-a[i])*step/w[tau+i]
         grad[bias+i]+=d
         for(let j=0;j<F;j++)grad[i*F+j]+=d*s.x[j]
         for(let j=0;j<H;j++){

@@ -1,4 +1,6 @@
 import { defaultWeights, features, effectors } from '../src/engine/ana/ctrnn-gpu.js'
+import { secondsPerTick } from '../src/engine/ana/anatomy-gpu.js'
+import { bodies, cohort, loadBody } from './ana-cohort.mjs'
 import { interval, random } from './ana-stability.mjs'
 import { block, width, actionStart, telemetry, explore, freezeOutputs, seatPersistence, fit, parity, compare, advance, recoveryScore, recoveryScreen, branchQuality, practiceSeat, transferImpulse, quietApproach, requestAfterLanding, enteringSeat, approachQuality, practiceStart, practiceStats } from './ana-ctrnn.mjs'
 import { motorBatch, studioActor } from '../src/engine/ana/motor-gpu.js'
@@ -7,6 +9,7 @@ export async function run({device,module,model,minutes,seed,errors,recovery,froz
   const count=recovery?6:3,size=4*block*count,U=GPUBufferUsage
   const practice=device.createBuffer({size,usage:U.STORAGE|U.COPY_SRC|U.COPY_DST})
   const read=device.createBuffer({size,usage:U.MAP_READ|U.COPY_DST})
+  const create=bodies(module)
   const batch=await motorBatch(device,count,{practice})
   // Preserve the original actor's draws and disturbance schedule.
   const transferRng=random(seed+32452843)
@@ -16,16 +19,16 @@ export async function run({device,module,model,minutes,seed,errors,recovery,froz
   async function episode(id,stage,push,impact,objects){
     const train=stage==='train',weights=stage==='reference'?defaultWeights():model.actor
     batch.setWeights(weights)
+    const conditions=cohort(seed,id,!train,model.level).slice(0,count)
     const actors=push.map((_,i)=>{
-      const runtime=new WebAssembly.Instance(module,{}).exports
-      runtime.ana_who(0);runtime.ana_body(2)
-      if(!runtime.gpu_stand(1,0,0))throw Error('No standing seed')
+      const {runtime,condition}=create(conditions[i])
       // Use identical left/right distractors across the evaluation pair.
       const buffer=device.createBuffer({size:9*32,usage:U.STORAGE|U.COPY_DST|U.COPY_SRC})
       const data=new Float32Array(72)
       data.set([1.5,1.55,objects[i],.26,0,0,0,1])
       device.queue.writeBuffer(buffer,0,data)
-      return studioActor(runtime,i>=3?'rise':'balance',{scene:{count:+(objects[i]!==0),buffer}})
+      const scene={count:+(objects[i]!==0),buffer,air:condition.spec.air}
+      return {...studioActor(runtime,i>=3?'rise':'balance',{scene}),condition}
     })
     // One hard landing in three rehearses the studio's Fall → Get up
     // switch. The clock starts at observed grounding. No second shove,
@@ -72,13 +75,13 @@ export async function run({device,module,model,minutes,seed,errors,recovery,froz
               for(const i of peers)attempts.set(i,trial)
             }
             for(const [i,{saved,stats:copy}] of attempts){
-              saved.restore(actors[i].runtime)
+              actors[i].condition=saved.restore(actors[i].runtime)
               starts[i]=saved.tick-step*interval
               stats[i]=practiceStats(copy)
             }
           }
         }
-        if(step===impact)for(let i=1;i<count;i++)actors[i].runtime.ana_push(...push[i])
+        for(const [i,actor] of actors.entries())loadBody(actor,step===impact?push[i]:undefined)
         const tape=new Float32Array(size/4)
         const bout=peers.length?Math.floor((step-limit)/rehearsal):0
         const rho=seatPersistence[bout]
@@ -111,6 +114,7 @@ export async function run({device,module,model,minutes,seed,errors,recovery,froz
         if(errors.length||!data.every(Number.isFinite))throw Error(errors.join(' / ')||'Nonfinite rollout')
         for(const [i,s] of stats.entries()){
           const w=actors[i].runtime
+          const stepSeconds=secondsPerTick(actors[i].condition.physical[0])
           const [internal,load]=new Float32Array(w.memory.buffer,w.gpu_mailbox()+4094*4,2)
           s.selfHeadN=Math.max(s.selfHeadN,internal)
           s.headN=Math.max(s.headN,load)
@@ -136,7 +140,7 @@ export async function run({device,module,model,minutes,seed,errors,recovery,froz
             const first=focused&&peers.includes(i)?effectors.length:frozenOutputs
             const armActive=!!data[p+telemetry+20]
             const transferActive=!!data[p+telemetry+32]
-            paths[i].push({x:slice(0,features),before:slice(features,actionStart),after:slice(telemetry+11,telemetry+17),
+            paths[i].push({stepSeconds,x:slice(0,features),before:slice(features,actionStart),after:slice(telemetry+11,telemetry+17),
               action:slice(actionStart,telemetry),armActive,frozenOutputs:first,transferActive,
               bilateral:bilateral.includes(i),recovering:fallTrial&&!!s.grounded,rho:train&&fallTrial&&(k||carry)?rho:0,
               noise:[...tape.subarray(p+actionStart,p+telemetry)],reward,
@@ -184,7 +188,7 @@ export async function run({device,module,model,minutes,seed,errors,recovery,froz
           if(train||step+1===limit)await window.record({id,stage,steps:step+1,
             ...(recovery&&train?{quietApproach:quiet}:{}),...(request?{request}:{}),
             ...(peers.length?{bout,origin,focused,correlation:rho,boutEnd:terminal}:{}),
-            ...(recovery&&train?{practice:step>=limit?'branch':'whole',peers,branches:[...branches].map(([i,b])=>[i,b.saved.tick,b.stats.satAt?'seat':i===0?'squat':'partial'])}:{}),seed,push,impact,objects,error,
+            ...(recovery&&train?{practice:step>=limit?'branch':'whole',peers,branches:[...branches].map(([i,b])=>[i,b.saved.tick,b.stats.satAt?'seat':i===0?'squat':'partial'])}:{}),seed,push,impact,objects,error,level:model.level??0,conditions:actors.map(a=>a.condition.spec),
             updates:model.updates,samples:model.samples,stats:results,snapshot:train?model:undefined})
           if(step+1===practiceEnd)return results
         }

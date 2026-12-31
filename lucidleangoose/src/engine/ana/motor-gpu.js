@@ -4,7 +4,7 @@ import { reliefBase, reliefCount, digitBase } from './hand-gpu.js'
 // recruitment. Muscle forces, contacts and all integration run in WGSL.
 import { reportContacts as maxContacts } from './contacts-gpu.js'
 import { mechanicsWGSL, scratchWords } from './mechanics-gpu.js'
-import { linkCount, muscleCount, muscleReport, tendonBase, jointCount, fibres, hill, terrain, modelWords, seedWords, poseWords, modeBase, splitBase, splitWords, frameWords, ledgerWords } from './anatomy-gpu.js'
+import { muscleClockWGSL, linkCount, muscleCount, muscleReport, tendonBase, jointCount, fibres, hill, terrain, modelWords, seedWords, poseWords, modeBase, splitBase, splitWords, frameWords, ledgerWords } from './anatomy-gpu.js'
 import walk from './walk.json' with { type: 'json' }
 import trail from './trail.json' with { type: 'json' }
 import sports from './sports.json' with { type: 'json' }
@@ -58,7 +58,7 @@ export const motorWGSL = `
 // Keep the history ABI independent of the number of active muscles.
 var<workgroup> state:array<f32,${memory}>;
 var<workgroup> out:array<f32,${count}>;
-const dt=1./240.;
+${muscleClockWGSL}
 const pi=3.14159265;
 const walk=${policy(walk)};
 const trail=${policy(trail)};
@@ -654,8 +654,8 @@ fn movement(mode:u32,t:f32){
 // anatomical route. Unmet effort is discarded, never sent to the solver.
 fn recruit(lane:u32){
  let slow=x(11);
- let riseRate=dt/(.025*slow+dt);
- let fallRate=dt/(.050*slow+dt);
+ let riseRate=activationDelta(1.,true,slow);
+ let fallRate=activationDelta(1.,false,slow);
  // The previous solution can carry antagonist tension indefinitely.
  // Only the starting guess decays. Keep full requests, six sweeps and
  // activation bounds, including on the first tick after a disturbance.

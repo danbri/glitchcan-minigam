@@ -4,6 +4,8 @@
 
 [Open the standalone preview](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/). Use HTTPS or localhost with WebGPU enabled. The startup image comes from the actual room. Wait for the WebGPU indicator and live measurements before judging motion. Software adapters and reduced-motion browsers start paused. Software shader compilation can take several minutes.
 
+[Neural timing, six-body WebGPU checks and limits](ana-clock.md)
+
 ## See muscle activation during motion
 
 [Shadowbox with activation](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?activation=1&move=box&view=trunk) opens the torso camera. Press Play or step once if paused. Choose **Anatomy → Muscle activation** to toggle the overlay in any assembled view. Pause to compare Dressed, Skin, Muscles, Bones or Tets on one tick. Explode temporarily suspends the overlay because the physical attachments stay together as the display separates.

@@ -78,7 +78,7 @@ for(const dir of process.argv.slice(2)){
       return s
     }
     const a=get('reference'),b=get('candidate')
-    for(const k of ['push','impact','objects'])assert.deepEqual(a[k],b[k])
+    for(const k of ['push','impact','objects','conditions'])assert.deepEqual(a[k],b[k])
     assert.deepEqual((recovery?recoveryScreen:compare)(a.stats,b.stats),p.failures)
     for(const f of p.failures)failures[f]=(failures[f]??0)+1
     if(!p.failures.length)passed.push(p.id)

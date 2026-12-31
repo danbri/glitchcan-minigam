@@ -4,8 +4,8 @@
 import { chromium } from 'playwright'
 import { readFileSync, mkdirSync, writeFileSync, renameSync, appendFileSync } from 'node:fs'
 import { effectors, locomotionOutputs } from '../src/engine/ana/ctrnn-gpu.js'
-import { trainingContacts } from './ana-stability.mjs'
-import { initial, fixedParameters, validate, traceBrain, traceMotor } from './ana-ctrnn.mjs'
+import { practicePage } from './ana-practice-page.mjs'
+import { initial, fixedParameters, validate } from './ana-ctrnn.mjs'
 import { improvement } from './ana-weight-update.mjs'
 import { checkPolicy } from './ana-check-policy.mjs'
 const recovery=process.argv.includes('--recover')
@@ -52,18 +52,7 @@ try{
     }
     return false
   })
-  await page.route('**/*',r=>{
-    const u=new URL(r.request().url()),name=u.pathname.slice(1).replace(/^src\/engine\/ana\//,'')
-    if(u.origin!=='https://ana.test')return r.abort()
-    if(!name)return r.fulfill({body:'<!doctype html>',contentType:'text/html'})
-    if(['ana-stability.mjs','ana-ctrnn.mjs','ana-ctrnn-rollout.mjs'].includes(name))return r.fulfill({body:readFileSync(new URL(name,import.meta.url)),contentType:'text/javascript'})
-    if(!/^[a-z-]+\.(js|wasm|json)$/.test(name))return r.abort()
-    const file=new URL('../src/engine/ana/'+name,import.meta.url)
-    const contentType=name.endsWith('.js')?'text/javascript':name.endsWith('.json')?'application/json':'application/wasm'
-    const patch={'motor-gpu.js':traceMotor,'ctrnn-gpu.js':traceBrain,'contacts-gpu.js':trainingContacts}[name]
-    return r.fulfill({body:patch?patch(readFileSync(file,'utf8')):readFileSync(file),contentType})
-  })
-  await page.goto('https://ana.test/')
+  await practicePage(page)
   await page.evaluate(async ({model,seed,minutes,recovery,frozenOutputs})=>{
     const module=await WebAssembly.compileStreaming(fetch('./controller.wasm'))
     const adapter=await navigator.gpu.requestAdapter()

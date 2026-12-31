@@ -6,6 +6,18 @@ import { reliefBase, reliefCount } from './hand-gpu.js'
 // One workgroup per body. Link positions are relative to the pelvis
 // origin in world axes, just like the solver's spatial velocity fields.
 // Keep the packed sections aligned with gpu_anatomy.rs and motor_frame.rs.
+// Solver time is normalized by sqrt(length/reference length). Neural
+// time constants are seconds. The model packs physical slowing divided
+// by that same time scale at m(3), mirrored by x(11) in the controller.
+export const solverHz=240
+export const secondsPerTick=lengthScale=>Math.sqrt(lengthScale)/solverHz
+export const muscleClockWGSL=/* wgsl */ `
+const dt=1./${solverHz}.;
+fn activationDelta(delta:f32,rising:bool,slow:f32)->f32{
+ let tc=select(.050,.025,rising)*slow;
+ return delta*dt/(tc+dt);
+}
+`
 export const linkCount = 60, jointCount = 82, fibres = 128 + 12*jointCount
 export const muscleCount = 150, muscleReport = 1504
 export const hill = fibres + 5*muscleCount + 2*576, terrain = 32 + 2*jointCount + muscleCount

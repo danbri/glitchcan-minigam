@@ -1,6 +1,7 @@
 // One physical actor and one GPU memory across changes of intent.
 // The host schedules physics and external disturbances. All control,
 // including limb feedback and recruitment, lives in motor-gpu.js.
+import { secondsPerTick } from './anatomy-gpu.js'
 import { fallDrill } from './fall-drill.js'
 import { grasp } from './grasp.js'
 import { motorBatch, studioActor, standingProfile } from './motor-gpu.js'
@@ -114,12 +115,12 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
     // Physics may run slower than wall time. Drive the volume on the
     // same clock as its skeleton, including when the GPU is saturated.
     takeSeconds() {
-      const seconds = completed * Math.sqrt(who.len) / 240
+      const seconds = completed * secondsPerTick(who.len)
       completed = 0
       return seconds
     },
     advance(dt) {
-      owed = Math.min(60, owed + dt * 240 / Math.sqrt(who.len))
+      owed = Math.min(60, owed + dt / secondsPerTick(who.len))
       if (owed >= 1) return pump()
     },
     awake(on) { if (!on) owed = 0 },
