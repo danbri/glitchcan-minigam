@@ -1,5 +1,5 @@
 """Puts the learned stops (stops.js) and the older melody into the code of a page folder.   python3 hooks.py <page folder>/engine
-person.stops: 'woman' -> data/new-voice-stops-woman.json. person.melody: 'own' -> with `reading`: pauses and lengths as before, but the melody of the own times of the person (`timing` of its rhythm)."""
+person.stops: 'woman' -> data/new-voice-stops-woman.json. person.melody: 0.5 -> with `reading`: pauses and lengths as before, but the melody of the older network of the person (`timing` of its rhythm), so many semitones higher."""
 import re, sys; f = sys.argv[1] + '/new-voice.js'; s = open(f).read()
 def swap(a, b, n=1):
     global s; assert s.count(a) == n, (s.count(a), a); s = s.replace(a, b)
@@ -26,14 +26,14 @@ swap("  lesson(name, add) {\n", """  stopsFile(name) {
 """)
 # the melody
 swap("  timerOf({ rhythm = 'own', reading, lengths }) {\n", """  timerOf({ rhythm = 'own', reading, lengths, melody }) {
-    if (melody) {
+    if (melody !== undefined) {
       const timer = this.timerOf({ rhythm, reading, lengths })
       if (!timer) return undefined
-      return (this.timers[`${rhythm} ${reading} ${lengths} ${melody}`] ||= Object.assign(Object.create(timer), { ownMelody: true }))
+      return (this.timers[`${rhythm} ${reading} ${lengths} ${melody}`] ||= Object.assign(Object.create(timer), { melodyUp: melody }))
     }
 """)
-swap("    const pitch = style ? style.melody(inputs) : readBothWays(this.pitch, inputs)\n", "    const theirs = style && !this.ownMelody\n    const pitch = theirs ? style.melody(inputs) : readBothWays(this.pitch, inputs)\n")
-swap("shift + (style ? this.reading.middle : this.higher) + 3 * pitch[k][j]", "shift + (theirs ? this.reading.middle : this.higher) + 3 * pitch[k][j]")
+swap("    const pitch = style ? style.melody(inputs) : readBothWays(this.pitch, inputs)\n", "    const theirs = style && this.melodyUp === undefined\n    const pitch = theirs ? style.melody(inputs) : readBothWays(this.pitch, inputs)\n")
+swap("shift + (style ? this.reading.middle : this.higher) + 3 * pitch[k][j]", "shift + (theirs ? this.reading.middle : this.higher + (this.melodyUp ?? 0)) + 3 * pitch[k][j]")
 # the stops
 swap("    return new HearingMouth(this.speaker, sentence)\n", "    return new HearingMouth(this.speaker, sentence, this.speaker.learnedStops[this.score.person.stops])\n")
 swap("  constructor(speaker, sentence) {\n    super(speaker, sentence)\n    this.sentence = sentence\n", "  constructor(speaker, sentence, learned) {\n    super(speaker, sentence)\n    this.sentence = sentence\n")

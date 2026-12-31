@@ -6,8 +6,8 @@ const [page, input, forms, out, noiseList] = process.argv.slice(2)
 const man = { reading: 'man', lengths: 'man', chance: 'man', lastValve: true, correct: true }
 const { person: body } = PERSONS.woman
 const FORMS = {
-  now: [body, 86], stops: [{ ...body, stops: 'woman' }, 86], melody: [{ ...body, melody: 'own' }, 86], both: [{ ...body, stops: 'woman', melody: 'own' }, 86],
-  mannow: [man, 82], manstops: [{ ...man, stops: 'man' }, 82], manmelody: [{ ...man, melody: 'own' }, 82], manboth: [{ ...man, stops: 'man', melody: 'own' }, 82],
+  now: [body, 86], stops: [{ ...body, stops: 'woman' }, 86], melody: [{ ...body, melody: 0.5 }, 86], both: [{ ...body, stops: 'woman', melody: 0.5 }, 86],
+  mannow: [man, 82], manstops: [{ ...man, stops: 'man' }, 82], manmelody: [{ ...man, melody: 0.5 }, 82], manboth: [{ ...man, stops: 'man', melody: 0.5 }, 82],
 }
 const e = await load(page)
 for (const f of readdirSync(page + '/engine/data').filter((f) => /^new-voice-stops-/.test(f))) e.speaker.addStops(f.slice(16, -5), readFileSync(`${page}/engine/data/${f}`, 'utf8'))
