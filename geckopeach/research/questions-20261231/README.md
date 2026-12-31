@@ -4,6 +4,27 @@ Branch `wip/geckospeach-ask` = `wip/geckospeach-room`. Start: the live engine `s
 **No person has judged this. Only the owner's ear decides; a computer score never proves a good voice.**
 Sections 1 to 5 and all texts were written and pushed before any number of this work. I had read the numbers of the earlier work: the woman lets 18 of 32 plain yes-or-no questions go up by 2 semitones or more, the man 10 of 12, readers 64 to 74 %.
 
+## Results in short
+**No person has judged this.** M measured, R read, I inferred, N not tested.
+1. **Readers** (M; 818 plain yes-or-no questions, about 200 readers): 76 % go up at the end by 2 semitones or more, about 6.5 semitones, half of them 4.6 to 10. The last strong syllable is low, then the pitch goes up to about 4 over the middle. Length and the last word change nothing. Short questions at the end ("isn't it?") 71 to 76 %; real choices ("A or B?") fall; question words 26 %.
+2. **Why the woman missed** (M): the plan asked for a rise each time, but only inside the last syllable, on top of a fall that her network makes there (1 to 5 semitones). In 10 of 12 misses 1.6 to 3.1 semitones were left. A short last syllable before a voiceless sound loses more. The man has the same cause, but weaker.
+3. **Repair:** `ask: true` (`scripts/engine.py`), persons `womanask` = `womandrift` + `ask`, `manask` = `mancalm` + `ask`. From the last strong syllable to the end: low, then up. Size and end height come from the text, so they differ.
+4. **Test on 18 new plain questions** (M, from the sound):
+
+| | go up | middle size, all | half are between | SD |
+|---|---|---|---|---|
+| readers (103 questions) | 76 (4) % | 5.7 | 2.7 and 8.3 | 4.0 |
+| woman until now | 12 of 18 | 2.6 | 1.5 and 4.2 | 2.1 |
+| **woman repaired** | **16 of 18** | 6.0 | 4.1 and 7.9 | 2.7 |
+| man until now | 13 of 18 | 4.8 | 1.8 and 5.7 | 2.6 |
+| **man repaired** | **16 of 18** | 5.3 | 3.9 and 8.9 | 3.5 |
+
+5. **Other kinds** (M): short questions at the end 10 of 12 (woman) and 11 of 12 (man), before 2 and 3. Choices 0 of 4 as before. Question words, choices and 20 statements: the same samples as before. All 43 older persons: the same samples.
+6. **Likeness** to the ten readers at most 0.33 (woman; 0.34 on questions alone) and 0.29 (man). No new clicks.
+7. **One rule is not met:** words, woman, in the first set 3 wrong of 175, before 1 (allowed: 2). With more sound: 12 of 783, before 9; the difference is one word, "uncle", heard as "ankle" each time. The man loses nothing.
+8. **Weak points:** both go up in 89 % of plain questions, readers 76 %; "Yes?" alone is 4 to 6 dB softer; the sizes differ less than those of readers; one change (least size 4 for "You sold the car?") came after the test and has its own small test.
+9. **Page:** `bash scripts/page.sh <empty folder>`, dry, passes page-check. Not published.
+
 ## 1. Questions
 1. What do many real readers do at the end of a question: share that goes up, size, where the rise starts, shape, and how does it change with the kind of question, the length and the last strong syllable?
 2. Why does the woman miss her rises: not asked for in the plan, too small, too late, cut, or lost in a quiet or voiceless last syllable?
@@ -106,3 +127,4 @@ Opinion programs are only reported. If 1, 2, 3 or 6 fails: no page.
 - 14:39 UTC (M): **likeness of the woman** to the nearest of the ten readers, three models. Over the 60 texts: 0.23, 0.33, 0.17 (until now 0.23, 0.34, 0.18). Over the 40 questions alone: 0.25, 0.34, 0.18 (until now 0.26, **0.352**, 0.20). The rule (0.35 or less) is met, near the limit in one model. My forecast "0.01 to 0.02 more" was wrong: it goes down a little.
 - 15:31 UTC (M): **likeness of the man**, 60 texts: 0.20, 0.29, 0.16 (until now 0.21, 0.30, 0.17). Met.
 - 15:31 UTC (M): **words in clear sound** (small Whisper, the 29 texts that changed, 175 words, noise 5; `data/words.json`): man 1 wrong, as before. **Woman 3 wrong, before 1: rule 8 (not more than one more) is NOT met, by one word.** New: "uncle" heard as "ankle", "ferry" as "fairy". Both are the last strong syllable, which is now lower. This rule does not stop the page (section 4), but it can be a real loss. **More sound, rule before the numbers:** the same 29 texts and the 16 of the second set, noises 7, 8 and 9, woman until now and repaired (3 times 45 texts, about 800 words). The loss is real if the repaired woman has over 1 % more wrong words. *Forecast (I):* 0.5 % more.
+- 16:21 UTC (M): **the larger check of words** (`data/words-more.json`): woman until now 9 wrong of 783, repaired 12: 0.4 % more, under the limit of 1 %. It is one word in all three noises: "You've met my uncle" is heard as "ankle". "Fairy" for "ferry" did not come back. The three noises give almost the same answers, so this is a check of 45 texts, not of 135.
