@@ -411,14 +411,27 @@ fn pull(s:ptr<function,Sum>,e:f32,k:f32,w:vec3f){ (*s).f+=k*e*w; (*s).a+=k*w.x*w
  let row2=vec3f(k2,k4,s.a.x*s.b.x-s.a.y*s.a.y);
  var d=vec3f(dot(row0,s.f),dot(row1,s.f),dot(row2,s.f))/det;
  // Embedded tissue recruits a tensile band beyond 1 mm of give.
- // Test the proposed displacement so a fast step cannot skip the
- // onset. Solve the active spring along the trial direction by a
- // rank-one inverse update, then apply the same volume line search.
+ // Solve the radial spring implicitly, including changes in direction
+ // during the step. For residual r=goal-d, (H+uI)r=H goal-f where
+ // u=K max(0,1-slack/|r|). |r| decreases monotonically with u for
+ // positive H. Bracket the scalar root before the volume line search.
  let gap=goal-d;
  if(S.waves!=0u && pin>0. && dot(gap,gap)>1.e-6){
-   let axis=normalize(gap);
-   let response=vec3f(dot(row0,axis),dot(row1,axis),dot(row2,axis))/det;
-   d+=response*((length(gap)-.001)/(1./(24.*pin)+dot(axis,response)));
+   let H=mat3x3f(s.a,vec3f(s.a.y,s.b.xy),vec3f(s.a.z,s.b.yz));
+   let rhs=H*goal-s.f;
+   let stiffness=48.*pin;
+   var lo=0.;
+   var hi=stiffness;
+   for(var iter=0u;iter<12u;iter++){
+     let u=.5*(lo+hi);
+     let a=H[0]+vec3f(u,0.,0.);
+     let b=H[1]+vec3f(0.,u,0.);
+     let c=H[2]+vec3f(0.,0.,u);
+     let cof=cross(b,c);
+     let r=vec3f(dot(cof,rhs),dot(cross(c,a),rhs),dot(cross(a,b),rhs))/dot(a,cof);
+     if((stiffness-u)*length(r)>.001*stiffness){lo=u;}else{hi=u;}
+     d=goal-r;
+   }
  }
  var need=1.; for(var r=0u;r<q.r1-q.r0;r++){ let c=kept[r]; let e=-dot(c.xyz,d); if(e>0.){ need=max(need,e/(.95*max(0.,c.w-bulkFloor())+1e-9)); } } let to=x+d/need; if(dot(to,to)<1e12){ state[at(X,i)]=vec4f(to,0.); } }
 // The rounds find the shape, but not the swing after a stop: each node away from the bones has a spring and a damper to that place, driven by a change in the speed of the bones.
