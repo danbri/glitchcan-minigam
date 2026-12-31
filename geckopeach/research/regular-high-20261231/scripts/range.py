@@ -18,5 +18,5 @@ print('\nby loudness (dB under the loud part of the same voice). Readers: lowest
 for a, b in GR:
     sel = lambda n: (D[n][0][:, 2] * 10 > a) & (D[n][0][:, 2] * 10 <= b); here = np.array([ref[0], ref[1], np.median(np.concatenate([D[n][0][sel(n)][:, 2] for n in ours]))]); g = lambda n: np.median(D[n][1][sel(n)] - (D[n][0][sel(n)] - here) @ B, 0); R = np.stack([g(n) for n in READ if sel(n).sum() > 60])
     for j, band in ((0, '0.1-1'), (1, '1-2.5'), (2, '2.5-5')): r = R[:, j]; q = np.percentile(r, [0, 10, 50, 90, 100]); print('%4d to %4d dB, %-6s' % (min(b, 0), a, band), ' '.join('%5.1f' % v for v in q), '|', '  '.join('%s %.1f (%d of %d, %+.1f)' % (n, g(n)[j], (r > g(n)[j]).sum(), len(r), (g(n)[j] - q[2]) / r.std(ddof=1)) for n in ours + no)); J['loudness'][f'{a} {band}'] = dict(readers=q.round(2).tolist(), **{n: round(float(g(n)[j]), 2) for n in ours + no})
-J['readers'] = READ; J['line'] = B.round(3).tolist()
+J['readers'] = READ; J['ref'] = ref.tolist(); J['line'] = B.round(3).tolist()
 if out: json.dump(J, open(out[0], 'w'), indent=0)
