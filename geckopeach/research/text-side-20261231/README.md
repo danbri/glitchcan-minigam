@@ -136,3 +136,17 @@ I expect the melody to be the largest part, and that about half of its loss is o
 
   Share of the rule (mean of the first two): **0.62**, range 0.44 to 1.13 (5 to 95 %, sentences drawn again). Points 1 and 2 of the rule are met. Forecast was 0.30: too low.
   Likeness from text, the highest of the ten readers in the three models: 0.241, 0.319, 0.138 (before 0.258, 0.323, 0.166). Point 4 is met. The words (point 3) are still to come.
+- 01:31 UTC, **the reason for the man** (M, today's correction, 23 choice texts, four noises, UTMOS22 / NISQA-TTS). All of the teacher am_michael 4.205 / 3.545, from text 4.020 / 3.386: loss 0.185 / 0.159.
+
+| lengths, melody, levels (network T, stops by rule) | UTMOS22 | NISQA-TTS |
+|---|---|---|
+| all of the teacher | 4.192 | 3.489 |
+| our lengths | 4.148 | 3.477 |
+| our melody | 3.953 | 3.350 |
+| all ours, but the teacher's melody | 4.151 | 3.478 |
+| all ours | 4.020 | 3.386 |
+| control: all from am_fenrir | 4.047 | 3.477 |
+| control: another reading of the same teacher | 4.223 | 3.444 |
+
+  With the true picture: stops by rule 4.147 / 3.529, the teacher's stops 4.211 / 3.563. So he has the same two losses: the melody (the largest) and the stops (0.064 in UTMOS22). In UTMOS22 am_fenrir's reading loses as much as ours; in NISQA-TTS it loses nothing, so for the man the fault of our melody is a little more sure than for the woman.
+- 01:31 UTC, **the same repairs for the man, forecast (I), choice texts:** stops from his picture network; the middle of our melody and that of his older network: +0.05 / +0.05 against today, share 0.3. If the share is 1/3 or more on the choice texts, one test on the 24 new texts.
