@@ -33,7 +33,7 @@ const paragraphsOf = (text, dictionary) => text.split(/\\n\\s*\\n/)
   .filter((count) => count).map((count) => ({ index: 0, count, said: new Set() }))
 
 // Only the first sentence is ready at once;"""),
-    ("    if (style && this.older && !style.rise) {", "    if (this.tune) {\n      const paragraph = place.paragraph ?? { index: 0, count: 1, said: new Set() }\n      pitch = this.tune.melody(s, inputs, paragraph, randomFrom(`tune ${place.index} ${place.chance ?? ''} ` + s.words.map((w) => w.text).join(' ')), this.female)\n    }\n    if (style && this.older && !this.tune && !style.rise) {"),
+    ("    if (style && this.older && !style.rise) {", "    if (this.tune) {\n      const paragraph = place.paragraph ?? { index: 0, count: 1, said: new Set() }\n      const drawn = this.tune.melody(s, inputs, paragraph, randomFrom(`tune ${place.index} ${place.chance ?? ''} ` + s.words.map((w) => w.text).join(' ')), this.female)\n      // In a question for yes or no it goes up too seldom: the melody of `reading` stays there.\n      if (style.rise) this.tune.heard(pitch, paragraph)\n      else pitch = drawn\n    }\n    if (style && this.older && !this.tune && !style.rise) {"),
     ("PEOPLE.woman9light =", "// The melody of one reading, from how many readers differ: research/reader-melody-20261231/README.md\nPEOPLE.mantune = { ...PEOPLE.manboth, tune: true }\nPEOPLE.womantune = { ...PEOPLE.womanclear, tune: true }\nPEOPLE.woman9light ="),
 ])
 for e in ('json', 'bin'): shutil.copy(f'{D}/new-voice-tune.{e}', E + '/data/')

@@ -62,10 +62,14 @@ export class ReaderMelody {
     const seen = this.readBothWays(this.enc, rows)
     const all = Array.from({ length: this.readings }, () => this.draw(seen, random)).sort((a, b) => a.likely - b.likely)
     const { out } = all[Math.floor(all.length / 2)] // not the most usual one, not the strangest one
+    paragraph.index++
+    this.heard(out, paragraph)
+    return out
+  }
+  // The next sentence of the paragraph hears the height and the end of this one.
+  heard(out, paragraph) {
     const height = out.map((y) => sum(y) / 4)
     paragraph.before = [sum(height) / height.length, sum(height.slice(-2)) / Math.min(2, height.length)]
-    paragraph.index++
-    return out
   }
   draw(seen, random) {
     const { dec, chance, chanceInside } = this
