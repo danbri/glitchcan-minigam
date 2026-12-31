@@ -102,3 +102,28 @@ World angles at 600 ms, in degrees, follow the Holosuite spirit levels. These ar
 | Both pairs | +7.2 | +4.6 | +0.5 | +5.2 |
 
 On round 944 the right and left sternocleidomastoid activations were 14.8% and 10.0% at 600 ms. The [stance reward](../../src/engine/ana/stance-feedback.js) directly scores head pitch only. The active model's neutral flexion moment arms for paths 34/70 and 35/71 are about +17.3 and −64.7 mm. Multiplying by their nominal 240 and 310 N capacities gives about +4.1 and −20.1 N·m per side before force-length, velocity or activation effects. These values describe the model, not human reference measurements. Check the attachment geometry and missing contributors before using a reward change to compensate for this leverage difference.
+
+## Can feedback beat the same effort played back?
+
+A relaxed body can show how much support muscle tension supplies. A higher hip alone cannot distinguish a controller correcting a fall from a braced body tipping over. Run `node scripts/ana-balance-controls.mjs` in `lucidleangoose` to compare the latest locally published policy with two controls. Supply a round from the menu as the optional argument. This offline test uses Chromium software WebGPU. It never saves training state or changes Holosuite.
+
+Each two-second run starts from the same reference body and flat floor. After 200 ms of quiet stance, apply a 5 N·s chest impulse over 100 ms, forward, backward, right or left. The policy gets no advance cue. Each group also includes an undisturbed trial.
+
+- **Live** lets all 150 muscle excitations follow the CTRNN throughout.
+- **Replay** supplies the exact tick-by-tick excitation sequence recorded in the live undisturbed trial. It preserves the timing of muscle commands while removing the response to the shove.
+- **Held** keeps the last pre-shove excitation of each muscle constant. It tests how far sustained bracing alone can go.
+
+All three retain activation delays, force-length and force-velocity effects, passive tissues, contact and gravity. Equal commands can therefore produce different forces. The check verifies the applied impulses, identical pre-shove observations, the control commands on every tick and exact reproduction of the undisturbed trajectory by replay.
+
+Only the 1.7 seconds after the impulse count. `hold` is the longest uninterrupted period that meets the existing foot support, height, uprightness, movement and contact criteria. `standing` requires a continuous second through the finish. `quality` averages the continuous balance score. `grounded` is time since reset at the first low, floor-supported state after the impulse. An absent grounding event is insufficient evidence of standing. Compare each push with its matched replay. A useful controller should also improve across varied directions, timings and body parameters.
+
+### First matched push results
+
+Mean longest continuous hold **after** the push, across four directions. The undisturbed runs are excluded. The [individual trials](balance-controls.jsonl) include both quiet and pushed results from software WebGPU.
+
+| Policy | Live | Replay | Held |
+| --- | ---: | ---: | ---: |
+| 980 | 224 ms | 223 ms | 233 ms |
+| 1008 | 176 ms | 176 ms | 152 ms |
+
+On 1008, live and replay hold durations matched for every direction. On 980, live gained one 240 Hz tick on the forward push and matched replay in the other three directions. Mean continuous quality differed by less than 0.0002 for each policy versus replay. Every live trial reached the floor within two seconds, including both quiet trials. These comparisons give little evidence of effective correction for this particular set of disturbances. The 1.4-second assessment can end before a falling body reaches the floor.
