@@ -4,6 +4,8 @@ description: Fit clothes to a body by script in Lucid Goose (lucidleangoose/scri
 ---
 # Garments
 
+For Ana read [Ana and Holosuite](../ana-holosuite/SKILL.md) first. Fit each optional item to the same rest tissue and test drape in motion. Avoid permanent suits and hard-coded wardrobe overrides.
+
 Numbers, commands and open faults: `docs/people-body/garments.md`. Rules for bodies: `person-bodies`.
 
 ## Rules

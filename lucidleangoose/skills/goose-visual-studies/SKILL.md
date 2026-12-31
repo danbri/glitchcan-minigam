@@ -5,11 +5,13 @@ description: Turn a Lucid Goose realtime scene into a still or motion study, the
 
 # From a game frame back to the engine
 
+For Ana read [Ana and Holosuite](../ana-holosuite/SKILL.md) first. The fruit tasks below are archived. Use the shared actor in Holosuite for present work and check motion over sequences across multiple seeds.
+
 ## Comparing Atlas with the source
 
 Use [the app map](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#multiverse) and keep the pose, clock and tide fixed while switching Atlas surface between Original colour and Live. Check contact shadows at the feet and near silhouettes. Then use Depth to check the water or ground and Orbit samples to expose missing surfaces around corners. Return to Live before judging animation. Compare [the earlier app](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/classic.html) on a matching route. Keep the original still, another angle and the failure in the [player record](../../docs/atlas-worlds.md).
 
-## Orchard and Drift market
+## Archived orchard and Drift market comparisons
 
 Test [Portrait](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#orchard?view=portrait&time=5) at 1, 5, 7.4, 11.8 and 16 seconds. Check both eyelids, the hairline, the collar and occlusion by fruit, foliage and the sleeve during the highest reach. Check [Fingers](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#orchard?view=fingers&time=1.1) against the Hand and Bough views. See [Faces](../faces/SKILL.md) for the coordinate frames. A head at rest follows the last apple until it settles.
 

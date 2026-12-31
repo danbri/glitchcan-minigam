@@ -3,91 +3,111 @@ on:
   workflow_dispatch:
     inputs:
       minutes:
-        description: Maximum practice minutes per worker
+        description: Maximum practice minutes before the first small gain or timeout
         required: true
         type: choice
         options: ['15','45','90']
-        default: '45'
-      transfer_stream:
-        description: Worker to train only the four seated transfer outputs
-        type: choice
-        options: ['none','1','2']
-        default: 'none'
-      resume_run:
-        description: Optional archived run ID for continued practice
-        type: string
-        required: false
-      resume_candidate:
-        description: Optional stream-N-paired-K.json from that run. Other worker starts fresh
-        type: string
-        required: false
+        default: '15'
+
 permissions:
   contents: read
 concurrency:
   group: ana-stability
   cancel-in-progress: false
+
 jobs:
   practice:
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
-    timeout-minutes: 115
-    strategy:
-      fail-fast: false
-      matrix:
-        stream: [1, 2]
+    timeout-minutes: 105
+    outputs:
+      gain: ${{ steps.learn.outputs.gain }}
+      base: ${{ steps.learn.outputs.base }}
+    defaults:
+      run:
+        working-directory: lucidleangoose
+    steps:
+      # Resolve master when this serialized job starts, including queued runs.
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+          sparse-checkout: lucidleangoose
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Reject the joint-request controller before practice
+        run: node scripts/ana-check-policy.mjs
+      - run: npm ci --ignore-scripts
+      - name: One learner with six parallel WebGPU bodies
+        id: learn
+        env:
+          MINUTES: ${{ inputs.minutes }}
+          ANA_FIRST_GAIN: '1'
+        run: |
+          case "$MINUTES" in 15|45|90) ;; *) exit 1 ;; esac
+          echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          export CHROMIUM="$(command -v google-chrome)"
+          node scripts/ana-stability-ppo.mjs --recover "$RUNNER_TEMP/ana" "$MINUTES" "$GITHUB_RUN_NUMBER"
+          if test -s "$RUNNER_TEMP/ana/improvement.json"; then
+            echo 'gain=yes' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: steps.learn.outputs.gain == 'yes'
+        with:
+          name: measured-gain
+          path: ${{ runner.temp }}/ana/improvement.json
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.learn.outcome != 'skipped'
+        with:
+          name: ana-ctrnn
+          path: ${{ runner.temp }}/ana/
+          if-no-files-found: warn
+          retention-days: 30
+
+  publish:
+    needs: practice
+    if: needs.practice.outputs.gain == 'yes' && github.ref == 'refs/heads/master'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: lucidleangoose
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: lucidleangoose
-          persist-credentials: false
+          ref: ${{ needs.practice.outputs.base }}
+          sparse-checkout: |
+            lucidleangoose
+            ana-preview/holosuite
+            packages
+            lucid/core
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: npm ci --ignore-scripts
-      - name: Select Chrome on the runner
-        run: echo "CHROMIUM=$(command -v google-chrome)" >> "$GITHUB_ENV"
-      - name: Check recurrent gradients, checkpoints and muscle-only wiring
-        run: node --test tests/ana-ctrnn.test.js tests/ana-stability.test.js tests/ana-fall-drill.test.js
-      - name: Train the CTRNN on balance, falls and intermediate get-up states
-        env:
-          MINUTES: ${{ inputs.minutes }}
-          STREAM: ${{ matrix.stream }}
-          TRANSFER: ${{ inputs.transfer_stream }}
-          RESUME: ${{ inputs.resume_run }}
-          CANDIDATE: ${{ inputs.resume_candidate }}
-        run: |
-          case "$MINUTES" in 15|45|90) ;; *) exit 1 ;; esac
-          seed=$(( GITHUB_RUN_NUMBER * 1009 + STREAM * 271 ))
-          checkpoint=()
-          if [[ -n "$RESUME" ]]; then
-            [[ "$RESUME" =~ ^[0-9]+$ ]] || exit 1
-            file="stream-$STREAM-latest.json"
-            if [[ -n "$CANDIDATE" ]]; then
-              [[ "$CANDIDATE" =~ ^stream-([12])-paired-[0-9]+[.]json$ ]] || exit 1
-              file="$CANDIDATE"
-            fi
-            path="docs/people-body/captures/ctrnn-$RESUME/$file"
-            test -f "$path"
-            if [[ "$file" == "stream-$STREAM-"* ]]; then checkpoint=("$path"); fi
-          elif [[ -n "$CANDIDATE" ]]; then
-            exit 1
-          fi
-          mode=(--recover)
-          if [[ "$STREAM" == "$TRANSFER" ]]; then mode+=(--transfer-only); fi
-          node scripts/ana-stability-ppo.mjs "${mode[@]}" "$RUNNER_TEMP/ana" "$MINUTES" "$seed" "${checkpoint[@]}"
-      - name: Audit frozen comparisons
-        run: node scripts/ana-ctrnn-report.mjs "$RUNNER_TEMP/ana"
-      - name: Test the final checkpoint with the studio controller
-        run: |
-          node scripts/ana-motor-webgpu.mjs --get-up --seed "$GITHUB_RUN_NUMBER" \
-            --checkpoint "$RUNNER_TEMP/ana/candidate.json" > "$RUNNER_TEMP/ana/get-up.json"
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - uses: actions/download-artifact@v4
         with:
-          name: ana-ctrnn-${{ matrix.stream }}
-          path: ${{ runner.temp }}/ana/
-          if-no-files-found: error
-          retention-days: 30
+          name: measured-gain
+          path: ${{ runner.temp }}/gain
+      - name: Recheck the recorded pair and build the matching default
+        run: |
+          node scripts/ana-weight-update.mjs "$RUNNER_TEMP/gain/improvement.json"
+          npm ci --ignore-scripts
+          SHIPPED=1 npm run build:holosuite
+          bash scripts/ana-preview/stage-holosuite.sh
+      - name: Publish only the weights and Holosuite together
+        run: |
+          git fetch --no-tags origin master
+          git diff --quiet HEAD FETCH_HEAD -- src scripts package*.json vite*.js holosuite.html ../ana-preview/holosuite ../packages ../lucid/core || {
+            echo 'Inputs changed. Compare the new default before publishing.'
+            exit 1
+          }
+          git switch --detach FETCH_HEAD
+          git add -f -- src/engine/ana/stance.json ../ana-preview/holosuite
+          git diff --cached --quiet -- src/engine/ana/stance.json && exit 1
+          git diff --cached --quiet -- ../ana-preview/holosuite/index.html && exit 1
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Update Ana weights and Holosuite from paired run $GITHUB_RUN_ID"
+          git push origin HEAD:master

@@ -1,0 +1,1651 @@
+{
+  "reference": {
+    "seed": 3991,
+    "runs": [
+      {
+        "name": "seat 1",
+        "pushes": [
+          [
+            190,
+            -37.56557941925712,
+            -1.3362379500176758
+          ]
+        ],
+        "landed": 480,
+        "ticks": 2159,
+        "fall": 455,
+        "grounded": true,
+        "riseTicks": 1324,
+        "sitHold": 1114,
+        "satAt": 995,
+        "entry": {
+          "knees": [
+            0.009160077199339867,
+            0.021772483363747597
+          ],
+          "extension": [
+            0,
+            0
+          ],
+          "risingBeforeSeat": true
+        },
+        "plantHold": 895,
+        "transferHold": 16,
+        "shiftHold": 25,
+        "liftHold": 0,
+        "standTicks": 0,
+        "fingerHold": 0,
+        "headN": 0,
+        "selfHeadN": 406.2616038322449,
+        "highestSupportedHip": 0.09307494759559631,
+        "lightestSeat": 0.13159656524658203,
+        "recovered": false
+      },
+      {
+        "name": "seat 2",
+        "pushes": [
+          [
+            225,
+            -38.800366488983855,
+            -1.4945272675249726
+          ]
+        ],
+        "landed": 508,
+        "ticks": 2159,
+        "fall": 483,
+        "grounded": true,
+        "riseTicks": 1296,
+        "sitHold": 1096,
+        "satAt": 1008,
+        "entry": {
+          "knees": [
+            -0.00647391751408577,
+            0.011073875240981579
+          ],
+          "extension": [
+            0.013139735907316208,
+            0.007601849734783173
+          ],
+          "risingBeforeSeat": true
+        },
+        "plantHold": 930,
+        "transferHold": 0,
+        "shiftHold": 4,
+        "liftHold": 0,
+        "standTicks": 0,
+        "fingerHold": 0,
+        "headN": 0,
+        "selfHeadN": 235.13278484344482,
+        "highestSupportedHip": 0.09165039658546448,
+        "lightestSeat": 0.34382814168930054,
+        "recovered": false
+      },
+      {
+        "name": "seat 3",
+        "pushes": [
+          [
+            233,
+            -41.22504350566305,
+            -2.9609634436201304
+          ]
+        ],
+        "landed": 509,
+        "ticks": 2159,
+        "fall": 480,
+        "grounded": true,
+        "riseTicks": 1297,
+        "sitHold": 1100,
+        "satAt": 1004,
+        "entry": {
+          "knees": [
+            -0.0016674991929903626,
+            0.0025751572102308273
+          ],
+          "extension": [
+            0.004872225108556449,
+            0.0017283890629187226
+          ],
+          "risingBeforeSeat": true
+        },
+        "plantHold": 944,
+        "transferHold": 0,
+        "shiftHold": 16,
+        "liftHold": 0,
+        "standTicks": 0,
+        "fingerHold": 0,
+        "headN": 0,
+        "selfHeadN": 257.3631763458252,
+        "highestSupportedHip": 0.09174660593271255,
+        "lightestSeat": 0.3232076168060303,
+        "recovered": false
+      },
+      {
+        "name": "seat 4",
+        "pushes": [
+          [
+            238,
+            -43.71747060562484,
+            0.6947282392065972
+          ]
+        ],
+        "landed": 500,
+        "ticks": 2159,
+        "fall": 475,
+        "grounded": true,
+        "riseTicks": 1301,
+        "sitHold": 26,
+        "standTicks": 0,
+        "fingerHold": 0,
+        "headN": 0,
+        "selfHeadN": 324.79820251464844,
+        "recovered": false
+      },
+      {
+        "name": "seat 5",
+        "pushes": [
+          [
+            157,
+            -44.5340578884352,
+            0.5354879836086184
+          ]
+        ],
+        "landed": 412,
+        "ticks": 2159,
+        "fall": 390,
+        "grounded": true,
+        "riseTicks": 1654,
+        "sitHold": 90,
+        "satAt": 505,
+        "entry": {
+          "knees": [
+            1.030363917350769,
+            1.0799304246902466
+          ],
+          "extension": [
+            1.0793338604271412,
+            1.1254423409700394
+          ],
+          "risingBeforeSeat": false
+        },
+        "plantHold": 0,
+        "transferHold": 0,
+        "shiftHold": 0,
+        "liftHold": 0,
+        "standTicks": 0,
+        "fingerHold": 1,
+        "headN": 478.44632148742676,
+        "selfHeadN": 508.6299133300781,
+        "recovered": false
+      },
+      {
+        "name": "seat 6",
+        "pushes": [
+          [
+            260,
+            -47.40158148459159,
+            2.677164621418342
+          ]
+        ],
+        "landed": 505,
+        "ticks": 2159,
+        "fall": 482,
+        "grounded": true,
+        "riseTicks": 1563,
+        "sitHold": 85,
+        "satAt": 596,
+        "entry": {
+          "knees": [
+            1.0681231021881104,
+            1.0793172121047974
+          ],
+          "extension": [
+            1.1117552109062672,
+            1.098611120134592
+          ],
+          "risingBeforeSeat": false
+        },
+        "plantHold": 0,
+        "transferHold": 0,
+        "shiftHold": 0,
+        "liftHold": 0,
+        "standTicks": 0,
+        "fingerHold": 1,
+        "headN": 2058.2350158691406,
+        "selfHeadN": 443.8537788391113,
+        "recovered": false
+      },
+      {
+        "name": "seat 7",
+        "pushes": [
+          [
+            214,
+            -48.06722344295122,
+            1.7193803053814918
+          ]
+        ],
+        "landed": 454,
+        "ticks": 2159,
+        "fall": 432,
+        "grounded": true,
+        "riseTicks": 1628,
+        "sitHold": 1510,
+        "satAt": 531,
+        "entry": {
+          "knees": [
+            0.7571379542350769,
+            1.0235240459442139
+          ],
+          "extension": [
+            0.8205981403589249,
+            1.0914763808250427
+          ],
+          "risingBeforeSeat": false
+        },
+        "plantHold": 1211,
+        "transferHold": 0,
+        "shiftHold": 0,
+        "liftHold": 0,
+        "standTicks": 0,
+        "fingerHold": 2,
+        "headN": 0,
+        "selfHeadN": 763.9029693603516,
+        "highestSupportedHip": 0.09436634182929993,
+        "lightestSeat": 0.5415673851966858,
+        "recovered": false
+      },
+      {
+        "name": "seat 8",
+        "pushes": [
+          [
+            183,
+            -51.583189273951575,
+            -1.206082082586363
+          ]
+        ],
+        "landed": 408,
+        "ticks": 2159,
+        "fall": 390,
+        "grounded": true,
+        "riseTicks": 1593,
+        "sitHold": 1640,
+        "satAt": 566,
+        "entry": {
+          "knees": [
+            1.1354984045028687,
+            1.042868733406067
+          ],
+          "extension": [
+            1.2034997344017029,
+            1.105013519525528
+          ],
+          "risingBeforeSeat": false
+        },
+        "plantHold": 1294,
+        "transferHold": 0,
+        "shiftHold": 0,
+        "liftHold": 0,
+        "standTicks": 0,
+        "fingerHold": 1,
+        "headN": 0,
+        "selfHeadN": 100.1305603981018,
+        "highestSupportedHip": 0.08986632525920868,
+        "lightestSeat": 0.5511650443077087,
+        "recovered": false
+      }
+    ]
+  },
+  "first": {
+    "seed": 10509,
+    "progress": {
+      "resume": null,
+      "updates": 30,
+      "samples": 24495
+    },
+    "worstReplay": 1.1166893824632318e-06,
+    "practice": {
+      "seats": 1,
+      "bouts": 3,
+      "efforts": 9,
+      "supported": 8,
+      "approach": {
+        "efforts": 3,
+        "planted": 3,
+        "transferred": 0,
+        "lifted": 0,
+        "fingerOverloads": 0,
+        "headContacts": 0
+      },
+      "focused": {
+        "efforts": 3,
+        "enabled": 3,
+        "ticks": 2160,
+        "planted": 3,
+        "transferred": 0,
+        "lifted": 0
+      },
+      "entry": {
+        "starts": 1,
+        "efforts": 3,
+        "seated": 3,
+        "planted": 2,
+        "transferred": 0,
+        "lifted": 0
+      },
+      "sustainedTransfers": 0,
+      "maxTransferTicks": 5,
+      "assisted": 0,
+      "maxAssistTicks": 14,
+      "fingerOverloads": 0,
+      "highestSupportedHip": 0.12916897237300873,
+      "lightestSeat": 0.4722149074077606
+    },
+    "sweep": {
+      "seed": 3991,
+      "runs": [
+        {
+          "name": "seat 1",
+          "pushes": [
+            [
+              190,
+              -37.56557941925712,
+              -1.3362379500176758
+            ]
+          ],
+          "landed": 480,
+          "ticks": 2159,
+          "fall": 455,
+          "grounded": true,
+          "riseTicks": 1606,
+          "sitHold": 83,
+          "satAt": 553,
+          "entry": {
+            "knees": [
+              1.0111198425292969,
+              1.0694034099578857
+            ],
+            "extension": [
+              1.0582263693213463,
+              1.0814086310565472
+            ],
+            "risingBeforeSeat": false
+          },
+          "plantHold": 0,
+          "transferHold": 0,
+          "liftHold": 0,
+          "standTicks": 0,
+          "fingerHold": 1,
+          "headN": 1784.1158294677734,
+          "selfHeadN": 394.4820499420166,
+          "recovered": false
+        },
+        {
+          "name": "seat 2",
+          "pushes": [
+            [
+              225,
+              -38.800366488983855,
+              -1.4945272675249726
+            ]
+          ],
+          "landed": 514,
+          "ticks": 2159,
+          "fall": 486,
+          "grounded": true,
+          "riseTicks": 1557,
+          "sitHold": 86,
+          "satAt": 602,
+          "entry": {
+            "knees": [
+              0.9989726543426514,
+              1.1230436563491821
+            ],
+            "extension": [
+              1.0401760898530483,
+              1.1707006394863129
+            ],
+            "risingBeforeSeat": false
+          },
+          "plantHold": 0,
+          "transferHold": 0,
+          "liftHold": 0,
+          "standTicks": 0,
+          "fingerHold": 18,
+          "headN": 2484.1161346435547,
+          "selfHeadN": 663.9681816101074,
+          "recovered": false
+        },
+        {
+          "name": "seat 3",
+          "pushes": [
+            [
+              233,
+              -41.22504350566305,
+              -2.9609634436201304
+            ]
+          ],
+          "landed": 516,
+          "ticks": 2159,
+          "fall": 483,
+          "grounded": true,
+          "riseTicks": 1294,
+          "sitHold": 0,
+          "standTicks": 0,
+          "fingerHold": 0,
+          "headN": 0,
+          "selfHeadN": 381.3889503479004,
+          "recovered": false
+        },
+        {
+          "name": "seat 4",
+          "pushes": [
+            [
+              238,
+              -43.71747060562484,
+              0.6947282392065972
+            ]
+          ],
+          "landed": 503,
+          "ticks": 2159,
+          "fall": 474,
+          "grounded": true,
+          "riseTicks": 1303,
+          "sitHold": 1093,
+          "satAt": 1017,
+          "entry": {
+            "knees": [
+              0.02595054917037487,
+              0.021576667204499245
+            ],
+            "extension": [
+              0,
+              0
+            ],
+            "risingBeforeSeat": true
+          },
+          "plantHold": 963,
+          "transferHold": 0,
+          "liftHold": 0,
+          "standTicks": 0,
+          "fingerHold": 0,
+          "headN": 0,
+          "selfHeadN": 352.8125989437103,
+          "highestSupportedHip": 0.09535904973745346,
+          "lightestSeat": 0.23297224938869476,
+          "recovered": false
+        },
+        {
+          "name": "seat 5",
+          "pushes": [
+            [
+              157,
+              -44.5340578884352,
+              0.5354879836086184
+            ]
+          ],
+          "landed": 412,
+          "ticks": 2159,
+          "fall": 389,
+          "grounded": true,
+          "riseTicks": 1655,
+          "sitHold": 93,
+          "satAt": 504,
+          "entry": {
+            "knees": [
+              0.9977812767028809,
+              1.0652347803115845
+            ],
+            "extension": [
+              1.0540235079824924,
+              1.1165573745965958
+            ],
+            "risingBeforeSeat": false
+          },
+          "plantHold": 0,
+          "transferHold": 0,
+          "liftHold": 0,
+          "standTicks": 0,
+          "fingerHold": 0,
+          "headN": 0,
+          "selfHeadN": 393.0709648132324,
+          "recovered": false
+        },
+        {
+          "name": "seat 6",
+          "pushes": [
+            [
+              260,
+              -47.40158148459159,
+              2.677164621418342
+            ]
+          ],
+          "landed": 498,
+          "ticks": 2159,
+          "fall": 478,
+          "grounded": true,
+          "riseTicks": 1570,
+          "sitHold": 81,
+          "satAt": 589,
+          "entry": {
+            "knees": [
+              1.0332105159759521,
+              1.0423294305801392
+            ],
+            "extension": [
+              1.083516426384449,
+              1.0495600001886487
+            ],
+            "risingBeforeSeat": false
+          },
+          "plantHold": 0,
+          "transferHold": 0,
+          "liftHold": 0,
+          "standTicks": 0,
+          "fingerHold": 2,
+          "headN": 2075.738525390625,
+          "selfHeadN": 336.7280101776123,
+          "recovered": false
+        },
+        {
+          "name": "seat 7",
+          "pushes": [
+            [
+              214,
+              -48.06722344295122,
+              1.7193803053814918
+            ]
+          ],
+          "landed": 454,
+          "ticks": 2159,
+          "fall": 432,
+          "grounded": true,
+          "riseTicks": 1630,
+          "sitHold": 1512,
+          "satAt": 529,
+          "entry": {
+            "knees": [
+              0.7189167141914368,
+              1.0284099578857422
+            ],
+            "extension": [
+              0.7851615101099014,
+              1.0868660993874073
+            ],
+            "risingBeforeSeat": false
+          },
+          "plantHold": 1150,
+          "transferHold": 0,
+          "liftHold": 0,
+          "standTicks": 0,
+          "fingerHold": 51,
+          "headN": 0,
+          "selfHeadN": 652.3377227783203,
+          "highestSupportedHip": 0.10023999959230423,
+          "lightestSeat": 0.537361741065979,
+          "recovered": false
+        },
+        {
+          "name": "seat 8",
+          "pushes": [
+            [
+              183,
+              -51.583189273951575,
+              -1.206082082586363
+            ]
+          ],
+          "landed": 410,
+          "ticks": 2159,
+          "fall": 393,
+          "grounded": true,
+          "riseTicks": 1515,
+          "sitHold": 1374,
+          "satAt": 644,
+          "entry": {
+            "knees": [
+              1.1590358018875122,
+              0.8733736872673035
+            ],
+            "extension": [
+              1.235577754676342,
+              0.9402983039617538
+            ],
+            "risingBeforeSeat": false
+          },
+          "plantHold": 1119,
+          "transferHold": 0,
+          "liftHold": 0,
+          "standTicks": 0,
+          "fingerHold": 2,
+          "headN": 0,
+          "selfHeadN": 160.64839839935303,
+          "highestSupportedHip": 0.09032968431711197,
+          "lightestSeat": 0.37043526768684387,
+          "recovered": false
+        }
+      ]
+    }
+  },
+  "pairs": {
+    "seed": 10509,
+    "progress": {
+      "resume": null,
+      "updates": 30,
+      "samples": 24495
+    },
+    "worstReplay": 1.1166893824632318e-06,
+    "practice": {
+      "seats": 1,
+      "bouts": 3,
+      "efforts": 9,
+      "supported": 7,
+      "approach": {
+        "efforts": 3,
+        "planted": 2,
+        "transferred": 1,
+        "lifted": 0,
+        "fingerOverloads": 0,
+        "headContacts": 1
+      },
+      "focused": {
+        "efforts": 3,
+        "enabled": 3,
+        "ticks": 2160,
+        "planted": 3,
+        "transferred": 0,
+        "lifted": 0
+      },
+      "entry": {
+        "starts": 1,
+        "efforts": 3,
+        "seated": 3,
+        "planted": 2,
+        "transferred": 0,
+        "lifted": 0
+      },
+      "sustainedTransfers": 1,
+      "maxTransferTicks": 39,
+      "assisted": 0,
+      "maxAssistTicks": 8,
+      "fingerOverloads": 0,
+      "highestSupportedHip": 0.12916897237300873,
+      "lightestSeat": 0.3067808449268341
+    },
+    "sweep": {
+      "seed": 3991,
+      "runs": [
+        {
+          "name": "seat 1",
+          "pushes": [
+            [
+              190,
+              -37.56557941925712,
+              -1.3362379500176758
+            ]
+          ],
+          "landed": 480,
+          "ticks": 2159,
+          "fall": 455,
+          "grounded": true,
+          "riseTicks": 1600,
+          "sitHold": 82,
+          "satAt": 559,
+          "entry": {
+            "knees": [
+              1.0419085025787354,
+              1.0640352964401245
+            ],
+            "extension": [
+              1.0849203690886497,
+              1.069703417364508
+            ],
+            "risingBeforeSeat": false
+          },
+          "plantHold": 0,
+          "transferHold": 0,
+          "liftHold": 0,
+          "standTicks": 0,
+          "fingerHold": 1,
+          "headN": 1696.764793395996,
+          "selfHeadN": 429.6803569793701,
+          "recovered": false
+        },
+        {
+          "name": "seat 2",
+          "pushes": [
+            [
+              225,
+              -38.800366488983855,
+              -1.4945272675249726
+            ]
+          ],
+          "landed": 512,
+          "ticks": 2159,
+          "fall": 484,
+          "grounded": true,
+          "riseTicks": 1557,
+          "sitHold": 86,
+          "satAt": 602,
+          "entry": {
+            "knees": [
+              1.0212467908859253,
+              1.1294729709625244
+            ],
+            "extension": [
+              1.0508247688412666,
+              1.1455660741776228
+            ],
+            "risingBeforeSeat": false
+          },
+          "plantHold": 0,
+          "transferHold": 0,
+          "liftHold": 0,
+          "standTicks": 0,
+          "fingerHold": 0,
+          "headN": 2251.1508178710938,
+          "selfHeadN": 774.0919876098633,
+          "recovered": false
+        },
+        {
+          "name": "seat 3",
+          "pushes": [
+            [
+              233,
+              -41.22504350566305,
+              -2.9609634436201304
+            ]
+          ],
+          "landed": 515,
+          "ticks": 2159,
+          "fall": 482,
+          "grounded": true,
+          "riseTicks": 1295,
+          "sitHold": 1096,
+          "satAt": 1010,
+          "entry": {
+            "knees": [
+              -0.008333050645887852,
+              0.018519528210163116
+            ],
+            "extension": [
+              0.005761776119470596,
+              0.004161032848060131
+            ],
+            "risingBeforeSeat": true
+          },
+          "plantHold": 828,
+          "transferHold": 13,
+          "liftHold": 0,
+          "standTicks": 0,
+          "fingerHold": 1,
+          "headN": 0,
+          "selfHeadN": 358.82487773895264,
+          "highestSupportedHip": 0.09235941618680954,
+          "lightestSeat": 0.31094425916671753,
+          "recovered": false
+        },
+        {
+          "name": "seat 4",
+          "pushes": [
+            [
+              238,
+              -43.71747060562484,
+              0.6947282392065972
+            ]
+          ],
+          "landed": 495,
+          "ticks": 2159,
+          "fall": 473,
+          "grounded": true,
+          "riseTicks": 1574,
+          "sitHold": 83,
+          "satAt": 585,
+          "entry": {
+            "knees": [
+              1.0556448698043823,
+              1.0431655645370483
+            ],
+            "extension": [
+              1.1125951409339905,
+              1.0637031756341457
+            ],
+            "risingBeforeSeat": false
+          },
+          "plantHold": 0,
+          "transferHold": 0,
+          "liftHold": 0,
+          "standTicks": 0,
+          "fingerHold": 1,
+          "headN": 736.5410614013672,
+          "selfHeadN": 521.762523651123,
+          "recovered": false
+        },
+        {
+          "name": "seat 5",
+          "pushes": [
+            [
+              157,
+              -44.5340578884352,
+              0.5354879836086184
+            ]
+          ],
+          "landed": 412,
+          "ticks": 2159,
+          "fall": 389,
+          "grounded": true,
+          "riseTicks": 1655,
+          "sitHold": 94,
+          "satAt": 504,
+          "entry": {
+            "knees": [
+              1.0144481658935547,
+              1.0583744049072266
+            ],
+            "extension": [
+              1.0620834566652775,
+              1.1037759706377983
+            ],
+            "risingBeforeSeat": false
+          },
+          "plantHold": 0,
+          "transferHold": 0,
+          "liftHold": 0,
+          "standTicks": 0,
+          "fingerHold": 1,
+          "headN": 777.2856903076172,
+          "selfHeadN": 408.22608947753906,
+          "recovered": false
+        },
+        {
+          "name": "seat 6",
+          "pushes": [
+            [
+              260,
+              -47.40158148459159,
+              2.677164621418342
+            ]
+          ],
+          "landed": 503,
+          "ticks": 2159,
+          "fall": 479,
+          "grounded": true,
+          "riseTicks": 1565,
+          "sitHold": 49,
+          "satAt": 594,
+          "entry": {
+            "knees": [
+              1.0815612077713013,
+              1.064397931098938
+            ],
+            "extension": [
+              1.1222256869077682,
+              1.0824795980006456
+            ],
+            "risingBeforeSeat": false
+          },
+          "plantHold": 0,
+          "transferHold": 0,
+          "liftHold": 0,
+          "standTicks": 0,
+          "fingerHold": 1,
+          "headN": 1832.907829284668,
+          "selfHeadN": 490.59831619262695,
+          "recovered": false
+        },
+        {
+          "name": "seat 7",
+          "pushes": [
+            [
+              214,
+              -48.06722344295122,
+              1.7193803053814918
+            ]
+          ],
+          "landed": 452,
+          "ticks": 2159,
+          "fall": 429,
+          "grounded": true,
+          "riseTicks": 1635,
+          "sitHold": 1518,
+          "satAt": 524,
+          "entry": {
+            "knees": [
+              0.7436785101890564,
+              1.0298821926116943
+            ],
+            "extension": [
+              0.8083759918808937,
+              1.091635849326849
+            ],
+            "risingBeforeSeat": false
+          },
+          "plantHold": 1431,
+          "transferHold": 0,
+          "liftHold": 0,
+          "standTicks": 0,
+          "fingerHold": 1,
+          "headN": 0,
+          "selfHeadN": 643.6913681030273,
+          "highestSupportedHip": 0.09008033573627472,
+          "lightestSeat": 0.6209675669670105,
+          "recovered": false
+        },
+        {
+          "name": "seat 8",
+          "pushes": [
+            [
+              183,
+              -51.583189273951575,
+              -1.206082082586363
+            ]
+          ],
+          "landed": 411,
+          "ticks": 2159,
+          "fall": 393,
+          "grounded": true,
+          "riseTicks": 1509,
+          "sitHold": 1389,
+          "satAt": 650,
+          "entry": {
+            "knees": [
+              1.1540316343307495,
+              0.8719709515571594
+            ],
+            "extension": [
+              1.2129332460463047,
+              0.9418347477912903
+            ],
+            "risingBeforeSeat": false
+          },
+          "plantHold": 1016,
+          "transferHold": 0,
+          "liftHold": 0,
+          "standTicks": 0,
+          "fingerHold": 9,
+          "headN": 0,
+          "selfHeadN": 406.9361114501953,
+          "highestSupportedHip": 0.0897773802280426,
+          "lightestSeat": 0.3821159601211548,
+          "recovered": false
+        }
+      ]
+    }
+  },
+  "load": {
+    "seed": 10509,
+    "progress": {
+      "resume": null,
+      "updates": 26,
+      "samples": 21039
+    },
+    "worstReplay": 1.1166893824632318e-06,
+    "practice": {
+      "seats": 1,
+      "bouts": 2,
+      "efforts": 6,
+      "supported": 5,
+      "approach": {
+        "efforts": 3,
+        "planted": 3,
+        "transferred": 0,
+        "lifted": 0,
+        "fingerOverloads": 0,
+        "headContacts": 1
+      },
+      "entry": {
+        "starts": 1,
+        "efforts": 3,
+        "seated": 3,
+        "planted": 2,
+        "transferred": 0,
+        "lifted": 0
+      },
+      "sustainedShifts": 0,
+      "maxShiftTicks": 11,
+      "sustainedTransfers": 0,
+      "maxTransferTicks": 13,
+      "assisted": 0,
+      "maxAssistTicks": 19,
+      "fingerOverloads": 0,
+      "highestSupportedHip": 0.12845443189144135,
+      "lightestSeat": 0.3260723054409027
+    },
+    "sweep": {
+      "seed": 3991,
+      "runs": [
+        {
+          "name": "seat 1",
+          "pushes": [
+            [
+              190,
+              -37.56557941925712,
+              -1.3362379500176758
+            ]
+          ],
+          "landed": 479,
+          "ticks": 2159,
+          "fall": 455,
+          "grounded": true,
+          "riseTicks": 1597,
+          "sitHold": 82,
+          "satAt": 562,
+          "entry": {
+            "knees": [
+              1.0467562675476074,
+              1.0871272087097168
+            ],
+            "extension": [
+              1.0863511227071285,
+              1.1093401107937098
+            ],
+            "risingBeforeSeat": false
+          },
+          "plantHold": 0,
+          "transferHold": 0,
+          "shiftHold": 0,
+          "liftHold": 0,
+          "standTicks": 0,
+          "fingerHold": 1,
+          "headN": 1978.6260223388672,
+          "selfHeadN": 553.8812828063965,
+          "recovered": false
+        },
+        {
+          "name": "seat 2",
+          "pushes": [
+            [
+              225,
+              -38.800366488983855,
+              -1.4945272675249726
+            ]
+          ],
+          "landed": 510,
+          "ticks": 2159,
+          "fall": 482,
+          "grounded": true,
+          "riseTicks": 1296,
+          "sitHold": 21,
+          "standTicks": 0,
+          "fingerHold": 1,
+          "headN": 0,
+          "selfHeadN": 457.16835021972656,
+          "recovered": false
+        },
+        {
+          "name": "seat 3",
+          "pushes": [
+            [
+              233,
+              -41.22504350566305,
+              -2.9609634436201304
+            ]
+          ],
+          "landed": 514,
+          "ticks": 2159,
+          "fall": 483,
+          "grounded": true,
+          "riseTicks": 1294,
+          "sitHold": 1094,
+          "satAt": 1010,
+          "entry": {
+            "knees": [
+              -0.005747236777096987,
+              0.0024115117266774178
+            ],
+            "extension": [
+              0.0014809784479439259,
+              0.004390317481011152
+            ],
+            "risingBeforeSeat": true
+          },
+          "plantHold": 819,
+          "transferHold": 0,
+          "shiftHold": 0,
+          "liftHold": 0,
+          "standTicks": 0,
+          "fingerHold": 1,
+          "headN": 0,
+          "selfHeadN": 321.1698818206787,
+          "highestSupportedHip": 0.09535963088274002,
+          "lightestSeat": 0.4785924553871155,
+          "recovered": false
+        },
+        {
+          "name": "seat 4",
+          "pushes": [
+            [
+              238,
+              -43.71747060562484,
+              0.6947282392065972
+            ]
+          ],
+          "landed": 496,
+          "ticks": 2159,
+          "fall": 474,
+          "grounded": true,
+          "riseTicks": 1303,
+          "sitHold": 1094,
+          "satAt": 1017,
+          "entry": {
+            "knees": [
+              0.025134053081274033,
+              0.022886307910084724
+            ],
+            "extension": [
+              0,
+              0
+            ],
+            "risingBeforeSeat": true
+          },
+          "plantHold": 873,
+          "transferHold": 5,
+          "shiftHold": 3,
+          "liftHold": 0,
+          "standTicks": 0,
+          "fingerHold": 0,
+          "headN": 0,
+          "selfHeadN": 337.95970916748047,
+          "highestSupportedHip": 0.09200113266706467,
+          "lightestSeat": 0.34785524010658264,
+          "recovered": false
+        },
+        {
+          "name": "seat 5",
+          "pushes": [
+            [
+              157,
+              -44.5340578884352,
+              0.5354879836086184
+            ]
+          ],
+          "landed": 412,
+          "ticks": 2159,
+          "fall": 389,
+          "grounded": true,
+          "riseTicks": 1654,
+          "sitHold": 93,
+          "satAt": 505,
+          "entry": {
+            "knees": [
+              1.0203263759613037,
+              1.0518187284469604
+            ],
+            "extension": [
+              1.0684190653264523,
+              1.0909319967031479
+            ],
+            "risingBeforeSeat": false
+          },
+          "plantHold": 0,
+          "transferHold": 0,
+          "shiftHold": 0,
+          "liftHold": 0,
+          "standTicks": 0,
+          "fingerHold": 1,
+          "headN": 636.7013168334961,
+          "selfHeadN": 439.5934009552002,
+          "recovered": false
+        },
+        {
+          "name": "seat 6",
+          "pushes": [
+            [
+              260,
+              -47.40158148459159,
+              2.677164621418342
+            ]
+          ],
+          "landed": 504,
+          "ticks": 2159,
+          "fall": 480,
+          "grounded": true,
+          "riseTicks": 1297,
+          "sitHold": 378,
+          "satAt": 1022,
+          "entry": {
+            "knees": [
+              0.023560386151075363,
+              0.023804938420653343
+            ],
+            "extension": [
+              0,
+              0
+            ],
+            "risingBeforeSeat": true
+          },
+          "plantHold": 80,
+          "transferHold": 0,
+          "shiftHold": 15,
+          "liftHold": 0,
+          "standTicks": 0,
+          "fingerHold": 0,
+          "headN": 0,
+          "selfHeadN": 436.76050186157227,
+          "highestSupportedHip": 0.09836576133966446,
+          "lightestSeat": 0.13424988090991974,
+          "recovered": false
+        },
+        {
+          "name": "seat 7",
+          "pushes": [
+            [
+              214,
+              -48.06722344295122,
+              1.7193803053814918
+            ]
+          ],
+          "landed": 453,
+          "ticks": 2159,
+          "fall": 430,
+          "grounded": true,
+          "riseTicks": 1631,
+          "sitHold": 1524,
+          "satAt": 528,
+          "entry": {
+            "knees": [
+              0.7891099452972412,
+              1.0243133306503296
+            ],
+            "extension": [
+              0.86094169318676,
+              1.0890816897153854
+            ],
+            "risingBeforeSeat": false
+          },
+          "plantHold": 1214,
+          "transferHold": 0,
+          "shiftHold": 0,
+          "liftHold": 0,
+          "standTicks": 0,
+          "fingerHold": 2,
+          "headN": 0,
+          "selfHeadN": 819.349536895752,
+          "highestSupportedHip": 0.09474016726016998,
+          "lightestSeat": 0.47437936067581177,
+          "recovered": false
+        },
+        {
+          "name": "seat 8",
+          "pushes": [
+            [
+              183,
+              -51.583189273951575,
+              -1.206082082586363
+            ]
+          ],
+          "landed": 410,
+          "ticks": 2159,
+          "fall": 393,
+          "grounded": true,
+          "riseTicks": 1594,
+          "sitHold": 1485,
+          "satAt": 565,
+          "entry": {
+            "knees": [
+              1.1820203065872192,
+              0.9128140807151794
+            ],
+            "extension": [
+              1.2503866404294968,
+              0.9819227829575539
+            ],
+            "risingBeforeSeat": false
+          },
+          "plantHold": 1399,
+          "transferHold": 0,
+          "shiftHold": 0,
+          "liftHold": 0,
+          "standTicks": 0,
+          "fingerHold": 11,
+          "headN": 0,
+          "selfHeadN": 721.2629127502441,
+          "recovered": false
+        }
+      ]
+    }
+  },
+  "rise": {
+    "seed": 10509,
+    "progress": {
+      "resume": null,
+      "updates": 27,
+      "samples": 15193,
+      "frozenOutputs": 12,
+      "transferOnly": false,
+      "batches": 30
+    },
+    "worstReplay": 1.353666456815894e-06,
+    "practice": {
+      "seats": 1,
+      "bouts": 3,
+      "efforts": 9,
+      "supported": 9,
+      "approach": {
+        "efforts": 3,
+        "planted": 3,
+        "transferred": 1,
+        "lifted": 0,
+        "fingerOverloads": 0,
+        "headContacts": 0
+      },
+      "focused": {
+        "efforts": 3,
+        "enabled": 3,
+        "ticks": 2160,
+        "planted": 3,
+        "transferred": 0,
+        "lifted": 0
+      },
+      "entry": {
+        "starts": 1,
+        "efforts": 3,
+        "seated": 3,
+        "planted": 2,
+        "transferred": 0,
+        "lifted": 0
+      },
+      "sustainedShifts": 0,
+      "maxShiftTicks": 19,
+      "sustainedTransfers": 1,
+      "maxTransferTicks": 49,
+      "assisted": 1,
+      "maxAssistTicks": 26,
+      "fingerOverloads": 0,
+      "highestSupportedHip": 0.10796411335468292,
+      "lightestSeat": 0.3571051359176636
+    },
+    "sweep": {
+      "seed": 3991,
+      "runs": [
+        {
+          "name": "seat 1",
+          "pushes": [
+            [
+              190,
+              -37.56557941925712,
+              -1.3362379500176758
+            ]
+          ],
+          "landed": 480,
+          "ticks": 2159,
+          "fall": 455,
+          "grounded": true,
+          "riseTicks": 1324,
+          "sitHold": 1114,
+          "satAt": 995,
+          "entry": {
+            "knees": [
+              0.008007986471056938,
+              0.018463823944330215
+            ],
+            "extension": [
+              0,
+              0
+            ],
+            "risingBeforeSeat": true
+          },
+          "plantHold": 951,
+          "transferHold": 32,
+          "shiftHold": 30,
+          "liftHold": 0,
+          "standTicks": 0,
+          "fingerHold": 0,
+          "headN": 0,
+          "selfHeadN": 436.8488645553589,
+          "highestSupportedHip": 0.09363985061645508,
+          "lightestSeat": 0.12635205686092377,
+          "recovered": false
+        },
+        {
+          "name": "seat 2",
+          "pushes": [
+            [
+              225,
+              -38.800366488983855,
+              -1.4945272675249726
+            ]
+          ],
+          "landed": 508,
+          "ticks": 2159,
+          "fall": 483,
+          "grounded": true,
+          "riseTicks": 1296,
+          "sitHold": 1097,
+          "satAt": 1008,
+          "entry": {
+            "knees": [
+              -0.009621446952223778,
+              0.0209974255412817
+            ],
+            "extension": [
+              0.007353849709033966,
+              0.0036440901458263397
+            ],
+            "risingBeforeSeat": true
+          },
+          "plantHold": 937,
+          "transferHold": 0,
+          "shiftHold": 10,
+          "liftHold": 0,
+          "standTicks": 0,
+          "fingerHold": 1,
+          "headN": 0,
+          "selfHeadN": 244.04059410095215,
+          "highestSupportedHip": 0.09129424393177032,
+          "lightestSeat": 0.37900426983833313,
+          "recovered": false
+        },
+        {
+          "name": "seat 3",
+          "pushes": [
+            [
+              233,
+              -41.22504350566305,
+              -2.9609634436201304
+            ]
+          ],
+          "landed": 509,
+          "ticks": 2159,
+          "fall": 480,
+          "grounded": true,
+          "riseTicks": 1297,
+          "sitHold": 1099,
+          "satAt": 1005,
+          "entry": {
+            "knees": [
+              0.018617602065205574,
+              0.0023523052223026752
+            ],
+            "extension": [
+              0.006768190301954746,
+              0.002410928933386458
+            ],
+            "risingBeforeSeat": true
+          },
+          "plantHold": 941,
+          "transferHold": 0,
+          "shiftHold": 2,
+          "liftHold": 0,
+          "standTicks": 0,
+          "fingerHold": 0,
+          "headN": 0,
+          "selfHeadN": 245.5960750579834,
+          "highestSupportedHip": 0.0904807299375534,
+          "lightestSeat": 0.35923704504966736,
+          "recovered": false
+        },
+        {
+          "name": "seat 4",
+          "pushes": [
+            [
+              238,
+              -43.71747060562484,
+              0.6947282392065972
+            ]
+          ],
+          "landed": 500,
+          "ticks": 2159,
+          "fall": 475,
+          "grounded": true,
+          "riseTicks": 1301,
+          "sitHold": 26,
+          "standTicks": 0,
+          "fingerHold": 1,
+          "headN": 0,
+          "selfHeadN": 385.83972930908203,
+          "recovered": false
+        },
+        {
+          "name": "seat 5",
+          "pushes": [
+            [
+              157,
+              -44.5340578884352,
+              0.5354879836086184
+            ]
+          ],
+          "landed": 412,
+          "ticks": 2159,
+          "fall": 390,
+          "grounded": true,
+          "riseTicks": 1654,
+          "sitHold": 90,
+          "satAt": 505,
+          "entry": {
+            "knees": [
+              1.030363917350769,
+              1.0799304246902466
+            ],
+            "extension": [
+              1.0797612816095352,
+              1.1254618428647518
+            ],
+            "risingBeforeSeat": false
+          },
+          "plantHold": 0,
+          "transferHold": 0,
+          "shiftHold": 0,
+          "liftHold": 0,
+          "standTicks": 0,
+          "fingerHold": 0,
+          "headN": 465.7339382171631,
+          "selfHeadN": 634.0951538085938,
+          "recovered": false
+        },
+        {
+          "name": "seat 6",
+          "pushes": [
+            [
+              260,
+              -47.40158148459159,
+              2.677164621418342
+            ]
+          ],
+          "landed": 505,
+          "ticks": 2159,
+          "fall": 482,
+          "grounded": true,
+          "riseTicks": 1563,
+          "sitHold": 85,
+          "satAt": 596,
+          "entry": {
+            "knees": [
+              1.0681231021881104,
+              1.0793172121047974
+            ],
+            "extension": [
+              1.111769299954176,
+              1.098634958267212
+            ],
+            "risingBeforeSeat": false
+          },
+          "plantHold": 0,
+          "transferHold": 0,
+          "shiftHold": 0,
+          "liftHold": 0,
+          "standTicks": 0,
+          "fingerHold": 2,
+          "headN": 2267.8072357177734,
+          "selfHeadN": 358.7664985656738,
+          "recovered": false
+        },
+        {
+          "name": "seat 7",
+          "pushes": [
+            [
+              214,
+              -48.06722344295122,
+              1.7193803053814918
+            ]
+          ],
+          "landed": 454,
+          "ticks": 2159,
+          "fall": 432,
+          "grounded": true,
+          "riseTicks": 1628,
+          "sitHold": 1511,
+          "satAt": 531,
+          "entry": {
+            "knees": [
+              0.7571379542350769,
+              1.0235240459442139
+            ],
+            "extension": [
+              0.8206653147935867,
+              1.0913615822792053
+            ],
+            "risingBeforeSeat": false
+          },
+          "plantHold": 1328,
+          "transferHold": 0,
+          "shiftHold": 0,
+          "liftHold": 0,
+          "standTicks": 0,
+          "fingerHold": 2,
+          "headN": 0,
+          "selfHeadN": 758.9990043640137,
+          "highestSupportedHip": 0.09643535315990448,
+          "lightestSeat": 0.6097202301025391,
+          "recovered": false
+        },
+        {
+          "name": "seat 8",
+          "pushes": [
+            [
+              183,
+              -51.583189273951575,
+              -1.206082082586363
+            ]
+          ],
+          "landed": 408,
+          "ticks": 2159,
+          "fall": 390,
+          "grounded": true,
+          "riseTicks": 1593,
+          "sitHold": 1640,
+          "satAt": 566,
+          "entry": {
+            "knees": [
+              1.1354984045028687,
+              1.042868733406067
+            ],
+            "extension": [
+              1.2034107074141502,
+              1.1050926968455315
+            ],
+            "risingBeforeSeat": false
+          },
+          "plantHold": 62,
+          "transferHold": 0,
+          "shiftHold": 0,
+          "liftHold": 0,
+          "standTicks": 0,
+          "fingerHold": 4,
+          "headN": 0,
+          "selfHeadN": 118.22894811630249,
+          "highestSupportedHip": 0.09076544642448425,
+          "lightestSeat": 0.500095546245575,
+          "recovered": false
+        }
+      ]
+    }
+  }
+}

@@ -2,35 +2,64 @@
 // Only the training browser gets Gaussian exploration and a rollout tape.
 import { cells as H, outputs as A, features as F, parameterCount as N,
   upgradeActor, effectors, locomotionOutputs, checkedWeights, defaultWeights } from '../src/engine/ana/ctrnn-gpu.js'
+import { solverHz } from '../src/engine/ana/anatomy-gpu.js'
 import { interval, normal } from './ana-stability.mjs'
 const rec=H*F, bias=rec+H*H, tau=bias+H, read=tau+H
 // [senses, previous cells, action, telemetry (including next cells)]
 export const actionStart=F+H, telemetry=actionStart+A
-export const sigma=.55, width=telemetry+33, block=interval*width
+export const sigma=.55, width=telemetry+34, block=interval*width
 // One correlation window per 100 ms action block. The marginal
 // variance stays fixed. Never share an innovation between actors.
 export const persistence=Math.exp(-1/(240*.05))
 // On repeated efforts from a held seat, keep the same innovation
 // process across dispatches until the policy changes at 600 ms.
 export const seatPersistence=[persistence,Math.exp(-1/(240*.20)),Math.exp(-1/(240*.40))]
-export function explore(tape,rng,recovery,firstFall=3,previous=null,correlation=persistence,transferRng=rng){
+// Correlate only matching sagittal efforts in moving-seat practice.
+// A left channel retains independent noise. The two legs can still
+// respond differently. No noise or symmetry constraint at inference.
+const pairs=[[2,7],[4,9],[5,10],[12,15],[13,16],[14,17],[18,20],[19,21]]
+const common=.8, independent=Math.sqrt(1-common*common)
+export function explore(tape,rng,recovery,firstFall=3,previous=null,correlation=persistence,transferRng=rng,bilateral=[]){
+  const noise=Array(A)
   for(let p=0;p<tape.length;p+=width){
     const first=p%block===0
     const rho=recovery && p>=firstFall*block && (!first||previous) ? correlation : 0
+    for(let j=0;j<A;j++)noise[j]=normal(j<effectors.length?rng:transferRng)
+    if(bilateral.includes(Math.floor(p/block))){
+      for(const [r,l] of pairs)noise[l]=common*noise[r]+independent*noise[l]
+    }
     for(let j=0;j<A;j++){
       const i=p+actionStart+j
       const prior=rho?(first?previous[i+block-width]:tape[i-width]):0
-      tape[i]=rho*prior+Math.sqrt(1-rho*rho)*sigma*normal(j<effectors.length?rng:transferRng)
+      tape[i]=rho*prior+Math.sqrt(1-rho*rho)*sigma*noise[j]
     }
   }
 }
+// Inverse of the pair covariance, without the scalar variance.
+// Pairs switch on and off together within each readout group.
+function precision(v,first){
+  const z=v.slice()
+  for(const [r,l] of pairs)if(r>=first&&l<v.length){
+    z[r]=(v[r]-common*v[l])/(1-common*common)
+    z[l]=(v[l]-common*v[r])/(1-common*common)
+  }
+  return z
+}
 // On the final replay keep the original motor channels deterministic.
 // Still draw all their noise so other actors and future falls stay paired.
-export function focusTransfer(tape,peers){
+export function freezeOutputs(tape,peers,count){
+  fixedParameters(count)
   for(const actor of peers)for(let k=0;k<interval;k++){
     const at=actor*block+k*width+actionStart
-    tape.fill(0,at,at+effectors.length)
+    tape.fill(0,at,at+count)
   }
+}
+// A restricted worker freezes the complete sensory and recurrent core
+// as well as every output that participates in standing and landing.
+export function fixedParameters(count){
+  if(!count)return 0
+  if(count!==locomotionOutputs&&count!==effectors.length)throw Error('Invalid frozen output count')
+  return read+count*H
 }
 export function initial(){
   return {kind:'ana-ctrnn-v3',actor:[...defaultWeights()],critic:Array(F+1).fill(0),updates:0,samples:0}
@@ -65,6 +94,22 @@ export function traceMotor(source){
   source=replace(source,'if(lane==0){previous[row*4096+4094]=0.;}','')
   source=replace(source,'audit = false, contactRows = 32','practice, audit = false, contactRows = 32')
   source=replace(source,'[input,history,output,display,scene,neural]', '[input,history,output,display,scene,neural,practice]')
+  // Body parameters are immutable for the lifetime of the trajectory.
+  // A peer accepting a bookmark also takes the saved physical model.
+  source=replace(source,'begun.push({w,mailbox,start,event})',`
+          if(first)state.condition=a.condition
+          if(state.condition!==a.condition)throw Error('Mismatched physical condition')
+          if(state.condition){
+            const {spec,terrain:floor}=state.condition
+            event[0]=spec.strength
+            event.set(floor,5)
+          }
+          begun.push({w,mailbox,start,event})`)
+  source=replace(source,'device.queue.writeBuffer(models, slot*modelWords*4, w.memory.buffer, model, modelWords*4)',`
+            if(state.condition){
+              state.length=state.condition.physical[0]
+              device.queue.writeBuffer(models,slot*modelWords*4,state.condition.physical)
+            }else device.queue.writeBuffer(models,slot*modelWords*4,w.memory.buffer,model,modelWords*4)`)
   // Practice only. Branch from a complete, committed on-device tick.
   // Copy the pose, contact cache, muscle history, hidden state and prior
   // observations together. No CPU pose data is accepted.
@@ -73,7 +118,7 @@ export function traceMotor(source){
       available()
       const actor=states.get(w), tick=w.motor_read(0,0)
       if(!actor||actor.fresh||!tick||tick%24||actor.resume)throw Error('Invalid branch point')
-      const k=actor.slot
+      const k=actor.slot,condition=actor.condition
       const rows=[[snapshot,4*(poseWords+memory)],[committedLinks,4*committedWords]]
       const saved=rows.map(([,size])=>device.createBuffer({size,usage:copy}))
       function transfer(restore,slot=k){
@@ -88,12 +133,17 @@ export function traceMotor(source){
       return {tick,close(){for(const b of saved)b.destroy()},restore(target=w){
         available()
         if(states.get(w)!==actor)throw Error('Expired branch')
-        // Practice workers have identical models. Only copy complete
-        // device snapshots, including the contact and recurrent state.
         const peer=states.get(target)
-        if(!peer||peer.fresh||peer.resume||peer.length!==actor.length)throw Error('Invalid practice peer')
+        if(!peer||peer.fresh||peer.resume)throw Error('Invalid practice peer')
+        if(peer.condition!==condition){
+          if(!condition||!peer.condition)throw Error('Missing physical condition')
+          device.queue.writeBuffer(models,peer.slot*modelWords*4,condition.physical)
+          peer.length=condition.physical[0]
+          peer.condition=condition
+        }
         transfer(true,peer.slot)
         peer.resume=tick
+        return condition
       }}
     },
     setWeights(data=defaultWeights()){`)
@@ -154,7 +204,8 @@ fn recurrentControl(down:bool,rising:bool){
  let bw=9.81*x(31);
  tape[metrics+28]=fingers.x/bw;tape[metrics+29]=fingers.y/bw;tape[metrics+30]=palms/bw;
  tape[metrics+31]=state[15];
- tape[metrics+32]=select(0.,1.,transferActive);`)
+ tape[metrics+32]=select(0.,1.,transferActive);
+ tape[metrics+33]=x(23);`)
 }
 
 // Replay the recorded sensor sequence. Hidden state is detached only at
@@ -163,8 +214,11 @@ const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v))
 const value=(w,x)=>x.reduce((v,s,j)=>v+w[j]*s,w[F])
 export function replay(w,path){
   let h=path[0].before
-  const a=w.slice(tau,read).map(t=>1-Math.exp(-1/(240*t)))
+  const step=path[0].stepSeconds??1/solverHz
+  if(!(step>0&&Number.isFinite(step)))throw RangeError('Invalid recurrent step')
+  const a=w.slice(tau,read).map(t=>-Math.expm1(-step/t))
   return path.map(s=>{
+    if((s.stepSeconds??1/solverHz)!==step)throw Error('Mixed clocks in a trajectory')
     const prev=h
     const target=prev.map((_,i)=>{
       let v=w[bias+i]
@@ -174,7 +228,7 @@ export function replay(w,path){
     })
     h=target.map((v,i)=>prev[i]+a[i]*(v-prev[i]))
     const mu=Array.from({length:A},(_,i)=>h.reduce((v,z,j)=>v+w[read+i*H+j]*z,0))
-    return {s,prev,h,target,a,mu}
+    return {s,prev,h,target,a,mu,step}
   })
 }
 export function parity(w,path){
@@ -200,7 +254,7 @@ export function policy(w,paths){
     // the innovation itself is independent. Differentiate both terms.
     const carry=Array(A).fill(0)
     for(let t=frames.length-1;t>=0;t--){
-      const {s,prev,h,target,a,mu}=frames[t]
+      const {s,prev,h,target,a,mu,step}=frames[t]
       const derivative=carry.slice()
       carry.fill(0)
       if(s.active){
@@ -208,25 +262,26 @@ export function policy(w,paths){
         const rho=prior?.s.active&&!prior.s.terminal?(s.rho??0):0
         // Arm outputs outside recovery have no physical effect. Do
         // not give them credit for standing or protective bracing.
-        const first=s.transferOnly?effectors.length:0
+        const first=s.frozenOutputs??0
         const used=activeOutputs(s)
         const variance=sigma*sigma*(1-rho*rho)
         // When a channel comes online, its preceding sample was
         // exploration only. Condition on that noise as a constant.
         const previous=prior?activeOutputs(prior.s):0
-        const linked=i=>i<previous&&(!prior.s.transferOnly||i>=effectors.length)
+        const linked=i=>i<previous&&i>=(prior.s.frozenOutputs??0)
         const e=mu.slice(0,used).map((v,i)=>i<first?0:s.action[i]-v-
           (rho?rho*(linked(i)?prior.s.action[i]-prior.mu[i]:prior.s.noise[i]):0))
-        const log=e.reduce((v,r,i)=>{
-          if(i<first)return v
-          const old=s.noise[i]-(rho?rho*prior.s.noise[i]:0)
-          return v+old*old-r*r
-        },0)/(2*variance)
+        const old=e.map((_,i)=>s.noise[i]-(rho?rho*prior.s.noise[i]:0))
+        const score=s.bilateral?precision(e,first):e
+        const baseline=s.bilateral?precision(old,first):old
+        let log=0
+        for(let i=first;i<used;i++)log=log+old[i]*baseline[i]-e[i]*score[i]
+        log/=2*variance
         const ratio=Math.exp(clamp(log,-12,12))
         const r=s.advantage*ratio, bound=s.advantage*clamp(ratio,.8,1.2)
         objective+=Math.min(r,bound)
         if(r<=bound && Math.abs(log)<12)for(let i=first;i<used;i++){
-          const d=r*e[i]/variance
+          const d=r*score[i]/variance
           derivative[i]+=d
           carry[i]=linked(i)?-rho*d:0
         }
@@ -238,7 +293,7 @@ export function policy(w,paths){
       const back=dh.map((v,i)=>v*(1-a[i]))
       for(let i=0;i<H;i++){
         const d=dh[i]*a[i]*(1-target[i]**2)
-        grad[tau+i]-=dh[i]*(target[i]-prev[i])*(1-a[i])/(240*w[tau+i])
+        grad[tau+i]-=dh[i]*(target[i]-prev[i])*(1-a[i])*step/w[tau+i]
         grad[bias+i]+=d
         for(let j=0;j<F;j++)grad[i*F+j]+=d*s.x[j]
         for(let j=0;j<H;j++){
@@ -294,24 +349,25 @@ export function advantages(critic,paths,peers=[]){
     for(const s of group)s.advantage=(s.advantage-mean)/sd
   }
 }
-export function fit(m,paths,peers=[],isolate=false){
+export function fit(m,paths,peers=[],frozenOutputs=0){
   const error=Math.max(...paths.map(p=>parity(m.actor,p)))
   const samples=paths.flat(), n=samples.filter(s=>s.active).length
   // Isolated training can spend a whole batch waiting for a seat.
   // A batch with no eligible decisions contributes no update.
-  if(isolate&&!n)return error
+  const fixed=fixedParameters(frozenOutputs)
+  if(fixed&&!n)return error
   if(!n)throw Error('No active recurrent decisions')
-  const focused=samples.some(s=>s.active&&s.transferOnly&&s.transferActive)
+  const focused=samples.some(s=>s.active&&s.frozenOutputs===effectors.length&&s.transferActive)
   const transfer=read+effectors.length*H
   advantages(m.critic,paths,peers)
   for(let epoch=0;epoch<4;epoch++){
     const {grad}=policy(m.actor,paths)
-    const rate=.009/Math.max(Math.hypot(...grad),1)
+    const rate=.009/Math.max(Math.hypot(...grad.slice(fixed)),1)
     // Give the four new rows their own step budget on focused replays.
     // The shared cells and original readouts retain the usual norm bound.
     const transferRate=focused ? .018/Math.max(Math.hypot(...grad.slice(transfer)),1) : rate
     m.actor=m.actor.map((v,i)=>{
-      if(isolate&&i<transfer)return v
+      if(i<fixed)return v
       if(i>=tau&&i<read)return clamp(v*Math.exp(rate*grad[i]),.011,1.99)
       return clamp(v+(i>=transfer?transferRate:rate)*grad[i],-7.99,7.99)
     })
@@ -385,7 +441,16 @@ export function quietApproach(tape,seat,step,limit){
 export function enteringSeat(s,mode){
   return mode==='rise'&&s.grounded&&!s.satAt&&s.seatTicks>=24&&s.seatTicks<48&&s.lastHead<=5
 }
-export function practiceStart(best,entry,bout){
+// Catch the inward sweep before the feet take sustained load. Rank
+// consecutive physical observations by the decrease in horizontal
+// COM-to-foot distance over one dispatch. Reject a roll onto the head.
+export function approachQuality(s,from,to){
+  if(!s.satAt||!s.grounded||!s.riseTicks||s.plantedAt||s.transferControlTicks||
+      s.lastHead>5||s.currentUp<=.5||s.currentSeat<=.045||to<=.35)return 0
+  return Math.max(0,from-to)
+}
+export function practiceStart(best,entry,bout,approach){
+  if(bout===1&&approach&&approach.stats.satAt===best.stats.satAt)return approach
   if(bout!==0||!entry)return best
   const {seatTicks,ticks}=entry.stats
   // satAt is the zero-based observation index. The snapshot contains
@@ -399,6 +464,7 @@ export function practiceStats(copy){
   return {...copy,tickOrigin:copy.ticks,ticks:0,steady:0,speed:0,rms:0,peak:0,reward:0,headN:0,selfHeadN:0,
     down:0,fall:0,riseTicks:0,transferControlTicks:0,peakTransferAdjustment:0,transferTicks:0,transferHold:0,transferredAt:null,absoluteWork:0,carry:0,
     standTicks:0,stoodAt:null,recovered:false,plantTicks:0,plantHold:0,plantedAt:null,
+    shiftTicks:0,shiftHold:0,shiftedAt:null,
     liftTicks:0,liftHold:0,liftedAt:null,highestSupportedHip:undefined,lightestSeat:undefined,
     assistTicks:0,assistHold:0,fingerTicks:0,fingerHold:0}
 }
@@ -423,6 +489,8 @@ export function recoveryScore(s,frame){
   }
   const [speed,offset,up,hip,feet,other,square,peak,spin]=frame.slice(telemetry+2,telemetry+11)
   const [com,seat,head,rising,power,vx,vy,vz,ke,eye]=frame.slice(telemetry+17,telemetry+27)
+  const ground=frame[telemetry+33]??0
+  const worldCom=com+ground
   const v=[vx,vy,vz]
   const a=v.map((z,i)=>240*(z-(s.velocity?.[i]??z)))
   const jerk=Math.hypot(...a.map((z,i)=>z-(s.acceleration?.[i]??z)))
@@ -437,7 +505,7 @@ export function recoveryScore(s,frame){
   const excess=rising?Math.max(0,digits-.15):0
   s.fingerTicks=excess>0?(s.fingerTicks??0)+1:0
   s.fingerHold=Math.max(s.fingerHold??0,s.fingerTicks)
-  s.lastHead=head+selfHead;s.currentUp=up
+  s.lastHead=head+selfHead;s.currentUp=up;s.currentSeat=seat
   const clear=head<2 && eye>.32
   const seated=clear&&seat>.045&&hip<.38&&up>.60&&speed<.48
   const upright=clear&&hip>.80&&up>.93&&com>.86&&feet>.06&&other<.015&&speed<.18&&offset<.14
@@ -448,12 +516,19 @@ export function recoveryScore(s,frame){
   // after a bookmark. Only the per-effort averages restart at zero.
   const instant=(s.tickOrigin??0)+s.ticks
   if(s.seatTicks>=48)s.satAt??=instant
+  // Crossing a descending edge can increase clearance while the pelvis
+  // actually falls. Require clearance of both local and seated floors.
+  if(s.satAt)s.seatFloor??=ground
+  const height=hip+Math.min(0,ground-(s.seatFloor??ground))
   const load=clear&&up>.38?Math.min(1,feet/.18)*Math.max(0,1-offset/.55):0
   // Moving the feet underneath the centre of mass is useful before
   // both soles can support substantial weight. Track the best actual
   // load separately so a better approach cannot count as a transfer.
   const approach=clear&&up>.45?clamp(1-offset/.70,0,1):0
   if(rising)s.riseAt??=instant
+  // Twice the lighter foot is a conservative lower bound on combined
+  // sole load. An asymmetric brace cannot pass on one strong leg.
+  const share=feet>0&&!excess ? 2*feet/(2*feet+seat) : 0
   if(s.satAt){
     // Count concurrent support on both soles. Keep the distance and
     // duration separate from the more demanding transfer milestone.
@@ -478,15 +553,20 @@ export function recoveryScore(s,frame){
     // separately, with both soles carrying weight for a full 100 ms.
     const supported=planted&&feet>.10&&offset<.35&&up>.50
     if(supported){
-      s.highestSupportedHip=Math.max(s.highestSupportedHip??0,hip)
+      s.highestSupportedHip=Math.max(s.highestSupportedHip??0,height)
       s.lightestSeat=Math.min(s.lightestSeat??Infinity,seat)
     }
-    const lifted=supported&&seat<.015&&hip>.15&&!excess
+    // Transfer alone can last seconds with most weight still on the
+    // pelvis. Keep true unloading separate from both transfer and lift.
+    s.shiftTicks=supported&&share>.5?(s.shiftTicks??0)+1:0
+    s.shiftHold=Math.max(s.shiftHold??0,s.shiftTicks)
+    if(s.shiftTicks>=24)s.shiftedAt??=instant
+    const lifted=supported&&seat<.015&&height>.15&&!excess
     s.liftTicks=lifted?(s.liftTicks??0)+1:0
     s.liftHold=Math.max(s.liftHold??0,s.liftTicks)
     if(s.liftTicks>=24)s.liftedAt??=instant
   }
-  const extend=load*Math.min(1,Math.max(0,(hip-.18)/.64))
+  const extend=load*Math.min(1,Math.max(0,(height-.18)/.64))
   if(s.satAt&&load>.45)s.loadedAt??=instant
   if(s.loadedAt&&extend>.35)s.extendedAt??=instant
   if(s.satAt&&s.standTicks>=240)s.stoodAt??=instant
@@ -497,11 +577,12 @@ export function recoveryScore(s,frame){
   s.maxUp=Math.max(s.maxUp??-1,up)
   // Reward turning existing kinetic energy into upward progress. Only
   // credit a drop in speed/spin during a rise, capped by potential gain.
-  const lift=Math.max(0,9.81*(com-(s.com??com)))
+  const lift=Math.max(0,9.81*(worldCom-(s.worldCom??worldCom)))
   const carry=clear?Math.min(lift,Math.max(0,(s.ke??ke)-ke)):0
-  s.com=com;s.ke=ke
+  s.com=com;s.worldCom=worldCom;s.ke=ke
   s.carry=(s.carry??0)+carry
-  const potential=.5*up+.4*com+.2*hip+.1*Math.min(1,eye)
+  s.groundOrigin??=ground
+  const potential=.5*up+.4*com+.2*hip+.1*Math.min(1,eye)+.7*(ground-s.groundOrigin)
   const progress=potential-(s.potential??potential)
   s.potential=potential
   // The seat detector is binary. Using it as ongoing reward cost
@@ -511,10 +592,13 @@ export function recoveryScore(s,frame){
   const support=Math.min(1,(s.plantTicks??0)/24)
   const transfer=clamp(load/.45,0,1)*clamp((up-.38)/.22,0,1)
   const pelvic=clear&&hip<.38&&up>.60&&speed<.48?clamp(seat/.10,0,1):0
-  const unload=transfer*clamp(1-seat/.50,0,1)
+  // Preserve credit for finding the feet. Scale the bonus for
+  // staying there with the fraction actually supported by the soles.
+  const sustained=Math.min(1,(s.shiftTicks??0)/24)
+  const unload=transfer*share*clamp(1-seat/.50,0,1)
   const phase=s.satAt
-    ? .8*Math.max(pelvic,transfer)+.6*approach+(.5*support+1.5)*load
-      +unload*(.55+.8*clamp((hip-.09)/.20,0,1))+1.4*extend
+    ? .8*Math.max(pelvic,transfer)+.6*approach+(.5*support+1.5)*load*(.5+.5*share)
+      +unload*(.55+.5*sustained+.8*clamp((height-.09)/.20,0,1))+1.4*extend
     : .65*seated+.2*load
   return .45*potential+.35*clear+phase+1.8*upright+1.2*s.recovered
     +Math.max(-1,Math.min(1,30*progress))+Math.min(.6,carry*25)

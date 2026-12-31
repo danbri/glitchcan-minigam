@@ -1,7 +1,7 @@
 // One reduced-coordinate tree per actor. Spatial motions and wrenches
 // use the pelvis origin with world axes. The only external forces in
 // the movement studio are gravity, pushes and ground contacts.
-import { anatomyWGSL, seedWords, jointCount } from './anatomy-gpu.js'
+import { muscleClockWGSL, anatomyWGSL, seedWords, jointCount } from './anatomy-gpu.js'
 import { contactWGSL, stopCount, solverContacts, warmWords } from './contacts-gpu.js'
 import { reliefBase } from './hand-gpu.js'
 if(seedWords+solverContacts*warmWords>reliefBase)throw Error('Overlapping contact cache')
@@ -11,7 +11,7 @@ if(seedWords+solverContacts*warmWords>reliefBase)throw Error('Overlapping contac
 export const scratchWords=36*1024+solverContacts*(9+4*(jointCount+6+4))
 
 export const mechanicsWGSL = anatomyWGSL + /* wgsl */ `
-const dt=1./240.;
+${muscleClockWGSL}
 const pi=3.14159265359;
 struct Contact {
  pt:vec3f, gap:f32, n:vec3f, mu:f32, t:vec3f, compliance:f32,
@@ -231,8 +231,8 @@ fn ligaments(){
 // Tension only. Implicit tendon damping couples every joint along a path.
 fn contract(i:u32){
  let row=driveBase+5*i;let old=obs(row);let u=drives[(muscleCount+4)*id+i];
- let tc=select(.05,.025,u>old)*m(3);
- let act=old+(u-old)*dt/(tc+dt);
+ // One persistent activation per path, integrated once per physics tick.
+ let act=old+activationDelta(u-old,u>old,m(3));
  let g=work[id].geometry[i];let count=u32(obs(row+2));let start=u32(obs(row+3));
  var f=act*obs(row+1);var c=0.;var next=f;
  if(i>=72){

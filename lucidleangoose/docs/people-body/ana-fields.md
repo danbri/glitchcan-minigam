@@ -1,5 +1,7 @@
 # Ana's anatomical fields
 
+**31 December 2026.** [The v3 audit](ana-control-postmortem.md) found joint requests upstream of muscle recruitment. Training is stopped. Follow [current owner decisions](../../skills/ana-holosuite/SKILL.md) before reusing the dated instructions or results below.
+
 30 December 2026 · Current implementation on `master`. Training remains stopped. [Shared design rule](../one-platform.md#anas-geometry).
 
 ## Source and consumers
@@ -1554,3 +1556,122 @@ final actors recovered in zero of 14 additional studio trials.
 Neither stream qualified. Both v3 workers will start from the shipped
 actor, with one restricted to seated transfer. Each uses its own seed
 and matched reference. Cross-worker totals are descriptive.
+
+### When to practise bringing the feet in
+
+A [diagnostic on three GPU bookmarks](captures/recovery-foot-approach.json)
+compared the same bilateral muscle efforts before and after foot contact.
+It started with the shipped actor on 60f107e74. Each effort lasted 1.6 s.
+In order, the records show the unperturbed control followed by pairs
+of trials with 0.2, 0.3 and 0.4 s of initial effort. The first phase
+requested trunk and hip extension and knee flexion. Each pair tried
+opposite shoulder directions. The second phase requested a forward
+fold. All requests passed through the existing muscle allocator.
+
+After a −38 N·s shove the horizontal distance between the centre of
+mass and foot midpoint was closing by 24 cm per 100 ms. One effort
+held the transfer score for 126 ticks. Repeating it in the same seat
+after the feet settled gave zero ticks. On a −51 N·s landing the same
+effort overloaded the fingers for 44 ticks. None of these diagnostic
+efforts produced a lift. No sequence was installed.
+
+During the middle bout of seat practice the trainer now saves the
+fastest inward movement after sitting and before sustained loading,
+while the pelvis is still supported. It replays the entire mechanical
+and neural state. Without such a sample it uses the previous supported
+bookmark. The three peers explore independently. Within each peer the
+matching flexion and extension innovations on both sides have correlation
+0.8. The PPO log likelihood and gradient use the inverse pair covariance
+as well as the temporal correlation. The noise is absent during evaluation.
+
+### Pelvic pressure and moving ground
+
+[Twenty-four diagnostic trials](captures/recovery-ground-height.json)
+used the shipped controller and experimental terrain in a private WebGPU
+test. A downhill grade extended 0.95 m behind the level starting area.
+A second set used a level perch 12, 20 or 28 cm high with a 32 cm ramp
+to the lower surface. Values are grade ratios or perch heights in metres.
+Each impulse was applied 0.8 s after standing. Hold lengths are 240 Hz
+ticks. These surfaces were used to test the measurements only.
+
+On the 20% grade, the −38 N·s trial held the transfer score for 1,138
+ticks. Its longest uninterrupted shift was only 16 ticks. A shift requires
+the usual bilateral support and clear head with twice the lighter sole
+load above pelvic load and no finger overload. This is conservative for
+uneven stances. The reward now scales foot support credit by this load
+share and rewards sustained unloading. A shift does not count as a lift.
+
+Two ramp trials met the old 100 ms clearance rule. At their highest
+qualifying samples the pelvis was still about 5 cm below its seated
+world height. The training trace and studio audit now keep the ground
+height. Hip lift must clear both the seated and current floor. Kinetic
+energy credit uses the change in world centre of mass height. Replaying
+all 24 traces removed both false lifts. None ended standing.
+
+Use `--recover --rise-only` or the GitHub `rise_stream` input to train
+the six recovery arm and four transfer rows together while preserving
+the 402 actor coefficients used for ordinary balance. The earlier
+`--transfer-only` option freezes 438 coefficients. Choose different
+workers for the two restrictions. The audit verifies frozen prefixes
+at each paired checkpoint and at the end. All modes load the same
+WebGPU controller with no runtime switch for the training restriction.
+
+### Bringing the feet in, local WebGPU comparisons
+
+[Four PPO pilots and a frozen reference](captures/ctrnn-approach/sweeps.json)
+used the same eight nine-second seat trials (seed 3991). Training seed
+10509 supplied one landing for repeated seat practice per pilot. Each
+pilot started from the default. The first two predate the pelvic pressure
+reward and shift measurement. Holds require 24 consecutive ticks at
+240 Hz. A plant, a transfer score and a lift are separate measurements.
+
+| Practice | PPO updates | Sat | Planted | Transferred | Lifted | Recovered |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Default | 0 | 7 | 5 | 0 | 0 | 0 |
+| Inward approach, independent noise | 30 | 7 | 3 | 0 | 0 | 0 |
+| Paired noise added | 30 | 8 | 3 | 0 | 0 | 0 |
+| Pelvic load reward added | 26 | 7 | 5 | 0 | 0 | 0 |
+| Same reward, only ten recovery outputs trained | 27 | 7 | 5 | 1 | 0 | 0 |
+
+The [restricted actor](captures/ctrnn-approach/rise-only.json) preserved
+the first 402 actor coefficients. It sustained the transfer score for
+32 ticks on the first shove, up from 16. The separate load shift rose
+from 25 to 30 ticks. Peak supported hip height stayed below 10 cm.
+On the eighth shove its longest foot plant fell from 1,294 to 62 ticks.
+On the sixth its peak head contact rose from 2,058 to 2,268 N.
+Keep this checkpoint for comparison only.
+
+The [studio Get up tests](captures/ctrnn-approach/get-up.json) at
+9e6b436a7 used seed 9183. Both actors sat once in seven trials and
+recovered zero times. Neither reached sitting in the three variants
+of the Holosuite shove, including the delayed request. These trials
+are nine simulated seconds each. Reproduce from lucidleangoose with
+
+```sh
+node scripts/ana-motor-webgpu.mjs --get-up --seed 9183
+node scripts/ana-motor-webgpu.mjs --get-up --seed 9183 --checkpoint docs/people-body/captures/ctrnn-approach/rise-only.json
+```
+
+### First v3 GitHub trials, run 52919967900
+
+[Both workers](https://github.com/danbri/glitchcan-minigam/actions/runs/52919967900)
+started from the shipped weights at 60f107e74, before the inward
+approach practice and pelvic load reward. Each ran 24 comparisons
+of frozen checkpoints with the default on three falls each. The two
+workers used different seeds. Counts below compare each to its own
+reference. They include successive checkpoints of the same policy.
+
+| Worker | Updates | Decisions | Sat | Planted | Transferred | Lifted | Recovered |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [All weights](captures/ctrnn-52919967900/stream-1-summary.json) | 708 | 552,327 | 26 → 21 | 21 → 12 | 1 → 1 | 0 → 0 | 0 → 0 |
+| [Four transfer outputs](captures/ctrnn-52919967900/stream-2-summary.json) | 399 | 128,038 | 20 → 20 | 12 → 12 | 1 → 2 | 0 → 0 | 0 → 0 |
+
+The extra transfer on [worker 2 at update 49](captures/ctrnn-52919967900/stream-2-paired-1.json)
+lasted exactly 100 ms. In that [matched fall](captures/ctrnn-52919967900/stream-2-trial-1.jsonl)
+minimum pelvic load during support actually increased from 26.6% to
+34.9% of body weight. Training repetitions from saved seats produced
+17 sustained transfers in 198 attempts on worker 2, alongside eight
+finger overloads. None of the 18 delayed training requests reached
+sitting. Final studio checks for [worker 1](captures/ctrnn-52919967900/stream-1-get-up.json)
+and [worker 2](captures/ctrnn-52919967900/stream-2-get-up.json) recorded
+zero recoveries in 14 attempts. No checkpoint qualified for deployment.

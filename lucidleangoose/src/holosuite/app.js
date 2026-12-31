@@ -1,4 +1,6 @@
 import './suite.css'
+import { network } from './network.js'
+import trial from './direct-quiet.json' with {type:'json'}
 import { features, cells, senses } from '../engine/ana/ctrnn-gpu.js'
 import { corePaths, standingDefaults } from '../engine/ana/motor-gpu.js'
 import { cameraView, initialLayer, gestures, initialGesture, presetLevels, assemblies } from './view.js'
@@ -14,13 +16,16 @@ const query=new URLSearchParams(location.search)
 const preview=query.get('explode')
 const motion=query.get('move')
 const inertia=query.get('inertia')==='1'
-room.support=query.get('support')==='1'
+const direct=query.get('controller')==='direct'?trial.round:0
+const layout=query.get('network')
+room.support=!direct && query.get('support')==='1'
 const study=(inertia || query.get('stance')==='1') && !preview && layer==='Dressed'
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let travel=0, prior=null
-const initialRelease=query.has('release')?Number(query.get('release')):NaN
+const initialRelease=!direct && query.has('release')?Number(query.get('release')):NaN
 let appliedRelease=initialRelease>=0 && initialRelease<=1?Math.round(initialRelease*20)/20:standingDefaults.release
 const state={
+  direct,layout:['physical','spectral'].includes(layout)?layout:'',
   tuning:query.has('release')?'release':'kneeBend', standing:{...standingDefaults,release:appliedRelease},
   activation:query.get('activation')==='1', room, support:room.support, elastic:inertia, tab:study?'Body':!preview && layer==='Dressed'?'Motion':'Anatomy', group:'Study', move:'balance', impulse:18, direction:'front', hand:initialGesture(location.search),
   tighten:Math.min(5,Math.max(0,Math.round(Number(query.get('tighten'))||0))),
@@ -28,7 +33,7 @@ const state={
   floor:'0', wind:0, bearing:0, water:0, grid:true, hilly:false, fixed:'0', mass:6,
   layer, levels:{}, explode:false, mood:'', moods:{}, spread:0, assembly:Object.hasOwn(assemblies,preview)?preview:'Assembly',
 }
-let studio, running=false, rate=1, single=0, capture=false, orbit=false, last=0
+let inspector,studio, running=false, rate=1, single=0, capture=false, orbit=false, last=0
 let dirty=true, ready=false, active=false, changed=false, noteTimer, stopped=false
 let yaw=-.57, pitch=.16, zoom=1, pan=0, lift=0, view='body', resume=false
 let windTick=0, lastSample=-1
@@ -54,6 +59,10 @@ function refresh(reset=false) {
   else $('.telemetry').append(measurements)
   el.scrollTop=reset?0:old
   for(const btn of document.querySelectorAll('nav button')) btn.setAttribute('aria-pressed',String(btn.dataset.val===state.tab && !suite.classList.contains('closed')))
+  suite.classList.toggle('network-on',!!state.layout)
+  $('#network-bar').hidden=$('#network').hidden=!state.layout
+  for(const b of document.querySelectorAll('[data-action=layout]'))b.setAttribute('aria-pressed',String(b.dataset.val===state.layout))
+  for(const b of document.querySelectorAll('header [data-action=network], #panel [data-action=network]'))b.setAttribute('aria-pressed',String(!!state.layout))
   mark('surface',state.layer==='Skin')
   mark('explode',state.explode)
   button('explode').querySelector('span').textContent=state.explode?'Join':'Explode'
@@ -113,6 +122,8 @@ function home(part=state.explode && state.assembly==='Face'?'face':'body') {
 }
 function updateURL() {
   const url=new URL(location.href)
+  if(state.layout)url.searchParams.set('network',state.layout)
+  else url.searchParams.delete('network')
   if(state.move==='balance')url.searchParams.delete('move')
   else url.searchParams.set('move',state.move)
   if(state.move==='hands' && state.hand!=='0')url.searchParams.set('gesture',gestures[state.hand].toLowerCase())
@@ -279,6 +290,18 @@ async function click(action,v) {
 }
 function action(id,v) {
   switch(id) {
+    case 'controller':{
+      const url=new URL(location.href)
+      if(direct)url.searchParams.delete('controller')
+      else url.searchParams.set('controller','direct')
+      url.searchParams.set('network',state.layout||'spectral')
+      location.assign(url)
+      return
+    }
+    case 'layout':case 'network':
+      state.layout=v??(state.layout?'':'spectral')
+      if(state.layout && narrow.matches)suite.classList.add('closed')
+      updateURL();refresh();return
     case 'tab':suite.classList.toggle('closed',state.tab===v&&!suite.classList.contains('closed'));state.tab=v;refresh(true);return
     case 'menu':suite.classList.toggle('closed');refresh();return
     case 'help':$('#guide').showModal();return
@@ -370,10 +393,10 @@ function expandView(expanded){
 }
 document.addEventListener('fullscreenchange',()=>expandView(!!document.fullscreenElement))
 window.addEventListener('keydown',e=>{
-  if(e.target.matches('input,select,textarea')||$('#guide').open||e.altKey||e.ctrlKey||e.metaKey)return
+  if(e.target.matches('input,select,textarea')||document.querySelector('dialog[open]')||e.altKey||e.ctrlKey||e.metaKey)return
   if(e.key==='Escape' && suite.classList.contains('expanded'))expandView(false)
   if(e.key===' '&&e.target.matches('button'))return
-  const code={' ':'play','.':'step',f:'home',o:'orbit',r:'restart',g:'grid',p:'push',s:'surface'}[e.key.toLowerCase()]
+  const code={' ':'play','.':'step',f:'home',o:'orbit',r:'restart',g:'grid',p:'push',s:'surface',n:'network'}[e.key.toLowerCase()]
   if(code){e.preventDefault();action(code)}
 })
 const pointers=new Map()
@@ -426,7 +449,7 @@ function metrics() {
     const peak=$('#neural-peak')
     if(peak){
       $('#spine-energy').textContent=actor.spineEnergy.toFixed(3)+' J'
-      peak.textContent=actor.neuralPeak.toFixed(3)+' Nm'
+      peak.textContent=actor.neuralPeak.toFixed(3)+(direct?'':' Nm')
       const data=actor.neuralState
       if(data){
         const read=k=>data[senses.indexOf(k)].toFixed(2)
@@ -441,7 +464,7 @@ function metrics() {
     }
     const activation=actor.network.activation
     const mean=corePaths.reduce((s,i)=>s+activation[i]**2,0)/corePaths.length
-    $('#core-rms').textContent=(100*Math.sqrt(mean)).toFixed(1)+'%'
+    if(!direct)$('#core-rms').textContent=(100*Math.sqrt(mean)).toFixed(1)+'%'
     for(const i of [0,1]){
       const row=actor.palmMotion?.[i], cell=$('#palm-'+i)
       if(cell)cell.textContent=row ? (row.offset*(i?-1000:1000)).toFixed(2)+' mm' : '—'
@@ -509,7 +532,8 @@ async function frame(now) {
       studio.ana.push(.1*force,[Math.cos(room.bearing),Math.sin(room.bearing)])
       windTick=t+24
     }
-    studio.state.monitorBrain=state.tab==='Body' && !suite.classList.contains('closed')
+    // Retain the matching sample when the network is opened while paused.
+    studio.state.monitorBrain=true
     const step=single?1/60:running?dt*rate:0
     if(single)single--
     if(step>0) {
@@ -521,7 +545,12 @@ async function frame(now) {
     room.time+=room.dt;studio.world.time=room.time
     if(orbit)yaw+=dt*.38
     const spread=state.explode?state.spread/100:null
-    await studio.render(fit(),spread,capture?save:null,state.activation)
+    const camera=fit()
+    if(state.layout){
+      inspector??=network($('#network'),$('#node'),canvas,studio,()=>{dirty=true})
+      inspector(state.layout,camera,state.limp,direct)
+    }
+    await studio.render(camera,spread,capture?save:null,state.activation,state.layout?$('#network'):null)
     $('#loading').hidden=true
     canvas.dataset.spread=String(Math.round(100*(spread??0)))
     canvas.dataset.assembly=state.explode?state.assembly:''
@@ -540,7 +569,7 @@ async function frame(now) {
   if(!stopped)requestAnimationFrame(frame)
 }
 preset();refresh();playback(false)
-openStudio(canvas,room,title,fail).then(async result=>{
+openStudio(canvas,room,title,fail,direct?trial.actor:undefined).then(async result=>{
   studio=result
   if(appliedRelease!==standingDefaults.release)studio.state.setStanding(state.standing)
   studio.ana.layers.soft.gpu.setSurfaceScale(1-state.tighten/100)

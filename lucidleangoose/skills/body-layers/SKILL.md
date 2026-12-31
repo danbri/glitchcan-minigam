@@ -4,6 +4,8 @@ description: Work on the inside of Ana, and of a new body, in Lucid Goose (lucid
 ---
 # Layers of Ana's body
 
+Use [Ana and Holosuite](../ana-holosuite/SKILL.md) first. The build table, timing, tissue coupling and open items below are dated evidence. Check [the field inventory](../../docs/people-body/ana-fields.md) and the actual runtime for current coverage. Keep licensing holds in force.
+
 Records with all numbers: `docs/people-body/body-sdf.md` (head field, bones, muscles, tissue volume, quiet shape, organs) and `docs/one-platform.md` (who owns what). Rules for whole bodies and garments: the skill `person-bodies`.
 
 ## Where each part is (2026-12-23, before build E)
@@ -20,7 +22,7 @@ Records with all numbers: `docs/people-body/body-sdf.md` (head field, bones, mus
 ## Limits that stay
 - An adult woman of 33 as in an anatomy atlas or a life class. Neutral pose, light and camera. She starts dressed. All rules for the unclothed body: the skill `person-bodies`.
 - Keep the body continuous under garments. Use numeric regression checks and keep captures out of the repository.
-- For Ana, clothing is independent of anatomy. Skin, Design and Edit body clear all garments. Worn controls each item. Preserve those choices in saved views and tools, and restore them on editor exit. No build flag may force a garment on. Use the same illustrated surface across head, hands and body. No gore, corpse or likeness of a real person.
+- For Ana, clothing is independent of anatomy. Skin, Design and Edit body clear all garments. Worn controls each item. Preserve those choices in saved views and tools, and restore them on editor exit. No build flag may force a garment on. Check continuity across head, hands and trunk throughout opacity changes. No gore, corpse or likeness of a real person.
 - No special control, camera or emphasis for soft tissue of breasts or buttocks.
 
 ## Sources
@@ -66,7 +68,7 @@ Skin, underwear and clothes go with the swing of the tissue volume (compute shad
 
 **Lesson:** a check that uses the same search as the solver cannot see what the solver does not see. Measure with another method, and against the skin form.
 
-## Tissue and skin
+## Tissue and skin in the early builds
 The skin form gives the shape for the pose. The tissue adds only its difference from its own quiet state (`quietTable()`). It is not connected yet. Before it is: let a still difference fade to zero, do not use the table in a deep knee bend, and agree on the bent hip, where muscles stand up to 26 mm out of the skin form.
 
 The solver of the joints moves the bones. The tissue follows and gives no force back. Do not say that it equals the Houdini solver.
@@ -76,7 +78,7 @@ The solver of the joints moves the bones. The tissue follows and gives no force 
 - No level cut from flesh to tendon: own height for each part, a slope, short teeth.
 - Thin tendons break in cells of 2 mm: make them a little thicker, and take away loose crumbs (the bake does both).
 - The back is dark in the scene light: use the layer operation `light`, front 0.35, for pictures.
-- Muscles are in the app since build C. A new part of the inside goes in only after its picture is approved.
+- Inspect each new part against its source and bones at rest and in motion, including contact and release.
 - Show whole layers by default. Apply a cut only on explicit request.
 
 ## Bake of head and bones
@@ -119,7 +121,7 @@ Paint the wrong value itself as a colour (weights, normal, place) at the faulty 
 - Before a push: `npx vite build` and `node scripts/ana-live.mjs dist` on a clean tree, without the held files.
 - Vite replaces only the exact text `import.meta.glob(`; with `?.(` the table of files is empty.
 
-## Open
+## Open in December 23 builds
 1. Skin in skin in the deep knee bend; hip between tissue and skin form; front of the shoulder muscle under a raised arm.
 2. Join of tissue and skin. A bent curve for the resistance of long muscles (now a straight line, our own value).
 3. Head, hands and feet in the volume. Tendons for the bare foot. Ribs that breathe.

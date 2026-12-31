@@ -1,6 +1,16 @@
 # Holosuite
 
+**31 December 2026.** [The v3 audit](ana-control-postmortem.md) found joint requests upstream of muscle recruitment. The owner resumed [direct muscle PPO](direct-quiet/) only. V3 training remains stopped. Follow [current owner decisions](../../skills/ana-holosuite/SKILL.md) before reusing the dated instructions or results below.
+
 [Open the standalone preview](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/). Use HTTPS or localhost with WebGPU enabled. The startup image comes from the actual room. Wait for the WebGPU indicator and live measurements before judging motion. Software adapters and reduced-motion browsers start paused. Software shader compilation can take several minutes.
+
+[Neural timing, six-body WebGPU checks and limits](ana-clock.md)
+
+## Follow the CTRNN
+
+[Muscle PPO trial](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?controller=direct&network=physical) · [Default v3 for comparison](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?network=spectral)
+
+Tap the network icon or press N. Switch between Spectral and Physical without changing the simulation. Tap a node or choose one from the list. The waveform button opens a list of signed incoming, outgoing and local weights. See the [monitor layout](ana-clock.md#inspect-the-actual-controller). **Body → Try muscle PPO** reloads the room and starts a new trial. The experimental controller is still learning balance. All six evaluation bodies fell.
 
 ## See muscle activation during motion
 

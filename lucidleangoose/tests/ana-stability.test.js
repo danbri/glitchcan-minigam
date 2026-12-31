@@ -59,10 +59,18 @@ test('compact continuous controller accepts bounded time scales and independent 
   for(let i=2;i<7;i++)assert.notDeepEqual(decode(i),decode(i+5))
 })
 
-test('CTRNN and existing practice can only adjust requests before recruitment',async()=>{
+test('training rejects the joint-request interface, even with a downstream muscle allocator',async()=>{
+  const {checkPolicy}=await import('../scripts/ana-check-policy.mjs')
+  assert.doesNotThrow(()=>checkPolicy('fn recurrentControl(){out[i]=u;} fn rememberCommands(){}'))
+  assert.throws(()=>checkPolicy(''),/Cannot identify/)
+  for(const stmt of ['ask[j]+=gain','jointEffector [i]','transferAxis[i]','reflexInput[j]']){
+    assert.throws(()=>checkPolicy('fn recurrentControl(){'+stmt+';} fn rememberCommands(){}'),/addresses joint requests/)
+  }
+})
+
+test('the legacy controller and mechanical integration are separate stages',async()=>{
   const {motorWGSL}=await import('../src/engine/ana/motor-gpu.js')
   const body=motorWGSL.slice(motorWGSL.indexOf('fn recurrentControl'),motorWGSL.indexOf('fn rememberCommands'))
-  assert.match(body,/ask\[jointEffector\[i\]\]\+=effort/)
   assert.doesNotMatch(body,/\b(save|effort|put)\(|poses\[/)
   const control=motorWGSL.slice(motorWGSL.indexOf('fn control('))
   assert.ok(control.indexOf('recurrentControl(down,rising)')>0 && control.indexOf('recurrentControl(down,rising)')<control.indexOf('recruit(lane)'))

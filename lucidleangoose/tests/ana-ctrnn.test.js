@@ -8,7 +8,7 @@ import { checkedWeights, parameterCount, cells, features, outputs } from '../src
 function fixture(){
   const m=initial(),r=random(31),samples=n=>Array.from({length:n},()=>r()-.5)
   const path=Array.from({length:18},(_,t)=>({
-    before:samples(cells),x:samples(features),noise:samples(outputs),
+    stepSeconds:Math.sqrt(.985)/240,before:samples(cells),x:samples(features),noise:samples(outputs),
     active:t!==6,advantage:r()-.5,reward:r(),terminal:t===17
   }))
   for(const {s,h,prev,mu} of replay(m.actor,path)){
@@ -17,9 +17,10 @@ function fixture(){
   return {m,path}
 }
 
-for(const rho of [0,...seatPersistence])test('PPO gradient matches central differences for all weights with correlation '+rho,()=>{
+for(const bilateral of [false,true])for(const rho of [0,...seatPersistence])
+test('PPO gradient matches central differences with correlation '+rho+' and bilateral '+bilateral,()=>{
   const {m,path}=fixture()
-  for(const [t,s] of path.entries()){s.rho=rho;s.armActive=t%5>=2;s.transferActive=t%5>=3}
+  for(const [t,s] of path.entries()){s.bilateral=bilateral;s.rho=rho;s.armActive=t%5>=2;s.transferActive=t%5>=3}
   const {grad}=policy(m.actor,[path]), tau=cells*(features+cells+1)
   assert.equal(grad.length,parameterCount)
   for(let i=0;i<grad.length;i++){
@@ -28,7 +29,9 @@ for(const rho of [0,...seatPersistence])test('PPO gradient matches central diffe
       w[i]=i>=tau&&i<tau+cells?w[i]*Math.exp(delta):w[i]+delta
       return policy(w,[path]).objective
     }
-    const d=(perturbed(1e-6)-perturbed(-1e-6))/2e-6
+    // Cancel the leading step-size error for narrow, correlated innovations.
+    const slope=h=>(perturbed(h)-perturbed(-h))/(2*h)
+    const d=(4*slope(1e-6)-slope(2e-6))/3
     assert.ok(Math.abs(d-grad[i])<1e-7,'bad gradient '+i)
   }
 })
@@ -163,14 +166,13 @@ test('ground, seated contact and one second of final support are distinct milest
   assert.throws(()=>recoveryScreen([],[]),/Incomplete/)
 })
 
-test('the only live policy is recurrent, including rise, without practice state injection',async()=>{
+test('the default checkpoint loads without practice state injection',async()=>{
   const {motorWGSL,studioActor}=await import('../src/engine/ana/motor-gpu.js')
-  const {defaultWeights}=await import('../src/engine/ana/ctrnn-gpu.js')
-  const trial=JSON.parse(readFileSync(new URL('../docs/people-body/captures/standing/ctrnn-4239/paired-6.json',import.meta.url)))
-  assert.deepEqual([...defaultWeights()],validate(trial).actor)
+  const {defaultWeights,upgradeActor}=await import('../src/engine/ana/ctrnn-gpu.js')
+  const published=JSON.parse(readFileSync(new URL('../src/engine/ana/stance.json',import.meta.url)))
+  assert.deepEqual(defaultWeights(),upgradeActor(published))
   assert.deepEqual(studioActor({},'rise',{brain:false}),studioActor({},'rise'))
   assert.match(motorWGSL,/down && !rising/)
-  assert.match(motorWGSL,/ask\[j\]=reflexInput\[j\]\*\(1\.\+gain/)
   assert.doesNotMatch(motorWGSL,/if\(thinking|practice\[|tape\[/)
   const source=readFileSync(new URL('../src/engine/ana/motor-gpu.js',import.meta.url),'utf8')
   assert.doesNotMatch(source,/bookmark\(|a\.brain\b/)
@@ -584,15 +586,15 @@ test('transfer exploration uses a separate stream from impulses and the original
 })
 
 test('focused peers sample only transfer effort and exclude the other outputs from likelihood',async()=>{
-  const {focusTransfer}=await import('../scripts/ana-ctrnn.mjs')
+  const {freezeOutputs}=await import('../scripts/ana-ctrnn.mjs')
   const tape=new Float32Array(6*block).fill(1)
-  focusTransfer(tape,[1,2,5])
+  freezeOutputs(tape,[1,2,5],18)
   for(let i=0;i<6;i++)for(let p=i*block;p<(i+1)*block;p+=width){
     assert.ok(tape.slice(p+actionStart,p+actionStart+18).every(v=>v===+[0,3,4].includes(i)))
     assert.ok(tape.slice(p+actionStart+18,p+telemetry).every(v=>v===1))
   }
   const {m,path}=fixture()
-  for(const s of path){s.transferOnly=true;s.transferActive=true;s.rho=seatPersistence.at(-1)}
+  for(const s of path){s.frozenOutputs=18;s.transferActive=true;s.rho=seatPersistence.at(-1)}
   const {grad,objective}=policy(m.actor,[path])
   assert.ok(grad.slice(330,438).every(v=>v===0))
   assert.ok(grad.slice(438).some(Boolean))
@@ -626,13 +628,125 @@ test('measure only enabled transfer readouts and reset them at practice boundari
 test('isolated transfer updates cannot change the landing policy or count an inactive batch',()=>{
   const {m,path}=fixture()
   const original=structuredClone(m)
-  for(const s of path){s.active=false;s.transferOnly=true;s.transferActive=false}
-  fit(m,[path],[],true)
+  for(const s of path){s.active=false;s.frozenOutputs=18;s.transferActive=false}
+  fit(m,[path],[],18)
   assert.deepEqual(m,original)
   for(const s of path){s.active=true;s.transferActive=true}
-  fit(m,[path],[],true)
+  fit(m,[path],[],18)
   assert.deepEqual(m.actor.slice(0,438),original.actor.slice(0,438))
   assert.ok(m.actor.slice(438).some(Boolean))
   assert.equal(m.updates,1)
   assert.equal(m.samples,path.length)
+})
+
+test('middle practice uses closing feet from the same seat, before loading, and rejects a roll',async()=>{
+  const {approachQuality,practiceStart}=await import('../scripts/ana-ctrnn.mjs')
+  const stats={satAt:207,grounded:true,riseTicks:1,lastHead:0,currentUp:.93,currentSeat:.8}
+  const best={stats},approach={stats:{...stats}}
+  assert.ok(approachQuality(stats,.81,.47)>approachQuality(stats,.55,.48))
+  for(const [from,to] of [[.51,.51],[.43,.6],[.52,.31]])assert.equal(approachQuality(stats,from,to),0)
+  for(const bad of [{satAt:null},{grounded:false},{riseTicks:0},{plantedAt:212},{transferControlTicks:47},
+    {currentSeat:0},{currentUp:.3},{lastHead:100}]){
+    assert.equal(approachQuality({...stats,...bad},.74,.52),0)
+  }
+  assert.equal(practiceStart(best,null,1,approach),approach)
+  for(const bout of [0,2])assert.equal(practiceStart(best,null,bout,approach),best)
+  approach.stats.satAt++
+  assert.equal(practiceStart(best,null,1,approach),best)
+})
+
+test('bilateral practice correlates the two sides of a single actor while preserving the draw schedule',()=>{
+  const a=new Float32Array(6*block),b=new Float32Array(a.length)
+  const r=random(12),q=random(12)
+  explore(a,r,true,1,null,0,random(23),[1,2,4])
+  explore(b,q,true,1,null,0,random(23))
+  for(const actor of [0,3,5])assert.deepEqual(a.slice(actor*block,(actor+1)*block),b.slice(actor*block,(actor+1)*block))
+  for(const actor of [1,2,4])for(let p=actor*block;p<(actor+1)*block;p+=width){
+    const x=p+actionStart
+    for(const [i,j] of [[2,7],[4,9],[5,10],[12,15],[13,16],[14,17],[18,20],[19,21]]){
+      assert.equal(a[x+i],b[x+i])
+      assert.ok(Math.abs(a[x+j]-.8*b[x+i]-.6*b[x+j])<1e-6)
+    }
+    for(const j of [0,1,3,6,8,11])assert.equal(a[x+j],b[x+j])
+  }
+  assert.equal(r(),q())
+})
+
+test('a long transfer with most load on the pelvis is distinct from shifting weight and lift',async()=>{
+  const {practiceStats,recoveryScore}=await import('../scripts/ana-ctrnn.mjs')
+  const s={satAt:120,grounded:true,ticks:200}
+  function steps(n,seat,feet=.21,digit=0){
+    const f=new Float32Array(width)
+    f.set([0,.26,.72,.095,feet,seat,.1,.4,0],telemetry+2)
+    f.set([.42,seat,0,1,0,0,0,0,0,.68,0,digit],telemetry+17)
+    let score
+    while(n--){s.ticks++;score=recoveryScore(s,f)}
+    return score
+  }
+  const sitting=steps(240,.56)
+  assert.equal(s.transferHold,240)
+  assert.equal(s.shiftHold,0)
+  const partial=steps(1,.47)
+  assert.ok(sitting<partial)
+  assert.ok(steps(23,.3)>partial)
+  steps(1,.3,.21,.24)
+  steps(23,.3)
+  steps(1,0,.06)
+  const initial=steps(23,.3)
+  assert.equal(s.shiftedAt,undefined)
+  assert.ok(steps(1,.3)>initial)
+  assert.equal(s.shiftedAt,s.ticks)
+  assert.equal(s.shiftHold,24)
+  assert.equal(s.liftHold,0)
+  assert.ok(!s.recovered)
+  const copy=practiceStats(s)
+  assert.equal(copy.shiftHold,0)
+  assert.equal(copy.shiftTicks,0)
+  assert.equal(copy.shiftedAt,null)
+})
+
+test('sliding downhill cannot earn a lift or convert lost speed into apparent potential energy',async()=>{
+  const {recoveryScore,practiceStats}=await import('../scripts/ana-ctrnn.mjs')
+  const s={grounded:true,satAt:33,ticks:60}
+  const tick=(ground,hip,com,seat,ke)=>{
+    const f=new Float32Array(width)
+    f.set([.1,.18,.68,hip,.24,seat,.06,.3,.03],telemetry+2)
+    f.set([com,seat,0,1,0,0,0,0,ke,.6],telemetry+17)
+    f[telemetry+33]=ground
+    recoveryScore(s,f)
+    s.ticks++
+  }
+  tick(.28,.09,.23,.65,1)
+  for(let i=0;i<48;i++)tick(.14,.18,.33,0,.4)
+  assert.equal(s.carry,0)
+  assert.equal(s.liftHold,0)
+  assert.ok(s.highestSupportedHip<.1)
+  assert.equal(practiceStats(s).seatFloor,s.seatFloor)
+  for(let i=0;i<24;i++)tick(.14,.33,.48,0,.1)
+  assert.equal(s.liftHold,24)
+  assert.ok(s.carry>0)
+  assert.equal(s.recovered,false)
+})
+
+test('rise-only PPO preserves stance and still teaches the shoulders before the feet catch',async()=>{
+  const {fixedParameters,freezeOutputs}=await import('../scripts/ana-ctrnn.mjs')
+  assert.equal(fixedParameters(0),0)
+  assert.equal(fixedParameters(12),402)
+  assert.equal(fixedParameters(18),438)
+  assert.throws(()=>fixedParameters(19),/Invalid/)
+  const tape=new Float32Array(block).fill(.5)
+  freezeOutputs(tape,[0],12)
+  assert.ok(tape.slice(actionStart,actionStart+12).every(v=>!v))
+  assert.ok(tape.slice(actionStart+12,telemetry).every(v=>v===.5))
+  const {m,path}=fixture()
+  for(const s of path){
+    s.frozenOutputs=12
+    s.armActive=true
+    s.transferActive=false
+    s.bilateral=true
+  }
+  fit(m,[path],[],12)
+  assert.deepEqual(m.actor.slice(0,402),initial().actor.slice(0,402))
+  assert.ok(m.actor.slice(402,438).some(Boolean))
+  assert.ok(m.actor.slice(438).every(v=>!v))
 })

@@ -5,6 +5,8 @@ description: Plan and test two-way character and FX data exchange between Houdin
 
 # Houdini interoperability
 
+For Ana read [Ana and Holosuite](../ana-holosuite/SKILL.md) first. Use Houdini as a tissue and interchange reference. Keep movement under muscle control. Derive runtime tetrahedra and meshes from the authored fields.
+
 The wrap of a whole body in tetrahedra (attempts, numbers, tests) is in the skill `person-bodies`.
 
 ## Direction of control

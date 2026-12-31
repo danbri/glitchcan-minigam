@@ -5,6 +5,8 @@ description: The one camera and touch definition for every 3D view of Lucid Goos
 
 # Camera gestures
 
+For Ana read [Ana and Holosuite](../ana-holosuite/SKILL.md) first. Every Holosuite shortcut needs a phone control. Reframe in the unobscured viewport and test touch gestures with the panel open and closed.
+
 Owner, 2026-12-22: "We need a single camera / touch screen paradigm. Classic moglob ie docklands worked ok enough. Get a
 definition into a skill plus code and we can refine it centrally". Before that: "We need to be able to move face into
 centre, pivot, zoom, slide etc."

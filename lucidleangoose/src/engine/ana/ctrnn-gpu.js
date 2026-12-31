@@ -1,4 +1,4 @@
-// Shared recurrent muscle controller. The shipped actor comes from
+// Legacy joint-request controller. The shipped actor comes from
 // local PPO stream 4239, update 35. The hand-set seed is for comparison.
 import trained from './stance.json' with { type: 'json' }
 export const defaultWeights=()=>upgradeActor(trained)
@@ -74,20 +74,22 @@ export function checkedWeights(data){
      !w.slice(tau,readout).every(x=>x>=.01 && x<=2))throw RangeError('Invalid CTRNN weights')
   return w
 }
-export const ctrnnWGSL=(start,frameStart,muscles,drives)=>/* wgsl */ `
-@group(0) @binding(3) var<storage,read_write> previous:array<f32>;
+// Both ABIs share the sense organs, hidden cell integration and command
+// memory. The direct ABI has no scripted phase. Sense load asymmetry
+// and use observed height to select the useful range for bent knees.
+const sensoryWGSL=(start,frameStart,muscles,drives,direct)=>/* wgsl */ `
+@group(0) @binding(3) var<storage,${direct?"read":"read_write"}> previous:array<f32>;
 @group(0) @binding(4) var<storage,read> chamber:array<f32>;
 @group(0) @binding(5) var<storage,read> neural:array<f32>;
 const obs0=${start}u;
 const hidden=obs0+${features}u;
 const adjust=hidden+${cells}u;
-const retina=adjust+${outputs}u;
+const retina=adjust+${direct?muscles:outputs}u;
 const recent=retina+4u;
-const jointEffector=array<u32,${effectors.length}>(${effectors.join(',')});
-const transferAxis=array<u32,${transferAxes.length}>(${transferAxes.join(',')});
-var<private> flexionDrive:array<f32,${transferAxes.length}>;
 var<private> row:u32;
 fn roomSense(i:u32)->f32{return chamber[row*${sceneWords}u+i];}
+// The time elapsed in one mechanical tick, including body scaling.
+fn neuralStep()->f32{return dt*sqrt(roomSense(2));}
 fn scene3(i:u32)->vec3f{return vec3f(roomSense(i),roomSense(i+1),roomSense(i+2));}
 fn last(i:u32)->f32{return previous[row*4096+i];}
 fn last3(i:u32)->vec3f{return vec3f(last(i),last(i+1),last(i+2));}
@@ -151,12 +153,12 @@ fn interoception(){
  let mode=u32(x(72));
  // Standing gains saturate both balance errors on the floor. Preserve
  // direction and progress towards the feet through the entire sit-up.
- let rising=state[14]>=2.;
+ let rising=${direct?"mode==4u || x(1)-x(23)<.7":"state[14]>=2."};
  let scale=select(6.,1.4,rising);
  // During the transfer the usual knee encoding clips every bend
  // over 1.2 rad to the same value. Map the full flexion range.
  let knees=vec2f(q(20),q(26));
- let bend=select(knees-.2,.75*knees-.94,rising && state[17]<0.);
+ let bend=select(knees-.2,.75*knees-.94,rising${direct?"":" && state[17]<0."});
  let height=x(1)-x(23);
  let values=array<f32,${features}>(
    offset.x*scale,offset.y*scale,x(8)*1.5,x(10)*1.5,x(9),x(20)*3.,x(22)*3.,x(14)*.4,x(12)*.4,select((height-.957)*4.,(height-.5)*2.,rising),
@@ -167,26 +169,48 @@ fn interoception(){
    state[recent],state[recent+1],state[recent+2],state[recent+3],wind.x/12.,wind.z/12.,
    amplitude,amplitude*sound.z/max(length(sound),.1),
    state[retina],state[retina+1],state[retina+2],state[retina+3],
-   select(select(0.,1.,(mode>=1 && mode<=3) || mode==12),-1.,state[14]>=2.),
-   select(select(0.,signOf(u32(state[2])),state[1]==2.),x(24),state[14]>=2.),
+   select(select(0.,1.,(mode>=1 && mode<=3) || mode==12),-1.,rising),
+   ${direct?"(load(0)-load(1))/weight":"select(select(0.,signOf(u32(state[2])),state[1]==2.),x(24),rising)"},
    support.x,support.y,support.z);
  for(var i=0u;i<${features};i++){state[obs0+i]=clamp(values[i],-1.,1.);}
 }
+`
+const hiddenWGSL=(cue='')=>/* wgsl */ `
+ var next:array<f32,${cells}>;
+ for(var i=0u;i<${cells};i++){
+   var z=neural[${bias}u+i];${cue}
+   for(var j=0u;j<${features};j++){z+=neural[i*${features}u+j]*state[obs0+j];}
+   for(var j=0u;j<${cells};j++){z+=neural[${recurrent}u+i*${cells}u+j]*state[hidden+j];}
+   let a=1.-exp(-neuralStep()/neural[${tau}u+i]);
+   next[i]=mix(state[hidden+i],tanh(z),a);
+ }
+ for(var i=0u;i<${cells};i++){state[hidden+i]=next[i];}
+`
+const memoryWGSL=muscles=>/* wgsl */ `
+fn rememberCommands(){
+ var total:array<f32,4>;
+ for(var i=0u;i<${muscles};i++){
+   let j=i%36;
+   let group=select(select(select(0u,2u,j>=13),1u,j>=30),3u,i>=72);
+   total[group]+=out[i];
+ }
+ let n=vec4f(26.,12.,34.,${muscles-72}.);
+ for(var k=0u;k<4;k++){state[recent+k]+=neuralStep()/(.08+neuralStep())*(total[k]/n[k]-state[recent+k]);}
+}
+`
+
+export const ctrnnWGSL=(start,frameStart,muscles,drives)=>/* wgsl */ `
+${sensoryWGSL(start,frameStart,muscles,drives,false)}
+const jointEffector=array<u32,${effectors.length}>(${effectors.join(',')});
+const transferAxis=array<u32,${transferAxes.length}>(${transferAxes.join(',')});
+var<private> flexionDrive:array<f32,${transferAxes.length}>;
 fn recurrentControl(down:bool,rising:bool){
  if(x(3)==0.){
    for(var j=0u;j<82;j++){ask[j]=reflexInput[j];}
    return;
  }
  interoception();
- var next:array<f32,${cells}>;
- for(var i=0u;i<${cells};i++){
-   var z=neural[${bias}u+i];
-   for(var j=0u;j<${features};j++){z+=neural[i*${features}u+j]*state[obs0+j];}
-   for(var j=0u;j<${cells};j++){z+=neural[${recurrent}u+i*${cells}u+j]*state[hidden+j];}
-   let a=1.-exp(-dt/neural[${tau}u+i]);
-   next[i]=mix(state[hidden+i],tanh(z),a);
- }
- for(var i=0u;i<${cells};i++){state[hidden+i]=next[i];}
+${hiddenWGSL()}
  let transferActive=rising && state[17]<0. && state[18]==0.;
  var peak=0.;
  for(var i=0u;i<${outputs};i++){
@@ -247,14 +271,93 @@ fn recurrentControl(down:bool,rising:bool){
  }
  previous[4096*row+4094]=peak;
 }
-fn rememberCommands(){
- var total:array<f32,4>;
- for(var i=0u;i<${muscles};i++){
-   let j=i%36;
-   let group=select(select(select(0u,2u,j>=13),1u,j>=30),3u,i>=72);
-   total[group]+=out[i];
+${memoryWGSL(muscles)}
+`
+
+// A distinct checkpoint ABI. Never reinterpret signed v3 efforts as
+// excitation. Each row owns six hidden inputs, bias, physical tau, self
+// recurrence and four local inputs (activation, force, length and rate).
+export const muscleKind='ana-muscle-ctrnn-v1'
+const intents=15, cues=intents+4+1
+const rowStart=readout+cues*cells, rowWidth=cells+7
+export const muscleLayout=Object.freeze({
+  tau, cueStart:readout, cues, intents, rowStart, rowWidth, motors:150,
+  parameters:rowStart+150*rowWidth, brainWords:features+cells+150+8,
+})
+export function silentMuscles(){
+  const weights=new Float32Array(muscleLayout.parameters)
+  weights.fill(.08,tau,readout)
+  for(let i=0;i<muscleLayout.motors;i++)weights[rowStart+i*rowWidth+cells+1]=.025
+  return {kind:muscleKind,weights}
+}
+export function checkedMuscles(data){
+  if(data?.kind!==muscleKind || data.weights?.length!==muscleLayout.parameters)
+    throw RangeError('Expected a direct muscle checkpoint')
+  const w=Float32Array.from(data.weights)
+  const validTime=v=>v>=Math.fround(.01) && v<=2
+  if(!w.every(v=>Number.isFinite(v)&&Math.abs(v)<=8) || !w.subarray(tau,readout).every(validTime))
+    throw RangeError('Invalid muscle CTRNN weights')
+  for(let i=0;i<muscleLayout.motors;i++)
+    if(!validTime(w[rowStart+i*rowWidth+cells+1]))throw RangeError('Invalid motor time constant')
+  return w
+}
+
+const intentWGSL=/* wgsl */ `
+   let k=${readout}u+i*${cues}u;
+   z+=neural[k+u32(x(72))]+neural[k+${intents}u+u32(x(73))]+neural[k+${cues-1}u]*x(74);`
+
+export function muscleWGSL(frameStart,muscles,drives,words){
+  if(muscles!==muscleLayout.motors)throw Error('Unexpected muscle topology')
+  return /* wgsl */ `
+${sensoryWGSL(0,frameStart,muscles,drives,true)}
+${memoryWGSL(muscles)}
+fn updateHidden(){
+ if(x(3)>0.){interoception();}
+ ${hiddenWGSL(intentWGSL)}
+}
+fn motorNode(i:u32)->f32{
+ let k=${rowStart}u+i*${rowWidth}u;
+ let p=k+${cells}u;
+ let old=state[adjust+i];
+ var z=neural[p]+neural[p+2]*old;
+ for(var j=0u;j<${cells};j++){z+=neural[k+j]*state[hidden+j];}
+ if(x(3)>0.){
+   let a=${drives}u+5*i;
+   let m=1504+3*i;
+   z+=neural[p+3]*x(a)+neural[p+4]*clamp(last(m)/max(.01,x(a+1)),0.,1.);
+   z+=neural[p+5]*clamp(abs(last(m+1))*select(1.,3.,i<72)-1.,-1.,1.);
+   z+=neural[p+6]*clamp(last(m+2)/10.,-1.,1.);
  }
- let n=vec4f(26.,12.,34.,${muscles-72}.);
- for(var k=0u;k<4;k++){state[recent+k]+=dt/(.08+dt)*(total[k]/n[k]-state[recent+k]);}
+ let goal=clamp(z,0.,1.);
+ let fraction=1.-exp(-neuralStep()/neural[p+1]);
+ return clamp(mix(old,goal,fraction),0.,1.);
+}
+@compute @workgroup_size(8)
+fn control(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) lane:u32){
+ row=group.x;b=row*${words}u;
+ let dst=row*${muscles+4}u;
+ if(x(3)>0.){
+   for(var i=lane;i<${muscleLayout.brainWords}u;i+=8){state[i]=history[u32(x(75))+i];}
+ }
+ workgroupBarrier();
+ see(lane);
+ if(lane==0){updateHidden();}
+ workgroupBarrier();
+ for(var i=lane;i<${muscles}u;i+=8){
+   var u=0.;
+   if(x(7)>0.){u=motorNode(i);}
+   state[adjust+i]=u;
+   out[i]=u;
+   result[dst+i]=u;
+ }
+ workgroupBarrier();
+ if(lane==0){
+   rememberCommands();
+   result[dst+${muscles}u]=0.;result[dst+${muscles+1}u]=0.;
+   result[dst+${muscles+2}u]=0.;result[dst+${muscles+3}u]=x(77);
+ }
+ workgroupBarrier();
+ for(var i=lane;i<${muscleLayout.brainWords}u;i+=8){history[u32(x(76))+i]=state[i];}
 }
 `
+}

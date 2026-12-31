@@ -1,14 +1,11 @@
 ---
 name: rummage
-description: >-
-  Work on lucidleangoose/rummage - the muscle-driven arm that learned by practice to find an apple core by touch and lift it out of a
-  bin (Rust AVBD solver with friction contacts, muscle pairs, touch senses, PPO learner, scripted opponent, WebAssembly page). Use for
-  growing a new physical skill the same way, retraining, changing senses or body, or checking that a policy does not win by a physics
-  fault. Also Ana in 3D (src/d3): a free standing body with 62 muscles, balance reflex, crude 2D sight, lessons from the script, then
-  practice on GitHub CI, and the page ana.html with her mesh.
+description: Interpret archived Lucid Goose Rust and WebAssembly Rummage, fruit, hand, gait, vision and PPO trials. For current Ana or Holosuite use ana-holosuite first.
 ---
 
-# Rummage: grow a physical skill by practice
+# Historical Rummage results
+
+Read [Ana and Holosuite](../ana-holosuite/SKILL.md) first. This archive records earlier methods and failure cases. Fruit work is paused. Keep its claw grip, teachers, CPU controllers, branch commands and study pages out of live Ana. All directions below describe the older experiments only.
 
 Record and numbers: `lucidleangoose/docs/people-body/rummage.md`. Page: `lucidleangoose/docs/studies/rummage/`.
 
@@ -19,7 +16,7 @@ Record and numbers: `lucidleangoose/docs/people-body/rummage.md`. Page: `lucidle
 - Fine drive on large joints (0.07 to 0.14 of peak) and coarse on the digits (0.30).
 - Start 70% of practice trials part-way (around, over, or above the core), but test only from the rest pose.
 - Reward each touching digit a little. Before that, a grip happened in 5% of trials and learning stood still.
-- Wins stayed near 0 for 3 minutes, then rose fast (6% at 5 minutes, 66% at 12). Do not stop a run at 3 minutes.
+- Wins stayed near 0 for 3 minutes, then rose fast (6% at 5 minutes, 66% at 12). This timing was specific to that experiment.
 
 ## Check for a false win before you report
 
@@ -30,7 +27,7 @@ Test zero friction too, and find out why it wins if it wins.
 ## Rules
 
 - Tests use the same unseen cases for all controllers, from seeds apart from practice and tuning.
-- Page and practice use one Rust source. After a change to `src/`, rebuild the wasm and raise the `?v=` numbers.
+- The archived page and practice shared Rust source. Current Ana uses the WebGPU actor.
 - `runs/` is not in git. Copy a policy or a table that matters into `docs/`.
 
 ## Ana in 3D, standing on her own feet (`src/d3`, measured 2026-12-22)
@@ -83,7 +80,7 @@ Record: `docs/people-body/state.md`. Code: `mood.rs`. Checks: `state3` (state of
   90 minutes of practice with a random state (`STATE=1 train3`, effort costs more at rest) repaired this in 3 of 3 seeds; the same time without the state in 0 of 3.
 - A test object must be in her field. She looks almost straight down into the bin, so a ball at chest height in front of her is not seen.
 - More pixels (1056, 1920) gave 1.1 and 1.4 points after equal lesson time, less than the limit of 2. The code has them as `--features sharp2`, `sharp4`.
-- In a workflow with `set -e`, a test that ends with an error for a failed claim also stops the job. Add `|| true` and read the text.
+- Preserve failed checks and the job exit status. Use an always-run diagnostics step to retain evidence.
 
 ## Other bodies (twelve adults)
 
@@ -156,7 +153,7 @@ Record: `docs/people-body/hands.md`. Build with `--features hands`; without it t
 - Measure grip as the publication did. A round bar gives about a fifth less than a two-bar meter.
 - A vector loop with a length that changes is slow unless it uses fixed blocks (`chunks_exact(8)`).
 - **Test the hand with a fixed grip before you practise** (`grasp3`). Body 3 can hold the core: 17 to 19 of 20 new cases for 5 s. So its failed practice (0 % of 240 cases, both seeds) was not a hand that is too weak.
-- The first practice paid 2 for a lift and took 4 for a drop. She stopped trying. Four corrections together stopped the fall, but no variant of seven came over its start (3 to 14 %, start 22 %). **Reward changes do not teach a grip that the start network does not have.** Write a teacher first. Two equal seeds differed by 13 points: 2 seeds of 20 minutes cannot rank variants.
+- The first practice paid 2 for a lift and took 4 for a drop. She stopped trying. Four corrections together stopped the fall, but no variant of seven came over its start (3 to 14 %, start 22 %). **Reward changes do not teach a grip that the start network does not have.** Check whether the starting actor can physically grasp. Two equal seeds differed by 13 points: 2 seeds of 20 minutes cannot rank variants.
 - `floor3` shows if the digits meet the floor of the bin at the first grip. They do in body 2 also, so contact with the floor alone does not explain the failure.
 
 ## Pick an apple from a tree (`d3/orchard.rs`; measured 2026-12-23)

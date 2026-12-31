@@ -57,6 +57,16 @@ try {
         await page.tap('[data-action=full]')
       }
     }
+    await page.tap('header [data-action=network]')
+    for(const layout of ['spectral','physical']){
+      await page.tap('[data-val='+layout+']')
+      const row=await page.locator('#network-bar').boundingBox()
+      const stage=await page.locator('#stage').boundingBox()
+      const fits=await page.locator('#network-bar').evaluate(el=>el.scrollWidth<=el.clientWidth+1)
+      if(!fits||row.y+row.height>stage.y+.1||stage.height<100)
+        problems.push([width,layout,'network controls outside dock'])
+    }
+    await page.tap('#network-bar [data-action=network]')
     // Exercise the extra dock row with the adapter still pending.
     await page.evaluate(()=>{
       document.querySelector('#suite').classList.add('inspecting','closed')

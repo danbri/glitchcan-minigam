@@ -1,0 +1,179 @@
+import { circuit,project } from './circuit.js'
+
+const mint='#6af7dc',coral='#ff8677',neutral='#c5d1dc',ink='#061422'
+const tint=v=>v>0?mint:v<0?coral:neutral
+const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
+const signed=x=>x==null?'—':(x>0?'+':'')+x.toFixed(3)
+
+// Preserve spectral rank down each bank. Wrap long banks across columns.
+function spectral({order},w,h){
+  const cells=order.filter(n=>n.group==='cell')
+  const cy=h/2, span=Math.max(20,h-104)
+  for(const side of [-1,1]){
+    const bank=order.filter(n=>n.group!=='cell' && (n.group==='out'?1:-1)===side)
+    const cols=Math.min(Math.max(1,Math.floor(.25*w/10)),Math.ceil(bank.length*14/span))
+    const rows=Math.ceil(bank.length/cols)
+    bank.forEach((n,i)=>{
+      const y=((i%rows+.5)/rows-.5)
+      n.y=cy+y*span
+      n.x=w/2+side*(w*.43-Math.floor(i/rows)*Math.min(24,.25*w/cols)-y*y*.19*w)
+    })
+  }
+  cells.forEach((n,i)=>{
+    const angle=Math.PI*(i+.5)*2/cells.length
+    n.x=w*(.5-.126*Math.cos(angle))
+    n.y=cy-span*.29*Math.sin(angle)
+  })
+}
+
+// Pack neighbours on a screen-space grid around the projected link.
+// Search by distance, giving the six cells first choice.
+function physical(graph,w,h,anchor){
+  const gap=clamp(Math.sqrt(w*Math.max(1,h-88)/graph.nodes.length)*.62,4,13)
+  const taken=new Set(),cols=Math.max(1,Math.floor((w-24)/gap))
+  const rows=Math.max(1,Math.floor((h-88)/gap))
+  for(const n of graph.physical){
+    const [a,b]=anchor(n.link)
+    const x=clamp(Math.round((a-12)/gap),0,cols),y=clamp(Math.round((b-44)/gap),0,rows)
+    for(const [dx,dy] of graph.offsets){
+      const i=x+dx,j=y+dy
+      if(i<0||i>cols||j<0||j>rows)continue
+      const id=j*(cols+1)+i
+      if(taken.has(id))continue
+      taken.add(id)
+      n.x=12+i*gap;n.y=44+j*gap
+      break
+    }
+  }
+}
+
+export function network(canvas,select,stage,studio,invalidate){
+  const actor=studio.state,graph=circuit(actor.neuralPolicy)
+  const {nodes,edges,direct}=graph,ctx=canvas.getContext('2d')
+  const groups={sense:'Senses',cue:'Cues',cell:'Recurrent cells',out:direct?'Muscle excitation':'Joint requests'}
+  graph.physical=nodes.slice().sort((a,b)=>Number(b.group==='cell')-Number(a.group==='cell'))
+  graph.offsets=[]
+  for(let i=-22;i<=22;i++)for(let j=-22;j<=22;j++)graph.offsets.push([i,j])
+  graph.offsets.sort(([a,b],[c,d])=>a*a+b*b-c*c-d*d)
+  for(const [key,label] of Object.entries(groups)){
+    const group=document.createElement('optgroup')
+    group.label=label
+    nodes.filter(n=>n.group===key).forEach((n,i)=>{
+      n.ordinal=i
+      group.append(new Option(n.name,n.id))
+    })
+    if(group.children.length)select.append(group)
+  }
+  const weights=document.querySelector('#weights')
+  const dialog=document.querySelector('#coefficients')
+  weights.onclick=()=>{
+    const n=nodes[select.value]
+    if(!n)return
+    dialog.querySelector('b').textContent=n.name
+    const rows=dialog.querySelector('#rows')
+    rows.replaceChildren()
+    function row(label,number){
+      const el=document.createElement('div'),value=document.createElement('span')
+      value.style.color=tint(number)
+      value.textContent=(number>0?'+':'')+number.toFixed(5)
+      el.append(label,value)
+      rows.append(el)
+    }
+    if(n.bias!=null)row('Bias',n.bias)
+    if(n.tau!=null)row('Time constant (s)',n.tau)
+    for(const [i,k] of (n.local??[]).entries())row('← '+['Activation','Force','Length','Rate'][i],k)
+    for(const {a,b,w} of n.edges)row(a===b?'↻ Self':a===n?'→ '+b.name:'← '+a.name,w)
+    dialog.showModal()
+    dialog.scrollTop=0
+  }
+  select.onchange=invalidate
+  let down
+  stage.addEventListener('pointerdown',e=>{down=e.isPrimary&&!canvas.hidden?e:null})
+  stage.addEventListener('pointermove',e=>{
+    if(down && Math.hypot(e.clientX-down.clientX,e.clientY-down.clientY)>6)down=null
+  })
+  stage.addEventListener('pointerup',e=>{
+    if(!down || canvas.hidden || down.pointerId!==e.pointerId)return
+    down=null
+    let best=17,id=''
+    for(const n of nodes){
+      const d=Math.hypot(e.offsetX-n.x,e.offsetY-n.y)
+      if(d<best){best=d;id=String(n.id)}
+    }
+    select.value=select.value===id?'':id
+    invalidate()
+  })
+  const peak=Math.max(.001,...edges.map(e=>Math.abs(e.w)))
+  return function draw(layout,camera,limp,round){
+    const w=canvas.clientWidth,h=canvas.clientHeight
+    if(!w||!h)return
+    const scale=Math.min(2,devicePixelRatio)
+    if(canvas.width!==Math.round(w*scale))canvas.width=Math.round(w*scale)
+    if(canvas.height!==Math.round(h*scale))canvas.height=Math.round(h*scale)
+    ctx.setTransform(scale,0,0,scale,0,0)
+    ctx.clearRect(0,0,w,h)
+    ctx.fillStyle='#03122266';ctx.fillRect(0,0,w,h)
+    const positions=[]
+    const anchor=link=>positions[link]??=project(camera,studio.ana.point(link,[0,0,0]),w,h)
+    if(layout==='physical')physical(graph,w,h,anchor)
+    else spectral(graph,w,h)
+    const focus=nodes[select.value],sample=actor.neuralState
+    weights.disabled=!focus
+    for(const n of nodes)n.v=n.slot===null?actor.neuralCues?.[n.ordinal]:sample?.[n.slot]
+    const linked=new Set(focus?[focus,...focus.edges.flatMap(e=>[e.a,e.b])]:nodes)
+    ctx.lineWidth=.8
+    if(layout==='physical'){
+      ctx.strokeStyle='#daf6ff44'
+      ctx.beginPath()
+      for(const n of linked){ctx.moveTo(n.x,n.y);ctx.lineTo(...anchor(n.link))}
+      ctx.stroke()
+    }
+    for(const {a,b,w:weight} of focus?focus.edges:edges){
+      const k=Math.sqrt(Math.abs(weight)/peak)
+      ctx.strokeStyle=tint(weight)
+      ctx.globalAlpha=focus ? (weight ? .38+.55*k : .12) : .036+.19*k
+      ctx.lineWidth=focus?1.5:.8
+      ctx.beginPath()
+      if(a===b)ctx.arc(a.x+5,a.y-5,6,0,2*Math.PI)
+      else {
+        ctx.moveTo(a.x,a.y)
+        if(a.group==='cell'&&b.group==='cell')
+          ctx.quadraticCurveTo((a.x+b.x)/2+.14*(a.y-b.y),(a.y+b.y)/2+.14*(b.x-a.x),b.x,b.y)
+        else ctx.lineTo(b.x,b.y)
+      }
+      ctx.stroke()
+    }
+    ctx.textAlign='center';ctx.textBaseline='middle'
+    function dot(n){
+      const cell=n.group==='cell',r=cell?(layout==='physical'?7:10):n===focus?6:3.6
+      ctx.globalAlpha=linked.has(n)?1:.24
+      ctx.beginPath();ctx.arc(n.x,n.y,r,0,2*Math.PI)
+      ctx.fillStyle=ink;ctx.fill()
+      ctx.strokeStyle=n===focus?'white':n.v==null?'#8696a5':tint(n.v)
+      ctx.lineWidth=n===focus?2.6:1.2;ctx.stroke()
+      if(n.v){
+        ctx.beginPath();ctx.arc(n.x,n.y,r*Math.min(1,Math.sqrt(Math.abs(n.v))),0,2*Math.PI)
+        ctx.fillStyle=tint(n.v);ctx.fill()
+      }
+      if(cell){
+        ctx.fillStyle=Math.abs(n.v)>.35?ink:'white'
+        ctx.font='bold 10px Inter';ctx.fillText(n.ordinal+1,n.x,n.y)
+      }
+    }
+    for(let i=graph.physical.length-1;i>=0;i--)if(graph.physical[i]!==focus)dot(graph.physical[i])
+    if(focus)dot(focus)
+    ctx.globalAlpha=1
+    ctx.fillStyle='#05111eed';ctx.fillRect(0,0,w,30);ctx.fillRect(0,h-32,w,32)
+    ctx.fillStyle='#e4f3fa';ctx.font='550 12px Inter'
+    const title=direct?'PPO trial '+round+'   ·   67 inputs   /   6 cells   /   150 muscles':'v3   ·   47 senses   /   6 cells   /   22 joint requests'
+    ctx.fillText(title,w/2,15,w-12)
+    const time=focus?.tau?'   ·   τ '+Math.round(1000*focus.tau)+' ms':''
+    const detail=focus?focus.name+'   '+signed(focus.v)+time:
+      !sample?'Step or play to sample the network':limp?'Muscles off':'Tap a node   ·   '+edges.length+' links   ·   + mint   − coral'
+    ctx.fillStyle=focus?tint(focus.v):neutral
+    ctx.fillText(detail,w/2,h-16,w-10)
+    canvas.setAttribute('aria-label',title+' · '+detail)
+    canvas.dataset.layout=layout
+    canvas.dataset.tick=sample?String(actor.physicsTick):''
+  }
+}

@@ -1,9 +1,11 @@
 // One physical actor and one GPU memory across changes of intent.
 // The host schedules physics and external disturbances. All control,
 // including limb feedback and recruitment, lives in motor-gpu.js.
+import { secondsPerTick } from './anatomy-gpu.js'
 import { fallDrill } from './fall-drill.js'
 import { grasp } from './grasp.js'
-import { motorBatch, studioActor, standingProfile } from './motor-gpu.js'
+import { defaultWeights, muscleKind } from './ctrnn-gpu.js'
+import { motions, motorBatch, studioActor, standingProfile } from './motor-gpu.js'
 import { STARTS } from '../../../docs/studies/faces/expressions.js'
 
 const drills = {
@@ -33,8 +35,10 @@ export function momentum(w) {
     verticalInertia:s[10], kineticEnergy:s[11], contactAngularImpulse:vec(12) }
 }
 
-export async function studioMotor(device, who, w, name, { drill, strength = 1, rollingGround = true, course = 38, boot = 0 } = {}) {
-  const batch = await motorBatch(device, 1)
+export async function studioMotor(device, who, w, name, { controller, drill, strength = 1, rollingGround = true, course = 38, boot = 0 } = {}) {
+  if(controller && controller.kind!==muscleKind)throw Error('Expected a muscle controller')
+  const policy=controller??{kind:'ana-ctrnn-v3',weights:defaultWeights()}
+  const batch = await motorBatch(device, 1, {weights:controller??policy.weights})
   const choices = Object.entries(drills).filter(([v]) => rollingGround || !['sprint','trail'].includes(v))
   let kind = choices.some(([v]) => v === drill) ? drill : 'balance'
   const challenge = fallDrill()
@@ -95,7 +99,15 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
         actor.monitor=monitor
         const [result] = await batch.step([actor], ticks)
         if (start !== revision || closed) break
-        if (current === intent) { info = result; elapsed += ticks }
+        if (current === intent) {
+          info = result
+          elapsed += ticks
+          // The last submitted cue vector, even if the UI changed mid-step.
+          if(result.monitor && controller) info.cues=[
+            ...motions.map(k=>+(k===actor.mode)),
+            ...Array.from({length:4},(_,i)=>+(i===actor.hand)),+actor.recover,
+          ]
+        }
         owed = Math.max(0, owed - ticks)
         completed+=ticks
         state = null
@@ -114,12 +126,12 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
     // Physics may run slower than wall time. Drive the volume on the
     // same clock as its skeleton, including when the GPU is saturated.
     takeSeconds() {
-      const seconds = completed * Math.sqrt(who.len) / 240
+      const seconds = completed * secondsPerTick(who.len)
       completed = 0
       return seconds
     },
     advance(dt) {
-      owed = Math.min(60, owed + dt * 240 / Math.sqrt(who.len))
+      owed = Math.min(60, owed + dt / secondsPerTick(who.len))
       if (owed >= 1) return pump()
     },
     awake(on) { if (!on) owed = 0 },
@@ -136,6 +148,8 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
     get recovery() { return info.recovery },
     perceive(next){scene=next},
     set monitorBrain(on){monitor=on},
+    get neuralPolicy(){return {kind:policy.kind,weights:policy.weights.slice() }},
+    get neuralCues(){return info.cues},
     get neuralState(){return info.monitor},
     get spineEnergy(){return info.spineEnergy??0},
     get neuralPeak(){return info.neuralPeak??0},

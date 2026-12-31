@@ -5,14 +5,7 @@ description: Move a muscle-driven animal of Lucid Goose (lucidleangoose/) by goa
 
 # Whole-body control: goals in, muscle activations out
 
-## Routed Ana muscles · 27 December 2026
-
-Read [the work audit and rejected midpoint trial](../../docs/people-body/ana-work.md). The experimental Balance task has `solver=paths` (reference with a per-step audit) and `solver=paths-gpu` (shader, pending browser parity). These are branch options. The ordinary solver and other tasks still use their previous mechanisms.
-
-- Every voluntary moment must come from tension times the signed lever of a named path. A request from a policy or user is input to recruitment. Never add the unachievable remainder to the joint. Leave the camera-facing head transform disabled in strict mode.
-- [Mechanical SDF](../../src/engine/characters/muscle-body/osteology.js) stores mm in a link frame. Mirror +Z for the other side. Attachment seeds fit to that field, guides only redirect a path. Do not treat baked voxels as individually named muscles. The display signal flows only from the actuators to older tissue art.
-- Test signed derivatives, a single-muscle intervention, a joint torque fault, and a no-strength fall after each change. Account for any push, gravity, energy stored or returned by tissue and contacts, and both positive and net integration errors. Run the Lake and GPU checks in the record. Do not claim numerical passivity from a rational identity.
-- Geckospeach reads the maxillary volume and opening from `ana/sinuses.js` on the experimental route. Keep [the full speech notices](../../../third_party/geckospeach/README.md) with the files. The results use one-dimensional acoustics. Keep the Glassvoice reference distinct from imported software.
+For Ana read [Ana and Holosuite](../ana-holosuite/SKILL.md) first. The CTRNN may output only named muscle activation commands. Joint requests routed through recruitment violate that contract. The creature, IK and walker techniques below apply to their own projects only.
 
 ## AVBD walkers on the Heath · 21 December 2026
 

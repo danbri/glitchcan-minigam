@@ -1,5 +1,7 @@
 # Ana • anatomical skill transfer
 
+**31 December 2026.** [The v3 audit](ana-control-postmortem.md) found joint requests upstream of muscle recruitment. The owner resumed [direct muscle PPO](direct-quiet/) only. V3 training remains stopped. Follow [current owner decisions](../../skills/ana-holosuite/SKILL.md) before reusing the dated instructions or results below.
+
 **29 December · Training stopped.** Work directly on `master`. Use [Holosuite](holosuite.md) for the current room and body checks. Read [which fields define the model and how the cages are generated](ana-fields.md). Read [the current WebGPU actor and momentum tests](ana-momentum.md) first. Earlier training and preview instructions below are historical.
 
 **Start with the [Opus handover](ana-opus-handover.md).** The owner has paused apple tasks and training. The hand and wrist remain unresolved. The notes below are historical.

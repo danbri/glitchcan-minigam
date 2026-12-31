@@ -1,12 +1,15 @@
-import { defaultWeights, features } from '../src/engine/ana/ctrnn-gpu.js'
+import { defaultWeights, features, effectors } from '../src/engine/ana/ctrnn-gpu.js'
+import { secondsPerTick } from '../src/engine/ana/anatomy-gpu.js'
+import { bodies, cohort, loadBody } from './ana-cohort.mjs'
 import { interval, random } from './ana-stability.mjs'
-import { block, width, actionStart, telemetry, explore, focusTransfer, seatPersistence, fit, parity, compare, advance, recoveryScore, recoveryScreen, branchQuality, practiceSeat, transferImpulse, quietApproach, requestAfterLanding, enteringSeat, practiceStart, practiceStats } from './ana-ctrnn.mjs'
+import { block, width, actionStart, telemetry, explore, freezeOutputs, seatPersistence, fit, parity, compare, advance, recoveryScore, recoveryScreen, branchQuality, practiceSeat, transferImpulse, quietApproach, requestAfterLanding, enteringSeat, approachQuality, practiceStart, practiceStats } from './ana-ctrnn.mjs'
 import { motorBatch, studioActor } from '../src/engine/ana/motor-gpu.js'
 
-export async function run({device,module,model,minutes,seed,errors,recovery,isolate=false}){
+export async function run({device,module,model,minutes,seed,errors,recovery,frozenOutputs=0}){
   const count=recovery?6:3,size=4*block*count,U=GPUBufferUsage
   const practice=device.createBuffer({size,usage:U.STORAGE|U.COPY_SRC|U.COPY_DST})
   const read=device.createBuffer({size,usage:U.MAP_READ|U.COPY_DST})
+  const create=bodies(module)
   const batch=await motorBatch(device,count,{practice})
   // Preserve the original actor's draws and disturbance schedule.
   const transferRng=random(seed+32452843)
@@ -16,16 +19,16 @@ export async function run({device,module,model,minutes,seed,errors,recovery,isol
   async function episode(id,stage,push,impact,objects){
     const train=stage==='train',weights=stage==='reference'?defaultWeights():model.actor
     batch.setWeights(weights)
+    const conditions=cohort(seed,id,!train,model.level).slice(0,count)
     const actors=push.map((_,i)=>{
-      const runtime=new WebAssembly.Instance(module,{}).exports
-      runtime.ana_who(0);runtime.ana_body(2)
-      if(!runtime.gpu_stand(1,0,0))throw Error('No standing seed')
+      const {runtime,condition}=create(conditions[i])
       // Use identical left/right distractors across the evaluation pair.
       const buffer=device.createBuffer({size:9*32,usage:U.STORAGE|U.COPY_DST|U.COPY_SRC})
       const data=new Float32Array(72)
       data.set([1.5,1.55,objects[i],.26,0,0,0,1])
       device.queue.writeBuffer(buffer,0,data)
-      return studioActor(runtime,i>=3?'rise':'balance',{scene:{count:+(objects[i]!==0),buffer}})
+      const scene={count:+(objects[i]!==0),buffer,air:condition.spec.air}
+      return {...studioActor(runtime,i>=3?'rise':'balance',{scene}),condition}
     })
     // One hard landing in three rehearses the studio's Fall → Get up
     // switch. The clock starts at observed grounding. No second shove,
@@ -33,14 +36,14 @@ export async function run({device,module,model,minutes,seed,errors,recovery,isol
     const delay=recovery&&train&&id%3===0?16+Math.floor(random(seed+7919*id+15485863)()*11):0
     const request=delay?{delay}:null
     if(request)actors[3].mode='fall'
-    const branches=new Map(),entries=new Map(),starts=actors.map(()=>0)
+    const branches=new Map(),entries=new Map(),approaches=new Map(),starts=actors.map(()=>0)
     const scenes=actors.map(a=>a.scene)
     let peers=[],seat,origin
     const rehearsal=30 // three seconds, five complete PPO rollouts
     let previousNoise=null
     let practiceEnd=limit+(recovery&&train?rehearsal:0)
     try{
-      const stats=actors.map(()=>({ticks:0,fingerHold:0,transferHold:0,fall:0,steady:0,down:0,headN:0,selfHeadN:0,speed:0,rms:0,peak:0,slip:0,reward:0}))
+      const stats=actors.map(()=>({ticks:0,fingerHold:0,transferHold:0,shiftHold:0,fall:0,steady:0,down:0,headN:0,selfHeadN:0,speed:0,rms:0,peak:0,slip:0,reward:0}))
       let paths=actors.map(()=>[]),step=0
       for(;step<practiceEnd;step++){
         if(recovery&&train){
@@ -66,26 +69,28 @@ export async function run({device,module,model,minutes,seed,errors,recovery,isol
             }
             const attempts=new Map(branches)
             if(peers.length){
-              const trial=practiceStart(branches.get(seat),entries.get(seat),(step-limit)/rehearsal)
-              origin={tick:trial.saved.tick,entry:trial===entries.get(seat),seatTicks:trial.stats.seatTicks}
+              const trial=practiceStart(branches.get(seat),entries.get(seat),(step-limit)/rehearsal,approaches.get(seat))
+              origin={tick:trial.saved.tick,entry:trial===entries.get(seat),seatTicks:trial.stats.seatTicks,
+                ...(trial===approaches.get(seat)?{approach:trial.gap}:{})}
               for(const i of peers)attempts.set(i,trial)
             }
             for(const [i,{saved,stats:copy}] of attempts){
-              saved.restore(actors[i].runtime)
+              actors[i].condition=saved.restore(actors[i].runtime)
               starts[i]=saved.tick-step*interval
               stats[i]=practiceStats(copy)
             }
           }
         }
-        if(step===impact)for(let i=1;i<count;i++)actors[i].runtime.ana_push(...push[i])
+        for(const [i,actor] of actors.entries())loadBody(actor,step===impact?push[i]:undefined)
         const tape=new Float32Array(size/4)
         const bout=peers.length?Math.floor((step-limit)/rehearsal):0
         const rho=seatPersistence[bout]
         const carry=bout&&step%6?previousNoise:null
-        if(train)explore(tape,rng,recovery,peers.length?1:3,carry,rho,transferRng)
+        const bilateral=origin?.approach?peers:[]
+        if(train)explore(tape,rng,recovery,peers.length?1:3,carry,rho,transferRng,bilateral)
         const focused=bout===seatPersistence.length-1
-        if(train&&isolate)focusTransfer(tape,actors.keys())
-        else if(focused)focusTransfer(tape,peers)
+        if(train&&frozenOutputs)freezeOutputs(tape,actors.keys(),frozenOutputs)
+        if(focused)freezeOutputs(tape,peers,effectors.length)
         const quiet=train&&recovery&&quietApproach(tape,stats.at(-1).satAt,step,limit)
         previousNoise=bout?tape:null
         const terminal=step+1===limit||(step>=limit&&(step+1-limit)%rehearsal===0)
@@ -109,6 +114,7 @@ export async function run({device,module,model,minutes,seed,errors,recovery,isol
         if(errors.length||!data.every(Number.isFinite))throw Error(errors.join(' / ')||'Nonfinite rollout')
         for(const [i,s] of stats.entries()){
           const w=actors[i].runtime
+          const stepSeconds=secondsPerTick(actors[i].condition.physical[0])
           const [internal,load]=new Float32Array(w.memory.buffer,w.gpu_mailbox()+4094*4,2)
           s.selfHeadN=Math.max(s.selfHeadN,internal)
           s.headN=Math.max(s.headN,load)
@@ -131,13 +137,14 @@ export async function run({device,module,model,minutes,seed,errors,recovery,isol
             s.ticks++;s.reward+=reward;s.steady+=steady;s.down+=1-active;s.speed+=speed
             s.rms+=square;s.peak=Math.max(s.peak,peak)
             const slice=(a,b)=>[...data.subarray(p+a,p+b)]
-            const transferOnly=(train&&isolate)||(focused&&peers.includes(i))
+            const first=focused&&peers.includes(i)?effectors.length:frozenOutputs
+            const armActive=!!data[p+telemetry+20]
             const transferActive=!!data[p+telemetry+32]
-            paths[i].push({x:slice(0,features),before:slice(features,actionStart),after:slice(telemetry+11,telemetry+17),
-              action:slice(actionStart,telemetry),armActive:!!data[p+telemetry+20],transferOnly,transferActive,
-              recovering:fallTrial&&!!s.grounded,rho:train&&fallTrial&&(k||carry)?rho:0,
+            paths[i].push({stepSeconds,x:slice(0,features),before:slice(features,actionStart),after:slice(telemetry+11,telemetry+17),
+              action:slice(actionStart,telemetry),armActive,frozenOutputs:first,transferActive,
+              bilateral:bilateral.includes(i),recovering:fallTrial&&!!s.grounded,rho:train&&fallTrial&&(k||carry)?rho:0,
               noise:[...tape.subarray(p+actionStart,p+telemetry)],reward,
-              active:active&&(!transferOnly||transferActive)&&!(quiet&&i===count-1),terminal:k===interval-1&&terminal})
+              active:active&&(!first||(first===effectors.length?transferActive:armActive))&&!(quiet&&i===count-1),terminal:k===interval-1&&terminal})
           }
         }
         if(recovery&&train&&step<limit){
@@ -147,6 +154,16 @@ export async function run({device,module,model,minutes,seed,errors,recovery,isol
               const saved=batch.bookmark(actors[i].runtime)
               entries.get(i)?.saved.close()
               entries.set(i,{saved,stats:{...s}})
+            }
+            if(i>=3&&frozenOutputs<effectors.length&&s.satAt){
+              const at=i*block+telemetry+3
+              const gap=[data[at],data[at+(interval-1)*width]]
+              const quality=approachQuality(s,...gap)
+              if(quality>(approaches.get(i)?.quality??0)){
+                const saved=batch.bookmark(actors[i].runtime)
+                approaches.get(i)?.saved.close()
+                approaches.set(i,{saved,stats:{...s},quality,gap})
+              }
             }
             if(i===0?step!==35:(!s.grounded||!s.riseTicks||s.recovered))continue
             const quality=i===0?1:branchQuality(s)
@@ -163,7 +180,7 @@ export async function run({device,module,model,minutes,seed,errors,recovery,isol
             for(const i of peers.slice(1))if(first(i).some((x,j)=>Math.abs(x-ref[j])>1e-5))
               throw Error('Practice peers did not share initial observations')
           }
-          const error=train?fit(model,paths,peers,isolate):Math.max(...paths.map(p=>parity(weights,p)))
+          const error=train?fit(model,paths,peers,frozenOutputs):Math.max(...paths.map(p=>parity(weights,p)))
           paths=actors.map(()=>[])
           if(train)batch.setWeights(model.actor)
           const results=stats.map(s=>({...s,rms:Math.sqrt(s.rms/s.ticks),steady:s.steady/s.ticks,
@@ -171,20 +188,21 @@ export async function run({device,module,model,minutes,seed,errors,recovery,isol
           if(train||step+1===limit)await window.record({id,stage,steps:step+1,
             ...(recovery&&train?{quietApproach:quiet}:{}),...(request?{request}:{}),
             ...(peers.length?{bout,origin,focused,correlation:rho,boutEnd:terminal}:{}),
-            ...(recovery&&train?{practice:step>=limit?'branch':'whole',peers,branches:[...branches].map(([i,b])=>[i,b.saved.tick,b.stats.satAt?'seat':i===0?'squat':'partial'])}:{}),seed,push,impact,objects,error,
+            ...(recovery&&train?{practice:step>=limit?'branch':'whole',peers,branches:[...branches].map(([i,b])=>[i,b.saved.tick,b.stats.satAt?'seat':i===0?'squat':'partial'])}:{}),seed,push,impact,objects,error,level:model.level??0,conditions:actors.map(a=>a.condition.spec),
             updates:model.updates,samples:model.samples,stats:results,snapshot:train?model:undefined})
           if(step+1===practiceEnd)return results
         }
-        if(performance.now()>=deadline&&(isolate||model.updates>entry))return null
+        if(performance.now()>=deadline&&(frozenOutputs||model.updates>entry))return null
       }
     }finally{
       for(const b of branches.values())b.saved.close()
       for(const b of entries.values())b.saved.close()
+      for(const b of approaches.values())b.saved.close()
       for(const a of actors)batch.release(a.runtime)
       for(const scene of scenes)scene.buffer.destroy()
     }
   }
-  for(let id=0;performance.now()<deadline||(!isolate&&model.updates===entry);id++){
+  for(let id=0;performance.now()<deadline||(!frozenOutputs&&model.updates===entry);id++){
     const pushes=(r,m)=>[[0,0],[(r()-.5)*4,m+4*r()],[(r()-.5)*4,-m-4*r()],
       // Keep the hard backward fall. Alternate the second disturbance
       // between front, long backward and slower backward tumbles.
@@ -208,8 +226,9 @@ export async function run({device,module,model,minutes,seed,errors,recovery,isol
     if(!candidate)break
     const failures=(recovery?recoveryScreen:compare)(base,candidate)
     advance(model,failures)
-    await window.record({id,stage:'paired',seed,updates:model.updates,
+    const publish=await window.record({id,stage:'paired',seed,updates:model.updates,
       failures,minimumImpulse:m,nextLevel:model.level,snapshot:model})
+    if(publish)break
   }
   batch.close();read.destroy();practice.destroy()
 }

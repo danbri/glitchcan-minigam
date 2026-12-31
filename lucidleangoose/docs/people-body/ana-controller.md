@@ -1,5 +1,7 @@
 # One controller for Ana · 28 December 2026
 
+**31 December 2026.** [The v3 audit](ana-control-postmortem.md) found joint requests upstream of muscle recruitment. Training is stopped. Follow [current owner decisions](../../skills/ana-holosuite/SKILL.md) before reusing the dated instructions or results below.
+
 [Quick reactions](https://danbri.github.io/glitchcan-minigam/ana-preview/studio/?v=2302ecce#ana?do=push&respond=1) opens the normal Ana world. In settings, change **React to the red light** to **Hide lights from Ana**. Both lights continue to change for the viewer. Allow time for the last visual samples and muscle activity to subside. The two spheres are visual cues, with no contact forces.
 
 ## Who controls what
