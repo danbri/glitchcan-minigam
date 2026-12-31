@@ -142,3 +142,27 @@ And in the recordings of slt and clb themselves (WORLD): their own pitch, our me
 - 05:46 UTC, likeness of the curves, mean of four women (M, 20 sentences): the women among themselves 0.74, ours **0.68**, the repair 0.68 (-0.004, SE 0.019), the older network 0.58, af_heart's own answer 0.56 (-0.12, SE 0.03), af_bella 0.50.
 - 05:56 UTC, A3, the two other judges (M, 20 ARCTIC sentences, against ours, SCOREQ / DistillMOS): the repair +0.024 (0.020) / +0.026 (0.066); af_heart's own answer +0.043 (0.032) / +0.136 (0.102); her reading brought over -0.055 (0.034) / -0.079 (0.089); four real women **-0.146 (0.024)** / +0.016 (0.064); wrong sentence -0.537 (0.059) / -0.206 (0.085). So on these texts no judge gives the melody of the repair a clear gain (2 SE).
 - 05:56 UTC, **two tests more, not in the plan, written before their numbers.** (1) My control can be unfair: I made the pitch of the women twice as wide as they spoke (1.6 to 3.2 semitones), to have the range of the teacher. So the same four melodies again with their own width (`slt1` ...). (2) `now`, only the stops, and the complete repair on the 20 ARCTIC sentences, from text: does the complete repair hold on texts of another kind? Forecast (I): the women with their own width still under ours in UTMOS22 (-0.06); the repair +0.03, all of it from the stops.
+- 06:12 UTC, **the control in natural sound: the recordings of the four women with another melody** (M, WORLD for all, 20 sentences each, every melody in the range of the reader; change against her own pitch, SE over the 20 sentences; UTMOS22 / NISQA-TTS / SCOREQ / DistillMOS):
+
+| melody in her own voice | change |
+|---|---|
+| ours | -0.036 (0.017) / -0.069 (0.022) / -0.084 (0.027) / -0.138 (0.025) |
+| `a`, the repair | -0.033 (0.012) / -0.034 (0.023) / -0.075 (0.024) / -0.107 (0.017) |
+| af_heart's own answer | -0.099 (0.018) / -0.003 (0.021) / -0.111 (0.027) / -0.028 (0.018) |
+| af_heart's own reading | -0.101 (0.021) / -0.050 (0.020) / -0.152 (0.028) / -0.150 (0.030) |
+| pitch of a wrong sentence | -0.279 (0.014) / -0.125 (0.037) / being scored / being scored |
+| the repair against ours | +0.003 (0.017) / +0.035 (0.016) / +0.009 (0.024) / +0.031 (0.021) |
+
+  Here all four judges do what a judge must do: the melody of the person herself is the best. Ours loses a little. **The repair is not clearly better than ours, and Kokoro's melody is not better than ours either** (two judges lower, two higher). (Her own pitch has the exact times, the others came over the time warping, so a part of the loss is the way.)
+- So the gain of the melody in our engine needs our engine: the same melody gives nothing clear in the voice of a real person, and nothing clear in our engine for old-book sentences. In the record the melody costs the same with the true picture (UTMOS22 -0.059, SCOREQ -0.139) as with network T (R). So the picture network is not the reason. What stays (I): the mouth network, which heard only the sound of af_heart with her own melody.
+- 06:12 UTC, the women with their own width in our engine (M, extra test 1): UTMOS22 -0.084 (0.021), NISQA-TTS -0.062 (0.031) against ours. My control was not unfair in UTMOS22; the plus in NISQA-TTS came from the wide pitch.
+- 06:12 UTC, **the complete repair on 20 sentences of old books** (M, extra test 2, two noises, against `now`): UTMOS22 +0.020 (0.024), NISQA-TTS +0.099 (0.042); only the stops +0.007 (0.022) and +0.013 (0.019). Weaker than on everyday sentences.
+- 06:12 UTC, B3, opinion of the man on my 16 texts, from text (M, four noises):
+
+| against `now` | UTMOS22 | NISQA-TTS | SCOREQ | DistillMOS |
+|---|---|---|---|---|
+| `today` | +0.193 (0.025) | +0.121 (0.034) | +0.264 (0.026) | +0.538 (0.075) |
+| `bright` | +0.190 (0.020) | +0.130 (0.040) | +0.281 (0.027) | +0.555 (0.076) |
+| `sharp` | +0.181 (0.029) | +0.209 (0.053) | +0.331 (0.028) | +0.599 (0.074) |
+
+  The gain of opinion stays with `bright`. `sharp` is over `today` in three judges, not in UTMOS22 (-0.012, SE 0.026).
