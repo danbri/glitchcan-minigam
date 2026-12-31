@@ -1,0 +1,36 @@
+T quickest fifth
+   all                    39: 0.05 / 0.08 / 0.12
+   studio                 21: 0.04 / 0.06 / 0.10
+   at home                18: 0.06 / 0.08 / 0.12
+   studio without ARCTIC  11: 0.06 / 0.08 / 0.11
+    mnew-a21 0.12  mnew-dry 0.09  mold-a21 0.12  mold-dry 0.08  wnew-a21 0.11  wnew-dry 0.07  wold-a21 0.10  wold-dry 0.07
+T middle
+   all                    39: 0.10 / 0.16 / 0.21
+   studio                 21: 0.09 / 0.14 / 0.18
+   at home                18: 0.13 / 0.17 / 0.22
+   studio without ARCTIC  11: 0.12 / 0.17 / 0.20
+    mnew-a21 0.23  mnew-dry 0.20  mold-a21 0.20  mold-dry 0.16  wnew-a21 0.21  wnew-dry 0.18  wold-a21 0.24  wold-dry 0.18
+L40 fifth
+   all                    39: -43.58 / -34.95 / -30.12
+   studio                 21: -44.00 / -40.20 / -31.00
+   at home                18: -40.38 / -34.25 / -29.91
+   studio without ARCTIC  11: -36.70 / -33.90 / -30.65
+    mnew-a21 -29.45  mnew-dry -34.85  mold-a21 -30.80  mold-dry -39.40  wnew-a21 -29.85  wnew-dry -34.70  wold-a21 -30.20  wold-dry -40.50
+L40 middle
+   all                    39: -33.95 / -28.35 / -24.27
+   studio                 21: -34.35 / -29.80 / -24.80
+   at home                18: -30.27 / -27.50 / -24.20
+   studio without ARCTIC  11: -29.80 / -26.75 / -23.95
+    mnew-a21 -22.65  mnew-dry -24.50  mold-a21 -25.25  mold-dry -27.20  wnew-a21 -24.40  wnew-dry -26.15  wold-a21 -25.35  wold-dry -27.75
+L80 fifth
+   all                    39: -45.00 / -44.00 / -39.87
+   studio                 21: -45.00 / -45.00 / -41.90
+   at home                18: -45.00 / -43.17 / -39.02
+   studio without ARCTIC  11: -45.00 / -43.40 / -41.20
+    mnew-a21 -41.25  mnew-dry -44.95  mold-a21 -41.45  mold-dry -45.00  wnew-a21 -39.60  wnew-dry -42.35  wold-a21 -39.90  wold-dry -44.70
+L80 middle
+   all                    39: -40.32 / -37.35 / -33.00
+   studio                 21: -40.90 / -37.85 / -33.60
+   at home                18: -39.87 / -36.38 / -32.91
+   studio without ARCTIC  11: -39.95 / -36.75 / -32.80
+    mnew-a21 -34.90  mnew-dry -36.50  mold-a21 -34.90  mold-dry -36.60  wnew-a21 -33.05  wnew-dry -34.15  wold-a21 -32.85  wold-dry -33.55
