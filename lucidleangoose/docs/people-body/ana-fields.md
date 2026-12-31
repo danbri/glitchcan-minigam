@@ -1430,3 +1430,25 @@ tested with the same impulses and full muscle mechanics.
 
 All three changes were withheld. The knee reversal remains in the live
 controller. None of these trials resulted in a supported lift or stand.
+
+### Delayed requests, run 52907590297
+
+[Two workers](https://github.com/danbri/glitchcan-minigam/actions/runs/52907590297)
+trained from 550b5943b, before seat-entry replay. They added 644 PPO
+updates on 520,289 active decisions. All eight completed training
+falls with delayed Get up activated the recovery controller. None sat.
+Across 21 frozen comparisons, both candidates and reference reached
+21 held seats in 63 falls. Candidates reached 9 bilateral foot plants
+against 13 for the reference. Each group had one sustained transfer.
+Sustained finger overload occurred in one candidate and three reference
+trials. Neither side lifted or stood. No candidate passed.
+
+[Worker 1 at update 470](captures/ctrnn-52907590297/stream-1-paired-7.json)
+sustained transfer for 25 ticks on a −40.6 N·s backward shove and held
+both feet for 1,026 ticks. Its [matched forward fall](captures/ctrnn-52907590297/stream-1-trial-7.jsonl)
+increased simulated head-floor contact from zero to 1,221 N.
+The checkpoint is retained for practice only. The [first](captures/ctrnn-52907590297/stream-1-get-up.json)
+and [second](captures/ctrnn-52907590297/stream-2-get-up.json) final
+checkpoints also ran seven studio trials each, without exploration.
+None of the 14 trials ended standing. These final checkpoints differ
+from the intermediate update 470.
