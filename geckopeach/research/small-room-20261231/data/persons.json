@@ -1,0 +1,1 @@
+{"mancalm": ["manboth", {"calm": 0.7}], "mantunecalm": ["mantune", {"calm": 0.7}], "womandrift": ["womanclear", {"drift": {"weaker": 20, "period": 0.05, "slow": 0.85, "grows": 1, "strength": 0, "most": 0.15, "keep": 0.9}}], "womantunedrift": ["womantune", {"drift": {"weaker": 20, "period": 0.05, "slow": 0.85, "grows": 1, "strength": 0, "most": 0.15, "keep": 0.9}}]}
