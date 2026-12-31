@@ -9,7 +9,11 @@ on:
         options: ['15','45','90']
         default: '45'
       resume_run:
-        description: Optional archived run ID to continue both training streams
+        description: Optional archived run ID for continued practice
+        type: string
+        required: false
+      resume_candidate:
+        description: Optional stream-N-paired-K.json from that run. Other worker starts fresh
         type: string
         required: false
 permissions:
@@ -47,15 +51,23 @@ jobs:
           MINUTES: ${{ inputs.minutes }}
           STREAM: ${{ matrix.stream }}
           RESUME: ${{ inputs.resume_run }}
+          CANDIDATE: ${{ inputs.resume_candidate }}
         run: |
           case "$MINUTES" in 15|45|90) ;; *) exit 1 ;; esac
           seed=$(( GITHUB_RUN_NUMBER * 1009 + STREAM * 271 ))
           checkpoint=()
           if [[ -n "$RESUME" ]]; then
             [[ "$RESUME" =~ ^[0-9]+$ ]] || exit 1
-            path="docs/people-body/captures/ctrnn-$RESUME/stream-$STREAM-latest.json"
+            file="stream-$STREAM-latest.json"
+            if [[ -n "$CANDIDATE" ]]; then
+              [[ "$CANDIDATE" =~ ^stream-([12])-paired-[0-9]+[.]json$ ]] || exit 1
+              file="$CANDIDATE"
+            fi
+            path="docs/people-body/captures/ctrnn-$RESUME/$file"
             test -f "$path"
-            checkpoint=("$path")
+            if [[ "$file" == "stream-$STREAM-"* ]]; then checkpoint=("$path"); fi
+          elif [[ -n "$CANDIDATE" ]]; then
+            exit 1
           fi
           node scripts/ana-stability-ppo.mjs --recover "$RUNNER_TEMP/ana" "$MINUTES" "$seed" "${checkpoint[@]}"
       - name: Audit frozen comparisons

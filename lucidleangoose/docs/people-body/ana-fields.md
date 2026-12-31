@@ -917,3 +917,37 @@ reduced head contact in the −38 N·s development fall but made the
 −42 N·s case worse. It shortened the latter's uninterrupted sole
 support from 918 to 411 ticks and increased head-to-body force from
 119 to 158 N. That change was discarded.
+
+### Continuing from the first elastic-body checkpoints
+
+[GitHub run 52877468662](https://github.com/danbri/glitchcan-minigam/actions/runs/52877468662)
+used `31946ccff`, before the head-clearance and unloading changes.
+Both workers resumed from update 80 and reached 280. The new work was
+271,884 active decisions and 400 PPO updates. The 18 matched screens
+included 36 held-out falls per treatment across successive checkpoints.
+
+| Weights | Supported seat | Foot transfer | Extension | Held stand |
+| --- | ---: | ---: | ---: | ---: |
+| Reference | 4 | 0 | 0 | 0 |
+| Candidates | 3 | 1 | 0 | 0 |
+
+[Stream 2 at update 200](captures/ctrnn-52877468662/stream-2-paired-5.json)
+held bilateral support for 1,009 ticks (4.20 seconds) in a slower fall.
+Its peak loading score was 0.466. The pelvis never reached extension.
+The [matched trials](captures/ctrnn-52877468662/stream-2-trial-5.jsonl)
+also show a lower recovery reward for the harder fall. None of the
+18 comparisons passed. Stream 1 exceeded the quiet effort budget in
+all nine comparisons. Both latest checkpoints are archived separately.
+
+For a split experiment use `resume_run=52877468662` and
+`resume_candidate=stream-2-paired-5.json`. Stream 2 continues that
+candidate. Stream 1 starts from the shipped weights. The two streams
+draw different training and evaluation seeds. Compare each candidate
+only to its own matched reference. With no candidate specified both
+workers still resume their respective latest checkpoints.
+
+After this run, training episodes with a saved seat allow three
+three-second attempts instead of one. Each restores the same complete
+device snapshot and explores new muscle requests. Every trajectory
+ends before a restore and the log records the attempt number. Only
+uninterrupted evaluations qualify for comparisons.

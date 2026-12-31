@@ -265,3 +265,19 @@ test('unloading the pelvis onto both feet pays continuously and lift must persis
   assert.equal(start.liftHold,24)
   assert.ok(!start.extendedAt&&!start.recovered)
 })
+
+test('retained foot transfer is resumable but fails the full recovery screen',async()=>{
+  const {recoveryScreen}=await import('../scripts/ana-ctrnn.mjs')
+  const dir=new URL('../docs/people-body/captures/ctrnn-52877468662/',import.meta.url)
+  const checkpoint=validate(JSON.parse(readFileSync(new URL('stream-2-paired-5.json',dir))))
+  const rows=readFileSync(new URL('stream-2-trial-5.jsonl',dir),'utf8').trim().split('\n').map(r=>JSON.parse(r))
+  const [base,candidate,pair]=rows
+  assert.deepEqual(base.push,candidate.push)
+  assert.deepEqual(base.objects,candidate.objects)
+  assert.equal(base.impact,candidate.impact)
+  assert.equal(checkpoint.updates,candidate.updates)
+  assert.equal(checkpoint.samples,candidate.samples)
+  assert.ok(candidate.stats.some(s=>s.loadedAt&&!s.recovered))
+  assert.deepEqual(recoveryScreen(base.stats,candidate.stats),pair.failures)
+  assert.ok(pair.failures.length)
+})

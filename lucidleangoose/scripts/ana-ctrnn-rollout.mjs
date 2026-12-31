@@ -26,7 +26,8 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
       return studioActor(runtime,i>=3?'rise':'balance',{scene:{count:+(objects[i]!==0),buffer}})
     })
     const branches=new Map(),starts=actors.map(()=>0)
-    const practiceEnd=limit+(recovery&&train?30:0)
+    const rehearsal=30 // three seconds, five complete PPO rollouts
+    let practiceEnd=limit+(recovery&&train?rehearsal:0)
     try{
       const stats=actors.map(()=>({ticks:0,fall:0,steady:0,down:0,headN:0,selfHeadN:0,speed:0,rms:0,peak:0,slip:0,reward:0}))
       let paths=actors.map(()=>[]),step=0
@@ -36,7 +37,12 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
           // even when neither fall has reached the feet yet.
           if(step===24)actors[0].mode='chair'
           if(step===36)actors[0].mode='balance'
-          if(step===limit){
+          if(step>=limit&&(step-limit)%rehearsal===0){
+            // A supported seat is rare. Reuse its complete physical
+            // state for two more independent efforts before discarding
+            // it. Evaluation always runs straight through from standing.
+            if(step===limit&&[...branches.values()].some(b=>b.stats.satAt))
+              practiceEnd+=2*rehearsal
             for(const [i,{saved,stats:copy}] of branches){
               saved.restore()
               starts[i]=saved.tick-step*interval
@@ -85,7 +91,8 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
             s.rms+=square;s.peak=Math.max(s.peak,peak)
             const slice=(a,b)=>[...data.subarray(p+a,p+b)]
             paths[i].push({x:slice(0,44),before:slice(44,50),after:slice(73,79),
-              action:slice(50,62),recovering:i>=3&&!!s.grounded,rho:train&&i>=3&&k?persistence:0,noise:[...tape.subarray(p+50,p+62)],reward,active,terminal:(step+1===limit||step+1===practiceEnd)&&k===interval-1})
+              action:slice(50,62),recovering:i>=3&&!!s.grounded,rho:train&&i>=3&&k?persistence:0,noise:[...tape.subarray(p+50,p+62)],reward,active,terminal:k===interval-1&&
+                (step+1===limit||step+1===practiceEnd||(step+1>limit&&(step+1-limit)%rehearsal===0&&branches.has(i)))})
           }
         }
         if(recovery&&train&&step<limit){
@@ -106,7 +113,7 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
           const results=stats.map(s=>({...s,rms:Math.sqrt(s.rms/s.ticks),steady:s.steady/s.ticks,
             speed:s.speed/s.ticks,reward:s.reward/s.ticks}))
           if(train||step+1===limit)await window.record({id,stage,steps:step+1,
-            ...(recovery&&train?{practice:step>=limit?'branch':'whole',branches:[...branches].map(([i,b])=>[i,b.saved.tick,b.stats.satAt?'seat':i===0?'squat':'partial'])}:{}),seed,push,impact,objects,error,
+            ...(recovery&&train?{practice:step>=limit?'branch':'whole',attempt:step>=limit?1+Math.floor((step-limit)/rehearsal):0,branches:[...branches].map(([i,b])=>[i,b.saved.tick,b.stats.satAt?'seat':i===0?'squat':'partial'])}:{}),seed,push,impact,objects,error,
             updates:model.updates,samples:model.samples,stats:results,snapshot:train?model:undefined})
           if(step+1===practiceEnd)return results
         }
