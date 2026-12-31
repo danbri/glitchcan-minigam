@@ -1,4 +1,4 @@
-import { cells,features,muscleLayout as L,policyRound } from '../engine/ana/ctrnn-gpu.js'
+import { cells,features,muscleLayout as L } from '../engine/ana/ctrnn-gpu.js'
 import { circuit,project } from './circuit.js'
 
 const mint='#6af7dc',coral='#ff8677',neutral='#c5d1dc',ink='#061422'
@@ -242,7 +242,7 @@ export function network(canvas,select,stage,studio,invalidate){
     ctx.fillText(title,w/2,strip/2,w-12)
     const time=focus?.tau?'   ·   τ '+Math.round(1000*focus.tau)+' ms':''
     const detail=focus?focus.name+'   '+signed(focus.v)+time:
-      !sample?'Step or play to sample the network':limp?'Muscles off':'PPO '+policyRound+'   ·   '+(dense?edges.length+' links':'Strongest links')+'   ·   + mint   − coral'
+      !sample?'Step or play to sample the network':limp?'Muscles off':'PPO '+actor.policyRound+'   ·   '+(dense?edges.length+' links':'Strongest links')+'   ·   + mint   − coral'
     ctx.fillStyle=focus?tint(focus.v):neutral
     ctx.fillText(detail,w/2,h-strip/2,w-10)
     canvas.setAttribute('aria-label',title+' · '+detail)

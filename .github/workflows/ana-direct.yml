@@ -4,7 +4,7 @@ on:
     inputs:
       rounds:
         type: choice
-        description: Additional six-body stance curriculum rounds
+        description: Additional paired stance rounds (six explorers and six controls)
         options: ['4', '16', '32']
         default: '16'
       batches:
@@ -15,7 +15,7 @@ on:
 permissions:
   contents: read
 env:
-  TRAINER: 15d2f6042bc633ef1353f1334213147c4dc729dc
+  TRAINER: 9d2bda76186dabfb86b393925b9b5977c03fa511
 concurrency:
   group: ana-direct
   cancel-in-progress: false

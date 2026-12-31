@@ -1,5 +1,5 @@
 import { views, assemblies, gestures } from './view.js'
-import { cells,features,muscleLayout,policyRound,goals } from '../engine/ana/ctrnn-gpu.js'
+import { cells,features,muscleLayout,goals } from '../engine/ana/ctrnn-gpu.js'
 import { linkCount, jointCount, muscleCount } from '../engine/ana/anatomy-gpu.js'
 import {
   createElement, BrainCircuit, PersonStanding, Layers3, Box, Wind, SlidersHorizontal,
@@ -60,6 +60,7 @@ const options=(k,values,v,label)=>`<label class="pick">${label}<select data-key=
 export function shell() {
   const brand=`<svg viewBox="0 0 40 40" width="35" height="35" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M20 3 37 12 20 21 3 12Z" fill="#6effde20"/><path d="M3 12V27L20 37 37 27V12M20 21V37M3 19.5 20 29 37 19.5"/><path d="M11 16.2 28 7.4"/></svg>`
   return `<header><div class="brand" aria-label="Holosuite">${brand}<span>Holosuite</span>
+      <label class="ppo"><b>Weights</b><select id="ppo" disabled aria-label="Ana weights · changing restarts trial"></select></label>
       <div id="loading" role="status"><span></span><b>Preparing room</b></div></div>
     <nav aria-label="Studio">${Object.entries(tabs).map(([key,g])=>`<button data-action="tab" data-val="${key}">${icon(g)}${key}</button>`).join('')}</nav>
     <div class="top-tools">${btn('network','BrainCircuit','CTRNN network (N)','<span>Network</span>')}${btn('help','CircleHelp','Keyboard and controls')}${btn('capture','Camera','Save image','<span>Capture</span>','capture')}${btn('full','Maximize','Expand view')}</div></header>
@@ -122,7 +123,7 @@ export function shell() {
 
 function controllerPanel(s){
   return section('Muscle controller','<span>WebGPU · CTRNN</span>')+
-      hint('PPO round '+policyRound+' · '+features+' sensors, '+cells+' central cells and '+muscleLayout.motors+' muscle actuators. Training starts with quiet stance. Ana can fall. Movement choices supply cues.')+
+      hint((s.round?'PPO round '+s.round+' · ':'')+features+' sensors, '+cells+' central cells and '+muscleLayout.motors+' muscle actuators. Training starts with quiet stance. Ana can fall. Movement choices supply cues.')+
       btn('network','BrainCircuit','CTRNN network',s.layout?'Hide network':'Show network','wide')+
       '<div class="mass-pair">Spine · stored energy <output id="spine-energy">—</output></div>'+
       '<div class="mass-pair">Peak excitation <output id="neural-peak">—</output></div>'+

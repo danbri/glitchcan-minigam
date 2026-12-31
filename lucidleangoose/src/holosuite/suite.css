@@ -256,3 +256,13 @@ dialog p{line-height:1.65;color:#c1d0dd;font-size:13px}
   #network-bar :is(button,select){padding-inline:4px;font-size:11px}
   #network-bar button svg{width:15px}
 }
+/* Keep the active weights visible when the inspector is closed. */
+.ppo{position:relative;display:inline-flex;align-items:center;gap:7px;padding:0 9px;height:36px;letter-spacing:0;font:12px Plex,monospace;color:var(--mint);border:1px solid #2d5959;border-radius:10px;background:#10292d;white-space:nowrap}
+.ppo b{font-weight:500}
+.ppo::after{content:'';width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+.ppo:focus-within{outline:2px solid currentColor}
+#ppo{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+@media(max-width:1130px) and (min-width:731px), (max-width:446px){.brand>span{display:none}}
+@media(max-width:390px){.brand{gap:4px}.ppo{font-size:11px;padding:0 6px}}
+@media(max-width:356px){.brand>svg{display:none}}
+.brand:has(#loading:not([hidden])) .ppo{display:none}

@@ -1,4 +1,5 @@
 import './suite.css'
+import { selectPolicy } from './policies.js'
 import { network } from './network.js'
 import { features, cells, sensors } from '../engine/ana/ctrnn-gpu.js'
 import { corePaths } from '../engine/ana/motor-gpu.js'
@@ -543,7 +544,11 @@ async function frame(now) {
   if(!stopped)requestAnimationFrame(frame)
 }
 preset();refresh();playback(false)
-openStudio(canvas,room,title,fail).then(async result=>{
+selectPolicy($('#ppo'),query).then(async ({current,notice})=>{
+  state.round=current.round
+  refresh()
+  const result=await openStudio(canvas,room,title,fail,current)
+  if(notice)notify(notice)
   studio=result
   studio.ana.layers.soft.gpu.setSurfaceScale(1-state.tighten/100)
   studio.setting('elastic',state.elastic)

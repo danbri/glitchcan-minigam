@@ -4,7 +4,7 @@
 import { secondsPerTick } from './anatomy-gpu.js'
 import { fallDrill } from './fall-drill.js'
 import { grasp } from './grasp.js'
-import { defaultWeights, goalInputs } from './ctrnn-gpu.js'
+import { defaultWeights, goalInputs, policyRound } from './ctrnn-gpu.js'
 import { motions, motorBatch, studioActor } from './motor-gpu.js'
 import { STARTS } from '../../../docs/studies/faces/expressions.js'
 
@@ -35,8 +35,7 @@ export function momentum(w) {
     verticalInertia:s[10], kineticEnergy:s[11], contactAngularImpulse:vec(12) }
 }
 
-export async function studioMotor(device, who, w, name, { drill, strength = 1, rollingGround = true, course = 38, boot = 0 } = {}) {
-  const policy=defaultWeights()
+export async function studioMotor(device, who, w, name, { policy = defaultWeights(), drill, strength = 1, rollingGround = true, course = 38, boot = 0 } = {}) {
   const batch = await motorBatch(device, 1, {weights:policy})
   const choices = Object.entries(drills).filter(([v]) => rollingGround || !['sprint','trail'].includes(v))
   let kind = choices.some(([v]) => v === drill) ? drill : 'balance'
@@ -154,6 +153,7 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
       goals={...request}
     },
     set monitorBrain(on){monitor=on},
+    get policyRound(){return policy.round??policyRound},
     get neuralPolicy(){return {kind:policy.kind,weights:policy.weights.slice() }},
     get neuralCues(){return info.cues},
     get neuralState(){return info.monitor},

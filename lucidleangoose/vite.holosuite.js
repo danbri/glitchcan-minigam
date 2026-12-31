@@ -1,7 +1,7 @@
 // Build the independent room with the shared engine and asset resolution.
 // Leave the main app, catalogue and existing public folders untouched.
 import base from './vite.config.js'
-import { writeFileSync } from 'node:fs'
+import { writeFileSync, cpSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
 
 // Only a weight promotion needs a record of the files this bundle consumed.
@@ -20,9 +20,22 @@ const recordInputs={
     writeFileSync(inputs,[...paths].sort().join('\0')+'\0')
   },
 }
+const viewerWeights={
+  name:'holosuite-weights',
+  writeBundle(){cpSync('../ana-preview/holosuite/weights','dist/holosuite/weights',{recursive:true})},
+  configureServer(server){
+    server.middlewares.use('/weights',(req,res,next)=>{
+      if(!/^\/(?:index\.json|\d+\.bin)$/.test(req.url))return next()
+      import('node:fs').then(({readFile})=>readFile('../ana-preview/holosuite/weights'+req.url,(err,data)=>{
+        if(err)return next()
+        res.end(data)
+      }))
+    })
+  },
+}
 export default {
   ...base,
-  plugins:inputs?[...base.plugins,recordInputs]:base.plugins,
+  plugins:[...base.plugins,viewerWeights,...(inputs?[recordInputs]:[])],
   build: {
     outDir:'dist/holosuite', copyPublicDir:false,
     rollupOptions:{input:'holosuite.html'},

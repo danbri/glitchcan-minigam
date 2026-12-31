@@ -3,7 +3,7 @@ import { anaWorld } from '../worlds/ana.js'
 import { site } from './room.js'
 import { layers } from './view.js'
 
-export async function openStudio(canvas,room,status,fail) {
+export async function openStudio(canvas,room,status,fail,policy) {
   if (!navigator.gpu) throw Error('WebGPU is unavailable. Open this page in a WebGPU browser over HTTPS.')
   const adapter=await navigator.gpu.requestAdapter()
   if(!adapter) throw Error('No WebGPU adapter. Check that hardware acceleration is enabled.')
@@ -12,7 +12,7 @@ export async function openStudio(canvas,room,status,fail) {
   device.lost.then(info=>fail('Graphics device lost. '+info.message))
   const format=navigator.gpu.getPreferredCanvasFormat(), context=canvas.getContext('webgpu')
   context.configure({device,format,alphaMode:'opaque',usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_SRC|GPUTextureUsage.TEXTURE_BINDING})
-  const route={site:site(room),plain:true, onFault:fail}
+  const route={policy,site:site(room),plain:true, onFault:fail}
   const world={scene:new Scene(),time:0,revision:0,animate:fn=>world.update=fn,cleanup:fn=>window.addEventListener('pagehide',e=>{ if(!e.persisted) fn() })}
   const q=new URLSearchParams({do:'push',view:'whole',drill:'balance'})
   status('Assembling Ana')
