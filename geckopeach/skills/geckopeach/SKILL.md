@@ -2688,5 +2688,5 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - **Look at the depth between the harmonics too** (`life.py`): stay between the teacher and another good voice. Without the learned phases the form went outside.
 - The changes from pulse to pulse that the network knows are needed: a mean over 3 pulses takes a third of the gain away, over 7 pulses two thirds.
 - The direct fit to one sentence (`fit.py`) was not the upper limit: the network with another balance was better than the fit. A fit is only the limit of its own distance.
-- Judges (three resolutions, inner layers) for 20 minutes from the learned form gave nothing. Published programs of this sort use some hundred thousand steps; one core group here makes 57 in a minute.
+- Judges (two windows and four periods, 281,000 numbers, with their inner layers) for 20 minutes from the learned form gave nothing. Published programs of this sort use some hundred thousand steps; one core group here makes 57 in a minute.
 - A person names its correction: `correct: true` is the first one, `correct: 'sharp'` this one. A correction file with `sharp` brings the closing with it, `pulses` and `noise` are the balance.
