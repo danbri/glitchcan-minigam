@@ -101,3 +101,15 @@ New: 20 sentences, 12 yes-or-no questions, 4 other questions, 6 statements, 4 li
 - **The clicks of the woman** (M): in four of five groups of sounds she has a few more with `drift` (0.11 -> 0.15, 0.04 -> 0.07, 0.09 -> 0.16; the same at both other pitches; record: 0.15 -> 0.14). Always under my limit of 0.1 more. One small click more in 15 to 30 s.
 - 10:24 UTC, **the page** (M): `page-check.mjs` all passed in Chromium at 390 px, first sound 123 to 143 ms, no errors, no sideways scroll. In the picture the new persons are named "new" and come first, and the text tells before the test what is better. So the page is not a blind test.
 - 10:55 UTC, first of the opinion programs (M): UTMOS22 man +0.008 (0.003), **woman -0.027 (0.009), 15 of 20 texts lower**; the record had +0.003 (0.008).
+- 11:20 UTC, **opinion programs, 20 new sentences, four noises** (M; paired difference, standard error over the texts, texts where it is higher):
+
+| new - present | UTMOS22 | SCOREQ | DistillMOS | DNSMOS P.808 | NISQA (not used) |
+|---|---|---|---|---|---|
+| man | +0.008 (0.003) 16 | +0.010 (0.003) 18 | +0.012 (0.003) 18 | +0.009 (0.003) 16 | +0.023 (0.012) 12 |
+| woman | **-0.027 (0.009)** 5 | **-0.028 (0.009)** 5 | +0.013 (0.026) 10 | -0.002 (0.011) 9 | +0.020 (0.015) 11 |
+| man, with the 24 texts of the record | +0.009 (0.002) 35 of 44 | +0.010 (0.002) 36 | +0.014 (0.002) 40 | +0.011 (0.003) 35 | |
+| woman, with the 24 texts of the record | -0.011 (0.006) 12 of 44 | -0.025 (0.005) 10 | -0.001 (0.020) 21 | -0.010 (0.009) 20 | |
+
+  The man: the numbers of the record again, nearly to the third digit; steady and very small. **The woman loses a little, on 3 standard errors in two programs**; both are inside my limit of 0.03, but only just. The sentence "no program hears it" in the skill is not right.
+- Same time, **the control: what do the programs say when a REAL woman gets the same wander?** (M, `scripts/warp.py`: 48 recordings of eight real women, only moved in time by the numbers of `drift`): UTMOS22 -0.021 (0.005), SCOREQ -0.018 (0.007), DistillMOS -0.010 (0.013). The same loss as in our woman. A real woman already has her own wander, so with ours she has too much; this is a cost for her, and no proof for ours. It shows that these programs take points away for more wander in any voice, so **they cannot say if `drift` is good or bad**. Only a listener can.
+- Same time, **real women in a small room** (M, the same recordings, tail 15 dB down): UTMOS22 -0.021 (0.013), SCOREQ +0.020 (0.017), DistillMOS -0.152 (0.022). So DistillMOS counts a room as a fault also with real persons; it must not decide about a room.
