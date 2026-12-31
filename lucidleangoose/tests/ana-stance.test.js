@@ -27,7 +27,10 @@ test('a deliberate restart keeps the entire winning learner and advances the rec
   const before=encodeLearner(latest)
   const copy=restartStance(before,text,revision)
   const {round,decisions,restart,...state}=decodeLearner(copy,revision)
-  assert.deepEqual({...state,round:parent.round,decisions:parent.decisions},parent)
+  // A promoted learner can already have a restart record. Its digest
+  // links to that history while the new record describes this handoff.
+  const {restart:prior,...expected}=parent
+  assert.deepEqual({...state,round:parent.round,decisions:parent.decisions},expected)
   assert.equal(restart.previous,JSON.parse(before).id)
   assert.equal(restart.parent,JSON.parse(text).id)
   assert.equal(round,latest.round)
