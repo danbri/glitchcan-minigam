@@ -4,6 +4,25 @@ Branch `wip/geckospeach-regular` = `wip/geckospeach-best-check` + `origin/master
 **No person has judged this. Only the owner's ear decides; a computer score never proves a good voice.**
 Sections 1 to 4 were written and pushed before any number of this work.
 
+
+## Results in short (09:55 UTC, 31 December 2026)
+No person has listened. M measured, I inferred, N not tested.
+
+1. **Our voices are not too regular over 1 kHz. They are inside the range of real readers, by two methods; they are only other than Kokoro** (M, 40 real men, 29 real women, at the same pitch, pitch movement and loudness). Man: depth between the harmonics 7.2 dB at 1 to 2.5 kHz (readers 6.9 to 12.2, middle 9.4; 38 of 40 are MORE regular) and 3.6 dB at 2.5 to 5 kHz (2.5 to 6.3, middle 4.3). Woman: 19.4 dB (8.8 to 22.0, middle 16.9; 4 of 29 are more regular) and 12.2 dB (4.4 to 15.6, middle 10.4; 3 of 29). The room of the recordings lowers the numbers of the readers, so the woman is probably nearer to the middle than this. **So no repair "less regular over 1 kHz": honest no.**
+2. **Two other faults against real readers came out of the same tables** (M): the man has too much breath noise in half-loud voice (39 of 40 men are more regular there); the woman's periods are more even than those of 28 of 29 women.
+3. **Two very small repairs, off for all older persons:** `calm: 0.7` for the man (person `mancalm`), `drift` for the woman (person `womandrift`: the period changes slowly by 0.85 %). On 24 new sentences:
+
+| | man, `calm` | woman, `drift` |
+|---|---|---|
+| the fault | depth at half loud 5.7 -> 6.7 dB (readers' 10 % line 6.8, middle 8.4) | change of the period 0.24 -> 0.42 % (middle 0.41), slow change 0.55 -> 0.82 % (0.80) |
+| wrong words in noise, five recognisers | -0.5 (0.2) points | 0.0 (0.4) |
+| UTMOS22 / SCOREQ / DistillMOS | +0.009 (0.003) / +0.010 (0.003) / +0.016 (0.003) | +0.003 (0.008) / -0.023 (0.007) / -0.012 (0.029) |
+| bands to 14 kHz, clicks, likeness (0.29; 0.31), questions, older persons, cost | as before | as before |
+| my rule | **not passed, by 0.1 dB**; all else passed | **passed** |
+
+4. **Ready, not published:** the page (`bash scripts/page.sh <empty folder>`; tested at 390 px, all passed) and six blind pairs in `blind/`.
+5. **Not shown:** that a person hears any difference (I: probably most do not; the steps are very small), that the "dalek" or "computer" sound comes from here (point 1 says it is not the regularity over 1 kHz), Safari and iPhone, texts longer than one sentence. The woman's pulse strengths are also more even than in 26 of 29 women (0.52 dB, middle 0.70): not touched.
+
 ## 1. Question
 The check of the best parts found (M there): in windows of 4 periods the harmonics of our man (`manboth`) stand 5.7 dB over the space between them at 1 to 2.5 kHz and 2.6 dB at 2.5 to 5 kHz (Kokoro am_michael 3.2 and 1.2). Our woman (`womanclear`): 18.6 and 11.4 dB (af_heart 11.9 and 6.4). A more regular sound can be a hard, electronic sound.
 **First question: are our voices outside the range of real readers, or only other than Kokoro?** Only if they are outside, I look for the cause and make a repair.
@@ -95,3 +114,13 @@ The task said: if inside, stop. So nothing is made less regular to be like Kokor
 | woman | +0.003 (0.008) 7 | -0.023 (0.007) 5 | -0.012 (0.029) 11 | -0.016 (0.015) 11 | +0.006 (0.019) 13 |
 
   Both pass rule 3. The man's step is steady but so small that no listener is likely to hear it. SCOREQ likes the woman's more even folds a little better (by less than the limit 0.03); real women have less even folds, so this can be the known liking of the programs for even synthetic voices (I).
+- 09:52 UTC, **wrong words in noise at 0 dB** (M; 24 texts, 262 words, four new noises, two noises of the engine each; paired difference in points, standard error over the texts):
+
+| new - present | all five | Whisper | Parakeet | Zipformer | Moonshine | HuBERT | clear |
+|---|---|---|---|---|---|---|---|
+| man, 35.8 -> 35.2 % | -0.5 (0.2) | -0.1 (0.5) | -0.4 (0.4) | -0.7 (0.3) | -1.7 (0.9) | +0.1 (0.2) | -0.2 (0.2) |
+| woman, 36.3 -> 36.4 % | 0.0 (0.4) | 0.0 (0.8) | 0.0 (0.8) | -0.2 (0.8) | +0.2 (1.1) | 0.0 (0.5) | +0.2 (0.3) |
+
+  Both pass rule 2. HuBERT gets 95 to 99 % wrong in this noise, so it shows nothing here.
+- Same time: 37 older persons, 96 comparisons, no other sample; 198 sounds of the new persons at five sample rates, all finite. Cost in part of real time 0.33 and 0.34, as before. The high peak of both men (1.1 to 1.2) at pitch 1.5 and 22 kHz is in the present form too.
+- **Verdict by the rule of section 6: the woman passes all six points. The man passes points 2 to 6, but fails point 1 by 0.1 dB** (6.74 against a line of 6.84; the line itself has an error of about 0.45 dB with 40 readers, I). I do not move the line after the fact: by my rule the man is "not passed, just". He is better in all numbers and worse in none.

@@ -2741,3 +2741,10 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - **`steady: true`:** the network of the correction hears the pulses. With another pitch (dial of the page) it made the voice 2 to 3 dB softer. With `steady` it hears the pitch of the person; at pitch 1 the samples are the same.
 - Exchange of lengths with `own.mjs` needs an engine copy with `given.py`. Without it our melody silently keeps our times. Check that `o@t` differs from `o`.
 - The likeness program (`life.py`, `range.py`) leaves files in the folders of the sounds; a judge must read only wav files.
+
+## Too regular over 1 kHz? No (2026-12-31; record: `research/regular-high-20261231/README.md`; no person has judged)
+- **Compare with many real readers, not with Kokoro.** Depth between the harmonics over 1 kHz: both our voices are inside the range of 40 men and 29 women; the man is even less regular than 38 of the 40. Kokoro is on the irregular side of real readers. "Kokoro has less" was no fault of ours. Do not make the voices less regular over 1 kHz.
+- **Correct such a measure for pitch, pitch movement and loudness** (`scripts/range.py`): the same fault reads 6 to 8 dB higher for each octave. A small room on a dry voice takes 0.5 to 4 dB away, so recordings of readers look less regular than the readers were.
+- **Look at each loudness apart.** The mean of the man was inside; his half-loud voice was not. Cause: the balance of the learned correction (more pulse, less noise over 1 kHz) worked only on loud pulses. `calm: 0 to 1` gives it to weak pulses inside vowels, L, R, W, Y, M, N, NG. In full it makes the breath beat too much; 0.7 is the limit.
+- **`drift: {...}`** (numbers of class `Uneven`, works with even folds): the woman's periods were more even than those of 28 of 29 women. A slow wander of 0.85 % that keeps 0.9 from pulse to pulse gives the readers' middle; with 0.8 the quick part is too large. No program hears it, no word gets lost. This is not the white jitter that failed before.
+- `ask2.py` and `faults48.py` take the pitch range from the first letter of the form: a woman's form must start with `w`.
