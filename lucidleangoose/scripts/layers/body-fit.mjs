@@ -74,12 +74,21 @@ const at = (i, t = 0) => { const f = hand[i]; return add(add(solver[PALM], f.at)
 const joint = (p, q) => { const way = unit(sub(mean(list(q)), mean(list(p)))); return mix(end(p, way), end(q, way.map((v) => -v)), 0.5) }
 const middleBase = joint(all[614], all[580]), middleTip = joint(all[580], all[551]), W0 = wrist, reach = hypot(...sub(at(3), solver[PALM])) / hypot(...sub(middleTip, W0)), DORSAL = [-1, 0, 0], OUT = [0, 0, 1]
 const palm = between(W0, middleTip, solver[PALM], at(3), DORSAL, OUT, 0.88)
+// The source joint centres include the cartilaginous space. The rigid
+// SDF is the ossified part. Reserve an estimated 0.75 mm at each moving
+// surface, keeping the link frames and distal tips in their original places.
+const articular = 0.00075
+const jointEnd = (i, t, side) => at(i, t + side * articular / hand[i].long)
+// At the thumb base the trapezium is part of the shared carpal field.
+// Leave the full interval on the first metacarpal side of that joint.
+const digitFit = (a, b, k, tip, dorsal, scale) =>
+  between(a, b, jointEnd(k, 0, k === 12 ? 2 : 1), k % 3 === 2 ? at(k, tip) : jointEnd(k, 1, -1), dorsal, back(k), scale)
 const inPalm = [...pick(...carpals).map((p) => moved(p, palm))]
 RAYS.forEach(({ meta, bones }, r) => {
-  const m = all[meta], way = unit(sub(mean(list(all[bones[0]])), mean(list(m)))), base = end(m, way.map((v) => -v)), knuckle = joint(m, all[bones[0]]); inPalm.push(moved(m, between(base, knuckle, palm(base), at(3 * r), DORSAL, OUT, 0.88)))
-  bones.forEach((n, i) => { const a = i ? joint(all[bones[i - 1]], all[n]) : knuckle, w = unit(sub(mean(list(all[n])), a)), b = i < 2 ? joint(all[n], all[bones[i + 1]]) : end(all[n], w), k = 3 * r + i; put('finger:' + (k + 1), [moved(all[n], between(a, b, at(k), at(k, i < 2 ? 1 : 0.78), DORSAL, back(k), 0.85))], { pair: true, h: 0.00075 }) })
+  const m = all[meta], way = unit(sub(mean(list(all[bones[0]])), mean(list(m)))), base = end(m, way.map((v) => -v)), knuckle = joint(m, all[bones[0]]); inPalm.push(moved(m, between(base, knuckle, palm(base), jointEnd(3 * r, 0, -1), DORSAL, OUT, 0.88)))
+  bones.forEach((n, i) => { const a = i ? joint(all[bones[i - 1]], all[n]) : knuckle, w = unit(sub(mean(list(all[n])), a)), b = i < 2 ? joint(all[n], all[bones[i + 1]]) : end(all[n], w), k = 3 * r + i; put('finger:' + (k + 1), [moved(all[n], digitFit(a, b, k, 0.78, DORSAL, 0.85))], { pair: true, h: 0.00075 }) })
 })
-THUMB.forEach((n, i) => { const w0 = unit(sub(mean(list(all[THUMB[1]])), mean(list(all[576])))), a = i ? joint(all[THUMB[i - 1]], all[n]) : end(all[n], w0.map((v) => -v)), b = i < 2 ? joint(all[n], all[THUMB[i + 1]]) : end(all[n], unit(sub(mean(list(all[n])), a))), k = 12 + i; put('finger:' + (k + 1), [moved(all[n], between(a, b, at(k), at(k, i < 2 ? 1 : 0.82), [0, 0, 1], back(k), 0.88))], { pair: true, h: 0.00075 }) })
+THUMB.forEach((n, i) => { const w0 = unit(sub(mean(list(all[THUMB[1]])), mean(list(all[576])))), a = i ? joint(all[THUMB[i - 1]], all[n]) : end(all[n], w0.map((v) => -v)), b = i < 2 ? joint(all[n], all[THUMB[i + 1]]) : end(all[n], unit(sub(mean(list(all[n])), a))), k = 12 + i; put('finger:' + (k + 1), [moved(all[n], digitFit(a, b, k, 0.82, [0, 0, 1], 0.88))], { pair: true, h: 0.00075 }) })
 put('palm', inPalm, { pair: true, h: 0.001 })
 
 // ---------- leg

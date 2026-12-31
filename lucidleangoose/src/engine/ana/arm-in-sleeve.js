@@ -1,6 +1,7 @@
 // The skin of the arm goes on inside the sleeve. The clothes mesh had no skin under the clothes, so one could look into a rolled sleeve and see a ragged end of the forearm. Here the open edge grows rings up to TOP, above the elbow:
 // at the edge they take over its place and normal, and from 45 mm on they lie on the form of the arm, ROOM under its skin, and move with the bones of the arm at their height (bend in twist.js). Last step but one of clothes-fit.js, so the mesh file has it. Test: tests/arm-in-sleeve.test.js. Record: docs/people-body/garments.md, "The arm in the sleeve".
 import { bend } from '../../../docs/studies/rummage/twist.js'
+export { bend as armWeights }
 const SKIN = 1, RINGS = 8, SOFT = 0.045
 /** Height of the last ring in the rest pose, and how far the arm in the sleeve lies under the form of her skin, m, and so much more at the last ring, that no cuff comes to: it must not come through the cloth. */
 export const TOP = 1.2, ROOM = 0.009, THIN = 0.028

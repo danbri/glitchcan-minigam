@@ -1,5 +1,7 @@
 # Geckospeach: state on 24 December 2026, 21:05 UTC, and how to go on on Sunday
 
+**Old state. The newest state is in [`geckospeach-plan-20261229.md`](geckospeach-plan-20261229.md), last section (29 December 2026).**
+
 For a person or a session that continues after the break without an assistant. The full handover of the same day: [`geckopeach-handover-20261224.md`](geckopeach-handover-20261224.md).
 Newer facts can be on the branches: look at their last commits first.
 

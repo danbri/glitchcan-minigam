@@ -51,7 +51,8 @@ fn hairThere()->f32{ return 1.; }
 fn uneven()->f32{ return 1.; }
 fn away(layer:u32)->bool{ return false; }
 fn clearOf(layer:u32)->f32{ return 1.; }
-fn hand(o:Painted)->Painted{ return o; }
+fn openLayer(id:u32)->bool{ return false; }
+fn overTissue(top:Painted,under:Painted)->Painted{ return top; }
 fn hairTone(c:vec3f)->vec3f{ return c; }
 `
 /** Colour of a layer from its row k. v: to the viewer. */
@@ -71,11 +72,37 @@ export const layered = (group) => PRESS + `
 @group(${group}) @binding(0) var<uniform> K:array<mat4x4f,${LAYER_COUNT}>;
 struct Painted { @location(0) c:vec4f, @location(1) layer:u32, @builtin(sample_mask) mask:u32 }
 ${change}
-fn give(c:vec3f,layer:u32,p:vec3f,n:vec3f,rest:vec3f,frag:vec2f)->Painted{ let k=K[layer]; return Painted(vec4f(press(min(changed(k,c,n,normalize(-p)),vec3f(400.))),1.),layer,kept(k,layer,rest,frag)); }
+// Keep the anatomical plate in a limited palette while retaining the scene light.
+// The wardrobe is composited independently, even for partial opacity and cuts.
+fn openLayer(id:u32)->bool{ let k=K[id]; return k[0].x<1. || any(k[2].xyz!=vec3f(0.)); }
+fn illustratedSurface(lit:vec3f,n:vec3f,v:vec3f)->vec3f{
+ // Retain local changes in the lighting without drawing an ink rim.
+ let lightness=max(0.,dot(lit,vec3f(.2126,.7152,.0722)));
+ let value=lightness/(.32+lightness);
+ let shade=mix(vec3f(.048,.039,.072),vec3f(.32,.155,.134),smoothstep(.02,.50,value));
+ let ochre=mix(shade,vec3f(.77,.423,.242),smoothstep(.32,.78,value));
+ let paper=mix(ochre,vec3f(1.13,.88,.61),smoothstep(.65,.97,value));
+ let reflected=vec3f(.034,.047,.071)*pow(1.-clamp(abs(dot(n,v)),0.,1.),3.);
+ return paper+reflected; }
+fn give(c:vec3f,layer:u32,p:vec3f,n:vec3f,rest:vec3f,frag:vec2f)->Painted{
+ let k=K[layer]; let v=normalize(-p); var colour=c;
+ if(layer==${N.skin} && (openLayer(${N.shirt}) || openLayer(${N.trousers}))){
+   let cut=any(K[${N.shirt}][2].xyz!=vec3f(0.)) || any(K[${N.trousers}][2].xyz!=vec3f(0.));
+   let cover=min(K[${N.shirt}][0].x,K[${N.trousers}][0].x);
+   colour=mix(c,illustratedSurface(c,n,v),select(1.-smoothstep(.8,1.,cover),1.,cut));
+ }
+ return Painted(vec4f(press(min(changed(k,colour,n,v),vec3f(400.))),1.),layer,kept(k,layer,rest,frag)); }
 fn lifted(p:vec3f,n:vec3f,layer:u32)->vec3f{ return p+normalize(n)*K[layer][1].w; }
 fn clearOf(layer:u32)->f32{ return K[layer][0].x; }
-// The hands keep their skin while only the head has bones (person-layers.js packFigure): nothing is under it yet.
-fn hand(o:Painted)->Painted{ var a=o; if(K[${N.bones}][3].z>1.5&&all(K[${N.skin}][2].xyz==vec3f(0.))){ a.mask=15u; } return a; }
+// The head and hand envelopes share depth. Resolve their four coverage samples
+// once, retaining the dominant layer for picking and post-processing.
+fn overTissue(top:Painted,under:Painted)->Painted{
+ let extra=under.mask & (~top.mask) & 15u;
+ if(extra==0u){ return top; }
+ if(top.mask==0u){ return under; }
+ let covered=top.mask | extra;
+ let weight=f32(countOneBits(extra))/f32(countOneBits(covered));
+ return Painted(mix(top.c,under.c,weight),select(top.layer,under.layer,weight>.5),covered); }
 // How much light falls on this skin goes with it, for the light under the skin. Not in the own picture of a layer, where this number is its cover.
 fn litBy(o:Painted,e:f32)->Painted{ var a=o; if(K[0][0].x>.5){ a.c.a=clamp(e*.125,0.,1.); } return a; }
 fn wetness()->f32{ return K[${N.eyes}][3].z*K[0][3].z; }

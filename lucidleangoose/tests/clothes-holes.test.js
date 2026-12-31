@@ -21,7 +21,7 @@ test('hair and cloth are told apart before the fit, and head.js takes nothing mo
   for (const [q, k] of l) { const t = q.split(',').map(Number); if (t.every((i) => i < b.n)) assert.ok(!old(k, t), 'an old head triangle in the file: ' + q) }
   const text = readFileSync(new URL('docs/studies/faces/head.js', root), 'utf8'); assert.equal(text.split('!a.headless').length - 1, 3, 'the head, the hair, and the fit of the hair')
 })
-test('the shirt stays whole in falls, dance, at the bin and with the arms up', { timeout: 110000 }, async () => {
+test('the shirt stays whole in falls, dance, a forward reach and with the arms up', { timeout: 110000 }, async () => {
   const poses = await recorded(), kept = Object.fromEntries(Object.entries(poses).map(([n, all]) => [n, all.length > 5 ? [all.at(-1), all[all.length >> 1]] : all])), r = count(a, index, kept); assert.ok(r.places > 1000 && r.covered > 400 && r.through === 0)
   // these points are at the rim of the collar when the neck leans; in the dance they were 5 with the old collar too
   for (const [n, q] of Object.entries(r.poses)) { assert.ok(q.seam < 2e-4, `${n}: a seam opens ${(1000 * q.seam).toFixed(1)} mm`); assert.ok(q.bare <= (n === 'dance' ? 5 : 4), `${n}: ${q.bare} neck points lose their cloth`); assert.equal(q.through, 0, n + ': the neck comes through the collar') }

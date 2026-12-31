@@ -6,7 +6,9 @@ from field import F, I, Prim, matrix, at
 class Line(C.Structure): _fields_ = [(k, F * 3) for k in 'odfs'] + [('lo', F), ('hi', F), ('cap', F * 2), ('row', F * 7 * 33)]
 class Part(C.Structure): _fields_ = [(k, I) for k in ('type', 'cut', 'pair', 'group', 'rest')] + [('k', F), ('high', F), ('highw', F), ('q', Prim), ('w', Prim), ('a', Line), ('b', Line)]
 class CBody(C.Structure): _fields_ = [('n', I), ('groups', I), ('part', C.c_void_p), ('join', F * 8), ('reach', F * 2 * 8), ('head', C.c_void_p), ('origin', F * 3), ('neck', F), ('wear', I), ('lo', F * 3 * 16), ('hi', F * 3 * 16), ('M', F * 12), ('cuff', F * 12 * 4), ('len', F * 2), ('arc', F * 16 * 21 * 16), ('hair', F)]
-ORIGIN = (88.55, 1651.5, -12.5)
+with open(HERE + '/../../src/engine/ana/model.json') as f:
+    MODEL = json.load(f)
+ORIGIN = tuple(MODEL['headOriginMm'])
 def lib():
     so = os.path.join(tempfile.gettempdir(), 'sdf-body-%d-%d.so' % (os.path.getmtime(HERE + '/body.c'), os.path.getmtime(HERE + '/../sdf-head/field.c')))
     if not os.path.exists(so): subprocess.check_call(['gcc', '-O3', '-march=native', '-ffast-math', '-shared', '-fPIC', HERE + '/body.c', '-o', so, '-lm'])

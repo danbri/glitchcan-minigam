@@ -1,0 +1,819 @@
+// A trial: the voice of geckospeach.js with two new networks. The use is the same:
+//
+//   import { NewVoice } from './new-voice.js'
+//   const voice = await NewVoice.create({ context }) // an AudioContext, made inside a tap
+//   await voice.play(voice.score('Hello there. How are you?'))
+//
+// Today's voice goes from the plan of the mouth direct to the numbers of the tube. This one has a step between them:
+//   1. Times and pitch   a network that reads the whole sentence, forwards and backwards
+//   2. The picture       a network makes a picture of the sound: how loud 40 bands of tones are, each 10 ms
+//   3. The mouth         today's network, but it also sees this picture
+// Then the same tube and folds make the sound. The picture never becomes sound: it only tells the mouth what to do.
+// The networks make all pulses of the folds even, more than a person does. The option `folds` changes that by rules (4.).
+//
+// The three networks learned from the speech of Kokoro-82M (Apache-2.0), voice am_michael. No part of Kokoro is here.
+// Records: research/text-20261229/README.md, research/live3-20261229/README.md. Tests: tools/new-voice-check.mjs,
+// research/live3-20261229/scripts/. Data: tools/make-new-voice-data.py.
+import {
+  Geckospeach, Speaker, Tracks, Timer, Sentence, MouthNetwork, VOWELS, VOICED,
+  answer, clip, inFours, layer, pauseInputsOf, planned, randomFrom, readText, sum, withMatrices,
+} from './geckospeach.js?v=20261229womanfolds'
+
+const STEP = 0.01 // s
+const version = '?v=20261229womanfolds' // a new one after each change of this file, of its data or of geckospeach.js
+const CORE = new URL('new-voice-core.js' + version, import.meta.url)
+const files = {}
+
+export class NewVoice extends Geckospeach {
+  // The files, before the first tap. base: address of the folder data/.
+  static preload(base = new URL('data/', import.meta.url)) {
+    const key = String(base)
+    const get = async (name, as) => {
+      const answer = await fetch(new URL(name + version, new URL(base, location.href)))
+      if (!answer.ok) throw new Error(name + ': ' + answer.status)
+      return answer[as]()
+    }
+    if (!files[key]) {
+      files[key] = Promise.all([get('new-voice.json', 'text'), get('new-voice.bin', 'arrayBuffer'), get('words.txt', 'text')])
+        .then((all) => {
+          const speaker = new NewSpeaker(...all)
+          speaker.fetch = get
+          setTimeout(() => new LongTracks(speaker, speaker.score('Hello there.'), 48000).next(30)) // so the first press is as fast as the next ones
+          return speaker
+        })
+      files[key].catch(() => delete files[key]) // the next call tries again
+    }
+    return files[key]
+  }
+  // The own times and melody of a person, if the person has them: one more small file (0.25 MB). score() needs them.
+  static async learn(person, base) {
+    return (await NewVoice.preload(base)).learn(person)
+  }
+  // Makes the start of this text before the press, if there is time: then the sound comes 0.1 s sooner, on a slow page more.
+  static async prepare(text, { rate = 1, pitch = 1, folds = 'none', person, base } = {}) {
+    const speaker = await NewVoice.preload(base)
+    if (!speaker.knows(person)) await speaker.learn(person)
+    speaker.prepare(text, rate, pitch, folds, person)
+  }
+  // Rate 1 and pitch 1 are those of the person. folds: see FOLDS. person: see PEOPLE.
+  static async create({ context, rate = 1, pitch = 1, folds = 'none', person = 'present', base, destination = context.destination }) {
+    const [speaker] = await Promise.all([NewVoice.preload(base), context.audioWorklet.addModule(CORE)])
+    await speaker.learn(person)
+    const voice = new NewVoice(speaker, context, destination, rate, pitch, 0, { thread: 'geckospeach-long', gain: LOUDNESS })
+    return Object.assign(voice, { folds, person, first: START })
+  }
+  // For another person than in create(), first: await voice.learn(person).
+  learn(person) {
+    return this.speaker.learn(person)
+  }
+  score(text, { rate = this.rate, pitch = this.pitch, folds = this.folds, person = this.person } = {}) {
+    return this.speaker.score(text, rate, pitch, folds, person)
+  }
+  reserve(work) {
+    return reserveOf(work)
+  }
+  play(score) {
+    this.heardLast = null
+    const ended = super.play(score)
+    this.heardLast = this.playing
+    return ended
+  }
+  stop() {
+    super.stop()
+    this.heardLast = null
+  }
+  tracksOf(score) {
+    const { made } = score
+    score.made = null // it can be used only one time
+    const fs = this.ctx.sampleRate
+    return (this.tracks = made?.fs === fs ? made : new LongTracks(score.speaker, score, fs))
+  }
+  message(m) {
+    if (m.type === 'start' && m.id === this.playing?.id) this.playing.start = m.start
+    super.message(m)
+  }
+
+  // The mouth in the sound that leaves the loudspeaker now, or `ahead` seconds later. null: no sound.
+  //   t: time in the score, s. label: the sound there, '' in a pause. strong: 1 in the vowel of a strong syllable.
+  //   shut: P, T, K, B, D, G, CH or JH closes the mouth. lips: opening, cm. lipLength: a part of the tube.
+  //   tip, body: how near the tongue is, 1 = it touches. velum: 1 = the nose is open.
+  mouth(ahead = 0) {
+    const p = this.heardLast
+    if (!(p?.start >= 0)) return null
+    const now = this.ctx.currentTime - (this.ctx.outputLatency || this.ctx.baseLatency || 0) - p.start - LATE
+    const { segments, end } = p.score
+    if (now > end) return null
+    const t = now + ahead
+    const { seen, stops, done } = this.tracks
+    const at = clip(t / STEP, 0, done - 1)
+    const i = Math.floor(at)
+    const [lips, lipLength, tip, body, velum] = SEEN.map((name) => {
+      const values = seen[name]
+      return values[i] + (at - i) * ((values[i + 1] ?? values[i]) - values[i])
+    })
+    const { p: label = '', strong = 0 } = segments.find((s) => t >= s.t0 && t < s.t1) || {}
+    const shut = stops.some((s) => t >= s.from && t < s.open)
+    return { t, lips, lipLength, tip, body, velum: Math.sqrt(velum / 1.2), shut, label, strong }
+  }
+}
+const START = 10 // steps in the first piece: so the first sound comes soon
+// Steps in the second piece, from the time for the first one, ms. The first piece is the work of 40 later steps, because the
+// picture looks 0.6 s ahead. A fast page starts at once. A page that needs a third of the time of the sound or more makes a
+// reserve first.
+const reserveOf = (work) => clip(Math.ceil(10 * (work / 40 - 3)), 20, 200)
+const LOUDNESS = 0.62 // as loud as today's voice
+const LATE = 0.011 // s: the filter of the microphone and the limiter
+const BREATH = ['asp', 'hf', 'n0', 'n1', 'n2', 'n3', 'n4']
+const SEEN = ['lipAp', 'lipLen', 'tipDeg', 'bodyDeg', 'velum']
+
+// Other persons with the same networks: they get another body, in six numbers against the present voice (all 1, soft 0).
+//   length: of the tube (1 = 17.5 cm). throat: length of the throat against the mouth. larynx: width of the narrow tube over
+//   the folds. reach: how far the tongue moves from its rest. pitch: of the folds. soft: how softly the folds close, dB less
+//   at 3 kHz; soft folds also let more breath through. (gain, dB, only makes all persons equally loud.)
+// The networks do not know of it: they say the words as always. Why these numbers: research/identity-20261229/README.md
+//   rhythm: a person with own times and an own melody; data/new-voice-<rhythm>.json and .bin. The pitch in this file is moved
+//   to the middle pitch of the voice that the networks know, and `pitch` puts the folds back: research/woman-20261229/README.md
+//   That file can also have own networks for the picture and the mouth, with the tube and the pulses that they learned:
+//   research/woman-picture-20261229/README.md
+//   back: how near the body of the tongue comes to the soft palate and the throat in the vowels BACK, against that man.
+//   hiss: { S: [3, -4], 'T-': [5, 5] }: the noise of single sounds, dB more or less: beside the tube, and through it. 'T-': a T
+//   with no vowel, L, R, W or Y after it, but with one before it ("hat", not "lift"). The networks make S
+//   beside the tube, but SH, CH, ZH and JH mostly as breath through it. So another tube changes SH and not S:
+//   research/woman-repair-20261229/README.md
+//   pulses: the own numbers of a person for class Uneven; then the pulses also change with the choice `breath`. leak: dB more breath
+//   in the bands n1 to n4 when the voice is weak. creak: { least, dB, breath, top }: single slow pulses at the end of a
+//   sentence: creakOf(). Why these numbers: research/woman-folds-20261229/README.md
+//   colour: [Hz, dB] of peaks and dips that stay the same in all sounds.
+export const PEOPLE = {
+  present: {},
+  lower: { length: 1.167, throat: 1.2, larynx: 0.85, reach: 1.1, pitch: 0.85, soft: 0, gain: 2.4 },
+  higher: { length: 0.854, throat: 1.15, larynx: 0.88, reach: 1.15, pitch: 1.17, soft: -3, gain: -0.3 },
+  woman: {
+    rhythm: 'woman', length: 0.8125, throat: 0.906, larynx: 1.3, reach: 0.85, back: 0.3, pitch: 1.78, soft: 3,
+    colour: [[780, -3], [1900, 3]], gain: -5.8,
+  },
+  // The same melody, with own networks for the picture and the mouth, and another body: research/woman-mouth-20261229/README.md
+  away: { rhythm: 'away', length: 0.972, throat: 0.9, pitch: 1.78, gain: -0.5 },
+  // The same with folds that are less regular where the voice is weak: research/woman-folds-20261229/README.md
+  air: { rhythm: 'away', length: 0.972, throat: 0.9, pitch: 1.78, gain: -0.5, "pulses":{"weaker":18,"period":0.2,"slow":0.35,"grows":1,"strength":0,"most":3,"edge":6,"full":400},"leak":[12,15,11,2],"hiss":{"SH":[0,-4.5],"CH":[0,-4.5],"T-":[1,12],"K-":[0,9],"P-":[4,8],"D-":[0,9],"TH":[2,9],"F":[0,4],"Z":[1.5,1.5]} },
+  creak: { rhythm: 'away', length: 0.972, throat: 0.9, pitch: 1.78, gain: -0.5, "pulses":{"weaker":18,"period":0.2,"slow":0.35,"grows":1,"strength":0,"most":3,"edge":6,"full":400},"leak":[12,15,11,2],"hiss":{"SH":[0,-4.5],"CH":[0,-4.5],"T-":[1,12],"K-":[0,9],"P-":[4,8],"D-":[0,9],"TH":[2,9],"F":[0,4],"Z":[1.5,1.5]},"creak":{"least":0.04,"dB":-11,"falls":20,"tight":1,"breath":-6,"top":3} },
+}
+const OPEN = new Set('AA AE AH AO AW AY EH ER EY IH IY OW OY UH UW M N NG L R W Y'.split(' '))
+const NOSE = new Set(['M', 'N', 'NG'])
+const isOpen = (p) => OPEN.has(p) && !NOSE.has(p)
+const LENGTHS = [[0, 0], [0.1, 0.014], [0.25, 0.028], [0.5, 0.074], [0.75, 0.144], [0.9, 0.193], [1, 0.22]]
+const BACK = new Set('AA AO AH OW UH UW ER'.split(' '))
+const personOf = (person) => {
+  const who = typeof person === 'string' ? PEOPLE[person] : person
+  if (!who) throw new Error('person: ' + Object.keys(PEOPLE).join(', '))
+  return who
+}
+
+// ==== The text, sentence by sentence ====
+
+// It needs no browser. new-voice.json has the same form as man3.json, and `picture`.
+export class NewSpeaker extends Speaker {
+  constructor(...all) {
+    super(...all)
+    this.timers = { own: new SentenceTimer(this.timing) }
+    this.others = {} // speakers with own networks for the picture and the mouth
+    this.lessons = {}
+  }
+  knows(person) {
+    return !!this.timers[personOf(person).rhythm || 'own']
+  }
+  // Loads the times and the melody of a person, one time.
+  learn(person) {
+    const { rhythm = 'own' } = personOf(person)
+    if (this.timers[rhythm]) return Promise.resolve()
+    const name = 'new-voice-' + rhythm
+    this.lessons[rhythm] ||= Promise.all([this.fetch(name + '.json', 'text'), this.fetch(name + '.bin', 'arrayBuffer')])
+      .then((files) => this.addRhythm(rhythm, ...files))
+      .catch((e) => {
+        delete this.lessons[rhythm] // the next call tries again, also after a file that is damaged
+        throw e
+      })
+    return this.lessons[rhythm]
+  }
+  addRhythm(name, json, weights) {
+    const { timing, ...sound } = withMatrices(json, weights)
+    this.timers[name] = new SentenceTimer(timing)
+    if (sound.mouth) this.others[name] = Object.assign(Object.create(this), sound, { filters: {} })
+  }
+  score(text, rate = 1, pitch = 1, folds = 'none', person = 'present') {
+    const ready = this.ready
+    this.ready = null
+    if (ready?.name === [text, rate, pitch, folds, JSON.stringify(person)].join()) return ready.score
+    return new Score(this, text, rate, pitch, folds, person)
+  }
+  prepare(text, rate, pitch, folds, person = 'present', fs = 48000) {
+    const name = [text, rate, pitch, folds, JSON.stringify(person)].join()
+    if (this.ready?.name === name) return
+    const score = this.score(text, rate, pitch, folds, person)
+    if (score.sentences.length) {
+      score.made = new LongTracks(score.speaker, score, fs)
+      score.made.prepare()
+    }
+    this.ready = { name, score }
+  }
+}
+
+// Only the first sentence is ready at once; more() makes the next one. So a long text starts as soon as a short one.
+class Score {
+  constructor(speaker, text, rate, pitch, folds, person = 'present') {
+    if (!FOLDS[folds]) throw new Error('folds: ' + Object.keys(FOLDS).join(', '))
+    const who = personOf(person)
+    const timer = speaker.timers[who.rhythm || 'own']
+    if (!timer) throw new Error('First await learn(person).')
+    speaker = speaker.others[who.rhythm] || speaker
+    Object.assign(this, { speaker, timer, text, pitch, folds, person: who, slow: 1 / rate, shift: 12 * Math.log2(pitch * (who.pitch ?? 1)) })
+    this.phrases = readText(text, speaker.dictionary)
+    this.sentences = []
+    this.segments = []
+    this.closings = [] // of the vocal folds, s
+    this.end = 0 // s, of the sentences until now
+    this.at = 0 // start of the next sentence, steps
+    this.steps = 0
+    this.more()
+  }
+  // Seconds of the whole text. It makes all sentences: slow for a long text.
+  get duration() {
+    while (this.more());
+    return this.end
+  }
+  more() {
+    const { phrases, sentences, segments, closings, speaker, timer, at } = this
+    if (!phrases.length) return false
+    const last = phrases.findIndex((p) => p.end !== ',')
+    const part = phrases.splice(0, last < 0 ? phrases.length : last + 1)
+    const said = timer.say(part, this.slow, this.shift)
+    const start = at * STEP
+    // Between two sentences the pulses go on; the voice is silent there.
+    const next = closings.length ? start + said.closings[0] - 0.004 : 0
+    for (let t = closings.at(-1) + 0.01; t < next; t += 0.01) closings.push(t)
+    for (const t of said.closings) if (start + t > (closings.at(-1) ?? -1) + 0.002) closings.push(start + t)
+    sentences.push({ at, ...said, phrases: part, plan: planned(speaker.vowels, part, said.phones) })
+    for (const s of said.phones) segments.push({ ...s, t0: start + s.t0, t1: start + s.t1 })
+    this.end = start + said.duration
+    this.at += Math.round((said.phones.at(-1).t1 + 0.45 - said.phones[0].t0) / STEP) // 0.45 s between two sentences
+    this.steps = phrases.length ? Infinity : Math.ceil(this.end * 100) + 2
+    return true
+  }
+}
+
+class LongTracks extends Tracks {
+  constructor(speaker, score, fs) {
+    super(speaker, score, fs)
+    this.seen = Object.fromEntries(SEEN.map((name) => [name, []])) // for mouth()
+    this.sent = { times: 0, stops: 0 }
+    const { uneven, more = 0 } = FOLDS[score.folds]
+    const { pulses } = score.person
+    const own = speaker.voice.folds // the numbers of a voice with own networks
+    const corners = FOLDS[score.folds].corners && { ...FOLDS[score.folds].corners, ...own, full: pulses?.full ?? own?.full ?? CORNERS.full }
+    // Each person has the pulses of the own pitch: so a high voice is not a tense low one.
+    this.higher = (score.person.pitch ?? 1) / (speaker.voice.pitch ?? 1)
+    this.corners = corners ? { ...corners, period: corners.period / this.higher } : null
+    this.creaks = [] // for each sentence: { from, to (s), pulses: number of the pulse -> its time and its level }
+    if (!(pulses ? more : uneven)) return
+    this.closings = []
+    const numbers = pulses ? { ...pulses, period: pulses.period * more } : { weaker: uneven }
+    this.uneven = new Uneven({ loud: own?.loud, ...numbers }, randomFrom(score.text))
+  }
+  mouthOf(sentence) {
+    return new HearingMouth(this.speaker, sentence)
+  }
+  // The first message and the first two pieces, for later.
+  prepare() {
+    const first = this.empty()
+    const began = performance.now()
+    const pieces = [this.next(START)]
+    pieces.push(this.next(reserveOf(performance.now() - began)))
+    Object.assign(this, { made: first, pieces })
+  }
+  empty() {
+    if (this.made) return this.made
+    this.sent = { times: this.score.closings.length, stops: this.stops.length }
+    const { person } = this.score
+    const own = super.empty(2)
+    return { ...own, slices: Math.round(own.slices * (person.length ?? 1)), stops: this.stops.slice(), corners: this.corners, person }
+  }
+  next(count) {
+    if (this.pieces?.length) return this.pieces.shift()
+    const { score, sent, names, stops } = this
+    // The next sentence must be there a little before the present one ends.
+    while (this.done + count + 20 > score.end / STEP && score.more()) this.add(score.sentences.at(-1))
+    if (this.uneven) this.moveUntil(this.done + count < score.steps ? (this.done + count) * STEP : Infinity)
+    const piece = super.next(count)
+    if (!piece) return null
+    this.forPerson(piece)
+    piece.moved = this.uneven && this.closings.slice(piece.firstPulse, this.pulse)
+    for (const name of SEEN) {
+      const row = names.indexOf(name) * piece.count
+      this.seen[name].push(...piece.rows.subarray(row, row + piece.count))
+    }
+    const { closings, steps } = score
+    Object.assign(piece, { times: closings.slice(sent.times), stops: stops.slice(sent.stops), steps })
+    this.sent = { times: closings.length, stops: stops.length }
+    return piece
+  }
+  // What another person changes in the tracks. S and SH: their colour comes from the space before the tongue, so a shorter
+  // mouth has higher ones. The breath: soft folds let more air through, 0.4 dB for each dB of `soft`.
+  forPerson(piece) {
+    const { rows, count } = piece
+    const { length = 1, soft = 0, back = 1, hiss, leak, creak } = this.score.person
+    const change = (names, f) => {
+      for (const name of names) {
+        const row = this.names.indexOf(name) * count
+        for (let i = row; i < row + count; i++) rows[i] = f(rows[i])
+      }
+    }
+    if (length !== 1) change(['pk', 'fc'], (hz) => hz / length)
+    if (soft) change(BREATH, (ln) => ln + (0.4 * soft) / 8.686)
+    if (hiss) this.setHiss(rows, count, hiss)
+    if (leak && this.uneven) this.letLeak(piece, leak)
+    if (creak?.tight && this.creaks.length) {
+      const [low, high] = this.outputs[20].range
+      const { slack, firstPulse } = piece
+      for (const [k, v] of slack.entries()) if (this.inCreak(firstPulse + k)) slack[k] = low + (high - low) / (1 + Math.exp(creak.tight) * ((high - low) / (v - low) - 1))
+    }
+    if (back !== 1) this.moveBack(rows, count, back)
+  }
+  // Weak folds do not close, so more air goes through: `leak` dB more breath from 10 dB under the loud voice on, nothing in the
+  // loud voice and in the voice of a closed mouth. The same beside a sound without voice, where the folds go apart. But not in the first 30 ms after
+  // such a sound: the networks give that breath. In a creak they stay closed between two pulses: less breath.
+  letLeak({ rows, count, level, firstPulse }, leak) {
+    const { sentences, segments, person } = this.score
+    const bands = leak.map((dB, k) => [this.names.indexOf('n' + (k + 1)) * count, dB / 8.686])
+    const from = this.done - count
+    let pulse = firstPulse - 1
+    for (let i = 0; i < count; i++) {
+      const t = (from + i) * STEP
+      while (pulse + 1 < firstPulse + level.length && this.closings[pulse + 1] <= t) pulse++
+      if (pulse >= firstPulse) this.lastLevel = level[pulse - firstPulse]
+      const creak = this.creaks.find((c) => c && t >= c.from && t < c.to)
+      const sentence = sentences.findLast(({ at }) => at <= from + i)
+      const sound = segments.findLast((s) => s.t0 <= t)
+      if (!sentence || !sound || t > sound.t1 || !OPEN.has(sound.p)) continue
+      const quiet = 8.686 * (this.uneven.loud - (this.lastLevel ?? -12))
+      const own = t - sentence.at * STEP
+      const weak = clip(Math.min((quiet - 2) / 8, (30 - quiet) / 6), 0, 1)
+      const before = segments[segments.indexOf(sound) - 1]
+      const after = before && !VOICED.has(before.p) && before.t1 > sound.t0 - 0.03 ? clip((t - sound.t0) / 0.03 - 1, 0, 1) : 1
+      const part = after * Math.max(weak, edgeAt(sentence, own)) * voiceAt(sentence, own)
+      for (const [row, more] of bands) rows[row + i] += creak ? person.creak.breath / 8.686 : part * more
+    }
+  }
+  // At the end of a sentence a woman's folds often go over to single pulses, 11 to 20 ms from each other, with the folds
+  // closed between them. Not in each sentence, and only where the pitch is low. LENGTHS: how long, s, in what
+  // part of the sentences of af_heart at the most. Here: which pulses of the plan sound, when and how loud; the others are silent.
+  creakOf({ at, phones }, first, { least, dB, falls = 8 }) {
+    const { closings } = this.score
+    const random = (this.chance ||= randomFrom('creak ' + this.score.text))
+    const normal = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random())
+    const start = at * STEP
+    const last = phones.findLastIndex(({ p }) => OPEN.has(p))
+    const chance = random()
+    if (last < 0) return null
+    let run = last
+    while (run > 0 && OPEN.has(phones[run - 1].p) && phones[run - 1].t1 > phones[run].t0 - 0.01) run--
+    const end = phones[last].t1
+    const long = Math.min(LENGTHS.reduce((s, [part, length], k) => (chance > part ? onLine(LENGTHS[k], LENGTHS[k + 1], chance) : s), 0), 0.6 * (end - phones[run].t0))
+    if (long < least) return null
+    const own = closings.slice(first).findIndex((t) => t > start + end + 0.02)
+    const periods = closings.slice(first + 1, own < 0 ? undefined : first + own).map((t, i) => t - closings[first + i])
+    const usual = periods.slice().sort((a, b) => a - b)[periods.length >> 1]
+    const pulses = new Map()
+    const [from, to] = [start + end - long, start + end + 0.005]
+    let n = first + closings.slice(first).findIndex((t) => t >= from)
+    if (!(closings[n + 1] - closings[n] > 1.15 * usual)) return null
+    let move = 0
+    while (closings[n] < to && n + 4 < closings.length) {
+      const rel = clip((closings[n] - from) / long, 0, 1)
+      const period = closings[n + 1] - closings[n]
+      const next = clip(Math.round((0.011 + 0.007 * rel) * Math.exp(0.25 * normal()) / period), 2, 4)
+      const time = closings[n] + move
+      move = clip(0.2 * normal(), -0.35, 0.35) * period
+      const until = closings[n + next] + move
+      const nose = NOSE.has(phones.findLast((s) => start + s.t0 <= time)?.p) ? 6 : 0 // weaker with a shut mouth
+      pulses.set(n, { time, level: this.uneven.loud + (dB - falls * rel - nose + normal()) / 8.686 })
+      const shut = Math.min(0.0055, 0.5 * (until - time)) // the pulse has the length of a usual one, then the folds stay closed
+      for (let k = 1; k < next; k++) pulses.set(n + k, { time: time + shut + ((k - 1) * (until - time - shut)) / (next - 1), level: -30 })
+      n += next
+    }
+    return { from, to: closings[n], pulses }
+  }
+  // The noise of single sounds, dB more or less: [beside the tube, through the tube], in 20 ms round their start and their end.
+  setHiss(rows, count, hiss) {
+    const from = (this.done - count) * STEP
+    const row = (name) => this.names.indexOf(name) * count
+    const { segments } = this.score
+    for (const [k, { p, t0, t1 }] of segments.entries()) {
+      const next = segments[k + 1]
+      const before = segments[k - 1]
+      const single = before && before.t1 > t0 - 0.03 && isOpen(before.p) && !(next && next.t0 < t1 + 0.03 && isOpen(next.p))
+      const own = (single && hiss[p + '-']) || hiss[p]
+      if (!own || t1 + 0.01 < from || t0 - 0.01 > from + count * STEP) continue
+      const [beside, through] = own
+      const changes = [[row('fout'), beside], ...[...BREATH, 'fr'].map((name) => [row(name), through])]
+      for (let i = 0; i < count; i++) {
+        const t = from + i * STEP
+        const part = clip(Math.min(t - t0, t1 - t) / 0.02 + 0.5, 0, 1)
+        for (const [at, dB] of changes) rows[at + i] += (part * dB) / 8.686
+      }
+    }
+  }
+  // In 40 ms from the sound before to the vowel, and back. Beside K, G and NG all of it is in the vowel: they need the tongue.
+  moveBack(rows, count, back) {
+    const row = this.names.indexOf('bodyDeg') * count
+    const from = (this.done - count) * STEP
+    const { segments } = this.score
+    segments.forEach(({ p, t0, t1 }, k) => {
+      if (!BACK.has(p) || t1 + 0.02 < from || t0 - 0.02 > from + count * STEP) return
+      const late = (s) => (/^(K|G|NG)$/.test(s?.p) ? 0 : 0.5)
+      const [start, end] = [late(segments[k - 1]), late(segments[k + 1])]
+      for (let i = 0; i < count; i++) {
+        const t = from + i * STEP
+        rows[row + i] *= 1 - (1 - back) * clip(Math.min((t - t0) / 0.04 + start, (t1 - t) / 0.04 + end), 0, 1)
+      }
+    })
+  }
+  pulseWeights(Rd, logA, period) {
+    const tight = this.creaks.length && this.inCreak(this.pulse) ? this.score.person.creak.tight ?? 0 : 0
+    return super.pulseWeights(Rd - tight, logA, period * this.higher)
+  }
+  inCreak(n) {
+    return this.creaks.some((c) => c && c.pulses.has(n))
+  }
+  // Moves each closing of the folds a little, until time t (s) and one more: the period of a pulse ends at the next one.
+  // How much depends on the loudness of the voice at this pulse, so the networks go at most one period further.
+  moveUntil(t) {
+    const { sentences, closings } = this.score
+    for (let n = this.closings.length; n < closings.length && !(this.closings[n - 1] > t); n++) {
+      const s = Math.max(0, sentences.findLastIndex(({ at }) => at * STEP <= closings[n]))
+      const at = Math.max(0, closings[n] / STEP - sentences[s].at)
+      const i = Math.floor(at)
+      const voiced = voiceAt(sentences[s], at * STEP) > 0.5
+      const [a, b] = voiced ? [i, i + 1].map((k) => this.mouths[s].smooth(k)[21]) : [0, 0]
+      const level = a + (at - i) * (b - a)
+      const edge = this.uneven.edge && this.uneven.edge * edgeAt(sentences[s], at * STEP)
+      const { late, stronger } = this.uneven.next(closings[n] - closings[n - 1], level - edge / 8.686, voiced)
+      if (this.score.person.creak) {
+        const creak = (this.creaks[s] ??= this.creakOf(sentences[s], n, this.score.person.creak) || false)
+        const single = creak && creak.pulses.get(n)
+        if (single) {
+          this.closings.push(single.time)
+          creak.top ??= level + (this.score.person.creak.top ?? 99) / 8.686
+          this.stronger.push(Math.min(single.level, creak.top) - level)
+          continue
+        }
+      }
+      this.closings.push(closings[n] + late)
+      this.stronger.push(stronger)
+    }
+  }
+}
+
+// ==== 1. Times and pitch ====
+
+// A network that reads a sentence in both directions (GRU): rows = the inputs of all sounds or syllables, in their order.
+function readBothWays(net, rows) {
+  let now = rows.map((x) => layer(net.first, x).map(Math.tanh))
+  for (const [forwards, backwards] of net.layers) {
+    const a = readOneWay(forwards, now)
+    const b = readOneWay(backwards, now.slice().reverse()).reverse()
+    const half = a[0].length
+    now = now.map((h, i) => h.map((v, k) => v + (k < half ? a[i][k] : b[i][k - half])))
+  }
+  return now.map((h, i) => {
+    const direct = layer(net.direct, rows[i])
+    return layer(net.last, h).map((v, k) => v + direct[k])
+  })
+}
+// memory: what it knows of the sentence until here. Gates from 0 to 1 say how much of it to take, and how much to keep.
+function readOneWay({ input, gates, state }, rows) {
+  const size = state.rows
+  const part = (v) => 1 / (1 + Math.exp(-v))
+  let memory = new Float64Array(size)
+  return rows.map((x) => {
+    const seen = layer(input, x)
+    const gate = layer(gates, memory).map((v, k) => part(v + seen[k]))
+    const taken = layer(state, memory.map((v, k) => v * gate[size + k]))
+    return (memory = memory.map((v, k) => {
+      const fresh = Math.tanh(seen[2 * size + k] + taken[k])
+      return (1 - gate[k]) * v + gate[k] * fresh
+    }))
+  })
+}
+
+const FRAME = 0.0125 // s, the steps of the pitch in the speech that the networks learned
+const EARLY = 0.004 // s
+const RIME = [0.04, 0.35, 0.65, 0.96] // the four points of the pitch in a syllable
+
+class SentenceTimer extends Timer {
+  pauseWishes(inputs) {
+    return inputs.length ? readBothWays(this.pause, inputs).map(([v]) => v) : []
+  }
+  // One sentence -> { phones: [{ p, t0, t1, strong }], closings (s), duration (s), voiced, levels }.
+  // slow: 1 = the speed of the learned speech, less is faster; shift: semitones.
+  say(phrases, slow, shift) {
+    const words = phrases.flatMap((p) => p.words.map((w, i) => ({ ...w, end: i === p.words.length - 1 ? p.end : '' })))
+    const pauses = this.pausesOf(words)
+    const s = new Sentence(words, pauses)
+
+    // Lengths, s. A consonant takes half of a change of the speed.
+    const lengths = readBothWays(this.length, s.phoneInputs()).map(([v], i) =>
+      0.08 * Math.pow(slow, s.phones[i].role === 1 ? 1 : 0.5) * Math.exp(0.5 * v))
+    const pauseInputs = pauseInputsOf(words)
+    let t = 0.0475
+    const phones = s.phones.map((q, i) => {
+      const strong = q.role === 1 ? s.syllables[q.syllable].accent : 0
+      const o = { p: q.p, t0: t, t1: (t += Math.max(0.02, lengths[i])), strong }
+      if (pauses[q.word] && s.phones[i + 1] && s.phones[i + 1].word !== q.word) {
+        const usual = 0.1 * slow * Math.exp(answer(this.pauseLength, pauseInputs[q.word])[0])
+        const breath = s.syllables.length > 28 && s.syllablesSincePause(q.word) > 10
+        t += Math.max(breath ? 0.28 * slow : 0.05, usual)
+      }
+      return o
+    })
+
+    // Pitch: four values for each syllable, in units of three semitones.
+    const lengthOf = s.syllables.map((y) => phones[y.phones.at(-1)].t1 - phones[y.phones[0]].t0)
+    const inputs = s.pitchInputs(lengthOf)
+    const pitch = readBothWays(this.pitch, inputs)
+    const points = s.syllables.flatMap((y, k) => {
+      const from = y.vowel >= 0 ? y.vowel : y.phones[0]
+      let to = from
+      while (to < y.phones.at(-1) && /^(M|N|NG|L|R)$/.test(phones[to + 1].p)) to++
+      const a = phones[from].t0
+      const b = phones[to].t1
+      return RIME.map((f, j) => [a + (b - a) * f, shift + this.higher + 3 * pitch[k][j]])
+    })
+    const levels = this.levelsOf(s, phones, inputs, pitch)
+
+    for (const o of phones) Object.assign(o, { t0: o.t0 * this.slower, t1: o.t1 * this.slower })
+    for (const o of [...points, ...levels]) o[0] *= this.slower
+    const duration = phones.at(-1).t1 + 0.12
+    return { phones, duration, levels, shift, ...this.pulsesOf(phones, points, duration) }
+  }
+
+  // How loud each vowel is against the others: [middle of the vowel (s), units of 10 dB].
+  levelsOf(s, phones, inputs, pitch) {
+    const mean = pitch.map((y) => sum(y) / 4)
+    const middle = sum(mean) / mean.length
+    const near = (v) => (v === undefined ? 0 : v - middle)
+    const rows = inputs.map((x, i) => {
+      const vowel = s.phones[s.syllables[i].vowel]?.p
+      return [...x, ...[...VOWELS].map((v) => (v === vowel ? 1 : 0)), ...pitch[i].map(near), near(mean[i - 1]), near(mean[i + 1])]
+    })
+    const level = readBothWays(this.level, rows)
+    const own = s.syllables.flatMap(({ vowel }, i) => (vowel < 0 ? [] : [[phones[vowel], level[i][0]]]))
+    const center = (list) => list.map((v) => v - sum(list) / list.length)
+    const usual = center(own.map(([, v]) => v)).map((v, i) => (4 * clip(v, -3, 3) + this.vowelLevel[own[i][0].p]) / 10)
+    return center(usual).map((v, i) => [(own[i][0].t0 + own[i][0].t1) / 2, v])
+  }
+
+  // The times when the folds close, and where there is a voice (0 or 1, each 12.5 ms). In a sound without voice the pitch
+  // goes in a straight line to the next voice. Here all periods are regular: the networks learned with such times.
+  pulsesOf(phones, points, duration) {
+    const voiced = []
+    const known = [] // [s, Hz]
+    let k = 0
+    let j = 0
+    for (let i = 0; i < Math.floor(duration / FRAME) + 2; i++) {
+      const t = (i + 0.5) * FRAME - EARLY
+      while (k < phones.length - 1 && phones[k + 1].t0 <= t) k++
+      while (j < points.length - 2 && points[j + 1][0] < t) j++
+      const { p, t0, t1 } = phones[k]
+      voiced.push(t >= t0 && t < t1 && VOICED.has(p) ? 1 : 0)
+      if (voiced[i]) known.push([t, 100 * 2 ** (onLine(points[j], points[j + 1], t) / 12)])
+    }
+    if (!known.length) known.push([0, 100]) // "Shh."
+    const closings = [-0.02]
+    j = 0
+    while (closings.at(-1) < duration + 0.02) {
+      const t = closings.at(-1)
+      while (j < known.length - 2 && known[j + 1][0] < t) j++
+      closings.push(t + 1 / onLine(known[j], known[j + 1], t))
+    }
+    return { closings, voiced }
+  }
+}
+// Is there a voice at t seconds of a sentence? 0 to 1.
+function voiceAt({ voiced }, t) {
+  const frame = clip((t + EARLY) / FRAME - 0.5, 0, voiced.length - 1)
+  const f = Math.floor(frame)
+  return voiced[f] + (frame - f) * ((voiced[f + 1] ?? 0) - voiced[f])
+}
+// How near is a sound without voice, or silence? 1 = here, 0 = 45 ms away.
+const edgeAt = (sentence, t) =>
+  Math.max(...[-0.015, 0.015].map((d) => 1 - (voiceAt(sentence, t + d) + voiceAt(sentence, t + 2 * d) + voiceAt(sentence, t + 3 * d)) / 3))
+// The line through two points [t, v], level outside.
+const onLine = (a, b, t) => (b ? a[1] + (b[1] - a[1]) * clip((t - a[0]) / Math.max(1e-9, b[0] - a[0]), 0, 1) : a[1])
+
+// ==== 2. The picture ====
+
+// Eight layers. In each one a step sees two steps on each side, 1, 2, 4 or 8 steps apart; so in all 0.6 s to each side.
+class Picture {
+  // inputOf(i): what the network sees at step i.
+  constructor(net, inputOf, steps) {
+    Object.assign(this, { net, inputOf, steps })
+    this.done = new Array(net.layers.length + 2).fill(0) // steps that are ready: first layer, eight layers, picture
+    this.rows = null
+    this.bands = []
+    const two = (n) => [new Float64Array(n), new Float64Array(n)]
+    const width = net.first.rows
+    Object.assign(this, { seen: two(width), both: two(2 * width), more: two(width) })
+  }
+  // 40 numbers: how loud each band is at step i. It makes only the steps that are necessary.
+  at(i) {
+    const { net, done, bands } = this
+    const width = net.first.rows
+    this.rows ||= [net.first, ...net.layers].map(() => Array.from({ length: RING }, () => new Float64Array(width)))
+    const ends = [(i | 3) + 1] // two steps at a time; for each layer the step where it must end
+    for (const { reach } of net.layers.slice().reverse()) ends.unshift(ends[0] + 2 * reach)
+    const until = ends.map((end) => Math.min(end, this.steps))
+    if (bands[i]) return bands[i]
+    for (; done[0] < until[0]; done[0]++) this.rows[0][done[0] % RING].set(layer(net.first, this.inputOf(done[0])))
+    net.layers.forEach((part, n) => {
+      while (done[n + 1] < until[n + 1]) {
+        const count = Math.min(2, until[n + 1] - done[n + 1])
+        this.twoSteps(part, this.rows[n], this.rows[n + 1], done[n + 1], count)
+        done[n + 1] += count
+      }
+    })
+    for (; bands.length < until.at(-1); ) bands.push(layer(net.last, this.rows.at(-1)[bands.length % RING]))
+    return bands[i]
+  }
+  // One layer, at step i and the next one: two at a time is much faster (see twoLayers).
+  twoSteps({ reach, taps, gate, out }, from, to, i, count) {
+    const { seen, both, more } = this
+    const width = taps.rows
+    for (let n = 0; n < count; n++) {
+      const x = seen[n].fill(0)
+      for (let j = 0; j < 5; j++) {
+        const at = i + n + (j - 2) * reach
+        if (at < 0 || at >= this.steps) continue
+        const row = from[at % RING]
+        const tap = taps.values
+        for (let c = 0, k = j; c < width; c++, k += 5) x[c] += row[c] * tap[k]
+      }
+    }
+    twoLayers(gate, seen, both)
+    for (let n = 0; n < count; n++) {
+      const [x, y] = [seen[n], both[n]]
+      for (let c = 0; c < width; c++) x[c] = Math.tanh(y[c]) / (1 + Math.exp(-y[width + c]))
+    }
+    twoLayers(out, seen, more)
+    for (let n = 0; n < count; n++) {
+      const [old, add, now] = [from[(i + n) % RING], more[n], to[(i + n) % RING]]
+      for (let c = 0; c < width; c++) now[c] = old[c] + add[c]
+    }
+  }
+}
+// As layer(), for two lists of inputs at the same time: so each weight comes only once from the memory.
+// The weights as 32-bit numbers: they are 8 bit times a scale, and half of the memory is faster.
+function twoLayers(matrix, [x, y], out = [new Float64Array(matrix.rows), new Float64Array(matrix.rows)]) {
+  const { rows, cols, bias } = matrix
+  const [outX, outY] = out
+  const w = (matrix.fours ||= Float32Array.from(inFours(matrix)))
+  for (let r = 0, k = 0; r < rows; r += 4) {
+    let [a, b, c, d, e, f, g, h] = [0, 0, 0, 0, 0, 0, 0, 0]
+    for (let i = 0; i < cols; i++, k += 4) {
+      const u = x[i]
+      const v = y[i]
+      const p = w[k]
+      const q = w[k + 1]
+      const s = w[k + 2]
+      const t = w[k + 3]
+      a += u * p
+      b += u * q
+      c += u * s
+      d += u * t
+      e += v * p
+      f += v * q
+      g += v * s
+      h += v * t
+    }
+    outX[r] = a + bias[r]
+    outX[r + 1] = b + bias[r + 1]
+    outX[r + 2] = c + bias[r + 2]
+    outX[r + 3] = d + bias[r + 3]
+    outY[r] = e + bias[r]
+    outY[r + 1] = f + bias[r + 1]
+    outY[r + 2] = g + bias[r + 2]
+    outY[r + 3] = h + bias[r + 3]
+  }
+  return out
+}
+const RING = 128 // steps of each layer that stay in memory
+
+// ==== 3. The mouth ====
+
+class HearingMouth extends MouthNetwork {
+  constructor(speaker, sentence) {
+    super(speaker, sentence)
+    this.sentence = sentence
+    // A higher or lower voice changes only the folds: the networks see the pitch that they learned.
+    this.pitch = this.pitch.map((v) => v - (sentence.shift * Math.log(2)) / 12 / 0.25)
+    this.codes = speaker.picture.phones
+    this.picture = new Picture(speaker.picture, (i) => this.pictureInput(Math.min(i, this.steps - 1)), Math.ceil(this.steps / 200) * 200)
+  }
+  // The five sounds round this step, their times and the pitch as in input(), the voice, and how loud the vowel is.
+  pictureInput(i) {
+    const { sounds, codes } = this
+    const { levels } = this.sentence
+    const t = i * STEP
+    const k = Math.max(0, sounds.findLastIndex((s) => s.t0 <= t))
+    const x = []
+    for (let d = -2; d <= 2; d++) x.push(...codes[sounds[k + d]?.p || '_'])
+    x.push(...this.input(i).slice(80, 103))
+    x.push(voiceAt(this.sentence, t))
+    let j = 0
+    while (j < levels.length - 2 && levels[j + 1][0] < t) j++
+    x.push(levels.length ? onLine(levels[j], levels[j + 1], t) : 0)
+    return x
+  }
+  // As in MouthNetwork, but two steps at a time, and the first layer also sees five steps of the picture.
+  firstLayer(i) {
+    i = Math.max(0, i)
+    if (this.firsts[i]) return this.firsts[i]
+    const { net, steps } = this
+    const end = steps - 1
+    const pair = [i, i + 1]
+    const seen = pair.map((k) => {
+      const five = new Float64Array(200)
+      for (let d = -2; d <= 2; d++) five.set(this.picture.at(clip(k + d, 0, end)), 40 * (d + 2))
+      return five
+    })
+    const heard = twoLayers(net.heard, twoLayers(net.ear, seen).map((x) => x.map(Math.tanh)))
+    const own = twoLayers(net.first, pair.map((k) => Float64Array.from(this.input(Math.min(k, end)))))
+    pair.forEach((k, n) => (this.firsts[k] ||= own[n].map((v, j) => Math.tanh(v + heard[n][j]))))
+    return this.firsts[i]
+  }
+  raw(i) {
+    i = Math.max(0, i)
+    if (this.raws[i]) return this.raws[i]
+    const { around, second, last, planGain } = this.net
+    const pair = [i, i + 1]
+    const now = pair.map((k) => this.firstLayer(k))
+    const three = pair.map((k, n) => {
+      const x = new Float64Array(3 * now[n].length)
+      ;[this.firstLayer(k - 4), now[n], this.firstLayer(k + 4)].forEach((h, j) => x.set(h, j * h.length))
+      return x
+    })
+    const h = twoLayers(around, three).map((y, n) => y.map((v, j) => now[n][j] + Math.tanh(v)))
+    const more = twoLayers(second, h)
+    const y = twoLayers(last, h.map((x, n) => x.map((v, j) => v + Math.tanh(more[n][j]))))
+    pair.forEach((k, n) => {
+      const plan = this.planAt(Math.min(k, this.steps - 1))
+      this.raws[k] ||= y[n].map((v, j) => v + (j < plan.length ? plan[j] * planGain[j] : 0))
+    })
+    return this.raws[i]
+  }
+}
+
+// ==== 4. The folds ====
+
+// The breath follows the folds: it is strongest when they close, and the closing is sharp (class Closing in the core). The
+// numbers for this voice: research/pulse-20261229/data/rule.json.
+const CORNERS = {
+  early: 0.056, sizes: [457.845, 66.224, 42.527, -34.79, 213.682], period: 0.0088, alone: false, full: 15.2,
+  breath: [2.454, 1.894], breathEarly: 0, hissBeats: true, afterFilter: true,
+  gains: { asp: 0.955, hf: 0.794, n3: 0.794 },
+}
+// The option `folds`. uneven: a pulse changes ten times as much when the voice is so many dB weaker.
+// more: a person with own `pulses` changes so many times as much as these say.
+const FOLDS = {
+  none: {},
+  breath: { corners: CORNERS, more: 1 },
+  soft: { corners: CORNERS, uneven: 20, more: 1.4 },
+  full: { corners: CORNERS, uneven: 13, more: 2 },
+}
+
+// Small changes from one pulse to the next, as in a person: larger when the voice is weak. One pulse after the other. The
+// same in Python: research/pulse-20261229/scripts/rule.py. Sizes are standard deviations.
+export class Uneven {
+  // random: numbers from 0 to 1. The same text has the same numbers, so it always sounds the same.
+  // The numbers: weaker: see FOLDS. loud: ln of the size of a loud pulse of this voice. period: change in loud voice, %;
+  // slow: slow change, %; grows: 1 = the slow change also grows in weak voice; strength: dB; most: %.
+  // edge: the voice beside a sound without voice changes as if it was so many dB weaker.
+  constructor({ weaker, loud = LOUD, period = 0.55, slow = 1, grows = 0, strength = 0.1, most = 6, edge = 0 }, random) {
+    Object.assign(this, { weaker, loud, period, wander: slow, grows, strength, most, edge })
+    this.normal = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random())
+    this.slow = 0
+    this.late = 0
+  }
+  // before: the period that ends with this pulse, s. level: ln of its size.
+  // late: how much later it comes, s. stronger: what to add to its level.
+  next(before, level, voiced) {
+    const [a, b, c] = [this.normal(), this.normal(), this.normal()]
+    this.slow = 0.8 * this.slow + 0.6 * b
+    const quiet = Math.max(0, 8.686 * (this.loud - level) - 2) // dB
+    const size = Math.min(10 ** (quiet / this.weaker), this.most / this.period)
+    const change = clip(this.period * size * a + this.wander * size ** this.grows * this.slow, -12, 12) // of the period, %
+    // The lateness goes away again, so the pulses never leave the times of the melody.
+    this.late = 0.92 * this.late + (voiced ? (before * change) / 100 : 0)
+    return { late: this.late, stronger: voiced ? (this.strength * size * c) / 8.686 : 0 }
+  }
+}
+const LOUD = -1.57 // ln of the size of a loud pulse of this voice

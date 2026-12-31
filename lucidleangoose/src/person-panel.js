@@ -1,29 +1,26 @@
 // The layers of a person as a list from the outside to the inside, over the live picture. Each line is one part node
 // of the compositor (engine/person-layers.js); the picture and the node board (compositor-panel.js) show the same graph.
 import { Eye, EyeOff, PersonStanding, RotateCcw, SlidersHorizontal, Workflow, X } from 'lucide'
-import { ALWAYS_WITH_SKIN, FIGURES, drawable, GROUPS, LAYERS, NOT_WHILE_OPEN, PART_OPS, PART_OP_IDS } from './engine/person-layers.js'
-import { DRESSED } from './engine/shipped.js'
+import { FIGURES, drawable, GROUPS, LAYERS, PART_OPS, PART_OP_IDS } from './engine/person-layers.js'
 import { SOURCES } from './engine/sources.js'
 import { designView } from './design-panel.js'
 import { button, div, el, icon } from './node-ui-controls.js'
 import './person-panel.css'
 
 /** What each quick view takes away. The rest stays as it is at the start. */
-const WORN = ['coat', 'outer', 'shirt', 'trousers', 'belt', 'shoes', 'jewellery', 'carried', 'underwear'] // a shipped app keeps the underwear (shipped.js)
+const WORN = ['coat', 'outer', 'shirt', 'trousers', 'belt', 'shoes', 'jewellery', 'carried', 'underwear']
 const FACE = ['eyes', 'mouth', 'facehair', 'hair', 'wounds', 'tattoos']
 const ORGANS = LAYERS.filter((l) => l.group === 'organs').map((l) => l.id)
 export const QUICK = Object.freeze({
   Dressed: [],
   Skin: WORN,
-  Fat: [...WORN, ...FACE, 'skin'], // with the cut below
+  Fat: [...WORN, ...FACE, 'skin'],
   Muscles: [...WORN, ...FACE, 'skin', 'fat'],
   Organs: [...WORN, ...FACE, 'skin', 'fat', 'muscles', 'sinew'],
   Bones: [...WORN, ...FACE, 'skin', 'fat', 'muscles', 'sinew', 'arteries', 'veins', 'nerves', ...ORGANS],
 })
 /** What a quick view shows that is away or whole at the start. */
-const QUICK_SHOWS = { Organs: { ...Object.fromEntries(ORGANS.map((k) => [k, 1])), bones: 0.5, joints: 0.5 } }
-/** The view of the fat takes it away on her right side, so that its thickness shows and the muscles beside it. */
-const FAT_CUT = { axis: 'side', at: 0, keep: 'below' }
+const QUICK_SHOWS = { Fat: { eyes: 1 }, Muscles: { eyes: 1 }, Organs: { ...Object.fromEntries(ORGANS.map((k) => [k, 1])), bones: 0.5, joints: 0.5 } }
 /** While a figure has only the bones of the head, the clothes stay on. */
 const HEAD_BONES = ['skin', ...FACE]
 /** The list goes from the outside in: her skin, the fat, the muscles, the bones, the organs; then what is on the face. */
@@ -41,7 +38,12 @@ export function personPanel(compositor, { openBoard, openScene }) {
   const quick = div('person-quick')
   quick.setAttribute('role', 'group')
   quick.setAttribute('aria-label', 'Quick views')
-  for (const k of Object.keys(QUICK)) quick.append(Object.assign(button('Show from: ' + k, null, () => { if (k !== 'Dressed') groupsOpen.add('body'); peel(k === 'Bones' && headOnly() ? HEAD_BONES : QUICK[k], QUICK_SHOWS[k]); if (k === 'Fat') set('fat', 'cut', FAT_CUT); compositor.viewPerson?.(k === 'Organs' ? 'trunk' : 'whole') }, k), { value: k }))
+  function chooseLayer(k) {
+    if (k !== 'Dressed') groupsOpen.add('body')
+    peel(k === 'Bones' && headOnly() ? HEAD_BONES : QUICK[k], QUICK_SHOWS[k])
+    compositor.viewPerson?.(k === 'Organs' ? 'trunk' : 'whole')
+  }
+  for (const k of Object.keys(QUICK)) quick.append(Object.assign(button('Show from: ' + k, null, () => chooseLayer(k), k), { value: k }))
   quick.append(button('Node board: the layers as nodes', null, () => { close(); openBoard() }, 'Node board'))
   const headOnly = () => compositor.person(figure).find((l) => l.id === 'bones')?.state === 'part'
   const quickNeeds = { Skin: ['skin'], Fat: ['fat'], Muscles: ['muscles'], Organs: ORGANS, Bones: ['bones'] } // a view with no data is not offered
@@ -62,7 +64,7 @@ export function personPanel(compositor, { openBoard, openScene }) {
   async function openDesign() {
     if (!compositor.canDesignPerson?.()) return
     if (sheet.hidden) show()
-    try { await compositor.openDesign(); keepWorn(); peel(WORN.filter((k) => k !== 'underwear')); compositor.viewPerson?.('whole'); mode(true); say('') } catch (e) { say(String(e?.message || e), true) }
+    try { await compositor.openDesign(); keepWorn(); peel(QUICK.Skin); compositor.viewPerson?.('whole'); mode(true); say('') } catch (e) { say(String(e?.message || e), true) }
   }
   document.body.append(sheet)
 
@@ -79,7 +81,7 @@ export function personPanel(compositor, { openBoard, openScene }) {
     const data = new Set(compositor.person(figure).filter((l) => drawable(l.state)).map((l) => l.id))
     // A quick view also ends the views of the group SDF and the cut of the fat.
     for (const [id, op] of [['skin', 'slice'], ['skin', 'form'], ['fat', 'cut']]) if (compositor.person(figure).find((l) => l.id === id)?.set[op]) compositor.setPart(figure, id, op, null)
-    run(() => compositor.showParts(figure, Object.fromEntries(LAYERS.filter((l) => (l.id !== 'underwear' || !DRESSED) && data.has(l.id)).map((l) => [l.id, shows[l.id] ?? (away.includes(l.id) ? 0 : start(l.id))]))))
+    run(() => compositor.showParts(figure, Object.fromEntries(LAYERS.filter((l) => data.has(l.id)).map((l) => [l.id, shows[l.id] ?? (away.includes(l.id) ? 0 : start(l.id))]))))
   }
 
   function slider(id, op, key, p, value) {
@@ -105,17 +107,16 @@ export function personPanel(compositor, { openBoard, openScene }) {
   }
 
   function line(l) {
-    const on = l.clear > 0, fixed = DRESSED && l.id === ALWAYS_WITH_SKIN && figure !== 'character', row = div('person-row' + (on ? '' : ' away')), more = open === l.id && !fixed
+    const on = l.clear > 0, row = div('person-row' + (on ? '' : ' away')), more = open === l.id
     const spec = LAYERS.find((x) => x.id === l.id)
     const eye = button((on ? 'Take away: ' : 'Show: ') + spec.label, on ? Eye : EyeOff, () => set(l.id, 'show', { clear: on ? 0 : 1 }))
     eye.setAttribute('aria-pressed', String(on))
-    if (fixed) { eye.disabled = true; eye.title = 'Underwear stays when skin or fat is shown' }
     const name = el('span', 'person-name', spec.label), clear = el('input'), used = Object.keys(l.ops)
     if (l.stuck) name.append(el('small', '', ' stays on: a file of the body did not load'))
     else if (l.state === 'part') name.append(el('small', '', ' in part'))
     if (l.kind) name.append(el('small', 'person-kind', l.kind))
     if (l.dropped) name.append(el('small', '', ' too many own pictures'))
-    Object.assign(clear, { type: 'range', min: 0, max: 1, step: 0.05, disabled: fixed })
+    Object.assign(clear, { type: 'range', min: 0, max: 1, step: 0.05 })
     clear.value = l.clear
     clear.setAttribute('aria-label', spec.label + ': 0 away, 1 solid')
     clear.oninput = () => compositor.setPart(figure, l.id, 'show', { clear: Number(clear.value) }, { quiet: true })
@@ -123,7 +124,6 @@ export function personPanel(compositor, { openBoard, openScene }) {
     const tune = button('Change ' + spec.label, SlidersHorizontal, () => { open = more ? null : l.id; draw() })
     tune.setAttribute('aria-expanded', String(more))
     if (used.length) tune.classList.add('used')
-    if (fixed) { tune.disabled = true; tune.title = eye.title }
     row.append(eye, name, clear, tune)
     const about = drawable(l.state) && FIGURES[figure].notes?.[l.id], told = []
     if (about) { const s = SOURCES[about.credit], p = el('p', 'person-none', (l.state === 'live' ? about.whole : about.text ?? about.whole) + (s ? ' Model: ' : '')), to = (href, text) => Object.assign(el('a', '', text), { href, target: '_blank', rel: 'noopener' }); if (s) p.append(to(s.homepage, s.name), ', ', to(s.licence.url, s.licence.name), '. ', s.attribution); if (!noted.has(p.textContent)) { noted.add(p.textContent); told.push(p) } }
@@ -133,7 +133,6 @@ export function personPanel(compositor, { openBoard, openScene }) {
       const has = !!l.set[op], chip = button(PART_OPS[op].note, null, () => set(l.id, op, has ? null : {}), PART_OPS[op].label)
       chip.setAttribute('aria-label', PART_OPS[op].label)
       chip.setAttribute('aria-pressed', String(has))
-      if (DRESSED && figure !== 'character' && ['skin', 'fat'].includes(l.id) && NOT_WHILE_OPEN.includes(op)) chip.title += ' Only while the figure is dressed.'
       chips.append(chip)
     }
     extra.append(chips)
@@ -166,10 +165,14 @@ export function personPanel(compositor, { openBoard, openScene }) {
     const people = compositor.people()
     if (!people.length) return close()
     if (!people.includes(figure)) figure = people[0]
-    title.textContent = FIGURES[figure].label + ': layers'
+    title.textContent = FIGURES[figure].label + ' · Anatomy'
     noted.clear()
     const layers = new Map(compositor.person(figure).map((l) => [l.id, l])), out = []
     for (const b of quick.querySelectorAll('[value]')) { const need = quickNeeds[b.value]; b.hidden = !!need && !need.some((id) => drawable(layers.get(id)?.state)); if (b.value === 'Bones') { const text = headOnly() ? 'Bones of the head' : 'Bones'; b.lastChild.textContent = text; b.title = 'Show from: ' + text; b.setAttribute('aria-label', b.title) } }
+    if (figure === 'ana' && layers.get('skin')?.clear < 1 && layers.get('fat')?.clear)
+      out.push(el('p', 'person-none', 'Yellow shows fat. Adjust Fat to see deeper layers. The head and hands use simplified tissue surfaces.'))
+    if (figure === 'ana' && layers.get('skin')?.clear && ['shirt', 'trousers'].some(id => layers.get(id)?.clear < 1))
+      out.push(el('p', 'person-none', 'Skin shows the body surface in illustration colours. Choose clothing under Worn.'))
     const group = (g, label, count) => { const shown = groupsOpen.has(g), h = el('button', 'person-group'); h.type = 'button'; h.setAttribute('aria-expanded', String(shown)); h.append(el('span', '', label), el('small', '', String(count))); h.onclick = () => { shown ? groupsOpen.delete(g) : groupsOpen.add(g); draw() }; out.push(h); return shown }
     if (compositor.canDesignPerson?.()) { const b = button('Design the body: build, body fat, muscle, waist, hips', PersonStanding, openDesign, 'Design the body'); b.classList.add('person-design'); out.push(b) }
     const sdf = distances(layers)

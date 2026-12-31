@@ -98,8 +98,10 @@ for k, p in enumerate(lists): # fibres: the longest direction of the muscle near
     if not len(own) or len(p) < 20: continue
     p = p[rng.permutation(len(p))[:1500]]; q = p[None]-cen[own][:, None]; u = np.exp(-(q**2).sum(2)/(2*.05**2)); q -= (q*u[..., None]).sum(1, keepdims=True)/u.sum(1)[:, None, None]; _, v = np.linalg.eigh(np.einsum('tk,tki,tkj->tij', u, q, q)); fibre[own] = v[:, :, 2]
 print('volume l: bone %.2f muscle %.2f other %.2f' % (1000*(vol*bg.mean(1)).sum(), 1000*(vol*has.mean(1)).sum(), 1000*(vol*(1-bg.mean(1)-has.mean(1))).sum()), 'nodes on bones', int((hold >= 0).sum()), 'on the ends', int(caps.sum()))
+if len(N) > 65536 or len(names) > 256:
+    raise ValueError('Volume exceeds packed index capacity')
 arrays = dict(node=N.astype('<f4'), hold=np.where(caps, -2, hold).astype('<i2').view('<u2'), firm=firm, way=way.ravel(), bone=top.astype('u1'), share=w.astype('<f4'), tet=E.astype('<u2'), skin=F.astype('<u2'), group=group, made=np.round(255*np.stack([bg.mean(1), has.mean(1)], 1)).astype('u1'), fibre=np.round(127*fibre).astype('i1'))
 T = {'<f4': 'Float32Array', '<u2': 'Uint16Array', '|u1': 'Uint8Array', '|i1': 'Int8Array'}; table, blob = {}, b''
 for k, v in arrays.items(): table[k] = [len(blob), int(v.size), T[v.dtype.str]]; blob += v.tobytes(); blob += b'\0'*(-len(blob) % 8)
-text = json.dumps(dict(bodies=[], volume=dict(bones=names, groups=[g['name'] for g in M['groups']]), arrays=table)).encode(); text += b' '*(-len(text) % 8); open(job['out'], 'wb').write(gzip.compress(b'LGS1'+struct.pack('<I', len(text))+text+blob, 9)); print('file', job['out'])
+text = json.dumps(dict(bodies=[], volume=dict(bones=names, groups=[g['name'] for g in M['groups']]), arrays=table)).encode(); text += b' '*(-len(text) % 8); open(job['out'], 'wb').write(gzip.compress(b'LGS1'+struct.pack('<I', len(text))+text+blob, 9, mtime=0)); print('file', job['out'])
 np.savez(job['out']+'.npz', lo=lo, h=H, bone=boneG, muscle=musG, names=names, groups=[g['name'] for g in M['groups']], skin=d.astype('f4'))

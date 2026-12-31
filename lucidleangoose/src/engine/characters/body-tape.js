@@ -1,16 +1,17 @@
 // A tape round a body: girths and depths of the shapes of skin-shapes.js in the rest pose, mm, without a GPU. The same chain as body() of suit-body.js.
 // A girth is the convex hull of a cut, as a tape lies; the places are those of scripts/sdf-body/measure.py. Record: docs/people-body/body-design.md.
+import { handBone } from './skin-shapes.js'
 import { ball, cone, hillOf, soft, sweep } from './foot-form.js'
 
 const add = (a, b, t = 1) => a.map((v, i) => v + b[i] * t), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], clamp = (x, a, b) => Math.min(b, Math.max(a, x)), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => a.map((v) => v / Math.hypot(...a))
 /** Rows from the body to the own frame of a shape with this turn (axis times angle). */
 const rows = (w) => { const a = Math.hypot(...w); if (a < 1e-9) return null; const k = w.map((v) => v / a), c = Math.cos(a), s = -Math.sin(a); return [0, 1, 2].map((i) => { const e = [0, 1, 2].map((j) => +(i === j)), x = cross(k, e); return e.map((v, j) => v * c - x[j] * s + k[j] * k[i] * (1 - c)) }) }
-const HAND = /^(palm|index|middle|ring|little|thumb)/, flip = (p) => [p[0], p[1], -p[2]]
+const flip = (p) => [p[0], p[1], -p[2]]
 
 /** One union of shapes: outlines, solids, hills. low, high: only parts near these heights are asked. both: the mirror images too. */
-function union(parts, both, low, high) {
+function union(parts, both, low, high, palm = false, fingers = false) {
   const near = (p) => (p.t === 's' ? true : p.t === 'c' ? Math.max(p.v[1] + p.v[6], p.v[4] + p.v[7]) + p.k > low && Math.min(p.v[1] - p.v[6], p.v[4] - p.v[7]) - p.k < high : Math.abs(p.v[1] - (low + high) / 2) < (high - low) / 2 + 3 * Math.max(...p.v.slice(3, 6)) + p.k)
-  const mine = parts.filter((p) => !p.bake && !p.bones.some((b) => HAND.test(b)) && near(p)), lines = mine.filter((p) => p.t === 's').map((p) => [sweep(p), p.k]), hills = mine.filter((p) => p.t === 'b' && !p.bend).map((p) => [hillOf(p), p.high, both && p.pair !== false])
+  const mine = parts.filter((p) => !p.bake && (fingers || p.bones.every(b => !handBone(b) || (palm && (b === 'palm' || b === 'hypothenar')))) && near(p)), lines = mine.filter((p) => p.t === 's').map((p) => [sweep(p), p.k]), hills = mine.filter((p) => p.t === 'b' && !p.bend).map((p) => [hillOf(p), p.high, both && p.pair !== false])
   const solids = mine.filter((p) => p.t === 'e' || p.t === 'c').map((p) => [p.t === 'e' ? ball(p.v.slice(0, 3), p.v.slice(3, 6), rows(p.v.slice(6, 9))) : cone(p.v.slice(0, 3), p.v.slice(3, 6), p.v[6], p.v[7]), p.k, both && p.pair !== false])
   return (p) => {
     const q = both ? flip(p) : p; let d = lines[0][0](p); for (let i = 1; i < lines.length; i++) d = soft(d, lines[i][0](p), lines[i][1])
@@ -19,6 +20,13 @@ function union(parts, both, low, high) {
     return d
   }
 }
+/** Forearm, wrist, and the fixed part of the palm in one field. Include the
+ * free digits for checks against the extracted articulated surface. Input is in mm, right side at rest. */
+export function wristField(body, fingers = false) {
+  const y = body.joints.wrist[1]
+  return union(body.limbs.find(l => l.n === 'arm').parts, false, y - (fingers ? 210 : 80), y + 90, true, fingers)
+}
+
 /** Girth, depth and width of the cut in the plane of u and w round c: the first surface from the middle outwards. half: the cut is the same on both sides of u, so half of it is enough. */
 function cut(f, c, u, w, far, half, n = 60) {
   const pts = [], m = half ? n / 2 + 1 : n, p = [0, 0, 0]; let last = 0

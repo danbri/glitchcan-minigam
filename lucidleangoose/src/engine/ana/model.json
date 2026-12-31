@@ -1,0 +1,8 @@
+{
+  "headOriginMm": [90.1, 1651.5, -12.5],
+  "head": "public/characters/ana-head.json",
+  "bones": "public/characters/ana-body-bones.bin",
+  "skull": "public/characters/ana-head-bones.bin",
+  "muscles": "public/characters/ana-body-muscles.bin",
+  "joints": "scripts/layers/ana-poses.json"
+}

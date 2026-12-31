@@ -16,14 +16,6 @@ export const TISSUE = Object.freeze({
   hold: 40000, // N/m: a node in a bone to its place
 })
 
-/** Which of the 62 muscles of the solver work for a group: right side; + 20 for the left arm, + 12 for the left leg. The solver has pairs on joints, so this is by function. */
-const DRIVES = { neck: [58, 59], shoulder: [6, 7, 8, 11], chest: [9, 10], 'upper back': [7, 8], 'broad back': [7, 9], abdomen: [0], 'upper arm front': [12], 'upper arm back': [13], seat: [35, 36], 'thigh front': [41], 'thigh inner': [37], 'thigh back': [35, 40], calf: [43], shin: [42], foot: [43], forearm: [16, 17] }
-/** Work of each group, 0 to 1, right and left one after the other. The left forearm has no muscles in the solver. */
-export function workOf(groups, activation, out = new Float32Array(2 * groups.length)) {
-  groups.forEach((g, i) => { for (const left of [0, 1]) { const l = (DRIVES[g] ?? []).map((k) => activation[!left || k < 6 || k > 57 ? k : k > 33 ? k + 12 : k + 20]); out[2 * i + left] = l.length && !(left && g === 'forearm') ? Math.min(1, Math.max(0, l.reduce((s, v) => s + Math.max(0, v), 0) / l.length)) : 0 } })
-  return out
-}
-
 /** Axis and angle of the turn in a 3 x 4 matrix; and the turn again as 9 numbers. */
 function turnOf(m, o) {
   const a = [m[o + 9] - m[o + 6], m[o + 2] - m[o + 8], m[o + 4] - m[o + 1]], s = Math.hypot(...a), c = m[o] + m[o + 5] + m[o + 10] - 1, angle = Math.atan2(s, c)
@@ -48,18 +40,58 @@ export function tissueSetup(file, matrices, tissue = TISSUE) {
     stuff.set([sum('shear'), sum('bulk'), sum('tau'), g < 255 && l > 1 ? tissue.pull * m : 0, sum('density'), g < 255 ? g : 0, a.fibre[3 * t] / l, a.fibre[3 * t + 1] / l, a.fibre[3 * t + 2] / l], 9 * t)
   }
   const tables = tissueTables({ node: a.node, bone: Uint8Array.from(a.bone, (b) => index[b]), share: a.share, hold: Float32Array.from(a.firm, (h) => h * tissue.hold), way: a.way ? Float32Array.from(a.way, (v, i) => (i % 4 === 3 ? v * tissue.hold : v)) : new Float32Array(4 * n), tet: Uint32Array.from(a.tet), stuff, skin: Uint32Array.from(a.skin ?? []), limb: limbs(file), matrices, muscles: 2 * volume.groups.length })
+  // The wave model retains its distance to pinned nodes. Only the passive
+  // shear energy uses the resolved tissue thickness to the bone surface.
+  if (a.support) {
+    if (a.support.length !== n) throw Error("Mismatched tissue support cache")
+    tables.support = a.support
+  }
   return { tables, index, values: { slack: tissue.passive, press: tissue.press, beat: [2 * Math.PI * tissue.wobble.hz, tissue.wobble.decay / 2, tissue.wobble.most] } }
 }
+/** Rest-position sums and counts, shared by both settling implementations. */
+export function tissueCentres({ a }, matrices, index) {
+  const middle = new Float32Array(4 * matrices)
+  for (let i = 0; i < a.node.length / 3; i++) if (a.hold[i] < 65534) {
+    const o = 4 * index[a.hold[i]]
+    for (let k = 0; k < 3; k++) middle[o + k] += a.node[3 * i + k]
+    middle[o + 3]++
+  }
+  return middle
+}
+
+/** Rest pivot and parent frame for the tissue-bearing parts of the rig.
+ * Interpolate local turns, preserving the shared joint along the arc.
+ * For the axial fields without a joint, use the centre of attachment. */
+export function tissueChain(file, matrices, index, joints) {
+  const chain = tissueCentres(file, matrices, index)
+  for (let i = 0; i < chain.length; i += 4) {
+    for (let k = 0; k < 3; k++) chain[i+k] /= Math.max(1,chain[i+3])
+    chain[i+3] = 0
+  }
+  const joint = (b, parent, pivot = b) => chain.set([...joints[pivot], parent], 4*b)
+  joint(1,0)
+  for (const side of [0,1]) {
+    const arm=boneIndex('humerus',side), leg=boneIndex('femur',side)
+    joint(arm,1)
+    for (const bone of ['ulna','radius']) joint(boneIndex(bone,side),arm,arm+1)
+    for (const bone of ['clavicle','scapula']) chain[4*boneIndex(bone,side)+3]=1
+    joint(leg,0)
+    joint(leg+1,leg)
+    joint(leg+2,leg+1)
+    joint(boneIndex('patella',side),leg,leg+1)
+  }
+  return chain
+}
+
 /** solver: makes the solver from tables and values; tissueReference, or that of tissue-gpu.js. */
-export function createTissue({ file, matrices, tissue = TISSUE, solver = tissueReference }) {
-  const { a, volume } = file, n = a.node.length / 3, { tables, index, values } = tissueSetup(file, matrices, tissue), x = solver(tables, values), none = new Float32Array(tables.muscles)
-  // Middle of the places that each bone holds, for start().
-  const middle = new Float32Array(4 * matrices); for (let i = 0; i < n; i++) if (a.hold[i] < 65534) { const o = 4 * index[a.hold[i]]; for (let k = 0; k < 3; k++) middle[o + k] += a.node[3 * i + k]; middle[o + 3]++ }
+export function createTissue({ file, matrices, tissue = TISSUE, solver = tissueReference, setup = tissueSetup(file, matrices, tissue) }) {
+  const { a, volume } = file, n = a.node.length / 3, { tables, index, values } = setup, x = solver(tables, values), none = new Float32Array(tables.muscles)
+  const middle = tissueCentres(file, matrices, index)
   const unit = (palette, to) => { const k = 1 / Math.hypot(palette[0], palette[4], palette[8]); for (let i = 0; i < to.length; i++) to[i] = palette[i] * k; return to }
   return {
     nodes: n, tets: tables.T, solver: x, index, groups: volume.groups,
     /** palette: 12 numbers for each matrix. The solver works at the size of the rest pose: places are in the world divided by the size of the person. work: 0 to 1 for each group and side (2 x group + left). */
-    step(time, palette, work = null, { rounds = 2 } = {}) { if (work) x.work.set(work); x.step(time, unit(palette, new Float32Array(12 * matrices)), rounds) },
+    step(time, palette, work = null, { rounds = 2, recruitment = null } = {}) { if (work) x.work.set(work); x.step(time, unit(palette, new Float32Array(12 * matrices)), rounds, recruitment) },
     /** Begin in any pose: from rest in small steps, seen from the pelvis, then to the place of the person. No tetrahedron turns over on the way. */
     start(palette, steps = 60) { for (const go of this.starting(palette, steps)) go() },
     /** The same as a list of small jobs, for a page that does some of them in each picture. */

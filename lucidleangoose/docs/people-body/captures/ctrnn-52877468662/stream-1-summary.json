@@ -1,0 +1,117 @@
+{
+  "dir": "ana-ctrnn-1",
+  "seed": 5316,
+  "progress": {
+    "resume": "docs/people-body/captures/ctrnn-52874330381/stream-1-latest.json",
+    "updates": 200,
+    "samples": 135709
+  },
+  "updates": 280,
+  "samples": 190699,
+  "worstReplay": 1.514170837213502e-06,
+  "outcomes": {
+    "reference": {
+      "trials": 18,
+      "headN": {
+        "trialsWithContact": 13,
+        "max": 6144.90283203125
+      },
+      "grounded": 18,
+      "riseTicks": 18,
+      "satAt": 3,
+      "loadedAt": 0,
+      "extendedAt": 0,
+      "recovered": 0
+    },
+    "candidate": {
+      "trials": 18,
+      "headN": {
+        "trialsWithContact": 13,
+        "max": 5256.5126953125
+      },
+      "grounded": 18,
+      "riseTicks": 18,
+      "satAt": 2,
+      "loadedAt": 0,
+      "extendedAt": 0,
+      "recovered": 0
+    }
+  },
+  "pairs": 9,
+  "passed": [],
+  "failures": {
+    "quiet effort": 9,
+    "incomplete rise 3": 9,
+    "head load 3": 5,
+    "no recovery gain 3": 5,
+    "incomplete rise 4": 9,
+    "head load 4": 3,
+    "no recovery gain 4": 4
+  },
+  "level": 0,
+  "means": [
+    {
+      "name": "quiet",
+      "reference": {
+        "fall": 0,
+        "steady": 1,
+        "speed": 0.004316006254425297,
+        "slip": 1.5254961454047589e-05,
+        "rms": 0.056429307835145784,
+        "peak": 0.3684307038784027,
+        "reward": 0.7820429593016649
+      },
+      "candidate": {
+        "fall": 0,
+        "steady": 1,
+        "speed": 0.004422173653363996,
+        "slip": 1.5755921241280805e-05,
+        "rms": 0.05669758053832141,
+        "peak": 0.38466184006796944,
+        "reward": 0.7819158304482532
+      }
+    },
+    {
+      "name": "positive",
+      "reference": {
+        "fall": 0,
+        "steady": 0.9972209356183418,
+        "speed": 0.006738691055229008,
+        "slip": 0.0007554459920760968,
+        "rms": 0.07728456448394881,
+        "peak": 0.9997954103681777,
+        "reward": 0.7707618911546767
+      },
+      "candidate": {
+        "fall": 0,
+        "steady": 0.9974267922392054,
+        "speed": 0.006775966366675992,
+        "slip": 0.0007660677327092142,
+        "rms": 0.075921574530548,
+        "peak": 0.9997883439064026,
+        "reward": 0.7713276413709484
+      }
+    },
+    {
+      "name": "negative",
+      "reference": {
+        "fall": 0,
+        "steady": 0.9983016828778756,
+        "speed": 0.006598779126722309,
+        "slip": 0.00035078550718026236,
+        "rms": 0.07380498077600944,
+        "peak": 0.9998334579997592,
+        "reward": 0.7727440185404119
+      },
+      "candidate": {
+        "fall": 0,
+        "steady": 0.9977355771705008,
+        "speed": 0.006686096829561772,
+        "slip": 0.0003231735094636355,
+        "rms": 0.07401863279164411,
+        "peak": 0.9998534189330207,
+        "reward": 0.7722299327220682
+      }
+    }
+  ]
+}

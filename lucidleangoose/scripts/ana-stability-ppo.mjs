@@ -1,0 +1,60 @@
+// node scripts/ana-stability-ppo.mjs [--recover [--transfer-only]] OUT MINUTES SEED [checkpoint.json]
+// All live decisions and integration run on the regular WebGPU actor.
+// Host code optimises batches and records candidates. Never auto-install.
+import { chromium } from 'playwright'
+import { readFileSync, mkdirSync, writeFileSync, renameSync, appendFileSync } from 'node:fs'
+import { cells, transferAxes } from '../src/engine/ana/ctrnn-gpu.js'
+import { trainingContacts } from './ana-stability.mjs'
+import { initial, validate, traceBrain, traceMotor } from './ana-ctrnn.mjs'
+const recovery=process.argv.includes('--recover')
+const isolate=process.argv.includes('--transfer-only')
+if(isolate&&!recovery)throw Error('--transfer-only requires --recover')
+const [out,minutes='30',seed='1',resume]=process.argv.slice(2).filter(x=>x!=='--ctrnn'&&x!=='--recover'&&x!=='--transfer-only')
+if(!out || !(+minutes>0 && +minutes<=120) || !Number.isSafeInteger(+seed))throw Error('Expected OUT MINUTES SEED')
+mkdirSync(out,{recursive:true})
+const model=validate(resume?JSON.parse(readFileSync(resume)):initial())
+// Preserve the starting counters even if the deadline interrupts a pair.
+const origin={isolate,seed:+seed,updates:model.updates,samples:model.samples,resume:resume??null}
+if(isolate)origin.fixedActor=model.actor.slice(0,-cells*transferAxes.length)
+writeFileSync(out+'/origin.json',JSON.stringify(origin)+'\n')
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',
+  args:['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-vulkan=swiftshader','--enable-features=Vulkan']})
+try{
+  const page=await browser.newPage()
+  page.on('console',m=>console.log(m.text().slice(0,400)))
+  await page.exposeFunction('record',({snapshot,...log})=>{
+    if(snapshot){
+      const name=out+'/candidate.json'
+      writeFileSync(name+'.new',JSON.stringify(snapshot)+'\n')
+      renameSync(name+'.new',name)
+      if(log.stage==='paired'){
+        writeFileSync(out+'/paired-'+log.id+'.json',JSON.stringify(snapshot)+'\n')
+        if(!log.failures.length)writeFileSync(out+'/screened-'+log.id+'.json',JSON.stringify(snapshot)+'\n')
+      }
+    }
+    appendFileSync(out+'/episodes.jsonl',JSON.stringify(log)+'\n')
+    console.log(JSON.stringify(log))
+  })
+  await page.route('**/*',r=>{
+    const u=new URL(r.request().url()),name=u.pathname.slice(1).replace(/^src\/engine\/ana\//,'')
+    if(u.origin!=='https://ana.test')return r.abort()
+    if(!name)return r.fulfill({body:'<!doctype html>',contentType:'text/html'})
+    if(['ana-stability.mjs','ana-ctrnn.mjs','ana-ctrnn-rollout.mjs'].includes(name))return r.fulfill({body:readFileSync(new URL(name,import.meta.url)),contentType:'text/javascript'})
+    if(!/^[a-z-]+\.(js|wasm|json)$/.test(name))return r.abort()
+    const file=new URL('../src/engine/ana/'+name,import.meta.url)
+    const contentType=name.endsWith('.js')?'text/javascript':name.endsWith('.json')?'application/json':'application/wasm'
+    const patch={'motor-gpu.js':traceMotor,'ctrnn-gpu.js':traceBrain,'contacts-gpu.js':trainingContacts}[name]
+    return r.fulfill({body:patch?patch(readFileSync(file,'utf8')):readFileSync(file),contentType})
+  })
+  await page.goto('https://ana.test/')
+  await page.evaluate(async ({model,seed,minutes,recovery,isolate})=>{
+    const module=await WebAssembly.compileStreaming(fetch('./controller.wasm'))
+    const adapter=await navigator.gpu.requestAdapter()
+    if(!adapter)throw Error('WebGPU unavailable')
+    const device=await adapter.requestDevice(), errors=[]
+    device.onuncapturederror=e=>errors.push(e.error.message)
+    const {run}=await import('./ana-ctrnn-rollout.mjs')
+    await run({device,module,model,minutes,seed,errors,recovery,isolate})
+    device.destroy()
+  },{model,recovery,isolate,seed:+seed,minutes:+minutes})
+}finally{await browser.close()}

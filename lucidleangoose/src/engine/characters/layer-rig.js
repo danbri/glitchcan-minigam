@@ -1,6 +1,5 @@
-// Bones of the anatomy layers that the solver of rummage/src/d3 does not have: single vertebrae and discs, collar
-// bone, shoulder blade, ulna and radius, knee cap. They follow the solved links by simple rules; the solver does not
-// know them. Plain numbers, no renderer. Lengths in metres, x forward, y up, z to her right.
+// Additional anatomy layers follow the solved links. The clavicle and
+// scapula share the measured girdle when provided. Lengths in metres.
 // Rules and faults: docs/people-body/body-layers.md.
 
 import { shoulderGirdle } from './shoulder-blade.js'
@@ -28,13 +27,15 @@ export function boneIndex(name, left = 0) {
   const fixed = { pelvis: PELVIS, chest: CHEST, head: HEAD, humerus: s.upper, femur: s.thigh, shin: s.thigh + 1,
     foot: s.thigh + 2, shod: s.thigh + 2, toes: s.thigh + 2, palm: BONES + left * PARTS }
   if (name in fixed) return fixed[name]
+  // The head bake counts down from the atlas. The body counts up from L5.
+  if (/^neck [1-7]$/.test(name)) return NM + SPINE - Number(name.slice(5))
   if (name.startsWith('finger:')) return BONES + left * PARTS + Number(name.slice(7))
   const own = EXTRA.indexOf(name), i = own < 0 ? EXTRA.indexOf(name + '/' + left) : own
   if (i < 0) throw Error('Unknown bone: ' + name)
   return NM + i
 }
 
-const { sqrt, sin, cos, acos, atan2, exp, max, min, hypot } = Math
+const { sqrt, sin, cos, acos, atan2, max, min, hypot } = Math
 const clamp = (v, a = 0, b = 1) => min(b, max(a, v))
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
@@ -80,6 +81,14 @@ export function carry(m, b, p) {
   return [0, 4, 8].map((r) => m[o + r] * p[0] + m[o + r + 1] * p[1] + m[o + r + 2] * p[2] + m[o + r + 3])
 }
 
+// The physical chest and head are aggregate links. Fitting either
+// pivot height with a narrow Gaussian concentrates almost half a trunk
+// turn at one disc. Equal compliance minimizes squared angular steps
+// and shares the position closure residual between both endpoints.
+export function discWeights() {
+  return { low: Array(6).fill(1/6), high: Array(6).fill(1/6) }
+}
+
 /**
  * info: the `rest` entry of the layer file. rest: the joints of the solver at rest, [x, y, z] for each link.
  * Returns (figure matrices) => all matrices, 12 numbers (3 rows) for each bone; the same array each time.
@@ -88,20 +97,7 @@ export function layerRig(info, rest) {
   const out = new Float32Array(12 * COUNT), disc = info.disc
   const number = Object.fromEntries(EXTRA.map((n, i) => [n, NM + i]))
   const mirror = (p, left) => (left ? [p[0], p[1], -p[2]] : p)
-  // Share of the turn for each disc: most near the joint of the solver, and the mean height is the height of that joint.
-  function share(from, to, y, wide) {
-    let lo = y - .2, hi = y + .2, w
-    for (let k = 0; k < 40; k++) {
-      const c = (lo + hi) / 2
-      w = disc.slice(from, to).map((d) => exp(-(((d[1] - c) / wide) ** 2)))
-      const s = w.reduce((a, b) => a + b, 0)
-      w = w.map((v) => v / s)
-      if (w.reduce((a, v, i) => a + v * disc[from + i][1], 0) < y) lo = c
-      else hi = c
-    }
-    return w
-  }
-  const low = share(0, 6, rest[CHEST][1], .035), high = share(17, 23, rest[HEAD][1], .06)
+  const { low, high } = discWeights(disc, rest)
   // Bone b with rotation q carries the rest point p to the place w.
   function put(b, q, p, w) {
     const [x, y, z, s] = q, o = 12 * b
@@ -114,7 +110,18 @@ export function layerRig(info, rest) {
   }
   // Vertebrae between two links. The small gap that is left at the end is shared out over the discs.
   function chain(a, b, from, w) {
-    const qa = rotation(out, a), qb = rotation(out, b)
+    const qa = rotation(out, a)
+    let qb = rotation(out, b), end = disc[from + w.length - 1]
+    if (b === HEAD) {
+      // Approximate the atlas-axis pivot by the midpoint in the head
+      // bake. C1 follows the skull. Leave half of local yaw at C1/C2.
+      end = info.atlas ?? end
+      const q = mul(inv(qa), qb), len = hypot(q[1], q[3])
+      if (len > 1e-8) {
+        const twist = [0, q[1] / len, 0, q[3] / len]
+        qb = mul(qb, inv(slerp([0, 0, 0, 1], twist, .5)))
+      }
+    }
     let gap = [0, 0, 0]
     for (let pass = 0; pass < 2; pass++) {
       let last = a, sum = 0
@@ -124,8 +131,7 @@ export function layerRig(info, rest) {
         put(NM + from + i, slerp(qa, qb, sum), p, pass ? to.map((v, k) => v + gap[k] * part) : to)
         last = NM + from + i
       })
-      const p = disc[from + w.length - 1]
-      if (!pass) gap = sub(carry(out, b, p), carry(out, last, p))
+      if (!pass) gap = sub(carry(out, b, end), carry(out, last, end))
     }
   }
   // The collar bone goes with the top of the breast bone; its outer end stays at the blade.
@@ -136,8 +142,13 @@ export function layerRig(info, rest) {
     for (let i = 0; i < 3; i++) { const m = [0, 1, 2, 3].map((k) => out[o + 4 * i + k]); for (let c = 0; c < 3; c++) out[o + 4 * i + c] = m[0] * r[c] + m[1] * r[3 + c] + m[2] * r[6 + c]; out[o + 4 * i + 3] = m[0] * t[0] + m[1] * t[1] + m[2] * t[2] + m[3] }
   }
   /** ribs, air: the movement of the ribs in a breath and its amount (breathing.js). */
-  return function update(M, ribs = null, air = 0) {
+  return function update(M, ribs = null, air = 0, girdles = M.girdles) {
+    // Build every derived frame in reference metres. Extracting a
+    // quaternion from a scaled basis changes the angle and bone length.
+    const size = Math.hypot(M[0], M[4], M[8])
+    const scaled = Math.abs(size - 1) > 1e-6
     out.set(M.subarray(0, 12 * NM))
+    if (scaled) for (let i = 0; i < 12 * NM; i++) out[i] /= size
     // The first body has no left palm of its own: the hand is part of the forearm.
     if (!out[12 * PALM] && !out[12 * PALM + 1] && !out[12 * PALM + 2]) out.copyWithin(12 * PALM, 12 * LEFT.fore, 12 * LEFT.fore + 12)
     for (let v = 0; v < SPINE; v++) out.copyWithin(12 * (NM + v), 12 * CHEST, 12 * CHEST + 12)
@@ -153,12 +164,12 @@ export function layerRig(info, rest) {
     for (const left of [0, 1]) {
       const { upper, fore, thigh } = left ? LEFT : RIGHT, shin = thigh + 1, sign = left ? -1 : 1
       // Shoulder blade and collar bone: one rule for bones, muscles and skin (shoulder-blade.js).
-      const arm = spin(mul(inv(chest), rotation(out, upper)), [0, -1, 0]), girdle = shoulderGirdle(arm, left, { joint: rest[RIGHT.upper], sc: info.sc, ac: info.ac })
+      const arm = spin(mul(inv(chest), rotation(out, upper)), [0, -1, 0]), girdle = shoulderGirdle(arm, left, { joint: rest[RIGHT.upper], sc: info.sc, ac: info.ac }, girdles?.[left])
       for (const [name, m] of [['scapula/', girdle.blade], ['clavicle/', girdle.collar]]) {
         const to = 12 * number[name + left], C = 12 * CHEST
         for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) out[to + 4 * r + c] = out[C + 4 * r] * m[c] + out[C + 4 * r + 1] * m[4 + c] + out[C + 4 * r + 2] * m[8 + c] + (c === 3 ? out[C + 4 * r + 3] : 0)
       }
-      if (ribs && air) { const at = mirror(info.sc, left); collarBreath(12 * number['clavicle/' + left], at, ribs(at).map((v) => v * air), mirror(info.ac, left)) }
+      if (!girdles && ribs && air) { const at = mirror(info.sc, left); collarBreath(12 * number['clavicle/' + left], at, ribs(at).map((v) => v * air), mirror(info.ac, left)) }
       // The ulna bends with the elbow and does not turn. The radius turns about the line from its own head to the lower
       // end of the ulna.
       const ulna = LINKS + STEPS * (2 + left), qu = rotation(out, ulna)
@@ -168,24 +179,7 @@ export function layerRig(info, rest) {
       put(number['radius/' + left], mul(qu, about(unit(sub(r0, r1)), pro)), r0, carry(out, ulna, r0))
       put(number['patella/' + left], slerp(rotation(out, thigh), rotation(out, shin), .62), rest[shin], carry(out, shin, rest[shin]))
     }
+    if (scaled) for (let i = 0; i < out.length; i++) out[i] *= size
     return out
   }
-}
-
-const SHIFT = .008, KNUCKLE = .0815
-/**
- * Without the real hands (body 3) the right hand of the picture stands 8 mm behind the wrist (SHIFT in figure.js), so that the skin lies on the two
- * digits of the solver. The bones of the fingers go with it, and the palm turns a little about the wrist to meet them. KNUCKLE: wrist to middle
- * knuckle, m (hand-frames.json). all: what layerRig gives; changed in place.
- */
-export function handShift(all, joints) {
-  const wrist = joints[4], c = cos(SHIFT / KNUCKLE), s = -sin(SHIFT / KNUCKLE)
-  for (let q = 0; q < 3; q++) {
-    for (let f = 1; f < 16; f++) { const o = 12 * (BONES + f) + 4 * q; all[o + 3] -= SHIFT * all[o] }
-    const o = 12 * BONES + 4 * q, a = all[o], b = all[o + 1]
-    all[o] = a * c + b * s
-    all[o + 1] = b * c - a * s
-    all[o + 3] += (a - all[o]) * wrist[0] + (b - all[o + 1]) * wrist[1]
-  }
-  return all
 }

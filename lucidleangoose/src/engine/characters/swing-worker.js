@@ -1,4 +1,4 @@
-// Tables for the swing of the soft body (swing.js), made beside the page; the swing itself runs in a compute shader (swing-gpu.js). First message: { file, skin, calm }. After that: { deeper }: metres of tissue more at each point of the skin.
+// Tables for the swing of the soft body (swing.js), made beside the page; the swing itself runs in a compute shader (swing-gpu.js). First message: { file, skin, calm, material }. After that: { deeper }: metres of tissue more at each point of the skin.
 import { SWING, swingTables } from './swing.js'
 import { readHeadSdf } from './skin-shell.js'
 let tables, skin, near
@@ -9,6 +9,6 @@ function allNodes(more) {
   return Float32Array.from(near, (j) => { const d = Math.max(0.012, deep[skin[j]]); return Math.min(2.5, Math.max(0.5, (d + more[j]) / d)) })
 }
 onmessage = async ({ data }) => {
-  if (data.file) { skin = data.skin; tables = swingTables(await readHeadSdf(data.file), data.calm ? { ...SWING, a: 60 } : SWING) } else tables.deeper(allNodes(data.deeper))
+  if (data.file) { skin = data.skin; tables = swingTables(await readHeadSdf(data.file), data.calm ? { ...SWING, a: 60 } : SWING, data.material) } else tables.deeper(allNodes(data.deeper))
   const { deeper, ...plain } = tables; postMessage(plain)
 }

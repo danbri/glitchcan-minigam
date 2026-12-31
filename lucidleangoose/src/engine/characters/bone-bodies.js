@@ -1,3 +1,4 @@
+import { bonePlacement } from './bone-placement.js'
 // Stiff bones as signed distance, drawn by rays (WebGPU): each body has its own bricks (../brick-sdf.js) and one matrix. A pair is stored once, for the
 // right side; the left side is its mirror. Data: scripts/layers/body-bones.mjs. Movement: layer-rig.js. Record: docs/people-body/body-sdf.md.
 import { brickAtlas, brickWGSL } from '../brick-sdf.js'
@@ -46,7 +47,7 @@ struct Box{ @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) @in
 `
 
 /** breath: breathField() of breathing.js, for the pieces of the chest. data: readHeadSdf() of a file of body-bones.mjs. light: ../ana/light.js. index(name, left) => the number of the matrix of a bone. */
-export async function boneBodies({ device, asset, light, data, index, breath = null, samples = 4 }) {
+export async function boneBodies({ device, asset, light, data, index, palette, breath = null, samples = 4 }) {
   const U = GPUBufferUsage, { VERTEX: V, FRAGMENT: S } = GPUShaderStage, atlas = brickAtlas(data.bodies)
   if (Math.max(...atlas.size) > device.limits.maxTextureDimension3D) throw Error('The bones do not fit in this GPU')
   const texture = device.createTexture({ label: 'Bones · distance', size: atlas.size, dimension: '3d', format: 'r8snorm', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST })
@@ -55,25 +56,23 @@ export async function boneBodies({ device, asset, light, data, index, breath = n
   data.bodies.forEach((b, i) => { maps.set(b.map, at); new Float32Array(head, 48 * i, 4).set([...b.lo, b.h]); new Uint32Array(head, 48 * i + 16, 4).set([...b.size, at]); new Float32Array(head, 48 * i + 32, 4).set([b.band, atlas.first[i], atlas.row, 0]); at += b.map.length })
   // Bones first, then cartilage, so that each layer is one range of pieces.
   const pieces = data.bodies.flatMap((b, i) => [0, ...(b.pair ? [1] : [])].map((left) => ({ i, left, gristle: b.kind === 'cartilage', matrix: index(b.name, left) }))).sort((a, b) => a.gristle - b.gristle), bones = pieces.filter((p) => !p.gristle).length
-  const bytes = new ArrayBuffer(80 * pieces.length), rows = new Float32Array(bytes), whole = new Uint32Array(bytes); pieces.forEach((p, k) => new Uint32Array(bytes, 80 * k + 48, 4).set([p.i, +p.gristle, p.left, +(data.bodies[p.i].name === 'shod')]))
-  const store = (l, d) => asset('Bones · ' + l, d, U.STORAGE), rowBuffer = store('places', new Uint8Array(bytes)), list = [texture.createView(), device.createSampler({ magFilter: 'linear', minFilter: 'linear' }), store('maps', maps), store('bodies', new Uint8Array(head)), rowBuffer]
+  const store = (l, d) => asset('Bones · ' + l, d, U.STORAGE), rowBuffer = store('places', new Uint8Array(80 * pieces.length)), list = [texture.createView(), device.createSampler({ magFilter: 'linear', minFilter: 'linear' }), store('maps', maps), store('bodies', new Uint8Array(head)), rowBuffer]
   const layout = device.createBindGroupLayout({ entries: list.map((r, binding) => ({ binding, visibility: V | S, ...(r instanceof GPUSampler ? { sampler: {} } : r instanceof GPUBuffer ? { buffer: { type: 'read-only-storage' } } : { texture: { viewDimension: '3d' } }) })) })
   const group = device.createBindGroup({ layout, entries: list.map((r, binding) => ({ binding, resource: r instanceof GPUBuffer ? { buffer: r } : r })) }), empty = device.createBindGroupLayout({ entries: [] }), nothing = device.createBindGroup({ layout: empty, entries: [] })
   const check = async (code) => { const module = device.createShaderModule({ label: 'Bones · distance', code }), wrong = (await module.getCompilationInfo()).messages.find((m) => m.type === 'error'); if (wrong) throw Error('Bones ' + wrong.lineNum + ':' + wrong.linePos + ' ' + wrong.message); return module }
   const pipe = async (code, [v, f], first, more, rest) => { const module = await check(code); return device.createRenderPipelineAsync({ label: 'Bones · ' + f, layout: device.createPipelineLayout({ bindGroupLayouts: [first, empty, layout, ...more] }), vertex: { module, entryPoint: v }, fragment: { module, entryPoint: f, targets: rest.targets }, primitive: { cullMode: 'front' }, multisample: { count: rest.count }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: rest.compare } }) }
   const cast = await pipe(light.shadowWgsl + common(breath?.wgsl) + shadowCode, ['castVertex', 'castFragment'], light.shadowLayout, [], { targets: [], count: 1, compare: 'less' })
-  let painted = null
+  const placement = await bonePlacement(device,palette?.world,data.bodies,pieces,rowBuffer)
+  let painted = null, amount = 0
   const draw = (pass, on) => { pass.setBindGroup(1, nothing); pass.setBindGroup(2, group); if (on.bones) pass.draw(36, bones); if (on.joints) pass.draw(36, pieces.length - bones, 0, bones) }
   return {
+    explode(value) { amount = value },
     get painted() { return !!painted },
     bricks: atlas.bricks, bytes: atlas.data.length + maps.byteLength, pieces: pieces.length,
-    /** The foot bones in her shoe (heel up) or flat. */
-    shoes(on) { pieces.forEach((p, k) => { const n = data.bodies[p.i].name; if (n === 'foot' || n === 'shod') whole[20 * k + 15] = +(on === (n === 'foot')) }) },
-    /** M: 12 numbers for each matrix (layer-rig.js). air: breaths above the end of a quiet breath out. */
-    update(M, air = 0) {
-      pieces.forEach((p, k) => { const o = 20 * k; rows.set(M.subarray(12 * p.matrix, 12 * p.matrix + 12), o); if (p.left) for (const c of [2, 6, 10]) rows[o + c] *= -1; rows[o + 16] = breath && data.bodies[p.i].name === 'chest' ? air : 0 })
-      device.queue.writeBuffer(rowBuffer, 0, bytes)
+    update(closedHands,shoes,air=0) {
+      placement.update(breath ? air : 0,shoes,closedHands,amount)
     },
+    close(){placement.destroy()},
     /** wgsl: layered(3) of ../ana/look.js, layout: its table, targets: colour and number. */
     async paintWith({ wgsl, layout: table, targets }) { painted = await pipe(light.wgsl + (/fn project\(/.test(light.wgsl) ? '' : projectionWGSL) + wgsl + common(breath?.wgsl) + seenWGSL(true) + pictureCode, ['boxVertex', 'boxFragment'], light.layout, [table], { targets, count: samples, compare: 'greater' }) },
     /** on: { bones, joints }: is each layer there. table: the bind group of the numbers. */

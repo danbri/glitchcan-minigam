@@ -1,0 +1,130 @@
+{
+  "dir": "ana-ctrnn-2",
+  "seed": 6596,
+  "progress": {
+    "resume": "docs/people-body/captures/ctrnn-52877468662/stream-2-paired-5.json",
+    "updates": 218,
+    "samples": 148389
+  },
+  "updates": 418,
+  "samples": 284343,
+  "worstReplay": 1.7935341122266024e-06,
+  "outcomes": {
+    "reference": {
+      "trials": 18,
+      "headN": {
+        "trialsWithContact": 13,
+        "max": 6713.4287109375
+      },
+      "selfHeadN": {
+        "trialsWithContact": 6,
+        "max": 1079.4093017578125
+      },
+      "grounded": 18,
+      "riseTicks": 18,
+      "satAt": 0,
+      "loadedAt": 0,
+      "extendedAt": 0,
+      "recovered": 0,
+      "plantedAt": 0,
+      "liftedAt": 0
+    },
+    "candidate": {
+      "trials": 18,
+      "headN": {
+        "trialsWithContact": 14,
+        "max": 6966.01806640625
+      },
+      "selfHeadN": {
+        "trialsWithContact": 6,
+        "max": 1163.0875244140625
+      },
+      "grounded": 18,
+      "riseTicks": 18,
+      "satAt": 2,
+      "loadedAt": 1,
+      "extendedAt": 0,
+      "recovered": 0,
+      "plantedAt": 2,
+      "liftedAt": 0
+    }
+  },
+  "pairs": 9,
+  "passed": [],
+  "failures": {
+    "incomplete rise 3": 9,
+    "head load 3": 7,
+    "no recovery gain 3": 8,
+    "incomplete rise 4": 9,
+    "head load 4": 3,
+    "no recovery gain 4": 3,
+    "head self-contact 4": 3,
+    "quiet effort": 1
+  },
+  "level": 0,
+  "means": [
+    {
+      "name": "quiet",
+      "reference": {
+        "fall": 0,
+        "steady": 1,
+        "speed": 0.004316006254425297,
+        "slip": 1.5254961454047589e-05,
+        "rms": 0.056429307835145784,
+        "peak": 0.3684307038784027,
+        "reward": 0.7820429593016649
+      },
+      "candidate": {
+        "fall": 0,
+        "steady": 1,
+        "speed": 0.004220304922761541,
+        "slip": 1.467981615456261e-05,
+        "rms": 0.05578375251136886,
+        "peak": 0.3711562686496311,
+        "reward": 0.7816668086487097
+      }
+    },
+    {
+      "name": "positive",
+      "reference": {
+        "fall": 0,
+        "steady": 0.999073645206114,
+        "speed": 0.006422688451040921,
+        "slip": 0.0003688733077069628,
+        "rms": 0.07216244077848408,
+        "peak": 0.9996920824050903,
+        "reward": 0.773834430882521
+      },
+      "candidate": {
+        "fall": 0,
+        "steady": 0.9993309659821933,
+        "speed": 0.006317981925697299,
+        "slip": 0.00040888731604758906,
+        "rms": 0.07127563069812279,
+        "peak": 0.9996839165687561,
+        "reward": 0.7737119992223446
+      }
+    },
+    {
+      "name": "negative",
+      "reference": {
+        "fall": 0,
+        "steady": 0.9982502187226596,
+        "speed": 0.006572400227237345,
+        "slip": 0.00034632727541368996,
+        "rms": 0.073287118908449,
+        "peak": 0.9996532797813416,
+        "reward": 0.7729388841147535
+      },
+      "candidate": {
+        "fall": 0,
+        "steady": 0.9981987545674438,
+        "speed": 0.006522178448495391,
+        "slip": 0.000335448803222486,
+        "rms": 0.0734800222329653,
+        "peak": 0.9997182687123617,
+        "reward": 0.7722504381770577
+      }
+    }
+  ]
+}

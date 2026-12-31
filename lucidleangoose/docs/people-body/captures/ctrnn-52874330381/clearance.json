@@ -1,0 +1,136 @@
+{
+  "comparison": "Same shipped weights before and after seated clearance change",
+  "baseRevision": "31946ccff",
+  "shoveTimeSeconds": 0.8,
+  "tickRate": 240,
+  "pairs": [
+    {
+      "impulseNs": [
+        -38,
+        1
+      ],
+      "before": {
+        "ticks": 2159,
+        "satAt": 979,
+        "sitHold": 1086,
+        "plantHold": 963,
+        "bestLoad": 0.4234776496887207,
+        "loadedAt": null,
+        "extendedAt": null,
+        "recovered": false,
+        "headN": 0,
+        "selfHeadN": 1088.937255859375,
+        "absoluteWork": 40.633255413178844
+      },
+      "after": {
+        "ticks": 2159,
+        "satAt": 998,
+        "sitHold": 1113,
+        "plantHold": 737,
+        "bestLoad": 0.5145887678319758,
+        "loadedAt": 1104,
+        "extendedAt": null,
+        "recovered": false,
+        "headN": 0,
+        "selfHeadN": 344.9084777832031,
+        "absoluteWork": 46.86047148315778
+      }
+    },
+    {
+      "impulseNs": [
+        -42,
+        1
+      ],
+      "before": {
+        "ticks": 2159,
+        "satAt": 963,
+        "sitHold": 1105,
+        "plantHold": 1010,
+        "bestLoad": 0.44104178385301074,
+        "loadedAt": null,
+        "extendedAt": null,
+        "recovered": false,
+        "headN": 0,
+        "selfHeadN": 787.2311401367188,
+        "absoluteWork": 40.44017057378221
+      },
+      "after": {
+        "ticks": 2159,
+        "satAt": 974,
+        "sitHold": 1134,
+        "plantHold": 918,
+        "bestLoad": 0.4788521894889919,
+        "loadedAt": 1132,
+        "extendedAt": null,
+        "recovered": false,
+        "headN": 0,
+        "selfHeadN": 119.16885375976562,
+        "absoluteWork": 40.59068699873753
+      }
+    },
+    {
+      "impulseNs": [
+        -45,
+        1
+      ],
+      "before": {
+        "ticks": 2159,
+        "satAt": null,
+        "sitHold": 37,
+        "plantHold": null,
+        "bestLoad": null,
+        "loadedAt": null,
+        "extendedAt": null,
+        "recovered": false,
+        "headN": 0,
+        "selfHeadN": 322.13360595703125,
+        "absoluteWork": 71.37172768313127
+      },
+      "after": {
+        "ticks": 2159,
+        "satAt": null,
+        "sitHold": 37,
+        "plantHold": null,
+        "bestLoad": null,
+        "loadedAt": null,
+        "extendedAt": null,
+        "recovered": false,
+        "headN": 0,
+        "selfHeadN": 322.13360595703125,
+        "absoluteWork": 71.37172768313127
+      }
+    },
+    {
+      "impulseNs": [
+        -51,
+        1
+      ],
+      "before": {
+        "ticks": 2159,
+        "satAt": 523,
+        "sitHold": 82,
+        "plantHold": 0,
+        "bestLoad": 0,
+        "loadedAt": null,
+        "extendedAt": null,
+        "recovered": false,
+        "headN": 1950.25830078125,
+        "selfHeadN": 496.77996826171875,
+        "absoluteWork": 77.26968443185713
+      },
+      "after": {
+        "ticks": 2159,
+        "satAt": 523,
+        "sitHold": 84,
+        "plantHold": 0,
+        "bestLoad": 0,
+        "loadedAt": null,
+        "extendedAt": null,
+        "recovered": false,
+        "headN": 1626.546875,
+        "selfHeadN": 452.5647277832031,
+        "absoluteWork": 75.79308096872047
+      }
+    }
+  ]
+}

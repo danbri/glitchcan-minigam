@@ -24,11 +24,26 @@ test('the lower neck goes with the chest and the face does not', () => {
   const p = pack(data), rest = p.values.slice(); p.pose({ eyes: eyes(), chest: [1, 0, 0, 5, 0, 1, 0, 0, 0, 0, 1, 0] }); const i = data.shapes.findIndex((s) => s.n === 'collar'), nose = data.shapes.findIndex((s) => s.n === 'nose tip')
   assert.ok(Math.abs(p.values[32 * i] - rest[32 * i] - 5) < 0.01); assert.equal(p.values[32 * nose], rest[32 * nose])
 })
-test('only the skin of Ana has two sources of its shape', () => {
+test('the legacy head field inspection control applies only to skin', () => {
   const list = resolveFigure('ana', { skin: { form: { analytic: 1 } }, shirt: { form: { analytic: 1 } } }); assert.ok(list.find((l) => l.id === 'skin').ops.form); assert.ok(!list.find((l) => l.id === 'shirt').ops.form)
   assert.ok(!resolveFigure('ana', { skin: { form: { analytic: 0 } } }).find((l) => l.id === 'skin').ops.form)
 })
 test('each shape of the head has a feature with a name', async () => {
   const { FEATURES, featureOf } = await import('../src/engine/ana/analytic-head-data.js'), all = featureOf(data)
   assert.equal(all.length, data.shapes.length); assert.ok(all.every(Boolean)); assert.deepEqual(Object.keys(FEATURES).filter((f) => !all.includes(f)), [])
+})
+
+test('the exploded head gives each live operand and reflected side its own space', async()=>{
+  const {faceLayout}=await import('../src/engine/ana/inspect-gpu.js')
+  const targets=faceLayout(pack(data))
+  assert.ok(targets.every(Number.isFinite))
+  for(let i=0;i<targets.length;i+=4){
+    const r=targets[i+3]
+    assert.equal(r>0,i%8===0||data.shapes[i>>3].s==='pair')
+    if(!r)continue
+    for(let j=0;j<i;j+=4)if(targets[j+3]){
+      const d=Math.hypot(targets[i+1]-targets[j+1],targets[i+2]-targets[j+2])
+      assert.ok(d>r+targets[j+3]-.01,'overlap '+i/4+' and '+j/4)
+    }
+  }
 })

@@ -101,7 +101,7 @@ The source file has no names, but each part has its own range of points (`script
 6. Bone closes round the roots of her teeth. A bar 5 mm thick joins the two parts of the cheek arch, which met in a point.
 7. The seams between the parts are a small field of their own (`seams`). They are drawn as fine lines in the shade, not as steps. Their small waves come from noise, not from data.
 
-Movement: the skull follows the head, the jaw follows the jaw joint of the face. The solver has one joint between chest and head, so each neck bone takes a fixed share of it (`head-field.js`). This is a simple rule, not measured.
+The skull follows the head. The mandible and teeth read the same jaw transform. The seven cervical fields read the spine frames used by the rest of the body on WebGPU. The solver still provides one joint between chest and head. See [the shared rig](ana-fields.md#one-layer-rig-per-actor) for the distribution of rotation and its limits.
 Teeth are shown with the bones. Gums and tongue belong to the mouth, brows and lashes to the skin.
 Data: 2.58 MB packed, 4.98 MB open. Bake: 2.5 to 4 minutes.
 
@@ -173,7 +173,7 @@ Source: BodyParts3D 4.0 (`docs/studies/picture-house/heath-body.bin`, recorded a
 One volume of tetrahedra from the skin to the bones, with muscles, fat and organs in the same cells. Made by script from the body surface, the bones and the muscles:
 all steps: `sh scripts/layers/tissue-build.sh <body folder> <result folder>`; the volume alone: `python3 scripts/layers/volume.py <job.json>`; solver in compute shaders `src/engine/characters/tissue-gpu.js` (since 2026-12-24; before that Rust), the same steps in JavaScript for tests `tissue-solve.js`, use of it `tissue.js`, points that go with it `tissue-bind.js`. Several people and solid things round them: `docs/character-physics-gpu.md`. The times in ms below are of the Rust solver.
 
-- **Body:** the frozen skin of 72 kg (commit c0fad563, `scripts/layers/skin-grid.py`). 22,913 tetrahedra, 4,965 nodes, 64.0 l, 344 KB. It stops at the neck (1.47 m) and the wrists: no head and no hands in it. Surface to skin: median 0.84 mm, 95 % within 3.6 mm, 16 mm at the cut ends.
+- **Body:** the frozen skin of 72 kg (commit c0fad563, `scripts/layers/skin-grid.py`). 22,913 tetrahedra, 4,965 nodes, 64.0 l, 344 KB. The coarse file stops at the neck (1.47 m) and the wrists. Holosuite joins [separate fine hand volumes](ana-fields.md#hands-and-wrists) at the wrist cuts and a [neck, face and scalp volume](ana-fields.md#neck-face-and-scalp) at the neck. Surface to skin: median 0.84 mm, 95 % within 3.6 mm, 16 mm at the cut ends.
 - **Muscles in it:** 22.1 l, 23.4 kg, 32.5 % of 72 kg (goal about 30 %). At least 4.7 mm under the skin; tendons of the arm come out at the cut near the hand.
 - **Rule against turned cells:** vertex block descent moves one node at a time, and a move stops before a cell goes below 0.08 of its rest volume (first guess of a step: 0.024). So no cell turns over in the solver. The swing is added after it, for the drawing: its last correction had no check, and one cell turned over on the way down to a deep knee bend (−0.048). Now each pass has a check, and the last one is without swing. Smallest cell now 0.015.
 - **Stiffness:** muscle 3,500 Pa, other tissue 1,500 Pa, volume terms 250,000 and 150,000 Pa. Our own values, not measured ones.
@@ -203,14 +203,36 @@ Check: `node scripts/layers/volume-check.mjs <volume.bin> <poses.json> 2 1` (1 s
 - Measured on the mesh before (976cab69), not again: shoulder at 150°: its muscle has only 0.90 of its volume. Deep knee bend, all muscles at full work: volume 0.954. Both are faults.
 - **Time for 1/60 s**, one thread, `volume-time.mjs`. On a GitHub runner (AMD EPYC 7763, clock time equal to processor time), three runs: two rounds 7.5, 8.7 and 7.5 ms; one round 5.1 to 5.5 ms; six rounds 15.5 to 16.3 ms (https://github.com/danbri/glitchcan-minigam/actions/runs/51315352636). That was before the present contact. With the present contact and mesh (one run, https://github.com/danbri/glitchcan-minigam/actions/runs/51331447479): one round 6.8, two rounds 8.5, three rounds 9.3, six rounds 15.2 ms. So the goal of 8 ms was not met. **Now it is met on these processors:** the first guess of a step took most of the time, because each of its passes looked at all cells. It looks at four cells at once now, and after the first pass only at cells that changed; the places are the same to the last digit in seven poses. The same movement, https://github.com/danbri/glitchcan-minigam/actions/runs/51360096491: two rounds 6.3 ms on the EPYC 7763 (before: 8.5), 5.2 ms on an EPYC 9V74, 5.1 to 5.6 ms on a Xeon 6973P-C. Before the contact: two of three runs are below it, so there is no margin. On our shared 2.1 GHz machine (load 16 to 20): 8 to 11 ms on the processor, 12 to 17 ms on the clock. Not measured: a desktop, a phone, a headset, the GPU.
 
+## Activation and surface motion (2026-12-28)
+
+The following numbers record the 28 December baseline. See [the subsequent relaxation and garment checks](ana-fields.md#passive-tissue-and-clothing) for current settings.
+
+The visible surface now uses the same left and right muscle group signals as the inner tissue model. Each tetrahedron's muscle fraction stiffens from 4,550 Pa at rest to 10,000 Pa at full recruitment. Other soft tissue, including fat, uses 590 Pa. Damping is 4/s and 0.008 s. The 35% depth limit still applies. These are simulation settings, without calibration to subject measurements.
+
+The worker precomputes each group's contribution to the stiffness matrix. Each frame starts from the passive matrix and adds the current contributions. Activation changes resistance to deformation. Only the muscle paths drive voluntary motion. This secondary motion does not feed forces back into the skeleton, enforce constant volume or simulate sliding between layers.
+
+In `tests/soft-body.test.js`, the body moves down at 0.6 m/s and stops. The table gives the peak regional mean downward lag in mm over the next 16 frames at 60 Hz. Full recruitment is a synthetic test of all assigned groups.
+
+| Region | Earlier model | Rest at d40e084f | Rest at 31df711f | Full recruitment at 31df711f |
+| --- | ---: | ---: | ---: | ---: |
+| Calf | 4.37 | 7.68 | 8.28 | 5.45 |
+| Thigh | 11.50 | 16.44 | 17.58 | 12.81 |
+| Seat | 18.36 | 21.88 | 22.55 | 19.26 |
+| Belly | 17.86 | 21.74 | 22.32 | 18.89 |
+
+The softer trials at 3,900/540 and 4,400/575 Pa slowed the seat rebound to 2.5 Hz in the 60 Hz stop test. At 4,550/590 Pa it remained at 2.73 Hz. All four regional means settled to within 0.12 mm by 1.5 seconds. The hands have a [separate passive surface response](ana-hand-audit.md#hand-motion-during-bin-and-orchard) below the end of the volume.
+
 ## The swing of the soft body (2026-12-24)
+
+**Live integration update.** The [shared GPU field](ana-fields.md#shared-tissue-displacement) now combines the following elastic prediction with the bulk volume solve. The standalone tests here isolate the prediction.
+
 The volume now moves the skin, the underwear and the clothes of Ana, also when no muscle is drawn. The owner asked for this on 2026-12-24: the volume was made for it, and the bodies of all mammals are soft.
 
 **Rule.** A compute shader (`src/engine/characters/swing-gpu.js`) solves one equation for elastic waves in the tetrahedra, held at the bones: mass from the volume of each cell, stiffness from its share of muscle and other tissue. There is no table of regions. How fast and how far a part swings follows from its depth, its tissue and its mass, so another body or another mammal needs a volume file and no new numbers. The movement of the bones and the change of the direction of gravity drive it. The first version was in Rust, which the owner had not approved; it was replaced on the same day, before any release. The owner prefers all physics in shaders. Muscles and organs still have the older rule of one spring for each node (10.5 Hz for all regions), in `tissue-gpu.js`.
 
 **Solver.** 120 steps a second, at most 6 for a picture; each one is implicit, with 12 rounds of Chebyshev's iteration. That method needs no sum over all nodes, which the earlier conjugate gradients did, so a round is one dispatch over 4,114 free nodes: 30 dispatches for a picture at 60 pictures a second, and one for each surface that is tied. The two eigenvalues that it needs come from `swingTables` in `swing.js`, on a thread, once for each body (about 0.1 s). `swing.js` also has the same steps in JavaScript as the reference for tests. Shader against reference: 0.0001 mm at most, for a stop, a turn and a deeper body (`node scripts/swing-gpu-check.mjs`).
 
-**Values** (`SWING` in `src/engine/characters/swing.js`): muscle 10,000 Pa, other tissue 700 Pa, damping a 1.5 1/s and b 0.0139 s, longest way 0.35 of the depth. The two stiffness values and b were chosen to come near the calf below; they are not measured for her. b makes slow parts swing longer than quick parts.
+**Original values on 24 December** (`SWING` in `src/engine/characters/swing.js`): muscle 10,000 Pa, other tissue 700 Pa, damping a 1.5 1/s and b 0.0139 s, longest way 0.35 of the depth. The two stiffness values and b were chosen to come near the calf below; they are not measured for her. b makes slow parts swing longer than quick parts.
 
 After a stop from 0.6 m/s down, first body (`node scripts/layers/volume-wobble.mjs .6`):
 
@@ -227,7 +249,7 @@ After a stop from 0.6 m/s down, first body (`node scripts/layers/volume-wobble.m
 
 **Published values**, according to PubMed. Calf of 32 runners: 10.5 Hz, decay of the power 60.7 1/s (Behling 2021, https://doi.org/10.1371/journal.pone.0256296). Skin on thigh and shin against pins in the bone: 10 to 30 Hz (Dumas 2017, https://doi.org/10.1016/j.jbiomech.2017.06.002; only the abstract was read), so the thigh here is slower than that. Breast without support: springs of 73.5 and 658 N/m (Cai 2018, https://doi.org/10.1016/j.jbiomech.2017.11.027; only the abstract was read), about 3 Hz for an assumed 0.4 kg; here it is stiffer, and it has no value of its own because of the rule of no special treatment. No source was read for seat and belly.
 
-**From the volume to the picture.** `src/engine/ana/soft-body.js` gives the matrices of the bones to the shader before each picture; nothing is read back. `soft-bind.js` ties each corner of the skin and each point of the clothes to four points of the skin of the volume. `place` in `suit-body.js` adds the swing last, as it adds the breath, and the clothes read it in their vertex stage (`swayed` in `skin.js`), also in the shadows. `soft-parts.js` lets it end at neck, wrists and feet, and firm trousers take half of it (a choice). One picture takes about 11 ms on the software GPU of this session; the time on a real GPU is not measured.
+**From the volume to the picture.** `src/engine/ana/soft-body.js` gives the matrices of the bones to the shader before each picture; nothing is read back. `soft-bind.js` ties each corner of the skin and each point of the clothes to four points of the skin of the volume. `place` in `suit-body.js` adds the swing last, as it adds the breath, and the clothes read it in their vertex stage (`swayed` in `skin.js`), also in the shadows. `soft-parts.js` lets it end at neck, wrists and feet. The earlier trouser opacity switch has been removed. The surface follows the same motion in every outfit. See [the measured limits of this model](ana-fields.md). One picture takes about 11 ms on the software GPU of this session; the time on a real GPU is not measured.
 
 **The design counts.** Where a design moves the surface out, the tissue there is deeper: its stiffness goes down with the square of the depth, so it swings further and slower. With 1.5 times the depth the belly goes 1.2 times as far or more (test).
 

@@ -1,0 +1,46 @@
+{
+  "inputs": {
+    "src/engine/ana/model.json": "7f1d4e22eea74eff2262e111c5817104bb9d314d2f5e6f7d6998178403dc56e3",
+    "scripts/layers/ana-job.json": "56e9077f3ea9321d6ff3241740e8de51949c8540964e352d5bea86bfbc8e5849",
+    "scripts/layers/derive-ana.py": "51bb4a37798d933196b1b790324ddd0336477b417731ab0ebc64ff41e87307c5",
+    "public/characters/ana-head.json": "2e0814d0cdb9fae33f1438ce8e6f6fbcc5e147e1bbf39480050b9eb00a14eb3b",
+    "public/characters/ana-body-bones.bin": "b247cd3eb17b38886a2ab125081bcf73e866ca8e1e06a76bf9f06c5e2fadecd4",
+    "public/characters/ana-body-muscles.bin": "207a2f924dd01faddc6d483334be68df0b531ef5b6219082a6f77ea1c377622a",
+    "public/characters/ana-head-bones.bin": "1f36efd8a3cefd4cbd8e1fdb07e8f7f6a6a417fafbb625ea0669a28b1b62b4f1",
+    "scripts/layers/ana-poses.json": "e07c4cbee52a4fc6d0663f1b94a8b8ffd7ffd73330602c1848ffe08824110236",
+    "src/engine/characters/skin-shapes.js": "5edd0cdfa57da45fabec82104ebef479669dd637dfa199b36b67da4466591107",
+    "src/engine/characters/shoulder-blade.js": "1a48f1fe65f6d9d8f098aa9fd4b34a90e00becf4935076d153bc03481a676e1b",
+    "src/engine/characters/foot-form.js": "fe13106598ccf577b7378361693d120b13979e7b7de9c645f608c523c6a42a2e",
+    "src/engine/ana/suit-body.js": "7fd6d1b72451664f5ecfe448402af17a7e43ccd4ddd6170d8c327da35ebb0aec",
+    "src/engine/brick-sdf.js": "bf84810e216d4597558e8cc3b66abc65b7ea28412c0002382a02b4fcb7985f0a",
+    "scripts/sdf-body/cage.mjs": "c0b9cae9ab244a176b446d5ec051e99c92f783effe1acc9670e630a66be09b57",
+    "scripts/sdf-body/cage.py": "350b6fe8aa85f493a8b5d104d70564d16667eecf4fd20d73d876d79c9ef66126",
+    "scripts/sdf-body/distance.py": "25ba94664018509071487722767794f775fff9ad7ccef3cab6a1c74bf9228846",
+    "scripts/sdf-body/look.py": "3e6b33e3a398ee8df38098c69e6ab4f509a474eac8e6daeaa696c29a85321c8d",
+    "scripts/sdf-body/body.c": "8fb99b4a1308c9a51612ed7d09bb94b6ada546ef7698f2f156c573fbd0895b61",
+    "scripts/sdf-body/shapes.mjs": "03cc8377771397524624d8fc1b50cd1fbdd7c89e73380a067aa84270e6c34baf",
+    "scripts/sdf-body/poses.mjs": "5a6cbe62f131f44b73f1db262ba2d44e96b79a1a8ffca9f42b129337cf87b519",
+    "scripts/sdf-body/hand-surface.py": "34dcb970aeba117539f2f9eaba80786c7cd76e5bba15024eaf3912c250b58a5c",
+    "scripts/sdf-body/feet.mjs": "9403191ab43dc3bc2dd9037c8435098edbb021fc3ed095076cc53dbf22c900ab",
+    "scripts/sdf-body/fat.mjs": "9aa7f68a490720dd0d06222828bb0c82768d5093d6564ffcc250e78c6c336089",
+    "scripts/sdf-head/field.c": "a0cf9aa500816beda7f3612f104fa9b61782c3af645041a271225a17a469e19c",
+    "scripts/sdf-head/field.py": "eb79ed8e8771078ebc3f36240d0a16697c44c6c066c2285a164b15a30594b455",
+    "scripts/sdf-head/common.py": "5b54fc226913959388e93f73a9db171895637a809f2111850f1f25eccb284ac5",
+    "scripts/layers/volume.py": "f770ca47c0d22b178d65e08ee36bbdf65149e0c77d7d37b71390df9a344ad627",
+    "scripts/layers/organs.py": "fec25d99842cec4e1e946be128f57a1e67238e6c259c95d1872198ba8def38aa",
+    "scripts/layers/muscle-shape.mjs": "d6a57379f36d59e90c7e8b1d768569590cd2c6b1c1bd6f95ec784bd0e4f6484f",
+    "scripts/layers/flesh.mjs": "2e1bfc9e67d5621e3012b53a05f966d5549b94a8cbae2024cb102cdf3d781b69"
+  },
+  "outputs": {
+    "skin.bin": "8fa5b10f1856a03326e42aa2b4ab9a164aec2f6e72af39c3f213f37a23ccad62",
+    "arms.bin": "b0fb68fe2df5726b892e1a3972901210e3473e9e9808a3231b63988f460e091f",
+    "feet.bin": "2c86e7153e02add684c605c7a45630dd675756437a4f5aebe4e34dd95dfd2a46",
+    "volume.bin": "959bbb9bf207f67e364b99594b0a6db06b31560d309bf43276fe7df622cdf1b6"
+  },
+  "rest": {
+    "nodes": 10663,
+    "tets": 52968,
+    "triangles": 7248,
+    "litres": 63.09088974440477
+  }
+}

@@ -70,7 +70,7 @@ export function shape(who, rest, bytes, indices, more, real = false) {
   return parts(wearPieces(back(sew(all, who, more.image)), [...cuffs, ...more_.map(p => ({ ...p, dye: p.on === 'belt' ? 1 : 2 }))], ({ s, on }, p) => { if (s) return bend(s > 0 ? 0 : 1, 1, p[1], rest); if (on === 'belt') return [[PELVIS, .5], [CHEST, .5]]; const leg = on === 'right' ? RTHIGH : LTHIGH, k = shoe(p); return [[leg + 1, 1 - k], [leg + 2, k]] }), n, who.len, belt)
 }
 
-/** Place of the straight hand at rest on each wrist, and its size against the hand of Ana. SHIFT: while the hand of body 2 is in use, it stands a little to the side, so that its fingers lie on the two digits. */
+/** Place of the straight hand at rest on each wrist, and its size against the hand of Ana. SHIFT registers the knuckles of body 2 to its two digit links. The palm stays on the wrist. */
 const SHIFT = new T.Vector3(-.008, 0, 0), LPALM = BONES + 2 * PARTS // body 3 has a left palm of its own (link 33), and a left forearm that turns (link 32)
 function wrists(rest, real) {
   const r = rest[PALM]; if (real) { const k = (rest[17][1] - rest[18][1]) / FRAMES[0].long; return [{ at: r, k }, { at: rest[33], k }] }
@@ -107,18 +107,24 @@ export function meshOf(who, a, maps, rest, real) {
 /** The 16 bones of each hand of body 2 in the world: they follow the palm, the two digits and the thumb of the solver, and the left forearm. */
 const L = new T.Matrix4(), v = new T.Vector3()
 const link = (links, b) => { const o = 12 * b, r = links.slice(o, o + 12); return new T.Matrix4().set(r[3], r[4], r[5], r[0], r[6], r[7], r[8], r[1], r[9], r[10], r[11], r[2], 0, 0, 0, 1) }
-function digits(links, rest, use) {
+/** @deprecated Only for archived 17-link study captures. */
+export function digits(links, rest, use = 1) {
   const [{ k }] = wrists(rest, false), palm = link(links, PALM), back = palm.clone().invert(), at = (b, p) => v.set(...p).multiplyScalar(k).applyMatrix4(L.multiplyMatrices(back, link(links, b))).toArray() // the digits of that body: a near part and a tip bent by 38 degrees
   const bend = b => { const a = at(b, [0, 0, 0]), e = at(b, [0, -.0704, -.0222]); return Math.atan2(a[2] - e[2], a[1] - e[1]) }
   const right = two(k, bend(5), bend(6), at(7, [0, -.0764, .0222]), SHIFT.clone().multiplyScalar(k), use).map(m => m.premultiply(palm))
+  // The knuckle offset must not translate the palm away from its joint.
+  right[0] = palm
   const f = rest[LFORE], w = rest[PALM], left = link(links, LFORE).multiply(new T.Matrix4().makeTranslation(w[0] - f[0], w[1] - f[1], -w[2] - f[2])); return [right, mirror(relaxed(k, .035)).map(m => m.premultiply(left))]
 }
 const M = new Float32Array((BONES + 2 * PARTS + 4) * 12)
 /** The matrices of the skin: 17 links, 28 bones of the arms (twist.js), 2 x 32 of the hands, the left palm, 2 elbows; 12 numbers each, from the rest pose to the world. links: for each of the links the place and the rotation rows (12 numbers). fingers: for body 3, the 16 bones of each hand. use: for body 2, how much the right hand is in use, 0 to 1; at 0 it rests like the left one. The same array each time. */
 export function matrices(links, rest, fingers, real = false, use = 1) {
+  if ((real || rest.length === 49) && (!real || fingers?.length !== 2)) throw Error("Missing articulated hand sample")
   if (real) { links = links.slice(); links.copyWithin(12 * LFORE, 12 * 32, 12 * 33) }
   const h = fingers ?? digits(links, rest, use); wrists(rest, real).forEach((w, s) => pose(M, 12 * (BONES + s * PARTS), h[s], s, w.at, w.k))
   for (let n = 0; n < NB + real; n++) { const b = n < NB ? n : 33, to = n < NB ? n : LPALM, o = 12 * b, r = rest[b]; for (let i = 0; i < 3; i++) { const a = links[o + 3 + 3 * i], c = links[o + 4 + 3 * i], e = links[o + 5 + 3 * i]; M.set([a, c, e, links[o + i] - a * r[0] - c * r[1] - e * r[2]], 12 * to + 4 * i) } }
+  // The palette is reused after changing tasks. Body 2 has no independent left wrist.
+  if (!real) M.copyWithin(12 * LPALM, 12 * LFORE, 12 * (LFORE + 1))
   turn(M, b => links.slice(12 * b + 3, 12 * b + 12), b => rest[b]); return M
 }
 /** Move the skin on the CPU (the app does this on the GPU: src/engine/ana/). */

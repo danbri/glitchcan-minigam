@@ -20,7 +20,7 @@ Record with addresses, tests and measurements: [head-tree.md](../../docs/people-
 - After a bake of the body run all tests: bones through the skin, the neck join and the legs depend on it.
 
 ## Anatomy panel
-- Show only what the solver has. Her muscles have no ends, so no line of action. The dance solver gives no load.
+- Show only what the solver has. The default actuator pairs have no attachment sites. In the routed model use the actual path origins and guides. The dance solver gives no load.
 - The angle of a hinge comes from the turns of two links (`hingeAngles`). Shoulders go past 90 degrees, so there are two solutions; take the one inside the limits.
 - `overlay: true` in `registerAnatomy` is for a world with its own renderer: the panel draws lines only, and makes no inner field.
 
@@ -29,7 +29,7 @@ Table, tool names and examples: [entity-tools.md](../../docs/people-body/entity-
 - `src/entities.js` is the only list of characters. The Anatomy sheet, the long-press card and the tools ask it. Do not look for a character in `world.anatomy` or `world.controls` in new code.
 - A new character with anatomy, steering or `world.character` is in the list by itself. If its tree has no owner there, add the case to `treeOwner()`. A character with abilities of its own gives an object in `world.entities` (example: `engine/ana/entity.js`): `at`, `frame(part, shape)`, `parts`, `figure`, `state()`, `steer(args)`, `moves(args)`.
 - `steer(args)` checks all arguments before it does the first one, and it calls the same functions as the buttons.
-- A tool never goes round a lock. What changes the screen of the person needs `move_view`. The underwear rule is in `resolveFigure()`; a second path that draws a person must use it too. Tests: `tests/entity-tools.test.js` (one runs with `SHIPPED=1` in a process of its own, because the rule reads the build).
+- Screen changes require `move_view`. Use `resolveFigure()` for the same independent clothing controls in the panel, tools, saved links and undo. Check both builds with `tests/entity-tools.test.js`.
 - A layer change by a tool goes in the history of the compositor (`compositor.record({ undo, redo })`), or undo misses it.
 - `compositor.still()` draws one picture from another camera at another size (`stage.still`). It changes shared state and puts it back in the same task, before the next frame. Do not put an `await` between the change and the return. A look for one picture cannot change the layers of a person: her pipelines for them can load late.
 
@@ -53,3 +53,12 @@ See [Estuary Hall](../../docs/estuary-hall.md) for a WebGPU cast using the share
 For a new task, test the second request after changing the object. The controller must inspect position, velocity, stance and grip on the device. A button sends one request. Only measured opposing contact and lift justify reporting a grip. Compare a clean counter attempt with release and retry, fruit already on the floor, an obstructed step and an early gust. Measure ankle travel and quiet stopping as well as absence of falls. Use `node scripts/estuary-aisle.mjs` for an isolated JS baseline, then `node scripts/estuary-check.mjs 2040 --retry --walk` and `node scripts/estuary-check.mjs 1920 --floor-apple --walk --calm`. See [the trial record](../../docs/estuary-intent.md) for the exact Lean guard, earlier failure, remaining checks and limits on transfer from dance.
 
 For measured environments run `node scripts/estuary-check.mjs 0 --table` and [read the tabletop limits](../../docs/estuary-intent.md#tabletop-experiment). A clear path through air says nothing about available support. Check both the oriented footprint and the moving body's clearance at the proposed landing. Account for capture error at the actor's scale. Test a live change with the same outstanding request, including removal of the obstruction. Never count a refusal as a successful crawl or a completed reach.
+
+## Routed Ana muscles · 27 December 2026
+
+Read [the work audit and rejected midpoint trial](../../docs/people-body/ana-work.md). The experimental Balance task has `solver=paths` (reference with a per-step audit) and `solver=paths-gpu` (shader, pending browser parity). These are branch options. The ordinary solver and other tasks still use their previous mechanisms.
+
+- Every voluntary moment must come from tension times the signed lever of a named path. A request from a policy or user is input to recruitment. Never add the unachievable remainder to the joint. Leave the camera-facing head transform disabled in strict mode.
+- [Mechanical SDF](../../src/engine/characters/muscle-body/osteology.js) stores mm in a link frame. Mirror +Z for the other side. Attachment seeds fit to that field, guides only redirect a path. Do not treat baked voxels as individually named muscles. The display signal flows only from the actuators to older tissue art.
+- Test signed derivatives, a single-muscle intervention, a joint torque fault, and a no-strength fall after each change. Account for any push, gravity, energy stored or returned by tissue and contacts, and both positive and net integration errors. Run the Lake and GPU checks in the record. Do not claim numerical passivity from a rational identity.
+- Geckospeach reads the maxillary volume and opening from `ana/sinuses.js` on the experimental route. Keep [the full speech notices](../../../third_party/geckospeach/README.md) with the files. The results use one-dimensional acoustics. Keep the Glassvoice reference distinct from imported software.
