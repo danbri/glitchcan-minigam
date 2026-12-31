@@ -2714,4 +2714,4 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - `clear: true` of a person adds the `bright` of its correction file (dB over 1 kHz, all sounds). It is off. It passed for words and opinion and failed for the hisses (+3.2 dB against the teacher, limit 1.5).
 - **A level fitted on 40 texts moves by 2 dB on 40 others.** The teacher spoke the hisses of the second group 3 dB weaker, our voice 1 dB. Fit levels on more texts, and give the standard error by sentence.
 - With a correction the first sound comes 43 ms later in the audio thread. Cut this wait before you use the times of the sounds (`say.mjs` does it), or all levels are wrong. `shift.py` checks the times: the right ones give the most at 0 ms.
-- Whisper with a window of 10 s in place of 30 s takes a fifth of the time (`hear.py`).
+- Whisper with a window of 10 s in place of 30 s is seven times faster here (`hear.py`); its numbers are not those of the 30 s window.

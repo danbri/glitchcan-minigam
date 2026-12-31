@@ -4,7 +4,7 @@ Branch `wip/geckospeach-clear-words`, from `wip/geckospeach-correction`, with `w
 **No person has judged this. Only the owner's ear decides; a computer score never proves a good voice.**
 Sections 1 to 6 were written and pushed before any number of this work.
 
-## Answer (31 December 2026, 04:50 UTC)
+## Answer (31 December 2026, 04:45 UTC)
 1. **The fault is not real** (M). On 80 texts, four kinds of noise, three levels and two recognisers, today's correction has 32.9 % wrong words and the man without it 32.8 %: +0.1 points, standard error 0.6. The +3.4 points of the check do not come back.
 2. **Under this zero are two effects that cancel** (M, texts A). With the same mean spectrum as before, the corrected voice has 6.7 points **fewer** wrong words (error 0.9). But the correction also makes the voice duller, by about 1 dB at 1 to 2 kHz and 3 to 4 dB at 2.5 to 5 kHz, and that costs as much. Single sounds are not the reason: hisses with the old level or with the level of the teacher did not help. S SH CH are the only group that is clearly heard less (+2.2 points, error 0.6).
 3. **The repair `bright` does not pass the rule.** It gives all sounds 2.2 dB more over 1 kHz. Test on 40 new texts (M):
