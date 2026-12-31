@@ -1,0 +1,31 @@
+name: Ana SwiftShader throughput
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: lucidleangoose
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Measure fixed-weight stance recording on one runner
+        working-directory: lucidleangoose
+        run: |
+          set -eo pipefail
+          npm ci --ignore-scripts
+          export CHROMIUM="$(command -v google-chrome)"
+          google-chrome --version
+          nproc
+          lscpu | grep -E 'Model name|Thread.s. per core'
+          node scripts/ana-throughput.mjs --software --bodies=1,3,6,12,24,6 --blocks=3 --repeats=3 | tee "$RUNNER_TEMP/ana-speed.jsonl"
+          test "$(wc -l < "$RUNNER_TEMP/ana-speed.jsonl")" -eq 6
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ana-speed
+          path: ${{ runner.temp }}/ana-speed.jsonl

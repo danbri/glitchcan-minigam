@@ -36,16 +36,17 @@ export function checkActivation(path,physical){
   return {updates,error,rise,release}
 }
 
-function validatePlan(plan){
+function validatePlan(plan,capacity){
   const {tickets}=plan
-  if(tickets.length!==6||new Set(tickets.map(t=>t.id)).size!==6)throw Error('Expected six distinct tickets')
+  if(!Number.isSafeInteger(capacity)||capacity<1||tickets.length!==capacity||
+    new Set(tickets.map(t=>t.id)).size!==capacity)throw Error('Expected '+capacity+' distinct tickets')
   checkedMuscles(plan.actor)
 }
 
-// Compile once per browser. Reset all six physical and neural histories
+// Compile once per browser. Reset all physical and neural histories
 // between rollouts, even when measuring the same checkpoint twice.
-export async function openRecorder(page,initial){
-  validatePlan(initial)
+export async function openRecorder(page,initial,{capacity=6,hardware=false}={}){
+  validatePlan(initial,capacity)
   checkDirectPolicy()
   await practicePage(page,{training:'muscles'})
   // Compare the actual modules served to Chromium with the instrumented
@@ -57,16 +58,26 @@ export async function openRecorder(page,initial){
   })
   const expected=traceMuscles(directMotorWGSL).replace('${drives}',String(fibres))
   if(controller!==expected||mechanics!==traceImpulse(mechanicsWGSL))throw Error('Unexpected recording shaders')
-  const runner=await page.evaluateHandle(async ({actor,tickets})=>{
+  const runner=await page.evaluateHandle(async ({actor,tickets,hardware})=>{
     const {bodies,loadBody}=await import('./ana-cohort.mjs')
     const {random,interval}=await import('./ana-stability.mjs')
     const {muscleBlock,muscleNoise}=await import('./ana-muscle-ppo.mjs')
     const {hill,secondsPerTick}=await import('./src/engine/ana/anatomy-gpu.js')
     const {motorBatch,studioActor}=await import('./src/engine/ana/motor-gpu.js')
     const module=await WebAssembly.compileStreaming(fetch('./controller.wasm'))
-    const adapter=await navigator.gpu.requestAdapter()
+    const {scratchWords}=await import('./src/engine/ana/mechanics-gpu.js')
+    const adapter=await navigator.gpu.requestAdapter(hardware?{powerPreference:'high-performance'}:{})
+    if(!adapter)throw Error('No WebGPU adapter')
+    const info=adapter.info
+    const name=[info.vendor,info.architecture,info.device,info.description].join(' ').trim()
+    if(hardware&&(info.isFallbackAdapter||/swiftshader|llvmpipe|software/i.test(name)))
+      throw Error('Hardware adapter required, found '+name)
     const device=await adapter.requestDevice(),errors=[]
     device.onuncapturederror=e=>errors.push(e.error.message)
+    const limit=Math.min(device.limits.maxBufferSize,device.limits.maxStorageBufferBindingSize)
+    const maxBodies=Math.min(device.limits.maxComputeWorkgroupsPerDimension,
+      Math.floor(limit/(4*Math.max(scratchWords,muscleBlock))))
+    if(tickets.length>maxBodies)throw Error('Binding limit permits at most '+maxBodies+' bodies')
     const size=4*muscleBlock*tickets.length
     const practice=device.createBuffer({size,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST|GPUBufferUsage.COPY_SRC})
     const read=device.createBuffer({size,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
@@ -84,6 +95,7 @@ export async function openRecorder(page,initial){
     audit.lastOnly=true
     const batch=await motorBatch(device,tickets.length,{practice,weights:actor,audit})
     return {
+      adapter:{name,limit,maxBodies},
       reset(plan){
         for(const a of group)batch.release(a.runtime)
         conditions.clear()
@@ -126,10 +138,10 @@ export async function openRecorder(page,initial){
         device.destroy()
       }
     }
-  },initial)
+  },{...initial,hardware})
   async function record(plan,{blocks=26,progress=()=>{}}={}){
     if(!Number.isSafeInteger(blocks)||blocks<1)throw Error('Invalid recording duration')
-    validatePlan(plan)
+    validatePlan(plan,capacity)
     const {tickets}=plan
     const seconds=await runner.evaluate((r,plan)=>r.reset(plan),plan)
     const modes=tickets.map(t=>t.task==='recovery'?'fall':'balance')
@@ -161,7 +173,7 @@ export async function openRecorder(page,initial){
     await runner.evaluate(r=>r.close())
     await runner.dispose()
   }
-  return {record,close}
+  return {record,close,adapter:await runner.evaluate(r=>r.adapter)}
 }
 
 export async function recordMuscles(page,plan,options){
