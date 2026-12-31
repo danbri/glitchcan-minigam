@@ -263,7 +263,7 @@ impl Sim {
             data[o] = m.pairs[j].damp as f32;
             data[o + 1] = m.pairs[j].stop as f32;
             data[o + 5] = m.hinges[j].skew as f32;
-            let [k,band,rest] = super::passive::profile(j);
+            let [k,band,rest] = super::passive::profile(j, m.soft);
             data[o + 3] = k as f32;
             data[o + 4] = rest.to_radians() as f32;
             data[super::passive::BAND+j] = band as f32;
@@ -272,13 +272,6 @@ impl Sim {
             }
         }
         for (i, h) in HANDS.iter().enumerate() {
-            for (k, j) in h.all().iter().copied().enumerate().chain([(1,h.midcarpal)]) {
-                data[7920 + 6 * j + 3] = (m.soft * soft(k)) as f32;
-                data[7920 + 6 * j + 4] = HOME[k].to_radians() as f32;
-            }
-            for (j, stiffness) in h.cup.into_iter().zip(super::hand::CUP_K) {
-                data[7920 + 6*j + 3] = (m.soft * stiffness) as f32;
-            }
             let o = 8660 + 8 * i;
             data[o..o + 7].copy_from_slice(
                 &[

@@ -7,8 +7,9 @@ import { reliefBase } from './hand-gpu.js'
 if(seedWords+solverContacts*warmWords>reliefBase)throw Error('Overlapping contact cache')
 // Per-contact storage in Work (selected, two padded vectors and one
 // padded vector per degree of freedom). Reserve 36 Ki words for the
-// fixed tables, factorization, stops, candidate rows and alignment.
-export const scratchWords=36*1024+solverContacts*(9+4*(jointCount+6+4))
+// fixed tables, factorization, candidate rows and alignment. Each stop
+// has a full velocity Jacobian, inverse mass, bounds and impulse.
+export const scratchWords=36*1024+stopCount*(jointCount+10)+solverContacts*(9+4*(jointCount+6+4))
 
 export const mechanicsWGSL = anatomyWGSL + /* wgsl */ `
 ${muscleClockWGSL}

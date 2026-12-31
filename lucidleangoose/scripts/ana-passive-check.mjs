@@ -1,5 +1,5 @@
 // Same frozen controller, terrain, starting pose and impulse per pair.
-// Remove only the new elastic terms from the reference model before upload.
+// Remove the joint potential on every axis in the comparison model only.
 // Neither trial writes pose or velocity during the run.
 export async function checkPassive(device,batch,module,studioActor,raw){
   const all=[]
@@ -8,7 +8,7 @@ export async function checkPassive(device,batch,module,studioActor,raw){
     w.ana_who(0);w.ana_body(2);w.gpu_stand(1,0,0)
     const ptr=w.gpu_model()
     const m=new Float32Array(w.memory.buffer,ptr,w.gpu_model_words())
-    if(!enabled)for(let j=0;j<32;j++)if(m[8412+j]){
+    if(!enabled)for(let j=0;j<82;j++){
       m[8412+j]=m[7923+6*j]=m[7924+6*j]=0
     }
     const task=mode==='star'?'star':['back','front'].includes(mode)?'rise':'balance'

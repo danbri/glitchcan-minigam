@@ -46,7 +46,23 @@ pub const PARTS: [(&str, usize, V3, V3, f64); 18] = [("right upper arm", UPPER, 
     ("right thigh", 10, [0.0, -0.10, 0.0], [-0.00554, -0.45278, 0.0], 0.066), ("right shank", 11, [0.0, -0.03, 0.0], [0.00554, -0.36, 0.0], 0.048), ("right foot", RFOOT, [-0.02, -0.045, 0.0], [0.12, -0.055, 0.0], 0.03), ("left thigh", 13, [0.0, -0.10, 0.0], [-0.00554, -0.45278, 0.0], 0.066), ("left shank", 14, [0.0, -0.03, 0.0], [0.00554, -0.36, 0.0], 0.048), ("left foot", LFOOT, [-0.02, -0.045, 0.0], [0.12, -0.055, 0.0], 0.03)];
 /// Pairs that can meet, with the overlap that they already have at rest (soft tissue), as a gap in m, zero or negative.
 pub fn pairs(parts: &[Cap], links: &[Link]) -> Vec<(usize, usize, f64)> { let mut v = vec![]; for i in 0..parts.len() { for j in i + 1..parts.len() { let (a, b) = (PARTS[i].0, PARTS[j].0); let kind = |n: &str| if n.contains("upper") { 1 } else if n.contains("fore") { 2 } else if n.contains("hand") { 3 } else if n == "trunk" { 4 } else if n == "head" { 5 } else if n.contains("thigh") { 6 } else if n.contains("shank") { 7 } else { 8 }; let same = a.starts_with("right") == b.starts_with("right") && (a.starts_with("right") || a.starts_with("left")); let (x, y) = (kind(a), kind(b));
-        let skip = a == b || same && x <= 3 && y <= 3 && !(x == 1 && y == 3) || x == 4 && y == 5 || x == 4 && y == 6 || same && x >= 6 && y >= 6 && !(x == 6 && y == 8); if !skip { let at = |c: &Cap| (add(links[c.body].rest, c.a), add(links[c.body].rest, c.b)); let (p, q) = (at(&parts[i]), at(&parts[j])); let (x, y) = seg_seg(p.0, p.1, q.0, q.1); v.push((i, j, (len(sub(x, y)) - parts[i].r - parts[j].r - 0.004).min(0.0))); } } } v }
+        // The pelvis and proximal thigh share a hip socket. The lower
+        // abdomen and ribcage move independently across the lumbar joint.
+        // Both can bear load against either thigh during a forward fold.
+        let hip = parts[i].body == PELVIS && y == 6;
+        let skip = a == b
+            || same && x <= 3 && y <= 3 && !(x == 1 && y == 3)
+            || x == 4 && y == 5
+            || hip
+            || same && x >= 6 && y >= 6 && !(x == 6 && y == 8);
+        if skip { continue; }
+        let at = |c: &Cap| (add(links[c.body].rest, c.a), add(links[c.body].rest, c.b));
+        let (p, q) = (at(&parts[i]), at(&parts[j]));
+        let (x, y) = seg_seg(p.0, p.1, q.0, q.1);
+        v.push((i, j, (len(sub(x, y)) - parts[i].r - parts[j].r - 0.004).min(0.0)));
+    } }
+    v
+}
 /// Deepest overlap now (m, positive) and the pair.
 pub fn inside(s: &Sim) -> (f64, usize) { let m = &s.model; let mut w = (0.0, 0); let e: Vec<_> = m.parts.iter().map(|c| (s.place(c.body, c.a), s.place(c.body, c.b))).collect(); for (n, (i, j, z)) in m.own.iter().enumerate() { let (x, y) = seg_seg(e[*i].0, e[*i].1, e[*j].0, e[*j].1); let g = z - (len(sub(x, y)) - m.parts[*i].r - m.parts[*j].r); if g > w.0 { w = (g, n); } } w }
 /// Range of joint j now: a neighbour near its limit makes it smaller.

@@ -175,4 +175,26 @@ theorem step_bound (s : Step) (h : balanced s)
   have a := account s h
   grind
 
+private theorem square_nonneg (x : Rat) : 0 ≤ x*x := by
+  rcases Rat.nonneg_total x with h|h
+  · exact Rat.mul_nonneg h h
+  · have h' := Rat.mul_nonneg h h
+    grind
+
+/-- The progressive resistance of every coordinate in passive.rs and
+    passiveJoint uses u = squared excursion / squared recruitment radius.
+    Its extra tangent divided by band is u*(u+3)/(1+u)^2. Clearing the
+    positive denominator gives the 9/8 bound used for implicit damping. -/
+theorem recruitment_bound (u : Rat) :
+    8*u*(u+3) ≤ 9*(1+u)*(1+u) := by
+  have h := square_nonneg (u-3)
+  grind
+
+/-- The restoring moment opposes displacement relative to the joint's
+    anatomical rest, independent of the sign convention of either side.
+    The same identity gives dissipated power with damping and velocity. -/
+theorem restoring_sign (x k : Rat) (hk : 0 ≤ k) : (-x*k)*x ≤ 0 := by
+  have h := Rat.mul_nonneg hk (square_nonneg x)
+  grind
+
 end AnaWork

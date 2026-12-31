@@ -116,3 +116,28 @@ test('150 distinct named actuator slots agree with packed reference forces on bo
   assert.equal(names.length,muscleCount)
   assert.equal(new Set(names).size,muscleCount)
 })
+
+test('both thighs can support abdomen and ribs without blocking the hip socket',()=>{
+  for(const {condition:{physical:m}} of cohort(417,0,true,8).map(create)){
+    const hits=new Map()
+    const link=cap=>m[9000+10*cap+7]
+    for(let i=0;i<m[7819];i++){
+      const [kind,a,b,offset]=m.subarray(10000+6*i,10004+6*i)
+      if(kind!==3)continue // soft self-contact, excluding floor and digit rows
+      const [torso,leg]=link(a)<link(b)?[a,b]:[b,a]
+      if(![10,13].includes(link(leg))||link(torso)>1)continue
+      assert.equal(link(torso),1,'do not constrain pelvis against its own thigh')
+      assert.equal(offset,0,'no free overlap for separated tissues')
+      const key=link(leg)
+      if(!hits.has(key))hits.set(key,new Set())
+      const positions=hits.get(key)
+      const height=m[9000+10*torso+1]
+      assert.ok(!positions.has(height),'duplicate support')
+      positions.add(height)
+    }
+    for(const leg of [10,13]){
+      const heights=[...(hits.get(leg)??[])]
+      assert.ok(heights.some(h=>h<.1)&&heights.some(h=>h>.1),'missing support on thigh '+leg)
+    }
+  }
+})

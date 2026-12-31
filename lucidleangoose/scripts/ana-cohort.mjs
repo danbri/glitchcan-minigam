@@ -1,7 +1,7 @@
 // One shared policy. Keep body generation independent of exploration noise
 // and draw the held-out pair from a separate stream.
 import { random, interval } from './ana-stability.mjs'
-import { modelWords, tendonBase, linkCount, secondsPerTick } from '../src/engine/ana/anatomy-gpu.js'
+import { modelWords, tendonBase, jointCount, linkCount, secondsPerTick } from '../src/engine/ana/anatomy-gpu.js'
 import { digitBase } from '../src/engine/ana/hand-gpu.js'
 
 export function cohort(seed,id,heldOut,level=0) {
@@ -52,6 +52,7 @@ function continuous(i,a){
   }
   if(i===7813||i===digitBase)return true
   if(i>=7920&&i<8412)return [0,1,3].includes((i-7920)%6)
+  if(i>=8412&&i<8412+jointCount)return true // passive material coefficients
   if(i>=8700&&i<9000)return (i-8700)%5===4
   if(i>=9000&&i<10000)return (i-9000)%10<7
   if(i>=10000&&i<10000+6*768)return (i-10000)%6===3

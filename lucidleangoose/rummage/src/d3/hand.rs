@@ -391,23 +391,16 @@ impl Sim {
             }
         }
         for t in &md.ties { if self.still && t.a >= HANDS[1].turn { continue; } let x = self.q[t.b] - t.share * self.q[t.a] - t.free; if x > 0.0 { let v = self.qd[t.b + 6] - t.share * self.qd[t.a + 6]; let c = t.k * (0.01 + DT); let f = t.k * x + c * v; tau[t.b + 6] -= f; tau[t.a + 6] += t.share * f; let mut a = [(0, 0.0); 8]; a[0] = (t.a + 6, -t.share); a[1] = (t.b + 6, 1.0); out.push((a, 2, c)); } }
-        for h in &HANDS[..if self.still { 1 } else { 2 }] { for (n, j) in h.all().into_iter().enumerate().chain([(1,h.midcarpal)]) { let c = md.soft * soft(n); tau[j + 6] -= c * (self.q[j] + DT * self.qd[j + 6] - HOME[n].to_radians()); kd[j + 6] += DT * c; } }
-        for h in &HANDS[..if self.still { 1 } else { 2 }] {
-            for (j, stiffness) in h.cup.into_iter().zip(CUP_K) {
-                let c = md.soft * stiffness;
-                tau[j+6] -= c * (self.q[j] + DT * self.qd[j+6]);
-                kd[j+6] += DT * c;
-            }
-        }
+        // The common passive law in world.rs already includes every hand axis.
         self.tendon = p;
     }
     /// Energy in the passive tissues of the hands: tendons, soft ligaments, ties and stops (body units).
+    #[cfg(feature = "hands")]
     pub fn stored(&self) -> f64 { let md = &self.model; let mut e = 0.0; let mut a = [(0, 0.0); 8]; for t in &md.tendons { let (x, _) = t.at(&self.q, &mut a); let s = (-(x - t.best) / t.fibre / 0.6).clamp(0.0, 1.4); e += t.peak * t.fibre * 0.6 * (libm::exp(4.0 * s) / 4.0 - s - 0.25) / 53.598; }
         for h in &HANDS {
-            for (j, stiffness) in h.cup.into_iter().zip(CUP_K) {
-                e += 0.5 * md.soft * stiffness * self.q[j].powi(2);
-            }
-            for (n, j) in h.all().into_iter().enumerate().chain([(1,h.midcarpal)]) { e += 0.5 * md.soft * soft(n) * (self.q[j] - HOME[n].to_radians()).powi(2); let (lo, hi) = super::human::range(md, &self.q, j); let x = if self.q[j] > 0.5 * (lo + hi) { self.q[j] - hi } else { lo - self.q[j] }; let w = md.tissue[1].min(0.2 * (hi - lo)); let m = md.tissue[0] * md.pairs[j].stop; if x > 0.0 { e += m * w / 3.0 + m * x + 0.5 * md.pairs[j].stop * x * x; } else if x > -w { let u = (x + w) / w; e += m * w * u * u * u / 3.0; } } }
+            for j in h.all().into_iter().chain([h.midcarpal]).chain(h.cup) {
+                e += super::passive::energy(j, self.q[j], md.pairs[j].lim, md.soft);
+                let (lo, hi) = super::human::range(md, &self.q, j); let x = if self.q[j] > 0.5 * (lo + hi) { self.q[j] - hi } else { lo - self.q[j] }; let w = md.tissue[1].min(0.2 * (hi - lo)); let m = md.tissue[0] * md.pairs[j].stop; if x > 0.0 { e += m * w / 3.0 + m * x + 0.5 * md.pairs[j].stop * x * x; } else if x > -w { let u = (x + w) / w; e += m * w * u * u * u / 3.0; } } }
         for h in &HANDS {
             let (stretch, _) = web(md, h, &self.q);
             e += 0.5 * md.soft * (WEB_K * stretch.powi(2) + PLATE_K * self.q[h.tmp].min(0.).powi(2));

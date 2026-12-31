@@ -340,8 +340,8 @@ impl Sim {
             k += p.damp * 0.25; t -= p.damp * 0.25 * qd; 
             if edge.abs() > 0.6 { t -= back * (edge.signum() * (edge.abs() - 0.6) + 0.02 * qd); k += 0.02 * back; }
             #[cfg(feature="hands")]
-            if j <= NECK_SIDE {
-                let (moment, bound) = super::passive::spring(j,self.q[j],p.lim);
+            {
+                let (moment, bound) = super::passive::spring(j,self.q[j],p.lim,md.soft);
                 t += moment - DT * bound * qd;
                 k += DT * bound;
             }
@@ -398,18 +398,12 @@ impl Sim {
             for (n, dir) in [c.n, c.t[0], c.t[1]].into_iter().enumerate() { let z = &mut r[n].z; let mut mask: Mask = 0;
                 for (b, sg) in [(c.a, 1.0), (c.b, -1.0)] { if b < NB { let w = Sf { n: cross(at, dir), f: dir }; let mut m = md.mask[b]; mask |= m; while m != 0 { let d = m.trailing_zeros() as usize; m &= m - 1; if d >= on { break; } z[d] += sg * self.kin.s[d].dot(w); } } }
                 down(&mut z[..ND], mask); } }
-        // Ground impact can load the neck, wrist and palm after ligament
-        // forces are evaluated. Factor reactions with the contact rows so
-        // the trunk and limbs share the impulse.
+        // Any axis can be loaded by contact after elastic forces have
+        // been evaluated. Solve the full excursion gradient in the same
+        // impulse loop, including coordinates upstream of the impact.
         let mut limits = Vec::new();
         if REAL {
-            let hands = super::hand::HANDS.into_iter().flat_map(|hand|
-                [hand.bend, hand.midcarpal, hand.side, hand.cup[0], hand.cup[1]]);
-            // A fingertip can take the first impact before the palm.
-            // Include flexion, spread and opposition for every digit.
-            let digits = super::hand::HANDS.into_iter().flat_map(|hand|
-                hand.all().into_iter().skip(3));
-            for j in hands.chain(NECK..=NECK_SIDE).chain(digits) {
+            for j in 0..NJ {
                 if j + 6 >= on { continue; }
                 let (x, gradient, count) = coupled_excursion(&md, &self.q, j);
                 let mut z = [0.; NZ];

@@ -1,21 +1,12 @@
-import hands from './hand-table.json' with { type: 'json' }
+import { jointCount } from './anatomy-gpu.js'
 import { handMotionWGSL } from './hand-gpu.js'
-// Same row order as the reference solve in world.rs. The first two
-// wrist axes share flexion, and both tighten the lateral wrist limit.
-const wristAxes=hands.sides.flatMap(s=>[s.joints[1][0],s.carpus.axis,s.joints[2][0],...s.arch.map(a=>a.axis)])
-// Flexion, axial turn and side bend share the neck excursion gradients.
-// Both hands can land fingertips first. Each digit contributes four
-// axes including spread (opposition for the thumb).
-const digitAxes=hands.sides.flatMap(s=>s.joints.slice(3).map(([axis])=>axis))
-const stopAxes=[...wristAxes,29,30,31,...digitAxes]
-// SDF-derived scapulothoracic contacts. The model supplies two
-// supporting lines per side in elevation/upward-rotation space.
-export const stopCount=stopAxes.length+4
+// Same ordering as world.rs. One impulse row per coupled excursion,
+// followed by two SDF-derived scapular supporting planes on each side.
+export const stopCount=jointCount+4
 // The mirror has room for 126 rows. A braced landing can put many
 // more than that inside the collision margin before solving for load.
 // The warm cache stores key, normal impulse and world tangent (5 words).
 export const solverContacts=192, reportContacts=126, warmWords=5
-if(new Set(stopAxes).size!==stopAxes.length)throw Error('Duplicate joint stop')
 // Observations only. The command to speed up is independent of the
 // sequence of supports, flight intervals and landings measured here.
 // Time and distances use the dimensionless body scale of the solver.
@@ -220,12 +211,11 @@ fn warm(n:u32,c:Contact)->vec3f{
 }
 // These internal impulses share the full articulated mass matrix with
 // the contact solver. They cannot contribute to external ground loads.
-const stopAxes=array<u32,${stopAxes.length}>(${stopAxes.map(j=>j+'u').join(',')});
 fn stopJacobian(n:u32){
  let row=&work[id].stops[n];
  for(var i=0u;i<nd;i++){(*row).jac[i]=0.;}
- if(n<${stopAxes.length}u){
-   let j=stopAxes[n];let h=hinge(j);
+ if(n<nj){
+   let j=n;let h=hinge(j);
    let scale=rangeScale(j);let x=angle(j)/scale;
    (*row).jac[6+j]=1./scale;
    for(var k=0u;k<3;k++){
@@ -239,7 +229,7 @@ fn stopJacobian(n:u32){
    // One internal reaction distributed over the two physical axes.
    // No impulse for sliding or opening. Even an initially compressed
    // shoulder cannot receive a velocity kick to correct its position.
-   let plane=n-${stopAxes.length}u;
+   let plane=n-nj;
    let j=78u+plane/2u;let k=j+2u;
    let slope=m(7912+2*plane);
    let gap=angle(j)+slope*angle(k)-m(7913+2*plane);

@@ -262,3 +262,12 @@ test('the twelve-lane recorder preserves the six training streams and uses disti
   assert.throws(()=>inspectRecordings(state,data,controls.reverse()),/incompatible/)
   assert.throws(()=>inspectRecordings(state,[...data,...controls]),/six-body/)
 })
+
+test('updating passive mechanics preserves the paired stance learner',()=>{
+  const previous=fixture('stance')
+  previous.revision='9d2bda76186dabfb86b393925b9b5977c03fa511'
+  const saved=encodeLearner(previous)
+  const state=resumeStance(saved,config.revision)
+  assert.deepEqual(state,{...previous,revision:config.revision,mechanicsFrom:JSON.parse(saved).id})
+  assert.deepEqual(resumeStance(encodeLearner(state),config.revision),state)
+})

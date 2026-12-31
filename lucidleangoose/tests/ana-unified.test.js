@@ -216,6 +216,9 @@ test('each parallel chain owns its axes and every muscle is visited exactly once
 })
 
 test('Relax all muscles leaves elastic joint properties intact across bodies', async () => {
+  const {jointCount}=await import('../src/engine/ana/anatomy-gpu.js')
+  const {stopCount}=await import('../src/engine/ana/contacts-gpu.js')
+  assert.equal(stopCount,jointCount+4) // two scapular supporting planes per side
   const w=await controller()
   for(const body of [0,2,6]){
     w.ana_who(body);w.ana_body(2)
@@ -225,16 +228,13 @@ test('Relax all muscles leaves elastic joint properties intact across bodies', a
       return new Float32Array(w.memory.buffer,ptr,w.gpu_model_words()).slice()
     }
     const m=model()
-    let count=0
-    for(let j=0;j<82;j++){
+    for(let j=0;j<jointCount;j++){
       const band=m[8412+j]
-      if(band===0)continue
-      count++
+      assert.ok(m[7920+6*j]>0 && m[7921+6*j]>0, 'damping and end stop on axis '+j)
       const rest=m[7924+6*j]
       assert.ok(band>0 && m[7923+6*j]>0)
       assert.ok(m[171+12*j]<rest && rest<m[172+12*j])
     }
-    assert.equal(count,26)
     w.ana_limp(1)
     const ptr=w.gpu_mailbox()
     assert.equal(new Float32Array(w.memory.buffer,ptr,1)[0],0)

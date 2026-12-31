@@ -63,14 +63,18 @@ export function decodeLearner(text,revision){
 // Only the oldest one needs its lesson index translated.
 export function resumeStance(text,revision){
   const old='c9a3335339865cf4b4fa3b231a66ac7ba1cd5245'
+  const beforeContact='9d2bda76186dabfb86b393925b9b5977c03fa511'
   const sequential='15d2f6042bc633ef1353f1334213147c4dc729dc'
   const foundations='fac6a534336e21c51e406bc54ac1ef454d951ebe'
   const {id,state:{revision:source}}=JSON.parse(text)
   // Same recording format, reward, parameters and optimizer layout. Preserve
   // the old Adam state until a fresh batch proves its direction uphill.
-  if((source===foundations||source===sequential)&&source!==revision){
+  if([foundations,sequential,beforeContact].includes(source)&&source!==revision){
     const s=decodeLearner(text,source)
     if(s.lesson!=='stance')throw Error('Expected stance lesson')
+    // Passive mechanics and contact constraints changed. The next comparison reruns
+    // both policies on the same new body before promoting either one.
+    if(source===beforeContact)return {...s,revision,mechanicsFrom:id}
     return source===sequential?{...s,revision,pairedFrom:id}:{...s,revision,criticContinuation:id}
   }
   const previous=source===old&&revision!==old

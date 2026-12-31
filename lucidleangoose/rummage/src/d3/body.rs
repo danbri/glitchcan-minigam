@@ -168,9 +168,9 @@ pub(super) fn plain() -> Model {
     let mut hinge = |name: &'static str, body: usize, axis: usize, sign: f64, lo: f64, hi: f64, peak: (f64, f64), arm: (f64, f64), damp: f64| {
         let (lo, hi) = (rad(lo), rad(hi)); let (a, b) = (lo + 0.45 * (hi - lo), lo + 0.55 * (hi - lo)); hinges.push(Hinge { name, body, axis, sign, skew: 0. });
         let lim = if pairs.len() == NECK_SIDE { [lo, hi] } else { let (l, h, _) = RANGE[pairs.len()]; [rad(l), rad(h)] }; pairs.push(Pair { lo, hi, lim, r0: [arm.0, arm.1], best: [a, b], peak: [peak.0 * scale / arm.0, peak.1 * scale / arm.1], damp, stop: 15.0 * peak.0.max(peak.1) }); };
-    hinge("spine flexion", CHEST, 2, -1.0, -20.0, 70.0, (150.0, 320.0), (0.07, 0.06), 6.0); // *
-    hinge("spine side bend right", CHEST, 0, 1.0, -30.0, 30.0, (150.0, 150.0), (0.08, 0.08), 5.0); // *
-    hinge("spine twist left", CHEST, 1, 1.0, -40.0, 40.0, (90.0, 90.0), (0.06, 0.06), 4.0); // *
+    hinge("spine flexion", CHEST, 2, -1.0, -20.0, 70.0, (150.0, 320.0), (0.07, 0.06), 24.0); // *
+    hinge("spine side bend right", CHEST, 0, 1.0, -30.0, 30.0, (150.0, 150.0), (0.08, 0.08), 12.0); // *
+    hinge("spine twist left", CHEST, 1, 1.0, -40.0, 40.0, (90.0, 90.0), (0.06, 0.06), 10.0); // *
     macro_rules! arm { ($s:expr, $u:expr) => {
         hinge("shoulder flexion", $u, 2, 1.0, -45.0, 165.0, (75.0, 70.0), (0.036, 0.036), 0.5);
         hinge("shoulder abduction", $u, 0, -$s, -35.0, 100.0, (60.0, 60.0), (0.036, 0.036), 0.5); // *
