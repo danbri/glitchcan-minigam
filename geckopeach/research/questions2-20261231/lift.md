@@ -26,7 +26,7 @@ Sections 1 to 4 and all texts were written and pushed before any sound or number
 | mean gain over `womanask`, dB | +0.54 (0.12) | +0.45 (0.11) | +0.81 | |
 | softest tenth, less her usual sentence, dB | -1.9 | -2.4 | -1.6 | -3.4 |
 | clicks each second | 0.017 | N | N | 0.028 |
-| wrong words, noise of a fixed loudness, less `womanask` | WORDS | N | N | |
+| wrong words, noise of a fixed loudness, less `womanask` | -1.1 (0.9) points of 100 (met) | N | N | |
 
   For -1.5 also met: other texts, 47 persons of the live page, and all 130 texts of `womanask2` and `manask2`: the same samples; 168 odd sounds: all finite.
 - **What I propose (I):** keep `womanask2` and correct one sentence of page 23 (section 6). -1.5 is no good exchange: 0.02 less likeness, still over the limit, and a third of the gain is lost.
@@ -59,6 +59,7 @@ Likeness 0.33 on set 1, 0.335 on set 2, 0.34 on the mixed text; chance that all 
 - **The second try, -2 semitones: rules written before any number of it.** Rule 1 decides on set 2 and on the mixed text. Rules 2 to 5 are not about likeness; they are asked on both sets (80 texts). After the decision I also measure the likeness of -2 on set 1, only to report it: a reader of this record must know it.
 - 21:45 UTC, **-2 semitones fails rule 1 on set 2 too** (M): 0.266, **0.363**, 0.210. The mixed text is fine in all forms (0.317). So by the rules of section 3: **no page, no third try.** On set 2 even `womanask`, with no lift, is at 0.356.
 - After that: the other rules for -1.5, and one look that was not planned: the texts of set 1 said as statements ("Again."), to see if the likeness comes from the question or from the short sound.
+- 21:54 UTC, words in noise (M; 42 of the 80 texts change, 79 words): fixed loudness -1.1 (0.9), same loudness first +0.6 (0.9), clear -0.3 (1.4).
 - 21:47 UTC (M): loudness, ends, same samples, clicks, statements of one to three words: tables in the results; files in `lift/data/results/`. -2 also fails rule 2 (3 of 80).
 - Not made, because rule 1 failed: the page folder, page-check, the examples at the output.
 - My faults: the first pushed list of texts still had one old text ("The soup needs a little more salt."); it was replaced before any sound. My scratch folder had 209 MB for some minutes (limit 200).
