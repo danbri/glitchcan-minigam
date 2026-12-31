@@ -15,7 +15,7 @@ on:
 permissions:
   contents: read
 env:
-  TRAINER: c9a3335339865cf4b4fa3b231a66ac7ba1cd5245
+  TRAINER: fac6a534336e21c51e406bc54ac1ef454d951ebe
 concurrency:
   group: ana-direct
   cancel-in-progress: false
@@ -42,8 +42,8 @@ jobs:
             if test -f "$file"; then cp "$file" "$RUNNER_TEMP/ana/"; fi
           done
       # The learner refuses a different source revision. Use the exact
-      # trainer for every continuation. Only the verified quiet round 28
-      # can transfer into this curriculum.
+      # trainer for every continuation. Resume the previous stance learner
+      # through the checked curriculum migration.
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.TRAINER }}
