@@ -1649,3 +1649,27 @@ are nine simulated seconds each. Reproduce from lucidleangoose with
 node scripts/ana-motor-webgpu.mjs --get-up --seed 9183
 node scripts/ana-motor-webgpu.mjs --get-up --seed 9183 --checkpoint docs/people-body/captures/ctrnn-approach/rise-only.json
 ```
+
+### First v3 GitHub trials, run 52919967900
+
+[Both workers](https://github.com/danbri/glitchcan-minigam/actions/runs/52919967900)
+started from the shipped weights at 60f107e74, before the inward
+approach practice and pelvic load reward. Each ran 24 comparisons
+of frozen checkpoints with the default on three falls each. The two
+workers used different seeds. Counts below compare each to its own
+reference. They include successive checkpoints of the same policy.
+
+| Worker | Updates | Decisions | Sat | Planted | Transferred | Lifted | Recovered |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [All weights](captures/ctrnn-52919967900/stream-1-summary.json) | 708 | 552,327 | 26 → 21 | 21 → 12 | 1 → 1 | 0 → 0 | 0 → 0 |
+| [Four transfer outputs](captures/ctrnn-52919967900/stream-2-summary.json) | 399 | 128,038 | 20 → 20 | 12 → 12 | 1 → 2 | 0 → 0 | 0 → 0 |
+
+The extra transfer on [worker 2 at update 49](captures/ctrnn-52919967900/stream-2-paired-1.json)
+lasted exactly 100 ms. In that [matched fall](captures/ctrnn-52919967900/stream-2-trial-1.jsonl)
+minimum pelvic load during support actually increased from 26.6% to
+34.9% of body weight. Training repetitions from saved seats produced
+17 sustained transfers in 198 attempts on worker 2, alongside eight
+finger overloads. None of the 18 delayed training requests reached
+sitting. Final studio checks for [worker 1](captures/ctrnn-52919967900/stream-1-get-up.json)
+and [worker 2](captures/ctrnn-52919967900/stream-2-get-up.json) recorded
+zero recoveries in 14 attempts. No checkpoint qualified for deployment.
