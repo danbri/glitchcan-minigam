@@ -20,7 +20,7 @@ on:
 permissions:
   contents: read
 env:
-  TRAINER: 82b22b1a32588a2a53cb5dc48ceb9b7b277fa030
+  TRAINER: 34b3e7c12cd7b508d3a7c00ddaf300622471fc0f
 concurrency:
   group: ana-direct
   cancel-in-progress: false
