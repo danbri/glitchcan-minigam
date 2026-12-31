@@ -22,7 +22,7 @@ for (const arm of arms.split(',')) {
     if (!d && 'SCQ'.includes(picture)) continue
     set ||= setParts(e, person, own.text)
     const mine = (k) => own[k === l ? k : `${k}@${l}`]
-    const ofRule = (k) => 'oh'.includes(k)
+    const ofRule = (k) => 'ohw'.includes(k)
     // Numbers of Kokoro for these lengths: any key with the same lengths, and the same melody or levels.
     const with_ = (test) => { const k = Object.keys(K).find((k) => k.length === 3 && k[0] === l && test(k)); if (!k) throw new Error(`${arm}: no parts`); return K[k] }
     const base = ofRule(l) ? mine(l) : with_(() => true)
