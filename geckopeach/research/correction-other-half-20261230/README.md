@@ -192,7 +192,7 @@ One voice, one teacher, two opinion models that can be deceived, sentences of 2 
 
 **How sure:** the reason is measured in three ways (what the teacher's sound may lose, what our pulses give, the closing alone gives 0.24 without a network). The gain is the same direction in all five opinion models. But UTMOS22 sees nearly nothing of the step from today to `sharp`, NISQA is known to miss a buzz, and the two late judges put `sharp` over the teacher. So the scores do not show that a person hears this step. Only an ear can.
 
-**What stays (0.16 with true pictures, 0.37 from text).** From text most of the rest is before the sound: with the same engine the true picture, times and melody of the teacher give 0.21 more. A different model of the sound is not needed for the next step (I).
+**What stays (0.16 with true pictures, 0.37 from text).** From text most of the rest is before the sound: `sharp` is 0.17 (UTMOS22) and 0.13 (NISQA) under the teacher from text, but only 0.04 and 0.05 with the teacher's picture, times and melody in the same engine. A different model of the sound is not needed for the next step (I).
 
 What did not help: judge networks in 20 minutes, 12 more minutes of learning, more bands and more phases from the teacher.
 
@@ -201,7 +201,7 @@ What did not help: judge networks in 20 minutes, 12 more minutes of learning, mo
 - The balance (amount, pulses, noise) was chosen on 23 sentences with UTMOS22 and NISQA. DNSMOS, SCOREQ and DistillMOS were not used for a choice.
 - The learning did not see UTMOS22 or NISQA. The direct fits (about 40 minutes for single sentences) are not in the 46 minutes of learning.
 - Speeds and pitches other than normal: the page works, no score was made. A phone is not tested.
-- The first sound of a corrected man came after 0.17 to 0.31 s on the full machine (goal 0.3 s); one of three was over it.
+- The first sound of a corrected man came after 0.16 to 0.29 s in the last check (goal 0.3 s) and after 0.41 s one time on a machine with too much work. The man without a correction needs 0.07 s.
 
 ## 10. The page
 `bash scripts/page2.sh <empty folder>`, check with `node scripts/page-check2.mjs <folder>` and `node scripts/same2.mjs <folder of people-live-9> <folder>`. Three choices: "Man, sharper pulses", "Man, first correction", "Man, no correction". It is not published.
