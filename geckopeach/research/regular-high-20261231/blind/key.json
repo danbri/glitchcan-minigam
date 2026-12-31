@@ -1,0 +1,32 @@
+{
+ "pair-1": {
+  "new": "b",
+  "a": "both",
+  "b": "calm"
+ },
+ "pair-2": {
+  "new": "a",
+  "a": "drift",
+  "b": "wclear"
+ },
+ "pair-3": {
+  "new": "a",
+  "a": "calm",
+  "b": "both"
+ },
+ "pair-4": {
+  "new": "b",
+  "a": "wclear",
+  "b": "drift"
+ },
+ "pair-5": {
+  "new": "a",
+  "a": "calm",
+  "b": "both"
+ },
+ "pair-6": {
+  "new": "a",
+  "a": "drift",
+  "b": "wclear"
+ }
+}
