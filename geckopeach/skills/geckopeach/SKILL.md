@@ -2713,6 +2713,15 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - The error of the picture network in dB (3.9 with her prosody, 4.9 with ours) did not foretell an opinion: it was no loss in any judge. Do not train it again for this reason.
 - Copy the sounds that you compare with into your own folder. The owner of a temporary folder can empty it while you work.
 
+### What the check of the text side and of the clear words found (2026-12-31; record: `research/text-side-20261231/check.md`; programs in `check/scripts/`)
+- A loss against the teacher's own melody does not mean "less natural". Use real readers as control: our melody follows four real women better (0.68) than Kokoro's does (0.56), and in the recordings of these women Kokoro's melody is not better than ours. UTMOS22 and SCOREQ put the melody of real women UNDER ours in our engine. No judge here can choose a melody.
+- A melody of af_heart gains only in the voice whose networks learned from af_heart. A middle with another Kokoro voice, a middle of two draws, or a wider pitch gives nothing.
+- For "part X loses most", print the paired difference between the parts with its SE for each judge, the median sentence, and measure both directions. A mean of 23 sentences can come from 3 of them.
+- A limit "not over 1.5 dB against the teacher" for the hisses moved by 2.6 dB between three sets of texts with the same voice. Compare with the voice before, or use 80 texts and more.
+- A test of words in noise needs a control of the colour (all forms with one mean spectrum). A brighter voice at equal loudness takes away about 5 to 7 points of wrong words by itself.
+- Before you use a new recogniser in noise, read its text. HuBERT with CTC wrote nothing in noise; the result was a difference of exactly 0.0 for all forms. Zipformer (GigaSpeech) and Moonshine work.
+- `range.py` writes `vec.npz` into the folders of sounds; `judges2.py` then stops. Delete these files after a likeness run.
+
 ### A learned correction with sharper pulses (2026-12-31; record: `research/correction-other-half-20261230/README.md`; programs in `scripts/`; no person has listened)
 - **The other half was pulses over 2.5 kHz.** The voice part of the engine has pulse curves only up to harmonic 24, about 2.6 kHz for the man. All voiced sound over that was noise. A filter for each pulse cannot make a pulse where there is only noise. The physical part that was missing is the sharp closing of the folds (class `Closing`, only its pulses, two times as strong).
 - **On 24 new sentences inside the engine: 0.84 of the loss of opinion, with today's correction 0.59** (UTMOS22 +0.147 and +0.135, NISQA +0.451 and +0.233, DNSMOS P.808 +0.158 and +0.107). Nearly all of the extra gain is in NISQA, which misses a buzz. So ask the ear about a buzz first.

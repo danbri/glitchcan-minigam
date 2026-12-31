@@ -1,6 +1,6 @@
 # Independent check of the text side and of the clear words (started 31 December 2026, 04:45 UTC)
 
-By a second assistant that did not write the two works. Branch `wip/geckospeach-text-check` = `wip/geckospeach-text-side` + `wip/geckospeach-clear-words`. Marks: M measured, R read, I inferred, N not tested.
+By a second assistant that did not write the two works. **The answers are in sections 7 to 10.** Branch `wip/geckospeach-text-check` = `wip/geckospeach-text-side` + `wip/geckospeach-clear-words`. Marks: M measured, R read, I inferred, N not tested.
 **No person has judged this. Only the owner's ear decides; a computer score never proves a good voice.**
 I had read both records with all their numbers before I wrote this. Sections 1 to 5 were written and pushed before any number of this check.
 
@@ -167,3 +167,59 @@ And in the recordings of slt and clb themselves (WORLD): their own pitch, our me
 
   The gain of opinion stays with `bright`. `sharp` is over `today` in three judges, not in UTMOS22 (-0.012, SE 0.026).
 - 06:42 UTC, **my third recogniser does not work in noise, so it is out** (M). HuBERT large with CTC (8-bit file) is perfect without noise, but in noise it writes nothing for 117 to 122 of 128 sounds of each form, Kokoro too. That gives 100 % wrong words and a difference of 0.0 for all forms. The mixing is right (the two others hear the same sounds well). A mean with it would only make each difference a third smaller, so its numbers are not used. In its place, decided now and before their numbers: **both** other recognisers that are on this machine, Zipformer (GigaSpeech, transducer) and Moonshine base (encoder and decoder). I report both, whatever they say. First I check only on `now` that they write words in noise.
+- 06:40 UTC, end of the scores (M): wrong sentence in the voices of the women: -0.279 / -0.125 / -0.390 / -0.243. The repair on old-book sentences, SCOREQ / DistillMOS: +0.085 (0.024) / +0.114 (0.085); only the stops +0.042 (0.014) / +0.051 (0.036). Women with their own width against ours: -0.105 (0.018) / -0.009 (0.062).
+- 07:05 UTC, **words with four recognisers** (M, my 16 texts, 0 dB, mean of Whisper small.en, Parakeet, Zipformer, Moonshine; points against `now`):
+
+| form | wrong, % | mean of four | Whisper / Parakeet / Zipformer / Moonshine |
+|---|---|---|---|
+| `now` | 42.7 | | |
+| Kokoro | 34.4 | -8.2 (3.0) | -7.3 / -11.2 / -7.8 / -6.7 |
+| `today` | 42.9 | **+0.2 (1.7)** | +2.7 / -1.8 / +0.2 / -0.3 |
+| `bright` | 35.9 | **-6.8 (1.8)** | -5.1 / -9.1 / -7.1 / -5.8 |
+| `sharp` | 35.3 | **-7.4 (1.5)** | -6.5 / -7.5 / -7.8 / -7.6 |
+| one colour: `today` against `now` | 36.9 | **-5.5 (1.4)** | -2.0 / -7.3 / -9.6 / -3.2 |
+
+  All 96 texts (80 of the record and mine, Whisper and Parakeet, 0 dB, my word counter): `today` **-0.2 (0.7)**, `bright` -7.0 (0.7), `sharp` -6.4 (0.7).
+  **By level, 96 texts:** at -2 dB `today` is **+3.0 (1.0)** worse, at 3 dB 1.1 (0.5) better. On my texts alone at -2 dB: +2.9 (1.7) with four recognisers, but Whisper makes it alone (+12.0, SE 4.0; the others -2.2, +1.2, +0.5) and only in white noise. So in the loudest noise a small loss is likely, not sure. `bright` and `sharp` were not heard at -2 dB on my texts.
+
+## 7. Forecasts against results
+Right: A4; the real women under ours in UTMOS22; own pitch best in the recordings; no fault of the words; the hidden gain; clips and pages. Too low: the gain of the repair (+0.087 for +0.04). Wrong: a middle with af_bella or of two draws would give half of the gain (it gives nothing); the wrong melody costs much more in UTMOS22 than I thought (-0.39 for -0.15); the hisses of `bright` and `sharp` are inside the limit here.
+
+## 8. Rules
+| rule | result |
+|---|---|
+| 1. The repair helps | **met**: all four judges over 2 SE, none lower |
+| 2. A part helps by itself | **stops: met** (UTMOS22, SCOREQ, DistillMOS); **melody: met** (UTMOS22, NISQA-TTS, SCOREQ) |
+| 3. Only "more like Kokoro" | **not decided by the letter**: UTMOS22 and SCOREQ put the real women under `a`, but NISQA-TTS puts them over ours when their pitch is made twice as wide. With their own width (added later) the rule is met. |
+| 4. Only the middle | no: the middle of two draws and the wider pitch give under a fifth of the gain |
+| 5. The reason is right | **not met**: melody over stops by 2 SE in two judges of three needed; the stops lose by 2 SE in two of three needed |
+| 6. The fault of the words is real | **no** (+0.2, SE 1.7; 96 texts -0.2, SE 0.7) |
+| 7. The colour is the reason | **met** (-5.5, SE 1.4) |
+| 8. `bright`, `sharp` keep the words / the hisses | words yes; hisses +1.2 and +0.9 dB here: inside; on texts B of the record outside |
+
+## 9. Answers
+**A. Text side of the woman.**
+- *Is the reason right?* Partly. The melody and the stops do lose, and the stops are truly badly timed. "The melody is the largest part, that is sure" is too strong: two judges of four say it clearly, UTMOS22 says equal. And "our melody loses" does not mean "our melody is less natural": ours follows real women **better** than Kokoro does (0.68 against 0.56), and in the recordings of real women Kokoro's melody is not better than ours. The judges give the loss only when af_heart's melody is replaced in a voice that learned from af_heart.
+- *Does the repair help?* For programs yes, on new texts, more than reported, and each part by itself. On old-book sentences the gain is weaker (UTMOS22 +0.020, SE 0.024). The stops are the honest part: an error of time that gets smaller. The melody part is probably (I) for the most part "more like Kokoro". It does not go away from real women, so it does no harm that I can measure.
+- *How sure?* The gain in the scores: sure. The stops as a true repair: likely. The melody as more natural: not shown. For a listener: not tested.
+- *One next step:* the owner hears in the live page three forms of the woman without names: before, only the stops, both parts. Cost: about 30 minutes of work for one more person on the page, no learning, 5 minutes of listening. Honest expectation: a small difference; chance that the owner hears "both" as clearly more natural about 30 %.
+
+**B. Clear words of the man.**
+- *Is the reason right?* Yes. At 0 dB there is no fault, and the duller colour hides a gain of about 5 points. This holds with other texts, other noises and two other recognisers. One limit: in the loudest noise (-2 dB) `today` is probably about 3 points worse; the record gives this only as a hint, and it comes back.
+- *Does the repair help?* `bright` and `sharp` both take away about 7 points and keep the gain in opinion. Under one colour neither is better than `today`: what they give for words is brightness (I). That `bright` "fails" for the hisses is right by the rule, but the rule is weak: the same voice is at +0.6, +3.2 and +1.2 dB on three sets of texts, because the teacher changes and not the voice. `sharp` "fails" and "passes" in the same way, so the two cannot be told apart by it. `sharp` is over `today` in three judges of opinion.
+- *How sure?* No fault at 0 dB: sure. Colour as the reason: sure for programs. Fewer wrong words for people: not tested.
+- *One next step:* keep `sharp` as the man, and let the owner compare `today`, `sharp` and `today` with a plain tone control that has the colour of `bright`, at equal loudness. Cost: about 20 minutes of work, no learning. Honest expectation: about 7 points fewer wrong words for programs, for people perhaps 2 to 4 (I), and no large change of naturalness.
+
+## 10. Faults and limits
+**Faults in the works**
+1. **7 published clips of the man without a correction (`*-no-correction.mp3`, branch of the clear words) are of a voice at or over the limit of likeness**: 0.349 on the clip texts, 0.360 on mine (reader jmk, one of three models; limit 0.35). The record says "at the limit". He should not be published, or the clips should go. Master already took him from three live pages (commit d3b7cf95c).
+2. Text side: "the order of the parts is sure", "four judges", "both ways round" (see 9.A). The stops were measured in one direction only.
+3. Text side: no control with real people, so "loses" could not be read as "less natural".
+4. Clear words: a limit for the hisses against one teacher and 40 texts is not a stable measure.
+
+**Faults of this check**
+- My third recogniser (HuBERT) did not hear anything in noise. I took two others after I saw that, before their numbers.
+- Test `f` changed before its scores; the women's own width and the old-book test were added after the first numbers and are marked so.
+- The melodies of the women came over by time warping. The same way costs af_heart's own reading 0.067 in UTMOS22, so more than half of their loss there can be the way. Against that control the women are lower in SCOREQ (-0.091, SE 0.044), not clearly in UTMOS22 (-0.044, SE 0.025).
+- 16 and 20 sentences are few. All judges and recognisers are programs; UTMOS22 and SCOREQ learned from other synthetic voices.
+- For some minutes I ran more than 2 threads. **Not tested:** any listener, iPhone and Safari, other languages, long texts, the woman with her learned correction, `bright` and `sharp` at -2 dB on my texts.
