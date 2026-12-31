@@ -25,12 +25,13 @@ function fixture(lesson='mixed'){
   return newLearner(p,{...config,lesson})
 }
 
-function samples(state){
+function samples(state,control=false){
   const {actor,tickets}=recordingPlan(state)
   return tickets.map(ticket=>{
+    if(control)ticket={...ticket,scale:0}
     const rng=random(ticket.seed)
     let prev
-    const path=Array.from({length:10+ticket.slot},(_,tick)=>{
+    const path=Array.from({length:state.lesson==='stance'?72:10+ticket.slot},(_,tick)=>{
       const down=ticket.task==='recovery'&&tick>0
       const s={body:ticket.id,tick,live:true,seconds:(1+ticket.slot*.01)/240,
         mode:down?4:0,hand:0,recover:1,scale:ticket.scale,
@@ -50,7 +51,7 @@ function samples(state){
       prev={...next,u:s.command}
       return s
     })
-    return {ticket,path,terminal:ticket.slot===1}
+    return {ticket,path,terminal:state.lesson==='stance'||ticket.slot===1}
   })
 }
 
@@ -175,4 +176,17 @@ test('quiet trials reject disturbances, changed intent, disabled muscles or terr
     Object.assign(copy[1].path.at(-1),change)
     assert.throws(()=>inspectRecordings(state,copy),/quiet stance/)
   }
+})
+
+
+test('stance advances on sustained bilateral support and excludes control actions from the batch',()=>{
+  const base=fixture('stance'),data=samples(base),controls=samples(base,true)
+  assert.throws(()=>propose(base,data),/deterministic stance control/)
+  const pass=propose(base,data,controls)
+  assert.equal(pass.state.level,1)
+  assert.equal(pass.state.decisions,6*71)
+  controls[0].path.at(-1).physics.right=0
+  assert.equal(propose(base,data,controls).state.level,0)
+  controls[0].ticket.condition.strength+=.01
+  assert.throws(()=>propose(base,data,controls),/incompatible/)
 })

@@ -7,8 +7,15 @@ on:
         description: Additional six-body stance curriculum rounds
         options: ['4', '16', '32']
         default: '16'
+      batches:
+        type: choice
+        description: Total consecutive batches including this one
+        options: ['1', '2', '3', '4', '5', '6', '7', '8']
+        default: '1'
 permissions:
   contents: read
+env:
+  TRAINER: c9a3335339865cf4b4fa3b231a66ac7ba1cd5245
 concurrency:
   group: ana-direct
   cancel-in-progress: false
@@ -27,6 +34,7 @@ jobs:
       - name: Restore the shared actor, critic and Adam moments
         run: |
           mkdir -p "$RUNNER_TEMP/ana"
+          git ls-files -s -- lucidleangoose/src/engine/ana ':!lucidleangoose/src/engine/ana/muscle-policy.json' > "$RUNNER_TEMP/engine"
           cp lucidleangoose/src/engine/ana/muscle-policy.json "$RUNNER_TEMP/default.json"
           for file in lucidleangoose/docs/people-body/proprioception/round-*.json; do
             if test -f "$file"; then cp "$file" "$RUNNER_TEMP/ana/"; fi
@@ -36,7 +44,7 @@ jobs:
       # can transfer into this curriculum.
       - uses: actions/checkout@v4
         with:
-          ref: c9a3335339865cf4b4fa3b231a66ac7ba1cd5245
+          ref: ${{ env.TRAINER }}
           sparse-checkout: lucidleangoose
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -47,6 +55,8 @@ jobs:
         env:
           ROUNDS: ${{ inputs.rounds }}
         run: |
+          git ls-files -s --full-name -- src/engine/ana ':!src/engine/ana/muscle-policy.json' > "$RUNNER_TEMP/pinned"
+          cmp "$RUNNER_TEMP/engine" "$RUNNER_TEMP/pinned"
           npm ci --ignore-scripts
           export CHROMIUM="$(command -v google-chrome)"
           ANA_DEFAULT="$RUNNER_TEMP/default.json" node scripts/ana-direct-ppo.mjs "$RUNNER_TEMP/ana" "$ROUNDS"
@@ -57,3 +67,57 @@ jobs:
           path: ${{ runner.temp }}/ana/
           if-no-files-found: error
           retention-days: 30
+
+  publish:
+    needs: practice
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            lucidleangoose
+            ana-preview/holosuite
+            lucid/core
+            packages/foafos
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ana-proprioception
+          path: ${{ runner.temp }}/ana
+      - name: Compare against the default and build only a winner
+        working-directory: lucidleangoose
+        env:
+          ROUNDS: ${{ inputs.rounds }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          npm ci --ignore-scripts
+          bash scripts/ana-stance-publish.sh "$RUNNER_TEMP/ana" "$TRAINER" "$GITHUB_RUN_ID" "$ROUNDS"
+      - name: Fast-forward master and continue within the requested limit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BATCHES: ${{ inputs.batches }}
+          ROUNDS: ${{ inputs.rounds }}
+        run: |
+          set -euo pipefail
+          gh auth setup-git
+          git fetch --depth=2 origin master
+          if [[ $(git rev-parse origin/master) != "$GITHUB_SHA" ]]; then
+            git diff --quiet "$GITHUB_SHA" origin/master -- lucidleangoose ana-preview/holosuite .github/workflows/ana-direct.yml
+            git rebase --onto origin/master "$GITHUB_SHA"
+          fi
+          git push origin HEAD:master
+          # GITHUB_TOKEN pushes do not trigger the normal Pages push event.
+          if ! git diff --quiet HEAD^ HEAD -- ana-preview/holosuite; then
+            gh workflow run pages.yml --ref master
+          fi
+          if (( BATCHES > 1 && BATCHES <= 8 )); then
+            gh workflow run ana-direct.yml --ref master -f rounds="$ROUNDS" -f batches="$((BATCHES-1))"
+          fi
