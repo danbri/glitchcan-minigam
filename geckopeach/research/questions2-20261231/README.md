@@ -84,3 +84,30 @@ WORLD, only the pitch changes; the melody is made for the times of the reader; m
   **The real fault is the pitch, not the loudness:** if nothing stands before the last strong syllable, the engine takes "the middle of the pitch before it" as 0. Readers (`train.clean.100`, `dev.clean`; 65 questions that start with their last strong syllable and go up) start higher: middle -0.2 (women +0.4 and 0.0, men -1.2 and +2.5), and end at +6.5; the engine starts at -2 to -4 and ends at +2 to +5.5. So such a question must be about 2.5 semitones higher as a whole.
   Loudness of readers (`test.other`, 37 questions of one or two words, less the usual sentence of the same reader): middle 0.0 dB, 80 % between -3 and +4. So a short question is as loud as other speech.
 - **E, the text does not say which questions fall** (M; `scripts/fall.py`): 874 plain questions of `train` and `dev`, 25 % do not go up; 17 signs of the text (length, "not", the first word, "you", place in the paragraph, comma, last word ...) together put a falling one before a rising one in 62 % of the pairs on the learned questions and in **45 % for 285 questions of other readers (50 % = nothing)**. What decides is the reader: of 43 readers with 8 or more such questions the share that does not go up goes from 1 % (lowest tenth) to 53 % (highest tenth), middle 27 %. So a person who nearly always goes up is a person inside the range. **Decision: no question falls by lot.** The text cannot give a reason, and a fall without a reason is only a statement.
+- 18:15 UTC, **D, "or"** (M; `scripts/ortext.py`, `orpick.py`, `orrule.py`; `data/results/or-other-readers.txt`). First look, 235 questions of `train.clean.100`, `dev.clean`, `train.clean.360` and the first part of `train.other.500`: go up by 2 semitones or more: a part after the second thing 53 %, more than 8 words after "or" 74 %, "or something", "or two" 53 %, "any ... or" 46 %, "or" as the first word 36 %, "or" that starts a second question 28 %, "or not" 33 %, short ones ("A or B?") 40 %. So "or" as the first word mostly FALLS in readers; the engine is right there. The one rule that looked possible (more than 4 words after the last "or", not a second question, not at the start): 64 (6) % of 55, all others 37 %.
+  Then **202 questions of other recordings** (the rest of `train.other.500`, looked at once): the rule gives **28 of 47 = 59.6 (7) %**, all others 48 (4) %; only 45 % of the 47 end over their middle. My limit was 60 %, and "short" ones, which a person reads as a choice, go up in 59 %. **So no rule from the words is safe: the words do not say it, the reader decides.** "or" stays as it is: always down. The rule was in the engine for ten minutes and is taken out again. It is also the smallest change.
+- 18:28 UTC, **A, the test inside recordings** (M; `scripts/pick2.py`, `inside.py`, `result.py`; all in `data/results/inside-recordings.txt`; differences, SE over the recordings):
+
+| 131 plain questions | UTMOS22 | SCOREQ | DistillMOS | mean |
+|---|---|---|---|---|
+| `p` (before `ask`) less `own4` | -0.17 (0.02) | -0.27 (0.03) | -0.08 (0.02) | -0.17 (0.02) |
+| `ask` less `own4` | -0.16 (0.02) | -0.24 (0.03) | -0.10 (0.02) | -0.16 (0.02) |
+| `ask` less `p` | +0.01 (0.01) | +0.03 (0.02) | -0.02 (0.01) | +0.01 (0.01) |
+| `pfall` less `ask` | +0.02 (0.01) | -0.05 (0.02) | +0.02 (0.01) | 0.00 (0.01) |
+| `ownrise` less `own4` | -0.08 (0.01) | -0.12 (0.02) | -0.04 (0.01) | -0.08 (0.01) |
+| **98 where the reader goes up:** `ownfall` less `ownrise` | **+0.034 (0.013)** | -0.032 (0.020) | **+0.044 (0.011)** | +0.015 (0.011) |
+| 27 where the reader falls: `ownfall` less `ownrise` | +0.056 (0.021) | +0.041 (0.031) | +0.016 (0.016) | +0.038 (0.015) |
+
+  **By the rule of section 3, UTMOS22 and DistillMOS have the fault "likes falls":** they put a false statement end over a question end also where the real reader went up. SCOREQ has not: it is for the rise where the reader rose (1.6 SE) and for the fall where he fell (1.3 SE); this is only a trend. The liking is small (0.03 to 0.04) in real voices. So what the earlier work saw in SCOREQ (falls liked in our engine) is not a fault that shows in recordings.
+  **`ask` is good inside recordings by the rule** (SCOREQ, the only program without the fault: +0.029 (0.015); the limit was -0.02). Women +0.044 (0.019), men +0.004 (0.021). But it is no large win: **the loss against the reader, 0.17, stays, and it is not the direction of the end.** About half of it comes as soon as the reader's own end is replaced, by a rise or by a fall (`ownrise` less `own4` -0.08); the other half is in the part before the end (I). The women lose more (-0.19) than the men (-0.13), the other way round than in the small test before (16 recordings).
+
+| 118 with a question word | UTMOS22 | SCOREQ | DistillMOS | mean |
+|---|---|---|---|---|
+| `p` less `own4` | -0.09 (0.02) | -0.16 (0.03) | -0.05 (0.02) | -0.10 (0.02) |
+| `r` less `p` | -0.10 (0.01) | -0.15 (0.02) | -0.06 (0.02) | -0.10 (0.01) |
+| `r25` less `p` | -0.04 (0.01) | -0.07 (0.01) | -0.05 (0.02) | -0.05 (0.01) |
+| `last1` less `p` | -0.01 (0.01) | -0.01 (0.01) | -0.01 (0.01) | -0.01 (0.00) |
+
+  All three trial forms, which are nearer to the mean of the readers at the end, are worse than `p`. So **B: no repair.** The rule on the readers gave the same answer.
+- 18:20 UTC, **the repair for C** (`scripts/engine.py`, 12 lines): in a question of one to three words the lowest place of the end part is not under the usual pitch of the person; the end is at most 10 semitones over it (readers: 90 % under 10.7), the size at least 4. Chosen on the texts of `../questions-20261231/` and on the readers of `train.clean.100` and `dev.clean`: first trial 2.5 semitones higher with a lowest place of -2.5: "Yes?" was still 5 dB under the older form; lowest place 0: all inside 2 dB. A lowest place of +2 was not louder in a useful way.
+  At this time I wrote 39 more very short questions (`data/texts-noise.json`, k01 to k39; the 12 of the test set are too few for a count of words). Its 10 "or" questions (m01 to m10) are not used, because rule D went out.
