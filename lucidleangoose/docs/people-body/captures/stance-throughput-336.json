@@ -1,0 +1,148 @@
+{
+  "run": 52996542123,
+  "commit": "7e69bc039",
+  "runner": "ubuntu-latest",
+  "cpu": "AMD EPYC 9V74",
+  "vcpus": 4,
+  "chrome": "159.0.8154.58",
+  "rows": [
+    {
+      "adapter": {
+        "name": "google swiftshader",
+        "limit": 134217728,
+        "maxBodies": 307
+      },
+      "software": true,
+      "policyRound": 336,
+      "capacity": 1,
+      "blocks": 3,
+      "repeats": 3,
+      "samples": [
+        1.133788955,
+        1.1245644300000004,
+        1.1402979720000004
+      ],
+      "seconds": 3.3986513570000008,
+      "bodyStepsPerSecond": 63.55462132210696,
+      "trainableTransitionsPerSecond": 62.67191824818881,
+      "simulatedBodySecondsPerSecond": 0.26481092217544566,
+      "rolloutsPerHour": 3177.731066105348,
+      "tapeBytesPerBlock": 164544
+    },
+    {
+      "adapter": {
+        "name": "google swiftshader",
+        "limit": 134217728,
+        "maxBodies": 307
+      },
+      "software": true,
+      "policyRound": 336,
+      "capacity": 3,
+      "blocks": 3,
+      "repeats": 3,
+      "samples": [
+        2.000203659999999,
+        1.9695120580000003,
+        2.0057985359999986
+      ],
+      "seconds": 5.975514253999998,
+      "bodyStepsPerSecond": 108.44254945358551,
+      "trainableTransitionsPerSecond": 106.93640293339683,
+      "simulatedBodySecondsPerSecond": 0.45167533592188197,
+      "rolloutsPerHour": 5422.127472679276,
+      "tapeBytesPerBlock": 493632
+    },
+    {
+      "adapter": {
+        "name": "google swiftshader",
+        "limit": 134217728,
+        "maxBodies": 307
+      },
+      "software": true,
+      "policyRound": 336,
+      "capacity": 6,
+      "blocks": 3,
+      "repeats": 3,
+      "samples": [
+        3.1707186010000004,
+        3.1502256789999956,
+        3.1395517340000008
+      ],
+      "seconds": 9.460496013999997,
+      "bodyStepsPerSecond": 136.99070303313172,
+      "trainableTransitionsPerSecond": 135.08805437989378,
+      "simulatedBodySecondsPerSecond": 0.570366892887679,
+      "rolloutsPerHour": 6849.535151656586,
+      "tapeBytesPerBlock": 987264
+    },
+    {
+      "adapter": {
+        "name": "google swiftshader",
+        "limit": 134217728,
+        "maxBodies": 307
+      },
+      "software": true,
+      "policyRound": 336,
+      "capacity": 12,
+      "blocks": 3,
+      "repeats": 3,
+      "samples": [
+        5.860066192999999,
+        5.646092859999997,
+        5.615302121000001
+      ],
+      "seconds": 17.121461173999997,
+      "bodyStepsPerSecond": 151.3889482713142,
+      "trainableTransitionsPerSecond": 149.28632398976816,
+      "simulatedBodySecondsPerSecond": 0.6303251370065456,
+      "rolloutsPerHour": 7569.44741356571,
+      "tapeBytesPerBlock": 1974528
+    },
+    {
+      "adapter": {
+        "name": "google swiftshader",
+        "limit": 134217728,
+        "maxBodies": 307
+      },
+      "software": true,
+      "policyRound": 336,
+      "capacity": 24,
+      "blocks": 3,
+      "repeats": 3,
+      "samples": [
+        10.895595999000012,
+        10.929831800999994,
+        10.929248220000009
+      ],
+      "seconds": 32.75467602000002,
+      "bodyStepsPerSecond": 158.2674790260373,
+      "trainableTransitionsPerSecond": 156.0693195951201,
+      "simulatedBodySecondsPerSecond": 0.6589729117541948,
+      "rolloutsPerHour": 7913.373951301865,
+      "tapeBytesPerBlock": 3949056
+    },
+    {
+      "adapter": {
+        "name": "google swiftshader",
+        "limit": 134217728,
+        "maxBodies": 307
+      },
+      "software": true,
+      "policyRound": 336,
+      "capacity": 6,
+      "blocks": 3,
+      "repeats": 3,
+      "samples": [
+        3.196954436999993,
+        3.195229088999986,
+        3.2340630440000093
+      ],
+      "seconds": 9.626246569999989,
+      "bodyStepsPerSecond": 134.6319139631182,
+      "trainableTransitionsPerSecond": 132.76202626918598,
+      "simulatedBodySecondsPerSecond": 0.5605459695472413,
+      "rolloutsPerHour": 6731.595698155909,
+      "tapeBytesPerBlock": 987264
+    }
+  ]
+}

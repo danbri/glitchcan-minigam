@@ -57,6 +57,10 @@ For each four consecutive foundation rounds, train three times on 71 transitions
 
 The absolute checkpoint round determines the schedule. Six exploratory trajectories per round give 24 training rollouts and 3,288 sampled actions per four rounds at foundation level. Replays, deterministic controls and fixed comparisons add no new exploratory experience. A complete eight-batch run of 32 rounds each would provide 1,536 training rollouts including 384 long ones, with 210,432 decisions if all rounds stay at foundation level. That is about 14.6 minutes of summed simulation at 240 Hz. Budget by actual trajectories and clock time, and report both the deployed actor and the latest learner.
 
+The [first revised GitHub batch](https://github.com/danbri/glitchcan-minigam/actions/runs/52995919204) ran 24 exploratory rollouts and 3,288 transitions. The critic advanced from 85 to 93, including one first-moment restart. [Round 336](proprioception/stance-336.json) improved the default mean hold from 70.06 to 74.23 ms and quality from 0.1739 to 0.1762. All six still fell. They hit the grounding threshold about 21 ms earlier on average. Several changes and the preceding rounds contribute to the comparison, so it does not isolate the effect of the new schedule.
+
+See [rollout throughput](ana-throughput.md) for measurements with 1–24 concurrent bodies on a GitHub CPU.
+
 ## Literature and next experiment
 
 - [Schulman et al., PPO, Algorithm 1 and Tables 3–4](https://arxiv.org/abs/1707.06347) reuse collected trajectories for several epochs. Their MuJoCo setting used 2,048 steps per rollout. The humanoid setting used a 512-step horizon with multiple actors. The appropriate horizon depends on physical time. At round 284 the training signal stopped at about 296 ms, before the approximately one-second fall. Keep short milestones while recording through loss of support and landing.
