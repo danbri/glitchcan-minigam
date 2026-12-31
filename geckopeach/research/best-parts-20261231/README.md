@@ -249,3 +249,24 @@ If a part is good: an option (off by default), finite samples at all speeds, pit
 
   The last column is the part of the loss against am_michael that came back (mean of the judges with a loss over 0.03): first correction 0.64, sharper pulses 0.78, with stops and melody 0.88. The first correction does not help the words in noise (-0.4 (1.2)); the sharper pulses do (-10.5 (2.0)).
 - A fault found in question 2: the arm "his lengths" got our melody for OUR times, because the engine copy did not read the times that the program gave (`given.py` of the text-side record was not applied). UTMOS22 3.62 was the warning. The arm is made again with it and scored again; the first number is not used.
+- 06:18 UTC, **question 2: what is still lost by the man** (M, 23 of the 24 new texts, four noises; the stops program left one text out; differences to `both`, standard error):
+
+23 texts
+
+| `both` with | UTMOS22 | SCOREQ | DistillMOS | DNSMOS P.808 | NISQA (not used) |
+|---|---|---|---|---|---|
+| nothing (the level) | 4.156 | 4.305 | 4.293 | 3.887 | 3.708 |
+| his lengths | -0.065 (0.022) | -0.212 (0.017) | -0.070 (0.021) | -0.051 (0.038) | -0.223 (0.045) |
+| his melody | +0.059 (0.014) | +0.096 (0.031) | +0.029 (0.017) | +0.049 (0.020) | +0.099 (0.042) |
+| the true picture | -0.051 (0.024) | -0.059 (0.020) | -0.059 (0.014) | -0.007 (0.027) | -0.076 (0.054) |
+| his lengths, melody and levels | +0.089 (0.018) | +0.093 (0.027) | +0.041 (0.021) | +0.019 (0.035) | +0.055 (0.047) |
+| all parts of his, in our engine | +0.090 (0.023) | +0.063 (0.026) | +0.005 (0.022) | +0.047 (0.030) | +0.128 (0.054) |
+| his own sound | +0.117 (0.029) | +0.011 (0.033) | -0.049 (0.027) | +0.058 (0.039) | +0.210 (0.086) |
+
+**Answer:**
+  - **The melody is the part that stays.** Against am_michael `both` still loses 0.117 (0.029) in UTMOS22 and about 0.06 in DNSMOS P.808. SCOREQ and DistillMOS see no loss. His melody alone gives half of the UTMOS22 back (+0.059), and +0.096 in SCOREQ.
+  - **Lengths:** his lengths with our melody make our man worse in four of five judges (-0.065 in UTMOS22). So our lengths, from many real readers, are not the loss. But our melody was made for our lengths, so a part of this can be a bad fit of the two (I).
+  - **Picture:** the true picture is not better but a little worse (-0.05). The correction learned with other pictures; that can be the reason (I).
+  - **Engine:** with all his parts, `both` minus his own sound is -0.027 in UTMOS22, +0.05 in SCOREQ and DistillMOS. For these judges the engine with the sharper pulses loses nearly nothing now. This says nothing on what a person hears.
+  - Limit: the text-side record found that UTMOS22 also takes points from another good voice of Kokoro with its own melody. So "his melody is better" can also mean "the judge likes the melody of this teacher".
+- **Not done:** no person has listened; Safari and an iPhone; the tilt of the sound at other volumes. The engine files in `geckopeach/` are older than those of the live pages; the full engine is made by `scripts/engine.py` from people-live-17, as in the records before.
