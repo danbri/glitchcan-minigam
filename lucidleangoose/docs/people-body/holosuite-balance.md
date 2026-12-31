@@ -67,3 +67,38 @@ Held-out comparisons report mean terms over the opening and full windows (about 
 Run `node scripts/holosuite-stance.mjs` in `lucidleangoose` with Playwright and Chromium installed. Set `CHROMIUM` to the executable path if needed. The first optional argument is a build directory such as `dist/holosuite`. The second is a round in that build's menu.
 
 The check loads the latest shipped policy by default. It compares the dressed app's lab calls with an independent deterministic training replay every 50 ms across the opening, including the fade of the recruitment costs. Each output line contains one measured frame. It uses software WebGPU and writes no weights. Run this separately from training when investigating disagreements between Holosuite and the recorder.
+
+## Does Ana use head feedback?
+
+Run `node scripts/ana-head-feedback.mjs` from `lucidleangoose` for the latest downloaded policy or pass a round from the menu. This runs the reference body on level ground in Chromium software WebGPU. It verifies the policy digest, starts a fresh body for every condition, and writes one JSON line per 50 ms of simulated time through 600 ms. It leaves the checkpoint, training and viewer unchanged.
+
+| Condition | Change from the intact policy |
+| --- | --- |
+| `vision` | Disconnect the four visual inputs from all 120 central cells |
+| `headGravity` | Disconnect three components of gravity in the head frame |
+| `headMotion` | Disconnect head angular velocity, linear velocity and specific force |
+| `neck` | Disconnect five signals on each of the three neck axes |
+| `allFour` | Disconnect the above 31 signals together |
+| `scmSilent` | Silence only the two sternocleidomastoid paths |
+| `spleniusSilent` | Silence only the two splenius capitis paths |
+| `neckSilent` | Silence excitation of bilateral sternocleidomastoid and splenius capitis |
+| `silent` | Silence excitation of all 150 muscles |
+
+The intact trace includes filtered sensor readings from the last decision, then integrated activation and solver tension for selected paths. `peakDelta` is the largest absolute change in integrated activation across all muscles versus the intact trial at the same time. Multiply by 100 for percentage points. Hip height is in metres, forward mass-centre speed in m/s and angles in degrees. Negative pitch means backward. Passive forces remain. These are closed-loop comparisons, so later changes include downstream mechanical effects. The controller can still use other signals, including pelvis orientation and local muscle feedback.
+
+The head camera samples the procedural floor, sky and props at 16 × 12. Each horizontal half contributes object salience and pooled contrast. The two halves share a viewpoint. Pooling discards explicit vertical position and horizon slope. The Vision L/R readout in the room shows only object salience. A blank room can have zero salience and changing contrast. Check all four values before concluding the camera is idle.
+
+### Reference opening on rounds 912 and 944
+
+Measured on level ground with no cues, props or pushes. At 250 ms the largest activation change across 150 muscles when all four input groups were disconnected was 0.63 percentage points on round 912 and 0.67 on round 944. The vision-only change was 0.24 points on each. This measures sensitivity in one scenario. It cannot establish sensory usefulness under a shove or in a visually rich environment.
+
+World angles at 600 ms, in degrees, follow the Holosuite spirit levels. These are head orientations relative to gravity, distinct from joint angles relative to the chest.
+
+| Active paths silenced | 912 pitch | 912 roll | 944 pitch | 944 roll |
+| --- | ---: | ---: | ---: | ---: |
+| None | −76.1 | −37.4 | −86.5 | −36.2 |
+| Sternocleidomastoid pair | −64.9 | −0.3 | −73.6 | +4.5 |
+| Splenius capitis pair | +12.6 | −38.1 | −0.7 | −34.9 |
+| Both pairs | +7.2 | +4.6 | +0.5 | +5.2 |
+
+On round 944 the right and left sternocleidomastoid activations were 14.8% and 10.0% at 600 ms. The [stance reward](../../src/engine/ana/stance-feedback.js) directly scores head pitch only. The active model's neutral flexion moment arms for paths 34/70 and 35/71 are about +17.3 and −64.7 mm. Multiplying by their nominal 240 and 310 N capacities gives about +4.1 and −20.1 N·m per side before force-length, velocity or activation effects. These values describe the model, not human reference measurements. Check the attachment geometry and missing contributors before using a reward change to compensate for this leverage difference.
