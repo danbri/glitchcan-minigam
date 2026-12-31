@@ -1,0 +1,24 @@
+"""What is too smooth? The same measures for each voice.   python3 life.py <out.json> <ids> <name>=<folder with <noise>/<id>.wav>@<person.pkl or root of make.mjs, for the pulse times> ...      (person.pkl: inputs.py; root: <root>/teacher/<id>.vo.npy)
+change: spread (dB) of the size from one period to the next in 8 bands. rough: the part that is not equal in two neighbour periods against the whole (dB) in 4 bands (each pair is first laid on its best place, up to 0.4 ms). deep: depth between the harmonics (dB), windows of 4 periods, 3 bands.
+quick: movement (dB, root mean square) of 24 band levels at 4 to 16, 16 to 30 and 30 to 50 Hz. level: level of 8 bands against 0.1 to 1 kHz (dB), in periods with voice."""
+import json, os, pickle, sys, numpy as np, soundfile as sf; from scipy.signal import butter, sosfiltfilt
+FS = 16000; SOS = butter(4, [70, 7200], 'band', fs=FS, output='sos'); E8 = np.array([100, 500, 1000, 1700, 2500, 3500, 4500, 5700, 7000]); E4 = [100, 700, 2500, 4500, 7000]; E3 = [100, 1000, 2500, 5000]; db = lambda x: 10 * np.log10(x + 1e-12)
+mel = lambda f: 2595 * np.log10(1 + np.asarray(f, float) / 700); back = lambda m: 700 * (10 ** (m / 2595) - 1); E24 = back(np.linspace(mel(100), mel(7000), 25))
+def one(x, g, v):
+    x = sosfiltfilt(SOS, x); t = g * FS; T = np.diff(t); n = 256; o = {}; k = np.array([i for i in range(2, len(T) - 3) if v[i - 1:i + 3].min() > 0 and abs(np.log(T[i + 1] / T[i])) < .1 and T[i:i + 2].max() < 230 and T[i:i + 2].min() > 60 and t[i + 3] + 40 < len(x) and t[i - 2] > 40]); at = lambda c, T: np.interp(c[..., None] + np.arange(n) / n * T[..., None], np.arange(len(x)), x)
+    f = np.arange(1, n // 2) / T[k][:, None] * FS; F = lambda s: np.fft.rfft(s, axis=-1)[..., 1:n // 2] / n * np.sqrt(2 * T[k])[:, None]; A = F(at(t[k], T[k])); sh = np.linspace(-6.4, 6.4, 65); B = np.stack([F(at(t[k + 1] + s, T[k + 1])) for s in sh]); lo = f < 3000; B = B[np.argmax((np.conj(A)[None] * B * lo[None]).real.sum(-1), 0), np.arange(len(k))]
+    band = lambda P, e: np.stack([(P * ((f >= a) & (f < b))).sum(1) for a, b in zip(e[:-1], e[1:])], 1); a, b = band(abs(A) ** 2, E8), band(abs(B) ** 2, E8); o['change'] = db(b) - db(a); o['level'] = db(a); o['d2'] = band(abs(A - B) ** 2, E4) / 2; o['a2'] = band((abs(A) ** 2 + abs(B) ** 2) / 2, E4)
+    m = 512; w = .5 - .5 * np.cos(2 * np.pi * np.arange(m) / m); c = t[k] - T[k]; q = np.interp(np.arange(m)[None] / m * 4, np.arange(5), np.zeros(5)); pos = np.stack([np.interp(np.arange(m) / m * 4, np.arange(5), t[i - 1:i + 4]) for i in k]); S = np.abs(np.fft.rfft(np.interp(pos, np.arange(len(x)), x) * w, axis=1)) ** 2; h = np.arange(1, 50); f4 = h / T[k][:, None] * FS; top, val = S[:, 4 * h], S[:, 4 * h + 2]
+    o['top'], o['val'] = (np.stack([(Z * ((f4 >= a) & (f4 < b))).sum(1) for a, b in zip(E3[:-1], E3[1:])], 1) for Z in (top, val))
+    X = np.stack([x[i:i + 160] for i in range(0, len(x) - 160, 80)]) * np.hanning(160); P = np.abs(np.fft.rfft(X, 512)) ** 2; ff = np.arange(257) * FS / 512; L = np.stack([P[:, (ff >= a - 16) & (ff < b + 16)].mean(1) for a, b in zip(E24[:-1], E24[1:])], 1); e = P.sum(1); L = db(L + L.max(0) * 1e-5); on = np.convolve(e > np.percentile(e, 95) * 10 ** -3, np.ones(9), 'same') > 0; i, j = np.flatnonzero(on)[[0, -1]]; L = L[i:j] - L[i:j].mean(0); Y = np.abs(np.fft.rfft(L * np.hanning(len(L))[:, None], axis=0)) ** 2 / (np.hanning(len(L)) ** 2).sum() / len(L) * 2; mf = np.arange(len(Y)) * 200 / len(L)
+    o['quick'] = np.array([[np.sqrt(Y[(mf >= a) & (mf < b)].sum(0).mean()) for a, b in ((4, 16), (16, 30), (30, 50))]]); return o
+if __name__ == '__main__':
+    out, ids, *names = sys.argv[1:]; J = json.load(open(out)) if os.path.exists(out) else {}
+    for a in names:
+        n, d = a.split('=', 1); d, p = d.split('@'); D = pickle.load(open(p, 'rb'))['D'] if p.endswith('.pkl') else None; R = []
+        for i in ids.split(','):
+            if D is not None and i not in D: continue
+            g, v = (np.asarray(D[i]['gci'], float), np.asarray(D[i]['vo'], float)) if D is not None else np.load(f'{p}/teacher/{i}.vo.npy').astype(float)
+            R += [one(sf.read(f'{d}/{s}/{i}.wav')[0].astype(float), g, v) for s in sorted(os.listdir(d)) if s.isdigit()]
+        c = {k: np.concatenate([r[k] for r in R]) for k in R[0]}; lev = 10 ** (c['level'] / 10); loud = lev.sum(1) > np.median(lev.sum(1)) * .1; r = dict(change=[round(float(np.subtract(*np.percentile(c['change'][loud, j], [84, 16])) / 2), 2) for j in range(8)], rough=np.round(np.median(db(c['d2'][loud]) - db(c['a2'][loud]), 0), 1).tolist(), deep=np.round(np.median(db(c['top'][loud]) - db(c['val'][loud]), 0), 1).tolist(), quick=np.round(c['quick'].mean(0), 2).tolist(), level=np.round(db(lev[loud].mean(0)) - db(lev[loud][:, :2].sum(1).mean()), 1).tolist(), periods=int(loud.sum())); J[n] = r; print(n, r, flush=True)
+    json.dump(J, open(out, 'w'), indent=0)

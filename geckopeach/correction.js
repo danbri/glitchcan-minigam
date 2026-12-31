@@ -22,9 +22,17 @@ export class CorrectionNet {
   // numbers: Int8Array, all layers one after the other. scale: for each column, or for each row of a layer over time.
   // raise: added to the level of each pulse (ln), so that a weaker voice comes into the range of the inputs.
   // stretch: for a body that is so many times as long as the one it learned with: the places of its numbers move up by 1 / stretch.
-  constructor({ names, mean, deviation, layers, much = 1, raise = 0, stretch = 1 }, numbers) {
-    Object.assign(this, { names, mean, deviation, much, raise })
+  // For sounds with voice, over 1 kHz: pulses, noise: ln that is added to all sizes there. sharp: for the audio thread,
+  // the sharp closing of the folds (class Closing of geckospeach-core.js), or nothing.
+  // bright: dB over 1 kHz, for a person with `clear` (research/clear-words-20261231/README.md).
+  constructor({ names, mean, deviation, layers, much = 1, raise = 0, stretch = 1, pulses = 0, noise = 0, sharp = null, bright = 0 }, numbers) {
+    Object.assign(this, { names, mean, deviation, much, raise, sharp })
     this.places = stretch === 1 ? null : [BANDS, PHASES, NOISE, NOISE, NOISE, NOISE].map((n) => movedPlaces(n, stretch))
+    const brighter = (count) => Array.from({ length: count }, (_, j) => (bright / 8.686) * clip((bandAt(j, count) - 700) / 600, 0, 1))
+    const noise4 = [1, 2, 3, 4].flatMap(() => brighter(NOISE))
+    this.bright = [...brighter(BANDS), ...new Array(PHASES).fill(0), ...noise4]
+    const over = (count, size) => Array.from({ length: count }, (_, j) => size * clip((bandAt(j, count) - 900) / 300, 0, 1))
+    this.more = [...over(BANDS, pulses), ...new Array(PHASES).fill(0), ...over(NOISE, noise), ...over(NOISE, noise), ...over(NOISE, noise), ...over(NOISE, noise)]
     let at = 0
     for (const { name, rows, columns, scale } of layers) {
       const w = new Float32Array(rows * columns)
@@ -73,8 +81,9 @@ const bend = (x) => {
 
 // Steps of 10 ms and pulses come in. The numbers of a pulse come out as soon as 0.42 s after it are known.
 export class Corrector {
-  constructor(net) {
+  constructor(net, clear = false) {
     this.net = net
+    this.clear = clear
     this.inputs = [] // for each step
     this.steps = 0
     this.pulses = [] // { time, slack, level, period, tone, voiced }
@@ -162,7 +171,8 @@ export class Corrector {
       const u = Math.max(0, pulses[this.done].time / STEP)
       const i = Math.floor(u)
       if (!heard[i + 1]) break
-      out.push(this.numbersOf(this.done, heard[i], heard[i + 1], u - i))
+      const y = this.numbersOf(this.done, heard[i], heard[i + 1], u - i)
+      out.push(this.clear ? y.map((v, j) => v + this.net.bright[j]) : y)
     }
     const values = new Float32Array(NUMBERS * out.length)
     out.forEach((v, k) => values.set(v, NUMBERS * k))
@@ -188,7 +198,8 @@ export class Corrector {
     y.set(net.dense('pulse2', bend(net.dense('pulse1', x))))
     y.set(net.dense('noise2', bend(net.dense('noise1', x))), BANDS + PHASES)
     // The sizes as ln, not over 3; the phases as angles.
-    return this.moved(y).map((v, j) => (j < BANDS || j >= BANDS + PHASES ? 3 * Math.tanh((net.much * v) / 3) : 3 * net.much * v))
+    const voiced = clip(2 * p.voiced - 0.5, 0, 1)
+    return this.moved(y).map((v, j) => (j < BANDS || j >= BANDS + PHASES ? 3 * Math.tanh((net.much * v + voiced * net.more[j]) / 3) : 3 * net.much * v))
   }
 }
 
@@ -355,6 +366,8 @@ export class PulseFilter {
 }
 const powerOf2 = (x) => 2 ** Math.ceil(Math.log2(x) - 1e-9)
 const mel = (hz) => 2595 * Math.log10(1 + hz / 700)
+// The frequency of number j of `count` numbers at even places of the scale of the ear, 60 to 7600 Hz.
+const bandAt = (j, count) => 700 * (10 ** ((mel(60) + (j / (count - 1)) * (mel(7600) - mel(60))) / 2595) - 1)
 // For each frequency of a spectrum: between which two of `count` numbers it is, and where. The numbers are at even places of the scale of the ear, 60 to 7600 Hz.
 // The network heard nothing over 7.3 kHz. Over that, a size goes back to no change at 9.5 kHz (`much`), and a phase stays.
 const [LEARNED, NOTHING] = [7300, 9500] // Hz
