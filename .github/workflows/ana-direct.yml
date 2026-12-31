@@ -2,6 +2,11 @@ name: Ana direct muscle PPO
 on:
   workflow_dispatch:
     inputs:
+      publish_run:
+        type: string
+        description: Optional failed publication to retry from the same master learner and motor
+        required: false
+        default: ''
       rounds:
         type: choice
         description: Additional paired stance rounds (six explorers and six controls)
@@ -21,7 +26,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   practice:
-    if: github.ref == 'refs/heads/master'
+    if: github.ref == 'refs/heads/master' && !inputs.publish_run
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -72,6 +77,12 @@ jobs:
 
   publish:
     needs: practice
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/master' &&
+      (needs.practice.result == 'success' ||
+       (needs.practice.result == 'skipped' && inputs.publish_run != ''))
+    env:
+      SOURCE_RUN: ${{ inputs.publish_run || github.run_id }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -89,8 +100,38 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Verify source of a saved practice batch
+        if: inputs.publish_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_RUN" =~ ^[1-9][0-9]*$ ]]
+          base=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" --jq '
+            select(.path == ".github/workflows/ana-direct.yml" and
+              .head_repository.full_name == .repository.full_name and
+              .event == "workflow_dispatch" and .head_branch == "master" and
+              .conclusion == "failure") | .head_sha')
+          [[ "$base" =~ ^[0-9a-f]{40}$ ]]
+          gh auth setup-git
+          git fetch --depth=1 origin "$base"
+          # The viewer may have changed. The engine, incumbent, trainer
+          # and continuation must still match the original comparison.
+          bash lucidleangoose/scripts/ana-stance-sync.sh engine > "$RUNNER_TEMP/actor"
+          mapfile -t engine < <(cut -f2 "$RUNNER_TEMP/actor")
+          git diff --exit-code --name-only "$base" HEAD -- "${engine[@]}" \
+            lucidleangoose/src/engine/ana/muscle-policy.json \
+            lucidleangoose/docs/people-body/proprioception
       - uses: actions/download-artifact@v4
+        if: inputs.publish_run == ''
         with:
+          name: ana-proprioception
+          path: ${{ runner.temp }}/ana
+      - uses: actions/download-artifact@v4
+        if: inputs.publish_run != ''
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ env.SOURCE_RUN }}
           name: ana-proprioception
           path: ${{ runner.temp }}/ana
       - name: Compare against the default and build only a winner
@@ -102,7 +143,13 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           npm ci --ignore-scripts
           export ANA_BUILD_INPUTS="$RUNNER_TEMP/ana-inputs"
-          bash scripts/ana-stance-publish.sh "$RUNNER_TEMP/ana" "$TRAINER" "$GITHUB_RUN_ID" "$ROUNDS"
+          if [[ "$SOURCE_RUN" != "$GITHUB_RUN_ID" ]]; then
+            # A mismatched round count must not publish a prefix of a larger batch.
+            last=$(find "$RUNNER_TEMP/ana" -name 'round-*.json' -printf '%f\n' | sort -V | tail -1)
+            base=$(basename docs/people-body/proprioception/round-*.json .json)
+            [[ "$last" == "round-$(("${base#round-}"+ROUNDS)).json" ]]
+          fi
+          bash scripts/ana-stance-publish.sh "$RUNNER_TEMP/ana" "$TRAINER" "$SOURCE_RUN" "$ROUNDS"
       - name: Fast-forward master and continue within the requested limit
         env:
           GH_TOKEN: ${{ github.token }}
