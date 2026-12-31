@@ -1,0 +1,54 @@
+# Is a long melody training with a small language model worth it? A cheap test (started 31 December 2026, 22:05 UTC)
+
+Branch `wip/geckospeach-probe` = `wip/geckospeach-slide-check` + this folder. Marks: M measured, R read, I inferred, N not tested. Standard errors (SE) in ( ), readers as groups.
+**No person has judged this. Only the owner's ear decides; a computer score never proves a good voice.**
+Sections 1 to 5 were written and pushed before any number of this work.
+
+## 1. The question
+The melody networks of the page (`r` readers, `p` present) know the sounds, the strong syllables, the commas and the length of a sentence. They do not know what the text means. Does a language model that is already trained, and only reads the text, say enough more about the pitch of real readers, so that about 5 hours of training are worth it?
+No large training is done here. The language models are frozen. On their outputs I make only small fits (two layers at most).
+
+## 2. Data and targets
+- LibriTTS (CC BY 4.0, H. Zen and others, 2019), only numbers, from the tables of `../reader-melody-20261231/`: learning of the small fits `train.clean.100` (244 readers, 32,460 sentences); **choice on `dev.clean`** (39 readers); **answer on readers that no choice used**: `test.clean` (38), `dev.other` and `test.other` (66), and the 66 readers of the ends-check (`nr`). 170 readers.
+- For each syllable: **height** = mean of the measured points of the pitch; **movement** = the straight line through the points, last less first. Semitones; each reader with his own middle and his own spread. The times are those of the reader.
+- **Height is scored inside the sentence** (less the mean of the sentence, for the reader and for us). The height of the whole sentence is a separate number.
+- `share` = part of the variance that is explained (1 = all). **`E` = the mean of the share of height and the share of movement.** r is given too.
+- Base: `r`, `p` and the older half `h` get the best factor and middle for each sex on `dev.clean` (so their too large width does not count against them). `b` = the best straight mix of `r`, `p`, `h`.
+
+## 3. Arms
+Each arm is a network of two layers (the same size, the same learning), and then a straight mix with `r`, `p`, `h` (few numbers, from `dev.clean`).
+| name | the small fit gets |
+|---|---|
+| `a` | only the inputs that our network has already (200 numbers: sounds, strong or not, commas, place, how usual the word is ...). **Control (a)** |
+| `t` | `a` + a fixed vector for the word and its neighbours, without context: a table for each word |
+| `S`, `M`, `L` | `a` + the outputs of a small (about 20 million numbers), middle (about 110) and larger language model for the word and its neighbours |
+| `..x` | the same, but the model read the sentence with its words in another order (each word gets the output at its new place). **Control (b)** |
+| `..o` | `a` + the outputs of another sentence. **Control (b)** |
+| `..c` | the same, but the model also read the sentences before. **Control (c)** |
+
+**Ceiling (question B).** Two readers of the same text: what is common to them = the mean product of their normalised pitch. This is the largest share that a program can explain that knows the text but not the reader. CMU ARCTIC (ten readers; free licence) for plain single sentences; for stories the sentences of LibriTTS that two readers have both read, if there are enough.
+**Data (question D).** Fits on 1/8, 1/4, 1/2 and all readers of `train.clean.100`, for `a` and for the best language model.
+
+## 4. Rules (I keep them)
+1. **The training is worth it** if, on the 170 new readers, `E` of the best language model (chosen on `dev.clean`) is **1.20 times `E` of `a` or more**, and the difference is over 0 by 2 SE. The ceiling is the same number for both, so this is also "a fifth more of the common part".
+2. The gain must come from the text: `..x` and `..o` keep not more than a third of it. If they keep more, only the rest counts for rule 1.
+3. If rule 1 is not met with this data, but the curve of question D says that 4 times the data (`train.clean.360` too) brings the ratio to 1.20 at the middle of my range: "worth it only with all the data", and the risk is said.
+4. Question 6 (recordings) is only done if the ratio is 1.10 or more and over 2 SE. "No loss" = the mean of UTMOS22, SCOREQ and DistillMOS, new less `p`, is -0.02 or higher in the clips that differ, and wrong words in noise not over +1 point and 2 SE. A loss there: no training.
+5. A gain only in places that nobody hears is no gain: I give the size of the change in semitones too.
+If rule 1 fails: the advice is **do not train**.
+
+## 5. Forecasts (I, before any number)
+| | height, movement |
+|---|---|
+| share of `p` with the best factor / mix `b` | 0.33, 0.15 / 0.35, 0.17 |
+| control `a` | 0.37, 0.22 |
+| `t` / `S` / `M` / `L` | +0.01 / +0.02 / +0.03 / +0.035 in `E` over `a` |
+| ratio best to `a` | 1.11; chance that rule 1 is met 15 % |
+| words in another order / another sentence | +0.003 / 0.000 |
+| with the sentences before | +0.003 more |
+| ceiling, plain sentences / stories | 0.70, 0.50 / 0.50, 0.30 |
+| twice the data | `a` +0.004, language model +0.008 in `E` |
+| where | commas and strong words that are not the usual ones; not the ends of statements (free choice); questions a little |
+| recordings, new melody less `p` | 0.00 (0.02) |
+
+## 6. Log
