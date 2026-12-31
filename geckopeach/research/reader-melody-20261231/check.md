@@ -57,3 +57,32 @@ The record says "no": the drawn melody `n` must not take the place of the presen
 | chance that the "no" of the record stands | 92 % |
 
 ## 6. Log
+- 12:20 UTC, **A, the numbers of the record are right** (M, `check/scripts/again.py`). Again from the files, with SE over the 33 readers: `n` - `p` UTMOS22 -0.119 (0.015), SCOREQ -0.150 (0.021), DistillMOS -0.122 (0.028). ARCTIC, SE over the ten readers: `p` - other +0.066 (0.011), +0.072 (0.015), -0.001 (0.018); `n` - other -0.068 (0.015), -0.119 (0.011), -0.106 (0.027). The order plan, freeze, test in the history of the branch is right: the freeze (09:04) is before the first number of the test (09:09).
+- Same time, **C, what "1 of 66" shows** (M, `check/scripts/misfit.py`, `check/data/measures-misfit.txt`):
+
+| melody | measures outside, of 66 | likeness with the reader, women, men |
+|---|---|---|
+| the readers themselves | 0 (not 6, as the table of 09:03 says) | 1 |
+| `n`, and a second drawing `n2` | 1, 1 | 0.39, 0.43; 0.39, 0.41 |
+| **`x`: the melody of ANOTHER sentence of the reader** | **8** | 0.21, 0.17 |
+| `r` | 9 | 0.51, 0.56 |
+| `p` | 18 | 0.53, 0.62 |
+| `s`: the syllables of the right sentence in another order | 24 | 0.00, 0.00 |
+| `h` | 27 | 0.48, 0.58 |
+
+  By my rule (6 or more) rule 2 does show something, and `n` is really better than `x`. **But a melody of a wrong sentence is outside in fewer measures (8) than our present melody (18).** So the count says how varied a melody is, not if it fits the words. It must never be a reason by itself to take a melody. My forecast (1 and 12) was too low.
+- Same time, **D, the ends of the statements in our engine** (M, 1,959 statements of `test.clean`, our own times, points of the pitch, no sound; `check/scripts/ends.py`, `place.py`, `agree.py`):
+
+| share of the statements, % | readers (men, women) | present man, woman | new man, woman |
+|---|---|---|---|
+| go up by 2 semitones or more at the end | 16.9 (1.4), 25.7 (1.2) | **0.4, 1.7** | 24.9 (1.7), 29.4 (1.3) |
+| go up by 4 or more | 8.2, 12.1 | 0.0, 0.0 | 9.9, 13.2 |
+| end over the middle of the sentence | 10.1, 11.0 | **0.0, 0.0** | 7.9, 9.0 |
+
+  - On the same sentences the new man goes up more often than the readers by +8.3 (2.2) points, the new woman by +3.8 (1.7). By my rule this is a **new fault**, but a small one. For the times of the readers it is not there: `n` 18.8 (1.1) %, readers 21.0 (1.1) %.
+  - In 20 plain single sentences (ARCTIC), where readers nearly always end low (over the middle: 1 to 3 %), `n` ends over the middle in 7 (2.6) % (men) and 12.5 (4.0) % (women). This is the part that an ear can hear as an unfinished sentence.
+  - **`n` does not know where to go up:** where the reader goes up, `n` does in 25 % (man) and 32 % (woman); where he does not, in 25 and 29 %. But real readers do not agree either: where one of the ARCTIC readers goes up, 19 % of the others do; where he does not, 15 %. So this is the free choice of a reader, not an error that a better network can take away.
+  - **The present melody is worse in our engine than the record says:** not one of 1,959 statements ends over its middle, and 0.4 and 1.7 % go up. On the times of the readers it was 1 %.
+  - Last sentence of a paragraph: readers go up in 21.9 (2.2) %, `n` 19.4 (2.1), `p` 1.4. So the end of a paragraph is not special for real readers, and `n` is right there.
+  - The highest syllable and the largest step: `n` is over the 99.5 % of the readers in 0.0 to 0.2 % of the sentences. No fault.
+- Same time, **E, questions, points of the pitch** (M). 12 plain ones: up by 2 or more: both men 12, both women 9 (three more are up by 1.6 to 1.7). 12 others: the repair works for "You're leaving already?", "Really?", a part with "if" before it, "Excuse me, ...", "..., please?", and inside a paragraph. It does not work for tags ("doesn't it?") and for "A or B?": there the new persons draw by lot. "Would you like the red one or the green one?" goes up by 6.0 and 5.2 at the end; the present ones fall, and for a choice this is right. One drawing for each, so this is an example and no share.

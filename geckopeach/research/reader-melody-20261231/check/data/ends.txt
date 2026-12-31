@@ -1,0 +1,46 @@
+
+men highest syllable of a sentence, 99.5 % of the sentences of readers: 11.7 semitones; largest step 14.7
+manboth middle 2.1, SD 3.05 ; readers SD 3.36
+mantune middle 1.6, SD 3.67 ; readers SD 3.36
+.
+readers                 686 | up by 2  16.9 (1.4) | up by 4   8.2 (1.0) | last syllable rises over 1  12.2 (1.3) | ends over the mean  10.1 (1.1) | up by 2 AND over the mean   6.3 (0.9) | highest over the 99.5 % of readers   0.4 (0.3) | step over their 99.5 %   0.6 (0.3)
+manboth                 686 | up by 2   0.4 (0.3) | up by 4   0.0 (0.0) | last syllable rises over 1   0.6 (0.3) | ends over the mean   0.0 (0.0) | up by 2 AND over the mean   0.0 (0.0) | highest over the 99.5 % of readers   0.0 (0.0) | step over their 99.5 %   0.0 (0.0)
+mantune                 686 | up by 2  24.9 (1.7) | up by 4   9.9 (1.1) | last syllable rises over 1  17.8 (1.5) | ends over the mean   7.9 (1.0) | up by 2 AND over the mean   6.0 (0.9) | highest over the 99.5 % of readers   0.0 (0.0) | step over their 99.5 %   0.0 (0.0)
+   strongest rises: [(np.float64(13.6), np.float64(2.5), '2830_3980_000070_000001|.'), (np.float64(12.0), np.float64(1.0), '260_123286_000048_000000|.'), (np.float64(11.6), np.float64(2.3), '8455_210777_000014_000000|.'), (np.float64(10.9), np.float64(0.6), '1188_133604_000028_000003|.')]
+yn
+readers                  23 | up by 2  78.3 (8.6) | up by 4  65.2 (9.9) | last syllable rises over 1  69.6 (9.6) | ends over the mean  69.6 (9.6) | up by 2 AND over the mean  60.9 (10.2) | highest over the 99.5 % of readers   0.0 (0.0) | step over their 99.5 %   0.0 (0.0)
+manboth                  23 | up by 2  87.0 (7.0) | up by 4  65.2 (9.9) | last syllable rises over 1  82.6 (7.9) | ends over the mean  65.2 (9.9) | up by 2 AND over the mean  60.9 (10.2) | highest over the 99.5 % of readers   0.0 (0.0) | step over their 99.5 %   0.0 (0.0)
+mantune                  23 | up by 2  87.0 (7.0) | up by 4  65.2 (9.9) | last syllable rises over 1  82.6 (7.9) | ends over the mean  65.2 (9.9) | up by 2 AND over the mean  60.9 (10.2) | highest over the 99.5 % of readers   0.0 (0.0) | step over their 99.5 %   0.0 (0.0)
+say
+readers                  16 | up by 2  75.0 (10.8) | up by 4  50.0 (12.5) | last syllable rises over 1  62.5 (12.1) | ends over the mean  75.0 (10.8) | up by 2 AND over the mean  68.8 (11.6) | highest over the 99.5 % of readers   0.0 (0.0) | step over their 99.5 %   0.0 (0.0)
+manboth                  16 | up by 2  81.2 (9.8) | up by 4  50.0 (12.5) | last syllable rises over 1  75.0 (10.8) | ends over the mean  37.5 (12.1) | up by 2 AND over the mean  37.5 (12.1) | highest over the 99.5 % of readers   0.0 (0.0) | step over their 99.5 %   0.0 (0.0)
+mantune                  16 | up by 2  81.2 (9.8) | up by 4  50.0 (12.5) | last syllable rises over 1  75.0 (10.8) | ends over the mean  37.5 (12.1) | up by 2 AND over the mean  37.5 (12.1) | highest over the 99.5 % of readers   0.0 (0.0) | step over their 99.5 %   0.0 (0.0)
+wh
+readers                  18 | up by 2  33.3 (11.1) | up by 4  22.2 (9.8) | last syllable rises over 1  27.8 (10.6) | ends over the mean  44.4 (11.7) | up by 2 AND over the mean  27.8 (10.6) | highest over the 99.5 % of readers   5.6 (5.4) | step over their 99.5 %   0.0 (0.0)
+manboth                  18 | up by 2  16.7 (8.8) | up by 4   0.0 (0.0) | last syllable rises over 1   5.6 (5.4) | ends over the mean   5.6 (5.4) | up by 2 AND over the mean   5.6 (5.4) | highest over the 99.5 % of readers   0.0 (0.0) | step over their 99.5 %   0.0 (0.0)
+mantune                  18 | up by 2  22.2 (9.8) | up by 4  11.1 (7.4) | last syllable rises over 1  11.1 (7.4) | ends over the mean  27.8 (10.6) | up by 2 AND over the mean  11.1 (7.4) | highest over the 99.5 % of readers   0.0 (0.0) | step over their 99.5 %   0.0 (0.0)
+
+women highest syllable of a sentence, 99.5 % of the sentences of readers: 11.7 semitones; largest step 14.6
+womanclear middle 1.6, SD 2.88 ; readers SD 3.56
+womantune middle 1.2, SD 3.45 ; readers SD 3.56
+.
+readers                1273 | up by 2  25.7 (1.2) | up by 4  12.1 (0.9) | last syllable rises over 1  21.1 (1.1) | ends over the mean  11.0 (0.9) | up by 2 AND over the mean   6.8 (0.7) | highest over the 99.5 % of readers   0.5 (0.2) | step over their 99.5 %   0.6 (0.2)
+womanclear             1273 | up by 2   1.7 (0.4) | up by 4   0.0 (0.0) | last syllable rises over 1   2.7 (0.5) | ends over the mean   0.0 (0.0) | up by 2 AND over the mean   0.0 (0.0) | highest over the 99.5 % of readers   0.0 (0.0) | step over their 99.5 %   0.0 (0.0)
+womantune              1273 | up by 2  29.4 (1.3) | up by 4  13.2 (0.9) | last syllable rises over 1  21.7 (1.2) | ends over the mean   9.0 (0.8) | up by 2 AND over the mean   6.5 (0.7) | highest over the 99.5 % of readers   0.0 (0.0) | step over their 99.5 %   0.2 (0.1)
+   strongest rises: [(np.float64(15.5), np.float64(4.5), '1580_141084_000065_000000|.'), (np.float64(14.6), np.float64(1.1), '4970_29095_000044_000000|.'), (np.float64(14.5), np.float64(2.3), '8555_284447_000009_000000|.'), (np.float64(13.5), np.float64(6.9), '1580_141083_000046_000000|.')]
+yn
+readers                  39 | up by 2  74.4 (7.0) | up by 4  59.0 (7.9) | last syllable rises over 1  76.9 (6.7) | ends over the mean  53.8 (8.0) | up by 2 AND over the mean  48.7 (8.0) | highest over the 99.5 % of readers   5.1 (3.5) | step over their 99.5 %   0.0 (0.0)
+womanclear               39 | up by 2  94.9 (3.5) | up by 4  51.3 (8.0) | last syllable rises over 1  84.6 (5.8) | ends over the mean  33.3 (7.5) | up by 2 AND over the mean  33.3 (7.5) | highest over the 99.5 % of readers   0.0 (0.0) | step over their 99.5 %   0.0 (0.0)
+womantune                39 | up by 2  97.4 (2.5) | up by 4  51.3 (8.0) | last syllable rises over 1  84.6 (5.8) | ends over the mean  30.8 (7.4) | up by 2 AND over the mean  30.8 (7.4) | highest over the 99.5 % of readers   0.0 (0.0) | step over their 99.5 %   0.0 (0.0)
+say
+readers                  42 | up by 2  64.3 (7.4) | up by 4  50.0 (7.7) | last syllable rises over 1  59.5 (7.6) | ends over the mean  59.5 (7.6) | up by 2 AND over the mean  50.0 (7.7) | highest over the 99.5 % of readers   0.0 (0.0) | step over their 99.5 %   0.0 (0.0)
+womanclear               42 | up by 2  57.1 (7.6) | up by 4  23.8 (6.6) | last syllable rises over 1  47.6 (7.7) | ends over the mean  28.6 (7.0) | up by 2 AND over the mean  28.6 (7.0) | highest over the 99.5 % of readers   0.0 (0.0) | step over their 99.5 %   0.0 (0.0)
+womantune                42 | up by 2  83.3 (5.8) | up by 4  35.7 (7.4) | last syllable rises over 1  69.0 (7.1) | ends over the mean  38.1 (7.5) | up by 2 AND over the mean  35.7 (7.4) | highest over the 99.5 % of readers   2.4 (2.4) | step over their 99.5 %   0.0 (0.0)
+wh
+readers                  56 | up by 2  41.1 (6.6) | up by 4  23.2 (5.6) | last syllable rises over 1  39.3 (6.5) | ends over the mean  14.3 (4.7) | up by 2 AND over the mean  12.5 (4.4) | highest over the 99.5 % of readers   0.0 (0.0) | step over their 99.5 %   0.0 (0.0)
+womanclear               56 | up by 2   3.6 (2.5) | up by 4   1.8 (1.8) | last syllable rises over 1   3.6 (2.5) | ends over the mean   1.8 (1.8) | up by 2 AND over the mean   1.8 (1.8) | highest over the 99.5 % of readers   0.0 (0.0) | step over their 99.5 %   0.0 (0.0)
+womantune                56 | up by 2  46.4 (6.7) | up by 4  35.7 (6.4) | last syllable rises over 1  33.9 (6.3) | ends over the mean  19.6 (5.3) | up by 2 AND over the mean  12.5 (4.4) | highest over the 99.5 % of readers   0.0 (0.0) | step over their 99.5 %   0.0 (0.0)
+or
+readers                   5 | up by 2  80.0 (17.9) | up by 4  60.0 (21.9) | last syllable rises over 1  20.0 (17.9) | ends over the mean  60.0 (21.9) | up by 2 AND over the mean  40.0 (21.9) | highest over the 99.5 % of readers   0.0 (0.0) | step over their 99.5 %   0.0 (0.0)
+womanclear                5 | up by 2  20.0 (17.9) | up by 4   0.0 (0.0) | last syllable rises over 1  20.0 (17.9) | ends over the mean   0.0 (0.0) | up by 2 AND over the mean   0.0 (0.0) | highest over the 99.5 % of readers   0.0 (0.0) | step over their 99.5 %   0.0 (0.0)
+womantune                 5 | up by 2 100.0 (0.0) | up by 4  80.0 (17.9) | last syllable rises over 1  80.0 (17.9) | ends over the mean  80.0 (17.9) | up by 2 AND over the mean  80.0 (17.9) | highest over the 99.5 % of readers   0.0 (0.0) | step over their 99.5 %   0.0 (0.0)
