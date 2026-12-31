@@ -120,11 +120,15 @@ fn interoception(){
  // direction and progress towards the feet through the entire sit-up.
  let rising=state[14]>=2.;
  let scale=select(6.,1.4,rising);
+ // During the transfer the usual knee encoding clips every bend
+ // over 1.2 rad to the same value. Map the full flexion range.
+ let knees=vec2f(q(20),q(26));
+ let bend=select(knees-.2,.75*knees-.94,rising && state[17]<0.);
  let height=x(1)-x(23);
  let values=array<f32,${features}>(
    offset.x*scale,offset.y*scale,x(8)*1.5,x(10)*1.5,x(9),x(20)*3.,x(22)*3.,x(14)*.4,x(12)*.4,select((height-.957)*4.,(height-.5)*2.,rising),
    load(0)/weight-.5,load(1)/weight-.5,length(vec(95).xz)*3.,length(vec(101).xz)*3.,x(27)/weight,
-   q(20)-.2,q(26)-.2,max(0.,limits-.80)*5.,speed/82.,position/82.,
+   bend.x,bend.y,max(0.,limits-.80)*5.,speed/82.,position/82.,
    sqrt(activity/${muscles}.),reserve/max(capacity,.001),tension/(weight*12.),extent/${muscles}.-1.,rates/30.,power/500.,
    touch.x,touch.y,tissue,length(vec(88))/(mass*3.13),
    state[recent],state[recent+1],state[recent+2],state[recent+3],wind.x/12.,wind.z/12.,

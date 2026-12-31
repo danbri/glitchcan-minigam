@@ -849,3 +849,25 @@ in the matched slower fall, but peak head load increased from zero to
 [checkpoints](captures/ctrnn-52874330381/) preserve training state for
 experiments. They have no role in the preview. Each stream's final
 training update came after its last completed paired screen.
+
+### Keeping support during a seated lean
+
+A forward lean can turn the chest toward the floor while the pelvis
+and both feet are still supporting the body. The old timeout restarted
+a prone roll from this position. Once the feet catch in a supported
+seat, the GPU now requests a tuck and a forward reach through the same
+muscle allocator. The knee sensors cover deep bends in this phase.
+The floor retry waits until upright support is lost. The hip height,
+distance and foot load required for extension are unchanged.
+
+A [local diagnostic](captures/ctrnn-52874330381/local-seat.json) ran six
+backward shoves from standing for nine seconds on Chromium software
+WebGPU, with the shipped actor and no exploration. In the slower
+−38 N·s case the longest continuous supported seat increased from 118
+to 1,086 ticks (0.49 to 4.53 seconds). Both feet supported more than
+5% body weight each for 963 consecutive ticks. Peak head contact fell
+from 332 N to zero. An intermediate experiment retaining the old retry
+had a 6.6 kN head impact. The other five peak loads were unchanged
+and still reached 5.33 kN. This is a controller change tested during
+development. The shoves were used to guide the change, so these results
+cannot estimate generalisation or the effect of PPO. No actor stood.

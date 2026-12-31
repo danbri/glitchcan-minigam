@@ -333,10 +333,12 @@ fn legs(mode:u32,t:f32,bend:f32,shift:f32,pace:f32){
 // learned arm offsets assumed fixed shoulder sockets.
 fn riseTarget(base:u32,index:u32)->f32{
  let arm=(index>=2*9+5 && index<=2*9+7) || index==3*9+5 || index==3*9+7;
- if(state[17]==0. && arm){return x(base+index);}
+ if(state[17]<=0. && arm){return x(base+index);}
  return x(base+index)+residual[index];
 }
-fn riseGoal(i:u32,t:f32)->f32{
+// Evaluate the common phase once per tick for all muscle requests.
+// state[17] selects prone (+1), supine (0) or supported sitting (-1).
+fn riseGoals(t:f32)->array<f32,9>{
  let base=select(${hill+100}u,${hill+145}u,state[17]>0.);
  var left=t;var row=0u;
  for(;row<36;row+=9){
@@ -344,10 +346,14 @@ fn riseGoal(i:u32,t:f32)->f32{
    if(left<duration){break;}
    left-=duration;
  }
- let goal=riseTarget(base,row+i);
- if(row==0){return goal;}
+ var goals:array<f32,9>;
  let u=select(smoothstep(0.,.65*clamp(x(base+row)+residual[row],.20,.93),left),0.,row==36 && state[18]==0.);
- return mix(riseTarget(base,row+i-9),goal,u);
+ let prior=max(9u,row)-9;
+ for(var i=1u;i<=8u;i++){
+   let goal=riseTarget(base,row+i);
+   goals[i]=mix(riseTarget(base,prior+i),goal,u);
+ }
+ return goals;
 }
 // A supported seat can occur during the protective landing interval.
 // Count continuous pelvic contact from this actor's last committed solve.
@@ -392,29 +398,47 @@ fn recovery(t:f32,canRise:bool)->bool{
  }
  state[19]=0.;
  if(r>0. && canRise){
-   if(r>4.5 && hip<.34 && speed<.24 && x(27)>40.){
+   // A forward lean in a supported seat also makes the chest face
+   // down. Only retry the floor roll after losing upright support.
+   let supported=state[17]<0. && x(21)>.38 && dist<.55;
+   if(r>4.5 && !supported && hip<.34 && speed<.24 && x(27)>40.){
      r=0.;state[15]=1.5;state[18]=0.;state[14]=1.;
    }
    if(state[14]==1.){state[17]=select(0.,1.,x(24)<0.);state[14]=2.;}
    if(hip>.19 && dist<.32 && feet>180. && x(21)>.35){state[18]=1.;}
    if(hip>.6 && h>.66 && x(21)>.62 && dist<.22 && feet>220. && x(27)<35.){return false;}
    if(r>4.5){state[14]=select(6.,4.,x(21)>.7 && h>.24 && speed<.4 && feet>40.);}
-   reflexInput[0]=servo(0,riseGoal(1,r),340.,28.);
+   // The timed push used to open the hips while weight was still
+   // on the pelvis, taking both feet off the floor. When the soles
+   // catch during the rock, keep folding and reach over the knees.
+   // The existing load gate releases the effort for extension.
+   if(state[17]==0. && state[18]==0. && hip<.28 && x(21)>.60 &&
+      dist<.48 && min(load(0),load(1))>.04*9.81*x(31) && seatedContact()){
+     state[17]=-1.;
+   }
+   var goals=riseGoals(r);
+   if(state[17]<0. && state[18]==0.){
+     // Same cue order and radian units as the BACK and FRONT rows.
+     // These are sensory errors upstream of recruitment. No position,
+     // velocity or external force is written by the controller.
+     goals=array<f32,9>(0.,1.18,2.17,2.51,.52,1.35,.14,.27,0.);
+   }
+   reflexInput[0]=servo(0,goals[1],340.,28.);
    reflexInput[1]=servo(1,0.,180.,18.);reflexInput[2]=servo(2,0.,90.,9.);
    reflexInput[31]=servo(31,0.,18.,1.8);
    reflexInput[29]=servo(29,.33,28.,2.5);reflexInput[30]=servo(30,0.,12.,1.);
    for(var k=0u;k<2;k++){
      let a=3+10*k;let l=17+6*k;
-     let asym=signOf(k)*riseGoal(8,r)*select(1.,-1.,x(26)<0.);
-     reflexInput[a]=servo(a,riseGoal(5,r),80.,6.);
-     reflexInput[a+1]=servo(a+1,riseGoal(7,r),75.,6.);
+     let asym=signOf(k)*goals[8]*select(1.,-1.,x(26)<0.);
+     reflexInput[a]=servo(a,goals[5],80.,6.);
+     reflexInput[a+1]=servo(a+1,goals[7],75.,6.);
      reflexInput[a+2]=servo(a+2,0.,20.,1.8);
-     reflexInput[a+3]=servo(a+3,riseGoal(6,r),45.,3.);
-     reflexInput[l]=servo(l,riseGoal(2,r)+asym,490.,29.);
+     reflexInput[a+3]=servo(a+3,goals[6],45.,3.);
+     reflexInput[l]=servo(l,goals[2]+asym,490.,29.);
      reflexInput[l+1]=servo(l+1,.11,210.,16.);
      reflexInput[l+2]=servo(l+2,0.,90.,6.);
-     reflexInput[l+3]=servo(l+3,riseGoal(3,r)-.6*asym,420.,23.);
-     reflexInput[l+4]=servo(l+4,riseGoal(4,r),190.,8.);
+     reflexInput[l+3]=servo(l+3,goals[3]-.6*asym,420.,23.);
+     reflexInput[l+4]=servo(l+4,goals[4],190.,8.);
      reflexInput[l+5]=servo(l+5,0.,100.,4.);
    }
  }else{

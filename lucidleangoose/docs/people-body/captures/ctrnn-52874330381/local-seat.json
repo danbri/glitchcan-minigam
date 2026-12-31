@@ -1,0 +1,72 @@
+{
+  "baseline": {
+    "replayError": 6.813429052621167e-07,
+    "peakHeadN": [
+      3200.29931640625,
+      5331.970703125,
+      1950.25830078125,
+      0,
+      331.8014221191406,
+      0
+    ],
+    "seatedTrial": {
+      "satAt": 979,
+      "sitHold": 118,
+      "bestLoad": 0.34775254943154077,
+      "absoluteWork": 75.26447555385526,
+      "recovered": false
+    }
+  },
+  "supported": {
+    "replayError": 6.813429052621167e-07,
+    "peakHeadN": [
+      3200.29931640625,
+      5331.970703125,
+      1950.25830078125,
+      0,
+      0,
+      0
+    ],
+    "seatedTrial": {
+      "satAt": 979,
+      "sitHold": 1086,
+      "bestLoad": 0.4234776496887207,
+      "plantHold": 963,
+      "absoluteWork": 40.633255413178844,
+      "recovered": false
+    }
+  },
+  "impulsesNs": [
+    [
+      -99,
+      1
+    ],
+    [
+      -84,
+      1
+    ],
+    [
+      -51,
+      1
+    ],
+    [
+      -43,
+      1
+    ],
+    [
+      -38,
+      1
+    ],
+    [
+      -35,
+      1
+    ]
+  ],
+  "seatedTrialImpulseNs": [
+    -38,
+    1
+  ],
+  "shoveTimeSeconds": 0.8,
+  "durationSeconds": 9,
+  "tickRate": 240
+}
