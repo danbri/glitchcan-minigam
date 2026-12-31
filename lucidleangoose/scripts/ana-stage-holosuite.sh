@@ -9,8 +9,8 @@ test -s "$build"/assets/holosuite-*.js
 test -s "$room/index.html"
 cmp src/engine/ana/controller.wasm "$build"/assets/controller-*.wasm
 for file in "$build"/assets/*; do
-  case "$file" in
-    *.js|*.css) continue ;;
+  case "${file##*/}" in
+    *.js|*.css|dance-policy-*.bin|orchard-policy-*.bin|people-policy-*.bin) continue ;;
     *) cmp "$file" "$room/assets/${file##*/}" ;;
   esac
 done

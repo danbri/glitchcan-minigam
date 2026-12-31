@@ -16,7 +16,7 @@ test('standing selection preserves real holds, landing time and hand and head lo
   const better={...base,quality:base.quality+.000001}
   assert.ok(improves(better,base))
   assert.ok(!improves(base,base))
-  for(const change of [{grounded:.9},{held:.05},{head:.01},{digits:.4},{early:.4}])
+  for(const change of [{grounded:.9},{held:.05},{head:.01},{digits:.4},{early:.4},{variation:.21}])
     assert.ok(!improves({...better,...change},base))
   assert.throws(()=>summary(Array(6).fill({...row,quality:NaN})))
 })

@@ -28,7 +28,7 @@ export function improves(a,b){
   // Prioritize real balance over a short-window training score. Reject
   // earlier falls, worse holds, or extra head and finger loading.
   return a.standing>=b.standing&&a.falls<=b.falls&&a.held>=b.held&&
-    a.grounded>=b.grounded&&a.head<=b.head&&a.digits<=b.digits&&
+    a.grounded>=b.grounded&&a.head<=b.head&&a.digits<=b.digits&&a.variation<=b.variation&&
     a.quality>=b.quality&&a.early>=b.early&&
     (a.quality>b.quality||a.standing>b.standing||a.held>b.held||a.falls<b.falls)
 }
