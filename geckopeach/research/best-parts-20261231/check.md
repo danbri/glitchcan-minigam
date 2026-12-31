@@ -64,3 +64,20 @@ I had read the record [README.md](README.md) with all its numbers before I wrote
 
 ## 6. Log
 - 06:30 UTC, **texts** (M, `check/scripts/overlap.py`: all text files of `geckopeach/` and `docs/`, the learning texts of the stops, and the 293 label files of am_michael and af_heart from which the older melody network learned; 13.3 million words). The 24 texts of the record: no equal sentence; the longest shared groups are 5 words ("and only one of them", "was far better than the") and 4 words in two other texts. So **no text of the test was in the learning or in the choice**. Three of my first 16 sentences shared 5 or 6 words with older texts; I changed them before any score. Now my longest shared group is 4 words.
+- 06:39 UTC, **the place in the file** (M, 16 texts): `both` against `sharp`, and `wboth` and `wclear` against `wstops`: middle shift 0 ms, from -2 to +3 ms. So the delay of the filter is taken away correctly.
+- Same time, **what the stops change is very small** (M, four texts): the sound with the learned stops minus that without them is 23 to 29 dB under the voice. Bands: 0.0 dB everywhere. A person can hear it only at single stops (I).
+- Same time, **bands at 48 kHz** (M, 70 Hz to 14 kHz): `both` against `sharp` at most 0.4 dB, over 7.3 kHz at most 0.2 dB. `wclear` against `wboth`: +2.0 dB at 3.5 to 5 kHz, +0.4 dB at 2.5 to 3.5 kHz, all other bands 0.0. As in the record.
+- Same time, **clicks, whistling, buzz** (M, 16 texts; depth in windows of 4 periods, times from the pitch of Praat, the same for all forms):
+
+| form | clicks over 7 kHz, each second | tones over 7 kHz | tones at 1 to 7 kHz | depth between the harmonics, dB, 0.1 to 1 / 1 to 2.5 / 2.5 to 5 kHz |
+|---|---|---|---|---|
+| `sharp` | 0.06 | 0.02 | 0.77 | 22.2 / 6.0 / 2.9 |
+| `both` | 0.08 | 0.02 | 0.80 | 22.0 / 5.7 / 2.6 |
+| am_michael | - | - | 1.28 | 19.8 / 3.2 / 1.2 |
+| `wstops` | 0.16 | 0.00 | 0.42 | 28.6 / 18.2 / 9.3 |
+| `wboth` | 0.12 | 0.01 | 0.43 | 29.6 / 18.6 / 11.6 |
+| `wclear` | 0.12 | 0.01 | 0.36 | 29.5 / 18.6 / 11.4 |
+| af_heart | - | - | 1.05 | 26.8 / 11.9 / 6.4 |
+
+  No new fault from this work. But both our voices are more regular than Kokoro over 1 kHz: the man 2.5 dB at 1 to 2.5 kHz, the woman 6.7 dB there and 5 dB at 2.5 to 5 kHz. This is the place where an ear can find a buzz or a hard, electronic sound (I). It was there before this work.
+- Same time, **likeness from text** (M, highest of the ten ARCTIC readers in three models, my 16 texts): `sharp` 0.22 / 0.30 / 0.17, `both` 0.22 / 0.29 / 0.18, `wboth` 0.21 / 0.30 / 0.16, `wclear` 0.21 / 0.31 / 0.16, `wstops` 0.27 / 0.31 / 0.15. In 200 draws of the texts by lot none is over 0.35.
