@@ -61,3 +61,29 @@ And in the recordings of slt and clb themselves (WORLD): their own pitch, our me
 | clips, pages, other persons | equal; no fault |
 
 ## 6. Log
+- 05:00 UTC, **a change of test A2 before any score of it** (M): I had read that a middle of two melodies is flatter. On my 16 texts it is not: spread inside a sentence 2.40 semitones for ours, 3.69 for the older network, 2.80 for the middle. So `f` is now ours made as **wide** as `a`. I add `d`: the second draw of our network alone.
+- 05:01 UTC, A4 (M, from the files of the record, 23 choice texts; change of the score, SE in brackets):
+
+| | UTMOS22 | NISQA-TTS | SCOREQ | DistillMOS |
+|---|---|---|---|---|
+| stops and closings by rule | -0.072 (0.031) | -0.019 (0.026) | -0.062 (0.013) | -0.093 (0.049) |
+| the same, median sentence | -0.021 | +0.015 | -0.048 | -0.019 |
+| melody, from the teacher's side / from the page | -0.059 / -0.061 | -0.204 / -0.219 | -0.228 / -0.201 | -0.313 / -0.186 |
+| melody minus stops | +0.012 (0.035) | -0.193 (0.053) | -0.152 (0.039) | -0.156 (0.094) |
+
+  The parts add up to the whole (UTMOS22 -0.086 of -0.088, NISQA -0.263 of -0.256, SCOREQ -0.282 of -0.253, DistillMOS -0.450 of -0.335), so nothing important is counted two times. But the order "melody, then stops" is over 2 SE in two judges only; in UTMOS22 the two are equal; and the stops lose by 2 SE in two judges only. By my rule 5 the reason is **likely, not sure**.
+- 05:03 UTC, A5 (M, 16 new texts, 126 stops, af_heart with our lengths): middle time error **6.5 -> 4.0 ms**, over 10 ms 30 -> 12 %, error of the depth 6.1 -> 3.6 dB. The record says 6.2 -> 3.8 and 28 -> 11 %. JavaScript and Python: 123 of 124 stops equal in 0.05 ms, the largest difference 1.8 ms.
+- 05:05 UTC, clips (M): made again from the committed code. The 14 clips `now` and `repair` of the woman and the 28 clips of the man are the published ones (likeness of the wave 0.997 to 1.000; the rest is mp3). The page of `page.sh` gives the same samples as people-live-16 of master, both women (one text).
+- 05:06 UTC, likeness from text (M, my 16 texts; highest of the ten readers in three models): woman `now` 0.28 / 0.34 / 0.19, repair 0.27 / **0.33** / 0.16; man `today` 0.22 / 0.30 / 0.18, `bright` 0.22 / 0.29 / 0.17, `sharp` 0.22 / 0.30 / 0.18. **The man without a correction 0.36 (reader jmk): over the limit.** On the clip texts he has 0.349. His 7 clips `no-correction` are published on the branch of the clear words.
+- 05:09 UTC, bands at 48 kHz (M, 16 texts, one noise): woman, repair against `now`: no band from 70 Hz to 14 kHz changes by more than 0.14 dB. Man against Kokoro at 9.3 to 11.2 kHz: +1.4 (none), +2.2 (`today`), +1.9 (`bright`, `sharp`) dB: nothing new. Kokoro ends at 12 kHz.
+- 05:09 UTC, B4, hisses at 2.5 to 7 kHz against the teacher (M, 43 hisses in my texts): none +1.8, `today` -0.8, **`bright` +1.2, `sharp` +0.9**. Here both are inside the limit of 1.5 dB. The record had +0.6 and +0.1 on texts A, +3.2 and +2.6 on texts B. So this rule depends on the texts more than on the voice.
+- 05:09 UTC, A3, before any score (M): how alike are the melody curves of a sentence and those of a real woman who read it (likeness 1 = the same form, 20 sentences each)?
+
+| reader | ours | the repair | older Kokoro network | the teacher |
+|---|---|---|---|---|
+| slt | 0.73 | 0.72 | 0.64 | 0.54 |
+| clb | 0.69 | 0.70 | 0.63 | 0.53 |
+| eey | 0.74 | 0.73 | 0.64 | 0.58 |
+| lnh | 0.62 | 0.59 | 0.48 | 0.45 |
+
+  **Our melody is nearer to real women than Kokoro's melody is.** The repair is as near as ours. So the distance to Kokoro is not a fault by itself.
