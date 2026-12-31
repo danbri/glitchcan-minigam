@@ -1520,3 +1520,37 @@ The trained pilot reached six seats and two plants. One previously
 clear landing produced 4.1 kN of simulated head contact. This pilot
 was rejected. The isolated exercise tests whether training just the
 four new rows can preserve the approach to a seated transfer.
+
+[Matched studio reports and practice counts](captures/ctrnn-transfer-pilots.json)
+include the second pilot, trained with `--recover --transfer-only`
+on seed 10509. Four of 30 batches had no eligible decision. The
+remaining 26 updates used 11,246 decisions with maximum replay error
+1.36e−6 or less. All 438 frozen actor coefficients were identical.
+
+On sweep seed 3991 this preserved every seat timestamp and the five
+sustained plants. The longest transfer grew from 16 to 20 ticks, still
+below the 24-tick criterion. In the seventh fall the longest finger
+overload rose from two ticks to 44 (183 ms). This fails the safety
+screen. Neither pilot produced a sustained lift or recovery. The new
+readouts remain zero by default.
+
+### Seat-entry practice on GitHub, run 52913841195
+
+[Two workers](https://github.com/danbri/glitchcan-minigam/actions/runs/52913841195)
+trained v2 at ff8daebe9, before the transfer outputs. They added
+521 updates on 415,492 active decisions. The [resumed worker](captures/ctrnn-52913841195/stream-1-summary.json)
+planted both feet in 4 of 21 early seat rehearsals. The
+[fresh worker](captures/ctrnn-52913841195/stream-2-summary.json)
+did so in 14 of 21. The 42 rehearsals came from 14 landings. None
+transferred weight for 100 ms. All seven delayed training requests
+activated recovery, but none reached sitting.
+
+In 18 frozen comparisons, candidates sat in 14 of 54 falls against
+13 for the reference, planted in 3 against 6 and had 3 sustained
+finger overloads against zero. Neither side sustained transfer,
+lifted or stood. The [first](captures/ctrnn-52913841195/stream-1-get-up.json)
+and [second](captures/ctrnn-52913841195/stream-2-get-up.json)
+final actors recovered in zero of 14 additional studio trials.
+Neither stream qualified. Both v3 workers will start from the shipped
+actor, with one restricted to seated transfer. Each uses its own seed
+and matched reference. Cross-worker totals are descriptive.
