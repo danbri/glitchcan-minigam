@@ -4,7 +4,7 @@ import { cells as H, outputs as A, features as F, parameterCount as N,
   checkedWeights, defaultWeights } from '../src/engine/ana/ctrnn-gpu.js'
 import { interval, normal } from './ana-stability.mjs'
 const rec=H*F, bias=rec+H*H, tau=bias+H, read=tau+H
-export const sigma=.55, width=89, block=interval*width
+export const sigma=.55, width=90, block=interval*width
 // One correlation window per 100 ms action block. The marginal
 // variance stays fixed. Never share an innovation between actors.
 export const persistence=Math.exp(-1/(240*.05))
@@ -34,6 +34,9 @@ function replace(source,from,to){
   return source.replace(from,()=>to)
 }
 export function traceMotor(source){
+  // Only the training pipeline reuses the neural peak slot. It reads
+  // the complete action vector from the recurrent tape instead.
+  source=replace(source,'if(lane==0){previous[row*4096+4094]=0.;}','')
   source=replace(source,'audit = false, contactRows = 32','practice, audit = false, contactRows = 32')
   source=replace(source,'[input,history,output,display,scene,neural]', '[input,history,output,display,scene,neural,practice]')
   // Practice only. Branch from a complete, committed on-device tick.
@@ -95,11 +98,15 @@ fn recurrentControl(down:bool,rising:bool){
  tape[at+72]=length(vec(12));
  for(var k=0u;k<${H};k++){tape[at+73+k]=state[hidden+k];}
  // Same contact impulses and mechanical powers that drove this body.
- var seat=0.;var head=0.;var workRate=0.;
+ var seat=0.;var head=0.;var selfHead=0.;var workRate=0.;
  for(var k=0u;k<u32(last(1969));k++){
    let d=2000+16*k;let part=u32(last(d+1));
-   if(u32(last(d+2))!=1001){continue;}
+   let other=u32(last(d+2));
    let loadN=abs(last(d+11))/dt;
+   if(other!=1001){
+     if(part==16 || other==16){selfHead+=loadN;}
+     continue;
+   }
    if(part==0){seat+=loadN;}
    if(part==16){head+=loadN;}
  }
@@ -108,7 +115,7 @@ fn recurrentControl(down:bool,rising:bool){
  tape[at+82]=select(0.,1.,rising);tape[at+83]=workRate/x(31);
  tape[at+84]=x(8);tape[at+85]=x(9);tape[at+86]=x(10);
  tape[at+87]=last(1983)/max(.001,last(1972));tape[at+88]=headPosition().y-x(23);
- previous[4096*row+4094]=peak;`)
+ tape[at+89]=selfHead;`)
 }
 
 // Replay the recorded sensor sequence. Hidden state is detached only at
@@ -278,7 +285,8 @@ export function recoveryScore(s,frame){
   s.velocity=v;s.acceleration=a
   if(hip<.37&&com<.52&&other>.1)s.grounded=true
   if(!s.grounded)return 0
-  s.lastHead=head;s.currentUp=up
+  const selfHead=frame[89]??0
+  s.lastHead=head+selfHead;s.currentUp=up
   const clear=head<2 && eye>.32
   const seated=clear&&seat>.045&&hip<.38&&up>.60&&speed<.48
   const upright=clear&&hip>.80&&up>.93&&com>.86&&feet>.06&&other<.015&&speed<.18&&offset<.14
@@ -328,7 +336,7 @@ export function recoveryScore(s,frame){
   const phase=s.satAt ? .8*seated+.6*approach+(.5*support+1.5)*load+1.4*extend:.65*seated+.2*load
   return .45*potential+.35*clear+phase+1.8*upright+1.2*s.recovered
     +Math.max(-1,Math.min(1,30*progress))+Math.min(.6,carry*25)
-    -.025*Math.min(20,power)-.03*Math.min(8,jerk)-.03*spin-.3*square-.15*peak-.002*head
+    -.025*Math.min(20,power)-.03*Math.min(8,jerk)-.03*spin-.3*square-.15*peak-.002*(head+selfHead)
 }
 
 export function recoveryScreen(a,b){
@@ -338,6 +346,12 @@ export function recoveryScreen(a,b){
     const t=b[i],base=a[i]
     if(!t.grounded||!t.riseTicks||!t.satAt||!t.recovered)failures.push('incomplete rise '+i)
     if(t.headN>base.headN)failures.push('head load '+i)
+    // Older archives only reported the floor peak. Never compare
+    // one of those with a run that measures both kinds of impact.
+    if('selfHeadN' in t||'selfHeadN' in base){
+      if(![t.selfHeadN,base.selfHeadN].every(n=>Number.isFinite(n)&&n>=0))throw Error('Invalid self contact pair')
+      if(t.selfHeadN>base.selfHeadN)failures.push('head self-contact '+i)
+    }
     if(t.reward<=base.reward)failures.push('no recovery gain '+i)
   }
   return failures

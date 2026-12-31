@@ -28,7 +28,7 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
     const branches=new Map(),starts=actors.map(()=>0)
     const practiceEnd=limit+(recovery&&train?30:0)
     try{
-      const stats=actors.map(()=>({ticks:0,fall:0,steady:0,down:0,headN:0,speed:0,rms:0,peak:0,slip:0,reward:0}))
+      const stats=actors.map(()=>({ticks:0,fall:0,steady:0,down:0,headN:0,selfHeadN:0,speed:0,rms:0,peak:0,slip:0,reward:0}))
       let paths=actors.map(()=>[]),step=0
       for(;step<practiceEnd;step++){
         if(recovery&&train){
@@ -40,7 +40,7 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
             for(const [i,{saved,stats:copy}] of branches){
               saved.restore()
               starts[i]=saved.tick-step*interval
-              stats[i]={...copy,ticks:0,steady:0,speed:0,rms:0,peak:0,reward:0,headN:0,
+              stats[i]={...copy,ticks:0,steady:0,speed:0,rms:0,peak:0,reward:0,headN:0,selfHeadN:0,
                 down:0,fall:0,riseTicks:0,absoluteWork:0,carry:0,stoodAt:null,recovered:false}
             }
           }
@@ -68,7 +68,8 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
         if(errors.length||!data.every(Number.isFinite))throw Error(errors.join(' / ')||'Nonfinite rollout')
         for(const [i,s] of stats.entries()){
           const w=actors[i].runtime
-          const load=new Float32Array(w.memory.buffer,w.gpu_mailbox(),4096)[4095]
+          const [internal,load]=new Float32Array(w.memory.buffer,w.gpu_mailbox()+4094*4,2)
+          s.selfHeadN=Math.max(s.selfHeadN,internal)
           s.headN=Math.max(s.headN,load)
           for(let k=0;k<interval;k++){
             const t=starts[i]+step*interval+k

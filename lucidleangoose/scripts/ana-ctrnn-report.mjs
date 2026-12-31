@@ -53,6 +53,14 @@ for(const dir of process.argv.slice(2)){
   if(recovery)for(const stage of ['reference','candidate']){
     const records=rows.filter(x=>x.stage===stage&&paired.some(p=>p.id===x.id)).flatMap(r=>r.stats.slice(3))
     outcomes[stage]={trials:records.length}
+    if(records.length){
+      for(const k of ['headN','selfHeadN']){
+        if(!records.some(s=>k in s))continue
+        const forces=records.map(s=>s[k])
+        assert.ok(forces.every(f=>Number.isFinite(f)&&f>=0))
+        outcomes[stage][k]={trialsWithContact:forces.filter(f=>f>0).length,max:Math.max(...forces)}
+      }
+    }
     for(const k of ['grounded','riseTicks','satAt','plantedAt','loadedAt','extendedAt','recovered'])
       if(k!=='plantedAt'||records.some(s=>s.riseAt!==undefined))
         outcomes[stage][k]=records.filter(r=>r[k]).length

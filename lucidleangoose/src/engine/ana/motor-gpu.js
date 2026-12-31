@@ -423,10 +423,17 @@ fn recovery(t:f32,canRise:bool)->bool{
      // velocity or external force is written by the controller.
      goals=array<f32,9>(0.,1.18,2.17,2.51,.52,1.35,.14,.27,0.);
    }
+   // Leave space between the knees for the head during the rock.
+   // Moderate back flexion while the heels approach the floor.
+   let seatedLean=state[17]<=0. && state[18]==0. && hip<.30 && x(21)>.5;
+   if(seatedLean && state[17]==0.){
+     goals[1]=min(goals[1],.96);
+     goals[3]=min(goals[3]+.16,2.51);
+   }
    reflexInput[0]=servo(0,goals[1],340.,28.);
    reflexInput[1]=servo(1,0.,180.,18.);reflexInput[2]=servo(2,0.,90.,9.);
    reflexInput[31]=servo(31,0.,18.,1.8);
-   reflexInput[29]=servo(29,.33,28.,2.5);reflexInput[30]=servo(30,0.,12.,1.);
+   reflexInput[29]=servo(29,select(.33,.02,seatedLean),28.,2.5);reflexInput[30]=servo(30,0.,12.,1.);
    for(var k=0u;k<2;k++){
      let a=3+10*k;let l=17+6*k;
      let asym=signOf(k)*goals[8]*select(1.,-1.,x(26)<0.);
@@ -435,7 +442,7 @@ fn recovery(t:f32,canRise:bool)->bool{
      reflexInput[a+2]=servo(a+2,0.,20.,1.8);
      reflexInput[a+3]=servo(a+3,goals[6],45.,3.);
      reflexInput[l]=servo(l,goals[2]+asym,490.,29.);
-     reflexInput[l+1]=servo(l+1,.11,210.,16.);
+     reflexInput[l+1]=servo(l+1,select(.11,.23,seatedLean),210.,16.);
      reflexInput[l+2]=servo(l+2,0.,90.,6.);
      reflexInput[l+3]=servo(l+3,goals[3]-.6*asym,420.,23.);
      reflexInput[l+4]=servo(l+4,goals[4],190.,8.);

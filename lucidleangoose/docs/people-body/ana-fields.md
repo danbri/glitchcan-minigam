@@ -871,3 +871,28 @@ had a 6.6 kN head impact. The other five peak loads were unchanged
 and still reached 5.33 kN. This is a controller change tested during
 development. The shoves were used to guide the change, so these results
 cannot estimate generalisation or the effect of PPO. No actor stood.
+
+### Head contact in the seated transfer
+
+`headN` measures the peak of the summed normal force on the head
+from the floor. A reading of zero can coexist with substantial force
+against a thigh. Training now records `selfHeadN` independently, with
+both orders of a body contact included. It checks every mechanical tick,
+retaining both peaks over each 24-tick block. In practice only, this
+uses the neural peak word and the spare word at the end of the report.
+The full neural readout remains on the PPO tape. The reward charges
+both kinds of head load and the paired screen rejects increases in
+either peak. Only reports with the same measurements can be paired.
+
+The recovery reflex now requests earlier knee flexion, a less flexed
+neck and more room between the knees while entering a seat. A
+[development comparison](captures/ctrnn-52874330381/clearance.json)
+on Chromium software WebGPU used the same standing weights and four
+paired shoves. In the two slower seated landings, head-to-body peaks
+fell from 1,089 to 345 N and from 787 to 119 N. Both crossed the
+foot-loading score threshold. Neither lifted the pelvis into extension.
+Continuous bilateral support was shorter in both trials, and proximal
+muscle work rose in the slower case. In the other two falls one peak
+was unchanged and the other decreased. No trial ended standing.
+These contact estimates are model outputs, not clinical injury measures.
+The trials informed development and do not establish a PPO gain.

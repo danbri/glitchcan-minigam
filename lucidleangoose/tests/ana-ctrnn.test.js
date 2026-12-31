@@ -210,3 +210,29 @@ test('brief or interrupted sole contact after sitting cannot earn sustained plan
   assert.ok(branchQuality(s)>before)
   assert.ok(!s.loadedAt&&!s.extendedAt&&!s.recovered)
 })
+
+test('a smaller floor impact cannot hide head-to-body impact during recovery',async()=>{
+  const {recoveryScore,recoveryScreen}=await import('../scripts/ana-ctrnn.mjs')
+  const {trainingContacts}=await import('../scripts/ana-stability.mjs')
+  const source=name=>readFileSync(new URL('../src/engine/ana/'+name+'-gpu.js',import.meta.url),'utf8')
+  assert.doesNotMatch(traceMotor(source('motor'))+traceBrain(source('ctrnn')),/previous\[[^\]]*4094\]/)
+  const contact=trainingContacts(source('contacts'))
+  assert.match(contact,/c.a==16 \|\| c.b==16/)
+  assert.match(contact,/write\(4094,max\(internal,selfLoad/)
+  const f=new Float32Array(width)
+  f.set([.05,.21,.8,.14,.15,.5,.1,.4,.2],64)
+  f.set([.38,.4,0,1,.1,0,0,0,.1,.66],79)
+  const score=force=>{
+    f[89]=force
+    return recoveryScore({ticks:100,grounded:true},f)
+  }
+  assert.ok(score(500)<score(0))
+  const a=Array.from({length:5},(_,i)=>({ticks:2159,fall:0,down:0,speed:0,rms:0,
+    peak:0,slip:0,steady:1,reward:0,headN:i>=3?100:0,selfHeadN:0,grounded:true,
+    riseTicks:500,satAt:123,recovered:true}))
+  const b=a.map(s=>({...s,reward:1,headN:0}))
+  b[4].selfHeadN=80
+  assert.deepEqual(recoveryScreen(a,b),['head self-contact 4'])
+  delete b[4].selfHeadN
+  assert.throws(()=>recoveryScreen(a,b),/Invalid self contact/)
+})
