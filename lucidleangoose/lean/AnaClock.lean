@@ -145,3 +145,38 @@ def pulseMap (u a : List (List Nat)) : Prop :=
   u = (List.range 150).map (fun i => [i]) ∧ a = u
 
 end AnaClock
+
+namespace AnaClock
+
+-- Offline exploration projects an arbitrary latent sample into the
+-- excitation interval reachable in this physical tick at minimum tau.
+def project (old proposal f : Rat) :=
+  let lo := old * (1-f)
+  min (min 1 (lo+f)) (max lo proposal)
+
+theorem sample_bounds (old proposal f : Rat) (ho : 0 ≤ old ∧ old ≤ 1)
+    (hf : 0 < f ∧ f < 1) :
+    let u := project old proposal f
+    0 ≤ u ∧ u ≤ 1 ∧ old*(1-f) ≤ u ∧ u ≤ old*(1-f)+f ∧
+    (old < 1 → u < 1) ∧ (0 < old → 0 < u) := by
+  have low := within old 0 f hf.1 hf.2
+  have high := within old 1 f hf.1 hf.2
+  unfold advance at low high
+  unfold project
+  grind
+
+-- At zero innovation the slower learned filter already satisfies the
+-- envelope. The practice projection must leave its mean unchanged.
+theorem zero_innovation (old goal b f : Rat) (ho : 0 ≤ old ∧ old ≤ 1)
+    (hg : 0 ≤ goal ∧ goal ≤ 1) (hb : 0 < b ∧ b ≤ f) (hf : f < 1) :
+    project old (advance old goal b) f = advance old goal b := by
+  have h := within old goal b hb.1 (by grind)
+  have h₁ : 0 ≤ old*(f-b) := Rat.mul_nonneg ho.1 (by grind)
+  have h₂ : 0 ≤ (1-old)*(f-b) := Rat.mul_nonneg (by grind) (by grind)
+  have h₃ : 0 ≤ goal*b := Rat.mul_nonneg hg.1 (by grind)
+  have h₄ : 0 ≤ (1-goal)*b := Rat.mul_nonneg (by grind) (by grind)
+  unfold advance at h
+  unfold project advance
+  grind
+
+end AnaClock

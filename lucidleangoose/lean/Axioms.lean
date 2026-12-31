@@ -264,3 +264,5 @@ import AnaClock
 #print axioms AnaClock.cascade
 #print axioms AnaClock.distinct_rows
 #print axioms AnaClock.single_edit
+#print axioms AnaClock.sample_bounds
+#print axioms AnaClock.zero_innovation

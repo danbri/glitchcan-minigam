@@ -61,7 +61,7 @@ The `ana-muscle-ctrnn-v1` checkpoint has 2,400 floats. The first 330 hold the si
 
 Lean proves the two-stage bound over rational arithmetic given a blend strictly between zero and one, disjoint coefficient and output addresses, and single-row isolation at fixed input. The live probe also supplies the lists of nonzero GPU command and activation indices to Lean. These checks trust the extraction, browser, shader compiler and numerical implementation of the exponential. Later ticks can couple muscles through forces and feedback. The proof makes no claim about balance or recovery.
 
-The running app and the older PPO job still address v3. Keep training stopped. The direct replay below runs offline. The training tape, exploration distribution, PPO likelihood, optimizer and weight publisher still require migration and validation. No checkpoint has earned promotion.
+The running app and the older PPO job still address v3. Keep training stopped. The direct replay and PPO score below run offline with fixed weights. The reward and advantage pipeline, optimizer, checkpoint and publisher still need migration and validation. No checkpoint has earned promotion.
 
 ### Fixed-weight results on Chromium with SwiftShader
 
@@ -87,3 +87,21 @@ The reverse pass computes how an objective on the excitation sequence changes wi
 The six-body run compared 18,000 excitation values across resets and mid-motion restarts. The maximum absolute difference across hidden and motor values was 4.24 × 10⁻⁷ on Chromium with SwiftShader. Run `npm run audit:ana-direct -- --landing` to also follow a fixed-weight actor through its first loaded non-foot floor contact. The rise cue changes only the inputs. This checks the replay across impact. It does not score recovery.
 
 In the reference gravity-only run the chest took the first loaded non-foot contact after about 1.05 s. The trace continued for 100 ms with the rise cue. Maximum error was 7.61 × 10⁻⁷ over 277 ticks from reset and 7.71 × 10⁻⁷ when starting 12 ticks before contact. The probe finds contact from measured floor impulses on each run. Neither the tick number nor the landing orientation is an acceptance criterion.
+
+### Direct PPO exploration and scoring
+
+Run `npm run audit:ana-score` for the [fixed-weight WebGPU check](../../scripts/ana-muscle-score-check.mjs). Only the offline capture browser adds an extra buffer to the direct shader. Each body has a separate stream of Gaussian samples. The shader records 24 consecutive observations and commands without a CPU round trip on every tick. Supply a fresh block for each recording. Reading an unfilled, overwritten or out-of-order slot fails validation.
+
+The [scorer](../../scripts/ana-muscle-ppo.mjs) keeps three distinct values per muscle.
+
+1. The deterministic mean is the excitation computed by the regular motor cell using the previous **applied** excitation.
+2. The proposal adds independent Gaussian noise to this mean. With physical tick duration Δt, define f = 1 − exp(−Δt / 0.010). The standard deviation is the supplied exploration scale times f. The probe uses 0.08 for the scale. This is a diagnostic choice and has no measured advantage for learning.
+3. The applied excitation lies between previous × (1 − f) and previous × (1 − f) + f. These are the limits reachable with the shortest permitted motor time constant, 10 ms. The shader projects the proposal into that range and the usual muscle activation step follows. Zero strength disables output. Only excitation reaches the force solver.
+
+The limits depend on the clock and observed action history. They stay fixed across policies evaluated on that history. [Lean](../../lean/AnaClock.lean) proves bounds for any finite rational proposal and proves that projection preserves a deterministic mean whose blend is at most f. The compiler, floating-point exponential, random streams and tape extraction are trusted separately.
+
+PPO scores the sampled proposal before projection. Using the applied value as a Gaussian sample would give the wrong likelihood at either limit. The log ratio sums over all 150 channels before applying the PPO clip. Recorded actions stay fixed when differentiating the conditional likelihood. The six hidden states carry derivatives through the sequence. This differs from deterministic replay, where predicted excitations also carry derivatives. Disabled ticks have no action credit. A deterministic tape cannot supply a stochastic score.
+
+The six-body probe checked 21,600 excitations. Reversing the dispatch rows and submitting single ticks reproduced every recorded command exactly. Projection affected 2,827 samples. The largest single-tick change in excitation was 0.10511. One nonzero perturbation affected only row 107. Zero innovations preserved the deterministic output, and the disabled body produced zero excitation. [Numerical tests](../../tests/ana-muscle-ppo.test.js) check the score gradient, both clipping directions, stale histories and the distinction between proposal and applied command.
+
+These checks use synthetic advantages. No optimization ran. Before deployment, the learner must tag recordings with the base checkpoint, reject incompatible workers and compare candidates on physical tasks. A zero-weight silent checkpoint is useful for calibration but has zero gradient at the lower clamp under the current derivative convention.

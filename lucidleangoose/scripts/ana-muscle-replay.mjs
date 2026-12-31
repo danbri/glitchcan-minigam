@@ -61,15 +61,19 @@ function validate(path,initial){
   }
 }
 
-function forward(w,path,initial){
+function forward(w,path,initial,applied){
   validate(path,initial)
   const dt=path[0].seconds
   const alpha=vector(H),beta=vector(M)
   for(let i=0;i<H;i++)alpha[i]=blend(dt,w[L.tau+i])
   for(let i=0;i<M;i++)beta[i]=blend(dt,w[row(i)+H+1])
   let h=initial?.h??vector(H),u=initial?.u??vector(M)
-  return path.map(s=>{
-    const prev=h,old=u,target=vector(H),goal=vector(M)
+  if(applied){
+    if(applied.length!==path.length)throw Error('Missing excitation history')
+    for(const command of applied)checkVector(command,M,0,1)
+  }
+  return path.map((s,t)=>{
+    const prev=h,old=applied&&t?applied[t-1]:u,target=vector(H),goal=vector(M)
     h=vector(H)
     u=vector(M)
     for(let i=0;i<H;i++){
@@ -93,17 +97,20 @@ function forward(w,path,initial){
   })
 }
 
-export function replayMuscles(policy,path,initial){
-  return forward(checkedMuscles(policy),path,initial).map(f=>f.state)
+// In a stochastic rollout the preceding action belongs to the observed
+// history. Condition on it when scoring a candidate, even if saturated.
+// Deterministic replay instead propagates each predicted motor state.
+export function replayMuscles(policy,path,initial,applied){
+  return forward(checkedMuscles(policy),path,initial,applied).map(f=>f.state)
 }
 
 // Vector-Jacobian product for an upstream objective on the 150 excitation
 // means. As in the legacy offline learner, tau gradients use log seconds.
 // An externally disabled motor forgets its excitation. Hidden cells still
 // observe that tick. The truncation boundary has no incoming derivative.
-export function muscleGradient(policy,path,upstream,initial){
+export function muscleGradient(policy,path,upstream,initial,applied){
   if(upstream.length!==path.length)throw Error('Missing motor derivatives')
-  const w=checkedMuscles(policy),frames=forward(w,path,initial)
+  const w=checkedMuscles(policy),frames=forward(w,path,initial,applied)
   const g=vector(L.parameters),du=vector(M)
   let dh=vector(H)
   for(let t=frames.length-1;t>=0;t--){
@@ -122,7 +129,7 @@ export function muscleGradient(policy,path,upstream,initial){
         g[k+j]+=dz*h[j]
         dh[j]+=dz*w[k+j]
       }
-      du[i]=d*(1-beta[i])+dz*w[p+2]
+      du[i]=applied?0:d*(1-beta[i])+dz*w[p+2]
     }
     const back=vector(H)
     for(let i=0;i<H;i++){
