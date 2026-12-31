@@ -11,3 +11,19 @@ Run `npm run audit:ana-direct -- --landing` from lucidleangoose. Chromium with S
 The filter comparison checks routing and numerical agreement. Only the gravity moments were independently reconstructed from the link ledger. Estimated inertial moments and specific force depend on the simulated motion. These tests establish no improvement in balance.
 
 The same WebGPU audit also compared two copies of the reference body at reset, both with silent muscle commands. Fitting a 3 kg boot to the right foot changed the right knee gravity moment by +0.290224 N·m and its first filtered signal by +0.0241305. Both changes on the left knee were zero. This tests sided sensing in that initial posture. After motion begins both legs can respond to the load.
+
+## First six-body PPO comparison
+
+[Run 52962088943](https://github.com/danbri/glitchcan-minigam/actions/runs/52962088943) used the pinned simulation at `5838445d6`, seed 501, one learner and 6 bodies per round. Four rounds added 8,040 on-policy decisions, bringing the inherited count to 33,240. The artifact SHA-256 was `2e01e16951b66bd9d92fc05f430acc758868603aadb2fb80a9414d16e6ed76e7`. All five checkpoint digests and source revisions verified. The initial weights match Holosuite exactly. All 53,640 added sensor-to-central coefficients changed during training.
+
+The assessment used the same six held-out bodies at both endpoints, with no exploration, shoves, wind or uneven ground. Each trial lasted about 1.4 seconds with both thigh and palm motion enabled. These comparisons cannot isolate the effect of the input change from the change in thigh mechanics.
+
+| Measure | [New baseline](assessment-24.json) | [Round 28](assessment-28.json) |
+| --- | ---: | ---: |
+| Standing at end | 0/6 | 0/6 |
+| Mean longest continuous stable interval | 59.66 ms | 58.96 ms |
+| Mean time to ground | 1.031 s | 1.031 s |
+| Mean peak digit load in body weights | 0.427 | 0.270 |
+| Mean command variation | 0.15224 | 0.15273 |
+
+One body lost one tick of stance and five were unchanged. Digit load fell on five bodies. Most of the difference came from a single landing. Keep the new baseline in Holosuite, save round 28 for continuation and inspect the common first loss of stability before extending the lesson. None of these measurements establish successful standing or recovery.
