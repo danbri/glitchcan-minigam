@@ -85,3 +85,4 @@ The engine makes the whole sound at 48 kHz through its audio thread. Each form u
 | vowels, 1 to 2.5 / 2.5 to 5 kHz | +1.0 / -0.6 | +0.2 / -0.8 | +2.1 / +2.3 | +3.7 / +0.9 |
 
   So today's correction makes the hisses 2.6 dB weaker than `now`, but `now` was 1.2 dB too strong. The four hisses together are already inside the 1.5 dB of the rule; S and SH alone are not. `sharp` has the level of the teacher. The vowels lose 0.8 dB at 1 to 2.5 kHz, less than the check said for its band.
+- 00:55 UTC, changes before any count. (1) Whisper looks at 10 s and not at 30 s (no sentence is longer than 7 s): seven times faster on this shared machine. So its numbers are not those of the check. (2) All five forms get the cells at 0 dB; -2 and 3 dB only for `now`, `today` and the repair. (3) Two more forms for the reason, made from `today`: `voicedonly` = no correction in sounds without voice (S SH F TH CH HH P T K), `quietonly` = the correction only there.
