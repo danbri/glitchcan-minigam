@@ -12,7 +12,7 @@ Sections 1 to 5 were written and pushed before any number of this work.
 |---|---|---|---|---|---|
 | 1. measures outside the range of readers, of 66 | 18 | 13 | 2 | 17, 7 of them new | **5** |
 | 2. opinion inside 88 recordings, less `p` | 0 | -0.003 (0.006) | **-0.027 (0.008)** | -0.011 (0.009) | **-0.014 (0.009)** |
-| 3. wrong words in noise less `p`, man / woman, points | 0 | -0.8 / -0.1 | WORDSC1 | not made | **-0.6 / -0.3** |
+| 3. wrong words in noise less `p`, man / woman, points | 0 | -0.8 / -0.1 | -1.4 / -0.3 | not made | **-0.6 / -0.3** |
 | 4. questions | | same samples | same samples | not made | **same samples** |
 | 5. likeness with the reader, women / men | 0.53 / 0.62 | 0.53 / 0.61 | **0.51 / 0.58** | 0.58 / 0.63 | **0.56 / 0.62** |
 | 5. opinion in our engine less `p`, largest loss of a judge | 0 | -0.015 | -0.037 | not made | **-0.018** |
@@ -35,7 +35,7 @@ Sections 1 to 5 were written and pushed before any number of this work.
 | measures outside `c5` / `c1` / `m` | 11 / 8 / 12 | 13 / 2 / 17 |
 | likeness less `p`, `c5` / `c1` / `m` | +0.01 / +0.02 / +0.01 | -0.005 / -0.03 / +0.03 |
 | opinion in recordings | 0.00 / 0.00 / -0.03 | -0.003 / -0.027 / -0.011 |
-| wrong words `c5` / `c1` | +0.3 / +0.6 | -0.5 / WORDSMEAN |
+| wrong words `c5` / `c1` | +0.3 / +0.6 | -0.5 / -0.9 (mean of man and woman) |
 | one arm passes | 55 % | yes |
 | programs show a clear gain | 15 % | no |
 
@@ -196,3 +196,4 @@ Because three judges like the usual melody more than that of another real reader
 | woman `mpc1` | -0.008 (0.006) | -0.005 (0.010) | +0.014 (0.035) | +0.000 (0.012) |
 
   No judge falls by more than 0.05: the guard is met by all. **So `c5` and `mpc1` pass all points; by the rule `mpc1` is chosen (5 measures outside, `c5` 13).**
+- 18:15 UTC, words in noise, `c1` (M): man **-1.4 (0.5)** points, woman **-0.3 (0.4)**; without noise -0.7 (0.3) and +0.4 (0.3). No repair costs words; for the man all three give a little fewer wrong words. So the loss of 4 words in 100 of the drawn melody `n` came from the chance, not from the smaller slide.

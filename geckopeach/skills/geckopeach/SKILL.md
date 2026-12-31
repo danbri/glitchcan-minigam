@@ -2755,6 +2755,7 @@ One network, a small vector for each speaker (it moves biases and has its own so
 ### The same slide in each statement: repair by rule (31 December 2026)
 Record: `research/melody-rule-20261231/README.md`. Engine option `even: 0.5 | 1`, with `mean: true` for the middle with 32 drawings (persons `manevenhalf`, `manevenmean`, and the same for the woman).
 - **18 of the 19 faults of the melody against the range of readers are one error of the mean**, the same in each statement. Twelve numbers for each person repair 16 of 18 on new readers. Length, lists and the place in the paragraph add nothing.
+- **No repair of the slide costs words in noise** (-1.4 to 0.0 points). The loss of 4 in 100 of the drawn melody came from the chance.
 - **For the programs the slide costs nothing.** Our slide put into a real reader's own melody gives +0.02. So measures against the range of readers and programs for opinion answer different questions; only a person can say which is right.
 - **Why each network of the mean has the slide:** it knows about a third of the reader's movement, and we give it the full width. So all that is common comes out about two times too large. A rule can not give the right width, the right slide and only what the text tells, all at the same time.
 - **A fixed step at the end lifts too many ends of short plain sentences** (39 to 46 % go up by more than a semitone; readers 8 to 12 %). Look at the ends of short sentences apart; the 66 measures come from stories and do not see it.
