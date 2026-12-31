@@ -16,7 +16,7 @@ I had read the report, the record and its tables of numbers, and the code, befor
 | A. UTMOS22 and DistillMOS like falls | **does not hold**: only against a smooth mean fall. Real fall less real rise: -0.01, +0.01 (0.01). They do not hear the direction |
 | A. SCOREQ hears it, "only a trend" | **holds, and is clear**: -0.07 (0.02) |
 | B. No repair for question words; E. the text does not say what falls | agrees with the files; not measured again (N) |
-| C. Cause: the pitch; readers start near their usual pitch, as loud as other speech | **holds** with 38 other readers |
+| C. Cause: the pitch; readers start near their usual pitch, as loud as other speech | **holds**: loudness with 15 readers that he did not use, pitch with 38 |
 | C. None more than 2 dB under the older form | **holds**: 0 of 80 (live 15 of 80) |
 | C. Clear change in about 1 of 4 | **holds in part**: 12 of 80 on my texts (15 %), together 23 % |
 | C. Ends at most 10 semitones over the usual pitch | **holds** in all my texts |
@@ -126,7 +126,7 @@ A claim of A "holds" if my number has the same sign and is not over 2 SE (of the
 | a real fall less the reader's own end (a rise) | -0.072 (0.010) | -0.195 (0.018) | -0.008 (0.011) |
 
   **His numbers hold (his sign and size come back), but his conclusion does not hold.** His two ends differ in two things: up or down, and a smooth mean against a drawn single form. If both ends are real, UTMOS22 and DistillMOS have no liking for the fall. They hardly hear the direction at all; they like the smooth mean curve a little. SCOREQ hears it clearly (3.7 SE; in his test only 1.6). The advice "do not use UTMOS22 or DistillMOS to choose the end of a question" stays right, for another reason: they are deaf for it, not biased.
-- 21:27 UTC, **F, words in noise** (M; `check/scripts/hear.py`, `heard.py`, `check/data/heard.txt`; the 42 very short texts that change for at least one person, 79 words, four recognisers; wrong words in points, new less live, less is better):
+- 21:18 UTC, **F, words in noise** (M; `check/scripts/hear.py`, `heard.py`, `check/data/heard.txt`; the 42 very short texts that change for at least one person, 79 words, four recognisers; wrong words in points, new less live, less is better):
 
 | | woman | man |
 |---|---|---|
@@ -136,7 +136,7 @@ A claim of A "holds" if my number has the same sign and is not over 2 SE (of the
 | clear | +1.3 (1.4) | -0.6 (1.1) |
 
   "The gain in loudness should help in a real room" was only inferred in the report. In noise of a fixed loudness it is now measured with programs: a small help, 2 to 3 of 100 words. And the repair costs no words.
-- 21:10 to 21:32 UTC, **G, likeness** (M; `check/scripts/like.py`, `check/data/like.txt`; my texts, noises 3 and 4 together; nearest of the ten readers; the middle one of the three models, the others are under 0.31):
+- 21:00 to 21:21 UTC, **G, likeness** (M; `check/scripts/like.py`, `check/data/like.txt`; my texts, noises 3 and 4 together; nearest of the ten readers; the middle one of the three models, the others are under 0.31):
 
 | texts | woman new | live | older | new less live |
 |---|---|---|---|---|
