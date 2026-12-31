@@ -30,7 +30,7 @@ jobs:
       # simulation that generated the six-body checkpoint, never v3.
       - uses: actions/checkout@v4
         with:
-          ref: 484afc6a603dc4eeb8d6d7c095ac7a85c16caf55
+          ref: fd659512c0edac6c9ce284f4dc6741d1f633b192
           sparse-checkout: lucidleangoose
           persist-credentials: false
       - uses: actions/setup-node@v4
