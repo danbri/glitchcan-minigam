@@ -1,5 +1,7 @@
 # Proprioceptive muscle policy
 
+[One-time motif initialization after round 172](motifs.md) · [Paired measurements](motif-comparison.json)
+
 [Inspect a live sensor](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?network=physical) · [Input units and frames](../ana-clock.md#reference-frames)
 
 This learner starts with the deployed round 24 direct-muscle actor and 120 central cells. It adds 447 sensor channels with small nonzero input weights. The earlier 25,200 decisions predate those channels. The previous [round 44](../central-120/) increased peak digit load and reduced time to ground. It remains archived separately. Use this directory only for the 494-sensor model. Retain the actor, critic and both optimizer histories together.
