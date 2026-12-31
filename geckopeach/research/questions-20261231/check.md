@@ -45,3 +45,27 @@ Object: branch `wip/geckospeach-ask`, commit adab74bd3, [README.md](README.md). 
 | the end of this check | publish as a trial: 75 % |
 
 ## 6. Log
+- 16:55 UTC, **A, other readers** (M; LibriTTS `test.other` and `dev.other`, 177 plain questions of 44 readers, 354 statements; `scripts/others.py`, my measure): plain questions 77 (3) % go up, middle size of all 6.4. The share of the record (76 %) holds with other readers and another pitch program. But the sexes differ here: women 89 (3) %, men 61 (6) %. In the record they are equal (I counted its `test.clean` file again: women 76 %, men 75 %). So "women and men are equal" is not shown for all readers. My measure is easier: also 41 % of the readers' statements "go up" with it. So I give both measures for our voices.
+- 16:55 UTC, **B, 25 plain questions** (M; `data/ends.txt`; mean of noises 3 and 4):
+
+| | go up, author's measure | middle size, 25 to 75 % | go up, my measure | middle size | on the question side of the line (C) |
+|---|---|---|---|---|---|
+| woman until now | 19 | 3.2 (2.1 to 4.5) | 22 | 3.7 | 17 |
+| **woman repaired** | **24** | 5.8 (4.5 to 8.4) | 24 | 7.9 | **25** |
+| man until now | 19 | 3.6 (2.4 to 5.6) | 21 | 3.9 | 14 |
+| **man repaired** | **24** | 6.1 (4.7 to 8.5) | 25 | 7.0 | **23** |
+
+  The line of C puts 67 to 68 % of other readers' questions and 17 to 29 % of their statements on the question side, so it is a weak judge of one sentence. Smaller than before by 2 or more: woman 3 (p02, p08, p17), man 1 (p04).
+  - **The live woman is not as bad as the job said.** All texts so far with the author's measure: 18 of 32, 12 of 18, 19 of 25: 49 of 75 = 65 %, readers 76 %: 1.5 SE, not a clear difference. Her clear fault is the SIZE (middle 2.6 and 3.2, readers 5.7) and the low end.
+  - **The repaired persons go up in almost all.** Both sets together: 40 of 43 for each person (93 %), and one of the three others is a choice. That is 2.4 SE over the readers: over the author's own limit of 2 SE, which he met only because 18 texts are few. In the engine there is no plain question that falls. The record says 94 to 96 % in the points; the short report says only 89 %.
+- 16:55 UTC, **D, strange ones** (M, author's measure, woman / man repaired, before in brackets): one or two words 8 / 8 of 8 (5 / 8); long or special last words 6 / 6 of 6 (4 / 5); a name or "please" 4 / 3 of 4 (3 / 3); statement form 4 / 4 of 4 (3 / 2); "right?", "yes?", "OK?" 3 / 3 of 3 (2 / 2); tags 3 / 3 of 6 (1 / 1); choices 1 / 0 of 4, question words 0 / 0 of 4, the same samples. In a paragraph, in quotation marks and two in a row (`data/paragraphs.txt`): of 11 sentences for yes or no without "or", 9 / 11 up (before 9 / 7).
+  - Not repaired: every question with the word "or" falls, also "Is there a cup or a glass I can use?" and "Or do we need a new one?". As before. In readers about half of those with "or" go up. Not caused by this work.
+  - "Are you coming, Margaret?" (man): 1.2, still flat.
+- 16:55 UTC, **E** (M): 20 statements, 4 choices, 4 question words: the same samples for both. In paragraphs the melody of the sentences before and after a repaired question does not change (the same points), so no new rise.
+- 16:55 UTC, **F** (M; `data/low.txt`): of 53 questions for each person no rise is over the highest 1 % of the readers, none is quicker than the quickest 1 %, no low place is under the lowest 5 %.
+- 16:55 UTC, **G** (M): 43 older persons, a question and a statement each: 86 comparisons with the live folder of `master`, 0 other samples. Clicks each second: woman 0.049 (before 0.054), man 0.065 (0.056). Speed 0.7 with pitch 0.8, and 1.3 with 1.3, on the page: the rise is 7.4 and 7.0.
+  - **Softer short questions are more than "Yes?".** Whole sound, new less old: woman "Yes?" -5.6 dB, "Ready?" -4.4, "And you?" -3.7; man "Me?" -6.0. So 4 of 16 sounds of one or two words, also for the man at normal pitch. The record says only "Yes?" of the woman.
+  - "Doctor, is it serious?" (man): the highest sample is 1.04, before 1.00 (the T of "Doctor", 5 samples). The page has a limiter, so nothing is cut. Not new.
+- 16:58 UTC, **I, the page** (M, Chromium, 390 pixels; `scripts/user.mjs`; I built it again with `page.sh`: equal to the built copy): every example with every person recorded from the output of the page; empty text, only marks, keyboard, Escape, change of person, dials, no sideways scroll, no missing file: all right. page-check: passes, first sound 140 to 204 ms.
+  - **The third example works against the comparison.** "Really? You sold the car?": the end of the last sentence is LOWER with "new" (1.0 semitones over the middle) than with "until now" (3.3); the size is 3.1 against 1.6, and in the points 4.0 against 6.5. The same words alone, "You sold the car?", show the difference very well: end -5.4 until now, +2.7 new. **Change this example.**
+  - **Two sentences are not right:** "Our woman went up in only about half of such questions": it is about two of three (49 of 75), and often only a little. "Our voices go up a little more often than readers": it is 40 of 43 against about 3 of 4.

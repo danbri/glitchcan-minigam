@@ -1,0 +1,236 @@
+A. readers
+  F  plain      101 of 31 readers: up 89 (3) % | all [3.8 7.1 9.9] SD 4.4 | those that go up [ 5.   7.4 10.4] 95, 99 %: [13.8 19.6] | end [0.1 3.1 5.7] | quick 50, 95, 99 %: [ 5.7 16.3 18.3]
+  F  statement  208 of 38 readers: up 46 (3) % | all [0.6 1.8 3.7] SD 3.1 | those that go up [3.  3.9 5.6] 95, 99 %: [10.2 13.6] | end [-4.4 -2.6 -0.7] | quick 50, 95, 99 %: [ 6.1 13.3 17.8]
+  M  plain       76 of 17 readers: up 61 (6) % | all [ 1.2  3.9 10. ] SD 4.9 | those that go up [ 4.7  8.9 11.5] 95, 99 %: [13.7 15.6] | end [-6.5  1.   4.8] | quick 50, 95, 99 %: [ 7.4 15.9 18.2]
+  M  statement  146 of 28 readers: up 35 (4) % | all [0.3 1.1 4. ] SD 4.4 | those that go up [ 3.7  5.4 10.3] 95, 99 %: [12.7 19. ] | end [-8.  -4.9 -1.4] | quick 50, 95, 99 %: [ 7.  17.1 20.1]
+  FM plain      177 of 44 readers: up 77 (3) % | all [2.4 6.4 9.9] SD 4.7 | those that go up [ 4.9  7.9 11.2] 95, 99 %: [13.8 19.2] | end [-2.5  2.3  5.6] | quick 50, 95, 99 %: [ 6.6 16.  18.4]
+  FM statement  354 of 57 readers: up 41 (3) % | all [0.4 1.5 3.8] SD 3.7 | those that go up [3.2 4.4 7.7] 95, 99 %: [11.  18.5] | end [-6.3 -3.4 -0.9] | quick 50, 95, 99 %: [ 6.4 14.5 19.8]
+C. line from test.other.json, tested on the other: questions on the question side 68 %, statements 29 %
+C. line from -dev.other.json, tested on the other: questions on the question side 67 %, statements 17 %
+weights [ 0.15  0.02 -0.01  4.92] -1.84
+
+B. up/end/side for each text
+p01       8.9   1.0   1.4 q13.2 |  11.5   3.6   1.7 q 9.3 |   5.8   2.4   0.3 q 4.0 |   9.2   4.1   1.1 q 4.6
+p02      10.8   5.2   1.4 q 7.6 |   5.2   4.3   1.1 q 3.6 |   6.3   1.4   1.2 q 5.6 |   6.2   1.4   1.1 q 2.9
+p03       0.7  -4.0  -1.3 q 2.6 |  10.5   6.4   1.2 q 6.3 |   0.7  -2.2  -1.3 q 2.6 |  10.2   6.8   1.5 q 3.8
+p04       3.7   0.8   0.7 q 2.4 |   9.8   6.8   2.2 q 3.0 |  11.3   4.0   2.3 q 4.6 |   6.2   0.3   1.5 q 4.6
+p05       2.9   0.3  -0.3 q 7.9 |   8.2   2.2   1.2 q 3.6 |   5.3   2.5   0.3 q 3.6 |   5.5   6.6   1.5 q 4.1
+p06       5.6   5.0   0.7 q 2.5 |  10.4   7.3   1.5 q 3.3 |   2.3   0.3  -0.7 q 8.4 |   7.0   3.3   0.5 q 5.9
+p07       6.3   2.7   0.7 q 5.0 |   6.6   4.8   0.9 q 3.1 |   6.5   0.6   0.5 q 5.1 |  13.2   6.0   1.7 q11.8
+p08       9.6   5.6   1.6 q 3.7 |   4.4   1.6   0.7 q 2.7 |   5.4  -0.3   0.9 q 4.6 |   7.7   4.4   1.0 q 6.9
+p09       4.1   2.0   0.6 q 1.6 |   3.9   3.0   1.2 q 1.6 |   2.5   1.4   0.4 q 2.1 |   5.8   1.7   0.8 q 5.0
+p10       3.6   2.2  -0.6 q 3.0 |   7.9   2.6   1.2 q 4.5 |   8.8   7.3   1.3 q 3.5 |   7.4   6.7   1.2 q 2.2
+p11       6.9   6.2   1.5 q 2.6 |   7.4   6.4   1.7 q 2.3 |   5.0  -0.6  -0.5 q 3.5 |  10.4   3.2   1.5 q 2.6
+p12       2.6   0.0   0.9 q 2.1 |   1.8   1.0   0.9 q 6.1 |   4.8   3.2   1.4 q 2.1 |   6.5   5.7   1.7 q 2.2
+p13       5.4  -0.8   0.7 q 7.2 |  13.1   7.8   2.4 q 4.6 |   3.5   0.4  -0.8 q 3.7 |   8.0   2.4   1.1 q 3.8
+p14       3.4  -1.2  -0.8 q 8.3 |   9.0   3.2   1.5 q 4.2 |   3.9   0.9  -0.7 q 3.6 |   5.7   3.3   1.3 q 2.1
+p15       3.2   1.0   0.6 q 2.7 |  11.9   3.9   1.5 q 8.1 |   2.2  -0.8  -0.3 q 2.1 |   9.1   4.2   1.5 q 4.7
+p16       2.3   0.1  -0.8 q 3.2 |   6.4   4.3   1.3 q 4.4 |   0.8  -1.5  -1.0 q 4.6 |   8.3   1.7   0.4 q 5.6
+p17       5.0   4.8   1.1 q 2.8 |   2.8   1.8   0.6 q 3.2 |   3.7   0.2  -0.4 q 3.4 |   6.2   4.5   1.5 q 2.9
+p18       3.8   0.9   1.2 q 5.2 |   5.7   2.0   0.2 q 5.1 |   1.8  -0.5  -0.5 q 4.3 |   6.0   3.8   1.0 q 3.9
+p19       1.8  -1.7  -0.8 q 3.6 |   9.2   6.5   1.8 q 5.0 |   2.0  -0.2  -0.7 q 4.8 |   7.0   4.6  -0.1 q 5.2
+p20       2.5   0.5  -0.8 q 2.9 |   6.5   4.7   1.2 q 3.4 |   2.6  -1.2  -0.7 q 3.9 |   3.7   1.3   1.2 q 1.9
+n01       1.5  -3.5  -0.1 q 4.2 |   3.0   1.3   0.9 q 1.5 |   5.4   2.7   1.1 q 4.0 |   5.2   4.5   1.3 q 2.9
+n02       3.7   0.4   0.9 q 3.3 |   9.3   8.0   2.2 q 3.7 |   2.0  -2.0   0.5 q 1.4 |  13.4   7.9   2.8 q 3.5
+n03       5.6   3.0   0.6 q 2.6 |   9.8   6.2   1.5 q 2.6 |   8.4   3.7   0.9 q 4.3 |   9.5   4.9   1.2 q 4.4
+n04       6.3   2.1   0.6 q 7.8 |   6.8   3.2   0.5 q 4.7 |   7.0   2.7   1.1 q 2.5 |   5.0   1.3   0.8 q 2.7
+n05       3.4   1.4   0.6 q 2.6 |  11.0   6.0   0.7 q 6.8 |   3.7   1.8   0.1 q 1.6 |   3.2   1.1  -0.1 q 2.3
+k01       7.4   3.1   0.3 q 5.0 |   6.6   5.9   1.0 q 4.3 |  11.3   9.6   1.9 q 5.2 |   3.5   3.1   0.7 q 3.7
+k02       7.6   4.5   1.4 q 5.8 |   7.3   2.4   1.6 q 3.4 |   3.4   2.8  -0.6 q 3.3 |  13.5   9.3   2.5 q 3.9
+k03       3.1  -2.0  -0.8 q 4.3 |   7.7   3.0   1.6 q 8.4 |   5.5   0.2  -0.0 q 3.2 |   4.1   2.7   1.2 q 8.2
+k04       6.4   5.6   1.1 q 2.7 |   7.6   5.3   1.6 q 2.6 |   9.4   4.6   1.4 q 3.5 |   6.6   4.7   1.5 q 2.3
+k05       1.8  -0.2  -0.3 q 2.4 |   8.7   2.4   1.6 q 3.6 |   3.3   2.2   1.0 q 6.8 |   5.1   4.2   1.3 q 6.1
+k06       2.8  -3.6  -1.1 q 2.4 |   4.6   0.5   0.3 q10.3 |   8.2   6.3   1.1 q 3.8 |   2.4   0.8   0.3 q 3.0
+o01       3.4   1.0   0.7 q 1.6 |  11.0   6.7   1.4 q 8.2 |   5.3   2.1   0.4 q 2.6 |   8.3   5.2   1.5 q 6.6
+o02       5.2   3.7  -0.1 q 2.6 |   3.6   2.4   0.1 q 3.6 |   4.1   1.3  -0.3 q 3.0 |   3.7   2.6   0.7 q 4.4
+o03       1.7   1.4  -0.4 q 1.7 |   6.0   5.3   0.2 q 2.7 |   3.0   1.3   0.1 q 2.9 |   3.9   2.9   0.2 q 2.6
+o04       1.9   1.2  -0.3 q 1.6 |   3.0   2.6  -0.2 q 1.9 |   2.9   1.1  -0.3 q 2.6 |   5.3   4.7   0.0 q 3.5
+o05       2.7  -0.5  -0.6 q 6.3 |  10.3   5.4   1.1 q 4.5 |   3.6   2.0  -0.5 q 2.4 |   8.4   4.7   1.0 q 4.0
+o06       5.8   3.8  -0.3 q 9.6 |   8.8   3.5   1.7 q 3.3 |   4.7   1.0  -0.5 q 4.7 |   8.0   6.2   1.0 q 2.7
+o07       5.4   3.5   0.5 q 3.3 |  13.3   8.8   2.5 q 4.2 |   9.0   7.1   1.8 q14.7 |   7.5   5.3   1.7 q 5.3
+o08       2.1   0.8  -0.4 q 2.9 |   8.8   5.9   1.4 q 2.5 |   5.2   4.5   0.7 q 5.2 |  13.0   8.5   1.9 q 3.5
+v01       3.7  -2.1  -0.4 q 5.2 |  11.0   7.2   2.0 q 4.1 |   0.8  -1.8  -1.3 q 1.9 |   1.4   0.7  -0.4 q 2.5
+v02       5.9   3.4   0.3 q 1.8 |   4.6   3.8   0.6 q 1.4 |   7.8   6.0   1.1 q 2.4 |   6.2   2.5   0.0 q 3.3
+v03       4.1   0.8   1.0 q 4.0 |   7.8   7.4   1.9 q 3.2 |   6.4   3.6   1.6 q 3.4 |   9.6   5.2   1.6 q 5.9
+v04       9.0   7.7   0.6 q 6.1 |   6.3   5.7   1.6 q 2.6 |   8.2   7.5   1.9 q 5.6 |   2.9  -0.5  -0.3 q 4.9
+d01       2.8  -1.6  -0.7 q 2.4 |   5.5   3.5   1.4 q 2.3 |   3.8   1.4  -0.5 q 2.6 |   7.2   4.7   1.4 q 2.5
+d02       7.7   2.6   0.8 q 4.5 |   5.8   2.1   0.4 q 3.5 |   7.0   2.7   0.3 q 2.7 |   5.8   0.7  -0.4 q 5.0
+d03       3.0  -0.9   0.3 q 9.0 |  11.0   4.4   1.7 q 7.3 |   3.1   1.0  -0.5 q 5.2 |  13.6   3.5   0.8 q14.4
+d04       4.0   0.8   0.6 q 3.1 |   7.5   3.5   1.2 q 3.4 |   1.8  -5.4  -1.0 q 4.8 |   6.7   3.0   0.9 q 4.7
+r01       1.3  -2.9  -0.4 q 3.2 |  11.1   6.8   1.3 q 4.9 |   6.3   5.4   0.5 q 3.1 |   8.0   6.7   1.1 q 2.8
+r02       6.3   2.3   1.0 q 5.8 |   5.6   4.6   1.1 q 3.3 |   4.4   1.8   1.0 q 2.9 |   4.4   2.0   1.1 q 2.7
+r03       6.3   3.1   1.1 q 1.8 |   5.5   2.5   1.0 q 4.4 |   7.4   4.2   0.9 q 5.5 |   4.0   1.8  -0.3 q 2.4
+g01      12.1   6.5   1.9 q 3.9 |   4.0   2.9   0.8 q 1.7 |  10.9   6.6   1.0 q 3.9 |   3.4   1.3  -0.1 q 1.7
+g02       0.5  -3.6  -1.5 q 2.1 |   8.2   6.4   1.7 q 3.9 |   1.3  -1.0  -0.5 q 2.1 |   1.3  -1.0  -0.5 q 2.1
+g03       1.2  -2.7  -0.7 q 5.4 |   1.2  -2.7  -0.7 q 5.4 |   1.5  -2.1  -0.3 q 2.3 |   1.5  -2.1  -0.3 q 2.3
+g04       0.0  -4.6  -1.3 q 5.8 |   0.0  -4.6  -1.3 q 5.8 |   0.4  -3.0  -0.6 q 4.8 |   4.6   4.4   1.5 q 5.8
+g05       0.7  -6.2  -1.5 q 4.2 |   6.0   5.7   1.4 q 2.5 |   0.3  -2.8  -1.2 q 2.0 |   0.3  -2.8  -1.2 q 2.0
+g06       0.4  -3.4  -1.6 q 8.3 |   0.4  -3.4  -1.6 q 8.3 |   1.1  -1.7  -0.3 q 5.9 |   5.3   2.5   1.3 q 3.0
+c01       2.3  -2.5  -0.9 q 4.6 |   2.3  -2.5  -0.9 q 4.6 |   2.3  -2.0   0.9 q 6.2 |   2.3  -2.0   0.9 q 6.2
+c02       1.0  -5.0  -1.0 q 2.5 |   1.0  -5.0  -1.0 q 2.5 |   0.6  -4.7  -1.3 q 2.0 |   0.6  -4.7  -1.3 q 2.0
+c03      -0.2  -4.7  -1.5 q 6.2 |  -0.2  -4.7  -1.5 q 6.2 |   0.8  -0.9  -0.6 q 7.4 |   0.8  -0.9  -0.6 q 7.4
+c04       0.1  -2.1  -1.3 q 4.1 |   0.1  -2.1  -1.3 q 4.1 |   0.3  -2.1  -1.3 q 4.2 |   0.3  -2.1  -1.3 q 4.2
+w01       0.3  -4.1  -0.9 q 3.6 |   0.3  -4.1  -0.9 q 3.6 |   2.1  -0.9   0.2 q 5.0 |   2.1  -0.9   0.2 q 5.0
+w02       1.3  -6.4  -1.0 q 9.6 |   1.3  -6.4  -1.0 q 9.6 |   0.9  -3.6  -1.2 q 9.5 |   0.9  -3.6  -1.2 q 9.5
+w03       1.0  -4.1  -1.1 q 3.5 |   1.0  -4.1  -1.1 q 3.5 |   0.7  -2.8  -0.9 q 4.7 |   0.7  -2.8  -0.9 q 4.7
+w04       2.1   0.6  -0.8 q 8.9 |   2.1   0.6  -0.8 q 8.9 |   1.3  -1.1  -0.8 q 4.9 |   1.3  -1.1  -0.8 q 4.9
+kind pn
+   womandrift  25 up  22 | [2.9 3.7 5.6] SD 2.5 | end [0.1 1.  2.7] | question side  17 | over the 99 % of readers: 0, too quick 0
+   womanask    25 up  24 | [5.7 7.9 9.8] SD 3.0 | end [2.6 4.3 6.4] | question side  25 | over the 99 % of readers: 0, too quick 0
+   mancalm     25 up  21 | [2.3 3.9 5.8] SD 2.6 | end [-0.5  0.6  2.5] | question side  14 | over the 99 % of readers: 0, too quick 0
+   manask      25 up  25 | [5.8 7.  9.1] SD 2.5 | end [1.7 4.1 4.9] | question side  23 | over the 99 % of readers: 0, too quick 0
+kind c
+   womandrift   4 up   1 | [0.  0.6 1.3] SD 1.0 | end [-4.8 -3.6 -2.4] | question side   0 | over the 99 % of readers: 0, too quick 0
+   womanask     4 up   1 | [0.  0.6 1.3] SD 1.0 | end [-4.8 -3.6 -2.4] | question side   0 | over the 99 % of readers: 0, too quick 0
+   mancalm      4 up   1 | [0.5 0.7 1.2] SD 0.8 | end [-2.7 -2.  -1.7] | question side   1 | over the 99 % of readers: 0, too quick 0
+   manask       4 up   1 | [0.5 0.7 1.2] SD 0.8 | end [-2.7 -2.  -1.7] | question side   1 | over the 99 % of readers: 0, too quick 0
+kind d
+   womandrift   4 up   4 | [3.  3.5 4.9] SD 2.0 | end [-1.  -0.   1.2] | question side   3 | over the 99 % of readers: 0, too quick 0
+   womanask     4 up   4 | [5.7 6.6 8.3] SD 2.2 | end [3.1 3.5 3.7] | question side   4 | over the 99 % of readers: 0, too quick 0
+   mancalm      4 up   3 | [2.7 3.5 4.6] SD 1.9 | end [-0.6  1.2  1.7] | question side   1 | over the 99 % of readers: 0, too quick 0
+   manask       4 up   4 | [6.5 6.9 8.8] SD 3.1 | end [2.5 3.3 3.8] | question side   3 | over the 99 % of readers: 0, too quick 0
+kind g
+   womandrift   6 up   1 | [0.4 0.6 1.1] SD 4.3 | end [-4.3 -3.5 -2.8] | question side   1 | over the 99 % of readers: 0, too quick 0
+   womanask     6 up   3 | [0.6 2.6 5.5] SD 3.1 | end [-3.2  0.1  5. ] | question side   3 | over the 99 % of readers: 0, too quick 0
+   mancalm      6 up   1 | [0.6 1.2 1.5] SD 3.8 | end [-2.7 -1.9 -1.2] | question side   1 | over the 99 % of readers: 0, too quick 0
+   manask       6 up   3 | [1.3 2.5 4.3] SD 1.8 | end [-1.8  0.1  2.2] | question side   2 | over the 99 % of readers: 0, too quick 0
+kind k
+   womandrift   6 up   5 | [2.8 4.7 7.2] SD 2.4 | end [-1.5  1.5  4.1] | question side   3 | over the 99 % of readers: 0, too quick 0
+   womanask     6 up   6 | [6.8 7.5 7.7] SD 1.3 | end [2.4 2.7 4.7] | question side   6 | over the 99 % of readers: 0, too quick 0
+   mancalm      6 up   6 | [3.9 6.9 9.1] SD 3.0 | end [2.3 3.7 5.9] | question side   4 | over the 99 % of readers: 0, too quick 0
+   manask       6 up   6 | [3.6 4.6 6.2] SD 3.6 | end [2.8 3.6 4.6] | question side   6 | over the 99 % of readers: 0, too quick 0
+kind n
+   womandrift   5 up   4 | [3.4 3.7 5.6] SD 1.7 | end [0.4 1.4 2.1] | question side   4 | over the 99 % of readers: 0, too quick 0
+   womanask     5 up   5 | [6.8 9.3 9.8] SD 2.8 | end [3.2 6.  6.2] | question side   5 | over the 99 % of readers: 0, too quick 0
+   mancalm      5 up   5 | [3.7 5.4 7. ] SD 2.3 | end [1.8 2.7 2.7] | question side   5 | over the 99 % of readers: 0, too quick 0
+   manask       5 up   5 | [5.  5.2 9.5] SD 3.7 | end [1.3 4.5 4.9] | question side   4 | over the 99 % of readers: 0, too quick 0
+kind o
+   womandrift   8 up   6 | [2.1 3.  5.3] SD 1.6 | end [0.9 1.3 3.6] | question side   2 | over the 99 % of readers: 0, too quick 0
+   womanask     8 up   8 | [ 5.4  8.8 10.5] SD 3.4 | end [3.3 5.4 6.1] | question side   7 | over the 99 % of readers: 0, too quick 0
+   mancalm      8 up   8 | [3.5 4.4 5.2] SD 1.8 | end [1.2 1.7 2.7] | question side   4 | over the 99 % of readers: 0, too quick 0
+   manask       8 up   8 | [5.  7.7 8.4] SD 2.8 | end [4.2 5.  5.5] | question side   8 | over the 99 % of readers: 0, too quick 0
+kind p
+   womandrift  20 up  18 | [2.8 3.7 5.7] SD 2.6 | end [0.1 0.9 3.2] | question side  13 | over the 99 % of readers: 0, too quick 0
+   womanask    20 up  19 | [5.6 7.6 9.9] SD 3.0 | end [2.5 4.1 6.4] | question side  20 | over the 99 % of readers: 0, too quick 0
+   mancalm     20 up  16 | [2.3 3.8 5.5] SD 2.6 | end [-0.5  0.4  1.7] | question side   9 | over the 99 % of readers: 0, too quick 0
+   manask      20 up  20 | [6.1 7.  8.5] SD 2.1 | end [2.2 4.  4.9] | question side  19 | over the 99 % of readers: 0, too quick 0
+kind r
+   womandrift   3 up   2 | [3.8 6.3 6.3] SD 2.4 | end [-0.3  2.3  2.7] | question side   2 | over the 99 % of readers: 0, too quick 0
+   womanask     3 up   3 | [5.6 5.6 8.3] SD 2.6 | end [3.5 4.6 5.7] | question side   3 | over the 99 % of readers: 0, too quick 0
+   mancalm      3 up   3 | [5.3 6.3 6.8] SD 1.3 | end [3.  4.2 4.8] | question side   3 | over the 99 % of readers: 0, too quick 0
+   manask       3 up   3 | [4.2 4.4 6.2] SD 1.8 | end [1.9 2.  4.4] | question side   2 | over the 99 % of readers: 0, too quick 0
+kind v
+   womandrift   4 up   4 | [4.  5.  6.7] SD 2.1 | end [0.1 2.1 4.5] | question side   3 | over the 99 % of readers: 0, too quick 0
+   womanask     4 up   4 | [5.9 7.1 8.6] SD 2.3 | end [5.2 6.4 7.2] | question side   4 | over the 99 % of readers: 0, too quick 0
+   mancalm      4 up   3 | [5.  7.1 7.9] SD 3.0 | end [2.3 4.8 6.4] | question side   3 | over the 99 % of readers: 0, too quick 0
+   manask       4 up   3 | [2.6 4.6 7. ] SD 3.2 | end [0.4 1.6 3.2] | question side   2 | over the 99 % of readers: 0, too quick 0
+kind w
+   womandrift   4 up   1 | [0.8 1.1 1.5] SD 0.6 | end [-4.7 -4.1 -2.9] | question side   0 | over the 99 % of readers: 0, too quick 0
+   womanask     4 up   1 | [0.8 1.1 1.5] SD 0.6 | end [-4.7 -4.1 -2.9] | question side   0 | over the 99 % of readers: 0, too quick 0
+   mancalm      4 up   1 | [0.8 1.1 1.5] SD 0.5 | end [-3.  -2.  -1.1] | question side   1 | over the 99 % of readers: 0, too quick 0
+   manask       4 up   1 | [0.8 1.1 1.5] SD 0.5 | end [-3.  -2.  -1.1] | question side   1 | over the 99 % of readers: 0, too quick 0
+womanask smaller than before by 2 or more: 3 [('p02', 10.8, 5.2), ('p08', 9.6, 4.4), ('p17', 5.0, 2.8)]
+manask smaller than before by 2 or more: 1 [('p04', 11.3, 6.2)]
+
+THE AUTHOR'S MEASURE (Praat): up, end (points: up, end); womandrift | womanask | mancalm | manask
+p01      8.2   1.1 (points  9.9   1.9) |  10.4   3.3 (points 12.2   4.1) |   5.8   1.4 (points  7.5   2.4) |   9.1   2.7 (points 10.0   3.9) ?
+p02      6.5   5.4 (points  6.0   5.0) |   5.3   4.2 (points  4.8   3.8) |   6.4   1.4 (points  6.2   1.2) |   5.9   1.0 (points  5.7   0.6) ?
+p03      0.8  -3.9 (points  2.9  -3.1) |   8.7   6.1 (points 11.8   8.8) |   0.7  -2.4 (points  2.0  -1.3) |   8.1   5.8 (points 10.3   8.0) ?
+p04      3.4   1.1 (points  3.7   1.1) |   6.6   7.2 (points 10.2   7.6) |   8.3   3.8 (points 11.2   4.6) |   5.0   0.2 (points  6.5   0.0) ?
+p05      2.5  -0.0 (points  4.3   1.7) |   8.3   2.1 (points  8.2   2.1) |   3.9   1.5 (points  6.4   4.2) |  10.4   7.1 (points  3.1   7.4) ?
+p06      5.2   4.6 (points  7.1   6.6) |  10.5   7.1 (points 10.2   7.4) |   2.5   0.7 (points  4.4   1.6) |   6.9   3.5 (points  7.0   3.3) ?
+p07      4.5   2.4 (points  5.1   2.9) |   5.8   3.9 (points  6.7   4.7) |   4.7   1.0 (points  6.6   2.8) |   7.2   4.1 (points  9.4   6.2) ?
+p08      8.7   4.8 (points  8.0   6.5) |   4.5   1.8 (points  2.7   2.2) |   4.8   0.3 (points  6.6   2.6) |   7.5   4.5 (points  5.5   5.5) ?
+p09      3.9   2.0 (points  4.2   2.0) |   3.6   3.0 (points  3.6   3.1) |   2.5   1.5 (points  3.2   1.8) |   5.9   1.7 (points  6.4   1.9) ?
+p10      3.4   2.1 (points  6.1   4.8) |   7.6   3.4 (points  8.0   1.8) |   8.5   7.3 (points 10.7   9.2) |   7.2   6.9 (points  7.9   7.5) ?
+p11      5.7   6.2 (points  7.1   7.5) |   6.2   6.5 (points  6.7   6.4) |   4.6  -1.1 (points  5.9   0.5) |   8.5   3.3 (points 10.3   3.1) ?
+p12      2.2   0.1 (points  2.4   0.1) |   1.8   1.7 (points  3.8   1.5) |   3.9   3.7 (points  7.5   4.6) |   4.6   4.6 (points  8.9   6.0) ?
+p13      2.1  -1.5 (points  3.9   0.5) |  12.1   7.7 (points  8.6   8.2) |   3.1   0.1 (points  4.2   1.8) |   8.5   2.6 (points  7.4   2.0) ?
+p14      3.2  -1.3 (points  5.9   1.8) |   5.8   3.3 (points  4.4   4.4) |   3.2   0.2 (points  6.3   3.3) |   4.5   3.2 (points  3.3   3.9) ?
+p15      1.9   0.3 (points  2.9   1.2) |   8.8   3.9 (points  9.7   4.5) |   0.2  -4.3 (points  1.9  -3.2) |   4.7   0.4 (points  6.3   1.8) ?
+p16      2.2  -0.1 (points  3.8   1.5) |   5.5   4.3 (points  4.5   4.4) |   0.5  -1.6 (points  2.0  -0.3) |   8.5   2.1 (points  9.0   1.6) ?
+p17      4.5   4.6 (points  5.8   6.1) |   2.4   1.9 (points  2.3   2.3) |   3.6   0.1 (points  5.5   1.7) |   5.0   4.7 (points  5.0   5.0) ?
+p18      2.6   0.0 (points  2.4   1.2) |   3.9   1.6 (points  5.3   2.1) |   0.9  -1.4 (points  2.2  -0.2) |   4.8   2.8 (points  6.1   4.3) ?
+p19      1.2  -2.3 (points  2.4  -0.7) |   6.5   6.3 (points  7.2   7.7) |   1.2  -1.2 (points  2.5   0.4) |   6.1   3.7 (points  8.2   6.2) ?
+p20      2.6   0.4 (points  4.5   2.5) |   4.8   4.6 (points  4.5   5.4) |   2.4  -1.6 (points  4.3   0.6) |   1.4   1.1 (points  1.4   1.4) ?
+n01      2.0  -4.2 (points  1.4  -3.8) |   2.3   1.2 (points  2.9   2.1) |   5.6   2.7 (points  5.7   3.6) |   4.6   4.4 (points  4.9   4.9) ?
+n02      1.4   0.6 (points  3.5   0.8) |   3.3   8.1 (points  7.9   8.2) |   1.5  -1.2 (points  2.3  -2.3) |   9.7   8.0 (points  9.4   8.4) ?
+n03      4.1   2.3 (points  5.7   3.1) |   8.4   6.2 (points 10.2   6.9) |   8.2   4.3 (points  9.9   3.9) |   8.8   4.9 (points 10.9   5.4) ?
+n04      4.9   1.9 (points  4.9   2.7) |   4.7   2.3 (points  6.0   4.3) |   6.6   2.7 (points  5.4   4.2) |   4.7   1.1 (points  4.0   2.3) ?
+n05      0.7  -0.6 (points  2.2   0.8) |   9.4   4.2 (points 12.2   6.7) |   3.2   1.7 (points  4.8   3.0) |   2.6   1.0 (points  3.3   1.5) ?
+k01      7.3   2.9 (points  9.9   5.7) |   6.4   5.4 (points  6.8   6.4) |   9.5   9.7 (points 11.4  11.6) |   3.2   3.0 (points  3.1   3.1) ?
+k02      5.5   3.7 (points  9.3   7.9) |   4.8   2.2 (points  5.3   3.3) |   3.0   2.3 (points  5.6   4.2) |   9.8   9.1 (points 10.0  10.0) ?
+k03      3.2  -1.8 (points  4.8   0.6) |   7.3   3.3 (points  5.3   4.0) |   4.1  -1.0 (points  7.4   2.0) |   2.4   2.6 (points  1.9   3.7) ?
+k04      5.8   5.5 (points  6.0   5.5) |   7.0   5.3 (points  6.6   5.1) |   9.1   4.8 (points 10.1   5.1) |   5.7   4.4 (points  5.2   4.5) ?
+k05      1.7  -0.1 (points  2.2  -2.2) |   8.6   2.3 (points  8.9   2.2) |   1.9   2.3 (points  6.5   5.4) |   4.4   4.1 (points  5.0   4.1) ?
+k06      0.3  -3.7 (points  1.4  -3.7) |   2.0   0.7 (points  3.0   1.4) |   7.4   6.1 (points  8.4   7.5) |   2.3   1.0 (points  2.3   1.4) ?
+o01      3.2   2.2 (points  3.6   1.9) |   8.1   7.2 (points 10.2   6.1) |   3.4   2.2 (points  5.0   1.9) |   3.6   2.4 (points  4.6   2.8) ?
+o02      4.1   3.5 (points  6.5   5.3) |   3.5   1.2 (points  3.8   2.7) |   3.0   0.4 (points  5.7   2.4) |   3.7   2.9 (points  3.8   2.7) ?
+o03      1.8   1.5 (points  3.1   2.5) |   6.1   5.2 (points  7.3   4.4) |   2.6   1.0 (points  3.6   1.7) |   3.8   3.1 (points  4.0   2.4) ?
+o04      1.9   1.1 (points  3.3   2.1) |   2.9   2.5 (points  4.0   2.4) |   2.9   1.3 (points  4.4   2.3) |   5.4   4.5 (points  6.6   4.0) ?
+o05      2.0  -0.9 (points  4.5  -0.9) |  10.0   4.9 (points 10.5   7.3) |   3.4   1.7 (points  5.5   3.8) |   8.5   4.6 (points  8.8   6.2) ?
+o06      5.0   3.5 (points  8.4   5.9) |   4.9   2.2 (points  5.2   3.6) |   3.4   0.7 (points  6.7   2.7) |   7.8   4.9 (points  8.3   5.8) ?
+o07      4.4   2.6 (points  7.8   5.9) |  10.8   9.5 (points 10.0  10.0) |   7.8   7.2 (points  9.5   9.4) |   6.6   5.8 (points  5.7   5.7) ?
+o08      2.1   0.8 (points  4.1   2.6) |   7.9   5.2 (points  8.8   6.2) |   5.1   4.7 (points  7.2   6.0) |  10.8   8.5 (points 13.1   9.2) ?
+v01      2.0  -3.4 (points  7.6   1.8) |   4.8   7.3 (points  4.2   7.6) |   1.0  -1.6 (points  4.9   1.4) |   1.2   0.7 (points  1.0   1.0) ?
+v02      5.3   2.8 (points  6.7   4.3) |   3.9   3.8 (points  5.1   4.3) |   7.1   6.0 (points  8.1   6.2) |   6.0   2.3 (points  7.1   3.0) ?
+v03      2.1   1.5 (points  2.3   1.2) |   6.7   8.2 (points  9.3   8.4) |   4.4   3.7 (points  5.7   3.9) |   8.5   4.3 (points  8.5   4.4) ?
+v04      5.6   4.8 (points  9.4   8.7) |   4.0   5.1 (points  3.1   5.3) |   6.8   6.5 (points  7.4   7.9) |   4.2   1.7 (points  3.3   2.9) ?
+d01      2.9  -1.5 (points  4.6   0.1) |   5.3   3.4 (points  5.5   3.6) |   3.4   1.2 (points  5.6   3.3) |   4.2   4.3 (points  4.5   4.5) ?
+d02      7.4   2.3 (points  8.0   3.0) |   4.4   0.7 (points  5.3   1.0) |   6.7   1.9 (points  8.3   3.8) |   5.5   0.3 (points  7.5   1.9) ?
+d03      0.5  -2.0 (points  2.1  -2.8) |   4.1   3.0 (points  5.6   4.5) |   0.8  -0.4 (points  2.6   0.2) |   2.6   1.7 (points  4.0   3.8) ?
+d04      2.6   0.8 (points  5.1   1.5) |   4.0   2.9 (points  8.2   3.9) |   1.6  -5.3 (points  1.6  -5.5) |   5.6   3.3 (points  7.5   3.7) ?
+r01      1.3  -2.3 (points  2.7  -2.4) |  10.8   6.5 (points 12.3   7.6) |   5.8   5.0 (points  7.0   5.1) |   7.4   6.3 (points  8.5   6.5) ?
+r02      2.4   0.1 (points  3.4   0.9) |   4.2   3.5 (points  5.0   3.9) |   1.9  -0.3 (points  4.1   2.0) |   2.9   0.8 (points  4.1   2.1) ?
+r03      6.0   2.9 (points  7.5   4.3) |   5.3   2.5 (points  6.7   3.7) |   5.3   4.6 (points  5.7   4.8) |   4.2   2.0 (points  5.7   3.0) ?
+g01      8.0   5.9 (points  9.8   7.9) |   4.1   2.8 (points  4.1   3.5) |   9.9   5.7 (points 11.7   7.8) |   3.7   1.4 (points  3.8   1.5) ?
+g02      0.6  -2.9 (points  0.6  -2.0) |   6.7   6.4 (points  6.6   6.6) |   1.8  -0.6 (points  1.9  -0.4) |   1.8  -0.6 (points  1.9  -0.4) ?
+g03      0.7  -2.6 (points  0.0  -4.3) |   0.7  -2.6 (points  0.0  -4.3) |   1.1  -2.7 (points  2.3  -1.4) |   1.1  -2.7 (points  2.3  -1.4) ?
+g04      0.2  -4.2 (points  0.1  -4.7) |   0.2  -4.2 (points  0.1  -4.7) |   0.1  -3.4 (points  0.4  -3.2) |   4.5   4.7 (points  3.5   4.9) ?
+g05      0.5  -5.7 (points  0.0  -6.8) |   5.4   5.4 (points  5.8   6.0) |   0.6  -2.6 (points  0.6  -2.6) |   0.6  -2.6 (points  0.6  -2.6) ?
+g06      0.3  -2.7 (points  0.0  -6.3) |   0.3  -2.7 (points  0.0  -6.3) |   1.1  -1.5 (points  1.3  -1.8) |   3.4   2.2 (points  3.5   2.4) ?
+c01      2.4  -3.3 (points  2.0  -3.8) |   2.4  -3.3 (points  2.0  -3.8) |   1.8  -1.9 (points  1.8  -1.0) |   1.8  -1.9 (points  1.8  -1.0) ?
+c02      1.0  -4.9 (points  0.9  -5.5) |   1.0  -4.9 (points  0.9  -5.5) |   1.0  -4.4 (points  0.4  -4.9) |   1.0  -4.4 (points  0.4  -4.9) ?
+c03      1.2  -4.3 (points  0.3  -4.3) |   1.2  -4.3 (points  0.3  -4.3) |   0.4  -1.1 (points  0.1  -1.4) |   0.4  -1.1 (points  0.1  -1.4) ?
+c04      0.2  -2.1 (points  0.0  -3.0) |   0.2  -2.1 (points  0.0  -3.0) |   0.2  -2.2 (points  0.1  -2.1) |   0.2  -2.2 (points  0.1  -2.1) ?
+w01      0.8  -4.7 (points  0.9  -5.0) |   0.8  -4.7 (points  0.9  -5.0) |   1.9  -0.6 (points  2.6  -1.5) |   1.9  -0.6 (points  2.6  -1.5) ?
+w02      1.2  -5.5 (points  0.3  -7.1) |   1.2  -5.5 (points  0.3  -7.1) |   0.6  -3.8 (points  0.8  -2.9) |   0.6  -3.8 (points  0.8  -2.9) ?
+w03      1.1  -4.3 (points  0.0  -5.5) |   1.1  -4.3 (points  0.0  -5.5) |   0.5  -3.3 (points  1.5  -2.6) |   0.5  -3.3 (points  1.5  -2.6) ?
+w04      1.9   0.5 (points  1.1  -0.9) |   1.9   0.5 (points  1.1  -0.9) |   1.2  -0.7 (points  2.3  -0.4) |   1.2  -0.7 (points  2.3  -0.4) ?
+readers 103 up 0.76 end of those that go up [2.5 5.  7.5]
+pn womandrift  up 19 of 25 [2.1 3.2 4.5] SD 2.1 end of those that go up [0.1 1.9 3.5] | not up, end under 0: 4
+pn womanask    up 24 of 25 [4.5 5.8 8.4] SD 2.7 end of those that go up [2.8 4.1 6.2] | not up, end under 0: 0
+pn mancalm     up 19 of 25 [2.4 3.6 5.6] SD 2.4 end of those that go up [0.3 1.4 2.7] | not up, end under 0: 6
+pn manask      up 24 of 25 [4.7 6.1 8.5] SD 2.2 end of those that go up [2.  3.4 4.6] | not up, end under 0: 0
+k womandrift  up 4 of 6 [2.1 4.4 5.7] SD 2.4 end of those that go up [1.7 3.3 4.2] | not up, end under 0: 2
+k womanask    up 6 of 6 [5.2 6.7 7.2] SD 2.1 end of those that go up [2.2 2.8 4.8] | not up, end under 0: 0
+k mancalm     up 5 of 6 [3.3 5.8 8.7] SD 3.0 end of those that go up [2.3 4.8 6.1] | not up, end under 0: 0
+k manask      up 6 of 6 [2.6 3.8 5.4] SD 2.6 end of those that go up [2.7 3.6 4.3] | not up, end under 0: 0
+o womandrift  up 5 of 8 [2.  2.6 4.2] SD 1.2 end of those that go up [2.2 2.6 3.5] | not up, end under 0: 1
+o womanask    up 8 of 8 [4.5 7.  8.6] SD 2.7 end of those that go up [2.4 5.  5.7] | not up, end under 0: 0
+o mancalm     up 8 of 8 [3.  3.4 3.8] SD 1.6 end of those that go up [0.9 1.5 2.9] | not up, end under 0: 0
+o manask      up 8 of 8 [3.8 6.  7.9] SD 2.5 end of those that go up [3.1 4.6 5.1] | not up, end under 0: 0
+v womandrift  up 3 of 4 [2.  3.7 5.4] SD 1.7 end of those that go up [2.1 2.8 3.8] | not up, end under 0: 1
+v womanask    up 4 of 4 [4.  4.4 5.3] SD 1.1 end of those that go up [4.8 6.2 7.6] | not up, end under 0: 0
+v mancalm     up 3 of 4 [3.5 5.6 6.9] SD 2.5 end of those that go up [4.8 6.  6.2] | not up, end under 0: 1
+v manask      up 3 of 4 [3.4 5.1 6.6] SD 2.6 end of those that go up [2.  2.3 3.3] | not up, end under 0: 0
+d womandrift  up 3 of 4 [2.1 2.7 4. ] SD 2.5 end of those that go up [-0.3  0.8  1.6] | not up, end under 0: 1
+d womanask    up 4 of 4 [4.1 4.3 4.6] SD 0.5 end of those that go up [2.4 3.  3.1] | not up, end under 0: 0
+d mancalm     up 2 of 4 [1.4 2.5 4.2] SD 2.3 end of those that go up [1.4 1.5 1.7] | not up, end under 0: 2
+d manask      up 4 of 4 [3.8 4.9 5.6] SD 1.2 end of those that go up [1.4 2.5 3.6] | not up, end under 0: 0
+r womandrift  up 2 of 3 [1.8 2.4 4.2] SD 2.0 end of those that go up [0.8 1.5 2.2] | not up, end under 0: 1
+r womanask    up 3 of 3 [4.8 5.3 8.1] SD 2.9 end of those that go up [3.  3.5 5. ] | not up, end under 0: 0
+r mancalm     up 2 of 3 [3.6 5.3 5.6] SD 1.7 end of those that go up [4.7 4.8 4.9] | not up, end under 0: 1
+r manask      up 3 of 3 [3.5 4.2 5.8] SD 1.9 end of those that go up [1.4 2.  4.1] | not up, end under 0: 0
+g womandrift  up 1 of 6 [0.4 0.6 0.7] SD 2.8 end of those that go up [5.9 5.9 5.9] | not up, end under 0: 5
+g womanask    up 3 of 6 [0.4 2.4 5.1] SD 2.6 end of those that go up [4.1 5.4 5.9] | not up, end under 0: 3
+g mancalm     up 1 of 6 [0.7 1.1 1.6] SD 3.4 end of those that go up [5.7 5.7 5.7] | not up, end under 0: 5
+g manask      up 3 of 6 [1.2 2.6 3.6] SD 1.5 end of those that go up [1.8 2.2 3.5] | not up, end under 0: 3
+c womandrift  up 1 of 4 [0.8 1.1 1.5] SD 0.8 end of those that go up [-3.3 -3.3 -3.3] | not up, end under 0: 3
+c womanask    up 1 of 4 [0.8 1.1 1.5] SD 0.8 end of those that go up [-3.3 -3.3 -3.3] | not up, end under 0: 3
+c mancalm     up 0 of 4 [0.3 0.7 1.2] SD 0.6 end of those that go up - | not up, end under 0: 4
+c manask      up 0 of 4 [0.3 0.7 1.2] SD 0.6 end of those that go up - | not up, end under 0: 4
+w womandrift  up 0 of 4 [1.  1.1 1.4] SD 0.4 end of those that go up - | not up, end under 0: 3
+w womanask    up 0 of 4 [1.  1.1 1.4] SD 0.4 end of those that go up - | not up, end under 0: 3
+w mancalm     up 0 of 4 [0.5 0.9 1.4] SD 0.6 end of those that go up - | not up, end under 0: 4
+w manask      up 0 of 4 [0.5 0.9 1.4] SD 0.6 end of those that go up - | not up, end under 0: 4
