@@ -1,12 +1,12 @@
 // The engine of a page folder in Node, with each part of the text side open: lengths, melody, voice on and off, levels, picture, closings and stops.
 //   import { load, PERSONS, ownParts, setParts, third, wav } from './lib.mjs'
 // The engine itself: ../../correction-woman-20261230/scripts/lib.mjs. Here the networks work one time for all noises.
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { load as open, FORMS, third, wav } from '../../correction-woman-20261230/scripts/lib.mjs'
 export { third, wav }
 export const PERSONS = {
   woman: { person: FORMS.body.person, late: 86 },
-  man: { person: 'mancorrect', late: 82 },
+  man: { person: process.env.MAN || 'mancorrect', late: 82 + +(process.env.MANLATE || 0) }, // MAN=manboth MANLATE=683: another man, with the delay of a correction
   // the older networks of the times and the melody, that learned from the teacher af_heart
   womanolder: { person: { rhythm: 'away', pitch: 1.78, length: 0.972, throat: 0.9, lastValve: true }, late: 86 },
 }
@@ -23,6 +23,11 @@ export async function load(page, fs = 48000) {
   const e = await open(page, fs)
   globalThis.registerProcessor = registerProcessor
   threads[page] = made
+  const D = page + '/engine/data/'
+  for (const f of readdirSync(D)) {
+    if (/^new-voice-stops-.*json$/.test(f)) e.speaker.addStops?.(f.slice(16, -5), readFileSync(D + f, 'utf8'))
+    if (f === 'new-voice-correction-sharp.json') e.speaker.addCorrection(readFileSync(D + f, 'utf8'), readFileSync(D + f.replace('.json', '.bin')).slice().buffer, 'sharp')
+  }
   const { nextShape } = e.Voice.prototype
   e.sayAll = (text, { person, folds = 'none', rate = 1, pitch = 1 }, noises) => {
     globalThis.sampleRate = fs
