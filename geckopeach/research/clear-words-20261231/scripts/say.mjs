@@ -22,7 +22,6 @@ const pair = (f) => [d(f + '.json').toString(), d(f + '.bin').slice().buffer]
 const speaker = new NewSpeaker(...pair('new-voice'), d('words.txt').toString())
 speaker.addReadings(...pair('new-voice-readers')); speaker.addLengths(...pair('new-voice-lengths')); speaker.addRhythm('away', ...pair('new-voice-away'))
 speaker.addCorrection(...pair('new-voice-correction')); speaker.addCorrection(...pair('new-voice-correction-sharp'), 'sharp')
-PEOPLE.mansharp = { ...PEOPLE.manplain, correct: 'sharp' }
 let noise = 0
 const { nextShape } = Voice.prototype
 Voice.prototype.nextShape = function () { if (this.sample === 0 && !this.moved) { this.moved = true; for (let j = noise * 1e5; j--; ) this.random() } return nextShape.call(this) }
