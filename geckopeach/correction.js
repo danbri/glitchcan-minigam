@@ -198,7 +198,7 @@ export class PulseFilter {
     this.short = new Fourier(powerOf2((times > 1 ? 340 : 512) * times))
     this.late = this.half + this.long.n / 2
     this.sizes = lines(BANDS, this.long.n, fs)
-    this.phases = lines(PHASES, this.long.n, fs)
+    this.phases = lines(PHASES, this.long.n, fs, 7600)
     this.noises = lines(NOISE, this.short.n, fs)
     const ring = 2 * this.long.n
     for (const k of ['pulseIn', 'breathIn', 'hissIn', 'pulseOut', 'breathOut', 'hissOut']) this[k] = new Float32Array(ring)
@@ -257,7 +257,7 @@ export class PulseFilter {
     let [c, s0] = [1, 0]
     for (let i = 0; i <= n / 2; i++) {
       if (i <= sizes.end) {
-        const size = Math.exp(onLine(values, v, sizes, i))
+        const size = Math.exp(sizes.much[i] * onLine(values, v, sizes, i))
         const turn = onLine(values, v + BANDS, phases, i)
         c = size * Math.cos(turn)
         s0 = size * Math.sin(turn)
@@ -293,7 +293,7 @@ export class PulseFilter {
     const v = NUMBERS * k + BANDS + PHASES + NOISE * (place & 3)
     let size = 1
     for (let i = 0; i <= n / 2; i++) {
-      if (i <= noises.end) size = Math.exp(onLine(values, v, noises, i)) / n
+      if (i <= noises.end) size = Math.exp(noises.much[i] * onLine(values, v, noises, i)) / n
       const j = (n - i) & (n - 1)
       re[i] *= size
       im[i] *= -size
@@ -342,16 +342,20 @@ const mel = (hz) => 2595 * Math.log10(1 + hz / 700)
 // The frequency of number j of `count` numbers at even places of the scale of the ear, 60 to 7600 Hz.
 const bandAt = (j, count) => 700 * (10 ** ((mel(60) + (j / (count - 1)) * (mel(7600) - mel(60))) / 2595) - 1)
 // For each frequency of a spectrum: between which two of `count` numbers it is, and where. The numbers are at even places of the scale of the ear, 60 to 7600 Hz.
-function lines(count, n, fs) {
+// The network heard nothing over 7.3 kHz. Over that, a size goes back to no change at 9.5 kHz (`much`), and a phase stays.
+const [LEARNED, NOTHING] = [7300, 9500] // Hz
+function lines(count, n, fs, top = LEARNED) {
   const at = new Uint8Array(n / 2 + 1)
   const part = new Float64Array(n / 2 + 1)
+  const much = new Float64Array(n / 2 + 1)
   for (let i = 0; i <= n / 2; i++) {
-    const u = clip((mel((i * fs) / n) - mel(60)) / (mel(7600) - mel(60)), 0, 1) * (count - 1)
+    const hz = (i * fs) / n
+    const u = clip((mel(Math.min(hz, top)) - mel(60)) / (mel(7600) - mel(60)), 0, 1) * (count - 1)
     at[i] = Math.min(count - 2, Math.floor(u))
     part[i] = u - at[i]
+    much[i] = clip((NOTHING - hz) / (NOTHING - LEARNED), 0, 1)
   }
-  // Over 7.6 kHz the size does not change any more.
-  return { at, part, end: Math.min(n / 2, Math.ceil((7600 * n) / fs) + 1) }
+  return { at, part, much, end: Math.min(n / 2, Math.ceil((NOTHING * n) / fs) + 1) }
 }
 const onLine = (values, from, { at, part }, i) => {
   const a = values[from + at[i]]
