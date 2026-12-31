@@ -52,3 +52,14 @@ If rule 1 fails: the advice is **do not train**.
 | recordings, new melody less `p` | 0.00 (0.02) |
 
 ## 6. Log
+- 22:20 UTC, **first numbers, 170 new readers** (M; not the end result: one seed). `m` = the mean of 32 readings of the network `n` of the older work (244 readers, reads in both directions). It is the best network we have on the same inputs, so I take it into the control too, which makes the control harder to beat. `b` = `r`+`p`+`h`.
+
+| | height | movement | `E` | r height, movement |
+|---|---|---|---|---|
+| `p` / `r` | 0.298 (0.010) / 0.255 | 0.100 (0.006) / 0.103 | 0.199 / 0.179 | 0.55, 0.32 / 0.51, 0.33 |
+| `b` + `a` (control as planned) | 0.338 | 0.130 | 0.234 | 0.58, 0.37 |
+| `b` + `m` + `a` (harder control) | 0.352 | 0.139 | 0.245 | 0.59, 0.38 |
+| `b` + `S`, `b` + `m` + `S` | 0.352, 0.361 | 0.138, 0.145 | 0.245, 0.253 | |
+
+  Ratio of the small language model: 1.047 (0.003) to the planned control, 1.031 to the harder one. **From here on the control of rule 1 is `b+m+a`, and the language model gets the same company (`b+m+a+` model).** I also give the planned one.
+- 22:25 UTC, **a better way to find the ceiling in stories** (M): in the list of all 373,831 recordings of LibriTTS there are 1,342 sentences of 7 words or more that two to five different readers have read (the same books, read two times). About 24,000 words. I measure their pitch.
