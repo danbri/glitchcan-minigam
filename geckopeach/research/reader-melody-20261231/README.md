@@ -23,7 +23,7 @@ What I made: `n`, a network of 244 readers that learned how they differ, and dra
 
 For the new melody: a small network can tell `p` from a real reader in 96.5 %, `n` in 62 % (50 % = it cannot). Its fit with the text is that of a real reader (-0.2 and -0.6 of a distance of 8 to 12).
 
-**What the numbers can not show.** UTMOS22 also puts the melody of **another real reader** under ours (`p` is 0.066 (0.009) over it, 198 recordings of ARCTIC). So a small loss in it is no proof against a melody. But here five different signs say the same, and the wrong words do not come from a judge of opinion. No person has heard it.
+**What the numbers can not show.** UTMOS22 also puts the melody of **another real reader** under ours (`p` is 0.066 (0.009) over it, 198 recordings of ARCTIC). SCOREQ does the same: 0.071 (0.015). So a small loss in them is no proof against a melody. **But `n` is also under the melody of the other real reader:** UTMOS22 -0.068 (0.013), SCOREQ -0.119 (0.017), DistillMOS -0.106 (0.020). This is the fair comparison, and it says that `n` is not yet as good as a real melody that was made for another recording. The wrong words, that no judge of opinion gives, say the same. No person has heard it.
 
 **What I would do next (I).** Not more chance and not more of these inputs (they gave nothing). (1) Let the owner hear the six pairs: they show if more variety is worth anything. (2) If yes: a network that understands the text better. The likeness with one reader stops near 0.6 for all our networks (`r`, `p`, `n` with little chance); inputs from a small language model at the time of learning, and all of LibriTTS (`train.clean.360`, 900 readers more, about 5 hours of two threads for data and learning, from the times of this work, I) are the two things to try. (3) The small repair that needs no new network: less fall at the end and a smaller step after a comma in `p`, by rule, to the middle of the readers. N.
 
@@ -161,5 +161,14 @@ The judges in our own engine do not decide more than point 5, because they learn
 | `wrong` | -0.673 (0.037) | -0.902 (0.049) | -0.181 (0.041) |
 
   The three count by the rule of section 3; DNSMOS does not. In each kind of text (statements, lists, questions, paragraphs) `n` is under `p` in UTMOS22; paragraphs -0.133 (0.027). My forecast was -0.08 and -0.09: the loss is larger.
+- 11:55 UTC, **the fairest control: another real reader** (M; ARCTIC, 198 recordings, standard error over 20 sentences).
+
+| | UTMOS22 | SCOREQ | DistillMOS |
+|---|---|---|---|
+| another real reader less `own4` | -0.074 (0.007) | -0.109 (0.009) | -0.038 (0.012) |
+| `p` less another real reader | **+0.066 (0.009)** | **+0.071 (0.015)** | -0.001 (0.018) |
+| `n` less another real reader | **-0.068 (0.013)** | **-0.119 (0.017)** | **-0.106 (0.020)** |
+
+  Read: two judges like the usual melody of `p` more than a real one, so they can not lead us past `p`. DistillMOS puts `p` equal to a real reader. All three put `n` under a real reader.
 - 10:20 UTC, **which of the two changes helps?** (M; three more runs of 10 minutes each, other readers of `dev.clean`, minus ln p for each syllable, less is better): all inputs 1.082 (6,441 steps); **without** word kinds, how usual a word is, place in the paragraph and kind of question 1.064 (7,809 steps); without the syllable before 1.571 (6,152 steps). The numbers of steps differ because the machine was busy, so the first two are equal. So change 1 (the way of drawing, with a memory of the syllables before) does all the work, and **change 2 (more inputs) gives no gain that can be seen**. Forecast wrong (I had expected 0.03 of explained melody from words and place). All learning together: about 100 minutes on two threads.
 - 10:42 UTC, **wrong words in noise at 0 dB: the new melody makes both voices less clear** (M; 26 new texts, 269 words, five recognisers, four noises, two noises of the engine; `data/heard-final.json`). Man 39.1 % to 42.8 %: **+3.7 (1.4)** points; woman 40.1 % to 43.8 %: **+3.7 (1.0)**. Without the yes-or-no questions, where the melody is repaired now: +4.4 (1.6) and +3.7 (1.2). Four of the five recognisers say the same (HuBERT hears nearly nothing in this noise). Without noise: +0.3 (0.4) and +0.6 (0.5). **Rule 5 is not met.** Reason (I): a listener, also a program, uses the usual melody to find the words; an unusual one does not help him. Only the melody differs in these forms. N: if people lose words too.
