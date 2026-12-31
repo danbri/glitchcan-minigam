@@ -8,7 +8,7 @@ Sections 1 to 4 and all texts were written and pushed before any sound or number
 `womanask2` lifts a question of one to three words until its lowest place is not under her usual pitch. In [check.md](check.md) she was then over our limit of likeness on such questions alone (0.365, limit 0.35). `womanask3` is the same person, but the lowest place is not under **-1.5 semitones**. The man stays `manask2`.
 
 ## 2. Texts (`lift/data/texts.json`)
-Set 1 = `a` (40), set 2 = `b` (40): very short questions, 14 of one word, 13 of two, 13 of three in each. Normal mixed text (50) = `s` statements (24), `l` longer yes-or-no questions (6), `w` question words (4), `c` "or" (2), `q` very short questions (6), `r` paragraphs with one very short question inside (8). `lift/scripts/new.mjs` looked for each text in all files of `geckopeach/` on master and on the four branches of questions, ends and meaning: 16 of my first list were old and are replaced; now none is found (M).
+Set 1 = `a` (40), set 2 = `b` (40): very short questions, 14 of one word, 13 of two, 13 of three in each. Normal mixed text (50) = `s` statements (24), `l` longer yes-or-no questions (6), `w` question words (4), `c` "or" (2), `q` very short questions (6), `r` paragraphs with one very short question inside (8). `lift/scripts/new.mjs` looked for each text in all files of `geckopeach/` on master and on the four branches of questions, ends and meaning: 17 of my first list were old and are replaced; now none is found (M).
 Noises 3 and 4 of the engine. The scripts of `check/scripts/` measure; they are not changed, except for the names of the persons.
 
 ## 3. Rules
