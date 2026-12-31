@@ -93,3 +93,55 @@ theorem isolated (a b : Nat) (i j : Fin 150) :
   omega
 
 end AnaClock
+
+namespace AnaClock
+
+-- One tick at fixed observation and shared hidden state. A row computes
+-- a bounded goal and a fraction from its own tau. Activation has its own
+-- implicit update. Later ticks can couple through physics and sensors.
+structure MotorRow where
+  goal : Rat
+  blend : Rat
+
+def fire (old : Rat) (r : MotorRow) := advance old r.goal r.blend
+
+def contract (u a dt rise release : Rat) :=
+  advance a u (fraction dt (if u > a then rise else release))
+
+theorem cascade (r : MotorRow) (old a dt rise release : Rat)
+    (hg : 0 ≤ r.goal ∧ r.goal ≤ 1) (hf : 0 < r.blend ∧ r.blend < 1)
+    (ho : 0 ≤ old ∧ old < 1) (ha : 0 ≤ a ∧ a < 1)
+    (hd : 0 < dt) (hr : 0 < rise) (hl : 0 < release) :
+    let u := fire old r
+    0 ≤ u ∧ u < 1 ∧ 0 ≤ contract u a dt rise release ∧ contract u a dt rise release < 1 := by
+  have h := within old r.goal _ hf.1 hf.2
+  have hu : 0 ≤ fire old r ∧ fire old r < 1 := by unfold fire; grind
+  have hp : 0 < (if fire old r > a then rise else release) := by split <;> assumption
+  have hc := bounded a (fire old r) dt _ hd hp (by grind) (by grind)
+  unfold contract
+  grind
+
+-- Row k occupies 13 weights following 330 shared and 120 cue weights.
+def coefficient (k : Fin 150) (field : Fin 13) := 450 + k.val * 13 + field.val
+theorem distinct_rows (i j : Fin 150) (a b : Fin 13) :
+    coefficient i a = coefficient j b ↔ i = j ∧ a = b := by
+  unfold coefficient
+  omega
+
+def command (rows : Fin 150 → MotorRow) (old : Fin 150 → Rat) (i : Fin 150) :=
+  fire (old i) (rows i)
+
+theorem single_edit (r : Fin 150 → MotorRow) (old : Fin 150 → Rat)
+    (edit : MotorRow) (i j : Fin 150) (a dt rise release : Rat) (h : i ≠ j) :
+    let changed := fun k => if k = i then edit else r k
+    command changed old j = command r old j ∧
+    contract (command changed old j) a dt rise release =
+      contract (command r old j) a dt rise release := by
+  simp [command, Ne.symm h]
+
+-- Lists of nonzero slots are supplied by the live WebGPU probe in
+-- dispatch order. Each must be a singleton, with no missing rows.
+def pulseMap (u a : List (List Nat)) : Prop :=
+  u = (List.range 150).map (fun i => [i]) ∧ a = u
+
+end AnaClock

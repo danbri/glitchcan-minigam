@@ -21,7 +21,7 @@ Read this before reusing a demo, proof, checkpoint or command. These are owner r
 
 ## Clocks and parallel bodies
 
-- Use [the measured clock contract](../../docs/people-body/ana-clock.md). One recurrent motor output per named path is the design goal. Keep its persistent state, excitation, integrated activation, tension and shortening distinct. Advance the physiological activation once per mechanical tick and never assign the target directly. Account for body time scaling in inference, command memory, replay and gradients. Check Lean and run `npm run audit:ana-clock` for changes here.
+- Use [the measured clock contract](../../docs/people-body/ana-clock.md). The direct checkpoint interface has one recurrent motor output per named path. It is untrained. Default Holosuite still loads v3. Run `npm run audit:ana-direct` for the live one-row interventions, clock comparison and Lean capture. Never feed a v3 policy or trainer into the direct interface. Keep its persistent state, excitation, integrated activation, tension and shortening distinct. Advance the physiological activation once per mechanical tick and never assign the target directly. Account for body time scaling in inference, command memory, replay and gradients. Check Lean and run `npm run audit:ana-clock` for changes here.
 - Keep a reference body alongside slight variations in strength, proportions, mass distribution, wind and terrain. Compare the same held-out conditions, rotate body roles and restore anatomy and environment with each physical snapshot. Ensure six parallel bodies share one learner and cannot overwrite one another's activation history.
 
 ## One body in the solver, renderer and editor

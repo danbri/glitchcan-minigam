@@ -38,10 +38,6 @@ async function sample() {
       if (!/^\/[a-z-]+\.(js|json|wasm)$/.test(pathname)) return r.abort()
       let body = readFileSync(new URL('../src/engine/ana'+pathname,import.meta.url))
       if (pathname === '/ctrnn-gpu.js') body = body.toString().replace(report,tap)
-      // Read the same dispatch result before unmapping. gpu_output()
-      // returns a null pointer after gpu_publish consumes the frame.
-      if (pathname === '/motor-gpu.js') body = body.toString().replace(
-        'neuralPeak:result[slip+4],','neuralPeak:result[slip+4],drives:[...result.subarray(at,at+count)],')
       return r.fulfill({body,contentType:pathname.endsWith('.js')?'text/javascript':
         pathname.endsWith('.json')?'application/json':'application/wasm'})
     })
@@ -62,14 +58,14 @@ async function sample() {
         w.ana_who(0); w.ana_body(2)
         if (!w.gpu_stand(1,0,0)) throw Error('Invalid physical seed')
         batch.setWeights(weights)
-        const actor = {...studioActor(w,'balance'),monitor:true}
+        const actor = {...studioActor(w,'balance'),monitor:true,measure:true}
         // First tick bootstraps the same muscle history with no learned effort.
         const [{drives:bootstrap}] = await batch.step([actor])
         const [{monitor,neuralPeak,drives}] = await batch.step([actor])
         const offset = features+cells
         const reflex = new Float32Array(w.memory.buffer,w.gpu_mailbox(),4096)[4095]
-        samples.push({bootstrap, input:[...monitor.slice(0,offset)],
-          readouts:[...monitor.slice(offset,offset+outputs)], reflex, demand:neuralPeak, drive:drives})
+        samples.push({bootstrap:[...bootstrap], input:[...monitor.slice(0,offset)],
+          readouts:[...monitor.slice(offset,offset+outputs)], reflex, demand:neuralPeak, drive:[...drives]})
         batch.release(w)
       }
       batch.close()

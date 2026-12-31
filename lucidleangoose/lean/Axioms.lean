@@ -261,3 +261,6 @@ import AnaClock
 #print axioms AnaClock.recurrent_pair
 #print axioms AnaClock.reference_rates
 #print axioms AnaClock.isolated
+#print axioms AnaClock.cascade
+#print axioms AnaClock.distinct_rows
+#print axioms AnaClock.single_edit

@@ -6,7 +6,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/
   args:['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-vulkan=swiftshader','--enable-features=Vulkan']})
 try {
   const page=await browser.newPage()
-  await practicePage(page,{measure:true})
+  await practicePage(page)
   const result=await page.evaluate(async ()=>{
     const {cohort,bodies,loadBody}=await import('./ana-cohort.mjs')
     const {block,width,actionStart,telemetry,parity}=await import('./ana-ctrnn.mjs')
@@ -44,7 +44,7 @@ try {
     }
     function spawn(spec){
       const {runtime,condition}=create(spec)
-      return {...studioActor(runtime,'balance',{scene:{air:spec.air}}),condition}
+      return {...studioActor(runtime,'balance',{scene:{air:spec.air}}),condition,measure:true}
     }
     const delta=(a,b)=>a.reduce((max,x,i)=>Math.max(max,Math.abs(x-b[i])),0)
     // Compare the physically committed activations to the implicit

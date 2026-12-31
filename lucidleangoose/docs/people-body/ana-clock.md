@@ -2,7 +2,7 @@
 
 31 December 2026 · Fixed-weight WebGPU measurements
 
-A full excitation can arrive in one tick. A full contraction from rest cannot. Neural activity, the excitation sent to each muscle, its integrated activation, its tension and its length are five different measurements. Shortening depends on the load. Tension can change sharply under impact even while activation is smooth.
+The published v3 controller can send full excitation in one tick. The [direct motor interface](#direct-motor-interface) also integrates excitation. A full contraction from rest cannot. Neural activity, the excitation sent to each muscle, its integrated activation, its tension and its length are five different measurements. Shortening depends on the load. Tension can change sharply under impact even while activation is smooth.
 
 ## What is integrated
 
@@ -42,4 +42,36 @@ Run `npm run verify:lean` and `npm run audit:ana-clock` in `lucidleangoose`. The
 
 Held-out conditions use a separate random stream. The incumbent and challenger see the same bodies, shoves, terrain, wind and distractors. Retries carry the original body's parameters, floor, sensory scene and dynamic state. The weight check rejects mismatched conditions. No improvement in generalization or recovery has been measured.
 
-There are 72 proximal, 70 hand and forearm, and eight shoulder-girdle activation states. Some represent muscle groups. The [reference slot test](../../tests/ana-cohort.test.js) checks names and packed capacities. These are downstream states. The existing 22 joint-oriented outputs remain incompatible with the owner requirement. For a direct controller, each path should own a bounded motor output with persistent state, and the update should distinguish neural excitation from physiological activation. Avoid integrating the same activation delay twice. Training remains stopped.
+There are 72 proximal, 70 hand and forearm, and eight shoulder-girdle activation states. Some represent muscle groups. The [reference slot test](../../tests/ana-cohort.test.js) checks names and packed capacities. These are downstream states. The existing 22 joint-oriented outputs remain incompatible with the owner requirement. The direct interface below replaces the policy stage for explicitly supplied direct checkpoints. Training remains stopped.
+
+## Direct motor interface
+
+[WebGPU implementation](../../src/engine/ana/ctrnn-gpu.js) · [Batch](../../src/engine/ana/motor-gpu.js) · [Probe](../../scripts/ana-direct-check.mjs) · [Proofs](../../lean/AnaClock.lean)
+
+This is an untrained interface. The published preview and default weights still use v3. To reproduce the probe, run `npm run audit:ana-direct` with Chromium and Lean on the path. It uses the production shaders, with neither training instrumentation nor an optimizer. It intentionally starts with a silent checkpoint. For example, in a test harness use `motorBatch(device, 6, {weights: silentMuscles()})`. The checkpoint kind selects one shader at batch construction. Changing weights preserves each body's history. Swapping checkpoint kinds requires a fresh batch. A v3 checkpoint has no direct interpretation.
+
+Each tick takes the following steps.
+
+1. Read 47 sensory features, including previous muscle activity, loads, contact, wind, sound and the head camera. Tick zero has no prior sensory report. The direct path uses load asymmetry in the swing slot and height or rise intent to choose the range of the knee sensors. The six hidden cells also receive the movement, hand intent and recovery permission as inputs. They have no scripted gait or recovery phase.
+2. Compute all six new hidden states from the old snapshot, then synchronize the workgroup. Each motor reads its own previous excitation, the six hidden states, its own prior activation, normalized tension, length and signed length rate. Its row computes a weighted sum with bias and clamps the goal g to [0,1].
+3. Update excitation u ← u + (g − u) × (1 − exp(−Δt / τᵢ)). Each motor owns a time constant in physical seconds. The probe starts at 25 ms as a calibration choice. This is separate from the rise and release constants of the muscle. External zero strength disables excitation. Commands persist in the GPU snapshot across render frames and changes of batch order.
+4. The only variable voluntary outputs are the 150 excitations. The three legacy status fields are zero and the final field echoes the submission serial. The physical shader integrates activation once, computes force and uses moment arms. The direct shader has read-only access to the body and previous report. The old scripted pressure overlay is unavailable on this path.
+
+The `ana-muscle-ctrnn-v1` checkpoint has 2,400 floats. The first 330 hold the six shared cells, followed by six sets of 20 cue coefficients (15 motions in exported order, four hand intents and a recovery flag). Path i starts at 450 + 13i. Each row holds six hidden weights, bias, τᵢ, self recurrence and four local sensory weights in the order above. The 211 monitored words are 47 features, six hidden values, 150 excitations, four camera values and four command averages. The [slot test](../../tests/ana-cohort.test.js) checks the path order against the reference physical constants.
+
+Lean proves the two-stage bound over rational arithmetic given a blend strictly between zero and one, disjoint coefficient and output addresses, and single-row isolation at fixed input. The live probe also supplies the lists of nonzero GPU command and activation indices to Lean. These checks trust the extraction, browser, shader compiler and numerical implementation of the exponential. Later ticks can couple muscles through forces and feedback. The proof makes no claim about balance or recovery.
+
+The existing PPO tape, replay, gradients and weight publisher address v3. Keep the old training block in place. Before any future authorized practice, adapt those consumers to the new rows, validate replay through both clocks and make the direct interface check mandatory. No checkpoint has earned promotion.
+
+### Fixed-weight results on Chromium with SwiftShader
+
+| Probe | Observed |
+| --- | --- |
+| 150 independent one-tick pulses from rest | 150 matching singleton excitation and activation rows verified by Lean. Each intended tension changed. |
+| Reference body, unit goal on tick one | 0.15351832 excitation and 0.02193119 activation |
+| Eight ticks at a unit goal and 16 at zero, six bodies, three clock rates, all paths | 21,600 pairs of motor and activation values. Maximum absolute error against the independent calculation was 1.84 × 10⁻⁷. |
+| Reverse the hidden signal while saturating motor goals, eight ticks | Zero measured difference in commands, activation, sampled physical report and mass ledger |
+| Change task cues every four ticks, reverse batch order and compare single ticks with groups of four | Zero measured difference across the sampled reports, mass ledgers and neural state |
+| Full request at zero strength, eight ticks | Zero excitation and activation at the end |
+
+These are software WebGPU measurements. They do not establish performance on mobile hardware.

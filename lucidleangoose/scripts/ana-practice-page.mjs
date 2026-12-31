@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { trainingContacts } from './ana-stability.mjs'
 import { traceBrain, traceMotor } from './ana-ctrnn.mjs'
 
-export async function practicePage(page,{measure=false}={}){
+export async function practicePage(page,{training=true}={}){
   await page.route('**/*',r=>{
     const u=new URL(r.request().url()),name=u.pathname.slice(1).replace(/^src\/engine\/ana\//,'')
     if(u.origin!=='https://ana.test')return r.abort()
@@ -12,10 +12,8 @@ export async function practicePage(page,{measure=false}={}){
     if(!/^[a-z-]+\.(js|wasm|json)$/.test(name))return r.abort()
     const file=new URL('../src/engine/ana/'+name,import.meta.url)
     const contentType=name.endsWith('.js')?'text/javascript':name.endsWith('.json')?'application/json':'application/wasm'
-    const patch={'motor-gpu.js':traceMotor,'ctrnn-gpu.js':traceBrain,'contacts-gpu.js':trainingContacts}[name]
-    let body=patch?patch(readFileSync(file,'utf8')):readFileSync(file)
-    if(measure&&name==='motor-gpu.js')body=body.replace('neuralPeak:result[slip+4],',
-      'neuralPeak:result[slip+4], drives:result.slice(at,at+count),')
+    const patch=training&&{'motor-gpu.js':traceMotor,'ctrnn-gpu.js':traceBrain,'contacts-gpu.js':trainingContacts}[name]
+    const body=patch?patch(readFileSync(file,'utf8')):readFileSync(file)
     return r.fulfill({body,contentType})
   })
   await page.goto('https://ana.test/')
