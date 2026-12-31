@@ -5,7 +5,7 @@ import { load } from '../../../reader-melody-20261231/scripts/open.mjs'
 const [page, input, out, persons, seeds = '', readings = ''] = process.argv.slice(2)
 const f = page + '/engine/reader-melody.js', src = readFileSync(f, 'utf8')
 if (seeds && !src.includes('globalThis.SEED')) {
-  const now = src.replace('randomFrom(`mean ${place.index} `', "randomFrom((globalThis.SEED ?? '') + `mean ${place.index} `").replace('readings = 32) {', 'readings = globalThis.READINGS ?? 32) {').replace('return Object.assign(out, { goesUp: up.length / readings })', '(globalThis.UPS ??= []).push(up.length / readings); return Object.assign(out, { goesUp: up.length / readings })')
+  const now = src.replace('randomFrom(`mean ${place.index} `', "randomFrom((globalThis.SEED ?? '') + `mean ${place.index} `").replace('readings = 32) {', 'readings = globalThis.READINGS ?? 32) {').replace('return Object.assign(out, { goesUp: up.length / readings })', ';(globalThis.UPS ??= []).push(up.length / readings); return Object.assign(out, { goesUp: up.length / readings })')
   if (now.split('globalThis').length !== 4) throw new Error('not found')
   writeFileSync(f, now)
 }

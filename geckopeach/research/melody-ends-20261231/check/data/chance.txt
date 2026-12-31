@@ -1,0 +1,12 @@
+womanends 281 statements; share up with each seed [26. 24. 27. 26.] ; two seeds do not agree in 18 %; not the same in all 4 seeds: 32 %
+   if one goes up, the other seed also: 65 % ; votes: SD from seed to seed 0.070, SD from text to text 0.139; within 0.09 of the limit: 41 %
+   2 to 8 syllables, 48: two seeds do not agree 13 %
+   9 to 15 syllables, 75: two seeds do not agree 14 %
+   16 to 999 syllables, 158: two seeds do not agree 22 %
+   where the end changes: last syllable moves by up to 3.3 semitones (middle); the rest of the melody, another seed: RMS 0.61
+manends 277 statements; share up with each seed [20. 22. 21. 21.] ; two seeds do not agree in 16 %; not the same in all 4 seeds: 30 %
+   if one goes up, the other seed also: 61 % ; votes: SD from seed to seed 0.063, SD from text to text 0.129; within 0.09 of the limit: 44 %
+   2 to 8 syllables, 51: two seeds do not agree 17 %
+   9 to 15 syllables, 76: two seeds do not agree 20 %
+   16 to 999 syllables, 150: two seeds do not agree 14 %
+   where the end changes: last syllable moves by up to 2.5 semitones (middle); the rest of the melody, another seed: RMS 0.65
