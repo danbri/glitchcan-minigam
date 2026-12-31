@@ -7,7 +7,8 @@ import { join } from 'node:path'
 import { cells, features, muscleLayout as L, muscleKind, checkedMuscles } from '../src/engine/ana/ctrnn-gpu.js'
 import { motions } from '../src/engine/ana/motor-gpu.js'
 import { cohort } from './ana-cohort.mjs'
-import { motionAdvantages,stanceBlocks,stanceWindow,foundationSeconds,passedStance } from './ana-recovery.mjs'
+import { interval } from './ana-stability.mjs'
+import { practiceBlocks,motionAdvantages,stanceBlocks,stanceWindow,foundationSeconds,passedStance } from './ana-recovery.mjs'
 import { muscleScore, verifyMuscleTape, verifyInnovations } from './ana-muscle-ppo.mjs'
 
 const schema='ana-proprio-ppo-v1'
@@ -58,11 +59,19 @@ export function decodeLearner(text,revision){
   return state
 }
 
-// The prior runner and this one have identical weight and Adam layouts.
-// Translate only its lesson index. A different pin or digest still fails.
+// Both supported predecessors have identical weight and Adam layouts.
+// Only the older one needs its lesson index translated.
 export function resumeStance(text,revision){
   const old='c9a3335339865cf4b4fa3b231a66ac7ba1cd5245'
+  const foundations='fac6a534336e21c51e406bc54ac1ef454d951ebe'
   const {id,state:{revision:source}}=JSON.parse(text)
+  // Same recording format, reward, parameters and optimizer layout. Preserve
+  // the old Adam state until a fresh batch proves its direction uphill.
+  if(source===foundations&&source!==revision){
+    const s=decodeLearner(text,source)
+    if(s.lesson!=='stance')throw Error('Expected stance lesson')
+    return {...s,revision,criticContinuation:id}
+  }
   const previous=source===old&&revision!==old
   const s=decodeLearner(text,previous?old:revision)
   if(s.lesson!=='stance')throw Error('Expected stance lesson')
@@ -151,6 +160,7 @@ function prepare(state,recordings,controls){
     const options={task:ticket.task,terminal,stance,goal}
     const trial=motionAdvantages(path,values,options)
     if(stance){
+      if(path.length!==practiceBlocks(state)*interval)throw Error('Unexpected stance horizon')
       // A second, deterministic run on the identical body estimates the
       // expected advantage at each time. Its actions never enter PPO.
       const control=controls?.[ticket.slot]
@@ -257,6 +267,7 @@ export function propose(state,recordings,controls){
   const before=policy.objective
   let value=valueScore(state.critic,trials)
   const loss=value.loss
+  let criticRestarts=0
   for(let epoch=0;epoch<2;epoch++){
     const a=adam(next.actorAdam,policy.grad)
     // The wider dense core moves many more motor logits in one update.
@@ -270,7 +281,15 @@ export function propose(state,recordings,controls){
         break
       }
     }
-    const c=adam(next.criticAdam,value.grad)
+    let c=adam(next.criticAdam,value.grad)
+    // value.grad is the NEGATIVE loss gradient. If stale momentum
+    // points uphill on this quadratic, no positive line-search step
+    // can work. Rejection alone would keep the same stale momentum.
+    // Drop only the first moment, keeping the preconditioner and clock.
+    if(dot(c.direction,value.grad)<=0&&value.grad.some(v=>v!==0)){
+      c=adam({...next.criticAdam,first:zeros(valueWidth)},value.grad)
+      criticRestarts++
+    }
     for(let rate=.003;rate>=.003/64;rate/=2){
       const weights=next.critic.map((v,i)=>v+rate*c.direction[i])
       const score=valueScore(weights,trials)
@@ -288,7 +307,7 @@ export function propose(state,recordings,controls){
   next.round++
   next.decisions+=trials.reduce((n,t)=>n+t.active,0)
   return {state:validate(next),metrics:{before,after:policy.objective,kl:policy.kl,
-    clipped:policy.clipped,criticBefore:loss,criticAfter:value.loss,
+    clipped:policy.clipped,criticBefore:loss,criticAfter:value.loss,criticRestarts,
     ...(windows?{level:state.level,goal:foundationSeconds[state.level]??null,
       passed:windows.filter(w=>passedStance(state.level,w)).length,
       shortestHold:Math.min(...windows.map(w=>w.longest))}:{})}}

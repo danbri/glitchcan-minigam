@@ -143,6 +143,12 @@ function effort(path,t){
 // Once those are mastered, require continuous support through the finish.
 export const foundationSeconds=Object.freeze([.075,.100,.125])
 export const stanceBlocks=Object.freeze([...foundationSeconds.map(()=>3),3,4,5,6,8,10,12,14,16,19,22,26,31])
+// Keep the lesson and its promotion window fixed. On one round in four
+// also train on the consequences through the comparison horizon. Use the
+// absolute round, so resuming or changing job size cannot reset the cycle.
+export function practiceBlocks({level,round}){
+  return level<foundationSeconds.length && round%4===0 ? 14 : stanceBlocks[level]
+}
 export function passedStance(level,window){
   const goal=foundationSeconds[level]
   return goal===undefined ? window.tail>=.5&&window.quality>=.7 :

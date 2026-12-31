@@ -9,7 +9,7 @@ import { openRecorder,checkActivation } from './ana-muscle-record.mjs'
 import { defaultWeights,policyRound } from '../src/engine/ana/ctrnn-gpu.js'
 import { verifyMuscleTape } from './ana-muscle-ppo.mjs'
 import { cohort,bodies } from './ana-cohort.mjs'
-import { evaluateMotion,stanceTrace,stanceWindow,stanceBlocks } from './ana-recovery.mjs'
+import { evaluateMotion,stanceTrace,stanceWindow,stanceBlocks,practiceBlocks } from './ana-recovery.mjs'
 import { recordingPlan,saveLearner,resumeStance,propose } from './ana-muscle-learner.mjs'
 
 const [, ,dir,n='4']=process.argv
@@ -53,7 +53,7 @@ try{
     {round:policyRound,...defaultWeights()}
   await measure(deployed.round,{kind:deployed.kind,weights:Array.from(deployed.weights)})
   for(let i=0;i<rounds;i++){
-    const plan=recordingPlan(state),blocks=stanceBlocks[state.level]
+    const plan=recordingPlan(state),blocks=practiceBlocks(state)
     const controls=await collect({actor:plan.actor,tickets:plan.tickets.map(t=>({...t,scale:0}))},blocks)
     const data=await collect(plan,blocks)
     // Fixed-duration holds end at the time limit, never at a loss of balance.

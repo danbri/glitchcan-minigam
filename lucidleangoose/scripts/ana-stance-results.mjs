@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync, readdirSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import { decodeLearner,resumeStance } from './ana-muscle-learner.mjs'
-import { stanceBlocks } from './ana-recovery.mjs'
+import { practiceBlocks } from './ana-recovery.mjs'
 import { interval } from './ana-stability.mjs'
 import { policyRound } from '../src/engine/ana/ctrnn-gpu.js'
 
@@ -63,7 +63,7 @@ if(import.meta.main){
     assert.equal(s.seed,start.seed)
     assert.equal(s.foundationFrom,start.foundationFrom)
     assert.ok(s.level===previous.level||s.level===previous.level+1)
-    assert.equal(s.decisions-previous.decisions,6*(stanceBlocks[previous.level]*interval-1))
+    assert.equal(s.decisions-previous.decisions,6*(practiceBlocks(previous)*interval-1))
     assert.ok(s.actorAdam.step>previous.actorAdam.step)
     if((r-start.round)%4===0){
       results[r]=summary(assessment(r))
@@ -73,6 +73,7 @@ if(import.meta.main){
     previous=s
   }
   const record={run,revision,from:start.round,to:previous.round,levelBefore:start.level,
+    trainingRollouts:6*(previous.round-start.round),trainingDecisions:previous.decisions-start.decisions,
     levelAfter:previous.level,defaultBefore:policyRound,defaultAfter:win,
     scores:Object.fromEntries(Object.entries(results).map(([r,s])=>[r,stanceScore(s)])),results}
   console.log(JSON.stringify(record,null,2))

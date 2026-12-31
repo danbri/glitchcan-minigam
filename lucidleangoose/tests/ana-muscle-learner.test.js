@@ -7,7 +7,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { cells as H, features as F, muscleLayout as L, silentMuscles, checkedMuscles } from '../src/engine/ana/ctrnn-gpu.js'
 import { replayMuscles } from '../scripts/ana-muscle-replay.mjs'
-import { random, normal } from '../scripts/ana-stability.mjs'
+import { practiceBlocks } from '../scripts/ana-recovery.mjs'
+import { random, normal, interval } from '../scripts/ana-stability.mjs'
 import { fastTau } from '../scripts/ana-muscle-ppo.mjs'
 import { newLearner, encodeLearner, decodeLearner, saveLearner, estimate, recordingPlan, inspectRecordings, propose, resumeStance } from '../scripts/ana-muscle-learner.mjs'
 
@@ -31,7 +32,7 @@ function samples(state,control=false){
     if(control)ticket={...ticket,scale:0}
     const rng=random(ticket.seed)
     let prev
-    const path=Array.from({length:state.lesson==='stance'?72:10+ticket.slot},(_,tick)=>{
+    const path=Array.from({length:state.lesson==='stance'?practiceBlocks(state)*interval:10+ticket.slot},(_,tick)=>{
       const down=ticket.task==='recovery'&&tick>0
       const s={body:ticket.id,tick,live:true,seconds:(1+ticket.slot*.01)/240,
         mode:down?4:0,hand:0,recover:1,scale:ticket.scale,
@@ -100,6 +101,27 @@ test('critic cannot read the current random draw or resulting command',()=>{
   s.raw.fill(999);s.command.fill(1);s.mean.fill(1)
   assert.equal(estimate(w,s,'balance'),original)
   assert.notEqual(estimate(w,s,'recovery'),original)
+})
+
+test('uphill critic momentum cannot freeze the value learner across accepted actor steps',()=>{
+  const base=fixture('stance')
+  base.round=50
+  base.criticAdam.step=83
+  base.criticAdam.second.fill(.1)
+  // An overpredicting intercept needs a negative update. Its stored
+  // first moment insists on moving in the opposite direction.
+  base.critic[base.critic.length-1]=1
+  base.criticAdam.first[base.critic.length-1]=100
+  const old='fac6a534336e21c51e406bc54ac1ef454d951ebe'
+  const saved=encodeLearner({...base,revision:old})
+  const migrated=resumeStance(saved,config.revision)
+  assert.deepEqual(migrated,{...base,criticContinuation:JSON.parse(saved).id})
+  const {state,metrics}=propose(migrated,samples(migrated),samples(migrated,true))
+  assert.ok(metrics.criticRestarts>0)
+  assert.ok(metrics.criticAfter<metrics.criticBefore)
+  assert.ok(state.criticAdam.step>83)
+  assert.ok(state.criticAdam.second.every(x=>x>=.099))
+  assert.equal(migrated.criticAdam.first.at(-1),100)
 })
 
 test('reject incompatible, corrupt or silent checkpoints and invalid recording sets',()=>{
@@ -193,7 +215,9 @@ test('a stance migration preserves all muscle weights and both optimizers and ca
 
 
 test('stance advances on sustained bilateral support and excludes control actions from the batch',()=>{
-  const base=fixture('stance'),data=samples(base),controls=samples(base,true)
+  const base=fixture('stance')
+  base.round=1
+  const data=samples(base),controls=samples(base,true)
   assert.throws(()=>propose(base,data),/deterministic stance control/)
   const pass=propose(base,data,controls)
   assert.equal(pass.state.level,1)
@@ -202,4 +226,20 @@ test('stance advances on sustained bilateral support and excludes control action
   assert.equal(propose(base,data,controls).state.level,0)
   controls[0].ticket.condition.strength+=.01
   assert.throws(()=>propose(base,data,controls),/incompatible/)
+})
+
+test('one foundation rollout in four includes landing without changing the short promotion window',()=>{
+  const base=fixture('stance')
+  base.round=332
+  assert.deepEqual([332,333,334,335,336].map(round=>practiceBlocks({...base,round})),[14,3,3,3,14])
+  assert.equal(practiceBlocks({...base,level:3}),3)
+  const data=samples(base),controls=samples(base,true)
+  for(const row of [...data,...controls]){
+    for(const s of row.path.slice(72))s.physics.right=0
+  }
+  const pass=propose(base,data,controls)
+  assert.equal(pass.state.level,1)
+  assert.equal(pass.state.decisions,6*335)
+  data[0].path.length=72
+  assert.throws(()=>propose(base,data,controls),/stance horizon/)
 })

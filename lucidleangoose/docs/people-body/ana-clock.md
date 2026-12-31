@@ -274,6 +274,8 @@ All six reached the ground. None transferred weight to the feet, lifted or stood
 
 ### Quiet stance
 
+See the [stance learning diagnosis](stance-signal.md) for muscle ablations, rollout accounting, gradient measurements and the mixed-duration foundation schedule.
+
 `npm run audit:ana-record -- --quiet` checks the quiet lesson on six bodies, with fixed diagnostic weights, exploration scale 0.02 and no optimization. Each run spans 14 submissions of 24 ticks, about 1.4 seconds on the reference body. The learner rejects external impulses, nonzero floor height, disabled muscles, non-neutral hand cues and changes of motion intent. Successful balance can therefore supply the whole recording without a forced fall.
 
 `stanceTrace` uses the same standing criteria as the recovery score. It skips the reset sample, waits for observed standing, then reports all limits crossed on the first exit. It also reports the first violation of each individual criterion, in seconds from reset. The first limit crossed describes a symptom. Inferring the cause requires separate physical evidence. Speed, spin and displacement are measured in reference-body units. Loads are multiples of body weight.
