@@ -1613,3 +1613,39 @@ the 402 actor coefficients used for ordinary balance. The earlier
 workers for the two restrictions. The audit verifies frozen prefixes
 at each paired checkpoint and at the end. All modes load the same
 WebGPU controller with no runtime switch for the training restriction.
+
+### Bringing the feet in, local WebGPU comparisons
+
+[Four PPO pilots and a frozen reference](captures/ctrnn-approach/sweeps.json)
+used the same eight nine-second seat trials (seed 3991). Training seed
+10509 supplied one landing for repeated seat practice per pilot. Each
+pilot started from the default. The first two predate the pelvic pressure
+reward and shift measurement. Holds require 24 consecutive ticks at
+240 Hz. A plant, a transfer score and a lift are separate measurements.
+
+| Practice | PPO updates | Sat | Planted | Transferred | Lifted | Recovered |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Default | 0 | 7 | 5 | 0 | 0 | 0 |
+| Inward approach, independent noise | 30 | 7 | 3 | 0 | 0 | 0 |
+| Paired noise added | 30 | 8 | 3 | 0 | 0 | 0 |
+| Pelvic load reward added | 26 | 7 | 5 | 0 | 0 | 0 |
+| Same reward, only ten recovery outputs trained | 27 | 7 | 5 | 1 | 0 | 0 |
+
+The [restricted actor](captures/ctrnn-approach/rise-only.json) preserved
+the first 402 actor coefficients. It sustained the transfer score for
+32 ticks on the first shove, up from 16. The separate load shift rose
+from 25 to 30 ticks. Peak supported hip height stayed below 10 cm.
+On the eighth shove its longest foot plant fell from 1,294 to 62 ticks.
+On the sixth its peak head contact rose from 2,058 to 2,268 N.
+Keep this checkpoint for comparison only.
+
+The [studio Get up tests](captures/ctrnn-approach/get-up.json) at
+9e6b436a7 used seed 9183. Both actors sat once in seven trials and
+recovered zero times. Neither reached sitting in the three variants
+of the Holosuite shove, including the delayed request. These trials
+are nine simulated seconds each. Reproduce from lucidleangoose with
+
+```sh
+node scripts/ana-motor-webgpu.mjs --get-up --seed 9183
+node scripts/ana-motor-webgpu.mjs --get-up --seed 9183 --checkpoint docs/people-body/captures/ctrnn-approach/rise-only.json
+```
