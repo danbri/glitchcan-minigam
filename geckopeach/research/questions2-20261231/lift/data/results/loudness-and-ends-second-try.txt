@@ -1,0 +1,30 @@
+usual loudness {'womanask3': -23.2, 'womanask2': -23.2, 'womanask': -23.2, 'womandrift': -23.2}
+
+set 1 (40 texts), order: womanask3, womanask2, womanask, womandrift
+  loudness less the usual, middle 0.3/0.4/-0.0/0.2 | softest tenth -2.1/-1.3/-3.6/-1.7
+  more than 2 dB under womandrift 2/0/5/0 [('Three?', -2.3), ('Him?', -2.9)]
+  go up by 2 (Praat) 38/38/38/23 not: [('Last week?', 1.3), ('Will it rain?', 1.3)]
+  less womanask2: loudness, mean -0.33 (0.09) dB, from -2.5 to +0.0; end over the middle -0.3; clear change (2.5 dB or 3 semitones) 0; same samples 19; softer by 1.5: [('Sure?', -1.6), ('Three?', -2.1), ('Him?', -2.5)]
+  less womanask: loudness, mean +0.51 (0.19) dB, from -0.2 to +5.4; end over the middle -0.0; clear change (2.5 dB or 3 semitones) 4; same samples 22; softer by 1.5: []
+  womanask2 less womanask +0.84 dB | end over her usual pitch, middle and 90 % 6.5 9.6, 7.3 9.8, 4.7 10.2, 2.1 6.1
+  largest gains: [(5.4, 'Sunday?'), (4.2, 'Pepper?'), (3.2, 'Sure?'), (2.3, 'Too salty?'), (1.5, 'Dad?'), (0.9, 'Three?'), (0.8, 'Do you swim?'), (0.7, 'Need a hand?')]
+
+set 2 (40 texts), order: womanask3, womanask2, womanask, womandrift
+  loudness less the usual, middle 0.1/0.4/-0.2/-0.1 | softest tenth -2.4/-1.6/-3.4/-1.9
+  more than 2 dB under womandrift 1/0/5/0 [('Them?', -2.7)]
+  go up by 2 (Praat) 40/40/40/29 not: []
+  less womanask2: loudness, mean -0.38 (0.09) dB, from -1.7 to +0.4; end over the middle -0.4; clear change (2.5 dB or 3 semitones) 0; same samples 16; softer by 1.5: [('Them?', -1.7), ('Asleep?', -1.5)]
+  less womanask: loudness, mean +0.39 (0.12) dB, from -0.1 to +3.8; end over the middle +0.3; clear change (2.5 dB or 3 semitones) 1; same samples 19; softer by 1.5: []
+  womanask2 less womanask +0.77 dB | end over her usual pitch, middle and 90 % 6.8 9.1, 7.8 9.4, 5.9 9.3, 3.2 6.2
+  largest gains: [(3.8, 'Sunburn?'), (2.1, 'The kitchen?'), (1.9, 'Them?'), (1.4, 'Married?'), (1.0, 'August?'), (0.9, 'Twice?'), (0.9, 'Asleep?'), (0.7, 'No sugar?')]
+
+sets 1 and 2 (80 texts), order: womanask3, womanask2, womanask, womandrift
+  loudness less the usual, middle 0.1/0.4/-0.1/0.0 | softest tenth -2.4/-1.6/-3.4/-1.8
+  more than 2 dB under womandrift 3/0/10/0 [('Three?', -2.3), ('Him?', -2.9), ('Them?', -2.7)]
+  go up by 2 (Praat) 78/78/78/52 not: [('Last week?', 1.3), ('Will it rain?', 1.3)]
+  less womanask2: loudness, mean -0.35 (0.06) dB, from -2.5 to +0.4; end over the middle -0.4; clear change (2.5 dB or 3 semitones) 0; same samples 35; softer by 1.5: [('Sure?', -1.6), ('Three?', -2.1), ('Him?', -2.5), ('Them?', -1.7), ('Asleep?', -1.5)]
+  less womanask: loudness, mean +0.45 (0.11) dB, from -0.2 to +5.4; end over the middle +0.1; clear change (2.5 dB or 3 semitones) 5; same samples 41; softer by 1.5: []
+  womanask2 less womanask +0.81 dB | end over her usual pitch, middle and 90 % 6.8 9.3, 7.6 9.7, 4.9 9.7, 2.9 6.2
+  largest gains: [(5.4, 'Sunday?'), (4.2, 'Pepper?'), (3.8, 'Sunburn?'), (3.2, 'Sure?'), (2.3, 'Too salty?'), (2.1, 'The kitchen?'), (1.9, 'Them?'), (1.5, 'Dad?')]
+
+other samples than womanask outside of the sets: [('q06', 'Ten minutes?'), ('r04', 'We could go by train on Friday. Are you '), ('r05', 'Someone left a scarf on the chair. Yours'), ('r07', 'He sold his car in March and bought a ho')] | same samples outside: 46
