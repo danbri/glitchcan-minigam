@@ -104,3 +104,12 @@ The record says "no": the drawn melody `n` must not take the place of the presen
 - Same time, **I, the six pairs: the key is right, but the order is not even** (M, `check/scripts/clips2.py`). Each clip is the form that the key says (r 1.000 with the engine), the level is the same to 0.1 dB, the length is the same, no tag gives it away. **But "until now" is clip a in five of the six pairs.** A person who likes the second clip a little more, or who sees the row, gives a false result of 5 to 1. I made the same clips with an even order, 3 and 3: `check/clips/`, key `check/data/clips-key-even.json`. Use these.
 - 12:49 UTC, **B, 60 other clips of `test.clean`, UTMOS22** (M, 30 readers, SE over the readers): `n` - `p` -0.126 (0.022), second drawing `n2` - `p` -0.086 (0.023); `p` - `own4` -0.100 (0.027), wrong sentence -0.708 (0.041). The same loss as in the record. In questions for yes or no there is no loss (0.005 (0.053), before the repair); in all other kinds there is.
 - 13:07 UTC, **B, the other two judges on the 60 new clips**: see the table in "Results".
+- 13:26 UTC, **F, the loss of clear words is real, and larger than the record says** (M; 38 new texts, 436 words, noises `people` (12 real readers) and `pink` at 0 dB, two noises of the engine, five recognisers with Canary new; `check/data/heard-new.json`). Wrong words, %:
+
+| | present | new | new less present | in the record |
+|---|---|---|---|---|
+| man | 44.5 | 55.5 | **+11.0 (2.1)** | +3.7 (1.4) |
+| woman | 48.4 | 54.2 | **+5.9 (1.6)** | +3.7 (1.0) |
+
+  Each of the five recognisers and both noises say the same (+3.7 to +13.2). My 18 texts: +10.3 (4.2), +4.1 (2.6); the 20 of the other assistant: +11.6 (2.0), +7.3 (2.0). Without noise there is no loss: +0.0 (0.2) and +0.1 (0.1).
+- 13:28 UTC, **why? One more test, forecast before the numbers.** The record says that a usual melody helps to find the words (I, not tested). But the levels of the vowels follow from the pitch, so they change too (M: 2.1 dB for the man, 1.7 for the woman, root mean square; the spread is the same). `tunel`: the new melody with the levels of the usual one. `read`: the network of the readers alone, without the older half and without chance in each syllable. *Forecast (I):* `tunel` as `tune`, not more than 2 points better; `read` +3 points against `both`.
