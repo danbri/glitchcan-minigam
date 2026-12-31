@@ -67,6 +67,6 @@ Likeness 0.33 on set 1, 0.335 on set 2, 0.34 on the mixed text; chance that all 
 ## 6. The sentence on the live page that is no longer right
 Page 23 says: "In very short questions, one of three programs gives her a likeness of 0.37 to one real reader; our limit is 0.35. [...] In other texts the woman keeps the limit. We make a weaker form of the repair for her now." New measures (M) give this text:
 
-> **One number of the newest woman is over our limit.** We do not want a voice to be like a real person. In very short questions alone, one of three programs gives her a likeness of 0.39 to one real reader; our limit is 0.35. Before the repair she was already at 0.35, and very short statements are over the limit too (0.37). In normal text she is at 0.32. We tried two weaker forms of the repair. They were not under the limit either, so we did not change the voice.
+> **One number of the newest woman is over our limit.** We do not want a voice to be like a real person. In very short questions alone, one of three programs gives her a likeness of 0.39 to one real reader; our limit is 0.35. Before the repair she was already a little over it (0.353), and very short statements are over the limit too (0.37). In normal text she is at 0.32. We tried two weaker forms of the repair. They were not under the limit either, so we did not change the voice.
 
 The comparison with real readers (0.26 in the middle, 0.46 to 0.52, 0.97) can stay between the sentences.
