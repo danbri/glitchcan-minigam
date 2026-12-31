@@ -2,6 +2,38 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { improves,summary } from '../scripts/ana-stance-results.mjs'
 import { balanceQuality } from '../scripts/ana-recovery.mjs'
+import { readFileSync } from 'node:fs'
+import { decodeLearner,encodeLearner,resumeStance } from '../scripts/ana-muscle-learner.mjs'
+import { restartStance } from '../scripts/ana-stance-restart.mjs'
+import { defaultWeights, policyRound } from '../src/engine/ana/ctrnn-gpu.js'
+
+test('the deployed policy has its own complete resumable checkpoint',()=>{
+  const text=readFileSync(new URL('../docs/people-body/proprioception/deployed.json',import.meta.url),'utf8')
+  const state=decodeLearner(text,JSON.parse(text).state.revision)
+  const {kind,weights}=defaultWeights()
+  assert.equal(state.round,policyRound)
+  assert.deepEqual(state.actor,{kind,weights:Array.from(weights)})
+})
+
+test('a deliberate restart keeps the entire winning learner and advances the recording stream',()=>{
+  const text=readFileSync(new URL('../docs/people-body/proprioception/deployed.json',import.meta.url),'utf8')
+  const revision=readFileSync(new URL('../../.github/workflows/ana-direct.yml',import.meta.url),'utf8')
+    .match(/TRAINER: ([0-9a-f]{40})/)[1]
+  const parent=resumeStance(text,revision),latest=structuredClone(parent)
+  latest.round+=4
+  latest.decisions+=1704
+  latest.critic[0]+=1
+  latest.actorAdam.first[0]+=1
+  const before=encodeLearner(latest)
+  const copy=restartStance(before,text,revision)
+  const {round,decisions,restart,...state}=decodeLearner(copy,revision)
+  assert.deepEqual({...state,round:parent.round,decisions:parent.decisions},parent)
+  assert.equal(restart.previous,JSON.parse(before).id)
+  assert.equal(restart.parent,JSON.parse(text).id)
+  assert.equal(round,latest.round)
+  assert.equal(decisions,latest.decisions)
+  assert.throws(()=>restartStance(copy,text,revision),/Incompatible/)
+})
 
 test('quiet feedback distinguishes rotation, slipping, unloading and other support',()=>{
   const p={left:.5,right:.5,up:1,com:1,hip:.9,other:0,speed:0,spin:0,slip:0,offset:0}

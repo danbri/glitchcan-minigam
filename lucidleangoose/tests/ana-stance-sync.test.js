@@ -71,6 +71,7 @@ test('a shallow publisher crosses unrelated commits but stops for stale evidence
   publish(['lucidleangoose/src/worlds/unrelated.js'],true)
   for(const [change,winner] of [[viewer,true],[policy,false],[record,false],
     ['lucidleangoose/src/engine/ana/ctrnn-gpu.js',false],
+    ['lucidleangoose/docs/people-body/proprioception/deployed.json',false],
     ['lucidleangoose/docs/people-body/proprioception/round-3.json',false]]){
     assert.throws(()=>publish([change],winner),/Ana inputs or publication files changed/)
     assert.equal(git(remote,'rev-parse','master'),git(peer,'rev-parse','HEAD'))

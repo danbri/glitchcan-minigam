@@ -81,6 +81,10 @@ if(import.meta.main){
   save('round-'+previous.round+'.json',read(dir,'round-'+previous.round+'.json'))
   unlinkSync(join(docs,base))
   if(win!==policyRound){
+    // The deployed actor may come from the middle of this batch. Keep
+    // that precise critic and both sets of Adam moments beyond artifact
+    // expiry. Only round-*.json is selected for ordinary continuation.
+    save('deployed.json',read(dir,'round-'+win+'.json'))
     save('actor-'+win+'.sha256',createHash('sha256').update(JSON.stringify(candidates.get(win))).digest('hex')+'\n')
     save('assessment-'+win+'.json',read(dir,'assessment-'+win+'.json'))
     writeFileSync('src/engine/ana/muscle-policy.json',JSON.stringify({round:win,...candidates.get(win)})+'\n')

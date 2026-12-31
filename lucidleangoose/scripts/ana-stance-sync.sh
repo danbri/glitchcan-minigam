@@ -12,7 +12,7 @@ fi
 checkpoints=lucidleangoose/docs/people-body/proprioception
 guard=(
   "${engine[@]}" lucidleangoose/src/engine/ana/muscle-policy.json
-  "$checkpoints/round-*.json" .github/workflows/ana-direct.yml
+  "$checkpoints/round-*.json" "$checkpoints/deployed.json" .github/workflows/ana-direct.yml
   lucidleangoose/scripts/ana-stance-{sync.sh,publish.sh,results.mjs}
   lucidleangoose/scripts/ana-check-policy.mjs
 )
