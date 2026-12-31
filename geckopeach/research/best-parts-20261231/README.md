@@ -1,6 +1,6 @@
 # The best parts together: the man and the woman (started 31 December 2026, 03:46 UTC)
 
-**Independent check: [check.md](check.md), section 7.** The man helps a little for programs, but his yes-or-no questions no longer go up. The woman: clearer words, same opinion.
+**Independent check: [check.md](check.md), section 7.** The man helps a little for programs, but in this form his yes-or-no questions no longer go up (repaired on people-live-19). The woman: clearer words, same opinion.
 
 Branch `wip/geckospeach-best-parts` = `wip/geckospeach-correction-check` + `wip/geckospeach-text-side` + `wip/geckospeach-clear-words`. Marks: M measured, R read, I inferred, N not tested.
 **No person has judged this. Only the owner's ear decides; a computer score never proves a good voice.**
