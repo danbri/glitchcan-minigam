@@ -4,6 +4,33 @@ By an assistant that did not write this work. Branch `wip/geckospeach-room-check
 **No person has judged these voices. Only the owner's ear decides; a computer score never proves a good voice.**
 I had read the record [README.md](README.md) with all its numbers before I wrote this. Sections 1 to 5 were written and pushed before any number of this check.
 
+## Results in short (15:20 UTC)
+1. **Do not publish the folder of this branch.** `people-live-21` is already live, since 11:45 UTC, with the same engine, the same room and a simpler page (two persons, one question). The folder here would replace it with a page that starts with a melody that has failed two tests.
+2. **The report is right in nearly all its numbers** (table below). Three points are not right: "I did not publish it, the address does not work before that" (it works); "4 to 8 of 100 words" for the new melody (the newer check: man 11, woman 6); "loudness equal within 0.002 dB" for the clips (0.24 dB in one pair with the usual gates; not a real problem).
+3. **The room really costs the woman clear words in very loud noise:** +2.0 (0.35) of 100, over the limit of 1. **It costs the man none:** +0.1 (0.3). In quiet it costs none.
+4. The page works also when it is used in odd ways. No click, no echo when dry, silent in 0.14 s after Stop.
+5. **To change on the live page:** the sentence "An independent check of this page still runs"; the words in noise (woman about 2 of 100, man none); "36 sets of recordings" is 39. Can wait: a message if `room.js` does not load.
+
+| claim of the report | result |
+|---|---|
+| page works: 390 px, keyboard, change while it speaks, Stop, second press, slow load, long text | holds |
+| the voice has the same samples dry and in the room | holds (two odd cases under heavy load, not by the room, see log) |
+| no click at the change | holds |
+| dry and room equally loud, 0.5 dB, also mono and phone | holds for the mean (0.0 to 0.24 dB); some single sentences of the woman to 0.74 dB |
+| silent under 0.3 s after Stop; first sound under 0.3 s | holds: 14 to 140 ms; 118 to 239 ms |
+| the room costs the woman more words than the limit | holds, now clear |
+| the man passes "at the limit" | holds, better than the report says |
+| the new melody costs more words | holds; the number on the page is too low |
+| real readers have less room than ours | holds, also with another way to measure |
+| ends of questions and statements | holds (questions up: man 11, woman 10 of 12) |
+| likeness under 0.35 | holds: 0.32 or less, 0 of 200 draws over |
+| 39 older persons unchanged | holds |
+| WebKitGTK | holds; a real iPhone: N |
+| build script, folder, clip key | holds |
+| opinion programs | holds (counted again, not measured again) |
+| depth between the harmonics, evenness of the periods | not checked again |
+| "I did NOT publish it", "does not work before that" | does not hold: a page with this name is live |
+
 ## 1. Questions
 1. Does the page do what it says, for a person with a phone, a keyboard or a slow connection?
 2. Are the numbers of the report right, also with other texts, other noises and another way to measure?
@@ -68,3 +95,5 @@ I had read the record [README.md](README.md) with all its numbers before I wrote
 - Same time, **opinion programs hold** (M, own count from the file): the same numbers.
 - Same time, **the text about the new melody is too old** (R). The check of the melody (branch `wip/geckospeach-melody-check`, 13:26 UTC) measured +11.0 (2.1) points for the man and +5.9 (1.6) for the woman. The page of this branch says "4 to 8 of 100 words".
 - 14:49 UTC, **words in four other noises: the cost for the woman is real** (M, my 24 sentences, noises `crowd, shape, beat, white`, 0 dB, five recognisers): woman, melody until now, 23.1 % dry, 25.2 % in the room: **+2.0 (0.4)**. All five recognisers and all four noises say the same. In quiet 1.9 and 1.8 %: no cost.
+- 15:15 UTC, **words, the man and the new melody of the woman** (M, the same 24 sentences and noises). Room minus dry: man **-0.1 (0.3)**; woman, new melody +1.1 (0.4); woman +2.0 (0.4). Mean of the two women +1.6: by my rule the claim about the woman holds. With the author's 24 sentences (weighted by the standard errors): man +0.1 (0.3), woman +2.0 (0.35), woman new melody +1.3 (0.35). The new melody costs the woman +3.7 (1.1), dry. The man with the new melody: N (I stopped it, others waited for the machine). The third form of test C: not made, see 13:50.
+- Same time, **likeness of the dry voice holds** (M, my 24 sentences, noise 31, highest of ten readers in three models): man 0.28, man new melody 0.28, woman 0.30, woman new melody 0.32; 0 of 200 draws over 0.35 for all four.
