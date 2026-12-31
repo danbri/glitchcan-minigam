@@ -1237,3 +1237,26 @@ reached 207 N. The lightest measured pelvic support with both soles
 loaded was 40.7% of body weight. No attempt lifted. This comparison
 preceded the separate sustained transfer counter. It measures a change
 in which state receives training, not a policy gain on unseen falls.
+
+### First two v2 workers on GitHub
+
+[Run 52895575051](https://github.com/danbri/glitchcan-minigam/actions/runs/52895575051)
+used 8efa3da6e, before the revised flexor geometry and third fall.
+[Worker 1](captures/ctrnn-52895575051/stream-1-summary.json) made
+265 updates from the public weights. [Worker 2](captures/ctrnn-52895575051/stream-2-summary.json)
+added 210 to update 270. The workers processed 326,829 new active
+decisions. The maximum recurrent replay error was below 0.000002.
+
+| Across 18 matched comparisons | Falls | Seats | Both feet planted | Peak transfer above 0.45 | Lift | Stable stand |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Public weights | 36 | 2 | 1 | 0 | 0 | 0 |
+| Training candidates | 36 | 3 | 1 | 0 | 0 | 0 |
+
+The archived [update 340](captures/ctrnn-52895575051/stream-2-paired-2.json)
+reduced the minimum pelvic load during bilateral support from 40.2%
+to 32.6% of body weight in [one fall](captures/ctrnn-52895575051/stream-2-trial-2.jsonl).
+The longest plant shortened from 4.42 to 3.15 seconds and peak head
+contact with the body rose from 218 to 303 N. Quiet effort also
+failed screening. Two other candidates overloaded the fingers.
+No paired comparison passed. Keep update 340 for diagnosis and
+return to the earlier update 270 for continued transfer practice.
