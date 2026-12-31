@@ -1,0 +1,20 @@
+women 2591 sentences
+  real       score   3.99; less real   0.00 (0.00); less present  -2.42 (0.06); real wins 0 %; called real 88 %
+  wrong      score  -3.91; less real  -7.91 (0.15); less present -10.33 (0.18); real wins 92 %; called real 16 %
+  r          score   6.23; less real   2.23 (0.06); less present  -0.19 (0.02); real wins 20 %; called real 94 %
+  p          score   6.41; less real   2.42 (0.06); less present   0.00 (0.00); real wins 17 %; called real 96 %
+  h          score   5.47; less real   1.48 (0.05); less present  -0.94 (0.02); real wins 29 %; called real 94 %
+  c5         score   6.33; less real   2.33 (0.05); less present  -0.09 (0.00); real wins 18 %; called real 96 %
+  c1         score   6.15; less real   2.16 (0.05); less present  -0.26 (0.01); real wins 21 %; called real 95 %
+  m          score   6.67; less real   2.68 (0.06); less present   0.26 (0.02); real wins 15 %; called real 97 %
+  mpc1       score   6.63; less real   2.64 (0.06); less present   0.22 (0.02); real wins 14 %; called real 97 %
+men 1751 sentences
+  real       score   5.96; less real   0.00 (0.00); less present  -3.24 (0.08); real wins 0 %; called real 91 %
+  wrong      score  -5.61; less real -11.57 (0.21); less present -14.81 (0.24); real wins 95 %; called real 11 %
+  r          score   8.47; less real   2.51 (0.08); less present  -0.73 (0.02); real wins 19 %; called real 96 %
+  p          score   9.20; less real   3.24 (0.08); less present   0.00 (0.00); real wins 10 %; called real 98 %
+  h          score   8.89; less real   2.93 (0.07); less present  -0.31 (0.02); real wins 13 %; called real 97 %
+  c5         score   9.10; less real   3.14 (0.07); less present  -0.10 (0.01); real wins 11 %; called real 98 %
+  c1         score   8.82; less real   2.86 (0.07); less present  -0.38 (0.01); real wins 14 %; called real 97 %
+  m          score   8.84; less real   2.88 (0.07); less present  -0.36 (0.02); real wins 13 %; called real 98 %
+  mpc1       score   9.12; less real   3.16 (0.07); less present  -0.08 (0.02); real wins 10 %; called real 98 %
