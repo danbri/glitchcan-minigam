@@ -249,3 +249,40 @@ test('posterior knee flexors shorten continuously through the full flexion range
     }
   }
 })
+
+for(const radius of [32,42])test('experimental lumbar guide retains posterior leverage and work at '+radius+' mm', async () => {
+  const {lumbarRoutes}=await import('../scripts/ana-lumbar-study.mjs')
+  const s=body(),paths=lumbarRoutes(s.model,radius)
+  assert.equal(paths.length,2)
+  s.q.fill(0)
+  kinematics(s)
+  for(const p of paths){
+    const {a,b}=p.segments[0]
+    assert.ok(Math.abs(p.slack-Math.hypot(...a.map((v,i)=>v-b[i])))<1e-9)
+  }
+  for(let bend=-20;bend<=70;bend+=5){
+    for(const [lean,twist] of [[0,0],[30,40],[-30,40],[20,-40],[-20,-40]]){
+      const states=paths.map((p,i)=>{
+        const angles=[bend,i?-lean:lean,i?-twist:twist].map(v=>v*Math.PI/180)
+        s.q.set(angles)
+        kinematics(s)
+        const {length,arms}=pathState(p,s)
+        assert.ok(arms[0]<-.02,'lost extension at '+angles)
+        for(let j=0;j<3;j++){
+          const at=delta=>{
+            s.q[j]=angles[j]+delta
+            kinematics(s)
+            return pathState(p,s).length
+          }
+          const arm=(at(-1e-6)-at(1e-6))/2e-6
+          s.q[j]=angles[j]
+          assert.ok(Math.abs(arm-arms[j])<1e-7,'axis '+j+' at '+angles)
+        }
+        return {length,arms}
+      })
+      const [right,left]=states
+      assert.ok(Math.abs(left.length-right.length)<1e-9)
+      for(let j=0;j<3;j++)assert.ok(Math.abs(left.arms[j]-(j?-1:1)*right.arms[j])<1e-9)
+    }
+  }
+})

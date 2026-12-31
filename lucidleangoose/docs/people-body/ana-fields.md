@@ -1304,3 +1304,23 @@ checks the number of disturbances and the transition into recovery.
 A successful run of the test harness can report zero recoveries.
 The workflow saves `get-up.json` for each final checkpoint.
 Only uninterrupted trials count. These results do not install weights.
+
+### Lumbar extension during recovery
+
+The straight longissimus thoracis route loses leverage in deep flexion.
+Run `node scripts/ana-lumbar-study.mjs` to sweep both sides through
+bend −20° to 70°, lean ±30° and twist ±40° at 5° intervals. At
+70° bend, −20° lean and 40° twist one side actually pulls into flexion
+(−6.8 mm extension moment arm). Posterior guides with 32 mm and 42 mm
+radii kept the worst sampled arm at +22.4 mm and +28.4 mm respectively.
+The tests check these experimental paths on private model copies.
+
+[Matched WebGPU trials](captures/lumbar-leverage.json) used the same
+weights for all three bodies. Each settled after 4 of 12 standing
+perturbations. Neither guide produced a lift or recovery in six backward
+falls or seven studio trials. The 42 mm guide improved foot support
+after a −45 N·s shove but sustained excess finger loading for 30 ticks
+after a −51 N·s shove. On the standard studio fall, peak simulated
+head contact rose from 3.46 kN to 5.62 kN (32 mm) or 5.04 kN (42 mm).
+These are solver estimates. Both variants were rejected. The loss of
+lumbar leverage in the shipped body remains open.
