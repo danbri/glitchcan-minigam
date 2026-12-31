@@ -11,7 +11,7 @@ const stem = (w) => w.toLowerCase().replace(/'s$|'$/, '').replace(/(ies|ied)$/, 
 export class WordTable {
   constructor({ words, log, rare, code }) {
     if (typeof words === 'string') words = words.split(' ')
-    if (code.values) code = words.map((_, i) => Array.from({ length: code.rows }, (_, k) => code.values[k * code.cols + i])) // from the file of the voice
+    if (!Array.isArray(code)) code = words.map((_, i) => Array.from({ length: code.rows }, (_, k) => code.values[k * code.cols + i])) // from the file of the voice
     this.at = new Map(words.map((w, i) => [w, i]))
     this.none = [0, 0, ...code[0].map(() => 0)]
     this.rows = code.map((c, i) => [1, (log[i] - 2) / 1.5, ...c])
