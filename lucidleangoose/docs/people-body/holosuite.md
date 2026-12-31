@@ -10,7 +10,7 @@
 
 [Physical layout](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?network=physical) · [Spectral layout](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?network=spectral)
 
-Tap the network icon or press N. Switch between Spectral and Physical without changing the simulation. Tap a node or choose one from the list. Filter by **Joints**, **Moving tissue** or **Orientation and motion** to see individual [sensor signals](ana-clock.md#reference-frames). The waveform button opens a list of signed incoming, outgoing and local weights. See the [monitor layout](ana-clock.md#inspect-the-actual-controller). The overview shows the strongest connections. Choose **All links** for the full network. The movement selector supplies input cues. The new actor is still learning balance and can fall.
+Tap the network icon or press N. The graph opens below Ana in a tall viewport or beside her in a wide one. Choose an **Overlay** option in the layout menu to superimpose it. Saved images use the selected layout. Switch between Spectral and Physical without changing the simulation. Tap a node or choose one from the list. Filter by **Joints**, **Moving tissue** or **Orientation and motion** to see individual [sensor signals](ana-clock.md#reference-frames). The waveform button opens a list of signed incoming, outgoing and local weights. See the [monitor layout](ana-clock.md#inspect-the-actual-controller). The overview shows the strongest connections. Choose **All links** for the full network. The movement selector supplies input cues. The new actor is still learning balance and can fall.
 
 ## See muscle activation during motion
 

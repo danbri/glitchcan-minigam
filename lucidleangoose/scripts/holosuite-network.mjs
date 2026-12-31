@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { existsSync, mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { resolve,sep } from 'node:path'
 import assert from 'node:assert/strict'
 
@@ -33,7 +33,7 @@ try{
   await page.tap('#density')
   await page.waitForFunction(()=>document.querySelector('#network').ariaLabel.includes('94724 links'))
   await page.tap('#density')
-  await page.tap('[data-val=physical]')
+  await page.selectOption('#network-layout','physical')
   await page.waitForSelector('#network[data-layout=physical]')
   await page.screenshot({path:out+'/physical.png'})
   await page.selectOption('#node-bank','joint')
@@ -41,6 +41,8 @@ try{
   await page.selectOption('#node','147')
   await page.waitForFunction(()=>document.querySelector('#network').ariaLabel.includes('R knee flexion'))
   await page.screenshot({path:out+'/knee.png'})
+  await page.tap('#stage')
+  assert.equal(await page.inputValue('#node'),'147')
   await page.selectOption('#node-bank','cell')
   await page.selectOption('#node','494')
   await page.waitForFunction(()=>document.querySelector('#network').ariaLabel.includes('Central 1'))
@@ -54,6 +56,8 @@ try{
     const download=page.waitForEvent('download')
     await page.tap('[data-action=capture]')
     await (await download).saveAs(out+'/capture.png')
+    const png=readFileSync(out+'/capture.png'),area=await page.locator('#viewer').boundingBox()
+    assert.ok(Math.abs(png.readUInt32BE(16)*area.height/area.width-png.readUInt32BE(20))<1)
   }
   await page.tap('#network-bar [data-action=network]')
   assert.equal(await net.isVisible(),false)

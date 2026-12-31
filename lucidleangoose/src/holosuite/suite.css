@@ -226,9 +226,18 @@ dialog p{line-height:1.65;color:#c1d0dd;font-size:13px}
 .heat-scale{display:flex;justify-content:space-between;color:inherit;font-size:.8rem;font-variant-numeric:tabular-nums;padding-top:10px;margin:2px 0 6px;background:linear-gradient(90deg,#0e45ff,#26e0ff 30%,#ffcf59 50%,#ff0b17 88%) top/100% 5px no-repeat}
 .neural{display:grid;grid-template-columns:repeat(15,1fr);gap:4px;margin:12px 0}
 .neural i{aspect-ratio:1;border-radius:50%;background:var(--line)}
-/* The inspector occupies its own row. Only the graph crosses the stage. */
+/* Split the space remaining after drawers and toolbars, including in expanded view. */
+#viewer{container-type:size}
 #suite.network-on{--network:46px}
-#network{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#network{position:absolute;right:0;bottom:0;width:100%;height:100%;pointer-events:none;touch-action:none}
+.network-overlay #network{opacity:.6}
+.network-on:not(.network-overlay) #stage{width:60%}
+.network-on:not(.network-overlay) #network{width:40%;pointer-events:auto;cursor:crosshair}
+@container (max-aspect-ratio:1/1){
+  .network-on:not(.network-overlay) #stage{width:100%;height:60%}
+  .network-on:not(.network-overlay) #network{width:100%;height:40%}
+}
+#network-layout{appearance:auto;background:var(--tile);width:clamp(80px,24vw,170px);min-width:0;text-overflow:ellipsis}
 #network-bar{position:absolute;pointer-events:auto;top:calc(var(--h) + var(--toolbar) + var(--extra));left:var(--w);right:0;height:var(--network);display:flex;justify-content:center;align-items:center;padding:0 8px;gap:4px;background:#0c1722;border-bottom:1px solid var(--line)}
 .closed #network-bar{left:0}
 #node-bank{appearance:auto;background:var(--tile);width:clamp(54px,16vw,170px);min-width:0;text-overflow:ellipsis}

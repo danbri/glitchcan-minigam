@@ -20,6 +20,7 @@ const study=(query.has('inertia') || query.get('stance')==='1') && !preview && l
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let travel=0, prior=null
 const state={
+  overlay:query.get('overlay')==='1',
   layout:['physical','spectral'].includes(layout)?layout:'',
   activation:query.get('activation')==='1', room, elastic:inertia, tab:study?'Body':!preview && layer==='Dressed'?'Motion':'Anatomy', group:'Study', move:'balance', impulse:18, direction:'front', hand:initialGesture(location.search),
   tighten:Math.min(5,Math.max(0,Math.round(Number(query.get('tighten'))||0))),
@@ -55,7 +56,8 @@ function refresh(reset=false) {
   for(const btn of document.querySelectorAll('nav button')) btn.setAttribute('aria-pressed',String(btn.dataset.val===state.tab && !suite.classList.contains('closed')))
   suite.classList.toggle('network-on',!!state.layout)
   $('#network-bar').hidden=$('#network').hidden=!state.layout
-  for(const b of document.querySelectorAll('[data-action=layout]'))b.setAttribute('aria-pressed',String(b.dataset.val===state.layout))
+  suite.classList.toggle('network-overlay',!!state.layout&&state.overlay)
+  $('#network-layout').value=state.layout+(state.overlay?'-overlay':'')
   for(const b of document.querySelectorAll('header [data-action=network], #panel [data-action=network]'))b.setAttribute('aria-pressed',String(!!state.layout))
   mark('surface',state.layer==='Skin')
   mark('explode',state.explode)
@@ -117,6 +119,8 @@ function updateURL() {
   const url=new URL(location.href)
   if(state.layout)url.searchParams.set('network',state.layout)
   else url.searchParams.delete('network')
+  if(state.layout&&state.overlay)url.searchParams.set('overlay','1')
+  else url.searchParams.delete('overlay')
   if(state.move==='balance')url.searchParams.delete('move')
   else url.searchParams.set('move',state.move)
   if(state.move==='hands' && state.hand!=='0')url.searchParams.set('gesture',gestures[state.hand].toLowerCase())
@@ -266,7 +270,8 @@ async function click(action,v) {
 function action(id,v) {
   switch(id) {
     case 'layout':case 'network':
-      state.layout=v??(state.layout?'':'spectral')
+      state.overlay=!!v?.endsWith('-overlay')
+      state.layout=v?.split('-')[0]??(state.layout?'':'spectral')
       if(state.layout && narrow.matches)suite.classList.add('closed')
       updateURL();refresh();return
     case 'tab':suite.classList.toggle('closed',state.tab===v&&!suite.classList.contains('closed'));state.tab=v;refresh(true);return
@@ -337,6 +342,7 @@ function update(el) {
   }
   dirty=true
 }
+$('#network-layout').onchange=e=>action('layout',e.target.value)
 $('#ui').addEventListener('click',e=>{
   const b=e.target.closest('button[data-action]')
   if(b)action(b.dataset.action,b.dataset.val)
@@ -382,7 +388,9 @@ canvas.onpointermove=e=>{
   }
   dirty=true
 }
-new ResizeObserver(()=>{dirty=true}).observe($('#viewer'))
+const resize=new ResizeObserver(()=>{dirty=true})
+resize.observe($('#viewer'))
+resize.observe(canvas)
 function save(blob) {
   if(!blob)return notify('Capture unavailable')
   const a=document.createElement('a')
@@ -502,7 +510,7 @@ async function frame(now) {
     const camera=fit()
     if(state.layout){
       inspector??=network($('#network'),$('#node'),canvas,studio,()=>{dirty=true})
-      inspector(state.layout,camera,state.limp)
+      inspector(state.layout,camera,state.limp,state.overlay)
     }
     await studio.render(camera,spread,capture?save:null,state.activation,state.layout?$('#network'):null)
     $('#loading').hidden=true

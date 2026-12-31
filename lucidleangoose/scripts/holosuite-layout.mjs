@@ -59,14 +59,23 @@ try {
     }
     await page.tap('header [data-action=network]')
     for(const layout of ['spectral','physical']){
-      await page.tap('[data-val='+layout+']')
+      await page.selectOption('#network-layout',layout)
       const row=await page.locator('#network-bar').boundingBox()
       const stage=await page.locator('#stage').boundingBox()
+      const graph=await page.locator('#network').boundingBox()
+      const area=await page.locator('#viewer').boundingBox()
+      if(area.width>area.height ? stage.x+stage.width>graph.x+.1 : stage.y+stage.height>graph.y+.1)
+        problems.push([width,layout,'network obscures body'])
+      if(graph.width<100||graph.height<75||graph.x+graph.width>area.x+area.width+.1||graph.y+graph.height>area.y+area.height+.1)
+        problems.push([width,layout,'graph outside viewer'])
       const fits=await page.locator('#network-bar').evaluate(el=>el.scrollWidth<=el.clientWidth+1)
       if(!fits||row.y+row.height>stage.y+.1||stage.height<100)
         problems.push([width,layout,'network controls outside dock'])
     }
+    await page.selectOption('#network-layout','physical-overlay')
+    assert.deepEqual(await page.locator('#network').boundingBox(),await page.locator('#stage').boundingBox())
     await page.tap('#network-bar [data-action=network]')
+    assert.deepEqual(await page.locator('#viewer').boundingBox(),await page.locator('#stage').boundingBox())
     // Exercise the extra dock row with the adapter still pending.
     await page.evaluate(()=>{
       document.querySelector('#suite').classList.add('inspecting','closed')

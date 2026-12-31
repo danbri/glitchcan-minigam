@@ -58,11 +58,18 @@ export async function openStudio(canvas,room,status,fail) {
     if (room.inspect && state.physicsTick!==tick) throw Error('Motion advanced during inspection')
     if(capture && overlay){
       const shot=document.createElement('canvas')
-      shot.width=canvas.width
-      shot.height=canvas.height
+      // Match docked and overlaid panes even when WebGPU renders at a lower resolution.
+      const area=canvas.parentElement.getBoundingClientRect()
+      const scale=canvas.width/canvas.getBoundingClientRect().width
+      shot.width=Math.round(area.width*scale)
+      shot.height=Math.round(area.height*scale)
       const ctx=shot.getContext('2d')
-      ctx.drawImage(canvas,0,0)
-      ctx.drawImage(overlay,0,0,shot.width,shot.height)
+      for(const pane of [canvas,overlay]){
+        const rect=pane.getBoundingClientRect()
+        const x=Math.round((rect.left-area.left)*scale),y=Math.round((rect.top-area.top)*scale)
+        ctx.globalAlpha=Number(getComputedStyle(pane).opacity)
+        ctx.drawImage(pane,x,y,Math.round((rect.right-area.left)*scale)-x,Math.round((rect.bottom-area.top)*scale)-y)
+      }
       shot.toBlob(capture,'image/png')
     }else if(capture) canvas.toBlob(capture,'image/png')
     await device.queue.onSubmittedWorkDone()

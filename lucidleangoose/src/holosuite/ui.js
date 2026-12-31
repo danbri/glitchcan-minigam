@@ -64,8 +64,14 @@ export function shell() {
     <nav aria-label="Studio">${Object.entries(tabs).map(([key,g])=>`<button data-action="tab" data-val="${key}">${icon(g)}${key}</button>`).join('')}</nav>
     <div class="top-tools">${btn('network','BrainCircuit','CTRNN network (N)','<span>Network</span>')}${btn('help','CircleHelp','Keyboard and controls')}${btn('capture','Camera','Save image','<span>Capture</span>','capture')}${btn('full','Maximize','Expand view')}</div></header>
     <div id="network-bar" hidden>
-      <button data-action="layout" data-val="spectral">Spectral</button>
-      <button data-action="layout" data-val="physical">Physical</button>
+      <select id="network-layout" aria-label="Network layout">
+        <optgroup label="Split view">
+          <option value="spectral">Spectral</option><option value="physical">Physical</option>
+        </optgroup>
+        <optgroup label="Overlay">
+          <option value="spectral-overlay">Spectral overlay</option><option value="physical-overlay">Physical overlay</option>
+        </optgroup>
+      </select>
       <button id="density" aria-pressed="false" title="Show all links">All links</button>
       <select id="node-bank" aria-label="Filter network nodes">
         <option value="">All</option><option value="joint">Joints</option>
@@ -108,7 +114,7 @@ export function shell() {
      <p>Drag to orbit. Pinch to zoom and drag two fingers together to pan. Tap the focus icon to frame Ana, or the orbit icon to turn automatically.</p>
      <p>Tap Explode to separate the internal fields. Drag Separation to follow their paths in either direction. Tap Join to return. Use Expand view to hide the panels, then Show controls to restore them.</p>
      <p>Use the bottom controls to restart, play or pause and step one frame. Tap Skin to compare surfaces. Floor markings are in Room and Apply push is in Motion.</p>
-     <p>Tap Network or press N. Spectral orders nodes by connection weights within each group. Physical groups them near their moving body regions. Central cells form a diagram around the torso. Cues are external inputs. The overview shows the strongest links at each node. Tap All links for the full graph. Tap a node to see its value and connections. Use the waveform button to inspect incoming and outgoing weights. Tap empty space to clear. Mint means positive, coral negative, grey zero. Lines encode weights and dots encode the latest state.</p>
+     <p>Tap Network or press N. The graph opens below or beside Ana. Choose an overlay in the layout menu to draw it over her. Spectral orders nodes by connection weights within each group. Physical groups them near their moving body regions. Central cells form a diagram around the torso. Cues are external inputs. The overview shows the strongest links at each node. Tap All links for the full graph. Tap a node to see its value and connections. Use the waveform button to inspect incoming and outgoing weights. Tap empty space to clear. Mint means positive, coral negative, grey zero. Lines encode weights and dots encode the latest state.</p>
      <p>Keyboard shortcuts include R for restart, Space for play or pause, . for step, F for frame, O for orbit, S for Skin, G for markings and P for push.</p>
      <p>Ana uses muscle-driven WebGPU mechanics. The graph shows mean activation of 72 body paths. Speed is measured at the centre of mass. Movements are experimental and she can lose her balance.</p>
      <p>Wind applies a chest impulse and sphere drag. Water affects the spheres. The props collide with each other and the floor. They do not yet collide with Ana.</p></dialog>`

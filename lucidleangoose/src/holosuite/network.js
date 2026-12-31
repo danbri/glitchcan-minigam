@@ -7,9 +7,9 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 const signed=x=>x==null?'—':(x>0?'+':'')+x.toFixed(3)
 
 // Preserve spectral rank down each bank. Wrap long banks across columns.
-function spectral({order},w,h){
+function spectral({order},w,h,pad){
   const cells=order.filter(n=>n.group==='cell')
-  const cy=h/2, span=Math.max(20,h-104)
+  const cy=h/2, span=Math.max(20,h-2*pad)
   for(const side of [-1,1]){
     const bank=order.filter(n=>n.group!=='cell' && (n.group==='out'?1:-1)===side)
     const width=w*(side<0?.36:.23)
@@ -21,9 +21,9 @@ function spectral({order},w,h){
       n.radius=Math.min(3.6,.34*width/cols,.34*span/rows)
     })
   }
-  const rows=12,cols=Math.ceil(cells.length/rows)
+  const rows=clamp(Math.round(Math.sqrt(cells.length*span/(.31*w))),3,24),cols=Math.ceil(cells.length/rows)
   cells.forEach((n,i)=>{
-    n.radius=Math.min(4,.011*w,.33*span/rows)
+    n.radius=Math.min(4,.34*.31*w/cols,.33*span/rows)
     n.x=w*(.41+.31*(Math.floor(i/rows)+.5)/cols)
     n.y=cy+((i%rows+.5)/rows-.5)*Math.min(span,rows*21)
   })
@@ -31,22 +31,31 @@ function spectral({order},w,h){
 
 // Pack neighbours on a screen-space grid around the projected link.
 // Search by distance, giving central cells first choice.
-function physical(graph,w,h,anchor){
-  const gap=clamp(Math.sqrt(w*Math.max(1,h-88)/graph.nodes.length)*.62,4,13)
+function physical(graph,w,h,pad,anchor){
+  const gap=clamp(Math.sqrt((w-24)*Math.max(1,h-2*pad)/graph.nodes.length)*.74,1,13)
   const taken=new Set(),cols=Math.max(1,Math.floor((w-24)/gap))
-  const rows=Math.max(1,Math.floor((h-88)/gap))
+  const rows=Math.max(1,Math.floor((h-2*pad)/gap))
   for(const n of graph.physical){
     const [a,b]=anchor(n.link)
-    const x=clamp(Math.round((a-12)/gap),0,cols),y=clamp(Math.round((b-44)/gap),0,rows)
+    const x=clamp(Math.round((a-12)/gap),0,cols),y=clamp(Math.round((b-pad)/gap),0,rows)
+    let slot
     for(const [dx,dy] of graph.offsets){
       const i=x+dx,j=y+dy
       if(i<0||i>cols||j<0||j>rows)continue
       const id=j*(cols+1)+i
       if(taken.has(id))continue
-      taken.add(id)
-      n.x=12+i*gap;n.y=44+j*gap;n.radius=Math.min(3.8,.34*gap)
+      slot=id
       break
     }
+    // In a thin pane, the nearest free slot can lie beyond the offset table.
+    if(slot==null){
+      slot=0
+      while(taken.has(slot))slot++
+    }
+    taken.add(slot)
+    n.x=12+(slot%(cols+1))*gap
+    n.y=pad+Math.floor(slot/(cols+1))*gap
+    n.radius=Math.min(3.8,.34*gap)
   }
 }
 
@@ -128,16 +137,21 @@ export function network(canvas,select,stage,studio,invalidate){
   }
   select.onchange=invalidate
   let down
-  stage.addEventListener('pointerdown',e=>{down=e.isPrimary&&!canvas.hidden?e:null})
-  stage.addEventListener('pointermove',e=>{
+  const viewer=canvas.parentElement
+  viewer.addEventListener('pointerdown',e=>{
+    const graphTap=e.target===canvas||(e.target===stage&&viewer.closest('.network-overlay'))
+    down=e.isPrimary&&!canvas.hidden&&graphTap?e:null
+  })
+  viewer.addEventListener('pointermove',e=>{
     if(down && Math.hypot(e.clientX-down.clientX,e.clientY-down.clientY)>6)down=null
   })
-  stage.addEventListener('pointerup',e=>{
+  viewer.addEventListener('pointerup',e=>{
     if(!down || canvas.hidden || down.pointerId!==e.pointerId)return
     down=null
+    const rect=canvas.getBoundingClientRect()
     let best=17,id=''
     for(const n of nodes){
-      const d=Math.hypot(e.offsetX-n.x,e.offsetY-n.y)
+      const d=Math.hypot(e.clientX-rect.left-n.x,e.clientY-rect.top-n.y)
       if(d<best){best=d;id=String(n.id)}
     }
     if(filter.value){filter.value='';options()}
@@ -145,7 +159,7 @@ export function network(canvas,select,stage,studio,invalidate){
     invalidate()
   })
   const peak=edges.reduce((p,e)=>Math.max(p,Math.abs(e.w)),.001)
-  return function draw(layout,camera,limp){
+  return function draw(layout,camera,limp,overlay){
     const w=canvas.clientWidth,h=canvas.clientHeight
     if(!w||!h)return
     const scale=Math.min(2,devicePixelRatio)
@@ -153,11 +167,12 @@ export function network(canvas,select,stage,studio,invalidate){
     if(canvas.height!==Math.round(h*scale))canvas.height=Math.round(h*scale)
     ctx.setTransform(scale,0,0,scale,0,0)
     ctx.clearRect(0,0,w,h)
-    ctx.fillStyle='#03122266';ctx.fillRect(0,0,w,h)
+    if(!overlay){ctx.fillStyle=ink;ctx.fillRect(0,0,w,h)}
+    const strip=h<210?20:30,pad=strip+8
     const positions=[]
     const anchor=link=>positions[link]??=project(camera,studio.ana.point(link,[0,0,0]),w,h)
-    if(layout==='physical')physical(graph,w,h,anchor)
-    else spectral(graph,w,h)
+    if(layout==='physical')physical(graph,w,h,pad,anchor)
+    else spectral(graph,w,h,pad)
     const focus=nodes[select.value],sample=actor.neuralState
     weights.disabled=!focus
     for(const n of nodes)n.v=n.slot===null?actor.neuralCues?.[n.ordinal]:sample?.[n.slot]
@@ -221,15 +236,15 @@ export function network(canvas,select,stage,studio,invalidate){
     for(let i=graph.physical.length-1;i>=0;i--)if(graph.physical[i]!==focus)dot(graph.physical[i])
     if(focus)dot(focus)
     ctx.globalAlpha=1
-    ctx.fillStyle='#05111eed';ctx.fillRect(0,0,w,30);ctx.fillRect(0,h-32,w,32)
+    ctx.fillStyle='#05111eed';ctx.fillRect(0,0,w,strip);ctx.fillRect(0,h-strip,w,strip)
     ctx.fillStyle='#e4f3fa';ctx.font='550 12px Inter'
     const title=features+' sensors   ·   '+cells+' central   ·   '+L.motors+' muscles'
-    ctx.fillText(title,w/2,15,w-12)
+    ctx.fillText(title,w/2,strip/2,w-12)
     const time=focus?.tau?'   ·   τ '+Math.round(1000*focus.tau)+' ms':''
     const detail=focus?focus.name+'   '+signed(focus.v)+time:
       !sample?'Step or play to sample the network':limp?'Muscles off':'PPO '+policyRound+'   ·   '+(dense?edges.length+' links':'Strongest links')+'   ·   + mint   − coral'
     ctx.fillStyle=focus?tint(focus.v):neutral
-    ctx.fillText(detail,w/2,h-16,w-10)
+    ctx.fillText(detail,w/2,h-strip/2,w-10)
     canvas.setAttribute('aria-label',title+' · '+detail)
     canvas.dataset.layout=layout
     canvas.dataset.tick=sample?String(actor.physicsTick):''
