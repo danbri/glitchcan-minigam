@@ -1,5 +1,5 @@
 """The arms of ../README.md for a table.   python3 arms.py fit <table prefix of dev> <m.npy of dev> <numbers.json>          fits the correction for p, m and their middle (mp)
-  python3 arms.py make <table prefix> <m.npy> <numbers.json> <out folder>      -> <out>/<arm>.npy, semitones, all rows; questions = p"""
+  python3 arms.py make <table prefix> <m.npy> <numbers.json> <out folder>      -> <out>/<arm>.npy, semitones, all rows; questions = p; null = p, 0.05 semitones higher: a change that nobody hears"""
 import json, os, sys, numpy as np; from tables import Table; from rule import *
 KEEP = os.environ.get('KEEP', os.path.dirname(os.path.abspath(__file__)) + '/../data/positions.json')
 def like(T, y, p, use):
@@ -20,7 +20,7 @@ if __name__ == '__main__':
         J = dict(positions=names, **{b: {q: v.tolist() for q, v in numbers(T, y, X, use).items()} for b, y in B.items()}); json.dump(J, open(sys.argv[4], 'w'), indent=1)
         for i, n in enumerate(names): print(f'{n:22s}' + '   '.join('%s %+.2f %+.2f' % (b, J[b]['F'][i], J[b]['M'][i]) for b in B))
     else:
-        J = json.load(open(sys.argv[4])); os.makedirs(sys.argv[5], exist_ok=True); np.save(sys.argv[5] + '/m.npy', B['m']); np.save(sys.argv[5] + '/mp.npy', B['mp'])
+        J = json.load(open(sys.argv[4])); os.makedirs(sys.argv[5], exist_ok=True); S = lambda n, y: np.save(f'{sys.argv[5]}/{n}.npy', y.astype(np.float64)); S('m', B['m']); S('mp', B['mp']); S('null', B['p'] + .05)
         for b, y in B.items():
             C = {q: np.array(J[b][q]) for q in 'FM'}
-            for a, n in ((.5, '5'), (1, '1')): z, F = corrected(T, y, X, use, C, a); np.save(f'{sys.argv[5]}/{dict(p="c", m="mc", mp="mpc")[b]}{n}.npy', z); print(b, a, 'factor, middle', F)
+            for a, n in ((.5, '5'), (1, '1')): z, F = corrected(T, y, X, use, C, a); S(dict(p='c', m='mc', mp='mpc')[b] + n, z); print(b, a, 'factor, middle', F)

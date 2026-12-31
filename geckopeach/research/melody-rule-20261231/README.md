@@ -93,3 +93,16 @@ Because three judges like the usual melody more than that of another real reader
 - The engine option is `even: 0.5` or `even: 1` (`scripts/engine.py`, `even.js`): 200 real statements each, largest difference from the Python form 0.0045 semitones (M).
 - 12:15 UTC, **a new fault of `c1`, found on `dev.clean` and in the engine** (M). Last syllables of statements that go up by over 1 semitone, in %, by length of the sentence (2 to 8, 9 to 15, 16 to 30, over 30 syllables): readers women 23, 22, 15, 11, men 21, 15, 10, 9; `p` 11, 3, 2, 1 and 3, 0, 0, 0; `c5` 27, 14, 9, 7 and 14, 4, 4, 3; **`c1` 44, 30, 22, 20 and 31, 19, 16, 13**; `mc1` 32, 25, 15, 9 and 22, 15, 6, 5. In the engine, ten short statements: up by 2 semitones or more at the end: woman today 1, `c5` 2, `c1` **4**; man 1, 0, 1. Reason (I): the readers' fall is smaller in the mean, but `p` varies too much in the movement of the last syllable; a fixed step then puts too many over zero. The 66 measures do not see it. I do not change `c1` now; it counts against it.
 - In the engine (36 sentences, two noises): clicks 0.05 to 0.03 each second (man), 0.12 to 0.08 (woman); tones and depth between the harmonics as today (M). Questions: 24 of 24 have the same samples as today: point 4 is met by `c5` and `c1`.
+- 13:00 UTC, **opinion on the recordings of `dev.clean`** (M, 58 clips; `data/opinion-dev-*.json`; `p` gives exactly the scores of the older record, so I can use its other scores).
+
+| less `p` | UTMOS22 | SCOREQ | DistillMOS | mean |
+|---|---|---|---|---|
+| `c5` | -0.010 (0.013) | +0.001 (0.011) | -0.013 (0.019) | -0.007 |
+| `c1` | -0.029 (0.012) | -0.019 (0.012) | +0.001 (0.021) | -0.016 |
+| `m` | -0.023 (0.015) | +0.012 (0.012) | -0.022 (0.023) | -0.011 |
+| `mc1` | -0.029 (0.016) | -0.015 (0.018) | -0.028 (0.024) | -0.024 |
+| `mpc1` | -0.005 (0.013) | +0.001 (0.013) | +0.016 (0.020) | +0.004 |
+| older record: `h` / `r` | +0.004 / -0.077 | -0.004 / -0.071 | +0.048 / -0.037 | +0.016 / -0.062 |
+
+  **So the fourth arm is `mpc1`** (the middle of `p` and `m`, then its own full correction). In statements alone all repairs are a little under `p` (`c1` -0.03, -0.05, -0.07).
+- **The judges have a noise that the standard error does not show** (M). By the way of making the width equal, the questions of the arms were up to 0.1 semitone higher than those of `p`: nobody can hear that. DistillMOS gave +0.05 to +0.10 (0.03) for 12 such questions, single clips up to +0.27. Two changes before the last test: the questions of all arms are now exactly `p` (`scripts/raw.py`), and there is a control `null`: `p` 0.05 semitones higher in all clips. A difference that is not larger than that of `null` means nothing.
