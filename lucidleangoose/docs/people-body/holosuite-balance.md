@@ -92,6 +92,23 @@ await read('edit', {reset:true})
 
 Run `node scripts/holosuite-interventions.mjs` to exercise the built room with Chromium WebGPU. The test compares a replay that starts partway through a push against the uninterrupted trial, checks both muscle clamp types, reads back sensor and central clamps and exercises an edit during playback.
 
+### What the interventions found on PPO 1008
+
+Reference Ana on flat ground, no object, wind, boot or extra cues. From tick 12 (50 ms) apply a 5 N·s push from behind over 100 ms. Rewinding the dressed room to tick 27 during the pulse and stepping back up to tick 48 reproduced the uninterrupted body summary and all 150 named muscle reports at tool precision. For the smaller neck experiments we also ran the same WebGPU studio motor and tool callbacks without graphics. Its unchanged opening agreed with the room at 200, 400 and 600 ms.
+
+In the intact trial at 200 ms the right soleus had a +0.120 bias and −0.158 central input. Its combined drive was −0.038, clipped to a zero excitation target. The right splenius had a +0.123 bias and only −0.010 central input. Its target remained 0.112 even though the head had already pitched backward 20°. By 600 ms the targets were still 0 and 0.120 respectively. The controller actively suppressed one path and sustained another. These are observations on two paths in one disturbance.
+
+| Intervention from 50 ms | Head pitch at 600 ms | Head roll at 600 ms | Forward centre-of-mass speed at 600 ms | Pitch at 1 s |
+| --- | ---: | ---: | ---: | ---: |
+| Unchanged | −84.7° | −38.6° | +0.089 m/s | −91.1° |
+| Both splenius biases set to 0.01 | −16.5° | −34.0° | +0.078 m/s | −89.9° |
+| Both splenius biases 0.01 and both SCM biases 0.02 | −49.1° | −25.4° | +0.085 m/s | −82.7° |
+| Both splenius excitations held at 0.01 and both SCM at 0.04 | −51.8° | −0.7° | +0.086 m/s | −78.5° |
+| Both splenius excitations held at 0.14 and all six calf excitations at 0.22 | −31.3° | −37.2° | −0.775 m/s | — |
+| Same levels imposed on integrated activation | −24.8° | −35.7° | −0.828 m/s | — |
+
+For the second row, call `branch({parameters:parameters.filter(p => p.id % 2).map(p => ({...p, value:.01}))})`. The next two rows use the examples above. Step twice more by 48 ticks for the one-second reading. The final two rows compare command and activation clamps in the Chromium test. Both pushed the knees to −3° by 200 ms. With **no push**, both the unmodified and four-bias trials were flagged fallen by 1.6 s, with hip heights of 0.497 and 0.505 m. Changing pitch briefly or holding the hips higher did not demonstrate recovery. All changes stayed local to the trials.
+
 ## Interpret the opening
 
 At Ana's reference scale 12 ticks are 50 ms. The initial pose has no measured forces. A displayed sample is the last completed tick of that frame. Several ticks can pass between frames. The joint sensors are normalized and filtered before integration, while the reported angles and velocities are the resulting physical state. Tension is in solver units and can include passive contributions.
