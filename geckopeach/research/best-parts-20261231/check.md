@@ -248,3 +248,57 @@ I had read the record [README.md](README.md) with all its numbers before I wrote
 | **sharpcol - sharp** | 16 | -0.042 (0.014) 3 | -0.048 (0.017) 3 | -0.012 (0.009) 4 | -0.016 (0.019) 6 | -0.017 (0.019) 8 |
 
   Neither place nor colour makes the gain; the colour alone goes down (a filter in steps of 1/6 octave can also hurt the voice, so take this only as "not the colour"). With another place in the file the same comparison gives +0.040 (0.023) in place of +0.023 (0.031) in UTMOS22, and 2 or more standard errors in SCOREQ and DistillMOS. So 16 texts are at the limit of what these judges can see.
+- 10:52 UTC, **what the tried repair of the questions does to the judges** (M, 10 questions, 10 statements, two noises, UTMOS22 only). Questions: `both` - `sharp` +0.050 (0.023); with the repair the gain is gone, +0.001 (0.010). Statements: `both` - `sharp` +0.051 (0.016), and the repair changes nothing. So UTMOS22 likes the falling questions better. am_michael also lets 7 of 10 of these questions fall. This is one more reason not to decide this point with a judge.
+- Same time, **all texts that are not yes-or-no questions together** (M, not planned; 35 texts of today, 10 short statements, 20 old-book sentences): UTMOS22 +0.039 (0.010) on 65 texts, higher in 48. SCOREQ +0.052 (0.013) and DistillMOS +0.020 (0.010) on 55 texts. DNSMOS P.808 +0.007 (0.018). **This corrects my line of 06:55:** the gain does not come from the questions alone.
+
+## 7. Result (10:52 UTC)
+**No person has listened. Only the owner's ear decides. All numbers here are from programs.**
+
+### The man (`manboth`)
+**Does it help?** Yes for the programs, by a little. The step is real, but smaller than the record says on my 16 texts, and **my own rule 1 is not met**: no judge is 2 standard errors up on these 16 texts alone. All other sets agree in direction: all 40 texts UTMOS22 +0.032 (0.015), 65 texts without questions +0.039 (0.010), paragraphs +0.050 (0.014). DNSMOS P.808 and NISQA hear nothing. He has 2.8 (1.2) points fewer wrong words in loud noise, also with new noises and new recognisers.
+**How sure?** Sure that he is not worse for programs and that the words are at least as clear. Nearly sure of a small gain. Not known if a person hears it: +0.03 to +0.04 on a scale of 1 to 5 is small.
+**One fault that the record does not have:** he no longer lets yes-or-no questions go up (1 of 10; `mansharp` 8 of 10; real readers about 6 of 10). This fault is on the published page https://danbri.github.io/glitchcan-minigam/geckopeach/snapshots/people-live-18/ .
+**What to listen for:** (1) "Did you lock the back door?" and "Is it still raining in Leeds?": question or statement? (2) The end of sentences, clip k2 near 2.4 s and k6 near 3.6 s: calm, or tired and flat? (3) A buzz or a hard electronic sound in long vowels: `mansharp` has it as well, if it is there.
+**One next step:** keep our own melody where the plan has a question rise (`&& !style.rise`, one condition), in `manboth`, and in the same change for the women with `melody: 0.5`. Cost: no learning, no time in the browser, about 10 minutes with the page test. Honest gain: questions sound like questions again (8 of 10 up, M); in UTMOS22 0.00 for statements and -0.05 for questions (M). Do it anyway: the judges are wrong here (I), and the owner can hear it in one question.
+
+### The woman (`womanclear`)
+**Does it help?** For clear words yes, for a natural voice no. Against `womanboth` she has 1.5 (0.4) points fewer wrong words with my noises and recognisers; the record says 4.2 (1.2), so take about 2. Against `womanstops` 1.4 (0.9) fewer, not sure. The opinion does not move: UTMOS22 +0.003, SCOREQ -0.007 (0.002), DistillMOS +0.033. The strict rule of the record fails again, as it says. With a rule that has a size (0.02) she passes.
+**How sure?** Sure that the opinion is the same within 0.01 for UTMOS22 and SCOREQ. Sure that words get a little clearer. It is an equaliser with five points and nothing more: one filter behind the engine gives the same scores.
+**What to listen for:** (1) S, T and the edge of vowels at 3.5 to 5 kHz in `woman-colour` against `woman-both`: clearer, or sharp and thin? (2) A buzz: her harmonics are 5 dB more regular than those of af_heart at 2.5 to 5 kHz. (3) Questions: only 2 of 10 go up (`womanplain` 6 of 10).
+**One next step:** let the owner compare k1 to k6 of `woman-colour` and `woman-both`; if there is no sharpness, use `womanclear` in place of `womanboth`. Cost: five minutes of listening, no computing. Honest gain: about 2 points fewer wrong words in loud noise, 0.00 in opinion. She still loses about 0.14 in UTMOS22 and 0.35 in DistillMOS against af_heart, and nothing in this work changes that.
+
+### Rules
+| rule | result |
+|---|---|
+| 1, he helps for programs | **not met** on 16 texts (0.7 to 1.8 standard errors); the part for 40 texts is met (2.1) |
+| 2, the stops help by themselves | met: DistillMOS 4, DNSMOS P.808 3 standard errors. The gain is small (0.01 to 0.04) |
+| 3, only "more like this teacher" | **no**: other Kokoro men give the same gain, and in real men's voices the new melody is better in two judges |
+| 4, place or colour | no |
+| 5, clearer words | met: -2.2 (0.9) with five recognisers, -2.8 (1.2) without HuBERT |
+| 6, new faults | none of the listed ones. The question ends were not in my list |
+| 7, the colour gives words back | met with four recognisers (-1.5 (0.4)) and with the two new ones (-2.0 (0.7)); HuBERT is not counted |
+| 8, the woman's opinion stays | met with the size 0.02; the strict rule of the record fails |
+| 9, only an equaliser | yes for the opinion (0.002); words not tested |
+
+### Forecasts against results
+Right: only the stops and colour/place, the words of the man, `wclear` against `wboth` in opinion, `wstill`, the page, no drift. Wrong: the step of the man on new texts (+0.045 forecast, +0.023), old-book texts (+0.015 forecast, +0.063), other Kokoro voices (0.1 of the gain forecast, all of it found), real men (0 forecast, better in two judges), the words of the woman (-2.5 forecast, -1.5).
+
+### Faults of the work
+1. **The questions.** `melody: 0.5` halves the rise that an earlier work put in on purpose. No test of the work looks at it, and `womanboth` on people-live-17 has it as well.
+2. No control for "only more like this teacher". I made it; the answer is good for the work.
+3. The two parts were not separated on the new texts. The stops are steady, the melody is not: on my texts it alone is +0.019 (0.028) in UTMOS22.
+4. The woman's test used the recognisers and two noises of the choice of the colour. With new ones the gain is about a third.
+5. The strict SCOREQ rule had no size. The record says so itself.
+6. The published engine of people-live-18 has the old, stronger colour for `womanclear`. No button uses it.
+7. Buzz, clicks and long texts were not measured. I found no new fault there.
+
+Checked and good: no text of the test in the learning or the choice (13 million words searched); the same place in the file; bands; likeness 0.31 or less; older persons with equal samples; finite samples; start under 0.2 s; Stop; cost; the clips are the frozen forms; the tables of the record from its data.
+
+### Faults of this check
+- 16 texts are few for a step of 0.03. I should have planned 40.
+- The question test and the sum over 65 texts were made after I had seen numbers. The question ends themselves are counted from the pitch, not from a judge.
+- I took HuBERT out after I saw that it hears nothing at 0 dB. The result with it is given for the man.
+- Three of my texts were near old ones; I replaced them before any score.
+
+### Not tested
+A person's ear. A phone and Safari. Wrong words for the questions, for the stops alone and for `wstill`. SCOREQ and DistillMOS for the question repair. Other speeds in noise. Other languages and singing.
