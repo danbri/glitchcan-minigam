@@ -117,3 +117,15 @@ If a part is good: an option (off by default), finite samples at all speeds, pit
 
   Three judges put `both` over the man of people-live-15: UTMOS22 +0.039 (0.014), that is 2.8 standard errors; SCOREQ +0.059 (0.021); DistillMOS +0.050 (0.015). DNSMOS P.808 and NISQA-TTS hear nothing. The step is about half of that on the choice texts (+0.091), and also less than my forecast (+0.07): those texts were easy for it, because older works chose the stops and the weight of the melody there. DistillMOS puts `sharp` already over Kokoro, so it cannot say how much stays. The words are being counted.
 - A fault of a program: the likeness program leaves a file in the folders of the sounds, and the judges read it as a sentence and stopped. `judges2.py` reads only wav files now; the two broken runs are made again.
+- 05:05 UTC, **the one test of the man, words** (M, 24 new texts, loud noise at 0 dB of two kinds, noises 5 and 6 of the engine, two recognisers):
+
+24 texts, 252 words, 2016 words in noise for each form
+| form | at 0 dB | many | pink | Whisper | Parakeet | clear |
+|---|---|---|---|---|---|---|
+| sharp | 29.1 % | 34.5 % | 23.6 % | 31.9 % | 26.2 % | 0.8 % |
+| both | 25.8 % | 31.6 % | 20.0 % | 28.3 % | 23.4 % | 1.0 % |
+| both - sharp | -3.2 (1.5) | -2.9 (2.0) | -3.6 (2.0) | -3.7 (2.1) | -2.8 (1.8) | +0.2 (0.2) |
+
+  `both` has 3.2 (1.5) points **fewer** wrong words than `sharp`; both kinds of noise and both recognisers agree. Why (I): the stops open at better moments, and the melody is nearer to the one that the picture and the mouth know.
+
+**Answer 1: the man is good by all points of the rule.** UTMOS22 +0.039, more than 2 standard errors (2.8); SCOREQ and DistillMOS higher; wrong words not more but fewer; likeness 0.19 / 0.30 / 0.16 (limit 0.35); bands over 7.3 kHz within 0.1 dB. The gains of the stops and the melody add to the sharper pulses. For the owner to judge: this shows that programs prefer him, not that he sounds natural.
