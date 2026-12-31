@@ -5,8 +5,13 @@ import { random } from './ana-stability.mjs'
 import { fallDrill } from '../src/engine/ana/fall-drill.js'
 import { terrain } from '../src/engine/ana/anatomy-gpu.js'
 
-export function riseCases(seed){
+export function riseCases(seed,sweep=false){
   const r=random(seed)
+  // Stratify the moderate falls. Keep trials even when a body
+  // fails to sit. The seed determines timing as well as direction.
+  if(sweep)return Array.from({length:8},(_,i)=>({
+    name:'seat '+(i+1),impulse:[-36-2*(i+r()),(r()-.5)*6],at:120+Math.floor(144*r())
+  }))
   return [
     {name:'get up'},
     {name:'fall then get up',passive:true,wait:0},
@@ -35,8 +40,20 @@ function contacts(w){
   return {seat,head,self,right,left,palms,eye:m[h+1]+.09*m[h+6]+.105*m[h+7]}
 }
 
-export async function getUp(batch,module,studioActor,raw,seed){
-  const cases=riseCases(seed)
+// Observe both knees from seat acquisition through the initial loading
+// motion. Positive values mean lost flexion. Never feed this into the actor.
+export function observeSeat(s,frame){
+  if(!s.satAt||s.ticks-s.satAt>=.35*240)return
+  const knees=[20,26].map(j=>frame[128+12*j])
+  if(!knees.every(Number.isFinite))throw Error('Invalid knee observation')
+  s.entry??={knees,extension:[0,0],risingBeforeSeat:s.riseAt<s.satAt}
+  for(let i=0;i<2;i++){
+    s.entry.extension[i]=Math.max(s.entry.extension[i],s.entry.knees[i]-knees[i])
+  }
+}
+
+export async function getUp(batch,module,studioActor,raw,seed,sweep=false){
+  const cases=riseCases(seed,sweep)
   const actors=cases.map(c=>{
     const w=new WebAssembly.Instance(module,{}).exports
     w.ana_who(0);w.ana_body(2)
@@ -75,6 +92,7 @@ export async function getUp(batch,module,studioActor,raw,seed){
           f[8],f[9],f[10],0,p.eye-f[23],p.self,p.right/bw,p.left/bw,p.palms/bw],telemetry+17)
         if(!frame.every(Number.isFinite))throw Error('Invalid get-up observations')
         recoveryScore(s,frame)
+        observeSeat(s,f)
         s.ticks++
       }
       const live=new Float32Array(w.memory.buffer,w.ana_tick(0),4)
@@ -87,9 +105,9 @@ export async function getUp(batch,module,studioActor,raw,seed){
   }
   for(const a of actors)batch.release(a.runtime)
   return {seed,runs:stats.map(s=>{
-    const {name,pushes,landed,switched,ticks,fall,grounded,riseTicks,sitHold,plantHold,transferHold,liftHold,
+    const {name,pushes,landed,switched,ticks,fall,grounded,riseTicks,sitHold,satAt,entry,plantHold,transferHold,liftHold,
       standTicks,fingerHold,headN,selfHeadN,highestSupportedHip,lightestSeat,recovered}=s
-    return {name,pushes,landed,switched,ticks,fall,grounded,riseTicks,sitHold,plantHold,transferHold,liftHold,
+    return {name,pushes,landed,switched,ticks,fall,grounded,riseTicks,sitHold,satAt,entry,plantHold,transferHold,liftHold,
       standTicks,fingerHold,headN,selfHeadN,highestSupportedHip,lightestSeat,recovered:!!(fall&&grounded&&riseTicks&&recovered)}
   })}
 }

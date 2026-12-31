@@ -71,3 +71,29 @@ test('the studio trial includes both ways to get up and independent disturbances
   assert.ok(a.some(c=>c.impulse?.[0]>0))
   assert.ok(a.some(c=>c.impulse?.[0]<0))
 })
+
+test('seated sweeps cover the impulse range and measure both knees relative to seat acquisition',async()=>{
+  const {riseCases,observeSeat}=await import('../scripts/ana-get-up.mjs')
+  const trials=riseCases(37,true)
+  assert.equal(trials.length,8)
+  assert.deepEqual(trials,riseCases(37,true))
+  assert.notDeepEqual(trials,riseCases(51,true))
+  for(const [i,{impulse:[x,z],at}] of trials.entries()){
+    assert.ok(-x>=36+2*i&&-x<38+2*i&&Math.abs(z)<=3&&at>=120&&at<264)
+  }
+  for(const t of [300,611,1200]){
+    const f=new Float32Array(512)
+    const s={ticks:t-1}
+    observeSeat(s,f)
+    assert.equal(s.entry,undefined)
+    s.satAt=t
+    s.riseAt=t
+    for(const [dt,right,left] of [[0,1,1.5],[2,.25,1.5],[35,.5,1],[95,0,0]]){
+      s.ticks=t+dt
+      f[128+12*20]=right
+      f[128+12*26]=left
+      observeSeat(s,f)
+    }
+    assert.deepEqual(s.entry,{knees:[1,1.5],extension:[.75,.5],risingBeforeSeat:false})
+  }
+})

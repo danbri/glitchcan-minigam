@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { solverContacts } from '../src/engine/ana/contacts-gpu.js'
 
-const getUp = process.argv.includes('--get-up')
+const seatSweep = process.argv.includes('--seat-sweep')
+const getUp = seatSweep || process.argv.includes('--get-up')
 const seedAt=process.argv.indexOf('--seed')
 const seed=seedAt<0?2511:Number(process.argv[seedAt+1])
 if(!Number.isSafeInteger(seed))throw Error('Expected integer seed')
@@ -99,7 +100,7 @@ try {
       contentType: file.endsWith('.js') ? 'text/javascript' : file.endsWith('.wasm') ? 'application/wasm' : 'application/json' })
   })
   await page.goto('https://ana.test/')
-  const result = await page.evaluate(async ({getUp,seed,hardware,parity,mechanics,elastic,palms,brain,passive,support,equilibrium,reserve,stress,weights,thumbs,tissue,stops,cervical,recovery,star,oblique,trace,baseline}) => {
+  const result = await page.evaluate(async ({getUp,seatSweep,seed,hardware,parity,mechanics,elastic,palms,brain,passive,support,equilibrium,reserve,stress,weights,thumbs,tissue,stops,cervical,recovery,star,oblique,trace,baseline}) => {
     const { motorBatch, studioActor, corePaths } = await import('./motor-gpu.js')
     const adapter = await navigator.gpu.requestAdapter()
     if (!adapter || (hardware && adapter.info.isFallbackAdapter)) throw Error('Requested WebGPU adapter unavailable')
@@ -172,7 +173,7 @@ try {
     const module = await WebAssembly.compileStreaming(fetch('./controller.wasm'))
     if(getUp){
       const trial=await import('./ana-get-up.mjs')
-      const result=await trial.getUp(batch,module,studioActor,raw,seed)
+      const result=await trial.getUp(batch,module,studioActor,raw,seed,seatSweep)
       if(faults.length)throw Error(faults.join(' / '))
       batch.close()
       return result
@@ -1049,7 +1050,7 @@ try {
     if(faults.length) throw Error(faults.join(' / '))
     batch.close()
     return {elapsed,transfers:batch.transfers,device:adapter.info.architecture,states:states.map(s=>({...s,phases:[...s.phases]}))}
-  }, {getUp,seed,hardware,parity,mechanics,elastic,palms,brain,passive,support,equilibrium,reserve,stress,weights,thumbs,tissue,stops,cervical,recovery,star,oblique,trace,baseline:!!prior})
+  }, {getUp,seatSweep,seed,hardware,parity,mechanics,elastic,palms,brain,passive,support,equilibrium,reserve,stress,weights,thumbs,tissue,stops,cervical,recovery,star,oblique,trace,baseline:!!prior})
   if(cervical){
     const {layerRig,carry,boneIndex,NM}=await import('../src/engine/characters/layer-rig.js')
     const info=JSON.parse(readFileSync(new URL('../src/engine/ana/bone-rig.json',import.meta.url)))
@@ -1129,10 +1130,12 @@ try {
   }
   console.log(JSON.stringify(result))
   if(getUp){
-    assert.equal(result.runs.length,7)
+    assert.equal(result.runs.length,seatSweep?8:7)
     assert.ok(result.runs.every(r=>r.ticks===2159&&r.pushes.length===1))
-    assert.ok(result.runs[1].switched>result.runs[1].fall)
-    assert.equal(result.runs[2].switched-result.runs[2].landed,480)
+    if(!seatSweep){
+      assert.ok(result.runs[1].switched>result.runs[1].fall)
+      assert.equal(result.runs[2].switched-result.runs[2].landed,480)
+    }
   }else if(passive){
     assert.equal(result.trials.length,12)
     for(const s of result.trials){

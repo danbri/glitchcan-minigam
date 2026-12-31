@@ -1399,3 +1399,34 @@ a maximum replay error of 1.12e−6. All three early attempts sat but
 none planted for 100 ms. All six later attempts found foot support.
 No attempt stood. These pilots are checks on the curriculum and
 instrumentation. They selected different seated bodies for practice.
+
+### Knee extension as Ana starts to sit up
+
+Run `node scripts/ana-motor-webgpu.mjs --seat-sweep --seed 3991`
+with an optional `--checkpoint FILE`. Eight ordinary studio actors
+receive one impulse each, stratified across the 36–52 N·s band with
+independent timing and lateral components. Every trial runs the full
+nine seconds. The sweep and the standard Get up check both report the
+initial bend and greatest loss of bend in each knee during the first
+350 ms following a held seat. Angles are in radians. Trials without a
+seat remain in the denominator.
+
+[Eight matched trials per version](captures/seat-entry-sweep.json)
+used the shipped weights. Four early landings reached a seat before
+the recovery roll started. The foot-loading effort interpolated from
+an earlier cue with nearly straight legs. The worse knee in each of
+those four trials lost 1.09–1.20 rad of flexion. Three approaches were
+tested with the same impulses and full muscle mechanics.
+
+* Skipping this interpolation for an early seat cut the largest loss
+  to 0.010 rad. On the strongest shove it also increased head-floor
+  contact from zero to 4.35 kN and finger overload from 1 to 54 ticks.
+* Requiring two loaded feet and momentum towards them before skipping
+  the interpolation gave identical recorded results to the reference.
+* Keeping the gradual transition and damping while suppressing the
+  extension error reduced the largest loss to 0.343 rad. One trial's
+  continuous bilateral foot support fell from 1,211 to 65 ticks and
+  finger overload rose from 2 to 25 ticks. Two head impacts increased.
+
+All three changes were withheld. The knee reversal remains in the live
+controller. None of these trials resulted in a supported lift or stand.
