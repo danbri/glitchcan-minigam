@@ -1,0 +1,8 @@
+47 persons of the live page: 94 comparisons, 0 other; womanask2 and manask2 with all texts: 260 comparisons, 0 other; new names: womanask3
+168 odd sounds of womanask3, 0 faults, 0 over 1
+SAME
+womanask3 80
+womanask 80
+womanask380 sounds | clicks/s 0.017 spikes/s 0.685 | last second: 0.017, 0.685 | highest sample 0.60
+womanask80 sounds | clicks/s 0.028 spikes/s 0.665 | last second: 0.028, 0.665 | highest sample 0.60
+CLICKS

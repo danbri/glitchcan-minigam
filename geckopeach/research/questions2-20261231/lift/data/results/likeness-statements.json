@@ -1,0 +1,35 @@
+{
+"set 1 as statements | resnet": {
+"womanask": {
+"value": 0.257,
+"nearest": "ljm",
+"over": 0.0,
+"less": [
+0.0,
+0.0
+]
+}
+},
+"set 1 as statements | titanet": {
+"womanask": {
+"value": 0.37,
+"nearest": "clb",
+"over": 0.96,
+"less": [
+0.0,
+0.0
+]
+}
+},
+"set 1 as statements | eres2net": {
+"womanask": {
+"value": 0.227,
+"nearest": "ljm",
+"over": 0.0,
+"less": [
+0.0,
+0.0
+]
+}
+}
+}

@@ -1,0 +1,458 @@
+{
+"set 2 | resnet": {
+"womanask3": {
+"value": 0.266,
+"nearest": "ljm",
+"over": 0.0,
+"less": [
+0.0,
+0.0
+]
+},
+"w:womanask3": {
+"value": 0.267,
+"nearest": "ljm",
+"over": 0.0,
+"less": [
+-0.001,
+0.005
+]
+},
+"womanask2": {
+"value": 0.29,
+"nearest": "ljm",
+"over": 0.0,
+"less": [
+-0.024,
+0.008
+]
+},
+"womanask": {
+"value": 0.253,
+"nearest": "ljm",
+"over": 0.0,
+"less": [
+0.013,
+0.007
+]
+}
+},
+"set 2 | titanet": {
+"womanask3": {
+"value": 0.363,
+"nearest": "ljm",
+"over": 0.703,
+"less": [
+0.0,
+0.0
+]
+},
+"w:womanask3": {
+"value": 0.366,
+"nearest": "ljm",
+"over": 0.758,
+"less": [
+-0.003,
+0.005
+]
+},
+"womanask2": {
+"value": 0.381,
+"nearest": "ljm",
+"over": 0.952,
+"less": [
+-0.018,
+0.007
+]
+},
+"womanask": {
+"value": 0.356,
+"nearest": "ljm",
+"over": 0.582,
+"less": [
+0.005,
+0.006
+]
+}
+},
+"set 2 | eres2net": {
+"womanask3": {
+"value": 0.21,
+"nearest": "ljm",
+"over": 0.0,
+"less": [
+0.0,
+0.0
+]
+},
+"w:womanask3": {
+"value": 0.202,
+"nearest": "ljm",
+"over": 0.0,
+"less": [
+0.008,
+0.005
+]
+},
+"womanask2": {
+"value": 0.235,
+"nearest": "ljm",
+"over": 0.0,
+"less": [
+-0.025,
+0.009
+]
+},
+"womanask": {
+"value": 0.186,
+"nearest": "ljm",
+"over": 0.0,
+"less": [
+0.023,
+0.01
+]
+}
+},
+"mixed text | resnet": {
+"womanask3": {
+"value": 0.189,
+"nearest": "ljm",
+"over": 0.0,
+"less": [
+0.0,
+0.0
+]
+},
+"w:womanask3": {
+"value": 0.19,
+"nearest": "ljm",
+"over": 0.0,
+"less": [
+-0.001,
+0.001
+]
+},
+"womanask2": {
+"value": 0.194,
+"nearest": "ljm",
+"over": 0.0,
+"less": [
+-0.004,
+0.003
+]
+},
+"womanask": {
+"value": 0.19,
+"nearest": "ljm",
+"over": 0.0,
+"less": [
+-0.001,
+0.001
+]
+}
+},
+"mixed text | titanet": {
+"womanask3": {
+"value": 0.317,
+"nearest": "aew",
+"over": 0.0,
+"less": [
+0.0,
+0.0
+]
+},
+"w:womanask3": {
+"value": 0.317,
+"nearest": "aew",
+"over": 0.0,
+"less": [
+0.0,
+0.0
+]
+},
+"womanask2": {
+"value": 0.317,
+"nearest": "aew",
+"over": 0.0,
+"less": [
+-0.002,
+0.002
+]
+},
+"womanask": {
+"value": 0.317,
+"nearest": "aew",
+"over": 0.0,
+"less": [
+-0.0,
+0.001
+]
+}
+},
+"mixed text | eres2net": {
+"womanask3": {
+"value": 0.155,
+"nearest": "ljm",
+"over": 0.0,
+"less": [
+0.0,
+0.0
+]
+},
+"w:womanask3": {
+"value": 0.156,
+"nearest": "ljm",
+"over": 0.0,
+"less": [
+-0.001,
+0.001
+]
+},
+"womanask2": {
+"value": 0.157,
+"nearest": "ljm",
+"over": 0.0,
+"less": [
+-0.003,
+0.003
+]
+},
+"womanask": {
+"value": 0.154,
+"nearest": "ljm",
+"over": 0.0,
+"less": [
+0.001,
+0.001
+]
+}
+},
+"set 1 | resnet": {
+"womanask3": {
+"value": 0.224,
+"nearest": "ljm",
+"over": 0.0,
+"less": [
+0.0,
+0.0
+]
+},
+"w:womanask3": {
+"value": 0.232,
+"nearest": "ljm",
+"over": 0.0,
+"less": [
+-0.008,
+0.005
+]
+},
+"womanask2": {
+"value": 0.242,
+"nearest": "ljm",
+"over": 0.0,
+"less": [
+-0.018,
+0.008
+]
+},
+"womanask": {
+"value": 0.224,
+"nearest": "ljm",
+"over": 0.0,
+"less": [
+0.0,
+0.007
+]
+}
+},
+"set 1 | titanet": {
+"womanask3": {
+"value": 0.365,
+"nearest": "ljm",
+"over": 0.799,
+"less": [
+0.0,
+0.0
+]
+},
+"w:womanask3": {
+"value": 0.364,
+"nearest": "ljm",
+"over": 0.799,
+"less": [
+0.001,
+0.003
+]
+},
+"womanask2": {
+"value": 0.385,
+"nearest": "ljm",
+"over": 0.994,
+"less": [
+-0.022,
+0.009
+]
+},
+"womanask": {
+"value": 0.346,
+"nearest": "ljm",
+"over": 0.467,
+"less": [
+0.013,
+0.009
+]
+}
+},
+"set 1 | eres2net": {
+"womanask3": {
+"value": 0.196,
+"nearest": "ljm",
+"over": 0.0,
+"less": [
+0.0,
+0.0
+]
+},
+"w:womanask3": {
+"value": 0.197,
+"nearest": "ljm",
+"over": 0.0,
+"less": [
+-0.002,
+0.003
+]
+},
+"womanask2": {
+"value": 0.214,
+"nearest": "ljm",
+"over": 0.0,
+"less": [
+-0.018,
+0.009
+]
+},
+"womanask": {
+"value": 0.185,
+"nearest": "ljm",
+"over": 0.0,
+"less": [
+0.011,
+0.009
+]
+}
+},
+"sets 1 and 2 | resnet": {
+"womanask3": {
+"value": 0.247,
+"nearest": "ljm",
+"over": 0.0,
+"less": [
+0.0,
+0.0
+]
+},
+"w:womanask3": {
+"value": 0.252,
+"nearest": "ljm",
+"over": 0.0,
+"less": [
+-0.005,
+0.003
+]
+},
+"womanask2": {
+"value": 0.268,
+"nearest": "ljm",
+"over": 0.0,
+"less": [
+-0.021,
+0.006
+]
+},
+"womanask": {
+"value": 0.24,
+"nearest": "ljm",
+"over": 0.0,
+"less": [
+0.007,
+0.005
+]
+}
+},
+"sets 1 and 2 | titanet": {
+"womanask3": {
+"value": 0.366,
+"nearest": "ljm",
+"over": 0.846,
+"less": [
+0.0,
+0.0
+]
+},
+"w:womanask3": {
+"value": 0.367,
+"nearest": "ljm",
+"over": 0.87,
+"less": [
+-0.001,
+0.003
+]
+},
+"womanask2": {
+"value": 0.385,
+"nearest": "ljm",
+"over": 0.997,
+"less": [
+-0.02,
+0.005
+]
+},
+"womanask": {
+"value": 0.353,
+"nearest": "ljm",
+"over": 0.547,
+"less": [
+0.011,
+0.006
+]
+}
+},
+"sets 1 and 2 | eres2net": {
+"womanask3": {
+"value": 0.204,
+"nearest": "ljm",
+"over": 0.0,
+"less": [
+0.0,
+0.0
+]
+},
+"w:womanask3": {
+"value": 0.201,
+"nearest": "ljm",
+"over": 0.0,
+"less": [
+0.003,
+0.003
+]
+},
+"womanask2": {
+"value": 0.226,
+"nearest": "ljm",
+"over": 0.0,
+"less": [
+-0.022,
+0.007
+]
+},
+"womanask": {
+"value": 0.187,
+"nearest": "ljm",
+"over": 0.0,
+"less": [
+0.018,
+0.007
+]
+}
+}
+}
