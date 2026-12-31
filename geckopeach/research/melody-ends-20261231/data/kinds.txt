@@ -1,0 +1,8 @@
+ARCTIC, women, 95 plain sentences, times of the readers: up by 2, %: readers 15 (4), today 0 (0), vote 13 (3)
+ARCTIC, men, 98 plain sentences, times of the readers: up by 2, %: readers 16 (4), today 0 (0), vote 10 (3)
+dev.clean, women, our times, with "said ..." in the last eight words (132): readers 44 (4), today 0 (0), vote 43 (4)
+dev.clean, women, our times, without (1944): readers 19 (1), today 1 (0), vote 21 (1)
+dev.clean, women, our times, without, no I or you, 6 to 20 syllables (627): readers 20 (2), today 2 (1), vote 20 (2)
+dev.clean, men, our times, with "said ..." in the last eight words (83): readers 40 (5), today 0 (0), vote 36 (5)
+dev.clean, men, our times, without (1398): readers 16 (1), today 1 (0), vote 16 (1)
+dev.clean, men, our times, without, no I or you, 6 to 20 syllables (450): readers 15 (2), today 1 (1), vote 13 (2)
