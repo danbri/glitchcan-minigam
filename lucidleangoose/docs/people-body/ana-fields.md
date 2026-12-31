@@ -996,3 +996,26 @@ The report separates completed practice groups from held-out falls.
 Highest supported hip (m) and minimum pelvic pressure as a fraction of
 body weight are independent extrema. Only concurrent support, clearance
 and lift held for 100 ms count towards the lift milestone.
+
+### Serial replay on the earlier hip model
+
+[GitHub run 52883761350](https://github.com/danbri/glitchcan-minigam/actions/runs/52883761350)
+used c0c1585dc, before the hip wrap and parallel branch comparisons.
+[Worker 1](captures/ctrnn-52883761350/stream-1-summary.json) trained
+from the shipped weights for 370 updates. [Worker 2](captures/ctrnn-52883761350/stream-2-summary.json)
+continued from update 200 to 418. Together they added 403,065 active
+decisions. Eleven seated practice starts produced three completed
+efforts apiece. None showed even a single tick satisfying all lift
+conditions. The 22 completed matched screens gave these counts across
+successive checkpoints.
+
+| Treatment | Falls | Supported seat | Both feet | Transfer | Lift | Standing |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Reference | 44 | 3 | 1 | 0 | 0 | 0 |
+| Candidates | 44 | 4 | 3 | 1 | 0 | 0 |
+
+The [update 270 candidate](captures/ctrnn-52883761350/stream-2-paired-2.json)
+held both feet for 1,045 ticks (4.35 s), with a peak transfer score
+of 0.451. Its [paired record](captures/ctrnn-52883761350/stream-2-trial-2.jsonl)
+shows higher head load and a lower reward in the stronger fall.
+No checkpoint passed. The shipped weights remain unchanged.
