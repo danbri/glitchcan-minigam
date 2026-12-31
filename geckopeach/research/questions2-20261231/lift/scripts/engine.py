@@ -7,7 +7,7 @@ def sub(a, b):
 sub("PEOPLE.manask2 = {", "PEOPLE.womanask3 = { ...PEOPLE.womanask, ask: 3 } // a weaker lift: research/questions2-20261231/lift.md\nPEOPLE.manask2 = {")
 sub("    this.again = ask > 1\n", "    this.lowest = ask > 2 ? LOWEST : ask > 1 ? 0 : null\n")
 sub("    if (this.again && words.length < 4) {\n      const low = Math.max(0, ", "    if (this.lowest !== null && words.length < 4) {\n      const low = Math.max(this.lowest, ")
-sub("const HIGHEST = 10 ", f"const LOWEST = {low} // the same, for the lowest place of the end part with `ask: 3`: with 0 the woman was too near to one real reader\nconst HIGHEST = 10 ")
+sub("const HIGHEST = 10 ", f"const LOWEST = {low} // semitones over the middle of the person, for the lowest place of a very short question with `ask: 3`. With 0 the woman was too near to one real reader\nconst HIGHEST = 10 ")
 if 'test' in sys.argv: sub("\nclass Style {", "\nexport class Style {")
 open(p, 'w').write(t)
 for r, _, F in os.walk(os.path.dirname(os.path.abspath(E))):
