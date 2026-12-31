@@ -21,19 +21,18 @@ nx = 201; nin = feed(TR, rows[:2]).shape[1]; key = jax.random.PRNGKey(seed); k =
 def net(w, x, key=None):
     if key is not None: k = jax.random.split(key, 3); q = jnp.concatenate([jax.random.bernoulli(k[0], .95, (len(x), nx)) / .95, jax.random.bernoulli(k[1], 1 - DROP, (len(x), nin - nx)) / (1 - DROP)], 1) if nin > nx else jax.random.bernoulli(k[0], .95, x.shape) / .95; x = x * q
     h = jax.nn.gelu(x @ w['A'] + w['a']); h = h if key is None else h * jax.random.bernoulli(k[2], .8, h.shape) / .8; return h @ w['B'] + w['b'] + x @ w['C']
-steps = max(3000, EP * len(rows) // BS); lr = optax.warmup_cosine_decay_schedule(0, LR, 300, steps, LR * .02); opt = optax.adamw(lr, b2=.99, weight_decay=WD, mask=lambda t: jax.tree.map(lambda v: v.ndim > 1, t)); st = opt.init(w)
+steps = max(1500, EP * len(rows) // BS); lr = optax.warmup_cosine_decay_schedule(0, LR, min(300, steps // 6), steps, LR * .02); opt = optax.adamw(lr, b2=.99, weight_decay=WD, mask=lambda t: jax.tree.map(lambda v: v.ndim > 1, t)); st = opt.init(w)
 @jax.jit
-def step(w, e, st, x, y, o, key): v, g = jax.value_and_grad(lambda w: ((net(w, x, key) - y) ** 2 * o * G).sum() / len(x))(w); u, st = opt.update(g, st, w); w = optax.apply_updates(w, u); return w, jax.tree.map(lambda a, b: .998 * a + .002 * b, e, w), st, v
+def step(w, e, st, x, y, o, key, r): v, g = jax.value_and_grad(lambda w: ((net(w, x, key) - y) ** 2 * o * G).sum() / len(x))(w); u, st = opt.update(g, st, w); w = optax.apply_updates(w, u); return w, jax.tree.map(lambda a, b: r * a + (1 - r) * b, e, w), st, v
 f = jax.jit(net)
 def predict(w, q): return np.concatenate([np.asarray(f(w, feed(q, np.arange(a, min(a + 8192, len(q.X)))))) for a in range(0, len(q.X), 8192)]) * sd + mu
 def shares(q, y): r = []; [r.append(1 - ((q.Y[k, j] - y[k, j]) ** 2).sum() / ((q.Y[k, j] - q.Y[k, j].mean()) ** 2).sum()) for j in (0, 1, 2) for k in [q.O[:, j] > 0]]; return np.array(r)
-rng = np.random.default_rng(seed); t0 = time.time(); e = w; best = None; n = 0; pas = 0; every = max(500, steps // 12); print(arm, 'rows', len(rows), 'readers', len(np.unique(TR.reader[rows])), 'inputs', nin, 'steps', steps, flush=True)
+rng = np.random.default_rng(seed); t0 = time.time(); e = w; best = None; n = 0; pas = 0; every = max(125, steps // 12) if part == 1 else 125; print(arm, 'rows', len(rows), 'readers', len(np.unique(TR.reader[rows])), 'inputs', nin, 'steps', steps, flush=True)
 while n < steps:
     p = rng.permutation(rows); pas += 1
     for a in range(0, len(p) - BS + 1, BS):
-        i = np.sort(p[a:a + BS]); key, q = jax.random.split(key); w, e, st, v = step(w, e, st, feed(TR, i), (TR.Y[i] - mu) / sd, TR.O[i], q); n += 1
-        if n == 1000: e = w
-        if n % every == 0 and n > 1000 or n == steps:
+        i = np.sort(p[a:a + BS]); key, q = jax.random.split(key); w, e, st, v = step(w, e, st, feed(TR, i), (TR.Y[i] - mu) / sd, TR.O[i], q, min(.998, n / (n + 9))); n += 1
+        if n % every == 0 and n > (steps // 4 if part == 1 else 200) or n == steps:
             s = shares(E['dev'], predict(e, E['dev'])); c = s[:2].mean(); print(f'  {n} pass {pas} {time.time() - t0:.0f} s dev', s.round(4), flush=True)
             if best is None or c > best[0]: best = (c, e, n)
         if n >= steps: break
