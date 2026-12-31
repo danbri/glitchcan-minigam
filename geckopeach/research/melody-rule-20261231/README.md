@@ -106,3 +106,15 @@ Because three judges like the usual melody more than that of another real reader
 
   **So the fourth arm is `mpc1`** (the middle of `p` and `m`, then its own full correction). In statements alone all repairs are a little under `p` (`c1` -0.03, -0.05, -0.07).
 - **The judges have a noise that the standard error does not show** (M). By the way of making the width equal, the questions of the arms were up to 0.1 semitone higher than those of `p`: nobody can hear that. DistillMOS gave +0.05 to +0.10 (0.03) for 12 such questions, single clips up to +0.27. Two changes before the last test: the questions of all arms are now exactly `p` (`scripts/raw.py`), and there is a control `null`: `p` 0.05 semitones higher in all clips. A difference that is not larger than that of `null` means nothing.
+- 13:15 UTC, **last test, part 1: without sound** (M; `test.clean`, 18 women and 18 men; ARCTIC, ten readers, 20 plain sentences; `data/measures-test.txt`, `likeness-arctic.txt`, `fit-test.txt`, `places.txt`).
+
+| | `p` | `c5` | `c1` | `m` | `mpc1` | readers |
+|---|---|---|---|---|---|---|
+| measures outside, women + men, of 66 | 11 + 7 = 18 | 9 + 4 = **13** | 1 + 1 = **2** | 10 + 7 = 17 | 4 + 1 = **5** | |
+| new ones outside that are inside for `p` | | 0 | 0 | 7 | 0 | |
+| likeness with the reader, women / men | 0.53 / 0.62 | 0.53 / 0.61 | 0.51 / 0.58 | 0.58 / 0.63 | 0.56 / 0.62 | |
+| likeness with ARCTIC readers, women / men | 0.69 / 0.76 | 0.65 / 0.72 | **0.53 / 0.60** | **0.74 / 0.78** | **0.60 / 0.62** | 0.76 / 0.70 |
+| fit with the text less the real melody | +2.4 / +3.2 | +2.3 / +3.1 | +2.2 / +2.9 | +2.7 / +2.9 | +2.6 / +3.2 | 0 |
+
+  Point 1: met by `c5` (just), `c1`, `mpc1`; **not by `m`**: the plain mean of the new network has the same slide. Guard likeness: **`c1` fails** (-0.03); `c5` -0.005, `mpc1` +0.015.
+- **A limit of my rule, found after its numbers: the size of the fault is not the same for all texts** (M). In stories (`test.clean`) our top at the start is about 2 semitones too high and the end 2 to 3 too low. In 20 single plain sentences (ARCTIC) our start is nearly right (+3.0 and +2.7, readers +2.2 and +2.3) and only the end is 1 to 1.5 too low. A fixed correction then does too much: with `c1` and `mpc1` 39 to 46 % of the last syllables go up (readers 8 and 12 %), and the likeness falls by 0.09 to 0.16. The length of the sentence does not explain it: story sentences of 9 to 16 syllables need the same correction as long ones. Half of the correction (`c5`) loses 0.04. So the fault is that `p` makes its own slide too LARGE, not that a fixed curve lies on it (I). Point 5 of my rule looks at `test.clean` only; I report this beside it and do not hide it.
