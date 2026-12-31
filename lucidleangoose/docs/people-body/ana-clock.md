@@ -61,7 +61,7 @@ The `ana-muscle-ctrnn-v1` checkpoint has 2,400 floats. The first 330 hold the si
 
 Lean proves the two-stage bound over rational arithmetic given a blend strictly between zero and one, disjoint coefficient and output addresses, and single-row isolation at fixed input. The live probe also supplies the lists of nonzero GPU command and activation indices to Lean. These checks trust the extraction, browser, shader compiler and numerical implementation of the exponential. Later ticks can couple muscles through forces and feedback. The proof makes no claim about balance or recovery.
 
-The running app and the older PPO job still address v3. Keep training stopped. The direct replay and PPO score below run offline with fixed weights. The reward and advantage pipeline, optimizer, checkpoint and publisher still need migration and validation. No checkpoint has earned promotion.
+The running app and the older PPO job still address v3. Keep training stopped. The direct replay and PPO score below run offline with fixed weights. Physical reward and advantage calculations are connected to the offline scorer. The value estimator, optimizer, checkpoint and publisher still need migration and validation. No checkpoint has earned promotion.
 
 ### Fixed-weight results on Chromium with SwiftShader
 
@@ -104,4 +104,27 @@ PPO scores the sampled proposal before projection. Using the applied value as a 
 
 The six-body probe checked 21,600 excitations. Reversing the dispatch rows and submitting single ticks reproduced every recorded command exactly. Projection affected 2,827 samples. The largest single-tick change in excitation was 0.10511. One nonzero perturbation affected only row 107. Zero innovations preserved the deterministic output, and the disabled body produced zero excitation. [Numerical tests](../../tests/ana-muscle-ppo.test.js) check the score gradient, both clipping directions, stale histories and the distinction between proposal and applied command.
 
-These checks use synthetic advantages. No optimization ran. Before deployment, the learner must tag recordings with the base checkpoint, reject incompatible workers and compare candidates on physical tasks. A zero-weight silent checkpoint is useful for calibration but has zero gradient at the lower clamp under the current derivative convention.
+The unit likelihood check uses synthetic advantages. The physical checks below compute their own advantages. No optimization ran. Before deployment, the learner must tag recordings with the base checkpoint, reject incompatible workers and compare candidates on physical tasks. A zero-weight silent checkpoint is useful for calibration but has zero gradient at the lower clamp under the current derivative convention.
+
+### Recovery and balance measurements
+
+Run `npm run audit:ana-score -- --landing` to exercise the [physical evaluator](../../scripts/ana-recovery.mjs) and direct policy score with fixed weights. Only the recording browser captures extra observations. They include measured foot, seat, palm, digit and head loads, torso orientation, angular speed, sole slip, centre of mass, kinetic energy and external impulse. These readings do not drive a second controller.
+
+The observation at tick t precedes its muscle command. The reward for that command uses the transition to t + 1. Preserve the last observation across block boundaries. A recording with N observations supplies N − 1 transitions. Recovery scoring starts at the first low, grounded observation, with the preceding hidden state and actual applied excitation. It excludes the descent. The rise cue can arrive later, and never awards progress on its own.
+
+| Measurement | Working criterion |
+| --- | --- |
+| Grounded | Hip below 0.37 and mass centre below 0.52 reference metres, with non-foot support above 10% of body weight |
+| Sit | 200 ms of seated pelvic load, low hip, elevated trunk, slow movement and low head and digit loads |
+| Weight transfer | 100 ms of both feet taking substantial load under the body, with seat load below 20% of body weight |
+| Supported lift | 100 ms with hips above 0.38 reference metres and seat load below 1.5% |
+| Stand | One uninterrupted physical second on both feet with high hips and mass centre, near-vertical torso, low translation, rotation and slip, and minimal other support |
+
+These are engineering thresholds for the current body. Sitting, transferring and lifting are independent diagnostics. A valid way to rise can skip a seated pause. A lost stand removes the success flag. A ground start can demonstrate a rise. A whole fall-to-stand also requires observed upright foot support before grounding. Any external impulse during recovery disqualifies an unassisted result. This conservative rule includes wind drag when it uses the same input. Evaluate windy conditions separately. A reset, actor change, clock change or missing tick invalidates the recording.
+
+Progress uses the change in discounted posture, height and support potential. Moving downhill cannot itself earn height credit. The energy term counts a drop in kinetic energy per kilogram only up to the potential energy gained above the previous highest world-space mass centre. This is a proxy for momentum use. It cannot isolate how much energy the muscles supplied. Costs include command variation, activation across all paths, spin, head loads and excessive digit support.
+
+The [advantage calculation](../../scripts/ana-recovery.mjs) uses physical time, with a two-second discount time constant and a 400 ms trace time constant. It requires a value for the successor observation, zero at a true terminal state. The probe uses a zero value baseline throughout. This exercises the reward and gradient calculation without fitting a critic or updating the actor.
+
+
+The fixed-weight SwiftShader run used six short balance recordings and one separate gravity-only fall on the reference body. In the latter, the untrained actor reached the grounded criterion after 1.017 s. The next block supplied a rise cue at 1.100 s. Of 552 observations, 307 supplied post-landing decisions with a successor. None of the four holds were achieved. Peak combined head contact was 2.64 body weights and peak digit contact was 0.42. The largest non-foot support discrepancy at sampled block boundaries was 9.86 × 10⁻⁸ body weights against the published contact impulses. These numbers describe a diagnostic actor with exploration enabled. They establish neither learning progress nor mobile performance.

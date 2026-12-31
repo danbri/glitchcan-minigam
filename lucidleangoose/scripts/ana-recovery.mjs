@@ -1,0 +1,202 @@
+import { muscleKind, muscleLayout } from '../src/engine/ana/ctrnn-gpu.js'
+import { solverHz } from '../src/engine/ana/anatomy-gpu.js'
+
+// Read-only measurements for the direct actuator tape. These are never
+// policy inputs. Positions and speeds use reference-body units, contact
+// loads use body weights, rigid kinetic energy is physical J/kg.
+export const measures=['floor','hip','com','up','speed','spin','offset','slip',
+  'right','left','other','seat','palms','digits','head','selfHead','energy','external']
+
+// Observation frame 78 is unused between the batch header and body data.
+// Measure external impulse at the solver input, including wind drag.
+export function traceImpulse(source){
+  const anchor='let push=shove();'
+  if(source.split(anchor).length!==2)throw Error('Check the external impulse observation')
+  return source.replace(anchor,anchor+'put(78,length(push));')
+}
+
+export function measureWGSL(start){
+  return `
+     let bw=9.81*x(31);
+     let floorY=x(23);
+     var seat=0.;var palms=0.;var digits=0.;var head=0.;var selfHead=0.;var energy=0.;
+     if(x(3)>0.){
+       energy=last(1983)/max(.01,last(1972));
+       for(var j=0u;j<u32(last(1969));j++){
+         let c=2000u+16*j;
+         let part=u32(last(c+1));let other=u32(last(c+2));
+         let pressure=abs(last(c+11))/(dt*bw);
+         if(other!=1001u){
+           if(part==16u || other==16u){selfHead+=pressure;}
+           continue;
+         }
+         if(part==0u){seat+=pressure;}
+         if(part==16u){head+=pressure;}
+         if(part==4u || part==33u || (part>=50u && part<=55u)){palms+=pressure;}
+         if((part>=17u && part<=31u) || (part>=34u && part<=48u)){digits+=pressure;}
+       }
+     }
+     let offset=length(vec(4).xz-.5*(foot(0).xz+foot(1).xz)-vec2f(.045,0.));
+     let slip=max(length(vec(95).xz),length(vec(101).xz));
+     let physical=array<f32,${measures.length}>(floorY,x(1)-floorY,x(5)-floorY,
+       x(21),length(vec(8)),length(vec(12)),offset,slip,
+       load(0)/bw,load(1)/bw,x(27)/bw,seat,palms,digits,head,selfHead,energy,x(78));
+     for(var j=0u;j<${measures.length}u;j++){tape[at+${start}u+j]=physical[j];}
+  `
+}
+
+export function physicalRow(buffer,start){
+  return Object.fromEntries(measures.map((key,i)=>[key,buffer[start+i]]))
+}
+
+const unit=v=>Math.min(1,Math.max(0,v))
+const reached=(duration,goal)=>duration+1e-8>=goal
+export const holdSeconds=Object.freeze({sit:.2,transfer:.1,lift:.1,stand:1})
+
+// Score a chronological recording from reset. Intermediate efforts can
+// detach the neural graph after landing, but still need the full history
+// for claims about unassisted recovery. No reflex state or cue is proof.
+function checkPath(path){
+  const first=path[0]
+  if(path.length<2||first.body==null||!Number.isFinite(first.seconds)||first.seconds<=0)
+    throw Error('Expected a recorded episode and successor observation')
+  for(const [i,s] of path.entries()){
+    if(s.tick!==i||s.body!==first.body||s.seconds!==first.seconds)
+      throw Error('Reset, gap or actor change within episode')
+    if(typeof s.live!=='boolean'||measures.some(k=>!Number.isFinite(s.physics?.[k]))||
+       measures.slice(4).some(k=>s.physics[k]<0))throw Error('Invalid physical observation')
+    if(s.local?.length!==4*muscleLayout.motors||s.command?.length!==muscleLayout.motors)throw Error('Incomplete muscle measurements')
+  }
+}
+
+function support(p){
+  const lighter=Math.min(p.right,p.left)
+  const clear=p.head<.003&&p.selfHead<.003
+  const safe=clear&&p.digits<.15
+  const feet=safe&&lighter>.06&&p.right+p.left>.55
+  const aligned=p.up>.5&&p.offset<.35
+  return {
+    sit:safe&&p.hip<.38&&p.seat>.045&&p.up>.60&&p.speed<.48,
+    transfer:feet&&aligned&&p.seat<.2,
+    lift:feet&&aligned&&p.seat<.015&&p.hip>.38,
+    stand:feet&&p.other<.015&&p.hip>.80&&p.com>.86&&p.up>.93&&
+      p.speed<.18&&p.spin<.5&&p.slip<.2&&p.offset<.14,
+  }
+}
+
+// Height above a ledge must not increase credit while falling off it.
+// Keep credit for intermediate progress without paying for sitting still.
+function potential(p,floor){
+  const terrain=Math.min(0,p.floor-floor)
+  const upright=unit((p.up+.1)/1.1)
+  const close=unit(1-p.offset/.65)
+  const plantar=unit(Math.min(p.right,p.left)/.25)
+  return .5*upright+.7*unit(p.com+terrain)+.6*unit(p.hip+terrain)
+    +.35*upright*close+.45*close*plantar*upright
+}
+
+function effort(path,t){
+  const {command}=path[t],prev=path[t-1]?.command
+  const {local}=path[t+1]
+  let work=0,change=0
+  for(let i=0;i<command.length;i++){
+    const a=local[4*i],u=command[i]
+    if(!(a>=0&&a<=1&&u>=0&&u<=1))throw Error('Invalid muscle state')
+    work+=a*a
+    change+=(u-(prev?.[i]??0))**2
+  }
+  return {activation:work/command.length,change:Math.sqrt(change/command.length)}
+}
+
+// Each reward belongs to the transition s[t] -> s[t+1]. No last action
+// is scored without its physical successor. Consecutive holds run on the
+// body's clock. A fall is an observation, never a terminal transition.
+export function evaluateMotion(path,task='recovery'){
+  checkPath(path)
+  if(!['balance','recovery'].includes(task))throw Error('Unknown motion task')
+  const dt=path[0].seconds,discount=Math.exp(-dt/2)
+  const rewards=new Float64Array(path.length-1)
+  const hold={sit:0,transfer:0,lift:0,stand:0}
+  const longest={...hold},at={}
+  const report={task,at,longest,assisted:false,groundedAt:null,peakHead:0,peakDigits:0,
+    activationIntegral:0,commandVariation:0,carry:0,highestHip:0,standing:false,recovered:false}
+  let begin=task==='balance'?0:null
+  let floor=path[0].physics.floor,bestCom=path[0].physics.com+floor
+  let standing=false,startedUpright=false
+  for(let t=0;t<rewards.length;t++){
+    const s=path[t],next=path[t+1],p=s.physics,q=next.physics
+    const time=(t+1)*dt
+    // The reset frame may have no previous sole impulse. Require an
+    // observed loaded stance before calling this a complete fall trial.
+    if(report.groundedAt===null&&s.live&&support(p).stand)startedUpright=true
+    report.peakHead=Math.max(report.peakHead,q.head+q.selfHead)
+    report.peakDigits=Math.max(report.peakDigits,q.digits)
+    // Require contact and low mass centre. A falling chest or briefly
+    // touching a hand to the ground alone is insufficient.
+    if(report.groundedAt===null&&q.hip<.37&&q.com<.52&&q.other>.1){
+      report.groundedAt=time
+      if(task==='recovery'){
+        begin=t+1
+        floor=q.floor
+        bestCom=q.com+floor
+      }
+    }
+    if(begin===null||t<begin)continue
+    // Count external impulse actually applied during the outgoing tick.
+    // Wind drag uses the same input, so those trials are marked assisted.
+    if(task==='recovery'&&p.external>0)report.assisted=true
+    const flags=support(q)
+    for(const key of Object.keys(hold)){
+      hold[key]=s.live&&flags[key]?hold[key]+dt:0
+      longest[key]=Math.max(longest[key],hold[key])
+      if(reached(hold[key],holdSeconds[key]))at[key]??=time
+    }
+    const stable=reached(hold.stand,holdSeconds.stand)
+    const {activation,change}=effort(path,t)
+    report.activationIntegral+=dt*activation
+    report.commandVariation+=change
+    const height=q.com+q.floor
+    const gain=9.81*Math.max(0,height-bestCom)*(dt*solverHz)**2
+    const carry=Math.min(gain,Math.max(0,p.energy-q.energy))
+    bestCom=Math.max(bestCom,height)
+    report.carry+=carry
+    report.highestHip=Math.max(report.highestHip,q.hip+Math.min(0,q.floor-floor))
+    const cost=.3*activation+.04*Math.min(8,q.spin)+.6*Math.max(0,q.digits-.15)+2*(q.head+q.selfHead)
+    // A held stand is worth more than a transient lift. Remove the bonus
+    // if lost. The potential difference telescopes across repeated cycles.
+    const progress=discount*potential(q,floor)-potential(p,floor)
+    const milestone=2*(discount*Number(stable)-Number(standing))
+    const target=task==='balance'?(flags.stand?1:-1):(stable ? .5 : -.15)
+    rewards[t]=progress+milestone+.04*carry+dt*(target-cost)-.02*change
+    standing=stable
+  }
+  report.standing=standing
+  report.recovered=task==='recovery'&&standing&&!report.assisted
+  report.fallToStand=report.recovered&&startedUpright
+  return {report,rewards,begin,discount}
+}
+
+// Generalized advantage estimates for one uninterrupted episode. Supply
+// an explicit value for the extra observation at a truncated boundary.
+export function motionAdvantages(path,values,{task='recovery',terminal=false}={}){
+  if(values.length!==path.length||!values.every(Number.isFinite)||
+     (terminal&&values.at(-1)!==0))throw Error('Invalid value or bootstrap')
+  const {report,rewards,begin,discount}=evaluateMotion(path,task)
+  if(begin===null||begin>=rewards.length)throw Error('No post-landing decisions')
+  if(report.assisted)throw Error('External impulse during unassisted recovery')
+  const decisions=path.slice(begin,-1)
+  const advantages=new Float64Array(decisions.length),returns=new Float64Array(decisions.length)
+  const trace=Math.exp(-path[0].seconds/.4)
+  let carry=0
+  for(let t=rewards.length-1;t>=begin;t--){
+    const delta=rewards[t]+discount*values[t+1]-values[t]
+    carry=delta+discount*trace*carry
+    advantages[t-begin]=carry
+    returns[t-begin]=carry+values[t]
+  }
+  if(!advantages.every(Number.isFinite)||!returns.every(Number.isFinite))throw Error('Nonfinite motion returns')
+  const prior=path[begin-1]
+  const initial=prior?{kind:muscleKind,body:prior.body,seconds:prior.seconds,
+    tick:prior.tick,h:prior.h,u:prior.command}:undefined
+  return {report,begin,decisions,advantages,returns,initial}
+}

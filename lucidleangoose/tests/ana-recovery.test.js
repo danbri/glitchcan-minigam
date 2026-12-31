@@ -1,0 +1,101 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { evaluateMotion, motionAdvantages, holdSeconds } from '../scripts/ana-recovery.mjs'
+import { muscleLayout } from '../src/engine/ana/ctrnn-gpu.js'
+
+const stand={floor:0,hip:.95,com:1,up:1,speed:.01,spin:.1,offset:.05,slip:.01,
+  right:.48,left:.52,other:0,seat:0,palms:0,digits:0,head:0,selfHead:0,energy:.05,external:0}
+const floor={...stand,hip:.13,com:.22,up:.07,right:0,left:0,other:1,seat:.4}
+const sit={...floor,com:.4,up:.85,seat:.68,right:.11,left:.11,other:.78,palms:.10}
+const transfer={...sit,hip:.24,right:.36,left:.4,seat:.14,other:.24}
+const lift={...transfer,hip:.52,com:.64,right:.47,left:.47,other:.06,seat:0,palms:.06}
+const command=new Float32Array(muscleLayout.motors),local=new Float32Array(command.length*4)
+
+function episode(hz,...segments){
+  const path=[]
+  for(const [p,ticks] of segments){
+    for(let j=0;j<ticks;j++)path.push({body:1,tick:path.length,seconds:1/hz,physics:{...p},live:true,local,command})
+  }
+  return path
+}
+
+test('recover only after real grounding and uninterrupted physical holds, including non-reference clocks',()=>{
+  for(const hz of [221,240,257]){
+    const ticks=name=>Math.ceil(hz*holdSeconds[name])
+    const path=episode(hz,[stand,2],[floor,2],[sit,ticks('sit')],[transfer,ticks('transfer')],[lift,ticks('lift')],[stand,hz])
+    const {report}=evaluateMotion(path)
+    assert.ok(report.at.sit<report.at.transfer&&report.at.transfer<report.at.lift&&report.at.lift<report.at.stand)
+    assert.equal(report.recovered,true)
+    assert.equal(report.fallToStand,true)
+    const intermediate=evaluateMotion(episode(hz,[sit,2],[stand,hz])).report
+    assert.equal(intermediate.recovered,true)
+    assert.equal(intermediate.fallToStand,false)
+    assert.equal(evaluateMotion(path.slice(0,-1)).report.recovered,false)
+    const lost=[...path,{...path.at(-1),tick:path.length,physics:floor}]
+    assert.equal(evaluateMotion(lost).report.recovered,false)
+    assert.equal(evaluateMotion(episode(hz,[stand,hz+1])).report.recovered,false)
+    assert.equal(evaluateMotion(episode(hz,[stand,hz+1]),'balance').report.standing,true)
+  }
+})
+
+test('brief lifts, impact, finger bracing, gliding and flying cannot register as a held stand',()=>{
+  const aborted=episode(240,[stand,2],[floor,2],[stand,180],[lift,1],[stand,180])
+  assert.equal(evaluateMotion(aborted).report.recovered,false)
+  for(const change of [{digits:.3},{head:.25},{selfHead:.3},{other:.2,palms:.2},{spin:1},
+    {left:.01},{right:.07,left:.07},{slip:.5},{speed:1},{offset:.4},{hip:.5},{up:.6}]){
+    const path=episode(240,[stand,2],[floor,2],[{...stand,...change},300])
+    assert.equal(evaluateMotion(path).report.recovered,false,JSON.stringify(change))
+  }
+  const fingers=episode(240,[stand,1],[floor,2],[{...sit,digits:.5},60],[{...lift,digits:.5},60])
+  assert.deepEqual(evaluateMotion(fingers).report.at,{})
+})
+
+test('a new external impulse, passive body or reset cannot earn recovery',()=>{
+  const path=episode(240,[stand,2],[floor,2],[stand,250])
+  const original=structuredClone(path)
+  path[4].physics.external=1
+  assert.equal(evaluateMotion(path).report.assisted,true)
+  assert.equal(evaluateMotion(path).report.recovered,false)
+  assert.throws(()=>motionAdvantages(path,new Float64Array(path.length)),/impulse/)
+  for(const change of [{body:2},{seconds:.01},{tick:0},{physics:{...stand,energy:NaN}}]){
+    const changed=original.slice()
+    changed[9]={...original[9],...change}
+    assert.throws(()=>evaluateMotion(changed))
+  }
+  original[33].live=false
+  assert.equal(evaluateMotion(original).report.recovered,false)
+})
+
+test('height credit survives terrain changes without rewarding a drop or repeated bouncing',()=>{
+  const downhill={...lift,hip:.8,com:.9,floor:-.45,energy:0}
+  const path=episode(240,[stand,1],[floor,1],[{...lift,energy:2},1],[downhill,1],[lift,1],[downhill,1])
+  const {report,rewards}=evaluateMotion(path)
+  assert.equal(report.highestHip,lift.hip)
+  assert.equal(report.carry,0)
+  assert.ok(rewards[2]<0)
+  const carry=episode(240,[stand,1],[{...floor,energy:2},1],[lift,1],[{...floor,energy:2},1],[lift,1])
+  assert.equal(evaluateMotion(carry).report.carry,2-lift.energy)
+})
+
+test('assign effort and outcome to the preceding action, with an explicit terminal or bootstrap value',()=>{
+  const path=episode(240,[stand,2],[floor,2],[sit,1],[lift,1])
+  path[3].local=local.slice()
+  path[3].local[0]=.8
+  const values=[9,8,.3,.4,.5,.6]
+  const {report,rewards,discount}=evaluateMotion(path)
+  const {decisions,advantages,returns,initial,begin}=motionAdvantages(path,values)
+  assert.equal(begin,2)
+  assert.equal(initial.tick,1)
+  assert.equal(decisions.at(-1),path.at(-2))
+  assert.equal(decisions.length,3)
+  assert.ok(report.activationIntegral>0)
+  const last=rewards.at(-1)+discount*.6-.5
+  assert.equal(advantages.at(-1),last)
+  assert.equal(returns.at(-1),last+.5)
+  assert.equal(advantages[1],rewards[3]+discount*.5-.4+discount*Math.exp(-1/240/.4)*last)
+  assert.throws(()=>motionAdvantages(path,values,{terminal:true}),/bootstrap/)
+  assert.throws(()=>motionAdvantages(path,values.slice(1)),/bootstrap/)
+  values[5]=0
+  assert.ok(motionAdvantages(path,values,{terminal:true}).advantages.every(Number.isFinite))
+  assert.throws(()=>motionAdvantages(path.slice(0,2),[0,0]),/post-landing/)
+})

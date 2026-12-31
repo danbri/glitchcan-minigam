@@ -2,6 +2,7 @@
 // is a latent excitation. Its physical projection depends on the previous
 // applied excitation and clock, never on the parameters being scored.
 import { cells, features, muscleLayout as L } from '../src/engine/ana/ctrnn-gpu.js'
+import { measures, measureWGSL, physicalRow } from './ana-recovery.mjs'
 import { secondsPerTick } from '../src/engine/ana/anatomy-gpu.js'
 import { interval, normal } from './ana-stability.mjs'
 import { replayMuscles, muscleGradient } from './ana-muscle-replay.mjs'
@@ -10,7 +11,7 @@ const M=L.motors
 // Tick, length, enabled, mode, hand, recover, scale. Then global senses,
 // posterior hidden state, local feedback and three vectors per motor.
 const obs=7,hidden=obs+features,local=hidden+cells,mean=local+4*M,raw=mean+M,command=raw+M
-const width=command+M
+const physical=command+M,width=physical+measures.length
 export const muscleBlock=interval*width
 export const fastTau=Math.fround(.010) // shortest allowed neural time, in seconds
 const rate=dt=>-Math.expm1(-dt/fastTau)
@@ -41,7 +42,7 @@ export function muscleTape(buffer,body,first,count=interval){
     return {body,tick,seconds:secondsPerTick(buffer[at+1]),live:!!buffer[at+2],
       mode:buffer[at+3],hand:buffer[at+4],recover:buffer[at+5],scale:buffer[at+6],
       x:take(obs,features),h:take(hidden,cells),local:take(local,4*M),
-      mean:take(mean,M),raw:take(raw,M),command:take(command,M)}
+      mean:take(mean,M),raw:take(raw,M),command:take(command,M),physics:physicalRow(buffer,at+physical)}
   })
 }
 
@@ -124,6 +125,7 @@ fn motorNode(i:u32)->f32{`)
    if(i==0u){
      tape[at]=select(-2.,x(3),tape[at]==-1.);
      tape[at+1]=roomSense(2);tape[at+2]=select(0.,1.,x(7)>0.);
+     ${measureWGSL(physical)}
      tape[at+3]=x(72);tape[at+4]=x(73);tape[at+5]=x(74);
      for(var j=0u;j<${features}u;j++){tape[at+${obs}u+j]=state[obs0+j];}
      for(var j=0u;j<${cells}u;j++){tape[at+${hidden}u+j]=state[hidden+j];}
