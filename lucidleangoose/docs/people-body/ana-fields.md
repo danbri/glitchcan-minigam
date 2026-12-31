@@ -1260,3 +1260,17 @@ contact with the body rose from 218 to 303 N. Quiet effort also
 failed screening. Two other candidates overloaded the fingers.
 No paired comparison passed. Keep update 340 for diagnosis and
 return to the earlier update 270 for continued transfer practice.
+
+### Wrist extension during support
+
+A [WebGPU mechanics probe](captures/seat-hand-support.json) compared
+24 efforts from one seat after a −51, +1 N·s impulse. It varied
+forearm turning effort, shoulder rotation effort and wrist extension
+through the muscle recruitment path. The stronger wrist extension
+cue reduced the average peak load summed across the digits from
+143 to 113 N. Palm or carpal contact also became rarer, occurring in
+two of twelve efforts versus nine of twelve. The lower finger load
+therefore does not establish better support. At the 60 Hz sampling
+rate the hip stayed below 0.113 m and the pelvis still carried at
+least 42.7% of body weight in every effort. No probe was installed.
+These repeated efforts measure one landing only.
