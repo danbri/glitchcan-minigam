@@ -4,6 +4,26 @@ By an assistant that did not write this work. Branch `wip/geckospeach-slide-chec
 **No person has judged these voices. Only the owner's ear decides; a computer score never proves a good voice.**
 I had read the record [README.md](README.md) with all its numbers, and all its scripts, before I wrote this. Sections 1 to 5 were written and pushed before any number of this check.
 
+## Results in short (31 December, 20:00 UTC)
+**The numbers of the record are right, and the repair is more than a flatter melody. But it has a fault that the record did not count: in our engine every second statement of the woman, and every third of the man, now goes up at the end, about two times as often as in real readers. Do not publish `mpc1` as it is, and do not put it in the place of the live melody.** The fault can probably be taken away by a small limit. No person has heard it.
+
+| claim of the record | verdict | what I measured (M) |
+|---|---|---|
+| The correction is not fitted on the test data | **holds** | my fit gives the same numbers; 62 new readers would give nearly the same ones |
+| 5 of 66 measures outside, today 18 | **holds** | new readers: 5, today 22, `c5` 13. Only flatter: 27; same size at wrong places: 20. Most of the gain is at the places that were fitted |
+| No loss inside recordings | **holds, just**, for texts like stories; **does not hold** for single plain sentences | new readers -0.017 (0.011), limit -0.02; ARCTIC -0.026 (0.006). In the record 26 of 88 clips are questions that count as zero; without them -0.020 |
+| No loss of words in noise | **holds** | man -1.6 (1.3), woman -2.1 (1.3) points, other texts, noises and one other recogniser |
+| Questions keep their samples | **holds** | 18 of 18 for each person, also inside paragraphs and on people-live-22 |
+| Judges in recordings and in the engine | **holds in part** | both: only flatter is a clear loss. `mpc1`: man -0.013 (0.009), woman +0.002 (0.014) |
+| The weak point: "3 of 10 short statements of the woman, man 0" | **does not hold: much too small** | 5,554 statements in the engine, up by 2 semitones or more: woman 50 % (readers 25, today 2), man 34 % (20, today 1). Up to 8 syllables: 59 to 63 % and 51 to 54 %. Short answers of 2 to 5 syllables: 20 and 13 of 34 ("Never.", "Thank you.", "On the table.") |
+| `c5` is the careful form | **holds in part** | no loss in ARCTIC (-0.002); all statements 31 and 12 %; but short ones of the woman 39 to 47 % |
+| "No chance in it" | **holds** for the same text at the same place in the paragraph | (R) |
+| Paragraphs | **not shown** that they are better | recordings +0.031 (0.017) in the record's clips, -0.004 (0.014) in mine; engine 0 |
+| Page ready | **holds in part** | same files, all checks passed. But its text makes the risk too small, it has no short example, and it has the old questions |
+| Six blind pairs | **holds in part** | key right, level and length the same; order 2 and 4, not even; no short statement in them |
+
+**Before a page goes out:** (1) limit the correction so that it never turns the last syllable of a statement from falling to rising. In a quick trial (`check/scripts/cap.py`) the short ones (2 to 4 syllables) then go up as often as in readers (31 and 34 %, readers 25 and 33), and 7 of 66 measures are outside. This trial used the times of the readers; in the engine: N. Choose it on `dev.clean`, and test ends, recordings, ARCTIC and words again. (2) Take people-live-22 as base, with `manask` and `womanask`: `engine.py` works there. (3) Put two or three short statements in the examples and in the pairs; make the order 3 and 3. (4) Correct the text about the risk. Then it can be a trial for the owner's ear, not more: no program gives it a gain.
+
 ## 1. The question
 The record says: `mpc1` (persons `manevenmean`, `womanevenmean`) passes. Is this true for other readers, sentences and noises, is it more than a flatter melody, and may it go on a page or take the place of the live melody?
 
@@ -121,3 +141,5 @@ New readers: `dev.other` and `test.other` of LibriTTS (about 66 readers; not in 
   By my rule "no loss" **does not hold here** (over 0.02, and more than 4 SE). It is small (forecast -0.05), and `mpc1` is still over the melody of another real reader (+0.020 (0.010)), as the usual melody always is for these judges. So it is a weak sign, but it goes with the likeness (-0.09, -0.14) and with the ends. `c5` loses nothing.
 - Same time, **E, wrong words** (M; 20 new sentences, noises 11 and 12 of the engine, `people` and `pink` at 0 dB, five recognisers; `check/data/heard.json`): man 47.5 % to 45.9 %: **-1.6 (1.3)** points; woman 53.5 % to 51.3 %: **-2.1 (1.3)**; without noise +0.1 and 0.0. No loss: it holds.
 - Same time, **E, faults** (M, 48 kHz, 231 s for each form): highest sample 0.86 (today 0.85) and 0.54 (0.55), level the same to 0.1 dB, short spikes 0.013 and 0.052 each second (today 0.004 and 0.065): no new fault.
+- 19:56 UTC, **E, opinion in our engine** (M; 20 sentences and 4 paragraphs, noises 11 and 12; SE over the texts; mean of three): `mpc1` less today man **-0.013 (0.009)**, woman **+0.002 (0.014)**; no judge loses more than 0.019. Only flatter (`soft`): man -0.047 (0.007), woman -0.039 (0.012). So the programs say the same in recordings and in the engine about "flatter" (a loss), and for `mpc1` a very small loss (man) or nothing (woman).
+- **My forecasts:** right for the measures (I said 17, 12, 6; it is 22, 13, 5), the recordings (-0.015; it is -0.017), the words, the questions and the page. Wrong: ARCTIC (-0.05; it is -0.026), `soft` (-0.03; it is -0.081), `else` (-0.10; it is -0.051), and above all the ends: I said 15 % of the statements go up, it is 34 and 50 %.
