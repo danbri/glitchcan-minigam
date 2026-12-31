@@ -22,6 +22,12 @@ for (const [name, dB, dN] of [['hclose', 0, 0], ['hsharp', 3, -12]]) add(name, '
 const ARMS = { plain: [man], today: [{ ...man, correct: true }], ...Object.fromEntries(['sharp', 'still', 'closing', 'oldnet', 'nonoise'].map((c) => [c, [{ ...man, correct: c }]])),
   body: [body], body33: [body33], frozen: [{ ...body33, correct: 'woman' }], woman9: ['woman9', 'breath'], ...Object.fromEntries(['wsharp', 'wsharp6', 'wclose', 'hclose', 'hsharp'].map((c) => [c, [{ ...body33, correct: c }]])) }
 const D = Object.entries(JSON.parse(readFileSync(input))).filter(([id]) => !only || only.split(',').includes(id))
+// With the repair of melody and stops of research/text-side-20261231 (only if the page folder has it).
+if (e.speaker.addStops) {
+  e.speaker.addStops('woman', readFileSync(page + '/engine/data/new-voice-stops-woman.json').toString())
+  const repair = { stops: 'woman', melody: 0.5 }
+  ARMS.wrepair = [{ ...body, ...repair }]; ARMS.wboth = [{ ...body33, correct: 'woman', ...repair }]
+}
 for (const arm of names.split(',')) {
   const [person, folds = 'none'] = ARMS[arm]
   const late = (['body', 'body33', 'frozen', 'woman9'].includes(arm) || 'wh'.includes(arm[0]) ? 86 : 82) + (person.correct ? 683 : 0) // the filter of a correction needs 683 samples more
