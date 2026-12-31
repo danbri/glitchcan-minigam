@@ -82,3 +82,20 @@ Opinion programs are only reported. If 1, 2, 3 or 6 fails: no page.
 - 13:32 UTC, **the choice of the numbers** (M). (1) The points of the engine for 2,914 questions that readers of `train.clean.100` and `dev.clean` said (`scripts/many.py`), plain ones: size of the rises, 25, 50, 75 %: woman before 3.1, 4.5, 6.2, now **4.6, 6.4, 8.4** (readers 4.5, 6.4, 9.2); man before 4.0, 5.5, 7.4, now 4.9, 6.7, 8.6 (readers 4.6, 6.7, 10.4). End over the middle 4.1 for both (readers 4.1 and 4.3); the woman had 2.0. Up in 96 and 94 % (readers 77 and 75 %). A first form had an SD of 2.4 semitones; I made it wider (now 2.7 and 3.0, readers 3.9 and 4.5). (2) The 22 plain questions of the choice set, from the sound (`data/choose.txt`): the woman **21 of 22** (before 10), the man 22 (before 18).
   In the points the woman of today goes up in 84 % of these questions, in the sound of my texts in 45 %: her small rises are lost between the plan and the ear. So the points alone are not a good test.
 - 13:33 UTC, **frozen; forecasts for the test (I):** woman today 9 of 18 plain questions, repaired 16; man today 14, repaired 16; SD of "up" 2.7; tags 3 of 4; choices 0 of 4; likeness under 0.35 with 0.01 to 0.02 more than today; no wrong word more; opinion programs 0.03 to 0.08 lower in the questions.
+- 13:35 UTC, **the test** (M, noises 5 and 6, from the sound; `data/test.txt`, each question in `data/test-each.txt`; readers: 103 plain questions of `test.clean`).
+
+| 18 plain questions | go up by 2 or more | size of `up`, all: 25, 50, 75 % | SD | end over the middle, middle value |
+|---|---|---|---|---|
+| readers, women and men | 78 of 103, **76 (4) %** | 2.7, 5.7, 8.3 | 4.0 (women 3.4, men 4.7) | 3.2 |
+| woman until now | 12 of 18, 67 (11) % | 1.5, 2.6, 4.2 | 2.1 | 0.2 |
+| **woman repaired** | **16 of 18, 89 (7) %** | 4.1, 6.0, 7.9 | 2.7 | 2.2 |
+| man until now | 13 of 18, 72 (11) % | 1.8, 4.8, 5.7 | 2.6 | 1.7 |
+| **man repaired** | **16 of 18, 89 (7) %** | 3.9, 5.3, 8.9 | 3.5 | 4.3 |
+
+  - The two that do not go up: p13, a choice, falls for both; "Was the museum open yesterday?" (woman) and "Do I look tired to you?" (man) got a small rise with a high end.
+  - Tags: woman 2 of 4, man 3 of 4 (before 1 and 1); readers of `test.clean` 7 of 8, of the larger set 71 to 76 %. Three words or less: 3 of 3 for both. Statements with a question mark: woman 2 of 2, man 1 of 2. Requests: 2 and 3 of 3.
+  - **Choices 0 of 4, question words and all 20 statements: the same samples as before**, also byte for byte. Statements that go up: woman 1 of 20 as before, man 0. (In this measure 27 to 31 % of the readers' statements go up, ours are too calm; that is another work.)
+  - Highest point: 9.5 (woman) and 10.9 (man) semitones over the middle of the person, readers' highest 1 % is 12.
+  - Clicks each second 0.093 against 0.091 (woman), 0.013 and 0.013 (man); spikes and the highest sample the same (`scripts/faults.py`).
+  - **Points 1, 2, 3, 4, 5 and the clicks of 7 are met.** The woman until now was better on these texts (12 of 18) than on the earlier ones (18 of 32), so the step is smaller than it looked: 4 questions more. The larger change is the size: middle 2.6 to 6.0.
+- 13:44 UTC, **a change AFTER the test, for a reason that I can see in the texts, not in a score** (M, I): a statement with a question mark, or a tag that goes up, is a question only by its rise. Three of these got the smallest size ("You sold the piano?" of the man 4.8 before, 1.8 now; "The soup is too salty, isn't it?" 1.2). That is worse than before. Now the least size is 4 semitones there; for the plain questions it stays 1.5, their samples do not change. Test on 16 more texts, written before their numbers (`data/texts-second.json`): 8 such statements, 8 tags. *Forecast (I):* statements 8 of 8 go up, before 5; tags 6 of 8, before 1. Rule: statements at least 7 of 8, tags 4 to 8 of 8.

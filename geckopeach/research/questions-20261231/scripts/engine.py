@@ -11,7 +11,9 @@ sub("    this.rise = question ? (reading.rise ?? 0) : 0\n  }\n", """    this.ris
     if (!ask) return
     this.asks = chances(randomFrom('ask ' + text))
     // "..., isn't it?": readers go up in 7 of 10.
-    this.tag = kindsOfParts(s.words).at(-1) === 'tag'
+    const kind = kindsOfParts(s.words).at(-1)
+    this.tag = kind === 'tag'
+    this.least = kind === 'yn' ? 1.5 : 4 // semitones. "You sold the car?": only the rise says that this is a question.
     if (this.tag && randomFrom('tag ' + text)() < 0.7) this.rise = reading.rise ?? 0
   }
   // The end of a question for yes or no: low in the last strong syllable, then up to the end. Readers do this in 3 of 4 such questions, each
@@ -26,7 +28,7 @@ sub("    this.rise = question ? (reading.rise ?? 0) : 0\n  }\n", """    this.ris
     const [a, b] = [0, 0].map(() => clip(this.asks(), -1.8, 1.8))
     const after = !this.tag && (words.at(-2)?.end || words.at(-3)?.end) // "..., please?": a smaller rise
     const end = Math.max(1.5, 4 + 3 * a)
-    const size = Math.max(1.5, ((from < n ? 7.2 : 5.6) + 3.5 * (0.4 * a + 0.9 * b)) * (after ? 0.75 : 1))
+    const size = Math.max(this.least, ((from < n ? 7.2 : 5.6) + 3.5 * (0.4 * a + 0.9 * b)) * (after ? 0.75 : 1))
     for (let i = from; i <= n; i++) {
       const part = i === n ? (from === n ? UP.alone : UP.last) : i === from ? UP.strong : UP.weak
       pitch[i] = part.map((v) => middle + (end - size * (1 - v)) / 3)
