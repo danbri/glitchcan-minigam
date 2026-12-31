@@ -246,3 +246,61 @@ integration. This excludes damping, muscle work and end stops. Try
 **Motion → Fall** or **Relax all muscles**. A bent trunk can retain
 energy with all voluntary strength off. The joint coefficients are
 estimates. See [the joint model](ana-fields.md#passive-midrange-joint-resistance).
+
+### Inspecting a landing
+
+Open [Fall with organs](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?move=fall&layer=organs) or
+[Fall with tetrahedra](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?move=fall&layer=tets) on the Holosuite page.
+Pause at any point and change layers under **Anatomy**. A layer change
+should leave the mechanical state and tissue history intact.
+
+In a backward fall the old volume solver preserved 99.8% of the total
+rest volume with no inverted cells even as a tissue corner lagged its
+attachment by 154 mm and an edge reached 11.22 times its rest length.
+Volume alone cannot detect shear or a delayed pose. Three things changed.
+
+* The WebGPU bulk solver carries its previous shape in the pelvis frame
+  and interpolates bone rotations over the elapsed interval. Its last
+  substep uses the supplied pose. Bulk tension increases on stretched
+  edges. The wave pass reduces extra stretch locally. The stiffness
+  and strain thresholds are estimates.
+* Six displayed lumbar discs share the aggregate trunk rotation. The
+  moving sheet can glide at the shoulder girdle and the interface of
+  the lower ribs and pelvis. Topology and rest distances define those
+  supports. Both the original skeletal binding and the sliding target
+  remain available for measurement. All layers use one bone palette.
+* Lungs, heart and diaphragm follow the chest frame plus the existing
+  breathing field. The brain follows the skull. Abdominal organs retain
+  distributed trunk and tissue attachments. This treats the thorax as a
+  cavity with prescribed breathing. There is no internal pressure or
+  independent organ collision solve.
+
+Run `node scripts/tissue-gpu-check.mjs --live-fall` and repeat with
+`--oblique`. Both runs advance the live controller through impact and
+settling for at least 2.5 seconds. The second adds a lateral impulse and
+varies frame spacing. Each output frame checks all tet orientations,
+edge lengths, anchor errors, support travel, skin displacement and the
+thoracic lattice against the rib frame over a breathing cycle segment.
+These are checks of the geometry submitted to the renderer. They cannot
+guarantee absence of intersections in the final image.
+
+Results on Chromium software WebGPU for the solver in `ef9f792c8` follow.
+Each run advanced 600 physics ticks. The maxima below cover every
+output frame, with no selection by pose or impact time.
+
+| Motion | Frames | Max anchor error | Max support travel | Max edge / rest | Min signed volume / rest | Flips |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Backward | 50 | 1.47 mm | 39.34 mm | 2.60 | 0.270 | 0 |
+| Oblique | 86 | 2.88 mm | 50.94 mm | 2.85 | 0.138 | 0 |
+
+Anchor error measures distance to the local support. Support travel
+measures how far that support slid from the original binding. The two
+values measure different effects. The thoracic coordinates agreed with
+the breathing rib frame to within 1 micrometre per axis. The oblique
+case still shows severe local compression. These checks catch detachment
+and inversion but do not validate anatomical strain limits.
+
+`node scripts/tissue-gpu-check.mjs --replay=all` passed all seven
+archived Shadowbox windows. Original inputs and results are preserved.
+The `transport` values in the fixture index record this solver's output
+for comparison on subsequent runs.
