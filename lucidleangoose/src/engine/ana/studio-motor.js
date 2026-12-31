@@ -42,7 +42,7 @@ export async function studioMotor(device, who, w, name, { policy = defaultWeight
   const challenge = fallDrill()
   const mode = () => name === 'push' ? kind : name === 'face' ? 'balance' : name
   let state, hand, terrain, info, elapsed, owed, fault, off = false, busy = false, closed = false, revision = 0
-  let scene, goals, monitor=false
+  let scene, goals, reportAddress, monitor=false
   let elastic = true, intent = 0, shove = null, completed = 0, size = 15, recover = true, pose = 0, mood = 'Relaxed', audit = false
   // Skip the 4,601-float render snapshot on intermediate physics ticks.
   // A displayed frame gets one immutable sample, shared by every layer.
@@ -66,6 +66,9 @@ export async function studioMotor(device, who, w, name, { policy = defaultWeight
     w.ana_who(0)
     w.ana_body(2)
     if (!w.gpu_stand(strength, boot, 0)) throw Error('Invalid body parameters')
+    // The mailbox lives on this actor. Obtaining the address writes event inputs,
+    // so do it only before the first tick. Never call it to inspect a live pose.
+    reportAddress=w.gpu_mailbox()
     w.ana_limp(+off)
     hill()
     hand ??= grasp(w, 512, w.ana_rest)
@@ -157,6 +160,13 @@ export async function studioMotor(device, who, w, name, { policy = defaultWeight
     get neuralPolicy(){return {kind:policy.kind,weights:policy.weights.slice() }},
     get neuralCues(){return info.cues},
     get neuralState(){return info.monitor},
+    // CPU mirror already downloaded by motorBatch. Take a copy only on request.
+    get balanceReport() {
+      if (!elapsed || busy || fault) return null
+      const report=new Float32Array(w.memory.buffer,reportAddress,4096)
+      if (report[3]!==w.motor_read(0,0)) return null
+      return report.slice(0,2000+16*report[1969])
+    },
     get spineEnergy(){return info.spineEnergy??0},
     get neuralPeak(){return info.neuralPeak??0},
     get gait() {

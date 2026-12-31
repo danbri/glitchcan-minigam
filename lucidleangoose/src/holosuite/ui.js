@@ -155,7 +155,8 @@ export function panel(s) {
       (s.move==='balance'?btn('trial','RotateCcw','Restart with the selected push after 0.5 seconds','Restart · push at 0.5 s','wide'):'')+
       toggle('recovery','Try to get up',s.recovery)
   }
-  if(s.tab==='Body') body=controllerPanel(s)+tensionControl(s)+section('Palm inertia')+
+  if(s.tab==='Body') body=toggle('gauges','Spirit levels',s.gauges)+
+    '<p id="lab-status" class="hint"></p>'+hint('Head, shoulders, hips and knees. Positive roll means the right side is higher.')+controllerPanel(s)+tensionControl(s)+section('Palm inertia')+
     '<div class="mass-pair palms"><span>Right <output id="palm-0">—</output></span><span>Left <output id="palm-1">—</output></span></div>'+
     hint('Pad movement relative to the hand bones. Positive is towards the back of the hand. Try Shadowbox.')+'<hr>'+
     toggle('elastic','Thigh inertia · experimental',s.elastic)+

@@ -1,0 +1,80 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { balanceLab, levels, observe } from '../src/holosuite/balance.js'
+import { features, cells } from '../src/engine/ana/ctrnn-gpu.js'
+import { muscleCount, terrain, muscleReport } from '../src/engine/ana/anatomy-gpu.js'
+
+function actor(){
+  const links=new Float32Array(49*12)
+  for(let i=0;i<49;i++)links.set([0,1,0,1,0,0,0,1,0,0,0,1],12*i)
+  for(const b of [2,10,11])links[12*b+2]=.2
+  for(const b of [8,13,14])links[12*b+2]=-.2
+  const balanceReport=new Float32Array(2048)
+  balanceReport[1972]=60
+  balanceReport.set([.12,.91,.02,6,0,-3],1973)
+  return {links,physicsTick:120,policyRound:42,revision:1,supportScale:1,
+    neuralState:new Float32Array(features+cells+muscleCount),balanceReport}
+}
+test('spirit levels follow the local up axis and the physical right and left joints',()=>{
+  const {links}=actor()
+  assert.equal(levels(links).hips.roll,0)
+  links[2*12+1]+= .4
+  links[14*12+1]+=.4
+  links[16*12+6]=-1;links[16*12+7]=0
+  const g=levels(links)
+  assert.equal(g.shoulders.roll,45)
+  assert.equal(g.head.pitch,90)
+  assert.equal(g.knees.roll,-45)
+})
+
+test('display report distinguishes self contacts from ground and neural excitation from activation and tension',()=>{
+  const a=actor(),r=a.balanceReport
+  assert.equal(observe(a).summary.support,null)
+  r[1969]=3
+  for(const [j,b] of [12,15,4].entries()){
+    const i=2000+16*j
+    r[i+1]=b;r[i+2]=j===2?1:1001;r[i+11]=[3,1,15][j];r[i+5]=j*.4
+  }
+  r[terrain-1]=.25;r[muscleReport+3*149]=12
+  a.neuralState[features+cells+149]=.8
+  const s=observe(a).summary
+  assert.deepEqual(s.support,{normalShare:[.75,.25,0],pressureM:[.1,0,0],comMinusPressureXZ:[.02,.02]})
+  assert.deepEqual(s.peak,{excitation:.8,activation:.25,tension:12})
+  assert.deepEqual(s.velocityMS,[.1,0,-.05])
+  assert.equal(s.seconds,.5)
+})
+
+test('WebMCP offers only bounded trial controls and reads one committed snapshot across tool calls',async()=>{
+  const tools={},sent=[]
+  const lab=balanceLab(args=>{sent.push(args);return {ok:true}},{registerTool(t){tools[t.name]=t}})
+  await lab.bridge.ready
+  assert.equal(lab.bridge.tools.length,5)
+  assert.equal(tools.holosuite_balance.annotations.readOnlyHint,true)
+  const a=actor()
+  lab.record(a,{move:'balance'})
+  const all=(await tools.holosuite_muscles.execute({limit:150})).structuredContent
+  assert.equal(all.muscles.length,150)
+  assert.equal(all.tick,120)
+  const knees=(await tools.holosuite_joints.execute({match:'knee'})).structuredContent
+  assert.deepEqual(knees.joints.map(j=>j.id),[20,26])
+  assert.equal(knees.joints[0].sensorState.length,5)
+  assert.equal((await lab.consoleAPI.call('holosuite_balance')).structuredContent.tick,120)
+  const run=tools.holosuite_trial.execute
+  for(const args of [{},{action:'restart',ticks:4},{action:'step',ticks:49},{action:'step',ticks:.1},
+    {action:'pause',strengthPercent:200},{action:'play',cues:{walk:2}},{action:'play',cues:{knee:1}},
+    {action:'step',torque:1},{action:'step',limp:'true'}]){
+    assert.ok((await run(args)).isError)
+  }
+  assert.equal(sent.length,0)
+  await run({action:'step',ticks:1,cues:{steady:.1}})
+  assert.equal(sent.length,1)
+  a.physicsTick++
+  lab.record(a,{})
+  const read=async()=> (await tools.holosuite_trace.execute({id:149})).structuredContent.frames
+  assert.deepEqual((await read()).map(f=>f.tick),[120,121])
+  a.revision++
+  lab.record(a,{})
+  assert.equal((await read()).length,1)
+  lab.close()
+  assert.ok((await run({action:'restart'})).isError)
+})

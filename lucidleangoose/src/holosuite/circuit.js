@@ -52,7 +52,7 @@ function sensorBanks(){
   if(rows.length!==features)throw Error('Missing sensor labels')
   return rows
 }
-function muscles(){
+export function muscleRows(){
   const rows=articulatedPaths(person()).map(p=>[(p.side>0?'R ':'L ')+p.name,p.points.at(-1).body])
   for(const [side,{links}] of hands.sides.entries()){
     for(const [i,[name]] of hands.pulls.entries()){
@@ -90,7 +90,7 @@ export function circuit(policy){
     return n
   })
   const hidden=Array.from({length:cells},(_,i)=>add('Central '+(i+1),'cell',1))
-  const rows=muscles()
+  const rows=muscleRows()
   const outputs=rows.map(([name,b])=>add(name,'out',b))
   const cues=[...motions.map(human),'Rest','Fist','Open','Point','Recovery'].map((s,i)=>add(s,'cue',i<L.intents?0:4,null))
   if(cues.length!==L.cues)throw Error('Cue layout changed')

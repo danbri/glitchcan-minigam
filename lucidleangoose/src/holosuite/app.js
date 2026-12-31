@@ -1,4 +1,6 @@
 import './suite.css'
+import { balanceLab, drawLevels } from './balance.js'
+import { secondsPerTick } from '../engine/ana/anatomy-gpu.js'
 import { selectPolicy } from './policies.js'
 import { network } from './network.js'
 import { features, cells, sensors } from '../engine/ana/ctrnn-gpu.js'
@@ -21,7 +23,7 @@ const study=(query.has('inertia') || query.get('stance')==='1') && !preview && l
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let travel=0, prior=null
 const state={
-  goals:{},goal:'walk',
+  goals:{},goal:'walk',gauges:query.get('levels')==='1',
   overlay:query.get('overlay')==='1',
   layout:['physical','spectral'].includes(layout)?layout:'',
   activation:query.get('activation')==='1', room, elastic:inertia, tab:study?'Body':!preview && layer==='Dressed'?'Motion':'Anatomy', group:'Study', move:'balance', impulse:18, direction:'front', hand:initialGesture(location.search),
@@ -39,6 +41,43 @@ const title=s=>$('#loading b').textContent=s
 const button=name=>$('[data-action="'+name+'"]')
 const mark=(id,on)=>button(id).setAttribute('aria-pressed',String(on))
 $('#ui').innerHTML=shell()
+const gauges=document.createElement('canvas')
+gauges.id='spirit'; gauges.hidden=true
+$('#viewer').append(gauges)
+let pendingTrial
+const lab=balanceLab(input=>new Promise((resolve,reject)=>{
+  if(!ready||stopped||document.hidden)return reject(Error('Open the live room in the foreground first'))
+  if(pendingTrial)return reject(Error('Another trial command is pending'))
+  pendingTrial={input,resolve,reject}
+  dirty=true
+}))
+if(query.get('lab')==='1')window.holosuite=lab.consoleAPI
+function cancelTrial(){
+  pendingTrial?.reject(Error('Trial interrupted'))
+  pendingTrial=null
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelTrial()})
+window.addEventListener('pagehide',e=>{cancelTrial();if(!e.persisted)lab.close()})
+function applyTrial(input){
+  playback(input.action==='play')
+  single=0
+  if(input.levels!==undefined)state.gauges=input.levels
+  if(input.cues!==undefined){
+    state.goals={...input.cues}
+    studio.state.direct(state.goals)
+  }
+  if(input.strengthPercent!==undefined){
+    state.strength=input.strengthPercent
+    studio.setting('strength',state.strength/100)
+  }
+  if(input.limp!==undefined){
+    state.limp=input.limp
+    studio.setting('limp',state.limp)
+  }
+  if(input.action==='restart')restart()
+  if(input.levels!==undefined)updateURL()
+  if(input.levels!==undefined||input.strengthPercent!==undefined||input.limp!==undefined||input.cues!==undefined)refresh()
+}
 const measurements=$('#metrics')
 suite.classList.toggle('closed',narrow.matches && !study)
 function preset() {
@@ -79,7 +118,7 @@ function notify(s) {
 }
 function fail(e) {
   if(stopped)return
-  stopped=true
+  stopped=true;cancelTrial()
   console.error(e)
   $('#live').textContent='Offline'
   $('#viewer').append($('#loading')) // Allow space for the full diagnostic.
@@ -100,6 +139,7 @@ function playback(on) {
   dirty=true
 }
 function resetData() {
+  lab.clear()
   history.length=0;windTick=0;lastSample=-1
   room.time=0
 }
@@ -129,6 +169,8 @@ function updateURL() {
   else url.searchParams.delete('gesture')
   if(state.tighten)url.searchParams.set('tighten',state.tighten)
   else url.searchParams.delete('tighten')
+  if(state.gauges)url.searchParams.set('levels','1')
+  else url.searchParams.delete('levels')
   if(state.activation)url.searchParams.set('activation','1')
   else url.searchParams.delete('activation')
   for(const key of ['controller','brain','policy','release','support'])url.searchParams.delete(key)
@@ -346,7 +388,7 @@ function update(el) {
       studio.ana.layers.soft.gpu.setSurfaceScale(1-state.tighten/100)
       updateURL()
     })
-    if(k==='activation'){updateURL();refresh()}
+    if(k==='activation'||k==='gauges'){updateURL();refresh()}
     if(k==='grid') { room.grid=+v;mark('grid',v) }
     if(k==='water')room.water=v/100
     if(k==='wind')room.wind=v
@@ -417,6 +459,8 @@ function metrics() {
   $('#time').textContent=pad(seconds/60)+':'+pad(seconds%60)+'.'+pad(seconds*100%100)
   $('#tick').textContent=t+' ticks'
   if(state.tab==='Body'){
+    const status=$('#lab-status')
+    if(status)status.textContent=lab.bridge.available?'WebMCP · '+lab.bridge.tools.length+' tools':query.get('lab')==='1'?'DevTools · window.holosuite':'WebMCP unavailable'
     const peak=$('#neural-peak')
     if(peak){
       $('#spine-energy').textContent=actor.spineEnergy.toFixed(3)+' J'
@@ -485,6 +529,7 @@ async function frame(now) {
   last=now
   if(document.hidden||(!running&&!single&&!dirty&&!orbit&&!travel&&!actions.length)){requestAnimationFrame(frame);return}
   active=true;dirty=false
+  let trial=pendingTrial
   try{
     while(ready && actions.length)await actions.shift()()
     if(ready && changed&&!state.explode) {
@@ -497,8 +542,16 @@ async function frame(now) {
       if(value>=100)travel=0
       if(value<=0 && travel<0){await layersOff();refresh()}
     }
+    if(trial!==pendingTrial)trial=null
+    if(trial){
+      if(state.explode){
+        trial.reject(Error('Reassemble the body before running a trial'))
+        trial=pendingTrial=null
+      }else applyTrial(trial.input)
+    }
+    const ticks=trial?.input.action==='step' ? trial.input.ticks??4 : 0
     const t=studio.state.physicsTick
-    if(room.wind>0 && running && t>=windTick) {
+    if(room.wind>0 && (running||ticks) && t>=windTick) {
       // The existing external-force input spreads an impulse over 24 ticks.
       const force=.5*1.225*.68*room.wind**2
       studio.ana.push(.1*force,[Math.cos(room.bearing),Math.sin(room.bearing)])
@@ -506,7 +559,7 @@ async function frame(now) {
     }
     // Retain the matching sample when the network is opened while paused.
     studio.state.monitorBrain=true
-    const step=single?1/60:running?dt*rate:0
+    const step=ticks?ticks*secondsPerTick(studio.state.supportScale):single?1/60:running?dt*rate:0
     if(single)single--
     if(step>0) {
       await studio.ana.advance(step)
@@ -522,8 +575,19 @@ async function frame(now) {
       inspector??=network($('#network'),$('#node'),canvas,studio,()=>{dirty=true})
       inspector(state.layout,camera,state.limp,state.overlay)
     }
+    const sampling=state.gauges || lab.bridge.available || query.get('lab')==='1' || trial
+    const sample=sampling && lab.record(studio.state,{running,move:state.move,limp:state.limp,
+      strengthPercent:state.strength,cues:{...state.goals},levelsVisible:state.gauges,
+      wind:room.wind,bootKg:+state.boot,recovery:state.recovery})
     await studio.render(camera,spread,capture?save:null,state.activation,state.layout?$('#network'):null)
     $('#loading').hidden=true
+    gauges.hidden=!sample||!sample.levelsVisible||state.explode
+    if(!gauges.hidden)drawLevels(gauges,camera,sample)
+    if(trial && trial===pendingTrial){
+      pendingTrial=null
+      if(ticks && sample.tick-t!==ticks)trial.reject(Error('Tick count mismatch at '+sample.tick))
+      else trial.resolve(sample)
+    }
     canvas.dataset.spread=String(Math.round(100*(spread??0)))
     canvas.dataset.assembly=state.explode?state.assembly:''
     canvas.dataset.layer=state.layer
@@ -534,7 +598,7 @@ async function frame(now) {
       ready=true
       $('#loading').hidden=true;$('#poster')?.remove()
       $('#device').classList.add('connected')
-      playback(!state.explode && !studio.software && !reduced.matches)
+      playback(!state.explode && !studio.software && !reduced.matches && query.get('paused')!=='1')
     }
   } catch(e){fail(e)}
   finally {active=false}

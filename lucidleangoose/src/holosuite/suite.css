@@ -269,3 +269,4 @@ dialog p{line-height:1.65;color:#c1d0dd;font-size:13px}
 @media(max-width:390px){.brand{gap:4px}.ppo{font-size:11px;padding:0 6px}}
 @media(max-width:356px){.brand>svg{display:none}}
 .brand:has(#loading:not([hidden])) .ppo{display:none}
+#spirit{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
