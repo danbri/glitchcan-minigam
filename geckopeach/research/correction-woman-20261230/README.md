@@ -213,6 +213,7 @@ Why less than for the man:
 - Two computer judges, one teacher, 24 short sentences. Her loss is small, so the share has a large error. I looked more than 20 times at the 23 choice sentences.
 - The body with 33 sections was not in the first plan. I added it after the first form broke the likeness limit, and before the test sentences were used.
 - The scores stop at 7.2 kHz.
+- The count of wrong words in noise is weak (24 sentences, two noises of the engine). The check of the man counted more sounds and found 3.4 points more wrong words in noise at 0 dB (standard error 2.1) where the first count of his record had seen no change. For her I saw 0.4 points; a true change of 2 to 4 points is possible (I).
 - `page.sh`, `page.py` and `page-check.mjs` are written but **not run** (not tested), because the rule failed.
 
 ### What stays in the code
