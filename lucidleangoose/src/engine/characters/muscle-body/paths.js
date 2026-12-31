@@ -22,7 +22,7 @@ const routes = [
   ['Brachialis', 890, 94, 'brachialis', 'ulnar'],
   ['Triceps brachii, long head', 780, 141, 'infraglenoid', arm(-36, -136, 13), 'olecranon'],
   ['Triceps brachii, lateral head', 750, 113, 'triceps', 'olecranon'],
-  ['Iliacus', 1200, 116, 'iliac', via('pelvis', 40, 14, 89), 'lesserTrochanter'],
+  ['Iliacus', 1200, 116, 'iliac', via('pelvis', 40, 52, 78), 'lesserTrochanter'],
   ['Gluteus maximus', 2140, 159, 'posteriorIlium', via('pelvis', -87, -24, 93), 'tuberosityFemur'],
   ['Gluteus medius', 1900, 105, 'gluteal', via('pelvis', 39, 62, 125), 'greaterTrochanter'],
   ['Adductor longus', 1000, 138, 'pubis', 'lineaAspera'],
@@ -83,13 +83,14 @@ function section(model, from, to, radius) {
   const pulley = { fingerPad: -0.011, fingerBack: 0.009, finger2Pad: -0.011,
     finger2Back: 0.009, thumbPad: -0.013, thumbBack: 0.011,
     radialShaft: -0.016, supinator: 0.016 }[to.id]
-  if (to.id === 'tuberosityFemur') {
-    // Posterior gluteal fibres pass around the hip in deep flexion.
-    // Approximate the head and overlying tissue by a cylinder fixed in
-    // the pelvis. Unlike the patellar guide the distal tangent moves
-    // with hip abduction and axial rotation. Radius is an estimate (m).
-    const r = .038
-    seg.hip = { r, start: Math.atan2(a[1], a[0]) + Math.acos(r / Math.hypot(a[0], a[1])) }
+  if (to.id === 'tuberosityFemur' || to.id === 'lesserTrochanter') {
+    // Opposite sides of the pelvic transverse axis. The iliacus leaves
+    // its anterior guide in flexion, when the posterior gluteal route
+    // winds on. Effective radii stay inside the minimum radial reach
+    // of each insertion through simultaneous abduction and rotation.
+    const r = to.id === 'lesserTrochanter' ? -.018 : .038
+    const start = Math.sign(r)*Math.atan2(a[1],a[0]) + Math.acos(Math.abs(r)/Math.hypot(a[0],a[1]))
+    seg.hip = {r,start}
   } else if (first === 8) {
     // A retinaculum holds wrist tendons on their own side of the joint.
     // Constant effective radii for flexion and radial deviation, in mm.
@@ -194,24 +195,26 @@ function segmentLength(seg, s, arms) {
     if (arms) arms[first] -= wrap.r * arc / length
     return length
   }
-  if (!s) return len(sub(a, b))
-  const k = s.kin, dst = mv(seg.ulna ? turn(k.r[child], 1, -s.q[7]) : k.r[child], b)
+  const k = s?.kin
+  const dst = s ? mv(seg.ulna ? turn(k.r[child], 1, -s.q[7]) : k.r[child], b) : b
   if (seg.hip) {
     // Unroll the two tangents and arc into one plane. The distal
     // unit tangent gives all three derivatives of this same length.
     const { r, start } = seg.hip
-    const [x,y,z] = tmv(k.r[parent], dst), d2 = x*x + y*y
+    const [x,y,z] = s ? tmv(k.r[parent], dst) : b, d2 = x*x + y*y
     const t = Math.sqrt(Math.max(0, d2-r*r))
-    const sweep = Math.atan2(y,x) - Math.atan2(t,r) - start
+    const sweep = Math.sign(r)*Math.atan2(y,x) - Math.atan2(t,Math.abs(r)) - start
     if (sweep > 0 && d2 > r*r) {
-      const run = Math.sqrt(a[0]**2 + a[1]**2 - r*r) + sweep*r + t
+      const run = Math.sqrt(a[0]**2 + a[1]**2 - r*r) + sweep*Math.abs(r) + t
       const dz = a[2]-z, length = Math.hypot(run, dz)
+      if (!arms) return length
       const pull = mv(k.r[parent], [run*(r*y-t*x)/d2, -run*(r*x+t*y)/d2, dz])
       const moment = cross(dst, mul(pull, 1/length))
       for (let i = first; i < first+count; i++) arms[i] += dot(moment, k.s[6+i].w)
       return length
     }
   }
+  if (!s) return len(sub(a,b))
   const line = sub(mv(k.r[parent], a), dst), length = len(line)
   const moment = cross(dst, mul(line, 1 / Math.max(1e-9, length)))
   for (let i = first; i < first + count; i++) arms[i] += dot(moment, k.s[6+i].w)

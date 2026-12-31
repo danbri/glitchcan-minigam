@@ -111,7 +111,7 @@ export const skeleton = { type: 'union', children: [
   pair(bone('shank', 'patella', {}, [mass('patellar body', [39, 0, 0], [11, 21, 19])])),
   pair(bone('shank', 'tibia and fibula', {
     tibialTuberosity: [37, -54, 0], pes: [3, -58, -25], fibularHead: [-9, -41, 34],
-    popliteal: [-21, -37, -13], tibia: [11, -102, 12], solealLine: [-15, -126, 2],
+    popliteal: [-17, -42, -26], tibia: [11, -102, 12], solealLine: [-15, -126, 2],
     fibula: [-4, -80, 32], posteriorTibia: [-9, -116, -10],
   }, [
     mass('tibial plateau', [0, -36, 0], [26, 14, 36]),

@@ -204,8 +204,8 @@ test('knuckle, wrist and forearm antagonists keep opposite leverage', () => {
   }
 })
 
-test('both gluteal paths extend through a deep squat and conserve work on all three axes', () => {
-  const s = body(), paths = s.network.paths.filter(p => p.name === 'Gluteus maximus')
+for (const [name,sign] of [['Gluteus maximus',-1],['Iliacus',1]]) test(name+' preserves the direction of pull and work on both hips', () => {
+  const s = body(), paths = s.network.paths.filter(p => p.name === name)
   assert.equal(paths.length, 2)
   const epsilon = 1e-6
   s.q.fill(0)
@@ -218,7 +218,8 @@ test('both gluteal paths extend through a deep squat and conserve work on all th
       assert.ok(Math.abs(right.length-left.length) < 1e-10)
       for (const [side, {arms}] of [right, left].entries()) {
         const flex = 17 + side*6
-        assert.ok(arms[flex] < 0, 'lost extension at '+posture)
+        assert.ok(sign*arms[flex] > 0, 'reversed leverage at '+posture)
+        if (posture.every(x=>!x)) assert.ok(Math.abs(paths[side].slack-right.length)<1e-10)
         for (let j = flex; j < flex+3; j++) {
           const length = offset => {
             s.q[j] = posture[j-flex]+offset
@@ -230,6 +231,21 @@ test('both gluteal paths extend through a deep squat and conserve work on all th
           assert.ok(Math.abs(arms[j]-lever) < 1e-7, 'axis '+j+' at '+posture)
         }
       }
+    }
+  }
+})
+
+test('posterior knee flexors shorten continuously through the full flexion range', () => {
+  const s=body()
+  const paths=s.network.paths.filter(p=>/^(Biceps femoris|Semitendinosus|Semimembranosus)/.test(p.name))
+  assert.equal(paths.length,6)
+  for (let degrees=-3; degrees<=145; degrees++) {
+    for (const knee of [20,26]) s.q[knee]=degrees*Math.PI/180
+    kinematics(s)
+    for (const p of paths) {
+      const knee=p.side===1?20:26
+      const arm=pathState(p,s).arms[knee]
+      assert.ok(arm>0,p.name+' lost flexion at '+degrees)
     }
   }
 })

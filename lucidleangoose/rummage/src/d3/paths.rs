@@ -143,16 +143,16 @@ impl Row {
             collar = mv(&s.kin.r[s.model.links[source].parent],ac);
             sub(mv(&s.kin.r[CHEST],add(add(a,offset),ac)),add(collar,add(socket,dst)))
         } else if v[11] == -4. {
-            // Gluteal wrap about the pelvic transverse axis. Use the
+            // Signed hip wrap about the pelvic transverse axis. Use the
             // same three-axis distal tangent as hip-wrap.js.
             let pelvis = &s.kin.r[source];
             let [x, y, z] = tmv(pelvis, dst);
             let r = v[9];
             let d2 = x*x + y*y;
             let t = libm::sqrt((d2 - r*r).max(0.));
-            let sweep = libm::atan2(y, x) - libm::atan2(t, r) - v[10];
+            let sweep = r.signum()*libm::atan2(y, x) - libm::atan2(t, r.abs()) - v[10];
             if sweep > 0. && d2 > r*r {
-                let run = libm::sqrt(a[0]*a[0] + a[1]*a[1] - r*r) + sweep*r + t;
+                let run = libm::sqrt(a[0]*a[0] + a[1]*a[1] - r*r) + sweep*r.abs() + t;
                 mv(pelvis, [run*(r*y - t*x)/d2, -run*(r*x + t*y)/d2, a[2] - z])
             } else {
                 sub(mv(pelvis, a), dst)
@@ -550,6 +550,39 @@ mod tests {
                     let (j,arm) = arms[k];
                     assert_eq!(j,NECK+k);
                     assert!(arm*sign>0., "route {index}, joint {j}, arm {arm}");
+                }
+            }
+        }
+    }
+
+    #[cfg(feature = "hands")]
+    #[test]
+    fn flexors_keep_shortening_through_the_seated_range() {
+        let mut s = Sim::new(ana().into(), draw(Set::Practice, &mut Rng(42)));
+        s.q.fill(0.);
+        for side in 0..2 {
+            let hip = RLEG + 6 * side;
+            let iliacus = 13 + 36 * side;
+            for degrees in (0..=145).step_by(5) {
+                let flex = (degrees as f64).to_radians();
+                s.q[hip] = flex.min(125_f64.to_radians());
+                s.q[hip + 3] = flex;
+                s.kin();
+                for (index, axis) in [(iliacus, hip), (iliacus + 10, hip + 3)] {
+                    let mut row = Row::default();
+                    let (length, _) = s.measure_route(index, &mut row);
+                    let arm = row.arms[..row.n].iter().find(|(j, _)| *j == axis).unwrap().1;
+                    assert!(arm > 0., "route {index} reversed at {degrees} degrees");
+                    if degrees == 0 {
+                        assert!((length - TABLE[index][1]).abs() < 1e-7);
+                    }
+                    let shifted = |delta| {
+                        let mut other = s.clone();
+                        other.q[axis] += delta;
+                        other.kin();
+                        other.measure_route(index, &mut Row::default()).0
+                    };
+                    assert!(((shifted(-1e-6) - shifted(1e-6)) / 2e-6 - arm).abs() < 1e-7);
                 }
             }
         }

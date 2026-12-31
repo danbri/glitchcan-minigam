@@ -1167,3 +1167,30 @@ Neither is a replacement for the public checkpoint. The first
 [v2 GitHub run](https://github.com/danbri/glitchcan-minigam/actions/runs/52895575051)
 uses 8efa3da6e, starting fresh and from the older update 270 transfer
 checkpoint, respectively. No v1 result measures the new arm outputs.
+
+### Hip and knee flexor leverage through a deep fold
+
+With 1.98 rad of hip flexion, 0.09 rad of abduction and 0.63 rad
+of internal rotation the old iliacus line had a −5 mm flexion arm.
+At 145° knee flexion the semimembranosus had a −6 mm flexion arm.
+Increasing either tension there opposed the requested bend.
+
+The iliacus now approaches the lesser trochanter from a higher,
+more medial pelvic guide and passes anterior to the joint in extension.
+The opposite winding sign reuses the gluteal tangent calculation, with
+an estimated 18 mm effective radius. This is a path approximation.
+The semimembranosus insertion is projected farther medially on the
+posterior tibial plateau SDF. The corresponding arms are now +28 and
++4 mm. Neither adjustment changes strength or joint limits. The
+mirrored geometry, neutral lengths, direction of pull and mechanical
+work are checked across the range, including abduction and rotation.
+
+[Matched WebGPU measurements](captures/hip-knee-flexors.json) used the
+same frozen weights in each model. In the separate standing check,
+both settled after the same four of twelve shoves. Each model reached
+three seats, two sustained foot plants and zero lifts in six backward
+falls. Both soles now held after the −51 N·s fall, but lost support in
+the −42 N·s trial. Peak head-to-floor load fell from 2,175 N to zero
+at −51 N·s and rose from zero to 1,926 N at −45 N·s. The best transfer
+score dropped from 0.487 to 0.429. The changes correct reversed
+leverage. Recovery and head safety remain unresolved.

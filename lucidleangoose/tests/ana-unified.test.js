@@ -243,7 +243,7 @@ test('Relax all muscles leaves elastic joint properties intact across bodies', a
   }
 })
 
-test('the WebGPU model carries both gluteal guides from the authored routes',async()=>{
+test('the WebGPU model carries anterior and posterior hip guides from the authored routes',async()=>{
   const {tendonBase}=await import('../src/engine/ana/anatomy-gpu.js')
   const {articulatedPaths}=await import('../src/engine/characters/muscle-body/paths.js')
   const {person}=await import('../src/engine/characters/muscle-body/model.js')
@@ -259,5 +259,5 @@ test('the WebGPU model carries both gluteal guides from the authored routes',asy
     assert.deepEqual([...table.slice(at+8,at+12)],[0,Math.fround(segment.hip.r),Math.fround(segment.hip.start),-4])
     guides++
   }
-  assert.equal(guides,2)
+  assert.equal(guides,4)
 })
