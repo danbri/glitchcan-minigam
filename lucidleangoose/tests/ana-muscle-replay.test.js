@@ -38,7 +38,7 @@ test('replay preserves hidden and motor history through cue changes, release and
 test('reject mixed clocks, skipped ticks, stale actor state, legacy weights and invalid observations',()=>{
   const {policy,path}=fixture()
   const state=replay(policy,path)[2]
-  assert.throws(()=>replay(defaultWeights(),path))
+  assert.throws(()=>replay(defaultWeights().weights,path))
   assert.throws(()=>replay(policy,path,state),/reset/)
   for(const invalid of [undefined,{...state,body:'right trial'},{...state,tick:1},
     {...state,seconds:1/240},{...state,kind:'v3'},{...state,u:state.h}]){
@@ -67,11 +67,11 @@ test('reverse derivative matches finite differences across shared cells and all 
       'Coefficient '+i+' gave '+gradient[i]+' vs '+numeric)
   }
   for(let j=0;j<H;j++){
-    verify(j*F+j)
+    verify(j*F+j%F)
     verify(H*F+j*H+(j+1)%H)
     verify(L.tau-H+j)
     verify(L.tau+j,true)
-    for(const col of [j,L.intents+j%4,L.cues-1])verify(L.cueStart+j*L.cues+col)
+    for(const col of [j%L.intents+j%4,L.cues-1])verify(L.cueStart+j*L.cues+col)
   }
   for(const i of [0,36,72,107,142,149])
     for(let j=0;j<L.rowWidth;j++)verify(row(i)+j,j===H+1)

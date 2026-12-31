@@ -10,7 +10,7 @@ import { cohort } from './ana-cohort.mjs'
 import { motionAdvantages } from './ana-recovery.mjs'
 import { muscleScore, verifyMuscleTape, verifyInnovations } from './ana-muscle-ppo.mjs'
 
-const schema='ana-direct-ppo-v1'
+const schema='ana-direct-ppo-v2'
 const valueWidth=features+cells+L.cues+2 // task and intercept
 const zeros=n=>Array(n).fill(0)
 const moments=n=>({first:zeros(n),second:zeros(n),step:0})
@@ -218,7 +218,8 @@ export function propose(state,recordings){
   const loss=value.loss
   for(let epoch=0;epoch<2;epoch++){
     const a=adam(next.actorAdam,policy.grad)
-    for(let rate=.0003;rate>=.0003/64;rate/=2){
+    // The wider dense core moves many more motor logits in one update.
+    for(let rate=.00003;rate>=.00003/64;rate/=2){
       const candidate=moveActor(next.actor,a.direction,rate)
       const score=actorScore(state.actor,candidate,trials)
       if(score.kl<=.01&&score.objective>policy.objective){

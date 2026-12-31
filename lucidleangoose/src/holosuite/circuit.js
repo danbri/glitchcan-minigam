@@ -1,6 +1,6 @@
 // Read-only controller topology. Slots index the committed GPU monitor,
 // not the order used for drawing. Keep zero coefficients inspectable.
-import { cells,features,senses,effectors,transferAxes,checkedWeights,checkedMuscles,muscleKind,muscleLayout as L } from '../engine/ana/ctrnn-gpu.js'
+import { cells,features,sensors as channels,sensorTau,sensorFeedback,checkedMuscles,muscleLayout as L } from '../engine/ana/ctrnn-gpu.js'
 import { motions } from '../engine/ana/motor-gpu.js'
 import { person } from '../engine/characters/muscle-body/model.js'
 import { articulatedPaths } from '../engine/characters/muscle-body/paths.js'
@@ -13,12 +13,6 @@ const sensorLink={
   rightTouch:4,leftTouch:33,rightHandLoad:4,leftHandLoad:33,armCommand:2,trunkCommand:1,
   legCommand:10,digitCommand:4,windFront:16,windSide:16,sound:16,soundSide:16,
   leftPop:16,rightPop:16,leftContrast:16,rightContrast:16,travel:10,swing:13,
-}
-const axes={
-  0:['Trunk pitch',1],1:['Trunk roll',1],3:['R shoulder',2],6:['R elbow',3],13:['L shoulder',8],16:['L elbow',9],
-  17:['R hip flexion',10],18:['R hip side',10],20:['R knee',11],21:['R ankle flexion',12],22:['R ankle tilt',12],
-  23:['L hip flexion',13],24:['L hip side',13],26:['L knee',14],27:['L ankle flexion',15],28:['L ankle tilt',15],
-  78:['R clavicle',2],79:['L clavicle',8],
 }
 function muscles(){
   const rows=articulatedPaths(person()).map(p=>[(p.side>0?'R ':'L ')+p.name,p.points.at(-1).body])
@@ -37,9 +31,7 @@ function muscles(){
 }
 const human=s=>s[0].toUpperCase()+s.slice(1).replace(/[A-Z]/g,c=>' '+c.toLowerCase())
 export function circuit(policy){
-  const direct=policy.kind===muscleKind
-  if(!direct&&policy.kind!=='ana-ctrnn-v3')throw Error('Unknown controller layout')
-  const w=direct?checkedMuscles(policy):checkedWeights(policy.weights)
+  const w=checkedMuscles(policy)
   const nodes=[],edges=[]
   function add(name,group,link,slot=nodes.length){
     const node={id:nodes.length,name,group,link,slot,edges:[]}
@@ -47,20 +39,22 @@ export function circuit(policy){
     return node
   }
   function connect(a,b,index){
-    const edge={a,b,index,w:w[index]}
+    const edge={a,b,index,w:index===null?sensorFeedback:w[index]}
     edges.push(edge)
     a.edges.push(edge)
     if(a!==b)b.edges.push(edge)
   }
-  const sensors=senses.map(k=>add(human(k),'sense',sensorLink[k]??0))
-  const hidden=Array.from({length:cells},(_,i)=>add('Cell '+(i+1),'cell',1))
-  const rows=direct?muscles():[...effectors,...transferAxes].map((axis,i)=>{
-    const [name,b]=axes[axis]
-    return [name+(i>=effectors.length?' · transfer':''),b]
+  const sensors=channels.map(k=>{
+    const n=add(human(k),'sensor',sensorLink[k]??0)
+    n.tau=sensorTau
+    connect(n,n,null)
+    return n
   })
+  const hidden=Array.from({length:cells},(_,i)=>add('Central '+(i+1),'cell',1))
+  const rows=muscles()
   const outputs=rows.map(([name,b])=>add(name,'out',b))
-  const cues=direct?[...motions.map(human),'Rest','Fist','Open','Point','Recovery'].map((s,i)=>add(s,'cue',i<L.intents?0:4,null)):[]
-  if(direct&&cues.length!==L.cues)throw Error('Cue layout changed')
+  const cues=[...motions.map(human),'Rest','Fist','Open','Point','Recovery'].map((s,i)=>add(s,'cue',i<L.intents?0:4,null))
+  if(cues.length!==L.cues)throw Error('Cue layout changed')
   for(const [i,h] of hidden.entries()){
     h.tau=w[L.tau+i]
     h.bias=w[L.tau-cells+i]
@@ -69,16 +63,14 @@ export function circuit(policy){
     cues.forEach((n,j)=>connect(n,h,L.cueStart+i*L.cues+j))
   }
   for(const [i,n] of outputs.entries()){
-    const k=direct?L.rowStart+i*L.rowWidth:L.cueStart+i*cells
+    const k=L.rowStart+i*L.rowWidth
     hidden.forEach((h,j)=>connect(h,n,k+j))
-    if(direct){
-      n.bias=w[k+cells];n.tau=w[k+cells+1]
-      connect(n,n,k+cells+2)
-      n.local=w.slice(k+cells+3,k+L.rowWidth)
-    }
+    n.bias=w[k+cells];n.tau=w[k+cells+1]
+    connect(n,n,k+cells+2)
+    n.local=w.slice(k+cells+3,k+L.rowWidth)
   }
   const order=spectralOrder(nodes,edges)
-  return {direct,nodes,edges,order}
+  return {nodes,edges,order}
 }
 
 // Fiedler ordering of the symmetric absolute-weight graph. Power iteration
@@ -87,12 +79,16 @@ export function circuit(policy){
 export function spectralOrder(nodes,edges){
   const d=new Float64Array(nodes.length)
   for(const {a,b,w} of edges)if(a!==b){d[a.id]+=Math.abs(w);d[b.id]+=Math.abs(w)}
-  const links=edges.filter(e=>e.a!==e.b&&e.w).map(({a,b,w})=>[a.id,b.id,Math.abs(w)/Math.sqrt(d[a.id]*d[b.id])])
+  const from=new Uint32Array(edges.length),to=new Uint32Array(edges.length),k=new Float64Array(edges.length)
+  let count=0
+  for(const {a,b,w} of edges)if(a!==b&&w){
+    from[count]=a.id;to[count]=b.id;k[count++]=Math.abs(w)/Math.sqrt(d[a.id]*d[b.id])
+  }
   const norm=d.reduce((s,x)=>s+x,0),root=d.map(Math.sqrt)
   let v=d.map((x,i)=>x?Math.sin((i+1)*1.61):0)
   for(let step=0;step<256&&norm;step++){
     const u=v.slice()
-    for(const [a,b,w] of links){u[a]+=v[b]*w;u[b]+=v[a]*w}
+    for(let i=0;i<count;i++){const a=from[i],b=to[i];u[a]+=v[b]*k[i];u[b]+=v[a]*k[i]}
     const along=u.reduce((s,x,i)=>s+x*root[i],0)/norm
     let size=0
     for(let i=0;i<u.length;i++){u[i]-=along*root[i];size+=u[i]**2}

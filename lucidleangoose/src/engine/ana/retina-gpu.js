@@ -3,7 +3,7 @@
 // Each workgroup processes one body. No image or object list leaves WebGPU.
 export const retinaWGSL=/* wgsl */ `
 var<workgroup> pixels:array<vec2f,192>;
-var<workgroup> pools:array<vec4f,8>;
+var<workgroup> pools:array<vec4f,128>;
 fn sampleEye(index:u32)->vec2f{
  let eye=headPosition();
  let uv=(vec2f(f32(index%16),f32(index/16))+.5-vec2f(8.,6.))/6.;
@@ -40,12 +40,12 @@ fn see(lane:u32){
  // Read the previous committed scene after tick zero. Hold between frames.
  let expose=roomSense(0)>0. && x(3)>0. && (u32(x(3))-1u)%12u==0u;
  if(expose){
-   for(var j=lane;j<192;j+=8){pixels[j]=sampleEye(j);}
+   for(var j=lane;j<192;j+=128){pixels[j]=sampleEye(j);}
  }
  workgroupBarrier();
  var pool=vec4f(0.);
  if(expose){
-   for(var j=lane;j<192;j+=8){
+   for(var j=lane;j<192;j+=128){
      let u=i32(j%16);let v=i32(j/16);
      let near=eyePixel(u-1,v)+eyePixel(u+1,v)+eyePixel(u,v-1)+eyePixel(u,v+1);
      let a=pixels[j];
@@ -58,7 +58,7 @@ fn see(lane:u32){
  workgroupBarrier();
  if(expose && lane==0){
    var total=vec4f(0.);
-   for(var j=0u;j<8;j++){total+=pools[j];}
+   for(var j=0u;j<128;j++){total+=pools[j];}
    for(var j=0u;j<4;j++){state[retina+j]=min(1.,total[j]*.2);}
  }
  workgroupBarrier();

@@ -121,9 +121,9 @@ theorem cascade (r : MotorRow) (old a dt rise release : Rat)
   unfold contract
   grind
 
--- Row k occupies 13 weights following 330 shared and 120 cue weights.
-def coefficient (k : Fin 150) (field : Fin 13) := 450 + k.val * 13 + field.val
-theorem distinct_rows (i j : Fin 150) (a b : Fin 13) :
+-- Row k occupies 127 weights following 20280 shared and 2400 cue weights.
+def coefficient (k : Fin 150) (field : Fin 127) := 22680 + k.val * 127 + field.val
+theorem distinct_rows (i j : Fin 150) (a b : Fin 127) :
     coefficient i a = coefficient j b ↔ i = j ∧ a = b := by
   unfold coefficient
   omega

@@ -4,8 +4,8 @@
 import { secondsPerTick } from './anatomy-gpu.js'
 import { fallDrill } from './fall-drill.js'
 import { grasp } from './grasp.js'
-import { defaultWeights, muscleKind } from './ctrnn-gpu.js'
-import { motions, motorBatch, studioActor, standingProfile } from './motor-gpu.js'
+import { defaultWeights } from './ctrnn-gpu.js'
+import { motions, motorBatch, studioActor } from './motor-gpu.js'
 import { STARTS } from '../../../docs/studies/faces/expressions.js'
 
 const drills = {
@@ -35,16 +35,15 @@ export function momentum(w) {
     verticalInertia:s[10], kineticEnergy:s[11], contactAngularImpulse:vec(12) }
 }
 
-export async function studioMotor(device, who, w, name, { controller, drill, strength = 1, rollingGround = true, course = 38, boot = 0 } = {}) {
-  if(controller && controller.kind!==muscleKind)throw Error('Expected a muscle controller')
-  const policy=controller??{kind:'ana-ctrnn-v3',weights:defaultWeights()}
-  const batch = await motorBatch(device, 1, {weights:controller??policy.weights})
+export async function studioMotor(device, who, w, name, { drill, strength = 1, rollingGround = true, course = 38, boot = 0 } = {}) {
+  const policy=defaultWeights()
+  const batch = await motorBatch(device, 1, {weights:policy})
   const choices = Object.entries(drills).filter(([v]) => rollingGround || !['sprint','trail'].includes(v))
   let kind = choices.some(([v]) => v === drill) ? drill : 'balance'
   const challenge = fallDrill()
   const mode = () => name === 'push' ? kind : name === 'face' ? 'balance' : name
   let state, hand, terrain, info, elapsed, owed, fault, off = false, busy = false, closed = false, revision = 0
-  let standing, scene, monitor=false
+  let scene, monitor=false
   let elastic = false, intent = 0, shove = null, completed = 0, size = 15, recover = true, pose = 0, mood = 'Relaxed', audit = false
   // Skip the 4,601-float render snapshot on intermediate physics ticks.
   // A displayed frame gets one immutable sample, shared by every layer.
@@ -95,7 +94,7 @@ export async function studioMotor(device, who, w, name, { controller, drill, str
         // Keep externally scheduled impulses on their exact boundaries.
         const available = Math.min(8, Math.floor(owed), shove ? shove.at-elapsed : 8)
         const ticks = challenge.take(available, down, w.ana_push, manual)
-        const actor=studioActor(w,mode(),{hand:pose,recover,elastic,standing,scene})
+        const actor=studioActor(w,mode(),{hand:pose,recover,elastic,scene})
         actor.monitor=monitor
         const [result] = await batch.step([actor], ticks)
         if (start !== revision || closed) break
@@ -103,7 +102,7 @@ export async function studioMotor(device, who, w, name, { controller, drill, str
           info = result
           elapsed += ticks
           // The last submitted cue vector, even if the UI changed mid-step.
-          if(result.monitor && controller) info.cues=[
+          if(result.monitor) info.cues=[
             ...motions.map(k=>+(k===actor.mode)),
             ...Array.from({length:4},(_,i)=>+(i===actor.hand)),+actor.recover,
           ]
@@ -153,11 +152,6 @@ export async function studioMotor(device, who, w, name, { controller, drill, str
     get neuralState(){return info.monitor},
     get spineEnergy(){return info.spineEnergy??0},
     get neuralPeak(){return info.neuralPeak??0},
-    setStanding(options){
-      standingProfile(options)
-      standing={...options}
-      restart()
-    },
     get gait() {
       const { runRequested, aerialSteps, bestAerialSteps, forwardLandings, stepSpeed, soleSlip, steps } = info
       return { runRequested, aerialSteps, bestAerialSteps, forwardLandings, stepSpeed, soleSlip, steps }
@@ -166,7 +160,6 @@ export async function studioMotor(device, who, w, name, { controller, drill, str
     get network() { return hand.network(sample()) },
     get fingers() { return hand.fingers(sample()) },
     get supportScale() { return who.len },
-    copySupport(cmd, buffer, offset) { batch.copySupport(w, cmd, buffer, offset) },
     copyLinks(cmd, buffer) { batch.copyLinks(w, cmd, buffer) },
     copyMuscles(cmd, buffer) { batch.copyMuscles(w, cmd, buffer) },
     copyActivation(cmd, buffer) { batch.copyActivation(w, cmd, buffer) },

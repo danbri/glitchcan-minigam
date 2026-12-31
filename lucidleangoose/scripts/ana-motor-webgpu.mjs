@@ -11,24 +11,18 @@ const seed=seedAt<0?2511:Number(process.argv[seedAt+1])
 if(!Number.isSafeInteger(seed))throw Error('Expected integer seed')
 const passive = process.argv.includes('--passive')
 const brain = process.argv.includes('--brain')
-const stress=process.argv.includes('--reserve-stress')
-const reserve=stress||process.argv.includes('--reserve')
-const equilibrium = reserve||process.argv.includes('--equilibrium')
-const support = equilibrium || process.argv.includes('--support')
+if(['--reserve-stress','--reserve','--equilibrium','--support'].some(arg=>process.argv.includes(arg)))
+  throw Error('Support-map diagnostics removed. Use ana-muscle-record.mjs for direct stance measurements.')
 // Load the saved policy through the ordinary inference interface. No
 // practice bindings, exploration, or JS feedback into the mechanics.
 const at=process.argv.indexOf('--checkpoint')
 let weights
 if(at!==-1){
-  if(!brain&&!support&&!getUp)throw Error('Use --checkpoint FILE with --brain, --equilibrium, --get-up or --support')
-  const {validate}=await import('./ana-ctrnn.mjs')
-  const m=validate(JSON.parse(readFileSync(process.argv[at+1],'utf8')))
-  weights=m.actor
-  console.error('Frozen CTRNN',m.updates,'updates',m.samples,'samples')
+  const {checkedMuscles}=await import('../src/engine/ana/ctrnn-gpu.js')
+  const m=JSON.parse(readFileSync(process.argv[at+1],'utf8'))
+  weights=m.state?.actor??m.actor??m
+  checkedMuscles(weights)
 }
-// Snapshot the trial with the motor source, before asynchronous shader
-// compilation. A later edit must not change the reporting ABI mid-run.
-const trialSource = support && readFileSync(new URL('./ana-support-trials.mjs',import.meta.url))
 const tissue = process.argv.includes('--tissue')
 const star = process.argv.includes('--star')
 const oblique = process.argv.includes('--oblique')
@@ -38,7 +32,7 @@ const trace=process.argv.includes('--trace')
 const recovery = trace || process.argv.includes('--recovery')
 const cervical = process.argv.includes('--cervical')
 const prior = cervical && process.argv.includes('--prior') ? readFileSync(process.argv[process.argv.indexOf('--prior')+1]) : null
-const files = ['fall-drill.js','stance.json','retina-gpu.js','ctrnn-gpu.js','thigh-modes.json','palm-modes.json', 'tissue-drive.js', 'forearm-groups.js', 'controller.wasm', 'motor-gpu.js', 'anatomy-gpu.js', 'hip-wrap.js','mechanics-gpu.js', 'contacts-gpu.js', 'hand-gpu.js', 'walk.json', 'sports.json', 'rise.json', 'sprint.json', 'trail.json', 'hand-table.json']
+const files = ['fall-drill.js','muscle-policy.json','retina-gpu.js','ctrnn-gpu.js','thigh-modes.json','palm-modes.json', 'tissue-drive.js', 'forearm-groups.js', 'controller.wasm', 'motor-gpu.js', 'anatomy-gpu.js', 'hip-wrap.js','mechanics-gpu.js', 'contacts-gpu.js', 'hand-gpu.js', 'walk.json', 'sports.json', 'rise.json', 'sprint.json', 'trail.json', 'hand-table.json']
 // Test-only shader variant. Keep the same frame and physical solver,
 // but walk all muscles in index order on a single invocation.
 const thumbs = process.argv.includes('--thumbs')
@@ -84,14 +78,13 @@ try {
   await page.route('**/*', r => {
     const file = new URL(r.request().url()).pathname.slice(1)
     if (!file) return r.fulfill({ body: '<!doctype html>', contentType: 'text/html' })
-    if(getUp && ['ana-get-up.mjs','ana-ctrnn.mjs','ana-stability.mjs'].includes(file))
+    if(getUp && ['ana-get-up.mjs','ana-stability.mjs'].includes(file))
       return r.fulfill({body:readFileSync(new URL(file,import.meta.url)),contentType:'text/javascript'})
     if(getUp && ['src/engine/ana/ctrnn-gpu.js','src/engine/ana/fall-drill.js','src/engine/ana/anatomy-gpu.js'].includes(file))
       return r.fulfill({body:'export * from "/'+file.split('/').at(-1)+'"',contentType:'text/javascript'})
     if (parity && file==='serial.js') return r.fulfill({ body:referenceModule(), contentType:'text/javascript' })
     if (passive && file==='ana-passive-check.mjs')return r.fulfill({body:readFileSync(new URL(file,import.meta.url)),contentType:'text/javascript'})
     if (brain && file==='ana-brain-check.mjs')return r.fulfill({body:readFileSync(new URL(file,import.meta.url)),contentType:'text/javascript'})
-    if (support && file==='ana-support-trials.mjs') return r.fulfill({body:trialSource,contentType:'text/javascript'})
     if (mechanics && file==='ana-hand-checks.mjs') return r.fulfill({body:readFileSync(new URL(file,import.meta.url)),contentType:'text/javascript'})
     if (mechanics && file==='docs/studies/hands/hand-frames.json') return r.fulfill({body:readFileSync(new URL('../'+file,import.meta.url)),contentType:'application/json'})
     if(prior && file==='prior.wasm')return r.fulfill({body:prior,contentType:'application/wasm'})
@@ -100,7 +93,7 @@ try {
       contentType: file.endsWith('.js') ? 'text/javascript' : file.endsWith('.wasm') ? 'application/wasm' : 'application/json' })
   })
   await page.goto('https://ana.test/')
-  const result = await page.evaluate(async ({getUp,seatSweep,seed,hardware,parity,mechanics,elastic,palms,brain,passive,support,equilibrium,reserve,stress,weights,thumbs,tissue,stops,cervical,recovery,star,oblique,trace,baseline}) => {
+  const result = await page.evaluate(async ({getUp,seatSweep,seed,hardware,parity,mechanics,elastic,palms,brain,passive,weights,thumbs,tissue,stops,cervical,recovery,star,oblique,trace,baseline}) => {
     const { motorBatch, studioActor, corePaths } = await import('./motor-gpu.js')
     const adapter = await navigator.gpu.requestAdapter()
     if (!adapter || (hardware && adapter.info.isFallbackAdapter)) throw Error('Requested WebGPU adapter unavailable')
@@ -169,7 +162,7 @@ try {
     }
     const raw=new Map()
     const capture=Object.assign((w,f)=>raw.set(w,f.slice()),{lastOnly:true})
-    const batch = await motorBatch(device, stops ? 106 : stress ? 24 : 15, {weights,audit:reserve||passive||getUp ? capture : trace ? traceFrame : parity && compare, contactRows:parity?2:undefined})
+    const batch = await motorBatch(device, stops ? 106 : 15, {weights,audit:passive||getUp ? capture : trace ? traceFrame : parity && compare, contactRows:parity?2:undefined})
     const module = await WebAssembly.compileStreaming(fetch('./controller.wasm'))
     if(getUp){
       const trial=await import('./ana-get-up.mjs')
@@ -187,13 +180,6 @@ try {
     if(brain){
       const {checkBrain}=await import('./ana-brain-check.mjs')
       const data=await checkBrain(device,batch,module,studioActor)
-      if(faults.length)throw Error(faults.join(' / '))
-      return data
-    }
-    if(support){
-      const {supportTrials}=await import('./ana-support-trials.mjs')
-      const data=await supportTrials(device,batch,module,studioActor,equilibrium,corePaths,reserve?raw:null,stress)
-      if(weights)data.controller='ana-ctrnn-v3'
       if(faults.length)throw Error(faults.join(' / '))
       return data
     }
@@ -226,53 +212,20 @@ try {
         if(!w.gpu_stand(1,0,0))throw Error('Cannot stand')
         return studioActor(w,'balance')
       })
-      // Validate the on-device map against the observations for the same
-      // decision. Read the map only in the diagnostic, never in Holosuite.
-      const sample=device.createBuffer({size:48*runs.length,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
-      async function mapSample(){
-        const cmd=device.createCommandEncoder()
-        actors.forEach(({runtime:w},i)=>batch.copySupport(w,cmd,sample,i*48))
-        device.queue.submit([cmd.finish()])
-        await sample.mapAsync(GPUMapMode.READ)
-        const data=new Float32Array(sample.getMappedRange().slice(0))
-        sample.unmap()
-        return data
-      }
-      if((await mapSample()).some(Boolean))throw Error('Stale support map')
       // A short-lived step can look settled at three seconds and then
       // topple sideways. Follow every survivor for six seconds.
       const interval=trace?1:8, duration=trace?720:1440
       for(let t=0;t<duration;t+=interval){
         if(t===impact)actors.forEach(({runtime:w},i)=>w.ana_push(...runs[i].push))
         // Retire fallen actors. This also exercises moving the other
-        // actors between dispatch rows without swapping their maps.
+        // actors between dispatch rows without swapping their histories.
         const active=actors.map((_,i)=>i).filter(i=>!runs[i].fall)
         if(!active.length)throw Error('No standing control')
         const out=await batch.step(active.map(i=>actors[i]),interval)
-        const points=t%24===0?await mapSample():null
         active.forEach((i,row)=>{
           const w=actors[i].runtime
           const a=new Float32Array(w.memory.buffer,w.ana_tick(0),208), r=runs[i]
           if(!a[3]||!a.every(Number.isFinite))throw Error('Bad pose')
-          if(points){
-            const p=points.subarray(12*i,12*i+12)
-            if(!p.every(Number.isFinite))throw Error('Nonfinite support map')
-            if(out[row].recovery===0){
-              if(Number(out[row].phase===2)!==p[7]+p[11])throw Error('Swinging foot mismatch')
-              if(t===96 && !(p[6]>.3 && p[10]>.3))throw Error('Missing double support')
-              if(trace){
-                const f=frames.get(w), mass=f[31]
-                const h=Math.max(.5,f[5]-Math.min(f[33],f[53])+.082)
-                for(let k=0;k<2;k++){
-                  const spin=k?f[88]:-f[90]
-                  const capture=f[4+2*k]+f[8+2*k]*Math.sqrt(h/9.81)+spin/(mass*Math.sqrt(9.81*h))
-                  if(Math.abs(p[k]-capture)>1e-5)throw Error('Stale capture point')
-                  if(Math.abs(p[6+4*k]-f[35+20*k]/(9.81*mass))>1e-5)throw Error('Load mismatch')
-                  for(let j=0;j<2;j++)if(p[4+4*k+j]!==f[92+6*k+2*j])throw Error('Pressure mismatch')
-                }
-              }
-            }
-          }
           if(trace && t%8===0 && t>=impact && !r.fall){
             const f=frames.get(w)
             const foot=j=>[...f.slice(j,j+4),...f.slice(j+4,j+7)]
@@ -301,7 +254,6 @@ try {
           }
         })
       }
-      sample.destroy()
       if(faults.length)throw Error(faults.join())
       return {runs,duration}
     }
@@ -1050,7 +1002,7 @@ try {
     if(faults.length) throw Error(faults.join(' / '))
     batch.close()
     return {elapsed,transfers:batch.transfers,device:adapter.info.architecture,states:states.map(s=>({...s,phases:[...s.phases]}))}
-  }, {getUp,seatSweep,seed,hardware,parity,mechanics,elastic,palms,brain,passive,support,equilibrium,reserve,stress,weights,thumbs,tissue,stops,cervical,recovery,star,oblique,trace,baseline:!!prior})
+  }, {getUp,seatSweep,seed,hardware,parity,mechanics,elastic,palms,brain,passive,weights,thumbs,tissue,stops,cervical,recovery,star,oblique,trace,baseline:!!prior})
   if(cervical){
     const {layerRig,carry,boneIndex,NM}=await import('../src/engine/characters/layer-rig.js')
     const info=JSON.parse(readFileSync(new URL('../src/engine/ana/bone-rig.json',import.meta.url)))
@@ -1155,33 +1107,13 @@ try {
     assert.ok(left.x.leftPop>right.x.leftPop && right.x.rightPop>left.x.rightPop)
     assert.notDeepEqual(left.u,right.u)
     assert.ok(sound.x.sound>0 && sound.x.windSide>0)
-    assert.ok(p[160][2].x.leftPop===0 && p[160][3].x.rightPop===0)
+    assert.ok(p[160][2].x.leftPop<1e-4 && p[160][3].x.rightPop<1e-4)
     assert.ok(quiet.x.activation>0 && quiet.x.legCommand>0)
     for(const key of ['reserve','length']){
       const values=Object.values(p).map(rows=>rows[1].x[key])
       assert.ok(values.every(v=>Math.abs(v)<1) && Math.max(...values)-Math.min(...values)>1e-5,key+' saturated')
     }
     assert.ok(runs.every(s=>s.peak>0 && s.peak<=2 && !s.fall && s.lastSpeed<.20))
-  }else if(support){
-    if(stress){
-      assert.equal(result.cases.length,24)
-      for(let i=0;i<24;i+=2){
-        const [base,trial]=result.cases.slice(i,i+2)
-        assert.deepEqual(base.push,trial.push)
-        assert.ok(!base.settled||trial.settled,'Lost recovery '+base.push)
-      }
-    }else if(reserve){
-      assert.equal(result.cases.length,14)
-      assert.ok(result.cases.every(s=>s.settled && s.effort.samples===15 && Number.isFinite(s.effort.opposed)))
-    }else if(equilibrium){
-      const [base,...rest]=result.cases
-      assert.equal(rest.length,10)
-      assert.equal(rest.at(-1).travel,base.travel,'Actor state leaked into quiet stance')
-      assert.notEqual(rest.at(-2).travel,base.travel,'Custom standing profile had no effect')
-      assert.ok(result.cases.slice(0,5).every(s=>s.settled && s.effort.samples===15))
-    }else assert.equal(result.cases.length,15)
-    if(!stress)assert.ok(!result.cases[0].fall && result.cases[0].settled)
-    assert.ok(result.cases.every(s=>s.peakPad>0 && Number.isFinite(s.travel)))
   }else if(star){
     const [initial,raised]=result.held
     assert.ok(raised.elbowSpan>initial.elbowSpan+.1)

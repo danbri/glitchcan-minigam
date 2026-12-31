@@ -6,10 +6,12 @@ import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { checkDirectPolicy } from './ana-check-policy.mjs'
 import { openRecorder,checkActivation } from './ana-muscle-record.mjs'
-import { probeMuscles,verifyMuscleTape } from './ana-muscle-ppo.mjs'
+import { expandedLearner } from './ana-expand.mjs'
+import { defaultWeights } from '../src/engine/ana/ctrnn-gpu.js'
+import { verifyMuscleTape } from './ana-muscle-ppo.mjs'
 import { cohort,bodies } from './ana-cohort.mjs'
 import { evaluateMotion,stanceTrace } from './ana-recovery.mjs'
-import { newLearner,recordingPlan,saveLearner,decodeLearner,propose } from './ana-muscle-learner.mjs'
+import { recordingPlan,saveLearner,decodeLearner,propose } from './ana-muscle-learner.mjs'
 
 const [, ,dir,n='4']=process.argv
 const rounds=Number(n)
@@ -19,7 +21,9 @@ const revision=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()
 mkdirSync(dir,{recursive:true})
 const files=readdirSync(dir).filter(f=>/^round-\d+\.json$/.test(f)).sort((a,b)=>parseInt(b.slice(6))-parseInt(a.slice(6)))
 let state=files.length?decodeLearner(readFileSync(join(dir,files[0]),'utf8'),revision):
-  newLearner(probeMuscles(),{seed:501,revision,scale:.02})
+  expandedLearner(revision)
+if(!files.length && !defaultWeights().weights.every((x,i)=>x===state.actor.weights[i]))
+  throw Error('Missing continuation checkpoint for this actor')
 if(state.lesson!=='quiet')throw Error('Expected quiet lesson')
 saveLearner(dir,state)
 const create=bodies(new WebAssembly.Module(readFileSync(new URL('../src/engine/ana/controller.wasm',import.meta.url))))

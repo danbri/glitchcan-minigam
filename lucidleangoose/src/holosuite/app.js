@@ -1,8 +1,7 @@
 import './suite.css'
 import { network } from './network.js'
-import trial from './direct-quiet.json' with {type:'json'}
-import { features, cells, senses } from '../engine/ana/ctrnn-gpu.js'
-import { corePaths, standingDefaults } from '../engine/ana/motor-gpu.js'
+import { features, cells, sensors } from '../engine/ana/ctrnn-gpu.js'
+import { corePaths } from '../engine/ana/motor-gpu.js'
 import { cameraView, initialLayer, gestures, initialGesture, presetLevels, assemblies } from './view.js'
 import { openStudio } from './engine.js'
 import { roomState, spawn, clearRoom, capacity } from './room.js'
@@ -16,18 +15,13 @@ const query=new URLSearchParams(location.search)
 const preview=query.get('explode')
 const motion=query.get('move')
 const inertia=query.get('inertia')==='1'
-const direct=query.get('controller')==='direct'?trial.round:0
 const layout=query.get('network')
-room.support=!direct && query.get('support')==='1'
 const study=(inertia || query.get('stance')==='1') && !preview && layer==='Dressed'
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let travel=0, prior=null
-const initialRelease=!direct && query.has('release')?Number(query.get('release')):NaN
-let appliedRelease=initialRelease>=0 && initialRelease<=1?Math.round(initialRelease*20)/20:standingDefaults.release
 const state={
-  direct,layout:['physical','spectral'].includes(layout)?layout:'',
-  tuning:query.has('release')?'release':'kneeBend', standing:{...standingDefaults,release:appliedRelease},
-  activation:query.get('activation')==='1', room, support:room.support, elastic:inertia, tab:study?'Body':!preview && layer==='Dressed'?'Motion':'Anatomy', group:'Study', move:'balance', impulse:18, direction:'front', hand:initialGesture(location.search),
+  layout:['physical','spectral'].includes(layout)?layout:'',
+  activation:query.get('activation')==='1', room, elastic:inertia, tab:study?'Body':!preview && layer==='Dressed'?'Motion':'Anatomy', group:'Study', move:'balance', impulse:18, direction:'front', hand:initialGesture(location.search),
   tighten:Math.min(5,Math.max(0,Math.round(Number(query.get('tighten'))||0))),
   recovery:true, strength:100, boot:'0', limp:false, wear:'studio',
   floor:'0', wind:0, bearing:0, water:0, grid:true, hilly:false, fixed:'0', mass:6,
@@ -115,7 +109,6 @@ function home(part=state.explode && state.assembly==='Face'?'face':'body') {
     yaw=part==='right'?-1.25:1.25
     pitch=-.89
   }
-  if(part==='feet' && state.support)pitch=.74
   zoom=1;lift=pan=0
   $('[data-key=view]').value=part
   dirty=true
@@ -132,12 +125,7 @@ function updateURL() {
   else url.searchParams.delete('tighten')
   if(state.activation)url.searchParams.set('activation','1')
   else url.searchParams.delete('activation')
-  if(state.support)url.searchParams.set('support','1')
-  else url.searchParams.delete('support')
-  url.searchParams.delete('brain')
-  url.searchParams.delete('policy')
-  if(appliedRelease!==standingDefaults.release)url.searchParams.set('release',String(appliedRelease))
-  else url.searchParams.delete('release')
+  for(const key of ['controller','brain','policy','release','support'])url.searchParams.delete(key)
   if(state.elastic)url.searchParams.set('inertia','1')
   else url.searchParams.delete('inertia')
   if(!state.explode){
@@ -244,20 +232,7 @@ async function click(action,v) {
       state.wear=v
       await studio.ana.dress(v==='linen'?{shirt:'linen',trousers:'jeans',shoes:'boots'}:{shirt:'navy',trousers:'brown',shoes:'black'})
       break
-    case 'apply-standing':case 'reset-standing':
-      await layersOff()
-      if(action==='reset-standing')state.standing={...standingDefaults}
-      await studio.motion('balance')
-      state.move='balance';state.group=groupOf('balance');state.hilly=false
-      appliedRelease=state.standing.release
-      studio.state.setStanding(state.standing)
-      resetData();updateURL();playback(true)
-      notify(state.limp?'Muscles are switched off':'Balance restarted')
-      break
     case 'defaults':
-      state.standing={...standingDefaults}
-      appliedRelease=state.standing.release
-      studio.state.setStanding(state.standing)
       Object.assign(state,{tighten:0,elastic:false,boot:'0',strength:100,recovery:true,limp:false,wear:'studio'})
       studio.ana.layers.soft.gpu.setSurfaceScale(1)
       studio.setting('elastic',false);updateURL()
@@ -290,14 +265,6 @@ async function click(action,v) {
 }
 function action(id,v) {
   switch(id) {
-    case 'controller':{
-      const url=new URL(location.href)
-      if(direct)url.searchParams.delete('controller')
-      else url.searchParams.set('controller','direct')
-      url.searchParams.set('network',state.layout||'spectral')
-      location.assign(url)
-      return
-    }
     case 'layout':case 'network':
       state.layout=v??(state.layout?'':'spectral')
       if(state.layout && narrow.matches)suite.classList.add('closed')
@@ -332,8 +299,6 @@ function update(el) {
     el.style.setProperty('--fill',100*(v-el.min)/(el.max-el.min)+'%')
     el.parentElement.querySelector('output').textContent=v+el.dataset.unit
   }
-  if(k==='tuning'){state.tuning=v;refresh();return}
-  if(k==='gain'){state.standing[state.tuning]=v;return}
   if(k==='view'){home(v);updateURL();return}
   if(k==='spread'){travel=0;showSpread(v);dirty=true;return}
   if(k==='assembly'){
@@ -364,12 +329,6 @@ function update(el) {
       updateURL()
     })
     if(k==='activation'){updateURL();refresh()}
-    if(k==='support'){
-      room.support=v
-      if(!state.explode)home(v?'feet':'body')
-      updateURL()
-      refresh()
-    }
     if(k==='grid') { room.grid=+v;mark('grid',v) }
     if(k==='water')room.water=v/100
     if(k==='wind')room.wind=v
@@ -436,35 +395,30 @@ function metrics() {
   const pad=x=>String(Math.floor(x)).padStart(2,'0')
   $('#time').textContent=pad(seconds/60)+':'+pad(seconds%60)+'.'+pad(seconds*100%100)
   $('#tick').textContent=t+' ticks'
-  if(state.tab==='Motion' && state.support){
-    const {steps,forwardLandings,soleSlip}=actor.gait
-    $('#steps').textContent=steps??0
-    $('#forward').textContent=forwardLandings??0
-    for(const i of [0,1]){
-      const row=soleSlip?.[i]
-      $('#sole-'+i).textContent=row ? (row.path*1000).toFixed(1)+' mm' : '—'
-    }
-  }
   if(state.tab==='Body'){
     const peak=$('#neural-peak')
     if(peak){
       $('#spine-energy').textContent=actor.spineEnergy.toFixed(3)+' J'
-      peak.textContent=actor.neuralPeak.toFixed(3)+(direct?'':' Nm')
+      peak.textContent=actor.neuralPeak.toFixed(3)
       const data=actor.neuralState
-      if(data){
-        const read=k=>data[senses.indexOf(k)].toFixed(2)
+      if(!data){
+        $('#retina').textContent=$('#sound').textContent='—'
+        for(const el of document.querySelectorAll('.neural i')){el.removeAttribute('style');el.title=''}
+      }else{
+        const read=k=>data[sensors.indexOf(k)].toFixed(2)
         $('#retina').textContent=read('leftPop')+' / '+read('rightPop')
         $('#sound').textContent=read('sound')
         for(let i=0;i<cells;i++){
           const v=data[features+i],bar=$('#cell-'+i)
-          bar.style.setProperty('--v',50*v+'%')
-          bar.textContent=v.toFixed(2)
+          bar.style.background=v<0?'#ff8677':'#6af7dc'
+          bar.style.opacity=.18+.82*Math.min(1,Math.sqrt(Math.abs(v)))
+          bar.title='Central '+(i+1)+' · '+v.toFixed(4)
         }
       }
     }
     const activation=actor.network.activation
     const mean=corePaths.reduce((s,i)=>s+activation[i]**2,0)/corePaths.length
-    if(!direct)$('#core-rms').textContent=(100*Math.sqrt(mean)).toFixed(1)+'%'
+    $('#core-rms').textContent=(100*Math.sqrt(mean)).toFixed(1)+'%'
     for(const i of [0,1]){
       const row=actor.palmMotion?.[i], cell=$('#palm-'+i)
       if(cell)cell.textContent=row ? (row.offset*(i?-1000:1000)).toFixed(2)+' mm' : '—'
@@ -501,7 +455,7 @@ function fit() {
   if(view==='body')target[1]=Math.max(.42,target[1]+.20)
   target[1]+=lift
   const opening=state.spread/100
-  const distance=view==='right'||view==='left' ? .47/Math.min(1,a) : view==='feet' && state.support ? 1.85/Math.min(1,a) : view==='face' && state.explode ? (.81+1.02*opening)/Math.min(1,a) : view==='body'?Math.max(3.72+opening*1.4,(2.24+opening*2.55)/a):studio.route.far(view,a)
+  const distance=view==='right'||view==='left' ? .47/Math.min(1,a) : view==='face' && state.explode ? (.81+1.02*opening)/Math.min(1,a) : view==='body'?Math.max(3.72+opening*1.4,(2.24+opening*2.55)/a):studio.route.far(view,a)
   $('#compass').setAttribute('transform','rotate('+yaw*180/Math.PI+' 36 36)')
   $('#yaw').textContent=Math.round((yaw*180/Math.PI%360+360)%360)+'°'
   return cameraView(target,yaw,pitch,distance/zoom,pan)
@@ -548,7 +502,7 @@ async function frame(now) {
     const camera=fit()
     if(state.layout){
       inspector??=network($('#network'),$('#node'),canvas,studio,()=>{dirty=true})
-      inspector(state.layout,camera,state.limp,direct)
+      inspector(state.layout,camera,state.limp)
     }
     await studio.render(camera,spread,capture?save:null,state.activation,state.layout?$('#network'):null)
     $('#loading').hidden=true
@@ -569,15 +523,13 @@ async function frame(now) {
   if(!stopped)requestAnimationFrame(frame)
 }
 preset();refresh();playback(false)
-openStudio(canvas,room,title,fail,direct?trial.actor:undefined).then(async result=>{
+openStudio(canvas,room,title,fail).then(async result=>{
   studio=result
-  if(appliedRelease!==standingDefaults.release)studio.state.setStanding(state.standing)
   studio.ana.layers.soft.gpu.setSurfaceScale(1-state.tighten/100)
   if(state.elastic)studio.setting('elastic',true)
   if(Object.hasOwn(allMoves,motion)){await move(motion);playback(false)}
   const initialView=query.get('view')
   if(Array.from($('[data-key=view]').options).some(o=>o.value===initialView))home(initialView)
-  else if(room.support)home('feet')
   if(!preview && motion==='hands')updateURL()
   if(preview)await inspect()
   else if(state.layer!=='Dressed') {

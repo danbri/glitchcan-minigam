@@ -22,7 +22,7 @@ export function probeMuscles(){
 }
 
 const M=L.motors
-// Tick, length, enabled, mode, hand, recover, scale. Then global senses,
+// Tick, length, enabled, mode, hand, recover, scale. Then recurrent sensor outputs,
 // posterior hidden state, local feedback and three vectors per motor.
 const obs=7,hidden=obs+features,local=hidden+cells,mean=local+4*M,raw=mean+M,command=raw+M
 const physical=command+M,width=physical+measures.length

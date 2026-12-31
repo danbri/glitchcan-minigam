@@ -1,3 +1,4 @@
+import { cells,features,muscleLayout as L,policyRound } from '../engine/ana/ctrnn-gpu.js'
 import { circuit,project } from './circuit.js'
 
 const mint='#6af7dc',coral='#ff8677',neutral='#c5d1dc',ink='#061422'
@@ -19,15 +20,15 @@ function spectral({order},w,h){
       n.x=w/2+side*(w*.43-Math.floor(i/rows)*Math.min(24,.25*w/cols)-y*y*.19*w)
     })
   }
+  const rows=12,cols=Math.ceil(cells.length/rows)
   cells.forEach((n,i)=>{
-    const angle=Math.PI*(i+.5)*2/cells.length
-    n.x=w*(.5-.126*Math.cos(angle))
-    n.y=cy-span*.29*Math.sin(angle)
+    n.x=w*(.32+.30*(Math.floor(i/rows)+.5)/cols)
+    n.y=cy+((i%rows+.5)/rows-.5)*Math.min(span,rows*21)
   })
 }
 
 // Pack neighbours on a screen-space grid around the projected link.
-// Search by distance, giving the six cells first choice.
+// Search by distance, giving central cells first choice.
 function physical(graph,w,h,anchor){
   const gap=clamp(Math.sqrt(w*Math.max(1,h-88)/graph.nodes.length)*.62,4,13)
   const taken=new Set(),cols=Math.max(1,Math.floor((w-24)/gap))
@@ -49,8 +50,28 @@ function physical(graph,w,h,anchor){
 
 export function network(canvas,select,stage,studio,invalidate){
   const actor=studio.state,graph=circuit(actor.neuralPolicy)
-  const {nodes,edges,direct}=graph,ctx=canvas.getContext('2d')
-  const groups={sense:'Senses',cue:'Cues',cell:'Recurrent cells',out:direct?'Muscle excitation':'Joint requests'}
+  const {nodes,edges}=graph,ctx=canvas.getContext('2d')
+  const groups={sensor:'Sensors',cue:'External cues',cell:'Central cells',out:'Muscle excitation'}
+  const density=document.querySelector('#density')
+  let dense=false
+  density.onclick=()=>{
+    dense=!dense
+    density.setAttribute('aria-pressed',dense)
+    invalidate()
+  }
+  // Give every node a visible connection. Focus always reveals every incident weight.
+  const overview=new Set()
+  for(const n of nodes){
+    let incoming,outgoing
+    for(const e of n.edges){
+      if(e.a===e.b)continue
+      if(e.a===n&&(!outgoing||Math.abs(e.w)>Math.abs(outgoing.w)))outgoing=e
+      if(e.b===n&&(!incoming||Math.abs(e.w)>Math.abs(incoming.w)))incoming=e
+    }
+    if(incoming)overview.add(incoming)
+    if(outgoing)overview.add(outgoing)
+  }
+  const batches=[edges.filter(e=>e.w>0),edges.filter(e=>e.w<0),edges.filter(e=>!e.w)]
   graph.physical=nodes.slice().sort((a,b)=>Number(b.group==='cell')-Number(a.group==='cell'))
   graph.offsets=[]
   for(let i=-22;i<=22;i++)for(let j=-22;j<=22;j++)graph.offsets.push([i,j])
@@ -104,7 +125,7 @@ export function network(canvas,select,stage,studio,invalidate){
     invalidate()
   })
   const peak=Math.max(.001,...edges.map(e=>Math.abs(e.w)))
-  return function draw(layout,camera,limp,round){
+  return function draw(layout,camera,limp){
     const w=canvas.clientWidth,h=canvas.clientHeight
     if(!w||!h)return
     const scale=Math.min(2,devicePixelRatio)
@@ -128,7 +149,22 @@ export function network(canvas,select,stage,studio,invalidate){
       for(const n of linked){ctx.moveTo(n.x,n.y);ctx.lineTo(...anchor(n.link))}
       ctx.stroke()
     }
-    for(const {a,b,w:weight} of focus?focus.edges:edges){
+    if(dense&&!focus){
+      ctx.lineWidth=.5
+      ctx.globalAlpha=.09
+      for(const batch of batches){
+        if(!batch.length)continue
+        ctx.strokeStyle=tint(batch[0].w)
+        ctx.beginPath()
+        for(const {a,b} of batch){
+          ctx.moveTo(a.x,a.y)
+          if(a===b)ctx.arc(a.x+3,a.y-3,4,0,2*Math.PI)
+          else ctx.lineTo(b.x,b.y)
+        }
+        ctx.stroke()
+      }
+    }
+    for(const {a,b,w:weight} of focus?focus.edges:overview){
       const k=Math.sqrt(Math.abs(weight)/peak)
       ctx.strokeStyle=tint(weight)
       ctx.globalAlpha=focus ? (weight ? .38+.55*k : .12) : .036+.19*k
@@ -145,9 +181,11 @@ export function network(canvas,select,stage,studio,invalidate){
     }
     ctx.textAlign='center';ctx.textBaseline='middle'
     function dot(n){
-      const cell=n.group==='cell',r=cell?(layout==='physical'?7:10):n===focus?6:3.6
+      const cell=n.group==='cell',r=n===focus?6:cell?4:3.4
       ctx.globalAlpha=linked.has(n)?1:.24
-      ctx.beginPath();ctx.arc(n.x,n.y,r,0,2*Math.PI)
+      ctx.beginPath()
+      if(cell||n.group==='cue')ctx.rect(n.x-r,n.y-r,r*2,r*2)
+      else ctx.arc(n.x,n.y,r,0,2*Math.PI)
       ctx.fillStyle=ink;ctx.fill()
       ctx.strokeStyle=n===focus?'white':n.v==null?'#8696a5':tint(n.v)
       ctx.lineWidth=n===focus?2.6:1.2;ctx.stroke()
@@ -155,9 +193,9 @@ export function network(canvas,select,stage,studio,invalidate){
         ctx.beginPath();ctx.arc(n.x,n.y,r*Math.min(1,Math.sqrt(Math.abs(n.v))),0,2*Math.PI)
         ctx.fillStyle=tint(n.v);ctx.fill()
       }
-      if(cell){
+      if(cell&&n===focus){
         ctx.fillStyle=Math.abs(n.v)>.35?ink:'white'
-        ctx.font='bold 10px Inter';ctx.fillText(n.ordinal+1,n.x,n.y)
+        ctx.font='bold 8px Inter';ctx.fillText(n.ordinal+1,n.x,n.y)
       }
     }
     for(let i=graph.physical.length-1;i>=0;i--)if(graph.physical[i]!==focus)dot(graph.physical[i])
@@ -165,11 +203,11 @@ export function network(canvas,select,stage,studio,invalidate){
     ctx.globalAlpha=1
     ctx.fillStyle='#05111eed';ctx.fillRect(0,0,w,30);ctx.fillRect(0,h-32,w,32)
     ctx.fillStyle='#e4f3fa';ctx.font='550 12px Inter'
-    const title=direct?'PPO trial '+round+'   ·   67 inputs   /   6 cells   /   150 muscles':'v3   ·   47 senses   /   6 cells   /   22 joint requests'
+    const title=features+' sensors   ·   '+cells+' central   ·   '+L.motors+' muscles'
     ctx.fillText(title,w/2,15,w-12)
     const time=focus?.tau?'   ·   τ '+Math.round(1000*focus.tau)+' ms':''
     const detail=focus?focus.name+'   '+signed(focus.v)+time:
-      !sample?'Step or play to sample the network':limp?'Muscles off':'Tap a node   ·   '+edges.length+' links   ·   + mint   − coral'
+      !sample?'Step or play to sample the network':limp?'Muscles off':'PPO '+policyRound+'   ·   '+(dense?edges.length+' links':'Strongest links')+'   ·   + mint   − coral'
     ctx.fillStyle=focus?tint(focus.v):neutral
     ctx.fillText(detail,w/2,h-16,w-10)
     canvas.setAttribute('aria-label',title+' · '+detail)

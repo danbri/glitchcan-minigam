@@ -1,6 +1,6 @@
 // End-to-end probe. No pose writes. Only the room and external pushes differ.
 export async function checkBrain(device,batch,module,studioActor){
-  const {senses,cells,features,brainWords,outputs,parameterCount}=await import('./ctrnn-gpu.js')
+  const {sensors,cells,features,muscleLayout:{brainWords,motors:outputs,parameters:parameterCount}}=await import('./ctrnn-gpu.js')
   const U=GPUBufferUsage
   const actors=Array.from({length:7},(_,i)=>{
     const runtime=new WebAssembly.Instance(module,{}).exports
@@ -28,7 +28,7 @@ export async function checkBrain(device,batch,module,studioActor){
     if(!data.every(Number.isFinite))throw Error('Nonfinite state')
     return actors.map((a,i)=>{
       const v=data.slice(i*brainWords,(i+1)*brainWords)
-      return {x:Object.fromEntries(senses.map((k,j)=>[k,v[j]])),
+      return {x:Object.fromEntries(sensors.map((k,j)=>[k,v[j]])),
         h:[...v.slice(features,features+cells)],u:[...v.slice(features+cells,features+cells+outputs)]}
     })
   }

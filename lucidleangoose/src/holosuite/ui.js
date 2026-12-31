@@ -1,6 +1,5 @@
 import { views, assemblies, gestures } from './view.js'
-import { cells } from '../engine/ana/ctrnn-gpu.js'
-import { standingDefaults, standingLimits } from '../engine/ana/motor-gpu.js'
+import { cells,features,muscleLayout,policyRound } from '../engine/ana/ctrnn-gpu.js'
 import { linkCount, jointCount, muscleCount } from '../engine/ana/anatomy-gpu.js'
 import {
   createElement, BrainCircuit, PersonStanding, Layers3, Box, Wind, SlidersHorizontal,
@@ -67,6 +66,7 @@ export function shell() {
     <div id="network-bar" hidden>
       <button data-action="layout" data-val="spectral">Spectral</button>
       <button data-action="layout" data-val="physical">Physical</button>
+      <button id="density" aria-pressed="false" title="Show all links">All links</button>
       <select id="node" aria-label="Inspect a network node"><option value="">All nodes</option></select>
       <button id="weights" aria-label="Inspect weights" title="Inspect weights" disabled>${icon('Activity')}</button>
       ${btn('network','X','Close network')}
@@ -103,36 +103,22 @@ export function shell() {
      <p>Drag to orbit. Pinch to zoom and drag two fingers together to pan. Tap the focus icon to frame Ana, or the orbit icon to turn automatically.</p>
      <p>Tap Explode to separate the internal fields. Drag Separation to follow their paths in either direction. Tap Join to return. Use Expand view to hide the panels, then Show controls to restore them.</p>
      <p>Use the bottom controls to restart, play or pause and step one frame. Tap Skin to compare surfaces. Floor markings are in Room and Apply push is in Motion.</p>
-     <p>Tap Network or press N. Spectral orders nodes by connection weights within each group. Physical groups them near their moving body regions. Cells sit near the chest for reference. Tap a node to see its value and connections. Use the waveform button to inspect incoming and outgoing weights. Tap empty space to clear. Mint means positive, coral negative, grey zero. Lines encode weights and dots encode the latest state.</p>
+     <p>Tap Network or press N. Spectral orders nodes by connection weights within each group. Physical groups them near their moving body regions. Central cells form a diagram around the torso. Cues are external inputs. The overview shows the strongest links at each node. Tap All links for the full graph. Tap a node to see its value and connections. Use the waveform button to inspect incoming and outgoing weights. Tap empty space to clear. Mint means positive, coral negative, grey zero. Lines encode weights and dots encode the latest state.</p>
      <p>Keyboard shortcuts include R for restart, Space for play or pause, . for step, F for frame, O for orbit, S for Skin, G for markings and P for push.</p>
      <p>Ana uses muscle-driven WebGPU mechanics. The graph shows mean activation of 72 body paths. Speed is measured at the centre of mass. Movements are experimental and she can lose her balance.</p>
      <p>Wind applies a chest impulse and sphere drag. Water affects the spheres. The props collide with each other and the floor. They do not yet collide with Ana.</p></dialog>`
 }
 
-const names={
-  release:'Muscle release', kneeBend:'Extra knee bend', pressureGain:'Balance response', pressureFeedback:'Pressure correction',
-  liftK:'Leg support', liftD:'Vertical damping', pelvisK:'Pelvis righting', pelvisD:'Pelvis damping',
-  pitchK:'Trunk pitch', pitchD:'Pitch damping', rollK:'Trunk roll', rollD:'Roll damping',
-  ankleK:'Ankle stiffness', ankleD:'Ankle damping', kneeK:'Knee stiffness', kneeD:'Knee damping',
-}
-function standingPanel(s){
-  const k=s.tuning, value=standingDefaults[k]
-  const step=k==='kneeBend'?.005:k==='pelvisK'||k==='pelvisD'?.01:value>=300?10:value>=10?1:.05
-  return section('Controller','<span>WebGPU · CTRNN</span>')+
-      hint(s.direct?'Experimental muscle PPO · round '+s.direct+'. Trained on quiet stance only. Ana still falls. Movements are cues only.':'Default v3 · 22 joint requests feed muscle recruitment.')+
+function controllerPanel(s){
+  return section('Muscle controller','<span>WebGPU · CTRNN</span>')+
+      hint('PPO round '+policyRound+' · '+features+' sensors, '+cells+' central cells and '+muscleLayout.motors+' muscle actuators. Training starts with quiet stance. Ana can fall. Movement choices supply cues.')+
       btn('network','BrainCircuit','CTRNN network',s.layout?'Hide network':'Show network','wide')+
-      btn('controller','RotateCcw','Reload with a different controller',s.direct?'Return to default':'Try muscle PPO · reload','wide')+
       '<div class="mass-pair">Spine · stored energy <output id="spine-energy">—</output></div>'+
-      '<div class="mass-pair">'+(s.direct?'Peak excitation':'Peak effort adjustment')+' <output id="neural-peak">—</output></div>'+
+      '<div class="mass-pair">Peak excitation <output id="neural-peak">—</output></div>'+
       '<div class="mass-pair"><span>Vision L / R <output id="retina">—</output></span><span>Impact <output id="sound">—</output></span></div>'+
-      '<div class="neural" aria-label="Recurrent cell states">'+Array.from({length:cells},(_,i)=>'<output id="cell-'+i+'">—</output>').join('')+'</div>'+
-      hint('Relax all muscles keeps passive joint tension. Spine energy tracks the elastic bend and twist of the lower back.')+
-    (s.direct?'':section('Standing balance','<span>Core <output id="core-rms">—</output></span>')+
-    options('tuning',names,k,'Reflex')+
-    range('gain','Default '+value,s.standing[k],...standingLimits[k],step,k==='kneeBend'?' rad':'')+
-    btn('apply-standing','PersonStanding','Apply changes and restart Balance','Apply and stand','primary')+
-    btn('reset-standing','RotateCcw','Restore all standing defaults and restart Balance','Restore standing defaults','wide')+
-    hint(k==='release'?'In quiet stance, let opposing muscles relax between corrections. Set zero to compare, then tap Apply and stand.':'Adjust one or more reflexes, then apply. Core shows RMS activation of eight trunk muscle paths. Try a push under Motion.'))+'<hr>'
+      '<div class="mass-pair">Core activation <output id="core-rms">—</output></div>'+
+      '<div class="neural" aria-label="Central cell states">'+Array.from({length:cells},(_,i)=>'<i id="cell-'+i+'"></i>').join('')+'</div>'+
+      hint('The eye reduces a 16 × 12 view to salience and contrast on each side. Select a sensor in Network to inspect its filtered signal. Relaxing muscles preserves passive joint tension.')+'<hr>'
 }
 export function panel(s) {
   const titles={Motion:'Motion library',Room:'Environment',Objects:'Objects',Anatomy:'Anatomy',Body:'Body settings'}
@@ -140,22 +126,14 @@ export function panel(s) {
   if(s.tab==='Motion') {
     const cards=Object.fromEntries(Object.entries(library[s.group]).map(([id,label])=>[id,sketch(id)+label]))
     body=choices('group',{Study:'Study',Travel:'Travel',Action:'Action'},s.group)+choices('move',cards,s.move,'cards')
-    if(s.support) body+=section('Foot support')+
-      '<div class="mass-pair"><span>Loaded steps <output id="steps">—</output></span><span>Forward transfers <output id="forward">—</output></span></div>'+
-      hint('Steps count landings that take weight since restart. Forward transfers count changes of supporting foot with over 8 cm of body advance within 0.75 s in this motion.')+
-      section('Estimated sole slip')+
-      '<div class="mass-pair soles"><span>Right <output id="sole-0">—</output></span><span>Left <output id="sole-1">—</output></span></div>'+
-      hint('Distance sliding along the floor while upright and carrying over 10% of body weight in this motion.')
     if(s.move==='hands') body+=section('Gesture')+choices('hand',gestures,s.hand)
     if(s.move==='face') body+=options('mood',s.moods,s.mood,'Expression')
     body+='<hr>'+section('Balance test',icon('Crosshair'))+range('impulse','Impulse',s.impulse,4,70,1,' N·s')+
       choices('direction',{front:'Front',back:'Back',left:'Left',right:'Right'},s.direction)+btn('push','Zap','Apply push (P)','Apply push','primary')+
       (s.move==='balance'?btn('trial','RotateCcw','Restart with the selected push after 0.5 seconds','Restart · push at 0.5 s','wide'):'')+
-      (s.direct?'':toggle('support','Balance map',s.support))+
-      (s.support?hint('Mint rings show pressure under each foot. The amber cross estimates where support is needed. The violet diamond marks the planned ankle landing. Use Feet to look down.'):'')+
       toggle('recovery','Try to get up',s.recovery)
   }
-  if(s.tab==='Body') body=standingPanel(s)+tensionControl(s)+section('Palm inertia')+
+  if(s.tab==='Body') body=controllerPanel(s)+tensionControl(s)+section('Palm inertia')+
     '<div class="mass-pair palms"><span>Right <output id="palm-0">—</output></span><span>Left <output id="palm-1">—</output></span></div>'+
     hint('Pad movement relative to the hand bones. Positive is towards the back of the hand. Try Shadowbox.')+'<hr>'+
     toggle('elastic','Thigh inertia · experimental',s.elastic)+

@@ -12,7 +12,7 @@ const { readHeadSdf }=await import('../src/engine/characters/skin-shell.js')
 const {palmMaterial}=await import('../src/engine/ana/palm-material.js')
 const material=palmMaterial()
 const cycle=process.argv.includes('--cycle')
-const motor=['stance.json','retina-gpu.js','ctrnn-gpu.js','thigh-modes.json','palm-modes.json','controller.wasm','motor-gpu.js','anatomy-gpu.js','hip-wrap.js','mechanics-gpu.js',
+const motor=['muscle-policy.json','retina-gpu.js','ctrnn-gpu.js','thigh-modes.json','palm-modes.json','controller.wasm','motor-gpu.js','anatomy-gpu.js','hip-wrap.js','mechanics-gpu.js',
   'contacts-gpu.js','walk.json','sports.json','rise.json','sprint.json','trail.json','hand-tissue.js']
 const joints=await rest(true)
 const a=(await clothesMesh(who,joints,true)).userData

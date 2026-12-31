@@ -38,9 +38,6 @@ struct Chamber {
   kick:vec4f, // impulse in world axes, selected index
   counts:vec4u, // number of balls and profile points
   profile:array<vec4f,128>,
-  mapScale:vec4f,
-  captureGoal:vec4f,
-  soles:array<vec4f,2>
 }
 `
 const physics = common + `
@@ -202,28 +199,6 @@ fn haze(d:vec3f)->vec3f{
    let b=balls[k].p;
    c*=1.-.78*exp(-dot(x-b.xz,x-b.xz)/(.04+.07*b.y))/(.7+b.y);
  }
- // Quantities from one committed controller observation, in reference
- // metres. Scale once to match this actor's visible geometry.
- let scale=room.mapScale.x;
- if(scale>0. && (room.soles[0].z+room.soles[1].z>0. || room.soles[0].w+room.soles[1].w>0.)){
-   let px=max(aa.x,aa.y);
-   for(var k=0u;k<2;k++){
-     let sole=room.soles[k];
-     if(sole.z>.01){
-       let r=distance(x,sole.xy*scale);
-       let load=min(1.,sole.z);
-       c+=cyan*(.35+.65*load)*lineRoom(r-(.075+.045*load)*scale,.004,px);
-     }
-     if(sole.w>.5){
-       let delta=abs(x-room.captureGoal.zw*scale);
-       let diamond=delta.x+delta.y;
-       c+=vec3f(.90,.46,1.6)*lineRoom(diamond-.108*scale,.005,px);
-     }
-   }
-   let tip=abs(x-room.captureGoal.xy*scale);
-   let plus=max(min(tip.x,tip.y),max(tip.x,tip.y)-.065*scale);
-   c+=vec3f(1.8,.63,.07)*lineRoom(plus,.006,px);
- }
  if (room.air.z>i.p.y && room.air.z>0.) {
    let wave=sin(16.*x.x+room.style.z*1.8+sin(x.y*13.))+sin(22.*x.y+room.style.z*2.2+x.x*7.);
    c=mix(c,vec3f(.008,.17,.27)+.04*wave+.10*pow(.5+.25*wave,8.),.64);
@@ -255,7 +230,7 @@ export function site(room) {
 export async function build({ device, asset }, ana, room) {
   const U=GPUBufferUsage, S=GPUShaderStage
   const map=16+128*4
-  const data=new Float32Array(map+16), ints=new Uint32Array(data.buffer)
+  const data=new Float32Array(map), ints=new Uint32Array(data.buffer)
   const params=asset('Chamber',data,U.UNIFORM)
   const sphere=asset('Weights',new Float32Array(8*(capacity+1)),U.STORAGE|U.COPY_SRC)
   const bind = layout => device.createBindGroup({layout,entries:[params,sphere].map((buffer,binding)=>({binding,resource:{buffer}}))})
@@ -294,9 +269,8 @@ export async function build({ device, asset }, ana, room) {
       data.set([room.wind*Math.cos(room.bearing),room.wind*Math.sin(room.bearing),room.water,room.dt,
         room.floor,room.grid,room.time,room.selected,...(room.kick ?? [0,0,0,-1])])
       ints.set([room.objects.length,profile?.length ?? 0],12)
-      data[map]=room.support && !room.inspect ? ana.state.supportScale??0 : 0
-      device.queue.writeBuffer(params,0,data,0,map+4)
-      if(data[map])ana.state.copySupport(cmd,params,4*(map+4))
+      device.queue.writeBuffer(params,0,data)
+
       for(const {id,data} of room.commands) device.queue.writeBuffer(sphere,32*id,Float32Array.from(data))
       if(room.commands.some(c=>c.id===0))device.queue.writeBuffer(sphere,32*capacity,new Float32Array(8))
       ana.state.perceive({buffer:sphere,count:room.objects.length,air:[data[0],data[1]]})

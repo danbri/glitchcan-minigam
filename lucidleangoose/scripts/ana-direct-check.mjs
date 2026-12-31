@@ -172,7 +172,7 @@ try {
       }
       if(split)for(const {path,expected} of tracks){
         // Also detach at an actual GPU boundary. The continuation must
-        // carry all 156 recurrent values from that same body.
+        // carry all 317 recurrent values from that same body.
         for(const begin of [0,4]){
           const initial=begin?{kind:probe.kind,body:path[0].body,seconds:path[0].seconds,
             tick:path[begin-1].tick,...expected[begin-1]}:undefined

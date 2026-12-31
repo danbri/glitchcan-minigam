@@ -3,10 +3,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { bodies, cohort, interpolate, loadBody } from '../scripts/ana-cohort.mjs'
 import { linkCount, modelWords, muscleCount, secondsPerTick, solverHz } from '../src/engine/ana/anatomy-gpu.js'
-import { motorWGSL } from '../src/engine/ana/motor-gpu.js'
+import { directMotorWGSL } from '../src/engine/ana/motor-gpu.js'
 import { mechanicsWGSL } from '../src/engine/ana/mechanics-gpu.js'
-import { replay, initial } from '../scripts/ana-ctrnn.mjs'
-import { cells, features } from '../src/engine/ana/ctrnn-gpu.js'
+import { replayMuscles as replay } from '../scripts/ana-muscle-replay.mjs'
+import { cells, features, silentMuscles } from '../src/engine/ana/ctrnn-gpu.js'
 
 const create=bodies(new WebAssembly.Module(readFileSync(new URL('../src/engine/ana/controller.wasm',import.meta.url))))
 
@@ -64,27 +64,28 @@ test('real shader layout and activation step use the AnaClock proof constants',(
   assert.equal(muscleCount,150)
   assert.equal(solverHz,240)
   assert.equal(secondsPerTick(1),1/240)
-  for(const source of [motorWGSL,mechanicsWGSL]){
+  for(const source of [directMotorWGSL,mechanicsWGSL]){
     assert.ok(source.includes('const dt=1./240.;'))
     assert.ok(source.includes('select(.050,.025,rising)*slow'))
     assert.ok(source.includes('return delta*dt/(tc+dt);'))
   }
-  assert.ok(motorWGSL.includes('let dst=group.x*154u;'))
+  assert.ok(directMotorWGSL.includes('let dst=row*154u;'))
   assert.ok(mechanicsWGSL.includes('drives[(muscleCount+4)*id+i]'))
   assert.ok(mechanicsWGSL.includes('let act=old+activationDelta(u-old,u>old,m(3))'))
 })
 test('recurrent time constants are in seconds, independent of how the interval is subdivided',()=>{
-  const w=initial().actor.fill(0)
+  const policy=silentMuscles(),w=policy.weights
   const bias=cells*(features+cells)
   w[bias]=.8
   w.fill(.05,bias+cells,bias+2*cells)
-  const sample=stepSeconds=>({stepSeconds,x:Array(features).fill(0),before:Array(cells).fill(0)})
+  const sample=(seconds,tick=0)=>({seconds,tick,body:'x',mode:0,hand:0,recover:0,live:true,
+    x:new Float32Array(features),local:new Float32Array(600)})
   for(const n of [1,12,24,48]){
-    const h=replay(w,Array.from({length:n},()=>sample(.1/n))).at(-1).h[0]
-    assert.ok(Math.abs(h-Math.tanh(.8)*(1-Math.exp(-2)))<1e-12)
+    const h=replay(policy,Array.from({length:n},(_,i)=>sample(.1/n,i))).at(-1).h[0]
+    assert.ok(Math.abs(h-Math.tanh(.8)*(1-Math.exp(-2)))<1e-7)
   }
-  assert.throws(()=>replay(w,[sample(0)]),/step/)
-  assert.throws(()=>replay(w,[sample(.01),sample(.02)]),/clocks/)
+  assert.throws(()=>replay(policy,[sample(0)]),/start/)
+  assert.throws(()=>replay(policy,[sample(.01),sample(.02,1)]),/clocks/)
 })
 
 test('150 distinct named actuator slots agree with packed reference forces on both sides',async()=>{

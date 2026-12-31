@@ -1,32 +1,40 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { circuit,project,spectralOrder } from '../src/holosuite/circuit.js'
 import { defaultWeights,features, cells, muscleLayout as L } from '../src/engine/ana/ctrnn-gpu.js'
 import { cameraView } from '../src/holosuite/view.js'
-import trial from '../src/holosuite/direct-quiet.json' with {type:'json'}
+import { expandedLearner } from '../scripts/ana-expand.mjs'
 
-test('the experimental view reads only actor weights from a saved PPO checkpoint',()=>{
-  const path=new URL('../docs/people-body/direct-quiet/round-'+trial.round+'.json',import.meta.url)
-  const {state}=JSON.parse(readFileSync(path,'utf8'))
-  assert.deepEqual(trial,{round:state.round,actor:state.actor})
+test('the wider policy inherits the direct muscle optimizer and has distinct new cells',()=>{
+  const state=expandedLearner('0'.repeat(40))
+  assert.equal(state.actor.weights.length,L.parameters)
+  assert.equal(state.actorAdam.step,48)
+  assert.equal(state.decisions,25200)
+  for(let i=0;i<cells;i++){
+    assert.ok(state.actor.weights.slice(i*features,(i+1)*features).some(Boolean))
+    assert.ok(state.actor.weights[L.rowStart+i])
+  }
 })
 
-for(const policy of [trial.actor,{kind:'ana-ctrnn-v3',weights:defaultWeights()}]){
+{
+  const policy=defaultWeights()
   test(policy.kind+' preserves GPU sample order and accounts for each coefficient once',()=>{
-    const {nodes,edges,order,direct}=circuit(policy)
+    const {nodes,edges,order}=circuit(policy)
     const outputs=nodes.filter(n=>n.group==='out')
-    const inputs=nodes.filter(n=>n.group==='cue'||n.group==='sense')
+    const inputs=nodes.filter(n=>n.group==='cue'||n.group==='sensor')
     const hidden=nodes.filter(n=>n.group==='cell')
-    assert.equal(inputs.length,direct?67:47)
-    assert.equal(outputs.length,direct?150:22)
+    assert.equal(inputs.length,67)
+    assert.equal(outputs.length,150)
     assert.equal(new Set(outputs.map(n=>n.name)).size,outputs.length)
-    assert.deepEqual(new Set(order),new Set(nodes))
-    assert.equal(edges.length,direct?1488:450)
-    assert.equal(new Set(edges.map(e=>e.index)).size,edges.length)
+    assert.deepEqual(new Set(order.map(n=>n.id)),new Set(nodes.map(n=>n.id)))
+    assert.equal(edges.length,40637)
+    assert.equal(hidden.length,120)
+    const learned=edges.filter(e=>e.index!==null)
+    assert.equal(edges.length-learned.length,features)
+    assert.equal(new Set(learned.map(e=>e.index)).size,learned.length)
     const w=policy.weights
-    for(const e of edges)assert.equal(e.w,w[e.index])
-    const indices=edges.map(e=>e.index)
+    for(const e of learned)assert.equal(e.w,w[e.index])
+    const indices=learned.map(e=>e.index)
     for(const [i,n] of hidden.entries()){
       assert.equal(n.slot,features+i)
       assert.equal(n.tau,w[L.tau+i])
@@ -37,16 +45,15 @@ for(const policy of [trial.actor,{kind:'ana-ctrnn-v3',weights:defaultWeights()}]
     for(const [i,n] of outputs.entries()){
       assert.equal(n.slot,features+cells+i)
       for(const a of hidden)assert.ok(n.edges.some(e=>e.a===a&&e.b===n))
-      if(!direct)continue
       const k=L.rowStart+i*L.rowWidth+cells
       assert.equal(n.bias,w[k])
       assert.equal(n.tau,w[k+1])
-      assert.deepEqual([...n.local],w.slice(k+3,k+7))
+      assert.deepEqual(n.local,w.slice(k+3,k+7))
       indices.push(k,k+1,k+3,k+4,k+5,k+6)
     }
     assert.deepEqual(indices.sort((a,b)=>a-b),Array.from(w.keys()))
     assert.ok(nodes.every(n=>Number.isInteger(n.link)&&n.link>=0&&n.link<49))
-    if(direct)assert.deepEqual([72,92,107,127].map(i=>outputs[i].link),[17,29,34,46])
+    assert.deepEqual([72,92,107,127].map(i=>outputs[i].link),[17,29,34,46])
   })
 }
 
