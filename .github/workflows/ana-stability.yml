@@ -45,7 +45,7 @@ jobs:
       - name: Select Chrome on the runner
         run: echo "CHROMIUM=$(command -v google-chrome)" >> "$GITHUB_ENV"
       - name: Check recurrent gradients, checkpoints and muscle-only wiring
-        run: node --test tests/ana-ctrnn.test.js tests/ana-stability.test.js
+        run: node --test tests/ana-ctrnn.test.js tests/ana-stability.test.js tests/ana-fall-drill.test.js
       - name: Train the CTRNN on balance, falls and intermediate get-up states
         env:
           MINUTES: ${{ inputs.minutes }}
@@ -72,6 +72,10 @@ jobs:
           node scripts/ana-stability-ppo.mjs --recover "$RUNNER_TEMP/ana" "$MINUTES" "$seed" "${checkpoint[@]}"
       - name: Audit frozen comparisons
         run: node scripts/ana-ctrnn-report.mjs "$RUNNER_TEMP/ana"
+      - name: Test the final checkpoint with the studio controller
+        run: |
+          node scripts/ana-motor-webgpu.mjs --get-up --seed "$GITHUB_RUN_NUMBER" \
+            --checkpoint "$RUNNER_TEMP/ana/candidate.json" > "$RUNNER_TEMP/ana/get-up.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

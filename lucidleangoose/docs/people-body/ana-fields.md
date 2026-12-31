@@ -1274,3 +1274,33 @@ therefore does not establish better support. At the 60 Hz sampling
 rate the hip stayed below 0.113 m and the pelvis still carried at
 least 42.7% of body weight in every effort. No probe was installed.
 These repeated efforts measure one landing only.
+
+### Get up after a fall in Holosuite
+
+Fall and Get up previously each scheduled a −100 N·s shove after
+0.6 seconds. Changing the intent reset the timer. Selecting Get up
+after a fall could therefore shove the grounded body again.
+
+Both modes now share one disturbance. Switching before the push
+preserves its remaining delay. After the push, switching changes the
+recovery intent without replaying the impact. A manual shove supersedes
+the pending automatic one. Starting Get up on a body that is already
+down skips the disturbance. Restart begins a new trial.
+
+Run the ordinary WebGPU controller without the PPO shader patches with
+`node scripts/ana-motor-webgpu.mjs --get-up --seed 2511`. Pass
+`--checkpoint FILE` to substitute a frozen trained actor. All seven
+bodies run the full nine seconds. The first three exercise a fresh
+Get up, a passive Fall followed by Get up at ground contact, and the
+same change after two more seconds on the ground. The four other
+bodies receive independently varied impulses. The seed controls their
+direction, magnitude and timing. The three demo cases share a shove,
+so their outcomes are related.
+
+The check reads the production contact report and observations at
+240 Hz. It uses the training milestone definitions for seated support,
+foot loading, lift and the final second of stable standing. It
+checks the number of disturbances and the transition into recovery.
+A successful run of the test harness can report zero recoveries.
+The workflow saves `get-up.json` for each final checkpoint.
+Only uninterrupted trials count. These results do not install weights.

@@ -4,6 +4,10 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { solverContacts } from '../src/engine/ana/contacts-gpu.js'
 
+const getUp = process.argv.includes('--get-up')
+const seedAt=process.argv.indexOf('--seed')
+const seed=seedAt<0?2511:Number(process.argv[seedAt+1])
+if(!Number.isSafeInteger(seed))throw Error('Expected integer seed')
 const passive = process.argv.includes('--passive')
 const brain = process.argv.includes('--brain')
 const stress=process.argv.includes('--reserve-stress')
@@ -15,11 +19,11 @@ const support = equilibrium || process.argv.includes('--support')
 const at=process.argv.indexOf('--checkpoint')
 let weights
 if(at!==-1){
-  if(!brain&&!support)throw Error('Use --checkpoint FILE with --brain, --equilibrium or --support')
+  if(!brain&&!support&&!getUp)throw Error('Use --checkpoint FILE with --brain, --equilibrium, --get-up or --support')
   const {validate}=await import('./ana-ctrnn.mjs')
   const m=validate(JSON.parse(readFileSync(process.argv[at+1],'utf8')))
   weights=m.actor
-  console.log('Frozen CTRNN',m.updates,'updates',m.samples,'samples')
+  console.error('Frozen CTRNN',m.updates,'updates',m.samples,'samples')
 }
 // Snapshot the trial with the motor source, before asynchronous shader
 // compilation. A later edit must not change the reporting ABI mid-run.
@@ -33,7 +37,7 @@ const trace=process.argv.includes('--trace')
 const recovery = trace || process.argv.includes('--recovery')
 const cervical = process.argv.includes('--cervical')
 const prior = cervical && process.argv.includes('--prior') ? readFileSync(process.argv[process.argv.indexOf('--prior')+1]) : null
-const files = ['stance.json','retina-gpu.js','ctrnn-gpu.js','thigh-modes.json','palm-modes.json', 'tissue-drive.js', 'forearm-groups.js', 'controller.wasm', 'motor-gpu.js', 'anatomy-gpu.js', 'hip-wrap.js','mechanics-gpu.js', 'contacts-gpu.js', 'hand-gpu.js', 'walk.json', 'sports.json', 'rise.json', 'sprint.json', 'trail.json', 'hand-table.json']
+const files = ['fall-drill.js','stance.json','retina-gpu.js','ctrnn-gpu.js','thigh-modes.json','palm-modes.json', 'tissue-drive.js', 'forearm-groups.js', 'controller.wasm', 'motor-gpu.js', 'anatomy-gpu.js', 'hip-wrap.js','mechanics-gpu.js', 'contacts-gpu.js', 'hand-gpu.js', 'walk.json', 'sports.json', 'rise.json', 'sprint.json', 'trail.json', 'hand-table.json']
 // Test-only shader variant. Keep the same frame and physical solver,
 // but walk all muscles in index order on a single invocation.
 const thumbs = process.argv.includes('--thumbs')
@@ -79,6 +83,10 @@ try {
   await page.route('**/*', r => {
     const file = new URL(r.request().url()).pathname.slice(1)
     if (!file) return r.fulfill({ body: '<!doctype html>', contentType: 'text/html' })
+    if(getUp && ['ana-get-up.mjs','ana-ctrnn.mjs','ana-stability.mjs'].includes(file))
+      return r.fulfill({body:readFileSync(new URL(file,import.meta.url)),contentType:'text/javascript'})
+    if(getUp && ['src/engine/ana/ctrnn-gpu.js','src/engine/ana/fall-drill.js','src/engine/ana/anatomy-gpu.js'].includes(file))
+      return r.fulfill({body:'export * from "/'+file.split('/').at(-1)+'"',contentType:'text/javascript'})
     if (parity && file==='serial.js') return r.fulfill({ body:referenceModule(), contentType:'text/javascript' })
     if (passive && file==='ana-passive-check.mjs')return r.fulfill({body:readFileSync(new URL(file,import.meta.url)),contentType:'text/javascript'})
     if (brain && file==='ana-brain-check.mjs')return r.fulfill({body:readFileSync(new URL(file,import.meta.url)),contentType:'text/javascript'})
@@ -91,7 +99,7 @@ try {
       contentType: file.endsWith('.js') ? 'text/javascript' : file.endsWith('.wasm') ? 'application/wasm' : 'application/json' })
   })
   await page.goto('https://ana.test/')
-  const result = await page.evaluate(async ({hardware,parity,mechanics,elastic,palms,brain,passive,support,equilibrium,reserve,stress,weights,thumbs,tissue,stops,cervical,recovery,star,oblique,trace,baseline}) => {
+  const result = await page.evaluate(async ({getUp,seed,hardware,parity,mechanics,elastic,palms,brain,passive,support,equilibrium,reserve,stress,weights,thumbs,tissue,stops,cervical,recovery,star,oblique,trace,baseline}) => {
     const { motorBatch, studioActor, corePaths } = await import('./motor-gpu.js')
     const adapter = await navigator.gpu.requestAdapter()
     if (!adapter || (hardware && adapter.info.isFallbackAdapter)) throw Error('Requested WebGPU adapter unavailable')
@@ -160,8 +168,15 @@ try {
     }
     const raw=new Map()
     const capture=Object.assign((w,f)=>raw.set(w,f.slice()),{lastOnly:true})
-    const batch = await motorBatch(device, stops ? 106 : stress ? 24 : 15, {weights,audit:reserve||passive ? capture : trace ? traceFrame : parity && compare, contactRows:parity?2:undefined})
+    const batch = await motorBatch(device, stops ? 106 : stress ? 24 : 15, {weights,audit:reserve||passive||getUp ? capture : trace ? traceFrame : parity && compare, contactRows:parity?2:undefined})
     const module = await WebAssembly.compileStreaming(fetch('./controller.wasm'))
+    if(getUp){
+      const trial=await import('./ana-get-up.mjs')
+      const result=await trial.getUp(batch,module,studioActor,raw,seed)
+      if(faults.length)throw Error(faults.join(' / '))
+      batch.close()
+      return result
+    }
     if(passive){
       const {checkPassive}=await import('./ana-passive-check.mjs')
       const data=await checkPassive(device,batch,module,studioActor,raw)
@@ -1034,7 +1049,7 @@ try {
     if(faults.length) throw Error(faults.join(' / '))
     batch.close()
     return {elapsed,transfers:batch.transfers,device:adapter.info.architecture,states:states.map(s=>({...s,phases:[...s.phases]}))}
-  }, {hardware,parity,mechanics,elastic,palms,brain,passive,support,equilibrium,reserve,stress,weights,thumbs,tissue,stops,cervical,recovery,star,oblique,trace,baseline:!!prior})
+  }, {getUp,seed,hardware,parity,mechanics,elastic,palms,brain,passive,support,equilibrium,reserve,stress,weights,thumbs,tissue,stops,cervical,recovery,star,oblique,trace,baseline:!!prior})
   if(cervical){
     const {layerRig,carry,boneIndex,NM}=await import('../src/engine/characters/layer-rig.js')
     const info=JSON.parse(readFileSync(new URL('../src/engine/ana/bone-rig.json',import.meta.url)))
@@ -1113,7 +1128,12 @@ try {
       settledWithStep:settled.filter(r=>r.steps>0).length}
   }
   console.log(JSON.stringify(result))
-  if(passive){
+  if(getUp){
+    assert.equal(result.runs.length,7)
+    assert.ok(result.runs.every(r=>r.ticks===2159&&r.pushes.length===1))
+    assert.ok(result.runs[1].switched>result.runs[1].fall)
+    assert.equal(result.runs[2].switched-result.runs[2].landed,480)
+  }else if(passive){
     assert.equal(result.trials.length,12)
     for(const s of result.trials){
       assert.ok(s.error<1e-4 && Number.isFinite(s.peakAngle))

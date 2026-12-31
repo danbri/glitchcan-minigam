@@ -1,6 +1,7 @@
 // One physical actor and one GPU memory across changes of intent.
 // The host schedules physics and external disturbances. All control,
 // including limb feedback and recruitment, lives in motor-gpu.js.
+import { fallDrill } from './fall-drill.js'
 import { grasp } from './grasp.js'
 import { motorBatch, studioActor, standingProfile } from './motor-gpu.js'
 import { STARTS } from '../../../docs/studies/faces/expressions.js'
@@ -36,6 +37,7 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
   const batch = await motorBatch(device, 1)
   const choices = Object.entries(drills).filter(([v]) => rollingGround || !['sprint','trail'].includes(v))
   let kind = choices.some(([v]) => v === drill) ? drill : 'balance'
+  const challenge = fallDrill()
   const mode = () => name === 'push' ? kind : name === 'face' ? 'balance' : name
   let state, hand, terrain, info, elapsed, owed, fault, off = false, busy = false, closed = false, revision = 0
   let standing, scene, monitor=false
@@ -43,6 +45,7 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
   // Skip the 4,601-float render snapshot on intermediate physics ticks.
   // A displayed frame gets one immutable sample, shared by every layer.
   const sample = () => state ??= hand.read(w.ana_tick(0))
+  const down = () => !!sample()[1] || !!info.recovery
   const hill = () => {
     if (!terrain && ['trail','sprint'].includes(mode())) {
       w.trail_start(course)
@@ -52,6 +55,7 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
   }
   function restart() {
     revision++
+    challenge.restart(mode())
     shove = null
     fault = false
     elapsed = owed = completed = 0
@@ -69,6 +73,7 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
     intent++
     if (shove?.at) shove = null
     name = task
+    challenge.change(mode(), down)
     info = {}
     elapsed = 0
     hill()
@@ -80,12 +85,12 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
     try {
       while (start === revision && owed >= 1 && !closed) {
         const current = intent
-        if (shove && elapsed>=shove.at) { w.ana_push(...shove.impulse); shove = null }
-        const impact = ['rise','fall'].includes(mode())
-        if (elapsed === 144 && impact) w.ana_push(-100,0)
+        const manual = shove && elapsed>=shove.at
+        if (manual) { w.ana_push(...shove.impulse); shove = null }
         // A single submission advances several complete physics ticks.
         // Keep externally scheduled impulses on their exact boundaries.
-        const ticks = Math.min(8, Math.floor(owed), shove ? shove.at-elapsed : 8, impact && elapsed<144 ? 144-elapsed : 8)
+        const available = Math.min(8, Math.floor(owed), shove ? shove.at-elapsed : 8)
+        const ticks = challenge.take(available, down, w.ana_push, manual)
         const actor=studioActor(w,mode(),{hand:pose,recover,elastic,standing,scene})
         actor.monitor=monitor
         const [result] = await batch.step([actor], ticks)
