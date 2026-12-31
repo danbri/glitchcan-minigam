@@ -4,11 +4,13 @@
 const EVEN = null
 
 // s: Sentence; pitch: four values for each syllable, units of 3 semitones round the middle of the person -> the same, repaired
-export function evenMelody(s, pitch, { reading, amount = 1 }) {
-  const n = EVEN[reading]
+// mean: the mean of many drawings of reader-melody.js for this sentence, if the person uses it (`mean: true`).
+export function evenMelody(s, pitch, { reading, amount = 1 }, mean) {
+  const n = EVEN[reading][mean ? 'mp' : 'p']
   const { words, syllables } = s
   const last = syllables.length - 1
   if (words.at(-1).end === '?' || last < 1) return pitch
+  if (mean) pitch = pitch.map((four, i) => Array.from(four, (v, j) => n.own * v + n.mean * mean[i][j] + n.shift / 3))
   // The parts between commas: [first syllable, last syllable]
   const cuts = syllables.flatMap((y, i) => (i < last && y.word !== syllables[i + 1].word && words[y.word].end === ',' ? [i] : []))
   const parts = [...cuts, last].map((to, k) => [k ? cuts[k - 1] + 1 : 0, to])
