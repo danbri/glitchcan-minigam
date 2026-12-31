@@ -129,7 +129,7 @@ If a part is good: an option (off by default), finite samples at all speeds, pit
   `both` has 3.2 (1.5) points **fewer** wrong words than `sharp`; both kinds of noise and both recognisers agree. Why (I): the stops open at better moments, and the melody is nearer to the one that the picture and the mouth know.
 
 **Answer 1: the man is good by all points of the rule.** UTMOS22 +0.039, more than 2 standard errors (2.8); SCOREQ and DistillMOS higher; wrong words not more but fewer; likeness 0.19 / 0.30 / 0.16 (limit 0.35); bands over 7.3 kHz within 0.1 dB. The gains of the stops and the melody add to the sharper pulses. For the owner to judge: this shows that programs prefer him, not that he sounds natural.
-- 05:22 UTC, **the two last trials of her colour** (M; words: 40 old texts, 0 dB; opinion: 23 choice texts, four noises;  = trial 3):
+- 05:22 UTC, **the two last trials of her colour** (M; words: 40 old texts, 0 dB; opinion: 23 choice texts, four noises; `c2` = trial 3):
 
 40 texts, 439 words, 3512 words in noise for each form
 | form | at 0 dB | many | pink | Whisper | Parakeet | clear |
@@ -152,3 +152,4 @@ If a part is good: an option (off by default), finite samples at all speeds, pit
 
   All three colours give 2 to 3 points of the words back. **No colour keeps SCOREQ within 1 standard error**, because this judge moves nearly the same way in each text, so its error is very small (0.003 to 0.005 of a point). By the rule of 04:43 the choice is then **`half`**: the smallest loss in SCOREQ (-0.012) with not more wrong words than `wstops` (24.0 % and 24.9 %). Even the spectrum of af_heart herself loses SCOREQ points, so SCOREQ simply likes less sound at 3 to 5 kHz here (I).
 - **Said before the test:** I expect that the woman fails the point "SCOREQ within 1 standard error" on the new texts, by about 0.01, and passes the points of the words, UTMOS22 and likeness. I do not change the rule. `womanclear` is frozen now: `womanboth` + `steady: true` + `clear: [[3150, 0], [3600, 2], [4000, 4.5], [4450, 3], [4700, 0]]`. The sounds of trial 3 on the new texts were made but not scored. The clips `woman-colour` of commit c0b1899d6 are trial 3; I make them again.
+- 05:23 UTC, the seven clips `woman-colour` are made again with the frozen `womanclear` (half). Likeness from text of these (M): 0.17 / 0.32 / 0.13, inside the limit of 0.35.
