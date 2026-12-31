@@ -47,3 +47,43 @@ Because three judges like the usual melody more than that of another real reader
 | wrong words `c5` / `c1` / `m` less `p` | +0.3 / +0.6 / +1.5 points |
 | chance that one arm passes | 55 % |
 | chance that programs show a gain of 2 standard errors in two judges | 15 % |
+
+## 6. Log
+- 12:20 UTC, **the faults are errors of the mean: 18 of 19** (M, `dev.clean`, 35 readers; the correction comes from one half of the readers, the measures from the other half; all 19 positions). My forecast (11 / 2 / 6) was wrong.
+
+| | measure | readers: 5 %, middle, 95 % | `p` | repaired | sort |
+|---|---|---|---|---|---|
+| woman | place of the highest (0 start, 1 end) | 0.17, 0.27, 0.32 | 0.14 | 0.21 | mean |
+| woman | statement: last syllable | -3.87, -3.03, -1.67 | -5.90 | -3.77 | mean |
+| woman | statement: ends over the mean, % | 2.06, 11.86, 22.66 | 0.74 | 5.96 | mean |
+| woman | statement: movement in the last | -2.78, -1.33, -0.16 | -4.87 | -2.15 | mean |
+| woman | comma: last syllable before it | -2.71, -1.62, -0.97 | -2.90 | -2.18 | mean |
+| woman | comma: step after it | 1.35, 2.38, 3.34 | 3.93 | 2.94 | mean |
+| woman | height from sentence to sentence, SD | 0.94, 1.66, 2.16 | 0.89 | 0.97 | mean |
+| woman | end to the start of the next sentence | 2.38, 4.07, 6.21 | 6.82 | 5.35 | mean |
+| woman | tune of one statement like another (r) | 0.16, 0.27, 0.49 | 0.51 | 0.37 | mean |
+| man | the same, strong | 2.57, 2.99, 3.44 | 3.47 | 3.51 | variety |
+| man | statement: last syllable | -3.79, -3.18, -1.26 | -5.02 | -3.44 | mean |
+| man | statement: ends over the mean, % | 2.88, 12.17, 27.40 | 2.40 | 6.72 | mean |
+| man | statement: movement in the last | -3.74, -2.52, -1.08 | -5.50 | -3.27 | mean |
+| man | statement: slope of the line | -4.24, -3.53, -2.35 | -4.78 | -3.81 | mean |
+| man | comma: last syllable before it | -3.37, -1.85, -0.21 | -3.37 | -2.19 | mean |
+| man | comma: movement in this syllable | -3.53, -1.77, -0.72 | -3.90 | -2.63 | mean |
+| man | comma: goes up, % | 11.06, 24.13, 38.92 | 9.13 | 26.45 | mean |
+| man | height from sentence to sentence, SD | 0.92, 1.55, 2.30 | 0.87 | 1.00 | mean |
+| man | tune of one statement like another (r) | 0.11, 0.19, 0.29 | 0.38 | 0.27 | mean |
+
+  Read: also measures that look like variety (likeness of the tunes, height from sentence to sentence) come inside. Reason: the common slide used a fifth of the spread. Without it, the same total spread goes to the parts that are different from sentence to sentence (factor 1.21). But four of them are only just inside and stay in the lowest quarter of the readers: height from sentence to sentence, its spread, statements that end over the middle.
+- **The positions that stay** (rule: more than 2 % of the explained part, taken away one at a time, readers who are not in the fit): 12 of 19: the first three syllables, the second and third syllable after a comma, the last before a comma, the last of the sentence and the movement in it, the line through each part between commas, strong syllables and their movement, movement of the others. Explained part of (reader less `p`): 8.9 % (all 19: 9.0 %).
+- **Not needed** (gain under 2 % or a loss): length of the sentence, lists, place in the paragraph, the last syllable strong or not. The mean error is the same in each sentence. So the correction is 12 numbers for each person.
+- **The numbers** (semitones at amount 1, woman / man; the movement is from the first to the last point of a syllable; `data/numbers.json`): start -1.2, -2.1, -1.0 / -0.3, -1.6, -1.2; after a comma, second and third syllable -0.9, -0.6 / -0.8, -0.7; last before a comma +0.8 / +1.2; last of the sentence +2.9 / +2.3, its movement +4.1 / +3.1; line of a part +0.8 / +1.5; strong -0.5 / -0.7. Then all times 1.21.
+- **On `dev.clean`** (M; `data/measures-dev.txt`; `mc1` = `m` with its own correction, `mpc1` = middle of `m` and `p`, corrected):
+
+| | `p` | `c5` | `c1` | `m` | `mc1` | `mp` | `mpc1` |
+|---|---|---|---|---|---|---|---|
+| measures outside, of 66 | 19 | 10 | 2 | 17 | 2 | 22 | 3 |
+| likeness with the reader, women | 0.59 | 0.58 | 0.56 | 0.63 | 0.61 | 0.63 | 0.61 |
+| men | 0.58 | 0.57 | 0.55 | 0.59 | 0.56 | 0.60 | 0.58 |
+
+  Read: **the plain mean of many drawings is the most like the reader, and has the same slide as `p`.** So the slide belongs to each mean of readings, also to a good one. `c1` loses 0.03 in likeness: the r of two curves likes a too large common slide. By my guard (0.02) `c1` can fail for this reason only. I do not change the guard.
+- **The fourth arm**, how I choose it (written before the scores): `mc1` or `mpc1`, the one with the higher mean of UTMOS22, SCOREQ and DistillMOS on the 58 recordings of `dev.clean`. The other arms are fixed: `c5`, `c1`, `m`. The scores of `dev.clean` do not change them.
