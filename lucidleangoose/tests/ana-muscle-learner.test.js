@@ -9,7 +9,7 @@ import { cells as H, features as F, muscleLayout as L, silentMuscles, checkedMus
 import { replayMuscles } from '../scripts/ana-muscle-replay.mjs'
 import { random, normal } from '../scripts/ana-stability.mjs'
 import { fastTau } from '../scripts/ana-muscle-ppo.mjs'
-import { newLearner, encodeLearner, decodeLearner, saveLearner, estimate, recordingPlan, propose } from '../scripts/ana-muscle-learner.mjs'
+import { newLearner, encodeLearner, decodeLearner, saveLearner, estimate, recordingPlan, inspectRecordings, propose } from '../scripts/ana-muscle-learner.mjs'
 
 const config={seed:471,revision:'a'.repeat(40)}
 const row=i=>L.rowStart+i*L.rowWidth
@@ -130,4 +130,20 @@ test('reject incompatible, corrupt or silent checkpoints and invalid recording s
   data[1].path[0].mean[22]+=.05
   assert.throws(()=>propose(state,data),/Inconsistent/)
   assert.equal(encodeLearner(state),before)
+})
+
+test('inspection replays six recordings in ticket order without changing the learner',()=>{
+  const state=fixture(),before=structuredClone(state)
+  const recordings=samples(state)
+  const reports=inspectRecordings(state,recordings.slice().reverse())
+  assert.deepEqual(state,before)
+  for(const [i,r] of recordings.entries()){
+    const {report,active,begin}=reports[i]
+    assert.equal(report.task,r.ticket.task)
+    assert.equal(begin,r.ticket.task==='balance'?0:1)
+    assert.equal(active,r.path.length-1-begin)
+  }
+  recordings[1].path[0].command[0]=1
+  assert.throws(()=>inspectRecordings(state,recordings),/capture/)
+  assert.deepEqual(state,before)
 })

@@ -1,11 +1,25 @@
 // Policy math only. No optimizer or checkpoint writes. The sampled action
 // is a latent excitation. Its physical projection depends on the previous
 // applied excitation and clock, never on the parameters being scored.
-import { cells, features, muscleLayout as L } from '../src/engine/ana/ctrnn-gpu.js'
+import { silentMuscles, cells, features, muscleLayout as L } from '../src/engine/ana/ctrnn-gpu.js'
 import { measures, measureWGSL, physicalRow } from './ana-recovery.mjs'
 import { secondsPerTick } from '../src/engine/ana/anatomy-gpu.js'
 import { interval, normal, random } from './ana-stability.mjs'
 import { replayMuscles, muscleGradient } from './ana-muscle-replay.mjs'
+
+// A fixed nonzero diagnostic input, never a trained checkpoint.
+export function probeMuscles(){
+  const policy=silentMuscles()
+  for(let i=0;i<L.rowStart;i++){
+    if(i<L.tau||i>=L.cueStart)policy.weights[i]=.05*Math.sin(i+1)
+  }
+  for(let i=0;i<L.motors;i++){
+    const k=L.rowStart+i*L.rowWidth
+    for(let j=0;j<cells;j++)policy.weights[k+j]=.10*Math.cos(i+j)
+    policy.weights.set([.12,.025+.0002*i,.1,-.06,.03,.02,.01],k+cells)
+  }
+  return policy
+}
 
 const M=L.motors
 // Tick, length, enabled, mode, hand, recover, scale. Then global senses,

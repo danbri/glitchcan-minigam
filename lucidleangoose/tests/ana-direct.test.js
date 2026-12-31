@@ -5,7 +5,7 @@ import { cells, features, defaultWeights, checkedWeights, checkedMuscles, silent
 import { motions, directMotorWGSL, motorWGSL } from '../src/engine/ana/motor-gpu.js'
 import { mechanicsWGSL } from '../src/engine/ana/mechanics-gpu.js'
 import { muscleCount } from '../src/engine/ana/anatomy-gpu.js'
-import { checkPolicy } from '../scripts/ana-check-policy.mjs'
+import { checkPolicy, checkDirectPolicy as audit } from '../scripts/ana-check-policy.mjs'
 
 test('direct checkpoint rows agree with Lean addresses and cannot load legacy coefficients',()=>{
   assert.equal(L.motors,muscleCount)
@@ -27,22 +27,6 @@ test('direct checkpoint rows agree with Lean addresses and cannot load legacy co
     assert.throws(()=>checkedMuscles(invalid))
   }
 })
-
-function audit(controller,mechanics){
-  const shader=controller.replace(/\/\/[^\n]*/g,'')
-  assert.doesNotMatch(shader,/\b(?:ask|jointEffector|transferAxis|reflexInput|servo|recruit|digits|movement|shoulderSupport|recovery|tape)\b/)
-  assert.deepEqual([...shader.matchAll(/var<storage,read_write> (\w+)/g)].map(m=>m[1]),['history','result'])
-  assert.deepEqual([...shader.matchAll(/result\[(.*?)\]\s*=\s*([^;]+);/g)].map(m=>m.slice(1)),
-    [['dst+i','u'],['dst+150u','0.'],['dst+151u','0.'],['dst+152u','0.'],['dst+153u','x(77)']])
-  assert.match(shader,/let dst=row\*154u;/)
-  assert.match(shader,/let k=450u\+i\*13u;/)
-  assert.match(shader,/u=motorNode\(i\)/)
-  assert.match(shader,/1\.-exp\(-neuralStep\(\)\/neural\[p\+1\]\)/)
-  assert.match(shader,/state\[adjust\+i\]=u;/)
-  assert.match(shader,/fn neuralStep\(\)->f32\{return dt\*sqrt\(roomSense\(2\)\);\}/)
-  assert.deepEqual(mechanics.match(/\bdrives\[.*?\]/g),['drives[(muscleCount+4)*id+i]'])
-  assert.match(mechanics,/let act=old\+activationDelta\(u-old,u>old,m\(3\)\);/)
-}
 
 test('direct shader has one indexed command per muscle and no scripted joint stage',()=>{
   audit(directMotorWGSL,mechanicsWGSL)

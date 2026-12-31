@@ -140,6 +140,12 @@ function prepare(state,recordings){
   return trials
 }
 
+// Run the same identity, replay, boundary and reward checks as a proposal
+// without taking gradients or updating any state.
+export function inspectRecordings(state,recordings){
+  return prepare(state,recordings).map(({active,begin,report})=>({active,begin,report}))
+}
+
 function actorScore(base,candidate,trials){
   const grad=zeros(L.parameters)
   let objective=0,kl=0,clipped=0

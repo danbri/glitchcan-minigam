@@ -14,7 +14,7 @@ The [room](../../src/engine/ana/studio-motor.js) budgets ticks from elapsed time
 | [Activation of each muscle](../../src/engine/ana/mechanics-gpu.js) | a ← a + (u − a) × Δt / (τ + Δt) | Backward Euler. Reference rise time constant 25 ms, release 50 ms. Model-specific slowing is stored in solver units. |
 | Active tension | Integrated activation times capacity at the current length and velocity | Recomputed every mechanical tick. Tendon stretch and damping also contribute to the mechanical solve. |
 
-The CTRNN, recent command memory and [PPO replay and gradient](../../scripts/ana-ctrnn.mjs) now account for the physical time of the body. The prior fixed 1/240 second value was correct for Ana and differed for other lengths. [Recruitment](../../src/engine/ana/motor-gpu.js) and contraction now share the same [activation step](../../src/engine/ana/anatomy-gpu.js). Recruitment computes a reachable range. Mechanics writes the new activation once. Recovery milestones and practice windows are still counted in solver ticks, so their physical durations vary slightly by body size.
+The CTRNN, recent command memory and [PPO replay and gradient](../../scripts/ana-ctrnn.mjs) now account for the physical time of the body. The prior fixed 1/240 second value was correct for Ana and differed for other lengths. [Recruitment](../../src/engine/ana/motor-gpu.js) and contraction now share the same [activation step](../../src/engine/ana/anatomy-gpu.js). Recruitment computes a reachable range. Mechanics writes the new activation once. The v3 practice windows and milestones are counted in solver ticks. Direct recovery holds and discounts use physical seconds. A fixed count of recording ticks still covers slightly different durations by body size.
 
 For sustained full excitation on the reference body, the first update gives 1/7 activation. After n ticks activation is 1 − (6/7)ⁿ. Reaching 90% takes 15 ticks or 62.5 ms. Releasing from full gives 12/13 after the first tick and falls below 10% in 29 ticks or 121 ms. This assumes the muscle remains enabled. Setting external strength to zero removes active force capacity immediately.
 
@@ -142,3 +142,27 @@ The [offline learner](../../scripts/ana-muscle-learner.mjs) has no launch comman
 - `saveLearner` writes an immutable round file using a flushed temporary file and a hard link in one directory on the same filesystem. Repeating a save is safe. A different checkpoint for an occupied round is rejected. `decodeLearner` checks the schema, revision, digest and numerical ranges. The round and seed reproduce the next tickets. A checkpoint covers a completed round, not a partially recorded simulation.
 
 The synthetic restart test compares the entire next proposal including actor, critic, counters and optimizer state. Changing worker completion order must yield the same proposal. The fixed-weight WebGPU check independently verifies the random streams on six parallel bodies and a continuous landing recording. It never calls the optimizer.
+
+### From six WebGPU bodies to learner inspection
+
+Run `npm run audit:ana-record` from `lucidleangoose` with Chromium available. The [audit](../../scripts/ana-muscle-record-check.mjs) creates a fixed, untrained actor and reverses the ticket order. The [recorder](../../scripts/ana-muscle-record.mjs) checks the direct controller's output layout and its mechanical consumer. It compares the actual browser shader sources with the expected direct shader plus the recording and external impulse probes. Source checks alone cannot establish what a GPU executes.
+
+Each body receives 26 submissions of 24 mechanical ticks. The controller still updates every tick. The CPU checks strength, mass, terrain and physiological timing at the end of each submission. Recovery starts with a fall intent and zero wind. Once low hip and mass centre plus non-foot support indicate grounding, the next submission cues rising. No reset, external lift or joint command is supplied. A cue can therefore lag contact by up to one submission, about 100 ms on Ana.
+
+For each adjacent pair of observations, the audit independently reconstructs the body parameters from its ticket and predicts the next activation from the applied excitation. The next pre-action GPU sample supplies the measured activation. The last sample is for bootstrapping only. The learner replays hidden state, motor outputs and exploration, then computes advantages in ticket order. The audit verifies that the learner state is unchanged.
+
+`AnaClock.submit_blocks` proves that carrying activation across any split of a given command sequence preserves the final activation. `AnaClock.tape_clock` proves equivalence of solver and physical time over that sequence, including changes between rise and release. Both assume one update per command. The numerical check tests that assumption across submissions and impacts. The proofs do not guarantee identical sensory inputs under different cue schedules.
+
+Chromium with SwiftShader, source revision `8c628cd2d` as the ticket seed input, seed 501, exploration scale 0.02, level 0. The source revision contributes to each random stream, so rerunning on a new commit varies the draws.
+
+| Measurement | Observed |
+| --- | ---: |
+| Activation comparisons across 6 bodies × 623 transitions × 150 muscles | 560,700 |
+| Maximum absolute error against the independent physical-time update | 8.10 × 10⁻⁹ or less |
+| Largest observed rise / release per tick | 0.01247 / 0.00448 |
+| Balance bodies reaching the ground | 3 of 3 |
+| Post-landing decisions on the recovery bodies | 373, 372, 371 |
+| Longest measured seated support on each recovery body | 428 ms, 745 ms, 0 ms |
+| Recovery bodies transferring weight to feet, lifting or standing | 0 of 3 |
+
+Seated support can result from how the body lands. This run establishes recording and timing integrity only. The actor was fixed throughout and the default app controller remains v3.

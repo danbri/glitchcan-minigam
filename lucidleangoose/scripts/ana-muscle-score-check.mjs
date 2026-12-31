@@ -11,10 +11,10 @@ try {
     const {evaluateMotion,motionAdvantages}=await import('./ana-recovery.mjs')
     const {cohort,bodies,loadBody}=await import('./ana-cohort.mjs')
     const {random,interval}=await import('./ana-stability.mjs')
-    const {muscleBlock,muscleNoise,muscleTape,muscleScore,verifyInnovations}=await import('./ana-muscle-ppo.mjs')
+    const {probeMuscles,muscleBlock,muscleNoise,muscleTape,muscleScore,verifyInnovations}=await import('./ana-muscle-ppo.mjs')
     const {solverHz}=await import('./src/engine/ana/anatomy-gpu.js')
     const {motorBatch,studioActor}=await import('./src/engine/ana/motor-gpu.js')
-    const {silentMuscles,cells,muscleLayout:L}=await import('./src/engine/ana/ctrnn-gpu.js')
+    const {muscleLayout:L}=await import('./src/engine/ana/ctrnn-gpu.js')
     const module=await WebAssembly.compileStreaming(fetch('./controller.wasm'))
     const adapter=await navigator.gpu.requestAdapter()
     const device=await adapter.requestDevice(),errors=[]
@@ -23,15 +23,7 @@ try {
     const size=4*muscleBlock*specs.length
     const practice=device.createBuffer({size,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST|GPUBufferUsage.COPY_SRC})
     const read=device.createBuffer({size,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
-    const policy=silentMuscles()
-    for(let i=0;i<L.rowStart;i++){
-      if(i<L.tau||i>=L.cueStart)policy.weights[i]=.05*Math.sin(i+1)
-    }
-    for(let i=0;i<L.motors;i++){
-      const k=L.rowStart+i*L.rowWidth
-      for(let j=0;j<cells;j++)policy.weights[k+j]=.10*Math.cos(i+j)
-      policy.weights.set([.12,.025+.0002*i,.1,-.06,.03,.02,.01],k+cells)
-    }
+    const policy=probeMuscles()
     const batch=await motorBatch(device,specs.length,{practice,weights:policy})
     const delta=(a,b)=>a.reduce((d,x,i)=>Math.max(d,Math.abs(x-b[i])),0)
     const scores=[],paths=[],balanceScores=[]

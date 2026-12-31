@@ -5,6 +5,7 @@ import { secondsPerTick } from '../src/engine/ana/anatomy-gpu.js'
 import { replayMuscles } from '../scripts/ana-muscle-replay.mjs'
 import { fastTau, muscleScore, muscleTape, muscleNoise, verifyMuscleTape } from '../scripts/ana-muscle-ppo.mjs'
 import { random } from '../scripts/ana-stability.mjs'
+import { checkActivation, recordMuscles } from '../scripts/ana-muscle-record.mjs'
 
 const M=L.motors
 const row=i=>L.rowStart+i*L.rowWidth
@@ -114,4 +115,31 @@ test('reject overwritten history, unrecorded slots, invalid variance and mismatc
   path[0].raw=path[0].mean
   path[0].command=path[0].mean
   assert.throws(()=>muscleScore(base,base,path.slice(0,1),[1]),/stochastic/)
+})
+
+test('activation readback detects a skipped or duplicated integration and a clock mismatch',()=>{
+  // Body time is scaled by 1.1, with one unit of physiological slowing.
+  const physical=[1.21,1,1.1,1/1.1]
+  const seconds=secondsPerTick(physical[0])
+  const rise=seconds/(seconds+.025),release=rise*.050/(seconds+.050)
+  const path=[0,rise,release].map((a,tick)=>({
+    body:'probe',tick,seconds,command:vector(M,()=>+(tick===0)),
+    local:vector(4*M,i=>i%4?0:a)
+  }))
+  const stats=checkActivation(path,physical)
+  assert.equal(stats.updates,2*M)
+  close(stats.rise,rise)
+  close(stats.release,rise-release)
+  assert.throws(()=>checkActivation(path,[1,1,1,1]),/clock/)
+  for(const wrong of [rise,release*.050/(seconds+.050),NaN]){
+    path[2].local[4*(M-1)]=wrong
+    assert.throws(()=>checkActivation(path,physical),/activation/)
+  }
+})
+
+test('recorder rejects a duplicate ticket or a non-direct policy before opening the page',async ()=>{
+  const tickets=Array.from({length:6},(_,id)=>({id}))
+  await assert.rejects(recordMuscles(null,{tickets,actor:{kind:'ana-ctrnn-v3'}}),/muscle|direct/i)
+  tickets[4]=tickets[0]
+  await assert.rejects(recordMuscles(null,{tickets,actor:silentMuscles()}),/distinct/)
 })

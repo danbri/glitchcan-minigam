@@ -180,3 +180,37 @@ theorem zero_innovation (old goal b f : Rat) (ho : 0 ≤ old ∧ old ≤ 1)
   grind
 
 end AnaClock
+
+namespace AnaClock
+
+-- Given the measured commands (including any exploration), replay one
+-- physiological update per command. The sign test can change each tick.
+def integrate (dt rise release a : Rat) (commands : List Rat) :=
+  commands.foldl (fun old u => contract u old dt rise release) a
+
+-- An arbitrary block boundary must carry the state forward. The two
+-- lists can have different lengths, either can include ground contact.
+theorem submit_blocks (dt rise release a : Rat) (xs ys : List Rat) :
+    integrate dt rise release (integrate dt rise release a xs) ys =
+      integrate dt rise release a (xs ++ ys) := by
+  simp [integrate, List.foldl_append]
+
+-- Solver-time rates and physical-time rates agree over a whole tape,
+-- even when contraction and release alternate across submissions.
+theorem tape_clock (dt rise release scale a : Rat) (commands : List Rat)
+    (hd : 0 < dt) (hr : 0 < rise) (hl : 0 < release) (hs : 0 < scale) :
+    integrate dt (rise/scale) (release/scale) a commands =
+      integrate (dt*scale) rise release a commands := by
+  induction commands generalizing a with
+  | nil => rfl
+  | cons u rest ih =>
+    have step : contract u a dt (rise/scale) (release/scale) =
+        contract u a (dt*scale) rise release := by
+      unfold contract
+      by_cases h : u > a
+      · simp only [ite_eq_left h, physical_clock dt rise scale hd hr hs]
+      · simp only [ite_eq_right h, physical_clock dt release scale hd hl hs]
+    change integrate _ _ _ (contract u a _ _ _) rest = integrate _ _ _ (contract u a _ _ _) rest
+    rw [step, ih]
+
+end AnaClock

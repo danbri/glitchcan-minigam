@@ -266,3 +266,6 @@ import AnaClock
 #print axioms AnaClock.single_edit
 #print axioms AnaClock.sample_bounds
 #print axioms AnaClock.zero_innovation
+
+#print axioms AnaClock.submit_blocks
+#print axioms AnaClock.tape_clock
