@@ -21,9 +21,13 @@ export class CorrectionNet {
   // about: { names: of the tracks that it sees, mean, deviation: of its 73 inputs, layers: [{ name, rows, columns, scale }], much }
   // numbers: Int8Array, all layers one after the other. scale: for each column, or for each row of a layer over time.
   // Two more, for sounds with voice, over 1 kHz: pulses, noise: ln that is added to all sizes there. sharp: for the audio thread,
-  // the sharp closing of the folds (class Closing of geckospeach-core.js), or nothing. hiss: for class Hiss.
-  constructor({ names, mean, deviation, layers, much = 1, pulses = 0, noise = 0, sharp = null, hiss = null }, numbers) {
-    Object.assign(this, { names, mean, deviation, much, sharp, hiss })
+  // the sharp closing of the folds (class Closing of geckospeach-core.js), or nothing.
+  // bright: dB over 1 kHz, for a person with `clear` (research/clear-words-20261231/README.md).
+  constructor({ names, mean, deviation, layers, much = 1, pulses = 0, noise = 0, sharp = null, bright = 0 }, numbers) {
+    Object.assign(this, { names, mean, deviation, much, sharp })
+    const brighter = (count) => Array.from({ length: count }, (_, j) => (bright / 8.686) * clip((bandAt(j, count) - 700) / 600, 0, 1))
+    const noise4 = [1, 2, 3, 4].flatMap(() => brighter(NOISE))
+    this.bright = [...brighter(BANDS), ...new Array(PHASES).fill(0), ...noise4]
     const over = (count, size) => Array.from({ length: count }, (_, j) => size * clip((bandAt(j, count) - 900) / 300, 0, 1))
     this.more = [...over(BANDS, pulses), ...new Array(PHASES).fill(0), ...over(NOISE, noise), ...over(NOISE, noise), ...over(NOISE, noise), ...over(NOISE, noise)]
     let at = 0
@@ -72,46 +76,11 @@ const bend = (x) => {
   return x
 }
 
-// An option (`clear` of a person): clear hisses. The learned correction makes S, SH and CH weaker than those of its teacher.
-// This adds a fixed number of dB to the noise of each hiss and burst, so that its mean level is that of the teacher again.
-//   table: sound -> dB at 1.6, 3.6 and 6.1 kHz. segments: the sounds of the text, { p, t0, t1 } in s, in the order of time.
-// Measured: research/clear-words-20261231/README.md
-export class Hiss {
-  constructor(table, segments) {
-    this.sizes = Object.fromEntries(Object.entries(table).map(([p, dB]) => [p, Float32Array.from({ length: NOISE }, (_, j) => sizeAt(bandAt(j, NOISE), dB))]))
-    this.segments = segments
-    this.first = 0 // no sound before this one is needed any more
-  }
-  // Changes the numbers y of a pulse at time t, s.
-  add(y, t) {
-    const { segments, sizes } = this
-    while (this.first < segments.length - 1 && segments[this.first].t1 < t - 0.05) this.first++
-    for (let k = this.first; k < segments.length && segments[k].t0 < t + 0.01; k++) {
-      const { p, t0, t1 } = segments[k]
-      const size = sizes[p]
-      if (!size) continue
-      const end = p === 'P' || p === 'T' || p === 'K' ? t1 + 0.02 : t1 // the burst goes on in the next sound
-      const much = clip((t - t0) / 0.005 + 0.5, 0, 1) * clip((end - t) / 0.005 + 0.5, 0, 1)
-      if (much) for (let j = BANDS + PHASES; j < NUMBERS; j++) y[j] += much * size[(j - BANDS - PHASES) % NOISE]
-    }
-    return y
-  }
-}
-// dB at three places -> ln at `hz`, on straight lines on the scale of the ear. Nothing under 900 Hz.
-function sizeAt(hz, [low, middle, high]) {
-  const places = [[900, 0], [1600, low], [3600, middle], [6100, high]]
-  if (hz <= 900) return 0
-  const k = places.findIndex(([f]) => f > hz)
-  if (k < 0) return high / 8.686
-  const [[f0, a], [f1, b]] = [places[k - 1], places[k]]
-  return (a + ((mel(hz) - mel(f0)) / (mel(f1) - mel(f0))) * (b - a)) / 8.686
-}
-
 // Steps of 10 ms and pulses come in. The numbers of a pulse come out as soon as 0.42 s after it are known.
 export class Corrector {
-  constructor(net, hiss = null) {
+  constructor(net, clear = false) {
     this.net = net
-    this.hiss = hiss
+    this.clear = clear
     this.inputs = [] // for each step
     this.steps = 0
     this.pulses = [] // { time, slack, level, period, tone, voiced }
@@ -200,7 +169,7 @@ export class Corrector {
       const i = Math.floor(u)
       if (!heard[i + 1]) break
       const y = this.numbersOf(this.done, heard[i], heard[i + 1], u - i)
-      out.push(this.hiss ? this.hiss.add(y, pulses[this.done].time) : y)
+      out.push(this.clear ? y.map((v, j) => v + this.net.bright[j]) : y)
     }
     const values = new Float32Array(NUMBERS * out.length)
     out.forEach((v, k) => values.set(v, NUMBERS * k))
