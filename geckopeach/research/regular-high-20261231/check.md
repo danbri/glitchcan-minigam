@@ -4,7 +4,7 @@ By an assistant that did not do this work. Branch `wip/geckospeach-regular-check
 **No person has judged these voices. Only the owner's ear decides; a computer score never proves a good voice.**
 I had read the record [README.md](README.md), its scripts and its numbers before I wrote this. Sections 1 to 5 were written and pushed before any number of this check.
 
-## Results in short (11:40 UTC, 31 December 2026)
+## Results in short (11:35 UTC, 31 December 2026)
 No person has listened. M measured, I inferred, N not tested.
 
 | claim of the record | my result |
@@ -143,3 +143,4 @@ New: 20 sentences, 12 yes-or-no questions, 4 other questions, 6 statements, 4 li
 | woman, 50.0 -> 49.4 % | -0.7 (0.8) | +1.5 (1.9) | +0.7 (1.9) | 0.0 (1.4) | -1.4 (1.8) | -4.2 (1.8) | -0.1 (1.1) | -1.3 (1.3) | 0.0 (0.0) |
 
   Both are "not worse" by my rule. The gain of 0.5 (0.2) points for the man in the record is not there again as a gain: -0.3 (0.4). Say "the same words", not "fewer wrong words".
+- 11:36 UTC, not measured: SCOREQ and DistillMOS on the paragraphs and all opinion programs on the question set (the machine was busy). UTMOS22 on the paragraphs: man 4.247 -> 4.257, woman 4.281 -> 4.292.
