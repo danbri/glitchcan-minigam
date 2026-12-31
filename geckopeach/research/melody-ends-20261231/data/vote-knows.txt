@@ -1,0 +1,18 @@
+F 1800 statements; mean vote 0.282 readers up 0.206
+  vote                         52 65 59 nan
+  mean rise of the readings    52 65 58 nan
+  last movement of p           51 62 54 nan
+  last movement of m           57 66 57 nan
+  up of m                      54 67 57 nan
+  height of the end of m       44 51 54 nan
+  height of the end of p       42 41 49 nan
+  by group: size, readers up, mean vote, share with vote over a half [(314, np.float64(0.25), np.float64(0.36), np.float64(0.16)), (449, np.float64(0.24), np.float64(0.32), np.float64(0.12)), (1037, np.float64(0.18), np.float64(0.24), np.float64(0.03)), (0, np.float64(nan), np.float64(nan), np.float64(nan))]
+M 1260 statements; mean vote 0.24 readers up 0.176
+  vote                         54 64 55 nan
+  mean rise of the readings    55 65 57 nan
+  last movement of p           42 59 52 nan
+  last movement of m           45 69 54 nan
+  up of m                      48 66 54 nan
+  height of the end of m       56 57 51 nan
+  height of the end of p       56 47 46 nan
+  by group: size, readers up, mean vote, share with vote over a half [(300, np.float64(0.24), np.float64(0.3), np.float64(0.06)), (324, np.float64(0.19), np.float64(0.26), np.float64(0.06)), (636, np.float64(0.14), np.float64(0.2), np.float64(0.0)), (0, np.float64(nan), np.float64(nan), np.float64(nan))]

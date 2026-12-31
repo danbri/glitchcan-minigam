@@ -1,4 +1,4 @@
-# The melody by rule with the right share of ends that go up (started 31 December 2026, 20:12 UTC)
+# The melody by rule with the right share of ends that go up (started 31 December 2026, 19:58 UTC)
 
 Branch `wip/geckospeach-ends` = `wip/geckospeach-slide-check`. Start: the live engine `snapshots/people-live-23/engine/` with `womanask2` and `manask2`. Marks: M measured, R read, I inferred, N not tested. Standard errors (SE) in ( ).
 **No person has judged this. Only the owner's ear decides; a computer score never proves a good voice.**
@@ -61,4 +61,25 @@ A page only if all ten are met. A pass says "no loss for programs and a melody n
 | my chance that all rules are met | 40 % |
 
 ## 7. Log
-- 20:08 UTC, the readers of `dev.clean` (M, 4,542 statements): up by 2 or more, women / men: 2 to 4 syllables 32 / 32 %, 5 to 8 29 / 25, 9 to 15 26 / 20, 16 to 30 19 / 15, over 30 16 / 12. By words: one word 36 / 38 % (14 and 8 statements), two 37 / 34, three 33 / 28, four and five 30 / 26, more 20 / 16. So short statements go up more often, not less.
+- 20:00 UTC, the readers of `dev.clean` (M, 4,542 statements): up by 2 or more, women / men: 2 to 4 syllables 32 / 32 %, 5 to 8 29 / 25, 9 to 15 26 / 20, 16 to 30 19 / 15, over 30 16 / 12. By words: one word 36 / 38 % (14 and 8 statements), two 37 / 34, three 33 / 28, four and five 30 / 26, more 20 / 16. So short statements go up more often, not less.
+- 20:11 UTC, **does the network know which statements go up?** (M, `scripts/look.py`, `data/vote-knows.txt`; 3,060 statements of `dev.clean`, our own times): the vote of the 32 readings puts a rising one before a falling one in 45 to 54 % (woman) and 51 to 56 % (man) of the pairs in statements up to 8 syllables, that is nothing, and in **64 and 65 %** in 9 to 15, 55 and 59 % in 16 and more syllables. So the text says a little, and nothing in short statements.
+- 20:14 UTC, **changes of the plan, after the first look at the shares of the trials on `dev.clean`, before any of the 66 measures** (I say this openly): (1) In the first `vote` a statement without the vote ended as in `cap`, but the ends of `cap` go up by themselves in 10 to 35 %. So the vote decided nothing. Now an end without the vote is held under 2 semitones over the lowest point of the last two syllables. (2) Three length groups in place of four (up to 8, 9 to 15, 16 and more): the group of 2 to 4 syllables had only 20 statements with more than three words.
+- 20:16 UTC, **statements of one to three words** (M, `scripts/shape.py`, `data/shape-dev.txt`; mean curves of 2, 3 and 4 syllables; RMS error against the readers, woman / man): today 0.8 / 1.0, `mpc1` 1.4 / 1.4, `cap` 1.1 / 1.3, `cap7` 0.9 / 1.0, `c5cap` 0.8 / 1.1, `pend` 1.5 / 1.6. **So today's melody is right in the mean for very short statements; the full correction makes it worse**, because the numbers for the start and for the end meet there. Without the start correction the whole statement came 2 semitones too high. All trials now use `c5cap` in statements of one to three words: the mean stays right and the share goes from 7 and 4 % to 25 and 17 % (readers 22 and 31).
+- 20:20 UTC, **the choice on `dev.clean`** (M; `data/share-dev.txt`, `data/measures-dev.txt`). Up by 2 or more in our engine, %, and measures outside of 66:
+
+| | readers | today | `mpc1` | `cap` | `cap7` | `line` | `vote` | `c5cap` | `pend` |
+|---|---|---|---|---|---|---|---|---|---|
+| woman, 2 to 4 syllables | 22 | 7 | 55 | 24 | 20 | 29 | 24 | 25 | 33 |
+| 5 to 8 | 27 | 6 | 62 | **35** | 22 | **42** | 30 | 26 | **40** |
+| 9 to 15 | 25 | 1 | 51 | 22 | 12 | **32** | 24 | 14 | 18 |
+| 16 to 30 | 19 | 0 | 40 | 13 | 7 | 18 | 23 | 8 | 8 |
+| over 30 | 16 | 0 | 41 | 14 | 7 | 18 | 17 | 9 | 11 |
+| man, 2 to 4 | 31 | 4 | 47 | 23 | 18 | 22 | 18 | 17 | 19 |
+| 5 to 8 | 22 | 3 | 45 | 16 | 9 | 20 | 21 | 8 | 16 |
+| 9 to 15 | 20 | 0 | 36 | 13 | 7 | 19 | 20 | 4 | 6 |
+| 16 to 30 | 14 | 0 | 27 | 4 | 1 | 13 | 17 | 2 | 4 |
+| over 30 | 12 | 0 | 21 | 4 | 1 | 12 | 11 | 1 | 2 |
+| measures outside, of 66 | | 19 | 3 | 4 | 10 | 5 | **5** | 11 | 11 |
+| likeness with the reader, women / men | | 0.59 / 0.58 | 0.61 / 0.58 | 0.61 / 0.58 | 0.62 / 0.59 | 0.61 / 0.58 | 0.61 / 0.58 | 0.58 / 0.57 | 0.59 / 0.57 |
+
+  `cap`, `line` and `pend` fail the share for the woman. Of the others (`vote` 5, `cap7` 10, `c5cap` 11) **`vote` is chosen by the rule**. Its end is the only one that follows the text. The limits (share of the 32 readings) are 0.44, 0.41, 0.31 for the woman and 0.34, 0.34, 0.28 for the man (`data/ends.json`). The form is now fixed.
