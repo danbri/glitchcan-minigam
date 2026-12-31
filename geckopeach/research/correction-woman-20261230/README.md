@@ -1,6 +1,7 @@
 # The learned correction for the woman (started 30 December 2026, 21:15 UTC)
 
 Branch `wip/geckospeach-correction-woman`, from `wip/geckospeach-correction`. Marks: M measured, R read, I inferred, N not tested.
+[An independent check](check.md) of this work and of [the other half of the man](../correction-other-half-20261230/README.md).
 **No person has judged this. Only the owner's ear decides; a computer score never proves a good voice.**
 Sections 1 to 6 were written and pushed before any number of this work.
 

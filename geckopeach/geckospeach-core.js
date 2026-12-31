@@ -114,6 +114,7 @@ function foldPulse(folds, t) {
   const voiced = (i) => Math.min(1, (closing ? closing.full : 5) * Math.exp(level[i]))
   folds.voiced = voiced(k) * (1 - part) + voiced(k + 1) * part
   let pulse = ownPulse(folds.score, k, part)
+  if (folds.sharp) pulse += folds.sharp.loud * folds.sharp.at(k, part)
   if (!closing?.alone) pulse += pulseAt(folds.shape, u) * folds.size
   if (!closing) return pulse
   pulse += closing.at(k, part)
@@ -525,6 +526,8 @@ class Folds {
     this.period = 0
     this.shapeOf = -1 // the pulse that this.shape belongs to
     this.closing = score.corners && new Closing(score) // repair 2
+    // The sharp closing alone, for the learned correction: { loud, corners }. The breath stays as it is.
+    this.sharp = score.person?.sharp && new Closing({ corners: { breath: [0, 0], ...score.person.sharp }, pulses: score.pulses })
   }
 }
 

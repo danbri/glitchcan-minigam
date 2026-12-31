@@ -184,8 +184,6 @@ const ownOf = (list, segments, k) => {
 const LENGTHS = [[0, 0], [0.1, 0.014], [0.25, 0.028], [0.5, 0.074], [0.75, 0.144], [0.9, 0.193], [1, 0.22]]
 const PARTS = [[39, 40], [36, 39], [30, 36], [20, 30], [0, 20]] // of the 40 bands of the picture, for highOf()
 const BACK = new Set('AA AO AH OW UH UW ER'.split(' '))
-// correct: true = the correction that the man learned, 'woman' = that of the woman. The name of its file.
-const correctionOf = ({ correct }) => (correct === true ? 'correction' : 'correction-' + correct)
 const personOf = (person) => {
   const who = typeof person === 'string' ? PEOPLE[person] : person
   if (!who) throw new Error('person: ' + Object.keys(PEOPLE).join(', '))
@@ -205,16 +203,15 @@ export class NewSpeaker extends Speaker {
   }
   knows(person) {
     const who = personOf(person)
-    return !!this.timerOf(who) && !(who.correct && !this.corrections[correctionOf(who)])
+    return !!this.timerOf(who) && !(who.correct && !this.correctionOf(who))
   }
   // Loads the times and the melody of a person, one time.
   learn(person) {
     const who = personOf(person)
     const { rhythm = 'own' } = who
-    if (this.knows(who)) return Promise.resolve()
-    const correction = who.correct && correctionOf(who)
+    if (this.timerOf(who) && !(who.correct && !this.correctionOf(who))) return Promise.resolve()
     return Promise.all([
-      correction && !this.corrections[correction] && this.lesson(correction, (...files) => this.addCorrection(...files, who.correct)),
+      who.correct && !this.correctionOf(who) && this.lesson(fileOf(who.correct), (json, weights) => this.addCorrection(json, weights, who.correct)),
       this.timers[rhythm] || this.lesson(rhythm, (...files) => this.addRhythm(rhythm, ...files)),
       who.reading && !this.readings && this.lesson('readers', (...files) => this.addReadings(...files)),
     ])
@@ -238,9 +235,13 @@ export class NewSpeaker extends Speaker {
     if (!own) throw new Error('reading: ' + reading)
     return (this.timers[`${rhythm} ${reading}`] ||= Object.assign(Object.create(timer), pauses, { reading: { ...pauses, ...own } }))
   }
-  // The learned correction of the sound (correction.js). correct: as in the data of a person.
-  addCorrection(json, weights, correct = true) {
-    this.corrections[correctionOf({ correct })] = new CorrectionNet(JSON.parse(json), new Int8Array(weights))
+  // The learned correction of the sound (correction.js).
+  // correct: true or the name of another one.
+  addCorrection(json, weights, name = true) {
+    this.corrections[name] = new CorrectionNet(JSON.parse(json), new Int8Array(weights))
+  }
+  correctionOf({ correct }) {
+    return this.corrections[correct]
   }
   addReadings(json, weights) {
     this.readings = withMatrices(json, weights)
@@ -325,7 +326,7 @@ class LongTracks extends Tracks {
     this.higher = (score.person.pitch ?? 1) / (speaker.voice.pitch ?? 1)
     if (score.person.high) this.names.push('high0', 'high1', 'less')
     this.corners = corners ? { ...corners, period: corners.period / this.higher } : null
-    if (score.person.correct) this.corrector = new Corrector(speaker.corrections[correctionOf(score.person)])
+    if (score.person.correct) this.corrector = new Corrector(speaker.correctionOf(score.person))
     this.creaks = [] // for each sentence: { from, to (s), pulses: number of the pulse -> its time and its level }
     const louder = Object.values(score.person.hiss ?? {}).some(([, , dB]) => dB) // single sounds have other pulses
     if (!(pulses ? more : uneven) && !louder) return
@@ -349,7 +350,9 @@ class LongTracks extends Tracks {
   empty() {
     if (this.made) return this.made
     this.sent = { times: this.score.closings.length, stops: this.stops.length }
-    const { person } = this.score
+    let { person } = this.score
+    const sharp = person.correct && this.speaker.correctionOf(person).sharp // the closing that belongs to the learned correction
+    if (sharp) person = { ...person, sharp: { ...sharp, period: sharp.period / this.higher } }
     const own = super.empty(2)
     return { ...own, slices: Math.round(own.slices * (person.length ?? 1)), stops: this.stops.slice(), corners: this.corners, person }
   }
@@ -1032,6 +1035,9 @@ const FOLDS = {
   soft: { corners: CORNERS, uneven: 20, more: 1.4 },
   full: { corners: CORNERS, uneven: 13, more: 2 },
 }
+
+// The files of a learned correction: new-voice-correction or new-voice-correction-<name>.
+const fileOf = (correct) => (correct === true ? 'correction' : 'correction-' + correct)
 
 // Small changes from one pulse to the next, as in a person: larger when the voice is weak. One pulse after the other. The
 // same in Python: research/pulse-20261229/scripts/rule.py. Sizes are standard deviations.

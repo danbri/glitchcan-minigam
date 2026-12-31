@@ -81,3 +81,50 @@ By a second assistant that did not write the work. Marks: M measured, R read, I 
 - Levels (M, 48 kHz): hisses at 2.5 to 5 kHz are 3.9 dB weaker with the correction than without, and 2.4 dB weaker than those of Kokoro. The voice can sound a little dull in S, SH and F (I).
 - 23:28 UTC, wrong words (M, Whisper small.en, 16 sentences, noises 5 and 6 of the engine, two noises for each at 0 dB; I left out the noise at 5 dB and `small`, because the machine is slow). True picture: clear 9 -> 10 of 352, in noise 245 -> 249 of 704. **From text: clear 10 -> 11 of 352, in noise 211 -> 240 of 704, 4.1 points more: over my limit of 2 points.** The record had 168 -> 169 of 526 on its 24 sentences with one noise of the engine. So I count again, before I say more: the noises 7 and 8 on my sentences, and the noises 2 and 3 of the record's own sounds from text (added after this number).
 - Clicks (M, program of the record): `now` 0.000, `small` 0.026, engine 0.007 each second: under my limit.
+- 23:55 UTC, other speeds and pitches (M, 8 texts, two noises, from text; not in my plan; UTMOS22 / NISQA, `mancorrect` over `manplain`): speed 0.75 +0.189 / +0.032 (0.033); speed 1.35 +0.182 / +0.162; pitch 0.8 +0.195 / +0.174; pitch 1.25 +0.197 / +0.097 (0.045). The gain stays; when he speaks slowly NISQA hears nothing of it.
+- 23:55 UTC, wrong words counted again (M, noise at 0 dB, from text; one sentence can have at most as many wrong words as it has words, because Whisper wrote 193 words for one of 10): my 16 texts, four noises of the engine, 423 -> 484 of 1,408 (+4.3 points, SE 2.9); the 24 texts of the record, noises 1 to 3, 494 -> 535 of 1,578 (+2.6, SE 3.0); **together +3.4 points (SE 2.1).** Without noise 33 -> 36 of 1,493: no change. The 168 -> 169 of the record was a lucky draw of one noise.
+
+## 7. Answer
+**The report is right in its main point. The correction brings back a clear part of the man's loss of opinion: half with the true picture, about two fifths from plain text. I could not show that it is wrong.**
+
+| rule of section 4 | result |
+|---|---|
+| 1. The gain on 16 new sentences and from text | **holds.** Share 0.51 (Python), 0.59 (engine), 0.41 from text; every difference over 5 SE; better in 15 or 16 of 16 |
+| 2. Only a simple change (colour, band, loudness, one still correction)? | **no.** `colour` 0.00, `teachercolour` -0.01, `flat` -0.20 (M) |
+| 3. A trick of two judges? | **no.** SCOREQ and DistillMOS go up too, 16 of 16. Also with another floor, a narrow band and the opposite sign |
+| 4. New faults | **two.** Voiced sounds 11 dB too loud over 7.3 kHz in the page: repaired. A little less clear in loud noise, from text: +3.4 points of wrong words (SE 2.1), over my limit of 2 but not certain. No clicks, no tones, the sign is right |
+| 5. Better than the man of the live page | **yes, for the judges**: UTMOS22 +0.22, NISQA +0.33, 16 of 16 in both |
+
+No sentence of the test was in the learning, the form was frozen before the test, the clips come from the committed code, the page works, and other persons keep equal samples.
+
+**How sure (I):** very sure that four opinion models prefer it, for this man, for new texts. Not known: if a person hears it as less like a machine. All four models learned from opinions about sounds like Kokoro, and the correction goes toward Kokoro.
+
+What the correction does (M): it needs both parts (pulses alone 0.26, noise alone 0.15), and it must move with each sound (mean over 70 ms 0.20; 100 ms late -3.6). It makes the hisses at 2.5 to 5 kHz 3.9 dB weaker than before, 2.4 dB weaker than Kokoro. This can be the reason for the lost words in noise (I).
+
+## 8. One next step
+**Publish the page after the repair, and the owner answers one question: is "Man, with the correction" less like a machine than "Man, the same without the correction"?** Make the page with `scripts/page.sh` from this branch. **Do not publish the older copy in the folder of the first work (`correction/site3`): it has the fault over 7.3 kHz.** With headphones: `clips-check/`, first `t05-1-now`, `t05-2-correction`, `t05-0-teacher`.
+- **Cost:** about 10 minutes to publish, 3 minutes of the owner, no learning.
+- **Expected gain:** nothing new in the sound; it decides if this way goes on. The gain that is already there: UTMOS22 +0.17 and NISQA +0.17 from text, on a scale of 1 to 5. My guess (I): two chances in three that the owner hears a difference for the better; one in ten that they call the voice natural.
+- If no: stop the learning on these judges.
+
+## 9. Forecasts against results
+| | forecast | result |
+|---|---|---|
+| A, Python / engine | 0.45 / 0.50 | 0.51 / 0.59 |
+| `colour`, `teachercolour`, `flat`, `slow`, `later` | 0.05, 0, 0.15, 0.25, -1 | 0.00, -0.01, -0.20, 0.20, -3.6 |
+| `pulses`, `noise` | 0.35, 0.1 | 0.26, 0.15 |
+| two other judges | a third of their loss | 1.09 and 0.72: better |
+| narrow band, high floor | 0.3 | 0.93, 0.62: better |
+| from text | +0.17, +0.12, share 0.35 | +0.17, +0.17, share 0.41 |
+| `man9` over `manplain` | +0.05, +0.1 | -0.05, -0.16: wrong |
+| new faults | none | the range over 7.3 kHz; perhaps words in noise |
+
+## 10. Limits
+- No person listened. One man, one synthetic teacher. The woman is not tested here.
+- One learning, one seed. I did not learn the network again.
+- Wrong words at 5 dB and of `man9` and `small` were not counted. DNSMOS was not made for my sentences, only for the teacher and `now`.
+- A phone is not tested. The range over 7.3 kHz after the repair was measured, not judged.
+- The branches `wip/geckospeach-correction-half` and `wip/geckospeach-correction-woman` have the older `correction.js`: they need the same repair.
+
+## 11. Files
+Programs: `scripts/controls.py` (B), `judges2.py` (C), `persons.mjs` (D), `faults.py` (E). Numbers: `data/check/`. Clips, whole band: `clips-check/`.
