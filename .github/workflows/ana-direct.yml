@@ -1,0 +1,53 @@
+name: Ana direct muscle PPO
+on:
+  workflow_dispatch:
+    inputs:
+      rounds:
+        type: choice
+        description: Additional six-body quiet rounds
+        options: ['4', '16', '32']
+        default: '16'
+permissions:
+  contents: read
+concurrency:
+  group: ana-direct
+  cancel-in-progress: false
+jobs:
+  practice:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: lucidleangoose/docs/people-body/direct-quiet
+          persist-credentials: false
+      - name: Restore the shared actor, critic and Adam moments
+        run: |
+          mkdir -p "$RUNNER_TEMP/ana"
+          cp lucidleangoose/docs/people-body/direct-quiet/round-*.json "$RUNNER_TEMP/ana/"
+      # The learner refuses a different source revision. Use the exact
+      # simulation that generated the six-body checkpoint, never v3.
+      - uses: actions/checkout@v4
+        with:
+          ref: 484afc6a603dc4eeb8d6d7c095ac7a85c16caf55
+          sparse-checkout: lucidleangoose
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Quiet standing on WebGPU
+        working-directory: lucidleangoose
+        env:
+          ROUNDS: ${{ inputs.rounds }}
+        run: |
+          npm ci --ignore-scripts
+          export CHROMIUM="$(command -v google-chrome)"
+          node scripts/ana-direct-ppo.mjs "$RUNNER_TEMP/ana" "$ROUNDS"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ana-direct-quiet
+          path: ${{ runner.temp }}/ana/
+          if-no-files-found: error
+          retention-days: 30
