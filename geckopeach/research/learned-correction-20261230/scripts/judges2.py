@@ -22,7 +22,7 @@ def ready(p, s):
     return x
 for a in names:
     name, d = a.split('=', 1); o = J.setdefault(name, {}); S = sorted(os.listdir(d))
-    for i in sorted(x[:-4] for x in os.listdir(f'{d}/{S[0]}')):
+    for i in sorted(x[:-4] for x in os.listdir(f'{d}/{S[0]}') if x.endswith('.wav')):
         if i in o: continue
         X = [ready(f'{d}/{s}/{i}.wav', int(s)) for s in S]; k = min(map(len, X)); X = [x[:k] for x in X]; o[i] = {m: [round(float(v), 4) for v in g(np.stack(X))] for m, g in M.items()}
     json.dump(J, open(f, 'w')); print(HOW, SIGN, name, *(f"{np.mean([np.mean(v[m]) for v in o.values()]):.3f}" for m in 'uq'), flush=True)

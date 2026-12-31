@@ -106,3 +106,14 @@ If a part is good: an option (off by default), finite samples at all speeds, pit
 - **Cost** (M, processor time in part of real time, middle of 5 runs in turn, Node, shared machine): `manplain` 0.298, `mansharp` 0.340, **`manboth` 0.343**; `womanstops` 0.279, `womanboth` 0.335, **`womanclear` 0.347**. So the repairs of this record cost 1 to 4 %.
 - 04:44 UTC, **opinion of the colour, trial 3 against `wboth`** (M, 23 choice texts, four noises): UTMOS22 +0.001 (0.002), DistillMOS +0.037 (0.010), DNSMOS P.808 -0.029 (0.034), but **SCOREQ -0.030 (0.005), lower in 20 of 23**. The loss is small, but it is more than 1 standard error, so trial 3 will probably fail the rule on the new texts (I). Reason (I): `wstops` itself has 4 to 5 dB more than af_heart at 4 to 5.5 kHz, and trial 3 brings this excess back.
 - Trials 1 and 2 were never made as sound, so I make two more, the last ones. **Half:** half of the dB of trial 3. **Teacher:** the points bring her mean spectrum on the 23 choice texts to that of af_heart from 2 to 7 kHz: more at 2.5 to 4.2 kHz, less at 4.5 to 5.5 kHz. *Choice (rule made now):* from those of the three whose UTMOS22 and SCOREQ on the choice texts are not lower than `wboth` by more than 1 standard error, the one with the fewest wrong words on the 40 old texts. If there is none, the smallest loss in SCOREQ that has not more wrong words than `wstops`. *Forecast (I):* half: SCOREQ -0.012, words -1.5 points against `wboth`; teacher: SCOREQ +0.01, words -1.5.
+- 04:59 UTC, **the one test of the man, opinion** (M, 24 new texts, noises 5 to 8 of the engine, all from plain text):
+
+| form | UTMOS22 | SCOREQ | DistillMOS | DNSMOS P.808 | NISQA (not used) |
+|---|---|---|---|---|---|
+| michael | 4.276 | 4.314 | 4.242 | 3.944 | 3.901 |
+| sharp | 4.123 | 4.253 | 4.250 | 3.883 | 3.681 |
+| both | 4.162 | 4.313 | 4.300 | 3.883 | 3.696 |
+| both - sharp | +0.039 (0.014) 16/24 | +0.059 (0.021) 18/24 | +0.050 (0.015) 18/24 | +0.001 (0.024) 10/24 | +0.015 (0.033) 13/24 | share 0.42 (0.25 0.99 0.01)
+
+  Three judges put `both` over the man of people-live-15: UTMOS22 +0.039 (0.014), that is 2.8 standard errors; SCOREQ +0.059 (0.021); DistillMOS +0.050 (0.015). DNSMOS P.808 and NISQA-TTS hear nothing. The step is about half of that on the choice texts (+0.091), and also less than my forecast (+0.07): those texts were easy for it, because older works chose the stops and the weight of the melody there. DistillMOS puts `sharp` already over Kokoro, so it cannot say how much stays. The words are being counted.
+- A fault of a program: the likeness program leaves a file in the folders of the sounds, and the judges read it as a sentence and stopped. `judges2.py` reads only wav files now; the two broken runs are made again.
