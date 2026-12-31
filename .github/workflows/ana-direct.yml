@@ -108,12 +108,19 @@ jobs:
         run: |
           set -euo pipefail
           gh auth setup-git
-          git fetch --depth=2 origin master
-          if [[ $(git rev-parse origin/master) != "$GITHUB_SHA" ]]; then
-            git diff --quiet "$GITHUB_SHA" origin/master -- lucidleangoose ana-preview/holosuite .github/workflows/ana-direct.yml
-            git rebase --onto origin/master "$GITHUB_SHA"
-          fi
-          git push origin HEAD:master
+          # A shallow checkout may update only FETCH_HEAD. Replay the one
+          # publication commit over unrelated work, even after a push race.
+          for attempt in 1 2 3; do
+            git fetch --depth=2 origin refs/heads/master
+            tip=$(git rev-parse FETCH_HEAD)
+            if [[ "$tip" == "$(git rev-parse HEAD)" ]]; then break; fi
+            if [[ "$tip" != "$(git rev-parse HEAD^)" ]]; then
+              git diff --quiet "$GITHUB_SHA" "$tip" -- lucidleangoose ana-preview/holosuite .github/workflows/ana-direct.yml
+              git rebase --onto "$tip" HEAD^
+            fi
+            if git push origin HEAD:master; then break; fi
+            if (( attempt == 3 )); then exit 1; fi
+          done
           # GITHUB_TOKEN pushes do not trigger the normal Pages push event.
           if ! git diff --quiet HEAD^ HEAD -- ana-preview/holosuite; then
             gh workflow run pages.yml --ref master
