@@ -5,8 +5,8 @@
   "<strong>New, the woman:</strong> her learned correction made one part of her sound too weak, at 3,500 to 4,500 Hz. A fixed colour gives it back. It is the same for all texts.",
   "<strong>Question 1: is \"Man, newest\" more natural than \"Man, before\"?</strong> Use the same text for both.",
   "<strong>Question 2: is \"Woman, newest\" clearer than \"Woman, before\", and is she still as natural?</strong>",
-  "RESULT-MAN",
-  "RESULT-WOMAN"
+  "<strong>Result of the programs, the man:</strong> on 24 new sentences, three programs that guess the opinion of listeners give the newest man more points than the man before. Two more programs see no difference. The step is small: in program 1, 4.16 in place of 4.12, and Kokoro has 4.28. In loud noise, two programs heard 26 % of his words wrong, and 29 % before.",
+  "<strong>Result of the programs, the woman:</strong> on the same sentences and in loud noise, two programs heard 27 % of her words wrong, and 32 % before. Four programs that guess the opinion of listeners give her the same points or a little more. One program gives her very slightly less, so she did not pass our strict rule. A program cannot tell if a voice is good."
  ],
  "persons": [
   [

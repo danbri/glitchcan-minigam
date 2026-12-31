@@ -183,3 +183,43 @@ If a part is good: an option (off by default), finite samples at all speeds, pit
   - Likeness: passed.
   The loss of SCOREQ is 0.007 of a point, and her gain over `womanstops` is 0.047, so 85 % of the gain stays (M). A paired difference of a still filter has a very small standard error, so "within 1 standard error" is nearly "no loss at all" (I). The rule is not changed for that. DistillMOS puts her higher (+0.027 (0.005)). `womanboth` herself has 1.3 (1.4) points more wrong words than `womanstops`, so she also does not pass the point of the words here.
   What it means for a page (I): for clear words `womanclear` is the best woman that we have; for the program SCOREQ she is a hair lower than `womanboth`. The owner's ear must decide; the page script holds both.
+- 05:51 UTC, **the teachers on the same 24 new texts** (M):
+
+| form | UTMOS22 | SCOREQ | DistillMOS | DNSMOS P.808 | NISQA (not used) |
+|---|---|---|---|---|---|
+| michael | 4.276 | 4.314 | 4.242 | 3.944 | 3.901 |
+| sharp | 4.123 | 4.253 | 4.250 | 3.883 | 3.681 |
+| both | 4.162 | 4.313 | 4.300 | 3.883 | 3.696 |
+| both - sharp | +0.039 (0.014) 16/24 | +0.059 (0.021) 18/24 | +0.050 (0.015) 18/24 | +0.001 (0.024) 10/24 | +0.015 (0.033) 13/24 | share 0.42 (0.25 0.99 0.01)
+
+| form | UTMOS22 | SCOREQ | DistillMOS | DNSMOS P.808 | NISQA (not used) |
+|---|---|---|---|---|---|
+| heart | 4.469 | 4.658 | 4.421 | 3.950 | 3.736 |
+| wstops | 4.341 | 4.450 | 3.623 | 3.761 | 3.406 |
+| wboth | 4.352 | 4.497 | 4.068 | 3.843 | 3.511 |
+| wclear | 4.352 | 4.490 | 4.094 | 3.843 | 3.537 |
+| wboth - wstops | +0.011 (0.008) 18/24 | +0.047 (0.011) 18/24 | +0.444 (0.067) 21/24 | +0.082 (0.022) 20/24 | +0.105 (0.039) 18/24 | share 0.33 (0.09 0.23 0.56 0.44)
+| wclear - wstops | +0.011 (0.009) 17/24 | +0.040 (0.011) 18/24 | +0.471 (0.067) 21/24 | +0.082 (0.022) 19/24 | +0.131 (0.037) 19/24 | share 0.33 (0.09 0.19 0.59 0.43)
+
+24 texts, 252 words, 2016 words in noise for each form
+| form | at 0 dB | many | pink | Whisper | Parakeet | clear |
+|---|---|---|---|---|---|---|
+| michael | 35.0 % | 46.0 % | 24.0 % | 38.2 % | 31.8 % | 1.2 % |
+| sharp | 29.1 % | 34.5 % | 23.6 % | 31.9 % | 26.2 % | 0.8 % |
+| both | 25.8 % | 31.6 % | 20.0 % | 28.3 % | 23.4 % | 1.0 % |
+| sharp - michael | -6.0 (2.1) | -11.5 (3.2) | -0.4 (2.6) | -6.2 (2.9) | -5.7 (2.6) | -0.4 (0.3) |
+| both - michael | -9.2 (2.3) | -14.4 (3.8) | -4.0 (2.1) | -9.9 (2.9) | -8.4 (2.6) | -0.2 (0.2) |
+
+24 texts, 252 words, 2016 words in noise for each form
+| form | at 0 dB | many | pink | Whisper | Parakeet | clear |
+|---|---|---|---|---|---|---|
+| heart | 25.4 % | 35.8 % | 15.0 % | 29.9 % | 20.9 % | 0.6 % |
+| wstops | 30.4 % | 38.7 % | 22.0 % | 35.4 % | 25.3 % | 1.4 % |
+| wboth | 31.6 % | 40.1 % | 23.2 % | 34.6 % | 28.7 % | 1.0 % |
+| wclear | 27.4 % | 35.4 % | 19.4 % | 30.2 % | 24.7 % | 1.0 % |
+| wstops - heart | +5.0 (3.1) | +2.9 (4.5) | +7.0 (2.7) | +5.6 (3.2) | +4.4 (3.5) | +0.8 (0.4) |
+| wboth - heart | +6.2 (3.4) | +4.3 (4.9) | +8.2 (2.9) | +4.8 (3.9) | +7.7 (3.4) | +0.4 (0.3) |
+| wclear - heart | +2.0 (3.0) | -0.4 (5.0) | +4.5 (2.3) | +0.3 (3.2) | +3.8 (3.4) | +0.4 (0.3) |
+
+  In loud noise our man is clearer than am_michael (25.8 % and 35.0 %); the woman with the colour is near af_heart (27.4 % and 25.4 %, error 3.0).
+- Same time, **the page** (M): `page.sh` and `page-check.mjs` pass in Chromium at 390 pixels width; first sound 134 to 210 ms for all four persons; Stop, long text, no errors, no sideways scroll, each data file loaded one time. I looked at the picture. `same.mjs` again with the frozen `womanclear`: 33 older persons with the same samples, 198 sounds of the new persons all finite. One thing to know: `womanclear` at a sample rate of 22,050 Hz and pitch 1.5 has a peak of 0.93 in "Pop, tick, tock, dog." (0.46 before); no clipping. Not tested: Safari, an iPhone.

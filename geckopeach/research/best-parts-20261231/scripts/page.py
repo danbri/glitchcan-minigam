@@ -12,6 +12,6 @@ between('      <label><input type="radio" name="person" value="womanboth"', '   
 between('    <p><strong>Woman, before, with repairs made by hand</strong>', '    <p>The networks learned from', ''.join(f'    <p>{p}</p>\n' for p in X['what']))
 between('    <p><a href="https://github.com/danbri/glitchcan-minigam/blob/wip/geckospeach-text-side', '    <p class="back">', '    <p><a href="https://github.com/danbri/glitchcan-minigam/blob/wip/geckospeach-best-parts/geckopeach/research/best-parts-20261231/README.md">The record of this work</a></p>\n')
 i = t.rindex('    <p class="back">'); j = t.index('\n  </section>', i)
-t = t[:i] + '    <p class="back"><a href="../people-live-17/">The page before: the woman</a></p>\n    <p class="back"><a href="../people-live-15/">The page before: the man</a></p>' + t[j:]
+t = t[:i] + '    <p class="back"><a href="../people-live-17/">The page before: the woman</a></p>\n    <p class="back"><a href="../people-live-18/">The page before: the man</a></p>' + t[j:]
 sub("chosen('person') === 'woman9' ? 'breath' : 'none'", "'none'")
 open(f, 'w').write(t)
