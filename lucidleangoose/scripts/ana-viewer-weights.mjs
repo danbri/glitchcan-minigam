@@ -27,3 +27,13 @@ for(const [i,r] of list.entries()){
   else rounds[r]=hash(readFileSync(file))
 }
 writeFileSync(dir+'/index.json',JSON.stringify({latest,best,rounds},null,2)+'\n')
+
+// A newer rollout can ship without rebuilding the bundled best actor.
+// In that case this generator alone supplies the viewer publication inputs.
+// A full Vite build writes the complete module list in its place.
+if(process.env.ANA_BUILD_INPUTS){
+  const inputs=['scripts/ana-viewer-weights.mjs','scripts/ana-muscle-learner.mjs',
+    'scripts/ana-cohort.mjs','scripts/ana-recovery.mjs','scripts/ana-muscle-ppo.mjs',
+    'scripts/ana-stability.mjs','src/engine/ana/ctrnn-gpu.js']
+  writeFileSync(process.env.ANA_BUILD_INPUTS,inputs.map(p=>'lucidleangoose/'+p+'\0').join(''))
+}
