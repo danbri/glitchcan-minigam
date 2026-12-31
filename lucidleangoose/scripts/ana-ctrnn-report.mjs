@@ -61,9 +61,9 @@ for(const dir of process.argv.slice(2)){
         outcomes[stage][k]={trialsWithContact:forces.filter(f=>f>0).length,max:Math.max(...forces)}
       }
     }
-    for(const k of ['grounded','riseTicks','satAt','plantedAt','loadedAt','extendedAt','recovered'])
-      if(k!=='plantedAt'||records.some(s=>s.riseAt!==undefined))
-        outcomes[stage][k]=records.filter(r=>r[k]).length
+    const milestones=['grounded','riseTicks','satAt','loadedAt','extendedAt','recovered']
+    if('selfHeadN' in last.stats[3])milestones.push('plantedAt','liftedAt')
+    for(const k of milestones)outcomes[stage][k]=records.filter(r=>r[k]).length
   }
   const metrics=['fall','steady','speed','slip','rms','peak','reward']
   const mean=arr=>Object.fromEntries(metrics.map(k=>[k,arr.reduce((v,s)=>v+s[k],0)/arr.length]))

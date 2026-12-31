@@ -236,3 +236,32 @@ test('a smaller floor impact cannot hide head-to-body impact during recovery',as
   delete b[4].selfHeadN
   assert.throws(()=>recoveryScreen(a,b),/Invalid self contact/)
 })
+
+test('unloading the pelvis onto both feet pays continuously and lift must persist',async()=>{
+  const {recoveryScore}=await import('../scripts/ana-ctrnn.mjs')
+  const frame=(seat,hip=.12,feet=.21)=>{
+    const f=new Float32Array(width)
+    f.set([.1,.27,.77,hip,feet,seat,.1,.35,.1],64)
+    f.set([.43,seat,0,1,.1,.1,0,0,.1,.7],79)
+    return f
+  }
+  const start={grounded:true,satAt:100,ticks:160,plantTicks:40}
+  const score=(...args)=>recoveryScore({...start},frame(...args))
+  let previous=score(.5)
+  for(const seat of [.2,.1,.046,.044,.015,0]){
+    const next=score(seat)
+    assert.ok(next>previous)
+    previous=next
+  }
+  assert.ok(score(0,.21)>previous)
+  assert.ok(score(0,.21,0)<score(.5))
+  const step=(n,feet)=>{
+    while(n--){start.ticks++;recoveryScore(start,frame(0,.21,feet))}
+  }
+  step(23,.21);step(1,0);step(23,.21)
+  assert.equal(start.liftedAt,undefined)
+  step(1,.21)
+  assert.equal(start.liftedAt,start.ticks)
+  assert.equal(start.liftHold,24)
+  assert.ok(!start.extendedAt&&!start.recovered)
+})

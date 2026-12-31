@@ -311,6 +311,12 @@ export function recoveryScore(s,frame){
     s.bestApproach=Math.max(s.bestApproach??0,approach)
     s.currentLoad=load
     s.bestLoad=Math.max(s.bestLoad??0,load)
+    // A short collision can meet the load score. Measure actual lift
+    // separately, with both soles carrying weight for a full 100 ms.
+    const lifted=planted&&feet>.10&&offset<.35&&up>.50&&seat<.015&&hip>.15
+    s.liftTicks=lifted?(s.liftTicks??0)+1:0
+    s.liftHold=Math.max(s.liftHold??0,s.liftTicks)
+    if(s.liftTicks>=24)s.liftedAt??=s.ticks
   }
   const extend=load*Math.min(1,Math.max(0,(hip-.18)/.64))
   if(s.satAt&&load>.45)s.loadedAt??=s.ticks
@@ -330,10 +336,18 @@ export function recoveryScore(s,frame){
   const potential=.5*up+.4*com+.2*hip+.1*Math.min(1,eye)
   const progress=potential-(s.potential??potential)
   s.potential=potential
-  // Pay for moving on from a held seat. Repeating the same seat cannot
-  // farm milestones, and a loaded squat still earns extension credit.
+  // The seat detector is binary. Using it as ongoing reward cost
+  // 0.8 on the first tick off the floor, before hip extension paid.
+  // Cross-fade onto sole support as pelvic pressure falls. Keep a
+  // separate incentive for taking weight on the feet near the COM.
   const support=Math.min(1,(s.plantTicks??0)/24)
-  const phase=s.satAt ? .8*seated+.6*approach+(.5*support+1.5)*load+1.4*extend:.65*seated+.2*load
+  const transfer=clamp(load/.45,0,1)*clamp((up-.38)/.22,0,1)
+  const pelvic=clear&&hip<.38&&up>.60&&speed<.48?clamp(seat/.10,0,1):0
+  const unload=transfer*clamp(1-seat/.50,0,1)
+  const phase=s.satAt
+    ? .8*Math.max(pelvic,transfer)+.6*approach+(.5*support+1.5)*load
+      +unload*(.55+.8*clamp((hip-.09)/.20,0,1))+1.4*extend
+    : .65*seated+.2*load
   return .45*potential+.35*clear+phase+1.8*upright+1.2*s.recovered
     +Math.max(-1,Math.min(1,30*progress))+Math.min(.6,carry*25)
     -.025*Math.min(20,power)-.03*Math.min(8,jerk)-.03*spin-.3*square-.15*peak-.002*(head+selfHead)
@@ -364,5 +378,6 @@ export function branchQuality(s){
   // Prefer a currently supported transition to the later part of a
   // roll that once passed through a good seat.
   const plant=Math.min(1,(s.plantTicks??0)/24)
-  return (s.satAt?10:0)+4*(s.currentLoad??0)+2*plant+Math.min(1,s.seatTicks/48)+s.com+upright-.15*Math.hypot(...s.velocity)
+  const lift=Math.min(1,(s.liftTicks??0)/24)
+  return (s.satAt?10:0)+3*lift+4*(s.currentLoad??0)+2*plant+Math.min(1,s.seatTicks/48)+s.com+upright-.15*Math.hypot(...s.velocity)
 }

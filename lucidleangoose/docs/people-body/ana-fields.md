@@ -896,3 +896,24 @@ muscle work rose in the slower case. In the other two falls one peak
 was unchanged and the other decreased. No trial ended standing.
 These contact estimates are model outputs, not clinical injury measures.
 The trials informed development and do not establish a PPO gain.
+
+### Reward for unloading the pelvis
+
+The earlier floor reward paid 0.8 per tick for maintaining a seat and
+removed it at the instant of losing pelvic contact. A small loaded lift
+could therefore return less than staying still. After a held seat, the
+reward now takes the greater of pelvic support and foot support, with
+extra credit for moving the load onto both feet while lifting the hips.
+The contact and height thresholds for the final stand are unchanged.
+
+`liftedAt` marks 100 ms of uninterrupted support with at least 10% body
+weight on each foot, less than 1.5% on the pelvis, hips above 15 cm,
+trunk up component above 0.5, head clear of the floor and the horizontal
+centre of mass within 35 cm of the middle of the soles. A momentary
+`loadedAt` or `liftedAt` alone cannot qualify the controller.
+
+A stronger elbow extension request with the shoulders reaching down
+reduced head contact in the −38 N·s development fall but made the
+−42 N·s case worse. It shortened the latter's uninterrupted sole
+support from 918 to 411 ticks and increased head-to-body force from
+119 to 158 N. That change was discarded.
