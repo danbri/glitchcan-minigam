@@ -1,0 +1,8 @@
+"""Which part loses more, for each judge, from the files of the record (../../data/scores-choice-woman-*.json): paired over the sentences.   python3 reason.py"""
+import json, os, numpy as np; D = os.path.dirname(os.path.abspath(__file__)) + '/../../data/scores-choice-woman-'; A, B = json.load(open(D + 'uq.json')), json.load(open(D + 'sd.json'))
+se = lambda d: d.std(ddof=1) / len(d) ** .5; F = lambda d: '%+.3f (%.3f) t %+.1f, lower in %d of %d' % (d.mean(), se(d), d.mean() / se(d), (d < 0).sum(), len(d)); rng = np.random.default_rng(1)
+for n, J, k in (('UTMOS22', A, 'u'), ('NISQA', A, 'q'), ('SCOREQ', B, 'u'), ('DistillMOS', B, 'q')):
+    ids = sorted(J['N-ooo']); g = lambda a: np.array([np.mean(J[a][i][k]) for i in ids]); st = g('T-ttt') - g('S-ttt'); me = g('N-tot') - g('N-ttt'); back = g('N-ooo') - g('N-oto'); al = g('N-ooo') - g('S-ttt')
+    print(n, '\n  stops and closings by rule', F(st), '\n  melody, from the teacher ', F(me), '\n  melody, from the page    ', F(back), '\n  melody minus stops       ', F((me + back) / 2 - st), '\n  whole                    ', F(al), '\n  sum of the parts one way %+.3f' % (st.mean() + (g('N-ttt') - g('T-ttt')).mean() + (g('N-ott') - g('N-ttt')).mean() + me.mean()))
+    if k in 'uq' and 'stops' in J: print('  back: learned stops on the page', F(g('stops') - g('N-ooo')), '| Q (only stops) ' + F(g('T-ttt') - g('C-ttt')))
+    L = rng.integers(0, len(ids), (4000, len(ids))); print('  melody the largest in %.0f %% of the draws' % (100 * np.mean(((me + back) / 2)[L].mean(1) < st[L].mean(1)))); print('  median stops %+.3f melody %+.3f' % (np.median(st), np.median((me + back) / 2)))
