@@ -1,0 +1,73 @@
+# The text side: lengths, melody, levels and picture (started 31 December 2026, 00:10 UTC)
+
+Branch `wip/geckospeach-text-side`, from `wip/geckospeach-correction-woman`. Marks: M measured, R read, I inferred, N not tested.
+**No person has judged this. Only the owner's ear decides; a computer score never proves a good voice.**
+Sections 1 to 6 were written and pushed before any number of this work.
+
+## 1. Question
+A sentence goes through this chain: text -> lengths of the sounds and pauses -> melody (pitch) and levels of the vowels -> picture of the sound (network T) -> mouth network -> physical engine. For the woman about 60 % of the loss from text is lost before the engine (R, [record](../correction-woman-20261230/README.md), 22:12 UTC: UTMOS22 0.088 of 0.145, NISQA 0.256 of 0.433). **Which part loses it, and which repair gives a clear part back for new texts, in real time?**
+
+The owner wrote "Ana - pity we dont have a goid female voice yet" and, about the voice, "The intonation/rhythm is good but not so natural yet".
+
+**Know this first (R):** the lengths and the melody of the page come from networks that learned from about 245 real readers (LibriTTS). That was a choice, because the older networks that learned from Kokoro had pauses at places where no reader makes one. The scores here compare with Kokoro. So a lower score can mean "other than Kokoro" and not "less natural". The controls of section 3 test this.
+
+## 2. Persons and texts
+- **Woman:** the plain form `body` (no repairs by hand, no correction). Teacher: Kokoro `af_heart`.
+- **Man:** `{ reading: 'man', lengths: 'man', chance: 'man', lastValve: true }` with the correction of today. Teacher: Kokoro `am_michael`.
+- Kokoro: Apache-2.0, synthetic. No recording of a person.
+- **Choice texts:** `v01` to `v24` (`v07` has no plan and is left out). They find the reason and choose the repair.
+- **New texts:** 24 sentences, `data/texts-new.json` (`n01` to `n24`), written now, in no other list of the project. A program checks this. One test, at the end.
+
+## 3. The reason: exchange one part at a time
+Parts: **L** lengths and pauses, **M** melody, **B** where the voice is on and off, **V** levels of the vowels, **P** picture, **S** the times of the closings of the folds and of the stops (from the teacher's sound, or by rule).
+Source of each part: `t` teacher, `o` ours, `x` another good Kokoro voice (woman: `af_bella`, man: `am_fenrir`) moved to the middle and the spread of the teacher's pitch, `r` another reading of the same teacher (Kokoro takes its manner from the length of the text; I give it the manner of a text that is 40 symbols longer), `h` the older networks that learned from this teacher (woman only).
+
+A part is always the answer of its source for the lengths that are in use. Example: our melody with the teacher's lengths is what our melody network says when it sees the teacher's lengths.
+
+**New here: the teacher can speak with our lengths and melody.** Kokoro is cut into its parts, so its sound part can take lengths (steps of 25 ms), pitch and level from us. This gives two things:
+1. a natural sound with only our prosody changed, with no tool such as PSOLA that harms the sound (that was the problem of the record [where-lost](../where-lost-20261230/README.md), section 23);
+2. a **true picture** for our lengths and melody.
+
+**A. In our engine** (four noises): all `t` with the true picture; from there one part to `o`; all `o` (= the page from text); from there one part to `t`. The same with network T in place of the true picture.
+**B. In the teacher's own sound** (no engine): all `t`; L `o`; M `o`; V `o`; all `o`.
+**C. Controls,** in both: all `x`; only M `x`; all `r`; for the woman all `h`.
+
+**How I read it.** A part is lost if both ways round (from the teacher to ours and back) show it, in the mean of the four judges, with more than 2 standard errors. If `x` or `r` loses as much as `o`, the judges prefer "this teacher's own reading", and I do not call our part less natural.
+
+## 4. Measures
+- UTMOS22 and NISQA-TTS (mean of four noises), SCOREQ and DistillMOS (the program `judges2.py` of the man's check). All sounds go through `ear/scripts/norm.py` first. The error is the standard error of the paired difference over the sentences.
+- Levels in bands up to 14 kHz at 48 kHz for the repair, because the judges stop at 7.2 kHz.
+- For the repair also: wrong words (Whisper small.en), clear and at 0 dB with four noises; likeness to the ten CMU ARCTIC readers in three models, from text.
+
+## 5. The repair and its rule (I keep it)
+At most two repairs, chosen by the reason, each with a forecast before its number. No repair by hand for single texts. At most 60 minutes of learning in sum.
+
+Loss of the text side = (engine with all parts of the teacher, with S) minus (engine from text). Share = (repair minus from text) / loss, mean of the shares of UTMOS22 and NISQA-TTS.
+
+**Good** if on the 24 new texts:
+1. the share is 1/3 or more, and neither UTMOS22 nor NISQA-TTS has a lower mean than now;
+2. SCOREQ and DistillMOS are not worse (not lower by more than 2 standard errors);
+3. wrong words are not more by over 1 point, clear and at 0 dB;
+4. the likeness from text is 0.35 or less to all ten readers in all three models.
+
+Then: an option in JavaScript, off by default; other persons the same samples; finite samples at all speeds, pitches and rates; a script for a live page, tested in Chromium. If not good: I say why.
+
+## 6. Forecasts (I, before any number)
+
+| loss against all parts from the teacher | woman: UTMOS22 / NISQA | man |
+|---|---|---|
+| S by rule | 0.01 / 0.03 | 0.01 / 0.02 |
+| picture of network T | 0.01 / 0.03 | 0.00 / 0.00 |
+| our lengths | 0.03 / 0.07 | 0.03 / 0.00 |
+| our melody | 0.06 / 0.14 | 0.08 / 0.03 |
+| our voice on and off | 0.01 / 0.02 | 0.01 / 0.01 |
+| our levels | 0.00 / 0.02 | 0.00 / 0.01 |
+| in the teacher's own sound, all ours | 0.12 / 0.20 | 0.12 / 0.10 |
+| control `x` in our engine | 0.04 / 0.10 | 0.04 / 0.05 |
+| control `r` in our engine | 0.01 / 0.02 | 0.01 / 0.02 |
+
+I expect the melody to be the largest part, and that about half of its loss is only "other than this teacher". The largest single trap (I): the picture network and the mouth heard only this teacher's melody, so a melody of another kind goes to places that they do not know.
+
+**Limits before the start:** two teachers of one family (Kokoro), short read sentences, computer judges that learned from ratings of whole sentences and not of melody alone. A tiring melody over minutes is not measured.
+
+## 7. Log
