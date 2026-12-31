@@ -30,7 +30,7 @@ Sections 1 to 4 and all texts were written and pushed before any sound or number
 
   For -1.5 also met: other texts, 47 persons of the live page, and all 130 texts of `womanask2` and `manask2`: the same samples; 168 odd sounds: all finite.
 - **What I propose (I):** keep `womanask2` and correct one sentence of page 23 (section 6). -1.5 is no good exchange: 0.02 less likeness, still over the limit, and a third of the gain is lost.
-- **A choice for the owner, not for me:** the limit of 0.35 was made on normal text. If it must also hold on very short texts alone, this woman does not meet it with any form of the questions, also not with the older ones. I do not change the limit after I saw the numbers.
+- **A choice for the owner, not for me:** the limit of 0.35 was, as far as I read the older records, always used on sentences and on usual questions, not on very short texts alone (I). If it must also hold on very short texts alone, this woman does not meet it with any form of the questions, also not with the older ones. I do not change the limit after I saw the numbers.
 - N: a person's ear; iPhone, Safari; the man on these texts; what the same three models give for real readers who say only one to three words (that would tell if 0.35 is a fair limit there).
 
 ## 1. What
