@@ -10,7 +10,9 @@ description: >-
 
 # Faces: muscles, skin and reflexes
 
-## Orchard integration
+For Ana read [Ana and Holosuite](../ana-holosuite/SKILL.md) first. Use the shared SDF face and pose, including individual facial muscles in the explosion. The CPU orchard and old face studies below are historical comparisons only. Keep voluntary facial control in the WebGPU muscle path.
+
+## Historical orchard integration
 
 The [WebGPU orchard](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#orchard?view=portrait&time=5) runs the shared Face and Reflexes on the CPU. See [the orchard record](../../docs/orchard.md). Use `src/engine/orchard-face.js` to send the world target through the inverse neck turn before solving the eyes. The head mesh and the hair in the suit shader read the same pitch, yaw, lift and pivot. Do not shift the eyes by the body floor offset again. Run `node --test --test-isolation=none tests/orchard*.test.js`, verify `Planet.gaze_roundtrip` via Lake and inspect the moving lids, lashes and final expression. Time links replay the 60 Hz signal history. Reset must rebuild reflex state too. The point grasp and the sensory proxies are described in the record.
 

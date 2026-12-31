@@ -1,5 +1,7 @@
 # Ana's anatomical fields
 
+**31 December 2026.** [The v3 audit](ana-control-postmortem.md) found joint requests upstream of muscle recruitment. Training is stopped. Follow [current owner decisions](../../skills/ana-holosuite/SKILL.md) before reusing the dated instructions or results below.
+
 30 December 2026 · Current implementation on `master`. Training remains stopped. [Shared design rule](../one-platform.md#anas-geometry).
 
 ## Source and consumers

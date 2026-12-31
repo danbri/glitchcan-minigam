@@ -1,5 +1,7 @@
 # Ana handover for Opus · 28 December 2026
 
+**31 December 2026.** [The v3 audit](ana-control-postmortem.md) found joint requests upstream of muscle recruitment. Training is stopped. Follow [current owner decisions](../../skills/ana-holosuite/SKILL.md) before reusing the dated instructions or results below.
+
 **29 December · Training stopped.** Read [the current WebGPU actor and momentum tests](ana-momentum.md) first. Earlier training and preview instructions below are historical.
 
 [Mixed practice and follow-up training](ana-circuit.md) · 29 December 2026

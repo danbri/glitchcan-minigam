@@ -34,6 +34,9 @@
 - Tone: See `glitchcanary.md` for project ethos. Avoid reserved names/topics for the core arc.
 - AI usage: Optional. Do not commit secrets or private model files. Large-model CI steps are optional.
 
+## Ana and Holosuite
+Read [the shared Ana Skill](lucidleangoose/skills/ana-holosuite/SKILL.md) before work on the actor, anatomy, controller, training, Holosuite or its deployment. Check the current stop and owner decisions before following older goals or branch notes.
+
 ## Lucid Goose: one platform (owner, 2026-12-22)
 "All these ad hoc demos are just accumulating technical debt and fragmentation. Lets use the real unified platform, for both codex and claude code work."
 - Visible work in `lucidleangoose/` goes into the app (`src/`, `app/#...`), not into a new page under `docs/studies/`. Study pages are frozen: fault corrections only.

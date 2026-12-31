@@ -1,17 +1,20 @@
 // node scripts/ana-stability-ppo.mjs [--recover [--rise-only | --transfer-only]] OUT MINUTES SEED [checkpoint.json]
 // All live decisions and integration run on the regular WebGPU actor.
-// Host code optimises batches and records candidates. Never auto-install.
+// The host records candidates. Only the publication job updates master.
 import { chromium } from 'playwright'
 import { readFileSync, mkdirSync, writeFileSync, renameSync, appendFileSync } from 'node:fs'
 import { effectors, locomotionOutputs } from '../src/engine/ana/ctrnn-gpu.js'
 import { trainingContacts } from './ana-stability.mjs'
 import { initial, fixedParameters, validate, traceBrain, traceMotor } from './ana-ctrnn.mjs'
+import { improvement } from './ana-weight-update.mjs'
+import { checkPolicy } from './ana-check-policy.mjs'
 const recovery=process.argv.includes('--recover')
 const restricted=process.argv.slice(2).filter(x=>x==='--transfer-only'||x==='--rise-only')
 if(restricted.length&&(!recovery||restricted.length>1))throw Error('Choose one restriction with --recover')
 const frozenOutputs=restricted.length?(restricted[0]==='--rise-only'?locomotionOutputs:effectors.length):0
 const [out,minutes='30',seed='1',resume]=process.argv.slice(2).filter(x=>x!=='--ctrnn'&&x!=='--recover'&&!restricted.includes(x))
 if(!out || !(+minutes>0 && +minutes<=120) || !Number.isSafeInteger(+seed))throw Error('Expected OUT MINUTES SEED')
+checkPolicy()
 mkdirSync(out,{recursive:true})
 const model=validate(resume?JSON.parse(readFileSync(resume)):initial())
 // Preserve the starting counters even if the deadline interrupts a pair.
@@ -23,7 +26,12 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/
 try{
   const page=await browser.newPage()
   page.on('console',m=>console.log(m.text().slice(0,400)))
+  const quick = process.env.ANA_FIRST_GAIN==='1'
+  if(quick && (!recovery || frozenOutputs || resume))throw Error('Use the shared current actor for publication')
+  let reference, candidate
   await page.exposeFunction('record',({snapshot,...log})=>{
+    if(log.stage==='reference')reference=log
+    if(log.stage==='candidate')candidate=log
     if(snapshot){
       const name=out+'/candidate.json'
       writeFileSync(name+'.new',JSON.stringify(snapshot)+'\n')
@@ -35,6 +43,14 @@ try{
     }
     appendFileSync(out+'/episodes.jsonl',JSON.stringify(log)+'\n')
     console.log(JSON.stringify(log))
+    if(quick && log.stage==='paired'){
+      const pair={base:initial().actor,snapshot,reference,candidate}
+      if(improvement(pair)){
+        writeFileSync(out+'/improvement.json',JSON.stringify(pair)+'\n',{flag:'wx'})
+        return true
+      }
+    }
+    return false
   })
   await page.route('**/*',r=>{
     const u=new URL(r.request().url()),name=u.pathname.slice(1).replace(/^src\/engine\/ana\//,'')

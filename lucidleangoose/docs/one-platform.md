@@ -1,5 +1,7 @@
 # One platform for Codex and Claude Code
 
+For Ana and Holosuite, read [the current Skill](../skills/ana-holosuite/SKILL.md) first. It supersedes older branch, controller and training instructions below.
+
 2026-12-22. Owner direction: separate demo pages add technical debt and split the work. All visible work goes into the one platform, from Codex and from Claude Code.
 
 ## The rule

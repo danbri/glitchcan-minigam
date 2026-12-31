@@ -222,8 +222,9 @@ export async function run({device,module,model,minutes,seed,errors,recovery,froz
     if(!candidate)break
     const failures=(recovery?recoveryScreen:compare)(base,candidate)
     advance(model,failures)
-    await window.record({id,stage:'paired',seed,updates:model.updates,
+    const publish=await window.record({id,stage:'paired',seed,updates:model.updates,
       failures,minimumImpulse:m,nextLevel:model.level,snapshot:model})
+    if(publish)break
   }
   batch.close();read.destroy();practice.destroy()
 }

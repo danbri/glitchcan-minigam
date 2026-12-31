@@ -7,6 +7,7 @@
   },
   "scripts": {
     "verify:lean": "cd lean && lake build Render && lake exe renderPlans --check",
+    "audit:ana-control": "node scripts/ana-control-audit.mjs",
     "generate:lean": "cd lean && lake exe renderPlans",
     "test": "node --test --test-isolation=none tests/*.test.js",
     "dev": "vite",

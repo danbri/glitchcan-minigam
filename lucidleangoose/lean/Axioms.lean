@@ -12,6 +12,7 @@ import Pace
 import Film
 import Nearest
 import Pavement
+import AnaControl
 
 /-! Run: lake env lean Axioms.lean. Every theorem may use only propext, Classical.choice and Quot.sound. -/
 #print axioms Pyramid.parent_is_unique
@@ -248,3 +249,6 @@ import Pavement
 #print axioms Pavement.parked_gap
 #print axioms Pavement.skip_later
 #print axioms Pavement.contact_impulse_bound
+#print axioms AnaControl.reject
+#print axioms AnaControl.hip_difference
+#print axioms AnaControl.zero_reflex_still_commands

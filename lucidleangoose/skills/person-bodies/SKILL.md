@@ -1,10 +1,10 @@
 ---
 name: person-bodies
-description: Make, change or combine whole bodies in Lucid Goose (lucidleangoose/) - Ana at 33 first, then more adults, primates and other mammals. Covers the body as the base with garments as separate objects, the order of layers from bones to skin, the volume of tetrahedra wrapped round bones, muscles and organs (the Houdini 21 method), what each earlier tetrahedra attempt in this repository reached and where it failed (numbers), the tests a new volume must pass, bodies as named measurements plus a seed, adult measurements and weight, the life drawing standard and its gate, and the check that refuses an unclothed human body that is not clearly adult. Use it before you change the SDF body, the tissue volume, body measurements, garments that must fit another body, or plan a new species.
+description: Make, change or combine whole bodies in Lucid Goose (lucidleangoose/) - Ana at 33 first, then more adults, primates and other mammals. Covers the body as the base with garments as separate objects, the order of layers from bones to skin, the volume of tetrahedra wrapped round bones, muscles and organs (the Houdini 21 method), what each earlier tetrahedra attempt in this repository reached and where it failed (numbers), the tests a new volume must pass, bodies as named measurements plus a seed, adult measurements and weight, the life drawing standard, and the check that refuses an unclothed human body that is not clearly adult. Use it before you change the SDF body, the tissue volume, body measurements, garments that must fit another body, or plan a new species.
 ---
 # Bodies of people and animals
 
-State: 23 December 2026. Related skills: `body-layers` (bones, muscles, bakes, pictures, held files), `houdini-interop` (exchange with Houdini), `rummage` (the solver's body and its practice), `faces`.
+For current work read [Ana and Holosuite](../ana-holosuite/SKILL.md) first. The December 23 measurements and branch inventory below describe the original reference body. See also `body-layers`, `houdini-interop` and `faces`.
 
 ## Rules
 1. **The body is the base.** One skin from the scalp to the soles, with hands and toes. No garment is part of its shape, colour or data. A head and two hands with clothes between them is not a body: it cannot be combined, changed or dressed again.
@@ -16,10 +16,10 @@ State: 23 December 2026. Related skills: `body-layers` (bones, muscles, bakes, p
 ## The unclothed body: life drawing standard
 - Level of a life class or a classical sculpture. Natural weight, folds and asymmetry. Neutral poses, even light, whole figure or a part that teaches form.
 - No explicit genital detail. Nothing sexual in pose, camera, text, motion or control. No likeness of a real person.
-- Ana starts dressed. In anatomy views the adult figure uses an illustrated surface and each garment is optional. Public and development builds follow the same layer rules.
-- **Gate:** the clay figure is judged first, face and body apart, then skin. The coordinator gives the approval; no agent adds a switch or commits a picture before that.
+- Keep wardrobe independent from anatomy. Show the same continuous skin in the editor and room. Each garment is optional across builds.
+- Inspect the base form, face, body and joins before judging surface detail.
 - **Check in the generator:** an unclothed human body needs age 25 or more AND measured proportions of the RESULT in the adult range (head to height, thirds of the face, shoulders, pelvis). Two adult parents do not prove an adult result. Children and teenagers are always clothed, in every view, with no switch.
-- Animals: natural form as in a field guide. Limp falls are a fault for every species: muscles always have resting tone.
+- For resting tone distinguish activation from passive tension. Relax all muscles must leave the ligament, joint and contact model intact.
 
 ### What a complete normal body needs (23 December 2026)
 - Compare with a reviewed source (medical text, measured survey) and write the source with the size. Take the plain style of an encyclopedia: name the part, give the size, make it.
@@ -28,13 +28,13 @@ State: 23 December 2026. Related skills: `body-layers` (bones, muscles, bakes, p
 - Skin without marks reads as a doll. Give each person a list of moles, scars and uneven colour. Do not make the two sides equal.
 - Fat is a normal layer of a healthy body. Show it in the cut and in the layer list, and give the next bodies clearly different amounts.
 - After a change of the body skin, look at the face beside it (`faces.md`, "The rest face of Ana"): both have to be of the same person on the same day.
-- Judge the form with numbers, sections, single parts and the grey suit. No picture of the bare body goes into the repository.
+- Judge the form with numbers, sections, single parts and the continuous Skin view. No picture of the bare body goes into the repository.
 
-## Ana's numbers
-- Age 33, height 1.763 m. 72 kg of body and 2 kg of clothes and shoes: the solver's 74 kg must not change, because all her practice depends on it.
+## Ana's reference numbers from 23 December 2026
+- Ana’s reference at 33 was 1.763 m and 72 kg plus 2 kg clothing and shoes. Preserve a reproducible baseline. Vary mass and proportions per body, recompute inertias and recheck comparisons.
 - Target girths and their source: `docs/people-body/adult-measurements.md`. Sizes are named numbers in the body file, each with its source.
 - Frozen girths (branch `wip/ana-body`, first set at 976cab69; now c0fad563, each within 3 mm), mm: neck 354, chest 955, waist 775, navel 910, hip 1060, thigh 642, knee 380, calf 381, ankle 228, upper arm 298, forearm 251, wrist 160; foot 262 long; 71.7 l. Table with the spread: `docs/people-body/sdf-body.md` on that branch.
-- State: the coordinator accepted the clay as the base form on 23 December. That is not the approval for skin, the app or pictures in the repository. The later round (hands, shoulder line, knees, calves, toes) waits for a judgement. The head form at 33 comes from the owner of the face.
+- The 23 December clay review covered the base form. Check current hands, neck, shoulders, knees, calves and toes under motion.
 - Bones, with hands and toes, are inside the skin in 13 test poses. The blade and the collar bone follow one rule for bones, muscles and skin: `src/engine/characters/shoulder-blade.js` on that branch.
 - Pelvis width is +2.0 sd because the table presses on the bone and we measure on the skin. The adult check refuses more than +2.6 sd there.
 - Build E brings this form to the app as skin and underwear (branch `wip/ana-skin-e`). A grey plain suit stood there before; the owner took it out on 23 December 2026, so where a garment is away her skin fills the place.

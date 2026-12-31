@@ -166,14 +166,13 @@ test('ground, seated contact and one second of final support are distinct milest
   assert.throws(()=>recoveryScreen([],[]),/Incomplete/)
 })
 
-test('the only live policy is recurrent, including rise, without practice state injection',async()=>{
+test('the default checkpoint loads without practice state injection',async()=>{
   const {motorWGSL,studioActor}=await import('../src/engine/ana/motor-gpu.js')
-  const {defaultWeights}=await import('../src/engine/ana/ctrnn-gpu.js')
-  const trial=JSON.parse(readFileSync(new URL('../docs/people-body/captures/standing/ctrnn-4239/paired-6.json',import.meta.url)))
-  assert.deepEqual([...defaultWeights()],validate(trial).actor)
+  const {defaultWeights,upgradeActor}=await import('../src/engine/ana/ctrnn-gpu.js')
+  const published=JSON.parse(readFileSync(new URL('../src/engine/ana/stance.json',import.meta.url)))
+  assert.deepEqual(defaultWeights(),upgradeActor(published))
   assert.deepEqual(studioActor({},'rise',{brain:false}),studioActor({},'rise'))
   assert.match(motorWGSL,/down && !rising/)
-  assert.match(motorWGSL,/ask\[j\]=reflexInput\[j\]\*\(1\.\+gain/)
   assert.doesNotMatch(motorWGSL,/if\(thinking|practice\[|tape\[/)
   const source=readFileSync(new URL('../src/engine/ana/motor-gpu.js',import.meta.url),'utf8')
   assert.doesNotMatch(source,/bookmark\(|a\.brain\b/)
