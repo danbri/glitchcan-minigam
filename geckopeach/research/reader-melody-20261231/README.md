@@ -93,3 +93,17 @@ The judges in our own engine do not decide more than point 5, because they learn
 - A fault of mine at 07:45 UTC: I stopped a queued job of the best-check agent (`j2.sh`) because my command looked for a file name that two jobs had. No file was lost. I told the coordinator which steps must run again.
 - 08:14 UTC, **the fit judge works, but it must not count as "higher is better"** (M, `dev.clean`; it learned from `train.clean.100` in 9 minutes). It finds the right one of two real melodies in 96.9 % of the pairs (forecast 88 %). But it gives our too usual melodies more than the real ones: real 4.0 (women) and 4.8 (men), `r` 6.4 and 6.8, `p` 6.6 and 7.5, `h` 5.7 and 7.3, wrong sentence -4.1 and -4.6. So the limit that I wrote in section 3 is real. **Change of rule 1, before any number of `n`:** the fit judge does not count among the judges. It is only a guard: `n` must be over the wrong sentence by 80 % of the way from wrong to real, or more. This makes rule 1 harder for `n`: it now needs two judges of sound.
 - The measure "can a small network tell it from a real reader" learns on `dev.clean` (there I have `r`, `p`, `h`) and is asked on `test.clean`. Same number of steps for each melody.
+- 09:03 UTC, **the network and the choice** (M, `dev.clean`; all lines in `data/choice-dev.txt`). Learned in 32 minutes on two threads: 32,460 sentences, 244 readers of `train.clean.100`, questions five times in each pass (a first trial of 5 minutes had only 19 and 27 % of the yes-or-no questions going up). By the rule of 07:57: chance T 1, T1 1, the middle one of 9 readings.
+
+| | measures outside the range, of 66 | likeness with the reader, women, men | yes-or-no questions that go up | statements that end over the mean | tune of one statement like another |
+|---|---|---|---|---|---|
+| readers | (about 6 by definition) | | 57, 55 % | 12, 12 % | 0.27, 0.19 |
+| `r` | 6 | 0.56, 0.52 | 63, 67 % | 1.8, 3.9 % | 0.39, 0.33 |
+| `p` | 19 | 0.59, 0.58 | 63, 61 % | 0.7, 2.4 % | 0.51, 0.38 |
+| **`n` (chosen)** | **1.3** | 0.43, 0.40 | 52, 50 % | 9.0, 8.5 % | 0.25, 0.25 |
+| `n`, one reading, T 0.8, T1 1 | 3.7 | 0.48, 0.46 | 55, 50 % | 5.0, 5.4 % | 0.34, 0.33 |
+| `n`, the one of 9 most like the others, T 0.8 | 17 | 0.58, 0.53 | 65, 53 % | 0.8, 0.6 % | 0.49, 0.48 |
+
+  Read: **two goals pull against each other.** A melody that is likely to be near to any reader is the usual slide, and it is outside the range in many measures. A melody that varies as readers do is less like one given reader. My forecast (T 0.8, 2 to 4 outside, likeness 0.50) was a little careful.
+- **Risk for rule 1 (I):** the judges may like the usual slide more. On the recordings of `dev.clean` (58 clips, M; UTMOS22, SCOREQ, DistillMOS): `p` less own4 -0.066 (0.024), -0.121 (0.033), -0.063 (0.029); `r` -0.143, -0.192, -0.100; and `h`, that is outside the range in 25 measures, loses not more than `p`: -0.062, -0.125, -0.015. The controls are right: wrong sentence -0.67, -0.95, -0.22; flat -0.36, -0.57, -0.31. DNSMOS does not count (wrong -0.009). So I ask the control `other` in ARCTIC: if the judges put the melody of another REAL reader under `p`, then they do not measure what we want.
+- **Now frozen** (`data/engine/`). Forecast for the last test (I): in recordings `n` - `p` UTMOS22 -0.08, SCOREQ -0.09; rule 1 fails; measures 3 outside; likeness in ARCTIC `n` 0.55, so rule 3 fails; tell: `n` 58 %; `other` - `p` in UTMOS22 -0.05.

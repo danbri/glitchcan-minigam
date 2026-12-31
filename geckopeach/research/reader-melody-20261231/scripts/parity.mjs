@@ -11,7 +11,7 @@ const net = new ReaderMelody(withMatrices(read(D + 'json', 'utf8'), read(D + 'bi
 net.chance = net.chanceInside = 1e-3
 let worst = 0, all = 0, n = 0
 for (const { rows, y } of JSON.parse(read(file, 'utf8'))) {
-  const out = net.draw(net.readBothWays(net.enc, rows), () => 0.75) // cosine of 0.75 turns = 0: no chance
+  const { out } = net.draw(net.readBothWays(net.enc, rows), () => 0.75) // cosine of 0.75 turns = 0: no chance
   out.forEach((v, i) => v.forEach((a, k) => { const d = Math.abs(a - y[i][k]) * 3; worst = Math.max(worst, d); all += d * d; n++ }))
 }
 console.log(n, 'pitch values, root mean square difference', Math.sqrt(all / n).toFixed(3), 'semitones, largest', worst.toFixed(3))
