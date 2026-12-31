@@ -168,3 +168,40 @@ One voice, one teacher, two opinion models that can be deceived, sentences of 2 
   The forecast was 0.70 and 0.17 more: both are better than the forecast. As forecast, nearly all of the gain is in NISQA (+0.22 more); UTMOS22 gives only +0.012 more, that is inside the error. The third model, DNSMOS P.808, gives +0.05 more. NISQA alone would not be enough, because it likes a buzz.
 - 00:58 UTC, the independent check of the first correction (`check.md` of the older record) came: the first correction holds (0.51, engine 0.59, from text 0.41), one fault over 7.3 kHz (11 dB too loud), one warning: from text 3.4 points more wrong words in noise. I took the repair into this branch (merge). Now today's correction is equal to that branch, sample for sample (M, 2 texts). The test sounds inside the engine come from before the repair; they are scored under 7.2 kHz, so the repair cannot move them much (I). The clips and the page have the repair. Levels at 48 kHz from text, dB against the whole, no correction / today / `sharp` (M, 7 texts): 5 to 7.3 kHz -16.8 / -16.2 / -15.6; 7.3 to 10 kHz -22.3 / -22.3 / -22.1; 10 to 14 kHz -29.4 / -28.6 / -28.9. No tones. Clicks for each second 0.11 / 0.08 / 0.04.
 - 01:03 UTC, two more judges that no choice used, on the test (M, noise 1; `data/scores-two-other-judges.json`), SCOREQ / DistillMOS: teacher 4.368 / 4.190, no correction 4.164 / 4.006, today 4.368 / 4.181, **`sharp` 4.438 / 4.232**; from text: no correction 3.984 / 3.636, today 4.219 / 4.026, **`sharp` 4.278 / 4.126**. Both prefer `sharp`. But both put it **over the teacher**, and today's correction equal to him. So they cannot order voices so near to him, and this is weak support only.
+- 01:27 UTC, **the test from text, whole chain inside the engine** (M, same 24 sentences, four noises). Error of the difference to today in brackets.
+
+| | UTMOS22 | NISQA | DNSMOS P.808 | DNSMOS overall | share |
+|---|---|---|---|---|---|
+| no correction | 3.915 | 3.258 | 3.620 | 3.154 | 0 |
+| today | 4.096 | 3.397 | 3.772 | 3.205 | 0.39 |
+| **`sharp`** | **4.105** | **3.622** | **3.831** | 3.216 | **0.63** |
+| `sharp` more than today | +0.009 (0.008) | +0.225 (0.046) | +0.059 (0.013) | +0.011 (0.008) | +0.24 |
+
+  Sentences where `sharp` is better than today: UTMOS22 18 of 24, NISQA 20, DNSMOS P.808 20 (inside the engine with the teacher's times: 13, 20, 20).
+- Wrong words, clear and in noise: in the queue for the lock.
+
+## 8. Answer
+**The other half stayed because the engine made no pulses over about 2.6 kHz. All voiced sound over that was noise, and a filter for each pulse cannot make a pulse from noise.** Sharp closings of the vocal folds (a physical part that was already in the engine as an option), a learning that says how much must be pulses, and less noise between the pulses give back 0.84 of the man's loss of opinion on 24 new sentences, against 0.59 with today's correction (M). From plain text it is 0.63 against 0.39 (M).
+
+| rule | result (M) |
+|---|---|
+| at least 0.15 of the loss more than today | **yes**, +0.25 (0.21 to 0.29) |
+| neither model worse | **yes**, but UTMOS22 is only equal (+0.012); the gain is in NISQA (+0.22) |
+| from text not worse | **yes**, UTMOS22 +0.009, NISQA +0.225 |
+| cost under 25 % of the engine | **yes**, +16 % (today's correction: +17 %) |
+
+**How sure:** the reason is measured in three ways (what the teacher's sound may lose, what our pulses give, the closing alone gives 0.24 without a network). The gain is the same direction in all five opinion models. But UTMOS22 sees nearly nothing of the step from today to `sharp`, NISQA is known to miss a buzz, and the two late judges put `sharp` over the teacher. So the scores do not show that a person hears this step. Only an ear can.
+
+**What stays (0.16 with true pictures, 0.37 from text).** From text most of the rest is before the sound: with the same engine the true picture, times and melody of the teacher give 0.21 more. A different model of the sound is not needed for the next step (I).
+
+What did not help: judge networks in 20 minutes, 12 more minutes of learning, more bands and more phases from the teacher.
+
+## 9. Limits
+- No person listened. One man, one synthetic teacher, one learning, one seed.
+- The balance (amount, pulses, noise) was chosen on 23 sentences with UTMOS22 and NISQA. DNSMOS, SCOREQ and DistillMOS were not used for a choice.
+- The learning did not see UTMOS22 or NISQA. The direct fits (about 40 minutes for single sentences) are not in the 46 minutes of learning.
+- Speeds and pitches other than normal: the page works, no score was made. A phone is not tested.
+- The first sound of a corrected man came after 0.17 to 0.31 s on the full machine (goal 0.3 s); one of three was over it.
+
+## 10. The page
+`bash scripts/page2.sh <empty folder>`, check with `node scripts/page-check2.mjs <folder>` and `node scripts/same2.mjs <folder of people-live-9> <folder>`. Three choices: "Man, sharper pulses", "Man, first correction", "Man, no correction". It is not published.
