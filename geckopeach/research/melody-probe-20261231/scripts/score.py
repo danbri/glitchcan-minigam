@@ -1,5 +1,5 @@
 """Shares of the readers' height (inside the sentence) and movement that are explained; readers as groups.
-  python3 score.py <arm,arm,...> [ref]      an arm: r, p, h, m, b (= r+p+h), or a mix with +, e.g. p+a, r+p+h+m+S-s; names of fit.py are the mean of all their seeds; * = the first arm of the list b+
+  python3 score.py <arm,arm,...> [ref]      an arm: r, p, h, m, b (= r+p+h), or a mix with +, e.g. p+a, r+p+h+m+S-s; names of fit.py are the mean of all their seeds, or one seed: a-0; * = the first arm of the list b+
 The mix (one number for each part and sex) comes from dev. Then for all arms the ratio to `ref` with SE (readers drawn again 1000 times). SETS=test,new,nr"""
 import glob, sys; from common import *
 SETS = os.environ.get('SETS', 'test,new,nr').split(',')
@@ -11,7 +11,7 @@ class Scores:
             D = s.D[n]
             if name in D.base: v = np.stack(D.hv(D.base[name]), 1)
             else:
-                f = [q for q in sorted(glob.glob(f'{P}/{name}-[0-9].npz'))]; assert f, name; v = np.mean([np.load(q)[n][:, :3] for q in f], 0)
+                f = [f'{P}/{name}.npz'] if os.path.exists(f'{P}/{name}.npz') else sorted(glob.glob(f'{P}/{name}-[0-9].npz')); assert f, name; v = np.mean([np.load(q)[n][:, :3] for q in f], 0)
             v = np.array(v, np.float64); v[:, 0] = inside(v[:, 0], D.i, D.oh); s.c[name, n] = v
         return s.c[name, n]
     def mix(s, arm):
