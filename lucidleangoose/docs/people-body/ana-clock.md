@@ -181,9 +181,31 @@ The [advantage calculation](../../scripts/ana-recovery.mjs) uses physical time, 
 
 The fixed-weight SwiftShader run used six short balance recordings and one separate gravity-only fall on the reference body. In the latter, the untrained actor reached the grounded criterion after 1.017 s. The next block supplied a rise cue at 1.100 s. Of 552 observations, 307 supplied post-landing decisions with a successor. None of the four holds were achieved. Peak combined head contact was 2.64 body weights and peak digit contact was 0.42. The largest non-foot support discrepancy at sampled block boundaries was 9.86 × 10⁻⁸ body weights against the published contact impulses. These numbers describe a diagnostic actor with exploration enabled. They establish neither learning progress nor mobile performance.
 
+### What the current stance learner credits
+
+The active lesson is `stance`. At level zero each of six bodies supplies 72 samples and 71 complete transitions, approximately 296 ms at reference scale. The [runner](../../scripts/ana-direct-ppo.mjs) treats the window as terminal. Longer evaluation trials determine deployment. Their landings cannot send credit back into the short rollout.
+
+The [stance reward](../../scripts/ana-recovery.mjs) replaces the generic recovery reward. Q is continuous balance quality, a product of upright posture, limited support away from the feet, bilateral foot load and a weighted score for rotation, speed, slip and mass-centre offset. S is one when all standing checks pass for the current step. Use the successor state for both. Δu is the RMS change of the 150 applied commands. The activation penalty uses mean squared physiological activation. Loads are in body weights.
+
+```text
+cost = 0.30 mean(a²) + 0.04 min(spin, 8)
+     + 0.60 max(0, digitLoad − 0.15) + 2 (headFloorLoad + headSelfLoad)
+r[t] = dt (Q + 0.1 S − cost) − 0.02 Δu
+
+γ = exp(−dt / 2 s)     λ = exp(−dt / 0.4 s)
+δ[t] = r[t] + γ V[t+1] − V[t]
+A[t] = δ[t] + γ λ A[t+1]
+actor credit = (A[sampled] − A[deterministic]) / batch RMS of the difference
+critic target = V[sampled] + A[sampled]
+```
+
+The second run uses the same body, initial conditions and frozen actor with no exploration. Its states diverge from the sampled run after the first action. This is a time-matched baseline, not an experiment isolating a single muscle. The value terms can dominate the advantage difference. In particular, the critic has no explicit time remaining input even though the runner sets the final value to zero.
+
+[One likelihood ratio](../../scripts/ana-muscle-ppo.mjs) covers all 150 latent Gaussian draws before the rate and range limits. The same signed credit weights the log likelihood gradient of each draw. The recurrent replay uses recorded observations and previous applied commands, differentiating through central neural history. It never differentiates through the physics solver. The discount and trace together weight a later prediction error by exp(−3 × delay in seconds), only within the window.
+
 ### One learner for six recordings
 
-The [quiet runner](../../scripts/ana-direct-ppo.mjs) calls the [learner](../../scripts/ana-muscle-learner.mjs) for real WebGPU recordings. The [manual workflow](../../../.github/workflows/ana-direct.yml) resumes the latest committed round on the pinned training revision. Retrieve and verify the resulting artifact, record paired assessments and commit the continuation checkpoint before dispatching another run. It never changes deployed weights automatically. Its [tests](../../tests/ana-muscle-learner.test.js) exercise mathematical updates only on synthetic observations, with temporary checkpoints. No new weights from these tests are suitable for the app.
+The [quiet runner](../../scripts/ana-direct-ppo.mjs) calls the [learner](../../scripts/ana-muscle-learner.mjs) for real WebGPU recordings. The [manual workflow](../../../.github/workflows/ana-direct.yml) resumes the latest committed round on the pinned training revision. The publisher verifies the artifact, saves the latest continuation, and builds Holosuite for [qualifying improvements](../../scripts/ana-stance-results.mjs). It can dispatch a bounded successor after publishing. [Concurrent edits](../../scripts/ana-stance-sync.sh) to unrelated paths can pass through even within Lucid Goose. The checks cover the simulated motor and body, the measured default, checkpoint and publication files. Only a viewer deployment additionally checks the files consumed by the Vite build. Its [tests](../../tests/ana-muscle-learner.test.js) exercise mathematical updates only on synthetic observations, with temporary checkpoints. No new weights from these tests are suitable for the app.
 
 - `newLearner` takes a direct actor, source revision and seed. The silent actuator calibration vector cannot initialize a learner. Choose a non-saturated starting policy deliberately. Do not convert v3 joint requests into motor rows.
 - `recordingPlan` returns one copy of that actor and six tickets. Each ticket identifies the complete starting checkpoint, task, body condition, slot and random stream. New learners start with the `quiet` lesson. All six tickets request balance on a level floor in still air. One reference body rotates through all six slots. The other five have small variations in strength and proportions. No recovery observation is required to process a quiet batch.

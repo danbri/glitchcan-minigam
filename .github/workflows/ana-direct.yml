@@ -28,13 +28,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: |
+            lucidleangoose/scripts
             lucidleangoose/docs/people-body/proprioception
             lucidleangoose/src/engine/ana
           persist-credentials: false
       - name: Restore the shared actor, critic and Adam moments
         run: |
           mkdir -p "$RUNNER_TEMP/ana"
-          git ls-files -s -- lucidleangoose/src/engine/ana ':!lucidleangoose/src/engine/ana/muscle-policy.json' > "$RUNNER_TEMP/engine"
+          cp lucidleangoose/scripts/ana-stance-sync.sh "$RUNNER_TEMP/sync.sh"
+          bash "$RUNNER_TEMP/sync.sh" engine > "$RUNNER_TEMP/engine"
           cp lucidleangoose/src/engine/ana/muscle-policy.json "$RUNNER_TEMP/default.json"
           for file in lucidleangoose/docs/people-body/proprioception/round-*.json; do
             if test -f "$file"; then cp "$file" "$RUNNER_TEMP/ana/"; fi
@@ -55,7 +57,7 @@ jobs:
         env:
           ROUNDS: ${{ inputs.rounds }}
         run: |
-          git ls-files -s --full-name -- src/engine/ana ':!src/engine/ana/muscle-policy.json' > "$RUNNER_TEMP/pinned"
+          (cd .. && bash "$RUNNER_TEMP/sync.sh" engine) > "$RUNNER_TEMP/pinned"
           cmp "$RUNNER_TEMP/engine" "$RUNNER_TEMP/pinned"
           npm ci --ignore-scripts
           export CHROMIUM="$(command -v google-chrome)"
@@ -99,6 +101,7 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           npm ci --ignore-scripts
+          export ANA_BUILD_INPUTS="$RUNNER_TEMP/ana-inputs"
           bash scripts/ana-stance-publish.sh "$RUNNER_TEMP/ana" "$TRAINER" "$GITHUB_RUN_ID" "$ROUNDS"
       - name: Fast-forward master and continue within the requested limit
         env:
@@ -108,19 +111,7 @@ jobs:
         run: |
           set -euo pipefail
           gh auth setup-git
-          # A shallow checkout may update only FETCH_HEAD. Replay the one
-          # publication commit over unrelated work, even after a push race.
-          for attempt in 1 2 3; do
-            git fetch --depth=2 origin refs/heads/master
-            tip=$(git rev-parse FETCH_HEAD)
-            if [[ "$tip" == "$(git rev-parse HEAD)" ]]; then break; fi
-            if [[ "$tip" != "$(git rev-parse HEAD^)" ]]; then
-              git diff --quiet "$GITHUB_SHA" "$tip" -- lucidleangoose ana-preview/holosuite .github/workflows/ana-direct.yml
-              git rebase --onto "$tip" HEAD^
-            fi
-            if git push origin HEAD:master; then break; fi
-            if (( attempt == 3 )); then exit 1; fi
-          done
+          ANA_BUILD_INPUTS="$RUNNER_TEMP/ana-inputs" bash lucidleangoose/scripts/ana-stance-sync.sh push
           # GITHUB_TOKEN pushes do not trigger the normal Pages push event.
           if ! git diff --quiet HEAD^ HEAD -- ana-preview/holosuite; then
             gh workflow run pages.yml --ref master
