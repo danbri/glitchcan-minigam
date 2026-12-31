@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict'
+import { existsSync,readFileSync } from 'node:fs'
+import { resolve,sep } from 'node:path'
+import { chromium } from 'playwright'
+const root=resolve(process.argv[2]??'../ana-preview/holosuite')
+const {latest,rounds}=JSON.parse(readFileSync(root+'/weights/index.json'))
+const round=Number(process.argv[3]??latest)
+assert.ok(rounds[round],'Choose a published round')
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',
+  args:['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-vulkan=swiftshader','--enable-features=Vulkan']})
+try{
+  const page=await browser.newPage({viewport:{width:390,height:674},hasTouch:true,reducedMotion:'reduce'})
+  page.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,500))})
+  page.on('pageerror',e=>console.error(e.message))
+  await page.route('**/*',r=>{
+    const u=new URL(r.request().url()),p=resolve(root,decodeURIComponent(u.pathname.slice(1)))
+    if(u.origin==='https://suite.test'&&p.startsWith(root+sep)&&existsSync(p))return r.fulfill({path:p})
+    return r.abort()
+  })
+  const entry=existsSync(root+'/holosuite.html')?'holosuite.html':'index.html'
+  const pin=process.argv[3]?'&ppo='+round:''
+  await page.goto('https://suite.test/'+entry+'?lab=1&levels=1&paused=1'+pin)
+  await page.waitForSelector('#stage[data-layer="Dressed"]',{timeout:240000})
+  const call=(key,args)=>page.evaluate(async([key,args])=>{
+    const reply=await window.holosuite.call('holosuite_'+key,args)
+    if(reply.isError)throw Error(reply.content[0].text)
+    return reply.structuredContent
+  },[key,args])
+  const step=ticks=>call('trial',{action:'step',ticks})
+  const rewind=tick=>call('rewind',{tick})
+  const edit=input=>call('edit',input)
+  const push=()=>call('push',{direction:'back',newtonSeconds:5})
+  const muscles=()=>call('muscles',{limit:150})
+  const branch=async label=>{
+    await push()
+    const frames=[]
+    for(const ticks of [36,48,48]){
+      const s=await step(ticks)
+      const {muscles:m}=await muscles()
+      const {nodes}=await call('neural',{bank:'excitation',limit:150})
+      for(const {drive} of nodes){
+        assert.ok(Math.abs(drive.bias+drive.self+drive.central+drive.feedback-drive.sum)<1e-5)
+      }
+      const {head,hips}=s.levels
+      console.log(JSON.stringify({label,tick:s.tick,hip:hips.at[1],vx:s.velocityMS[0],pitch:head.pitch,
+        roll:head.roll,knees:s.kneeFlexDeg,feet:s.support?.normalShare,
+        silentTargets:nodes.filter(n=>n.drive.sum<=0).length,neck:nodes[35].drive,soleus:nodes[26].drive,
+        right:[m[26],m[35]].map(x=>[x.excitation,x.activation,x.tension])}))
+      frames.push({s,m})
+    }
+    return frames
+  }
+  console.log('Loaded',await page.evaluate(()=>window.holosuite.list()))
+  const early=await step(12)
+  assert.equal(early.ppo,round)
+  const [base]=await branch('natural')
+  await rewind(27) // inside the pulse and a previous multi-tick submission
+  assert.deepEqual(await step(21),base.s)
+  assert.deepEqual((await muscles()).muscles,base.m)
+  const neck=[35,71],calves=[24,25,26,60,61,62]
+  const pins=bank=>[...neck,...calves].map(id=>({bank,id,value:neck.includes(id)?.14:.22}))
+  for(const bank of ['excitation','activation']){
+    assert.deepEqual(await rewind(12),early)
+    await edit({clamps:pins(bank)})
+    const [first]=await branch(bank)
+    assert.equal(first.m[35][bank],.14)
+    assert.equal(first.m[26][bank],.22)
+    assert.deepEqual(await rewind(48),first.s)
+    assert.equal((await muscles()).muscles[35][bank],.14)
+  }
+  assert.deepEqual(await rewind(12),early)
+  const parameters=neck.map(id=>({target:'muscle',id,field:'bias'}))
+  console.log('bias',await call('neural',{parameters}))
+  await edit({parameters:parameters.map(p=>({...p,value:.14}))})
+  await branch('neck-bias')
+  await edit({clamps:[{bank:'sensor',id:0,value:-.5},{bank:'central',id:8,value:.75}]})
+  await step(1)
+  for(const [bank,offset,value] of [['sensor',0,-.5],['central',8,.75]]){
+    const {nodes}=await call('neural',{bank,offset,limit:1})
+    assert.equal(nodes[0].value,value)
+  }
+  await edit({reset:true})
+  assert.equal((await call('neural')).modified,false)
+  assert.equal((await rewind(0)).tick,0)
+  assert.deepEqual(await step(12),early)
+  await call('trial',{action:'play'})
+  const editFrame=await edit({clamps:[{bank:'excitation',id:26,value:.18}]})
+  assert.equal(editFrame.running,true)
+  const paused=await call('trial',{action:'pause'})
+  assert.ok(paused.tick>=editFrame.effectiveTick)
+  assert.equal((await muscles()).muscles[26].excitation,.18)
+  await edit({releaseAll:true})
+  assert.equal((await call('neural')).modified,false)
+  console.log('Verified matched rewind, edited weights, four clamp banks and reset for PPO',round)
+}finally{await browser.close()}

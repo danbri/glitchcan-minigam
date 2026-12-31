@@ -65,14 +65,17 @@ export function resumeStance(text,revision){
   const old='c9a3335339865cf4b4fa3b231a66ac7ba1cd5245'
   const beforeContact='9d2bda76186dabfb86b393925b9b5977c03fa511'
   const sequential='15d2f6042bc633ef1353f1334213147c4dc729dc'
+  const beforeLab='34b3e7c12cd7b508d3a7c00ddaf300622471fc0f'
   const beforePressure='82b22b1a32588a2a53cb5dc48ceb9b7b277fa030'
   const foundations='fac6a534336e21c51e406bc54ac1ef454d951ebe'
   const {id,state:{revision:source}}=JSON.parse(text)
   // Same parameters and optimizer layout. Re-record all trajectories. Preserve
   // the old Adam state until a fresh batch proves its direction uphill.
-  if([foundations,sequential,beforeContact,beforePressure].includes(source)&&source!==revision){
+  if([foundations,sequential,beforeContact,beforePressure,beforeLab].includes(source)&&source!==revision){
     const s=decodeLearner(text,source)
     if(s.lesson!=='stance')throw Error('Expected stance lesson')
+    // Studio interventions are opt-in. Practice still compiles the same shaders.
+    if(source===beforeLab)return {...s,revision,labFrom:id}
     if(source===beforePressure)return {...s,revision,pressureFrom:id}
     // Passive mechanics and contact constraints changed. The next comparison reruns
     // both policies on the same new body before promoting either one.

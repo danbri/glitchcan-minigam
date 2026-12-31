@@ -2,6 +2,7 @@ import { muscleCount, muscleReport, terrain, secondsPerTick } from '../engine/an
 import { features, cells, goals, goalInputs, contextCount, jointFields } from '../engine/ana/ctrnn-gpu.js'
 import { jointLabels, muscleRows, project } from './circuit.js'
 import { stanceFeedback } from '../engine/ana/stance-feedback.js'
+import { editSchema, inspectSchema } from './interventions.js'
 import { registerTools } from '../webmcp.js'
 
 const rows=muscleRows()
@@ -89,7 +90,7 @@ export function observe(actor){
     loadBW:[p.right,p.left,p.other].map(round),rightShare:split===null?null:round(split),
     calf:calf.map(round),splenius:splenius.map(round),
     terms:Object.fromEntries(Object.entries(terms).map(([k,v])=>[k,round(v)]))}
-  return {summary,command,activations,tension,joints,sensors,stance}
+  return {summary,brain,recruitment:actor.recruitment,command,activations,tension,joints,sensors,stance}
 }
 
 const gaugeNames={head:'Head',shoulders:'Shoulders',hips:'Hips',knees:'Knees'}
@@ -142,15 +143,24 @@ function check(input,props){
   for(const [k,x] of Object.entries(input)){
     if(!Object.hasOwn(props,k))throw Error('Unknown field '+k)
     const p=props[k]
+    if(p.type==='array'){
+      if(!Array.isArray(x)||x.length<p.minItems||x.length>p.maxItems)throw Error('Invalid '+k)
+      for(const item of x){
+        check(item,p.items.properties)
+        if(p.items.required.some(key=>!Object.hasOwn(item,key)))throw Error('Missing field in '+k)
+      }
+      continue
+    }
     if(typeof x!==(p.type==='integer'?'number':p.type) ||
        (p.enum&&!p.enum.includes(x)) ||
+       (p.type==='number'&&(!Number.isFinite(x)||x<p.minimum||x>p.maximum))||
        (p.type==='integer'&&(!Number.isInteger(x)||x<p.minimum||x>p.maximum))||
        (p.maxLength&&x.length>p.maxLength))throw Error('Invalid '+k)
     if(k==='cues')goalInputs(x)
   }
 }
 
-export function balanceLab(submit,context){
+export function balanceLab(submit,context,inspect){
   const trace=[]
   function record(actor,settings){
     const row=observe(actor)
@@ -169,7 +179,7 @@ export function balanceLab(submit,context){
   }
   function tools(signal){
     function tool(name,description,properties,run,required=[]){
-      const annotated=name!=='trial'
+      const annotated=!['trial','edit','rewind','push'].includes(name)
       return {name:'holosuite_'+name,description,inputSchema:{type:'object',properties,required,additionalProperties:false},
         annotations:{readOnlyHint:annotated},async execute(input={}){
           try{
@@ -221,6 +231,17 @@ export function balanceLab(submit,context){
               activation:round(activations[id]),tension:round(tension[id])}:{})
           })),rollOrder:Object.keys(gaugeNames)}
         }),
+      ...(inspect?[
+        tool('neural','Read committed states by bank, current clamps and edited weights. Query central bias, tau (seconds), sensor, recurrent or cue weights, or muscle bias, tau, central, self, activation, tension, length or rate weights. Use from only on connections. Zero-based ids.',
+          inspectSchema,input=>inspect(input,latest())),
+        tool('edit','Apply temporary CTRNN parameter values or clamps before the next tick without changing playback. Sensor and central states −1 to 1. Muscle excitation 0 to 1 retains contraction lag. Activation 0 to 1 bypasses lag for diagnosis. Limp overrides both. releaseAll clears clamps. reset restores checkpoint and clears clamps. No joint writes.',
+          editSchema,input=>submit({action:'edit',input})),
+        tool('rewind','Pause and replay to absolute tick in the first 4800 ticks of one motion without props. Restores interventions through that tick and discards the future. Zero restores initial settings.',
+          {tick:integer(0,4800)},({tick})=>submit({action:'rewind',tick}),['tick']),
+        tool('push','Schedule one external impulse for the next tick, spread over 24 ticks. Direction at start of trial. Keeps playback state.',
+          {direction:{type:'string',enum:['front','back','left','right']},newtonSeconds:integer(1,70)},
+          input=>submit({action:'push',...input}),['direction','newtonSeconds']),
+      ]:[]),
       tool('trial','Control only this live tab. Restart resets the trial and clears room props, leaving it paused. Step advances 1–48 physics ticks (default 4) and pauses. Optional cues replace the high-level intent mix. Settings persist. No direct joint control.',
         trial,input=>{
           if(input.ticks!==undefined&&input.action!=='step')throw Error('ticks requires step')

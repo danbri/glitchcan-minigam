@@ -96,3 +96,59 @@ test('WebMCP offers only bounded trial controls and reads one committed snapshot
   lab.close()
   assert.ok((await run({action:'restart'})).isError)
 })
+
+import { interventions } from '../src/holosuite/interventions.js'
+import { defaultWeights, muscleLayout as L } from '../src/engine/ana/ctrnn-gpu.js'
+
+test('lab edits address individual connections and pins atomically, using the same callbacks as WebMCP',async()=>{
+  const base=defaultWeights(),before=base.weights.slice(),overlay=interventions(base)
+  let weights,pins
+  const sink={setWeights(data){weights=data.weights},setClamps(v){pins=v}}
+  const tools={}
+  const lab=balanceLab(({input})=>{
+    overlay.edit(sink,input)
+    return {ok:true}
+  },{registerTool(tool){tools[tool.name]=tool}},(input,row)=>overlay.inspect(input,row))
+  await lab.bridge.ready
+  lab.record(actor(),{})
+  assert.equal(lab.bridge.tools.length,10)
+  assert.equal(tools.holosuite_neural.annotations.readOnlyHint,true)
+  assert.equal(tools.holosuite_edit.annotations.readOnlyHint,false)
+  const edit=tools.holosuite_edit.execute
+  const bias={target:'muscle',id:149,field:'bias',value:.125}
+  const pin={bank:'excitation',id:149,value:.25}
+  for(const invalid of [{parameters:[bias],clamps:[pin,{...pin,value:2}]},
+    {parameters:[{...bias,value:NaN}]},{clamps:[{...pin,bank:'joint'}]},
+    {parameters:[{...bias,field:'tau',value:0}]},{parameters:[{...bias,id:150}]},
+    {parameters:[{...bias,field:'central',from:cells}]},{parameters:[{...bias,from:0}]},
+    {clamps:[{...pin,unknown:2}]},{release:[{id:1}]},{clamps:null},{}]){
+    assert.ok((await edit(invalid)).isError)
+    assert.equal(overlay.modified,false)
+    assert.equal(weights,undefined)
+    assert.equal(pins,undefined)
+  }
+  const central={target:'central',id:5,from:3,value:.5}
+  const parameters=[bias,...['sensor','cue','recurrent'].map(field=>({...central,field})),
+    {...bias,field:'central',from:7,value:-.5}]
+  assert.ok((await edit({parameters,clamps:[pin,{bank:'sensor',id:2,value:-1}]})).structuredContent.ok)
+  const saved=overlay.snapshot
+  const row=L.rowStart+149*L.rowWidth
+  for(const i of [5*features+3,L.cueStart+5*L.cues+3,cells*features+5*cells+3])assert.equal(weights[i],.5)
+  assert.equal(weights[row+7],-.5)
+  assert.equal(weights[row+cells],.125)
+  assert.equal(pins[features+cells+149],.25)
+  assert.equal(pins[2],-1)
+  const view=async()=> (await lab.consoleAPI.call('holosuite_neural',{bank:'excitation',offset:149})).structuredContent
+  assert.equal((await view()).nodes[0].clamp,.25)
+  await edit({release:[{bank:'excitation',id:149}]})
+  assert.equal((await view()).nodes[0].clamp,null)
+  assert.equal(pins[2],-1)
+  await edit({reset:true})
+  assert.equal(overlay.modified,false)
+  assert.deepEqual(weights,before)
+  assert.deepEqual(base.weights,before)
+  assert.ok(pins.every(v=>v===-2))
+  overlay.restore(sink,saved)
+  assert.equal((await view()).nodes[0].clamp,.25)
+  lab.close()
+})

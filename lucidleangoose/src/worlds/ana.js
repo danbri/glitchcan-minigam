@@ -46,7 +46,7 @@ export async function anaWorld(canvas, host, q, route, world) {
   const picnic = task === 'bin' && keys.get('story') === 'picnic'
   const calm = media('(prefers-reduced-motion: reduce)'), site = route.site ?? placeOf(NEEDS[task] ?? keys.get('place') ?? (picnic ? 'orchard' : 'studio')), scene = await site[2]()
   reshape(startShapes()) // the body when the address has no design (shape=)
-  const ana = await createAna({ device, format, frame, asset, make }, { policy:route.policy, task, picnic, boot: [1,2,3].includes(+keys.get('boot')) ? +keys.get('boot') : 0, course: keys.has('course') ? Number(keys.get('course')) >>> 0 : undefined, rollingGround: site[0] === 'studio' || !!scene.rollingGround, drill: keys.get('drill'), light: scene.light, phone: media('(pointer: coarse)'), calm, hairShadow: !small })
+  const ana = await createAna({ device, format, frame, asset, make }, { policy:route.policy, lab:route.lab, task, picnic, boot: [1,2,3].includes(+keys.get('boot')) ? +keys.get('boot') : 0, course: keys.has('course') ? Number(keys.get('course')) >>> 0 : undefined, rollingGround: site[0] === 'studio' || !!scene.rollingGround, drill: keys.get('drill'), light: scene.light, phone: media('(pointer: coarse)'), calm, hairShadow: !small })
   const depthModule = device.createShaderModule({ label: 'Ana · one depth', code: resolveCode })
   const place = await scene.build({ device, asset }, ana)
   // The clothes: the address first, then the choice of the place, then what she wears at the start. They load while the place makes its pipelines.

@@ -1,10 +1,10 @@
 import hands from './hand-table.json' with {type:'json'}
-import { muscleWGSL, muscleLayout, checkedMuscles, defaultWeights, sceneWords, goalBase, goalInputs } from './ctrnn-gpu.js'
+import { cells, features, muscleWGSL, muscleLayout, checkedMuscles, defaultWeights, sceneWords, goalBase, goalInputs } from './ctrnn-gpu.js'
 import { reliefBase, reliefCount, digitBase } from './hand-gpu.js'
 // WebGPU reconstructs the articulated anatomy, then computes
 // one excitation per muscle. Muscle forces, contacts and all integration run in WGSL.
 import { reportContacts as maxContacts } from './contacts-gpu.js'
-import { mechanicsWGSL, scratchWords } from './mechanics-gpu.js'
+import { mechanicsShader, mechanicsWGSL, scratchWords } from './mechanics-gpu.js'
 import { muscleClockWGSL, linkCount, muscleCount, muscleReport, tendonBase, jointCount, fibres, hill, terrain, modelWords, seedWords, poseWords, jointInputs, modeBase, loadHistory, splitBase, splitWords, frameWords, ledgerWords } from './anatomy-gpu.js'
 export const corePaths=Object.freeze([30,31,32,33,66,67,68,69])
 export const motions = ['balance','walk','trail','sprint','rise','dance','box','hands','star','reach','chair','circuit','run','fall','flow']
@@ -44,8 +44,12 @@ export const directMotorWGSL=controllerInputs(muscleLayout.brainWords)+muscleWGS
 // A tick never depends on a CPU physics result. The working copy is
 // committed on-device only after validating the complete cohort. An
 // interrupted submission leaves the previous pose and memory intact.
-export async function motorBatch(device, capacity = 16, { audit = false, contactRows = 32, weights=defaultWeights() } = {}) {
+export async function motorBatch(device, capacity = 16, { audit = false, contactRows = 32, weights=defaultWeights(), lab=false } = {}) {
+  if(lab && capacity!==1)throw Error('Interventions require an isolated actor')
   const parameters=checkedMuscles(weights)
+  // Optional bank order matches the monitor, followed by integrated activations.
+  const activationOffset=features+cells+count
+  const pinWords=activationOffset+count
   const U = GPUBufferUsage
   const limit = Math.min(device.limits.maxBufferSize, device.limits.maxStorageBufferBindingSize)
   const reportWords = 4096
@@ -57,10 +61,10 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
   const tail=contactBase+maxContacts*rowWords
   if (!Number.isInteger(capacity) || capacity < 1 || capacity > device.limits.maxComputeWorkgroupsPerDimension ||
       capacity * scratchWords * 4 > limit) throw RangeError('Invalid motor batch capacity')
-  const module = device.createShaderModule({ code: directMotorWGSL, label: 'Ana · muscle controller' })
-  const physics = device.createShaderModule({ code: mechanicsWGSL, label: 'Ana · articulated dynamics' })
-  const layout = device.createBindGroupLayout({ entries:Array.from({length:7}, (_,binding)=>({
-    binding, visibility:GPUShaderStage.COMPUTE, buffer:{type:binding===0||binding===5?'read-only-storage':'storage'},
+  const module = device.createShaderModule({ code: lab?controllerInputs(brainWords)+muscleWGSL(terrain+64,count,fibres,words,true):directMotorWGSL, label: 'Ana · muscle controller' })
+  const physics = device.createShaderModule({ code: lab?mechanicsShader(activationOffset):mechanicsWGSL, label: 'Ana · articulated dynamics' })
+  const layout = device.createBindGroupLayout({ entries:Array.from({length:lab?8:7}, (_,binding)=>({
+    binding, visibility:GPUShaderStage.COMPUTE, buffer:{type:binding===0||binding===5||binding===7?'read-only-storage':'storage'},
   })) })
   const mechanicsLayout=device.createPipelineLayout({bindGroupLayouts:[layout]})
   const entries=['observe','control','factor','collisions','gather','jacobians','integrate','transport']
@@ -100,13 +104,23 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
   buffers.push(neural)
   device.queue.writeBuffer(neural,0,parameters)
   // Reserve capacity once. Only map and transfer the used prefix.
-  const read = buffer('Ana · display download', reportWords+stride+ledgerWords+brainWords, U.MAP_READ | U.COPY_DST)
+  const driveWords=lab?8*count:0
+  const read = buffer('Ana · display download', reportWords+stride+ledgerWords+brainWords+driveWords, U.MAP_READ | U.COPY_DST)
   let spill
   const transfers = {batches:0, bytes:0, spills:0, peakContacts:0, peakConstraints:0, rows:contactRows}
   const bind=(layout,resources)=>device.createBindGroup({layout,
     entries:resources.map((buffer,binding)=>({binding,resource:{buffer}}))})
-  const dynamics=bind(layout,[models,poses,input,ledger,scratch,output,display])
-  const motor=bind(pipelines[1].getBindGroupLayout(0),[input,history,output,display,scene,neural])
+  const pins=lab?buffer('Ana · diagnostic clamps',pinWords,U.STORAGE|U.COPY_DST):null
+  const recruitment=lab?buffer('Ana · neural contributions',driveWords,U.STORAGE|U.COPY_SRC):null
+  const mechanics=[models,poses,input,ledger,scratch,output,display]
+  const controller=[input,history,output,display,scene,neural]
+  if(lab){
+    device.queue.writeBuffer(pins,0,new Float32Array(pinWords).fill(-2))
+    mechanics.push(pins)
+    controller.push(pins,recruitment)
+  }
+  const dynamics=bind(layout,mechanics)
+  const motor=bind(pipelines[1].getBindGroupLayout(0),controller)
   const states = new Map()
   const free = Array.from({ length:capacity }, (_,i) => capacity-1-i)
   let busy = false, closed = false, serial = 0
@@ -119,6 +133,13 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
     setWeights(data=defaultWeights()){
       available()
       device.queue.writeBuffer(neural,0,checkedMuscles(data))
+    },
+    setClamps(values){
+      available()
+      if(!pins || !(values instanceof Float32Array) || values.length!==pinWords ||
+        !values.every((x,i)=>x===-2 || (x>=(i<features+cells?-1:0) && x<=1)))
+        throw RangeError('Invalid diagnostic clamps')
+      device.queue.writeBuffer(pins,0,values)
     },
     get brainSize(){return brainWords},
     get transfers() { return {...transfers} },
@@ -295,7 +316,9 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
         // Never feed the decoded values back into the controller.
         const brainRow=n*(packed+stride+ledgerWords)
         const monitor=actors.some(a=>a.monitor)
-        const bytes=4*(brainRow+(monitor?n*brainWords:0))
+        const driveRow=brainRow+(monitor?n*brainWords:0)
+        const bytes=4*(driveRow+driveWords)
+        if(lab)cmd.copyBufferToBuffer(recruitment,0,read,driveRow*4,driveWords*4)
         if(monitor)for(let i=0;i<n;i++){
           const pos=(2*i+ticks%2)*memory+brainStart
           cmd.copyBufferToBuffer(history,4*pos,read,4*(brainRow+i*brainWords),4*brainWords)
@@ -398,6 +421,7 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
             drives:actors[i].measure ? result.slice(at,at+count) : null,
             neuralPeak:Math.max(...result.subarray(at,at+count)),
             spineEnergy:result[lumbar]+result[lumbar+1]+result[lumbar+2],
+            recruitment:lab?result.slice(driveRow,driveRow+driveWords):null,
             monitor:monitor && actors[i].monitor
               ? result.slice(brainRow+i*brainWords,brainRow+(i+1)*brainWords) : null,
             // Right then left, metres since entry into this motion.

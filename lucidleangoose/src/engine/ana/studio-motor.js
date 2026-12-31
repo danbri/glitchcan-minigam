@@ -35,8 +35,12 @@ export function momentum(w) {
     verticalInertia:s[10], kineticEnergy:s[11], contactAngularImpulse:vec(12) }
 }
 
-export async function studioMotor(device, who, w, name, { policy = defaultWeights(), drill, strength = 1, rollingGround = true, course = 38, boot = 0 } = {}) {
-  const batch = await motorBatch(device, 1, {weights:policy})
+export async function studioMotor(device, who, w, name, { policy = defaultWeights(), lab, drill, strength = 1, rollingGround = true, course = 38, boot = 0 } = {}) {
+  const batch = await motorBatch(device, 1, {weights:policy,lab:!!lab})
+  // Input history, not a copy of the visible pose. Replaying the submissions
+  // also rebuilds solver warm starts, delayed pulses and recurrent memory.
+  let tape=[],blocked=''
+  const maxReplay=4800
   const choices = Object.entries(drills).filter(([v]) => rollingGround || !['sprint','trail'].includes(v))
   let kind = choices.some(([v]) => v === drill) ? drill : 'balance'
   const challenge = fallDrill()
@@ -57,6 +61,8 @@ export async function studioMotor(device, who, w, name, { policy = defaultWeight
   }
   function restart() {
     revision++
+    tape=[]
+    blocked=''
     challenge.restart(mode())
     shove = null
     fault = false
@@ -75,6 +81,7 @@ export async function studioMotor(device, who, w, name, { policy = defaultWeight
     state = null
   }
   function change(task) {
+    if(lab && w.motor_read(0,0))blocked='Restart after changing motion'
     goals=undefined
     intent++
     if (shove?.at) shove = null
@@ -91,6 +98,11 @@ export async function studioMotor(device, who, w, name, { policy = defaultWeight
     try {
       while (start === revision && owed >= 1 && !closed) {
         const current = intent
+        if(lab && scene?.count)blocked='Restart without room objects'
+        const segment=lab && !blocked && elapsed<maxReplay ? {
+          start:elapsed,goals,pose,recover,strength,off,shove,air:scene?.air?.slice(),
+          overlay:lab.snapshot,weather:lab.weather,
+        }:null
         const manual = shove && elapsed>=shove.at
         if (manual) { w.ana_push(...shove.impulse); shove = null }
         // A single submission advances several complete physics ticks.
@@ -102,6 +114,7 @@ export async function studioMotor(device, who, w, name, { policy = defaultWeight
         const [result] = await batch.step([actor], ticks)
         if (start !== revision || closed) break
         if (current === intent) {
+          if(segment)tape.push({...segment,ticks})
           info = result
           elapsed += ticks
           // The last submitted cue vector, even if the UI changed mid-step.
@@ -122,8 +135,43 @@ export async function studioMotor(device, who, w, name, { policy = defaultWeight
       if (closed) batch.close()
     }
   }
+  async function rewind(target){
+    if(!lab || busy || fault || closed || blocked || scene?.count)
+      throw Error(blocked || 'Rewind requires an idle lab without objects')
+    if(!Number.isInteger(target)||target<0||target>Math.min(maxReplay,elapsed))
+      throw RangeError('Rewind to a recorded tick up to '+Math.min(maxReplay,elapsed))
+    const history=tape,live=scene
+    // At zero use the initial conditions, without pre-arming the first push.
+    if(history.length){strength=history[0].strength;off=history[0].off}
+    restart()
+    try{
+      for(const entry of history){
+        if(entry.start>=target && target!==0)break
+        lab.restore(batch,entry.overlay)
+        lab.weather=entry.weather
+        goals=entry.goals
+        pose=entry.pose
+        recover=entry.recover
+        if(!target)break
+        if(strength!==entry.strength)w.ana_strength(strength=entry.strength)
+        if(off!==entry.off)w.ana_limp(+(off=entry.off))
+        scene={air:entry.air}
+        shove=entry.shove
+        owed=Math.min(entry.ticks,target-entry.start)
+        await pump()
+        if(fault || closed || elapsed!==entry.start+Math.min(entry.ticks,target-entry.start))
+          throw Error('Replay interrupted at tick '+elapsed)
+      }
+    }finally{scene=live}
+    return {strength:Math.round(strength*100),limp:off,recovery:recover,hand:String(pose),goals:{...goals}}
+  }
   restart()
   return {
+    rewind,
+    edit(input){
+      if(!lab||busy||closed||fault)throw Error('Lab unavailable')
+      lab.edit(batch,input)
+    },
     real:true, ownHead:true, rest:hand.rest, linkRest:hand.linkRest, change, again:restart,
     close() { if (!closed && !busy) batch.close(); closed = true },
     // Physics may run slower than wall time. Drive the volume on the
@@ -157,8 +205,9 @@ export async function studioMotor(device, who, w, name, { policy = defaultWeight
     },
     set monitorBrain(on){monitor=on},
     get policyRound(){return policy.round??policyRound},
-    get neuralPolicy(){return {kind:policy.kind,weights:policy.weights.slice() }},
+    get neuralPolicy(){return {kind:policy.kind,weights:(lab?.policy??policy).weights.slice() }},
     get neuralCues(){return info.cues},
+    get recruitment(){return off?null:info.recruitment},
     get neuralState(){return info.monitor},
     // CPU mirror already downloaded by motorBatch. Take a copy only on request.
     get balanceReport() {

@@ -6,7 +6,7 @@ On a phone use **Body → Spirit levels**. The four bars measure roll in world s
 
 ## Connect to the running tab
 
-Use a WebMCP-capable browser with an assistant connected to that tab. Keep the page visible for control. The Body panel reports tool registration. A registration alone cannot connect a remote assistant. The app opens no network listener. The tools act on the local trial only. They cannot edit weights, set joint targets or start training.
+Use a WebMCP-capable browser with an assistant connected to that tab. Keep the page visible for control. The Body panel reports tool registration. A registration alone cannot connect a remote assistant. The app opens no network listener. The tools act on the local trial only. Ordinary tabs expose six tools. Opening with `?lab=1` adds four tools for experiments in memory. No endpoint writes a checkpoint, sets joint targets or starts training.
 
 | Tool | Input | Reading or effect |
 | --- | --- | --- |
@@ -44,6 +44,53 @@ await read('trial', { action: 'restart', limp: false, cues: {} })
 ```
 
 Use Balance on flat ground with zero wind and boot load. Cues replace the entire high-level input mix. They persist until cleared or the motion changes. A cue is a network input with no guarantee of a learned response. Changing strength affects all active muscles. Relax leaves passive tissues and contacts in place.
+
+## Rewind and intervene in the foreground lab
+
+| Extra WebMCP tool | Example input | Effect |
+| --- | --- | --- |
+| `holosuite_neural` | `{"bank":"excitation","match":"splenius"}` | Committed nodes and drive components, active clamps and changed weights |
+| `holosuite_rewind` | `{"tick":12}` | Pause at an earlier absolute physics tick and discard the future |
+| `holosuite_edit` | `{"clamps":[{"bank":"excitation","id":35,"value":0.02}]}` | Change signals or weights before the next physics tick, preserving playback |
+| `holosuite_push` | `{"direction":"back","newtonSeconds":5}` | Schedule a push from behind (+X) for the next tick, spread over 24 ticks |
+
+A star beside PPO indicates local changes. **Body → Reset lab edits** restores the selected weights and removes all clamps. Restart keeps settings and edits. Reset edits before restarting for a clean baseline. Editing or releasing a signal preserves the current neural memory and physical state. The response reports the first affected tick. While paused, readings still reflect the last completed solve until you step.
+
+Use the `read` helper above. Run once with no intervention, then change a bias or pin an excitation. Each branch starts 50 ms after onset on the reference body. Each push is identical.
+
+```js
+await read('edit', {reset:true})
+await read('trial', {action:'restart', limp:false, cues:{}, strengthPercent:100})
+const step = ticks => read('trial', {action:'step', ticks})
+await step(12)
+const neck = [34,35,70,71] // right SCM and splenius, then left
+const parameters = neck.map(id => ({target:'muscle', id, field:'bias'}))
+const original = await read('neural', {parameters})
+async function branch(edit) {
+  await read('rewind', {tick:12})
+  if (edit) await read('edit', edit)
+  await read('push', {direction:'back', newtonSeconds:5})
+  const samples = []
+  for (const ticks of [36,48,48]) {
+    const body = await step(ticks)
+    const muscle = await read('neural', {bank:'excitation', match:'splenius'})
+    samples.push({body, muscle})
+  }
+  return samples
+}
+const natural = await branch()
+const lowerBias = await branch({parameters:parameters.map(p => ({...p, value:p.id%2 ? .01 : .02}))})
+const pinned = await branch({clamps:neck.map(id => ({bank:'excitation', id, value:id%2 ? .01 : .04}))})
+await read('edit', {release:[{bank:'excitation',id:35}]})
+await read('edit', {reset:true})
+```
+
+- **Rewind** replays recorded GPU inputs from the start, including recurrent memory evolution, solver warm starts, pulse timing and edits in effect through the target. Tick zero uses the first recorded settings. The first 4,800 ticks are addressable (20 s for Ana). Stay in one motion without props. Restart after switching motions or using objects. Secondary rendering such as hair and cloth can resettle. Replay cost grows with the target tick.
+- **Clamps** use zero-based indices within each bank. `sensor` and `central` hold filtered states from −1 to 1. `excitation` holds the muscle command from 0 to 1 through normal activation kinetics. `activation` forces the integrated value from 0 to 1 before force evaluation, bypassing the contraction delay for diagnosis only. Relax overrides muscle clamps. `releaseAll:true` leaves weight edits in place. Use `reset:true` to clear both. Inputs are bounded to 256 items per list.
+- **Parameters** use the same addresses for reading and writing. Supply an absolute `value` on edits. For target `central`, use `bias`, `tau`, or a `from` index with `sensor`, `recurrent` or `cue`. For target `muscle`, use `bias`, `tau`, `self`, `activation`, `tension`, `length`, `rate`, or `central` with a `from` index. Tau is in seconds (0.01–2). Other weights range from −8 to 8. The lab allows 256 changed parameters at once.
+- **Excitation drive** splits the final GPU decision into bias, previous command contribution, central contribution and local muscle feedback. Their sum is clipped to [0,1] to form the target. The motor cell filters toward that target from its previous command. `unclamped` gives the result before this tick's excitation clamp. Previous interventions still affect the inputs. Use `holosuite_muscles` for the subsequent activation and tension.
+
+Run `node scripts/holosuite-interventions.mjs` to exercise the built room with Chromium WebGPU. The test compares a replay that starts partway through a push against the uninterrupted trial, checks both muscle clamp types, reads back sensor and central clamps and exercises an edit during playback.
 
 ## Interpret the opening
 

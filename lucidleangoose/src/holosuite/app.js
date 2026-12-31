@@ -1,4 +1,5 @@
 import './suite.css'
+import { interventions } from './interventions.js'
 import { balanceLab, drawLevels } from './balance.js'
 import { secondsPerTick } from '../engine/ana/anatomy-gpu.js'
 import { selectPolicy } from './policies.js'
@@ -44,14 +45,47 @@ $('#ui').innerHTML=shell()
 const gauges=document.createElement('canvas')
 gauges.id='spirit'; gauges.hidden=true
 $('#viewer').append(gauges)
-let pendingTrial
+const interactive=query.get('lab')==='1'
+let pendingTrial,overlay,inspectorEvents
 const lab=balanceLab(input=>new Promise((resolve,reject)=>{
   if(!ready||stopped||document.hidden)return reject(Error('Open the live room in the foreground first'))
   if(pendingTrial)return reject(Error('Another trial command is pending'))
   pendingTrial={input,resolve,reject}
   dirty=true
-}))
-if(query.get('lab')==='1')window.holosuite=lab.consoleAPI
+}),undefined,interactive?(input,row)=>overlay.inspect(input,row):undefined)
+if(interactive)window.holosuite=lab.consoleAPI
+
+function signalEdits(){
+  state.modified=overlay.modified
+  $('#ppo').previousElementSibling.textContent='PPO '+state.round+(state.modified?' *':'')
+  inspectorEvents?.abort()
+  inspector=null
+  refresh()
+}
+async function intervene({action,input,tick,direction,newtonSeconds}){
+  if(action==='edit')studio.state.edit(input)
+  else if(action==='push'){
+    studio.ana.push(newtonSeconds,dir[direction])
+    windTick=studio.state.physicsTick+24
+    return
+  }else{
+    if(room.objects.length)throw Error('Restart without objects to rewind')
+    const restored=await studio.state.rewind(tick)
+    playback(false)
+    single=0
+    resetData()
+    Object.assign(state,restored)
+    room.time=tick*secondsPerTick(studio.state.supportScale)
+    if(overlay.weather){
+      const {wind,bearing,next}=overlay.weather
+      Object.assign(room,{wind,bearing})
+      windTick=tick?next:0
+    }
+    studio.ana.advance(0)
+    updateURL()
+  }
+  signalEdits()
+}
 function cancelTrial(){
   pendingTrial?.reject(Error('Trial interrupted'))
   pendingTrial=null
@@ -308,6 +342,7 @@ async function click(action,v) {
       spawn(room,state.mass,state.fixed==='1',studio.ana.pivot('body'))
       playback(true);break
     case 'clear':clearRoom(room);break
+    case 'reset-lab':studio.state.edit({reset:true});signalEdits();return
     case 'release':state.goals={};studio.state.direct();break
     case 'select':room.selected=+v;break
     case 'kick':room.kick=[-5,13,-5,room.selected];playback(true);break
@@ -547,6 +582,14 @@ async function frame(now) {
       if(state.explode){
         trial.reject(Error('Reassemble the body before running a trial'))
         trial=pendingTrial=null
+      }else if(['edit','rewind','push'].includes(trial.input.action)){
+        try{
+          trial.at=studio.state.physicsTick
+          await intervene(trial.input)
+        }catch(error){
+          trial.reject(error)
+          trial=pendingTrial=null
+        }
       }else applyTrial(trial.input)
     }
     const ticks=trial?.input.action==='step' ? trial.input.ticks??4 : 0
@@ -562,6 +605,7 @@ async function frame(now) {
     const step=ticks?ticks*secondsPerTick(studio.state.supportScale):single?1/60:running?dt*rate:0
     if(single)single--
     if(step>0) {
+      if(overlay)overlay.weather={wind:room.wind,bearing:room.bearing,next:windTick}
       await studio.ana.advance(step)
       if(!studio.state.gpu)throw Error('The mechanical simulation stopped.')
       studio.ana.advance(0)
@@ -572,13 +616,16 @@ async function frame(now) {
     const spread=state.explode?state.spread/100:null
     const camera=fit()
     if(state.layout){
-      inspector??=network($('#network'),$('#node'),canvas,studio,()=>{dirty=true})
+      if(!inspector){
+        inspectorEvents=new AbortController()
+        inspector=network($('#network'),$('#node'),canvas,studio,()=>{dirty=true},inspectorEvents.signal)
+      }
       inspector(state.layout,camera,state.limp,state.overlay)
     }
     const sampling=state.gauges || lab.bridge.available || query.get('lab')==='1' || trial
     const sample=sampling && lab.record(studio.state,{running,move:state.move,limp:state.limp,
       strengthPercent:state.strength,cues:{...state.goals},levelsVisible:state.gauges,
-      wind:room.wind,bootKg:+state.boot,recovery:state.recovery})
+      ...(overlay?{modified:overlay.modified}:{}),wind:room.wind,bootKg:+state.boot,recovery:state.recovery})
     await studio.render(camera,spread,capture?save:null,state.activation,state.layout?$('#network'):null)
     $('#loading').hidden=true
     gauges.hidden=!sample||!sample.levelsVisible||state.explode
@@ -586,6 +633,7 @@ async function frame(now) {
     if(trial && trial===pendingTrial){
       pendingTrial=null
       if(ticks && sample.tick-t!==ticks)trial.reject(Error('Tick count mismatch at '+sample.tick))
+      else if(['push','edit'].includes(trial.input.action))trial.resolve({...sample,effectiveTick:trial.at+1})
       else trial.resolve(sample)
     }
     canvas.dataset.spread=String(Math.round(100*(spread??0)))
@@ -608,7 +656,8 @@ preset();refresh();playback(false)
 selectPolicy($('#ppo'),query).then(async ({current,notice})=>{
   state.round=current.round
   refresh()
-  const result=await openStudio(canvas,room,title,fail,current)
+  if(interactive)overlay=interventions(current)
+  const result=await openStudio(canvas,room,title,fail,current,overlay)
   if(notice)notify(notice)
   studio=result
   studio.ana.layers.soft.gpu.setSurfaceScale(1-state.tighten/100)

@@ -59,7 +59,7 @@ function physical(graph,w,h,pad,anchor){
   }
 }
 
-export function network(canvas,select,stage,studio,invalidate){
+export function network(canvas,select,stage,studio,invalidate,signal){
   const actor=studio.state,graph=circuit(actor.neuralPolicy)
   const {nodes,edges}=graph,ctx=canvas.getContext('2d')
   const groups={sensor:'Sensors',cue:'External cues',cell:'Central cells',out:'Muscle excitation'}
@@ -141,10 +141,10 @@ export function network(canvas,select,stage,studio,invalidate){
   viewer.addEventListener('pointerdown',e=>{
     const graphTap=e.target===canvas||(e.target===stage&&viewer.closest('.network-overlay'))
     down=e.isPrimary&&!canvas.hidden&&graphTap?e:null
-  })
+  },{signal})
   viewer.addEventListener('pointermove',e=>{
     if(down && Math.hypot(e.clientX-down.clientX,e.clientY-down.clientY)>6)down=null
-  })
+  },{signal})
   viewer.addEventListener('pointerup',e=>{
     if(!down || canvas.hidden || down.pointerId!==e.pointerId)return
     down=null
@@ -157,7 +157,7 @@ export function network(canvas,select,stage,studio,invalidate){
     if(filter.value){filter.value='';options()}
     select.value=select.value===id?'':id
     invalidate()
-  })
+  },{signal})
   const peak=edges.reduce((p,e)=>Math.max(p,Math.abs(e.w)),.001)
   return function draw(layout,camera,limp,overlay){
     const w=canvas.clientWidth,h=canvas.clientHeight

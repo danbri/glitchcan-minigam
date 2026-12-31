@@ -219,11 +219,13 @@ const intentWGSL=/* wgsl */ `
    let k=${readout}u+i*${cues}u;
    z+=neural[k+u32(x(72))]+neural[k+${intents}u+u32(x(73))]+neural[k+${cues-1}u]*x(74);`
 
-export function muscleWGSL(frameStart,muscles,drives,words){
+export function muscleWGSL(frameStart,muscles,drives,words,lab=false){
   if(muscles!==muscleLayout.motors)throw Error('Unexpected muscle topology')
   return /* wgsl */ `
 ${sensoryWGSL(frameStart,muscles,drives)}
-${memoryWGSL(muscles)}
+${memoryWGSL(muscles)}${lab?`
+@group(0) @binding(6) var<storage,read> pins:array<f32>;
+@group(0) @binding(7) var<storage,read_write> recruitment:array<vec4f>;`:''}
 // Every central cell reads the same previous state. No in-place update
 // until the entire workgroup has completed the recurrent matrix product.
 fn updateHidden(i:u32){
@@ -234,7 +236,9 @@ fn updateHidden(i:u32){
    for(var j=0u;j<${features}u;j++){z+=neural[i*${features}u+j]*state[obs0+j];}
    for(var j=0u;j<${cells}u;j++){z+=neural[${recurrent}u+i*${cells}u+j]*state[hidden+j];}
    let a=1.-exp(-neuralStep()/neural[${tau}u+i]);
-   next=mix(state[hidden+i],tanh(z),a);
+   next=mix(state[hidden+i],tanh(z),a);${lab?`
+   let pin=pins[${features}u+i];
+   if(pin>=-1.){next=pin;}`:''}
  }
  workgroupBarrier();
  if(i<${cells}u){state[hidden+i]=next;}
@@ -243,8 +247,8 @@ fn motorNode(i:u32)->f32{
  let k=${rowStart}u+i*${rowWidth}u;
  let p=k+${cells}u;
  let old=state[adjust+i];
- var z=neural[p]+neural[p+2]*old;
- for(var j=0u;j<${cells};j++){z+=neural[k+j]*state[hidden+j];}
+ var z=neural[p]+neural[p+2]*old;${lab?'let local=z;':''}
+ for(var j=0u;j<${cells};j++){z+=neural[k+j]*state[hidden+j];}${lab?'let summed=z;':''}
  if(x(3)>0.){
    let a=${drives}u+5*i;
    let m=1504+3*i;
@@ -253,7 +257,9 @@ fn motorNode(i:u32)->f32{
    z+=neural[p+6]*clamp(last(m+2)/10.,-1.,1.);
  }
  let goal=clamp(z,0.,1.);
- let fraction=1.-exp(-neuralStep()/neural[p+1]);
+ let fraction=1.-exp(-neuralStep()/neural[p+1]);${lab?`
+ recruitment[2*i]=vec4f(neural[p],local-neural[p],summed-local,z-summed);
+ recruitment[2*i+1]=vec4f(z,goal,old,clamp(mix(old,goal,fraction),0.,1.));`:''}
  return clamp(mix(old,goal,fraction),0.,1.);
 }
 @compute @workgroup_size(128)
@@ -268,11 +274,20 @@ fn control(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) l
  proprioception(lane);
  if(lane==0 && x(3)>0.){interoception();}
  workgroupBarrier();
- updateHidden(lane);
+${lab?` for(var i=lane;i<${features}u;i+=128){
+   if(pins[i]>=-1.){state[obs0+i]=pins[i];}
+ }
+ workgroupBarrier();
+`:''} updateHidden(lane);
  workgroupBarrier();
  for(var i=lane;i<${muscles}u;i+=128){
-   var u=0.;
-   if(x(7)>0.){u=motorNode(i);}
+   var u=0.;${lab?`
+   recruitment[2*i]=vec4f(0.);
+   recruitment[2*i+1]=vec4f(0.);`:''}
+   if(x(7)>0.){u=motorNode(i);${lab?`
+     let pin=pins[${features+cells}u+i];
+     if(pin>=0.){u=pin;}
+   `:''}}
    state[adjust+i]=u;
    out[i]=u;
    result[dst+i]=u;

@@ -11,7 +11,9 @@ if(seedWords+solverContacts*warmWords>reliefBase)throw Error('Overlapping contac
 // has a full velocity Jacobian, inverse mass, bounds and impulse.
 export const scratchWords=36*1024+stopCount*(jointCount+10)+solverContacts*(9+4*(jointCount+6+4))
 
-export const mechanicsWGSL = anatomyWGSL + /* wgsl */ `
+export function mechanicsShader(activationOffset=0){
+ return anatomyWGSL + /* wgsl */ `${activationOffset?`
+@group(0) @binding(7) var<storage,read> pins:array<f32>;`:''}
 ${muscleClockWGSL}
 const pi=3.14159265359;
 struct Contact {
@@ -233,7 +235,9 @@ fn ligaments(){
 fn contract(i:u32){
  let row=driveBase+5*i;let old=obs(row);let u=drives[(muscleCount+4)*id+i];
  // One persistent activation per path, integrated once per physics tick.
- let act=old+activationDelta(u-old,u>old,m(3));
+ ${activationOffset?`var act=old+activationDelta(u-old,u>old,m(3));
+ let pin=pins[${activationOffset}u+i];
+ if(p(11)>0. && pin>=0.){act=pin;}`:'let act=old+activationDelta(u-old,u>old,m(3));'}
  let g=work[id].geometry[i];let count=u32(obs(row+2));let start=u32(obs(row+3));
  var f=act*obs(row+1);var c=0.;var next=f;
  if(i>=72){
@@ -300,3 +304,5 @@ fn factor(@builtin(workgroup_id) group:vec3u){
  }
 }
 ` + contactWGSL
+}
+export const mechanicsWGSL=mechanicsShader()
