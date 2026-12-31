@@ -2,6 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { evaluateMotion, motionAdvantages, holdSeconds } from '../scripts/ana-recovery.mjs'
 import { muscleLayout } from '../src/engine/ana/ctrnn-gpu.js'
+import { surprisePlan, surpriseReport } from '../scripts/ana-surprise.mjs'
+import { probeMuscles } from '../scripts/ana-muscle-ppo.mjs'
+import { motions } from '../src/engine/ana/motor-gpu.js'
+import { interval } from '../scripts/ana-stability.mjs'
+import { cohort } from '../scripts/ana-cohort.mjs'
 
 const stand={floor:0,hip:.95,com:1,up:1,speed:.01,spin:.1,offset:.05,slip:.01,
   right:.48,left:.52,other:0,seat:0,palms:0,digits:0,head:0,selfHead:0,energy:.05,external:0}
@@ -98,4 +103,60 @@ test('assign effort and outcome to the preceding action, with an explicit termin
   values[5]=0
   assert.ok(motionAdvantages(path,values,{terminal:true}).advantages.every(Number.isFinite))
   assert.throws(()=>motionAdvantages(path.slice(0,2),[0,0]),/post-landing/)
+})
+
+test('held-out shoves are repeatable and independent of the weights and practice bodies',()=>{
+  const actor=probeMuscles()
+  for(let round=0;round<6;round++){
+    const {tickets}=surprisePlan(actor,123,round)
+    const changed=structuredClone(actor)
+    changed.weights[0]+=.1
+    assert.deepEqual(surprisePlan(changed,123,round).tickets,tickets)
+    assert.equal(tickets[round].name,'quiet')
+    assert.equal(tickets[round].shove,null)
+    assert.equal(new Set(tickets.map(t=>t.id)).size,6)
+    const practice=cohort(123,round,false)
+    for(const t of tickets){
+      assert.equal(t.scale,0)
+      assert.deepEqual(t.condition.air,[0,0])
+      if(t.shove)assert.notEqual(t.condition.strength,practice[t.slot].strength)
+    }
+  }
+})
+
+test('distinguish resistance, recovery, early collapse and continued assistance after landing',()=>{
+  const ticket=surprisePlan(probeMuscles()).tickets[1]
+  const physical=[1.21,.98,1.1,1]
+  const impulse=Math.hypot(...ticket.shove.impulse)
+  const report=r=>surpriseReport(r,physical)
+  const start=ticket.shove.block*interval
+  function trial(ground){
+    const path=episode(240,[stand,start+interval+300])
+    for(const s of path){
+      s.body=ticket.id
+      s.mode=motions.indexOf(ground!==null&&s.tick>=(Math.floor(ground/interval)+1)*interval?'rise':'balance')
+      s.scale=0
+      if(ground!==null&&s.tick>=ground&&s.tick<ground+24)s.physics={...floor}
+      if((ground===null||ground>=start)&&s.tick>=start&&s.tick<start+interval)s.physics.external=impulse/(interval*physical[1]*physical[2])
+    }
+    return {ticket,path}
+  }
+  const held=report(trial(null))
+  assert.ok(Math.abs(held.impulseNs-impulse)<1e-7)
+  assert.throws(()=>surpriseReport(trial(null),[1,1,1,1]),/load schedule/)
+  assert.ok(held.avoided&&!held.recovered)
+  const up=report(trial(start+interval))
+  assert.ok(!up.avoided&&up.recovered&&!up.assisted)
+  const early=report(trial(start-1))
+  assert.ok(early.early&&!early.recovered&&early.shoveAt===null)
+  const assisted=report(trial(start+1))
+  assert.ok(assisted.assisted&&!assisted.recovered)
+  const missed=trial(null)
+  missed.path[start].physics.external=0
+  assert.throws(()=>report(missed),/load schedule/)
+  for(const change of [{mode:motions.indexOf('fall')},{scale:.01},{body:'wrong'},{live:false}]){
+    const invalid=trial(null)
+    Object.assign(invalid.path[0],change)
+    assert.throws(()=>report(invalid))
+  }
 })

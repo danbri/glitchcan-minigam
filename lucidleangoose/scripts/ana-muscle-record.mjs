@@ -84,10 +84,10 @@ export async function recordMuscles(page,plan,{blocks=26,progress=()=>{}}={}){
     const batch=await motorBatch(device,group.length,{practice,weights:actor,audit})
     return {
       seconds:group.map(a=>secondsPerTick(a.condition.physical[0])),
-      async step(modes){
+      async step({modes,pushes}){
         for(const [i,a] of group.entries()){
           a.mode=modes[i]
-          loadBody(a)
+          loadBody(a,pushes[i])
           device.queue.writeBuffer(practice,i*4*muscleBlock,muscleNoise(a.rng,tickets[i].scale))
         }
         await batch.step(group,interval)
@@ -116,10 +116,14 @@ export async function recordMuscles(page,plan,{blocks=26,progress=()=>{}}={}){
   },plan)
   try{
     const seconds=await runner.evaluate(r=>r.seconds)
-    const modes=tickets.map(t=>t.task==='balance'?'balance':'fall')
+    const modes=tickets.map(t=>t.task==='recovery'?'fall':'balance')
     const recordings=tickets.map(ticket=>({ticket,path:[],terminal:false}))
     for(let j=0;j<blocks;j++){
-      const bytes=Buffer.from(await runner.evaluate((r,m)=>r.step(m),modes),'base64')
+      // A held-out surprise trial receives no advance intent change.
+      // Cancel any pending shove if the body has already gone down.
+      const pushes=tickets.map((t,i)=>t.task==='surprise'&&modes[i]==='balance'&&t.shove?.block===j
+        ? t.shove.impulse : [0,0])
+      const bytes=Buffer.from(await runner.evaluate((r,m)=>r.step(m),{modes,pushes}),'base64')
       if(bytes.length!==4*muscleBlock*tickets.length)throw Error('Invalid recording size')
       const data=new Float32Array(bytes.buffer,bytes.byteOffset,bytes.length/4)
       for(const [i,{ticket,path}] of recordings.entries()){
@@ -129,7 +133,7 @@ export async function recordMuscles(page,plan,{blocks=26,progress=()=>{}}={}){
         path.push(...rows)
         // Only change the intent after measured ground contact. Preserve
         // recurrent history, contact history and the entire descent.
-        if(modes[i]==='fall'&&evaluateMotion(path).begin!==null)modes[i]='rise'
+        if(ticket.task!=='balance'&&modes[i]!=='rise'&&evaluateMotion(path).begin!==null)modes[i]='rise'
       }
       progress(j+1,blocks)
     }

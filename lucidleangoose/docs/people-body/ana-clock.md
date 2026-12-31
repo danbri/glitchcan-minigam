@@ -166,3 +166,29 @@ Chromium with SwiftShader, source revision `8c628cd2d` as the ticket seed input,
 | Recovery bodies transferring weight to feet, lifting or standing | 0 of 3 |
 
 Seated support can result from how the body lands. This run establishes recording and timing integrity only. The actor was fixed throughout and the default app controller remains v3.
+
+### Held-out balance and unannounced shoves
+
+`npm run audit:ana-surprise` runs the fixed diagnostic actor. Pass `-- path/to/actor.json` to evaluate one direct actor file. The [trial driver](../../scripts/ana-surprise.mjs) takes no optimizer state. The test uses the recording shader with exploration set to zero and checks deterministic replay and observed muscle activation. It outputs the actor digest and physical reports for each body. A passing command means the measurements were valid. Read the individual outcomes to judge ability.
+
+All six bodies start with a balance cue. One reference has no disturbance. Five bodies come from the held-out stream with slight changes in anatomy and strength. Some stand on uneven ground. The simulator receives a single horizontal impulse through the chest, spread over 24 mechanical ticks. The controller receives no advance cue about its timing or direction. Wind is zero. The frame monitor checks impulse magnitude each tick after converting from the body's solver units. The direction is the requested input and is not independently measured.
+
+The first rise cue follows observed grounding at the next block boundary. Grounding before a planned shove cancels the shove. The report separates these outcomes.
+
+- `avoided` requires staying off the ground and ending with a continuous second of supported standing.
+- `recovered` requires observed upright support, grounding, then a continuous second of supported standing through the last observation. A load continuing after grounding or a collapse before the scheduled shove rules it out.
+- `initialStand` is the longest uninterrupted standing interval before the shove or grounding. A short initial stance can precede collapse even without a disturbance. The held-out trials alone cannot attribute a fall to a shove.
+- `seated`, `transfer` and `lift` are the longest post-grounding support intervals, in seconds. Settling onto the pelvis during impact can produce seated support without a deliberate sit-up. Head and digit loads are in body weights.
+
+[Fixed actor results](captures/ana-surprise.json) for seed 501, round 0, level 0 on Chromium with SwiftShader. Two 36-block runs agreed exactly on all shared observations. The second also checked each impulse magnitude and measured the initial standing interval.
+
+| Trial | Impulse (N·s) | Longest initial stance (ms) | Grounded at (s) | Longest seated support (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Quiet reference | 0 | 62.5 | 1.058 | 629 |
+| Lateral + | 9.98 | 62.5 | 1.075 | 0 |
+| Lateral − | 9.53 | 62.4 | 1.036 | 0 |
+| Backward | 85.83 | 58.2 | 0.840 | 0 |
+| Forward | 87.38 | 62.4 | 1.265 | 0 |
+| Oblique | 32.14 | 58.3 | 1.037 | 0 |
+
+All six reached the ground. None transferred weight to the feet, lifted or stood up. The untrained probe could not sustain even the quiet stance. The first shove arrived about 300 ms after reset. Establish sustained quiet balance before interpreting these as challenges from a stable stance. This baseline says nothing about recovery by the v3 app controller.
