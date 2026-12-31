@@ -1554,3 +1554,62 @@ final actors recovered in zero of 14 additional studio trials.
 Neither stream qualified. Both v3 workers will start from the shipped
 actor, with one restricted to seated transfer. Each uses its own seed
 and matched reference. Cross-worker totals are descriptive.
+
+### When to practise bringing the feet in
+
+A [diagnostic on three GPU bookmarks](captures/recovery-foot-approach.json)
+compared the same bilateral muscle efforts before and after foot contact.
+It started with the shipped actor on 60f107e74. Each effort lasted 1.6 s.
+In order, the records show the unperturbed control followed by pairs
+of trials with 0.2, 0.3 and 0.4 s of initial effort. The first phase
+requested trunk and hip extension and knee flexion. Each pair tried
+opposite shoulder directions. The second phase requested a forward
+fold. All requests passed through the existing muscle allocator.
+
+After a −38 N·s shove the horizontal distance between the centre of
+mass and foot midpoint was closing by 24 cm per 100 ms. One effort
+held the transfer score for 126 ticks. Repeating it in the same seat
+after the feet settled gave zero ticks. On a −51 N·s landing the same
+effort overloaded the fingers for 44 ticks. None of these diagnostic
+efforts produced a lift. No sequence was installed.
+
+During the middle bout of seat practice the trainer now saves the
+fastest inward movement after sitting and before sustained loading,
+while the pelvis is still supported. It replays the entire mechanical
+and neural state. Without such a sample it uses the previous supported
+bookmark. The three peers explore independently. Within each peer the
+matching flexion and extension innovations on both sides have correlation
+0.8. The PPO log likelihood and gradient use the inverse pair covariance
+as well as the temporal correlation. The noise is absent during evaluation.
+
+### Pelvic pressure and moving ground
+
+[Twenty-four diagnostic trials](captures/recovery-ground-height.json)
+used the shipped controller and experimental terrain in a private WebGPU
+test. A downhill grade extended 0.95 m behind the level starting area.
+A second set used a level perch 12, 20 or 28 cm high with a 32 cm ramp
+to the lower surface. Values are grade ratios or perch heights in metres.
+Each impulse was applied 0.8 s after standing. Hold lengths are 240 Hz
+ticks. These surfaces were used to test the measurements only.
+
+On the 20% grade, the −38 N·s trial held the transfer score for 1,138
+ticks. Its longest uninterrupted shift was only 16 ticks. A shift requires
+the usual bilateral support and clear head with twice the lighter sole
+load above pelvic load and no finger overload. This is conservative for
+uneven stances. The reward now scales foot support credit by this load
+share and rewards sustained unloading. A shift does not count as a lift.
+
+Two ramp trials met the old 100 ms clearance rule. At their highest
+qualifying samples the pelvis was still about 5 cm below its seated
+world height. The training trace and studio audit now keep the ground
+height. Hip lift must clear both the seated and current floor. Kinetic
+energy credit uses the change in world centre of mass height. Replaying
+all 24 traces removed both false lifts. None ended standing.
+
+Use `--recover --rise-only` or the GitHub `rise_stream` input to train
+the six recovery arm and four transfer rows together while preserving
+the 402 actor coefficients used for ordinary balance. The earlier
+`--transfer-only` option freezes 438 coefficients. Choose different
+workers for the two restrictions. The audit verifies frozen prefixes
+at each paired checkpoint and at the end. All modes load the same
+WebGPU controller with no runtime switch for the training restriction.

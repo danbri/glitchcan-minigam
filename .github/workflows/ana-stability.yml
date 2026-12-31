@@ -8,6 +8,11 @@ on:
         type: choice
         options: ['15','45','90']
         default: '45'
+      rise_stream:
+        description: Worker to train the six recovery arm and four seated outputs together
+        type: choice
+        options: ['none','1','2']
+        default: 'none'
       transfer_stream:
         description: Worker to train only the four seated transfer outputs
         type: choice
@@ -56,6 +61,7 @@ jobs:
           MINUTES: ${{ inputs.minutes }}
           STREAM: ${{ matrix.stream }}
           TRANSFER: ${{ inputs.transfer_stream }}
+          RISE: ${{ inputs.rise_stream }}
           RESUME: ${{ inputs.resume_run }}
           CANDIDATE: ${{ inputs.resume_candidate }}
         run: |
@@ -76,6 +82,7 @@ jobs:
             exit 1
           fi
           mode=(--recover)
+          if [[ "$STREAM" == "$RISE" ]]; then mode+=(--rise-only); fi
           if [[ "$STREAM" == "$TRANSFER" ]]; then mode+=(--transfer-only); fi
           node scripts/ana-stability-ppo.mjs "${mode[@]}" "$RUNNER_TEMP/ana" "$MINUTES" "$seed" "${checkpoint[@]}"
       - name: Audit frozen comparisons

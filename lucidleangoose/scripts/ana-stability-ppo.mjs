@@ -1,21 +1,22 @@
-// node scripts/ana-stability-ppo.mjs [--recover [--transfer-only]] OUT MINUTES SEED [checkpoint.json]
+// node scripts/ana-stability-ppo.mjs [--recover [--rise-only | --transfer-only]] OUT MINUTES SEED [checkpoint.json]
 // All live decisions and integration run on the regular WebGPU actor.
 // Host code optimises batches and records candidates. Never auto-install.
 import { chromium } from 'playwright'
 import { readFileSync, mkdirSync, writeFileSync, renameSync, appendFileSync } from 'node:fs'
-import { cells, transferAxes } from '../src/engine/ana/ctrnn-gpu.js'
+import { effectors, locomotionOutputs } from '../src/engine/ana/ctrnn-gpu.js'
 import { trainingContacts } from './ana-stability.mjs'
-import { initial, validate, traceBrain, traceMotor } from './ana-ctrnn.mjs'
+import { initial, fixedParameters, validate, traceBrain, traceMotor } from './ana-ctrnn.mjs'
 const recovery=process.argv.includes('--recover')
-const isolate=process.argv.includes('--transfer-only')
-if(isolate&&!recovery)throw Error('--transfer-only requires --recover')
-const [out,minutes='30',seed='1',resume]=process.argv.slice(2).filter(x=>x!=='--ctrnn'&&x!=='--recover'&&x!=='--transfer-only')
+const restricted=process.argv.slice(2).filter(x=>x==='--transfer-only'||x==='--rise-only')
+if(restricted.length&&(!recovery||restricted.length>1))throw Error('Choose one restriction with --recover')
+const frozenOutputs=restricted.length?(restricted[0]==='--rise-only'?locomotionOutputs:effectors.length):0
+const [out,minutes='30',seed='1',resume]=process.argv.slice(2).filter(x=>x!=='--ctrnn'&&x!=='--recover'&&!restricted.includes(x))
 if(!out || !(+minutes>0 && +minutes<=120) || !Number.isSafeInteger(+seed))throw Error('Expected OUT MINUTES SEED')
 mkdirSync(out,{recursive:true})
 const model=validate(resume?JSON.parse(readFileSync(resume)):initial())
 // Preserve the starting counters even if the deadline interrupts a pair.
-const origin={isolate,seed:+seed,updates:model.updates,samples:model.samples,resume:resume??null}
-if(isolate)origin.fixedActor=model.actor.slice(0,-cells*transferAxes.length)
+const origin={frozenOutputs,seed:+seed,updates:model.updates,samples:model.samples,resume:resume??null}
+if(frozenOutputs)origin.fixedActor=model.actor.slice(0,fixedParameters(frozenOutputs))
 writeFileSync(out+'/origin.json',JSON.stringify(origin)+'\n')
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',
   args:['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-vulkan=swiftshader','--enable-features=Vulkan']})
@@ -47,14 +48,14 @@ try{
     return r.fulfill({body:patch?patch(readFileSync(file,'utf8')):readFileSync(file),contentType})
   })
   await page.goto('https://ana.test/')
-  await page.evaluate(async ({model,seed,minutes,recovery,isolate})=>{
+  await page.evaluate(async ({model,seed,minutes,recovery,frozenOutputs})=>{
     const module=await WebAssembly.compileStreaming(fetch('./controller.wasm'))
     const adapter=await navigator.gpu.requestAdapter()
     if(!adapter)throw Error('WebGPU unavailable')
     const device=await adapter.requestDevice(), errors=[]
     device.onuncapturederror=e=>errors.push(e.error.message)
     const {run}=await import('./ana-ctrnn-rollout.mjs')
-    await run({device,module,model,minutes,seed,errors,recovery,isolate})
+    await run({device,module,model,minutes,seed,errors,recovery,frozenOutputs})
     device.destroy()
-  },{model,recovery,isolate,seed:+seed,minutes:+minutes})
+  },{model,recovery,frozenOutputs,seed:+seed,minutes:+minutes})
 }finally{await browser.close()}

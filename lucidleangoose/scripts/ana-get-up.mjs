@@ -90,6 +90,7 @@ export async function getUp(batch,module,studioActor,raw,seed,sweep=false){
         frame.set([Math.hypot(f[8],f[9],f[10]),gap,f[21],f[1]-f[23],Math.min(f[35],f[55])/bw,f[27]/bw],telemetry+2)
         frame.set([f[5]-f[23],p.seat/bw,p.head,+(mode==='rise'&&out[i].recovery>=2),0,
           f[8],f[9],f[10],0,p.eye-f[23],p.self,p.right/bw,p.left/bw,p.palms/bw],telemetry+17)
+        frame[telemetry+33]=f[23]
         if(!frame.every(Number.isFinite))throw Error('Invalid get-up observations')
         recoveryScore(s,frame)
         observeSeat(s,f)
@@ -105,9 +106,9 @@ export async function getUp(batch,module,studioActor,raw,seed,sweep=false){
   }
   for(const a of actors)batch.release(a.runtime)
   return {seed,runs:stats.map(s=>{
-    const {name,pushes,landed,switched,ticks,fall,grounded,riseTicks,sitHold,satAt,entry,plantHold,transferHold,liftHold,
+    const {name,pushes,landed,switched,ticks,fall,grounded,riseTicks,sitHold,satAt,entry,plantHold,transferHold,shiftHold,liftHold,
       standTicks,fingerHold,headN,selfHeadN,highestSupportedHip,lightestSeat,recovered}=s
-    return {name,pushes,landed,switched,ticks,fall,grounded,riseTicks,sitHold,satAt,entry,plantHold,transferHold,liftHold,
+    return {name,pushes,landed,switched,ticks,fall,grounded,riseTicks,sitHold,satAt,entry,plantHold,transferHold,shiftHold,liftHold,
       standTicks,fingerHold,headN,selfHeadN,highestSupportedHip,lightestSeat,recovered:!!(fall&&grounded&&riseTicks&&recovered)}
   })}
 }

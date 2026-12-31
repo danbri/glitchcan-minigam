@@ -1,0 +1,203 @@
+[
+  {
+    "pushNs": [
+      -38,
+      1
+    ],
+    "initialGapM": 0.526,
+    "gapChangeM": -0.243,
+    "seatedPressureBW": 0.977,
+    "efforts": [
+      {
+        "transferTicks": 0,
+        "liftTicks": 0,
+        "overloadTicks": 0,
+        "headFloorN": 0,
+        "peakDigitsBW": 0.104,
+        "hipSupportedM": 0.0909
+      },
+      {
+        "transferTicks": 126,
+        "liftTicks": 0,
+        "overloadTicks": 1,
+        "headFloorN": 0,
+        "peakDigitsBW": 0.172,
+        "hipSupportedM": 0.0926
+      },
+      {
+        "transferTicks": 0,
+        "liftTicks": 0,
+        "overloadTicks": 1,
+        "headFloorN": 0,
+        "peakDigitsBW": 0.157,
+        "hipSupportedM": 0.0956
+      },
+      {
+        "transferTicks": 18,
+        "liftTicks": 0,
+        "overloadTicks": 1,
+        "headFloorN": 0,
+        "peakDigitsBW": 0.172,
+        "hipSupportedM": 0.0938
+      },
+      {
+        "transferTicks": 0,
+        "liftTicks": 0,
+        "overloadTicks": 0,
+        "headFloorN": 0,
+        "peakDigitsBW": 0.109,
+        "hipSupportedM": 0.0961
+      },
+      {
+        "transferTicks": 20,
+        "liftTicks": 0,
+        "overloadTicks": 1,
+        "headFloorN": 0,
+        "peakDigitsBW": 0.172,
+        "hipSupportedM": 0.099
+      },
+      {
+        "transferTicks": 0,
+        "liftTicks": 0,
+        "overloadTicks": 0,
+        "headFloorN": 0,
+        "peakDigitsBW": 0.109,
+        "hipSupportedM": 0.0981
+      }
+    ]
+  },
+  {
+    "pushNs": [
+      -38,
+      1
+    ],
+    "initialGapM": 0.313,
+    "gapChangeM": 0.002,
+    "seatedPressureBW": 0.718,
+    "efforts": [
+      {
+        "transferTicks": 0,
+        "liftTicks": 0,
+        "overloadTicks": 0,
+        "headFloorN": 0,
+        "peakDigitsBW": 0,
+        "hipSupportedM": 0.0895
+      },
+      {
+        "transferTicks": 0,
+        "liftTicks": 0,
+        "overloadTicks": 0,
+        "headFloorN": 0,
+        "peakDigitsBW": 0.046,
+        "hipSupportedM": 0.0954
+      },
+      {
+        "transferTicks": 0,
+        "liftTicks": 0,
+        "overloadTicks": 0,
+        "headFloorN": 0,
+        "peakDigitsBW": 0.08,
+        "hipSupportedM": 0.0946
+      },
+      {
+        "transferTicks": 0,
+        "liftTicks": 0,
+        "overloadTicks": 0,
+        "headFloorN": 2746.3,
+        "peakDigitsBW": 0,
+        "hipSupportedM": 0.0957
+      },
+      {
+        "transferTicks": 0,
+        "liftTicks": 0,
+        "overloadTicks": 0,
+        "headFloorN": 3498.9,
+        "peakDigitsBW": 0.08,
+        "hipSupportedM": 0.0946
+      },
+      {
+        "transferTicks": 0,
+        "liftTicks": 0,
+        "overloadTicks": 0,
+        "headFloorN": 2956.0,
+        "peakDigitsBW": 0,
+        "hipSupportedM": 0.0957
+      },
+      {
+        "transferTicks": 0,
+        "liftTicks": 0,
+        "overloadTicks": 0,
+        "headFloorN": 4955.9,
+        "peakDigitsBW": 0.08,
+        "hipSupportedM": 0.0946
+      }
+    ]
+  },
+  {
+    "pushNs": [
+      -51,
+      1
+    ],
+    "initialGapM": 0.606,
+    "gapChangeM": -0.134,
+    "seatedPressureBW": 0.59,
+    "efforts": [
+      {
+        "transferTicks": 0,
+        "liftTicks": 0,
+        "overloadTicks": 2,
+        "headFloorN": 0,
+        "peakDigitsBW": 0.376,
+        "hipSupportedM": 0.0983
+      },
+      {
+        "transferTicks": 0,
+        "liftTicks": 0,
+        "overloadTicks": 44,
+        "headFloorN": 0,
+        "peakDigitsBW": 0.525,
+        "hipSupportedM": 0.0959
+      },
+      {
+        "transferTicks": 0,
+        "liftTicks": 0,
+        "overloadTicks": 3,
+        "headFloorN": 0,
+        "peakDigitsBW": 0.272,
+        "hipSupportedM": 0.0931
+      },
+      {
+        "transferTicks": 0,
+        "liftTicks": 0,
+        "overloadTicks": 41,
+        "headFloorN": 0,
+        "peakDigitsBW": 0.525,
+        "hipSupportedM": 0.093
+      },
+      {
+        "transferTicks": 6,
+        "liftTicks": 0,
+        "overloadTicks": 3,
+        "headFloorN": 0,
+        "peakDigitsBW": 0.274,
+        "hipSupportedM": 0.0931
+      },
+      {
+        "transferTicks": 33,
+        "liftTicks": 0,
+        "overloadTicks": 15,
+        "headFloorN": 0,
+        "peakDigitsBW": 0.525,
+        "hipSupportedM": 0.1007
+      },
+      {
+        "transferTicks": 0,
+        "liftTicks": 0,
+        "overloadTicks": 31,
+        "headFloorN": 0,
+        "peakDigitsBW": 0.384,
+        "hipSupportedM": 0.0952
+      }
+    ]
+  }
+]

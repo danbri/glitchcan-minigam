@@ -1,0 +1,390 @@
+[
+  {
+    "profile": "grade",
+    "value": 0,
+    "impulse": [
+      -38,
+      1
+    ],
+    "ticks": 1919,
+    "satAt": 978,
+    "plant": 724,
+    "transfer": 0,
+    "shift": 13,
+    "clearanceOnly": 0,
+    "lift": 0,
+    "overload": 0,
+    "recovered": false
+  },
+  {
+    "profile": "grade",
+    "value": 0,
+    "impulse": [
+      -51,
+      1
+    ],
+    "ticks": 1919,
+    "satAt": 574,
+    "plant": 1127,
+    "transfer": 0,
+    "shift": 0,
+    "clearanceOnly": 0,
+    "lift": 0,
+    "overload": 2,
+    "recovered": false
+  },
+  {
+    "profile": "grade",
+    "value": 0,
+    "impulse": [
+      -100,
+      0
+    ],
+    "ticks": 1919,
+    "overload": 2,
+    "recovered": false
+  },
+  {
+    "profile": "grade",
+    "value": 0.1,
+    "impulse": [
+      -38,
+      1
+    ],
+    "ticks": 1919,
+    "satAt": 545,
+    "plant": 932,
+    "transfer": 50,
+    "shift": 23,
+    "clearanceOnly": 0,
+    "lift": 0,
+    "overload": 1,
+    "recovered": false
+  },
+  {
+    "profile": "grade",
+    "value": 0.1,
+    "impulse": [
+      -51,
+      1
+    ],
+    "ticks": 1919,
+    "satAt": 514,
+    "plant": 1144,
+    "transfer": 3,
+    "shift": 21,
+    "clearanceOnly": 0,
+    "lift": 0,
+    "overload": 8,
+    "recovered": false
+  },
+  {
+    "profile": "grade",
+    "value": 0.1,
+    "impulse": [
+      -100,
+      0
+    ],
+    "ticks": 1919,
+    "overload": 2,
+    "recovered": false
+  },
+  {
+    "profile": "grade",
+    "value": 0.2,
+    "impulse": [
+      -38,
+      1
+    ],
+    "ticks": 1919,
+    "satAt": 538,
+    "plant": 1190,
+    "transfer": 1138,
+    "shift": 16,
+    "clearanceOnly": 0,
+    "lift": 0,
+    "overload": 1,
+    "recovered": false
+  },
+  {
+    "profile": "grade",
+    "value": 0.2,
+    "impulse": [
+      -51,
+      1
+    ],
+    "ticks": 1919,
+    "satAt": 502,
+    "plant": 5,
+    "transfer": 0,
+    "shift": 0,
+    "clearanceOnly": 0,
+    "lift": 0,
+    "overload": 3,
+    "recovered": false
+  },
+  {
+    "profile": "grade",
+    "value": 0.2,
+    "impulse": [
+      -100,
+      0
+    ],
+    "ticks": 1919,
+    "overload": 2,
+    "recovered": false
+  },
+  {
+    "profile": "grade",
+    "value": 0.3,
+    "impulse": [
+      -38,
+      1
+    ],
+    "ticks": 1919,
+    "satAt": 554,
+    "plant": 977,
+    "transfer": 973,
+    "shift": 17,
+    "clearanceOnly": 0,
+    "lift": 0,
+    "overload": 25,
+    "recovered": false
+  },
+  {
+    "profile": "grade",
+    "value": 0.3,
+    "impulse": [
+      -51,
+      1
+    ],
+    "ticks": 1919,
+    "satAt": 478,
+    "plant": 76,
+    "transfer": 40,
+    "shift": 33,
+    "clearanceOnly": 0,
+    "lift": 0,
+    "overload": 1,
+    "recovered": false
+  },
+  {
+    "profile": "grade",
+    "value": 0.3,
+    "impulse": [
+      -100,
+      0
+    ],
+    "ticks": 1919,
+    "overload": 1,
+    "recovered": false
+  },
+  {
+    "profile": "perch",
+    "value": 0.12,
+    "impulse": [
+      -38,
+      1
+    ],
+    "ticks": 1439,
+    "satAt": 547,
+    "plant": 509,
+    "transfer": 19,
+    "shift": 18,
+    "clearanceOnly": 0,
+    "lift": 0,
+    "overload": 0,
+    "recovered": false
+  },
+  {
+    "profile": "perch",
+    "value": 0.12,
+    "impulse": [
+      -42,
+      1
+    ],
+    "ticks": 1439,
+    "satAt": 532,
+    "plant": 295,
+    "transfer": 20,
+    "shift": 37,
+    "clearanceOnly": 0,
+    "lift": 0,
+    "overload": 3,
+    "recovered": false
+  },
+  {
+    "profile": "perch",
+    "value": 0.12,
+    "impulse": [
+      -47,
+      1
+    ],
+    "ticks": 1439,
+    "satAt": 520,
+    "plant": 722,
+    "transfer": 10,
+    "shift": 17,
+    "clearanceOnly": 0,
+    "lift": 0,
+    "overload": 1,
+    "recovered": false
+  },
+  {
+    "profile": "perch",
+    "value": 0.12,
+    "impulse": [
+      -51,
+      1
+    ],
+    "ticks": 1439,
+    "satAt": 512,
+    "plant": 3,
+    "transfer": 0,
+    "shift": 0,
+    "clearanceOnly": 0,
+    "lift": 0,
+    "overload": 0,
+    "recovered": false
+  },
+  {
+    "profile": "perch",
+    "value": 0.2,
+    "impulse": [
+      -38,
+      1
+    ],
+    "ticks": 1439,
+    "satAt": 540,
+    "plant": 7,
+    "transfer": 0,
+    "shift": 5,
+    "clearanceOnly": 0,
+    "lift": 0,
+    "overload": 3,
+    "recovered": false
+  },
+  {
+    "profile": "perch",
+    "value": 0.2,
+    "impulse": [
+      -42,
+      1
+    ],
+    "ticks": 1439,
+    "satAt": 512,
+    "plant": 50,
+    "transfer": 14,
+    "shift": 1,
+    "clearanceOnly": 0,
+    "lift": 0,
+    "overload": 7,
+    "recovered": false
+  },
+  {
+    "profile": "perch",
+    "value": 0.2,
+    "impulse": [
+      -47,
+      1
+    ],
+    "ticks": 1439,
+    "satAt": 511,
+    "plant": 686,
+    "transfer": 686,
+    "shift": 10,
+    "clearanceOnly": 0,
+    "lift": 0,
+    "overload": 0,
+    "recovered": false
+  },
+  {
+    "profile": "perch",
+    "value": 0.2,
+    "impulse": [
+      -51,
+      1
+    ],
+    "ticks": 1439,
+    "satAt": 504,
+    "plant": 211,
+    "transfer": 98,
+    "shift": 88,
+    "clearanceOnly": 38,
+    "lift": 0,
+    "overload": 103,
+    "recovered": false,
+    "seatedWorldHipM": 0.3068,
+    "highestWorldHipDuringClearanceM": 0.2572
+  },
+  {
+    "profile": "perch",
+    "value": 0.28,
+    "impulse": [
+      -38,
+      1
+    ],
+    "ticks": 1439,
+    "satAt": 533,
+    "plant": 65,
+    "transfer": 17,
+    "shift": 0,
+    "clearanceOnly": 0,
+    "lift": 0,
+    "overload": 4,
+    "recovered": false
+  },
+  {
+    "profile": "perch",
+    "value": 0.28,
+    "impulse": [
+      -42,
+      1
+    ],
+    "ticks": 1439,
+    "satAt": 504,
+    "plant": 594,
+    "transfer": 470,
+    "shift": 93,
+    "clearanceOnly": 62,
+    "lift": 0,
+    "overload": 3,
+    "recovered": false,
+    "seatedWorldHipM": 0.3749,
+    "highestWorldHipDuringClearanceM": 0.3238
+  },
+  {
+    "profile": "perch",
+    "value": 0.28,
+    "impulse": [
+      -47,
+      1
+    ],
+    "ticks": 1439,
+    "satAt": 502,
+    "plant": 9,
+    "transfer": 0,
+    "shift": 0,
+    "clearanceOnly": 0,
+    "lift": 0,
+    "overload": 3,
+    "recovered": false
+  },
+  {
+    "profile": "perch",
+    "value": 0.28,
+    "impulse": [
+      -51,
+      1
+    ],
+    "ticks": 1439,
+    "satAt": 632,
+    "plant": 10,
+    "transfer": 0,
+    "shift": 0,
+    "clearanceOnly": 0,
+    "lift": 0,
+    "overload": 17,
+    "recovered": false
+  }
+]

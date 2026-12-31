@@ -4,8 +4,8 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import assert from 'node:assert/strict'
-import { cells, transferAxes } from '../src/engine/ana/ctrnn-gpu.js'
-import { compare, validate, recoveryScreen, seatPersistence } from './ana-ctrnn.mjs'
+import { effectors } from '../src/engine/ana/ctrnn-gpu.js'
+import { compare, fixedParameters, validate, recoveryScreen, seatPersistence } from './ana-ctrnn.mjs'
 
 for(const dir of process.argv.slice(2)){
   const load=name=>JSON.parse(readFileSync(join(dir,name),'utf8'))
@@ -16,12 +16,15 @@ for(const dir of process.argv.slice(2)){
   assert.equal(last.updates,latest.updates)
   assert.equal(last.samples,latest.samples)
   const origin=existsSync(join(dir,'origin.json'))?load('origin.json'):null
+  // Older restricted streams only exposed the last four rows.
+  const frozen=origin?.frozenOutputs??(origin?.isolate?effectors.length:0)
+  const fixed=fixedParameters(frozen)
   let progress
   if(origin){
     assert.equal(origin.seed,last.seed)
     const steps=latest.updates-origin.updates
-    if(origin.isolate){
-      assert.deepEqual(latest.actor.slice(0,-cells*transferAxes.length),origin.fixedActor)
+    if(fixed){
+      assert.deepEqual(latest.actor.slice(0,fixed),origin.fixedActor)
       let updates=origin.updates,samples=origin.samples
       for(const r of training){
         assert.ok(r.updates===updates||r.updates===updates+1)
@@ -32,7 +35,7 @@ for(const dir of process.argv.slice(2)){
     }else assert.equal(steps,training.length)
     assert.ok(latest.samples>origin.samples)
     progress={resume:origin.resume,updates:steps,samples:latest.samples-origin.samples,
-      ...(origin.isolate?{transferOnly:true,batches:training.length}:{})}
+      ...(fixed?{frozenOutputs:frozen,transferOnly:frozen===effectors.length,batches:training.length}:{})}
   }
   const paired=rows.filter(x=>x.stage==='paired')
   const count=last.stats.length
@@ -60,7 +63,7 @@ for(const dir of process.argv.slice(2)){
   for(const p of paired){
     const checkpoint=validate(load('paired-'+p.id+'.json'))
     assert.equal(checkpoint.updates,p.updates)
-    if(origin?.isolate)assert.deepEqual(checkpoint.actor.slice(0,-cells*transferAxes.length),origin.fixedActor)
+    if(fixed)assert.deepEqual(checkpoint.actor.slice(0,fixed),origin.fixedActor)
     const get=stage=>{
       const r=rows.filter(x=>x.stage===stage&&x.id===p.id)
       assert.equal(r.length,1)
@@ -109,6 +112,7 @@ for(const dir of process.argv.slice(2)){
     const milestones=['grounded','riseTicks','satAt','loadedAt','extendedAt','recovered']
     if('selfHeadN' in last.stats[3])milestones.push('plantedAt','liftedAt')
     if('transferHold' in last.stats[3])milestones.push('transferredAt')
+    if('shiftHold' in last.stats[3])milestones.push('shiftedAt')
     for(const k of milestones)outcomes[stage][k]=records.filter(r=>r[k]).length
     if(count===6){
       const moderate=records.filter((_,i)=>i%3===2)
@@ -134,10 +138,17 @@ for(const dir of process.argv.slice(2)){
     const entries=rehearsals.filter(r=>r.origin?.entry)
     for(const r of rehearsals)if(r.origin){
       const seat=r.peers[2]
-      const {entry,tick,seatTicks}=r.origin
+      const {entry,tick,seatTicks,approach}=r.origin
       const whole=training.find(x=>x.id===r.id&&x.practice==='whole'&&x.steps===90)
       assert.ok(whole&&tick>0&&tick%24===0)
-      if(entry){
+      if(approach){
+        assert.equal(r.bout,1)
+        assert.ok(!entry&&!r.focused&&frozen<effectors.length)
+        const [from,to]=approach
+        assert.ok(from>to&&to>.35)
+        assert.ok(whole.stats[seat].satAt<tick)
+        for(const i of r.peers)assert.equal(r.stats[i].satAt,whole.stats[seat].satAt)
+      }else if(entry){
         assert.equal(r.bout,0)
         assert.ok(seatTicks>=24&&seatTicks<48)
         assert.equal(tick-1-seatTicks+47,whole.stats[seat].satAt)
@@ -145,6 +156,7 @@ for(const dir of process.argv.slice(2)){
       for(const i of r.peers){
         const s=r.stats[i]
         assert.equal(s.tickOrigin+1,tick)
+        if('shiftHold' in s)assert.ok(s.shiftHold<=s.plantHold)
         for(const k of ['plantHold','transferHold','liftHold','fingerHold','assistHold'])assert.ok(s[k]<=s.ticks)
       }
     }
@@ -156,10 +168,17 @@ for(const dir of process.argv.slice(2)){
         return s
       })
     })
+    const moving=rehearsals.filter(r=>r.origin?.approach).flatMap(r=>r.peers.map(i=>r.stats[i]))
     const approaches=entries.flatMap(r=>r.peers.map(i=>r.stats[i]))
     const supported=efforts.filter(s=>Number.isFinite(s.highestSupportedHip))
     practice={seats:new Set(rehearsals.map(r=>r.id)).size,bouts:rehearsals.length,
       efforts:efforts.length,supported:supported.length,
+      ...(moving.length?{approach:{efforts:moving.length,
+        planted:moving.filter(s=>s.plantedAt).length,
+        transferred:moving.filter(s=>s.transferredAt).length,
+        lifted:moving.filter(s=>s.liftedAt).length,
+        fingerOverloads:moving.filter(s=>s.fingerHold>=24).length,
+        headContacts:moving.filter(s=>s.headN>0).length}}:{}),
       ...(focused.length?{focused:{efforts:focused.length,
         enabled:focused.filter(s=>s.transferControlTicks).length,
         ticks:focused.reduce((n,s)=>n+s.transferControlTicks,0),
@@ -169,6 +188,8 @@ for(const dir of process.argv.slice(2)){
       ...(rehearsals.some(r=>r.origin)?{entry:{starts:entries.length,efforts:approaches.length,
         seated:approaches.filter(s=>s.satAt).length,planted:approaches.filter(s=>s.plantedAt).length,
         transferred:approaches.filter(s=>s.transferredAt).length,lifted:approaches.filter(s=>s.liftedAt).length}}:{}),
+      ...('shiftHold' in efforts[0]?{sustainedShifts:efforts.filter(s=>s.shiftHold>=24).length,
+        maxShiftTicks:Math.max(...efforts.map(s=>s.shiftHold))}:{}),
       ...('transferHold' in efforts[0]?{sustainedTransfers:efforts.filter(s=>s.transferHold>=24).length,
         maxTransferTicks:Math.max(...efforts.map(s=>s.transferHold))}:{}),
       ...('fingerHold' in efforts[0]?{assisted:efforts.filter(s=>s.assistHold>=24).length,
