@@ -15,7 +15,7 @@ on:
 permissions:
   contents: read
 env:
-  TRAINER: fac6a534336e21c51e406bc54ac1ef454d951ebe
+  TRAINER: 15d2f6042bc633ef1353f1334213147c4dc729dc
 concurrency:
   group: ana-direct
   cancel-in-progress: false
