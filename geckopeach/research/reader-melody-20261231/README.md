@@ -2,7 +2,7 @@
 
 Branch `wip/geckospeach-melody` = `wip/geckospeach-best-check` + master. Start: the live engine `snapshots/people-live-19/engine/` with `manboth` and `womanclear`. Marks: M measured, R read, I inferred, N not tested.
 **No person has judged this. Only the owner's ear decides; a computer score never proves a good voice.**
-Sections 1 to 6 were written and pushed at 07:25 UTC, before any number of this work.
+Sections 1 to 6 were written and pushed at 07:22 UTC, before any number of this work.
 
 ## 1. Questions
 1. In which measure is our melody outside the range of many real readers?
@@ -68,3 +68,23 @@ The judges in our own engine do not decide more than point 5, because they learn
 | chance that all points are met | 30 % |
 
 ## 7. Log
+- 07:34 UTC, **where our melody is outside the range of real readers** (M, `dev.clean`, 19 women and 16 men with 20 sentences or more, 5,611 sentences, the times of the readers; all numbers `data/measures-dev-today.txt`). Semitones; readers: 5 %, middle, 95 %.
+
+| | women: `r`, `p`, `h` | readers | men: `r`, `p`, `h` | readers |
+|---|---|---|---|---|
+| statement: last syllable less the mean | -3.8, **-5.9**, -6.8 | -3.9, -3.0, -1.7 | -3.6, **-5.0**, -5.6 | -3.8, -3.2, -1.3 |
+| fall inside this last syllable | -2.7, **-4.9**, -6.1 | -2.8, -1.3, -0.2 | -3.5, **-5.5**, -6.7 | -3.7, -2.5, -1.1 |
+| statements that end over their mean, % | **1.8, 0.7**, 1.6 | 2, 12, 23 | 3.9, **2.4**, 2.8 | 3, 12, 27 |
+| place of the highest syllable (0 start, 1 end) | 0.20, **0.14**, 0.13 | 0.17, 0.27, 0.32 | **0.22**, 0.24, 0.31 | 0.23, 0.28, 0.42 |
+| step up after a comma | **3.4, 3.9**, 3.7 | 1.4, 2.4, 3.3 | 3.7, 4.5, 4.5 | -0.5, 1.9, 5.2 |
+| from the end of a sentence to the start of the next | 5.4, **6.8**, 7.1 | 2.4, 4.1, 6.2 | 5.5, 6.4, 6.3 | 2.4, 3.7, 6.6 |
+| height from sentence to sentence, SD | 1.2, **0.9**, 0.7 | 0.9, 1.7, 2.2 | 1.3, **0.9**, 0.5 | 0.9, 1.6, 2.3 |
+| tune of one statement like another, r | 0.39, **0.51**, 0.49 | 0.16, 0.27, 0.49 | **0.33, 0.38**, 0.35 | 0.11, 0.19, 0.29 |
+| measures outside the range (of 33) | 3, **9**, 13 | | 3, **10**, 12 | |
+| likeness with the reader, r | 0.56, 0.59, 0.54 | | 0.52, 0.58, 0.56 | |
+
+  Read: **each sentence of ours is the same slide:** the top at the start, a big step up after each comma, a deep fall at the end. Real readers have their top later, reset less, and 12 % of their statements end over the middle. The present middle with the older melody makes most of this worse than the network of the readers alone; its likeness is higher only because it has less chance in it (I). Yes-or-no questions are right in `r` and `p` (63 % and 61 to 67 % go up; readers 57 and 55 %).
+  Movement inside a syllable, spread, strong words: inside the range. So my forecast (too little movement) was wrong.
+  **Paragraphs:** the readers do much less than the usual rule says. First sentence of a paragraph (3 sentences or more) against the middle ones: 0.0 semitones for the whole sentence, +0.4 to +0.5 for its first four syllables; the end of the last sentence -0.1 (women) and -0.7 (men). `r` has +0.1 and +0.5; +0.1 and -0.4.
+- **The reason (I, from the code):** the network learned a mean over readers, with four numbers for the style of a sentence and one for each strong word. What these numbers do not say is lost; then `width: 1.3` makes the rest wider, and the rest is the common slide. So the repair is in the way of drawing chance: a network that learns how readers **differ** (a distribution for each syllable, that knows the syllables before it), and draws one reading. Two changes: (1) this way of drawing, (2) more inputs (`reader-melody.js`: kind of question or list, place of the last strong word, how usual a word is, what kind of word, said before in the paragraph, first and last sentence of the paragraph).
+- **One more measure, added now, before its numbers:** how well a small network can tell a melody from that of a real reader (it learns from `train.clean.100` and the melodies of `r`, `p`, `h` or `n` for the same times; test on `test.clean`; 50 % = it cannot tell). *Forecast (I):* `r` 80 %, `p` 85 %, `h` 90 %, `n` 65 %.
