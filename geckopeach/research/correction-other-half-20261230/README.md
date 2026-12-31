@@ -155,3 +155,14 @@ One voice, one teacher, two opinion models that can be deceived, sentences of 2 
 - 23:59 UTC, control on the choice sentences (M, two noises): **today's network with only the new balance** (amount 0.8). Noise 12 dB weaker, no closing: 0.51. With the closing: 0.54 (UTMOS22 +0.044, NISQA +0.500). Closing, pulses +3 dB, noise -12 dB: 0.64 (+0.053, +0.592). So the balance without new learning moves only NISQA and costs UTMOS22 two thirds of its gain. The two models go apart there: that is the sign of a form that deceives one model. The learned form keeps both (+0.143, +0.435).
 - 00:13 UTC on 31 December, the page script `page2.sh`: old persons give the same samples as before (8 of 8), the new person works at rates 0.7 and 1.5, pitches 0.7 and 1.5, sample rates 44.1 and 96 kHz (M). First sound 0.2 to 0.4 s while the machine was full (load 9); goal 0.3 s; to be measured again.
 - 00:21 UTC, cost (M, processor time, four runs in turn, median): engine and networks without correction 0.312 of real time, today's correction 0.365 (+17 %), the new one 0.362 (+16 %). The sharp closing costs nothing that I can measure.
+- 00:53 UTC, **the test on 24 new sentences** (M, four noises; `data/scores-test.json`). Loss of the plain man against the teacher: UTMOS22 0.190 (0.019), NISQA 0.500 (0.062). DNSMOS took no part in any choice.
+
+| arm | UTMOS22 | NISQA | DNSMOS P.808 | DNSMOS overall | share | more than today |
+|---|---|---|---|---|---|---|
+| today, inside the engine | +0.135 (0.015) | +0.233 (0.037) | +0.107 (0.020) | -0.011 (0.017) | 0.59 (0.55 to 0.63) | |
+| **`sharp`, inside the engine** | **+0.147 (0.015)** | **+0.451 (0.063)** | **+0.158 (0.024)** | -0.001 (0.018) | **0.84 (0.79 to 0.89)** | **+0.25 (0.21 to 0.29)** |
+| today, behind the tube | +0.112 | +0.186 | +0.068 | -0.008 | 0.48 | |
+| `sharp`, behind the tube | +0.128 | +0.395 | +0.127 | +0.002 | 0.73 | +0.25 against today behind the tube |
+| `sharp`, numbers of a wrong sentence, behind the tube | -1.576 | -0.120 | -0.261 | -0.433 | under 0 | |
+
+  The forecast was 0.70 and 0.17 more: both are better than the forecast. As forecast, nearly all of the gain is in NISQA (+0.22 more); UTMOS22 gives only +0.012 more, that is inside the error. The third model, DNSMOS P.808, gives +0.05 more. NISQA alone would not be enough, because it likes a buzz.
