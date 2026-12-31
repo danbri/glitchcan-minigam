@@ -1,0 +1,168 @@
+
+womanask2 usual loudness {'womanask2': np.float64(-23.6), 'womanask': np.float64(-23.6), 'womandrift': np.float64(-23.6)}
+text | loudness less the usual: new, live, older | up (Praat) | end over the middle of the question | end over her usual pitch | lowest place
+o01 Coming?                     2.7   1.5   0.3 |   8.7   9.2   6.6 |   3.7   4.1   5.9 |   9.6   7.0   5.4 |  -0.5  -2.4  -2.8 
+o02 Lunch?                      0.9   0.1   0.2 |   2.9   3.1   1.6 |   2.4   2.5   1.3 |   4.7   3.9   3.0 |  -0.2  -1.2  -0.5 
+o03 Paris?                     -0.7  -0.7  -2.6 |   3.5   3.5   3.5 |   2.6   2.6   1.9 |   2.1   2.1   4.5 |  -7.5  -7.5  -1.6  SAME SAMPLES
+o04 Nervous?                    0.3  -4.7   0.4 |   9.2  10.0   3.7 |   8.4   9.1   1.1 |   9.7   5.2   4.8 |   0.5  -4.9  -0.5 
+o05 Eight?                     -2.4  -2.5  -2.0 |   2.6   2.6   1.8 |   1.5   1.3   0.6 |   3.8   3.4   4.6 |  -0.1  -0.4   1.8 
+o06 Mum?                        2.0  -3.1   1.4 |   5.0   5.4   2.4 |   4.0   4.5   1.9 |   4.9   0.8   1.5 |  -0.2  -4.8  -0.9 
+o07 Twins?                      0.7  -1.5   1.7 |   7.7   8.4   2.8 |   4.4   4.5   1.9 |   8.6   3.7   5.0 |  -0.6  -4.7  -2.2 
+o08 Television?                 1.4  -0.1   1.4 |   5.7   5.6   5.8 |   5.6   5.4   4.1 |   8.8   4.3   6.0 |   0.1  -4.2  -0.3 
+o09 Thursday?                   0.8  -1.5   0.9 |   4.1   4.4   3.2 |   2.4   1.8   0.6 |   4.8   1.2   2.7 |  -0.5  -3.4  -0.7 
+o10 Here?                       2.5  -0.7   1.6 |   7.7   7.4   0.4 |   5.1   5.2  -0.5 |   8.0   4.4   3.5 |   0.2  -6.3   0.6 
+o11 Happy?                     -0.9  -0.9  -2.6 |   4.5   4.5   4.4 |   1.0   1.0   2.9 |   9.1   9.1   4.0 |   4.4   4.4  -1.4  SAME SAMPLES
+o12 Us?                        -3.4  -8.8  -3.7 |   8.3   8.7   2.3 |   3.1   2.8   1.2 |   9.7   4.0   4.9 |   0.2  -6.5   1.7 
+o13 Impossible?                 0.4   0.4   0.0 |   7.4   7.4   4.1 |   5.1   5.1   2.4 |   8.7   8.7   5.3 |  -2.8  -2.8  -3.7 
+o14 Okay?                      -0.7  -0.7  -1.5 |   4.3   4.3   1.5 |   3.5   3.5   0.5 |   4.9   4.9  -2.2 |   0.3   0.3  -3.7  SAME SAMPLES
+t01 Both times?                 0.9   0.5  -0.1 |   4.3   4.1   2.7 |   3.2   1.9   1.0 |   3.8   2.8   0.2 |  -1.7  -2.1  -2.3 
+t02 The dentist?               -0.6  -2.6  -0.7 |   7.6   7.9   2.7 |   7.1   6.2   2.1 |   9.0   5.9   4.6 |  -1.9  -2.8  -2.4 
+t03 Your coat?                 -0.3  -0.4  -0.4 |   4.2   5.0   0.1 |   3.8   4.5  -1.2 |   9.3  11.0   1.6 |   3.5   3.5  -0.3 
+t04 Any luck?                   2.0   1.6   2.2 |   5.6   5.6   4.1 |   4.4   1.6   3.3 |   7.8   4.5   6.0 |   0.1  -2.7   0.8 
+t05 At midnight?                0.6  -0.6   0.5 |   3.8   3.9   6.1 |   2.6   2.8   5.0 |   3.8   1.5   5.5 |  -2.9  -3.8  -2.9 
+t06 Not hungry?                 0.9   0.8   1.2 |   5.9   5.9   3.7 |   5.7   5.5   1.9 |   6.6   6.5   3.4 |  -0.2  -6.8  -0.7 
+t07 A spider?                  -0.5  -0.5  -0.9 |   4.7   4.7   1.6 |   4.1   4.1  -3.3 |   7.7   7.7  -1.2 |  -1.2  -1.2  -2.9  SAME SAMPLES
+t08 Since Friday?               0.2  -0.8   0.1 |   8.9   8.2   4.2 |   8.6   6.3   2.3 |   9.9   6.6   2.7 |  -7.2  -2.7  -5.8 
+t09 Him again?                  1.3   1.1   1.5 |   3.4   3.5   3.3 |   2.1   1.7   2.7 |   3.4   2.6   5.2 |  -1.7  -1.9  -0.9 
+t10 Still there?                0.9  -1.3  -0.4 |   4.5   3.7   4.5 |   3.4   2.3   1.9 |   5.2   1.0   1.5 |  -0.1  -5.9  -3.4 
+t11 Is he?                      0.5  -2.1   1.8 |   6.2   6.5   1.6 |   2.4   2.1   0.9 |   6.4   3.2   5.0 |   0.2  -3.7   2.4 
+t12 Who, me?                    0.7   0.7   0.7 |   0.4   0.4   0.4 |  -1.2  -1.2  -1.2 |   0.1   0.1   0.1 |  -0.1  -0.1  -0.1  SAME SAMPLES
+t13 Ice cream?                 -0.2  -1.4  -1.3 |   7.6   7.9   2.7 |   5.6   3.8   1.6 |   8.0   4.8   0.6 |  -3.1  -7.3  -4.6 
+t14 Before breakfast?          -1.4  -1.9  -1.1 |   6.9   7.3   4.7 |   4.3   1.6   3.0 |  -0.6   3.7   7.6 |  -5.3  -3.2   1.0 
+h01 Can you drive?              1.6   1.6   0.6 |   1.6   1.6   1.3 |   0.9   0.9  -0.0 |   6.5   6.5  -0.2 |   3.2   3.2  -4.4  SAME SAMPLES
+h02 Is it raining?              0.7  -1.0   1.0 |   6.0   6.1   8.2 |   5.6   2.9   8.4 |   6.1   2.5   9.7 |  -1.0  -3.6  -1.2 
+h03 Did she laugh?              1.2   1.2   1.0 |   7.8   9.5   1.8 |   5.8   8.0   0.5 |   9.9  12.3   2.5 |   0.4   0.4  -0.3 
+h04 Are they here?              1.2   1.2   0.6 |   7.6   7.6   1.2 |   6.5   6.5  -0.0 |   7.8   7.8  -0.1 |   0.1   0.1  -3.0  SAME SAMPLES
+h05 Under the bed?              2.6   2.6   2.5 |   4.7   4.7   4.1 |   3.1   3.1   1.8 |   5.6   5.6   5.9 |  -0.1  -0.1   0.2  SAME SAMPLES
+h06 Twenty five pounds?         0.2   0.2  -1.9 |   4.2   4.2   3.2 |   4.2   4.2  -1.9 |   8.0   8.0  -3.7 |  -4.1  -4.1  -7.1  SAME SAMPLES
+h07 Did it fit?                -0.1  -0.7  -1.0 |   5.7   4.6   3.9 |   3.0  -1.6   1.6 |   7.9   4.5   5.1 |  -3.6  -4.2  -3.8 
+h08 Is Peter home?             -0.3  -0.3  -0.7 |   2.8   2.8   3.8 |   2.8   2.8   3.1 |   4.8   4.8   3.9 |  -1.6  -1.6  -3.0  SAME SAMPLES
+h09 Seen my glasses?            1.2   1.3   1.4 |   9.5  10.6   5.3 |   8.4   6.5   3.9 |  10.0   8.1   5.9 |  -1.0  -2.7  -1.1 
+h10 May I look?                 1.6   1.4   1.6 |   5.5   6.9   2.4 |   4.8   4.3   1.7 |   9.7   9.6   3.3 |  -0.1  -2.2  -0.1 
+h11 Won't it break?            -0.1  -0.1   0.4 |   3.0   3.0   5.4 |   2.4   2.4   3.2 |   5.6   5.6   7.6 |   0.5   0.5   0.5  SAME SAMPLES
+h12 The police station?        -1.2  -1.3  -1.4 |   4.9   4.6   4.3 |   4.2   2.3   1.5 |   5.0   3.0   2.9 |  -2.7  -5.0  -5.3 
+f01 Are you all right?          1.2   1.2   1.9 |  10.7  10.7   2.6 |   6.6   6.6  -0.1 |   8.1   8.1   1.5 |  -3.3  -3.3  -2.6  SAME SAMPLES
+f02 Is it too late?             0.4   0.4   0.2 |   4.5   4.5   5.1 |   2.1   2.1   3.2 |   5.1   5.1   6.5 |  -0.4  -0.4  -1.1  SAME SAMPLES
+f03 Is that a yes?              0.0   0.0   0.1 |   4.8   4.8   2.3 |   4.0   4.0   1.3 |   6.7   6.7   5.0 |   1.0   1.0   1.0  SAME SAMPLES
+f04 Do you see it?             -0.5  -0.5  -0.5 |   4.7   4.7   1.3 |   1.1   1.1  -5.3 |   6.8   6.8  -1.2 |   1.2   1.2  -1.8  SAME SAMPLES
+f05 Was she on time?            0.5   0.5  -0.1 |   4.2   4.2   2.1 |   3.3   3.3  -4.1 |   6.1   6.1  -3.3 |  -3.5  -3.5  -6.4  SAME SAMPLES
+f06 All of them, then?          1.8   1.8   1.4 |   6.0   6.0   3.2 |   5.1   5.1   1.5 |   9.1   9.1   2.9 |  -0.5  -0.5  -0.7  SAME SAMPLES
+f07 Up on the roof?             0.9   0.9   0.7 |   3.2   3.2   1.0 |   0.9   0.9  -3.9 |   4.4   4.4  -3.7 |  -1.3  -1.3  -6.7  SAME SAMPLES
+f08 Got a light, mate?          0.7   0.7   1.3 |   5.7   5.7   1.4 |   2.8   2.8  -1.2 |   0.3   0.3   1.7 |  -5.6  -5.6  -1.7  SAME SAMPLES
+v01 Ready, Peter?               0.9   0.9   0.7 |   9.5   9.5   8.0 |   4.4   4.4   3.5 |   7.7   7.7   6.7 |  -2.0  -2.0  -4.2  SAME SAMPLES
+v02 You too, Anna?              0.5   0.5   0.1 |   4.2   4.2   3.3 |   2.5   2.5   1.0 |   5.1   5.1   2.7 |  -1.4  -1.4  -1.0  SAME SAMPLES
+v03 Tired, Mrs. Jones?          0.0  -0.1   0.6 |   7.3   7.2   2.9 |   7.2   6.0   6.0 |   8.1   6.7   6.9 |  -2.1  -2.1  -4.0 
+v04 Milk, please?               1.2   1.2   1.1 |   4.3   4.3   3.2 |   4.1   4.1   2.1 |   8.3   8.3   7.5 |   2.4   2.4  -3.3  SAME SAMPLES
+x01 YES?                       -0.3  -1.6  -1.7 |   3.9   3.9   2.2 |   3.3   3.4   1.4 |  -0.1   4.2   0.9 |  -3.9  -1.4  -2.4 
+x02 Yes?!                       0.1  -5.1   1.0 |   7.8   7.8   2.9 |   7.0   7.1   1.8 |   9.8   6.5   3.1 |  -0.6  -5.1  -2.9 
+x03 At 7:45?                   -0.2  -0.2  -0.7 |   5.4   5.4   1.9 |   5.1   5.1  -0.2 |   9.5   9.5  -0.2 |  -2.2  -2.2  -5.7  SAME SAMPLES
+x04 Hm?                        -4.9  -6.4  -5.1 |   1.6   1.2   0.8 |   0.6   0.6   0.4 |   2.9   0.2   3.8 |  -3.9  -2.1   2.5 
+x05 "Hungry?"                   0.9  -1.2  -0.0 |   3.1   3.6   5.3 |   2.0   2.3   4.0 |   3.4   1.4   3.8 |  -0.5  -2.9  -2.6 
+x06 What?                       1.5   1.5   1.5 |   0.6   0.6   0.6 |   0.1   0.1   0.1 |   3.3   3.3   3.3 |   2.2   2.2   2.2  SAME SAMPLES
+x07 Why?                        2.1   2.1   2.1 |   0.4   0.4   0.4 |  -0.5  -0.5  -0.5 |   2.5   2.5   2.5 |   2.2   2.2   2.2  SAME SAMPLES
+x08 Who?                        1.9   1.9   1.9 |   0.1   0.1   0.1 |  -0.9  -0.9  -0.9 |   1.7   1.7   1.7 |  -2.7  -2.7  -2.7  SAME SAMPLES
+x09 Whose is it?                1.0   1.0   1.0 |   0.1   0.1   0.1 |  -3.2  -3.2  -3.2 |  -1.0  -1.0  -1.0 |  -2.3  -2.3  -2.3  SAME SAMPLES
+x10 Tea or coffee?             -0.3  -0.3  -0.3 |   2.1   2.1   2.1 |   0.1   0.1   0.1 |   1.7   1.7   1.7 |  -3.1  -3.1  -3.1  SAME SAMPLES
+x11 Now or never?               2.0   2.0   2.0 |   2.1   2.1   2.1 |  -0.4  -0.4  -0.4 |   0.4   0.4   0.4 |  -1.8  -1.8  -1.8  SAME SAMPLES
+x12 Or tomorrow?                1.3   1.3   1.3 |   3.3   3.3   3.3 |   2.2   2.2   2.2 |   3.0   3.0   3.0 |  -0.5  -0.5  -0.5  SAME SAMPLES
+q01 She opened the door. "Hu   -0.1  -1.1  -0.5 |   0.9   0.9   0.6 |  -4.3  -2.6  -3.2 |  -3.9  -3.8  -3.8 |  -6.9  -6.2  -6.2 
+q02 Cold? Tired?                0.2  -0.8  -0.1 |   8.5   8.3   6.3 |   5.8   7.3   4.7 |   8.2   7.1   5.1 |  -0.6  -3.4  -2.6 
+q03 Sugar? Milk? Honey?         1.5   0.5   0.5 |   8.7   9.2   1.8 |   7.1   8.3  -0.6 |   9.7   8.6  -0.6 |  -1.1  -2.9  -4.5 
+q04 Really? Tomorrow? I thou    0.2  -1.4  -0.3 |   0.1   0.3   0.1 |  -5.3  -3.3  -3.5 |  -4.1  -3.8  -3.7 |  -4.5  -7.7  -4.4 
+q05 The soup is on the stove    0.5  -0.2   0.3 |   0.5   0.4   0.4 |  -5.7  -5.0  -5.3 |  -4.8  -5.4  -5.3 |  -5.9  -6.3  -6.0 
+q06 I heard a noise in the n    1.0   0.7   0.9 |   0.5   0.6   0.4 |  -4.4  -3.5  -3.9 |  -3.1  -3.4  -2.7 |  -7.9  -7.9  -7.9 
+q07 Ready? Then we can go.      1.9   1.0   2.1 |   0.4   0.5   0.4 |  -2.9  -2.8  -3.1 |  -2.0  -2.3  -2.4 |  -2.3  -5.4  -3.3 
+q08 It costs twenty pounds.    -0.8  -1.2  -0.8 |   2.0   2.7   2.4 |  -0.8   0.3  -1.0 |   0.2   1.1   0.5 |  -9.2  -9.2  -9.2 
+mine: o t h (40): loudness, middle, new live older   0.6  -0.6   0.3 | softest tenth  -0.9  -2.5  -1.9 | more than 2 dB under the older form, new live 0 8 | go up (Praat 2) new live older 38 38 29 | WORLD 39 39 35 | gain dB mean 1.0 clear change 6 | softer by 1.5: [] | lost the rise: [] | rise smaller by 2: [] | end over usual, 50 90 100 %, new live [ 7.2  9.7 10. ] [ 4.7  8.8 12.3] | in the points [7.2 9.5 9.5] over 10: []
+v (4): loudness, middle, new live older   0.7   0.7   0.7 | softest tenth   0.2   0.1   0.2 | more than 2 dB under the older form, new live 0 0 | go up (Praat 2) new live older 4 4 4 | WORLD 4 4 4 | gain dB mean 0.0 clear change 0 | softer by 1.5: [] | lost the rise: [] | rise smaller by 2: [] | end over usual, 50 90 100 %, new live [7.9 8.3 8.3] [7.2 8.2 8.3] | in the points [7.3 7.7 7.8] over 10: []
+f, four words (8): loudness, middle, new live older   0.6   0.6   0.5 | softest tenth  -0.1  -0.1  -0.2 | more than 2 dB under the older form, new live 0 0 | go up (Praat 2) new live older 8 8 5 | WORLD 8 8 5 | gain dB mean 0.0 clear change 0 | softer by 1.5: [] | lost the rise: [] | rise smaller by 2: [] | end over usual, 50 90 100 %, new live [6.4 8.4 9.1] [6.4 8.4 9.1] | in the points [6.4 8.6 8.7] over 10: []
+question words, short (4): loudness, middle, new live older   1.7   1.7   1.7 | softest tenth   1.1   1.1   1.1 | more than 2 dB under the older form, new live 0 0 | go up (Praat 2) new live older 0 0 0 | WORLD 1 1 1 | gain dB mean 0.0 clear change 0 | softer by 1.5: [] | lost the rise: [] | rise smaller by 2: [] | end over usual, 50 90 100 %, new live [2.1 3.1 3.3] [2.1 3.1 3.3] | in the points [1.8 2.7 2.7] over 10: []
+same samples in o t h v x and all other groups: ['o03', 'o11', 'o14', 't07', 't12', 'h01', 'h04', 'h05', 'h06', 'h08', 'h11', 'v01', 'v02', 'v04', 'x03', 'x06', 'x07', 'x08', 'x09', 'x10', 'x11', 'x12'] | other samples elsewhere: ['x01', 'x02', 'x04', 'x05', 'q01', 'q02', 'q03', 'q04', 'q05', 'q06', 'q07', 'q08']
+p go up 6 of 6 [('Is the ladder strong enough?', 6.9, 3.2), ('Did you pay the electrician?', 10.4, 8.1), ('Can the baby walk yet?', 7.0, 5.1), ('Have they repaired the lift?', 7.2, 1.1), ('Does your sister live near the', 4.2, 2.2), ('Will you help me carry this wa', 6.1, 2.2)]
+w go up 0 of 6 
+c go up 0 of 6 [('Or did you forget?', 0.3, -1.7), ('Is it a boat or a barge?', 1.0, -2.9), ('Have you got a hammer or a big', 0.8, -4.8), ('Do you want to stay, or go?', 1.4, -5.2), ('Is it broken or not?', 0.2, -1.4), ('Did anyone phone or write whil', 0.8, -1.5)]
+s go up 1 of 10 
+
+manask2 usual loudness {'manask2': np.float64(-24.3), 'manask': np.float64(-24.3), 'mancalm': np.float64(-24.3)}
+text | loudness less the usual: new, live, older | up (Praat) | end over the middle of the question | end over her usual pitch | lowest place
+o01 Coming?                     3.4  -2.2   1.4 |   9.2   9.6   8.2 |   3.7   4.0   4.9 |   9.1   2.9   6.8 |   0.1  -6.7  -1.4 
+o02 Lunch?                      3.3   0.9   3.7 |   7.5   8.7   3.5 |   6.6   7.8   2.2 |   9.6   1.1   5.1 |  -0.6  -7.5   1.6 
+o03 Paris?                      1.4   1.4   0.4 |   4.4   4.4   3.2 |   3.2   3.2   2.8 |  11.8  11.8   8.2 |   0.9   0.9  -7.2  SAME SAMPLES
+o04 Nervous?                    1.9  -4.4   1.5 |   8.4  10.2   4.3 |   7.7   9.4   3.4 |   9.7   5.8   8.5 |  -4.5 -10.4  -0.5 
+o05 Eight?                      3.6   3.6   4.5 |   2.9   2.9   2.6 |   1.0   1.0   0.3 |   5.4   5.4   6.5 |   1.7   1.7   3.6  SAME SAMPLES
+o06 Mum?                        3.6   3.5   4.3 |   8.0   8.1   3.6 |   6.9   6.9   1.7 |   8.1   7.6   4.2 |  -0.7  -1.2  -0.1 
+o07 Twins?                      0.4   0.4  -1.5 |   3.8   3.8   2.2 |   3.3   3.3   2.0 |   6.3   6.3   2.5 |   0.9   0.9  -1.4  SAME SAMPLES
+o08 Television?                 0.3  -1.3   1.1 |   4.9   4.6   7.5 |   4.9   4.6   5.4 |   6.9   3.4   7.2 |  -0.5  -3.6  -1.0 
+o09 Thursday?                   1.8   0.6   2.1 |   3.1   3.1   4.0 |   2.2   2.7   1.7 |   3.7   2.1   2.9 |  -0.3  -2.1  -1.3 
+o10 Here?                       1.0  -0.4   1.4 |   3.2   3.3   0.6 |   2.2   2.3  -0.0 |   3.0   0.5   3.1 |  -0.4  -3.0   2.3 
+o11 Happy?                      1.7   1.1  -0.0 |   8.5   8.6   8.2 |   2.8   3.0   4.0 |   8.5   5.7   4.8 |  -0.8  -3.2  -4.1 
+o12 Us?                         1.2   1.2   2.1 |   4.2   4.2   2.8 |   1.3   1.3   0.7 |   6.2   6.2   8.8 |  -4.7  -4.7  -3.7  SAME SAMPLES
+o13 Impossible?                 0.6   0.6   0.6 |   4.7   4.7   8.4 |   3.1   3.1   4.8 |   5.2   5.2   7.2 |  -0.7  -0.7  -1.6  SAME SAMPLES
+o14 Okay?                      -0.7  -0.9  -0.8 |   4.0   3.4   3.3 |   3.1   1.7   2.7 |   3.0   0.7   2.3 |  -1.3  -2.5  -1.3 
+t01 Both times?                 0.8   0.6   0.6 |   3.6   3.6   1.9 |   2.7   2.1   1.3 |   3.5   2.8   2.0 |  -3.0  -3.6  -0.2 
+t02 The dentist?                1.2   1.2   1.0 |   4.4   4.4   1.6 |   3.3   3.3   0.2 |  -0.1  -0.1  -4.1 |  -4.1  -4.1  -7.2  SAME SAMPLES
+t03 Your coat?                  0.3  -3.4   1.2 |   9.2   7.5   7.7 |   7.2   1.2   3.7 |   7.8  -0.8   5.6 |  -3.0  -8.4  -5.1 
+t04 Any luck?                   3.5   3.5   3.3 |   7.0   7.0   8.1 |   4.9   4.9   6.1 |   7.5   7.5   8.5 |  -0.7  -0.7  -0.8 
+t05 At midnight?                1.1   0.8   1.2 |   5.4   5.1   7.1 |   4.7   4.5   6.5 |   5.4   4.8   7.8 |  -0.6  -0.8  -0.5 
+t06 Not hungry?                 0.2  -0.3   0.3 |   7.2   7.6   3.7 |   7.0   3.2   2.2 |   7.5   1.3   1.9 |  -3.4  -6.3  -3.3 
+t07 A spider?                   1.6  -0.1   2.0 |   9.0  10.3   3.1 |   8.7   7.4   1.1 |   9.4   6.1   2.1 |  -1.3  -4.5  -1.5 
+t08 Since Friday?               2.4   2.5   1.5 |   6.5   8.5   4.6 |   3.9   6.1   3.1 |   9.4  11.6   4.6 |  -7.1  -1.2  -0.7 
+t09 Him again?                  1.1   1.1   0.8 |   3.5   3.5   1.6 |   2.2   2.2  -0.4 |   4.6   4.6  -0.1 |   1.1   1.1  -1.9  SAME SAMPLES
+t10 Still there?                1.6   1.6   0.2 |   4.0   4.0   4.4 |   2.3   2.3   2.7 |   6.3   6.3   3.8 |  -1.8  -1.8  -1.8  SAME SAMPLES
+t11 Is he?                      1.1  -0.6  -1.1 |   9.2  12.6   8.8 |   2.5   4.1   4.4 |   9.6   9.0   6.3 |   0.1  -4.1  -2.2 
+t12 Who, me?                   -0.6  -0.6  -0.6 |   0.2   0.2   0.2 |  -1.1  -1.1  -1.1 |   0.7   0.7   0.7 |   0.2   0.2   0.2  SAME SAMPLES
+t13 Ice cream?                  1.0   1.0   1.1 |   3.6   3.6   2.6 |   3.5   3.5   2.4 |   3.5   3.5   2.5 |  -2.2  -2.2  -2.1  SAME SAMPLES
+t14 Before breakfast?           0.8   0.8   0.5 |   4.2   4.2   3.3 |   1.7   1.7  -0.6 |   4.2   4.2   0.2 |  -1.2  -1.2  -3.4  SAME SAMPLES
+h01 Can you drive?              0.9   0.9   1.6 |   4.1   4.1   5.2 |   2.8   2.8   5.0 |   4.3   4.3   7.5 |   0.3   0.3   0.7  SAME SAMPLES
+h02 Is it raining?              0.0  -1.4   0.6 |   6.2   6.3   8.5 |   6.2   2.9   9.2 |   6.4   1.4   9.5 |  -2.0  -4.9  -2.0 
+h03 Did she laugh?              1.8   1.8   1.2 |   7.8   7.8   4.3 |   6.4   6.4   2.1 |   8.4   8.4   2.2 |  -1.6  -1.6  -2.7  SAME SAMPLES
+h04 Are they here?              1.4   0.1   0.6 |   8.1   8.4   8.0 |   8.0   5.5   7.1 |   8.7   4.6   6.8 |  -1.5  -4.4  -2.4 
+h05 Under the bed?              1.4   0.7   1.8 |   6.5   6.1   4.3 |   5.8   3.1   4.5 |   6.0   3.6   5.2 |  -0.9  -2.7  -0.6 
+h06 Twenty five pounds?        -0.8  -1.1  -0.7 |   5.3   5.3   2.3 |   4.2   3.6   2.5 |   5.0   4.2   4.6 |  -1.0  -1.3  -1.0 
+h07 Did it fit?                -0.4  -1.1   0.6 |   7.4   5.9   8.9 |   5.1   0.9   6.5 |   6.8   1.1   7.4 |  -2.1  -4.7  -1.8 
+h08 Is Peter home?             -0.0  -0.0   0.6 |   2.2   2.2   5.4 |   1.9   1.9   4.0 |   3.7   3.7   7.3 |  -0.8  -0.8  -0.8  SAME SAMPLES
+h09 Seen my glasses?            0.5   0.4   0.3 |   3.7   3.7   4.1 |   3.4   3.1   3.6 |   3.4   2.5   2.1 |  -2.5  -2.6  -3.1 
+h10 May I look?                 1.6   1.6   1.3 |   7.0   7.0   5.5 |   4.3   4.3   2.7 |   7.3   7.3   3.7 |  -1.1  -1.1  -1.3  SAME SAMPLES
+h11 Won't it break?             1.9   1.9   2.4 |   6.3   6.5   1.9 |   2.4   2.5   0.0 |   8.3   9.1   3.6 |  -0.4  -0.4   1.7 
+h12 The police station?        -0.4  -0.4  -0.8 |   4.5   4.5  10.9 |   4.2   4.2   6.7 |   5.3   5.3   7.4 |  -4.3  -4.3  -3.7  SAME SAMPLES
+f01 Are you all right?          2.6   2.6   2.1 |   6.3   6.3   3.4 |   4.9   4.9   1.6 |   6.3   6.3   2.7 |  -0.1  -0.1  -0.8  SAME SAMPLES
+f02 Is it too late?            -2.9  -2.9  -0.7 |   7.1   7.1   9.2 |   2.0   2.0   8.3 |  -0.6  -0.6   7.1 |  -8.0  -8.0  -4.2  SAME SAMPLES
+f03 Is that a yes?              1.2   1.2   1.5 |   6.8   6.8   2.2 |   3.4   3.4   0.2 |  10.3  10.3  -0.9 |   0.3   0.3  -4.3  SAME SAMPLES
+f04 Do you see it?             -2.0  -2.0  -1.9 |   6.4   6.4   5.8 |   3.4   3.4   4.0 |   2.7   2.7   4.2 |  -3.7  -3.7  -5.9  SAME SAMPLES
+f05 Was she on time?            1.4   1.4   1.3 |   3.8   3.8   0.9 |   3.6   3.6   0.7 |   5.9   5.9   2.6 |  -2.4  -2.4  -2.4  SAME SAMPLES
+f06 All of them, then?          0.9   0.9   2.2 |   7.6   7.6   7.6 |   4.4   4.4   7.9 |   4.7   4.7   9.7 |  -5.1  -5.1  -2.8  SAME SAMPLES
+f07 Up on the roof?            -0.8  -0.8  -0.7 |   4.6   4.6   5.2 |   3.1   3.1   3.5 |  -7.1  -7.1   4.4 |  -8.9  -8.9  -1.4  SAME SAMPLES
+f08 Got a light, mate?          2.2   2.2   2.3 |   3.3   3.3   2.0 |   2.0   2.0  -1.6 |   2.5   2.5  -0.8 |  -1.6  -1.6  -3.7  SAME SAMPLES
+v01 Ready, Peter?               1.5   1.5   1.8 |   6.8   6.8   8.6 |   4.1   4.1   5.0 |   5.7   5.7   6.6 |  -2.4  -2.4  -3.0  SAME SAMPLES
+v02 You too, Anna?              1.3   1.4   1.2 |   8.6   9.2   5.8 |   5.4   6.1   3.6 |   9.2   9.8   7.7 |   0.7   0.7   1.2 
+v03 Tired, Mrs. Jones?          0.5   0.5   0.4 |   3.6   3.6   3.3 |   3.2   3.2   2.8 |   4.1   4.1   3.5 |  -1.6  -1.6  -1.6  SAME SAMPLES
+v04 Milk, please?              -1.2  -1.2  -2.0 |   6.3   6.3   3.9 |   6.2   6.2   2.6 |   7.8   7.8   2.3 |  -1.2  -1.2  -1.4  SAME SAMPLES
+x01 YES?                        3.6   3.6   2.9 |   2.5   2.5   3.5 |   2.2   2.2   2.1 |   8.7   8.7   5.8 |   4.5   4.5  -3.4  SAME SAMPLES
+x02 Yes?!                       2.2   0.9   3.3 |   3.3   3.6   3.4 |   2.2   2.4   2.2 |   4.9   4.5   7.3 |  -0.9  -3.6   1.8 
+x03 At 7:45?                   -0.8  -0.8  -0.8 |   7.3   7.3   1.5 |   5.2   5.2   0.8 |   5.7   5.7   0.8 |  -3.3  -3.3  -3.3  SAME SAMPLES
+x04 Hm?                        -9.2 -16.0 -15.0 |   5.7   5.0   0.8 |   3.1   3.0   0.4 |   8.2   2.8   2.3 |   2.0  -3.0   1.3 
+x05 "Hungry?"                   0.8   0.7   1.0 |   5.9   5.8   4.0 |   4.7   4.7   3.2 |   6.2   5.4   5.7 |  -0.2  -1.8   0.7 
+x06 What?                       5.9   5.9   5.9 |   0.3   0.3   0.3 |  -0.1  -0.1  -0.1 |   1.1   1.1   1.1 |   0.5   0.5   0.5  SAME SAMPLES
+x07 Why?                        4.8   4.8   4.8 |   0.4   0.4   0.4 |  -0.4  -0.4  -0.4 |  -0.0  -0.0  -0.0 |  -0.5  -0.5  -0.5  SAME SAMPLES
+x08 Who?                       -0.8  -0.8  -0.8 |   0.5   0.5   0.5 |  -0.3  -0.3  -0.3 |   0.4   0.4   0.4 |  -0.1  -0.1  -0.1  SAME SAMPLES
+x09 Whose is it?               -0.9  -0.9  -0.9 |   0.1   0.1   0.1 |  -1.4  -1.4  -1.4 |  -0.1  -0.1  -0.1 |  -1.1  -1.1  -1.1  SAME SAMPLES
+x10 Tea or coffee?             -1.1  -1.1  -1.1 |   3.5   3.5   3.5 |   0.8   0.8   0.8 |   1.9   1.9   1.9 |  -2.8  -2.8  -2.8  SAME SAMPLES
+x11 Now or never?               2.6   2.6   2.6 |   0.6   0.6   0.6 |  -3.1  -3.1  -3.1 |  -0.9  -0.9  -0.9 |  -1.5  -1.5  -1.5  SAME SAMPLES
+x12 Or tomorrow?                2.0   2.0   2.0 |   1.9   1.9   1.9 |   0.4   0.4   0.4 |   1.2   1.2   1.2 |  -1.5  -1.5  -1.5  SAME SAMPLES
+q01 She opened the door. "Hu    0.8   0.7   0.9 |   0.1   0.1   0.1 |  -5.3  -4.8  -5.4 |  -4.4  -4.4  -4.4 |  -5.9  -5.9  -5.9 
+q02 Cold? Tired?                1.9   0.7   1.4 |   6.0   6.3   5.9 |   4.4   0.5   0.9 |   6.3   0.6   1.8 |  -0.0  -5.4  -3.9 
+q03 Sugar? Milk? Honey?         2.2  -0.4   1.2 |   6.1   6.4   3.9 |   2.6   0.9   3.9 |   6.1   1.1   4.0 |  -0.3  -8.1  -3.9 
+q04 Really? Tomorrow? I thou    1.2   0.4   0.9 |   0.7   0.7   0.7 |  -3.9  -3.0  -3.4 |  -4.3  -4.3  -4.3 |  -4.5  -5.3  -4.5 
+q05 The soup is on the stove    1.6   1.5   1.7 |   0.2   0.2   0.2 |  -6.7  -6.3  -6.9 |  -5.4  -5.4  -5.4 |  -8.0  -8.0  -8.0 
+q06 I heard a noise in the n    1.0   0.7   1.9 |   0.7   0.7   0.7 |  -4.3  -3.9  -4.9 |  -3.7  -3.7  -3.7 |  -4.6  -4.6  -4.6 
+q07 Ready? Then we can go.      3.4   2.3   3.4 |   0.1   0.1   0.1 |  -7.4  -5.6  -6.9 |  -4.6  -4.6  -5.0 |  -5.7  -5.7  -5.7 
+q08 It costs twenty pounds.     0.6   0.5   0.6 |   0.9   0.9   0.9 |  -4.1  -4.0  -4.3 |  -2.3  -2.3  -2.3 |  -4.1  -4.1  -7.3 
+mine: o t h (40): loudness, middle, new live older   1.1   0.6   1.0 | softest tenth  -0.4  -1.3  -0.7 | more than 2 dB under the older form, new live 0 7 | go up (Praat 2) new live older 39 39 34 | WORLD 39 39 36 | gain dB mean 0.8 clear change 6 | softer by 1.5: [] | lost the rise: [] | rise smaller by 2: [('Since Friday?', -2.0), ('Is he?', -3.4)] | end over usual, 50 90 100 %, new live [ 6.3  9.4 11.8] [ 4.5  8.4 11.8] | in the points [6.4 9.6 9.6] over 10: []
+v (4): loudness, middle, new live older   0.9   0.9   0.8 | softest tenth  -0.7  -0.7  -1.3 | more than 2 dB under the older form, new live 0 0 | go up (Praat 2) new live older 4 4 4 | WORLD 4 4 4 | gain dB mean -0.0 clear change 0 | softer by 1.5: [] | lost the rise: [] | rise smaller by 2: [] | end over usual, 50 90 100 %, new live [6.7 8.8 9.2] [6.7 9.2 9.8] | in the points [6.6 8.9 9.6] over 10: []
+f, four words (8): loudness, middle, new live older   1.1   1.1   1.4 | softest tenth  -2.3  -2.3  -1.1 | more than 2 dB under the older form, new live 1 1 | go up (Praat 2) new live older 8 8 6 | WORLD 7 7 8 | gain dB mean 0.0 clear change 0 | softer by 1.5: [] | lost the rise: [] | rise smaller by 2: [] | end over usual, 50 90 100 %, new live [ 3.7  7.5 10.3] [ 3.7  7.5 10.3] | in the points [4.3 7.6 9.8] over 10: []
+question words, short (4): loudness, middle, new live older   2.0   2.0   2.0 | softest tenth  -0.9  -0.9  -0.9 | more than 2 dB under the older form, new live 0 0 | go up (Praat 2) new live older 0 0 0 | WORLD 0 0 0 | gain dB mean 0.0 clear change 0 | softer by 1.5: [] | lost the rise: [] | rise smaller by 2: [] | end over usual, 50 90 100 %, new live [0.2 0.9 1.1] [0.2 0.9 1.1] | in the points [0.1 1.  1.3] over 10: []
+same samples in o t h v x and all other groups: ['o03', 'o05', 'o07', 'o12', 'o13', 't02', 't09', 't10', 't12', 't13', 't14', 'h01', 'h03', 'h08', 'h10', 'h12', 'v01', 'v03', 'v04', 'x01', 'x03', 'x06', 'x07', 'x08', 'x09', 'x10', 'x11', 'x12'] | other samples elsewhere: ['x02', 'x04', 'x05', 'q01', 'q02', 'q03', 'q04', 'q05', 'q06', 'q07', 'q08']
+p go up 6 of 6 [('Is the ladder strong enough?', 5.5, 1.3), ('Did you pay the electrician?', 11.3, 6.7), ('Can the baby walk yet?', 6.9, 3.4), ('Have they repaired the lift?', 5.3, 2.2), ('Does your sister live near the', 2.7, 1.0), ('Will you help me carry this wa', 3.1, 2.4)]
+w go up 0 of 6 
+c go up 0 of 6 [('Or did you forget?', 2.0, -0.2), ('Is it a boat or a barge?', 0.2, -2.1), ('Have you got a hammer or a big', 0.2, -4.8), ('Do you want to stay, or go?', 0.4, -0.9), ('Is it broken or not?', 0.7, -2.0), ('Did anyone phone or write whil', 0.1, -4.5)]
+s go up 0 of 10 

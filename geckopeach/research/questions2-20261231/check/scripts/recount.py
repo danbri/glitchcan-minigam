@@ -16,8 +16,9 @@ def row(name, a, b, use):
     print(f'| {name}: `{a}` less `{b}` ({len(use)}; {len(set(r))} readers) | ' + ' | '.join('%+.3f (%.3f; %.3f)' % (v.mean(), v.std(ddof=1) / len(v) ** .5, se(v, r)) for v in V) + ' |')
 Y = [c for c in E if c[:2] == 'yn']; W = [c for c in E if c[:2] == 'wh']; up = [c for c in Y if E[c]['up'] >= 2]; low = [c for c in Y if E[c]['up'] < 2 and E[c]['high'] < 0]
 print('| difference: mean (SE over recordings; over readers) | ' + ' | '.join(J) + ' | mean |\n|---|---|---|---|---|')
-for a, b in (('p', 'own4'), ('ask', 'own4'), ('ask', 'p'), ('pfall', 'ask'), ('ownrise', 'own4'), ('ownfall', 'own4')): row('plain', a, b, Y)
-for n, g in (('reader goes up', up), ('reader falls', low)): row(n, 'ownfall', 'ownrise', g)
-for g in 'FM': row(g, 'ownfall', 'ownrise', [c for c in up if E[c]['sex'] == g]); row(g, 'ask', 'p', [c for c in Y if E[c]['sex'] == g])
+for a, b in (('p', 'own4'), ('ask', 'own4'), ('ask', 'p'), ('pfall', 'ask'), ('ownrise', 'own4'), ('ownfall', 'own4'), ('rise2', 'own4'), ('fall2', 'own4'), ('ownrise', 'rise2')):
+    if a in U and b in U: row('plain', a, b, Y)
+for n, g in (('reader goes up', up), ('reader falls', low)): [row(n, a, b, g) for a, b in (('ownfall', 'ownrise'), ('fall2', 'rise2'), ('fall2', 'own4'), ('rise2', 'own4'), ('ownfall', 'own4')) if a in U and b in U]
+for g in 'FM': row(g, 'ownfall', 'ownrise', [c for c in up if E[c]['sex'] == g]); 'ask' in U and row(g, 'ask', 'p', [c for c in Y if E[c]['sex'] == g])
 if W and 'r25' in U:
     for a, b in (('p', 'own4'), ('r', 'p'), ('r25', 'p'), ('last1', 'p')): row('question word', a, b, W)
