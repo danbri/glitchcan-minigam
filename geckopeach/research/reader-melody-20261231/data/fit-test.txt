@@ -1,0 +1,14 @@
+women 2591 sentences
+  real       score   3.99; less real   0.00 (0.00); less present  -2.42 (0.06); real wins 0 %; called real 88 %
+  wrong      score  -3.91; less real  -7.91 (0.15); less present -10.33 (0.18); real wins 92 %; called real 16 %
+  r          score   6.23; less real   2.23 (0.06); less present  -0.19 (0.02); real wins 20 %; called real 94 %
+  p          score   6.41; less real   2.42 (0.06); less present   0.00 (0.00); real wins 17 %; called real 96 %
+  h          score   5.47; less real   1.48 (0.05); less present  -0.94 (0.02); real wins 29 %; called real 94 %
+  n          score   3.83; less real  -0.17 (0.06); less present  -2.59 (0.06); real wins 52 %; called real 88 %
+men 1751 sentences
+  real       score   5.96; less real   0.00 (0.00); less present  -3.24 (0.08); real wins 0 %; called real 91 %
+  wrong      score  -5.61; less real -11.57 (0.21); less present -14.81 (0.24); real wins 95 %; called real 11 %
+  r          score   8.47; less real   2.51 (0.08); less present  -0.73 (0.02); real wins 19 %; called real 96 %
+  p          score   9.20; less real   3.24 (0.08); less present   0.00 (0.00); real wins 10 %; called real 98 %
+  h          score   8.89; less real   2.93 (0.07); less present  -0.31 (0.02); real wins 13 %; called real 97 %
+  n          score   5.36; less real  -0.60 (0.08); less present  -3.84 (0.08); real wins 58 %; called real 89 %

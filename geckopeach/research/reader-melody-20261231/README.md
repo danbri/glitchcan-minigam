@@ -107,3 +107,15 @@ The judges in our own engine do not decide more than point 5, because they learn
   Read: **two goals pull against each other.** A melody that is likely to be near to any reader is the usual slide, and it is outside the range in many measures. A melody that varies as readers do is less like one given reader. My forecast (T 0.8, 2 to 4 outside, likeness 0.50) was a little careful.
 - **Risk for rule 1 (I):** the judges may like the usual slide more. On the recordings of `dev.clean` (58 clips, M; UTMOS22, SCOREQ, DistillMOS): `p` less own4 -0.066 (0.024), -0.121 (0.033), -0.063 (0.029); `r` -0.143, -0.192, -0.100; and `h`, that is outside the range in 25 measures, loses not more than `p`: -0.062, -0.125, -0.015. The controls are right: wrong sentence -0.67, -0.95, -0.22; flat -0.36, -0.57, -0.31. DNSMOS does not count (wrong -0.009). So I ask the control `other` in ARCTIC: if the judges put the melody of another REAL reader under `p`, then they do not measure what we want.
 - **Now frozen** (`data/engine/`). Forecast for the last test (I): in recordings `n` - `p` UTMOS22 -0.08, SCOREQ -0.09; rule 1 fails; measures 3 outside; likeness in ARCTIC `n` 0.55, so rule 3 fails; tell: `n` 58 %; `other` - `p` in UTMOS22 -0.05.
+- 09:12 UTC, **last test, part 1: no sound, no judge** (M; `test.clean`, 17 women and 16 men; ARCTIC; files `data/measures-test.txt`, `likeness-arctic.txt`, `fit-test.txt`).
+
+| | readers | `r` | `p` | `h` | `n` |
+|---|---|---|---|---|---|
+| measures outside the range, women + men, of 66 | | 9 | 18 | 27 | **1** |
+| yes-or-no questions that go up, women / men, % | 68 (4) / 62 (6) | 72 / 70 | 64 / 73 | 7 / 3 | **48 (4)** / 61 (6) |
+| question words that go up, % | 31 / 21 | 15 / 8 | 14 / 0 | 12 / 0 | 22 / 18 |
+| fit with the text, less the real melody | 0 | +2.2 / +2.5 | +2.4 / +3.2 | +1.5 / +2.9 | **-0.2 / -0.6** |
+| likeness with the ten readers of ARCTIC, women / men | 0.76 / 0.70 | 0.69 / 0.69 | 0.69 / 0.76 | 0.61 / 0.75 | **0.49 / 0.55** |
+
+  Rule 2: met. **Rule 3: not met** (0.52 against 0.72 for `p`). **Rule 4: not met for the woman** (48 % against 68 % of the readers, difference 20, standard error 5.7; the man is right). So by my rule the answer is **no**: this melody must not take the place of the present one.
+  Why rule 3 fails (I): the ten readers of ARCTIC read single plain sentences, all in nearly the same way. The readers of LibriTTS read stories, each in his own way, and the network draws from all these ways. In 20 plain sentences it is therefore less like a reader than two readers are like each other. The network does not know which way of reading is right for a single plain sentence.

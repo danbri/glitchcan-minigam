@@ -1,0 +1,2 @@
+women 20 sentences: readers 0.76 (0.03); r 0.69 (0.03); p 0.69 (0.02); h 0.61 (0.03); n 0.49 (0.04); readers, spread SD 1.99 (0.11); r, spread SD 1.96 (0.11); p, spread SD 2.09 (0.07); h, spread SD 2.11 (0.06); n, spread SD 1.79 (0.06)
+men 20 sentences: readers 0.70 (0.02); r 0.69 (0.02); p 0.76 (0.01); h 0.75 (0.01); n 0.55 (0.03); readers, spread SD 2.13 (0.06); r, spread SD 2.15 (0.12); p, spread SD 2.21 (0.07); h, spread SD 2.18 (0.05); n, spread SD 2.00 (0.07)
