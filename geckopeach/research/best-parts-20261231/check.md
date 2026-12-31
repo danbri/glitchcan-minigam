@@ -213,3 +213,22 @@ I had read the record [README.md](README.md) with all its numbers before I wrote
 | **wclear - wboth** | 9 | +0.004 (0.005) 6 | -0.000 (0.002) 4 | -0.011 (0.008) 4 | -0.002 (0.005) 4 | +0.049 (0.018) 8 |
 
   All three paragraphs are complete in all four forms: at most 1 word of about 90 is not as in the text, in all forms the same one. The level of the four quarters stays within 1.7 dB, the pitch does not sink away, the ends are at zero, no sample over 0.81, clicks at most 0.2 each second and not more than before.
+- 09:45 UTC, **is the melody only "more like this teacher"?** (M, 16 new texts, our engine with the learned stops; every other melody in the pitch range of `a`). `o`: ours. `a`: middle with the older network (`manboth`). `b`, `c`: middle with the answer of am_fenrir, am_puck. `t`: middle with am_michael's own answer. `f`: ours in the range of `a`:
+
+| form | texts | UTMOS22 | SCOREQ | DistillMOS | DNSMOS P.808 | NISQA (not used) |
+|---|---|---|---|---|---|---|
+| o | 16 | 4.163 | 4.283 | 4.249 | 3.912 | 3.585 |
+| a | 16 | 4.180 | 4.310 | 4.245 | 3.881 | 3.622 |
+| b | 16 | 4.174 | 4.336 | 4.295 | 3.908 | 3.650 |
+| c | 16 | 4.168 | 4.301 | 4.278 | 3.907 | 3.661 |
+| t | 16 | 4.214 | 4.352 | 4.294 | 3.874 | 3.620 |
+| f | 16 | 4.173 | 4.306 | 4.243 | 3.920 | 3.609 |
+| **a - o** | 16 | +0.017 (0.023) 10 | +0.027 (0.018) 10 | -0.004 (0.028) 8 | -0.030 (0.018) 6 | +0.037 (0.037) 10 |
+| **b - o** | 16 | +0.011 (0.028) 10 | +0.054 (0.025) 10 | +0.046 (0.014) 13 | -0.003 (0.021) 9 | +0.065 (0.032) 11 |
+| **c - o** | 16 | +0.006 (0.012) 9 | +0.018 (0.020) 8 | +0.029 (0.018) 11 | -0.005 (0.023) 11 | +0.075 (0.044) 10 |
+| **t - o** | 16 | +0.052 (0.022) 13 | +0.069 (0.022) 12 | +0.045 (0.023) 12 | -0.038 (0.018) 5 | +0.035 (0.045) 9 |
+| **f - o** | 16 | +0.010 (0.008) 9 | +0.023 (0.012) 12 | -0.005 (0.017) 8 | +0.009 (0.014) 12 | +0.024 (0.040) 11 |
+| **b - a** | 16 | -0.006 (0.020) 6 | +0.026 (0.020) 11 | +0.050 (0.024) 11 | +0.027 (0.025) 10 | +0.028 (0.021) 12 |
+| **c - a** | 16 | -0.011 (0.021) 7 | -0.009 (0.013) 8 | +0.033 (0.025) 10 | +0.026 (0.028) 9 | +0.038 (0.031) 10 |
+
+  No melody of another Kokoro voice is clearly worse or better than the one of `manboth`. **So the gain is not only "more like am_michael"** (my rule 3, both halves). But it is also so small on these texts that it cannot be told from zero: `a` against `o` is under 1.3 standard errors in all judges, and ours with only another range (`f`) gets about the same. Of the step of `manboth`, the melody part is the uncertain one.
