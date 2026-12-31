@@ -3,7 +3,7 @@ In: <form>48/<noise>/<id>.wav. Out: <out>/<form>-dry and <form>-<room>/<noise>/<
 import glob, os, sys, numpy as np, soundfile as sf; from scipy.signal import fftconvolve, resample_poly
 R, d, out, forms, rooms = sys.argv[1:]; STEREO = os.environ.get('STEREO'); H = {k: np.fromfile(f'{R}/{k}.f32', np.float32).reshape(2, -1).astype(float) for k in 'ab'}
 def ears(x, room): # x and the room behind it, 48 kHz, two ears, with the tail
-    if room == 'dry': return np.stack([np.r_[x, np.zeros(H['a'].shape[1])]] * 2)
+    if room == 'dry': return np.stack([np.r_[x, np.zeros(H['a'].shape[1] - 1)]] * 2)
     h = H[room[0]] * 10 ** (-float(room[1:]) / 20); y = np.stack([fftconvolve(x, c) for c in h]); y[:, :len(x)] += x; return y
 if __name__ == '__main__':
     for form in forms.split(','):

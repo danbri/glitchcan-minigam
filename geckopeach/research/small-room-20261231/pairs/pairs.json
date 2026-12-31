@@ -1,0 +1,26 @@
+[
+ {
+  "pair": 1,
+  "voice": "man",
+  "text": "I have never liked the smell of fresh paint.",
+  "question": "Which one sounds more like a person: a, b, or no difference?"
+ },
+ {
+  "pair": 2,
+  "voice": "woman",
+  "text": "Thick smoke rose from the chimney of the empty house.",
+  "question": "Which one sounds more like a person: a, b, or no difference?"
+ },
+ {
+  "pair": 3,
+  "voice": "man",
+  "text": "Our boat was small, old, and surprisingly fast.",
+  "question": "Which one sounds more like a person: a, b, or no difference?"
+ },
+ {
+  "pair": 4,
+  "voice": "woman",
+  "text": "The plumber left his hat on top of the fridge.",
+  "question": "Which one sounds more like a person: a, b, or no difference?"
+ }
+]

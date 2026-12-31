@@ -1,0 +1,18 @@
+{
+ "pair-1": {
+  "room": "a",
+  "voice": "mnew"
+ },
+ "pair-2": {
+  "room": "a",
+  "voice": "wnew"
+ },
+ "pair-3": {
+  "room": "b",
+  "voice": "mold"
+ },
+ "pair-4": {
+  "room": "b",
+  "voice": "wold"
+ }
+}
