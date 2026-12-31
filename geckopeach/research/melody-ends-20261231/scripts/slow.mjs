@@ -1,7 +1,7 @@
 // The page as a user with a slow phone (processor 4 times slower): time from the press of Say to the first sound, each person; then two paragraphs, change of person while it speaks, short answers, empty text.   node slow.mjs <page folder>
 import { createServer } from 'node:http'
 import { existsSync, readFileSync } from 'node:fs'
-import { launch, phone, counter } from '../../../../tools/lib-page.mjs'
+import { launch, phone, counter } from '../../../tools/lib-page.mjs'
 const folder = process.argv[2]
 const TYPES = { html: 'text/html', js: 'text/javascript', json: 'application/json', txt: 'text/plain' }
 const server = createServer((q, r) => { const path = decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'); if (!existsSync(folder + path)) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': TYPES[path.split('.').pop()] || 'application/octet-stream' }).end(readFileSync(folder + path)) }).listen(0)
