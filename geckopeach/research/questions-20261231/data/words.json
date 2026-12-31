@@ -1,0 +1,474 @@
+{
+"wdrift": {
+"d01": [
+0,
+"You sold the piano."
+],
+"d02": [
+0,
+"He walked all the way from Bristol."
+],
+"g01": [
+0,
+"The soup is too salty, isn't it?"
+],
+"g02": [
+0,
+"You've met my uncle, haven't you?"
+],
+"g03": [
+0,
+"They won't be late, will they?"
+],
+"g04": [
+0,
+"She can swim, can't she?"
+],
+"l01": [
+0,
+"Could you close the curtains, please?"
+],
+"l02": [
+0,
+"May I have the bill, please?"
+],
+"l03": [
+0,
+"Can you hear me, Peter?"
+],
+"p01": [
+0,
+"Did anyone feed the goldfish this morning?"
+],
+"p02": [
+0,
+"Is your brother coming on the early ferry?"
+],
+"p03": [
+0,
+"Have you ever slept in a tent?"
+],
+"p04": [
+0,
+"Can I borrow your umbrella?"
+],
+"p05": [
+0,
+"Was the museum open yesterday?"
+],
+"p06": [
+0,
+"Do they sell stamps at the airport?"
+],
+"p07": [
+0,
+"Will it fit under the stairs?"
+],
+"p08": [
+0,
+"Are these mushrooms safe to eat?"
+],
+"p09": [
+0,
+"Does your knee still hurt?"
+],
+"p10": [
+1,
+"Can the plumber come before Friday?"
+],
+"p11": [
+0,
+"Has she written to her grandmother?"
+],
+"p12": [
+0,
+"Is it far?"
+],
+"p14": [
+0,
+"Did you remember to switch off the heater in the little bathroom upstairs?"
+],
+"p15": [
+0,
+"Were you happy there?"
+],
+"p16": [
+0,
+"Do I look tired to you?"
+],
+"p17": [
+0,
+"Would it help if I held the torch?"
+],
+"q01": [
+0,
+"My sister asked if anyone had fed the goldfish. Did you do it before breakfast?"
+],
+"s01": [
+0,
+"tomorrow"
+],
+"s02": [
+0,
+"Are you sure?"
+],
+"s03": [
+0,
+"Another one?"
+]
+},
+"wask": {
+"d01": [
+0,
+"You sold the piano?"
+],
+"d02": [
+0,
+"He walked all the way from Bristol."
+],
+"g01": [
+0,
+"The soup is too salty, isn't it?"
+],
+"g02": [
+1,
+"You've met my ankle, haven't you?"
+],
+"g03": [
+0,
+"They won't be late, will they?"
+],
+"g04": [
+0,
+"She can swim, can't she?"
+],
+"l01": [
+0,
+"Could you close the curtains, please?"
+],
+"l02": [
+0,
+"May I have the bill, please?"
+],
+"l03": [
+0,
+"Can you hear me, Peter?"
+],
+"p01": [
+0,
+"Did anyone feed the goldfish this morning?"
+],
+"p02": [
+1,
+"Is your brother coming on the early fairy?"
+],
+"p03": [
+0,
+"Have you ever slept in a tent?"
+],
+"p04": [
+0,
+"Can I borrow your umbrella?"
+],
+"p05": [
+0,
+"Was the museum open yesterday?"
+],
+"p06": [
+0,
+"Do they sell stamps at the airport?"
+],
+"p07": [
+0,
+"Will it fit under the stairs?"
+],
+"p08": [
+0,
+"Are these mushrooms safe to eat?"
+],
+"p09": [
+0,
+"Does your knee still hurt?"
+],
+"p10": [
+1,
+"Can the plumber come before Friday?"
+],
+"p11": [
+0,
+"Has she written to her grandmother?"
+],
+"p12": [
+0,
+"Is it far?"
+],
+"p14": [
+0,
+"Did you remember to switch off the heater in the little bathroom upstairs?"
+],
+"p15": [
+0,
+"Were you happy there?"
+],
+"p16": [
+0,
+"Do I look tired to you?"
+],
+"p17": [
+0,
+"Would it help if I held the torch?"
+],
+"q01": [
+0,
+"My sister asked if anyone had fed the goldfish. Did you do it before breakfast?"
+],
+"s01": [
+0,
+"tomorrow."
+],
+"s02": [
+0,
+"Are you sure?"
+],
+"s03": [
+0,
+"Another one?"
+]
+},
+"mcalm": {
+"d01": [
+0,
+"You sold the piano?"
+],
+"d02": [
+0,
+"He walked all the way from Bristol."
+],
+"g01": [
+0,
+"The soup is too salty, isn't it?"
+],
+"g02": [
+0,
+"You've met my uncle, haven't you?"
+],
+"g03": [
+0,
+"They won't be late, will they?"
+],
+"g04": [
+0,
+"She can swim, can't she?"
+],
+"l01": [
+1,
+"Can you close the curtains, please?"
+],
+"l02": [
+0,
+"May I have the bill please?"
+],
+"l03": [
+0,
+"Can you hear me, Peter?"
+],
+"p01": [
+0,
+"Did anyone feed the goldfish this morning?"
+],
+"p02": [
+0,
+"Is your brother coming on the early ferry?"
+],
+"p03": [
+0,
+"Have you ever slept in a tent?"
+],
+"p04": [
+0,
+"Can I borrow your umbrella?"
+],
+"p05": [
+0,
+"Was the museum open yesterday?"
+],
+"p06": [
+0,
+"Do they sell stamps at the airport?"
+],
+"p07": [
+0,
+"Will it fit under the stairs?"
+],
+"p08": [
+0,
+"Are these mushrooms safe to eat?"
+],
+"p09": [
+0,
+"Does your knee still hurt?"
+],
+"p10": [
+0,
+"Could the plumber come before Friday?"
+],
+"p11": [
+0,
+"Has she written to her grandmother?"
+],
+"p12": [
+0,
+"Is it far?"
+],
+"p14": [
+0,
+"Did you remember to switch off the heater in the little bathroom upstairs?"
+],
+"p15": [
+0,
+"Were you happy there?"
+],
+"p16": [
+0,
+"Do I look tired to you?"
+],
+"p17": [
+0,
+"Would it help if I held the torch?"
+],
+"q01": [
+0,
+"My sister asked if anyone had fed the goldfish. Did you do it before breakfast?"
+],
+"s01": [
+0,
+"tomorrow."
+],
+"s02": [
+0,
+"Are you sure?"
+],
+"s03": [
+0,
+"Another one?"
+]
+},
+"mask": {
+"d01": [
+0,
+"You sold the piano?"
+],
+"d02": [
+0,
+"He walked all the way from Bristol."
+],
+"g01": [
+0,
+"The soup is too salty isn't it?"
+],
+"g02": [
+0,
+"You've met my uncle, haven't you?"
+],
+"g03": [
+0,
+"They won't be late, will they?"
+],
+"g04": [
+0,
+"She can swim, can't she?"
+],
+"l01": [
+1,
+"Can you close the curtains, please?"
+],
+"l02": [
+0,
+"May I have the bill please?"
+],
+"l03": [
+0,
+"Can you hear me, Peter?"
+],
+"p01": [
+0,
+"Did anyone feed the goldfish this morning?"
+],
+"p02": [
+0,
+"Is your brother coming on the early ferry?"
+],
+"p03": [
+0,
+"Have you ever slept in a tent?"
+],
+"p04": [
+0,
+"Can I borrow your umbrella?"
+],
+"p05": [
+0,
+"Was the museum open yesterday?"
+],
+"p06": [
+0,
+"Do they sell stamps at the airport?"
+],
+"p07": [
+0,
+"Will it fit under the stairs?"
+],
+"p08": [
+0,
+"Are these mushrooms safe to eat?"
+],
+"p09": [
+0,
+"Does your knee still hurt?"
+],
+"p10": [
+0,
+"Could the plumber come before Friday?"
+],
+"p11": [
+0,
+"Has she written to her grandmother?"
+],
+"p12": [
+0,
+"Is it far?"
+],
+"p14": [
+0,
+"Did you remember to switch off the heater in the little bathroom upstairs?"
+],
+"p15": [
+0,
+"Were you happy there?"
+],
+"p16": [
+0,
+"Do I look tired to you?"
+],
+"p17": [
+0,
+"Would it help if I held the torch?"
+],
+"q01": [
+0,
+"My sister asked if anyone had fed the goldfish. Did you do it before breakfast?"
+],
+"s01": [
+0,
+"tomorrow."
+],
+"s02": [
+0,
+"Are you sure?"
+],
+"s03": [
+0,
+"Another one."
+]
+}
+}
