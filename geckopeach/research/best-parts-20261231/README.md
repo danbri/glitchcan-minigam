@@ -1,0 +1,68 @@
+# The best parts together: the man and the woman (started 31 December 2026, 03:46 UTC)
+
+Branch `wip/geckospeach-best-parts` = `wip/geckospeach-correction-check` + `wip/geckospeach-text-side` + `wip/geckospeach-clear-words`. Marks: M measured, R read, I inferred, N not tested.
+**No person has judged this. Only the owner's ear decides; a computer score never proves a good voice.**
+Sections 1 to 6 were written and pushed at 03:51 UTC, before any number of this work.
+
+## 1. Questions
+1. **The man (the more important one).** Do the repairs of the text side (learned stops, middle of the two melodies) add to the sharper pulses (`correct: 'sharp'`), as the two gains add for the woman?
+2. For the best man: which part of the loss against Kokoro `am_michael` stays, and is it the lengths, the melody, the picture or the engine?
+3. **The woman.** Her learned correction makes her 1.4 to 2 dB duller at 2.5 to 5 kHz and costs about 2.6 points of wrong words in loud noise (R). Can a fixed colour in the engine, the same for all texts, give the words back and keep the opinion?
+
+Known (R): the man with the first correction, stops and melody together: UTMOS22 +0.079, NISQA +0.035 on the choice texts, not tested on new texts. NISQA gives more points to any voice with less noise in it, so NISQA decides nothing here. It is in the tables only.
+
+## 2. Forms, all from plain text
+| name | what |
+|---|---|
+| `michael`, `heart` | Kokoro am_michael and af_heart (Apache-2.0, synthetic) |
+| `plain` | `manplain` of people-live-15 and 17: no correction; lengths from many real readers |
+| `today` | the same with the first correction (`mancorrect`) |
+| `sharp` | the man of people-live-15 (`mansharp`) |
+| `stops`, `melody`, `both` | `sharp` + learned stops of the man; + half of the older melody; + both. No other weight of the melody |
+| `wstops` | the woman with the repair of the text side (`womanstops`) |
+| `wboth` | the same with her learned correction (`womanboth`, people-live-17) |
+| `wclear` | `wboth` with the fixed colour |
+
+No network learns here. The stops of the man come from the text-side job (`stopfit.py`, Kokoro sound of learning texts).
+
+## 3. Texts
+- **Choice:** `v01` to `v24` without `v07` (old). For the colour: the 40 old texts `texts-a.json` of the clear-words job.
+- **New:** 24 sentences, `data/texts-new.json` (`b01` to `b24`), written now. No same sentence and no shared group of four words with the texts of the learning, the choice and the tests of the older works; not found in `geckopeach/` or `docs/` (M, program `overlap.py` and `git grep`). One test at the end, for the man and the woman.
+
+## 4. Measures
+- One engine folder makes all forms, through the real audio thread at 48 kHz. **The same place in the file for all forms:** the delay of the correction filter (683 samples) is taken away. Then `ear/scripts/norm.py` for all.
+- Opinion: UTMOS22, SCOREQ, DistillMOS, DNSMOS P.808 (and NISQA-TTS, not used). Mean of four noises of the engine: 1 to 4 for the choice, 5 to 8 for the test. Error = standard error of the paired difference over the texts.
+- Wrong words at 0 dB: two kinds of noise (many voices, pink), two noises of the engine (5, 6), Whisper small.en and Parakeet; also clear speech. A sentence can have at most as many wrong words as it has words.
+- Bands at 48 kHz up to 14 kHz. Clicks. Depth between the harmonics is not measured again.
+- Likeness to the ten CMU ARCTIC readers, from text, three speaker models: 0.35 or less, before clips are named.
+
+**Choice of the man's form (rule made now):** the form with the highest mean, over UTMOS22, SCOREQ, DistillMOS and DNSMOS P.808, of (gain over `sharp`) / (loss of `sharp` against the teacher). If two forms are within 0.05 of a share, I take the one with more UTMOS22.
+
+**The colour of the woman (rule made now):** mean spectrum of `wstops` minus `wboth` on the 40 old texts, at equal level of the active parts. Trial 1: one number of dB over 1 kHz. Trial 2: four numbers (1 to 1.7, 1.7 to 2.5, 2.5 to 5, 5 to 7.3 kHz). If trial 1 brings all four bands to within 0.7 dB, trial 2 is not made. If the hisses S SH F TH with the colour are more than 1.5 dB over those of `wstops`, the colour goes only into sounds with voice. At most three trials.
+
+**Question 2:** on the 24 new texts, after the test. From `all ours` one part at a time to the teacher's: lengths; melody (with voice on and off); picture (Kokoro says our lengths and our melody); and the other way: all parts of the teacher in our engine. What then still stays against his own sound is the engine.
+
+## 5. Rules (I keep them)
+**Man: good if**, on the new texts, against `sharp`: UTMOS22 is higher by more than 2 standard errors; SCOREQ and DistillMOS are not lower by 1 standard error; wrong words at 0 dB are not over 1 point more; likeness 0.35 or less; bands over 7.3 kHz within 1.5 dB.
+
+**Woman: good if**, on the new texts: wrong words at 0 dB of `wclear` are not over 1 point more than `wstops`; UTMOS22 and SCOREQ of `wclear` are within 1 standard error of `wboth` (or higher); likeness 0.35 or less.
+
+If a part is good: an option (off by default), finite samples at all speeds, pitches and sample rates, other persons the same samples, cost, first sound under 300 ms, and one script for a live page. If not: I say why.
+
+## 6. Forecasts (I, before any number)
+| | forecast |
+|---|---|
+| choice, man: `stops` / `melody` / `both` against `sharp`, UTMOS22 | +0.02 / +0.045 / +0.06 |
+| new texts, man: `both` against `sharp`, UTMOS22 / SCOREQ / DistillMOS | +0.05 (0.02) / +0.05 / +0.08 |
+| new texts, man: wrong words | -1 point |
+| chance that the man passes | 65 % |
+| what stays for the man in UTMOS22 | 0.10; most of it still the melody; the picture nothing; the engine with all parts of the teacher 0.04 |
+| colour of the woman: one number | 2.0 dB |
+| new texts, woman: wrong words, `wboth` / `wclear` against `wstops` | +2 points / 0 points |
+| `wclear` against `wboth`, UTMOS22 / SCOREQ | 0.00 / 0.00 |
+| chance that the woman passes | 55 % (the noise of the count is about 1.5 points) |
+| the softness at pitch 1.5 and in "Shh!" | the numbers of the network go out of the range of its learning; a limit on its inputs repairs half of it |
+
+**Limits before the start:** computer judges only; one teacher for each person; short read sentences; the choice texts were used in earlier choices; the check of these forms has the same author as the work.
+
+## 7. Log
