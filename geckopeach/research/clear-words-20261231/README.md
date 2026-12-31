@@ -140,3 +140,12 @@ The engine makes the whole sound at 48 kHz through its audio thread. Each form u
 | `sharp` | 28.2 | -5.7 (0.9) | |
 
   The gain of `sharp` is about half colour and half something else (with the same colour 3.7 points stay). The sharp closing alone, which is physical and has no network, gives 4.3 of the 5.7 points.
+- 04:03 UTC, **is it real? No.** (M; `today` minus `now` in points of wrong words, standard error by sentence; 16 cells with noise, two recognisers)
+
+| texts | all in noise | `many` | `white` | `pink` | `room` | -2 dB | 0 dB | 3 dB | without noise | Whisper | Parakeet |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| A, 40 | +0.6 (0.9) | +1.7 | +0.7 | +2.1 | -2.2 | +2.7 (1.8) | +0.7 (1.2) | -1.7 (0.9) | -0.3 | +1.6 | -0.4 |
+| B, 40 new | -0.4 (0.8) | 0.0 | +0.8 | -0.7 | -1.7 | +2.9 (1.4) | -1.5 (1.0) | -1.5 (0.9) | 0.0 | +0.2 | -1.0 |
+| **A and B, 80** | **+0.1 (0.6)** | +0.9 (1.0) | +0.8 (0.7) | +0.8 (1.0) | -2.0 (1.0) | +2.8 (1.1) | **-0.3 (0.8)** | -1.6 (0.6) | -0.2 (0.1) | +0.9 (0.8) | -0.7 (0.6) |
+
+  By the rule of section 4 the fault is not real. What is left: in the loudest noise (-2 dB) `today` has 2.8 points more wrong words on both groups of texts, and at 3 dB 1.6 points fewer. This split was not planned, so it is a hint only. S SH CH stay the only group that is clearly worse (11.1 -> 13.3 % not heard, +2.2, error 0.6), then V DH Z (+1.3, error 0.6); F TH, P T K and the vowels are not worse.
