@@ -1,0 +1,3 @@
+vote - p, changed, 48 clips, 35 readers: -0.024 (0.015) | +nan (nan) | +nan (nan) | +nan (nan)
+vote - p, pa, 24 clips, 21 readers: -0.012 (0.015) | +nan (nan) | +nan (nan) | +nan (nan)
+vote - p, st, 24 clips, 24 readers: -0.036 (0.022) | +nan (nan) | +nan (nan) | +nan (nan)

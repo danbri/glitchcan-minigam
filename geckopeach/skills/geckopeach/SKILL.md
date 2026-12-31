@@ -2775,3 +2775,11 @@ Record: `research/melody-ends-20261231/README.md`. Engine option `even: true` (`
 - **In statements of one to three words today's melody is right in the mean.** The corrections for the start and the end lie on top of each other there and make it worse. Use the small correction there.
 - **Ask "can it be heard?" first; it costs one minute.** The whole repair of the slide moves the pitch by only 1.1 semitones (RMS), the largest syllable by 2.5. Count it before the long tests (`scripts/heard.py`).
 - Before you set a limit for a new measure (here: rises of short answers from the sound), measure TODAY's voice with it on other texts. Today had 11 of 38, not 3, so the limit of 12 was no fair one.
+
+**Independent check** (`research/melody-ends-20261231/check.md`):
+- **A share is only as good as its limit.** The form holds ends just under the limit of its own definition (2 semitones), so 20 % of the woman's statements rise by 1.7 to 1.95 (readers 2 %), and with a limit of 1.5 every second one goes up. Always show the share at 1, 1.5, 2, 3 and 4 semitones, and the distribution.
+- **Count the SIZE of the rises too.** After "said ..." the form rises by 4 semitones or more in 47 % (readers 16 %). A rise that wins the vote needs a highest size.
+- **Test a claim about a kind of text on the test readers,** not on the texts where the limits were chosen ("said ...": right on `dev.clean`, two times too many on others).
+- **Points are not sound.** Only a third of the man's rises in the pitch points arrive in the sound at the end (woman 71 %, readers 72 %). Measure ends of normal statements from the sound, the same tool for recordings and for us; leave out ends with jumps (creak).
+- **A vote of 32 draws is partly a lot.** With another seed 14 to 22 % of the statements change their end, and a third of the rises are gone.
+- "Can it be heard?" is a question for a paragraph: half of the book paragraphs with four statements or more have an end that is 3 semitones or more higher, though only one statement in seven meets both limits.

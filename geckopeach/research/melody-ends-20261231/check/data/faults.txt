@@ -1,0 +1,4 @@
+womanask2: 236 s, highest 0.68, level -24.0 dB, spikes each second 0.144, not finite 0
+womanends: 236 s, highest 0.66, level -24.2 dB, spikes each second 0.119, not finite 0
+manask2: 236 s, highest 0.94, level -24.6 dB, spikes each second 0.182, not finite 0
+manends: 236 s, highest 0.95, level -24.7 dB, spikes each second 0.246, not finite 0
