@@ -8,10 +8,12 @@ S = [O.from_transducer(encoder=p + 'encoder.int8.onnx', decoder=p + 'decoder.int
 def sherpa(r, X): q = [r.create_stream() for _ in X]; [s.accept_waveform(16000, x) for s, x in zip(q, X)]; r.decode_streams(q); return [s.result.text.strip() for s in q]
 power = lambda x: np.mean(x[np.convolve(x ** 2, np.ones(800) / 800, 'same') > np.convolve(x ** 2, np.ones(800) / 800, 'same').max() / 300] ** 2) ** .5
 CELLS = [('fixed', k, s) for k in Z for s in (0, 6)] + [('same', k, 0) for k in Z] + [('clear', '', 0)]; LIVE = dict(w='womanask', m='manask')
-for a in persons.split(','):
+raw = lambda p, i: b''.join(open(f'{d}/{p}/{k}/{i}.wav', 'rb').read() for k in (3, 4)); changed = lambda i: any(raw(q, i) != raw(LIVE[q[0]], i) for q in persons.split(','))  # only texts that differ for one of the persons
+for a in sorted(persons.split(','), key=lambda p: p not in LIVE.values()):
     base = np.median([power(sf.read(f'{d}/{LIVE[a[0]]}/3/{i}.wav')[0]) for i in T if i[0] == 's' and len(T[i].split()) > 3]); o = J.setdefault(a, {}); t0 = time.time()
     for n, i in enumerate(T):
-        if i[0] not in groups or i in o: continue
+        if i[0] not in groups or i in o or not changed(i): continue
+        if a != LIVE[a[0]] and raw(a, i) == raw(LIVE[a[0]], i): o[i] = J[LIVE[a[0]]][i]; continue
         x = sf.read(f'{d}/{a}/{3 + n % 2}/{i}.wav')[0].astype(np.float32); X = []
         for c, k, s in CELLS:
             y = x / (base if c != 'same' else power(x)); y = np.r_[np.zeros(4800), y, np.zeros(4800)]

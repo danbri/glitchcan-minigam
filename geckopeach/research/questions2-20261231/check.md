@@ -55,3 +55,41 @@ A claim of A "holds" if my number has the same sign and is not over 2 SE (of the
 | the end of this check: | "put it into the next page": 60 %; "not before the likeness is lower": 25 % |
 
 ## 6. Log
+- Before any number: three of my texts were in older sets by mistake; two are replaced ("Nervous?", "Thursday?"), "YES?" stays, it is there for the capitals.
+- 20:20 UTC, **A, counted again from his score files** (M; `check/scripts/recount.py`, `check/data/recount.txt`): the end of the reader is made again from the tables, not from his file. Every number of his table is the same. With the readers as groups the errors are the same or a little larger (0.17 (0.02) stays). So the table is right.
+- 20:40 UTC, **A, other recordings** (M; `check/scripts/inside2.py`, `check/data/recount-dev.txt`; 63 plain questions of 24 readers of `dev.other`):
+
+| | UTMOS22 | SCOREQ | DistillMOS | mean | record |
+|---|---|---|---|---|---|
+| `p` less `own4` | -0.13 (0.03) | -0.26 (0.04) | -0.08 (0.03) | -0.16 (0.02) | -0.17 (0.02) |
+| `ask` less `own4` | -0.14 (0.03) | -0.25 (0.04) | -0.09 (0.03) | -0.16 (0.02) | -0.16 (0.02) |
+| `ask` less `p` | -0.01 (0.02) | +0.01 (0.02) | -0.01 (0.02) | 0.00 (0.01) | +0.01 (0.01) |
+| `ownrise` less `own4` | -0.05 (0.01) | -0.09 (0.02) | -0.02 (0.01) | -0.05 (0.01) | -0.08 (0.01) |
+| **`rise2`** (a real rise of ANOTHER reader) less `own4` | -0.08 (0.02) | -0.14 (0.04) | -0.01 (0.02) | -0.07 (0.02) | not there |
+| **`fall2`** (a real fall of another reader) less `own4` | -0.06 (0.01) | -0.17 (0.03) | +0.01 (0.02) | -0.07 (0.01) | not there |
+
+  The three claims about our end hold in other recordings. **But one explanation in the report changes:** it says that half of the loss comes "from any made end". A REAL end of another reader costs the same (-0.07). So our made end is not worse than a real one of another person; what costs is that it is not the end of THIS reading (or the cut itself, I). There is nothing to gain at the end; the rest of the loss is before it.
+- 20:25 to 20:40 UTC, **C, 40 very short questions of mine** (M; `check/scripts/ours.py`, `short.py`, `check/data/short.txt`):
+
+| | woman: new / live / older | man: new / live / older |
+|---|---|---|
+| more than 2 dB under the older form | 0 / 8 | 0 / 7 |
+| loudness less the usual sentence, middle | +0.6 / -0.6 / +0.3 | +1.1 / +0.6 / +1.0 |
+| the softest tenth | -0.9 / -2.5 / -1.9 | -0.4 / -1.3 / -0.7 |
+| go up (Praat) | 38 / 38 / 29 | 39 / 39 / 34 |
+| mean gain, dB | +1.0 | +0.8 |
+| clear change, by the rule of the author | 6 of 40 | 6 of 40 |
+| the same samples as live | 11 of 40 | 16 of 40 |
+| worse than live (softer by 1.5, rise lost) | 0 | 0 |
+| end over her or his usual pitch, middle and 90 % | 7.2, 9.7 / 4.7, 8.8 | 6.3, 9.4 / 4.5, 8.4 |
+
+  The repair does what it says, and nothing gets worse. Large gains: "Nervous?" +5.0 (woman), +6.3 (man), "Mum?" +5.1, "Us?" +5.4, "Coming?" +5.6 (man), "Your coat?" +3.7 (man).
+  - **"About 1 in 4" is high.** On my texts the clear change is 12 of 80 (15 %), on his 29 of 102 (28 %), together 41 of 182 (23 %). About one in three of my texts does not change at all. But the whole question is also higher now: the end is 3 semitones or more higher over the usual pitch in 23 of 80. His rule does not count this, because start and end move together.
+  - "The end is at most 10 semitones over": true in all points. In the code it can be more (a high unstressed first word: lowest place over 6, then size 4), I found no such text. 7 of 40 questions of the woman now end exactly at this limit, before 1 at or over it.
+  - Still soft: "Hm?" (man, -9 dB; before -16). A word with no vowel; not a fault of this repair.
+- 20:20 UTC, **C2, readers of other recordings** (M; `check/scripts/readers.py`): `dev.other`, 33 very short questions of 15 readers: loudness against their other speech +1.2 dB, 80 % from -4.2 to +4.0; start -0.3 semitones from the usual pitch; those that go up end +4.8 over it (80 % from 2.0 to 9.4). `test.other`, 75 of 23 readers: 0.0 dB, start +0.9, end +6.9 (3.1 to 11.4). The report holds. One difference: readers do go low inside (the lowest 30 ms is 3 semitones under the usual pitch), our new form stays over it. Our voice cannot go low without getting soft, so this is a fair way out.
+- **C3, the limit of three words** (M): eight questions of four short words are not changed. For the man "Is it too late?" (2.2 dB under the older form, lowest place 8 semitones under his usual pitch) has the same fault. The woman: none of 8. "What?", "Why?", "Who?" are loud enough.
+- **H** (M; `check/scripts/older.mjs`): 45 older persons, my own texts, also with other speed, pitch and breath: 90 comparisons, 0 with other samples. All my other texts (four words and more, question words, "or", statements, names): the same samples as live. In paragraphs only the melody of the short question changes, also in quotation marks and two or three in a row. 336 odd sounds of the new persons ("Ssh?", "Anthropomorphization?", "3?"): all finite. At other speeds and pitches the short questions are 0 to 8.6 dB louder, never more than 0.5 dB softer (`check/data/speeds.txt`).
+- 20:31 UTC, **I, the page as a user** (M; Chromium, 390 pixels; `check/scripts/user.mjs`, `tape.py`; the page folder built again with `page.sh`: equal to his): every example with every person, own text, quotation marks, empty text, only marks, keyboard, Escape, dials, change of person: all right. What goes to the loudspeaker, woman new less live: "Ready?" +4.5 dB, "Water?" +4.1, "Yes?" +4.7, "On foot?" +1.0 dB and the end +7.1 semitones, "... Honestly?" +6.1, statement 0.0. **All five examples show the difference in the right direction.**
+- **D, "or"** (M, from his file, counted again): 28 of 47 is right. The report says "no safe rule". One part of his own table is not named: **"or something", "or two", "or other", "or more": 14 of 18 (78 (10) %) go up in the other recordings**, first look 9 of 17; together 23 of 35 = 66 (8) %. It is the best of eight parts, chosen after the numbers, so it is not a rule yet. But it is the one that a person would also call "no choice". For the next round, on new recordings.
+- **J** (M): words in noise, words in clear sound, question marks, opinion programs, likeness: every number of the report is in its file.
