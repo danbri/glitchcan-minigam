@@ -170,3 +170,15 @@ I expect the melody to be the largest part, and that about half of its loss is o
 - 01:38 UTC, **live page and code** (M). `scripts/page.sh <empty folder>` builds the page from people-live-14 of master: woman new, woman before, woman9. `page-check.mjs` in Chromium at phone size: all passed, first sound after 61 to 72 ms on this machine, no errors, the file of the stops loaded one time (4 kB). The page gives the same samples as the tested form (one text). The option is off by default: `stops: 'woman'` and `melody: 0.5` of a person. The code of the option for new-voice.js is `scripts/hooks.py`, because the new-voice.js of this branch is older than the one of the live page; `stops.js` and its data are in the main folders.
 - Clips of the repair: `k1` to `k6` and `p1`, commit `c7e8d17ce`. Likeness with these texts: 0.220, 0.332, 0.125.
 - 01:48 UTC, **other persons and odd cases** (M, `same.mjs`): all 30 other persons and folds give the same samples with the new code (60 comparisons). 135 sounds of the repaired woman are finite: five sample rates from 16 to 96 kHz, speed 0.7 to 1.3, pitch 0.8 to 1.3, also very short and odd texts.
+- 02:11 UTC, **the words** (M, Whisper small.en, 23 new texts, 237 words). Clear: page 1 wrong (0.4 %), repair 2 wrong (0.8 %), Kokoro 2 wrong. At 0 dB, two noises of the engine with two loud noises each (948 words): page 111 wrong (11.7 %), **repair 86 wrong (9.1 %)**; Kokoro 43 of 474 (9.1 %, two loud noises). So not over 1 point more. Point 3 is met.
+
+## 8. Result
+**The repair for the woman is good by the rule of section 5:** all four points are met on new texts. This says only that programs prefer it. Whether she sounds more natural, only the owner's ear can say.
+
+- **Which part loses:** the melody first, the stops by rule second. Not the picture network, not our lengths, not our levels.
+- **What gives a part back:** the middle of our melody and the older melody from Kokoro, and stops from the picture of the sentence. No network of the engine learned again: 0 of the 60 minutes of learning were used.
+- **What stays open:**
+  1. The melody part makes her more like Kokoro. The judges can prefer that because it is Kokoro. SCOREQ and DistillMOS put our own melody lower than another good voice, the two others do not.
+  2. I did not separate the share of the stops and of the melody on the new texts. On the choice texts the stops alone gave UTMOS22 +0.020 (0.008) and NISQA-TTS -0.006 (0.016).
+  3. The man: +0.079 / +0.035 on the choice texts, share 0.326, just under my limit for a test. The largest part of his loss is the melody too. On new texts: not tested.
+  4. One teacher for each person, read sentences of 2 to 5 seconds. Long texts, and the repair together with her learned correction: not tested.
