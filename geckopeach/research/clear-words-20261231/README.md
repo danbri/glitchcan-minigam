@@ -129,3 +129,14 @@ The engine makes the whole sound at 48 kHz through its audio thread. Each form u
   Forecast (I, before its number), A: -5 points against `today`; 95 % of the gain of UTMOS22 and 95 % of NISQA stay; hisses 0.8 dB over the teacher. On B: `bright` minus `now` -4 points.
 - 03:10 UTC, two corrections of this log. (1) The times of the last five entries were estimates that were up to 26 minutes ahead of the clock; they are now the times of the commits. (2) **The plan for B of 02:55 changes, before any score or count on B was read** (only the likeness to the ten readers was measured on sounds of B: `sharp` 0.23 / 0.29 / 0.18). The repair that the rule judges is **`bright`** (R3, on `today`). `sharp` is judged by the same rule beside it, as the other form. These are two candidates and one test, so a pass near the limit is weak. `bright` was chosen from A alone.
 - 03:14 UTC, **the third condition of the rule fails on B** (M, 40 new texts, 48 kHz, hisses S SH F TH at 2.5 to 7 kHz against the teacher; limit 1.5 dB): `now` +3.5, `today` +1.3, **`bright` +3.2**, `sharp` +2.6, `man9` -3.9 dB. On A it was +1.2, -1.4, +0.6, +0.1, -6.7. Written before any word count on B was read. The limit and the 2.2 dB are not changed after this. Next: a check of the measure itself, the same on A and B.
+- 03:15 UTC, the measure of the hisses is right: teacher, `now` and `today` all have the most at a shift of 0 ms, on A and on B (`scripts/shift.py`). With another reference for the loudness (the stronger half of all 10 ms parts) the numbers on B are `now` +2.4, `today` +0.2, `bright` +2.0, `sharp` +1.5 (standard error by sentence 0.4 each). So `bright` fails with both references; `sharp` is at the limit with the second one. The teacher speaks the hisses of B about 3 dB weaker than those of A; our voices follow this only by 1 dB. A number of dB fitted on 40 texts is therefore good to about 2 dB on other texts.
+- 03:24 UTC, **the two questions of 02:48** (M, texts A, 8 cells at 0 dB, two recognisers, points against `now`):
+
+| form | wrong words, % | against `now` | forecast |
+|---|---|---|---|
+| `close` = only the sharp closing of the folds, no network | 29.5 | **-4.3 (0.5)** | -3 |
+| `now-s` = `now` with the mean spectrum of `sharp` | 31.2 | -2.7 (0.6) | -2 |
+| `sharp-c` = `sharp` with the mean spectrum of `now` | 30.2 | -3.7 (0.9) | -3.5 |
+| `sharp` | 28.2 | -5.7 (0.9) | |
+
+  The gain of `sharp` is about half colour and half something else (with the same colour 3.7 points stay). The sharp closing alone, which is physical and has no network, gives 4.3 of the 5.7 points.
