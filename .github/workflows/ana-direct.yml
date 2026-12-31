@@ -20,20 +20,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: lucidleangoose/docs/people-body/central-120
+          sparse-checkout: lucidleangoose/docs/people-body/proprioception
           persist-credentials: false
       - name: Restore the shared actor, critic and Adam moments
         run: |
           mkdir -p "$RUNNER_TEMP/ana"
-          for file in lucidleangoose/docs/people-body/central-120/round-*.json; do
+          for file in lucidleangoose/docs/people-body/proprioception/round-*.json; do
             if test -f "$file"; then cp "$file" "$RUNNER_TEMP/ana/"; fi
           done
       # The learner refuses a different source revision. Use the exact
       # simulation that generated the six-body checkpoint. On first run
-      # the pinned checkout expands the last direct muscle learner once.
+      # the pinned checkout expands the deployed muscle learner once.
       - uses: actions/checkout@v4
         with:
-          ref: d5f7a0f6ea7f7e8191ef48b02ba4cac9ffd0ce37
+          ref: 5838445d643a297c0db11176730d2bc01f14e29b
           sparse-checkout: lucidleangoose
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -50,7 +50,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ana-central-120
+          name: ana-proprioception
           path: ${{ runner.temp }}/ana/
           if-no-files-found: error
           retention-days: 30
