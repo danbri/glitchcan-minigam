@@ -153,3 +153,33 @@ If a part is good: an option (off by default), finite samples at all speeds, pit
   All three colours give 2 to 3 points of the words back. **No colour keeps SCOREQ within 1 standard error**, because this judge moves nearly the same way in each text, so its error is very small (0.003 to 0.005 of a point). By the rule of 04:43 the choice is then **`half`**: the smallest loss in SCOREQ (-0.012) with not more wrong words than `wstops` (24.0 % and 24.9 %). Even the spectrum of af_heart herself loses SCOREQ points, so SCOREQ simply likes less sound at 3 to 5 kHz here (I).
 - **Said before the test:** I expect that the woman fails the point "SCOREQ within 1 standard error" on the new texts, by about 0.01, and passes the points of the words, UTMOS22 and likeness. I do not change the rule. `womanclear` is frozen now: `womanboth` + `steady: true` + `clear: [[3150, 0], [3600, 2], [4000, 4.5], [4450, 3], [4700, 0]]`. The sounds of trial 3 on the new texts were made but not scored. The clips `woman-colour` of commit c0b1899d6 are trial 3; I make them again.
 - 05:23 UTC, the seven clips `woman-colour` are made again with the frozen `womanclear` (half). Likeness from text of these (M): 0.17 / 0.32 / 0.13, inside the limit of 0.35.
+- 05:38 UTC, **the one test of the woman** (M, the same 24 new texts, all from plain text; `wclear` = `womanclear`, frozen at 05:22):
+
+24 texts, 252 words, 2016 words in noise for each form
+| form | at 0 dB | many | pink | Whisper | Parakeet | clear |
+|---|---|---|---|---|---|---|
+| wstops | 30.4 % | 38.7 % | 22.0 % | 35.4 % | 25.3 % | 1.4 % |
+| wboth | 31.6 % | 40.1 % | 23.2 % | 34.6 % | 28.7 % | 1.0 % |
+| wclear | 27.4 % | 35.4 % | 19.4 % | 30.2 % | 24.7 % | 1.0 % |
+| wboth - wstops | +1.3 (1.4) | +1.4 (1.9) | +1.2 (1.5) | -0.8 (2.7) | +3.4 (1.7) | -0.4 (0.3) |
+| wclear - wstops | -2.9 (1.6) | -3.3 (2.3) | -2.6 (1.5) | -5.3 (2.4) | -0.6 (2.0) | -0.4 (0.3) |
+| wclear - wboth | -4.2 (1.2) | -4.7 (1.4) | -3.8 (1.5) | -4.5 (1.5) | -4.0 (1.3) | +0.0 (0.0) |
+
+| form | UTMOS22 | SCOREQ | DistillMOS | DNSMOS P.808 | NISQA (not used) |
+|---|---|---|---|---|---|
+| wstops | 4.341 | 4.450 | 3.623 | 3.761 | 3.406 |
+| wboth | 4.352 | 4.497 | 4.068 | 3.843 | 3.511 |
+| wclear | 4.352 | 4.490 | 4.094 | 3.843 | 3.537 |
+| wboth - wstops | +0.011 (0.0084) 18/24 | +0.047 (0.0109) 18/24 | +0.444 (0.0673) 21/24 | +0.082 (0.0219) 20/24 | +0.105 (0.0389) 18/24 |
+| wclear - wboth | +0.000 (0.0009) 14/24 | -0.007 (0.0020) 4/24 | +0.027 (0.0048) 21/24 | -0.000 (0.0053) 8/24 | +0.027 (0.0078) 17/24 |
+| wclear - wstops | +0.011 (0.0087) 17/24 | +0.040 (0.0105) 18/24 | +0.471 (0.0665) 21/24 | +0.082 (0.0224) 19/24 | +0.131 (0.0374) 19/24 |
+
+  Likeness of `wclear` on the 24 new texts 0.19 / 0.30 / 0.14 (limit 0.35). Bands at 48 kHz against `womanstops`: `wboth` -4.1 dB at 3.5 to 5 kHz, `wclear` -2.2 dB; other bands within 1.3 dB; hisses -1.5 dB and -1.1 dB.
+
+**Answer 2, by the rule: the woman with the colour is NOT good, because of one point of four.**
+  - Wrong words: passed. 2.9 (1.6) points fewer than `womanstops` and 4.2 (1.2) fewer than `womanboth`, in both noises and with both recognisers.
+  - UTMOS22: passed, 0.000 (0.001) against `womanboth`.
+  - **SCOREQ: not passed.** -0.007 (0.002), that is 3.5 standard errors. I said this before the test (forecast -0.01).
+  - Likeness: passed.
+  The loss of SCOREQ is 0.007 of a point, and her gain over `womanstops` is 0.047, so 85 % of the gain stays (M). A paired difference of a still filter has a very small standard error, so "within 1 standard error" is nearly "no loss at all" (I). The rule is not changed for that. DistillMOS puts her higher (+0.027 (0.005)). `womanboth` herself has 1.3 (1.4) points more wrong words than `womanstops`, so she also does not pass the point of the words here.
+  What it means for a page (I): for clear words `womanclear` is the best woman that we have; for the program SCOREQ she is a hair lower than `womanboth`. The owner's ear must decide; the page script holds both.
