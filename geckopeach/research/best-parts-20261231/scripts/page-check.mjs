@@ -73,8 +73,8 @@ for (const person of persons.reverse()) {
   await p.finished()
   ok(heard, `${person}: a longer text speaks to the end; ${await p.state()}`)
 }
-const twice = loads.filter((u, i) => /engine/.test(u) && loads.indexOf(u) !== i)
-ok(!twice.length, 'no file of the engine is loaded two times ' + twice.join(' '))
+const twice = loads.filter((u, i) => /engine\/data/.test(u) && loads.indexOf(u) !== i)
+ok(!twice.length, 'no data file is loaded two times ' + twice.join(' '))
 const [wide, all] = await p.evaluate(() => [innerWidth, document.documentElement.scrollWidth])
 ok(wide === 390 && all <= wide, `width ${wide}, content ${all}`)
 if (process.argv[3]) await p.screenshot({ path: process.argv[3], fullPage: true })

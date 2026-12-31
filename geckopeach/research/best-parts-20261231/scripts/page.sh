@@ -4,6 +4,6 @@
 # Needs: git with origin/master; data/new-voice-stops-man.json of this branch.
 set -e
 here="$(cd "$(dirname "$0")" && pwd)"; out="$1"; mkdir -p "$out"
-git -C "$here" archive --format=tar "origin/master:geckopeach/snapshots/people-live-17" | tar -x -C "$out"
+git -C "$(git -C "$here" rev-parse --show-toplevel)" archive --format=tar "origin/master:geckopeach/snapshots/people-live-17" | tar -x -C "$out"
 python3 "$here/engine.py" "$out/engine"
 python3 "$here/page.py" "$out"

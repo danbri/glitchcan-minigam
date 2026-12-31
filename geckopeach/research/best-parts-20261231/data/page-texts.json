@@ -1,0 +1,33 @@
+{
+ "head": [
+  "<strong>A test build of 31 December 2026. No person has judged these voices yet.</strong>",
+  "<strong>New, the man:</strong> he has the sharper pulses of the page before, and now also new moments for P, T, K, B, D and G and a new melody. The melody is the middle of two melodies: one learned from many real readers, one from Kokoro, a synthetic voice.",
+  "<strong>New, the woman:</strong> her learned correction made one part of her sound too weak, at 3,500 to 4,500 Hz. A fixed colour gives it back. It is the same for all texts.",
+  "<strong>Question 1: is \"Man, newest\" more natural than \"Man, before\"?</strong> Use the same text for both.",
+  "<strong>Question 2: is \"Woman, newest\" clearer than \"Woman, before\", and is she still as natural?</strong>",
+  "RESULT-MAN",
+  "RESULT-WOMAN"
+ ],
+ "persons": [
+  [
+   "manboth",
+   "Man, newest"
+  ],
+  [
+   "mansharp",
+   "Man, before"
+  ],
+  [
+   "womanclear",
+   "Woman, newest"
+  ],
+  [
+   "womanboth",
+   "Woman, before"
+  ]
+ ],
+ "what": [
+  "The two newest voices also keep their loudness when you set a high pitch. The voices before become softer.",
+  "All four voices have a small learned correction. A small network changes the size of each pulse of the vocal folds. This part is not physics. It learned from Kokoro."
+ ]
+}

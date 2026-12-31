@@ -11,6 +11,7 @@ between('  <h1>', '  <p>Your browser makes the sound now', '  <h1>The best man a
 between('      <label><input type="radio" name="person" value="womanboth"', '      <p id="persons-note"', ''.join(f'      <label><input type="radio" name="person" value="{v}"{" checked" if k == 0 else ""}> {n}</label>\n' for k, (v, n) in enumerate(X['persons'])))
 between('    <p><strong>Woman, before, with repairs made by hand</strong>', '    <p>The networks learned from', ''.join(f'    <p>{p}</p>\n' for p in X['what']))
 between('    <p><a href="https://github.com/danbri/glitchcan-minigam/blob/wip/geckospeach-text-side', '    <p class="back">', '    <p><a href="https://github.com/danbri/glitchcan-minigam/blob/wip/geckospeach-best-parts/geckopeach/research/best-parts-20261231/README.md">The record of this work</a></p>\n')
-between('    <p class="back"><a href="../people-live-15/">', '\n  </section>', '    <p class="back"><a href="../people-live-17/">The page before: the woman</a></p>\n    <p class="back"><a href="../people-live-15/">The page before: the man</a></p>')
+i = t.rindex('    <p class="back">'); j = t.index('\n  </section>', i)
+t = t[:i] + '    <p class="back"><a href="../people-live-17/">The page before: the woman</a></p>\n    <p class="back"><a href="../people-live-15/">The page before: the man</a></p>' + t[j:]
 sub("chosen('person') === 'woman9' ? 'breath' : 'none'", "'none'")
 open(f, 'w').write(t)
