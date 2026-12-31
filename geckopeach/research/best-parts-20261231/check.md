@@ -160,3 +160,14 @@ I had read the record [README.md](README.md) with all its numbers before I wrote
 | **wboth - wstops** | 40 | +0.010 (0.006) 27 | +0.056 (0.009) 34 | +0.406 (0.048) 36 | +0.092 (0.018) 33 | +0.069 (0.029) 24 |
 
   The numbers of the record are there again, to the third digit: SCOREQ -0.007 (0.002), DistillMOS up, UTMOS22 and DNSMOS P.808 the same. The strict rule of the record fails again (3 standard errors); with a size of 0.02 (my rule 8, written before the numbers) **the opinion stays**. One still filter behind the engine (`wstill`, five points, the same for all texts) gives the same as `womanclear` within 0.002 in all judges: the colour is an equaliser and nothing more.
+- 07:49 UTC, **wrong words of the man with new noises and other recognisers** (M, 16 new texts, 159 words, 0 dB, noises 9 to 12 of the engine; `check/scripts/hear5.py`):
+
+16 texts, 159 words, 8 cells
+| form | noise, four | two new | Whisper | Parakeet | Zipformer | Moonshine | beat | crowd | shape | white | clear |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| sharp | 28.9 | 35.4 | 23.5 | 21.3 | 27.4 | 43.4 | 14.2 | 52.1 | 24.1 | 25.1 | 1.4 |
+| both | 26.1 | 32.7 | 21.4 | 17.8 | 25.6 | 39.8 | 13.4 | 48.5 | 22.2 | 20.4 | 1.1 |
+| both - sharp | -2.8 (1.2) | -2.7 (1.6) | -2.1 (1.2) | -3.5 (1.4) | -1.8 (1.5) | -3.6 (2.4) | -0.9 (1.2) | -3.6 (2.9) | -1.9 (1.5) | -4.7 (1.5) | -0.3 (0.7) |
+
+  `both` has 2.8 (1.2) points **fewer** wrong words, that is 2.3 standard errors; all four recognisers and all four noises have the same sign. Two of the recognisers (Zipformer, Moonshine) and all these noises are new. HuBERT with CTC hears nothing at 0 dB (98 % wrong for both forms), so it is not in the table; with it the difference is -2.2 (0.9). I counted the words of the record again with my own rule: 29.1 and 25.8 %, -3.2 (1.5), and for the woman -4.1 (1.2). The same as in the record.
+- Same time, **level and peaks at other pitches** (M): `steady` works: at the pitch 1.5 `manboth` is 0.2 dB softer than without a correction (`mansharp` 1.8), `womanclear` 1.2 dB (`womanboth` 3.3). The engine gives samples over 1 for the men at high pitches (`manboth` up to 1.49 at 1.5, 1.03 at 1.3; the plain man 1.63), as before this work. The page plays with a gain of 0.62 and its dial ends at 1.3, so nothing is cut there. Somebody who uses the samples directly must take care.
