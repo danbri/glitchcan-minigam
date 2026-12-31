@@ -64,10 +64,14 @@ for(const dir of process.argv.slice(2)){
     const milestones=['grounded','riseTicks','satAt','loadedAt','extendedAt','recovered']
     if('selfHeadN' in last.stats[3])milestones.push('plantedAt','liftedAt')
     for(const k of milestones)outcomes[stage][k]=records.filter(r=>r[k]).length
+    if('fingerHold' in last.stats[3]){
+      outcomes[stage].fingerOverloads=records.filter(r=>r.fingerHold>=24).length
+      outcomes[stage].palmAssisted=records.filter(r=>r.assistHold>=24).length
+    }
   }
-  // Three efforts from one seat are one training start. Keep their
+  // Repeated efforts from one seat are one training start. Keep their
   // measurements separate from the uninterrupted held-out falls.
-  const rehearsals=training.filter(r=>r.peers?.length&&r.steps===120)
+  const rehearsals=training.filter(r=>r.peers?.length&&(r.boutEnd??(r.steps===120)))
   let practice
   if(rehearsals.length){
     const efforts=rehearsals.flatMap(r=>{
@@ -77,7 +81,11 @@ for(const dir of process.argv.slice(2)){
       return r.peers.map(i=>r.stats[i])
     })
     const supported=efforts.filter(s=>Number.isFinite(s.highestSupportedHip))
-    practice={seats:rehearsals.length,efforts:efforts.length,supported:supported.length,
+    practice={seats:new Set(rehearsals.map(r=>r.id)).size,bouts:rehearsals.length,
+      efforts:efforts.length,supported:supported.length,
+      ...('fingerHold' in efforts[0]?{assisted:efforts.filter(s=>s.assistHold>=24).length,
+        maxAssistTicks:Math.max(...efforts.map(s=>s.assistHold)),
+        fingerOverloads:efforts.filter(s=>s.fingerHold>=24).length}:{}),
       highestSupportedHip:supported.length?Math.max(...supported.map(s=>s.highestSupportedHip)):null,
       lightestSeat:supported.length?Math.min(...supported.map(s=>s.lightestSeat)):null}
   }

@@ -623,7 +623,7 @@ The motor reads current joint feedback for all 82 axes, muscle activity and capa
 
 [retina-gpu.js](../../src/engine/ana/retina-gpu.js) constructs a 16 × 12 image at 20 Hz in reference time using the head transform and the GPU chamber buffer. It shades terrain and highlights visible spheres. A fixed convolutional filter bank pools visual salience and contrast to four values. This camera omits the actor's own occlusion, clothing and water. The policy sees neither the object coordinates nor spectator view. Two signals encode the horizontal wind projected into head coordinates. A decaying impulse at the loudest recent sphere impact supplies a distance-attenuated level and direction. This is a synthetic sound cue without a microphone or acoustic propagation solver. The room supplies one snapshot per displayed frame. Body dynamics and recurrent updates continue at the physics cadence.
 
-The twelve bounded outputs modulate joint feedback before recruitment. They also request independent trunk and leg effort, with larger gains and coupled shoulder and elbow requests during get-up attempts. The initial tick bootstraps on reflex input. Protective impact bracing suppresses the added effort. The existing feedback laws and task cues, including the rise sequence, remain part of this controller. They have no independent actuator path. Only excitation enters the muscle solver. The recurrent layer has no authority over pose, velocity, ground reaction or joint constraints. Run `node scripts/ana-motor-webgpu.mjs --brain` and `node scripts/holosuite-check.mjs dist/holosuite /tmp/ana-ctrnn --trained` for the seven-body and phone checks.
+The first twelve bounded outputs modulate joint feedback before recruitment. Six further outputs allow independent arm requests while rising. They also request independent trunk and leg effort, with larger gains and coupled shoulder and elbow requests during get-up attempts. The initial tick bootstraps on reflex input. Protective impact bracing suppresses the added effort. The existing feedback laws and task cues, including the rise sequence, remain part of this controller. They have no independent actuator path. Only excitation enters the muscle solver. The recurrent layer has no authority over pose, velocity, ground reaction or joint constraints. Run `node scripts/ana-motor-webgpu.mjs --brain` and `node scripts/holosuite-check.mjs dist/holosuite /tmp/ana-ctrnn --trained` for the seven-body and phone checks.
 
 **For future training**
 
@@ -1064,3 +1064,56 @@ active decisions. All 18 added input weights and 36 readout weights
 changed. Worst replay error was 1.38e-6. The deadline interrupted
 the first training episode before any paired screen. These are
 implementation checks only. The public checkpoint is unchanged.
+
+A frozen intermediate v2 actor (update 278) also ran in the ordinary
+seven-body WebGPU check for 1,200 ticks per body. The actor order
+alternated every dispatch. All remained standing through the 7 N·s
+nudge. The measured peak change in activation between the two visual
+targets was 0.0362. This test exercises balance and sensory wiring.
+
+### Distinguishing seated lift from finger loading
+
+A separate local mechanics probe began with the shipped actor after
+a (−38, +1) N·s shove. From the resulting seated state it varied
+muscle requests for reaching down behind the hips, extending the elbow,
+depressing the shoulder girdle and pushing through the knees. These
+requests were experimental inputs to recruitment, never installed.
+At 60 Hz three of eight first attempts and all eight follow-ups had
+six or more successive samples with both soles loaded, the pelvis off
+the floor and hip height above 0.15 m. The highest supported sample
+was 0.191 m. The body then tipped over. In the three first attempts,
+the final hand loads were 356, 339 and 367 N, all on the digits.
+These are neither PPO outcomes nor evidence of a safe support strategy.
+
+The training trace now separates impulses on the digits of each hand
+from the combined palm and carpal links. A conservative training
+threshold penalizes digital floor load above 15% of body weight on
+either side during an active rise. Such a sample interrupts the lift
+counter. A continuous 100 ms overload fails a paired screen. This is
+a heuristic to reject finger-supported lifts, not a clinical injury
+threshold. Palm assistance is measured separately with both soles
+loaded. Holding the palms down gives no reward on its own.
+
+### Longer efforts from a held seat
+
+Each qualifying practice seat now supplies three bouts of three
+simultaneous efforts lasting three seconds each. They use the same
+saved GPU state and fresh noise. The first uses the original 50 ms
+time constant and a fresh sample every 100 ms block. The next two
+use 200 and 400 ms time constants and continue the noise across
+dispatches until the 600 ms policy update. Each bout ends the
+return estimate before restoring. All actions are newly sampled
+under the current policy. The report counts the seat once. Frozen
+reference and candidate falls still run uninterrupted for nine
+seconds without exploration or any restored state.
+
+The first local replay started with the shipped weights, a (−38, +1)
+N·s impulse and a 4.8 s unperturbed policy lead-in. Training started
+only after the bookmark. With seed 839 all three bouts completed, for
+15 updates and 10,800 decisions across the five lanes. Six of nine
+seated efforts reached concurrent foot support. The highest supported
+hip was 91 mm and the smallest concurrent seat load was 43% of body
+weight. None lifted. This initial test predates the split finger trace.
+A separate full training episode with that trace (seed 8439) completed
+20 updates and 13,548 decisions, with worst replay error 1.15e-6.
+Neither training fall reached a held seat in that episode.

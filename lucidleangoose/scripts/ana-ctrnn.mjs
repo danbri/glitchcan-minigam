@@ -6,16 +6,21 @@ import { interval, normal } from './ana-stability.mjs'
 const rec=H*F, bias=rec+H*H, tau=bias+H, read=tau+H
 // [senses, previous cells, action, telemetry (including next cells)]
 export const actionStart=F+H, telemetry=actionStart+A
-export const sigma=.55, width=telemetry+28, block=interval*width
+export const sigma=.55, width=telemetry+31, block=interval*width
 // One correlation window per 100 ms action block. The marginal
 // variance stays fixed. Never share an innovation between actors.
 export const persistence=Math.exp(-1/(240*.05))
-export function explore(tape,rng,recovery,firstFall=3){
+// On repeated efforts from a held seat, keep the same innovation
+// process across dispatches until the policy changes at 600 ms.
+export const seatPersistence=[persistence,Math.exp(-1/(240*.20)),Math.exp(-1/(240*.40))]
+export function explore(tape,rng,recovery,firstFall=3,previous=null,correlation=persistence){
   for(let p=0;p<tape.length;p+=width){
-    const rho=recovery && p>=firstFall*block && p%block ? persistence : 0
+    const first=p%block===0
+    const rho=recovery && p>=firstFall*block && (!first||previous) ? correlation : 0
     for(let j=0;j<A;j++){
       const i=p+actionStart+j
-      tape[i]=(rho?rho*tape[i-width]:0)+Math.sqrt(1-rho*rho)*sigma*normal(rng)
+      const prior=rho?(first?previous[i+block-width]:tape[i-width]):0
+      tape[i]=rho*prior+Math.sqrt(1-rho*rho)*sigma*normal(rng)
     }
   }
 }
@@ -112,6 +117,7 @@ fn recurrentControl(down:bool,rising:bool){
  for(var k=0u;k<${H};k++){tape[metrics+11+k]=state[hidden+k];}
  // Same contact impulses and mechanical powers that drove this body.
  var seat=0.;var head=0.;var selfHead=0.;var workRate=0.;
+ var fingers=vec2f(0.);var palms=0.;
  for(var k=0u;k<u32(last(1969));k++){
    let d=2000+16*k;let part=u32(last(d+1));
    let other=u32(last(d+2));
@@ -122,13 +128,18 @@ fn recurrentControl(down:bool,rising:bool){
    }
    if(part==0){seat+=loadN;}
    if(part==16){head+=loadN;}
+   if(part>=17 && part<=31){fingers.x+=loadN;}
+   if(part>=34 && part<=48){fingers.y+=loadN;}
+   if(part==4 || part==33 || (part>=50 && part<=55)){palms+=loadN;}
  }
  for(var k=0u;k<72;k++){workRate+=abs(last(1504+3*k)*last(1506+3*k));}
  tape[metrics+17]=x(5)-x(23);tape[metrics+18]=seat/(9.81*x(31));tape[metrics+19]=head;
  tape[metrics+20]=select(0.,1.,rising);tape[metrics+21]=workRate/x(31);
  tape[metrics+22]=x(8);tape[metrics+23]=x(9);tape[metrics+24]=x(10);
  tape[metrics+25]=last(1983)/max(.001,last(1972));tape[metrics+26]=headPosition().y-x(23);
- tape[metrics+27]=selfHead;`)
+ tape[metrics+27]=selfHead;
+ let bw=9.81*x(31);
+ tape[metrics+28]=fingers.x/bw;tape[metrics+29]=fingers.y/bw;tape[metrics+30]=palms/bw;`)
 }
 
 // Replay the recorded sensor sequence. Hidden state is detached only at
@@ -322,6 +333,13 @@ export function recoveryScore(s,frame){
   if(hip<.37&&com<.52&&other>.1)s.grounded=true
   if(!s.grounded)return 0
   const selfHead=frame[telemetry+27]??0
+  // A finger-only push can lift the pelvis while the palm is clear
+  // of the ground. Track each side before summing away asymmetry.
+  const digits=Math.max(frame[telemetry+28],frame[telemetry+29])
+  const palms=frame[telemetry+30]
+  const excess=rising?Math.max(0,digits-.15):0
+  s.fingerTicks=excess>0?(s.fingerTicks??0)+1:0
+  s.fingerHold=Math.max(s.fingerHold??0,s.fingerTicks)
   s.lastHead=head+selfHead;s.currentUp=up
   const clear=head<2 && eye>.32
   const seated=clear&&seat>.045&&hip<.38&&up>.60&&speed<.48
@@ -342,6 +360,10 @@ export function recoveryScore(s,frame){
     const planted=clear&&up>.38&&feet>.05
     s.plantTicks=planted?(s.plantTicks??0)+1:0
     s.plantHold=Math.max(s.plantHold??0,s.plantTicks)
+    // Count continuous hand assistance only while BOTH soles are
+    // loaded. This diagnostic contributes no bonus for lingering.
+    s.assistTicks=planted&&palms>.05&&!excess?(s.assistTicks??0)+1:0
+    s.assistHold=Math.max(s.assistHold??0,s.assistTicks)
     if(planted)s.closestPlant=Math.min(s.closestPlant??Infinity,offset)
     if(s.plantTicks>=24)s.plantedAt??=s.ticks
     s.bestApproach=Math.max(s.bestApproach??0,approach)
@@ -354,7 +376,7 @@ export function recoveryScore(s,frame){
       s.highestSupportedHip=Math.max(s.highestSupportedHip??0,hip)
       s.lightestSeat=Math.min(s.lightestSeat??Infinity,seat)
     }
-    const lifted=supported&&seat<.015&&hip>.15
+    const lifted=supported&&seat<.015&&hip>.15&&!excess
     s.liftTicks=lifted?(s.liftTicks??0)+1:0
     s.liftHold=Math.max(s.liftHold??0,s.liftTicks)
     if(s.liftTicks>=24)s.liftedAt??=s.ticks
@@ -391,7 +413,7 @@ export function recoveryScore(s,frame){
     : .65*seated+.2*load
   return .45*potential+.35*clear+phase+1.8*upright+1.2*s.recovered
     +Math.max(-1,Math.min(1,30*progress))+Math.min(.6,carry*25)
-    -.025*Math.min(20,power)-.03*Math.min(8,jerk)-.03*spin-.3*square-.15*peak-.002*(head+selfHead)
+    -Math.min(1,4*excess)-.025*Math.min(20,power)-.03*Math.min(8,jerk)-.03*spin-.3*square-.15*peak-.002*(head+selfHead)
 }
 
 export function recoveryScreen(a,b){
@@ -401,6 +423,11 @@ export function recoveryScreen(a,b){
     const t=b[i],base=a[i]
     if(!t.grounded||!t.riseTicks||!t.satAt||!t.recovered)failures.push('incomplete rise '+i)
     if(t.headN>base.headN)failures.push('head load '+i)
+    if('fingerHold' in t||'fingerHold' in base){
+      if(![t.fingerHold,base.fingerHold].every(n=>Number.isSafeInteger(n)&&n>=0))
+        throw Error('Invalid digital support pair')
+      if(t.fingerHold>=24)failures.push('sustained finger load '+i)
+    }
     // Older archives only reported the floor peak. Never compare
     // one of those with a run that measures both kinds of impact.
     if('selfHeadN' in t||'selfHeadN' in base){

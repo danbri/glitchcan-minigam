@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { initial, validate, parity, fit, replay, policy, compare, traceMotor, traceBrain, persistence, explore, width, block, telemetry, actionStart } from '../scripts/ana-ctrnn.mjs'
+import { initial, validate, parity, fit, replay, policy, compare, traceMotor, traceBrain, seatPersistence, persistence, explore, width, block, telemetry, actionStart } from '../scripts/ana-ctrnn.mjs'
 import { random } from '../scripts/ana-stability.mjs'
 import { checkedWeights, parameterCount, cells, features, outputs } from '../src/engine/ana/ctrnn-gpu.js'
 
@@ -17,7 +17,7 @@ function fixture(){
   return {m,path}
 }
 
-for(const rho of [0,persistence])test('PPO gradient matches central differences for all weights with correlation '+rho,()=>{
+for(const rho of [0,...seatPersistence])test('PPO gradient matches central differences for all weights with correlation '+rho,()=>{
   const {m,path}=fixture()
   for(const [t,s] of path.entries()){s.rho=rho;s.armActive=t%5>=2}
   const {grad}=policy(m.actor,[path]), tau=cells*(features+cells+1)
@@ -347,4 +347,77 @@ test('parallel seat practice uses independent smooth exploration in the two form
     assert.notEqual(a[i],a[i-block])
     assert.ok(Math.abs(a[i+width]-persistence*a[i]-Math.sqrt(1-persistence**2)*b[i+width])<1e-6)
   }
+})
+
+test('sustained efforts carry only the last noise of their own actor across dispatches',()=>{
+  for(const rho of seatPersistence.slice(1)){
+    const first=new Float32Array(5*block),next=new Float32Array(first.length),independent=new Float32Array(first.length)
+    explore(first,random(4),true,1,null,rho)
+    explore(next,random(7),true,1,first,rho)
+    explore(independent,random(7),false)
+    assert.deepEqual(next.slice(0,block),independent.slice(0,block))
+    for(let actor=1;actor<5;actor++)for(let j=0;j<outputs;j++){
+      const i=actor*block+actionStart+j
+      const expected=rho*first[i+block-width]+Math.sqrt(1-rho*rho)*independent[i]
+      assert.ok(Math.abs(next[i]-expected)<1e-6)
+    }
+    explore(next,random(7),true,1,null,rho)
+    for(let actor=1;actor<5;actor++){
+      const i=actor*block+actionStart
+      assert.deepEqual(next.slice(i,i+outputs),independent.slice(i,i+outputs))
+    }
+  }
+})
+
+test('hand loading is diagnostic and requires concurrent foot support after sitting',async()=>{
+  const {recoveryScore}=await import('../scripts/ana-ctrnn.mjs')
+  const s={grounded:true,satAt:60,ticks:80}
+  function step(feet,right,left,digits=0){
+    const f=new Float32Array(width)
+    f.set([right,left,.25],features-3)
+    f.set([digits,0,right+left-digits],telemetry+28)
+    f.set([.05,.3,.8,.12,feet,.6,.1,.5,.15],telemetry+2)
+    f.set([.36,.25,0,1,.1,0,0,0,.1,.6],telemetry+17)
+    s.ticks++
+    return recoveryScore(s,f)
+  }
+  for(let i=0;i<28;i++)step(0,.3,.3)
+  assert.equal(s.assistHold,0)
+  for(let i=0;i<24;i++)step(.12,0,0)
+  const unassisted=step(.12,0,0)
+  assert.equal(step(.12,.1,0),unassisted)
+  for(let i=0;i<23;i++)step(.12,0,.12)
+  step(.12,0,0)
+  assert.equal(s.assistTicks,0)
+  assert.equal(s.assistHold,24)
+  assert.ok(!s.recovered&&!s.liftedAt)
+})
+
+test('heavy finger support cannot substitute for a palm or pass a recovery screen',async()=>{
+  const {recoveryScore,recoveryScreen}=await import('../scripts/ana-ctrnn.mjs')
+  for(const side of [0,1]){
+    const s={grounded:true,satAt:80,ticks:100}
+    const f=new Float32Array(width)
+    f.set([.05,.23,.8,.17,.2,.3,.1,.5,.15],telemetry+2)
+    f.set([.36,0,0,1,.1,0,0,0,.1,.6],telemetry+17)
+    f[features-3+side]=.3
+    f[telemetry+28+side]=.3
+    for(let i=0;i<24;i++){s.ticks++;recoveryScore(s,f)}
+    assert.equal(s.fingerHold,24)
+    assert.equal(s.assistHold,0)
+    assert.equal(s.liftHold,0)
+    const loaded=recoveryScore({...s},f)
+    f[telemetry+28+side]=0;f[telemetry+30]=.3
+    assert.ok(recoveryScore(s,f)>loaded)
+    assert.equal(s.fingerTicks,0)
+    assert.equal(s.fingerHold,24)
+    assert.equal(s.liftHold,1)
+    assert.equal(s.assistHold,1)
+  }
+  const dir='../docs/people-body/captures/ctrnn-52883761350/stream-2-trial-2.jsonl'
+  const [base,trial]=readFileSync(new URL(dir,import.meta.url),'utf8').trim().split('\n').map(JSON.parse)
+  base.stats[3].fingerHold=0
+  assert.throws(()=>recoveryScreen(base.stats,trial.stats),/digital support/)
+  trial.stats[3].fingerHold=24
+  assert.ok(recoveryScreen(base.stats,trial.stats).includes('sustained finger load 3'))
 })

@@ -1,6 +1,6 @@
 import { defaultWeights, features } from '../src/engine/ana/ctrnn-gpu.js'
 import { interval, random } from './ana-stability.mjs'
-import { block, width, actionStart, telemetry, explore, persistence, fit, parity, compare, advance, recoveryScore, recoveryScreen, branchQuality } from './ana-ctrnn.mjs'
+import { block, width, actionStart, telemetry, explore, seatPersistence, fit, parity, compare, advance, recoveryScore, recoveryScreen, branchQuality } from './ana-ctrnn.mjs'
 import { motorBatch, studioActor } from '../src/engine/ana/motor-gpu.js'
 
 export async function run({device,module,model,minutes,seed,errors,recovery}){
@@ -29,9 +29,10 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
     const scenes=actors.map(a=>a.scene)
     let peers=[]
     const rehearsal=30 // three seconds, five complete PPO rollouts
-    const practiceEnd=limit+(recovery&&train?rehearsal:0)
+    let previousNoise=null
+    let practiceEnd=limit+(recovery&&train?rehearsal:0)
     try{
-      const stats=actors.map(()=>({ticks:0,fall:0,steady:0,down:0,headN:0,selfHeadN:0,speed:0,rms:0,peak:0,slip:0,reward:0}))
+      const stats=actors.map(()=>({ticks:0,fingerHold:0,fall:0,steady:0,down:0,headN:0,selfHeadN:0,speed:0,rms:0,peak:0,slip:0,reward:0}))
       let paths=actors.map(()=>[]),step=0
       for(;step<practiceEnd;step++){
         if(recovery&&train){
@@ -39,13 +40,16 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
           // even when neither fall has reached the feet yet.
           if(step===24)actors[0].mode='chair'
           if(step===36)actors[0].mode='balance'
-          if(step===limit){
+          if(step>=limit&&(step-limit)%rehearsal===0){
             // The two lateral-push trials finished at the end of the
             // full episode. Use those lanes for independent efforts
             // from the same seated body. Start all three together.
             const seat=[...branches].filter(([,b])=>b.stats.satAt)
               .sort((a,b)=>b[1].quality-a[1].quality)[0]?.[0]
             if(seat!==undefined){
+              // Three separate bouts with fresh actions and updated
+              // weights. Only training sees a restored GPU bookmark.
+              practiceEnd=limit+rehearsal*seatPersistence.length
               peers=[1,2,seat]
               for(const i of [1,2]){
                 actors[i].mode='rise'
@@ -59,13 +63,18 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
               starts[i]=saved.tick-step*interval
               stats[i]={...copy,ticks:0,steady:0,speed:0,rms:0,peak:0,reward:0,headN:0,selfHeadN:0,
                 down:0,fall:0,riseTicks:0,absoluteWork:0,carry:0,stoodAt:null,recovered:false,
-                highestSupportedHip:undefined,lightestSeat:undefined}
+                highestSupportedHip:undefined,lightestSeat:undefined,assistTicks:0,assistHold:0,fingerTicks:0,fingerHold:0}
             }
           }
         }
         if(step===impact)for(let i=1;i<count;i++)actors[i].runtime.ana_push(...push[i])
         const tape=new Float32Array(size/4)
-        if(train)explore(tape,rng,recovery,peers.length?1:3)
+        const bout=peers.length?Math.floor((step-limit)/rehearsal):0
+        const rho=seatPersistence[bout]
+        const carry=bout&&step%6?previousNoise:null
+        if(train)explore(tape,rng,recovery,peers.length?1:3,carry,rho)
+        previousNoise=bout?tape:null
+        const terminal=step+1===limit||(step>=limit&&(step+1-limit)%rehearsal===0)
         device.queue.writeBuffer(practice,0,tape)
         for(let k=0;k<interval;k+=8){
           const status=await batch.step(actors,8)
@@ -104,8 +113,7 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
             s.rms+=square;s.peak=Math.max(s.peak,peak)
             const slice=(a,b)=>[...data.subarray(p+a,p+b)]
             paths[i].push({x:slice(0,features),before:slice(features,actionStart),after:slice(telemetry+11,telemetry+17),
-              action:slice(actionStart,telemetry),armActive:!!data[p+telemetry+20],recovering:fallTrial&&!!s.grounded,rho:train&&fallTrial&&k?persistence:0,noise:[...tape.subarray(p+actionStart,p+telemetry)],reward,active,terminal:k===interval-1&&
-                (step+1===limit||step+1===practiceEnd)})
+              action:slice(actionStart,telemetry),armActive:!!data[p+telemetry+20],recovering:fallTrial&&!!s.grounded,rho:train&&fallTrial&&(k||carry)?rho:0,noise:[...tape.subarray(p+actionStart,p+telemetry)],reward,active,terminal:k===interval-1&&terminal})
           }
         }
         if(recovery&&train&&step<limit){
@@ -120,7 +128,7 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
           }
         }
         if((step+1)%6===0){
-          if(peers.length&&step+1===limit+6){
+          if(peers.length&&(step+1-limit)%rehearsal===6){
             const first=i=>paths[i][0].x.concat(paths[i][0].before)
             const ref=first(peers[0])
             for(const i of peers.slice(1))if(first(i).some((x,j)=>Math.abs(x-ref[j])>1e-5))
@@ -132,6 +140,7 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
           const results=stats.map(s=>({...s,rms:Math.sqrt(s.rms/s.ticks),steady:s.steady/s.ticks,
             speed:s.speed/s.ticks,reward:s.reward/s.ticks}))
           if(train||step+1===limit)await window.record({id,stage,steps:step+1,
+            ...(peers.length?{bout,correlation:rho,boutEnd:terminal}:{}),
             ...(recovery&&train?{practice:step>=limit?'branch':'whole',peers,branches:[...branches].map(([i,b])=>[i,b.saved.tick,b.stats.satAt?'seat':i===0?'squat':'partial'])}:{}),seed,push,impact,objects,error,
             updates:model.updates,samples:model.samples,stats:results,snapshot:train?model:undefined})
           if(step+1===practiceEnd)return results
