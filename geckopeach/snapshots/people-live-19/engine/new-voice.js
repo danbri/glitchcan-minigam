@@ -853,7 +853,8 @@ class SentenceTimer extends Timer {
     const lengthOf = s.syllables.map((y) => phones[y.phones.at(-1)].t1 - phones[y.phones[0]].t0)
     const inputs = s.pitchInputs(lengthOf)
     let pitch = style ? style.melody(inputs) : readBothWays(this.pitch, inputs)
-    if (style && this.older) { // a part of the older melody, in the units of the readers
+    // A part of the older melody, in the units of the readers. Not in a question for yes or no: the older melody ends each sentence low.
+    if (style && this.older && !style.rise) {
       const older = readBothWays(this.pitch, inputs)
       const up = (this.higher - this.reading.middle) / 3
       pitch = pitch.map((four, k) => Array.from(four, (v, j) => v + this.older * (older[k][j] + up - v)))
