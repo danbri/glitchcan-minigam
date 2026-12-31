@@ -11,6 +11,7 @@ Use a WebMCP-capable browser with an assistant connected to that tab. Keep the p
 | Tool | Input | Reading or effect |
 | --- | --- | --- |
 | `holosuite_balance` | `{}` | Loaded round, tick, settings, tilt, support, velocity and peaks |
+| `holosuite_stance` | `{"samples":5}` | Last 1–60 displayed frames. Sole centres, right load fraction, knee bends, pitch, calf and splenius activations and PPO terms |
 | `holosuite_muscles` | `{"match":"soleus"}` or `{"limit":150}` | IDs, CTRNN excitation, integrated activation and solver tension |
 | `holosuite_joints` | `{"match":"knee"}` | Angles, rates and five filtered network inputs. Omit the filter for all 82 axes |
 | `holosuite_trace` | `{"samples":30,"id":12}` | Up to 60 recent displayed frames and optional muscle history. Restart clears it |
@@ -31,7 +32,8 @@ async function opening(limp = false, cues = {}) {
     const state = await read('trial', { action: 'step', ticks })
     const { muscles } = await read('muscles', { limit: 150 })
     const { joints } = await read('joints', { match: 'knee' })
-    frames.push({ state, muscles, joints })
+    const { frames: [feedback] } = await read('stance')
+    frames.push({ state, muscles, joints, feedback })
   }
   return frames
 }
@@ -47,4 +49,15 @@ Use Balance on flat ground with zero wind and boot load. Cues replace the entire
 
 At Ana's reference scale 12 ticks are 50 ms. The initial pose has no measured forces. A displayed sample is the last completed tick of that frame. Several ticks can pass between frames. The joint sensors are normalized and filtered before integration, while the reported angles and velocities are the resulting physical state. Tension is in solver units and can include passive contributions.
 
-The support centre weights ground contacts by normal impulse. Its horizontal offset from the centre of mass is a diagnostic, not a stability criterion. It is absent in flight. Check the sign of forward velocity, knee extension, head and pelvis pitch, load sharing and muscle recruitment together. A moving recovery may need substantial separation. Compare matched early trajectories before changing PPO rewards.
+The Balance tool weights **all** ground contacts by normal impulse and reports mass centre minus pressure centre. The Stance tool uses **only the feet** and gives the opposite sign in `pressureMinusComXZ`. Positive X means foot pressure is ahead of the mass centre. Each unloaded sole has a null centre. Pairs are right then left. The tool reads sampled frames, so use explicit steps for comparisons. PPO reads every completed transition.
+
+## Quiet standing feedback
+
+The [same function](../../src/engine/ana/stance-feedback.js) scores the physical result in PPO and the lab. In other movements the tool gives a hypothetical quiet-stance reading. It never controls the body. The assumptions below are tunable training hypotheses.
+
+- Pressure favours roughly shared loads and a plantar centre near the estimated capture point. This is the horizontal mass centre plus velocity times the square root of height divided by gravity. A forward pressure shift can brake forward drift but worsen backward drift.
+- Bend favours 5–14° on both knees. A locked knee or a deep squat reduces the score. Head favours level pitch. All three terms fade with loss of foot support, extra support elsewhere or low mass centre.
+- Calf cost increases when pressure leads the capture point while the body drifts backward. It uses the mean activation of both gastrocnemius heads and soleus on each side. Neck cost increases when splenius capitis is active with the head tilted back beyond 8°. These costs fade from 300 to 600 ms. There is no fixed muscle target.
+- The bonus rate is 0.22 × pressure + 0.14 × bend + 0.10 × head − 0.06 × calf cost − 0.05 × neck cost. Training multiplies this rate by the body's step duration alongside existing stability, effort and impact terms. Paired controls receive identical scoring. Neither a high bonus nor delayed floor contact counts as a completed stand.
+
+Held-out comparisons report mean terms over the opening and full windows (about 0.3 and 1.4 seconds). In these terms `head` means pitch quality. The outer `head` field still measures peak head contact. Compare policies within a single assessment because scores before this curriculum omit the additional terms.

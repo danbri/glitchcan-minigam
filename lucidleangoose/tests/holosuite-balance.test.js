@@ -48,10 +48,28 @@ test('WebMCP offers only bounded trial controls and reads one committed snapshot
   const tools={},sent=[]
   const lab=balanceLab(args=>{sent.push(args);return {ok:true}},{registerTool(t){tools[t.name]=t}})
   await lab.bridge.ready
-  assert.equal(lab.bridge.tools.length,5)
+  assert.equal(lab.bridge.tools.length,6)
   assert.equal(tools.holosuite_balance.annotations.readOnlyHint,true)
   const a=actor()
+  const r=a.balanceReport
+  r[1969]=3
+  r.set([.5*9.81*60,.5*9.81*60,0],23)
+  r.set([.05,.96,0,-.12,0,0],1991)
+  for(const [j,b] of [12,15,4].entries()){
+    const i=2000+16*j
+    r[i+1]=b;r[i+2]=1001;r[i+11]=1;r[i+5]=[.1,.16,.9][j]
+  }
+  r[terrain-muscleCount+26]=.3
+  r[terrain-muscleCount+71]=.12
   lab.record(a,{move:'balance'})
+  const [sample]=(await tools.holosuite_stance.execute({})).structuredContent.frames
+  assert.equal(tools.holosuite_stance.annotations.readOnlyHint,true)
+  assert.deepEqual(sample.stance.pressureMinusComXZ,[.08,0])
+  assert.deepEqual(sample.stance.soleXZ,[[.1,0],[.16,0]])
+  assert.deepEqual(sample.stance.calf,[.1,0])
+  assert.deepEqual(sample.stance.splenius,[0,.12])
+  assert.ok(sample.stance.terms.calfCost>0)
+  assert.ok((await tools.holosuite_stance.execute({samples:61})).isError)
   const all=(await tools.holosuite_muscles.execute({limit:150})).structuredContent
   assert.equal(all.muscles.length,150)
   assert.equal(all.tick,120)

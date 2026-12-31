@@ -46,8 +46,11 @@ test('quiet feedback distinguishes rotation, slipping, unloading and other suppo
   }
 })
 test('even six falls can improve. Avoid independent vetoes for small secondary changes',()=>{
-  const row={standing:false,grounded:1,early:.5,quality:.2,held:.06,head:0,digits:.3,effort:.1,variation:.2}
+  const terms={pressure:.5,bend:.3,head:.6,calfCost:.02,neckCost:.1,bonus:.2058}
+  const row={opening:terms,stance:terms,standing:false,grounded:1,early:.5,quality:.2,held:.06,head:0,digits:.3,effort:.1,variation:.2}
   const base=summary(Array(6).fill(row))
+  assert.ok(improves({...base,opening:{...terms,pressure:.501,bonus:.20602}},base))
+  assert.throws(()=>summary(Array(6).fill({...row,opening:null})))
   const better={...base,quality:base.quality+.000001}
   assert.ok(improves(better,base))
   assert.ok(improves({...base,held:base.held+.001,digits:.301,variation:.201},base))

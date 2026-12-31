@@ -16,6 +16,14 @@ export function summary(rows){
     assert.equal(typeof row.standing,'boolean')
     scores.standing+=Number(row.standing)
     scores.falls+=Number(row.grounded!==null)
+    for(const window of ['opening','stance']){
+      const terms=scores[window]??={}
+      for(const k of ['pressure','bend','head','calfCost','neckCost','bonus']){
+        const v=row[window]?.[k]
+        assert.ok(Number.isFinite(v)&&v>=(k==='bonus'?-.11:0)&&v<=1+1e-6)
+        terms[k]=(terms[k]??0)+v/rows.length
+      }
+    }
     for(const key of ['early','quality','held','head','digits','variation','effort','grounded']){
       const v=key==='grounded'&&row.grounded===null?1.4:row[key]
       assert.ok(Number.isFinite(v)&&v>=0)
@@ -31,6 +39,7 @@ export function summary(rows){
 // or reduced effort alone cannot qualify a candidate.
 export function stanceScore(s){
   return s.held+.3*s.early+1.4*s.quality+.1*s.grounded
+    +.3*s.opening.bonus+1.4*s.stance.bonus
     -.3*s.effort-.02*s.variation-.01*s.digits
 }
 
@@ -40,7 +49,9 @@ export function improves(a,b){
   // against transferring substantial new impact to the fingers.
   if(a.grounded<b.grounded-.1||a.digits>Math.max(.5,b.digits))return false
   if(a.standing>b.standing||a.falls<b.falls)return true
-  return (a.held>b.held||a.quality>b.quality||a.early>b.early)&&stanceScore(a)>stanceScore(b)
+  const physicalGain=['opening','stance'].some(w=>
+    ['pressure','bend','head'].some(k=>a[w][k]>b[w][k]))
+  return (a.held>b.held||a.quality>b.quality||a.early>b.early||physicalGain)&&stanceScore(a)>stanceScore(b)
 }
 
 if(import.meta.main){

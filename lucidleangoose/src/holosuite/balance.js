@@ -1,6 +1,7 @@
 import { muscleCount, muscleReport, terrain, secondsPerTick } from '../engine/ana/anatomy-gpu.js'
 import { features, cells, goals, goalInputs, contextCount, jointFields } from '../engine/ana/ctrnn-gpu.js'
 import { jointLabels, muscleRows, project } from './circuit.js'
+import { stanceFeedback } from '../engine/ana/stance-feedback.js'
 import { registerTools } from '../webmcp.js'
 
 const rows=muscleRows()
@@ -32,19 +33,27 @@ export function levels(links,scale=1) {
 // Contact impulses are in solver coordinates. Fractions avoid conflating
 // normalization with SI force. A pressure centre is undefined in flight.
 function support(r,scale,com){
-  const load=[0,0,0],centre=[0,0,0]
+  const load=[0,0,0],centre=[0,0,0],soles=[[0,0],[0,0]]
   for(let j=0;j<r[1969];j++){
     const i=2000+16*j
     if(r[i+2]!==1001 || !(r[i+11]>0))continue
     const b=r[i+1],w=r[i+11]
-    load[b===12?0:b===15?1:2]+=w
+    const side=b===12?0:b===15?1:2
+    load[side]+=w
+    if(side<2){
+      soles[side][0]+=w*r[i+5]
+      soles[side][1]+=w*r[i+7]
+    }
     for(let k=0;k<3;k++)centre[k]+=w*r[i+5+k]*scale
   }
   const total=load.reduce((a,b)=>a+b,0)
-  if(!total)return null
+  const feet=load[0]+load[1]
+  const delta=feet?[0,1].map(k=>(soles[0][k]+soles[1][k])/feet-r[1991+2*k]):null
+  const soleXZ=soles.map((v,i)=>load[i]?v.map(x=>round(scale*x/load[i])):null)
+  if(!total)return {all:null,delta,soleXZ}
   const pressure=centre.map(x=>x/total)
-  return {normalShare:load.map(x=>round(x/total)),pressureM:pressure.map(round),
-    comMinusPressureXZ:[0,2].map(i=>round(com[i]-pressure[i]))}
+  return {delta,soleXZ,all:{normalShare:load.map(x=>round(x/total)),pressureM:pressure.map(round),
+    comMinusPressureXZ:[0,2].map(i=>round(com[i]-pressure[i]))}}
 }
 
 export function observe(actor){
@@ -58,7 +67,8 @@ export function observe(actor){
   const centre=Array.from(r.subarray(1973,1976))
   summary.centreM=centre.map(round)
   summary.velocityMS=Array.from(r.subarray(1976,1979),v=>round(v/r[1972]))
-  summary.support=support(r,scale,centre)
+  const {all,soleXZ,delta}=support(r,scale,centre)
+  summary.support=all
   summary.kneeFlexDeg=[20,26].map(j=>round(deg*r[32+2*j]))
   const activations=r.slice(terrain-muscleCount,terrain)
   const tension=activations.map((_,i)=>r[muscleReport+3*i])
@@ -67,7 +77,19 @@ export function observe(actor){
   summary.peak={excitation:peak(command),activation:peak(activations),tension:peak(tension)}
   const joints=r.slice(32,terrain-muscleCount)
   const sensors=brain?.slice(contextCount,contextCount+jointLabels.length*jointFields.length)
-  return {summary,command,activations,tension,joints,sensors}
+  // The studio instantiates reference Ana (unit mass scale). Report
+  // 23..25 holds solved normal loads, 1991..96 the reference CoM and speed.
+  const bw=r[1972]*9.81
+  const frame=terrain+64+18*16
+  const p={right:r[23]/bw,left:r[24]/bw,other:r[25]/bw,com:r[1992]-r[15],
+    copX:delta?.[0]??0,copZ:delta?.[1]??0,vx:r[1994],vz:r[1996],
+    kneeR:r[72],kneeL:r[84],headPitch:Math.atan2(-r[frame+6],r[frame+7])}
+  const {calf,splenius,split,...terms}=stanceFeedback(p,i=>activations[i],tick*secondsPerTick(scale))
+  const stance={soleXZ,pressureMinusComXZ:delta?.map(v=>round(v*scale))??null,
+    loadBW:[p.right,p.left,p.other].map(round),rightShare:split===null?null:round(split),
+    calf:calf.map(round),splenius:splenius.map(round),
+    terms:Object.fromEntries(Object.entries(terms).map(([k,v])=>[k,round(v)]))}
+  return {summary,command,activations,tension,joints,sensors,stance}
 }
 
 const gaugeNames={head:'Head',shoulders:'Shoulders',hips:'Hips',knees:'Knees'}
@@ -162,6 +184,13 @@ export function balanceLab(submit,context){
     return [
       tool('balance','Read the last Holosuite frame, spirit levels, knee flexion, support and centre of mass. '+units,
         {},()=>({units,...latest().summary})),
+      tool('stance','Read quiet-stance PPO feedback at recent displayed ticks. Compare sole pressure, drift, knee bend, head pitch and calf / neck activations. Read-only.',
+        {samples:integer(1,60)},({samples=1})=>({
+          ppo:latest().summary.ppo,
+          units:'Right then left. Sole centres and plantar pressure minus mass centre in metres XZ. Loads in body weights, right / left / other. Activations 0–1, calf averages both gastrocnemius heads and soleus. Terms are quiet-stance diagnostics, bonus per second. Missing solve is null.',
+          frames:trace.slice(-samples).map(({summary:s,stance})=>({tick:s.tick,seconds:s.seconds,
+            velocityMS:s.velocityMS,kneeFlexDeg:s.kneeFlexDeg,headPitchDeg:s.levels.head.pitch,stance:stance??null}))
+        })),
       tool('muscles','Read named CTRNN excitations, integrated activations and path tensions at the same tick. Filter by part of a muscle name.',
         {match:{type:'string',maxLength:80},offset:integer(0,149),limit:integer(1,150)},
         ({match='',offset=0,limit=20})=>{

@@ -9,7 +9,7 @@ import { interval } from '../scripts/ana-stability.mjs'
 import { cohort } from '../scripts/ana-cohort.mjs'
 
 const stand={floor:0,hip:.95,com:1,up:1,speed:.01,spin:.1,offset:.05,slip:.01,
-  right:.48,left:.52,other:0,seat:0,palms:0,digits:0,head:0,selfHead:0,energy:.05,external:0}
+  right:.48,left:.52,other:0,seat:0,palms:0,digits:0,head:0,selfHead:0,energy:.05,external:0,copX:0,copZ:0,vx:0,vz:0,kneeR:.14,kneeL:.14,headPitch:0}
 const floor={...stand,hip:.13,com:.22,up:.07,right:0,left:0,other:1,seat:.4}
 const sit={...floor,com:.4,up:.85,seat:.68,right:.11,left:.11,other:.78,palms:.10}
 const transfer={...sit,hip:.24,right:.36,left:.4,seat:.14,other:.24}
@@ -210,4 +210,41 @@ test('stance trace uses the scorer boundaries and physical clock, including simu
     assert.deepEqual(stanceTrace(episode(hz,[floor,8])),{entered:null,exit:null,first:{}})
     assert.equal(stanceTrace(episode(hz,[stand,8])).exit,null)
   }
+})
+
+test('stance rewards distributed braking pressure and two soft knees on the successor only',()=>{
+  const reward=(p,stance=true)=>evaluateMotion(episode(240,[stand,1],[p,1]),'balance',stance).rewards[0]
+  for(const change of [{kneeR:-.04},{kneeL:1},{copX:.08},{copZ:-.08},{left:.3,right:.7},{headPitch:-.5}]){
+    const p={...stand,...change}
+    assert.ok(reward(stand)>reward(p))
+    assert.equal(reward(stand,false),reward(p,false))
+  }
+  const braking={...stand,copX:.05,vx:.16}
+  assert.ok(reward(braking)>reward({...braking,vx:-.16}))
+  assert.equal(reward(floor),reward({...floor,kneeL:1,headPitch:-.8}))
+  assert.throws(()=>reward({...stand,copX:NaN}),/physical observation/)
+})
+
+test('calf and neck costs depend on drift, pitch, activation and elapsed seconds',()=>{
+  const terms=(p,id,hz=240)=>{
+    const path=episode(hz,[p,interval])
+    for(const s of path){
+      s.local=s.local.slice()
+      s.local[4*id]=.2
+    }
+    return stanceWindow(path,1).terms
+  }
+  const backwards={...stand,copX:.075,vx:-.12},arched={...stand,headPitch:-.55}
+  for(const id of [24,25,26,60,61,62]){
+    assert.ok(terms(backwards,id).calfCost>0)
+    assert.equal(terms(arched,id).calfCost,0)
+    assert.equal(terms({...backwards,vx:.1},id).calfCost,0)
+    assert.ok(terms(backwards,id,24).calfCost<terms(backwards,id).calfCost)
+  }
+  for(const id of [35,71]){
+    assert.ok(terms(arched,id).neckCost>0)
+    assert.equal(terms(backwards,id).neckCost,0)
+    assert.equal(terms(backwards,id).calfCost,0)
+  }
+  assert.equal(terms(arched,34).neckCost,0)
 })

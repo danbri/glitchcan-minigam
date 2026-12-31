@@ -39,7 +39,7 @@ function samples(state,control=false){
         x:vector(F,()=>.1),local:vector(4*L.motors,()=>.15),
         physics:{floor:0,hip:down ? .16 : .94,com:down ? .27 : .95,up:down ? .25 : .99,
           speed:.07,spin:.2,offset:.05,slip:.05,right:down ? .03 : .5,left:down ? .03 : .5,
-          other:down ? .94 : 0,seat:down ? .6 : 0,palms:0,digits:0,head:0,selfHead:0,energy:.05,external:0}}
+          other:down ? .94 : 0,seat:down ? .6 : 0,palms:0,digits:0,head:0,selfHead:0,energy:.05,external:0,copX:0,copZ:0,vx:0,vz:0,kneeR:.14,kneeL:.14,headPitch:0}}
       const [next]=replayMuscles(actor,[s],prev)
       s.h=next.h
       s.mean=next.u

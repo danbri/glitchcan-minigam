@@ -1,12 +1,14 @@
 import { muscleKind, muscleLayout } from '../src/engine/ana/ctrnn-gpu.js'
+import { stanceFeedback } from '../src/engine/ana/stance-feedback.js'
 import { interval } from './ana-stability.mjs'
 import { solverHz } from '../src/engine/ana/anatomy-gpu.js'
 
 // Read-only measurements for the direct actuator tape. These are never
 // policy inputs. Positions and speeds use reference-body units, contact
 // loads use body weights, rigid kinetic energy is physical J/kg.
-export const measures=['floor','hip','com','up','speed','spin','offset','slip',
+const original=['floor','hip','com','up','speed','spin','offset','slip',
   'right','left','other','seat','palms','digits','head','selfHead','energy','external']
+export const measures=[...original,'copX','copZ','vx','vz','kneeR','kneeL','headPitch']
 
 // Observation frame 78 is unused between the batch header and body data.
 // Measure external impulse at the solver input, including wind drag.
@@ -39,9 +41,20 @@ export function measureWGSL(start){
      }
      let offset=length(vec(4).xz-.5*(foot(0).xz+foot(1).xz)-vec2f(.045,0.));
      let slip=max(length(vec(95).xz),length(vec(101).xz));
+     // Sole CoPs and loads come from the same solve. Exclude all other
+     // contacts. No previous report is valid on a reused lane at reset.
+     let feet=load(0)+load(1);
+     var copDelta=vec2f(0.);var pitch=0.;
+     if(x(3)>0.){
+       if(feet>0.){
+         copDelta=(load(0)*vec(92).xz+load(1)*vec(98).xz)/feet-vec(4).xz;
+       }
+       pitch=atan2(-last(headRow+6),last(headRow+7));
+     }
      let physical=array<f32,${measures.length}>(floorY,x(1)-floorY,x(5)-floorY,
        x(21),length(vec(8)),length(vec(12)),offset,slip,
-       load(0)/bw,load(1)/bw,x(27)/bw,seat,palms,digits,head,selfHead,energy,x(78));
+       load(0)/bw,load(1)/bw,x(27)/bw,seat,palms,digits,head,selfHead,energy,x(78),
+       copDelta.x,copDelta.y,x(8),x(10),q(20),q(26),pitch);
      for(var j=0u;j<${measures.length}u;j++){tape[at+${start}u+j]=physical[j];}
   `
 }
@@ -65,7 +78,7 @@ function checkPath(path){
     if(s.tick!==i||s.body!==first.body||s.seconds!==first.seconds)
       throw Error('Reset, gap or actor change within episode')
     if(typeof s.live!=='boolean'||measures.some(k=>!Number.isFinite(s.physics?.[k]))||
-       measures.slice(4).some(k=>s.physics[k]<0))throw Error('Invalid physical observation')
+       original.slice(4).some(k=>s.physics[k]<0))throw Error('Invalid physical observation')
     if(s.local?.length!==4*muscleLayout.motors||s.command?.length!==muscleLayout.motors)throw Error('Incomplete muscle measurements')
   }
 }
@@ -162,18 +175,25 @@ export function balanceQuality(p){
   return upright*calm(p.other,.05)*(.5+.5*feet)*motion
 }
 
+function feedback(s){
+  return stanceFeedback(s.physics,i=>s.local[4*i],s.tick*s.seconds)
+}
+
 export function stanceWindow(path,blocks){
   checkPath(path)
   const rows=path.slice(1,blocks*interval)
   if(rows.length!==blocks*interval-1)throw Error('Short stance recording')
   let held=0,longest=0,quality=0
-  for(const {physics:p} of rows){
+  const terms={pressure:0,bend:0,head:0,calfCost:0,neckCost:0,bonus:0}
+  for(const row of rows){
+    const p=row.physics,f=feedback(row)
+    for(const k in terms)terms[k]+=f[k]/rows.length
     held=support(p).stand?held+1:0
     longest=Math.max(held,longest)
     quality+=balanceQuality(p)
   }
   const {right,left,total,other,head,selfHead,digits}=support(rows.at(-1).physics).standChecks
-  return {quality:quality/rows.length,tail:held/rows.length,longest:longest*path[0].seconds,
+  return {terms,quality:quality/rows.length,tail:held/rows.length,longest:longest*path[0].seconds,
     loaded:right&&left&&total&&other&&head&&selfHead&&digits}
 }
 
@@ -242,7 +262,7 @@ export function evaluateMotion(path,task='recovery',stance=false,goal=0){
       // A broken hold starts from zero. Reward each extra instant of
       // sustained support, with no one-off bonus for repeatedly entering.
       const continuity=goal ? .5*unit(hold.stand/goal) : 0
-      rewards[t]=dt*(balanceQuality(q)+.1*Number(flags.stand)+continuity-cost)-.02*change
+      rewards[t]=dt*(balanceQuality(q)+feedback(next).bonus+.1*Number(flags.stand)+continuity-cost)-.02*change
     }
     standing=stable
   }

@@ -41,7 +41,8 @@ try{
     const results=data.map(({path})=>{
       verifyMuscleTape(actor,path)
       const {report:r}=evaluateMotion(path,'balance')
-      return {early:stanceWindow(path,stanceBlocks[0]).quality,quality:stanceWindow(path,14).quality,held:r.longest.stand,standing:r.standing,grounded:r.groundedAt,
+      const opening=stanceWindow(path,stanceBlocks[0]),trial=stanceWindow(path,14)
+      return {early:opening.quality,quality:trial.quality,opening:opening.terms,stance:trial.terms,held:r.longest.stand,standing:r.standing,grounded:r.groundedAt,
         firstExit:stanceTrace(path).exit,head:r.peakHead,digits:r.peakDigits,
         variation:r.commandVariation,effort:r.activationIntegral}
     })
