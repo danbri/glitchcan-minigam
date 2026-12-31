@@ -1,0 +1,10 @@
+"""The table of the short new texts, all from the sound.   python3 new.py <folder of say.mjs> <texts.json> <usual texts of 4 words or more, json> <new-old-older> ...
+Level: dB, less the middle of the usual texts of the same person. Readers (loud.py): middle 80 %, 1 word -3.4 to +4.6, 2 words -2.1 to +3.7, 3 words -3.9 to +2.6. up, end: sound.py."""
+import glob, json, sys, numpy as np, soundfile as sf; from level import level; from sound import ends
+d, T, Z = sys.argv[1], json.load(open(sys.argv[2])), json.load(open(sys.argv[3])); LOW = {1: -3.4, 2: -2.1, 3: -3.9}; T = {i: t for i, t in T.items() if len(t.split()) < 4}
+def of(f, i): X = [sf.read(g) for g in sorted(glob.glob(f'{d}/{f}/*/{i}.wav'))]; e = [v for v in (ends(*x, f[0] == 'w') for x in X) if v]; return [np.mean([level(*x)[0] for x in X]), *(np.mean(e, 0) if e else (np.nan, np.nan))]
+for g in sys.argv[4:]:
+    F = g.split('-'); usual = np.median([of(F[1], i)[0] for i in Z]); R = np.array([[of(f, i) for f in F] for i in T]); R[:, :, 0] -= usual; n = [len(t.split()) for t in T.values()]
+    print(f'\n{F[0]}: level | up | end, each: ' + ', '.join(F)); [print(f'{i} {t:22s}', ' | '.join(' '.join('%5.1f' % v for v in r[:, k]) for k in range(3)), '  SOFT' * bool(r[0, 0] < LOW[m]), '  2 UNDER' * bool(r[0, 0] < r[2, 0] - 2), '  NOT UP' * (not r[0, 1] >= 2)) for (i, t), r, m in zip(T.items(), R, n)]
+    for k, f in enumerate(F): v = R[:, k]; print(f'{f:12s} level {np.median(v[:, 0]):+.1f}, softest tenth {np.percentile(v[:, 0], 10):+.1f}; under the range of the readers {sum(a < LOW[m] for a, m in zip(v[:, 0], n))}, more than 2 dB under {F[2]} {sum(v[:, 0] < R[:, 2, 0] - 2)}, up by 2: {sum(v[:, 1] >= 2)} of {len(v)}, up {np.nanmean(v[:, 1]):.1f}, end {np.nanmean(v[:, 2]):.1f}, lowest end {np.nanmin(v[:, 2]):.1f}')
+    c = R[:, 0] - R[:, 1]; print(f'new less old: level {c[:, 0].mean():+.1f} (at most {c[:, 0].max():+.1f}, least {c[:, 0].min():+.1f}), end {np.nanmean(c[:, 2]):+.1f}; {sum(c[:, 0] > 2.5)} texts are more than 2.5 dB louder')

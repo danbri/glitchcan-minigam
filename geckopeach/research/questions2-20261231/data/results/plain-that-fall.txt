@@ -1,0 +1,20 @@
+874 questions, do not go up: 25 %; 285 others: 30 %
+woman                              516 do not go up  25 (2) %, the rest  25 (2) %  | other readers 161:  27 (3),  35 (4)
+with not                           207 do not go up  20 (3) %, the rest  27 (2) %  | other readers  50:  28 (6),  31 (3)
+starts with and, but, so           100 do not go up  32 (5) %, the rest  24 (2) %  | other readers  24:  17 (8),  31 (3)
+is, are, was                       218 do not go up  24 (3) %, the rest  25 (2) %  | other readers  63:  33 (6),  29 (3)
+do, did                            222 do not go up  20 (3) %, the rest  27 (2) %  | other readers  68:  26 (5),  31 (3)
+can, could                          66 do not go up  30 (6) %, the rest  25 (2) %  | other readers  30:  33 (9),  30 (3)
+will, would, shall                 119 do not go up  30 (4) %, the rest  24 (2) %  | other readers  30:  33 (9),  30 (3)
+subject you                        289 do not go up  27 (3) %, the rest  24 (2) %  | other readers  88:  24 (5),  33 (3)
+subject I, we                       90 do not go up  29 (5) %, the rest  25 (2) %  | other readers  32:  22 (7),  31 (3)
+do you think, know, suppose         73 do not go up  21 (5) %, the rest  25 (2) %  | other readers  29:  14 (6),  32 (3)
+under 6 words                      277 do not go up  24 (3) %, the rest  25 (2) %  | other readers  95:  28 (5),  31 (3)
+over 14 words                      171 do not go up  23 (3) %, the rest  26 (2) %  | other readers  58:  40 (6),  28 (3)
+comma inside                       254 do not go up  28 (3) %, the rest  24 (2) %  | other readers  65:  37 (6),  28 (3)
+last sentence of the paragraph     438 do not go up  24 (2) %, the rest  26 (2) %  | other readers 164:  29 (4),  31 (4)
+first of the paragraph             441 do not go up  22 (2) %, the rest  28 (2) %  | other readers 166:  32 (4),  28 (4)
+ever, any                           73 do not go up  36 (6) %, the rest  24 (2) %  | other readers  33:  24 (7),  31 (3)
+last word small                    227 do not go up  25 (3) %, the rest  25 (2) %  | other readers  65:  31 (6),  30 (3)
+all together: right order of a pair, 50 % = nothing: learned 62 %, other readers 45 %
+43 readers with 8 or more: do not go up, 10, 25, 50, 75, 90 %: [ 1.  9. 27. 38. 53.]

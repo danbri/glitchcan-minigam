@@ -1,0 +1,90 @@
+
+womanask2: level | up | end, each: womanask2, womanask, womandrift
+k01 Water?                   0.5  -3.4   0.3 |   8.3   8.5   2.7 |   7.7   7.3   2.2   
+k02 Monday?                  1.6  -2.9   0.1 |   5.3   5.1   4.1 |   4.7   4.6   3.5   
+k03 Already?                 1.4   1.0   1.9 |   7.2   7.5   2.8 |   3.3   1.8  -4.9   
+k04 Outside?                -1.8  -2.1  -2.1 |   7.6   7.2   3.5 |   6.1   5.6   2.9   
+k05 Upstairs?               -0.9  -0.9  -1.2 |   4.2   6.5   1.5 |   2.7   4.2  -0.0   
+k06 Anything else?          -0.0  -0.0   0.2 |   3.5   3.5   1.8 |   2.1   2.1   1.3   
+k07 Another cup?             0.7   0.7   0.7 |   4.8   4.2   3.6 |   4.2   0.7   2.7   
+k08 With sugar?             -1.3  -1.5  -1.8 |   8.8   8.3   6.9 |   5.8   5.5   5.0   
+k09 This one?               -0.9  -1.1  -1.9 |   3.8   3.8   4.2 |   1.8   1.6   1.5   
+k10 Your sister?            -3.3  -4.3  -3.6 |   7.4   6.8   3.8 |   6.5   3.4   3.0   SOFT  
+k11 Next week?              -1.5  -2.3  -1.7 |   6.9   7.7   2.1 |   5.5   3.0  -0.3   
+k12 Any questions?           1.2   1.0   0.9 |   8.3   8.0   4.3 |   5.7   1.8   1.8   
+k13 All right?               0.1   0.1   0.1 |   3.9   4.0   1.9 |   2.4   2.0  -0.8   
+k14 Is it?                   1.6  -0.6   1.1 |   9.4  12.2   1.9 |   5.2   7.4   1.3   
+k15 Was she?                -0.7  -1.1  -1.0 |   6.5   6.9   1.1 |   1.8   1.8  -0.0   
+k16 Did they?                2.1  -2.3   2.0 |   5.6   6.8   4.1 |   4.8   3.0   2.7   
+k17 Can you swim?           -0.6  -1.5  -0.6 |   5.2   3.9   5.8 |   4.0   1.3   3.7   
+k18 Are you hungry?          1.1   1.1   0.9 |   3.3   5.1   2.1 |   2.1   4.1  -3.6   
+k19 Is it broken?            0.0  -0.3   0.2 |   9.4  12.9   7.3 |   7.8   8.9   6.2   
+k20 Do you smoke?           -0.1  -0.7  -1.1 |   5.0   4.4   0.9 |   3.8   2.3  -0.3   
+k21 After lunch?            -1.2  -1.7  -1.5 |   3.3   2.5   2.0 |   2.4   1.0   1.2   
+k22 In the garden?           1.9   1.6   1.6 |   7.9   8.2   3.1 |   7.6   7.0   1.3   
+k23 Four of them?            1.3  -0.8   1.3 |   3.8   3.8   3.7 |   3.9   3.8   0.7   
+k24 Still raining?           0.8   0.8   0.1 |   4.7   4.7   5.8 |   3.4   3.4   1.6   
+k25 A new car?               1.3   1.3   1.1 |   6.1   6.1   1.3 |   5.3   5.3   0.9   
+k26 Too expensive?          -1.1  -1.5  -1.3 |   9.5   9.3   9.5 |   7.4   4.0   4.5   
+k27 On foot?                -0.4  -1.4  -0.2 |   5.2   2.1   1.4 |   3.9  -3.3   0.9   
+k28 By train?               -0.6  -1.0  -2.8 |   8.2   8.1   2.0 |   5.9   4.3   1.4   
+k29 Not yet?                 0.3  -0.9  -1.0 |   7.1   4.0   1.8 |   6.6  -0.1  -2.4   
+k30 Everybody?               1.6   1.0   1.3 |   5.1   4.9   4.8 |   4.9   4.8   4.1   
+k31 Really, Tom?             0.6   0.6  -0.1 |   3.7   3.7   2.1 |   2.5   2.5  -0.2   
+k32 My fault?                0.4   0.5  -0.5 |   7.4   7.4   0.8 |   6.4   6.4  -0.4   
+k33 The blue one?            1.4   1.0   0.7 |   7.5   8.0   4.0 |   5.6   4.4  -0.2   
+k34 Cold?                    0.6  -1.2   0.1 |   5.5   5.8   1.5 |   2.6   3.7   0.6   
+k35 Lost something?         -0.9  -1.5  -1.3 |   5.3   5.3   3.1 |   3.8   2.1   0.0   
+k36 Does it work?            1.3   1.3   1.2 |   3.4   3.4   3.9 |   1.9   1.9   2.7   
+k37 Was it good?             0.7   0.2   0.2 |   7.6   8.6   1.3 |   4.0   2.4  -0.1   
+k38 Sleeping?               -1.5  -4.3  -2.3 |   9.5   9.5   3.9 |   3.4   3.9   3.5   
+k39 Together?                0.1  -6.9  -0.8 |   8.5   8.6   5.1 |   8.1   3.9   4.0   
+womanask2    level +0.3, softest tenth -1.3; under the range of the readers 1, more than 2 dB under womandrift 0, up by 2: 39 of 39, up 6.3, end 4.6, lowest end 1.8
+womanask     level -0.9, softest tenth -3.0; under the range of the readers 5, more than 2 dB under womandrift 6, up by 2: 39 of 39, up 6.3, end 3.4, lowest end -3.3
+womandrift   level +0.1, softest tenth -2.0; under the range of the readers 2, more than 2 dB under womandrift 0, up by 2: 27 of 39, up 3.3, end 1.3, lowest end -4.9
+new less old: level +1.0 (at most +7.0, least -0.1), end +1.1; 5 texts are more than 2.5 dB louder
+
+manask2: level | up | end, each: manask2, manask, mancalm
+k01 Water?                   3.7   0.6   2.1 |   7.6   7.7   7.2 |   7.1   6.9   6.3   
+k02 Monday?                  1.6   1.1   1.9 |   5.4   5.3   2.7 |   5.0   5.0   1.4   
+k03 Already?                 1.6   1.3   1.7 |   3.6   3.6   8.8 |   2.9   1.7   8.2   
+k04 Outside?                -0.6  -1.8  -0.4 |   6.3   6.4   4.6 |   4.5   2.0   2.6   
+k05 Upstairs?               -0.6  -4.4  -1.4 |   9.5   9.8   1.7 |   6.8   5.1   0.8   
+k06 Anything else?          -0.7  -0.9  -1.0 |   6.3   6.3   0.9 |   4.4   3.8  -0.2   
+k07 Another cup?             1.8   1.8   1.3 |   7.8   7.9   2.9 |   6.1   6.3   1.6   
+k08 With sugar?              1.0   1.0   0.5 |   6.1   6.2   3.0 |   4.9   5.0   2.0   
+k09 This one?                1.7   1.9   0.9 |   6.1   8.2   2.6 |   4.9   7.0   0.9   
+k10 Your sister?            -1.2  -2.2  -1.2 |   5.6   5.1   7.2 |   4.6   1.3   5.3   
+k11 Next week?              -0.3  -0.3  -0.5 |   2.0   2.0   1.9 |   0.9   0.9  -0.2     NOT UP
+k12 Any questions?          -0.5  -0.5  -1.3 |   4.2   4.2   9.1 |   4.0   4.0   6.5   
+k13 All right?               2.3   2.1   2.2 |   8.2   9.9   4.5 |   7.0   7.0   2.9   
+k14 Is it?                   0.7   0.7   0.9 |   1.5   1.5   4.4 |   1.0   1.0   4.0     NOT UP
+k15 Was she?                -0.5  -3.1   0.4 |   7.1   7.1   5.1 |   2.4   2.6   2.1   
+k16 Did they?                1.9   1.9   1.5 |   3.8   3.8   3.3 |   2.3   2.3   1.6   
+k17 Can you swim?           -1.7  -2.9  -1.0 |   7.0   5.3   8.4 |   5.7   1.1   5.6   
+k18 Are you hungry?         -0.7  -2.7  -1.5 |   8.6  12.7   7.5 |   8.8   5.8   7.0   
+k19 Is it broken?            0.2  -1.8  -0.1 |  10.0  14.4   7.0 |   9.7   8.2   6.8   
+k20 Do you smoke?            0.0   0.0  -1.5 |   3.4   3.4   0.6 |   2.0   2.0  -1.5   
+k21 After lunch?             0.9   0.9  -0.2 |   6.9   7.5   1.2 |   5.7   6.3   0.3   
+k22 In the garden?           2.0  -2.4   1.7 |   9.6   9.4   3.7 |   9.2   5.8   2.8   
+k23 Four of them?            0.9  -1.9   0.5 |   4.9   4.9   6.6 |   5.3   5.4   4.8   
+k24 Still raining?          -0.5  -0.7  -0.5 |   5.9   6.0   7.9 |   5.8   4.5   7.8   
+k25 A new car?               1.5   1.1   2.6 |   3.3   3.3   2.5 |   3.0   2.1   2.4   
+k26 Too expensive?          -2.2  -2.4  -2.1 |   5.9   5.9   5.6 |   3.3   1.1   3.6   SOFT  
+k27 On foot?                 1.8   0.6   3.3 |   5.1   5.5   4.6 |   3.7   0.9   3.5   
+k28 By train?                1.2   1.2  -0.1 |   4.0   4.0   1.5 |   3.8   3.8   1.2   
+k29 Not yet?                 1.9   1.5   2.2 |   3.8   2.9   6.2 |   3.1   1.0   5.3   
+k30 Everybody?               2.0  -1.4   1.6 |   4.7   4.9   4.1 |   4.7   4.9   0.3   
+k31 Really, Tom?             0.7   0.2   0.2 |   3.5   3.8   2.7 |   2.6   1.3   1.5   
+k32 My fault?                1.5  -0.8   1.5 |   7.1   7.2   2.0 |   5.1  -0.2   1.0   
+k33 The blue one?            0.2   0.2  -0.5 |   6.6   6.7   3.9 |   6.8   6.9   3.4   
+k34 Cold?                    2.0   2.0   2.1 |   3.7   3.7   1.2 |   2.2   2.2   0.9   
+k35 Lost something?          0.7   0.6   0.2 |   9.0   8.7   9.1 |   7.8   0.9   5.5   
+k36 Does it work?            2.3   2.3   1.8 |   2.8   2.8   1.3 |   1.7   1.7  -1.5   
+k37 Was it good?             1.0   0.3  -0.1 |   6.4   6.3   1.5 |   4.0   1.8  -0.1   
+k38 Sleeping?               -0.9  -4.5  -3.0 |   9.6  11.1   4.8 |   3.7   4.6   2.8   
+k39 Together?                1.2   0.2   0.8 |   3.2   3.6   6.1 |   2.5   2.5   5.1   
+manask2      level +0.9, softest tenth -0.8; under the range of the readers 1, more than 2 dB under mancalm 0, up by 2: 37 of 39, up 5.8, end 4.6, lowest end 0.9
+manask       level +0.2, softest tenth -2.7; under the range of the readers 5, more than 2 dB under mancalm 7, up by 2: 37 of 39, up 6.1, end 3.5, lowest end -0.2
+mancalm      level +0.4, softest tenth -1.4; under the range of the readers 1, more than 2 dB under mancalm 0, up by 2: 30 of 39, up 4.4, end 2.9, lowest end -1.5
+new less old: level +1.0 (at most +4.4, least -0.2), end +1.1; 7 texts are more than 2.5 dB louder
