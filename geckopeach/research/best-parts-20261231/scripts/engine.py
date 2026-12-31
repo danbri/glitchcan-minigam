@@ -36,7 +36,7 @@ edit('new-voice.js', [
 PEOPLE.manstops = { ...PEOPLE.mansharp, stops: 'man' }
 PEOPLE.manmelody = { ...PEOPLE.mansharp, melody: 0.5 }
 PEOPLE.manboth = { ...PEOPLE.mansharp, stops: 'man', melody: 0.5, steady: true }
-PEOPLE.womanclear = { ...PEOPLE.womanboth, steady: true, clear: [[3150, 0], [3600, 4], [4000, 9], [4450, 6], [4700, 0]] }
+PEOPLE.womanclear = { ...PEOPLE.womanboth, steady: true, clear: [[3150, 0], [3600, 2], [4000, 4.5], [4450, 3], [4700, 0]] }
 PEOPLE.woman9light =''')])
 shutil.copy(H + '/../../../data/new-voice-stops-man.json', E + '/data/new-voice-stops-man.json')
 for f in ('new-voice-correction.json', 'new-voice-correction-sharp.json'): shutil.copy(H + '/../../../data/' + f, E + '/data/' + f)

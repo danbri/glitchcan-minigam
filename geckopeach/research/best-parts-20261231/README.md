@@ -129,3 +129,26 @@ If a part is good: an option (off by default), finite samples at all speeds, pit
   `both` has 3.2 (1.5) points **fewer** wrong words than `sharp`; both kinds of noise and both recognisers agree. Why (I): the stops open at better moments, and the melody is nearer to the one that the picture and the mouth know.
 
 **Answer 1: the man is good by all points of the rule.** UTMOS22 +0.039, more than 2 standard errors (2.8); SCOREQ and DistillMOS higher; wrong words not more but fewer; likeness 0.19 / 0.30 / 0.16 (limit 0.35); bands over 7.3 kHz within 0.1 dB. The gains of the stops and the melody add to the sharper pulses. For the owner to judge: this shows that programs prefer him, not that he sounds natural.
+- 05:22 UTC, **the two last trials of her colour** (M; words: 40 old texts, 0 dB; opinion: 23 choice texts, four noises;  = trial 3):
+
+40 texts, 439 words, 3512 words in noise for each form
+| form | at 0 dB | many | pink | Whisper | Parakeet | clear |
+|---|---|---|---|---|---|---|
+| wboth | 25.9 % | 34.1 % | 17.7 % | 26.9 % | 24.9 % | 0.8 % |
+| wstops | 24.9 % | 35.6 % | 14.2 % | 27.8 % | 22.0 % | 0.6 % |
+| c2 | 22.9 % | 30.1 % | 15.8 % | 23.8 % | 22.1 % | 0.8 % |
+| half | 24.0 % | 32.1 % | 15.9 % | 24.1 % | 23.9 % | 0.8 % |
+| teach | 23.0 % | 30.3 % | 15.8 % | 24.5 % | 21.5 % | 0.8 % |
+| wstops - wboth | -1.0 (1.0) | +1.6 (1.5) | -3.5 (1.2) | +1.0 (1.6) | -2.9 (1.1) | -0.2 (0.2) |
+| c2 - wboth | -2.9 (0.7) | -3.9 (1.1) | -1.9 (0.8) | -3.1 (1.1) | -2.8 (0.9) | +0.0 (0.0) |
+| half - wboth | -1.9 (0.4) | -1.9 (0.7) | -1.8 (0.5) | -2.8 (0.6) | -1.0 (0.7) | +0.0 (0.0) |
+| teach - wboth | -2.8 (0.6) | -3.8 (0.8) | -1.9 (0.9) | -2.3 (1.0) | -3.4 (1.0) | +0.0 (0.0) |
+
+| colour minus `wboth` | UTMOS22 | SCOREQ | DistillMOS | DNSMOS P.808 | NISQA (not used) |
+|---|---|---|---|---|---|
+| trial 3 | +0.001 (0.002) 13/23 | -0.030 (0.005) 3/23 | +0.037 (0.010) 18/23 | -0.029 (0.034) 10/23 | +0.029 (0.018) 14/23 |
+| half | +0.001 (0.001) 13/23 | -0.012 (0.003) 6/23 | +0.026 (0.008) 21/23 | +0.007 (0.026) 12/23 | +0.015 (0.010) 15/23 |
+| teacher | +0.004 (0.002) 17/23 | -0.019 (0.003) 2/23 | -0.035 (0.014) 5/23 | -0.000 (0.016) 10/23 | -0.058 (0.013) 4/23 |
+
+  All three colours give 2 to 3 points of the words back. **No colour keeps SCOREQ within 1 standard error**, because this judge moves nearly the same way in each text, so its error is very small (0.003 to 0.005 of a point). By the rule of 04:43 the choice is then **`half`**: the smallest loss in SCOREQ (-0.012) with not more wrong words than `wstops` (24.0 % and 24.9 %). Even the spectrum of af_heart herself loses SCOREQ points, so SCOREQ simply likes less sound at 3 to 5 kHz here (I).
+- **Said before the test:** I expect that the woman fails the point "SCOREQ within 1 standard error" on the new texts, by about 0.01, and passes the points of the words, UTMOS22 and likeness. I do not change the rule. `womanclear` is frozen now: `womanboth` + `steady: true` + `clear: [[3150, 0], [3600, 2], [4000, 4.5], [4450, 3], [4700, 0]]`. The sounds of trial 3 on the new texts were made but not scored. The clips `woman-colour` of commit c0b1899d6 are trial 3; I make them again.
