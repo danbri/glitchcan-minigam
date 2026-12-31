@@ -40,3 +40,40 @@ Second measure, another method (`../pulse-20261229/scripts/regular.py`, no pulse
 | change of the period from pulse to pulse in loud voice | ours 0.3 %, readers 0.5 to 1 % | the same |
 
 ## 5. Log
+- 07:15 UTC, **the measure passes its test** (M, made vowels with a sharp closing, `depth.py test`). Depth at 1 to 2.5 kHz at 110 Hz: no fault 31, white period changes of 0.25 / 0.5 / 1 / 2 %: 27 / 23 / 17 / 11 dB; slow wander 0.5 / 1 %: 27.5 / 24; noise -26 / -20 / -14 dB: 26.5 / 22 / 17. A higher voice reads higher with the same fault: 6 to 8 dB for each octave. After the correction for pitch (slope from the real readers, 4.5 dB for an octave for men) the same fault at 90 and 130 Hz agrees to 1.3 dB; for women 170 and 230 Hz to 1.1 dB at 1 to 2.5 kHz, but only to 2.3 dB at 2.5 to 5 kHz (limit 1.5: not met there). So the pitch of our voice and of the readers must be near, and it is (199 Hz; readers 174 to 249).
+- 07:35 UTC, **the answer to question 1: our voices are inside the range of real readers. They are not too regular over 1 kHz; they are only other than Kokoro** (M, 40 men and 29 women: 10 CMU ARCTIC, 8 HiFi-TTS, 2 DailyTalk, LJ Speech and 48 LibriTTS / LibriVox readers; all at the pitch, the pitch movement and the loudness of our voice; `data/range-men.json`, `range-women.json`):
+
+| depth, dB | readers: lowest / 10 % / middle / 90 % / highest | ours | Kokoro |
+|---|---|---|---|
+| man, 1 to 2.5 kHz | 6.9 / 8.0 / 9.4 / 11.3 / 12.2 | **7.2**: 38 of 40 men are MORE regular | 7.3 |
+| man, 2.5 to 5 kHz | 2.5 / 3.0 / 4.3 / 5.5 / 6.3 | **3.6**: 31 of 40 are more regular | 3.9 |
+| woman, 1 to 2.5 kHz | 8.8 / 13.3 / 16.9 / 19.6 / 22.0 | **19.4**: 4 of 29 are more regular, +0.8 SD | 14.6 |
+| woman, 2.5 to 5 kHz | 4.4 / 7.0 / 10.4 / 12.2 / 15.6 | **12.2**: 3 of 29, +0.7 SD | 8.7 |
+
+  (The numbers of the check, 5.7 and 18.6, had other texts and all windows.)
+- Same time, **the room explains a part of the rest** (M, `room.py`). A small room put on our dry voice (0.2 s, 10 to 15 dB under the voice) takes 0.5 to 1.4 dB from the man and 2.5 to 4 dB from the woman at 1 to 2.5 kHz. Readers sat in rooms, so without the room their depth is higher, and our woman is probably in their middle. Noise of the recordings takes nearly nothing (25 to 50 dB under the voice). Both errors go in the same direction, so "inside" is safe.
+- Same time, **second method, no pulse times** (M, `even.py`, 23 men on this machine, 29 women): irregular part at 1 to 3 and 3 to 7 kHz, man -1.2 and +2.0 dB (readers -3.2 to -0.1 and 1.2 to 3.1), woman -7.8 and -0.4 dB (-8.1 to -3.3 and -1.8 to 2.9): inside, both. The breath beats with the pulses as in readers (0.49 to 1.03; readers' middle 0.41 to 0.86). **So by the rule of section 4 the part "less regular over 1 kHz" stops here.** Forecast: man right, woman wrong (I had said 60 % outside).
+- Same time, **two other things that these tables show, and that I did not look for** (M):
+  1. **The man is not too regular but too rough in half-loud voice:** 4 to 8 dB under his loud part he has 5.6 dB at 1 to 2.5 kHz; the men have 5.0 to 12.1, middle 8.4; 39 of 40 are more regular (-1.7 SD). By the rule of section 4, read from the other side, this is OUTSIDE. Kokoro am_michael has the same fault (6.2, 37 of 40): our man probably has it from him.
+  2. **The woman's periods are the most even of all but one:** change from pulse to pulse 0.23 % (women 0.32 to 0.55, middle 0.41; 28 of 29 change more, -1.7 SD), slow change 0.52 % (0.61 to 1.10, middle 0.80; 28 of 29). The man is in the middle (0.66 %, readers 0.56).
+
+## 6. Second part: two small changes towards the middle of real readers (plan, 07:45 UTC, before any number of it)
+The task said: if inside, stop. So nothing is made less regular to be like Kokoro. But the two points above are outside or at the end of the range of real readers, so I test one small change for each.
+
+**Woman, `drift`:** the slow wander of the period that readers have, and no white jitter. From the two numbers (0.23 -> 0.41 % and 0.52 -> 0.80 %) follows a wander that keeps 0.8 to 0.85 from pulse to pulse, SD about 1 %, larger in weak voice (R, class `Uneven`). At most three trials of its size, goal: both numbers within 0.05 and 0.1 of the readers' middle; depth over 1 kHz must stay between the readers' 10 % and 90 %.
+**Man, `smooth`:** first the cause of the low depth at 1 to 2.5 kHz in half-loud voice, with parts taken out (noise, learned changes of the pulses, closing). Then the smallest change of that part that brings the depth at -4 to -14 dB to within 0.7 SD of the readers' middle. At most four trials.
+
+**Texts:** the size is chosen on the 20 ARCTIC sentences (measures only). Then one look at opinion and words on the 23 old choice texts (`v01` to `v24`), then one final test on 24 new sentences `e01` to `e24`, noises 13 to 16 of the engine.
+**Good if**, on the new texts against the present voice: (1) the number of the fault is inside the readers' 10 to 90 % and nearer to their middle, and no other number of the tables goes out of 10 to 90 %; (2) wrong words in noise at 0 dB (two noises, Whisper small.en and Parakeet, and speech-shaped noise with two other recognisers) not over 1 point more; (3) none of UTMOS22, SCOREQ, DistillMOS lower by more than 0.03 AND by more than 2 standard errors; (4) likeness 0.35 or less; (5) bands to 14 kHz within 1 dB, clicks not 0.1 for each second more, questions go up as often; (6) all other persons have equal samples. The judges learned from synthetic voices, so a higher score is not a reason to take a form; a clearly lower one stops it.
+
+| forecast (I) | |
+|---|---|
+| woman: UTMOS22 / SCOREQ | -0.01 / -0.01 |
+| woman: wrong words | 0 (1.2) points |
+| woman passes | 60 % |
+| cause for the man | 60 % breath noise at 1 to 2.5 kHz, 30 % quick learned changes from pulse to pulse |
+| man: wrong words / UTMOS22 | -1.5 points / +0.01 |
+| man passes | 50 % |
+| a person hears a difference in a blind pair | 30 % |
+
+## 7. Log of the second part
