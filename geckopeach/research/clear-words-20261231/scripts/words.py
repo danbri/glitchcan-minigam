@@ -1,7 +1,7 @@
 """Wrong words from the texts of hear.py.   python3 words.py table <heard.json> <texts.json,texts.json> <name> <against> [names ...]     and   python3 words.py sounds <heard.json> <texts> <name> <against>
 table: wrong words in % for each kind, level and recogniser; then each name minus <against>, points, with the standard error (sentences by lot, 4,000 times, paired). A sentence has at most as many wrong words as words.
-sounds: for each kind of sound the part (%) that was not heard, both forms, and the difference: wrong words against what was heard, sound by sound."""
-import json, os, re, sys, numpy as np; G = os.path.dirname(os.path.abspath(__file__)) + '/../../../'
+sounds: for each kind of sound the part (%) that was not heard, both forms, and the difference: wrong words against what was heard, sound by sound. CMUDICT: the file of CMUdict, for the sounds."""
+import json, os, re, sys, numpy as np
 NUM = dict(zip('0 1 2 3 4 5 6 7 8 9 10 11 12 13 20 30 40 50 60'.split(), 'zero one two three four five six seven eight nine ten eleven twelve thirteen twenty thirty forty fifty sixty'.split())); SAME = dict(harbor='harbour', neighbor='neighbour', neighbors='neighbours', favorite='favourite', check='cheque', theater='theatre', mr='mister', okay='ok', cozy='cosy', favorites='favourites', records='records', gray='grey', jewelry='jewellery', eleventh='eleventh'); SAME |= {'4:30': 'half past four'}
 def clean(s): return [v for u in re.sub(r"[^a-z0-9' ]", ' ', s.lower().replace('’', "'").replace('-', ' ')).replace("'", '').split() for v in SAME.get(u, NUM.get(u, u)).split()]
 def align(a, b, cost=lambda x, y: float(x != y)):
@@ -33,8 +33,8 @@ if __name__ == '__main__':
         for n in N[1:]: print(f'| `{n}` - `{against}` | ' + ' | '.join('%+.1f (%.1f)' % (100 * d.sum() / w.sum(), (100 * d[L].sum(1) / w[L].sum(1)).std()) for d in (P(R[n][2], k, r) - P(R[against][2], k, r) for k, r in rows)) + ' |')
     else:
         D = {}
-        for l in open(G + 'data/words.txt', encoding='utf8'):
-            q = l.split(); D.setdefault(re.sub("[^a-z]", '', q[0].split('(')[0].lower()), [re.sub(r'\d', '', p) for p in q[1:]])
+        for l in open(os.environ['CMUDICT'], encoding='latin1'):
+            if l[:1].isalpha(): q = l.split(); D.setdefault(re.sub("[^a-z]", '', q[0].split('(')[0].lower()), [re.sub(r'\d', '', p) for p in q[1:]])
         kind = lambda p: KIND.get(p, 'vowels'); cost = lambda x, y: 0. if x == y else .7 if kind(x) == kind(y) else 1.; ids = [i for i in T if i in J[name]]; K = list(dict.fromkeys(KIND.values())) + ['vowels']; M = {}
         for n in (against, name):
             m = np.zeros((len(ids), len(K), 2)); lost = 0

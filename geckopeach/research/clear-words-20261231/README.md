@@ -86,3 +86,13 @@ The engine makes the whole sound at 48 kHz through its audio thread. Each form u
 
   So today's correction makes the hisses 2.6 dB weaker than `now`, but `now` was 1.2 dB too strong. The four hisses together are already inside the 1.5 dB of the rule; S and SH alone are not. `sharp` has the level of the teacher. The vowels lose 0.8 dB at 1 to 2.5 kHz, less than the check said for its band.
 - 00:55 UTC, changes before any count. (1) Whisper looks at 10 s and not at 30 s (no sentence is longer than 7 s): seven times faster on this shared machine. So its numbers are not those of the check. (2) All five forms get the cells at 0 dB; -2 and 3 dB only for `now`, `today` and the repair. (3) Two more forms for the reason, made from `today`: `voicedonly` = no correction in sounds without voice (S SH F TH CH HH P T K), `quietonly` = the correction only there.
+- 01:12 UTC: the other job finished `sharp` with another network (`split2`, commit 2b06ee1ae). Merged; all sounds of `sharp` made again. `now`, `today` and `man9` give the same samples in both pages (M).
+- 01:40 UTC, **first counts** (M, texts A, 40 sentences, 439 words, 16 cells with noise, two recognisers: 14,048 words for each form; wrong words in %, in brackets the standard error of the difference):
+
+| form | all in noise | `many` | `white` | `pink` | `room` | -2 dB | 0 dB | 3 dB | without noise | Whisper | Parakeet |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `now` | 33.1 | 43.9 | 13.6 | 28.5 | 46.5 | 52.4 | 33.9 | 12.4 | 1.1 | 36.1 | 30.2 |
+| `today` | 33.7 | 45.6 | 14.4 | 30.6 | 44.3 | 55.1 | 34.5 | 10.7 | 0.8 | 37.7 | 29.7 |
+| difference | **+0.6 (0.9)** | +1.7 (1.5) | +0.7 (0.9) | +2.1 (1.5) | -2.2 (1.4) | +2.7 (1.8) | +0.7 (1.2) | -1.7 (0.9) | -0.3 (0.2) | +1.6 (1.3) | -0.4 (0.9) |
+
+  By the rule of section 4 the fault of +3.4 points is **not there** on A. But one group of sounds is really worse (M; part of the sounds that was not heard, %): **S SH CH 11.0 -> 14.1 (+3.1, standard error 0.9)**; B D G +2.1 (1.0); V DH Z +1.5 (0.9); F TH +0.9 (1.2); P T K +0.4 (1.1); vowels +0.2 (0.7).
