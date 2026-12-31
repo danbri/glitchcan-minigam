@@ -4,6 +4,17 @@ Branch `wip/geckospeach-room` = `wip/geckospeach-melody` + `wip/geckospeach-regu
 Marks: M measured, R read, I inferred, N not tested. **No person has judged this. Only the owner's ear decides; a computer score never proves a good voice.**
 Sections 1 to 6 were written and pushed before any number of this work.
 
+## Results in short (31 December 2026)
+1. **The page is ready and not published:** folder `geckopeach/snapshots/people-live-21/` on this branch only; built by `bash scripts/page.sh <empty folder>`. Two choices: "Sound" (in a small room / dry) and "Person" (man, woman; new melody, melody until now). All voices have the two small repairs.
+2. **The room did not pass our rules (M).** The page takes the smallest and quietest of four rooms (0.22 s, 15 dB under the voice), because it breaks the fewest rules. The page says so.
+   - It costs the woman 1.7 and 1.9 of 100 words in very loud noise (limit 1.0), the man 0.5 and 1.0. In quiet: nothing.
+   - **Real recordings have less room than we thought.** After a word the sound falls by 60 dB in 0.08 s (middle of 39 readers; 0.12 s at the 90 % line). Our dry voices: 0.05 to 0.10 s. In this room 0.09 to 0.13 s: at the 90 % line, over it on the first texts, inside it on the second.
+   - The woman comes nearer to real women in the depth over 1 kHz (18.5 to 17.5 dB; middle 16.6). The man, already low, goes a little away (7.3 to 7.1 dB; middle 9.6).
+3. **The page works (M):** the voice has the same samples dry and in the room; no click at a change while it speaks; loudness within 0.3 dB (also mono and phone filter); silent 0.03 to 0.16 s after Stop; first sound 0.12 to 0.17 s; the room costs 0.5 % of one core and 0.1 MB; same echo in WebKitGTK. On a real iPhone: N.
+4. **The four voices are as on people-live-20** (likeness 0.33 or less, bands within 0.13 dB, questions the same); 39 older persons have the same samples.
+5. **New finding about the melody (M):** in very loud noise the new melody costs 6 to 8 of 100 words on these sentences; before we had measured 4.
+6. The programs that give opinions do not agree about the room (section 7). **Only the owner's ear can decide.** Four short pairs of clips: `pairs/`; the key is in another folder, `key-do-not-open/`.
+
 ## 1. Questions
 1. How much room do recordings of real readers have?
 2. Which of four small rooms brings our voices nearest to these recordings, and what does it cost in words?
