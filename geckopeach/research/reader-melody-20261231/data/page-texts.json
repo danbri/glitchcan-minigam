@@ -1,0 +1,15 @@
+{
+"description": "A test build: the man and the woman of Geckospeach with a new melody, learned from how many real readers differ. They speak any English text live in your browser.",
+"title": "Test build: a new melody for the man and the woman, live",
+"h1": "A new melody for the man and the woman",
+"head": ["(filled at the end)"],
+"text": "The village shop closes at noon on Wednesdays. Nobody remembers why. Visitors knock on the door, look at their watches, and walk away. Then the owner opens a window upstairs and asks them what they need. She always says yes in the end.",
+"persons": [["mantune", "Man, new melody"], ["manboth", "Man, melody until now"], ["womantune", "Woman, new melody"], ["womanclear", "Woman, melody until now"]],
+"examples": ["The village shop closes at noon on Wednesdays. Nobody remembers why. Visitors knock on the door, look at their watches, and walk away. Then the owner opens a window upstairs and asks them what they need. She always says yes in the end.",
+ "I waited for you at the wrong entrance for half an hour.",
+ "Would you mind watering the tomatoes while we are away?",
+ "Pack your boots, a scarf, two jumpers and that silly orange hat.",
+ "Where did you put the scissors?",
+ "Our train stopped outside the city for no clear reason. After ten minutes the driver told us that there was a cow on the line. Everybody laughed. The cow, he said, was in no hurry at all."],
+"what": ["(filled at the end)"]
+}
