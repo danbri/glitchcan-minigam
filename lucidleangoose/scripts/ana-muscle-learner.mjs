@@ -59,18 +59,19 @@ export function decodeLearner(text,revision){
   return state
 }
 
-// Both supported predecessors have identical weight and Adam layouts.
-// Only the older one needs its lesson index translated.
+// All supported predecessors have identical weight and Adam layouts.
+// Only the oldest one needs its lesson index translated.
 export function resumeStance(text,revision){
   const old='c9a3335339865cf4b4fa3b231a66ac7ba1cd5245'
+  const sequential='15d2f6042bc633ef1353f1334213147c4dc729dc'
   const foundations='fac6a534336e21c51e406bc54ac1ef454d951ebe'
   const {id,state:{revision:source}}=JSON.parse(text)
   // Same recording format, reward, parameters and optimizer layout. Preserve
   // the old Adam state until a fresh batch proves its direction uphill.
-  if(source===foundations&&source!==revision){
+  if((source===foundations||source===sequential)&&source!==revision){
     const s=decodeLearner(text,source)
     if(s.lesson!=='stance')throw Error('Expected stance lesson')
-    return {...s,revision,criticContinuation:id}
+    return source===sequential?{...s,revision,pairedFrom:id}:{...s,revision,criticContinuation:id}
   }
   const previous=source===old&&revision!==old
   const s=decodeLearner(text,previous?old:revision)
@@ -116,6 +117,15 @@ export function recordingPlan(state){
     return {id,base,slot,task,condition,scale:state.scale,seed:parseInt(id.slice(0,8),16)}
   })
   return {actor:structuredClone(state.actor),tickets}
+}
+
+// The control shares its partner's state distribution, clock and seed.
+// Distinct IDs protect both histories while they are recorded together.
+const controlTicket=t=>({...t,id:'control/'+t.id,scale:0})
+export function pairedPlan(state){
+  if(state.lesson!=='stance')throw Error('Expected stance lesson')
+  const {actor,tickets}=recordingPlan(state)
+  return {actor,tickets:[...tickets,...tickets.map(controlTicket)]}
 }
 
 // The critic can see only pre-action features and the current task.
@@ -164,9 +174,8 @@ function prepare(state,recordings,controls){
       // A second, deterministic run on the identical body estimates the
       // expected advantage at each time. Its actions never enter PPO.
       const control=controls?.[ticket.slot]
-      if(!terminal||control?.ticket.id!==ticket.id||control.ticket.scale!==0||
-        digest({...control.ticket,scale:ticket.scale})!==digest(ticket)||
-        control.path.length!==path.length||control.path[0].body!==ticket.id||
+      if(!terminal||!control||digest(control.ticket)!==digest(controlTicket(ticket))||
+        control.path.length!==path.length||control.path[0].body!==control.ticket.id||
         control.path.some((s,i)=>s.scale!==0||s.mode!==path[i].mode||!s.live||s.hand!==0||s.recover!==1||s.goals?.some(Boolean)||
           s.seconds!==path[i].seconds||s.physics.external!==0||s.physics.floor!==0))
         throw Error('Missing or incompatible deterministic stance control')

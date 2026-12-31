@@ -14,7 +14,11 @@
 
 Relative to six bodies, twelve yielded 11.5% more steps per second and twenty-four yielded 16.5% more. A single 24-body batch took 3.43 times as long. The two six-body trials differed by 1.7% in throughput. This one-run comparison measures the short recording path. CPU model, active contacts, rollout duration and load from other jobs can shift the results.
 
-**First scaling experiment** — Run six exploratory bodies and six matched controls together. A single 12-body recording took 5.71 seconds versus an estimated 6.36 for two sequential six-body recordings. That suggests about 10% less time in collection while preserving the same number of samples per gradient. This estimate needs a paired test with deterministic controls, the longer episodes, identical seeds and checks on the decoded trajectories. This run used exploration on every lane. More independent exploratory samples per optimizer update would be a separate learning experiment.
+## Paired practice
+
+Each stance training round now submits **twelve bodies together**. Slots 0–5 explore. Slots 6–11 are deterministic controls matched by body parameters, terrain, task, seed and starting state. Each lane has its own physical state, neural history and recording ID. The six controls use zero exploration noise. They supply the baseline and curriculum checks. Only the six exploratory trajectories contribute actions to PPO. Each round still makes one shared update, with 426 training transitions on short rounds or 2,010 on long rounds. Evaluation uses six lanes in the same allocation.
+
+The original benchmark used exploration in every lane. Its 5.71 seconds for twelve bodies versus an estimated 6.36 seconds for two six-body recordings suggests roughly 10% less collection time. Optimizer and evaluation time limit the overall savings. To check the actual pairings, run `node scripts/ana-paired-check.mjs`. This compares all decoded fields across sequential and paired collection at both horizons and verifies neural replay and exploration streams. Timings from that check include warm-up effects.
 
 ## Workload and units
 

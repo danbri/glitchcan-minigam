@@ -38,8 +38,8 @@ export function checkActivation(path,physical){
 
 function validatePlan(plan,capacity){
   const {tickets}=plan
-  if(!Number.isSafeInteger(capacity)||capacity<1||tickets.length!==capacity||
-    new Set(tickets.map(t=>t.id)).size!==capacity)throw Error('Expected '+capacity+' distinct tickets')
+  if(!Number.isSafeInteger(capacity)||capacity<1||!tickets.length||tickets.length>capacity||
+    new Set(tickets.map(t=>t.id)).size!==tickets.length)throw Error('Expected distinct tickets within recorder capacity')
   checkedMuscles(plan.actor)
 }
 
@@ -58,7 +58,7 @@ export async function openRecorder(page,initial,{capacity=6,hardware=false}={}){
   })
   const expected=traceMuscles(directMotorWGSL).replace('${drives}',String(fibres))
   if(controller!==expected||mechanics!==traceImpulse(mechanicsWGSL))throw Error('Unexpected recording shaders')
-  const runner=await page.evaluateHandle(async ({actor,tickets,hardware})=>{
+  const runner=await page.evaluateHandle(async ({actor,tickets,hardware,capacity})=>{
     const {bodies,loadBody}=await import('./ana-cohort.mjs')
     const {random,interval}=await import('./ana-stability.mjs')
     const {muscleBlock,muscleNoise}=await import('./ana-muscle-ppo.mjs')
@@ -77,8 +77,8 @@ export async function openRecorder(page,initial,{capacity=6,hardware=false}={}){
     const limit=Math.min(device.limits.maxBufferSize,device.limits.maxStorageBufferBindingSize)
     const maxBodies=Math.min(device.limits.maxComputeWorkgroupsPerDimension,
       Math.floor(limit/(4*Math.max(scratchWords,muscleBlock))))
-    if(tickets.length>maxBodies)throw Error('Binding limit permits at most '+maxBodies+' bodies')
-    const size=4*muscleBlock*tickets.length
+    if(capacity>maxBodies)throw Error('Binding limit permits at most '+maxBodies+' bodies')
+    const size=4*muscleBlock*capacity
     const practice=device.createBuffer({size,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST|GPUBufferUsage.COPY_SRC})
     const read=device.createBuffer({size,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
     const create=bodies(module)
@@ -93,7 +93,7 @@ export async function openRecorder(page,initial,{capacity=6,hardware=false}={}){
         throw Error('Incorrect physical condition at readback')
     }
     audit.lastOnly=true
-    const batch=await motorBatch(device,tickets.length,{practice,weights:actor,audit})
+    const batch=await motorBatch(device,capacity,{practice,weights:actor,audit})
     return {
       adapter:{name,limit,maxBodies},
       reset(plan){
@@ -117,16 +117,18 @@ export async function openRecorder(page,initial,{capacity=6,hardware=false}={}){
         }
         await batch.step(group,interval)
         const cmd=device.createCommandEncoder()
-        cmd.copyBufferToBuffer(practice,0,read,0,size)
+        // Held-out evaluations use only six lanes of the twelve-body allocation.
+        const bytesUsed=4*muscleBlock*tickets.length
+        cmd.copyBufferToBuffer(practice,0,read,0,bytesUsed)
         device.queue.submit([cmd.finish()])
-        await read.mapAsync(GPUMapMode.READ)
+        await read.mapAsync(GPUMapMode.READ,0,bytesUsed)
         try{
           if(errors.length)throw Error(errors.join('\n'))
           // Preserve all float32 bits without serializing each sample as JSON.
-          const bytes=new Uint8Array(read.getMappedRange())
+          const bytes=new Uint8Array(read.getMappedRange(0,bytesUsed))
           if(bytes.toBase64)return bytes.toBase64()
           let text=''
-          for(let i=0;i<size;i+=16384)text+=String.fromCharCode(...bytes.subarray(i,i+16384))
+          for(let i=0;i<bytesUsed;i+=16384)text+=String.fromCharCode(...bytes.subarray(i,i+16384))
           return btoa(text)
         }finally{read.unmap()}
       },
@@ -138,7 +140,7 @@ export async function openRecorder(page,initial,{capacity=6,hardware=false}={}){
         device.destroy()
       }
     }
-  },{...initial,hardware})
+  },{...initial,hardware,capacity})
   async function record(plan,{blocks=26,progress=()=>{}}={}){
     if(!Number.isSafeInteger(blocks)||blocks<1)throw Error('Invalid recording duration')
     validatePlan(plan,capacity)

@@ -10,7 +10,7 @@ import { replayMuscles } from '../scripts/ana-muscle-replay.mjs'
 import { practiceBlocks } from '../scripts/ana-recovery.mjs'
 import { random, normal, interval } from '../scripts/ana-stability.mjs'
 import { fastTau } from '../scripts/ana-muscle-ppo.mjs'
-import { newLearner, encodeLearner, decodeLearner, saveLearner, estimate, recordingPlan, inspectRecordings, propose, resumeStance } from '../scripts/ana-muscle-learner.mjs'
+import { newLearner, encodeLearner, decodeLearner, saveLearner, estimate, pairedPlan, recordingPlan, inspectRecordings, propose, resumeStance } from '../scripts/ana-muscle-learner.mjs'
 
 const config={seed:471,revision:'a'.repeat(40)}
 const row=i=>L.rowStart+i*L.rowWidth
@@ -29,7 +29,7 @@ function fixture(lesson='mixed'){
 function samples(state,control=false){
   const {actor,tickets}=recordingPlan(state)
   return tickets.map(ticket=>{
-    if(control)ticket={...ticket,scale:0}
+    if(control)ticket={...ticket,id:'control/'+ticket.id,scale:0}
     const rng=random(ticket.seed)
     let prev
     const path=Array.from({length:state.lesson==='stance'?practiceBlocks(state)*interval:10+ticket.slot},(_,tick)=>{
@@ -242,4 +242,23 @@ test('one foundation rollout in four includes landing without changing the short
   assert.equal(pass.state.decisions,6*335)
   data[0].path.length=72
   assert.throws(()=>propose(base,data,controls),/stance horizon/)
+})
+
+test('the twelve-lane recorder preserves the six training streams and uses distinct control identities',()=>{
+  const previous=fixture('stance')
+  previous.revision='15d2f6042bc633ef1353f1334213147c4dc729dc'
+  const saved=encodeLearner(previous)
+  const state=resumeStance(saved,config.revision)
+  assert.deepEqual(state,{...previous,revision:config.revision,pairedFrom:JSON.parse(saved).id})
+  assert.deepEqual(resumeStance(encodeLearner(state),config.revision),state)
+  const {tickets}=pairedPlan(state)
+  assert.equal(tickets.length,12)
+  assert.equal(new Set(tickets.map(t=>t.id)).size,12)
+  assert.deepEqual(tickets.slice(0,6),recordingPlan(state).tickets)
+  for(const t of tickets.slice(0,6)){
+    assert.deepEqual(tickets[t.slot+6],{...t,id:'control/'+t.id,scale:0})
+  }
+  const data=samples(state),controls=samples(state,true)
+  assert.throws(()=>inspectRecordings(state,data,controls.reverse()),/incompatible/)
+  assert.throws(()=>inspectRecordings(state,[...data,...controls]),/six-body/)
 })
