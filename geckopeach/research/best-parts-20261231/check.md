@@ -187,3 +187,17 @@ I had read the record [README.md](README.md) with all its numbers before I wrote
   On old-book texts the gain is there too: UTMOS22 +0.063 (0.017) and SCOREQ +0.058 (0.017), 18 and 17 of 20 texts. DistillMOS and DNSMOS P.808 hear nothing. The stops again give DistillMOS +0.033 (0.006), now 18 of 20 texts. In DistillMOS the melody goes down (-0.026 (0.018)).
 - 08:07 UTC, **a repair of the question ends, tried, not planned** (M, 10 questions and 10 statements, two noises). One condition in the engine: where the plan has a `rise` (yes-or-no questions only), do not mix in the older melody. Then `manboth` goes up in 8 of 10 questions again (mean 4.3, was 1.3), `womanclear` in 6 of 10 (3.0, was 1.4). Three statements compared: the same samples. The place is `if (style && this.older)` in `new-voice.js` of the page: add `&& !style.rise`. It is not in any page. Whether the judges like it less was not measured.
 - Same time, **read again** (R): the record of clear words is finished; its form `bright` failed its own rule and is not in this work. The two later commits of the check of the corrections name this work as the next step, with a forecast for the man of UTMOS22 +0.05 and "wrong words the same". Nothing there changes this check.
+- 08:25 UTC, **wrong words of the woman with new noises and other recognisers** (M, as for the man; the man again for comparison):
+
+16 texts, 159 words, 8 cells
+| form | noise, four | two new | Whisper | Parakeet | Zipformer | Moonshine | beat | crowd | shape | white | clear |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| sharp | 28.9 | 35.4 | 23.5 | 21.3 | 27.4 | 43.4 | 14.2 | 52.1 | 24.1 | 25.1 | 1.4 |
+| both | 26.1 | 32.7 | 21.4 | 17.8 | 25.6 | 39.8 | 13.4 | 48.5 | 22.2 | 20.4 | 1.1 |
+| wboth | 28.5 | 35.0 | 24.1 | 19.7 | 29.6 | 40.4 | 9.0 | 52.1 | 13.1 | 39.5 | 1.3 |
+| wclear | 27.0 | 32.9 | 23.4 | 18.7 | 28.1 | 37.8 | 8.3 | 49.2 | 12.6 | 38.0 | 1.3 |
+| wstops | 28.4 | 35.5 | 23.3 | 19.5 | 29.2 | 41.7 | 9.3 | 53.0 | 16.5 | 35.0 | 1.4 |
+| both - sharp | -2.8 (1.2) | -2.7 (1.6) | -2.1 (1.2) | -3.5 (1.4) | -1.8 (1.5) | -3.6 (2.4) | -0.9 (1.2) | -3.6 (2.9) | -1.9 (1.5) | -4.7 (1.5) | -0.3 (0.7) |
+| wclear - wboth | -1.5 (0.4) | -2.0 (0.7) | -0.7 (0.6) | -1.0 (0.7) | -1.5 (0.4) | -2.6 (1.3) | -0.8 (0.5) | -2.9 (0.8) | -0.6 (0.6) | -1.6 (0.8) | +0.0 (0.0) |
+| wclear - wstops | -1.4 (0.9) | -2.5 (1.4) | +0.1 (1.3) | -0.8 (1.6) | -1.1 (1.4) | -3.9 (1.7) | -1.0 (1.1) | -3.8 (1.6) | -3.9 (1.2) | +3.0 (1.8) | -0.2 (0.2) |
+| wboth - wstops | +0.0 (0.8) | -0.5 (1.1) | +0.8 (1.3) | +0.2 (1.3) | +0.4 (1.4) | -1.3 (1.3) | -0.2 (1.1) | -0.9 (1.5) | -3.4 (1.2) | +4.6 (1.8) | -0.2 (0.2) |
