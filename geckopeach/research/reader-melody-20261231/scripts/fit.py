@@ -1,7 +1,7 @@
 """A judge that learned only from real people: does this melody belong to this text?   python3 fit.py learn <out.pkl> <minutes> <dev prefix> <train prefix,...>
   python3 fit.py ask <net.pkl> <table prefix,...> [name=melody.npy ...]      real, wrong, and r p h of the table are always asked. Mean score over the sentences; differences with their standard errors; share of pairs where the real one wins
 It sees the inputs of the text and the four pitch values of each syllable (semitones round the middle of the reader, all readers with one width). Right: the melody of this sentence. Wrong: the melody of another sentence of the same number of syllables, same sex, another or the same reader.
-TELL=<melodies of train .npy>: then it learns to tell real melodies from these for the same texts (50 % = it can not)."""
+TELL=<melody of the learning table .npy, or r, p, h>, TELLDEV=<of the other table>: then it learns to tell real melodies from these for the same texts (50 % = it can not)."""
 import os, pickle, sys, time; from net import *; import optax; from train import Data, SIZES; from tables import UNIT
 def fresh1(rng, n, h=64):
     w = fresh(rng, n + 8, h); w = {k: v for k, v in w.items() if k[:1] in 'abloWU'}; w['z'] = jnp.asarray(rng.normal(size=E) * .1, jnp.float32); w['zb'] = jnp.zeros(()); return w
@@ -22,7 +22,7 @@ def groups(D, J, rng, B):
 if __name__ == '__main__':
     what = sys.argv[1]
     if what == 'learn':
-        out, mins, V, D = sys.argv[2], float(sys.argv[3]), Data(sys.argv[4]), Data(*sys.argv[5].split(',')); rng = np.random.default_rng(0); key = jax.random.PRNGKey(0); w = fresh1(rng, D.x.shape[1]); o = optax.chain(optax.clip_by_global_norm(1.), optax.scale_by_adam(), optax.add_decayed_weights(.02, mask=lambda t: jax.tree.map(lambda v: v.ndim > 1, t))); st = o.init(w); tell = os.environ.get('TELL'); z = lambda f: np.r_[np.load(f) / UNIT, np.zeros((1, 4))].astype(np.float32); F, G = (z(tell), z(os.environ['TELLDEV'])) if tell else (None, None)
+        out, mins, V, D = sys.argv[2], float(sys.argv[3]), Data(sys.argv[4]), Data(*sys.argv[5].split(',')); rng = np.random.default_rng(0); key = jax.random.PRNGKey(0); w = fresh1(rng, D.x.shape[1]); o = optax.chain(optax.clip_by_global_norm(1.), optax.scale_by_adam(), optax.add_decayed_weights(.02, mask=lambda t: jax.tree.map(lambda v: v.ndim > 1, t))); st = o.init(w); tell = os.environ.get('TELL'); z = lambda f, T: np.r_[T.same(T.today(f) if len(f) == 1 else np.load(f)) / UNIT, np.zeros((1, 4))].astype(np.float32); F, G = (z(tell, D.T), z(os.environ['TELLDEV'], V.T)) if tell else (None, None)
         def loss_(w, x, y, o, y2, o2, on, key): a, b = jax.random.split(key); s = ask(w, x, y, o, on, a, .2); r = ask(w, x, y2, o2, on, b, .2); return (jax.nn.softplus(-s) + jax.nn.softplus(r)).mean() / 2
         @jax.jit
         def step(w, e, st, a, key, lr): g = jax.grad(loss_)(w, *a, key); u, st = o.update(g, st, w); w = jax.tree.map(lambda p, v: p - lr * v, w, u); return w, jax.tree.map(lambda a, b: .99 * a + .01 * b, e, w), st
@@ -39,7 +39,7 @@ if __name__ == '__main__':
                 key, q = jax.random.split(key); done = (time.time() - t0) / 60 / mins; w, e, st = step(w, e, st, four(D, j, P, F), q, 2e-3 * (.02 + .98 * .5 * (1 + np.cos(np.pi * min(1, done))))); n += 1
                 if done >= 1: break
                 if n % 1000 == 0: r = right(e); best = max(best, (r[0], e), key=lambda v: v[0]); print(f'step {n} {time.time() - t0:.0f} s: right pairs {100 * r[0]:.1f} %, single {100 * r[1]:.1f} %', flush=True)
-        r = right(e); best = max(best, (r[0], e), key=lambda v: v[0]); print(f'end {n}: right pairs {100 * r[0]:.1f} %, single {100 * r[1]:.1f} %'); pickle.dump({k: np.asarray(v) for k, v in best[1].items()}, open(out, 'wb'))
+        r = right(e); best = (r[0], e) if tell else max(best, (r[0], e), key=lambda v: v[0]); print(f'end {n}: right pairs {100 * r[0]:.1f} %, single {100 * r[1]:.1f} %'); pickle.dump({k: np.asarray(v) for k, v in best[1].items()}, open(out, 'wb'))
     else:
         w = {k: jnp.asarray(v) for k, v in pickle.load(open(sys.argv[2], 'rb')).items()}; D = Data(*sys.argv[3].split(',')); T = D.T; z = lambda y: np.r_[y / UNIT, np.zeros((1, 4))].astype(np.float32); Y = {} if T.ours is None or not T.ours.shape[1] else {k: z(T.same(T.today(k))) for k in 'rph'}; Y.update({a.split('=')[0]: z(T.same(np.load(a.split('=', 1)[1]))) for a in sys.argv[4:]}); P = partner(D, np.random.default_rng(5)); J = np.flatnonzero((P >= 0) & (D.size > 3)); qu = jax.jit(ask); S = {k: np.zeros(len(T.S)) for k in ['real', 'wrong', *Y]}
         for j in groups(D, J, np.random.default_rng(0), 4096):
