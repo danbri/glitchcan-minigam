@@ -1370,3 +1370,32 @@ The seven ordinary studio trials at seed 2511 still produced zero
 recoveries with the shipped weights. Six result rows were identical.
 For the delayed request the longest finger overload went from four
 ticks to three, with no other change in recorded milestones.
+
+### Practice the handoff into sitting
+
+The best supported seat can occur several seconds after Ana starts
+to sit. Replaying only that state misses the actions that determined
+where her hands and heels landed. During PPO, save the last whole
+100 ms block before the 200 ms seated hold qualifies. Use this state
+only if the same uninterrupted hold actually led to the selected seat,
+with Get up already requested and no substantial head load. The three
+parallel efforts in the first bout now start there. The later two bouts
+retain the best supported state. A missed or interrupted approach
+falls back to the previous training schedule.
+
+Each branch retains the physical contact history and recurrent state.
+Milestone timestamps stay on the original clock. Plant, transfer, lift,
+finger overload and palm assistance durations start afresh in the
+repetition. Formerly a branch could inherit a long plant from its parent.
+The audit verifies the source timestamp and reports the entry efforts
+separately. No bookmark is used in the paired comparisons.
+
+On the local WebGPU pilot with seed 10509, the ordinary controller's
+first three repetitions started at 2.2 s, ahead of the later 7.8 s
+bookmark. All three reached a seat and planted both feet for at least
+100 ms. None lifted. A second run testing an experimental change to
+the loading reflex completed 30 PPO updates and 24,498 decisions with
+a maximum replay error of 1.12e−6. All three early attempts sat but
+none planted for 100 ms. All six later attempts found foot support.
+No attempt stood. These pilots are checks on the curriculum and
+instrumentation. They selected different seated bodies for practice.

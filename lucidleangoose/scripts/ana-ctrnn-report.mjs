@@ -108,9 +108,30 @@ for(const dir of process.argv.slice(2)){
       assert.ok(r.branches.some(([slot,,stage])=>stage==='seat'&&r.peers.includes(slot)))
       return r.peers.map(i=>r.stats[i])
     })
+    const entries=rehearsals.filter(r=>r.origin?.entry)
+    for(const r of rehearsals)if(r.origin){
+      const seat=r.peers[2]
+      const {entry,tick,seatTicks}=r.origin
+      const whole=training.find(x=>x.id===r.id&&x.practice==='whole'&&x.steps===90)
+      assert.ok(whole&&tick>0&&tick%24===0)
+      if(entry){
+        assert.equal(r.bout,0)
+        assert.ok(seatTicks>=24&&seatTicks<48)
+        assert.equal(tick-1-seatTicks+47,whole.stats[seat].satAt)
+      }else assert.ok(r.branches.some(([i,t])=>i===seat&&t===tick))
+      for(const i of r.peers){
+        const s=r.stats[i]
+        assert.equal(s.tickOrigin+1,tick)
+        for(const k of ['plantHold','transferHold','liftHold','fingerHold','assistHold'])assert.ok(s[k]<=s.ticks)
+      }
+    }
+    const approaches=entries.flatMap(r=>r.peers.map(i=>r.stats[i]))
     const supported=efforts.filter(s=>Number.isFinite(s.highestSupportedHip))
     practice={seats:new Set(rehearsals.map(r=>r.id)).size,bouts:rehearsals.length,
       efforts:efforts.length,supported:supported.length,
+      ...(rehearsals.some(r=>r.origin)?{entry:{starts:entries.length,efforts:approaches.length,
+        seated:approaches.filter(s=>s.satAt).length,planted:approaches.filter(s=>s.plantedAt).length,
+        transferred:approaches.filter(s=>s.transferredAt).length,lifted:approaches.filter(s=>s.liftedAt).length}}:{}),
       ...('transferHold' in efforts[0]?{sustainedTransfers:efforts.filter(s=>s.transferHold>=24).length,
         maxTransferTicks:Math.max(...efforts.map(s=>s.transferHold))}:{}),
       ...('fingerHold' in efforts[0]?{assisted:efforts.filter(s=>s.assistHold>=24).length,

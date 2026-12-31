@@ -508,3 +508,41 @@ test('delayed recovery starts once after contact even when the fall is late',asy
     assert.deepEqual(rises,[first+delay])
   }
 })
+
+test('first effort revisits the same uninterrupted seat entry, later efforts keep the supported seat',async()=>{
+  const {enteringSeat,practiceStart}=await import('../scripts/ana-ctrnn.mjs')
+  for(const seatTicks of [24,33,47]){
+    const stats={grounded:true,seatTicks,ticks:503,lastHead:0}
+    const entry={stats},best={stats:{satAt:stats.ticks-seatTicks+47}}
+    assert.ok(enteringSeat(stats,'rise'))
+    assert.ok(!enteringSeat(stats,'fall'))
+    for(const bad of [{seatTicks:23},{seatTicks:48},{satAt:33},{grounded:false},{lastHead:60}])
+      assert.ok(!enteringSeat({...stats,...bad},'rise'))
+    assert.equal(practiceStart(best,entry,0),entry)
+    for(const bout of [1,2])assert.equal(practiceStart(best,entry,bout),best)
+    assert.equal(practiceStart(best,undefined,0),best)
+    best.stats.satAt+=32
+    assert.equal(practiceStart(best,entry,0),best)
+  }
+})
+
+test('seated repetitions preserve the fall clock but require fresh foot and hand support',async()=>{
+  const {practiceStats,recoveryScore}=await import('../scripts/ana-ctrnn.mjs')
+  const f=new Float32Array(width)
+  f.set([.05,.24,.8,.13,.2,.6,.1,.5,.15],telemetry+2)
+  f.set([.36,.45,0,1,.1,0,0,0,.1,.6],telemetry+17)
+  f[telemetry+30]=.18
+  const entry=practiceStats({ticks:503,grounded:true,seatTicks:47})
+  recoveryScore(entry,f)
+  assert.equal(entry.satAt,503)
+  const s=practiceStats({ticks:695,grounded:true,satAt:503,plantTicks:500,plantHold:500,plantedAt:527,
+    assistHold:32,transferHold:41,transferredAt:540,liftHold:27,liftedAt:600,fingerHold:35})
+  for(const key of ['plantHold','assistHold','transferHold','liftHold','fingerHold'])assert.equal(s[key],0)
+  for(let k=0;k<24;k++){recoveryScore(s,f);s.ticks++}
+  assert.equal(s.satAt,503)
+  assert.equal(s.plantedAt,718)
+  assert.equal(s.transferredAt,718)
+  assert.equal(s.plantHold,24)
+  assert.equal(s.assistHold,24)
+  assert.equal(s.liftedAt,null)
+})

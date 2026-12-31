@@ -348,6 +348,29 @@ export function quietApproach(tape,seat,step,limit){
   return true
 }
 
+// The last complete block before the 200 ms seat qualifies. Reject
+// interrupted seats, a different landing and inactive Fall drills.
+export function enteringSeat(s,mode){
+  return mode==='rise'&&s.grounded&&!s.satAt&&s.seatTicks>=24&&s.seatTicks<48&&s.lastHead<=5
+}
+export function practiceStart(best,entry,bout){
+  if(bout!==0||!entry)return best
+  const {seatTicks,ticks}=entry.stats
+  // satAt is the zero-based observation index. The snapshot contains
+  // the solve for that observation, so its tick is one greater.
+  return best.stats.satAt===ticks-seatTicks+47?entry:best
+}
+
+// A branch inherits contact and posture history. Measure the duration
+// of support, lift and overload afresh, without credit for its parent.
+export function practiceStats(copy){
+  return {...copy,tickOrigin:copy.ticks,ticks:0,steady:0,speed:0,rms:0,peak:0,reward:0,headN:0,selfHeadN:0,
+    down:0,fall:0,riseTicks:0,transferTicks:0,transferHold:0,transferredAt:null,absoluteWork:0,carry:0,
+    standTicks:0,stoodAt:null,recovered:false,plantTicks:0,plantHold:0,plantedAt:null,
+    liftTicks:0,liftHold:0,liftedAt:null,highestSupportedHip:undefined,lightestSeat:undefined,
+    assistTicks:0,assistHold:0,fingerTicks:0,fingerHold:0}
+}
+
 // Choose once, after the whole fall. A good instant can precede a
 // topple. Prefer a seat that actually led to sustained support.
 export function practiceSeat(branches,stats){
@@ -382,13 +405,16 @@ export function recoveryScore(s,frame){
   s.seatTicks=seated?(s.seatTicks??0)+1:0
   s.standTicks=upright?(s.standTicks??0)+1:0
   s.sitHold=Math.max(s.sitHold??0,s.seatTicks)
-  if(s.seatTicks>=48)s.satAt??=s.ticks
+  // Milestones use the original timeline even for the first observation
+  // after a bookmark. Only the per-effort averages restart at zero.
+  const instant=(s.tickOrigin??0)+s.ticks
+  if(s.seatTicks>=48)s.satAt??=instant
   const load=clear&&up>.38?Math.min(1,feet/.18)*Math.max(0,1-offset/.55):0
   // Moving the feet underneath the centre of mass is useful before
   // both soles can support substantial weight. Track the best actual
   // load separately so a better approach cannot count as a transfer.
   const approach=clear&&up>.45?clamp(1-offset/.70,0,1):0
-  if(rising)s.riseAt??=s.ticks
+  if(rising)s.riseAt??=instant
   if(s.satAt){
     // Count concurrent support on both soles. Keep the distance and
     // duration separate from the more demanding transfer milestone.
@@ -400,13 +426,13 @@ export function recoveryScore(s,frame){
     s.assistTicks=planted&&palms>.05&&!excess?(s.assistTicks??0)+1:0
     s.assistHold=Math.max(s.assistHold??0,s.assistTicks)
     if(planted)s.closestPlant=Math.min(s.closestPlant??Infinity,offset)
-    if(s.plantTicks>=24)s.plantedAt??=s.ticks
+    if(s.plantTicks>=24)s.plantedAt??=instant
     s.bestApproach=Math.max(s.bestApproach??0,approach)
     // A single spike in the transfer score can be an impact.
     // Record sustained transfer independently of the peak and of lift.
     s.transferTicks=load>.45&&!excess?(s.transferTicks??0)+1:0
     s.transferHold=Math.max(s.transferHold??0,s.transferTicks)
-    if(s.transferTicks>=24)s.transferredAt??=s.ticks
+    if(s.transferTicks>=24)s.transferredAt??=instant
     s.currentLoad=load
     s.bestLoad=Math.max(s.bestLoad??0,load)
     // A short collision can meet the load score. Measure actual lift
@@ -419,12 +445,12 @@ export function recoveryScore(s,frame){
     const lifted=supported&&seat<.015&&hip>.15&&!excess
     s.liftTicks=lifted?(s.liftTicks??0)+1:0
     s.liftHold=Math.max(s.liftHold??0,s.liftTicks)
-    if(s.liftTicks>=24)s.liftedAt??=s.ticks
+    if(s.liftTicks>=24)s.liftedAt??=instant
   }
   const extend=load*Math.min(1,Math.max(0,(hip-.18)/.64))
-  if(s.satAt&&load>.45)s.loadedAt??=s.ticks
-  if(s.loadedAt&&extend>.35)s.extendedAt??=s.ticks
-  if(s.satAt&&s.standTicks>=240)s.stoodAt??=s.ticks
+  if(s.satAt&&load>.45)s.loadedAt??=instant
+  if(s.loadedAt&&extend>.35)s.extendedAt??=instant
+  if(s.satAt&&s.standTicks>=240)s.stoodAt??=instant
   s.recovered=!!s.stoodAt&&s.standTicks>=240
   if(rising)s.riseTicks=(s.riseTicks??0)+1
   s.absoluteWork=(s.absoluteWork??0)+power/240

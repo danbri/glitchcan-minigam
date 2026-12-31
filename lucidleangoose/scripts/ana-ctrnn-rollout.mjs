@@ -1,6 +1,6 @@
 import { defaultWeights, features } from '../src/engine/ana/ctrnn-gpu.js'
 import { interval, random } from './ana-stability.mjs'
-import { block, width, actionStart, telemetry, explore, seatPersistence, fit, parity, compare, advance, recoveryScore, recoveryScreen, branchQuality, practiceSeat, transferImpulse, quietApproach, requestAfterLanding } from './ana-ctrnn.mjs'
+import { block, width, actionStart, telemetry, explore, seatPersistence, fit, parity, compare, advance, recoveryScore, recoveryScreen, branchQuality, practiceSeat, transferImpulse, quietApproach, requestAfterLanding, enteringSeat, practiceStart, practiceStats } from './ana-ctrnn.mjs'
 import { motorBatch, studioActor } from '../src/engine/ana/motor-gpu.js'
 
 export async function run({device,module,model,minutes,seed,errors,recovery}){
@@ -31,9 +31,9 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
     const delay=recovery&&train&&id%3===0?16+Math.floor(random(seed+7919*id+15485863)()*11):0
     const request=delay?{delay}:null
     if(request)actors[3].mode='fall'
-    const branches=new Map(),starts=actors.map(()=>0)
+    const branches=new Map(),entries=new Map(),starts=actors.map(()=>0)
     const scenes=actors.map(a=>a.scene)
-    let peers=[],seat
+    let peers=[],seat,origin
     const rehearsal=30 // three seconds, five complete PPO rollouts
     let previousNoise=null
     let practiceEnd=limit+(recovery&&train?rehearsal:0)
@@ -63,13 +63,15 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
               }
             }
             const attempts=new Map(branches)
-            for(const i of peers)attempts.set(i,branches.get(seat))
+            if(peers.length){
+              const trial=practiceStart(branches.get(seat),entries.get(seat),(step-limit)/rehearsal)
+              origin={tick:trial.saved.tick,entry:trial===entries.get(seat),seatTicks:trial.stats.seatTicks}
+              for(const i of peers)attempts.set(i,trial)
+            }
             for(const [i,{saved,stats:copy}] of attempts){
               saved.restore(actors[i].runtime)
               starts[i]=saved.tick-step*interval
-              stats[i]={...copy,ticks:0,steady:0,speed:0,rms:0,peak:0,reward:0,headN:0,selfHeadN:0,
-                down:0,fall:0,riseTicks:0,transferTicks:0,transferHold:0,transferredAt:null,absoluteWork:0,carry:0,stoodAt:null,recovered:false,
-                highestSupportedHip:undefined,lightestSeat:undefined,assistTicks:0,assistHold:0,fingerTicks:0,fingerHold:0}
+              stats[i]=practiceStats(copy)
             }
           }
         }
@@ -132,6 +134,11 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
         if(recovery&&train&&step<limit){
           for(const i of [0,3,4,5]){
             const s=stats[i]
+            if(i>=3&&enteringSeat(s,actors[i].mode)){
+              const saved=batch.bookmark(actors[i].runtime)
+              entries.get(i)?.saved.close()
+              entries.set(i,{saved,stats:{...s}})
+            }
             if(i===0?step!==35:(!s.grounded||!s.riseTicks||s.recovered))continue
             const quality=i===0?1:branchQuality(s)
             if(!Number.isFinite(quality)||quality<=(branches.get(i)?.quality??-Infinity))continue
@@ -154,7 +161,7 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
             speed:s.speed/s.ticks,reward:s.reward/s.ticks}))
           if(train||step+1===limit)await window.record({id,stage,steps:step+1,
             ...(recovery&&train?{quietApproach:quiet}:{}),...(request?{request}:{}),
-            ...(peers.length?{bout,correlation:rho,boutEnd:terminal}:{}),
+            ...(peers.length?{bout,origin,correlation:rho,boutEnd:terminal}:{}),
             ...(recovery&&train?{practice:step>=limit?'branch':'whole',peers,branches:[...branches].map(([i,b])=>[i,b.saved.tick,b.stats.satAt?'seat':i===0?'squat':'partial'])}:{}),seed,push,impact,objects,error,
             updates:model.updates,samples:model.samples,stats:results,snapshot:train?model:undefined})
           if(step+1===practiceEnd)return results
@@ -163,6 +170,7 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
       }
     }finally{
       for(const b of branches.values())b.saved.close()
+      for(const b of entries.values())b.saved.close()
       for(const a of actors)batch.release(a.runtime)
       for(const scene of scenes)scene.buffer.destroy()
     }
