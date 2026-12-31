@@ -59,3 +59,28 @@ New: 20 sentences, 12 yes-or-no questions, 4 other questions, 6 statements, 4 li
 - Same time, **questions, statements, lists** (M, 26 sentences, two noises, `scripts/ends.py`): of 12 yes-or-no questions 11 go up by 2 semitones or more in all four persons, new as present. Largest move of an end: man 0.13, woman 0.8 semitones in a question. One flag: "The doctor has not phoned back yet." ends 3.3 lower with `drift`. I looked: the melody is the same; the program finds 30 ms more voice at the end. Not a fault.
 - Same time, **sound at 48 kHz** (M, 92 files for each person): bands within 0.1 dB to 14 kHz; clicks each second man 0.035 -> 0.035 and 0.017 -> 0.017, woman 0.109 -> 0.145 and 0.036 -> 0.072 (few clicks: about four more in 200 s; inside the limit of 0.1); level within 0.13 dB; highest sample the same.
 - Same time, **the change of the man is much smaller than the change that another noise makes** (M, `scripts/heardiff.py`). New minus present is 36 dB under the voice. Levels in 24 hearing bands, windows of 20 ms, 0.8 to 2.4 kHz: middle change 0.00 dB, 90 % under 0.7 dB. The present man against himself with another noise of the engine: 0.80 and 3.9 dB. So `calm` changes the sound five to six times less than what is by chance different each time. **No listener can be expected to hear it** (I). The woman's change is as large as another noise under 2.4 kHz (0.33 to 0.39 dB against 0.15 to 0.22), so she is at least not hidden in this way.
+- 10:17 UTC, **claim 3, the woman's periods: weaker than the record says, but `drift` is right** (M, `scripts/folds.py`, 11 studio readers and 19 fresh women; loud half; readers 10 % / middle / 90 %: 0.32 / 0.39 / 0.58 % from pulse to pulse, 0.60 / 0.83 / 1.10 % at distance 3):
+
+| our woman | dry | small room, 15 dB down | room 10 dB down | room + noise + MP3 |
+|---|---|---|---|---|
+| present | 0.24 and 0.54 (29 of 30 women over her) | 0.27 and 0.605 (28, 27) | 0.31 and 0.65 (27, 24) | 0.31 and 0.61 (27, 26) |
+| `drift` | 0.42 and 0.80 | 0.43 and 0.84 | 0.46 and 0.88 | 0.45 and 0.82 |
+
+  On made vowels the room changes nearly nothing; on real sentences it adds 0.04 to 0.07 %. So after a recording the present woman is *at* the 10 % line, not far under it. She is still one of the four or six most even. By my rule: **holds in part**. **`drift` at other loudness and distances (my second doubt) is good:** in the loud part, at -4 to -8 dB and at -8 to -14 dB it is between the 10 and 90 % lines at all five distances, dry and with the room; mostly near the middle. Only in the last weak rest (-14 to -24 dB) two of our numbers are over the 90 % line, with and without `drift`. My forecast "over the line in weak voice" was wrong. `drift` moves the pitch by 15 cents in loud voice, 34 at -8 to -14 dB (root mean square).
+- Same time, **claim 1, the range with fresh and with studio readers** (M, `scripts/studio.py`: 16 fresh men, 19 fresh women of LibriTTS test.clean; studio: ARCTIC, HiFi-TTS, DailyTalk, LJ Speech; readers lowest / 10 % / middle / 90 % / highest; my 20 texts, 4 noises):
+
+| depth, dB | group | readers | present (readers over it) | new |
+|---|---|---|---|---|
+| man, 1 to 2.5 kHz | fresh 16 | 6.8 / 7.3 / 9.5 / 11.7 / 12.3 | 6.95 (15) | 7.54 (13) |
+| | studio 10 | 6.7 / 8.1 / 9.5 / 10.9 / 11.0 | 6.95 (9) | 7.54 (9) |
+| man, 2.5 to 5 kHz | fresh | 2.0 / 3.6 / 4.5 / 6.4 / 8.4 | 3.45 (15) | 3.80 (12) |
+| woman, 1 to 2.5 kHz | fresh 19 | 11.6 / 12.5 / 16.0 / 20.1 / 20.6 | 19.45 (4) | 18.89 (5) |
+| | **studio 11** | 8.7 / 14.8 / 16.9 / 18.5 / 19.3 | **19.45 (0)** | 18.89 (1) |
+| woman, 2.5 to 5 kHz | fresh | 6.4 / 7.5 / 9.6 / 12.9 / 14.0 | 11.79 (5) | 11.23 (6) |
+| | studio | 4.8 / 7.6 / 10.6 / 11.8 / 13.3 | 11.79 (2) | 11.23 (3) |
+| **woman, half loud (-8 to -4 dB), 1 to 2.5 kHz** | all 29 of the record | 7.1 / 11.1 / 15.3 / 18.2 / 20.6 | **19.06 (1)** | 18.03 (4) |
+| | fresh | 8.1 / 10.7 / 14.9 / 18.4 / 18.8 | **19.06 (0)** | 18.03 (3) |
+| | studio | 7.1 / 11.2 / 15.4 / 16.7 / 17.2 | **19.06 (0)** | 18.03 (0) |
+
+  **The man: holds.** He is not too regular in any group; he is at the rough end. **The woman: holds in part.** At 2.5 to 5 kHz she is inside. At 1 to 2.5 kHz she is over all 11 studio readers and, in half-loud voice, over 47 of 48 women. The record has this last number in its data (`range-women.json`, 1 of 29) but does not say it in the text, though it reports the mirror case of the man (39 of 40) as a fault. By the size (+1.3 SD) she is not "outside" by the record's own rule. So the right words are "at the upper end, 2 to 4 dB over the middle, not outside", and not "safely inside". `drift` brings her 0.6 to 1 dB down, in the right direction.
+- Same time, **claim 2, the man in half-loud voice: holds** (M). 15 of 16 fresh men and 9 of 10 studio men are more regular than the present man; with the loudness as a rank 16 of 16 and 9 of 10. `calm`: 6.32 -> **7.22 dB** on my texts (record: 5.68 -> 6.74), 13 of 16 over it. On my texts he is over the 10 % line (6.7 to 6.9), so the miss of 0.1 dB is the chance of the texts.
