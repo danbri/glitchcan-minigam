@@ -111,3 +111,13 @@ New readers: `dev.other` and `test.other` of LibriTTS (about 66 readers; not in 
 | `p` less `own4` / `wrong` less `own4` | -0.028 / -0.648 | -0.086 / -0.810 | -0.003 / -0.169 | -0.039 (0.018) / -0.542 (0.035) |
 
   By kind, `mpc1` less `p`: 26 statements -0.010 (0.013), 8 lists -0.062 (0.037), 14 paragraphs -0.004 (0.014). **It holds by my rule, just** (-0.017, limit -0.02), and the same number as in the 62 changed clips of the record (-0.020). The gain in paragraphs that I saw in the record's files (+0.031) is not there again. The programs can see changes of this size: the controls `soft` and `else` lose 5 and 3 times more. So `mpc1` is not "only flatter", also for the judges.
+- 19:42 UTC, **C, ARCTIC: a small loss in single plain sentences** (M; 198 recordings, SE over the ten readers; the scores of `p`, `own4`, `other` are from the older record):
+
+| less `p` | UTMOS22 | SCOREQ | DistillMOS | mean of three |
+|---|---|---|---|---|
+| **`mpc1`** | -0.021 (0.010) | -0.036 (0.011) | -0.020 (0.016) | **-0.026 (0.006)** |
+| `c5` | -0.004 (0.007) | -0.013 (0.006) | +0.010 (0.016) | -0.002 (0.004) |
+
+  By my rule "no loss" **does not hold here** (over 0.02, and more than 4 SE). It is small (forecast -0.05), and `mpc1` is still over the melody of another real reader (+0.020 (0.010)), as the usual melody always is for these judges. So it is a weak sign, but it goes with the likeness (-0.09, -0.14) and with the ends. `c5` loses nothing.
+- Same time, **E, wrong words** (M; 20 new sentences, noises 11 and 12 of the engine, `people` and `pink` at 0 dB, five recognisers; `check/data/heard.json`): man 47.5 % to 45.9 %: **-1.6 (1.3)** points; woman 53.5 % to 51.3 %: **-2.1 (1.3)**; without noise +0.1 and 0.0. No loss: it holds.
+- Same time, **E, faults** (M, 48 kHz, 231 s for each form): highest sample 0.86 (today 0.85) and 0.54 (0.55), level the same to 0.1 dB, short spikes 0.013 and 0.052 each second (today 0.004 and 0.065): no new fault.
