@@ -84,7 +84,7 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
             s.rms+=square;s.peak=Math.max(s.peak,peak)
             const slice=(a,b)=>[...data.subarray(p+a,p+b)]
             paths[i].push({x:slice(0,44),before:slice(44,50),after:slice(73,79),
-              action:slice(50,62),rho:train&&i>=3&&k?persistence:0,noise:[...tape.subarray(p+50,p+62)],reward,active,terminal:(step+1===limit||step+1===practiceEnd)&&k===interval-1})
+              action:slice(50,62),recovering:i>=3&&!!s.grounded,rho:train&&i>=3&&k?persistence:0,noise:[...tape.subarray(p+50,p+62)],reward,active,terminal:(step+1===limit||step+1===practiceEnd)&&k===interval-1})
           }
         }
         if(recovery&&train&&step<limit){

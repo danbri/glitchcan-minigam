@@ -1,7 +1,7 @@
 // node scripts/ana-ctrnn-report.mjs ARTIFACT_DIR [ARTIFACT_DIR ...]
 // Reconcile completed comparison rows against their frozen checkpoints.
 // A partial final training episode only contributes to the update count.
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import assert from 'node:assert/strict'
 import { compare, validate, recoveryScreen } from './ana-ctrnn.mjs'
@@ -14,6 +14,14 @@ for(const dir of process.argv.slice(2)){
   const last=training.at(-1)
   assert.equal(last.updates,latest.updates)
   assert.equal(last.samples,latest.samples)
+  const origin=existsSync(join(dir,'origin.json'))?load('origin.json'):null
+  let progress
+  if(origin){
+    assert.equal(origin.seed,last.seed)
+    assert.equal(latest.updates-origin.updates,training.length)
+    assert.ok(latest.samples>origin.samples)
+    progress={resume:origin.resume,updates:training.length,samples:latest.samples-origin.samples}
+  }
   const paired=rows.filter(x=>x.stage==='paired')
   const recovery=last.stats.length===5
   const failures={},passed=[]
@@ -45,14 +53,15 @@ for(const dir of process.argv.slice(2)){
   if(recovery)for(const stage of ['reference','candidate']){
     const records=rows.filter(x=>x.stage===stage&&paired.some(p=>p.id===x.id)).flatMap(r=>r.stats.slice(3))
     outcomes[stage]={trials:records.length}
-    for(const k of ['grounded','riseTicks','satAt','loadedAt','extendedAt','recovered'])
-      outcomes[stage][k]=records.filter(r=>r[k]).length
+    for(const k of ['grounded','riseTicks','satAt','plantedAt','loadedAt','extendedAt','recovered'])
+      if(k!=='plantedAt'||records.some(s=>s.riseAt!==undefined))
+        outcomes[stage][k]=records.filter(r=>r[k]).length
   }
   const metrics=['fall','steady','speed','slip','rms','peak','reward']
   const mean=arr=>Object.fromEntries(metrics.map(k=>[k,arr.reduce((v,s)=>v+s[k],0)/arr.length]))
   const worstReplay=Math.max(...rows.filter(r=>r.stage!=='paired').map(r=>r.error))
   assert.ok(worstReplay<.0001)
-  console.log(JSON.stringify({dir,seed:last.seed,updates:latest.updates,samples:latest.samples,
+  console.log(JSON.stringify({dir,seed:last.seed,progress,updates:latest.updates,samples:latest.samples,
     worstReplay,outcomes,pairs:paired.length,passed,failures,level:latest.level,
     means:paired.length?cases.map(({name,reference,candidate})=>({name,
       reference:mean(reference),candidate:mean(candidate)})):[]}))

@@ -11,6 +11,9 @@ if(!out || !(+minutes>0 && +minutes<=120) || !Number.isSafeInteger(+seed))throw 
 mkdirSync(out,{recursive:true})
 const model=resume?JSON.parse(readFileSync(resume)):initial()
 validate(model)
+// Preserve the starting counters even if the deadline interrupts a pair.
+const origin={seed:+seed,updates:model.updates,samples:model.samples,resume:resume??null}
+writeFileSync(out+'/origin.json',JSON.stringify(origin)+'\n')
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',
   args:['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-vulkan=swiftshader','--enable-features=Vulkan']})
 try{

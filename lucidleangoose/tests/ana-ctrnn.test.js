@@ -174,3 +174,39 @@ test('foot approach earns credit without satisfying weight transfer',async()=>{
   }
   assert.ok(score(.18)>score(.65))
 })
+
+test('floor advantages are independent of stance rewards and suppressed actions',async()=>{
+  const {advantages}=await import('../scripts/ana-ctrnn.mjs')
+  const run=bonus=>{
+    const {m,path}=fixture()
+    const floor=structuredClone(path)
+    for(const s of path)s.reward+=bonus
+    for(const s of floor)s.recovering=true
+    advantages(m.critic,[path,floor])
+    const a=floor.filter(s=>s.active).map(s=>s.advantage)
+    assert.ok(Math.abs(a.reduce((x,y)=>x+y,0))<1e-9)
+    assert.ok(a.some(x=>x>0)&&a.some(x=>x<0))
+    return a
+  }
+  assert.deepEqual(run(500),run(0))
+})
+
+test('brief or interrupted sole contact after sitting cannot earn sustained planting',async()=>{
+  const {recoveryScore,branchQuality}=await import('../scripts/ana-ctrnn.mjs')
+  const s={ticks:1,grounded:true,satAt:1}
+  const step=(frames,feet)=>{
+    const f=new Float32Array(89)
+    f.set([.05,.4,.8,.14,feet,.6,.1,.5,.15],64)
+    f.set([.36,.45,0,1,.1,0,0,0,.1,.6],79)
+    while(frames--){s.ticks++;recoveryScore(s,f)}
+  }
+  step(23,.08);step(1,0)
+  const before=branchQuality(s)
+  step(23,.08)
+  assert.equal(s.plantedAt,undefined)
+  step(1,.08)
+  assert.equal(s.plantedAt,s.ticks)
+  assert.equal(s.plantHold,24)
+  assert.ok(branchQuality(s)>before)
+  assert.ok(!s.loadedAt&&!s.extendedAt&&!s.recovered)
+})

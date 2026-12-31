@@ -8,6 +8,10 @@ on:
         type: choice
         options: ['15','45','90']
         default: '45'
+      resume_run:
+        description: Optional archived run ID to continue both training streams
+        type: string
+        required: false
 permissions:
   contents: read
 concurrency:
@@ -42,10 +46,18 @@ jobs:
         env:
           MINUTES: ${{ inputs.minutes }}
           STREAM: ${{ matrix.stream }}
+          RESUME: ${{ inputs.resume_run }}
         run: |
           case "$MINUTES" in 15|45|90) ;; *) exit 1 ;; esac
           seed=$(( GITHUB_RUN_NUMBER * 1009 + STREAM * 271 ))
-          node scripts/ana-stability-ppo.mjs --recover "$RUNNER_TEMP/ana" "$MINUTES" "$seed"
+          checkpoint=()
+          if [[ -n "$RESUME" ]]; then
+            [[ "$RESUME" =~ ^[0-9]+$ ]] || exit 1
+            path="docs/people-body/captures/ctrnn-$RESUME/stream-$STREAM-latest.json"
+            test -f "$path"
+            checkpoint=("$path")
+          fi
+          node scripts/ana-stability-ppo.mjs --recover "$RUNNER_TEMP/ana" "$MINUTES" "$seed" "${checkpoint[@]}"
       - name: Audit frozen comparisons
         run: node scripts/ana-ctrnn-report.mjs "$RUNNER_TEMP/ana"
       - uses: actions/upload-artifact@v4

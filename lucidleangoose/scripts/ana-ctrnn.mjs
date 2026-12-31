@@ -192,23 +192,38 @@ export function policy(w,paths){
   }
   return {grad,objective}
 }
+// A successful quiet stance produces a steady stream of reward. A
+// floor attempt starts with a much lower return. Centre each task's
+// advantages around its own active decisions. Protective bracing
+// provides observations, but its suppressed actions get no credit.
+export function advantages(critic,paths){
+  const groups=[[],[]]
+  for(const path of paths){
+    let gae=0
+    let next=value(critic,path.at(-1).x)
+    for(const s of [...path].reverse()){
+      const v=value(critic,s.x)
+      // With the 240 Hz motor clock use more of the 600 ms rollout
+      // when a recovery effort may need time to reach foot contact.
+      const lambda=s.recovering ? .998 : .985
+      gae=s.reward-v+(s.terminal?0:.996*(next+lambda*gae))
+      s.target=v+gae;s.advantage=gae;next=v
+      if(s.active)groups[s.recovering?1:0].push(s)
+    }
+  }
+  for(const group of groups){
+    const n=group.length
+    if(!n)continue
+    const mean=group.reduce((v,s)=>v+s.advantage,0)/n
+    const sd=Math.sqrt(group.reduce((v,s)=>v+(s.advantage-mean)**2,0)/n+1e-8)
+    for(const s of group)s.advantage=(s.advantage-mean)/sd
+  }
+}
 export function fit(m,paths){
   const error=Math.max(...paths.map(p=>parity(m.actor,p)))
   const samples=paths.flat(), n=samples.filter(s=>s.active).length
   if(!n)throw Error('No active recurrent decisions')
-  for(const path of paths){
-    let gae=0
-    // At a rollout cutoff the last observed state supplies the bootstrap.
-    let next=value(m.critic,path.at(-1).x)
-    for(const s of [...path].reverse()){
-      const v=value(m.critic,s.x)
-      gae=s.reward-v+(s.terminal?0:.996*(next+.985*gae))
-      s.target=v+gae;s.advantage=gae;next=v
-    }
-  }
-  const mean=samples.reduce((v,s)=>v+(s.active?s.advantage/n:0),0)
-  const sd=Math.sqrt(samples.reduce((v,s)=>v+(s.active?(s.advantage-mean)**2/n:0),1e-8))
-  for(const s of samples)s.advantage=(s.advantage-mean)/sd
+  advantages(m.critic,paths)
   for(let epoch=0;epoch<4;epoch++){
     const {grad}=policy(m.actor,paths)
     const rate=.009/Math.max(Math.hypot(...grad),1)
@@ -276,8 +291,17 @@ export function recoveryScore(s,frame){
   // both soles can support substantial weight. Track the best actual
   // load separately so a better approach cannot count as a transfer.
   const approach=clear&&up>.45?clamp(1-offset/.70,0,1):0
+  if(rising)s.riseAt??=s.ticks
   if(s.satAt){
+    // Count concurrent support on both soles. Keep the distance and
+    // duration separate from the more demanding transfer milestone.
+    const planted=clear&&up>.38&&feet>.05
+    s.plantTicks=planted?(s.plantTicks??0)+1:0
+    s.plantHold=Math.max(s.plantHold??0,s.plantTicks)
+    if(planted)s.closestPlant=Math.min(s.closestPlant??Infinity,offset)
+    if(s.plantTicks>=24)s.plantedAt??=s.ticks
     s.bestApproach=Math.max(s.bestApproach??0,approach)
+    s.currentLoad=load
     s.bestLoad=Math.max(s.bestLoad??0,load)
   }
   const extend=load*Math.min(1,Math.max(0,(hip-.18)/.64))
@@ -300,7 +324,8 @@ export function recoveryScore(s,frame){
   s.potential=potential
   // Pay for moving on from a held seat. Repeating the same seat cannot
   // farm milestones, and a loaded squat still earns extension credit.
-  const phase=s.satAt ? .8*seated+.6*approach+1.5*load+1.4*extend:.65*seated+.2*load
+  const support=Math.min(1,(s.plantTicks??0)/24)
+  const phase=s.satAt ? .8*seated+.6*approach+(.5*support+1.5)*load+1.4*extend:.65*seated+.2*load
   return .45*potential+.35*clear+phase+1.8*upright+1.2*s.recovered
     +Math.max(-1,Math.min(1,30*progress))+Math.min(.6,carry*25)
     -.025*Math.min(20,power)-.03*Math.min(8,jerk)-.03*spin-.3*square-.15*peak-.002*head
@@ -322,5 +347,8 @@ export function recoveryScreen(a,b){
 export function branchQuality(s){
   if(!s.grounded||s.lastHead>5||s.stoodAt)return -Infinity
   const upright=s.currentUp
-  return (s.loadedAt?20:s.satAt?10:0)+Math.min(1,s.seatTicks/48)+s.com+upright-.15*Math.hypot(...s.velocity)
+  // Prefer a currently supported transition to the later part of a
+  // roll that once passed through a good seat.
+  const plant=Math.min(1,(s.plantTicks??0)/24)
+  return (s.satAt?10:0)+4*(s.currentLoad??0)+2*plant+Math.min(1,s.seatTicks/48)+s.com+upright-.15*Math.hypot(...s.velocity)
 }

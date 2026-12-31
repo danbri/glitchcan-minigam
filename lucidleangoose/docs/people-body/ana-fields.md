@@ -738,6 +738,30 @@ During learning the first actor also performs a squat. Practice can branch for t
 
 Early milestones increase cumulative return. A smooth rise can earn credit for a loss of measured kinetic energy coincident with an increase in gravitational potential. This proxy cannot prove causal energy transfer. Absolute proximal muscle power, excessive activation, abrupt changes in acceleration, spin and head load incur costs. The energy measure excludes distal tendon work. An actor must also retain quiet stance and nudge performance to pass screening. No training run installs its own weights.
 
+### Continuing recovery practice
+
+An archived pair of streams can be resumed with the numeric GitHub run
+ID in the workflow's optional `resume_run` field. Each worker loads its
+own `captures/ctrnn-<run>/stream-<number>-latest.json` from this directory.
+A missing or invalid checkpoint fails the job. Leave the input empty
+to start both workers from the shipped actor. A resumed stream keeps its
+actor, critic, counters and curriculum, and gets a new disturbance seed.
+`origin.json` records the initial counters so the audit can separate new
+samples from inherited ones. Every frozen reference still runs the
+shipped weights on the same motor code as the candidate.
+
+In the next curriculum, PPO normalizes advantages separately during
+balance and recovery. After grounding, the trace decay parameter rises
+from 0.985 to 0.998 to let later foot contacts credit earlier efforts.
+`riseAt` marks the first active recovery command after grounding.
+`plantedAt` requires at least 100 ms of uninterrupted support above
+5% body weight on each foot after sitting, with the head clear and
+trunk up component above 0.38. This is an intermediate measure. Feet
+can remain too far ahead for useful weight transfer. `loadedAt` and
+the final one-second upright requirement are unchanged. Training
+bookmarks favour the current load and duration of support, so a roll
+after losing contact gets less practice than an opportunity to push.
+
 ### Standing streams on GitHub
 
 [Run 52838503938](https://github.com/danbri/glitchcan-minigam/actions/runs/52838503938) completed before the change to mandatory recurrence, the default release setting and the rise curriculum. The streams used the hand-set seed as reference. Both downloaded artifacts passed the paired report checks.
