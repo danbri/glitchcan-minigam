@@ -1,40 +1,53 @@
 // Recurrent PPO for the *same* weights used by motorBatch({weights}).
 // Only the training browser gets Gaussian exploration and a rollout tape.
 import { cells as H, outputs as A, features as F, parameterCount as N,
-  upgradeActor, locomotionOutputs, checkedWeights, defaultWeights } from '../src/engine/ana/ctrnn-gpu.js'
+  upgradeActor, effectors, locomotionOutputs, checkedWeights, defaultWeights } from '../src/engine/ana/ctrnn-gpu.js'
 import { interval, normal } from './ana-stability.mjs'
 const rec=H*F, bias=rec+H*H, tau=bias+H, read=tau+H
 // [senses, previous cells, action, telemetry (including next cells)]
 export const actionStart=F+H, telemetry=actionStart+A
-export const sigma=.55, width=telemetry+32, block=interval*width
+export const sigma=.55, width=telemetry+33, block=interval*width
 // One correlation window per 100 ms action block. The marginal
 // variance stays fixed. Never share an innovation between actors.
 export const persistence=Math.exp(-1/(240*.05))
 // On repeated efforts from a held seat, keep the same innovation
 // process across dispatches until the policy changes at 600 ms.
 export const seatPersistence=[persistence,Math.exp(-1/(240*.20)),Math.exp(-1/(240*.40))]
-export function explore(tape,rng,recovery,firstFall=3,previous=null,correlation=persistence){
+export function explore(tape,rng,recovery,firstFall=3,previous=null,correlation=persistence,transferRng=rng){
   for(let p=0;p<tape.length;p+=width){
     const first=p%block===0
     const rho=recovery && p>=firstFall*block && (!first||previous) ? correlation : 0
     for(let j=0;j<A;j++){
       const i=p+actionStart+j
       const prior=rho?(first?previous[i+block-width]:tape[i-width]):0
-      tape[i]=rho*prior+Math.sqrt(1-rho*rho)*sigma*normal(rng)
+      tape[i]=rho*prior+Math.sqrt(1-rho*rho)*sigma*normal(j<effectors.length?rng:transferRng)
     }
   }
 }
+// On the final replay keep the original motor channels deterministic.
+// Still draw all their noise so other actors and future falls stay paired.
+export function focusTransfer(tape,peers){
+  for(const actor of peers)for(let k=0;k<interval;k++){
+    const at=actor*block+k*width+actionStart
+    tape.fill(0,at,at+effectors.length)
+  }
+}
 export function initial(){
-  return {kind:'ana-ctrnn-v2',actor:[...defaultWeights()],critic:Array(F+1).fill(0),updates:0,samples:0}
+  return {kind:'ana-ctrnn-v3',actor:[...defaultWeights()],critic:Array(F+1).fill(0),updates:0,samples:0}
 }
 export function validate(m){
   if(m?.kind==='ana-ctrnn-v1'){
     if(!Array.isArray(m.actor)||m.actor.length!==384||!Array.isArray(m.critic)||m.critic.length!==45)
       throw Error('Invalid v1 CTRNN checkpoint')
-    m={...m,kind:'ana-ctrnn-v2',actor:[...upgradeActor(m.actor)],
+    m={...m,kind:'ana-ctrnn-v3',actor:[...upgradeActor(m.actor)],
       critic:[...m.critic.slice(0,-1),0,0,0,m.critic.at(-1)]}
   }
-  if(m?.kind!=='ana-ctrnn-v2'||!Array.isArray(m.critic)||m.critic.length!==F+1||!m.critic.every(Number.isFinite)||
+  if(m?.kind==='ana-ctrnn-v2'){
+    if(!Array.isArray(m.actor)||m.actor.length!==438||!m.actor.every(Number.isFinite))
+      throw Error('Invalid v2 CTRNN actor')
+    m={...m,kind:'ana-ctrnn-v3',actor:[...upgradeActor(m.actor)]}
+  }
+  if(m?.kind!=='ana-ctrnn-v3'||!Array.isArray(m.critic)||m.critic.length!==F+1||!m.critic.every(Number.isFinite)||
     ![m.samples,m.updates].every(n=>Number.isSafeInteger(n)&&n>=0))throw Error('Invalid CTRNN checkpoint')
   if(!Number.isInteger(m.level??0)||(m.level??0)<0||(m.level??0)>8||![0,1].includes(m.passes??0))
     throw Error('Invalid curriculum')
@@ -140,7 +153,8 @@ fn recurrentControl(down:bool,rising:bool){
  tape[metrics+27]=selfHead;
  let bw=9.81*x(31);
  tape[metrics+28]=fingers.x/bw;tape[metrics+29]=fingers.y/bw;tape[metrics+30]=palms/bw;
- tape[metrics+31]=state[15];`)
+ tape[metrics+31]=state[15];
+ tape[metrics+32]=select(0.,1.,transferActive);`)
 }
 
 // Replay the recorded sensor sequence. Hidden state is detached only at
@@ -172,6 +186,9 @@ export function parity(w,path){
   if(!(max<.0001))throw Error('WebGPU CTRNN replay mismatch '+max)
   return max
 }
+function activeOutputs(s){
+  return s.armActive===false?locomotionOutputs:s.transferActive===false?effectors.length:A
+}
 export function policy(w,paths){
   let objective=0
   const grad=Array(N).fill(0)
@@ -191,21 +208,24 @@ export function policy(w,paths){
         const rho=prior?.s.active&&!prior.s.terminal?(s.rho??0):0
         // Arm outputs outside recovery have no physical effect. Do
         // not give them credit for standing or protective bracing.
-        const used=s.armActive===false?locomotionOutputs:A
+        const first=s.transferOnly?effectors.length:0
+        const used=activeOutputs(s)
         const variance=sigma*sigma*(1-rho*rho)
         // When a channel comes online, its preceding sample was
         // exploration only. Condition on that noise as a constant.
-        const linked=i=>i<locomotionOutputs||prior?.s.armActive!==false
-        const e=mu.slice(0,used).map((v,i)=>s.action[i]-v-
+        const previous=prior?activeOutputs(prior.s):0
+        const linked=i=>i<previous&&(!prior.s.transferOnly||i>=effectors.length)
+        const e=mu.slice(0,used).map((v,i)=>i<first?0:s.action[i]-v-
           (rho?rho*(linked(i)?prior.s.action[i]-prior.mu[i]:prior.s.noise[i]):0))
         const log=e.reduce((v,r,i)=>{
+          if(i<first)return v
           const old=s.noise[i]-(rho?rho*prior.s.noise[i]:0)
           return v+old*old-r*r
         },0)/(2*variance)
         const ratio=Math.exp(clamp(log,-12,12))
         const r=s.advantage*ratio, bound=s.advantage*clamp(ratio,.8,1.2)
         objective+=Math.min(r,bound)
-        if(r<=bound && Math.abs(log)<12)for(let i=0;i<used;i++){
+        if(r<=bound && Math.abs(log)<12)for(let i=first;i<used;i++){
           const d=r*e[i]/variance
           derivative[i]+=d
           carry[i]=linked(i)?-rho*d:0
@@ -274,15 +294,27 @@ export function advantages(critic,paths,peers=[]){
     for(const s of group)s.advantage=(s.advantage-mean)/sd
   }
 }
-export function fit(m,paths,peers=[]){
+export function fit(m,paths,peers=[],isolate=false){
   const error=Math.max(...paths.map(p=>parity(m.actor,p)))
   const samples=paths.flat(), n=samples.filter(s=>s.active).length
+  // Isolated training can spend a whole batch waiting for a seat.
+  // A batch with no eligible decisions contributes no update.
+  if(isolate&&!n)return error
   if(!n)throw Error('No active recurrent decisions')
+  const focused=samples.some(s=>s.active&&s.transferOnly&&s.transferActive)
+  const transfer=read+effectors.length*H
   advantages(m.critic,paths,peers)
   for(let epoch=0;epoch<4;epoch++){
     const {grad}=policy(m.actor,paths)
     const rate=.009/Math.max(Math.hypot(...grad),1)
-    m.actor=m.actor.map((v,i)=>i>=tau&&i<read?clamp(v*Math.exp(rate*grad[i]),.011,1.99):clamp(v+rate*grad[i],-7.99,7.99))
+    // Give the four new rows their own step budget on focused replays.
+    // The shared cells and original readouts retain the usual norm bound.
+    const transferRate=focused ? .018/Math.max(Math.hypot(...grad.slice(transfer)),1) : rate
+    m.actor=m.actor.map((v,i)=>{
+      if(isolate&&i<transfer)return v
+      if(i>=tau&&i<read)return clamp(v*Math.exp(rate*grad[i]),.011,1.99)
+      return clamp(v+(i>=transfer?transferRate:rate)*grad[i],-7.99,7.99)
+    })
     const g=m.critic.map(()=>0)
     for(const s of samples){
       const d=(s.target-value(m.critic,s.x))/samples.length
@@ -365,7 +397,7 @@ export function practiceStart(best,entry,bout){
 // of support, lift and overload afresh, without credit for its parent.
 export function practiceStats(copy){
   return {...copy,tickOrigin:copy.ticks,ticks:0,steady:0,speed:0,rms:0,peak:0,reward:0,headN:0,selfHeadN:0,
-    down:0,fall:0,riseTicks:0,transferTicks:0,transferHold:0,transferredAt:null,absoluteWork:0,carry:0,
+    down:0,fall:0,riseTicks:0,transferControlTicks:0,peakTransferAdjustment:0,transferTicks:0,transferHold:0,transferredAt:null,absoluteWork:0,carry:0,
     standTicks:0,stoodAt:null,recovered:false,plantTicks:0,plantHold:0,plantedAt:null,
     liftTicks:0,liftHold:0,liftedAt:null,highestSupportedHip:undefined,lightestSeat:undefined,
     assistTicks:0,assistHold:0,fingerTicks:0,fingerHold:0}
@@ -382,6 +414,13 @@ export function practiceSeat(branches,stats){
 // Progress must follow actual contact. A stable seat requires load under
 // the pelvis and a clear head. An incidental crouch is not a completed rise.
 export function recoveryScore(s,frame){
+  if(frame[telemetry+32]){
+    s.transferControlTicks=(s.transferControlTicks??0)+1
+    for(let i=actionStart+effectors.length;i<telemetry;i++){
+      const adjustment=Math.min(1,Math.abs(2*Math.tanh(.5*frame[i])))
+      s.peakTransferAdjustment=Math.max(s.peakTransferAdjustment??0,adjustment)
+    }
+  }
   const [speed,offset,up,hip,feet,other,square,peak,spin]=frame.slice(telemetry+2,telemetry+11)
   const [com,seat,head,rising,power,vx,vy,vz,ke,eye]=frame.slice(telemetry+17,telemetry+27)
   const v=[vx,vy,vz]

@@ -1452,3 +1452,71 @@ and [second](captures/ctrnn-52907590297/stream-2-get-up.json) final
 checkpoints also ran seven studio trials each, without exploration.
 None of the 14 trials ended standing. These final checkpoints differ
 from the intermediate update 470.
+
+### Can the muscles produce the requested seated effort?
+
+[Recruitment probe](captures/transfer-recruitment.json) on ff8daebe9.
+Four studio bodies received single impulses after 0.8 s with the default
+controller, no exploration and no replay. For the first two, the probe
+sampled the final half-second of six seconds at 240 Hz. Each number
+below is a mean moment in N·m. The positive limit sums each muscle's
+current capacity times its positive moment arm on this axis. It ignores
+activation delays and competition across joints. Recruited moment is
+the filtered request minus the residual after the bounded muscle solve.
+It excludes passive and contact forces.
+
+| Backward impulse | Axis | Request | Positive limit | Recruited |
+| --- | --- | ---: | ---: | ---: |
+| 51 N·s | Hip 17 | 135 | 54 | 23 |
+| 51 N·s | Knee 20 | 226 | 117 | 22 |
+| 51 N·s | Hip 23 | 31 | 40 | −18 |
+| 38 N·s | Knee 26 | 104 | 77 | −12 |
+
+Even an individually feasible request can oppose the net pull when
+muscles cross several axes. Four experimental variants repeated the
+first two falls during the seated effort. One clipped requests on axes
+0–28 to their instantaneous limits. Two compressed the reflex with a
+tanh at 100% or 60% of that capacity before adding the neural offsets
+and clipping. The last clipped only axes 17–28. None lifted. On the
+51 N·s shove, clipping only the legs shortened uninterrupted bilateral
+support from 647 to 147 ticks. None of these rules shipped.
+
+### Seated effort in the unified recurrent controller
+
+V3 adds four signed readouts of the existing six cells, one for each
+hip and knee. The 47 inputs and 18 earlier outputs stay in place.
+Upgrading v1 or v2 sets the new 24 weights to zero. The resulting
+actor has 462 coefficients. During the seated fold, each new output
+can offset up to the original positive position term in either
+direction. The old gain, velocity damping, request filter, anatomical
+muscle solve and load gate for pushing up stay in force.
+
+The first two seated practice bouts explore the whole actor. In the
+last bout the three matched bodies explore only the new readouts.
+Other requests still respond to the body through the same network.
+The PPO likelihood skips the deterministic channels and inactive
+decisions. The four rows get an independent gradient norm budget for
+this exercise. The other bodies continue their ordinary training.
+The paired audit counts the ticks when modulation is enabled and
+reports its largest absolute coefficient before multiplication by
+the positive position term. This measures controller use. It does
+not establish that a muscle generated more force or that Ana rose.
+
+To keep a landing policy fixed, pass `--recover --transfer-only` to
+`scripts/ana-stability-ppo.mjs`, or select one worker with the
+`transfer_stream` workflow input. This limits exploration and actor
+updates to the last 24 coefficients throughout training. The critic
+can still learn. Batches without enabled decisions count as zero
+updates. The report compares all 438 frozen coefficients in every
+paired and final checkpoint with the starting actor. As usual the
+checkpoint loads directly into the single studio controller.
+
+A local training run with seed 10509, exploring all outputs without
+the focused last bout, completed 30 updates on 24,495 decisions.
+The upgraded default actor gave byte-identical reports to v2 across
+eight ordinary nine-second studio falls with sweep seed 3991. Seven
+reached sitting, five planted both feet for 100 ms, none lifted.
+The trained pilot reached six seats and two plants. One previously
+clear landing produced 4.1 kN of simulated head contact. This pilot
+was rejected. The isolated exercise tests whether training just the
+four new rows can preserve the approach to a seated transfer.

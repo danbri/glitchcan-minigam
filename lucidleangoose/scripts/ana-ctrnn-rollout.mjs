@@ -1,13 +1,15 @@
 import { defaultWeights, features } from '../src/engine/ana/ctrnn-gpu.js'
 import { interval, random } from './ana-stability.mjs'
-import { block, width, actionStart, telemetry, explore, seatPersistence, fit, parity, compare, advance, recoveryScore, recoveryScreen, branchQuality, practiceSeat, transferImpulse, quietApproach, requestAfterLanding, enteringSeat, practiceStart, practiceStats } from './ana-ctrnn.mjs'
+import { block, width, actionStart, telemetry, explore, focusTransfer, seatPersistence, fit, parity, compare, advance, recoveryScore, recoveryScreen, branchQuality, practiceSeat, transferImpulse, quietApproach, requestAfterLanding, enteringSeat, practiceStart, practiceStats } from './ana-ctrnn.mjs'
 import { motorBatch, studioActor } from '../src/engine/ana/motor-gpu.js'
 
-export async function run({device,module,model,minutes,seed,errors,recovery}){
+export async function run({device,module,model,minutes,seed,errors,recovery,isolate=false}){
   const count=recovery?6:3,size=4*block*count,U=GPUBufferUsage
   const practice=device.createBuffer({size,usage:U.STORAGE|U.COPY_SRC|U.COPY_DST})
   const read=device.createBuffer({size,usage:U.MAP_READ|U.COPY_DST})
   const batch=await motorBatch(device,count,{practice})
+  // Preserve the original actor's draws and disturbance schedule.
+  const transferRng=random(seed+32452843)
   const rng=random(seed),deadline=performance.now()+minutes*60000
   const entry=model.updates, limit=recovery?90:30
   console.log('Ready CTRNN seed '+seed+' updates '+entry)
@@ -80,7 +82,10 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
         const bout=peers.length?Math.floor((step-limit)/rehearsal):0
         const rho=seatPersistence[bout]
         const carry=bout&&step%6?previousNoise:null
-        if(train)explore(tape,rng,recovery,peers.length?1:3,carry,rho)
+        if(train)explore(tape,rng,recovery,peers.length?1:3,carry,rho,transferRng)
+        const focused=bout===seatPersistence.length-1
+        if(train&&isolate)focusTransfer(tape,actors.keys())
+        else if(focused)focusTransfer(tape,peers)
         const quiet=train&&recovery&&quietApproach(tape,stats.at(-1).satAt,step,limit)
         previousNoise=bout?tape:null
         const terminal=step+1===limit||(step>=limit&&(step+1-limit)%rehearsal===0)
@@ -126,9 +131,13 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
             s.ticks++;s.reward+=reward;s.steady+=steady;s.down+=1-active;s.speed+=speed
             s.rms+=square;s.peak=Math.max(s.peak,peak)
             const slice=(a,b)=>[...data.subarray(p+a,p+b)]
+            const transferOnly=(train&&isolate)||(focused&&peers.includes(i))
+            const transferActive=!!data[p+telemetry+32]
             paths[i].push({x:slice(0,features),before:slice(features,actionStart),after:slice(telemetry+11,telemetry+17),
-              action:slice(actionStart,telemetry),armActive:!!data[p+telemetry+20],recovering:fallTrial&&!!s.grounded,rho:train&&fallTrial&&(k||carry)?rho:0,noise:[...tape.subarray(p+actionStart,p+telemetry)],reward,
-              active:active&&!(quiet&&i===count-1),terminal:k===interval-1&&terminal})
+              action:slice(actionStart,telemetry),armActive:!!data[p+telemetry+20],transferOnly,transferActive,
+              recovering:fallTrial&&!!s.grounded,rho:train&&fallTrial&&(k||carry)?rho:0,
+              noise:[...tape.subarray(p+actionStart,p+telemetry)],reward,
+              active:active&&(!transferOnly||transferActive)&&!(quiet&&i===count-1),terminal:k===interval-1&&terminal})
           }
         }
         if(recovery&&train&&step<limit){
@@ -154,19 +163,19 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
             for(const i of peers.slice(1))if(first(i).some((x,j)=>Math.abs(x-ref[j])>1e-5))
               throw Error('Practice peers did not share initial observations')
           }
-          const error=train?fit(model,paths,peers):Math.max(...paths.map(p=>parity(weights,p)))
+          const error=train?fit(model,paths,peers,isolate):Math.max(...paths.map(p=>parity(weights,p)))
           paths=actors.map(()=>[])
           if(train)batch.setWeights(model.actor)
           const results=stats.map(s=>({...s,rms:Math.sqrt(s.rms/s.ticks),steady:s.steady/s.ticks,
             speed:s.speed/s.ticks,reward:s.reward/s.ticks}))
           if(train||step+1===limit)await window.record({id,stage,steps:step+1,
             ...(recovery&&train?{quietApproach:quiet}:{}),...(request?{request}:{}),
-            ...(peers.length?{bout,origin,correlation:rho,boutEnd:terminal}:{}),
+            ...(peers.length?{bout,origin,focused,correlation:rho,boutEnd:terminal}:{}),
             ...(recovery&&train?{practice:step>=limit?'branch':'whole',peers,branches:[...branches].map(([i,b])=>[i,b.saved.tick,b.stats.satAt?'seat':i===0?'squat':'partial'])}:{}),seed,push,impact,objects,error,
             updates:model.updates,samples:model.samples,stats:results,snapshot:train?model:undefined})
           if(step+1===practiceEnd)return results
         }
-        if(performance.now()>=deadline&&model.updates>entry)return null
+        if(performance.now()>=deadline&&(isolate||model.updates>entry))return null
       }
     }finally{
       for(const b of branches.values())b.saved.close()
@@ -175,7 +184,7 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
       for(const scene of scenes)scene.buffer.destroy()
     }
   }
-  for(let id=0;performance.now()<deadline||model.updates===entry;id++){
+  for(let id=0;performance.now()<deadline||(!isolate&&model.updates===entry);id++){
     const pushes=(r,m)=>[[0,0],[(r()-.5)*4,m+4*r()],[(r()-.5)*4,-m-4*r()],
       // Keep the hard backward fall. Alternate the second disturbance
       // between front, long backward and slower backward tumbles.

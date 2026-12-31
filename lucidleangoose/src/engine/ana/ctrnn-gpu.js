@@ -11,21 +11,27 @@ export const senses=[
   'leftPop','leftContrast','rightPop','rightContrast','travel','swing',
   'rightHandLoad','leftHandLoad','seatLoad',
 ]
-// The final six independent requests are used while rising. Zero new
-// readouts preserve every previously learned command, including the
-// existing feed-through from leg effort into the shoulder and elbow.
+// The first twelve outputs also serve standing and gait. Six more
+// drive the arms during a rise. The last four modulate the existing
+// hip and knee reflexes only during seated weight transfer.
 export const locomotionOutputs=12
 export const effectors=[0,1,17,18,20,21,22,23,24,26,27,28,3,6,78,13,16,79]
-export const cells=6, outputs=effectors.length, features=senses.length
+export const transferAxes=[17,20,23,26]
+export const cells=6, outputs=effectors.length+transferAxes.length, features=senses.length
 const recurrent=cells*features, bias=recurrent+cells*cells, tau=bias+cells, readout=tau+cells
 export const parameterCount=readout+outputs*cells
 export const brainWords=features+cells+outputs+4+4
 export const sceneWords=80
-// Expand the 44-input, 12-output actor without shifting recurrence,
-// time constants or existing readouts. New sensor columns and arm rows
-// start at zero, so no untested arm effort is deployed on upgrade.
+// The original actor has 44 inputs and 12 readouts. V2 has the
+// current inputs but only the direct readouts. Preserve every old
+// coefficient, including recurrence and time constants.
 export function upgradeActor(old){
   if(old.length===parameterCount)return checkedWeights(old)
+  if(old.length===readout+effectors.length*cells && old.every(Number.isFinite)){
+    const w=new Float32Array(parameterCount)
+    w.set(old)
+    return checkedWeights(w)
+  }
   if(old.length!==384||!old.every(Number.isFinite))throw RangeError('Invalid v1 CTRNN weights')
   const w=new Float32Array(parameterCount)
   for(let i=0;i<cells;i++)w.set(old.slice(i*44,(i+1)*44),i*features)
@@ -77,7 +83,9 @@ const hidden=obs0+${features}u;
 const adjust=hidden+${cells}u;
 const retina=adjust+${outputs}u;
 const recent=retina+4u;
-const jointEffector=array<u32,${outputs}>(${effectors.join(',')});
+const jointEffector=array<u32,${effectors.length}>(${effectors.join(',')});
+const transferAxis=array<u32,${transferAxes.length}>(${transferAxes.join(',')});
+var<private> flexionDrive:array<f32,${transferAxes.length}>;
 var<private> row:u32;
 fn roomSense(i:u32)->f32{return chamber[row*${sceneWords}u+i];}
 fn scene3(i:u32)->vec3f{return vec3f(roomSense(i),roomSense(i+1),roomSense(i+2));}
@@ -179,12 +187,14 @@ fn recurrentControl(down:bool,rising:bool){
    next[i]=mix(state[hidden+i],tanh(z),a);
  }
  for(var i=0u;i<${cells};i++){state[hidden+i]=next[i];}
+ let transferActive=rising && state[17]<0. && state[18]==0.;
  var peak=0.;
  for(var i=0u;i<${outputs};i++){
    var z=0.;
    for(var j=0u;j<${cells};j++){z+=neural[${readout}u+i*${cells}u+j]*next[j];}
    let effort=select(2.*tanh(.5*z),0.,down && !rising);
-   let applied=select(effort,0.,!rising && i>=${locomotionOutputs}u);
+   let enabled=i<${locomotionOutputs}u || (rising && i<${effectors.length}u) || transferActive;
+   let applied=select(0.,effort,enabled);
    state[adjust+i]=applied;peak=max(peak,abs(applied));
  }
  // Joint reflexes are feed-through inputs. The recurrent readout sets
@@ -224,6 +234,15 @@ fn recurrentControl(down:bool,rising:bool){
      let girdle=32.*state[adjust+arm+2];
      ask[jointEffector[arm+2]]+=girdle;
      ask[80+k]+=.6*girdle;
+   }
+ }
+ // A small additive effort alone cannot release a saturated fold.
+ // Offset each positive flexion term by up to its original magnitude.
+ // Leave existing gain, velocity damping and recruitment limits intact.
+ if(transferActive){
+   for(var i=0u;i<${transferAxes.length};i++){
+     let z=clamp(state[adjust+${effectors.length}u+i],-1.,1.);
+     ask[transferAxis[i]]+=z*flexionDrive[i];
    }
  }
  previous[4096*row+4094]=peak;

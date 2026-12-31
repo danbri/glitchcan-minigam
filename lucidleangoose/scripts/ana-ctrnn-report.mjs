@@ -4,7 +4,8 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import assert from 'node:assert/strict'
-import { compare, validate, recoveryScreen } from './ana-ctrnn.mjs'
+import { cells, transferAxes } from '../src/engine/ana/ctrnn-gpu.js'
+import { compare, validate, recoveryScreen, seatPersistence } from './ana-ctrnn.mjs'
 
 for(const dir of process.argv.slice(2)){
   const load=name=>JSON.parse(readFileSync(join(dir,name),'utf8'))
@@ -18,9 +19,20 @@ for(const dir of process.argv.slice(2)){
   let progress
   if(origin){
     assert.equal(origin.seed,last.seed)
-    assert.equal(latest.updates-origin.updates,training.length)
+    const steps=latest.updates-origin.updates
+    if(origin.isolate){
+      assert.deepEqual(latest.actor.slice(0,-cells*transferAxes.length),origin.fixedActor)
+      let updates=origin.updates,samples=origin.samples
+      for(const r of training){
+        assert.ok(r.updates===updates||r.updates===updates+1)
+        if(r.updates===updates)assert.equal(r.samples,samples)
+        else assert.ok(r.samples>samples)
+        updates=r.updates;samples=r.samples
+      }
+    }else assert.equal(steps,training.length)
     assert.ok(latest.samples>origin.samples)
-    progress={resume:origin.resume,updates:training.length,samples:latest.samples-origin.samples}
+    progress={resume:origin.resume,updates:steps,samples:latest.samples-origin.samples,
+      ...(origin.isolate?{transferOnly:true,batches:training.length}:{})}
   }
   const paired=rows.filter(x=>x.stage==='paired')
   const count=last.stats.length
@@ -48,6 +60,7 @@ for(const dir of process.argv.slice(2)){
   for(const p of paired){
     const checkpoint=validate(load('paired-'+p.id+'.json'))
     assert.equal(checkpoint.updates,p.updates)
+    if(origin?.isolate)assert.deepEqual(checkpoint.actor.slice(0,-cells*transferAxes.length),origin.fixedActor)
     const get=stage=>{
       const r=rows.filter(x=>x.stage===stage&&x.id===p.id)
       assert.equal(r.length,1)
@@ -82,6 +95,16 @@ for(const dir of process.argv.slice(2)){
         assert.ok(forces.every(f=>Number.isFinite(f)&&f>=0))
         outcomes[stage][k]={trialsWithContact:forces.filter(f=>f>0).length,max:Math.max(...forces)}
       }
+    }
+    if(records.some(s=>s.transferControlTicks)){
+      const enabled=records.filter(s=>s.transferControlTicks)
+      for(const s of enabled){
+        assert.ok(s.transferControlTicks<=s.ticks)
+        assert.ok(s.peakTransferAdjustment>=0&&s.peakTransferAdjustment<=1)
+      }
+      outcomes[stage].transferControl={trials:enabled.length,
+        ticks:enabled.reduce((n,s)=>n+s.transferControlTicks,0),
+        peakAdjustment:Math.max(...enabled.map(s=>s.peakTransferAdjustment))}
     }
     const milestones=['grounded','riseTicks','satAt','loadedAt','extendedAt','recovered']
     if('selfHeadN' in last.stats[3])milestones.push('plantedAt','liftedAt')
@@ -125,10 +148,24 @@ for(const dir of process.argv.slice(2)){
         for(const k of ['plantHold','transferHold','liftHold','fingerHold','assistHold'])assert.ok(s[k]<=s.ticks)
       }
     }
+    const focused=rehearsals.filter(r=>r.focused).flatMap(r=>{
+      assert.equal(r.bout,seatPersistence.length-1)
+      return r.peers.map(i=>{
+        const s=r.stats[i]
+        assert.ok(s.transferControlTicks>=0&&s.transferControlTicks<=s.ticks)
+        return s
+      })
+    })
     const approaches=entries.flatMap(r=>r.peers.map(i=>r.stats[i]))
     const supported=efforts.filter(s=>Number.isFinite(s.highestSupportedHip))
     practice={seats:new Set(rehearsals.map(r=>r.id)).size,bouts:rehearsals.length,
       efforts:efforts.length,supported:supported.length,
+      ...(focused.length?{focused:{efforts:focused.length,
+        enabled:focused.filter(s=>s.transferControlTicks).length,
+        ticks:focused.reduce((n,s)=>n+s.transferControlTicks,0),
+        planted:focused.filter(s=>s.plantedAt).length,
+        transferred:focused.filter(s=>s.transferredAt).length,
+        lifted:focused.filter(s=>s.liftedAt).length}}:{}),
       ...(rehearsals.some(r=>r.origin)?{entry:{starts:entries.length,efforts:approaches.length,
         seated:approaches.filter(s=>s.satAt).length,planted:approaches.filter(s=>s.plantedAt).length,
         transferred:approaches.filter(s=>s.transferredAt).length,lifted:approaches.filter(s=>s.liftedAt).length}}:{}),

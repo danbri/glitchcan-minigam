@@ -19,7 +19,7 @@ function fixture(){
 
 for(const rho of [0,...seatPersistence])test('PPO gradient matches central differences for all weights with correlation '+rho,()=>{
   const {m,path}=fixture()
-  for(const [t,s] of path.entries()){s.rho=rho;s.armActive=t%5>=2}
+  for(const [t,s] of path.entries()){s.rho=rho;s.armActive=t%5>=2;s.transferActive=t%5>=3}
   const {grad}=policy(m.actor,[path]), tau=cells*(features+cells+1)
   assert.equal(grad.length,parameterCount)
   for(let i=0;i<grad.length;i++){
@@ -28,7 +28,7 @@ for(const rho of [0,...seatPersistence])test('PPO gradient matches central diffe
       w[i]=i>=tau&&i<tau+cells?w[i]*Math.exp(delta):w[i]+delta
       return policy(w,[path]).objective
     }
-    const d=(perturbed(1e-5)-perturbed(-1e-5))/2e-5
+    const d=(perturbed(1e-6)-perturbed(-1e-6))/2e-6
     assert.ok(Math.abs(d-grad[i])<1e-7,'bad gradient '+i)
   }
 })
@@ -38,20 +38,20 @@ test('v1 resumes with identical recurrent state and no new arm effort',()=>{
   const old=JSON.parse(readFileSync(new URL(file,import.meta.url)))
   const m=validate(old)
   assert.equal(old.kind,'ana-ctrnn-v1')
-  assert.equal(m.kind,'ana-ctrnn-v2')
+  assert.equal(m.kind,'ana-ctrnn-v3')
   assert.equal(m.updates,old.updates)
   assert.equal(m.samples,old.samples)
   assert.deepEqual(m.critic,[...old.critic.slice(0,44),0,0,0,old.critic.at(-1)])
   for(let i=0;i<cells;i++)assert.deepEqual(m.actor.slice(i*features,(i+1)*features),
     [...old.actor.slice(i*44,(i+1)*44),0,0,0])
   assert.deepEqual(m.actor.slice(282,402),old.actor.slice(264))
-  assert.deepEqual(m.actor.slice(402),Array(36).fill(0))
+  assert.deepEqual(m.actor.slice(402),Array(60).fill(0))
   const {path}=fixture(),loaded=replay(m.actor,path)
   for(const s of path)s.x.fill(0,44)
   for(const [i,{h,mu}] of replay(m.actor,path).entries()){
     assert.deepEqual(h,loaded[i].h)
     assert.deepEqual(mu,loaded[i].mu)
-    assert.deepEqual(mu.slice(12),Array(6).fill(0))
+    assert.deepEqual(mu.slice(12),Array(10).fill(0))
   }
   assert.throws(()=>validate({...old,actor:[null,...old.actor.slice(1)]}),/weights/)
   assert.throws(()=>validate({...old,critic:[]}),/checkpoint/)
@@ -62,7 +62,7 @@ test('standing rewards cannot train the six arm readouts',()=>{
   const {m,path}=fixture()
   for(const s of path)s.armActive=false
   fit(m,[path])
-  assert.deepEqual(m.actor.slice(-36),Array(36).fill(0))
+  assert.deepEqual(m.actor.slice(402),Array(60).fill(0))
 })
 
 test('PPO updates recurrent parameters, resumes and refuses stale or unrelated data',()=>{
@@ -76,7 +76,7 @@ test('PPO updates recurrent parameters, resumes and refuses stale or unrelated d
   assert.equal(restored.samples,17)
   assert.equal(restored.updates,1)
   assert.deepEqual([...checkedWeights(restored.actor)],m.actor)
-  for(const [lo,hi] of [[0,282],[282,318],[318,324],[324,330],[330,402],[402,438]])
+  for(const [lo,hi] of [[0,282],[282,318],[318,324],[324,330],[330,402],[402,438],[438,462]])
     assert.notDeepEqual(m.actor.slice(lo,hi),saved.slice(lo,hi))
   assert.throws(()=>fit(m,[path]),/mismatch/)
   const stale=fixture()
@@ -545,4 +545,94 @@ test('seated repetitions preserve the fall clock but require fresh foot and hand
   assert.equal(s.plantHold,24)
   assert.equal(s.assistHold,24)
   assert.equal(s.liftedAt,null)
+})
+
+test('v2 retains every learned arm coefficient and starts all four transfer readouts at zero',()=>{
+  const file='../docs/people-body/captures/ctrnn-52907590297/stream-1-paired-7.json'
+  const old=JSON.parse(readFileSync(new URL(file,import.meta.url)))
+  const m=validate(old)
+  assert.equal(old.kind,'ana-ctrnn-v2')
+  assert.equal(m.kind,'ana-ctrnn-v3')
+  assert.equal(old.actor.length,438)
+  assert.deepEqual(m.actor.slice(0,438),old.actor)
+  assert.deepEqual(m.actor.slice(438),Array(24).fill(0))
+  assert.deepEqual(m.critic,old.critic)
+  assert.equal(m.updates,old.updates)
+  assert.equal(m.samples,old.samples)
+  assert.throws(()=>validate({...old,actor:[...old.actor,0]}),/v2/)
+  assert.throws(()=>validate({...old,actor:[null,...old.actor.slice(1)]}),/actor/)
+})
+
+test('arm control alone gives no credit to hip and knee modulation',()=>{
+  const {m,path}=fixture()
+  for(const s of path){s.armActive=true;s.transferActive=false}
+  fit(m,[path])
+  assert.ok(m.actor.slice(402,438).some(Boolean))
+  assert.deepEqual(m.actor.slice(438),Array(24).fill(0))
+})
+
+test('transfer exploration uses a separate stream from impulses and the original 18 outputs',()=>{
+  const a=new Float32Array(6*block),b=new Float32Array(a.length)
+  const r=random(7),s=random(7)
+  explore(a,r,true,3,null,persistence,random(22))
+  explore(b,s,true,3,null,persistence,random(11))
+  for(let at=actionStart;at<a.length;at+=width){
+    assert.deepEqual(a.slice(at,at+18),b.slice(at,at+18))
+    assert.notDeepEqual(a.slice(at+18,at+outputs),b.slice(at+18,at+outputs))
+  }
+  assert.equal(r(),s())
+})
+
+test('focused peers sample only transfer effort and exclude the other outputs from likelihood',async()=>{
+  const {focusTransfer}=await import('../scripts/ana-ctrnn.mjs')
+  const tape=new Float32Array(6*block).fill(1)
+  focusTransfer(tape,[1,2,5])
+  for(let i=0;i<6;i++)for(let p=i*block;p<(i+1)*block;p+=width){
+    assert.ok(tape.slice(p+actionStart,p+actionStart+18).every(v=>v===+[0,3,4].includes(i)))
+    assert.ok(tape.slice(p+actionStart+18,p+telemetry).every(v=>v===1))
+  }
+  const {m,path}=fixture()
+  for(const s of path){s.transferOnly=true;s.transferActive=true;s.rho=seatPersistence.at(-1)}
+  const {grad,objective}=policy(m.actor,[path])
+  assert.ok(grad.slice(330,438).every(v=>v===0))
+  assert.ok(grad.slice(438).some(Boolean))
+  const w=m.actor.slice()
+  w.fill(.8,330,438)
+  assert.equal(policy(w,[path]).objective,objective)
+  fit(m,[path])
+  assert.deepEqual(m.actor.slice(330,438),initial().actor.slice(330,438))
+  assert.ok(Math.hypot(...m.actor.slice(438))>0)
+})
+
+test('measure only enabled transfer readouts and reset them at practice boundaries',async()=>{
+  const {practiceStats,recoveryScore}=await import('../scripts/ana-ctrnn.mjs')
+  const frame=new Float32Array(width),s={}
+  frame[actionStart+18]=-.3
+  frame[actionStart+17]=5
+  recoveryScore(s,frame)
+  assert.equal(s.transferControlTicks,undefined)
+  frame[telemetry+32]=1
+  recoveryScore(s,frame)
+  assert.equal(s.transferControlTicks,1)
+  assert.ok(Math.abs(s.peakTransferAdjustment-2*Math.tanh(.15))<1e-6)
+  frame[telemetry-1]=5
+  recoveryScore(s,frame)
+  assert.equal(s.peakTransferAdjustment,1)
+  const reset=practiceStats(s)
+  assert.equal(reset.transferControlTicks,0)
+  assert.equal(reset.peakTransferAdjustment,0)
+})
+
+test('isolated transfer updates cannot change the landing policy or count an inactive batch',()=>{
+  const {m,path}=fixture()
+  const original=structuredClone(m)
+  for(const s of path){s.active=false;s.transferOnly=true;s.transferActive=false}
+  fit(m,[path],[],true)
+  assert.deepEqual(m,original)
+  for(const s of path){s.active=true;s.transferActive=true}
+  fit(m,[path],[],true)
+  assert.deepEqual(m.actor.slice(0,438),original.actor.slice(0,438))
+  assert.ok(m.actor.slice(438).some(Boolean))
+  assert.equal(m.updates,1)
+  assert.equal(m.samples,path.length)
 })

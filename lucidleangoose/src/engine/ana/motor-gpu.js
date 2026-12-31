@@ -452,6 +452,10 @@ fn recovery(t:f32,canRise:bool)->bool{
      reflexInput[l+1]=servo(l+1,select(.11,.23,seatedLean),210.,16.);
      reflexInput[l+2]=servo(l+2,0.,90.,6.);
      reflexInput[l+3]=servo(l+3,goals[3]-.6*asym,420.,23.);
+     // Isolate only the positive position feedback. The same
+     // recurrent controller can ease the tuck before pushing.
+     flexionDrive[2*k]=max(0.,reflexInput[l]+29.*dq(l));
+     flexionDrive[2*k+1]=max(0.,reflexInput[l+3]+23.*dq(l+3));
      reflexInput[l+4]=servo(l+4,goals[4],190.,8.);
      reflexInput[l+5]=servo(l+5,0.,100.,4.);
    }
