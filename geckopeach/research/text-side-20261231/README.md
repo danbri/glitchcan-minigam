@@ -150,3 +150,20 @@ I expect the melody to be the largest part, and that about half of its loss is o
 
   With the true picture: stops by rule 4.147 / 3.529, the teacher's stops 4.211 / 3.563. So he has the same two losses: the melody (the largest) and the stops (0.064 in UTMOS22). In UTMOS22 am_fenrir's reading loses as much as ours; in NISQA-TTS it loses nothing, so for the man the fault of our melody is a little more sure than for the woman.
 - 01:31 UTC, **the same repairs for the man, forecast (I), choice texts:** stops from his picture network; the middle of our melody and that of his older network: +0.05 / +0.05 against today, share 0.3. If the share is 1/3 or more on the choice texts, one test on the 24 new texts.
+- 01:35 UTC, **the two other judges for the reason, woman** (M, 23 choice texts, two of the four noises; from the first form to the second):
+
+| from -> to | UTMOS22 | NISQA-TTS | SCOREQ | DistillMOS |
+|---|---|---|---|---|
+| all of the teacher -> the page (the whole loss) | -0.088 (0.018) | -0.256 (0.034) | -0.253 (0.055) | -0.335 (0.119) |
+| closings and stops by rule | -0.072 (0.031) | -0.019 (0.026) | -0.062 (0.013) | -0.093 (0.049) |
+| network T in place of the true picture | +0.011 (0.026) | +0.049 (0.036) | -0.015 (0.023) | +0.012 (0.051) |
+| our lengths | +0.035 (0.018) | -0.089 (0.038) | +0.023 (0.040) | -0.057 (0.086) |
+| **our melody** | -0.059 (0.022) | -0.204 (0.057) | -0.228 (0.038) | -0.313 (0.085) |
+| back from the page: the teacher's melody | +0.061 (0.014) | +0.219 (0.038) | +0.201 (0.036) | +0.186 (0.074) |
+| all ours | -0.027 (0.023) | -0.285 (0.043) | -0.176 (0.042) | -0.254 (0.099) |
+| control: all from af_bella | -0.051 (0.024) | -0.226 (0.052) | -0.107 (0.025) | +0.082 (0.068) |
+| control: another reading of the same teacher | +0.054 (0.013) | -0.005 (0.043) | +0.028 (0.022) | -0.020 (0.057) |
+
+  **Answer.** Sure (four judges, both ways round): the melody is the largest part, the stops by rule are the second. Network T, our lengths and our levels lose no clear part. Not sure: if our melody is less natural, or only other than this teacher. UTMOS22 and NISQA-TTS put a complete reading of af_bella as low as ours; SCOREQ and DistillMOS put ours lower than hers. So this corrects my text of 01:00: "other than this teacher" explains all of the loss for two judges, and only a part for the two others.
+- 01:35 UTC, **the man, the same repairs, choice texts** (M): 4.022 / 3.386 -> 4.101 / 3.421: +0.079 (0.023), 21 of 23 / +0.035 (0.020), 14 of 23. Share 0.33 (0.43 and 0.22; exactly 0.326). My limit for a test on the new texts was 1/3, so I did not make that test and he is not on the page. SCOREQ, DistillMOS, words and likeness: not tested for him.
+- 01:35 UTC, bands at 48 kHz (M, 24 new texts, one noise, dB against the whole sound, page -> repair): 7.3 to 9.3 kHz -24.91 -> -24.93, 9.3 to 11.2 kHz -35.76 -> -35.81, 11.2 to 14 kHz -41.63 -> -41.68; no band from 70 Hz to 14 kHz changes by more than 0.14 dB. Time to make the sound in Node: 0.27 of real time with and without the repairs.
