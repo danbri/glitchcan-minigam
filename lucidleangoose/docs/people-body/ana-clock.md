@@ -213,4 +213,4 @@ All six reached the ground. None transferred weight to the feet, lifted or stood
 | Combined sole load drops to 0.55 body weights or below after standing | 790–813 ms | 795–803 ms | 67 ms |
 | Grounding criterion met | 1.024–1.075 s | 1.053–1.065 s | 0.524–0.525 s |
 
-All six bodies in each condition first left the standing criteria on pelvis angular speed. That first departure was transient. The actor increased time to grounding while crossing the rotation limit earlier, even with exploration disabled. Track both measurements. These results do not identify which muscle or passive force caused the rotation.
+All six bodies in each condition first left the standing criteria on pelvis angular speed. With muscle drive, the body briefly met the standing criteria again. Its longest uninterrupted stance was 50–63 ms. The passive bodies managed about 37 ms. The actor increased time to grounding while crossing the rotation limit earlier, even with exploration disabled. Track both measurements. These results do not identify which muscle or passive force caused the rotation.
