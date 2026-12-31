@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="description" content="A test build: the man and the woman of Geckospeach, dry or in a small room, with two melodies. They speak any English text live in your browser.">
+<title>Test build: a small room behind the voices, live</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./engine/page.css">
+<style>
+fieldset { margin: 1rem 0; padding: 0.25rem 1rem 0.5rem; border: 2px solid var(--line); border-radius: 0.6rem; min-width: 0; }
+legend { padding: 0 0.4rem; font-weight: 600; }
+details { margin: 1.5rem 0; }
+summary { display: list-item; padding: 0.7rem 0; font-size: 1.15rem; font-weight: 600; cursor: pointer; }
+fieldset label { display: flex; gap: 0.7rem; align-items: center; min-height: 3rem; padding: 0.3rem 0; box-sizing: border-box; }
+input[type=radio] { flex: none; width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--accent); }
+fieldset label, .dial label, .dial b, input { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+</style>
+<noscript><style>.live { display: none; }</style></noscript>
+</head>
+<body>
+<header>
+  <p class="back"><a href="../../">Back to the voice</a></p>
+  <h1>A small room behind the voices</h1>
+  <p><strong>A trial of 31 December 2026. No person has judged these voices yet.</strong></p>
+  <p><strong>Why:</strong> when you hear a person, you also hear a room. Our voices had no room. Perhaps that is one reason why they sound like a machine.</p>
+  <p><strong>New:</strong> a small room behind each voice. You can switch it off. The voices also have two very small repairs: less breath noise in the quiet parts of the man, and vocal folds that are a little less even for the woman.</p>
+  <p><strong>Two questions:</strong></p>
+  <ol>
+    <li><strong>Does the room make the voice more natural?</strong> Press Say, then change "Sound" while the voice speaks.</li>
+    <li><strong>Which melody is more natural, the new one or the one until now?</strong> Change "Person" and press Say again.</li>
+  </ol>
+  <p>Your browser makes the sound now, from your text. No recording is played, and no text leaves your device.</p>
+</header>
+<main>
+  <noscript><p>The live voice needs JavaScript.</p></noscript>
+  <div class="live">
+    <h2><label for="text">Text to speak</label></h2>
+    <textarea id="text" autocomplete="off" aria-describedby="error">The village shop closes at noon on Wednesdays. Nobody remembers why. Visitors knock on the door, look at their watches, and walk away.</textarea>
+    <p id="error" class="error" role="alert"></p>
+    <fieldset id="sounds" aria-describedby="sounds-note">
+      <legend>Sound</legend>
+      <label><input type="radio" name="sound" value="room" checked> In a small room</label>
+      <label><input type="radio" name="sound" value="dry"> Dry, no room</label>
+      <p id="sounds-note" class="soft">You can change this while the voice speaks.</p>
+    </fieldset>
+    <fieldset id="persons" aria-describedby="persons-note">
+      <legend>Person</legend>
+      <label><input type="radio" name="person" value="mantunecalm" checked> Man, new melody</label>
+      <label><input type="radio" name="person" value="mancalm"> Man, melody until now</label>
+      <label><input type="radio" name="person" value="womantunedrift"> Woman, new melody</label>
+      <label><input type="radio" name="person" value="womandrift"> Woman, melody until now</label>
+      <p id="persons-note" class="soft">A change starts with the next press of Say.</p>
+    </fieldset>
+    <div class="row">
+      <button type="button" id="say" class="main">Say</button>
+      <button type="button" id="stop">Stop</button>
+    </div>
+    <p id="state">Press Say. The Escape key also stops the sound.</p>
+    <p class="soft">No sound on an iPhone? The ring switch or the silent mode can mute this page.</p>
+    <p id="live" class="hidden" role="status"></p>
+
+    <section aria-labelledby="examples-h">
+      <h2 id="examples-h">Examples</h2>
+      <p>One press puts the text in the field and speaks it.</p>
+      <ul class="plain" id="examples" role="list">
+        <li><button type="button">I waited for you at the wrong entrance for half an hour.</button></li>
+        <li><button type="button">Would you mind watering the tomatoes while we are away?</button></li>
+        <li><button type="button">Our train stopped outside the city for no clear reason. After ten minutes the driver told us that there was a cow on the line. Everybody laughed. The cow, he said, was in no hurry at all.</button></li>
+      </ul>
+    </section>
+
+    <details>
+      <summary>Speed and pitch</summary>
+      <p>1.00 is the normal speed and pitch of each person. A change starts with the next press of Say.</p>
+      <div class="dial" role="group" aria-label="Speed">
+        <label for="rate">Speed</label> <b id="rate-out" aria-hidden="true">1.00</b>
+        <div class="row">
+          <button type="button" data-dial="rate" data-step="-1">Slower</button>
+          <input id="rate" type="range" min="0.7" max="1.3" step="0.05" value="1">
+          <button type="button" data-dial="rate" data-step="1">Faster</button>
+        </div>
+      </div>
+      <div class="dial" role="group" aria-label="Pitch">
+        <label for="pitch">Pitch</label> <b id="pitch-out" aria-hidden="true">1.00</b>
+        <div class="row">
+          <button type="button" data-dial="pitch" data-step="-1">Lower</button>
+          <input id="pitch" type="range" min="0.8" max="1.3" step="0.05" value="1">
+          <button type="button" data-dial="pitch" data-step="1">Higher</button>
+        </div>
+      </div>
+      <button type="button" id="reset">Put speed and pitch back</button>
+    </details>
+  </div>
+
+  <details>
+    <summary>What did not pass, and what this is</summary>
+    <p>(filled at the end)</p>
+    <p class="back"><a href="../people-live-20/">The page before: a new melody for the man and the woman</a></p>
+  </details>
+</main>
+
+<script type="module">
+import { $, newContext, show, tell, complain, dials, onEscape } from './engine/page.js'
+import { Room } from './engine/room.js?v=20261231room1'
+
+let context = null
+let room = null // between the voice and the loudspeaker: also makes the echo
+let press = 0 // a new press or Stop cancels a press that still waits for a load
+let busy = false
+let voice = null
+let speaker = null // the files that all persons need are here
+let code = null
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+const chosen = (name) => document.querySelector(`[name=${name}]:checked`).value
+const load = () => (code ||= import('./engine/new-voice.js?v=20261231room1').then(({ NewVoice }) => {
+  NewVoice.preload().then((s) => (speaker = s), () => {}) // a fault is told at the press
+  Room.prepare()
+  return NewVoice
+}).catch((e) => {
+  code = null
+  throw e
+}))
+const settings = () => ({ rate: +$('rate').value, pitch: +$('pitch').value, folds: 'none', person: chosen('person') })
+const setRoom = () => room && (room.on = chosen('sound') === 'room')
+// While nothing sounds, the voice makes the start of the text before the press.
+let later = 0
+function prepare() {
+  const ready = load()
+  ready.catch(() => {})
+  clearTimeout(later)
+  later = setTimeout(() => !busy && ready.then((NewVoice) => NewVoice.prepare($('text').value, settings())).catch(() => {}), 400)
+}
+
+function quiet() {
+  press++
+  if (busy) voice?.then((v) => v.stop(), () => {})
+  busy = false
+}
+async function say() {
+  quiet()
+  const mine = press
+  const text = $('text').value
+  complain('')
+  if (!/\S/.test(text)) return complain('There is no text. Write some words in the field, then press Say.')
+  busy = true
+  const now = settings()
+  let told = 0
+  const slow = setTimeout(() => {
+    if (speaker?.knows(now.person)) return
+    told = Date.now()
+    tell('Loading.')
+  }, 150)
+  try {
+    // iOS: the audio context starts in the press itself, before anything that waits.
+    context ||= newContext(48000)
+    if (context.state !== 'running') context.resume()
+    room ||= new Room(context)
+    setRoom()
+    const v = await (voice ||= load().then((NewVoice) => NewVoice.create({ context, destination: room.input })))
+    await v.learn(now.person) // the woman has one more file
+    clearTimeout(slow)
+    if (told) await wait(told + 1000 - Date.now()) // a screen reader finishes its words first
+    if (mine !== press) return
+    const score = v.score(text, now)
+    if (!score.segments.some((s) => s.p !== '_')) {
+      busy = false
+      show('')
+      return complain('This voice found no English words in the text.')
+    }
+    show('The voice speaks.')
+    await v.play(score)
+    if (mine === press) tell('Finished.', 300)
+  } catch (e) {
+    console.warn('Geckospeach:', e)
+    voice = code = null // the next press tries again
+    if (mine !== press) return
+    show('')
+    complain(window.AudioWorkletNode ? `The voice cannot start now. Press Say to try again. Reason: ${e.message.split(/:? http/)[0]}.`
+      : 'This browser cannot run the voice. It has no AudioWorklet.')
+  } finally {
+    clearTimeout(slow)
+    if (mine === press) busy = false
+    if (!busy) prepare()
+  }
+}
+function stop() {
+  if (!busy) return false
+  quiet()
+  tell('Stopped.', 300)
+  return true
+}
+$('say').onclick = say
+$('stop').onclick = stop
+onEscape(stop)
+$('sounds').addEventListener('change', setRoom)
+dials(() => !busy)
+for (const id of ['persons', 'text', 'rate', 'pitch']) $(id).addEventListener('input', prepare)
+for (const b of document.querySelectorAll('[data-dial], #reset')) b.addEventListener('click', prepare)
+for (const b of $('examples').querySelectorAll('button')) b.onclick = () => {
+  $('text').value = b.textContent
+  say()
+}
+prepare()
+</script>
+</body>
+</html>
