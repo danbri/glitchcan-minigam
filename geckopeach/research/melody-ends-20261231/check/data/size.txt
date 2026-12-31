@@ -1,0 +1,11 @@
+woman: new less today, 2217: RMS 1.16 (without the mean 1.07), largest syllable 2.6, both limits 15 %
+man: new less today, 1087: RMS 1.16 (without the mean 1.06), largest syllable 2.5, both limits 13 %
+F: real reader less today, times of the reader, 2532: RMS 3.24 (without the mean 2.91), largest syllable 6.9, both limits 99 %
+F: page 9 melody (readers only) less today, 2532: RMS 1.53 (without the mean 1.42), largest syllable 3.5, both limits 46 %
+M: real reader less today, times of the reader, 1168: RMS 3.30 (without the mean 3.01), largest syllable 6.9, both limits 99 %
+M: page 9 melody (readers only) less today, 1168: RMS 1.42 (without the mean 1.30), largest syllable 3.2, both limits 32 %
+womantune less womanclear, 87: RMS 2.74 (without the mean 2.43), largest syllable 5.3, both limits 94 %
+mantune less manboth, 87: RMS 2.88 (without the mean 2.40), largest syllable 5.0, both limits 97 %
+womanask2 less womanclear, 87: RMS 0.00 (without the mean 0.00), largest syllable 0.0, both limits 0 %
+womanplain less womanclear, 87: RMS 1.37 (without the mean 1.19), largest syllable 2.5, both limits 28 %
+mansharp less manboth, 87: RMS 1.20 (without the mean 1.04), largest syllable 2.0, both limits 13 %
