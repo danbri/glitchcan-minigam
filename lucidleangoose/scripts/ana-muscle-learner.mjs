@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { cells, features, muscleLayout as L, muscleKind, checkedMuscles } from '../src/engine/ana/ctrnn-gpu.js'
 import { motions } from '../src/engine/ana/motor-gpu.js'
 import { cohort } from './ana-cohort.mjs'
-import { motionAdvantages } from './ana-recovery.mjs'
+import { motionAdvantages,stanceBlocks,stanceWindow } from './ana-recovery.mjs'
 import { muscleScore, verifyMuscleTape, verifyInnovations } from './ana-muscle-ppo.mjs'
 
 const schema='ana-proprio-ppo-v1'
@@ -20,7 +20,8 @@ const validVector=(x,n)=>Array.isArray(x)&&x.length===n&&Array.from(x).every(Num
 
 function validate(state){
   if(state?.kind!==schema||!counter(state.seed)||state.seed>0xffffffff||
-    (state.lesson!==undefined&&!['quiet','mixed'].includes(state.lesson))||
+    (state.lesson!==undefined&&!['stance','quiet','mixed'].includes(state.lesson))||
+    (state.lesson==='stance'&&state.level>=stanceBlocks.length)||
     !Number.isFinite(state.scale)||state.scale<=0||!counter(state.round)||!counter(state.decisions)||!counter(state.level)||state.level>8||
     !/^[0-9a-f]{40}$/.test(state.revision)||!validVector(state.critic,valueWidth)||
     !validVector(state.actor?.weights,L.parameters))throw Error('Invalid direct learner checkpoint')
@@ -82,7 +83,7 @@ export function recordingPlan(state){
   const conditions=cohort(seed,round,false,level)
   const tickets=conditions.map((condition,slot)=>{
     // Checkpoints predating lessons retain their mixed plan and digest.
-    const quiet=state.lesson==='quiet'
+    const quiet=state.lesson==='quiet'||state.lesson==='stance'
     const task=!quiet&&(slot+Math.floor(round/6))%2?'recovery':'balance'
     if(quiet)condition.course=0
     // Wind uses the same external impulse channel as an assisted lift.
@@ -113,7 +114,8 @@ export function estimate(critic,s,task){
   return dot(inputs(s,task),critic)
 }
 
-function prepare(state,recordings){
+function prepare(state,recordings,controls){
+  const stance=state.lesson==='stance'
   const {tickets}=recordingPlan(state)
   if(recordings.length!==tickets.length)throw Error('Expected one complete six-body batch')
   const byId=new Map(recordings.map(r=>[r.ticket.id,r]))
@@ -122,7 +124,7 @@ function prepare(state,recordings){
     if(!recording||digest(recording.ticket)!==digest(ticket))throw Error('Stale, duplicate or mismatched recording')
     const {path,terminal}=recording
     if(typeof terminal!=='boolean'||path[0]?.body!==ticket.id)throw Error('Wrong trajectory identity or boundary')
-    if(state.lesson==='quiet'&&path.some(s=>s.mode!==motions.indexOf('balance')||
+    if((stance||state.lesson==='quiet')&&path.some(s=>s.mode!==motions.indexOf('balance')||
       !s.live||s.hand!==0||s.physics.external!==0||s.physics.floor!==0))
       throw Error('Unexpected intervention or terrain in quiet stance')
     // Include the descent and the bootstrap row in the integrity check.
@@ -130,7 +132,25 @@ function prepare(state,recordings){
     verifyInnovations(path,ticket)
     const values=path.map(s=>estimate(state.critic,s,ticket.task))
     if(terminal)values[values.length-1]=0
-    const trial=motionAdvantages(path,values,{task:ticket.task,terminal})
+    const trial=motionAdvantages(path,values,{task:ticket.task,terminal,stance})
+    if(stance){
+      // A second, deterministic run on the identical body estimates the
+      // expected advantage at each time. Its actions never enter PPO.
+      const control=controls?.[ticket.slot]
+      if(!terminal||control?.ticket.id!==ticket.id||control.ticket.scale!==0||
+        digest({...control.ticket,scale:ticket.scale})!==digest(ticket)||
+        control.path.length!==path.length||control.path[0].body!==ticket.id||
+        control.path.some((s,i)=>s.scale!==0||s.mode!==path[i].mode||!s.live||s.hand!==0||
+          s.seconds!==path[i].seconds||s.physics.external!==0||s.physics.floor!==0))
+        throw Error('Missing or incompatible deterministic stance control')
+      verifyMuscleTape(state.actor,control.path)
+      const window=stanceWindow(control.path,stanceBlocks[state.level])
+      const reference=control.path.map(s=>estimate(state.critic,s,ticket.task))
+      reference[reference.length-1]=0
+      const baseline=motionAdvantages(control.path,reference,{task:ticket.task,terminal,stance})
+      trial.advantages=trial.advantages.map((a,i)=>a-baseline.advantages[i])
+      trial.window=window
+    }
     const active=trial.decisions.filter(s=>s.live).length
     if(!active)throw Error('No active decisions')
     return {...trial,active,task:ticket.task}
@@ -151,8 +171,8 @@ function prepare(state,recordings){
 
 // Run the same identity, replay, boundary and reward checks as a proposal
 // without taking gradients or updating any state.
-export function inspectRecordings(state,recordings){
-  return prepare(state,recordings).map(({active,begin,report})=>({active,begin,report}))
+export function inspectRecordings(state,recordings,controls){
+  return prepare(state,recordings,controls).map(({active,begin,report})=>({active,begin,report}))
 }
 
 function actorScore(base,candidate,trials){
@@ -209,8 +229,8 @@ function moveActor(actor,direction,rate){
 
 // Pure proposal. The caller owns the decision to keep or discard it.
 // No change to the base, workers, deployed weights or external state.
-export function propose(state,recordings){
-  const trials=prepare(state,recordings)
+export function propose(state,recordings,controls){
+  const trials=prepare(state,recordings,controls)
   const next=structuredClone(state)
   let policy=actorScore(state.actor,state.actor,trials)
   const before=policy.objective
@@ -241,6 +261,8 @@ export function propose(state,recordings){
       }
     }
   }
+  if(state.lesson==='stance'&&state.level+1<stanceBlocks.length&&
+    trials.every(t=>t.window.tail>=.5&&t.window.quality>=.7))next.level++
   next.round++
   next.decisions+=trials.reduce((n,t)=>n+t.active,0)
   return {state:validate(next),metrics:{before,after:policy.objective,kl:policy.kl,

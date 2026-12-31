@@ -1,4 +1,5 @@
 import { muscleKind, muscleLayout } from '../src/engine/ana/ctrnn-gpu.js'
+import { interval } from './ana-stability.mjs'
 import { solverHz } from '../src/engine/ana/anatomy-gpu.js'
 
 // Read-only measurements for the direct actuator tape. These are never
@@ -136,10 +137,33 @@ function effort(path,t){
   return {activation:work/command.length,change:Math.sqrt(change/command.length)}
 }
 
+// Quiet stance starts with a short, unassisted hold. Never grant a
+// standing milestone for this continuous shaping score.
+export const stanceBlocks=[3,5,8,12,16,22,31]
+export function balanceQuality(p){
+  const calm=(v,scale)=>1/(1+(v/scale)**2)
+  const feet=unit(Math.min(p.left,p.right)/.25)*unit((p.left+p.right)/.8)
+  const upright=unit((p.up-.6)/.4)*unit((p.hip-.5)/.38)*unit((p.com-.6)/.33)
+  const motion=.34*calm(p.spin,.5)+.28*calm(p.speed,.18)+.18*calm(p.slip,.2)+.2*calm(p.offset,.14)
+  return upright*calm(p.other,.05)*(.5+.5*feet)*motion
+}
+
+export function stanceWindow(path,blocks){
+  checkPath(path)
+  const rows=path.slice(1,blocks*interval)
+  if(rows.length!==blocks*interval-1)throw Error('Short stance recording')
+  let held=0,quality=0
+  for(const {physics:p} of rows){
+    held=support(p).stand?held+1:0
+    quality+=balanceQuality(p)
+  }
+  return {quality:quality/rows.length,tail:held/rows.length}
+}
+
 // Each reward belongs to the transition s[t] -> s[t+1]. No last action
 // is scored without its physical successor. Consecutive holds run on the
 // body's clock. A fall is an observation, never a terminal transition.
-export function evaluateMotion(path,task='recovery'){
+export function evaluateMotion(path,task='recovery',stance=false){
   checkPath(path)
   if(!['balance','recovery'].includes(task))throw Error('Unknown motion task')
   const dt=path[0].seconds,discount=Math.exp(-dt/2)
@@ -196,6 +220,10 @@ export function evaluateMotion(path,task='recovery'){
     const milestone=2*(discount*Number(stable)-Number(standing))
     const target=task==='balance'?(flags.stand?1:-1):(stable ? .5 : -.15)
     rewards[t]=progress+milestone+.04*carry+dt*(target-cost)-.02*change
+    if(stance){
+      // Dense feedback from tick one. Keep real time, effort and impact costs.
+      rewards[t]=dt*(balanceQuality(q)+.1*Number(flags.stand)-cost)-.02*change
+    }
     standing=stable
   }
   report.standing=standing
@@ -206,10 +234,10 @@ export function evaluateMotion(path,task='recovery'){
 
 // Generalized advantage estimates for one uninterrupted episode. Supply
 // an explicit value for the extra observation at a truncated boundary.
-export function motionAdvantages(path,values,{task='recovery',terminal=false}={}){
+export function motionAdvantages(path,values,{task='recovery',terminal=false,stance=false}={}){
   if(values.length!==path.length||!values.every(Number.isFinite)||
      (terminal&&values.at(-1)!==0))throw Error('Invalid value or bootstrap')
-  const {report,rewards,begin,discount}=evaluateMotion(path,task)
+  const {report,rewards,begin,discount}=evaluateMotion(path,task,stance)
   if(begin===null||begin>=rewards.length)throw Error('No post-landing decisions')
   if(report.assisted)throw Error('External impulse during unassisted recovery')
   const decisions=path.slice(begin,-1)
