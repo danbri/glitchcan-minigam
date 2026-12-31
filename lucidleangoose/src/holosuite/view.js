@@ -8,10 +8,16 @@ export function initialGesture(search) {
   return Object.keys(gestures).find(k=>gestures[k].toLowerCase()===id) ?? '0'
 }
 
-export const views = ['Dressed','Skin','Fat','Muscles','Organs','Bones','Tets']
+export const views = ['Tets','Skin','Muscles','Bones','Fat','Organs','Dressed']
 export const initialLayer = search => {
   const id = new URLSearchParams(search).get('layer')?.toLowerCase()
-  return views.find(name=>name.toLowerCase()===id) ?? 'Dressed'
+  return views.find(name=>name.toLowerCase()===id) ?? 'Tets'
+}
+export function initialActivation(search) {
+  const query=new URLSearchParams(search)
+  if(query.has('activation'))return query.get('activation')==='1'
+  const layer=initialLayer(search)
+  return layer==='Tets' || (layer==='Skin' && query.get('lab')==='1')
 }
 export const assemblies = {Assembly:'All parts',Skeleton:'Skeleton',Fibres:'Muscles',Viscera:'Organs',Face:'Face'}
 

@@ -6,7 +6,7 @@ import { selectPolicy } from './policies.js'
 import { network } from './network.js'
 import { features, cells, sensors } from '../engine/ana/ctrnn-gpu.js'
 import { corePaths } from '../engine/ana/motor-gpu.js'
-import { frameActor, initialLayer, gestures, initialGesture, presetLevels, assemblies } from './view.js'
+import { frameActor, initialLayer, initialActivation, gestures, initialGesture, presetLevels, assemblies } from './view.js'
 import { openStudio } from './engine.js'
 import { roomState, spawn, clearRoom, capacity } from './room.js'
 import { shell, panel, icon, allMoves, groupOf, intentSummary } from './ui.js'
@@ -15,19 +15,20 @@ const $=q=>document.querySelector(q)
 const suite=$('#suite'), canvas=$('#stage'), room=roomState()
 const narrow=matchMedia('(max-width:730px)')
 const layer=initialLayer(location.search)
+$('#poster').hidden=layer!=='Dressed'
 const query=new URLSearchParams(location.search)
 const preview=query.get('explode')
 const motion=query.get('move')
 const inertia=query.get('inertia')!=='0'
 const layout=query.get('network')
-const study=(query.has('inertia') || query.get('stance')==='1') && !preview && layer==='Dressed'
+const study=(query.has('inertia') || query.get('stance')==='1') && !preview && (layer==='Dressed'||layer==='Tets')
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let travel=0, prior=null
 const state={
   goals:{},goal:'walk',gauges:query.get('levels')==='1',
   overlay:query.get('overlay')==='1',
   layout:['physical','spectral'].includes(layout)?layout:'',
-  activation:query.get('activation')==='1', room, elastic:inertia, tab:study?'Body':!preview && layer==='Dressed'?'Motion':'Anatomy', group:'Study', move:'balance', impulse:18, direction:'front', hand:initialGesture(location.search),
+  activation:initialActivation(query), room, elastic:inertia, tab:study?'Body':!preview && layer==='Dressed'?'Motion':'Anatomy', group:'Study', move:'balance', impulse:18, direction:'front', hand:initialGesture(location.search),
   tighten:Math.min(5,Math.max(0,Math.round(Number(query.get('tighten'))||0))),
   recovery:true, strength:100, boot:'0', limp:false, wear:'studio',
   floor:'0', wind:0, bearing:0, water:0, grid:true, hilly:false, fixed:'0', mass:6,
@@ -92,10 +93,12 @@ function cancelTrial(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelTrial()})
 window.addEventListener('pagehide',e=>{cancelTrial();if(!e.persisted)lab.close()})
-function applyTrial(input){
+async function applyTrial(input){
   playback(input.action==='play')
   single=0
   if(input.levels!==undefined)state.gauges=input.levels
+  if(input.activation!==undefined)state.activation=input.activation
+  if(input.layer!==undefined)await click('layer',input.layer)
   if(input.cues!==undefined){
     state.goals={...input.cues}
     studio.state.direct(state.goals)
@@ -109,8 +112,9 @@ function applyTrial(input){
     studio.setting('limp',state.limp)
   }
   if(input.action==='restart')restart()
-  if(input.levels!==undefined)updateURL()
-  if(input.levels!==undefined||input.strengthPercent!==undefined||input.limp!==undefined||input.cues!==undefined)refresh()
+  const display=input.levels!==undefined||input.activation!==undefined
+  if(display)updateURL()
+  if(display||input.strengthPercent!==undefined||input.limp!==undefined||input.cues!==undefined)refresh()
 }
 const measurements=$('#metrics')
 suite.classList.toggle('closed',narrow.matches && !study)
@@ -135,6 +139,11 @@ function refresh(reset=false) {
   $('#network-layout').value=state.layout+(state.overlay?'-overlay':'')
   for(const b of document.querySelectorAll('header [data-action=network], #panel [data-action=network]'))b.setAttribute('aria-pressed',String(!!state.layout))
   mark('surface',state.layer==='Skin')
+  const destination=state.layer==='Skin'?comparison:'Skin'
+  const surface=button('surface')
+  surface.querySelector('span').textContent=destination
+  surface.title='Show '+destination+' (S)'
+  surface.setAttribute('aria-label',surface.title)
   mark('explode',state.explode)
   button('explode').querySelector('span').textContent=state.explode?'Join':'Explode'
   button('explode').title=state.explode?'Reassemble':'Explode parts'
@@ -205,8 +214,7 @@ function updateURL() {
   else url.searchParams.delete('tighten')
   if(state.gauges)url.searchParams.set('levels','1')
   else url.searchParams.delete('levels')
-  if(state.activation)url.searchParams.set('activation','1')
-  else url.searchParams.delete('activation')
+  url.searchParams.set('activation',state.activation?'1':'0')
   for(const key of ['controller','brain','policy','release','support'])url.searchParams.delete(key)
   if(!state.elastic)url.searchParams.set('inertia','0')
   else url.searchParams.delete('inertia')
@@ -285,7 +293,7 @@ function impulse(amount,way) {
   windTick=studio.state.physicsTick+24
   playback(true)
 }
-let comparison='Dressed'
+let comparison='Tets'
 async function click(action,v) {
   if(action==='surface')return click('layer',state.layer==='Skin'?comparison:'Skin')
   if (['hand','kick','boot','reroll','defaults','wear'].includes(action)) await layersOff()
@@ -590,7 +598,7 @@ async function frame(now) {
           trial.reject(error)
           trial=pendingTrial=null
         }
-      }else applyTrial(trial.input)
+      }else await applyTrial(trial.input)
     }
     const ticks=trial?.input.action==='step' ? trial.input.ticks??4 : 0
     const t=studio.state.physicsTick
@@ -624,6 +632,7 @@ async function frame(now) {
     }
     const sampling=state.gauges || lab.bridge.available || query.get('lab')==='1' || trial
     const sample=sampling && lab.record(studio.state,{running,move:state.move,limp:state.limp,
+      layer:state.layer,activation:state.activation,activationVisible:state.activation&&!state.explode&&studio.state.physicsTick>0,
       strengthPercent:state.strength,cues:{...state.goals},levelsVisible:state.gauges,
       ...(overlay?{modified:overlay.modified}:{}),wind:room.wind,bootKg:+state.boot,recovery:state.recovery})
     await studio.render(camera,spread,capture?save:null,state.activation,state.layout?$('#network'):null)

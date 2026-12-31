@@ -33,7 +33,7 @@ try{
   const entry=existsSync(root+'/holosuite.html')?'holosuite.html':'index.html'
   const pin=process.argv[3]?'&ppo='+round:''
   await page.goto('https://suite.test/'+entry+'?lab=1&levels=1&paused=1'+pin)
-  await page.waitForSelector('#stage[data-layer="Dressed"]',{timeout:240000})
+  await page.waitForSelector('#stage[data-layer="Tets"]',{timeout:240000})
   const call=(key,args)=>page.evaluate(async([key,args])=>{
     const reply=await window.holosuite.call('holosuite_'+key,args)
     if(reply.isError)throw Error(reply.content[0].text)

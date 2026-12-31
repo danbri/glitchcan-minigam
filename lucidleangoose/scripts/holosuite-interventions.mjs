@@ -4,7 +4,9 @@ import { resolve,sep } from 'node:path'
 import { chromium } from 'playwright'
 const root=resolve(process.argv[2]??'../ana-preview/holosuite')
 const {latest,rounds}=JSON.parse(readFileSync(root+'/weights/index.json'))
-const round=Number(process.argv[3]??latest)
+const viewOnly=process.argv.includes('--view')
+const requested=process.argv[3]==='--view'?null:process.argv[3]
+const round=Number(requested??latest)
 assert.ok(rounds[round],'Choose a published round')
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',
   args:['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-vulkan=swiftshader','--enable-features=Vulkan']})
@@ -18,9 +20,9 @@ try{
     return r.abort()
   })
   const entry=existsSync(root+'/holosuite.html')?'holosuite.html':'index.html'
-  const pin=process.argv[3]?'&ppo='+round:''
+  const pin=requested?'&ppo='+round:''
   await page.goto('https://suite.test/'+entry+'?lab=1&levels=1&paused=1'+pin)
-  await page.waitForSelector('#stage[data-layer="Dressed"]',{timeout:240000})
+  await page.waitForSelector('#stage[data-layer="Tets"]',{timeout:240000})
   const call=(key,args)=>page.evaluate(async([key,args])=>{
     const reply=await window.holosuite.call('holosuite_'+key,args)
     if(reply.isError)throw Error(reply.content[0].text)
@@ -51,45 +53,68 @@ try{
     return frames
   }
   console.log('Loaded',await page.evaluate(()=>window.holosuite.list()))
+  const initial=await call('balance')
+  assert.equal(initial.layer,'Tets')
+  assert.equal(initial.activation,true)
+  assert.equal(initial.activationVisible,false)
   const early=await step(12)
+  assert.ok(early.activationVisible)
   assert.equal(early.ppo,round)
-  const [base]=await branch('natural')
-  await rewind(27) // inside the pulse and a previous multi-tick submission
-  assert.deepEqual(await step(21),base.s)
-  assert.deepEqual((await muscles()).muscles,base.m)
-  const neck=[35,71],calves=[24,25,26,60,61,62]
-  const pins=bank=>[...neck,...calves].map(id=>({bank,id,value:neck.includes(id)?.14:.22}))
-  for(const bank of ['excitation','activation']){
+  if(viewOnly){
+    const capture=async label=>{
+      if(process.env.CAPTURE)await page.screenshot({path:process.env.CAPTURE+'-'+label+'.png'})
+    }
+    const pause=options=>call('trial',{action:'pause',...options})
+    const before=await muscles()
+    await capture('on')
+    const off=await pause({activation:false})
+    assert.equal(off.activationVisible,false)
+    assert.equal(new URL(page.url()).searchParams.get('activation'),'0')
+    await capture('off')
+    assert.equal((await pause({layer:'Bones'})).layer,'Bones')
+    const back=await pause({layer:'Tets',activation:true})
+    assert.deepEqual(back,early)
+    assert.deepEqual(await muscles(),before)
+    console.log('Verified mobile Tets, activation toggle and same-tick layer switching for PPO',round)
+  }else{
+    const [base]=await branch('natural')
+    await rewind(27) // inside the pulse and a previous multi-tick submission
+    assert.deepEqual(await step(21),base.s)
+    assert.deepEqual((await muscles()).muscles,base.m)
+    const neck=[35,71],calves=[24,25,26,60,61,62]
+    const pins=bank=>[...neck,...calves].map(id=>({bank,id,value:neck.includes(id)?.14:.22}))
+    for(const bank of ['excitation','activation']){
+      assert.deepEqual(await rewind(12),early)
+      await edit({clamps:pins(bank)})
+      const [first]=await branch(bank)
+      assert.equal(first.m[35][bank],.14)
+      assert.equal(first.m[26][bank],.22)
+      assert.deepEqual(await rewind(48),first.s)
+      assert.equal((await muscles()).muscles[35][bank],.14)
+    }
     assert.deepEqual(await rewind(12),early)
-    await edit({clamps:pins(bank)})
-    const [first]=await branch(bank)
-    assert.equal(first.m[35][bank],.14)
-    assert.equal(first.m[26][bank],.22)
-    assert.deepEqual(await rewind(48),first.s)
-    assert.equal((await muscles()).muscles[35][bank],.14)
+    const parameters=neck.map(id=>({target:'muscle',id,field:'bias'}))
+    console.log('bias',await call('neural',{parameters}))
+    await edit({parameters:parameters.map(p=>({...p,value:.14}))})
+    await branch('neck-bias')
+    await edit({clamps:[{bank:'sensor',id:0,value:-.5},{bank:'central',id:8,value:.75}]})
+    await step(1)
+    for(const [bank,offset,value] of [['sensor',0,-.5],['central',8,.75]]){
+      const {nodes}=await call('neural',{bank,offset,limit:1})
+      assert.equal(nodes[0].value,value)
+    }
+    await edit({reset:true})
+    assert.equal((await call('neural')).modified,false)
+    assert.equal((await rewind(0)).tick,0)
+    assert.deepEqual(await step(12),early)
+    await call('trial',{action:'play'})
+    const editFrame=await edit({clamps:[{bank:'excitation',id:26,value:.18}]})
+    assert.equal(editFrame.running,true)
+    const paused=await call('trial',{action:'pause'})
+    assert.ok(paused.tick>=editFrame.effectiveTick)
+    assert.equal((await muscles()).muscles[26].excitation,.18)
+    await edit({releaseAll:true})
+    assert.equal((await call('neural')).modified,false)
+    console.log('Verified matched rewind, edited weights, four clamp banks and reset for PPO',round)
   }
-  assert.deepEqual(await rewind(12),early)
-  const parameters=neck.map(id=>({target:'muscle',id,field:'bias'}))
-  console.log('bias',await call('neural',{parameters}))
-  await edit({parameters:parameters.map(p=>({...p,value:.14}))})
-  await branch('neck-bias')
-  await edit({clamps:[{bank:'sensor',id:0,value:-.5},{bank:'central',id:8,value:.75}]})
-  await step(1)
-  for(const [bank,offset,value] of [['sensor',0,-.5],['central',8,.75]]){
-    const {nodes}=await call('neural',{bank,offset,limit:1})
-    assert.equal(nodes[0].value,value)
-  }
-  await edit({reset:true})
-  assert.equal((await call('neural')).modified,false)
-  assert.equal((await rewind(0)).tick,0)
-  assert.deepEqual(await step(12),early)
-  await call('trial',{action:'play'})
-  const editFrame=await edit({clamps:[{bank:'excitation',id:26,value:.18}]})
-  assert.equal(editFrame.running,true)
-  const paused=await call('trial',{action:'pause'})
-  assert.ok(paused.tick>=editFrame.effectiveTick)
-  assert.equal((await muscles()).muscles[26].excitation,.18)
-  await edit({releaseAll:true})
-  assert.equal((await call('neural')).modified,false)
-  console.log('Verified matched rewind, edited weights, four clamp banks and reset for PPO',round)
 }finally{await browser.close()}

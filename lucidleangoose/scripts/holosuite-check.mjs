@@ -272,7 +272,7 @@ try{
     }
   })
   const html=existsSync(resolve(root,'holosuite.html'))?'holosuite.html':'index.html'
-  await page.goto('https://suite.test/'+html+(trained?'?stance=1&release=0.25':stance && brain?'?stance=1&brain=1':stance?'?stance=1':activation && handTets?'?move=hands&layer=tets&view=right&activation=1':activation?'?activation=1&move=box&view=trunk':pair?'?layer=skin&view=trunk&move=box':shadowbox?'?layer=muscles&view=trunk&move=box':palms?'?layer=muscles&view=right&move=hands':fibres?'?layer=muscles&view=face&move=star':support?'?support=1':face?'?explode=Face':headTets?'?move=face&layer=tets&view=face':handTets?'?move=hands&layer=tets&view=right':tets?'?layer=tets&move=star&tighten=3':inertia?'?inertia=1':parts?'?explode=1':skin?'?layer=skin':tissue?'?layer=muscles':''),{waitUntil:'domcontentloaded'})
+  await page.goto('https://suite.test/'+html+(trained?'?stance=1&release=0.25':stance && brain?'?stance=1&brain=1':stance?'?stance=1':activation && handTets?'?move=hands&layer=tets&view=right&activation=1':activation?'?layer=dressed&activation=1&move=box&view=trunk':pair?'?layer=skin&view=trunk&move=box':shadowbox?'?layer=muscles&view=trunk&move=box':palms?'?layer=muscles&view=right&move=hands':fibres?'?layer=muscles&view=face&move=star':support?'?support=1':face?'?explode=Face':headTets?'?move=face&layer=tets&view=face':handTets?'?move=hands&layer=tets&view=right':tets?'?layer=tets&move=star&tighten=3':inertia?'?inertia=1':parts?'?explode=1':skin?'?layer=skin':tissue?'?layer=muscles':dressed?'?layer=dressed':''),{waitUntil:'domcontentloaded'})
   const shot=async n=>{await page.screenshot({path:out+'/'+n+'.png'});console.log(n)}
   const click=async (id,v)=>page.click('[data-action="'+id+'"]'+(v?'[data-val="'+v+'"]':''))
   const tick=()=>page.locator('#tick').textContent().then(parseFloat)
@@ -834,7 +834,7 @@ try{
     const centre=()=>page.screenshot({clip:{x:x+width*.4,y:y+height*.35,width:width*.2,height:height*.3}})
     const surface=await centre()
     await click('surface')
-    await rendered('Dressed')
+    await rendered('Tets')
     assert.ok(!surface.equals(await centre()))
     await click('layer','Muscles')
     await rendered('Muscles')

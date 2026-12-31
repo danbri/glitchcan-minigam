@@ -1,6 +1,8 @@
 # Holosuite balance lab
 
 [Open the latest policy paused with gauges](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?lab=1&levels=1&paused=1).
+Holosuite starts in **Tets** with muscle activation enabled. Step or play to see the first measured activation. The coloured paths show muscle activation over the triangular surface, whose own colours show strain. Use **Anatomy → Muscle activation** to isolate the tissue. Tap **Skin** to compare surfaces and **Tets** to return. The view and activation setting stay in the URL. [Open Skin with activation](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?lab=1&layer=skin&activation=1&paused=1) or [Tets without activation](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?lab=1&layer=tets&activation=0&paused=1). Dressed is available in Anatomy.
+
 Use the PPO menu to pin a round for comparison. Only rounds listed in the current [weight catalogue](../../../ana-preview/holosuite/weights/index.json) are available.
 On a phone use **Body → Spirit levels**. The four bars measure roll in world space. Positive means the right side is higher. They saturate at 30° for display. The numbers continue beyond that. Pitch is positive forward, and knee bends are right then left. Head angles come from its own axes. The other roll readings use pairs of joint centres. Shoulder pitch uses the chest frame.
 
@@ -44,6 +46,8 @@ await read('trial', { action: 'restart', limp: false, cues: {} })
 ```
 
 Use Balance on flat ground with zero wind and boot load. Cues replace the entire high-level input mix. They persist until cleared or the motion changes. A cue is a network input with no guarantee of a learned response. Changing strength affects all active muscles. Relax leaves passive tissues and contacts in place.
+
+To compare layers at a fixed tick, use `holosuite_trial` with `{"action":"pause","layer":"Tets","activation":true}` or `{"action":"pause","layer":"Skin","activation":false}`. Omit either field to preserve its setting. The balance report distinguishes the enabled setting (`activation`) from the overlay being shown (`activationVisible`). The overlay waits for the first solve and hides during exploded inspection.
 
 ## Rewind and intervene in the foreground lab
 
@@ -130,7 +134,7 @@ Held-out comparisons report mean terms over the opening and full windows (about 
 
 Run `node scripts/holosuite-stance.mjs` in `lucidleangoose` with Playwright and Chromium installed. Set `CHROMIUM` to the executable path if needed. The first optional argument is a build directory such as `dist/holosuite`. The second is a round in that build's menu.
 
-The check loads the latest shipped policy by default. It compares the dressed app's lab calls with an independent deterministic training replay every 50 ms across the opening, including the fade of the recruitment costs. Each output line contains one measured frame. It uses software WebGPU and writes no weights. Run this separately from training when investigating disagreements between Holosuite and the recorder.
+The check loads the latest shipped policy by default. It compares the Tets view's lab calls with an independent deterministic training replay every 50 ms across the opening, including the fade of the recruitment costs. Each output line contains one measured frame. It uses software WebGPU and writes no weights. Run this separately from training when investigating disagreements between Holosuite and the recorder.
 
 ## Does Ana use head feedback?
 

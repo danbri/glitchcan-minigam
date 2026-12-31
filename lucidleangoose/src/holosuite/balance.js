@@ -3,6 +3,7 @@ import { features, cells, goals, goalInputs, contextCount, jointFields } from '.
 import { jointLabels, muscleRows, project } from './circuit.js'
 import { stanceFeedback } from '../engine/ana/stance-feedback.js'
 import { editSchema, inspectSchema } from './interventions.js'
+import { views } from './view.js'
 import { registerTools } from '../webmcp.js'
 
 const rows=muscleRows()
@@ -133,6 +134,7 @@ const integer=(minimum,maximum)=>({type:'integer',minimum,maximum})
 const trial={
   action:{type:'string',enum:['pause','play','restart','step']},
   ticks:integer(1,48),
+  layer:{type:'string',enum:views},activation:{type:'boolean'},
   levels:{type:'boolean'},limp:{type:'boolean'},strengthPercent:integer(30,130),
   cues:{type:'object',additionalProperties:false,
     properties:Object.fromEntries(goals.map(name=>[name,{type:'number',minimum:0,maximum:1}]))},
@@ -242,7 +244,7 @@ export function balanceLab(submit,context,inspect){
           {direction:{type:'string',enum:['front','back','left','right']},newtonSeconds:integer(1,70)},
           input=>submit({action:'push',...input}),['direction','newtonSeconds']),
       ]:[]),
-      tool('trial','Control only this live tab. Restart resets the trial and clears room props, leaving it paused. Step advances 1–48 physics ticks (default 4) and pauses. Optional cues replace the high-level intent mix. Settings persist. No direct joint control.',
+      tool('trial','Control only this live tab. Restart resets the trial and clears room props, leaving it paused. Step advances 1–48 physics ticks (default 4) and pauses. Use pause with layer or activation to compare views at the same tick. Optional cues replace the high-level intent mix. Settings persist. No direct joint control.',
         trial,input=>{
           if(input.ticks!==undefined&&input.action!=='step')throw Error('ticks requires step')
           return submit(input)

@@ -89,7 +89,7 @@ export function shell() {
         <label class="lens">${icon('Cuboid')}<select aria-label="Camera" data-key="view">
         <option value="body">Full body</option><option value="face">Face</option><option value="hands">Hands</option><option value="right">R hand</option><option value="left">L hand</option><option value="trunk">Torso</option><option value="feet">Feet</option>
         </select>${icon('ChevronDown')}</label>
-        ${btn('surface','Eye','Toggle Skin view (S)','Skin','skin-toggle')}
+        ${btn('surface','Eye','Toggle Skin view (S)','<span>Skin</span>','skin-toggle')}
         ${btn('explode','Layers3','Explode parts','<span>Explode</span>','parts-toggle')}</div>
       <div class="telemetry">
       <div id="metrics"><div>Mass <b id="mass">—</b></div><div>Speed <b id="velocity">—</b></div><div>Contacts <b id="touch">—</b></div></div></div>
@@ -114,7 +114,7 @@ export function shell() {
     <dialog id="guide"><div class="title">Room controls${btn('close','X','Close')}</div>
      <p>Drag to orbit. Pinch to zoom and drag two fingers together to pan. Tap the focus icon to frame Ana, or the orbit icon to turn automatically.</p>
      <p>Tap Explode to separate the internal fields. Drag Separation to follow their paths in either direction. Tap Join to return. Use Expand view to hide the panels, then Show controls to restore them.</p>
-     <p>Use the bottom controls to restart, play or pause and step one frame. Tap Skin to compare surfaces. Floor markings are in Room and Apply push is in Motion.</p>
+     <p>Use the bottom controls to restart, play or pause and step one frame. Tap Skin to compare surfaces. Tap again to return to the previous view. Floor markings are in Room and Apply push is in Motion.</p>
      <p>Tap Network or press N. The graph opens below or beside Ana. Choose an overlay in the layout menu to draw it over her. Spectral orders nodes by connection weights within each group. Physical groups them near their moving body regions. Central cells form a diagram around the torso. Cues are external inputs. The overview shows the strongest links at each node. Tap All links for the full graph. Tap a node to see its value and connections. Use the waveform button to inspect incoming and outgoing weights. Tap empty space to clear. Mint means positive, coral negative, grey zero. Lines encode weights and dots encode the latest state.</p>
      <p>Keyboard shortcuts include R for restart, Space for play or pause, . for step, F for frame, O for orbit, S for Skin, G for markings and P for push.</p>
      <p>Ana uses muscle-driven WebGPU mechanics. The graph shows mean activation of 72 body paths. Speed is measured at the centre of mass. Movements are experimental and she can lose her balance.</p>
@@ -182,7 +182,7 @@ export function panel(s) {
     btn('clear','Trash2','Clear objects','Clear objects','wide'):'')+hint('Spheres collide with the ground and one another. Body contact is still in development.')
   if(s.tab==='Anatomy') body=section('Whole-body view')+choices('layer',Object.fromEntries(views.map(name=>[name,name])),s.layer,'presets')+
     toggle('activation','Muscle activation',s.activation)+
-    (s.activation?(s.explode?hint('Reassemble to see activation.'):('<div class="heat-scale"><span>0%</span><span>25%</span><span>100%</span></div>'+hint('Blue is quiet, red is highly active. Paths show recruitment, including when holding still. Forearm routes are estimated.'))):'')+
+    (s.activation?(s.explode?hint('Reassemble to see activation.'):('<div class="heat-scale"><span>0%</span><span>25%</span><span>100%</span></div>'+hint('Play or step to see muscle paths. Blue means low activation and red means high activation. Forearm routes are estimated.'))):'')+
     (s.layer==='Tets'?hint('Outer faces of the tissue tetrahedra. Finer cells cover the hands, neck, face and scalp. The skull is rigid. Head and hand strain is estimated. Blue is near rest, mint is stretch, amber is compression. Colour saturates at 20% edge strain.')+tensionControl(s):'')+
     btn('inspect','Layers3',s.explode?'Reassemble':'Explode parts',s.explode?'Reassemble':'Explode parts','primary')+hint(s.explode && ['Face','Assembly'].includes(s.assembly)?'Face shows the head’s SDF shapes. Amber pieces carve away material. Drag Separation to trace each arc.':s.explode?'Drag Separation to trace the curves. Orbit with one finger.':'See how the bones, muscles and organs fit together in this pose.')+
     (!s.explode?'<hr>'+section('Compositor')+Object.entries(s.levels).map(([k,v])=>range('layer-'+k,k[0].toUpperCase()+k.slice(1),v,0,100,1,'%')).join('')+btn('restore','RotateCcw','Restore preset','Restore preset','wide'):'')

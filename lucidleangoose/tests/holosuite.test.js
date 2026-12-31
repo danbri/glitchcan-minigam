@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { groundStrip } from '../src/worlds/place-studio.js'
 import { capacity, clearRoom, roomState, spawn } from '../src/holosuite/room.js'
-import { cameraView, frameActor, initialLayer, initialGesture, layers, presetLevels, assemblies, views } from '../src/holosuite/view.js'
+import { cameraView, frameActor, initialLayer, initialActivation, initialGesture, layers, presetLevels, assemblies, views } from '../src/holosuite/view.js'
 import { LAYERS, planOf, resolveFigure } from '../src/engine/person-layers.js'
 
 test('gesture links restore the hand command only in the Hands exercise', () => {
@@ -75,10 +75,26 @@ test('orbit and pan keep the camera orthonormal, including the top view', () => 
   }
 })
 
+test('Holosuite opens on Tets with activation, preserving explicit presets and activation choices',()=>{
+  for(const search of ['', '?lab=1', '?layer=unknown', '?stance=1', '?move=fall&lab=1']){
+    assert.equal(initialLayer(search),'Tets')
+    assert.equal(initialActivation(search),true)
+  }
+  assert.equal(initialLayer('?lab=1&layer=dressed'),'Dressed')
+  assert.equal(initialActivation('?lab=1&layer=dressed'),false)
+  assert.equal(initialActivation('?lab=1&layer=skin'),true)
+  assert.equal(initialActivation('?layer=skin'),false)
+  for(const layer of views){
+    for(const activation of [0,1]){
+      const q=new URLSearchParams({lab:'1',layer,activation})
+      assert.equal(initialLayer(q),layer)
+      assert.equal(initialActivation(q),!!activation)
+    }
+  }
+})
+
 test('Skin is a shareable whole-body view with the shared surface, hair and no wardrobe', () => {
   assert.equal(initialLayer('?layer=skin'),'Skin')
-  assert.equal(initialLayer('?layer=unknown'),'Dressed')
-  assert.equal(initialLayer(''),'Dressed')
   const live=Object.fromEntries(LAYERS.map(({id})=>[id,'live']))
   const parts=layers('Skin')
   for(const {id,group} of LAYERS)assert.equal(parts[id].show.clear,+(group==='surface'),id)
