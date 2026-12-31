@@ -2773,3 +2773,6 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - **"You sold the car?"** is a question only by its rise: the least size is 4 semitones there. With a free draw one in four was too small to hear.
 - Statements and questions with a question word must stay the same samples: compare the bytes, it is quicker than a measure.
 - Small sets mislead: the woman had 5 of 12, then 10 of 22, then 12 of 18 on three sets of texts. Count over more than 20 questions before you name a share.
+- From the independent check (`research/questions-20261231/check.md`): over 43 questions the repaired persons go up in 93 % (readers 76 %), because the engine never lets a plain question fall. The live woman went up in about 65 % (49 of 75): her clear fault was the size and the low end, not the share.
+- A short question that starts low gets softer by 4 to 6 dB ("Yes?", "Ready?", "Me?"). Check the level of one-word texts after each change of the pitch.
+- Measure the examples of a page with BOTH persons before you choose them: one of the five questions had a lower end with the repair than without it.

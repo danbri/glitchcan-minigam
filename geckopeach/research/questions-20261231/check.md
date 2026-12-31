@@ -3,6 +3,29 @@
 Object: branch `wip/geckospeach-ask`, commit adab74bd3, [README.md](README.md). Branch of this check: `wip/geckospeach-ask-check`. Marks: M measured, R read, I inferred, N not tested. I had read the record and its tables of numbers before I wrote this. My texts were written after that, but before any sound or number of them.
 **No person has judged this. Only the owner's ear decides.**
 
+## Results in short
+**Publish as a trial, after three small changes on the page.** The engine needs no change for a trial. Six of my seven rules are met; the seventh (the page says nothing false) is not met yet.
+**Change first:** (1) the example "Really? You sold the car?" -> "You sold the car?"; (2) "in only about half of such questions" -> "in about two of three such questions, and often only a little"; (3) "a little more often than readers" -> "more often than readers: in almost all such questions; readers in about 3 of 4".
+
+| claim | result |
+|---|---|
+| 1. Readers: 76 % go up, about 6.5 semitones | **holds**, also with 44 other readers and another pitch program (77 %) |
+| 1. Women and men are equal | **holds in part**: in the author's data; not in my other readers (89 and 61 %) |
+| 1. Low, then up; tags, choices, question words | not checked again (N) |
+| 2. Why she missed | **holds** (counted again from the tables) |
+| 3. "The rises differ" in size | **holds**: SD 2.7 and 2.2 (readers 4.0) |
+| 4. The repaired persons go up more often and further | **holds**: my 25 texts, 24 of 25 each, before 19 of 25; middle size 5.8 and 6.1, before 3.2 and 3.6 |
+| 4. "89 %, readers 76 %" | **holds in part**: with my texts 40 of 43 (93 %), 2.4 SE over the readers. The author's upper limit was met only because 18 texts are few |
+| 4. Choices, question words, statements: same samples | **holds**, also beside a repaired question in a paragraph |
+| 4. Tags go up in about 7 of 10 | **holds**: 3 of 6 each on my texts, with the author's 13 and 14 of 18 (72 and 78 %) |
+| 4. Older persons: same samples | **holds** (43 persons, other texts) |
+| 4. Likeness 0.35 or less | **holds**: woman 0.25, 0.33, 0.20 at most, man 0.21, 0.28, 0.18 |
+| 4. Clicks | **holds** |
+| Not met: words of the woman, by one word | on my 72 texts no loss: woman 0 real errors before and after, man 1 and 1 |
+| Weak point: "Yes?" of the woman is softer | **holds in part**: also "Ready?", "And you?" (woman) and "Me?" (man), 4 to 6 dB |
+| 5. The page works | **holds**; its text and one example must change |
+| Opinion programs, 234 sounds at all sample rates | not checked again (N) |
+
 ## 1. Questions
 - A. Do the numbers for the readers hold, with my own pitch program and with OTHER readers (a part of LibriTTS that the record did not use)?
 - B. Plain questions: do the two repaired persons go up more often and as far as readers, on 20 new texts and 5 with a question inside or a "not"? How many get worse than before?
@@ -69,5 +92,13 @@ Object: branch `wip/geckospeach-ask`, commit adab74bd3, [README.md](README.md). 
 - 16:58 UTC, **I, the page** (M, Chromium, 390 pixels; `scripts/user.mjs`; I built it again with `page.sh`: equal to the built copy): every example with every person recorded from the output of the page; empty text, only marks, keyboard, Escape, change of person, dials, no sideways scroll, no missing file: all right. page-check: passes, first sound 140 to 204 ms.
   - **The third example works against the comparison.** "Really? You sold the car?": the end of the last sentence is LOWER with "new" (1.0 semitones over the middle) than with "until now" (3.3); the size is 3.1 against 1.6, and in the points 4.0 against 6.5. The same words alone, "You sold the car?", show the difference very well: end -5.4 until now, +2.7 new. **Change this example.**
   - **Two sentences are not right:** "Our woman went up in only about half of such questions": it is about two of three (49 of 75), and often only a little. "Our voices go up a little more often than readers": it is 40 of 43 against about 3 of 4.
-- 17:05 UTC, **H, likeness of the woman** on my texts (M, noise 3; nearest of the ten readers, three models): all 72 texts 0.25, 0.33, 0.19; the 51 questions for yes or no alone 0.25, 0.32, 0.20. The live woman on the same questions: 0.26, **0.35** (121 of 200 random choices of the texts are over 0.35), 0.23. So the repair makes the likeness a little smaller, as the record says.
+- 17:05 UTC, **H, likeness of the woman** on my texts (M, noise 3; nearest of the ten readers, three models): all 72 texts 0.25, 0.33, 0.19; the 53 questions for yes or no and tags alone 0.25, 0.32, 0.20. The live woman on the same questions: 0.26, **0.35** (121 of 200 random choices of the texts are over 0.35), 0.23. So the repair makes the likeness a little smaller, as the record says.
 - 17:08 UTC, **the cause, counted again from the author's tables** (M): 12 misses of 22; in 10 of them the last pitch point is 1.6 to 3.1 over the lowest of the last two syllables, "minute" 3.6 and "Norwich" 5.2 with 1.1 and 0.3 in the sound. As in the record.
+- 17:43 UTC, **H, likeness of the man** (M): all texts 0.21, 0.28, 0.18; questions alone the same.
+- 17:43 UTC, **H, words** (M, small Whisper, 72 texts, 480 words, noise 3; `data/words.json`): woman 2 before, 2 after; man 3 and 4. All but one of them for each man are only another spelling ("okay", "harbor", "Welch"). The real one ("shed") is there before and after. So the loss of the record ("uncle") is one word, not a general loss.
+  - Whisper also writes a question mark or a full stop. It guesses from the words: also the falling choices get a mark. Only the statement forms and the single words can show something: "?" in 4 of 12 before and 6 of 12 after (woman), 5 and 5 (man). For the man "You ate the whole cake?" lost its mark: its rise ends only 0.3 over the middle. A weak measure and few texts: no clear gain for this program.
+- 17:45 UTC, **J, the report against the files** (M): the tables of the report, the likeness, the words and the two built pages agree with the files.
+- **My forecasts:** right: readers, goes up inside quotation marks, "or" falls wrongly, "right?" and "OK?", the page has an error in the text, E. Wrong: the woman before (I said 14 of 25, it is 19 with the author's measure and 22 with mine); smaller rises than before for the man (6, it is 1); words (2 more, it is 0); likeness (0.34, it is 0.33).
+- **My faults:** my folder had 218 MB for some minutes (limit 200). My measure of "goes up" looks at 0.5 s and is too easy for a voice with small rises.
+- **For later, not for this page:** a word that starts low should keep its loudness (short questions); a question with "or" that is not a choice; the height of the end is always drawn, so a plain question never falls.
+**N:** iPhone, Safari, the ear of a person.

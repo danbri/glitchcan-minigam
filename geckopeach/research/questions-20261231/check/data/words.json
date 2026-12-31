@@ -1,0 +1,1162 @@
+{
+"womandrift": {
+"c01": [
+0,
+"Do you want tea or coffee?"
+],
+"c02": [
+0,
+"Is it a boy or a girl?"
+],
+"c03": [
+0,
+"Should I turn left here or go straight on?"
+],
+"c04": [
+0,
+"Is there a cup or a glass I can use?"
+],
+"d01": [
+0,
+"The bank is closed on Monday."
+],
+"d02": [
+0,
+"You ate the whole cake?"
+],
+"d03": [
+0,
+"He speaks Welsh."
+],
+"d04": [
+0,
+"So we have to start again."
+],
+"g01": [
+0,
+"You can drive, can't you?"
+],
+"g02": [
+0,
+"It isn't raining, is it?"
+],
+"g03": [
+0,
+"We've got enough milk, haven't we?"
+],
+"g04": [
+0,
+"Your aunt lives in Dover, doesn't she?"
+],
+"g05": [
+0,
+"He didn't pay for it, did he?"
+],
+"g06": [
+0,
+"They should be here by now, shouldn't they?"
+],
+"k01": [
+0,
+"Is it necessary?"
+],
+"k02": [
+0,
+"Did you see the caterpillar?"
+],
+"k03": [
+0,
+"Is he a good photographer?"
+],
+"k04": [
+0,
+"Did you watch it on television?"
+],
+"k05": [
+0,
+"Is this yours?"
+],
+"k06": [
+0,
+"Is it a trap?"
+],
+"n01": [
+0,
+"Do you know where the station is?"
+],
+"n02": [
+0,
+"Can you tell me what time it is?"
+],
+"n03": [
+0,
+"Did she say why she was late?"
+],
+"n04": [
+0,
+"Didn't you like the soup?"
+],
+"n05": [
+0,
+"Isn't that your brother's coat?"
+],
+"o01": [
+0,
+"Yes?"
+],
+"o02": [
+0,
+"Coffee?"
+],
+"o03": [
+0,
+"now."
+],
+"o04": [
+0,
+"me."
+],
+"o05": [
+0,
+"Ready."
+],
+"o06": [
+0,
+"Sorry."
+],
+"o07": [
+0,
+"Honestly"
+],
+"o08": [
+0,
+"And you?"
+],
+"p01": [
+0,
+"Is the kettle still hot?"
+],
+"p02": [
+0,
+"Did your father build this shed?"
+],
+"p03": [
+0,
+"Can we eat the apples on that tree?"
+],
+"p04": [
+0,
+"Have you got a pencil I could use?"
+],
+"p05": [
+0,
+"Does this road go to the castle?"
+],
+"p06": [
+0,
+"Will the snow be gone by April?"
+],
+"p07": [
+0,
+"Are you allergic to cats?"
+],
+"p08": [
+0,
+"Should we tell her about the accident?"
+],
+"p09": [
+0,
+"Has the parcel arrived?"
+],
+"p10": [
+0,
+"Was he angry?"
+],
+"p11": [
+0,
+"Could you hear the music from your bedroom?"
+],
+"p12": [
+0,
+"Do they know that the bridge is closed?"
+],
+"p13": [
+0,
+"Is there a chemist near the station?"
+],
+"p14": [
+0,
+"Did it rain while we were in the cinema?"
+],
+"p15": [
+0,
+"Am I in the right place?"
+],
+"p16": [
+0,
+"Would you mind opening the window a little?"
+],
+"p17": [
+0,
+"Were those flowers for me?"
+],
+"p18": [
+0,
+"Has anybody seen my other sock?"
+],
+"p19": [
+0,
+"Did the man who sold you the bicycle give you a key for the lock?"
+],
+"p20": [
+0,
+"Can your grandmother still thread a needle?"
+],
+"q01": [
+0,
+"Did you lock the car? Did you bring the keys?"
+],
+"q02": [
+0,
+"Is it broken? Can you repair it? Or do we need a new one?"
+],
+"q03": [
+0,
+"We waited in the rain for an hour. Is the bus always so late? The driver only shrugged and closed the door."
+],
+"q04": [
+0,
+"Is the water cold? She asked. He laughed and jumped in."
+],
+"q05": [
+0,
+"She looked at him and said, are you leaving? He did not answer."
+],
+"q06": [
+0,
+"The letter was gone, had somebody taken it? She looked in the drawer again and under the papers on the desk. Was it possible that she had never written it at all?"
+],
+"q07": [
+0,
+"Hello, are you the new neighbor? My name is Sarah. I live across the road."
+],
+"q08": [
+0,
+"Where is the key? Is it in your pocket? It was on the table this morning."
+],
+"r01": [
+0,
+"It's Monday today, right?"
+],
+"r02": [
+0,
+"You're coming with us, yes?"
+],
+"r03": [
+1,
+"I'll wait outside, okay?"
+],
+"v01": [
+0,
+"Are you coming, Margaret?"
+],
+"v02": [
+0,
+"Is dinner ready, Mom?"
+],
+"v03": [
+0,
+"Could you pass the salt, please?"
+],
+"v04": [
+0,
+"Doctor, is it serious?"
+],
+"w01": [
+0,
+"Where did you put my glasses?"
+],
+"w02": [
+1,
+"Which bus goes to the harbor?"
+],
+"w03": [
+0,
+"Why didn't you phone me?"
+],
+"w04": [
+0,
+"What's for dinner?"
+]
+},
+"womanask": {
+"c01": [
+0,
+"Do you want tea or coffee?"
+],
+"c02": [
+0,
+"Is it a boy or a girl?"
+],
+"c03": [
+0,
+"Should I turn left here or go straight on?"
+],
+"c04": [
+0,
+"Is there a cup or a glass I can use?"
+],
+"d01": [
+0,
+"The bank is closed on Monday."
+],
+"d02": [
+0,
+"You ate the whole cake?"
+],
+"d03": [
+0,
+"He speaks Welsh?"
+],
+"d04": [
+0,
+"So we have to start again."
+],
+"g01": [
+0,
+"You can drive, can't you?"
+],
+"g02": [
+0,
+"It isn't raining, is it?"
+],
+"g03": [
+0,
+"We've got enough milk, haven't we?"
+],
+"g04": [
+0,
+"Your aunt lives in Dover, doesn't she?"
+],
+"g05": [
+0,
+"He didn't pay for it, did he?"
+],
+"g06": [
+0,
+"They should be here by now, shouldn't they?"
+],
+"k01": [
+0,
+"Is it necessary?"
+],
+"k02": [
+0,
+"Did you see the caterpillar?"
+],
+"k03": [
+0,
+"Is he a good photographer?"
+],
+"k04": [
+0,
+"Did you watch it on television?"
+],
+"k05": [
+0,
+"Is this yours?"
+],
+"k06": [
+0,
+"Is it a trap?"
+],
+"n01": [
+0,
+"Do you know where the station is?"
+],
+"n02": [
+0,
+"Can you tell me what time it is?"
+],
+"n03": [
+0,
+"Did she say why she was late?"
+],
+"n04": [
+0,
+"Didn't you like the soup?"
+],
+"n05": [
+0,
+"Isn't that your brother's coat?"
+],
+"o01": [
+0,
+"Yes?"
+],
+"o02": [
+0,
+"Coffee."
+],
+"o03": [
+0,
+"now"
+],
+"o04": [
+0,
+"me."
+],
+"o05": [
+0,
+"Ready?"
+],
+"o06": [
+0,
+"Sorry?"
+],
+"o07": [
+0,
+"honestly"
+],
+"o08": [
+0,
+"And you?"
+],
+"p01": [
+0,
+"Is the kettle still hot?"
+],
+"p02": [
+0,
+"Did your father build this shed?"
+],
+"p03": [
+0,
+"Can we eat the apples on that tree?"
+],
+"p04": [
+0,
+"Have you got a pencil I could use?"
+],
+"p05": [
+0,
+"Does this road go to the castle?"
+],
+"p06": [
+0,
+"Will the snow be gone by April?"
+],
+"p07": [
+0,
+"Are you allergic to cats?"
+],
+"p08": [
+0,
+"Should we tell her about the accident?"
+],
+"p09": [
+0,
+"Has the parcel arrived?"
+],
+"p10": [
+0,
+"Was he angry?"
+],
+"p11": [
+0,
+"Could you hear the music from your bedroom?"
+],
+"p12": [
+0,
+"Do they know that the bridge is closed?"
+],
+"p13": [
+0,
+"Is there a chemist near the station?"
+],
+"p14": [
+0,
+"Did it rain while we were in the cinema?"
+],
+"p15": [
+0,
+"Am I in the right place?"
+],
+"p16": [
+0,
+"Would you mind opening the window a little?"
+],
+"p17": [
+0,
+"Were those flowers for me?"
+],
+"p18": [
+0,
+"Has anybody seen my other sock?"
+],
+"p19": [
+0,
+"Did the man who sold you the bicycle give you a key for the lock?"
+],
+"p20": [
+0,
+"Can your grandmother still thread a needle?"
+],
+"q01": [
+0,
+"Did you lock the car? Did you bring the keys?"
+],
+"q02": [
+0,
+"Is it broken? Can you repair it? Or do we need a new one?"
+],
+"q03": [
+0,
+"We waited in the rain for an hour. Is the bus always so late? The driver only shrugged and closed the door."
+],
+"q04": [
+0,
+"Is the water cold? She asked. He laughed and jumped in."
+],
+"q05": [
+0,
+"She looked at him and said, are you leaving? He did not answer."
+],
+"q06": [
+0,
+"The letter was gone, had somebody taken it? She looked in the drawer again and under the papers on the desk. Was it possible that she had never written it at all?"
+],
+"q07": [
+0,
+"Hello, are you the new neighbor? My name is Sarah. I live across the road."
+],
+"q08": [
+0,
+"Where is the key? Is it in your pocket? It was on the table this morning."
+],
+"r01": [
+0,
+"It's Monday today, right?"
+],
+"r02": [
+0,
+"You're coming with us, yes?"
+],
+"r03": [
+1,
+"I'll wait outside, okay?"
+],
+"v01": [
+0,
+"Are you coming, Margaret?"
+],
+"v02": [
+0,
+"Is dinner ready, Mom?"
+],
+"v03": [
+0,
+"Could you pass the salt, please?"
+],
+"v04": [
+0,
+"Doctor is it serious?"
+],
+"w01": [
+0,
+"Where did you put my glasses?"
+],
+"w02": [
+1,
+"Which bus goes to the harbor?"
+],
+"w03": [
+0,
+"Why didn't you phone me?"
+],
+"w04": [
+0,
+"What's for dinner?"
+]
+},
+"mancalm": {
+"c01": [
+0,
+"Do you want tea or coffee?"
+],
+"c02": [
+0,
+"Is it a boy or a girl?"
+],
+"c03": [
+0,
+"Should I turn left here or go straight on?"
+],
+"c04": [
+0,
+"Is there a cup or a glass I can use?"
+],
+"d01": [
+0,
+"The bank is closed on Monday."
+],
+"d02": [
+0,
+"You ate the whole cake?"
+],
+"d03": [
+0,
+"He speaks Welsh."
+],
+"d04": [
+0,
+"So we have to start again."
+],
+"g01": [
+0,
+"You can drive, can't you?"
+],
+"g02": [
+0,
+"It isn't raining, is it?"
+],
+"g03": [
+0,
+"We've got enough milk, haven't we?"
+],
+"g04": [
+0,
+"Your aunt lives in Dover, doesn't she?"
+],
+"g05": [
+0,
+"He didn't pay for it, did he?"
+],
+"g06": [
+0,
+"They should be here by now, shouldn't they?"
+],
+"k01": [
+0,
+"Is it necessary?"
+],
+"k02": [
+0,
+"Did you see the caterpillar?"
+],
+"k03": [
+0,
+"Is he a good photographer?"
+],
+"k04": [
+0,
+"Did you watch it on television?"
+],
+"k05": [
+0,
+"Is this yours?"
+],
+"k06": [
+0,
+"Is it a trap?"
+],
+"n01": [
+0,
+"Do you know where the station is?"
+],
+"n02": [
+0,
+"Can you tell me what time it is?"
+],
+"n03": [
+0,
+"Did she say why she was late?"
+],
+"n04": [
+0,
+"Didn't you like the soup?"
+],
+"n05": [
+0,
+"Isn't that your brother's coat?"
+],
+"o01": [
+0,
+"Yes?"
+],
+"o02": [
+0,
+"coffee."
+],
+"o03": [
+0,
+"Now"
+],
+"o04": [
+0,
+"me."
+],
+"o05": [
+0,
+"Ready?"
+],
+"o06": [
+0,
+"Sorry."
+],
+"o07": [
+0,
+"Honestly?"
+],
+"o08": [
+0,
+"and you?"
+],
+"p01": [
+0,
+"Is the kettle still hot?"
+],
+"p02": [
+1,
+"Did your father build this shit?"
+],
+"p03": [
+0,
+"Can we eat the apples on that tree?"
+],
+"p04": [
+0,
+"Have you got a pencil I could use?"
+],
+"p05": [
+0,
+"Does this road go to the castle?"
+],
+"p06": [
+0,
+"Will the snow be gone by April?"
+],
+"p07": [
+0,
+"Are you allergic to cats?"
+],
+"p08": [
+0,
+"Should we tell her about the accident?"
+],
+"p09": [
+0,
+"Has the parcel arrived?"
+],
+"p10": [
+0,
+"Was he angry?"
+],
+"p11": [
+0,
+"Could you hear the music from your bedroom?"
+],
+"p12": [
+0,
+"Do they know that the bridge is closed?"
+],
+"p13": [
+0,
+"Is there a chemist near the station?"
+],
+"p14": [
+0,
+"Did it rain while we were in the cinema?"
+],
+"p15": [
+0,
+"Am I in the right place?"
+],
+"p16": [
+0,
+"Would you mind opening the window a little?"
+],
+"p17": [
+0,
+"Were those flowers for me?"
+],
+"p18": [
+0,
+"Has anybody seen my other sock?"
+],
+"p19": [
+0,
+"Did the man who sold you the bicycle give you a key for the lock?"
+],
+"p20": [
+0,
+"Can your grandmother still thread a needle?"
+],
+"q01": [
+0,
+"Did you lock the car? Did you bring the keys?"
+],
+"q02": [
+0,
+"Is it broken? Can you repair it? Or do we need a new one?"
+],
+"q03": [
+0,
+"We waited in the rain for an hour. Is the bus always so late? The driver only shrugged and closed the door."
+],
+"q04": [
+0,
+"Is the water cold? She asked. He laughed and jumped in."
+],
+"q05": [
+0,
+"She looked at him and said, are you leaving? He did not answer."
+],
+"q06": [
+0,
+"The letter was gone. Had somebody taken it? She looked in the drawer again and under the papers on the desk. Was it possible that she had never written it at all?"
+],
+"q07": [
+0,
+"Hello, are you the new neighbor? My name is Sarah. I live across the road."
+],
+"q08": [
+0,
+"Where is the key? Is it in your pocket? It was on the table this morning."
+],
+"r01": [
+0,
+"It's Monday today, right?"
+],
+"r02": [
+0,
+"You're coming with us, yes."
+],
+"r03": [
+1,
+"I'll wait outside, okay?"
+],
+"v01": [
+0,
+"Are you coming Margaret?"
+],
+"v02": [
+0,
+"Is dinner ready, Mum?"
+],
+"v03": [
+0,
+"Could you pass the salt, please?"
+],
+"v04": [
+0,
+"Doctor, is it serious?"
+],
+"w01": [
+0,
+"Where did you put my glasses?"
+],
+"w02": [
+1,
+"Which bus goes to the harbor?"
+],
+"w03": [
+0,
+"Why didn't you phone me?"
+],
+"w04": [
+0,
+"What's for dinner?"
+]
+},
+"manask": {
+"c01": [
+0,
+"Do you want tea or coffee?"
+],
+"c02": [
+0,
+"Is it a boy or a girl?"
+],
+"c03": [
+0,
+"Should I turn left here or go straight on?"
+],
+"c04": [
+0,
+"Is there a cup or a glass I can use?"
+],
+"d01": [
+0,
+"The bank is closed on Monday."
+],
+"d02": [
+0,
+"You ate the whole cake."
+],
+"d03": [
+1,
+"He speaks Welch."
+],
+"d04": [
+0,
+"So we have to start again."
+],
+"g01": [
+0,
+"You can drive, can't you?"
+],
+"g02": [
+0,
+"It isn't raining, is it?"
+],
+"g03": [
+0,
+"We've got enough milk, haven't we?"
+],
+"g04": [
+0,
+"Your aunt lives in Dover, doesn't she?"
+],
+"g05": [
+0,
+"He didn't pay for it, did he?"
+],
+"g06": [
+0,
+"They should be here by now, shouldn't they?"
+],
+"k01": [
+0,
+"Is it necessary?"
+],
+"k02": [
+0,
+"Did you see the caterpillar?"
+],
+"k03": [
+0,
+"Is he a good photographer?"
+],
+"k04": [
+0,
+"Did you watch it on television?"
+],
+"k05": [
+0,
+"Is this yours?"
+],
+"k06": [
+0,
+"Is it a trap?"
+],
+"n01": [
+0,
+"Do you know where the station is?"
+],
+"n02": [
+0,
+"Can you tell me what time it is?"
+],
+"n03": [
+0,
+"Did she say why she was late?"
+],
+"n04": [
+0,
+"Didn't you like the soup?"
+],
+"n05": [
+0,
+"Isn't that your brother's coat?"
+],
+"o01": [
+0,
+"Yes."
+],
+"o02": [
+0,
+"Coffee?"
+],
+"o03": [
+0,
+"Now"
+],
+"o04": [
+0,
+"me."
+],
+"o05": [
+0,
+"Ready?"
+],
+"o06": [
+0,
+"Sorry?"
+],
+"o07": [
+0,
+"Honestly?"
+],
+"o08": [
+0,
+"and you?"
+],
+"p01": [
+0,
+"Is the kettle still hot?"
+],
+"p02": [
+1,
+"Did your father build this shit?"
+],
+"p03": [
+0,
+"Can we eat the apples on that tree?"
+],
+"p04": [
+0,
+"Have you got a pencil I could use?"
+],
+"p05": [
+0,
+"Does this road go to the castle?"
+],
+"p06": [
+0,
+"Will the snow be gone by April?"
+],
+"p07": [
+0,
+"Are you allergic to cats?"
+],
+"p08": [
+0,
+"Should we tell her about the accident?"
+],
+"p09": [
+0,
+"Has the parcel arrived?"
+],
+"p10": [
+0,
+"Was he angry?"
+],
+"p11": [
+0,
+"Could you hear the music from your bedroom?"
+],
+"p12": [
+0,
+"Do they know that the bridge is closed?"
+],
+"p13": [
+0,
+"Is there a chemist near the station?"
+],
+"p14": [
+0,
+"Did it rain while we were in the cinema?"
+],
+"p15": [
+0,
+"Am I in the right place?"
+],
+"p16": [
+0,
+"Would you mind opening the window a little?"
+],
+"p17": [
+0,
+"Were those flowers for me?"
+],
+"p18": [
+0,
+"Has anybody seen my other sock?"
+],
+"p19": [
+0,
+"Did the man who sold you the bicycle give you a key for the lock?"
+],
+"p20": [
+0,
+"Can your grandmother still thread a needle?"
+],
+"q01": [
+0,
+"Did you lock the car? Did you bring the keys?"
+],
+"q02": [
+0,
+"Is it broken? Can you repair it? Or do we need a new one?"
+],
+"q03": [
+0,
+"We waited in the rain for an hour. Is the bus always so late? The driver only shrugged and closed the door."
+],
+"q04": [
+0,
+"Is the water cold? She asked. He laughed and jumped in."
+],
+"q05": [
+0,
+"She looked at him and said, are you leaving? He did not answer."
+],
+"q06": [
+0,
+"The letter was gone. Had somebody taken it? She looked in the drawer again and under the papers on the desk. Was it possible that she had never written it at all?"
+],
+"q07": [
+0,
+"Hello, are you the new neighbor? My name is Sarah. I live across the road."
+],
+"q08": [
+0,
+"Where is the key? Is it in your pocket? It was on the table this morning."
+],
+"r01": [
+0,
+"It's Monday today, right?"
+],
+"r02": [
+0,
+"You're coming with us, yes."
+],
+"r03": [
+1,
+"I'll wait outside, okay?"
+],
+"v01": [
+0,
+"Are you coming, Margaret?"
+],
+"v02": [
+0,
+"Is dinner ready mom?"
+],
+"v03": [
+0,
+"Could you pass the salt, please?"
+],
+"v04": [
+0,
+"Doctor, is it serious?"
+],
+"w01": [
+0,
+"Where did you put my glasses?"
+],
+"w02": [
+1,
+"Which bus goes to the harbor?"
+],
+"w03": [
+0,
+"Why didn't you phone me?"
+],
+"w04": [
+0,
+"What's for dinner?"
+]
+}
+}

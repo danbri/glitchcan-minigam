@@ -1,0 +1,162 @@
+{
+ "manask": {
+  "resnet": {
+   "nearest": "jmk",
+   "value": 0.211,
+   "range": [
+    0.2,
+    0.226
+   ],
+   "over": 0,
+   "all": {
+    "aew": 0.085,
+    "ahw": 0.046,
+    "bdl": -0.003,
+    "jmk": 0.211,
+    "rms": 0.209,
+    "clb": 0.043,
+    "eey": 0.155,
+    "ljm": 0.065,
+    "lnh": 0.002,
+    "slt": -0.047
+   },
+   "af_heart": 0.803,
+   "af_heart_range": [
+    0.787,
+    0.811
+   ]
+  },
+  "titanet": {
+   "nearest": "jmk",
+   "value": 0.28,
+   "range": [
+    0.265,
+    0.295
+   ],
+   "over": 0,
+   "all": {
+    "aew": 0.254,
+    "ahw": 0.136,
+    "bdl": 0.076,
+    "jmk": 0.28,
+    "rms": 0.159,
+    "clb": 0.169,
+    "eey": 0.211,
+    "ljm": 0.125,
+    "lnh": 0.116,
+    "slt": 0.084
+   },
+   "af_heart": 0.841,
+   "af_heart_range": [
+    0.827,
+    0.848
+   ]
+  },
+  "eres2net": {
+   "nearest": "jmk",
+   "value": 0.181,
+   "range": [
+    0.165,
+    0.195
+   ],
+   "over": 0,
+   "all": {
+    "aew": 0.156,
+    "ahw": 0.014,
+    "bdl": -0.053,
+    "jmk": 0.181,
+    "rms": 0.073,
+    "clb": 0.047,
+    "eey": 0.131,
+    "ljm": 0.033,
+    "lnh": -0.101,
+    "slt": 0.038
+   },
+   "af_heart": 0.792,
+   "af_heart_range": [
+    0.774,
+    0.8
+   ]
+  }
+ },
+ "ymanask": {
+  "resnet": {
+   "nearest": "rms",
+   "value": 0.214,
+   "range": [
+    0.198,
+    0.23
+   ],
+   "over": 0,
+   "all": {
+    "aew": 0.083,
+    "ahw": 0.049,
+    "bdl": -0.004,
+    "jmk": 0.203,
+    "rms": 0.214,
+    "clb": 0.041,
+    "eey": 0.154,
+    "ljm": 0.067,
+    "lnh": -0.009,
+    "slt": -0.052
+   },
+   "af_heart": 0.798,
+   "af_heart_range": [
+    0.774,
+    0.807
+   ]
+  },
+  "titanet": {
+   "nearest": "jmk",
+   "value": 0.276,
+   "range": [
+    0.26,
+    0.294
+   ],
+   "over": 0,
+   "all": {
+    "aew": 0.243,
+    "ahw": 0.134,
+    "bdl": 0.073,
+    "jmk": 0.276,
+    "rms": 0.16,
+    "clb": 0.159,
+    "eey": 0.205,
+    "ljm": 0.125,
+    "lnh": 0.112,
+    "slt": 0.081
+   },
+   "af_heart": 0.832,
+   "af_heart_range": [
+    0.816,
+    0.841
+   ]
+  },
+  "eres2net": {
+   "nearest": "jmk",
+   "value": 0.177,
+   "range": [
+    0.159,
+    0.194
+   ],
+   "over": 0,
+   "all": {
+    "aew": 0.149,
+    "ahw": 0.016,
+    "bdl": -0.045,
+    "jmk": 0.177,
+    "rms": 0.084,
+    "clb": 0.043,
+    "eey": 0.138,
+    "ljm": 0.035,
+    "lnh": -0.107,
+    "slt": 0.041
+   },
+   "af_heart": 0.786,
+   "af_heart_range": [
+    0.764,
+    0.797
+   ]
+  }
+ }
+}
