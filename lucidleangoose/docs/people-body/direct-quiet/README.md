@@ -31,6 +31,7 @@ high digit load. Keep the original hold criteria and inspect early spin,
 foot loading and excess impact before scaling up further. Repeated
 comparisons on this cohort are for tuning. Use a fresh set for validation.
 
-Holosuite's optional direct view loads just the actor from round 24.
-The selected checkpoint is checked against the saved learner in
-`tests/holosuite-circuit.test.js`. V3 remains the default for comparison.
+The smaller direct policy is archived. [Expansion](../../../scripts/ana-expand.mjs)
+uses round 24 to initialize 120 central cells, retaining existing direct muscle
+weights, critic and Adam history. The [new trainer](../../../scripts/ana-direct-ppo.mjs)
+continues from the separate central-120 directory.

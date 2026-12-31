@@ -2,7 +2,7 @@
 
 31 December 2026 · Holosuite v3 published at `e806d80dd`, source inspected at `eb08a75f5`
 
-**The default CTRNN issues joint requests.** The owner had repeatedly required all voluntary movement to come from muscle control. The implementation and the review applied that rule only at the point where forces enter the solver. The owner did not need to specify it again.
+**The former default CTRNN issued joint requests.** The shader, default, fallback paths and training workflow were removed in `d5f7a0f6e`. See the [current design](ana-clock.md#controller-pseudocode). The following review describes the historical checkout. The owner had repeatedly required all voluntary movement to come from muscle control. The implementation and the review applied that rule only at the point where forces enter the solver. The owner did not need to specify it again.
 
 ## What happened
 
@@ -31,7 +31,7 @@ In Chromium WebGPU on SwiftShader, I compared one ordinary standing decision aft
 
 [Lean](../../lean/AnaControl.lean) checks two things. For the ordinary hip formula, changing a signed readout changes the request even with zero reflex. For the [captured pair](captures/ctrnn-control.json), the generated theorem `observed_violation` rejects the required invariance using exact float bit patterns with signed zeros normalized. This concrete theorem needs no additional axioms. The rational calculation uses Lean's standard foundations. The browser, instrumentation, choice of buffers and capture remain trusted. Lean did not verify the WGSL compiler, the whole renderer or all possible executions.
 
-With Node 24, project dependencies and the Lean version in `lean/lean-toolchain`, run from `lucidleangoose`.
+At historical revision `bbd1920de`, with Node 24, project dependencies and the Lean version in `lean/lean-toolchain`, run from `lucidleangoose`.
 
 ```sh
 npm run verify:lean
@@ -53,7 +53,7 @@ The [last completed two-worker comparison](ana-fields.md#first-v3-github-trials-
 
 ## How future weight updates reach master
 
-The [manually dispatched workflow](../../../.github/workflows/ana-stability.yml) serializes learning runs and reads master as each starts. Six simulated bodies share one learner. The [weight decision](../../scripts/ana-weight-update.mjs) reuses the existing paired evaluation. Three cases protect stance and lateral stability. Three compare recovery. Any positive aggregate recovery reward difference qualifies if the recorded limits hold, including retaining achieved milestones per trial and avoiding worse pelvic unloading, increased head loads or prolonged finger loading. Replaying the recorded worker 2 comparison exposed a false gain. Its extra transfer came with a rise in minimum supported pelvic load from 26.6% to 34.9%. The decision now rejects that pair. This permits intermediate progress. A small positive score on three falls can be noise. It is weak evidence about unseen cases and says nothing about grip, dance or running.
+The archived workflow (`ana-stability.yml`) serializes learning runs and reads master as each starts. Six simulated bodies share one learner. The [weight decision](../../scripts/ana-weight-update.mjs) reuses the existing paired evaluation. Three cases protect stance and lateral stability. Three compare recovery. Any positive aggregate recovery reward difference qualifies if the recorded limits hold, including retaining achieved milestones per trial and avoiding worse pelvic unloading, increased head loads or prolonged finger loading. Replaying the recorded worker 2 comparison exposed a false gain. Its extra transfer came with a rise in minimum supported pelvic load from 26.6% to 34.9%. The decision now rejects that pair. This permits intermediate progress. A small positive score on three falls can be noise. It is weak evidence about unseen cases and says nothing about grip, dance or running.
 
 The first qualifying pair ends practice. A separate writer checks the same measurements against the default, builds the room and pushes the weights and matching Holosuite files together. It refuses stale inputs and never force-pushes. The comparison does not wait for the full software suite. Keep the previous commit for rollback. A push by the Actions token does not itself start the separate Pages push workflow. Verify the served build independently before calling it live.
 

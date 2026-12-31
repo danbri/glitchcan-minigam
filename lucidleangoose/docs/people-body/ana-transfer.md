@@ -1,6 +1,6 @@
 # Ana • anatomical skill transfer
 
-**31 December 2026.** [The v3 audit](ana-control-postmortem.md) found joint requests upstream of muscle recruitment. The owner resumed [direct muscle PPO](direct-quiet/) only. V3 training remains stopped. Follow [current owner decisions](../../skills/ana-holosuite/SKILL.md) before reusing the dated instructions or results below.
+**Current controller.** Holosuite runs the [120-cell muscle CTRNN](ana-clock.md#controller-pseudocode) by default and exclusively. The [joint controller](ana-control-postmortem.md) was deleted. Current practice uses one shared six-body PPO learner. Earlier training commands and results below are historical. See [current owner decisions](../../skills/ana-holosuite/SKILL.md).
 
 **29 December · Training stopped.** Work directly on `master`. Use [Holosuite](holosuite.md) for the current room and body checks. Read [which fields define the model and how the cages are generated](ana-fields.md). Read [the current WebGPU actor and momentum tests](ana-momentum.md) first. Earlier training and preview instructions below are historical.
 

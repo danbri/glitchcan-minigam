@@ -71,7 +71,7 @@ test('reverse derivative matches finite differences across shared cells and all 
     verify(H*F+j*H+(j+1)%H)
     verify(L.tau-H+j)
     verify(L.tau+j,true)
-    for(const col of [j%L.intents+j%4,L.cues-1])verify(L.cueStart+j*L.cues+col)
+    for(const col of [j%L.intents,L.intents+j%4,L.cues-1])verify(L.cueStart+j*L.cues+col)
   }
   for(const i of [0,36,72,107,142,149])
     for(let j=0;j<L.rowWidth;j++)verify(row(i)+j,j===H+1)

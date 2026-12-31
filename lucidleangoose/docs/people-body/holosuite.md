@@ -1,6 +1,6 @@
 # Holosuite
 
-**31 December 2026.** [The v3 audit](ana-control-postmortem.md) found joint requests upstream of muscle recruitment. The owner resumed [direct muscle PPO](direct-quiet/) only. V3 training remains stopped. Follow [current owner decisions](../../skills/ana-holosuite/SKILL.md) before reusing the dated instructions or results below.
+**Current controller.** Holosuite runs the [120-cell muscle CTRNN](ana-clock.md#controller-pseudocode) by default and exclusively. The [joint controller](ana-control-postmortem.md) was deleted. Current practice uses one shared six-body PPO learner. Earlier training commands and results below are historical. See [current owner decisions](../../skills/ana-holosuite/SKILL.md).
 
 [Open the standalone preview](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/). Use HTTPS or localhost with WebGPU enabled. The startup image comes from the actual room. Wait for the WebGPU indicator and live measurements before judging motion. Software adapters and reduced-motion browsers start paused. Software shader compilation can take several minutes.
 
@@ -8,9 +8,9 @@
 
 ## Follow the CTRNN
 
-[Muscle PPO trial](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?controller=direct&network=physical) · [Default v3 for comparison](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?network=spectral)
+[Physical layout](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?network=physical) · [Spectral layout](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?network=spectral)
 
-Tap the network icon or press N. Switch between Spectral and Physical without changing the simulation. Tap a node or choose one from the list. The waveform button opens a list of signed incoming, outgoing and local weights. See the [monitor layout](ana-clock.md#inspect-the-actual-controller). **Body → Try muscle PPO** reloads the room and starts a new trial. The experimental controller is still learning balance. All six evaluation bodies fell.
+Tap the network icon or press N. Switch between Spectral and Physical without changing the simulation. Tap a node or choose one from the list. The waveform button opens a list of signed incoming, outgoing and local weights. See the [monitor layout](ana-clock.md#inspect-the-actual-controller). The overview shows the strongest connections. Choose **All links** for the full network. The movement selector supplies input cues. The new actor is still learning balance and can fall.
 
 ## See muscle activation during motion
 
@@ -28,13 +28,7 @@ Run `node --test tests/activation-paths.test.js` and `npm run build:holosuite`, 
 
 ## Inspect balance
 
-[Open the balance map](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?support=1) or turn on **Motion → Balance map**. Start playback or advance one step if paused. Choose **Feet** for a closer view. In Balance, set the impulse and direction, then choose **Restart · push at 0.5 s**. This resets the trial and schedules one push at tick 120 regardless of frame rate. The direction names refer to the side Ana is pushed from. **Front** pushes her backwards. To push at any time or during Walk, use **Apply push**. Turn off Explode to return to live mechanics.
-
-* Each mint ring is centred on the measured centre of pressure under a foot. A larger, brighter ring means more normal load. The ring disappears when the foot unloads.
-* The amber cross is an estimate of where support is needed to arrest the current motion. It uses centre of mass, velocity, height and angular momentum. Ankle and hip effort can change this estimate before a step is needed.
-* The violet diamond marks the requested ankle landing during a swing. Watch where the next pressure ring actually appears. The foot can miss the target, touch briefly, slip or fail to take weight.
-
-The room copies 48 bytes of the actor's committed controller memory on the GPU. The map shows the observation used for the last decision, one physics tick before the resulting pose. It gives no feedback to the motor. It clears on reset and during passive falls. Feet and objects can occlude the floor markings.
+Choose **Balance** under Motion. Restart with a timed push or apply a push during playback. In **Network** select a sensor such as Right load or Left slip. The retired balance map and adjustable joint reflexes have been removed. A new motion cue can still lead to a fall.
 
 ## Inspect the surface
 
@@ -123,6 +117,7 @@ npm run dev
 SHIPPED=1 npm run build:holosuite -- --outDir /tmp/holosuite
 node --test --test-isolation=none tests/{holosuite,field-explode,ana-places,ana-speed,person-layers,tissue-drive}.test.js
 node scripts/holosuite-props.mjs
+node scripts/holosuite-network.mjs /tmp/holosuite /tmp/holosuite-captures
 node scripts/holosuite-layout.mjs /tmp/holosuite /tmp/holosuite-captures
 node scripts/holosuite-check.mjs /tmp/holosuite /tmp/holosuite-captures --parts
 node scripts/holosuite-check.mjs /tmp/holosuite /tmp/holosuite-captures
@@ -149,7 +144,9 @@ node scripts/ana-motor-webgpu.mjs --mechanics
 
 The first check uses the CPU reference. The second applies opposing initial angular velocities to the wrist and palm axes in separate GPU actors. The third compares free motion, momentum, shoulder and hand mechanics. See [impact loads](ana-momentum.md#impact-loads-at-the-wrist-and-palm) for the measured limits. A trial can pass the impact checks even if Ana falls. Running and independent recovery to standing remain experimental.
 
-## Held stretch and recovery checks
+## Historical stretch and recovery checks
+
+The measured baselines through the recurrent feedback check below describe earlier builds. The old support and equilibrium diagnostics, training scripts and policy selectors have been deleted. Use [the current checks](ana-clock.md#verification) for the deployed controller.
 
 Star stretch asks for trunk extension as both shoulders elevate. The request follows the lower of the two measured shoulder angles, so a blocked arm limits the response. The existing muscle recruitment, force and joint solver determine the actual excursion.
 

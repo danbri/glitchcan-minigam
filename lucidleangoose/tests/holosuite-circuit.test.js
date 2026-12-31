@@ -1,9 +1,19 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { circuit,project,spectralOrder } from '../src/holosuite/circuit.js'
-import { defaultWeights,features, cells, muscleLayout as L } from '../src/engine/ana/ctrnn-gpu.js'
+import { readFileSync } from 'node:fs'
+import { defaultWeights,policyRound,features, cells, muscleLayout as L } from '../src/engine/ana/ctrnn-gpu.js'
 import { cameraView } from '../src/holosuite/view.js'
 import { expandedLearner } from '../scripts/ana-expand.mjs'
+
+test('Holosuite uses exact actor weights from the expansion or a recorded continuation',()=>{
+  const saved=policyRound===24 ? expandedLearner('0'.repeat(40)) :
+    JSON.parse(readFileSync(new URL('../docs/people-body/central-120/round-'+policyRound+'.json',import.meta.url))).state
+  const deployed=defaultWeights()
+  assert.equal(saved.round,policyRound)
+  assert.equal(saved.actor.kind,deployed.kind)
+  assert.ok(saved.actor.weights.every((w,i)=>w===deployed.weights[i]))
+})
 
 test('the wider policy inherits the direct muscle optimizer and has distinct new cells',()=>{
   const state=expandedLearner('0'.repeat(40))
