@@ -389,7 +389,13 @@ fn recovery(t:f32,canRise:bool)->bool{
      state[14]=2.;state[15]=1.5+loadStart;state[17]=0.;
    }
  }
- if(h<.4 || state[14]>=2.){state[15]+=dt;}
+ // Passive floor time can complete the settling delay. It cannot
+ // consume the fold, roll or push before Get up has been requested.
+ if(canRise){
+   if(h<.4 || state[14]>=2.){state[15]+=dt;}
+ }else if(state[14]==1. && h<.4){
+   state[15]=min(1.5,state[15]+dt);
+ }
  let time=state[15];var r=time-1.5;
  let upright=hip>.8 && h>.86 && x(21)>.93 && speed<.27 && dist<.18 && x(27)<10. && min(load(0),load(1))>40.;
  if(upright){

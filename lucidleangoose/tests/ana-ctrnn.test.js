@@ -496,3 +496,15 @@ test('sustained transfer excludes impacts, interrupted support and finger overlo
   for(let i=0;i<24;i++)step()
   assert.ok(s.transferredAt&&!s.liftedAt&&!s.recovered)
 })
+
+test('delayed recovery starts once after contact even when the fall is late',async()=>{
+  const {requestAfterLanding}=await import('../scripts/ana-ctrnn.mjs')
+  for(const first of [11,24,42])for(const delay of [16,20,26]){
+    const request={delay},rises=[]
+    for(let step=0;step<90;step++){
+      if(requestAfterLanding(request,step>=first,step))rises.push(step)
+    }
+    assert.equal(request.landed,first)
+    assert.deepEqual(rises,[first+delay])
+  }
+})

@@ -6,7 +6,7 @@ import { interval, normal } from './ana-stability.mjs'
 const rec=H*F, bias=rec+H*H, tau=bias+H, read=tau+H
 // [senses, previous cells, action, telemetry (including next cells)]
 export const actionStart=F+H, telemetry=actionStart+A
-export const sigma=.55, width=telemetry+31, block=interval*width
+export const sigma=.55, width=telemetry+32, block=interval*width
 // One correlation window per 100 ms action block. The marginal
 // variance stays fixed. Never share an innovation between actors.
 export const persistence=Math.exp(-1/(240*.05))
@@ -139,7 +139,8 @@ fn recurrentControl(down:bool,rising:bool){
  tape[metrics+25]=last(1983)/max(.001,last(1972));tape[metrics+26]=headPosition().y-x(23);
  tape[metrics+27]=selfHead;
  let bw=9.81*x(31);
- tape[metrics+28]=fingers.x/bw;tape[metrics+29]=fingers.y/bw;tape[metrics+30]=palms/bw;`)
+ tape[metrics+28]=fingers.x/bw;tape[metrics+29]=fingers.y/bw;tape[metrics+30]=palms/bw;
+ tape[metrics+31]=state[15];`)
 }
 
 // Replay the recorded sensor sequence. Hidden state is detached only at
@@ -325,6 +326,16 @@ export function advance(model,failures){
 // No label identifying this trial is passed to the controller.
 export function transferImpulse(rng){
   return [-36-16*rng(),(rng()-.5)*6]
+}
+
+// Training blocks are 100 ms. Start from contact, so a slow fall
+// cannot use up the delay before the body reaches the floor.
+export function requestAfterLanding(request,grounded,step){
+  if(!grounded||request.started!=null)return false
+  request.landed??=step
+  if(step-request.landed<request.delay)return false
+  request.started=step
+  return true
 }
 
 // Leave one approach free of exploration until it reaches a held

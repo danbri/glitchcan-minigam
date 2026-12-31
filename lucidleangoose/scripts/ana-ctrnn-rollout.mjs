@@ -1,6 +1,6 @@
 import { defaultWeights, features } from '../src/engine/ana/ctrnn-gpu.js'
 import { interval, random } from './ana-stability.mjs'
-import { block, width, actionStart, telemetry, explore, seatPersistence, fit, parity, compare, advance, recoveryScore, recoveryScreen, branchQuality, practiceSeat, transferImpulse, quietApproach } from './ana-ctrnn.mjs'
+import { block, width, actionStart, telemetry, explore, seatPersistence, fit, parity, compare, advance, recoveryScore, recoveryScreen, branchQuality, practiceSeat, transferImpulse, quietApproach, requestAfterLanding } from './ana-ctrnn.mjs'
 import { motorBatch, studioActor } from '../src/engine/ana/motor-gpu.js'
 
 export async function run({device,module,model,minutes,seed,errors,recovery}){
@@ -25,6 +25,12 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
       device.queue.writeBuffer(buffer,0,data)
       return studioActor(runtime,i>=3?'rise':'balance',{scene:{count:+(objects[i]!==0),buffer}})
     })
+    // One hard landing in three rehearses the studio's Fall → Get up
+    // switch. The clock starts at observed grounding. No second shove,
+    // reset or extra observation. Keep the paired trials uninterrupted.
+    const delay=recovery&&train&&id%3===0?16+Math.floor(random(seed+7919*id+15485863)()*11):0
+    const request=delay?{delay}:null
+    if(request)actors[3].mode='fall'
     const branches=new Map(),starts=actors.map(()=>0)
     const scenes=actors.map(a=>a.scene)
     let peers=[],seat
@@ -36,6 +42,7 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
       let paths=actors.map(()=>[]),step=0
       for(;step<practiceEnd;step++){
         if(recovery&&train){
+          if(request&&requestAfterLanding(request,stats[3].grounded,step))actors[3].mode='rise'
           // A deliberate squat supplies a loaded, bent-leg transition
           // even when no fall has reached the feet yet.
           if(step===24)actors[0].mode='chair'
@@ -104,8 +111,13 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
             const p=i*block+k*width
             const [tick,active,speed,offset,up,hip,feet,other,square,peak,spin]=data.subarray(p+telemetry,p+telemetry+11)
             if(tick!==t)throw Error('Stale recurrent sample '+tick+' expected '+t)
+            if(request&&i===3&&step<limit){
+              const clock=data[p+telemetry+31]
+              if(request.started==null)request.passiveClock=Math.max(request.passiveClock??0,clock)
+              else request.resumeClock??=clock
+            }
             const steady=+(up>.93&&hip>.8&&feet>.05&&other<.02&&speed<.1&&offset<.14)
-            const fallTrial=actors[i].mode==='rise'
+            const fallTrial=actors[i].mode==='rise'||actors[i].mode==='fall'
             const recoveryReward=fallTrial?recoveryScore(s,data.subarray(p,p+width)):0
             const reward=s.grounded?recoveryReward:.4*steady+.2*up+.2*Math.min(hip,1)-.6*speed-.07*spin-.6*offset
               -1.5*square-.35*Math.max(0,peak-.5)**2-.4*(1-active)-.001*load
@@ -141,7 +153,7 @@ export async function run({device,module,model,minutes,seed,errors,recovery}){
           const results=stats.map(s=>({...s,rms:Math.sqrt(s.rms/s.ticks),steady:s.steady/s.ticks,
             speed:s.speed/s.ticks,reward:s.reward/s.ticks}))
           if(train||step+1===limit)await window.record({id,stage,steps:step+1,
-            ...(recovery&&train?{quietApproach:quiet}:{}),
+            ...(recovery&&train?{quietApproach:quiet}:{}),...(request?{request}:{}),
             ...(peers.length?{bout,correlation:rho,boutEnd:terminal}:{}),
             ...(recovery&&train?{practice:step>=limit?'branch':'whole',peers,branches:[...branches].map(([i,b])=>[i,b.saved.tick,b.stats.satAt?'seat':i===0?'squat':'partial'])}:{}),seed,push,impact,objects,error,
             updates:model.updates,samples:model.samples,stats:results,snapshot:train?model:undefined})

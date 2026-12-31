@@ -27,6 +27,22 @@ for(const dir of process.argv.slice(2)){
   assert.ok([3,5,6].includes(count))
   const recovery=count>3
   for(const row of training)assert.equal(row.stats.length,count)
+  const delayed=training.filter(r=>r.request&&r.practice==='whole')
+  for(const {request:r,stats,steps} of delayed){
+    // Waiting can consume the settling delay, never the active fold.
+    assert.ok(r.passiveClock>=0&&r.passiveClock<=1.5)
+    if(r.started==null)assert.ok(!stats[3].riseTicks)
+    else {
+      assert.ok(stats[3].grounded&&r.started<steps)
+      assert.equal(r.started-r.landed,r.delay)
+      assert.ok(r.resumeClock>=0&&r.resumeClock<=1.5+1/240+1e-6)
+    }
+  }
+  const attempts=delayed.filter(r=>r.steps===90)
+  const delayedStarts=delayed.length?{trials:attempts.length,
+    active:attempts.filter(r=>r.stats[3].riseTicks).length,
+    seated:attempts.filter(r=>r.stats[3].satAt).length,
+    recovered:attempts.filter(r=>r.stats[3].recovered).length}:undefined
   const failures={},passed=[]
   const cases=['quiet','positive','negative'].map(name=>({name,reference:[],candidate:[]}))
   for(const p of paired){
@@ -36,6 +52,7 @@ for(const dir of process.argv.slice(2)){
       const r=rows.filter(x=>x.stage===stage&&x.id===p.id)
       assert.equal(r.length,1)
       const [s]=r
+      assert.ok(!s.request)
       assert.equal(s.seed,p.seed)
       assert.equal(s.stats.length,count)
       assert.equal(s.push.length,count)
@@ -107,7 +124,7 @@ for(const dir of process.argv.slice(2)){
   const worstReplay=Math.max(...rows.filter(r=>r.stage!=='paired').map(r=>r.error))
   assert.ok(worstReplay<.0001)
   console.log(JSON.stringify({dir,seed:last.seed,progress,updates:latest.updates,samples:latest.samples,
-    worstReplay,practice,outcomes,pairs:paired.length,passed,failures,level:latest.level,
+    worstReplay,practice,delayedStarts,outcomes,pairs:paired.length,passed,failures,level:latest.level,
     means:paired.length?cases.map(({name,reference,candidate})=>({name,
       reference:mean(reference),candidate:mean(candidate)})):[]}))
 }

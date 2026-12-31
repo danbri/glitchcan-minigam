@@ -1345,3 +1345,28 @@ the floor dropped from 1383 N to zero but head contact with the body
 increased from zero to 297 N. The [checkpoint](captures/ctrnn-52901530922/stream-1-paired-8.json)
 is for continued practice only. The two latest checkpoints and
 comparison summaries are in the same directory.
+
+### Training from a settled fall
+
+During passive Fall the WebGPU recovery clock used to run right through
+the first fold or roll. The settling interval now saturates at 1.5 s
+until the user or training episode requests a rise. Switching away
+during an attempt pauses its clock. This changes no joint positions,
+velocities, contact forces or actor parameters.
+
+One in three training episodes now delays the hard fall's Get up
+request for 1.6–2.6 s from observed grounding. The actor keeps its
+physical state, contact history and recurrent state. Frozen comparisons
+continue to request recovery from the outset. The report separates
+completed delayed episodes from practice branches and checks that
+waiting never consumes the active movement.
+
+On a WebGPU timing check with seed 10509 the hard fall landed by
+1.5 s. After 2.5 more seconds the shader clock read 1.5000 s, then
+1.50417 s on the first requested tick. The following 1.4 s produced
+336 active ticks. This partial rollout verifies timing only.
+
+The seven ordinary studio trials at seed 2511 still produced zero
+recoveries with the shipped weights. Six result rows were identical.
+For the delayed request the longest finger overload went from four
+ticks to three, with no other change in recorded milestones.
