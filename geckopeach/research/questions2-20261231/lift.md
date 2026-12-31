@@ -28,3 +28,5 @@ Likeness 0.33 on set 1, 0.335 on set 2, 0.34 on the mixed text; chance that all 
 ## 5. Log
 - 21:39 UTC, **-1.5 semitones fails rule 1 on set 1** (M): likeness 0.232, **0.364**, 0.197 (limit 0.35; reader ljm). On the same 40 texts: `womanask2` 0.385, `womanask` (no lift) 0.346, `womandrift` (the older form) 0.377. So this set is harder than the 44 texts of check.md, where -1.5 gave 0.329.
 - **The second try, -2 semitones: rules written before any number of it.** Rule 1 decides on set 2 and on the mixed text. Rules 2 to 5 are not about likeness; they are asked on both sets (80 texts). After the decision I also measure the likeness of -2 on set 1, only to report it: a reader of this record must know it.
+- 21:45 UTC, **-2 semitones fails rule 1 on set 2 too** (M): 0.266, **0.363**, 0.210. The mixed text is fine in all forms (0.317). So by the rules of section 3: **no page, no third try.** On set 2 even `womanask`, with no lift, is at 0.356.
+- After that: the other rules for -1.5, and one look that was not planned: the texts of set 1 said as statements ("Again."), to see if the likeness comes from the question or from the short sound.
