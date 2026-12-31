@@ -1117,3 +1117,53 @@ weight. None lifted. This initial test predates the split finger trace.
 A separate full training episode with that trace (seed 8439) completed
 20 updates and 13,548 decisions, with worst replay error 1.15e-6.
 Neither training fall reached a held seat in that episode.
+
+The seed 839 replay was repeated with identical finger-load scoring
+in both arms of a local experiment. The alternative attenuated opposing
+shoulder and elbow position feedback as the corresponding neural drive
+increased, preserving the damping term. Both used the same fall and
+noise draws, with 15 updates each. Palm hold is the longest continuous
+coincidence of palm or carpal load and both feet after sitting.
+
+| Feedback | Efforts | Any concurrent sole support | Peak supported hip | Minimum seat fraction | Palm hold | Sustained lifts |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Committed | 9 | 6 | 91.0 mm | 0.435 | 9 ticks | 0 |
+| Less opposing feedback | 9 | 5 | 95.2 mm | 0.425 | 15 ticks | 0 |
+
+Neither condition reached 100 ms of palm assistance or excessive
+finger loading. The alternative lost one supported effort and produced
+no lift. It remains outside the controller. This is one repeated
+training start, with no inference about recovery from other falls.
+
+### Parallel recovery practice on the revised hips, before the arm expansion
+
+[Run 52886403517](https://github.com/danbri/glitchcan-minigam/actions/runs/52886403517)
+trained commit 431623327 with v1 on both workers. [Worker 1](captures/ctrnn-52886403517/stream-1-summary.json)
+made 207 updates from the shipped policy and [worker 2](captures/ctrnn-52886403517/stream-2-summary.json)
+added 200 to the earlier update 200 candidate. That is 275,751 new
+active decisions. Both workers finished. Worst replay error was below
+2e-6. In training, 24 of 36 efforts from 12 seats reached concurrent
+sole support. The highest supported hip was 97.3 mm. Minimum seat
+pressure reached zero on one effort, without a sustained lift.
+
+Nineteen complete frozen pairs each included two falls per controller.
+These totals span successive checkpoints and are separate from practice.
+
+| Treatment | Falls | Held seat | Both feet | Transfer | Sustained lift | Standing |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Reference | 38 | 4 | 4 | 1 | 0 | 0 |
+| Candidates | 38 | 3 | 2 | 0 | 0 | 0 |
+
+* [Update 60](captures/ctrnn-52886403517/stream-1-paired-2.json)
+  held both soles for 990 ticks vs 823. Peak head load rose from 2,230
+  to 3,281 N in the harder [paired fall](captures/ctrnn-52886403517/stream-1-trial-2.jsonl).
+* [Update 320](captures/ctrnn-52886403517/stream-2-paired-5.json)
+  reduced peak head load from 4,117 to 3,039 N in the harder fall,
+  but minimum seat load during support in the other fall rose from
+  18% to 50% of body weight. It also exceeded the quiet effort limit
+  in the [same comparison](captures/ctrnn-52886403517/stream-2-trial-5.jsonl).
+
+Neither is a replacement for the public checkpoint. The first
+[v2 GitHub run](https://github.com/danbri/glitchcan-minigam/actions/runs/52895575051)
+uses 8efa3da6e, starting fresh and from the older update 270 transfer
+checkpoint, respectively. No v1 result measures the new arm outputs.
