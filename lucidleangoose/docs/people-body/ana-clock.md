@@ -2,7 +2,7 @@
 
 31 December 2026 · Fixed-weight WebGPU measurements
 
-The published v3 controller can send full excitation in one tick. The [direct motor interface](#direct-motor-interface) also integrates excitation. A full contraction from rest cannot. Neural activity, the excitation sent to each muscle, its integrated activation, its tension and its length are five different measurements. Shortening depends on the load. Tension can change sharply under impact even while activation is smooth.
+The published v3 controller can send full excitation in one tick. The [direct motor interface](#direct-motor-interface) integrates excitation gradually. Both update physiological activation gradually. Neural activity, the excitation sent to each muscle, its integrated activation, its tension and its length are five different measurements. Shortening depends on the load. Tension can change sharply under impact even while activation is smooth.
 
 ## What is integrated
 
@@ -61,7 +61,7 @@ The `ana-muscle-ctrnn-v1` checkpoint has 2,400 floats. The first 330 hold the si
 
 Lean proves the two-stage bound over rational arithmetic given a blend strictly between zero and one, disjoint coefficient and output addresses, and single-row isolation at fixed input. The live probe also supplies the lists of nonzero GPU command and activation indices to Lean. These checks trust the extraction, browser, shader compiler and numerical implementation of the exponential. Later ticks can couple muscles through forces and feedback. The proof makes no claim about balance or recovery.
 
-The existing PPO tape, replay, gradients and weight publisher address v3. Keep the old training block in place. Before any future authorized practice, adapt those consumers to the new rows, validate replay through both clocks and make the direct interface check mandatory. No checkpoint has earned promotion.
+The running app and the older PPO job still address v3. Keep training stopped. The direct replay below runs offline. The training tape, exploration distribution, PPO likelihood, optimizer and weight publisher still require migration and validation. No checkpoint has earned promotion.
 
 ### Fixed-weight results on Chromium with SwiftShader
 
@@ -75,3 +75,15 @@ The existing PPO tape, replay, gradients and weight publisher address v3. Keep t
 | Full request at zero strength, eight ticks | Zero excitation and activation at the end |
 
 These are software WebGPU measurements. They do not establish performance on mobile hardware.
+
+### Replaying the direct policy
+
+The [offline replay](../../scripts/ana-muscle-replay.mjs) accepts the direct checkpoint and one continuous sequence of observations for one body. It recomputes the six hidden states and 150 motor states on each physical tick. The initial state is zero at reset. A recording that starts in motion needs the previous tick's 156 values, body ID and clock. Changing the cue leaves that state intact. External relaxation clears motor excitation while the hidden cells continue to observe.
+
+The [GPU probe](../../scripts/ana-direct-check.mjs) records the same 47 global sensor readings consumed by the actor. Each motor also needs the current observation of physiological activation and capacity, plus the *preceding* report of tension, length and speed. The just-solved report would leak future information. Previous reports and histories travel with the body when dispatch rows change order. The probe uses the unmodified inference shader. Its per-tick readbacks are for auditing only.
+
+The reverse pass computes how an objective on the excitation sequence changes with each coefficient. It differentiates both neural filters, including self-feedback and the two sets of log time constants. Measured sensory inputs stay fixed, as in policy replay. The gradient stops at the recording boundary. It does not differentiate the mechanical solver. [Tests](../../tests/ana-muscle-replay.test.js) compare 120 partial derivatives to central differences, including every motor coefficient type across both sides and the hand and shoulder blocks. A saturated goal can still respond to its time constant.
+
+The six-body run compared 18,000 excitation values across resets and mid-motion restarts. The maximum absolute difference across hidden and motor values was 4.24 × 10⁻⁷ on Chromium with SwiftShader. Run `npm run audit:ana-direct -- --landing` to also follow a fixed-weight actor through its first loaded non-foot floor contact. The rise cue changes only the inputs. This checks the replay across impact. It does not score recovery.
+
+In the reference gravity-only run the chest took the first loaded non-foot contact after about 1.05 s. The trace continued for 100 ms with the rise cue. Maximum error was 7.61 × 10⁻⁷ over 277 ticks from reset and 7.71 × 10⁻⁷ when starting 12 ticks before contact. The probe finds contact from measured floor impulses on each run. Neither the tick number nor the landing orientation is an acceptance criterion.

@@ -11,7 +11,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/
 try {
   const page=await browser.newPage()
   await practicePage(page,{training:false})
-  const result=await page.evaluate(async ()=>{
+  const result=await page.evaluate(async landing=>{
     const {motorBatch,studioActor,motions}=await import('./motor-gpu.js')
     const {muscleLayout:L,silentMuscles,cells,features}=await import('./ctrnn-gpu.js')
     const {secondsPerTick,muscleCount}=await import('./anatomy-gpu.js')
@@ -19,7 +19,11 @@ try {
     const adapter=await navigator.gpu.requestAdapter()
     const device=await adapter.requestDevice(),errors=[]
     device.onuncapturederror=e=>errors.push(e.error.message)
-    const batch=await motorBatch(device,6,{weights:silentMuscles()})
+    const {motorObservation,committedMuscles,replayMuscles}=await import('./ana-muscle-replay.mjs')
+    const frames=new WeakMap()
+    function audit(w,frame){frames.set(w,frame.slice())}
+    audit.lastOnly=true
+    const batch=await motorBatch(device,6,{weights:silentMuscles(),audit})
     function spawn(i=0){
       const w=new WebAssembly.Instance(module,{}).exports
       w.ana_who(i%3);w.ana_body(2)
@@ -126,25 +130,58 @@ try {
     // Change intents mid-run with local force feedback and persistent history.
     const probe=silentMuscles()
     for(let k=0;k<L.intents;k++)probe.weights[L.cueStart+k]=(k-7)/8
-    probe.weights[0]=.13
+    for(let i=0;i<L.cueStart+cells*L.cues;i++){
+      if(i>=L.tau&&i<L.cueStart || i>=L.cueStart&&i<L.cueStart+L.intents)continue
+      probe.weights[i]=.06*Math.sin(i+1)
+    }
     for(let i=0;i<muscleCount;i++){
-      probe.weights[bias(i)-cells]=.15
+      for(let j=0;j<cells;j++)probe.weights[bias(i)-cells+j]=.15/(j+1)
       probe.weights.set([.2,.02+i*.0001,.1,-.15,.03,.02,.01],bias(i))
     }
     batch.setWeights(probe)
+    let replayError=0,replayed=0
     async function replay(split){
       const actors=Array.from({length:6},(_,i)=>spawn(i))
-      const run=(group,t)=>batch.step(group,t)
+      const tracks=actors.map(({runtime:w})=>{
+        const ptr=w.gpu_model()
+        return {length:new Float32Array(w.memory.buffer,ptr,1)[0],path:[],expected:[]}
+      })
       const samples=[]
       for(let k=0;k<3;k++){
-        actors.forEach((a,i)=>{a.mode=motions[(6*k+i)%motions.length]})
+        actors.forEach((a,i)=>{
+          a.mode=motions[(6*k+i)%motions.length]
+          a.hand=(k+i)%4
+          a.recover=!!((k+i)%2)
+        })
         const group=split&&k%2===0?[...actors].reverse():actors
         let state
-        if(split)for(let t=0;t<4;t++)state=await run(group,1)
-        else state=await run(group,4)
+        if(split)for(let t=0;t<4;t++){
+          state=await batch.step(group)
+          for(const [i,a] of actors.entries()){
+            const w=a.runtime,track=tracks[i],r=state[group.indexOf(a)]
+            track.path.push(motorObservation(i,track.length,frames.get(w),track.prior,r.monitor))
+            track.prior=committedMuscles(w)
+            track.expected.push({h:r.monitor.slice(features,features+cells),u:r.drives})
+          }
+        }
+        else state=await batch.step(group,4)
         for(const a of actors){
           const r=state[group.indexOf(a)]
           samples.push([...r.monitor,...r.drives,...physical(a.runtime)])
+        }
+      }
+      if(split)for(const {path,expected} of tracks){
+        // Also detach at an actual GPU boundary. The continuation must
+        // carry all 156 recurrent values from that same body.
+        for(const begin of [0,4]){
+          const initial=begin?{kind:probe.kind,body:path[0].body,seconds:path[0].seconds,
+            tick:path[begin-1].tick,...expected[begin-1]}:undefined
+          const states=replayMuscles(probe,path.slice(begin),initial)
+          for(const [j,{h,u}] of states.entries()){
+            const target=expected[begin+j]
+            replayError=Math.max(replayError,delta(h,target.h),delta(u,target.u))
+            replayed+=u.length
+          }
         }
       }
       for(const a of actors)batch.release(a.runtime)
@@ -153,9 +190,42 @@ try {
     const packed=await replay(false),split=await replay(true)
     const drift=Math.max(...packed.map((r,i)=>delta(r,split[i])))
     check(new Set(packed.slice(0,6).map(r=>r[features+cells])).size===6,'Identical motor streams')
+    let impact=null
+    if(landing){
+      // Gravity only. Give the same untrained actor a rise cue on first
+      // loaded non-foot contact. No milestone advances the physical pose.
+      const actor=spawn(),w=actor.runtime,path=[],expected=[]
+      actor.mode='fall'
+      const ptr=w.gpu_model(),length=new Float32Array(w.memory.buffer,ptr,1)[0]
+      let prior
+      while(path.length<720){
+        const [r]=await batch.step([actor])
+        path.push(motorObservation(0,length,frames.get(w),prior,r.monitor))
+        prior=committedMuscles(w)
+        expected.push({h:r.monitor.slice(features,features+cells),u:r.drives})
+        const frame=new Float32Array(w.memory.buffer,w.gpu_mailbox(),4096)
+        for(let j=0;j<frame[1969]&&!impact;j++){
+          const at=2000+16*j,link=frame[at+1]
+          if(frame[at+2]===1001&&link!==12&&link!==15&&Math.abs(frame[at+11])>.01){
+            impact={tick:path.length,link}
+            actor.mode='rise'
+          }
+        }
+        if(impact&&path.length>=impact.tick+24)break
+      }
+      check(impact&&path.length>=impact.tick+24,'No observed non-foot landing and follow-through')
+      const start=Math.max(0,impact.tick-12)
+      const initial=start?{kind:probe.kind,body:0,seconds:path[0].seconds,tick:start-1,...expected[start-1]}:undefined
+      const errors=begin=>replayMuscles(probe,path.slice(begin),begin?initial:undefined)
+        .reduce((e,{h,u},i)=>Math.max(e,delta(h,expected[begin+i].h),delta(u,expected[begin+i].u)),0)
+      impact.error=errors(0)
+      impact.windowError=errors(start)
+      impact.ticks=path.length
+      batch.release(w)
+    }
     copy.destroy();batch.close();device.destroy()
-    return {rows,acts,first,maxError,clocks,releases,forceChanges,leak,drift,errors}
-  })
+    return {rows,acts,first,maxError,clocks,releases,forceChanges,leak,drift,replayed,replayError,impact,errors}
+  },process.argv.includes('--landing'))
   const {rows,acts,...stats}=result
   console.log(stats)
   const expected=Array.from({length:150},(_,i)=>[i])
@@ -166,6 +236,12 @@ try {
   assert.equal(stats.forceChanges,150)
   assert.equal(stats.leak,0)
   assert.equal(stats.drift,0)
+  assert.equal(stats.replayed,6*(12+8)*150)
+  assert.ok(stats.replayError<2e-6)
+  if(process.argv.includes('--landing')){
+    assert.ok(stats.impact.error<2e-6)
+    assert.ok(stats.impact.windowError<2e-6)
+  }
 
   // Feed the observed nonzero index lists into Lean. JS extraction,
   // shader compilation, exp and floating-point rounding remain trusted.

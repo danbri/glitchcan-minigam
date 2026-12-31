@@ -8,7 +8,7 @@ export async function practicePage(page,{training=true}={}){
     const u=new URL(r.request().url()),name=u.pathname.slice(1).replace(/^src\/engine\/ana\//,'')
     if(u.origin!=='https://ana.test')return r.abort()
     if(!name)return r.fulfill({body:'<!doctype html>',contentType:'text/html'})
-    if(['ana-cohort.mjs','ana-stability.mjs','ana-ctrnn.mjs','ana-ctrnn-rollout.mjs'].includes(name))return r.fulfill({body:readFileSync(new URL(name,import.meta.url)),contentType:'text/javascript'})
+    if(['ana-muscle-replay.mjs','ana-cohort.mjs','ana-stability.mjs','ana-ctrnn.mjs','ana-ctrnn-rollout.mjs'].includes(name))return r.fulfill({body:readFileSync(new URL(name,import.meta.url)),contentType:'text/javascript'})
     if(!/^[a-z-]+\.(js|wasm|json)$/.test(name))return r.abort()
     const file=new URL('../src/engine/ana/'+name,import.meta.url)
     const contentType=name.endsWith('.js')?'text/javascript':name.endsWith('.json')?'application/json':'application/wasm'
