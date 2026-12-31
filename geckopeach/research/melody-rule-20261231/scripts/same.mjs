@@ -24,7 +24,7 @@ if (only !== 'questions')
 for (const fs of [16000, 22050, 44100, 48000, 96000]) {
   const e = await load(after, fs)
   for (const person of NEW) for (const rate of [0.6, 1, 1.6]) for (const pitch of [0.7, 1, 1.5]) for (const text of fs === 48000 ? odd : [odd[3]]) {
-    const without = e.PEOPLE[{ mantune: "manboth", womantune: "womanclear", maneven: "manboth", womaneven: "womanclear", manevenhalf: "manboth", womanevenhalf: "womanclear" }[person]]
+    const without = e.PEOPLE[{ mantune: "manboth", womantune: "womanclear", maneven: "manboth", womaneven: "womanclear", manevenhalf: "manboth", womanevenhalf: "womanclear", manevenmean: "manboth", womanevenmean: "womanclear" }[person]]
     const [x, y] = [without, person].map((person) => about(e.sayAll(text, { person, rate, pitch }, [1])[0], fs))
     n++
     if (y.bad || y.seconds < 0.1 || y.peak > 1.5 * x.peak + 0.1 || Math.abs(x.level - y.level) > 4) console.log((y.bad || y.seconds < 0.1) && ++faults ? 'FAIL' : 'look', JSON.stringify({ person, fs, rate, pitch, text }), JSON.stringify(x), JSON.stringify(y))

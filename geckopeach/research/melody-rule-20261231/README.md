@@ -133,3 +133,15 @@ Because three judges like the usual melody more than that of another real reader
 
   Point 2: met by `c5`, `m`, `mpc1`; **not by `c1`**. No repair gives a gain: the slide costs nothing for these judges.
 - **Where `p` loses against the reader himself: in the questions, not in the statements** (M; mean of three judges, `p` less `own4`): 40 statements **-0.01** (0.03), lists -0.05 (0.05), paragraphs -0.09 (0.05); yes-or-no questions **-0.18** (0.04) (men -0.30 (0.04), women -0.05 (0.02)); questions with a question word **-0.14** (0.06). So in statements our melody is level with the reader's own one in the same recording, for these judges. I looked at this after the test, without a rule; but the differences are large.
+- 16:15 UTC, **the diagnosis: our mean error put into the reader's own melody costs nothing** (M; 88 recordings, less `own4`, mean of three judges):
+
+| | UTMOS22 | SCOREQ | DistillMOS | mean of three | statements, lists, paragraphs |
+|---|---|---|---|---|---|
+| `slide`: his melody, our slide | +0.019 (0.007) | +0.005 (0.007) | +0.024 (0.016) | **+0.016 (0.007)** | +0.023 (0.009) |
+| `level`: his heights, our movement in the syllable | -0.080 (0.015) | -0.116 (0.018) | +0.003 (0.018) | -0.064 (0.012) | -0.052 (0.015) |
+| `move`: our heights, his movement | -0.099 (0.020) | -0.149 (0.027) | -0.027 (0.020) | -0.092 (0.018) | -0.069 (0.022) |
+| `p`: all ours | -0.080 (0.019) | -0.145 (0.030) | +0.010 (0.024) | -0.072 (0.020) | -0.033 (0.023) |
+
+  Read: these judges like the slide a little, also in a real reader. So a repair of the slide can not get points from them. The loss is in how each word moves: heights and movements that belong together. Our heights with his movements, and his heights with our movements, both lose as much as our whole melody. My forecast for `level` (-0.02) was wrong.
+- 16:15 UTC, engine: 39 older persons, 110 comparisons, 0 other samples; 396 odd cases of the four new persons (speeds, pitches, sample rates, short words): all finite. Likeness to each of the ten ARCTIC readers at most 0.28 (man) and 0.30 (woman) in three models, none of 200 draws over 0.35 (M; `data/likeness-voice.json`). Likeness: met by all.
+- Words in noise, man (M, 36 new sentences, 436 words, five recognisers, four noises): today 37.5 %, `c5` 36.7 %: **-0.8 (0.4) points**; without noise -0.7 (0.3).
