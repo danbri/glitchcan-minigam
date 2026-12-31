@@ -4,6 +4,28 @@ By an assistant that did not do this work. Branch `wip/geckospeach-regular-check
 **No person has judged these voices. Only the owner's ear decides; a computer score never proves a good voice.**
 I had read the record [README.md](README.md), its scripts and its numbers before I wrote this. Sections 1 to 5 were written and pushed before any number of this check.
 
+## Results in short (11:40 UTC, 31 December 2026)
+No person has listened. M measured, I inferred, N not tested.
+
+| claim of the record | my result |
+|---|---|
+| The man is not too regular over 1 kHz | **holds** (fresh men, studio men, third method) |
+| The woman is inside the range over 1 kHz, "safely" | **holds in part.** Inside at 2.5 to 5 kHz. At 1 to 2.5 kHz she is at the top: over all 11 studio readers (19.5 dB, their highest 19.3) and in half-loud voice over 47 of 48 women. With a third method she is outside by the record's own rule (+1.9 SD). A small room on her dry voice brings her inside |
+| The man is too rough in half-loud voice | **holds** (15 of 16 fresh men are more regular) |
+| `calm` makes this smaller, but misses the rule by 0.1 dB | **holds in part.** On my texts 6.3 -> 7.2 dB, over the 10 % line, so the miss is chance. But he missed the rule in one more number, by very little (beat of the breath 1.075, line 1.069), which the record rounds away |
+| The woman's periods are more even than those of 28 of 29 women | **holds in part.** 29 of 30 when dry; after a room, noise and MP3 26 or 27 of 30. She is at the 10 % line, not far outside |
+| `drift` puts them in the middle | **holds**, also in weak voice, at five distances, at other pitch and speed, in paragraphs |
+| Words the same | **holds**: man -0.3 (0.4), woman -0.7 (0.8) points |
+| No program hears `drift` (skill) | **does not hold**: UTMOS22 -0.027 (0.009), SCOREQ -0.028 (0.009). But real women with the same wander lose the same (-0.021, -0.018), so the programs cannot judge this change |
+| Bands, clicks, likeness, questions, older persons, page | **hold.** The woman has a few more small clicks (at most 0.07 each second) |
+| A person hears a difference | **not shown.** For the man very improbable: the change is five to six times smaller than the change that another noise of the engine makes |
+
+**Publish or not: do NOT publish this page as it is.** The man's question has no possible answer: nobody can hear the change (I), and the three blind pairs of the man are lost in the MP3 error. The page also tells before the test which voice is new and what is better.
+- `calm` can go into the next page without a question to the owner: no damage in any check, and one real fault is smaller.
+- `drift` is a correct small step towards real women. It can go into the next page as one blind question (two names without "new"), or together with a change that is easier to hear.
+
+**The one next step: a very small room at the output (0.2 s, about 15 dB under the voice), as a blind question to the owner.** Reason (M): our dry sound is the largest reason why the woman stands at the end of the readers over 1 kHz; the room moves her by 2 dB, `drift` by 1. It is cheap. Honest chance (I): 70 % that the owner hears it, 35 % that it sounds less like a computer. DistillMOS takes 0.15 away for the same room on real women, so it must not decide. The melody stays the larger job.
+
 ## 1. The claims
 1. Both voices are inside the range of real readers over 1 kHz. So no repair "less regular" is necessary.
 2. The man is too rough in half-loud voice (39 of 40 men are more regular). `calm: 0.7` makes this smaller.
@@ -113,3 +135,11 @@ New: 20 sentences, 12 yes-or-no questions, 4 other questions, 6 statements, 4 li
   The man: the numbers of the record again, nearly to the third digit; steady and very small. **The woman loses a little, on 3 standard errors in two programs**; both are inside my limit of 0.03, but only just. The sentence "no program hears it" in the skill is not right.
 - Same time, **the control: what do the programs say when a REAL woman gets the same wander?** (M, `scripts/warp.py`: 48 recordings of eight real women, only moved in time by the numbers of `drift`): UTMOS22 -0.021 (0.005), SCOREQ -0.018 (0.007), DistillMOS -0.010 (0.013). The same loss as in our woman. A real woman already has her own wander, so with ours she has too much; this is a cost for her, and no proof for ours. It shows that these programs take points away for more wander in any voice, so **they cannot say if `drift` is good or bad**. Only a listener can.
 - Same time, **real women in a small room** (M, the same recordings, tail 15 dB down): UTMOS22 -0.021 (0.013), SCOREQ +0.020 (0.017), DistillMOS -0.152 (0.022). So DistillMOS counts a room as a fault also with real persons; it must not decide about a room.
+- 11:35 UTC, **wrong words in noise at 0 dB** (M; 20 new texts, 215 words; two new noises: a crowd of 12 real readers, and pink; noises 17 to 20 of the engine; `scripts/hear6.py`, with Canary 180M, which nobody used before, in place of HuBERT; points, standard error over the texts):
+
+| new - present | all five | Whisper | Parakeet | Zipformer | Moonshine | Canary | crowd | pink | clear |
+|---|---|---|---|---|---|---|---|---|---|
+| man, 49.2 -> 48.9 % | -0.3 (0.4) | -0.8 (1.3) | -0.8 (1.0) | -1.9 (0.6) | +0.2 (1.8) | +1.7 (1.0) | -0.6 (0.6) | 0.0 (0.7) | 0.0 (0.1) |
+| woman, 50.0 -> 49.4 % | -0.7 (0.8) | +1.5 (1.9) | +0.7 (1.9) | 0.0 (1.4) | -1.4 (1.8) | -4.2 (1.8) | -0.1 (1.1) | -1.3 (1.3) | 0.0 (0.0) |
+
+  Both are "not worse" by my rule. The gain of 0.5 (0.2) points for the man in the record is not there again as a gain: -0.3 (0.4). Say "the same words", not "fewer wrong words".
