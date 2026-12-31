@@ -171,3 +171,19 @@ I had read the record [README.md](README.md) with all its numbers before I wrote
 
   `both` has 2.8 (1.2) points **fewer** wrong words, that is 2.3 standard errors; all four recognisers and all four noises have the same sign. Two of the recognisers (Zipformer, Moonshine) and all these noises are new. HuBERT with CTC hears nothing at 0 dB (98 % wrong for both forms), so it is not in the table; with it the difference is -2.2 (0.9). I counted the words of the record again with my own rule: 29.1 and 25.8 %, -3.2 (1.5), and for the woman -4.1 (1.2). The same as in the record.
 - Same time, **level and peaks at other pitches** (M): `steady` works: at the pitch 1.5 `manboth` is 0.2 dB softer than without a correction (`mansharp` 1.8), `womanclear` 1.2 dB (`womanboth` 3.3). The engine gives samples over 1 for the men at high pitches (`manboth` up to 1.49 at 1.5, 1.03 at 1.3; the plain man 1.63), as before this work. The page plays with a gain of 0.62 and its dial ends at 1.3, so nothing is cut there. Somebody who uses the samples directly must take care.
+- 07:59 UTC, **another kind of text: 20 sentences of old books** (M, from text, two noises):
+
+| form | texts | UTMOS22 | SCOREQ | DistillMOS | DNSMOS P.808 | NISQA (not used) |
+|---|---|---|---|---|---|---|
+| sharp | 20 | 4.136 | 4.298 | 4.192 | 3.849 | 3.645 |
+| both | 20 | 4.199 | 4.356 | 4.200 | 3.846 | 3.689 |
+| stops | 20 | 4.172 | 4.326 | 4.226 | 3.859 | 3.653 |
+| melody | 20 | 4.171 | 4.322 | 4.165 | 3.838 | 3.681 |
+| **both - sharp** | 20 | +0.063 (0.017) 18 | +0.058 (0.017) 17 | +0.007 (0.017) 10 | -0.003 (0.038) 11 | +0.043 (0.041) 9 |
+| **stops - sharp** | 20 | +0.036 (0.019) 15 | +0.028 (0.016) 14 | +0.033 (0.006) 18 | +0.010 (0.013) 11 | +0.008 (0.015) 9 |
+| **melody - sharp** | 20 | +0.035 (0.009) 17 | +0.023 (0.012) 13 | -0.027 (0.018) 7 | -0.011 (0.037) 11 | +0.035 (0.035) 11 |
+| **both - stops** | 20 | +0.026 (0.009) 14 | +0.030 (0.018) 12 | -0.026 (0.018) 4 | -0.013 (0.032) 8 | +0.035 (0.043) 11 |
+
+  On old-book texts the gain is there too: UTMOS22 +0.063 (0.017) and SCOREQ +0.058 (0.017), 18 and 17 of 20 texts. DistillMOS and DNSMOS P.808 hear nothing. The stops again give DistillMOS +0.033 (0.006), now 18 of 20 texts. In DistillMOS the melody goes down (-0.026 (0.018)).
+- 08:07 UTC, **a repair of the question ends, tried, not planned** (M, 10 questions and 10 statements, two noises). One condition in the engine: where the plan has a `rise` (yes-or-no questions only), do not mix in the older melody. Then `manboth` goes up in 8 of 10 questions again (mean 4.3, was 1.3), `womanclear` in 6 of 10 (3.0, was 1.4). Three statements compared: the same samples. The place is `if (style && this.older)` in `new-voice.js` of the page: add `&& !style.rise`. It is not in any page. Whether the judges like it less was not measured.
+- Same time, **read again** (R): the record of clear words is finished; its form `bright` failed its own rule and is not in this work. The two later commits of the check of the corrections name this work as the next step, with a forecast for the man of UTMOS22 +0.05 and "wrong words the same". Nothing there changes this check.
