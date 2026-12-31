@@ -1,0 +1,262 @@
+{
+  "source": "36c6d4f8f",
+  "policy": "stance.json zero extended to CTRNN v2",
+  "experiment": "Local WebGPU diagnostic only. One shared seat from a (-51, +1) N s push at 0.8 s, saved at 3.6 s. 1.3 s efforts, sampled at 60 Hz. Forces summed over both hands. Peaks need not coincide.",
+  "reflexCuesRad": {
+    "trunk": 0.95,
+    "hip": 1.95,
+    "knee": 2.25,
+    "ankle": 0.39,
+    "shoulder": -0.25,
+    "elbow": 0.02,
+    "shoulderSpread": 0.24,
+    "hipSpread": 0.31
+  },
+  "additionalRequestsNm": {
+    "elbow": -15,
+    "clavicle": -30,
+    "scapula": -18
+  },
+  "efforts": [
+    {
+      "forearmCueRad": -1.18,
+      "wristCueRad": -0.15,
+      "shoulderRotationRequestNm": 0,
+      "peakHipM": 0.09821886569261551,
+      "minPelvicLoadBW": 0.46600934863090515,
+      "peakPalmCarpalN": 0,
+      "peakDigitN": 114.50311279296875,
+      "peakHeadSelfN": 108.94831848144531
+    },
+    {
+      "forearmCueRad": -1.18,
+      "wristCueRad": -1.15,
+      "shoulderRotationRequestNm": 0,
+      "peakHipM": 0.09743867814540863,
+      "minPelvicLoadBW": 0.4774879515171051,
+      "peakPalmCarpalN": 0,
+      "peakDigitN": 92.14339447021484,
+      "peakHeadSelfN": 108.38365936279297
+    },
+    {
+      "forearmCueRad": -0.45,
+      "wristCueRad": -0.15,
+      "shoulderRotationRequestNm": 0,
+      "peakHipM": 0.09849583357572556,
+      "minPelvicLoadBW": 0.4532509744167328,
+      "peakPalmCarpalN": 9.313971519470215,
+      "peakDigitN": 119.44654846191406,
+      "peakHeadSelfN": 109.07957458496094
+    },
+    {
+      "forearmCueRad": -0.45,
+      "wristCueRad": -1.15,
+      "shoulderRotationRequestNm": 0,
+      "peakHipM": 0.0974036455154419,
+      "minPelvicLoadBW": 0.464229941368103,
+      "peakPalmCarpalN": 0,
+      "peakDigitN": 92.14339447021484,
+      "peakHeadSelfN": 108.38365936279297
+    },
+    {
+      "forearmCueRad": 0.4,
+      "wristCueRad": -0.15,
+      "shoulderRotationRequestNm": 0,
+      "peakHipM": 0.09874653071165085,
+      "minPelvicLoadBW": 0.4380238354206085,
+      "peakPalmCarpalN": 36.11171340942383,
+      "peakDigitN": 131.89988708496094,
+      "peakHeadSelfN": 108.56491088867188
+    },
+    {
+      "forearmCueRad": 0.4,
+      "wristCueRad": -1.15,
+      "shoulderRotationRequestNm": 0,
+      "peakHipM": 0.09944985806941986,
+      "minPelvicLoadBW": 0.45255929231643677,
+      "peakPalmCarpalN": 0,
+      "peakDigitN": 98.04300689697266,
+      "peakHeadSelfN": 107.69303131103516
+    },
+    {
+      "forearmCueRad": 1.25,
+      "wristCueRad": -0.15,
+      "shoulderRotationRequestNm": 0,
+      "peakHipM": 0.09897860884666443,
+      "minPelvicLoadBW": 0.4334528148174286,
+      "peakPalmCarpalN": 40.469268798828125,
+      "peakDigitN": 160.00173950195312,
+      "peakHeadSelfN": 108.4268569946289
+    },
+    {
+      "forearmCueRad": 1.25,
+      "wristCueRad": -1.15,
+      "shoulderRotationRequestNm": 0,
+      "peakHipM": 0.09925613552331924,
+      "minPelvicLoadBW": 0.44688791036605835,
+      "peakPalmCarpalN": 0,
+      "peakDigitN": 137.0094757080078,
+      "peakHeadSelfN": 107.72535705566406
+    },
+    {
+      "forearmCueRad": -1.18,
+      "wristCueRad": -0.15,
+      "shoulderRotationRequestNm": -16,
+      "peakHipM": 0.09806421399116516,
+      "minPelvicLoadBW": 0.4722975492477417,
+      "peakPalmCarpalN": 0,
+      "peakDigitN": 114.25028228759766,
+      "peakHeadSelfN": 108.91678619384766
+    },
+    {
+      "forearmCueRad": -1.18,
+      "wristCueRad": -1.15,
+      "shoulderRotationRequestNm": -16,
+      "peakHipM": 0.09729219973087311,
+      "minPelvicLoadBW": 0.47671055793762207,
+      "peakPalmCarpalN": 5.147069454193115,
+      "peakDigitN": 92.11024475097656,
+      "peakHeadSelfN": 108.3393325805664
+    },
+    {
+      "forearmCueRad": -0.45,
+      "wristCueRad": -0.15,
+      "shoulderRotationRequestNm": -16,
+      "peakHipM": 0.09912796318531036,
+      "minPelvicLoadBW": 0.4610341191291809,
+      "peakPalmCarpalN": 0,
+      "peakDigitN": 119.70913696289062,
+      "peakHeadSelfN": 109.03002166748047
+    },
+    {
+      "forearmCueRad": -0.45,
+      "wristCueRad": -1.15,
+      "shoulderRotationRequestNm": -16,
+      "peakHipM": 0.09774333238601685,
+      "minPelvicLoadBW": 0.4722691774368286,
+      "peakPalmCarpalN": 0,
+      "peakDigitN": 92.11024475097656,
+      "peakHeadSelfN": 108.3393325805664
+    },
+    {
+      "forearmCueRad": 0.4,
+      "wristCueRad": -0.15,
+      "shoulderRotationRequestNm": -16,
+      "peakHipM": 0.09906791895627975,
+      "minPelvicLoadBW": 0.44475680589675903,
+      "peakPalmCarpalN": 30.14318084716797,
+      "peakDigitN": 132.99510192871094,
+      "peakHeadSelfN": 108.51074981689453
+    },
+    {
+      "forearmCueRad": 0.4,
+      "wristCueRad": -1.15,
+      "shoulderRotationRequestNm": -16,
+      "peakHipM": 0.09856048971414566,
+      "minPelvicLoadBW": 0.463727742433548,
+      "peakPalmCarpalN": 0,
+      "peakDigitN": 85.54346466064453,
+      "peakHeadSelfN": 107.63316345214844
+    },
+    {
+      "forearmCueRad": 1.25,
+      "wristCueRad": -0.15,
+      "shoulderRotationRequestNm": -16,
+      "peakHipM": 0.1008511334657669,
+      "minPelvicLoadBW": 0.4300471246242523,
+      "peakPalmCarpalN": 75.49803924560547,
+      "peakDigitN": 190.22763061523438,
+      "peakHeadSelfN": 108.37616729736328
+    },
+    {
+      "forearmCueRad": 1.25,
+      "wristCueRad": -1.15,
+      "shoulderRotationRequestNm": -16,
+      "peakHipM": 0.10013139992952347,
+      "minPelvicLoadBW": 0.4544669985771179,
+      "peakPalmCarpalN": 0,
+      "peakDigitN": 116.19271850585938,
+      "peakHeadSelfN": 107.6719970703125
+    },
+    {
+      "forearmCueRad": -1.18,
+      "wristCueRad": -0.15,
+      "shoulderRotationRequestNm": 16,
+      "peakHipM": 0.10363657027482986,
+      "minPelvicLoadBW": 0.46132540702819824,
+      "peakPalmCarpalN": 8.035971641540527,
+      "peakDigitN": 112.667236328125,
+      "peakHeadSelfN": 110.03720092773438
+    },
+    {
+      "forearmCueRad": -1.18,
+      "wristCueRad": -1.15,
+      "shoulderRotationRequestNm": 16,
+      "peakHipM": 0.09761559963226318,
+      "minPelvicLoadBW": 0.46174222230911255,
+      "peakPalmCarpalN": 0,
+      "peakDigitN": 109.94136047363281,
+      "peakHeadSelfN": 109.46316528320312
+    },
+    {
+      "forearmCueRad": -0.45,
+      "wristCueRad": -0.15,
+      "shoulderRotationRequestNm": 16,
+      "peakHipM": 0.11216066032648087,
+      "minPelvicLoadBW": 0.45414549112319946,
+      "peakPalmCarpalN": 65.00151062011719,
+      "peakDigitN": 117.27165985107422,
+      "peakHeadSelfN": 110.17652893066406
+    },
+    {
+      "forearmCueRad": -0.45,
+      "wristCueRad": -1.15,
+      "shoulderRotationRequestNm": 16,
+      "peakHipM": 0.09756815433502197,
+      "minPelvicLoadBW": 0.4516235888004303,
+      "peakPalmCarpalN": 0,
+      "peakDigitN": 142.53575134277344,
+      "peakHeadSelfN": 109.46316528320312
+    },
+    {
+      "forearmCueRad": 0.4,
+      "wristCueRad": -0.15,
+      "shoulderRotationRequestNm": 16,
+      "peakHipM": 0.10522399097681046,
+      "minPelvicLoadBW": 0.4285431206226349,
+      "peakPalmCarpalN": 18.523170471191406,
+      "peakDigitN": 263.4143371582031,
+      "peakHeadSelfN": 109.41987609863281
+    },
+    {
+      "forearmCueRad": 0.4,
+      "wristCueRad": -1.15,
+      "shoulderRotationRequestNm": 16,
+      "peakHipM": 0.10202957689762115,
+      "minPelvicLoadBW": 0.44359585642814636,
+      "peakPalmCarpalN": 0,
+      "peakDigitN": 109.1279525756836,
+      "peakHeadSelfN": 108.64136505126953
+    },
+    {
+      "forearmCueRad": 1.25,
+      "wristCueRad": -0.15,
+      "shoulderRotationRequestNm": 16,
+      "peakHipM": 0.10329023003578186,
+      "minPelvicLoadBW": 0.4278462827205658,
+      "peakPalmCarpalN": 99.26368713378906,
+      "peakDigitN": 136.89527893066406,
+      "peakHeadSelfN": 109.00826263427734
+    },
+    {
+      "forearmCueRad": 1.25,
+      "wristCueRad": -1.15,
+      "shoulderRotationRequestNm": 16,
+      "peakHipM": 0.11237049847841263,
+      "minPelvicLoadBW": 0.432646244764328,
+      "peakPalmCarpalN": 10.639902114868164,
+      "peakDigitN": 193.76409912109375,
+      "peakHeadSelfN": 108.43992614746094
+    }
+  ]
+}

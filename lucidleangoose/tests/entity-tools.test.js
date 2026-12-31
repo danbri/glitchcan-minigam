@@ -165,28 +165,31 @@ test('a layer of the character goes on the one that the sheet shows', async () =
 test('no tool changes layers without the grant', async () => {
   const { tools, compositor } = toolsFor(anaWorld().world, { grant: false }); for (const [n, a] of [['set_person_layer', { layer: 'hair', operation: 'show', values: { clear: 0 } }], ['set_compositor', { preset: 'lines' }], ['set_compositor', { undo: true }]]) await assert.rejects(tools.call(n, a, BROWSER_AGENT), /move_view/); assert.equal(compositor.revision, 0)
 })
-test('in a shipped app no tool takes the underwear away; in development it is a layer as any other', async () => {
-  const layer = (layer, clear) => ({ person: 'ana', layer, operation: 'show', values: { clear } })
-  const s = toolsFor(anaWorld().world, { shipped: true }); await assert.rejects(s.tools.call('set_person_layer', layer('underwear', 0)), /underwear stays/i); await assert.rejects(s.tools.call('set_person_layer', { ...layer('underwear', 0), person: 'ANA' }), /underwear stays/i); assert.equal(s.compositor.revision, 0)
-  const d = toolsFor(anaWorld().world); assert.equal((await d.tools.call('set_person_layer', layer('underwear', 0))).clear, 0)
+test('the wardrobe can be toggled independently through the tool', async () => {
+  const s = toolsFor(anaWorld().world)
+  for (const clear of [0, 1]) {
+    const result = await s.tools.call('set_person_layer', { person: 'ana', layer: 'underwear', operation: 'show', values: { clear } })
+    assert.equal(result.clear, clear)
+  }
 })
-test('a build with SHIPPED=1: layers, graphs, short forms and undo all keep the garment', () => {
-  // The rule reads the build, so this runs in a process of its own.
+test('a build with SHIPPED=1 honours wardrobe changes through graphs, links and undo', () => {
+  // Exercise the public build flags in a fresh process.
   const code = `
     import assert from 'node:assert/strict'
-    import { DRESSED } from './src/engine/shipped.js'
+    import { SHIPPED } from './src/engine/shipped.js'
     import { compositorTools } from './src/compositor-tools.js'
     import { presetGraph, setPart, plan, toShort, fromShort } from './src/engine/compositor.js'
     import { resolveFigure } from './src/engine/person-layers.js'
-    assert.equal(DRESSED, true)
+    assert.equal(SHIPPED, true)
     let graph = presetGraph('default'); const past = [], live = { skin: 'live', fat: 'part', underwear: 'live', shirt: 'live', trousers: 'live', shoes: 'live' }
     const person = () => resolveFigure('ana', plan(graph).figures.ana ?? {}, { live })
     const c = { graph: () => graph, revision: 0, get: () => ({ short: toShort(graph), people: {} }), presets: () => [], person, set(x) { past.push(graph); graph = typeof x === 'string' ? fromShort(x) : x.graph }, setPart: (f, l, o, v) => c.set({ graph: setPart(graph, f, l, o, v) }), undo() { graph = past.pop() } }
     const t = compositorTools({ compositor: c, cameras: null }), worn = () => person().find((l) => l.id === 'underwear').clear
     for (const l of ['shirt', 'trousers', 'shoes', 'belt', 'hair']) await t.call('set_person_layer', { layer: l, operation: 'show', values: { clear: 0 } }); assert.equal(worn(), 1)
-    for (const operation of ['show', 'cut', 'push', 'blur', 'glow', 'grade']) await assert.rejects(t.call('set_person_layer', { layer: 'underwear', operation, values: {} }), /underwear stays/i)
+    await t.call('set_person_layer', { layer: 'underwear', operation: 'grade', values: { warm: .3 } })
+    assert.equal(person().find((l) => l.id === 'underwear').ops.grade.warm, .3)
     const bare = setPart(graph, 'ana', 'underwear', 'show', { clear: 0 })
-    await t.call('set_compositor', { graph: bare }); assert.equal(worn(), 1); await t.call('set_compositor', { short: toShort(bare) }); assert.equal(worn(), 1); await t.call('set_compositor', { undo: true }); assert.equal(worn(), 1)
+    await t.call('set_compositor', { graph: bare }); assert.equal(worn(), 0); await t.call('set_compositor', { undo: true }); assert.equal(worn(), 1); await t.call('set_compositor', { short: toShort(bare) }); assert.equal(worn(), 0); await t.call('set_compositor', { undo: true }); assert.equal(worn(), 1)
     assert.equal(person().find((l) => l.id === 'skin').clear, 1)`
   const r = spawnSync(process.execPath, ['--input-type=module', '-e', code], { cwd: new URL('..', import.meta.url), env: { ...process.env, SHIPPED: '1' }, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr)
 })

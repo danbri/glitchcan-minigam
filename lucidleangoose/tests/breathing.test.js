@@ -47,3 +47,27 @@ test('skin, underwear and suit breathe with the same spine as the bones', () => 
   assert.equal(chest.disc.length, bones.rest.disc.length); chest.disc.forEach((p, i) => p.forEach((v, k) => assert.ok(Math.abs(v - bones.rest.disc[i][k]) < 1e-5, 'run scripts/layers/chest-numbers.mjs')))
   const own = breathField(chest); for (const p of [[0.1, 1.06, 0], [0.09, 1.2, 0.09], [-0.1, 1.25, -0.05]]) own.wall(p).forEach((v, k) => assert.ok(Math.abs(v - field.wall(p)[k]) < 1e-5))
 })
+
+test('organs retain their cavity frame, breathing and unit weight under translation', async () => {
+  const {organData}=await import('../src/engine/characters/organ-bind.js')
+  const before=organs.a.share.slice()
+  const {a,cavity,muscles}=organData(organs)
+  const ways=organWays(field,muscles,a)
+  for(const g of muscles.groups){
+    const frame=g.name==='brain'?boneIndex('head'):
+      ['lungs','heart','diaphragm'].includes(g.name)?boneIndex('chest'):0
+    let travel=0
+    for(const i of a.cell.subarray(8*g.first,8*(g.first+g.count))){
+      assert.equal(cavity[i],frame)
+      assert.equal(a.share.subarray(4*i,4*i+4).reduce((s,w)=>s+w,0),255)
+      if(frame){
+        assert.equal(a.bone[8*i],frame)
+        assert.equal(a.share[4*i],255)
+      }
+      travel=Math.max(travel,Math.hypot(...ways.subarray(3*i,3*i+3)))
+    }
+    if(g.name==='lungs')assert.ok(travel>.003)
+    if(g.name==='brain')assert.equal(travel,0)
+  }
+  assert.deepEqual(organs.a.share,before)
+})

@@ -4,8 +4,10 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { readHeadSdf } from '../src/engine/characters/skin-shell.js'
-import { COUNT } from '../src/engine/characters/layer-rig.js'
-import { createTissue, workOf } from '../src/engine/characters/tissue.js'
+import { COUNT, boneIndex } from '../src/engine/characters/layer-rig.js'
+import { workOf } from '../src/engine/ana/tissue-drive.js'
+import { createTissue } from '../src/engine/characters/tissue.js'
+import { tissueReference, tissueTables } from '../src/engine/characters/tissue-solve.js'
 import { lateTrust, tissueCarrier } from '../src/engine/characters/tissue-bind.js'
 const at = (f) => new URL('../public/characters/' + f, import.meta.url), have = existsSync(at('ana-tissue.bin'))
 const read = () => { const b = readFileSync(at('ana-tissue.bin')); return readHeadSdf(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) }
@@ -26,7 +28,7 @@ test('points go with the volume: at rest they stay where they are, far points an
 })
 
 test('work of the muscle groups: left arm and leg have their own muscles, always 0 to 1', () => {
-  const a = new Float32Array(62); a[32] = 2; a[41] = 0.5; assert.deepEqual([...workOf(['upper arm front', 'thigh front', 'sinew trunk'], a)], [0, 1, 0.5, 0, 0, 0])
+  const a = new Float32Array(150); a.fill(1,44,47); a.fill(0.5,17,21); a[13] = 0.5; assert.deepEqual([...workOf(['upper arm front', 'thigh front', 'sinew trunk'], a)], [0, 1, 0.5, 0, 0, 0])
 })
 
 test('contact of skin with skin does not push the two sides of a raised arm apart below the armpit', { skip: !have && 'no volume in this branch' }, async () => {
@@ -61,4 +63,159 @@ test('a late shape of the tissue fades out, and comes back slowly', () => {
 test('the muscles of the trunk do not hang on the arm below the armpit', { skip: !existsSync(at('ana-body-muscles.bin')) && 'no muscles in this branch' }, async () => {
   const b = readFileSync(at('ana-body-muscles.bin')), { a, muscles } = await readHeadSdf(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), { boneIndex } = await import('../src/engine/characters/layer-rig.js'), arm = [0, 1].map((s) => boneIndex('humerus', s))
   for (const g of muscles.groups) if (['broad back', 'abdomen', 'chest', 'upper back', 'sinew trunk'].includes(g.name)) for (let q = 8 * g.first; q < 8 * (g.first + g.count); q++) { const i = a.cell[q]; if (a.corner[3 * i + 1] < 1.15) for (let k = 0; k < 4; k++) assert.ok(!arm.includes(a.bone[8 * i + k]) || a.share[4 * i + k] < 3, g.name + ' ' + i) }
+})
+
+test('a compressed cell can translate as a whole while further collapse is refused', () => {
+  // Put a cell just below the 2.4% predictor floor, as can happen on
+  // changing reference frames at a compressed shoulder. No elastic rounds
+  // here, to isolate the initial guess from the subsequent force solve.
+  const tables = tissueTables({
+    node: new Float32Array([0,0,0, 1,0,0, 0,1,0, 0,0,1]),
+    tet: new Uint32Array([0,1,2,3]), stuff: new Float32Array([1,1,0,0,1,0,0,0,0]),
+    bone: new Uint8Array(16), share: Float32Array.from({length:16}, (_,i) => +(i%4===0)),
+    hold: new Float32Array(4).fill(1), way: new Float32Array(16),
+    skin: new Uint32Array(), limb: new Uint8Array(4), matrices: 2, muscles: 0,
+  })
+  tables.bone[12]=1
+  const body=tissueReference(tables,{slack:0,press:0,beat:[60,30,0]})
+  const k=Math.cbrt(.023999)
+  const pose=new Float32Array([k,0,0,0, 0,k,0,0, 0,0,k,0])
+  body.turn(pose)
+  const move=new Float32Array([...pose,...pose])
+  move[3]=move[15]=.003
+  body.step(1/60,move,0)
+  assert.equal(body.passes,1)
+  assert.ok(Math.abs(body.show[0]-.003)<1e-7)
+  move[23]=-2*k
+  body.step(1/60,move,0)
+  assert.ok(body.passes>1)
+  assert.ok(body.check().least>.0239)
+})
+
+test('a muscle keeps its own posed attachment and takes only scaled displacement from its cell', () => {
+  const file = {
+    volume: { bones: ['chest'] },
+    a: {
+      node: Float32Array.of(0,0,0, .02,0,0, 0,.02,0, 0,0,.02),
+      tet: Uint16Array.of(0,1,2,3),
+      bone: new Uint8Array(16),
+      share: Float32Array.from({length:16}, (_,i)=>+(i%4===0)),
+    },
+  }
+  const carrier=tissueCarrier(file)
+  const point=Float32Array.of(.005,.005,.005)
+  const tie=carrier.bind(point,Uint8Array.of(boneIndex('chest'),0,0,0),Uint8Array.of(255,0,0,0))
+  assert.equal(tie.sure[0],1)
+  const pose=still()
+  for(let i=0;i<COUNT;i++)pose.set([0,-1.2,0,1, 1.2,0,0,2, 0,0,1.2,0],12*i)
+  const posed=Float32Array.of(.2,.3,.4,1), out=posed.slice()
+  carrier.follow(pose)
+  carrier.move(tie,out)
+  assert.deepEqual(out,posed)
+  const delta=new Float32Array(12)
+  delta[3]=.008
+  carrier.take(delta)
+  carrier.follow(pose,.5)
+  carrier.move(tie,out)
+  assert.ok(Math.abs(out[0]-posed[0]-.008*.25*1.2*.5)<1e-7)
+  assert.deepEqual(out.slice(1),posed.slice(1))
+})
+
+test('exterior muscle sites sample the closest face, edge or corner without losing displacement',()=>{
+  const carrier=tissueCarrier({
+    volume:{bones:['chest']},
+    a:{
+      node:Float32Array.of(0,0,0, .02,0,0, 0,.02,0, 0,0,.02),
+      tet:Uint16Array.of(0,1,2,3),
+      bone:new Uint8Array(16),
+      share:Float32Array.from({length:16},(_,i)=>+(i%4===0))
+    }
+  })
+  for(const [p,expected] of [
+    [[.005,.006,-.002],[.45,.25,.3,0]],
+    [[.006,-.002,-.003],[.70,.30,0,0]],
+    [[-.003,-.001,-.002],[1,0,0,0]],
+    [[.014,.008,.004],[0,.60,.30,.10]]
+  ]){
+    const t=carrier.bind(p,Uint8Array.of(boneIndex('chest'),0,0,0),Uint8Array.of(255,0,0,0))
+    assert.equal(t.sure[0],1)
+    t.share.forEach((w,j)=>assert.ok(Math.abs(w-expected[j])<1e-6))
+  }
+})
+
+test('distance to an exterior muscle point is compared in metres across cells of different sizes',()=>{
+  const carrier=tissueCarrier({
+    volume:{bones:['chest']},
+    a:{
+      // Larger tetrahedron ends at z=0. The smaller one starts at z=6 mm.
+      node:Float32Array.of(0,0,0, 0,.03,0, .03,0,0, 0,0,-.03,
+                            0,0,.006, .01,0,.006, 0,.01,.006, 0,0,.016),
+      tet:Uint16Array.of(0,1,2,3,4,5,6,7),
+      bone:new Uint8Array(32),
+      share:Float32Array.from({length:32},(_,i)=>+(i%4===0))
+    }
+  })
+  const t=carrier.bind([.002,.003,.004],Uint8Array.of(boneIndex('chest'),0,0,0),Uint8Array.of(255,0,0,0))
+  assert.equal(t.sure[0],1)
+  assert.deepEqual([...t.node],[4,5,6,7])
+  t.share.forEach((w,j)=>assert.ok(Math.abs(w-[.5,.2,.3,0][j])<1e-6))
+})
+
+test('a close exterior match keeps searching for a nearer face on the same limb', () => {
+  // A narrow gap between opposing surfaces. Either face lies within
+  // the tolerance for the first match. The second face is nearer.
+  const gap = 2e-6
+  const carrier = tissueCarrier({
+    volume: { bones: ['humerus', 'humerus/1'] },
+    a: {
+      node: Float32Array.of(0,0,0, 0,.03,0, .03,0,0, 0,0,-.03,
+                            0,0,gap, .03,0,gap, 0,.03,gap, 0,0,.03),
+      tet: Uint16Array.of(0,1,2,3,4,5,6,7),
+      bone: new Uint8Array(32),
+      share: Float32Array.from({length:32}, (_,i) => +(i%4===0))
+    }
+  })
+  const right = boneIndex('humerus'), left = boneIndex('humerus', 1)
+  const t = carrier.bind([.002,.003,1.5e-6, .002,.003,1.5e-6, .002,.003,.5e-6],
+    Uint8Array.of(right,0,0,0, left,0,0,0, right,0,0,0),
+    Uint8Array.of(255,0,0,0, 255,0,0,0, 255,0,0,0))
+  assert.deepEqual([...t.sure], [1,0,1])
+  assert.deepEqual([...t.node], [4,5,6,7, 0,0,0,0, 0,1,2,3])
+})
+
+test('lumbar closure spreads trunk rotation across six discs', async () => {
+  const {discWeights}=await import('../src/engine/characters/layer-rig.js')
+  const {low,high}=discWeights()
+  for(const chain of [low,high]){
+    assert.equal(chain.length,6)
+    assert.ok(Math.abs(chain.reduce((a,b)=>a+b,0)-1)<1e-7)
+    assert.ok(chain.every(w=>w>0 && w<=.20))
+  }
+})
+
+test('the sliding sheet follows both shoulder blades and the rib-pelvis interface', async () => {
+  const {tissueSetup}=await import('../src/engine/characters/tissue.js')
+  const {slidingSupports}=await import('../src/engine/characters/tissue-glide.js')
+  const {tables}=tissueSetup(await read(),COUNT)
+  const before=tables.share.slice(),ids=slidingSupports(tables)
+  const w=new Float32Array(ids.buffer)
+  const blades=[0,1].map(s=>boneIndex('scapula',s))
+  const sliding=[0,0], waist=[0,0]
+  for(let i=0;i<tables.N;i++){
+    const a=5*i,b=tables.bone[4*i]
+    if(!ids[a])continue
+    const shares=w.slice(a+1,a+5)
+    assert.ok(shares.every(x=>0<=x && x<=1))
+    assert.ok(Math.abs(shares.reduce((s,x)=>s+x,0)-1)<1e-6)
+    if(!tables.hold[i])continue
+    if([boneIndex('pelvis'),boneIndex('chest')].includes(b)){waist[Number(tables.node[3*i+2]>0)]++;continue}
+    assert.ok(blades.includes(b)||[0,1].some(s=>b===boneIndex('clavicle',s)))
+    const side=blades.indexOf(b)
+    for(let k=0;k<4;k++){
+      const frame=(ids[a]>>>(8*k))&255
+      if(side>=0 && frame===boneIndex('chest') && shares[k]>.01)sliding[side]++
+    }
+  }
+  assert.ok(sliding.every(n=>n>0) && waist.every(n=>n>0))
+  assert.deepEqual(tables.share,before)
 })

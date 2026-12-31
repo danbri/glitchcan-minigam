@@ -4,7 +4,7 @@
 // A node may never go so far that a tetrahedron round it turns over, so no tetrahedron does. Record and values: docs/people-body/body-sdf.md, "The tissue volume".
 
 /** least: a cell never gets smaller than this part of its rest volume. guess: passes of the first guess; from `shrink` on it also gets shorter. swing: passes that take the swing back. reach: m, search for other skin. */
-export const RULES = Object.freeze({ least: 0.08, guess: 24, shrink: 17, swing: 12, reach: 0.04 })
+export const RULES = Object.freeze({ least: 0.08, retain: 0.999, guess: 24, shrink: 17, swing: 12, reach: 0.04 })
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], less = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 
 /** node (3 each), bone (4 each: matrix), share (4 each), hold (N/m), way (4 each: direction, N/m), tet (4 each), stuff (9 for each cell: shear, bulk, viscous time, fibre, density, muscle, direction), skin (3 for each triangle), limb (one for each node). */
@@ -20,11 +20,12 @@ export function tissueTables({ node, bone, share, hold, way, tet, stuff, skin, l
   const colour = new Int16Array(N).fill(-1); for (let i = 0; i < N; i++) { const used = new Set(); for (const r of round[i]) for (let k = 0; k < 4; k++) used.add(colour[tet[(r & ~3) + k]]); let c = 0; while (used.has(c)) c++; colour[i] = c }
   const colours = Array.from({ length: 1 + Math.max(...colour) }, (_, c) => Array.from({ length: N }, (_, i) => i).filter((i) => colour[i] === c))
   // How much a node may swing: 0 at a node that the bones hold, 1 from 5 cm away.
-  const held = Array.from({ length: N }, (_, i) => i).filter((i) => hold[i] > 0).map(at), far = Float32Array.from({ length: N }, (_, i) => { const p = at(i); let d = 1; for (const q of held) d = Math.min(d, (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2); const u = Math.min(1, Math.sqrt(d) / 0.05); return u * u * (3 - 2 * u) })
+  const depth = new Float32Array(N)
+  const held = Array.from({ length: N }, (_, i) => i).filter((i) => hold[i] > 0).map(at), far = Float32Array.from({ length: N }, (_, i) => { const p = at(i); let d = 1; for (const q of held) d = Math.min(d, (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2); depth[i] = Math.sqrt(d); const u = Math.min(1, depth[i] / 0.05); return u * u * (3 - 2 * u) })
   const stood = new Float32Array(3 * N), tri = skin.length / 3; for (let f = 0; f < tri; f++) { const q = [skin[3 * f], skin[3 * f + 1], skin[3 * f + 2]], p = q.map(at), c = cross(less(p[1], p[0]), less(p[2], p[0])); for (const i of q) { fan[i].push(f); for (let r = 0; r < 3; r++) stood[3 * i + r] += c[r] } }
   for (let i = 0; i < N; i++) { const l = Math.max(1e-12, Math.hypot(stood[3 * i], stood[3 * i + 1], stood[3 * i + 2])); for (let r = 0; r < 3; r++) stood[3 * i + r] /= l }
   const on = Uint32Array.from(fan.flatMap((f, i) => (f.length ? [i] : [])))
-  return { N, T, node, bone, share, hold, way, tet, stuff, skin, limb, matrices, muscles, grad, vol, mass, far, stood, on, round: list(round), fan: list(fan), order: list(colours), most: Math.max(...round.map((r) => r.length)) }
+  return { N, T, node, bone, share, hold, way, tet, stuff, skin, limb, matrices, muscles, grad, vol, mass, far, depth, stood, on, round: list(round), fan: list(fan), order: list(colours), most: Math.max(...round.map((r) => r.length)) }
 }
 const STILL = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0], still = (n) => Float32Array.from({ length: 12 * n }, (_, i) => STILL[i % 12])
 /** b after the inverse of a, for each matrix: matrices of a turn and a move with one size. */
@@ -54,7 +55,7 @@ export function tissueReference(tables, { slack, press, beat }) {
     from.set(base)
     for (let i = 0; i < N; i++) {
       const p = 3 * i, a = node[p], b = node[p + 1], c = node[p + 2]; let q0 = 0, q1 = 0, q2 = 0, u0 = 0, u1 = 0, u2 = 0
-      for (let k = 0; k < 4; k++) { const s = share[4 * i + k], m = 12 * bone[4 * i + k]; if (!s) continue; q0 += s * (M[m] * a + M[m + 1] * b + M[m + 2] * c + M[m + 3]); q1 += s * (M[m + 4] * a + M[m + 5] * b + M[m + 6] * c + M[m + 7]); q2 += s * (M[m + 8] * a + M[m + 9] * b + M[m + 10] * c + M[m + 11]); u0 += s * M[m + 4]; u1 += s * M[m + 5]; u2 += s * M[m + 6] }
+      for (let k = 0; k < 4; k++) { const s = share[4 * i + k], m = 12 * bone[4 * i + k]; if (!s) continue; q0 += s * (M[m] * a + M[m + 1] * b + M[m + 2] * c + M[m + 3]); q1 += s * (M[m + 4] * a + M[m + 5] * b + M[m + 6] * c + M[m + 7]); q2 += s * (M[m + 8] * a + M[m + 9] * b + M[m + 10] * c + M[m + 11]); u0 += s * M[m + 1]; u1 += s * M[m + 5]; u2 += s * M[m + 9] }
       base[p] = q0; base[p + 1] = q1; base[p + 2] = q2; down[p] = 9.81 * u0; down[p + 1] = 9.81 * u1 - 9.81; down[p + 2] = 9.81 * u2 // the rest shape is that of a standing person: her weight is in it. Only the change of direction acts.
       const m = 12 * bone[4 * i]; for (let r = 0; r < 3; r++) turned[4 * i + r] = M[m + 4 * r] * way[4 * i] + M[m + 4 * r + 1] * way[4 * i + 1] + M[m + 4 * r + 2] * way[4 * i + 2]; turned[4 * i + 3] = way[4 * i + 3]
     }
@@ -68,7 +69,10 @@ export function tissueReference(tables, { slack, press, beat }) {
     for (let pass = 0; pass < RULES.guess && some; pass++) {
       some = false; if (pass >= RULES.shrink) k *= 0.7; passes = pass + 1
       for (let i = 0; i < 3 * N; i++) x[i] = last[i] + k * d[i]
-      for (let t = 0; t < T; t++) { const j = ratio(x, t), w = size[t]; flag[t] = j < 0.3 * L || (j < L && j < 0.7 * w) || j < 0.3 * w ? 1 : 0; if (flag[t]) { some = true; for (let r = 0; r < 3; r++) mean[3 * t + r] = (d[3 * tet[4 * t] + r] + d[3 * tet[4 * t + 1] + r] + d[3 * tet[4 * t + 2] + r] + d[3 * tet[4 * t + 3] + r]) / 4 } }
+      // A rigid change of frame can round a compressed cell just below
+      // the absolute floor. Require it to keep its existing volume within
+      // 0.1% in that case. Rejecting even zero strain stalls the whole body.
+      for (let t = 0; t < T; t++) { const j = ratio(x, t), w = size[t]; flag[t] = j < Math.min(0.3 * L, RULES.retain * w) || (j < L && j < 0.7 * w) || j < 0.3 * w ? 1 : 0; if (flag[t]) { some = true; for (let r = 0; r < 3; r++) mean[3 * t + r] = (d[3 * tet[4 * t] + r] + d[3 * tet[4 * t + 1] + r] + d[3 * tet[4 * t + 2] + r] + d[3 * tet[4 * t + 3] + r]) / 4 } }
       if (some) for (let i = 0; i < N; i++) { let c = 0, m0 = 0, m1 = 0, m2 = 0; for (let e = round.start[i]; e < round.start[i + 1]; e++) { const t = round.all[e] >> 2; if (flag[t]) { c++; m0 += mean[3 * t]; m1 += mean[3 * t + 1]; m2 += mean[3 * t + 2] } } if (c) { const p = 3 * i; d[p] += 0.7 * (m0 / c - d[p]); d[p + 1] += 0.7 * (m1 / c - d[p + 1]); d[p + 2] += 0.7 * (m2 / c - d[p + 2]) } }
     }
     if (some) { x.set(last); refused++ }
@@ -106,7 +110,25 @@ export function tissueReference(tables, { slack, press, beat }) {
       const soft = vol[t] * stuff[o], bulk = vol[t] * stuff[o + 1], push = bulk * (j - 1 - stuff[o] / stuff[o + 1]), oil = soft * stuff[o + 2] / h, z = (soft + oil) * (g0 * g0 + g1 * g1 + g2 * g2)
       f0 -= push * e0 + soft * (F0 * g0 + F3 * g1 + F6 * g2) + oil * w0; f1 -= push * e1 + soft * (F1 * g0 + F4 * g1 + F7 * g2) + oil * w1; f2 -= push * e2 + soft * (F2 * g0 + F5 * g1 + F8 * g2) + oil * w2
       a0 += bulk * e0 * e0 + z; a1 += bulk * e0 * e1; a2 += bulk * e0 * e2; a3 += bulk * e1 * e1 + z; a4 += bulk * e1 * e2; a5 += bulk * e2 * e2 + z
-      if (stuff[o + 3] > 0) { const d0 = stuff[o + 6], d1 = stuff[o + 7], d2 = stuff[o + 8]; let u0 = F0 * d0 + F3 * d1 + F6 * d2, u1 = F1 * d0 + F4 * d1 + F7 * d2, u2 = F2 * d0 + F5 * d1 + F8 * d2; const l = Math.max(1e-6, Math.hypot(u0, u1, u2)), y = g0 * d0 + g1 * d1 + g2 * d2, k = vol[t] * stuff[o + 3] / 0.3, a = l > 0.7 ? k * act[stuff[o + 5]] : 0, b = l > 1 ? k * slack : 0, q = (a * (l - 0.7) + b * (l - 1)) * y, s = (a + b) * y * y; u0 /= l; u1 /= l; u2 /= l; f0 -= q * u0; f1 -= q * u1; f2 -= q * u2; a0 += s * u0 * u0; a1 += s * u0 * u1; a2 += s * u0 * u2; a3 += s * u1 * u1; a4 += s * u1 * u2; a5 += s * u2 * u2 }
+      if (stuff[o + 3] > 0) {
+        const k = vol[t] * stuff[o + 3] / 0.3
+        const first = tables.families?.start[t] ?? 0
+        const data = tables.families?.data
+        const count = first ? data[first] : 0
+        for (let path = 0; path <= count; path++) {
+          const row = first + 1 + 5 * (path - 1)
+          const index = path ? row + 2 : o + 6, dir = path ? data : stuff
+          const d0 = dir[index], d1 = dir[index+1], d2 = dir[index+2]
+          let u0 = F0*d0 + F3*d1 + F6*d2, u1 = F1*d0 + F4*d1 + F7*d2, u2 = F2*d0 + F5*d1 + F8*d2
+          const l = Math.max(1e-6, Math.hypot(u0,u1,u2)), y = g0*d0 + g1*d1 + g2*d2
+          const signal = path ? data[row+1]*act[data[row]] : first ? 0 : act[stuff[o+5]]
+          const a = l > .7 ? k*signal : 0, b = !path && l > 1 ? k*slack : 0
+          const q = (a*(l-.7) + b*(l-1))*y, s = (a+b)*y*y
+          u0 /= l; u1 /= l; u2 /= l
+          f0 -= q*u0; f1 -= q*u1; f2 -= q*u2
+          a0 += s*u0*u0; a1 += s*u0*u1; a2 += s*u0*u2; a3 += s*u1*u1; a4 += s*u1*u2; a5 += s*u2*u2
+        }
+      }
     }
     const pull = (e, k, w0, w1, w2) => { f0 += k * e * w0; f1 += k * e * w1; f2 += k * e * w2; a0 += k * w0 * w0; a1 += k * w0 * w1; a2 += k * w0 * w2; a3 += k * w1 * w1; a4 += k * w1 * w2; a5 += k * w2 * w2 }, q = 4 * i
     if (turned[q + 3]) pull((base[p] - X) * turned[q] + (base[p + 1] - Y) * turned[q + 1] + (base[p + 2] - Z) * turned[q + 2], turned[q + 3], turned[q], turned[q + 1], turned[q + 2])

@@ -1,0 +1,572 @@
+{
+  "policy": "stance.json, v2 zero extension",
+  "source": "8eb95071b",
+  "test": "Frozen rise without exploration, flat floor, no distractors. Impulses in N s after 0.8 s. Balance is a separate --recovery run.",
+  "reference": {
+    "model": "bend",
+    "peakReplayError": 6.143435418715093e-07,
+    "falls": [
+      {
+        "push": [
+          -99,
+          1
+        ],
+        "ticks": 2159,
+        "headN": 2453.479248046875,
+        "selfHeadN": 0,
+        "grounded": true,
+        "riseTicks": 1456,
+        "sitHold": 0,
+        "fingerHold": 2,
+        "recovered": false
+      },
+      {
+        "push": [
+          -84,
+          1
+        ],
+        "ticks": 2159,
+        "headN": 5367.1171875,
+        "selfHeadN": 0,
+        "grounded": true,
+        "riseTicks": 1436,
+        "sitHold": 0,
+        "fingerHold": 3,
+        "recovered": false
+      },
+      {
+        "push": [
+          -51,
+          1
+        ],
+        "ticks": 2159,
+        "headN": 2175.297119140625,
+        "selfHeadN": 490.4898986816406,
+        "grounded": true,
+        "riseTicks": 1638,
+        "sitHold": 85,
+        "satAt": 521,
+        "plantHold": 0,
+        "assistHold": 0,
+        "fingerHold": 0,
+        "bestLoad": 0,
+        "liftHold": 0,
+        "recovered": false
+      },
+      {
+        "push": [
+          -45,
+          1
+        ],
+        "ticks": 2159,
+        "headN": 0,
+        "selfHeadN": 364.9509582519531,
+        "grounded": true,
+        "riseTicks": 1349,
+        "sitHold": 37,
+        "fingerHold": 0,
+        "recovered": false
+      },
+      {
+        "push": [
+          -42,
+          1
+        ],
+        "ticks": 2159,
+        "headN": 0,
+        "selfHeadN": 367.902587890625,
+        "grounded": true,
+        "riseTicks": 1340,
+        "sitHold": 1136,
+        "satAt": 971,
+        "plantHold": 958,
+        "plantedAt": 1224,
+        "assistHold": 0,
+        "fingerHold": 0,
+        "bestLoad": 0.378034629442896,
+        "highestSupportedHip": 0.08952268958091736,
+        "lightestSeat": 0.6500023603439331,
+        "liftHold": 0,
+        "recovered": false
+      },
+      {
+        "push": [
+          -38,
+          1
+        ],
+        "ticks": 2159,
+        "headN": 0,
+        "selfHeadN": 421.104736328125,
+        "grounded": true,
+        "riseTicks": 1323,
+        "sitHold": 1113,
+        "satAt": 998,
+        "plantHold": 817,
+        "plantedAt": 1123,
+        "assistHold": 40,
+        "fingerHold": 0,
+        "bestLoad": 0.48692728172649036,
+        "loadedAt": 1101,
+        "highestSupportedHip": 0.0967453122138977,
+        "lightestSeat": 0.061028189957141876,
+        "liftHold": 0,
+        "recovered": false
+      }
+    ],
+    "balance": {
+      "runs": [
+        {
+          "push": [
+            0,
+            0
+          ],
+          "fall": null,
+          "swingMs": null,
+          "low": 0.9575252532958984,
+          "steps": 0,
+          "latePath": 2.34215559533298e-06,
+          "lateSpeed": 8.264101625786853e-06,
+          "lateTravel": 5.780427171537692e-07
+        },
+        {
+          "push": [
+            -18,
+            0
+          ],
+          "fall": null,
+          "swingMs": 333,
+          "low": 0.9290198683738708,
+          "steps": 1,
+          "latePath": 4.314486744816154e-05,
+          "lateSpeed": 5.917739501187096e-05,
+          "lateTravel": 2.5006475016417498e-05
+        },
+        {
+          "push": [
+            0,
+            -18
+          ],
+          "fall": null,
+          "swingMs": null,
+          "low": 0.9569979310035706,
+          "steps": 0,
+          "latePath": 3.5306191046090865e-06,
+          "lateSpeed": 8.544576706594934e-06,
+          "lateTravel": 1.994509432193795e-07
+        },
+        {
+          "push": [
+            -26,
+            0
+          ],
+          "fall": 376,
+          "swingMs": 100,
+          "low": 0.49913695454597473,
+          "steps": 1,
+          "latePath": 0,
+          "lateSpeed": 0
+        },
+        {
+          "push": [
+            0,
+            -26
+          ],
+          "fall": 352,
+          "swingMs": 100,
+          "low": 0.5199499130249023,
+          "steps": 2,
+          "latePath": 0,
+          "lateSpeed": 0
+        },
+        {
+          "push": [
+            -34,
+            0
+          ],
+          "fall": 456,
+          "swingMs": 67,
+          "low": 0.5298835635185242,
+          "steps": 2,
+          "latePath": 0,
+          "lateSpeed": 0
+        },
+        {
+          "push": [
+            0,
+            -34
+          ],
+          "fall": 320,
+          "swingMs": 100,
+          "low": 0.5305682420730591,
+          "steps": 1,
+          "latePath": 0,
+          "lateSpeed": 0
+        },
+        {
+          "push": [
+            18,
+            0
+          ],
+          "fall": null,
+          "swingMs": null,
+          "low": 0.955358624458313,
+          "steps": 0,
+          "latePath": 6.155516198157729e-06,
+          "lateSpeed": 8.583528182230414e-06,
+          "lateTravel": 5.5682213655114205e-06
+        },
+        {
+          "push": [
+            0,
+            18
+          ],
+          "fall": null,
+          "swingMs": null,
+          "low": 0.9567590355873108,
+          "steps": 0,
+          "latePath": 3.25894490487553e-06,
+          "lateSpeed": 1.0834456827035825e-05,
+          "lateTravel": 1.1049003155600844e-06
+        },
+        {
+          "push": [
+            26,
+            0
+          ],
+          "fall": 600,
+          "swingMs": 100,
+          "low": 0.5058994889259338,
+          "steps": 3,
+          "latePath": 0,
+          "lateSpeed": 0
+        },
+        {
+          "push": [
+            0,
+            26
+          ],
+          "fall": 352,
+          "swingMs": 100,
+          "low": 0.5232682824134827,
+          "steps": 2,
+          "latePath": 0,
+          "lateSpeed": 0
+        },
+        {
+          "push": [
+            34,
+            0
+          ],
+          "fall": 432,
+          "swingMs": 100,
+          "low": 0.5009020566940308,
+          "steps": 3,
+          "latePath": 0,
+          "lateSpeed": 0
+        },
+        {
+          "push": [
+            0,
+            34
+          ],
+          "fall": 320,
+          "swingMs": 100,
+          "low": 0.5339271426200867,
+          "steps": 1,
+          "latePath": 0,
+          "lateSpeed": 0
+        }
+      ],
+      "duration": 1440,
+      "recovery": {
+        "trials": 12,
+        "standing": 4,
+        "settled": 4,
+        "settledWithStep": 1
+      }
+    }
+  },
+  "revised": {
+    "model": "bend-new",
+    "peakReplayError": 5.635266229209179e-07,
+    "falls": [
+      {
+        "push": [
+          -99,
+          1
+        ],
+        "ticks": 2159,
+        "headN": 2470.989990234375,
+        "selfHeadN": 0,
+        "grounded": true,
+        "riseTicks": 1456,
+        "sitHold": 0,
+        "fingerHold": 2,
+        "recovered": false
+      },
+      {
+        "push": [
+          -84,
+          1
+        ],
+        "ticks": 2159,
+        "headN": 4353.640625,
+        "selfHeadN": 0,
+        "grounded": true,
+        "riseTicks": 1437,
+        "sitHold": 0,
+        "fingerHold": 1,
+        "recovered": false
+      },
+      {
+        "push": [
+          -51,
+          1
+        ],
+        "ticks": 2159,
+        "headN": 0,
+        "selfHeadN": 679.9329833984375,
+        "grounded": true,
+        "riseTicks": 1585,
+        "sitHold": 1427,
+        "satAt": 574,
+        "plantHold": 1367,
+        "plantedAt": 757,
+        "assistHold": 4,
+        "fingerHold": 2,
+        "bestLoad": 0.36902886087244213,
+        "highestSupportedHip": 0.0982576385140419,
+        "lightestSeat": 0.44602280855178833,
+        "liftHold": 0,
+        "recovered": false
+      },
+      {
+        "push": [
+          -45,
+          1
+        ],
+        "ticks": 2159,
+        "headN": 1926.018798828125,
+        "selfHeadN": 424.3133544921875,
+        "grounded": true,
+        "riseTicks": 1619,
+        "sitHold": 85,
+        "satAt": 540,
+        "plantHold": 0,
+        "assistHold": 0,
+        "fingerHold": 1,
+        "bestLoad": 0,
+        "liftHold": 0,
+        "recovered": false
+      },
+      {
+        "push": [
+          -42,
+          1
+        ],
+        "ticks": 2159,
+        "headN": 0,
+        "selfHeadN": 263.06005859375,
+        "grounded": true,
+        "riseTicks": 1344,
+        "sitHold": 39,
+        "fingerHold": 0,
+        "recovered": false
+      },
+      {
+        "push": [
+          -38,
+          1
+        ],
+        "ticks": 2159,
+        "headN": 0,
+        "selfHeadN": 325.00537109375,
+        "grounded": true,
+        "riseTicks": 1324,
+        "sitHold": 1126,
+        "satAt": 978,
+        "plantHold": 964,
+        "plantedAt": 1218,
+        "assistHold": 0,
+        "fingerHold": 0,
+        "bestLoad": 0.4291188500144265,
+        "highestSupportedHip": 0.09094684571027756,
+        "lightestSeat": 0.33228448033332825,
+        "liftHold": 0,
+        "recovered": false
+      }
+    ],
+    "balance": {
+      "runs": [
+        {
+          "push": [
+            0,
+            0
+          ],
+          "fall": null,
+          "swingMs": null,
+          "low": 0.9575248956680298,
+          "steps": 0,
+          "latePath": 3.424312240057732e-06,
+          "lateSpeed": 6.868802633400385e-06,
+          "lateTravel": 7.997760145838267e-07
+        },
+        {
+          "push": [
+            -18,
+            0
+          ],
+          "fall": null,
+          "swingMs": 333,
+          "low": 0.9322125315666199,
+          "steps": 1,
+          "latePath": 2.366896997301063e-05,
+          "lateSpeed": 1.686373602727897e-05,
+          "lateTravel": 1.3291301203356837e-06
+        },
+        {
+          "push": [
+            0,
+            -18
+          ],
+          "fall": null,
+          "swingMs": null,
+          "low": 0.9569979310035706,
+          "steps": 0,
+          "latePath": 4.094922704302015e-06,
+          "lateSpeed": 1.0201090764147345e-05,
+          "lateTravel": 5.190901631927515e-07
+        },
+        {
+          "push": [
+            -26,
+            0
+          ],
+          "fall": 368,
+          "swingMs": 100,
+          "low": 0.5088039636611938,
+          "steps": 1,
+          "latePath": 0,
+          "lateSpeed": 0
+        },
+        {
+          "push": [
+            0,
+            -26
+          ],
+          "fall": 352,
+          "swingMs": 100,
+          "low": 0.5217857360839844,
+          "steps": 2,
+          "latePath": 0,
+          "lateSpeed": 0
+        },
+        {
+          "push": [
+            -34,
+            0
+          ],
+          "fall": 448,
+          "swingMs": 67,
+          "low": 0.5269297361373901,
+          "steps": 2,
+          "latePath": 0,
+          "lateSpeed": 0
+        },
+        {
+          "push": [
+            0,
+            -34
+          ],
+          "fall": 320,
+          "swingMs": 100,
+          "low": 0.5016656517982483,
+          "steps": 1,
+          "latePath": 0,
+          "lateSpeed": 0
+        },
+        {
+          "push": [
+            18,
+            0
+          ],
+          "fall": null,
+          "swingMs": null,
+          "low": 0.9553583860397339,
+          "steps": 0,
+          "latePath": 6.1703998922689375e-06,
+          "lateSpeed": 1.2117273388837289e-05,
+          "lateTravel": 5.765108261426487e-06
+        },
+        {
+          "push": [
+            0,
+            18
+          ],
+          "fall": null,
+          "swingMs": null,
+          "low": 0.9567573666572571,
+          "steps": 0,
+          "latePath": 2.380879517704913e-06,
+          "lateSpeed": 7.1735846161629085e-06,
+          "lateTravel": 6.085492889639102e-07
+        },
+        {
+          "push": [
+            26,
+            0
+          ],
+          "fall": 648,
+          "swingMs": 100,
+          "low": 0.4682645797729492,
+          "steps": 6,
+          "latePath": 0,
+          "lateSpeed": 0
+        },
+        {
+          "push": [
+            0,
+            26
+          ],
+          "fall": 352,
+          "swingMs": 100,
+          "low": 0.5227527022361755,
+          "steps": 2,
+          "latePath": 0,
+          "lateSpeed": 0
+        },
+        {
+          "push": [
+            34,
+            0
+          ],
+          "fall": 432,
+          "swingMs": 100,
+          "low": 0.5200071334838867,
+          "steps": 2,
+          "latePath": 0,
+          "lateSpeed": 0
+        },
+        {
+          "push": [
+            0,
+            34
+          ],
+          "fall": 312,
+          "swingMs": 100,
+          "low": 0.535646915435791,
+          "steps": 1,
+          "latePath": 0,
+          "lateSpeed": 0
+        }
+      ],
+      "duration": 1440,
+      "recovery": {
+        "trials": 12,
+        "standing": 4,
+        "settled": 4,
+        "settledWithStep": 1
+      }
+    }
+  }
+}

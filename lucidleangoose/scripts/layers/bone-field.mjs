@@ -31,8 +31,8 @@ function shell(raw, { lo, h, n }, { centre, thick, spread }) {
  * thin: m, a sheet of bone that is thinner than the cells keeps this much on each side of its surface.
  * add(p, d): last change of the distance (for example sockets round the teeth). seams: also return the bricks of the seams between the parts (difference of the two nearest parts, m).
  */
-export function boneField(parts, { h = 0.001, band = 0.003, join = 0.003, soft = 0.001, dome = null, add = null, seams = false, thin = 0 } = {}) {
-  const wide = 0.008, lo = [9, 9, 9], hi = [-9, -9, -9], list = parts.map((p) => rounded(p)), boxes = list.map((p) => box(p.points))
+export function boneField(parts, { h = 0.001, band = 0.003, join = 0.003, soft = 0.001, dome = null, add = null, seams = false, thin = 0, roundingLimit = Infinity } = {}) {
+  const wide = 0.008, lo = [9, 9, 9], hi = [-9, -9, -9], list = parts.map((p) => rounded(p, 2, roundingLimit)), boxes = list.map((p) => box(p.points))
   for (const b of boxes) for (let k = 0; k < 3; k++) { lo[k] = min(lo[k], b.lo[k]); hi[k] = max(hi[k], b.hi[k]) }
   for (let k = 0; k < 3; k++) lo[k] = (floor(lo[k] / h / 8) - 1) * h * 8
   const size = hi.map((v, k) => ceil((v - lo[k]) / h / 8) + 1), n = size.map((v) => 8 * v + 1), all = n[0] * n[1] * n[2]; let d = new Float32Array(all).fill(wide); const one = seams && new Float32Array(all).fill(wide), two = seams && new Float32Array(all).fill(wide)

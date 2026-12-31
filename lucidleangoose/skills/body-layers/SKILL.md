@@ -19,8 +19,8 @@ Records with all numbers: `docs/people-body/body-sdf.md` (head field, bones, mus
 
 ## Limits that stay
 - An adult woman of 33 as in an anatomy atlas or a life class. Neutral pose, light and camera. She starts dressed. All rules for the unclothed body: the skill `person-bodies`.
-- The owner decided on 23 December that her complete body is wrapped in skin and looks like a normal person. No picture of the body in the repository. Do not make a picture of it without clothes or underwear.
-- In a shipped app (`SHIPPED=1`) plain underwear is drawn wherever skin or fat of the body shows (`DRESSED` in `src/engine/shipped.js`). In development, also on the site, it is a garment as any other (owner's decision, 23 December 2026). In a shipped app no operation on it, on skin or on fat gets round this (`withGarment()`, record: sdf-body.md, "The lock in a shipped app"). Without it the body is shown at the level of a classical sculpture, with no explicit genital detail. No gore, no corpse, no likeness of a real person.
+- Keep the body continuous under garments. Use numeric regression checks and keep captures out of the repository.
+- For Ana, clothing is independent of anatomy. Skin, Design and Edit body clear all garments. Worn controls each item. Preserve those choices in saved views and tools, and restore them on editor exit. No build flag may force a garment on. Use the same illustrated surface across head, hands and body. No gore, corpse or likeness of a real person.
 - No special control, camera or emphasis for soft tissue of breasts or buttocks.
 
 ## Sources
@@ -77,7 +77,7 @@ The solver of the joints moves the bones. The tissue follows and gives no force 
 - Thin tendons break in cells of 2 mm: make them a little thicker, and take away loose crumbs (the bake does both).
 - The back is dark in the scene light: use the layer operation `light`, front 0.35, for pictures.
 - Muscles are in the app since build C. A new part of the inside goes in only after its picture is approved.
-- A half-and-half view uses her skin with the underwear. The old shirt and trousers are too small for this body.
+- Show whole layers by default. Apply a cut only on explicit request.
 
 ## Bake of head and bones
 - Skin: `node scripts/layers/head-sdf.mjs`. Run it after each change of the shape of the face, also after a change of age or eye width: copy these from `docs/studies/faces/head.js` into `scripts/layers/ana-face.mjs` first. The app stops with a message when the bake is old (more than 0.5 mm away), and then bones and organs do not open. Only a run of the app shows it; the bake itself says all is well. After it: the bones, then `organs.py` (the brain fits in the skull). The line "edges of the cage that jump in the texture" must say 0.

@@ -24,6 +24,9 @@ export function matricesOf(pose) {
   const get = (b, side) => (done[b + side] ??= (() => { const [up, joint] = TREE[b], p = J[joint].map((v, i) => (i === 2 && side ? -v : v) / 1000), own = about((side && TREE[b][0] && b !== 'chest' ? pose[b + '/1'] : pose[b]) ?? [0, 0, 0], p); if (!up) own[7] -= (pose.drop ?? 0) / 1000; return up ? mul(get(up, side), own) : own })())
   for (const side of [0, 1]) {
     for (const b of Object.keys(TREE)) M.set(get(b, side), 12 * BONE_INDEX[b][side])
+    // The bake has no active CMC rotation. MC V and its hypothenar
+    // pad start in the palm frame. A zero row collapses both to (0,0,0).
+    M.set(get('palm',side),12*BONE_INDEX.hypothenar[side])
     for (const [b, m] of Object.entries(fingers(HANDS[(side && pose['hand/1']) || pose.hand || 'relaxed']))) M.set(mul(get('palm', side), side ? m.map((v, i) => ([2, 6, 8, 9, 11].includes(i) ? -v : v)) : m), 12 * BONE_INDEX[b][side])
   }
   return M

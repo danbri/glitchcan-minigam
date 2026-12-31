@@ -1,3 +1,4 @@
+import { latticeFlights } from './field-explode.js'
 // Muscles, tendons and fascia as signed distance that bends with the bones, drawn by rays (WebGPU). Each brick (8 cells) is one cell of a lattice: its eight
 // corners follow the bones, and in it the ray marches through the distance at rest. The right side is stored, the left side is its mirror.
 // Data: scripts/layers/body-muscles-bake.mjs. Record: docs/people-body/body-sdf.md, "Muscles and tendons".
@@ -7,7 +8,7 @@ import { brickSlopes } from './brick-slope.js'
 import { muscleShapes } from './muscle-shapes.js'
 import { N } from '../ana/look.js'
 import { LAYER_PARTS, layer } from '../person-layers.js'
-import { boneIndex } from './layer-rig.js'
+import { organData } from './organ-bind.js'
 import { broadBack, ownCorners } from './broad-back.js'
 import { breathe, organBend, organWays, wallWays } from './breathing.js'
 import { projectionWGSL } from '../planet-light.js'
@@ -22,7 +23,17 @@ const common = (bricks, corners, band, row) => grainWGSL + /* wgsl */ `
 @group(2) @binding(5) var slopes:texture_3d<f32>;               // way out of the surface at each voxel, with the neighbour bricks
 const BRICKS=${bricks}u; const CORNERS=${corners}u; const BAND=${band}; const ROW=${row}u;
 struct Cell{ @builtin(position) pos:vec4f, @location(0) @interpolate(perspective,centroid) p:vec3f, @location(1) @interpolate(perspective,centroid) u:vec3f, @location(2) @interpolate(flat) id:u32 }
-fn placeOf(id:u32,k:u32)->vec3f{ let b=id%BRICKS; return placed[cells[8u*b+k]+select(0u,CORNERS,id>=BRICKS)].xyz; }
+struct Flight { a:vec4f, b:vec4f, c:vec4f, pivot:vec4u }
+struct Paths { enabled:u32, groups:u32, piece:array<u32,${bricks}>, path:array<Flight> }
+@group(2) @binding(6) var<storage,read> paths:Paths;
+fn placeOf(id:u32,k:u32)->vec3f{
+ let b=id%BRICKS; let q=placed[cells[8u*b+k]+select(0u,CORNERS,id>=BRICKS)].xyz;
+ if(paths.enabled==0u){return q;}
+ let f=paths.path[paths.piece[b]+select(0u,paths.groups,id>=BRICKS)];
+ let pivot=placed[f.pivot.x].xyz;
+ let p=vec4f(q-pivot,1.);
+ return pivot+vec3f(dot(f.a,p),dot(f.b,p),dot(f.c,p));
+}
 fn cube(i:u32,id:u32)->vec4f{ // place in the world, a little larger than the cell, and the number of the corner
  let C=array<u32,36>(0u,2u,1u,1u,2u,3u, 4u,5u,6u,5u,7u,6u, 0u,1u,4u,1u,5u,4u, 2u,6u,3u,3u,6u,7u, 0u,4u,2u,2u,4u,6u, 1u,3u,5u,3u,7u,5u);
  let c=C[select(i,3u*(i/3u)+(3u-i%3u)%3u,id>=BRICKS)]; let p=placeOf(id,c); let o=placeOf(id,7u-c); return vec4f(p+(p-o)*.02,f32(c)); }
@@ -47,10 +58,8 @@ fn march(id:u32,p:vec3f,exit:vec3f,ray:vec3f)->Hit{
 `
 /** Matt colours of a school book, linear. */
 const ORGANS = { diaphragm: [0.56, 0.27, 0.22], kidneys: [0.36, 0.14, 0.12], brain: [0.62, 0.45, 0.4], lungs: [0.6, 0.36, 0.35], heart: [0.42, 0.13, 0.12], liver: [0.31, 0.13, 0.095], stomach: [0.66, 0.4, 0.27], smallbowel: [0.68, 0.45, 0.33], largebowel: [0.55, 0.31, 0.21] }
-/** The file of scripts/layers/organs.py in the form of the muscles: one side only, bones by the names of the tissue volume; 255 is the head. */
-function organData({ muscles, a }) { const bones = muscles.bones.map((b) => boneIndex(b.replace(/\/1$/, ''), b.endsWith('/1') ? 1 : 0)), bone = new Uint8Array(2 * a.bone.length); for (let i = 0; i < a.bone.length; i++) bone[8 * (i >> 2) + (i & 3)] = bone[8 * (i >> 2) + 4 + (i & 3)] = a.bone[i] === 255 ? 16 : bones[a.bone[i]]; return { muscles, a: { ...a, bone } } }
 /** Where a covering hides the muscles: rest pose, m. A muscle is not drawn under a covering that is whole and not cut there, because in some poses the tissue still comes through the form of the skin (record: "Under the skin in poses"). The skin has only the neck, the forearms and the hands; elsewhere it is the form in its suit, which is drawn only while the skin is whole (needsForm in person-layers.js, actor.js). */
-const coverCode = /* wgsl */ `
+export const coverCode = /* wgsl */ `
 fn whole(k:mat4x4f,rest:vec3f)->bool{ return k[0].x>=1.&&!(any(k[2].xyz!=vec3f(0.))&&dot(k[2].xyz,rest)>k[2].w); }
 fn covered(rest:vec3f)->bool{ let y=rest.y; let arm=abs(rest.z)>.178&&y<1.32; let neck=!arm&&y>1.462-.32*rest.x; let low=arm&&y<1.01;
  if(neck||low){ return whole(K[${N.skin}],rest)||(low&&y>.915&&whole(K[${N.fat}],rest))||(low&&y>.9&&whole(K[${N.shirt}],rest)); }
@@ -85,7 +94,10 @@ export async function muscleBodies({ device, asset, light, data, breath = null, 
   const wayOut = device.createTexture({ label: 'Muscles · slope', size: atlas.size, dimension: '3d', format: 'rgba8snorm', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST }); device.queue.writeTexture({ texture: wayOut }, slopes, { bytesPerRow: 4 * atlas.size[0], rowsPerImage: atlas.size[1] }, atlas.size)
   const rest = new Float32Array(4 * corners); for (let i = 0; i < corners; i++) rest.set(corner.subarray(3 * i, 3 * i + 3), 4 * i)
   const placed = new Float32Array(8 * corners), store = (l, d) => asset('Muscles · ' + l, d, U.STORAGE), places = store('places', placed)
-  const list = [texture.createView(), device.createSampler({ magFilter: 'linear', minFilter: 'linear' }), store('cells', cell), places, store('rest', rest), wayOut.createView()]
+  const flights=latticeFlights({groups,cell,corner,single})
+  const paths=store('field transforms',flights.data)
+  let spread=0
+  const list = [texture.createView(), device.createSampler({ magFilter: 'linear', minFilter: 'linear' }), store('cells', cell), places, store('rest', rest), wayOut.createView(), paths]
   const layout = device.createBindGroupLayout({ entries: list.map((r, binding) => ({ binding, visibility: V | S, ...(r instanceof GPUSampler ? { sampler: {} } : r instanceof GPUBuffer ? { buffer: { type: 'read-only-storage' } } : { texture: { viewDimension: '3d' } }) })) })
   const group = device.createBindGroup({ layout, entries: list.map((r, binding) => ({ binding, resource: r instanceof GPUBuffer ? { buffer: r } : r })) }), empty = device.createBindGroupLayout({ entries: [] }), nothing = device.createBindGroup({ layout: empty, entries: [] })
   const check = async (code) => { const module = device.createShaderModule({ label: 'Muscles · distance', code }), wrong = (await module.getCompilationInfo()).messages.find((m) => m.type === 'error'); if (wrong) throw Error('Muscles ' + wrong.lineNum + ':' + wrong.linePos + ' ' + wrong.message); return module }
@@ -98,16 +110,27 @@ export async function muscleBodies({ device, asset, light, data, breath = null, 
   const sides = single ? [1] : [1, -1], bonesOf = (s) => Uint8Array.from({ length: 4 * corners }, (_, i) => data.a.bone[8 * (i >> 2) + (s < 0 ? 4 : 0) + (i & 3)])
   const air = breath && sides.map((s) => { const bones = bonesOf(s); return single ? { bones, bend: organBend(breath, data.muscles, data.a), ways: organWays(breath, data.muscles, data.a) } : wallWays(breath, restOf(s), bones, data.a.share) })
   const back = single ? [] : sides.map((side) => broadBack({ own: data.own, cell, rest: restOf(side), bones: bonesOf(side), shares: data.a.share, side }))
-  let painted = null, bound = null, join = null, mend = null; const shown = new Set(groups.map((g) => g.name))
+  let painted = null, project = null, join = null, mend = null; const shown = new Set(groups.map((g) => g.name))
   const draw = (pass, on) => { pass.setBindGroup(1, nothing); pass.setBindGroup(2, group); for (const g of groups) if (g.count && shown.has(g.name) && on[id.get(g)] > 0) { pass.draw(36, g.count, 0, g.first); if (!single) pass.draw(36, g.count, 0, g.first + count) } }
   return {
+    explode(amount) {
+      if(spread===amount)return
+      spread=amount
+      device.queue.writeBuffer(paths,0,flights.update(amount))
+    },
     get painted() { return !!painted }, groups, shapes, bricks: count, corners, bytes: 5 * atlas.data.length + cell.byteLength, places: placed,
     /** Which groups are drawn: names, or null for all. */
     show(names) { shown.clear(); for (const g of groups) if (!names || names.includes(g.name)) shown.add(g.name) },
-    /** M: 12 numbers for each matrix (layer-rig.js). carrier: tissueCarrier() that has followed M; without it the muscles follow the bones and keep their volume by width. amount: breaths above the end of a quiet breath out. */
-    update(M, carrier = null, amount = 0) {
-      shapes.place(M, placed, !carrier)
-      if (carrier) { bound ??= sides.map((s) => carrier.bind(restOf(s), bonesOf(s), data.a.share)); bound.forEach((b, s) => carrier.move(b, placed, s * corners)) }
+    /** M: 12 numbers for each matrix (layer-rig.js). lattice: live solver binding; without it the muscles follow the bones and keep their volume by width. amount: breaths above the end of a quiet breath out. */
+    update(M, lattice = null, amount = 0) {
+      if (lattice) {
+        project ??= lattice.bind(sides.map((s,i)=>({
+          rest:restOf(s), bones:bonesOf(s), shares:data.a.share, air:air?.[i], back:back[i], cavity:data.cavity,
+        })), places)
+        project(amount)
+        return
+      }
+      shapes.place(M, placed)
       back.forEach((b, s) => b.move(M, placed, s * corners))
       air?.forEach((a, s) => breathe(a, amount, M, a.bones, data.a.share, placed, s * corners))
       device.queue.writeBuffer(places, 0, placed)
@@ -116,7 +139,7 @@ export async function muscleBodies({ device, asset, light, data, breath = null, 
     async joinSkin() { join = await (await import('./skin-join.js')).createSkinJoin({ device }, { places, cells: list[2], rest: bothSides(), count: { corners, cells: count } }) },
     /** Put cells right that a movement turns over (cell-mend.js); figure() and settle() as for the join. */
     async mendCells() { mend = await createCellMend({ device }, { places, cells: list[2], rest: bothSides(), count: { corners, cells: count } }) },
-    figure(matrices, air = 0) { join?.update(matrices, air); mend?.update(matrices) },
+    figure(matrices, air = 0, surfacePose = null) { join?.update(matrices, air, surfacePose); mend?.update(matrices) },
     settle(cmd) { join?.place(cmd); mend?.place(cmd) },
     /** wgsl: layered(3) of ../ana/look.js, layout: its table, targets: colour and number. */
     async paintWith({ wgsl, layout: table, targets }) { painted = await pipe(light.wgsl + (/fn project\(/.test(light.wgsl) ? '' : projectionWGSL) + wgsl + shared + seenWGSL(true) + (single ? '' : coverCode) + pictureCode(sinew, muscles.map((g, i) => [g.first + g.count, layer(id.get(g)).n + 'u']).reverse(), single ? groups.map((g) => [g.first + g.count, ORGANS[g.name].join()]).reverse() : []), ['cellVertex', 'cellFragment'], light.layout, [table], { targets, count: samples, compare: 'greater' }) },

@@ -51,6 +51,9 @@ export function swingPatches({ pos, part, bone, wt, n }, index, share) {
   const put = (kind, b, i) => { const k = key(pos, i, PATCH, -0.1), g = (kinds[kind][b] ??= new Map()), l = g.get(k); l ? l.push(i) : g.set(k, [i]) }
   for (let i = 0; i < n; i++) { const p = part[i]; if (!drawn[i]) continue
     if (share[i] > 2) put(0, 0, i); else if (share[i] < -2) put(side(i), 0, i)
+    // The belt slides and turns independently of the pelvis on forward
+    // bends. Include its actual fitted surface among the tail obstacles.
+    if (p === 4) put(3, main(i), i)
     if (p === 1 || p === 2) { const b = main(i); if ((ARMS.has(b) && b !== 2 && b !== 3) || (b >= TWIST[0] && b < 110)) put(3, b, i) }
     if (p === 5 || (p === 3 && pos[3 * i + 1] < LEGS)) put(6 - side(i), main(i), i) }
   const rows = []; kinds.forEach((bones, kind) => bones.forEach((g, b) => { for (const points of g.values()) {

@@ -6,6 +6,16 @@ import { brickWGSL } from '../brick-sdf.js'
 export const GRID = { lo: [-188, -242, -112], h: 8, size: [32, 46, 28] }
 const vec = (v) => 'vec3f(' + v.map((x) => x.toFixed(6)).join(',') + ')'
 
+export const primitiveWGSL = `
+fn ellipsoid(o:u32,p:vec3f)->f32{
+ let a=parts[o]; let b=parts[o+1u]; let c=parts[o+2u]; let q=p-a.xyz; let r=vec3f(a.w,b.w,c.w); let u=vec3f(dot(b.xyz,q),dot(c.xyz,q),dot(parts[o+3u].xyz,q))/r;
+ let k=sqrt(dot(u,u)+1e-9); let v=u/r; return k*(k-1.)/sqrt(dot(v,v)+1e-12); }
+fn cone(o:u32,p:vec3f)->f32{
+ let a=parts[o]; let b=parts[o+1u]; let ba=b.xyz-a.xyz; let l2=dot(ba,ba); let rr=a.w-b.w; let a2=l2-rr*rr; let il=1./l2; let pa=p-a.xyz; let y=dot(pa,ba); let z=y-l2; let c=pa*l2-ba*y; let x2=dot(c,c); let y2=y*y*l2; let z2=z*z*l2; let k=sign(rr)*rr*rr*x2;
+ if(sign(z)*a2*z2>k){ return sqrt(x2+z2)*il-b.w; } if(sign(y)*a2*y2<k){ return sqrt(x2+y2)*il-a.w; } return (sqrt(x2*a2*il)+y*rr)*il-a.w; }
+fn shape(i:u32,side:u32,round:bool,p:vec3f)->f32{ let o=8u*i+4u*side; if(round){ return cone(o,p); } return ellipsoid(o,p); }
+`
+
 /** The field. parts: pack(). near: only the parts of the list in M, else all. */
 const fieldWGSL = ({ at, n, m }) => `
 const LO=${vec(GRID.lo)}; const CELL=${GRID.h.toFixed(1)}; const SIZE=vec3u(${GRID.size.join('u,')}u);
@@ -14,13 +24,7 @@ var<private> M:array<u32,10>; // parts that can be felt here: right shapes 0-31,
 fn num(i:u32)->f32{ return parts[${at.lids / 4}u+(i>>2u)][i&3u]; }
 fn smin(a:f32,b:f32,k:f32)->f32{ let h=max(k-abs(a-b),0.)/k; return min(a,b)-h*h*k*.25; }
 fn smax(a:f32,b:f32,k:f32)->f32{ return -smin(-a,-b,k); }
-fn ellipsoid(o:u32,p:vec3f)->f32{
- let a=parts[o]; let b=parts[o+1u]; let c=parts[o+2u]; let q=p-a.xyz; let r=vec3f(a.w,b.w,c.w); let u=vec3f(dot(b.xyz,q),dot(c.xyz,q),dot(parts[o+3u].xyz,q))/r;
- let k=sqrt(dot(u,u)+1e-9); let v=u/r; return k*(k-1.)/sqrt(dot(v,v)+1e-12); }
-fn cone(o:u32,p:vec3f)->f32{
- let a=parts[o]; let b=parts[o+1u]; let ba=b.xyz-a.xyz; let l2=dot(ba,ba); let rr=a.w-b.w; let a2=l2-rr*rr; let il=1./l2; let pa=p-a.xyz; let y=dot(pa,ba); let z=y-l2; let c=pa*l2-ba*y; let x2=dot(c,c); let y2=y*y*l2; let z2=z*z*l2; let k=sign(rr)*rr*rr*x2;
- if(sign(z)*a2*z2>k){ return sqrt(x2+z2)*il-b.w; } if(sign(y)*a2*y2<k){ return sqrt(x2+y2)*il-a.w; } return (sqrt(x2*a2*il)+y*rr)*il-a.w; }
-fn shape(i:u32,side:u32,round:bool,p:vec3f)->f32{ let o=8u*i+4u*side; if(round){ return cone(o,p); } return ellipsoid(o,p); }
+${primitiveWGSL}
 fn poly7(o:u32,x:f32)->f32{ return num(o)+x*(num(o+1u)+x*(num(o+2u)+x*(num(o+3u)+x*(num(o+4u)+x*(num(o+5u)+x*num(o+6u)))))); }
 fn poly5(o:u32,x:f32)->f32{ return num(o)+x*(num(o+1u)+x*(num(o+2u)+x*(num(o+3u)+x*num(o+4u)))); }
 // One lid: a shell round the eye ball, the crease above it, and the opening between two curves. x: distance, y: hill.

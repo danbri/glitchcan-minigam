@@ -51,7 +51,12 @@ check('touch targets of 40 pixels or more', w.small.length === 0, w.small)
 await sheet.getByRole('button', { name: /^(Take away|Show): Shirt/ }).tap()
 let l = await layers()
 check('shirt goes away by touch', l.shirt.clear === 0, l.shirt)
-check('underwear stays', l.underwear.clear === 1, l.underwear)
+check('shirt toggle leaves other garments alone', l.underwear.clear === 1, l.underwear)
+for (const clear of [0, 1]) {
+  await sheet.getByRole('button', { name: /^(Take away|Show): Underwear/ }).tap()
+  l = await layers()
+  check('underwear toggles independently', l.underwear.clear === clear && l.skin.clear === 1 && l.shirt.clear === 0, l.underwear)
+}
 await sheet.getByRole('button', { name: 'Change Skin' }).tap()
 await sheet.getByRole('button', { name: /outline/i }).first().tap()
 l = await layers()

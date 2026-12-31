@@ -1,0 +1,293 @@
+{
+  "source": "c0c1585dc",
+  "init": "shipped stance.json",
+  "ticks": 2159,
+  "impactStep": 8,
+  "ticksPerStep": 24,
+  "objects": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "results": [
+    {
+      "route": "chord",
+      "parity": 4.170937826231125e-07,
+      "falls": [
+        {
+          "impulse": [
+            -99,
+            1
+          ],
+          "grounded": true,
+          "riseAt": 703,
+          "satAt": null,
+          "sitHold": 0,
+          "plantedAt": null,
+          "plantHold": null,
+          "loadedAt": null,
+          "bestLoad": null,
+          "closestPlant": null,
+          "liftedAt": null,
+          "liftHold": null,
+          "extendedAt": null,
+          "recovered": false,
+          "headN": 3200.29931640625,
+          "selfHeadN": 0,
+          "reward": -0.587099136127874
+        },
+        {
+          "impulse": [
+            -84,
+            1
+          ],
+          "grounded": true,
+          "riseAt": 723,
+          "satAt": null,
+          "sitHold": 0,
+          "plantedAt": null,
+          "plantHold": null,
+          "loadedAt": null,
+          "bestLoad": null,
+          "closestPlant": null,
+          "liftedAt": null,
+          "liftHold": null,
+          "extendedAt": null,
+          "recovered": false,
+          "headN": 5331.970703125,
+          "selfHeadN": 0,
+          "reward": -0.5861658946855215
+        },
+        {
+          "impulse": [
+            -51,
+            1
+          ],
+          "grounded": true,
+          "riseAt": 523,
+          "satAt": 523,
+          "sitHold": 84,
+          "plantedAt": null,
+          "plantHold": 0,
+          "loadedAt": null,
+          "bestLoad": 0,
+          "closestPlant": null,
+          "liftedAt": null,
+          "liftHold": 0,
+          "extendedAt": null,
+          "recovered": false,
+          "headN": 1626.546875,
+          "selfHeadN": 452.5647277832031,
+          "reward": -0.2994590216458757
+        },
+        {
+          "impulse": [
+            -45,
+            1
+          ],
+          "grounded": true,
+          "riseAt": 810,
+          "satAt": null,
+          "sitHold": 37,
+          "plantedAt": null,
+          "plantHold": null,
+          "loadedAt": null,
+          "bestLoad": null,
+          "closestPlant": null,
+          "liftedAt": null,
+          "liftHold": null,
+          "extendedAt": null,
+          "recovered": false,
+          "headN": 0,
+          "selfHeadN": 322.13360595703125,
+          "reward": -0.3505983011463474
+        },
+        {
+          "impulse": [
+            -42,
+            1
+          ],
+          "grounded": true,
+          "riseAt": 819,
+          "satAt": 974,
+          "sitHold": 1134,
+          "plantedAt": 1115,
+          "plantHold": 918,
+          "loadedAt": 1132,
+          "bestLoad": 0.4788521894889919,
+          "closestPlant": 0.2730174660682678,
+          "liftedAt": null,
+          "liftHold": 0,
+          "extendedAt": null,
+          "recovered": false,
+          "headN": 0,
+          "selfHeadN": 119.16885375976562,
+          "reward": 1.1095889243207468
+        },
+        {
+          "impulse": [
+            -38,
+            1
+          ],
+          "grounded": true,
+          "riseAt": 836,
+          "satAt": 998,
+          "sitHold": 1113,
+          "plantedAt": 1133,
+          "plantHold": 737,
+          "loadedAt": 1104,
+          "bestLoad": 0.5145887678319758,
+          "closestPlant": 0.26697617769241333,
+          "liftedAt": null,
+          "liftHold": 0,
+          "extendedAt": null,
+          "recovered": false,
+          "headN": 0,
+          "selfHeadN": 344.9084777832031,
+          "reward": 0.87700027360941
+        }
+      ]
+    },
+    {
+      "route": "wrap",
+      "parity": 6.143435418715093e-07,
+      "falls": [
+        {
+          "impulse": [
+            -99,
+            1
+          ],
+          "grounded": true,
+          "riseAt": 703,
+          "satAt": null,
+          "sitHold": 0,
+          "plantedAt": null,
+          "plantHold": null,
+          "loadedAt": null,
+          "bestLoad": null,
+          "closestPlant": null,
+          "liftedAt": null,
+          "liftHold": null,
+          "extendedAt": null,
+          "recovered": false,
+          "headN": 2453.479248046875,
+          "selfHeadN": 0,
+          "reward": -0.5770424741591619
+        },
+        {
+          "impulse": [
+            -84,
+            1
+          ],
+          "grounded": true,
+          "riseAt": 723,
+          "satAt": null,
+          "sitHold": 0,
+          "plantedAt": null,
+          "plantHold": null,
+          "loadedAt": null,
+          "bestLoad": null,
+          "closestPlant": null,
+          "liftedAt": null,
+          "liftHold": null,
+          "extendedAt": null,
+          "recovered": false,
+          "headN": 5367.1171875,
+          "selfHeadN": 0,
+          "reward": -0.5840246186037268
+        },
+        {
+          "impulse": [
+            -51,
+            1
+          ],
+          "grounded": true,
+          "riseAt": 521,
+          "satAt": 521,
+          "sitHold": 85,
+          "plantedAt": null,
+          "plantHold": 0,
+          "loadedAt": null,
+          "bestLoad": 0,
+          "closestPlant": null,
+          "liftedAt": null,
+          "liftHold": 0,
+          "extendedAt": null,
+          "recovered": false,
+          "headN": 2175.297119140625,
+          "selfHeadN": 490.4898986816406,
+          "reward": -0.24423712297890907
+        },
+        {
+          "impulse": [
+            -45,
+            1
+          ],
+          "grounded": true,
+          "riseAt": 810,
+          "satAt": null,
+          "sitHold": 37,
+          "plantedAt": null,
+          "plantHold": null,
+          "loadedAt": null,
+          "bestLoad": null,
+          "closestPlant": null,
+          "liftedAt": null,
+          "liftHold": null,
+          "extendedAt": null,
+          "recovered": false,
+          "headN": 0,
+          "selfHeadN": 364.9509582519531,
+          "reward": -0.31449393245160934
+        },
+        {
+          "impulse": [
+            -42,
+            1
+          ],
+          "grounded": true,
+          "riseAt": 819,
+          "satAt": 971,
+          "sitHold": 1136,
+          "plantedAt": 1224,
+          "plantHold": 958,
+          "loadedAt": null,
+          "bestLoad": 0.378034629442896,
+          "closestPlant": 0.3279600739479065,
+          "liftedAt": null,
+          "liftHold": 0,
+          "extendedAt": null,
+          "recovered": false,
+          "headN": 0,
+          "selfHeadN": 367.902587890625,
+          "reward": 0.8528629632758368
+        },
+        {
+          "impulse": [
+            -38,
+            1
+          ],
+          "grounded": true,
+          "riseAt": 836,
+          "satAt": 998,
+          "sitHold": 1113,
+          "plantedAt": 1123,
+          "plantHold": 817,
+          "loadedAt": 1101,
+          "bestLoad": 0.48692728172649036,
+          "closestPlant": 0.28215089440345764,
+          "liftedAt": null,
+          "liftHold": 0,
+          "extendedAt": null,
+          "recovered": false,
+          "headN": 0,
+          "selfHeadN": 421.104736328125,
+          "reward": 0.8084356764625803
+        }
+      ]
+    }
+  ]
+}

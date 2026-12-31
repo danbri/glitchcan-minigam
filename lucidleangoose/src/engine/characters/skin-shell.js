@@ -1,3 +1,4 @@
+import { headPlacement } from './bone-placement.js'
 // Head and neck as signed distance, drawn by rays (WebGPU). The distance is in the rest pose (brick-sdf.js). A cage of thin prisms round the skin, three
 // tetrahedra each, follows the points of the face (25 pairs of muscles, jaw, neck). In one tetrahedron the map from the world to the rest pose is linear: the
 // ray goes through it and marches there. Skull, jaw bone and neck bones are stiff: each has its own bricks and one matrix. Record: docs/people-body/body-sdf.md.
@@ -117,7 +118,7 @@ fn inside(tet:u32,p:vec3f)->f32{ let o=placedOf(cornerOf(tet,0u)); let a=placedO
  for(var k=0u;k<4u;k++){ let id=u32(still[2u*q[k].x].w); let s=bary[k]; let o=12u*id; let uv=vec2f(fixed[o],fixed[o+1u]); f.uv+=s*uv; gx+=dx[k]*uv; gy+=dy[k]*uv; f.kind+=s*four(o+2u); f.soft+=s*four(o+6u); f.more+=s*vec2f(fixed[o+10u],fixed[o+11u]); { let at=three(id); place+=s*at; rx+=dx[k]*at; ry+=dy[k]*at; } out+=s*threeWay(id); f.fold+=s*vec2f(fold[2u*id],fold[2u*id+1u]); }
  f.pos=pos; f.p=p; f.n=n; f.rest=place; f.under=place+.010*normalize(out+vec3f(1e-9)); var shown=mask;
  // Clear skin ends softly above the collar: the field stops there, and its end is not a part of her.
- if(clearOf(24u)<1.){ let end=smoothstep(1.482,1.535,place.y); let t=fract(52.9829189*fract(dot(pos.xy,vec2f(.06711056,.00583715)))); let many=u32(floor(end*4.+t)); shown&=(1u<<min(many,4u))-1u; }
+ if(clearOf(${N.skin})<1.&&!exposedTissue()){ let end=smoothstep(1.482,1.535,place.y); let t=fract(52.9829189*fract(dot(pos.xy,vec2f(.06711056,.00583715)))); let many=u32(floor(end*4.+t)); shown&=(1u<<min(many,4u))-1u; }
  return seen(faceShade(f,true),depth,shown); }
 `
 /** The second step for the skin: face, the shader of the mesh of the face, with its fragment stage as a function. */
@@ -191,7 +192,7 @@ struct Plane{ @builtin(position) pos:vec4f, @location(0) p:vec3f }
  * person: { moving: [place, normal, fold], still, group: { layout, group }, wgsl } of src/engine/ana/person.js; the buffers have the usage STORAGE.
  * light: src/engine/ana/light.js. data: readHeadSdf().
  */
-export async function headField({ device, format, asset, light, person, data, samples = 4 }) {
+export async function headField({ device, format, asset, light, person, data, palette, samples = 4 }) {
   const U = GPUBufferUsage, { VERTEX: V, FRAGMENT: S } = GPUShaderStage, a = data.a, count = a.cage.length / 3, dup = person.dup, n = person.points
   const seams = Math.max(0, data.bodies.findIndex((b) => b.name === 'seams')) // the last body: not drawn, only read
   const atlas = brickAtlas(data.bodies), limit = device.limits.maxTextureDimension3D
@@ -203,7 +204,8 @@ export async function headField({ device, format, asset, light, person, data, sa
   const corners = new ArrayBuffer(16 * a.cage.length), still = new Float32Array(8 * a.cage.length), base = (id) => (id < n ? id : dup[id - n]), order = Uint32Array.from(a.cage, (_, i) => i)
   for (let i = 0; i < order.length; i += 3) order.subarray(i, i + 3).sort((x, y) => base(a.cage[x]) - base(a.cage[y]))
   order.forEach((from, i) => { const id = a.cage[from], q = base(id), high = a.out[from], low = a.in[from]; new Uint32Array(corners, 16 * i, 2).set([id, q]); new Float32Array(corners, 16 * i + 8, 2).set([high, low]); for (let k = 0; k < 3; k++) { still[8 * i + k] = a.rest[3 * q + k] - low * a.normal[3 * q + k]; still[8 * i + 4 + k] = a.rest[3 * q + k] + high * a.normal[3 * q + k] } still[8 * i + 3] = id })
-  const cut = new Float32Array(8), rows = new Float32Array(12 * data.bodies.length), store = (l, d) => asset('Head · ' + l, d, U.STORAGE), cutBuffer = asset('Head · cut', cut, U.UNIFORM), rowBuffer = store('bones', rows)
+  const cut = new Float32Array(8), store = (l, d) => asset('Head · ' + l, d, U.STORAGE), cutBuffer = asset('Head · cut', cut, U.UNIFORM), rowBuffer = device.createBuffer({ label: 'Head · bones', size: 48 * data.bodies.length, usage: U.STORAGE })
+  const placement = await headPlacement(device, palette.world, data.bodies, person, rowBuffer)
   const shared = [texture.createView(), device.createSampler({ magFilter: 'linear', minFilter: 'linear' }), store('maps', maps), cutBuffer, store('bodies', new Uint8Array(head))], places = [store('rest', still), device.createBuffer({ label: 'Head · corners', size: 32 * a.cage.length, usage: U.STORAGE })], values = [person.moving[0], person.moving[1], person.still, person.moving[2]]
   const kind = (b, r) => (r instanceof GPUSampler ? { sampler: {} } : r instanceof GPUBuffer ? { buffer: { type: b === 3 ? 'uniform' : 'read-only-storage' } } : { texture: r.many ?? { sampleType: 'float', viewDimension: '3d' } })
   const empty = device.createBindGroupLayout({ entries: [] }), nothing = device.createBindGroup({ layout: empty, entries: [] })
@@ -236,6 +238,7 @@ export async function headField({ device, format, asset, light, person, data, sa
       make(empty, ofBone.layout, world + out + common + seenWGSL(!!table) + boneCode.replaceAll('SEAMS', seams + 'u'), [['boneVertex', 'boneFragment', { cullMode: 'front' }], ['cutVertex', 'cutFragment', { topology: 'triangle-strip' }]])])
     return { skin: skin[0], bone: bone[0], cut: bone[1] }
   }
+  let amount = 0
   const usual = await paint(DIRECT, [{ format }]); let layers = null
   const castModule = await check(light.shadowWgsl + common.replace(/fn pixel.*\n/, '') + castCode), cast = await device.createRenderPipelineAsync({ label: 'Head · shadow of the bones', layout: device.createPipelineLayout({ bindGroupLayouts: [light.shadowLayout, empty, ofBone.layout] }), vertex: { module: castModule, entryPoint: 'castVertex' }, fragment: { module: castModule, entryPoint: 'castFragment', targets: [] }, primitive: { cullMode: 'front' }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'less' } })
   const draw = (pass, pipes, on) => {
@@ -246,18 +249,12 @@ export async function headField({ device, format, asset, light, person, data, sa
     pass.setPipeline(pipes.skin); pass.setBindGroup(1, person.group.group); pass.setBindGroup(2, ofSkin.group); pass.draw(3)
   }
   return {
+    explode(value) { amount = value },
     bricks: atlas.bricks, bytes: atlas.data.length + maps.byteLength, tetrahedra: 3 * count, shows: { skin: 1, skull: 1, neck: 1 },
     /** plane: [x, y, z, w] in the world: what lies on the side of the normal is taken away; null: no cut. steps: show the number of steps as a colour. stop: 3 only the tetrahedra, 2 also the march, 0 all (to measure the time of each). */
     look({ plane = null, steps = false, stop = 0 } = {}) { cut.set([...(plane ?? [0, 0, 0, 0]), plane ? 1 : 0, steps ? 1 : 0, stop, 0]); device.queue.writeBuffer(cutBuffer, 0, cut) },
-    /** M: 12 numbers for each matrix of layer-rig.js. jaw: 12 numbers, the jaw joint in the frame of the resting head. */
-    update(M, jaw) {
-      data.bodies.forEach((b, i) => {
-        const m = M.subarray(12 * b.matrix, 12 * b.matrix + 12)
-        if (b.name !== 'mandible' || !jaw) return void rows.set(m, 12 * i)
-        for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) rows[12 * i + 4 * r + c] = m[4 * r] * jaw[c] + m[4 * r + 1] * jaw[4 + c] + m[4 * r + 2] * jaw[8 + c] + (c === 3 ? m[4 * r + 3] : 0)
-      })
-      device.queue.writeBuffer(rowBuffer, 0, rows)
-    },
+    place(cmd) { placement.encode(cmd, amount) },
+    close() { placement.destroy(); rowBuffer.destroy() },
     /** Before the picture pass, after the face buffers of this picture are written: corners, then the tetrahedron and the depth for each sample. */
     prepare(cmd, width, height) {
       if (!this.shows.skin) return

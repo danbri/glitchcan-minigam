@@ -1,5 +1,6 @@
 // Bake of the bones of the whole body below the neck: public/characters/ana-body-bones.bin, and the check of their place and size. The fit is in body-fit.mjs.
 // node scripts/layers/body-bones.mjs [--look <folder>] : with --look it writes only the fitted parts for a quick picture. About 4 minutes.
+// --hands rebakes only the palm and digits on a matching rig.
 // Record: docs/people-body/body-sdf.md. Movement of the bones: src/engine/characters/layer-rig.js.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { gunzipSync, gzipSync } from 'node:zlib'
@@ -32,17 +33,35 @@ if (look > 0) { writeFileSync(process.argv[look + 1] + '/fitted.json', JSON.stri
 // ---------- what the rule of movement needs (layer-rig.js): the discs from the lowest, the ends of the collar bone, the line that the radius turns about
 const headFile = gunzipSync(readFileSync(new URL('public/characters/ana-head-bones.bin', root))), neck = JSON.parse(headFile.subarray(8, 8 + headFile.readUInt32LE(4))).neck
 const middle = (name) => { const b = boxOf(name); return mix(b.lo, b.hi, 0.5) }, disc = [...DISCS.slice(0, 18).map((_, i) => middle('d:' + (i + 1))), ...[6, 5, 4, 3, 2].map((i) => mix(neck[i], neck[i - 1], 0.5))]
-const rest = { disc, sc, ac, radius: [radius(radiusHead), ulna(ulnaEnd)] }
+const rest = { disc, sc, ac, radius: [radius(radiusHead), ulna(ulnaEnd)], atlas: mix(neck[0], neck[1], .5) }
 
 // ---------- the fields
 const arrays = {}, blob = []; let size = 0, bricks = 0
 const store = (k, v) => { const b = Buffer.from(v.buffer, v.byteOffset, v.byteLength), gap = (8 - (b.length % 8)) % 8; arrays[k] = [size, v.length, v.constructor.name]; blob.push(b, Buffer.alloc(gap)); size += b.length + gap }
+// Incremental hand bakes preserve every unrelated field byte-for-byte.
+const output = new URL('public/characters/ana-body-bones.bin', root)
+const previous = process.argv.includes('--hands') && gunzipSync(readFileSync(output))
+const start = previous && 8 + previous.readUInt32LE(4)
+const old = previous && JSON.parse(previous.subarray(8, start))
+if (old && (old.bodies.length !== bodies.length || JSON.stringify(old.rest) !== JSON.stringify(rest))) throw Error('Rig changed. Rebuild all bone fields.')
 const made = bodies.map((b, i) => {
-  const f = boneField(b.parts, { h: b.h, band: 3 * b.h, join: b.name === 'pelvis' ? 0.002 : 0.0003, soft: 0.8 * b.h, thin: b.thin }); bricks += f.kept.length
+  const digit = b.name.startsWith('finger:')
+  if (old && !digit && b.name !== 'palm') {
+    const saved = old.bodies[i]
+    if (saved.name !== b.name || saved.kind !== b.kind || saved.h !== b.h) throw Error('Incompatible bone field ' + b.name)
+    for (const name of ['map'+i, 'bricks'+i]) {
+      const [offset, length, type] = old.arrays[name]
+      store(name, new (type === 'Int8Array' ? Int8Array : Uint16Array)(previous.buffer, previous.byteOffset + start + offset, length))
+    }
+    bricks += saved.count
+    return saved
+  }
+  const f = boneField(b.parts, { h: b.h, band: 3 * b.h, join: b.name === 'pelvis' ? 0.002 : 0.0003, soft: 0.8 * b.h, thin: b.thin, roundingLimit: digit || b.name === 'palm' ? b.h * .5 : Infinity }); bricks += f.kept.length
   store('map' + i, f.map); const v = new Int8Array(f.kept.length * 729); f.kept.forEach((k, j) => v.set(k, 729 * j)); store('bricks' + i, v)
   console.log(b.name.padEnd(10), b.kind.padEnd(9), 'cell', 1000 * b.h, 'mm, bricks', f.kept.length, 'volume', f.report.volume, 'ml, moved out', f.report.out.join(' '), 'mm')
   return { name: b.name, pair: b.pair, kind: b.kind, lo: f.lo, h: f.h, band: f.band, size: f.size, count: f.kept.length }
 })
 const head = Buffer.from(JSON.stringify({ rest, bodies: made, arrays })), pad = Buffer.alloc((8 - (head.length % 8)) % 8, 32), begin = Buffer.alloc(8); begin.write('LGS1', 0, 'latin1'); begin.writeUInt32LE(head.length + pad.length, 4)
 const out = gzipSync(Buffer.concat([begin, head, pad, ...blob]), { level: 9 }); writeFileSync(new URL('public/characters/ana-body-bones.bin', root), out)
+writeFileSync(new URL('src/engine/ana/bone-rig.json', root), JSON.stringify(rest) + '\n')
 console.log('file', out.length, 'bytes, open', size, ', bricks', bricks, ', bodies', made.length, ', drawn', made.reduce((s, b) => s + 1 + b.pair, 0))

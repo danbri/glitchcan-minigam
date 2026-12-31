@@ -1,0 +1,177 @@
+{
+  "dir": "ana-ctrnn-1",
+  "seed": 9352,
+  "progress": {
+    "resume": null,
+    "updates": 250,
+    "samples": 198629
+  },
+  "updates": 250,
+  "samples": 198629,
+  "worstReplay": 1.5247974660403951e-06,
+  "practice": {
+    "seats": 6,
+    "bouts": 18,
+    "efforts": 54,
+    "supported": 45,
+    "sustainedTransfers": 0,
+    "maxTransferTicks": 10,
+    "assisted": 0,
+    "maxAssistTicks": 20,
+    "fingerOverloads": 0,
+    "highestSupportedHip": 0.0980645939707756,
+    "lightestSeat": 0.13329645991325378
+  },
+  "outcomes": {
+    "reference": {
+      "trials": 27,
+      "headN": {
+        "trialsWithContact": 17,
+        "max": 5266.72509765625
+      },
+      "selfHeadN": {
+        "trialsWithContact": 14,
+        "max": 1062.3416748046875
+      },
+      "grounded": 27,
+      "riseTicks": 27,
+      "satAt": 9,
+      "loadedAt": 3,
+      "extendedAt": 0,
+      "recovered": 0,
+      "plantedAt": 8,
+      "liftedAt": 0,
+      "transferredAt": 1,
+      "moderate": {
+        "trials": 9,
+        "grounded": 9,
+        "riseTicks": 9,
+        "satAt": 7,
+        "loadedAt": 2,
+        "extendedAt": 0,
+        "recovered": 0,
+        "plantedAt": 6,
+        "liftedAt": 0,
+        "transferredAt": 0
+      },
+      "fingerOverloads": 1,
+      "palmAssisted": 0
+    },
+    "candidate": {
+      "trials": 27,
+      "headN": {
+        "trialsWithContact": 14,
+        "max": 4095.23779296875
+      },
+      "selfHeadN": {
+        "trialsWithContact": 16,
+        "max": 755.55517578125
+      },
+      "grounded": 27,
+      "riseTicks": 27,
+      "satAt": 8,
+      "loadedAt": 2,
+      "extendedAt": 0,
+      "recovered": 0,
+      "plantedAt": 7,
+      "liftedAt": 0,
+      "transferredAt": 1,
+      "moderate": {
+        "trials": 9,
+        "grounded": 9,
+        "riseTicks": 9,
+        "satAt": 5,
+        "loadedAt": 0,
+        "extendedAt": 0,
+        "recovered": 0,
+        "plantedAt": 4,
+        "liftedAt": 0,
+        "transferredAt": 0
+      },
+      "fingerOverloads": 0,
+      "palmAssisted": 2
+    }
+  },
+  "pairs": 9,
+  "passed": [],
+  "failures": {
+    "incomplete rise 3": 9,
+    "head load 3": 3,
+    "no recovery gain 3": 4,
+    "incomplete rise 4": 9,
+    "no recovery gain 4": 4,
+    "incomplete rise 5": 9,
+    "head self-contact 4": 4,
+    "no recovery gain 5": 5,
+    "head self-contact 3": 1,
+    "head load 4": 1,
+    "head load 5": 2,
+    "head self-contact 5": 1
+  },
+  "level": 0,
+  "means": [
+    {
+      "name": "quiet",
+      "reference": {
+        "fall": 0,
+        "steady": 1,
+        "speed": 0.004316183846224154,
+        "slip": 1.5277740658348193e-05,
+        "rms": 0.05642739759858663,
+        "peak": 0.3684297502040863,
+        "reward": 0.7820429601043904
+      },
+      "candidate": {
+        "fall": 0,
+        "steady": 1,
+        "speed": 0.004257352310988712,
+        "slip": 1.4900873490356995e-05,
+        "rms": 0.05601872006200759,
+        "peak": 0.36844881375630695,
+        "reward": 0.7818216657844488
+      }
+    },
+    {
+      "name": "positive",
+      "reference": {
+        "fall": 0,
+        "steady": 0.9991251093613298,
+        "speed": 0.006387626794313884,
+        "slip": 0.0003504477208480239,
+        "rms": 0.07191969103769842,
+        "peak": 0.9996590680546231,
+        "reward": 0.7740527255172126
+      },
+      "candidate": {
+        "fall": 0,
+        "steady": 0.9993309659821933,
+        "speed": 0.00633757584047094,
+        "slip": 0.00039477943028032314,
+        "rms": 0.07163867285765221,
+        "peak": 0.9997167852189806,
+        "reward": 0.7739639717373348
+      }
+    },
+    {
+      "name": "negative",
+      "reference": {
+        "fall": 0,
+        "steady": 0.9978385054809326,
+        "speed": 0.006642508251509817,
+        "slip": 0.0004379546059377996,
+        "rms": 0.07428168298763689,
+        "peak": 0.9996209740638733,
+        "reward": 0.7723827936940495
+      },
+      "candidate": {
+        "fall": 0,
+        "steady": 0.9978385054809326,
+        "speed": 0.006603060049447517,
+        "slip": 0.00045025242333293945,
+        "rms": 0.07395480695497297,
+        "peak": 0.9996390011575487,
+        "reward": 0.7721904012615737
+      }
+    }
+  ]
+}

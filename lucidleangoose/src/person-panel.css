@@ -63,7 +63,7 @@
 .person-sheet .person-quick button {
   padding: 0 8px;
 }
-@media (max-width: 380px) {
+@media (max-width: 620px) {
   .person-quick {
     flex-wrap: wrap;
   }

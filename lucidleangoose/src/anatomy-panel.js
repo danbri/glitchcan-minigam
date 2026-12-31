@@ -79,6 +79,29 @@ export function anatomyPanel(player, { compositor, entities, tools = () => null 
     skinRow.append(b)
     return [mode, b]
   })
+  const explode = el("button", "anat-chip", "Explode")
+  explode.type = "button"
+  explode.title = "Separate Ana’s anatomical layers in the neutral pose"
+  explode.onclick = () => {
+    const dialog = document.createElement("dialog")
+    dialog.setAttribute("aria-label", "Ana in layers")
+    dialog.style.cssText = "padding:0;border:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#08141c"
+    const atlas = document.createElement("iframe")
+    atlas.title = "Ana in layers"
+    atlas.src = "./atlas/index.html"
+    atlas.style.cssText = "display:block;width:100%;height:100%;border:0"
+    const receive = event => {
+      if (event.source === atlas.contentWindow && event.data === "close-ana-atlas") dialog.close()
+    }
+    window.addEventListener("message", receive)
+    dialog.onclose = () => {
+      window.removeEventListener("message", receive)
+      dialog.remove()
+    }
+    document.body.append(dialog)
+    dialog.append(atlas)
+    dialog.showModal()
+  }
   const layerRow = div('anat-row')
   layerRow.setAttribute('role', 'group')
   layerRow.setAttribute('aria-label', 'Inner layers')
@@ -136,7 +159,7 @@ export function anatomyPanel(player, { compositor, entities, tools = () => null 
   status.setAttribute('role', 'status')
   status.setAttribute('aria-live', 'polite')
   const body = div('anat-body')
-  body.append(waysRow, skinRow, layerRow, legend, note, part, readout)
+  body.append(waysRow, explode, skinRow, layerRow, legend, note, part, readout)
   sheet.append(head, body, status)
   document.body.append(sheet)
 
@@ -286,6 +309,7 @@ export function anatomyPanel(player, { compositor, entities, tools = () => null 
       who.dataset.ids = ids
     }
     who.hidden = all.length < 2
+    explode.hidden = p?.id?.toLowerCase() !== "ana"
     if (e) who.value = e.id
     title.textContent = 'Anatomy' + (e ? ' · ' + e.name : '')
     for (const [way, b] of ways) b.hidden = way === 'layers' ? !e?.own?.figure : !e?.tree
@@ -358,6 +382,11 @@ export function anatomyPanel(player, { compositor, entities, tools = () => null 
       rows.push([el('dt', '', 'Activation'), dd])
       rows.push(row('Force', x.force == null ? 'not given by this solver' : si(x.force, 'N') + ' (' + Math.round(100 * x.force_share) + ' % of peak)'))
       if (x.length != null) rows.push(row('Length / rest', x.length.toFixed(2) + ' / ' + x.rest_length.toFixed(2) + ' m (' + x.length_ratio.toFixed(3) + ')'))
+      if (x.sites && x.attachments) {
+        rows.push(row('Length change', ((x.length - x.rest_length) * 1000).toFixed(1) + ' mm'))
+        rows.push(row('Speed', x.speed.toFixed(3) + ' m/s'))
+        rows.push(row('Attachments', x.attachments.map(a => a.id).join(' → ')))
+      }
       if (x.fibre_ratio != null) rows.push(row('Fibre / optimal', x.fibre_ratio.toFixed(3)))
       rows.push(row(x.drive === 'actuator' ? 'Drives' : 'Joint', x.joint))
       if (x.drawn) rows.push(row('Contraction', 'insertion toward origin'))
@@ -369,7 +398,7 @@ export function anatomyPanel(player, { compositor, entities, tools = () => null 
       // a pad's lag from its home; a tissue sector's (the jellyfish's mesoglea) bend from its rest shape
       const what = x.displacement || x.lag == null ? 'Lag from rest' : 'Bend from rest shape'
       rows.push(row(what, x.lag == null ? 'not read (solved on the GPU)' : x.lag.toFixed(3) + ' m'))
-      rows.push(row('Mass', x.mass >= 1000 ? (x.mass / 1000).toFixed(1) + ' t' : x.mass.toFixed(1) + ' kg'))
+      rows.push(row('Mass', x.mass < .1 ? (1000*x.mass).toFixed(1) + ' g' : x.mass >= 1000 ? (x.mass / 1000).toFixed(1) + ' t' : x.mass.toFixed(1) + ' kg'))
     } else if (x.kind === 'volume') {
       rows.push(row('Volume / rest', x.volume.toFixed(3) + ' / ' + x.rest_volume.toFixed(3) + ' m³ (' + x.ratio.toFixed(3) + ')'))
       if (x.compliance != null) rows.push(row('Compliance', x.compliance.toExponential(1) + ' m³/N'))
@@ -380,8 +409,8 @@ export function anatomyPanel(player, { compositor, entities, tools = () => null 
       if (x.rate != null) rows.push(row('Rate', degOf(x.rate) + '/s'))
       if (x.torque != null) rows.push(row('Torque', si(x.torque, 'N·m')))
     } else if (x.kind === 'bone') {
-      if (x.length) rows.push(row('Length', x.length.toFixed(2) + (x.rest_length ? ' / ' + x.rest_length.toFixed(2) + ' m rest' : ' m')))
-      rows.push(row('Mass', x.mass >= 1000 ? (x.mass / 1000).toFixed(1) + ' t' : x.mass.toFixed(1) + ' kg'))
+      if (x.length) rows.push(row('Length', x.length < .1 && !x.rest_length ? (1000*x.length).toFixed(1) + ' mm' : x.length.toFixed(2) + (x.rest_length ? ' / ' + x.rest_length.toFixed(2) + ' m rest' : ' m')))
+      rows.push(row('Mass', x.mass < .1 ? (1000*x.mass).toFixed(1) + ' g' : x.mass >= 1000 ? (x.mass / 1000).toFixed(1) + ' t' : x.mass.toFixed(1) + ' kg'))
     }
     readout.replaceChildren(...rows.flat())
   }
@@ -526,6 +555,29 @@ export function anatomyPanel(player, { compositor, entities, tools = () => null 
     // the chosen part
     const x = selected && partsOf(state).find((y) => y.id === selected)
     if (x && toScreen(pointOf(x), p.object, camera, rect, C)) {
+      if (x.sites && layers.includes('muscles')) {
+        // A measurement overlay only. Keep all shading and pose in the shared renderer.
+        ctx.save()
+        ctx.strokeStyle = '#78f2dc'
+        ctx.lineWidth = 2
+        ctx.shadowColor = '#082a33'
+        ctx.shadowBlur = 4
+        ctx.setLineDash([4, 3])
+        for (let i = 0; i < x.sites.length; i++) {
+          if (!toScreen(x.sites[i], p.object, camera, rect, A)) continue
+          if (i && toScreen(x.sites[i-1], p.object, camera, rect, B)) {
+            ctx.beginPath()
+            ctx.moveTo(B[0], B[1])
+            ctx.lineTo(A[0], A[1])
+            ctx.stroke()
+          }
+          ctx.fillStyle = i === 0 ? '#fff' : i === x.sites.length-1 ? '#78f2dc' : '#ffc675'
+          ctx.beginPath()
+          ctx.arc(A[0], A[1], 4, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        ctx.restore()
+      }
       ctx.strokeStyle = '#ffffff'
       ctx.lineWidth = 2
       ctx.beginPath()

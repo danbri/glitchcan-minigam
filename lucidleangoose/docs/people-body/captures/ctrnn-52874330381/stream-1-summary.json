@@ -1,0 +1,103 @@
+{
+  "dir": "ana-ctrnn-1",
+  "seed": 4307,
+  "updates": 80,
+  "samples": 54990,
+  "worstReplay": 1.8746944518838182e-06,
+  "outcomes": {
+    "reference": {
+      "trials": 6,
+      "grounded": 6,
+      "riseTicks": 6,
+      "satAt": 1,
+      "loadedAt": 0,
+      "extendedAt": 0,
+      "recovered": 0
+    },
+    "candidate": {
+      "trials": 6,
+      "grounded": 6,
+      "riseTicks": 6,
+      "satAt": 1,
+      "loadedAt": 0,
+      "extendedAt": 0,
+      "recovered": 0
+    }
+  },
+  "pairs": 3,
+  "passed": [],
+  "failures": {
+    "incomplete rise 3": 3,
+    "head load 3": 1,
+    "incomplete rise 4": 3,
+    "quiet effort": 2,
+    "no recovery gain 4": 1,
+    "head load 4": 1
+  },
+  "level": 0,
+  "means": [
+    {
+      "name": "quiet",
+      "reference": {
+        "fall": 0,
+        "steady": 1,
+        "speed": 0.004316006254425296,
+        "slip": 1.5254961454047589e-05,
+        "rms": 0.05642930783514579,
+        "peak": 0.3684307038784027,
+        "reward": 0.7820429593016649
+      },
+      "candidate": {
+        "fall": 0,
+        "steady": 1,
+        "speed": 0.004426623196988119,
+        "slip": 1.5971026490054403e-05,
+        "rms": 0.056926492360019475,
+        "peak": 0.38061914841334027,
+        "reward": 0.7820387642440073
+      }
+    },
+    {
+      "name": "positive",
+      "reference": {
+        "fall": 0,
+        "steady": 0.994750656167979,
+        "speed": 0.007147508465094773,
+        "slip": 0.0009349162816458071,
+        "rms": 0.08092784192820687,
+        "peak": 0.9999717275301615,
+        "reward": 0.7676272380606104
+      },
+      "candidate": {
+        "fall": 0,
+        "steady": 0.994287478771036,
+        "speed": 0.007194282399343597,
+        "slip": 0.0008311221633145275,
+        "rms": 0.08053239229120814,
+        "peak": 0.9999666810035706,
+        "reward": 0.767823765181827
+      }
+    },
+    {
+      "name": "negative",
+      "reference": {
+        "fall": 0,
+        "steady": 1,
+        "speed": 0.006266402943055927,
+        "slip": 0.00022353297572408337,
+        "rms": 0.07068150185011678,
+        "peak": 0.999873956044515,
+        "reward": 0.7751003354284066
+      },
+      "candidate": {
+        "fall": 0,
+        "steady": 1,
+        "speed": 0.0063585791076108305,
+        "slip": 0.00019502552216484523,
+        "rms": 0.07096386134864242,
+        "peak": 0.9998647967974345,
+        "reward": 0.7750391612619599
+      }
+    }
+  ]
+}

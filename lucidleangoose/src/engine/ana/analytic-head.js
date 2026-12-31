@@ -1,3 +1,4 @@
+import { headOrigin } from './model.js'
 // The head of Ana from distance functions: about 31 ellipsoids and round cones, joined and cut with soft edges, two lids, a mouth and some soft bumps.
 // The numbers are data (public/characters/ana-head.json, made by scripts/sdf-head); there is no mesh and no stored distance in this file's picture.
 // A compute pass sorts the parts into cells of 8 mm, so that a ray adds only the parts that it can feel. Record: docs/people-body/sdf-head.md.
@@ -23,7 +24,7 @@ export async function createAnalyticHead({ device, format, light, make, samples 
   const start = data, cells = GRID.size[0] * GRID.size[1] * GRID.size[2]
   const store = make('Head · parts', parts.values.byteLength, U.STORAGE), list = make('Head · cells', cells * 44, U.STORAGE), view = make('Head · view', 48 + 32 * MARKS, U.UNIFORM)
   const code = async (label, text) => { const m = device.createShaderModule({ label, code: text }), e = (await m.getCompilationInfo()).messages.find((x) => x.type === 'error'); if (e) throw Error(label + ' ' + e.lineNum + ':' + e.linePos + ' ' + e.message); return m }
-  const [eyeL, eyeR] = face.eyes, origin = [0, 1, 2].map((k) => (eyeL.at[k] + eyeR.at[k]) / 2)
+  const origin = headOrigin
   // ---------- colours: the same skin shader as the mesh, with masks on a cylinder in place of the places in the picture
   const own = new Map([[7, pictures(device, [map], { label: 'Head · colour' })], [8, pictures(device, [hair], { label: 'Head · hair roots' })]])
   const textures = surface.textures.map(([b, t]) => [b, own.get(b) ?? t]), kind = (b, t) => (t instanceof GPUSampler ? { sampler: {} } : { texture: { viewDimension: b === 11 ? '3d' : '2d' } })
@@ -48,7 +49,7 @@ export async function createAnalyticHead({ device, format, light, make, samples 
   let stale = true
   const marked = chooseMarks(face.rest, face.n, (i) => face.common.a.part[i] === 0, face.eyes.map((e) => e.at), origin), went = new Float32Array(8 * MARKS)
   const head = {
-    get data() { return data }, get parts() { return parts }, start, shows: 1, numbers: NUMBERS(data), bytes: parts.values.byteLength + cells * 44,
+    get data() { return data }, get parts() { return parts }, get store() { return store }, start, shows: 1, numbers: NUMBERS(data), bytes: parts.values.byteLength + cells * 44,
     /** Other numbers for the same list of parts (head-doc.js), seen in the next picture without a new pipeline. The pipelines hold the number of parts. */
     setData(next) {
       const made = pack(next)

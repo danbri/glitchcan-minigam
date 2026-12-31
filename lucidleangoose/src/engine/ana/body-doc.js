@@ -1,10 +1,10 @@
 // The body of Ana below the neck as nodes of her document (head-doc.js), and edited nodes back to the shapes of skin-shapes.js. No GPU and no DOM.
 // Hands and toes have their own forms and are not here. Record: docs/people-body/body-tree.md.
 import { SEAM } from '../characters/foot-form.js'
+import { handBone } from '../characters/skin-shapes.js'
 
-const HAND = /^(palm|index|middle|ring|little|thumb)/
 /** The parts that the picture of the body reads (sorted() of suit-body.js), without the front of the foot (feet.js). */
-const mine = (p) => !p.bake && !p.bones.some((b) => HAND.test(b)) && p.n !== 'foot' && !(p.bones.at(-1) === 'foot' && p.v[0] > SEAM - 20)
+const mine = (p) => !p.bake && !p.bones.some(handBone) && p.n !== 'foot' && !(p.bones.at(-1) === 'foot' && p.v[0] > SEAM - 20)
 /** Places along an outline where its girth can change. */
 export const GIRTHS = 9
 /** The greatest way of a place from its first one, mm; the shares of a first size; the greatest change of a height, mm. */

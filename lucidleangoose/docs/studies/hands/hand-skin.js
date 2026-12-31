@@ -32,9 +32,12 @@ export function pose(M, o, bones, side, at, k) {
   for (let i = 0; i < 16; i++) { // the straight hand at rest, in the same space as the points of the mesh
     const m = zero[i + 16 * side] ??= new T.Matrix4(), f = FRAMES[i - 1]; if (!i) m.identity(); else { const r = f.r; m.set(r[0], r[1], r[2], f.at[0] * k, r[3], r[4], r[5], f.at[1] * k, r[6], r[7], r[8], f.at[2] * k, 0, 0, 0, 1); if (side) m.premultiply(flip).multiply(flip) }
     m.elements[12] += at[0]; m.elements[13] += at[1]; m.elements[14] += at[2] }
-  for (let i = 0; i < 16; i++) { const z = zero[i + 16 * side], rest = A.copy(z).invert(); put(M, o + 12 * i, B.multiplyMatrices(bones[i], rest)); if (!i) { put(M, o + 192, B); continue }
+  // CMC frames take palm-local metres to world. Slot 16 used to repeat
+  // the wrist. Use it for the hypothenar pad and follow both moving MCPs.
+  const arch = bones.arch?.map(ray => ray.clone().multiply(new T.Matrix4().makeTranslation(-at[0],-at[1],-at[2])))
+  for (let i = 0; i < 16; i++) { const z = zero[i + 16 * side], rest = A.copy(z).invert(); put(M, o + 12 * i, B.multiplyMatrices(bones[i], rest)); if (!i) { put(M, o + 192, arch?.[1] ?? B); continue }
     // Half bone: half of the turn against the bone before it, about the same joint.
-    const up = i % 3 === 1 ? 0 : i - 1, r0 = new T.Matrix4().multiplyMatrices(bones[up], A.copy(zero[up + 16 * side]).invert()); qa.setFromRotationMatrix(r0); qb.setFromRotationMatrix(B); qa.slerp(qb, .5)
+    const up = i % 3 === 1 ? 0 : i - 1, r0 = (i === 7 ? arch?.[0] : i === 10 ? arch?.[1] : null) ?? new T.Matrix4().multiplyMatrices(bones[up], A.copy(zero[up + 16 * side]).invert()); qa.setFromRotationMatrix(r0); qb.setFromRotationMatrix(B); qa.slerp(qb, .5)
     P.setFromMatrixPosition(z).negate().applyQuaternion(qa).add(V([bones[i].elements[12], bones[i].elements[13], bones[i].elements[14]])); put(M, o + 192 + 12 * i, B.compose(P, qa, S)) }
 }
 const D = Math.PI / 180, turnX = (m, a) => m.multiply(new T.Matrix4().makeRotationX(a)), I = new T.Matrix4()
@@ -65,6 +68,7 @@ function reach(p, k) {
     q.forEach((v, i) => { q[i] = clamp(v + clamp(d.getComponent(i), -.6, .6), LOW[i], HIGH[i]) }) }
   return q }
 /** The 16 bones of a hand of the present body (body 2), in its palm frame, right hand: bend of the two digits (rad) and the tip of its thumb. The digits of that body stand for index, and middle with ring and little finger. use: 0, no hand is in use and it rests as relaxed() does; 1, it lies on the simulated digits. */
+/** @deprecated Frozen two-finger studies only. Do not use for Ana. */
 export function two(k, index, second, tip, shift, use = 1) {
   const mix = (a, b) => a + (b - a) * use, o = [new T.Matrix4()], held = [new T.Matrix4()]; for (let f = 0; f < 4; f++) { const a = share(f ? second : index); o.push(...finger(f, k, REST[f].map((v, i) => mix(v, a[i])))); held.push(...finger(f, k, a)) }
   o.push(...thumb(k, use > 0 ? reach(before(V(tip).sub(shift), held, k), k).map((v, i) => mix([THUMB[0], BESIDE, 0][i], v)) : [THUMB[0], BESIDE, 0])); for (const x of o) { x.elements[12] += use * shift.x; x.elements[13] += use * shift.y; x.elements[14] += use * shift.z } return o

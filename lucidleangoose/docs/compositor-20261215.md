@@ -807,6 +807,6 @@ Contract and the owner's words: [`one-platform.md`](one-platform.md), "Every lay
   `part` nodes of `character`.
 - **Budget.** Glow and blur need a picture of their own. `OWN_PICTURES` has the number for each tier (desktop 4,
   phone 1, small phone and Quest 0). The linter names the nodes over the budget and the renderer leaves them out.
-- **Dressed.** Underwear stays when skin or fat is shown. This is in `resolveFigure`, so no link, tool or panel can
-  switch it off.
+- **Wardrobe.** Ana starts dressed. Each garment has its own visibility and opacity.
+  The anatomy panel, tools and saved views use the same layer state in both builds.
 - **Check:** `tests/person-layers.test.js` (rules) and `scripts/person-layers-browser.mjs` (the list by touch).

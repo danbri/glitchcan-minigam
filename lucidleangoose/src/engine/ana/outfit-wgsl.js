@@ -84,7 +84,7 @@ fn leatherAt(rest:vec3f,w:f32,p:u32)->Cloth{
 // uv: the place in the picture of the pieces; tint.b and flesh.w: the place in the tile of the threads. Boots, buttons: uv on the thing itself.
 @vertex fn weaveVertex(i:Corner,@location(8) way:vec4f,@location(9) s0:vec4u,@location(10) s1:vec2u,@location(11) n0:vec4u,@location(12) n1:vec2u,@location(13) sn:vec4u,@location(14) sk:vec4f)->Body{
  let k=foldKind(i.p,i.tint.y,i.b1.z); let dn=2.*foldAt(i.p,k,n0,n1); var r=rolled(i.n,i.p,i.tint.y); if(k>0u){r+=dn;} let s=swung(i.p,way.w); if(s.z>0.){ r.y+=dot(i.n.xz,s.xy)/s.z*s.w; }
- let m=blend(i.b0,i.b1,i.w0,i.w1); var n=normalize(moved(m,vec4f(r,0.))); if(k==0u){n+=withChest(dn)/P.e.z;} let o=worn(m,i.p,way,i.tint.y,i.b1.z,s0,s1); let w=o.at+swayed(sn,sk)-F.eye.xyz; if(o.lean.w>0.){ n=mix(normalize(n),o.lean.xyz,o.lean.w); } return Body(project(w),w,n,i.uv,i.tint.rgb,vec4f(i.p*P.e.z*1000.,i.tint.w),15u,i.b1.z,f32(i.b1.w)*.2); }
+ let m=blend(i.b0,i.b1,i.w0,i.w1); var n=normalize(moved(m,vec4f(r,0.))); if(k==0u){n+=withChest(dn)/P.e.z;} let o=worn(m,i.p,way,i.tint.y,i.b1.z,s0,s1); let w=o.at+swayed(sn,sk)-F.eye.xyz; if(o.lean.w>0.){ n=mix(normalize(n),o.lean.xyz,o.lean.w); } return Body(project(w),w,clothNormal(n,sn,sk),i.uv,i.tint.rgb,vec4f(i.p*P.e.z*1000.,i.tint.w),15u,i.b1.z,f32(i.b1.w)*.2); }
 @fragment fn weaveFragment(i:Body,@builtin(front_facing) ahead:bool)->Painted{
  let g=textureSample(pieces,edge,i.uv); let fw=length(fwidth(i.flesh.xyz)); let tu=vec2f(i.tint.b,i.flesh.w); let tx=dpdx(tu); let ty=dpdy(tu);
  var f=vec3f(0.); if(fw<${FINE[1]}){ f=(textureSampleGrad(threads,wrap,tu,tx,ty).rgb-.5)*(1.-smoothstep(${FINE[0].toFixed(1)},${FINE[1]},fw)); } // the threads: only where a picture point is smaller than one

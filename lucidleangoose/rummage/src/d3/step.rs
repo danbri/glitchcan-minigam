@@ -14,10 +14,10 @@ pub const STEP: Gains = Gains { p: [0.0128, 0.3091, 0.0573, 0.0181, 1.6074, 3372
 /// standing leg (m), 21 landing past the capture point to the side (m)
 #[derive(Clone, Copy, Debug)] pub struct Gains { pub p: [f64; NP] }
 #[derive(Clone, Copy, Debug, PartialEq)] pub enum Phase { Quiet, Swing, Double, Shift }
-#[derive(Clone, Copy, Debug)] pub struct Stepper { pub g: Gains, pub phase: Phase, pub t: f64, /// 0 right, 1 left
+#[derive(Clone, Copy, Debug)] pub struct Stepper { pub pace: f64, pub bias: [f64; 2], pub g: Gains, pub phase: Phase, pub t: f64, /// 0 right, 1 left
     pub leg: usize, pub from: V3, pub to: V3, pub time: f64, pub steps: usize, pub tidy: bool, pub up: bool, /// wanted hip height; it rises slowly (m)
     pub tall: f64, calm: f64, /** she dances with steps of her own: after a reflex step she is free at once, and does not wait or put her feet back to the usual width */ pub free: bool, /** she decided this step herself (turn.rs): landing against home (forward, outward), turn */ pub led: bool, pub ask: [f64; 3], /** wanted yaw of the foot, and its yaw at the start */ pub yaw: f64, pub yaw0: f64 }
-impl Stepper { pub fn new(g: Gains) -> Stepper { Stepper { g, phase: Phase::Quiet, t: 0.0, leg: 0, from: [0.0; 3], to: [0.0; 3], time: 0.3, steps: 0, tidy: false, up: false, tall: HIP_Y - 0.012, calm: 0.0, free: false, led: false, ask: [0.0; 3], yaw: 0.0, yaw0: 0.0 } } }
+impl Stepper { pub fn new(g: Gains) -> Stepper { Stepper { pace: 0., bias: [0.0; 2], g, phase: Phase::Quiet, t: 0.0, leg: 0, from: [0.0; 3], to: [0.0; 3], time: 0.3, steps: 0, tidy: false, up: false, tall: HIP_Y - 0.012, calm: 0.0, free: false, led: false, ask: [0.0; 3], yaw: 0.0, yaw0: 0.0 } } }
 /// Longest leg while she dances with steps (m): 28 degrees at the knee. A longer leg gives longer slides and more reflex steps (measured 0.85 to 0.87).
 const LONG: f64 = 0.877;
 /// LEG=<m>: another longest leg, for tests. LEG=<start>,<end>: in practice (dance3) it changes from start to end; tests take the end.
@@ -86,30 +86,32 @@ impl Sim {
         let best = |me: &Sim| { let (a, b) = (me.landing(0, g.p[1], &g, false).1, me.landing(1, g.p[1], &g, false).1); if a <= b { 0 } else { 1 } };
         match st.phase {
             Phase::Quiet => if near > 0.002 { let n = best(self); lift(self, &mut st, n, false, g.p[1]); },
-            Phase::Swing => { let n = st.leg; let left = st.time - st.t; if st.led && self.outside_of(1 - n) > 0.045 { st.led = false; } if !st.led && left > 0.22 * st.time { st.to = self.landing(n, left, &g, st.tidy).0; }
+            Phase::Swing => { let n = st.leg; let left = st.time - st.t; if st.led && self.outside_of(1 - n) > 0.045 + st.pace * 0.095 { st.led = false; } if !st.led && left > 0.22 * st.time { st.to = self.landing(n, left, &g, st.tidy).0; }
                 let load: f64 = self.contacts.iter().filter(|c| c.a == FOOT[n] && c.b == GROUND).map(|c| c.lam[0]).sum::<f64>() / DT;
-                if load < 10.0 && self.ankle(n)[1] > FLOOR + 0.004 { st.up = true; }
+                if load < 10.0 && self.ankle(n)[1] > FLOOR + self.surface(self.ankle(n)[0]).0 + 0.004 { st.up = true; }
                 if st.up && st.t > 0.6 * st.time && load > 30.0 || st.t > st.time + 0.3 { st.phase = Phase::Double; st.t = 0.0; st.calm = 0.0; } }
-            Phase::Double if st.led => { if out > 0.002 && st.t > g.p[15] { let n = best(self); lift(self, &mut st, n, false, g.p[1]); } else if st.t > 0.06 { st.phase = Phase::Quiet; st.led = false; } }
+            Phase::Double if st.led => { if out > 0.002 && st.t > g.p[15] { let n = best(self); lift(self, &mut st, n, false, g.p[1]); } else if st.t > 0.06 * (1. - st.pace) { st.phase = Phase::Quiet; st.led = false; } }
             Phase::Double if st.free && out <= 0.002 && st.t > 0.10 => { st.phase = Phase::Quiet; st.steps = 0; }
             Phase::Double => { st.calm = if v < 0.06 && out < 0.001 { st.calm + DT } else { 0.0 };
                 if out > 0.002 && st.t > g.p[15] { let n = best(self); lift(self, &mut st, n, false, g.p[1]); }
                 else if st.calm > 0.35 { let d = sub(self.ankle(0), self.ankle(1)); if d[0].abs() < 0.05 && (d[2] - STANCE).abs() < 0.05 { st.phase = Phase::Quiet; st.steps = 0; } else { st.phase = Phase::Shift; st.t = 0.0; let c = self.kin.com; let far = |n: usize| (c[0] - self.ankle(n)[0] - MIDX).abs() + (c[2] - self.ankle(n)[2]).abs(); st.leg = if far(0) > far(1) { 0 } else { 1 }; } } }
             // Her own step: the weight goes over the other foot first; if that does not work in half a second, she stays.
-            Phase::Shift if st.led => { let n = st.leg; let s = self.ankle(1 - n); let xi = self.capture(); let inner = (xi[1] - s[2]) * SIDE[n]; if out > 0.004 { let n = best(self); lift(self, &mut st, n, false, g.p[1]); } else if (xi[0] - s[0] - MIDX).abs() < fore() && inner > -0.02 && inner < 0.05 { let yaw = self.yaw_of(FOOT[1 - n]); st.phase = Phase::Swing; st.time = (ASKED - st.t).clamp(0.20, 0.36); /* a late start is a faster step, so that the foot lands the same time after the wish */ st.t = 0.0; st.from = self.ankle(n); st.tidy = false; st.up = false; st.yaw = yaw + st.ask[2]; st.yaw0 = self.yaw_of(FOOT[n]);
+            Phase::Shift if st.led => { let n = st.leg; let s = self.ankle(1 - n); let xi = self.capture(); let inner = (xi[1] - s[2]) * SIDE[n]; if out > 0.004 { let n = best(self); lift(self, &mut st, n, false, g.p[1]); } else if (xi[0] - s[0] - MIDX).abs() < fore() + st.pace * 0.14 && inner > -0.02 && inner < 0.05 + st.pace * 0.032 { let yaw = self.yaw_of(FOOT[1 - n]); st.phase = Phase::Swing; st.time = (ASKED - st.t - 0.13 * st.pace).clamp(0.20, 0.36); /* a late start is a faster step, so that the foot lands the same time after the wish */ st.t = 0.0; st.from = self.ankle(n); st.tidy = false; st.up = false; st.yaw = yaw + st.ask[2]; st.yaw0 = self.yaw_of(FOOT[n]);
                 let w = 0.5 * st.ask[2] + yaw; let d = super::turn::spin([st.ask[0], 0.0, SIDE[n] * (0.23 + st.ask[1])], w); st.to = [s[0] + d[0], FLOOR, s[2] + d[2]]; } else if st.t > 0.5 { st.phase = Phase::Quiet; st.led = false; } }
             Phase::Shift => { let n = st.leg; if out > 0.002 { let n = best(self); lift(self, &mut st, n, false, g.p[1]); } else { let s = self.ankle(1 - n); let xi = self.capture(); let inner = (xi[1] - s[2]) * SIDE[n]; let wait = if st.t > 0.7 { 0.110 } else { 0.045 }; if (xi[0] - s[0] - MIDX).abs() < 0.075 && inner > -0.004 && inner < wait { lift(self, &mut st, n, true, 0.32); } else if st.t > 3.0 { st.phase = Phase::Double; st.t = 0.0; st.calm = 0.0; } } }
         }
+        if st.phase == Phase::Swing && self.terrain.is_some() { st.to[1] = FLOOR + self.surface(st.to[0]).0; }
         let on = if st.phase == Phase::Swing || st.phase == Phase::Shift { [st.leg == 1, st.leg == 0] } else { [true, true] }; let high = self.tall(on, if st.led || st.free { long() + st.longer() } else { g.p[20] }) - if st.free && st.phase == Phase::Swing { give() * (st.t - st.time).max(0.0) } else { 0.0 }; let high = if land() > 0.0 && st.free && st.phase == Phase::Swing && st.t > 0.5 * st.time { let n = st.leg; let hip = self.kin.p[RTHIGH + 3 * n]; let d = (hip[0] - st.to[0]).powi(2) + (hip[2] - st.to[2]).powi(2); high.min(FLOOR + sqrt((long() * long() - d).max(0.36))) } else { high }; let rate = if st.tidy || st.phase == Phase::Shift { 0.12 } else { 0.8 }; st.tall = high.min(if st.led || st.free { st.tall + 2.0 * DT } else { st.tall.min(self.x[1] + 0.03) + rate * DT });
         self.stepper = Some(st);
     }
-    fn tall(&self, on: [bool; 2], leg: f64) -> f64 { let mut high = HIP_Y - 0.012; for n in 0..2 { if on[n] { let (hip, f) = (self.kin.p[RTHIGH + 3 * n], self.ankle(n)); let d = (hip[0] - f[0]).powi(2) + (hip[2] - f[2]).powi(2); high = high.min(f[1] + sqrt((leg * leg - d).max(0.36))); } } high }
+    fn tall(&self, on: [bool; 2], leg: f64) -> f64 { let mut high = HIP_Y - 0.012 + self.surface(self.x[0]).0; for n in 0..2 { if on[n] { let (hip, f) = (self.kin.p[RTHIGH + 3 * n], self.ankle(n)); let d = (hip[0] - f[0]).powi(2) + (hip[2] - f[2]).powi(2); high = high.min(f[1] + sqrt((leg * leg - d).max(0.36))); } } high }
     /// Torque requests of the legs while she steps, or stands with her feet apart.
     pub(super) fn step_legs(&self, st: &Stepper, t: &mut [f64; NJ]) {
         let g = &st.g.p; let k = &self.kin; let o = self.x; let w = self.omega(); let xi = self.capture(); let swing = st.phase == Phase::Swing; let on = if swing { [st.leg == 1, st.leg == 0] } else { [true, true] };
         let f = [self.ankle(0), self.ankle(1)]; let aim = if swing || st.phase == Phase::Shift { let s = f[1 - st.leg]; [s[0] + MIDX, s[2] + if swing && !st.tidy { 0.0 } else { SIDE[st.leg] * if st.led { -0.01 } else { 0.016 } }] } else { [0.5 * (f[0][0] + f[1][0]) + MIDX, 0.5 * (f[0][2] + f[1][2]) + if st.free && st.phase == Phase::Quiet { self.wish[0] } else { 0.0 }] };
         // In a slow shift of weight the wanted point moves over 1 s.
         let aim = if st.phase == Phase::Shift { let s = (st.t / if st.led { 0.15 } else { 1.0 }).min(1.0); let m = [0.5 * (f[0][0] + f[1][0]) + MIDX, 0.5 * (f[0][2] + f[1][2])]; [m[0] + s * (aim[0] - m[0]), m[1] + s * (aim[1] - m[1])] } else { aim };
+        let aim = [aim[0] + st.bias[0], aim[1] + st.bias[1]];
         let (cop, share) = self.press([xi[0] + g[4] * (xi[0] - aim[0]), xi[1] + g[4] * (xi[1] - aim[1])], on);
         // Hip height that the standing legs can reach with a slightly bent knee.
         // In a step of her own she keeps the bend of the knees that she asks for, so that a bounce goes on through the step.
@@ -117,7 +119,7 @@ impl Sim {
         let (stiff, damp) = if st.free { FIRM } else { [g[9], g[10]] }.into(); let fy = (MASS * G + stiff * (high - o[1]) - damp * self.qd[1]).clamp(0.3 * MASS * G, 1.8 * MASS * G); let h = G / (w * w); let force = [fy / h * (k.com[0] - cop[0]), fy, fy / h * (k.com[2] - cop[1])];
         let up = [k.r[0][0][1], k.r[0][1][1], k.r[0][2][1]]; let om = k.vel[0].w; let yaw = libm::atan2(-k.r[0][2][0], k.r[0][0][0]);
         let mut mw = [-g[11] * up[2] - g[12] * om[0], -g[11] * yaw - g[12] * om[1], g[11] * up[0] - g[12] * om[2]];
-        if swing { let n = st.leg; let a = (st.t / st.time).min(1.0); let late = if st.led { UP } else { 0.0 }; let span = (1.0 - late) * st.time; let c = ((a - late) / (1.0 - late)).max(0.0); let s = c * c * c * (10.0 - 15.0 * c + 6.0 * c * c); let ds = 30.0 * c * c * (1.0 - c) * (1.0 - c) / span; let dds = if a < 1.0 { 60.0 * c * (1.0 - c) * (1.0 - 2.0 * c) / (span * span) } else { 0.0 }; // her own step goes up first, then to the side
+        if swing { let n = st.leg; let a = (st.t / st.time).min(1.0); let late = if st.led { UP * (1. - st.pace) } else { 0.0 }; let span = (1.0 - late) * st.time; let c = ((a - late) / (1.0 - late)).max(0.0); let s = c * c * c * (10.0 - 15.0 * c + 6.0 * c * c); let ds = 30.0 * c * c * (1.0 - c) * (1.0 - c) / span; let dds = if a < 1.0 { 60.0 * c * (1.0 - c) * (1.0 - 2.0 * c) / (span * span) } else { 0.0 }; // her own step goes up first, then to the side
             let way = sub(st.to, st.from); let (pi, late) = (std::f64::consts::PI, (st.t - st.time).max(0.0)); let mut p = add(st.from, mul(way, s)); let mut v = mul(way, ds); let mut acc = mul(way, dds);
             p[1] += g[2] * libm::sin(pi * a) - 0.02 * s - 0.5 * late; v[1] += if a < 1.0 { g[2] * pi / st.time * libm::cos(pi * a) } else { -0.4 }; acc[1] -= g[2] * (pi / st.time).powi(2) * libm::sin(pi * a);
             let vf = self.speed_at(FOOT[n], f[n]); let mut pull = [0.0; 3]; for i in 0..3 { pull[i] = (g[5] * (p[i] - f[n][i]) + g[6] * (v[i] - vf[i]) + g[16] * 8.0 * acc[i]).clamp(-500.0, 500.0); }
@@ -134,4 +136,37 @@ impl Sim {
             // A foot with little load stays flat.
             if part < 0.3 { let r = &k.r[FOOT[n]]; t[l + 4] -= 25.0 * dot(k.s[l + 10].w, [r[2][1], 0.0, -r[0][1]]); t[l + 5] -= 25.0 * dot(k.s[l + 11].w, [r[2][1], 0.0, -r[0][1]]); } }
     }
+}
+
+/// Common initial state for the balance scene and native practice.
+pub fn standing(model: std::sync::Arc<super::body::Model>, strength: f64) -> super::world::Sim {
+    let c = Case {
+        rim: 0.66,
+        near: 40.0,
+        side: 0.12,
+        width: 0.34,
+        span: 0.34,
+        depth: 0.25,
+        core: [0.5, 0.5],
+        turn: 0.4,
+        strength,
+        mu: 0.8,
+        junk: 0,
+        push: [0.0; 2],
+        when: usize::MAX,
+        light: 1.0,
+        seed: 3,
+        steps: false,
+        dull: 0.0,
+        weary: -1.0,
+    };
+    let mut sim = Sim::new(model, c);
+    sim.floor = true;
+    sim.stepper = Some(Stepper::new(STEP));
+    for i in 0..4 {
+        sim.q[ARM + i] = [0.05, 0.08, 0.1, 0.30][i];
+    }
+    sim.q[NECK] = 0.06;
+    sim.ground();
+    sim
 }
