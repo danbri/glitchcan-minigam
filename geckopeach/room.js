@@ -6,7 +6,7 @@
 // The response comes from src/polish.js. Why this size and this level: research/small-room-20261231/README.md
 import { roomResponse } from './polish.js?v=20261231room1'
 
-export const ROOM = { size: 0.1, dB: -15 } // dB: the energy of the echo against the voice
+export const ROOM = { size: 0.1, dB: -21 } // dB: the energy of the echo against the voice
 const made = {}
 const responseOf = (rate) => (made[rate] ||= roomResponse(rate, ROOM.size)) // [left, right]
 

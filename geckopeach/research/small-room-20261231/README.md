@@ -52,3 +52,18 @@ UTMOS22, SCOREQ, DistillMOS are reported and do not choose.
 ## 7. Log
 - 11:25 UTC, **a fault of mine in section 3: the level of the room** (M, `scripts/level.py`). The response has energy 1, but its reflections add up at the low frequencies where a voice is strong: on our voices it is 6.1 dB louder (size 0.1) and 4.1 dB louder (0.35) than its energy says. So `a15` was really only **9 dB** under the voice and `a11` 5 dB. That is not the "10 to 15 dB under the voice" of the task. I had seen the depth and the tails of these four, no words and no opinion. **The four settings are now measured against the voice:** size 0.1 and 0.35, 15 and 11 dB under the *voice*: `a21`, `a17`, `b19`, `b15` (the number: response level). `b15` was one of the first four. The three others of the first four stay in the tables as louder controls and may not be chosen. The rules stay.
 - Same time, **the tails of real readers are much shorter than I thought** (M, `scripts/tail.py`, 36 readers): 40 ms after the last loud frame the readers are 36 dB down (middle), LJ Speech, the most "roomy", 28 dB. Our dry voices: 33 to 39 dB. The measure sees a room: `T` of our man goes 0.10 (dry), 0.17, 0.23, 0.22, 0.30 s with the first four rooms. So the first sentence "recordings have a room, our voices have none" is **not true for the tail** of the readers in our sets: near microphones, quiet rooms, and for some readers perhaps a program that closes the pauses (I).
+- 11:30 UTC, **the choice: no room passes; `a21` breaks the fewest rules** (M, 20 texts, two noises of the engine, all numbers `data/choice.txt`). Middle of the four voices; in brackets: distance from the middle of the readers in their standard deviations.
+
+| | readers: 10 % / middle / 90 % | dry | **a21** (0.22 s, 15 dB under) | a17 (0.22 s, 11 dB) | b19 (0.32 s, 15 dB) | b15 (0.32 s, 11 dB) |
+|---|---|---|---|---|---|---|
+| woman, depth 1 to 2.5 kHz, dB | 12.9 / 16.8 / 19.8 | 19.1 (+0.9) | **17.9 (+0.4)** | 17.0 (+0.1) | 15.9 (-0.3) | 14.4 (-0.9) |
+| woman, depth 2.5 to 5 kHz | 6.9 / 10.2 / 12.9 | 11.8 (+0.7) | **11.1 (+0.4)** | 10.5 (+0.1) | 10.1 (0.0) | 8.9 (-0.5) |
+| man, depth 1 to 2.5 kHz | 7.4 / 9.3 / 11.7 | 7.4 (-1.1) | 7.05 (-1.3) | 6.7 (-1.5) | 6.5 (-1.6) | **5.7: under all 56 men** |
+| man, period to period, % | 0.45 / 0.53 / 0.71 | 0.63 | 0.67 | 0.71 | 0.72 | 0.80 |
+| time of the tail `T`, s (new melody: man, woman) | 0.05 / 0.08 / 0.12 | 0.09, 0.07 | 0.12, 0.12 | 0.15, 0.15 | 0.15, 0.16 | 0.21, 0.25 |
+| level after 80 ms, dB (the same) | -45 / -44 / -40 | -43, -44 | -39, -41 | -37, -38 | -35, -34 | -32, -31 |
+| mean distance of all, SD | | **0.59** | 0.99 | 1.36 | 1.67 | 2.51 |
+
+  (Woman, man: melody until now; the new melody gives the same picture.)
+  **Read:** (1) *All four rooms leave a longer tail than 90 % of the readers* (rule 2: broken by all). `a21` is just over the line; it is about as roomy as the most roomy reader. (2) *For the woman the room does what we hoped:* her depth goes to the middle of real women. (3) *For the man it goes the wrong way:* he was already less regular than nearly all men. (4) Over all, the dry voices are nearer to the recordings than any room. My forecast (0.15 to 0.4 s for the readers) was wrong.
+  **Decision, before any word or opinion:** the page takes `a21`, size 0.1, and says that it did not pass. The words of the three louder rooms are not measured: they break more rules already. A limit of the method (I): a listener with a loudspeaker or headphones hears "a person in front of me", and not "a file from a studio"; so recordings may be the wrong goal. Only the ear can say this.
