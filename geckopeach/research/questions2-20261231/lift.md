@@ -26,3 +26,5 @@ Noises 3 and 4 of the engine. The scripts of `check/scripts/` measure; they are 
 Likeness 0.33 on set 1, 0.335 on set 2, 0.34 on the mixed text; chance that all three are met 75 %. Mean gain +0.7 dB. 1 of 80 more than 2 dB under the older form. 95 % go up. Words in noise -1.5 (1). `womanask2` on the same texts: 0.36.
 
 ## 5. Log
+- 21:39 UTC, **-1.5 semitones fails rule 1 on set 1** (M): likeness 0.232, **0.364**, 0.197 (limit 0.35; reader ljm). On the same 40 texts: `womanask2` 0.385, `womanask` (no lift) 0.346, `womandrift` (the older form) 0.377. So this set is harder than the 44 texts of check.md, where -1.5 gave 0.329.
+- **The second try, -2 semitones: rules written before any number of it.** Rule 1 decides on set 2 and on the mixed text. Rules 2 to 5 are not about likeness; they are asked on both sets (80 texts). After the decision I also measure the likeness of -2 on set 1, only to report it: a reader of this record must know it.
