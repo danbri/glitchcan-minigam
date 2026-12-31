@@ -4,6 +4,30 @@ Object: branch `wip/geckospeach-ask2`, commit 0ae36577f, [README.md](README.md).
 I had read the report, the record and its tables of numbers, and the code, before I wrote sections 1 to 5. My texts were written before any sound or number of them.
 **No person has judged this. Only the owner's ear decides.**
 
+## Results in short
+**Do not publish this page as it is. The repair is good; one number of the woman must change first.** The man can go into the next page as he is.
+**Change first:** (1) a weaker lift for the woman only (one look: lowest place -1.5 semitones in place of 0 gives likeness 0.329 in place of 0.365 and keeps about 80 % of the loudness), then a test on NEW texts with the likeness on very short questions alone; (2) in the record and the skill: the sentence about the liking of the opinion programs. Then put it into the next page; it needs no page of its own.
+
+| claim | result |
+|---|---|
+| A. The table of 249 recordings | **holds** (counted again, readers as groups too) |
+| A. `ask` level with the old melody, 0.16 under the reader | **holds** in 63 other recordings: 0.00 (0.01), -0.16 (0.02) |
+| A. Half of the loss comes from "any made end" | **holds in part**: it is about a third to a half, and a REAL end of another reader costs the same |
+| A. UTMOS22 and DistillMOS like falls | **does not hold**: only against a smooth mean fall. Real fall less real rise: -0.01, +0.01 (0.01). They do not hear the direction |
+| A. SCOREQ hears it, "only a trend" | **holds, and is clear**: -0.07 (0.02) |
+| B. No repair for question words; E. the text does not say what falls | agrees with the files; not measured again (N) |
+| C. Cause: the pitch; readers start near their usual pitch, as loud as other speech | **holds** with 38 other readers |
+| C. None more than 2 dB under the older form | **holds**: 0 of 80 (live 15 of 80) |
+| C. Clear change in about 1 of 4 | **holds in part**: 12 of 80 on my texts (15 %), together 23 % |
+| C. Ends at most 10 semitones over the usual pitch | **holds** in all my texts |
+| C. Three words is the right limit | **holds in part**: "Is it too late?" (man) has the same fault |
+| Loudness should help in a real room | **shown with programs**: 2.7 (0.9) and 2.5 (1.2) points fewer wrong words in noise of a fixed loudness |
+| D. "or": no safe rule | **holds**; one part is open: "or something", "or two": 78 (10) % go up |
+| Older persons and all other texts: the same samples | **holds** |
+| Likeness: woman 0.359, over the limit; man under it | **holds**: also 0.359 on my texts; very short questions alone 0.365; in running text 0.32 to 0.34 |
+| The page works, all five examples in the right direction | **holds** |
+| Clicks | not checked again (N) |
+
 ## 1. Questions
 - A. Recordings: do the numbers of the table follow from the score files of the author? Do three of them hold in OTHER recordings (LibriTTS `dev.other`, not used in the record): `ask` less the reader, `ask` less `p`, and a false fall against a false rise where the reader went up?
 - C. Very short questions: does the repair do what the report says on MY texts: not softer than the older form by more than 2 dB, up at the end, loudness in the range of readers? Is any question WORSE than on the live page (softer, a smaller rise, the end too high)? "The end is at most 10 semitones over the usual pitch": is this true in the code and in the sound?
@@ -102,3 +126,29 @@ A claim of A "holds" if my number has the same sign and is not over 2 SE (of the
 | a real fall less the reader's own end (a rise) | -0.072 (0.010) | -0.195 (0.018) | -0.008 (0.011) |
 
   **His numbers hold (his sign and size come back), but his conclusion does not hold.** His two ends differ in two things: up or down, and a smooth mean against a drawn single form. If both ends are real, UTMOS22 and DistillMOS have no liking for the fall. They hardly hear the direction at all; they like the smooth mean curve a little. SCOREQ hears it clearly (3.7 SE; in his test only 1.6). The advice "do not use UTMOS22 or DistillMOS to choose the end of a question" stays right, for another reason: they are deaf for it, not biased.
+- 21:27 UTC, **F, words in noise** (M; `check/scripts/hear.py`, `heard.py`, `check/data/heard.txt`; the 42 very short texts that change for at least one person, 79 words, four recognisers; wrong words in points, new less live, less is better):
+
+| | woman | man |
+|---|---|---|
+| **noise of a fixed loudness, 0 and +6 dB** | **-2.7 (0.9)** | **-2.5 (1.2)** |
+| car / rain / kitchen / three readers | +0.2, -4.6, -2.5, -4.0 | 0.0, -4.4, -0.3, -5.2 |
+| each sound with the same loudness first, 0 dB | -2.5 (1.0) | +0.7 (0.8) |
+| clear | +1.3 (1.4) | -0.6 (1.1) |
+
+  "The gain in loudness should help in a real room" was only inferred in the report. In noise of a fixed loudness it is now measured with programs: a small help, 2 to 3 of 100 words. And the repair costs no words.
+- 21:10 to 21:32 UTC, **G, likeness** (M; `check/scripts/like.py`, `check/data/like.txt`; my texts, noises 3 and 4 together; nearest of the ten readers; the middle one of the three models, the others are under 0.31):
+
+| texts | woman new | live | older | new less live |
+|---|---|---|---|---|
+| all 100, 44 of them very short questions | **0.359** (79 % of the random choices over 0.35) | 0.334 | 0.346 | +0.024 (0.005) |
+| very short questions alone | **0.365** | 0.313 | 0.338 | +0.047 (0.010) |
+| the other 56 | 0.347 | 0.342 | 0.345 | +0.005 (0.003) |
+| statements and longer questions (28) | 0.335 | 0.335 | 0.336 | 0 |
+| paragraphs with a very short question (8) | 0.318 | 0.324 | 0.304 | -0.006 (0.004) |
+
+  **The report is right, also on other texts and other noises: 0.359.** It comes from the lift (5 SE) and not from chance. In running text the woman keeps the limit; a page that offers "Ready?", "Water?", "Yes?" is exactly the case where she does not. The man: 0.22, 0.30, 0.18, met.
+  - **A weaker lift for the woman, one look** (M; not in my plan; the same texts, so it is a pointer and not a test): lowest place not under -1.5 semitones in place of 0. Very short questions: likeness **0.329** (new 0.365, less by 0.035 (0.007)); mean gain +0.8 dB (new +1.2); 1 of 44 more than 2 dB under the older form (new 0, live 9). Page examples: "Ready?" +3.6 dB, "Water?" +3.2, "Yes?" +3.9, "Honestly?" +2.3, "On foot?" end +4.2 semitones. So about 80 % of the gain stays.
+- **My rules:** 1, 2, 3, 4, 6 met by both persons. **5 met by the man, not by the woman.** So by my rules: not on a page as it is.
+- **My forecasts.** Right: the recount, `dev.other`, the gain in dB, the page, the same samples, words better in a fixed noise, 1 of 8 four-word questions soft. Wrong: clear changes (I said 11 of 40, it is 6), readers' loudness (+1.2, not -0.5), questions that get worse (2, it is 0), likeness in my mix (0.345, it is 0.359), "What?" and "Why?" are not soft; his judges "like falls" only against a mean curve: I did not expect that before I read his arms again.
+- **My faults:** my scratch folder had about 290 MB for some minutes (limit 200). The first count of words was too slow; I stopped it after 4 texts and used a shorter window. `rise2`, `fall2` and the weaker lift were not in my first plan; I wrote the two arms before I had any score.
+**N:** iPhone, Safari, the ear of a person, clicks (the report: no change), B and E with other readers, his count of question marks by Whisper.

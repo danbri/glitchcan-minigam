@@ -1,0 +1,22 @@
+
+womanask2 less womanask: 42 texts, 79 words
+fixed loudness, all          new  34.3 live  37.1 | -2.7 (0.9)
+  car                        new  11.7 live  11.6 | +0.2 (0.9)
+  rain                       new  36.7 live  41.3 | -4.6 (1.6)
+  kitchen                    new  16.3 live  18.8 | -2.5 (1.1)
+  three                      new  72.6 live  76.6 | -4.0 (1.5)
+  0 dB                       new  40.2 live  43.4 | -3.2 (1.2)
+  +6 dB                      new  28.5 live  30.7 | -2.2 (1.0)
+same loudness first, 0 dB    new  41.4 live  43.9 | -2.5 (1.0)
+clear                        new  14.6 live  13.3 | +1.3 (1.4)
+
+manask2 less manask: 42 texts, 79 words
+fixed loudness, all          new  32.6 live  35.0 | -2.5 (1.2)
+  car                        new  13.3 live  13.3 | +0.0 (2.0)
+  rain                       new  29.1 live  33.5 | -4.4 (1.5)
+  kitchen                    new  19.3 live  19.6 | -0.3 (1.4)
+  three                      new  68.5 live  73.7 | -5.2 (1.7)
+  0 dB                       new  37.7 live  39.1 | -1.3 (1.4)
+  +6 dB                      new  27.4 live  31.0 | -3.6 (1.3)
+same loudness first, 0 dB    new  40.5 live  39.8 | +0.7 (0.8)
+clear                        new  12.7 live  13.3 | -0.6 (1.1)
