@@ -61,7 +61,7 @@ The `ana-muscle-ctrnn-v1` checkpoint has 2,400 floats. The first 330 hold the si
 
 Lean proves the two-stage bound over rational arithmetic given a blend strictly between zero and one, disjoint coefficient and output addresses, and single-row isolation at fixed input. The live probe also supplies the lists of nonzero GPU command and activation indices to Lean. These checks trust the extraction, browser, shader compiler and numerical implementation of the exponential. Later ticks can couple muscles through forces and feedback. The proof makes no claim about balance or recovery.
 
-The running app and the older PPO job still address v3. Keep training stopped. The direct replay and PPO score below run offline with fixed weights. Physical reward and advantage calculations are connected to the offline scorer. The value estimator, optimizer, checkpoint and publisher still need migration and validation. No checkpoint has earned promotion.
+The running app and the older PPO job still address v3. Keep training stopped. The direct replay and PPO score below run offline with fixed weights. Physical reward and advantage calculations are connected to the offline scorer. The [offline learner](#one-learner-for-six-recordings) has synthetic tests. The direct rollout runner, held-out comparison and publisher still need integration. No checkpoint has earned promotion.
 
 ### Fixed-weight results on Chromium with SwiftShader
 
@@ -104,7 +104,7 @@ PPO scores the sampled proposal before projection. Using the applied value as a 
 
 The six-body probe checked 21,600 excitations. Reversing the dispatch rows and submitting single ticks reproduced every recorded command exactly. Projection affected 2,827 samples. The largest single-tick change in excitation was 0.10511. One nonzero perturbation affected only row 107. Zero innovations preserved the deterministic output, and the disabled body produced zero excitation. [Numerical tests](../../tests/ana-muscle-ppo.test.js) check the score gradient, both clipping directions, stale histories and the distinction between proposal and applied command.
 
-The unit likelihood check uses synthetic advantages. The physical checks below compute their own advantages. No optimization ran. Before deployment, the learner must tag recordings with the base checkpoint, reject incompatible workers and compare candidates on physical tasks. A zero-weight silent checkpoint is useful for calibration but has zero gradient at the lower clamp under the current derivative convention.
+The unit likelihood check uses synthetic advantages. The physical checks below compute their own advantages. No optimization ran. The offline learner checks the base checkpoint, ticket and exploration stream. Candidates still require physical comparisons before deployment. A zero-weight silent checkpoint is useful for calibration but has zero gradient at the lower clamp under the current derivative convention.
 
 ### Recovery and balance measurements
 
@@ -128,3 +128,17 @@ The [advantage calculation](../../scripts/ana-recovery.mjs) uses physical time, 
 
 
 The fixed-weight SwiftShader run used six short balance recordings and one separate gravity-only fall on the reference body. In the latter, the untrained actor reached the grounded criterion after 1.017 s. The next block supplied a rise cue at 1.100 s. Of 552 observations, 307 supplied post-landing decisions with a successor. None of the four holds were achieved. Peak combined head contact was 2.64 body weights and peak digit contact was 0.42. The largest non-foot support discrepancy at sampled block boundaries was 9.86 × 10⁻⁸ body weights against the published contact impulses. These numbers describe a diagnostic actor with exploration enabled. They establish neither learning progress nor mobile performance.
+
+### One learner for six recordings
+
+The [offline learner](../../scripts/ana-muscle-learner.mjs) has no launch command. No GitHub workflow imports it. Its [tests](../../tests/ana-muscle-learner.test.js) exercise mathematical updates only on synthetic observations, with temporary checkpoints. No new weights from these tests are suitable for the app.
+
+- `newLearner` takes a direct actor, source revision and seed. The silent actuator calibration vector cannot initialize a learner. Choose a non-saturated starting policy deliberately. Do not convert v3 joint requests into motor rows.
+- `recordingPlan` returns one copy of that actor and six tickets. Each ticket identifies the complete starting checkpoint, task, body condition, slot and random stream. There are three balance and three recovery recordings. The reference body rotates through all six slots. Roles swap after a full rotation. Recovery tickets have zero wind because the current wind and assistance channels share the external impulse input.
+- Use the ticket ID as the body ID. The exploration stream starts at reset and continues across blocks. Supply one uninterrupted recording per ticket, with the extra successor observation and an explicit terminal flag. An interrupted experiment requires the value of the last observation for bootstrapping. A genuine terminal state has zero continuation value. A fall is not terminal.
+- `propose` validates the entire recording, including the descent, against the behavior policy and independently regenerates the assigned random draws. It rejects missing, repeated, incompatible and stale recordings. The worker is still trusted to instantiate the ticket's physical condition. Recovery recordings must contain post-landing decisions.
+- The linear critic has 75 coefficients for current senses, hidden state, intent, task and intercept. It never sees the current sampled command. Advantages use the starting critic and per-task RMS scaling. Each body contributes equally even when durations differ.
+- Two passes over the same pooled data propose one successor checkpoint. Adam tracks separate moments for the critic and the actor. The two sets of time constants use log seconds. A smaller step is tried when the surrogate fails to improve or the average Gaussian KL divergence exceeds 0.01 per decision. These numerical settings are initial choices. A better surrogate cannot establish a better recovery.
+- `saveLearner` writes an immutable round file using a flushed temporary file and a hard link in one directory on the same filesystem. Repeating a save is safe. A different checkpoint for an occupied round is rejected. `decodeLearner` checks the schema, revision, digest and numerical ranges. The round and seed reproduce the next tickets. A checkpoint covers a completed round, not a partially recorded simulation.
+
+The synthetic restart test compares the entire next proposal including actor, critic, counters and optimizer state. Changing worker completion order must yield the same proposal. The fixed-weight WebGPU check independently verifies the random streams on six parallel bodies and a continuous landing recording. It never calls the optimizer.

@@ -4,7 +4,7 @@
 import { cells, features, muscleLayout as L } from '../src/engine/ana/ctrnn-gpu.js'
 import { measures, measureWGSL, physicalRow } from './ana-recovery.mjs'
 import { secondsPerTick } from '../src/engine/ana/anatomy-gpu.js'
-import { interval, normal } from './ana-stability.mjs'
+import { interval, normal, random } from './ana-stability.mjs'
 import { replayMuscles, muscleGradient } from './ana-muscle-replay.mjs'
 
 const M=L.motors
@@ -49,6 +49,25 @@ export function muscleTape(buffer,body,first,count=interval){
 function close(a,b){
   if(!Number.isFinite(a)||!Number.isFinite(b)||Math.abs(a-b)>2e-6)
     throw Error('Inconsistent direct policy capture')
+}
+
+// For a complete recording starting at reset, independently replay the
+// assigned innovation stream. Disabled ticks also consume their draws.
+// Only the final capture block may be partial.
+export function verifyInnovations(path,{seed,scale}){
+  if(!Number.isInteger(seed)||seed<0||seed>0xffffffff||!Number.isFinite(scale)||scale<=0)
+    throw Error('Invalid exploration assignment')
+  const rng=random(seed)
+  for(const [tick,s] of path.entries()){
+    if(s.tick!==tick||s.scale!==Math.fround(scale))throw Error('Mismatched exploration schedule')
+    const sigma=rate(s.seconds)*s.scale
+    for(let i=0;i<M;i++){
+      const draw=Math.fround(normal(rng))
+      const expected=s.live?s.mean[i]+sigma*draw:0
+      if(!Number.isFinite(expected)||!Number.isFinite(s.raw[i])||Math.abs(s.raw[i]-expected)>2e-6)
+        throw Error('Mismatched exploration stream')
+    }
+  }
 }
 
 export function verifyMuscleTape(base,path,initial){

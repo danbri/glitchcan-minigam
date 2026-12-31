@@ -1,0 +1,232 @@
+// Offline, single-owner math for the direct muscle ABI. No rollout runner,
+// scheduler or publication path. Workers receive the actor and a ticket,
+// never the optimizer. A proposal is not evidence of physical improvement.
+import { createHash, randomUUID } from 'node:crypto'
+import { linkSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { cells, features, muscleLayout as L, muscleKind, checkedMuscles } from '../src/engine/ana/ctrnn-gpu.js'
+import { cohort } from './ana-cohort.mjs'
+import { motionAdvantages } from './ana-recovery.mjs'
+import { muscleScore, verifyMuscleTape, verifyInnovations } from './ana-muscle-ppo.mjs'
+
+const schema='ana-direct-ppo-v1'
+const valueWidth=features+cells+L.cues+2 // task and intercept
+const zeros=n=>Array(n).fill(0)
+const moments=n=>({first:zeros(n),second:zeros(n),step:0})
+const counter=n=>Number.isSafeInteger(n)&&n>=0
+const digest=data=>createHash('sha256').update(JSON.stringify(data)).digest('hex')
+const validVector=(x,n)=>Array.isArray(x)&&x.length===n&&Array.from(x).every(Number.isFinite)
+
+function validate(state){
+  if(state?.kind!==schema||!counter(state.seed)||state.seed>0xffffffff||
+    !Number.isFinite(state.scale)||state.scale<=0||!counter(state.round)||!counter(state.decisions)||!counter(state.level)||state.level>8||
+    !/^[0-9a-f]{40}$/.test(state.revision)||!validVector(state.critic,valueWidth)||
+    !validVector(state.actor?.weights,L.parameters))throw Error('Invalid direct learner checkpoint')
+  const checked=checkedMuscles(state.actor)
+  if(checked.some((x,i)=>x!==state.actor.weights[i]))throw Error('Expected exact GPU weights')
+  for(const [m,n] of [[state.actorAdam,L.parameters],[state.criticAdam,valueWidth]]){
+    if(!counter(m?.step)||m.step>2*state.round||!validVector(m.first,n)||!validVector(m.second,n)||
+      m.second.some(x=>x<0))throw Error('Invalid optimizer history')
+  }
+  return state
+}
+
+// Require an explicit, independently initialized direct policy. The
+// silent calibration vector has zero derivative at every motor clamp.
+export function newLearner(actor,{seed,revision,level=0,scale=.08}){
+  if(!(Array.isArray(actor?.weights)||actor?.weights instanceof Float32Array)||
+    !Array.from(actor.weights).every(Number.isFinite))throw Error('Expected a direct policy')
+  const weights=Array.from(checkedMuscles(actor))
+  if(!weights.slice(L.rowStart).some((v,i)=>i%L.rowWidth!==cells+1&&v!==0))
+    throw Error('Silent calibration weights cannot learn')
+  return validate({kind:schema,seed,revision,level,scale:Math.fround(scale),round:0,decisions:0,
+    actor:{kind:muscleKind,weights},critic:zeros(valueWidth),
+    actorAdam:moments(L.parameters),criticAdam:moments(valueWidth)})
+}
+
+export function encodeLearner(state){
+  const id=digest(validate(state))
+  return JSON.stringify({id,state})+'\n'
+}
+
+export function decodeLearner(text,revision){
+  const {id,state}=JSON.parse(text)
+  if(digest(validate(state))!==id||state.revision!==revision)throw Error('Stale or damaged learner checkpoint')
+  return state
+}
+
+// One directory per learner. Publish a flushed file atomically without
+// replacing any other writer's round. Repeating a completed save is safe.
+export function saveLearner(directory,state){
+  const text=encodeLearner(state)
+  mkdirSync(directory,{recursive:true})
+  const file=join(directory,'round-'+state.round+'.json')
+  const tmp=join(directory,'.'+randomUUID()+'.tmp')
+  writeFileSync(tmp,text,{flush:true,flag:'wx'})
+  try{
+    linkSync(tmp,file)
+  }catch(error){
+    if(error.code!=='EEXIST')throw error
+    if(readFileSync(file,'utf8')!==text)throw Error('Conflicting learner checkpoint')
+  }finally{unlinkSync(tmp)}
+  return file
+}
+
+// Stable identities are assigned before scheduling. The physical anchor
+// rotates through slots. Exchange task roles after each six-round cycle.
+export function recordingPlan(state){
+  const base=digest(validate(state))
+  const {seed,round,level}=state
+  const conditions=cohort(seed,round,false,level)
+  const tickets=conditions.map((condition,slot)=>{
+    const task=(slot+Math.floor(round/6))%2?'recovery':'balance'
+    // Wind uses the same external impulse channel as an assisted lift.
+    if(task==='recovery')condition.air=[0,0]
+    const id=digest({base,slot,task,condition})
+    return {id,base,slot,task,condition,scale:state.scale,seed:parseInt(id.slice(0,8),16)}
+  })
+  return {actor:structuredClone(state.actor),tickets}
+}
+
+// The critic can see only pre-action features and the current task.
+// In particular, no sampled command, resulting force or future milestone.
+function inputs(s,task){
+  const x=new Float64Array(valueWidth)
+  x.set(s.x)
+  x.set(s.h,features)
+  const start=features+cells
+  x[start+s.mode]=1
+  x[start+L.intents+s.hand]=1
+  x[start+L.cues-1]=s.recover
+  x[valueWidth-2]=+(task==='recovery')
+  x[valueWidth-1]=1
+  return x
+}
+const dot=(x,w)=>x.reduce((sum,v,i)=>sum+v*w[i],0)
+
+export function estimate(critic,s,task){
+  return dot(inputs(s,task),critic)
+}
+
+function prepare(state,recordings){
+  const {tickets}=recordingPlan(state)
+  if(recordings.length!==tickets.length)throw Error('Expected one complete six-body batch')
+  const byId=new Map(recordings.map(r=>[r.ticket.id,r]))
+  const trials=tickets.map(ticket=>{
+    const recording=byId.get(ticket.id)
+    if(!recording||digest(recording.ticket)!==digest(ticket))throw Error('Stale, duplicate or mismatched recording')
+    const {path,terminal}=recording
+    if(typeof terminal!=='boolean'||path[0]?.body!==ticket.id)throw Error('Wrong trajectory identity or boundary')
+    // Include the descent and the bootstrap row in the integrity check.
+    verifyMuscleTape(state.actor,path)
+    verifyInnovations(path,ticket)
+    const values=path.map(s=>estimate(state.critic,s,ticket.task))
+    if(terminal)values[values.length-1]=0
+    const trial=motionAdvantages(path,values,{task:ticket.task,terminal})
+    const active=trial.decisions.filter(s=>s.live).length
+    if(!active)throw Error('No active decisions')
+    return {...trial,active,task:ticket.task}
+  })
+  // Keep tasks and bodies equally weighted even with different durations.
+  // Scale by RMS without reversing an advantage's sign through centering.
+  for(const task of ['balance','recovery']){
+    const group=trials.filter(t=>t.task===task)
+    let square=0
+    for(const t of group)for(const [j,s] of t.decisions.entries())
+      if(s.live)square+=t.advantages[j]**2/t.active
+    const scale=Math.max(1e-8,Math.sqrt(square/group.length))
+    for(const t of group)t.advantages=t.advantages.map(a=>a/scale)
+  }
+  return trials
+}
+
+function actorScore(base,candidate,trials){
+  const grad=zeros(L.parameters)
+  let objective=0,kl=0,clipped=0
+  for(const t of trials){
+    const score=muscleScore(base,candidate,t.decisions,t.advantages,t.initial)
+    const weight=1/(trials.length*t.active)
+    objective+=score.objective*weight
+    kl+=score.kl*weight
+    clipped+=score.clipped
+    for(let i=0;i<grad.length;i++)grad[i]+=weight*score.grad[i]
+  }
+  return {objective,kl,clipped,grad}
+}
+
+function valueScore(w,trials){
+  const grad=zeros(valueWidth)
+  let loss=0
+  for(const t of trials){
+    const weight=1/(trials.length*t.decisions.length)
+    for(const [i,s] of t.decisions.entries()){
+      const x=inputs(s,t.task)
+      const error=t.returns[i]-dot(x,w)
+      loss+=weight*error*error/2
+      for(let j=0;j<grad.length;j++)grad[j]+=weight*error*x[j]
+    }
+  }
+  return {grad,loss}
+}
+
+const tauIndex=i=>(i>=L.tau&&i<L.cueStart)||
+  (i>=L.rowStart&&(i-L.rowStart)%L.rowWidth===cells+1)
+
+// Only commit Adam moments for accepted steps. Rates are in log seconds
+// at the two sets of time constants and ordinary units everywhere else.
+function adam(history,grad){
+  const step=history.step+1
+  const first=grad.map((g,i)=>.9*history.first[i]+.1*g)
+  const second=grad.map((g,i)=>.999*history.second[i]+.001*g*g)
+  const direction=first.map((m,i)=>(m/(1-.9**step))/(Math.sqrt(second[i]/(1-.999**step))+1e-8))
+  if(!direction.every(Number.isFinite))throw Error('Invalid Adam direction')
+  return {history:{first,second,step},direction}
+}
+
+function moveActor(actor,direction,rate){
+  const weights=actor.weights.map((v,i)=>{
+    const change=rate*direction[i]
+    return Math.fround(tauIndex(i)?Math.max(.01,Math.min(2,v*Math.exp(change))):
+      Math.max(-8,Math.min(8,v+change)))
+  })
+  return {kind:muscleKind,weights}
+}
+
+// Pure proposal. The caller owns the decision to keep or discard it.
+// No change to the base, workers, deployed weights or external state.
+export function propose(state,recordings){
+  const trials=prepare(state,recordings)
+  const next=structuredClone(state)
+  let policy=actorScore(state.actor,state.actor,trials)
+  const before=policy.objective
+  let value=valueScore(state.critic,trials)
+  const loss=value.loss
+  for(let epoch=0;epoch<2;epoch++){
+    const a=adam(next.actorAdam,policy.grad)
+    for(let rate=.0003;rate>=.0003/64;rate/=2){
+      const candidate=moveActor(next.actor,a.direction,rate)
+      const score=actorScore(state.actor,candidate,trials)
+      if(score.kl<=.01&&score.objective>policy.objective){
+        next.actor=candidate
+        next.actorAdam=a.history
+        policy=score
+        break
+      }
+    }
+    const c=adam(next.criticAdam,value.grad)
+    for(let rate=.003;rate>=.003/64;rate/=2){
+      const weights=next.critic.map((v,i)=>v+rate*c.direction[i])
+      const score=valueScore(weights,trials)
+      if(score.loss<value.loss){
+        next.critic=weights
+        next.criticAdam=c.history
+        value=score
+        break
+      }
+    }
+  }
+  next.round++
+  next.decisions+=trials.reduce((n,t)=>n+t.active,0)
+  return {state:validate(next),metrics:{before,after:policy.objective,kl:policy.kl,
+    clipped:policy.clipped,criticBefore:loss,criticAfter:value.loss}}
+}

@@ -11,7 +11,7 @@ try {
     const {evaluateMotion,motionAdvantages}=await import('./ana-recovery.mjs')
     const {cohort,bodies,loadBody}=await import('./ana-cohort.mjs')
     const {random,interval}=await import('./ana-stability.mjs')
-    const {muscleBlock,muscleNoise,muscleTape,muscleScore}=await import('./ana-muscle-ppo.mjs')
+    const {muscleBlock,muscleNoise,muscleTape,muscleScore,verifyInnovations}=await import('./ana-muscle-ppo.mjs')
     const {solverHz}=await import('./src/engine/ana/anatomy-gpu.js')
     const {motorBatch,studioActor}=await import('./src/engine/ana/motor-gpu.js')
     const {silentMuscles,cells,muscleLayout:L}=await import('./src/engine/ana/ctrnn-gpu.js')
@@ -57,6 +57,7 @@ try {
       const buffer=new Float32Array(read.getMappedRange())
       for(const [i,a] of group.entries()){
         const path=muscleTape(buffer.subarray(i*muscleBlock,(i+1)*muscleBlock),a.id,0)
+        verifyInnovations(path,{seed:601+a.id,scale:.08})
         const scoresAtBase=muscleScore(policy,policy,path,path.map(()=>1))
         if(!reverse){
           const wind=a.condition.spec.air.some(x=>x!==0)
@@ -143,6 +144,7 @@ try {
         }
         if(cue&&path.length>=cue+12*interval)break
       }
+      verifyInnovations(path,{seed:927,scale:.02})
       const trial=motionAdvantages(path,new Float64Array(path.length))
       const scored=muscleScore(policy,policy,trial.decisions,trial.advantages,trial.initial)
       recovery={...trial.report,startTick:trial.begin,peak,floorError,cue,ticks:path.length,
