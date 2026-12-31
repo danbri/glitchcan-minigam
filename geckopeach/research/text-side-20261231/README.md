@@ -71,3 +71,19 @@ I expect the melody to be the largest part, and that about half of its loss is o
 **Limits before the start:** two teachers of one family (Kokoro), short read sentences, computer judges that learned from ratings of whole sentences and not of melody alone. A tiring melody over minutes is not measured.
 
 ## 7. Log
+- 00:00 UTC, plan pushed (commit `c21f1dc81`), before any number. One new text (`n23`) changed before any number, because it shared six words with an older text.
+- **Clips for the owner,** `clips/`, commit `3d38d2901`: `k1` to `k6` and `p1`, five forms. The form with our lengths and the teacher's melody has 0.351 to the ARCTIC reader clb in one model with these texts. That is over the limit of 0.35, so I did not publish its clips.
+- 00:27 UTC, **our lengths, melody and levels in the teacher's own natural sound** (M, woman, 23 choice texts, Kokoro's own sound part, one noise; second minus first, standard error of the paired difference in brackets):
+
+| from all of the teacher to | UTMOS22 | NISQA-TTS | SCOREQ | DistillMOS |
+|---|---|---|---|---|
+| our lengths | -0.006 (0.006) | -0.024 (0.059) | -0.040 (0.023) | -0.027 (0.044) |
+| our melody | -0.021 (0.004) | -0.087 (0.035) | -0.065 (0.019) | -0.060 (0.031) |
+| our levels | -0.002 (0.002) | +0.008 (0.021) | -0.020 (0.008) | +0.027 (0.010) |
+| **all ours** | **-0.022 (0.005)** | **-0.072 (0.065)** | **-0.100 (0.030)** | **-0.126 (0.039)** |
+| control: lengths, melody and levels of `af_bella` | -0.017 (0.007) | -0.133 (0.046) | -0.069 (0.013) | +0.013 (0.055) |
+| control: only the melody of `af_bella` | -0.063 (0.021) | -0.154 (0.047) | -0.087 (0.014) | -0.018 (0.047) |
+| control: another reading of the same teacher | +0.017 (0.003) | -0.035 (0.062) | +0.002 (0.019) | -0.003 (0.022) |
+| the older networks that learned from this teacher | -0.007 (0.003) | -0.058 (0.042) | -0.030 (0.019) | -0.074 (0.045) |
+
+  Read: in a natural sound our lengths and melody lose much less than the 0.088 and 0.256 of the text side in our engine, and in three of the four judges about as much as those of another good voice (DistillMOS puts ours lower). My forecast (0.12 / 0.20) was wrong. So the largest part of the loss must come from what our picture and our engine do with these lengths and this melody. A limit: the teacher's sound part can correct a melody that does not fit, and the sounds have the steps of 25 ms.
