@@ -111,3 +111,20 @@ WORLD, only the pitch changes; the melody is made for the times of the reader; m
   All three trial forms, which are nearer to the mean of the readers at the end, are worse than `p`. So **B: no repair.** The rule on the readers gave the same answer.
 - 18:20 UTC, **the repair for C** (`scripts/engine.py`, 12 lines): in a question of one to three words the lowest place of the end part is not under the usual pitch of the person; the end is at most 10 semitones over it (readers: 90 % under 10.7), the size at least 4. Chosen on the texts of `../questions-20261231/` and on the readers of `train.clean.100` and `dev.clean`: first trial 2.5 semitones higher with a lowest place of -2.5: "Yes?" was still 5 dB under the older form; lowest place 0: all inside 2 dB. A lowest place of +2 was not louder in a useful way.
   At this time I wrote 39 more very short questions (`data/texts-noise.json`, k01 to k39; the 12 of the test set are too few for a count of words). Its 10 "or" questions (m01 to m10) are not used, because rule D went out.
+- 18:25 to 19:20 UTC, **the frozen form on the new texts** (M; noises 5 and 6; `scripts/new.py`, `data/results/`):
+
+| 51 new questions of one to three words | woman, new | until now | `womandrift` | man, new | until now | `mancalm` |
+|---|---|---|---|---|---|---|
+| level against her or his usual sentence, middle, dB (12 / 39 texts) | +0.5 / +0.3 | -0.4 / -0.9 | +0.6 / +0.1 | +1.6 / +0.9 | +0.2 / +0.2 | +0.7 / +0.4 |
+| softest tenth, dB | -0.1 / -1.3 | -2.8 / -3.0 | -1.1 / -2.0 | -0.1 / -0.8 | -1.4 / -2.7 | 0.0 / -1.4 |
+| under the middle 80 % of the readers, texts | 1 | 7 | 2 | 1 | 6 | 1 |
+| more than 2 dB under the older form, texts | **0** | 10 | | **0** | 11 | |
+| go up by 2 or more, texts | 51 | 50 | 33 | 49 | 49 | 39 |
+| end over the middle, mean of the 39, semitones | 4.6 | 3.4 | 1.3 | 4.6 | 3.5 | 2.9 |
+
+  The mean change is small: +1.0 to +1.4 dB. It is uneven: 14 of 51 (woman) and 15 of 51 (man) change clearly (2.5 to 7 dB louder, or the end 3 to 7 semitones higher); a quarter are nearly equal. The faults named in the task, level now, before, and the older form: "Yes?" -22.4, -28.5, -20.5; "Ready?" -20.9, -25.3, -20.6; "And you?" -20.4, -23.9, -20.1; "Me?" (man) -23.1, -29.7, -22.8.
+  A second gain that I did not look for: before, the end of some short questions was not over the middle ("On foot?" woman -3.3, now +3.9; "Lost something?" man +0.9, now +7.8), because the end part was set against a high unstressed first word.
+- All other texts (70 - 12 and 20 statements): **the same samples** as `womanask` and `manask` (360 sounds compared by their bytes; only the 12 short ones differ). So the numbers of the other groups are also those of the live persons: plain 21 of 22 go up (both), said as a question 4 of 4, tags 2 and 3 of 4, "or" without a choice 0 and 1 of 8, choices 0 and 1 of 6, question words 0 of 14 (readers 1 of 4), statements 1 and 0 of 20.
+- **Words in noise first** (M; `data/results/words-in-noise.txt`; 39 texts, 79 words, 8 noise cells, four recognisers): new less until now +0.0 (1.2) woman, -2.0 (1.8) man; against the older form -2.5 (1.4), +0.8 (1.5). Clear sound -0.9 (1.5), 0.0. In this test each sound gets the same loudness before the noise is added. So the gain in loudness is NOT in these numbers; in a real room it should help (I).
+- Older persons: 45, 122 comparisons, 0 with other samples. New persons: 234 sounds with odd texts, speeds, pitches and sample rates, all finite. Clicks each second (51 short texts, 48 kHz): woman 0.000 and 0.000, man 0.023 and 0.023; spikes the same.
+- Page folder: `bash scripts/page.sh <empty folder>`, then `page-check.mjs`: all passed (first sound 138 to 171 ms, no errors, width 390). Not published. The examples, new and until now (M): level "Ready?" woman +4.4 dB, man +3.0; "Water?" +3.9, +3.1; "Yes?" +6.1, +1.4; "On foot?" +1.0, +1.2 and the end +7.2, +2.8 semitones; "... Honestly?" +6.5, +3.6.

@@ -1,0 +1,13 @@
+ok   manask2: first sound after 157, 153, 171 ms (goal: under 300)
+ok   manask2: Stop, then silence
+ok   manask2: a longer text speaks to the end; Finished.
+ok   womanask: first sound after 166, 142, 151 ms (goal: under 300)
+ok   womanask: Stop, then silence
+ok   womanask: a longer text speaks to the end; Finished.
+ok   womanask2: first sound after 138, 142, 142 ms (goal: under 300)
+ok   womanask2: Stop, then silence
+ok   womanask2: a longer text speaks to the end; Finished.
+ok   no data file is loaded two times 
+ok   width 390, content 390
+ok   no errors 
+all passed
