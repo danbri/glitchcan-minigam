@@ -87,3 +87,11 @@ The task said: if inside, stop. So nothing is made less regular to be like Kokor
   *Woman, `drift`:* period_1 0.24 -> **0.42 %** (readers' middle 0.41), period_3 0.55 -> **0.82 %** (0.80); depth in loud voice 20.6 -> 19.8 and 13.4 -> 12.9 dB (middle 17.7, 11.5). Nothing leaves the range.
   *Both:* bands from 70 Hz to 14 kHz within 0.1 dB; clicks each second man 0.068 -> 0.068, woman 0.151 -> 0.144; tones over 7 kHz the same; likeness to the nearest reader at most 0.29 (man) and 0.31 (woman), as before; questions go up in 8 of 10 (man, before 8) and 6 of 10 (woman, before 6), statements as before.
   *Page:* `scripts/page.sh` makes it; `page-check.mjs`: all passed (390 px wide, first sound 151 to 221 ms, no errors). Not published. *Clips:* `blind/`, six pairs, texts and sides by chance; `key.json` says which one is new.
+- 08:52 UTC, **opinion programs, 24 new sentences, four noises** (M; paired difference, standard error over the texts, texts where it is higher):
+
+| new - present | UTMOS22 | SCOREQ | DistillMOS | DNSMOS P.808 | NISQA (not used) |
+|---|---|---|---|---|---|
+| man | +0.009 (0.003) 19 | +0.010 (0.003) 18 | +0.016 (0.003) 22 | +0.012 (0.004) 19 | +0.059 (0.011) 22 |
+| woman | +0.003 (0.008) 7 | -0.023 (0.007) 5 | -0.012 (0.029) 11 | -0.016 (0.015) 11 | +0.006 (0.019) 13 |
+
+  Both pass rule 3. The man's step is steady but so small that no listener is likely to hear it. SCOREQ likes the woman's more even folds a little better (by less than the limit 0.03); real women have less even folds, so this can be the known liking of the programs for even synthetic voices (I).
