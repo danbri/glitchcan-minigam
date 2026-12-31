@@ -2751,3 +2751,14 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - Questions are 3 % of read text. Without more weight on them (five times) the network forgets to go up. Look at them apart, in the engine too: 8 of 10 went up before, 3 of 10 with this network.
 - An array in JavaScript has a method `values`: `if (code.values)` is true for a list. Use `Array.isArray`. The number of inputs that `rows.mjs` prints must be the same for all tables.
 - Before `pkill -f <name>`, look whose job it is. Other agents use the same short names. Stop by process number.
+
+### The same slide in each statement: repair by rule (31 December 2026)
+Record: `research/melody-rule-20261231/README.md`. Engine option `even: 0.5 | 1`, with `mean: true` for the middle with 32 drawings (persons `manevenhalf`, `manevenmean`, and the same for the woman).
+- **18 of the 19 faults of the melody against the range of readers are one error of the mean**, the same in each statement. Twelve numbers for each person repair 16 of 18 on new readers. Length, lists and the place in the paragraph add nothing.
+- **For the programs the slide costs nothing.** Our slide put into a real reader's own melody gives +0.02. So measures against the range of readers and programs for opinion answer different questions; only a person can say which is right.
+- **Why each network of the mean has the slide:** it knows about a third of the reader's movement, and we give it the full width. So all that is common comes out about two times too large. A rule can not give the right width, the right slide and only what the text tells, all at the same time.
+- **A fixed step at the end lifts too many ends of short plain sentences** (39 to 46 % go up by more than a semitone; readers 8 to 12 %). Look at the ends of short sentences apart; the 66 measures come from stories and do not see it.
+- **Where our melody loses against the reader's own one in the same recording: in questions** (yes-or-no -0.18, question word -0.14), not in single statements (-0.01).
+- **Heights and movements inside the syllables belong together.** The reader's heights with our movements lose as much as our whole melody. Do not mix them.
+- **A control for the noise of the judges:** the same melody 0.05 semitones higher (`null`). DistillMOS moved by up to 0.10 for a change that nobody can hear.
+- Do not make a scored table equal in width two times: it moves the questions, too. Keep the forms in 64-bit numbers.
