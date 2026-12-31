@@ -5,7 +5,7 @@ import { interval } from './ana-stability.mjs'
 import { muscleBlock, muscleTape, traceMuscles } from './ana-muscle-ppo.mjs'
 import { evaluateMotion, traceImpulse } from './ana-recovery.mjs'
 import { checkDirectPolicy } from './ana-check-policy.mjs'
-import { checkedMuscles } from '../src/engine/ana/ctrnn-gpu.js'
+import { checkedMuscles, goalInputs } from '../src/engine/ana/ctrnn-gpu.js'
 import { fibres, secondsPerTick, muscleCount } from '../src/engine/ana/anatomy-gpu.js'
 import { mechanicsWGSL } from '../src/engine/ana/mechanics-gpu.js'
 import { motions, directMotorWGSL } from '../src/engine/ana/motor-gpu.js'
@@ -92,7 +92,7 @@ export async function openRecorder(page,initial){
         group=tickets.map(ticket=>{
           const {runtime,condition}=create(ticket.condition)
           conditions.set(runtime,condition)
-          const a=studioActor(runtime,'balance',{scene:{air:ticket.condition.air}})
+          const a=studioActor(runtime,'balance',{scene:{air:ticket.condition.air},goals:ticket.goals})
           return {...a,condition,rng:random(ticket.seed)}
         })
         return group.map(a=>secondsPerTick(a.condition.physical[0]))
@@ -144,7 +144,9 @@ export async function openRecorder(page,initial){
       const data=new Float32Array(bytes.buffer,bytes.byteOffset,bytes.length/4)
       for(const [i,{ticket,path}] of recordings.entries()){
         const rows=muscleTape(data.subarray(i*muscleBlock,(i+1)*muscleBlock),ticket.id,j*interval)
-        if(rows.some(s=>s.seconds!==seconds[i]||s.mode!==motions.indexOf(modes[i])))
+        const expected=goalInputs(ticket.goals)
+        if(rows.some(s=>s.seconds!==seconds[i]||s.mode!==motions.indexOf(modes[i])||
+          s.goals.some((v,k)=>v!==expected[k])))
           throw Error('Incorrect body clock or intent')
         path.push(...rows)
         // Only change the intent after measured ground contact. Preserve

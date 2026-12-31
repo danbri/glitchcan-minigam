@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { evaluateMotion, motionAdvantages, holdSeconds, stanceTrace } from '../scripts/ana-recovery.mjs'
+import { evaluateMotion, motionAdvantages, holdSeconds, stanceTrace, stanceWindow, passedStance, foundationSeconds, stanceBlocks } from '../scripts/ana-recovery.mjs'
 import { muscleLayout } from '../src/engine/ana/ctrnn-gpu.js'
 import { surprisePlan, surpriseReport } from '../scripts/ana-surprise.mjs'
 import { probeMuscles } from '../scripts/ana-muscle-ppo.mjs'
@@ -23,6 +23,41 @@ function episode(hz,...segments){
   }
   return path
 }
+
+test('stance foundations require continuous seconds, a loaded finish and a separate long hold',()=>{
+  const moving={...stand,spin:.51}
+  for(const hz of [221,240,257])for(const [i,goal] of foundationSeconds.entries()){
+    const n=Math.ceil(goal*hz)
+    const trace=t=>episode(hz,[moving,3],[stand,t],[moving,69-t])
+    assert.equal(passedStance(i,stanceWindow(trace(n-1),3)),false)
+    const path=trace(n)
+    assert.equal(passedStance(i,stanceWindow(path,3)),true)
+    assert.equal(passedStance(foundationSeconds.length,stanceWindow(path,3)),false)
+    assert.equal(evaluateMotion(path,'balance').report.standing,false)
+    path[3+Math.floor(n/2)].physics=moving
+    assert.equal(passedStance(i,stanceWindow(path,3)),false)
+    const lost=trace(n)
+    lost.at(-1).physics={...moving,left:0}
+    assert.equal(passedStance(i,stanceWindow(lost,3)),false)
+  }
+  assert.ok(stanceBlocks.every((v,i)=>!i||v>=stanceBlocks[i-1]))
+})
+
+test('short lesson returns credit sustained work and are invariant to critic errors',()=>{
+  const moving={...stand,spin:.51}
+  const path=episode(240,[stand,16],[moving,1],[stand,55])
+  const goal=foundationSeconds[0],options={goal,stance:true,terminal:true,task:'balance'}
+  const values=path.map((_,i)=>i===path.length-1?0:Math.sin(i))
+  const {returns}=motionAdvantages(path,values,options)
+  const {rewards,discount}=evaluateMotion(path,'balance',true,goal)
+  assert.ok(rewards[14]>rewards[16])
+  let future=0
+  for(let i=rewards.length-1;i>=0;i--){
+    future=rewards[i]+discount*future
+    assert.ok(Math.abs(future-returns[i])<1e-12)
+  }
+  assert.throws(()=>motionAdvantages(path,values,{...options,terminal:false}),/complete foundation/)
+})
 
 test('recover only after real grounding and uninterrupted physical holds, including non-reference clocks',()=>{
   for(const hz of [221,240,257]){

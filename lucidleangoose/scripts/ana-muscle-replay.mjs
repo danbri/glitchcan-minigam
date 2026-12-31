@@ -1,7 +1,7 @@
 // Offline actor replay. Observations are fixed, as in recurrent PPO.
 // Only hidden and motor memory carry derivatives across observations.
 // No optimizer, sampling, joint commands or writes into the live actor.
-import { cells as H, features as F, muscleLayout as L, checkedMuscles, muscleKind } from '../src/engine/ana/ctrnn-gpu.js'
+import { cells as H, features as F, muscleLayout as L, checkedMuscles, muscleKind, goalCell, goals, goalInputs } from '../src/engine/ana/ctrnn-gpu.js'
 import { fibres, muscleReport, secondsPerTick } from '../src/engine/ana/anatomy-gpu.js'
 
 const M=L.motors, rec=H*F, bias=rec+H*H
@@ -16,7 +16,7 @@ function checkVector(x,n,lo=-Infinity,hi=Infinity){
 
 // 'frame' is the observation before control. 'prior' is the previous
 // committed report in the same body's slot, never the just-solved forces.
-export function motorObservation(body,length,frame,prior,monitor){
+export function motorObservation(body,length,frame,prior,monitor,request){
   if(monitor?.length!==L.brainWords)throw Error('Expected direct monitor')
   const tick=frame[3],local=new Float32Array(4*M)
   if(tick>0){
@@ -30,7 +30,7 @@ export function motorObservation(body,length,frame,prior,monitor){
     }
   }
   return {body,tick,seconds:secondsPerTick(length),live:frame[7]>0,
-    mode:frame[72],hand:frame[73],recover:frame[74],x:monitor.slice(0,F),local}
+    mode:frame[72],hand:frame[73],recover:frame[74],goals:goalInputs(request),x:monitor.slice(0,F),local}
 }
 
 export function committedMuscles(w){
@@ -57,6 +57,7 @@ function validate(path,initial){
        !Number.isInteger(s.hand)||s.hand<0||s.hand>=4||
        ![0,1].includes(s.recover)||typeof s.live!=='boolean')throw Error('Invalid motor cue')
     checkVector(s.x,F,-1,1)
+    if(s.goals!==undefined)checkVector(s.goals,goals.length,0,1)
     checkVector(s.local,M*4,-1,1)
   }
 }
@@ -79,6 +80,7 @@ function forward(w,path,initial,applied){
     for(let i=0;i<H;i++){
       const cue=L.cueStart+i*L.cues
       let z=w[bias+i]+w[cue+s.mode]+w[cue+L.intents+s.hand]+w[cue+L.cues-1]*s.recover
+      if(i>=goalCell&&s.goals)z+=s.goals[i-goalCell]
       for(let j=0;j<F;j++)z+=w[i*F+j]*s.x[j]
       for(let j=0;j<H;j++)z+=w[rec+i*H+j]*prev[j]
       target[i]=Math.tanh(z)

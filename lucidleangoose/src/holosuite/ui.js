@@ -1,5 +1,5 @@
 import { views, assemblies, gestures } from './view.js'
-import { cells,features,muscleLayout,policyRound } from '../engine/ana/ctrnn-gpu.js'
+import { cells,features,muscleLayout,policyRound,goals } from '../engine/ana/ctrnn-gpu.js'
 import { linkCount, jointCount, muscleCount } from '../engine/ana/anatomy-gpu.js'
 import {
   createElement, BrainCircuit, PersonStanding, Layers3, Box, Wind, SlidersHorizontal,
@@ -131,6 +131,10 @@ function controllerPanel(s){
       '<div class="neural" aria-label="Central cell states">'+Array.from({length:cells},(_,i)=>'<i id="cell-'+i+'"></i>').join('')+'</div>'+
       hint('The eye reduces a 16 × 12 view to salience and contrast on each side. Select a sensor in Network to inspect its filtered signal. Relaxing muscles preserves passive joint tension.')+'<hr>'
 }
+const labels=Object.fromEntries(goals.map(k=>[k,k[0].toUpperCase()+k.slice(1)]))
+export function intentSummary(levels){
+  return goals.filter(k=>levels[k]>0).map(k=>labels[k]+' '+Math.round(100*levels[k])+'%').join(' · ')||'No added cues'
+}
 export function panel(s) {
   const titles={Motion:'Motion library',Room:'Environment',Objects:'Objects',Anatomy:'Anatomy',Body:'Body settings'}
   let body=''
@@ -139,6 +143,12 @@ export function panel(s) {
     body=choices('group',{Study:'Study',Travel:'Travel',Action:'Action'},s.group)+choices('move',cards,s.move,'cards')
     if(s.move==='hands') body+=section('Gesture')+choices('hand',gestures,s.hand)
     if(s.move==='face') body+=options('mood',s.moods,s.mood,'Expression')
+    body+='<hr>'+section('Intent mix',icon('BrainCircuit'))+
+      options('goal',labels,s.goal,'Add or edit')+
+      range('goalLevel',labels[s.goal],Math.round(100*(s.goals[s.goal]??0)),0,100,1,'%')+
+      '<p id="goal-summary" class="hint">'+intentSummary(s.goals)+'</p>'+
+      btn('release','RotateCcw','Release all added cues','Clear mix','wide')+
+      hint('Choose another cue to combine signals. Restart keeps the mix. Changing motion clears it. These inputs are experimental and the actions are untrained.')
     body+='<hr>'+section('Balance test',icon('Crosshair'))+range('impulse','Impulse',s.impulse,4,70,1,' N·s')+
       choices('direction',{front:'Front',back:'Back',left:'Left',right:'Right'},s.direction)+btn('push','Zap','Apply push (P)','Apply push','primary')+
       (s.move==='balance'?btn('trial','RotateCcw','Restart with the selected push after 0.5 seconds','Restart · push at 0.5 s','wide'):'')+

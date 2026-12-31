@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { cells, features, muscleLayout as L, muscleKind, checkedMuscles } from '../src/engine/ana/ctrnn-gpu.js'
 import { motions } from '../src/engine/ana/motor-gpu.js'
 import { cohort } from './ana-cohort.mjs'
-import { motionAdvantages,stanceBlocks,stanceWindow } from './ana-recovery.mjs'
+import { motionAdvantages,stanceBlocks,stanceWindow,foundationSeconds,passedStance } from './ana-recovery.mjs'
 import { muscleScore, verifyMuscleTape, verifyInnovations } from './ana-muscle-ppo.mjs'
 
 const schema='ana-proprio-ppo-v1'
@@ -21,8 +21,8 @@ const validVector=(x,n)=>Array.isArray(x)&&x.length===n&&Array.from(x).every(Num
 function validate(state){
   if(state?.kind!==schema||!counter(state.seed)||state.seed>0xffffffff||
     (state.lesson!==undefined&&!['stance','quiet','mixed'].includes(state.lesson))||
-    (state.lesson==='stance'&&state.level>=stanceBlocks.length)||
-    !Number.isFinite(state.scale)||state.scale<=0||!counter(state.round)||!counter(state.decisions)||!counter(state.level)||state.level>8||
+    state.level>=(state.lesson==='stance'?stanceBlocks.length:9)||
+    !Number.isFinite(state.scale)||state.scale<=0||!counter(state.round)||!counter(state.decisions)||!counter(state.level)||
     !/^[0-9a-f]{40}$/.test(state.revision)||!validVector(state.critic,valueWidth)||
     !validVector(state.actor?.weights,L.parameters))throw Error('Invalid direct learner checkpoint')
   const checked=checkedMuscles(state.actor)
@@ -58,6 +58,20 @@ export function decodeLearner(text,revision){
   return state
 }
 
+// The prior runner and this one have identical weight and Adam layouts.
+// Translate only its lesson index. A different pin or digest still fails.
+export function resumeStance(text,revision){
+  const old='c9a3335339865cf4b4fa3b231a66ac7ba1cd5245'
+  const {id,state:{revision:source}}=JSON.parse(text)
+  const previous=source===old&&revision!==old
+  const s=decodeLearner(text,previous?old:revision)
+  if(s.lesson!=='stance')throw Error('Expected stance lesson')
+  if(!previous)return s
+  const blocks=[3,5,8,12,16,22,31][s.level]
+  if(!blocks)throw Error('Unknown previous stance duration')
+  return {...s,revision,level:stanceBlocks.indexOf(blocks),foundationFrom:id}
+}
+
 // One directory per learner. Publish a flushed file atomically without
 // replacing any other writer's round. Repeating a completed save is safe.
 export function saveLearner(directory,state){
@@ -80,7 +94,8 @@ export function saveLearner(directory,state){
 export function recordingPlan(state){
   const base=digest(validate(state))
   const {seed,round,level}=state
-  const conditions=cohort(seed,round,false,level)
+  const breadth=state.lesson==='stance'?Math.max(0,level-foundationSeconds.length):level
+  const conditions=cohort(seed,round,false,breadth)
   const tickets=conditions.map((condition,slot)=>{
     // Checkpoints predating lessons retain their mixed plan and digest.
     const quiet=state.lesson==='quiet'||state.lesson==='stance'
@@ -116,6 +131,7 @@ export function estimate(critic,s,task){
 
 function prepare(state,recordings,controls){
   const stance=state.lesson==='stance'
+  const goal=stance?foundationSeconds[state.level]??0:0
   const {tickets}=recordingPlan(state)
   if(recordings.length!==tickets.length)throw Error('Expected one complete six-body batch')
   const byId=new Map(recordings.map(r=>[r.ticket.id,r]))
@@ -125,14 +141,15 @@ function prepare(state,recordings,controls){
     const {path,terminal}=recording
     if(typeof terminal!=='boolean'||path[0]?.body!==ticket.id)throw Error('Wrong trajectory identity or boundary')
     if((stance||state.lesson==='quiet')&&path.some(s=>s.mode!==motions.indexOf('balance')||
-      !s.live||s.hand!==0||s.physics.external!==0||s.physics.floor!==0))
+      !s.live||s.hand!==0||s.recover!==1||s.goals?.some(Boolean)||s.physics.external!==0||s.physics.floor!==0))
       throw Error('Unexpected intervention or terrain in quiet stance')
     // Include the descent and the bootstrap row in the integrity check.
     verifyMuscleTape(state.actor,path)
     verifyInnovations(path,ticket)
     const values=path.map(s=>estimate(state.critic,s,ticket.task))
     if(terminal)values[values.length-1]=0
-    const trial=motionAdvantages(path,values,{task:ticket.task,terminal,stance})
+    const options={task:ticket.task,terminal,stance,goal}
+    const trial=motionAdvantages(path,values,options)
     if(stance){
       // A second, deterministic run on the identical body estimates the
       // expected advantage at each time. Its actions never enter PPO.
@@ -140,15 +157,19 @@ function prepare(state,recordings,controls){
       if(!terminal||control?.ticket.id!==ticket.id||control.ticket.scale!==0||
         digest({...control.ticket,scale:ticket.scale})!==digest(ticket)||
         control.path.length!==path.length||control.path[0].body!==ticket.id||
-        control.path.some((s,i)=>s.scale!==0||s.mode!==path[i].mode||!s.live||s.hand!==0||
+        control.path.some((s,i)=>s.scale!==0||s.mode!==path[i].mode||!s.live||s.hand!==0||s.recover!==1||s.goals?.some(Boolean)||
           s.seconds!==path[i].seconds||s.physics.external!==0||s.physics.floor!==0))
         throw Error('Missing or incompatible deterministic stance control')
       verifyMuscleTape(state.actor,control.path)
       const window=stanceWindow(control.path,stanceBlocks[state.level])
       const reference=control.path.map(s=>estimate(state.critic,s,ticket.task))
       reference[reference.length-1]=0
-      const baseline=motionAdvantages(control.path,reference,{task:ticket.task,terminal,stance})
-      trial.advantages=trial.advantages.map((a,i)=>a-baseline.advantages[i])
+      const baseline=motionAdvantages(control.path,reference,options)
+      // The two paths diverge after the first innovation. For the short
+      // lessons subtract matched returns, so a difference between the
+      // critic's predictions on the two states cannot dominate the signal.
+      const key=goal?'returns':'advantages'
+      trial.advantages=trial[key].map((a,i)=>a-baseline[key][i])
       trial.window=window
     }
     const active=trial.decisions.filter(s=>s.live).length
@@ -261,10 +282,14 @@ export function propose(state,recordings,controls){
       }
     }
   }
-  if(state.lesson==='stance'&&state.level+1<stanceBlocks.length&&
-    trials.every(t=>t.window.tail>=.5&&t.window.quality>=.7))next.level++
+  const windows=state.lesson==='stance'?trials.map(t=>t.window):null
+  if(windows&&state.level+1<stanceBlocks.length&&
+    windows.every(w=>passedStance(state.level,w)))next.level++
   next.round++
   next.decisions+=trials.reduce((n,t)=>n+t.active,0)
   return {state:validate(next),metrics:{before,after:policy.objective,kl:policy.kl,
-    clipped:policy.clipped,criticBefore:loss,criticAfter:value.loss}}
+    clipped:policy.clipped,criticBefore:loss,criticAfter:value.loss,
+    ...(windows?{level:state.level,goal:foundationSeconds[state.level]??null,
+      passed:windows.filter(w=>passedStance(state.level,w)).length,
+      shortestHold:Math.min(...windows.map(w=>w.longest))}:{})}}
 }

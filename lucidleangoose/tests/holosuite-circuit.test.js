@@ -2,17 +2,19 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { circuit,project,spectralOrder } from '../src/holosuite/circuit.js'
 import { readFileSync } from 'node:fs'
-import { defaultWeights,policyRound,features, cells, muscleLayout as L } from '../src/engine/ana/ctrnn-gpu.js'
+import { createHash } from 'node:crypto'
+import { defaultWeights,policyRound,features, cells, muscleLayout as L, goals, goalCell } from '../src/engine/ana/ctrnn-gpu.js'
 import { cameraView } from '../src/holosuite/view.js'
 import { expandedLearner } from '../scripts/ana-expand.mjs'
 
 test('Holosuite uses exact actor weights from the expansion or a recorded continuation',()=>{
-  const saved=policyRound===24 ? expandedLearner('0'.repeat(40)) :
-    JSON.parse(readFileSync(new URL('../docs/people-body/proprioception/round-'+policyRound+'.json',import.meta.url))).state
-  const deployed=defaultWeights()
-  assert.equal(saved.round,policyRound)
-  assert.equal(saved.actor.kind,deployed.kind)
-  assert.ok(saved.actor.weights.every((w,i)=>w===deployed.weights[i]))
+  // The continuation rolls forward after each batch. A deployed actor
+  // can remain in service long after its optimizer state is archived.
+  const digest=actor=>createHash('sha256').update(JSON.stringify(actor)).digest('hex')
+  const saved=policyRound===24?digest(expandedLearner('0'.repeat(40)).actor):
+    readFileSync(new URL('../docs/people-body/proprioception/actor-'+policyRound+'.sha256',import.meta.url),'utf8').trim()
+  const {kind,weights}=defaultWeights()
+  assert.equal(digest({kind,weights:Array.from(weights)}),saved)
 })
 
 test('the wider policy inherits the direct muscle optimizer and has distinct new cells',()=>{
@@ -31,16 +33,24 @@ test('the wider policy inherits the direct muscle optimizer and has distinct new
   test(policy.kind+' preserves GPU sample order and accounts for each coefficient once',()=>{
     const {nodes,edges,order}=circuit(policy)
     const outputs=nodes.filter(n=>n.group==='out')
-    const inputs=nodes.filter(n=>n.group==='cue'||n.group==='sensor')
+    const inputs=nodes.filter(n=>n.group==='cue'&&n.bank!=='Intent mix'||n.group==='sensor')
+    const requests=nodes.filter(n=>n.bank==='Intent mix')
     const hidden=nodes.filter(n=>n.group==='cell')
     assert.equal(inputs.length,514)
     assert.equal(outputs.length,150)
     assert.equal(new Set(outputs.map(n=>n.name)).size,outputs.length)
     assert.deepEqual(new Set(order.map(n=>n.id)),new Set(nodes.map(n=>n.id)))
-    assert.equal(edges.length,94724)
+    assert.equal(edges.length,94724+goals.length)
     assert.equal(hidden.length,120)
+    assert.equal(requests.length,25)
+    for(const [i,n] of requests.entries()){
+      assert.equal(n.edges.length,1)
+      assert.equal(n.edges[0].b.id,hidden[goalCell+i].id)
+      assert.equal(n.edges[0].w,1)
+      assert.equal(n.slot,null)
+    }
     const learned=edges.filter(e=>e.index!==null)
-    assert.equal(edges.length-learned.length,features)
+    assert.equal(edges.length-learned.length,features+goals.length)
     assert.equal(new Set(learned.map(e=>e.index)).size,learned.length)
     const w=policy.weights
     for(const e of learned)assert.equal(e.w,w[e.index])

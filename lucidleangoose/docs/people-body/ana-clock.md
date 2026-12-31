@@ -190,18 +190,20 @@ The [stance reward](../../scripts/ana-recovery.mjs) replaces the generic recover
 ```text
 cost = 0.30 mean(a²) + 0.04 min(spin, 8)
      + 0.60 max(0, digitLoad − 0.15) + 2 (headFloorLoad + headSelfLoad)
-r[t] = dt (Q + 0.1 S − cost) − 0.02 Δu
+B = 0.5 min(1, continuous standing seconds / goal) during foundations, otherwise 0
+r[t] = dt (Q + 0.1 S + B − cost) − 0.02 Δu
 
-γ = exp(−dt / 2 s)     λ = exp(−dt / 0.4 s)
+γ = exp(−dt / 2 s)     λ = 1 during foundations, otherwise exp(−dt / 0.4 s)
 δ[t] = r[t] + γ V[t+1] − V[t]
 A[t] = δ[t] + γ λ A[t+1]
-actor credit = (A[sampled] − A[deterministic]) / batch RMS of the difference
+credit quantity = V + A during foundations, otherwise A
+actor credit = (quantity[sampled] − quantity[deterministic]) / batch RMS of the difference
 critic target = V[sampled] + A[sampled]
 ```
 
-The second run uses the same body, initial conditions and frozen actor with no exploration. Its states diverge from the sampled run after the first action. This is a time-matched baseline, not an experiment isolating a single muscle. The value terms can dominate the advantage difference. In particular, the critic has no explicit time remaining input even though the runner sets the final value to zero.
+The second run uses the same body, initial conditions and frozen actor with no exploration. Its states diverge from the sampled run after the first action. This is a time-matched baseline, not an experiment isolating a single muscle. For the first three exercises the terminal value is zero and V + A reduces to the discounted remaining physical rewards. The critic continues fitting these returns. In later exercises the value terms can dominate the advantage difference. In particular, the critic has no explicit time remaining input even though the runner sets the final value to zero.
 
-[One likelihood ratio](../../scripts/ana-muscle-ppo.mjs) covers all 150 latent Gaussian draws before the rate and range limits. The same signed credit weights the log likelihood gradient of each draw. The recurrent replay uses recorded observations and previous applied commands, differentiating through central neural history. It never differentiates through the physics solver. The discount and trace together weight a later prediction error by exp(−3 × delay in seconds), only within the window.
+[One likelihood ratio](../../scripts/ana-muscle-ppo.mjs) covers all 150 latent Gaussian draws before the rate and range limits. The same signed credit weights the log likelihood gradient of each draw. The recurrent replay uses recorded observations and previous applied commands, differentiating through central neural history. It never differentiates through the physics solver. After foundations the discount and trace together weight a later prediction error by exp(−3 × delay in seconds), only within the window.
 
 ### One learner for six recordings
 

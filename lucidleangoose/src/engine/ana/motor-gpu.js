@@ -1,5 +1,5 @@
 import hands from './hand-table.json' with {type:'json'}
-import { muscleWGSL, muscleLayout, checkedMuscles, defaultWeights, sceneWords } from './ctrnn-gpu.js'
+import { muscleWGSL, muscleLayout, checkedMuscles, defaultWeights, sceneWords, goalBase, goalInputs } from './ctrnn-gpu.js'
 import { reliefBase, reliefCount, digitBase } from './hand-gpu.js'
 // WebGPU reconstructs the articulated anatomy, then computes
 // one excitation per muscle. Muscle forces, contacts and all integration run in WGSL.
@@ -10,8 +10,8 @@ export const corePaths=Object.freeze([30,31,32,33,66,67,68,69])
 export const motions = ['balance','walk','trail','sprint','rise','dance','box','hands','star','reach','chair','circuit','run','fall','flow']
 // Use one body configuration for the studio, live trials and practice.
 // The low-level batch also supports fixed masses for reference comparisons.
-export function studioActor(runtime, mode, {hand=0, recover=true, elastic=true, scene}={}) {
-  return {runtime,mode,hand,recover,elastic,palmInertia:true,...(scene?{scene}:{})}
+export function studioActor(runtime, mode, {hand=0, recover=true, elastic=true, scene, goals}={}) {
+  return {runtime,mode,hand,recover,elastic,palmInertia:true,...(scene?{scene}:{}),...(goals?{goals}:{})}
 }
 
 // Frame header and geometry offsets are shared with d3/motor_frame.rs.
@@ -203,6 +203,7 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
             !a.runtime.gpu_supported() || !motions.includes(a.mode) || a.runtime.motor_path_count() !== 72 ||
             ![0,1,2,3].includes(a.hand ?? 0)))
         throw Error('Expected distinct articulated actors with a supported movement')
+      const requests=actors.map(a=>goalInputs(a.goals))
       const incoming = bodies.filter(w => !states.has(w))
       if (incoming.length > free.length) throw Error('Release unused actors before adding more')
       const begun = []
@@ -256,6 +257,9 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
           const wind=environment?.air??[0,0]
           if(wind.length!==2||!wind.every(Number.isFinite))throw RangeError('Invalid wind')
           const sceneAt=4*sceneWords*i
+          // Write zeros too. The previous dispatch may have used this row
+          // for a different body or a request which has since expired.
+          device.queue.writeBuffer(scene,sceneAt+4*goalBase,requests[i])
           device.queue.writeBuffer(scene,sceneAt,new Float32Array([1,nProps,state.length,...wind]))
           {
             // Read last tick's tension, contact and head rows, in actor

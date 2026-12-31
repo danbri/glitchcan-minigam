@@ -131,7 +131,7 @@ export function network(canvas,select,stage,studio,invalidate){
     if(n.bias!=null)row('Bias',n.bias)
     if(n.tau!=null)row('Time constant (s)',n.tau)
     for(const [i,k] of (n.local??[]).entries())row('← '+['Activation','Force','Length','Rate'][i],k)
-    for(const {a,b,w} of n.edges)row(a===b?'↻ Self':a===n?'→ '+b.name:'← '+a.name,w)
+    for(const {a,b,w,index} of n.edges)row((a===b?'↻ Self':a===n?'→ '+b.name:'← '+a.name)+(index===null?' (fixed)':''),w)
     dialog.showModal()
     dialog.scrollTop=0
   }

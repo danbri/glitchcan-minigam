@@ -1,7 +1,7 @@
 // Policy math only. No optimizer or checkpoint writes. The sampled action
 // is a latent excitation. Its physical projection depends on the previous
 // applied excitation and clock, never on the parameters being scored.
-import { silentMuscles, cells, features, muscleLayout as L } from '../src/engine/ana/ctrnn-gpu.js'
+import { silentMuscles, cells, features, muscleLayout as L, goals, goalBase } from '../src/engine/ana/ctrnn-gpu.js'
 import { measures, measureWGSL, physicalRow } from './ana-recovery.mjs'
 import { secondsPerTick } from '../src/engine/ana/anatomy-gpu.js'
 import { interval, normal, random } from './ana-stability.mjs'
@@ -25,7 +25,7 @@ const M=L.motors
 // Tick, length, enabled, mode, hand, recover, scale. Then recurrent sensor outputs,
 // posterior hidden state, local feedback and three vectors per motor.
 const obs=7,hidden=obs+features,local=hidden+cells,mean=local+4*M,raw=mean+M,command=raw+M
-const physical=command+M,width=physical+measures.length
+const physical=command+M,request=physical+measures.length,width=request+goals.length
 export const muscleBlock=interval*width
 export const fastTau=Math.fround(.010) // shortest allowed neural time, in seconds
 const rate=dt=>-Math.expm1(-dt/fastTau)
@@ -55,6 +55,7 @@ export function muscleTape(buffer,body,first,count=interval){
     if(buffer[at]!==tick||![0,1].includes(buffer[at+2]))throw Error('Stale muscle tape')
     return {body,tick,seconds:secondsPerTick(buffer[at+1]),live:!!buffer[at+2],
       mode:buffer[at+3],hand:buffer[at+4],recover:buffer[at+5],scale:buffer[at+6],
+      goals:take(request,goals.length),
       x:take(obs,features),h:take(hidden,cells),local:take(local,4*M),
       mean:take(mean,M),raw:take(raw,M),command:take(command,M),physics:physicalRow(buffer,at+physical)}
   })
@@ -160,6 +161,7 @@ fn motorNode(i:u32)->f32{`)
      tape[at+1]=roomSense(2);tape[at+2]=select(0.,1.,x(7)>0.);
      ${measureWGSL(physical)}
      tape[at+3]=x(72);tape[at+4]=x(73);tape[at+5]=x(74);
+     for(var j=0u;j<${goals.length}u;j++){tape[at+${request}u+j]=roomSense(${goalBase}u+j);}
      for(var j=0u;j<${features}u;j++){tape[at+${obs}u+j]=state[obs0+j];}
      for(var j=0u;j<${cells}u;j++){tape[at+${hidden}u+j]=state[hidden+j];}
    }

@@ -4,7 +4,7 @@
 import { secondsPerTick } from './anatomy-gpu.js'
 import { fallDrill } from './fall-drill.js'
 import { grasp } from './grasp.js'
-import { defaultWeights } from './ctrnn-gpu.js'
+import { defaultWeights, goalInputs } from './ctrnn-gpu.js'
 import { motions, motorBatch, studioActor } from './motor-gpu.js'
 import { STARTS } from '../../../docs/studies/faces/expressions.js'
 
@@ -43,7 +43,7 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
   const challenge = fallDrill()
   const mode = () => name === 'push' ? kind : name === 'face' ? 'balance' : name
   let state, hand, terrain, info, elapsed, owed, fault, off = false, busy = false, closed = false, revision = 0
-  let scene, monitor=false
+  let scene, goals, monitor=false
   let elastic = true, intent = 0, shove = null, completed = 0, size = 15, recover = true, pose = 0, mood = 'Relaxed', audit = false
   // Skip the 4,601-float render snapshot on intermediate physics ticks.
   // A displayed frame gets one immutable sample, shared by every layer.
@@ -73,6 +73,7 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
     state = null
   }
   function change(task) {
+    goals=undefined
     intent++
     if (shove?.at) shove = null
     name = task
@@ -94,7 +95,7 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
         // Keep externally scheduled impulses on their exact boundaries.
         const available = Math.min(8, Math.floor(owed), shove ? shove.at-elapsed : 8)
         const ticks = challenge.take(available, down, w.ana_push, manual)
-        const actor=studioActor(w,mode(),{hand:pose,recover,elastic,scene})
+        const actor=studioActor(w,mode(),{hand:pose,recover,elastic,scene,goals})
         actor.monitor=monitor
         const [result] = await batch.step([actor], ticks)
         if (start !== revision || closed) break
@@ -105,6 +106,7 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
           if(result.monitor) info.cues=[
             ...motions.map(k=>+(k===actor.mode)),
             ...Array.from({length:4},(_,i)=>+(i===actor.hand)),+actor.recover,
+            ...goalInputs(actor.goals),
           ]
         }
         owed = Math.max(0, owed - ticks)
@@ -146,6 +148,11 @@ export async function studioMotor(device, who, w, name, { drill, strength = 1, r
     get fallen() { return !!sample()[1] },
     get recovery() { return info.recovery },
     perceive(next){scene=next},
+    // Replace the entire request. An empty call releases all inputs.
+    direct(request={}){
+      goalInputs(request)
+      goals={...request}
+    },
     set monitorBrain(on){monitor=on},
     get neuralPolicy(){return {kind:policy.kind,weights:policy.weights.slice() }},
     get neuralCues(){return info.cues},

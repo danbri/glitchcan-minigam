@@ -13,7 +13,7 @@ try {
   await practicePage(page,{training:false})
   const result=await page.evaluate(async landing=>{
     const {motorBatch,studioActor,motions}=await import('./motor-gpu.js')
-    const {muscleLayout:L,silentMuscles,cells,features,contextCount,sensorTau,sensorFeedback}=await import('./ctrnn-gpu.js')
+    const {muscleLayout:L,silentMuscles,cells,features,contextCount,sensorTau,sensorFeedback,goals}=await import('./ctrnn-gpu.js')
     const {secondsPerTick,muscleCount,jointCount,linkCount,jointInputs,tissueInputs,localInputs}=await import('./anatomy-gpu.js')
     const module=await WebAssembly.compileStreaming(fetch('./controller.wasm'))
     const adapter=await navigator.gpu.requestAdapter()
@@ -220,6 +220,9 @@ try {
           a.mode=motions[(6*k+i)%motions.length]
           a.hand=(k+i)%4
           a.recover=!!((k+i)%2)
+          // Distinct simultaneous currents, then release every channel
+          // while the six recurrent histories change dispatch rows.
+          a.goals=k===2?{}:Object.fromEntries(goals.map((g,j)=>[g,((i+1)*(j+1)+k)%31/31]))
         })
         const group=split&&k%2===0?[...actors].reverse():actors
         let state
@@ -228,7 +231,7 @@ try {
           for(const [i,a] of actors.entries()){
             const w=a.runtime,track=tracks[i],r=state[group.indexOf(a)]
             checkSensors(w,r,track)
-            track.path.push(motorObservation(i,track.length,frames.get(w),track.prior,r.monitor))
+            track.path.push(motorObservation(i,track.length,frames.get(w),track.prior,r.monitor,a.goals))
             track.prior=committedMuscles(w)
             track.expected.push({h:r.monitor.slice(features,features+cells),u:r.drives})
           }

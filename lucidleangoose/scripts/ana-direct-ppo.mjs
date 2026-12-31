@@ -10,7 +10,7 @@ import { defaultWeights,policyRound } from '../src/engine/ana/ctrnn-gpu.js'
 import { verifyMuscleTape } from './ana-muscle-ppo.mjs'
 import { cohort,bodies } from './ana-cohort.mjs'
 import { evaluateMotion,stanceTrace,stanceWindow,stanceBlocks } from './ana-recovery.mjs'
-import { recordingPlan,saveLearner,decodeLearner,propose } from './ana-muscle-learner.mjs'
+import { recordingPlan,saveLearner,resumeStance,propose } from './ana-muscle-learner.mjs'
 
 const [, ,dir,n='4']=process.argv
 const rounds=Number(n)
@@ -21,12 +21,7 @@ mkdirSync(dir,{recursive:true})
 const files=readdirSync(dir).filter(f=>/^round-\d+\.json$/.test(f)).sort((a,b)=>parseInt(b.slice(6))-parseInt(a.slice(6)))
 if(!files.length)throw Error('Restore the shared learner before starting stance practice')
 const text=readFileSync(join(dir,files[0]),'utf8')
-// One-time transition from the verified quiet run. Preserve both Adam
-// histories and all actor and critic parameters. Never relabel old tapes.
-const first=JSON.parse(text).id==='8e27ef2e8a21fb2278fa756631b6df4c68a66984e1b67822ac9b6b376c820bdb'
-let state=decodeLearner(text,first?'5838445d643a297c0db11176730d2bc01f14e29b':revision)
-if(first)state={...state,lesson:'stance',level:0,revision}
-if(state.lesson!=='stance')throw Error('Expected stance lesson')
+let state=resumeStance(text,revision)
 const create=bodies(new WebAssembly.Module(readFileSync(new URL('../src/engine/ana/controller.wasm',import.meta.url))))
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',
   args:['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-vulkan=swiftshader','--enable-features=Vulkan']})
@@ -37,10 +32,12 @@ try{
     for(const {path,ticket} of data)checkActivation(path,create(ticket.condition).condition.physical)
     return data
   }
+  // Keep the comparison horizon identical even if a promotion occurs
+  // within a batch. Long holds are measured separately in the curriculum.
   async function measure(round,actor){
     const tickets=cohort(1907,0,true).map((c,i)=>({id:'test-'+i,seed:i,scale:0,task:'balance',
       condition:{...c,course:0,air:[0,0]}}))
-    const data=await collect({actor,tickets},Math.max(14,stanceBlocks[state.level]))
+    const data=await collect({actor,tickets},14)
     const results=data.map(({path})=>{
       verifyMuscleTape(actor,path)
       const {report:r}=evaluateMotion(path,'balance')

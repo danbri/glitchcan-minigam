@@ -1,6 +1,6 @@
 // Read-only controller topology. Slots index the committed GPU monitor,
 // not the order used for drawing. Keep zero coefficients inspectable.
-import { cells,features,contextCount,jointFields,tissueFields,tissueNames,vectorNames,sensors as channels,sensorTau,sensorFeedback,checkedMuscles,muscleLayout as L } from '../engine/ana/ctrnn-gpu.js'
+import { cells,features,contextCount,jointFields,tissueFields,tissueNames,vectorNames,sensors as channels,sensorTau,sensorFeedback,checkedMuscles,muscleLayout as L,goals,goalCell } from '../engine/ana/ctrnn-gpu.js'
 import { motions } from '../engine/ana/motor-gpu.js'
 import { person } from '../engine/characters/muscle-body/model.js'
 import { articulatedPaths } from '../engine/characters/muscle-body/paths.js'
@@ -76,8 +76,8 @@ export function circuit(policy){
     nodes.push(node)
     return node
   }
-  function connect(a,b,index){
-    const edge={a,b,index,w:index===null?sensorFeedback:w[index]}
+  function connect(a,b,index,fixed=sensorFeedback){
+    const edge={a,b,index,w:index===null?fixed:w[index]}
     edges.push(edge)
     a.edges.push(edge)
     if(a!==b)b.edges.push(edge)
@@ -94,6 +94,11 @@ export function circuit(policy){
   const outputs=rows.map(([name,b])=>add(name,'out',b))
   const cues=[...motions.map(human),'Rest','Fist','Open','Point','Recovery'].map((s,i)=>add(s,'cue',i<L.intents?0:4,null))
   if(cues.length!==L.cues)throw Error('Cue layout changed')
+  goals.forEach((key,i)=>{
+    const input=add('Intent · '+human(key),'cue',16,null)
+    input.bank='Intent mix'
+    connect(input,hidden[goalCell+i],null,1)
+  })
   for(const [i,h] of hidden.entries()){
     h.tau=w[L.tau+i]
     h.bias=w[L.tau-cells+i]

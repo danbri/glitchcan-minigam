@@ -5,7 +5,7 @@ import { corePaths } from '../engine/ana/motor-gpu.js'
 import { cameraView, initialLayer, gestures, initialGesture, presetLevels, assemblies } from './view.js'
 import { openStudio } from './engine.js'
 import { roomState, spawn, clearRoom, capacity } from './room.js'
-import { shell, panel, icon, allMoves, groupOf } from './ui.js'
+import { shell, panel, icon, allMoves, groupOf, intentSummary } from './ui.js'
 
 const $=q=>document.querySelector(q)
 const suite=$('#suite'), canvas=$('#stage'), room=roomState()
@@ -20,6 +20,7 @@ const study=(query.has('inertia') || query.get('stance')==='1') && !preview && l
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let travel=0, prior=null
 const state={
+  goals:{},goal:'walk',
   overlay:query.get('overlay')==='1',
   layout:['physical','spectral'].includes(layout)?layout:'',
   activation:query.get('activation')==='1', room, elastic:inertia, tab:study?'Body':!preview && layer==='Dressed'?'Motion':'Anatomy', group:'Study', move:'balance', impulse:18, direction:'front', hand:initialGesture(location.search),
@@ -182,6 +183,8 @@ async function layersOff() {
 async function move(id) {
   await layersOff()
   await studio.motion(id)
+  state.goals={}
+  studio.state.direct()
   state.move=id; state.group=groupOf(id)
   state.hilly=!!studio.state.terrain
   if (id==='hands') studio.setting('pose',state.hand)
@@ -262,6 +265,7 @@ async function click(action,v) {
       spawn(room,state.mass,state.fixed==='1',studio.ana.pivot('body'))
       playback(true);break
     case 'clear':clearRoom(room);break
+    case 'release':state.goals={};studio.state.direct();break
     case 'select':room.selected=+v;break
     case 'kick':room.kick=[-5,13,-5,room.selected];playback(true);break
   }
@@ -305,6 +309,14 @@ function update(el) {
     el.parentElement.querySelector('output').textContent=v+el.dataset.unit
   }
   if(k==='view'){home(v);updateURL();return}
+  if(k==='goal'){state.goal=v;refresh();return}
+  if(k==='goalLevel'){
+    state.goals[state.goal]=v/100
+    studio.state.direct(state.goals)
+    $('#goal-summary').textContent=intentSummary(state.goals)
+    dirty=true
+    return
+  }
   if(k==='spread'){travel=0;showSpread(v);dirty=true;return}
   if(k==='assembly'){
     queue(async()=>{

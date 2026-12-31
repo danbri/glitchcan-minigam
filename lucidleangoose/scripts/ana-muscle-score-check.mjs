@@ -14,7 +14,7 @@ try {
     const {probeMuscles,muscleBlock,muscleNoise,muscleTape,muscleScore,verifyInnovations}=await import('./ana-muscle-ppo.mjs')
     const {solverHz}=await import('./src/engine/ana/anatomy-gpu.js')
     const {motorBatch,studioActor}=await import('./src/engine/ana/motor-gpu.js')
-    const {muscleLayout:L}=await import('./src/engine/ana/ctrnn-gpu.js')
+    const {muscleLayout:L,goalInputs}=await import('./src/engine/ana/ctrnn-gpu.js')
     const module=await WebAssembly.compileStreaming(fetch('./controller.wasm'))
     const adapter=await navigator.gpu.requestAdapter()
     const device=await adapter.requestDevice(),errors=[]
@@ -31,7 +31,8 @@ try {
     for(const reverse of [false,true]){
       const group=specs.map((spec,id)=>{
         const {runtime,condition}=create(spec)
-        const a={...studioActor(runtime,id%2?'rise':'balance',{scene:{air:spec.air}}),id,condition,measure:true}
+        const goals=id?{walk:.8,left:id/6,slow:.3,careful:.6}:{}
+        const a={...studioActor(runtime,id%2?'rise':'balance',{scene:{air:spec.air},goals}),id,condition,measure:true}
         loadBody(a)
         return a
       })
@@ -49,6 +50,8 @@ try {
       const buffer=new Float32Array(read.getMappedRange())
       for(const [i,a] of group.entries()){
         const path=muscleTape(buffer.subarray(i*muscleBlock,(i+1)*muscleBlock),a.id,0)
+        const expected=goalInputs(a.goals)
+        if(path.some(s=>s.goals.some((v,j)=>v!==expected[j])))throw Error('Mixed goal currents')
         verifyInnovations(path,{seed:601+a.id,scale:.08})
         const scoresAtBase=muscleScore(policy,policy,path,path.map(()=>1))
         if(!reverse){

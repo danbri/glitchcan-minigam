@@ -139,7 +139,15 @@ function effort(path,t){
 
 // Quiet stance starts with a short, unassisted hold. Never grant a
 // standing milestone for this continuous shaping score.
-export const stanceBlocks=[3,5,8,12,16,22,31]
+// Keep the full 3-block consequence window even for the first short holds.
+// Once those are mastered, require continuous support through the finish.
+export const foundationSeconds=Object.freeze([.075,.100,.125])
+export const stanceBlocks=Object.freeze([...foundationSeconds.map(()=>3),3,4,5,6,8,10,12,14,16,19,22,26,31])
+export function passedStance(level,window){
+  const goal=foundationSeconds[level]
+  return goal===undefined ? window.tail>=.5&&window.quality>=.7 :
+    reached(window.longest,goal)&&window.quality>=.67+.01*level&&window.loaded
+}
 export function balanceQuality(p){
   const calm=(v,scale)=>1/(1+(v/scale)**2)
   const feet=unit(Math.min(p.left,p.right)/.25)*unit((p.left+p.right)/.8)
@@ -152,18 +160,21 @@ export function stanceWindow(path,blocks){
   checkPath(path)
   const rows=path.slice(1,blocks*interval)
   if(rows.length!==blocks*interval-1)throw Error('Short stance recording')
-  let held=0,quality=0
+  let held=0,longest=0,quality=0
   for(const {physics:p} of rows){
     held=support(p).stand?held+1:0
+    longest=Math.max(held,longest)
     quality+=balanceQuality(p)
   }
-  return {quality:quality/rows.length,tail:held/rows.length}
+  const {right,left,total,other,head,selfHead,digits}=support(rows.at(-1).physics).standChecks
+  return {quality:quality/rows.length,tail:held/rows.length,longest:longest*path[0].seconds,
+    loaded:right&&left&&total&&other&&head&&selfHead&&digits}
 }
 
 // Each reward belongs to the transition s[t] -> s[t+1]. No last action
 // is scored without its physical successor. Consecutive holds run on the
 // body's clock. A fall is an observation, never a terminal transition.
-export function evaluateMotion(path,task='recovery',stance=false){
+export function evaluateMotion(path,task='recovery',stance=false,goal=0){
   checkPath(path)
   if(!['balance','recovery'].includes(task))throw Error('Unknown motion task')
   const dt=path[0].seconds,discount=Math.exp(-dt/2)
@@ -222,7 +233,10 @@ export function evaluateMotion(path,task='recovery',stance=false){
     rewards[t]=progress+milestone+.04*carry+dt*(target-cost)-.02*change
     if(stance){
       // Dense feedback from tick one. Keep real time, effort and impact costs.
-      rewards[t]=dt*(balanceQuality(q)+.1*Number(flags.stand)-cost)-.02*change
+      // A broken hold starts from zero. Reward each extra instant of
+      // sustained support, with no one-off bonus for repeatedly entering.
+      const continuity=goal ? .5*unit(hold.stand/goal) : 0
+      rewards[t]=dt*(balanceQuality(q)+.1*Number(flags.stand)+continuity-cost)-.02*change
     }
     standing=stable
   }
@@ -234,15 +248,19 @@ export function evaluateMotion(path,task='recovery',stance=false){
 
 // Generalized advantage estimates for one uninterrupted episode. Supply
 // an explicit value for the extra observation at a truncated boundary.
-export function motionAdvantages(path,values,{task='recovery',terminal=false,stance=false}={}){
+export function motionAdvantages(path,values,{task='recovery',terminal=false,stance=false,goal=0}={}){
   if(values.length!==path.length||!values.every(Number.isFinite)||
      (terminal&&values.at(-1)!==0))throw Error('Invalid value or bootstrap')
-  const {report,rewards,begin,discount}=evaluateMotion(path,task,stance)
+  if(goal&&(!terminal||!stance||task!=='balance'||!foundationSeconds.includes(goal)))
+    throw Error('Expected a complete foundation exercise')
+  const {report,rewards,begin,discount}=evaluateMotion(path,task,stance,goal)
   if(begin===null||begin>=rewards.length)throw Error('No post-landing decisions')
   if(report.assisted)throw Error('External impulse during unassisted recovery')
   const decisions=path.slice(begin,-1)
   const advantages=new Float64Array(decisions.length),returns=new Float64Array(decisions.length)
-  const trace=Math.exp(-path[0].seconds/.4)
+  // Complete short exercises can use actual discounted returns. Keep
+  // training the critic for the longer, bootstrapped estimates.
+  const trace=goal?1:Math.exp(-path[0].seconds/.4)
   let carry=0
   for(let t=rewards.length-1;t>=begin;t--){
     const delta=rewards[t]+discount*values[t+1]-values[t]

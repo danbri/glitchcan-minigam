@@ -1,11 +1,21 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { cells, features, defaultWeights, checkedMuscles, silentMuscles,
+import { cells, features, defaultWeights, checkedMuscles, silentMuscles, goalInputs, goals,
   muscleLayout as L } from '../src/engine/ana/ctrnn-gpu.js'
 import { motions, directMotorWGSL } from '../src/engine/ana/motor-gpu.js'
 import { mechanicsWGSL } from '../src/engine/ana/mechanics-gpu.js'
 import { muscleCount } from '../src/engine/ana/anatomy-gpu.js'
 import { checkDirectPolicy as audit } from '../scripts/ana-check-policy.mjs'
+
+test('independent intentions can be mixed, released and never name actuators',()=>{
+  assert.equal(new Set(goals).size,25)
+  const request={walk:.8,slow:.3,left:.15,careful:1}
+  const mixed=goalInputs(request)
+  assert.deepEqual([...mixed],goals.map(k=>Math.fround(request[k]??0)))
+  assert.ok(goalInputs().every(v=>v===0))
+  for(const bad of [{torque:.5},{left:-1},{walk:Infinity},{fast:1.1},{run:'1'},{stand:NaN},null,[]])
+    assert.throws(()=>goalInputs(bad))
+})
 
 test('direct checkpoint rows agree with Lean addresses and cannot load legacy coefficients',()=>{
   assert.equal(L.motors,muscleCount)

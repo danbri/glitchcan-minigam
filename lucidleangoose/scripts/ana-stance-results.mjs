@@ -1,9 +1,10 @@
 // Apply one authenticated, complete ana-direct.yml artifact on its original base.
 // The continuation follows the last round. A deployed actor must win separately.
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync, readdirSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
-import { decodeLearner } from './ana-muscle-learner.mjs'
+import { decodeLearner,resumeStance } from './ana-muscle-learner.mjs'
 import { stanceBlocks } from './ana-recovery.mjs'
 import { interval } from './ana-stability.mjs'
 import { policyRound } from '../src/engine/ana/ctrnn-gpu.js'
@@ -24,13 +25,22 @@ export function summary(rows){
   return scores
 }
 
+// In seconds of support. Integrate continuous quality over the roughly
+// 1.4 s trial, emphasizing the first 0.3 s where balance is usually lost.
+// Penalize variation and effort at their training rates. A slower collapse
+// or reduced effort alone cannot qualify a candidate.
+export function stanceScore(s){
+  return s.held+.3*s.early+1.4*s.quality+.1*s.grounded
+    -.3*s.effort-.02*s.variation-.01*s.digits
+}
+
 export function improves(a,b){
-  // Prioritize real balance over a short-window training score. Reject
-  // earlier falls, worse holds, or extra head and finger loading.
-  return a.standing>=b.standing&&a.falls<=b.falls&&a.held>=b.held&&
-    a.grounded>=b.grounded&&a.head<=b.head&&a.digits<=b.digits&&a.variation<=b.variation&&
-    a.quality>=b.quality&&a.early>=b.early&&
-    (a.quality>b.quality||a.standing>b.standing||a.held>b.held||a.falls<b.falls)
+  if(a.standing<b.standing||a.falls>b.falls||a.head>b.head)return false
+  // Protect against a collapse a full recording block earlier, and
+  // against transferring substantial new impact to the fingers.
+  if(a.grounded<b.grounded-.1||a.digits>Math.max(.5,b.digits))return false
+  if(a.standing>b.standing||a.falls<b.falls)return true
+  return (a.held>b.held||a.quality>b.quality||a.early>b.early)&&stanceScore(a)>stanceScore(b)
 }
 
 if(import.meta.main){
@@ -41,7 +51,7 @@ if(import.meta.main){
   const read=(folder,file)=>readFileSync(join(folder,file),'utf8')
   const [base]=readdirSync(docs).filter(f=>/^round-\d+\.json$/.test(f)).sort((a,b)=>parseInt(b.slice(6))-parseInt(a.slice(6)))
   assert.ok(read(docs,base)===read(dir,base),'Stale PPO base')
-  const start=JSON.parse(read(docs,base)).state
+  const start=resumeStance(read(docs,base),revision)
   let previous=start,win=policyRound
   const assessment=r=>JSON.parse(read(dir,'assessment-'+r+'.json'))
   const results={[win]:summary(assessment(win))}
@@ -51,6 +61,8 @@ if(import.meta.main){
     assert.equal(s.round,r)
     assert.equal(s.lesson,'stance')
     assert.equal(s.seed,start.seed)
+    assert.equal(s.foundationFrom,start.foundationFrom)
+    assert.ok(s.level===previous.level||s.level===previous.level+1)
     assert.equal(s.decisions-previous.decisions,6*(stanceBlocks[previous.level]*interval-1))
     assert.ok(s.actorAdam.step>previous.actorAdam.step)
     if((r-start.round)%4===0){
@@ -60,13 +72,16 @@ if(import.meta.main){
     }
     previous=s
   }
-  const record={run,revision,from:start.round,to:previous.round,defaultBefore:policyRound,defaultAfter:win,results}
+  const record={run,revision,from:start.round,to:previous.round,levelBefore:start.level,
+    levelAfter:previous.level,defaultBefore:policyRound,defaultAfter:win,
+    scores:Object.fromEntries(Object.entries(results).map(([r,s])=>[r,stanceScore(s)])),results}
   console.log(JSON.stringify(record,null,2))
   const save=(file,string)=>writeFileSync(join(docs,file),string)
   save('stance-'+previous.round+'.json',JSON.stringify(record,null,2)+'\n')
   save('round-'+previous.round+'.json',read(dir,'round-'+previous.round+'.json'))
   unlinkSync(join(docs,base))
   if(win!==policyRound){
+    save('actor-'+win+'.sha256',createHash('sha256').update(JSON.stringify(candidates.get(win))).digest('hex')+'\n')
     save('assessment-'+win+'.json',read(dir,'assessment-'+win+'.json'))
     writeFileSync('src/engine/ana/muscle-policy.json',JSON.stringify({round:win,...candidates.get(win)})+'\n')
   }

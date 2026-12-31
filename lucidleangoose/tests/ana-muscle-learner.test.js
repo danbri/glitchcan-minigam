@@ -9,7 +9,7 @@ import { cells as H, features as F, muscleLayout as L, silentMuscles, checkedMus
 import { replayMuscles } from '../scripts/ana-muscle-replay.mjs'
 import { random, normal } from '../scripts/ana-stability.mjs'
 import { fastTau } from '../scripts/ana-muscle-ppo.mjs'
-import { newLearner, encodeLearner, decodeLearner, saveLearner, estimate, recordingPlan, inspectRecordings, propose } from '../scripts/ana-muscle-learner.mjs'
+import { newLearner, encodeLearner, decodeLearner, saveLearner, estimate, recordingPlan, inspectRecordings, propose, resumeStance } from '../scripts/ana-muscle-learner.mjs'
 
 const config={seed:471,revision:'a'.repeat(40)}
 const row=i=>L.rowStart+i*L.rowWidth
@@ -171,11 +171,24 @@ test('quiet lesson accepts six standing trajectories without a fall and preserve
 
 test('quiet trials reject disturbances, changed intent, disabled muscles or terrain at any point',()=>{
   const state=fixture('quiet'),data=samples(state)
-  for(const change of [{mode:4},{live:false},{hand:1},{physics:{external:1,floor:0}},{physics:{external:0,floor:.01}}]){
+  for(const change of [{mode:4},{live:false},{hand:1},{recover:0},{goals:Array(25).fill(.1)},{physics:{external:1,floor:0}},{physics:{external:0,floor:.01}}]){
     const copy=structuredClone(data)
     Object.assign(copy[1].path.at(-1),change)
     assert.throws(()=>inspectRecordings(state,copy),/quiet stance/)
   }
+})
+
+test('a stance migration preserves all muscle weights and both optimizers and cannot be repeated',()=>{
+  const old=fixture('stance')
+  old.revision='c9a3335339865cf4b4fa3b231a66ac7ba1cd5245'
+  old.actorAdam.first[42]=.02
+  old.criticAdam.second[5]=.04
+  const source=encodeLearner(old)
+  const current=resumeStance(source,config.revision)
+  assert.deepEqual(current,{...old,revision:config.revision,foundationFrom:JSON.parse(source).id})
+  assert.deepEqual(resumeStance(encodeLearner(current),config.revision),current)
+  assert.throws(()=>resumeStance(encodeLearner(current),'b'.repeat(40)),/Stale/)
+  assert.throws(()=>resumeStance(source.replace('"level":0','"level":1'),config.revision),/damaged/)
 })
 
 

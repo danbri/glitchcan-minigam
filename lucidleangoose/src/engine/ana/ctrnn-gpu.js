@@ -30,7 +30,26 @@ export const cells=120, features=sensors.length
 // Their committed outputs are the observations recorded for PPO.
 export const sensorTau=.0125, sensorFeedback=.1
 const recurrent=cells*features, bias=recurrent+cells*cells, tau=bias+cells, readout=tau+cells
-export const sceneWords=80
+// Independent external currents into the last 25 central cells. These
+// cells retain their recurrent, sensory and motor weights and time constants.
+// No external input selects a motor or overrides the recurrent state.
+export const goals=Object.freeze([
+  'stand','sit','rise','crouch','step','walk','run','stop','turn','reach',
+  'guard','strike','dance','stretch','forward','backward','left','right',
+  'fast','slow','careful','urgent','relax','brace','steady',
+])
+export const goalBase=80, goalCell=cells-goals.length, sceneWords=goalBase+goals.length
+export function goalInputs(request={}){
+  if(!request||typeof request!=='object'||Array.isArray(request)||
+    ![Object.prototype,null].includes(Object.getPrototypeOf(request)))throw TypeError('Expected named intent levels')
+  const vector=new Float32Array(goals.length)
+  for(const [key,value] of Object.entries(request)){
+    const i=goals.indexOf(key)
+    if(i<0||!Number.isFinite(value)||value<0||value>1)throw RangeError('Invalid intent '+key)
+    vector[i]=value
+  }
+  return vector
+}
 const sensoryWGSL=(frameStart,muscles,drives)=>/* wgsl */ `
 @group(0) @binding(3) var<storage,read> previous:array<f32>;
 @group(0) @binding(4) var<storage,read> chamber:array<f32>;
@@ -211,6 +230,7 @@ fn updateHidden(i:u32){
  var next=0.;
  if(i<${cells}u){
    var z=neural[${bias}u+i];${intentWGSL}
+   if(i>=${goalCell}u){z+=roomSense(${goalBase}u+(i-${goalCell}u));}
    for(var j=0u;j<${features}u;j++){z+=neural[i*${features}u+j]*state[obs0+j];}
    for(var j=0u;j<${cells}u;j++){z+=neural[${recurrent}u+i*${cells}u+j]*state[hidden+j];}
    let a=1.-exp(-neuralStep()/neural[${tau}u+i]);
