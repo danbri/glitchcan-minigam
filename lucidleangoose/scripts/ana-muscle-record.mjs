@@ -36,11 +36,16 @@ export function checkActivation(path,physical){
   return {updates,error,rise,release}
 }
 
-export async function recordMuscles(page,plan,{blocks=26,progress=()=>{}}={}){
-  if(!Number.isSafeInteger(blocks)||blocks<1)throw Error('Invalid recording duration')
+function validatePlan(plan){
   const {tickets}=plan
   if(tickets.length!==6||new Set(tickets.map(t=>t.id)).size!==6)throw Error('Expected six distinct tickets')
   checkedMuscles(plan.actor)
+}
+
+// Compile once per browser. Reset all six physical and neural histories
+// between rollouts, even when measuring the same checkpoint twice.
+export async function openRecorder(page,initial){
+  validatePlan(initial)
   checkDirectPolicy()
   await practicePage(page,{training:'muscles'})
   // Compare the actual modules served to Chromium with the instrumented
@@ -66,12 +71,8 @@ export async function recordMuscles(page,plan,{blocks=26,progress=()=>{}}={}){
     const practice=device.createBuffer({size,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST|GPUBufferUsage.COPY_SRC})
     const read=device.createBuffer({size,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
     const create=bodies(module)
-    const group=tickets.map(ticket=>{
-      const {runtime,condition}=create(ticket.condition)
-      const a=studioActor(runtime,'balance',{scene:{air:ticket.condition.air}})
-      return {...a,condition,rng:random(ticket.seed)}
-    })
-    const conditions=new Map(group.map(a=>[a.runtime,a.condition]))
+    let group=[]
+    const conditions=new Map()
     function audit(w,frame,ledger){
       const {physical,spec,terrain}=conditions.get(w)
       let kg=0
@@ -81,9 +82,21 @@ export async function recordMuscles(page,plan,{blocks=26,progress=()=>{}}={}){
         throw Error('Incorrect physical condition at readback')
     }
     audit.lastOnly=true
-    const batch=await motorBatch(device,group.length,{practice,weights:actor,audit})
+    const batch=await motorBatch(device,tickets.length,{practice,weights:actor,audit})
     return {
-      seconds:group.map(a=>secondsPerTick(a.condition.physical[0])),
+      reset(plan){
+        for(const a of group)batch.release(a.runtime)
+        conditions.clear()
+        tickets=plan.tickets
+        batch.setWeights(plan.actor)
+        group=tickets.map(ticket=>{
+          const {runtime,condition}=create(ticket.condition)
+          conditions.set(runtime,condition)
+          const a=studioActor(runtime,'balance',{scene:{air:ticket.condition.air}})
+          return {...a,condition,rng:random(ticket.seed)}
+        })
+        return group.map(a=>secondsPerTick(a.condition.physical[0]))
+      },
       async step({modes,pushes}){
         for(const [i,a] of group.entries()){
           a.mode=modes[i]
@@ -113,9 +126,12 @@ export async function recordMuscles(page,plan,{blocks=26,progress=()=>{}}={}){
         device.destroy()
       }
     }
-  },plan)
-  try{
-    const seconds=await runner.evaluate(r=>r.seconds)
+  },initial)
+  async function record(plan,{blocks=26,progress=()=>{}}={}){
+    if(!Number.isSafeInteger(blocks)||blocks<1)throw Error('Invalid recording duration')
+    validatePlan(plan)
+    const {tickets}=plan
+    const seconds=await runner.evaluate((r,plan)=>r.reset(plan),plan)
     const modes=tickets.map(t=>t.task==='recovery'?'fall':'balance')
     const recordings=tickets.map(ticket=>({ticket,path:[],terminal:false}))
     for(let j=0;j<blocks;j++){
@@ -138,8 +154,16 @@ export async function recordMuscles(page,plan,{blocks=26,progress=()=>{}}={}){
       progress(j+1,blocks)
     }
     return recordings
-  }finally{
+  }
+  async function close(){
     await runner.evaluate(r=>r.close())
     await runner.dispose()
   }
+  return {record,close}
+}
+
+export async function recordMuscles(page,plan,options){
+  const session=await openRecorder(page,plan)
+  try{return await session.record(plan,options)}
+  finally{await session.close()}
 }

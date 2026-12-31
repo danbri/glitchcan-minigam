@@ -1,13 +1,13 @@
 ---
 name: ana-holosuite
-description: Use first for Lucid Goose Ana or Holosuite work involving the body, SDF authoring, tissue, hands, face, wardrobe, anatomy, movement, muscle control, WebGPU, CTRNN, PPO, training, evaluation or publishing. Gives owner decisions, checks and the current training stop.
+description: Use first for Lucid Goose Ana or Holosuite work involving the body, SDF authoring, tissue, hands, face, wardrobe, anatomy, movement, muscle control, WebGPU, CTRNN, PPO, training, evaluation or publishing. Gives owner decisions, checks and the direct-only training boundary.
 ---
 
 # Ana and Holosuite
 
 Read this before reusing a demo, proof, checkpoint or command. These are owner requirements, including later corrections in the conversation through 31 December 2026. Check the latest user message and the actual checkout. Dated Skills, branch records, goals and previous time budgets are historical where they conflict. Revise this record when a decision changes. Distinguish a goal from a demonstrated result.
 
-**Training stopped on 31 December.** The [v3 audit](../../docs/people-body/ana-control-postmortem.md) found a joint command upstream of muscle recruitment. Leave practice and automation stopped until the owner reopens training and the interface passes the checks below. A scheduled continuation, an older request for more cycles or an available runner does not lift a stop. On a stop, check local processes, remote jobs, queued successors and scheduled work within scope. Report anything still running or inaccessible.
+**The owner reopened muscle-only PPO after the controller audit.** Start with quiet standing. The [v3 audit](../../docs/people-body/ana-control-postmortem.md) found a joint command upstream of muscle recruitment. Keep v3 training and publication disabled. Run only the verified direct interface with one shared learner. A future stop applies to running jobs, queues and scheduled successors until explicitly lifted.
 
 ## Trace a voluntary movement before you change it
 
