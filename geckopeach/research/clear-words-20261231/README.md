@@ -1,0 +1,73 @@
+# Clear words in noise, with the learned correction (started 31 December 2026, 00:20 UTC)
+
+Branch `wip/geckospeach-clear-words`, from `wip/geckospeach-correction`, with `wip/geckospeach-correction-half` merged (state e866d4ca0). Marks: M measured, R read, I inferred, N not tested.
+**No person has judged this. Only the owner's ear decides; a computer score never proves a good voice.**
+Sections 1 to 6 were written and pushed before any number of this work.
+
+## 1. Question
+With the learned correction ([record](../learned-correction-20261230/README.md), [check](../learned-correction-20261230/check.md)) the man perhaps gives more wrong words in loud noise, from text: 917 to 1,019 of 2,986 at 0 dB (+3.4 points, standard error 2.1; Whisper small.en, one kind of noise). Without noise there is no change.
+1. Is this real?
+2. Which sounds become unclear, and why?
+3. Does a small physical or simple repair remove it, and does the gain in naturalness stay?
+
+Possible reasons (I, from the check): hisses at 2.5 to 5 kHz are 3.9 dB weaker than before and 2.4 dB weaker than those of Kokoro; vowels over 1 kHz are weaker; bursts of T, K, P are weaker or smoothed; or only the loudness, against which the 0 dB is measured, changed.
+
+## 2. Forms, all from plain text
+| name | what |
+|---|---|
+| `teacher` | Kokoro `am_michael` with its own times (synthetic voice, Apache-2.0) |
+| `now` | the plain man, no correction (`manplain`) |
+| `today` | the same with the learned correction, after the repair over 7.3 kHz (`mancorrect`) |
+| `sharp` | the new correction of the other job: sharper closing of the folds, less noise in voiced sounds (`correct: 'sharp'`) |
+| `man9` | the man of the live page |
+| `today-c`, `now-c` | controls for the loudness and the colour: `today` through one filter for each sentence that gives it the mean spectrum of `now`, and the opposite |
+
+The engine makes the whole sound at 48 kHz through its audio thread. Each form uses the same noises of the engine (5, 6, 7, 8).
+
+## 3. Measures
+**Texts.** A: the 40 sentences of the check (16 + 24), for the diagnosis and for the choice of a repair. B: 40 new sentences, `data/texts-b.json`, written now, in no other file of `geckopeach/` or `docs/` (M). No choice uses B: one test at the end.
+
+**Wrong words.**
+- All sounds first through `ear/scripts/norm.py` (70 Hz to 7.2 kHz, silence cut, one level of the active parts, one floor). The level of the noise is set against the level of the active parts.
+- Four kinds of noise from fixed files (`scripts/noise.py`, always the same samples for the same sentence): `many` = 16 streams of seven other Kokoro voices that say other texts; `white`; `pink`; `room` = the voice and a noise with the spectrum of speech, both in a room with an echo of 0.5 s.
+- Levels 0 dB (two noises of the engine for each kind), -2 dB and 3 dB (one noise of the engine for each kind).
+- Two recognisers of different kinds: Whisper small.en (encoder and decoder with a language model, beam 5) and Parakeet TDT 0.6B v2 (transducer).
+- A sentence can have at most as many wrong words as it has words.
+- Standard error: the sentences are drawn by lot 4,000 times, paired between two forms. A point = 1 % of the words.
+
+**Which sounds.** Each wrong word against what was heard, sound by sound (dictionary of the engine). Counts for S SH CH, F TH, P T K, B D G, V DH Z, nasals, L R W Y, vowels; `today` minus `now`.
+
+**Levels.** At 48 kHz, for each kind of sound, from the times of the sounds: 0.1 to 1, 1 to 2.5, 2.5 to 5, 5 to 7.3, 7.3 to 10, 10 to 12 (and to 14) kHz, in dB against the active level of the sentence. Bursts: the strongest 10 ms after the release. The file of the teacher ends at 12 kHz.
+
+**Naturalness.** UTMOS22 and NISQA-TTS, mean of four noises (5 to 8), from text.
+
+**Likeness** to the ten CMU ARCTIC readers (`woman-mouth-20261229/scripts/range.py`): 0.35 or less in all three speaker models, before clips are named for publishing.
+
+## 4. Order and rules
+1. `teacher`, `now`, `today`, `sharp`, `man9` on A. **The fault is real** if `today` has more wrong words than `now` by more than 1 point and more than 2 standard errors (mean of the noises, levels and recognisers, A; then A and B together). It is **not real** if the difference is under 1 point. Else: not certain.
+2. The controls and the sounds on A. If `today-c` is as good as `now`, the reason is colour or loudness and not the detail of the sounds.
+3. At most three repairs, no learning. Each works on the numbers of the correction, so it works with `today` and with `sharp`. Choice on A.
+4. **Test on B, one time.** The repair is good if: wrong words at 0 dB (mean of the four noises, both recognisers) not over 1 point more than `now`; **and** at least 85 % of the gain of UTMOS22 and of NISQA from text stays, each; **and** hisses (S SH F TH) at 2.5 to 7 kHz within 1.5 dB of the teacher.
+5. If yes: an option in JavaScript, finite samples, all other persons the same samples, and the page tested in Chromium. If no, or if the fault is not real: I say so plainly.
+
+## 5. Repairs that I have in mind (the diagnosis can change them; each gets its forecast before its number)
+- **R1 `floor`:** in sounds without voice the correction must not make the noise weaker (sizes of the noise under 0 become 0).
+- **R2 `levels`:** a fixed number of dB for each kind of sound and band is added to the correction, so that its mean level is that of the teacher. Measured on A, one table for each correction.
+- **R3 `burst`:** no correction of the noise from the release of a stop until 40 ms after it.
+
+## 6. Forecasts (I, before any number)
+| | forecast |
+|---|---|
+| wrong words at 0 dB on A, mean of all: `teacher`, `now`, `today` | 22 %, 32 %, 34 % |
+| `today` minus `now`, all levels and both recognisers | +2.0 points (standard error 1.2): the fault is probably real, but smaller than +3.4 |
+| the largest difference is in | `white` |
+| `sharp` minus `now` | +1 point |
+| `man9` minus `now` | 0 |
+| `today-c` | half of the difference stays |
+| the sounds | S SH CH F TH more than the vowels |
+| R1 `floor` | -1 point against `today`; 90 % of the gain stays |
+| R2 `levels` | -1.5 points; 95 % stays |
+| R3 `burst` | -0.3 points |
+| chance that a repair passes the whole rule on B | 45 % |
+
+## 7. Log
