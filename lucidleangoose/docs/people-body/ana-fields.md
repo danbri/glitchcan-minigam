@@ -829,3 +829,23 @@ are different landing trajectories, not a controlled measurement of
 stiffness. Both configurations stayed up in quiet balance, the lateral
 7 N s nudge and the star stretch. One pair per scenario cannot establish
 a recovery rate or impact safety.
+
+### First runs with elastic joints and an early seated transition
+
+[Run 52874330381](https://github.com/danbri/glitchcan-minigam/actions/runs/52874330381)
+trained two streams on `e9930d96b` for 80 updates each, totalling
+109,432 active decisions. Each frozen comparison started from standing.
+There were six comparisons with two held-out falls apiece. These are
+screens of successive candidates, not 12 tests of one final policy.
+
+| Weights | Supported seat | Foot transfer | Extension | Held stand |
+| --- | ---: | ---: | ---: | ---: |
+| Shipped weights on the same motor | 2/12 | 1/12 | 0/12 | 0/12 |
+| PPO candidates | 1/12 | 0/12 | 0/12 | 0/12 |
+
+No candidate passed. In stream 1 the seat lasted 123 ticks versus 60
+in the matched slower fall, but peak head load increased from zero to
+172 N. Stream 2 lost the reference's foot transfer. The
+[checkpoints](captures/ctrnn-52874330381/) preserve training state for
+experiments. They have no role in the preview. Each stream's final
+training update came after its last completed paired screen.
