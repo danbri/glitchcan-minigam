@@ -4,6 +4,41 @@ Branch `wip/geckospeach-slide` = `wip/geckospeach-melody` + master. Start: the l
 **No person has judged this. Only the owner's ear decides; a computer score never proves a good voice.**
 Sections 1 to 5 were written and pushed before any number of this work.
 
+
+## Results in short
+**One repair passes the rule: `mpc1`** (persons `manevenmean`, `womanevenmean`). It is the middle of the present melody and of the mean of 32 readings of the new network, and then twelve fixed numbers for the place in the sentence. There is no chance in it. A pass says "no loss for programs", not "better". No program gives it a gain.
+
+| last test (M) | `p` today | `c5` half | `c1` full | `m` mean of readings | **`mpc1`** |
+|---|---|---|---|---|---|
+| 1. measures outside the range of readers, of 66 | 18 | 13 | 2 | 17, 7 of them new | **5** |
+| 2. opinion inside 88 recordings, less `p` | 0 | -0.003 (0.006) | **-0.027 (0.008)** | -0.011 (0.009) | **-0.014 (0.009)** |
+| 3. wrong words in noise less `p`, man / woman, points | 0 | -0.8 / -0.1 | WORDSC1 | not made | **-0.6 / -0.3** |
+| 4. questions | | same samples | same samples | not made | **same samples** |
+| 5. likeness with the reader, women / men | 0.53 / 0.62 | 0.53 / 0.61 | **0.51 / 0.58** | 0.58 / 0.63 | **0.56 / 0.62** |
+| 5. opinion in our engine less `p`, largest loss of a judge | 0 | -0.015 | -0.037 | not made | **-0.018** |
+| 5. likeness of the voice to one of ten readers, at most (three models) | 0.30 | 0.30 | 0.30 | not made | **0.30** |
+| **result** | | passes (13, just) | fails: 2 and 5 | fails: 1 | **passes, chosen: fewer measures outside** |
+
+1. **The slide is an error of the mean:** 18 of the 19 faults on dev readers, and 16 of 18 on new readers, go away with the same twelve numbers in each statement (M). Only one is missing variety.
+2. **What is not good in `mpc1`** (M): in 20 plain single sentences it is less like ten other readers (r 0.60 and 0.62; today 0.69 and 0.76), and 39 to 46 % of its last syllables go up by more than a semitone (readers 8 to 12 %). In our engine 3 of 10 short statements of the woman go up at the end (today 1), of the man 0. My rule did not contain this, so the pass must be read together with it. `c5` is the careful form: it loses less there (0.65 and 0.72), but repairs less.
+3. **The slide is not where the programs find the loss of our melody.** Our slide put into a real reader's own melody: +0.016 (0.007). Our melody less the reader's own one in the same recording: single statements -0.01 (0.03), lists -0.05 (0.05), paragraphs -0.09 (0.05), **yes-or-no questions -0.18 (0.04), questions with a question word -0.14 (0.06)** (M, looked at after the test).
+4. **The loss is in how heights and movements belong together:** the reader's heights with our movements -0.064 (0.012), our heights with his movements -0.092 (0.018), all ours -0.072 (0.020) (M). So the next work on melody for these programs is the questions, then paragraphs; not the slide (I).
+5. **Why every mean has the slide:** the text tells our network about a third of the reader's movement, and we give it the full width; so what is common to all sentences comes out about two times too large (M on dev, I for the reason). A rule can not give the right width, the right slide and only what the text tells, all at the same time.
+6. **The page** (`scripts/page.sh`: man repaired, man until now, woman repaired, woman until now; as people-live-20) passes `page-check.mjs`. It is not published. Six blind pairs are in `clips/`; the key is `data/clips-key.json`: do not show it before the answers. `scripts/engine.py` also works on the engine of people-live-22: three questions of `manask` and `womanask` keep their samples (M); I made no other test there (N).
+
+### Forecasts and results
+| | forecast | result |
+|---|---|---|
+| faults of `p` on dev: mean / part / variety | 11 / 2 / 6 | **18 / 0 / 1** |
+| numbers in the correction | about 15 | 12 |
+| explained part by position | 5 % | 9 % |
+| measures outside `c5` / `c1` / `m` | 11 / 8 / 12 | 13 / 2 / 17 |
+| likeness less `p`, `c5` / `c1` / `m` | +0.01 / +0.02 / +0.01 | -0.005 / -0.03 / +0.03 |
+| opinion in recordings | 0.00 / 0.00 / -0.03 | -0.003 / -0.027 / -0.011 |
+| wrong words `c5` / `c1` | +0.3 / +0.6 | -0.5 / WORDSMEAN |
+| one arm passes | 55 % | yes |
+| programs show a clear gain | 15 % | no |
+
 ## 1. Questions
 1. Which of the 18 faults of our present melody (record: `../reader-melody-20261231/README.md`) are errors of the MEAN (the same error in each sentence), and which are missing variety?
 2. Does a repair of only the mean, by position in the sentence and with no chance, bring more measures inside the range of real readers, and keep the opinion inside recordings and the clear words?
@@ -149,3 +184,15 @@ Because three judges like the usual melody more than that of another real reader
 - 17:20 UTC, words in noise, `mpc1` (M; `data/words-noise.txt`): man 36.9 % (**-0.6 (0.5)** points), woman 36.9 % (**-0.3 (0.4)**); without noise -0.1 (0.3) and -0.4 (0.3). Point 3 is met. Single programs differ by up to 1.7 points in both directions, none by 2 standard errors to the bad side.
 - Engine, `mpc1`: 24 of 24 questions with the same samples as today (point 4 met); clicks 0.07 and 0.10 each second (today 0.05 and 0.12); likeness of the voice 0.28 and 0.30 at most. Ten short statements: up by 2 semitones or more at the end: man 0, woman **3** (today 1). One statement of the ten readers in 12 goes up, so three of ten is too many: this is the known limit of a fixed step.
 - The page folder with `mpc1` is made with `scripts/page.sh` and passes `page-check.mjs` (all four persons speak, first sound after 0.12 to 0.17 s, Stop, 390 pixels, no errors). It counts only if the last part passes.
+- 17:50 UTC, **last test, part 3: opinion in our engine** (M; 36 sentences and six paragraphs, two noises; `data/opinion-engine-*.json`; today is `both` for the man and `wclear` for the woman):
+
+| less today | UTMOS22 | SCOREQ | DistillMOS | mean of three |
+|---|---|---|---|---|
+| man `c5` | +0.002 (0.006) | +0.005 (0.008) | -0.010 (0.009) | -0.001 (0.005) |
+| man `c1` | +0.001 (0.006) | -0.014 (0.008) | -0.037 (0.011) | -0.016 (0.005) |
+| man `mpc1` | -0.008 (0.007) | -0.014 (0.010) | -0.018 (0.013) | -0.013 (0.007) |
+| woman `c5` | -0.009 (0.007) | +0.001 (0.005) | -0.015 (0.027) | -0.008 (0.010) |
+| woman `c1` | -0.015 (0.007) | -0.018 (0.008) | -0.028 (0.030) | -0.020 (0.010) |
+| woman `mpc1` | -0.008 (0.006) | -0.005 (0.010) | +0.014 (0.035) | +0.000 (0.012) |
+
+  No judge falls by more than 0.05: the guard is met by all. **So `c5` and `mpc1` pass all points; by the rule `mpc1` is chosen (5 measures outside, `c5` 13).**

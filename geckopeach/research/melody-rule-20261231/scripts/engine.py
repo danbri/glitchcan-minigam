@@ -1,11 +1,11 @@
-"""The engine of people-live-20 with the option `even`: the fixed slide of each statement taken out by rule (even.js, ../data/even.json).   python3 engine.py <copy of people-live-20>/engine
+"""The engine of people-live-20 with the option `even`: the fixed slide of each statement taken out by rule (even.js, ../data/even.json).   python3 engine.py <copy of people-live-20>/engine [version of the start, default 20261231tune1; for people-live-22: 20261231ask1]
 Persons without `even`: the same samples. Why: ../README.md"""
-import json, os, re, sys
-E, H = sys.argv[1], os.path.dirname(os.path.abspath(__file__)); V = '20261231even1'
+import json, os, sys
+E, H = sys.argv[1], os.path.dirname(os.path.abspath(__file__)); V = '20261231even1'; OLD = sys.argv[2] if len(sys.argv) > 2 else '20261231tune1'
 js = lambda v: '{ ' + ', '.join(f"{k if k.isidentifier() else repr(k)}: {js(x) if isinstance(x, dict) else json.dumps(x)}" for k, x in v.items()) + ' }'
 N = json.load(open(H + '/../data/even.json')); t = open(H + '/even.js').read(); assert t.count('const EVEN = null') == 1
 for f in ('new-voice.js', 'new-voice-core.js', 'geckospeach-core.js', 'reader-melody.js'):
-    s = open(f'{E}/{f}').read(); assert re.search(r'\?v=20261231tune1', s); open(f'{E}/{f}', 'w').write(s.replace('?v=20261231tune1', '?v=' + V))
+    s = open(f'{E}/{f}').read(); assert '?v=' + OLD in s; open(f'{E}/{f}', 'w').write(s.replace('?v=' + OLD, '?v=' + V))
 open(E + '/even.js', 'w').write(t.replace('const EVEN = null', 'const EVEN = {\n' + ''.join(f'  {k}: {js(v)},\n' for k, v in N.items()) + '}'))
 def edit(f, pairs):
     t = open(f'{E}/{f}').read()
