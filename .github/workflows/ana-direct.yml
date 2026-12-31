@@ -4,7 +4,7 @@ on:
     inputs:
       rounds:
         type: choice
-        description: Additional six-body quiet rounds
+        description: Additional six-body stance curriculum rounds
         options: ['4', '16', '32']
         default: '16'
 permissions:
@@ -20,20 +20,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: lucidleangoose/docs/people-body/proprioception
+          sparse-checkout: |
+            lucidleangoose/docs/people-body/proprioception
+            lucidleangoose/src/engine/ana
           persist-credentials: false
       - name: Restore the shared actor, critic and Adam moments
         run: |
           mkdir -p "$RUNNER_TEMP/ana"
+          cp lucidleangoose/src/engine/ana/muscle-policy.json "$RUNNER_TEMP/default.json"
           for file in lucidleangoose/docs/people-body/proprioception/round-*.json; do
             if test -f "$file"; then cp "$file" "$RUNNER_TEMP/ana/"; fi
           done
       # The learner refuses a different source revision. Use the exact
-      # simulation that generated the six-body checkpoint. On first run
-      # the pinned checkout expands the deployed muscle learner once.
+      # trainer for every continuation. Only the verified quiet round 28
+      # can transfer into this curriculum.
       - uses: actions/checkout@v4
         with:
-          ref: 5838445d643a297c0db11176730d2bc01f14e29b
+          ref: c9a3335339865cf4b4fa3b231a66ac7ba1cd5245
           sparse-checkout: lucidleangoose
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -46,7 +49,7 @@ jobs:
         run: |
           npm ci --ignore-scripts
           export CHROMIUM="$(command -v google-chrome)"
-          node scripts/ana-direct-ppo.mjs "$RUNNER_TEMP/ana" "$ROUNDS"
+          ANA_DEFAULT="$RUNNER_TEMP/default.json" node scripts/ana-direct-ppo.mjs "$RUNNER_TEMP/ana" "$ROUNDS"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
