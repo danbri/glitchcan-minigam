@@ -1324,3 +1324,24 @@ after a −51 N·s shove. On the standard studio fall, peak simulated
 head contact rose from 3.46 kN to 5.62 kN (32 mm) or 5.04 kN (42 mm).
 These are solver estimates. Both variants were rejected. The loss of
 lumbar leverage in the shipped body remains open.
+
+### Paired recovery trials, run 52901530922
+
+[Two GitHub workers](https://github.com/danbri/glitchcan-minigam/actions/runs/52901530922)
+completed 473 additional PPO updates (378,208 samples). Across 16
+frozen comparisons each side received the same 48 falls. Candidates
+held 15 seats versus 16 for the reference, planted both feet 12 times
+each side and sustained one transfer each. Five candidates' fall trials
+used palms while both feet were planted, versus none for the reference.
+Sustained finger overload occurred in zero candidate trials and two
+reference trials. Neither side lifted the pelvis into a supported rise
+or stood up. Some individual trials increased head impacts. No pair passed.
+
+In [stream 1 comparison 8](captures/ctrnn-52901530922/stream-1-trial-8.jsonl)
+the −46.2 N·s fall reached 31 ticks of transfer after 240 updates.
+The feet still sat 29.5 cm from the centre of mass at closest approach
+and the supported hip never rose above 9.1 cm. Peak head contact with
+the floor dropped from 1383 N to zero but head contact with the body
+increased from zero to 297 N. The [checkpoint](captures/ctrnn-52901530922/stream-1-paired-8.json)
+is for continued practice only. The two latest checkpoints and
+comparison summaries are in the same directory.
