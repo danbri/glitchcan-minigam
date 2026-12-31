@@ -91,3 +91,17 @@ A page only if all ten are met. A pass says "no loss for programs and a melody n
   - **Rule 10, can it be heard: does not hold, by far.** Statements of `test.clean` in the engine (`data/heard.txt`): the RMS difference against today is 1.1 semitones (middle), the syllable that differs most differs by 2.6 (woman) and 2.4 (man). Both limits are met in 16 and 9 % of the statements; the rule wants 50 %. In the 44 short answers the RMS difference is 0.5. `mpc1` is not better on `dev.clean` (1.2; 14 and 12 %). So this is not caused by the new end: the whole repair of the slide is small.
   - What can be heard is one thing: **24 % (woman) and 15 % (man) of the statements in books now go up where they fell before**; there the last point is 5.6 and 4.5 semitones higher (middle).
 - Same time, **but not in everyday texts** (M, looked at after the test; `data/kinds.txt`): of the 42 statements in my 20 new sentences and 5 new paragraphs, 1 (woman) and 2 (man) go up; today 1 and 0. The network votes for a rise mostly when "said ..." or "replied ..." follows the speech: readers go up there in 44 and 40 % of the statements, the new form in 43 and 36 %, against 19 and 16 % (new form 21 and 16 %) without it. So the share in books is right for the right reason, but a page with everyday examples would show nearly no difference.
+- 20:34 UTC, **rule 1, ends in the engine: holds in all ten groups** (M; `scripts/pool.py`, `data/ends-all.txt`; 8,314 statements of `test.clean`, `dev.other`, `test.other`, own times). Up by 2 or more, %:
+
+| syllables | woman: readers, today, new (`mpc1` in the check) | man: readers, today, new (`mpc1`) |
+|---|---|---|
+| 2 to 4 | 29, 4, **20** (59) | 25, 3, **19** (51) |
+| 5 to 8 | 26, 8, **30** (63) | 25, 4, **26** (54) |
+| 9 to 15 | 27, 1, **26** (50) | 19, 0, **19** (37) |
+| 16 to 30 | 26, 0, **30** (45) | 17, 0, **17** (25) |
+| over 30 | 22, 0, **19** (44) | 17, 0, **12** (21) |
+| all | 25, 2, **26** (50) | 19, 1, **18** (34) |
+
+  The limits were chosen on `dev.clean` only. (The numbers of `mpc1` are from the older check: `dev.other` and `test.other` only.) The rises are low: 1 to 2 % of the statements end over their middle, readers 11 %.
+- Same time (M): **rule 9 holds**: 47 older persons, 77 comparisons, all samples the same; 10 questions alone the same samples, 16 questions alone and in paragraphs the same points, times and levels, for each person; 162 sounds with odd texts, speeds, pitches and sample rates are finite. **Rule 7 holds**: clicks each second 0.111 (today 0.130) woman, 0.090 (0.069) man.
+- **Rule 10 on `dev.other` and `test.other`** (5,561 statements): both limits are met in 16 and 14 %. The same as before: does not hold.
