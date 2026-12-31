@@ -345,6 +345,9 @@ fn handDetail(rest:vec3f,px:f32)->vec2f{
    height-=.21*relief; shade+=.14*relief;
   }
  }
- return vec2f(height,shade)*fine; }
+ // Keep a faulty relief channel out of the skin shader as well as the volume.
+ let detail=vec2f(height,shade)*fine;
+ let valid=(bitcast<vec2u>(detail)&vec2u(0x7f800000u))!=vec2u(0x7f800000u);
+ return select(vec2f(0.),detail,valid); }
 `
 }

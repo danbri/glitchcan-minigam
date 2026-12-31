@@ -176,7 +176,7 @@ dialog p{line-height:1.65;color:#c1d0dd;font-size:13px}
   footer{bottom:calc(60px + env(safe-area-inset-bottom));height:55px;gap:11px}
   .controls{gap:0}
   .controls .main{width:37px;height:37px}
-  .readout{font-size:12px}
+  .readout{font-size:12px;white-space:nowrap}
   .trace{padding-left:10px;gap:0}
   .brand #loading{font-size:11px;max-width:115px}
   #viewer #loading{bottom:8px;font-size:11px;width:max-content;max-width:82%}
@@ -193,6 +193,9 @@ dialog p{line-height:1.65;color:#c1d0dd;font-size:13px}
   #parts{gap:5px;padding-inline:5px}
   #parts button svg{display:none}
   footer{gap:6px;padding:0 6px}
+  .controls button{padding-inline:5px;min-width:36px}
+  #rate{min-width:42px;margin-left:2px}
+  .readout,.readout small{font-size:10px}
   .status{max-width:64px}
   #intent{max-width:64px}
   .top-tools button{padding:0 6px}

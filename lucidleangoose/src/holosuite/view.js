@@ -48,3 +48,31 @@ export function cameraView(target,yaw,pitch,range,shift=0) {
   const fw=[-a*c,-b,a*s], rt=[-s,0,-c], up=[-b*c,a,b*s]
   return { eye:target.map((v,i)=>v-range*fw[i]+shift*rt[i]),fw,rt,up,f:0.297 }
 }
+
+// Joint centres in the same world frame used by the actor. Leave space
+// beyond the distal joints for fingertips, the crown and the ends of shoes.
+const fingers = [19,22,25,28,31,36,39,42,45,48]
+const palms = [4,33,...fingers]
+const whole = [0,1,2,3,8,32,10,11,12,13,14,15,16,...palms]
+export function frameActor(ana,view,aspect,yaw,pitch,distance,zoom,pan,lift) {
+  let target=ana.pivot(view)
+  if(view==='body'||view==='hands'){
+    const ids=view==='body'?whole:palms
+    const origin=[0,0,0]
+    const points=ids.map(i=>ana.point(i,origin))
+    target=origin.map((_,k)=>{
+      const values=points.map(p=>p[k])
+      return (Math.min(...values)+Math.max(...values))/2
+    })
+    const {rt,up,fw,f}=cameraView(target,yaw,pitch,0)
+    for(const [j,p] of points.entries()){
+      const i=ids[j]
+      const pad=[12,15,16].includes(i) ? .21 : palms.includes(i) ? .065 : .12
+      const dot=v=>v[0]*(p[0]-target[0])+v[1]*(p[1]-target[1])+v[2]*(p[2]-target[2])
+      const extent=Math.max((Math.abs(dot(rt))+pad)/aspect,Math.abs(dot(up))+pad)
+      distance=Math.max(distance,extent/f-dot(fw)+pad)
+    }
+  }
+  target[1]+=lift
+  return cameraView(target,yaw,pitch,distance/zoom,pan)
+}

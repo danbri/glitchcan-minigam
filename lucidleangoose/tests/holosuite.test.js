@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { groundStrip } from '../src/worlds/place-studio.js'
 import { capacity, clearRoom, roomState, spawn } from '../src/holosuite/room.js'
-import { cameraView, initialLayer, initialGesture, layers, presetLevels, assemblies, views } from '../src/holosuite/view.js'
+import { cameraView, frameActor, initialLayer, initialGesture, layers, presetLevels, assemblies, views } from '../src/holosuite/view.js'
 import { LAYERS, planOf, resolveFigure } from '../src/engine/person-layers.js'
 
 test('gesture links restore the hand command only in the Hands exercise', () => {
@@ -125,4 +126,40 @@ test('explosion uses the real anatomical layers and can isolate each family',()=
   assert.deepEqual(visible('Viscera'),LAYERS.filter(l=>l.group==='organs').map(l=>l.id))
   const families=Object.keys(assemblies).slice(1).flatMap(visible)
   assert.deepEqual(visible('Assembly').sort(),families.sort())
+})
+
+test('full body and paired hands keep extended fingers in frame across falls and phone rotations',()=>{
+  const fingers=[19,22,25,28,31,36,39,42,45,48]
+  for(const tilt of [0,.7,1.5]){
+    const end=y=>[y*Math.sin(tilt),.12+(y+.75)*Math.cos(tilt),0]
+    const point=i=>i===16?end(.65):i===12||i===15?end(-.75):
+      fingers.includes(i)?[...end(.23).slice(0,2),i<33?.84:-.84]:end(0)
+    const ana={state:{},point,pivot:()=>[0,.55,0]}
+    for(const aspect of [.52,1,2])for(const yaw of [-1.5,0,.8])for(const view of ['body','hands']){
+      const cam=frameActor(ana,view,aspect,yaw,.16,view==='body'?3.72:1.4,1,0,0)
+      for(const i of view==='body'?[12,15,16,...fingers]:fingers){
+        const v=point(i).map((x,k)=>x-cam.eye[k])
+        const dot=a=>a.reduce((s,x,k)=>s+x*v[k],0)
+        assert.ok(Math.abs(dot(cam.rt))<aspect*cam.f*dot(cam.fw))
+        assert.ok(Math.abs(dot(cam.up))<cam.f*dot(cam.fw))
+      }
+    }
+  }
+})
+
+test('the one-sided floor faces up so the hand orbits can inspect a pinned palm from below',()=>{
+  for(const terrain of [null,[[0,0],[.16,.02],[.32,-.01]]]){
+    const strip=groundStrip(terrain)
+    for(let i=0;i+17<strip.length;i+=6){
+      const [x,,z]=strip.subarray(i)
+      const normalY=(strip[i+8]-z)*(strip[i+12]-x)-(strip[i+6]-x)*(strip[i+14]-z)
+      assert.ok((i%12?-1:1)*normalY>=0)
+    }
+  }
+  for(const view of ['right','left']){
+    const ana={pivot:()=>[0,.04,0]}
+    const cam=frameActor(ana,view,1,1,-.89,.47,1,0,0)
+    assert.ok(cam.eye[1]<0)
+    assert.ok(Math.abs(cam.eye[1]+.47*cam.fw[1]-.04)<1e-6)
+  }
 })

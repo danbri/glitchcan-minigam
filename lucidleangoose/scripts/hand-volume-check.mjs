@@ -128,12 +128,15 @@ try {
     const cases=[0,1,2,3,3,0].map(mask=>({mask}))
     // Legacy palm amplitudes alone must have no effect on the volume.
     cases.push({mask:0,hills:true})
+    // A corrupt contact sample on one side must not erase that hand or
+    // disturb the healthy side. Repeat with the sides exchanged.
+    cases.push({mask:1,invalid:1},{mask:2,invalid:0})
     for(const lane of signals)cases.push({mask:0,lane})
     cases.push({mask:3,full:true},{mask:0})
     const runs=[]
     const holds=[0,1,2,0].flatMap(hand=>[true,false].map(control=>({hand,control,mask:3})))
     let reference
-    for(const {mask,lane,full,hills,hand,control} of (cycle?holds:cases)){
+    for(const {mask,lane,full,hills,invalid,hand,control} of (cycle?holds:cases)){
       if(actor){
         muted=control
         if(muted){
@@ -151,6 +154,7 @@ try {
         pressure[j+14]=-1.68;pressure[j+27]=-2.4;pressure[j+44]=1.5
       }
       if(hills)for(const j of [44,92,96,97])pressure[j]=2
+      if(invalid!=null)pressure.fill(NaN,48*invalid,48*(invalid+1))
       surface.update(uniform,0,false)
       const cmd=device.createCommandEncoder()
       cmd.copyBufferToBuffer(volume.state,0,read,0,volume.state.size)
@@ -246,6 +250,8 @@ try {
     }
   }else{
     assert.deepEqual(results[3],results[4])
+    assert.deepEqual(results[1],results[7])
+    assert.deepEqual(results[2],results[8])
     for(const i of [5,6,results.length-1])assert.deepEqual(results[0],results[i])
   }
 }finally{await browser.close()}

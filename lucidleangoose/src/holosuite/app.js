@@ -3,7 +3,7 @@ import { selectPolicy } from './policies.js'
 import { network } from './network.js'
 import { features, cells, sensors } from '../engine/ana/ctrnn-gpu.js'
 import { corePaths } from '../engine/ana/motor-gpu.js'
-import { cameraView, initialLayer, gestures, initialGesture, presetLevels, assemblies } from './view.js'
+import { frameActor, initialLayer, gestures, initialGesture, presetLevels, assemblies } from './view.js'
 import { openStudio } from './engine.js'
 import { roomState, spawn, clearRoom, capacity } from './room.js'
 import { shell, panel, icon, allMoves, groupOf, intentSummary } from './ui.js'
@@ -472,14 +472,11 @@ function fit() {
   const k=Math.min(devicePixelRatio,1.6,(studio.software?530:1380)/Math.max(canvas.clientWidth,canvas.clientHeight))
   const w=Math.max(2,Math.round(canvas.clientWidth*k)),h=Math.max(2,Math.round(canvas.clientHeight*k))
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
-  const target=studio.ana.pivot(view)
-  if(view==='body')target[1]=Math.max(.42,target[1]+.20)
-  target[1]+=lift
   const opening=state.spread/100
   const distance=view==='right'||view==='left' ? .47/Math.min(1,a) : view==='face' && state.explode ? (.81+1.02*opening)/Math.min(1,a) : view==='body'?Math.max(3.72+opening*1.4,(2.24+opening*2.55)/a):studio.route.far(view,a)
   $('#compass').setAttribute('transform','rotate('+yaw*180/Math.PI+' 36 36)')
   $('#yaw').textContent=Math.round((yaw*180/Math.PI%360+360)%360)+'°'
-  return cameraView(target,yaw,pitch,distance/zoom,pan)
+  return frameActor(studio.ana,view,a,yaw,pitch,distance,zoom,pan,lift)
 }
 async function frame(now) {
   if(stopped||active)return

@@ -251,7 +251,10 @@ export async function build({ device, asset }, ana, room) {
       const make=(vertex,fragment,overlay=false)=>device.createRenderPipelineAsync({
         layout:device.createPipelineLayout({bindGroupLayouts:[ana.light.layout,layout]}),
         vertex:{module,entryPoint:vertex,buffers:vertex==='ground'?buffers:[]},fragment:{module,entryPoint:fragment,targets:overlay?tinted:targets},
-        primitive:{topology:vertex==='ground'?'triangle-strip':'triangle-list'},multisample:{count:SAMPLES},
+        // The hand inspection orbits look up at the palm. Let the camera
+        // see through the underside of the deck when a hand is pinned.
+        primitive:vertex==='ground'?{topology:'triangle-strip',cullMode:'back'}:{topology:'triangle-list'},
+        multisample:{count:SAMPLES},
         depthStencil:{format:'depth32float',depthWriteEnabled:!overlay && vertex!=='wall',depthCompare:vertex==='wall'?'equal':'greater'},
       })
       return Promise.all([make('ground','deck'),make('wall','sky'),make('orb','finishOrb'),make('liquid','waves',true),make('air','stream',true)])

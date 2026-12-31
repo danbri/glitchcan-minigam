@@ -82,12 +82,22 @@ fn fibres(c:vec4u)->vec4u{
 }
 ${basisCode('shape[t].heads=fibres(c);')}
 
+// A single invalid traction can otherwise spread through incident cells
+// across a whole hand in the two sweeps. Check the exponent bits directly
+// before arithmetic, including on adapters with relaxed floating point.
+fn finiteVector(v:vec3f)->bool{
+ return all((bitcast<vec3u>(v)&vec3u(0x7f800000u))!=vec3u(0x7f800000u));
+}
+
 @compute @workgroup_size(64) fn loadTargets(@builtin(global_invocation_id) id:vec3u){
  let i=id.x;if(i>=arrayLength(&state)){return;}
  var goal=vec3f(0.);
  if(fit[i].rest.w>0.){
    let j=u32(fit[i].rest.w)-1;
-   goal=(vec3f(mesh[j],mesh[j+1],mesh[j+2])-fit[i].rest.xyz)/fit[i].normal.w;
+   let targetPoint=vec3f(mesh[j],mesh[j+1],mesh[j+2]);
+   if(finiteVector(targetPoint)){
+     goal=(targetPoint-fit[i].rest.xyz)/fit[i].normal.w;
+   }
  }
  // Restart from rest at every evaluation. Temporal history belongs to
  // the pressure and tendon passes, which advance only on physics ticks.
@@ -130,7 +140,9 @@ ${basisCode('shape[t].heads=fibres(c);')}
  // Distributed attachment to the active boundary. In mm, relative
  // to shear modulus. The coefficient is an estimate, not a measured fit.
  let spring=min(2.*diag,4.*nodes[i].w);
+ if(!(diag>0.)){return;}
  let delta=(f+spring*(state[i].goal.xyz-u))/(diag+spring);
+ if(!finiteVector(delta)){return;}
  // With only one moving corner the determinant is affine in its
  // displacement. Limit compression and dilation before committing.
  var step=1.;
@@ -144,7 +156,8 @@ ${basisCode('shape[t].heads=fibres(c);')}
    if(dJ<0.){step=min(step,.95*max(0.,J-.32)/(-dJ));}
    if(dJ>0.){step=min(step,.95*max(0.,1.7-J)/dJ);}
  }
- state[i].u=vec4f(u+step*delta,0.);
+ let next=u+step*delta;
+ if(finiteVector(next)){state[i].u=vec4f(next,0.);}
 }
 
 @compute @workgroup_size(64) fn publish(@builtin(global_invocation_id) id:vec3u){
@@ -162,7 +175,9 @@ ${basisCode('shape[t].heads=fibres(c);')}
    let C=cofactor(A);
    normal+=shape[t].g[0].w*(C*n);
  }
- normal=normalize(normal);
+ if(finiteVector(normal) && dot(normal,normal)>0.){
+   normal=normalize(normal);
+ }else{normal=n;}
  for(var k=0u;k<3u;k++){mesh[j+k]=x[k];mesh[j+k+3u]=normal[k];}
 }
 `
