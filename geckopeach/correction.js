@@ -24,9 +24,13 @@ export class CorrectionNet {
   // stretch: for a body that is so many times as long as the one it learned with: the places of its numbers move up by 1 / stretch.
   // For sounds with voice, over 1 kHz: pulses, noise: ln that is added to all sizes there. sharp: for the audio thread,
   // the sharp closing of the folds (class Closing of geckospeach-core.js), or nothing.
-  constructor({ names, mean, deviation, layers, much = 1, raise = 0, stretch = 1, pulses = 0, noise = 0, sharp = null }, numbers) {
+  // bright: dB over 1 kHz, for a person with `clear` (research/clear-words-20261231/README.md).
+  constructor({ names, mean, deviation, layers, much = 1, raise = 0, stretch = 1, pulses = 0, noise = 0, sharp = null, bright = 0 }, numbers) {
     Object.assign(this, { names, mean, deviation, much, raise, sharp })
     this.places = stretch === 1 ? null : [BANDS, PHASES, NOISE, NOISE, NOISE, NOISE].map((n) => movedPlaces(n, stretch))
+    const brighter = (count) => Array.from({ length: count }, (_, j) => (bright / 8.686) * clip((bandAt(j, count) - 700) / 600, 0, 1))
+    const noise4 = [1, 2, 3, 4].flatMap(() => brighter(NOISE))
+    this.bright = [...brighter(BANDS), ...new Array(PHASES).fill(0), ...noise4]
     const over = (count, size) => Array.from({ length: count }, (_, j) => size * clip((bandAt(j, count) - 900) / 300, 0, 1))
     this.more = [...over(BANDS, pulses), ...new Array(PHASES).fill(0), ...over(NOISE, noise), ...over(NOISE, noise), ...over(NOISE, noise), ...over(NOISE, noise)]
     let at = 0
@@ -77,8 +81,9 @@ const bend = (x) => {
 
 // Steps of 10 ms and pulses come in. The numbers of a pulse come out as soon as 0.42 s after it are known.
 export class Corrector {
-  constructor(net) {
+  constructor(net, clear = false) {
     this.net = net
+    this.clear = clear
     this.inputs = [] // for each step
     this.steps = 0
     this.pulses = [] // { time, slack, level, period, tone, voiced }
@@ -166,7 +171,8 @@ export class Corrector {
       const u = Math.max(0, pulses[this.done].time / STEP)
       const i = Math.floor(u)
       if (!heard[i + 1]) break
-      out.push(this.numbersOf(this.done, heard[i], heard[i + 1], u - i))
+      const y = this.numbersOf(this.done, heard[i], heard[i + 1], u - i)
+      out.push(this.clear ? y.map((v, j) => v + this.net.bright[j]) : y)
     }
     const values = new Float32Array(NUMBERS * out.length)
     out.forEach((v, k) => values.set(v, NUMBERS * k))

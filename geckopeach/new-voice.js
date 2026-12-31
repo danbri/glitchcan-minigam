@@ -326,7 +326,7 @@ class LongTracks extends Tracks {
     this.higher = (score.person.pitch ?? 1) / (speaker.voice.pitch ?? 1)
     if (score.person.high) this.names.push('high0', 'high1', 'less')
     this.corners = corners ? { ...corners, period: corners.period / this.higher } : null
-    if (score.person.correct) this.corrector = new Corrector(speaker.correctionOf(score.person))
+    if (score.person.correct) this.corrector = new Corrector(speaker.correctionOf(score.person), score.person.clear)
     this.creaks = [] // for each sentence: { from, to (s), pulses: number of the pulse -> its time and its level }
     const louder = Object.values(score.person.hiss ?? {}).some(([, , dB]) => dB) // single sounds have other pulses
     if (!(pulses ? more : uneven) && !louder) return
