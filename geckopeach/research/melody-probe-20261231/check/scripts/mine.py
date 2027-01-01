@@ -47,7 +47,7 @@ def sums(q, P, group, pick=None):
 def E(M): t = M.sum(-2); h, v = 1 - t[..., 0] / t[..., 1], 1 - t[..., 2] / t[..., 3]; return np.stack([h, v, (h + v) / 2], -1)
 def compare(names, arms, ref, pick=None, group=None, show=True):
     sets = {n: Set(n) for n in dict.fromkeys(['dev', *names])}; R = mixes(dict.fromkeys(arms + [ref]), sets); G = lambda q: q.who[q.i] if group is None else group(q); X = {a: np.concatenate([sums(sets[n], R[a][n], G(sets[n]), None if pick is None else pick(sets[n])) for n in names]) for a in R}; k = np.random.default_rng(1).integers(0, len(X[ref]), (2000, len(X[ref]))); B = {a: E(v[k]) for a, v in X.items()}; out = {}
-    if show: print(f'{"+".join(names)}: {len(X[ref])} groups, {sum(int(sets[n].kh.sum()) for n in names)} syllables\n| arm | height | movement | E | ratio to `{ref}` | difference |\n|---|---|---|---|---|---|')
+    if show: print(f'{"+".join(names)}: {len(X[ref])} groups, {sum(int((sets[n].kh if pick is None else sets[n].kh & pick(sets[n])).sum()) for n in names)} syllables\n| arm | height | movement | E | ratio to `{ref}` | difference |\n|---|---|---|---|---|---|')
     for a in arms:
         v = E(X[a]); w = E(X[ref]); out[a] = (*v, v[2] / w[2], (B[a][:, 2] / B[ref][:, 2]).std(), v[2] - w[2], (B[a][:, 2] - B[ref][:, 2]).std())
         if show: print(f'| `{a}` | {v[0]:.3f} ({B[a][:, 0].std():.3f}) | {v[1]:.3f} ({B[a][:, 1].std():.3f}) | {v[2]:.4f} | {out[a][3]:.3f} ({out[a][4]:.3f}) | {out[a][5]:+.4f} ({out[a][6]:.4f}) |', flush=True)
