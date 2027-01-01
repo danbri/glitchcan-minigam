@@ -5,7 +5,7 @@ import {setTimeout as sleep} from 'node:timers/promises'
 import {digest,sources} from './ana-hardware-host.mjs'
 import {cohort,bodies} from './ana-cohort.mjs'
 import {bodies as passiveBodies} from './ana-passive.mjs'
-import {muscleBlock,muscleTape,verifyMuscleTape} from './ana-muscle-ppo.mjs'
+import {muscleBlock,muscleTape,verifyMuscleTape,verifyInnovations} from './ana-muscle-ppo.mjs'
 import {interval} from './ana-stability.mjs'
 import {checkActivation} from './ana-muscle-record.mjs'
 import {checkDirectPolicy} from './ana-check-policy.mjs'
@@ -45,6 +45,9 @@ export function request(dir,actor,tickets,blocks,label){
   return {plan,id,base}
 }
 export function decode({plan,id,base}){
+  return replay({plan,id,base},false)
+}
+function replay({plan,id,base},practice){
   const meta=JSON.parse(readFileSync(base+'.json'))
   const bytes=readFileSync(base+'.bin')
   const {tickets,blocks,actor}=plan
@@ -62,10 +65,11 @@ export function decode({plan,id,base}){
     const factory=ticket.condition.passive?createPassive:create
     const {physical}=factory(ticket.condition).condition
     const activation=checkActivation(path,physical)
+    if(practice&&ticket.scale)verifyInnovations(path,ticket)
     const cues=goalInputs(ticket.condition.passive?ticket.goals:undefined)
     for(const s of path){
       const load=Math.floor(s.tick/interval)===ticket.shove?.block?Math.hypot(...ticket.shove.impulse)/interval:0
-      if(!s.live||s.scale||s.mode!==motions.indexOf('balance')||s.goals.some((v,i)=>v!==cues[i])||s.hand||s.recover!==1||
+      if(!s.live||s.scale!==(practice?Math.fround(ticket.scale):0)||s.mode!==motions.indexOf('balance')||s.goals.some((v,i)=>v!==cues[i])||s.hand||s.recover!==1||
         Math.abs(s.physics.external*physical[1]*physical[2]-load)>1e-5)throw Error('Invalid trial conditions at '+s.tick)
     }
     verifyMuscleTape(actor,path)
@@ -74,13 +78,38 @@ export function decode({plan,id,base}){
   return {rows,meta}
 }
 export async function record(dir,actor,tickets,blocks,label){
+  return decode(await capture(dir,actor,tickets,blocks,label))
+}
+async function capture(dir,actor,tickets,blocks,label){
   const job=request(dir,actor,tickets,blocks,label)
   const start=Date.now()
   while(!existsSync(job.base+'.json')){
     if(existsSync(join(dir,'STOP'))||Date.now()-start>900000)throw Error('Recording stopped or timed out: '+label)
     await sleep(750)
   }
-  return decode(job)
+  return job
+}
+
+// Host Chrome has six lanes. Keep the same actor for both halves of
+// pairedPlan and return the full batch before the learner can update.
+export function stanceRecorder(dir){
+  return {
+    async record({actor,tickets},{blocks,label}){
+      if(![6,12].includes(tickets.length)||new Set(tickets.map(t=>t.id)).size!==tickets.length||
+          tickets.some((t,i)=>t.task!=='balance'||t.shove||t.goals||t.condition.passive||
+            (tickets.length===12&&i<6 ? !(t.scale>0) : t.scale!==0)))
+        throw Error('Expected six quiet assessments or six explorers followed by six controls')
+      const rows=[]
+      for(let i=0;i<tickets.length;i+=6){
+        const phase=tickets.length===6?'assessment':i?'controls':'explorers'
+        const job=await capture(dir,actor,tickets.slice(i,i+6),blocks,label+' '+phase)
+        const batch=replay(job,true)
+        console.log('hardware',label,phase,JSON.stringify(batch.meta))
+        rows.push(...batch.rows)
+      }
+      return rows
+    }
+  }
 }
 if(import.meta.main){
   const dir=process.argv[2]

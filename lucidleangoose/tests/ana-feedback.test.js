@@ -7,7 +7,7 @@ import {features,cells,goalCell,sensors,muscleLayout as L} from '../src/engine/a
 import {replayMuscles} from '../scripts/ana-muscle-replay.mjs'
 import {muscleBlock} from '../scripts/ana-muscle-ppo.mjs'
 import {wire,afferents,routes} from '../scripts/ana-feedback.mjs'
-import {reference,challenges,request,decode,version} from '../scripts/ana-feedback-trials.mjs'
+import {reference,challenges,request,decode,version,quiet,stanceRecorder} from '../scripts/ana-feedback-trials.mjs'
 import {initial,conditions,propose,objective} from '../scripts/ana-feedback-search.mjs'
 import {digest,sources} from '../scripts/ana-hardware-host.mjs'
 import {strengthTrials} from '../scripts/ana-strength.mjs'
@@ -16,6 +16,16 @@ import {candidate,holdout,labCommands,outcomes} from '../scripts/ana-strength-pa
 import {secondsPerTick} from '../src/engine/ana/anatomy-gpu.js'
 
 const base=reference()
+test('host stance practice rejects missing partners, reordered exploration and duplicate ids before recording',async()=>{
+  const controls=quiet()
+  const explorers=controls.map(t=>({...t,id:'explore-'+t.id,scale:.02}))
+  const recorder=stanceRecorder()
+  for(const tickets of [explorers,[...controls,...explorers],[...explorers,...explorers],
+    [...explorers,...controls.slice(1)],controls.map(t=>({...t,shove:{block:1}}))]){
+    await assert.rejects(recorder.record({actor:base,tickets},{blocks:6}),/Expected six quiet/)
+  }
+})
+
 test('strength sweep holds the body, inputs and random stream fixed',()=>{
   const tickets=strengthTrials()
   assert.deepEqual(tickets.map(t=>t.condition.strength),[.9,1,1.05,1.1,1.15,1.3])

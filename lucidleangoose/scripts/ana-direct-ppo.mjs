@@ -1,6 +1,5 @@
 // One bounded, resumable direct learner. Only the parent updates weights.
 // A checkpoint is research state, never an automatic change to the app.
-import { chromium } from 'playwright'
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -23,12 +22,14 @@ if(!files.length)throw Error('Restore the shared learner before starting stance 
 const text=readFileSync(join(dir,files[0]),'utf8')
 let state=resumeStance(text,revision)
 const create=bodies(new WebAssembly.Module(readFileSync(new URL('../src/engine/ana/controller.wasm',import.meta.url))))
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',
+const host=process.env.ANA_RECORD_DIR
+const browser=host?null:await (await import('playwright')).chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',
   args:['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-vulkan=swiftshader','--enable-features=Vulkan']})
 try{
-  const session=await openRecorder(await browser.newPage(),pairedPlan(state),{capacity:12})
-  async function collect(plan,blocks){
-    const data=await session.record(plan,{blocks})
+  const session=host?(await import('./ana-feedback-trials.mjs')).stanceRecorder(host):
+    await openRecorder(await browser.newPage(),pairedPlan(state),{capacity:12})
+  async function collect(plan,blocks,label){
+    const data=await session.record(plan,{blocks,label})
     for(const {path,ticket} of data)checkActivation(path,create(ticket.condition).condition.physical)
     return data
   }
@@ -37,7 +38,7 @@ try{
   async function measure(round,actor){
     const tickets=cohort(1907,0,true).map((c,i)=>({id:'test-'+i,seed:i,scale:0,task:'balance',
       condition:{...c,course:0,air:[0,0]}}))
-    const data=await collect({actor,tickets},14)
+    const data=await collect({actor,tickets},14,'PPO '+round)
     const results=data.map(({path})=>{
       verifyMuscleTape(actor,path)
       const {report:r}=evaluateMotion(path,'balance')
@@ -55,7 +56,7 @@ try{
   await measure(deployed.round,{kind:deployed.kind,weights:Array.from(deployed.weights)})
   for(let i=0;i<rounds;i++){
     const plan=pairedPlan(state),blocks=practiceBlocks(state)
-    const rows=await collect(plan,blocks)
+    const rows=await collect(plan,blocks,'PPO '+(state.round+1))
     const data=rows.slice(0,6),controls=rows.slice(6)
     // Fixed-duration holds end at the time limit, never at a loss of balance.
     for(const row of data)row.terminal=true
@@ -67,5 +68,5 @@ try{
     if(!changed)throw Error('No PPO step accepted')
     if((i+1)%4===0||i+1===rounds)await measure(state.round,state.actor)
   }
-  await session.close()
-}finally{await browser.close()}
+  await session.close?.()
+}finally{await browser?.close()}
