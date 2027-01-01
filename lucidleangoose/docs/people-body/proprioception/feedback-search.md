@@ -64,3 +64,27 @@ Apply 5 N·s from 200 to 300 ms, then measure the longest uninterrupted support 
 | Left | 0.700 | 0.696 | 0.163 |
 
 The largest gains from updating muscle commands after a disturbance were fore and aft. The leftward test had almost identical support. Both lateral pushes had poorer average quality with live feedback than replay. In the Intel quiet trace at tick 287, lateral speed was +0.211 versus −0.112 fore-aft. Lateral pressure centre was 0.064 reference metres left of the centre of mass, allowing further rightward acceleration. Improving lateral correction is a priority.
+
+## Trial 97 and the first six short stands
+
+[Trial 97](feedback-97.json) reached 6/6 standing at the end of the standard 14-block comparison, a mean 1.256 s hold, 1.252 s worst, quality 0.899 and shared score 3.496. The same actor at 30 blocks lost support after a mean 1.327 s, grounded between 2.856 and 2.874 s and had a peak head load of 19.74 body weights. No finger impact occurred. The short-window result overstates the benefit. This candidate stays experimental because of the late head impacts.
+
+The first failed criterion was torso alignment on all six. In the reference body, at 1.4 s the up vector's vertical component was 0.960. At 1.5 s it was 0.922, below the 0.93 threshold, with speed still only 0.073. By 1.6 s the filtered J1 angle and rate were 0.183 and 0.227. The roll sensor saturated and the rollRate sensor read only 0.017. The distinction matters. In [totals](../../../src/engine/ana/anatomy-gpu.js) the up direction comes from the torso and the angular velocity from the pelvis. Feeding roll into existing leg pools alone did not correct the collapse. A signed 0.3 addition to the roll input on cells 53 and 41 gave quiet holds from 1.21 to 1.44 s across the four sign combinations.
+
+### Response with the same frozen weights
+
+The [control script](../../../scripts/ana-balance-controls.mjs) with arguments `980 docs/people-body/proprioception/feedback-97.json` recorded these uninterrupted holds after a 5 N·s disturbance. Conditions and timing match the trial 31 comparison.
+
+| Direction | Live, s | Quiet replay, s | Held, s |
+| --- | ---: | ---: | ---: |
+| Quiet | 1.175 | 1.175 | 0.175 |
+| Forward | 1.117 | 0.475 | 0.188 |
+| Backward | 1.037 | 0.475 | 0.146 |
+| Right | 0.471 | 0.450 | 0.171 |
+| Left | 0.679 | 0.579 | 0.175 |
+
+The live fore-aft responses clear one second from the end of the impulse. None were still standing at the two-second endpoint. For a separate short test, `node scripts/ana-cue-check.mjs docs/people-body/proprioception/feedback-97.json` applied the arm readout alone on top of these weights. All six guard and six reach trials crossed the [bilateral threshold](../webmcp-ctrnn-manual-mode.md) within 180 ms. The unedited stance actor had zero qualifying responses. Mean quiet hold in this 9-block check was 0.756 s with or without the arm edit. This does not establish parity over longer trials.
+
+### Lateral correction experiments
+
+The [14-probe record](lateral-probes.json) includes the baseline, all gains, actor digests, capture hashes and measured outcomes for six practice bodies over 21 blocks. Run `node scripts/ana-lateral.mjs` to verify the recipes or append the recorder directory to repeat them. The reference holds 1.264 s on average and 1.442 s on the quiet body. Reassigning cell 50 to torso orientation and spine side-bend rate, with opposing oblique readouts of magnitude 0.16, kept the quiet torso nearly vertical at 2.1 s (up 0.997). However the centre of mass was moving sideways at 1.71 reference m/s, and mean hold fell to 1.022 s. A further seven variants fed sideways displacement and velocity into the obliques. One reached 1.683 s on the quiet body but averaged 1.076 s. None improved the six-case mean. Keep the lateral variants out of the incumbent. Measure torso alignment and motion over the feet together.

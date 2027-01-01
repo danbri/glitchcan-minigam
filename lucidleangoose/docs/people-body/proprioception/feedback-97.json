@@ -1,0 +1,31 @@
+{
+  "source": "7c08d72875a1d5a210a25537d911051b10894a5df1ea9c2a4ee943a36dde5d4c",
+  "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+  "round": 980,
+  "experiment": "611f6c187c99fec129838ead90a6f66c398e12390b1732b4d1086103f5d33305",
+  "count": 97,
+  "id": "c0d22f8f9d72803d1a300b5016bdf5be2d9a0a28b7327135e8ae9dfb960ae6c7",
+  "gains": {
+    "spine": 0.2508,
+    "brake": -0.44,
+    "support": -0.2508,
+    "gaze": -0.2215225,
+    "nod": 0.2316641,
+    "knee": 0.0112,
+    "lean": 0.08,
+    "bend": 0.1656,
+    "throat": 0.0828,
+    "counter": -0.2024,
+    "plantar": 0.05152,
+    "roll": 0.1789427,
+    "damping": 0.1633562,
+    "trunk": -0.05152,
+    "flex": 0.0032,
+    "pelvis": -0.2369918,
+    "shift": 0.184,
+    "level": 0.0081963,
+    "seat": 0.0289101,
+    "sway": -0.0756
+  },
+  "actor": "734f8af11e661161728103600675709c0f426903d1283af5f8abea4a21bfcf92"
+}
