@@ -488,7 +488,8 @@ canvas.onpointermove=e=>{
     pan-=dx*unit;lift+=dy*unit
   } else {
     const low=view==='right'||view==='left' ? -1.48 : -.15
-    yaw+=dx*.009;pitch=Math.min(1.48,Math.max(low,pitch+dy*.008))
+    yaw+=(e.pointerType==='touch' ? -dx : dx)*.009
+    pitch=Math.min(1.48,Math.max(low,pitch+dy*.008))
     orbit=false;mark('orbit',false)
   }
   dirty=true
