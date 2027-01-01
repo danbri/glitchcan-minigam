@@ -74,7 +74,7 @@ Some are close to it, none does harm (R):
 5. **Right to wrong 2.8 %, 1.0 %, 0.6 %: the three counts are not repeated.** My new texts give 1.1 %, so "at the limit" holds. "0.6 %" looks too good for new text.
 6. **At most 1 of 200 chat places from right to wrong: holds in part.** I found 4 of 150 in my sample and 57 of 5,124 in the full list.
 7. **Points 1 to 6 of check.md repaired: holds** for the phrases in the table. Two of the same kinds come back beside the tested phrases: "Just read your message" (point 2) and "Close one eye" (point 4).
-8. **Phrases wrong in both forms, now right: holds** (they are in the code and in my runs: Loughborough, fajitas, close early; the others R).
+8. **Phrases wrong in both forms, now right: holds.** I ran each of them (M).
 9. **Older persons 90 comparisons, unchanged texts: holds.** 90 comparisons, 0 different; 60 of my own unchanged texts as sound, 0 different (M).
 10. **Speed: holds.** 3,000 invented words 1.07 s; 6,000 words 20 ms. First sound 135 to 149 ms. No error in 33 hard inputs. 3,000 words in capitals 0.65 s (before 0.02 s); nobody hears this in normal text.
 11. **Weight: holds.** 4.9 KB over the first round with my packing, 5.2 KB in the report; 101 KB over people-live-23; without packing 13 KB and 151 KB.
