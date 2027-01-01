@@ -31,6 +31,8 @@ The first round repaired much, but it broke common phrases that were right befor
 - **Still wrong:** about 1 word in 1,000, in news 2: sections 9 and 11.
 - **Page folder:** `bash scripts/page.sh <empty folder>`. page-check passes. Not published.
 
+- **After the second check** ([check2.md](check2.md)): its repair `check/second-repair.diff` is applied (bow, "does he use", "is it used to", "in a row because", "just read", "close one"), and US is the country except after words such as TO, HELP, CONTACT. Tests: 42 of 42, 171 of 180, probes 17 of 31 (before 2). Page files have the version `20270101words3`.
+
 ## Results of the first round (kept as written)
 **No person has judged this. The faults were judged by one computer reader, who knew which form was new.** All numbers M, if not marked.
 - **Before:** the newest voices said 11.1 words in 1,000 wrong (393 of 35,563 words, 2,890 new sentences). **Now: 1.2 (43).** Difference -9.8 (SE 0.5). Sentences with a wrong word: 11.9 % before, 1.5 % now.

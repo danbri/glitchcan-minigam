@@ -24,4 +24,4 @@ shutil.copy(here + '/../engine/words.js', E)
 for f in ('words-more.txt', 'words-letters.bin'): shutil.copy(here + '/../engine/data/' + f, E + '/data')
 for r, _, F in os.walk(os.path.dirname(os.path.abspath(E))):
     for f in F:
-        if f.endswith(('.js', '.html')): q = os.path.join(r, f); u = open(q).read(); open(q, 'w').write(u.replace('20261231ask2', '20270101words2'))
+        if f.endswith(('.js', '.html')): q = os.path.join(r, f); u = open(q).read(); open(q, 'w').write(u.replace('20261231ask2', '20270101words3'))
