@@ -80,3 +80,22 @@ Held-out test for stand-2, written before the run: the same protocol with new co
 The two recipes saw different bodies in the 10 s and 30 s tests, so the difference between 21 and 24 is not a paired comparison. The push ladder is the same for both and shows no improvement: push recovery is the open problem, mainly backward and left.
 
 The [picture of the built page](cma/stand-2.png) at 6 s shows the corrected head (6.8 degrees to the side, pitch 3.4 degrees) and an equal load on the feet. The weights on the live page have the same SHA-256 as the repository file.
+
+## Push search from stand-2 (seed 21): progress and test rule
+
+CMA-ES on 30 gains, `shoves` practice, 5 s trials, first step 0.3, 24 generations. Every fourth generation the search centre and stand-2 run on the same six practice bodies:
+
+| Generation | stand-2 score, hold, in stance at 5 s | Search centre |
+| ---: | --- | --- |
+| 4 | 5.60, 3.19 s, 4 of 6 | 6.40, 3.58 s, 5 of 6 |
+| 8 | 5.95, 3.22 s, 4 of 6 | 8.25, 4.14 s, 6 of 6 |
+| 12 | 5.59, 3.21 s, 3 of 6 | 7.04, 3.89 s, 5 of 6 |
+
+Falls were equal in all three comparisons. These are practice results, not a test.
+
+Rule, written at generation 13, before the search ended. The candidate is the search centre after the last generation, named stand-3. Both recipes run on the same new conditions (950001 to 950005) and the same push ladder (5, 7, 9 and 12 N s, six directions, 24 trials). Stand-3 replaces stand-2 only if all of these are true:
+
+1. Every quiet trial stays inside the stance to the end (12 of 10 s and 3 of 30 s).
+2. It has fewer falls than stand-2 in the 24 ladder trials.
+3. It has no more falls than stand-2 in the 24 held-out trials.
+4. The mean head tilt in the held-out trials is not more than 10 degrees, and a picture of the page shows no new fault.
