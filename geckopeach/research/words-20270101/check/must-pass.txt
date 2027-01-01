@@ -1,0 +1,43 @@
+# sentence | word | right sounds (no stress figures on weak vowels; 1 = main stress). Right in the old form unless marked "both".
+I have to read this by tomorrow. | read | R IY1 D
+They had to read the book many times. | read | R IY1 D
+If you have time, read this book. | read | R IY1 D
+Have you ever read this book? | read | R EH1 D
+I wish I had not read it. | read | R EH1 D
+I wonder where Tom lives. | lives | L IH1 V Z
+Tom lives two doors down. | lives | L IH1 V Z
+Our teacher lives close by. | lives | L IH1 V Z
+He lives a simple life. | lives | L IH1 V Z
+She lives for football. | lives | L IH1 V Z
+Where does the band live? | live | L IH1 V
+Does he live round here? | live | L IH1 V
+The match is live on television. | live | L AY1 V
+They live from hand to mouth. | mouth | M AW1 TH
+She went from house to house. | house | HH AW1 S
+That house belongs to me. | house | HH AW1 S
+Which house do you live in? | house | HH AW1 S
+He was exposed to abuse. | abuse | AH B Y UW1 S
+I want to have a close look at it. | close | K L OW1 S
+Try to keep a close eye on him. | close | K L OW1 S
+We close at noon. | close | K L OW1 Z
+The shops close early. | close | K L OW1 Z
+Classes resume on Monday. | resume | R IH Z UW1 M
+Let's resume reading. | resume | R IH Z UW1 M
+As the demand increases, prices go up. | increases | IH N K R IY1 S IH Z
+The number of children decreases every year. | decreases | D IH K R IY1 S IH Z
+The site needs more content. | content | K AA1 N T EH N T
+We made some last minute changes. | minute | M IH1 N AH T
+Which subject do you like best? | subject | S AH1 B JH IH K T
+The police suspect that he was lying. | suspect | S AH S P EH1 K T
+They give presents to one another. | presents | P R EH1 Z AH N T S
+Where does wind come from? | wind | W IH1 N D
+Let's wind up our work. | wind | W AY1 N D
+She had a tear in her eye. | tear | T IH1 R
+The nurse wound my leg with a bandage. | wound | W AW1 N D
+The actors came back to take a bow. | bow | B AW1
+Bow your head. | bow | B AW1
+The knife used to cut the bread is on the table. | used | Y UW1 Z D
+Let's use money carefully. | use | Y UW1 Z
+JUST DO IT. | IT | IH1 T
+THAT'S IT. | IT | IH1 T
+Little Miss Muffet sat on a tuffet. | Muffet | M AH1 F AH T
