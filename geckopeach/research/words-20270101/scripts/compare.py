@@ -32,7 +32,7 @@ def plain(ph):  # takes away what is only an accent
         nxt = re.sub(r'\d', '', ph[j + 1]) if j + 1 < len(ph) else ''
         last = re.sub(r'\d', '', ph[j - 1]) if j else ''
         if v in ('AA', 'AO'): v = 'A'
-        if s in '02' and v in ('AH', 'IH', 'UH', 'EH') or s == '0' and v == 'IY': v = '@'
+        if s and s in '02' and v in ('AH', 'IH', 'UH', 'EH', 'IY') or s == '0' and v in ('AE', 'OW', 'AA', 'AO', 'UW', 'EY') and nxt and last and nxt != 'R': v = '@'
         if v == 'ER': out += ['@' if s in '02' else '3', 'R']; continue
         if v == 'AH' and nxt == 'R': v = '3'
         if v == 'AE' and nxt == 'R': v = 'EH'
@@ -44,12 +44,12 @@ def plain(ph):  # takes away what is only an accent
         out.append(v)
     o = ' '.join(out)
     for a, b in ((r'\bR R\b', 'R'), (r'\bL L\b', 'L'), (r'NG K(?= TH)', 'NG'), (r'(AY|AW|OY|3|@|A|IH|EH) @ R', r'\1 R'), (r'(?<=[A-Z]) @ R(?= [A-Z@3])', ' R'),
-                 (r'UW(?= (@|L|IH|EY|EH|W))', '@ W'), (r'@ W W', '@ W'), (r'SH Y', 'SH'), (r'IY @ L', 'IY L'), (r'N M(?= @ N T)', 'M'), (r'@ @', '@'), (r'(T|D|Z|S|B) @ (N|L|M)\b', r'\1 \2'), (r'UW', 'UW'), (r'IY(?= @)', '@'), (r'Y @', '@')):
+                 (r'UW(?= (@|L|IH|EY|EH|W))', '@ W'), (r'@ W W', '@ W'), (r'SH Y', 'SH'), (r'IY @ L', 'IY L'), (r'N M(?= @ N T)', 'M'), (r'@ @', '@'), (r'(T|D|Z|S|B) @ (N|L|M)\b', r'\1 \2'), (r'UW', 'UW'), (r'IY(?= @)', '@'), (r'Y @', '@'), (r'N CH', 'N SH'), (r'NG(?= [KG])', 'N'), (r'(?<=@) W (?=@)', ''), (r'@ @', '@'), (r'Z (?=Y|M|D)', 'S ')):
         o = re.sub(a, b, o)
     return o
-def main(ph):  # which syllable has the main stress; None: one syllable, or no stress
+def main(ph):  # the syllables with the main stress; None: one syllable, or no stress
     v = [p[-1] for p in ph if p[-1].isdigit()]
-    return v.index('1') if len(v) > 1 and '1' in v else None
+    return {i for i, x in enumerate(v) if x == '1'} if len(v) > 1 and '1' in v else None
 def same(a, b, british=False):
     x, y = plain(a), plain(b)
     if british: x, y = re.sub(r' R(?= |$)(?! [@A-Z3])', '', x), re.sub(r' R(?= |$)(?! [@A-Z3])', '', y)
@@ -57,7 +57,7 @@ def same(a, b, british=False):
         if x.replace('D', 'T') != y.replace('D', 'T'): return False
     elif x != y: return False
     m, n = main(a), main(b)
-    return m == n or m is None or n is None or {m, n} == {0, len(re.findall(r'\d', ' '.join(b))) - 1} and re.search(r'T IY\d N(?= |$)', ' '.join(b))
+    return m is None or n is None or bool(m & n) or bool(re.search(r'T IY\d N( TH)?$', ' '.join(b)))
 cmu = {}
 for l in open(cmufile, encoding='latin1'):
     if l.startswith(';;;') or not l.strip(): continue

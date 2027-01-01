@@ -1,4 +1,4 @@
-# A small network: letters -> sounds, from the end of the word to its start. One layer of H numbers.   python3 -I lts-fit.py <al.pkl> <out.npz> <H> <rounds>
+# A small network: letters -> sounds, from the end of the word to its start. One layer of H numbers.   python3 -I lts-fit.py <al.pkl> <out.npz> <H> <rounds> [all: no test words kept apart]
 import sys, pickle, re, time
 import numpy as np, scipy.sparse as sp
 al, out, H, rounds = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
@@ -17,7 +17,7 @@ def rows(w, a):
         y = aid[a[i]]; X.append(L[i] + after(prev, st, n)); Y.append(y)
         prev = [y] + prev[:2]; st |= main[y]; n += vowel[y]
     return X, Y
-R = np.random.default_rng(1); order = R.permutation(len(words)); test = [words[i] for i in order[:3000]]; learn = [words[i] for i in order[3000:]]
+R = np.random.default_rng(1); order = R.permutation(len(words)); test = [words[i] for i in order[:3000]]; learn = [words[i] for i in order[0 if sys.argv[5:] else 3000:]]
 t0 = time.process_time(); X, Y = [], []
 for w, a in learn:
     x, y = rows(w, a); X += x; Y += y
