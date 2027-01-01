@@ -10,6 +10,7 @@ import {digest} from './ana-hardware-host.mjs'
 import {interval,random} from './ana-stability.mjs'
 import {stanceScore,summary,improves} from './ana-stance-results.mjs'
 import {evaluateMotion} from './ana-recovery.mjs'
+import {wire as lateral} from './ana-feedback-lateral.mjs'
 import {policyRound,checkedMuscles} from '../src/engine/ana/ctrnn-gpu.js'
 
 // bb3f25656 changed stance scoring in ana-recovery.mjs, which is part of
@@ -22,7 +23,9 @@ export function materialize(state){
   const compatible=state.version===version||(state.version===beforeContinuity&&version===continuity)
   if(state.source!==digest(JSON.stringify(source))||!compatible||state.round!==policyRound)
     throw Error('Different source policy or recorder')
-  const actor=wire(source,state.gains)
+  // Recipes with lean and yaw gains name their own wiring.
+  if(![undefined,'lateral'].includes(state.wiring))throw Error('Unknown wiring')
+  const actor=(state.wiring?lateral:wire)(source,state.gains)
   const hash=digest(JSON.stringify(actor))
   if(hash!==state.actor)throw Error('Candidate does not match evaluated weights')
   return actor

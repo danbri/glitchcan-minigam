@@ -1,0 +1,12 @@
+{"tilt":-0.28} 778 hold 2.08 stance 2.62 falls 6 last 0 | 2.4/f6.0 2.4/f5.4 2.4/f5.5 0.4/f5.1 2.6/f6.4 2.2/f6.1
+{"tilt":-0.28} 779 hold 2.12 stance 2.75 falls 6 last 0 | 2.4/f6.0 2.4/f5.4 2.4/f5.4 0.3/f5.0 1.0/f5.5 4.2/f6.6
+{"tilt":-0.16} 779 hold 9.15 stance 9.62 falls 0 last 5 | 9.9* 9.8* 9.9* 8.7* 9.1 7.5*
+{"tilt":-0.16} 778 hold 7.83 stance 8.54 falls 1 last 5 | 9.9* 9.8* 9.8* 8.6* 1.5/f7.2 7.3*
+{"tilt":-0.16,"tiltRate":-0.12} 778 hold 9.36 stance 9.74 falls 0 last 6 | 9.9* 9.8* 9.8* 8.6* 8.2* 9.8*
+{"tilt":-0.16,"tiltRate":-0.12} 779 hold 9.66 stance 9.75 falls 0 last 6 | 9.9* 9.8* 9.9* 8.7* 9.8* 9.8*
+{"tilt":-0.16,"yaw":0.15,"yawHip":0.1,"twist":-0.12} 778 hold 6.28 stance 7.02 falls 2 last 1 | 9.8 9.8 7.9* 1.2/f4.9 2.7/f5.8 6.2
+{"tilt":-0.16,"yaw":0.15,"yawHip":0.1,"twist":-0.12} 779 hold 7.01 stance 7.97 falls 1 last 3 | 9.8 9.8 8.5* 1.3/f4.8 6.4* 6.3*
+{"tilt":-0.1,"tiltRate":-0.1,"yaw":0.1} 778 hold 1.48 stance 1.62 falls 6 last 0 | 1.8/f4.4 1.9/f4.5 1.9/f4.4 0.6/f4.1 0.8/f4.5 1.8/f4.8
+{"tilt":-0.1,"tiltRate":-0.1,"yaw":0.1} 779 hold 1.64 stance 1.69 falls 6 last 0 | 1.8/f4.4 1.9/f4.5 1.9/f4.4 0.5/f4.0 1.9/f4.6 1.8/f4.8
+{"tilt":-0.16,"tiltRate":-0.08,"yaw":0.12,"yawHip":0.1,"twist":-0.1,"tiltHip":-0.06} 778 hold 9.72 stance 9.83 falls 0 last 6 | 9.9* 9.8* 9.8* 9.1* 9.8* 9.8*
+{"tilt":-0.16,"tiltRate":-0.08,"yaw":0.12,"yawHip":0.1,"twist":-0.1,"tiltHip":-0.06} 779 hold 9.73 stance 9.83 falls 0 last 6 | 9.9* 9.8* 9.9* 9.2* 9.8* 9.8*
