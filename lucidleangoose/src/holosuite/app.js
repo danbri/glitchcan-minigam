@@ -93,6 +93,9 @@ function cancelTrial(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelTrial()})
 window.addEventListener('pagehide',e=>{cancelTrial();if(!e.persisted)lab.close()})
+function applySurfaceScale(){
+  studio.ana.layers.soft.gpu.setSurfaceScale(1-state.tighten/100)
+}
 async function applyTrial(input){
   playback(input.action==='play')
   single=0
@@ -107,12 +110,16 @@ async function applyTrial(input){
     state.strength=input.strengthPercent
     studio.setting('strength',state.strength/100)
   }
+  if(input.surfaceShorteningPercent!==undefined){
+    state.tighten=input.surfaceShorteningPercent
+    applySurfaceScale()
+  }
   if(input.limp!==undefined){
     state.limp=input.limp
     studio.setting('limp',state.limp)
   }
   if(input.action==='restart')restart()
-  const display=input.levels!==undefined||input.activation!==undefined
+  const display=input.levels!==undefined||input.activation!==undefined||input.surfaceShorteningPercent!==undefined
   if(display)updateURL()
   if(display||input.strengthPercent!==undefined||input.limp!==undefined||input.cues!==undefined)refresh()
 }
@@ -326,7 +333,7 @@ async function click(action,v) {
       break
     case 'defaults':
       Object.assign(state,{tighten:0,elastic:true,boot:'0',strength:100,recovery:true,limp:false,wear:'studio'})
-      studio.ana.layers.soft.gpu.setSurfaceScale(1)
+      applySurfaceScale()
       studio.setting('elastic',true);updateURL()
       studio.setting('strength',1);studio.setting('limp',false);studio.setting('recovery',true);studio.setting('boot','0')
       resetData();await click('wear','studio');break
@@ -428,7 +435,7 @@ function update(el) {
       refresh()
     })
     if(k==='tighten')queue(()=>{
-      studio.ana.layers.soft.gpu.setSurfaceScale(1-state.tighten/100)
+      applySurfaceScale()
       updateURL()
     })
     if(k==='activation'||k==='gauges'){updateURL();refresh()}
@@ -633,7 +640,8 @@ async function frame(now) {
     const sampling=state.gauges || lab.bridge.available || query.get('lab')==='1' || trial
     const sample=sampling && lab.record(studio.state,{running,move:state.move,limp:state.limp,
       layer:state.layer,activation:state.activation,activationVisible:state.activation&&!state.explode&&studio.state.physicsTick>0,
-      strengthPercent:state.strength,cues:{...state.goals},levelsVisible:state.gauges,
+      strengthPercent:state.strength,surfaceShorteningPercent:state.tighten,
+      cues:{...state.goals},levelsVisible:state.gauges,
       ...(overlay?{modified:overlay.modified}:{}),wind:room.wind,bootKg:+state.boot,recovery:state.recovery})
     await studio.render(camera,spread,capture?save:null,state.activation,state.layout?$('#network'):null)
     $('#loading').hidden=true
@@ -669,7 +677,7 @@ selectPolicy($('#ppo'),query).then(async ({current,notice})=>{
   const result=await openStudio(canvas,room,title,fail,current,overlay)
   if(notice)notify(notice)
   studio=result
-  studio.ana.layers.soft.gpu.setSurfaceScale(1-state.tighten/100)
+  applySurfaceScale()
   studio.setting('elastic',state.elastic)
   if(Object.hasOwn(allMoves,motion)){await move(motion);playback(false)}
   const initialView=query.get('view')

@@ -10,8 +10,18 @@ import {wire,afferents,routes} from '../scripts/ana-feedback.mjs'
 import {reference,challenges,request,decode,version} from '../scripts/ana-feedback-trials.mjs'
 import {initial,conditions,propose,objective} from '../scripts/ana-feedback-search.mjs'
 import {digest,sources} from '../scripts/ana-hardware-host.mjs'
+import {strengthTrials} from '../scripts/ana-strength.mjs'
 
 const base=reference()
+test('strength sweep holds the body, inputs and random stream fixed',()=>{
+  const tickets=strengthTrials()
+  assert.deepEqual(tickets.map(t=>t.condition.strength),[.9,1,1.05,1.1,1.15,1.3])
+  assert.equal(new Set(tickets.map(t=>t.id)).size,tickets.length)
+  const [quiet]=challenges()
+  for(const {id,condition,...other} of tickets){
+    assert.deepEqual({...other,id:quiet.id,condition:{...condition,strength:1}},quiet)
+  }
+})
 const row=i=>L.rowStart+i*L.rowWidth
 test('feedback edits only coefficients of the dense actor and preserve intent cells and all motor dynamics',()=>{
   const old=structuredClone(base)

@@ -80,13 +80,14 @@ test('WebMCP offers only bounded trial controls and reads one committed snapshot
   const run=tools.holosuite_trial.execute
   for(const args of [{},{action:'restart',ticks:4},{action:'step',ticks:49},{action:'step',ticks:.1},
     {action:'pause',strengthPercent:200},{action:'play',cues:{walk:2}},{action:'play',cues:{knee:1}},
+    ...[-1,6,1.5,NaN,'5'].map(surfaceShorteningPercent=>({action:'pause',surfaceShorteningPercent})),
     {action:'pause',layer:'other'},{action:'pause',activation:1},{action:'step',torque:1},{action:'step',limp:'true'}]){
     assert.ok((await run(args)).isError)
   }
   assert.equal(sent.length,0)
   await run({action:'step',ticks:1,cues:{steady:.1}})
   assert.equal(sent.length,1)
-  const view={action:'pause',layer:'Skin',activation:true}
+  const view={action:'pause',layer:'Skin',activation:true,surfaceShorteningPercent:5}
   await run(view)
   assert.deepEqual(sent[1],view)
   a.physicsTick++

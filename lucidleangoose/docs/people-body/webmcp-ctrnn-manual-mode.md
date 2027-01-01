@@ -353,3 +353,46 @@ The two 50-block tests above use the standard six bodies (seed 1907, level 0) an
 | Guard 1 | 1.430 | 3.064–3.382 | 19.62 | 0.31 |
 
 The postural improvement while the elbows move coexists with substantial impact later in the trial. Keep the guard coupling experimental. A useful next test is a short request with release at varied times, measuring whether both feet remain loaded and whether lateral speed decays after release. Compare each run with the same actor under a sustained request and no request. Keep recording beyond first contact.
+
+## Separate muscle strength from surface shortening
+
+1 January 2027, Pixelbook Chrome, Intel gen-9. The [recorded trials](proprioception/strength.jsonl) compare the current default PPO 1008, the catalogue best 980 and the [guard experiment](#replay-the-photographed-trial) with its cue off. Each comparison uses copies of the same quiet reference body, no push, no pins and no learning. These are matched conditions on one body. They do not estimate performance across a population.
+
+### Live tab
+
+Use the recipe with `--guard-gain .008` above. Confirm 256 changed coefficients and zero clamps. For the unmodified source, issue `["edit",{"reset":true}]` before restarting. In either case, repeat the following trial with just one parameter changed at a time.
+
+```jsonl
+["trial",{"action":"restart","layer":"Tets","activation":true,"strengthPercent":100,"surfaceShorteningPercent":0,"cues":{},"limp":false}]
+["trial",{"action":"step","ticks":48}]
+["trial",{"action":"step","ticks":48}]
+["trial",{"action":"step","ticks":48}]
+frame
+```
+
+For strength, take four more 48-tick steps to reach 1.4 seconds. On 980, hip height then measured 0.691, 0.575 and 0.438 m at 100%, 115% and 130%. On the edited controller, 100% to 130% raised peak reported tension at tick 144 from 512 to 682 (solver units, includes passive contributions). At tick 336 the hips stayed near 0.96 m in both trials, while sideways speed rose from 0.059 to 0.092 m/s. Compare support throughout the motion before drawing conclusions from a single pose.
+
+For surface shortening, repeat at 0%, 5% and 0% with strength fixed at 100%. On the edited controller all reported trial fields except the setting itself matched at ticks 0, 48, 96 and 144. In the 888 × 751 stage captures at tick 144, 1,123 pixels changed by more than 10 in at least one RGB channel between 0% and 5%. The two 0% captures differed by that much at 89 pixels. The effect on the picture is measurable and small.
+
+[Active force capacity](../../src/engine/ana/anatomy-gpu.js) includes the strength factor. The [mechanical solver](../../src/engine/ana/mechanics-gpu.js) applies activation and handles passive resistance separately. The [tissue solver](../../src/engine/characters/swing-gpu.js) applies surface shortening only to exterior tensile edges. It leaves joint resistance, tissue shear stiffness, masses and bone attachments unchanged. The separate experimental thigh inertia setting was held constant.
+
+### Continuous support
+
+Start the local [hardware recorder](../../scripts/ana-hardware-host.mjs) in a fresh directory. Open its loopback URL in hardware Chrome. From another terminal run the [strength sweep](../../scripts/ana-strength.mjs) with the same directory.
+
+```sh
+node scripts/ana-hardware-host.mjs /tmp/ana-strength 8132 0.5
+# In the second terminal
+node scripts/ana-strength.mjs /tmp/ana-strength > /tmp/ana-strength.jsonl
+touch /tmp/ana-strength/STOP
+```
+
+Each row below is the longest continuous interval in seconds satisfying [all support checks](../../scripts/ana-recovery.mjs) during 26 blocks at 240 Hz. The clock stops counting a hold when balance fails, even if the hips remain high. Ground contact later in a fall is a separate measurement.
+
+| Actor | 90% | 100% | 105% | 110% | 115% | 130% |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| PPO 1008 | 0.358 | 0.342 | 0.329 | 0.321 | 0.308 | 0.283 |
+| PPO 980 | 0.421 | 0.400 | 0.388 | 0.379 | 0.371 | 0.346 |
+| 201 + neck, arms, centred feet and guard coupling | 1.125 | 1.796 | 1.679 | 1.725 | 1.763 | 0.858 |
+
+No trial met the standing checks at the end of 2.6 seconds. Both original actors grounded in all six runs. The edited actor had lost balance in all six but had yet to ground. At 130%, angular speed ended the best hold for 1008 and the edited actor. For 980 the torso tilted too far at every strength. At 90% the original actors gained a few ticks, but both had higher peak head loads than at 100% and the edited actor lost 0.67 s. Keep 100% as the reference. The evidence favours testing selective, timed changes to opposing muscles as rotation starts. A global multiplier also increases forces driving Ana away from balance.

@@ -49,6 +49,8 @@ await read('trial', { action: 'restart', limp: false, cues: {} })
 
 Use Balance on flat ground with zero wind and boot load. Cues replace the entire high-level input mix. They persist until cleared or the motion changes. A cue is a network input with no guarantee of a learned response. Changing strength affects all active muscles. Relax leaves passive tissues and contacts in place.
 
+`holosuite_trial` accepts `strengthPercent` (30–130) and `surfaceShorteningPercent` (0–5), both integers. The former scales active muscle capacity. The latter is the **Surface shortening** slider, which shortens the rest lengths of exterior tissue edges. Read both values back in the trial summary. They persist across restarts. Set them to 100 and 0 respectively to restore the defaults. See the [matched tests](webmcp-ctrnn-manual-mode.md#separate-muscle-strength-from-surface-shortening).
+
 To compare layers at a fixed tick, use `holosuite_trial` with `{"action":"pause","layer":"Tets","activation":true}` or `{"action":"pause","layer":"Skin","activation":false}`. Omit either field to preserve its setting. The balance report distinguishes the enabled setting (`activation`) from the overlay being shown (`activationVisible`). The overlay waits for the first solve and hides during exploded inspection.
 
 ## Rewind and intervene in the foreground lab
