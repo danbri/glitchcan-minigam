@@ -69,3 +69,11 @@ Requests passed: no fall in 12 new bodies, all loads to the correct side (at lea
 ## Stand-5
 
 [Stand-5](feedback-stand-5.json) keeps every balance gain of stand-3 and adds only `transfer` 0.6 with a time constant of 0.1 s. Same rule, with new bodies for the requests (seeds 960003 and 960004) and for condition 1 the same conditions as stand-3.
+
+## Result of stand-5: not published
+
+One fall in the ladder (12 N s backward), one fall in 12 requests (right, 100 %). Everything else passed ([held-out](cma/stand-5-heldout.json), [wind](cma/stand-5-wind.json)). The balance gains were unchanged, but the two intent cells had a small constant effect on other cells, and the new wiring removed it.
+
+## Stand-6
+
+With `rest`, a rewired cell leaves its mean activity in quiet standing behind as a fixed offset ([rest-cells.json](rest-cells.json); the variation of these cells is 0.01 or less). [Stand-6](feedback-stand-6.json) has `transfer` 0.55. Same rule; new bodies for the requests: seeds 960005 and 960006.
