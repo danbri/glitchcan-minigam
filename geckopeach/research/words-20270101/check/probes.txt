@@ -1,0 +1,246 @@
+live|Where does it live?
+live|Where does the band live these days?
+live|Where does the band live?
+live|You can work or live anywhere.
+live|We watched it live.
+live|The family I lived with still live there.
+lives|Where Sarah lives, it never snows.
+lives|Tom lives two doors down.
+lives|My boss lives quite close to me.
+lives|The war cost many lives.
+lives|They risk their lives every day.
+lives|Two people lost lives in the crash.
+read|If you have time, read the letter.
+read|Please sit down, read the form, and sign it.
+read|It was a really good read.
+read|I want a quick read for the train.
+read|My kids read every night before bed.
+read|She is learning to speak and read English.
+read|I read that book last year.
+read|Did she read it?
+read|He sits there and reads, but I never read.
+read|I read a lot of books, and my wife does too.
+read|We read the news every morning.
+close|The shops close at six.
+close|Most banks close early on Friday.
+close|We need to keep a close eye on him.
+close|I want to have a close look at it.
+close|She asked me to take a close look.
+close|They close at noon.
+close|Can you close the window?
+close|My sister and I are very close.
+close|It was a close game.
+close|The pub will be closed.
+close|Stay close.
+close|The two houses are close together.
+close|The meeting came to a close.
+close|Sit close to me.
+minute|There were some last minute changes to the plan.
+minute|He made a last-minute change.
+minute|I need a five minute description.
+minute|Give me a minute.
+content|I want more content like this.
+content|He creates content with his friends.
+content|She is content with her life.
+content|This is content for children.
+content|The fat content is high.
+house|She went from house to house.
+house|We moved from a flat to house number five.
+mouth|They live from hand to mouth.
+mouth|She gave him mouth-to-mouth.
+abuse|He lost his job due to abuse of power.
+abuse|The children were exposed to abuse.
+use|The phones use less power.
+use|It is ready for use.
+use|The knife used to cut the bread was blunt.
+use|The key used to open the door is missing.
+use|I used to live here.
+use|A hammer is used to hit nails.
+use|It's no use.
+use|What's the use?
+use|Most people use it daily.
+use|The water we use is clean.
+use|Many schools use tablets.
+use|How much sugar do you use?
+use|Drug use is rising.
+resume|Talks resume on Monday.
+resume|Classes resume tomorrow.
+resume|Flights resume at noon.
+resume|I sent my resume to ten firms.
+resume|The game will resume soon.
+tear|There was a tear in her eye.
+tear|A tear ran down his cheek.
+tear|There is a tear in my jacket.
+tear|Don't tear the paper.
+tears|She was in tears.
+bow|She tied the bow on the present.
+bow|The violinist lifted the bow.
+bow|Take a bow.
+bow|He hunts with a bow and arrow.
+bow|The actors bow at the end.
+row|We sat in the front row.
+row|They had a huge row.
+row|The neighbours had a row last night.
+row|Can you row a boat?
+proceeds|All proceeds go to charity.
+proceeds|The proceeds were small.
+wound|The wound is deep.
+wound|He wound the clock.
+wound|She wound up in hospital.
+wind|The wind is cold.
+wind|Wind the clock.
+wind|We had to wind it up.
+lead|The pipes are made of lead.
+lead|Keep your dog on a lead.
+lead|She took the lead.
+lead|There is lead in the water.
+object|I object to that.
+object|What is that object?
+object|Nobody will object.
+present|She will present the prize.
+present|He got a present.
+present|They present the awards tonight.
+present|All members were present.
+record|They record every call.
+record|He broke the record.
+record|We want to record it.
+produce|They sell fresh produce.
+produce|The farms produce milk.
+permit|You need a permit.
+project|They project a loss.
+desert|They crossed the desert.
+desert|Don't desert me.
+perfect|I need to perfect my French.
+increase|Prices increase every year.
+increase|There was an increase.
+contract|You may contract a disease.
+suspect|I suspect he knows.
+suspect|The suspect ran.
+suspect|Police suspect arson.
+separate|They want to separate.
+separate|We have separate rooms.
+separate|They separate next month.
+estimate|Experts estimate the cost at ten pounds.
+estimate|Officials estimate that two hundred people died.
+estimate|Officials estimate two hundred people died.
+graduate|My sons graduate in June.
+advocate|Critics advocate reform.
+alternate|We alternate each week.
+moderate|He spoke at a moderate speed.
+invalid|Your ticket is invalid.
+excuse|Excuse me.
+excuse|That's no excuse.
+refuse|They refuse to go.
+refuse|The refuse is collected on Monday.
+refuse|Why do you refuse?
+does|What does he do?
+conduct|His conduct was poor.
+conflict|The dates conflict.
+console|She tried to console him.
+convert|We convert the loft.
+minute|I'll be there in a minute.
+upset|Don't upset her.
+upset|She was upset.
+import|We import tea.
+export|They export oil.
+discount|Is there a discount?
+impact|It will impact sales.
+update|Please update the app.
+update|Any update?
+address|What's your address?
+polish|Polish your shoes.
+polish|She is Polish.
+polish|Polish food is good.
+nice|Nice to meet you.
+nice|We flew to Nice.
+nice|In Nice it was hot.
+reading|We live in Reading.
+reading|Reading is fun.
+bass|He plays bass.
+bass|We caught a bass.
+dove|He dove into the pool.
+dove|A white dove sat there.
+sow|They sow seeds.
+sewer|The sewer is blocked.
+number|My fingers got number.
+august|It was an august body.
+moped|She moped around.
+job|Job was patient.
+fig|I ate the last fig.
+fig|See Fig. 3.
+short|He works for Apple Inc. He likes it.
+short|See you on Mon. Bring your coat.
+short|He lives on Baker St. She lives on Main St.
+short|Dr. Smith lives at 5 St. James St.
+short|We have 20 mins left.
+short|See you soon, love Mum XX
+short|Thanks XX
+caps|JUST DO IT
+caps|DO IT NOW
+caps|PLEASE GIVE IT TO ME
+caps|I want IT back.
+caps|This is for US, not them.
+caps|STOP IT
+caps|My MOT is due in May.
+caps|The WHO said so.
+caps|She has an MRI at 10 AM.
+caps|The NHS, the BBC, the FBI and the CIA.
+caps|He has a PhD and an MBA.
+caps|The CEO uses an ATM.
+caps|LOL, OMG, FAQ, DIY, VIP, GPS, SUV, DNA, HIV.
+caps|The USA, UAE, GDP, VAT, and NBA.
+caps|My SAT score, and the ACT.
+caps|ICE agents, a GP and a PE teacher.
+caps|He is AWOL. It was SNAFU.
+caps|The RAF and the RSPCA.
+caps|The WWE and WW2.
+caps|HTML and CSS, SQL and API.
+caps|IBM, BMW, KFC, H&M, M&S, B&B, Q&A, R&B, AT&T.
+caps|The CFO met the COO.
+caps|We saw it on ITV and CNN.
+caps|The DVLA sent my V5.
+caps|The PM spoke to MPs.
+num|I have 2 TVs and 3 PCs.
+num|It's 3:30 pm.
+num|Call 07700 900123.
+num|The 1990s were fun.
+num|It cost £3.50, or $4.
+num|At -5°C it freezes.
+num|He is 6'2" tall.
+num|1/2 cup of milk and 3/4 lb.
+num|24/7 and 50/50.
+num|The score was 3-2.
+num|On 12/05/2024 we met.
+num|At 11am or 7.30pm.
+num|20% off, 3x faster.
+num|No. 10 Downing St.
+num|The M25 and the A40.
+num|Room 101, Flat 3B.
+num|COVID-19 and 5G.
+sign|Me & you, and/or him/her.
+sign|Email me at jo.bloggs@gmail.com.
+sign|#MondayMotivation is silly.
+sign|Go to https://www.bbc.co.uk/news/uk-123?x=1 now.
+sign|I love it ❤️😂 so much!!!
+sign|C++ and C# are languages.
+sign|Wait... what?!
+sign|He said — and I quote — “no”.
+sign|She's 5'4".
+hyph|My mother-in-law is a well-known co-author.
+hyph|A twenty-one-year-old ex-boyfriend.
+hyph|He re-sent the e-mail.
+hyph|The T-shirt and the X-ray.
+hyph|A re-election, a co-op, a co-worker.
+hyph|Pre-war, post-war, non-stop, anti-social.
+hyph|It's a U-turn.
+hyph|We re-read the letter.
+hyph|A self-made, well-off, hard-working man.
+hyph|Coca-Cola and Rolls-Royce.
+contr|Who'd've thought? I'd've gone. They'll've left.
+contr|Give 'em hell, y'all.
+contr|Rock 'n' roll. Fish 'n' chips.
+contr|I ain't goin' nowhere.
+contr|Shouldn't've. Mustn't. Needn't.
+contr|The '90s. 'Twas nice.
+contr|Jess's and James' house.
+contr|The Joneses' dog.
