@@ -692,6 +692,9 @@ retort R IY T AO1 R T
 dengue D EH1 NG G IY
 pas P AA1
 volodymyr V OW L OW D IH1 M IH R
+jabber JH AE1 B ER0
+jabbering JH AE1 B ER0 IH0 NG
+sellotape S EH1 L AH T EY2 P
 nomes N OW1 M Z
 venusian V AH N UW1 S IY AH N
 sorrowfully S AO1 R AH F AH L IY

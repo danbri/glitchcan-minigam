@@ -2777,3 +2777,13 @@ Record: `research/melody-ear-20270101/README.md`. Blind page: `snapshots/melody-
 - Whisper in a short window sometimes writes a sentence two times. That is not a wrong word.
 - **Check of this page** (`research/melody-ear-20270101/check.md`): today's melody has r 0.77 with the mean of ten ARCTIC readers, one real reader 0.71 with the other nine; today's rhythm is also as near to the mean as a real reader. So measure a real reader against the other readers first: that is the scale for "near". Today's melody is too wide (9.8 semitones, readers 7.7 to 8.5) and ends too low.
 - A distance of the starts of the sounds can be one shift of the whole sentence: give it also without the shift.
+
+## Wrongly said words (1 January 2027; record: `research/words-20270101/README.md`; no person has judged)
+Persons with `words: 2` use `engine/words.js` round the old `readText`; all others keep the old words.
+- **Count before you repair:** 11 words in 1,000 were wrong (news 16, dialogue 3); now 1 (news 2). Half of all differences from a word list are only another correct accent.
+- **The first form of CMUdict is often not the usual one** ("updates", "emails", "sometimes" had the stress on the wrong part; "houses" had S).
+- **The ending of the known word is the best route for an unknown word** (84 % right), then a known beginning, British spelling, two joined words; the letters alone give 60 %. Do not let "-er" or "-y" join to any word: "latter" became "latte" + r, "unity" became "unite" + y.
+- **After each repair run 5,000 sentences old against new and read each changed word.** Three of the worst new faults came from a good rule at a wrong place.
+- **The sound depends only on words, sounds and marks.** If these are the same, the samples are the same. So a front end can be compared without rendering.
+- **Recognisers guess common words from the sentence** ("records", "lives"); they see a repair best in rare words and names.
+- GitHub Pages does not pack `.bin` files; count them at full size.

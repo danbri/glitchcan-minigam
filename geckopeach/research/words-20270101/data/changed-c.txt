@@ -1,4 +1,4 @@
-1400 sentences, 18811 words; 276 sentences changed, 361 places, 334 kinds
+1400 sentences, 18811 words; 276 sentences changed, 360 places, 333 kinds
 4 throckmorton TH.R.AA1.K.K.M.AO0.R.T.AA0.N -> TH.R.AA1.K.M.AO2.R.T.AH0.N [ing her practical views, Lady Throckmorton liked him none the worse for it.]
 4 genji JH.EH1.N.JH.IH0 -> JH.EH1.N.JH.IY0 [ch they saw the procession of Genji's party crossing before them. They did ]
 3 houses HH.AW1.S.AH0.Z -> HH.AW1.Z.IH0.Z [Such public necessary-houses ought to be carefully attended to by the polic]
@@ -31,7 +31,6 @@
 1 fogged F.AA1.G.EH0.D -> F.AA1.G.D [And not only fogged — wounded and resentful.]
 1 carriageway K.AA1.R.R.IH0.AE0.JH.UW0.EY0 -> K.AE1.R.IH0.JH.W.EY2 [used to mark the edges of the carriageway]
 1 undertaken AH1.N.D.ER0.T.EY2.K.AH0.N -> AH2.N.D.ER0.T.EY1.K.AH0.N [What in Heaven's name had he undertaken?]
-1 jabbering JH.AE1.B.ER0.IH0.NG -> JH.AE1.B.EH2.R.IH0.NG [Their jabbering resolved itself into articulate sounds.]
 1 articulate AA0.R.T.IH1.K.Y.AH0.L.EY2.T -> AA0.R.T.IH1.K.Y.AH0.L.AH0.T [abbering resolved itself into articulate sounds.]
 1 sidtunes S.IH1.D.T.AH0.N.EH0.S -> S.IH1.T.UW0.N.Z [Sidtunes were used on the Commodore sixty four computer.]
 1 sententiously S.EH1.N.T.EH0.N.T.IH0.AW0.S.L.IY0 -> S.EH0.N.T.EH1.N.CH.AH0.S.L.IY0 [s and there’s better,” I said sententiously.]
@@ -52,7 +51,7 @@
 1 firstfruits F.ER1.S.T.F.R.AH0.IH0.T.S -> F.ER1.S.T.F.R.UW2.T.S [The firstfruits of the ground were offered to him at a solemn ceremony.]
 1 bhiwani B.HH.IH1.W.AE0.N.IH0 -> B.IY0.W.AA1.N.IY0 [In Bhiwani, large crowds joined the Yatra everywhere.]
 1 yatra Y.AE1.T.R.AE0 -> Y.AA1.T.R.AH0 [wani, large crowds joined the Yatra everywhere.]
-1 sellotape S.EH1.L.AA0.T.EY0.P -> S.EH1.L.OW0.T.EY2.P [We're out of sellotape.]
+1 sellotape S.EH1.L.AA0.T.EY0.P -> S.EH1.L.AH0.T.EY2.P [We're out of sellotape.]
 1 worcestershire W.UH1.S.T.AH0.SH.ER0 -> W.UH1.S.T.ER0.SH.ER0 [The town is in the Worcestershire region.]
 1 swatter S.W.AE1.T.ER0 -> S.W.AA1.T.ER0 [Where is the fly swatter?]
 1 enigmatically EH1.N.IH0.G.M.AE0.T.IH0.K.AE0.L.IY0 -> EH2.N.IH0.G.M.AE1.T.AH0.K.AH0.L.IY0 [And Helene answered him again enigmatically.]
