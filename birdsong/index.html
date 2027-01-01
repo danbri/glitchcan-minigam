@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blackbird: a modelled voice</title>
+<link rel="stylesheet" href="../lucidleangoose/docs/studies/picture-house/gestures.css">
+<script src="../lucidleangoose/docs/studies/picture-house/gestures.js"></script>
+<style>
+:root { color-scheme: dark; --ink: #ece6d6; --dim: #a9b0a4; --bill: #f5a524; --night: #0e161e; --panel: #16222b; --line: #2b3b45; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--night); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
+main { max-width: 44rem; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+h1 { font: 600 1.7rem/1.2 Georgia, serif; margin: 0 0 .25rem; }
+h2 { font: 600 1.15rem/1.3 Georgia, serif; margin: 2rem 0 .5rem; }
+p { margin: .5rem 0; } .dim { color: var(--dim); font-size: .92rem; } a { color: var(--bill); }
+figure { margin: 1rem 0; } .scope { position: relative; border: 1px solid var(--line); overflow: hidden; }
+.scope canvas { display: block; width: 100%; height: 12rem; touch-action: pan-x pan-y; }
+#head { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); opacity: 0; }
+.axis { position: absolute; left: .4rem; font-size: .75rem; color: var(--dim); pointer-events: none; }
+.bar { display: flex; flex-wrap: wrap; gap: .5rem; }
+button, select { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: .4rem; min-height: 2.75rem; padding: 0 1rem; }
+button { touch-action: manipulation; cursor: pointer; } #sing { background: var(--bill); color: #1c1302; border-color: var(--bill); font-weight: 600; min-width: 6rem; }
+:focus-visible { outline: 3px solid #8fd0ff; outline-offset: 2px; }
+.row { display: grid; grid-template-columns: 6.5rem 1fr 2.2rem; gap: .75rem; align-items: center; min-height: 2.75rem; }
+.row input { width: 100%; accent-color: var(--bill); min-height: 2.75rem; } .row output { text-align: right; font-variant-numeric: tabular-nums; }
+.picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .75rem; margin-top: .75rem; } .picks label { display: grid; gap: .25rem; }
+</style>
+</head>
+<body>
+<main>
+<h1>Blackbird</h1>
+<p>A computed bird voice. No recording is played: a model of the vocal organ makes each sound when you press a button.</p>
+<figure>
+<div class="scope"><canvas id="spec" role="img" aria-label="Spectrogram of the current phrase"></canvas><span class="axis" style="top:.2rem">12 kHz</span><span class="axis" style="bottom:.2rem">0</span><div id="head"></div></div>
+<figcaption class="dim">Pitch against time. The faint lines above the bright line are the harmonics.</figcaption>
+</figure>
+<div class="bar">
+<button id="sing" aria-pressed="false" disabled>Sing</button><button id="again" disabled>Same phrase</button><button id="next" disabled>New phrase</button><button id="bird" disabled>New bird (<span id="birdno">1</span>)</button><button id="save" disabled>Save WAV</button>
+</div>
+<div style="margin-top:1rem">
+<div class="row"><label for="harmonics">Harmonics</label><input type="range" id="harmonics" min="0" max="100" value="30"><output id="harmonics-out" for="harmonics"></output></div>
+<div class="row"><label for="distance">Distance</label><input type="range" id="distance" min="0" max="100" value="35"><output id="distance-out" for="distance"></output></div>
+<div class="row"><label for="variation">Variation</label><input type="range" id="variation" min="0" max="100" value="40"><output id="variation-out" for="variation"></output></div>
+<div class="row"><label for="twitter">Twitter</label><input type="range" id="twitter" min="0" max="100" value="60"><output id="twitter-out" for="twitter"></output></div>
+</div>
+<div class="picks">
+<label>Phrases<select id="source"><option value="measured">Measured from a real bird</option><option value="invented">Invented</option></select></label>
+<label>Voice<select id="voice"><option value="syrinx">Vocal organ model</option><option value="sine">Plain sine, to compare</option></select></label>
+<label>Pitches<select id="pitchset"><option value="bird">As the bird sings</option><option value="pentatonic">Pentatonic on G</option><option value="dorian">Dorian on G</option><option value="harmonic">Harmonic series on G</option></select></label>
+</div>
+<h2>Try this</h2>
+<p>Press Same phrase with Harmonics at 0, 30 and 100. At 30, the second harmonic is near the level measured in real blackbirds, about 30 dB below the main tone. At 100 the voice sounds like a reed.</p>
+<h2>Sources</h2>
+<p class="dim">The pitch and level curves come from "1188 / 1189 close Blackbird song" by Piotrek Zyla (Przewłoka, Poland, 2 May 2024), marked public domain: <a href="https://archive.org/details/aporee_64630_74663">1188</a>, <a href="https://archive.org/details/aporee_64630_74665">1189</a>. The sound source follows <a href="https://doi.org/10.1103/PhysRevE.84.051909">Perl and others, 2011</a>. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/birdsong-20270101.md">Method, measurements and limits</a>.</p>
+</main>
+<script type="module" src="page.js"></script>
+</body>
+</html>
