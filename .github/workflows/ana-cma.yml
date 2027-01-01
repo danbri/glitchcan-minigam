@@ -1,0 +1,75 @@
+name: Ana CMA-ES
+# Independent gain searches for the muscle-only CTRNN, one runner each.
+# They publish nothing: each uploads its state. Record and test rules:
+# lucidleangoose/docs/people-body/proprioception/weight-transfer.md
+on:
+  workflow_dispatch:
+    inputs:
+      searches:
+        type: string
+        description: 'JSON list: [{"seed":51,"start":"start-requests.json","practice":"requests","sigma":0.3,"blocks":60}]'
+        required: true
+      generations:
+        type: string
+        description: Last generation of each search
+        default: '24'
+      minutes:
+        type: string
+        description: Stop cleanly after this many minutes
+        default: '150'
+      resume_run:
+        type: string
+        description: Optional run to continue from
+        default: ''
+permissions:
+  contents: read
+  actions: read
+jobs:
+  search:
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        search: ${{ fromJSON(inputs.searches) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      SEED: ${{ matrix.search.seed }}
+      START: ${{ matrix.search.start }}
+      PRACTICE: ${{ matrix.search.practice }}
+      SIGMA: ${{ matrix.search.sigma }}
+      BLOCKS: ${{ matrix.search.blocks }}
+      GENERATIONS: ${{ inputs.generations }}
+      MINUTES: ${{ inputs.minutes }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: lucidleangoose
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        if: inputs.resume_run != ''
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.resume_run }}
+          name: ana-cma-${{ matrix.search.seed }}
+          path: ${{ runner.temp }}/cma
+      - name: Search
+        working-directory: lucidleangoose
+        run: |
+          set -euo pipefail
+          [[ "$SEED$GENERATIONS$MINUTES$BLOCKS" =~ ^[0-9]+$ && "$START" =~ ^[a-z0-9-]+\.json$ ]]
+          npm ci --ignore-scripts
+          export CHROMIUM="$(command -v google-chrome)"
+          out="$RUNNER_TEMP/cma"; mkdir -p "$out"; rm -f "$out/STOP"
+          (sleep $((MINUTES*60)); touch "$out/STOP") &
+          node scripts/ana-feedback-lateral-search.mjs search "$out" "$SEED" "$GENERATIONS" "$BLOCKS" \
+            "docs/people-body/proprioception/cma/$START" "$SIGMA" "$PRACTICE" 2>&1 | tee -a "$out/log-$SEED.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ana-cma-${{ matrix.search.seed }}
+          path: ${{ runner.temp }}/cma/
+          retention-days: 30
