@@ -78,3 +78,5 @@ Held-out test for stand-2, written before the run: the same protocol with new co
 | Falls after 5, 7, 9, 12 N s (six directions each) | 0, 2, 3, 5 | 0, 2, 3, 5 |
 
 The two recipes saw different bodies in the 10 s and 30 s tests, so the difference between 21 and 24 is not a paired comparison. The push ladder is the same for both and shows no improvement: push recovery is the open problem, mainly backward and left.
+
+The [picture of the built page](cma/stand-2.png) at 6 s shows the corrected head (6.8 degrees to the side, pitch 3.4 degrees) and an equal load on the feet. The weights on the live page have the same SHA-256 as the repository file.
