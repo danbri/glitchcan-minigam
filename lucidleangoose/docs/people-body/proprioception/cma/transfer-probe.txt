@@ -40,3 +40,31 @@
   right 100%  react 0.05 s start 0.30 s share 0.75 wanted 0.90 error 0.22 least other foot 0.00 back 0.02 least up -0.24 FALL 5.5
   left 70%    react 0.06 s start 0.30 s share 0.71 wanted 0.78 error 0.07 least other foot 0.28 back 0.54 least up 0.99 no fall
   left 100%   react 0.06 s start 0.30 s share 0.98 wanted 0.90 error 0.08 least other foot 0.00 back 0.59 least up -0.18 FALL 6.0
+{"transferTime":0.3}
+  none        react - start - share 0.48 wanted 0.50 error 0.02 least other foot 0.51 back 0.48 least up 0.99 no fall
+  right 40%   react 0.07 s start 0.44 s share 0.56 wanted 0.66 error 0.10 least other foot 0.42 back 0.48 least up 0.99 no fall
+  right 70%   react 0.06 s start 0.42 s share 0.62 wanted 0.78 error 0.16 least other foot 0.37 back 0.49 least up 0.99 no fall
+  right 100%  react 0.06 s start 0.44 s share 0.68 wanted 0.90 error 0.22 least other foot 0.30 back 0.52 least up 0.99 no fall
+  left 70%    react 0.10 s start 0.43 s share 0.65 wanted 0.78 error 0.13 least other foot 0.34 back 0.53 least up 0.99 no fall
+  left 100%   react 0.10 s start 0.40 s share 0.69 wanted 0.90 error 0.20 least other foot 0.30 back 0.53 least up 0.99 no fall
+{"transferTime":0.15}
+  none        react - start - share 0.48 wanted 0.50 error 0.02 least other foot 0.51 back 0.48 least up 0.99 no fall
+  right 40%   react 0.06 s start 0.39 s share 0.57 wanted 0.66 error 0.09 least other foot 0.42 back 0.49 least up 0.99 no fall
+  right 70%   react 0.05 s start 0.40 s share 0.66 wanted 0.78 error 0.12 least other foot 0.33 back 0.51 least up 0.99 no fall
+  right 100%  react 0.05 s start 0.38 s share 0.87 wanted 0.90 error 0.10 least other foot 0.03 back 0.11 least up -0.15 FALL 7.1
+  left 70%    react 0.08 s start 0.35 s share 0.68 wanted 0.78 error 0.09 least other foot 0.31 back 0.53 least up 0.99 no fall
+  left 100%   react 0.07 s start 0.33 s share 0.97 wanted 0.90 error 0.08 least other foot 0.00 back 1.00 least up -0.31 FALL 6.6
+{"transfer":0.55,"transferTime":0.1}
+  none        react - start - share 0.48 wanted 0.50 error 0.02 least other foot 0.51 back 0.48 least up 0.99 no fall
+  right 40%   react 0.06 s start 0.37 s share 0.55 wanted 0.66 error 0.11 least other foot 0.45 back 0.49 least up 0.99 no fall
+  right 70%   react 0.05 s start 0.38 s share 0.61 wanted 0.78 error 0.17 least other foot 0.38 back 0.51 least up 0.99 no fall
+  right 100%  react 0.05 s start 0.35 s share 0.70 wanted 0.90 error 0.21 least other foot 0.28 back 0.53 least up 0.99 no fall
+  left 70%    react 0.08 s start 0.33 s share 0.65 wanted 0.78 error 0.13 least other foot 0.34 back 0.53 least up 0.99 no fall
+  left 100%   react 0.07 s start 0.32 s share 0.73 wanted 0.90 error 0.17 least other foot 0.24 back 0.53 least up 0.99 no fall
+{"transfer":0.55,"transferTime":0.2}
+  none        react - start - share 0.48 wanted 0.50 error 0.02 least other foot 0.51 back 0.48 least up 0.99 no fall
+  right 40%   react 0.07 s start 0.41 s share 0.55 wanted 0.66 error 0.11 least other foot 0.45 back 0.48 least up 0.99 no fall
+  right 70%   react 0.06 s start 0.40 s share 0.59 wanted 0.78 error 0.19 least other foot 0.40 back 0.49 least up 0.99 no fall
+  right 100%  react 0.06 s start 0.42 s share 0.64 wanted 0.90 error 0.26 least other foot 0.35 back 0.50 least up 0.99 no fall
+  left 70%    react 0.10 s start 0.41 s share 0.62 wanted 0.78 error 0.15 least other foot 0.36 back 0.52 least up 0.99 no fall
+  left 100%   react 0.09 s start 0.38 s share 0.66 wanted 0.90 error 0.24 least other foot 0.33 back 0.53 least up 0.99 no fall

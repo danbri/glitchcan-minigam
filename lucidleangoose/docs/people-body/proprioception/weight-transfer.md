@@ -46,3 +46,18 @@ Values are the load share on the requested foot, 4 to 6 s. The wanted shares are
 CMA-ES, seed 41, 32 gains, practice `requests` in [ana-feedback-lateral-search.mjs](../../../scripts/ana-feedback-lateral-search.mjs): on varied bodies, one push of 6 to 14 N s, one wind of 4 to 7 m/s, two requests of 30 to 60 % and two of 70 to 100 %, from 1 s to 4 s in 6 s trials. A request trial gives at most 10 points: 2 for staying up, 5 for calibration, 2 for speed (start at 0.25 s or less) and 1 for the return.
 
 It starts when the wind search (seed 31) completes generation 8: from the centre of that search if it is better than stand-3 there, otherwise from stand-3, plus the third row above.
+
+## Why a full request fails, and stand-4
+
+In the trace, the first press is too strong. Her mass centre reaches the right foot at about 0.11 m/s, and the ankle is already at full command, so the foot cannot stop the body. The centre of pressure reaches only about 6 to 7 cm from the midline. A softer start is the correction, not more strength.
+
+`transfer` 0.55 with a time constant of 0.1 s did not fall at any level on the reference body: a full request gives 70 % (right) and 73 % (left), start 0.35 and 0.32 s. [Stand-4](feedback-stand-4.json) is stand-3 with this transfer, `lean` 0.6 and `shift` 1.0.
+
+Test rule, written before the test. Stand-4 replaces stand-3 on the live page if:
+
+1. On the stand-3 conditions (950001 to 950005, push ladder, wind), it has no more falls than stand-3 in each of the four groups: 24 new bodies (0), 30 s (0), ladder (0 of 24), wind (9 of 24). All quiet bodies are inside the stance at the end.
+2. On 12 new bodies (seeds 960001, 960002; each with one of the six requests), nobody falls, and every request moves the load to the correct foot by at least 5 points and returns to 50 % within 8 points.
+
+## Searches on GitHub runners
+
+From 1 January 2027, 22:22 UTC: [ana-cma.yml](../../../../.github/workflows/ana-cma.yml), run 53208777849. Seeds 51 and 52 (`requests`, first step 0.3), 53 (`requests`, 0.5), 54 (`outdoors`, 0.3). Work is shared with ChatGPT in https://github.com/danbri/glitchcan-minigam/issues/1177. The local wind search (seed 31) was stopped after generation 3 without a clear gain.

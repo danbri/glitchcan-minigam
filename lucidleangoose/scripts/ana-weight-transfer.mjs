@@ -1,5 +1,6 @@
 // Weight transfer on request: shift to one side, hold, return.
-//   CHROMIUM=... node scripts/ana-weight-transfer.mjs <recipe.json> '<[gain changes, ...]>' [labs]
+//   CHROMIUM=... node scripts/ana-weight-transfer.mjs <recipe.json> '<[gain changes, ...]>' [labs] [seed]
+// With a seed, each request runs on its own new varied body.
 // The request runs from 2 s to 6 s of a 10 s trial. "share" is the part of the
 // foot load on the requested foot from 4 to 6 s, and "back" is the same from 9 s.
 import {readFileSync} from 'node:fs'
@@ -32,14 +33,16 @@ export function shift(path,sign){
   return {share:share(4,6),least:p.length<at(6)?null:Math.min(...p.slice(at(4),at(6)).map(q=>sign>0?q.left:q.right)),
     back:share(9,10),up:Math.min(...p.slice(at(2)).map(q=>q.up)),fall:fall<0?null:fall/240}
 }
-if(import.meta.main){
+async function main(){
   const {pooled,down}=await import('./ana-feedback-lateral-search.mjs')
-  const [, ,file,variants,n=1]=process.argv,{gains}=JSON.parse(readFileSync(file)),f=v=>v===null?'-':v.toFixed(2)
+  const [, ,file,variants,n=1,seed]=process.argv,{gains}=JSON.parse(readFileSync(file)),f=v=>v===null?'-':v.toFixed(2)
   const labs=await Promise.all(Array.from({length:+n},()=>openLab()))
   await pooled(labs,JSON.parse(variants),async(lab,d)=>{
-    const rows=await lab.record(wire(reference(),{...gains,...d}),requests.map(([id,goals])=>({...quiet()[0],id,request:{goals,from:20,to:60}})),100,down)
+    const rows=await lab.record(wire(reference(),{...gains,...d}),requests.map(([id,goals],i)=>({...(seed?quiet(+seed,6)[i]:quiet()[0]),id,request:{goals,from:20,to:60}})),100,down)
     console.log(JSON.stringify(d));rows.forEach(({ticket,path})=>{const sign=ticket.id.startsWith('left')?-1:1,level=Math.max(0,...Object.values(ticket.request.goals)),r=shift(path,sign),s=response(path,sign,level);
       console.log('  '+ticket.id.padEnd(11),'react',level?f(s.react)+' s':'-','start',level?f(s.start)+' s':'-','share',f(r.share),'wanted',wanted(level).toFixed(2),'error',f(s.error),'least other foot',f(r.least),'back',f(r.back),'least up',f(r.up),r.fall===null?'no fall':'FALL '+r.fall.toFixed(1))})
   })
   await Promise.all(labs.map(l=>l.close()))
 }
+// Not awaited: the search module imports this one.
+if(import.meta.main)main().catch(e=>{console.error(e);process.exit(1)})
