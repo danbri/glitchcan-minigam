@@ -8,11 +8,11 @@ tk = Tokenizer(w.hf_tokenizer, False); prompt = [tk.sot, tk.no_timestamps]
 def whisper(X, n=600): F = np.stack([(lambda f: np.pad(f, ((0, 0), (0, max(0, n - f.shape[1]))))[:, :n])(w.feature_extractor(np.r_[x, np.zeros(max(0, 160 * n - len(x)), np.float32)])) for x in X]); r = w.model.generate(ctranslate2.StorageView.from_array(np.ascontiguousarray(F.astype(np.float32))), [prompt] * len(X), beam_size=5, max_length=48, suppress_blank=True, suppress_tokens=[-1]); return [tk.decode([t for t in q.sequences_ids[0] if t < tk.eot]).strip() for q in r]
 def sherpa(r, X): q = [r.create_stream() for _ in X]; [s.accept_waveform(16000, x) for s, x in zip(q, X)]; r.decode_streams(q); return [s.result.text.strip() for s in q]
 power = lambda x: np.mean(x[np.convolve(x ** 2, np.ones(800) / 800, 'same') > np.convolve(x ** 2, np.ones(800) / 800, 'same').max() / 300] ** 2) ** .5
-CELLS = [(k, e) for k in Z for e in (5, 6)] + [('clear', 5), ('clear', 6)]
+CELLS = [(k, 5 + n % 2) for n, k in enumerate(Z)] + [('clear', 5), ('clear', 6)]; FIRST = os.environ.get('FIRST', '').split(',') # only these texts
 for a in forms.split(','):
     o = J.setdefault(a, {})
     for i in T:
-        if i in o: continue
+        if i in o or FIRST != [''] and i not in FIRST: continue
         X = []
         for k, e in CELLS:
             x = sf.read(f'{d}/{a}/{e}/{i}.wav')[0].astype(np.float32); y = np.r_[np.zeros(4800), x / power(x), np.zeros(4800)]

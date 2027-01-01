@@ -1,0 +1,12 @@
+w control C less T, loudest error of 20 texts -61 dB under the sound
+w T pitch in the sound less the points: RMS 0.35 semitones (worst text 0.50), shift +0.03, places over 5 away 0.0 %, r 0.991 | clicks in each clip 0.17, pitch steps over 2 semitones in 5 ms: 11 in 20 texts
+w M pitch in the sound less the points: RMS 0.35 semitones (worst text 0.42), shift +0.02, places over 5 away 0.0 %, r 0.986 | clicks in each clip 0.10, pitch steps over 2 semitones in 5 ms: 8 in 20 texts
+w R pitch in the sound less the points: RMS 0.35 semitones (worst text 0.41), shift +0.02, places over 5 away 0.0 %, r 0.987 | clicks in each clip 0.07, pitch steps over 2 semitones in 5 ms: 8 in 20 texts
+w R less M, starts of the sounds: asked 77 ms RMS, found 78, difference 15, r 0.976
+w levels of the vowels, M less T RMS 1.2 dB, R less M 1.2 dB
+m control C less T, loudest error of 20 texts -58 dB under the sound
+m T pitch in the sound less the points: RMS 0.31 semitones (worst text 0.44), shift +0.06, places over 5 away 0.0 %, r 0.993 | clicks in each clip 0.03, pitch steps over 2 semitones in 5 ms: 2 in 20 texts
+m M pitch in the sound less the points: RMS 0.31 semitones (worst text 0.40), shift +0.04, places over 5 away 0.0 %, r 0.991 | clicks in each clip 0.07, pitch steps over 2 semitones in 5 ms: 0 in 20 texts
+m R pitch in the sound less the points: RMS 0.30 semitones (worst text 0.37), shift +0.05, places over 5 away 0.0 %, r 0.992 | clicks in each clip 0.12, pitch steps over 2 semitones in 5 ms: 1 in 20 texts
+m R less M, starts of the sounds: asked 82 ms RMS, found 82, difference 15, r 0.983
+m levels of the vowels, M less T RMS 1.4 dB, R less M 1.1 dB

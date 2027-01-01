@@ -1,0 +1,12 @@
+w T all 20 level -23.7 dB, highest sample 0.60 | 1-2.5 kHz -10.3 2.5-5 kHz -16.5 5-7.3 kHz -16.2 7.3-9 kHz -24.0 9-11 kHz -31.3 11-14 kHz -37.2
+w M all 20 level -23.7 dB, highest sample 0.62 | 1-2.5 kHz -10.3 2.5-5 kHz -16.6 5-7.3 kHz -15.9 7.3-9 kHz -23.9 9-11 kHz -31.4 11-14 kHz -37.2
+w R all 20 level -23.6 dB, highest sample 0.58 | 1-2.5 kHz -10.3 2.5-5 kHz -16.7 5-7.3 kHz -16.5 7.3-9 kHz -24.3 9-11 kHz -31.6 11-14 kHz -37.4
+w T page level -23.9 dB, highest sample 0.54 | 1-2.5 kHz -11.1 2.5-5 kHz -16.5 5-7.3 kHz -16.1 7.3-9 kHz -23.1 9-11 kHz -30.7 11-14 kHz -37.7
+w M page level -23.5 dB, highest sample 0.53 | 1-2.5 kHz -11.1 2.5-5 kHz -16.7 5-7.3 kHz -16.0 7.3-9 kHz -23.3 9-11 kHz -30.9 11-14 kHz -37.8
+w R page level -23.5 dB, highest sample 0.58 | 1-2.5 kHz -11.1 2.5-5 kHz -16.7 5-7.3 kHz -16.5 7.3-9 kHz -23.2 9-11 kHz -31.4 11-14 kHz -38.1
+m T all 20 level -24.2 dB, highest sample 0.87 | 1-2.5 kHz -10.6 2.5-5 kHz -11.8 5-7.3 kHz -14.1 7.3-9 kHz -22.0 9-11 kHz -25.1 11-14 kHz -32.5
+m M all 20 level -24.6 dB, highest sample 0.85 | 1-2.5 kHz -10.3 2.5-5 kHz -11.5 5-7.3 kHz -13.7 7.3-9 kHz -21.6 9-11 kHz -24.6 11-14 kHz -32.1
+m R all 20 level -24.7 dB, highest sample 0.82 | 1-2.5 kHz -10.6 2.5-5 kHz -11.8 5-7.3 kHz -13.8 7.3-9 kHz -21.8 9-11 kHz -24.8 11-14 kHz -32.1
+m T page level -24.1 dB, highest sample 0.75 | 1-2.5 kHz -11.6 2.5-5 kHz -10.7 5-7.3 kHz -12.8 7.3-9 kHz -21.1 9-11 kHz -24.4 11-14 kHz -32.1
+m M page level -24.8 dB, highest sample 0.75 | 1-2.5 kHz -11.0 2.5-5 kHz -10.1 5-7.3 kHz -12.1 7.3-9 kHz -20.6 9-11 kHz -23.6 11-14 kHz -31.4
+m R page level -24.7 dB, highest sample 0.79 | 1-2.5 kHz -10.8 2.5-5 kHz -10.9 5-7.3 kHz -12.8 7.3-9 kHz -21.6 9-11 kHz -24.3 11-14 kHz -32.1

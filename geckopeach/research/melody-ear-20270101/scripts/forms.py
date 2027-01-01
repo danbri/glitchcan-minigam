@@ -5,19 +5,21 @@ H = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [H + '/../../read
 quiet = lambda x: (lambda e: e < e.max() - 40)(10 * np.log10(np.add.reduceat(np.asarray(x, float) ** 2, np.arange(0, len(x) // 240 * 240, 240)) / 240 + 1e-12)); sys.modules['lay'] = types.SimpleNamespace(read=None, lay=None, good=None, quiet=quiet, FS=48000); import borders
 tab, pkl, numbers, sounds, texts, out = sys.argv[1:]; T = Table(tab, scale=False); F = T.first; N = json.load(open(numbers)); TX = json.load(open(texts)); WHO = dict(w=('womanask2', 'F'), m=('manask2', 'M')); IDS = sorted(TX)
 # ---- melody
-row = {}; [row.setdefault(q['id'].split('_')[1], {}).__setitem__(q['reader'], j) for j, q in enumerate(T.S)]; Z = {}; SEEN = {}; each = {}
+row = {}; [row.setdefault(q['id'].split('_')[1], {}).__setitem__(q['reader'], j) for j, q in enumerate(T.S)]; Z = {}; SEEN = {}; each = {}; FAR = []; LONG = {}
 for i in IDS:
     A, O = [], []
     for r, j in row[i].items():
         y = T.y[F[j]:F[j + 1]].reshape(-1) / T.who[r][1]; o = T.o[F[j]:F[j + 1]].reshape(-1) > 0; A.append(np.interp(np.arange(len(y)), np.flatnonzero(o), y[o])); O.append(o)
-    A, O = np.array(A), np.array(O); assert len(A) >= 8; n = O.sum(0); Z[i] = np.where(n >= 5, (A * O).sum(0) / np.maximum(n, 1), A.mean(0)); SEEN[i] = n >= len(A) / 2; each[i] = (A, O)
+    A, O = np.array(A), np.array(O); assert len(A) >= 8; mid = np.nanmedian(np.where(O, A, np.nan), 0); far = O & (np.abs(A - mid) > 2.5); FAR.append(far.sum() / O.sum()); O &= ~far # creak and octave faults: 2.5 spreads from the middle reader at this point
+    A = np.array([np.interp(np.arange(len(a)), np.flatnonzero(o), a[o]) for a, o in zip(A, O)]); n = O.sum(0); Z[i] = np.where(n >= 5, (A * O).sum(0) / np.maximum(n, 1), A.mean(0)); SEEN[i] = n >= len(A) / 2; each[i] = (A, O); LONG[i] = np.mean([[b - a for a, b in T.S[j]['times']] for j in row[i].values()], 0)
+print('points taken out as faults of the tool: %.1f %%' % (100 * np.mean(FAR)))
 k = np.concatenate([SEEN[i] for i in IDS]); z = np.concatenate([Z[i] for i in IDS])[k]; FORM = {}; print('readers', {r: [round(float(v), 1) for v in w] for r, w in T.who.items()}); print('usual spread, semitones', {g: round(v, 2) for g, v in T.width.items()}, '| SD of the mean curves, in spreads of a reader: %.3f, factor %.3f' % (z.std(), 1 / z.std()))
 # What depends only on the place in the sentence (the common slide) and the rest, which belongs to this sentence: README, log 02:10.
 def X(n): s, p = np.repeat(np.arange(n), 4), np.tile(np.arange(4), n); return np.array([np.ones(4 * n), (s + (p + .5) / 4) / n - .5, s == 0, s == 1, *[(s == n - 1) & (p == q) for q in range(4)], s == n - 2], float).T
 def split(C): A = np.concatenate([X(len(C[i]) // 4)[SEEN[i]] for i in IDS]); th = np.linalg.lstsq(A, np.concatenate([C[i][SEEN[i]] for i in IDS]), rcond=None)[0]; c = {i: X(len(C[i]) // 4) @ th for i in IDS}; return c, {i: C[i] - c[i] for i in IDS}
 al = lambda C: np.concatenate([C[i][SEEN[i]] for i in IDS])
 for p, (who, g) in WHO.items():
-    Y = {i: 3 * np.ravel(N[who][i][0]['pitch']) for i in IDS}; t = al(Y); mid = np.median(t); ct, rt = split(Y); cz, rz = split({i: Z[i] * T.width[g] for i in IDS}); f = al(rt).std() / al(rz).std(); M = {i: cz[i] + f * rz[i] for i in IDS}; q = np.median(al(M)); M = {i: v - q + mid for i, v in M.items()}; m = al(M); inside = lambda C: np.median([C[i][SEEN[i]].std() for i in IDS])
+    Y = {i: 3 * np.ravel(N[who][i][0]['pitch']) for i in IDS}; t = al(Y); mid = np.median(t); ct, rt = split(Y); cz, rz = split({i: Z[i] * T.width[g] for i in IDS}); h = lambda C: {i: np.repeat(C[i].reshape(-1, 4).mean(1), 4) for i in IDS}; ht, hz = h(rt), h(rz); mt, mz = [{i: a[i] - b[i] for i in IDS} for a, b in ((rt, ht), (rz, hz))]; calm = {i: np.repeat(np.minimum(1, LONG[i] / .1), 4) for i in IDS}; f = al(ht).std() / al(hz).std(); fm = min(f, al(mt).std() / al(mz).std()); M = {i: cz[i] + f * hz[i] + fm * calm[i] * mz[i] for i in IDS}; print(p, 'the rest: height of the syllables x %.2f (T %.2f, mean %.2f), movement inside them x %.2f (T %.2f, mean %.2f)' % (f, al(ht).std(), al(hz).std(), fm, al(mt).std(), al(mz).std())); q = np.median(al(M)); M = {i: v - q + mid for i, v in M.items()}; m = al(M); inside = lambda C: np.median([C[i][SEEN[i]].std() for i in IDS])
     print(p, 'common slide SD: T %.2f, M %.2f | rest SD: T %.2f, mean of the readers %.2f, factor %.2f | inside a sentence: T %.2f, M %.2f | middle T %.2f, M %.2f | all points SD T %.2f, M %.2f; M - T RMS %.2f semitones, r %.2f' % (al(ct).std(), al(cz).std(), al(rt).std(), al(rz).std(), f, inside(Y), inside(M), mid, np.median(m), t.std(), m.std(), np.sqrt(np.mean((m - t) ** 2)), np.corrcoef(m, t)[0, 1])); FORM[p] = M
 # what is common to all readers: wider than in one reader?
 def ends(v): v = v.reshape(-1, 4); s = v.mean(1); return s[-1] - s.mean(), v[-1, 3] - v[-1, 0], s[:3].mean() - s.mean()
@@ -43,7 +45,7 @@ for p, (who, g) in WHO.items():
     bias = {n: float(np.mean(v)) for n, v in B.items()}; print(p, 'our true length less PocketSphinx on our sound, ms (SE):', {n: '%+.0f (%.0f)' % (1e3 * np.mean(v), 1e3 * np.std(v) / len(v) ** .5) for n, v in B.items()}, '| pauses found too many', int(np.sum(gaps)))
     OUT[p + 'T'] = dict(person=who); m, r, c = {}, {}, {}
     for i in IDS:
-        w = N[who][i][0]; q = w['phones']; n = len(q); a = np.maximum(.022, MEAN[i] + [bias[v] for v in kinds(i)]); total = q[-1]['t1'] - q[0]['t0']; f = total / (a.sum() + P[i].sum()); t = q[0]['t0'] + f * np.r_[0, np.cumsum(a[:-1] + P[i])]; ph = [dict(t0=float(u), t1=float(u + f * v)) for u, v in zip(t, a)]
+        w = N[who][i][0]; q = w['phones']; n = len(q); a = np.maximum(.03, MEAN[i] + [bias[v] for v in kinds(i)]); total = q[-1]['t1'] - q[0]['t0']; f = total / (a.sum() + P[i].sum()); t = q[0]['t0'] + f * np.r_[0, np.cumsum(a[:-1] + P[i])]; ph = [dict(t0=float(u), t1=float(u + f * v)) for u, v in zip(t, a)]
         last = {}; [last.__setitem__(v, k) for k, v in enumerate(w['of'])]; pa = [int(last[v] < n - 1 and P[i][last[v]] > 0) for v in range(len(w['words']))]; y = (FORM[p][i] / 3).reshape(-1, 4).tolist()
         m[i] = dict(pitch=y); r[i] = dict(pitch=y, phones=ph, pauses=pa); c[i] = dict(pitch=w['pitch'], phones=[dict(t0=v['t0'], t1=v['t1']) for v in q], pauses=w['pauses'])
     OUT[p + 'M'] = dict(person=who, given=m); OUT[p + 'R'] = dict(person=who, given=r); OUT[p + 'C'] = dict(person=who, given=c)

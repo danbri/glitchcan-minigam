@@ -41,6 +41,7 @@ if (what === 'numbers') {
       used[id] = said.map((s) => tidy({ pitch: s.given.pitch, phones: s.phones, points: s.points, pauses: s.pauses, levels: s.levels, duration: s.duration, voiced: s.voiced }))
       all.forEach((x, k) => {
         for (const [folder, y, fs] of [[form, third(x).slice(late), 16000], [form + '48', x.slice(3 * late), 48000]]) {
+          if (fs === 48000 && k) continue // 48 kHz: only the first noise
           mkdirSync(`${out}/${folder}/${noises[k]}`, { recursive: true })
           writeFileSync(`${out}/${folder}/${noises[k]}/${id}.wav`, wav(y, fs))
         }
