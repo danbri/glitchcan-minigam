@@ -6,6 +6,13 @@ src = open(here + '/compare.py').read().split('texts, ours = json.load')[0]; sys
 if not os.path.exists(sys.argv[2]): open(sys.argv[2], 'w').close()
 exec(src)
 own = [l.strip() for l in open(here + '/../data/own-words.txt') if l.strip() and l[0] != '#']; have = {l.split(' ')[0] for l in own}
+# a form that the list of the page has with only another weak vowel stays as it is in the list
+words, res = tempfile.mktemp(), tempfile.mktemp(); json.dump([l.split(' ')[0] for l in own], open(words, 'w'))
+subprocess.run(['node', here + '/front.mjs', engine, words, res, 'old'], check=True)
+plain2 = lambda s: re.sub(r'\bIH\b', 'AH', re.sub('[02]', '', s))
+for i, (l, o) in enumerate(zip(own, json.load(open(res)))):
+    w, forms = l.split(' ', 1); o = [x for p in o for x in p['words']]
+    if len(o) == 1: own[i] = w + ' ' + ' / '.join(o[0][1] if plain2(f) == plain2(o[0][1]) else f for f in forms.split(' / '))
 def write(more): open(out, 'w').write('\n'.join(own + more) + '\n')
 write([]); subprocess.run(['cp', out, engine + '/data/words-more.txt'], check=True)
 class Ctx: future_vowel = None; future_to = False

@@ -8,7 +8,7 @@ concrete K AA1 N K R IY2 T
 cyclone S AY1 K L OW2 N
 essay EH1 S EY2
 unite Y UW N AY1 T
-united Y UW N AY1 T IH D
+united Y UW0 N AY1 T IH0 D
 hers HH ER1 Z
 email IY1 M EY2 L
 infrastructure IH1 N F R AH S T R AH2 K CH ER
@@ -17,9 +17,9 @@ circulation S ER2 K Y AH L EY1 SH AH N
 mortification M AO2 R T AH F AH K EY1 SH AH N
 upright AH1 P R AY2 T
 upset AH P S EH1 T
-upsets AH P S EH1 T S
-upsetting AH P S EH1 T IH NG
-upcoming AH1 P K AH2 M IH NG
+upsets AH0 P S EH1 T S
+upsetting AH0 P S EH1 T IH0 NG
+upcoming AH1 P K AH2 M IH0 NG
 outdated AW2 T D EY1 T IH D
 overcome OW2 V ER K AH1 M
 overcoming OW2 V ER K AH1 M IH NG
@@ -64,7 +64,7 @@ underage AH2 N D ER EY1 JH
 understaffed AH2 N D ER S T AE1 F T
 undersized AH2 N D ER S AY1 Z D
 underfunding AH2 N D ER F AH1 N D IH NG
-undergone AH2 N D ER G AO1 N
+undergone AH2 N D ER0 G AO1 N
 outperform AW2 T P ER F AO1 R M
 outperformed AW2 T P ER F AO1 R M D
 outwitted AW2 T W IH1 T IH D
@@ -79,7 +79,7 @@ counteract K AW2 N T ER AE1 K T
 counterterrorism K AW2 N T ER T EH1 R ER IH2 Z AH M
 counterproductive K AW2 N T ER P R AH D AH1 K T IH V
 cyclist S AY1 K L IH S T
-researcher R IY1 S ER CH ER
+researcher R IY1 S ER0 CH ER0
 presenter P R IH Z EH1 N T ER
 presenters P R IH Z EH1 N T ER Z
 individualism IH2 N D AH V IH1 JH UW AH L IH2 Z AH M
@@ -134,10 +134,10 @@ woof W UH1 F
 ow AW1
 derisive D IH R AY1 S IH V
 deterioration D IH T IH2 R IY ER EY1 SH AH N
-dissatisfaction D IH S AE2 T IH S F AE1 K SH AH N
-conjure K AA1 N JH ER
+dissatisfaction D IH2 S AE0 T IH0 S F AE1 K SH AH0 N
+conjure K AA1 N JH ER0
 beauchamp B IY1 CH AH M
-verbatim V ER B EY1 T IH M
+verbatim V ER0 B EY1 T AH0 M
 archangel AA1 R K EY2 N JH AH L
 abdomen AE1 B D AH M AH N
 homeopathy HH OW2 M IY AA1 P AH TH IY
@@ -149,7 +149,7 @@ mountaineers M AW2 N T AH N IH1 R Z
 semicolon S EH1 M IY K OW2 L AH N
 detach D IH T AE1 CH
 detaching D IH T AE1 CH IH NG
-detached D IH T AE1 CH T
+detached D IH0 T AE1 CH T
 supervisors S UW1 P ER V AY2 Z ER Z
 superstar S UW1 P ER S T AA2 R
 superhero S UW1 P ER HH IH2 R OW
@@ -167,23 +167,23 @@ radioactivity R EY2 D IY OW AE K T IH1 V AH T IY
 interpreting IH N T ER1 P R AH T IH NG
 pigmented P IH1 G M AH N T IH D
 intrigued IH N T R IY1 G D
-handcrafted HH AE1 N D K R AE2 F T IH D
+handcrafted HH AE1 N D K R AE2 F T IH0 D
 indisputably IH2 N D IH S P Y UW1 T AH B L IY
 superbly S UW P ER1 B L IY
 figuratively F IH1 G Y ER AH T IH V L IY
 soothsayers S UW1 TH S EY2 ER Z
 complainers K AH M P L EY1 N ER Z
 legit L AH JH IH1 T
-humankind HH Y UW1 M AH N K AY2 N D
+humankind HH Y UW1 M AH0 N K AY2 N D
 midair M IH2 D EH1 R
 blockchain B L AA1 K CH EY2 N
 hummus HH AH1 M AH S
 mousetrap M AW1 S T R AE2 P
 segue S EH1 G W EY
-apropos AE2 P R AH P OW1
+apropos AE2 P R AH0 P OW1
 zeitgeist Z AY1 T G AY2 S T
 stirrups S T IH1 R AH P S
-bulwark B UH1 L W ER K
+bulwark B UH1 L W ER0 K
 mandolin M AE2 N D AH L IH1 N
 creme K R EH1 M
 fiancee F IY AA1 N S EY2
@@ -194,94 +194,94 @@ victuals V IH1 T AH L Z
 coxswain K AA1 K S AH N
 vs V ER1 S AH S
 er ER1
-record R EH1 K ER D / R IH K AO1 R D
-update AH1 P D EY2 T / AH P D EY1 T
-upgrade AH1 P G R EY2 D / AH P G R EY1 D
-impact IH1 M P AE2 K T / IH M P AE1 K T
-discharge D IH1 S CH AA2 R JH / D IH S CH AA1 R JH
-replay R IY1 P L EY2 / R IY P L EY1
-restart R IY1 S T AA2 R T / R IY S T AA1 R T
-rewrite R IY1 R AY2 T / R IY R AY1 T
+record R EH1 K ER0 D / R IH K AO1 R D
+update AH1 P D EY2 T / AH0 P D EY1 T
+upgrade AH1 P G R EY2 D / AH0 P G R EY1 D
+impact IH1 M P AE0 K T / IH M P AE1 K T
+discharge D IH1 S CH AA2 R JH / D IH0 S CH AA1 R JH
+replay R IY1 P L EY2 / R IY0 P L EY1
+restart R IY1 S T AA2 R T / R IY0 S T AA1 R T
+rewrite R IY1 R AY2 T / R IY0 R AY1 T
 rerun R IY1 R AH2 N / R IY R AH1 N
-reprint R IY1 P R IH2 N T / R IY P R IH1 N T
+reprint R IY1 P R IH2 N T / R IY0 P R IH1 N T
 remake R IY1 M EY2 K / R IY M EY1 K
 retake R IY1 T EY2 K / R IY T EY1 K
-recoil R IY1 K OY2 L / R IY K OY1 L
-rebound R IY1 B AW2 N D / R IY B AW1 N D
+recoil R IY1 K OY2 L / R IY0 K OY1 L
+rebound R IY1 B AW2 N D / R IY0 B AW1 N D
 relay R IY1 L EY2 / R IY L EY1
-refill R IY1 F IH2 L / R IY F IH1 L
-transplant T R AE1 N S P L AE2 N T / T R AE N S P L AE1 N T
-implant IH1 M P L AE2 N T / IH M P L AE1 N T
-discount D IH1 S K AW2 N T / D IH S K AW1 N T
-offset AO1 F S EH2 T / AO2 F S EH1 T
-overhaul OW1 V ER HH AO2 L / OW2 V ER HH AO1 L
-override OW1 V ER R AY2 D / OW2 V ER R AY1 D
-overload OW1 V ER L OW2 D / OW2 V ER L OW1 D
-overdose OW1 V ER D OW2 S / OW2 V ER D OW1 S
-overthrow OW1 V ER TH R OW2 / OW2 V ER TH R OW1
-construct K AA1 N S T R AH2 K T / K AH N S T R AH1 K T
-convict K AA1 N V IH2 K T / K AH N V IH1 K T
-convicted K AH N V IH1 K T IH D
-convicting K AH N V IH1 K T IH NG
-constructed K AH N S T R AH1 K T IH D
-constructing K AH N S T R AH1 K T IH NG
-discounted D IH1 S K AW2 N T IH D
-discounting D IH1 S K AW2 N T IH NG
+refill R IY1 F IH0 L / R IY F IH1 L
+transplant T R AE1 N S P L AE2 N T / T R AE0 N S P L AE1 N T
+implant IH1 M P L AE2 N T / IH2 M P L AE1 N T
+discount D IH1 S K AW2 N T / D IH0 S K AW1 N T
+offset AO1 F S EH2 T / AO0 F S EH1 T
+overhaul OW1 V ER0 HH AO2 L / OW2 V ER HH AO1 L
+override OW1 V ER0 R AY2 D / OW2 V ER R AY1 D
+overload OW1 V ER0 L OW2 D / OW2 V ER L OW1 D
+overdose OW1 V ER0 D OW2 S / OW2 V ER D OW1 S
+overthrow OW1 V ER0 TH R OW2 / OW2 V ER TH R OW1
+construct K AA1 N S T R AH2 K T / K AH0 N S T R AH1 K T
+convict K AA1 N V IH0 K T / K AH N V IH1 K T
+convicted K AH0 N V IH1 K T AH0 D
+convicting K AH0 N V IH1 K T IH0 NG
+constructed K AH0 N S T R AH1 K T AH0 D
+constructing K AH0 N S T R AH1 K T IH0 NG
+discounted D IH1 S K AW2 N T IH0 D
+discounting D IH1 S K AW2 N T IH0 NG
 exploit EH1 K S P L OY2 T / IH K S P L OY1 T
-addict AE1 D IH K T / AH D IH1 K T
-addicted AH D IH1 K T IH D
-abstract AE1 B S T R AE2 K T / AE B S T R AE1 K T
-compact K AA1 M P AE2 K T / K AH M P AE1 K T
+addict AE1 D IH K T / AH0 D IH1 K T
+addicted AH0 D IH1 K T IH0 D
+abstract AE1 B S T R AE2 K T / AE0 B S T R AE1 K T
+compact K AA1 M P AE0 K T / K AH M P AE1 K T
 conscript K AA1 N S K R IH2 P T / K AH N S K R IH1 P T
-incline IH1 N K L AY2 N / IH N K L AY1 N
-inclined IH N K L AY1 N D
-incense IH1 N S EH2 N S / IH N S EH1 N S
-intern IH1 N T ER N / IH N T ER1 N
-ferment F ER1 M EH2 N T / F ER M EH1 N T
-export EH1 K S P AO2 R T / IH K S P AO1 R T
-exported IH K S P AO1 R T IH D
-exporting IH K S P AO1 R T IH NG
-pervert P ER1 V ER2 T / P ER V ER1 T
-console K AA1 N S OW2 L / K AH N S OW1 L
-attribute AE1 T R IH B Y UW2 T / AH T R IH1 B Y UW T
+incline IH1 N K L AY2 N / IH2 N K L AY1 N
+inclined IH2 N K L AY1 N D
+incense IH1 N S EH2 N S / IH2 N S EH1 N S
+intern IH1 N T ER0 N / IH N T ER1 N
+ferment F ER1 M EH2 N T / F ER0 M EH1 N T
+export EH1 K S P AO0 R T / IH K S P AO1 R T
+exported IH0 K S P AO1 R T AH0 D
+exporting IH0 K S P AO1 R T IH0 NG
+pervert P ER1 V ER0 T / P ER V ER1 T
+console K AA1 N S OW0 L / K AH N S OW1 L
+attribute AE1 T R AH0 B Y UW2 T / AH T R IH1 B Y UW T
 attributed AH T R IH1 B Y UW T IH D
-proceeds P R OW1 S IY2 D Z / P R AH S IY1 D Z
-segment S EH1 G M AH N T / S EH G M EH1 N T
-separate S EH1 P ER AH T / S EH1 P ER EY2 T
-estimate EH1 S T AH M AH T / EH1 S T AH M EY2 T
+proceeds P R OW1 S IY2 D Z / P R AH0 S IY1 D Z
+segment S EH1 G M AH0 N T / S EH G M EH1 N T
+separate S EH1 P ER AH T / S EH1 P ER0 EY2 T
+estimate EH1 S T AH0 M AH0 T / EH1 S T AH M EY2 T
 graduate G R AE1 JH UW AH T / G R AE1 JH UW EY2 T
-delegate D EH1 L AH G AH T / D EH1 L AH G EY2 T
-associate AH S OW1 S IY AH T / AH S OW1 S IY EY2 T
-advocate AE1 D V AH K AH T / AE1 D V AH K EY2 T
-moderate M AA1 D ER AH T / M AA1 D ER EY2 T
-appropriate AH P R OW1 P R IY AH T / AH P R OW1 P R IY EY2 T
-deliberate D IH L IH1 B ER AH T / D IH L IH1 B ER EY2 T
-alternate AO1 L T ER N AH T / AO1 L T ER N EY2 T
-elaborate IH L AE1 B R AH T / IH L AE1 B ER EY2 T
-intimate IH1 N T AH M AH T / IH1 N T AH M EY2 T
-duplicate D UW1 P L AH K AH T / D UW1 P L AH K EY2 T
-coordinate K OW AO1 R D AH N AH T / K OW AO1 R D AH N EY2 T
-subordinate S AH B AO1 R D AH N AH T / S AH B AO1 R D AH N EY2 T
-affiliate AH F IH1 L IY AH T / AH F IH1 L IY EY2 T
-aggregate AE1 G R AH G AH T / AE1 G R AH G EY2 T
-animate AE1 N AH M AH T / AE1 N AH M EY2 T
-animated AE1 N AH M EY2 T IH D
-articulate AA R T IH1 K Y AH L AH T / AA R T IH1 K Y AH L EY2 T
-approximate AH P R AA1 K S AH M AH T / AH P R AA1 K S AH M EY2 T
-predicate P R EH1 D AH K AH T / P R EH1 D AH K EY2 T
-syndicate S IH1 N D AH K AH T / S IH1 N D AH K EY2 T
-degenerate D IH JH EH1 N ER AH T / D IH JH EH1 N ER EY2 T
+delegate D EH1 L AH G AH T / D EH1 L AH0 G EY2 T
+associate AH0 S OW1 S IY0 AH0 T / AH S OW1 S IY EY2 T
+advocate AE1 D V AH0 K AH0 T / AE1 D V AH K EY2 T
+moderate M AA1 D ER0 AH0 T / M AA1 D ER EY2 T
+appropriate AH0 P R OW1 P R IY0 AH0 T / AH P R OW1 P R IY EY2 T
+deliberate D IH0 L IH1 B ER0 AH0 T / D IH L IH1 B ER EY2 T
+alternate AO1 L T ER0 N AH0 T / AO1 L T ER N EY2 T
+elaborate IH0 L AE1 B R AH0 T / IH L AE1 B ER EY2 T
+intimate IH1 N T AH0 M AH0 T / IH1 N T AH M EY2 T
+duplicate D UW1 P L AH0 K AH0 T / D UW1 P L AH K EY2 T
+coordinate K OW0 AO1 R D AH0 N AH0 T / K OW AO1 R D AH N EY2 T
+subordinate S AH B AO1 R D AH N AH T / S AH0 B AO1 R D AH0 N EY2 T
+affiliate AH F IH1 L IY AH T / AH0 F IH1 L IY0 EY2 T
+aggregate AE1 G R AH0 G AH0 T / AE1 G R AH G EY2 T
+animate AE1 N AH0 M AH0 T / AE1 N AH M EY2 T
+animated AE1 N AH0 M EY2 T IH0 D
+articulate AA R T IH1 K Y AH L AH T / AA0 R T IH1 K Y AH0 L EY2 T
+approximate AH0 P R AA1 K S AH0 M AH0 T / AH P R AA1 K S AH M EY2 T
+predicate P R EH1 D AH K AH T / P R EH1 D AH0 K EY2 T
+syndicate S IH1 N D IH0 K AH0 T / S IH1 N D AH K EY2 T
+degenerate D IH0 JH EH1 N ER0 AH0 T / D IH JH EH1 N ER EY2 T
 use Y UW1 S / Y UW1 Z
-abuse AH B Y UW1 S / AH B Y UW1 Z
-misuse M IH S Y UW1 S / M IH S Y UW1 Z
-reuse R IY Y UW1 S / R IY Y UW1 Z
-excuse IH K S K Y UW1 S / IH K S K Y UW1 Z
+abuse AH0 B Y UW1 S / AH B Y UW1 Z
+misuse M IH S Y UW1 S / M IH0 S Y UW1 Z
+reuse R IY0 Y UW1 S / R IY Y UW1 Z
+excuse IH0 K S K Y UW1 S / IH K S K Y UW1 Z
 refuse R EH1 F Y UW2 S / R IH F Y UW1 Z
-diffuse D IH F Y UW1 S / D IH F Y UW1 Z
+diffuse D IH0 F Y UW1 S / D IH F Y UW1 Z
 house HH AW1 S / HH AW1 Z
 mouth M AW1 TH / M AW1 DH
 mouths M AW1 DH Z
-analyses AH N AE1 L AH S IY2 Z / AE1 N AH L AY2 Z IH Z
+analyses AH0 N AE1 L AH0 S IY2 Z / AE1 N AH L AY2 Z IH Z
 r'esume R EH1 Z AH M EY2
 canberra K AE1 N B EH2 R AH
 ghana G AA1 N AH
@@ -303,7 +303,7 @@ likud L IH K UW1 D
 sharia SH AH R IY1 AH
 eid IY1 D
 peshawar P AH SH AA1 W ER
-qatar K AH T AA1 R
+qatar K AH2 T AA1 R
 belarus B EH2 L AH R UW1 S
 uruguay Y UH1 R AH G W AY2
 paraguay P EH1 R AH G W AY2
@@ -328,7 +328,7 @@ lancashire L AE1 NG K AH SH ER
 shropshire SH R AA1 P SH ER
 lausanne L OW Z AE1 N
 lucerne L UW S ER1 N
-basel B AA1 Z AH L
+basel B AA1 Z AH0 L
 cannes K AE1 N
 bruges B R UW1 ZH
 lyon L IY AA1 N
@@ -336,16 +336,16 @@ nice N AY1 S
 lima L IY1 M AH
 ljubljana L UW1 B L Y AA2 N AH
 wroclaw V R AA1 T S W AA2 F
-genoa JH EH1 N OW AH
-milan M AH L AA1 N
+genoa JH EH1 N OW0 AH0
+milan M AH0 L AA1 N
 lagos L EY1 G AA2 S
-muscat M AH1 S K AE2 T
+muscat M AH1 S K AE0 T
 riyadh R IY AA1 D
 beauly B Y UW1 L IY
 beaulieu B Y UW1 L IY
 belvoir B IY1 V ER
 islay AY1 L AH
-jura JH UH1 R AH
+jura JH UH1 R AH0
 slough S L AW1
 mousehole M AW1 Z AH L
 cowes K AW1 Z
@@ -355,11 +355,11 @@ siobhan SH IH V AO1 N
 niamh N IY1 V
 sinead SH IH N EY1 D
 maeve M EY1 V
-ewan Y UW1 AH N
+ewan Y UW1 AH0 N
 huw HH Y UW1
-javier HH AA2 V IY EH1 R
+javier HH AA2 V IY0 EH1 R
 guillermo G IY EH1 R M OW
-jorge HH AO1 R HH EY
+jorge HH AO1 R HH EY0
 vicente V IH S EH1 N T EY
 uribe UH R IY1 B EY
 lebron L AH B R AA1 N
@@ -367,7 +367,7 @@ shakira SH AH K IY1 R AH
 rihanna R IY AE1 N AH
 beyonce B IY AA1 N S EY2
 scorsese S K AO2 R S EY1 Z IY
-dicaprio D IH K AE1 P R IY OW2
+dicaprio D IH0 K AE1 P R IY0 OW2
 wojciech V OY1 CH EH K
 zbigniew Z B IH1 G N Y EH2 F
 fatima F AE1 T IH M AH
@@ -383,13 +383,13 @@ huang HH W AA1 NG
 zhou JH OW1
 zhao JH AW1
 xiaoping SH AW2 P IH1 NG
-ronan R OW1 N AH N
-solomon S AA1 L AH M AH N
+ronan R OW1 N AH0 N
+solomon S AA1 L AH0 M AH0 N
 gillard G IH1 L AA2 R D
-julia JH UW1 L Y AH
-abbas AH B AA1 S
+julia JH UW1 L Y AH0
+abbas AH0 B AA1 S
 hezbollah HH EH2 Z B AH L AA1
-samir S AH M IH1 R
+samir S AH0 M IH1 R
 rahul R AA1 HH UH L
 rees R IY1 S
 skoda S K OW1 D AH
@@ -397,20 +397,20 @@ peugeot P ER1 ZH OW
 hyundai HH AH1 N D EY2
 kia K IY1 AH
 pho F AH1
-karaoke K EH2 R IY OW1 K IY
-chopin SH OW1 P AE2 N
+karaoke K EH2 R IY0 OW1 K IY0
+chopin SH OW1 P AE0 N
 goethe G ER1 T AH
 nietzsche N IY1 CH AH
 bach B AA1 K
 freud F R OY1 D
-hermes HH ER1 M IY Z
+hermes HH ER1 M IY0 Z
 worcestershire W UH1 S T ER SH ER
 covid K OW1 V IH D
-omicron AA1 M IH K R AA2 N
-brexit B R EH1 K S IH T
+omicron AA1 M IH0 K R AA0 N
+brexit B R EH1 K S IH0 T
 emoji IH M OW1 JH IY
 emojis IH M OW1 JH IY Z
-tiktok T IH1 K T AA2 K
+tiktok T IH1 K T AA0 K
 airbnb EH2 R B IY2 EH N B IY1
 huawei W AA1 W EY2
 xiaomi SH AW1 M IY
@@ -435,7 +435,7 @@ hollande AO L AA1 N D
 rajoy R AH HH OY1
 thaksin T AE1 K S IH N
 karzai K AA1 R Z AY2
-mugabe M UW G AA1 B EY
+mugabe M UW0 G AA1 B EY0
 assange AH S AA1 N ZH
 astrazeneca AE2 S T R AH Z EH1 N AH K AH
 moderna M AH D ER1 N AH
@@ -448,7 +448,7 @@ tagliatelle T AE2 L Y AH T EH1 L IY
 chorizo CH AO R IY1 Z OW
 paella P AA EY1 AH
 quesadilla K EY2 S AH D IY1 AH
-guacamole G W AA2 K AH M OW1 L IY
+guacamole G W AA2 K AH0 M OW1 L IY0
 edamame EH2 D AH M AA1 M EY
 matcha M AA1 CH AH
 ramen R AA1 M AH N
@@ -490,7 +490,7 @@ agnieszka AE G N Y EH1 SH K AH
 katerina K AE2 T ER IY1 N AH
 rajesh R AA JH EH1 SH
 sunita S UW N IY1 T AH
-venkat V EH1 N K AE2 T
+venkat V EH1 N K AE0 T
 priya P R IY1 Y AH
 kwame K W AA1 M EY
 obinna OW B IY1 N AH
@@ -545,11 +545,11 @@ siena S IY EH1 N AH
 santorini S AE2 N T AH R IY1 N IY
 izmir IH Z M IH1 R
 algarve AE L G AA1 R V
-tallinn T AE1 L IH N
+tallinn T AE1 L IH0 N
 innsbruck IH1 N Z B R UH2 K
 karlsruhe K AA1 R L Z R UW2 AH
 utah Y UW1 T AO2
-wagner W AE1 G N ER
+wagner W AE1 G N ER0
 pyjamas P AH JH AA1 M AH Z
 jewellery JH UW1 AH L R IY
 manoeuvre M AH N UW1 V ER
@@ -557,17 +557,17 @@ manoeuvres M AH N UW1 V ER Z
 omelette AA1 M L AH T
 shan't SH AE1 N T
 d'you JH UW1
-y'know Y AH N OW1
-dunno D AH N OW1
-gimme G IH1 M IY
+y'know Y AH0 N OW1
+dunno D AH0 N OW1
+gimme G IH1 M IY0
 lemme L EH1 M IY
-wanna W AA1 N AH
-gotta G AA1 T AH
+wanna W AA1 N AH0
+gotta G AA1 T AH0
 kinda K AY1 N D AH
 sorta S AO1 R T AH
 outta AW1 T AH
-innit IH1 N IH T
-c'mon K AH M AA1 N
+innit IH1 N IH0 T
+c'mon K AH0 M AA1 N
 s'pose S P OW1 Z
 'twas T W AH1 Z
 twas T W AH1 Z
@@ -599,7 +599,7 @@ nah N AE1
 yup Y AH1 P
 meh M EH1
 eh EY1
-etc EH2 T S EH1 T ER AH
+etc EH2 T S EH1 T ER0 AH0
 messers M EH1 S ER Z
 nd N D
 utc Y UW2 T IY2 S IY1
@@ -608,8 +608,8 @@ farc F AA1 R K
 defra D EH1 F R AH
 ofsted AO1 F S T EH2 D
 wimax W AY1 M AE2 K S
-unicef Y UW1 N IH S EH2 F
-unesco Y UW N EH1 S K OW
+unicef Y UW1 N AH0 S EH2 F
+unesco Y UW0 N EH1 S K OW2
 asap EY1 S AE2 P
 phd P IY2 EY2 CH D IY1
 phds P IY2 EY2 CH D IY1 Z
@@ -626,22 +626,22 @@ eurozone Y UH1 R OW Z OW2 N
 eurovision Y UH1 R OW V IH2 ZH AH N
 aeroplane EH1 R AH P L EY2 N
 aeroplanes EH1 R AH P L EY2 N Z
-midfield M IH1 D F IY2 L D
-midfielder M IH1 D F IY2 L D ER
-windscreen W IH1 N D S K R IY2 N
+midfield M IH1 D F IY0 L D
+midfielder M IH1 D F IY0 L D ER0
+windscreen W IH1 N D S K R IY0 N
 tigress T AY1 G R AH S
 fete F EY1 T
-physio F IH1 Z IY OW2
+physio F IH1 Z IY0 OW0
 physiotherapy F IH2 Z IY OW TH EH1 R AH P IY
 physiotherapist F IH2 Z IY OW TH EH1 R AH P IH S T
-satnav S AE1 T N AE2 V
-telly T EH1 L IY
+satnav S AE1 T N AE0 V
+telly T EH1 L IY0
 loo L UW1
 quid K W IH1 D
 cuppa K AH1 P AH
-brolly B R AA1 L IY
+brolly B R AA1 L IY0
 paracetamol P AE2 R AH S IY1 T AH M AA2 L
-ibuprofen AY2 B Y UW P R OW1 F AH N
+ibuprofen AY2 B Y UW0 P R OW1 F AH0 N
 tonne T AH1 N
 tonnes T AH1 N Z
 councillor K AW1 N S AH L ER
@@ -649,8 +649,8 @@ councillors K AW1 N S AH L ER Z
 draughty D R AE1 F T IY
 draughts D R AE1 F T S
 sceptical S K EH1 P T IH K AH L
-sceptic S K EH1 P T IH K
-sceptics S K EH1 P T IH K S
+sceptic S K EH1 P T IH0 K
+sceptics S K EH1 P T IH0 K S
 scepticism S K EH1 P T IH S IH2 Z AH M
 paediatrician P IY2 D IY AH T R IH1 SH AH N
 paedophile P IY1 D AH F AY2 L
@@ -658,7 +658,34 @@ oestrogen EH1 S T R AH JH AH N
 leukaemia L UW K IY1 M IY AH
 idealised AY D IY1 AH L AY2 Z D
 criticise K R IH1 T AH S AY2 Z
-apologise AH P AA1 L AH JH AY2 Z
+apologise AH0 P AA1 L AH0 JH AY2 Z
+h'm HH AH1 M
+ha'penny HH EY1 P AH N IY
+glastonbury G L AE1 S T AH N B ER IY
+shrewsbury SH R OW1 Z B ER IY
+xia SH Y AA1
+playgroup P L EY1 G R UW2 P
+footballer F UH1 T B AO2 L ER
+quran K ER AA1 N
+comey K OW1 M IY
+uxbridge AH1 K S B R IH2 JH
+wond'rous W AH1 N D R AH S
+sadr S AA1 D ER
+produces P R AH0 D UW1 S AH0 Z
+dr D AA1 K T ER
+isla AY1 L AH
+albans AO1 L B AH N Z
+hertfordshire HH AA1 R T F ER D SH ER
+debauched D IH B AO1 CH T
+desiree D EH2 Z ER EY1
+serrated S ER EY1 T IH D
+grandeur G R AE1 N JH ER
+haversack HH AE1 V ER S AE2 K
+traversed T R AH V ER1 S T
+dalai D AA1 L AY2
+hannover HH AA1 N OW2 V ER
+pte P R AY1 V AH T
+buenos B W EY1 N AH S
 nomes N OW1 M Z
 venusian V AH N UW1 S IY AH N
 sorrowfully S AO1 R AH F AH L IY
@@ -751,7 +778,6 @@ rajasthan R AA2 JH AH S T AA1 N
 nauru N AA UW1 R UW
 middlesbrough M IH1 D AH L Z B ER AH
 meteorites M IY1 T IY ER AY2 T S
-sadr S AE1 D ER
 haram HH AA R AA1 M
 uyghur W IY1 G UH2 R
 woosters W UH1 S T ER Z
@@ -1358,3 +1384,4 @@ cybercafes S AY1 B ER K AE2 F EY2 Z
 tampere T AE1 M P ER AH
 cruzeiro K R AH Z EH1 R OW
 seychellois S EY2 SH EH L W AA1
+bilaterals B AY2 L AE1 T ER AH L Z

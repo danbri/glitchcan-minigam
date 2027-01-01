@@ -45,6 +45,7 @@ export function prepared(text, words) {
   let t = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[‘’`]/g, "'")
   t = t.replace(/\br[eé]sum[eé]\b/gi, (m, i) => (/[^\x00-\x7f]/.test(text.slice(Math.max(0, i - 9), i + 12)) ? "r'esume" : m))
   for (const [from, to] of ['łl', 'ŁL', 'đd', 'ĐD', 'ıi', 'ðd', 'œe']) t = t.replaceAll(from, to)
+  t = t.replace(/\[(\w+)\](?=[a-z'])/gi, '$1') // "[i]t's"
   t = t.replace(/þ/g, 'th').replace(/Þ/g, 'Th')
   // www.example.org/news -> example dot org slash news; #TravelTips -> hashtag Travel Tips
   t = t.replace(/\bhttps?:\/\/|\bwww\.(?=\w)/gi, '')
@@ -135,12 +136,15 @@ export class Words {
   }
   look(word) {
     const again = /^re'(.{3,})$/.exec(word) // "re-enter"
-    if (again) return 'R IY2 ' + this.sounds(again[1])
-    return this.more.get(word) || this.repaired(word) || this.list.sounds(word) || this.ended(word) || this.british(word) || this.begun(word) || this.joined(word)
+    if (again) return this.sounds(again[1]).split(' / ').map((form) => 'R IY2 ' + form).join(' / ')
+    const old = this.list.sounds(word)
+    const repaired = this.more.get(word) || this.repaired(word)
+    if (repaired && old && plain(repaired) === plain(old)) return old // only another weak vowel
+    return repaired || old || this.ended(word) || this.british(word) || this.begun(word) || this.joined(word)
   }
   // "updates", if "update" is in the small list; "records": both forms of "record"
   repaired(word) {
-    return this.ended(word, (base) => this.more.get(base) || (word === base + 's' && this.list.line(base).includes(' / ') && this.list.line(base).split(' +')[0]))
+    return this.ended(word, (base) => (this.list.line(base) && this.more.get(base)) || (word === base + 's' && this.list.line(base).includes(' / ') && this.list.line(base).split(' +')[0]))
   }
   ended(word, known = (base) => this.more.get(base) || this.list.sounds(base)) {
     for (const [ending, ...ends] of MORE_ENDINGS) {
@@ -210,6 +214,8 @@ export class Words {
   }
 }
 
+const plain = (sounds) => sounds.replace(/[02]/g, '').replace(/\bIH\b/g, 'AH')
+
 // A small network: from the last letter to the first, each letter gives 0 to 3 sounds. It sees 5 letters on each side, its last
 // three answers and if the word already has its stress. tools: research/words-20270101/scripts/lts-*.py
 const SIDE = 5
@@ -272,7 +278,7 @@ const BEFORE_VERB = setOf("to will would can could shall should may might must d
 const PLACE = setOf('of in on at by for with from into about without under over after before between during through against like than as per via')
 const BE = setOf("is are was were be been being am i'm you're we're they're he's she's it's that's isn't aren't wasn't weren't")
 const HAVE = setOf("have has had having i've we've you've they've haven't hasn't hadn't")
-const SKIPPED = setOf('not never always also often just only even still then ever usually sometimes soon both')
+const SKIPPED = setOf('not never always also often just only even still then ever usually sometimes soon both half')
 const ONE_PERSON = setOf('he she it who which that')
 const nameOf = (w) => /'s$/.test(w)
 
@@ -287,25 +293,31 @@ function kindOf(words, i) {
   const before = words[k]?.lower || ''
   const after = words[i + 1]?.lower || ''
   const many = /[^s]s$/.test(word) // "presents"
-  const closed = !after || PLACE.has(after) || ENDS.has(after) // nothing for a verb to act on
+  const closed = !after || /^(this|that|last|next)$/.test(after) && /^(morning|afternoon|evening|week|month|season|year|time)$/.test(words[i + 2]?.lower) || PLACE.has(after) || ENDS.has(after) // nothing for a verb to act on
+  if (before === 'which' && k === 0 && many) return 'noun' // "Which subjects did you do?"
   if (/^(who|which)$/.test(before)) return 'verb'
-  if (before === 'that') return many || !closed ? 'verb' : 'noun'
+  if (before === 'that') return (many ? MANY_VERB.has(word) || OBJECT.has(after) : !closed) ? 'verb' : 'noun'
+  if (/ate$/.test(word) && /^(most|very|more|less|so|too|quite|all|two|three|four)$/.test(before)) return 'noun'
+  if (/^(this|each|another|a|an|every|one)$/.test(before) && many && !closed) return /^(this|each|another|one)$/.test(before) ? 'verb' : 'noun'
   if (A.has(before) || (nameOf(before) && !BE.has(before))) return 'noun'
   if (BEFORE_VERB.has(before)) return many && before !== 'i' ? 'noun' : 'verb'
   if (ONE_PERSON.has(before)) return many ? 'verb' : 'noun'
   if (PLACE.has(before) || BE.has(before) || HAVE.has(before)) return 'noun'
-  if (OBJECT.has(after)) return 'verb'
+  if (OBJECT.has(after) && !closed) return 'verb'
   // "to write and record songs"
   if (/^(and|or|then)$/.test(before) && !many && !closed && words.slice(Math.max(0, i - 9), i - 1).some((w) => /^(to|will|would|can|could|should|must|may|might|let's|please)$/.test(w.lower))) return 'verb'
-  if (isMany(before) && !many) return 'verb'
-  if (many && before && !isMany(before) && !closed && !/^(and|or)$/.test(before)) return 'verb'
+  if (/^(people|men|women|children|many|few|others|most|all|users)$/.test(before) && !many && !closed && word !== 'present') return 'verb'
+  if (MANY_VERB.has(word) && before && !isMany(before) && !/^(and|or|of)$/.test(before) && (!closed || word === 'uses')) return 'verb'
   return VERB_FIRST.has(word) && !(closed && before) && !(i === 0 && after === 'of') ? 'verb' : 'noun'
 }
+const MANY_VERB = setOf('uses presents proceeds conducts refuses recalls increases converts permits produces excuses')
 const VERB_FIRST = setOf('use refuse excuse produce import convert')
 const isOf = (list) => (w) => list.has(w)
 const LIVE_THING = isOf(setOf('music show shows broadcast broadcasts wire wires coverage stream streams streaming audience bait ammunition performance performances album recording recordings ' +
   'band event events footage webcast webcasts demonstration demonstrations link report reports tv television action animals animal birds chat updates concert concerts video feed rounds round stock'))
 const LEAD_THING = isOf(setOf('pipe pipes paint pencil pencils poisoning weight weights shot acid mine mines ore sheet roof coffin bullet bullets'))
+
+const USE_NOUN = /^(drug|drugs|police|military|land|fair|first|term|water|energy|tobacco|alcohol|marijuana|moderate|clear|current|increased|dual|single|home|public|private|personal|heavy|regular|daily|internet|social|computer|phone|force|in|no|little|more|much|good|better|best|full|frequent|constant|widespread|common|commercial|suggested|proper|improper|medical|everyday)$/
 
 const PAST = /^(was|were|had|did|said|ago|yesterday|last|once|thought|knew|saw|found|told|went|came|got|[a-z]{2,}[^aeiou]ed)$/
 
@@ -313,20 +325,28 @@ const PAST = /^(was|were|had|did|said|ago|yesterday|last|once|thought|knew|saw|f
 const TWO = {
   read(words, i) {
     const before = back(words, i)
+    if (i === 0 && (words[0].text[0] === 'r' || words[1]?.lower === 'by') || /^(have|has|had|haven't|hasn't|hadn't)$/.test(words[i - 2]?.lower)) return 'R EH1 D'
     if (/^(to|will|would|can|could|shall|should|may|might|must|do|does|did|don't|doesn't|didn't|won't|can't|cannot|couldn't|wouldn't|shouldn't|please|let's|let|i'll|we'll|you'll|they'll|he'll|she'll|you|they|we|i)$/.test(before) || i === 0) return /^(i|we|they)$/.test(before) && words.some((w) => PAST.test(w.lower)) ? 'R EH1 D' : 'R IY1 D'
     return 'R EH1 D'
   },
   live(words, i) {
     const [before, after] = [back(words, i), words[i + 1]?.lower || '']
     if (/^(a|an|the|this|is|was|be|very|go|goes|went|going|broadcast|performed|played|streamed|recorded|watch|our|their|with|on|first|of|or|by)$/.test(before) && !/^(in|with|there|here|and|by|on|at)$/.test(after)) return 'L AY1 V'
+    if (!after && /^(concert|it|band|match|game|play|plays|performed|perform)$/.test(before)) return 'L AY1 V'
     if (words[i].text[0] === 'L' && i > 0 || /^(heard|seen|shown|show|game|usually|read|cameras?)$/.test(before)) return 'L AY1 V'
     return LIVE_THING(after) && !BEFORE_VERB.has(before) ? 'L AY1 V' : 'L IH1 V'
   },
   lives(words, i) {
     const [before, after] = [back(words, i), words[i + 1]?.lower || '']
-    if (/^(he|she|it|who|that|which|nobody|everyone|everybody|someone|one|now|still)$/.test(before)) return 'L IH1 V Z'
-    if (A.has(before) || PLACE.has(before) || nameOf(before)) return 'L AY1 V Z'
+    if (/^(he|she|it|who|that|which|nobody|everyone|everybody|someone|one|now|still|family|mother|father|mum|mom|dad|sister|brother|son|daughter|wife|husband|aunt|uncle|friend|grandmother|grandfather|population|man|woman)$/.test(before)) return 'L IH1 V Z'
+    if (/^(this|each|another|a|an|every|one)$/.test(before) && many && !closed) return /^(this|each|another|one)$/.test(before) ? 'verb' : 'noun'
+  if (A.has(before) || PLACE.has(before) || nameOf(before)) return 'L AY1 V Z'
     return /^(in|with|near|here|there|alone|somewhere|abroad|together|on|at|next|under|nearby|by|up|down|only|happily)$/.test(after) ? 'L IH1 V Z' : 'L AY1 V Z'
+  },
+  use(words, i) {
+    const [before, after] = [words[i - 1]?.lower || '', words[i + 1]?.lower || '']
+    if (/^(what|where|when|how|why)$/.test(words[0]?.lower) && !after && !A.has(before)) return 'Y UW1 Z'
+    return !before && after !== 'of' || !USE_NOUN.test(before) && (kindOf(words, i) === 'verb' && !(after === 'of')) ? 'Y UW1 Z' : 'Y UW1 S'
   },
   lead: (words, i) => (/^(of)$/.test(back(words, i)) || LEAD_THING(words[i + 1]?.lower) ? 'L EH1 D' : 'L IY1 D'),
   wind: (words, i) => (kindOf(words, i) === 'verb' && (i === 0 || BEFORE_VERB.has(back(words, i))) ? 'W AY1 N D' : 'W IH1 N D'),
@@ -348,6 +368,8 @@ const TWO = {
     if (words[i + 1]?.lower !== 'to') return 'Y UW1 Z D'
     const next = words[i + 2]?.lower || ''
     const thing = OBJECT.has(next) || /ing$/.test(next) || !next
+    if (/^(not|so|quite|getting|got|get|grown|growing|become|became|am|i'm|we're|you're|they're|he's|she's|it's)$/.test(words[i - 1]?.lower)) return 'Y UW1 S T'
+    if (/^(methods?|tools?|words?|money|instruments?|systems?|techniques?|equipment|materials?|process|laws?|data|software|vehicles?|language|devices?|electricity|energy|terms?|code|images?|drugs?|weapons?|machines?|chemicals?)$/.test(words[i - 1]?.lower)) return 'Y UW1 Z D'
     return !thing && /^(is|are|was|were|be|been|being)$/.test(back(words, i)) ? 'Y UW1 Z D' : 'Y UW1 S T'
   },
   minute: (words, i) => (/^(detail|details|particle|particles|amount|amounts|quantity|quantities|trace|traces|difference|differences|examination|description|fraction|fragments|changes|attention|care)$/.test(words[i + 1]?.lower) ? 'M AY0 N UW1 T' : 'M IH1 N AH0 T'),
@@ -365,7 +387,7 @@ const TWO = {
   reading: (words, i) => (words[i].text[0] === 'R' && /^(in|to|from|near|at)$/.test(back(words, i)) ? 'R EH1 D IH0 NG' : 'R IY1 D IH0 NG'),
   content(words, i) {
     const [before, after] = [back(words, i), words[i + 1]?.lower || '']
-    return !A.has(before) && (BE.has(before) || /^(feel|felt|seemed|seem|quite|perfectly|more|stay|remain|not|perfectly|well|heart's)$/.test(before) || /^(to|with)$/.test(after)) ? 'K AH0 N T EH1 N T' : 'K AA1 N T EH0 N T'
+    return !A.has(before) && (BE.has(before) || /^(feel|felt|seemed|seem|quite|perfectly|more|stay|remain|not|perfectly|well|heart's)$/.test(before) || /^(with)$/.test(after)) ? 'K AH0 N T EH1 N T' : 'K AA1 N T EH0 N T'
   },
 }
 function back(words, i) { // the word before, without "always", "slowly"
