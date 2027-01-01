@@ -22,7 +22,7 @@ between('      <ul class="plain" id="examples" role="list">', '    </section>', 
 ''')
 between('    <p><strong>New test sentences:', '    <p>Small networks choose', open(sys.path[0] + '/../data/page-what.html').read())
 sub('The dictionary comes from CMUdict (Carnegie Mellon University).', 'The dictionary comes from CMUdict (Carnegie Mellon University), and about 700 more words from the word lists of misaki (Apache 2.0).')
-between('    <p><a href="https://github.com', '  </details>', '''    <p><a href="https://github.com/danbri/glitchcan-minigam/blob/wip/geckospeach-words/geckopeach/research/words-20270101/README.md">The record of this work</a></p>
+between('    <p><a href="https://github.com', '  </details>', '''    <p><a href="https://github.com/danbri/glitchcan-minigam/blob/wip/geckospeach-words2/geckopeach/research/words-20270101/README.md">The record of this work</a></p>
     <p class="back"><a href="../people-live-23/">The page before: louder short questions</a></p>
 ''')
 # If a module does not load, the script of the page does not start. This older kind of script then tells it.
@@ -33,7 +33,12 @@ function notLoaded(text) {
   const error = document.getElementById('error')
   if (!/did not load/.test(error.textContent)) error.textContent = text
 }
+function late() {
+  if (!window.pageStarted || /^Loading/.test(document.getElementById('state').textContent)) notLoaded('Loading takes long. Check the connection, then load the page again.')
+}
+setTimeout(late, 20000)
 document.querySelector('.live').addEventListener('click', function (e) {
+  setTimeout(late, 20000)
   if (!window.pageStarted && e.target.tagName === 'BUTTON') notLoaded('The page is not ready. Wait a moment and press again. If that does not help, load the page again.')
 })
 </script>

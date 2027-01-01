@@ -16,7 +16,7 @@ for (const person of older) for (const [text, rate, pitch, folds] of [['He read 
 console.log(older.length, 'older persons,', n, 'comparisons,', other, 'with other samples')
 // The words first: a text whose words are the same gives the same score, because nothing else changed.
 const { readText } = await import(before + '/engine/geckospeach.js?v=20261231ask2')
-const { readWords } = await import(after + '/engine/words.js?v=20270101words')
+const { readWords } = await import(after + '/engine/words.js?v=20270101words2')
 const same = JSON.parse(readFileSync(texts)).filter((t) => JSON.stringify(readText(t, a.speaker.dictionary)) === JSON.stringify(readWords(t, b.speaker.words)))
 console.log(same.length, 'texts with exactly the same words, sounds and marks')
 ;[n, other] = [0, 0]

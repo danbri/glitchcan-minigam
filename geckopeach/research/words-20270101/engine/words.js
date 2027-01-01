@@ -130,6 +130,7 @@ const SHORT_SECOND = setOf('man men way ways day days box car cup hat bag bar bo
 
 export class Words {
   constructor(text, more, network) {
+    if (!more.startsWith('sometimes ')) throw new Error('words-more.txt is not the word list')
     this.list = typeof text === 'string' ? new Dictionary(text) : text
     this.more = new Map(more.trim().split('\n').map((line) => [line.slice(0, line.indexOf(' ')), line.slice(line.indexOf(' ') + 1)]))
     this.letters = network && new Letters(network)
@@ -446,7 +447,7 @@ const TWO = {
   wound: ({ before, after, later }) => (!A.has(before) && !ADJECTIVE.test(before) && !MODAL.has(before) && (/^(up|upward|upwards|down|round|around|through|tightly|along|back|onto|on)$/.test(after) ||
     OBJECT.has(after) && (/^(he|she|it|they|and)$/.test(before) || later(/^(round|around|with|up|about|into|through)$/, 6))) ? 'W AW1 N D' : 'W UW1 N D'),
   // "a tear in her eye"; "a tear in his sleeve", "tear it up"
-  tear: (s) => (s.near(TORN, 6) || s.later(TORN, 6) || s.at(s.k - 1) === 'wear' || /^(up|down|apart|off|open|into|out|through|it|them|at|easily)$/.test(s.after) && !A.has(s.before) || !/^(gas|drop|drops|duct|ducts)$/.test(s.after) && kindOf(s) === 'verb' ? 'T EH1 R' : 'T IH1 R'),
+  tear: (s) => (s.near(TORN, 6) || s.later(TORN, 6) || s.at(s.k - 1) === 'wear' || s.after === 'in' && A.has(s.at(s.i + 2)) && !s.later(/^(eyes?|sight)$/, 7) || /^(up|down|apart|off|open|into|out|through|it|them|at|easily)$/.test(s.after) && !A.has(s.before) || !/^(gas|drop|drops|duct|ducts)$/.test(s.after) && kindOf(s) === 'verb' ? 'T EH1 R' : 'T IH1 R'),
   tears: ({ before, after, later }) => (/^(he|she|it|that|which|who)$/.test(before) || /^(up|apart|off|it|them|through|easily)$/.test(after) || later(/^apart$/) ? 'T EH1 R Z' : 'T IH1 R Z'),
   close(s) {
     const { before, after, first, closed } = s
