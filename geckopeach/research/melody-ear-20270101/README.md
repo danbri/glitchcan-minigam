@@ -85,3 +85,33 @@ What the owner writes in "What sounds wrong?" goes before this table, if it name
 - `M` less `T` 2.0 semitones RMS in the points (forecast 1.7); `R` less `M` 55 to 62 ms in the starts of the sounds (forecast 45). One pause more or less in some sentences: where half of the readers pause.
 - PocketSphinx against the true borders of our own sounds: mean differences of 0 to 9 ms for most kinds of sound, 23 to 29 ms for H, 17 for L R W Y of the woman. They are taken away.
 - **The choice by the rule** (`data/choice.txt`): woman a0125, a0185, a0336; man a0199, a0368, a0088. a0031 is out by its length (1.9 s). All six are over the limits of 1.25 semitones and 25 ms.
+- 01:55 to 02:00 UTC: the clock times of the entries above are some minutes late; the order is right.
+- 02:02 UTC, **a fault of the method in the first `M`, repaired for all sentences** (seen in a picture of the curves, before any score of words or opinion was used). In unstressed syllables of 30 to 50 ms the curve jumped by 4 to 6 semitones. Two reasons: (1) two readers had points about 11 semitones too low (creak or octave fault of Praat), just inside my limit of 12; (2) after P, T, K the pitch of real readers starts higher for a moment, and the factor 1.69 made this larger. Now: a point more than 2.5 spreads from the middle reader at this point is not used (0.6 % of the points); the height of the syllables and the movement inside them have their own factor, each until it is as large as in `T` (woman 1.77 and 1.42, man 1.75 and 1.51); in syllables whose vowel is shorter than 100 ms the movement is smaller in proportion. Also: no sound in `R` is shorter than 30 ms (before the last factor). The pitch of `M` is now not faster than that of `T` (99 %: 70 and 72 semitones a second, `T` 78 and 80). The choice of the sentences by the rule stays the same.
+- 02:08 UTC, **the control:** the numbers of `T` taken out and given back make the same sound (largest error of 40 texts -58 dB under the sound; the numbers had six digits). So the way in is right.
+- **Melody and times arrive in the sound** (M, `scripts/arrive.py`, `data/arrive.txt`, all 20 sentences; Praat and PocketSphinx on the finished sound):
+
+  | | `T` | `M` | `R` |
+  |---|---|---|---|
+  | pitch in the sound less the points, RMS, woman / man, semitones | 0.35 / 0.31 | 0.35 / 0.31 | 0.35 / 0.30 |
+  | likeness of the two curves, r | 0.991 / 0.993 | 0.986 / 0.991 | 0.987 / 0.992 |
+  | clicks in a clip, woman / man | 0.17 / 0.03 | 0.10 / 0.07 | 0.07 / 0.12 |
+  | pitch steps over 2 semitones in 5 ms, 40 clips | 13 | 8 | 9 |
+
+  Starts of the sounds, `R` less `M`: asked 77 and 82 ms RMS, found 78 and 82; difference 15 ms (the steps of PocketSphinx are 10 ms), r 0.98.
+- **Level follows the melody a little** (M): the vowels of `M` are 1.2 (woman) and 1.4 dB (man) louder or softer than in `T` (RMS), those of `R` 1.1 to 1.2 dB against `M`. This is the engine's own way.
+- **The six sentences** (M, `data/differences.json`; `R` and `T` have the same total length):
+
+  | | `M` less `T`, RMS (largest), semitones | `R` less `M`, starts of the sounds, ms | lengths, ms | seconds |
+  |---|---|---|---|---|
+  | woman a0125 He was determined now ... | 1.6 (4.3) | 39 | 16 | 3.2 |
+  | woman a0185 The questions may have come ... | 1.8 (3.4) | 41 | 19 | 2.5 |
+  | woman a0336 So unexpected was my charge ... | 1.6 (5.2) | 103 | 21 | 3.1 |
+  | man a0199 Thus had the raw wilderness ... | 2.0 (3.7) | 48 | 23 | 3.0 |
+  | man a0368 I just do appreciate it ... | 1.7 (5.1) | 70 | 18 | 3.4 |
+  | man a0088 He made sure that ... | 2.5 (6.1) | 61 | 19 | 3.9 |
+
+  No sentence had a fault of the method after the repair, so none was replaced. The largest differences are at the end: `T` falls deep in the last syllable, `M` does not.
+- **Words in clear speech:** all four recognisers hear all words of all 18 clips (two noises of the engine). No clicks in the 18 clips, if not in `T` itself (a0199, one).
+- **Bands** (`data/bands.txt`): `M` and `R` are within 0.7 dB of `T` in all bands up to 14 kHz on all 20 sentences; on the six sentences within 1.0 dB.
+- **Likeness** (M, `data/likeness.txt`; highest of the ten readers, three models; limit 0.35): all 20 sentences of a form together: woman `T` 0.19, 0.316, 0.16; `M` 0.21, 0.315, 0.17; `R` 0.20, 0.318, 0.16; man `T` 0.20, 0.284, 0.17; `M` 0.22, 0.277, 0.19; `R` 0.22, 0.276, 0.18. Three clips of the page: 0.31 or less. **All under 0.35.** The melody and the rhythm of the readers do not bring our voices nearer to one reader.
+- **The page** `snapshots/melody-ear-1/` (M, `data/page-test.txt`): all tests passed in Chromium at 390 pixels, also 320 pixels and text of two times the size, light and dark, keyboard, without storage. 1.0 MB of clips, all -24.3 LUFS, the same length in a question. I looked at both screenshots. WebKit of Playwright is not installed here: **Safari and an iPhone are not tested (N).**

@@ -1,7 +1,9 @@
 """Wrong words from hear.py.   python3 words.py <heard.json> <texts.json> [id,id,... only these]      %, paired differences against T with the standard error over the texts; clear speech: each word that two or more of the four recognisers miss"""
 import json, os, sys, numpy as np; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + '/../../clear-words-20261231/scripts'); from words import clean, align
 J, T = json.load(open(sys.argv[1])), json.load(open(sys.argv[2])); only = sys.argv[3].split(',') if len(sys.argv) > 3 else None; NAME = ('Whisper', 'Parakeet', 'Zipformer', 'Moonshine')
-def n(a, h): a, b = clean(a), clean(h); return 0 if ''.join(a) == ''.join(b) else min(align(a, b)[0], len(a))
+def once(h): # Whisper in a short window says a sentence two times now and then: only the first one counts
+    v = h.split(); k = next((k for k in range(5, len(v)) if clean(' '.join(v[k:k + 3])) == clean(' '.join(v[:3]))), None); return ' '.join(v[:k])
+def n(a, h): a, b = clean(a), clean(once(h)); return 0 if ''.join(a) == ''.join(b) else min(align(a, b)[0], len(a))
 for p in 'wm':
     I = [i for i in T if all(i in J.get(p + k, {}) for k in 'TMR') and (not only or i in only)]
     if not I: continue
@@ -12,7 +14,7 @@ for p in 'wm':
         for k in 'TMR':
             for c in (c for c in C if c.startswith('clear')):
                 miss = {}
-                for r, h in zip(NAME, J[p + k][i][c]):
+                for r, h in zip(NAME, map(once, J[p + k][i][c])):
                     if ''.join(clean(h)) == ''.join(clean(T[i])): continue
                     for a, b in align(clean(T[i]), clean(h))[1]:
                         if a is not None and (b is None or clean(T[i])[a] != clean(h)[b]): miss.setdefault(a, []).append(f'{r}: {clean(h)[b] if b is not None else "nothing"}')

@@ -1,0 +1,23 @@
+ok   light no sideways scroll 
+ok   all targets 48 pixels or more 
+ok   18 players, 24 answers 
+ok   every clip plays, one at a time 18
+ok   a second tap stops it 
+ok   at the end the button goes back 
+ok   text before any answer 
+ok   text ME1: A C - B B A
+ok   copied Copied. Now paste it in your message.
+ok   answers stay after a reload 
+ok   the first Tab goes to the first clip 
+ok   Enter plays 
+ok   arrow keys choose an answer ME1: B ? ? ? ? ?
+ok   groups and fields have names 
+ok   no sideways scroll at 320 pixels, text 100% 
+ok   no sideways scroll at 390 pixels, text 200% 
+ok   no faults in the console 
+ok   works without storage 
+ok   dark no sideways scroll 
+ok   dark: no faults 
+ok   the page does not name or load the key 
+ok   the only files: page and clips 
+all passed
