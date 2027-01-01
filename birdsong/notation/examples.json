@@ -1,0 +1,83 @@
+[
+ {
+  "name": "Blackbird",
+  "file": "audio/blackbird.mp3",
+  "by": "Piotrek Zyla",
+  "place": "Przewłoka, Poland",
+  "licence": "public domain",
+  "url": "https://archive.org/details/aporee_64630_74665",
+  "at": 93.5
+ },
+ {
+  "name": "Robin",
+  "file": "audio/robin.mp3",
+  "by": "Jonas Spieker",
+  "place": "Cologne, Germany",
+  "licence": "public domain",
+  "url": "https://archive.org/details/aporee_71935_84008",
+  "at": 24
+ },
+ {
+  "name": "Song thrush",
+  "file": "audio/song-thrush.mp3",
+  "by": "TonyW",
+  "place": "Dartington, Devon",
+  "licence": "public domain",
+  "url": "https://archive.org/details/aporee_27761_31993",
+  "at": 98.5
+ },
+ {
+  "name": "Skylark",
+  "file": "audio/skylark.mp3",
+  "by": "david m",
+  "place": "Malton, North Yorkshire",
+  "licence": "CC BY 3.0",
+  "url": "https://archive.org/details/aporee_65919_76158",
+  "at": 27.5
+ },
+ {
+  "name": "Wren",
+  "file": "audio/wren.mp3",
+  "by": "david m",
+  "place": "Malton, North Yorkshire",
+  "licence": "CC BY 3.0",
+  "url": "https://archive.org/details/aporee_43420_49458",
+  "at": 92
+ },
+ {
+  "name": "Chiffchaff",
+  "file": "audio/chiffchaff.mp3",
+  "by": "Vincent Duseigne",
+  "place": "Genappe, Belgium",
+  "licence": "CC BY 3.0",
+  "url": "https://archive.org/details/aporee_35989_41273",
+  "at": 140.5
+ },
+ {
+  "name": "Blackcap",
+  "file": "audio/blackcap.mp3",
+  "by": "Piotrek Zyla",
+  "place": "Kraków, Poland",
+  "licence": "public domain",
+  "url": "https://archive.org/details/aporee_51783_73338",
+  "at": 131
+ },
+ {
+  "name": "Nightingale",
+  "file": "audio/nightingale.mp3",
+  "by": "Peter Stets",
+  "place": "Braunschweig, Germany",
+  "licence": "public domain",
+  "url": "https://archive.org/details/aporee_68069_78822",
+  "at": 112
+ },
+ {
+  "name": "Tawny owl",
+  "file": "audio/tawny-owl.mp3",
+  "by": "jeff42",
+  "place": "Colombier, France",
+  "licence": "public domain",
+  "url": "https://archive.org/details/aporee_43984_50047",
+  "at": 39.5
+ }
+]

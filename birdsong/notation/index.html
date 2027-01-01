@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Birdsong to notation</title>
+<link rel="stylesheet" href="../../lucidleangoose/docs/studies/picture-house/gestures.css">
+<script src="../../lucidleangoose/docs/studies/picture-house/gestures.js"></script>
+<script src="../../third_party/abcjs/abcjs-basic-min.js"></script>
+<style>
+:root { --ink: #1d2a33; --dim: #56636b; --page: #faf7ee; --line: #cfc8b4; --mark: #b32e0c; --deep: #1f4e5f; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
+main { max-width: 64rem; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+h1 { font: 600 1.7rem/1.2 Georgia, serif; margin: 0 0 .25rem; } h2 { font: 600 1.15rem/1.3 Georgia, serif; margin: 2rem 0 .5rem; }
+p { margin: .5rem 0; max-width: 44rem; } .dim { color: var(--dim); font-size: .92rem; } a { color: var(--deep); }
+.bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; margin: .75rem 0; }
+.picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .75rem; margin: .75rem 0; }
+label { display: grid; gap: .2rem; font-size: .92rem; color: var(--dim); }
+button, select, input[type=text], .file { font: inherit; font-size: 1rem; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: .3rem; min-height: 2.75rem; padding: 0 .9rem; width: 100%; }
+.bar button, .bar .file { width: auto; } button { cursor: pointer; } button:disabled { opacity: .5; cursor: default; }
+.file { display: inline-flex; align-items: center; position: relative; cursor: pointer; } .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; } .file:focus-within { outline: 3px solid #2f86a8; outline-offset: 2px; }
+#play { background: var(--deep); border-color: var(--deep); color: #fff; }
+input[type=range] { width: 100%; min-height: 2.75rem; accent-color: var(--deep); }
+:focus-visible { outline: 3px solid #2f86a8; outline-offset: 2px; }
+.scope { position: relative; border: 1px solid var(--line); overflow: hidden; } .scope canvas { display: block; width: 100%; height: 11rem; touch-action: pan-x pan-y; }
+#head { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); opacity: 0; }
+#paper { margin: 1rem 0; overflow-x: auto; } #paper svg { display: block; } #status { min-height: 3rem; } [hidden] { display: none !important; }
+@media print { header p, .tools, .scope, .bar, .picks, #status, #part, .notes, .dim:not(#credit) { display: none !important; } main { max-width: none; padding: 0; } h1 { display: none; } body { background: #fff; } }
+</style>
+</head>
+<body>
+<main>
+<header><h1>Birdsong to notation</h1>
+<p>Turns a recording of a bird into notes that a person can play or sing. Your recording stays on this device.</p></header>
+<div class="bar tools">
+<label>Example bird<select id="bird" disabled data-wait><option value="">Your recording</option></select></label>
+<span class="file">Open a file<input type="file" id="file" accept="audio/*,video/mp4" aria-label="Open an audio file"></span>
+<button id="record" disabled data-wait>Record</button>
+</div>
+<div id="part" class="picks tools" hidden>
+<label><span>Start at <output id="start-out"></output></span><input type="range" id="start" min="0" max="1" step="0.5" value="0"></label>
+<label>Length<select id="length"><option value="6">6 seconds</option><option value="12" selected>12 seconds</option><option value="25">25 seconds</option></select></label>
+</div>
+<div class="scope"><canvas id="spec" role="img" aria-label="Spectrogram of the recording with the detected notes marked in red"></canvas><div id="head"></div></div>
+<p class="dim">Grey: the recording, 400 Hz to 10 kHz. Red: the notes that are in the score. Numbers: phrases.</p>
+<div class="bar"><button id="play" disabled>Play the score</button><button id="hear" disabled>Play the recording</button></div>
+<p class="dim" id="hear-note"></p>
+<div class="picks tools">
+<label>Player<select id="player"></select></label>
+<label>Speed<select id="slow"><option value="1">As the bird</option><option value="2">2 times slower</option><option value="4" selected>4 times slower</option><option value="8">8 times slower</option></select></label>
+<label>Detail<select id="detail"><option value="full">All notes</option><option value="playable" selected>Playable</option><option value="simple">Simple tune</option></select></label>
+<label>Pitches<select id="scale"><option value="sung">Nearest semitone</option><option value="key">Fit to one major key</option></select></label>
+<label>Lowest bird pitch<select id="low"><option value="350">350 Hz (owls, pigeons)</option><option value="600">600 Hz</option><option value="1000" selected>1000 Hz (songbirds)</option><option value="2000">2000 Hz</option></select></label>
+<label>Sensitivity<input type="range" id="sens" min="0" max="100" value="50"></label>
+<label>Title<input type="text" id="title"></label>
+</div>
+<p id="status" role="status">Loading…</p>
+<div id="paper"></div>
+<p class="dim" id="credit"></p>
+<div class="bar tools"><button id="xml" disabled>Save MusicXML</button><button id="abc" disabled>Save ABC</button><button id="print" disabled>Print</button></div>
+<div class="notes">
+<h2>How to read the score</h2>
+<p>There is no time signature, because most birds do not keep bars. Each bar line is the end of a phrase, and the number above it gives its start time. A curve over full-size notes is a slide from one to the next. A dot is a short note. "tr" is a fast warble: the small note shows the upper pitch. Other small notes are too short to have their own beat.</p>
+<p>MusicXML opens in MuseScore, Sibelius, Dorico and Finale, where you can correct it.</p>
+<h2>Limits</h2>
+<p>One bird at a time: it follows the loudest singer. Noisy calls (crows, magpies, sparrows) have no clear pitch, so the notes are only a rough guide. Very fast rattles, as in wren song, can be missed. Check the red marks against the grey picture. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/birdsong-notation-20270101.md">Method and tests</a>. See also the <a href="../">modelled blackbird voice</a>.</p>
+</div>
+</main>
+<script type="module" src="page.js"></script>
+</body>
+</html>
