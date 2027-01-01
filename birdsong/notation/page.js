@@ -45,10 +45,10 @@ function write() {
   const has = score.phrases.length > 0; for (const b of ['play', 'xml', 'abc', 'print']) $(b).disabled = !has; $('hear').disabled = !clip;
   if (!has) { $('paper').replaceChildren(); say('No clear bird was found here. Raise Sensitivity, or choose another part.'); return; }
   const credit = info.by ? `after a recording by ${info.by}` : '';
-  const width = $('paper').clientWidth, scale = width < 600 ? 0.85 : 1;
+  const width = $('sheet').clientWidth, scale = width < 600 ? 0.85 : 1;
   // Break the lines earlier until every line fits the screen.
   for (let perLine = Math.round(width / scale / 31); perLine > 4; perLine -= 2) {
-    ABCJS.renderAbc('paper', toABC(score, { title: $('title').value, credit, perLine }), { staffwidth: width / scale - 24, scale, paddingleft: 4, paddingright: 4, add_classes: true });
+    ABCJS.renderAbc('paper', toABC(score, { title: $('title').value, credit, perLine }), { staffwidth: width - 12, scale, paddingleft: 4, paddingright: 4, add_classes: true });
     if ($('paper').querySelector('svg').getBoundingClientRect().width <= width + 1) break;
   }
   const o = -score.sounds / 12, rec = Math.log2(score.slow), speed = score.slow === 1 ? 'the speed of the bird' : `${score.slow} times slower than the bird`;
