@@ -2780,7 +2780,7 @@ Record: `research/melody-ear-20270101/README.md`. Blind page: `snapshots/melody-
 
 ## Wrongly said words (1 January 2027; record: `research/words-20270101/README.md`; no person has judged)
 Persons with `words: 2` use `engine/words.js` round the old `readText`; all others keep the old words.
-- **Count before you repair:** 11 words in 1,000 were wrong (news 16, dialogue 3); now 1 (news 2). Half of all differences from a word list are only another correct accent.
+- **Count before you repair:** 11 words in 1,000 were wrong (news 16, dialogue 3); now 1 (news 2). Many differences from a word list are only another correct accent: read them by eye.
 - **The first form of CMUdict is often not the usual one** ("updates", "emails", "sometimes" had the stress on the wrong part; "houses" had S).
 - **The ending of the known word is the best route for an unknown word** (84 % right), then a known beginning, British spelling, two joined words; the letters alone give 60 %. Do not let "-er" or "-y" join to any word: "latter" became "latte" + r, "unity" became "unite" + y.
 - **After each repair run 5,000 sentences old against new and read each changed word.** Three of the worst new faults came from a good rule at a wrong place.

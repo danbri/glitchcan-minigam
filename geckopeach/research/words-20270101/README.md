@@ -16,7 +16,7 @@ Branch `wip/geckospeach-words` = `wip/geckospeach-melody-ear-check`. Start: the 
 | without news | 8.5 | 0.7 |
 | all, small faults counted too | 14.6 | 3.3 |
 
-- **Speech recognisers** (60 sentences with a changed word, woman and man, three recognisers): they write the changed words right in 85 % of the answers, before 66 % (+19.5, SE 4.7). Changed names: 61 %, before 15 %. All other words: 98 % both times.
+- **Speech recognisers** (60 sentences of the fresh set C with a changed word, woman and man, three recognisers): they write the changed words right in 85 % of the answers, before 66 % (+19.5, SE 4.7). Changed names: 61 %, before 15 %. All other words: 98 % both times.
 - **Nothing else moves:** 4,002 of 4,997 sentences have exactly the same words, sounds and marks; 60 of them as sound: the same samples. 45 older persons, 90 comparisons: the same samples.
 - **From right to wrong:** in a fresh set (1,400 sentences) 4 of 364 changed places (1.1 %; limit 2 %). All four are now repaired.
 - **Cost:** the page sends about 96 KB more (GitHub Pages packs text, not the `.bin` file); without packing it is 138 KB more, which is over 100 KB. First sound in Chromium 129 to 176 ms, before 135 to 177 ms.
@@ -41,7 +41,7 @@ Branch `wip/geckospeach-words` = `wip/geckospeach-melody-ear-check`. Start: the 
 | set | for choosing (A) | for the test (B) | source |
 |---|---|---|---|
 | `cv` | 1,500 sentences | 1,500 others | Common Voice sentence collector, CC0 |
-| `talk` | 200 | 200 | everyday dialogue, messages and letters that I write before I see any fault |
+| `talk` | 197 | 190 | everyday dialogue, messages and letters that I write before I see any fault |
 | `news` | 600 | 600 | English Wikinews, CC BY 2.5, dump of July 2023 |
 | `story` | 600 | 600 | LibriTTS texts (CC BY 4.0) with the sounds that the readers said |
 | `hard` | | about 250 | sentences that I write for the kinds in the task; counted alone, never in the number per 1,000 |
@@ -102,7 +102,7 @@ Building the word part 0.6 ms; one sentence 0.1 to 5 ms (before 0.1 to 0.5 ms).
 ## 7. Forecasts and rules, looked at again
 - Forecast before: 7, 5, 20, 7; found 9.0, 3.3, 15.8, 8.6. "Half or less after": right, better than I thought. Changed sentences 5 to 8 %: wrong, it is 20 % in 5,000 sentences (995), because many changes are small faults or the more usual stress. Recognisers 30 -> 75 of 100: found 66 -> 85; they guess more than I thought.
 - Rule 1 met (92 % fewer, no set worse). Rule 2 met (1.1 %). Rule 3 met as the page is sent (96 KB), **not met without packing (138 KB)**. Rule 4 met. Rule 5 met. Rule 6 met.
-- **Weak points:** I knew old from new when I judged, against my plan in section 4. The same reader made the repair and the count. A name I do not know is "not sure" and is not in the number. 10 dialogue sentences fell out as doubles of set A.
+- **Weak points:** I knew old from new when I judged, against my plan in section 4. The same reader made the repair and the count. A name I do not know is "not sure" and is not in the number.
 
 ## 8. The question of four short words
 Trial (`scripts/four-words.py`, 20 questions of four short words, level against the older form): today 1 of 20 is more than 2 dB softer in the man ("Is it too late?" -2.2) and 1 of 20 in the woman ("Does he know her?" -2.1). With the repair for one to three words also on four words: none, and "Is it too late?" is at -0.3 dB.
