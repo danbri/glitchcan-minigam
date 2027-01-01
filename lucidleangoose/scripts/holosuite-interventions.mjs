@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { existsSync,readFileSync } from 'node:fs'
 import { resolve,sep } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
 const root=resolve(process.argv[2]??'../ana-preview/holosuite')
 const {latest,rounds}=JSON.parse(readFileSync(root+'/weights/index.json'))
@@ -60,7 +61,77 @@ try{
   const early=await step(12)
   assert.ok(early.activationVisible)
   assert.equal(early.ppo,round)
-  if(viewOnly){
+  if(process.env.RECIPE){
+    const {labRecipe}=await import('./ana-feedback-lab.mjs')
+    const recipe=labRecipe(process.env.RECIPE,pathToFileURL(root+sep),true,true)
+    assert.equal(recipe.round,round)
+    await edit(recipe.input)
+    const {isolated,changes,clamps}=await call('neural',{})
+    assert.deepEqual(isolated,recipe.input.isolate.map(x=>x.id))
+    assert.equal(changes.length,recipe.input.parameters.length)
+    assert.deepEqual(clamps,[])
+    const elbows=[]
+    for(const cue of ['quiet','guard','reach']){
+      await call('trial',{action:'restart',strengthPercent:100,limp:false,cues:cue==='quiet'?{}:{[cue]:1}})
+      for(let i=1;i<=7;i++){
+        const s=await step(48)
+        assert.equal(s.tick,i*48)
+        assert.ok(s.modified&&s.activationVisible)
+        const joints=await call('joints',{match:'elbow'})
+        const angles=joints.joints.map(j=>j.angleDeg)
+        if(i===1)elbows.push(angles)
+        console.log(JSON.stringify({cue,tick:s.tick,angles,head:s.levels.head,hips:s.levels.hips,
+          support:s.support,velocity:s.velocityMS}))
+        if(process.env.CAPTURE&&(i===2||i===7)){
+          const file=page.waitForEvent('download',{timeout:120000})
+          await page.evaluate(()=>document.querySelector('[data-action="capture"]').click())
+          await (await file).saveAs(process.env.CAPTURE+'-'+cue+'-'+s.tick+'.png')
+        }
+      }
+    }
+    for(const i of [0,1]){
+      assert.ok(elbows[1][i]>elbows[0][i]+10)
+      assert.ok(elbows[2][i]<elbows[0][i]-10)
+    }
+    if(process.argv.includes('--switch')){
+      // Match the entire history through 800 ms. Compare the reversal to
+      // continuing that same cue on the same body with no reset at the swap.
+      for(const first of ['guard','reach']){
+        const other=first==='guard'?'reach':'guard'
+        let prefix,control
+        for(const next of [first,other]){
+          await call('trial',{action:'restart',strengthPercent:100,limp:false,cues:{}})
+          await step(48)
+          await step(48)
+          await call('trial',{action:'step',ticks:48,cues:{[first]:1}})
+          const before=await step(48)
+          assert.equal(before.tick,192)
+          if(prefix)assert.deepEqual(before,prefix)
+          prefix=before
+          const samples=[]
+          for(let i=1;i<=6;i++){
+            const s=await call('trial',{action:'step',ticks:24,cues:{[next]:1}})
+            assert.equal(s.tick,192+24*i)
+            assert.equal(s.cues[next],1)
+            const {joints}=await call('joints',{match:'elbow'})
+            const angles=joints.map(j=>j.angleDeg)
+            samples.push(angles)
+            console.log(JSON.stringify({first,next,tick:s.tick,angles,support:s.support,
+              velocity:s.velocityMS,head:s.levels.head}))
+          }
+          if(control){
+            const sign=next==='guard'?1:-1
+            for(const i of [0,1])assert.ok(sign*(samples[3][i]-control[3][i])>10)
+          }
+          control=samples
+        }
+      }
+    }
+    await edit({reset:true})
+    await call('trial',{action:'restart',cues:{}})
+    assert.deepEqual(await step(12),early)
+    console.log('Verified matched intent changes and full reset at PPO',round)
+  }else if(viewOnly){
     const capture=async label=>{
       if(process.env.CAPTURE)await page.screenshot({path:process.env.CAPTURE+'-'+label+'.png'})
     }

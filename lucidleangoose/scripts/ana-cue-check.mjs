@@ -7,16 +7,19 @@ import {interventions} from '../src/holosuite/interventions.js'
 import {openRecorder,checkActivation} from './ana-muscle-record.mjs'
 import {verifyMuscleTape} from './ana-muscle-ppo.mjs'
 import {armParameters,headParameters} from './ana-arm-primitive.mjs'
+import {neckBalance} from './ana-feedback-lab.mjs'
 import {quiet,reference} from './ana-feedback-trials.mjs'
 import {bodies} from './ana-cohort.mjs'
 import {materialize} from './ana-feedback-evaluate.mjs'
 import {digest} from './ana-hardware-host.mjs'
 import {evaluateMotion} from './ana-recovery.mjs'
 
-export function overlay(actor,{head=false,arm=false}){
+export function overlay(actor,{head=false,arm=false,neck=false}){
   const lab=interventions(actor)
-  const parameters=[...head?headParameters(actor):[],...arm?armParameters(actor):[]]
-  if(parameters.length)lab.edit({setWeights(){}},{parameters})
+  const sink={setWeights(){}}
+  if(neck)lab.edit(sink,neckBalance(actor))
+  const parameters=[...(head?headParameters(actor):[]),...(arm?armParameters(actor):[])]
+  if(parameters.length)lab.edit(sink,{parameters})
   return {kind:lab.policy.kind,weights:Array.from(lab.policy.weights)}
 }
 
@@ -42,18 +45,24 @@ export function response(p,baseline,sign){
   }
   return latency
 }
-function report(actor,rows,create){
+function report(actor,rows,create,dose){
   const baseline=rows[0].path
-  return rows.map(({ticket,path},i)=>{
+  return rows.map(({ticket,path})=>{
     verifyMuscleTape(actor,path)
     const check=checkActivation(path,create(ticket.condition).condition.physical)
     const {report:r}=evaluateMotion(path,'balance')
-    const snapshots=[.2,.3,.5,.7].map(time=>{
+    const times=dose?[.2,.4,.8,1.2,1.4]:[.2,.3,.5,.7]
+    const snapshots=times.map(time=>{
       const j=Math.round(time/path[0].seconds)
-      return {tick:j,seconds:path[j].seconds*j,elbows:elbows(path,j),pitch:path[j].physics.headPitch*180/Math.PI}
+      const p=path[j].physics
+      return {tick:j,seconds:path[j].seconds*j,elbows:elbows(path,j),
+        pitch:p.headPitch*180/Math.PI,neckBend:angle(path,j,31),
+        ...(dose?{right:p.right,left:p.left,copZ:p.copZ,vz:p.vz}:{})}
     })
+    const sign=ticket.goals.guard?1:ticket.goals.reach?-1:0
     return {cue:ticket.id,snapshots,activationError:check.error,held:r.longest.stand,
-      effort:r.activationIntegral,latency:i?response(path,baseline,i===1?1:-1):null}
+      ...(dose?{standing:r.standing,grounded:r.groundedAt,goals:ticket.goals}:{}),
+      effort:r.activationIntegral,latency:sign?response(path,baseline,sign):null}
   })
 }
 
@@ -61,19 +70,25 @@ if(import.meta.main){
   const source=process.argv[2]?materialize(JSON.parse(readFileSync(process.argv[2]))):reference()
   const cohort=quiet(807721,7)
   const create=bodies(new WebAssembly.Module(readFileSync(new URL('../src/engine/ana/controller.wasm',import.meta.url))))
-  const groups=cohort.map(t=>['quiet','guard','reach'].map(id=>({...t,id,goals:id==='quiet'?{}:{[id]:1}})))
+  const dose=process.argv.includes('--dose')
+  const requests={quiet:{},guard:{guard:1},reach:{reach:1}}
+  if(dose)Object.assign(requests,{halfGuard:{guard:.5},halfReach:{reach:.5}})
+  const groups=cohort.map(t=>Object.entries(requests).map(([id,goals])=>({...t,id,goals})))
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',
     args:['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader',
       '--use-vulkan=swiftshader','--enable-features=Vulkan']})
   try{
     const session=await openRecorder(await browser.newPage(),{actor:source,tickets:groups[0]})
-    const variants=process.argv[2]?['original','arm']:['original','arm','combined']
+    const variants=dose?[process.argv.includes('--neck')?'neck-arm':'arm']:
+      process.argv.includes('--neck')?['neck','neck-arm']:
+      process.argv[2]?['original','arm']:['original','arm','combined']
     for(const name of variants){
-      const actor=overlay(source,{arm:name!=='original',head:name==='combined'})
+      const actor=overlay(source,{arm:name!=='original'&&name!=='neck',
+        head:name==='combined',neck:name.startsWith('neck')})
       for(const [index,tickets] of groups.entries()){
-        const rows=await session.record({actor,tickets},{blocks:9})
+        const rows=await session.record({actor,tickets},{blocks:dose?21:9})
         console.log(JSON.stringify({name,index,source:digest(JSON.stringify(source)),
-          actor:digest(JSON.stringify(actor)),rows:report(actor,rows,create)}))
+          actor:digest(JSON.stringify(actor)),rows:report(actor,rows,create,dose)}))
       }
     }
     await session.close()

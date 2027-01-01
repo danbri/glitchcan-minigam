@@ -88,3 +88,23 @@ The live fore-aft responses clear one second from the end of the impulse. None w
 ### Lateral correction experiments
 
 The [14-probe record](lateral-probes.json) includes the baseline, all gains, actor digests, capture hashes and measured outcomes for six practice bodies over 21 blocks. Run `node scripts/ana-lateral.mjs` to verify the recipes or append the recorder directory to repeat them. The reference holds 1.264 s on average and 1.442 s on the quiet body. Reassigning cell 50 to torso orientation and spine side-bend rate, with opposing oblique readouts of magnitude 0.16, kept the quiet torso nearly vertical at 2.1 s (up 0.997). However the centre of mass was moving sideways at 1.71 reference m/s, and mean hold fell to 1.022 s. A further seven variants fed sideways displacement and velocity into the obliques. One reached 1.683 s on the quiet body but averaged 1.076 s. None improved the six-case mean. Keep the lateral variants out of the incumbent. Measure torso alignment and motion over the feet together.
+
+## Trial 201 and head balance
+
+The [frozen recipe](feedback-201.json) scored 3.505 on the standard 14-block selection, versus 1.590 for 980. All six bodies passed the one-second stand at the end of that window. On the same bodies at 30 blocks, none still passed. Longest support averaged 1.822 s, with one body already grounded. Both tests used the Pixelbook's Intel WebGPU adapter.
+
+A [live stage capture](feedback-201-roll.png) showed a large sideways head tilt during the hold. See the [manual](../webmcp-ctrnn-manual-mode.md#neck-balance-and-elbow-cues-together) for a reproducible correction and matching elbow trials. The [measurement record](neck-201.json) includes hardware tape digests, all ten neck probes, software trials and actor hashes. To replay a probe, apply its edits to the frozen actor from a clean lab. In the in-app lab where 201 is itself an edit of 980, omit the probe's reset and apply it after loading 201. The option `--neck` reproduces neck-3.
+
+### What happens after the short stand?
+
+The [long test](../../../scripts/ana-long-hold.mjs) records 50 blocks with no cues or pushes, even after ground contact. The table uses SwiftShader, six standard bodies, independent restarts and full muscle strength. Loads are the highest single-tick values across the six bodies in body weights. Neck bend is the mean absolute relative J31 angle over the first 336 ticks. The visual head roll is measured in world coordinates. The arm-only run predates the neck measurement.
+
+| Controller | Mean hold (s) | First grounding range (s) | Peak head | Peak digits | Neck bend |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 980 | 0.400 | 1.576–1.599 | 13.40 | 0.39 | 20.22° |
+| 201 | 1.826 | 2.936–3.490 | 9.97 | 3.19 | 25.04° |
+| 201 + arm | 1.755 | 3.218–3.553 | 21.68 | 0.23 | — |
+| 201 + neck | 1.690 | 2.745–3.569 | 10.07 | 6.60 | 1.63° |
+| 201 + neck + arm | 1.693 | 2.766–3.452 | 9.20 | 3.32 | 1.67° |
+
+Every body grounded and none recovered to standing. The arm readout changes the landing even in quiet trials because its eight central inputs can be active with the intent released. Keep these edits experimental given the substantial new loads. The contact measures describe this simulator and have no validated injury interpretation.

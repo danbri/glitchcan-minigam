@@ -176,5 +176,18 @@ test('a single lab edit reproduces the frozen stance actor and optionally adds t
   assert.equal(input.parameters.length,155)
   assert.equal(digest(JSON.stringify(actor)),snapshot.actor)
   assert.deepEqual(labRecipe(file,root,true).actor,overlay(actor,{arm:true}))
+  const neck=labRecipe(file,root,false,true)
+  assert.equal(digest(JSON.stringify(neck.actor)),"0929ea18a06b67e048cc3fc46d7f7832c642b87fbd6d92b9119b44edddcb629d")
+  assert.deepEqual(labRecipe(file,root,true,true).actor,overlay(neck.actor,{arm:true}))
   assert.throws(()=>compileLab(snapshot,actor),/Wrong lab base/)
+})
+
+test('catalogue comparisons use authenticated menu bytes and reject unknown entries',async()=>{
+  const {catalogue}=await import('../scripts/ana-feedback-evaluate.mjs')
+  const {actor,snapshot}=catalogue(980)
+  assert.equal(snapshot.round,980)
+  assert.equal(snapshot.actor,digest(JSON.stringify(actor)))
+  assert.equal(snapshot.catalogueSha,'2541cc4a4bb0698f041b37ad2685b87fa9e1459564bf3ec8085c8cb8b6867e93')
+  assert.throws(()=>catalogue(-1),/Unknown catalogue/)
+  assert.throws(()=>catalogue('980'),/Unknown catalogue/)
 })

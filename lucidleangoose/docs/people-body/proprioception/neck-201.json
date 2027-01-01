@@ -1,0 +1,5584 @@
+{
+  "recipe": "feedback-201.json",
+  "quietSeed": 1907,
+  "level": 0,
+  "neckBendTicks": [
+    1,
+    336
+  ],
+  "intel": {
+    "selection": {
+      "actor": "80374fdbbd781c4229c1c2c127204f1ad89097ef49dff248200505f4c06983f3",
+      "blocks": 14,
+      "meta": {
+        "id": "ebe51b7e677cca95af6299450388f9891e26dd97e50f2abac247ed68ae4835bb",
+        "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+        "adapter": {
+          "name": "intel gen-9",
+          "limit": 134217728,
+          "maxBodies": 286
+        },
+        "ms": 28639,
+        "sha": "a704d6f4712ae22f997420bbbf96ae555c08d26d4359d5c5741f38e03adf53f2"
+      },
+      "metrics": {
+        "held": 1.2528308912826525,
+        "worst": 1.251874328565488,
+        "standing": 6,
+        "quiet": 1.2541666666666635,
+        "falls": 0,
+        "quality": 0.9109469032352124,
+        "head": 0,
+        "digits": 0
+      },
+      "stanceScore": 3.5046411417043615,
+      "maxActivationError": 1.4954218863216795e-08,
+      "trials": [
+        {
+          "id": "test-0",
+          "held": 1.2541666666666635,
+          "standing": true,
+          "grounded": null,
+          "exit": null,
+          "effort": 0.02607721694549817,
+          "variation": 0.26723489648831916,
+          "head": 0,
+          "digits": 0
+        },
+        {
+          "id": "test-1",
+          "held": 1.2534623968841239,
+          "standing": true,
+          "grounded": null,
+          "exit": null,
+          "effort": 0.026014790388842,
+          "variation": 0.26490135093463507,
+          "head": 0,
+          "digits": 0
+        },
+        {
+          "id": "test-2",
+          "held": 1.2532343226426448,
+          "standing": true,
+          "grounded": null,
+          "exit": null,
+          "effort": 0.02598619991313215,
+          "variation": 0.2632069889406032,
+          "head": 0,
+          "digits": 0
+        },
+        {
+          "id": "test-3",
+          "held": 1.2522408291260831,
+          "standing": true,
+          "grounded": null,
+          "exit": null,
+          "effort": 0.02602256827896122,
+          "variation": 0.26769881645909066,
+          "head": 0,
+          "digits": 0
+        },
+        {
+          "id": "test-4",
+          "held": 1.251874328565488,
+          "standing": true,
+          "grounded": null,
+          "exit": null,
+          "effort": 0.0260212033272603,
+          "variation": 0.26762125278204896,
+          "head": 0,
+          "digits": 0
+        },
+        {
+          "id": "test-5",
+          "held": 1.2520068038109107,
+          "standing": true,
+          "grounded": null,
+          "exit": null,
+          "effort": 0.02601797724860157,
+          "variation": 0.2686211248711499,
+          "head": 0,
+          "digits": 0
+        }
+      ]
+    },
+    "long": {
+      "actor": "80374fdbbd781c4229c1c2c127204f1ad89097ef49dff248200505f4c06983f3",
+      "blocks": 30,
+      "meta": {
+        "id": "d45f96025e5210e82d544bd13da3a18445da07d31b8e6c8e909c1f2b52d808a6",
+        "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+        "adapter": {
+          "name": "intel gen-9",
+          "limit": 134217728,
+          "maxBodies": 286
+        },
+        "ms": 64808,
+        "sha": "652acbe2054da18f5b02522ace4ef4614557156fb0c4c4438161d797a1b88dbe"
+      },
+      "metrics": {
+        "held": 1.8216637252003238,
+        "worst": 1.623791979503753,
+        "standing": 0,
+        "quiet": 2.0208333333333286,
+        "falls": 1,
+        "quality": 0.6481090977835203,
+        "head": 0,
+        "digits": 0
+      },
+      "maxActivationError": 2.980986957279441e-08,
+      "trials": [
+        {
+          "id": "test-0",
+          "held": 2.0208333333333286,
+          "standing": false,
+          "grounded": null,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.06423714410797764,
+          "variation": 0.3939887029059298,
+          "head": 0,
+          "digits": 0
+        },
+        {
+          "id": "test-1",
+          "held": 1.6365804716792633,
+          "standing": false,
+          "grounded": null,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.06346752979077545,
+          "variation": 0.4661150173557165,
+          "head": 0,
+          "digits": 0
+        },
+        {
+          "id": "test-2",
+          "held": 1.623791979503753,
+          "standing": false,
+          "grounded": null,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.06391239622334463,
+          "variation": 0.46402733031619187,
+          "head": 0,
+          "digits": 0
+        },
+        {
+          "id": "test-3",
+          "held": 2.0218905081570644,
+          "standing": false,
+          "grounded": null,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.0640728369166949,
+          "variation": 0.3884004271708103,
+          "head": 0,
+          "digits": 0
+        },
+        {
+          "id": "test-4",
+          "held": 1.7967099998016332,
+          "standing": false,
+          "grounded": 2.9321309024540363,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.06513256980316802,
+          "variation": 0.4295917751745966,
+          "head": 0,
+          "digits": 0
+        },
+        {
+          "id": "test-5",
+          "held": 1.830176058726901,
+          "standing": false,
+          "grounded": null,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.060723229254537825,
+          "variation": 0.4519662090576045,
+          "head": 0,
+          "digits": 0
+        }
+      ]
+    },
+    "nod-0": {
+      "edits": {
+        "reset": true,
+        "parameters": [
+          {
+            "target": "muscle",
+            "id": 34,
+            "field": "bias",
+            "value": 0.21636495590209961
+          },
+          {
+            "target": "muscle",
+            "id": 35,
+            "field": "bias",
+            "value": 0.0257791246175766
+          },
+          {
+            "target": "muscle",
+            "id": 70,
+            "field": "bias",
+            "value": 0.2681800663471222
+          },
+          {
+            "target": "muscle",
+            "id": 71,
+            "field": "bias",
+            "value": 0.050797719240188596
+          }
+        ]
+      },
+      "actor": "d1bcce4d750a0d3d9e0cf7787c7322e7c2a2ccf1119ceba692bbb38e8de2e6c3",
+      "blocks": 30,
+      "meta": {
+        "id": "eb2f21a3156fc8e084feeb534a8d66e1d07428bc117d925b2d71c787f4041a24",
+        "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+        "adapter": {
+          "name": "intel gen-9",
+          "limit": 134217728,
+          "maxBodies": 286
+        },
+        "ms": 62307,
+        "sha": "a47dc8db297482b91142677429780a57b1cbd113f339d64f4bbb021e0efbf9ea"
+      },
+      "metrics": {
+        "held": 1.6634542424657752,
+        "worst": 1.5113756116919561,
+        "standing": 0,
+        "quiet": 1.6833333333333287,
+        "falls": 0,
+        "quality": 0.6198523916897148,
+        "head": 0,
+        "digits": 0
+      },
+      "maxActivationError": 2.991849445965755e-08,
+      "trials": [
+        {
+          "id": "test-0",
+          "held": 1.6833333333333287,
+          "standing": false,
+          "grounded": null,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.06095170853440761,
+          "variation": 0.43449166748362605,
+          "head": 0,
+          "digits": 0
+        },
+        {
+          "id": "test-1",
+          "held": 1.5158149915807955,
+          "standing": false,
+          "grounded": null,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.0613761517031185,
+          "variation": 0.4480386396360958,
+          "head": 0,
+          "digits": 0
+        },
+        {
+          "id": "test-2",
+          "held": 1.5113756116919561,
+          "standing": false,
+          "grounded": null,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.061295610011052354,
+          "variation": 0.4419122255207831,
+          "head": 0,
+          "digits": 0
+        },
+        {
+          "id": "test-3",
+          "held": 1.7265114421505798,
+          "standing": false,
+          "grounded": null,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.06093001330271098,
+          "variation": 0.4353651643516076,
+          "head": 0,
+          "digits": 0
+        },
+        {
+          "id": "test-4",
+          "held": 1.8549367127581677,
+          "standing": false,
+          "grounded": null,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.06313824331299421,
+          "variation": 0.38159861115041294,
+          "head": 0,
+          "digits": 0
+        },
+        {
+          "id": "test-5",
+          "held": 1.6887533632798242,
+          "standing": false,
+          "grounded": null,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.06102623000754158,
+          "variation": 0.4423856739804286,
+          "head": 0,
+          "digits": 0
+        }
+      ]
+    },
+    "nod-1": {
+      "edits": {
+        "reset": true,
+        "parameters": [
+          {
+            "target": "muscle",
+            "id": 34,
+            "field": "bias",
+            "value": 0.2283649559020996
+          },
+          {
+            "target": "muscle",
+            "id": 35,
+            "field": "bias",
+            "value": 0.0322791246175766
+          },
+          {
+            "target": "muscle",
+            "id": 70,
+            "field": "bias",
+            "value": 0.2561800663471222
+          },
+          {
+            "target": "muscle",
+            "id": 71,
+            "field": "bias",
+            "value": 0.0442977192401886
+          },
+          {
+            "target": "central",
+            "field": "sensor",
+            "id": 50,
+            "from": 475,
+            "value": 1
+          },
+          {
+            "target": "central",
+            "field": "sensor",
+            "id": 50,
+            "from": 479,
+            "value": 0.85
+          },
+          {
+            "target": "central",
+            "field": "tau",
+            "id": 50,
+            "value": 0.018
+          },
+          {
+            "target": "muscle",
+            "field": "central",
+            "id": 34,
+            "from": 50,
+            "value": -0.115
+          },
+          {
+            "target": "muscle",
+            "field": "central",
+            "id": 35,
+            "from": 50,
+            "value": -0.056
+          },
+          {
+            "target": "muscle",
+            "field": "central",
+            "id": 70,
+            "from": 50,
+            "value": 0.115
+          },
+          {
+            "target": "muscle",
+            "field": "central",
+            "id": 71,
+            "from": 50,
+            "value": 0.056
+          }
+        ],
+        "isolate": [
+          {
+            "id": 50
+          }
+        ]
+      },
+      "actor": "fc44391a8fb033b877f03360c071337c7308dedfa8c77428bc3cfa0be99d8b63",
+      "blocks": 30,
+      "meta": {
+        "id": "1b2aebc8502ca7af694a34f75a8d309a29184cd795b7a3df6cfa915249179d1f",
+        "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+        "adapter": {
+          "name": "intel gen-9",
+          "limit": 134217728,
+          "maxBodies": 286
+        },
+        "ms": 63227,
+        "sha": "6ca70626e547f2a570c69f4da474351393480ed4b639fcc2cb7da57fdc5d6689"
+      },
+      "metrics": {
+        "held": 1.6566048751557563,
+        "worst": 1.5222126387208272,
+        "standing": 0,
+        "quiet": 1.5624999999999958,
+        "falls": 6,
+        "quality": 0.6131537467056426,
+        "head": 14.724930763244629,
+        "digits": 3.997709274291992
+      },
+      "maxActivationError": 2.9822130098722255e-08,
+      "trials": [
+        {
+          "id": "test-0",
+          "held": 1.5624999999999958,
+          "standing": false,
+          "grounded": 2.720833333333333,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.06618335994020867,
+          "variation": 0.4989991385656096,
+          "head": 4.452909469604492,
+          "digits": 3.5267484188079834
+        },
+        {
+          "id": "test-1",
+          "held": 1.8364681628767274,
+          "standing": false,
+          "grounded": 2.9774937334622953,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.06507096305044685,
+          "variation": 0.39920722769843947,
+          "head": 0,
+          "digits": 0
+        },
+        {
+          "id": "test-2",
+          "held": 1.8486247151273467,
+          "standing": false,
+          "grounded": 2.985279100779985,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.06498321059939606,
+          "variation": 0.3954589813955693,
+          "head": 0,
+          "digits": 0
+        },
+        {
+          "id": "test-3",
+          "held": 1.5601007007384757,
+          "standing": false,
+          "grounded": 2.716655353552595,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.06606769774231096,
+          "variation": 0.4978046846142018,
+          "head": 14.604884147644043,
+          "digits": 2.247164487838745
+        },
+        {
+          "id": "test-4",
+          "held": 1.5222126387208272,
+          "standing": false,
+          "grounded": 2.6867468978514997,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.0662881888088671,
+          "variation": 0.5098765169072489,
+          "head": 14.724930763244629,
+          "digits": 3.997709274291992
+        },
+        {
+          "id": "test-5",
+          "held": 1.6097230334711636,
+          "standing": false,
+          "grounded": 2.7577425612180604,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.0659029457485512,
+          "variation": 0.5051057577231742,
+          "head": 0,
+          "digits": 2.599642038345337
+        }
+      ]
+    },
+    "nod-2": {
+      "edits": {
+        "reset": true,
+        "parameters": [
+          {
+            "target": "muscle",
+            "id": 34,
+            "field": "bias",
+            "value": 0.2283649559020996
+          },
+          {
+            "target": "muscle",
+            "id": 35,
+            "field": "bias",
+            "value": 0.0322791246175766
+          },
+          {
+            "target": "muscle",
+            "id": 70,
+            "field": "bias",
+            "value": 0.2561800663471222
+          },
+          {
+            "target": "muscle",
+            "id": 71,
+            "field": "bias",
+            "value": 0.0442977192401886
+          }
+        ]
+      },
+      "actor": "da1bf767379330b14ab49dc96d8b5b1f7712b54f70e27a5b324d2f410de39160",
+      "blocks": 30,
+      "meta": {
+        "id": "100f2ebbda0a890f211dc89b62e464ff16f307c3ba1b928e0ab55aae27de56c9",
+        "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+        "adapter": {
+          "name": "intel gen-9",
+          "limit": 134217728,
+          "maxBodies": 286
+        },
+        "ms": 62160,
+        "sha": "57e5c371483ff0df65624ddf8fe8ad45ddab0e4efca9637934666317751de76c"
+      },
+      "metrics": {
+        "held": 1.7786377265830462,
+        "worst": 1.636282687038397,
+        "standing": 0,
+        "quiet": 1.8666666666666614,
+        "falls": 2,
+        "quality": 0.6512734095708508,
+        "head": 0,
+        "digits": 1.0110331773757935
+      },
+      "maxActivationError": 2.9845836246877866e-08,
+      "trials": [
+        {
+          "id": "test-0",
+          "held": 1.8666666666666614,
+          "standing": false,
+          "grounded": null,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.06485593071536364,
+          "variation": 0.3972713931129532,
+          "head": 0,
+          "digits": 0
+        },
+        {
+          "id": "test-1",
+          "held": 1.6449091254791577,
+          "standing": false,
+          "grounded": null,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.06330813128223248,
+          "variation": 0.46651316175502283,
+          "head": 0,
+          "digits": 0
+        },
+        {
+          "id": "test-2",
+          "held": 1.636282687038397,
+          "standing": false,
+          "grounded": null,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.06381976037232927,
+          "variation": 0.4635121088493156,
+          "head": 0,
+          "digits": 0
+        },
+        {
+          "id": "test-3",
+          "held": 1.851319498209658,
+          "standing": false,
+          "grounded": 2.982912539811961,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.0648969722419111,
+          "variation": 0.40953887829351926,
+          "head": 0,
+          "digits": 0
+        },
+        {
+          "id": "test-4",
+          "held": 1.7218470831432315,
+          "standing": false,
+          "grounded": 2.857267985795635,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.06531220246387645,
+          "variation": 0.4685237613742233,
+          "head": 0,
+          "digits": 1.0110331773757935
+        },
+        {
+          "id": "test-5",
+          "held": 1.9508012989611723,
+          "standing": false,
+          "grounded": null,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.06393493398758028,
+          "variation": 0.41068975045616746,
+          "head": 0,
+          "digits": 0
+        }
+      ]
+    },
+    "nod-3": {
+      "edits": {
+        "reset": true,
+        "parameters": [
+          {
+            "target": "muscle",
+            "id": 34,
+            "field": "bias",
+            "value": 0.22336495590209962
+          },
+          {
+            "target": "muscle",
+            "id": 35,
+            "field": "bias",
+            "value": 0.029779124617576598
+          },
+          {
+            "target": "muscle",
+            "id": 70,
+            "field": "bias",
+            "value": 0.2611800663471222
+          },
+          {
+            "target": "muscle",
+            "id": 71,
+            "field": "bias",
+            "value": 0.0467977192401886
+          },
+          {
+            "target": "central",
+            "field": "sensor",
+            "id": 50,
+            "from": 475,
+            "value": 1
+          },
+          {
+            "target": "central",
+            "field": "sensor",
+            "id": 50,
+            "from": 479,
+            "value": 1.35
+          },
+          {
+            "target": "central",
+            "field": "tau",
+            "id": 50,
+            "value": 0.018
+          },
+          {
+            "target": "muscle",
+            "field": "central",
+            "id": 34,
+            "from": 50,
+            "value": -0.17
+          },
+          {
+            "target": "muscle",
+            "field": "central",
+            "id": 35,
+            "from": 50,
+            "value": -0.08
+          },
+          {
+            "target": "muscle",
+            "field": "central",
+            "id": 70,
+            "from": 50,
+            "value": 0.17
+          },
+          {
+            "target": "muscle",
+            "field": "central",
+            "id": 71,
+            "from": 50,
+            "value": 0.08
+          }
+        ],
+        "isolate": [
+          {
+            "id": 50
+          }
+        ]
+      },
+      "actor": "41d38db8daf8c20d3933cdeb6697e04f41ce6e8e3e0cac05a86d78378fdec985",
+      "blocks": 30,
+      "meta": {
+        "id": "34869f00b8ea07c625d38aa35e31251c8659ece378f30dc6e91980ab73197e0c",
+        "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+        "adapter": {
+          "name": "intel gen-9",
+          "limit": 134217728,
+          "maxBodies": 286
+        },
+        "ms": 63233,
+        "sha": "fd7a552dfa905e41c23cf95d417bc3a46b92ab815a82b6128ce1996da29a49be"
+      },
+      "metrics": {
+        "held": 1.6878147664292182,
+        "worst": 1.5638031479754948,
+        "standing": 0,
+        "quiet": 1.6249999999999956,
+        "falls": 4,
+        "quality": 0.6121950481202773,
+        "head": 12.387797355651855,
+        "digits": 3.928006887435913
+      },
+      "maxActivationError": 2.984616098711257e-08,
+      "trials": [
+        {
+          "id": "test-0",
+          "held": 1.6249999999999956,
+          "standing": false,
+          "grounded": 2.779166666666667,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.06613168640262458,
+          "variation": 0.5046356391092169,
+          "head": 0,
+          "digits": 2.906730890274048
+        },
+        {
+          "id": "test-1",
+          "held": 1.8406324897766746,
+          "standing": false,
+          "grounded": null,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.06408068465435113,
+          "variation": 0.4124935294460538,
+          "head": 0,
+          "digits": 0
+        },
+        {
+          "id": "test-2",
+          "held": 1.8111525925234144,
+          "standing": false,
+          "grounded": null,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.06238621997083739,
+          "variation": 0.4077967056399029,
+          "head": 0,
+          "digits": 0
+        },
+        {
+          "id": "test-3",
+          "held": 1.6183444602327122,
+          "standing": false,
+          "grounded": 2.7665785759762263,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.06601833019660036,
+          "variation": 0.5077960842239981,
+          "head": 0,
+          "digits": 1.7402222156524658
+        },
+        {
+          "id": "test-4",
+          "held": 1.5638031479754948,
+          "standing": false,
+          "grounded": 2.7200193052552337,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.06614713506590159,
+          "variation": 0.5023011079759226,
+          "head": 12.387797355651855,
+          "digits": 3.6428017616271973
+        },
+        {
+          "id": "test-5",
+          "held": 1.6679559080670188,
+          "standing": false,
+          "grounded": 2.8076564537287947,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.06582525789835955,
+          "variation": 0.5016741220867009,
+          "head": 0,
+          "digits": 3.928006887435913
+        }
+      ]
+    },
+    "nod-4": {
+      "edits": {
+        "reset": true,
+        "parameters": [
+          {
+            "target": "muscle",
+            "id": 34,
+            "field": "bias",
+            "value": 0.2413649559020996
+          },
+          {
+            "target": "muscle",
+            "id": 35,
+            "field": "bias",
+            "value": 0.0387791246175766
+          },
+          {
+            "target": "muscle",
+            "id": 70,
+            "field": "bias",
+            "value": 0.2431800663471222
+          },
+          {
+            "target": "muscle",
+            "id": 71,
+            "field": "bias",
+            "value": 0.0377977192401886
+          },
+          {
+            "target": "central",
+            "field": "sensor",
+            "id": 50,
+            "from": 475,
+            "value": 1
+          },
+          {
+            "target": "central",
+            "field": "sensor",
+            "id": 50,
+            "from": 479,
+            "value": 1.25
+          },
+          {
+            "target": "central",
+            "field": "tau",
+            "id": 50,
+            "value": 0.018
+          },
+          {
+            "target": "muscle",
+            "field": "central",
+            "id": 34,
+            "from": 50,
+            "value": -0.21
+          },
+          {
+            "target": "muscle",
+            "field": "central",
+            "id": 35,
+            "from": 50,
+            "value": -0.08
+          },
+          {
+            "target": "muscle",
+            "field": "central",
+            "id": 70,
+            "from": 50,
+            "value": 0.21
+          },
+          {
+            "target": "muscle",
+            "field": "central",
+            "id": 71,
+            "from": 50,
+            "value": 0.08
+          }
+        ],
+        "isolate": [
+          {
+            "id": 50
+          }
+        ]
+      },
+      "actor": "ce74017a48a265581749037b312564293e959ade961a961668fb0fb9656173c1",
+      "blocks": 30,
+      "meta": {
+        "id": "75ad4a13b7e389ce053d70eece1da1d2d982b537eb42047fdde25d556bf751a7",
+        "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+        "adapter": {
+          "name": "intel gen-9",
+          "limit": 134217728,
+          "maxBodies": 286
+        },
+        "ms": 62962,
+        "sha": "bbcfd4591b0c34870ec0f0fa04b30a4f158fb70807c158877e365e1e5370b4a0"
+      },
+      "metrics": {
+        "held": 1.6177492330794319,
+        "worst": 1.509735485944427,
+        "standing": 0,
+        "quiet": 1.5499999999999958,
+        "falls": 6,
+        "quality": 0.5960728767658727,
+        "head": 11.10205078125,
+        "digits": 5.839834213256836
+      },
+      "maxActivationError": 2.980324420587266e-08,
+      "trials": [
+        {
+          "id": "test-0",
+          "held": 1.5499999999999958,
+          "standing": false,
+          "grounded": 2.7125,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.06657772863056835,
+          "variation": 0.5111919702298603,
+          "head": 8.257356643676758,
+          "digits": 1.419319748878479
+        },
+        {
+          "id": "test-1",
+          "held": 1.749017297977837,
+          "standing": false,
+          "grounded": 2.89420719546335,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.06583849205834988,
+          "variation": 0.47178510950150615,
+          "head": 0,
+          "digits": 1.416966438293457
+        },
+        {
+          "id": "test-2",
+          "held": 1.7695169007412674,
+          "standing": false,
+          "grounded": 2.9103348555721196,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.06573860662767862,
+          "variation": 0.47016539971183285,
+          "head": 0,
+          "digits": 0.272891640663147
+        },
+        {
+          "id": "test-3",
+          "held": 1.5434596265972653,
+          "standing": false,
+          "grounded": 2.704174547946687,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.06647739537127811,
+          "variation": 0.5110186572114718,
+          "head": 4.882669448852539,
+          "digits": 2.8152942657470703
+        },
+        {
+          "id": "test-4",
+          "held": 1.509735485944427,
+          "standing": false,
+          "grounded": 2.6742697450750996,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.06664513626430951,
+          "variation": 0.5184874248664032,
+          "head": 6.631190299987793,
+          "digits": 5.839834213256836
+        },
+        {
+          "id": "test-5",
+          "held": 1.5847660872157971,
+          "standing": false,
+          "grounded": 2.7369451060052548,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.06617015695885761,
+          "variation": 0.5093587095739214,
+          "head": 11.10205078125,
+          "digits": 3.176398754119873
+        }
+      ]
+    },
+    "neck-0": {
+      "edits": {
+        "reset": true,
+        "parameters": [
+          {
+            "target": "muscle",
+            "id": 34,
+            "field": "bias",
+            "value": 0.22236495590209962
+          },
+          {
+            "target": "muscle",
+            "id": 35,
+            "field": "bias",
+            "value": 0.029279124617576598
+          },
+          {
+            "target": "muscle",
+            "id": 70,
+            "field": "bias",
+            "value": 0.2621800663471222
+          },
+          {
+            "target": "muscle",
+            "id": 71,
+            "field": "bias",
+            "value": 0.0472977192401886
+          },
+          {
+            "target": "central",
+            "field": "sensor",
+            "id": 50,
+            "from": 202,
+            "value": 3.5
+          },
+          {
+            "target": "central",
+            "field": "sensor",
+            "id": 50,
+            "from": 203,
+            "value": 2.3
+          },
+          {
+            "target": "central",
+            "field": "tau",
+            "id": 50,
+            "value": 0.018
+          },
+          {
+            "target": "muscle",
+            "field": "central",
+            "id": 34,
+            "from": 50,
+            "value": -0.3
+          },
+          {
+            "target": "muscle",
+            "field": "central",
+            "id": 35,
+            "from": 50,
+            "value": -0.14
+          },
+          {
+            "target": "muscle",
+            "field": "central",
+            "id": 70,
+            "from": 50,
+            "value": 0.3
+          },
+          {
+            "target": "muscle",
+            "field": "central",
+            "id": 71,
+            "from": 50,
+            "value": 0.14
+          }
+        ],
+        "isolate": [
+          {
+            "id": 50
+          }
+        ]
+      },
+      "actor": "5fe291ac21e131a8bc61461f43183799fdf55f54822ee03eddf72159890a34c7",
+      "blocks": 30,
+      "meta": {
+        "id": "8d5e13b5ef63e4cde220a35125f2d74227900950c57082b54d2c5edf9bae0127",
+        "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+        "adapter": {
+          "name": "intel gen-9",
+          "limit": 134217728,
+          "maxBodies": 286
+        },
+        "ms": 64087,
+        "sha": "cab4430653755ca3b989b5948e04048c24fb33d4a3db2bcf9a03409c1e8c9f22"
+      },
+      "metrics": {
+        "held": 1.6933532316095914,
+        "worst": 1.5845984026028286,
+        "standing": 0,
+        "quiet": 1.6499999999999955,
+        "falls": 4,
+        "quality": 0.620482956048287,
+        "head": 0.7820776104927063,
+        "digits": 3.2957212924957275
+      },
+      "maxActivationError": 3.0164497233364784e-08,
+      "trials": [
+        {
+          "id": "test-0",
+          "held": 1.6499999999999955,
+          "standing": false,
+          "grounded": 2.7958333333333334,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.06630829645837252,
+          "variation": 0.5779925668114241,
+          "head": 0,
+          "digits": 0.8352864384651184
+        },
+        {
+          "id": "test-1",
+          "held": 1.7906605669773086,
+          "standing": false,
+          "grounded": null,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.06187760459424435,
+          "variation": 0.5130188977856831,
+          "head": 0,
+          "digits": 0
+        },
+        {
+          "id": "test-2",
+          "held": 1.7778440390976968,
+          "standing": false,
+          "grounded": null,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.06208766737747555,
+          "variation": 0.5225889865045976,
+          "head": 0,
+          "digits": 0
+        },
+        {
+          "id": "test-3",
+          "held": 1.6433060714445278,
+          "standing": false,
+          "grounded": 2.791540187188042,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.06621103455245894,
+          "variation": 0.5812659266834285,
+          "head": 0,
+          "digits": 3.2957212924957275
+        },
+        {
+          "id": "test-4",
+          "held": 1.5845984026028286,
+          "standing": false,
+          "grounded": 2.7408145598825673,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.06639633696329393,
+          "variation": 0.5888177882979112,
+          "head": 0.7820776104927063,
+          "digits": 3.1566169261932373
+        },
+        {
+          "id": "test-5",
+          "held": 1.7137103095351907,
+          "standing": false,
+          "grounded": 2.8534108551969677,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.06589148869352682,
+          "variation": 0.5124259790374434,
+          "head": 0,
+          "digits": 1.4400988817214966
+        }
+      ]
+    },
+    "neck-1": {
+      "edits": {
+        "reset": true,
+        "parameters": [
+          {
+            "target": "muscle",
+            "id": 34,
+            "field": "bias",
+            "value": 0.2273649559020996
+          },
+          {
+            "target": "muscle",
+            "id": 35,
+            "field": "bias",
+            "value": 0.0317791246175766
+          },
+          {
+            "target": "muscle",
+            "id": 70,
+            "field": "bias",
+            "value": 0.2571800663471222
+          },
+          {
+            "target": "muscle",
+            "id": 71,
+            "field": "bias",
+            "value": 0.0447977192401886
+          },
+          {
+            "target": "central",
+            "field": "sensor",
+            "id": 50,
+            "from": 202,
+            "value": 3.5
+          },
+          {
+            "target": "central",
+            "field": "sensor",
+            "id": 50,
+            "from": 203,
+            "value": 1.7
+          },
+          {
+            "target": "central",
+            "field": "tau",
+            "id": 50,
+            "value": 0.018
+          },
+          {
+            "target": "muscle",
+            "field": "central",
+            "id": 34,
+            "from": 50,
+            "value": -0.43
+          },
+          {
+            "target": "muscle",
+            "field": "central",
+            "id": 35,
+            "from": 50,
+            "value": -0.16
+          },
+          {
+            "target": "muscle",
+            "field": "central",
+            "id": 70,
+            "from": 50,
+            "value": 0.43
+          },
+          {
+            "target": "muscle",
+            "field": "central",
+            "id": 71,
+            "from": 50,
+            "value": 0.16
+          }
+        ],
+        "isolate": [
+          {
+            "id": 50
+          }
+        ]
+      },
+      "actor": "8435f09e1875df6c08920acd1f4d859ec8630cacafbfd1934bc141a8c60ae85a",
+      "blocks": 30,
+      "meta": {
+        "id": "4864806ebb8564a79736b8865dd5e8d9bc7f20b3872f4ba6cef11beeec807a05",
+        "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+        "adapter": {
+          "name": "intel gen-9",
+          "limit": 134217728,
+          "maxBodies": 286
+        },
+        "ms": 63484,
+        "sha": "7c842e6134dc84fceaf9b6ba134bc5a7d763e86cf2deea672dfbdf1d7a265a71"
+      },
+      "metrics": {
+        "held": 1.7190466236884256,
+        "worst": 1.5554850461245613,
+        "standing": 0,
+        "quiet": 1.6041666666666623,
+        "falls": 4,
+        "quality": 0.6146230783832877,
+        "head": 12.123226165771484,
+        "digits": 5.895308971405029
+      },
+      "maxActivationError": 3.034073892127509e-08,
+      "trials": [
+        {
+          "id": "test-0",
+          "held": 1.6041666666666623,
+          "standing": false,
+          "grounded": 2.7583333333333333,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.06679851881620189,
+          "variation": 0.632259136166621,
+          "head": 0,
+          "digits": 2.2459442615509033
+        },
+        {
+          "id": "test-1",
+          "held": 1.948904989175301,
+          "standing": false,
+          "grounded": null,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.06518512145666938,
+          "variation": 0.5175007634725098,
+          "head": 0,
+          "digits": 0
+        },
+        {
+          "id": "test-2",
+          "held": 1.94022323704807,
+          "standing": false,
+          "grounded": null,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.06511498105937476,
+          "variation": 0.5179165631830636,
+          "head": 0,
+          "digits": 0
+        },
+        {
+          "id": "test-3",
+          "held": 1.6017033860915018,
+          "standing": false,
+          "grounded": 2.7540977703703184,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.06666164020480837,
+          "variation": 0.629131493304546,
+          "head": 0,
+          "digits": 2.7101995944976807
+        },
+        {
+          "id": "test-4",
+          "held": 1.5554850461245613,
+          "standing": false,
+          "grounded": 2.7117012034043,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.0669026684051168,
+          "variation": 0.6397828070637303,
+          "head": 12.123226165771484,
+          "digits": 5.895308971405029
+        },
+        {
+          "id": "test-5",
+          "held": 1.6637964170244577,
+          "standing": false,
+          "grounded": 2.8076564537287947,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.06629835008707773,
+          "variation": 0.5898832367136245,
+          "head": 0,
+          "digits": 0.7903271913528442
+        }
+      ]
+    },
+    "neck-2": {
+      "edits": {
+        "reset": true,
+        "parameters": [
+          {
+            "target": "muscle",
+            "id": 34,
+            "field": "bias",
+            "value": 0.22336495590209962
+          },
+          {
+            "target": "muscle",
+            "id": 35,
+            "field": "bias",
+            "value": 0.028779124617576597
+          },
+          {
+            "target": "muscle",
+            "id": 70,
+            "field": "bias",
+            "value": 0.2611800663471222
+          },
+          {
+            "target": "muscle",
+            "id": 71,
+            "field": "bias",
+            "value": 0.0477977192401886
+          },
+          {
+            "target": "central",
+            "field": "sensor",
+            "id": 50,
+            "from": 475,
+            "value": 1.5
+          },
+          {
+            "target": "central",
+            "field": "sensor",
+            "id": 50,
+            "from": 203,
+            "value": 1.4
+          },
+          {
+            "target": "central",
+            "field": "tau",
+            "id": 50,
+            "value": 0.018
+          },
+          {
+            "target": "muscle",
+            "field": "central",
+            "id": 34,
+            "from": 50,
+            "value": -0.24
+          },
+          {
+            "target": "muscle",
+            "field": "central",
+            "id": 35,
+            "from": 50,
+            "value": -0.12
+          },
+          {
+            "target": "muscle",
+            "field": "central",
+            "id": 70,
+            "from": 50,
+            "value": 0.24
+          },
+          {
+            "target": "muscle",
+            "field": "central",
+            "id": 71,
+            "from": 50,
+            "value": 0.12
+          }
+        ],
+        "isolate": [
+          {
+            "id": 50
+          }
+        ]
+      },
+      "actor": "a1c50c6f55630862daa6d518f55d4d903f20873827a365178a9db302eb41dd1c",
+      "blocks": 30,
+      "meta": {
+        "id": "407c1d06c502267eca0bf494c04a94aa85471661cfa612dc59678b3d8339f1e4",
+        "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+        "adapter": {
+          "name": "intel gen-9",
+          "limit": 134217728,
+          "maxBodies": 286
+        },
+        "ms": 63877,
+        "sha": "e6d90b5caff7939a52f015c195188b8048bcaaa9d05d95e5bf2e4a1b360bc4bf"
+      },
+      "metrics": {
+        "held": 1.6871060434911798,
+        "worst": 1.5887574535282953,
+        "standing": 0,
+        "quiet": 1.6583333333333288,
+        "falls": 4,
+        "quality": 0.621319315907653,
+        "head": 0,
+        "digits": 5.016624450683594
+      },
+      "maxActivationError": 2.987207581295337e-08,
+      "trials": [
+        {
+          "id": "test-0",
+          "held": 1.6583333333333288,
+          "standing": false,
+          "grounded": 2.8041666666666667,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.06625560022122266,
+          "variation": 0.5111789155616893,
+          "head": 0,
+          "digits": 0.8253305554389954
+        },
+        {
+          "id": "test-1",
+          "held": 1.7615102786776784,
+          "standing": false,
+          "grounded": null,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.06218674057635284,
+          "variation": 0.4906405680854605,
+          "head": 0,
+          "digits": 0
+        },
+        {
+          "id": "test-2",
+          "held": 1.748699054850194,
+          "standing": false,
+          "grounded": null,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.06251933439538482,
+          "variation": 0.4923810874841151,
+          "head": 0,
+          "digits": 0
+        },
+        {
+          "id": "test-3",
+          "held": 1.6474663399798304,
+          "standing": false,
+          "grounded": 2.7957004557233445,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.06617178618070986,
+          "variation": 0.51278167507735,
+          "head": 0,
+          "digits": 2.1863253116607666
+        },
+        {
+          "id": "test-4",
+          "held": 1.5887574535282953,
+          "standing": false,
+          "grounded": 2.744973610808034,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.0663469426655427,
+          "variation": 0.5045954500284047,
+          "head": 0,
+          "digits": 5.016624450683594
+        },
+        {
+          "id": "test-5",
+          "held": 1.7178698005777517,
+          "standing": false,
+          "grounded": 2.8575703462395285,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.06591887516088024,
+          "variation": 0.48673228798956125,
+          "head": 0,
+          "digits": 1.3808999061584473
+        }
+      ]
+    },
+    "neck-3": {
+      "edits": {
+        "reset": true,
+        "parameters": [
+          {
+            "target": "muscle",
+            "id": 34,
+            "field": "bias",
+            "value": 0.22336495590209962
+          },
+          {
+            "target": "muscle",
+            "id": 35,
+            "field": "bias",
+            "value": 0.029779124617576598
+          },
+          {
+            "target": "muscle",
+            "id": 70,
+            "field": "bias",
+            "value": 0.2611800663471222
+          },
+          {
+            "target": "muscle",
+            "id": 71,
+            "field": "bias",
+            "value": 0.0467977192401886
+          },
+          {
+            "target": "central",
+            "field": "sensor",
+            "id": 50,
+            "from": 475,
+            "value": 1.8
+          },
+          {
+            "target": "central",
+            "field": "sensor",
+            "id": 50,
+            "from": 203,
+            "value": 1.4
+          },
+          {
+            "target": "central",
+            "field": "tau",
+            "id": 50,
+            "value": 0.018
+          },
+          {
+            "target": "muscle",
+            "field": "central",
+            "id": 34,
+            "from": 50,
+            "value": -0.32
+          },
+          {
+            "target": "muscle",
+            "field": "central",
+            "id": 35,
+            "from": 50,
+            "value": -0.16
+          },
+          {
+            "target": "muscle",
+            "field": "central",
+            "id": 70,
+            "from": 50,
+            "value": 0.32
+          },
+          {
+            "target": "muscle",
+            "field": "central",
+            "id": 71,
+            "from": 50,
+            "value": 0.16
+          }
+        ],
+        "isolate": [
+          {
+            "id": 50
+          }
+        ]
+      },
+      "actor": "0929ea18a06b67e048cc3fc46d7f7832c642b87fbd6d92b9119b44edddcb629d",
+      "blocks": 30,
+      "meta": {
+        "id": "a80fe6f96bcd5795a75d06c2c9ce64c2c2ca9ebd06b4d89aac9705b2a4636157",
+        "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+        "adapter": {
+          "name": "intel gen-9",
+          "limit": 134217728,
+          "maxBodies": 286
+        },
+        "ms": 64754,
+        "sha": "be0affac763aade6f5b65b5060a1e88d0016c3fffb84ce5873b0a06081855ce3"
+      },
+      "metrics": {
+        "held": 1.6898829749728304,
+        "worst": 1.5887574535282953,
+        "standing": 0,
+        "quiet": 1.6541666666666621,
+        "falls": 4,
+        "quality": 0.6217308474805154,
+        "head": 0,
+        "digits": 3.4157121181488037
+      },
+      "maxActivationError": 3.020309324863746e-08,
+      "trials": [
+        {
+          "id": "test-0",
+          "held": 1.6541666666666621,
+          "standing": false,
+          "grounded": 2.8,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.06679767947014183,
+          "variation": 0.5464641505126635,
+          "head": 0,
+          "digits": 1.1515334844589233
+        },
+        {
+          "id": "test-1",
+          "held": 1.778167586277467,
+          "standing": false,
+          "grounded": null,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.061451682336820516,
+          "variation": 0.5318534422854486,
+          "head": 0,
+          "digits": 0
+        },
+        {
+          "id": "test-2",
+          "held": 1.761189762384838,
+          "standing": false,
+          "grounded": null,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.061728244477720184,
+          "variation": 0.5267738895457253,
+          "head": 0,
+          "digits": 0
+        },
+        {
+          "id": "test-3",
+          "held": 1.6433060714445278,
+          "standing": false,
+          "grounded": 2.791540187188042,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.066715604846502,
+          "variation": 0.5492315718032885,
+          "head": 0,
+          "digits": 3.2275006771087646
+        },
+        {
+          "id": "test-4",
+          "held": 1.5887574535282953,
+          "standing": false,
+          "grounded": 2.744973610808034,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.0668624121313738,
+          "variation": 0.5480126906151196,
+          "head": 0,
+          "digits": 3.4157121181488037
+        },
+        {
+          "id": "test-5",
+          "held": 1.7137103095351907,
+          "standing": false,
+          "grounded": 2.8534108551969677,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.06640464672921653,
+          "variation": 0.5290084605218446,
+          "head": 0,
+          "digits": 0.9667912721633911
+        }
+      ]
+    },
+    "neck-4": {
+      "edits": {
+        "reset": true,
+        "parameters": [
+          {
+            "target": "muscle",
+            "id": 34,
+            "field": "bias",
+            "value": 0.22236495590209962
+          },
+          {
+            "target": "muscle",
+            "id": 35,
+            "field": "bias",
+            "value": 0.029279124617576598
+          },
+          {
+            "target": "muscle",
+            "id": 70,
+            "field": "bias",
+            "value": 0.2621800663471222
+          },
+          {
+            "target": "muscle",
+            "id": 71,
+            "field": "bias",
+            "value": 0.0472977192401886
+          },
+          {
+            "target": "central",
+            "field": "sensor",
+            "id": 50,
+            "from": 475,
+            "value": 1.25
+          },
+          {
+            "target": "central",
+            "field": "sensor",
+            "id": 50,
+            "from": 203,
+            "value": 1.4
+          },
+          {
+            "target": "central",
+            "field": "tau",
+            "id": 50,
+            "value": 0.018
+          },
+          {
+            "target": "muscle",
+            "field": "central",
+            "id": 34,
+            "from": 50,
+            "value": -0.5
+          },
+          {
+            "target": "muscle",
+            "field": "central",
+            "id": 35,
+            "from": 50,
+            "value": -0.24
+          },
+          {
+            "target": "muscle",
+            "field": "central",
+            "id": 70,
+            "from": 50,
+            "value": 0.5
+          },
+          {
+            "target": "muscle",
+            "field": "central",
+            "id": 71,
+            "from": 50,
+            "value": 0.24
+          }
+        ],
+        "isolate": [
+          {
+            "id": 50
+          }
+        ]
+      },
+      "actor": "a48fdc9b8ad99acb74316f1eb6e30bf82ac595d6d48a513c60fd6cee2658b3ca",
+      "blocks": 30,
+      "meta": {
+        "id": "5c85f7f9e616a269c861212cbea74ccee51d399512aa56341ca02bff2cf46054",
+        "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+        "adapter": {
+          "name": "intel gen-9",
+          "limit": 134217728,
+          "maxBodies": 286
+        },
+        "ms": 63490,
+        "sha": "354dcf83b5fa75e838b888a9a6b98320ba0b14838e8b18740ea80e8d6d4fbafd"
+      },
+      "metrics": {
+        "held": 1.6912753653987307,
+        "worst": 1.5804393516773618,
+        "standing": 0,
+        "quiet": 1.6416666666666622,
+        "falls": 4,
+        "quality": 0.6198339090273235,
+        "head": 11.189194679260254,
+        "digits": 3.8138957023620605
+      },
+      "maxActivationError": 3.0309392440308613e-08,
+      "trials": [
+        {
+          "id": "test-0",
+          "held": 1.6416666666666622,
+          "standing": false,
+          "grounded": 2.7958333333333334,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.0673123244666693,
+          "variation": 0.6216300530219995,
+          "head": 0,
+          "digits": 1.5889394283294678
+        },
+        {
+          "id": "test-1",
+          "held": 1.80315354767715,
+          "standing": false,
+          "grounded": null,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.06253757687111684,
+          "variation": 0.5609996352948384,
+          "head": 0,
+          "digits": 0
+        },
+        {
+          "id": "test-2",
+          "held": 1.790334746632341,
+          "standing": false,
+          "grounded": null,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.06149677949999183,
+          "variation": 0.5469671770817264,
+          "head": 0,
+          "digits": 0
+        },
+        {
+          "id": "test-3",
+          "held": 1.6349855343739226,
+          "standing": false,
+          "grounded": 2.7873799186527393,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.06725581679446338,
+          "variation": 0.6283961554444033,
+          "head": 0,
+          "digits": 1.3674169778823853
+        },
+        {
+          "id": "test-4",
+          "held": 1.5804393516773618,
+          "standing": false,
+          "grounded": 2.7366555089571003,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.06743480105137281,
+          "variation": 0.6380261986574621,
+          "head": 11.189194679260254,
+          "digits": 3.8138957023620605
+        },
+        {
+          "id": "test-5",
+          "held": 1.6970723453649463,
+          "standing": false,
+          "grounded": 2.8409323820692842,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.06689014431532019,
+          "variation": 0.5894118937611778,
+          "head": 0,
+          "digits": 3.584907054901123
+        }
+      ]
+    }
+  },
+  "swiftshader": {
+    "baseline": {
+      "actor": "7c08d72875a1d5a210a25537d911051b10894a5df1ea9c2a4ee943a36dde5d4c",
+      "blocks": 50,
+      "adapter": {
+        "name": "google swiftshader",
+        "limit": 134217728,
+        "maxBodies": 286
+      },
+      "metrics": {
+        "held": 0.3995755309889028,
+        "worst": 0.39510983791933785,
+        "standing": 0,
+        "quiet": 0.3999999999999998,
+        "falls": 6,
+        "quality": 0.10971292525979147,
+        "head": 13.401992797851562,
+        "digits": 0.39194315671920776
+      },
+      "trials": [
+        {
+          "id": "test-0",
+          "held": 0.3999999999999998,
+          "standing": false,
+          "grounded": 1.5916666666666666,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.09556105912296001,
+          "variation": 0.22379219030671174,
+          "head": 6.735437393188477,
+          "headSelf": 0,
+          "headFloor": 6.735437393188477,
+          "digits": 0.23102502524852753,
+          "meanAbsNeckBend": 20.209399291268024,
+          "maxAbsNeckBend": 31.73253673447908,
+          "activationError": 1.375491803790041e-08
+        },
+        {
+          "id": "test-1",
+          "held": 0.40393970929488565,
+          "standing": false,
+          "grounded": 1.5907728757798558,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.09548285786809016,
+          "variation": 0.22406501455618238,
+          "head": 5.786057472229004,
+          "headSelf": 0,
+          "headFloor": 5.786057472229004,
+          "digits": 0.2420569360256195,
+          "meanAbsNeckBend": 20.232540149391625,
+          "maxAbsNeckBend": 31.719109729349967,
+          "activationError": 1.4905987000268794e-08
+        },
+        {
+          "id": "test-2",
+          "held": 0.4038662102868315,
+          "standing": false,
+          "grounded": 1.598810564434469,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.09542415667719423,
+          "variation": 0.22419069156998092,
+          "head": 8.638102531433105,
+          "headSelf": 0,
+          "headFloor": 8.638102531433105,
+          "digits": 0.13119393587112427,
+          "meanAbsNeckBend": 20.200234703780875,
+          "maxAbsNeckBend": 31.764216964545483,
+          "activationError": 1.491404250097972e-08
+        },
+        {
+          "id": "test-3",
+          "held": 0.39938577938904973,
+          "standing": false,
+          "grounded": 1.585062311950289,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.0953059702580607,
+          "variation": 0.22339378940505517,
+          "head": 7.655210971832275,
+          "headSelf": 0,
+          "headFloor": 7.655210971832275,
+          "digits": 0.2497561275959015,
+          "meanAbsNeckBend": 20.21324585671828,
+          "maxAbsNeckBend": 31.715077712545988,
+          "activationError": 1.493823648113235e-08
+        },
+        {
+          "id": "test-4",
+          "held": 0.39510983791933785,
+          "standing": false,
+          "grounded": 1.5887574535282862,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.09532205020519306,
+          "variation": 0.22295241625527631,
+          "head": 8.117713928222656,
+          "headSelf": 0,
+          "headFloor": 8.117713928222656,
+          "digits": 0.17042863368988037,
+          "meanAbsNeckBend": 20.1885130906499,
+          "maxAbsNeckBend": 31.742442855174453,
+          "activationError": 1.4912355628116103e-08
+        },
+        {
+          "id": "test-5",
+          "held": 0.39515164904331196,
+          "standing": false,
+          "grounded": 1.576447105130686,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.09531219008827832,
+          "variation": 0.22352738956766727,
+          "head": 13.401992797851562,
+          "headSelf": 0,
+          "headFloor": 13.401992797851562,
+          "digits": 0.39194315671920776,
+          "meanAbsNeckBend": 20.255218050102137,
+          "maxAbsNeckBend": 31.703413829611033,
+          "activationError": 1.4919071589236665e-08
+        }
+      ]
+    },
+    "candidate": {
+      "actor": "80374fdbbd781c4229c1c2c127204f1ad89097ef49dff248200505f4c06983f3",
+      "blocks": 50,
+      "adapter": {
+        "name": "google swiftshader",
+        "limit": 134217728,
+        "maxBodies": 286
+      },
+      "metrics": {
+        "held": 1.8258285183207832,
+        "worst": 1.623791979503753,
+        "standing": 0,
+        "quiet": 2.037499999999996,
+        "falls": 6,
+        "quality": 0.388027700311613,
+        "head": 9.970808029174805,
+        "digits": 3.192962884902954
+      },
+      "trials": [
+        {
+          "id": "test-0",
+          "held": 2.037499999999996,
+          "standing": false,
+          "grounded": 3.341666666666667,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.11753241980381021,
+          "variation": 0.6089859177400815,
+          "head": 4.189566135406494,
+          "headSelf": 0,
+          "headFloor": 4.189566135406494,
+          "digits": 0,
+          "meanAbsNeckBend": 25.02305383593188,
+          "maxAbsNeckBend": 39.39390051726015,
+          "activationError": 2.9802322387695312e-08
+        },
+        {
+          "id": "test-1",
+          "held": 1.6365804716792633,
+          "standing": false,
+          "grounded": 3.3023112316581824,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.11494807848784629,
+          "variation": 0.8048148963909215,
+          "head": 5.767771244049072,
+          "headSelf": 0,
+          "headFloor": 5.767771244049072,
+          "digits": 0.27339547872543335,
+          "meanAbsNeckBend": 25.024209560962454,
+          "maxAbsNeckBend": 39.385508425840804,
+          "activationError": 2.999809312065338e-08
+        },
+        {
+          "id": "test-2",
+          "held": 1.623791979503753,
+          "standing": false,
+          "grounded": 3.2892196507896627,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.114838090154743,
+          "variation": 0.8176925016992673,
+          "head": 9.970808029174805,
+          "headSelf": 0,
+          "headFloor": 9.970808029174805,
+          "digits": 0.2685733735561371,
+          "meanAbsNeckBend": 24.92525771636198,
+          "maxAbsNeckBend": 39.39803662184508,
+          "activationError": 2.983810887258187e-08
+        },
+        {
+          "id": "test-3",
+          "held": 2.038531582298275,
+          "standing": false,
+          "grounded": 3.340695633847984,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.11902252288959879,
+          "variation": 0.6196429879942853,
+          "head": 3.4419102668762207,
+          "headSelf": 0,
+          "headFloor": 3.4419102668762207,
+          "digits": 0,
+          "meanAbsNeckBend": 25.075750485965767,
+          "maxAbsNeckBend": 39.3827740806644,
+          "activationError": 3.001601023289169e-08
+        },
+        {
+          "id": "test-4",
+          "held": 1.7967099998016332,
+          "standing": false,
+          "grounded": 2.936289953379503,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.11239033870489776,
+          "variation": 0.8110795519612164,
+          "head": 8.142997741699219,
+          "headSelf": 0,
+          "headFloor": 8.142997741699219,
+          "digits": 3.192962884902954,
+          "meanAbsNeckBend": 25.024165595815735,
+          "maxAbsNeckBend": 39.393890136526494,
+          "activationError": 2.9706641591076277e-08
+        },
+        {
+          "id": "test-5",
+          "held": 1.8218570766417788,
+          "standing": false,
+          "grounded": 3.4898129847088275,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.11712608369858132,
+          "variation": 0.7065790774933821,
+          "head": 0.3580809235572815,
+          "headSelf": 0,
+          "headFloor": 0.3580809235572815,
+          "digits": 0,
+          "meanAbsNeckBend": 25.174940874679983,
+          "maxAbsNeckBend": 39.366164008218966,
+          "activationError": 2.984190083932248e-08
+        }
+      ]
+    },
+    "neck": {
+      "actor": "0929ea18a06b67e048cc3fc46d7f7832c642b87fbd6d92b9119b44edddcb629d",
+      "blocks": 50,
+      "adapter": {
+        "name": "google swiftshader",
+        "limit": 134217728,
+        "maxBodies": 286
+      },
+      "metrics": {
+        "held": 1.6898816188894472,
+        "worst": 1.5887574535282953,
+        "standing": 0,
+        "quiet": 1.6541666666666621,
+        "falls": 6,
+        "quality": 0.37300724683898784,
+        "head": 10.070700645446777,
+        "digits": 6.596602916717529
+      },
+      "trials": [
+        {
+          "id": "test-0",
+          "held": 1.6541666666666621,
+          "standing": false,
+          "grounded": 2.8041666666666667,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.11295363917559667,
+          "variation": 0.9755366071754915,
+          "head": 8.699457168579102,
+          "headSelf": 0,
+          "headFloor": 8.699457168579102,
+          "digits": 3.262648105621338,
+          "meanAbsNeckBend": 1.516258641332874,
+          "maxAbsNeckBend": 3.6969949396637674,
+          "activationError": 2.9802322387695312e-08
+        },
+        {
+          "id": "test-1",
+          "held": 1.77400325937752,
+          "standing": false,
+          "grounded": 3.5688281532548074,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.11807254396834903,
+          "variation": 0.895812391601255,
+          "head": 0.6798425316810608,
+          "headSelf": 0,
+          "headFloor": 0.6798425316810608,
+          "digits": 0,
+          "meanAbsNeckBend": 1.8267721569412878,
+          "maxAbsNeckBend": 4.85625241884845,
+          "activationError": 3.002362425341687e-08
+        },
+        {
+          "id": "test-2",
+          "held": 1.7570261932066233,
+          "standing": false,
+          "grounded": 3.439108141205394,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.12203140284839434,
+          "variation": 1.0103380010671827,
+          "head": 3.631673574447632,
+          "headSelf": 0,
+          "headFloor": 3.631673574447632,
+          "digits": 0,
+          "meanAbsNeckBend": 1.8038737135901157,
+          "maxAbsNeckBend": 4.874787883821893,
+          "activationError": 2.9918683086549436e-08
+        },
+        {
+          "id": "test-3",
+          "held": 1.6474663399798304,
+          "standing": false,
+          "grounded": 2.7957004557233445,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.11399349556799637,
+          "variation": 0.9994001862496846,
+          "head": 5.794199466705322,
+          "headSelf": 0,
+          "headFloor": 5.794199466705322,
+          "digits": 2.7316746711730957,
+          "meanAbsNeckBend": 1.5327762860491556,
+          "maxAbsNeckBend": 3.7444917819894155,
+          "activationError": 2.9789244626599043e-08
+        },
+        {
+          "id": "test-4",
+          "held": 1.5887574535282953,
+          "standing": false,
+          "grounded": 2.744973610808034,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.11217993881709058,
+          "variation": 0.9056486135107028,
+          "head": 10.070700645446777,
+          "headSelf": 0,
+          "headFloor": 10.070700645446777,
+          "digits": 6.596602916717529,
+          "meanAbsNeckBend": 1.4345998204979034,
+          "maxAbsNeckBend": 3.659475050148418,
+          "activationError": 2.988564540284955e-08
+        },
+        {
+          "id": "test-5",
+          "held": 1.7178698005777517,
+          "standing": false,
+          "grounded": 2.8575703462395285,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.11232842909748245,
+          "variation": 0.9159156184207966,
+          "head": 6.025877475738525,
+          "headSelf": 0,
+          "headFloor": 6.025877475738525,
+          "digits": 5.119126796722412,
+          "meanAbsNeckBend": 1.6431035677460883,
+          "maxAbsNeckBend": 3.8955391966469026,
+          "activationError": 2.978666613362435e-08
+        }
+      ]
+    },
+    "combined": {
+      "actor": "d99c4a9e92f33c1f59b2bee1a2dfaa9b39919cce47e9eaf229336151a45ecd91",
+      "blocks": 50,
+      "adapter": {
+        "name": "google swiftshader",
+        "limit": 134217728,
+        "maxBodies": 286
+      },
+      "metrics": {
+        "held": 1.6933400046871772,
+        "worst": 1.6137117590810959,
+        "standing": 0,
+        "quiet": 1.6999999999999953,
+        "falls": 6,
+        "quality": 0.37897642765298784,
+        "head": 9.195894241333008,
+        "digits": 3.3214359283447266
+      },
+      "trials": [
+        {
+          "id": "test-0",
+          "held": 1.6999999999999953,
+          "standing": false,
+          "grounded": 2.845833333333333,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.11464684665961454,
+          "variation": 0.8617221277784207,
+          "head": 5.71991491317749,
+          "headSelf": 0,
+          "headFloor": 5.71991491317749,
+          "digits": 1.490739107131958,
+          "meanAbsNeckBend": 1.5625274943115333,
+          "maxAbsNeckBend": 3.7038498330749348,
+          "activationError": 2.9802322387695312e-08
+        },
+        {
+          "id": "test-1",
+          "held": 1.7157026827782595,
+          "standing": false,
+          "grounded": 3.4522270000562836,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.1232786164082124,
+          "variation": 1.047954338187015,
+          "head": 4.958670139312744,
+          "headSelf": 0,
+          "headFloor": 4.958670139312744,
+          "digits": 0,
+          "meanAbsNeckBend": 1.8753593274474651,
+          "maxAbsNeckBend": 5.102522746143248,
+          "activationError": 3.063400277891759e-08
+        },
+        {
+          "id": "test-2",
+          "held": 1.6945726555334029,
+          "standing": false,
+          "grounded": 3.4182902953143204,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.11451905149231027,
+          "variation": 1.087942683768109,
+          "head": 5.78163480758667,
+          "headSelf": 0,
+          "headFloor": 5.78163480758667,
+          "digits": 0.344361275434494,
+          "meanAbsNeckBend": 1.8625028325240964,
+          "maxAbsNeckBend": 5.196242761915401,
+          "activationError": 3.0151809049527856e-08
+        },
+        {
+          "id": "test-3",
+          "held": 1.6765882197269486,
+          "standing": false,
+          "grounded": 2.816501798399857,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.11327738463774631,
+          "variation": 0.9771516005465554,
+          "head": 9.195894241333008,
+          "headSelf": 0,
+          "headFloor": 9.195894241333008,
+          "digits": 3.3214359283447266,
+          "meanAbsNeckBend": 1.5626674978307546,
+          "maxAbsNeckBend": 3.742477975011379,
+          "activationError": 2.9786337618631364e-08
+        },
+        {
+          "id": "test-4",
+          "held": 1.6137117590810959,
+          "standing": false,
+          "grounded": 2.7657688654353674,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.11316553683873526,
+          "variation": 0.9527864645805834,
+          "head": 4.9103240966796875,
+          "headSelf": 0,
+          "headFloor": 4.9103240966796875,
+          "digits": 2.222330331802368,
+          "meanAbsNeckBend": 1.462867013297297,
+          "maxAbsNeckBend": 3.659715208605078,
+          "activationError": 2.989552805310325e-08
+        },
+        {
+          "id": "test-5",
+          "held": 1.7594647110033625,
+          "standing": false,
+          "grounded": 2.8991652566651407,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.11316031008815908,
+          "variation": 0.9826489091225525,
+          "head": 8.83640193939209,
+          "headSelf": 0,
+          "headFloor": 8.83640193939209,
+          "digits": 2.2489051818847656,
+          "meanAbsNeckBend": 1.6721768063002875,
+          "maxAbsNeckBend": 4.049483495884805,
+          "activationError": 2.9791698996639582e-08
+        }
+      ]
+    },
+    "arm": {
+      "actor": "8896a423987cb57c97ee25a5a4900b501a941bbebd39de80e66c81b320cb922a",
+      "blocks": 50,
+      "adapter": {
+        "name": "google swiftshader",
+        "limit": 134217728,
+        "maxBodies": 286
+      },
+      "metrics": {
+        "held": 1.7550234242452147,
+        "worst": 1.5655020110087472,
+        "standing": 0,
+        "quiet": 1.8083333333333282,
+        "falls": 6,
+        "quality": 0.3810559416136044,
+        "head": 21.675979614257812,
+        "digits": 0.22677840292453766
+      },
+      "trials": [
+        {
+          "id": "test-0",
+          "held": 1.8083333333333282,
+          "standing": false,
+          "grounded": 3.4416666666666664,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.11763139961645643,
+          "variation": 0.7119346550508999,
+          "head": 0.10480457544326782,
+          "headSelf": 0,
+          "headFloor": 0.10480457544326782,
+          "digits": 0,
+          "activationError": 2.9802322387695312e-08
+        },
+        {
+          "id": "test-1",
+          "held": 1.5866085488798973,
+          "standing": false,
+          "grounded": 3.2773252702584985,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.11131170483047438,
+          "variation": 0.7506594253755637,
+          "head": 9.38405990600586,
+          "headSelf": 0,
+          "headFloor": 9.38405990600586,
+          "digits": 0.20601540803909302,
+          "activationError": 2.9829453684904195e-08
+        },
+        {
+          "id": "test-2",
+          "held": 1.5655020110087472,
+          "standing": false,
+          "grounded": 3.2184389747600117,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.11065923755138318,
+          "variation": 0.7437584073572877,
+          "head": 5.541294097900391,
+          "headSelf": 0,
+          "headFloor": 5.541294097900391,
+          "digits": 0.22677840292453766,
+          "activationError": 2.9784882782379896e-08
+        },
+        {
+          "id": "test-3",
+          "held": 1.8554797667449605,
+          "standing": false,
+          "grounded": 3.552869329148417,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.11929424861721565,
+          "variation": 0.9296681855459495,
+          "head": 21.675979614257812,
+          "headSelf": 0,
+          "headFloor": 21.675979614257812,
+          "digits": 0,
+          "activationError": 3.05034912884139e-08
+        },
+        {
+          "id": "test-4",
+          "held": 1.971390138671237,
+          "standing": false,
+          "grounded": 3.2648549764913737,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.11828286083294044,
+          "variation": 0.6289296528056251,
+          "head": 2.200857639312744,
+          "headSelf": 0,
+          "headFloor": 2.200857639312744,
+          "digits": 0,
+          "activationError": 2.97891615819168e-08
+        },
+        {
+          "id": "test-5",
+          "held": 1.7428267468331182,
+          "standing": false,
+          "grounded": 3.3941446907299206,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.11888448336254197,
+          "variation": 0.796121988558299,
+          "head": 3.5462486743927,
+          "headSelf": 0,
+          "headFloor": 3.5462486743927,
+          "digits": 0,
+          "activationError": 3.037348128565043e-08
+        }
+      ]
+    }
+  },
+  "cueSeed": 807721,
+  "cueLevel": 7,
+  "cueBlocks": 9,
+  "cues": {
+    "neck": {
+      "actor": "0929ea18a06b67e048cc3fc46d7f7832c642b87fbd6d92b9119b44edddcb629d",
+      "bodies": [
+        {
+          "index": 0,
+          "trials": [
+            {
+              "cue": "quiet",
+              "held": 0.7541666666666652,
+              "effort": 0.015903593707058294,
+              "latency": null,
+              "activationError": 1.4901161193847656e-08
+            },
+            {
+              "cue": "guard",
+              "held": 0.7541666666666652,
+              "effort": 0.015813195874497362,
+              "latency": null,
+              "activationError": 1.4901161193847656e-08
+            },
+            {
+              "cue": "reach",
+              "held": 0.7541666666666652,
+              "effort": 0.01577773750328792,
+              "latency": null,
+              "activationError": 1.375491803790041e-08
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "trials": [
+            {
+              "cue": "quiet",
+              "held": 0.7525261857452534,
+              "effort": 0.01584879876993008,
+              "latency": null,
+              "activationError": 1.4900997158395768e-08
+            },
+            {
+              "cue": "guard",
+              "held": 0.7525261857452534,
+              "effort": 0.01575738720978839,
+              "latency": null,
+              "activationError": 1.4993712271760273e-08
+            },
+            {
+              "cue": "reach",
+              "held": 0.7525261857452534,
+              "effort": 0.015715966940230905,
+              "latency": null,
+              "activationError": 1.490592055342077e-08
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "trials": [
+            {
+              "cue": "quiet",
+              "held": 0.7531077795520214,
+              "effort": 0.01586971408448034,
+              "latency": null,
+              "activationError": 1.4854702967692646e-08
+            },
+            {
+              "cue": "guard",
+              "held": 0.7531077795520214,
+              "effort": 0.015779176417592636,
+              "latency": null,
+              "activationError": 1.4900302991449621e-08
+            },
+            {
+              "cue": "reach",
+              "held": 0.7531077795520214,
+              "effort": 0.015741443253235093,
+              "latency": null,
+              "activationError": 1.492286610949023e-08
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "trials": [
+            {
+              "cue": "quiet",
+              "held": 0.7566285678221448,
+              "effort": 0.015878898066310137,
+              "latency": null,
+              "activationError": 1.4881990140214185e-08
+            },
+            {
+              "cue": "guard",
+              "held": 0.7524712679989463,
+              "effort": 0.015784776930009382,
+              "latency": null,
+              "activationError": 1.4893801802973172e-08
+            },
+            {
+              "cue": "reach",
+              "held": 0.7524712679989463,
+              "effort": 0.015756262971285077,
+              "latency": null,
+              "activationError": 1.495164975162666e-08
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "trials": [
+            {
+              "cue": "quiet",
+              "held": 0.7568022358736408,
+              "effort": 0.015872062023159744,
+              "latency": null,
+              "activationError": 1.4851013308003758e-08
+            },
+            {
+              "cue": "guard",
+              "held": 0.7526439818303791,
+              "effort": 0.015781295049359247,
+              "latency": null,
+              "activationError": 1.4885810362130769e-08
+            },
+            {
+              "cue": "reach",
+              "held": 0.7526439818303791,
+              "effort": 0.015752357509050807,
+              "latency": null,
+              "activationError": 1.488818007766568e-08
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "trials": [
+            {
+              "cue": "quiet",
+              "held": 0.7521970247504018,
+              "effort": 0.015849950280180117,
+              "latency": null,
+              "activationError": 1.4947474646920256e-08
+            },
+            {
+              "cue": "guard",
+              "held": 0.7521970247504018,
+              "effort": 0.01576042366502459,
+              "latency": null,
+              "activationError": 1.4903280887157422e-08
+            },
+            {
+              "cue": "reach",
+              "held": 0.7521970247504018,
+              "effort": 0.015732024827143035,
+              "latency": null,
+              "activationError": 1.4943309645243374e-08
+            }
+          ]
+        }
+      ]
+    },
+    "neck-arm": {
+      "actor": "d99c4a9e92f33c1f59b2bee1a2dfaa9b39919cce47e9eaf229336151a45ecd91",
+      "bodies": [
+        {
+          "index": 0,
+          "trials": [
+            {
+              "cue": "quiet",
+              "held": 0.7541666666666652,
+              "effort": 0.01590349681818088,
+              "latency": null,
+              "activationError": 1.4901161193847656e-08
+            },
+            {
+              "cue": "guard",
+              "held": 0.7541666666666652,
+              "effort": 0.016295447515991435,
+              "latency": 0.14166666666666666,
+              "activationError": 1.4901161193847656e-08
+            },
+            {
+              "cue": "reach",
+              "held": 0.7541666666666652,
+              "effort": 0.015582062254507468,
+              "latency": 0.17916666666666667,
+              "activationError": 1.4901161193847656e-08
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "trials": [
+            {
+              "cue": "quiet",
+              "held": 0.7525261857452534,
+              "effort": 0.015848875908167998,
+              "latency": null,
+              "activationError": 1.4903346834405085e-08
+            },
+            {
+              "cue": "guard",
+              "held": 0.7525261857452534,
+              "effort": 0.01623827599942423,
+              "latency": 0.14135851002949482,
+              "activationError": 1.4945218229645008e-08
+            },
+            {
+              "cue": "reach",
+              "held": 0.7525261857452534,
+              "effort": 0.015521631769355886,
+              "latency": 0.17877693915494933,
+              "activationError": 1.4873602849352352e-08
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "trials": [
+            {
+              "cue": "quiet",
+              "held": 0.7531077795520214,
+              "effort": 0.015870343862793214,
+              "latency": null,
+              "activationError": 1.494414170188918e-08
+            },
+            {
+              "cue": "guard",
+              "held": 0.7531077795520214,
+              "effort": 0.01626560398916831,
+              "latency": 0.14562857615646865,
+              "activationError": 1.5027023458902278e-08
+            },
+            {
+              "cue": "reach",
+              "held": 0.7531077795520214,
+              "effort": 0.015546312971691961,
+              "latency": 0.17891510784937578,
+              "activationError": 1.505204472174171e-08
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "trials": [
+            {
+              "cue": "quiet",
+              "held": 0.7566285678221448,
+              "effort": 0.01587995860291529,
+              "latency": null,
+              "activationError": 1.4955240990044416e-08
+            },
+            {
+              "cue": "guard",
+              "held": 0.7524712679989463,
+              "effort": 0.01627282770852102,
+              "latency": 0.14134819398875262,
+              "activationError": 1.4900433165099258e-08
+            },
+            {
+              "cue": "reach",
+              "held": 0.7566285678221448,
+              "effort": 0.01556685631583542,
+              "latency": 0.17460659257434147,
+              "activationError": 1.4941970771786828e-08
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "trials": [
+            {
+              "cue": "quiet",
+              "held": 0.7568022358736408,
+              "effort": 0.015873911189551136,
+              "latency": null,
+              "activationError": 1.4873012488259008e-08
+            },
+            {
+              "cue": "guard",
+              "held": 0.7526439818303791,
+              "effort": 0.016270514878006303,
+              "latency": 0.1413806374709003,
+              "activationError": 1.4904683709460187e-08
+            },
+            {
+              "cue": "reach",
+              "held": 0.7568022358736408,
+              "effort": 0.01555772407689855,
+              "latency": 0.17880492386025626,
+              "activationError": 1.504727026313546e-08
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "trials": [
+            {
+              "cue": "quiet",
+              "held": 0.7521970247504018,
+              "effort": 0.015849922075349455,
+              "latency": null,
+              "activationError": 1.4876709641953312e-08
+            },
+            {
+              "cue": "guard",
+              "held": 0.7521970247504018,
+              "effort": 0.0162435103076625,
+              "latency": 0.14129667868239593,
+              "activationError": 1.4879892207275702e-08
+            },
+            {
+              "cue": "reach",
+              "held": 0.7521970247504018,
+              "effort": 0.015532190037562295,
+              "latency": 0.17454295601943026,
+              "activationError": 1.4829672989602471e-08
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "lab": [
+    {
+      "cue": "quiet",
+      "tick": 48,
+      "angles": [
+        33.8521,
+        26.6314
+      ],
+      "head": {
+        "at": [
+          -0.0167,
+          1.5039,
+          -0.0065
+        ],
+        "pitch": 4.8449,
+        "roll": 0.4782
+      },
+      "hips": {
+        "pitch": -14.3155,
+        "at": [
+          -0.0032,
+          0.9613,
+          -0.0007
+        ],
+        "roll": 0.1978
+      },
+      "support": {
+        "normalShare": [
+          0.4571,
+          0.5429,
+          0
+        ],
+        "pressureM": [
+          -0.0256,
+          0,
+          -0.0044
+        ],
+        "comMinusPressureXZ": [
+          0.0023,
+          0.0039
+        ]
+      },
+      "velocity": [
+        -0.0343,
+        0.0085,
+        0.0009
+      ]
+    },
+    {
+      "cue": "quiet",
+      "tick": 96,
+      "angles": [
+        60.7416,
+        48.1102
+      ],
+      "head": {
+        "at": [
+          -0.0327,
+          1.5048,
+          0.0008
+        ],
+        "pitch": 0.2891,
+        "roll": -2.2655
+      },
+      "hips": {
+        "pitch": -14.672,
+        "at": [
+          0.0044,
+          0.9612,
+          -0.0058
+        ],
+        "roll": 0.2525
+      },
+      "support": {
+        "normalShare": [
+          0.4525,
+          0.5475,
+          0
+        ],
+        "pressureM": [
+          -0.0309,
+          0,
+          -0.0047
+        ],
+        "comMinusPressureXZ": [
+          0.0045,
+          0.005
+        ]
+      },
+      "velocity": [
+        -0.0144,
+        0.0089,
+        0.0081
+      ]
+    },
+    {
+      "cue": "quiet",
+      "tick": 144,
+      "angles": [
+        69.1711,
+        57.6602
+      ],
+      "head": {
+        "at": [
+          -0.0149,
+          1.5028,
+          0.0082
+        ],
+        "pitch": 4.7256,
+        "roll": -3.579
+      },
+      "hips": {
+        "pitch": -14.6503,
+        "at": [
+          -0.0113,
+          0.9616,
+          -0.0029
+        ],
+        "roll": 0.3075
+      },
+      "support": {
+        "normalShare": [
+          0.4545,
+          0.5455,
+          0
+        ],
+        "pressureM": [
+          -0.0447,
+          0,
+          -0.0025
+        ],
+        "comMinusPressureXZ": [
+          0.0131,
+          0.0055
+        ]
+      },
+      "velocity": [
+        -0.0281,
+        -0.0034,
+        0.0185
+      ]
+    },
+    {
+      "cue": "quiet",
+      "tick": 192,
+      "angles": [
+        74.4485,
+        69.2815
+      ],
+      "head": {
+        "at": [
+          0.006,
+          1.4974,
+          0.0187
+        ],
+        "pitch": 4.2104,
+        "roll": 1.3238
+      },
+      "hips": {
+        "pitch": -15.6501,
+        "at": [
+          -0.019,
+          0.9617,
+          0.0012
+        ],
+        "roll": 0.1819
+      },
+      "support": {
+        "normalShare": [
+          0.4774,
+          0.5226,
+          0
+        ],
+        "pressureM": [
+          -0.0403,
+          0,
+          0.0031
+        ],
+        "comMinusPressureXZ": [
+          0.008,
+          0.0046
+        ]
+      },
+      "velocity": [
+        0.0227,
+        0.0005,
+        0.0282
+      ]
+    },
+    {
+      "cue": "quiet",
+      "tick": 240,
+      "angles": [
+        77.1519,
+        76.0113
+      ],
+      "head": {
+        "at": [
+          -0.0021,
+          1.4997,
+          0.0244
+        ],
+        "pitch": 0.539,
+        "roll": -2.1641
+      },
+      "hips": {
+        "pitch": -15.9627,
+        "at": [
+          -0.008,
+          0.9613,
+          0.0091
+        ],
+        "roll": 0.0975
+      },
+      "support": {
+        "normalShare": [
+          0.4998,
+          0.5002,
+          0
+        ],
+        "pressureM": [
+          -0.015,
+          0,
+          0.0087
+        ],
+        "comMinusPressureXZ": [
+          -0.0121,
+          0.0055
+        ]
+      },
+      "velocity": [
+        0.0151,
+        0.0025,
+        0.0374
+      ]
+    },
+    {
+      "cue": "quiet",
+      "tick": 288,
+      "angles": [
+        78.1782,
+        78.9631
+      ],
+      "head": {
+        "at": [
+          0.0043,
+          1.4985,
+          0.0347
+        ],
+        "pitch": 3.4882,
+        "roll": -0.4296
+      },
+      "hips": {
+        "pitch": -15.5785,
+        "at": [
+          -0.0123,
+          0.9613,
+          0.0187
+        ],
+        "roll": -0.062
+      },
+      "support": {
+        "normalShare": [
+          0.5307,
+          0.4693,
+          0
+        ],
+        "pressureM": [
+          -0.0253,
+          0,
+          0.0158
+        ],
+        "comMinusPressureXZ": [
+          -0.0023,
+          0.0069
+        ]
+      },
+      "velocity": [
+        -0.0113,
+        -0.0029,
+        0.048
+      ]
+    },
+    {
+      "cue": "quiet",
+      "tick": 336,
+      "angles": [
+        77.7575,
+        78.9192
+      ],
+      "head": {
+        "at": [
+          0.0014,
+          1.4986,
+          0.0467
+        ],
+        "pitch": 1.2027,
+        "roll": 0.2668
+      },
+      "hips": {
+        "pitch": -15.7001,
+        "at": [
+          -0.0114,
+          0.9608,
+          0.0324
+        ],
+        "roll": -0.2555
+      },
+      "support": {
+        "normalShare": [
+          0.5584,
+          0.4416,
+          0
+        ],
+        "pressureM": [
+          -0.0259,
+          0,
+          0.0223
+        ],
+        "comMinusPressureXZ": [
+          -0.0023,
+          0.0116
+        ]
+      },
+      "velocity": [
+        0.0053,
+        0.0009,
+        0.0645
+      ]
+    },
+    {
+      "cue": "guard",
+      "tick": 48,
+      "angles": [
+        56.5328,
+        48.7638
+      ],
+      "head": {
+        "at": [
+          -0.0132,
+          1.5034,
+          -0.0064
+        ],
+        "pitch": 4.3484,
+        "roll": 0.5163
+      },
+      "hips": {
+        "pitch": -14.4741,
+        "at": [
+          -0.0038,
+          0.9613,
+          -0.0006
+        ],
+        "roll": 0.1853
+      },
+      "support": {
+        "normalShare": [
+          0.4606,
+          0.5394,
+          0
+        ],
+        "pressureM": [
+          -0.0257,
+          0,
+          -0.0038
+        ],
+        "comMinusPressureXZ": [
+          0.0024,
+          0.0034
+        ]
+      },
+      "velocity": [
+        -0.0353,
+        0.0315,
+        0.001
+      ]
+    },
+    {
+      "cue": "guard",
+      "tick": 96,
+      "angles": [
+        104.2855,
+        104.5229
+      ],
+      "head": {
+        "at": [
+          -0.0303,
+          1.5044,
+          -0.0007
+        ],
+        "pitch": 1.4702,
+        "roll": -2.1135
+      },
+      "hips": {
+        "pitch": -14.8917,
+        "at": [
+          0,
+          0.9613,
+          -0.0067
+        ],
+        "roll": 0.2298
+      },
+      "support": {
+        "normalShare": [
+          0.4501,
+          0.5499,
+          0
+        ],
+        "pressureM": [
+          -0.0313,
+          0,
+          -0.0051
+        ],
+        "comMinusPressureXZ": [
+          0.0052,
+          0.0052
+        ]
+      },
+      "velocity": [
+        -0.0086,
+        0.0164,
+        0.0061
+      ]
+    },
+    {
+      "cue": "guard",
+      "tick": 144,
+      "angles": [
+        108.8272,
+        114.7711
+      ],
+      "head": {
+        "at": [
+          -0.02,
+          1.503,
+          0.0068
+        ],
+        "pitch": 2.5233,
+        "roll": -3.0164
+      },
+      "hips": {
+        "pitch": -14.9071,
+        "at": [
+          -0.0115,
+          0.9616,
+          -0.0064
+        ],
+        "roll": 0.2903
+      },
+      "support": {
+        "normalShare": [
+          0.4672,
+          0.5328,
+          0
+        ],
+        "pressureM": [
+          -0.039,
+          0,
+          -0.0008
+        ],
+        "comMinusPressureXZ": [
+          0.0088,
+          0.003
+        ]
+      },
+      "velocity": [
+        -0.0286,
+        -0.0112,
+        0.0144
+      ]
+    },
+    {
+      "cue": "guard",
+      "tick": 192,
+      "angles": [
+        108.4272,
+        105.2888
+      ],
+      "head": {
+        "at": [
+          0.0042,
+          1.4957,
+          0.015
+        ],
+        "pitch": 5.2744,
+        "roll": -0.4906
+      },
+      "hips": {
+        "pitch": -15.976,
+        "at": [
+          -0.0266,
+          0.9617,
+          -0.008
+        ],
+        "roll": 0.2637
+      },
+      "support": {
+        "normalShare": [
+          0.4922,
+          0.5078,
+          0
+        ],
+        "pressureM": [
+          -0.0446,
+          0,
+          0.0051
+        ],
+        "comMinusPressureXZ": [
+          0.0118,
+          0.0002
+        ]
+      },
+      "velocity": [
+        0.0115,
+        -0.0035,
+        0.0139
+      ]
+    },
+    {
+      "cue": "guard",
+      "tick": 240,
+      "angles": [
+        109.7491,
+        107.4953
+      ],
+      "head": {
+        "at": [
+          0,
+          1.495,
+          0.0341
+        ],
+        "pitch": 0.0085,
+        "roll": -0.3532
+      },
+      "hips": {
+        "pitch": -16.4558,
+        "at": [
+          -0.0152,
+          0.9613,
+          -0.0168
+        ],
+        "roll": 0.2888
+      },
+      "support": {
+        "normalShare": [
+          0.5397,
+          0.4603,
+          0
+        ],
+        "pressureM": [
+          -0.0176,
+          0,
+          0.0142
+        ],
+        "comMinusPressureXZ": [
+          -0.0099,
+          -0.0074
+        ]
+      },
+      "velocity": [
+        0.0249,
+        -0.0064,
+        -0.0018
+      ]
+    },
+    {
+      "cue": "guard",
+      "tick": 288,
+      "angles": [
+        110.2494,
+        106.7101
+      ],
+      "head": {
+        "at": [
+          0.0044,
+          1.4815,
+          0.073
+        ],
+        "pitch": 2.8621,
+        "roll": -9.2025
+      },
+      "hips": {
+        "pitch": -16.1607,
+        "at": [
+          -0.0158,
+          0.9606,
+          -0.0393
+        ],
+        "roll": 0.4796
+      },
+      "support": {
+        "normalShare": [
+          0.616,
+          0.384,
+          0
+        ],
+        "pressureM": [
+          -0.0217,
+          0,
+          0.0252
+        ],
+        "comMinusPressureXZ": [
+          -0.0049,
+          -0.0227
+        ]
+      },
+      "velocity": [
+        -0.0105,
+        -0.0522,
+        -0.0465
+      ]
+    },
+    {
+      "cue": "guard",
+      "tick": 336,
+      "angles": [
+        108.2245,
+        103.4866
+      ],
+      "head": {
+        "at": [
+          0.0103,
+          1.4326,
+          0.1305
+        ],
+        "pitch": 4.1086,
+        "roll": -16.4677
+      },
+      "hips": {
+        "pitch": -16.0831,
+        "at": [
+          -0.0201,
+          0.9585,
+          -0.0933
+        ],
+        "roll": -0.7825
+      },
+      "support": {
+        "normalShare": [
+          0.8971,
+          0.1029,
+          0
+        ],
+        "pressureM": [
+          -0.0264,
+          0,
+          0.0622
+        ],
+        "comMinusPressureXZ": [
+          -0.001,
+          -0.078
+        ]
+      },
+      "velocity": [
+        0.0086,
+        0.0053,
+        -0.1541
+      ]
+    },
+    {
+      "cue": "reach",
+      "tick": 48,
+      "angles": [
+        20.2986,
+        11.7999
+      ],
+      "head": {
+        "at": [
+          -0.0185,
+          1.504,
+          -0.0069
+        ],
+        "pitch": 5.0377,
+        "roll": 0.4186
+      },
+      "hips": {
+        "pitch": -14.3582,
+        "at": [
+          -0.0031,
+          0.9613,
+          -0.0005
+        ],
+        "roll": 0.1963
+      },
+      "support": {
+        "normalShare": [
+          0.4511,
+          0.5489,
+          0
+        ],
+        "pressureM": [
+          -0.0253,
+          0,
+          -0.0053
+        ],
+        "comMinusPressureXZ": [
+          0.002,
+          0.0048
+        ]
+      },
+      "velocity": [
+        -0.0349,
+        0.0002,
+        0.0008
+      ]
+    },
+    {
+      "cue": "reach",
+      "tick": 96,
+      "angles": [
+        7.3848,
+        4.8794
+      ],
+      "head": {
+        "at": [
+          -0.0349,
+          1.5048,
+          0.0001
+        ],
+        "pitch": -0.2605,
+        "roll": -1.8797
+      },
+      "hips": {
+        "pitch": -14.7778,
+        "at": [
+          0.0056,
+          0.9612,
+          -0.0031
+        ],
+        "roll": 0.1954
+      },
+      "support": {
+        "normalShare": [
+          0.4583,
+          0.5417,
+          0
+        ],
+        "pressureM": [
+          -0.0317,
+          0,
+          -0.004
+        ],
+        "comMinusPressureXZ": [
+          0.0048,
+          0.0043
+        ]
+      },
+      "velocity": [
+        -0.0167,
+        0.0044,
+        0.0087
+      ]
+    },
+    {
+      "cue": "reach",
+      "tick": 144,
+      "angles": [
+        3.6189,
+        3.6542
+      ],
+      "head": {
+        "at": [
+          -0.0129,
+          1.5026,
+          0.0096
+        ],
+        "pitch": 4.6439,
+        "roll": -2.3393
+      },
+      "hips": {
+        "pitch": -14.9759,
+        "at": [
+          -0.0103,
+          0.9617,
+          0.0021
+        ],
+        "roll": 0.2134
+      },
+      "support": {
+        "normalShare": [
+          0.4495,
+          0.5505,
+          0
+        ],
+        "pressureM": [
+          -0.0477,
+          0,
+          -0.0036
+        ],
+        "comMinusPressureXZ": [
+          0.0151,
+          0.0069
+        ]
+      },
+      "velocity": [
+        -0.0298,
+        -0.007,
+        0.0234
+      ]
+    },
+    {
+      "cue": "reach",
+      "tick": 192,
+      "angles": [
+        3.9853,
+        3.2721
+      ],
+      "head": {
+        "at": [
+          0.0107,
+          1.4969,
+          0.0129
+        ],
+        "pitch": 3.9779,
+        "roll": 0.4553
+      },
+      "hips": {
+        "pitch": -15.8629,
+        "at": [
+          -0.0173,
+          0.9616,
+          0.0136
+        ],
+        "roll": 0.1041
+      },
+      "support": {
+        "normalShare": [
+          0.4519,
+          0.5481,
+          0
+        ],
+        "pressureM": [
+          -0.0406,
+          0,
+          -0.0008
+        ],
+        "comMinusPressureXZ": [
+          0.0077,
+          0.011
+        ]
+      },
+      "velocity": [
+        0.0266,
+        -0.0037,
+        0.046
+      ]
+    },
+    {
+      "cue": "reach",
+      "tick": 240,
+      "angles": [
+        4.1821,
+        2.2105
+      ],
+      "head": {
+        "at": [
+          0.0043,
+          1.4976,
+          0.005
+        ],
+        "pitch": 0.3022,
+        "roll": 2.2209
+      },
+      "hips": {
+        "pitch": -16.0837,
+        "at": [
+          -0.0061,
+          0.9605,
+          0.037
+        ],
+        "roll": -0.0916
+      },
+      "support": {
+        "normalShare": [
+          0.4595,
+          0.5405,
+          0
+        ],
+        "pressureM": [
+          -0.0122,
+          0,
+          0.0034
+        ],
+        "comMinusPressureXZ": [
+          -0.0151,
+          0.0193
+        ]
+      },
+      "velocity": [
+        0.0147,
+        -0.0079,
+        0.0811
+      ]
+    },
+    {
+      "cue": "reach",
+      "tick": 288,
+      "angles": [
+        3.62,
+        2.1408
+      ],
+      "head": {
+        "at": [
+          0.0089,
+          1.4847,
+          -0.0171
+        ],
+        "pitch": 3.8256,
+        "roll": 4.8054
+      },
+      "hips": {
+        "pitch": -15.4777,
+        "at": [
+          -0.01,
+          0.9578,
+          0.08
+        ],
+        "roll": -0.5945
+      },
+      "support": {
+        "normalShare": [
+          0.4667,
+          0.5333,
+          0
+        ],
+        "pressureM": [
+          -0.0235,
+          0,
+          0.0076
+        ],
+        "comMinusPressureXZ": [
+          -0.0048,
+          0.0374
+        ]
+      },
+      "velocity": [
+        -0.0145,
+        -0.0468,
+        0.148
+      ]
+    },
+    {
+      "cue": "reach",
+      "tick": 336,
+      "angles": [
+        3.0606,
+        3.7725
+      ],
+      "head": {
+        "at": [
+          0.0053,
+          1.4288,
+          -0.0599
+        ],
+        "pitch": 0.8714,
+        "roll": 15.1634
+      },
+      "hips": {
+        "pitch": -14.6923,
+        "at": [
+          -0.0108,
+          0.9487,
+          0.1657
+        ],
+        "roll": 0.5606
+      },
+      "support": {
+        "normalShare": [
+          0.3827,
+          0.6173,
+          0
+        ],
+        "pressureM": [
+          -0.026,
+          0,
+          -0.0049
+        ],
+        "comMinusPressureXZ": [
+          -0.0045,
+          0.092
+        ]
+      },
+      "velocity": [
+        -0.0072,
+        -0.1343,
+        0.2885
+      ]
+    },
+    {
+      "first": "guard",
+      "next": "guard",
+      "tick": 216,
+      "angles": [
+        109.3373,
+        110.5145
+      ],
+      "support": {
+        "normalShare": [
+          0.4974,
+          0.5026,
+          0
+        ],
+        "pressureM": [
+          -0.023,
+          0,
+          0.0072
+        ],
+        "comMinusPressureXZ": [
+          -0.006,
+          0.0023
+        ]
+      },
+      "velocity": [
+        0.0321,
+        0.0018,
+        0.0247
+      ],
+      "head": {
+        "at": [
+          -0.0003,
+          1.498,
+          0.0239
+        ],
+        "pitch": 1.9023,
+        "roll": 0.0307
+      }
+    },
+    {
+      "first": "guard",
+      "next": "guard",
+      "tick": 240,
+      "angles": [
+        109.3304,
+        109.0207
+      ],
+      "support": {
+        "normalShare": [
+          0.5143,
+          0.4857,
+          0
+        ],
+        "pressureM": [
+          -0.0141,
+          0,
+          0.0109
+        ],
+        "comMinusPressureXZ": [
+          -0.0126,
+          0.0011
+        ]
+      },
+      "velocity": [
+        0.0121,
+        -0.0004,
+        0.0231
+      ],
+      "head": {
+        "at": [
+          -0.0043,
+          1.4988,
+          0.0276
+        ],
+        "pitch": -0.3616,
+        "roll": -2.806
+      }
+    },
+    {
+      "first": "guard",
+      "next": "guard",
+      "tick": 264,
+      "angles": [
+        109.217,
+        104.2378
+      ],
+      "support": {
+        "normalShare": [
+          0.5383,
+          0.4617,
+          0
+        ],
+        "pressureM": [
+          -0.0189,
+          0,
+          0.0157
+        ],
+        "comMinusPressureXZ": [
+          -0.0077,
+          -0.0017
+        ]
+      },
+      "velocity": [
+        -0.0089,
+        0.0004,
+        0.0174
+      ],
+      "head": {
+        "at": [
+          -0.0008,
+          1.4975,
+          0.0326
+        ],
+        "pitch": 0.869,
+        "roll": -3.9035
+      }
+    },
+    {
+      "first": "guard",
+      "next": "guard",
+      "tick": 288,
+      "angles": [
+        109.7017,
+        102.7187
+      ],
+      "support": {
+        "normalShare": [
+          0.577,
+          0.423,
+          0
+        ],
+        "pressureM": [
+          -0.0286,
+          0,
+          0.0228
+        ],
+        "comMinusPressureXZ": [
+          0.0009,
+          -0.0074
+        ]
+      },
+      "velocity": [
+        -0.0086,
+        -0.0137,
+        0.0077
+      ],
+      "head": {
+        "at": [
+          0.0069,
+          1.4937,
+          0.045
+        ],
+        "pitch": 3.5743,
+        "roll": -1.4238
+      }
+    },
+    {
+      "first": "guard",
+      "next": "guard",
+      "tick": 312,
+      "angles": [
+        109.7163,
+        106.7744
+      ],
+      "support": {
+        "normalShare": [
+          0.6158,
+          0.3842,
+          0
+        ],
+        "pressureM": [
+          -0.0304,
+          0,
+          0.0292
+        ],
+        "comMinusPressureXZ": [
+          0.0025,
+          -0.014
+        ]
+      },
+      "velocity": [
+        0.0046,
+        -0.0245,
+        -0.0112
+      ],
+      "head": {
+        "at": [
+          0.0087,
+          1.488,
+          0.0673
+        ],
+        "pitch": 3.1302,
+        "roll": 0.7395
+      }
+    },
+    {
+      "first": "guard",
+      "next": "guard",
+      "tick": 336,
+      "angles": [
+        109.9065,
+        106.1213
+      ],
+      "support": {
+        "normalShare": [
+          0.6661,
+          0.3339,
+          0
+        ],
+        "pressureM": [
+          -0.0244,
+          0,
+          0.0374
+        ],
+        "comMinusPressureXZ": [
+          -0.0026,
+          -0.0247
+        ]
+      },
+      "velocity": [
+        0.0125,
+        -0.0435,
+        -0.0405
+      ],
+      "head": {
+        "at": [
+          0.0032,
+          1.4792,
+          0.0926
+        ],
+        "pitch": 0.7251,
+        "roll": -4.9659
+      }
+    },
+    {
+      "first": "guard",
+      "next": "reach",
+      "tick": 216,
+      "angles": [
+        107.27,
+        109.2423
+      ],
+      "support": {
+        "normalShare": [
+          0.4964,
+          0.5036,
+          0
+        ],
+        "pressureM": [
+          -0.023,
+          0,
+          0.0071
+        ],
+        "comMinusPressureXZ": [
+          -0.006,
+          0.0024
+        ]
+      },
+      "velocity": [
+        0.0323,
+        -0.0027,
+        0.0248
+      ],
+      "head": {
+        "at": [
+          -0.0004,
+          1.4981,
+          0.0237
+        ],
+        "pitch": 1.9434,
+        "roll": -0.0254
+      }
+    },
+    {
+      "first": "guard",
+      "next": "reach",
+      "tick": 240,
+      "angles": [
+        94.6301,
+        96.941
+      ],
+      "support": {
+        "normalShare": [
+          0.5127,
+          0.4873,
+          0
+        ],
+        "pressureM": [
+          -0.0138,
+          0,
+          0.0107
+        ],
+        "comMinusPressureXZ": [
+          -0.0128,
+          0.0013
+        ]
+      },
+      "velocity": [
+        0.0126,
+        -0.018,
+        0.0233
+      ],
+      "head": {
+        "at": [
+          -0.0053,
+          1.4992,
+          0.0258
+        ],
+        "pitch": -0.1004,
+        "roll": -3.0839
+      }
+    },
+    {
+      "first": "guard",
+      "next": "reach",
+      "tick": 264,
+      "angles": [
+        75.9511,
+        73.3191
+      ],
+      "support": {
+        "normalShare": [
+          0.5381,
+          0.4619,
+          0
+        ],
+        "pressureM": [
+          -0.0185,
+          0,
+          0.0156
+        ],
+        "comMinusPressureXZ": [
+          -0.008,
+          -0.0015
+        ]
+      },
+      "velocity": [
+        -0.0078,
+        -0.0164,
+        0.0179
+      ],
+      "head": {
+        "at": [
+          -0.0037,
+          1.4986,
+          0.0303
+        ],
+        "pitch": 1.1746,
+        "roll": -3.5295
+      }
+    },
+    {
+      "first": "guard",
+      "next": "reach",
+      "tick": 288,
+      "angles": [
+        61.4242,
+        55.1939
+      ],
+      "support": {
+        "normalShare": [
+          0.5738,
+          0.4262,
+          0
+        ],
+        "pressureM": [
+          -0.0281,
+          0,
+          0.0218
+        ],
+        "comMinusPressureXZ": [
+          0.0005,
+          -0.0062
+        ]
+      },
+      "velocity": [
+        -0.0105,
+        -0.0164,
+        0.0099
+      ],
+      "head": {
+        "at": [
+          0.0027,
+          1.4957,
+          0.0418
+        ],
+        "pitch": 3.369,
+        "roll": -0.5828
+      }
+    },
+    {
+      "first": "guard",
+      "next": "reach",
+      "tick": 312,
+      "angles": [
+        52.0386,
+        53.6622
+      ],
+      "support": {
+        "normalShare": [
+          0.6063,
+          0.3937,
+          0
+        ],
+        "pressureM": [
+          -0.0313,
+          0,
+          0.0274
+        ],
+        "comMinusPressureXZ": [
+          0.0033,
+          -0.0116
+        ]
+      },
+      "velocity": [
+        0.0025,
+        -0.0208,
+        -0.0053
+      ],
+      "head": {
+        "at": [
+          0.0054,
+          1.4913,
+          0.0615
+        ],
+        "pitch": 3.0137,
+        "roll": 0.9971
+      }
+    },
+    {
+      "first": "guard",
+      "next": "reach",
+      "tick": 336,
+      "angles": [
+        45.6483,
+        47.6745
+      ],
+      "support": {
+        "normalShare": [
+          0.6465,
+          0.3535,
+          0
+        ],
+        "pressureM": [
+          -0.0256,
+          0,
+          0.034
+        ],
+        "comMinusPressureXZ": [
+          -0.0016,
+          -0.0199
+        ]
+      },
+      "velocity": [
+        0.0115,
+        -0.0333,
+        -0.0289
+      ],
+      "head": {
+        "at": [
+          0.0004,
+          1.4853,
+          0.0837
+        ],
+        "pitch": 1.5996,
+        "roll": -4.6549
+      }
+    },
+    {
+      "first": "reach",
+      "next": "reach",
+      "tick": 216,
+      "angles": [
+        41.0015,
+        39.1563
+      ],
+      "support": {
+        "normalShare": [
+          0.4897,
+          0.5103,
+          0
+        ],
+        "pressureM": [
+          -0.0252,
+          0,
+          0.006
+        ],
+        "comMinusPressureXZ": [
+          -0.0044,
+          0.0044
+        ]
+      },
+      "velocity": [
+        0.0298,
+        -0.0029,
+        0.0312
+      ],
+      "head": {
+        "at": [
+          0.0027,
+          1.4987,
+          0.0257
+        ],
+        "pitch": 2.4855,
+        "roll": -0.1667
+      }
+    },
+    {
+      "first": "reach",
+      "next": "reach",
+      "tick": 240,
+      "angles": [
+        32.9257,
+        30.9194
+      ],
+      "support": {
+        "normalShare": [
+          0.5068,
+          0.4932,
+          0
+        ],
+        "pressureM": [
+          -0.0158,
+          0,
+          0.0097
+        ],
+        "comMinusPressureXZ": [
+          -0.0114,
+          0.004
+        ]
+      },
+      "velocity": [
+        0.0151,
+        -0.0033,
+        0.0348
+      ],
+      "head": {
+        "at": [
+          -0.0006,
+          1.4997,
+          0.0299
+        ],
+        "pitch": 0.6223,
+        "roll": -2.8959
+      }
+    },
+    {
+      "first": "reach",
+      "next": "reach",
+      "tick": 264,
+      "angles": [
+        22.2357,
+        19.5256
+      ],
+      "support": {
+        "normalShare": [
+          0.5273,
+          0.4727,
+          0
+        ],
+        "pressureM": [
+          -0.0177,
+          0,
+          0.0139
+        ],
+        "comMinusPressureXZ": [
+          -0.0091,
+          0.0035
+        ]
+      },
+      "velocity": [
+        -0.0042,
+        -0.0019,
+        0.0389
+      ],
+      "head": {
+        "at": [
+          0.001,
+          1.4998,
+          0.0354
+        ],
+        "pitch": 0.9911,
+        "roll": -3.1286
+      }
+    },
+    {
+      "first": "reach",
+      "next": "reach",
+      "tick": 288,
+      "angles": [
+        6.3154,
+        5.5162
+      ],
+      "support": {
+        "normalShare": [
+          0.536,
+          0.464,
+          0
+        ],
+        "pressureM": [
+          -0.0256,
+          0,
+          0.0166
+        ],
+        "comMinusPressureXZ": [
+          -0.0021,
+          0.005
+        ]
+      },
+      "velocity": [
+        -0.0114,
+        -0.0021,
+        0.0442
+      ],
+      "head": {
+        "at": [
+          0.0051,
+          1.4992,
+          0.0407
+        ],
+        "pitch": 3.2706,
+        "roll": -0.9503
+      }
+    },
+    {
+      "first": "reach",
+      "next": "reach",
+      "tick": 312,
+      "angles": [
+        3.5698,
+        4.1035
+      ],
+      "support": {
+        "normalShare": [
+          0.5527,
+          0.4473,
+          0
+        ],
+        "pressureM": [
+          -0.0308,
+          0,
+          0.0199
+        ],
+        "comMinusPressureXZ": [
+          0.0023,
+          0.0064
+        ]
+      },
+      "velocity": [
+        -0.0043,
+        -0.0051,
+        0.0503
+      ],
+      "head": {
+        "at": [
+          0.0092,
+          1.4979,
+          0.047
+        ],
+        "pitch": 2.8139,
+        "roll": 1.5229
+      }
+    },
+    {
+      "first": "reach",
+      "next": "reach",
+      "tick": 336,
+      "angles": [
+        4.1811,
+        4.6774
+      ],
+      "support": {
+        "normalShare": [
+          0.5604,
+          0.4396,
+          0
+        ],
+        "pressureM": [
+          -0.0277,
+          0,
+          0.0221
+        ],
+        "comMinusPressureXZ": [
+          -0.0006,
+          0.0097
+        ]
+      },
+      "velocity": [
+        0.0066,
+        -0.0015,
+        0.0599
+      ],
+      "head": {
+        "at": [
+          0.0066,
+          1.4983,
+          0.0502
+        ],
+        "pitch": 1.443,
+        "roll": 1.0628
+      }
+    },
+    {
+      "first": "reach",
+      "next": "guard",
+      "tick": 216,
+      "angles": [
+        45.8947,
+        42.8783
+      ],
+      "support": {
+        "normalShare": [
+          0.4957,
+          0.5043,
+          0
+        ],
+        "pressureM": [
+          -0.0251,
+          0,
+          0.0068
+        ],
+        "comMinusPressureXZ": [
+          -0.0044,
+          0.0036
+        ]
+      },
+      "velocity": [
+        0.0289,
+        0.0012,
+        0.0311
+      ],
+      "head": {
+        "at": [
+          0.0031,
+          1.4984,
+          0.0261
+        ],
+        "pitch": 2.4006,
+        "roll": -0.1044
+      }
+    },
+    {
+      "first": "reach",
+      "next": "guard",
+      "tick": 240,
+      "angles": [
+        61.6476,
+        55.5934
+      ],
+      "support": {
+        "normalShare": [
+          0.5076,
+          0.4924,
+          0
+        ],
+        "pressureM": [
+          -0.0167,
+          0,
+          0.0098
+        ],
+        "comMinusPressureXZ": [
+          -0.0107,
+          0.0039
+        ]
+      },
+      "velocity": [
+        0.0122,
+        0.0134,
+        0.0347
+      ],
+      "head": {
+        "at": [
+          0.0019,
+          1.4986,
+          0.0308
+        ],
+        "pitch": 0.3801,
+        "roll": -2.9472
+      }
+    },
+    {
+      "first": "reach",
+      "next": "guard",
+      "tick": 264,
+      "angles": [
+        85.87,
+        82.2695
+      ],
+      "support": {
+        "normalShare": [
+          0.5288,
+          0.4712,
+          0
+        ],
+        "pressureM": [
+          -0.0199,
+          0,
+          0.0145
+        ],
+        "comMinusPressureXZ": [
+          -0.0072,
+          0.0029
+        ]
+      },
+      "velocity": [
+        -0.0035,
+        0.0235,
+        0.0367
+      ],
+      "head": {
+        "at": [
+          0.0053,
+          1.4975,
+          0.037
+        ],
+        "pitch": 1.2195,
+        "roll": -3.4496
+      }
+    },
+    {
+      "first": "reach",
+      "next": "guard",
+      "tick": 288,
+      "angles": [
+        103.746,
+        103.3289
+      ],
+      "support": {
+        "normalShare": [
+          0.5514,
+          0.4486,
+          0
+        ],
+        "pressureM": [
+          -0.0261,
+          0,
+          0.0193
+        ],
+        "comMinusPressureXZ": [
+          -0.0015,
+          0.0018
+        ]
+      },
+      "velocity": [
+        -0.003,
+        0.0123,
+        0.0375
+      ],
+      "head": {
+        "at": [
+          0.0078,
+          1.4962,
+          0.045
+        ],
+        "pitch": 3.9225,
+        "roll": -1.1002
+      }
+    },
+    {
+      "first": "reach",
+      "next": "guard",
+      "tick": 312,
+      "angles": [
+        110.0962,
+        111.2473
+      ],
+      "support": {
+        "normalShare": [
+          0.572,
+          0.428,
+          0
+        ],
+        "pressureM": [
+          -0.0262,
+          0,
+          0.0235
+        ],
+        "comMinusPressureXZ": [
+          -0.0012,
+          0.0013
+        ]
+      },
+      "velocity": [
+        0.0055,
+        0.0006,
+        0.0361
+      ],
+      "head": {
+        "at": [
+          0.006,
+          1.4959,
+          0.0545
+        ],
+        "pitch": 2.6574,
+        "roll": 0.8451
+      }
+    },
+    {
+      "first": "reach",
+      "next": "guard",
+      "tick": 336,
+      "angles": [
+        109.8037,
+        110.4559
+      ],
+      "support": {
+        "normalShare": [
+          0.5932,
+          0.4068,
+          0
+        ],
+        "pressureM": [
+          -0.0214,
+          0,
+          0.0278
+        ],
+        "comMinusPressureXZ": [
+          -0.0053,
+          0.0004
+        ]
+      },
+      "velocity": [
+        0.0062,
+        -0.0044,
+        0.0321
+      ],
+      "head": {
+        "at": [
+          -0.0012,
+          1.4963,
+          0.0656
+        ],
+        "pitch": -0.2761,
+        "roll": -0.6903
+      }
+    }
+  ],
+  "doseBlocks": 21,
+  "dose": [
+    {
+      "index": 0,
+      "trials": [
+        {
+          "cue": "quiet",
+          "goals": {},
+          "held": 1.6999999999999953,
+          "standing": false,
+          "grounded": null,
+          "effort": 0.042511146906527325,
+          "activationError": 2.5544847792602354e-08,
+          "latency": null,
+          "elbows400ms": [
+            60.7416023400814,
+            48.11021555884809
+          ],
+          "at1400ms": {
+            "seconds": 1.4,
+            "right": 0.558713436126709,
+            "left": 0.44180506467819214,
+            "vz": 0.06445248425006866,
+            "copZ": -0.011574570089578629
+          }
+        },
+        {
+          "cue": "guard",
+          "goals": {
+            "guard": 1
+          },
+          "held": 1.1208333333333307,
+          "standing": false,
+          "grounded": null,
+          "effort": 0.04336749693026277,
+          "activationError": 2.750983607580082e-08,
+          "latency": 0.14166666666666666,
+          "elbows400ms": [
+            104.2854566420656,
+            104.52293147880232
+          ],
+          "at1400ms": {
+            "seconds": 1.4,
+            "right": 1.0149524211883545,
+            "left": 0.11644084751605988,
+            "vz": -0.1541236937046051,
+            "copZ": 0.07800006866455078
+          }
+        },
+        {
+          "cue": "reach",
+          "goals": {
+            "reach": 1
+          },
+          "held": 1.0958333333333308,
+          "standing": false,
+          "grounded": null,
+          "effort": 0.04519635327793911,
+          "activationError": 2.750983607580082e-08,
+          "latency": 0.17916666666666667,
+          "elbows400ms": [
+            7.38483020071799,
+            4.8794128104567065
+          ],
+          "at1400ms": {
+            "seconds": 1.4,
+            "right": 0.3743724226951599,
+            "left": 0.6039572358131409,
+            "vz": 0.2885066270828247,
+            "copZ": -0.09201863408088684
+          }
+        },
+        {
+          "cue": "halfGuard",
+          "goals": {
+            "guard": 0.5
+          },
+          "held": 1.141666666666664,
+          "standing": false,
+          "grounded": null,
+          "effort": 0.04277253491673494,
+          "activationError": 2.750983607580082e-08,
+          "latency": 0.18333333333333332,
+          "elbows400ms": [
+            85.92784873263486,
+            83.68904624425643
+          ],
+          "at1400ms": {
+            "seconds": 1.4,
+            "right": 1.3031113147735596,
+            "left": 0.11967328935861588,
+            "vz": -0.12458840012550354,
+            "copZ": 0.07885809987783432
+          }
+        },
+        {
+          "cue": "halfReach",
+          "goals": {
+            "reach": 0.5
+          },
+          "held": 1.7958333333333283,
+          "standing": false,
+          "grounded": null,
+          "effort": 0.04147537888085871,
+          "activationError": 2.5544847792602354e-08,
+          "latency": 0.225,
+          "elbows400ms": [
+            33.49548853078594,
+            9.930320809151253
+          ],
+          "at1400ms": {
+            "seconds": 1.4,
+            "right": 0.5739027261734009,
+            "left": 0.425462543964386,
+            "vz": 0.06022727116942406,
+            "copZ": -0.00826873816549778
+          }
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "trials": [
+        {
+          "cue": "quiet",
+          "goals": {},
+          "held": 1.505052371490513,
+          "standing": false,
+          "grounded": null,
+          "effort": 0.04321683518806896,
+          "activationError": 3.014216887198273e-08,
+          "latency": null,
+          "elbows400ms": [
+            60.350841794900376,
+            47.028363549010685
+          ],
+          "at1400ms": {
+            "seconds": 1.4011122905864632,
+            "right": 0.5347887277603149,
+            "left": 0.46287986636161804,
+            "vz": 0.0863199308514595,
+            "copZ": -0.01931997947394848
+          }
+        },
+        {
+          "cue": "guard",
+          "goals": {
+            "guard": 1
+          },
+          "held": 1.1225528737636408,
+          "standing": false,
+          "grounded": null,
+          "effort": 0.043284603277975175,
+          "activationError": 2.9773659870890867e-08,
+          "latency": 0.14135851002949482,
+          "elbows400ms": [
+            103.78417754841833,
+            103.49761012913935
+          ],
+          "at1400ms": {
+            "seconds": 1.4011122905864632,
+            "right": 0.9914383292198181,
+            "left": 0.1167120411992073,
+            "vz": -0.15473541617393494,
+            "copZ": 0.07839217782020569
+          }
+        },
+        {
+          "cue": "reach",
+          "goals": {
+            "reach": 1
+          },
+          "held": 1.1225528737636408,
+          "standing": false,
+          "grounded": null,
+          "effort": 0.04499584184117269,
+          "activationError": 3.075797627705157e-08,
+          "latency": 0.17877693915494933,
+          "elbows400ms": [
+            7.461802079511409,
+            4.794859492694849
+          ],
+          "at1400ms": {
+            "seconds": 1.4011122905864632,
+            "right": 0.36718592047691345,
+            "left": 0.5778933167457581,
+            "vz": 0.2632283568382263,
+            "copZ": -0.08442497998476028
+          }
+        },
+        {
+          "cue": "halfGuard",
+          "goals": {
+            "guard": 0.5
+          },
+          "held": 1.1350256834721257,
+          "standing": false,
+          "grounded": null,
+          "effort": 0.042720119625139996,
+          "activationError": 2.9794886335920978e-08,
+          "latency": 0.18709214562727255,
+          "elbows400ms": [
+            85.54103835411478,
+            82.8803150490835
+          ],
+          "at1400ms": {
+            "seconds": 1.4011122905864632,
+            "right": 1.500281810760498,
+            "left": 0.08418013155460358,
+            "vz": -0.13551409542560577,
+            "copZ": 0.08557932823896408
+          }
+        },
+        {
+          "cue": "halfReach",
+          "goals": {
+            "reach": 0.5
+          },
+          "held": 1.8376606303834455,
+          "standing": false,
+          "grounded": null,
+          "effort": 0.041128723209110214,
+          "activationError": 2.9278522495346238e-08,
+          "latency": 0.22451057475272707,
+          "elbows400ms": [
+            33.14438752204393,
+            9.248644542142014
+          ],
+          "at1400ms": {
+            "seconds": 1.4011122905864632,
+            "right": 0.5700592398643494,
+            "left": 0.43003779649734497,
+            "vz": 0.05576802045106888,
+            "copZ": -0.007632089778780937
+          }
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "trials": [
+        {
+          "cue": "quiet",
+          "goals": {},
+          "held": 1.5228588249504948,
+          "standing": false,
+          "grounded": null,
+          "effort": 0.040401868717363086,
+          "activationError": 2.7343253439227055e-08,
+          "latency": null,
+          "elbows400ms": [
+            59.892997783819204,
+            47.48355582210922
+          ],
+          "at1400ms": {
+            "seconds": 1.398034331102099,
+            "right": 0.5928609371185303,
+            "left": 0.404859334230423,
+            "vz": 0.021553803235292435,
+            "copZ": 0.002702854573726654
+          }
+        },
+        {
+          "cue": "guard",
+          "goals": {
+            "guard": 1
+          },
+          "held": 1.0901339129427043,
+          "standing": false,
+          "grounded": null,
+          "effort": 0.043615549246057005,
+          "activationError": 2.980561064624965e-08,
+          "latency": 0.14562857615646865,
+          "elbows400ms": [
+            103.53186631485477,
+            103.02761354415159
+          ],
+          "at1400ms": {
+            "seconds": 1.398034331102099,
+            "right": 0.7755329012870789,
+            "left": 0.1682387888431549,
+            "vz": -0.16963273286819458,
+            "copZ": 0.06948339939117432
+          }
+        },
+        {
+          "cue": "reach",
+          "goals": {
+            "reach": 1
+          },
+          "held": 1.1150988117123846,
+          "standing": false,
+          "grounded": null,
+          "effort": 0.04503031604473636,
+          "activationError": 3.006120696813497e-08,
+          "latency": 0.17891510784937578,
+          "elbows400ms": [
+            7.3763489172464105,
+            4.743709734346156
+          ],
+          "at1400ms": {
+            "seconds": 1.398034331102099,
+            "right": 0.3658902645111084,
+            "left": 0.5929305553436279,
+            "vz": 0.2674171030521393,
+            "copZ": -0.086362324655056
+          }
+        },
+        {
+          "cue": "halfGuard",
+          "goals": {
+            "guard": 0.5
+          },
+          "held": 1.1109379952507712,
+          "standing": false,
+          "grounded": null,
+          "effort": 0.04295007749988461,
+          "activationError": 2.9796638711943046e-08,
+          "latency": 0.18723674077260255,
+          "elbows400ms": [
+            85.17935246007252,
+            82.57738362565445
+          ],
+          "at1400ms": {
+            "seconds": 1.398034331102099,
+            "right": 0.8556146025657654,
+            "left": 0.13181154429912567,
+            "vz": -0.15000855922698975,
+            "copZ": 0.07284073531627655
+          }
+        },
+        {
+          "cue": "halfReach",
+          "goals": {
+            "reach": 0.5
+          },
+          "held": 1.8640457748027912,
+          "standing": false,
+          "grounded": null,
+          "effort": 0.04110314764670885,
+          "activationError": 2.9481609931103492e-08,
+          "latency": 0.22468408892712308,
+          "elbows400ms": [
+            32.603649494981646,
+            9.665799067522283
+          ],
+          "at1400ms": {
+            "seconds": 1.398034331102099,
+            "right": 0.5706815719604492,
+            "left": 0.4293590784072876,
+            "vz": 0.05394178628921509,
+            "copZ": -0.0069099310785532
+          }
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "trials": [
+        {
+          "cue": "quiet",
+          "goals": {},
+          "held": 1.8001108234450067,
+          "standing": false,
+          "grounded": null,
+          "effort": 0.04226405619766626,
+          "activationError": 2.987918179542248e-08,
+          "latency": null,
+          "elbows400ms": [
+            62.36907723413862,
+            50.96978471058384
+          ],
+          "at1400ms": {
+            "seconds": 1.4010100404179302,
+            "right": 0.5733435750007629,
+            "left": 0.4251600503921509,
+            "vz": 0.061658911406993866,
+            "copZ": -0.009259149432182312
+          }
+        },
+        {
+          "cue": "guard",
+          "goals": {
+            "guard": 1
+          },
+          "held": 1.1806731497884035,
+          "standing": false,
+          "grounded": null,
+          "effort": 0.04295586648632322,
+          "activationError": 3.003063775430803e-08,
+          "latency": 0.14134819398875262,
+          "elbows400ms": [
+            105.93537766816078,
+            107.10125132210469
+          ],
+          "at1400ms": {
+            "seconds": 1.4010100404179302,
+            "right": 0.7644637823104858,
+            "left": 0.21766667068004608,
+            "vz": -0.1042490005493164,
+            "copZ": 0.05200906842947006
+          }
+        },
+        {
+          "cue": "reach",
+          "goals": {
+            "reach": 1
+          },
+          "held": 1.0808979540316352,
+          "standing": false,
+          "grounded": null,
+          "effort": 0.045107785092580364,
+          "activationError": 2.9787933564229263e-08,
+          "latency": 0.17460659257434147,
+          "elbows400ms": [
+            7.808578621525326,
+            4.8683284433115315
+          ],
+          "at1400ms": {
+            "seconds": 1.4010100404179302,
+            "right": 0.4057232141494751,
+            "left": 0.5761393904685974,
+            "vz": 0.3121679127216339,
+            "copZ": -0.09225950390100479
+          }
+        },
+        {
+          "cue": "halfGuard",
+          "goals": {
+            "guard": 0.5
+          },
+          "held": 1.2180888481971917,
+          "standing": false,
+          "grounded": null,
+          "effort": 0.04245239160486124,
+          "activationError": 2.9695261694051567e-08,
+          "latency": 0.18292119222073866,
+          "elbows400ms": [
+            87.44551147964414,
+            86.0471395172619
+          ],
+          "at1400ms": {
+            "seconds": 1.4010100404179302,
+            "right": 0.7145870923995972,
+            "left": 0.24281413853168488,
+            "vz": -0.08139656484127045,
+            "copZ": 0.043425485491752625
+          }
+        },
+        {
+          "cue": "halfReach",
+          "goals": {
+            "reach": 0.5
+          },
+          "held": 1.8001108234450067,
+          "standing": false,
+          "grounded": null,
+          "effort": 0.04148035209685685,
+          "activationError": 2.951134159268065e-08,
+          "latency": 0.22033689062952613,
+          "elbows400ms": [
+            35.37440700066363,
+            11.927612814181826
+          ],
+          "at1400ms": {
+            "seconds": 1.4010100404179302,
+            "right": 0.5819419026374817,
+            "left": 0.4165135622024536,
+            "vz": 0.06130567938089371,
+            "copZ": -0.007566079497337341
+          }
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "trials": [
+        {
+          "cue": "quiet",
+          "goals": {},
+          "held": 1.4262811368387949,
+          "standing": false,
+          "grounded": null,
+          "effort": 0.0405416086237938,
+          "activationError": 2.9241222221365604e-08,
+          "latency": null,
+          "elbows400ms": [
+            60.70384401306096,
+            49.376172991502095
+          ],
+          "at1400ms": {
+            "seconds": 1.4013316125792177,
+            "right": 0.615034818649292,
+            "left": 0.37434622645378113,
+            "vz": 0.001253924216143787,
+            "copZ": 0.010510455816984177
+          }
+        },
+        {
+          "cue": "guard",
+          "goals": {
+            "guard": 1
+          },
+          "held": 1.1019373214643693,
+          "standing": false,
+          "grounded": null,
+          "effort": 0.043398656325014565,
+          "activationError": 2.992675929291977e-08,
+          "latency": 0.1413806374709003,
+          "elbows400ms": [
+            104.44391550342756,
+            104.47540140267027
+          ],
+          "at1400ms": {
+            "seconds": 1.4013316125792177,
+            "right": 0.784571647644043,
+            "left": 0.15549339354038239,
+            "vz": -0.164155974984169,
+            "copZ": 0.06858822703361511
+          }
+        },
+        {
+          "cue": "reach",
+          "goals": {
+            "reach": 1
+          },
+          "held": 1.0894625593345837,
+          "standing": false,
+          "grounded": null,
+          "effort": 0.04505919189868722,
+          "activationError": 2.9763286057971072e-08,
+          "latency": 0.17880492386025626,
+          "elbows400ms": [
+            7.5230126995329,
+            4.792304261098844
+          ],
+          "at1400ms": {
+            "seconds": 1.4013316125792177,
+            "right": 0.37916097044944763,
+            "left": 0.6153900027275085,
+            "vz": 0.3036792278289795,
+            "copZ": -0.09532412141561508
+          }
+        },
+        {
+          "cue": "halfGuard",
+          "goals": {
+            "guard": 0.5
+          },
+          "held": 1.1310450997672024,
+          "standing": false,
+          "grounded": null,
+          "effort": 0.04277834089830865,
+          "activationError": 2.9738747908680807e-08,
+          "latency": 0.18712143194677983,
+          "elbows400ms": [
+            85.9588158710196,
+            83.82548229477757
+          ],
+          "at1400ms": {
+            "seconds": 1.4013316125792177,
+            "right": 1.29897141456604,
+            "left": 0.10839494317770004,
+            "vz": -0.14057250320911407,
+            "copZ": 0.08013565093278885
+          }
+        },
+        {
+          "cue": "halfReach",
+          "goals": {
+            "reach": 0.5
+          },
+          "held": 1.8670560654245527,
+          "standing": false,
+          "grounded": null,
+          "effort": 0.04117734447386327,
+          "activationError": 2.9741892948464965e-08,
+          "latency": 0.22454571833613576,
+          "elbows400ms": [
+            33.491637833396446,
+            11.165333409710833
+          ],
+          "at1400ms": {
+            "seconds": 1.4013316125792177,
+            "right": 0.5766876935958862,
+            "left": 0.42265206575393677,
+            "vz": 0.05524216964840889,
+            "copZ": -0.0065547265112400055
+          }
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "trials": [
+        {
+          "cue": "quiet",
+          "goals": {},
+          "held": 1.6332233741818287,
+          "standing": false,
+          "grounded": null,
+          "effort": 0.042572397615389265,
+          "activationError": 2.9699733006260942e-08,
+          "latency": null,
+          "elbows400ms": [
+            61.354491791166915,
+            48.91883189932531
+          ],
+          "at1400ms": {
+            "seconds": 1.4004994328225715,
+            "right": 0.5546976923942566,
+            "left": 0.44488489627838135,
+            "vz": 0.06997165083885193,
+            "copZ": -0.013308016583323479
+          }
+        },
+        {
+          "cue": "guard",
+          "goals": {
+            "guard": 1
+          },
+          "held": 1.151152352794818,
+          "standing": false,
+          "grounded": null,
+          "effort": 0.04301522739091011,
+          "activationError": 2.975775892366528e-08,
+          "latency": 0.14129667868239593,
+          "elbows400ms": [
+            104.8104496100716,
+            105.19950631974706
+          ],
+          "at1400ms": {
+            "seconds": 1.4004994328225715,
+            "right": 0.8138899207115173,
+            "left": 0.19735968112945557,
+            "vz": -0.12758785486221313,
+            "copZ": 0.05999332666397095
+          }
+        },
+        {
+          "cue": "reach",
+          "goals": {
+            "reach": 1
+          },
+          "held": 1.1012829367892651,
+          "standing": false,
+          "grounded": null,
+          "effort": 0.04503672594869875,
+          "activationError": 2.99903170075666e-08,
+          "latency": 0.17454295601943026,
+          "elbows400ms": [
+            7.626226031696974,
+            4.843886476551857
+          ],
+          "at1400ms": {
+            "seconds": 1.4004994328225715,
+            "right": 0.38020840287208557,
+            "left": 0.5959928631782532,
+            "vz": 0.2853749990463257,
+            "copZ": -0.09033749997615814
+          }
+        },
+        {
+          "cue": "halfGuard",
+          "goals": {
+            "guard": 0.5
+          },
+          "held": 1.1677754914633356,
+          "standing": false,
+          "grounded": null,
+          "effort": 0.0425623296704048,
+          "activationError": 2.972950430280008e-08,
+          "latency": 0.18285452535368885,
+          "elbows400ms": [
+            86.45161679288307,
+            84.38390385732023
+          ],
+          "at1400ms": {
+            "seconds": 1.4004994328225715,
+            "right": 0.7912207245826721,
+            "left": 0.187949076294899,
+            "vz": -0.10460244119167328,
+            "copZ": 0.056898877024650574
+          }
+        },
+        {
+          "cue": "halfReach",
+          "goals": {
+            "reach": 0.5
+          },
+          "held": 1.8202336842026519,
+          "standing": false,
+          "grounded": null,
+          "effort": 0.04125694480006186,
+          "activationError": 2.958174483147502e-08,
+          "latency": 0.22025658735785247,
+          "elbows400ms": [
+            34.27860151865516,
+            10.376134385797764
+          ],
+          "at1400ms": {
+            "seconds": 1.4004994328225715,
+            "right": 0.5755490660667419,
+            "left": 0.4236609935760498,
+            "vz": 0.05809272825717926,
+            "copZ": -0.0074805039912462234
+          }
+        }
+      ]
+    }
+  ]
+}

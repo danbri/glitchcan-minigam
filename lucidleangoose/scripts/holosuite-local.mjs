@@ -83,7 +83,7 @@ if(import.meta.main){
   let preview
   if(process.env.RECIPE){
     const {labRecipe}=await import('./ana-feedback-lab.mjs')
-    preview=labRecipe(process.env.RECIPE,root,process.argv.includes('--arm'))
+    preview=labRecipe(process.env.RECIPE,root,process.argv.includes('--arm'),process.argv.includes('--neck'))
     url.searchParams.set('ppo',preview.round)
   }
   let folder,frameNumber=0

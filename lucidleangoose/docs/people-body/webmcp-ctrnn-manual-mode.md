@@ -140,3 +140,73 @@ frame
 ```
 
 After the two steps the trial is at 300 ms. Nine more 48-tick steps take it to 2.1 s. A step with `"cues":{"guard":1}` changes the requested intent from that step onwards. Pass `"cues":{}` to release it. For an ordinary WebMCP client, `node scripts/ana-feedback-lab.mjs docs/people-body/proprioception/feedback-201.json` prints the edit name and complete argument object. Apply it only to round 980. Large commands can exceed an interactive terminal's line length. Prefer the RECIPE option there.
+
+### Neck balance and elbow cues together
+
+[Trial 201 at two seconds on Intel WebGPU](proprioception/feedback-201-roll.png) shows why the stage matters. Hip height was 0.959 m, yet head roll was −49.25°. It had reached −41.62° by 700 ms. Changing only the two pairs of neck biases in opposite directions overcorrected to +22° by 700 ms. The subsequent [neck experiment](../../scripts/ana-feedback-lab.mjs) isolates cell 50 and connects head gravity Z (1.8) and relative neck side-bend rate (J31 Rate, 1.4) with an 18 ms time constant. Right sternocleidomastoid and splenius read this cell with weights −0.32 and −0.16 and bias changes −0.018 and −0.009. Left weights and changes have the opposite signs.
+
+Run this from lucidleangoose to combine the stance, neck and bilateral elbow edits. In the first neural result expect 11 isolated cells, 242 changed parameters and zero clamps.
+
+```sh
+PORT=8130 RECIPE=docs/people-body/proprioception/feedback-201.json node scripts/holosuite-local.mjs --chromeos --neck --arm
+```
+
+```jsonl
+["neural",{"bank":"excitation","offset":34,"limit":2}]
+["trial",{"action":"restart","limp":false,"strengthPercent":100,"cues":{"guard":1}}]
+["trial",{"action":"step","ticks":48}]
+["trial",{"action":"step","ticks":48}]
+["joints",{"match":"elbow"}]
+frame
+```
+
+Repeat from restart with empty cues and then with reach set to 1. These are captures from Holosuite on a touch-sized Chromium viewport using SwiftShader. Each image shows Tets with muscle activation. The two times use the same camera and the same initial conditions for all three cues.
+
+| Time | Quiet | Guard | Reach |
+| --- | --- | --- | --- |
+| 400 ms | [![Quiet at 400 ms](proprioception/combined-quiet-96.png)](proprioception/combined-quiet-96.png) | [![Flexion at 400 ms](proprioception/combined-guard-96.png)](proprioception/combined-guard-96.png) | [![Extension at 400 ms](proprioception/combined-reach-96.png)](proprioception/combined-reach-96.png) |
+| 1.4 s | [![Quiet at 1.4 s](proprioception/combined-quiet-336.png)](proprioception/combined-quiet-336.png) | [![Guard and tilt](proprioception/combined-guard-336.png)](proprioception/combined-guard-336.png) | [![Reach and tilt](proprioception/combined-reach-336.png)](proprioception/combined-reach-336.png) |
+
+| Cue | Elbows at 200 ms (R, L) | Elbows at 400 ms (R, L) | Head roll at 1.4 s |
+| --- | ---: | ---: | ---: |
+| Quiet | 33.85°, 26.63° | 60.74°, 48.11° | +0.27° |
+| Guard | 56.53°, 48.76° | 104.29°, 104.52° | −16.47° |
+| Reach | 20.30°, 11.80° | 7.38°, 4.88° | +15.16° |
+
+On six varied bodies the bilateral response test above gave 6/6 within 250 ms for each request. Guard took 141–146 ms (median 141.4), reach 175–179 ms (median 178.8). With the arm readouts removed neither request passed on any body within nine blocks. The edit allows flexion and extension on cue. Hand placement, sustained equilibrium during movement and recovery remain open.
+
+To repeat, use the same built app as the lab. The first command also verifies that resetting every edit and restarting exactly reproduces the original observation at tick 12.
+
+```sh
+recipe=docs/people-body/proprioception/feedback-201.json
+RECIPE="$recipe" CAPTURE=/tmp/combined node scripts/holosuite-interventions.mjs dist/holosuite 980
+node scripts/ana-cue-check.mjs "$recipe" --neck
+node scripts/ana-long-hold.mjs "$recipe" --arm --neck
+```
+
+### Reverse a movement without restarting
+
+Append `--switch` to the RECIPE invocation of `holosuite-interventions.mjs` above. Use quiet for the first 96 ticks. Apply guard or reach for two 48-tick steps. At tick 192 keep that same request or replace it with its opposite for six 24-tick steps. Each pair has identical reported state immediately before the change. The two continuations start from separate repetitions of the whole prefix. They preserve neural and mechanical history during the switch.
+
+| Initial cue | From tick 192 | Elbows 200 ms later | Elbows 600 ms later |
+| --- | --- | ---: | ---: |
+| Guard | Guard | 109.33°, 109.02° | 109.91°, 106.12° |
+| Guard | Reach | 94.63°, 96.94° | 45.65°, 47.67° |
+| Reach | Reach | 32.93°, 30.92° | 4.18°, 4.68° |
+| Reach | Guard | 61.65°, 55.59° | 109.80°, 110.46° |
+
+The [stage readings](proprioception/neck-201.json) include the pressure distribution, body velocity and head orientation. Both switches diverged by more than 10° bilaterally at 200 ms. The 100 ms sampling interval here cannot establish exact latency. At 600 ms after switching to reach both elbows were still bent. The cue history matters.
+
+### Vary the strength of the request
+
+Run `node scripts/ana-cue-check.mjs docs/people-body/proprioception/feedback-201.json --neck --dose` for 21 blocks on each of six bodies, seed 807721, level 7. In the app use `"cues":{"reach":0.5}` on restart with the same recipe and both overlays. Keep muscle strength at 100%. Here is the [paired record](proprioception/neck-201.json) from SwiftShader. The pressure column is right foot load divided by total foot load at the nearest sample to 1.4 seconds, averaged over bodies.
+
+| Cue | Median response | Mean elbows at 400 ms | Mean right share | Mean lateral speed (signed) at 1.4 s | Mean longest support |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Quiet | — | 60.9°, 48.6° | 57% | +0.051 | 1.598 s |
+| Guard 1 | 141 ms | 104.5°, 104.6° | 84% | −0.146 | 1.128 s |
+| Guard 0.5 | 185 ms | 86.1°, 83.9° | 87% | −0.123 | 1.151 s |
+| Reach 1 | 179 ms | 7.5°, 4.8° | 39% | +0.287 | 1.101 s |
+| Reach 0.5 | 225 ms | 33.7°, 10.4° | 58% | +0.057 | 1.831 s |
+
+All 24 requests passed the bilateral test within 250 ms. No trial passed sustained stance at the last sample. Half reach left the elbows at different angles but preserved more support than full reach. Reducing guard had little effect on load asymmetry. Treat the partial cue as an arm test only. Quiet balance needs to work with every intent released.

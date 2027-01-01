@@ -99,8 +99,25 @@ export async function measure(dir,name,actor,set){
   return result
 }
 
-export async function compare(dir,snapshot,output){
-  const actor=materialize(snapshot)
+// Compare against the actual bytes available in the preview menu. Keep
+// the original 980 reference in every pair, including catalogue comparisons.
+export function catalogue(round,root=new URL('../../ana-preview/holosuite/weights/',import.meta.url)){
+  const {rounds}=JSON.parse(readFileSync(new URL('index.json',root)))
+  if(!Number.isSafeInteger(round)||!Object.hasOwn(rounds,round))throw Error('Unknown catalogue round')
+  const bytes=readFileSync(new URL(round+'.bin',root))
+  const sha=digest(bytes)
+  if(sha!==rounds[round])throw Error('Catalogue digest mismatch')
+  const weights=new Float32Array(bytes.buffer,bytes.byteOffset,bytes.length/4)
+  const actor={kind:reference().kind,weights:Array.from(weights)}
+  checkedMuscles(actor)
+  return {actor,snapshot:{round,catalogueSha:sha,actor:digest(JSON.stringify(actor))}}
+}
+
+export function compare(dir,snapshot,output){
+  return compareActor(dir,{actor:materialize(snapshot),snapshot},output)
+}
+
+async function compareActor(dir,{actor,snapshot},output){
   checkedMuscles(actor)
   const report={snapshot,sets:{}}
   for(const [name,set] of Object.entries(evaluationSets())){
@@ -119,6 +136,6 @@ export async function compare(dir,snapshot,output){
 if(import.meta.main){
   const [, ,dir,output,file]=process.argv
   if(!dir||!output)throw Error('Expected run directory, report path and optional frozen recipe')
-  const recipe=file?JSON.parse(readFileSync(file)):freeze(dir)
-  await compare(dir,recipe,output)
+  if(file==='--catalogue')await compareActor(dir,catalogue(Number(process.argv[5])),output)
+  else await compare(dir,file?JSON.parse(readFileSync(file)):freeze(dir),output)
 }
