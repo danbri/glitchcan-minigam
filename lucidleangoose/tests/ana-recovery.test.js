@@ -7,6 +7,7 @@ import { probeMuscles } from '../scripts/ana-muscle-ppo.mjs'
 import { motions } from '../src/engine/ana/motor-gpu.js'
 import { interval } from '../scripts/ana-stability.mjs'
 import { cohort } from '../scripts/ana-cohort.mjs'
+import { contributions } from '../scripts/ana-host-credit.mjs'
 
 const stand={floor:0,hip:.95,com:1,up:1,speed:.01,spin:.1,offset:.05,slip:.01,
   right:.48,left:.52,other:0,seat:0,palms:0,digits:0,head:0,selfHead:0,energy:.05,external:0,copX:0,copZ:0,vx:0,vz:0,kneeR:.14,kneeL:.14,headPitch:0}
@@ -255,6 +256,17 @@ test('stance trace uses the scorer boundaries and physical clock, including simu
     assert.deepEqual(stanceTrace(episode(hz,[floor,8])),{entered:null,exit:null,first:{},best:null})
     assert.equal(stanceTrace(episode(hz,[stand,8])).exit,null)
   }
+})
+
+test('paired audit separates continuous support from posture reward and command variation',()=>{
+  const path=episode(240,[stand,3],[{...stand,spin:.6},1],[stand,1])
+  const outcome=evaluateMotion(path,'balance',true)
+  const terms=contributions(path,outcome)
+  const dt=path[0].seconds,d=outcome.discount
+  const support=dt*((.1+.5*dt)*(1+d**3)+(.1+dt)*d)
+  assert.ok(Math.abs(terms.support-support)<1e-12)
+  assert.ok(terms.feedback>0)
+  assert.equal(Math.abs(terms.variation),0)
 })
 
 test('stance rewards distributed braking pressure and two soft knees on the successor only',()=>{
