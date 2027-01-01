@@ -15,7 +15,7 @@ The first round repaired much, but it broke common phrases that were right befor
 | the same words, other places, looked at once (1,614) | 66 % | 81 % | **89 %** |
 | wrong words in 1,000, set B of the first round (35,563 words) | 11.1 | 1.2 when frozen; about 1.0 as published | about 0.9 |
 
-- **From right to wrong, in texts that nobody had used:**
+- **From right to wrong, in texts that I had not looked at** (the check had counted in all of Tatoeba; the other texts are new for all):
 
 | text, looked at once | words | changed places | right before, wrong now | share |
 |---|---|---|---|---|
@@ -153,10 +153,10 @@ CMUdict (BSD-like, Carnegie Mellon University; in the engine already). misaki 0.
 Scripts: `scripts/gold.py` (two-sound words against the labels of people), `check/must.mjs`, `scripts/changed.py`. All M, if not marked.
 
 ### What was done
-- **The general rule (`kindOf` in `engine/words.js`).** It looks for a sign in this order: single words; "to"; "who, which, that"; the word before (adjective, small word, helper, person); the word after (an object). With no sign it takes the noun, or the verb for 24 words where counts show that the verb is more usual (`VERB_MOSTLY`: use, increase, suspect, refuse, combine and others).
+- **The general rule (`kindOf` in `engine/words.js`).** It looks for a sign in this order: single words; "to"; "who, which, that"; the word before (adjective, small word, helper, person); the word after (an object). With no sign it takes the noun, or the verb for 25 words where counts show that the verb is more usual (`VERB_MOSTLY`: use, increase, suspect, refuse, combine and others).
 - **The special words** (`TWO`: read, live, lives, close, used, bow, tear, wound, minute and others) have short rules of the same kind. Where nothing is clear, most give the old sound. Exceptions, from counts: "I read the book" and "I read it" are the past now; "bow", "upset" and "resume" have the form that is more usual in free text.
 - **The points of check.md:** 1 to 6 are repaired. "fig.", "Inc.", "Mon." at the end of a sentence keep the full stop. "JUST DO IT" is the word. A first-round fault that the check did not see: "The St. Louis ..." became "Street"; repaired.
-- **Wrong in both forms, now right:** "The shops close early", "close of business", "Adele live at Wembley", "no. 12", "invalid ticket", "of great use to you", "I read the book in my second year", Loughborough, fajitas, VAT, RAF, SAT, GED. Framlingham was not tried.
+- **Wrong in both forms, now right:** "The shops close early", "close of business", "Adele live at Wembley", "no. 12", "invalid ticket", "of great use to you", "I read the book in my second year", Loughborough, fajitas, VAT, RAF, SAT, GED, Framlingham.
 - **Also:** words without an apostrophe (havent, doesnt, wouldve), WWI and WWII, shh, hmph and other calls, podcast, buffet, celtic, moped.
 - **Not one of these rules names a sentence of the 42.** But I saw the 42 sentences while I made the rules, so "42 of 42" shows only that these faults are gone.
 
