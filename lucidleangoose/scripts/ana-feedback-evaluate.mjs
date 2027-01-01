@@ -12,9 +12,15 @@ import {stanceScore,summary,improves} from './ana-stance-results.mjs'
 import {evaluateMotion} from './ana-recovery.mjs'
 import {policyRound,checkedMuscles} from '../src/engine/ana/ctrnn-gpu.js'
 
+// bb3f25656 changed stance scoring in ana-recovery.mjs, which is part of
+// the recording fingerprint. The mechanics, direct ABI and wiring did not
+// change. Rebuild weights only and require fresh recordings for evaluation.
+const beforeContinuity='21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb'
+const continuity='62d9b214af682678ac28579b28b2b1ebcb48d7fa4b487de81f593659354f4bce'
 export function materialize(state){
   const source=reference()
-  if(state.source!==digest(JSON.stringify(source))||state.version!==version||state.round!==policyRound)
+  const compatible=state.version===version||(state.version===beforeContinuity&&version===continuity)
+  if(state.source!==digest(JSON.stringify(source))||!compatible||state.round!==policyRound)
     throw Error('Different source policy or recorder')
   const actor=wire(source,state.gains)
   const hash=digest(JSON.stringify(actor))
@@ -24,6 +30,7 @@ export function materialize(state){
 
 export function freeze(dir){
   const state=JSON.parse(readFileSync(join(dir,'search.json')))
+  if(state.version!==version)throw Error('Different search recorder')
   const source=reference(),actor=wire(source,state.gains)
   const result={source:state.source,version:state.version,round:state.round,experiment:state.experiment,
     count:state.count,id:state.id,gains:state.gains,actor:digest(JSON.stringify(actor))}

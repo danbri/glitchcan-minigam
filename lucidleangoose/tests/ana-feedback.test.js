@@ -183,6 +183,7 @@ test('held-out comparisons use a frozen recipe, no look-ahead cues or training t
   const recipe={round:policyRound,version,source:digest(JSON.stringify(base)),gains:initial,
     actor:digest(JSON.stringify(actor))}
   assert.deepEqual(materialize(recipe),actor)
+  assert.throws(()=>materialize({...recipe,version:'unknown'}),/recorder/)
   assert.throws(()=>materialize({...recipe,source:'stale'}))
   assert.throws(()=>materialize({...recipe,gains:{...initial,brake:0}}))
   const {matched,unseen}=evaluationSets()
@@ -193,6 +194,26 @@ test('held-out comparisons use a frozen recipe, no look-ahead cues or training t
     assert.ok(t.shove.block>0&&t.shove.block<unseen.blocks-1)
   }
   assert.notDeepEqual(unseen.tickets,conditions(1))
+})
+
+test('the continuity reward revision preserves the verified round 980 lab recipes',async()=>{
+  const {materialize,freeze}=await import('../scripts/ana-feedback-evaluate.mjs')
+  const {policyRound}=await import('../src/engine/ana/ctrnn-gpu.js')
+  for(const id of [31,201,280]){
+    const file=new URL('../docs/people-body/proprioception/feedback-'+id+'.json',import.meta.url)
+    const snapshot=JSON.parse(readFileSync(file))
+    if(policyRound===snapshot.round){
+      assert.equal(digest(JSON.stringify(materialize(snapshot))),snapshot.actor)
+      assert.throws(()=>materialize({...snapshot,actor:'bad'}),/evaluated weights/)
+    }else assert.throws(()=>materialize(snapshot),/source policy/)
+    if(snapshot.version!==version){
+      const dir=mkdtempSync(join(tmpdir(),'ana-recipe-'))
+      try{
+        writeFileSync(join(dir,'search.json'),JSON.stringify(snapshot))
+        assert.throws(()=>freeze(dir),/search recorder/)
+      }finally{rmSync(dir,{recursive:true,force:true})}
+    }
+  }
 })
 
 import {armCommands} from '../scripts/ana-arm-primitive.mjs'
