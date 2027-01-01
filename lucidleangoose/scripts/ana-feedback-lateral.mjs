@@ -17,6 +17,9 @@ export const signals=[
 export const optional=[
   [58,'headTilt',[['Head gravity Z',2]]],
   [92,'headRoll',[['Head angular velocity X',1]]],
+  // Bending speed of each knee. J20 is the right knee and J26 the left.
+  [85,'kneeRateR',[['J20 Rate',2]]],
+  [38,'kneeRateL',[['J26 Rate',2]]],
 ]
 // Right-side weights. The left side gets the opposite sign.
 export const pools={
@@ -24,12 +27,14 @@ export const pools={
   twist:[[32,1],[33,-1]],
   abductor:[[15,1],[16,-.5]],
   neckSide:[[34,1],[35,1]],
+  extend:[[18,.55],[19,.55],[20,.55],[21,-.5],[22,-.5],[23,-.5]],
   rotator:[[15,1],[16,.5],[23,.6]], // turns the thigh in; flexion and abduction nearly cancel
 }
 export const routes={
   tilt:['tilt','bend'],tiltHip:['tilt','abductor'],tiltRate:['bendRate','bend'],
   drift:['vz','bend'],offside:['side','bend'],
   yaw:['yaw','twist'],yawHip:['yaw','rotator'],twist:['twistRate','twist'],
+  kneeRate:[['kneeRateR','kneeRateL'],'extend'], // each leg reads its own knee
   headTilt:['headTilt','neckSide'],headRoll:['headRoll','neckSide'],
 }
 const row=m=>L.rowStart+m*L.rowWidth,rec=c=>features*cells+c*cells
@@ -37,7 +42,7 @@ export function wire(source,gains){
   const first={},extra={}
   for(const [k,v] of Object.entries(gains))(Object.hasOwn(old,k)?first:extra)[k]=v
   const w=checkedMuscles(base(source,first)),slot=Object.fromEntries(afferents.map(([c,n])=>[n,c]))
-  const used=optional.filter(([,n])=>Object.keys(extra).some(k=>routes[k]?.[0]===n))
+  const used=optional.filter(([,n])=>Object.keys(extra).some(k=>[routes[k]?.[0]].flat().includes(n)))
   ;[...signals,...used].forEach(([c,name,inputs])=>{
     if(!(c>=0&&c<goalCell)||Object.values(slot).includes(c))throw Error('Invalid cell '+c)
     slot[name]=c
@@ -53,7 +58,10 @@ export function wire(source,gains){
   for(const [k,v] of Object.entries(extra)){
     if(!Object.hasOwn(routes,k)||!Number.isFinite(v)||Math.abs(v)>.6)throw Error('Invalid gain '+k)
     const [input,pool]=routes[k]
-    for(const side of [0,1])for(const [id,g] of pools[pool])w[row(36*side+id)+slot[input]]+=(side?-1:1)*g*v
+    for(const side of [0,1])for(const [id,g] of pools[pool]){
+      const each=Array.isArray(input)
+      w[row(36*side+id)+slot[each?input[side]:input]]+=(side&&!each?-1:1)*g*v
+    }
   }
   const actor={kind:source.kind,weights:Array.from(w)}
   checkedMuscles(actor)

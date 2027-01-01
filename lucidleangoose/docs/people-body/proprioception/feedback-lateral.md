@@ -99,3 +99,17 @@ Rule, written at generation 13, before the search ended. The candidate is the se
 2. It has fewer falls than stand-2 in the 24 ladder trials.
 3. It has no more falls than stand-2 in the 24 held-out trials.
 4. The mean head tilt in the held-out trials is not more than 10 degrees, and a picture of the page shows no new fault.
+
+## Why stand-2 falls after pushes
+
+Traces of six pushes on the reference body, push at 2.0 s:
+
+- **Backward, 7 and 9 N s: the knees collapse.** The mass centre moves back at only 0.05 to 0.1 m/s, and the trunk stays upright (`up` above 0.95) until the knees are far bent. The right knee goes from 1 to 28 degrees in the first second. Its extensors (paths 18 to 20) rise only from about 0.10 to 0.17. The `knee` gain is -0.13 (limit 0.6), and no gain uses the speed of knee flexion.
+- **Backward, 12 N s:** the trunk goes back over nearly straight legs.
+- **Left, 9 N s:** she stops the first movement, then moves too far to the right and falls there. This is too little sideways damping.
+
+New optional gain `kneeRate`: `J20 Rate` (right) and `J26 Rate` (left) through cells 85 and 38, each to the extensors of its own leg and away from the flexors. Recipes without it keep their weights.
+
+## Steady wind
+
+Owner, 2027-01-01, on the live page with stand-2: "5m/s wind from some angles seemed her limit". The page gives a mean force of 0.5 x 1.225 x 0.68 x speed^2, which is 10.4 N at 5 m/s. [ana-wind-evaluate.mjs](../../../scripts/ana-wind-evaluate.mjs) repeats that force from eight angles for 8 s. No earlier practice or test had wind. Practice for the next search must include it.

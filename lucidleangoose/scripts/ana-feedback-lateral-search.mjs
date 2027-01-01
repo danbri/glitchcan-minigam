@@ -17,14 +17,16 @@ import * as cma from './ana-cma.mjs'
 export const start=JSON.parse(readFileSync(new URL('../docs/people-body/proprioception/feedback-cma-2.json',import.meta.url))).gains
 const unit={spine:.13,damping:.11,brake:.12,support:.12,gaze:.11,nod:.12,knee:.07,pelvis:.09,bend:.09,counter:.11,
   sway:.09,lean:.08,roll:.1,shift:.1,level:.012,plantar:.028,trunk:.028,flex:.02,seat:.02,throat:.045,
-  tilt:.08,tiltHip:.08,tiltRate:.08,drift:.08,offside:.08,yaw:.12,yawHip:.1,twist:.1,headTilt:.08,headRoll:.06}
+  tilt:.08,tiltHip:.08,tiltRate:.08,drift:.08,offside:.08,yaw:.12,yawHip:.1,twist:.1,headTilt:.08,headRoll:.06,kneeRate:.1}
 export const keys=Object.keys(unit)
 if(keys.some(k=>!old[k]&&!routes[k])||keys.length!==Object.keys(old).length+Object.keys(routes).length)throw Error('Gain list')
 const limit=k=>old[k]?.[0]==='bias'?.12:.6
-export function gains(x,from=start){
+// An earlier search has its own shorter gain list.
+export function gains(x,from=start,names=keys){
+  if(x.length!==names.length)throw Error('Gain count')
   let outside=0
   const g={}
-  keys.forEach((k,i)=>{
+  names.forEach((k,i)=>{
     const v=(from[k]??0)+unit[k]*x[i],c=Math.max(-limit(k),Math.min(limit(k),v))
     outside+=((v-c)/unit[k])**2
     g[k]=+c.toFixed(7)
@@ -103,14 +105,14 @@ async function search(dir,seed,generations,blocks,file,sigma=.5,practice='mixed'
   const save=join(dir,'lateral-'+seed+'.json'),lambda=14
   const run=existsSync(save)?JSON.parse(readFileSync(save)):
     {seed,keys,practice,from:{...start,...JSON.parse(readFileSync(file)).gains},es:cma.create(keys.length,{sigma,lambda,seed}),history:[]}
-  if(run.seed!==seed||run.keys.join()!==keys.join()||run.practice!==practice)throw Error('Incompatible resume')
+  if(run.seed!==seed||run.keys.some(k=>!keys.includes(k))||run.practice!==practice)throw Error('Incompatible resume')
   const labs=await Promise.all([0,1,2,3].map(()=>openLab()))
   try{
     while(run.es.generation<generations&&!existsSync(join(dir,'STOP'))){
       const t=Date.now(),g=run.es.generation,tickets=(practice==='shoves'?shoves:conditions)(1000*seed+g),xs=cma.ask(run.es)
-      const controls=g%4?[]:[Array(keys.length).fill(0),run.es.mean]
+      const controls=g%4?[]:[Array(run.keys.length).fill(0),run.es.mean]
       const out=await pooled(labs,[...controls,...xs],async(lab,x)=>{
-        const {g,outside}=gains(x,run.from)
+        const {g,outside}=gains(x,run.from,run.keys)
         return {outside,...brief(await trial(lab,g,tickets,blocks))}
       })
       const trials=out.slice(controls.length)

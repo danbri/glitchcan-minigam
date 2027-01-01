@@ -42,6 +42,15 @@ const create=bodies(module)
 
 // The stock recorder applies shoves only to the 'surprise' task, which also
 // changes the intent after a fall. Here the intent stays 'balance' throughout.
+// Impulse on a body in one block: a single push, and a steady wind force in N
+// from ticket.wind.block onwards. The Holosuite wind slider gives the same mean
+// force, .5*1.225*.68*speed^2, in pushes of 24 ticks.
+export const windForce=speed=>.5*1.225*.68*speed**2
+function pushAt(t,b){
+  const p=t.shove?.block===b?[...t.shove.impulse]:[0,0]
+  if(t.wind&&b>=t.wind.block)t.wind.force.forEach((f,i)=>p[i]+=f*interval/240)
+  return p
+}
 export async function openLab(capacity=6){
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',
     args:['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-vulkan=swiftshader','--enable-features=Vulkan']})
@@ -55,7 +64,7 @@ export async function openLab(capacity=6){
       await runner.evaluate((r,p)=>r.reset(p),{actor,tickets})
       const paths=tickets.map(()=>[]),modes=tickets.map(()=>'balance')
       for(let b=0;b<blocks;b++){
-        const pushes=tickets.map(t=>t.shove?.block===b?t.shove.impulse:[0,0])
+        const pushes=tickets.map(t=>pushAt(t,b))
         const bytes=Buffer.from(await runner.evaluate((r,m)=>r.step(m),{modes,pushes}),'base64')
         const data=new Float32Array(bytes.buffer,bytes.byteOffset,bytes.length/4)
         if(data.length!==muscleBlock*tickets.length||!data.every(Number.isFinite))throw Error('Invalid recording')
@@ -66,7 +75,7 @@ export async function openLab(capacity=6){
         const path=paths[i],{physical}=create(ticket.condition).condition
         checkActivation(path,physical)
         for(const s of path){
-          const load=Math.floor(s.tick/interval)===ticket.shove?.block?Math.hypot(...ticket.shove.impulse)/interval:0
+          const load=Math.hypot(...pushAt(ticket,Math.floor(s.tick/interval)))/interval
           if(!s.live||Math.abs(s.physics.external*physical[1]*physical[2]-load)>1e-5)throw Error('Wrong impulse at '+s.tick)
         }
         return {ticket,path}

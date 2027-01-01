@@ -1,6 +1,6 @@
 // Held-out standing test of feedback recipes. Protocol: docs/people-body/proprioception/feedback-lateral.md
 //   CHROMIUM=... node scripts/ana-stand-evaluate.mjs <output.json> <first condition seed> <recipe.json> [recipe.json ...]
-// The last recipe also gets the 30 s trials and the push ladder.
+// Every recipe gets the same held-out bodies, 30 s trials and push ladder.
 import {readFileSync} from 'node:fs'
 import {basename} from 'node:path'
 import {openLab} from './ana-feedback-cma.mjs'
@@ -13,10 +13,11 @@ const [, ,output,first,...files]=process.argv,seed=Number(first)
 if(!Number.isSafeInteger(seed))throw Error('Give the first condition seed')
 const recipes=files.map(f=>({name:basename(f,'.json'),actor:materialize(JSON.parse(readFileSync(f)))}))
 const jobs=recipes.flatMap(r=>[1,2,3,4].map(i=>({r,set:'heldout-'+i,tickets:conditions(seed+i,true),blocks:100})))
-const r=recipes.at(-1)
-jobs.push({r,set:'long-30s',tickets:conditions(seed+5,true),blocks:300})
-for(const m of [5,7,9,12])jobs.push({r,set:'push-'+m,blocks:60,tickets:[[m,0],[-m,0],[0,m],[0,-m],[.707*m,.707*m],[-.707*m,-.707*m]].map((impulse,i)=>
-  ({...quiet()[0],id:['forward','backward','right','left','forward-right','backward-left'][i],shove:{block:20,impulse}}))})
+for(const r of recipes){
+  jobs.push({r,set:'long-30s',tickets:conditions(seed+5,true),blocks:300})
+  for(const m of [5,7,9,12])jobs.push({r,set:'push-'+m,blocks:60,tickets:[[m,0],[-m,0],[0,m],[0,-m],[.707*m,.707*m],[-.707*m,-.707*m]].map((impulse,i)=>
+    ({...quiet()[0],id:['forward','backward','right','left','forward-right','backward-left'][i],shove:{block:20,impulse}}))})
+}
 jobs.sort((a,b)=>b.blocks-a.blocks)
 const labs=await Promise.all([0,1,2,3].map(()=>openLab())),report={}
 await pooled(labs,jobs,async(lab,{r,set,tickets,blocks})=>{
