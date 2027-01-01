@@ -77,3 +77,15 @@ One fall in the ladder (12 N s backward), one fall in 12 requests (right, 100 %)
 ## Stand-6
 
 With `rest`, a rewired cell leaves its mean activity in quiet standing behind as a fixed offset ([rest-cells.json](rest-cells.json); the variation of these cells is 0.01 or less). [Stand-6](feedback-stand-6.json) has `transfer` 0.55. Same rule; new bodies for the requests: seeds 960005 and 960006.
+
+## Result of stand-6: published, 1 January 2027
+
+| Group | Stand-3 falls | Stand-6 falls |
+| --- | ---: | ---: |
+| 24 new bodies, 10 s | 0 | 0 |
+| 6 bodies, 30 s | 0 | 0 |
+| Push ladder, 24 trials to 12 N s | 0 | 0 |
+| Wind, 24 trials, 3 / 5 / 7 m/s | 0 / 1 / 8 | 0 / 1 / 8 |
+| 12 bodies with a request | no response | 0 |
+
+One pushed body (12 N s backward) was up but outside the strict stance at 6 s. On request the load moves to the correct foot: 40 % gives 55, 70 % gives 61 to 63, 100 % gives 67 to 68. So direction and order are correct, but the size is well below the wanted values (66, 78, 90), and a full request is not a one-leg stance. In the built page a full `right` request gives 66 %. Data: [held-out](cma/stand-6-heldout.json), [wind](cma/stand-6-wind.json), [picture](cma/stand-6.png).

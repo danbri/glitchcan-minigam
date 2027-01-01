@@ -1,10 +1,10 @@
 // Open the published viewer with its default weights and step a quiet trial.
-//   CHROMIUM=... node scripts/holosuite-stand.mjs <picture.png> [seconds] [weights key]
+//   CHROMIUM=... node scripts/holosuite-stand.mjs <picture.png> [seconds] [weights key] ['{"right":0.7}' from 2 s]
 import { chromium } from 'playwright'
 import { existsSync } from 'node:fs'
 import { resolve,sep } from 'node:path'
 import assert from 'node:assert/strict'
-const [, ,picture,seconds=10,key]=process.argv,root=resolve('../ana-preview/holosuite')
+const [, ,picture,seconds=10,key,cues]=process.argv,root=resolve('../ana-preview/holosuite')
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',
   args:['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-vulkan=swiftshader','--enable-features=Vulkan']})
 try{
@@ -25,7 +25,7 @@ try{
   },[name,args])
   let frame
   for(let tick=48;tick<=240*seconds;tick+=48){
-    await call('trial',{action:'step',ticks:48})
+    await call('trial',{action:'step',ticks:48,...(cues&&tick>480?{cues:JSON.parse(cues)}:{})})
     ;({frames:[frame]}=await call('stance',{}))
     assert.equal(frame.tick,tick)
     if(tick%480===0)console.log(label,(tick/240)+' s','load R, L',frame.stance.loadBW.map(v=>v.toFixed(2)).join(', '),'head pitch',frame.headPitchDeg.toFixed(1))
