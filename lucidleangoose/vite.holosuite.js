@@ -25,7 +25,7 @@ const viewerWeights={
   writeBundle(){cpSync('../ana-preview/holosuite/weights','dist/holosuite/weights',{recursive:true})},
   configureServer(server){
     server.middlewares.use('/weights',(req,res,next)=>{
-      if(!/^\/(?:index\.json|\d+\.bin)$/.test(req.url))return next()
+      if(!/^\/(?:index\.json|[a-z0-9-]+\.bin)$/.test(req.url))return next()
       import('node:fs').then(({readFile})=>readFile('../ana-preview/holosuite/weights'+req.url,(err,data)=>{
         if(err)return next()
         res.end(data)

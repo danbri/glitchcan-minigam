@@ -1,7 +1,7 @@
 // Publish only the motor policy, never the critic, Adam history or training state.
 // Keep a small rolling menu, including the highest-scoring accepted policy.
 import { createHash } from 'node:crypto'
-import { mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs'
 import { decodeLearner } from './ana-muscle-learner.mjs'
 import { checkedMuscles, policyRound } from '../src/engine/ana/ctrnn-gpu.js'
 
@@ -26,7 +26,10 @@ for(const [i,r] of list.entries()){
   if(i>=6&&r!==best)unlinkSync(file)
   else rounds[r]=hash(readFileSync(file))
 }
-writeFileSync(dir+'/index.json',JSON.stringify({latest,best,rounds},null,2)+'\n')
+// Keep the named recipes and the default that scripts/ana-viewer-recipe.mjs set.
+const old=existsSync(dir+'/index.json')?JSON.parse(readFileSync(dir+'/index.json')):{}
+const chosen=old.default in {...rounds,...old.recipes}?{default:old.default}:{}
+writeFileSync(dir+'/index.json',JSON.stringify({latest,best,...chosen,rounds,...(old.recipes?{recipes:old.recipes}:{})},null,2)+'\n')
 
 // A newer rollout can ship without rebuilding the bundled best actor.
 // In that case this generator alone supplies the viewer publication inputs.

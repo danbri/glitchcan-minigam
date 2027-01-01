@@ -5,8 +5,8 @@ import { resolve,sep } from 'node:path'
 import assert from 'node:assert/strict'
 
 const root=resolve(process.argv[2]??'dist/holosuite')
-const {latest,rounds}=JSON.parse(readFileSync(root+'/weights/index.json'))
-const other=Object.keys(rounds).map(Number).find(r=>r!==latest)
+const {latest,rounds,recipes={},default:standard=String(latest)}=JSON.parse(readFileSync(root+'/weights/index.json'))
+const other=Object.keys(rounds).find(r=>r!==standard)
 assert.ok(other)
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',
   args:['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-vulkan=swiftshader','--enable-features=Vulkan']})
@@ -32,11 +32,11 @@ try{
   })
   async function check(round){
     await page.waitForFunction(()=>window.uploaded||document.querySelector('#suite.failed'),null,{timeout:210000})
-    assert.equal(await page.evaluate(()=>window.uploaded),rounds[round])
+    assert.equal(await page.evaluate(()=>window.uploaded),recipes[round]?.sha256??rounds[round])
     assert.equal(await page.inputValue('#ppo'),String(round))
     console.log('GPU policy confirmed',round)
     await page.waitForSelector('#ppo',{timeout:240000})
-    assert.equal(await page.locator('.ppo b').textContent(),'PPO '+round)
+    assert.equal(await page.locator('.ppo b').textContent(),recipes[round]?.label??'PPO '+round)
     for(const width of [320,390,768,1024,1366]){
       await page.setViewportSize({width,height:844})
       assert.ok(await page.evaluate(()=>{
@@ -49,7 +49,7 @@ try{
     if(process.argv[3])await page.screenshot({path:process.argv[3]+'/weights-'+round+'.png',clip:{x:0,y:0,width:390,height:105}})
   }
   await page.goto('https://suite.test/holosuite.html')
-  await check(latest)
+  await check(standard)
   await Promise.all([page.waitForURL('**?ppo='+other),page.selectOption('#ppo',String(other))])
   await check(other)
 }finally{await browser.close()}

@@ -123,7 +123,7 @@ export function shell() {
 
 function controllerPanel(s){
   return section('Muscle controller','<span>WebGPU · CTRNN</span>')+
-      hint((s.round?'PPO round '+s.round+' · ':'')+features+' sensors, '+cells+' central cells and '+muscleLayout.motors+' muscle actuators. Training starts with quiet stance. Ana can fall. Movement choices supply cues.')+
+      hint((s.weights?s.weights+' · ':'')+features+' sensors, '+cells+' central cells and '+muscleLayout.motors+' muscle actuators. Training starts with quiet stance. Ana can fall. Movement choices supply cues.')+
       btn('network','BrainCircuit','CTRNN network',s.layout?'Hide network':'Show network','wide')+
       '<div class="mass-pair">Spine · stored energy <output id="spine-energy">—</output></div>'+
       '<div class="mass-pair">Peak excitation <output id="neural-peak">—</output></div>'+

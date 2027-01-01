@@ -1,5 +1,7 @@
 # Holosuite
 
+**Default weights.** Since 1 January 2027 the page opens the offline recipe [CMA-ES 2](proprioception/feedback-cma.md#live-default), at the owner's request. Select a PPO round in the menu or with `?ppo=980`.
+
 **Current controller.** Holosuite runs the [120-cell muscle CTRNN](ana-clock.md#controller-pseudocode) by default and exclusively. The [joint controller](ana-control-postmortem.md) was deleted. Current practice uses one shared six-body PPO learner. Earlier training commands and results below are historical. See [current owner decisions](../../skills/ana-holosuite/SKILL.md).
 
 [Open the standalone preview](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/). Use HTTPS or localhost with WebGPU enabled. The startup image comes from the actual room. Wait for the WebGPU indicator and live measurements before judging motion. Software adapters and reduced-motion browsers start paused. Software shader compilation can take several minutes.

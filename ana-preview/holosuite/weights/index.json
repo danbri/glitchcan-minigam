@@ -1,6 +1,7 @@
 {
   "latest": 1028,
   "best": 980,
+  "default": "cma-2",
   "rounds": {
     "980": "2541cc4a4bb0698f041b37ad2685b87fa9e1459564bf3ec8085c8cb8b6867e93",
     "1008": "90828cc7fd7c772c6988ee9dece6ff7d4c9cee78e835ea2b7faebf730fbd1fe8",
@@ -9,5 +10,12 @@
     "1020": "56583f0227b9c70327310686fc46a3a5b72120842ba6e530c2beb618c2bafe88",
     "1024": "88e756e890baaf6924d15370ef10b3ada7e401db98808e61183e0ac3081c888b",
     "1028": "6630f48a1a65bfe4b62d3e0e584a9770aea1ef3db89e809e19b132a8bc4c7225"
+  },
+  "recipes": {
+    "cma-2": {
+      "label": "CMA-ES 2",
+      "round": 980,
+      "sha256": "23deb5ed0531b2bb237ec7c8c9ba0ea0fd9eaf38ac7233ba0f53079ff1a623e9"
+    }
   }
 }

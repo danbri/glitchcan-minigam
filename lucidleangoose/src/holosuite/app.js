@@ -58,7 +58,7 @@ if(interactive)window.holosuite=lab.consoleAPI
 
 function signalEdits(){
   state.modified=overlay.modified
-  $('#ppo').previousElementSibling.textContent='PPO '+state.round+(state.modified?' *':'')
+  $('#ppo').previousElementSibling.textContent=state.weights+(state.modified?' *':'')
   inspectorEvents?.abort()
   inspector=null
   refresh()
@@ -674,6 +674,7 @@ async function frame(now) {
 preset();refresh();playback(false)
 selectPolicy($('#ppo'),query).then(async ({current,notice})=>{
   state.round=current.round
+  state.weights=current.label
   refresh()
   if(interactive)overlay=interventions(current)
   const result=await openStudio(canvas,room,title,fail,current,overlay)

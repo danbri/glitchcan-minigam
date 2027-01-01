@@ -23,7 +23,7 @@ Compare each result with recipe 201 on 24 held-out bodies (condition seeds 90000
 2. Secondary: bodies that stand at the end, falls, peak head load, and the four comparison sets that were used for recipes 201 and 280.
 3. Feedback: live against replayed and held commands after pushes.
 
-Software WebGPU (SwiftShader) on four CPU cores. The recipe does not enter the live page or the PPO learner.
+Software WebGPU (SwiftShader) on four CPU cores. The recipe does not enter the PPO learner. It was not meant for the live page; the owner changed that later (see "Live default").
 
 ## Seed 1 result
 
@@ -119,3 +119,14 @@ To the right, the live hold is shorter than the replay hold, as with seed 1. But
 5. This is not a comparison with PPO. That needs PPO on the same gains, practice time and pushes.
 
 Proposed next search, not started: score the hold directly, penalise the lean, weight sideways pushes more, use longer trials, add a pelvis-spin feedback signal, and use different bodies in each held-out set.
+
+## Live default
+
+On 1 January 2027 the owner asked for this result as the default. Holosuite now opens **CMA-ES 2** (seed 2, the recipe that stays up longest). It is not a standing controller: she falls in nearly every trial. The PPO rounds stay in the menu, `muscle-policy.json` stays at round 980, and the learner state did not change. `scripts/ana-viewer-recipe.mjs` adds a recipe to the menu and sets the default. `scripts/ana-viewer-weights.mjs`, which publishes PPO rounds, keeps both.
+
+## What ends the hold
+
+Measured on 12 new lanes (conditions 910001 and 910002) for each of the three recipes, at the end of the longest hold:
+
+- **The spin is yaw.** When spin ended the hold, yaw was the largest part of the pelvis rotation every time (0.39 to 0.55 rad/s, limit 0.5). Pitch and roll rates were mostly below 0.1. None of the 20 gains uses a yaw signal.
+- **The lean is sideways.** When lean ended the hold, the trunk `roll` sensor was at its limit (+1 or -1) in every case, and `pitch` was small. That sensor reaches its limit at about 19 degrees. None of the 20 gains uses it.

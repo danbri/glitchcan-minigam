@@ -205,6 +205,7 @@ export async function studioMotor(device, who, w, name, { policy = defaultWeight
     },
     set monitorBrain(on){monitor=on},
     get policyRound(){return policy.round??policyRound},
+    get policyLabel(){return policy.label??'PPO '+(policy.round??policyRound)},
     get neuralPolicy(){return {kind:policy.kind,weights:(lab?.policy??policy).weights.slice() }},
     get neuralCues(){return info.cues},
     get recruitment(){return off?null:info.recruitment},
