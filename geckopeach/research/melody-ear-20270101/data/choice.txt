@@ -1,0 +1,9 @@
+Order by the rule of ../README.md, section 3 (names and too short or long ones out; words not among the 6,000 usual ones; log10 of the count in a million of the rarest usual word)
+a0031  0 words, 1.22  out: 1.9 s
+a0125  0 words, 1.64  woman 1
+a0199  0 words, 1.28  man 1
+a0185  1 word,  1.82  woman 2
+a0368  1 word,  1.56  man 2
+a0336  1 word,  1.31  woman 3
+a0088  1 word,  1.22  man 3
+next ones: a0212, a0021, a0308, a0076, a0139; then those with names: a0004, a0171, a0049, a0131, a0202, a0012, a0157, a0263

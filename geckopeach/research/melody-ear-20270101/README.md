@@ -73,3 +73,15 @@ What the owner writes in "What sounds wrong?" goes before this table, if it name
 | the owner: yes / perhaps / no / not clear | 10 / 45 / 30 / 15 % |
 
 ## 8. Log
+- 02:00 UTC, **the numbers of the readers** (M, `scripts/forms.py`; no sound of `M` or `R` yet). All 20 sentences have the same sounds and syllables in our engine and in the table of the readers. The SD of the mean curves is 0.80 of that of one reader, so the simple factor is 1.245 (forecast 1.25).
+- 02:10 UTC, **a change of section 2, point 3, before any sound of `M`.** With one factor for everything `M` is right for these readers (SD 2.26 women, 2.47 men) but flatter than `T` (2.95, 3.00): the readers of ARCTIC read plain sentences with less movement than readers of stories (77 readers of LibriTTS: 2.9 and 3.0 inside a statement). Then the owner would compare "flat" with "lively", not two melodies. But to make the whole mean wider also makes its common slide wider, which is the fault of `T`. So I split each curve into two parts: what depends only on the place in the sentence (start, end, line between them; nine numbers, the same for all 20 sentences) and the rest, which belongs to this sentence.
+
+  | SD, semitones | readers of ARCTIC (women, men) | readers of LibriTTS | `T` (woman, man) | `M` now |
+  |---|---|---|---|---|
+  | common slide | 1.5, 1.6 | 1.4, 1.5 | **2.2, 2.1** | 1.4, 1.5 |
+  | the rest: this sentence | 1.9, 1.8 | 2.6 to 3.4 | 2.0, 2.2 | 2.0, 2.2 |
+
+  **The common slide of `M` has the size of a usual reader (a mean does not make it flatter, because all readers do it). The rest is made larger by 1.69 until it is as large as in `T`**, which is a little more than in a usual ARCTIC reader. So `M` is not flatter than a usual reader, and it is not flatter than `T` in the part that the sentence decides. The last syllable: usual reader -2.8 and -3.1 semitones under the mean, `M` -2.8 and -3.1, `T` -5.2 and -5.0.
+- `M` less `T` 2.0 semitones RMS in the points (forecast 1.7); `R` less `M` 55 to 62 ms in the starts of the sounds (forecast 45). One pause more or less in some sentences: where half of the readers pause.
+- PocketSphinx against the true borders of our own sounds: mean differences of 0 to 9 ms for most kinds of sound, 23 to 29 ms for H, 17 for L R W Y of the woman. They are taken away.
+- **The choice by the rule** (`data/choice.txt`): woman a0125, a0185, a0336; man a0199, a0368, a0088. a0031 is out by its length (1.9 s). All six are over the limits of 1.25 semitones and 25 ms.
