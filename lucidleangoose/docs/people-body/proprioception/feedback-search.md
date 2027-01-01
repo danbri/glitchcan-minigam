@@ -108,3 +108,93 @@ The [long test](../../../scripts/ana-long-hold.mjs) records 50 blocks with no cu
 | 201 + neck + arm | 1.693 | 2.766–3.452 | 9.20 | 3.32 | 1.67° |
 
 Every body grounded and none recovered to standing. The arm readout changes the landing even in quiet trials because its eight central inputs can be active with the intent released. Keep these edits experimental given the substantial new loads. The contact measures describe this simulator and have no validated injury interpretation.
+
+### Why does lateral speed grow?
+
+On the combined 201 actor with cues released, the standard Intel body had lateral speed +0.065 at tick 336. Its foot pressure centre lagged the mass centre sideways by 12 mm. The first failed criterion was speed. The [26 fixed probes](side-201.csv) include every reversal and unsuccessful attempt in this comparison. They used the standard six bodies and ran independently of the practice proposals.
+
+Reproduce the probes by adding a second edit to the combined actor. In each column, add the specified bias or readout change to the right muscle, with opposite sign on the left (index +36). Ankle uses 28 and 29 in proportions 1 and −0.7, hip 15 and 16 in proportions 1 and −0.5, and obliques 32 and 33 in equal proportions. Vz and Side refer to central cells 41 and 53. If an isolated cell is listed, clear it first, set its time constant to 18 ms, connect the indicated roll and J1 Rate sensors, and use obliqueCell as the readout on both right obliques with reversed signs on the left. Reference velocities and pressure offsets in the table use the first body's sample at tick 336. The offset here is pressure minus mass centre, the opposite convention to the Holosuite panel.
+
+A +0.007 ankle trim brought lateral speed down to +0.007 at 1.4 s but torso tilt then ended the hold. Mean support fell from 1.693 to 1.485 s. A +0.002 addition from cell 41 to both right obliques (trim-4) extended mean support to 1.745 s, while the shortest hold fell from 1.610 to 1.570 s. Doubling that gain lost the improvement. Isolating cell 51 alone reduced mean hold to 1.489 s. Adding the relative spine rate feedback tested here reduced it further. No probe passed the final stand. None entered the practice search.
+
+## Frozen search at 08:50 UTC
+
+[Trial history](feedback-history.csv) · [Final recipe](feedback-280.json) · [History verification](../../../scripts/ana-feedback-history.mjs)
+
+The run started from checkout 3067653797d8bf63a653f5c7cc99e55ea3507a34. Each resume verified the recorder and experiment digests and the original 980 weights. Interrupted requests were retried. The last in-flight request completed at 08:50:25. The run includes 280 six-body recordings, 1,680 body trials, six initial or repeated measurements and 66 accepted changes. The last accepted change was trial 265. The maximum recorded activation transition error was 3.07 × 10⁻⁸. All accepted and rejected proposals were replayed before scoring. Use `node scripts/ana-feedback-history.mjs "$run"` with the saved search directory to rebuild every proposed actor, verify the request digests, recompute the acceptance decisions from the saved summaries and regenerate the CSV. This offline check cannot recover discarded tapes.
+
+| Set | Blocks | Changes kept | Mean hold, first to last (s) | Quiet hold, first to last (s) |
+| --- | ---: | ---: | ---: | ---: |
+| 0 | 10 | 17 | 0.602 → 0.854 | 0.650 → 0.854 |
+| 1 | 14 | 17 | 1.087 → 1.218 | 1.096 → 1.254 |
+| 2 | 18 | 13 | 1.219 → 1.316 | 1.325 → 1.654 |
+| 3 | 22 | 3 | 1.310 → 1.373 | 1.783 → 2.021 |
+| 4 | 26 | 15 | 1.264 → 1.298 | 2.021 → 1.792 |
+| 5 | 28 | 1 | 1.551 → 1.540 | 1.792 → 1.750 |
+
+The last two sets show a conflict between quiet balance and the broader practice objective. In set 5 the minimum hold improved from 0.966 to 0.970 s and peak head load fell from 8.78 to 5.10, while two bodies still grounded. The final search state is worth comparing directly to 201. Do not infer that every successive state gives a better quiet stance.
+
+## Paired checks after freezing
+
+The [comparison record](feedback-comparison.json) includes exact conditions, weights and tape identifiers, per-body results, measured activation errors and the separate software controls. Use the original checkout containing 980 as the packaged reference. With the hardware recorder running, repeat each comparison from lucidleangoose. Reusing the directory reuses verified recordings with identical request digests.
+
+```sh
+node scripts/ana-feedback-evaluate.mjs "$run" "$run/latest.json" --catalogue 1008
+node scripts/ana-feedback-evaluate.mjs "$run" "$run/201.json" docs/people-body/proprioception/feedback-201.json
+node scripts/ana-feedback-evaluate.mjs "$run" "$run/280.json" docs/people-body/proprioception/feedback-280.json
+```
+
+The table compares four fixed actors with no arm or extra neck edits. Both experimental policies start from 980. The numbers 201 and 280 count local search trials. The standard assessment uses six bodies over 14 blocks. Extended uses seed 1638503, level 8, 31 blocks. Unseen uses six new bodies with one impulse of varying magnitude, direction and timing, seed 3549281, level 7, 26 blocks. Each block covers 24 ticks, about 0.1 s. Holds are longest continuous intervals in seconds, averaged over bodies. After-push holds start counting at the end of the impulse. A push delivered late in a collapse leaves the original policy little time in balance.
+
+| Actor | Shared score | Standing at selection end | Extended hold | Unseen hold | Unseen hold after push | Grounded by unseen end |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| PPO 980 | 1.590 | 0/6 | 0.399 | 0.386 | 0.006 | 6/6 |
+| PPO 1008 | 1.563 | 0/6 | 0.341 | 0.335 | 0.000 | 6/6 |
+| 201 | 3.505 | 6/6 | 1.687 | 1.129 | 0.687 | 2/6 |
+| 280 | 3.517 | 6/6 | 1.626 | 1.060 | 0.619 | 1/6 |
+
+None stood at the end of the longer sets. Five of six extended holds for 280 ended on chest tilt, the sixth on speed. Its mean integrated activation cost on the short selection changed from 0.0253 to 0.0259 compared with 980. Its command variation increased from 0.188 to 0.265. A similar overall effort can give very different balance.
+
+### Does the policy change its muscle commands when disturbed?
+
+On the reference body, compare each of four 6 N·s impulses to a quiet copy. The pulses start at 0.2 s and end at 0.3 s. Every physics observation and command matched the quiet copy before onset. At 0.4 s compute RMS excitation difference across 150 muscles and average the four values. The holds below begin after the pulse.
+
+| Actor | Mean command RMS | −X hold | +X hold | −Z hold | +Z hold |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| PPO 980 | 0.000423 | 0.108 | 0.292 | 0.242 | 0.200 |
+| PPO 1008 | 0.000399 | 0.158 | 0.175 | 0.188 | 0.175 |
+| 201 | 0.022749 | 0.675 | 1.217 | 0.737 | 0.537 |
+| 280 | 0.024388 | 0.521 | 1.142 | 0.700 | 0.662 |
+
+The final recipe differentiated commands about 58 times as much as 980 on these tests. This alone cannot show whether the response helps. Opposite impulses have different consequences and the new actor also starts the impulse in better balance.
+
+### Hold the initial balance constant
+
+Replay 280 on the software adapter with a 5 N·s impulse at the same onset. The three conditions share the same body and neural history up to the impulse. During and after the pulse, compare normal responses to a replay of this actor's quiet motor sequence and to repeating the last pre-pulse excitation. The five directions use the same initial body. Replaying quiet excitations without a push reproduced its physics.
+
+```sh
+recipe=docs/people-body/proprioception/feedback-280.json
+node scripts/ana-balance-controls.mjs 980 "$recipe"
+node scripts/ana-long-hold.mjs "$recipe" --neck
+```
+
+| Longest support after 300 ms, s | Quiet | +X | −X | +Z | −Z |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Live 280 | 1.587 | 1.279 | 0.629 | 0.704 | 0.737 |
+| Quiet sequence | 1.587 | 0.429 | 0.504 | 0.462 | 0.558 |
+| Frozen commands | 0.396 | 0.283 | 0.333 | 0.379 | 0.371 |
+
+Feedback extended support in all four directions on this body, most markedly after +X. No condition passed standing at two seconds. This experiment tests the total benefit of adapting commands, including local muscle feedback. It cannot assign credit to any one sensor.
+
+### Delayed impacts and decision
+
+Each of the 24 quiet trials below continued through 50 blocks on SwiftShader. None ended standing. The times and loads use the same definitions as the trial 201 table.
+
+| Actor | Mean hold (s) | First grounding (s) | Peak head | Peak digits | Mean neck bend |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| PPO 980 | 0.400 | 1.576–1.599 | 13.40 | 0.39 | 20.22° |
+| 280 | 1.686 | 3.023–3.306 | 15.59 | 0.30 | 25.09° |
+| 280 + neck | 1.820 | 3.140–3.840 | 13.89 | 1.48 | 1.69° |
+| 280 + neck + arm | 1.779 | 3.110–3.860 | 12.00 | 0.84 | 1.75° |
+
+The unmodified 280 recipe raised mean peak head loading from 8.39 to 10.59 body weights and increased that peak on five of six bodies. The extended Intel set also found digit peaks of 2.40 versus 0.39. This is a safety regression missed by the short assessment. Keep both recipes available as lab interventions. The rolling learner, catalogue entries and default selection remain unchanged. The next training comparison should keep the full proprioceptive routes and test consequences beyond the opening, including lateral drift, cue release and landing. A manual change to the actor needs explicit new optimizer provenance before training from it.

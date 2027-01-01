@@ -1,0 +1,3420 @@
+{
+  "recipes": {
+    "1008": {
+      "round": 1008,
+      "catalogueSha": "90828cc7fd7c772c6988ee9dece6ff7d4c9cee78e835ea2b7faebf730fbd1fe8",
+      "actor": "3f3ac7ea018accdc43e8bf3d95bde859d537a689309ed84125634287e55a664a"
+    },
+    "280": {
+      "source": "7c08d72875a1d5a210a25537d911051b10894a5df1ea9c2a4ee943a36dde5d4c",
+      "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+      "round": 980,
+      "experiment": "611f6c187c99fec129838ead90a6f66c398e12390b1732b4d1086103f5d33305",
+      "count": 280,
+      "id": "355a8cedc1c013e7098359afa08e323249d9e030a2b88aafd7ac3b2613662843",
+      "gains": {
+        "spine": 0.3627317,
+        "brake": -0.3577348,
+        "support": -0.3993695,
+        "gaze": -0.2229907,
+        "nod": 0.3118281,
+        "knee": -0.0171863,
+        "lean": 0.1080394,
+        "bend": 0.1670555,
+        "throat": 0.12,
+        "counter": -0.1805997,
+        "plantar": 0.0667973,
+        "roll": 0.2183665,
+        "damping": 0.0622078,
+        "trunk": -0.0782823,
+        "flex": -0.0202644,
+        "pelvis": -0.1740664,
+        "shift": 0.4406052,
+        "level": 0.0081963,
+        "seat": 0.0369407,
+        "sway": -0.0553445
+      },
+      "actor": "240674526ad720d552bf7632078edcedf82e0a4eb3a62bb58658f86dfb450b66"
+    },
+    "201": {
+      "source": "7c08d72875a1d5a210a25537d911051b10894a5df1ea9c2a4ee943a36dde5d4c",
+      "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+      "round": 980,
+      "experiment": "611f6c187c99fec129838ead90a6f66c398e12390b1732b4d1086103f5d33305",
+      "count": 201,
+      "id": "6b10a5ab9399b1b91fd90135c42e20de9650d47abda274bac5d5191e698e1757",
+      "gains": {
+        "spine": 0.2912477,
+        "brake": -0.3082601,
+        "support": -0.4492712,
+        "gaze": -0.2868627,
+        "nod": 0.3118281,
+        "knee": -0.0241144,
+        "lean": 0.1188222,
+        "bend": 0.2221203,
+        "throat": 0.12,
+        "counter": -0.2024,
+        "plantar": 0.058108,
+        "roll": 0.2097797,
+        "damping": 0.0857402,
+        "trunk": -0.0693335,
+        "flex": -0.0180104,
+        "pelvis": -0.0917688,
+        "shift": 0.3570157,
+        "level": 0.0081963,
+        "seat": 0.0369407,
+        "sway": -0.0756
+      },
+      "actor": "80374fdbbd781c4229c1c2c127204f1ad89097ef49dff248200505f4c06983f3"
+    }
+  },
+  "sets": {
+    "selection": {
+      "tickets": [
+        {
+          "id": "test-0",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "test-1",
+          "seed": 1,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 2,
+            "mix": 0.02806982997659361,
+            "strength": 1.004285990191507,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "test-2",
+          "seed": 2,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 2,
+            "mix": 0.037155297105142385,
+            "strength": 0.9893172897630138,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "test-3",
+          "seed": 3,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 1,
+            "mix": 0.03835935105133102,
+            "strength": 1.0002981587928952,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "test-4",
+          "seed": 4,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 1,
+            "mix": 0.0456525584848714,
+            "strength": 0.9902260340276408,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "test-5",
+          "seed": 5,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 1,
+            "mix": 0.04301634342811303,
+            "strength": 1.0167046975308331,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "blocks": 14,
+      "actors": {
+        "980": {
+          "actor": "7c08d72875a1d5a210a25537d911051b10894a5df1ea9c2a4ee943a36dde5d4c",
+          "meta": {
+            "id": "f804274bbfba5acb567806b4d623af399d4a0be2d2c78f3da2ccafec75467d9d",
+            "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+            "adapter": {
+              "name": "intel gen-9",
+              "limit": 134217728,
+              "maxBodies": 286
+            },
+            "ms": 31814,
+            "sha": "5e84cfe36959a214958535301305a890ea919746b2eb5520f49b8929f6efa0c2"
+          },
+          "metrics": {
+            "held": 0.3995755309889028,
+            "worst": 0.39510983791933785,
+            "standing": 0,
+            "quiet": 0.3999999999999998,
+            "falls": 0,
+            "quality": 0.39266046447401487,
+            "head": 0,
+            "digits": 0
+          },
+          "stanceScore": 1.5895657090765207,
+          "aggregate": {
+            "standing": 0,
+            "falls": 0,
+            "opening": {
+              "pressure": 0.5834739281292869,
+              "bend": 0.7032588532225911,
+              "head": 0.6888382183411674,
+              "calfCost": 0.05154895517289234,
+              "neckCost": 0.14969445570293138,
+              "bonus": 0.2851266653782025
+            },
+            "stance": {
+              "pressure": 0.20480628558711417,
+              "bend": 0.5282700601553287,
+              "head": 0.1801339846609674,
+              "calfCost": 0.026224887667866344,
+              "neckCost": 0.08374661632287375,
+              "bonus": 0.13126776564079212
+            },
+            "early": 0.8076454372559008,
+            "quality": 0.3926604644740148,
+            "held": 0.3995755309889028,
+            "head": 0,
+            "digits": 0,
+            "variation": 0.18791334818339442,
+            "effort": 0.025275692998914773,
+            "grounded": 1.4
+          },
+          "maxActivationError": 1.4907881373815712e-08,
+          "trials": [
+            {
+              "id": "test-0",
+              "held": 0.3999999999999998,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.025307167135779265,
+              "variation": 0.18799172883024645
+            },
+            {
+              "id": "test-1",
+              "held": 0.40393970929488565,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.025297402253039104,
+              "variation": 0.18800887381646558
+            },
+            {
+              "id": "test-2",
+              "held": 0.4038662102868315,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.025277747703176697,
+              "variation": 0.18793917680024524
+            },
+            {
+              "id": "test-3",
+              "held": 0.39938577938904973,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.025259761958947215,
+              "variation": 0.18782186676510312
+            },
+            {
+              "id": "test-4",
+              "held": 0.39510983791933785,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.025241892069176174,
+              "variation": 0.187776241952178
+            },
+            {
+              "id": "test-5",
+              "held": 0.39515164904331196,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.02527018687337019,
+              "variation": 0.18794220093612807
+            }
+          ]
+        },
+        "1008": {
+          "actor": "3f3ac7ea018accdc43e8bf3d95bde859d537a689309ed84125634287e55a664a",
+          "meta": {
+            "id": "bd45cf743577e0d25c0bd5aadf997200c0f3eaa602c163ddd336caeb397f83a4",
+            "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+            "adapter": {
+              "name": "intel gen-9",
+              "limit": 134217728,
+              "maxBodies": 286
+            },
+            "ms": 28697,
+            "sha": "c2d4e0105e84e454030d5e4f08790edea653bb9da9c22cb41174df713aa4a720"
+          },
+          "metrics": {
+            "held": 0.3419975018974424,
+            "worst": 0.33691877444745527,
+            "standing": 0,
+            "quiet": 0.3416666666666667,
+            "falls": 0,
+            "quality": 0.38934110737813304,
+            "head": 0,
+            "digits": 0
+          },
+          "stanceScore": 1.5632673297404869,
+          "aggregate": {
+            "standing": 0,
+            "falls": 0,
+            "opening": {
+              "pressure": 0.6357072190260247,
+              "bend": 0.7056094978603438,
+              "head": 0.6886939951577201,
+              "calfCost": 0.034060397909024445,
+              "neckCost": 0.15124144766083603,
+              "bonus": 0.29790462114436234
+            },
+            "stance": {
+              "pressure": 0.26076752232921135,
+              "bend": 0.5899335773379167,
+              "head": 0.1793859819068707,
+              "calfCost": 0.012763020479553445,
+              "neckCost": 0.08430296179118493,
+              "bonus": 0.15291722461208943
+            },
+            "early": 0.815229508293947,
+            "quality": 0.38934110737813304,
+            "held": 0.34199750189744244,
+            "head": 0,
+            "digits": 0,
+            "variation": 0.19610096899521529,
+            "effort": 0.02636685464951774,
+            "grounded": 1.4
+          },
+          "maxActivationError": 1.4951253513029172e-08,
+          "trials": [
+            {
+              "id": "test-0",
+              "held": 0.3416666666666667,
+              "exit": [
+                "up",
+                "spin"
+              ],
+              "standing": false,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.026401297080592533,
+              "variation": 0.1962018364715277
+            },
+            {
+              "id": "test-1",
+              "held": 0.34563913269562374,
+              "exit": [
+                "up",
+                "spin"
+              ],
+              "standing": false,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.026389042250372537,
+              "variation": 0.19618219088962477
+            },
+            {
+              "id": "test-2",
+              "held": 0.34557624179182495,
+              "exit": [
+                "up",
+                "spin"
+              ],
+              "standing": false,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.026361747844998028,
+              "variation": 0.19585922207413578
+            },
+            {
+              "id": "test-3",
+              "held": 0.3411420198948133,
+              "exit": [
+                "spin"
+              ],
+              "standing": false,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.026352390342931065,
+              "variation": 0.19610643250033016
+            },
+            {
+              "id": "test-4",
+              "held": 0.34104217588827074,
+              "exit": [
+                "up",
+                "spin"
+              ],
+              "standing": false,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.02632606636510387,
+              "variation": 0.1959363750086589
+            },
+            {
+              "id": "test-5",
+              "held": 0.33691877444745527,
+              "exit": [
+                "spin"
+              ],
+              "standing": false,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.026370584013108423,
+              "variation": 0.19631975702701437
+            }
+          ],
+          "improves": false
+        },
+        "280": {
+          "actor": "240674526ad720d552bf7632078edcedf82e0a4eb3a62bb58658f86dfb450b66",
+          "meta": {
+            "id": "9ce80857d715ea2251680d41e1119fad24f728525750070184fd2330a87f21bf",
+            "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+            "adapter": {
+              "name": "intel gen-9",
+              "limit": 134217728,
+              "maxBodies": 286
+            },
+            "ms": 29250,
+            "sha": "793b4da046bbba91fcbca2d6658260f798dd2f6124490b2c8e18348a7768cc89"
+          },
+          "metrics": {
+            "held": 1.2528308912826525,
+            "worst": 1.251874328565488,
+            "standing": 6,
+            "quiet": 1.2541666666666635,
+            "falls": 0,
+            "quality": 0.9176873781248553,
+            "head": 0,
+            "digits": 0
+          },
+          "stanceScore": 3.5169235817201177,
+          "aggregate": {
+            "standing": 6,
+            "falls": 0,
+            "opening": {
+              "pressure": 0.8543303969815715,
+              "bend": 0.7207472593196946,
+              "head": 0.9431068382094026,
+              "calfCost": 0.007778421539404095,
+              "neckCost": 0,
+              "bonus": 0.38270128216927896
+            },
+            "stance": {
+              "pressure": 0.9131706753875785,
+              "bend": 0.4956562119507264,
+              "head": 0.8446222343492972,
+              "calfCost": 0.0016506442834285009,
+              "neckCost": 0,
+              "bonus": 0.35465260303629287
+            },
+            "early": 0.803580683912926,
+            "quality": 0.9176873781248556,
+            "held": 1.2528308912826525,
+            "head": 0,
+            "digits": 0,
+            "variation": 0.2652099363021952,
+            "effort": 0.025878914289199667,
+            "grounded": 1.4
+          },
+          "maxActivationError": 1.4993938368679238e-08,
+          "trials": [
+            {
+              "id": "test-0",
+              "held": 1.2541666666666635,
+              "exit": null,
+              "standing": true,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.025933840362144477,
+              "variation": 0.26573366488561845
+            },
+            {
+              "id": "test-1",
+              "held": 1.2534623968841239,
+              "exit": null,
+              "standing": true,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.025868286877919252,
+              "variation": 0.26433796662641534
+            },
+            {
+              "id": "test-2",
+              "held": 1.2532343226426448,
+              "exit": null,
+              "standing": true,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.025842947709700265,
+              "variation": 0.2626922919057468
+            },
+            {
+              "id": "test-3",
+              "held": 1.2522408291260831,
+              "exit": null,
+              "standing": true,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.02588015169833714,
+              "variation": 0.2659175290448277
+            },
+            {
+              "id": "test-4",
+              "held": 1.251874328565488,
+              "exit": null,
+              "standing": true,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.02587412270228716,
+              "variation": 0.2656712539497371
+            },
+            {
+              "id": "test-5",
+              "held": 1.2520068038109107,
+              "exit": null,
+              "standing": true,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.025874136384809714,
+              "variation": 0.26690691140082595
+            }
+          ],
+          "improves": true
+        },
+        "201": {
+          "actor": "80374fdbbd781c4229c1c2c127204f1ad89097ef49dff248200505f4c06983f3",
+          "meta": {
+            "id": "0fb8f6e90ee29bb3ab805595e7885ea1d8fdb18d2e65e1178556dd819430c111",
+            "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+            "adapter": {
+              "name": "intel gen-9",
+              "limit": 134217728,
+              "maxBodies": 286
+            },
+            "ms": 29242,
+            "sha": "a704d6f4712ae22f997420bbbf96ae555c08d26d4359d5c5741f38e03adf53f2"
+          },
+          "metrics": {
+            "held": 1.2528308912826525,
+            "worst": 1.251874328565488,
+            "standing": 6,
+            "quiet": 1.2541666666666635,
+            "falls": 0,
+            "quality": 0.9109469032352124,
+            "head": 0,
+            "digits": 0
+          },
+          "stanceScore": 3.5046411417043615,
+          "aggregate": {
+            "standing": 6,
+            "falls": 0,
+            "opening": {
+              "pressure": 0.8324749848072954,
+              "bend": 0.7077668432544293,
+              "head": 0.9503677342326443,
+              "calfCost": 0.01111809169569292,
+              "neckCost": 0,
+              "bonus": 0.37660154263474793
+            },
+            "stance": {
+              "pressure": 0.878952510369125,
+              "bend": 0.5040570582725851,
+              "head": 0.8912764842247705,
+              "calfCost": 0.002361363403788903,
+              "neckCost": 0,
+              "bonus": 0.3529235070576192
+            },
+            "early": 0.808497197093405,
+            "quality": 0.9109469032352122,
+            "held": 1.2528308912826525,
+            "head": 0,
+            "digits": 0,
+            "variation": 0.26654740507930785,
+            "effort": 0.026023326017049233,
+            "grounded": 1.4
+          },
+          "maxActivationError": 1.4954218863216795e-08,
+          "trials": [
+            {
+              "id": "test-0",
+              "held": 1.2541666666666635,
+              "exit": null,
+              "standing": true,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.02607721694549817,
+              "variation": 0.26723489648831916
+            },
+            {
+              "id": "test-1",
+              "held": 1.2534623968841239,
+              "exit": null,
+              "standing": true,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.026014790388842,
+              "variation": 0.26490135093463507
+            },
+            {
+              "id": "test-2",
+              "held": 1.2532343226426448,
+              "exit": null,
+              "standing": true,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.02598619991313215,
+              "variation": 0.2632069889406032
+            },
+            {
+              "id": "test-3",
+              "held": 1.2522408291260831,
+              "exit": null,
+              "standing": true,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.02602256827896122,
+              "variation": 0.26769881645909066
+            },
+            {
+              "id": "test-4",
+              "held": 1.251874328565488,
+              "exit": null,
+              "standing": true,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.0260212033272603,
+              "variation": 0.26762125278204896
+            },
+            {
+              "id": "test-5",
+              "held": 1.2520068038109107,
+              "exit": null,
+              "standing": true,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.02601797724860157,
+              "variation": 0.2686211248711499
+            }
+          ],
+          "improves": true
+        }
+      }
+    },
+    "extended": {
+      "tickets": [
+        {
+          "id": "test-0",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "test-1",
+          "seed": 1,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 2,
+            "mix": 0.14303211487014778,
+            "strength": 1.0476273444318212,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "test-2",
+          "seed": 2,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 2,
+            "mix": 0.08372909188619815,
+            "strength": 0.9868396428390406,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "test-3",
+          "seed": 3,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 1,
+            "mix": 0.13792122780694627,
+            "strength": 1.02412027615821,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "test-4",
+          "seed": 4,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 1,
+            "mix": 0.09470845563686453,
+            "strength": 0.9514663842855953,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "test-5",
+          "seed": 5,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 1,
+            "mix": 0.06378563535748981,
+            "strength": 1.0010253795213067,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "blocks": 31,
+      "actors": {
+        "980": {
+          "actor": "7c08d72875a1d5a210a25537d911051b10894a5df1ea9c2a4ee943a36dde5d4c",
+          "meta": {
+            "id": "e9f243f4abd65c3ee2f8c4ce7a1a6ebba9ad10e71a0674383405742b659c51d1",
+            "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+            "adapter": {
+              "name": "intel gen-9",
+              "limit": 134217728,
+              "maxBodies": 286
+            },
+            "ms": 65498,
+            "sha": "900b6011b7bdf38a876a41a1a2c3212e3be628f2c9ed5ced71d5790d1d03e831"
+          },
+          "metrics": {
+            "held": 0.39891168509179725,
+            "worst": 0.38535628827044754,
+            "standing": 0,
+            "quiet": 0.3999999999999998,
+            "falls": 6,
+            "quality": 0.17699765339151127,
+            "head": 14.391603469848633,
+            "digits": 0.38889363408088684
+          },
+          "maxActivationError": 1.491157147759381e-08,
+          "trials": [
+            {
+              "id": "test-0",
+              "held": 0.3999999999999998,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": 1.5916666666666666,
+              "head": 6.903365612030029,
+              "digits": 0.22385409474372864,
+              "effort": 0.05899042756360573,
+              "variation": 0.2233000319320911
+            },
+            {
+              "id": "test-1",
+              "held": 0.3988541044466149,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": 1.574642766513198,
+              "head": 10.538942337036133,
+              "digits": 0.3534736931324005,
+              "effort": 0.05895276075121016,
+              "variation": 0.22281794164721802
+            },
+            {
+              "id": "test-2",
+              "held": 0.4076489679006915,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": 1.601478088181286,
+              "head": 14.391603469848633,
+              "digits": 0.19123083353042603,
+              "effort": 0.0588416924226916,
+              "variation": 0.2240128952456656
+            },
+            {
+              "id": "test-3",
+              "held": 0.38535628827044754,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": 1.5579996170934238,
+              "head": 7.531503200531006,
+              "digits": 0.28998491168022156,
+              "effort": 0.05854611284126837,
+              "variation": 0.22133258451254822
+            },
+            {
+              "id": "test-4",
+              "held": 0.4026326298008117,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": 1.6022288154960103,
+              "head": 8.697489738464355,
+              "digits": 0.023262090981006622,
+              "effort": 0.058629043559952396,
+              "variation": 0.22369665609624056
+            },
+            {
+              "id": "test-5",
+              "held": 0.3989781201322181,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": 1.579288392190028,
+              "head": 11.939549446105957,
+              "digits": 0.38889363408088684,
+              "effort": 0.05876305062005241,
+              "variation": 0.22320008509468992
+            }
+          ]
+        },
+        "1008": {
+          "actor": "3f3ac7ea018accdc43e8bf3d95bde859d537a689309ed84125634287e55a664a",
+          "meta": {
+            "id": "cb07b3bc86436e71c7f320dcb1159ed81b730eb487782b9e53d87795822b7bf6",
+            "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+            "adapter": {
+              "name": "intel gen-9",
+              "limit": 134217728,
+              "maxBodies": 286
+            },
+            "ms": 66032,
+            "sha": "0641b8c81917572ca2113b0b2a541aa5eed17350a90c3f3040d729e99e3e8dec"
+          },
+          "metrics": {
+            "held": 0.340737374871839,
+            "worst": 0.3273456642297352,
+            "standing": 0,
+            "quiet": 0.3416666666666667,
+            "falls": 6,
+            "quality": 0.17540044215068162,
+            "head": 14.059619903564453,
+            "digits": 0.736230731010437
+          },
+          "maxActivationError": 1.490910939150325e-08,
+          "trials": [
+            {
+              "id": "test-0",
+              "held": 0.3416666666666667,
+              "exit": [
+                "up",
+                "spin"
+              ],
+              "standing": false,
+              "grounded": 1.7041666666666666,
+              "head": 8.47514533996582,
+              "digits": 0.37424036860466003,
+              "effort": 0.06176954510293398,
+              "variation": 0.2254988203464485
+            },
+            {
+              "id": "test-1",
+              "held": 0.3365331506268313,
+              "exit": [
+                "spin"
+              ],
+              "standing": false,
+              "grounded": 1.6868204833888083,
+              "head": 14.059619903564453,
+              "digits": 0.736230731010437,
+              "effort": 0.06160280938740234,
+              "variation": 0.2247819590476638
+            },
+            {
+              "id": "test-2",
+              "held": 0.34941340105773555,
+              "exit": [
+                "up",
+                "spin"
+              ],
+              "standing": false,
+              "grounded": 1.717949221867198,
+              "head": 8.598393440246582,
+              "digits": 0.3493574261665344,
+              "effort": 0.06159560528561764,
+              "variation": 0.2244050803489074
+            },
+            {
+              "id": "test-3",
+              "held": 0.3273456642297352,
+              "exit": [
+                "spin"
+              ],
+              "standing": false,
+              "grounded": 1.6615900171661249,
+              "head": 8.37363338470459,
+              "digits": 0.5787237286567688,
+              "effort": 0.06133645295675425,
+              "variation": 0.22268593385292373
+            },
+            {
+              "id": "test-4",
+              "held": 0.3486715557037955,
+              "exit": [
+                "up",
+                "spin"
+              ],
+              "standing": false,
+              "grounded": 1.7143018155436587,
+              "head": 8.42180347442627,
+              "digits": 0.3453279435634613,
+              "effort": 0.06136631038150605,
+              "variation": 0.22388820903161308
+            },
+            {
+              "id": "test-5",
+              "held": 0.3407938109462696,
+              "exit": [
+                "spin"
+              ],
+              "standing": false,
+              "grounded": 1.6915009884772143,
+              "head": 8.577655792236328,
+              "digits": 0.2625719904899597,
+              "effort": 0.061562913198839435,
+              "variation": 0.22449640959487857
+            }
+          ]
+        },
+        "280": {
+          "actor": "240674526ad720d552bf7632078edcedf82e0a4eb3a62bb58658f86dfb450b66",
+          "meta": {
+            "id": "0deea58942e716d03ba57abbf31dd66581654dc0adf75453fe4271d78056fe6b",
+            "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+            "adapter": {
+              "name": "intel gen-9",
+              "limit": 134217728,
+              "maxBodies": 286
+            },
+            "ms": 65172,
+            "sha": "f5de795d39506d04f7486272203f8985b855ed13b9bf282ca512e35153c62a12"
+          },
+          "metrics": {
+            "held": 1.626015991943844,
+            "worst": 1.325358951234062,
+            "standing": 0,
+            "quiet": 1.7499999999999951,
+            "falls": 3,
+            "quality": 0.5854636132677641,
+            "head": 10.782365798950195,
+            "digits": 2.403602123260498
+          },
+          "maxActivationError": 3.016386140863858e-08,
+          "trials": [
+            {
+              "id": "test-0",
+              "held": 1.7499999999999951,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.0640851060248282,
+              "variation": 0.4634695851423536
+            },
+            {
+              "id": "test-1",
+              "held": 1.325358951234062,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": 2.7379672378158246,
+              "head": 10.782365798950195,
+              "digits": 0,
+              "effort": 0.06608459958070333,
+              "variation": 0.5564525427806537
+            },
+            {
+              "id": "test-2",
+              "held": 1.422611704306495,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": 2.824424991883359,
+              "head": 9.927364349365234,
+              "digits": 0,
+              "effort": 0.06537533501241312,
+              "variation": 0.5237054269073782
+            },
+            {
+              "id": "test-3",
+              "held": 1.8273346572824398,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.06383196302928627,
+              "variation": 0.47684831912042336
+            },
+            {
+              "id": "test-4",
+              "held": 1.6727932970075012,
+              "exit": [
+                "speed"
+              ],
+              "standing": false,
+              "grounded": 2.851635223434609,
+              "head": 0,
+              "digits": 2.403602123260498,
+              "effort": 0.069625736696393,
+              "variation": 0.4952446819888045
+            },
+            {
+              "id": "test-5",
+              "held": 1.7579973418325705,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.06388860876118849,
+              "variation": 0.46721105520222134
+            }
+          ]
+        },
+        "201": {
+          "actor": "80374fdbbd781c4229c1c2c127204f1ad89097ef49dff248200505f4c06983f3",
+          "meta": {
+            "id": "4a7f274133cb34ba25a091120e6659c7b886c83d74eac60f7ca7f5e72080d5c1",
+            "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+            "adapter": {
+              "name": "intel gen-9",
+              "limit": 134217728,
+              "maxBodies": 286
+            },
+            "ms": 73322,
+            "sha": "dde1a9828f1c434c9445a9e26996110354bde4ff2d620e073353ccdaf2886f96"
+          },
+          "metrics": {
+            "held": 1.6871198330520565,
+            "worst": 1.354442063016628,
+            "standing": 0,
+            "quiet": 2.0208333333333286,
+            "falls": 4,
+            "quality": 0.6004916877859899,
+            "head": 6.954589366912842,
+            "digits": 2.5439908504486084
+          },
+          "maxActivationError": 3.005753035356662e-08,
+          "trials": [
+            {
+              "id": "test-0",
+              "held": 2.0208333333333286,
+              "exit": [
+                "speed"
+              ],
+              "standing": false,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.06684383163332384,
+              "variation": 0.4119699311938471
+            },
+            {
+              "id": "test-1",
+              "held": 1.354442063016628,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": 2.854299684946087,
+              "head": 6.954589366912842,
+              "digits": 0.14985935389995575,
+              "effort": 0.06658007368780063,
+              "variation": 0.6183558712741
+            },
+            {
+              "id": "test-2",
+              "held": 1.4558891710738984,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": 2.9866526423744504,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.06664340287277486,
+              "variation": 0.5656481039771717
+            },
+            {
+              "id": "test-3",
+              "held": 1.8273346572824398,
+              "exit": [
+                "speed"
+              ],
+              "standing": false,
+              "grounded": 2.954398210073434,
+              "head": 0,
+              "digits": 0.26003822684288025,
+              "effort": 0.06720931816236915,
+              "variation": 0.47434343650431204
+            },
+            {
+              "id": "test-4",
+              "held": 1.527513482130919,
+              "exit": [
+                "speed"
+              ],
+              "standing": false,
+              "grounded": 2.689752001143561,
+              "head": 6.676570892333984,
+              "digits": 2.5439908504486084,
+              "effort": 0.06850380210015135,
+              "variation": 0.5296516445060829
+            },
+            {
+              "id": "test-5",
+              "held": 1.9367062914751243,
+              "exit": [
+                "speed"
+              ],
+              "standing": false,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.06673997515399013,
+              "variation": 0.3837220816435887
+            }
+          ]
+        }
+      }
+    },
+    "matched": {
+      "tickets": [
+        {
+          "id": "matched-0",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "matched-1",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              -6,
+              0
+            ]
+          }
+        },
+        {
+          "id": "matched-2",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              6,
+              0
+            ]
+          }
+        },
+        {
+          "id": "matched-3",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              0,
+              -6
+            ]
+          }
+        },
+        {
+          "id": "matched-4",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              0,
+              6
+            ]
+          }
+        }
+      ],
+      "blocks": 26,
+      "actors": {
+        "980": {
+          "actor": "7c08d72875a1d5a210a25537d911051b10894a5df1ea9c2a4ee943a36dde5d4c",
+          "meta": {
+            "id": "e035a00ada1f22668496e0339aa9d70b317a5796bdfa9670a8ae1bb313940e7c",
+            "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+            "adapter": {
+              "name": "intel gen-9",
+              "limit": 134217728,
+              "maxBodies": 286
+            },
+            "ms": 54976,
+            "sha": "ddd891728fb53453414e5aa27c6bc30a7cfbf84c221134350a78f090b789e1ff"
+          },
+          "metrics": {
+            "held": 0.3749999999999999,
+            "worst": 0.26666666666666694,
+            "standing": 0,
+            "quiet": 0.3999999999999998,
+            "falls": 5,
+            "quality": 0.21293202573317296,
+            "head": 16.708005905151367,
+            "digits": 2.7794599533081055
+          },
+          "maxActivationError": 1.4901161193847656e-08,
+          "sensitivity": [
+            {
+              "id": "matched-1",
+              "seconds": 0.2,
+              "before": 0,
+              "at200ms": 0.0006791286260892206,
+              "peak": 0.0006791286260892206,
+              "central": 0.008513925496703942,
+              "sensors": 0.028073710711165104
+            },
+            {
+              "id": "matched-2",
+              "seconds": 0.2,
+              "before": 0,
+              "at200ms": 0.0003515788698697377,
+              "peak": 0.0003515788698697377,
+              "central": 0.00790157134640201,
+              "sensors": 0.02038702897691578
+            },
+            {
+              "id": "matched-3",
+              "seconds": 0.2,
+              "before": 0,
+              "at200ms": 0.0004149402304155914,
+              "peak": 0.0005223920232664818,
+              "central": 0.008288448786257912,
+              "sensors": 0.04338962184979125
+            },
+            {
+              "id": "matched-4",
+              "seconds": 0.2,
+              "before": 0,
+              "at200ms": 0.0002478164773273635,
+              "peak": 0.0005178891483426718,
+              "central": 0.008727979652366243,
+              "sensors": 0.03474475179384207
+            }
+          ],
+          "trials": [
+            {
+              "id": "matched-0",
+              "held": 0.3999999999999998,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": 1.5916666666666666,
+              "head": 6.903365612030029,
+              "digits": 0.22385409474372864,
+              "effort": 0.049331750487639124,
+              "variation": 0.22215392537136253
+            },
+            {
+              "id": "matched-1",
+              "held": 0.26666666666666694,
+              "exit": [
+                "speed"
+              ],
+              "standing": false,
+              "grounded": 1.4541666666666666,
+              "head": 16.708005905151367,
+              "digits": 0.41575872898101807,
+              "effort": 0.0489903608006655,
+              "variation": 0.21206347638409712,
+              "shove": {
+                "start": 0.2,
+                "end": 0.3,
+                "prior": 0.05833333333333333,
+                "groundedEarly": false,
+                "hold": 0.10833333333333332,
+                "standing": false
+              }
+            },
+            {
+              "id": "matched-2",
+              "held": 0.4499999999999996,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": 1.8125,
+              "head": 7.293384552001953,
+              "digits": 2.7794599533081055,
+              "effort": 0.04859024475494713,
+              "variation": 0.2332705890035106,
+              "shove": {
+                "start": 0.2,
+                "end": 0.3,
+                "prior": 0.05833333333333333,
+                "groundedEarly": false,
+                "hold": 0.29166666666666685,
+                "standing": false
+              }
+            },
+            {
+              "id": "matched-3",
+              "held": 0.3999999999999998,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": 1.6291666666666667,
+              "head": 15.235209465026855,
+              "digits": 0.16225560009479523,
+              "effort": 0.04879436276140655,
+              "variation": 0.2100815373108998,
+              "shove": {
+                "start": 0.2,
+                "end": 0.3,
+                "prior": 0.05833333333333333,
+                "groundedEarly": false,
+                "hold": 0.241666666666667,
+                "standing": false
+              }
+            },
+            {
+              "id": "matched-4",
+              "held": 0.3583333333333333,
+              "exit": [
+                "speed"
+              ],
+              "standing": false,
+              "grounded": 1.5291666666666666,
+              "head": 9.007596969604492,
+              "digits": 0,
+              "effort": 0.0488970470283728,
+              "variation": 0.22457806891169033,
+              "shove": {
+                "start": 0.2,
+                "end": 0.3,
+                "prior": 0.05833333333333333,
+                "groundedEarly": false,
+                "hold": 0.2000000000000002,
+                "standing": false
+              }
+            }
+          ]
+        },
+        "1008": {
+          "actor": "3f3ac7ea018accdc43e8bf3d95bde859d537a689309ed84125634287e55a664a",
+          "meta": {
+            "id": "9b3eb79fe55022fbf622386ddefb8940514227b1043ade8cdfce99ea85abd2d3",
+            "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+            "adapter": {
+              "name": "intel gen-9",
+              "limit": 134217728,
+              "maxBodies": 286
+            },
+            "ms": 54913,
+            "sha": "97fd8e453b646b09b47beb94e39db85c44bbc64501a5d7f43e332ee4fb3f2016"
+          },
+          "metrics": {
+            "held": 0.33083333333333337,
+            "worst": 0.3125000000000001,
+            "standing": 0,
+            "quiet": 0.3416666666666667,
+            "falls": 5,
+            "quality": 0.21646862370681844,
+            "head": 11.111785888671875,
+            "digits": 1.2512344121932983
+          },
+          "maxActivationError": 1.4901161193847656e-08,
+          "sensitivity": [
+            {
+              "id": "matched-1",
+              "seconds": 0.2,
+              "before": 0,
+              "at200ms": 0.0005023864661678495,
+              "peak": 0.0005023864661678495,
+              "central": 0.007590256891288332,
+              "sensors": 0.01950799260801993
+            },
+            {
+              "id": "matched-2",
+              "seconds": 0.2,
+              "before": 0,
+              "at200ms": 0.0003166546593517284,
+              "peak": 0.0003166546593517284,
+              "central": 0.007368911694307739,
+              "sensors": 0.021805127029972577
+            },
+            {
+              "id": "matched-3",
+              "seconds": 0.2,
+              "before": 0,
+              "at200ms": 0.0004609547146603152,
+              "peak": 0.0004962901824352499,
+              "central": 0.007806076152266342,
+              "sensors": 0.04142173775969665
+            },
+            {
+              "id": "matched-4",
+              "seconds": 0.2,
+              "before": 0,
+              "at200ms": 0.0003142373192951663,
+              "peak": 0.0004466925362363025,
+              "central": 0.007839310971650216,
+              "sensors": 0.03394491550584383
+            }
+          ],
+          "trials": [
+            {
+              "id": "matched-0",
+              "held": 0.3416666666666667,
+              "exit": [
+                "up",
+                "spin"
+              ],
+              "standing": false,
+              "grounded": 1.7041666666666666,
+              "head": 8.47514533996582,
+              "digits": 0.37424036860466003,
+              "effort": 0.0516620983477407,
+              "variation": 0.2245005241459418
+            },
+            {
+              "id": "matched-1",
+              "held": 0.3125000000000001,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": 1.5083333333333333,
+              "head": 8.624430656433105,
+              "digits": 0,
+              "effort": 0.051514105814302644,
+              "variation": 0.21778682137731517,
+              "shove": {
+                "start": 0.2,
+                "end": 0.3,
+                "prior": 0.05416666666666666,
+                "groundedEarly": false,
+                "hold": 0.1583333333333334,
+                "standing": false
+              }
+            },
+            {
+              "id": "matched-2",
+              "held": 0.3291666666666667,
+              "exit": [
+                "spin"
+              ],
+              "standing": false,
+              "grounded": 2.0666666666666664,
+              "head": 9.83497142791748,
+              "digits": 1.2512344121932983,
+              "effort": 0.05073978303809643,
+              "variation": 0.23571572935699112,
+              "shove": {
+                "start": 0.2,
+                "end": 0.3,
+                "prior": 0.05416666666666666,
+                "groundedEarly": false,
+                "hold": 0.17500000000000013,
+                "standing": false
+              }
+            },
+            {
+              "id": "matched-3",
+              "held": 0.3416666666666667,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": 1.6916666666666667,
+              "head": 6.692264080047607,
+              "digits": 0.05754390358924866,
+              "effort": 0.05120372180572552,
+              "variation": 0.22467623272032175,
+              "shove": {
+                "start": 0.2,
+                "end": 0.3,
+                "prior": 0.05416666666666666,
+                "groundedEarly": false,
+                "hold": 0.18750000000000017,
+                "standing": false
+              }
+            },
+            {
+              "id": "matched-4",
+              "held": 0.3291666666666667,
+              "exit": [
+                "spin"
+              ],
+              "standing": false,
+              "grounded": 1.5875,
+              "head": 11.111785888671875,
+              "digits": 0.6113829016685486,
+              "effort": 0.05113748968266064,
+              "variation": 0.23332750820316994,
+              "shove": {
+                "start": 0.2,
+                "end": 0.3,
+                "prior": 0.05416666666666666,
+                "groundedEarly": false,
+                "hold": 0.17500000000000013,
+                "standing": false
+              }
+            }
+          ]
+        },
+        "280": {
+          "actor": "240674526ad720d552bf7632078edcedf82e0a4eb3a62bb58658f86dfb450b66",
+          "meta": {
+            "id": "d5840bde52db2352fe4e5af7cf47cc8bb29fc5e74f5ff254e228147cfea871d6",
+            "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+            "adapter": {
+              "name": "intel gen-9",
+              "limit": 134217728,
+              "maxBodies": 286
+            },
+            "ms": 54002,
+            "sha": "d4d69c91e536ad96b5dc42370fff91f6c2da29c413b5ba6d8d5e364322481d67"
+          },
+          "metrics": {
+            "held": 1.0816666666666641,
+            "worst": 0.6791666666666655,
+            "standing": 0,
+            "quiet": 1.7499999999999951,
+            "falls": 1,
+            "quality": 0.5171875470560523,
+            "head": 4.54593563079834,
+            "digits": 0.2877357006072998
+          },
+          "maxActivationError": 2.9802322387695312e-08,
+          "sensitivity": [
+            {
+              "id": "matched-1",
+              "seconds": 0.2,
+              "before": 0,
+              "at200ms": 0.02383404957741238,
+              "peak": 0.02383404957741238,
+              "central": 0.040855791368237165,
+              "sensors": 0.08415680929232326
+            },
+            {
+              "id": "matched-2",
+              "seconds": 0.2,
+              "before": 0,
+              "at200ms": 0.025309254529080547,
+              "peak": 0.025309254529080547,
+              "central": 0.040758324443630665,
+              "sensors": 0.03520706814737416
+            },
+            {
+              "id": "matched-3",
+              "seconds": 0.2,
+              "before": 0,
+              "at200ms": 0.02518062587211489,
+              "peak": 0.02518062587211489,
+              "central": 0.056362887141449776,
+              "sensors": 0.03241105014274695
+            },
+            {
+              "id": "matched-4",
+              "seconds": 0.2,
+              "before": 0,
+              "at200ms": 0.023229395573865018,
+              "peak": 0.023229395573865018,
+              "central": 0.054098054272218844,
+              "sensors": 0.028148853508342852
+            }
+          ],
+          "trials": [
+            {
+              "id": "matched-0",
+              "held": 1.7499999999999951,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.05118668441942145,
+              "variation": 0.4046788367780354
+            },
+            {
+              "id": "matched-1",
+              "held": 0.6791666666666655,
+              "exit": [
+                "spin"
+              ],
+              "standing": false,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.053660563922263836,
+              "variation": 0.6401748242713559,
+              "shove": {
+                "start": 0.2,
+                "end": 0.3,
+                "prior": 0.05833333333333333,
+                "groundedEarly": false,
+                "hold": 0.5208333333333327,
+                "standing": false
+              }
+            },
+            {
+              "id": "matched-2",
+              "held": 1.2999999999999967,
+              "exit": [
+                "spin"
+              ],
+              "standing": false,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.0538345958188657,
+              "variation": 0.5678238897177671,
+              "shove": {
+                "start": 0.2,
+                "end": 0.3,
+                "prior": 0.05833333333333333,
+                "groundedEarly": false,
+                "hold": 1.141666666666664,
+                "standing": false
+              }
+            },
+            {
+              "id": "matched-3",
+              "held": 0.8583333333333315,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.056054129874746506,
+              "variation": 0.5132760604118652,
+              "shove": {
+                "start": 0.2,
+                "end": 0.3,
+                "prior": 0.05833333333333333,
+                "groundedEarly": false,
+                "hold": 0.6999999999999987,
+                "standing": false
+              }
+            },
+            {
+              "id": "matched-4",
+              "held": 0.8208333333333316,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": 2.2333333333333334,
+              "head": 4.54593563079834,
+              "digits": 0.2877357006072998,
+              "effort": 0.06562407047265428,
+              "variation": 0.549887967983193,
+              "shove": {
+                "start": 0.2,
+                "end": 0.3,
+                "prior": 0.05833333333333333,
+                "groundedEarly": false,
+                "hold": 0.6624999999999989,
+                "standing": false
+              }
+            }
+          ]
+        },
+        "201": {
+          "actor": "80374fdbbd781c4229c1c2c127204f1ad89097ef49dff248200505f4c06983f3",
+          "meta": {
+            "id": "32ffb07940c5f171b7ceaf5f369030fc5ad91744482b9cdfc2f0bb62c12f17a7",
+            "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+            "adapter": {
+              "name": "intel gen-9",
+              "limit": 134217728,
+              "maxBodies": 286
+            },
+            "ms": 54122,
+            "sha": "15f42489346c17c6bd346cc371485f0fab3a6ac1df895bf472e9f5f06a79710f"
+          },
+          "metrics": {
+            "held": 1.1641666666666641,
+            "worst": 0.6958333333333321,
+            "standing": 0,
+            "quiet": 2.0208333333333286,
+            "falls": 2,
+            "quality": 0.5162724154562952,
+            "head": 2.081167697906494,
+            "digits": 0
+          },
+          "maxActivationError": 2.9802322387695312e-08,
+          "sensitivity": [
+            {
+              "id": "matched-1",
+              "seconds": 0.2,
+              "before": 0,
+              "at200ms": 0.021893865537167108,
+              "peak": 0.021893865537167108,
+              "central": 0.04140894767022397,
+              "sensors": 0.08192776722379348
+            },
+            {
+              "id": "matched-2",
+              "seconds": 0.2,
+              "before": 0,
+              "at200ms": 0.024228380329808813,
+              "peak": 0.024228380329808813,
+              "central": 0.042859700011690406,
+              "sensors": 0.03753704466266213
+            },
+            {
+              "id": "matched-3",
+              "seconds": 0.2,
+              "before": 0,
+              "at200ms": 0.02355531333926307,
+              "peak": 0.02355531333926307,
+              "central": 0.05726768913610359,
+              "sensors": 0.03365316381701046
+            },
+            {
+              "id": "matched-4",
+              "seconds": 0.2,
+              "before": 0,
+              "at200ms": 0.021320308461509146,
+              "peak": 0.021320308461509146,
+              "central": 0.05466792339234163,
+              "sensors": 0.02819256598631965
+            }
+          ],
+          "trials": [
+            {
+              "id": "matched-0",
+              "held": 2.0208333333333286,
+              "exit": [
+                "speed"
+              ],
+              "standing": false,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.05400421876584198,
+              "variation": 0.3398446132685875
+            },
+            {
+              "id": "matched-1",
+              "held": 0.8333333333333316,
+              "exit": [
+                "spin"
+              ],
+              "standing": false,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.05425062991814677,
+              "variation": 0.5323817587856698,
+              "shove": {
+                "start": 0.2,
+                "end": 0.3,
+                "prior": 0.05833333333333333,
+                "groundedEarly": false,
+                "hold": 0.6749999999999988,
+                "standing": false
+              }
+            },
+            {
+              "id": "matched-2",
+              "held": 1.3749999999999964,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.052784426761155544,
+              "variation": 0.5226111086428892,
+              "shove": {
+                "start": 0.2,
+                "end": 0.3,
+                "prior": 0.05833333333333333,
+                "groundedEarly": false,
+                "hold": 1.2166666666666637,
+                "standing": false
+              }
+            },
+            {
+              "id": "matched-3",
+              "held": 0.8958333333333314,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": 2.5666666666666664,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.06034319627478762,
+              "variation": 0.4392597665372237,
+              "shove": {
+                "start": 0.2,
+                "end": 0.3,
+                "prior": 0.05833333333333333,
+                "groundedEarly": false,
+                "hold": 0.7374999999999986,
+                "standing": false
+              }
+            },
+            {
+              "id": "matched-4",
+              "held": 0.6958333333333321,
+              "exit": [
+                "speed"
+              ],
+              "standing": false,
+              "grounded": 2.091666666666667,
+              "head": 2.081167697906494,
+              "digits": 0,
+              "effort": 0.062457286513279926,
+              "variation": 0.5335220820598418,
+              "shove": {
+                "start": 0.2,
+                "end": 0.3,
+                "prior": 0.05833333333333333,
+                "groundedEarly": false,
+                "hold": 0.5374999999999993,
+                "standing": false
+              }
+            }
+          ]
+        }
+      }
+    },
+    "unseen": {
+      "tickets": [
+        {
+          "id": "test-0",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 6,
+            "impulse": [
+              5.653641774323468,
+              2.4063552901045124
+            ]
+          }
+        },
+        {
+          "id": "test-1",
+          "seed": 1,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 2,
+            "mix": 0.10103517100842872,
+            "strength": 0.9963667437902041,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 5,
+            "impulse": [
+              2.5984574702896777,
+              5.463084205246129
+            ]
+          }
+        },
+        {
+          "id": "test-2",
+          "seed": 2,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 1,
+            "mix": 0.07287133152093885,
+            "strength": 0.9673807594052196,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 4,
+            "impulse": [
+              -7.279881061268373,
+              4.767337219931524
+            ]
+          }
+        },
+        {
+          "id": "test-3",
+          "seed": 3,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 1,
+            "mix": 0.11710360860257789,
+            "strength": 1.0191779076276726,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 5,
+            "impulse": [
+              -6.920205447827853,
+              -1.5789593223232983
+            ]
+          }
+        },
+        {
+          "id": "test-4",
+          "seed": 4,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 2,
+            "mix": 0.04340285339227557,
+            "strength": 0.9801203751834255,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 5,
+            "impulse": [
+              -0.821761915203002,
+              -4.3664517975433474
+            ]
+          }
+        },
+        {
+          "id": "test-5",
+          "seed": 5,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 1,
+            "mix": 0.03761116281398426,
+            "strength": 1.0423685878486577,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 4,
+            "impulse": [
+              2.8843473426689616,
+              -3.076704231799737
+            ]
+          }
+        }
+      ],
+      "blocks": 26,
+      "actors": {
+        "980": {
+          "actor": "7c08d72875a1d5a210a25537d911051b10894a5df1ea9c2a4ee943a36dde5d4c",
+          "meta": {
+            "id": "08dcd9c2ad0feef78ff852164f01904e095ef39e006dce641103c1779191646c",
+            "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+            "adapter": {
+              "name": "intel gen-9",
+              "limit": 134217728,
+              "maxBodies": 286
+            },
+            "ms": 54884,
+            "sha": "dbfb6b42f8e928f6e30339ef3e2e5557c4bcc44f8d7e97f0307d7e23340c8188"
+          },
+          "metrics": {
+            "held": 0.38604811113621046,
+            "worst": 0.3157422829306047,
+            "standing": 0,
+            "quiet": 0.3999999999999998,
+            "falls": 6,
+            "quality": 0.20882671584899268,
+            "head": 17.54489517211914,
+            "digits": 0.576391875743866
+          },
+          "maxActivationError": 1.4934894876361682e-08,
+          "trials": [
+            {
+              "id": "test-0",
+              "held": 0.3999999999999998,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": 1.6291666666666667,
+              "head": 7.162127494812012,
+              "digits": 0.004698303993791342,
+              "effort": 0.04929523015162271,
+              "variation": 0.225599083448621,
+              "shove": {
+                "start": 0.6,
+                "end": 0.7,
+                "prior": 0.3999999999999998,
+                "groundedEarly": false,
+                "hold": 0,
+                "standing": false
+              }
+            },
+            {
+              "id": "test-1",
+              "held": 0.4116656104889044,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": 1.6009218185679595,
+              "head": 6.634048938751221,
+              "digits": 0.19148826599121094,
+              "effort": 0.049098393325820854,
+              "variation": 0.22576546953644958,
+              "shove": {
+                "start": 0.49898861877442896,
+                "end": 0.5987863425293147,
+                "prior": 0.3576085101216745,
+                "groundedEarly": false,
+                "hold": 0,
+                "standing": false
+              }
+            },
+            {
+              "id": "test-2",
+              "held": 0.3157422829306047,
+              "exit": [
+                "speed"
+              ],
+              "standing": false,
+              "grounded": 1.474848821583746,
+              "head": 17.54489517211914,
+              "digits": 0.473871648311615,
+              "effort": 0.04859509499916342,
+              "variation": 0.21516542520138418,
+              "shove": {
+                "start": 0.3988323573860271,
+                "end": 0.4985404467325339,
+                "prior": 0.25342472708903824,
+                "groundedEarly": false,
+                "hold": 0,
+                "standing": false
+              }
+            },
+            {
+              "id": "test-3",
+              "held": 0.3898277240878885,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": 1.5012514480831451,
+              "head": 15.64374828338623,
+              "digits": 0.576391875743866,
+              "effort": 0.04889245409852268,
+              "variation": 0.2150168366184008,
+              "shove": {
+                "start": 0.4976524137292194,
+                "end": 0.5971828964750633,
+                "prior": 0.35665089650594056,
+                "groundedEarly": false,
+                "hold": 0,
+                "standing": false
+              }
+            },
+            {
+              "id": "test-4",
+              "held": 0.40381567647955535,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": 1.6110996577070906,
+              "head": 7.895524501800537,
+              "digits": 0.305135577917099,
+              "effort": 0.0491959841445629,
+              "variation": 0.21783131004073297,
+              "shove": {
+                "start": 0.499565785335532,
+                "end": 0.5994789424026384,
+                "prior": 0.35385909794600195,
+                "groundedEarly": false,
+                "hold": 0,
+                "standing": false
+              }
+            },
+            {
+              "id": "test-5",
+              "held": 0.39523737283031035,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": 1.6308742120998079,
+              "head": 7.008665561676025,
+              "digits": 0.4417979121208191,
+              "effort": 0.04925041539437627,
+              "variation": 0.22206762060952878,
+              "shove": {
+                "start": 0.39939776622852435,
+                "end": 0.49924720778565546,
+                "prior": 0.2579443906892556,
+                "groundedEarly": false,
+                "hold": 0.03744354058392415,
+                "standing": false
+              }
+            }
+          ]
+        },
+        "1008": {
+          "actor": "3f3ac7ea018accdc43e8bf3d95bde859d537a689309ed84125634287e55a664a",
+          "meta": {
+            "id": "54692383d99223ead9b852be7eb14e80781b4b52280115296a8872402d9dbf79",
+            "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+            "adapter": {
+              "name": "intel gen-9",
+              "limit": 134217728,
+              "maxBodies": 286
+            },
+            "ms": 56049,
+            "sha": "d0e20c69a3329e1833eec378b4902dd1de6d3e9a5fa08ce10ceab774165d2e19"
+          },
+          "metrics": {
+            "held": 0.3354424315935094,
+            "worst": 0.31202950486603476,
+            "standing": 0,
+            "quiet": 0.3416666666666667,
+            "falls": 6,
+            "quality": 0.20697930187644029,
+            "head": 15.511879920959473,
+            "digits": 0.8376054763793945
+          },
+          "maxActivationError": 1.501927970881667e-08,
+          "trials": [
+            {
+              "id": "test-0",
+              "held": 0.3416666666666667,
+              "exit": [
+                "up",
+                "spin"
+              ],
+              "standing": false,
+              "grounded": 1.7625,
+              "head": 12.866968154907227,
+              "digits": 0.16241483390331268,
+              "effort": 0.051531856095858614,
+              "variation": 0.23178575121655587,
+              "shove": {
+                "start": 0.6,
+                "end": 0.7,
+                "prior": 0.3416666666666667,
+                "groundedEarly": false,
+                "hold": 0,
+                "standing": false
+              }
+            },
+            {
+              "id": "test-1",
+              "held": 0.34513379465231375,
+              "exit": [
+                "spin"
+              ],
+              "standing": false,
+              "grounded": 1.7131942577922061,
+              "head": 11.579890251159668,
+              "digits": 0.09301581233739853,
+              "effort": 0.05118516201940718,
+              "variation": 0.23309697659626555,
+              "shove": {
+                "start": 0.49898861877442896,
+                "end": 0.5987863425293147,
+                "prior": 0.34513379465231375,
+                "groundedEarly": false,
+                "hold": 0,
+                "standing": false
+              }
+            },
+            {
+              "id": "test-2",
+              "held": 0.3323602978216891,
+              "exit": [
+                "speed"
+              ],
+              "standing": false,
+              "grounded": 1.541320881148084,
+              "head": 13.312542915344238,
+              "digits": 0.0012716281926259398,
+              "effort": 0.05112026956297133,
+              "variation": 0.21813234952439806,
+              "shove": {
+                "start": 0.3988323573860271,
+                "end": 0.4985404467325339,
+                "prior": 0.25342472708903824,
+                "groundedEarly": false,
+                "hold": 0,
+                "standing": false
+              }
+            },
+            {
+              "id": "test-3",
+              "held": 0.3317682758194796,
+              "exit": [
+                "spin"
+              ],
+              "standing": false,
+              "grounded": 1.5717522066947847,
+              "head": 12.936339378356934,
+              "digits": 0.20864246785640717,
+              "effort": 0.051178485835366605,
+              "variation": 0.21898030540067462,
+              "shove": {
+                "start": 0.4976524137292194,
+                "end": 0.5971828964750633,
+                "prior": 0.3317682758194796,
+                "groundedEarly": false,
+                "hold": 0,
+                "standing": false
+              }
+            },
+            {
+              "id": "test-4",
+              "held": 0.3496960497348725,
+              "exit": [
+                "up",
+                "spin"
+              ],
+              "standing": false,
+              "grounded": 1.711012814774197,
+              "head": 14.036520004272461,
+              "digits": 0,
+              "effort": 0.05144384557192676,
+              "variation": 0.22261110641692425,
+              "shove": {
+                "start": 0.499565785335532,
+                "end": 0.5994789424026384,
+                "prior": 0.3496960497348725,
+                "groundedEarly": false,
+                "hold": 0,
+                "standing": false
+              }
+            },
+            {
+              "id": "test-5",
+              "held": 0.31202950486603476,
+              "exit": [
+                "spin"
+              ],
+              "standing": false,
+              "grounded": 1.768167194240863,
+              "head": 15.511879920959473,
+              "digits": 0.8376054763793945,
+              "effort": 0.05160863821631593,
+              "variation": 0.22418005008431005,
+              "shove": {
+                "start": 0.39939776622852435,
+                "end": 0.49924720778565546,
+                "prior": 0.2579443906892556,
+                "groundedEarly": false,
+                "hold": 0,
+                "standing": false
+              }
+            }
+          ]
+        },
+        "280": {
+          "actor": "240674526ad720d552bf7632078edcedf82e0a4eb3a62bb58658f86dfb450b66",
+          "meta": {
+            "id": "5529b225f0534fa20a20a9cc55b78ea52efcad632d821df725396ca602e92cf7",
+            "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+            "adapter": {
+              "name": "intel gen-9",
+              "limit": 134217728,
+              "maxBodies": 286
+            },
+            "ms": 54149,
+            "sha": "570a2ab40bf6b2df0e2f64ea7394917b630f5000be659c3162c6234188724fe5"
+          },
+          "metrics": {
+            "held": 1.059907923659954,
+            "worst": 0.5483944914057868,
+            "standing": 0,
+            "quiet": 1.3291666666666633,
+            "falls": 1,
+            "quality": 0.4835405129851638,
+            "head": 0,
+            "digits": 0
+          },
+          "maxActivationError": 2.988911329548927e-08,
+          "trials": [
+            {
+              "id": "test-0",
+              "held": 1.3291666666666633,
+              "exit": [
+                "spin"
+              ],
+              "standing": false,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.05929069504973012,
+              "variation": 0.5591128709289752,
+              "shove": {
+                "start": 0.6,
+                "end": 0.7,
+                "prior": 0.4583333333333329,
+                "groundedEarly": false,
+                "hold": 0.7708333333333318,
+                "standing": false
+              }
+            },
+            {
+              "id": "test-1",
+              "held": 1.0769837688548105,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.06449197575833669,
+              "variation": 0.5024029827975494,
+              "shove": {
+                "start": 0.49898861877442896,
+                "end": 0.5987863425293147,
+                "prior": 0.3576085101216745,
+                "groundedEarly": false,
+                "hold": 0.6195775349782501,
+                "standing": false
+              }
+            },
+            {
+              "id": "test-2",
+              "held": 0.5483944914057868,
+              "exit": [
+                "spin"
+              ],
+              "standing": false,
+              "grounded": 2.579946811840863,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.06709008046756014,
+              "variation": 0.5689839471466855,
+              "shove": {
+                "start": 0.3988323573860271,
+                "end": 0.4985404467325339,
+                "prior": 0.25757923081180933,
+                "groundedEarly": false,
+                "hold": 0.1911071712474714,
+                "standing": false
+              }
+            },
+            {
+              "id": "test-3",
+              "held": 1.011893241249413,
+              "exit": [
+                "spin"
+              ],
+              "standing": false,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.0581843602853157,
+              "variation": 0.6311707117845622,
+              "shove": {
+                "start": 0.4976524137292194,
+                "end": 0.5971828964750633,
+                "prior": 0.35665089650594056,
+                "groundedEarly": false,
+                "hold": 0.5557118619976283,
+                "standing": false
+              }
+            },
+            {
+              "id": "test-4",
+              "held": 1.2280992222831864,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.05572721452098647,
+              "variation": 0.4772625858449993,
+              "shove": {
+                "start": 0.499565785335532,
+                "end": 0.5994789424026384,
+                "prior": 0.3580221461571314,
+                "groundedEarly": false,
+                "hold": 0.7701639190589469,
+                "standing": false
+              }
+            },
+            {
+              "id": "test-5",
+              "held": 1.164910151499864,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.05759076292060836,
+              "variation": 0.5445775250334028,
+              "shove": {
+                "start": 0.39939776622852435,
+                "end": 0.49924720778565546,
+                "prior": 0.2579443906892556,
+                "groundedEarly": false,
+                "hold": 0.8071163192534786,
+                "standing": false
+              }
+            }
+          ]
+        },
+        "201": {
+          "actor": "80374fdbbd781c4229c1c2c127204f1ad89097ef49dff248200505f4c06983f3",
+          "meta": {
+            "id": "e502b155b154fd6311e6e57d28b5af5cfc34771a88ad15fcd1278d4764f0b6c5",
+            "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+            "adapter": {
+              "name": "intel gen-9",
+              "limit": 134217728,
+              "maxBodies": 286
+            },
+            "ms": 55040,
+            "sha": "e579c7c54a5f5ef36e2547c7409bd090bf42db65c0bf92e5f94246b74bf8e6cf"
+          },
+          "metrics": {
+            "held": 1.1284830299168727,
+            "worst": 0.7976647147720559,
+            "standing": 0,
+            "quiet": 1.3958333333333297,
+            "falls": 2,
+            "quality": 0.48329017712928174,
+            "head": 17.55837059020996,
+            "digits": 2.5380825996398926
+          },
+          "maxActivationError": 3.019571970241941e-08,
+          "trials": [
+            {
+              "id": "test-0",
+              "held": 1.3958333333333297,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.05933718895734921,
+              "variation": 0.4653203988433296,
+              "shove": {
+                "start": 0.6,
+                "end": 0.7,
+                "prior": 0.4583333333333329,
+                "groundedEarly": false,
+                "hold": 0.8374999999999982,
+                "standing": false
+              }
+            },
+            {
+              "id": "test-1",
+              "held": 1.056192576405876,
+              "exit": [
+                "speed"
+              ],
+              "standing": false,
+              "grounded": 2.4575189474640626,
+              "head": 4.5343499183654785,
+              "digits": 0,
+              "effort": 0.05997800357205992,
+              "variation": 0.5053698819667058,
+              "shove": {
+                "start": 0.49898861877442896,
+                "end": 0.5987863425293147,
+                "prior": 0.3576085101216745,
+                "groundedEarly": false,
+                "hold": 0.5987863425293155,
+                "standing": false
+              }
+            },
+            {
+              "id": "test-2",
+              "held": 0.7976647147720559,
+              "exit": [
+                "spin"
+              ],
+              "standing": false,
+              "grounded": 2.2309684991280894,
+              "head": 17.55837059020996,
+              "digits": 2.5380825996398926,
+              "effort": 0.06924807924361892,
+              "variation": 0.61711389901566,
+              "shove": {
+                "start": 0.3988323573860271,
+                "end": 0.4985404467325339,
+                "prior": 0.25757923081180933,
+                "groundedEarly": false,
+                "hold": 0.4403773946137376,
+                "standing": false
+              }
+            },
+            {
+              "id": "test-3",
+              "held": 1.0740997929655671,
+              "exit": [
+                "spin"
+              ],
+              "standing": false,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.06047022086748606,
+              "variation": 0.5778223869575354,
+              "shove": {
+                "start": 0.4976524137292194,
+                "end": 0.5971828964750633,
+                "prior": 0.35665089650594056,
+                "groundedEarly": false,
+                "hold": 0.6179184137137808,
+                "standing": false
+              }
+            },
+            {
+              "id": "test-4",
+              "held": 1.2489144633388336,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.0546024410110729,
+              "variation": 0.46808623473911803,
+              "shove": {
+                "start": 0.499565785335532,
+                "end": 0.5994789424026384,
+                "prior": 0.3580221461571314,
+                "groundedEarly": false,
+                "hold": 0.7909791601145941,
+                "standing": false
+              }
+            },
+            {
+              "id": "test-5",
+              "held": 1.198193298685574,
+              "exit": [
+                "up"
+              ],
+              "standing": false,
+              "grounded": null,
+              "head": 0,
+              "digits": 0,
+              "effort": 0.05454524611638071,
+              "variation": 0.5039073106380888,
+              "shove": {
+                "start": 0.39939776622852435,
+                "end": 0.49924720778565546,
+                "prior": 0.2621047840874694,
+                "groundedEarly": false,
+                "hold": 0.8362390730409754,
+                "standing": false
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "landing": {
+    "baseline": {
+      "actor": "7c08d72875a1d5a210a25537d911051b10894a5df1ea9c2a4ee943a36dde5d4c",
+      "blocks": 50,
+      "adapter": {
+        "name": "google swiftshader",
+        "limit": 134217728,
+        "maxBodies": 286
+      },
+      "metrics": {
+        "held": 0.3995755309889028,
+        "worst": 0.39510983791933785,
+        "standing": 0,
+        "quiet": 0.3999999999999998,
+        "falls": 6,
+        "quality": 0.10971292525979147,
+        "head": 13.401992797851562,
+        "digits": 0.39194315671920776
+      },
+      "trials": [
+        {
+          "id": "test-0",
+          "held": 0.3999999999999998,
+          "standing": false,
+          "grounded": 1.5916666666666666,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.09556105912296001,
+          "variation": 0.22379219030671174,
+          "head": 6.735437393188477,
+          "headSelf": 0,
+          "headFloor": 6.735437393188477,
+          "digits": 0.23102502524852753,
+          "meanAbsNeckBend": 20.209399291268024,
+          "maxAbsNeckBend": 31.73253673447908,
+          "activationError": 1.375491803790041e-08
+        },
+        {
+          "id": "test-1",
+          "held": 0.40393970929488565,
+          "standing": false,
+          "grounded": 1.5907728757798558,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.09548285786809016,
+          "variation": 0.22406501455618238,
+          "head": 5.786057472229004,
+          "headSelf": 0,
+          "headFloor": 5.786057472229004,
+          "digits": 0.2420569360256195,
+          "meanAbsNeckBend": 20.232540149391625,
+          "maxAbsNeckBend": 31.719109729349967,
+          "activationError": 1.4905987000268794e-08
+        },
+        {
+          "id": "test-2",
+          "held": 0.4038662102868315,
+          "standing": false,
+          "grounded": 1.598810564434469,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.09542415667719423,
+          "variation": 0.22419069156998092,
+          "head": 8.638102531433105,
+          "headSelf": 0,
+          "headFloor": 8.638102531433105,
+          "digits": 0.13119393587112427,
+          "meanAbsNeckBend": 20.200234703780875,
+          "maxAbsNeckBend": 31.764216964545483,
+          "activationError": 1.491404250097972e-08
+        },
+        {
+          "id": "test-3",
+          "held": 0.39938577938904973,
+          "standing": false,
+          "grounded": 1.585062311950289,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.0953059702580607,
+          "variation": 0.22339378940505517,
+          "head": 7.655210971832275,
+          "headSelf": 0,
+          "headFloor": 7.655210971832275,
+          "digits": 0.2497561275959015,
+          "meanAbsNeckBend": 20.21324585671828,
+          "maxAbsNeckBend": 31.715077712545988,
+          "activationError": 1.493823648113235e-08
+        },
+        {
+          "id": "test-4",
+          "held": 0.39510983791933785,
+          "standing": false,
+          "grounded": 1.5887574535282862,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.09532205020519306,
+          "variation": 0.22295241625527631,
+          "head": 8.117713928222656,
+          "headSelf": 0,
+          "headFloor": 8.117713928222656,
+          "digits": 0.17042863368988037,
+          "meanAbsNeckBend": 20.1885130906499,
+          "maxAbsNeckBend": 31.742442855174453,
+          "activationError": 1.4912355628116103e-08
+        },
+        {
+          "id": "test-5",
+          "held": 0.39515164904331196,
+          "standing": false,
+          "grounded": 1.576447105130686,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.09531219008827832,
+          "variation": 0.22352738956766727,
+          "head": 13.401992797851562,
+          "headSelf": 0,
+          "headFloor": 13.401992797851562,
+          "digits": 0.39194315671920776,
+          "meanAbsNeckBend": 20.255218050102137,
+          "maxAbsNeckBend": 31.703413829611033,
+          "activationError": 1.4919071589236665e-08
+        }
+      ]
+    },
+    "candidate": {
+      "actor": "240674526ad720d552bf7632078edcedf82e0a4eb3a62bb58658f86dfb450b66",
+      "blocks": 50,
+      "adapter": {
+        "name": "google swiftshader",
+        "limit": 134217728,
+        "maxBodies": 286
+      },
+      "metrics": {
+        "held": 1.6856717092030735,
+        "worst": 1.5571748726523178,
+        "standing": 0,
+        "quiet": 1.7458333333333285,
+        "falls": 6,
+        "quality": 0.3761183469852027,
+        "head": 15.585369110107422,
+        "digits": 0.3043138384819031
+      },
+      "trials": [
+        {
+          "id": "test-0",
+          "held": 1.7458333333333285,
+          "standing": false,
+          "grounded": 3.1625,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.11127373253570423,
+          "variation": 0.8217682269480713,
+          "head": 9.98668098449707,
+          "headSelf": 0,
+          "headFloor": 9.98668098449707,
+          "digits": 0.27654537558555603,
+          "meanAbsNeckBend": 25.07480937178871,
+          "maxAbsNeckBend": 39.46194638356477,
+          "activationError": 2.9802322387695312e-08
+        },
+        {
+          "id": "test-1",
+          "held": 1.5574582605802672,
+          "standing": false,
+          "grounded": 3.03162998316161,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.11194029915265581,
+          "variation": 0.7531804826647285,
+          "head": 5.759432792663574,
+          "headSelf": 0,
+          "headFloor": 5.759432792663574,
+          "digits": 0.1882016509771347,
+          "meanAbsNeckBend": 25.072738683538752,
+          "maxAbsNeckBend": 39.45574172222666,
+          "activationError": 2.97708840912847e-08
+        },
+        {
+          "id": "test-2",
+          "held": 1.5571748726523178,
+          "standing": false,
+          "grounded": 3.022751223383918,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.11201763118507176,
+          "variation": 0.7723833376505832,
+          "head": 12.788800239562988,
+          "headSelf": 0,
+          "headFloor": 12.788800239562988,
+          "digits": 0.10704860091209412,
+          "meanAbsNeckBend": 24.976209365816494,
+          "maxAbsNeckBend": 39.462028169666105,
+          "activationError": 2.9782371124831286e-08
+        },
+        {
+          "id": "test-3",
+          "held": 1.734831979221185,
+          "standing": false,
+          "grounded": 3.1534835497593674,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.1109319975499838,
+          "variation": 0.7842169303949098,
+          "head": 9.274656295776367,
+          "headSelf": 0,
+          "headFloor": 9.274656295776367,
+          "digits": 0.3043138384819031,
+          "meanAbsNeckBend": 25.12781453775322,
+          "maxAbsNeckBend": 39.454463238888074,
+          "activationError": 2.984162039698646e-08
+        },
+        {
+          "id": "test-4",
+          "held": 1.867413865534568,
+          "standing": false,
+          "grounded": 3.306445485746041,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.11267832136407194,
+          "variation": 0.8591922653599793,
+          "head": 10.16519832611084,
+          "headSelf": 0,
+          "headFloor": 10.16519832611084,
+          "digits": 0.19698013365268707,
+          "meanAbsNeckBend": 25.080673765584596,
+          "maxAbsNeckBend": 39.46332181002809,
+          "activationError": 2.9880909524493404e-08
+        },
+        {
+          "id": "test-5",
+          "held": 1.6513179438967744,
+          "standing": false,
+          "grounded": 3.098820826708077,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.11154492913317808,
+          "variation": 0.7917840610741929,
+          "head": 15.585369110107422,
+          "headSelf": 0,
+          "headFloor": 15.585369110107422,
+          "digits": 0.17555208504199982,
+          "meanAbsNeckBend": 25.22381493186336,
+          "maxAbsNeckBend": 39.44394626588872,
+          "activationError": 2.977364199630017e-08
+        }
+      ]
+    },
+    "neck": {
+      "actor": "b33aedae95ba230b068ff055482cb94965516e95d8bf059e2bd140d985015fd2",
+      "blocks": 50,
+      "adapter": {
+        "name": "google swiftshader",
+        "limit": 134217728,
+        "maxBodies": 286
+      },
+      "metrics": {
+        "held": 1.8195498332412903,
+        "worst": 1.5991015295797388,
+        "standing": 0,
+        "quiet": 1.9583333333333277,
+        "falls": 6,
+        "quality": 0.40849250691597594,
+        "head": 13.894103050231934,
+        "digits": 1.4834659099578857
+      },
+      "trials": [
+        {
+          "id": "test-0",
+          "held": 1.9583333333333277,
+          "standing": false,
+          "grounded": 3.8125,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.11478206420460885,
+          "variation": 1.1044979014896055,
+          "head": 9.131941795349121,
+          "headSelf": 0,
+          "headFloor": 9.131941795349121,
+          "digits": 0.2670711874961853,
+          "meanAbsNeckBend": 1.5700480104998675,
+          "maxAbsNeckBend": 3.984827620198104,
+          "activationError": 2.9802322387695312e-08
+        },
+        {
+          "id": "test-1",
+          "held": 1.5991015295797388,
+          "standing": false,
+          "grounded": 3.1399024825602386,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.11419600566051048,
+          "variation": 0.8552012989987845,
+          "head": 8.233553886413574,
+          "headSelf": 0,
+          "headFloor": 8.233553886413574,
+          "digits": 0.13190214335918427,
+          "meanAbsNeckBend": 1.913798485251147,
+          "maxAbsNeckBend": 5.502905371716985,
+          "activationError": 2.9784788191378198e-08
+        },
+        {
+          "id": "test-2",
+          "held": 1.6029741336126795,
+          "standing": false,
+          "grounded": 3.1434947295521463,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.11411455173313041,
+          "variation": 0.8544379649288482,
+          "head": 7.273700714111328,
+          "headSelf": 0,
+          "headFloor": 7.273700714111328,
+          "digits": 0.13944773375988007,
+          "meanAbsNeckBend": 1.8702199420940382,
+          "maxAbsNeckBend": 5.448378350621976,
+          "activationError": 2.9715205962510538e-08
+        },
+        {
+          "id": "test-3",
+          "held": 1.9636467486628282,
+          "standing": false,
+          "grounded": 3.839927858084296,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.11441504609121186,
+          "variation": 1.0572197389575226,
+          "head": 11.943130493164062,
+          "headSelf": 0,
+          "headFloor": 11.943130493164062,
+          "digits": 0.19986991584300995,
+          "meanAbsNeckBend": 1.5934153413367613,
+          "maxAbsNeckBend": 4.056552378774441,
+          "activationError": 2.977180746377428e-08
+        },
+        {
+          "id": "test-4",
+          "held": 2.0088215970004373,
+          "standing": false,
+          "grounded": 3.1525606015037724,
+          "exit": [
+            "speed"
+          ],
+          "effort": 0.11841219603683918,
+          "variation": 0.9760769876119002,
+          "head": 5.065016269683838,
+          "headSelf": 0,
+          "headFloor": 5.065016269683838,
+          "digits": 1.4834659099578857,
+          "meanAbsNeckBend": 1.46972019864838,
+          "maxAbsNeckBend": 3.469505669124061,
+          "activationError": 3.037523077509263e-08
+        },
+        {
+          "id": "test-5",
+          "held": 1.784421657258729,
+          "standing": false,
+          "grounded": 3.306795378836136,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.11439392701235528,
+          "variation": 0.9820291909426472,
+          "head": 13.894103050231934,
+          "headSelf": 0,
+          "headFloor": 13.894103050231934,
+          "digits": 0.18252471089363098,
+          "meanAbsNeckBend": 1.7115945699778272,
+          "maxAbsNeckBend": 4.539602241744861,
+          "activationError": 2.98690971956006e-08
+        }
+      ]
+    },
+    "combined": {
+      "actor": "51f346b0df9e60d780333115a5be37b3241e077802b7e071aa293971b34ce931",
+      "blocks": 50,
+      "adapter": {
+        "name": "google swiftshader",
+        "limit": 134217728,
+        "maxBodies": 286
+      },
+      "metrics": {
+        "held": 1.7792802793483418,
+        "worst": 1.569665580186962,
+        "standing": 0,
+        "quiet": 1.8083333333333282,
+        "falls": 6,
+        "quality": 0.3965799585946633,
+        "head": 12.0018949508667,
+        "digits": 0.8368096947669983
+      },
+      "trials": [
+        {
+          "id": "test-0",
+          "held": 1.8083333333333282,
+          "standing": false,
+          "grounded": 3.3333333333333335,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.11469750355713146,
+          "variation": 0.9532732241224623,
+          "head": 11.157736778259277,
+          "headSelf": 0,
+          "headFloor": 11.157736778259277,
+          "digits": 0.21152766048908234,
+          "meanAbsNeckBend": 1.6379949237726024,
+          "maxAbsNeckBend": 4.327351605440669,
+          "activationError": 2.9802322387695312e-08
+        },
+        {
+          "id": "test-1",
+          "held": 1.5699512412801087,
+          "standing": false,
+          "grounded": 3.110752194260608,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.11435330307143649,
+          "variation": 0.8679198174466667,
+          "head": 6.642118453979492,
+          "headSelf": 0,
+          "headFloor": 6.642118453979492,
+          "digits": 0.18349067866802216,
+          "meanAbsNeckBend": 1.9710486107707175,
+          "maxAbsNeckBend": 5.767356840897713,
+          "activationError": 3.020336647452382e-08
+        },
+        {
+          "id": "test-2",
+          "held": 1.569665580186962,
+          "standing": false,
+          "grounded": 3.110186176126428,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.11435335197924104,
+          "variation": 0.8586795934578467,
+          "head": 9.055280685424805,
+          "headSelf": 0,
+          "headFloor": 9.055280685424805,
+          "digits": 0.144851952791214,
+          "meanAbsNeckBend": 1.9359377560101183,
+          "maxAbsNeckBend": 5.77348976415697,
+          "activationError": 3.023497074927661e-08
+        },
+        {
+          "id": "test-3",
+          "held": 1.830518155533145,
+          "standing": false,
+          "grounded": 3.373977782130405,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.11441848153231135,
+          "variation": 0.9659229727920319,
+          "head": 12.0018949508667,
+          "headSelf": 0,
+          "headFloor": 12.0018949508667,
+          "digits": 0.19497928023338318,
+          "meanAbsNeckBend": 1.6464089047412822,
+          "maxAbsNeckBend": 4.3252924989755375,
+          "activationError": 2.9949438151710694e-08
+        },
+        {
+          "id": "test-4",
+          "held": 2.171024583093632,
+          "standing": false,
+          "grounded": 3.8595992588331143,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.12310001738360965,
+          "variation": 0.9838359291377228,
+          "head": 4.392295837402344,
+          "headSelf": 0,
+          "headFloor": 4.392295837402344,
+          "digits": 0.8368096947669983,
+          "meanAbsNeckBend": 1.5213882744864298,
+          "maxAbsNeckBend": 3.7543385659074042,
+          "activationError": 3.018361072193443e-08
+        },
+        {
+          "id": "test-5",
+          "held": 1.726188782662874,
+          "standing": false,
+          "grounded": 3.2236055579849126,
+          "exit": [
+            "up"
+          ],
+          "effort": 0.1141550913905089,
+          "variation": 0.9734734181182298,
+          "head": 9.599400520324707,
+          "headSelf": 0,
+          "headFloor": 9.599400520324707,
+          "digits": 0.423369437456131,
+          "meanAbsNeckBend": 1.7596068051820286,
+          "maxAbsNeckBend": 4.781310345895048,
+          "activationError": 2.9792596722977294e-08
+        }
+      ]
+    }
+  },
+  "controls": {
+    "live": {
+      "quiet": {
+        "impulse": 0,
+        "hold": 1.5874999999999957,
+        "standing": false,
+        "grounded": null,
+        "quality": 0.908850644603304,
+        "effort": 0.03430224520595601,
+        "hip": 0.9596644043922424,
+        "speed": 0.1480080783367157
+      },
+      "forward": {
+        "impulse": 5,
+        "hold": 1.2791666666666635,
+        "standing": false,
+        "grounded": null,
+        "quality": 0.7517464523931768,
+        "effort": 0.03439073305973466,
+        "hip": 0.9534086585044861,
+        "speed": 0.3792811930179596
+      },
+      "backward": {
+        "impulse": 5,
+        "hold": 0.6291666666666657,
+        "standing": false,
+        "grounded": null,
+        "quality": 0.7381567000556707,
+        "effort": 0.03484047445976407,
+        "hip": 0.9603242874145508,
+        "speed": 0.23579898476600647
+      },
+      "right": {
+        "impulse": 5,
+        "hold": 0.7041666666666654,
+        "standing": false,
+        "grounded": null,
+        "quality": 0.4082054614199723,
+        "effort": 0.042579398838477105,
+        "hip": 0.9103711843490601,
+        "speed": 1.1717188358306885
+      },
+      "left": {
+        "impulse": 5,
+        "hold": 0.7374999999999986,
+        "standing": false,
+        "grounded": null,
+        "quality": 0.4927115266152573,
+        "effort": 0.03865705528914355,
+        "hip": 0.9076581597328186,
+        "speed": 0.7649491429328918
+      }
+    },
+    "replay": {
+      "quiet": {
+        "impulse": 0,
+        "hold": 1.5874999999999957,
+        "standing": false,
+        "grounded": null,
+        "quality": 0.908850644603304,
+        "effort": 0.03430224520595601,
+        "hip": 0.9596644043922424,
+        "speed": 0.1480080783367157
+      },
+      "forward": {
+        "impulse": 5,
+        "hold": 0.42916666666666636,
+        "standing": false,
+        "grounded": 1.8833333333333333,
+        "quality": 0.40839766094373464,
+        "effort": 0.03430224520595601,
+        "hip": 0.11404944956302643,
+        "speed": 0.48654988408088684
+      },
+      "backward": {
+        "impulse": 5,
+        "hold": 0.5041666666666661,
+        "standing": false,
+        "grounded": 1.8333333333333333,
+        "quality": 0.3776436150390299,
+        "effort": 0.03430224520595601,
+        "hip": 0.13372232019901276,
+        "speed": 0.1969107687473297
+      },
+      "right": {
+        "impulse": 5,
+        "hold": 0.4624999999999996,
+        "standing": false,
+        "grounded": 1.8875,
+        "quality": 0.4115163276252697,
+        "effort": 0.03430224520595601,
+        "hip": 0.20186683535575867,
+        "speed": 1.17677640914917
+      },
+      "left": {
+        "impulse": 5,
+        "hold": 0.5583333333333326,
+        "standing": false,
+        "grounded": 1.9625,
+        "quality": 0.456721261455824,
+        "effort": 0.03430224520595601,
+        "hip": 0.18537354469299316,
+        "speed": 3.412661552429199
+      }
+    },
+    "held": {
+      "quiet": {
+        "impulse": 0,
+        "hold": 0.39583333333333315,
+        "standing": false,
+        "grounded": 1.825,
+        "quality": 0.2838372300897859,
+        "effort": 0.0321052035254578,
+        "hip": 0.15013831853866577,
+        "speed": 0.5669223666191101
+      },
+      "forward": {
+        "impulse": 5,
+        "hold": 0.28333333333333355,
+        "standing": false,
+        "grounded": 1.7625,
+        "quality": 0.2970644031886262,
+        "effort": 0.0321052035254578,
+        "hip": 0.10591194033622742,
+        "speed": 0.3333987295627594
+      },
+      "backward": {
+        "impulse": 5,
+        "hold": 0.33333333333333337,
+        "standing": false,
+        "grounded": 1.5958333333333334,
+        "quality": 0.2362062267877389,
+        "effort": 0.0321052035254578,
+        "hip": 0.1698179394006729,
+        "speed": 0.07186933606863022
+      },
+      "right": {
+        "impulse": 5,
+        "hold": 0.37916666666666654,
+        "standing": false,
+        "grounded": 1.7208333333333334,
+        "quality": 0.2452959138453147,
+        "effort": 0.0321052035254578,
+        "hip": 0.20205284655094147,
+        "speed": 0.10318969190120697
+      },
+      "left": {
+        "impulse": 5,
+        "hold": 0.37083333333333324,
+        "standing": false,
+        "grounded": 1.6625,
+        "quality": 0.28049039155369626,
+        "effort": 0.0321052035254578,
+        "hip": 0.15717491507530212,
+        "speed": 1.092405915260315
+      }
+    }
+  }
+}
