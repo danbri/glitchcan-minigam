@@ -18,15 +18,15 @@ import {
   Geckospeach, Speaker, Tracks, Timer, Sentence, MouthNetwork, VOWELS, VOICED,
   answer, clip, inFours, kindsOfParts, layer, pauseInputsOf, planned, randomFrom, readText, sum, withMatrices,
   CONSONANT,
-} from './geckospeach.js?v=20270101words2'
+} from './geckospeach.js?v=20270101words3'
 
-import { CorrectionNet, Corrector } from './correction.js?v=20270101words2'
-import { Stops } from './stops.js?v=20270101words2'
-import { ReaderMelody } from './reader-melody.js?v=20270101words2'
-import { Words, readWords } from './words.js?v=20270101words2'
+import { CorrectionNet, Corrector } from './correction.js?v=20270101words3'
+import { Stops } from './stops.js?v=20270101words3'
+import { ReaderMelody } from './reader-melody.js?v=20270101words3'
+import { Words, readWords } from './words.js?v=20270101words3'
 
 const STEP = 0.01 // s
-const version = '?v=20270101words2' // a new one after each change of this file, of its data or of geckospeach.js
+const version = '?v=20270101words3' // a new one after each change of this file, of its data or of geckospeach.js
 const CORE = new URL('new-voice-core.js' + version, import.meta.url)
 const files = {}
 
