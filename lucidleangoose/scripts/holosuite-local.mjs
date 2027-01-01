@@ -71,7 +71,8 @@ async function connect(){
 if(import.meta.main){
   const port=Number(process.env.PORT||8123)
   if(!Number.isInteger(port)||port<1024||port>65535)throw Error('Invalid local port')
-  const root=new URL('../../ana-preview/holosuite/',import.meta.url)
+  const build=process.argv.includes('--build')
+  const root=new URL(build?'../dist/holosuite/':'../../ana-preview/holosuite/',import.meta.url)
   const secret=randomBytes(24).toString('hex')
   const origin='http://localhost:'+port
   const url=new URL('/?lab=1&paused=1&layer=tets&activation=1&levels=1',origin)
@@ -79,6 +80,12 @@ if(import.meta.main){
   url.hash=secret
   let tab,visible=false,pending
   const queue=[]
+  let preview
+  if(process.env.RECIPE){
+    const {labRecipe}=await import('./ana-feedback-lab.mjs')
+    preview=labRecipe(process.env.RECIPE,root,process.argv.includes('--arm'))
+    url.searchParams.set('ppo',preview.round)
+  }
   let folder,frameNumber=0
   const io=createInterface({input:process.stdin})
   io.on('line',line=>{
@@ -100,7 +107,7 @@ if(import.meta.main){
       if(req.method==='GET'){
         const path=req.url.split('?')[0]
         if(path==='/'){
-          const html=readFileSync(new URL('index.html',root),'utf8')
+          const html=readFileSync(new URL(build?'holosuite.html':'index.html',root),'utf8')
           const bridge='<script type="module">('+connect.toString()+')()</script>'
           res.setHeader('Content-Type','text/html')
           return res.end(html.replace('</body>',()=>bridge+'</body>'))
@@ -144,6 +151,7 @@ if(import.meta.main){
         tab=msg.tab
       }
       if(!tab||msg.tab!==tab)return reject()
+      if(msg.type==='ready'&&preview)queue.unshift({name:'balance',args:{}})
       if(msg.type==='next'){
         visible=msg.visible
         if(!pending&&visible&&queue.length){
@@ -152,6 +160,16 @@ if(import.meta.main){
         }
       }else{
         if(msg.type==='result'){
+          if(preview&&pending?.name==='balance'){
+            if(!msg.ok||msg.data?.ppo!==preview.round){
+              queue.length=0
+              console.error('Wrong catalogue round. Skipped the lab recipe.')
+            }else{
+              queue.unshift({name:'edit',args:preview.input},
+                {name:'trial',args:{action:'restart',limp:false,strengthPercent:100,cues:{}}})
+            }
+            preview=null
+          }
           pending=null
           if(!msg.ok)queue.length=0
         }

@@ -165,3 +165,16 @@ test('the head and arm WebMCP coefficients compose without pins or base mutation
   assert.equal(count(combined),96)
   assert.deepEqual(overlay(head,{arm:true}),combined)
 })
+
+import {compileLab,labRecipe} from '../scripts/ana-feedback-lab.mjs'
+test('a single lab edit reproduces the frozen stance actor and optionally adds the arm readout',()=>{
+  const root=new URL('../../ana-preview/holosuite/',import.meta.url)
+  const file=new URL('../docs/people-body/proprioception/feedback-201.json',import.meta.url)
+  const snapshot=JSON.parse(readFileSync(file))
+  const {actor,input}=labRecipe(file,root)
+  assert.equal(input.isolate.length,10)
+  assert.equal(input.parameters.length,155)
+  assert.equal(digest(JSON.stringify(actor)),snapshot.actor)
+  assert.deepEqual(labRecipe(file,root,true).actor,overlay(actor,{arm:true}))
+  assert.throws(()=>compileLab(snapshot,actor),/Wrong lab base/)
+})

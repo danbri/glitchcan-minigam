@@ -118,3 +118,25 @@ Run `node scripts/ana-cue-check.mjs` with Chromium and Playwright installed. It 
 | Arm and head edits | 6/6, median 141 ms | 6/6, median 175 ms | 2.91° | 379 ms |
 
 The combined condition ranged from 141 to 146 ms for guard and 174 to 179 ms for reach. These starts are deterministic and use full-strength requests. Head pitch improved while quiet support shortened by 21 ms. The two edits remain separate from the stance search. Recheck the arm decoder against any changed central network before using it there.
+
+## Load a stance recipe
+
+Use this from `lucidleangoose/` for a temporary preview of [trial 201](proprioception/feedback-201.json). It leaves the catalogue and the rolling learner unchanged.
+
+```sh
+SHIPPED=1 npm run build:holosuite
+PORT=8129 RECIPE=docs/people-body/proprioception/feedback-201.json node scripts/holosuite-local.mjs --build --chromeos
+```
+
+Omit `--chromeos` to open the private URL manually. Add `--arm` to try the arm readout at the same time. The transport checks the selected round, applies the recipe on initial connection and restarts paused with no cues at 100%. A star marks local changes. Reset clears them. Reloading the tab returns to the catalogue weights.
+
+The [compiler](../../scripts/ana-feedback-lab.mjs) checks the source and resulting actor digests and compares every coefficient against the offline actor. The lab can clear whole sets of connections before filling in the new ones. Trial 201 changes 9,000 of 95,370 coefficients. One `holosuite_edit` isolates ten central cells and sets 155 parameters. Without the arm option, check for ten IDs in `isolated`, 155 entries in `changes` and no clamps.
+
+```jsonl
+["neural",{"bank":"excitation","offset":34,"limit":2}]
+["trial",{"action":"step","ticks":24}]
+["trial",{"action":"step","ticks":48}]
+frame
+```
+
+After the two steps the trial is at 300 ms. Nine more 48-tick steps take it to 2.1 s. A step with `"cues":{"guard":1}` changes the requested intent from that step onwards. Pass `"cues":{}` to release it. For an ordinary WebMCP client, `node scripts/ana-feedback-lab.mjs docs/people-body/proprioception/feedback-201.json` prints the edit name and complete argument object. Apply it only to round 980. Large commands can exceed an interactive terminal's line length. Prefer the RECIPE option there.

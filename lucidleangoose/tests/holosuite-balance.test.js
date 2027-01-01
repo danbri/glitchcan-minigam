@@ -155,3 +155,50 @@ test('lab edits address individual connections and pins atomically, using the sa
   assert.equal((await view()).nodes[0].clamp,.25)
   lab.close()
 })
+
+test('isolate is transactional, clears both directions and restores the selected actor',async()=>{
+  const base=defaultWeights(),overlay=interventions(base)
+  let weights
+  const sink={setWeights(data){weights=data.weights},setClamps(){}}
+  const lab=balanceLab(({input})=>{
+    overlay.edit(sink,input)
+    return {ok:true}
+  },null,(input,row)=>overlay.inspect(input,row))
+  await lab.bridge.ready
+  lab.record(actor(),{})
+  const edit=input=>lab.consoleAPI.call('holosuite_edit',input)
+  const inspect=async()=> (await lab.consoleAPI.call('holosuite_neural',{})).structuredContent
+  const c=45,isolate=[{id:c}]
+  const rec=features*cells
+  const out=L.rowStart+34*L.rowWidth
+  const param={target:'muscle',id:34,field:'central',from:c,value:.25}
+  await edit({parameters:[param]})
+  const prior=overlay.snapshot
+  for(const input of [{isolate:[{id:95}]},{isolate:[{}]},{isolate,parameters:[{...param,from:120}]}]){
+    assert.ok((await edit(input)).isError)
+    assert.equal(overlay.snapshot,prior)
+    assert.equal(weights[out+c],.25)
+  }
+  await edit({isolate})
+  assert.deepEqual((await inspect()).isolated,[c])
+  assert.deepEqual((await inspect()).changes,[])
+  assert.equal(overlay.modified,true)
+  for(const k of [c*features+1,rec+c*cells+4,rec+2*cells+c,L.tau-cells+c,L.cueStart+c*L.cues,out+c])
+    assert.equal(weights[k],0)
+  assert.equal(weights[L.tau+c],base.weights[L.tau+c])
+  assert.equal(weights[rec+2*cells+3],base.weights[rec+2*cells+3])
+  await edit({parameters:[{...param,value:base.weights[out+c]}]})
+  assert.equal(weights[out+c],base.weights[out+c])
+  assert.equal((await inspect()).changes.length,1)
+  await edit({reset:true,isolate,parameters:[param]})
+  assert.equal(weights[out+c],.25)
+  assert.equal(weights[rec+c*cells+4],0)
+  await edit({reset:true})
+  assert.deepEqual(weights,base.weights)
+  assert.deepEqual((await inspect()).isolated,[])
+  assert.equal(overlay.modified,false)
+  overlay.restore(sink,prior)
+  assert.equal(weights[out+c],.25)
+  assert.equal(weights[rec+c*cells+4],base.weights[rec+c*cells+4])
+  lab.close()
+})

@@ -1,6 +1,6 @@
 // One private overlay per explicitly opened lab. The original checkpoint is
 // never mutated. Replay segments can cheaply share an immutable overlay.
-import { cells, features, sensors, muscleLayout as L, checkedMuscles } from '../engine/ana/ctrnn-gpu.js'
+import { cells, features, sensors, goalCell, muscleLayout as L, checkedMuscles } from '../engine/ana/ctrnn-gpu.js'
 import { muscleRows } from './circuit.js'
 
 const muscles=muscleRows().map(([name])=>name)
@@ -19,6 +19,7 @@ const pin={bank,id}
 export const inspectSchema={bank,offset:id,limit:{type:'integer',minimum:1,maximum:150},
   match:{type:'string',maxLength:80},parameters:list(address,keys)}
 export const editSchema={reset:{type:'boolean'},releaseAll:{type:'boolean'},
+  isolate:list({id:{type:'integer',minimum:0,maximum:goalCell-1}},['id']),
   parameters:list({...address,value},[...keys,'value']),
   clamps:list({...pin,value},['bank','id','value']),release:list(pin,['bank','id'])}
 
@@ -45,14 +46,36 @@ function parameter({target,id,field,from}){
   throw Error('Invalid parameter or unexpected source index')
 }
 
+// Clear ordinary incoming and outgoing coefficients, retaining time constants.
+// The resettable reference keeps thousands of zeros out of the sparse edit log.
+function isolateCells(next,selection){
+  const reference=next.reference.slice()
+  const isolated=new Set(next.isolated),weights=new Map(next.weights)
+  function clear(start,n=1){
+    reference.fill(0,start,start+n)
+    for(let i=start;i<start+n;i++)weights.delete(i)
+  }
+  for(const {id:c} of selection){
+    index(c,goalCell)
+    isolated.add(c)
+    clear(c*features,features)
+    clear(features*cells+c*cells,cells)
+    for(let i=0;i<cells;i++)clear(features*cells+i*cells+c)
+    clear(L.tau-cells+c)
+    clear(L.cueStart+c*L.cues,L.cues)
+    for(let i=0;i<L.motors;i++)clear(L.rowStart+i*L.rowWidth+c)
+  }
+  Object.assign(next,{reference,isolated,weights})
+}
+
 export function interventions(base){
-  const empty={weights:new Map(),pins:new Map()}
+  const empty={weights:new Map(),pins:new Map(),isolated:new Set(),reference:base.weights}
   let current=empty,policy=base
   function restore(batch,next){
     if(next===current)return
     // Validate the whole transaction before publishing either buffer.
     if(next.weights!==current.weights){
-      const weights=base.weights.slice()
+      const weights=next.reference.slice()
       for(const [i,p] of next.weights)weights[i]=p.value
       const data={kind:base.kind,weights}
       checkedMuscles(data)
@@ -69,17 +92,18 @@ export function interventions(base){
   return {
     get policy(){return policy},
     get snapshot(){return current},
-    get modified(){return !!(current.weights.size+current.pins.size)},
+    get modified(){return !!(current.weights.size+current.pins.size+current.isolated.size)},
     restore,
-    edit(batch,{reset,releaseAll,parameters,clamps,release}){
-      if(!reset&&!releaseAll&&!parameters&&!clamps&&!release)throw Error('Specify an edit or reset')
+    edit(batch,{reset,releaseAll,isolate,parameters,clamps,release}){
+      if(!reset&&!releaseAll&&!isolate&&!parameters&&!clamps&&!release)throw Error('Specify an edit or reset')
       const next={...(reset?empty:current)}
+      if(isolate)isolateCells(next,isolate)
       if(parameters){
         next.weights=new Map(next.weights)
         for(const p of parameters){
           const i=parameter(p)
           if(p.field==='tau'&&(p.value<.01||p.value>2))throw Error('Tau must be 0.01–2 seconds')
-          if(Math.fround(p.value)===base.weights[i])next.weights.delete(i)
+          if(Math.fround(p.value)===next.reference[i])next.weights.delete(i)
           else next.weights.set(i,{...p,value:Math.fround(p.value)})
         }
         if(next.weights.size>256)throw Error('Limit of 256 simultaneous weight changes')
@@ -98,6 +122,7 @@ export function interventions(base){
     },
     inspect({bank,offset=0,limit=20,match='',parameters=[]},{summary,brain,activations,recruitment}){
       const data={tick:summary.tick,ppo:summary.ppo,modified:this.modified,
+        isolated:[...current.isolated],
         changes:Array.from(current.weights,([i,p])=>({...p,original:base.weights[i]})),
         clamps:[...current.pins.values()],
         parameters:parameters.map(p=>{

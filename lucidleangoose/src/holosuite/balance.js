@@ -236,7 +236,7 @@ export function balanceLab(submit,context,inspect){
       ...(inspect?[
         tool('neural','Read committed states by bank, current clamps and edited weights. Query central bias, tau (seconds), sensor, recurrent or cue weights, or muscle bias, tau, central, self, activation, tension, length or rate weights. Use from only on connections. Zero-based ids.',
           inspectSchema,input=>inspect(input,latest())),
-        tool('edit','Apply temporary CTRNN parameter values or clamps before the next tick without changing playback. Sensor and central states −1 to 1. Muscle excitation 0 to 1 retains contraction lag. Activation 0 to 1 bypasses lag for diagnosis. Limp overrides both. releaseAll clears clamps. reset restores checkpoint and clears clamps. No joint writes.',
+        tool('edit','Apply temporary CTRNN edits before the next tick. isolate clears inputs, bias and outputs of selected non-intent central cells before parameter edits. Tau is retained. Sensor and central states −1 to 1. Muscle excitation 0 to 1 retains contraction lag. Activation 0 to 1 bypasses lag for diagnosis. Limp overrides both. releaseAll clears clamps. reset restores checkpoint and clears clamps. No joint writes.',
           editSchema,input=>submit({action:'edit',input})),
         tool('rewind','Pause and replay to absolute tick in the first 4800 ticks of one motion without props. Restores interventions through that tick and discards the future. Zero restores initial settings.',
           {tick:integer(0,4800)},({tick})=>submit({action:'rewind',tick}),['tick']),
