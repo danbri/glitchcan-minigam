@@ -5,7 +5,7 @@ PART=.5: only these readers of the learning tables (name tr..) are read; the oth
 import os, sys, json, time, zlib, numpy as np, onnx, onnxruntime as ort
 from tokenizers import Tokenizer
 model, tok, out, mode, *tabs = sys.argv[1:]; K = 384; L = (3, 6, 9, 11); MAX = 380; PART = float(os.environ.get('PART', 1))
-m = onnx.load(model); g = m.graph; N = [f'/roberta/encoder/layer.{i}/output/LayerNorm/Add_1_output_0' for i in L]; del g.output[:]; g.output.extend([onnx.helper.make_tensor_value_info(n, onnx.TensorProto.FLOAT, None) for n in N]); o = ort.SessionOptions(); o.intra_op_num_threads = int(os.environ.get('NT', 3)); S = ort.InferenceSession(m.SerializeToString(), o, providers=['CPUExecutionProvider']); del m, g
+m = onnx.load(model); g = m.graph; N = [f'/roberta/encoder/layer.{i}/output/LayerNorm/Add_1_output_0' for i in L]; del g.output[:]; g.output.extend([onnx.helper.make_tensor_value_info(n, onnx.TensorProto.FLOAT, None) for n in N]); o = ort.SessionOptions(); o.intra_op_num_threads = int(os.environ.get('NT', 3)); o.enable_cpu_mem_arena = False; S = ort.InferenceSession(m.SerializeToString(), o, providers=['CPUExecutionProvider']); del m, g
 T = Tokenizer.from_file(tok); T.no_padding(); T.no_truncation()
 def pieces(w):
     """words -> pieces without the two end marks, and for each piece its word"""
