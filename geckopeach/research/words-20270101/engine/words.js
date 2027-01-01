@@ -18,16 +18,16 @@ const SHORT = Object.entries({
   'Gov.': 'Governor', 'Sen.': 'Senator', 'Col.': 'Colonel', 'Cpl.': 'Corporal', 'Maj.': 'Major', 'Sgt': 'Sergeant', 'Supt.': 'Superintendent',
   'Messrs.': 'messers', 'Messrs': 'messers', 'Mme.': 'Madame', 'Mme': 'Madame', 'Mlle.': 'Mademoiselle', 'govt.': 'government', 'govt': 'government',
   'Jr': 'Junior', 'Sr': 'Senior', 'vs': 'versus', 'etc': 'etcetera', 'approx': 'approximately',
-  'dept': 'department', 'w/o': 'without', 'w/': 'with ', 'a.k.a.': 'also known as', 'AKA': 'also known as', 'vol.': 'volume', 'Vol.': 'Volume',
-  'fig.': 'figure', 'Fig.': 'Figure', 'Mon.': 'Monday', 'Tues.': 'Tuesday', 'Thurs.': 'Thursday', 'ca.': 'around', 'mins': 'minutes', 'secs': 'seconds',
-  'pp.': 'pages', 'km': 'kilometres', 'cm': 'centimetres', 'kg': 'kilograms', 'mph': 'miles per hour',
+  'dept': 'department', 'w/o': 'without', 'w/': 'with ', 'a.k.a.': 'also known as', 'AKA': 'also known as',
+  'Mon.': 'Monday', 'Tues.': 'Tuesday', 'Thurs.': 'Thursday', 'ca.': 'around', 'mins': 'minutes', 'secs': 'seconds',
+  'km': 'kilometres', 'cm': 'centimetres', 'kg': 'kilograms', 'mph': 'miles per hour',
 }).map(([a, b]) => [new RegExp(`(?<![\\w.])${a.replace(/[./]/g, '\\$&')}(?![\\w])`, 'g'), b])
 const NEEDS_NAME = /^(Col|Gov|Sen|Maj|Mt|Ft)/ // only before a name
 const spell = (caps) => [...caps].map((c) => (c === 'A' ? 'ay' : c)).join(' ')
 // Capitals that are letters although a small word has the same letters, and capitals that are also a word.
-const SPELLED = setOf('UN US UK EU TV PC ID AI GP MP IT OS ER IQ PR HR CD DJ IRA LA DC BA MA PA EA MS AC')
+const SPELLED = setOf('UN US UK EU TV PC ID AI GP MP IT OS ER IQ PR HR CD DJ IRA LA DC BA MA PA EA MS AC VAT RAF SAT GED')
 const SAID = setOf('NASA NATO UNESCO UNICEF OPEC AIDS LASER RAM PIN SIM ROM COVID BREXIT FIFA UEFA OSHA FEMA ASAP SWAT LEGO IKEA OK NASDAQ FARC DEFRA ' +
-  'VAT GIF JPEG SARS PETA NAFTA ASEAN MENSA WIMAX LINUX UNIX ZIP CAPTCHA NORAD RADA OFSTED OFCOM ACAS COBRA CERN BAFTA SCUBA RADAR YOLO')
+  'GIF JPEG SARS PETA NAFTA ASEAN MENSA WIMAX LINUX UNIX ZIP CAPTCHA NORAD RADA OFSTED OFCOM ACAS COBRA CERN BAFTA SCUBA RADAR YOLO')
 const KINGS = setOf('henry elizabeth george edward charles james william richard louis benedict pius philip felipe mary napoleon catherine alexander ' +
   'nicholas peter ivan frederick paul john robert francis leo clement gregory innocent urban mehmed murad ramesses ptolemy gustav christian carl karl')
 const ROMAN = { II: 2, III: 3, IV: 4, VI: 6, VII: 7, VIII: 8, IX: 9, XI: 11, XII: 12, XIII: 13, XIV: 14, XV: 15, XVI: 16, XVII: 17, XVIII: 18, XIX: 19, XX: 20, XXI: 21 }
@@ -38,6 +38,7 @@ const AFTER_NUMBER = /(\d[ \u00a0-]?|[$£€])$/
 const ENDS_OF_NAMES = 'com|org|net|edu|gov|uk|co|io|info|tv|de|fr|eu|au|ca|us|app|dev|ai|html?|php|pdf|txt|js|jpe?g|png|mp[34]|csv|docx?|xlsx?|zip|py|css|json|md|exe'
 
 const ROMAN_AFTER = new RegExp(`\\b([A-Z][a-z]+|${PARTS}) ([IVX]{2,5})\\b(?!')`, 'g')
+const IS_PART = new RegExp(`^(${PARTS}|bowl|century|war)$`, 'i')
 const LINK = new RegExp(`(?<![\\w@])(?:[\\w-]{2,}\\.)+(?:${ENDS_OF_NAMES})(?:/[\\w\\-./%]*)?(?:\\?\\S*)?(?!\\w)`, 'g')
 
 // Links, signs, short forms and capitals as words that a person says.
@@ -57,11 +58,18 @@ export function prepared(text, words) {
   t = t.replace(/(?<![\d.:,])(\d\d)(?=\s?[ap](\.m\.|m\b))/gi, '$1:00') // "10 p.m.": ten, not one zero
   // rock 'n' roll; re-enter: one word
   t = t.replace(/(\w) '?n' (?=\w)/gi, '$1 an ').replace(/\bre-(?=[a-z]{3})/gi, (m) => m.slice(0, 2) + "'")
-  for (const [form, long] of SHORT) t = t.replace(form, (m, i, all) => (AFTER_NUMBER.test(all.slice(0, i)) || (NEEDS_NAME.test(m) && !/^\s*[A-Z\d]/.test(all.slice(i + m.length))) ? m : long))
+  for (const [form, long] of SHORT) {
+    t = t.replace(form, (m, i, all) => {
+      const rest = all.slice(i + m.length)
+      if (AFTER_NUMBER.test(all.slice(0, i)) || (NEEDS_NAME.test(m) && !/^\s*[A-Z\d]/.test(rest))) return m
+      return long + (/^(Inc|Ltd|Corp|Bros|Mon|Tues|Thurs)\.$/.test(m) && /^["')]*(\s*$|\s+["'(]*[A-Z])/.test(rest) && !/^\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/.test(rest) ? '.' : '') // the end of a sentence
+    })
+  }
+  t = t.replace(/\b([Ff]ig|[Vv]ol|[Nn]o|pp)\.\s?(?=\d)/g, (m, a) => ({ fig: 'figure ', vol: 'volume ', no: 'number ', pp: 'pages ' })[a.toLowerCase()]) // not "the answer is no."
   t = t.replace(/([A-Z][a-z]+\s)(Dr|St)\b\.?(?!\s[A-Z])/g, (m, name, x) => name + (x === 'Dr' ? 'Drive' : 'Street')).replace(/\bSt(?=\s[A-Z])/g, 'Saint')
   t = t.replace(/\b([A-Z][a-z]+ )(Rd|Ave|Blvd)\b\.?/g, (m, a, b) => a + { Rd: 'Road', Ave: 'Avenue', Blvd: 'Boulevard' }[b])
   // Henry VIII, World War II, part IV
-  t = t.replace(ROMAN_AFTER, (m, name, n) => (!ROMAN[n] || /^(The|An?|His|Her|Your|On)$/.test(name) ? m : `${name} ${KINGS.has(name.toLowerCase()) ? 'the ' + nth(ROMAN[n]) : ROMAN[n]}`))
+  t = t.replace(ROMAN_AFTER, (m, name, n) => (!ROMAN[n] || /^(The|An?|His|Her|Your|On)$/.test(name) || n === 'XX' && !KINGS.has(name.toLowerCase()) && !IS_PART.test(name) ? m : `${name} ${KINGS.has(name.toLowerCase()) ? 'the ' + nth(ROMAN[n]) : ROMAN[n]}`))
   t = t.replace(/\b(Henry|Charles|George|Edward|Louis|Philip|James) V\b/g, '$1 the 5th')
   // YouTube, SpaceX: two words, if the whole is not known
   t = t.replace(/\b[A-Za-z]*[a-z][A-Z][A-Za-z]*\b/g, (m) => (words.known(m.toLowerCase()) || /^(Ma?c|O|De|Le|La|Di|Du|Van|Fitz)[A-Z][a-z]+$/.test(m) ? m : m.replace(/([a-z])(?=[A-Z])/g, '$1 ')))
@@ -71,8 +79,10 @@ export function prepared(text, words) {
   return t.replace(/\b([A-Z]{2,})('?s)?\b(?![a-z])/g, (m, c, s = '', i, all) => {
     if (UNIT.test(c) && AFTER_NUMBER.test(all.slice(0, i))) return m
     const low = c.toLowerCase()
-    const word = SAID.has(c) || (words.listed(low) && !(SPELLED.has(c) && !loud)) || (c.length > 5 && /[AEIOUY]/.test(c))
-    if (word) return m
+    // "JUST DO IT": a small word between other words in capitals
+    const beside = SPELLED.has(c) && words.listed(low) && [/\b([A-Z']{2,})\s$/.exec(all.slice(Math.max(0, i - 20), i)), /^\s([A-Z']{2,})\b/.exec(all.slice(i + m.length, i + 40))].some((x) => x && !SPELLED.has(x[1]) && words.listed(x[1].toLowerCase()))
+    const word = SAID.has(c) || (words.listed(low) && !(SPELLED.has(c) && !loud && !beside)) || (c.length > 5 && /[AEIOUY]/.test(c))
+    if (word) return c === 'US' ? 'us' : m // readText() spells US
     return spell(c) + (s ? "'z" : '')
   })
 }
@@ -272,152 +282,210 @@ class Letters {
 }
 
 // ==== 3. Context ====
+// Words with two pronunciations, from the words beside them. Each test gives an answer only if a sign is there. No sign: the sounds that
+// the older voices have, or the noun for the words of NOUN_FIRST, where counts show that this is right more often.
 
-const OBJECT = setOf('the a an it them him her me us this that these those my your his our their its myself himself herself yourself themselves itself all')
-const A = setOf('a an the this these those my your his her its our their some any no every each another which whose what such')
-const BEFORE_VERB = setOf("to will would can could shall should may might must do does did don't doesn't didn't won't can't cannot couldn't wouldn't shouldn't i we you they " +
-  "please let's i'll we'll you'll they'll he'll she'll it'll that'll i'd we'd you'd they'd he'd she'd let help who'll")
+const OBJECT = setOf('the a an it them him her me us this that these those my your his our their its all myself himself herself yourself themselves itself')
+const A = setOf('a an the this these those my your his her its our their some any no every each another whose what such')
+const HELP = setOf("will would can could shall should may might must do does did don't doesn't didn't won't can't cannot couldn't wouldn't shouldn't")
+const BEFORE_VERB = setOf("i we you they please let's helped helping i'll we'll you'll they'll he'll she'll it'll that'll who'll i'd we'd you'd they'd he'd she'd let help helps")
 const PLACE = setOf('of in on at by for with from into about without under over after before between during through against like than as per via')
-const BE = setOf("is are was were be been being am i'm you're we're they're he's she's it's that's isn't aren't wasn't weren't")
+const BE = setOf("is are was were be been being am i'm you're we're they're he's she's it's that's there's isn't aren't wasn't weren't")
 const HAVE = setOf("have has had having i've we've you've they've haven't hasn't hadn't")
-const SKIPPED = setOf('not never always also often just only even still then ever usually sometimes soon both half')
-const ONE_PERSON = setOf('he she it who which that')
-const nameOf = (w) => /'s$/.test(w)
+const SKIPPED = setOf('not never always also often just only even still then ever usually sometimes soon both half now already instead later')
+const QUESTION = setOf('what where when why how which who and but so or')
+const ENDS = setOf('is was are were has have had will would can could may might should must do does did and or but that which who than if when because while until so')
+const NUMBER = /^(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|[a-z]+teen|[a-z]+ty|[a-z]+ty-.+|hundred|thousand|about|around)$/
+const MAKE = setOf('let make makes made help helps helped see saw watch watched hear heard have had')
+const NO_ADVERB = /^(family|italy|july|supply|reply|ally|assembly|rally|emily|kelly|sally|molly|billy|lily|holly|polly|bully|belly|jelly|daily)$/
+const isMany = (w) => /[^su']s$/.test(w) && !BE.has(w) && !/^(this|his|has|does|as|perhaps|always|besides|sometimes|towards|let's)$/.test(w) || /^(people|men|women|children|police|many|few|others|most|all)$/.test(w)
+const isOwner = (w) => /('s|s')$/.test(w) && !BE.has(w) && !/^(let's|what's|who's|where's|here's|how's)$/.test(w)
+// Endings and words of adjectives: after them comes a noun.
+const ADJECTIVE = /...(al|ive|ous|ic|ful|ary|able|ible|less|ish|ical)$|^(good|great|better|best|new|old|own|big|huge|large|small|little|long|short|high|low|full|first|second|third|last|next|other|same|many|more|most|much|less|few|several|two|three|four|five|six|seven|eight|nine|ten|hundred|thousand|million|hundreds|thousands|young|human|private|public|daily|happy|whole|entire|different|recent|current|modern|early|late|strong|weak|hard|free|fair|heavy|moderate|regular|frequent|constant|widespread|common|proper|improper|increased|suggested|excellent|extensive|live|secret|dual|single|joint|mixed|green|red|black|white|open|clear|simple|normal|busy|quiet|rich|poor|bad|worse|worst|real|true|sudden|sharp|steep|slight|rapid|further|past|present|gay|shared|[a-z]+iest|[a-z]{3,}est)$/
 
-const ENDS = setOf('is was are were has have had will would can could may might should must do does did and or but that which who than if when because while until')
-const isMany = (w) => /[^su']s$/.test(w) && !BE.has(w) && !/^(this|his|has|does|as|perhaps|always|besides|sometimes)$/.test(w) || /^(people|men|women|children|police|many|few|others|most|all)$/.test(w)
+function placeOf(words, i) {
+  const at = (j) => words[j]?.lower || ''
+  let k = i - 1
+  while (k >= 0 && (SKIPPED.has(at(k)) || /..ly$/.test(at(k)) && !NO_ADVERB.test(at(k)))) k--
+  if (at(k) === 'longer' && at(k - 1) === 'no') k -= 2 // "no longer lives"
+  const word = at(i)
+  const after = at(i + 1)
+  const before = at(k)
+  // "Does he live", "What did the old band use": a question before its verb
+  const asks = (list) => {
+    if (/^(i|you|he|she|it|we|they)$/.test(before)) return list.has(at(k - 1))
+    if (PLACE.has(before)) return false
+    for (let j = k - 1; j >= Math.max(0, k - 5); j--) {
+      if (list.has(at(j))) return (j === 0 || QUESTION.has(at(j - 1)) || /^(what|where|when|why|how|which)$/.test(at(0)) && j < 5 && !/^(i|you|he|she|it|we|they|there)$/.test(at(j - 1))) && !/^(i|you|he|she|it|we|they)$/.test(at(j + 1))
+      if (PLACE.has(at(j)) || BE.has(at(j)) || HAVE.has(at(j)) || at(j) === 'to') return false
+    }
+    return false
+  }
+  const time = /^(this|that|last|next|every|each)$/.test(after) && /^(morning|afternoon|evening|week|month|season|year|time|day)$/.test(at(i + 2))
+  return {
+    words, i, k, at, word, before, after, asks, many: /[^s]s$/.test(word), first: k < 0,
+    closed: !after || time || PLACE.has(after) || ENDS.has(after), // nothing for a verb to act on
+    near: (list, n = 4) => words.slice(Math.max(0, i - n), i).some((w) => list.test(w.lower)),
+    later: (list, n = 4) => words.slice(i + 1, i + 1 + n).some((w) => list.test(w.lower)),
+  }
+}
 
-// "verb" or "noun": from the words beside it. Not always right.
+const TO_NOUN = /^(due|exposed|subjected|addicted|allergic|opposed|according|related|relates?|refers?|similar|next|close|contrary|thanks|respect|response|reply|prior|access|attributed|introduced|promoted|contributes?|contributed|resistant|equivalent|returned|changed|attention|led|leads|put|hand)$/
+// "verb", "noun" or "" (no sign)
+const KINDS = [
+  // from house to house, due to abuse; to use
+  function to({ before, k, at, many, word, after }) {
+    if (before !== 'to') return ''
+    if (at(k - 1) === word || at(k - 2) === 'from' || TO_NOUN.test(at(k - 1)) || word === 'moderate' && !OBJECT.has(after)) return 'noun'
+    return many ? 'noun' : 'verb'
+  },
+  function let_({ before, k, at, many, after }) { return !many && (/^(him|me|us|them|it|you|everyone)$/.test(before) || before === 'her' && OBJECT.has(after)) && MAKE.has(at(k - 1)) || before === 'better' && /^(had|you'd|i'd|we'd|they'd|he'd|she'd)$/.test(at(k - 1)) ? 'verb' : '' },
+  function house({ word, closed, after }) { return /^(house|mouth)$/.test(word) && !(OBJECT.has(after) || isMany(after) || NUMBER.test(after)) ? 'noun' : word === 'refuse' && after === 'to' ? 'verb' : '' },
+  function rise({ word, before, at, k, near }) { return /^(in|de)creases$/.test(word) && (/^(these|those|many)$/.test(at(k - 1)) || /^(price|tax|pay|wage|salary|rent|fare|rate)$/.test(before) && !near(/^(as|when|if|while|until)$/)) ? 'noun' : '' },
+  function which({ before, k, at, many, word, after, closed }) {
+    if (!/^(which|that|who)$/.test(before)) return ''
+    if (before === 'who') return 'verb'
+    if (many) return before === 'which' && k === 0 && (HELP.has(after) || BE.has(after) || HAVE.has(after)) ? 'noun' : before === 'which' || OBJECT.has(after) || MANY_VERB.has(word) ? 'verb' : ''
+    return !closed && isMany(at(k - 1)) || OBJECT.has(after) && k > 0 ? 'verb' : 'noun'
+  },
+  function helped({ before, many }) { return HELP.has(before) ? (many || /^(do|does|did)$/.test(before) && 0 ? 'noun' : 'verb') : '' },
+  function det({ before, many, closed, word }) {
+    if (many && /^(this|each|another|one|everyone|everything|nobody|someone)$/.test(before)) return 'verb'
+    return A.has(before) || isOwner(before) ? 'noun' : ''
+  },
+  function pron({ before, many }) { return BEFORE_VERB.has(before) ? (many ? 'noun' : 'verb') : '' },
+  function he({ before, many }) { return /^(he|she|it)$/.test(before) ? (many ? 'verb' : 'noun') : '' },
+  function ask({ many, asks, word }) { return !many && !/ate$/.test(word) && asks(HELP) ? 'verb' : '' },
+  function prep({ before }) { return PLACE.has(before) || BE.has(before) || HAVE.has(before) ? 'noun' : '' },
+  function adj({ before, closed }) { return ADJECTIVE.test(before) ? 'noun' : '' },
+  function obj({ after, closed, before, many }) { return OBJECT.has(after) && !closed ? 'verb' : '' },
+  function and({ before, k, at, many, near, closed, word, i, words }) { return !/ate$/.test(word) && /^(and|or|then)$/.test(before) && !many && !closed && words.slice(Math.max(0, i - 9), i - 1).some((w) => /^(to|will|would|can|could|should|must|may|might|let's|please)$/.test(w.lower)) ? 'verb' : '' },
+  function plural({ before, many, closed, after, word }) { return isMany(before) && !many && (after === 'that' || NUMBER.test(after) || word === 'use' && !closed) ? 'verb' : '' },
+  function one({ before, many, closed, near, text }) { return before && !many && /^[a-z]+$/.test(before) && !isMany(before) && !/^(and|or|then|but)$/.test(before) && !near(/^and$/) ? 'noun' : '' },
+  function first({ before, many, closed, word }) { return !before && !many && !closed && VERB_FIRST.has(word) ? 'verb' : '' },
+  function firstclosed({ before, many, closed }) { return !before ? 'noun' : '' },
+]
 function kindOf(words, i) {
-  const word = words[i].lower
-  let k = i - 1
-  while (k >= 0 && (SKIPPED.has(words[k].lower) || /..ly$/.test(words[k].lower))) k--
-  const before = words[k]?.lower || ''
-  const after = words[i + 1]?.lower || ''
-  const many = /[^s]s$/.test(word) // "presents"
-  const closed = !after || /^(this|that|last|next)$/.test(after) && /^(morning|afternoon|evening|week|month|season|year|time)$/.test(words[i + 2]?.lower) || PLACE.has(after) || ENDS.has(after) // nothing for a verb to act on
-  if (before === 'which' && k === 0 && many) return 'noun' // "Which subjects did you do?"
-  if (/^(who|which)$/.test(before)) return 'verb'
-  if (before === 'that') return (many ? MANY_VERB.has(word) || OBJECT.has(after) : !closed) ? 'verb' : 'noun'
-  if (/ate$/.test(word) && /^(most|very|more|less|so|too|quite|all|two|three|four)$/.test(before)) return 'noun'
-  if (/^(this|each|another|a|an|every|one)$/.test(before) && many && !closed) return /^(this|each|another|one)$/.test(before) ? 'verb' : 'noun'
-  if (A.has(before) || (nameOf(before) && !BE.has(before))) return 'noun'
-  if (BEFORE_VERB.has(before)) return many && before !== 'i' ? 'noun' : 'verb'
-  if (ONE_PERSON.has(before)) return many ? 'verb' : 'noun'
-  if (PLACE.has(before) || BE.has(before) || HAVE.has(before)) return 'noun'
-  if (OBJECT.has(after) && !closed) return 'verb'
-  // "to write and record songs"
-  if (/^(and|or|then)$/.test(before) && !many && !closed && words.slice(Math.max(0, i - 9), i - 1).some((w) => /^(to|will|would|can|could|should|must|may|might|let's|please)$/.test(w.lower))) return 'verb'
-  if (/^(people|men|women|children|many|few|others|most|all|users)$/.test(before) && !many && !closed && word !== 'present') return 'verb'
-  if (MANY_VERB.has(word) && before && !isMany(before) && !/^(and|or|of)$/.test(before) && (!closed || word === 'uses')) return 'verb'
-  return VERB_FIRST.has(word) && !(closed && before) && !(i === 0 && after === 'of') ? 'verb' : 'noun'
+  const s = placeOf(words, i)
+  for (const rule of KINDS) { const kind = rule(s); if (kind) { return kind } }
+  return ''
 }
+const VERB_FIRST = setOf('use refuse excuse produce import convert combine')
 const MANY_VERB = setOf('uses presents proceeds conducts refuses recalls increases converts permits produces excuses')
-const VERB_FIRST = setOf('use refuse excuse produce import convert')
-const isOf = (list) => (w) => list.has(w)
-const LIVE_THING = isOf(setOf('music show shows broadcast broadcasts wire wires coverage stream streams streaming audience bait ammunition performance performances album recording recordings ' +
-  'band event events footage webcast webcasts demonstration demonstrations link report reports tv television action animals animal birds chat updates concert concerts video feed rounds round stock'))
-const LEAD_THING = isOf(setOf('pipe pipes paint pencil pencils poisoning weight weights shot acid mine mines ore sheet roof coffin bullet bullets'))
+const VERB_MOSTLY = setOf('uses refuse refuses produce reject permit exploit convert coordinate construct increase increases decrease decreases suspect attribute combine combines compress converse isolate discard invert transform')
 
-const USE_NOUN = /^(drug|drugs|police|military|land|fair|first|term|water|energy|tobacco|alcohol|marijuana|moderate|clear|current|increased|dual|single|home|public|private|personal|heavy|regular|daily|internet|social|computer|phone|force|in|no|little|more|much|good|better|best|full|frequent|constant|widespread|common|commercial|suggested|proper|improper|medical|everyday)$/
+const MODAL = setOf("to will would can could shall should may might must do does did don't doesn't didn't won't can't cannot couldn't wouldn't shouldn't please let's let i'll we'll you'll they'll he'll she'll")
+const PAST = /^(was|were|had|did|said|ago|yesterday|once|thought|knew|saw|found|told|went|came|got|took|gave|felt|made|sat|youth|childhood|[a-z]{2,}[^aeiou]ed)$/
+const OFTEN = /^(every|each|when|whenever|while|often|always|usually|sometimes|never|rarely|seldom|more|if|before|until|as|daily|regularly|mostly|normally|week|month)$/
+const ALIVE = setOf('music show shows broadcast broadcasts wire wires coverage stream streams streaming audience bait ammunition performance performances album albums recording recordings ' +
+  'band event events footage webcast webcasts demonstration demonstrations link report reports tv television action animals animal birds fish chat updates update concert concerts video feed rounds round stock version versions oak oaks entertainment studio')
+const LEAD_THING = setOf('pipe pipes paint pencil pencils pellet pellets poisoning weight weights shot acid mine mines mining ore sheet roof coffin bullet bullets glass')
+const TORN = /^(sleeve|shirt|trousers|jeans|dress|coat|jacket|fabric|cloth|curtains?|paper|page|muscle|ligament|tendon|cartilage|meniscus|acl|knee|tissue|skin|sail|tent|net|bag)$/
+const ARROW = /^(arrows?|violin|violinist|cello|fiddle|archer|archers|archery|ribbon|ribbons|hair|strings?|tied?|tying|shoots?|shot|shooting)$/
 
-const PAST = /^(was|were|had|did|said|ago|yesterday|last|once|thought|knew|saw|found|told|went|came|got|[a-z]{2,}[^aeiou]ed)$/
-
-// The same letters, two words: (words, place) -> sounds
+// The same letters, two words: the place -> sounds
 const TWO = {
-  read(words, i) {
-    const before = back(words, i)
-    if (i === 0 && (words[0].text[0] === 'r' || words[1]?.lower === 'by') || /^(have|has|had|haven't|hasn't|hadn't)$/.test(words[i - 2]?.lower)) return 'R EH1 D'
-    if (/^(to|will|would|can|could|shall|should|may|might|must|do|does|did|don't|doesn't|didn't|won't|can't|cannot|couldn't|wouldn't|shouldn't|please|let's|let|i'll|we'll|you'll|they'll|he'll|she'll|you|they|we|i)$/.test(before) || i === 0) return /^(i|we|they)$/.test(before) && words.some((w) => PAST.test(w.lower)) ? 'R EH1 D' : 'R IY1 D'
-    return 'R EH1 D'
+  read(s) {
+    const { before, k, at, after, words, first, i } = s
+    const [now, past] = ['R IY1 D', 'R EH1 D']
+    if (after === 'by' || before === 'sooner' || HAVE.has(before) || BE.has(before) || s.asks(HAVE)) return past // "Have you ever read"
+    if (MODAL.has(before) || s.asks(HELP) || /^(him|her|me|us|them|you|everyone|students|children)$/.test(before) && MAKE.has(at(k - 1))) return now // "I have to read"
+    if (first) return now
+    if (/^(i|we|you|they)$/.test(before)) {
+      // "I read it yesterday", "I read a book": once. "I read books", "I read it every day": often
+      if (words.some((w, j) => j !== s.i && PAST.test(w.lower))) return past
+      return before !== 'you' && /^(the|an?|your|his|her|this|that|it|about|through|one|some|many|my|somewhere|[a-z]+ty|all)$/.test(after) && at(i + 2) !== 'lot' && !words.some((w) => OFTEN.test(w.lower)) && at(k - 1) !== 'that' ? past : now
+    }
+    // "You can buy and read", "Sit down and read", not "He went to bed and read"
+    if (/^(and|or|nor|neither|then|but|about)$/.test(before) && (words.slice(0, k).some((w, j) => MODAL.has(w.lower) && (w.lower !== 'to' || !/^(bed|school|work|church|town|him|her|me|us|them|you|it|the|my|his|a)$/.test(at(j + 1)))) || /^(sit|stand|take|come|go|open|get|stop|buy|turn|lie)$/.test(at(0)))) return now
+    return past
   },
-  live(words, i) {
-    const [before, after] = [back(words, i), words[i + 1]?.lower || '']
-    if (/^(a|an|the|this|is|was|be|very|go|goes|went|going|broadcast|performed|played|streamed|recorded|watch|our|their|with|on|first|of|or|by)$/.test(before) && !/^(in|with|there|here|and|by|on|at)$/.test(after)) return 'L AY1 V'
-    if (!after && /^(concert|it|band|match|game|play|plays|performed|perform)$/.test(before)) return 'L AY1 V'
-    if (words[i].text[0] === 'L' && i > 0 || /^(heard|seen|shown|show|game|usually|read|cameras?)$/.test(before)) return 'L AY1 V'
-    return LIVE_THING(after) && !BEFORE_VERB.has(before) ? 'L AY1 V' : 'L IH1 V'
+  live(s) {
+    const { before, after, k, at, words, i } = s
+    const [now, verb] = ['L AY1 V', 'L IH1 V']
+    if (MODAL.has(before) || /^(who|that|we|you|they|i)$/.test(before) || s.asks(HELP)) return verb
+    if (A.has(before) || BE.has(before) || isOwner(before) || /^(very|broadcast|perform|performs|performed|performing|play|plays|played|playing|sing|sang|singing|stream|streamed|recorded|record|watch|watched|watching|heard|seen|shown|show|appear|appeared|going|go|goes|went|with|of|or|by|for|on)$/.test(before) && !/^(in|with|there|here)$/.test(after)) return now
+    if (s.closed && !/^(in|with|there|here)$/.test(after) && s.near(/^(broadcast|watch|watched|perform|performed|play|played|sing|sang|seen|saw|see|heard|stream|streamed|record|recorded)$/, 6)) return now // "I watched the concert live"
+    if ((NUMBER.test(before) || /^(of|for|with|by|from|new|ever|first|only|several|some|more)$/.test(before)) && !s.closed && !/^(life|long|free|well|up|down|out|here|there|alone|together|near|next|longer)$/.test(after)) return now
+    if (k < 2 && /^[A-Z]/.test(words[k]?.text) && !isMany(before) && !/(sh|ch|ese)$/.test(before) && /^(at|in|on|from)$/.test(after) && (k < 1 || /^[A-Z]/.test(words[0].text) && !A.has(at(0)))) return now // "Adele live at Wembley"
+    if (s.later(/^(television|tv|air|stage|radio|camera)$/, 3) && /^(on|from)$/.test(after)) return now
+    if (words[i].text[0] === 'L' && i > 0) return now
+    return ALIVE.has(after) ? now : verb
   },
-  lives(words, i) {
-    const [before, after] = [back(words, i), words[i + 1]?.lower || '']
-    if (/^(he|she|it|who|that|which|nobody|everyone|everybody|someone|one|now|still|family|mother|father|mum|mom|dad|sister|brother|son|daughter|wife|husband|aunt|uncle|friend|grandmother|grandfather|population|man|woman)$/.test(before)) return 'L IH1 V Z'
-    if (/^(this|each|another)$/.test(before) && /^(in|here|there|alone|next|with|near)$/.test(after)) return 'L IH1 V Z'
-    if (A.has(before) || PLACE.has(before) || nameOf(before)) return 'L AY1 V Z'
-    return /^(in|with|near|here|there|alone|somewhere|abroad|together|on|at|next|under|nearby|by|up|down|only|happily)$/.test(after) ? 'L IH1 V Z' : 'L AY1 V Z'
+  lives(s) {
+    const { before, after } = s
+    if (A.has(before) && !/^(this|each|another)$/.test(before) || PLACE.has(before) || isOwner(before) || ADJECTIVE.test(before) || NUMBER.test(before) && before !== 'one' ||
+      /^(save|saves|saved|saving|lose|lost|losing|claim|claimed|live|lived|lead|led|risk|risked|risking|change|changed|changing|ruin|ruined|spend|spent|take|took|taken|taking|cost|costs|sex|love|longer|richer|everyday|individualized)$/.test(before)) return 'L AY1 V Z'
+    return 'L IH1 V Z'
   },
-  use(words, i) {
-    const [before, after] = [words[i - 1]?.lower || '', words[i + 1]?.lower || '']
-    if (/^(what|where|when|how|why)$/.test(words[0]?.lower) && !after && !A.has(before)) return 'Y UW1 Z'
-    return !before && after !== 'of' || !USE_NOUN.test(before) && (kindOf(words, i) === 'verb' && !(after === 'of')) ? 'Y UW1 Z' : 'Y UW1 S'
+  use(s) {
+    const { before, after, closed } = s
+    if (after === 'of' || s.near(/^of$/, 3) && ADJECTIVE.test(before)) return 'Y UW1 S'
+    if (/^(what|where|when|how|why)$/.test(s.at(0)) && !after && !A.has(before) || before === 'whom' || s.first) return 'Y UW1 Z'
+    return /^(drug|drugs|police|military|land|term|water|energy|tobacco|alcohol|marijuana|home|internet|phone|force|no|in)$/.test(before) || kindOf(s.words, s.i) === 'noun' ? 'Y UW1 S' : 'Y UW1 Z'
   },
-  lead: (words, i) => (/^(of)$/.test(back(words, i)) || LEAD_THING(words[i + 1]?.lower) ? 'L EH1 D' : 'L IY1 D'),
-  wind: (words, i) => (kindOf(words, i) === 'verb' && (i === 0 || BEFORE_VERB.has(back(words, i))) ? 'W AY1 N D' : 'W IH1 N D'),
-  winds: (words, i) => (/^(he|she|it|which|that|road|path|river|stream|trail|and)$/.test(back(words, i)) && /^(its|up|down|through|around|along|round|the)$/.test(words[i + 1]?.lower) ? 'W AY1 N D Z' : 'W IH1 N D Z'),
-  proceeds: (words, i) => (A.has(back(words, i)) || PLACE.has(back(words, i)) || /^(from|of)$/.test(words[i + 1]?.lower) ? 'P R OW1 S IY2 D Z' : 'P R AH0 S IY1 D Z'),
-  wound: (words, i) => (/^(many|upward|upwards|up|down|round|around|through|its|his|her|their|the|tightly|along|back)$/.test(words[i + 1]?.lower) && !A.has(back(words, i)) ? 'W AW1 N D' : 'W UW1 N D'),
-  tear: (words, i) => (kindOf(words, i) === 'verb' || i === 0 && OBJECT.has(words[1]?.lower) || /^(up|down|apart|off|open|into|out|through|it|them|in)$/.test(words[i + 1]?.lower) ? 'T EH1 R' : 'T IH1 R'),
-  tears: (words, i) => (/^(he|she|it|that|which|who)$/.test(back(words, i)) || /^(up|apart|off|it|them|through)$/.test(words[i + 1]?.lower) ? 'T EH1 R Z' : 'T IH1 R Z'),
-  close(words, i) {
-    const [before, after] = [back(words, i), words[i + 1]?.lower || '']
-    if (/^(to|will|would|can|could|shall|should|may|might|must|did|do|don't|didn't|won't|can't|please|i'll|we'll|they'll)$/.test(before)) return 'K L OW1 Z'
-    if (/^(to|by|behind|enough|together|friend|friends|up|at)$/.test(after) || BE.has(before)) return 'K L OW1 S'
-    if (/^(a|an|unexpected|abrupt|sudden|early|quick)$/.test(before) && words.slice(Math.max(0, i - 5), i).some((w) => w.lower === 'to')) return 'K L OW1 Z' // came to a close
-    if (kindOf(words, i) === 'verb') return 'K L OW1 Z'
-    if (/^(the|a|this|day's|year's)$/.test(before)) return /^(of|)$/.test(after) ? 'K L OW1 Z' : 'K L OW1 S'
-    if (/^(i|we|you|they)$/.test(before) || OBJECT.has(after) || after === 'down') return 'K L OW1 Z'
-    return 'K L OW1 S'
+  lead: ({ before, after }) => (/^(of|red|white|molten|contains?|containing)$/.test(before) || LEAD_THING.has(after) ? 'L EH1 D' : 'L IY1 D'),
+  // "the clocks wind up", not "where does wind come from"
+  wind: ({ before, after, asks, closed, first }) => ((MODAL.has(before) && !/^(do|does|did)$/.test(before) || /^(i|we|you|they)$/.test(before) || first) && (before !== 'to' || !closed || /^(up|down)$/.test(after)) && (OBJECT.has(after) || /^(up|down|through|around|back)$/.test(after)) ? 'W AY1 N D' : 'W IH1 N D'),
+  winds: ({ before, after }) => (/^(he|she|it|which|that|road|path|river|stream|trail|and)$/.test(before) && /^(its|up|down|through|around|along|round|the)$/.test(after) ? 'W AY1 N D Z' : 'W IH1 N D Z'),
+  proceeds: ({ before, after }) => (A.has(before) || PLACE.has(before) || /^(from|of)$/.test(after) ? 'P R OW1 S IY2 D Z' : 'P R AH0 S IY1 D Z'),
+  // "She wound my leg with a bandage": with a person before it, "wound" is the past of "wind"
+  wound: ({ before, after, later }) => (!A.has(before) && !ADJECTIVE.test(before) && !MODAL.has(before) && (/^(up|upward|upwards|down|round|around|through|tightly|along|back|onto|on)$/.test(after) ||
+    OBJECT.has(after) && (/^(he|she|it|they|and)$/.test(before) || later(/^(round|around|with|up|about|into|through)$/, 6))) ? 'W AW1 N D' : 'W UW1 N D'),
+  // "a tear in her eye"; "a tear in his sleeve", "tear it up"
+  tear: (s) => (s.near(TORN, 6) || s.later(TORN, 6) || s.at(s.k - 1) === 'wear' || /^(up|down|apart|off|open|into|out|through|it|them|at|easily)$/.test(s.after) && !A.has(s.before) || !/^(gas|drop|drops|duct|ducts)$/.test(s.after) && kindOf(s.words, s.i) === 'verb' ? 'T EH1 R' : 'T IH1 R'),
+  tears: ({ before, after }) => (/^(he|she|it|that|which|who)$/.test(before) || /^(up|apart|off|it|them|through)$/.test(after) ? 'T EH1 R Z' : 'T IH1 R Z'),
+  close(s) {
+    const { before, after, first, closed } = s
+    const [shut, near] = ['K L OW1 Z', 'K L OW1 S']
+    if (/^(to|by|behind|enough|together|friends?|up)$/.test(after) && !/^(i|we|they|will|would|must)$/.test(before)) return near
+    if (/^(stay|stays|stayed|get|gets|getting|got|come|came|comes|coming|keep|keeps|kept|hold|held|stand|stood|sit|sat|very|so|too|quite|how|as)$/.test(before) || BE.has(before) || BE.has(s.at(0)) && closed) return near
+    if (MODAL.has(before) || /^(i|we|you|they)$/.test(before) || s.asks(HELP)) return shut
+    if (after === 'of' || OBJECT.has(after) || /^(down|out)$/.test(after)) return shut
+    if (A.has(before) || ADJECTIVE.test(before)) return !after || ENDS.has(after) ? shut : near // "came to a close", "a close look"
+    if (isMany(before)) return closed || /^(early|late|soon|today|tomorrow|tonight|down|their|its)$/.test(after) ? shut : near // "The shops close early"
+    return near
   },
-  used(words, i) {
-    if (words[i + 1]?.lower !== 'to') return 'Y UW1 Z D'
-    const next = words[i + 2]?.lower || ''
+  used(s) {
+    const { words, i, before, after, at } = s
+    if (after !== 'to') return 'Y UW1 Z D'
+    const next = at(i + 2)
     const thing = OBJECT.has(next) || /ing$/.test(next) || !next
-    if (/^(not|so|quite|getting|got|get|grown|growing|become|became|am|i'm|we're|you're|they're|he's|she's|it's)$/.test(words[i - 1]?.lower)) return 'Y UW1 S T'
-    if (/^(methods?|tools?|words?|money|instruments?|systems?|techniques?|equipment|materials?|process|laws?|data|software|vehicles?|language|devices?|electricity|energy|terms?|code|images?|drugs?|weapons?|machines?|chemicals?)$/.test(words[i - 1]?.lower)) return 'Y UW1 Z D'
-    if (/^(often|commonly|widely|mainly|mostly|frequently|generally|being|been|also)$/.test(words[i - 1]?.lower) && !/^(i|you|he|she|we|they)$/.test(back(words, i))) return 'Y UW1 Z D'
-    return !thing && /^(is|are|was|were|be|been|being)$/.test(back(words, i)) ? 'Y UW1 Z D' : 'Y UW1 S T'
+    if (/^(not|so|quite|getting|got|get|grown|growing|become|became|am|i'm|we're|you're|they're|he's|she's|it's)$/.test(at(i - 1))) return 'Y UW1 S T'
+    if (/^(methods?|tools?|words?|money|instruments?|systems?|techniques?|equipment|materials?|process|laws?|data|software|vehicles?|language|devices?|electricity|energy|terms?|code|images?|drugs?|weapons?|machines?|chemicals?|kni(fe|ves)|needles?|bricks?|stones?|ropes?|keys?|water|wood|oil|paint)$/.test(at(i - 1))) return 'Y UW1 Z D'
+    if (/^(often|commonly|widely|mainly|mostly|frequently|generally|being|been|also)$/.test(at(i - 1)) && !/^(i|you|he|she|we|they)$/.test(before)) return 'Y UW1 Z D'
+    return !thing && /^(is|are|was|were|be|been|being)$/.test(before) ? 'Y UW1 Z D' : 'Y UW1 S T'
   },
-  minute: (words, i) => (/^(detail|details|particle|particles|amount|amounts|quantity|quantities|trace|traces|difference|differences|examination|description|fraction|fragments|changes|attention|care)$/.test(words[i + 1]?.lower) ? 'M AY0 N UW1 T' : 'M IH1 N AH0 T'),
-  bow(words, i) {
-    const after = words[i + 1]?.lower || ''
-    return BEFORE_VERB.has(back(words, i)) || /^(down|before|out|to|low)$/.test(after) || /^(take|took|deep|low|slight|polite|stiff|little|ship's|port|starboard|the)$/.test(back(words, i)) && !/^(and|tie|window|string)$/.test(after) ? 'B AW1' : 'B OW1'
-  },
-  row: (words, i) => (/^(a|the|this|big|blazing|furious|diplomatic|bitter|huge|political|public|terrible|another|family|such)$/.test(back(words, i)) && /^(with|over|about|between|broke|erupted|started|blew|because)$/.test(words[i + 1]?.lower) ||
-    /^(blazing|furious|diplomatic|political|terrible|dreadful)$/.test(back(words, i)) ? 'R AW1' : 'R OW1'),
-  dove: (words, i) => (/^(he|she|they|i|we|it|and)$/.test(back(words, i)) && /^(in|into|under|for|down|off|through|right|straight|headfirst)$/.test(words[i + 1]?.lower) ? 'D OW1 V' : 'D AH1 V'),
-  bass: (words, i) => (/^(sea|largemouth|striped|smallmouth|fishing|caught)$/.test(back(words, i)) || /^(fishing|fish)$/.test(words[i + 1]?.lower) ? 'B AE1 S' : 'B EY1 S'),
-  resume: (words, i) => (kindOf(words, i) === 'noun' && !BE.has(back(words, i)) && !PLACE.has(back(words, i)) ? 'R EH1 Z AH0 M EY2' : 'R IH0 Z UW1 M'),
-  polish: (words, i) => (words[i].text[0] === 'P' && !(i === 0 && OBJECT.has(words[1]?.lower)) ? 'P OW1 L IH0 SH' : 'P AA1 L IH0 SH'),
-  nice: (words, i) => (words[i].text[0] === 'N' && /^(in|of|to|from|near)$/.test(back(words, i)) ? 'N IY1 S' : 'N AY1 S'),
-  reading: (words, i) => (words[i].text[0] === 'R' && /^(in|to|from|near|at)$/.test(back(words, i)) ? 'R EH1 D IH0 NG' : 'R IY1 D IH0 NG'),
-  content(words, i) {
-    const [before, after] = [back(words, i), words[i + 1]?.lower || '']
-    return !A.has(before) && (BE.has(before) || /^(feel|felt|seemed|seem|quite|perfectly|more|stay|remain|not|perfectly|well|heart's)$/.test(before) || /^(with)$/.test(after)) ? 'K AH0 N T EH1 N T' : 'K AA1 N T EH0 N T'
-  },
-}
-function back(words, i) { // the word before, without "always", "slowly"
-  let k = i - 1
-  while (k > 0 && (SKIPPED.has(words[k].lower) || /..ly$/.test(words[k].lower))) k--
-  return words[k]?.lower || ''
+  minute: ({ before, after }) => (!/^(last|every|per|next|first|final|this|one)$/.test(before) && !NUMBER.test(before) && /^(detail|details|particle|particles|amount|amounts|quantity|quantities|trace|traces|difference|differences|examination|description|fraction|fragments|changes|attention|care|sea|species|teeth)$/.test(after) ? 'M AY0 N UW1 T' : 'M IH1 N AH0 T'),
+  // the bow of a violin, an archer, a ribbon or Bow in London; else a person who bows, or a ship
+  bow: (s) => (s.near(ARROW, 6) || s.later(ARROW, 6) || /^(tie|ties|window|windows|street|church|hunting|maker|road|bells|river|bridge|saw|saws)$/.test(s.after) || s.before === 'cross' ||
+    s.after === 'and' && !/^(stern|scrape|kiss|say|smile|curtsey|leave)$/.test(s.at(s.i + 2)) && A.has(s.before) || !s.first && /^B[a-z]/.test(s.words[s.i].text) && s.after !== 'wow' ? 'B OW1' : 'B AW1'),
+  row: ({ before, after }) => (/^(a|the|this|big|blazing|furious|diplomatic|bitter|huge|political|public|terrible|another|family|such)$/.test(before) && /^(with|over|about|between|broke|erupted|started|blew|because)$/.test(after) ||
+    /^(blazing|furious|diplomatic|political|terrible|dreadful)$/.test(before) ? 'R AW1' : 'R OW1'),
+  dove: ({ before, after }) => (/^(he|she|they|i|we|it|and)$/.test(before) && /^(in|into|under|for|down|off|through|right|straight|headfirst)$/.test(after) ? 'D OW1 V' : 'D AH1 V'),
+  bass: ({ before, after }) => (/^(sea|largemouth|striped|smallmouth|fishing|caught)$/.test(before) || /^(fishing|fish)$/.test(after) ? 'B AE1 S' : 'B EY1 S'),
+  resume: ({ before }) => (A.has(before) || isOwner(before) || ADJECTIVE.test(before) ? 'R EH1 Z AH0 M EY2' : 'R IH0 Z UW1 M'),
+  polish: ({ words, i, first }) => (words[i].text[0] === 'P' && !(first && OBJECT.has(words[1]?.lower)) ? 'P OW1 L IH0 SH' : 'P AA1 L IH0 SH'),
+  nice: ({ words, i, before }) => (words[i].text[0] === 'N' && /^(in|of|to|from|near)$/.test(before) ? 'N IY1 S' : 'N AY1 S'),
+  reading: ({ words, i, before, after }) => (words[i].text[0] === 'R' && (/^(in|to|from|near|at)$/.test(before) || /^(railroad|railway|festival|borough|station|fc)$/.test(after)) ? 'R EH1 D IH0 NG' : 'R IY1 D IH0 NG'),
+  content: ({ before, after }) => (!A.has(before) && (BE.has(before) || /^(feel|felt|feels|seemed|seem|seems|quite|perfectly|stay|remain|not|well|heart's)$/.test(before) || after === 'with') ? 'K AH0 N T EH1 N T' : 'K AA1 N T EH0 N T'),
+  // "an invalid" is a person; "an invalid ticket", "is invalid" is not
+  invalid: ({ before, closed, after }) => (/^(a|an|the|his|her|my|old|poor)$/.test(before) && closed ? 'IH1 N V AH0 L IH0 D' : 'IH0 N V AE1 L IH0 D'),
 }
 const phonesOf = (sounds) => sounds.split(' ').map((s) => {
   const p = s.replace(/\d/, '')
   return { p, stress: VOWELS.has(p) ? +s.slice(p.length) : null }
 })
-
-// The same answer as readText(), with better words.
 export function readWords(text, words) {
   const phrases = readText(prepared(text, words), words)
   for (const { words: all } of phrases) {
     for (const w of all) w.lower = w.text.toLowerCase()
     all.forEach((w, i) => {
-      const own = Object.hasOwn(TWO, w.lower) && TWO[w.lower](all, i)
+      const own = Object.hasOwn(TWO, w.lower) && TWO[w.lower](placeOf(all, i))
       const [noun, verb] = own ? [] : words.known(w.lower).split(' / ')
       if (own) w.phones = phonesOf(own)
-      else if (verb) {
-        w.phones = phonesOf(kindOf(all, i) === 'verb' ? verb : noun)
-      }
+      else if (verb) { w.phones = phonesOf((kindOf(all, i) || (VERB_MOSTLY.has(w.lower) ? 'verb' : 'noun')) === 'verb' ? verb : noun) }
     })
-    for (const w of all) delete w.lower
   }
   return phrases
 }
