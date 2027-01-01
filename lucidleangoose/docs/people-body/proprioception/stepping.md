@@ -34,3 +34,15 @@ The load moves from foot to foot in a steady rhythm of about 2.2 s, but the righ
 Score, at most 10: 3 for staying up, 2 for unloading each foot in every 2.5 s, 4 for alternating lifts of 0.1 to 0.6 s (full at one lift each second), 1 for an upright trunk.
 
 Seeds 71 and 72 (first step 0.6), 73 and 74 (1.0), on GitHub runners.
+
+## Separate lift muscles, after the audit for issue 1177
+
+[The audit](stand-3-audit.md#b-stepping-in-place) found that the lift command works against itself: rectus femoris also extends the knee, and the hamstrings also extend the hip. At the first gains the net hip moment of a lift can even be extension. Changes:
+
+- Own gains for iliacus (`liftHip`), rectus femoris (`liftRectus`), gluteus maximus (`liftGlute`), soleus (`liftCalf`) and gastrocnemius (`liftGastroc`). Without them, the old wiring applies.
+- `stepSense`: the load difference advances or delays the oscillator.
+- `stepBias`: moves the centre of the rhythm sideways. It corrects the left-right difference of the first trials: 0.1 gives lifts of the right foot, too.
+
+Reference body, 8 s: with separate muscles, 6 of 8 settings stayed up, but the feet kept a small load. Before, 3 of 8 stayed up, with one to three lifts.
+
+Searches: seeds 75 to 78 from stand-5, 14 gains (run 53212464084). Seeds 81 to 84 from `start-lift.json`, 19 gains.

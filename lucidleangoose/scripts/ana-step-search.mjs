@@ -15,12 +15,13 @@ import * as cma from './ana-cma.mjs'
 // Size of one search unit, and the allowed range.
 const plan={stepShift:[.12,0,1.5],stepTime:[.07,.05,.8],stepTurn:[.25,.3,3],stepHold:[.2,.5,2.5],stepPhase:[.5,0,5],stepLoad:[.5,0,5],
   stepGate:[.5,0,2.9],liftHip:[.12,0,1],liftKnee:[.1,0,1],liftToe:[.1,0,1],liftVasti:[.06,-.3,.5],liftCalf:[.08,-.3,.5],
-  pressVasti:[.08,-.2,.8],pressHip:[.08,-.2,.8]}
+  pressVasti:[.08,-.2,.8],pressHip:[.08,-.2,.8],stepBias:[.05,-.5,.5],
+  liftRectus:[.08,-.3,1],liftGastroc:[.08,-.5,.6],liftGlute:[.06,-.2,.6],stepSense:[.3,-2,3]}
 export const keys=Object.keys(plan)
 export function gains(x,from,names=keys){
   let outside=0;const g={...from}
   names.forEach((k,i)=>{
-    const [u,a,b]=plan[k],v=(from[k]??stepDefaults[k])+u*x[i],c=Math.max(a,Math.min(b,v))
+    const [u,a,b]=plan[k],v=(from[k]??stepDefaults[k]??0)+u*x[i],c=Math.max(a,Math.min(b,v))
     outside+=((v-c)/u)**2;g[k]=+c.toFixed(6)
   })
   return {g,outside}

@@ -67,9 +67,11 @@ function transfer(w,side,gain,time,rest){
 // other side and the leg has little load. Every output is zero without a request.
 const restMean=JSON.parse(readFileSync(new URL('../docs/people-body/proprioception/rest-cells.json',import.meta.url))).mean
 export const stepDefaults={stepShift:.5,stepTime:.25,stepTurn:1.2,stepHold:1.2,stepPhase:2,stepLoad:2,stepGate:2.5,
-  liftHip:.25,liftKnee:.15,liftToe:.15,liftVasti:.1,liftCalf:.15,liftTime:.03,pressVasti:0,pressHip:0}
+  liftHip:.25,liftKnee:.15,liftToe:.15,liftVasti:.1,liftCalf:.15,liftTime:.03,pressVasti:0,pressHip:0,stepBias:0,
+  liftRectus:null,liftGastroc:null,liftGlute:null,stepSense:0} // null: follows liftHip, -liftCalf, liftHip/2
 export const swingCells=[37,40] // right leg, left leg
 function stepper(w,side,p,rest){
+  p={...p,liftRectus:p.liftRectus??p.liftHip,liftGastroc:p.liftGastroc??-p.liftCalf,liftGlute:p.liftGlute??p.liftHip/2}
   if(!Object.values(p).every(v=>Number.isFinite(v)&&Math.abs(v)<=6))throw Error('Invalid step gain')
   const A=7,B=55,S=goalCell+goals.indexOf('step'),[R,Q]=swingCells,full=Math.tanh(1)
   const clean=(c,time)=>{
@@ -86,18 +88,20 @@ function stepper(w,side,p,rest){
   link(A,A,p.stepHold);link(A,B,-p.stepTurn);link(B,A,p.stepTurn);link(B,B,p.stepHold)
   for(const c of [A,B]){link(c,S,4);w[bias(c)]-=4*full}
   // Move the sideways target by A, and by nothing at rest (A = -1, S = 0).
-  link(side,A,-p.stepShift);link(side,S,p.stepShift/full);w[bias(side)]-=p.stepShift
+  link(side,A,-p.stepShift);link(side,S,(p.stepShift+p.stepBias)/full);w[bias(side)]-=p.stepShift
   // Lift the left leg while A > 0 and the left foot has little load.
   const right=sensors.indexOf('rightLoad'),left=sensors.indexOf('leftLoad')
   for(const [c,sign] of [[R,-1],[Q,1]]){
     link(c,A,sign*p.stepPhase);link(c,S,5/full);w[bias(c)]-=p.stepGate+5
     w[c*features+right]+=sign*p.stepLoad;w[c*features+left]-=sign*p.stepLoad
   }
+  // The real load advances or delays the rhythm.
+  w[A*features+right]+=p.stepSense;w[A*features+left]-=p.stepSense
   // In swing: flex hip and knee, raise the toes, release the extensors.
   for(const [s,c] of [[0,R],[1,Q]]){
     const add=(ids,g,from=c)=>{for(const id of ids){const k=row(36*s+id);w[k+from]+=g;w[k+cells]+=g}}
-    add([13,17],p.liftHip);add([14],-p.liftHip/2);add([21,22,23],p.liftKnee);add([18,19,20],-p.liftVasti)
-    add([27],p.liftToe);add([24,25,26],-p.liftCalf)
+    add([13],p.liftHip);add([17],p.liftRectus);add([14],-p.liftGlute);add([21,22,23],p.liftKnee);add([18,19,20],-p.liftVasti)
+    add([27],p.liftToe);add([26],-p.liftCalf);add([24,25],p.liftGastroc)
     // The other leg is in stance: press with the vasti and the hip abductor.
     const other=s?R:Q;add([18,19,20],p.pressVasti,other);add([15],p.pressHip,other)
   }
