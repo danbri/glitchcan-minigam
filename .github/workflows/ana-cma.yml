@@ -39,6 +39,7 @@ jobs:
       PRACTICE: ${{ matrix.search.practice }}
       SIGMA: ${{ matrix.search.sigma }}
       BLOCKS: ${{ matrix.search.blocks }}
+      SCRIPT: ${{ matrix.search.script || 'ana-feedback-lateral-search' }}
       GENERATIONS: ${{ inputs.generations }}
       MINUTES: ${{ inputs.minutes }}
     steps:
@@ -60,12 +61,12 @@ jobs:
         working-directory: lucidleangoose
         run: |
           set -euo pipefail
-          [[ "$SEED$GENERATIONS$MINUTES$BLOCKS" =~ ^[0-9]+$ && "$START" =~ ^[a-z0-9-]+\.json$ ]]
+          [[ "$SEED$GENERATIONS$MINUTES$BLOCKS" =~ ^[0-9]+$ && "$START" =~ ^[a-z0-9-]+\.json$ && "$SCRIPT" =~ ^ana-[a-z-]+-search$ ]]
           npm ci --ignore-scripts
           export CHROMIUM="$(command -v google-chrome)"
           out="$RUNNER_TEMP/cma"; mkdir -p "$out"; rm -f "$out/STOP"
           (sleep $((MINUTES*60)); touch "$out/STOP") &
-          node scripts/ana-feedback-lateral-search.mjs search "$out" "$SEED" "$GENERATIONS" "$BLOCKS" \
+          node "scripts/$SCRIPT.mjs" search "$out" "$SEED" "$GENERATIONS" "$BLOCKS" \
             "docs/people-body/proprioception/cma/$START" "$SIGMA" "$PRACTICE" 2>&1 | tee -a "$out/log-$SEED.txt"
       - uses: actions/upload-artifact@v4
         if: always()
