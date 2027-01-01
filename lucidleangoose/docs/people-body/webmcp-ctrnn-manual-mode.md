@@ -541,3 +541,36 @@ These stage captures are from the published build on the Pixelbook with Tets and
 | [![Shoulder roll minus 7.6 degrees at two seconds](proprioception/strength-selected-100.png)](proprioception/strength-selected-100.png) | [![Shoulder roll minus 21.8 degrees at two seconds](proprioception/strength-selected-200.png)](proprioception/strength-selected-200.png) |
 
 The normal body’s head was nearly level at −2.1°. The centre of mass was already moving right at 0.156 m/s, 47 mm to the right of the pressure centre. The right foot carried 63% of the load. Activation peaked at 0.656. The longer recording shows the remaining speed failure. The stronger body had slower lateral drift at 0.047 m/s but substantially greater torso tilt.
+
+## Can the body brake lateral drift?
+
+1 January 2027, Pixelbook Intel gen-9. [WebMCP samples](proprioception/side-braking.csv) from one reference body. Normal strength, normal motor scale, Tets with activations, quiet cues. Start the 201 guard preview as above with gain 0.008, apply the two commands from `node scripts/ana-strength-pairs.mjs --lab 1 ankle-plus`, then take eight 48-tick steps. The underlying actor is the experimental round 980 variant. No PPO update was involved.
+
+At tick 384 the mass centre was moving right at 68 mm/s, 12.6 mm right of the pressure centre. The shoulders rolled −4.0°. Each rewind reproduced the same displayed velocities, levels and support. Pin **excitation** for 48 ticks, preserving activation delay. Sample at offsets 3, 6, 12, 24 and 48 ticks. Release all pins and sample again after 24, 48 and 96 more ticks. The times below count from the start of the intervention. Positive velocity is rightward. Shoulder roll is in degrees.
+
+| Excitation during first 200 ms | Speed at 200 ms (mm/s) | Velocity at 400 ms (mm/s) | Roll at 400 ms | Velocity at 600 ms (mm/s) |
+| --- | ---: | ---: | ---: | ---: |
+| Unchanged | 97.5 | 155.9 | −7.62 | 262.7 |
+| Ankle 28/65 at .85/.80 | 72.6 | 104.4 | −8.91 | 166.3 |
+| Hip 15/51 at .24/.02 | 85.5 | 134.4 | −8.16 | 224.1 |
+| Hip .45/0 | 32.0 | 36.5 | −11.14 | 41.1 |
+| Hip .62/0 | 0.3 | −44.6 | −14.72 | −106.3 |
+| Hip .45/0 and obliques .06/.07/.135/.145 | 44.0 | 74.1 | −0.88 | 159.7 |
+| Hip .62/0 and obliques .04/.05/.15/.16 | 19.4 | 8.8 | +1.20 | 61.6 |
+
+The hip pair is right and left gluteus medius. The ankle pair is right tibialis posterior and left fibularis brevis. Oblique order is 32, 33, 68, 69. To repeat the hip-only braking case in the terminal bridge, send these lines and then continue stepping after release.
+
+```jsonl
+["rewind",{"tick":384}]
+["edit",{"clamps":[{"bank":"excitation","id":15,"value":0.62},{"bank":"excitation","id":51,"value":0}]}]
+["trial",{"action":"step","ticks":48}]
+["edit",{"releaseAll":true}]
+```
+
+At .45 the pressure centre had passed the mass centre by 25 ms. At 100 ms right hip activation was .4439 and solver tension 814.6, against .2071 and 393.3 in the unchanged branch. At .62 the right foot took 88% of support within 50 ms. With the stronger combined pulse, velocity fell to 4.5 mm/s and shoulder roll reached −0.57° at 300 ms, then velocity grew to 399 mm/s by one second. These are response times after a manual command, excluding cue processing. They demonstrate braking in this state. Overshoot and renewed drift rule out sustained recovery.
+
+### Transfer to the sensor-driven network
+
+After reloading the viewer, reconstruct the same initial state and check tick 384 against the CSV. Edit only the six outgoing coefficients from central cell 41 (lateral velocity) to muscles 15, 51, 32, 33, 68, 69. Use absolute values .4744, −.4744, −.085, −.085, .085, .085 respectively. Leave the weights in place, with no clamps. At 200 ms, velocity reached 46.3 mm/s and roll −3.15°. By 600 ms roll had reached +14.76°. Restart with the same weights active from tick zero. Roll reached +34.18° by 1.6 seconds. Restore the original six values (−.0756, .0756, 0, 0, 0, 0) and restart.
+
+The controller can recruit sufficient force from sensor input. Switching the connections on during a fall supplies timing information from the operator. The restart is the autonomous test and fails. Keep this intervention out of the learner and judge PPO on complete trajectories.
