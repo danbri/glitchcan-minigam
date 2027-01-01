@@ -396,3 +396,21 @@ Each row below is the longest continuous interval in seconds satisfying [all sup
 | 201 + neck, arms, centred feet and guard coupling | 1.125 | 1.796 | 1.679 | 1.725 | 1.763 | 0.858 |
 
 No trial met the standing checks at the end of 2.6 seconds. Both original actors grounded in all six runs. The edited actor had lost balance in all six but had yet to ground. At 130%, angular speed ended the best hold for 1008 and the edited actor. For 980 the torso tilted too far at every strength. At 90% the original actors gained a few ticks, but both had higher peak head loads than at 100% and the edited actor lost 0.67 s. Keep 100% as the reference. The evidence favours testing selective, timed changes to opposing muscles as rotation starts. A global multiplier also increases forces driving Ana away from balance.
+
+### Double the available force of every muscle
+
+The **Muscle strength** control now reaches the [solver's upper limit](../../rummage/ana-page/src/batch.rs) of 200%. In the [GPU anatomy calculation](../../src/engine/ana/anatomy-gpu.js), the multiplier applies to both the first 72 muscle paths and the remaining 78 tendon paths. At identical length, shortening speed and activation, a setting of 200% doubles the active force term. Passive force can remain when activation is zero. Mechanical power also depends on contraction velocity. This experiment leaves the velocity curve, gravity, body mass, passive resistance and neural weights unchanged.
+
+In the edited live tab run the same quiet trial as above, changing only `strengthPercent`. Use seven 48-tick steps after each restart. Keep the activation overlay on. These are direct stage captures of tick 336.
+
+| 100% capacity | 200% capacity |
+| --- | --- |
+| [![Quiet trial at normal muscle strength](proprioception/strength-100.png)](proprioception/strength-100.png) | [![Quiet trial at double muscle strength](proprioception/strength-200.png)](proprioception/strength-200.png) |
+
+| Strength | Peak tension at 0.6 s, solver units | Hip height at 1.4 s | Shoulder roll at 1.4 s | Lateral speed at 1.4 s |
+| --- | ---: | ---: | ---: | ---: |
+| 100% | 512 | 0.961 m | −2.7° | 0.059 m/s |
+| 150% | 790 | 0.956 m | 25.1° | 0.209 m/s |
+| 200% | 1,070 | 0.974 m | 47.7° | 0.427 m/s |
+
+Notice how high the pelvis stays even as the shoulders tip and the centre of mass accelerates sideways. The muscles can lift the body. Direction and timing of the correction matter.

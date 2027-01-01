@@ -281,7 +281,7 @@ export async function studioMotor(device, who, w, name, { policy = defaultWeight
         { id:'boot', label:'Right boot load · kg (restarts trial)', choices:[0,1,2,3].map(i => [String(i),i+' kg']),
           get:() => String(boot), set:v => { boot = Number(v); restart() } },
         { id:'size', label:'Push · N·s', range:[4,70,1], get:() => size, set:v => { size = v } },
-        { id:'strength', label:'Muscle strength', range:[.3,1.3,.05], get:() => strength, set:v => { strength = Number(v); w.ana_strength(strength) } },
+        { id:'strength', label:'Muscle strength', range:[.3,2,.05], get:() => strength, set:v => { strength = Number(v); w.ana_strength(strength) } },
         { id:'recovery', label:'Try to get up', get:() => recover, set:v => { recover = v } },
         { id:'limp', label:'Muscles off', get:() => off, set:v => { off = v; w.ana_limp(+v) } },
         ...(rollingGround && name === 'push' ? [{ id:'course', label:'New hill trial', run:() => {

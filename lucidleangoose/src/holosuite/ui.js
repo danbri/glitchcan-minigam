@@ -165,7 +165,7 @@ export function panel(s) {
     hint('Changing this setting restarts the trial. Tissue can move and pull back on each femur.')+'<hr>'+
     section('Model')+`<div class="spec"><b>${linkCount}</b> links <b>${jointCount}</b> axes <b>${muscleCount}</b> paths</div>`+
     (s.modified?btn('reset-lab','RotateCcw','Restore original weights and release all clamps','Reset lab edits','wide'):'')+
-    range('strength','Strength',s.strength,30,130,5,'%')+toggle('limp','Relax all muscles',s.limp)+toggle('recovery','Try to get up',s.recovery)+
+    range('strength','Muscle strength',s.strength,30,200,5,'%')+toggle('limp','Relax all muscles',s.limp)+toggle('recovery','Try to get up',s.recovery)+
     section('Right boot load')+choices('boot',{0:'0 kg',1:'1 kg',2:'2 kg',3:'3 kg'},s.boot)+hint('Changing the boot mass restarts the trial.')+
     '<hr>'+section('Wardrobe')+choices('wear',{studio:'Studio',linen:'Field'},s.wear)+btn('defaults','RotateCcw','Reset body','Reset body','wide')
   if(s.tab==='Room') body=section('Floor')+choices('floor',{0:'Grid',1:'Rings',2:'Triangles'},s.floor)+toggle('grid','Floor markings',s.grid)+
