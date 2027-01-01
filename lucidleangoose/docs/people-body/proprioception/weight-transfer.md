@@ -61,3 +61,11 @@ Test rule, written before the test. Stand-4 replaces stand-3 on the live page if
 ## Searches on GitHub runners
 
 From 1 January 2027, 22:22 UTC: [ana-cma.yml](../../../../.github/workflows/ana-cma.yml), run 53208777849. Seeds 51 and 52 (`requests`, first step 0.3), 53 (`requests`, 0.5), 54 (`outdoors`, 0.3). Work is shared with ChatGPT in https://github.com/danbri/glitchcan-minigam/issues/1177. The local wind search (seed 31) was stopped after generation 3 without a clear gain.
+
+## Result of stand-4: not published
+
+Requests passed: no fall in 12 new bodies, all loads to the correct side (at least 7 points) and back. New bodies 0 falls of 24, all in stance. 30 s trials 0 of 6. Wind 9 of 24, the same as stand-3. **The push ladder had 2 falls of 24** (12 N s backward and backward-left). Stand-3 had none, so stand-4 fails condition 1. Data: [held-out](cma/stand-4-heldout.json), [wind](cma/stand-4-wind.json). The likely cause is the changed `lean` and `shift`, because the request cells are silent in these trials.
+
+## Stand-5
+
+[Stand-5](feedback-stand-5.json) keeps every balance gain of stand-3 and adds only `transfer` 0.6 with a time constant of 0.1 s. Same rule, with new bodies for the requests (seeds 960003 and 960004) and for condition 1 the same conditions as stand-3.
