@@ -463,7 +463,6 @@ sudoku S UW D OW1 K UW
 pikachu P IY1 K AH CH UW2
 zumba Z UH1 M B AH
 yeet Y IY1 T
-latte L AA1 T EY2
 chatbot CH AE1 T B AA2 T
 chatbots CH AE1 T B AA2 T S
 yoghurt Y OW1 G ER T
@@ -691,3 +690,5 @@ dalai D AA1 L AY2
 hannover HH AA1 N OW2 V ER
 pte P R AY1 V AH T
 buenos B W EY1 N AH S
+lyons L AY1 AH N Z
+lemming L EH1 M IH NG

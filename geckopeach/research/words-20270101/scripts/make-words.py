@@ -28,7 +28,7 @@ subprocess.run(['node', here + '/routes.mjs', engine, words, res], check=True); 
 fix = lambda s: [p + '0' if p in ('IH', 'AH', 'ER', 'IY') else p for p in s.split(' / ')[0].split()]
 rough = lambda ph: re.sub(r'[A-Z]+[02]', '@', ' '.join(ph))  # only the weak vowels are not compared
 for (w, k, cap), (_, route, now, _, _) in zip(F, json.load(open(res))):
-    if route in ('list', 'repaired', 'more') or not re.fullmatch(r"[a-z]{3,}", w): continue
+    if route in ('list', 'repaired', 'more') or not re.fullmatch(r"[a-z]{3,}", w) or w == 'usd': continue
     us, gb = get(US, w, cap), get(GB, w, cap)
     if not us or same(fix(now), us) or gb and same(fix(now), gb, True) or re.search(r'R R|R L|DD|([A-Z]+) \1( |$)', ' '.join(us)): continue
     if rough(fix(now)) == rough(us): continue

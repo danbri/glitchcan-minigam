@@ -458,7 +458,6 @@ sudoku S UW D OW1 K UW
 pikachu P IY1 K AH CH UW2
 zumba Z UH1 M B AH
 yeet Y IY1 T
-latte L AA1 T EY2
 chatbot CH AE1 T B AA2 T
 chatbots CH AE1 T B AA2 T S
 yoghurt Y OW1 G ER T
@@ -686,6 +685,8 @@ dalai D AA1 L AY2
 hannover HH AA1 N OW2 V ER
 pte P R AY1 V AH T
 buenos B W EY1 N AH S
+lyons L AY1 AH0 N Z
+lemming L EH1 M IH0 NG
 nomes N OW1 M Z
 venusian V AH N UW1 S IY AH N
 sorrowfully S AO1 R AH F AH L IY
@@ -695,7 +696,6 @@ zarathustra Z EH2 R AH TH UW1 S T R AH
 eunuchs Y UW1 N AH K Z
 mammy M AE1 M IY
 nihilist N AY1 AH L AH S T
-usd AH2 S T
 despatched D IH S P AE1 CH T
 unendurable AH2 N AH N D UH1 R AH B AH L
 begone B AH G AO1 N

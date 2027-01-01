@@ -144,6 +144,7 @@ export class Words {
   }
   // "updates", if "update" is in the small list; "records": both forms of "record"
   repaired(word) {
+    if (this.list.sounds(word) && !/(s|'|ed|ing|ly|ness)$/.test(word)) return '' // not unit + y, undertake + r
     return this.ended(word, (base) => (this.list.line(base) && this.more.get(base)) || (word === base + 's' && this.list.line(base).includes(' / ') && this.list.line(base).split(' +')[0]))
   }
   ended(word, known = (base) => this.more.get(base) || this.list.sounds(base)) {
@@ -339,8 +340,8 @@ const TWO = {
   lives(words, i) {
     const [before, after] = [back(words, i), words[i + 1]?.lower || '']
     if (/^(he|she|it|who|that|which|nobody|everyone|everybody|someone|one|now|still|family|mother|father|mum|mom|dad|sister|brother|son|daughter|wife|husband|aunt|uncle|friend|grandmother|grandfather|population|man|woman)$/.test(before)) return 'L IH1 V Z'
-    if (/^(this|each|another|a|an|every|one)$/.test(before) && many && !closed) return /^(this|each|another|one)$/.test(before) ? 'verb' : 'noun'
-  if (A.has(before) || PLACE.has(before) || nameOf(before)) return 'L AY1 V Z'
+    if (/^(this|each|another)$/.test(before) && /^(in|here|there|alone|next|with|near)$/.test(after)) return 'L IH1 V Z'
+    if (A.has(before) || PLACE.has(before) || nameOf(before)) return 'L AY1 V Z'
     return /^(in|with|near|here|there|alone|somewhere|abroad|together|on|at|next|under|nearby|by|up|down|only|happily)$/.test(after) ? 'L IH1 V Z' : 'L AY1 V Z'
   },
   use(words, i) {
@@ -351,7 +352,7 @@ const TWO = {
   lead: (words, i) => (/^(of)$/.test(back(words, i)) || LEAD_THING(words[i + 1]?.lower) ? 'L EH1 D' : 'L IY1 D'),
   wind: (words, i) => (kindOf(words, i) === 'verb' && (i === 0 || BEFORE_VERB.has(back(words, i))) ? 'W AY1 N D' : 'W IH1 N D'),
   winds: (words, i) => (/^(he|she|it|which|that|road|path|river|stream|trail|and)$/.test(back(words, i)) && /^(its|up|down|through|around|along|round|the)$/.test(words[i + 1]?.lower) ? 'W AY1 N D Z' : 'W IH1 N D Z'),
-  wound: (words, i) => (/^(up|down|round|around|through|its|his|her|their|the|tightly|along|back)$/.test(words[i + 1]?.lower) && kindOf(words, i) !== 'noun' ? 'W AW1 N D' : 'W UW1 N D'),
+  wound: (words, i) => (/^(many|up|down|round|around|through|its|his|her|their|the|tightly|along|back)$/.test(words[i + 1]?.lower) && !A.has(back(words, i)) ? 'W AW1 N D' : 'W UW1 N D'),
   tear: (words, i) => (kindOf(words, i) === 'verb' || i === 0 && OBJECT.has(words[1]?.lower) || /^(up|down|apart|off|open|into|out|through|it|them|in)$/.test(words[i + 1]?.lower) ? 'T EH1 R' : 'T IH1 R'),
   tears: (words, i) => (/^(he|she|it|that|which|who)$/.test(back(words, i)) || /^(up|apart|off|it|them|through)$/.test(words[i + 1]?.lower) ? 'T EH1 R Z' : 'T IH1 R Z'),
   close(words, i) {
