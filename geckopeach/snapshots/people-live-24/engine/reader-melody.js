@@ -1,6 +1,6 @@
 // More inputs for the melody of many readers (`tune` in the data of a person): what kind of words these are, how usual they are, which were said
 // before, and the place of the sentence in its paragraph. The network, and why: research/reader-melody-20261231/README.md
-import { clip, kindsOfParts, layer, sum } from './geckospeach.js?v=20270101words'
+import { clip, kindsOfParts, layer, sum } from './geckospeach.js?v=20270101words2'
 
 const cap = (v, most) => Math.min(v, most) / most
 const one = (test) => (test ? 1 : 0)

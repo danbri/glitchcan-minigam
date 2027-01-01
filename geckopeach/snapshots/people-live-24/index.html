@@ -24,10 +24,9 @@ fieldset label, .dial label, .dial b, input { user-select: none; -webkit-user-se
   <p class="back"><a href="../../">Back to the voice</a></p>
   <h1>More words said right</h1>
   <p><strong>A trial of 1 January 2027. No person has judged these voices yet.</strong></p>
-  <p><strong>Why:</strong> one wrong word in a paragraph makes a voice sound like a machine. Until now our voices said 3 to 9 words in 1,000 wrong in everyday text, and 12 to 16 in news with many names.</p>
+  <p><strong>Why:</strong> one wrong word in a paragraph makes a voice sound like a machine. Until now our voices said 3 to 9 words in 1,000 wrong in everyday text, and 12 to 16 in 1,000 in news with many names.</p>
   <p><strong>New:</strong> in new test texts it is now about 1 wrong word in 1,000, and about 2 in news. Examples: "used to", "records", "updates", "re-entered", "footballer", "organised", many names, and web addresses.</p>
-  <p><strong>What does not change:</strong> the voices themselves. A text whose words were right before almost always gives exactly the same sound.</p>
-  <p><strong>A new fault, not repaired yet:</strong> some common phrases were right and are wrong now, about 1 word in 10,000. Examples: "I have to read this", "where Tom lives", "from hand to mouth". The repair is in work.</p>
+  <p><strong>What does not change:</strong> the voices themselves. A text whose words were right before almost always gives exactly the same sound: about 1 of 100 changed words went from right to wrong.</p>
   <p><strong>What is still wrong:</strong> rare names, and words with two sounds ("live", "close", "read") in some sentences. If you hear a wrong word, please tell us the sentence.</p>
   <p>Your browser makes the sound now, from your text. No recording is played, and no text leaves your device.</p>
 </header>
@@ -89,15 +88,16 @@ fieldset label, .dial label, .dial b, input { user-select: none; -webkit-user-se
 
   <details>
     <summary>The results of the measures, and what this is</summary>
-    <p><strong>How we counted:</strong> 2,890 new sentences with 35,563 words: everyday sentences, dialogue, news and stories. We compared the sounds of each word with two other word lists and looked at each difference. Before: 393 words were wrong, 11 in 1,000. Now: 43, about 1 in 1,000. In news it was 16 and is 2. We do not count another correct accent as a fault. We also left out small faults, for example one weak vowel; with them it was 15 and is 3.</p>
+    <p><strong>How we counted:</strong> 2,890 new sentences with 35,563 words: everyday sentences, dialogue, news and stories. We compared the sounds of each word with two other word lists and looked at each difference. Before: 393 words were wrong, 11 in 1,000. Now: about 35, or 1 in 1,000. In news it was 16 and is 2. We do not count another correct accent as a fault. We also left out small faults, for example one weak vowel.</p>
     <p><strong>What is repaired:</strong> words with two sounds ("I used to", "the records", "she read it"), words with a hyphen ("re-entered"), British spelling ("organised"), endings ("footballer", "whimpered"), many names, short forms (UN, Mon., 10 p.m.), web addresses, and words with the stress in the wrong place ("updates", "email").</p>
+    <p><strong>Did we break right words?</strong> A few. In 20,000 chat messages that we had not used before, 4,523 words changed, and about 45 of them (1 in 100) went from right to wrong. We then repaired most of these.</p>
     <p><strong>How:</strong> first rules, then a list of about 1,400 words. For a word that is in no list, a very small network guesses the sounds from the letters. It gets about 6 of 10 such words right; the rule before it got 2 of 10.</p>
-    <p><strong>What is still wrong:</strong> mostly rare names from news. Some words with two sounds are still wrong in some sentences, because the page sees only the words near them and does not understand the text. The page is about 100 kilobytes heavier to load.</p>
-    <p><strong>An independent check</strong> counted again in other texts. Short everyday sentences: 3.3 wrong words in 1,000 before, 0.8 now. News: 12 before, 1 now. Old books: 11 before, 2 now. It also found the new fault that we name at the top of this page.</p>
+    <p><strong>What is still wrong:</strong> mostly rare names from news. Some words with two sounds are still wrong in some sentences ("I read", "a bow", "an upset"), because the page sees only the words near them and does not understand the text. The page is about 100 kilobytes heavier to load.</p>
+    <p><strong>An independent check</strong> of the first form of this page counted in other texts. Short everyday sentences: 3.3 wrong words in 1,000 before, 0.8 then. News: 12 before, 1 then. Old books: 11 before, 2 then. It found common phrases that we had made wrong ("I have to read this", "where Tom lives", "from hand to mouth"). These are repaired here. A second check is in work.</p>
     <p><strong>Not tested:</strong> an iPhone, Safari, and the ear of a person. The faults were judged by a computer, not by a person, and the computer knew which version was new.</p>
     <p>Small networks choose the times, the melody and the sound of each word, and set the shape of the mouth in a model of the human throat, mouth and nose. The model then makes the sound. A small network changes the size of each pulse of the vocal folds. This part is not physics. It learned from Kokoro.</p>
     <p>The networks learned from the speech of Kokoro (Kokoro-82M, voices am_michael and af_heart, Apache 2.0) and from CMU ARCTIC, free recordings of real readers (copyright 2003 Carnegie Mellon University). The levels come from VCTK (University of Edinburgh, CC BY 4.0), HiFi-TTS (NVIDIA, CC BY 4.0) and LibriTTS (CC BY 4.0). The dictionary comes from CMUdict (Carnegie Mellon University), and about 700 more words from the word lists of misaki (Apache 2.0). None of them takes part when these voices speak.</p>
-    <p><a href="https://github.com/danbri/glitchcan-minigam/blob/wip/geckospeach-words/geckopeach/research/words-20270101/README.md">The record of this work</a></p>
+    <p><a href="https://github.com/danbri/glitchcan-minigam/blob/wip/geckospeach-words2/geckopeach/research/words-20270101/README.md">The record of this work</a></p>
     <p class="back"><a href="../people-live-23/">The page before: louder short questions</a></p>
   </details>
 </main>
@@ -109,7 +109,12 @@ function notLoaded(text) {
   const error = document.getElementById('error')
   if (!/did not load/.test(error.textContent)) error.textContent = text
 }
+function late() {
+  if (!window.pageStarted || /^Loading/.test(document.getElementById('state').textContent)) notLoaded('Loading takes long. Check the connection, then load the page again.')
+}
+setTimeout(late, 20000)
 document.querySelector('.live').addEventListener('click', function (e) {
+  setTimeout(late, 20000)
   if (!window.pageStarted && e.target.tagName === 'BUTTON') notLoaded('The page is not ready. Wait a moment and press again. If that does not help, load the page again.')
 })
 </script>
@@ -125,7 +130,7 @@ let code = null
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const chosen = (name) => document.querySelector(`[name=${name}]:checked`).value
-const load = () => (code ||= import('./engine/new-voice.js?v=20270101words').then(({ NewVoice }) => {
+const load = () => (code ||= import('./engine/new-voice.js?v=20270101words2').then(({ NewVoice }) => {
   NewVoice.preload().then((s) => (speaker = s), () => {}) // a fault is told at the press
   return NewVoice
 }).catch((e) => {

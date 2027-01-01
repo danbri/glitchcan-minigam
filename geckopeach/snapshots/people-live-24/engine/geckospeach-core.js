@@ -10,7 +10,7 @@
 // Read nextSample() first, then tubeStep(). The other parts set up what these two use.
 // Hear it: https://danbri.github.io/glitchcan-minigam/geckopeach/
 
-import { PulseFilter } from './correction.js?v=20270101words'
+import { PulseFilter } from './correction.js?v=20270101words2'
 
 // THE CORE LOOP: one sample of sound.
 export function nextSample(voice) {

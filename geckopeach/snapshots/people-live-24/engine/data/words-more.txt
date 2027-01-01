@@ -585,11 +585,6 @@ mm M AH1 M
 umm AH1 M
 uhh AH1
 ugh AH1 G
-shh SH ER1
-brr B ER1
-psst P IH1 S T
-tsk T IH1 S K
-pfft F IH1 T
 aargh AA1 R G
 argh AA1 R G
 phew F Y UW1
@@ -1393,3 +1388,52 @@ tampere T AE1 M P ER AH
 cruzeiro K R AH Z EH1 R OW
 seychellois S EY2 SH EH L W AA1
 bilaterals B AY2 L AE1 T ER AH L Z
+combine K AA1 M B AY2 N / K AH M B AY1 N
+compress K AA1 M P R EH2 S / K AH M P R EH1 S
+converse K AA1 N V ER2 S / K AH N V ER1 S
+recount R IY1 K AW2 N T / R IH K AW1 N T
+muffet M AH1 F AH T
+tuffet T AH1 F AH T
+livy L IH1 V IY
+loughborough L AH1 F B ER OW
+framlingham F R AE1 M L IH NG AH M
+fajita F AH HH IY1 T AH
+fajitas F AH HH IY1 T AH Z
+buffet B AH F EY1
+buffets B AH F EY1 Z
+nominate N AA1 M AH N EY2 T
+curate K Y UH1 R AH T / K Y UH R EY1 T
+progresses P R AH G R EH1 S IH Z
+jagged JH AE1 G IH D
+arithmetic ER IH1 TH M AH T IH K
+moped M OW1 P EH2 D
+mopeds M OW1 P EH2 D Z
+celtic K EH1 L T IH K
+shh SH
+shhh SH
+hmph HH AH1 M F
+grr G ER1
+grrr G ER1
+brr B ER1
+pfft P F T
+psst P S T
+tsk T IH1 S K
+wisteria W IH S T IH1 R IY AH
+aikido AY K IY1 D OW
+midori M IH D AO1 R IY
+biwa B IY1 W AH
+debarred D IY B AA1 R D
+gaol JH EY1 L
+insoles IH1 N S OW2 L Z
+consort K AA1 N S AO2 R T / K AH N S AO1 R T
+interchange IH1 N T ER CH EY2 N JH / IH2 N T ER CH EY1 N JH
+expatriate EH2 K S P EY1 T R IY AH T
+implement IH1 M P L AH M AH N T / IH1 M P L AH M EH2 N T
+supplement S AH1 P L AH M AH N T / S AH1 P L AH M EH2 N T
+postulate P AA1 S CH AH L AH T / P AA1 S CH AH L EY2 T
+insert IH1 N S ER2 T / IH2 N S ER1 T
+podcast P AA1 D K AE2 S T
+podcasts P AA1 D K AE2 S T S
+yr Y IH1 R
+yrs Y IH1 R Z
+rerelease R IY1 R IH L IY2 S / R IY2 R IH L IY1 S
