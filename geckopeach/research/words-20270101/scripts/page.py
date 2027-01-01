@@ -30,7 +30,8 @@ sub('<script type="module">\n', '''<script>
 // This script needs no other file. It speaks up if the voice script below does not start.
 function notLoaded(text) {
   document.getElementById('state').textContent = ''
-  document.getElementById('error').textContent = text
+  const error = document.getElementById('error')
+  if (!/did not load/.test(error.textContent)) error.textContent = text
 }
 document.querySelector('.live').addEventListener('click', function (e) {
   if (!window.pageStarted && e.target.tagName === 'BUTTON') notLoaded('The page is not ready. Wait a moment and press again. If that does not help, load the page again.')

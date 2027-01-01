@@ -1,4 +1,4 @@
-4997 sentences, 71050 words; 994 sentences changed, 1318 places, 1090 kinds
+4997 sentences, 71050 words; 995 sentences changed, 1319 places, 1091 kinds
 12 sometimes S.AH0.M.T.AY1.M.Z -> S.AH1.M.T.AY2.M.Z [Come to Goa sometimes.]
 11 used Y.UW1.Z.D -> Y.UW1.S.T [d the chef at this restaurant used to cook for royalty.]
 11 wikinews W.IH1.K.IH0.N.UW0.S -> W.IH1.K.IY0.N.UW2.Z [Wikinews interviewed businessman Don Blankenship, 2020 presidential nominee]
@@ -556,6 +556,7 @@
 1 newfoundlander N.UW1.F.AW0.N.D.L.AE0.N.D.ER0 -> N.UW1.F.AH0.N.D.L.AH0.N.D.ER0 [was fixed because Sharpe is a Newfoundlander.]
 1 malian M.AE1.L.IH0.AE0.N -> M.AA1.L.IY0.AH0.N [One Malian soldier, and one soldier from Botswana were also killed in the r]
 1 assane AE1.S.EY0.N -> AH0.S.EY1.N [id, according to AU spokesman Assane Ba.]
+1 one zero => ten W.AH1.N | Z.IH1.R.OW0 -> T.EH1.N [Events included a 'study-in' at the Edinburgh Liberal Democrat headquarters]
 1 palikot's P.AE1.L.IH0.K.AA0.T.S -> P.AE1.L.IH0.K.AA2.T.S [ish Parliament members of the Palikot's Movement donned Guy Fawkes masks in]
 1 gbagbo G.B.AE1.G.B.AA0 -> G.B.AE1.G.B.OW0 [President Laurent Gbagbo, who attended Saturday's ceremonial bonfire of wea]
 1 nguyen N.UW0.Y.EH1.N -> W.IH1.N [Mr Nguyen said Mr Costello appeared to be aligning himself with the "now di]

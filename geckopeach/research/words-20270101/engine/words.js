@@ -54,6 +54,7 @@ export function prepared(text, words) {
   t = t.replace(/(^|\s)@(?=\w)/g, '$1at ').replace(/(^|\s)@(?=\s)/g, '$1at')
   t = t.replace(/\b([CF])#/g, '$1 sharp').replace(/#(?=[A-Za-z])/g, ' hashtag ')
   t = t.replace(/(?<!\d\s?)%/g, ' percent ')
+  t = t.replace(/(?<![\d.:,])(\d\d)(?=\s?[ap](\.m\.|m\b))/gi, '$1:00') // "10 p.m.": ten, not one zero
   // rock 'n' roll; re-enter: one word
   t = t.replace(/(\w) '?n' (?=\w)/gi, '$1 an ').replace(/\bre-(?=[a-z]{3})/gi, (m) => m.slice(0, 2) + "'")
   for (const [form, long] of SHORT) t = t.replace(form, (m, i, all) => (AFTER_NUMBER.test(all.slice(0, i)) || (NEEDS_NAME.test(m) && !/^\s*[A-Z\d]/.test(all.slice(i + m.length))) ? m : long))
