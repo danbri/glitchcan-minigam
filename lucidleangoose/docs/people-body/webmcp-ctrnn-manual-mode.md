@@ -574,3 +574,13 @@ At .45 the pressure centre had passed the mass centre by 25 ms. At 100 ms right 
 After reloading the viewer, reconstruct the same initial state and check tick 384 against the CSV. Edit only the six outgoing coefficients from central cell 41 (lateral velocity) to muscles 15, 51, 32, 33, 68, 69. Use absolute values .4744, −.4744, −.085, −.085, .085, .085 respectively. Leave the weights in place, with no clamps. At 200 ms, velocity reached 46.3 mm/s and roll −3.15°. By 600 ms roll had reached +14.76°. Restart with the same weights active from tick zero. Roll reached +34.18° by 1.6 seconds. Restore the original six values (−.0756, .0756, 0, 0, 0, 0) and restart.
 
 The controller can recruit sufficient force from sensor input. Switching the connections on during a fall supplies timing information from the operator. The restart is the autonomous test and fails. Keep this intervention out of the learner and judge PPO on complete trajectories.
+
+### How the pelvis moves without direct muscle effort on the base
+
+A muscle spans two parts of the same body. Translating or rotating the whole body together leaves its length unchanged. Its tension therefore contributes zero direct generalized force on the six floating coordinates. Adding the muscle moment to a pelvis row as well as the joint would inject an external force or torque.
+
+1. [Anatomy](../../src/engine/ana/anatomy-gpu.js) builds a coupled spatial inertia matrix. A joint has entries for its ancestors, including the six base coordinates.
+2. [Mechanics](../../src/engine/ana/mechanics-gpu.js) sends tension times signed moment arm to joint row `j + 6`. During factorization each descendant contributes to the right-hand side of the ancestor equations through `rhs[j] -= x * rhs[i]`. Those six rows are free to respond.
+3. [Contacts](../../src/engine/ana/contacts-gpu.js) apply ground impulses through the coupled velocity Jacobian, recover all velocities and integrate the pelvis position and quaternion. The transport pass reconciles net momentum after gravity, pushes and ground reactions. It has no target pose.
+
+In the matched hip62 trial, pelvis roll was −0.448° after 25 ms versus −0.339° without intervention. At 200 ms it was −1.049° versus −0.516°. The right foot carried 86.5% versus 61.1% of support. These observations combine internal reaction and contact. They do not isolate either contribution. The parent table test checks all 82 joint chains on six bodies. The shader test checks the intended source operations. Neither proves the numerical accuracy of the full solve.

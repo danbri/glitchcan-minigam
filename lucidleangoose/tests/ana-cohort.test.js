@@ -2,13 +2,32 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { bodies, cohort, interpolate, loadBody } from '../scripts/ana-cohort.mjs'
-import { linkCount, modelWords, muscleCount, secondsPerTick, solverHz } from '../src/engine/ana/anatomy-gpu.js'
+import { jointCount, linkCount, modelWords, muscleCount, secondsPerTick, solverHz } from '../src/engine/ana/anatomy-gpu.js'
 import { directMotorWGSL } from '../src/engine/ana/motor-gpu.js'
 import { mechanicsWGSL } from '../src/engine/ana/mechanics-gpu.js'
 import { replayMuscles as replay } from '../scripts/ana-muscle-replay.mjs'
 import { cells, features, silentMuscles } from '../src/engine/ana/ctrnn-gpu.js'
 
 const create=bodies(new WebAssembly.Module(readFileSync(new URL('../src/engine/ana/controller.wasm',import.meta.url))))
+
+test('every joint in the GPU parent table reaches all six floating pelvis coordinates',()=>{
+  const end=6+jointCount
+  const check=physical=>{
+    // parentOf in mechanics-gpu.js reads this table from controller.wasm.
+    for(let joint=6;joint<end;joint++){
+      const chain=new Set()
+      for(let row=joint;row!==end;row=physical[7820+row]){
+        assert.ok(Number.isInteger(row)&&row>=0&&row<end&&!chain.has(row),'invalid parent chain')
+        chain.add(row)
+      }
+      assert.deepEqual([...chain].slice(-6),[5,4,3,2,1,0])
+    }
+  }
+  for(const spec of cohort(417,0,true,8))check(create(spec).condition.physical)
+  const broken=create(cohort(417,0,true,8)[0]).condition.physical.slice()
+  broken[7820+23]=end
+  assert.throws(()=>check(broken),assert.AssertionError)
+})
 
 test('every batch retains a rotating reference, and varies strength, shape, wind and terrain independently of PPO',()=>{
   for(let id=0;id<24;id++){

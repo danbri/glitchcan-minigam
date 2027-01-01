@@ -7,6 +7,23 @@ import { mechanicsWGSL } from '../src/engine/ana/mechanics-gpu.js'
 import { muscleCount } from '../src/engine/ana/anatomy-gpu.js'
 import { checkDirectPolicy as audit } from '../scripts/ana-check-policy.mjs'
 
+test('internal muscle effort enters the joint rows and propagates through the articulated solve',()=>{
+  const check=source=>{
+    const code=source.replace(/\/\/[^\n]*/g,'').replace(/\s/g,'')
+    for(const step of [
+      'fneffort(j:u32,t:f32){work[id].rhs[j+6]+=t;}',
+      'effort(j,next*r);',
+      'work[id].matrix[nd*j+k]=pairing(axisOf(k),f);',
+      'work[id].rhs[j]-=x*work[id].rhs[i];',
+      'velocity[j]+=dot(work[id].jac[start+j],f);',
+      'save(velIndex(i),v);',
+    ])assert.ok(code.includes(step),step)
+  }
+  check(mechanicsWGSL)
+  assert.throws(()=>check(mechanicsWGSL.replace('rhs[j+6]+=t','rhs[j]+=t')),assert.AssertionError)
+  assert.throws(()=>check(mechanicsWGSL.replace('rhs[j]-=x','rhs[j]-=0.')),assert.AssertionError)
+})
+
 test('independent intentions can be mixed, released and never name actuators',()=>{
   assert.equal(new Set(goals).size,25)
   const request={walk:.8,slow:.3,left:.15,careful:1}
