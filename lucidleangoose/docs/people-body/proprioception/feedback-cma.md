@@ -1,6 +1,6 @@
 # CMA-ES on the 20 gains of recipe 201
 
-Status: **seeds 1 and 2 complete; the seed 2 text is in progress**. The protocol below was written before the first generation, on 1 January 2027.
+Status: **seeds 1 and 2 complete. Both failed the primary test; both delay the fall.** The protocol below was written before the first generation, on 1 January 2027.
 
 ## Question
 
@@ -59,8 +59,63 @@ These were not in the protocol.
 | Right | 0.192 | 0.508 | 0.379 |
 | Left | 0.458 | 0.517 | 0.442 |
 
-Recipe 201 held 1.287, 0.625, 0.671 and 0.771 s live in the same test. CMA-ES thus improved the forward and backward response and made the sideways response worse. To the right and left, live feedback is worse than the replay. Pelvis spin ends most of the short sideways holds.
+Recipe 201 held 1.287, 0.625, 0.671 and 0.771 s live in the same test. CMA-ES thus improved the forward and backward response and made the sideways hold shorter. To the right and left, the live hold is shorter than the replay hold. **This does not mean that feedback harms her:** see "Hold is not the same as staying up" below. Pelvis spin ends most of the short sideways holds.
 
 ### Interpretation
 
 The score rose while the hold did not: on the held-out sets the score increased by 1.1 to 1.4. The score also rewards late posture and the absence of falls and impacts inside the window. A later fall gives points although the body no longer passes the stance checks. The step size did not shrink (0.50 to 0.52), so the search had not converged after 25 generations.
+
+## Seed 2 result
+
+**The primary test failed again, and here the hold is shorter.** [Recipe](feedback-cma-2.json) · [search state](cma/cma-2.json) · [comparison](cma/eval-2.json) · [5 s trials](cma/long-2.json)
+
+| 24 held-out lanes, 2.8 s | Recipe 201 | CMA-ES seed 2 | Difference (95 % interval) |
+| --- | ---: | ---: | ---: |
+| Mean longest hold, s | 1.360 | 1.223 | -0.137 (-0.261 to -0.006) |
+| Stance quality | 0.551 | 0.670 | +0.119 (0.102 to 0.137), better in 24 of 24 |
+| Falls | 9 | 0 | |
+| Standing at the end | 0 | 0 | |
+
+| Different trials | n | Hold 201, s | Hold CMA-ES, s | Difference (95 % interval) |
+| --- | ---: | ---: | ---: | ---: |
+| All | 21 | 1.263 | 1.130 | -0.133 (-0.279 to 0.016) |
+| Quiet | 5 | 1.650 | 1.774 | +0.125 (-0.066 to 0.325) |
+| Pushed | 16 | 1.143 | 0.929 | -0.214 (-0.367 to -0.034) |
+
+## Both seeds, 8 s trials
+
+Added after the results, on the 21 different held-out trials. [CMA-ES data](cma/long-8s.json) · [recipe 201 and the 20 s trial](cma/long-8s-201.json)
+
+| | Recipe 201 | Seed 1 | Seed 2 |
+| --- | ---: | ---: | ---: |
+| Falls before 5 s | 21 of 21 | 20 of 21 | 14 of 21 |
+| Falls before 8 s | 21 of 21 | 21 of 21 | 20 of 21 |
+| Mean time to the fall, s | 2.83 | 3.77 | at least 4.60 |
+| Mean peak head load, body weights | 6.8 | 7.3 | 7.1 |
+
+- **No recipe stands.** The one body that did not fall in 8 s (seed 2, set 3, `push-2`) fell at 9.99 s in a 20 s trial.
+- **That body leaned, then stopped.** At 5 s the feet carried all of the load, the speed was 0.002 and the up value was 0.834, which is a lean of about 33 degrees. The stance check needs more than 0.93, about 22 degrees. Most of the bodies show a similar lean at 2 to 3 s.
+- **Lean and spin end the hold.** The checks that end the longest hold are the lean (12 and 11 bodies), pelvis spin (7 and 9) and foot slip (2 and 1).
+
+## Hold is not the same as staying up
+
+`ana-balance-controls.mjs` with seed 2, 5 N s, reference body (hold in s, maximum 1.7):
+
+| Direction | Live | Quiet replay | Held |
+| --- | ---: | ---: | ---: |
+| Forward | 0.654 | 0.433 | 0.312 |
+| Backward | 0.671 | 0.462 | 0.312 |
+| Right | 0.200 | 0.546 | 0.367 |
+| Left | 0.546 | 0.517 | 0.379 |
+
+To the right, the live hold is shorter than the replay hold, as with seed 1. But at the end of the recording (2 s) the live body is still up with both seeds (hip height 0.92 to 0.96). The replayed body is down or falling in all eight pushes (hip height 0.11 to 0.32). So live feedback keeps her up after all four pushes, outside the strict stance limits. The first seed 1 report said that the live sideways reaction is worse than no reaction. That is correct only for the hold, and it was misleading.
+
+## Conclusion
+
+1. CMA-ES on these 20 gains, with this score, does not improve the hold. Two seeds agree.
+2. It delays the fall: by about 0.9 s with seed 1 and at least 1.8 s with seed 2.
+3. The score is a probable cause: it rewards a late fall and accepts a lean. This is not tested.
+4. The two results are different (cosine 0.57 between the two gain changes, in step units). Both increase `sway`, `support`, `lean` and `seat`. Neither search had converged, so this is not the limit of the method.
+5. This is not a comparison with PPO. That needs PPO on the same gains, practice time and pushes.
+
+Proposed next search, not started: score the hold directly, penalise the lean, weight sideways pushes more, use longer trials, add a pelvis-spin feedback signal, and use different bodies in each held-out set.
