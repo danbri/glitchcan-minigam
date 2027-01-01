@@ -16,7 +16,7 @@ that were right before. The repair is small (rules only). Everything else on the
 | 156 hard sentences that I wrote (1,406 words) | about 46 (65) | about 15 (21) | |
 
 - **New faults (M).** In 201,607 everyday sentences (Tatoeba, 1.57 million words) 7,686 places changed their sounds.
-  I read the changed words with two sounds. About 165 of them went from right to wrong: about 2 % of the changes,
+  I read the changed words with two sounds. About 160 of them went from right to wrong: about 2 % of the changes,
   about 1 in 10,000 words. That is few in all, but they are in the most common phrases.
   In the small everyday set it was 5 of 141 changes (3.5 %), over the limit of 2 %.
 - **42 test sentences for these phrases** are in `check/must-pass.txt`: the old form has 40 right, the new form 3.
@@ -38,7 +38,7 @@ that were right before. The repair is small (rules only). Everything else on the
 | "to take a **close** look", "a **close** friendship" = "cloze"; "We **close** at noon" = "closs" | 7 | "to" up to five words before; "at" after |
 | "make a **bow**", "Bow your head", "Take a bow" (as in "bow and arrow") | 4 | default |
 | "**Which subject** do you like", "the police **suspect** that", "give **presents** to" | 8 | "which" before; noun default; "to" after |
-| "Where does **wind** come from", "**Let's wind up**", "**Let's use**" | about 6 | "does" and "let's" |
+| "Where does **wind** come from", "**Let's wind up**", "**Let's use**" | about 7 | "does" and "let's" |
 | "Classes **resume** on Monday", "Let's **resume**" = "résumé" | 2 | noun default |
 | "a **tear** in her eye", "the nurse **wound** my leg" | 3 | "in" after; default |
 | "The match is **live** on television" = "liv"; "Where does the band **live**?" = "lyve" | 1 | "on", "at", "in" after; the list with "band", "match" |
@@ -107,13 +107,13 @@ No error in 33 hard inputs (empty, only signs, other scripts, control signs, lon
 4. `close` before look, eye, friend, examination, analysis is the adjective; "close at" with a time is the verb.
 5. `minute`, `content`, `tear`, `live`, `used`, `let's`: as in the table. IT in capitals after DO, STOP, WANT, THAT'S is the word.
 6. "fig.", "Inc.", "Mon." at the end of a sentence keep the full stop.
-7. Run `check/must.py` (all 42 right), make `data/changed-5000.txt` again, and count right-to-wrong words on everyday sentences
+7. Run `node check/must.mjs <page folder>` (all 42 right), make `data/changed-5000.txt` again, and count right-to-wrong words on everyday sentences
    that nobody has used (not Tatoeba). Limit: 1 %.
 8. Correct the two sentences of the page text.
 
 ## Files
 
-`check/own150.txt` and `check/probes.txt` (my sentences), `check/must-pass.txt` and `check/must.py` (test for the repair),
+`check/own150.txt` and `check/probes.txt` (my sentences), `check/must-pass.txt` and `check/must.mjs` (test for the repair),
 `check/hard.mjs` (hard inputs), `check/page-more.mjs` (page faults), `check/count.py` (my count).
-The Python files read my scratch folder and do not run without it; `hard.mjs` and `page-more.mjs` do.
+`count.py` reads my scratch folder and does not run without it; the JavaScript files run.
 Free texts: Tatoeba (CC BY 2.0), Common Pile news (CC BY), Project Gutenberg and Ubuntu IRC (public domain). They are not in the repository.
