@@ -67,7 +67,7 @@ def fit(name, lm, seed):
             if near and d: o.append(1. - in_) # this neighbour is not there
         x = np.concatenate(o, 1)
         if lm == 'a': return x, np.zeros((len(i), 0), np.float32)
-        z = [.3 * q.L[q.J[i]].astype(np.float32).reshape(len(i), -1)]
+        z = [.3 * q.L[q.J[i]].astype(np.float32).reshape(len(i), 3 * q.L.shape[1])]
         if near: z += [.3 * q.L[np.where(q.i[np.clip(i + d, 0, len(q.i) - 1)] == q.i[i], q.word[np.clip(i + d, 0, len(q.i) - 1)], len(q.L) - 1)].astype(np.float32)[:, :128] for d in SHIFT if d]
         return x, np.concatenate(z, 1)
     T = [load(f'tr{k}') for k in range(4)]; off = np.cumsum([0] + [len(q.i) for q in T]); use = np.concatenate([q.kh & np.array([zlib.crc32(r.encode()) % 1000 < 1000 * part for r in q.who])[q.i] for q in T]); rows = np.flatnonzero(use); D = load('dev'); kd = D.kh | D.kv

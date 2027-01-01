@@ -72,3 +72,14 @@ Fits: under 90 minutes of PROCESSOR time in all, measured with the clock of the 
 - 00:23 UTC, **I, the smallest form of the small model** (M for the sizes, N for the quality): 23.0 MB, packed 16.2, as in the record. 7.6 MB of the 16.2 is the list of 30,522 pieces of words. With 8,000 pieces: about 10.7 MB packed, and 13.6 MB with the program. And the page does not have to wait: it can speak with today's melody until the model is there. So "the first sound comes 15 s later" is only the worst way to build it.
 - 00:31 UTC, **the fits of the record with my targets, my mix, my SE** (M, `check/scripts/his.py`, `check/data/his-fits.txt`): ratio of the middle model **1.061 (0.004)**, small 1.030, larger 1.041: the record is right. Books drawn again in place of readers: the same SE. **The book leak is there, but small:** chapters of books that are also in the learning or choice set 1.078 (0.008), all other chapters **1.057 (0.005)**. So the record is a little too kind to the language model, not too hard.
 - 00:40 UTC, **a stronger control without a language model** (M, my fits, new readers and books): if the small fit also sees the inputs of four syllables on each side, the control goes from `E` 0.2723 to 0.2760, ratio 1.013 (0.002). So a little of any gain is only "a wider look". On his 170 readers 1.009 (0.001).
+- 00:58 UTC, a fault of mine: the first start of the fits with the language model stopped at once (an empty part of a batch); started again at 00:52. No number was lost.
+- 01:02 UTC, **B, the main number on new readers and new books** (M, `mine.py`, one seed; 121 readers, 83,846 syllables; RoBERTa with full numbers, 4 layers, 384 numbers for each word, in place of 3 layers and 192):
+
+| arm | height | movement | `E` | ratio |
+|---|---|---|---|---|
+| `b+m+a` (control) | 0.374 (0.012) | 0.170 (0.009) | 0.2723 | 1 |
+| `b+m+a+aN` (control that also sees four syllables on each side) | 0.379 | 0.174 | 0.2762 | 1.014 (0.001) |
+| `b+m+a+M` | 0.402 (0.012) | 0.186 (0.009) | 0.2939 | **1.079 (0.005)** |
+| `b+m+a+aN+M` | 0.403 | 0.187 | 0.2949 | 1.083; to its own control 1.068 |
+
+  So the gain is a little larger than the record says (+0.022 in place of +0.015 in `E`), because more of the language model is used. It is far from 1.20. On the record's `test.clean` my ratio is 1.065 (0.007).
