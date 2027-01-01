@@ -15,7 +15,8 @@ questions.forEach((q, i) => {
 const { T, M, R } = count
 const same = count['-']
 console.log(`\nT ${T}, M ${M}, R ${R}, no difference ${same}, no answer ${count['?']}`)
-const part = R - M >= 2 ? 'the rhythm first' : M - R >= 2 ? 'the melody only' : 'melody and rhythm together'
+// 4 or more: a difference of 2 comes by guessing in 69 of 100 cases, 4 in 22 (../check.md)
+const part = R - M >= 4 ? 'the rhythm first' : M - R >= 4 ? 'the melody only' : 'melody and rhythm together (M and R are too near to each other to say which)'
 if (count['?']) console.log('Not all questions have an answer. The rule needs six.')
 else if (M + R >= 5 && !T) console.log(`YES (by guessing 9 %). Work on it: ${part}.`)
 else if (M + R >= 4) console.log(`PERHAPS (by guessing 59 %). No training. One more page with six new pairs, T against ${R > M ? 'R' : M > R ? 'M' : 'R (equal, so the form with both changes)'}. Work on it only if that form wins 5 of 6.`)

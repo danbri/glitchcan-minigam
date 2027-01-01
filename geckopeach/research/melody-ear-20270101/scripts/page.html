@@ -40,7 +40,8 @@ legend { padding: 0; margin-bottom: .5rem; font-weight: 600; }
 textarea { display: block; width: 100%; font: inherit; color: inherit; background: var(--panel); border: 2px solid var(--line); border-radius: .6rem; padding: .6rem .75rem; margin: .25rem 0 1rem; }
 #copy { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; width: 100%; }
 label.field { font-weight: 600; }
-.fault:empty { display: none; }
+.fault { margin: 0; font-weight: 600; } /* always there, so a screen reader hears the change */
+.fault:not(:empty) { margin-top: .75rem; }
 </style>
 </head>
 <body>

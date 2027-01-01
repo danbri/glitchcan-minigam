@@ -1,0 +1,9 @@
+"""python3 words.py <page folder>: words of the finished mp3 clips, clear; my reading: Whisper base, Parakeet, Zipformer, letters of wav2vec 2.0 without the text"""
+import sys, sherpa_onnx, re; from lib import *; from faster_whisper import WhisperModel
+h = lambda m: glob.glob(os.path.expanduser(f'~/.cache/huggingface/hub/{m}/snapshots/*/'))[0]; w = WhisperModel('base.en', device='cpu', compute_type='int8', cpu_threads=2); p = h('models--csukuangfj--sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8'); z = h('models--k2-fsa--sherpa-onnx-zipformer-gigaspeech-2023-12-12'); R = sherpa_onnx.OfflineRecognizer
+S = [R.from_transducer(encoder=p + 'encoder.int8.onnx', decoder=p + 'decoder.int8.onnx', joiner=p + 'joiner.int8.onnx', tokens=p + 'tokens.txt', num_threads=2, model_type='nemo_transducer'), R.from_transducer(encoder=z + 'encoder-epoch-30-avg-1.int8.onnx', decoder=z + 'decoder-epoch-30-avg-1.int8.onnx', joiner=z + 'joiner-epoch-30-avg-1.int8.onnx', tokens=z + 'tokens.txt', num_threads=2)]; c = lambda s: re.sub(r'[^a-z ]', '', s.lower().replace('-', ' ')).split(); I = {v: k for k, v in V.items()}
+for q in json.load(open(sys.argv[1] + '/key.json'))['questions']:
+    for a in 'ABC':
+        x = read(f"{sys.argv[1]}/clips/q{q['question']}-{a.lower()}.mp3").astype(np.float32); H = [' '.join(s.text for s in w.transcribe(x, language='en', beam_size=5)[0])]
+        for r in S: s = r.create_stream(); s.accept_waveform(16000, x); r.decode_stream(s); H.append(s.result.text)
+        k = net.run(None, {net.get_inputs()[0].name: ((x - x.mean()) / x.std())[None]})[0][0].argmax(1); H.append(''.join(I[v] for n, v in enumerate(k) if v and (n == 0 or k[n - 1] != v)).replace('|', ' ')); bad = [f'{n}: {t.strip()}' for n, t in zip(('Whisper base', 'Parakeet', 'Zipformer', 'letters'), H) if c(t) != c(q['text'])]; print(q['question'], a, q[a], 'all right' if not bad else ' || '.join(bad))

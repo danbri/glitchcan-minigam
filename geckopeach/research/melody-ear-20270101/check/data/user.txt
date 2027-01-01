@@ -1,0 +1,57 @@
+ok  tap plays 1A q1-a.mp3
+ok   ends, no button pressed 
+ok  tap plays 1B q1-b.mp3
+ok   ends, no button pressed 
+ok  tap plays 1C q1-c.mp3
+ok   ends, no button pressed 
+ok  tap plays 2A q2-a.mp3
+ok  tap plays 2B q2-b.mp3
+ok  tap plays 2C q2-c.mp3
+ok  tap plays 3A q3-a.mp3
+ok  tap plays 3B q3-b.mp3
+ok  tap plays 3C q3-c.mp3
+ok  tap plays 4A q4-a.mp3
+ok  tap plays 4B q4-b.mp3
+ok  tap plays 4C q4-c.mp3
+ok  tap plays 5A q5-a.mp3
+ok  tap plays 5B q5-b.mp3
+ok  tap plays 5C q5-c.mp3
+ok  tap plays 6A q6-a.mp3
+ok  tap plays 6B q6-b.mp3
+ok  tap plays 6C q6-c.mp3
+ok  text ME1: A C - B B A
+ok  clipboard "ME1: A C - B B A\nWrong: C in 3: a click and \"low\""
+ok  message Copied. Now paste it in your message.
+ok  after a reload 
+ok  in a new tab 
+ok  five quick taps: one plays, no fault text q2-b.mp3
+ok  touch target {"x":16,"y":-2234.078125,"width":111.328125,"height":64}
+ok  no sideways scroll 390 
+ok  no sideways scroll 320 
+ok  no form, key or repository path in the page 
+ok  asked files index.html
+ok  keys ME1: B B B B B B
+Play clip A of question 1 > Play clip B of question 1 > Play clip C of question 1 > q1 > Play clip A of question 2 > Play clip B of question 2 > Play clip C of question 2 > q2 > Play clip A of question 3 > Play clip B of question 3 > Play clip C of question 3 > q3 > Play clip A of question 4 > Play clip B of question 4 > Play clip C of question 4 > q4 > Play clip A of question 5 > Play clip B of question 5 > Play clip C of question 5 > q5 > Play clip A of question 6 > Play clip B of question 6 > Play clip C of question 6 > q6 > wrong > answer > copy
+- region "Question 1 of 6":
+  - heading "Question 1 of 6" [level=2]
+  - paragraph: The questions may have come vaguely in his mind.
+  - button "Play clip A of question 1": A
+  - button "Play clip B of question 1": B
+  - button "Play clip C of question 1": C
+  - alert
+  - group "Which one is least like a machine?":
+    - text: Which one is least like a machine?
+    - radio "A"
+    - text: A
+    - radio "B" [checked]
+    - text: B
+    - radio "C"
+    - text: C
+    - radio "No difference"
+    - text: No difference
+ok  no clipboard: text is selected Please select the text above and copy it. No answer yet: question 1, 2, 3, 4, 5, 6.
+ok  missing clip gives a message 
+ok  message can be seen where the person is 
+ok  then it plays and the message goes away 
+ok  no faults 
+all ok

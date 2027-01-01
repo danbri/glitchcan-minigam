@@ -1,0 +1,24 @@
+1 A R starts 0.174 s, rest 0.263 s, -24.4 LUFS, top 0.51, clicks 0 [], quiet inside 90 ms | [ -2.5  -5.  -10.8 -17.6 -17.1 -33.2] floor at start -176 dB
+1 B T starts 0.172 s, rest 0.237 s, -24.4 LUFS, top 0.50, clicks 0 [], quiet inside 110 ms | [ -3.   -4.4 -11.1 -16.5 -15.6 -31.6] floor at start -176 dB
+1 C M starts 0.172 s, rest 0.236 s, -24.4 LUFS, top 0.48, clicks 0 [], quiet inside 100 ms | [ -2.6  -4.9 -11.  -17.2 -16.4 -32.3] floor at start -175 dB
+2 A M starts 0.176 s, rest 0.246 s, -24.4 LUFS, top 0.48, clicks 0 [], quiet inside 240 ms | [ -2.9  -5.6 -14.1 -10.1 -11.7 -22.7] floor at start -174 dB
+2 B T starts 0.175 s, rest 0.248 s, -24.4 LUFS, top 0.59, clicks 0 [], quiet inside 290 ms | [ -3.5  -4.6 -13.5 -10.3 -12.1 -23. ] floor at start -171 dB
+2 C R starts 0.178 s, rest 0.254 s, -24.4 LUFS, top 0.54, clicks 0 [], quiet inside 210 ms | [ -3.   -5.1 -13.6 -10.8 -12.4 -23.4] floor at start -171 dB
+3 A T starts 0.167 s, rest 0.221 s, -24.4 LUFS, top 0.30, clicks 0 [], quiet inside 150 ms | [ -2.   -5.6 -13.  -17.5 -15.8 -30.2] floor at start -173 dB
+3 B R starts 0.166 s, rest 0.227 s, -24.4 LUFS, top 0.31, clicks 0 [], quiet inside 150 ms | [ -2.1  -5.5 -13.1 -16.8 -15.4 -30.4] floor at start -175 dB
+3 C M starts 0.164 s, rest 0.224 s, -24.4 LUFS, top 0.33, clicks 0 [], quiet inside 150 ms | [ -2.1  -5.5 -13.  -17.3 -15.2 -30. ] floor at start -173 dB
+4 A R starts 0.169 s, rest 0.256 s, -24.3 LUFS, top 0.42, clicks 0 [], quiet inside 340 ms | [ -2.2  -5.8 -13.7 -13.7 -13.6 -25.9] floor at start -172 dB
+4 B M starts 0.167 s, rest 0.240 s, -24.4 LUFS, top 0.36, clicks 0 [], quiet inside 500 ms | [ -2.3  -5.6 -13.8 -13.1 -13.3 -25.6] floor at start -169 dB
+4 C T starts 0.160 s, rest 0.245 s, -24.4 LUFS, top 0.36, clicks 0 [], quiet inside 530 ms | [ -2.6  -5.2 -13.6 -12.8 -13.3 -25.4] floor at start -180 dB
+5 A T starts 0.172 s, rest 0.241 s, -24.3 LUFS, top 0.41, clicks 0 [], quiet inside 330 ms | [ -2.8  -4.5 -10.8 -17.6 -16.4 -29.3] floor at start -177 dB
+5 B M starts 0.174 s, rest 0.250 s, -24.4 LUFS, top 0.36, clicks 0 [], quiet inside 320 ms | [ -2.9  -4.5 -10.9 -17.4 -16.3 -29.3] floor at start -176 dB
+5 C R starts 0.176 s, rest 0.250 s, -24.3 LUFS, top 0.41, clicks 0 [], quiet inside 300 ms | [ -2.9  -4.3 -11.3 -17.7 -16.3 -29.7] floor at start -176 dB
+6 A M starts 0.174 s, rest 0.247 s, -24.3 LUFS, top 0.79, clicks 1 [0.69], quiet inside 140 ms | [ -3.8  -3.8 -11.3 -12.5 -15.  -25.2] floor at start -173 dB
+6 B R starts 0.179 s, rest 0.247 s, -24.3 LUFS, top 0.80, clicks 0 [], quiet inside 130 ms | [ -4.   -3.5 -11.  -13.4 -15.9 -25.9] floor at start -174 dB
+6 C T starts 0.175 s, rest 0.251 s, -24.4 LUFS, top 0.70, clicks 1 [0.69], quiet inside 140 ms | [ -4.2  -3.3 -12.  -12.6 -15.2 -25.6] floor at start -174 dB
+M less T: mean [ 1.0000e-03  0.0000e+00  0.0000e+00 -9.0000e-03  0.0000e+00 -1.6667e+01
+  2.4300e-01 -3.7700e-01 -1.3000e-02 -1.4000e-02  8.1000e-02  4.0000e-03] SD [3.0000e-03 5.0000e-03 5.8000e-02 5.9000e-02 0.0000e+00 1.7951e+01
+ 2.2300e-01 3.4800e-01 4.0200e-01 3.6600e-01 4.4300e-01 3.9900e-01]
+R less T: mean [ 3.00e-03  9.00e-03  3.30e-02  2.30e-02 -1.67e-01 -5.50e+01  2.17e-01
+ -2.52e-01  9.60e-02 -4.35e-01 -3.81e-01 -5.60e-01] SD [3.0000e-03 9.0000e-03 4.7000e-02 4.6000e-02 3.7300e-01 6.5511e+01
+ 2.2700e-01 3.1200e-01 4.8900e-01 6.0600e-01 6.0000e-01 4.7500e-01]

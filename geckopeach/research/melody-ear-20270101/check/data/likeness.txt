@@ -1,0 +1,13 @@
+wT 20 clips | resnet ljm 0.186 | titanet aew 0.316 | eres2net ljm 0.156
+wM 20 clips | resnet ljm 0.207 | titanet aew 0.315 | eres2net ljm 0.169
+wR 20 clips | resnet ljm 0.197 | titanet aew 0.319 | eres2net ljm 0.159
+mT 20 clips | resnet jmk 0.203 | titanet aew 0.284 | eres2net jmk 0.169
+mM 20 clips | resnet jmk 0.217 | titanet jmk 0.277 | eres2net jmk 0.189
+mR 20 clips | resnet jmk 0.220 | titanet jmk 0.277 | eres2net jmk 0.180
+page mM 3 clips | resnet jmk 0.205 | titanet jmk 0.285 | eres2net jmk 0.209
+page mR 3 clips | resnet jmk 0.191 | titanet jmk 0.268 | eres2net jmk 0.208
+page mT 3 clips | resnet jmk 0.183 | titanet jmk 0.290 | eres2net jmk 0.195
+page wM 3 clips | resnet ljm 0.145 | titanet slt 0.303 | eres2net ljm 0.137
+page wR 3 clips | resnet ljm 0.192 | titanet slt 0.303 | eres2net ljm 0.125
+page wT 3 clips | resnet ljm 0.115 | titanet slt 0.304 | eres2net eey 0.102
+two different readers, highest: {'resnet': 0.53, 'titanet': 0.52, 'eres2net': 0.45}

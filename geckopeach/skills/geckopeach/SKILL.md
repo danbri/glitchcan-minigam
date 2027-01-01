@@ -2775,3 +2775,5 @@ Record: `research/melody-ear-20270101/README.md`. Blind page: `snapshots/melody-
 - **PocketSphinx puts borders in other places than our engine** (H 25 ms, L R W Y of the woman 17 ms). Ask it about our own sounds too, and take the difference away, before lengths of readers go into our voice.
 - **Three clips, one of them today's: guessing gives "one of the new ones" in two of three cases.** Count what guessing gives before you write a rule for the owner's answer.
 - Whisper in a short window sometimes writes a sentence two times. That is not a wrong word.
+- **Check of this page** (`research/melody-ear-20270101/check.md`): today's melody has r 0.77 with the mean of ten ARCTIC readers, one real reader 0.71 with the other nine; today's rhythm is also as near to the mean as a real reader. So measure a real reader against the other readers first: that is the scale for "near". Today's melody is too wide (9.8 semitones, readers 7.7 to 8.5) and ends too low.
+- A distance of the starts of the sounds can be one shift of the whole sentence: give it also without the shift.

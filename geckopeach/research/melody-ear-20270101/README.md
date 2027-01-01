@@ -73,7 +73,7 @@ The example in the job was "M or R chosen in at least 4 of 6: work on it". **Too
 | **Not clear:** 3 and 3 | 22 % | The gain is small, if there is one. No training, no second page |
 
 "By guessing" = a letter by lot in each question, never "no difference".
-Which part: `R` at least two times more often than `M` (difference 2 or more): the rhythm first. `M` 2 or more over `R`: the melody only. Else both together.
+Which part: `R` 4 or more over `M`: the rhythm first. `M` 4 or more over `R`: the melody only. Else both together. (Changed by the check on 1 January 2027, before any answer; it was "2 or more", which comes by guessing in 69 of 100 cases, 4 or more in 22. See `check.md`.)
 What the owner writes in "What sounds wrong?" goes before this table, if it names a fault of a clip.
 
 ## 7. Forecasts (I, before any number)
@@ -131,6 +131,7 @@ What the owner writes in "What sounds wrong?" goes before this table, if it name
 - **Words in clear speech:** all four recognisers hear all words of all 18 clips (two noises of the engine). No clicks in the 18 clips, if not in `T` itself (a0199, one).
 - **Bands** (`data/bands.txt`): `M` and `R` are within 0.7 dB of `T` in all bands up to 14 kHz on all 20 sentences; on the six sentences within 1.0 dB.
 - **Likeness** (M, `data/likeness.txt`; highest of the ten readers, three models; limit 0.35): all 20 sentences of a form together: woman `T` 0.19, 0.316, 0.16; `M` 0.21, 0.315, 0.17; `R` 0.20, 0.318, 0.16; man `T` 0.20, 0.284, 0.17; `M` 0.22, 0.277, 0.19; `R` 0.22, 0.276, 0.18. Three clips of the page: 0.31 or less. **All under 0.35.** The melody and the rhythm of the readers do not bring our voices nearer to one reader.
+- **See also `check.md`: an independent check, with small repairs of the page and of the rule.**
 - **The page** `snapshots/melody-ear-1/` (M, `data/page-test.txt`): all tests passed in Chromium at 390 pixels, also 320 pixels and text of two times the size, light and dark, keyboard, without storage. 1.0 MB of clips, all -24.3 LUFS, the same length in a question. I looked at both screenshots. WebKit of Playwright is not installed here: **Safari and an iPhone are not tested (N).**
 - 02:04 UTC, **opinion programs, for the record only** (M, `data/opinion.txt`, 20 sentences, SE over the sentences): woman `M` less `T`: UTMOS22 -0.004 (0.011), SCOREQ -0.013 (0.019), DistillMOS -0.043 (0.065); `R` less `T`: +0.014 (0.027), +0.003 (0.026), -0.053 (0.085). Man `M` less `T`: -0.021 (0.011), +0.011 (0.021), -0.038 (0.018); `R` less `T`: -0.028 (0.018), -0.008 (0.028), -0.032 (0.032). Only one of the 12 is 2 SE from 0, which is about what chance gives. They liked our melody more than that of a real reader before (`../reader-melody-20261231/`), so this is no vote against `M` or `R`.
 - 02:09 UTC, **words, all 20 sentences** (M, `data/words.txt`; 198 words, four recognisers, six noises at 0 dB): the table above. In clear speech 1.3 to 2.8 % in all forms, and most of it is the spelling "worshipped", the name Gregson and "re-entered", that our engine says as "ray entered" in `T` and `M` (a small fault of the word list, N: not repaired here).

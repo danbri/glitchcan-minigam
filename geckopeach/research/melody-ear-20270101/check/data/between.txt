@@ -1,0 +1,8 @@
+q1 a0185 w: M less T 1.8 st (without the last word 1.8, last word 1.9), middle +0.3 | R less M: letters 30 ms RMS, largest 80, steps 12 (largest 30); M less T letters 14 ms | last 80 ms of pitch under the middle T -5.2, M -3.1, R -3.3 | M outside: 
+q2 a0368 m: M less T 1.7 st (without the last word 1.7, last word 2.0), middle -0.4 | R less M: letters 44 ms RMS, largest 100, steps 13 (largest 50); M less T letters 8 ms | last 80 ms of pitch under the middle T -7.3, M -2.9, R -2.8 | M outside: 
+q3 a0125 w: M less T 1.6 st (without the last word 1.6, last word 1.8), middle +1.0 | R less M: letters 27 ms RMS, largest 80, steps 12 (largest 40); M less T letters 21 ms | last 80 ms of pitch under the middle T -5.2, M -3.6, R -3.8 | M outside: certain +1.9
+q4 a0088 m: M less T 2.5 st (without the last word 2.7, last word 1.9), middle -1.3 | R less M: letters 39 ms RMS, largest 170, steps 19 (largest 90); M less T letters 13 ms | last 80 ms of pitch under the middle T -6.4, M -3.6, R -3.3 | M outside: the -1.4; loaded, -3.3; his +0.0
+q5 a0336 w: M less T 1.6 st (without the last word 1.2, last word 3.9), middle +0.3 | R less M: letters 39 ms RMS, largest 80, steps 14 (largest 40); M less T letters 6 ms | last 80 ms of pitch under the middle T -6.0, M -2.5, R -2.4 | M outside: my -1.7
+q6 a0199 m: M less T 1.9 st (without the last word 1.9, last word 2.0), middle -1.6 | R less M: letters 34 ms RMS, largest 80, steps 12 (largest 30); M less T letters 6 ms | last 80 ms of pitch under the middle T -7.0, M -2.2, R -2.2 | M outside: prepared +1.0
+w 20 sentences: M less T, without the last word, last word, st; R less M, ms [ 2.2  2.   3.1 44.2]
+m 20 sentences: M less T, without the last word, last word, st; R less M, ms [ 2.   1.9  2.4 52.5]
