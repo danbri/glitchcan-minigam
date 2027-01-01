@@ -1,4 +1,4 @@
-# 178 new everyday sentences, written before reading engine/words.js, README.md section 11 or any output of the engine.
+# 179 new everyday sentences, written before reading engine/words.js, README.md section 11 or any output of the engine.
 # sentence | word=form in the order in the sentence. Forms: table in check/new150.mjs.
 Did you read my message this morning?|read=reed
 Can you read it back to me?|read=reed

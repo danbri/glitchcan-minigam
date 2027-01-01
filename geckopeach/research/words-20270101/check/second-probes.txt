@@ -1,0 +1,33 @@
+# Second check: places where the voice of the second round goes from right to wrong, or is wrong, by a general cause. Written AFTER reading words.js.
+# sentence | word | right sounds (ARPAbet, main stress) | old voice right?
+Does he use drugs? | use | Y UW1 Z | yes
+Does it use batteries? | use | Y UW1 Z | yes
+What does he use for bait? | use | Y UW1 Z | yes
+How does it record sound? | record | R AH K AO1 R D | no
+How does it produce heat? | produce | P R AH D UW1 S | no
+Did he object? | object | AH B JH EH1 K T | no
+It rained three days in a row because of the storm. | row | R OW1 | yes
+I've worked six days in a row with no break. | row | R OW1 | yes
+Just read your message, sorry. | read | R EH1 D | yes
+Already read that one. | read | R EH1 D | yes
+Ever read any Dickens? | read | R EH1 D | yes
+Finally read it last night. | read | R EH1 D | yes
+Close one eye. | close | K L OW1 Z | yes
+Close up the shop. | close | K L OW1 Z | yes
+Is it used to clean floors? | used | Y UW1 Z D | yes
+What is this used to make? | used | Y UW1 Z D | yes
+She had a brush that she used to comb her hair. | used | Y UW1 Z D | yes
+That paper tears really easily. | tears | T EH1 R Z | yes
+Her doll had dirt, stains, and tears on her dress. | tears | T EH1 R Z | yes
+The price increases every time I look. | increases | IH N K R IY1 S IH Z | yes
+Deer live in the woods behind us. | live | L IH1 V | yes
+Long Live the King. | live | L IH1 V | yes
+Yes not even close. He is the best. | close | K L OW1 S | yes
+What are the properties and uses of salt? | uses | Y UW1 S IH Z | yes
+Describe the unusual and surprising uses of vinegar. | uses | Y UW1 S IH Z | yes
+Write a table of content. | content | K AA1 N T EH N T | yes
+How can software project managers help? | project | P R AA1 JH EH K T | yes
+Don't you just hate those eating contests? | contests | K AA1 N T EH S T S | yes
+Did you do house chores? | house | HH AW1 S | yes
+The 4.1% US GDP growth was a surprise. | us | Y UW1 EH1 S | yes
+It feels icky. | icky | IH1 K IY | yes
