@@ -106,7 +106,7 @@ export function measure(path,blocks){
   if(Math.abs(best*dt-(stanceTrace(path).best?.ticks??0)*dt)>1e-9)throw Error('Stance limits differ from the recorder')
   // "last" is the stance at the end of the full trial, which needs no fall.
   const last=fall===null&&inside(path.at(-1).physics)
-  return {hold:best*dt,stance,soft,fall,head,last,tilt:tilt/(path.length-1)*180/Math.PI,seconds:blocks*16*dt}
+  return {hold:best*dt,stance,soft,fall,head,last,tilt:tilt/(path.length-1)*180/Math.PI,seconds:blocks*24*dt}
 }
 const mean=x=>x.reduce((a,b)=>a+b,0)/x.length
 export function score(rows){
