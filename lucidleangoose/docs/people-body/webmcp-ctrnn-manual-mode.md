@@ -414,3 +414,18 @@ In the edited live tab run the same quiet trial as above, changing only `strengt
 | 200% | 1,070 | 0.974 m | 47.7° | 0.427 m/s |
 
 Notice how high the pelvis stays even as the shoulders tip and the centre of mass accelerates sideways. The muscles can lift the body. Direction and timing of the correction matter.
+
+### Isolate force capacity from neural compensation
+
+Run `node scripts/ana-balance-controls.mjs 1008 --strength` from `lucidleangoose/`. The [recorded comparison](proprioception/strength-replay.jsonl) used local Chromium with software WebGPU. Each lane starts at rest with the same reference body. The first pass uses normal neural feedback. The second replays the time-varying 100% excitation sequence from tick zero at each strength. The script checks the strength in the solver observation and exact equality of all 150 commands and delayed activation values against the reference on all 481 samples. At 100% it also checks the full measured physics trace. No pushes or additional cues were given.
+
+| Capacity | Longest live support | Longest replay support | Grounded live | Grounded in replay |
+| --- | ---: | ---: | ---: | ---: |
+| 100% | 342 ms | 342 ms | 1.704 s | 1.704 s |
+| 110% | 321 ms | 325 ms | 1.650 s | 1.654 s |
+| 130% | 283 ms | 288 ms | 1.571 s | 1.575 s |
+| 150% | 258 ms | 250 ms | 1.508 s | 1.508 s |
+| 175% | 204 ms | 217 ms | 1.438 s | 1.446 s |
+| 200% | 183 ms | 188 ms | 1.375 s | 1.383 s |
+
+The support loss persists with exactly the same neural commands and muscle activations. At double capacity the live policy and replay differ by one tick of support. A new policy trained for stronger muscles could behave differently. These trials used frozen weights throughout.

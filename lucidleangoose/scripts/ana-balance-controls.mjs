@@ -19,7 +19,8 @@ const data=readFileSync(folder+round+'.bin')
 assert.equal(createHash('sha256').update(data).digest('hex'),rounds[round])
 let policy={kind:muscleKind,weights:Array.from(new Float32Array(data.buffer,data.byteOffset,data.length/4))}
 let candidate
-if(process.argv[3]){
+const sweep=process.argv.includes('--strength')
+if(process.argv[3]&&process.argv[3]!=='--strength'){
   const {materialize}=await import('./ana-feedback-evaluate.mjs')
   const recipe=JSON.parse(readFileSync(process.argv[3]))
   assert.equal(recipe.round,round)
@@ -28,9 +29,12 @@ if(process.argv[3]){
   candidate=recipe.actor
 }
 checkDirectPolicy()
-const directions={quiet:[0,0],forward:[5,0],backward:[-5,0],right:[0,5],left:[0,-5]}
-const onset=2*interval,end=onset+interval,ticks=2*solverHz+1
-const stride=1+2*M+measures.length
+const strengths=sweep?[100,110,130,150,175,200]:null
+const directions=sweep?Object.fromEntries(strengths.map(x=>['gain-'+x,[0,0]])):
+  {quiet:[0,0],forward:[5,0],backward:[-5,0],right:[0,5],left:[0,-5]}
+const modes=sweep?['live','replay']:['live','replay','held']
+const onset=sweep?0:2*interval,end=sweep?0:onset+interval,ticks=2*solverHz+1
+const stride=2+2*M+measures.length
 // The first lane records an undisturbed reference trajectory. Only subsequent
 // dispatches can read it. Hold the excitation present just before the shove,
 // or replay every reference command, including its timing. Measure the actual
@@ -46,10 +50,11 @@ fn motorNode(i:u32)->f32{`).replace(anchor,`
    let at=1u+(trial*${ticks}u+t)*${stride}u;
    if(i==0u){
      tape[at]=x(3);
+     tape[at+${stride-1}u]=x(7);
      ${measureWGSL(1+2*M)}
    }
    if(trial>=${Object.keys(directions).length}u && t>=${onset}u){
-     let reference=select(t,${onset-1}u,trial>=${2*Object.keys(directions).length}u);
+     let reference=select(t,${Math.max(0,onset-1)}u,trial>=${2*Object.keys(directions).length}u);
      u=tape[2u+reference*${stride}u+i];
    }
    tape[at+1u+i]=u;
@@ -67,23 +72,23 @@ try{
     const body=patch(readFileSync('src/engine/ana/'+file,'utf8'))
     await page.route('https://ana.test/src/engine/ana/'+file,r=>r.fulfill({body,contentType:'text/javascript'}))
   }
-  const encoded=await page.evaluate(async ({policy,pushes,onset,ticks,stride,interval})=>{
+  const encoded=await page.evaluate(async ({policy,pushes,onset,ticks,stride,interval,strengths,passes})=>{
     const {motorBatch,studioActor}=await import('./src/engine/ana/motor-gpu.js')
     const module=await WebAssembly.compileStreaming(fetch('./controller.wasm'))
     const device=await (await navigator.gpu.requestAdapter()).requestDevice()
     const errors=[]
     device.onuncapturederror=e=>errors.push(e.error.message)
-    const U=GPUBufferUsage,n=pushes.length,size=4*(1+3*n*ticks*stride)
+    const U=GPUBufferUsage,n=pushes.length,size=4*(1+passes*n*ticks*stride)
     const practice=device.createBuffer({size,usage:U.STORAGE|U.COPY_SRC|U.COPY_DST})
     const read=device.createBuffer({size,usage:U.MAP_READ|U.COPY_DST})
     const batch=await motorBatch(device,n,{weights:policy,practice})
-    for(let mode=0;mode<3;mode++){
+    for(let mode=0;mode<passes;mode++){
       device.queue.writeBuffer(practice,0,new Float32Array([mode*n]))
-      const actors=pushes.map(()=>{
+      const actors=pushes.map((_,i)=>{
         const w=new WebAssembly.Instance(module,{}).exports
         w.ana_who(0)
         w.ana_body(2)
-        if(!w.gpu_stand(1,0,0))throw Error('Bad seed')
+        if(!w.gpu_stand(strengths?strengths[i]/100:1,0,0))throw Error('Bad seed')
         return studioActor(w,'balance')
       })
       for(let t=0;t<ticks;t+=interval){
@@ -102,18 +107,20 @@ try{
     batch.close()
     device.destroy()
     return text
-  },{policy,pushes:Object.values(directions),onset,ticks,stride,interval})
+  },{policy,pushes:Object.values(directions),onset,ticks,stride,interval,strengths,passes:modes.length})
   const bytes=Buffer.from(encoded,'base64')
   tape=new Float32Array(bytes.buffer,bytes.byteOffset,bytes.length/4)
 }finally{await browser.close()}
 
 const names=Object.keys(directions)
 const trials=[]
-for(const mode of ['live','replay','held'])for(const name of names){
+for(const mode of modes)for(const name of names){
   const index=trials.length,impulse=Math.hypot(...directions[name])
+  const strengthPercent=strengths?.[names.indexOf(name)]??100
   const path=Array.from({length:ticks},(_,tick)=>{
     const at=1+(index*ticks+tick)*stride
     assert.equal(tape[at],tick)
+    assert.equal(tape[at+stride-1],Math.fround(strengthPercent/100))
     const command=tape.slice(at+1,at+1+M),local=new Float32Array(M*4)
     for(let i=0;i<M;i++)local[i*4]=tape[at+1+M+i]
     const physics=physicalRow(tape,at+1+2*M)
@@ -121,10 +128,10 @@ for(const mode of ['live','replay','held'])for(const name of names){
     assert.ok(Math.abs(physics.external-expected)<1e-5,'Wrong impulse at '+tick)
     if(index){
       const ref=trials[0].path[tick]
-      if(tick<onset||(!impulse&&mode==='replay')){
+      if(tick<onset||(!impulse&&mode==='replay'&&strengthPercent===100)){
         assert.deepEqual(physics,ref.physics)
-        assert.deepEqual(local,ref.local)
       }
+      if(tick<onset||(!impulse&&mode==='replay'))assert.deepEqual(local,ref.local)
       if(tick<onset||mode!=='live')
         assert.deepEqual(command,mode==='held'&&tick>=onset?trials[0].path[onset-1].command:ref.command)
     }
@@ -136,7 +143,7 @@ for(const mode of ['live','replay','held'])for(const name of names){
   const {report}=evaluateMotion(after,'balance')
   const quality=after.slice(1).reduce((sum,s)=>sum+balanceQuality(s.physics),0)/(after.length-1)
   trials.push({path})
-  console.log(JSON.stringify({round,candidate,mode,name,impulse,quality,hold:report.longest.stand,
+  console.log(JSON.stringify({round,candidate,mode,name,...(sweep?{strengthPercent}:{}),impulse,quality,hold:report.longest.stand,
     standing:report.standing,grounded:report.groundedAt===null?null:report.groundedAt+end/solverHz,
     effort:report.activationIntegral,hip:after.at(-1).physics.hip,speed:after.at(-1).physics.speed}))
 }
