@@ -12,6 +12,7 @@ import {initial,conditions,propose,objective} from '../scripts/ana-feedback-sear
 import {digest,sources} from '../scripts/ana-hardware-host.mjs'
 import {strengthTrials} from '../scripts/ana-strength.mjs'
 import {halfDrive} from '../scripts/ana-strength-transfer.mjs'
+import {candidate,holdout,labCommands,outcomes} from '../scripts/ana-strength-pairs.mjs'
 import {secondsPerTick} from '../src/engine/ana/anatomy-gpu.js'
 
 const base=reference()
@@ -25,6 +26,30 @@ test('strength sweep holds the body, inputs and random stream fixed',()=>{
   }
 })
 const row=i=>L.rowStart+i*L.rowWidth
+test('paired probes mirror only the specified lateral readouts before scaling',()=>{
+  for(const [i,ids] of [[1,[32,33]],[2,[32,33]],[3,[28,29]],[4,[28,29]]]){
+    const normal=candidate(base,1,i)
+    const strong=candidate(base,2,i)
+    const delta=new Set(ids.flatMap(id=>[row(id)+41,row(id+36)+41]))
+    for(const [j,v] of normal.weights.entries()){
+      if(v!==base.weights[j])assert.ok(delta.delete(j))
+    }
+    assert.equal(delta.size,0)
+    for(const id of ids){
+      const right=row(id)+41,left=row(id+36)+41
+      assert.ok(Math.abs(normal.weights[right]-base.weights[right]+normal.weights[left]-base.weights[left])<1e-6)
+      assert.equal(strong.weights[right],normal.weights[right]/2)
+    }
+  }
+  assert.throws(()=>candidate(base,1,5))
+  assert.throws(()=>candidate(base,3,0))
+  const rows=holdout()
+  assert.equal(rows.filter(t=>t.shove).length,4)
+  assert.equal(rows.length,6)
+  const stats=[{held:1},{held:1,shove:{hold:.25}},{held:.9,shove:{hold:.75}}]
+  assert.deepEqual(outcomes({stats}),{quiet:1,pushed:.5,score:.75})
+  assert.throws(()=>outcomes({stats:stats.slice(1)}))
+})
 test('double-strength transfer halves unsaturated commands on matched sensory histories',()=>{
   const actor=structuredClone(base)
   for(let i=0;i<L.motors;i++){
@@ -287,6 +312,14 @@ test('guard readout fits the lab budget and reproduces the paired test weights',
   assert.equal(digest(JSON.stringify(lab.policy)),'4c50cf94f69883be80efd2e0d4960e2ce050aadf091342388ce16e048950457a')
   assert.deepEqual(lab.policy,guardActors(labRecipe(source,root).actor,.008).adjusted)
   assert.throws(()=>hipEdits(actor,false,.008),/centred/)
+  const start=lab.policy
+  for(const strength of [2,1])for(const index of [1,3,2,4,0]){
+    const [[,edit],[,restart]]=labCommands(start,strength,index)
+    lab.edit(sink,edit)
+    assert.equal(restart.strengthPercent,100*strength)
+    assert.deepEqual(Array.from(lab.policy.weights),candidate(start,strength,index).weights)
+    assert.equal(lab.snapshot.pins.size,0)
+  }
   lab.edit(sink,{reset:true})
   assert.deepEqual(lab.policy,base)
 })

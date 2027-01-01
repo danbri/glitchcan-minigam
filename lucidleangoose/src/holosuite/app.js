@@ -642,7 +642,8 @@ async function frame(now) {
       layer:state.layer,activation:state.activation,activationVisible:state.activation&&!state.explode&&studio.state.physicsTick>0,
       strengthPercent:state.strength,surfaceShorteningPercent:state.tighten,
       cues:{...state.goals},levelsVisible:state.gauges,
-      ...(overlay?{modified:overlay.modified}:{}),wind:room.wind,bootKg:+state.boot,recovery:state.recovery})
+      ...(overlay?{modified:overlay.modified,motorInputScale:overlay.snapshot.motorInputScale}:{}),
+      wind:room.wind,bootKg:+state.boot,recovery:state.recovery})
     await studio.render(camera,spread,capture?save:null,state.activation,state.layout?$('#network'):null)
     $('#loading').hidden=true
     gauges.hidden=!sample||!sample.levelsVisible||state.explode

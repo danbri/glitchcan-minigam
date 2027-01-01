@@ -19,6 +19,8 @@ const pin={bank,id}
 export const inspectSchema={bank,offset:id,limit:{type:'integer',minimum:1,maximum:150},
   match:{type:'string',maxLength:80},parameters:list(address,keys)}
 export const editSchema={reset:{type:'boolean'},releaseAll:{type:'boolean'},
+  motorInputScale:{type:'number',minimum:.5,maximum:1,
+    description:'Absolute multiplier on all muscles’ central, bias, length and rate weights after sparse edits. Preserves time constants and feedback from excitation, activation and normalized tension. Set 1 to undo.'},
   isolate:list({id:{type:'integer',minimum:0,maximum:goalCell-1}},['id']),
   parameters:list({...address,value},[...keys,'value']),
   clamps:list({...pin,value},['bank','id','value']),release:list(pin,['bank','id'])}
@@ -68,17 +70,33 @@ function isolateCells(next,selection){
   Object.assign(next,{reference,isolated,weights})
 }
 
+// Apply once to a fresh copy of the edited weights. At double strength, a
+// matched trajectory should already halve drive, activation and force/capacity.
+export function scaledMotorWeights(data,scale){
+  if(!Number.isFinite(scale)||scale<.5||scale>1)throw RangeError('Expected motor input scale 0.5–1')
+  const w=checkedMuscles(data)
+  for(let i=0;i<L.motors;i++){
+    const row=L.rowStart+i*L.rowWidth
+    const p=row+cells
+    for(let j=row;j<=p;j++)w[j]*=scale
+    w[p+5]*=scale
+    w[p+6]*=scale
+  }
+  return w
+}
+
 export function interventions(base){
-  const empty={weights:new Map(),pins:new Map(),isolated:new Set(),reference:base.weights}
+  const empty={weights:new Map(),pins:new Map(),isolated:new Set(),reference:base.weights,motorInputScale:1}
   let current=empty,policy=base
   function restore(batch,next){
     if(next===current)return
     // Validate the whole transaction before publishing either buffer.
-    if(next.weights!==current.weights){
+    if(next.weights!==current.weights||next.motorInputScale!==current.motorInputScale){
       const weights=next.reference.slice()
       for(const [i,p] of next.weights)weights[i]=p.value
       const data={kind:base.kind,weights}
-      checkedMuscles(data)
+      if(next.motorInputScale===1)checkedMuscles(data)
+      else data.weights=scaledMotorWeights(data,next.motorInputScale)
       batch.setWeights(data)
       policy=data
     }
@@ -92,11 +110,13 @@ export function interventions(base){
   return {
     get policy(){return policy},
     get snapshot(){return current},
-    get modified(){return !!(current.weights.size+current.pins.size+current.isolated.size)},
+    get modified(){return !!(current.weights.size+current.pins.size+current.isolated.size||current.motorInputScale!==1)},
     restore,
-    edit(batch,{reset,releaseAll,isolate,parameters,clamps,release}){
-      if(!reset&&!releaseAll&&!isolate&&!parameters&&!clamps&&!release)throw Error('Specify an edit or reset')
+    edit(batch,{reset,releaseAll,isolate,parameters,clamps,release,motorInputScale}){
+      if(!reset&&!releaseAll&&!isolate&&!parameters&&!clamps&&!release&&motorInputScale===undefined)
+        throw Error('Specify an edit or reset')
       const next={...(reset?empty:current)}
+      if(motorInputScale!==undefined)next.motorInputScale=motorInputScale
       if(isolate)isolateCells(next,isolate)
       if(parameters){
         next.weights=new Map(next.weights)
@@ -106,7 +126,9 @@ export function interventions(base){
           if(Math.fround(p.value)===next.reference[i])next.weights.delete(i)
           else next.weights.set(i,{...p,value:Math.fround(p.value)})
         }
-        if(next.weights.size>256)throw Error('Limit of 256 simultaneous weight changes')
+        // A full stance recipe can occupy an entire 256-item transaction.
+        // Leave room for the next experiment without enlarging each request.
+        if(next.weights.size>512)throw Error('Limit of 512 simultaneous weight changes')
       }
       if(releaseAll)next.pins=empty.pins
       if(release||clamps){
@@ -122,8 +144,9 @@ export function interventions(base){
     },
     inspect({bank,offset=0,limit=20,match='',parameters=[]},{summary,brain,activations,recruitment}){
       const data={tick:summary.tick,ppo:summary.ppo,modified:this.modified,
-        isolated:[...current.isolated],
-        changes:Array.from(current.weights,([i,p])=>({...p,original:base.weights[i]})),
+        isolated:[...current.isolated],motorInputScale:current.motorInputScale,
+        changes:Array.from(current.weights,([i,p])=>({...p,original:base.weights[i],
+          ...(current.motorInputScale===1?{}:{effective:policy.weights[i]})})),
         clamps:[...current.pins.values()],
         parameters:parameters.map(p=>{
           const i=parameter(p)

@@ -122,6 +122,7 @@ test('lab edits address individual connections and pins atomically, using the sa
   const bias={target:'muscle',id:149,field:'bias',value:.125}
   const pin={bank:'excitation',id:149,value:.25}
   for(const invalid of [{parameters:[bias],clamps:[pin,{...pin,value:2}]},
+    ...[.49,1.1,NaN,'1'].map(motorInputScale=>({motorInputScale,parameters:[bias]})),
     {parameters:[{...bias,value:NaN}]},{clamps:[{...pin,bank:'joint'}]},
     {parameters:[{...bias,field:'tau',value:0}]},{parameters:[{...bias,id:150}]},
     {parameters:[{...bias,field:'central',from:cells}]},{parameters:[{...bias,from:0}]},
@@ -144,6 +145,26 @@ test('lab edits address individual connections and pins atomically, using the sa
   assert.equal(pins[2],-1)
   const view=async()=> (await lab.consoleAPI.call('holosuite_neural',{bank:'excitation',offset:149})).structuredContent
   assert.equal((await view()).nodes[0].clamp,.25)
+  await edit({motorInputScale:.5})
+  const scaled=overlay.snapshot
+  assert.equal((await view()).motorInputScale,.5)
+  assert.equal((await view()).changes.find(p=>p.id===149&&p.field==='bias').effective,.0625)
+  assert.equal(weights[row+7],-.25)
+  assert.equal(weights[row+cells],.0625)
+  assert.equal(weights[row+cells+1],before[row+cells+1])
+  assert.equal(weights[row+cells+2],before[row+cells+2])
+  assert.equal(weights[row+cells+4],before[row+cells+4])
+  assert.equal(weights[row+cells+5],before[row+cells+5]/2)
+  assert.equal(weights[row+cells+6],before[row+cells+6]/2)
+  await edit({motorInputScale:.5,parameters:[{...bias,value:.25}]})
+  assert.equal(weights[row+7],-.25)
+  assert.equal(weights[row+cells],.125)
+  overlay.restore(sink,scaled)
+  assert.equal(weights[row+cells],.0625)
+  await edit({motorInputScale:1})
+  assert.equal(weights[row+7],-.5)
+  assert.equal(weights[row+cells],.125)
+  assert.equal((await view()).nodes[0].clamp,.25)
   await edit({release:[{bank:'excitation',id:149}]})
   assert.equal((await view()).nodes[0].clamp,null)
   assert.equal(pins[2],-1)
@@ -155,6 +176,19 @@ test('lab edits address individual connections and pins atomically, using the sa
   overlay.restore(sink,saved)
   assert.equal((await view()).nodes[0].clamp,.25)
   lab.close()
+})
+
+test('a second lab batch fits over a full recipe and excess edits fail atomically',()=>{
+  const overlay=interventions(defaultWeights())
+  const sink={setWeights(){}}
+  const batch=start=>Array.from({length:256},(_,j)=>({
+    target:'muscle',id:Math.floor((start+j)/cells),field:'central',from:(start+j)%cells,value:1.5
+  }))
+  for(const start of [0,256])overlay.edit(sink,{parameters:batch(start)})
+  const saved=overlay.snapshot
+  assert.equal(saved.weights.size,512)
+  assert.throws(()=>overlay.edit(sink,{parameters:batch(512).slice(0,1),motorInputScale:.5}),/512/)
+  assert.equal(overlay.snapshot,saved)
 })
 
 test('isolate is transactional, clears both directions and restores the selected actor',async()=>{

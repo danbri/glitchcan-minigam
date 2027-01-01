@@ -449,3 +449,35 @@ Every condition has one quiet trial and four 6 N·s pushes applied from 0.2 to 0
 The adjustment recovered most of the lost support. Three small directional gains of one to three ticks came with a 14-tick loss after +X and a 42-tick loss in quiet stance. None of the fifteen trials finished standing. The normal controller is still the better reference on this test. How well each body could perform after the same amount of additional training remains open.
 
 The mean squared activation integrated over the quiet trial fell from 0.0397 to 0.0096 with the adjusted weights. Halving activation roughly quarters this penalty by definition. Avoid interpreting this as a fourfold improvement in physical efficiency. For a future strength comparison, report physical outcomes separately from reward, train or tune each body with the same budget, and evaluate on unseen disturbances.
+
+### Reproduce the retuning in the live lab
+
+Use a new lab with the complete edited actor. The original 980 checkpoint and its PPO state remain unchanged.
+
+```sh
+PORT=8136 RECIPE=docs/people-body/proprioception/feedback-201.json node scripts/holosuite-local.mjs --chromeos --guard-gain .008
+```
+
+After the three automatic weight edits, enter these lines. The first changes the actual motor coefficients. The second changes the body. Neither pins a muscle.
+
+```jsonl
+["edit",{"motorInputScale":0.5}]
+["trial",{"action":"restart","strengthPercent":200,"limp":false,"cues":{}}]
+["trial",{"action":"step","ticks":48}]
+["trial",{"action":"step","ticks":48}]
+["trial",{"action":"step","ticks":48}]
+["neural",{"bank":"excitation","offset":32,"limit":2,"parameters":[{"target":"muscle","id":28,"field":"central","from":41}]}]
+```
+
+The live 200% check at tick 144 gave peak activation 0.1559 and peak tension 510.7. With normal strength and scale 1, those values were 0.3117 and 511.8. The scale applies after the 256 sparse edits. The neural report showed no clamps. Four more 48-tick steps reach the comparison below.
+
+| Double strength, original weights | Double strength, adjusted weights |
+| --- | --- |
+| [![Shoulder roll 47.7 degrees](proprioception/strength-200.png)](proprioception/strength-200.png) | [![Shoulder roll minus 6.5 degrees](proprioception/strength-200-adjusted.png)](proprioception/strength-200-adjusted.png) |
+
+Undo the transfer while retaining the stance recipe. The reported measurements matched the original normal-strength run at all eight samples from tick 0 through 336. To remove the entire recipe as well, use `["edit",{"reset":true}]` and restart.
+
+```jsonl
+["edit",{"motorInputScale":1}]
+["trial",{"action":"restart","strengthPercent":100,"limp":false,"cues":{}}]
+```
