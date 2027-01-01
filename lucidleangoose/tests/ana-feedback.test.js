@@ -1,21 +1,40 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtempSync,rmSync,readFileSync,writeFileSync} from 'node:fs'
+import {mkdtempSync,rmSync,readFileSync,writeFileSync,readdirSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {features,cells,goalCell,sensors,muscleLayout as L} from '../src/engine/ana/ctrnn-gpu.js'
 import {replayMuscles} from '../scripts/ana-muscle-replay.mjs'
 import {muscleBlock} from '../scripts/ana-muscle-ppo.mjs'
 import {wire,afferents,routes} from '../scripts/ana-feedback.mjs'
-import {reference,challenges,request,decode,version,quiet,stanceRecorder} from '../scripts/ana-feedback-trials.mjs'
+import {reference,challenges,request,decode,version,quiet,stanceRecorder,readPractice} from '../scripts/ana-feedback-trials.mjs'
 import {initial,conditions,propose,objective} from '../scripts/ana-feedback-search.mjs'
 import {digest,sources} from '../scripts/ana-hardware-host.mjs'
 import {strengthTrials} from '../scripts/ana-strength.mjs'
 import {halfDrive} from '../scripts/ana-strength-transfer.mjs'
 import {candidate,holdout,labCommands,outcomes} from '../scripts/ana-strength-pairs.mjs'
 import {secondsPerTick} from '../src/engine/ana/anatomy-gpu.js'
+import {compareCredit,variationCost} from '../scripts/ana-host-credit.mjs'
+
+test('paired credit compares discounted future rewards and ignores the final unsolved command',()=>{
+  const sample={rewards:[1,-4],advantages:[1,-2],discount:.5}
+  const control={rewards:[0,0],advantages:[0,0],discount:.5}
+  const delta=compareCredit(sample,control)
+  assert.equal(delta.opposite,1)
+  assert.equal(delta.actual,-1)
+  assert.equal(delta.product,7)
+  assert.throws(()=>compareCredit(sample,{...control,discount:1}),/Unmatched/)
+  const path=[[.1,.1],[.5,.5],[1,0]].map(command=>({command}))
+  assert.ok(Math.abs(variationCost(path,.5)-.006)<1e-10)
+})
 
 const base=reference()
+test('inspection of a missing practice tape never queues work for the live learner',t=>{
+  const dir=mkdtempSync(join(tmpdir(),'ana-credit-'))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
+  assert.throws(()=>readPractice(dir,base,quiet(),6,'absent'),{code:'ENOENT'})
+  assert.deepEqual(readdirSync(dir),[])
+})
 test('host stance practice rejects missing partners, reordered exploration and duplicate ids before recording',async()=>{
   const controls=quiet()
   const explorers=controls.map(t=>({...t,id:'explore-'+t.id,scale:.02}))

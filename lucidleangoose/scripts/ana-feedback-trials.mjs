@@ -35,14 +35,25 @@ export function challenges(force=6,block=2){
 export function request(dir,actor,tickets,blocks,label){
   checkDirectPolicy()
   mkdirSync(dir,{recursive:true})
-  const normalized={kind:actor.kind,weights:Array.from(checkedMuscles(actor))}
-  const plan={version:versionFor(tickets),label,actor:normalized,tickets,blocks}
-  const content=JSON.stringify(plan),id=digest(content),base=join(dir,id)
+  const job=assignment(dir,actor,tickets,blocks,label)
+  const {base,plan}=job
   if(!existsSync(base+'.job')){
-    writeFileSync(base+'.new',content)
+    writeFileSync(base+'.new',JSON.stringify(plan))
     renameSync(base+'.new',base+'.job')
   }
-  return {plan,id,base}
+  return job
+}
+function assignment(dir,actor,tickets,blocks,label){
+  const normalized={kind:actor.kind,weights:Array.from(checkedMuscles(actor))}
+  const plan={version:versionFor(tickets),label,actor:normalized,tickets,blocks}
+  const id=digest(JSON.stringify(plan))
+  return {plan,id,base:join(dir,id)}
+}
+// Offline inspection must never enqueue work, including on a missing tape.
+export function readPractice(dir,actor,tickets,blocks,label){
+  const job=assignment(dir,actor,tickets,blocks,label)
+  if(digest(readFileSync(job.base+'.job'))!==job.id)throw Error('Damaged recording assignment')
+  return replay(job,true)
 }
 export function decode({plan,id,base}){
   return replay({plan,id,base},false)
