@@ -1,0 +1,81 @@
+// Frozen, direct-muscle trials. Only a complete replay can enter the comparison.
+import {readFileSync,writeFileSync,renameSync,existsSync,mkdirSync} from 'node:fs'
+import {join} from 'node:path'
+import {setTimeout as sleep} from 'node:timers/promises'
+import {digest,sources} from './ana-hardware-host.mjs'
+import {cohort,bodies} from './ana-cohort.mjs'
+import {muscleBlock,muscleTape,verifyMuscleTape} from './ana-muscle-ppo.mjs'
+import {interval} from './ana-stability.mjs'
+import {checkActivation} from './ana-muscle-record.mjs'
+import {checkDirectPolicy} from './ana-check-policy.mjs'
+import {motions} from '../src/engine/ana/motor-gpu.js'
+import {checkedMuscles,defaultWeights,policyRound} from '../src/engine/ana/ctrnn-gpu.js'
+
+export const {version}=sources()
+const create=bodies(new WebAssembly.Module(readFileSync(new URL('../src/engine/ana/controller.wasm',import.meta.url))))
+export function reference(){
+  const {kind,weights}=defaultWeights()
+  return {kind,weights:Array.from(weights)}
+}
+export function quiet(seed=1907,level=0){
+  return cohort(seed,0,true,level).map((c,i)=>({id:'test-'+i,seed:i,scale:0,task:'balance',
+    condition:{...c,course:0,air:[0,0]}}))
+}
+export function challenges(force=6,block=2){
+  const [ticket]=quiet()
+  return [0,-force,force].map((x,i)=>({...ticket,id:'pair-'+i,...(x?{shove:{block,impulse:[x,0]}}:{})}))
+}
+export function request(dir,actor,tickets,blocks,label){
+  checkDirectPolicy()
+  mkdirSync(dir,{recursive:true})
+  const normalized={kind:actor.kind,weights:Array.from(checkedMuscles(actor))}
+  const plan={version,label,actor:normalized,tickets,blocks}
+  const content=JSON.stringify(plan),id=digest(content),base=join(dir,id)
+  if(!existsSync(base+'.job')){
+    writeFileSync(base+'.new',content)
+    renameSync(base+'.new',base+'.job')
+  }
+  return {plan,id,base}
+}
+export function decode({plan,id,base}){
+  const meta=JSON.parse(readFileSync(base+'.json'))
+  const bytes=readFileSync(base+'.bin')
+  const {tickets,blocks,actor}=plan
+  if(digest(JSON.stringify(plan))!==id||meta.id!==id||meta.version!==version||meta.sha!==digest(bytes)||
+     bytes.length!==4*muscleBlock*tickets.length*blocks)throw Error('Unmatched capture')
+  const data=new Float32Array(bytes.buffer,bytes.byteOffset,bytes.length/4)
+  if(!data.every(Number.isFinite))throw Error('Nonfinite capture')
+  const rows=tickets.map((ticket,i)=>{
+    const path=[]
+    for(let b=0;b<blocks;b++){
+      const at=muscleBlock*(b*tickets.length+i)
+      path.push(...muscleTape(data.subarray(at,at+muscleBlock),ticket.id,b*interval))
+    }
+    const {physical}=create(ticket.condition).condition
+    const activation=checkActivation(path,physical)
+    for(const s of path){
+      const load=Math.floor(s.tick/interval)===ticket.shove?.block?Math.hypot(...ticket.shove.impulse)/interval:0
+      if(!s.live||s.scale||s.mode!==motions.indexOf('balance')||s.goals.some(Boolean)||s.hand||s.recover!==1||
+        Math.abs(s.physics.external*physical[1]*physical[2]-load)>1e-5)throw Error('Invalid trial conditions at '+s.tick)
+    }
+    verifyMuscleTape(actor,path)
+    return {ticket,path,activation}
+  })
+  return {rows,meta}
+}
+export async function record(dir,actor,tickets,blocks,label){
+  const job=request(dir,actor,tickets,blocks,label)
+  const start=Date.now()
+  while(!existsSync(job.base+'.json')){
+    if(existsSync(join(dir,'STOP'))||Date.now()-start>900000)throw Error('Recording stopped or timed out: '+label)
+    await sleep(750)
+  }
+  return decode(job)
+}
+if(import.meta.main){
+  const dir=process.argv[2]
+  for(const [label,tickets,blocks] of [['quiet',quiet(),14],['paired',challenges(),9]]){
+    const {meta}=await record(dir,reference(),tickets,blocks,label+'-'+policyRound)
+    console.log(label,meta)
+  }
+}

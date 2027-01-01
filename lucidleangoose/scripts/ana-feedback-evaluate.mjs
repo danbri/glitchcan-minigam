@@ -1,0 +1,124 @@
+// All tasks stay in balance mode, even after impact. No recovery cue and no
+// intervention beyond one measured impulse per push test.
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {join} from 'node:path'
+import {reference,quiet,record,version} from './ana-feedback-trials.mjs'
+import {wire,describe} from './ana-feedback.mjs'
+import {status,atomic} from './ana-feedback-search.mjs'
+import {digest} from './ana-hardware-host.mjs'
+import {interval,random} from './ana-stability.mjs'
+import {stanceScore,summary,improves} from './ana-stance-results.mjs'
+import {evaluateMotion} from './ana-recovery.mjs'
+import {policyRound,checkedMuscles} from '../src/engine/ana/ctrnn-gpu.js'
+
+export function materialize(state){
+  const source=reference()
+  if(state.source!==digest(JSON.stringify(source))||state.version!==version||state.round!==policyRound)
+    throw Error('Different source policy or recorder')
+  const actor=wire(source,state.gains)
+  const hash=digest(JSON.stringify(actor))
+  if(hash!==state.actor)throw Error('Candidate does not match evaluated weights')
+  return actor
+}
+
+export function freeze(dir){
+  const state=JSON.parse(readFileSync(join(dir,'search.json')))
+  const source=reference(),actor=wire(source,state.gains)
+  const result={source:state.source,version:state.version,round:state.round,experiment:state.experiment,
+    count:state.count,id:state.id,gains:state.gains,actor:digest(JSON.stringify(actor))}
+  materialize(result)
+  return result
+}
+
+export function pushTrials(seed){
+  const r=random(seed)
+  return quiet(seed,7).map((t,i)=>{
+    const angle=(i+r()*.5)*Math.PI/3
+    const magnitude=4+r()*5
+    return {...t,shove:{block:3+Math.floor(4*r()),impulse:[Math.cos(angle)*magnitude,Math.sin(angle)*magnitude]}}
+  })
+}
+
+export function evaluationSets(){
+  const referenceBody=quiet()[0]
+  const paired=[[0,0],[-6,0],[6,0],[0,-6],[0,6]].map((impulse,i)=>({
+    ...referenceBody,id:'matched-'+i,...(i?{shove:{block:2,impulse}}:{})}))
+  return {
+    selection:{tickets:quiet(),blocks:14},
+    extended:{tickets:quiet(1638503,8),blocks:31},
+    matched:{tickets:paired,blocks:26},
+    unseen:{tickets:pushTrials(3549281),blocks:26},
+  }
+}
+
+function afterPush(path,block){
+  const start=block*interval,end=start+interval,dt=path[0].seconds
+  const before=evaluateMotion(path.slice(0,start+1),'balance').report
+  const tail=path.slice(end).map((row,tick)=>({...row,tick}))
+  const after=evaluateMotion(tail,'balance').report
+  return {start:start*dt,end:end*dt,prior:before.longest.stand,groundedEarly:before.groundedAt!==null,
+    hold:after.longest.stand,standing:after.standing}
+}
+
+export function sensitivity(rows){
+  // Paired copies of the *same* body. Include one pre-shove sample as
+  // a negative control, then measure the motor divergence every tick.
+  const [quiet,...pushed]=rows
+  return pushed.map(({ticket,path})=>{
+    const start=ticket.shove.block*interval
+    for(let i=0;i<start;i++){
+      assert.deepEqual(path[i].physics,quiet.path[i].physics)
+      assert.deepEqual(path[i].command,quiet.path[i].command)
+    }
+    function rms(t,field){
+      const x=path[t][field],y=quiet.path[t][field]
+      return Math.sqrt(x.reduce((sum,v,k)=>sum+(v-y[k])**2,0)/x.length)
+    }
+    const tick=start+2*interval
+    const samples=path.slice(start,tick+1).map(s=>rms(s.tick,'command'))
+    return {id:ticket.id,seconds:2*interval*path[0].seconds,
+      before:rms(start-1,'command'),at200ms:rms(tick,'command'),peak:Math.max(...samples),
+      central:rms(tick,'h'),sensors:rms(tick,'x')}
+  })
+}
+
+export async function measure(dir,name,actor,set){
+  const {tickets,blocks}=set
+  const {rows,meta}=await record(dir,actor,tickets,blocks,name)
+  const stats=rows.map(({ticket,path})=>({
+    id:ticket.id,...describe(path),...(ticket.shove?{shove:afterPush(path,ticket.shove.block)}:{})
+  }))
+  const result={meta,actor:digest(JSON.stringify(actor)),blocks,tickets,stats,metrics:status(stats),
+    maxActivationError:Math.max(...rows.map(r=>r.activation.error))}
+  if(name.startsWith('matched-'))result.sensitivity=sensitivity(rows)
+  if(name.startsWith('selection-')){
+    result.aggregate=summary(stats)
+    result.stanceScore=stanceScore(result.aggregate)
+  }
+  return result
+}
+
+export async function compare(dir,snapshot,output){
+  const actor=materialize(snapshot)
+  checkedMuscles(actor)
+  const report={snapshot,sets:{}}
+  for(const [name,set] of Object.entries(evaluationSets())){
+    const pair=report.sets[name]={}
+    for(const [label,policy] of [['baseline',reference()],['candidate',actor]]){
+      const result=await measure(dir,name+'-'+label,policy,set)
+      pair[label]=result
+      console.log(name,label,JSON.stringify(result.metrics))
+    }
+    if(name==='selection')pair.improves=improves(pair.candidate.aggregate,pair.baseline.aggregate)
+    atomic(output,report)
+  }
+  return report
+}
+
+if(import.meta.main){
+  const [, ,dir,output,file]=process.argv
+  if(!dir||!output)throw Error('Expected run directory, report path and optional frozen recipe')
+  const recipe=file?JSON.parse(readFileSync(file)):freeze(dir)
+  await compare(dir,recipe,output)
+}

@@ -1,0 +1,58 @@
+# Manual muscle experiments with Ana
+
+Use the [balance lab](holosuite-balance.md) to separate three questions. Can the muscle move the limb? Does the cue reach the central cells? Can the readout turn that signal into useful motion without corrupting quiet behaviour?
+
+## Local setup
+
+From `lucidleangoose/` with the checked-in Holosuite build, start a private terminal connection.
+
+```sh
+PORT=8126 PPO=980 node scripts/holosuite-local.mjs --chromeos | tee /tmp/ana-manual.jsonl
+```
+
+Omit `--chromeos` on other hosts and open the printed private URL. Keep the tab visible. Use Tets and muscle activation, which first appears after a physics step. Check the adapter line, the ready message and the loaded PPO number. On the Pixelbook, host Chrome reported Intel gen-9 without fallback. Linux Chromium lost its software graphics device repeatedly. Host Chrome lacked native navigator.modelContext, so the bridge calls the same registered WebMCP handlers via window.holosuite.call. It accepts a fixed set of lab tools on stdin. Keep the URL fragment private. Close stdin when finished.
+
+One request per line. Use `status` to check the queue and `clear` to discard pending commands. To reproduce the initial right-arm intervention at 130% strength, first run an unmodified trial.
+
+```jsonl
+["edit",{"reset":true}]
+["trial",{"action":"restart","limp":false,"strengthPercent":130,"cues":{}}]
+["trial",{"action":"step","ticks":36}]
+["joints",{"match":"elbow"}]
+["trial",{"action":"restart","limp":false,"strengthPercent":130,"cues":{}}]
+["edit",{"clamps":[{"bank":"excitation","id":8,"value":0.65},{"bank":"excitation","id":9,"value":0.65},{"bank":"excitation","id":10,"value":0.7},{"bank":"excitation","id":11,"value":0.02},{"bank":"excitation","id":12,"value":0.02}]}]
+["trial",{"action":"step","ticks":1}]
+["neural",{"bank":"excitation","offset":8,"limit":5}]
+["muscles",{"offset":8,"limit":5}]
+["trial",{"action":"step","ticks":35}]
+["joints",{"match":"elbow"}]
+["edit",{"releaseAll":true}]
+```
+
+IDs 8–12 are the two right biceps heads, brachialis and two triceps heads. Excitation clamps preserve the activation delay. The first tick gave 0.0929, 0.0929, 0.1000, 0.0029 and 0.0029 activation. At 150 ms the right elbow flexed 133.45° versus 30.08° in the control. Left flexion was 23.19° versus 23.75°. In a reversal test, replace the five pins at tick 36 with 0.02, 0.02, 0.02, 0.46 and 0.46 before releasing. After another 36 ticks the right elbow measured 73.32°. Twelve ticks after release it reached 27.49°. Momentum persists after a command ends.
+
+## Convert the intervention into weights
+
+Restore 100% strength. Read the 120 central values for identical restarts with empty cues, guard 1 and reach 1 at ticks 24, 48 and 72. At 200 ms, guard moved cell 105 from −0.458 to +0.316. Reach moved cell 104 from −0.160 to +0.612. Despite these large changes the original right elbow angles differed by less than half a degree. The signal reached the brain. Very little of it reached these muscles.
+
+[Generate the exact edits](../../scripts/ana-arm-primitive.mjs) with `node scripts/ana-arm-primitive.mjs`. Paste the output into the running terminal. It resets edits, installs 80 coefficients in four batches and runs three fresh starts on 980. Inspect the final neural result for 80 changes and zero clamps. Restart preserves edits. To leave the lab clean, issue a reset followed by a restart.
+
+```jsonl
+["edit",{"reset":true}]
+["trial",{"action":"restart","limp":false,"strengthPercent":100,"cues":{}}]
+```
+
+The decoder uses cells 105 and 104 plus six cells chosen greedily to reduce background drive. At each addition, refit by least squares with a 0.015 squared-weight penalty. Include the first 216 hidden samples of each of six reference quiet bodies with target zero, the three neutral lab samples with zero, guard with 0.7, 1, 1 and reach with −0.38, −0.52, −0.52. Exclude intent cells and the ten stance afferents from extra predictors. Round coefficients to four decimals. Add 0.065 times that vector to both biceps heads on each side, 1.2 times as much to brachialis and −0.73 times as much to both triceps heads. The live network uses its ordinary recurrent dynamics. All coefficients remain trainable.
+
+### Measured bilateral elbow flexion in degrees, 1 January 2027
+
+| Trial | 100 ms R / L | 200 ms R / L | 300 ms R / L |
+| --- | --- | --- | --- |
+| Original neutral | 21.51 / 17.16 | 33.62 / 27.26 | 47.85 / 40.62 |
+| Original guard | 21.54 / 17.13 | 33.79 / 27.02 | 48.40 / 40.00 |
+| Original reach | 21.57 / 17.09 | 33.99 / 26.71 | 48.70 / 38.93 |
+| Edited neutral | 21.50 / 17.16 | 33.65 / 27.29 | 47.88 / 40.64 |
+| Edited guard | 26.10 / 21.41 | 56.43 / 49.34 | 86.88 / 82.99 |
+| Edited reach | 18.73 / 14.47 | 20.03 / 12.22 | 14.45 / 7.42 |
+
+These are single starts on the calibration body. The two arms share a signal. This demonstrates differential recruitment in response to cues. Hand placement, independent use, robustness to perturbations and maintenance of stance need separate tests. Keep this experiment separate from [stance practice](proprioception/feedback-search.md).

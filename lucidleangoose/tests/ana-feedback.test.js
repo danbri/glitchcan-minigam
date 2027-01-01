@@ -1,0 +1,128 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {mkdtempSync,rmSync,readFileSync,writeFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {features,cells,goalCell,sensors,muscleLayout as L} from '../src/engine/ana/ctrnn-gpu.js'
+import {replayMuscles} from '../scripts/ana-muscle-replay.mjs'
+import {muscleBlock} from '../scripts/ana-muscle-ppo.mjs'
+import {wire,afferents,routes} from '../scripts/ana-feedback.mjs'
+import {reference,challenges,request,decode,version} from '../scripts/ana-feedback-trials.mjs'
+import {initial,conditions,propose,objective} from '../scripts/ana-feedback-search.mjs'
+import {digest,sources} from '../scripts/ana-hardware-host.mjs'
+
+const base=reference()
+const row=i=>L.rowStart+i*L.rowWidth
+test('feedback edits only coefficients of the dense actor and preserve intent cells and all motor dynamics',()=>{
+  const old=structuredClone(base)
+  const next=wire(base,initial)
+  assert.deepEqual(base,old)
+  assert.equal(next.kind,base.kind)
+  assert.equal(next.weights.length,L.parameters)
+  const ids=new Set(afferents.map(([i])=>i))
+  assert.equal(ids.size,afferents.length)
+  for(const [id,name] of afferents){
+    assert.ok(id<goalCell)
+    assert.ok(sensors.includes(name))
+  }
+  for(let c=0;c<cells;c++)if(!ids.has(c)){
+    assert.deepEqual(next.weights.slice(c*features,(c+1)*features),old.weights.slice(c*features,(c+1)*features))
+    assert.equal(next.weights[L.tau+c],old.weights[L.tau+c])
+  }
+  for(let m=0;m<L.motors;m++){
+    for(let j=0;j<L.rowWidth;j++)if(!ids.has(j))
+      assert.equal(next.weights[row(m)+j],old.weights[row(m)+j])
+  }
+  for(const bad of [{joint:1},{knee:Infinity},{sway:.8}])assert.throws(()=>wire(base,bad))
+})
+
+test('opposing velocity signals change the intended muscle commands on both sides before activation',()=>{
+  const off=wire(base,{}),on=wire(base,{brake:-.25})
+  const drive=(actor,v)=>{
+    const x=new Float32Array(features)
+    x[sensors.indexOf('vx')]=v
+    return replayMuscles(actor,[{tick:0,body:0,seconds:1/240,x,local:new Float32Array(600),
+      mode:0,hand:0,recover:1,live:true}])[0].u
+  }
+  for(const v of [-.4,.4]){
+    const a=drive(on,v),b=drive(off,v)
+    for(let i=0;i<L.motors;i++){
+      const j=i%36
+      if(i>=72||j<24||j>27)assert.equal(a[i],b[i])
+      else assert.ok((a[i]-b[i])*v*(j===27?-1:1)>0)
+    }
+  }
+})
+
+test('matched trials have no advance intent and proposals replay deterministically',()=>{
+  const t=conditions(2)
+  assert.equal(t.length,6)
+  assert.equal(new Set(t.map(a=>a.id)).size,6)
+  assert.ok(t.every(a=>!a.goals&&!a.scale&&!a.condition.air.some(Boolean)))
+  assert.deepEqual(t[1].condition,t[2].condition)
+  assert.equal(t[1].shove.block,t[2].shove.block)
+  assert.equal(t[1].shove.impulse[0],-t[2].shove.impulse[0])
+  const varied=new Set()
+  for(let i=0;i<Object.keys(routes).length*2;i++){
+    const a=propose({},1,i)
+    assert.deepEqual(a,propose({},1,i))
+    varied.add(Object.keys(a)[0])
+  }
+  assert.equal(varied.size,Object.keys(routes).length)
+  assert.throws(()=>objective([{}]))
+})
+
+test('the hardware recorder rejects stale labels, damaged bytes, and fake live recordings',()=>{
+  const dir=mkdtempSync(join(tmpdir(),'ana-feedback-test-'))
+  try{
+    const job=request(dir,base,challenges(),1,'test')
+    assert.equal(job.id,digest(readFileSync(job.base+'.job')))
+    assert.equal(version,sources().version)
+    const b=Buffer.alloc(3*muscleBlock*4)
+    writeFileSync(job.base+'.json',JSON.stringify({id:job.id,sha:digest(b),version}))
+    writeFileSync(job.base+'.bin',b)
+    assert.throws(()=>decode(job),/Stale muscle tape/)
+    b[0]=1
+    writeFileSync(job.base+'.bin',b)
+    assert.throws(()=>decode(job),/Unmatched capture/)
+    job.plan.label='wrong'
+    assert.throws(()=>decode(job),/Unmatched capture/)
+  }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
+test('held-out comparisons use a frozen recipe, no look-ahead cues or training tickets',async()=>{
+  const {materialize,evaluationSets}=await import('../scripts/ana-feedback-evaluate.mjs')
+  const {policyRound}=await import('../src/engine/ana/ctrnn-gpu.js')
+  const actor=wire(base,initial)
+  const recipe={round:policyRound,version,source:digest(JSON.stringify(base)),gains:initial,
+    actor:digest(JSON.stringify(actor))}
+  assert.deepEqual(materialize(recipe),actor)
+  assert.throws(()=>materialize({...recipe,source:'stale'}))
+  assert.throws(()=>materialize({...recipe,gains:{...initial,brake:0}}))
+  const {matched,unseen}=evaluationSets()
+  assert.ok(matched.tickets.every(t=>t.condition===matched.tickets[0].condition))
+  for(const t of unseen.tickets){
+    assert.equal(t.task,'balance')
+    assert.equal(t.goals,undefined)
+    assert.ok(t.shove.block>0&&t.shove.block<unseen.blocks-1)
+  }
+  assert.notDeepEqual(unseen.tickets,conditions(1))
+})
+
+import {armCommands} from '../scripts/ana-arm-primitive.mjs'
+test('elbow experiment uses only central readouts and matched intent trials',()=>{
+  const commands=armCommands()
+  assert.deepEqual(commands[0],['edit',{reset:true}])
+  const edits=commands.slice(1,5).flatMap(([,args])=>args.parameters)
+  assert.equal(new Set(edits.map(e=>e.id+'-'+e.from)).size,80)
+  for(const e of edits){
+    assert.equal(e.target,'muscle')
+    assert.equal(e.field,'central')
+    assert.ok(e.id%36>=8&&e.id%36<=12&&e.id<72)
+    assert.ok(e.from>=0&&e.from<cells&&Number.isFinite(e.value))
+  }
+  assert.ok(commands.every(([,args])=>!args.clamps))
+  const trials=commands.filter(([,args])=>args.action==='restart')
+  assert.deepEqual(trials.map(([,args])=>args.cues),[{},{guard:1},{reach:1}])
+  assert.ok(trials.every(([,args])=>args.strengthPercent===100&&!args.limp))
+})
