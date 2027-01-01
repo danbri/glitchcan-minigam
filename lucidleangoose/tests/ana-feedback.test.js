@@ -11,6 +11,8 @@ import {reference,challenges,request,decode,version} from '../scripts/ana-feedba
 import {initial,conditions,propose,objective} from '../scripts/ana-feedback-search.mjs'
 import {digest,sources} from '../scripts/ana-hardware-host.mjs'
 import {strengthTrials} from '../scripts/ana-strength.mjs'
+import {halfDrive} from '../scripts/ana-strength-transfer.mjs'
+import {secondsPerTick} from '../src/engine/ana/anatomy-gpu.js'
 
 const base=reference()
 test('strength sweep holds the body, inputs and random stream fixed',()=>{
@@ -23,6 +25,26 @@ test('strength sweep holds the body, inputs and random stream fixed',()=>{
   }
 })
 const row=i=>L.rowStart+i*L.rowWidth
+test('double-strength transfer halves unsaturated commands on matched sensory histories',()=>{
+  const actor=structuredClone(base)
+  for(let i=0;i<L.motors;i++){
+    actor.weights.fill(.0005,row(i),row(i)+cells)
+    actor.weights.splice(row(i)+cells,7,.3,.025,.1,.08,.03,.12,-.03)
+  }
+  const saved=structuredClone(actor)
+  const adapted=halfDrive(actor)
+  assert.deepEqual(actor,saved)
+  const simulate=(policy,factor)=>replayMuscles(policy,Array.from({length:8},(_,tick)=>({
+    tick,body:'test',mode:0,hand:0,recover:0,live:true,seconds:secondsPerTick(1),
+    x:new Float32Array(features).fill(.1),
+    local:Float32Array.from({length:4*L.motors},(_,i)=>[.2*factor,.15*factor,.12,.22][i%4])
+  })))
+  const normal=simulate(actor,1),strong=simulate(adapted,.5)
+  for(const [t,state] of normal.entries()){
+    assert.deepEqual(strong[t].h,state.h)
+    assert.ok(state.u.every((v,i)=>v>0&&v===2*strong[t].u[i]))
+  }
+})
 test('feedback edits only coefficients of the dense actor and preserve intent cells and all motor dynamics',()=>{
   const old=structuredClone(base)
   const next=wire(base,initial)

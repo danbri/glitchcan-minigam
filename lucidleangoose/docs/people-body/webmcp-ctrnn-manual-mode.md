@@ -429,3 +429,23 @@ Run `node scripts/ana-balance-controls.mjs 1008 --strength` from `lucidleangoose
 | 200% | 183 ms | 188 ms | 1.375 s | 1.383 s |
 
 The support loss persists with exactly the same neural commands and muscle activations. At double capacity the live policy and replay differ by one tick of support. A new policy trained for stronger muscles could behave differently. These trials used frozen weights throughout.
+
+### Give the stronger body its own motor weights
+
+The preceding sweeps ask how existing weights behave after a change to the body. To test the effect of adjusting the weights as well, use [the transfer experiment](../../scripts/ana-strength-transfer.mjs). Start the hardware recorder with a fresh directory as above and pass the directory to `node scripts/ana-strength-transfer.mjs`. Use the edited actor with its guard cue off. The three conditions are normal strength with original weights, double strength with original weights, and double strength with adjusted motor weights. Here “original” refers to the edited actor before this experiment.
+
+For every motor neuron halve its 120 incoming central coefficients, bias, length coefficient and velocity coefficient. Preserve the time constant and the weights on previous excitation, activation and tension divided by available force. On the same trajectory, halving drive should already roughly halve those last three inputs. Under matched central activity, unchanged length and velocity, and proportional local feedback, this halves unsaturated excitation. The [test](../../tests/ana-feedback.test.js) checks that prediction. Real feedback changes as the body moves. Clipping, passive force, internal sensors and the recurrent history can all break the approximation.
+
+Every condition has one quiet trial and four 6 N·s pushes applied from 0.2 to 0.3 s, each starting from the same reference body. Measure longest continuous support in the two-second window for quiet stance and in the remaining 1.7 seconds after each push. Use the same strength for each entire rollout. This is a hand-designed initialization with no optimizer steps.
+
+[Results on Intel WebGPU](proprioception/strength-transfer.jsonl), in seconds, with the same actor and body as the live images above.
+
+| Body and readout | Quiet | −X | +X | −Z | +Z | Mean after push |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Normal, original | 1.796 | 0.688 | 1.163 | 0.733 | 0.538 | 0.780 |
+| Double, original | 0.175 | 0.025 | 0.046 | 0.021 | 0.063 | 0.039 |
+| Double, adjusted | 1.621 | 0.700 | 1.104 | 0.742 | 0.542 | 0.772 |
+
+The adjustment recovered most of the lost support. Three small directional gains of one to three ticks came with a 14-tick loss after +X and a 42-tick loss in quiet stance. None of the fifteen trials finished standing. The normal controller is still the better reference on this test. How well each body could perform after the same amount of additional training remains open.
+
+The mean squared activation integrated over the quiet trial fell from 0.0397 to 0.0096 with the adjusted weights. Halving activation roughly quarters this penalty by definition. Avoid interpreting this as a fourfold improvement in physical efficiency. For a future strength comparison, report physical outcomes separately from reward, train or tune each body with the same budget, and evaluate on unseen disturbances.
