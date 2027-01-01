@@ -4,6 +4,30 @@ By an assistant that did not write this work. Branch `wip/geckospeach-probe-chec
 **No person has judged this. Only the owner's ear decides; a computer score never proves a good voice.**
 I had read the record [README.md](README.md) with all its numbers, and all its scripts, before I wrote this. Sections 1 to 5 were written and pushed before any number of this check.
 
+## Results in short (1 January 2027, 01:45 UTC)
+**The advice "do not train" is right. But the gain of a language model is larger than the record says, and two of its reasons are weaker than they look.** No person has judged this.
+
+| claim of the record | verdict | what I found (M, if not marked) |
+|---|---|---|
+| Ratio 1.062 (0.004), with the times of the reader | **holds**, a little low | 121 new readers, 123 new books, my own code: **1.079 (0.005)**, second seed 1.080. His fits with my scores: 1.061 |
+| The gain does not reach 1.20 | **holds** | best number with a fair control: 1.13 |
+| The same number is right for a page | **does not hold** | the page does not know the pauses of a reader. With the times of our engine: **1.114 (0.007)**; without any times 1.129 (0.007) |
+| No leak | **holds in part** | no reader, no chapter. But 51 of 170 test readers read a book of the learning set: gain there 1.078, elsewhere 1.057 (0.005) |
+| Control strong enough | **holds** with the reader's times | a wider look without a language model gives 1.013 (0.002), a fifth of the gain at most |
+| Words in another order, more text round it: no result | **now tested** | another order keeps 23 % of the gain: it needs the sentence. Text before and after: +0.0009 (0.0005), nothing |
+| "The larger model is not better, so size is not the limit" | **not shown** | the larger one ran with 8-bit numbers, the others with full ones (R) |
+| Ceiling in stories 0.46 and 0.23 | **holds** | 0.464 (0.034), 0.234 (0.026); but 72 readers, not 111, and the SE is 1.6 times larger |
+| Gain everywhere, most after commas, little in yes-or-no questions | **holds** | the same places |
+| More data: 1.07 to 1.12 | **holds** with the reader's times | 1.034, 1.061, 1.079 for 1/4, 1/2, all; my guess 1.08 to 1.13 (I); for a page perhaps 1.10 to 1.17 (I) |
+| Judges find no gain in recordings | **numbers hold, the conclusion only in part** | in the 50 statements and lists even the reader's OWN melody is only +0.018 (0.024) over `p`. There the judges can not see any better melody |
+| Nobody would hear it | **not shown** | 0.6 to 0.8 semitones, 1 to 2 % of the syllables over 2 semitones: small (I) |
+| Browser: 19.1 MB, 5 times heavier, first sound 15 s later | **sizes hold; "15 s later" does not have to be** | with 8,000 pieces of words about 13.6 MB (quality N); the page can speak before the model is there |
+| Outputs only during learning give nothing | **not tested**, right by reason (I) | |
+| "Use the time on the questions by rule" | **does not hold as advice** | rules for the end of questions were tried in 312 recordings: +0.01 (0.01), and the distance to the reader stayed at -0.16 (R) |
+
+**My advice: do not train for 5 hours.** Reasons: (1) the gain on a page is about 11 %, not 20 %; (2) it comes from a model of 125 million numbers that a page can not load, and the small one gives half; (3) no program of ours can show that it is better, so after the training we could not say if it was worth it.
+**What to do first (I, N):** one cheap listening test of the ceiling. In our own voice, the same sentence with the melody of today and with the mean melody of the ten ARCTIC readers, six blind pairs. No text program can be much better than this mean (it explains 0.62 and 0.26 of one reader). If the owner does not prefer it, no training of a melody is worth it, with or without a language model. If he does, train first the cheap part: a fit without a language model that looks at four syllables on each side already gives +26 % over today's melody on a page (0.194 to 0.246), for about 20 minutes of processor time and nearly no weight. The programs give such a melody no better opinion (record: +0.002 (0.008)), so only his ear can decide that, too.
+
 ## 1. The question
 The record says: a frozen language model explains only 1.06 times as much of the readers' pitch as our own inputs (limit 1.20), nobody would hear it, so do not train. Is this "no" right, for the right reasons, and is any part of it said too strongly?
 
@@ -99,3 +123,10 @@ Fits: under 90 minutes of PROCESSOR time in all, measured with the clock of the 
 - **H, data** (M, one seed each): 1.034, 1.061, 1.079 for about 1/4, 1/2 and all readers. The steps get smaller (+0.027, +0.018). Four times the data: about 1.10, range 1.08 to 1.13 (I), with the reader's times.
 - **C, where** (M, `check/data/where.txt`): three syllables after a comma +0.039 (0.003), all +0.023 (0.001), paragraphs +0.024, yes-or-no questions +0.014 (0.006), question words +0.023 (0.009), last three syllables of statements +0.024. As in the record.
 - **Part of the common pitch** (M, stories): `p` 0.445, control 0.603, with the language model 0.672 (record 0.44, 0.60, 0.66). It closes 17 % of the gap.
+- 01:37 UTC, **C, words in another order** (M, half of the learning readers): 1.014 (0.002) against 1.061 (0.004) for the right order. So 23 % of the gain is in the words alone, 77 % needs the sentence. Rule 2 of the record (not more than a third) is met. (The record's table of fixed word vectors keeps a third.)
+- **My rules.** "Ratio 1.06" holds (1.079, inside 1.03 to 1.10). "Not worth it" falls at 1.20: the letter was met one time (1.210, without times, one small control); I did not count it, because that control does not have the same company as the main test, and I wrote this before the numbers of the stronger one. With the fair control 1.114 and 1.129: "holds in part, the number was too small". A reader who wants to be strict can say: my rule was not clear about "the same company".
+- **Forecasts.** Ratio 1.060 forecast, 1.079 found. Fit over neighbours: right. Text before and after +0.01: wrong, nothing. Another order keeps 50 %: 23 %. Without times 1.09: 1.11 to 1.13. SE over books 1.3 times larger: wrong, the same. Seed: right. Ceiling: right. Books shared by 10 to 20 % of the readers: 30 %.
+- **Limits.** Frozen language model only; one that learns is N, and it is the largest thing that is not known. One seed for most arms. Our engine's times are for each sentence alone. `q` is the old `p`, not the melody with the repaired questions. English stories only.
+- **Cost.** All my fits: 71 minutes of processor time (`check/data/fits.txt`, and two short trials). Reading with the language model is not in this number. One program of mine was stopped by the machine for too much memory (01:17 UTC); I ran it again with less.
+- **Lessons for the skill:** say if a number about pitch is made with the reader's times or with ours; put the reader's own melody into each table of judges first, because where it does not win, nothing can; look at books, not only at readers; give the control the same look and the same company before you count a ratio.
+- Model and data: RoBERTa base (MIT, https://huggingface.co/Xenova/roberta-base), all-MiniLM-L6-v2 (Apache-2.0, only its size), LibriTTS (CC BY 4.0), times of LibriTTSLabel, list of chapters of LibriSpeech (https://huggingface.co/datasets/s3prl/librispeech_metadata). All files deleted after use.

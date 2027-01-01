@@ -1,0 +1,14 @@
+a1: inputs 201+0, rows 662455, best on dev 0.2426 at step 5200 of 5200, processor time 2.2 min
+aN: inputs 1817+0, rows 662455, best on dev 0.2519 at step 3070 of 4000, processor time 10.3 min
+aT: inputs 201+0, rows 662455, best on dev 0.2133 at step 3991 of 4000, processor time 1.8 min
+ah: inputs 201+0, rows 360537, best on dev 0.2383 at step 3684 of 4000, processor time 1.7 min
+aq: inputs 201+0, rows 140894, best on dev 0.2319 at step 2990 of 3000, processor time 1.4 min
+M0: inputs 201+1152, rows 662455, best on dev 0.2664 at step 3991 of 4000, processor time 7.5 min
+Mh: inputs 201+1152, rows 360537, best on dev 0.2507 at step 2990 of 3000, processor time 5.8 min
+MT: inputs 201+1152, rows 662455, best on dev 0.2519 at step 3991 of 4000, processor time 7.4 min
+M1: inputs 201+1152, rows 662455, best on dev 0.2661 at step 3991 of 4000, processor time 7.6 min
+Mq: inputs 201+1152, rows 140894, best on dev 0.2299 at step 765 of 2000, processor time 4.1 min
+Wh: inputs 201+1152, rows 360537, best on dev 0.2532 at step 2990 of 3000, processor time 5.8 min
+aNT: inputs 1817+0, rows 662455, best on dev 0.2311 at step 2795 of 2800, processor time 7.9 min
+Xh: inputs 201+1152, rows 360537, best on dev 0.2321 at step 2990 of 3000, processor time 5.7 min
+FITSDONE
