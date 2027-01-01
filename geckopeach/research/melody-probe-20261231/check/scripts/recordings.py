@@ -1,0 +1,8 @@
+"""The author's 88 recordings again from his files: mean of UTMOS22, SCOREQ, DistillMOS; SE over readers.   python3 recordings.py <score name> <clips.json with readers> """
+import json, sys, numpy as np
+f = sys.argv[1]; U, D = json.load(open(f + '-uqd.json')), json.load(open(f + '-sd.json')); who = json.load(open(sys.argv[2])); J = lambda a, i: np.array([np.mean(U[a][i]['u']), np.mean(D[a][i]['u']), np.mean(D[a][i]['q'])])
+ids = [i for i in U['p'] if i in U['fitM'] and i in D['fitM']]; r = np.array([who[i] for i in ids]); print(len(ids), 'clips', len(set(r)), 'readers')
+def d(a, b, k=None): k = np.ones(len(ids), bool) if k is None else k; v = np.array([(J(a, i) - J(b, i)) for i, q in zip(ids, k) if q]); w = r[k]; u, j = np.unique(w, return_inverse=True); n = np.bincount(j); m = v.mean(0); g = np.stack([np.bincount(j, v[:, c]) for c in range(3)], 1); t = v.mean(1); gt = np.bincount(j, t); se = lambda s, n, m: np.sqrt(((s - n * m) ** 2).sum() * len(n) / (len(n) - 1)) / n.sum(); return f'{t.mean():+.3f} ({se(gt, n, t.mean()):.3f})   each: ' + ', '.join(f'{m[c]:+.3f} ({se(g[:, c], n, m[c]):.3f})' for c in range(3))
+K = {'all': None, 'yes or no': 'yn', 'question word': 'wh', 'both questions': ('yn', 'wh'), 'paragraphs': 'pa', 'statements': 'st', 'lists': 'li', 'not paragraphs and no questions': ('st', 'li')}
+for a, b in (('fit', 'p'), ('fitM', 'p'), ('fitM', 'fit'), ('own4', 'p'), ('own4', 'fitM'), ('n', 'p')):
+    for k, v in K.items(): q = None if v is None else np.array([i[:2] in v for i in ids]); print(f'{a} less {b}, {k} ({len(ids) if q is None else q.sum()}): {d(a, b, q)}')

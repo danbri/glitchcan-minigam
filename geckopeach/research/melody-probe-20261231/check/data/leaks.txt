@@ -1,0 +1,12 @@
+learn and dev: readers 0 of 246, chapters 0, books 13 of 307 (23 readers), long sentences 0 of 24612; book not known: False
+dev and learn: readers 0 of 39, chapters 0, books 13 of 62 (15 readers), long sentences 0 of 4344; book not known: False
+test and learn: readers 0 of 38, chapters 0, books 10 of 50 (10 readers), long sentences 0 of 3539; book not known: False
+test and dev: readers 0 of 38, chapters 0, books 2 of 50 (2 readers), long sentences 107 of 3539; book not known: False
+new and learn: readers 0 of 66, chapters 0, books 28 of 112 (25 readers), long sentences 6 of 6626; book not known: True
+new and dev: readers 0 of 66, chapters 0, books 4 of 112 (5 readers), long sentences 0 of 6626; book not known: True
+nr and learn: readers 0 of 66, chapters 0, books 16 of 84 (16 readers), long sentences 0 of 3441; book not known: False
+nr and dev: readers 0 of 66, chapters 0, books 4 of 84 (4 readers), long sentences 0 of 3441; book not known: False
+same and learn: readers 0 of 111, chapters 0, books 14 of 91 (25 readers), long sentences 48 of 1247; book not known: False
+same and dev: readers 2 of 111, chapters 3, books 5 of 91 (11 readers), long sentences 108 of 1247; book not known: False
+fresh and learn: readers 0 of 121, chapters 0, books 0 of 123 (0 readers), long sentences 0 of 3093; book not known: False
+fresh and dev: readers 0 of 121, chapters 0, books 0 of 123 (0 readers), long sentences 0 of 3093; book not known: False
