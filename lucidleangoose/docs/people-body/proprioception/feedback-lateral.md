@@ -1,6 +1,6 @@
 # Sideways lean and yaw feedback for Ana
 
-Status: **stand-1 passed the held-out test: she stands quietly and resists small pushes.** Its head tilts 33 degrees to the side; stand-2 corrects that and is in its held-out test. The push search starts after it.
+Status: **stand-2 is the Holosuite default. It stood in 24 of 24 held-out trials of 10 s and in 6 of 6 of 30 s.** Pushes of 7 N s and more still make her fall. The search for push recovery is running from stand-2.
 
 [CMA-ES on 20 gains](feedback-cma.md#what-ends-the-hold) showed that pelvis yaw and a sideways trunk lean end the holds, and that no gain used either signal. This experiment adds them.
 
@@ -64,3 +64,17 @@ The [picture of the built page](cma/stand-1.png) at 6 s shows stand-1 with its h
 Probe on six bodies, 6 s: the mean tilt at the end went from about 34 to about 7 degrees with -0.15 and -0.08, and all six still stood. At -0.3 the head oscillated. With positive signs the tilt did not change much. The recipe is [stand-2](feedback-stand-2.json). The smooth part of the search score now includes the head tilt. The first push search was stopped after one generation for this correction; its result is not used.
 
 Held-out test for stand-2, written before the run: the same protocol with new conditions (940001 to 940005). It replaces stand-1 as the default if it has no more than 2 falls in 24, at least 21 bodies in the stance at 10 s, and a smaller head tilt.
+
+### Stand-2 held-out result
+
+[Data](cma/stand-2-heldout.json). All three conditions are met.
+
+| New bodies | stand-1 (conditions 930001 to 930005) | stand-2 (940001 to 940005) |
+| --- | ---: | ---: |
+| Falls in 10 s | 2 of 24 | 0 of 24 |
+| Inside the stance at 10 s | 21 of 24 | 24 of 24 |
+| Inside the stance at 30 s | 6 of 6 | 6 of 6 |
+| Head tilt | about 33 degrees (page), 34 (probe) | 7 degrees |
+| Falls after 5, 7, 9, 12 N s (six directions each) | 0, 2, 3, 5 | 0, 2, 3, 5 |
+
+The two recipes saw different bodies in the 10 s and 30 s tests, so the difference between 21 and 24 is not a paired comparison. The push ladder is the same for both and shows no improvement: push recovery is the open problem, mainly backward and left.
