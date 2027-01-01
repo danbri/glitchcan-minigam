@@ -1,6 +1,6 @@
 # CMA-ES on the 20 gains of recipe 201
 
-Status: **seed 1 complete, seed 2 running**. The protocol below was written before the first generation, on 1 January 2027.
+Status: **seeds 1 and 2 complete; the seed 2 text is in progress**. The protocol below was written before the first generation, on 1 January 2027.
 
 ## Question
 
