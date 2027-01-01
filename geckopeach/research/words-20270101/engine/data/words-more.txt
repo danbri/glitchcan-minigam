@@ -1427,7 +1427,6 @@ gaol JH EY1 L
 insoles IH1 N S OW2 L Z
 consort K AA1 N S AO2 R T / K AH N S AO1 R T
 interchange IH1 N T ER CH EY2 N JH / IH2 N T ER CH EY1 N JH
-bologna B AH L OW1 N Y AH
 expatriate EH2 K S P EY1 T R IY AH T
 implement IH1 M P L AH M AH N T / IH1 M P L AH M EH2 N T
 supplement S AH1 P L AH M AH N T / S AH1 P L AH M EH2 N T
