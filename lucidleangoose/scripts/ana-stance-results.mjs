@@ -1,4 +1,5 @@
-// Apply one authenticated, complete ana-direct.yml artifact on its original base.
+// Compare a completed practice batch on its original base. GitHub supplies a
+// numeric run ID. Local batches identify the final learner by its full digest.
 // The continuation follows the last round. A deployed actor must win separately.
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
@@ -56,7 +57,7 @@ export function improves(a,b){
 
 if(import.meta.main){
   const [dir,revision,run,count]=process.argv.slice(2)
-  assert.match(run,/^[1-9]\d+$/)
+  assert.match(run,/^(?:[1-9]\d*|local-[a-f0-9]{64})$/)
   assert.ok(['4','16','32'].includes(count))
   const docs='docs/people-body/proprioception'
   const read=(folder,file)=>readFileSync(join(folder,file),'utf8')
@@ -83,6 +84,8 @@ if(import.meta.main){
     }
     previous=s
   }
+  if(run.startsWith('local-'))
+    assert.equal(run,'local-'+JSON.parse(read(dir,'round-'+previous.round+'.json')).id)
   const record={run,revision,from:start.round,to:previous.round,levelBefore:start.level,
     trainingRollouts:6*(previous.round-start.round),trainingDecisions:previous.decisions-start.decisions,
     levelAfter:previous.level,defaultBefore:policyRound,defaultAfter:win,

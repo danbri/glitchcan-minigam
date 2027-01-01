@@ -16,6 +16,32 @@ const transfer={...sit,hip:.24,right:.36,left:.4,seat:.14,other:.24}
 const lift={...transfer,hip:.52,com:.64,right:.47,left:.47,other:.06,seat:0,palms:.06}
 const command=new Float32Array(muscleLayout.motors),local=new Float32Array(command.length*4)
 
+test('short practice credits a middle hold, keeps contact and quality checks and still requires a long finish',()=>{
+  const moving={...stand,spin:.51}
+  for(const hz of [221,240,257]){
+    const trial=episode(hz,[moving,30],[stand,72],[moving,42])
+    const w=stanceWindow(trial,6)
+    assert.equal(w.tail,0)
+    assert.equal(passedStance(6,w),true)
+    assert.equal(evaluateMotion(trial,'balance',true).report.standing,false)
+    assert.equal(passedStance(6,{...w,quality:.69}),false)
+    trial[60].physics=moving
+    assert.equal(passedStance(6,stanceWindow(trial,6)),false)
+    trial[60].physics=stand
+    trial.at(-1).physics={...stand,right:0}
+    assert.equal(passedStance(6,stanceWindow(trial,6)),false)
+    const longer=episode(hz,[moving,30],[stand,160],[moving,50])
+    assert.equal(passedStance(8,stanceWindow(longer,10)),false)
+  }
+})
+
+test('within a stance trial the continuity reward builds tick by tick and resets on a slip',()=>{
+  const path=episode(240,[stand,91],[{...stand,slip:.3},1],[stand,8])
+  const {rewards:r}=evaluateMotion(path,'balance',true)
+  assert.ok(r[89]>r[1]&&r[1]>r[0])
+  assert.equal(r[91],r[0])
+})
+
 function episode(hz,...segments){
   const path=[]
   for(const [p,ticks] of segments){

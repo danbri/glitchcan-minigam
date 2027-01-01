@@ -167,8 +167,13 @@ export function practiceBlocks({level,round}){
 }
 export function passedStance(level,window){
   const goal=foundationSeconds[level]
-  return goal===undefined ? window.tail>=.5&&window.quality>=.7 :
-    reached(window.longest,goal)&&window.quality>=.67+.01*level&&window.loaded
+  if(goal!==undefined)
+    return reached(window.longest,goal)&&window.quality>=.67+.01*level&&window.loaded
+  // Short lessons teach an uninterrupted hold before requiring a finish.
+  // Use the body's own clock. An interruption cannot join two short holds.
+  const short=stanceBlocks[level]*interval<solverHz*holdSeconds.stand
+  return window.quality>=.7 && (short ?
+    window.loaded&&reached(window.longest,window.duration/2) : window.tail>=.5)
 }
 export function balanceQuality(p){
   const calm=(v,scale)=>1/(1+(v/scale)**2)
@@ -197,6 +202,7 @@ export function stanceWindow(path,blocks){
   }
   const {right,left,total,other,head,selfHead,digits}=support(rows.at(-1).physics).standChecks
   return {terms,quality:quality/rows.length,tail:held/rows.length,longest:longest*path[0].seconds,
+    duration:rows.length*path[0].seconds,
     loaded:right&&left&&total&&other&&head&&selfHead&&digits}
 }
 
@@ -264,7 +270,7 @@ export function evaluateMotion(path,task='recovery',stance=false,goal=0){
       // Dense feedback from tick one. Keep real time, effort and impact costs.
       // A broken hold starts from zero. Reward each extra instant of
       // sustained support, with no one-off bonus for repeatedly entering.
-      const continuity=goal ? .5*unit(hold.stand/goal) : 0
+      const continuity=.5*unit(hold.stand/(goal||holdSeconds.stand))
       rewards[t]=dt*(balanceQuality(q)+feedback(next).bonus+.1*Number(flags.stand)+continuity-cost)-.02*change
     }
     standing=stable
