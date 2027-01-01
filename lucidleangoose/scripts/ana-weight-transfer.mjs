@@ -6,7 +6,6 @@ import {readFileSync} from 'node:fs'
 import {openLab} from './ana-feedback-cma.mjs'
 import {wire} from './ana-feedback-lateral.mjs'
 import {reference,quiet} from './ana-feedback-trials.mjs'
-import {pooled,down} from './ana-feedback-lateral-search.mjs'
 const mean=x=>x.reduce((a,b)=>a+b,0)/x.length
 export const requests=[['none',{}],['right 40%',{right:.4}],['right 70%',{right:.7}],['right 100%',{right:1}],['left 70%',{left:.7}],['left 100%',{left:1}]]
 // The load share that a request asks for: 50% at rest and 90% at full request.
@@ -15,8 +14,8 @@ export const wanted=level=>.5+.4*level
 // start: seconds from the request to 5 points more load on that foot, held for
 // .1 s. error: mean distance from the wanted share, from .5 s after the
 // request to its end. A fallen body keeps the largest error.
-export function response(path,sign,level){
-  const share=path.map(({physics:q})=>(sign>0?q.right:q.left)/Math.max(.05,q.right+q.left)),on=480,off=1440
+export function response(path,sign,level,on=480,off=1440){
+  const share=path.map(({physics:q})=>(sign>0?q.right:q.left)/Math.max(.05,q.right+q.left))
   const rest=mean(share.slice(on-120,on));let run=0,start=null
   for(let t=on;t<Math.min(off,share.length);t++){run=share[t]>rest+.05?run+1:0;if(run===24){start=(t-23-on)/240;break}}
   // react: first load change of 3 points in either direction, held for .05 s.
@@ -34,6 +33,7 @@ export function shift(path,sign){
     back:share(9,10),up:Math.min(...p.slice(at(2)).map(q=>q.up)),fall:fall<0?null:fall/240}
 }
 if(import.meta.main){
+  const {pooled,down}=await import('./ana-feedback-lateral-search.mjs')
   const [, ,file,variants,n=1]=process.argv,{gains}=JSON.parse(readFileSync(file)),f=v=>v===null?'-':v.toFixed(2)
   const labs=await Promise.all(Array.from({length:+n},()=>openLab()))
   await pooled(labs,JSON.parse(variants),async(lab,d)=>{

@@ -13,19 +13,20 @@ import {random} from './ana-stability.mjs'
 import {sensors} from '../src/engine/ana/ctrnn-gpu.js'
 import {atomic} from './ana-feedback-search.mjs'
 import * as cma from './ana-cma.mjs'
+import {response} from './ana-weight-transfer.mjs'
 
 export const start=JSON.parse(readFileSync(new URL('../docs/people-body/proprioception/feedback-cma-2.json',import.meta.url))).gains
 const unit={spine:.13,damping:.11,brake:.12,support:.12,gaze:.11,nod:.12,knee:.07,pelvis:.09,bend:.09,counter:.11,
   sway:.09,lean:.08,roll:.1,shift:.1,level:.012,plantar:.028,trunk:.028,flex:.02,seat:.02,throat:.045,
-  tilt:.08,tiltHip:.08,tiltRate:.08,drift:.08,offside:.08,yaw:.12,yawHip:.1,twist:.1,headTilt:.08,headRoll:.06,kneeRate:.1}
+  tilt:.08,tiltHip:.08,tiltRate:.08,drift:.08,offside:.08,yaw:.12,yawHip:.1,twist:.1,headTilt:.08,headRoll:.06,kneeRate:.1,transfer:.12}
 export const keys=Object.keys(unit)
-if(keys.some(k=>!old[k]&&!routes[k])||keys.length!==Object.keys(old).length+Object.keys(routes).length)throw Error('Gain list')
-const limit=k=>({plantar:.25,roll:1,shift:1})[k]??(old[k]?.[0]==='bias'?.12:.6)
+if(keys.some(k=>k!=='transfer'&&!old[k]&&!routes[k])||keys.length!==Object.keys(old).length+Object.keys(routes).length+1)throw Error('Gain list')
+const limit=k=>({plantar:.25,roll:1,shift:1,transfer:3})[k]??(old[k]?.[0]==='bias'?.12:.6)
 // An earlier search has its own shorter gain list.
 export function gains(x,from=start,names=keys){
   if(x.length!==names.length)throw Error('Gain count')
   let outside=0
-  const g={}
+  const g=names.includes('transfer')&&from.transferTime?{transferTime:from.transferTime}:{}
   names.forEach((k,i)=>{
     const v=(from[k]??0)+unit[k]*x[i],c=Math.max(-limit(k),Math.min(limit(k),v))
     outside+=((v-c)/unit[k])**2
@@ -70,7 +71,19 @@ export function outdoors(seed){
     return i<4?{...t,id:'push-'+i,shove:{block:6+Math.floor(9*r()),impulse:v}}:{...t,id:'wind-'+i,wind:{block:10,force:v}}
   })
 }
-const practices={mixed:conditions,shoves,outdoors}
+// Weight transfer with balance: a push of 6 to 14 N s, a wind of 4 to 7 m/s, and
+// requests to each side from 1 to 4 s, two small (30 to 60 %) and two large
+// (70 to 100 %). The old intent cells stay quiet in the first two bodies.
+export function requests(seed){
+  const r=random(seed*43+19),angle=()=>2*Math.PI*r(),at=(a,m)=>[Math.cos(a)*m,Math.sin(a)*m]
+  return quiet(seed,6).map((t,i)=>{
+    if(i===0)return {...t,id:'push',shove:{block:6+Math.floor(9*r()),impulse:at(angle(),6+8*r())}}
+    if(i===1)return {...t,id:'wind',wind:{block:10,force:at(angle(),windForce(4+3*r()))}}
+    const side=i%2?'left':'right',level=(i<4?.3:.7)+.3*r()
+    return {...t,id:side+'-'+i,request:{goals:{[side]:level},from:10,to:40}}
+  })
+}
+const practices={mixed:conditions,shoves,outdoors,requests}
 
 const bell=x=>1/(1+x*x)
 // Sideways head tilt in radians. The sensor cell adds 0.1 of its own value.
@@ -97,13 +110,23 @@ export function measure(path,blocks){
 }
 const mean=x=>x.reduce((a,b)=>a+b,0)/x.length
 export function score(rows){
-  const v=rows.map(s=>s.hold+.5*s.stance+.5*s.soft-.05*Math.min(4,s.head))
+  const v=rows.map(s=>s.task??s.hold+.5*s.stance+.5*s.soft-.05*Math.min(4,s.head))
   return .85*mean(v)+.15*Math.min(...v)
 }
 export const brief=rows=>({score:score(rows),hold:mean(rows.map(r=>r.hold)),stance:mean(rows.map(r=>r.stance)),
-  falls:rows.filter(r=>r.fall!==null).length,last:rows.filter(r=>r.last).length})
+  falls:rows.filter(r=>r.fall!==null).length,last:rows.filter(r=>r.last).length,
+  ...(rows.some(r=>r.task!==undefined)?{start:mean(rows.filter(r=>r.task!==undefined).map(r=>r.start??3)),error:mean(rows.filter(r=>r.task!==undefined).map(r=>r.error))}:{})})
+// A request trial gives up to 10 points: 2 for staying up, 5 for calibration,
+// 2 for speed (all at .25 s or less, none at 1 s) and 1 for the return to equal load.
+export function requested({ticket,path},blocks){
+  const {goals,from,to}=ticket.request,[[side,level]]=Object.entries(goals),sign=side==='right'?1:-1
+  const r=response(path,sign,level,from*24,to*24),end=blocks*24,f=path.findIndex(s=>s.physics.hip<.6),alive=(f<0?end:f)/end
+  const q=path.slice(end-60).map(s=>s.physics.right/Math.max(.05,s.physics.right+s.physics.left))
+  const back=f<0&&q.length?Math.max(0,1-4*Math.abs(mean(q)-.5)):0
+  return {...r,back,task:2*alive+5*Math.max(0,1-3*r.error)+2*Math.max(0,Math.min(1,(1-(r.start??1))/.75))+back}
+}
 export async function trial(lab,g,tickets,blocks){
-  return (await lab.record(wire(reference(),g),tickets,blocks,down)).map(r=>({id:r.ticket.id,...measure(r.path,blocks)}))
+  return (await lab.record(wire(reference(),g),tickets,blocks,down)).map(r=>({id:r.ticket.id,...measure(r.path,blocks),...(r.ticket.request?requested(r,blocks):{})}))
 }
 export async function pooled(labs,jobs,work){
   let next=0
@@ -111,7 +134,7 @@ export async function pooled(labs,jobs,work){
   await Promise.all(labs.map(async lab=>{while(next<jobs.length){const i=next++;out[i]=await work(lab,jobs[i],i)}}))
   return out
 }
-const text=o=>o.score.toFixed(2)+' hold '+o.hold.toFixed(2)+' stance '+o.stance.toFixed(2)+' falls '+o.falls+' last '+o.last
+const text=o=>o.score.toFixed(2)+' hold '+o.hold.toFixed(2)+' stance '+o.stance.toFixed(2)+' falls '+o.falls+' last '+o.last+(o.error===undefined?'':' | start '+o.start.toFixed(2)+'s error '+o.error.toFixed(3))
 
 async function search(dir,seed,generations,blocks,file,sigma=.5,practice='mixed'){
   mkdirSync(dir,{recursive:true})
