@@ -1,0 +1,12 @@
+same, all: 1314 pairs, 72 readers, 26787 syllables: common height 0.464 (0.034), movement 0.234 (0.026)
+   part of the common, r+p+h+m+a1: height 0.712 (0.024), movement 0.494 (0.039), mean 0.603
+   part of the common, r+p+h+m+a1+M0+M1: height 0.775 (0.022), movement 0.569 (0.045), mean 0.672
+   part of the common, p: height 0.569 (0.022), movement 0.322 (0.037), mean 0.445
+same, only syllables with four measured points: 1314 pairs, 72 readers, 26787 syllables: common height 0.466 (0.038), movement 0.244 (0.024)
+same, without the readers of dev.clean: 1200 pairs, 71 readers, 24901 syllables: common height 0.452 (0.028), movement 0.235 (0.027)
+arctic, all: 882 pairs, 10 readers, 12060 syllables: common height 0.653 (0.031), movement 0.327 (0.017)
+   part of the common, r+p+h+m+a1: height 0.865 (0.032), movement 0.670 (0.051), mean 0.768
+   part of the common, r+p+h+m+a1+M0+M1: height 0.885 (0.031), movement 0.751 (0.052), mean 0.818
+   part of the common, p: height 0.739 (0.031), movement 0.495 (0.064), mean 0.617
+arctic, only syllables with four measured points: 882 pairs, 10 readers, 12060 syllables: common height 0.658 (0.030), movement 0.339 (0.023)
+ARCTIC: square of r, mean of the other readers (6 to 9) with one reader: height 0.617, movement 0.261

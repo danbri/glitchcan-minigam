@@ -1,0 +1,20 @@
+| place | syllables, % | E, `r+p+h+m+a1` | E, `r+p+h+m+a1+M0+M1` | gain (SE) |
+|---|---|---|---|---|
+| all | 100 | 0.272 | 0.296 | +0.0234 (0.0012) |
+| three syllables after a comma | 17 | 0.223 | 0.262 | +0.0387 (0.0034) |
+| yes-or-no questions | 3 | 0.216 | 0.230 | +0.0137 (0.0056) |
+| question word | 1 | 0.247 | 0.270 | +0.0228 (0.0094) |
+| paragraph of three or more | 42 | 0.284 | 0.308 | +0.0236 (0.0014) |
+| strong words | 64 | 0.293 | 0.318 | +0.0250 (0.0013) |
+| statement, last three syllables | 11 | 0.199 | 0.223 | +0.0241 (0.0028) |
+size of the change, semitones (one spread = 2.9), each arm as wide as the readers: height 0.64, movement 0.74 (root mean square); over 2 semitones in height: 0.7 % of the syllables
+| place | syllables, % | E, `r+p+h+m+a1` | E, `r+p+h+m+a1+M0+M1` | gain (SE) |
+|---|---|---|---|---|
+| all | 100 | 0.272 | 0.291 | +0.0187 (0.0017) |
+| three syllables after a comma | 16 | 0.238 | 0.270 | +0.0318 (0.0027) |
+| yes-or-no questions | 3 | 0.179 | 0.193 | +0.0138 (0.0059) |
+| question word | 1 | 0.285 | 0.306 | +0.0213 (0.0125) |
+| paragraph of three or more | 62 | 0.275 | 0.293 | +0.0188 (0.0022) |
+| strong words | 66 | 0.293 | 0.312 | +0.0186 (0.0021) |
+| statement, last three syllables | 10 | 0.193 | 0.211 | +0.0188 (0.0040) |
+size of the change, semitones (one spread = 2.9), each arm as wide as the readers: height 0.63, movement 0.71 (root mean square); over 2 semitones in height: 0.6 % of the syllables
