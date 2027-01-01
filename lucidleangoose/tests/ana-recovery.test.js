@@ -24,6 +24,25 @@ function episode(hz,...segments){
   return path
 }
 
+test('muscle usage includes settling and the longest stand but excludes later impact',async()=>{
+  const {usage}=await import('../scripts/ana-strength-usage.mjs')
+  const path=episode(240,[stand,3],[floor,1],[stand,6],[floor,2])
+  path[2].command=command.slice()
+  path[2].command[43]=.75
+  path[9].local=local.slice()
+  path[9].local[28*4]=.5
+  path[10].local=local.slice()
+  path[10].local[10*4]=1
+  const peak=usage(path)
+  assert.equal(peak.through,9)
+  assert.equal(peak.command,.75)
+  assert.equal(peak.activation,.5)
+  assert.equal(peak.id,28)
+  assert.equal(usage(episode(240,[floor,7])),null)
+  path[9].local[28*4]=NaN
+  assert.throws(()=>usage(path),/Invalid muscle signal/)
+})
+
 test('stance foundations require continuous seconds, a loaded finish and a separate long hold',()=>{
   const moving={...stand,spin:.51}
   for(const hz of [221,240,257])for(const [i,goal] of foundationSeconds.entries()){

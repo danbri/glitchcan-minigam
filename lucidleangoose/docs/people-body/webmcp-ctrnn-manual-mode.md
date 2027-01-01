@@ -481,3 +481,63 @@ Undo the transfer while retaining the stance recipe. The reported measurements m
 ["edit",{"motorInputScale":1}]
 ["trial",{"action":"restart","strengthPercent":100,"limp":false,"cues":{}}]
 ```
+
+### Equal tuning budget on normal and double strength
+
+1 January 2027. The [paired trial script](../../scripts/ana-strength-pairs.mjs) tests five alternatives per body, including no further edits. With a fresh recorder as above run the following in the second terminal.
+
+```sh
+node scripts/ana-strength-pairs.mjs /tmp/ana-pairs
+node scripts/ana-strength-usage.mjs /tmp/ana-pairs
+touch /tmp/ana-pairs/STOP
+```
+
+Start with the complete 201 guard recipe in both bodies. Apply the 0.5 readout scale only on the stronger body. Before scaling, modify the projection of central cell 41 (lateral velocity) to the right obliques (32 and 33, both ±0.002) or the right ankle muscles (28 and 29, ±0.020 and ∓0.014). Reverse signs on the left. All other weights remain fixed. This is a small, symmetric search around a controller originally developed for normal strength. Both bodies have the same number of new trials. Their prior training histories differ.
+
+For each candidate take the mean of quiet support and average post-push support. Both terms are in seconds. Score only physical performance to avoid an automatic advantage for lower activation. Ties retain the earlier candidate. The matched trials repeat the previous two-second conditions. Store the two selected actor digests before measuring either on the longer tests.
+
+| Change | Normal quiet | Normal after push | Double quiet | Double after push |
+| --- | ---: | ---: | ---: | ---: |
+| Base | 1.796 | 0.780 | 1.621 | 0.772 |
+| Trunk + | 1.754 | 0.771 | 1.525 | 0.764 |
+| Trunk − | 1.621 | 0.793 | **1.825** | **0.782** |
+| Ankle + | **1.854** | **0.783** | 1.600 | 0.774 |
+| Ankle − | 1.717 | 0.778 | 1.646 | 0.769 |
+
+The normal ankle candidate was still within the stance thresholds at the two-second cutoff. The other nine quiet trials had already lost support. For each of the two selected controllers, generate two lab commands to paste into the terminal running the full guard recipe.
+
+```sh
+node scripts/ana-strength-pairs.mjs --lab 1 ankle-plus
+node scripts/ana-strength-pairs.mjs --lab 2 trunk-minus
+```
+
+The commands set both sets of coefficients explicitly, so switching between trials clears the previous alteration. The [round-trip test](../../tests/ana-feedback.test.js) compares every coefficient with the actor evaluated offline. No pins are required.
+
+#### Longer tests after selection
+
+The [complete comparisons](proprioception/strength-pairs.json) use the Intel gen-9 recorder. During selection the host stopped midway through the stronger ankle + recording. That ticket was recorded again from tick zero. Only complete, digest-checked recordings with verified command and activation histories entered the results. The first two matched baselines reuse the previous measurements.
+
+Seed 482190 gives two quiet bodies, including the reference, and four other bodies with previously unseen pushes. Both strengths use the same geometry, disturbances and 26-block window (about 2.6 seconds). The reference quiet measurement is an extension of a familiar condition. Compare candidates to their own baselines on the same six tickets.
+
+| Body, readout | Quiet reference | Quiet second body | Mean after push | Peak head load | Standing at end |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Normal, original | 1.796 | 1.581 | 0.723 | 6.09 | 0/6 |
+| Normal, ankle + | 1.913 | 1.622 | 0.728 | 6.04 | 0/6 |
+| Double, half drive | 1.621 | 1.995 | 0.733 | 5.63 | 0/6 |
+| Double, half drive and trunk − | 1.825 | 1.684 | 0.735 | 10.44 | 0/6 |
+
+Durations are seconds. Peak head load includes ground and self-contact in body weights, measured over the complete window. The normal ankle edit improved both quiet holds. Its entire average push gain came from one direction. The stronger trunk edit lost 0.311 s on the second quiet body and had a higher maximum head load. Keep it experimental. A difference of about 6 ms between the two selected post-push averages gives little basis for choosing a strength.
+
+[Muscle usage](proprioception/strength-usage.jsonl) covers the opening through the last sample of the longest stand, excluding the ensuing impact. Across the six longer tests the highest activation on the normal ankle controller was 0.679. The strongest activation on the double-strength trunk controller was 0.318. This leaves activation headroom. Mechanical leverage, available contraction speed and the net moment from antagonists are separate questions. A body-wide gain change alone cannot diagnose a particular joint.
+
+For joint resistance and gravity with every muscle silent, see the [passive mechanics study](proprioception/passive-study.md). It uses the same edited actor and separate body coefficients.
+
+#### Selected controllers at two seconds in Holosuite
+
+These stage captures are from the published build on the Pixelbook with Tets and activation enabled. Both trials used empty cues, zero surface shortening, zero pins and ten 48-tick WebMCP steps after restarting from the same pose.
+
+| Normal, ankle + | Double, trunk − |
+| --- | --- |
+| [![Shoulder roll minus 7.6 degrees at two seconds](proprioception/strength-selected-100.png)](proprioception/strength-selected-100.png) | [![Shoulder roll minus 21.8 degrees at two seconds](proprioception/strength-selected-200.png)](proprioception/strength-selected-200.png) |
+
+The normal body’s head was nearly level at −2.1°. The centre of mass was already moving right at 0.156 m/s, 47 mm to the right of the pressure centre. The right foot carried 63% of the load. Activation peaked at 0.656. The longer recording shows the remaining speed failure. The stronger body had slower lateral drift at 0.047 m/s but substantially greater torso tilt.

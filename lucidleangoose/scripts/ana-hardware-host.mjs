@@ -12,7 +12,7 @@ import { checkedMuscles } from '../src/engine/ana/ctrnn-gpu.js'
 import { recordingDevice } from './ana-recording-device.mjs'
 
 export const digest=x=>createHash('sha256').update(x).digest('hex')
-export function sources(){
+export function sources(passive=false){
   const files=new Map()
   const patches={'motor-gpu.js':traceMotor,'ctrnn-gpu.js':traceMuscles,'anatomy-gpu.js':traceImpulse}
   const add=(url,path,patch)=>{
@@ -27,8 +27,15 @@ export function sources(){
     const path='src/engine/ana/'+name
     add(name==='controller.wasm'?'/'+name:'/'+path,'../'+path,patches[name])
   }
-  const version=digest([recordingDevice.toString(),...Array.from(files,([key,b])=>key+digest(b))].join('\n'))
-  return {files,version}
+  let recorder=recordingDevice.toString()
+  if(passive){
+    add('/ana-passive.mjs','./ana-passive.mjs')
+    const anchor="import('./ana-cohort.mjs')"
+    if(recorder.split(anchor).length!==2)throw Error('Check recording device body factory')
+    recorder=recorder.replace(anchor,"import('./ana-passive.mjs')")
+  }
+  const version=digest([recorder,...Array.from(files,([key,b])=>key+digest(b))].join('\n'))
+  return {files,version,recorder}
 }
 
 async function capture(token){
@@ -98,7 +105,7 @@ if(import.meta.main){
   const [, ,dir,port='8124',hours='7']=process.argv
   if(!dir||!/^\d{4,5}$/.test(port)||!(+hours>0&&+hours<=10))throw Error('Expected directory [port] [hours]')
   mkdirSync(dir,{recursive:true})
-  const {files,version}=sources()
+  const {files,version,recorder}=sources(process.argv.includes('--passive'))
   const secret=randomBytes(24).toString('hex')
   const origin='http://localhost:'+port
   const path=name=>join(dir,name)
@@ -109,7 +116,7 @@ if(import.meta.main){
     <output>Waiting for a trial…</output><progress></progress><pre></pre>
     <small>Keep this tab open during practice. Closing it disconnects the recorder.</small>
     <script type="module">`+
-    recordingDevice.toString()+'\n('+capture.toString()+')('+JSON.stringify(secret)+')</script>'
+    recorder+'\n('+capture.toString()+')('+JSON.stringify(secret)+')</script>'
   const status=()=>existsSync(path('progress.txt'))?readFileSync(path('progress.txt'),'utf8').slice(0,1600):''
   let active
   const server=createServer(async(req,res)=>{

@@ -1,0 +1,5910 @@
+[
+  {
+    "set": "train",
+    "strength": 1,
+    "index": 0,
+    "probe": "base",
+    "quiet": 1.7958333333333283,
+    "pushed": 0.7802083333333318,
+    "score": 1.28802083333333,
+    "result": {
+      "meta": {
+        "id": "6a5dd9208b76dc7ee4c5c43d25672cfeea3bdd577ebe9b81a8b8893b8e52101e",
+        "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+        "adapter": {
+          "name": "intel gen-9",
+          "limit": 134217728,
+          "maxBodies": 286
+        },
+        "ms": 50914,
+        "sha": "b23521b6f43ed0200511b4cb85e0e12f4bd9d84d0ac6bdbbc1fd3f534534866d"
+      },
+      "actor": "4c50cf94f69883be80efd2e0d4960e2ce050aadf091342388ce16e048950457a",
+      "blocks": 20,
+      "tickets": [
+        {
+          "id": "matched-0",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "matched-1",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              -6,
+              0
+            ]
+          }
+        },
+        {
+          "id": "matched-2",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              6,
+              0
+            ]
+          }
+        },
+        {
+          "id": "matched-3",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              0,
+              -6
+            ]
+          }
+        },
+        {
+          "id": "matched-4",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              0,
+              6
+            ]
+          }
+        }
+      ],
+      "stats": [
+        {
+          "id": "matched-0",
+          "early": 0.8082074870442811,
+          "quality": 0.8800871439601975,
+          "opening": {
+            "pressure": 0.8382944090256661,
+            "bend": 0.7090695445487588,
+            "head": 0.9491447088318611,
+            "calfCost": 0.011000049278602125,
+            "neckCost": 0,
+            "bonus": 0.37794897414894296
+          },
+          "stance": {
+            "pressure": 0.7377370253281981,
+            "bend": 0.482271243613505,
+            "head": 0.9739578026683335,
+            "calfCost": 0.001633734909037511,
+            "neckCost": 0,
+            "bonus": 0.3271178758503853
+          },
+          "held": 1.7958333333333283,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.32290349616038605,
+          "effort": 0.03973684130667016,
+          "tail": 0,
+          "exit": [
+            "speed"
+          ],
+          "up": 0.9967519044876099,
+          "vx": -0.005426503252238035,
+          "vz": 0.21030865609645844,
+          "speed": 0.21164149045944214,
+          "headPitch": 0.03567494451999664,
+          "spin": 0.3007543087005615,
+          "offset": 0.1110432967543602,
+          "duration": 1.9958333333333333
+        },
+        {
+          "id": "matched-1",
+          "early": 0.7972929046781856,
+          "quality": 0.6496482660012068,
+          "opening": {
+            "pressure": 0.8281139291137244,
+            "bend": 0.710203904485278,
+            "head": 0.9429155672131089,
+            "calfCost": 0.011177396322896571,
+            "neckCost": 0,
+            "bonus": 0.3752345239748954
+          },
+          "stance": {
+            "pressure": 0.7049463049840041,
+            "bend": 0.5597965706131072,
+            "head": 0.8893566459302148,
+            "calfCost": 0.001656774820304085,
+            "neckCost": 0,
+            "bonus": 0.3222959650861188
+          },
+          "held": 0.8458333333333315,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.47404030124277635,
+          "effort": 0.04038036409765519,
+          "tail": 0,
+          "exit": [
+            "spin"
+          ],
+          "up": 0.783280074596405,
+          "vx": 0.021966278553009033,
+          "vz": -0.13782931864261627,
+          "speed": 0.14109569787979126,
+          "headPitch": -0.20896559953689575,
+          "spin": 0.5661287307739258,
+          "offset": 0.06242476776242256,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 0.6874999999999988,
+            "standing": false
+          }
+        },
+        {
+          "id": "matched-2",
+          "early": 0.8040929029661454,
+          "quality": 0.7134561914015143,
+          "opening": {
+            "pressure": 0.8099594467474052,
+            "bend": 0.7079714178385614,
+            "head": 0.9531438308133181,
+            "calfCost": 0.010976439586705805,
+            "neckCost": 0,
+            "bonus": 0.37196287348795726
+          },
+          "stance": {
+            "pressure": 0.5826508636177619,
+            "bend": 0.46050343275718536,
+            "head": 0.8425141141412124,
+            "calfCost": 0.0017383753330064515,
+            "neckCost": 0,
+            "bonus": 0.27680077947605464
+          },
+          "held": 1.32083333333333,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.48819109750467654,
+          "effort": 0.03881515517890255,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.74127596616745,
+          "vx": 0.014791842550039291,
+          "vz": -0.47711247205734253,
+          "speed": 0.48958492279052734,
+          "headPitch": -0.35288530588150024,
+          "spin": 1.6665353775024414,
+          "offset": 0.07591956108808517,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 1.1624999999999972,
+            "standing": false
+          }
+        },
+        {
+          "id": "matched-3",
+          "early": 0.8148734999932892,
+          "quality": 0.48157832890660646,
+          "opening": {
+            "pressure": 0.8146919004012856,
+            "bend": 0.7091687351599849,
+            "head": 0.9493314406015184,
+            "calfCost": 0.011000038798511717,
+            "neckCost": 0,
+            "bonus": 0.3727889827429219
+          },
+          "stance": {
+            "pressure": 0.3185707831772189,
+            "bend": 0.3485461456045523,
+            "head": 0.592656065256372,
+            "calfCost": 0.0016351729508906148,
+            "neckCost": 0,
+            "bonus": 0.17804952883220931
+          },
+          "held": 0.8916666666666647,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.41190998071409163,
+          "effort": 0.044309612364633065,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.5869593620300293,
+          "vx": -0.03583916649222374,
+          "vz": -0.6768052577972412,
+          "speed": 0.707333505153656,
+          "headPitch": -0.08260320872068405,
+          "spin": 0.7289907336235046,
+          "offset": 0.27862778306007385,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 0.733333333333332,
+            "standing": false
+          }
+        },
+        {
+          "id": "matched-4",
+          "early": 0.7851467850515957,
+          "quality": 0.44332886983636915,
+          "opening": {
+            "pressure": 0.8234936703796268,
+            "bend": 0.7089426986153807,
+            "head": 0.9490105590436878,
+            "calfCost": 0.011000364182525977,
+            "neckCost": 0,
+            "bonus": 0.37466161934308845
+          },
+          "stance": {
+            "pressure": 0.2536778221352936,
+            "bend": 0.3496808871847978,
+            "head": 0.6981265836856444,
+            "calfCost": 0.0016366131275728677,
+            "neckCost": 0,
+            "bonus": 0.17447890665654636
+          },
+          "held": 0.6958333333333321,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.4719534281109573,
+          "effort": 0.04503383280670813,
+          "tail": 0,
+          "exit": [
+            "speed"
+          ],
+          "up": 0.3777177333831787,
+          "vx": -0.08193816989660263,
+          "vz": 1.5649890899658203,
+          "speed": 3.037909984588623,
+          "headPitch": -0.218734011054039,
+          "spin": 3.5378243923187256,
+          "offset": 0.8525086045265198,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 0.5374999999999993,
+            "standing": false
+          }
+        }
+      ],
+      "metrics": {
+        "held": 1.1099999999999972,
+        "worst": 0.6958333333333321,
+        "standing": 0,
+        "quiet": 1.7958333333333283,
+        "falls": 0,
+        "quality": 0.633619760021179,
+        "head": 0,
+        "digits": 0
+      },
+      "maxActivationError": 2.9802322387695312e-8,
+      "sensitivity": [
+        {
+          "id": "matched-1",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.02186610150915034,
+          "peak": 0.02186610150915034,
+          "central": 0.041357619312264136,
+          "sensors": 0.08200493537917984
+        },
+        {
+          "id": "matched-2",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.02421509165879892,
+          "peak": 0.02421509165879892,
+          "central": 0.04280483843786038,
+          "sensors": 0.039695661454018934
+        },
+        {
+          "id": "matched-3",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.024740793859778763,
+          "peak": 0.024740793859778763,
+          "central": 0.05811557589162094,
+          "sensors": 0.034424209555027965
+        },
+        {
+          "id": "matched-4",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.02278953717600378,
+          "peak": 0.02278953717600378,
+          "central": 0.0556224595794829,
+          "sensors": 0.03359238564805518
+        }
+      ]
+    }
+  },
+  {
+    "set": "train",
+    "strength": 2,
+    "index": 0,
+    "probe": "base",
+    "quiet": 1.620833333333329,
+    "pushed": 0.7718749999999985,
+    "score": 1.1963541666666637,
+    "result": {
+      "meta": {
+        "id": "b37bfef032e28e951ba46556b15117621aa9ade8d0867b8f50842955fa47ad64",
+        "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+        "adapter": {
+          "name": "intel gen-9",
+          "limit": 134217728,
+          "maxBodies": 286
+        },
+        "ms": 45316,
+        "sha": "1aa43a4643ecbd403ece2ae50983983f17f1a159888fdffe92280aba62ca9a41"
+      },
+      "actor": "eaf3bec8bb244e79183c98777287315979a4a8ecb59994715459af7774417073",
+      "blocks": 20,
+      "tickets": [
+        {
+          "id": "matched-0",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "matched-1",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              -6,
+              0
+            ]
+          }
+        },
+        {
+          "id": "matched-2",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              6,
+              0
+            ]
+          }
+        },
+        {
+          "id": "matched-3",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              0,
+              -6
+            ]
+          }
+        },
+        {
+          "id": "matched-4",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              0,
+              6
+            ]
+          }
+        }
+      ],
+      "stats": [
+        {
+          "id": "matched-0",
+          "early": 0.807521102092898,
+          "quality": 0.8457760167751065,
+          "opening": {
+            "pressure": 0.8379377816326724,
+            "bend": 0.709235321872585,
+            "head": 0.9493018244833277,
+            "calfCost": 0.0001830318652085366,
+            "neckCost": 0,
+            "bonus": 0.37855845755777023
+          },
+          "stance": {
+            "pressure": 0.7624491691985201,
+            "bend": 0.46179325777626856,
+            "head": 0.916268764058558,
+            "calfCost": 0.000027129984195837367,
+            "neckCost": 0,
+            "bonus": 0.3240151219191558
+          },
+          "held": 1.620833333333329,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.16787079187948534,
+          "effort": 0.009640110105649203,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.8246660232543945,
+          "vx": 0.00021288220887072384,
+          "vz": -0.07893989980220795,
+          "speed": 0.07905001938343048,
+          "headPitch": 0.06182226538658142,
+          "spin": 1.6349667310714722,
+          "offset": 0.061206214129924774,
+          "duration": 1.9958333333333333
+        },
+        {
+          "id": "matched-1",
+          "early": 0.7966733630950037,
+          "quality": 0.6224505786099142,
+          "opening": {
+            "pressure": 0.8277579085577123,
+            "bend": 0.710371702926082,
+            "head": 0.943112858937471,
+            "calfCost": 0.0001830318652085366,
+            "neckCost": 0,
+            "bonus": 0.37585908227418274
+          },
+          "stance": {
+            "pressure": 0.6858047208241713,
+            "bend": 0.5638563077809526,
+            "head": 0.8791316919278579,
+            "calfCost": 0.000027129984195837367,
+            "neckCost": 0,
+            "bonus": 0.31772846306438485
+          },
+          "held": 0.8583333333333315,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.23472751537442926,
+          "effort": 0.010119464848671654,
+          "tail": 0,
+          "exit": [
+            "spin"
+          ],
+          "up": 0.7448820471763611,
+          "vx": 0.005254758056253195,
+          "vz": -0.23196811974048615,
+          "speed": 0.23217527568340302,
+          "headPitch": -0.2875846326351166,
+          "spin": 1.0479685068130493,
+          "offset": 0.06252862513065338,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 0.6999999999999987,
+            "standing": false
+          }
+        },
+        {
+          "id": "matched-2",
+          "early": 0.8033951138220455,
+          "quality": 0.6907944834008858,
+          "opening": {
+            "pressure": 0.8096346583257366,
+            "bend": 0.7081353056427809,
+            "head": 0.9532629992286541,
+            "calfCost": 0.0001830318652085366,
+            "neckCost": 0,
+            "bonus": 0.37257388563260435
+          },
+          "stance": {
+            "pressure": 0.5619803362487324,
+            "bend": 0.47229025340461367,
+            "head": 0.8331284195929205,
+            "calfCost": 0.00003623992201756228,
+            "neckCost": 0,
+            "bonus": 0.27306697701533816
+          },
+          "held": 1.2624999999999968,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.2437865441155111,
+          "effort": 0.009763620372739326,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.7107049226760864,
+          "vx": 0.001187397399917245,
+          "vz": -0.5305010676383972,
+          "speed": 0.5490737557411194,
+          "headPitch": -0.39824387431144714,
+          "spin": 1.1502715349197388,
+          "offset": 0.10568248480558395,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 1.104166666666664,
+            "standing": false
+          }
+        },
+        {
+          "id": "matched-3",
+          "early": 0.8144902889620907,
+          "quality": 0.4835427721954687,
+          "opening": {
+            "pressure": 0.8143729218483368,
+            "bend": 0.7093341963226235,
+            "head": 0.9494870831665175,
+            "calfCost": 0.0001830318652085366,
+            "neckCost": 0,
+            "bonus": 0.37340655669654055
+          },
+          "stance": {
+            "pressure": 0.3187145548281685,
+            "bend": 0.3535333482252411,
+            "head": 0.5973285405397,
+            "calfCost": 0.000027129984195837367,
+            "neckCost": 0,
+            "bonus": 0.17934309706864945
+          },
+          "held": 0.899999999999998,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.2101370603882688,
+          "effort": 0.011093661888410596,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.5762346386909485,
+          "vx": -0.03693123161792755,
+          "vz": -0.707712709903717,
+          "speed": 0.7424141764640808,
+          "headPitch": -0.11732698231935501,
+          "spin": 0.8212251663208008,
+          "offset": 0.2900764048099518,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 0.7416666666666653,
+            "standing": false
+          }
+        },
+        {
+          "id": "matched-4",
+          "early": 0.7844603783758045,
+          "quality": 0.44211443632129277,
+          "opening": {
+            "pressure": 0.8231645519742339,
+            "bend": 0.709109026741799,
+            "head": 0.9491685569682632,
+            "calfCost": 0.0001830318652085366,
+            "neckCost": 0,
+            "bonus": 0.37527733896309706
+          },
+          "stance": {
+            "pressure": 0.2536931839073125,
+            "bend": 0.34760613855040184,
+            "head": 0.6916314375052262,
+            "calfCost": 0.000027129984195837367,
+            "neckCost": 0,
+            "bonus": 0.173638875808136
+          },
+          "held": 0.6999999999999987,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.238207055755559,
+          "effort": 0.011263930198249115,
+          "tail": 0,
+          "exit": [
+            "speed"
+          ],
+          "up": 0.3866681158542633,
+          "vx": -0.08569087833166122,
+          "vz": 1.5698378086090088,
+          "speed": 2.9995734691619873,
+          "headPitch": -0.21123909950256348,
+          "spin": 3.4069135189056396,
+          "offset": 0.8481600284576416,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 0.541666666666666,
+            "standing": false
+          }
+        }
+      ],
+      "metrics": {
+        "held": 1.0683333333333307,
+        "worst": 0.6999999999999987,
+        "standing": 0,
+        "quiet": 1.620833333333329,
+        "falls": 0,
+        "quality": 0.6169356574605336,
+        "head": 0,
+        "digits": 0
+      },
+      "maxActivationError": 1.4901161193847656e-8,
+      "sensitivity": [
+        {
+          "id": "matched-1",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.01093019166017754,
+          "peak": 0.01093019166017754,
+          "central": 0.04132942341347088,
+          "sensors": 0.08193558882307639
+        },
+        {
+          "id": "matched-2",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.012107533182239076,
+          "peak": 0.012107533182239076,
+          "central": 0.04283446279825237,
+          "sensors": 0.04073086727726066
+        },
+        {
+          "id": "matched-3",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.0123753904269879,
+          "peak": 0.0123753904269879,
+          "central": 0.058107200230432934,
+          "sensors": 0.0343704666807038
+        },
+        {
+          "id": "matched-4",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.011394668911967677,
+          "peak": 0.011394668911967677,
+          "central": 0.055613346439558335,
+          "sensors": 0.03338982568457052
+        }
+      ]
+    }
+  },
+  {
+    "set": "train",
+    "strength": 1,
+    "index": 1,
+    "probe": "trunk-plus",
+    "quiet": 1.7541666666666618,
+    "pushed": 0.7708333333333318,
+    "score": 1.2624999999999968,
+    "result": {
+      "meta": {
+        "id": "3fe377424b38db894d3ff3ae8d118114bdca50771407fa7e929444fcff780e77",
+        "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+        "adapter": {
+          "name": "intel gen-9",
+          "limit": 134217728,
+          "maxBodies": 286
+        },
+        "ms": 44187,
+        "sha": "f0ff1a44adfbea22cddb7d04a545065b0fa24a6b54ef53935123f36b313e0559"
+      },
+      "actor": "9ca331685ec1791d541b351997d071ef1174c115ae7c7c68952026e3c2c8ff20",
+      "blocks": 20,
+      "tickets": [
+        {
+          "id": "matched-0",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "matched-1",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              -6,
+              0
+            ]
+          }
+        },
+        {
+          "id": "matched-2",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              6,
+              0
+            ]
+          }
+        },
+        {
+          "id": "matched-3",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              0,
+              -6
+            ]
+          }
+        },
+        {
+          "id": "matched-4",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              0,
+              6
+            ]
+          }
+        }
+      ],
+      "stats": [
+        {
+          "id": "matched-0",
+          "early": 0.8082094785464832,
+          "quality": 0.8850547812003029,
+          "opening": {
+            "pressure": 0.838286705296092,
+            "bend": 0.7090695148226844,
+            "head": 0.9491446692569195,
+            "calfCost": 0.01100004724047966,
+            "neckCost": 0,
+            "bonus": 0.37794727133157935
+          },
+          "stance": {
+            "pressure": 0.7918929655840661,
+            "bend": 0.48291507928586125,
+            "head": 0.9700146555069991,
+            "calfCost": 0.0016337354822960081,
+            "neckCost": 0,
+            "bonus": 0.3387280049502776
+          },
+          "held": 1.7541666666666618,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.3194439175176245,
+          "effort": 0.03911221394936516,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.8794447779655457,
+          "vx": -0.007735821418464184,
+          "vz": 0.022875068709254265,
+          "speed": 0.07015984505414963,
+          "headPitch": 0.06323983520269394,
+          "spin": 0.25905951857566833,
+          "offset": 0.07818000763654709,
+          "duration": 1.9958333333333333
+        },
+        {
+          "id": "matched-1",
+          "early": 0.797295728591302,
+          "quality": 0.6336707675719239,
+          "opening": {
+            "pressure": 0.8281069859168111,
+            "bend": 0.7102039245484901,
+            "head": 0.942915565420611,
+            "calfCost": 0.01117739579713971,
+            "neckCost": 0,
+            "bonus": 0.37523299913271985
+          },
+          "stance": {
+            "pressure": 0.6976905762827486,
+            "bend": 0.5639310480312207,
+            "head": 0.8907173175507677,
+            "calfCost": 0.0016567747423735265,
+            "neckCost": 0,
+            "bonus": 0.3214145987771095
+          },
+          "held": 0.8458333333333315,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.4755925056019705,
+          "effort": 0.04044971025940428,
+          "tail": 0,
+          "exit": [
+            "spin"
+          ],
+          "up": 0.7815468907356262,
+          "vx": 0.013967395760118961,
+          "vz": -0.16932275891304016,
+          "speed": 0.1713540107011795,
+          "headPitch": -0.24801872670650482,
+          "spin": 1.0641990900039673,
+          "offset": 0.06948266923427582,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 0.6874999999999988,
+            "standing": false
+          }
+        },
+        {
+          "id": "matched-2",
+          "early": 0.8040958895016352,
+          "quality": 0.7039585296280703,
+          "opening": {
+            "pressure": 0.8099532096514191,
+            "bend": 0.7079714079382343,
+            "head": 0.9531438029184398,
+            "calfCost": 0.010976437790443742,
+            "neckCost": 0,
+            "bonus": 0.37196149725908223
+          },
+          "stance": {
+            "pressure": 0.5737574107287329,
+            "bend": 0.46424941543552306,
+            "head": 0.8386134830194331,
+            "calfCost": 0.0017384085069974814,
+            "neckCost": 0,
+            "bonus": 0.27497859231281774
+          },
+          "held": 1.29583333333333,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.48839106687779227,
+          "effort": 0.038915403677573575,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.7274149060249329,
+          "vx": 0.006174582522362471,
+          "vz": -0.50095134973526,
+          "speed": 0.5146656036376953,
+          "headPitch": -0.3722209632396698,
+          "spin": 1.4899822473526,
+          "offset": 0.08714991062879562,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 1.1374999999999973,
+            "standing": false
+          }
+        },
+        {
+          "id": "matched-3",
+          "early": 0.8148700596990766,
+          "quality": 0.47878204575316585,
+          "opening": {
+            "pressure": 0.8147484226202384,
+            "bend": 0.7091681483701869,
+            "head": 0.9493314630802739,
+            "calfCost": 0.011000037019716805,
+            "neckCost": 0,
+            "bonus": 0.37280133783512287
+          },
+          "stance": {
+            "pressure": 0.31886071371108576,
+            "bend": 0.3476036018873079,
+            "head": 0.5907693673291364,
+            "calfCost": 0.0016351703667137653,
+            "neckCost": 0,
+            "bonus": 0.17779268779157284
+          },
+          "held": 0.8624999999999982,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.40725642439977633,
+          "effort": 0.04402416191616674,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.6136298775672913,
+          "vx": -0.031292449682950974,
+          "vz": -0.5278673768043518,
+          "speed": 0.5428758859634399,
+          "headPitch": -0.010584075003862381,
+          "spin": 0.6158572435379028,
+          "offset": 0.22726793587207794,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 0.7041666666666654,
+            "standing": false
+          }
+        },
+        {
+          "id": "matched-4",
+          "early": 0.7851761823659835,
+          "quality": 0.4362205733619502,
+          "opening": {
+            "pressure": 0.8234055760512288,
+            "bend": 0.7089432516126082,
+            "head": 0.9490104545152158,
+            "calfCost": 0.01100036266716847,
+            "neckCost": 0,
+            "bonus": 0.3746423056485271
+          },
+          "stance": {
+            "pressure": 0.2538462872653184,
+            "bend": 0.34240640476740386,
+            "head": 0.6777834942765056,
+            "calfCost": 0.001636618679646842,
+            "neckCost": 0,
+            "bonus": 0.1714632321726786
+          },
+          "held": 0.7124999999999987,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.4900957148658324,
+          "effort": 0.045100395572392746,
+          "tail": 0,
+          "exit": [
+            "speed"
+          ],
+          "up": 0.3891901671886444,
+          "vx": -0.09330808371305466,
+          "vz": 1.5759021043777466,
+          "speed": 2.899275541305542,
+          "headPitch": -0.2039838582277298,
+          "spin": 3.226010799407959,
+          "offset": 0.8348230123519897,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 0.5541666666666659,
+            "standing": false
+          }
+        }
+      ],
+      "metrics": {
+        "held": 1.094166666666664,
+        "worst": 0.7124999999999987,
+        "standing": 0,
+        "quiet": 1.7541666666666618,
+        "falls": 0,
+        "quality": 0.6275373395030825,
+        "head": 0,
+        "digits": 0
+      },
+      "maxActivationError": 2.750983607580082e-8,
+      "sensitivity": [
+        {
+          "id": "matched-1",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.021866247904023625,
+          "peak": 0.021866247904023625,
+          "central": 0.04135706719645095,
+          "sensors": 0.08200099758975125
+        },
+        {
+          "id": "matched-2",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.0242152460294167,
+          "peak": 0.0242152460294167,
+          "central": 0.042804948565740006,
+          "sensors": 0.039688549444158686
+        },
+        {
+          "id": "matched-3",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.024765901407584005,
+          "peak": 0.024765901407584005,
+          "central": 0.058140748284619556,
+          "sensors": 0.034379124144126326
+        },
+        {
+          "id": "matched-4",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.022823073623488697,
+          "peak": 0.022823073623488697,
+          "central": 0.055655947133063474,
+          "sensors": 0.033618252019859296
+        }
+      ]
+    }
+  },
+  {
+    "set": "train",
+    "strength": 2,
+    "index": 1,
+    "probe": "trunk-plus",
+    "quiet": 1.524999999999996,
+    "pushed": 0.7635416666666652,
+    "score": 1.1442708333333305,
+    "result": {
+      "meta": {
+        "id": "3836664111395dd5379cbd190ce6bdb2dc1da2f5b88c9b799d27768abf059250",
+        "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+        "adapter": {
+          "name": "intel gen-9",
+          "limit": 134217728,
+          "maxBodies": 286
+        },
+        "ms": 43119,
+        "sha": "8f604b6a85de4f636390a5e80f32567ccda56d05ff991d7e0e67fe773300e5fe"
+      },
+      "actor": "272407b5cb6bc16b839f0d3d139be2060a88e83167a09e620bee601bb3253372",
+      "blocks": 20,
+      "tickets": [
+        {
+          "id": "matched-0",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "matched-1",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              -6,
+              0
+            ]
+          }
+        },
+        {
+          "id": "matched-2",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              6,
+              0
+            ]
+          }
+        },
+        {
+          "id": "matched-3",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              0,
+              -6
+            ]
+          }
+        },
+        {
+          "id": "matched-4",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              0,
+              6
+            ]
+          }
+        }
+      ],
+      "stats": [
+        {
+          "id": "matched-0",
+          "early": 0.8075244470898761,
+          "quality": 0.8098752337725105,
+          "opening": {
+            "pressure": 0.8379298046435376,
+            "bend": 0.7092355736183559,
+            "head": 0.9493018823431962,
+            "calfCost": 0.00018302956489386814,
+            "neckCost": 0,
+            "bonus": 0.37855674378857423
+          },
+          "stance": {
+            "pressure": 0.7271056568188665,
+            "bend": 0.4490811523651446,
+            "head": 0.8872220120118879,
+            "calfCost": 0.000027129643230615107,
+            "neckCost": 0,
+            "bonus": 0.3115551792538659
+          },
+          "held": 1.524999999999996,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.1781245074092748,
+          "effort": 0.00957892191002945,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.8289231061935425,
+          "vx": 0.0013914924347773194,
+          "vz": -0.16330784559249878,
+          "speed": 0.16411903500556946,
+          "headPitch": -0.06127011775970459,
+          "spin": 1.7141695022583008,
+          "offset": 0.0610528364777565,
+          "duration": 1.9958333333333333
+        },
+        {
+          "id": "matched-1",
+          "early": 0.7966761903957768,
+          "quality": 0.6092365433535336,
+          "opening": {
+            "pressure": 0.8277511808935989,
+            "bend": 0.710371951368144,
+            "head": 0.9431128957947453,
+            "calfCost": 0.00018302956489386814,
+            "neckCost": 0,
+            "bonus": 0.37585764079371287
+          },
+          "stance": {
+            "pressure": 0.6704094676407365,
+            "bend": 0.5643496536022372,
+            "head": 0.8755782730542273,
+            "calfCost": 0.000027129643230615107,
+            "neckCost": 0,
+            "bonus": 0.31405523391210377
+          },
+          "held": 0.8583333333333315,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.23805401394443626,
+          "effort": 0.010151287908860076,
+          "tail": 0,
+          "exit": [
+            "spin"
+          ],
+          "up": 0.7368003726005554,
+          "vx": -0.0000731131513020955,
+          "vz": -0.2789001166820526,
+          "speed": 0.2795559763908386,
+          "headPitch": -0.27598434686660767,
+          "spin": 1.3243675231933594,
+          "offset": 0.06898811459541321,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 0.6999999999999987,
+            "standing": false
+          }
+        },
+        {
+          "id": "matched-2",
+          "early": 0.8033977084187052,
+          "quality": 0.6829462403360856,
+          "opening": {
+            "pressure": 0.8096285944895913,
+            "bend": 0.7081355599662236,
+            "head": 0.9532630655818588,
+            "calfCost": 0.00018302956489386814,
+            "neckCost": 0,
+            "bonus": 0.3725725939672738
+          },
+          "stance": {
+            "pressure": 0.5547448156356857,
+            "bend": 0.475199249747631,
+            "head": 0.828790621397697,
+            "calfCost": 0.00003624211875974156,
+            "neckCost": 0,
+            "bonus": 0.27144864201716307
+          },
+          "held": 1.2458333333333302,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.2429475651502829,
+          "effort": 0.009786795180063895,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.7050039768218994,
+          "vx": -0.0032505576964467764,
+          "vz": -0.5454109907150269,
+          "speed": 0.5640570521354675,
+          "headPitch": -0.41545671224594116,
+          "spin": 0.8924028277397156,
+          "offset": 0.11520455032587051,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 1.0874999999999975,
+            "standing": false
+          }
+        },
+        {
+          "id": "matched-3",
+          "early": 0.8144866734676535,
+          "quality": 0.4795603001658076,
+          "opening": {
+            "pressure": 0.8144291994756999,
+            "bend": 0.7093338869127237,
+            "head": 0.9494871973710877,
+            "calfCost": 0.00018302956489386814,
+            "neckCost": 0,
+            "bonus": 0.3734189060156506
+          },
+          "stance": {
+            "pressure": 0.31893085193156484,
+            "bend": 0.3447759154098585,
+            "head": 0.584286909459838,
+            "calfCost": 0.000027129643230615107,
+            "neckCost": 0,
+            "bonus": 0.17686047874971447
+          },
+          "held": 0.8666666666666648,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.2063320204224992,
+          "effort": 0.01102610008165665,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.6106281876564026,
+          "vx": -0.030876943841576576,
+          "vz": -0.5566927790641785,
+          "speed": 0.5747226476669312,
+          "headPitch": -0.04408006742596626,
+          "spin": 0.6533850431442261,
+          "offset": 0.23756831884384155,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 0.708333333333332,
+            "standing": false
+          }
+        },
+        {
+          "id": "matched-4",
+          "early": 0.7844909516603362,
+          "quality": 0.43526618904564385,
+          "opening": {
+            "pressure": 0.8230757117134881,
+            "bend": 0.7091098586492793,
+            "head": 0.9491686011018828,
+            "calfCost": 0.00018302956489386814,
+            "neckCost": 0,
+            "bonus": 0.3752579151241611
+          },
+          "stance": {
+            "pressure": 0.25383617565102395,
+            "bend": 0.3409907742839392,
+            "head": 0.6700001681034327,
+            "calfCost": 0.000027129643230615107,
+            "neckCost": 0,
+            "bonus": 0.17058105607472618
+          },
+          "held": 0.7166666666666653,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.24608420345676194,
+          "effort": 0.011278872094972681,
+          "tail": 0,
+          "exit": [
+            "speed"
+          ],
+          "up": 0.4008156657218933,
+          "vx": -0.09549051523208618,
+          "vz": 1.582326054573059,
+          "speed": 2.860333204269409,
+          "headPitch": -0.197970449924469,
+          "spin": 3.221007823944092,
+          "offset": 0.8299027681350708,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 0.5583333333333326,
+            "standing": false
+          }
+        }
+      ],
+      "metrics": {
+        "held": 1.0424999999999973,
+        "worst": 0.7166666666666653,
+        "standing": 0,
+        "quiet": 1.524999999999996,
+        "falls": 0,
+        "quality": 0.6033769013347162,
+        "head": 0,
+        "digits": 0
+      },
+      "maxActivationError": 1.4901161193847656e-8,
+      "sensitivity": [
+        {
+          "id": "matched-1",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.010930166776076741,
+          "peak": 0.010930166776076741,
+          "central": 0.04132894467591701,
+          "sensors": 0.0819275438590834
+        },
+        {
+          "id": "matched-2",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.012107571046410442,
+          "peak": 0.012107571046410442,
+          "central": 0.042834585684659116,
+          "sensors": 0.04072517309089687
+        },
+        {
+          "id": "matched-3",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.01238794462089555,
+          "peak": 0.01238794462089555,
+          "central": 0.058136875033736185,
+          "sensors": 0.0343206322135232
+        },
+        {
+          "id": "matched-4",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.011411381762259932,
+          "peak": 0.011411381762259932,
+          "central": 0.05564759190652087,
+          "sensors": 0.03344997841380642
+        }
+      ]
+    }
+  },
+  {
+    "set": "train",
+    "strength": 1,
+    "index": 2,
+    "probe": "trunk-minus",
+    "quiet": 1.620833333333329,
+    "pushed": 0.7927083333333317,
+    "score": 1.2067708333333302,
+    "result": {
+      "meta": {
+        "id": "569c43239f82ddb781a3e8fa52e639613eba101fa32e7bd32ec5c1d06f8dae3a",
+        "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+        "adapter": {
+          "name": "intel gen-9",
+          "limit": 134217728,
+          "maxBodies": 286
+        },
+        "ms": 46696,
+        "sha": "f02d25069db33900c6f6befadeca2508d5cdadb5fcc08387f169b171b3f96efe"
+      },
+      "actor": "1445772ef7df196ea4814c889cbca4ee6a26b67a96e6c5ac32048f6c165faf9c",
+      "blocks": 20,
+      "tickets": [
+        {
+          "id": "matched-0",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "matched-1",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              -6,
+              0
+            ]
+          }
+        },
+        {
+          "id": "matched-2",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              6,
+              0
+            ]
+          }
+        },
+        {
+          "id": "matched-3",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              0,
+              -6
+            ]
+          }
+        },
+        {
+          "id": "matched-4",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              0,
+              6
+            ]
+          }
+        }
+      ],
+      "stats": [
+        {
+          "id": "matched-0",
+          "early": 0.8082022264402291,
+          "quality": 0.8521139096049661,
+          "opening": {
+            "pressure": 0.8383023620121253,
+            "bend": 0.70906952452539,
+            "head": 0.9491446515687523,
+            "calfCost": 0.011000077444124366,
+            "neckCost": 0,
+            "bonus": 0.3779507135864498
+          },
+          "stance": {
+            "pressure": 0.6986900552765036,
+            "bend": 0.48195399247488613,
+            "head": 0.9738492455874885,
+            "calfCost": 0.0016337385728423985,
+            "neckCost": 0,
+            "bonus": 0.3184722713516932
+          },
+          "held": 1.620833333333329,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.3252149428787207,
+          "effort": 0.040127048788800794,
+          "tail": 0,
+          "exit": [
+            "speed"
+          ],
+          "up": 0.9224895238876343,
+          "vx": -0.010772909969091415,
+          "vz": 0.36919403076171875,
+          "speed": 0.4115944802761078,
+          "headPitch": 0.03451861813664436,
+          "spin": 0.454511433839798,
+          "offset": 0.14391358196735382,
+          "duration": 1.9958333333333333
+        },
+        {
+          "id": "matched-1",
+          "early": 0.7972884610751759,
+          "quality": 0.6671668652844036,
+          "opening": {
+            "pressure": 0.8281200450275018,
+            "bend": 0.7102038804173916,
+            "head": 0.9429155413784047,
+            "calfCost": 0.011177423697816815,
+            "neckCost": 0,
+            "bonus": 0.3752358618804565
+          },
+          "stance": {
+            "pressure": 0.7037974405129911,
+            "bend": 0.5561275415721674,
+            "head": 0.8857874243616961,
+            "calfCost": 0.0016567788779644971,
+            "neckCost": 0,
+            "bonus": 0.3211726284364534
+          },
+          "held": 0.8458333333333315,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.4649854916588683,
+          "effort": 0.04047135525492607,
+          "tail": 0,
+          "exit": [
+            "spin"
+          ],
+          "up": 0.7780071496963501,
+          "vx": 0.02311662770807743,
+          "vz": -0.08871344476938248,
+          "speed": 0.09204349666833878,
+          "headPitch": -0.13511739671230316,
+          "spin": 0.17099834978580475,
+          "offset": 0.05851510167121887,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 0.6874999999999988,
+            "standing": false
+          }
+        },
+        {
+          "id": "matched-2",
+          "early": 0.8040881352120783,
+          "quality": 0.7240330485797853,
+          "opening": {
+            "pressure": 0.8099650698745798,
+            "bend": 0.707971390548375,
+            "head": 0.953143781637821,
+            "calfCost": 0.01097646724622379,
+            "neckCost": 0,
+            "bonus": 0.37196410017818865
+          },
+          "stance": {
+            "pressure": 0.5935815289033144,
+            "bend": 0.4587607883891557,
+            "head": 0.8475147390163346,
+            "calfCost": 0.0017383508676497032,
+            "neckCost": 0,
+            "bonus": 0.27946161958278526
+          },
+          "held": 1.3499999999999965,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.4872248172035872,
+          "effort": 0.03871642528789868,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.750089168548584,
+          "vx": 0.020301926881074905,
+          "vz": -0.4478692412376404,
+          "speed": 0.46138492226600647,
+          "headPitch": -0.32460400462150574,
+          "spin": 2.1202995777130127,
+          "offset": 0.06531849503517151,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 1.1916666666666638,
+            "standing": false
+          }
+        },
+        {
+          "id": "matched-3",
+          "early": 0.814875148945931,
+          "quality": 0.48336250269747066,
+          "opening": {
+            "pressure": 0.8146357737233423,
+            "bend": 0.7091693060600894,
+            "head": 0.9493313448085059,
+            "calfCost": 0.011000066806068924,
+            "neckCost": 0,
+            "bonus": 0.3727767035400344
+          },
+          "stance": {
+            "pressure": 0.3179363671994337,
+            "bend": 0.36954304349899525,
+            "head": 0.6228468381487346,
+            "calfCost": 0.0016351801248962045,
+            "neckCost": 0,
+            "bonus": 0.18386859988111423
+          },
+          "held": 0.9291666666666646,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.3939427597372987,
+          "effort": 0.044484516995548506,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.5252120494842529,
+          "vx": -0.08739756792783737,
+          "vz": -0.8322729468345642,
+          "speed": 0.8929257988929749,
+          "headPitch": -0.11298564821481705,
+          "spin": 0.9139586687088013,
+          "offset": 0.32948145270347595,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 0.7708333333333318,
+            "standing": false
+          }
+        },
+        {
+          "id": "matched-4",
+          "early": 0.7851145643053317,
+          "quality": 0.4525734871471613,
+          "opening": {
+            "pressure": 0.8235813597467893,
+            "bend": 0.7089421016321132,
+            "head": 0.9490105618164938,
+            "calfCost": 0.011000392558649227,
+            "neckCost": 0,
+            "bonus": 0.37468082600091984
+          },
+          "stance": {
+            "pressure": 0.2534607294951324,
+            "bend": 0.3592532840229499,
+            "head": 0.7187761807847157,
+            "calfCost": 0.0016366093646174576,
+            "neckCost": 0,
+            "bonus": 0.17783624176873664
+          },
+          "held": 0.6791666666666655,
+          "standing": false,
+          "grounded": 1.9916666666666667,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.44506644560391423,
+          "effort": 0.044993449373199844,
+          "tail": 0,
+          "exit": [
+            "speed"
+          ],
+          "up": 0.381102055311203,
+          "vx": -0.06606902927160263,
+          "vz": 1.5698769092559814,
+          "speed": 3.1644718647003174,
+          "headPitch": -0.19122998416423798,
+          "spin": 3.790757417678833,
+          "offset": 0.8702805042266846,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 0.5208333333333327,
+            "standing": false
+          }
+        }
+      ],
+      "metrics": {
+        "held": 1.0849999999999975,
+        "worst": 0.6791666666666655,
+        "standing": 0,
+        "quiet": 1.620833333333329,
+        "falls": 1,
+        "quality": 0.6358499626627575,
+        "head": 0,
+        "digits": 0
+      },
+      "maxActivationError": 2.9802322387695312e-8,
+      "sensitivity": [
+        {
+          "id": "matched-1",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.02186599602910376,
+          "peak": 0.02186599602910376,
+          "central": 0.041358062963429476,
+          "sensors": 0.08201171855845864
+        },
+        {
+          "id": "matched-2",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.024214973358935254,
+          "peak": 0.024214973358935254,
+          "central": 0.04280487569126502,
+          "sensors": 0.03970085508090881
+        },
+        {
+          "id": "matched-3",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.02471750837533457,
+          "peak": 0.02471750837533457,
+          "central": 0.05809239773995002,
+          "sensors": 0.03456366337187205
+        },
+        {
+          "id": "matched-4",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.022757796537093776,
+          "peak": 0.022757796537093776,
+          "central": 0.05559340938194378,
+          "sensors": 0.03358117012515813
+        }
+      ]
+    }
+  },
+  {
+    "set": "train",
+    "strength": 2,
+    "index": 2,
+    "probe": "trunk-minus",
+    "quiet": 1.8249999999999948,
+    "pushed": 0.7822916666666652,
+    "score": 1.30364583333333,
+    "result": {
+      "meta": {
+        "id": "5b20b20321d713e9045dc92fd9dd4b043d892a150578251a949ac1ff2bf97c9e",
+        "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+        "adapter": {
+          "name": "intel gen-9",
+          "limit": 134217728,
+          "maxBodies": 286
+        },
+        "ms": 49036,
+        "sha": "6b3678477aa4ddf08647bbe4a88bcd99b701a34f4452f6565f2a94d3a779a404"
+      },
+      "actor": "552d9164cfb49e85f2438afd48f356ed83ccfd1f6e99059a4b61e26ea9980235",
+      "blocks": 20,
+      "tickets": [
+        {
+          "id": "matched-0",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "matched-1",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              -6,
+              0
+            ]
+          }
+        },
+        {
+          "id": "matched-2",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              6,
+              0
+            ]
+          }
+        },
+        {
+          "id": "matched-3",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              0,
+              -6
+            ]
+          }
+        },
+        {
+          "id": "matched-4",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              0,
+              6
+            ]
+          }
+        }
+      ],
+      "stats": [
+        {
+          "id": "matched-0",
+          "early": 0.80751667345725,
+          "quality": 0.8941617048876926,
+          "opening": {
+            "pressure": 0.8379456013673291,
+            "bend": 0.7092356739554682,
+            "head": 0.9493018823974592,
+            "calfCost": 0.00018302946937538952,
+            "neckCost": 0,
+            "bonus": 0.3785602331261614
+          },
+          "stance": {
+            "pressure": 0.7973713430340775,
+            "bend": 0.48478255128243664,
+            "head": 0.9736804910294543,
+            "calfCost": 0.000027129629072343747,
+            "neckCost": 0,
+            "bonus": 0.3406576739722392
+          },
+          "held": 1.8249999999999948,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.15895177364997662,
+          "effort": 0.009784185155193886,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.9183897972106934,
+          "vx": -0.0010314278770238161,
+          "vz": 0.0475807748734951,
+          "speed": 0.0683494508266449,
+          "headPitch": 0.05339815467596054,
+          "spin": 0.04102470353245735,
+          "offset": 0.08016406744718552,
+          "duration": 1.9958333333333333
+        },
+        {
+          "id": "matched-1",
+          "early": 0.7966679846420454,
+          "quality": 0.6399646259281659,
+          "opening": {
+            "pressure": 0.8277653064338879,
+            "bend": 0.710372044200501,
+            "head": 0.9431128928857849,
+            "calfCost": 0.00018302946937538952,
+            "neckCost": 0,
+            "bonus": 0.3758607611239417
+          },
+          "stance": {
+            "pressure": 0.6982092374055071,
+            "bend": 0.5629862028068765,
+            "head": 0.8862730772954068,
+            "calfCost": 0.000027129629072343747,
+            "neckCost": 0,
+            "bonus": 0.32104978057397093
+          },
+          "held": 0.8583333333333315,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.23689901444198502,
+          "effort": 0.010101665196068374,
+          "tail": 0,
+          "exit": [
+            "spin"
+          ],
+          "up": 0.7924001812934875,
+          "vx": 0.01697508618235588,
+          "vz": -0.17782048881053925,
+          "speed": 0.17933347821235657,
+          "headPitch": -0.2888704538345337,
+          "spin": 0.9197904467582703,
+          "offset": 0.06916067004203796,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 0.6999999999999987,
+            "standing": false
+          }
+        },
+        {
+          "id": "matched-2",
+          "early": 0.8033890423593492,
+          "quality": 0.6994869525899496,
+          "opening": {
+            "pressure": 0.8096419066500783,
+            "bend": 0.7081356305391533,
+            "head": 0.9532630414457187,
+            "calfCost": 0.00018302946937538952,
+            "neckCost": 0,
+            "bonus": 0.3725755301149082
+          },
+          "stance": {
+            "pressure": 0.5697594087996175,
+            "bend": 0.46888568457914903,
+            "head": 0.8376281413742704,
+            "calfCost": 0.000036236059330169606,
+            "neckCost": 0,
+            "bonus": 0.27475170575086366
+          },
+          "held": 1.28333333333333,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.2442812133101834,
+          "effort": 0.00974009295629563,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.7201711535453796,
+          "vx": 0.004552389029413462,
+          "vz": -0.5117695927619934,
+          "speed": 0.529156506061554,
+          "headPitch": -0.3840293884277344,
+          "spin": 1.4359363317489624,
+          "offset": 0.09525991976261139,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 1.1249999999999973,
+            "standing": false
+          }
+        },
+        {
+          "id": "matched-3",
+          "early": 0.8144931743602518,
+          "quality": 0.4849715713695463,
+          "opening": {
+            "pressure": 0.8143166756930351,
+            "bend": 0.7093351600023045,
+            "head": 0.9494870635384886,
+            "calfCost": 0.00018302946937538952,
+            "neckCost": 0,
+            "bonus": 0.3733943156384767
+          },
+          "stance": {
+            "pressure": 0.3179412125143505,
+            "bend": 0.3735884237299063,
+            "head": 0.6290820420969833,
+            "calfCost": 0.000027129629072343747,
+            "neckCost": 0,
+            "bonus": 0.18515602250729793
+          },
+          "held": 0.9374999999999979,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.1990067118471442,
+          "effort": 0.011121886354056339,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.5053493976593018,
+          "vx": -0.09720492362976074,
+          "vz": -0.8617827892303467,
+          "speed": 0.9358057379722595,
+          "headPitch": -0.14575974643230438,
+          "spin": 0.9278103709220886,
+          "offset": 0.3414463698863983,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 0.7791666666666651,
+            "standing": false
+          }
+        },
+        {
+          "id": "matched-4",
+          "early": 0.7844288989717877,
+          "quality": 0.4509765945282719,
+          "opening": {
+            "pressure": 0.8232534095315455,
+            "bend": 0.709108800075652,
+            "head": 0.9491686738352524,
+            "calfCost": 0.00018302946937538952,
+            "neckCost": 0,
+            "bonus": 0.37529686772289406
+          },
+          "stance": {
+            "pressure": 0.25348249901365055,
+            "bend": 0.35705383262620094,
+            "head": 0.7127592130590502,
+            "calfCost": 0.000027129629072343747,
+            "neckCost": 0,
+            "bonus": 0.17702797987883223
+          },
+          "held": 0.6833333333333321,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.2257573735220885,
+          "effort": 0.011248625702205872,
+          "tail": 0,
+          "exit": [
+            "speed"
+          ],
+          "up": 0.38358667492866516,
+          "vx": -0.062718965113163,
+          "vz": 1.5722284317016602,
+          "speed": 3.146104574203491,
+          "headPitch": -0.19586415588855743,
+          "spin": 3.7164828777313232,
+          "offset": 0.8650364875793457,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 0.5249999999999994,
+            "standing": false
+          }
+        }
+      ],
+      "metrics": {
+        "held": 1.1174999999999973,
+        "worst": 0.6833333333333321,
+        "standing": 0,
+        "quiet": 1.8249999999999948,
+        "falls": 0,
+        "quality": 0.6339122898607252,
+        "head": 0,
+        "digits": 0
+      },
+      "maxActivationError": 1.4901161193847656e-8,
+      "sensitivity": [
+        {
+          "id": "matched-1",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.010930168329736666,
+          "peak": 0.010930168329736666,
+          "central": 0.041329865508090285,
+          "sensors": 0.08194084691389733
+        },
+        {
+          "id": "matched-2",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.01210742954949085,
+          "peak": 0.01210742954949085,
+          "central": 0.042834082123227146,
+          "sensors": 0.0407274085012157
+        },
+        {
+          "id": "matched-3",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.012363759502901408,
+          "peak": 0.012363759502901408,
+          "central": 0.05808053943519722,
+          "sensors": 0.03449494993919798
+        },
+        {
+          "id": "matched-4",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.01137887764228276,
+          "peak": 0.01137887764228276,
+          "central": 0.05558227966824762,
+          "sensors": 0.03333184144560565
+        }
+      ]
+    }
+  },
+  {
+    "set": "train",
+    "strength": 1,
+    "index": 3,
+    "probe": "ankle-plus",
+    "quiet": 1.8541666666666614,
+    "pushed": 0.7833333333333318,
+    "score": 1.3187499999999965,
+    "result": {
+      "meta": {
+        "id": "461ee2dd99e61d596e68975bc883e497ac6f1aa882b92c856e93ed093b28ff4a",
+        "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+        "adapter": {
+          "name": "intel gen-9",
+          "limit": 134217728,
+          "maxBodies": 286
+        },
+        "ms": 79966,
+        "sha": "ad2a6fe112435f2b613e0396c6f6c630d075d39511ccc30b962888d74eff32a3"
+      },
+      "actor": "83dc2c02d098a7773a7b81a94cb0b9ab99622c1a3b8da1527926f8e831a51f67",
+      "blocks": 20,
+      "tickets": [
+        {
+          "id": "matched-0",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "matched-1",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              -6,
+              0
+            ]
+          }
+        },
+        {
+          "id": "matched-2",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              6,
+              0
+            ]
+          }
+        },
+        {
+          "id": "matched-3",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              0,
+              -6
+            ]
+          }
+        },
+        {
+          "id": "matched-4",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              0,
+              6
+            ]
+          }
+        }
+      ],
+      "stats": [
+        {
+          "id": "matched-0",
+          "early": 0.8082046928805874,
+          "quality": 0.889341625527366,
+          "opening": {
+            "pressure": 0.8382940066167253,
+            "bend": 0.7090695875911474,
+            "head": 0.9491445815190226,
+            "calfCost": 0.011000025500470146,
+            "neckCost": 0,
+            "bonus": 0.3779488803403142
+          },
+          "stance": {
+            "pressure": 0.7624413215321452,
+            "bend": 0.48260231014175153,
+            "head": 0.9737925924083408,
+            "calfCost": 0.0016337343604203624,
+            "neckCost": 0,
+            "bonus": 0.3325826493361257
+          },
+          "held": 1.8541666666666614,
+          "standing": true,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.3218626253623832,
+          "effort": 0.03960802604096661,
+          "tail": 0.9290187891440501,
+          "exit": null,
+          "up": 0.9874765872955322,
+          "vx": -0.00365036865696311,
+          "vz": 0.15432602167129517,
+          "speed": 0.15509893000125885,
+          "headPitch": 0.038956403732299805,
+          "spin": 0.25863027572631836,
+          "offset": 0.09864941239356995,
+          "duration": 1.9958333333333333
+        },
+        {
+          "id": "matched-1",
+          "early": 0.797289248776278,
+          "quality": 0.646670126859774,
+          "opening": {
+            "pressure": 0.8281128198839655,
+            "bend": 0.7102039052645841,
+            "head": 0.9429154641950336,
+            "calfCost": 0.011177375156565457,
+            "neckCost": 0,
+            "bonus": 0.37523427102162377
+          },
+          "stance": {
+            "pressure": 0.7062148684050349,
+            "bend": 0.5610812282181272,
+            "head": 0.8888747444424111,
+            "calfCost": 0.001656771682914712,
+            "neckCost": 0,
+            "bonus": 0.3227067111429119
+          },
+          "held": 0.8499999999999982,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.4755531491598057,
+          "effort": 0.04039332242499701,
+          "tail": 0,
+          "exit": [
+            "spin"
+          ],
+          "up": 0.7864904999732971,
+          "vx": 0.022706594318151474,
+          "vz": -0.14991579949855804,
+          "speed": 0.1530291587114334,
+          "headPitch": -0.23383039236068726,
+          "spin": 0.7423015236854553,
+          "offset": 0.06532038003206253,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 0.6916666666666654,
+            "standing": false
+          }
+        },
+        {
+          "id": "matched-2",
+          "early": 0.8040905770594734,
+          "quality": 0.7117876442648473,
+          "opening": {
+            "pressure": 0.8099582736128907,
+            "bend": 0.7079714370953683,
+            "head": 0.953143704148539,
+            "calfCost": 0.010976416883188437,
+            "neckCost": 0,
+            "bonus": 0.3719626067900502
+          },
+          "stance": {
+            "pressure": 0.5806762155498443,
+            "bend": 0.4615646972393573,
+            "head": 0.8415838893084031,
+            "calfCost": 0.0017384345954607442,
+            "neckCost": 0,
+            "bonus": 0.27642190788958837
+          },
+          "held": 1.3166666666666633,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.4902354266344333,
+          "effort": 0.03888690847643156,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.7383426427841187,
+          "vx": 0.010800973512232304,
+          "vz": -0.4888756573200226,
+          "speed": 0.5004188418388367,
+          "headPitch": -0.356340229511261,
+          "spin": 1.5353597402572632,
+          "offset": 0.08064951747655869,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 1.1583333333333306,
+            "standing": false
+          }
+        },
+        {
+          "id": "matched-3",
+          "early": 0.814874667954277,
+          "quality": 0.483165099495787,
+          "opening": {
+            "pressure": 0.8147622757858352,
+            "bend": 0.7091694244978032,
+            "head": 0.9493313496713578,
+            "calfCost": 0.011000016183151535,
+            "neckCost": 0,
+            "bonus": 0.372804554098723
+          },
+          "stance": {
+            "pressure": 0.32312105551266895,
+            "bend": 0.35343687597073065,
+            "head": 0.5999087415957641,
+            "calfCost": 0.0016353733644461242,
+            "neckCost": 0,
+            "bonus": 0.18046054660639912
+          },
+          "held": 0.8874999999999981,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.40060192699189834,
+          "effort": 0.04441503329174718,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.6037240624427795,
+          "vx": -0.04343157634139061,
+          "vz": -0.5527833104133606,
+          "speed": 0.5706189870834351,
+          "headPitch": -0.032713383436203,
+          "spin": 0.6187957525253296,
+          "offset": 0.23609939217567444,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 0.7291666666666653,
+            "standing": false
+          }
+        },
+        {
+          "id": "matched-4",
+          "early": 0.7851414741701497,
+          "quality": 0.44381758907036895,
+          "opening": {
+            "pressure": 0.8236358099910084,
+            "bend": 0.7089406837649889,
+            "head": 0.9490104452484666,
+            "calfCost": 0.011000340901550094,
+            "neckCost": 0,
+            "bonus": 0.37469259799587395
+          },
+          "stance": {
+            "pressure": 0.25672460302814587,
+            "bend": 0.35048028573338463,
+            "head": 0.7004735594595659,
+            "calfCost": 0.0016368559166271758,
+            "neckCost": 0,
+            "bonus": 0.17549579725982484
+          },
+          "held": 0.7124999999999987,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.4768169185706847,
+          "effort": 0.0455096809143862,
+          "tail": 0,
+          "exit": [
+            "speed"
+          ],
+          "up": 0.3845169246196747,
+          "vx": -0.0881015881896019,
+          "vz": 1.577997088432312,
+          "speed": 2.9299793243408203,
+          "headPitch": -0.21017879247665405,
+          "spin": 3.429030656814575,
+          "offset": 0.837202787399292,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 0.5541666666666659,
+            "standing": false
+          }
+        }
+      ],
+      "metrics": {
+        "held": 1.124166666666664,
+        "worst": 0.7124999999999987,
+        "standing": 1,
+        "quiet": 1.8541666666666614,
+        "falls": 0,
+        "quality": 0.6349564170436287,
+        "head": 0,
+        "digits": 0
+      },
+      "maxActivationError": 2.9802322387695312e-8,
+      "sensitivity": [
+        {
+          "id": "matched-1",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.021866009908553804,
+          "peak": 0.021866009908553804,
+          "central": 0.041357429145627046,
+          "sensors": 0.08200832013903363
+        },
+        {
+          "id": "matched-2",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.02421514920036177,
+          "peak": 0.02421514920036177,
+          "central": 0.04280480119982685,
+          "sensors": 0.03970008985161442
+        },
+        {
+          "id": "matched-3",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.025862256107894423,
+          "peak": 0.025862256107894423,
+          "central": 0.05799191330903305,
+          "sensors": 0.03436592938850342
+        },
+        {
+          "id": "matched-4",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.023929644506810503,
+          "peak": 0.023929644506810503,
+          "central": 0.055528437611345634,
+          "sensors": 0.03356794524191615
+        }
+      ]
+    }
+  },
+  {
+    "set": "train",
+    "strength": 2,
+    "index": 3,
+    "probe": "ankle-plus",
+    "quiet": 1.5999999999999956,
+    "pushed": 0.7739583333333319,
+    "score": 1.1869791666666638,
+    "result": {
+      "meta": {
+        "id": "ea2b0dafeb3f882e5f02edc4953674d5b2b11cfc5659e68068f01983d92d82b0",
+        "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+        "adapter": {
+          "name": "intel gen-9",
+          "limit": 134217728,
+          "maxBodies": 286
+        },
+        "ms": 47454,
+        "sha": "fc94418bd737f32c7514a8cb41452c6b902ec662ec444d2f9d4fba47ee307930"
+      },
+      "actor": "62c7c0ac9192ad45e382dd0ff1318470c42311fcd12349009f40ba7086c8fd75",
+      "blocks": 20,
+      "tickets": [
+        {
+          "id": "matched-0",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "matched-1",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              -6,
+              0
+            ]
+          }
+        },
+        {
+          "id": "matched-2",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              6,
+              0
+            ]
+          }
+        },
+        {
+          "id": "matched-3",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              0,
+              -6
+            ]
+          }
+        },
+        {
+          "id": "matched-4",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              0,
+              6
+            ]
+          }
+        }
+      ],
+      "stats": [
+        {
+          "id": "matched-0",
+          "early": 0.8075211489182983,
+          "quality": 0.8374361771050414,
+          "opening": {
+            "pressure": 0.8379364441757786,
+            "bend": 0.7092356976725263,
+            "head": 0.9493017464273816,
+            "calfCost": 0.00018303079625664836,
+            "neckCost": 0,
+            "bonus": 0.3785582081877879
+          },
+          "stance": {
+            "pressure": 0.7558915716368957,
+            "bend": 0.45685780212025306,
+            "head": 0.9044960745026871,
+            "calfCost": 0.000027129825749941613,
+            "neckCost": 0,
+            "bonus": 0.32070421771767577
+          },
+          "held": 1.5999999999999956,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.170147304539877,
+          "effort": 0.00960268017211444,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.8243098258972168,
+          "vx": 0.005624769255518913,
+          "vz": -0.11199726164340973,
+          "speed": 0.11286972463130951,
+          "headPitch": 0.045905884355306625,
+          "spin": 1.6834944486618042,
+          "offset": 0.060604583472013474,
+          "duration": 1.9958333333333333
+        },
+        {
+          "id": "matched-1",
+          "early": 0.7966725489478709,
+          "quality": 0.6191229819792856,
+          "opening": {
+            "pressure": 0.827756382579779,
+            "bend": 0.710372060826414,
+            "head": 0.9431127576682259,
+            "calfCost": 0.00018303079625664836,
+            "neckCost": 0,
+            "bonus": 0.3758587866022966
+          },
+          "stance": {
+            "pressure": 0.6821819185372803,
+            "bend": 0.5650001805623733,
+            "head": 0.8767784507879754,
+            "calfCost": 0.000027129825749941613,
+            "neckCost": 0,
+            "bonus": 0.31685626464618644
+          },
+          "held": 0.8583333333333315,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.23690058953104262,
+          "effort": 0.010138662021720098,
+          "tail": 0,
+          "exit": [
+            "spin"
+          ],
+          "up": 0.7423772811889648,
+          "vx": 0.00350658455863595,
+          "vz": -0.2592003047466278,
+          "speed": 0.2598034143447876,
+          "headPitch": -0.29862332344055176,
+          "spin": 1.1441563367843628,
+          "offset": 0.0649581253528595,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 0.6999999999999987,
+            "standing": false
+          }
+        },
+        {
+          "id": "matched-2",
+          "early": 0.8033929739818981,
+          "quality": 0.6893331604122519,
+          "opening": {
+            "pressure": 0.8096337461791725,
+            "bend": 0.7081356439037931,
+            "head": 0.9532629443073105,
+            "calfCost": 0.00018303079625664836,
+            "neckCost": 0,
+            "bonus": 0.37257372688890456
+          },
+          "stance": {
+            "pressure": 0.5604320998859269,
+            "bend": 0.4735247781059189,
+            "head": 0.8325549911392539,
+            "calfCost": 0.0000362433809540969,
+            "neckCost": 0,
+            "bonus": 0.27284185542080097
+          },
+          "held": 1.2583333333333302,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.2443612740034917,
+          "effort": 0.009787929542742104,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.708727240562439,
+          "vx": 0.0001755348639562726,
+          "vz": -0.537021279335022,
+          "speed": 0.5563274025917053,
+          "headPitch": -0.39964625239372253,
+          "spin": 1.0710402727127075,
+          "offset": 0.1098359078168869,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 1.0999999999999974,
+            "standing": false
+          }
+        },
+        {
+          "id": "matched-3",
+          "early": 0.8144924047588438,
+          "quality": 0.4849177400181937,
+          "opening": {
+            "pressure": 0.8144428336750629,
+            "bend": 0.7093352290464406,
+            "head": 0.9494870045016482,
+            "calfCost": 0.00018303079625664836,
+            "neckCost": 0,
+            "bonus": 0.37342207407740496
+          },
+          "stance": {
+            "pressure": 0.3231709785239326,
+            "bend": 0.352731800335444,
+            "head": 0.5959901940634813,
+            "calfCost": 0.000027129825749941613,
+            "neckCost": 0,
+            "bonus": 0.18007745893903038
+          },
+          "held": 0.8958333333333314,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.2030531630142617,
+          "effort": 0.011122591361552253,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.602493166923523,
+          "vx": -0.04377162456512451,
+          "vz": -0.584450900554657,
+          "speed": 0.6060594916343689,
+          "headPitch": -0.07502131909132004,
+          "spin": 0.6482372283935547,
+          "offset": 0.24728547036647797,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 0.7374999999999986,
+            "standing": false
+          }
+        },
+        {
+          "id": "matched-4",
+          "early": 0.7844575415896224,
+          "quality": 0.442556461667277,
+          "opening": {
+            "pressure": 0.8233068695364398,
+            "bend": 0.7091073719586415,
+            "head": 0.9491685109944212,
+            "calfCost": 0.00018303079625664836,
+            "neckCost": 0,
+            "bonus": 0.3753084126238932
+          },
+          "stance": {
+            "pressure": 0.25674617933773664,
+            "bend": 0.3483903420496994,
+            "head": 0.6933955276686278,
+            "calfCost": 0.000027129825749941613,
+            "neckCost": 0,
+            "bonus": 0.17459673231857772
+          },
+          "held": 0.7166666666666653,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.240286985683938,
+          "effort": 0.011381846608329256,
+          "tail": 0,
+          "exit": [
+            "speed"
+          ],
+          "up": 0.39319586753845215,
+          "vx": -0.09337623417377472,
+          "vz": 1.574244499206543,
+          "speed": 2.892533540725708,
+          "headPitch": -0.20444224774837494,
+          "spin": 3.2739131450653076,
+          "offset": 0.8330371379852295,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 0.5583333333333326,
+            "standing": false
+          }
+        }
+      ],
+      "metrics": {
+        "held": 1.0658333333333307,
+        "worst": 0.7166666666666653,
+        "standing": 0,
+        "quiet": 1.5999999999999956,
+        "falls": 0,
+        "quality": 0.6146733042364099,
+        "head": 0,
+        "digits": 0
+      },
+      "maxActivationError": 1.375491803790041e-8,
+      "sensitivity": [
+        {
+          "id": "matched-1",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.010930145909850805,
+          "peak": 0.010930145909850805,
+          "central": 0.041329296878476196,
+          "sensors": 0.08193086650108146
+        },
+        {
+          "id": "matched-2",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.012107533213806341,
+          "peak": 0.012107533213806341,
+          "central": 0.042834240959273885,
+          "sensors": 0.040728805093221236
+        },
+        {
+          "id": "matched-3",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.01293596698599233,
+          "peak": 0.01293596698599233,
+          "central": 0.05798299839723682,
+          "sensors": 0.03430965377683713
+        },
+        {
+          "id": "matched-4",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.011964727556351643,
+          "peak": 0.011964727556351643,
+          "central": 0.055519481945928456,
+          "sensors": 0.03336464285487172
+        }
+      ]
+    }
+  },
+  {
+    "set": "train",
+    "strength": 1,
+    "index": 4,
+    "probe": "ankle-minus",
+    "quiet": 1.716666666666662,
+    "pushed": 0.7781249999999984,
+    "score": 1.2473958333333302,
+    "result": {
+      "meta": {
+        "id": "db0c39563a68621ff7eb4dbc5e896aa8a7a7c45acb4bc168f9e8768aa877506a",
+        "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+        "adapter": {
+          "name": "intel gen-9",
+          "limit": 134217728,
+          "maxBodies": 286
+        },
+        "ms": 54600,
+        "sha": "72525ce61723c8588f1c8eab11745ffcf34ff5ce779e3e7bddc8e25d2b1c4b93"
+      },
+      "actor": "7e8d953c30b8681022a23f7efe9880efd7d94712a5bfdabc368589dfb2069f23",
+      "blocks": 20,
+      "tickets": [
+        {
+          "id": "matched-0",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "matched-1",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              -6,
+              0
+            ]
+          }
+        },
+        {
+          "id": "matched-2",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              6,
+              0
+            ]
+          }
+        },
+        {
+          "id": "matched-3",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              0,
+              -6
+            ]
+          }
+        },
+        {
+          "id": "matched-4",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              0,
+              6
+            ]
+          }
+        }
+      ],
+      "stats": [
+        {
+          "id": "matched-0",
+          "early": 0.8082071310435802,
+          "quality": 0.871478036042364,
+          "opening": {
+            "pressure": 0.8382944187208824,
+            "bend": 0.7090691968755208,
+            "head": 0.9491445352065317,
+            "calfCost": 0.011000126333548318,
+            "neckCost": 0,
+            "bonus": 0.3779489056218072
+          },
+          "stance": {
+            "pressure": 0.7158116189149692,
+            "bend": 0.4819961195945921,
+            "head": 0.9740553383181476,
+            "calfCost": 0.001633743635322032,
+            "neckCost": 0,
+            "bonus": 0.32226552211823156
+          },
+          "held": 1.716666666666662,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.3231992709569299,
+          "effort": 0.039823498916700784,
+          "tail": 0,
+          "exit": [
+            "speed"
+          ],
+          "up": 0.9989373683929443,
+          "vx": -0.006774581503123045,
+          "vz": 0.2675478160381317,
+          "speed": 0.2711876332759857,
+          "headPitch": 0.034351516515016556,
+          "spin": 0.3384028673171997,
+          "offset": 0.12436018884181976,
+          "duration": 1.9958333333333333
+        },
+        {
+          "id": "matched-1",
+          "early": 0.797293347679109,
+          "quality": 0.6528913190070961,
+          "opening": {
+            "pressure": 0.8281142393733704,
+            "bend": 0.710203568680947,
+            "head": 0.9429154320419706,
+            "calfCost": 0.011177471445819723,
+            "neckCost": 0,
+            "bonus": 0.37523452719492195
+          },
+          "stance": {
+            "pressure": 0.7016897774611747,
+            "bend": 0.556800626162928,
+            "head": 0.8848108911528728,
+            "calfCost": 0.001656785955434657,
+            "neckCost": 0,
+            "bonus": 0.3207055206622295
+          },
+          "held": 0.8458333333333315,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.47023655431945777,
+          "effort": 0.040423415554025045,
+          "tail": 0,
+          "exit": [
+            "spin"
+          ],
+          "up": 0.7802557349205017,
+          "vx": 0.020782887935638428,
+          "vz": -0.12063159793615341,
+          "speed": 0.1240076944231987,
+          "headPitch": -0.18431667983531952,
+          "spin": 0.3767669200897217,
+          "offset": 0.05972204729914665,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 0.6874999999999988,
+            "standing": false
+          }
+        },
+        {
+          "id": "matched-2",
+          "early": 0.8040939581534846,
+          "quality": 0.7153380254051497,
+          "opening": {
+            "pressure": 0.8099595276795525,
+            "bend": 0.7079710813671265,
+            "head": 0.9531436626081108,
+            "calfCost": 0.010976515479166508,
+            "neckCost": 0,
+            "bonus": 0.37196282281296034
+          },
+          "stance": {
+            "pressure": 0.5848739486938715,
+            "bend": 0.46055341349968454,
+            "head": 0.8455066787102395,
+            "calfCost": 0.0017383294360032013,
+            "neckCost": 0,
+            "bonus": 0.27759611470747136
+          },
+          "held": 1.3249999999999966,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.4859595806526343,
+          "effort": 0.03876107026292629,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.7423418164253235,
+          "vx": 0.019493818283081055,
+          "vz": -0.46877214312553406,
+          "speed": 0.4863134026527405,
+          "headPitch": -0.3497876524925232,
+          "spin": 2.1074721813201904,
+          "offset": 0.07106334716081619,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 1.1666666666666639,
+            "standing": false
+          }
+        },
+        {
+          "id": "matched-3",
+          "early": 0.8148706279646303,
+          "quality": 0.48027625592167517,
+          "opening": {
+            "pressure": 0.8146208721502166,
+            "bend": 0.7091677480583665,
+            "head": 0.9493312825225404,
+            "calfCost": 0.011000114803022916,
+            "neckCost": 0,
+            "bonus": 0.3727731979652916
+          },
+          "stance": {
+            "pressure": 0.3140405574188455,
+            "bend": 0.35054843706751854,
+            "head": 0.595578181818052,
+            "calfCost": 0.0016349895135617896,
+            "neckCost": 0,
+            "bonus": 0.1776254226325902
+          },
+          "held": 0.8958333333333314,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.4231172678026937,
+          "effort": 0.044151946406155225,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.5526485443115234,
+          "vx": -0.03171351179480553,
+          "vz": -0.8002479076385498,
+          "speed": 0.8495986461639404,
+          "headPitch": -0.11228468269109726,
+          "spin": 0.8809465765953064,
+          "offset": 0.32314199209213257,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 0.7374999999999986,
+            "standing": false
+          }
+        },
+        {
+          "id": "matched-4",
+          "early": 0.7851476315818988,
+          "quality": 0.44296445639442095,
+          "opening": {
+            "pressure": 0.8233500846154854,
+            "bend": 0.7089443469342273,
+            "head": 0.9490103638109121,
+            "calfCost": 0.0110004408689777,
+            "neckCost": 0,
+            "bonus": 0.3746302371151511
+          },
+          "stance": {
+            "pressure": 0.25070010113822927,
+            "bend": 0.3489341519117117,
+            "head": 0.6954307773127094,
+            "calfCost": 0.0016363809653271058,
+            "neckCost": 0,
+            "bonus": 0.17344969839140095
+          },
+          "held": 0.6791666666666655,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.4665728588777865,
+          "effort": 0.0445720633130194,
+          "tail": 0,
+          "exit": [
+            "speed"
+          ],
+          "up": 0.3695559501647949,
+          "vx": -0.07346579432487488,
+          "vz": 1.5707948207855225,
+          "speed": 3.142833709716797,
+          "headPitch": -0.22488924860954285,
+          "spin": 3.6891160011291504,
+          "offset": 0.8659902811050415,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 0.5208333333333327,
+            "standing": false
+          }
+        }
+      ],
+      "metrics": {
+        "held": 1.0924999999999974,
+        "worst": 0.6791666666666655,
+        "standing": 0,
+        "quiet": 1.716666666666662,
+        "falls": 0,
+        "quality": 0.6325896185541412,
+        "head": 0,
+        "digits": 0
+      },
+      "maxActivationError": 2.750983607580082e-8,
+      "sensitivity": [
+        {
+          "id": "matched-1",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.02186617305739933,
+          "peak": 0.02186617305739933,
+          "central": 0.04135768042179033,
+          "sensors": 0.08200645812922772
+        },
+        {
+          "id": "matched-2",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.024215126045108244,
+          "peak": 0.024215126045108244,
+          "central": 0.0428049884443895,
+          "sensors": 0.039697362689387804
+        },
+        {
+          "id": "matched-3",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.023629417879240413,
+          "peak": 0.023629417879240413,
+          "central": 0.05824178405850216,
+          "sensors": 0.034492850664863496
+        },
+        {
+          "id": "matched-4",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.021659969855204988,
+          "peak": 0.021659969855204988,
+          "central": 0.055717731439279855,
+          "sensors": 0.03361754532630895
+        }
+      ]
+    }
+  },
+  {
+    "set": "train",
+    "strength": 2,
+    "index": 4,
+    "probe": "ankle-minus",
+    "quiet": 1.6458333333333288,
+    "pushed": 0.7687499999999985,
+    "score": 1.2072916666666638,
+    "result": {
+      "meta": {
+        "id": "52f6f3982d7b6bde941eeed254c0e677b3d5a5d60cc9fd8773884a1ba13b256a",
+        "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+        "adapter": {
+          "name": "intel gen-9",
+          "limit": 134217728,
+          "maxBodies": 286
+        },
+        "ms": 43256,
+        "sha": "d57347919025acbabe6155f1d0b11467eee769e9329339cbe65c270a20cb101a"
+      },
+      "actor": "cda946ceeee583b0ec731bee4d54b69ef9a13092905fae5e257e5731ed57f735",
+      "blocks": 20,
+      "tickets": [
+        {
+          "id": "matched-0",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "matched-1",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              -6,
+              0
+            ]
+          }
+        },
+        {
+          "id": "matched-2",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              6,
+              0
+            ]
+          }
+        },
+        {
+          "id": "matched-3",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              0,
+              -6
+            ]
+          }
+        },
+        {
+          "id": "matched-4",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 2,
+            "impulse": [
+              0,
+              6
+            ]
+          }
+        }
+      ],
+      "stats": [
+        {
+          "id": "matched-0",
+          "early": 0.8075222216245178,
+          "quality": 0.8541280834944235,
+          "opening": {
+            "pressure": 0.8379377715136117,
+            "bend": 0.7092351726968766,
+            "head": 0.9493017874246039,
+            "calfCost": 0.00018303248522211077,
+            "neckCost": 0,
+            "bonus": 0.37855843070390427
+          },
+          "stance": {
+            "pressure": 0.7687224991260783,
+            "bend": 0.4675356796916268,
+            "head": 0.9301419550359914,
+            "calfCost": 0.00002713007609764063,
+            "neckCost": 0,
+            "bonus": 0.3275865126635988
+          },
+          "held": 1.6458333333333288,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.16586192462244784,
+          "effort": 0.009682115263833455,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.8292320966720581,
+          "vx": -0.006989444140344858,
+          "vz": -0.04228164628148079,
+          "speed": 0.04375644028186798,
+          "headPitch": 0.07123856991529465,
+          "spin": 1.4008303880691528,
+          "offset": 0.06449443101882935,
+          "duration": 1.9958333333333333
+        },
+        {
+          "id": "matched-1",
+          "early": 0.7966732934015893,
+          "quality": 0.6279253034498384,
+          "opening": {
+            "pressure": 0.8277593300936592,
+            "bend": 0.7103715337978952,
+            "head": 0.9431127998529715,
+            "calfCost": 0.00018303248522211077,
+            "neckCost": 0,
+            "bonus": 0.3758593653884941
+          },
+          "stance": {
+            "pressure": 0.6913308736623428,
+            "bend": 0.566166529171408,
+            "head": 0.8898400002210723,
+            "calfCost": 0.00002713007609764063,
+            "neckCost": 0,
+            "bonus": 0.32033847850725394
+          },
+          "held": 0.8541666666666649,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.23530194045404934,
+          "effort": 0.0101103357649201,
+          "tail": 0,
+          "exit": [
+            "spin"
+          ],
+          "up": 0.7500892281532288,
+          "vx": 0.013092774897813797,
+          "vz": -0.2027430385351181,
+          "speed": 0.20322954654693604,
+          "headPitch": -0.2763594388961792,
+          "spin": 1.119936466217041,
+          "offset": 0.06211177632212639,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 0.6958333333333321,
+            "standing": false
+          }
+        },
+        {
+          "id": "matched-2",
+          "early": 0.8033952831554511,
+          "quality": 0.6924007387614036,
+          "opening": {
+            "pressure": 0.8096356733673403,
+            "bend": 0.7081351423678692,
+            "head": 0.9532629559738393,
+            "calfCost": 0.00018303248522211077,
+            "neckCost": 0,
+            "bonus": 0.37257408172058704
+          },
+          "stance": {
+            "pressure": 0.5636729104691104,
+            "bend": 0.4712875254766508,
+            "head": 0.8340581004718824,
+            "calfCost": 0.00003623580928316081,
+            "neckCost": 0,
+            "bonus": 0.27339192976856663
+          },
+          "held": 1.2666666666666635,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.24316424593991223,
+          "effort": 0.009743137298488731,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.7133386135101318,
+          "vx": 0.0023481985554099083,
+          "vz": -0.5235713124275208,
+          "speed": 0.5409206748008728,
+          "headPitch": -0.3988313674926758,
+          "spin": 1.218004822731018,
+          "offset": 0.10140372067689896,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 1.1083333333333307,
+            "standing": false
+          }
+        },
+        {
+          "id": "matched-3",
+          "early": 0.8144880510959479,
+          "quality": 0.48039178249459996,
+          "opening": {
+            "pressure": 0.8143018752665427,
+            "bend": 0.7093333768130853,
+            "head": 0.9494870182453911,
+            "calfCost": 0.00018303248522211077,
+            "neckCost": 0,
+            "bonus": 0.3733908051878971
+          },
+          "stance": {
+            "pressure": 0.3143479171828228,
+            "bend": 0.3567022070326187,
+            "head": 0.6058163310751469,
+            "calfCost": 0.00002713007609764063,
+            "neckCost": 0,
+            "bonus": 0.17967485606773637
+          },
+          "held": 0.9041666666666647,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.2093528969604073,
+          "effort": 0.011031764607335666,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.5349956154823303,
+          "vx": -0.04883180186152458,
+          "vz": -0.834052562713623,
+          "speed": 0.8894815444946289,
+          "headPitch": -0.13540127873420715,
+          "spin": 0.9624196887016296,
+          "offset": 0.3316919803619385,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 0.7458333333333319,
+            "standing": false
+          }
+        },
+        {
+          "id": "matched-4",
+          "early": 0.7844631195247446,
+          "quality": 0.44165588021486485,
+          "opening": {
+            "pressure": 0.8230209221026723,
+            "bend": 0.7091108932985669,
+            "head": 0.9491685134963783,
+            "calfCost": 0.00018303248522211077,
+            "neckCost": 0,
+            "bonus": 0.3752459973249118
+          },
+          "stance": {
+            "pressure": 0.25071452389315785,
+            "bend": 0.3469202471930983,
+            "head": 0.6896762192667012,
+            "calfCost": 0.00002713007609764063,
+            "neckCost": 0,
+            "bonus": 0.17269202398563266
+          },
+          "held": 0.6833333333333321,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.23559931708919182,
+          "effort": 0.011146906354044674,
+          "tail": 0,
+          "exit": [
+            "speed"
+          ],
+          "up": 0.37787193059921265,
+          "vx": -0.0772332176566124,
+          "vz": 1.5672763586044312,
+          "speed": 3.1040117740631104,
+          "headPitch": -0.21954521536827087,
+          "spin": 3.5836150646209717,
+          "offset": 0.8620302081108093,
+          "duration": 1.9958333333333333,
+          "shove": {
+            "start": 0.2,
+            "end": 0.3,
+            "prior": 0.05833333333333333,
+            "groundedEarly": false,
+            "hold": 0.5249999999999994,
+            "standing": false
+          }
+        }
+      ],
+      "metrics": {
+        "held": 1.0708333333333306,
+        "worst": 0.6833333333333321,
+        "standing": 0,
+        "quiet": 1.6458333333333288,
+        "falls": 0,
+        "quality": 0.619300357683026,
+        "head": 0,
+        "digits": 0
+      },
+      "maxActivationError": 1.375491803790041e-8,
+      "sensitivity": [
+        {
+          "id": "matched-1",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.010930173592193901,
+          "peak": 0.010930173592193901,
+          "central": 0.04132951550895183,
+          "sensors": 0.08193490347955562
+        },
+        {
+          "id": "matched-2",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.012107521286382641,
+          "peak": 0.012107521286382641,
+          "central": 0.042834496432443345,
+          "sensors": 0.04072410175975448
+        },
+        {
+          "id": "matched-3",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.0118198136871798,
+          "peak": 0.0118198136871798,
+          "central": 0.058233885684565355,
+          "sensors": 0.03443716110368971
+        },
+        {
+          "id": "matched-4",
+          "seconds": 0.2,
+          "before": 0,
+          "at200ms": 0.010829869492173032,
+          "peak": 0.010829869492173032,
+          "central": 0.05570840564778431,
+          "sensors": 0.03341591600014825
+        }
+      ]
+    }
+  },
+  {
+    "set": "test",
+    "strength": 1,
+    "index": 3,
+    "probe": "ankle-plus",
+    "quiet": 1.7672240923060767,
+    "pushed": 0.7282849745310325,
+    "score": 1.2477545334185547,
+    "result": {
+      "meta": {
+        "id": "2c6ee3a7e3bede4462ff0bfdabf74ca71012139753dcc9baae03b9929b409cd9",
+        "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+        "adapter": {
+          "name": "intel gen-9",
+          "limit": 134217728,
+          "maxBodies": 286
+        },
+        "ms": 56872,
+        "sha": "02708703151f613943575b28bae961782731f83b1a2668dcdb4a0580e72cf596"
+      },
+      "actor": "83dc2c02d098a7773a7b81a94cb0b9ab99622c1a3b8da1527926f8e831a51f67",
+      "blocks": 26,
+      "tickets": [
+        {
+          "id": "test-0",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "test-1",
+          "seed": 1,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 1,
+            "mix": 0.1105244154037282,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "test-2",
+          "seed": 2,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 1,
+            "mix": 0.13089978677588077,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 6,
+            "impulse": [
+              -3.3413907860664973,
+              5.202832221374996
+            ]
+          }
+        },
+        {
+          "id": "test-3",
+          "seed": 3,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 2,
+            "mix": 0.13649186909058333,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 4,
+            "impulse": [
+              -7.357005635414259,
+              -2.6962233452439315
+            ]
+          }
+        },
+        {
+          "id": "test-4",
+          "seed": 4,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 2,
+            "mix": 0.05719101629532088,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 6,
+            "impulse": [
+              -2.775227949055476,
+              -7.634094506336342
+            ]
+          }
+        },
+        {
+          "id": "test-5",
+          "seed": 5,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 2,
+            "mix": 0.12298092955971514,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 5,
+            "impulse": [
+              4.022728488161509,
+              -2.404880488101229
+            ]
+          }
+        }
+      ],
+      "stats": [
+        {
+          "id": "test-0",
+          "early": 0.8082046928805874,
+          "quality": 0.811010521843432,
+          "opening": {
+            "pressure": 0.8382940066167253,
+            "bend": 0.7090695875911474,
+            "head": 0.9491445815190226,
+            "calfCost": 0.011000025500470146,
+            "neckCost": 0,
+            "bonus": 0.3779488803403142
+          },
+          "stance": {
+            "pressure": 0.5994007717761902,
+            "bend": 0.4661455534887983,
+            "head": 0.9771712635178182,
+            "calfCost": 0.0012561135772734407,
+            "neckCost": 0,
+            "bonus": 0.29477030681633926
+          },
+          "held": 1.9124999999999945,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.35407804562791717,
+          "effort": 0.054842972447770484,
+          "tail": 0,
+          "exit": [
+            "speed"
+          ],
+          "up": 0.9033491015434265,
+          "vx": -0.013712595216929913,
+          "vz": 0.7792583703994751,
+          "speed": 0.8193003535270691,
+          "headPitch": 0.03242102265357971,
+          "spin": 0.24283015727996826,
+          "offset": 0.3225269317626953,
+          "duration": 2.595833333333333
+        },
+        {
+          "id": "test-1",
+          "early": 0.8086324822079058,
+          "quality": 0.6813125707237534,
+          "opening": {
+            "pressure": 0.834078699661016,
+            "bend": 0.7021686685048867,
+            "head": 0.9490691258946875,
+            "calfCost": 0.011567520207610276,
+            "neckCost": 0,
+            "bonus": 0.3760137888931198
+          },
+          "stance": {
+            "pressure": 0.5403472573976206,
+            "bend": 0.4261065138546386,
+            "head": 0.8477163207850993,
+            "calfCost": 0.001320537270310242,
+            "neckCost": 0,
+            "bonus": 0.263223708409417
+          },
+          "held": 1.6219481846121588,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.40896757027573893,
+          "effort": 0.056757009310638595,
+          "tail": 0,
+          "exit": [
+            "speed"
+          ],
+          "up": 0.9535071849822998,
+          "vx": 0.014454275369644165,
+          "vz": 1.4563544988632202,
+          "speed": 1.7229143381118774,
+          "headPitch": -0.5770618915557861,
+          "spin": 1.8622546195983887,
+          "offset": 0.515657901763916,
+          "duration": 2.5843317621825346
+        },
+        {
+          "id": "test-2",
+          "early": 0.8087190818407787,
+          "quality": 0.4751556285301555,
+          "opening": {
+            "pressure": 0.8333705844512803,
+            "bend": 0.7009546192429402,
+            "head": 0.9490637029551422,
+            "calfCost": 0.01167344659140848,
+            "neckCost": 0,
+            "bonus": 0.3756811387733231
+          },
+          "stance": {
+            "pressure": 0.3322350891319256,
+            "bend": 0.3435305524144611,
+            "head": 0.6591766589860639,
+            "calfCost": 0.0013325440944345621,
+            "neckCost": 0,
+            "bonus": 0.18702371019998837
+          },
+          "held": 1.0444877310869296,
+          "standing": false,
+          "grounded": 2.3542421875292785,
+          "head": 6.042222499847412,
+          "digits": 0.12523622810840607,
+          "variation": 0.6254086317842286,
+          "effort": 0.05955383098740428,
+          "tail": 0,
+          "exit": [
+            "speed"
+          ],
+          "up": -0.3282672166824341,
+          "vx": -0.9267270565032959,
+          "vz": 0.6485792398452759,
+          "speed": 1.1333065032958984,
+          "headPitch": -1.7373647689819336,
+          "spin": 5.13284158706665,
+          "offset": 0.9081619381904602,
+          "duration": 2.5822057796315856,
+          "shove": {
+            "start": 0.5968501320496763,
+            "end": 0.6963251540579557,
+            "prior": 0.45592718420461253,
+            "groundedEarly": false,
+            "hold": 0.4890855248740388,
+            "standing": false
+          }
+        },
+        {
+          "id": "test-3",
+          "early": 0.8086324195832874,
+          "quality": 0.43592451836334556,
+          "opening": {
+            "pressure": 0.8370169346445981,
+            "bend": 0.7083181861347196,
+            "head": 0.9493714167053631,
+            "calfCost": 0.011122327408023519,
+            "neckCost": 0,
+            "bonus": 0.3775780737067274
+          },
+          "stance": {
+            "pressure": 0.4106262179145919,
+            "bend": 0.3736367949207927,
+            "head": 0.6427601901107639,
+            "calfCost": 0.0012965848887590422,
+            "neckCost": 0,
+            "bonus": 0.20684514314787228
+          },
+          "held": 0.6731548407044754,
+          "standing": false,
+          "grounded": 2.410060540793808,
+          "head": 0,
+          "digits": 0.39423030614852905,
+          "variation": 0.6625380328212028,
+          "effort": 0.06668271542504224,
+          "tail": 0,
+          "exit": [
+            "spin"
+          ],
+          "up": -0.0257994644343853,
+          "vx": 0.1902296245098114,
+          "vz": 0.10227998346090317,
+          "speed": 0.24354161322116852,
+          "headPitch": -2.75478196144104,
+          "spin": 1.357298493385315,
+          "offset": 0.6260292530059814,
+          "duration": 2.588737442956108,
+          "shove": {
+            "start": 0.39890657226931997,
+            "end": 0.49863321533664995,
+            "prior": 0.2576271612572692,
+            "groundedEarly": false,
+            "hold": 0.3158010363798784,
+            "standing": false
+          }
+        },
+        {
+          "id": "test-4",
+          "early": 0.8083962388086315,
+          "quality": 0.4871888015012109,
+          "opening": {
+            "pressure": 0.8377335382466737,
+            "bend": 0.7087399742835158,
+            "head": 0.9492328404035774,
+            "calfCost": 0.011049958630900759,
+            "neckCost": 0,
+            "bonus": 0.37778526133646423
+          },
+          "stance": {
+            "pressure": 0.3754243157803974,
+            "bend": 0.3562439696728933,
+            "head": 0.6114878437493502,
+            "calfCost": 0.0012620013067292785,
+            "neckCost": 0,
+            "bonus": 0.19354056952242377
+          },
+          "held": 1.2818645993528048,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.5555225220067036,
+          "effort": 0.059043159440499184,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.3825667202472687,
+          "vx": -0.05256209149956703,
+          "vz": -1.560806155204773,
+          "speed": 1.9147844314575195,
+          "headPitch": -0.0742916688323021,
+          "spin": 2.0158495903015137,
+          "offset": 0.6331338882446289,
+          "duration": 2.5928624850545163,
+          "shove": {
+            "start": 0.59931331917793,
+            "end": 0.6991988723742516,
+            "prior": 0.4578087854831409,
+            "groundedEarly": false,
+            "hold": 0.7241702606733349,
+            "standing": false
+          }
+        },
+        {
+          "id": "test-5",
+          "early": 0.8085882834766064,
+          "quality": 0.7096227174207331,
+          "opening": {
+            "pressure": 0.8371459378161177,
+            "bend": 0.7083890423841104,
+            "head": 0.9493491801916824,
+            "calfCost": 0.011109717690294273,
+            "neckCost": 0,
+            "bonus": 0.37761490721107177
+          },
+          "stance": {
+            "pressure": 0.6046758250052635,
+            "bend": 0.4264533359459982,
+            "head": 0.7998732925037854,
+            "calfCost": 0.0012686468788253539,
+            "neckCost": 0,
+            "bonus": 0.2726433589712468
+          },
+          "held": 1.8412876959616198,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.47703923328085684,
+          "effort": 0.05227295975434004,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.5895897746086121,
+          "vx": 0.035430047661066055,
+          "vz": 0.6864265203475952,
+          "speed": 0.6878370046615601,
+          "headPitch": -0.709959864616394,
+          "spin": 1.0527349710464478,
+          "offset": 0.1240532174706459,
+          "duration": 2.5894407101220764,
+          "shove": {
+            "start": 0.49876867610698106,
+            "end": 0.5985224113283772,
+            "prior": 0.35745088454333707,
+            "groundedEarly": false,
+            "hold": 1.384083076196878,
+            "standing": false
+          }
+        }
+      ],
+      "metrics": {
+        "held": 1.3958738419529972,
+        "worst": 0.6731548407044754,
+        "standing": 0,
+        "quiet": 1.9124999999999945,
+        "falls": 2,
+        "quality": 0.6000357930637717,
+        "head": 6.042222499847412,
+        "digits": 0.39423030614852905
+      },
+      "maxActivationError": 2.9994645656117314e-8
+    }
+  },
+  {
+    "set": "test",
+    "strength": 1,
+    "index": 0,
+    "probe": "base",
+    "quiet": 1.6881497335940714,
+    "pushed": 0.7231039838014347,
+    "score": 1.205626858697753,
+    "result": {
+      "meta": {
+        "id": "8765d56c59f507905a66724b3bb1a2c86b6d3dda9facab913ea0aee2ffe03dd2",
+        "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+        "adapter": {
+          "name": "intel gen-9",
+          "limit": 134217728,
+          "maxBodies": 286
+        },
+        "ms": 56407,
+        "sha": "e1b858d9b664b3134ebc5e628ec185be4f333cec92cdfb5ac39c9f6d4df48291"
+      },
+      "actor": "4c50cf94f69883be80efd2e0d4960e2ce050aadf091342388ce16e048950457a",
+      "blocks": 26,
+      "tickets": [
+        {
+          "id": "test-0",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "test-1",
+          "seed": 1,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 1,
+            "mix": 0.1105244154037282,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "test-2",
+          "seed": 2,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 1,
+            "mix": 0.13089978677588077,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 6,
+            "impulse": [
+              -3.3413907860664973,
+              5.202832221374996
+            ]
+          }
+        },
+        {
+          "id": "test-3",
+          "seed": 3,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 2,
+            "mix": 0.13649186909058333,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 4,
+            "impulse": [
+              -7.357005635414259,
+              -2.6962233452439315
+            ]
+          }
+        },
+        {
+          "id": "test-4",
+          "seed": 4,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 2,
+            "mix": 0.05719101629532088,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 6,
+            "impulse": [
+              -2.775227949055476,
+              -7.634094506336342
+            ]
+          }
+        },
+        {
+          "id": "test-5",
+          "seed": 5,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 2,
+            "mix": 0.12298092955971514,
+            "strength": 1,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 5,
+            "impulse": [
+              4.022728488161509,
+              -2.404880488101229
+            ]
+          }
+        }
+      ],
+      "stats": [
+        {
+          "id": "test-0",
+          "early": 0.8082074870442811,
+          "quality": 0.7816726871787225,
+          "opening": {
+            "pressure": 0.8382944090256661,
+            "bend": 0.7090695445487588,
+            "head": 0.9491447088318611,
+            "calfCost": 0.011000049278602125,
+            "neckCost": 0,
+            "bonus": 0.37794897414894296
+          },
+          "stance": {
+            "pressure": 0.5750653346247822,
+            "bend": 0.46289562054999034,
+            "head": 0.9704443664474328,
+            "calfCost": 0.001256113999083415,
+            "neckCost": 0,
+            "bonus": 0.2882888302992491
+          },
+          "held": 1.7958333333333283,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.3681023995986228,
+          "effort": 0.055164681926270734,
+          "tail": 0,
+          "exit": [
+            "speed"
+          ],
+          "up": 0.9010509848594666,
+          "vx": 0.010963447391986847,
+          "vz": 1.084006428718567,
+          "speed": 1.1799484491348267,
+          "headPitch": 0.043639082461595535,
+          "spin": 1.5606498718261719,
+          "offset": 0.41374367475509644,
+          "duration": 2.595833333333333
+        },
+        {
+          "id": "test-1",
+          "early": 0.8086340499227027,
+          "quality": 0.6671179685341339,
+          "opening": {
+            "pressure": 0.8340801640874954,
+            "bend": 0.7021685146683052,
+            "head": 0.9490689844283062,
+            "calfCost": 0.011567523318929336,
+            "neckCost": 0,
+            "bonus": 0.3760140751965066
+          },
+          "stance": {
+            "pressure": 0.5270345765824029,
+            "bend": 0.41902705923380673,
+            "head": 0.8299591826601139,
+            "calfCost": 0.0013205352843547508,
+            "neckCost": 0,
+            "bonus": 0.25752808128981164
+          },
+          "held": 1.5804661338548145,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.416556530042421,
+          "effort": 0.05665254449954047,
+          "tail": 0,
+          "exit": [
+            "speed"
+          ],
+          "up": 0.9737424254417419,
+          "vx": 0.014654957689344883,
+          "vz": 1.5330930948257446,
+          "speed": 1.9154411554336548,
+          "headPitch": -0.4650355279445648,
+          "spin": 2.062710762023926,
+          "offset": 0.5646011233329773,
+          "duration": 2.5843317621825346
+        },
+        {
+          "id": "test-2",
+          "early": 0.8087180305107156,
+          "quality": 0.47554017360010253,
+          "opening": {
+            "pressure": 0.8333715642808035,
+            "bend": 0.7009544773141141,
+            "head": 0.9490638933764401,
+            "calfCost": 0.011673479563221421,
+            "neckCost": 0,
+            "bonus": 0.3756813515296037
+          },
+          "stance": {
+            "pressure": 0.3289986719097238,
+            "bend": 0.3422734472296306,
+            "head": 0.6556263932431002,
+            "calfCost": 0.0013325456388527455,
+            "neckCost": 0,
+            "bonus": 0.1857806770182658
+          },
+          "held": 1.0237637681685376,
+          "standing": false,
+          "grounded": 2.3376630171945654,
+          "head": 6.085686683654785,
+          "digits": 0.2748679518699646,
+          "variation": 0.6306771591054918,
+          "effort": 0.05921300206582762,
+          "tail": 0,
+          "exit": [
+            "speed"
+          ],
+          "up": -0.3269767761230469,
+          "vx": -0.9199226498603821,
+          "vz": 0.6141737103462219,
+          "speed": 1.1064482927322388,
+          "headPitch": -1.7318499088287354,
+          "spin": 5.27740478515625,
+          "offset": 0.9067395329475403,
+          "duration": 2.5822057796315856,
+          "shove": {
+            "start": 0.5968501320496763,
+            "end": 0.6963251540579557,
+            "prior": 0.45592718420461253,
+            "groundedEarly": false,
+            "hold": 0.4683615619556474,
+            "standing": false
+          }
+        },
+        {
+          "id": "test-3",
+          "early": 0.8086340440609127,
+          "quality": 0.437413492460919,
+          "opening": {
+            "pressure": 0.8370188057527382,
+            "bend": 0.708317724377321,
+            "head": 0.9493713786561032,
+            "calfCost": 0.011122328516803837,
+            "neckCost": 0,
+            "bonus": 0.3775784168330295
+          },
+          "stance": {
+            "pressure": 0.41089000223080163,
+            "bend": 0.37406876434657177,
+            "head": 0.6456615571794494,
+            "calfCost": 0.00129658468690587,
+            "neckCost": 0,
+            "bonus": 0.2072537881360268
+          },
+          "held": 0.6731548407044754,
+          "standing": false,
+          "grounded": 2.405905263999336,
+          "head": 0,
+          "digits": 0.43011799454689026,
+          "variation": 0.6699158767137803,
+          "effort": 0.06655356141331113,
+          "tail": 0,
+          "exit": [
+            "spin"
+          ],
+          "up": -0.015310117974877357,
+          "vx": 0.21103695034980774,
+          "vz": 0.1032656654715538,
+          "speed": 0.25939416885375977,
+          "headPitch": -2.7493667602539062,
+          "spin": 1.2326381206512451,
+          "offset": 0.630029559135437,
+          "duration": 2.588737442956108,
+          "shove": {
+            "start": 0.39890657226931997,
+            "end": 0.49863321533664995,
+            "prior": 0.2576271612572692,
+            "groundedEarly": false,
+            "hold": 0.3158010363798784,
+            "standing": false
+          }
+        },
+        {
+          "id": "test-4",
+          "early": 0.8083962795605014,
+          "quality": 0.4881405571040446,
+          "opening": {
+            "pressure": 0.8377349222817255,
+            "bend": 0.708739864270328,
+            "head": 0.9492327152621632,
+            "calfCost": 0.011049951273698259,
+            "neckCost": 0,
+            "bonus": 0.37778553834962003
+          },
+          "stance": {
+            "pressure": 0.3732082289640188,
+            "bend": 0.3555148216215723,
+            "head": 0.6050484164446363,
+            "calfCost": 0.0012619983601646918,
+            "neckCost": 0,
+            "bonus": 0.19230700714195825
+          },
+          "held": 1.2818645993528048,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.5491927907872401,
+          "effort": 0.058471071352715676,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.34157028794288635,
+          "vx": -0.02153642475605011,
+          "vz": -1.636904001235962,
+          "speed": 2.074141263961792,
+          "headPitch": -0.06952930241823196,
+          "spin": 2.3035943508148193,
+          "offset": 0.6702722907066345,
+          "duration": 2.5928624850545163,
+          "shove": {
+            "start": 0.59931331917793,
+            "end": 0.6991988723742516,
+            "prior": 0.4578087854831409,
+            "groundedEarly": false,
+            "hold": 0.7241702606733349,
+            "standing": false
+          }
+        },
+        {
+          "id": "test-5",
+          "early": 0.8085897607709343,
+          "quality": 0.7091961878767036,
+          "opening": {
+            "pressure": 0.8371468526282145,
+            "bend": 0.7083886957106047,
+            "head": 0.9493491602804286,
+            "calfCost": 0.011109738102336873,
+            "neckCost": 0,
+            "bonus": 0.37761505671959456
+          },
+          "stance": {
+            "pressure": 0.6037890144210246,
+            "bend": 0.4265953005161694,
+            "head": 0.7995905207620089,
+            "calfCost": 0.0012686471553840528,
+            "neckCost": 0,
+            "bonus": 0.2724398584917672
+          },
+          "held": 1.8412876959616198,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.4744478993232307,
+          "effort": 0.05213947906412672,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.5962886810302734,
+          "vx": 0.03681453689932823,
+          "vz": 0.6880794167518616,
+          "speed": 0.6892324090003967,
+          "headPitch": -0.7160956263542175,
+          "spin": 0.9890565872192383,
+          "offset": 0.12638114392757416,
+          "duration": 2.5894407101220764,
+          "shove": {
+            "start": 0.49876867610698106,
+            "end": 0.5985224113283772,
+            "prior": 0.35745088454333707,
+            "groundedEarly": false,
+            "hold": 1.384083076196878,
+            "standing": false
+          }
+        }
+      ],
+      "metrics": {
+        "held": 1.3660617285625969,
+        "worst": 0.6731548407044754,
+        "standing": 0,
+        "quiet": 1.7958333333333283,
+        "falls": 2,
+        "quality": 0.5931801777924376,
+        "head": 6.085686683654785,
+        "digits": 0.43011799454689026
+      },
+      "maxActivationError": 2.9958498015680846e-8
+    }
+  },
+  {
+    "set": "test",
+    "strength": 2,
+    "index": 2,
+    "probe": "trunk-minus",
+    "quiet": 1.754585630374085,
+    "pushed": 0.7345583759010876,
+    "score": 1.2445720031375864,
+    "result": {
+      "meta": {
+        "id": "b0f4d32fa4136225819a93c419f6facb6e0ae4fd5196da2edad4bb9a893ba1d7",
+        "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+        "adapter": {
+          "name": "intel gen-9",
+          "limit": 134217728,
+          "maxBodies": 286
+        },
+        "ms": 56761,
+        "sha": "52d4154a1cfea5cd6786783a0df1fc89f25ab292d82f3693714c43e4c10aca62"
+      },
+      "actor": "552d9164cfb49e85f2438afd48f356ed83ccfd1f6e99059a4b61e26ea9980235",
+      "blocks": 26,
+      "tickets": [
+        {
+          "id": "test-0",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "test-1",
+          "seed": 1,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 1,
+            "mix": 0.1105244154037282,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "test-2",
+          "seed": 2,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 1,
+            "mix": 0.13089978677588077,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 6,
+            "impulse": [
+              -3.3413907860664973,
+              5.202832221374996
+            ]
+          }
+        },
+        {
+          "id": "test-3",
+          "seed": 3,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 2,
+            "mix": 0.13649186909058333,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 4,
+            "impulse": [
+              -7.357005635414259,
+              -2.6962233452439315
+            ]
+          }
+        },
+        {
+          "id": "test-4",
+          "seed": 4,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 2,
+            "mix": 0.05719101629532088,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 6,
+            "impulse": [
+              -2.775227949055476,
+              -7.634094506336342
+            ]
+          }
+        },
+        {
+          "id": "test-5",
+          "seed": 5,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 2,
+            "mix": 0.12298092955971514,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 5,
+            "impulse": [
+              4.022728488161509,
+              -2.404880488101229
+            ]
+          }
+        }
+      ],
+      "stats": [
+        {
+          "id": "test-0",
+          "early": 0.80751667345725,
+          "quality": 0.7449191321475211,
+          "opening": {
+            "pressure": 0.8379456013673291,
+            "bend": 0.7092356739554682,
+            "head": 0.9493018823974592,
+            "calfCost": 0.00018302946937538952,
+            "neckCost": 0,
+            "bonus": 0.3785602331261614
+          },
+          "stance": {
+            "pressure": 0.6355483735281844,
+            "bend": 0.4126851955488225,
+            "head": 0.8275215124115621,
+            "calfCost": 0.00002085889618884856,
+            "neckCost": 0,
+            "bonus": 0.2803474692604204
+          },
+          "held": 1.8249999999999948,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.19981744150544714,
+          "effort": 0.013273582092996684,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.7149312496185303,
+          "vx": -0.03140809014439583,
+          "vz": 0.003496107878163457,
+          "speed": 0.0316174142062664,
+          "headPitch": -0.24323341250419617,
+          "spin": 1.1860181093215942,
+          "offset": 0.08110292255878448,
+          "duration": 2.595833333333333
+        },
+        {
+          "id": "test-1",
+          "early": 0.8079355867155188,
+          "quality": 0.7164856414553814,
+          "opening": {
+            "pressure": 0.8337221332654665,
+            "bend": 0.7023279742548642,
+            "head": 0.9492258992524099,
+            "calfCost": 0.00019251282986800398,
+            "neckCost": 0,
+            "bonus": 0.37665582486953264
+          },
+          "stance": {
+            "pressure": 0.5544727482172264,
+            "bend": 0.44179436817638884,
+            "head": 0.9030614405279195,
+            "calfCost": 0.00002193966439908231,
+            "neckCost": 0,
+            "bonus": 0.27414004382541235
+          },
+          "held": 1.6841712607481754,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.2037057863522309,
+          "effort": 0.013968909838783758,
+          "tail": 0,
+          "exit": [
+            "speed"
+          ],
+          "up": 0.9229376316070557,
+          "vx": 0.002477549947798252,
+          "vz": 1.3178471326828003,
+          "speed": 1.4846454858779907,
+          "headPitch": -0.6535301208496094,
+          "spin": 1.694219946861267,
+          "offset": 0.4573282301425934,
+          "duration": 2.5843317621825346
+        },
+        {
+          "id": "test-2",
+          "early": 0.8080234876668516,
+          "quality": 0.47858168451690736,
+          "opening": {
+            "pressure": 0.8330172976319091,
+            "bend": 0.7011134751602415,
+            "head": 0.9492203834296138,
+            "calfCost": 0.0001942601087078607,
+            "neckCost": 0,
+            "bonus": 0.37633007473789265
+          },
+          "stance": {
+            "pressure": 0.3300918509877855,
+            "bend": 0.34394524090671097,
+            "head": 0.657768074717648,
+            "calfCost": 0.000022138792485165497,
+            "neckCost": 0,
+            "bonus": 0.18654802008846813
+          },
+          "held": 1.027908560752216,
+          "standing": false,
+          "grounded": 2.3376630171945654,
+          "head": 10.442041397094727,
+          "digits": 0,
+          "variation": 0.31613088780718845,
+          "effort": 0.014803915354697468,
+          "tail": 0,
+          "exit": [
+            "speed"
+          ],
+          "up": -0.33567795157432556,
+          "vx": -0.9230021238327026,
+          "vz": 0.6207746267318726,
+          "speed": 1.1123809814453125,
+          "headPitch": -1.7275748252868652,
+          "spin": 5.2858405113220215,
+          "offset": 0.9057676792144775,
+          "duration": 2.5822057796315856,
+          "shove": {
+            "start": 0.5968501320496763,
+            "end": 0.6963251540579557,
+            "prior": 0.45592718420461253,
+            "groundedEarly": false,
+            "hold": 0.47250635453932566,
+            "standing": false
+          }
+        },
+        {
+          "id": "test-3",
+          "early": 0.8079552235341991,
+          "quality": 0.4527891093892786,
+          "opening": {
+            "pressure": 0.8366698109681325,
+            "bend": 0.7084824704851567,
+            "head": 0.949529300536321,
+            "calfCost": 0.000186531478302777,
+            "neckCost": 0,
+            "bonus": 0.37819664244584505
+          },
+          "stance": {
+            "pressure": 0.4162491972564971,
+            "bend": 0.3792652259409621,
+            "head": 0.6429804068935886,
+            "calfCost": 0.00002125800154012387,
+            "neckCost": 0,
+            "bonus": 0.2089687202374304
+          },
+          "held": 0.6731548407044754,
+          "standing": false,
+          "grounded": 2.4640791391219454,
+          "head": 0,
+          "digits": 0.3547666668891907,
+          "variation": 0.32958125198088306,
+          "effort": 0.016557402619141345,
+          "tail": 0,
+          "exit": [
+            "spin"
+          ],
+          "up": -0.21517449617385864,
+          "vx": -0.2250097543001175,
+          "vz": -0.7642443776130676,
+          "speed": 0.823718249797821,
+          "headPitch": -1.7878748178482056,
+          "spin": 1.9911731481552124,
+          "offset": 0.8689077496528625,
+          "duration": 2.588737442956108,
+          "shove": {
+            "start": 0.39890657226931997,
+            "end": 0.49863321533664995,
+            "prior": 0.2576271612572692,
+            "groundedEarly": false,
+            "hold": 0.31995631317435047,
+            "standing": false
+          }
+        },
+        {
+          "id": "test-4",
+          "early": 0.8077123830991642,
+          "quality": 0.5141401135337657,
+          "opening": {
+            "pressure": 0.8373865102467074,
+            "bend": 0.7089054905239621,
+            "head": 0.949390517571586,
+            "calfCost": 0.00018446678060866914,
+            "neckCost": 0,
+            "bonus": 0.3783997846779524
+          },
+          "stance": {
+            "pressure": 0.3699078690126013,
+            "bend": 0.34775693649968686,
+            "head": 0.6236010829611719,
+            "calfCost": 0.000021022698913668554,
+            "neckCost": 0,
+            "bonus": 0.192424549226911
+          },
+          "held": 1.3651025603497406,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.2962116865264238,
+          "effort": 0.014561738382879545,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.10263363271951675,
+          "vx": -0.04405095428228378,
+          "vz": -1.6372989416122437,
+          "speed": 2.805135488510132,
+          "headPitch": -0.3096682131290436,
+          "spin": 2.795682430267334,
+          "offset": 0.8112308979034424,
+          "duration": 2.5928624850545163,
+          "shove": {
+            "start": 0.59931331917793,
+            "end": 0.6991988723742516,
+            "prior": 0.4578087854831409,
+            "groundedEarly": false,
+            "hold": 0.8074082216702707,
+            "standing": false
+          }
+        },
+        {
+          "id": "test-5",
+          "early": 0.8079131044550256,
+          "quality": 0.709786175465159,
+          "opening": {
+            "pressure": 0.8367968527503842,
+            "bend": 0.7085537182533439,
+            "head": 0.9495071567046879,
+            "calfCost": 0.00018616962605729926,
+            "neckCost": 0,
+            "bonus": 0.378232373653458
+          },
+          "stance": {
+            "pressure": 0.608765623182519,
+            "bend": 0.4878685143903121,
+            "head": 0.8946647444870311,
+            "calfCost": 0.000021216763162228326,
+            "neckCost": 0,
+            "bonus": 0.29169523055771174
+          },
+          "held": 1.7955672339851456,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.21462163784011892,
+          "effort": 0.013377119381995019,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.8098778128623962,
+          "vx": -0.006406554952263832,
+          "vz": -0.9178333282470703,
+          "speed": 0.9480198621749878,
+          "headPitch": -0.2779853940010071,
+          "spin": 1.2089062929153442,
+          "offset": 0.30163803696632385,
+          "duration": 2.5894407101220764,
+          "shove": {
+            "start": 0.49876867610698106,
+            "end": 0.5985224113283772,
+            "prior": 0.35745088454333707,
+            "groundedEarly": false,
+            "hold": 1.338362614220404,
+            "standing": false
+          }
+        }
+      ],
+      "metrics": {
+        "held": 1.3951507427566245,
+        "worst": 0.6731548407044754,
+        "standing": 0,
+        "quiet": 1.8249999999999948,
+        "falls": 2,
+        "quality": 0.6027836427513356,
+        "head": 10.442041397094727,
+        "digits": 0.3547666668891907
+      },
+      "maxActivationError": 1.5358734617443304e-8
+    }
+  },
+  {
+    "set": "test",
+    "strength": 2,
+    "index": 0,
+    "probe": "base",
+    "quiet": 1.8080599873807934,
+    "pushed": 0.7334965195559153,
+    "score": 1.2707782534683543,
+    "result": {
+      "meta": {
+        "id": "3ac657e603a3598597dcae72a34cb1c3a1ad57213bc77a0d57afda842ea4c463",
+        "version": "21ba3fc670ff18ed17557c8cd8ce27c6f90593cf86e298ffee4161d30db7dfcb",
+        "adapter": {
+          "name": "intel gen-9",
+          "limit": 134217728,
+          "maxBodies": 286
+        },
+        "ms": 56809,
+        "sha": "c32b6e7547dae29ef5d2acf16451287c15bb8f006c372961d399b5e3e68cade5"
+      },
+      "actor": "eaf3bec8bb244e79183c98777287315979a4a8ecb59994715459af7774417073",
+      "blocks": 26,
+      "tickets": [
+        {
+          "id": "test-0",
+          "seed": 0,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 0,
+            "mix": 0,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "test-1",
+          "seed": 1,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 1,
+            "mix": 0.1105244154037282,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "test-2",
+          "seed": 2,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 1,
+            "mix": 0.13089978677588077,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 6,
+            "impulse": [
+              -3.3413907860664973,
+              5.202832221374996
+            ]
+          }
+        },
+        {
+          "id": "test-3",
+          "seed": 3,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 2,
+            "mix": 0.13649186909058333,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 4,
+            "impulse": [
+              -7.357005635414259,
+              -2.6962233452439315
+            ]
+          }
+        },
+        {
+          "id": "test-4",
+          "seed": 4,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 2,
+            "mix": 0.05719101629532088,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 6,
+            "impulse": [
+              -2.775227949055476,
+              -7.634094506336342
+            ]
+          }
+        },
+        {
+          "id": "test-5",
+          "seed": 5,
+          "scale": 0,
+          "task": "balance",
+          "condition": {
+            "person": 2,
+            "mix": 0.12298092955971514,
+            "strength": 2,
+            "course": 0,
+            "air": [
+              0,
+              0
+            ]
+          },
+          "shove": {
+            "block": 5,
+            "impulse": [
+              4.022728488161509,
+              -2.404880488101229
+            ]
+          }
+        }
+      ],
+      "stats": [
+        {
+          "id": "test-0",
+          "early": 0.807521102092898,
+          "quality": 0.6897092364749368,
+          "opening": {
+            "pressure": 0.8379377816326724,
+            "bend": 0.709235321872585,
+            "head": 0.9493018244833277,
+            "calfCost": 0.0001830318652085366,
+            "neckCost": 0,
+            "bonus": 0.37855845755777023
+          },
+          "stance": {
+            "pressure": 0.595705020073729,
+            "bend": 0.45327766794906593,
+            "head": 0.7715022396573151,
+            "calfCost": 0.000020859169229223277,
+            "neckCost": 0,
+            "bonus": 0.2716629503446672
+          },
+          "held": 1.620833333333329,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.2392865967726089,
+          "effort": 0.013074464631727761,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.7071375846862793,
+          "vx": -0.033342499285936356,
+          "vz": -0.48966822028160095,
+          "speed": 0.5163910388946533,
+          "headPitch": -0.2201467752456665,
+          "spin": 0.3724410831928253,
+          "offset": 0.13469621539115906,
+          "duration": 2.595833333333333
+        },
+        {
+          "id": "test-1",
+          "early": 0.8079380217401364,
+          "quality": 0.7708968463992723,
+          "opening": {
+            "pressure": 0.8337143214637848,
+            "bend": 0.7023279336581292,
+            "head": 0.9492260368351186,
+            "calfCost": 0.00019251586072661027,
+            "neckCost": 0,
+            "bonus": 0.3766541141660391
+          },
+          "stance": {
+            "pressure": 0.6035516773062288,
+            "bend": 0.44174959087470284,
+            "head": 0.9296226682204014,
+            "calfCost": 0.000021940009809934715,
+            "neckCost": 0,
+            "bonus": 0.28758726215127994
+          },
+          "held": 1.995286641428258,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.19841980629235081,
+          "effort": 0.013524812234816977,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.8064037561416626,
+          "vx": -0.023252341896295547,
+          "vz": 0.5393713712692261,
+          "speed": 0.5533570051193237,
+          "headPitch": -0.14635086059570312,
+          "spin": 1.9394865036010742,
+          "offset": 0.24709227681159973,
+          "duration": 2.5843317621825346
+        },
+        {
+          "id": "test-2",
+          "early": 0.8080261375732509,
+          "quality": 0.46655186782125163,
+          "opening": {
+            "pressure": 0.8330100064703614,
+            "bend": 0.7011136050505282,
+            "head": 0.9492205539022491,
+            "calfCost": 0.00019426000289696953,
+            "neckCost": 0,
+            "bonus": 0.3763285059206046
+          },
+          "stance": {
+            "pressure": 0.3310590856616985,
+            "bend": 0.3378685196989975,
+            "head": 0.6315280144654631,
+            "calfCost": 0.000022138780426460412,
+            "neckCost": 0,
+            "bonus": 0.18328606472315415
+          },
+          "held": 1.048632523670608,
+          "standing": false,
+          "grounded": 2.3791109430313484,
+          "head": 5.626770496368408,
+          "digits": 0,
+          "variation": 0.3256287039271461,
+          "effort": 0.014777763423653962,
+          "tail": 0,
+          "exit": [
+            "speed"
+          ],
+          "up": -0.25966739654541016,
+          "vx": -0.9348869919776917,
+          "vz": 0.858467161655426,
+          "speed": 1.2721426486968994,
+          "headPitch": -1.7496939897537231,
+          "spin": 5.803544521331787,
+          "offset": 0.9137720465660095,
+          "duration": 2.5822057796315856,
+          "shove": {
+            "start": 0.5968501320496763,
+            "end": 0.6963251540579557,
+            "prior": 0.45592718420461253,
+            "groundedEarly": false,
+            "hold": 0.49323031745771706,
+            "standing": false
+          }
+        },
+        {
+          "id": "test-3",
+          "early": 0.8079606011421689,
+          "quality": 0.44832214598613307,
+          "opening": {
+            "pressure": 0.8366633251174023,
+            "bend": 0.7084826133624568,
+            "head": 0.9495293436812814,
+            "calfCost": 0.00018653164296699205,
+            "neckCost": 0,
+            "bonus": 0.3781952398661228
+          },
+          "stance": {
+            "pressure": 0.4146398286546786,
+            "bend": 0.38199506708417325,
+            "head": 0.6633211401775542,
+            "calfCost": 0.000021258020306029592,
+            "neckCost": 0,
+            "bonus": 0.21103091023235057
+          },
+          "held": 0.6731548407044754,
+          "standing": false,
+          "grounded": 2.4723896927108893,
+          "head": 0,
+          "digits": 0.4553039073944092,
+          "variation": 0.3224661163980048,
+          "effort": 0.016460640875886733,
+          "tail": 0,
+          "exit": [
+            "spin"
+          ],
+          "up": -0.08232669532299042,
+          "vx": 0.03860419616103172,
+          "vz": -0.14376185834407806,
+          "speed": 0.1806938201189041,
+          "headPitch": -2.5147769451141357,
+          "spin": 1.0782803297042847,
+          "offset": 0.7889959812164307,
+          "duration": 2.588737442956108,
+          "shove": {
+            "start": 0.39890657226931997,
+            "end": 0.49863321533664995,
+            "prior": 0.2576271612572692,
+            "groundedEarly": false,
+            "hold": 0.31995631317435047,
+            "standing": false
+          }
+        },
+        {
+          "id": "test-4",
+          "early": 0.8077162110320012,
+          "quality": 0.5062049484954932,
+          "opening": {
+            "pressure": 0.8373793419743087,
+            "bend": 0.7089055648087507,
+            "head": 0.9493904481073999,
+            "calfCost": 0.0001844658477755321,
+            "neckCost": 0,
+            "bonus": 0.3783982111674465
+          },
+          "stance": {
+            "pressure": 0.3691626410244301,
+            "bend": 0.3431868929810063,
+            "head": 0.6068684320850518,
+            "calfCost": 0.00002102259260363207,
+            "neckCost": 0,
+            "bonus": 0.1899475278956646
+          },
+          "held": 1.34013117205066,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.3009473979342297,
+          "effort": 0.01458426143688084,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.20723387598991394,
+          "vx": -0.0013541997177526355,
+          "vz": -1.696710467338562,
+          "speed": 2.6940667629241943,
+          "headPitch": -0.15436527132987976,
+          "spin": 2.9224698543548584,
+          "offset": 0.7908083200454712,
+          "duration": 2.5928624850545163,
+          "shove": {
+            "start": 0.59931331917793,
+            "end": 0.6991988723742516,
+            "prior": 0.4578087854831409,
+            "groundedEarly": false,
+            "hold": 0.78243683337119,
+            "standing": false
+          }
+        },
+        {
+          "id": "test-5",
+          "early": 0.8079137332326403,
+          "quality": 0.7080030669080386,
+          "opening": {
+            "pressure": 0.8367924158120573,
+            "bend": 0.7085537108763655,
+            "head": 0.9495069273202188,
+            "calfCost": 0.0001861691084290914,
+            "neckCost": 0,
+            "bonus": 0.3782313735868599
+          },
+          "stance": {
+            "pressure": 0.6051943670224055,
+            "bend": 0.4869343565803649,
+            "head": 0.894381319108641,
+            "calfCost": 0.000021216704170891632,
+            "neckCost": 0,
+            "bonus": 0.2907504295747937
+          },
+          "held": 1.7955672339851456,
+          "standing": false,
+          "grounded": null,
+          "head": 0,
+          "digits": 0,
+          "variation": 0.21448376488611803,
+          "effort": 0.0133952589342368,
+          "tail": 0,
+          "exit": [
+            "up"
+          ],
+          "up": 0.815563440322876,
+          "vx": -0.004792848136276007,
+          "vz": -0.9368316531181335,
+          "speed": 0.9701060056686401,
+          "headPitch": -0.27869415283203125,
+          "spin": 1.2416430711746216,
+          "offset": 0.30875322222709656,
+          "duration": 2.5894407101220764,
+          "shove": {
+            "start": 0.49876867610698106,
+            "end": 0.5985224113283772,
+            "prior": 0.35745088454333707,
+            "groundedEarly": false,
+            "hold": 1.338362614220404,
+            "standing": false
+          }
+        }
+      ],
+      "metrics": {
+        "held": 1.4122676241954126,
+        "worst": 0.6731548407044754,
+        "standing": 0,
+        "quiet": 1.620833333333329,
+        "falls": 2,
+        "quality": 0.5982813520141876,
+        "head": 5.626770496368408,
+        "digits": 0.4553039073944092
+      },
+      "maxActivationError": 1.497520790705309e-8
+    }
+  }
+]
