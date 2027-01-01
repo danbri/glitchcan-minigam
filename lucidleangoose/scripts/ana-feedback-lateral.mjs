@@ -1,7 +1,7 @@
 // Extra sensory routes for a feedback recipe: sideways trunk lean and pelvis yaw.
 // Offline weight experiment, same rules as ana-feedback.mjs: ordinary CTRNN
 // coefficients, muscle outputs only. Why: docs/people-body/proprioception/feedback-lateral.md
-import {cells,features,sensors,goalCell,muscleLayout as L,checkedMuscles} from '../src/engine/ana/ctrnn-gpu.js'
+import {cells,features,sensors,goals,goalCell,muscleLayout as L,checkedMuscles} from '../src/engine/ana/ctrnn-gpu.js'
 import {wire as base,routes as old,afferents} from './ana-feedback.mjs'
 
 // [central cell, name, [[sensor, weight], ...]]. The cells have the least
@@ -37,6 +37,22 @@ export const routes={
   kneeRate:[['kneeRateR','kneeRateL'],'extend'], // each leg reads its own knee
   headTilt:['headTilt','neckSide'],headRoll:['headRoll','neckSide'],
 }
+// Weight transfer: the requests `left` and `right` move the target of the
+// sideways balance loop. Their two central cells become plain copies of
+// the request (time constant .1 s, or transferTime), and act only on the sideways position cell.
+function transfer(w,side,gain,time){
+  if(!(time>=.02&&time<=1)||!Number.isFinite(gain)||gain<0||gain>4)throw Error('Invalid transfer gain')
+  for(const [name,sign] of [['left',1],['right',-1]]){
+    const c=goalCell+goals.indexOf(name)
+    w.fill(0,c*features,(c+1)*features)
+    w.fill(0,rec(c),rec(c)+cells)
+    w.fill(0,L.cueStart+c*L.cues,L.cueStart+(c+1)*L.cues)
+    for(let j=0;j<cells;j++)w[rec(j)+c]=0
+    for(let m=0;m<L.motors;m++)w[row(m)+c]=0
+    w[L.tau-cells+c]=0;w[L.tau+c]=time
+    w[rec(side)+c]=sign*gain
+  }
+}
 const row=m=>L.rowStart+m*L.rowWidth,rec=c=>features*cells+c*cells
 export function wire(source,gains){
   const first={},extra={}
@@ -55,6 +71,11 @@ export function wire(source,gains){
     w[rec(c)+c]=.08
     for(let m=0;m<L.motors;m++)w[row(m)+c]=0
   })
+  if('transfer' in extra){
+    transfer(w,slot.side,extra.transfer,extra.transferTime??.1)
+    delete extra.transfer
+    delete extra.transferTime
+  }
   for(const [k,v] of Object.entries(extra)){
     if(!Object.hasOwn(routes,k)||!Number.isFinite(v)||Math.abs(v)>1)throw Error('Invalid gain '+k)
     const [input,pool]=routes[k]

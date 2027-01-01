@@ -3,6 +3,7 @@
 // Method, budget and results: docs/people-body/proprioception/feedback-cma.md
 //   CHROMIUM=... node scripts/ana-feedback-cma.mjs bench
 //   CHROMIUM=... node scripts/ana-feedback-cma.mjs search <dir> <seed> <generations> <workers>
+import {goalInputs} from '../src/engine/ana/ctrnn-gpu.js'
 import {readFileSync,existsSync,mkdirSync} from 'node:fs'
 import {join} from 'node:path'
 import {chromium} from 'playwright'
@@ -51,6 +52,8 @@ function pushAt(t,b){
   if(t.wind&&b>=t.wind.block)t.wind.force.forEach((f,i)=>p[i]+=f*interval/240)
   return p
 }
+// A request that starts and ends during a trial: ticket.request={goals,from,to}, in blocks.
+export const requestAt=(t,b)=>t.request&&b>=t.request.from&&b<t.request.to?t.request.goals:t.goals??{}
 export async function openLab(capacity=6){
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',
     args:['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-vulkan=swiftshader','--enable-features=Vulkan']})
@@ -61,11 +64,18 @@ export async function openLab(capacity=6){
     adapter:await runner.evaluate(r=>r.adapter.name),
     // done(paths) can stop a trial early, for example when every body is down.
     async record(actor,tickets,blocks,done){
-      await runner.evaluate((r,p)=>r.reset(p),{actor,tickets})
+      // The batch reads each request object again on every step, so a request
+      // can change during a trial without a change to the protected recorder.
+      const changing=tickets.some(t=>t.request)
+      await runner.evaluate((r,p)=>{globalThis.requests=p.tickets.map(t=>t.goals);return r.reset(p)},
+        {actor,tickets:changing?tickets.map(t=>({...t,goals:{...requestAt(t,0)}})):tickets})
       const paths=tickets.map(()=>[]),modes=tickets.map(()=>'balance')
       for(let b=0;b<blocks;b++){
         const pushes=tickets.map(t=>pushAt(t,b))
-        const bytes=Buffer.from(await runner.evaluate((r,m)=>r.step(m),{modes,pushes}),'base64')
+        const bytes=Buffer.from(await runner.evaluate((r,m)=>{
+          m.goals?.forEach((g,i)=>{const own=globalThis.requests[i];for(const k of Object.keys(own))delete own[k];Object.assign(own,g)})
+          return r.step({modes:m.modes,pushes:m.pushes})
+        },{modes,pushes,...(changing?{goals:tickets.map(t=>requestAt(t,b))}:{})}),'base64')
         const data=new Float32Array(bytes.buffer,bytes.byteOffset,bytes.length/4)
         if(data.length!==muscleBlock*tickets.length||!data.every(Number.isFinite))throw Error('Invalid recording')
         tickets.forEach((t,i)=>paths[i].push(...muscleTape(data.subarray(i*muscleBlock,(i+1)*muscleBlock),t.id,b*interval)))
@@ -76,6 +86,7 @@ export async function openLab(capacity=6){
         checkActivation(path,physical)
         for(const s of path){
           const load=Math.hypot(...pushAt(ticket,Math.floor(s.tick/interval)))/interval
+          if(goalInputs(requestAt(ticket,Math.floor(s.tick/interval))).some((v,k)=>v!==s.goals[k]))throw Error('Wrong request at '+s.tick)
           if(!s.live||Math.abs(s.physics.external*physical[1]*physical[2]-load)>1e-5)throw Error('Wrong impulse at '+s.tick)
         }
         return {ticket,path}
