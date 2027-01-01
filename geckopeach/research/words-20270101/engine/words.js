@@ -349,7 +349,7 @@ function kindOf(s) {
   if (/^permits?$/.test(word) && /^(time|weather|space|law)$/.test(before)) return 'verb'
   if (/^(in|de)creases$/.test(word) && (/^(these|those|many)$/.test(before2) || /^(price|tax|pay|wage|salary|rent|fare|rate)$/.test(before) && !s.near(/^(as|when|if|while|until)$/))) return 'noun'
   // 2. "from house to house", "due to abuse"; "to use"
-  if (before === 'to') return many || before2 === word || at(k - 2) === 'from' || TO_NOUN.test(before2) || word === 'moderate' && !OBJECT.has(after) ? 'noun' : 'verb'
+  if (before === 'to') return many || before2 === word || at(k - 2) === 'from' || TO_NOUN.test(before2) || word === 'moderate' && (!closed && !OBJECT.has(after) || /^(low|light|mild|weak|minor|small|limited)$/.test(before2)) ? 'noun' : 'verb'
   if (!many && (/^(him|me|us|them|it|you|everyone)$/.test(before) || before === 'her' && OBJECT.has(after)) && MAKE.has(before2)) return 'verb' // "let him use"
   if (before === 'better' && /^(had|you'd|i'd|we'd|they'd|he'd|she'd)$/.test(before2)) return 'verb'
   // 3. "the people who use", "the tools that use", "that use"
@@ -497,8 +497,9 @@ export function readWords(text, words) {
       const own = Object.hasOwn(TWO, w.lower) && TWO[w.lower](placeOf(all, i))
       const [noun, verb] = own ? [] : words.known(w.lower).split(' / ')
       if (own) w.phones = phonesOf(own)
-      else if (verb) { w.phones = phonesOf(kindOf(placeOf(all, i)) === 'verb' ? verb : noun) }
+      else if (verb) w.phones = phonesOf(kindOf(placeOf(all, i)) === 'verb' ? verb : noun)
     })
+    for (const w of all) delete w.lower
   }
   return phrases
 }
