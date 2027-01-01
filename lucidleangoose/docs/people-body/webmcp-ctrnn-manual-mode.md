@@ -80,3 +80,13 @@ On the same edited actor, step 36 ticks with guard 1, then give the next step a 
 | Switch to reach | 70.02 / 64.37 | 80.64 / 80.73 | 74.76 / 78.79 |
 
 The new command reduced flexion by over 14° on each side relative to continued guard at 200 ms. Actual extension was slower. The angles were still increasing at the earlier samples. In separate starts from rest at 150 ms, half guard, neutral and half reach produced 33.67°, 27.13° and 22.87° of right elbow flexion respectively. The left elbow measured 27.39°, 21.07° and 16.74°. These comparisons use the edited actor with no clamps.
+
+## Inspecting the same tick visually
+
+In the local terminal send the single word `frame` on its own line after a step. This transport command clicks Holosuite's own Capture button and saves the stage PNG to a private temporary directory. The result reports the filename. It captures the rendered body and room only, excluding other windows, controls and separate gauge overlays. Check the preceding trial result for `tick`, `layer` and `activationVisible`. The lab should be paused, visible and showing the Body view with the network pane closed.
+
+The three captures below show the edited 980 actor at tick 72, with Tets and muscle activation. A second run using two 36-tick steps reproduced the original three 24-tick step elbow angles to four decimal places. All three poses show substantial backward head pitch.
+
+| Empty cues | Guard 1 | Reach 1 |
+| --- | --- | --- |
+| [![Neutral, elbows at 48° and 41°](proprioception/arm-neutral.png)](proprioception/arm-neutral.png) | [![Guard, elbows at 87° and 83°](proprioception/arm-guard.png)](proprioception/arm-guard.png) | [![Reach, elbows at 14° and 7°](proprioception/arm-reach.png)](proprioception/arm-reach.png) |

@@ -2,7 +2,9 @@
 // browser debugging port. Only this process's stdin can enqueue a command.
 import {createServer} from 'node:http'
 import {randomBytes} from 'node:crypto'
-import {readFileSync} from 'node:fs'
+import {readFileSync,mkdtempSync,writeFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
 import {createInterface} from 'node:readline'
 import {execFileSync} from 'node:child_process'
 
@@ -26,6 +28,29 @@ async function connect(){
   }
   const info=(await navigator.gpu?.requestAdapter())?.info
   const tab=crypto.randomUUID()
+  // Use Holosuite's Capture button. Route this one stage export back to
+  // the terminal instead of triggering a browser download. No desktop access.
+  async function frame(){
+    const stage=document.querySelector('#stage')
+    const button=document.querySelector('[data-action="capture"]')
+    if(!stage||!button||document.hidden)throw Error('Holosuite stage unavailable')
+    const blob=await new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>{
+        delete stage.toBlob
+        reject(Error('Capture timed out'))
+      },15000)
+      stage.toBlob=()=>{
+        clearTimeout(timer)
+        delete stage.toBlob
+        stage.toBlob(resolve,'image/png')
+      }
+      button.click()
+    })
+    if(!blob)throw Error('Empty frame')
+    const response=await fetch('/frame',{method:'POST',headers:{'X-Lab':key,'X-Tab':tab},body:blob})
+    if(!response.ok)throw Error('Frame rejected')
+    return {structuredContent:await response.json()}
+  }
   await rpc({tab,type:'adapter',vendor:info?.vendor,architecture:info?.architecture,fallback:info?.isFallbackAdapter})
   while(!document.getElementById('device')?.classList.contains('connected'))
     await new Promise(r=>setTimeout(r,500))
@@ -34,7 +59,7 @@ async function connect(){
     const cmd=await rpc({tab,type:'next',visible:!document.hidden})
     if(cmd.name){
       try{
-        const reply=await window.holosuite.call('holosuite_'+cmd.name,cmd.args)
+        const reply=cmd.name==='frame'?await frame():await window.holosuite.call('holosuite_'+cmd.name,cmd.args)
         await rpc({tab,type:'result',cmd,ok:!reply.isError,data:reply.structuredContent??reply.content})
       }catch(e){
         await rpc({tab,type:'result',cmd,ok:false,data:e.message})
@@ -54,12 +79,14 @@ if(import.meta.main){
   url.hash=secret
   let tab,visible=false,pending
   const queue=[]
+  let folder,frameNumber=0
   const io=createInterface({input:process.stdin})
   io.on('line',line=>{
     try{
       if(line==='status')console.error({connected:!!tab,visible,pending,queued:queue.length})
       else if(line==='clear')queue.length=0
       else if(queue.length>=64)throw Error('Command queue full')
+      else if(line==='frame')queue.push({name:'frame'})
       else queue.push(command(line))
     }catch(e){console.error(e.message)}
   })
@@ -86,8 +113,26 @@ if(import.meta.main){
         res.setHeader('Content-Type',types[ext]||'application/octet-stream')
         return res.end(body)
       }
-      if(req.method!=='POST'||req.url!=='/session'||req.headers.origin!==origin||
+      if(req.method!=='POST'||req.headers.origin!==origin||
         req.headers['x-lab']!==secret)return reject()
+      if(req.url==='/frame'){
+        if(!tab||req.headers['x-tab']!==tab||pending?.name!=='frame'||pending.saved)return reject()
+        pending.saved=true
+        const parts=[]
+        let size=0
+        for await(const part of req){
+          size+=part.length
+          if(size>8*1024*1024)return reject()
+          parts.push(part)
+        }
+        const bytes=Buffer.concat(parts)
+        if(bytes.subarray(0,8).toString('hex')!=='89504e470d0a1a0a')return reject()
+        folder??=mkdtempSync(join(tmpdir(),'holosuite-'))
+        const file=join(folder,'stage-'+(++frameNumber)+'.png')
+        writeFileSync(file,bytes,{flag:'wx'})
+        return res.end(JSON.stringify({file}))
+      }
+      if(req.url!=='/session')return reject()
       let raw=''
       for await(const part of req){
         raw+=part
