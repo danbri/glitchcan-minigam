@@ -10,13 +10,22 @@ import {bodies} from './ana-cohort.mjs'
 import {describe} from './ana-feedback.mjs'
 import {status} from './ana-feedback-search.mjs'
 import {digest} from './ana-hardware-host.mjs'
-import {overlay,angle} from './ana-cue-check.mjs'
+import {overlay,angle,guardActors} from './ana-cue-check.mjs'
+import {goalInputs} from '../src/engine/ana/ctrnn-gpu.js'
 
-const tickets=quiet()
+const at=process.argv.indexOf('--guard-gain')
+const guard=process.argv.includes('--guard-cue')
+if(guard&&at<0)throw Error('Specify --guard-gain when testing the guard cue')
+const tickets=quiet().map(t=>guard?{...t,goals:{guard:1}}:t)
 const create=bodies(new WebAssembly.Module(readFileSync(new URL('../src/engine/ana/controller.wasm',import.meta.url))))
 const file=process.argv[2]
 const actor=materialize(JSON.parse(readFileSync(file)))
-const actors={baseline:reference(),candidate:actor}
+const actors=at>=0?{
+  [guard?'guard':'quiet']:guardActors(actor,Number(process.argv[at+1])).adjusted,
+}:process.argv.includes('--feet')?{
+  combined:overlay(actor,{neck:true,arm:true}),
+  feet:overlay(actor,{neck:true,arm:true,feet:true,centred:process.argv.includes('--centred')}),
+}:{baseline:reference(),candidate:actor}
 if(process.argv.includes('--arm'))actors.arm=overlay(actor,{arm:true})
 if(process.argv.includes('--neck')){
   actors.neck=overlay(actor,{neck:true})
@@ -33,7 +42,8 @@ try{
       if(i%5===0)console.error(new Date().toISOString(),name,i,blocks)
     }})
     const stats=rows.map(({ticket,path})=>{
-      if(path.some(s=>!s.live||s.scale||s.physics.external!==0||s.goals.some(Boolean)))
+      const expected=goalInputs(ticket.goals)
+      if(path.some(s=>!s.live||s.scale||s.physics.external!==0||s.goals.some((v,i)=>v!==expected[i])))
         throw Error('Unexpected assistance, cue or exploration')
       verifyMuscleTape(policy,path)
       const activation=checkActivation(path,create(ticket.condition).condition.physical)

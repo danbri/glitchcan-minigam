@@ -81,9 +81,19 @@ if(import.meta.main){
   let tab,visible=false,pending
   const queue=[]
   let preview
+  const at=process.argv.indexOf('--guard-gain')
+  const feet=at>=0||process.argv.includes('--feet'),centred=at>=0||process.argv.includes('--centred')
+  if(centred&&!feet)throw Error('Use --centred with --feet')
+  if(feet&&!process.env.RECIPE)throw Error('Specify the base stance RECIPE for --feet')
   if(process.env.RECIPE){
     const {labRecipe}=await import('./ana-feedback-lab.mjs')
-    preview=labRecipe(process.env.RECIPE,root,process.argv.includes('--arm'),process.argv.includes('--neck'))
+    preview=labRecipe(process.env.RECIPE,root,at>=0||process.argv.includes('--arm'),at>=0||process.argv.includes('--neck'))
+    preview.edits=[preview.input]
+    if(feet){
+      const {hipEdits}=await import('./ana-foot-pressure.mjs')
+      const gain=at>=0?Number(process.argv[at+1]):undefined
+      preview.edits.push(...hipEdits(preview.actor,centred,gain))
+    }
     url.searchParams.set('ppo',preview.round)
   }
   let folder,frameNumber=0
@@ -165,7 +175,7 @@ if(import.meta.main){
               queue.length=0
               console.error('Wrong catalogue round. Skipped the lab recipe.')
             }else{
-              queue.unshift({name:'edit',args:preview.input},
+              queue.unshift(...preview.edits.map(args=>({name:'edit',args})),
                 {name:'trial',args:{action:'restart',limp:false,strengthPercent:100,cues:{}}})
             }
             preview=null

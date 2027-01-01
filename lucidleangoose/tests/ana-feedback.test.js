@@ -191,3 +191,70 @@ test('catalogue comparisons use authenticated menu bytes and reject unknown entr
   assert.throws(()=>catalogue(-1),/Unknown catalogue/)
   assert.throws(()=>catalogue('980'),/Unknown catalogue/)
 })
+
+import {pressureParameters,pressureResponse,share} from '../scripts/ana-foot-pressure.mjs'
+test('lateral intent decoder changes only bilateral hip readouts and biases',()=>{
+  const changes=pressureParameters(base)
+  assert.equal(changes.length,12)
+  for(const p of changes){
+    assert.equal(p.target,'muscle')
+    assert.ok([15,16,51,52].includes(p.id))
+    assert.ok(p.field==='bias'||p.field==='central'&&[111,112].includes(p.from))
+  }
+  assert.throws(()=>pressureParameters(base,NaN))
+})
+
+test('pressure responses need two loaded feet and ten consecutive directed changes',()=>{
+  const sample=(right,left)=>({physics:{right,left,other:0,speed:0,up:1},seconds:1/240})
+  const baseline=Array(12).fill(sample(.5,.5))
+  const right=baseline.map((s,i)=>i>=2?sample(.6,.4):s)
+  assert.equal(pressureResponse(right,baseline,1),2/240)
+  assert.equal(pressureResponse(right,baseline,-1),null)
+  assert.equal(pressureResponse(right.slice(0,11),baseline,1),null)
+  assert.equal(share(sample(.9,.04).physics),null)
+  right[7]=sample(.99,.01)
+  assert.equal(pressureResponse(right,baseline,1),null)
+})
+
+test('both hip decoders reproduce the recorded actors inside a reversible 201 lab session',async()=>{
+  const {interventions}=await import('../src/holosuite/interventions.js')
+  const root=new URL('../../ana-preview/holosuite/',import.meta.url)
+  const file=new URL('../docs/people-body/proprioception/feedback-201.json',import.meta.url)
+  const {input,actor}=labRecipe(file,root,true,true)
+  const lab=interventions(base)
+  const sink={setWeights(){},setClamps(){}}
+  lab.edit(sink,input)
+  for(const [centred,count,hash] of [
+    [false,250,'a23796fb9ef1d35efad6d785bf6342b7763bedbfd4dae04f69913ce5856de54b'],
+    [true,254,'e6fc8c87d8a8026c2dac096901e227c3c08b03ebbbedaaf272a790777d2e8a54'],
+  ]){
+    lab.edit(sink,{parameters:pressureParameters(actor,centred)})
+    assert.equal(lab.snapshot.weights.size,count)
+    assert.equal(lab.snapshot.pins.size,0)
+    assert.equal(digest(JSON.stringify(lab.policy)),hash)
+    assert.deepEqual(lab.policy,overlay(actor,{feet:true,centred}))
+  }
+  lab.edit(sink,{reset:true})
+  assert.equal(lab.modified,false)
+  assert.deepEqual(lab.policy,base)
+})
+
+test('guard readout fits the lab budget and reproduces the paired test weights',async()=>{
+  const {interventions}=await import('../src/holosuite/interventions.js')
+  const {hipEdits}=await import('../scripts/ana-foot-pressure.mjs')
+  const {guardActors}=await import('../scripts/ana-cue-check.mjs')
+  const source=new URL('../docs/people-body/proprioception/feedback-201.json',import.meta.url)
+  const root=new URL('../../ana-preview/holosuite/',import.meta.url)
+  const {input,actor}=labRecipe(source,root,true,true)
+  const lab=interventions(base)
+  const sink={setWeights(){},setClamps(){}}
+  lab.edit(sink,input)
+  for(const edit of hipEdits(actor,true,.008))lab.edit(sink,edit)
+  assert.equal(lab.snapshot.weights.size,256)
+  assert.equal(lab.snapshot.pins.size,0)
+  assert.equal(digest(JSON.stringify(lab.policy)),'4c50cf94f69883be80efd2e0d4960e2ce050aadf091342388ce16e048950457a')
+  assert.deepEqual(lab.policy,guardActors(labRecipe(source,root).actor,.008).adjusted)
+  assert.throws(()=>hipEdits(actor,false,.008),/centred/)
+  lab.edit(sink,{reset:true})
+  assert.deepEqual(lab.policy,base)
+})

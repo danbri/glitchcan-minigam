@@ -1,6 +1,6 @@
 # Holosuite balance lab
 
-See [manual muscle and CTRNN experiments](webmcp-ctrnn-manual-mode.md) for local WebMCP control and measured elbow responses.
+See [manual muscle and CTRNN experiments](webmcp-ctrnn-manual-mode.md) for local WebMCP control, measured elbow responses and pressure shifts. The [guard trial](webmcp-ctrnn-manual-mode.md#replay-the-photographed-trial) uses experimental local weights.
 
 [Open the latest policy paused with gauges](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?lab=1&levels=1&paused=1).
 Holosuite starts in **Tets** with muscle activation enabled. Step or play to see the first measured activation. The coloured paths show muscle activation over the triangular surface, whose own colours show strain. Use **Anatomy → Muscle activation** to isolate the tissue. Tap **Skin** to compare surfaces and **Tets** to return. The view and activation setting stay in the URL. [Open Skin with activation](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?lab=1&layer=skin&activation=1&paused=1) or [Tets without activation](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?lab=1&layer=tets&activation=0&paused=1). Dressed is available in Anatomy.

@@ -136,6 +136,22 @@ async function compareActor(dir,{actor,snapshot},output){
 if(import.meta.main){
   const [, ,dir,output,file]=process.argv
   if(!dir||!output)throw Error('Expected run directory, report path and optional frozen recipe')
-  if(file==='--catalogue')await compareActor(dir,catalogue(Number(process.argv[5])),output)
-  else await compare(dir,file?JSON.parse(readFileSync(file)):freeze(dir),output)
+  const options=process.argv.slice(5)
+  if(file==='--catalogue'){
+    assert.equal(options.length,1)
+    await compareActor(dir,catalogue(Number(options[0])),output)
+  }else{
+    const recipe=file?JSON.parse(readFileSync(file)):freeze(dir)
+    if(!options.length)await compare(dir,recipe,output)
+    else{
+      const {overlay}=await import('./ana-cue-check.mjs')
+      assert.ok(options.every(s=>['--neck','--arm','--feet','--centred'].includes(s)))
+      const edits={neck:options.includes('--neck'),arm:options.includes('--arm'),
+        feet:options.includes('--feet'),centred:options.includes('--centred')}
+      assert.ok(!edits.centred||edits.feet,'Use --centred with --feet')
+      const actor=overlay(materialize(recipe),edits)
+      const snapshot={recipe,edits,actor:digest(JSON.stringify(actor))}
+      await compareActor(dir,{actor,snapshot},output)
+    }
+  }
 }

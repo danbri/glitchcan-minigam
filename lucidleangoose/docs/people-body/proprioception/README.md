@@ -1,6 +1,6 @@
 # Proprioceptive muscle policy
 
-[Quiet stance review at rounds 980 and 1008](stance-review.md)
+[Quiet stance review at rounds 980 and 1008](stance-review.md) · [Local sensory experiments and paired checks](feedback-search.md) · [Manual WebMCP trials](../webmcp-ctrnn-manual-mode.md)
 
 [One-time motif initialization after round 172](motifs.md) · [Paired measurements](motif-comparison.json)
 

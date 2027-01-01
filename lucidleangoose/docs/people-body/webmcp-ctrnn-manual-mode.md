@@ -2,6 +2,8 @@
 
 Use the [balance lab](holosuite-balance.md) to separate three questions. Can the muscle move the limb? Does the cue reach the central cells? Can the readout turn that signal into useful motion without corrupting quiet behaviour?
 
+For the 1 January experiment, start with [the photographed guard trial](#replay-the-photographed-trial). See [left and right pressure shifts](#shift-pressure-with-left-and-right-intent), [elbow reversals](#reverse-a-movement-without-restarting) and [the controlled comparison with PPO](proprioception/feedback-search.md#paired-checks-after-freezing). The extra connections are temporary, and the actor still falls. All commands below run from `lucidleangoose/`.
+
 ## Local setup
 
 From `lucidleangoose/` with the checked-in Holosuite build, start a private terminal connection.
@@ -210,3 +212,144 @@ Run `node scripts/ana-cue-check.mjs docs/people-body/proprioception/feedback-201
 | Reach 0.5 | 225 ms | 33.7°, 10.4° | 58% | +0.057 | 1.831 s |
 
 All 24 requests passed the bilateral test within 250 ms. No trial passed sustained stance at the last sample. Half reach left the elbows at different angles but preserved more support than full reach. Reducing guard had little effect on load asymmetry. Treat the partial cue as an arm test only. Quiet balance needs to work with every intent released.
+
+## Shift pressure with left and right intent
+
+Start this from lucidleangoose. The pressure experiment uses the original 980 actor with the 201 feedback recipe, neck correction and elbow readout. This command also adds the revised pressure readout. The terminal must remain open during the test.
+
+```sh
+PORT=8130 RECIPE=docs/people-body/proprioception/feedback-201.json node scripts/holosuite-local.mjs --chromeos --arm --neck --feet --centred
+```
+
+Omit both `--feet` and `--centred` for the matched control. Omit just `--centred` for the first pressure readout. In a session that already has 201, arm and neck loaded, `node scripts/ana-foot-pressure.mjs --centred` prints the same 16 parameter assignments for a single edit. Check the neural report for 11 isolated cells, 254 sparse changes and no clamps. The first pressure readout gives 250 changes. Restart after changing coefficients. Reset before loading another base.
+
+### Matched movement on the Pixelbook
+
+From quiet at full strength, request left after 400 ms. At 700 ms change directly to right. At one second release every cue. Repeat from restart in the other order, then do the same steps with empty cue objects. These are manual intent changes. The app integrates the whole trial without resetting between cues.
+
+```jsonl
+["trial",{"action":"restart","limp":false,"strengthPercent":100,"cues":{}}]
+["trial",{"action":"step","ticks":48}]
+["trial",{"action":"step","ticks":48}]
+["trial",{"action":"step","ticks":24,"cues":{"left":1}}]
+["trial",{"action":"step","ticks":24}]
+["neural",{"bank":"central","offset":111,"limit":2}]
+["muscles",{"offset":15,"limit":2}]
+["trial",{"action":"step","ticks":24}]
+["trial",{"action":"step","ticks":24,"cues":{"right":1}}]
+["trial",{"action":"step","ticks":24}]
+["trial",{"action":"step","ticks":24}]
+frame
+["trial",{"action":"step","ticks":24,"cues":{}}]
+```
+
+The [lab and WebGPU measurements](proprioception/foot-pressure.json) report the right share of support. Both feet remain loaded during the comparison below. With the first edit, a switch from left to right changed the right foot's share from 40.0% to 58.3% in 300 ms. Swapping requests changed it from 55.5% to 43.4%. With the revised edit, the corresponding changes were 40.1% to 57.9% and 55.3% to 43.2%. The forces can change direction before the body reverses its motion. At two seconds after the initial start, lateral velocity in the revised trials had reached +0.94 and −0.33 m/s respectively. This is a pressure shift. Neither test establishes a controlled step.
+
+[![Actual Tets and muscle activation view after switching left to right, at one second](proprioception/pressure-reversal.png)](proprioception/pressure-reversal.png)
+
+### How the readout works
+
+Before the additional edits, the two requests produced very different activity in intent cells 111 and 112. At 600 ms left gave +0.630 and −0.353, while right gave −0.064 and +0.583. Right gluteus medius activation was almost identical (0.1501 and 0.1503). The [first pressure experiment](../../scripts/ana-foot-pressure.mjs) adds 0.04 times the difference h112 − h111 + 0.255 to the existing right gluteus medius input. The adductor longus receives −0.5 times that change. Reverse both signs on the left. The local motor dynamics, physiological activation delay and mechanical loads remain in the loop.
+
+| Request at 0.4 s | Right gluteus medius excitation at 0.6 s | Activation | Tension in solver units | Right support |
+| --- | ---: | ---: | ---: | ---: |
+| Left, before | 0.1492 | 0.1501 | 284.1 | 45.6% |
+| Right, before | 0.1497 | 0.1503 | 284.2 | 45.8% |
+| Left, first edit | 0.1170 | 0.1242 | 236.6 | 39.9% |
+| Right, first edit | 0.1893 | 0.1884 | 350.2 | 53.7% |
+
+The first edit introduced a quiet bias while the central states were still settling. For the revised edit, fit h111 − h112 to a constant and one other central cell on samples 0–360 from the six quiet `ankle-0` recordings described in the [lateral experiment](proprioception/feedback-search.md#why-does-lateral-speed-grow). Ordinary least squares across all six bodies gave the lowest residual among cells 0–94 for h9. Replace +0.255 with +0.048439 − 0.63926 × h9. On these calibration samples the RMS residual fell from 0.0480 to 0.0105. That reduction measures the unwanted readout on the original trajectories. The edited body changes its own trajectories, so retest the whole network.
+
+```sh
+recipe=docs/people-body/proprioception/feedback-201.json
+node scripts/ana-cue-check.mjs "$recipe" --feet --centred
+node scripts/ana-long-hold.mjs "$recipe" --feet --centred
+node scripts/ana-feedback-evaluate.mjs "$run" "$run/centred.json" "$recipe" --neck --arm --feet --centred
+```
+
+The last line needs the [local hardware recorder](proprioception/feedback-search.md#run-locally). The other two commands use SwiftShader. Repeat without `--centred` to measure the original 12 edits.
+
+### Pressure and balance results
+
+On each of six bodies (seed 807721, level 7), compare a left or right request from rest with its own quiet copy. A response requires five percentage points of change in the requested share of foot load for ten consecutive ticks. Both copies must have each foot above 0.06 body weights, total foot load above 0.55, other support below 0.015, torso up above 0.93 and speed below 0.18. Count latency from cue onset to the first qualifying tick. This is an onset test. It does not require maintaining that new distribution.
+
+| Readout | Left responses by 250 ms | Right responses by 250 ms | Quiet standing at 14 blocks | Mean quiet hold at 31 blocks |
+| --- | ---: | ---: | ---: | ---: |
+| 201 + neck + arm | 0/6 | 0/6 | 6/6 | 1.533 s |
+| Add constant trim | 6/6, median 150 ms | 6/6, median 91 ms | 0/6 | 1.211 s |
+| Use cell 9 for trim | 6/6, median 150 ms | 6/6, median 91 ms | 6/6 | 1.556 s |
+
+The pressure test used SwiftShader. The quiet tests used Intel WebGPU and the [same comparison sets](proprioception/feedback-search.md#paired-checks-after-freezing) as the stance recipes. All six bodies grounded on the extended quiet test with each of the three readouts. The revised readout increased peak head load from 13.29 to 17.33 body weights compared with the actor before the hip edits. Retain it as a lab experiment.
+
+## Recruit the hips during guard
+
+Can an arm request anticipate its own effect on balance? On the Pixelbook at 1.4 s, guard alone left 91.9% of support on the right foot with −15.6° head roll. Combining guard with left 0.06 reduced that to 70.1% and −6.0°. Left 0.14 gave 56.8% and +2.1°. The opposite request, right 0.06, worsened tilt to −23.2°. The first test used a constant combination of voluntary inputs from restart. The next one changed the wiring so a single guard input could also recruit the hips.
+
+Use the revised pressure readout. Add an opposing connection from central cell 105 to each gluteus medius. Cell 105 already receives the guard request. The extra signal is h105 + 0.088767 − 1.091404 × h9. The two correction coefficients were fitted on the first 337 quiet samples per body using the same six calibration bodies as above. Add the signal times the gain to left gluteus medius, subtract it on the right. These six assignments reuse four already edited coefficients. The resulting 256 changes fit in the existing lab, with no clamps.
+
+| Gain | Right support at 1.4 s | Head roll | Lateral velocity (m/s) | Elbows (R, L) |
+| --- | ---: | ---: | ---: | ---: |
+| 0 | 91.9% | −15.6° | −0.142 | 108.7°, 103.8° |
+| 0.004 | 74.1% | −7.6° | −0.061 | 110.6°, 105.1° |
+| 0.006 | 68.6% | −4.8° | −0.017 | 110.2°, 105.3° |
+| 0.008 | 64.8% | −2.3° | +0.035 | 109.6°, 105.4° |
+
+| Original hip readout during guard | Guard with gain 0.008 |
+| --- | --- |
+| [![Rightward tilt in Holosuite](proprioception/guard-before.png)](proprioception/guard-before.png) | [![Reduced tilt in Holosuite](proprioception/guard-after.png)](proprioception/guard-after.png) |
+
+Both images are actual Tets and activation captures at tick 336. The arm positions are asymmetric. This demonstrates hip recruitment during elbow flexion. It does not establish an effective defensive guard.
+
+### Replay the photographed trial
+
+```sh
+PORT=8130 RECIPE=docs/people-body/proprioception/feedback-201.json node scripts/holosuite-local.mjs --chromeos --guard-gain .008
+```
+
+The gain option installs the neck, arm and centred pressure edits, then the selected extra hip weights. It starts paused in quiet Balance. Send the following lines to the same terminal. To compare against the left image, use the earlier `--arm --neck --feet --centred` invocation without the gain.
+
+```jsonl
+["trial",{"action":"restart","limp":false,"strengthPercent":100,"cues":{"guard":1}}]
+["trial",{"action":"step","ticks":48}]
+["trial",{"action":"step","ticks":48}]
+["trial",{"action":"step","ticks":48}]
+["trial",{"action":"step","ticks":48}]
+["trial",{"action":"step","ticks":48}]
+["trial",{"action":"step","ticks":48}]
+["trial",{"action":"step","ticks":48}]
+["joints",{"match":"elbow"}]
+frame
+```
+
+### Does this transfer to other bodies?
+
+The [paired trial record](proprioception/guard-check.json) uses six bodies from seed 807721 at level 7, two batches of three quiet/guard pairs per actor, 20 blocks per trial on SwiftShader. Both actors include 201 with arm, neck and centred hip readouts. The adjusted actor also has the 0.008 coupling. All inputs other than guard were released. The original and adjusted guard trials each had six bilateral elbow responses within 250 ms. Individual times ranged from 141 to 146 ms. No guard trial ended standing.
+
+| Measurement | Before | With coupling |
+| --- | ---: | ---: |
+| Mean longest quiet support | 1.625 s | 1.635 s |
+| Mean longest support during guard | 1.133 s | 1.362 s |
+| Median guard response | 141 ms | 141 ms |
+| Mean right share at 1.4 s, guard | 84.9% | 64.6% |
+| Mean absolute lateral velocity at 1.4 s, guard | 0.134 | 0.042 |
+| Mean absolute relative neck bend at 1.4 s, guard | 13.79° | 8.13° |
+
+All six paired guard holds improved. Only one of the six quiet bodies was still standing at the end with either actor. These bodies were also used for the earlier elbow tests. They check consistency across small variations. A new cohort and stronger disturbances would be needed to estimate performance outside these examples.
+
+```sh
+recipe=docs/people-body/proprioception/feedback-201.json
+node scripts/ana-cue-check.mjs "$recipe" --guard-gain .008
+node scripts/ana-long-hold.mjs "$recipe" --guard-gain .008
+node scripts/ana-long-hold.mjs "$recipe" --guard-gain .008 --guard-cue
+```
+
+### Follow the landing
+
+The two 50-block tests above use the standard six bodies (seed 1907, level 0) and the exact actor in the right photograph. Every trial went to ground. The following peaks are single-tick model loads in body weights. They have no validated injury interpretation.
+
+| Cues held for the trial | Mean longest support (s) | First grounding range (s) | Peak head | Peak digits |
+| --- | ---: | ---: | ---: | ---: |
+| None | 1.744 | 2.816–3.448 | 9.10 | 3.27 |
+| Guard 1 | 1.430 | 3.064–3.382 | 19.62 | 0.31 |
+
+The postural improvement while the elbows move coexists with substantial impact later in the trial. Keep the guard coupling experimental. A useful next test is a short request with release at varied times, measuring whether both feet remain loaded and whether lateral speed decays after release. Compare each run with the same actor under a sustained request and no request. Keep recording beyond first contact.
