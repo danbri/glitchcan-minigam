@@ -1,4 +1,4 @@
-"""Likeness of each person and form with each of the ten ARCTIC readers, three speaker models (../natural-20261222/speakers/likeness.py).   python3 likeness.py <folder with <form>/<id>.wav> <out.json> <form,form>      also: the same without the reader's recordings of the same sentence (a part of the likeness can come from equal words)"""
+"""Likeness of each person and form with each of the ten ARCTIC readers, three speaker models (../natural-20261222/speakers/likeness.py).   python3 likeness.py <folder with <form>/<id>.wav> <out.json> <form,form>"""
 import json, os, sys, numpy as np; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + '/../../natural-20261222/speakers'); from likeness import voice, cen, X, W
 TEN = 'aew ahw bdl jmk rms clb eey ljm lnh slt'.split(); R = {s: voice(W + 'real/' + s) for s in TEN}; d, out, forms = sys.argv[1:]; J = json.load(open(out)) if os.path.exists(out) else {}; rng = np.random.default_rng(0)
 for f in forms.split(','):

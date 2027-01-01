@@ -1,0 +1,59 @@
+{
+ "about": "Forms: T = today, from the text; M = today's times, melody from the mean of the readers; R = melody and rhythm from the mean of the readers. ../../research/melody-ear-20270101/README.md",
+ "questions": [
+  {
+   "question": 1,
+   "person": "woman",
+   "sentence": "a0185",
+   "text": "The questions may have come vaguely in his mind.",
+   "A": "R",
+   "B": "T",
+   "C": "M"
+  },
+  {
+   "question": 2,
+   "person": "man",
+   "sentence": "a0368",
+   "text": "I just do appreciate it without being able to express my feelings.",
+   "A": "M",
+   "B": "T",
+   "C": "R"
+  },
+  {
+   "question": 3,
+   "person": "woman",
+   "sentence": "a0125",
+   "text": "He was determined now to maintain a more certain hold upon himself.",
+   "A": "T",
+   "B": "R",
+   "C": "M"
+  },
+  {
+   "question": 4,
+   "person": "man",
+   "sentence": "a0088",
+   "text": "He made sure that the magazine was loaded, and resumed his paddling.",
+   "A": "R",
+   "B": "M",
+   "C": "T"
+  },
+  {
+   "question": 5,
+   "person": "woman",
+   "sentence": "a0336",
+   "text": "So unexpected was my charge that I knocked him off his feet.",
+   "A": "T",
+   "B": "M",
+   "C": "R"
+  },
+  {
+   "question": 6,
+   "person": "man",
+   "sentence": "a0199",
+   "text": "Thus had the raw wilderness prepared him for this day.",
+   "A": "M",
+   "B": "R",
+   "C": "T"
+  }
+ ]
+}
