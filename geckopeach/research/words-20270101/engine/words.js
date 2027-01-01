@@ -347,12 +347,13 @@ function kindOf(s) {
   const one = before && !isMany(before) && !/^(and|or|then|but)$/.test(before) // one thing before it: "the price", "Japan"
   // 1. Single words
   if (/^(house|mouth)$/.test(word) && (closed || !(MODAL.has(before) || /^(i|we|you|they|and|or)$/.test(before)) || !(OBJECT.has(after) || isMany(after) || NUMBER.test(after)))) return 'noun'
+  if (word === 'graduate' && /^(school|student|program|degree)s?$/.test(after)) return 'noun'
   if (word === 'refuse' && after === 'to') return 'verb'
   if (/^permits?$/.test(word) && /^(time|weather|space|law)$/.test(before)) return 'verb'
   if (/^(in|de)creases$/.test(word) && (/^(these|those|many)$/.test(before2) || /^(price|tax|pay|wage|salary|rent|fare|rate)$/.test(before) && !s.near(/^(as|when|if|while|until)$/))) return 'noun'
   // 2. "from house to house", "due to abuse"; "to use"
   if (before === 'to') return many || before2 === word || at(k - 2) === 'from' || TO_NOUN.test(before2) || word === 'moderate' && (!closed && !OBJECT.has(after) || /^(low|light|mild|weak|minor|small|limited)$/.test(before2)) ? 'noun' : 'verb'
-  if (!many && (/^(him|me|us|them|it|you|everyone)$/.test(before) || before === 'her' && OBJECT.has(after)) && MAKE.has(before2)) return 'verb' // "let him use"
+  if (!many && (/^(him|me|us|them|it|you|everyone)$/.test(before) || before === 'her' && OBJECT.has(after)) && word !== 'perfect' && MAKE.has(before2)) return 'verb' // "let him use"
   if (before === 'better' && /^(had|you'd|i'd|we'd|they'd|he'd|she'd)$/.test(before2)) return 'verb'
   // 3. "the people who use", "the tools that use", "that use"
   if (before === 'who') return 'verb'
@@ -419,7 +420,7 @@ const TWO = {
     if (A.has(before) || BE.has(before) || isOwner(before) || /^(very|broadcast|perform|performs|performed|performing|play|plays|played|playing|sing|sang|singing|stream|streamed|recorded|record|watch|watched|watching|heard|seen|shown|show|appear|appeared|going|go|goes|went|with|of|or|by|for|on)$/.test(before) && !/^(in|with|there|here)$/.test(after)) return now
     if (s.closed && !/^(in|with|there|here|on)$/.test(after) && s.near(/^(broadcast|watch|watched|perform|performed|play|played|sing|sang|seen|saw|see|heard|stream|streamed|record|recorded)$/, 6)) return now // "I watched the concert live"
     if ((NUMBER.test(before) || /^(of|for|with|by|from|new|ever|first|only|several|some|more)$/.test(before)) && !s.closed && !/^(life|long|free|well|up|down|out|here|there|alone|together|near|next|longer)$/.test(after)) return now
-    if (k < 2 && /^[A-Z]/.test(words[k]?.text) && !isMany(before) && !/(sh|ch|ese)$|^(there|here|these|those|who|i|you|we|they|both|some|and)$/.test(before) && /^(at|in|on|from)$/.test(after) && (k < 1 || /^[A-Z]/.test(words[0].text) && !A.has(at(0)))) return now // "Adele live at Wembley"
+    if (k < 2 && /^[A-Z][^']*$/.test(words[k]?.text) && !isMany(before) && !/(sh|ch|ese)$|^(there|here|these|those|who|i|you|we|they|both|some|and)$/.test(before) && /^(at|in|on|from)$/.test(after) && (k < 1 || /^[A-Z]/.test(words[0].text) && !A.has(at(0)))) return now // "Adele live at Wembley"
     if (s.later(/^(television|tv|air|stage|radio|camera)$/, 3) && /^(on|from)$/.test(after)) return now
     if (words[i].text[0] === 'L' && i > 0) return now
     return ALIVE.has(after) ? now : verb
@@ -483,7 +484,9 @@ const TWO = {
   bologna: ({ words, i }) => (words[i].text[0] === 'B' ? 'B AH0 L OW1 N Y AH0' : 'B AH0 L OW1 N IY0'), // the city, the sausage
   nice: ({ words, i, before }) => (words[i].text[0] === 'N' && /^(in|of|to|from|near)$/.test(before) ? 'N IY1 S' : 'N AY1 S'),
   reading: ({ words, i, before, after }) => (words[i].text[0] === 'R' && (/^(in|to|from|near|at)$/.test(before) || /^(railroad|railway|festival|borough|station|fc)$/.test(after)) ? 'R EH1 D IH0 NG' : 'R IY1 D IH0 NG'),
-  content: ({ before, after }) => (!A.has(before) && (BE.has(before) || /^(feel|felt|feels|seemed|seem|seems|quite|perfectly|stay|remain|not|well|heart's)$/.test(before) || after === 'with') ? 'K AH0 N T EH1 N T' : 'K AA1 N T EH0 N T'),
+  // "a big upset in the cup", not "an upset stomach"
+  upset: ({ before, after, closed, k, at }) => ((A.has(before) || isOwner(before) || ADJECTIVE.test(before) && A.has(at(k - 1))) && (closed || /^(in|of|over|when|that|for|against|win)$/.test(after)) ? 'AH1 P S EH2 T' : 'AH0 P S EH1 T'),
+  content: ({ before, after }) => (!A.has(before) && (BE.has(before) || /^(feel|felt|feels|seemed|seem|seems|quite|perfectly|stay|remain|not|well|heart's)$/.test(before) || /^with$|sel(f|ves)$/.test(after)) ? 'K AH0 N T EH1 N T' : 'K AA1 N T EH0 N T'),
   // "a learned man", "every blessed day"
   learned: ({ before, closed }) => (A.has(before) && !closed ? 'L ER1 N IH0 D' : 'L ER1 N D'),
   blessed: ({ before, closed }) => (A.has(before) && !closed ? 'B L EH1 S IH0 D' : 'B L EH1 S T'),
