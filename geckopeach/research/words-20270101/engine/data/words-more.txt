@@ -1404,3 +1404,13 @@ loughborough L AH1 F B ER OW
 framlingham F R AE1 M L IH NG AH M
 fajita F AH HH IY1 T AH
 fajitas F AH HH IY1 T AH Z
+buffet B AH F EY1
+buffets B AH F EY1 Z
+nominate N AA1 M AH N EY2 T
+curate K Y UH1 R AH T / K Y UH R EY1 T
+progresses P R AH G R EH1 S IH Z
+jagged JH AE1 G IH D
+arithmetic ER IH1 TH M AH T IH K
+moped M OW1 P EH2 D
+mopeds M OW1 P EH2 D Z
+celtic K EH1 L T IH K
