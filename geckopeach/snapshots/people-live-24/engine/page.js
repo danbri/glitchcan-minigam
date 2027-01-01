@@ -4,7 +4,9 @@ export const $ = (id) => document.getElementById(id)
 const all = (s) => Array.from(document.querySelectorAll(s))
 
 // iOS wants the audio context made and started in the press itself, not after a load.
+// Without 'playback', the ring switch of an iPhone mutes the voice (iOS 17 and later know audioSession).
 export function newContext(sampleRate) {
+  try { navigator.audioSession.type = 'playback' } catch {}
   let c
   try {
     c = new AudioContext({ latencyHint: 'interactive', sampleRate })
