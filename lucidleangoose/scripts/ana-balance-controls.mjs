@@ -17,7 +17,16 @@ const round=Number(process.argv[2]??latest)
 assert.ok(rounds[round],'Choose a listed Holosuite policy')
 const data=readFileSync(folder+round+'.bin')
 assert.equal(createHash('sha256').update(data).digest('hex'),rounds[round])
-const policy={kind:muscleKind,weights:Array.from(new Float32Array(data.buffer,data.byteOffset,data.length/4))}
+let policy={kind:muscleKind,weights:Array.from(new Float32Array(data.buffer,data.byteOffset,data.length/4))}
+let candidate
+if(process.argv[3]){
+  const {materialize}=await import('./ana-feedback-evaluate.mjs')
+  const recipe=JSON.parse(readFileSync(process.argv[3]))
+  assert.equal(recipe.round,round)
+  assert.equal(createHash('sha256').update(JSON.stringify(policy)).digest('hex'),recipe.source)
+  policy=materialize(recipe)
+  candidate=recipe.actor
+}
 checkDirectPolicy()
 const directions={quiet:[0,0],forward:[5,0],backward:[-5,0],right:[0,5],left:[0,-5]}
 const onset=2*interval,end=onset+interval,ticks=2*solverHz+1
@@ -127,7 +136,7 @@ for(const mode of ['live','replay','held'])for(const name of names){
   const {report}=evaluateMotion(after,'balance')
   const quality=after.slice(1).reduce((sum,s)=>sum+balanceQuality(s.physics),0)/(after.length-1)
   trials.push({path})
-  console.log(JSON.stringify({round,mode,name,impulse,quality,hold:report.longest.stand,
+  console.log(JSON.stringify({round,candidate,mode,name,impulse,quality,hold:report.longest.stand,
     standing:report.standing,grounded:report.groundedAt===null?null:report.groundedAt+end/solverHz,
     effort:report.activationIntegral,hip:after.at(-1).physics.hip,speed:after.at(-1).physics.speed}))
 }

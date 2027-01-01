@@ -56,3 +56,27 @@ The decoder uses cells 105 and 104 plus six cells chosen greedily to reduce back
 | Edited reach | 18.73 / 14.47 | 20.03 / 12.22 | 14.45 / 7.42 |
 
 These are single starts on the calibration body. The two arms share a signal. This demonstrates differential recruitment in response to cues. Hand placement, independent use, robustness to perturbations and maintenance of stance need separate tests. Keep this experiment separate from [stance practice](proprioception/feedback-search.md).
+
+### Swapping and grading the cues
+
+On the same edited actor, step 36 ticks with guard 1, then give the next step a new cue mix. In the reference clock the change starts at 150 ms. Compare with a restart that keeps guard 1 throughout. All three starts reached 39.20° right and 32.70° left before the change.
+
+```jsonl
+["trial",{"action":"restart","limp":false,"strengthPercent":100,"cues":{"guard":1}}]
+["trial",{"action":"step","ticks":36}]
+["joints",{"match":"elbow"}]
+["trial",{"action":"step","ticks":24,"cues":{"reach":1}}]
+["joints",{"match":"elbow"}]
+["trial",{"action":"step","ticks":24}]
+["joints",{"match":"elbow"}]
+["trial",{"action":"step","ticks":24}]
+["joints",{"match":"elbow"}]
+```
+
+| Cue after tick 36 | 100 ms after change R / L | 200 ms R / L | 300 ms R / L |
+| --- | --- | --- | --- |
+| Keep guard | 73.14 / 67.08 | 96.99 / 94.95 | 108.28 / 111.48 |
+| Release to empty cues | 71.19 / 65.49 | 86.61 / 87.12 | 88.30 / 92.03 |
+| Switch to reach | 70.02 / 64.37 | 80.64 / 80.73 | 74.76 / 78.79 |
+
+The new command reduced flexion by over 14° on each side relative to continued guard at 200 ms. Actual extension was slower. The angles were still increasing at the earlier samples. In separate starts from rest at 150 ms, half guard, neutral and half reach produced 33.67°, 27.13° and 22.87° of right elbow flexion respectively. The left elbow measured 27.39°, 21.07° and 16.74°. These comparisons use the edited actor with no clamps.

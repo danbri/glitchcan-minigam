@@ -44,3 +44,23 @@ On Pixelbook Chrome, Intel gen-9, the six standard selection bodies gave the fol
 | Peak digit impact measure | 0.384 | 2.308 |
 
 Speed ended the support interval on every edited body. The roughly 1.4 s assessment missed all eventual impacts in both groups. The longer test found increased finger loading, so this interim recipe stays experimental. A brief hold and delayed landing are insufficient evidence of standing. The recorder paused between 01:31 and 04:47 UTC on the next trial. The search timed out and resumed from the same checkpoint at 04:50 UTC. Only completed, verified trials count.
+
+### Does feedback contribute?
+
+Run the independent headless software WebGPU control with the catalogue round and frozen recipe.
+
+```sh
+node scripts/ana-balance-controls.mjs 980 docs/people-body/proprioception/feedback-31.json
+```
+
+Apply 5 N·s from 200 to 300 ms, then measure the longest uninterrupted support after the push. Compare the responding network with exactly the same body's undisturbed 150-command sequence replayed during and after the push, and with pre-push commands held constant. The tested body has identical state until onset. The script checks every replayed command, the actual impulse and the full quiet replay against live quiet physics.
+
+| Direction | Live, s | Quiet replay, s | Held, s |
+| --- | ---: | ---: | ---: |
+| Quiet | 0.804 | 0.804 | 0.163 |
+| Forward | 0.792 | 0.533 | 0.188 |
+| Backward | 0.587 | 0.225 | 0.138 |
+| Right | 0.421 | 0.313 | 0.158 |
+| Left | 0.700 | 0.696 | 0.163 |
+
+The largest gains from updating muscle commands after a disturbance were fore and aft. The leftward test had almost identical support. Both lateral pushes had poorer average quality with live feedback than replay. In the Intel quiet trace at tick 287, lateral speed was +0.211 versus −0.112 fore-aft. Lateral pressure centre was 0.064 reference metres left of the centre of mass, allowing further rightward acceleration. Improving lateral correction is a priority.
