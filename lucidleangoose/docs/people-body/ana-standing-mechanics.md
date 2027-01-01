@@ -138,6 +138,8 @@ At 400 ms the knees have almost the same bend. The pressure lever and remaining 
 
 ## Tests that distinguish the candidate representations
 
+The [first intervention study](ana-stance-interventions.md) now covers matched upper-body alignment, replay of muscle commands and closed-loop suppression of selected signals in Stand 3. It uses one body and four push directions. The comparisons across new loads and voluntary steps below remain open.
+
 These are future comparisons. All analysis variables can stay outside the live controller. No desired angles, joint torques or corrective impulses need to be added.
 
 1. **Stack versus mass.** Match starting head, trunk and pelvic landmarks in two bodies with different carried loads. Also try a counterbalanced reach with a displaced head but a similar whole-body mass path. Compare head–pelvis offset, head tilt, pelvis-to-feet offset and CoM-to-feet offset as predictors. The full mass calculation should earn its complexity on the asymmetric loads. Use a combined body-plus-load CoM if the load is included in the system. Otherwise count the force at the hands as external.

@@ -112,6 +112,8 @@ function describe(actor,lane,path,control,intact){
   const post=path.slice(start),dt=path[0].seconds
   const {tail,duration}=stanceWindow(path,blocks)
   const early=post.slice(0,120)
+  const end=post.at(-1).physics,oneSecond=post[240].physics
+  const tailRMS=Math.sqrt(average(post.slice(-240),s=>s.physics.vz**2))
   const distance=(s,i)=>sum(s.command,(v,j)=>(v-intact[start+i].command[j])**2)/M
   const t=post[48].physics,p=post[144].physics
   const axis=(x,z)=>(x*impulse[0]+z*impulse[1])/9
@@ -122,9 +124,12 @@ function describe(actor,lane,path,control,intact){
     knee600:Math.max(p.kneeR,p.kneeL)*180/Math.PI,
     maxPitch500:peak(early,s=>Math.abs(s.physics.headPitch))*180/Math.PI,
     maxSpeed500:peak(early,s=>Math.hypot(s.physics.vx,s.physics.vz)),
+    vx1000:oneSecond.vx,vz1000:oneSecond.vz,
     secondsInStance:report.stance-measure(path.slice(0,start),onset).stance,
     fallAfter:report.fall===null?'':report.fall-start*dt,
-    endStance:+report.last,finalHold:Math.min(tail*duration,post.length*dt),finalSpeed:post.at(-1).physics.speed
+    endStance:+report.last,finalHold:Math.min(tail*duration,post.length*dt),finalSpeed:end.speed,
+    finalTrunkDeg:Math.acos(Math.max(-1,Math.min(1,end.up)))*180/Math.PI,
+    finalSpin:end.spin,lastSecondSideRMS:tailRMS
   }
 }
 export function analyse(dir,indices){
