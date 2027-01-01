@@ -126,3 +126,42 @@ test('elbow experiment uses only central readouts and matched intent trials',()=
   assert.deepEqual(trials.map(([,args])=>args.cues),[{},{guard:1},{reach:1}])
   assert.ok(trials.every(([,args])=>args.strengthPercent===100&&!args.limp))
 })
+
+import {angle,response,overlay} from '../scripts/ana-cue-check.mjs'
+import {sensorTau,sensorFeedback} from '../src/engine/ana/ctrnn-gpu.js'
+
+test('cue checks reconstruct unclipped readings and require persistent bilateral changes',()=>{
+  const dt=1/240,a=1-Math.exp(-dt/sensorTau)
+  const path=(right,left)=>{
+    const rows=[]
+    for(let i=0;i<=24;i++){
+      const x=new Float32Array(features)
+      for(const [id,change] of [[6,right],[16,left]]){
+        const j=sensors.indexOf('J'+id+' Angle'),old=rows.at(-1)?.x[j]??0
+        const raw=(32+(i>=8?change:0))/180
+        x[j]=old+a*(raw+sensorFeedback*old-old)
+      }
+      rows.push({x,seconds:dt})
+    }
+    return rows
+  }
+  const quiet=path(0,0),guard=path(15,20)
+  assert.ok(Math.abs(angle(guard,8,16)-52)<1e-4)
+  assert.equal(response(guard,quiet,1),8*dt)
+  assert.equal(response(guard.slice(0,17),quiet,1),null)
+  assert.equal(response(path(15,0),quiet,1),null)
+  assert.equal(response(guard,quiet,-1),null)
+  guard[8].x[sensors.indexOf('J6 Angle')]=1
+  assert.throws(()=>angle(guard,8,6),/Clipped/)
+})
+
+test('the head and arm WebMCP coefficients compose without pins or base mutation',()=>{
+  const original=structuredClone(base)
+  const head=overlay(base,{head:true})
+  const combined=overlay(base,{head:true,arm:true})
+  const count=w=>w.weights.filter((v,i)=>v!==base.weights[i]).length
+  assert.deepEqual(original,base)
+  assert.equal(count(head),16)
+  assert.equal(count(combined),96)
+  assert.deepEqual(overlay(head,{arm:true}),combined)
+})

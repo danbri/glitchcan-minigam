@@ -90,3 +90,31 @@ The three captures below show the edited 980 actor at tick 72, with Tets and mus
 | Empty cues | Guard 1 | Reach 1 |
 | --- | --- | --- |
 | [![Neutral, elbows at 48° and 41°](proprioception/arm-neutral.png)](proprioception/arm-neutral.png) | [![Guard, elbows at 87° and 83°](proprioception/arm-guard.png)](proprioception/arm-guard.png) | [![Reach, elbows at 14° and 7°](proprioception/arm-reach.png)](proprioception/arm-reach.png) |
+
+## Head feedback
+
+At 100% strength with no cues, clamping the right and left sternocleidomastoids (34 and 70) to 0.22 and both splenii (35 and 71) to 0.045 gave +8.77° head pitch at 300 ms. Swapping those two commands gave −47.11°. Equal, fixed commands on both sides produced drift by 500 ms. Increasing only the right sternocleidomastoid while reducing its left counterpart by the same amount (0.045) changed head roll at 500 ms from +5.85° to −40.59°. Changing the splenii by ±0.023 produced −12.89°. Both pairs affect side bend as well as pitch.
+
+With all clamps cleared, the [16-edit experiment](../../scripts/ana-arm-primitive.mjs) routes Head gravity X to cell 45 and Head angular velocity Z to cell 66, with 21 ms time constants. Opposing muscle readouts and a small left/right bias adjustment counter pitch and roll. Other outputs of both cells remain live. Use the first two output lines of `node scripts/ana-arm-primitive.mjs --head` to reset and install just those edits. Restart with no cues at 100% and step as in the arm trials. Use all lines to add the arm decoder and test all three cues.
+
+| Time | Original pitch | Edited pitch | Edited roll |
+| --- | ---: | ---: | ---: |
+| 100 ms | −1.15° | +3.01° | +0.02° |
+| 200 ms | −17.83° | +4.80° | +0.27° |
+| 300 ms | −41.87° | +2.97° | +0.36° |
+| 500 ms | — | −1.31° | −3.55° |
+| 700 ms | — | −11.53° | −17.57° |
+
+[![Head at tick 72 with the 16 feedback edits and no arm edits](proprioception/head-feedback.png)](proprioception/head-feedback.png)
+
+### Independent cue checks
+
+Run `node scripts/ana-cue-check.mjs` with Chromium and Playwright installed. It repeats quiet, guard and reach from rest on six bodies (one reference and five mild variations, seed 807721, level 7), using the software WebGPU path. It checks recurrent replay, activation dynamics, the clock and cue values. It reconstructs elbow angles by inverting the sensor filter on unclipped readings. Reference values at 300 ms agreed with the Intel WebMCP neutral joint readout within 0.01°. A response requires both elbows to differ from the same actor's quiet trial by at least 10° in the requested direction for ten consecutive ticks. Time runs from cue onset to the first qualifying tick.
+
+| Actor | Guard within 250 ms | Reach within 250 ms | Mean absolute quiet head pitch at 300 ms | Mean longest quiet support |
+| --- | ---: | ---: | ---: | ---: |
+| Original 980 | 0/6 | 0/6 | 41.95° | 400 ms |
+| Arm edits | 6/6, median 142 ms | 6/6, median 177 ms | 41.95° | 400 ms |
+| Arm and head edits | 6/6, median 141 ms | 6/6, median 175 ms | 2.91° | 379 ms |
+
+The combined condition ranged from 141 to 146 ms for guard and 174 to 179 ms for reach. These starts are deterministic and use full-strength requests. Head pitch improved while quiet support shortened by 21 ms. The two edits remain separate from the stance search. Recheck the arm decoder against any changed central network before using it there.
