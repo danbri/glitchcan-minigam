@@ -1,0 +1,56 @@
+w 20 texts, 198 words
+  clear        T 2.5 %; M 2.8 % (+0.3, SE 0.2); R 2.1 % (-0.4, SE 0.5)
+  noise, 0 dB  T 27.0 %; M 27.8 % (+0.9, SE 1.3); R 27.8 % (+0.9, SE 1.4)
+   clear: wT a0004 5 im -> Zipformer: am; Moonshine: am
+   clear: wM a0004 5 im -> Zipformer: am; Moonshine: am
+   clear: wM a0004 6 im -> Zipformer: am; Moonshine: am
+   clear: wR a0004 6 but -> Zipformer: that; Moonshine: i
+   clear: wT a0049 5 gregson -> Whisper: grexson; Moonshine: greggson
+   clear: wT a0049 5 re -> Whisper: ray; Parakeet: ray; Zipformer: ray; Moonshine: ray
+   clear: wT a0049 6 gregson -> Whisper: grexson; Moonshine: greggson
+   clear: wT a0049 6 re -> Whisper: ray; Parakeet: ray; Zipformer: ray; Moonshine: ray
+   clear: wM a0049 5 gregson -> Whisper: grexson; Moonshine: greggson
+   clear: wM a0049 5 re -> Whisper: ray; Parakeet: ray; Zipformer: ray; Moonshine: ray
+   clear: wM a0049 6 re -> Whisper: ray; Parakeet: ray; Zipformer: ray; Moonshine: ray
+   clear: wR a0049 6 gregson -> Whisper: grexson; Moonshine: grexen
+   clear: wT a0157 5 worshiped -> Whisper: worshipped; Parakeet: worshipped; Zipformer: worshipped; Moonshine: worshipped
+   clear: wT a0157 5 worshiped -> Whisper: worshipped; Parakeet: worshipped; Zipformer: worshipped; Moonshine: worshipped
+   clear: wT a0157 6 worshiped -> Whisper: worshipped; Parakeet: worshipped; Zipformer: worshipped; Moonshine: worshipped
+   clear: wT a0157 6 worshiped -> Whisper: worshipped; Parakeet: worshipped; Zipformer: worshipped; Moonshine: worshipped
+   clear: wM a0157 5 worshiped -> Whisper: worshipped; Parakeet: worshipped; Zipformer: worshipped; Moonshine: worshipped
+   clear: wM a0157 5 worshiped -> Whisper: worshipped; Parakeet: worshipped; Zipformer: worshipped; Moonshine: worshipped
+   clear: wM a0157 6 worshiped -> Whisper: worshipped; Parakeet: worshipped; Zipformer: worshipped; Moonshine: worshipped
+   clear: wM a0157 6 worshiped -> Whisper: worshipped; Parakeet: worshipped; Zipformer: worshipped; Moonshine: worshipped
+   clear: wR a0157 5 worshiped -> Whisper: worshipped; Parakeet: worshipped; Zipformer: worshipped; Moonshine: worshipped
+   clear: wR a0157 5 worshiped -> Whisper: worshipped; Parakeet: worshipped; Zipformer: worshipped; Moonshine: worshipped
+   clear: wR a0157 6 worshiped -> Whisper: worshipped; Parakeet: worshipped; Zipformer: worshipped; Moonshine: worshipped
+   clear: wR a0157 6 worshiped -> Whisper: worshipped; Parakeet: worshipped; Zipformer: worshipped; Moonshine: worshipped
+m 20 texts, 198 words
+  clear        T 1.8 %; M 2.1 % (+0.4, SE 0.6); R 1.3 % (-0.4, SE 0.7)
+  noise, 0 dB  T 32.3 %; M 31.5 % (-0.8, SE 1.2); R 30.3 % (-2.0, SE 1.8)
+   clear: mM a0004 5 im -> Zipformer: am; Moonshine: am
+   clear: mM a0004 6 im -> Zipformer: am; Moonshine: am
+   clear: mT a0049 5 re -> Whisper: ray; Parakeet: ray; Zipformer: ray; Moonshine: ray
+   clear: mT a0049 6 re -> Whisper: ray; Parakeet: ray; Zipformer: ray; Moonshine: ray
+   clear: mM a0049 5 re -> Whisper: ray; Parakeet: ray; Zipformer: ray; Moonshine: ray
+   clear: mM a0049 6 re -> Whisper: ray; Zipformer: ray; Moonshine: ray
+   clear: mT a0157 5 worshiped -> Whisper: worshipped; Parakeet: worshipped; Zipformer: worshipped; Moonshine: worshipped
+   clear: mT a0157 5 worshiped -> Whisper: worshipped; Parakeet: worshipped; Moonshine: worshipped
+   clear: mT a0157 6 worshiped -> Whisper: worshipped; Parakeet: worshipped; Zipformer: worshipped; Moonshine: worshipped
+   clear: mT a0157 6 worshiped -> Whisper: worshipped; Parakeet: worshipped; Moonshine: worshipped
+   clear: mM a0157 5 worshiped -> Whisper: worshipped; Parakeet: worshipped; Zipformer: worshipped; Moonshine: worshipped
+   clear: mM a0157 5 worshiped -> Whisper: worshipped; Parakeet: worshipped; Zipformer: worshipped; Moonshine: worshipped
+   clear: mM a0157 6 worshiped -> Whisper: worshipped; Parakeet: worshipped; Zipformer: worshipped; Moonshine: worshipped
+   clear: mM a0157 6 worshiped -> Whisper: worshipped; Parakeet: worshipped; Zipformer: worshipped; Moonshine: worshipped
+   clear: mR a0157 5 worshiped -> Whisper: worshipped; Parakeet: worshipped; Zipformer: worshipped; Moonshine: worshipped
+   clear: mR a0157 5 worshiped -> Whisper: worshipped; Parakeet: worshipped; Zipformer: worshipped; Moonshine: worshipped
+   clear: mR a0157 6 worshiped -> Whisper: worshipped; Parakeet: worshipped; Zipformer: worshipped; Moonshine: worshipped
+   clear: mR a0157 6 worshiped -> Whisper: worshipped; Parakeet: worshipped; Zipformer: worshipped; Moonshine: worshipped
+   clear: mR a0202 5 jacques -> Zipformer: jack; Moonshine: jock
+   clear: mR a0202 6 jacques -> Parakeet: jock; Zipformer: jack
+w 6 texts, 67 words
+  clear        T 0.0 %; M 0.2 % (+0.2, SE 0.2); R 0.0 % (+0.0, SE 0.0)
+  noise, 0 dB  T 16.6 %; M 16.8 % (+0.2, SE 1.5); R 15.4 % (-1.2, SE 2.9)
+m 6 texts, 67 words
+  clear        T 0.0 %; M 0.0 % (+0.0, SE 0.0); R 0.0 % (+0.0, SE 0.0)
+  noise, 0 dB  T 18.0 %; M 17.5 % (-0.4, SE 1.6); R 21.5 % (+3.5, SE 2.3)

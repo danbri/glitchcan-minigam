@@ -14,7 +14,7 @@ for i in IDS:
     A = np.array([np.interp(np.arange(len(a)), np.flatnonzero(o), a[o]) for a, o in zip(A, O)]); n = O.sum(0); Z[i] = np.where(n >= 5, (A * O).sum(0) / np.maximum(n, 1), A.mean(0)); SEEN[i] = n >= len(A) / 2; each[i] = (A, O); LONG[i] = np.mean([[b - a for a, b in T.S[j]['times']] for j in row[i].values()], 0)
 print('points taken out as faults of the tool: %.1f %%' % (100 * np.mean(FAR)))
 k = np.concatenate([SEEN[i] for i in IDS]); z = np.concatenate([Z[i] for i in IDS])[k]; FORM = {}; print('readers', {r: [round(float(v), 1) for v in w] for r, w in T.who.items()}); print('usual spread, semitones', {g: round(v, 2) for g, v in T.width.items()}, '| SD of the mean curves, in spreads of a reader: %.3f, factor %.3f' % (z.std(), 1 / z.std()))
-# What depends only on the place in the sentence (the common slide) and the rest, which belongs to this sentence: README, log 02:10.
+# What depends only on the place in the sentence (the common slide) and the rest, which belongs to this sentence: README, log 01:43.
 def X(n): s, p = np.repeat(np.arange(n), 4), np.tile(np.arange(4), n); return np.array([np.ones(4 * n), (s + (p + .5) / 4) / n - .5, s == 0, s == 1, *[(s == n - 1) & (p == q) for q in range(4)], s == n - 2], float).T
 def split(C): A = np.concatenate([X(len(C[i]) // 4)[SEEN[i]] for i in IDS]); th = np.linalg.lstsq(A, np.concatenate([C[i][SEEN[i]] for i in IDS]), rcond=None)[0]; c = {i: X(len(C[i]) // 4) @ th for i in IDS}; return c, {i: C[i] - c[i] for i in IDS}
 al = lambda C: np.concatenate([C[i][SEEN[i]] for i in IDS])

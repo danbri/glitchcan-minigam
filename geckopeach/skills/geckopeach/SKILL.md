@@ -2766,3 +2766,12 @@ Record: `research/melody-rule-20261231/README.md`. Engine option `even: 0.5 | 1`
 - **A mean that is right can hide a wrong share** (independent check, `research/melody-rule-20261231/check.md`). A fixed step of +2 to +3 semitones in the last syllable put the mean fall right, but then 50 % (woman) and 34 % (man) of the statements in the engine went up at the end (readers 25 and 20 %), and 59 to 63 % of the short ones. After each change of an end, count the SHARE that goes up, by length, in the ENGINE (`check/scripts/ends2.py`), and say "Never." and "Thank you.".
 - **Clips that can not change make a loss look smaller.** Count the opinion only in clips where the form differs (questions had the same samples: 26 of 88).
 - **Use a control of the same size.** Only flatter lost 0.08 in recordings and 0.04 in the engine, the same correction at wrong places 0.05, the right one 0.02. Without such controls "no loss" can also mean that the programs hear nothing.
+
+### The best possible melody and rhythm, for the ear (1 January 2027)
+Record: `research/melody-ear-20270101/README.md`. Blind page: `snapshots/melody-ear-1/` (answer: `scripts/count.mjs`). No answer yet.
+- **A melody from outside goes in as the list `pitch` of `SentenceTimer.say`** (four values for each syllable, units of 3 semitones round the middle of the person), before the levels are made; times and pauses go in as `given` (`scripts/engine.py`). Give the numbers of today back first: the sound must be the same.
+- **A mean of ten readers is flatter only in what belongs to the sentence, not in the common slide.** So split the curve (nine numbers for the place in the sentence, and the rest) and make only the rest larger. One factor for all makes the deep end of `T` again.
+- **Look at a picture of the curves before you render.** A mean with a factor makes small faults large: octave faults just inside the limit, and the high start of the pitch after P, T, K in syllables of 40 ms.
+- **PocketSphinx puts borders in other places than our engine** (H 25 ms, L R W Y of the woman 17 ms). Ask it about our own sounds too, and take the difference away, before lengths of readers go into our voice.
+- **Three clips, one of them today's: guessing gives "one of the new ones" in two of three cases.** Count what guessing gives before you write a rule for the owner's answer.
+- Whisper in a short window sometimes writes a sentence two times. That is not a wrong word.

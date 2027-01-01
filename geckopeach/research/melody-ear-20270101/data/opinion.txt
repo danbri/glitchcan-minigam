@@ -1,0 +1,6 @@
+w M less T UTMOS22 -0.004 (0.011), three of the page -0.014 | SCOREQ -0.013 (0.019), three of the page +0.053 | DistillMOS -0.043 (0.065), three of the page +0.159
+w R less T UTMOS22 +0.014 (0.027), three of the page -0.063 | SCOREQ +0.003 (0.026), three of the page +0.105 | DistillMOS -0.053 (0.085), three of the page +0.247
+w R less M UTMOS22 +0.018 (0.023), three of the page -0.049 | SCOREQ +0.016 (0.026), three of the page +0.052 | DistillMOS -0.010 (0.070), three of the page +0.089
+m M less T UTMOS22 -0.021 (0.011), three of the page -0.016 | SCOREQ +0.011 (0.021), three of the page +0.014 | DistillMOS -0.038 (0.018), three of the page -0.065
+m R less T UTMOS22 -0.028 (0.018), three of the page -0.042 | SCOREQ -0.008 (0.028), three of the page -0.035 | DistillMOS -0.032 (0.032), three of the page -0.087
+m R less M UTMOS22 -0.007 (0.018), three of the page -0.026 | SCOREQ -0.019 (0.024), three of the page -0.049 | DistillMOS +0.006 (0.026), three of the page -0.022
