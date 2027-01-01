@@ -1,5 +1,5 @@
 // Held-out standing test of feedback recipes. Protocol: docs/people-body/proprioception/feedback-lateral.md
-//   CHROMIUM=... node scripts/ana-stand-evaluate.mjs <output.json> <recipe.json> [recipe.json ...]
+//   CHROMIUM=... node scripts/ana-stand-evaluate.mjs <output.json> <first condition seed> <recipe.json> [recipe.json ...]
 // The last recipe also gets the 30 s trials and the push ladder.
 import {readFileSync} from 'node:fs'
 import {basename} from 'node:path'
@@ -9,11 +9,12 @@ import {materialize} from './ana-feedback-evaluate.mjs'
 import {verifyMuscleTape} from './ana-muscle-ppo.mjs'
 import {quiet} from './ana-feedback-trials.mjs'
 import {atomic} from './ana-feedback-search.mjs'
-const [, ,output,...files]=process.argv
+const [, ,output,first,...files]=process.argv,seed=Number(first)
+if(!Number.isSafeInteger(seed))throw Error('Give the first condition seed')
 const recipes=files.map(f=>({name:basename(f,'.json'),actor:materialize(JSON.parse(readFileSync(f)))}))
-const jobs=recipes.flatMap(r=>[1,2,3,4].map(i=>({r,set:'heldout-'+i,tickets:conditions(930000+i,true),blocks:100})))
+const jobs=recipes.flatMap(r=>[1,2,3,4].map(i=>({r,set:'heldout-'+i,tickets:conditions(seed+i,true),blocks:100})))
 const r=recipes.at(-1)
-jobs.push({r,set:'long-30s',tickets:conditions(930005,true),blocks:300})
+jobs.push({r,set:'long-30s',tickets:conditions(seed+5,true),blocks:300})
 for(const m of [5,7,9,12])jobs.push({r,set:'push-'+m,blocks:60,tickets:[[m,0],[-m,0],[0,m],[0,-m],[.707*m,.707*m],[-.707*m,-.707*m]].map((impulse,i)=>
   ({...quiet()[0],id:['forward','backward','right','left','forward-right','backward-left'][i],shove:{block:20,impulse}}))})
 jobs.sort((a,b)=>b.blocks-a.blocks)
@@ -29,7 +30,7 @@ await pooled(labs,jobs,async(lab,{r,set,tickets,blocks})=>{
   })
   ;(report[r.name]??={})[set]=rows
   atomic(output,report)
-  console.log(r.name,set,'| falls',rows.filter(x=>x.fall!==null).length,'| in stance at the end',rows.filter(x=>x.last).length,'of',rows.length,'| hold',(rows.reduce((t,x)=>t+x.hold,0)/rows.length).toFixed(2),
+  console.log(r.name,set,'| falls',rows.filter(x=>x.fall!==null).length,'| in stance at the end',rows.filter(x=>x.last).length,'of',rows.length,'| head tilt',(rows.reduce((t,x)=>t+x.tilt,0)/rows.length).toFixed(0)+'°','| hold',(rows.reduce((t,x)=>t+x.hold,0)/rows.length).toFixed(2),
     '|',rows.map(x=>x.id+' '+x.hold.toFixed(1)+(x.fall?'/fall '+x.fall.toFixed(1):x.last?'*':'')).join(', '))
 })
 await Promise.all(labs.map(l=>l.close()))

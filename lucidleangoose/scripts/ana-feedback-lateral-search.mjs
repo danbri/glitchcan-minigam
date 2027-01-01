@@ -10,13 +10,14 @@ import {wire,routes} from './ana-feedback-lateral.mjs'
 import {stanceTrace} from './ana-recovery.mjs'
 import {quiet,reference} from './ana-feedback-trials.mjs'
 import {random} from './ana-stability.mjs'
+import {sensors} from '../src/engine/ana/ctrnn-gpu.js'
 import {atomic} from './ana-feedback-search.mjs'
 import * as cma from './ana-cma.mjs'
 
 export const start=JSON.parse(readFileSync(new URL('../docs/people-body/proprioception/feedback-cma-2.json',import.meta.url))).gains
 const unit={spine:.13,damping:.11,brake:.12,support:.12,gaze:.11,nod:.12,knee:.07,pelvis:.09,bend:.09,counter:.11,
   sway:.09,lean:.08,roll:.1,shift:.1,level:.012,plantar:.028,trunk:.028,flex:.02,seat:.02,throat:.045,
-  tilt:.08,tiltHip:.08,tiltRate:.08,drift:.08,offside:.08,yaw:.12,yawHip:.1,twist:.1}
+  tilt:.08,tiltHip:.08,tiltRate:.08,drift:.08,offside:.08,yaw:.12,yawHip:.1,twist:.1,headTilt:.08,headRoll:.06}
 export const keys=Object.keys(unit)
 if(keys.some(k=>!old[k]&&!routes[k])||keys.length!==Object.keys(old).length+Object.keys(routes).length)throw Error('Gain list')
 const limit=k=>old[k]?.[0]==='bias'?.12:.6
@@ -57,24 +58,27 @@ export function shoves(seed){
 }
 
 const bell=x=>1/(1+x*x)
+// Sideways head tilt in radians. The sensor cell adds 0.1 of its own value.
+const headZ=sensors.indexOf('Head gravity Z'),sideways=s=>Math.asin(Math.max(-1,Math.min(1,s.x[headZ]/1.1)))
 const inside=p=>p.head<.003&&p.selfHead<.003&&p.digits<.15&&p.right>.06&&p.left>.06&&p.right+p.left>.55&&p.other<.015&&
   p.hip>.80&&p.com>.86&&p.up>.93&&p.speed<.18&&p.spin<.5&&p.slip<.2&&p.offset<.14
 export const down=paths=>paths.every(p=>p.at(-1).physics.hip<.5)
 export function measure(path,blocks){
   const dt=path[0].seconds
-  let stance=0,soft=0,run=0,best=0,fall=null,head=0
+  let stance=0,soft=0,tilt=0,run=0,best=0,fall=null,head=0
   for(let t=1;t<path.length;t++){
     const p=path[t].physics,ok=path[t-1].live&&inside(p)
     run=ok?run+1:0;best=Math.max(best,run)
     stance+=+ok*dt
     if(fall===null&&p.hip<.5)fall=t*dt
-    if(fall===null&&p.right+p.left>.3)soft+=dt*bell(p.speed/.18)*bell(p.spin/.5)*bell(p.offset/.14)*bell((1-p.up)/.07)
+    if(fall===null&&p.right+p.left>.3)soft+=dt*bell(p.speed/.18)*bell(p.spin/.5)*bell(p.offset/.14)*bell((1-p.up)/.07)*bell(sideways(path[t])/.35)
+    tilt+=Math.abs(sideways(path[t]))
     head=Math.max(head,p.head)
   }
   if(Math.abs(best*dt-(stanceTrace(path).best?.ticks??0)*dt)>1e-9)throw Error('Stance limits differ from the recorder')
   // "last" is the stance at the end of the full trial, which needs no fall.
   const last=fall===null&&inside(path.at(-1).physics)
-  return {hold:best*dt,stance,soft,fall,head,last,seconds:blocks*16*dt}
+  return {hold:best*dt,stance,soft,fall,head,last,tilt:tilt/(path.length-1)*180/Math.PI,seconds:blocks*16*dt}
 }
 const mean=x=>x.reduce((a,b)=>a+b,0)/x.length
 export function score(rows){

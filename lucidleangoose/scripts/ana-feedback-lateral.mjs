@@ -13,24 +13,32 @@ export const signals=[
   [33,'yaw',[['J19 Rate',-3],['J25 Rate',3]]],
   [8,'twistRate',[['J2 Rate',2]]],
 ]
+// Installed only when a recipe has one of their gains, so stand-1 keeps its weights.
+export const optional=[
+  [58,'headTilt',[['Head gravity Z',2]]],
+  [92,'headRoll',[['Head angular velocity X',1]]],
+]
 // Right-side weights. The left side gets the opposite sign.
 export const pools={
   bend:[[31,.5],[32,.5],[33,.5],[30,.25]],
   twist:[[32,1],[33,-1]],
   abductor:[[15,1],[16,-.5]],
+  neckSide:[[34,1],[35,1]],
   rotator:[[15,1],[16,.5],[23,.6]], // turns the thigh in; flexion and abduction nearly cancel
 }
 export const routes={
   tilt:['tilt','bend'],tiltHip:['tilt','abductor'],tiltRate:['bendRate','bend'],
   drift:['vz','bend'],offside:['side','bend'],
   yaw:['yaw','twist'],yawHip:['yaw','rotator'],twist:['twistRate','twist'],
+  headTilt:['headTilt','neckSide'],headRoll:['headRoll','neckSide'],
 }
 const row=m=>L.rowStart+m*L.rowWidth,rec=c=>features*cells+c*cells
 export function wire(source,gains){
   const first={},extra={}
   for(const [k,v] of Object.entries(gains))(Object.hasOwn(old,k)?first:extra)[k]=v
   const w=checkedMuscles(base(source,first)),slot=Object.fromEntries(afferents.map(([c,n])=>[n,c]))
-  signals.forEach(([c,name,inputs])=>{
+  const used=optional.filter(([,n])=>Object.keys(extra).some(k=>routes[k]?.[0]===n))
+  ;[...signals,...used].forEach(([c,name,inputs])=>{
     if(!(c>=0&&c<goalCell)||Object.values(slot).includes(c))throw Error('Invalid cell '+c)
     slot[name]=c
     w.fill(0,c*features,(c+1)*features)

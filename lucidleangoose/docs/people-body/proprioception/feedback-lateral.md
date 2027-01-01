@@ -1,6 +1,6 @@
 # Sideways lean and yaw feedback for Ana
 
-Status: **stand-1 passed the held-out test: she stands quietly and resists small pushes.** A search for stronger push recovery is running.
+Status: **stand-1 passed the held-out test: she stands quietly and resists small pushes.** Its head tilts 33 degrees to the side; stand-2 corrects that and is in its held-out test. The push search starts after it.
 
 [CMA-ES on 20 gains](feedback-cma.md#what-ends-the-hold) showed that pelvis yaw and a sideways trunk lean end the holds, and that no gain used either signal. This experiment adds them.
 
@@ -56,3 +56,11 @@ Limits: the bodies vary only slightly (strength, proportions, mass), the floor i
 ## Next search
 
 CMA-ES on the same 28 gains from stand-1, first step 0.3, 14 candidates per generation, trials of 5 s. Practice: two quiet bodies and four pushes of 4 to 9 N s, one in each quadrant (`shoves`). A result replaces stand-1 only if, on new held-out sets, it falls less after pushes and still stands in every quiet trial.
+
+## Head tilt: a fault that the stance test did not show
+
+The [picture of the built page](cma/stand-1.png) at 6 s shows stand-1 with its head 33 degrees to the side. The stance limits do not include the head angle, and no gain used it. Two optional gains correct it: `headTilt` (`Head gravity Z`) and `headRoll` (`Head angular velocity X`), both to the neck muscles of one side against the other. They use central cells 58 and 92.
+
+Probe on six bodies, 6 s: the mean tilt at the end went from about 34 to about 7 degrees with -0.15 and -0.08, and all six still stood. At -0.3 the head oscillated. With positive signs the tilt did not change much. The recipe is [stand-2](feedback-stand-2.json). The smooth part of the search score now includes the head tilt. The first push search was stopped after one generation for this correction; its result is not used.
+
+Held-out test for stand-2, written before the run: the same protocol with new conditions (940001 to 940005). It replaces stand-1 as the default if it has no more than 2 falls in 24, at least 21 bodies in the stance at 10 s, and a smaller head tilt.
