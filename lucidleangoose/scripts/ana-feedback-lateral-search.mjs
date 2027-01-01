@@ -1,0 +1,119 @@
+// CMA-ES on the 20 feedback gains plus the lean and yaw gains, scored on the
+// stance itself. Protocol and results: docs/people-body/proprioception/feedback-lateral.md
+//   CHROMIUM=... node scripts/ana-feedback-lateral-search.mjs probe
+//   CHROMIUM=... node scripts/ana-feedback-lateral-search.mjs search <dir> <seed> <generations> <blocks> <start.json>
+import {readFileSync,existsSync,mkdirSync} from 'node:fs'
+import {join} from 'node:path'
+import {openLab} from './ana-feedback-cma.mjs'
+import {routes as old} from './ana-feedback.mjs'
+import {wire,routes} from './ana-feedback-lateral.mjs'
+import {stanceTrace} from './ana-recovery.mjs'
+import {quiet,reference} from './ana-feedback-trials.mjs'
+import {random} from './ana-stability.mjs'
+import {atomic} from './ana-feedback-search.mjs'
+import * as cma from './ana-cma.mjs'
+
+export const start=JSON.parse(readFileSync(new URL('../docs/people-body/proprioception/feedback-cma-2.json',import.meta.url))).gains
+const unit={spine:.13,damping:.11,brake:.12,support:.12,gaze:.11,nod:.12,knee:.07,pelvis:.09,bend:.09,counter:.11,
+  sway:.09,lean:.08,roll:.1,shift:.1,level:.012,plantar:.028,trunk:.028,flex:.02,seat:.02,throat:.045,
+  tilt:.08,tiltHip:.08,tiltRate:.08,drift:.08,offside:.08,yaw:.12,yawHip:.1,twist:.1}
+export const keys=Object.keys(unit)
+if(keys.some(k=>!old[k]&&!routes[k])||keys.length!==Object.keys(old).length+Object.keys(routes).length)throw Error('Gain list')
+const limit=k=>old[k]?.[0]==='bias'?.12:.6
+export function gains(x,from=start){
+  let outside=0
+  const g={}
+  keys.forEach((k,i)=>{
+    const v=(from[k]??0)+unit[k]*x[i],c=Math.max(-limit(k),Math.min(limit(k),v))
+    outside+=((v-c)/unit[k])**2
+    g[k]=+c.toFixed(7)
+  })
+  return {g,outside}
+}
+
+// Three quiet bodies and three pushes of 2 to 5 N s. Only lane 0 is the
+// reference body, and only in practice: held-out sets ask for varied bodies.
+export function conditions(seed,heldOut=false){
+  const r=random(seed*31+11),turn=r()*2*Math.PI,base=quiet(seed,6),sideways=r()<.5?1:-1
+  return base.map((t,i)=>{
+    if(i===0&&!heldOut)return quiet()[0]
+    if(i===0)return {...quiet(seed+500009,6)[5],id:'quiet-0'}
+    if(i<3)return {...t,id:'quiet-'+i}
+    const a=i===3?sideways*Math.PI/2+.3*(r()-.5):turn+(i-3)*Math.PI+(r()-.5),m=2+3*r()
+    return {...t,id:'push-'+i,shove:{block:3+Math.floor(5*r()),impulse:[Math.cos(a)*m,Math.sin(a)*m]}}
+  })
+}
+
+const bell=x=>1/(1+x*x)
+const inside=p=>p.head<.003&&p.selfHead<.003&&p.digits<.15&&p.right>.06&&p.left>.06&&p.right+p.left>.55&&p.other<.015&&
+  p.hip>.80&&p.com>.86&&p.up>.93&&p.speed<.18&&p.spin<.5&&p.slip<.2&&p.offset<.14
+export const down=paths=>paths.every(p=>p.at(-1).physics.hip<.5)
+export function measure(path,blocks){
+  const dt=path[0].seconds
+  let stance=0,soft=0,run=0,best=0,fall=null,head=0
+  for(let t=1;t<path.length;t++){
+    const p=path[t].physics,ok=path[t-1].live&&inside(p)
+    run=ok?run+1:0;best=Math.max(best,run)
+    stance+=+ok*dt
+    if(fall===null&&p.hip<.5)fall=t*dt
+    if(fall===null&&p.right+p.left>.3)soft+=dt*bell(p.speed/.18)*bell(p.spin/.5)*bell(p.offset/.14)*bell((1-p.up)/.07)
+    head=Math.max(head,p.head)
+  }
+  if(Math.abs(best*dt-(stanceTrace(path).best?.ticks??0)*dt)>1e-9)throw Error('Stance limits differ from the recorder')
+  // "last" is the stance at the end of the full trial, which needs no fall.
+  const last=fall===null&&inside(path.at(-1).physics)
+  return {hold:best*dt,stance,soft,fall,head,last,seconds:blocks*16*dt}
+}
+const mean=x=>x.reduce((a,b)=>a+b,0)/x.length
+export function score(rows){
+  const v=rows.map(s=>s.hold+.5*s.stance+.5*s.soft-.05*Math.min(4,s.head))
+  return .85*mean(v)+.15*Math.min(...v)
+}
+export const brief=rows=>({score:score(rows),hold:mean(rows.map(r=>r.hold)),stance:mean(rows.map(r=>r.stance)),
+  falls:rows.filter(r=>r.fall!==null).length,last:rows.filter(r=>r.last).length})
+export async function trial(lab,g,tickets,blocks){
+  return (await lab.record(wire(reference(),g),tickets,blocks,down)).map(r=>({id:r.ticket.id,...measure(r.path,blocks)}))
+}
+export async function pooled(labs,jobs,work){
+  let next=0
+  const out=Array(jobs.length)
+  await Promise.all(labs.map(async lab=>{while(next<jobs.length){const i=next++;out[i]=await work(lab,jobs[i],i)}}))
+  return out
+}
+const text=o=>o.score.toFixed(2)+' hold '+o.hold.toFixed(2)+' stance '+o.stance.toFixed(2)+' falls '+o.falls+' last '+o.last
+
+async function search(dir,seed,generations,blocks,file){
+  mkdirSync(dir,{recursive:true})
+  const save=join(dir,'lateral-'+seed+'.json'),lambda=14
+  const run=existsSync(save)?JSON.parse(readFileSync(save)):
+    {seed,keys,from:{...start,...JSON.parse(readFileSync(file)).gains},es:cma.create(keys.length,{sigma:.5,lambda,seed}),history:[]}
+  if(run.seed!==seed||run.keys.join()!==keys.join())throw Error('Incompatible resume')
+  const labs=await Promise.all([0,1,2,3].map(()=>openLab()))
+  try{
+    while(run.es.generation<generations&&!existsSync(join(dir,'STOP'))){
+      const t=Date.now(),g=run.es.generation,tickets=conditions(1000*seed+g),xs=cma.ask(run.es)
+      const controls=g%4?[]:[Array(keys.length).fill(0),run.es.mean]
+      const out=await pooled(labs,[...controls,...xs],async(lab,x)=>{
+        const {g,outside}=gains(x,run.from)
+        return {outside,...brief(await trial(lab,g,tickets,blocks))}
+      })
+      const trials=out.slice(controls.length)
+      run.es=cma.tell(run.es,xs,trials.map(o=>.05*o.outside-o.score))
+      run.history.push({generation:g,blocks,...(controls.length?{start:out[0],mean:out[1]}:{}),trials,sigma:run.es.sigma,seconds:(Date.now()-t)/1000})
+      atomic(save,run)
+      console.log('gen',g,'blocks',blocks,...(controls.length?['| start',text(out[0]),'| mean',text(out[1])]:[]),'| average',
+        mean(trials.map(o=>o.score)).toFixed(2),'| best',text(trials.reduce((a,b)=>b.score>a.score?b:a)),'| sigma',run.es.sigma.toFixed(2),((Date.now()-t)/1000).toFixed(0)+'s')
+    }
+  }finally{await Promise.all(labs.map(l=>l.close()))}
+}
+if(import.meta.main){
+  const [, ,mode,...a]=process.argv
+  if(mode==='probe'){
+    const tries=[{},...Object.keys(routes).flatMap(k=>[-1,1].map(s=>({[k]:s*2*unit[k]})))]
+    const labs=await Promise.all([0,1,2,3].map(()=>openLab()))
+    const out=await pooled(labs,tries,(lab,d)=>trial(lab,{...start,...d},conditions(777),40))
+    await Promise.all(labs.map(l=>l.close()))
+    tries.forEach((d,i)=>console.log(JSON.stringify(d),text(brief(out[i])),out[i].map(r=>r.hold.toFixed(2)+(r.fall?'/'+r.fall.toFixed(1):'')).join(' ')))
+  }else if(mode==='search')await search(a[0],+a[1],+a[2],+a[3],a[4])
+  else throw Error('probe or search')
+}

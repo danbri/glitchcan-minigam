@@ -50,7 +50,8 @@ export async function openLab(capacity=6){
   const runner=await page.evaluateHandle(recordingDevice,{actor:reference(),tickets:quiet().slice(0,capacity),hardware:false,capacity})
   return {
     adapter:await runner.evaluate(r=>r.adapter.name),
-    async record(actor,tickets,blocks){
+    // done(paths) can stop a trial early, for example when every body is down.
+    async record(actor,tickets,blocks,done){
       await runner.evaluate((r,p)=>r.reset(p),{actor,tickets})
       const paths=tickets.map(()=>[]),modes=tickets.map(()=>'balance')
       for(let b=0;b<blocks;b++){
@@ -59,6 +60,7 @@ export async function openLab(capacity=6){
         const data=new Float32Array(bytes.buffer,bytes.byteOffset,bytes.length/4)
         if(data.length!==muscleBlock*tickets.length||!data.every(Number.isFinite))throw Error('Invalid recording')
         tickets.forEach((t,i)=>paths[i].push(...muscleTape(data.subarray(i*muscleBlock,(i+1)*muscleBlock),t.id,b*interval)))
+        if(done?.(paths))break
       }
       return tickets.map((ticket,i)=>{
         const path=paths[i],{physical}=create(ticket.condition).condition
