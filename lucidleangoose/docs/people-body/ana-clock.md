@@ -190,8 +190,9 @@ The [stance reward](../../scripts/ana-recovery.mjs) replaces the generic recover
 ```text
 cost = 0.30 mean(a²) + 0.04 min(spin, 8)
      + 0.60 max(0, digitLoad − 0.15) + 2 (headFloorLoad + headSelfLoad)
-B = 0.5 min(1, continuous standing seconds / goal) during foundations, otherwise 0
-r[t] = dt (Q + 0.1 S + B − cost) − 0.02 Δu
+goal = foundation duration during foundations, otherwise 1 second
+B = 0.5 min(1, continuous standing seconds / goal)
+r[t] = dt (Q + stanceFeedback.bonus + 0.1 S + B − cost) − 0.02 Δu
 
 γ = exp(−dt / 2 s)     λ = 1 during foundations, otherwise exp(−dt / 0.4 s)
 δ[t] = r[t] + γ V[t+1] − V[t]

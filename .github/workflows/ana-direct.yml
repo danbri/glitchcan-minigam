@@ -20,7 +20,7 @@ on:
 permissions:
   contents: read
 env:
-  TRAINER: 0fa3c73e53fe97bea639a4ff77c46f0be76abe02
+  TRAINER: bb3f2565628891adb2dd908ca8b70157adb57259
 concurrency:
   group: ana-direct
   cancel-in-progress: false

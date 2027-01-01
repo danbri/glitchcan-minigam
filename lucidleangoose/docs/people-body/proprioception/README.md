@@ -44,7 +44,25 @@ The [workflow](../../../../.github/workflows/ana-direct.yml) compares every four
 
 Round 236 is the handoff from the original schedule. Keep its actor, critic, both Adam histories, seed and decision count together. The three foundation exercises ask for 75, 100 and 125 ms of continuous support anywhere in the same three-block recording. Each requires both feet loaded at the end and mean balance quality of at least 0.67, 0.68 and 0.69 respectively on all six deterministic practice bodies. Reward uninterrupted balance and compare [discounted physical returns](../ana-clock.md#what-the-current-stance-learner-credits) between matched sampled and deterministic runs. No per-muscle targets. A fall still counts as a fall.
 
-Next require a supported final half at quality 0.70 over 3, 4, 5, 6, 8, 10, 12, 14, 16, 19, 22, 26 and 31 blocks. The formal standing criterion remains a full second. The six comparison trials always use 14 blocks, even if practice advances within the batch.
+After foundations, require quality of at least 0.70 on each of six deterministic bodies. From round 1013 the 3, 4, 5, 6 and 8 block exercises accept one uninterrupted hold covering at least half the observed transitions anywhere in the trial, with both feet still carrying load and the other contact checks passing at the finish. The 10, 12, 14, 16, 19, 22, 26 and 31 block exercises still require support throughout the final half. The formal standing criterion remains a full second. The six comparison trials always use 14 blocks, even if practice advances within the batch.
+
+### Local Chrome continuation, 1 January 2027
+
+The round 1008 checkpoint matched the last file in GitHub run 53041099203, artifact 18361776519. Using the Pixelbook Intel gen-9 GPU, [1009–1012](stance-1012.json) added 3,432 training decisions. The old level 6 pass count was 0/24 controls. All 24 retained bilateral loading, reached quality 0.744–0.764 and held continuously for 332–354 ms. All had zero uninterrupted hold at the finish. Rotation exceeded the limit at the end of the longest hold in 22 cases. Re-scoring the same observations gives 24/24 short lesson passes. This is a change in the practice rule. It establishes no physical improvement.
+
+End the first batch at 1012. Preserve both optimizers, critic, seed, actor, level and decision count. The [revised reward](../ana-clock.md) keeps building through each uninterrupted hold after foundations. A slip or failed standing check resets the bonus. The training reward can improve even when a lesson fails. Compare held-out physical performance on the same six bodies with the same score and impact checks as before.
+
+To run locally, use the exact trainer revision pinned in `.github/workflows/ana-direct.yml` with a clean checkpoint directory containing the latest shared round. Check active jobs and the most recent artifact first. Use a fresh tape directory. Keep the regular Chrome recording tab open and never overlap learners. The host records six explorers, then their six controls using the same frozen weights. Only the parent updates weights after verifying both tapes. The learner saves every round and evaluates every four.
+
+```sh
+# From lucidleangoose, with RUN set to a fresh directory and the checkpoint in "$RUN/learner"
+node scripts/ana-hardware-host.mjs "$RUN/tapes" 8141 2
+# In a second terminal on ChromeOS
+/opt/google/cros-containers/bin/garcon --client --url http://localhost:8141/
+ANA_RECORD_DIR="$RUN/tapes" node scripts/ana-direct-ppo.mjs "$RUN/learner" 16
+```
+
+Keep the job files, tape hashes, adapter and learner log together. For publication the local run ID is `local-` followed by the final learner digest. A local result has no GitHub Actions run number. Check for a stale base and compare the evaluated actor before publishing. Send the recorder a STOP file only after the last assessment has been read.
 
 The [promotion rule](../../../scripts/ana-stance-results.mjs) prioritizes more standing finishes and fewer falls. For ties, a positive gain in hold duration or either continuous quality measurement must also improve a combined score. The score adds hold seconds, full quality × 1.4, early quality × 0.3 and time to ground × 0.1, then subtracts effort × 0.3, variation × 0.02 and mean peak digit load × 0.01. There is no minimum gain. Reject increased mean head load, landing over 100 ms earlier or an increase in mean peak digit load above 0.5 body weights. These are engineering choices for stance, not injury thresholds.
 
