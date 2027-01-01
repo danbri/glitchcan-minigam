@@ -740,3 +740,7 @@ implement IH1 M P L AH M AH N T / IH1 M P L AH M EH2 N T
 supplement S AH1 P L AH M AH N T / S AH1 P L AH M EH2 N T
 postulate P AA1 S CH AH L AH T / P AA1 S CH AH L EY2 T
 insert IH1 N S ER2 T / IH2 N S ER1 T
+podcast P AA1 D K AE2 S T
+podcasts P AA1 D K AE2 S T S
+yr Y IH1 R
+yrs Y IH1 R Z

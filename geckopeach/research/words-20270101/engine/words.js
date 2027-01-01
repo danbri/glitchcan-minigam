@@ -20,12 +20,12 @@ const SHORT = Object.entries({
   'Jr': 'Junior', 'Sr': 'Senior', 'vs': 'versus', 'etc': 'etcetera', 'approx': 'approximately',
   'dept': 'department', 'w/o': 'without', 'w/': 'with ', 'a.k.a.': 'also known as', 'AKA': 'also known as',
   'Mon.': 'Monday', 'Tues.': 'Tuesday', 'Thurs.': 'Thursday', 'ca.': 'around', 'mins': 'minutes', 'secs': 'seconds',
-  'km': 'kilometres', 'cm': 'centimetres', 'kg': 'kilograms', 'mph': 'miles per hour',
+  'km': 'kilometres', 'cm': 'centimetres', 'kg': 'kilograms', 'mph': 'miles per hour', 'WWI': 'World War One', 'WWII': 'World War Two',
 }).map(([a, b]) => [new RegExp(`(?<![\\w.])${a.replace(/[./]/g, '\\$&')}(?![\\w])`, 'g'), b])
 const NEEDS_NAME = /^(Col|Gov|Sen|Maj|Mt|Ft)/ // only before a name
 const spell = (caps) => [...caps].map((c) => (c === 'A' ? 'ay' : c)).join(' ')
 // Capitals that are letters although a small word has the same letters, and capitals that are also a word.
-const SPELLED = setOf('UN US UK EU TV PC ID AI GP MP IT OS ER IQ PR HR CD DJ IRA LA DC BA MA PA EA MS AC VAT RAF SAT GED')
+const SPELLED = setOf('UN US UK EU TV PC ID AI GP MP IT OS ER IQ PR HR CD DJ IRA LA DC BA MA PA EA MS AC VAT RAF SAT GED ETA AFC')
 const SAID = setOf('NASA NATO UNESCO UNICEF OPEC AIDS LASER RAM PIN SIM ROM COVID BREXIT FIFA UEFA OSHA FEMA ASAP SWAT LEGO IKEA OK NASDAQ FARC DEFRA ' +
   'GIF JPEG SARS PETA NAFTA ASEAN MENSA WIMAX LINUX UNIX ZIP CAPTCHA NORAD RADA OFSTED OFCOM ACAS COBRA CERN BAFTA SCUBA RADAR YOLO')
 const KINGS = setOf('henry elizabeth george edward charles james william richard louis benedict pius philip felipe mary napoleon catherine alexander ' +
@@ -73,6 +73,7 @@ export function prepared(text, words) {
   t = t.replace(/\b(Henry|Charles|George|Edward|Louis|Philip|James) V\b/g, '$1 the 5th')
   // YouTube, SpaceX: two words, if the whole is not known
   t = t.replace(/\b[A-Za-z]*[a-z][A-Z][A-Za-z]*\b/g, (m) => (words.known(m.toLowerCase()) || /^(Ma?c|O|De|Le|La|Di|Du|Van|Fitz)[A-Z][a-z]+$/.test(m) ? m : m.replace(/([a-z])(?=[A-Z])/g, '$1 ')))
+  t = t.replace(/(^|[.!?] +)IT(?= (was|is|may|will|would|has|can|could|all)\b)|\bIT(?='S\b)/g, '$1It') // "IT was nice", not "IT" the trade
   // Capitals. In a line of capitals ("DO NOT TOUCH") all are words.
   const capitals = t.match(/\b[A-Z]{2,}\b/g) || []
   const loud = capitals.filter((c) => c.length > 3 && !SAID.has(c) && words.listed(c.toLowerCase())).length > 1
@@ -151,7 +152,8 @@ export class Words {
     const old = this.list.sounds(word)
     const repaired = this.more.get(word) || this.repaired(word)
     if (repaired && old && plain(repaired) === plain(old)) return old // only another weak vowel
-    return repaired || old || this.ended(word) || this.british(word) || this.begun(word) || this.joined(word)
+    const short = this.listed(word.replace(/(nt|[vr]e)$/, (m) => (m === 'nt' ? "n't" : "'" + m))) // havent, wouldve
+    return repaired || old || short || this.ended(word) || this.british(word) || this.begun(word) || this.joined(word)
   }
   // "updates", if "update" is in the small list; "records": both forms of "record"
   repaired(word) {
@@ -358,12 +360,12 @@ function kindOf(s) {
   if (before === 'that' && many && (OBJECT.has(after) || MANY_VERB.has(word))) return 'verb'
   if (/^(which|that)$/.test(before) && !many) return !closed && isMany(before2) || OBJECT.has(after) && k > 0 ? 'verb' : 'noun'
   // 4. The word before it
-  if (ADJECTIVE.test(before) || many && /^(all|both)$/.test(before) || before === 'one' && NUMBER.test(before2)) return 'noun'
+  if (ADJECTIVE.test(before) || ate && /^(so|very|too|how|quite|as)$/.test(before) || many && /^(all|both)$/.test(before) || before === 'one' && NUMBER.test(before2)) return 'noun'
   if (HELP.has(before)) return many ? 'noun' : 'verb'
   if (many && /^(this|each|another|one|everyone|everything|nobody|someone)$/.test(before)) return 'verb'
   if (before !== 'that' && A.has(before) || isOwner(before)) return 'noun'
   if (BEFORE_VERB.has(before)) return many ? 'noun' : 'verb'
-  if (/^(he|she|it)$/.test(before)) return many ? 'verb' : 'noun'
+  if (/^(he|she|it)$/.test(before)) return many || OBJECT.has(after) ? 'verb' : 'noun'
   if (!many && !ate && s.asks(HELP)) return 'verb'
   if (/^(as|than)$/.test(before) && OBJECT.has(after) && after !== 'that') return 'verb' // "as well as increase them"
   if (PLACE.has(before) || BE.has(before) || HAVE.has(before)) return 'noun'
@@ -398,7 +400,8 @@ const TWO = {
     if (MODAL.has(before)) return now // "I have to read"
     if (after === 'by' || before === 'sooner' || HAVE.has(before) || BE.has(before) || s.asks(HAVE)) return past // "Have you ever read"
     if (s.asks(HELP) || /^(him|her|me|us|them|you|everyone|students|children)$/.test(before) && MAKE.has(at(k - 1))) return now
-    if (first || /^(a|an)$/.test(before) || ADJECTIVE.test(before) && A.has(at(k - 1)) || /^(memory|mode|access|file|files)$/.test(at(i + 2))) return now // "a good read"
+    if (first && at(i - 1) !== 'never' || /^(a|an)$/.test(before) || ADJECTIVE.test(before) && A.has(at(k - 1)) || /^(memory|mode|access|file|files)$/.test(at(i + 2))) return now // "a good read"
+    if (/^(just|also|never|recently|finally|already)$/.test(at(i - 1))) return past // "I just read that"
     if (/^(people|children|students|kids)$/.test(before) && !s.around(PAST)) return now
     if (/^(i|we|you|they)$/.test(before)) {
       // "I read it yesterday", "I read a book": once. "I read books", "I read it every day": often
@@ -430,7 +433,7 @@ const TWO = {
   use(s) {
     const { before, after, closed } = s
     if (after === 'of' || s.near(/^of$/, 3) && ADJECTIVE.test(before)) return 'Y UW1 S'
-    if (/^(what|where|when|how|why)$/.test(s.at(0)) && !after && !A.has(before) || before === 'whom' || s.first) return 'Y UW1 Z'
+    if (/^(what|where|when|how|why)$/.test(s.at(0)) && !after && !A.has(before) || before === 'whom' || s.first || /^[A-Z]{2,}$/.test(s.words[s.i - 1]?.text)) return 'Y UW1 Z' // "the chips the NFL use"
     return /^(drug|drugs|police|military|land|term|water|energy|tobacco|alcohol|marijuana|home|internet|phone|force|no|in)$/.test(before) || kindOf(s) === 'noun' ? 'Y UW1 S' : 'Y UW1 Z'
   },
   lead: ({ before, after }) => (/^(of|red|white|molten|contains?|containing)$/.test(before) || LEAD_THING.has(after) ? 'L EH1 D' : 'L IY1 D'),
