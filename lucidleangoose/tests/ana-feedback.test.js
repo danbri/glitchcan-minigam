@@ -119,7 +119,8 @@ test('feedback edits only coefficients of the dense actor and preserve intent ce
     for(let j=0;j<L.rowWidth;j++)if(!ids.has(j))
       assert.equal(next.weights[row(m)+j],old.weights[row(m)+j])
   }
-  for(const bad of [{joint:1},{knee:Infinity},{sway:.8}])assert.throws(()=>wire(base,bad))
+  assert.doesNotThrow(()=>wire(base,{sway:.8,roll:1,shift:-1}))
+  for(const bad of [{joint:1},{knee:Infinity},{sway:1.01},{shift:-1.01}])assert.throws(()=>wire(base,bad))
 })
 
 test('opposing velocity signals change the intended muscle commands on both sides before activation',()=>{
