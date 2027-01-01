@@ -118,7 +118,7 @@ const SHORT_SECOND = setOf('man men way ways day days box car cup hat bag bar bo
 
 export class Words {
   constructor(text, more, network) {
-    this.list = new Dictionary(text)
+    this.list = typeof text === 'string' ? new Dictionary(text) : text
     this.more = new Map(more.trim().split('\n').map((line) => [line.slice(0, line.indexOf(' ')), line.slice(line.indexOf(' ') + 1)]))
     this.letters = network && new Letters(network)
     this.found = new Map()
