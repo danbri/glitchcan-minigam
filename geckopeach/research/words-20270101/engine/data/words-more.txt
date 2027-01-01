@@ -687,6 +687,8 @@ pte P R AY1 V AH T
 buenos B W EY1 N AH S
 lyons L AY1 AH0 N Z
 lemming L EH1 M IH0 NG
+houses HH AW1 Z IH Z
+retort R IY T AO1 R T
 nomes N OW1 M Z
 venusian V AH N UW1 S IY AH N
 sorrowfully S AO1 R AH F AH L IY

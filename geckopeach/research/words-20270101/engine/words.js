@@ -352,7 +352,8 @@ const TWO = {
   lead: (words, i) => (/^(of)$/.test(back(words, i)) || LEAD_THING(words[i + 1]?.lower) ? 'L EH1 D' : 'L IY1 D'),
   wind: (words, i) => (kindOf(words, i) === 'verb' && (i === 0 || BEFORE_VERB.has(back(words, i))) ? 'W AY1 N D' : 'W IH1 N D'),
   winds: (words, i) => (/^(he|she|it|which|that|road|path|river|stream|trail|and)$/.test(back(words, i)) && /^(its|up|down|through|around|along|round|the)$/.test(words[i + 1]?.lower) ? 'W AY1 N D Z' : 'W IH1 N D Z'),
-  wound: (words, i) => (/^(many|up|down|round|around|through|its|his|her|their|the|tightly|along|back)$/.test(words[i + 1]?.lower) && !A.has(back(words, i)) ? 'W AW1 N D' : 'W UW1 N D'),
+  proceeds: (words, i) => (A.has(back(words, i)) || PLACE.has(back(words, i)) || /^(from|of)$/.test(words[i + 1]?.lower) ? 'P R OW1 S IY2 D Z' : 'P R AH0 S IY1 D Z'),
+  wound: (words, i) => (/^(many|upward|upwards|up|down|round|around|through|its|his|her|their|the|tightly|along|back)$/.test(words[i + 1]?.lower) && !A.has(back(words, i)) ? 'W AW1 N D' : 'W UW1 N D'),
   tear: (words, i) => (kindOf(words, i) === 'verb' || i === 0 && OBJECT.has(words[1]?.lower) || /^(up|down|apart|off|open|into|out|through|it|them|in)$/.test(words[i + 1]?.lower) ? 'T EH1 R' : 'T IH1 R'),
   tears: (words, i) => (/^(he|she|it|that|which|who)$/.test(back(words, i)) || /^(up|apart|off|it|them|through)$/.test(words[i + 1]?.lower) ? 'T EH1 R Z' : 'T IH1 R Z'),
   close(words, i) {
@@ -371,6 +372,7 @@ const TWO = {
     const thing = OBJECT.has(next) || /ing$/.test(next) || !next
     if (/^(not|so|quite|getting|got|get|grown|growing|become|became|am|i'm|we're|you're|they're|he's|she's|it's)$/.test(words[i - 1]?.lower)) return 'Y UW1 S T'
     if (/^(methods?|tools?|words?|money|instruments?|systems?|techniques?|equipment|materials?|process|laws?|data|software|vehicles?|language|devices?|electricity|energy|terms?|code|images?|drugs?|weapons?|machines?|chemicals?)$/.test(words[i - 1]?.lower)) return 'Y UW1 Z D'
+    if (/^(often|commonly|widely|mainly|mostly|frequently|generally|being|been|also)$/.test(words[i - 1]?.lower) && !/^(i|you|he|she|we|they)$/.test(back(words, i))) return 'Y UW1 Z D'
     return !thing && /^(is|are|was|were|be|been|being)$/.test(back(words, i)) ? 'Y UW1 Z D' : 'Y UW1 S T'
   },
   minute: (words, i) => (/^(detail|details|particle|particles|amount|amounts|quantity|quantities|trace|traces|difference|differences|examination|description|fraction|fragments|changes|attention|care)$/.test(words[i + 1]?.lower) ? 'M AY0 N UW1 T' : 'M IH1 N AH0 T'),

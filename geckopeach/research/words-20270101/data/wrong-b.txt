@@ -1,0 +1,635 @@
+new	news	abdelbaset	AE1 B D AH L B EY2 S AH T	Abdelbaset Ali al-Megrahi had told repor
+old	news	abdelbaset	AE1 B D EH L B AE S EH T	Abdelbaset Ali al-Megrahi had told repor
+old	news	abdurrahman	AE1 B D ER R AE HH M AE N	alf, and Indonesian defender Maman Abdurrahman made a precise sliding tackle
+new	news	abdurrahman	AH B D ER1 AH M AH N	alf, and Indonesian defender Maman Abdurrahman made a precise sliding tackle
+old	cv	accent	AH K S EH1 N T	Francois spoke with a thick accent.
+old	cv	accent	AH K S EH1 N T	parasynthesis does not affect the accent
+old	cv	acclamations	AE1 K K L AE M AE SH AH N S	ll.’ The toast was drunk with loud acclamations.
+old	cv	acousticbrainz	AE1 K AW S T IH K B R EY N Z	Brainz is currently being used for AcousticBrainz and ListenBrainz.
+old	news	aereas	AE1 ER IY S	l year was the crash of TAM Linhas Aéreas Flight 3054, an Airbus A320 t
+new	news	aereas	IY R IY1 Z	l year was the crash of TAM Linhas Aéreas Flight 3054, an Airbus A320 t
+old	cv	aeronaut	AE1 ER AA N AO T	Directed by the aeronaut he placed himself in his seat
+old	cv	aeroplanes	AE1 ER AA P L AE N EH S	When I heard that these aeroplanes were a stage nearer.
+old	news	ahmadinejad	AE1 HH M AE D IH N EH JH AE D	to live with a nuclear Iran," said Ahmadinejad.
+old	story	airjeep	EY1 R JH IY P	e saw the doors slide apart and an airjeep, bristling with machine guns,
+old	news	airtran's	EY1 R T R AE N S	That's 69% more than AirTran's Friday, September 24 closing
+old	news	ais	AY1 Z	sketball team training camp at the AIS in May where Fox Sports, WIN
+new	news	ais	AY1 Z	sketball team training camp at the AIS in May where Fox Sports, WIN
+old	news	al megrahi	AE1 L M EH1 G R AE HH IH	Abdelbaset Ali al-Megrahi had told reporters last year
+old	cv	alighted	AE1 L AY T EH D	When she alighted he quite jumped.
+old	news	alkatiri	AE1 L K AE T ER IH	eek stating he could not work with Alkatiri.
+old	news	allister	AO1 L IH S T ER	White to injury, being replaced by Allister Hogg.
+new	news	allister	AO1 L IH S T ER	White to injury, being replaced by Allister Hogg.
+old	story	alyosha	AE1 L IH AA SH AE	Alyosha went into the room.
+old	story	alyosha	AE1 L IH AA SH AE	The boys and Alyosha kept up with him.
+new	story	alyosha	EY1 L IY OW2 SH AH	Alyosha went into the room.
+new	story	alyosha	EY1 L IY OW2 SH AH	The boys and Alyosha kept up with him.
+old	news	amagasaki	AE1 M AE G AE S AE K IH	idents who lived near a factory in Amagasaki, Hyogo Prefecture developed d
+old	news	analysed	AE1 N AE L IH S EH D	and communications data was being analysed.
+old	news	anaya's	AE1 N EY AE S	recently burned copies of Rudolfo Anaya's "Bless Me, Ultima" after havi
+old	news	andhra	AE1 N D HH R AE	f the coast of the Indian state of Andhra Pradesh; location of the Sati
+old	news	anemones	AE1 N EH M AA N EH S	hat they found was unexpected: Sea anemones.
+old	news	anthropoids	AE1 N TH R AA P OY D S	gs (Symphalangus) or the new world anthropoids (Platyrrhines) similar rights
+old	news	antisemitic	AE1 N T IH S EH M IH T IH S	f Israel said he does "not have an antisemitic bone in his body".
+old	news	antofaguasta	AE1 N T AA F AE G AH AE S T AE	ean territory but "Arica, Iquique, Antofagüasta [sic], Caldera, Constitución,
+new	news	antofaguasta	AE2 N T OW F AH G W AA1 S T AH	ean territory but "Arica, Iquique, Antofagüasta [sic], Caldera, Constitución,
+old	cv	apathetically	AE1 P AE TH EH T IH K AE L IY	Samrat apathetically says that he has no interest.
+old	story	apophthegms	AE1 P AA F TH EH G M S	APOPHTHEGMS AND INTERLUDES
+new	story	apophthegms	AH P AA1 F TH EH2 M Z	APOPHTHEGMS AND INTERLUDES
+old	news	aquilino's	AE1 K W IH L IH N AA S	This is Aquilino's first visit to the country as
+old	story	arbalist	AA1 R B AE L IH S T	Look at yon arbalist; sure Brutus himself used suc
+old	news	arica	AA1 R IH K AE	in most of Chilean territory but "Arica, Iquique, Antofagüasta [sic],
+new	news	arica	EH1 R IH K AH	in most of Chilean territory but "Arica, Iquique, Antofagüasta [sic],
+old	story	armadale	AA1 R M AE D EY L	But I do think, mr Armadale, that Miss Neelie's position
+old	cv	assented	AE1 S EH N T EH D	He got his gradualism assented to in Parliament.
+old	story	assented	AE1 S EH N T EH D	"Yes, I approve of it," Ivan assented, in a subdued but firm voice.
+old	news	baghdadi	B AE1 G HH D AE D IH	Dizaei and his wife testified that Baghdadi was abusive and threatening,
+old	news	bagram	B AE1 G R AE M	ather while on a routine flight to Bagram airport.
+new	news	bagram	B EY1 G R AH M	ather while on a routine flight to Bagram airport.
+old	news	balochistan	B AE1 L AA K HH IH S T AE N	in the FATA or for that matter in Balochistan.
+new	news	balochistan	B AE2 L AH K IH1 S T AH N	in the FATA or for that matter in Balochistan.
+old	news	baltasar	B AE1 L T AE S AA R	spel According to Jesus Christ and Baltasar and Blimunda.
+new	news	baltasar	B AO1 L T AH Z ER	spel According to Jesus Christ and Baltasar and Blimunda.
+old	story	barbacued	B AA1 R B AE K UW D	r, he was invited by them to eat a barbacued shoat, which invitation he ac
+old	story	barbadoes	B AA1 R B AE D AA EH S	belonged to the Charming Mary, of Barbadoes, which went out with a commis
+new	story	barbadoes	B AA1 R B AH D AH2 Z	belonged to the Charming Mary, of Barbadoes, which went out with a commis
+old	news	barrichello	B AA1 R R IH K HH EH L AA	Jenson Button and Rubens Barrichello, Honda's drivers for the 2008
+old	news	bayern	B EY1 ER N	Vahid Hashemian, when he was with Bayern Munich, was pulled from the s
+old	story	becafigue	B EH1 K AE F IH G UW	Becafigue went back to the Prince and t
+new	story	becafigue	B EH1 K AH F AY2 G	Becafigue went back to the Prince and t
+old	story	beggared	B EH1 G AA R EH D	The sensations of the lucky one beggared description.
+old	news	benoit	B AH N OY1 T	Benoit was scheduled to wrestle in H
+new	news	benoit	B AH N OY1 T	Benoit was scheduled to wrestle in H
+old	news	bernanke	B ER1 N AE N K	Bernanke also warned that there is a r
+old	news	bhushan	B HH AH1 SH AE N	He also received the Padma Bhushan award.
+new	news	bhushan	B UW1 SH AH N	He also received the Padma Bhushan award.
+old	news	biarritz	B IH1 AA R R IH T Z	deline by Dimitri Yachvili, taking Biarritz to seven points to nil.
+old	news	bicameral	B IH1 K AE M ER AE L	California State Legislature, the bicameral legislative branch of the U.S
+old	news	birgittaj	B ER1 JH IH T AE JH	re subject to the order: @ioerror, @birgittaj, and @rop_g.
+new	news	birgittaj	B ER2 JH IH T T AY1	re subject to the order: @ioerror, @birgittaj, and @rop_g.
+old	news	birthers	B ER1 TH ER S	xperts consider the perspective of Birthers as incorrect, arguing there i
+old	news	blagojevich's	B L AE1 G AA JH EH V IH K HH S	However, Blagojevich's lawyer, Edward Genson, argued
+old	news	blagojevich's	B L AE1 G AA JH EH V IH K HH S	Blagojevich's defense team apparently consi
+old	news	blimunda	B L IH1 M AH N D AE	g to Jesus Christ and Baltasar and Blimunda.
+old	news	blockquote	B L AA1 K K K W OW T	ading 1 become <h1>, Quotes become <blockquote> and on it goes."
+old	news	bluestones	B L UW1 S T AA N EH S	The inner circle of bluestones are the earliest stone struct
+old	story	boded	B AA1 D EH D	pleasure, but I knew that neither boded good for me.
+old	story	boulatruelle	B AW1 L AE T R UW L	"Thief!" shrieked Boulatruelle, shaking his fist at the hori
+old	story	boulatruelle	B AW1 L AE T R UW L	Boulatruelle ascended the beech as high as
+new	story	boulatruelle	B UW L AE1 T R UW AH L	"Thief!" shrieked Boulatruelle, shaking his fist at the hori
+new	story	boulatruelle	B UW L AE1 T R UW AH L	Boulatruelle ascended the beech as high as
+old	cv	bow	B AW1	But there came no promise from the bow of the canoe.
+new	cv	bow	B AW1	But there came no promise from the bow of the canoe.
+old	cv	bricked	B R IH1 K K EH D	he corners of the streets had been bricked up.
+old	news	brotherhood's	B R AA1 TH ER HH UW D S	television hours after the Muslim Brotherhood's headquarters in Cairo was tak
+old	news	buckham	B AH1 K K HH AE M	former Tom DeLay chief of staff Ed Buckham.
+old	news	butanediol	B AH1 T AE N EH D IH AA L	wn as 1,5-pentanediol, but instead 1,4-butanediol, which is mainly used in crea
+old	news	buttonquail	B AH1 T AA N K W EY L	a single image of the Worcester's Buttonquail.
+old	news	buttonquails	B AH1 T AA N K W EY L S	The buttonquails or hemipodes are a small fami
+old	news	ca	K AH1	Based on the TSX CA$46.36 closing share price of Thomso
+new	news	ca	K AH1	Based on the TSX CA$46.36 closing share price of Thomso
+old	news	caicos	K EY1 K AA S	is the category for the Turks and Caicos Islands, a British Overseas T
+old	news	calderon	K AO1 L D ER AA N	a summit of North American leaders Calderón played down the threats on hi
+new	news	calderon	K AO1 L D ER AA N	a summit of North American leaders Calderón played down the threats on hi
+old	news	canadiens	K AE1 N AE D IY N S	Tomas Plekanec scored on an early Canadiens power play to give Montreal t
+old	news	canberra	K AE2 N B EH1 R AH	here Fox Sports, WIN News, and the Canberra Times were the few media outl
+old	cv	caramel's	K AA1 R AE M EH L S	el giggled sympathetically; Hudson Caramel's bow was almost stately.
+old	cv	carriageway	K AA1 R R IH AE JH UW EY	he central reservation of the dual carriageway
+old	news	cartaxo	K AA1 R T AE K S AA	Meanwhile, Luiz Alberto Cartaxo, the prison chief for the sou
+old	cv	catelina	K AE1 T EH L IH N AE	Catelina recommends companies should a
+new	cv	catelina	K EY1 T L IY2 N AH	Catelina recommends companies should a
+old	news	cathal's	K AE1 TH AE L S	Cathal's vision, his expertise and his
+new	news	cathal's	K AE1 TH AH L Z	Cathal's vision, his expertise and his
+old	news	cavlan	K AE1 V L AE N	un it's investigation after Gerard Cavlan, a football player from North
+old	news	ccd's	K K D S	ittle, if anything, to do with the CCD's use in imaging.
+old	news	chaman	K HH AE1 M AE N	coffins to transport them back to Chaman.
+old	cv	chambermaid	K HH AE1 M B ER M EY D	‘This is your room, sir,’ said the chambermaid.
+old	cv	chanterelle	K HH AE1 N T ER EH L	The chanterelle and the hedgehog fungus are e
+old	news	chanthaburi	K HH AE1 N TH AE B ER IH	It's called Chanthaburi No. 3, he said.
+new	news	chanthaburi	SH AE N T AH B UH1 R IY	It's called Chanthaburi No. 3, he said.
+old	story	cheerless	K HH IY1 R L EH S	lt the influence of the cold, wet, cheerless morning quite as keenly as he
+old	news	cheongsam	K HH EH1 AA NG S AE M	These cheongsam made a big hit with the Taiwa
+new	news	cheongsam	K IY AO1 NG S AH M	These cheongsam made a big hit with the Taiwa
+old	story	chickamauga	K HH IH1 K K AE M AO G AE	als spared nothing, and the little Chickamauga, so singularly named by the I
+old	news	chinalco	K HH IH1 N AE L K AA	e of an attempted by Chinese owned Chinalco to raise its stake in the Ang
+old	story	chirped	K HH ER1 P EH D	wrens pecked it, and chirruped and chirped.
+old	story	chirruped	K HH ER1 R AH P EH D	ound, and the wrens pecked it, and chirruped and chirped.
+new	news	chopard	CH OW1 P ER D	a single thief on Saturday at the Chopard store in Place Vendome in Par
+old	news	chopard	K HH AA1 P AA R D	a single thief on Saturday at the Chopard store in Place Vendome in Par
+old	news	chuppu's	K HH AH1 P AH S	Chuppu's inauguration is scheduled for
+old	news	cid	S IH1 D	Criminal Investigation Department (CID) is now investigating the cir
+new	news	cid	S IH1 D	Criminal Investigation Department (CID) is now investigating the cir
+old	news	circulation	S ER1 K Y AH L EY2 SH AH N	ng 35 km (25 m) from the center of circulation.
+old	talk	cleaner's	K L IY1 N ER S	Mine's at the dry cleaner's, I think.
+old	news	close	K L OW1 Z	Rathbun examined the close association between actor Tom
+old	story	close	K L OW1 Z	turn of arm and shoulder under the close fitting purple cloth!
+new	story	close	K L OW1 Z	it was thought advisable to keep a close watch on their movements outs
+old	news	cloutier	K L AW1 T IY ER	erview with a candidate, Alexandre Cloutier, Champagne asks if it would b
+new	news	cloutier	K L AW1 T IY ER	erview with a candidate, Alexandre Cloutier, Champagne asks if it would b
+old	cv	clownish	K L OW1 N IH SH	hese people were to her, certainly clownish — in short, the working class
+old	cv	collation	K AA1 L AE SH AH N	The following collation was served to the royal party
+old	cv	commissaire	K AA1 M IH S EY R	The Commissaire of Police bent over Hanaud's
+old	cv	concordances	K AA1 N K AO R D AE N S EH S	Concordances list bible verses by topic.
+old	news	condoleezza	K AA1 N D AA L IY Z AE	Seceretary of State Condoleezza Rice promised an official U.S
+old	news	congonhas sao	K AA1 NG AA N HH AE S S AW1	bus A320 that overan the runway at Congonhas-São Paulo International Airport i
+new	news	congonhas sao	K AH N G AA1 N AH Z S AW1	bus A320 that overan the runway at Congonhas-São Paulo International Airport i
+old	story	console	K AA1 N S OW L	Genji tried to console her.
+old	news	constitucion	K AA1 N S T IH T AH S IH AA N	ique, Antofagüasta [sic], Caldera, Constitución, Talcahuano, and Lebu," by Se
+new	news	constitucion	K AH N S T AH T UW1 SH AH N	ique, Antofagüasta [sic], Caldera, Constitución, Talcahuano, and Lebu," by Se
+old	story	content	K AA1 N T EH N T	Nor did I rest content with a light blow, I avenged
+old	news	costume	K AA S T UW1 M	a man about it and get out of the costume and come out and apologize to
+old	story	costume	K AA S T UW1 M	Remember that the odd costume of the minister used to terri
+old	cv	costumes	K AA S T UW1 M Z	Costumes can cost about a thousand dol
+old	talk	courgettes	K AW1 R JH EH T EH S	Tomatoes, courgettes, and maybe some basil.
+old	news	coyotes	K AY OW1 T IY S	i scored a power play goal for the Coyotes to tie the score early in the
+new	news	coyotes	K AY OW1 T IY S	i scored a power play goal for the Coyotes to tie the score early in the
+old	cv	cricketer	K R IH1 K K EH T ER	As a cricketer he was almost entirely self-t
+old	story	crook's	K R UW1 K S	A political office known as the Crook's Road to Wealth.
+old	story	curtsied	K ER1 T S IY D	She had always understood you only curtsied to Royalty.
+new	story	curtsied	K ER1 T S IY D	She had always understood you only curtsied to Royalty.
+old	cv	cyanic	S IH1 AE N IH S	This polymer of cyanic acid is a solid crystalline s
+old	cv	cyclone	S IH K L OW1 N	The vortex of a cyclone is often and aptly compared t
+old	cv	dahiya	D AE1 HH IH IH AE	ra Bose written by Dr Ranbir Singh Dahiya was released.
+old	news	dalai	D AE1 L EY2	China has objected, accusing the Dalai Lama of "separatist activitie
+old	story	dalles good	D AE1 L EH S G UH1 D	Dalles.--Good camp.
+old	news	dec	D EH1 K	ets, they recovered to amass 6-551 dec. spanning the opening two days
+new	news	dec	D EH1 K	ets, they recovered to amass 6-551 dec. spanning the opening two days
+old	news	decade	D EH K EY1 D	Russia's mining industry in over a decade.
+old	cv	defiled	D EH1 F IH L EH D	Spears and shields defiled by her touch are not destroye
+old	news	delegate	D EH1 L AH G EY2 T	go where people are smoking," said delegate John Cosgrove (R-Chesapeake).
+old	news	delegates	D EH1 L AH G EY2 T S	ty over what will be done with the delegates representing the voters of Fl
+old	news	delegates	D EH1 L AH G EY2 T S	tionally, Senator Warren had eight delegates.
+old	news	delfini	D EH1 L F IH N IH	of the survivors from Italy, Marco Delfini who also said he tried to hel
+new	news	delfini	D EH1 L F IY2 N IY	of the survivors from Italy, Marco Delfini who also said he tried to hel
+old	news	demolitions	D EH1 M AA L IH SH AH N S	The five demolitions took place early morning.
+old	news	demotivated	D EH1 M AA T IH V AE T EH D	National, said: "The easy credits demotivated students.
+old	news	deputation	D EH1 P AH T AE SH AH N	The deputation added that "a major factor in
+old	news	dera	D ER1 AE	Local officials in the town of Dera Ghazi Khan in Pakistan said o
+old	story	derriman now	D ER1 R IH M AE N N AW1	'"What do you want, mr Derriman?"--now listen to that!
+old	news	deruter	D ER1 AH T ER	DeRuter explained that "Safety is the
+old	cv	desisted	D EH1 S IH S T EH D	I desisted, therefore.
+old	news	dhawan	D HH AO1 AE N	ra Pradesh; location of the Satish Dhawan Space Centre.
+old	news	disassembly	D IH1 S AE S EH M B L IY	The subsequent disassembly, especially the technically c
+old	story	discharge	D IH S CH AA1 R JH	on to begin with, but no weakening discharge from the bowels must be kept
+old	news	discounted	D IH1 S K AW2 N T IH D	will be up to US$150,000, but was discounted for the first customer.
+new	news	discounted	D IH1 S K AW2 N T IH D	will be up to US$150,000, but was discounted for the first customer.
+old	story	disdainfully	D IH1 S D EY N F AH L IY	"Ho!" Susan tossed her head disdainfully.
+old	cv	dissembled	D IH1 S EH M B L EH D	He dissembled, and got quickly to bed.
+old	news	dizaei	D IH1 Z AE EY	Dizaei and his wife testified that B
+old	cv	dobby's	D AA1 B IH S	The Dobby's Walk was within the inhabited
+old	story	doorpost	D UW1 R P AA S T	ed his mind, Margaret clung to the doorpost to steady herself: but a film
+old	cv	draper's	D R AE1 P ER S	imsdale stood in front of one huge draper's store positively gasping.
+old	story	drapped	D R AE1 P EH D	I like to 'a' drapped right down myself!
+old	news	ecomonic	EH1 K AA M AA N IH S	He also met the German Ecomonic Minister Michael Glos and vis
+old	news	edhi	EH1 D HH IH	The Edhi Foundation placed the victim'
+old	cv	egyptologists	EH1 G IH P T AA L AA JH IH S T S	theory has been commonplace among Egyptologists for many years.
+old	news	elbaradei	EH1 L B AA R AE D EY	the director of the IAEA, Mohamed ElBaradei, to finish preparing a report
+old	news	elbaradei	EH1 L B AA R AE D EY	This is the category for  Mohamed ElBaradei, former head of the IAEA and
+old	news	ellsinore	EH1 L S IH N AO R	a which later landed near US 60 in Ellsinore, Missouri, but NORAD spokesma
+old	news	eluana	EH1 L AH AE N AE	also provided care for her said: "Eluana died 17 years ago."
+old	talk	email	IY M EY1 L	I got an email from the school about the tri
+old	cv	emails	IY M EY1 L Z	To view emails sent, open your browser
+old	news	emails	IY M EY1 L Z	National had provided him with the emails.
+old	news	endosomes	EH1 N D AA S AA M EH S	where all roads lead to Rome, the endosomes get to their destination beca
+old	news	epa's	EH1 P AE S	The EPA's own internal watchdog discove
+new	story	erskyll	ER S K IH1 L	dozen of you, to confer with Count Erskyll and myself.
+old	story	essay	EH S EY1	ed what is called "The Adams Prize Essay" for eighteen fifty six.
+old	story	estra	EH1 S T R AE	e would have ignored the fact that Estra was holding her hand all this
+old	story	estra	EH1 S T R AE	se was ear splitting. Nevertheless Estra heard, and shook his head wit
+old	story	estralla	EH1 S T R AE L AE	bout the gift of the pink dress to Estralla.
+old	story	etana	EH1 T AE N AE	royed serpents like the Babylonian Etana eagle, issued from its egg li
+old	story	eunuchs	EH1 AH N AH K HH S	We afterwards found out that when eunuchs went anywhere to take present
+old	news	eurovision	EH1 ER AA V IH ZH AH N	Despite Finland winning the 2008 Eurovision Dance Contest will also be he
+old	news	evo	EH1 V AA	The voice imitator telephoned Evo Morales to congratulate him f
+new	news	evo	IY1 V OW	The voice imitator telephoned Evo Morales to congratulate him f
+old	story	excentricity	EH1 K S S EH N T R IH S IH T IY	ities: its mass, its distance, its excentricity, the obliquity of its orbit,
+old	news	exchequer	EH1 K S CH EH2 K ER	The British Chancellor of the Exchequer George Osborne delivered the
+old	cv	excuse	IH K S K Y UW1 S	agine anything that could possibly excuse your behavior in there.
+old	cv	excuse	IH K S K Y UW1 S	Please excuse me for just a moment.
+old	story	excuse	IH K S K Y UW1 S	onder how you can have been-you'll excuse the word?'
+old	news	explusion	EH1 K S P L AH ZH AH N	a reversal of the former Senator's explusion and in addition sought a bloc
+old	story	exported	IH K S P AO1 R T AH D	plies to such articles as were not exported to foreign countries, and is
+new	story	exported	IH K S P AO1 R T AH D	plies to such articles as were not exported to foreign countries, and is
+old	story	exprest	EH1 K S P R EH S T	ich Jones told her to be true, and exprest much pity and concern for him
+old	story	fairyfoot	F EY1 R IH F UW T	re, most sweet Princess," answered Fairyfoot, "and that will be all I desi
+old	story	fairyfoot	F EY1 R IH F UW T	e me on your shoulder," he said to Fairyfoot, "and I will show you the way
+new	news	falkvinge	F AO1 K V IH N JH	Fire, in an interview with Rickard Falkvinge, head of the Swedish Pirate P
+old	news	falzone's	F AE1 L Z AA N EH S	Journal, "seemed skeptical" about Falzone's arguments.
+old	news	fatayi williams	F AE1 T EY IH W IH1 L Y AH M Z	Marie Fatayi-Williams, whose son Anthony was killed
+old	story	favoured	F AE1 V AW R EH D	Fate, as usual, favoured the dauntless.
+old	cv	favouritism	F AE1 V AW R IH T IH S M	sort declines, a newer starts into favouritism.
+old	cv	fellah	F EH1 L AE HH	I saw you go off with a fellah.
+old	news	folkeparti	F AA1 L K EH P AA R T IH	majority with the support of Dansk Folkeparti and stay on as the government
+new	news	folkeparti	F AA2 K AH P AA1 R T IY	majority with the support of Dansk Folkeparti and stay on as the government
+old	news	footballer	F UW1 T B AE L ER	PFA and the Ballon d'Or (European Footballer of the Year), and is hoping t
+old	cv	fowls	F OW1 L S	Wouldn’t I see to the fowls and the young stock!
+old	cv	fowls	F OW1 L S	Bella and the fowls were deposited at the door.
+old	news	freeview	F R IY1 V IY W	The request was denied as Freeview was to release the informatio
+old	story	frithiof	F R IH1 TH IH AA F	Frithiof was now one of the wealthiest
+old	news	gallop's	G AE1 L AA P S	ame vacant following Premier Geoff Gallop's shock resignation on Monday 1
+old	news	gangotri	G AE1 NG AA T R IH	Those rivers originate from Gangotri and Yamnotri glaciers, and ar
+old	story	genji's	JH EH1 N JH IH S	bout the Princess, and told her of Genji's intention.
+old	story	germaine's	JH ER1 M EY N EH S	at each other when we had read mrs Germaine's letter.
+old	cv	gesticulation	JH EH1 S T IH K AH L AE SH AH N	The gesticulation of two of the speakers became
+old	news	ghanzi	G HH AE1 N Z IH	icopter went down near the city of Ghanzi at 2.30pm local time in bad w
+old	news	ghazi	G HH AE1 Z IH	ocal officials in the town of Dera Ghazi Khan in Pakistan said on Tues
+old	story	gilgamesh	JH IH1 L G AE M EH SH	Gilgamesh spake unto p i r napishtim an
+old	news	gillibrand	JH IH1 L IH B R AE N D	"When I heard Gillibrand was his pick, I thought it wa
+old	story	girsu	JH ER1 S AH	Nin Girsu, the god of Lagash, who was i
+old	news	gleno	G L EH1 N AA	' weapons will be also followed in Gleno, where the remaining rebel tr
+old	story	glimmered	G L IH1 M ER EH D	g right across from me and a smile glimmered in his eyes.
+new	news	glos	G L OW1 Z	e German Ecomonic Minister Michael Glos and visited a cemetery in Zeh
+old	cv	goggled	G AA1 G L EH D	I goggled a third time.
+old	story	goldenhair	G AA1 L D EH N HH EY R	rst thing was to find the Princess Goldenhair and tell her about the nighti
+old	cv	good humoured	G UH1 D HH AH1 M AW R EH D	He is good-humoured, cheerful, obliging, and gent
+old	story	goodfelllow	G UW1 D F EH L L OW	Robin Goodfelllow saw her.
+old	news	graafstra	G R AE1 AE F S T R AE	The pictures that Graafstra posted spurred commentary in
+old	cv	grave's	G R AE1 V EH S	There is no stone at her grave’s head.
+old	news	greeneville	G R IY1 N EH V IH L	termined the commanding officer of Greeneville to be in "dereliction of duty
+old	story	grushenka	G R AH1 SH EH N K AE	To marry Grushenka?
+old	cv	h'm	HH M	“H’m!” she said, glancing at them,
+old	news	haatainen	HH AE1 AE T EY N EH N	a and the education minister Tuula Haatainen.
+old	news	hadean	HH AE1 D IY N	the earliest crust of earth in the Hadean era, about 300 million years
+new	news	hadean	HH AH D IY1 AH N	the earliest crust of earth in the Hadean era, about 300 million years
+old	cv	halfpennies	HH AE1 L F P EH N IY S	A knife and some odd halfpennies are all he finds.
+old	cv	hanaud	HH AE1 N AO D	Hanaud stretched out his hand and sh
+new	cv	hanaud	HH AH N AO1 D	Hanaud stretched out his hand and sh
+old	cv	hanaud's	HH AE1 N AO D S	he Commissaire of Police bent over Hanaud's shoulder.
+new	cv	hanaud's	HH AH N AO1 D Z	he Commissaire of Police bent over Hanaud's shoulder.
+old	story	handspikes	HH AE1 N D S P IH K EH S	bin, and seven upon deck, who with handspikes and the arms seized, secured
+old	cv	hareton	HH AA1 R EH T AA N	Kiss me, Hareton!
+new	cv	hareton	HH AA1 R IY2 T AH N	Kiss me, Hareton!
+old	news	hashemian	HH AE1 SH EH M IH AE N	d Iran national team striker Vahid Hashemian, when he was with Bayern Muni
+old	news	heetal	HH IY1 T AE L	exploded this morning outside the Heetal Hotel shortly before the star
+old	news	heireann	HH EY1 R IY N	two new organizations, Oglaigh na hEireann (Irish Gaelic for "Volunteers
+old	cv	helene's	HH EH1 L EH N EH S	But Helene's wish prevailed.
+new	news	hemipodes	HH EH1 M AH P OW2 D Z	The buttonquails or hemipodes are a small family of  birds
+old	news	hemipodes	HH EH1 M IH P AA D EH S	The buttonquails or hemipodes are a small family of  birds
+old	story	herschelian	HH ER1 S K HH EH L IH AE N	nce seemed sufficient to justify a Herschelian "sweep" for a week or two.
+old	news	hezbollah	HH EH1 Z B AA L AH2	Lebanon has Hezbollah members in its parliament and
+old	news	holidaymakers	HH AA1 L IH D EY M AE K ER S	EU holidaymakers who have booked flights with
+old	cv	hullo	HH AH1 L AA	Oh, hullo, Bertie.
+old	news	hungarin	HH AH1 NG AA R IH N	Two aircraft entered the Hungarin airspace, the captain of the
+old	story	hungered	HH AH1 NG ER EH D	d and an almost physical greed, he hungered for night.
+old	cv	hyaenas	HH IH1 AE EH N AE S	What does one generally do with hyaenas?
+new	news	hylobates	HH AY1 L AH B EY2 T S	ot assign the lesser apes gibbons (Hylobates), siamangs (Symphalangus) or
+old	news	hylobates	HH IH1 L AA B AE T EH S	ot assign the lesser apes gibbons (Hylobates), siamangs (Symphalangus) or
+old	cv	hypnotised	HH IH1 P N AA T IH S EH D	ents fascinated her as if she were hypnotised by him.
+old	news	impacted	IH1 M P AE2 K T IH D	os Island fire yesterday were also impacted by the flames, according to a
+old	news	impacted	IH1 M P AE2 K T IH D	uardrail on the right shoulder and impacted a Ford pickup truck before co
+old	story	impersonally	IH1 M P ER S AA N AE L IY	ir," he said cheerfully, and quite impersonally as far as June was concerned.
+old	cv	impertinence	IH1 M P ER T IH N EH N S	I am committing a great impertinence.
+old	cv	incensed	IH1 N S EH2 N S T	He is washed, incensed, and made as comfortable as m
+old	news	incomprehension	IH1 N K AA M P R EH HH EH N ZH AH N	cles that led to hate-mail through incomprehension.
+old	cv	indecipherable	IH1 N D EH S IH F ER AE B L	A waving of indecipherable shapes, a blow, and a concuss
+new	cv	indecipherable	IH2 N D EH1 S AH F ER AH B AH L	A waving of indecipherable shapes, a blow, and a concuss
+old	cv	individualism	IH2 N D IH V IH D UW1 AH L IH2 Z AH M	Everyone loves to experience their individualism. No one is exactly the same.
+old	news	influency	IH1 N F L UW N S IY	d States and the alleged  American influency in the region, the neoliberal
+old	cv	interments	IH1 N T ER M EH N T S	Evidently hasty roadside interments were contingencies that had b
+new	cv	intern	IH N T ER1 N	Where do you want to intern at?
+old	news	interstate	IH2 N T ER S T EY1 T	h of Phoenix, near milepost 173 on Interstate 10.
+old	news	interstate	IH2 N T ER S T EY1 T	A California wildfire has reached Interstate 5, just 40 miles northwest of
+new	news	interstate	IH2 N T ER S T EY1 T	h of Phoenix, near milepost 173 on Interstate 10.
+new	news	interstate	IH2 N T ER S T EY1 T	A California wildfire has reached Interstate 5, just 40 miles northwest of
+old	news	invalid	IH1 N V AH L AH D	kers rejected the proclamation as "invalid" and "illegal".
+new	news	invalid	IH1 N V AH L AH D	kers rejected the proclamation as "invalid" and "illegal".
+old	news	ioerror	IH1 AA ER R AO R	accounts are subject to the order: @ioerror, @birgittaj, and @rop_g.
+old	news	iquique	IH1 K W IH K W EH	t of Chilean territory but "Arica, Iquique, Antofagüasta [sic], Caldera,
+new	news	iquique	IH2 K W IY1 K	t of Chilean territory but "Arica, Iquique, Antofagüasta [sic], Caldera,
+old	story	irritably	ER1 R IH T AE B L IY	here," he demanded one afternoon, irritably.
+old	cv	isabelle's	IH1 S AE B EH L EH S	That amethyst brooch was Isabelle’s most treasured possession.
+new	cv	isabelle's	IH1 Z AH B EH2 L Z	That amethyst brooch was Isabelle’s most treasured possession.
+old	news	italian's	IH1 T AE L IH AE N S	printed through for the try in the Italian's corner.
+old	story	ivanovna	IH1 V AE N AA V N AE	"Katerina Ivanovna has never cared for me!
+old	news	jalal	JH AE1 L AE L	Iraqi president Jalal Talabani is personally oppose
+old	cv	jawbones	JH AO1 B AA N EH S	They hang up the jawbones of deer and wild pigs in thei
+old	story	jellycakes	JH EH1 L IH K AE K EH S	"Jumping jellycakes!" screamed the King.
+old	cv	jessie's	JH EH1 S IY S	wever, it was settled according to Jessie’s wish.
+old	news	jessops	JH EH1 S AA P S	the firm declared administrator of Jessops two days ago, has said an exa
+old	story	jeweller's	JH UW1 EH L ER S	and pounds as she stands, absolute jeweller's window, father must have been
+old	news	johanna sigur ardottir	JH AH HH AE1 N AH S IH1 G ER AA1 R D AA T ER	also include a new prime minister, Jóhanna Sigurðardóttir, the country's and the world'
+new	news	johanna sigurdardottir	JH AH HH AE1 N AH S IH2 G ER D AA R D AA1 T ER	also include a new prime minister, Jóhanna Sigurðardóttir, the country's and the world'
+old	news	jongh	JH AA1 NG HH	Andrée de Jongh was awarded the United States
+old	news	jovanovski	JH AA1 V AE N AA V S K IH	Ed Jovanovski scored a power play goal for
+old	story	kadabra fighting	K AE1 D AE B R AE F AY1 T IH NG	g aplenty elsewhere in the city of Kadabra-fighting that could be of much more av
+new	story	kadabra fighting	K AH D AA1 B R AH F AY1 T IH NG	g aplenty elsewhere in the city of Kadabra-fighting that could be of much more av
+old	news	kagan's	K AE1 G AE N S	Kagan's background is also of concern
+old	news	kahar	K AE1 HH AA R	During the operation, Kahar was shot in the shoulder.
+old	story	kaliko	K AE1 L IH K AA	And while we are torturing them Kaliko must take a hundred nomes and
+old	story	katerina	K AE1 T ER IH N AE	"Katerina Ivanovna has never cared for
+old	cv	keras	K ER1 AE S	Which backend do you use for Keras?
+old	news	keshav	K EH1 SH AE V	r for the Global Tiger Initiative, Keshav Varma, said: "You know if you
+old	news	keummi	K EH1 AH M IH	ostages; pirates recently released Keummi 305, a South Korean ship.
+new	news	keummi	K UW1 M IY	ostages; pirates recently released Keummi 305, a South Korean ship.
+old	cv	kneeled	N IY1 L EH D	Often Miriam kneeled to the child and drew him to
+old	news	konservative	K AA1 N S ER V AE T AY V	incumbent coaltion of Venstre and Konservative secured just enough votes to
+old	news	kucharek	K AH1 K HH AA R EH K	Missouri, but NORAD spokesman Mike Kucharek said that the aircraft was no
+old	news	kunta	K AH1 N T AE	is inconceivable that a name like Kunta Kinte would be associated to
+new	news	kyeong kyoo	K AY1 AO2 NG K Y UW1	Yang Kyeong-kyoo, of the Korean Confederation
+old	news	kyeong kyoo	K IH1 EH AA NG K IH1 UW	Yang Kyeong-kyoo, of the Korean Confederation
+old	cv	ladyship's	L AE1 D IH SH IH P S	Are you her ladyship's property, or somebody else's?
+old	story	lammle	L AE1 M L	Mr Lammle bestows a by no means loving
+new	cv	latter	L AA1 T EY2 ER	The latter hypothesis is determinism, a
+new	cv	latter	L AA1 T EY2 ER	The latter are considered inferior in po
+new	cv	latter	L AA1 T EY2 ER	It is only the latter who can be properly said to d
+old	news	lebu	L EH1 B AH	era, Constitución, Talcahuano, and Lebu," by Sebastián Piñera at 10:4
+old	news	legislations	L EH1 JH IH S L AE SH AH N S	government disputes arising out of legislations and advises Grand Ayatollah A
+old	news	lemony	L EH1 M AA N IY	Only the Jim Carrey family comedy Lemony Snicket's A Series of Unfortu
+old	news	linhas	L IH1 N HH AE S	ster all year was the crash of TAM Linhas Aéreas Flight 3054, an Airbus
+new	news	linhas	L IH1 N HH AH S	ster all year was the crash of TAM Linhas Aéreas Flight 3054, an Airbus
+old	cv	listenbrainz	L IH1 S T EH N B R EY N Z	being used for AcousticBrainz and ListenBrainz.
+old	news	listener's	L IH1 S T EH N ER S	he station will be identifying the listener's country of origin based on th
+old	cv	lives	L IH1 V Z	God works in our lives.
+old	story	lodger	L AA1 JH R	Yon lodger of yours is dead, and your mo
+old	news	lodhi	L AA1 D HH IH	Lodhi, a 36 year old Pakistani immi
+new	news	lt	EH2 L T IY1	remaining rebel troops lead by the Lt.
+old	news	lt	L T	remaining rebel troops lead by the Lt.
+new	news	maccabi	M AE1 K AH B AY2	uad scheduled to face Israeli team Maccabi Tel Aviv in a Champions Leagu
+old	news	maccabi	M AE1 K K AE B IH	uad scheduled to face Israeli team Maccabi Tel Aviv in a Champions Leagu
+old	news	magdalene	M AE1 G D AH L IY2 N	ing the Pope is about the infamous Magdalene laundries, religious-run work
+new	news	magdalene	M AE1 G D AH L IY2 N	ing the Pope is about the infamous Magdalene laundries, religious-run work
+new	news	magnox	M AE1 N Y AA K S	rocesses fuel from Britain's older Magnox reactors).
+old	news	majeed	M AE1 JH IY D	g a severe and fatal head injury," Majeed said.
+new	news	majeed	M EY1 JH IY D	g a severe and fatal head injury," Majeed said.
+new	news	maman	M AE1 M AH N	cond half, and Indonesian defender Maman Abdurrahman made a precise sl
+old	news	manado	M AE1 N AE D AA	urabaya, on the island of Java, to Manado on the island Sulawesi.
+old	cv	manoeuvres	M AE1 N AA EH AH V R EH S	By his manoeuvres on the platform this afternoo
+old	news	marginalise	M AA1 R JH IH N AE L AY S	peech, the king said "we refuse to marginalise women in society in all roles
+old	story	marionette	M AA1 R IH AA N EH T	the shame, the despair of the poor Marionette.
+old	cv	marvelled	M AA R V EH1 L D	He marvelled at his mother’s hardness.
+old	story	matai	M AE1 T EY	not understand then the meaning of Matai Shang's rage or Phaidor's ple
+old	news	meehan's	M IY1 HH AE N S	Meehan's pledge to only run four terms
+old	news	menindee	M EH1 N IH N D IY	on his family's sheep station near Menindee.
+old	story	merchantman	M ER1 K HH AE N T M AE N	pirates knew not whether she was a merchantman or man of war.
+old	news	merenciano	M ER1 EH N S IH AE N AA	final match against Spain's Monica Merenciano Herrero at the ExCeL centre i
+old	news	messi	M EH1 S IH	Messi was fouled around the 81 minu
+old	cv	messybrainz	M EH1 S IH B R EY N Z	MessyBrainz is currently being used for A
+old	cv	mewed	M UW1 EH D	came more and more distracted, and mewed dreadfully.
+old	news	mian	M IH1 AE N	Muhammad Mian Soomro, as chairman of the Se
+old	news	mikati	M IH1 K AE T IH	in by the new Prime Minister Najib Mikati, is a step which allows for M
+old	news	milepost	M IH1 L EH P AA S T	on occurred south of Phoenix, near milepost 173 on Interstate 10.
+old	news	misreporting	M IH1 S R EH P AO R T IH NG	"There was some major misreporting and Chinese whispers.
+old	cv	mister jingle's	M IH1 S T ER JH IH1 NG L EH S	Mr. Jingle’s doubts were resolved.
+old	news	mobilised	M AA1 B IH L IH S EH D	signs such as "free hug" and "all mobilised against hateful and reactiona
+old	news	molossian	M AA1 L AA S IH AE N	Do you consider yourself a Molossian or an American?
+new	story	montfermeil	M AA N T F ER1 M AY2 L	treasures buried in the forest of Montfermeil.
+old	news	morsi	M AO1 R S IH	al Muallem to walk out in protest, Morsi called the Syrian regime "opp
+old	news	motorway	M AA1 T AO R W EY	to the Ethiopian News Agency, the motorway is to be completed by 2014.
+old	news	motorways	M AA1 T AO R W EY S	stent approach is needed (on other motorways the Highways agency is adding
+old	news	mountaineering	M AW1 N T IH N IH2 R IH NG	as a fine person who guided Indian mountaineering to a greater height," said Mo
+old	news	mourinho	M AW1 R IH N HH AA	Chelsea FC and Jose Mourinho have "parted company" today.
+old	news	muallem	M AH1 AE L EH M	d Syrian foreign minister Walid al Muallem to walk out in protest, Morsi
+new	news	muallem	M UW AO1 L AH M	d Syrian foreign minister Walid al Muallem to walk out in protest, Morsi
+old	news	mukuru	M AH1 K ER AH	A mission hospital in the Mukuru kwa Njenga district of Nairob
+old	news	murthadha	M ER1 TH AE D HH AE	Also speaking to the Daily Times, Murthadha Hassan Ali said, "The importa
+old	news	mutambara	M AH1 T AE M B AA R AE	Mutambara led a breakaway faction of ne
+new	news	mutambara	M Y UW2 T AH M B AA1 R AH	Mutambara led a breakaway faction of ne
+old	news	muttahida	M AH1 T AE HH IH D AE	Pakistani Pak Sarzameen Party and Muttahida Qaumi Movement, something bot
+new	news	muttahida	M AH2 T AH HH IY1 D AH	Pakistani Pak Sarzameen Party and Muttahida Qaumi Movement, something bot
+old	news	mysore	M IH1 S AO R	w which ran the Tippu Express from Mysore to Bangalore on Thursday.
+old	news	mysuru	M IH1 S ER AH	Allow me to congratulate Mysuru Division for this all-women c
+new	news	mysuru	M IY SH UH1 R UW	Allow me to congratulate Mysuru Division for this all-women c
+old	news	n o r ay d	EH1 N OW1 AA1 R EY1 D IY1	US 60 in Ellsinore, Missouri, but NORAD spokesman Mike Kucharek said
+old	news	nangarhar's	N AE1 NG AA R HH AA R S	A spokesperson for Nangarhar's governor said in a statement,
+old	news	nani	N AE1 N IH	Both Nani and Antoine Griezmann missed
+new	news	naoto	N AA OW1 T OW	to seven international newspapers, Naoto Kan, the Japanese prime minis
+old	news	naoto	N AE1 AA T AA	to seven international newspapers, Naoto Kan, the Japanese prime minis
+old	story	napishtim	N AE1 P IH SH T IH M	Gilgamesh spake unto p i r napishtim and said: "I was suddenly ove
+old	news	nazahuang	N AE1 Z AE HH AH AE NG	In another nearby village, Nazahuang, chickens scuttle in and out
+old	story	neelie's	N IY1 L IY S	I do think, mr Armadale, that Miss Neelie's position deserves our sympath
+old	news	neoliberalism	N EH1 AA L IH B ER AE L IH S M	rican influency in the region, the neoliberalism and the globalization.
+old	story	nightingales	N AY1 T IH NG AE L EH S	Goldenhair and tell her about the nightingales' fountain.
+old	story	nikkolon	N IH1 K AA L AA N	As a matter of form, Lord Nikkolon, will you take a vote? His Im
+old	news	ninewells	N IH1 N UW EH L S	w are being flown by helicopter to Ninewells Hospital in Dundee.
+old	news	niue	N IH1 UW	to vote for the 20 members of the Niue Assembly – 90% of the island'
+old	story	nomes	N AA1 M EH S	ng them Kaliko must take a hundred nomes and search for the escaped pr
+new	news	nyon	N AY1 AH N	ampions League were drawn today in Nyon, Switzerland.
+old	news	nyon	N IH1 AA N	ampions League were drawn today in Nyon, Switzerland.
+old	news	oban	AA1 B AE N	wing a derailment on the Glasgow – Oban railway.
+old	cv	objects	AA1 B JH EH K T S	He objects to the tunic. He is right.
+old	story	obliquity	AA1 B L IH K W IH T IY	ts distance, its excentricity, the obliquity of its orbit, its position at
+old	story	oblongs	AA1 B L AA NG S	ch lay beneath them in squares and oblongs of fire.
+old	story	odours	OW1 D ER S	O pure odours around me!
+new	story	odours	OW1 D ER S	O pure odours around me!
+old	cv	offence	AA1 F EH N S	He took offence at the slightest show of init
+old	news	oglaigh	AA1 G L EY G HH	creation of two new organizations, Oglaigh na hEireann (Irish Gaelic for
+new	news	oglaigh	OW G L EY1	creation of two new organizations, Oglaigh na hEireann (Irish Gaelic for
+old	cv	organiser	AO1 R G AE N IH S ER	He is the organiser — the organiser of the revolt
+old	cv	organiser	AO1 R G AE N IH S ER	He is the organiser — the organiser of the revolt
+old	cv	organising	AO1 R G AE N IH S IH NG	I must go down at once and begin organising.
+old	cv	osiris	AA1 S ER IH S	ncient king resembles the Egyptian Osiris.
+old	cv	osiris	AA1 S ER IH S	Osiris was the greatest and most pop
+old	cv	osiris	AA1 S ER IH S	s case the king is identified with Osiris.
+old	news	ouagadougou's	AW1 AE G AE D AW G AW S	an urgent need for these things," Ouagadougou's mayor Simon Compaore said.
+old	news	over emphasised	OW1 V ER EH1 M F AE S IH S EH D	mportance of such a visit can't be over-emphasised in days when reading habits a
+old	news	overan	AA1 V ER AE N	s Flight 3054, an Airbus A320 that overan the runway at Congonhas-São P
+new	news	overan	OW1 V ER AH N	s Flight 3054, an Airbus A320 that overan the runway at Congonhas-São P
+old	story	overcome	OW1 V ER K AH2 M	that there were only eight days to overcome the difficulties.
+old	story	overcome	OW1 V ER K AH2 M	apishtim and said: "I was suddenly overcome by sleep....
+old	cv	overflowing	OW1 V ER F L OW2 IH NG	lust for revenge they possessed to overflowing.
+old	news	oversee	OW1 V ER S IY2	t there was no independent body to oversee and hear complaints about com
+old	story	overtrump	AA1 V ER T R AH M P	there isn't one which we couldn't overtrump.
+old	news	overturning	OW1 V ER T ER2 N IH NG	educed the risks of derailment and overturning.
+new	news	p t pcdo b	P IY1 T IY1 AH D UW1 B IY1	The Brazilian students who are in Cuba
+old	news	packer's	P AE1 K K ER S	handed official confirmation of Mr Packer's death at 68.
+old	cv	paracetamol	P AA1 R AE S EH T AE M AA L	Have you got any paracetamol?
+old	news	paralympics	P AA1 R AE L IH M P IH K S	ExCeL centre in the second day of Paralympics competition.
+old	news	paraphrased	P AA1 R AE F R AE S EH D	cannot be translated verbatim, was paraphrased from a Russian proverb.
+old	cv	parasynthesis	P AA1 R AE S IH N TH EH S IH S	t is said that synthesis does, and parasynthesis does not affect the accent
+new	cv	parasynthesis	P EH1 R AH S IH2 N TH AH S AH S	t is said that synthesis does, and parasynthesis does not affect the accent
+old	news	passersby	P AE1 S ER Z B IY	rate the means by which he records passersby for voice samples in his musi
+new	news	passersby	P AE1 S ER Z B IY	rate the means by which he records passersby for voice samples in his musi
+old	cv	pauperized	P AO1 P ER IH Z EH D	enth part of our population we see pauperized.
+old	story	pawnbroker	P AO1 N B R AA K ER	's window, father must have been a pawnbroker, or how could these people do
+old	news	pcdob	P K D AA1 B	e in Cuba were selected by the PT, PCdoB, and MST.
+old	story	pecked	P EH1 K K EH D	bread on the ground, and the wrens pecked it, and chirruped and chirped
+old	news	pentanediol	P EH1 N T AE N EH D IH AA L	tain a non-toxic chemical known as 1,5-pentanediol, but instead 1,4-butanediol,
+old	news	pentobarbital	P EH1 N T AA B AA R B IH T AE L	te last year,  the US began to use pentobarbital as a substitute.
+old	cv	personage	P ER1 S AA N EY JH	e estimation of the people no mean personage.
+old	story	personages	P ER1 S AA N AE JH EH S	was such a success that important personages smiled on her and asked her t
+new	story	personages	P ER1 S AH N EY2 JH AH Z	was such a success that important personages smiled on her and asked her t
+old	story	phaidor's	F EY1 D AO R S	e meaning of Matai Shang's rage or Phaidor's pleasure, but I knew that nei
+old	news	piraquara	P ER1 AE K W AA R AE	Sunday broke a guarding wall of a Piraquara prison, prompting at least 21
+old	cv	piteously	P IH1 T EH AW S L IY	I don’t know, my boy,” she replied piteously.
+old	news	platyrrhines	P L AE1 T IH R HH IH N EH S	gus) or the new world anthropoids (Platyrrhines) similar rights.
+new	news	plekanec	P L AH K AE1 N IH K	Tomas Plekanec scored on an early Canadiens
+old	news	plekanec	P L EH1 K AE N EH S	Tomas Plekanec scored on an early Canadiens
+old	news	plos	P L AA1 S	s published details in the journal PLoS ONE.
+old	news	pluriel	P L ER1 IY L	al," said vice-president of Quebec Pluriel, Lydie Olga Ntap.
+old	cv	polymerizing	P AA1 L IH M ER IH Z IH NG	Sodium is a general polymerizing agent for this class of mater
+old	story	pomona's	P AA1 M AA N AE S	"Phillips, Pomona's bard, the second thou Who nob
+old	cv	post mortems	P OW1 S T M AO1 R T AH M Z	Post-mortems show the cause of death.
+new	cv	post mortems	P OW1 S T M AO1 R T AH M Z	Post-mortems show the cause of death.
+new	cv	potsherd	P AA1 SH ER D	He must eat it with the help of a potsherd.
+old	cv	prepossessing	P R EH1 P AA S EH S IH NG	Now, you know, so very prepossessing in the lady with the veil!
+old	news	presenter	P R EH1 Z AH N T ER	larkson, a motor journalist and TV presenter from the UK.
+old	news	pricewaterhousecoopers	P R IH1 S UW AE T ER HH AW S EH K UW P ER S	PricewaterhouseCoopers (PwC), the firm declared admi
+old	cv	priestesses	P R IY1 S T EH S EH S	The priestesses gave chase to it, running rou
+old	cv	productiveness	P R AA1 D AH K T IH V EH N EH S	As the productiveness of one sort declines, a newer
+old	cv	programmes	P R AA1 G R AE M EH S	I find radio programmes more interesting than televis
+old	cv	programmes	P R AA1 G R AE M EH S	I find radio programmes more interesting than televis
+old	story	promotive	P R AA1 M AA T AY V	rdance with its early history, and promotive of true liberty.
+old	cv	pungency	P AH1 NG EH N S IY	The pungency of the pepper is supposed to
+old	story	purgative	P ER1 G AE T AY V	his stuff would in itself act as a purgative, but it does more, it abnorma
+old	cv	pushbike	P AH1 SH B AY K	als by cycling to the shops on her pushbike
+old	news	pwc	P W S	PricewaterhouseCoopers (PwC), the firm declared administr
+old	news	qahtani	AE1 HH T AE N IH	op a one-on-one opportunity for Al Qahtani on seventy-eight minutes.
+old	news	qaumi	AO1 M IH	Pak Sarzameen Party and Muttahida Qaumi Movement, something both orga
+old	news	quackistan	K W AE1 K K IH S T AE N	iated with their credit cards were Quackistan or something, they were in su
+old	news	rajhamundry	R AE1 JH HH AE M AH N D R IY	ats arrived from Visakhapatnam and Rajhamundry.
+new	news	rajhamundry	R EY1 JH AH M AH N D R IY	ats arrived from Visakhapatnam and Rajhamundry.
+old	news	rajoy	R AE1 JH OY	During the campaign, Rajoy often criticized his Socialis
+old	cv	ranbir	R AE1 N B ER	Subhash Chandra Bose written by Dr Ranbir Singh Dahiya was released.
+new	cv	ranbir	R AE1 N B ER	Subhash Chandra Bose written by Dr Ranbir Singh Dahiya was released.
+old	story	rapturously	R AE1 P T ER AW S L IY	greatly amused, and applauded him rapturously.
+old	cv	reanimates	R IY1 N IH M AE T EH S	A Brahman reanimates the body of a king by conveyi
+new	cv	recoils	R IY1 K OY2 L Z	The soul recoils from food at such a moment, m
+old	news	recommissioned	R EH1 K AA M IH S IH AA N EH D	ikely that Invincible will ever be recommissioned into the Royal Navy.
+old	cv	recomposing	R EH1 K AA M P AA S IH NG	Recomposing himself on the sofa like the
+old	news	records	R AH K AO1 R D Z	ide since the city started keeping records in 1872.
+old	story	reenforcing	R IY1 N F AO R S IH NG	d the red men came a great body of reenforcing yellow warriors.
+old	news	reprocesses	R EH1 P R AA S EH S EH S	R and PWR reactors. (Another plant reprocesses fuel from Britain's older Mag
+new	news	reqs	R EH1 K S	e, too (deals with username change reqs).
+old	news	reqs	R EH1 S	e, too (deals with username change reqs).
+old	story	retort	R IY1 T AO2 R T	"An entertaining retort, in the narrow and deductive
+new	story	retort	R IY1 T AO2 R T	"An entertaining retort, in the narrow and deductive
+old	cv	ricardo's	R IH1 K AA R D AA S	d stretched out his hand and shook Ricardo's warmly.
+old	story	ridin	R IH1 D IH N	cum out on hoss back and commenced ridin' around.
+old	cv	ripest	R IH1 P EH S T	One of his ripest.
+old	news	rodong	R AA1 D AA NG	North Korean state-run newspaper Rodong Sinmun reported yesterday tha
+old	news	roethlisberger	R AA1 EH TH L IH S B ER JH ER	d around 10:30 p.m. confirmed that Roethlisberger successfully underwent seven
+new	news	roethlisberger	R IY1 TH L IH S B ER G ER	d around 10:30 p.m. confirmed that Roethlisberger successfully underwent seven
+old	cv	romanticisms	R AA1 M AE N T IH S IH S M S	Spare me your absurd romanticisms and sentimentalities.
+old	news	rudolfo	R AH1 D AA L F AA	parents recently burned copies of Rudolfo Anaya's "Bless Me, Ultima" af
+old	story	ruggedo	R AH1 G EH D AA	"Well," replied Ruggedo, "I like you.
+old	story	ruggedo	R AH1 G EH D AA	"Not so, Ruggedo.
+old	news	rugova's	R AH1 G AA V AE S	A statement issued by President Rugova’s Office said the public would
+old	news	rusthoven	R AH1 S TH AA V EH N	hot ball well and rebounded well." Rusthoven had 21 points and seven rebou
+old	news	ryu	R IH1 AH	r that week, city councilman David Ryu announced city plans to demol
+old	news	sackcloth	S AE1 K K K L AA TH	ause to throw up our hands, wear a sackcloth and ashes or beat ourselves w
+new	news	sackey	S EY1 K IY	d ball, before passing out to Paul Sackey, who sprinted through for the
+old	story	salamis	S AH L AA1 M IY Z	d stands in the temple of Venus at Salamis, in the exact form of the lad
+new	story	salamis	S AH L AA1 M IY Z	d stands in the temple of Venus at Salamis, in the exact form of the lad
+old	news	samoans	S AE1 M OW N S	American Samoans, unlike people born in the fi
+old	story	sapient	S AE1 P IY N T	Every sapient being shall be equally protec
+old	news	satish	S AE1 T IH SH	of Andhra Pradesh; location of the Satish Dhawan Space Centre.
+new	news	satish	S EY1 T IH SH	of Andhra Pradesh; location of the Satish Dhawan Space Centre.
+old	news	schembechler's	S K HH EH1 M B EH K HH L ER S	Schembechler's record in 26 years of coachin
+new	news	schembechler's	SH EH1 M B AH CH L ER Z	Schembechler's record in 26 years of coachin
+old	cv	schoolmistress	S K HH UW1 L M IH S T R EH S	She was a schoolmistress in her younger days.
+new	news	sebastian pinera	S AH B AE1 S CH AH N P IH N EH1 R AH	itución, Talcahuano, and Lebu," by Sebastián Piñera at 10:45 local time (13:45 UT
+old	news	sebastian pinera	S AH B AE1 S CH AH N P IH1 N ER AE	itución, Talcahuano, and Lebu," by Sebastián Piñera at 10:45 local time (13:45 UT
+old	news	seceretary	S EH1 S ER EH T AA R IY	Seceretary of State Condoleezza Rice pro
+old	cv	seethed	S IY1 TH EH D	Her whole being seethed with shame and anger and humi
+old	cv	sentimentalities	S EH1 N T IH M EH N T AE L IH T IY S	re me your absurd romanticisms and sentimentalities.
+old	news	separate	S EH1 P ER EY2 T	land branches of both parties held separate meetings where the proposal t
+old	news	separate	S EH1 P ER EY2 T	wo ambulances were attacked in two separate incidents with objects being
+old	cv	shamefaced	SH AE1 M EH F AE S EH D	le shower long grass stalks at the shamefaced and dripping couple.
+old	news	sharia	SH AA1 R IY AH	iety in all roles that comply with sharia" and so made the decision "to
+old	news	shura	SH ER1 AE	decision "to involve women in the Shura Council as members, starting
+old	news	siamangs	S IH1 AE M AE NG S	e lesser apes gibbons (Hylobates), siamangs (Symphalangus) or the new wor
+old	news	sinaloa	S IH1 N AE L OW	ican army were deployed throughout Sinaloa.
+old	story	slade's	S L AE1 D EH S	ill hidden from view, but he heard Slade's whistle calling to his men.
+old	story	slumbers	S L AH1 M B ER S	But their slumbers were invaded by a swarm of mo
+old	news	snicket's	S N IH1 K K EH T S	he Jim Carrey family comedy Lemony Snicket's A Series of Unfortunate Event
+old	cv	sometimes	S AH M T AY1 M Z	Sometimes trade-offs are made when proj
+old	cv	sometimes	S AH M T AY1 M Z	Sometimes her dreams were filled with v
+old	cv	sometimes	S AH M T AY1 M Z	I sometimes feel like I'm wrestling in th
+old	story	soot's	S UW1 T S	Soot's River.--Good camp.
+old	news	sriharikota	S R IH1 HH AA R IH K AA T AE	This is the category for  Sriharikota, an island off the coast of t
+old	cv	stammered	S T AE1 M ER EH D	‘To the bottom of the park,’ she stammered.
+old	news	states's	S T AE1 T EH S	London, England— The United States's Cynthia Paige Simon was quick
+old	news	stereoscopic	S T ER1 EH AA S K AA P IH S	These will enable stereoscopic observation of solar flares i
+old	news	steroid	S T ER OY1 D	uiry Francis spoke about Johnson’s steroid use saying that "He could dec
+new	news	steroid	S T ER OY1 D	uiry Francis spoke about Johnson’s steroid use saying that "He could dec
+old	story	superintendence	S AH1 P ER IH N T EH N D EH N S	to discontinue even this harmless superintendence of her actions, if there isn'
+old	cv	suppressions	S AH1 P R EH S IH AA N S	He had dangerous suppressions of breath.
+old	news	surabaya	S ER1 AE B EY AE	7-400 went missing, in flight from Surabaya, on the island of Java, to Ma
+old	news	suspect's	S AH S P EH1 K T S	After the suspect's discovery and subsequent surr
+new	news	suspect's	S AH S P EH1 K T S	After the suspect's discovery and subsequent surr
+old	news	symbolising	S IH1 M B AA L IH S IH NG	t seven locations across the city, symbolising the seven hills on which anci
+old	news	t here	T IY1 HH IY1 R	mmentator at the BBC, stated that "[t]here was just something about the
+old	news	talabani	T AE1 L AE B AE N IH	Iraqi president Jalal Talabani is personally opposed to capi
+old	news	talcahuano	T AE1 L K AE HH AH AE N AA	asta [sic], Caldera, Constitución, Talcahuano, and Lebu," by Sebastián Piñe
+old	news	tamil	T AH M IH1 L	s that would have been sent to the Tamil Tigers in Sri Lanka.
+old	talk	tea's	T IY1 S	I'll wind this up now, my tea's getting cold.
+old	cv	tears	T EH1 R Z	Tears never yet wound up a clock, o
+old	story	tears	T EH1 R Z	he burial brought a sudden mist of tears into her lovely eyes.
+old	story	tears	T EH1 R Z	ian who asked him the cause of his tears.
+old	cv	terrifyingly	T ER1 R IH F IH IH NG L IY	For we were so domestic, he so terrifyingly cosmopolitan.
+old	news	teviot	T EH1 V IH AA T	he state cabinet's decision to dam Teviot Brook and the Mary River.
+old	news	thiopental	TH IH1 AA P EH N T AE L	After sodium thiopental became scarce in the US late
+new	news	tholins	DH OW1 L IH2 N Z	Some of them grow to tholins.
+old	news	tholins	TH AA1 L IH N S	Some of them grow to tholins.
+old	cv	timekeepers	T IH1 M EH K IY P ER S	All timekeepers must be accompanied by a cert
+new	news	tippu	T IH1 P Y UW	omen crew — the crew which ran the Tippu Express from Mysore to Bangal
+old	cv	tobacconists	T AA1 B AE K K AA N IH S T S	He went to the tobacconists to buy a packet of cigarettes
+old	news	touchline	T AW1 K HH L AY N	, which came in centimetres of the touchline, was converted from the sidel
+old	story	transfigured	T R AE1 N S F IH G ER EH D	Changed and transfigured the crew of the wily Ulysses.
+new	story	transfigured	T R AE2 N Z F IH1 G Y ER D	Changed and transfigured the crew of the wily Ulysses.
+new	news	tsvangirai's	T S V AE1 N JH ER AY2 Z	his faction with 10 seats against Tsvangirai's 99.
+old	news	tsvangirai's	T S V AE1 NG ER EY S	his faction with 10 seats against Tsvangirai's 99.
+old	news	tudela	T AH1 D EH L AE	The archbishop of Pamplona and Tudela, Fernando Sebastián, opposed
+old	cv	tumour	T AH1 M AW R	“Is it really a tumour?” he asked.
+old	news	tuomioja	T AH1 AA M IH AA JH AE	st were the foreign minister Erkki Tuomioja and the education minister Tu
+new	news	tuula	T UW Y UW1 L AH	uomioja and the education minister Tuula Haatainen.
+old	cv	twiddled	T W IH1 D L EH D	If I twiddled my fingers, it was merely to
+old	news	u e f ay	Y UW1 IY1 EH1 F EY1	hird qualifying round pairs of the UEFA Champions League were drawn t
+new	news	u s indopacom	Y UW1 EH1 S IH N D AA1 P AH K AH M	sit to the country as commander of US-INDOPACOM, Manila Bulletin reported.
+old	news	u s indopacom	Y UW1 EH1 S IH1 N D AA P AE K AA M	sit to the country as commander of US-INDOPACOM, Manila Bulletin reported.
+old	news	ul fitr	Y UW1 EH1 L F IH1 T R	It lasts till Eid ul-Fitr or the next new moon.
+new	news	ul fitr	Y UW1 EH1 L F IH1 T R	It lasts till Eid ul-Fitr or the next new moon.
+old	news	un	AH1 N	Under UN Resolution 1701 15,000 intern
+old	cv	unappreciative	AH1 N AE P R EH S IH AE T AY V	The reviews are cold and unappreciative.
+new	cv	unappreciative	AH2 N AH P R IY1 SH IY EY2 T IH V	The reviews are cold and unappreciative.
+new	cv	unity	Y UW N AY1 T IY	The long time lapse destroys the unity of the action.
+old	story	unpropitious	AH1 N P R AA P IH T IH AW S	ing after starting on a journey is unpropitious.
+old	story	unreproved	AH1 N R EH P R AA V EH D	Should such men go unreproved, unchecked, by wandering baro
+old	cv	unserious	AH1 N S ER IH AW S	I am finding an excuse for every unserious person under the sun.
+old	talk	update	AH P D EY1 T	Thanks for the update. Could you resend the invoice
+old	talk	upset	AH1 P S EH2 T	What's wrong? You look upset.
+old	news	upset	AH1 P S EH2 T	g results, "Some girls seemed more upset when they weren't pregnant th
+old	cv	urns	ER1 N S	The necropolis in which these urns were found must be very ancie
+new	news	usd	AH2 S T	is too expensive though, charging USD$650,000 for an appearance, and her pr
+old	news	use	Y UW1 Z	ncis spoke about Johnson’s steroid use saying that "He could decide
+old	news	use	Y UW1 Z	n any of the conditions of ecstasy use.
+old	news	use	Y UW1 Z	eived credit for the invention because of his position as head of th
+new	news	use	Y UW1 Z	ncis spoke about Johnson’s steroid use saying that "He could decide
+old	story	veneering	V EH1 N IY R IH NG	'I asked Veneering.'
+old	story	veneering	V EH1 N IY R IH NG	Mrs Veneering; never saw such velvet, say t
+old	cv	verandah	V ER1 AE N D AE HH	We'll try the verandah.
+old	news	vi	V AY1	orge Medal by the late King George VI of the United Kingdom.
+old	talk	viewings	V IY1 W IH NG S	Yes, we have viewings on Thursday afternoon and Sat
+old	news	visakhapatnam	V IH1 S AE K HH AE P AE T N AE M	special rescue boats arrived from Visakhapatnam and Rajhamundry.
+old	cv	visualises	V IH1 S AH AE L IH S EH S	It visualises and explains the steps taken
+old	news	vittori	V IH1 T AO R IH	pants of the station launched with Vittori from Baikonur April 14.
+old	news	vittori	V IH1 T AO R IH	ace Agency (ESA) Astronaut Roberto Vittori of Italy will be joining them
+old	news	w e	D AH1 B AH L Y UW IY1	ment was broadcast on television; "[w]e express our condolences for t
+old	news	websidestory	W EH1 B S IH D EH S T AO R IY	on May 10 by web analytics company WebSideStory estimates usage in the United
+old	cv	whhen	W HH EH1 N	Whhen the new moon appears, boys mu
+old	news	wikileaks	W IH1 K IH L IY K S	ing's Twitter account, and that of WikiLeaks (@wikileaks), the following t
+old	news	wikileaks	W IH1 K IH L IY K S	er account, and that of WikiLeaks (@wikileaks), the following three account
+old	news	wikileaks	W IH1 K IH L IY K S	r discussion of issues relating to Wikileaks.
+old	news	wikinews	W IH1 K IH N UW S	With Wikinews, Parker discussed his decisio
+old	news	wiredfire	W ER1 EH D F ER	WiredFire, in an interview with Rickard
+old	story	withholds	W IH1 TH HH OW2 L D Z	ces for what either brings near or withholds the unknown.
+new	story	withholds	W IH1 TH HH OW2 L D Z	ces for what either brings near or withholds the unknown.
+old	news	wittels	W IH1 T EH L S	Fans of Wittels also paid tribute to him.
+old	cv	wobbles	W AA1 B L EH S	The pot wobbles in comfortable notes.
+old	cv	woodcourt	W UW1 D K AW R T	Her gratitude to you, Mr. Woodcourt, is delightful.
+old	news	worcester's	W AO1 R S EH S T ER S	not contain a single image of the Worcester's Buttonquail.
+old	news	workhouses	W AO1 R K HH AW S EH S	Magdalene laundries, religious-run workhouses for women in Ireland that exi
+new	cv	wound	W UW1 N D	The Monkey wound many coils about his body.
+new	cv	wound	W UW1 N D	Tears never yet wound up a clock, or worked a steam
+old	cv	wrappings	R AE1 P IH NG S	It is taken from its wrappings and placed in the doorway.
+old	story	wrens	R EH1 N S	their bread on the ground, and the wrens pecked it, and chirruped and
+old	story	wrens	R EH1 N S	And the wrens said:
+old	news	yachvili	Y AE1 K HH V IH L IH	erted from the sideline by Dimitri Yachvili, taking Biarritz to seven poi
+new	news	yachvili	Y AH K V IY1 L IY	erted from the sideline by Dimitri Yachvili, taking Biarritz to seven poi
+old	news	yamnotri	Y AE1 M N AA T R IH	rivers originate from Gangotri and Yamnotri glaciers, and are considered
+old	story	zaluski	Z AE1 L AH S K IH	"Why, I don't profess to like mr Zaluski," he said.
+old	news	zehrensdorf	Z EH1 HH R EH N S D AO R F	ael Glos and visited a cemetery in Zehrensdorf to pay homage to Indian soldi
+old	cv	houses	HH AW1 S AH Z	
+old	cv	houses	HH AW1 S AH Z	
+old	news	houses	HH AW1 S AH Z	
+old	story	houses	HH AW1 S AH Z	
