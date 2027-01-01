@@ -1,5 +1,7 @@
 # Proprioceptive muscle policy
 
+[Pixelbook training through 1028 and reward audit](host-credit.md) · [Independent review of live and replayed control](../ana-independent-review-20270101.md)
+
 [Quiet stance review at rounds 980 and 1008](stance-review.md) · [Local sensory experiments and paired checks](feedback-search.md) · [Manual WebMCP trials](../webmcp-ctrnn-manual-mode.md)
 
 [One-time motif initialization after round 172](motifs.md) · [Paired measurements](motif-comparison.json)
