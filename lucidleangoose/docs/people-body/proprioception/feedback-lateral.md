@@ -130,7 +130,7 @@ Test rule for this stand-3, written before its test: the four conditions of the 
 
 ## Stand-3 result
 
-[Held-out and push data](cma/stand-3-heldout.json), [wind data](cma/stand-3-wind.json). Same conditions for both recipes. All conditions of the rule are met; the picture is checked on publication.
+[Held-out and push data](cma/stand-3-heldout.json), [wind data](cma/stand-3-wind.json). Same conditions for both recipes. All conditions of the rule are met. The [picture of the built page](cma/stand-3.png) at 4 s shows no new fault, and the live weights match the repository file.
 
 | | stand-2 | stand-3 |
 | --- | ---: | ---: |
