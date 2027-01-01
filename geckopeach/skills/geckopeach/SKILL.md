@@ -2786,4 +2786,6 @@ Persons with `words: 2` use `engine/words.js` round the old `readText`; all othe
 - **After each repair run 5,000 sentences old against new and read each changed word.** Three of the worst new faults came from a good rule at a wrong place.
 - **The sound depends only on words, sounds and marks.** If these are the same, the samples are the same. So a front end can be compared without rendering.
 - **Recognisers guess common words from the sentence** ("records", "lives"); they see a repair best in rare words and names.
+- **A new default for a word with two sounds breaks common phrases** ("where Tom lives", "I have to read this"): the first round had 2 to 3.5 % of its changes from right to wrong, and its own 5,000 sentences (read-aloud and news) did not show it. Use everyday speech, and a sign near the word, before you leave the old sound. `scripts/gold.py` counts 162 such words against labels of people: 67 -> 81 -> 90 %. `check/must.mjs` holds 42 phrases that must stay right.
+- **A new text source always shows new faults:** talks 2.8 %, then chat 1.0 %, then Tatoeba 0.6 % from right to wrong. Look at each source one time, write the number down, then repair.
 - GitHub Pages does not pack `.bin` files; count them at full size.

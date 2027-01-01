@@ -1,9 +1,37 @@
 # Words said wrongly in everyday text (started 1 January 2027, 02:40 UTC)
 
-Branch `wip/geckospeach-words` = `wip/geckospeach-melody-ear-check`. Start: the live engine `snapshots/people-live-23/engine/` of master, persons `womanask2`, `manask2`. Marks: M measured, R read, I inferred, N not tested.
+Branch of the first round: `wip/geckospeach-words` = `wip/geckospeach-melody-ear-check`; of the second round: `wip/geckospeach-words2`. Start: the live engine `snapshots/people-live-23/engine/` of master, persons `womanask2`, `manask2`. Marks: M measured, R read, I inferred, N not tested.
 **No person has listened to this.** Sections 1 to 5 were written and pushed before any number of this work.
 
-## Results in short (written at the end)
+## Results in short (after the second round)
+**No person has judged this. The faults were judged by one computer reader, who knew which form was new.** All numbers M, if not marked.
+
+The first round repaired much, but it broke common phrases that were right before ("where Tom lives", "I have to read this"). An independent check found this ([check.md](check.md)). The second round repairs it.
+
+| | voice of people-live-23 | first round | second round |
+|---|---|---|---|
+| sentences of the check that must be right, of 42 | 40 | 3 | **42** |
+| 162 words with two sounds, labels of people (about 90 places each; used for choosing) | 67 % | 81 % | **90 %** |
+| the same words, other places, looked at once (1,614) | 66 % | 81 % | **89 %** |
+| wrong words in 1,000, set B of the first round (35,563 words) | 11.1 | 1.2 when frozen; about 1.0 as published | about 0.9 |
+
+- **From right to wrong, in texts that nobody had used:**
+
+| text, looked at once | words | changed places | right before, wrong now | share |
+|---|---|---|---|---|
+| first look: talks and letters (MultiNLI) | 98,203 | 644 | 18 | **2.8 %: limit of 1 % not met** |
+| second look, after repairs: chat and orders (Topical-Chat, Taskmaster-1) | 329,805 | 4,523 | about 45 | **1.0 %: at the limit** |
+| other half of Tatoeba, after more repairs | 786,386 | 4,144 | about 25 | **0.6 %** |
+
+  The second look has a margin of about 0.3 points (2 SE), so it does not prove that the share is under 1 %. 18 of its 45 were one word, "havent" without an apostrophe; this is repaired. In words with two sounds alone the share is higher: 19 of 564 (3.4 %) in the chat, 21 of 1,173 (1.8 %) in Tatoeba.
+- **From wrong to right:** in 200 changed places of the chat, chosen by chance, about 150 went from wrong to right, 30 are small or neutral changes, 20 are wrong in both forms (names, typing faults), and at most 1 went from right to wrong.
+- **Nothing else moves:** 4,000 of 4,997 sentences have exactly the same words, sounds and marks; 60 of them as sound: the same samples. 45 older persons, 90 comparisons: the same samples.
+- **Cost:** the page sends 5.2 KB more than in the first round (limit 5 KB; 101 KB more than people-live-23). Without packing it is 13 KB more than in the first round. First sound in Chromium 132 to 157 ms. A text of 6,000 words: 19 ms.
+- **Repair:** one function for "verb or noun" that looks for signs near the word, and special rules for 28 words; 44 more list words. Section 11.
+- **Still wrong:** about 1 word in 1,000, in news 2: sections 9 and 11.
+- **Page folder:** `bash scripts/page.sh <empty folder>`. page-check passes. Not published.
+
+## Results of the first round (kept as written)
 **No person has judged this. The faults were judged by one computer reader, who knew which form was new.** All numbers M, if not marked.
 - **Before:** the newest voices said 11.1 words in 1,000 wrong (393 of 35,563 words, 2,890 new sentences). **Now: 1.2 (43).** Difference -9.8 (SE 0.5). Sentences with a wrong word: 11.9 % before, 1.5 % now.
 
@@ -117,4 +145,57 @@ Trial (`scripts/four-words.py`, 20 questions of four short words, level against 
 - N: the ear of a person, Safari, an iPhone, other kinds of text (chat with many errors, poems, lists, source code).
 
 ## 10. Sources
+Second round: Wikipedia Homograph Data (Google, Apache-2.0), for choosing and the count. Tatoeba (CC BY 2.0), Common Voice (CC0), Wikinews (CC BY 2.5): choosing. MultiNLI, parts from the Open American National Corpus (free use): one look, then repair. Topical-Chat (Amazon, CDLA-Sharing-1.0) and Taskmaster-1 (Google, CC BY 4.0): one look only; nothing of them is in the engine or in this folder. www.anc.org and the SODA dialogues could not be loaded.
+First round:
 CMUdict (BSD-like, Carnegie Mellon University; in the engine already). misaki 0.7.4 word lists (Apache-2.0, hexgrad): 698 words in `engine/data/words-more.txt`. Common Voice sentences (CC0). Wikinews (CC BY 2.5) and LibriTTS texts (CC BY 4.0): for the count only; short pieces stand in `data/`. The network learned from CMUdict and the misaki lists.
+
+## 11. Second round (1 January 2027)
+Scripts: `scripts/gold.py` (two-sound words against the labels of people), `check/must.mjs`, `scripts/changed.py`. All M, if not marked.
+
+### What was done
+- **The general rule (`kindOf` in `engine/words.js`).** It looks for a sign in this order: single words; "to"; "who, which, that"; the word before (adjective, small word, helper, person); the word after (an object). With no sign it takes the noun, or the verb for 24 words where counts show that the verb is more usual (`VERB_MOSTLY`: use, increase, suspect, refuse, combine and others).
+- **The special words** (`TWO`: read, live, lives, close, used, bow, tear, wound, minute and others) have short rules of the same kind. Where nothing is clear, most give the old sound. Exceptions, from counts: "I read the book" and "I read it" are the past now; "bow", "upset" and "resume" have the form that is more usual in free text.
+- **The points of check.md:** 1 to 6 are repaired. "fig.", "Inc.", "Mon." at the end of a sentence keep the full stop. "JUST DO IT" is the word. A first-round fault that the check did not see: "The St. Louis ..." became "Street"; repaired.
+- **Wrong in both forms, now right:** "The shops close early", "close of business", "Adele live at Wembley", "no. 12", "invalid ticket", "of great use to you", "I read the book in my second year", Loughborough, fajitas, VAT, RAF, SAT, GED. Framlingham was not tried.
+- **Also:** words without an apostrophe (havent, doesnt, wouldve), WWI and WWII, shh, hmph and other calls, podcast, buffet, celtic, moped.
+- **Not one of these rules names a sentence of the 42.** But I saw the 42 sentences while I made the rules, so "42 of 42" shows only that these faults are gone.
+
+### How the rules were chosen and tested
+1. Chosen on: Wikipedia Homograph Data, train part (14,482 places); half A of Tatoeba (100,803 sentences, fixed chance number 20270102); the rest of Common Voice and of Wikinews. In the last three, spaCy tells verb from noun.
+2. First look at new texts: MultiNLI. 18 of 644 from right to wrong: graduates, use, "increase them", "St. Louis", "tears apart", read, bologna. **Over the limit.** Repaired.
+3. Second look: Topical-Chat and Taskmaster-1, 20,000 messages, fixed chance number 20270103. About 45 of 4,523: havent 18, read 9, use 7, "IT" in capitals for the word "it" or the film 6, podcasts 2, three others. Most repaired after the look; the numbers above are from before this repair.
+4. The other half of Tatoeba: two-sound words read one by one; of the other 2,971 places I read the list of words. Right before, wrong now: "read" 3, "increases" with the stress of the noun for the verb or the other way round 3, graduate school 2, "alternates" 2, and 11 single ones ("the ship wound in and out", "separate good apples from bad", "a big upset", "makes it perfect", "I'd rather live in"); about 4 others. Five of these kinds are repaired after the look.
+5. Eval part of the homograph data: one time, before the last three small changes.
+
+The check had used Tatoeba for its count, but not for a repair. Its examples stand in check.md, and some of them come from half B.
+
+### Words with two sounds: the 20 with the most faults
+Places where our form is not the one that the tags ask for, of 10,183 places (half A of Tatoeba, Common Voice, Wikinews). All two-sound words: 1,500 in people-live-23, 426 after the first round, **262 now**.
+
+| word | old | first | now | | word | old | first | now |
+|---|---|---|---|---|---|---|---|---|
+| tears | 159 | 1 | 0 | | delegates | 23 | 0 | 0 |
+| use | 148 | 23 | 14 | | discount | 22 | 0 | 0 |
+| read | 126 | 111 | 98 | | abstract | 20 | 0 | 0 |
+| lives | 120 | 26 | 7 | | imports | 18 | 4 | 1 |
+| excuse | 111 | 1 | 1 | | content | 16 | 16 | 16 |
+| uses | 75 | 8 | 2 | | estimate | 15 | 3 | 0 |
+| records | 64 | 2 | 2 | | graduates | 15 | 1 | 0 |
+| live | 48 | 26 | 20 | | increases | 13 | 11 | 3 |
+| separate | 46 | 0 | 0 | | house | 4 | 18 | 1 |
+| close | 25 | 17 | 9 | | mouth | 0 | 13 | 0 |
+
+Most of the 262 are faults of the tags ("Have you read your horoscope?" has the tag of the present; "to my heart's content" has the tag of a noun). By eye about 15 to 20 of the 262 are real faults (I).
+
+### Sets B and C of the first round
+Against the first-round engine only 13 places of B and 2 of C differ. B: 9 are better (St George's, "condemned it live", "rejected as invalid", "a close watch", "steroid use", "a blessed raid", "recoils", "a bow", "the upset of"), 2 are neutral, 2 are worse: "The Monkey wound many coils about his body" and "that last story we read together". C: both better. So not more wrong words than before this round. Of the 43 wrong words of the first count 32 stay, nearly all rare names.
+
+### What stays wrong
+- "I read" with no sign of the time can be wrong in both directions. So can "a bow", "wound", "upset", "live" after a name.
+- Words with the same letters that the rules do not know: axes, sow, ravel, consummate, nestle, "document" as a verb (1 to 60 % right in the homograph data; rare in free text). "perfume", "intrigue", "conjugate" have another stress there than in our list; often only an accent (I).
+- Verbs and nouns that the rules mix: "data items increase and decrease", "Good luck alternates with", "your heart rate increases".
+- The film "IT", "Use" after a semicolon, "suspect's" with the stress of the verb.
+- Names: the letter network is right in 6 of 10.
+
+### Page
+Text corrected: "3 to 9 in 1,000" before; "almost always" the same sound; how many right words we broke. Two messages added: `words-more.txt` with wrong content now gives the message "The voice cannot start now"; if `page.js` or `words.js` does not come in 20 seconds, the page says "Loading takes long". The link to the record goes to this branch: **change it when the work goes to master** (`scripts/page.py`).
