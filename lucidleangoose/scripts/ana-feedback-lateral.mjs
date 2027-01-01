@@ -53,6 +53,45 @@ function transfer(w,side,gain,time){
     w[rec(side)+c]=sign*gain
   }
 }
+// Stepping in place. The request `step` releases a two-cell oscillator that is
+// otherwise held at -1. It moves the target of the sideways loop from foot to
+// foot. One more cell for each leg lifts that leg when the oscillator is on the
+// other side and the leg has little load. Every output is zero without a request.
+export const stepDefaults={stepShift:.5,stepTime:.25,stepTurn:1.2,stepHold:1.2,stepPhase:2,stepLoad:2,stepGate:2.5,
+  liftHip:.25,liftKnee:.15,liftToe:.15,liftVasti:.1,liftCalf:.15,liftTime:.03,pressVasti:0,pressHip:0}
+export const swingCells=[37,40] // right leg, left leg
+function stepper(w,side,p){
+  if(!Object.values(p).every(v=>Number.isFinite(v)&&Math.abs(v)<=6))throw Error('Invalid step gain')
+  const A=7,B=55,S=goalCell+goals.indexOf('step'),[R,Q]=swingCells,full=Math.tanh(1)
+  const clean=(c,time)=>{
+    w.fill(0,c*features,(c+1)*features);w.fill(0,rec(c),rec(c)+cells)
+    w.fill(0,L.cueStart+c*L.cues,L.cueStart+(c+1)*L.cues)
+    for(let j=0;j<cells;j++)w[rec(j)+c]=0
+    for(let m=0;m<L.motors;m++)w[row(m)+c]=0
+    w[L.tau-cells+c]=0;w[L.tau+c]=time
+  }
+  clean(S,.05);clean(A,p.stepTime);clean(B,p.stepTime);clean(R,p.liftTime);clean(Q,p.liftTime)
+  const bias=c=>L.tau-cells+c,link=(to,from,v)=>{w[rec(to)+from]+=v}
+  // A leads B by a quarter of a cycle. Positive A: weight to the right.
+  link(A,A,p.stepHold);link(A,B,-p.stepTurn);link(B,A,p.stepTurn);link(B,B,p.stepHold)
+  for(const c of [A,B]){link(c,S,4);w[bias(c)]-=4*full}
+  // Move the sideways target by A, and by nothing at rest (A = -1, S = 0).
+  link(side,A,-p.stepShift);link(side,S,p.stepShift/full);w[bias(side)]-=p.stepShift
+  // Lift the left leg while A > 0 and the left foot has little load.
+  const right=sensors.indexOf('rightLoad'),left=sensors.indexOf('leftLoad')
+  for(const [c,sign] of [[R,-1],[Q,1]]){
+    link(c,A,sign*p.stepPhase);link(c,S,5/full);w[bias(c)]-=p.stepGate+5
+    w[c*features+right]+=sign*p.stepLoad;w[c*features+left]-=sign*p.stepLoad
+  }
+  // In swing: flex hip and knee, raise the toes, release the extensors.
+  for(const [s,c] of [[0,R],[1,Q]]){
+    const add=(ids,g,from=c)=>{for(const id of ids){const k=row(36*s+id);w[k+from]+=g;w[k+cells]+=g}}
+    add([13,17],p.liftHip);add([14],-p.liftHip/2);add([21,22,23],p.liftKnee);add([18,19,20],-p.liftVasti)
+    add([27],p.liftToe);add([24,25,26],-p.liftCalf)
+    // The other leg is in stance: press with the vasti and the hip abductor.
+    const other=s?R:Q;add([18,19,20],p.pressVasti,other);add([15],p.pressHip,other)
+  }
+}
 const row=m=>L.rowStart+m*L.rowWidth,rec=c=>features*cells+c*cells
 export function wire(source,gains){
   const first={},extra={}
@@ -75,6 +114,11 @@ export function wire(source,gains){
     transfer(w,slot.side,extra.transfer,extra.transferTime??.1)
     delete extra.transfer
     delete extra.transferTime
+  }
+  if('stepShift' in extra){
+    const plan={}
+    for(const k of Object.keys(stepDefaults)){plan[k]=extra[k]??stepDefaults[k];delete extra[k]}
+    stepper(w,slot.side,plan)
   }
   for(const [k,v] of Object.entries(extra)){
     if(!Object.hasOwn(routes,k)||!Number.isFinite(v)||Math.abs(v)>1)throw Error('Invalid gain '+k)
