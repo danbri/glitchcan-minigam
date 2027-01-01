@@ -1,7 +1,7 @@
 {
   "latest": 1028,
   "best": 980,
-  "default": "cma-2",
+  "default": "stand-1",
   "rounds": {
     "980": "2541cc4a4bb0698f041b37ad2685b87fa9e1459564bf3ec8085c8cb8b6867e93",
     "1008": "90828cc7fd7c772c6988ee9dece6ff7d4c9cee78e835ea2b7faebf730fbd1fe8",
@@ -16,6 +16,11 @@
       "label": "CMA-ES 2",
       "round": 980,
       "sha256": "23deb5ed0531b2bb237ec7c8c9ba0ea0fd9eaf38ac7233ba0f53079ff1a623e9"
+    },
+    "stand-1": {
+      "label": "Stand 1",
+      "round": 980,
+      "sha256": "98746c6f9031d175b3d661c258bd8dada943d288692766ccffea29bcb07e6c81"
     }
   }
 }

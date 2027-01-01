@@ -1,6 +1,6 @@
 # Sideways lean and yaw feedback for Ana
 
-Status: **first standing result in development trials; held-out test running.**
+Status: **stand-1 passed the held-out test: she stands quietly and resists small pushes.** A search for stronger push recovery is running.
 
 [CMA-ES on 20 gains](feedback-cma.md#what-ends-the-hold) showed that pelvis yaw and a sideways trunk lean end the holds, and that no gain used either signal. This experiment adds them.
 
@@ -25,3 +25,34 @@ Written before the test. Recipe stand-1 against CMA-ES 2 with [ana-stand-evaluat
 3. Pushes of 5, 7, 9 and 12 N s in six directions on the reference body, 4 s after the push.
 4. Recompute the network from the recorded sensors. Every applied muscle command must match.
 5. Live against replayed and frozen muscle commands, with the separate recorder of `ana-balance-controls.mjs`.
+
+## Held-out result
+
+[Data](cma/stand-1-heldout.json), software WebGPU.
+
+| 24 new bodies, 10 s | CMA-ES 2 | stand-1 |
+| --- | ---: | ---: |
+| Falls | 19 | 2 |
+| Inside the strict stance at 10 s | 0 | 21 |
+| Mean longest hold, s | 1.44 | 8.75 |
+
+- **Quiet:** all 12 quiet bodies stood to the end. The 2 falls and the 1 body outside the stance limits are pushed bodies.
+- **30 s:** 6 of 6 new bodies were inside the stance at the end, 3 of them pushed at the start. Mean hold 29.5 s. At the end they are at rest with the load divided almost equally between the feet.
+- **Stronger pushes**, reference body, six directions, about 4 s after the push:
+
+| Push, N s | Falls | Inside the stance at the end |
+| ---: | ---: | ---: |
+| 5 | 0 of 6 | 3 of 6 |
+| 7 | 2 of 6 | 2 of 6 |
+| 9 | 3 of 6 | 2 of 6 |
+| 12 | 5 of 6 | 1 of 6 |
+
+  Backward and left pushes are the weakest.
+- **The network makes every command:** the recomputation matched on all 6 bodies that were checked (held-out set 1).
+- **Feedback is necessary:** with muscle commands frozen before the push time, she falls in about 2 s without a push. With her quiet commands replayed after a 5 N s push, she falls in all four directions; live, she stays up in all four.
+
+Limits: the bodies vary only slightly (strength, proportions, mass), the floor is flat, the cue is quiet standing, and she starts upright. She does not step. Hardware WebGPU was not tested.
+
+## Next search
+
+CMA-ES on the same 28 gains from stand-1, first step 0.3, 14 candidates per generation, trials of 5 s. Practice: two quiet bodies and four pushes of 4 to 9 N s, one in each quadrant (`shoves`). A result replaces stand-1 only if, on new held-out sets, it falls less after pushes and still stands in every quiet trial.

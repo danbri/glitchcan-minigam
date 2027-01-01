@@ -1,7 +1,7 @@
 // CMA-ES on the 20 feedback gains plus the lean and yaw gains, scored on the
 // stance itself. Protocol and results: docs/people-body/proprioception/feedback-lateral.md
 //   CHROMIUM=... node scripts/ana-feedback-lateral-search.mjs probe
-//   CHROMIUM=... node scripts/ana-feedback-lateral-search.mjs search <dir> <seed> <generations> <blocks> <start.json>
+//   CHROMIUM=... node scripts/ana-feedback-lateral-search.mjs search <dir> <seed> <generations> <blocks> <start.json> [sigma] [shoves]
 import {readFileSync,existsSync,mkdirSync} from 'node:fs'
 import {join} from 'node:path'
 import {openLab} from './ana-feedback-cma.mjs'
@@ -44,6 +44,18 @@ export function conditions(seed,heldOut=false){
   })
 }
 
+// Practice for push recovery: two quiet bodies and one push of 4 to 9 N s in
+// each quadrant, at 0.6 to 1.5 s.
+export function shoves(seed){
+  const r=random(seed*37+5),turn=r()*Math.PI/2
+  return quiet(seed,6).map((t,i)=>{
+    if(i===0)return quiet()[0]
+    if(i===1)return {...t,id:'quiet-1'}
+    const a=turn+(i-2+.3*(r()-.5))*Math.PI/2,m=4+5*r()
+    return {...t,id:'push-'+i,shove:{block:6+Math.floor(9*r()),impulse:[Math.cos(a)*m,Math.sin(a)*m]}}
+  })
+}
+
 const bell=x=>1/(1+x*x)
 const inside=p=>p.head<.003&&p.selfHead<.003&&p.digits<.15&&p.right>.06&&p.left>.06&&p.right+p.left>.55&&p.other<.015&&
   p.hip>.80&&p.com>.86&&p.up>.93&&p.speed<.18&&p.spin<.5&&p.slip<.2&&p.offset<.14
@@ -82,16 +94,16 @@ export async function pooled(labs,jobs,work){
 }
 const text=o=>o.score.toFixed(2)+' hold '+o.hold.toFixed(2)+' stance '+o.stance.toFixed(2)+' falls '+o.falls+' last '+o.last
 
-async function search(dir,seed,generations,blocks,file){
+async function search(dir,seed,generations,blocks,file,sigma=.5,practice='mixed'){
   mkdirSync(dir,{recursive:true})
   const save=join(dir,'lateral-'+seed+'.json'),lambda=14
   const run=existsSync(save)?JSON.parse(readFileSync(save)):
-    {seed,keys,from:{...start,...JSON.parse(readFileSync(file)).gains},es:cma.create(keys.length,{sigma:.5,lambda,seed}),history:[]}
-  if(run.seed!==seed||run.keys.join()!==keys.join())throw Error('Incompatible resume')
+    {seed,keys,practice,from:{...start,...JSON.parse(readFileSync(file)).gains},es:cma.create(keys.length,{sigma,lambda,seed}),history:[]}
+  if(run.seed!==seed||run.keys.join()!==keys.join()||run.practice!==practice)throw Error('Incompatible resume')
   const labs=await Promise.all([0,1,2,3].map(()=>openLab()))
   try{
     while(run.es.generation<generations&&!existsSync(join(dir,'STOP'))){
-      const t=Date.now(),g=run.es.generation,tickets=conditions(1000*seed+g),xs=cma.ask(run.es)
+      const t=Date.now(),g=run.es.generation,tickets=(practice==='shoves'?shoves:conditions)(1000*seed+g),xs=cma.ask(run.es)
       const controls=g%4?[]:[Array(keys.length).fill(0),run.es.mean]
       const out=await pooled(labs,[...controls,...xs],async(lab,x)=>{
         const {g,outside}=gains(x,run.from)
@@ -114,6 +126,6 @@ if(import.meta.main){
     const out=await pooled(labs,tries,(lab,d)=>trial(lab,{...start,...d},conditions(777),40))
     await Promise.all(labs.map(l=>l.close()))
     tries.forEach((d,i)=>console.log(JSON.stringify(d),text(brief(out[i])),out[i].map(r=>r.hold.toFixed(2)+(r.fall?'/'+r.fall.toFixed(1):'')).join(' ')))
-  }else if(mode==='search')await search(a[0],+a[1],+a[2],+a[3],a[4])
+  }else if(mode==='search')await search(a[0],+a[1],+a[2],+a[3],a[4],a[5]?+a[5]:undefined,a[6])
   else throw Error('probe or search')
 }
