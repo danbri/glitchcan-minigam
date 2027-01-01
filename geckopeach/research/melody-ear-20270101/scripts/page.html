@@ -40,6 +40,7 @@ legend { padding: 0; margin-bottom: .5rem; font-weight: 600; }
 textarea { display: block; width: 100%; font: inherit; color: inherit; background: var(--panel); border: 2px solid var(--line); border-radius: .6rem; padding: .6rem .75rem; margin: .25rem 0 1rem; }
 #copy { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; width: 100%; }
 label.field { font-weight: 600; }
+.fault:empty { display: none; }
 </style>
 </head>
 <body>
@@ -62,7 +63,7 @@ label.field { font-weight: 600; }
 <section aria-labelledby="about">
 <h2 id="about">About the clips</h2>
 <p>In each question, the three clips have the same voice, the same words and the same loudness. Only the melody and the rhythm can be different.</p>
-<p>In some clips, the melody or the rhythm is a best case and not text to speech. It is the mean of many readers of the same sentence. The readers are from CMU ARCTIC, free recordings, copyright 2003 Carnegie Mellon University. This page plays no recording of a person: our program speaks all the clips.</p>
+<p>In some clips, the melody or the rhythm is a best case and not text to speech. It comes from the mean of many readers of the same sentence. A mean is flatter than one reader, so we made the movement of the melody larger again. The readers are from CMU ARCTIC, free recordings, copyright 2003 Carnegie Mellon University. This page plays no recording of a person: our program speaks all the clips.</p>
 <p>The result tells us if it is worth the time to make the melody better.</p>
 </section>
 </main>
@@ -81,7 +82,8 @@ const show = (button) => {
   now?.setAttribute('aria-pressed', 'true')
 }
 const stop = () => { player.pause(); show(null) }
-const fault = () => { stop(); state.textContent = 'This clip did not play. Please tap it again.' }
+// The message stands under the three buttons of the clip, so the person sees it.
+const fault = () => { const place = now.closest('section').querySelector('.fault'); stop(); place.textContent = 'This clip did not play. Please tap it again.' }
 player.addEventListener('ended', () => show(null))
 player.addEventListener('error', () => now && fault())
 form.addEventListener('click', ({ target }) => {
@@ -89,6 +91,7 @@ form.addEventListener('click', ({ target }) => {
   if (!button) return
   if (button === now) return stop()
   player.pause()
+  for (const p of document.querySelectorAll('.fault')) p.textContent = ''
   show(button)
   player.src = button.dataset.clip
   player.play().catch((e) => e.name !== 'AbortError' && button === now && fault())

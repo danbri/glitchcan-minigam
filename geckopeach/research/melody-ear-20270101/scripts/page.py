@@ -25,6 +25,7 @@ def question(q):
 <h2 id="h{n}">Question {n} of 6</h2>
 <p class="text">{t}</p>
 <div class="three">''' + ''.join(f'<button type="button" class="play" aria-pressed="false" data-clip="clips/q{n}-{k.lower()}.mp3" aria-label="Play clip {k} of question {n}"><span aria-hidden="true" class="sign"></span>{k}</button>' for k in 'ABC') + f'''</div>
+<p class="fault" role="alert"></p>
 <fieldset><legend>Which one is least like a machine?</legend>
 <div class="answers">''' + ''.join(f'<label><input type="radio" name="q{n}" value="{v}"><span>{w}</span></label>' for v, w in (('A', 'A'), ('B', 'B'), ('C', 'C'), ('-', 'No difference'))) + '</div></fieldset>\n</section>'
 open(out + '/index.html', 'w').write(open(H + '/page.html').read().replace('<!-- questions -->', '\n'.join(map(question, J['questions']))))

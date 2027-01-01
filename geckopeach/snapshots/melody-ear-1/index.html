@@ -40,6 +40,7 @@ legend { padding: 0; margin-bottom: .5rem; font-weight: 600; }
 textarea { display: block; width: 100%; font: inherit; color: inherit; background: var(--panel); border: 2px solid var(--line); border-radius: .6rem; padding: .6rem .75rem; margin: .25rem 0 1rem; }
 #copy { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; width: 100%; }
 label.field { font-weight: 600; }
+.fault:empty { display: none; }
 </style>
 </head>
 <body>
@@ -52,6 +53,7 @@ label.field { font-weight: 600; }
 <h2 id="h1">Question 1 of 6</h2>
 <p class="text">The questions may have come vaguely in his mind.</p>
 <div class="three"><button type="button" class="play" aria-pressed="false" data-clip="clips/q1-a.mp3" aria-label="Play clip A of question 1"><span aria-hidden="true" class="sign"></span>A</button><button type="button" class="play" aria-pressed="false" data-clip="clips/q1-b.mp3" aria-label="Play clip B of question 1"><span aria-hidden="true" class="sign"></span>B</button><button type="button" class="play" aria-pressed="false" data-clip="clips/q1-c.mp3" aria-label="Play clip C of question 1"><span aria-hidden="true" class="sign"></span>C</button></div>
+<p class="fault" role="alert"></p>
 <fieldset><legend>Which one is least like a machine?</legend>
 <div class="answers"><label><input type="radio" name="q1" value="A"><span>A</span></label><label><input type="radio" name="q1" value="B"><span>B</span></label><label><input type="radio" name="q1" value="C"><span>C</span></label><label><input type="radio" name="q1" value="-"><span>No difference</span></label></div></fieldset>
 </section>
@@ -59,6 +61,7 @@ label.field { font-weight: 600; }
 <h2 id="h2">Question 2 of 6</h2>
 <p class="text">I just do appreciate it without being able to express my feelings.</p>
 <div class="three"><button type="button" class="play" aria-pressed="false" data-clip="clips/q2-a.mp3" aria-label="Play clip A of question 2"><span aria-hidden="true" class="sign"></span>A</button><button type="button" class="play" aria-pressed="false" data-clip="clips/q2-b.mp3" aria-label="Play clip B of question 2"><span aria-hidden="true" class="sign"></span>B</button><button type="button" class="play" aria-pressed="false" data-clip="clips/q2-c.mp3" aria-label="Play clip C of question 2"><span aria-hidden="true" class="sign"></span>C</button></div>
+<p class="fault" role="alert"></p>
 <fieldset><legend>Which one is least like a machine?</legend>
 <div class="answers"><label><input type="radio" name="q2" value="A"><span>A</span></label><label><input type="radio" name="q2" value="B"><span>B</span></label><label><input type="radio" name="q2" value="C"><span>C</span></label><label><input type="radio" name="q2" value="-"><span>No difference</span></label></div></fieldset>
 </section>
@@ -66,6 +69,7 @@ label.field { font-weight: 600; }
 <h2 id="h3">Question 3 of 6</h2>
 <p class="text">He was determined now to maintain a more certain hold upon himself.</p>
 <div class="three"><button type="button" class="play" aria-pressed="false" data-clip="clips/q3-a.mp3" aria-label="Play clip A of question 3"><span aria-hidden="true" class="sign"></span>A</button><button type="button" class="play" aria-pressed="false" data-clip="clips/q3-b.mp3" aria-label="Play clip B of question 3"><span aria-hidden="true" class="sign"></span>B</button><button type="button" class="play" aria-pressed="false" data-clip="clips/q3-c.mp3" aria-label="Play clip C of question 3"><span aria-hidden="true" class="sign"></span>C</button></div>
+<p class="fault" role="alert"></p>
 <fieldset><legend>Which one is least like a machine?</legend>
 <div class="answers"><label><input type="radio" name="q3" value="A"><span>A</span></label><label><input type="radio" name="q3" value="B"><span>B</span></label><label><input type="radio" name="q3" value="C"><span>C</span></label><label><input type="radio" name="q3" value="-"><span>No difference</span></label></div></fieldset>
 </section>
@@ -73,6 +77,7 @@ label.field { font-weight: 600; }
 <h2 id="h4">Question 4 of 6</h2>
 <p class="text">He made sure that the magazine was loaded, and resumed his paddling.</p>
 <div class="three"><button type="button" class="play" aria-pressed="false" data-clip="clips/q4-a.mp3" aria-label="Play clip A of question 4"><span aria-hidden="true" class="sign"></span>A</button><button type="button" class="play" aria-pressed="false" data-clip="clips/q4-b.mp3" aria-label="Play clip B of question 4"><span aria-hidden="true" class="sign"></span>B</button><button type="button" class="play" aria-pressed="false" data-clip="clips/q4-c.mp3" aria-label="Play clip C of question 4"><span aria-hidden="true" class="sign"></span>C</button></div>
+<p class="fault" role="alert"></p>
 <fieldset><legend>Which one is least like a machine?</legend>
 <div class="answers"><label><input type="radio" name="q4" value="A"><span>A</span></label><label><input type="radio" name="q4" value="B"><span>B</span></label><label><input type="radio" name="q4" value="C"><span>C</span></label><label><input type="radio" name="q4" value="-"><span>No difference</span></label></div></fieldset>
 </section>
@@ -80,6 +85,7 @@ label.field { font-weight: 600; }
 <h2 id="h5">Question 5 of 6</h2>
 <p class="text">So unexpected was my charge that I knocked him off his feet.</p>
 <div class="three"><button type="button" class="play" aria-pressed="false" data-clip="clips/q5-a.mp3" aria-label="Play clip A of question 5"><span aria-hidden="true" class="sign"></span>A</button><button type="button" class="play" aria-pressed="false" data-clip="clips/q5-b.mp3" aria-label="Play clip B of question 5"><span aria-hidden="true" class="sign"></span>B</button><button type="button" class="play" aria-pressed="false" data-clip="clips/q5-c.mp3" aria-label="Play clip C of question 5"><span aria-hidden="true" class="sign"></span>C</button></div>
+<p class="fault" role="alert"></p>
 <fieldset><legend>Which one is least like a machine?</legend>
 <div class="answers"><label><input type="radio" name="q5" value="A"><span>A</span></label><label><input type="radio" name="q5" value="B"><span>B</span></label><label><input type="radio" name="q5" value="C"><span>C</span></label><label><input type="radio" name="q5" value="-"><span>No difference</span></label></div></fieldset>
 </section>
@@ -87,6 +93,7 @@ label.field { font-weight: 600; }
 <h2 id="h6">Question 6 of 6</h2>
 <p class="text">Thus had the raw wilderness prepared him for this day.</p>
 <div class="three"><button type="button" class="play" aria-pressed="false" data-clip="clips/q6-a.mp3" aria-label="Play clip A of question 6"><span aria-hidden="true" class="sign"></span>A</button><button type="button" class="play" aria-pressed="false" data-clip="clips/q6-b.mp3" aria-label="Play clip B of question 6"><span aria-hidden="true" class="sign"></span>B</button><button type="button" class="play" aria-pressed="false" data-clip="clips/q6-c.mp3" aria-label="Play clip C of question 6"><span aria-hidden="true" class="sign"></span>C</button></div>
+<p class="fault" role="alert"></p>
 <fieldset><legend>Which one is least like a machine?</legend>
 <div class="answers"><label><input type="radio" name="q6" value="A"><span>A</span></label><label><input type="radio" name="q6" value="B"><span>B</span></label><label><input type="radio" name="q6" value="C"><span>C</span></label><label><input type="radio" name="q6" value="-"><span>No difference</span></label></div></fieldset>
 </section>
@@ -103,7 +110,7 @@ label.field { font-weight: 600; }
 <section aria-labelledby="about">
 <h2 id="about">About the clips</h2>
 <p>In each question, the three clips have the same voice, the same words and the same loudness. Only the melody and the rhythm can be different.</p>
-<p>In some clips, the melody or the rhythm is a best case and not text to speech. It is the mean of many readers of the same sentence. The readers are from CMU ARCTIC, free recordings, copyright 2003 Carnegie Mellon University. This page plays no recording of a person: our program speaks all the clips.</p>
+<p>In some clips, the melody or the rhythm is a best case and not text to speech. It comes from the mean of many readers of the same sentence. A mean is flatter than one reader, so we made the movement of the melody larger again. The readers are from CMU ARCTIC, free recordings, copyright 2003 Carnegie Mellon University. This page plays no recording of a person: our program speaks all the clips.</p>
 <p>The result tells us if it is worth the time to make the melody better.</p>
 </section>
 </main>
@@ -122,7 +129,8 @@ const show = (button) => {
   now?.setAttribute('aria-pressed', 'true')
 }
 const stop = () => { player.pause(); show(null) }
-const fault = () => { stop(); state.textContent = 'This clip did not play. Please tap it again.' }
+// The message stands under the three buttons of the clip, so the person sees it.
+const fault = () => { const place = now.closest('section').querySelector('.fault'); stop(); place.textContent = 'This clip did not play. Please tap it again.' }
 player.addEventListener('ended', () => show(null))
 player.addEventListener('error', () => now && fault())
 form.addEventListener('click', ({ target }) => {
@@ -130,6 +138,7 @@ form.addEventListener('click', ({ target }) => {
   if (!button) return
   if (button === now) return stop()
   player.pause()
+  for (const p of document.querySelectorAll('.fault')) p.textContent = ''
   show(button)
   player.src = button.dataset.clip
   player.play().catch((e) => e.name !== 'AbortError' && button === now && fault())

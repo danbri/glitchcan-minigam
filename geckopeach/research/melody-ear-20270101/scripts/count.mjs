@@ -2,7 +2,7 @@
 //   node count.mjs "ME1: A C - B B A" [key.json]
 import { readFileSync } from 'node:fs'
 const [text, file = new URL('../../../snapshots/melody-ear-1/key.json', import.meta.url)] = process.argv.slice(2)
-const line = (text ?? '').split(/\n|Wrong:/i)[0].replace(/no difference/gi, '-').replace(/[–—−]/g, '-').replace(/^.*ME1\s*:/i, '').toUpperCase()
+const line = (text ?? '').split(/\n|Wrong:/i)[0].replace(/no difference/gi, '-').replace(/[–—−]/g, '-').replace(/^.*ME1\s*:/i, '').replace(/["'“”‘’]/g, '').toUpperCase()
 const answers = line.match(/[ABC?-]/g) ?? []
 if (answers.length !== 6 || /[^ABC?\-\s,.]/.test(line)) { console.error('I need six answers, for example "ME1: A C - B B A". I found: ' + answers.join(' ')); process.exit(1) }
 const { questions } = JSON.parse(readFileSync(file))
