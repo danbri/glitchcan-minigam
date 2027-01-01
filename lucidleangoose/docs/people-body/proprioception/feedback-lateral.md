@@ -112,4 +112,18 @@ New optional gain `kneeRate`: `J20 Rate` (right) and `J26 Rate` (left) through c
 
 ## Steady wind
 
-Owner, 2027-01-01, on the live page with stand-2: "5m/s wind from some angles seemed her limit". The page gives a mean force of 0.5 x 1.225 x 0.68 x speed^2, which is 10.4 N at 5 m/s. [ana-wind-evaluate.mjs](../../../scripts/ana-wind-evaluate.mjs) repeats that force from eight angles for 8 s. No earlier practice or test had wind. Practice for the next search must include it.
+Owner, 2027-01-01, on the live page with stand-2: "5m/s wind from some angles seemed her limit". The page gives a mean force of 0.5 x 1.225 x 0.68 x speed^2, which is 10.4 N at 5 m/s. [ana-wind-evaluate.mjs](../../../scripts/ana-wind-evaluate.mjs) repeats that force from eight angles for 12 s. No earlier practice or test had wind. Practice for the next search must include it.
+
+Stand-2 ([data](cma/stand-2-wind.json)): falls from 3 of 8 angles at 3 m/s (all with a backward part), 5 of 8 at 5 m/s, and 8 of 8 at 7 m/s. This agrees with the owner's limit.
+
+## Cause and correction (development probes)
+
+All on the reference body ([log](cma/push-probes.txt)):
+
+- `kneeRate` 0.15 stops the knee collapse (largest bend 141 to 16 degrees or less), but she still falls back.
+- She stood with her mass centre about 5 cm behind the centre of the stance, close to the heels. `plantar` 0.10 to 0.12 moves it forward by about 2 cm. Then she stays in the stance after backward 7 and 9 N s and left 9 N s, and in a 5 m/s wind that pushes her backward.
+- A slow drift to the right remained in side wind. Stronger ankle gains stop it (`roll` 1.0, `shift` 0.8, with `sway` 0.3 only). Strong hip gains make it worse.
+
+The push search (seed 21) was stopped at generation 14 of 24, because it had neither the knee signal nor wind. So the earlier test rule for "the centre after the last generation" does not apply. Stand-3 is now that centre plus the hand-set gains above: [recipe](feedback-stand-3.json).
+
+Test rule for this stand-3, written before its test: the four conditions of the rule above, with the same new conditions (950001 to 950005) and ladder, and also fewer wind falls than stand-2 in the 24 trials at 3, 5 and 7 m/s. The wind and ladder trials use the reference body on which the gains were chosen; the 950001 to 950005 bodies are new.

@@ -56,7 +56,7 @@ export function wire(source,gains){
     for(let m=0;m<L.motors;m++)w[row(m)+c]=0
   })
   for(const [k,v] of Object.entries(extra)){
-    if(!Object.hasOwn(routes,k)||!Number.isFinite(v)||Math.abs(v)>.6)throw Error('Invalid gain '+k)
+    if(!Object.hasOwn(routes,k)||!Number.isFinite(v)||Math.abs(v)>1)throw Error('Invalid gain '+k)
     const [input,pool]=routes[k]
     for(const side of [0,1])for(const [id,g] of pools[pool]){
       const each=Array.isArray(input)

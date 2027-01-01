@@ -1,0 +1,28 @@
+{"knee":-0.35} stance k18 | FALL 2.6 k123 | FALL 2.4 k118 | FALL 2.3 k117 | FALL 2.8 k105 | FALL 3.2 k115
+{"kneeRate":0.3} stance k12 | FALL 3.4 k12 | FALL 3.0 k12 | FALL 2.7 k12 | FALL 3.0 k12 | up k12
+{} stance k12 | FALL 3.4 k19 | FALL 2.4 k141 | FALL 2.4 k137 | FALL 2.9 k24 | up k12
+{"kneeRate":0.15} stance k12 | FALL 3.4 k12 | FALL 3.0 k16 | FALL 2.7 k12 | FALL 2.9 k12 | up k12
+{"knee":-0.35,"kneeRate":0.2} stance k12 | FALL 3.6 k20 | FALL 3.0 k28 | FALL 2.8 k25 | FALL 3.1 k62 | stance k12
+{"kneeRate":-0.15} stance k12 | FALL 2.0 k141 | FALL 1.9 k141 | FALL 2.0 k141 | FALL 2.8 k12 | up k12
+{"spine":0.2994007,"damping":0.2792527,"brake":-0.3751198,"support":-0.2980757,"gaze":-0.1753123,"nod":0.2807108,"knee":-0.35,"pelvis":-0.011247,"bend":0.1444162,"counter":-0.3273267,"sway":0.1773742,"lean":0.3042016,"roll":0.2958688,"shift":0.3182723,"level":-0.007564,"plantar":0.0805747,"trunk":-0.0908569,"flex":-0.0282402,"seat":0.0691948,"throat":0.12,"tilt":-0.2675095,"tiltHip":-0.0602719,"tiltRate":-0.1286496,"drift":-0.0098609,"offside":-0.0019178,"yaw":0.0503785,"yawHip":0.2033172,"twist":-0.1218082,"headTilt":-0.1603711,"headRoll":-0.1197253,"kneeRate":0.2} stance k12 | stance k17 | FALL 3.6 k24 | FALL 3.0 k31 | stance k12 | stance k12
+{"spine":0.2994007,"damping":0.2792527,"brake":-0.3751198,"support":-0.2980757,"gaze":-0.1753123,"nod":0.2807108,"knee":-0.1577207,"pelvis":-0.011247,"bend":0.1444162,"counter":-0.3273267,"sway":0.1773742,"lean":0.3042016,"roll":0.2958688,"shift":0.3182723,"level":-0.007564,"plantar":0.0805747,"trunk":-0.0908569,"flex":-0.0282402,"seat":0.0691948,"throat":0.12,"tilt":-0.2675095,"tiltHip":-0.0602719,"tiltRate":-0.1286496,"drift":-0.0098609,"offside":-0.0019178,"yaw":0.0503785,"yawHip":0.2033172,"twist":-0.1218082,"headTilt":-0.1603711,"headRoll":-0.1197253} stance k12 | FALL 3.4 k128 | FALL 2.3 k141 | FALL 2.2 k141 | up k12 | stance k12
+{"kneeRate":0.15,"plantar":0.04,"brake":-0.45,"support":-0.45} quiet: offset 0.052 forward -0.344 | quiet stance | back7 FALL 3.9 | back9 FALL 3.4 | left9 FALL 3.8 | wind180 FALL 4.2 | wind45 FALL 5.4
+{"kneeRate":0.15,"plantar":0.1} quiet: offset 0.035 forward -0.229 | quiet stance | back7 stance | back9 stance | left9 up | wind180 FALL 5.0 | wind45 FALL 4.1
+{"kneeRate":0.15,"plantar":0.04} quiet: offset 0.063 forward -0.416 | quiet FALL 4.4 | back7 FALL 3.2 | back9 FALL 3.1 | left9 FALL 3.9 | wind180 FALL 3.4 | wind45 stance
+{"kneeRate":0.15,"plantar":0.1,"brake":-0.45,"support":-0.45} quiet: offset 0.035 forward -0.230 | quiet stance | back7 stance | back9 stance | left9 up | wind180 stance | wind45 FALL 4.2
+{"kneeRate":0.15,"plantar":0.1} quiet: offset 0.036 forward -0.234 | quiet stance | back7 stance | back9 stance | left9 stance | wind180 FALL 5.3 | wind45 FALL 4.3
+{"kneeRate":0.15,"plantar":0.12,"brake":-0.45,"support":-0.4,"lean":0.45,"shift":0.45} quiet: offset 0.030 forward -0.196 | quiet stance | back7 stance | back9 stance | left9 stance | wind180 stance | wind45 FALL 4.5
+{"kneeRate":0.15,"plantar":0.17,"brake":-0.5,"support":-0.5} quiet: offset 0.020 forward -0.133 | quiet stance | back7 stance | back9 stance | left9 stance | wind180 stance | wind45 FALL 3.9
+{"kneeRate":0.15,"plantar":0.13,"brake":-0.5,"support":-0.45} quiet: offset 0.029 forward -0.189 | quiet stance | back7 stance | back9 stance | left9 stance | wind180 stance | wind45 FALL 4.2
+{"offside":0.2} | w45 FALL 4.8 | w90 FALL 4.2 | w270 FALL 5.7 | w315 stance
+{} | w45 FALL 4.5 | w90 FALL 4.2 | w270 up | w315 stance
+{"lean":0.6} | w45 FALL 4.5 | w90 FALL 4.3 | w270 up | w315 stance
+{"lean":0.3,"shift":0.3} | w45 FALL 4.3 | w90 FALL 4.0 | w270 FALL 4.8 | w315 stance
+{"offside":-0.2} | w45 FALL 4.4 | w90 FALL 4.1 | w270 FALL 5.7 | w315 stance
+{"tiltHip":0.15} | w45 FALL 4.7 | w90 FALL 4.4 | w270 FALL 5.2 | w315 stance
+{"sway":0.4,"roll":0.5} | w45 FALL 5.3 | w90 FALL 5.0 | w270 stance | w315 stance
+{"tiltHip":-0.25} | w45 FALL 4.2 | w90 FALL 3.9 | w270 FALL 5.6 | w315 stance
+{"sway":0.6,"roll":0.8,"lean":0.8,"shift":0.8} | w45 FALL 5.4 | w90 FALL 5.6 | w270 FALL 5.3 | w315 FALL 5.6
+{"sway":0.3,"roll":1,"shift":0.8} | w45 up | w90 up | w270 stance | w315 stance
+{"sway":0.9,"roll":0.5,"lean":0.7} | w45 FALL 4.7 | w90 FALL 4.5 | w270 FALL 4.6 | w315 stance
+{"sway":0.7,"roll":0.9} | w45 FALL 5.6 | w90 FALL 5.8 | w270 FALL 5.7 | w315 up

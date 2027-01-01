@@ -60,7 +60,7 @@ export function wire(source,gains){
     for(let m=0;m<L.motors;m++)w[row(m)+c]=0
   }
   for(const [key,value] of Object.entries(gains)){
-    if(!Object.hasOwn(routes,key)||!Number.isFinite(value)||Math.abs(value)>.6)throw Error('Invalid gain '+key)
+    if(!Object.hasOwn(routes,key)||!Number.isFinite(value)||Math.abs(value)>1)throw Error('Invalid gain '+key)
     const [input,pool]=routes[key]
     for(const side of [0,1]){
       const sensor=input==='knee'?(side?'leftKnee':'rightKnee'):input

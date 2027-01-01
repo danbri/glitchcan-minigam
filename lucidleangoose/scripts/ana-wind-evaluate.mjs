@@ -1,6 +1,6 @@
 // Steady wind from eight angles on the reference body, as on the Holosuite wind slider.
 //   CHROMIUM=... node scripts/ana-wind-evaluate.mjs <output.json> <speeds, m/s, with commas> <recipe.json> [recipe.json ...]
-// 0 degrees pushes forward and 90 degrees pushes right. Wind starts at 1.3 s and each trial lasts 9.3 s.
+// 0 degrees pushes forward and 90 degrees pushes right. Wind starts at 2 s and each trial lasts 14 s.
 import {readFileSync} from 'node:fs'
 import {basename} from 'node:path'
 import {openLab,windForce} from './ana-feedback-cma.mjs'

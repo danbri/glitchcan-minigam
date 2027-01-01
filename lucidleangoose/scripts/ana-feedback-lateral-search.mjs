@@ -1,10 +1,10 @@
 // CMA-ES on the 20 feedback gains plus the lean and yaw gains, scored on the
 // stance itself. Protocol and results: docs/people-body/proprioception/feedback-lateral.md
 //   CHROMIUM=... node scripts/ana-feedback-lateral-search.mjs probe
-//   CHROMIUM=... node scripts/ana-feedback-lateral-search.mjs search <dir> <seed> <generations> <blocks> <start.json> [sigma] [shoves]
+//   CHROMIUM=... node scripts/ana-feedback-lateral-search.mjs search <dir> <seed> <generations> <blocks> <start.json> [sigma] [mixed|shoves|outdoors]
 import {readFileSync,existsSync,mkdirSync} from 'node:fs'
 import {join} from 'node:path'
-import {openLab} from './ana-feedback-cma.mjs'
+import {openLab,windForce} from './ana-feedback-cma.mjs'
 import {routes as old} from './ana-feedback.mjs'
 import {wire,routes} from './ana-feedback-lateral.mjs'
 import {stanceTrace} from './ana-recovery.mjs'
@@ -20,7 +20,7 @@ const unit={spine:.13,damping:.11,brake:.12,support:.12,gaze:.11,nod:.12,knee:.0
   tilt:.08,tiltHip:.08,tiltRate:.08,drift:.08,offside:.08,yaw:.12,yawHip:.1,twist:.1,headTilt:.08,headRoll:.06,kneeRate:.1}
 export const keys=Object.keys(unit)
 if(keys.some(k=>!old[k]&&!routes[k])||keys.length!==Object.keys(old).length+Object.keys(routes).length)throw Error('Gain list')
-const limit=k=>old[k]?.[0]==='bias'?.12:.6
+const limit=k=>({plantar:.25,roll:1,shift:1})[k]??(old[k]?.[0]==='bias'?.12:.6)
 // An earlier search has its own shorter gain list.
 export function gains(x,from=start,names=keys){
   if(x.length!==names.length)throw Error('Gain count')
@@ -58,6 +58,19 @@ export function shoves(seed){
     return {...t,id:'push-'+i,shove:{block:6+Math.floor(9*r()),impulse:[Math.cos(a)*m,Math.sin(a)*m]}}
   })
 }
+
+// Two quiet bodies, two pushes of 5 to 10 N s in opposite halves, and two
+// steady winds of 3 to 7 m/s from opposite sides. Wind starts at 1 s.
+export function outdoors(seed){
+  const r=random(seed*41+17),turn=r()*2*Math.PI,air=r()*2*Math.PI
+  return quiet(seed,6).map((t,i)=>{
+    if(i===0)return quiet()[0]
+    if(i===1)return {...t,id:'quiet-1'}
+    const a=(i<4?turn:air)+i*Math.PI+.8*(r()-.5),m=i<4?5+5*r():windForce(3+4*r()),v=[Math.cos(a)*m,Math.sin(a)*m]
+    return i<4?{...t,id:'push-'+i,shove:{block:6+Math.floor(9*r()),impulse:v}}:{...t,id:'wind-'+i,wind:{block:10,force:v}}
+  })
+}
+const practices={mixed:conditions,shoves,outdoors}
 
 const bell=x=>1/(1+x*x)
 // Sideways head tilt in radians. The sensor cell adds 0.1 of its own value.
@@ -109,7 +122,7 @@ async function search(dir,seed,generations,blocks,file,sigma=.5,practice='mixed'
   const labs=await Promise.all([0,1,2,3].map(()=>openLab()))
   try{
     while(run.es.generation<generations&&!existsSync(join(dir,'STOP'))){
-      const t=Date.now(),g=run.es.generation,tickets=(practice==='shoves'?shoves:conditions)(1000*seed+g),xs=cma.ask(run.es)
+      const t=Date.now(),g=run.es.generation,tickets=practices[practice](1000*seed+g),xs=cma.ask(run.es)
       const controls=g%4?[]:[Array(run.keys.length).fill(0),run.es.mean]
       const out=await pooled(labs,[...controls,...xs],async(lab,x)=>{
         const {g,outside}=gains(x,run.from,run.keys)
