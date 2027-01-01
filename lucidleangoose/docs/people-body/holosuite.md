@@ -1,6 +1,6 @@
 # Holosuite
 
-**Default weights.** Since 1 January 2027 the page opens an offline recipe, at the owner's request. It is now [Stand 2](proprioception/feedback-lateral.md), the first version that stands quietly. Select a PPO round in the menu or with `?ppo=980`.
+**Default weights.** Since 1 January 2027 the page opens an offline recipe, at the owner's request. It is now [Stand 3](proprioception/feedback-lateral.md), the first version that stands quietly. Select a PPO round in the menu or with `?ppo=980`.
 
 **Current controller.** Holosuite runs the [120-cell muscle CTRNN](ana-clock.md#controller-pseudocode) by default and exclusively. The [joint controller](ana-control-postmortem.md) was deleted. Current practice uses one shared six-body PPO learner. Earlier training commands and results below are historical. See [current owner decisions](../../skills/ana-holosuite/SKILL.md).
 

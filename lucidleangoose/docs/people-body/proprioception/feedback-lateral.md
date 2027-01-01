@@ -1,6 +1,6 @@
 # Sideways lean and yaw feedback for Ana
 
-Status: **stand-2 is the Holosuite default. It stood in 24 of 24 held-out trials of 10 s and in 6 of 6 of 30 s.** Pushes of 7 N s and more still make her fall. The search for push recovery is running from stand-2.
+Status: **stand-3 is the Holosuite default.** It stood in 24 of 24 held-out trials of 10 s and 6 of 6 of 30 s, and stayed in the stance after all 24 pushes of 5 to 12 N s. A steady wind of 7 m/s still makes her fall from every angle. A search with stronger pushes and wind starts from stand-3.
 
 [CMA-ES on 20 gains](feedback-cma.md#what-ends-the-hold) showed that pelvis yaw and a sideways trunk lean end the holds, and that no gain used either signal. This experiment adds them.
 
@@ -127,3 +127,20 @@ All on the reference body ([log](cma/push-probes.txt)):
 The push search (seed 21) was stopped at generation 14 of 24, because it had neither the knee signal nor wind. So the earlier test rule for "the centre after the last generation" does not apply. Stand-3 is now that centre plus the hand-set gains above: [recipe](feedback-stand-3.json).
 
 Test rule for this stand-3, written before its test: the four conditions of the rule above, with the same new conditions (950001 to 950005) and ladder, and also fewer wind falls than stand-2 in the 24 trials at 3, 5 and 7 m/s. The wind and ladder trials use the reference body on which the gains were chosen; the 950001 to 950005 bodies are new.
+
+## Stand-3 result
+
+[Held-out and push data](cma/stand-3-heldout.json), [wind data](cma/stand-3-wind.json). Same conditions for both recipes. All conditions of the rule are met; the picture is checked on publication.
+
+| | stand-2 | stand-3 |
+| --- | ---: | ---: |
+| New bodies, 10 s: falls, inside the stance at the end | 0, 24 of 24 | 0, 24 of 24 |
+| New bodies, 30 s: inside the stance at the end | 6 of 6 | 6 of 6 |
+| Pushes 5, 7, 9, 12 N s, falls of 6 each | 0, 2, 3, 5 | 0, 0, 0, 0 |
+| The same pushes, inside the stance after about 4 s, of 6 each | 4, 3, 1, 1 | 6, 6, 6, 6 |
+| Wind 3, 5, 7 m/s, falls of 8 each | 3, 5, 8 | 0, 1, 8 |
+| Mean head tilt | 7 degrees | 7 degrees |
+
+The one fall at 5 m/s is at 45 degrees (wind toward her front right). Pushes and wind are on the reference body, which was also used to choose the gains.
+
+Next search: CMA-ES (seed 31) on 31 gains from stand-3, `outdoors` practice: two quiet bodies, two pushes of 9 to 18 N s, two winds of 5 to 8 m/s, trials of 6 s, first step 0.3.

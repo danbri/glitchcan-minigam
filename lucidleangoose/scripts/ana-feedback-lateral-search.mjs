@@ -59,14 +59,14 @@ export function shoves(seed){
   })
 }
 
-// Two quiet bodies, two pushes of 5 to 10 N s in opposite halves, and two
-// steady winds of 3 to 7 m/s from opposite sides. Wind starts at 1 s.
+// Two quiet bodies, two pushes of 9 to 18 N s in opposite halves, and two
+// steady winds of 5 to 8 m/s from opposite sides. Wind starts at 1 s.
 export function outdoors(seed){
   const r=random(seed*41+17),turn=r()*2*Math.PI,air=r()*2*Math.PI
   return quiet(seed,6).map((t,i)=>{
     if(i===0)return quiet()[0]
     if(i===1)return {...t,id:'quiet-1'}
-    const a=(i<4?turn:air)+i*Math.PI+.8*(r()-.5),m=i<4?5+5*r():windForce(3+4*r()),v=[Math.cos(a)*m,Math.sin(a)*m]
+    const a=(i<4?turn:air)+i*Math.PI+.8*(r()-.5),m=i<4?9+9*r():windForce(5+3*r()),v=[Math.cos(a)*m,Math.sin(a)*m]
     return i<4?{...t,id:'push-'+i,shove:{block:6+Math.floor(9*r()),impulse:v}}:{...t,id:'wind-'+i,wind:{block:10,force:v}}
   })
 }
