@@ -1,5 +1,7 @@
 # Holosuite balance lab
 
+For the [mechanics of standing and the fixed-weight shove experiment](ana-standing-mechanics.md), see how mass velocity, foot pressure and head alignment suggest different corrections.
+
 See [manual muscle and CTRNN experiments](webmcp-ctrnn-manual-mode.md) for local WebMCP control, measured elbow responses and pressure shifts. The [guard trial](webmcp-ctrnn-manual-mode.md#replay-the-photographed-trial) uses experimental local weights.
 
 [Open the latest policy paused with gauges](https://danbri.github.io/glitchcan-minigam/ana-preview/holosuite/?lab=1&levels=1&paused=1).
