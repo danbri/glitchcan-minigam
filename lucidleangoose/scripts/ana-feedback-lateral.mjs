@@ -165,7 +165,7 @@ function stepper(w,side,p,rest){
 // Stand on one leg. The request `steady` with `right` or `left` lifts the other leg,
 // but only when the measured load is mostly on the named foot. Cells 0 and 1 are
 // silent (-1, cancelled by the offsets) without both requests.
-export const holdDefaults={holdLift:1,holdLoad:6,holdGate:2.5,holdTime:.06,holdPress:.1,holdVasti:.1,holdHip:.3,holdKnee:.25,holdToe:.05,holdCalf:.3,holdAbduct:0,holdShift:0}
+export const holdDefaults={holdLift:1,holdLoad:6,holdGate:2.5,holdTime:.06,holdPress:.1,holdVasti:.1,holdHip:.3,holdKnee:.25,holdToe:.05,holdCalf:.3,holdAbduct:0,holdShift:0,holdThigh:0,holdHeel:0}
 function onOneLeg(w,side,p,rest){
   if(!Object.values(p).every(v=>Number.isFinite(v)&&Math.abs(v)<=8))throw Error('Invalid hold gain')
   const H=goalCell+goals.indexOf('steady'),full=Math.tanh(1),right=sensors.indexOf('rightLoad'),left=sensors.indexOf('leftLoad')
@@ -187,6 +187,9 @@ function onOneLeg(w,side,p,rest){
     const add=(s,ids,g)=>{for(const m of ids){const k=row(s+m);w[k+c]+=g/2;w[k+cells]+=g/2}},k=p.holdLift
     add(lift,[13,17],k*p.holdHip);add(lift,[14],-k*p.holdHip/2);add(lift,[21,22,23],k*p.holdKnee);add(lift,[18,19,20],-k*.2)
     add(lift,[27],k*p.holdToe);add(lift,[24,25,26],-k*p.holdCalf);add(lift,[15],k*p.holdAbduct)
+    // The adductor and gluteus medius together flex the hip; their sideways moments cancel.
+    add(lift,[16],k*p.holdThigh);add(lift,[15],k*p.holdThigh*.84)
+    add(lift,[24,25],k*p.holdHeel) // bend the knee without the hamstrings, which extend the hip
     add(stance,[15],p.holdPress);add(stance,[18,19,20],p.holdVasti)
   }
 }
