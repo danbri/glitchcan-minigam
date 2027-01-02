@@ -1,3 +1,4 @@
+// node scripts/ana-hold-replay.mjs [new-summary.json]
 // Read-only development replays. No optimizer and no writes to shared recipes.
 import {readFileSync,writeFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
@@ -37,22 +38,33 @@ function longest(values){
   for(const ok of values){run=ok?run+1:0;best=Math.max(best,run)}
   return best
 }
+// Half-open intervals in ticks relative to the request. Keep timing, not
+// just a total. Adjacent low-load intervals need not have the same clearance.
+function extend(ranges,t){
+  if(ranges.at(-1)?.[1]===t)ranges.at(-1)[1]++
+  else ranges.push([t,t+1])
+}
 function support(ticket,path,score){
   const {from,to,goals}=ticket.request
   const side=goals.right?'right':'left',other=goals.right?'left':'right'
   const dt=path[0].seconds,start=from*interval,end=to*interval
   const fell=path.findIndex(s=>s.physics.hip<.6)
   const stop=fell<0?end:Math.min(end,fell-48)
-  const reader=readerFor(ticket),valid=[]
+  const reader=readerFor(ticket),valid=[],lowLoadTicks=[],clearTicks=[]
   let unloaded=0,unknown=0,peak=null,first=null,gate=0,iliacus=0,edge=0
+  let half=null,minOther=Infinity
+  const right=side==='right'
   for(let t=start;t<stop;t++){
     const s=path[t],p=s.physics
-    const right=side==='right'
-    gate=Math.max(gate,(1+s.h[right?1:0])/2)
+    const lift=(1+s.h[right?1:0])/2
+    if(half===null&&lift>.5)half=t
+    minOther=Math.min(minOther,p[other])
+    gate=Math.max(gate,lift)
     edge=Math.max(edge,(1+s.h[right?79:73])/2)
     iliacus=Math.max(iliacus,s.local[4*(right?49:13)])
     let ok=false
     if(p[side]>=.4&&p[other]<.02){
+      extend(lowLoadTicks,t-start)
       unloaded++
       let gap
       try{gap=reader.fromTape(s,path[t-1])[other].gap}
@@ -66,6 +78,7 @@ function support(ticket,path,score){
         ok=gap>=.005&&p.other<.015&&p.hip>=.6
       }
     }
+    if(ok)extend(clearTicks,t-start)
     if(ok&&first===null)first=t
     valid.push(ok)
   }
@@ -73,12 +86,24 @@ function support(ticket,path,score){
   assert.equal(unloaded,Math.round(score.lifted*240))
   const clear=longest(valid)*dt
   const back=longest(path.slice(-240).map(s=>inside(s.physics)))*dt
-  return {side,cue:goals[side],from,to,dt,
+  return {side,cue:goals[side],from,to,dt,lowLoadTicks,clearTicks,
+    halfLiftAfterCue:half===null?null:round((half-start)*dt),
+    minOtherLoad:Number.isFinite(minOther)?round(minOther):null,
     firstClearAfterCue:first===null?null:round((first-start)*dt),
     below60cmFromRelease:fell<0?null:round((fell-end)*dt),
     unknown,peakGapMm:peak===null?null:round(1000*peak),clear:round(clear),back:round(back),
     passed:score.fall===null&&clear>=.25&&back>=.5,
     peakLiftCell:round(gate),peakEdgeCell:round(edge),peakFreeIliacus:round(iliacus)}
+}
+// A zero-valued hidden state contributes half of a (1+h)/2 lift input.
+// These are normalized neural signals, before clipping and muscle dynamics.
+function startup(path){
+  return [0,23,59,119].map(t=>{
+    const s=path[t]
+    return {seconds:round((t+1)*s.seconds),
+      rightFreeSignal:round((1+s.h[0])/2),leftFreeSignal:round((1+s.h[1])/2),
+      rightIliacusCommand:round(s.command[13]),leftIliacusCommand:round(s.command[49])}
+  })
 }
 function analyse(actor,rows){
   assert.equal(rows.length,6)
@@ -91,7 +116,7 @@ function analyse(actor,rows){
     return {id:ticket.id,commandError,prefix,score,
       ...(ticket.request?{support:support(ticket,path,score)}:{})}
   })
-  return {summary:brief(trials.map(t=>t.score)),trials}
+  return {summary:brief(trials.map(t=>t.score)),trials,startup:startup(rows[5].path)}
 }
 export async function compare(start,record){
   const gains=JSON.parse(readFileSync(new URL('../docs/people-body/proprioception/cma/start-holds-'+start+'.json',import.meta.url))).gains
