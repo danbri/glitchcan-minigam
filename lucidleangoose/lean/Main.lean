@@ -8,6 +8,7 @@ import Governor
 import Gallop
 import Pace
 import Film
+import AnaTools
 
 def emit (check : Bool) (path output : String) : IO Unit := do
   if check then
@@ -30,3 +31,5 @@ def main (args : List String) : IO Unit := do
   emit check "../src/engine/characters/gallop-plan.js" Gallop.javascript
   emit check "../tests/tile-vectors.js" Tiles.vectors
   emit check "../docs/studies/titan-flight/plan.js" TitanFlight.javascript
+  emit check "../src/holosuite/tool-limits.js" AnaTools.javascript
+  emit check "../tests/ana-tool-vectors.js" AnaTools.vectors

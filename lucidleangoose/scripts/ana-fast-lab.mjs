@@ -69,7 +69,8 @@ async function start(){
   held.push(gpu)
   if(!adapter)throw Error('No WebGPU adapter')
   const {maxBufferSize,maxStorageBufferBindingSize}=adapter.limits
-  const device=await adapter.requestDevice({requiredLimits:{maxBufferSize,maxStorageBufferBindingSize}})
+  const device=await adapter.requestDevice({requiredLimits:{maxBufferSize,maxStorageBufferBindingSize},...(process.env.STAGES?{requiredFeatures:['timestamp-query']}:{})})
+  if(process.env.STAGES)(await import('./ana-stage-times.mjs')).timeStages(device)
   const errors=[];device.addEventListener('uncapturederror',e=>errors.push(e.error.message))
   const capacity=+(process.env.BATCH??48),size=4*muscleBlock*capacity
   const practice=device.createBuffer({size,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST|GPUBufferUsage.COPY_SRC})
@@ -84,7 +85,8 @@ async function start(){
   audit.lastOnly=true
   const batch=await motorBatch(device,capacity,{practice,audit,networks:capacity,lanes:+(process.env.LANES??8)})
   const tape=new Float32Array(size/4)
-  const queue=[],rows=[],loaded=[];let running=false
+  const queue=[],rows=[],loaded=[];let running=false,closing=false
+  const release=()=>{batch.close();read.destroy();practice.destroy();device.destroy()}
   function admit(){
     while(queue.length&&rows.length+queue[0].tickets.length<=capacity){
       const job=queue.shift();job.block=0;job.paths=job.tickets.map(()=>[]);job.state=job.tickets.map(()=>({activation:new Float64Array(M),command:null}))
@@ -129,6 +131,7 @@ async function start(){
       }
     }catch(e){for(const j of new Set([...rows.map(a=>a.job),...queue.splice(0)]))j.reject(e);rows.length=0}
     running=false
+    if(closing)release()
   }
   return {
     name:[adapter.info.vendor,adapter.info.device,adapter.info.description].join(' ').trim(),
@@ -136,7 +139,8 @@ async function start(){
       if(job.tickets.length>capacity)return reject(RangeError('Too many bodies in one trial'))
       queue.push({...job,resolve,reject});if(!running)queueMicrotask(()=>{if(!running)loop()})
     }),
-    close(){batch.close();read.destroy();practice.destroy();device.destroy()}
+    // After a fault a batch can still run: release when it ends, so that the first error stays visible.
+    close(){closing=true;for(const j of queue.splice(0))j.reject(Error('Lab closed'));if(!running)release()}
   }
 }
 // Milliseconds in the simulation with its readback, and in the recording in JavaScript.

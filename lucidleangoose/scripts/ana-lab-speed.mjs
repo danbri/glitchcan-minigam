@@ -15,6 +15,6 @@ const b=performance.now();for(const k in time)time[k]=0
 const out=(await Promise.all(Array.from({length:sets},(_,k)=>lab.record(actor,quiet(1+k%4),blocks)))).flat()
 const seconds=(performance.now()-b)/1000,hips=out.map(({path})=>path.at(-1).physics.hip)
 console.log(JSON.stringify({adapter:lab.adapter,bodies:sets*6,lanes:+(process.env.LANES??8),startSeconds:+((b-a)/1000).toFixed(1),seconds:+seconds.toFixed(2),
-  bodySecondsPerSecond:+(out.length*blocks/10/seconds).toFixed(1),parts:Object.fromEntries(Object.entries(time).map(([k,v])=>[k,+(v/1000).toFixed(2)])),
+  bodySecondsPerSecond:+(out.length*blocks/10/seconds).toFixed(1),...(process.env.STAGES?{stages:Object.fromEntries(Object.entries((await import('./ana-stage-times.mjs')).stages).map(([k,v])=>[k,+v.toFixed(2)]))}:{}),parts:Object.fromEntries(Object.entries(time).map(([k,v])=>[k,+(v/1000).toFixed(2)])),
   hip:[Math.min(...hips),Math.max(...hips)].map(x=>+x.toFixed(4)),right:+out[0].path.at(-1).physics.right.toFixed(3)}))
 process.exit(0)
