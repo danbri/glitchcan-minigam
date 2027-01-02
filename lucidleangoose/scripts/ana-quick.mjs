@@ -29,6 +29,8 @@ function mixed(seed,plan){
 }
 const many=(kind,n)=>Array.from({length:n},(_,i)=>[kind,i,n])
 export const reactions=seed=>mixed(seed,[...many('push',10),...many('strong',5),...many('wind',4),...many('shift',4),...many('quiet',1)])
+// For a controller that already corrects ordinary pushes.
+export const hard=seed=>mixed(seed,[...many('strong',14),...many('push',3),...many('wind',3),...many('shift',3),...many('quiet',1)])
 export const legs=seed=>mixed(seed,[...many('lift',12),...many('shift',4),...many('push',6),...many('strong',2)])
 
 // 1 for a calm body at the end of the trial: low speed, low spin and an upright trunk over the last .5 s.

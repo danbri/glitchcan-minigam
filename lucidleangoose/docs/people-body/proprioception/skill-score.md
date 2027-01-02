@@ -77,3 +77,19 @@ Page check: 10 s quiet, foot load 0.48 and 0.52, head pitch 4 degrees; weight re
 Candidates: searches 341 and 342 (two feet) and 351 (one leg). For each, the last centre and the mean of its last 8 centres, because one centre moves with the trials of its generation.
 Choose on `dev`. Then run `heldout-2` once against Stand 7: new bodies, new strong-push cases and pushes and winds turned by 11.25 degrees. The first held-out set is used up for this line of versions.
 The promotion rule is unchanged. One-leg standing is reported separately, and it does not decide.
+
+## Stand 8, 2 January 2027: live
+`dev` scores: Stand 7 87.3; 341 last centre 93.5, mean 92.9; 342 93.0 and 93.1; 351 (one leg) 78.2 and 78.7. Chosen: last centre of 341. `heldout-2` ran once:
+
+| `heldout-2` | Stand 7 | Stand 8 | Falls, Stand 7 | Falls, Stand 8 |
+|---|---|---|---|---|
+| Quiet | 96.5 | 97.2 | 0 of 24 | 0 of 24 |
+| Push | 96.7 | 97.3 | 0 of 24 | 0 of 24 |
+| Strong push | 60.6 | 70.3 | 13 of 27 | 9 of 27 |
+| Wind | 87.2 | 95.0 | 5 of 33 | 1 of 33 |
+| Weight shift on request | 92.6 | 94.8 | 0 of 12 | 0 of 12 |
+| Total | 85.1 | 89.7 | 18 of 120 | 10 of 120 |
+
+Gain 4.6 points, 90 % interval 2.5 to 6.9. No skill lost. This is the first live version whose gains come from a GPU search (43 generations, 41,000 short trials, one hour for three searches together).
+The wiring is that of Stand 7. Only 27 gains changed: mainly faster balance and motor cells (`pace` and `motorPace` now at their limits), and more hip response to speed and lean.
+Page check: 10 s quiet, load 0.48 and 0.52, head pitch 4 degrees; request 0.7 to the right moves the load to 0.67 to 0.71.

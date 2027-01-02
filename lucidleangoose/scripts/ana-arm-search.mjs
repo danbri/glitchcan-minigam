@@ -33,7 +33,9 @@ const levelPlan={...holdPlan,levelRoll:[.4,0,5],levelRollRate:[1.2,0,8],levelHip
 // Short trials that reward the first correction: ana-quick.mjs.
 const quickPlan={...skillPlan,pace:[.15,0,.74],motorPace:[.2,0,1.1]}
 const quickLegPlan={...levelPlan,pace:[.15,0,.74],motorPace:[.2,0,1.1]}
-const plans={quick:quickPlan,quickLeg:quickLegPlan,arms:plan,holds:holdPlan,skills:skillPlan,level:levelPlan}
+// One leg on fixed balance gains: only gains that act in a one-leg request.
+const quickHoldPlan=Object.fromEntries(Object.entries(quickLegPlan).filter(([k])=>/^(hold|level)/.test(k)))
+const plans={quickHard:quickPlan,quickHold:quickHoldPlan,quick:quickPlan,quickLeg:quickLegPlan,arms:plan,holds:holdPlan,skills:skillPlan,level:levelPlan}
 export const keys=Object.keys(plan),keysFor=practice=>{if(!plans[practice])throw Error('Practice');return Object.keys(plans[practice])}
 const base={pace:0,motorPace:0,levelRoll:1,levelRollRate:2,levelHip:.3,levelPitch:.5,levelPitchRate:0,levelSeat:.2,levelWaist:0,steadyFore:0,steadySide:0,armCatch:.4,catchAt:1.2,armOut:0,edge:2,edgeAt:.5,edgeSpeed:8,edgeHip:.5,holdThigh:0,holdHeel:0,holdBias:0,holdLeft:0}
 export function gains(x,from,names=keys){
@@ -107,7 +109,7 @@ export async function trial(lab,g,tickets,blocks,graded=false){
   return (await lab.record(wire(reference(),g),tickets,blocks,()=>false)).map(({ticket,path})=>judge(ticket,path,blocks,graded))
 }
 async function search(dir,seed,generations,blocks,file,sigma=.5,kind='arms'){
-  const keys=keysFor(kind),make={arms:practice,holds,skills,level:holds,quick:fast.reactions,quickLeg:fast.legs}[kind]
+  const keys=keysFor(kind),make={arms:practice,holds,skills,level:holds,quick:fast.reactions,quickLeg:fast.legs,quickHard:fast.hard,quickHold:fast.legs}[kind]
   mkdirSync(dir,{recursive:true})
   const save=join(dir,'arm-'+seed+'.json'),from=JSON.parse(readFileSync(file)).gains
   const run=existsSync(save)?JSON.parse(readFileSync(save)):{seed,keys,from,es:cma.create(keys.length,{sigma,lambda:+(process.env.LAMBDA??11),seed}),history:[]}

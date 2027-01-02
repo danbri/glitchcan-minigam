@@ -1,7 +1,7 @@
 {
   "latest": 1028,
   "best": 980,
-  "default": "stand-7",
+  "default": "stand-8",
   "rounds": {
     "980": "2541cc4a4bb0698f041b37ad2685b87fa9e1459564bf3ec8085c8cb8b6867e93",
     "1008": "90828cc7fd7c772c6988ee9dece6ff7d4c9cee78e835ea2b7faebf730fbd1fe8",
@@ -51,6 +51,11 @@
       "label": "Stand 7",
       "round": 980,
       "sha256": "c26943080638223251f918f89aca085ef6d6e3fdc065b52bfb167c7c921f8423"
+    },
+    "stand-8": {
+      "label": "Stand 8",
+      "round": 980,
+      "sha256": "8a71d66260e3e4dfde6fa73aaa60685980f47c59e72e5d37668bf60a3980d105"
     }
   }
 }
