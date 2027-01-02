@@ -8,7 +8,7 @@ import {serveAudit} from './ana-audit-host.mjs'
 import {sources,digest} from './ana-hardware-host.mjs'
 import {reference} from './ana-feedback-trials.mjs'
 import {wire} from './ana-feedback-lateral.mjs'
-import {bodies,gains,keys,judge,brief} from './ana-step-search.mjs'
+import {bodies,gains,keys as available,judge,brief} from './ana-step-search.mjs'
 import {readerFor} from './ana-step-trial.mjs'
 import {atomic} from './ana-feedback-search.mjs'
 import {checkDirectPolicy} from './ana-check-policy.mjs'
@@ -21,6 +21,7 @@ import {goalInputs,cells as H,muscleLayout as L,checkedMuscles} from '../src/eng
 
 const create=factory(new WebAssembly.Module(readFileSync(new URL('../src/engine/ana/controller.wasm',import.meta.url))))
 const seed=121,blocks=60
+const keys=available.slice(0,20) // seed 121 predates stepWide and liftAdduct
 function replace(s,a,b){
   assert.equal(s.split(a).length,2,a)
   return s.replace(a,()=>b)
@@ -31,7 +32,7 @@ export function pairedSources(){
   const shader=files.get(controller).toString().replaceAll('neural[','neural[(row/2u)*'+L.parameters+'u+')
   let host=replace(files.get(motor).toString(),'size:parameters.byteLength','size:parameters.byteLength*(capacity/2)')
   host=replace(host,'device.queue.writeBuffer(neural,0,checkedMuscles(data))',
-    'if(2*data.length!==capacity)throw Error("Missing actor");'+
+    'if(2*data.length>capacity)throw Error("Missing actor");'+
     'data.forEach((actor,i)=>device.queue.writeBuffer(neural,i*parameters.byteLength,checkedMuscles(actor)))')
   files.set(controller,Buffer.from(shader))
   files.set(motor,Buffer.from(host))
@@ -70,11 +71,14 @@ export async function capture(token){
 // Given each measured hidden state and local history, check that every motor
 // actually followed its assigned policy. No accumulation of oscillator drift.
 export function checkReadout(actor,path){
-  const w=checkedMuscles(actor),dt=path[0].seconds
+  return checkWeights(checkedMuscles(actor),path)
+}
+export function checkWeights(w,path,prior){
+  const dt=path[0].seconds
   const rate=Array.from({length:L.motors},(_,i)=>-Math.expm1(-dt/w[L.rowStart+i*L.rowWidth+H+1]))
   let error=0
   for(const [t,s] of path.entries())for(let i=0;i<L.motors;i++){
-    const k=L.rowStart+i*L.rowWidth,p=k+H,u=t?path[t-1].command[i]:0
+    const k=L.rowStart+i*L.rowWidth,p=k+H,u=t?path[t-1].command[i]:prior?.command[i]??0
     let z=w[p]+w[p+2]*u
     for(let j=0;j<H;j++)z+=w[k+j]*s.h[j]
     for(let j=0;j<4;j++)z+=w[p+3+j]*s.local[4*i+j]

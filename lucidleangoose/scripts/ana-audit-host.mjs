@@ -5,7 +5,7 @@ import {randomBytes} from 'node:crypto'
 import {join} from 'node:path'
 import {digest} from './ana-hardware-host.mjs'
 
-export function serveAudit({dir,port,actors,plan,capture,files,runner,version,probe,sizeAt,hours=1,reduceBlock,onAdapter}){
+export function serveAudit({dir,port,actors,plan,capture,files,runner,version,probe,sizeAt,hours=1,reduceBlock,onAdapter,nextPlan}){
   if(!/^\d{4,5}$/.test(port)||!(hours>0&&hours<=10))throw Error('Invalid port or time limit')
   const token=randomBytes(24).toString('hex'),origin='http://localhost:'+port
   mkdirSync(dir)
@@ -28,6 +28,7 @@ export function serveAudit({dir,port,actors,plan,capture,files,runner,version,pr
     }
     if(req.method!=='POST'||req.headers.origin!==origin||req.headers['x-study']!==token)return reject()
     if(path==='/plan'&&!adapter)return res.end(JSON.stringify({...plan,actors}))
+    if(path==='/next'&&nextPlan&&adapter&&b===0&&n>0)return res.end(JSON.stringify(nextPlan()))
     const pieces=[]
     let size=0
     for await(const buf of req){
@@ -66,6 +67,7 @@ export function serveAudit({dir,port,actors,plan,capture,files,runner,version,pr
       n++
       b=0
     }
+    if(nextPlan&&b===0)res.setHeader('X-More',n<plan.batches.length?'1':'0')
     res.end()
     if(n===plan.batches.length)server.close()
   })
