@@ -29,9 +29,9 @@ function replace(s,a,b){
 export function pairedSources(){
   const {files,version,recorder}=sources()
   const motor='/src/engine/ana/motor-gpu.js',controller='/src/engine/ana/ctrnn-gpu.js'
-  const shader=files.get(controller).toString().replaceAll('neural[','neural[(row/2u)*'+L.parameters+'u+')
-  let host=replace(files.get(motor).toString(),'size:parameters.byteLength','size:parameters.byteLength*(capacity/2)')
-  host=replace(host,'device.queue.writeBuffer(neural,0,checkedMuscles(data))',
+  const shader=files.get(controller).toString().replaceAll('neural[net+','neural[(row/2u)*'+L.parameters+'u+')
+  let host=replace(files.get(motor).toString(),'size:networks*parameters.byteLength','size:parameters.byteLength*(capacity/2)')
+  host=replace(host,'device.queue.writeBuffer(neural,row*parameters.byteLength,checkedMuscles(data))',
     'if(2*data.length>capacity)throw Error("Missing actor");'+
     'data.forEach((actor,i)=>device.queue.writeBuffer(neural,i*parameters.byteLength,checkedMuscles(actor)))')
   files.set(controller,Buffer.from(shader))

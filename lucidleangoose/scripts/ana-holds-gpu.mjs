@@ -51,12 +51,14 @@ export function studySources(){
   const {files,recorder,version}=sources()
   const motor='/src/engine/ana/motor-gpu.js',controller='/src/engine/ana/ctrnn-gpu.js'
   const raw=files.get(controller).toString()
-  assert.ok(raw.includes('neural['))
-  const shader=raw.replaceAll('neural[','neural[(row/6u)*'+L.parameters+'u+')
-  let host=patch(files.get(motor).toString(),'size:parameters.byteLength','size:parameters.byteLength*(capacity/6)')
-  host=patch(host,'device.queue.writeBuffer(neural,0,checkedMuscles(data))',
+  assert.ok(raw.includes('neural[net+'))
+  const shader=raw.replaceAll('neural[net+','neural[(row/6u)*'+L.parameters+'u+')
+  let host=patch(files.get(motor).toString(),'size:networks*parameters.byteLength','size:parameters.byteLength*(capacity/6)')
+  host=patch(host,'device.queue.writeBuffer(neural,row*parameters.byteLength,checkedMuscles(data))',
     'if(!data.length||6*data.length>capacity)throw Error("Wrong policy count");'+
     'data.forEach((actor,i)=>device.queue.writeBuffer(neural,i*parameters.byteLength,checkedMuscles(actor)))')
+  // One body per vector lane in the serial solver stages (lab-speed.md).
+  host=patch(host,'lanes = 1,','lanes = 8,')
   files.set(controller,Buffer.from(shader))
   files.set(motor,Buffer.from(host))
   let runner=patch(recorder,'if(bytes.toBase64)return bytes.toBase64()','return bytes.slice()')
