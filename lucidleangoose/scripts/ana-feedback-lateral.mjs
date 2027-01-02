@@ -65,10 +65,10 @@ function transfer(w,side,gain,time,rest){
 // otherwise held at -1. It moves the target of the sideways loop from foot to
 // foot. One more cell for each leg lifts that leg when the oscillator is on the
 // other side and the leg has little load. Every output is zero without a request.
-const restMean=JSON.parse(readFileSync(new URL('../docs/people-body/proprioception/rest-cells.json',import.meta.url))).mean
+const restData=JSON.parse(readFileSync(new URL('../docs/people-body/proprioception/rest-cells.json',import.meta.url))),restMean=restData.mean
 export const stepDefaults={stepShift:.5,stepTime:.25,stepTurn:1.2,stepHold:1.2,stepPhase:2,stepLoad:2,stepGate:2.5,
   liftHip:.25,liftKnee:.15,liftToe:.15,liftVasti:.1,liftCalf:.15,liftTime:.03,pressVasti:0,pressHip:0,stepBias:0,
-  liftRectus:null,liftGastroc:null,liftGlute:null,stepSense:0,liftAbduct:0,stepTwin:0,stepWide:0,liftAdduct:0,liftSpeed:0,stepSpeed:0} // null: follows liftHip, -liftCalf, liftHip/2
+  liftRectus:null,liftGastroc:null,liftGlute:null,stepSense:0,liftAbduct:0,stepTwin:0,stepWide:0,liftAdduct:0,liftSpeed:0,stepSpeed:0,stepLean:0} // null: follows liftHip, -liftCalf, liftHip/2
 export const swingCells=[37,40] // right leg, left leg
 function stepper(w,side,p,rest){
   p={...p,liftRectus:p.liftRectus??p.liftHip,liftGastroc:p.liftGastroc??-p.liftCalf,liftGlute:p.liftGlute??p.liftHip/2}
@@ -108,6 +108,8 @@ function stepper(w,side,p,rest){
   const vz=sensors.indexOf('vz');w[R*features+vz]-=p.liftSpeed;w[Q*features+vz]+=p.liftSpeed;w[A*features+vz]+=p.stepSpeed
   // The real load advances or delays the rhythm.
   w[A*features+right]+=p.stepSense;w[A*features+left]-=p.stepSense
+  // During a request the body aims further forward over the feet.
+  w[rec(13)+S]-=p.stepLean/full
   // During a request both hips hold the feet apart.
   for(const s of [0,36]){w[row(s+15)+S]+=p.stepWide/full;w[row(s+16)+S]-=p.stepWide/2/full}
   // In swing: flex hip and knee, raise the toes, release the extensors.
@@ -138,6 +140,11 @@ export function wire(source,gains){
     for(let m=0;m<L.motors;m++)w[row(m)+c]=0
   })
   const rest=extra.rest===1;delete extra.rest
+  // Move the resting leg commands towards their left-right mean (1 is fully equal).
+  if('even' in extra){
+    for(let m=13;m<30;m++){const d=(restData.command[m+36]-restData.command[m])/2*extra.even;w[row(m)+cells]+=d;w[row(m+36)+cells]-=d}
+    delete extra.even
+  }
   if('transfer' in extra){
     transfer(w,slot.side,extra.transfer,extra.transferTime??.1,rest)
     delete extra.transfer

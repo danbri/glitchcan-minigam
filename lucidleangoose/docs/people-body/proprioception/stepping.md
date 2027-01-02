@@ -84,3 +84,9 @@ Rule, written on 2 January 2027 before any test of a candidate. Step-1 replaces 
 3. A picture of the built page shows no new fault.
 
 This is a first, modest level: unequal steps are acceptable. The next level will ask for regular alternating steps and a stop on release.
+
+## Equal legs and forward lean, 2 January 2027
+
+Seed 140 stopped improving after 20 generations (average about 4, from 3.3): no falls in most centre checks, but lifts almost only on the right. The resting leg commands are unequal (right adductor 0.17, left 0.07; right vasti about 0.10, left 0.15 to 0.21). `even` moves both legs to their mean command.
+
+With `even` 1, `stepBias` 0.1, `stepGate` 1.7 the reference body made R 0.22 s / 11 mm, L 0.38 / 13, L 0.23 / 13, R 0.12 / 3. The trace shows complete weight transfer (0.9 to 1.0 body weight on the standing foot) and landing with load. She then fell **backwards** at 4.8 s: each lifted foot lands in front of her, and her mass centre ends up behind her feet. `stepLean` moves the forward target during a request. By hand it keeps the feet 11 to 13 cm apart, but it also makes the lifts smaller. Searches: seeds 150 to 158 from `start-even.json`, 25 gains.

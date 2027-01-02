@@ -18,7 +18,7 @@ const plan={stepShift:[.12,0,1.5],stepTime:[.07,.05,.8],stepTurn:[.25,.3,3],step
   stepGate:[.5,0,2.9],liftHip:[.12,0,1],liftKnee:[.1,0,1],liftToe:[.1,0,1],liftVasti:[.06,-.3,.5],liftCalf:[.08,-.3,.5],
   pressVasti:[.08,-.2,.8],pressHip:[.08,-.2,.8],stepBias:[.05,-.5,.5],
   liftRectus:[.08,-.3,1],liftGastroc:[.08,-.5,.6],liftGlute:[.06,-.2,.6],stepSense:[.3,-2,3],liftAbduct:[.1,-.2,1],stepWide:[.06,-.1,.8],liftAdduct:[.06,-.2,.5],
-  liftSpeed:[1,-3,6],stepSpeed:[1,-5,5]}
+  liftSpeed:[1,-3,6],stepSpeed:[1,-5,5],stepLean:[.08,-.3,1],even:[.3,0,1.5]}
 export const keys=Object.keys(plan)
 // A missing gain that follows another one (null default) must be written out.
 const need=(from,k)=>{const v=from[k]??stepDefaults[k];if(!Number.isFinite(v))throw Error('Start file needs '+k);return v}
