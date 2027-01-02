@@ -45,3 +45,8 @@ On the sources with the faster solver and the corrected sensor:
 - `tests/ana-*.test.js` and `tests/holosuite*.test.js`: the same 12 failures before and after the changes. One more, "internal muscle effort enters
   the joint rows", compared the text of the old contact loop; it now checks the new loop, with one more negative case.
 - Not done: hardware WebGPU, and the picture of the built page.
+
+## Stand 6 with the corrected sensor, `dev` score
+77.5 against 78.7 with the old sensor. Quiet, wind and requests are equal. Pushes of 5 to 12 N s: 1 fall in 12 against 0. Strong pushes: 6 falls in 12 in both. So
+Stand 6, which was tuned with the old sensor, is not better with the new one, and the live page must not be rebuilt with it until a version tuned with the
+new sensor passes the rule in [skill-score.md](skill-score.md). Data: `cma/score-sensor-dev.json`.
