@@ -28,7 +28,7 @@ if(width*interval!==muscleBlock)throw Error('The tape layout has changed')
 export const verified=new WeakSet()
 function decode(data,start,body,first,physical,state){
   // One array for the block, with views for each tick: a new array for each field of each tick cost a fifth of the run in memory clean-up.
-  const kept=new Float32Array(interval*(features+M+intents.length));let end=0
+  const kept=new Float32Array(interval*(features+5*M+intents.length));let end=0
   const keep=(from,n)=>{kept.set(data.subarray(from,from+n),end);end+=n;return kept.subarray(end-n,end)}
   const out=Array(interval),dt=secondsPerTick(physical[0]),slow=physical[2]*physical[3]
   for(let j=0;j<interval;j++){
@@ -44,7 +44,7 @@ function decode(data,start,body,first,physical,state){
     for(let i=0;i<M;i++)state.activation[i]=tick?data[a+4*i]:0
     state.command=command
     out[j]={body,tick,seconds:dt,live:!!data[k+2],mode:data[k+3],hand:data[k+4],recover:data[k+5],scale:data[k+6],
-      goals:keep(k+at.goals,intents.length),x:keep(k+at.x,features),command,physics:physicalRow(data,k+at.physical)}
+      goals:keep(k+at.goals,intents.length),x:keep(k+at.x,features),local:keep(k+at.local,4*M),command,physics:physicalRow(data,k+at.physical)}
   }
   return out
 }
