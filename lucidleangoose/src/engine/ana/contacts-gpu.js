@@ -259,7 +259,7 @@ fn stopJacobian(n:u32){
    (*row).lower=-max(0.,gap)/dt;
    (*row).upper=1e30;
  }
- var norm=0.;var next=nd;
+ var norm=0.;var slot=nd;
  loop{
    let i=distal(ends);if(i>=nd){break;}
    ends=climb(ends,i);let w=(*row).jac[i];
@@ -268,9 +268,10 @@ fn stopJacobian(n:u32){
      (*row).jac[a]-=work[id].matrix[nd*i+a]*w;
    }
    let v=w*work[id].di[i];(*row).jac[i]=v;norm+=v*v;
-   (*row).next[i]=next;next=i;
+   slot--;(*row).row[slot]=vec2f(v,f32(i));
  }
- (*row).first=next;
+ while(slot%4!=0){slot--;(*row).row[slot]=vec2f(0.);}
+ (*row).first=slot;
  (*row).inverseMass=norm;
  (*row).impulse=0.;
 }
@@ -290,7 +291,7 @@ fn jacobians(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index)
        work[id].jac[start+i]+=vec4f(frame*(a.v+cross(a.w,q))*select(1.,-1.,side==1),0.);
      }
    }
-   var norm=vec3f(0.);var mixed=vec2f(0.);var next=f32(nd);
+   var norm=vec3f(0.);var mixed=vec2f(0.);var slot=nd;
    loop{
      let i=distal(ends);if(i>=nd){break;}
      ends=climb(ends,i);let w=work[id].jac[start+i].xyz;
@@ -299,22 +300,33 @@ fn jacobians(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index)
        work[id].jac[start+j]-=vec4f(work[id].matrix[nd*i+j]*w,0.);
      }
      let v=w*work[id].di[i];norm+=v*v;mixed+=v.x*v.yz;
-     // The fourth component links the nonzero entries, the root first.
-     work[id].jac[start+i]=vec4f(v,next);next=f32(i);
+     // Entries move to the end of the row, the root first. The fourth component is the velocity
+     // index. Slot is never below i, and entries above i are not used again.
+     slot--;work[id].jac[start+slot]=vec4f(v,f32(i));
    }
-   work[id].norm[n]=vec4f(max(norm,vec3f(1e-9)),next);work[id].cross[n]=mixed;work[id].lambda[n]=warm(n,c);
+   while(slot%4!=0){slot--;work[id].jac[start+slot]=vec4f(0.);}
+   work[id].norm[n]=vec4f(max(norm,vec3f(1e-9)),f32(slot));work[id].limits[n]=vec4f(c.bias,c.compliance,mixed);work[id].lambda[n]=vec4f(warm(n,c),c.mu);
  }
 }
 // Each impulse updates all participating DOFs before the next row.
 // The two tangential components are projected onto a circular cone.
+// Four entries at a time: their addresses do not depend on each other, so the device
+// requests them together and waits once. Same order of the sums as one at a time.
 var<private> velocity:array<f32,nd>;
 fn applyImpulse(n:u32,f:vec3f){
- var j=u32(work[id].norm[n].w);
- while(j<nd){let e=work[id].jac[nd*n+j];velocity[j]+=dot(e.xyz,f);j=u32(e.w);}
+ let end=nd*(n+1);
+ for(var j=nd*n+u32(work[id].norm[n].w);j<end;j+=4){
+   let a=work[id].jac[j];let b=work[id].jac[j+1];let c=work[id].jac[j+2];let d=work[id].jac[j+3];
+   velocity[u32(a.w)]+=dot(a.xyz,f);velocity[u32(b.w)]+=dot(b.xyz,f);
+   velocity[u32(c.w)]+=dot(c.xyz,f);velocity[u32(d.w)]+=dot(d.xyz,f);
+ }
 }
-fn measure(n:u32)->vec3f{
- var x=vec3f(0.);var j=u32(work[id].norm[n].w);
- while(j<nd){let e=work[id].jac[nd*n+j];x+=velocity[j]*e.xyz;j=u32(e.w);}
+fn measure(n:u32,first:u32)->vec3f{
+ var x=vec3f(0.);let end=nd*(n+1);
+ for(var j=nd*n+first;j<end;j+=4){
+   let a=work[id].jac[j];let b=work[id].jac[j+1];let c=work[id].jac[j+2];let d=work[id].jac[j+3];
+   x+=velocity[u32(a.w)]*a.xyz;x+=velocity[u32(b.w)]*b.xyz;x+=velocity[u32(c.w)]*c.xyz;x+=velocity[u32(d.w)]*d.xyz;
+ }
  return x;
 }
 @compute @workgroup_size(lanes)
@@ -324,22 +336,22 @@ fn integrate(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index)
  let count=work[id].count;
  for(var j=0u;j<nd;j++){velocity[j]=work[id].vel[j];}
  for(var n=0u;n<count;n++){
-   let f=work[id].lambda[n];if(f.x>0.){applyImpulse(n,f);}
+   let f=work[id].lambda[n].xyz;if(f.x>0.){applyImpulse(n,f);}
  }
  for(var roundIndex=0u;roundIndex<u32(m(7815));roundIndex++){
    for(var n=0u;n<count;n++){
-     let c=&work[id].candidate[work[id].selected[n]];let a=work[id].norm[n];let old=work[id].lambda[n];
-     let raw=measure(n);
-     let normal=max(0.,old.x-(raw.x+(*c).bias+(*c).compliance*old.x)/(a.x+(*c).compliance));
+     let a=work[id].norm[n];let c=work[id].limits[n];let old=work[id].lambda[n];
+     let raw=measure(n,u32(a.w));
+     let normal=max(0.,old.x-(raw.x+c.x+c.y*old.x)/(a.x+c.y));
      if(normal==0. && old.x==0.){continue;}
      // The sliding speed after the normal impulse follows from the row itself, so each
      // round reads the row twice and not four times.
      let push=normal-old.x;
-     let limit=(*c).mu*normal;
-     var f=old.yz-(raw.yz+push*work[id].cross[n])/max(a.y,a.z);
+     let limit=old.w*normal;
+     var f=old.yz-(raw.yz+push*c.zw)/max(a.y,a.z);
      let amount=length(f);if(amount>limit){f*=limit/amount;}
      applyImpulse(n,vec3f(push,f-old.yz));
-     work[id].lambda[n]=vec3f(normal,f);
+     work[id].lambda[n]=vec4f(normal,f,old.w);
    }
    // Release previous impulses when the contact no longer loads the stop.
    // Zero lies in the interval even under pre-existing strain.
@@ -348,12 +360,19 @@ fn integrate(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index)
      let inv=(*row).inverseMass;
      if(inv<=1e-9){continue;}
      var rate=0.;
-     for(var i=(*row).first;i<nd;i=(*row).next[i]){rate+=velocity[i]*(*row).jac[i];}
+     for(var j=(*row).first;j<nd;j+=4){
+       let a=(*row).row[j];let b=(*row).row[j+1];let c=(*row).row[j+2];let d=(*row).row[j+3];
+       rate+=velocity[u32(a.y)]*a.x;rate+=velocity[u32(b.y)]*b.x;rate+=velocity[u32(c.y)]*c.x;rate+=velocity[u32(d.y)]*d.x;
+     }
      let old=(*row).impulse;
      let free=rate-inv*old;
      let next=(clamp(free,(*row).lower,(*row).upper)-free)/inv;
      if(next!=old){
-       for(var i=(*row).first;i<nd;i=(*row).next[i]){velocity[i]+=(*row).jac[i]*(next-old);}
+       for(var j=(*row).first;j<nd;j+=4){
+         let a=(*row).row[j];let b=(*row).row[j+1];let c=(*row).row[j+2];let d=(*row).row[j+3];
+         velocity[u32(a.y)]+=a.x*(next-old);velocity[u32(b.y)]+=b.x*(next-old);
+         velocity[u32(c.y)]+=c.x*(next-old);velocity[u32(d.y)]+=d.x*(next-old);
+       }
        (*row).impulse=next;
      }
    }
@@ -363,7 +382,7 @@ fn integrate(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index)
  var emitted=0u;
  var weighted=array<vec3f,2>(vec3f(0.),vec3f(0.));
  for(var n=0u;n<count;n++){
-   let c=contact(n);let f=work[id].lambda[n];let t=c.t*f.y+c.u*f.z;
+   let c=contact(n);let f=work[id].lambda[n].xyz;let t=c.t*f.y+c.u*f.z;
    let at=seedWords+${warmWords}u*n;save(at,f32(c.key));save(at+1,f.x);save3(at+2,t);
    if(c.b==1001){
      let force=c.n*f.x+t;

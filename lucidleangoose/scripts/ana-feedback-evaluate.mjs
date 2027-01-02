@@ -30,9 +30,11 @@ const stanceFoot='62b592ba6dcee67333f9f53dbdc1324b6df30c30e79a207e32925ffa923f39
 // Third change: each solver round reads a contact row twice and not four times, with the
 // product of its own components stored. Same equations. Paired recordings: lab-speed.md
 const twoPass='a386775396cba4ca382704b9e5d4327da66c74ac4d851e797d266db4b4cc5292'
+// Fourth change: rows are packed and read four entries at a time, in the same order.
+const packed='7dcb0b6ed52ab06f3867433d545f44937d7088523424805fbd7efd39d9cd64f5'
 export function materialize(state){
   const source=reference()
-  const compatible=state.version===version||(version===twoPass&&[beforeContinuity,continuity,sparseRows,stanceFoot].includes(state.version))
+  const compatible=state.version===version||(version===packed&&[beforeContinuity,continuity,sparseRows,stanceFoot,twoPass].includes(state.version))
   if(state.source!==digest(JSON.stringify(source))||!compatible||state.round!==policyRound)
     throw Error('Different source policy or recorder')
   // Recipes with lean and yaw gains name their own wiring.

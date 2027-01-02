@@ -9,7 +9,7 @@ if(seedWords+solverContacts*warmWords>reliefBase)throw Error('Overlapping contac
 // padded vector per degree of freedom). Reserve 36 Ki words for the
 // fixed tables, factorization, candidate rows and alignment. Each stop
 // has a full velocity Jacobian, inverse mass, bounds and impulse.
-export const scratchWords=36*1024+stopCount*(2*(jointCount+10)+1)+solverContacts*(11+4*(jointCount+6+4))
+export const scratchWords=36*1024+stopCount*(3*(jointCount+10)+2)+solverContacts*(13+4*(jointCount+6+4))
 
 export function mechanicsShader(activationOffset=0){
  return anatomyWGSL + /* wgsl */ `${activationOffset?`
@@ -22,8 +22,9 @@ struct Contact {
 }
 struct StopRow {
  jac:array<f32,nd>, inverseMass:f32, lower:f32, upper:f32, impulse:f32,
- // Linked list of the nonzero entries of jac, the root first: first, then next[i]. nd ends it.
- next:array<u32,nd>, first:u32,
+ // The nonzero entries, the root first, fill slots first to nd-1 of row: value and velocity index.
+ // first is a multiple of 4, and unused slots after it are zero.
+ row:array<vec2f,nd>, first:u32,
 }
 struct Work {
  stops:array<StopRow,${stopCount}>,
@@ -31,7 +32,7 @@ struct Work {
  matrix:array<f32,nd*nd>, rhs:array<f32,nd>, di:array<f32,nd>, vel:array<f32,nd>,
  linear:vec3f, angular:vec3f, fault:u32,
  candidate:array<Contact,768>, selected:array<u32,${solverContacts}>, count:u32,
- lambda:array<vec3f,${solverContacts}>, norm:array<vec4f,${solverContacts}>, cross:array<vec2f,${solverContacts}>, jac:array<vec4f,nd*${solverContacts}>,
+ lambda:array<vec4f,${solverContacts}>, norm:array<vec4f,${solverContacts}>, limits:array<vec4f,${solverContacts}>, jac:array<vec4f,nd*${solverContacts}>,
 }
 @group(0) @binding(4) var<storage,read_write> work:array<Work>;
 @group(0) @binding(5) var<storage,read> drives:array<f32>;
