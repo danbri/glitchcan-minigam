@@ -36,6 +36,11 @@
       "label": "Stand 6",
       "round": 980,
       "sha256": "d4b8bf9ce3259950d7499682005c8d93c2533f3b3c4f8981cad6233c2303c887"
+    },
+    "step-2": {
+      "label": "Step 2 (unfinished)",
+      "round": 980,
+      "sha256": "a39a9f09b51d0e2daf9361d8813c19024165943105a35cb7107fcc6543a39eb6"
     }
   }
 }
