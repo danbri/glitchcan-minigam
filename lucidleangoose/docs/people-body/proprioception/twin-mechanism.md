@@ -95,3 +95,28 @@ node scripts/ana-twin-summary.mjs /tmp/twin-compare
 node scripts/ana-step-phase.mjs /tmp/twin-phase
 node scripts/ana-twin-summary.mjs /tmp/twin-phase
 ```
+
+## Phase results, 72 additional trials
+
+[All 72 trials](twin-phase.csv). Only the two lift rows were rotated.
+A ±15° offset changes four ordinary CTRNN coefficients. The oscillator
+and the lateral position loop keep their original connections.
+
+| Projection | Up / 6 | Both / 6 |
+| --- | ---: | ---: |
+| Original | 4 | 0 |
+| −30° / −15° | 6 / 5 | 0 / 0 |
+| +15°, +30°, +45°, +60°, +90° | 0 each | 0 each |
+| Remove phase input to lift | 0 | 0 |
+| +15° / +30° with gate 2.15 | 0 / 0 | 0 / 0 |
+| +15° with pressVasti 0.4 | 1 | 1 |
+
+At full cue after 1 s the first peak was 4.69, 9.03, 14.21 and
+28.07 mm for −30°, −15°, 0° and +15°. The +15° body fell at 3.31 s.
+Moving the lift later can increase clearance. All 30 plain positive
+offset trials fell. Advancing it to −30° kept every trial up but only
+one trial produced any qualifying lift. No trial passed the proposed
+three-alternation screen. The initial low-load lead appears useful.
+There is no evidence here for simply delaying every lift. For the
+next comparison, track whether the stance foot can arrest lateral
+motion before rewarding a higher swing.
