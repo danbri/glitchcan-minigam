@@ -268,6 +268,27 @@ export function wire(source,gains){
     delete extra.transfer
     delete extra.transferTime
   }
+  // Integral of the balance error, one slow cell for each direction. Without it a
+  // steady wind leaves an error that grows into a fall. A cell with a self
+  // weight of 1 - leak integrates over 2 s (the longest time constant). Its input has
+  // the same target as the fast position cell, so weight requests do not fill it.
+  // Why: docs/people-body/proprioception/integral.md
+  if('steadyFore' in extra||'steadySide' in extra){
+    const fore=extra.steadyFore??0,sideways=extra.steadySide??0,leak=extra.steadyLeak??.05,at=extra.steadyAt??0,mid=extra.steadyMid??0
+    if(![fore,sideways,leak].every(v=>Number.isFinite(v)&&v>=0&&v<=8)||leak>1||!(Math.abs(at)<=1&&Math.abs(mid)<=1))throw Error('Invalid integral gain')
+    for(const [c,to,sensor,k,g,ref] of [[11,13,'forward',2,fore,at],[82,53,'side',3,sideways,mid]]){
+      if(rest)leave(w,c)
+      w.fill(0,c*features,(c+1)*features);w.fill(0,rec(c),rec(c)+cells)
+      w.fill(0,L.cueStart+c*L.cues,L.cueStart+(c+1)*L.cues)
+      for(let j=0;j<cells;j++)w[rec(j)+c]=0
+      for(let m=0;m<L.motors;m++)w[row(m)+c]=0
+      // steady* is the gain per second relative to the position term.
+      w[c*features+sensors.indexOf(sensor)]=k*g;w[L.tau-cells+c]=-k*g*ref
+      w[L.tau+c]=2;w[rec(c)+c]=1-leak;w[rec(to)+c]=2
+      if(c===82&&'transfer' in gains)for(const [name,sign] of [['left',1],['right',-1]])w[rec(c)+goalCell+goals.indexOf(name)]=sign*g*gains.transfer
+    }
+    for(const k of ['steadyFore','steadySide','steadyLeak','steadyAt','steadyMid'])delete extra[k]
+  }
   if('stepShift' in extra){
     const plan={}
     for(const k of Object.keys(stepDefaults)){plan[k]=extra[k]??stepDefaults[k];delete extra[k]}

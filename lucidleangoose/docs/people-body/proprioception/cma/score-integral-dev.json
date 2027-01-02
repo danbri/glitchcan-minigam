@@ -1,0 +1,2924 @@
+{
+  "set": "dev",
+  "weights": {
+    "quiet": 20,
+    "push": 20,
+    "strong": 25,
+    "wind": 20,
+    "request": 15
+  },
+  "recipes": {
+    "feedback-stand-6": {
+      "quiet": [
+        {
+          "id": "981001-0",
+          "points": 96.556,
+          "upright": 1,
+          "middle": 0.871,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981001-1",
+          "points": 96.292,
+          "upright": 1,
+          "middle": 0.86,
+          "back": 0.995,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981001-2",
+          "points": 96.494,
+          "upright": 1,
+          "middle": 0.868,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981001-3",
+          "points": 96.298,
+          "upright": 1,
+          "middle": 0.86,
+          "back": 0.995,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981001-4",
+          "points": 96.437,
+          "upright": 1,
+          "middle": 0.865,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981001-5",
+          "points": 96.487,
+          "upright": 1,
+          "middle": 0.867,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981002-0",
+          "points": 96.556,
+          "upright": 1,
+          "middle": 0.871,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981002-1",
+          "points": 96.284,
+          "upright": 1,
+          "middle": 0.86,
+          "back": 0.995,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981002-2",
+          "points": 96.561,
+          "upright": 1,
+          "middle": 0.871,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981002-3",
+          "points": 96.406,
+          "upright": 1,
+          "middle": 0.863,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981002-4",
+          "points": 96.453,
+          "upright": 1,
+          "middle": 0.866,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981002-5",
+          "points": 96.584,
+          "upright": 1,
+          "middle": 0.872,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        }
+      ],
+      "push": [
+        {
+          "id": "9Ns-0",
+          "points": 96.641,
+          "upright": 1,
+          "middle": 0.891,
+          "back": 0.981,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "9Ns-1",
+          "points": 96.927,
+          "upright": 1,
+          "middle": 0.89,
+          "back": 0.997,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "9Ns-2",
+          "points": 96.216,
+          "upright": 1,
+          "middle": 0.858,
+          "back": 0.993,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "9Ns-3",
+          "points": 95.997,
+          "upright": 1,
+          "middle": 0.843,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "9Ns-4",
+          "points": 97.569,
+          "upright": 1,
+          "middle": 0.923,
+          "back": 0.996,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "9Ns-5",
+          "points": 97.725,
+          "upright": 1,
+          "middle": 0.942,
+          "back": 0.984,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "12Ns-0",
+          "points": 96.631,
+          "upright": 1,
+          "middle": 0.898,
+          "back": 0.974,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "12Ns-1",
+          "points": 96.883,
+          "upright": 1,
+          "middle": 0.888,
+          "back": 0.997,
+          "ease": 0.918,
+          "fall": null
+        },
+        {
+          "id": "12Ns-2",
+          "points": 92.294,
+          "upright": 1,
+          "middle": 0.838,
+          "back": 0.821,
+          "ease": 0.911,
+          "fall": null
+        },
+        {
+          "id": "12Ns-3",
+          "points": 94.416,
+          "upright": 1,
+          "middle": 0.81,
+          "back": 0.952,
+          "ease": 0.918,
+          "fall": null
+        },
+        {
+          "id": "12Ns-4",
+          "points": 97.476,
+          "upright": 1,
+          "middle": 0.94,
+          "back": 0.975,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "12Ns-5",
+          "points": 98.07,
+          "upright": 1,
+          "middle": 0.955,
+          "back": 0.989,
+          "ease": 0.919,
+          "fall": null
+        }
+      ],
+      "strong": [
+        {
+          "id": "980011 push-1",
+          "points": 12.935,
+          "upright": 0.22,
+          "middle": 0.098,
+          "back": 0,
+          "ease": 0,
+          "fall": 3.225
+        },
+        {
+          "id": "980011 push-2",
+          "points": 95.714,
+          "upright": 1,
+          "middle": 0.83,
+          "back": 0.996,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "980011 push-3",
+          "points": 97.718,
+          "upright": 1,
+          "middle": 0.934,
+          "back": 0.992,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "980012 push-1",
+          "points": 17.462,
+          "upright": 0.308,
+          "middle": 0.104,
+          "back": 0,
+          "ease": 0,
+          "fall": 3.946
+        },
+        {
+          "id": "980012 push-2",
+          "points": 9.712,
+          "upright": 0.192,
+          "middle": 0.006,
+          "back": 0,
+          "ease": 0,
+          "fall": 2.533
+        },
+        {
+          "id": "980012 push-3",
+          "points": 97.887,
+          "upright": 1,
+          "middle": 0.942,
+          "back": 0.993,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "980013 push-1",
+          "points": 21.191,
+          "upright": 0.361,
+          "middle": 0.157,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.4
+        },
+        {
+          "id": "980013 push-2",
+          "points": 12.02,
+          "upright": 0.238,
+          "middle": 0.006,
+          "back": 0,
+          "ease": 0,
+          "fall": 3.133
+        },
+        {
+          "id": "980013 push-3",
+          "points": 98.443,
+          "upright": 1,
+          "middle": 0.969,
+          "back": 0.994,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "980014 push-1",
+          "points": 96.746,
+          "upright": 1,
+          "middle": 0.883,
+          "back": 0.995,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "980014 push-2",
+          "points": 18.542,
+          "upright": 0.36,
+          "middle": 0.027,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.329
+        },
+        {
+          "id": "980014 push-3",
+          "points": 97.334,
+          "upright": 1,
+          "middle": 0.929,
+          "back": 0.978,
+          "ease": 0.919,
+          "fall": null
+        }
+      ],
+      "wind": [
+        {
+          "id": "980011 wind",
+          "points": 95.09,
+          "upright": 1,
+          "middle": 0.799,
+          "back": 0.996,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "980012 wind",
+          "points": 96.169,
+          "upright": 1,
+          "middle": 0.852,
+          "back": 0.997,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "980013 wind",
+          "points": 32.668,
+          "upright": 0.525,
+          "middle": 0.322,
+          "back": 0,
+          "ease": 0,
+          "fall": 5.529
+        },
+        {
+          "id": "980014 wind",
+          "points": 21.322,
+          "upright": 0.351,
+          "middle": 0.188,
+          "back": 0,
+          "ease": 0,
+          "fall": 3.875
+        },
+        {
+          "id": "5mps-0",
+          "points": 99.049,
+          "upright": 1,
+          "middle": 0.999,
+          "back": 0.994,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "5mps-1",
+          "points": 44.72,
+          "upright": 0.692,
+          "middle": 0.507,
+          "back": 0,
+          "ease": 0,
+          "fall": 8.225
+        },
+        {
+          "id": "5mps-2",
+          "points": 94.636,
+          "upright": 1,
+          "middle": 0.775,
+          "back": 0.998,
+          "ease": 0.918,
+          "fall": null
+        },
+        {
+          "id": "5mps-3",
+          "points": 91.225,
+          "upright": 1,
+          "middle": 0.604,
+          "back": 0.999,
+          "ease": 0.917,
+          "fall": null
+        },
+        {
+          "id": "5mps-4",
+          "points": 91.329,
+          "upright": 1,
+          "middle": 0.609,
+          "back": 0.999,
+          "ease": 0.918,
+          "fall": null
+        },
+        {
+          "id": "5mps-5",
+          "points": 95.095,
+          "upright": 1,
+          "middle": 0.798,
+          "back": 0.998,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "5mps-6",
+          "points": 98.588,
+          "upright": 1,
+          "middle": 0.974,
+          "back": 0.996,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "5mps-7",
+          "points": 99.053,
+          "upright": 1,
+          "middle": 0.999,
+          "back": 0.994,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "7mps-0",
+          "points": 19.03,
+          "upright": 0.311,
+          "middle": 0.175,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.796
+        },
+        {
+          "id": "7mps-1",
+          "points": 16.698,
+          "upright": 0.279,
+          "middle": 0.138,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.508
+        },
+        {
+          "id": "7mps-2",
+          "points": 90.971,
+          "upright": 1,
+          "middle": 0.593,
+          "back": 0.998,
+          "ease": 0.916,
+          "fall": null
+        },
+        {
+          "id": "7mps-3",
+          "points": 14.453,
+          "upright": 0.267,
+          "middle": 0.055,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.404
+        },
+        {
+          "id": "7mps-4",
+          "points": 14.36,
+          "upright": 0.266,
+          "middle": 0.052,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.396
+        },
+        {
+          "id": "7mps-5",
+          "points": 92.219,
+          "upright": 1,
+          "middle": 0.654,
+          "back": 0.998,
+          "ease": 0.918,
+          "fall": null
+        },
+        {
+          "id": "7mps-6",
+          "points": 19.35,
+          "upright": 0.317,
+          "middle": 0.176,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.85
+        },
+        {
+          "id": "7mps-7",
+          "points": 20.955,
+          "upright": 0.34,
+          "middle": 0.198,
+          "back": 0,
+          "ease": 0,
+          "fall": 5.058
+        }
+      ],
+      "request": [
+        {
+          "id": "request-7-0",
+          "points": 90.416,
+          "upright": 1,
+          "middle": 0.565,
+          "back": 0.996,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "request-7-1",
+          "points": 92.469,
+          "upright": 1,
+          "middle": 0.67,
+          "back": 0.994,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "request-7-2",
+          "points": 92.468,
+          "upright": 1,
+          "middle": 0.667,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "request-7-3",
+          "points": 87.67,
+          "upright": 1,
+          "middle": 0.427,
+          "back": 0.996,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "request-7-4",
+          "points": 92.002,
+          "upright": 1,
+          "middle": 0.645,
+          "back": 0.996,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "request-7-5",
+          "points": 90.168,
+          "upright": 1,
+          "middle": 0.552,
+          "back": 0.996,
+          "ease": 0.92,
+          "fall": null
+        }
+      ]
+    },
+    "i03": {
+      "quiet": [
+        {
+          "id": "981001-0",
+          "points": 96.624,
+          "upright": 1,
+          "middle": 0.876,
+          "back": 0.995,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981001-1",
+          "points": 96.633,
+          "upright": 1,
+          "middle": 0.876,
+          "back": 0.995,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981001-2",
+          "points": 96.724,
+          "upright": 1,
+          "middle": 0.879,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981001-3",
+          "points": 96.633,
+          "upright": 1,
+          "middle": 0.877,
+          "back": 0.995,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981001-4",
+          "points": 96.716,
+          "upright": 1,
+          "middle": 0.879,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981001-5",
+          "points": 96.721,
+          "upright": 1,
+          "middle": 0.879,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981002-0",
+          "points": 96.624,
+          "upright": 1,
+          "middle": 0.876,
+          "back": 0.995,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981002-1",
+          "points": 96.63,
+          "upright": 1,
+          "middle": 0.876,
+          "back": 0.995,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981002-2",
+          "points": 96.733,
+          "upright": 1,
+          "middle": 0.88,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981002-3",
+          "points": 96.713,
+          "upright": 1,
+          "middle": 0.879,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981002-4",
+          "points": 96.718,
+          "upright": 1,
+          "middle": 0.879,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981002-5",
+          "points": 96.735,
+          "upright": 1,
+          "middle": 0.88,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        }
+      ],
+      "push": [
+        {
+          "id": "9Ns-0",
+          "points": 49.058,
+          "upright": 0.78,
+          "middle": 0.503,
+          "back": 0,
+          "ease": 0,
+          "fall": 6.679
+        },
+        {
+          "id": "9Ns-1",
+          "points": 96.91,
+          "upright": 1,
+          "middle": 0.894,
+          "back": 0.992,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "9Ns-2",
+          "points": 96.578,
+          "upright": 1,
+          "middle": 0.884,
+          "back": 0.986,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "9Ns-3",
+          "points": 96.776,
+          "upright": 1,
+          "middle": 0.884,
+          "back": 0.995,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "9Ns-4",
+          "points": 97.164,
+          "upright": 1,
+          "middle": 0.904,
+          "back": 0.994,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "9Ns-5",
+          "points": 97.04,
+          "upright": 1,
+          "middle": 0.899,
+          "back": 0.993,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "12Ns-0",
+          "points": 96.087,
+          "upright": 1,
+          "middle": 0.88,
+          "back": 0.964,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "12Ns-1",
+          "points": 96.808,
+          "upright": 1,
+          "middle": 0.894,
+          "back": 0.987,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "12Ns-2",
+          "points": 94.999,
+          "upright": 1,
+          "middle": 0.882,
+          "back": 0.91,
+          "ease": 0.915,
+          "fall": null
+        },
+        {
+          "id": "12Ns-3",
+          "points": 96.571,
+          "upright": 1,
+          "middle": 0.874,
+          "back": 0.995,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "12Ns-4",
+          "points": 97.268,
+          "upright": 1,
+          "middle": 0.912,
+          "back": 0.992,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "12Ns-5",
+          "points": 96.792,
+          "upright": 1,
+          "middle": 0.891,
+          "back": 0.989,
+          "ease": 0.92,
+          "fall": null
+        }
+      ],
+      "strong": [
+        {
+          "id": "980011 push-1",
+          "points": 12.741,
+          "upright": 0.217,
+          "middle": 0.094,
+          "back": 0,
+          "ease": 0,
+          "fall": 3.208
+        },
+        {
+          "id": "980011 push-2",
+          "points": 96.758,
+          "upright": 1,
+          "middle": 0.881,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "980011 push-3",
+          "points": 97.157,
+          "upright": 1,
+          "middle": 0.904,
+          "back": 0.994,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "980012 push-1",
+          "points": 17.12,
+          "upright": 0.301,
+          "middle": 0.104,
+          "back": 0,
+          "ease": 0,
+          "fall": 3.896
+        },
+        {
+          "id": "980012 push-2",
+          "points": 10.036,
+          "upright": 0.197,
+          "middle": 0.008,
+          "back": 0,
+          "ease": 0,
+          "fall": 2.579
+        },
+        {
+          "id": "980012 push-3",
+          "points": 97.141,
+          "upright": 1,
+          "middle": 0.902,
+          "back": 0.995,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "980013 push-1",
+          "points": 19.078,
+          "upright": 0.325,
+          "middle": 0.141,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.142
+        },
+        {
+          "id": "980013 push-2",
+          "points": 12.868,
+          "upright": 0.254,
+          "middle": 0.009,
+          "back": 0,
+          "ease": 0,
+          "fall": 3.254
+        },
+        {
+          "id": "980013 push-3",
+          "points": 97.081,
+          "upright": 1,
+          "middle": 0.897,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "980014 push-1",
+          "points": 97.053,
+          "upright": 1,
+          "middle": 0.897,
+          "back": 0.996,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "980014 push-2",
+          "points": 95.685,
+          "upright": 1,
+          "middle": 0.829,
+          "back": 0.995,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "980014 push-3",
+          "points": 96.298,
+          "upright": 1,
+          "middle": 0.862,
+          "back": 0.993,
+          "ease": 0.92,
+          "fall": null
+        }
+      ],
+      "wind": [
+        {
+          "id": "980011 wind",
+          "points": 96.35,
+          "upright": 1,
+          "middle": 0.863,
+          "back": 0.995,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "980012 wind",
+          "points": 96.748,
+          "upright": 1,
+          "middle": 0.881,
+          "back": 0.997,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "980013 wind",
+          "points": 30.679,
+          "upright": 0.493,
+          "middle": 0.301,
+          "back": 0,
+          "ease": 0,
+          "fall": 5.3
+        },
+        {
+          "id": "980014 wind",
+          "points": 20.512,
+          "upright": 0.338,
+          "middle": 0.18,
+          "back": 0,
+          "ease": 0,
+          "fall": 3.771
+        },
+        {
+          "id": "5mps-0",
+          "points": 97.366,
+          "upright": 1,
+          "middle": 0.916,
+          "back": 0.992,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "5mps-1",
+          "points": 45.975,
+          "upright": 0.713,
+          "middle": 0.517,
+          "back": 0,
+          "ease": 0,
+          "fall": 8.412
+        },
+        {
+          "id": "5mps-2",
+          "points": 96.254,
+          "upright": 1,
+          "middle": 0.858,
+          "back": 0.995,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "5mps-3",
+          "points": 95.755,
+          "upright": 1,
+          "middle": 0.831,
+          "back": 0.997,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "5mps-4",
+          "points": 95.756,
+          "upright": 1,
+          "middle": 0.831,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "5mps-5",
+          "points": 96.326,
+          "upright": 1,
+          "middle": 0.861,
+          "back": 0.995,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "5mps-6",
+          "points": 97.04,
+          "upright": 1,
+          "middle": 0.899,
+          "back": 0.993,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "5mps-7",
+          "points": 97.377,
+          "upright": 1,
+          "middle": 0.917,
+          "back": 0.992,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "7mps-0",
+          "points": 18.843,
+          "upright": 0.309,
+          "middle": 0.169,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.783
+        },
+        {
+          "id": "7mps-1",
+          "points": 16.503,
+          "upright": 0.275,
+          "middle": 0.136,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.479
+        },
+        {
+          "id": "7mps-2",
+          "points": 95.538,
+          "upright": 1,
+          "middle": 0.821,
+          "back": 0.997,
+          "ease": 0.918,
+          "fall": null
+        },
+        {
+          "id": "7mps-3",
+          "points": 15.301,
+          "upright": 0.279,
+          "middle": 0.068,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.508
+        },
+        {
+          "id": "7mps-4",
+          "points": 15.001,
+          "upright": 0.275,
+          "middle": 0.061,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.479
+        },
+        {
+          "id": "7mps-5",
+          "points": 95.812,
+          "upright": 1,
+          "middle": 0.835,
+          "back": 0.996,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "7mps-6",
+          "points": 18.139,
+          "upright": 0.299,
+          "middle": 0.16,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.688
+        },
+        {
+          "id": "7mps-7",
+          "points": 19.497,
+          "upright": 0.319,
+          "middle": 0.177,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.871
+        }
+      ],
+      "request": [
+        {
+          "id": "request-7-0",
+          "points": 90.046,
+          "upright": 1,
+          "middle": 0.548,
+          "back": 0.994,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "request-7-1",
+          "points": 92.316,
+          "upright": 1,
+          "middle": 0.662,
+          "back": 0.994,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "request-7-2",
+          "points": 92.13,
+          "upright": 1,
+          "middle": 0.65,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "request-7-3",
+          "points": 87.591,
+          "upright": 1,
+          "middle": 0.424,
+          "back": 0.996,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "request-7-4",
+          "points": 91.633,
+          "upright": 1,
+          "middle": 0.626,
+          "back": 0.996,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "request-7-5",
+          "points": 90.114,
+          "upright": 1,
+          "middle": 0.55,
+          "back": 0.996,
+          "ease": 0.92,
+          "fall": null
+        }
+      ]
+    },
+    "i06": {
+      "quiet": [
+        {
+          "id": "981001-0",
+          "points": 96.638,
+          "upright": 1,
+          "middle": 0.877,
+          "back": 0.995,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981001-1",
+          "points": 96.643,
+          "upright": 1,
+          "middle": 0.877,
+          "back": 0.995,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981001-2",
+          "points": 96.713,
+          "upright": 1,
+          "middle": 0.879,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981001-3",
+          "points": 96.641,
+          "upright": 1,
+          "middle": 0.877,
+          "back": 0.995,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981001-4",
+          "points": 96.713,
+          "upright": 1,
+          "middle": 0.879,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981001-5",
+          "points": 96.71,
+          "upright": 1,
+          "middle": 0.879,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981002-0",
+          "points": 96.638,
+          "upright": 1,
+          "middle": 0.877,
+          "back": 0.995,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981002-1",
+          "points": 96.641,
+          "upright": 1,
+          "middle": 0.877,
+          "back": 0.995,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981002-2",
+          "points": 96.713,
+          "upright": 1,
+          "middle": 0.879,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981002-3",
+          "points": 96.714,
+          "upright": 1,
+          "middle": 0.879,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981002-4",
+          "points": 96.713,
+          "upright": 1,
+          "middle": 0.879,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981002-5",
+          "points": 96.713,
+          "upright": 1,
+          "middle": 0.879,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        }
+      ],
+      "push": [
+        {
+          "id": "9Ns-0",
+          "points": 48.64,
+          "upright": 0.779,
+          "middle": 0.484,
+          "back": 0,
+          "ease": 0,
+          "fall": 6.675
+        },
+        {
+          "id": "9Ns-1",
+          "points": 96.738,
+          "upright": 1,
+          "middle": 0.883,
+          "back": 0.994,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "9Ns-2",
+          "points": 96.372,
+          "upright": 1,
+          "middle": 0.871,
+          "back": 0.988,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "9Ns-3",
+          "points": 96.507,
+          "upright": 1,
+          "middle": 0.871,
+          "back": 0.995,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "9Ns-4",
+          "points": 96.86,
+          "upright": 1,
+          "middle": 0.888,
+          "back": 0.995,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "9Ns-5",
+          "points": 96.702,
+          "upright": 1,
+          "middle": 0.883,
+          "back": 0.993,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "12Ns-0",
+          "points": 95.714,
+          "upright": 1,
+          "middle": 0.864,
+          "back": 0.963,
+          "ease": 0.917,
+          "fall": null
+        },
+        {
+          "id": "12Ns-1",
+          "points": 96.562,
+          "upright": 1,
+          "middle": 0.881,
+          "back": 0.988,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "12Ns-2",
+          "points": 95.533,
+          "upright": 1,
+          "middle": 0.868,
+          "back": 0.95,
+          "ease": 0.917,
+          "fall": null
+        },
+        {
+          "id": "12Ns-3",
+          "points": 95.881,
+          "upright": 1,
+          "middle": 0.84,
+          "back": 0.994,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "12Ns-4",
+          "points": 96.767,
+          "upright": 1,
+          "middle": 0.89,
+          "back": 0.989,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "12Ns-5",
+          "points": 96.537,
+          "upright": 1,
+          "middle": 0.875,
+          "back": 0.992,
+          "ease": 0.92,
+          "fall": null
+        }
+      ],
+      "strong": [
+        {
+          "id": "980011 push-1",
+          "points": 12.516,
+          "upright": 0.213,
+          "middle": 0.092,
+          "back": 0,
+          "ease": 0,
+          "fall": 3.179
+        },
+        {
+          "id": "980011 push-2",
+          "points": 96.269,
+          "upright": 1,
+          "middle": 0.858,
+          "back": 0.996,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "980011 push-3",
+          "points": 96.823,
+          "upright": 1,
+          "middle": 0.888,
+          "back": 0.993,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "980012 push-1",
+          "points": 17.11,
+          "upright": 0.3,
+          "middle": 0.105,
+          "back": 0,
+          "ease": 0,
+          "fall": 3.892
+        },
+        {
+          "id": "980012 push-2",
+          "points": 9.641,
+          "upright": 0.189,
+          "middle": 0.011,
+          "back": 0,
+          "ease": 0,
+          "fall": 2.508
+        },
+        {
+          "id": "980012 push-3",
+          "points": 96.843,
+          "upright": 1,
+          "middle": 0.887,
+          "back": 0.995,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "980013 push-1",
+          "points": 17.319,
+          "upright": 0.298,
+          "middle": 0.121,
+          "back": 0,
+          "ease": 0,
+          "fall": 3.946
+        },
+        {
+          "id": "980013 push-2",
+          "points": 13.696,
+          "upright": 0.269,
+          "middle": 0.012,
+          "back": 0,
+          "ease": 0,
+          "fall": 3.371
+        },
+        {
+          "id": "980013 push-3",
+          "points": 38.376,
+          "upright": 0.62,
+          "middle": 0.368,
+          "back": 0,
+          "ease": 0,
+          "fall": 5.963
+        },
+        {
+          "id": "980014 push-1",
+          "points": 96.903,
+          "upright": 1,
+          "middle": 0.89,
+          "back": 0.996,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "980014 push-2",
+          "points": 95.153,
+          "upright": 1,
+          "middle": 0.808,
+          "back": 0.99,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "980014 push-3",
+          "points": 96.041,
+          "upright": 1,
+          "middle": 0.849,
+          "back": 0.993,
+          "ease": 0.92,
+          "fall": null
+        }
+      ],
+      "wind": [
+        {
+          "id": "980011 wind",
+          "points": 96.439,
+          "upright": 1,
+          "middle": 0.867,
+          "back": 0.995,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "980012 wind",
+          "points": 96.742,
+          "upright": 1,
+          "middle": 0.881,
+          "back": 0.997,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "980013 wind",
+          "points": 32.584,
+          "upright": 0.522,
+          "middle": 0.324,
+          "back": 0,
+          "ease": 0,
+          "fall": 5.513
+        },
+        {
+          "id": "980014 wind",
+          "points": 19.953,
+          "upright": 0.33,
+          "middle": 0.174,
+          "back": 0,
+          "ease": 0,
+          "fall": 3.704
+        },
+        {
+          "id": "5mps-0",
+          "points": 96.912,
+          "upright": 1,
+          "middle": 0.894,
+          "back": 0.992,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "5mps-1",
+          "points": 96.743,
+          "upright": 1,
+          "middle": 0.884,
+          "back": 0.994,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "5mps-2",
+          "points": 96.379,
+          "upright": 1,
+          "middle": 0.864,
+          "back": 0.995,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "5mps-3",
+          "points": 96.134,
+          "upright": 1,
+          "middle": 0.85,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "5mps-4",
+          "points": 96.137,
+          "upright": 1,
+          "middle": 0.85,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "5mps-5",
+          "points": 96.417,
+          "upright": 1,
+          "middle": 0.866,
+          "back": 0.995,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "5mps-6",
+          "points": 96.78,
+          "upright": 1,
+          "middle": 0.886,
+          "back": 0.994,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "5mps-7",
+          "points": 96.92,
+          "upright": 1,
+          "middle": 0.895,
+          "back": 0.992,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "7mps-0",
+          "points": 19.157,
+          "upright": 0.314,
+          "middle": 0.172,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.829
+        },
+        {
+          "id": "7mps-1",
+          "points": 16.591,
+          "upright": 0.277,
+          "middle": 0.136,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.496
+        },
+        {
+          "id": "7mps-2",
+          "points": 95.968,
+          "upright": 1,
+          "middle": 0.843,
+          "back": 0.997,
+          "ease": 0.918,
+          "fall": null
+        },
+        {
+          "id": "7mps-3",
+          "points": 15.273,
+          "upright": 0.278,
+          "middle": 0.068,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.504
+        },
+        {
+          "id": "7mps-4",
+          "points": 15.133,
+          "upright": 0.278,
+          "middle": 0.062,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.5
+        },
+        {
+          "id": "7mps-5",
+          "points": 96.199,
+          "upright": 1,
+          "middle": 0.855,
+          "back": 0.996,
+          "ease": 0.918,
+          "fall": null
+        },
+        {
+          "id": "7mps-6",
+          "points": 18.242,
+          "upright": 0.301,
+          "middle": 0.16,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.708
+        },
+        {
+          "id": "7mps-7",
+          "points": 19.626,
+          "upright": 0.321,
+          "middle": 0.178,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.892
+        }
+      ],
+      "request": [
+        {
+          "id": "request-7-0",
+          "points": 89.683,
+          "upright": 1,
+          "middle": 0.53,
+          "back": 0.994,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "request-7-1",
+          "points": 92.084,
+          "upright": 1,
+          "middle": 0.651,
+          "back": 0.993,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "request-7-2",
+          "points": 91.915,
+          "upright": 1,
+          "middle": 0.639,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "request-7-3",
+          "points": 87.552,
+          "upright": 1,
+          "middle": 0.424,
+          "back": 0.993,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "request-7-4",
+          "points": 91.414,
+          "upright": 1,
+          "middle": 0.615,
+          "back": 0.996,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "request-7-5",
+          "points": 89.846,
+          "upright": 1,
+          "middle": 0.537,
+          "back": 0.996,
+          "ease": 0.92,
+          "fall": null
+        }
+      ]
+    },
+    "i1": {
+      "quiet": [
+        {
+          "id": "981001-0",
+          "points": 96.611,
+          "upright": 1,
+          "middle": 0.876,
+          "back": 0.994,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981001-1",
+          "points": 96.612,
+          "upright": 1,
+          "middle": 0.876,
+          "back": 0.995,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981001-2",
+          "points": 96.686,
+          "upright": 1,
+          "middle": 0.877,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981001-3",
+          "points": 96.612,
+          "upright": 1,
+          "middle": 0.876,
+          "back": 0.995,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981001-4",
+          "points": 96.689,
+          "upright": 1,
+          "middle": 0.877,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981001-5",
+          "points": 96.682,
+          "upright": 1,
+          "middle": 0.877,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981002-0",
+          "points": 96.611,
+          "upright": 1,
+          "middle": 0.876,
+          "back": 0.994,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981002-1",
+          "points": 96.612,
+          "upright": 1,
+          "middle": 0.876,
+          "back": 0.994,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981002-2",
+          "points": 96.679,
+          "upright": 1,
+          "middle": 0.877,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981002-3",
+          "points": 96.694,
+          "upright": 1,
+          "middle": 0.878,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981002-4",
+          "points": 96.688,
+          "upright": 1,
+          "middle": 0.877,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981002-5",
+          "points": 96.679,
+          "upright": 1,
+          "middle": 0.877,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        }
+      ],
+      "push": [
+        {
+          "id": "9Ns-0",
+          "points": 30.216,
+          "upright": 0.497,
+          "middle": 0.268,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.983
+        },
+        {
+          "id": "9Ns-1",
+          "points": 96.506,
+          "upright": 1,
+          "middle": 0.874,
+          "back": 0.991,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "9Ns-2",
+          "points": 96.249,
+          "upright": 1,
+          "middle": 0.858,
+          "back": 0.994,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "9Ns-3",
+          "points": 96.207,
+          "upright": 1,
+          "middle": 0.858,
+          "back": 0.992,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "9Ns-4",
+          "points": 96.66,
+          "upright": 1,
+          "middle": 0.881,
+          "back": 0.993,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "9Ns-5",
+          "points": 94.713,
+          "upright": 1,
+          "middle": 0.845,
+          "back": 0.932,
+          "ease": 0.917,
+          "fall": null
+        },
+        {
+          "id": "12Ns-0",
+          "points": 27.883,
+          "upright": 0.476,
+          "middle": 0.205,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.854
+        },
+        {
+          "id": "12Ns-1",
+          "points": 96.422,
+          "upright": 1,
+          "middle": 0.873,
+          "back": 0.988,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "12Ns-2",
+          "points": 95.917,
+          "upright": 1,
+          "middle": 0.851,
+          "back": 0.985,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "12Ns-3",
+          "points": 94.256,
+          "upright": 1,
+          "middle": 0.785,
+          "back": 0.968,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "12Ns-4",
+          "points": 96.253,
+          "upright": 1,
+          "middle": 0.882,
+          "back": 0.971,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "12Ns-5",
+          "points": 95.501,
+          "upright": 1,
+          "middle": 0.865,
+          "back": 0.95,
+          "ease": 0.92,
+          "fall": null
+        }
+      ],
+      "strong": [
+        {
+          "id": "980011 push-1",
+          "points": 12.317,
+          "upright": 0.209,
+          "middle": 0.094,
+          "back": 0,
+          "ease": 0,
+          "fall": 3.146
+        },
+        {
+          "id": "980011 push-2",
+          "points": 95.908,
+          "upright": 1,
+          "middle": 0.843,
+          "back": 0.993,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "980011 push-3",
+          "points": 96.657,
+          "upright": 1,
+          "middle": 0.879,
+          "back": 0.994,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "980012 push-1",
+          "points": 17.583,
+          "upright": 0.308,
+          "middle": 0.11,
+          "back": 0,
+          "ease": 0,
+          "fall": 3.946
+        },
+        {
+          "id": "980012 push-2",
+          "points": 10.658,
+          "upright": 0.206,
+          "middle": 0.017,
+          "back": 0,
+          "ease": 0,
+          "fall": 2.65
+        },
+        {
+          "id": "980012 push-3",
+          "points": 96.675,
+          "upright": 1,
+          "middle": 0.879,
+          "back": 0.995,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "980013 push-1",
+          "points": 18.371,
+          "upright": 0.319,
+          "middle": 0.12,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.1
+        },
+        {
+          "id": "980013 push-2",
+          "points": 12.299,
+          "upright": 0.24,
+          "middle": 0.016,
+          "back": 0,
+          "ease": 0,
+          "fall": 3.146
+        },
+        {
+          "id": "980013 push-3",
+          "points": 20.188,
+          "upright": 0.339,
+          "middle": 0.163,
+          "back": 0,
+          "ease": 0,
+          "fall": 3.708
+        },
+        {
+          "id": "980014 push-1",
+          "points": 96.815,
+          "upright": 1,
+          "middle": 0.886,
+          "back": 0.995,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "980014 push-2",
+          "points": 87.04,
+          "upright": 1,
+          "middle": 0.681,
+          "back": 0.712,
+          "ease": 0.918,
+          "fall": null
+        },
+        {
+          "id": "980014 push-3",
+          "points": 25.998,
+          "upright": 0.453,
+          "middle": 0.167,
+          "back": 0,
+          "ease": 0,
+          "fall": 5.008
+        }
+      ],
+      "wind": [
+        {
+          "id": "980011 wind",
+          "points": 96.397,
+          "upright": 1,
+          "middle": 0.865,
+          "back": 0.995,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "980012 wind",
+          "points": 96.689,
+          "upright": 1,
+          "middle": 0.878,
+          "back": 0.997,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "980013 wind",
+          "points": 41.575,
+          "upright": 0.657,
+          "middle": 0.436,
+          "back": 0,
+          "ease": 0,
+          "fall": 6.496
+        },
+        {
+          "id": "980014 wind",
+          "points": 19.269,
+          "upright": 0.32,
+          "middle": 0.163,
+          "back": 0,
+          "ease": 0,
+          "fall": 3.629
+        },
+        {
+          "id": "5mps-0",
+          "points": 96.701,
+          "upright": 1,
+          "middle": 0.884,
+          "back": 0.991,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "5mps-1",
+          "points": 96.593,
+          "upright": 1,
+          "middle": 0.877,
+          "back": 0.993,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "5mps-2",
+          "points": 96.387,
+          "upright": 1,
+          "middle": 0.864,
+          "back": 0.995,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "5mps-3",
+          "points": 96.243,
+          "upright": 1,
+          "middle": 0.855,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "5mps-4",
+          "points": 96.241,
+          "upright": 1,
+          "middle": 0.855,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "5mps-5",
+          "points": 96.41,
+          "upright": 1,
+          "middle": 0.866,
+          "back": 0.995,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "5mps-6",
+          "points": 96.613,
+          "upright": 1,
+          "middle": 0.878,
+          "back": 0.993,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "5mps-7",
+          "points": 96.704,
+          "upright": 1,
+          "middle": 0.884,
+          "back": 0.991,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "7mps-0",
+          "points": 19.535,
+          "upright": 0.321,
+          "middle": 0.174,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.892
+        },
+        {
+          "id": "7mps-1",
+          "points": 16.821,
+          "upright": 0.282,
+          "middle": 0.135,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.542
+        },
+        {
+          "id": "7mps-2",
+          "points": 96.113,
+          "upright": 1,
+          "middle": 0.85,
+          "back": 0.997,
+          "ease": 0.918,
+          "fall": null
+        },
+        {
+          "id": "7mps-3",
+          "points": 14.53,
+          "upright": 0.267,
+          "middle": 0.059,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.404
+        },
+        {
+          "id": "7mps-4",
+          "points": 14.656,
+          "upright": 0.27,
+          "middle": 0.057,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.433
+        },
+        {
+          "id": "7mps-5",
+          "points": 96.267,
+          "upright": 1,
+          "middle": 0.858,
+          "back": 0.996,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "7mps-6",
+          "points": 19.048,
+          "upright": 0.314,
+          "middle": 0.167,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.829
+        },
+        {
+          "id": "7mps-7",
+          "points": 21.3,
+          "upright": 0.346,
+          "middle": 0.199,
+          "back": 0,
+          "ease": 0,
+          "fall": 5.117
+        }
+      ],
+      "request": [
+        {
+          "id": "request-7-0",
+          "points": 89.409,
+          "upright": 1,
+          "middle": 0.517,
+          "back": 0.994,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "request-7-1",
+          "points": 91.859,
+          "upright": 1,
+          "middle": 0.64,
+          "back": 0.993,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "request-7-2",
+          "points": 91.685,
+          "upright": 1,
+          "middle": 0.628,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "request-7-3",
+          "points": 87.199,
+          "upright": 1,
+          "middle": 0.416,
+          "back": 0.984,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "request-7-4",
+          "points": 91.203,
+          "upright": 1,
+          "middle": 0.604,
+          "back": 0.996,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "request-7-5",
+          "points": 89.692,
+          "upright": 1,
+          "middle": 0.531,
+          "back": 0.993,
+          "ease": 0.92,
+          "fall": null
+        }
+      ]
+    },
+    "i2": {
+      "quiet": [
+        {
+          "id": "981001-0",
+          "points": 96.511,
+          "upright": 1,
+          "middle": 0.871,
+          "back": 0.994,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981001-1",
+          "points": 96.507,
+          "upright": 1,
+          "middle": 0.871,
+          "back": 0.994,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981001-2",
+          "points": 96.581,
+          "upright": 1,
+          "middle": 0.872,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981001-3",
+          "points": 96.503,
+          "upright": 1,
+          "middle": 0.871,
+          "back": 0.994,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981001-4",
+          "points": 96.588,
+          "upright": 1,
+          "middle": 0.872,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981001-5",
+          "points": 96.58,
+          "upright": 1,
+          "middle": 0.872,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981002-0",
+          "points": 96.511,
+          "upright": 1,
+          "middle": 0.871,
+          "back": 0.994,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981002-1",
+          "points": 96.51,
+          "upright": 1,
+          "middle": 0.871,
+          "back": 0.994,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981002-2",
+          "points": 96.568,
+          "upright": 1,
+          "middle": 0.872,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981002-3",
+          "points": 96.594,
+          "upright": 1,
+          "middle": 0.873,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981002-4",
+          "points": 96.587,
+          "upright": 1,
+          "middle": 0.872,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "981002-5",
+          "points": 96.566,
+          "upright": 1,
+          "middle": 0.872,
+          "back": 0.997,
+          "ease": 0.92,
+          "fall": null
+        }
+      ],
+      "push": [
+        {
+          "id": "9Ns-0",
+          "points": 28.801,
+          "upright": 0.493,
+          "middle": 0.207,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.958
+        },
+        {
+          "id": "9Ns-1",
+          "points": 33.725,
+          "upright": 0.567,
+          "middle": 0.268,
+          "back": 0,
+          "ease": 0,
+          "fall": 5.404
+        },
+        {
+          "id": "9Ns-2",
+          "points": 95.7,
+          "upright": 1,
+          "middle": 0.833,
+          "back": 0.992,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "9Ns-3",
+          "points": 74.809,
+          "upright": 1,
+          "middle": 0.469,
+          "back": 0.338,
+          "ease": 0.867,
+          "fall": null
+        },
+        {
+          "id": "9Ns-4",
+          "points": 96.186,
+          "upright": 1,
+          "middle": 0.862,
+          "back": 0.987,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "9Ns-5",
+          "points": 32.583,
+          "upright": 0.556,
+          "middle": 0.24,
+          "back": 0,
+          "ease": 0,
+          "fall": 5.333
+        },
+        {
+          "id": "12Ns-0",
+          "points": 23.94,
+          "upright": 0.408,
+          "middle": 0.176,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.45
+        },
+        {
+          "id": "12Ns-1",
+          "points": 59.245,
+          "upright": 0.944,
+          "middle": 0.601,
+          "back": 0,
+          "ease": 0,
+          "fall": 7.667
+        },
+        {
+          "id": "12Ns-2",
+          "points": 37.133,
+          "upright": 0.629,
+          "middle": 0.284,
+          "back": 0,
+          "ease": 0,
+          "fall": 5.775
+        },
+        {
+          "id": "12Ns-3",
+          "points": 18.906,
+          "upright": 0.372,
+          "middle": 0.015,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.233
+        },
+        {
+          "id": "12Ns-4",
+          "points": 39.691,
+          "upright": 0.647,
+          "middle": 0.368,
+          "back": 0,
+          "ease": 0,
+          "fall": 5.879
+        },
+        {
+          "id": "12Ns-5",
+          "points": 49.505,
+          "upright": 0.803,
+          "middle": 0.468,
+          "back": 0,
+          "ease": 0,
+          "fall": 6.817
+        }
+      ],
+      "strong": [
+        {
+          "id": "980011 push-1",
+          "points": 12.056,
+          "upright": 0.199,
+          "middle": 0.106,
+          "back": 0,
+          "ease": 0,
+          "fall": 3.071
+        },
+        {
+          "id": "980011 push-2",
+          "points": 18.805,
+          "upright": 0.363,
+          "middle": 0.032,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.417
+        },
+        {
+          "id": "980011 push-3",
+          "points": 36.759,
+          "upright": 0.585,
+          "middle": 0.375,
+          "back": 0,
+          "ease": 0,
+          "fall": 6.013
+        },
+        {
+          "id": "980012 push-1",
+          "points": 22.338,
+          "upright": 0.381,
+          "middle": 0.165,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.479
+        },
+        {
+          "id": "980012 push-2",
+          "points": 17.637,
+          "upright": 0.318,
+          "middle": 0.088,
+          "back": 0,
+          "ease": 0,
+          "fall": 3.542
+        },
+        {
+          "id": "980012 push-3",
+          "points": 57.096,
+          "upright": 0.9,
+          "middle": 0.604,
+          "back": 0,
+          "ease": 0,
+          "fall": 8.242
+        },
+        {
+          "id": "980013 push-1",
+          "points": 34.037,
+          "upright": 0.539,
+          "middle": 0.353,
+          "back": 0,
+          "ease": 0,
+          "fall": 5.683
+        },
+        {
+          "id": "980013 push-2",
+          "points": 10.145,
+          "upright": 0.198,
+          "middle": 0.013,
+          "back": 0,
+          "ease": 0,
+          "fall": 2.821
+        },
+        {
+          "id": "980013 push-3",
+          "points": 15.411,
+          "upright": 0.253,
+          "middle": 0.139,
+          "back": 0,
+          "ease": 0,
+          "fall": 3.021
+        },
+        {
+          "id": "980014 push-1",
+          "points": 39.447,
+          "upright": 0.631,
+          "middle": 0.396,
+          "back": 0,
+          "ease": 0,
+          "fall": 5.971
+        },
+        {
+          "id": "980014 push-2",
+          "points": 12.568,
+          "upright": 0.248,
+          "middle": 0.008,
+          "back": 0,
+          "ease": 0,
+          "fall": 3.513
+        },
+        {
+          "id": "980014 push-3",
+          "points": 19.031,
+          "upright": 0.327,
+          "middle": 0.134,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.088
+        }
+      ],
+      "wind": [
+        {
+          "id": "980011 wind",
+          "points": 96.221,
+          "upright": 1,
+          "middle": 0.859,
+          "back": 0.993,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "980012 wind",
+          "points": 96.54,
+          "upright": 1,
+          "middle": 0.871,
+          "back": 0.997,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "980013 wind",
+          "points": 96.443,
+          "upright": 1,
+          "middle": 0.867,
+          "back": 0.995,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "980014 wind",
+          "points": 17.716,
+          "upright": 0.3,
+          "middle": 0.136,
+          "back": 0,
+          "ease": 0,
+          "fall": 3.471
+        },
+        {
+          "id": "5mps-0",
+          "points": 96.571,
+          "upright": 1,
+          "middle": 0.878,
+          "back": 0.991,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "5mps-1",
+          "points": 96.513,
+          "upright": 1,
+          "middle": 0.873,
+          "back": 0.993,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "5mps-2",
+          "points": 96.371,
+          "upright": 1,
+          "middle": 0.863,
+          "back": 0.996,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "5mps-3",
+          "points": 95.886,
+          "upright": 1,
+          "middle": 0.844,
+          "back": 0.99,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "5mps-4",
+          "points": 95.847,
+          "upright": 1,
+          "middle": 0.844,
+          "back": 0.988,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "5mps-5",
+          "points": 96.404,
+          "upright": 1,
+          "middle": 0.865,
+          "back": 0.995,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "5mps-6",
+          "points": 96.525,
+          "upright": 1,
+          "middle": 0.874,
+          "back": 0.993,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "5mps-7",
+          "points": 96.584,
+          "upright": 1,
+          "middle": 0.878,
+          "back": 0.991,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "7mps-0",
+          "points": 20.586,
+          "upright": 0.34,
+          "middle": 0.179,
+          "back": 0,
+          "ease": 0,
+          "fall": 5.063
+        },
+        {
+          "id": "7mps-1",
+          "points": 19.342,
+          "upright": 0.321,
+          "middle": 0.165,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.888
+        },
+        {
+          "id": "7mps-2",
+          "points": 96.209,
+          "upright": 1,
+          "middle": 0.854,
+          "back": 0.997,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "7mps-3",
+          "points": 13.22,
+          "upright": 0.248,
+          "middle": 0.041,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.233
+        },
+        {
+          "id": "7mps-4",
+          "points": 13.181,
+          "upright": 0.248,
+          "middle": 0.04,
+          "back": 0,
+          "ease": 0,
+          "fall": 4.229
+        },
+        {
+          "id": "7mps-5",
+          "points": 96.063,
+          "upright": 1,
+          "middle": 0.856,
+          "back": 0.988,
+          "ease": 0.919,
+          "fall": null
+        },
+        {
+          "id": "7mps-6",
+          "points": 21.551,
+          "upright": 0.352,
+          "middle": 0.197,
+          "back": 0,
+          "ease": 0,
+          "fall": 5.171
+        },
+        {
+          "id": "7mps-7",
+          "points": 24.443,
+          "upright": 0.4,
+          "middle": 0.223,
+          "back": 0,
+          "ease": 0,
+          "fall": 5.596
+        }
+      ],
+      "request": [
+        {
+          "id": "request-7-0",
+          "points": 88.807,
+          "upright": 1,
+          "middle": 0.495,
+          "back": 0.985,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "request-7-1",
+          "points": 91.723,
+          "upright": 1,
+          "middle": 0.636,
+          "back": 0.99,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "request-7-2",
+          "points": 91.691,
+          "upright": 1,
+          "middle": 0.629,
+          "back": 0.995,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "request-7-3",
+          "points": 85.643,
+          "upright": 1,
+          "middle": 0.377,
+          "back": 0.945,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "request-7-4",
+          "points": 91.178,
+          "upright": 1,
+          "middle": 0.607,
+          "back": 0.992,
+          "ease": 0.92,
+          "fall": null
+        },
+        {
+          "id": "request-7-5",
+          "points": 88.955,
+          "upright": 1,
+          "middle": 0.509,
+          "back": 0.979,
+          "ease": 0.92,
+          "fall": null
+        }
+      ]
+    }
+  },
+  "comparisons": {
+    "i03": {
+      "gain": 0.9312116666666664,
+      "interval": [
+        -1.5385725000000012,
+        3.976065833333332
+      ],
+      "chance": 0.697,
+      "skills": {
+        "quiet": 0.2,
+        "push": -3.7,
+        "strong": 6.1,
+        "wind": 0.7,
+        "request": -0.2
+      }
+    },
+    "i06": {
+      "gain": 0.08072333333333442,
+      "interval": [
+        -3.368464166666666,
+        3.7791341666666676
+      ],
+      "chance": 0.49,
+      "skills": {
+        "quiet": 0.2,
+        "push": -4,
+        "strong": 0.9,
+        "wind": 3.4,
+        "request": -0.4
+      }
+    },
+    "i1": {
+      "gain": -3.4010091666666673,
+      "interval": [
+        -8.346159999999998,
+        1.3218675000000013
+      ],
+      "chance": 0.1235,
+      "skills": {
+        "quiet": 0.2,
+        "push": -11.7,
+        "strong": -7.1,
+        "wind": 3.9,
+        "request": -0.7
+      }
+    },
+    "i2": {
+      "gain": -16.175714999999997,
+      "interval": [
+        -21.332232499999996,
+        -11.234000833333331
+      ],
+      "chance": 0,
+      "skills": {
+        "quiet": 0.1,
+        "push": -47.2,
+        "strong": -31.7,
+        "wind": 6.8,
+        "request": -1.2
+      }
+    }
+  }
+}

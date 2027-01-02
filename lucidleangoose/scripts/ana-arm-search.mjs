@@ -12,6 +12,7 @@ import {atomic} from './ana-feedback-search.mjs'
 import {random} from './ana-stability.mjs'
 import {sensors} from '../src/engine/ana/ctrnn-gpu.js'
 import * as cma from './ana-cma.mjs'
+import {rate} from './ana-skill-score.mjs'
 
 // Size of one search unit, and the allowed range.
 const plan={armCatch:[.3,0,1.5],catchAt:[.3,.3,2.5],armOut:[.08,-.1,.6],
@@ -21,12 +22,17 @@ const plan={armCatch:[.3,0,1.5],catchAt:[.3,.3,2.5],armOut:[.08,-.1,.6],
 const holdPlan={...plan,holdShift:[.15,0,2],holdLoad:[.7,1,8],holdGate:[.6,0,6],holdTime:[.06,.03,.6],holdLift:[.15,.2,1.6],holdPress:[.08,-.2,.8],holdVasti:[.08,-.2,.8],
   holdHip:[.1,0,1.5],holdKnee:[.06,-.3,1],holdThigh:[.07,0,.8],holdHeel:[.08,0,.8],holdBias:[.08,-.6,.6],holdLeft:[.4,-2,2],edge:[.3,0,5],edgeAt:[.04,.3,.8],edgeSpeed:[.8,2,8],edgeHip:[.12,0,1],holdCalf:[.08,-.3,.8],holdAbduct:[.1,-.5,1],transferTime:[.06,.04,.8]}
 for(const k of ['damping','spine','catchAt','armOut','drift','tiltRate'])delete holdPlan[k]
-const plans={arms:plan,holds:holdPlan}
+// Balance as a whole, trained on the graded score of ana-skill-score.mjs. With an
+// integral term the damping must grow too, so all loops are open together.
+const skillPlan={sway:[.09,-.2,1],lean:[.08,-.2,1],roll:[.1,0,1],shift:[.1,0,1],brake:[.1,-1,0],support:[.1,-1,0],counter:[.1,-1,.6],pelvis:[.08,-.6,.6],
+  bend:[.08,-.6,.6],knee:[.08,-.6,.6],spine:[.1,-.6,1],damping:[.1,-.6,1],tilt:[.08,-.8,.6],tiltHip:[.08,-.6,.6],tiltRate:[.08,-.8,.6],drift:[.08,-.6,.6],offside:[.08,-.6,.6],
+  kneeRate:[.1,-.2,1],plantar:[.03,-.2,.4],transfer:[.1,0,1.5],edge:[.4,0,5],edgeAt:[.05,.3,.9],edgeHip:[.2,0,1.5],steadyFore:[.15,0,3],steadySide:[.15,0,3]}
+const plans={arms:plan,holds:holdPlan,skills:skillPlan}
 export const keys=Object.keys(plan),keysFor=practice=>{if(!plans[practice])throw Error('Practice');return Object.keys(plans[practice])}
-const base={armCatch:.4,catchAt:1.2,armOut:0,edge:2,edgeAt:.5,edgeSpeed:8,edgeHip:.5,holdThigh:0,holdHeel:0,holdBias:0,holdLeft:0}
+const base={steadyFore:0,steadySide:0,armCatch:.4,catchAt:1.2,armOut:0,edge:2,edgeAt:.5,edgeSpeed:8,edgeHip:.5,holdThigh:0,holdHeel:0,holdBias:0,holdLeft:0}
 export function gains(x,from,names=keys){
   let outside=0;const g={...from}
-  names.forEach((k,i)=>{const [u,a,b]=(plan[k]??holdPlan[k]),v=(from[k]??base[k])+u*x[i],c=Math.max(a,Math.min(b,v));outside+=((v-c)/u)**2;g[k]=+c.toFixed(6)})
+  names.forEach((k,i)=>{const [u,a,b]=(names.includes('steadyFore')?skillPlan:{...holdPlan,...plan})[k],v=(from[k]??base[k])+u*x[i],c=Math.max(a,Math.min(b,v));outside+=((v-c)/u)**2;g[k]=+c.toFixed(6)})
   return {g,outside}
 }
 // One quiet body, three pushes of 11 to 20 N s, one wind of 5 to 7.5 m/s and
@@ -52,11 +58,24 @@ export function holds(seed){
     return i===4?{...t,id:'push',shove:{block:from,impulse:[Math.cos(turn)*(7+5*q),Math.sin(turn)*(7+5*q)]}}:{...t,id:'quiet'}
   })
 }
+// 14 bodies: 1 quiet, 3 pushes of 5 to 12 N s, 3 of 11 to 20 N s, 4 winds of 3 to 7.5
+// m/s and 3 requests. The directions spread over the full circle.
+export function skills(seed){
+  const r=random(Math.imul(seed+7,0x9e3779b1)>>>0),polar=(a,m)=>[Math.cos(a)*m,Math.sin(a)*m],turn=[0,1,2].map(()=>2*Math.PI*r())
+  return Array.from({length:3},(_,k)=>quiet(seed*3+k,6)).flat().slice(0,14).map((t,i)=>{
+    const from=8+Math.floor(14*r()),q=r(),p=r()-.5
+    if(i===0)return {...t,id:'quiet'}
+    if(i<7){const hard=i>3;return {...t,id:(hard?'strong-':'push-')+i,shove:{block:from,impulse:polar(turn[+hard]+(i+.5*p)*2*Math.PI/3,hard?11+9*q:5+7*q)}}}
+    if(i<11)return {...t,id:'wind-'+i,wind:{block:from,force:polar(turn[2]+(i+.5*p)*Math.PI/2,windForce(3+4.5*q))}}
+    return {...t,id:'request-'+i,request:{goals:{[i%2?'left':'right']:.35+.6*q},from,to:from+35}}
+  })
+}
 const abduct=[4,14].map(j=>sensors.indexOf('J'+j+' Angle'))
 // At most 10 points: 5 for the time upright, 3 for the time inside the stance
 // limits in the last 3 s, 2 for the stance at the end. Arms that stay up
 // without a cause lose up to 2 points: the mean in the first .5 to .8 s and the last .5 s.
-export function judge(ticket,path,blocks){
+export function judge(ticket,path,blocks,graded=false){
+  if(graded){const s=rate({ticket,path},blocks);return {kind:ticket.id.split('-')[0],fall:s.fall,arms:0,task:s.points/10}}
   const m=measure(path,blocks),end=blocks*24,f=path.findIndex(s=>s.physics.hip<.6),alive=(f<0?end:f)/end
   const up=s=>abduct.reduce((a,j)=>a+Math.max(0,s.x[j]-.05),0)/2,part=[...path.slice(120,190),...path.slice(-120)]
   const arms=Math.min(1,2*part.reduce((a,s)=>a+up(s),0)/part.length)
@@ -78,11 +97,11 @@ export function judge(ticket,path,blocks){
 const mean=x=>x.reduce((a,b)=>a+b,0)/x.length
 export const brief=r=>({score:.9*mean(r.map(x=>x.task))+.1*Math.min(...r.map(x=>x.task)),falls:r.filter(x=>x.fall!==null).length,arms:mean(r.map(x=>x.arms)),tasks:r.map(x=>+x.task.toFixed(2)),lifted:r.filter(x=>x.kind==='hold').map(x=>+x.lifted.toFixed(2))})
 const text=o=>`${o.score.toFixed(2)} falls ${o.falls} arms ${o.arms.toFixed(2)} [${o.tasks.join(' ')}]${o.lifted?.length?' lifted s '+o.lifted.join(' '):''}`
-export async function trial(lab,g,tickets,blocks){
-  return (await lab.record(wire(reference(),g),tickets,blocks,()=>false)).map(({ticket,path})=>judge(ticket,path,blocks))
+export async function trial(lab,g,tickets,blocks,graded=false){
+  return (await lab.record(wire(reference(),g),tickets,blocks,()=>false)).map(({ticket,path})=>judge(ticket,path,blocks,graded))
 }
 async function search(dir,seed,generations,blocks,file,sigma=.5,kind='arms'){
-  const keys=keysFor(kind),make=kind==='arms'?practice:holds
+  const keys=keysFor(kind),make={arms:practice,holds,skills}[kind]
   mkdirSync(dir,{recursive:true})
   const save=join(dir,'arm-'+seed+'.json'),from=JSON.parse(readFileSync(file)).gains
   const run=existsSync(save)?JSON.parse(readFileSync(save)):{seed,keys,from,es:cma.create(keys.length,{sigma,lambda:+(process.env.LAMBDA??11),seed}),history:[]}
@@ -91,7 +110,7 @@ async function search(dir,seed,generations,blocks,file,sigma=.5,kind='arms'){
     while(run.es.generation<generations&&!existsSync(join(dir,'STOP'))){
       const t=Date.now(),g=run.es.generation,xs=cma.ask(run.es),tickets=make(1000*seed+g)
       // The centre is measured with every generation, so the record shows progress.
-      const out=await pooled(labs,[run.es.mean,...xs],async(lab,x)=>{const v=gains(x,run.from,run.keys);return {outside:v.outside,...brief(await trial(lab,v.g,tickets,blocks))}})
+      const out=await pooled(labs,[run.es.mean,...xs],async(lab,x)=>{const v=gains(x,run.from,run.keys);return {outside:v.outside,...brief(await trial(lab,v.g,tickets,blocks,kind==='skills'))}})
       const trials=out.slice(1)
       run.es=cma.tell(run.es,xs,trials.map(o=>.05*o.outside-o.score))
       run.history.push({generation:g,blocks,mean:out[0],trials,sigma:run.es.sigma,seconds:(Date.now()-t)/1000});atomic(save,run)
