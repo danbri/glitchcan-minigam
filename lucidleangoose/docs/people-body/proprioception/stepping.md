@@ -261,7 +261,7 @@ stand on the right foot is 1.7 s (0.9 to 1.1 s before). She still falls in every
 The old score also paid more for a stand without a lift than for a lift with a late fall. It now pays 5.5 of 10 points for time on one foot.
 Searches 221 to 228: 33 gains, starts `start-holds-a.json` and `start-holds-b.json`.
 
-### Rule for stage 1, arms (replaced at 12:05 UTC by the graded score in [skill-score.md](skill-score.md), before any result was read)
+### Rule for stage 1, arms (replaced at 11:53 UTC by the graded score in [skill-score.md](skill-score.md), before any result was read)
 Choose the candidate on development seeds 980011 to 980016 only. Then run each part once on the chosen candidate. It replaces
 stand-6 as the live default, with the name Stand 7, only if every part is true:
 
