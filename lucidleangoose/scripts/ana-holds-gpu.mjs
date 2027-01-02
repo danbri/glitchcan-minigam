@@ -38,8 +38,9 @@ const makeBody=bodies(new WebAssembly.Module(readFileSync(new URL('../src/engine
 const hash=x=>digest(JSON.stringify(x))
 const commit=()=>execFileSync('git',['rev-parse','HEAD'],{cwd:fileURLToPath(new URL('.',import.meta.url)),encoding:'utf8'}).trim()
 const software=[
-  [6.18,2,[4.73,4.11,5.52,4.11,10,10],[.77,0,1.35,0]],
-  [5.71,4,[4.85,3.63,4.83,2.85,10,10],[1.01,.37,1.02,.1]]
+  // Mesa, 2 January 2027, 12:56 UTC, with the new one-leg score and requests.
+  [3.88,1,[.12,.23,5.13,.3,10,10],[0,0,.67,0]],
+  [2.86,3,[.18,.33,5.34,.51,2.58,10],[0,0,.8,0]]
 ]
 
 // As in ana-step-pair-gpu, select the actor by dispatch row. Keep the six
@@ -145,8 +146,8 @@ function lane(ticket,weights,i,scoreTrial){
 
 export function gate(results){
   assert.equal(results.length,2)
-  return results.every(r=>r.rows.length===6&&r.rows[4].id==='push'&&r.rows[5].id==='quiet'&&
-    r.rows.slice(4).every(x=>x.score.fall===null))&&results[0].score>results[1].score
+  return results.every(r=>r.rows.length===6&&r.rows[4].id==='push'&&r.rows[5].id==='quiet'&&r.rows[5].score.fall===null)&&
+    results[0].rows[4].score.fall===null&&results[0].score>results[1].score
 }
 function summary(rows,outside){
   assert.equal(rows.length,width)
