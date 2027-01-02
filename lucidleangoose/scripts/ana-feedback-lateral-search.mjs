@@ -142,6 +142,8 @@ async function search(dir,seed,generations,blocks,file,sigma=.5,practice='mixed'
   const run=existsSync(save)?JSON.parse(readFileSync(save)):
     {seed,keys,practice,from:{...start,...JSON.parse(readFileSync(file)).gains},es:cma.create(keys.length,{sigma,lambda,seed}),history:[]}
   if(run.seed!==seed||run.keys.some(k=>!keys.includes(k))||run.practice!==practice)throw Error('Incompatible resume')
+  const show=()=>console.log('gen',run.es.generation,'gains',JSON.stringify(gains(run.es.mean,run.from,run.keys).g))
+  show()
   const labs=await Promise.all([0,1,2,3].map(()=>openLab()))
   try{
     while(run.es.generation<generations&&!existsSync(join(dir,'STOP'))){
@@ -157,6 +159,7 @@ async function search(dir,seed,generations,blocks,file,sigma=.5,practice='mixed'
       atomic(save,run)
       console.log('gen',g,'blocks',blocks,...(controls.length?['| start',text(out[0]),'| mean',text(out[1])]:[]),'| average',
         mean(trials.map(o=>o.score)).toFixed(2),'| best',text(trials.reduce((a,b)=>b.score>a.score?b:a)),'| sigma',run.es.sigma.toFixed(2),((Date.now()-t)/1000).toFixed(0)+'s')
+      show()
     }
   }finally{await Promise.all(labs.map(l=>l.close()))}
 }
