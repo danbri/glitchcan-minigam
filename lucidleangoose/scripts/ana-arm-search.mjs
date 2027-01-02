@@ -1,6 +1,7 @@
 // CMA-ES on the arm reflex and the balance gains together, with pushes and wind
 // that are too strong for stand-6. Stage 1 of docs/people-body/proprioception/stepping.md
-//   CHROMIUM=... node scripts/ana-arm-search.mjs search <dir> <seed> <generations> <blocks> <start.json> [sigma] [arms]
+//   CHROMIUM=... node scripts/ana-arm-search.mjs search <dir> <seed> <generations> <blocks> <start.json> [sigma] [arms|holds]
+// holds: stage 3, a stand on one leg on request (`steady` with `right` or `left`).
 import {readFileSync,existsSync,mkdirSync} from 'node:fs'
 import {join} from 'node:path'
 import {openLab,windForce} from './ana-feedback-cma.mjs'
@@ -17,11 +18,15 @@ const plan={armCatch:[.3,0,1.5],catchAt:[.3,.3,2.5],armOut:[.08,-.1,.6],
   sway:[.09,-.6,.6],shift:[.1,0,1],roll:[.1,0,1],lean:[.08,-.6,.6],brake:[.1,-.6,.6],support:[.1,-.6,.6],counter:[.1,-.6,.6],
   spine:[.1,-.6,.6],damping:[.1,-.6,.6],tilt:[.08,-.6,.6],tiltHip:[.08,-.6,.6],tiltRate:[.08,-.6,.6],drift:[.08,-.6,.6],offside:[.08,-.6,.6],
   kneeRate:[.1,-.6,.6],transfer:[.1,0,1.5]}
-export const keys=Object.keys(plan)
+const holdPlan={...plan,holdShift:[.15,0,2],holdLoad:[.7,1,8],holdGate:[.6,0,6],holdTime:[.06,.03,.6],holdLift:[.15,.2,1.6],holdPress:[.08,-.2,.8],holdVasti:[.08,-.2,.8],
+  holdHip:[.07,0,1],holdKnee:[.07,0,1],holdCalf:[.08,-.3,.8],holdAbduct:[.1,-.5,1],transferTime:[.06,.04,.8]}
+for(const k of ['support','damping','spine','catchAt'])delete holdPlan[k]
+const plans={arms:plan,holds:holdPlan}
+export const keys=Object.keys(plan),keysFor=practice=>{if(!plans[practice])throw Error('Practice');return Object.keys(plans[practice])}
 const base={armCatch:.4,catchAt:1.2,armOut:0}
 export function gains(x,from,names=keys){
   let outside=0;const g={...from}
-  names.forEach((k,i)=>{const [u,a,b]=plan[k],v=(from[k]??base[k])+u*x[i],c=Math.max(a,Math.min(b,v));outside+=((v-c)/u)**2;g[k]=+c.toFixed(6)})
+  names.forEach((k,i)=>{const [u,a,b]=(plan[k]??holdPlan[k]),v=(from[k]??base[k])+u*x[i],c=Math.max(a,Math.min(b,v));outside+=((v-c)/u)**2;g[k]=+c.toFixed(6)})
   return {g,outside}
 }
 // One quiet body, three pushes of 11 to 20 N s, one wind of 5 to 7.5 m/s and
@@ -36,6 +41,16 @@ export function practice(seed){
     return {...t,id:'request',request:{goals:{[r()<.5?'left':'right']:.4+.6*q},from,to:from+30}}
   })
 }
+// Two one-leg stands on each foot, one push of 7 to 12 N s and one quiet body.
+// The request starts at 1 to 2 s, lasts 3.5 s and leaves time to stand again.
+export function holds(seed){
+  const r=random(Math.imul(seed+7,0x9e3779b1)>>>0),turn=2*Math.PI*r()
+  return quiet(seed,6).map((t,i)=>{
+    const from=10+Math.floor(11*r()),q=r()
+    if(i<4)return {...t,id:'hold-'+i,request:{goals:{[i%2?'left':'right']:.85+.15*q,steady:1},from,to:from+35}}
+    return i===4?{...t,id:'push',shove:{block:from,impulse:[Math.cos(turn)*(7+5*q),Math.sin(turn)*(7+5*q)]}}:{...t,id:'quiet'}
+  })
+}
 const abduct=[4,14].map(j=>sensors.indexOf('J'+j+' Angle'))
 // At most 10 points: 5 for the time upright, 3 for the time inside the stance
 // limits in the last 3 s, 2 for the stance at the end. Arms that stay up
@@ -44,24 +59,34 @@ export function judge(ticket,path,blocks){
   const m=measure(path,blocks),end=blocks*24,f=path.findIndex(s=>s.physics.hip<.6),alive=(f<0?end:f)/end
   const up=s=>abduct.reduce((a,j)=>a+Math.max(0,s.x[j]-.05),0)/2,part=[...path.slice(120,190),...path.slice(-120)]
   const arms=Math.min(1,2*part.reduce((a,s)=>a+up(s),0)/part.length)
+  if(ticket.request?.goals.steady){
+    // 4 points for the time upright, 4 for the last 2.5 s of the request with a
+    // light (1.6) or lifted (2.4) foot, 2 for the stance in the last second.
+    const {goals,from,to}=ticket.request,other=goals.right?'left':'right',stand=goals.right?'right':'left'
+    let light=0,lifted=0;const a=24*(to-25),b=24*to
+    for(let i=a;i<b&&i<(f<0?end:f-48);i++){const p=path[i].physics;if(p[stand]<.4)continue;light+=Math.max(0,1-p[other]/.4)/(b-a);lifted+=(p[other]<.02)/(b-a)}
+    const back=f<0?path.slice(-240).filter(s=>inside(s.physics)).length/240:0
+    return {kind:'hold',fall:m.fall,arms,light,lifted:lifted*2.5,task:4*alive+1.6*light+2.4*lifted+2*back}
+  }
   if(ticket.request)return {kind:'request',fall:m.fall,arms,task:requested({ticket,path},blocks).task-2*arms}
   const tail=path.slice(-720).filter(s=>inside(s.physics)).length/720
   return {kind:ticket.id.split('-')[0],fall:m.fall,last:m.last,arms,task:f<0?5+3*Math.min(1,tail)+2*m.last-2*arms:5*alive-2*arms}
 }
 const mean=x=>x.reduce((a,b)=>a+b,0)/x.length
-export const brief=r=>({score:.9*mean(r.map(x=>x.task))+.1*Math.min(...r.map(x=>x.task)),falls:r.filter(x=>x.fall!==null).length,arms:mean(r.map(x=>x.arms)),tasks:r.map(x=>+x.task.toFixed(2))})
-const text=o=>`${o.score.toFixed(2)} falls ${o.falls} arms ${o.arms.toFixed(2)} [${o.tasks.join(' ')}]`
+export const brief=r=>({score:.9*mean(r.map(x=>x.task))+.1*Math.min(...r.map(x=>x.task)),falls:r.filter(x=>x.fall!==null).length,arms:mean(r.map(x=>x.arms)),tasks:r.map(x=>+x.task.toFixed(2)),lifted:r.filter(x=>x.kind==='hold').map(x=>+x.lifted.toFixed(2))})
+const text=o=>`${o.score.toFixed(2)} falls ${o.falls} arms ${o.arms.toFixed(2)} [${o.tasks.join(' ')}]${o.lifted?.length?' lifted s '+o.lifted.join(' '):''}`
 export async function trial(lab,g,tickets,blocks){
   return (await lab.record(wire(reference(),g),tickets,blocks,()=>false)).map(({ticket,path})=>judge(ticket,path,blocks))
 }
-async function search(dir,seed,generations,blocks,file,sigma=.5){
+async function search(dir,seed,generations,blocks,file,sigma=.5,kind='arms'){
+  const keys=keysFor(kind),make=kind==='arms'?practice:holds
   mkdirSync(dir,{recursive:true})
   const save=join(dir,'arm-'+seed+'.json'),from=JSON.parse(readFileSync(file)).gains
   const run=existsSync(save)?JSON.parse(readFileSync(save)):{seed,keys,from,es:cma.create(keys.length,{sigma,lambda:11,seed}),history:[]}
   const labs=await Promise.all([0,1,2,3].map(()=>openLab(6)))
   try{
     while(run.es.generation<generations&&!existsSync(join(dir,'STOP'))){
-      const t=Date.now(),g=run.es.generation,xs=cma.ask(run.es),tickets=practice(1000*seed+g)
+      const t=Date.now(),g=run.es.generation,xs=cma.ask(run.es),tickets=make(1000*seed+g)
       // The centre is measured with every generation, so the record shows progress.
       const out=await pooled(labs,[run.es.mean,...xs],async(lab,x)=>{const v=gains(x,run.from,run.keys);return {outside:v.outside,...brief(await trial(lab,v.g,tickets,blocks))}})
       const trials=out.slice(1)
@@ -75,5 +100,5 @@ async function search(dir,seed,generations,blocks,file,sigma=.5){
 if(import.meta.main){
   const [, ,mode,...a]=process.argv
   if(mode!=='search')throw Error('search')
-  search(a[0],+a[1],+a[2],+a[3],a[4],a[5]?+a[5]:undefined).catch(e=>{console.error(e);process.exit(1)})
+  search(a[0],+a[1],+a[2],+a[3],a[4],a[5]?+a[5]:undefined,a[6]).catch(e=>{console.error(e);process.exit(1)})
 }

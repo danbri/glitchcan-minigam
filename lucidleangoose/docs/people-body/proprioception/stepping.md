@@ -218,3 +218,25 @@ End of a request, two bodies for each time, start at 2.0 s: falls at 4.5 to 5.4 
 at 5.7 to 6.6 s. So the end is safe only in part of the rhythm. A slower request cell (`stepEase` 0.2, 0.35, 0.6) is not a
 correction: it weakens the first step too. At 3.6 s she has 0.97 body weight on the right foot and 0 on the left, and she
 returns to standing, so a stand on one leg is within reach.
+
+### Stage 1 and stage 3, first results (2 January 2027, 10:15 UTC)
+**Arms.** Twelve hard cases on the reference body: pushes of 15 and 19 N s and wind of 6.5 m/s, each from four sides. Stand-6
+falls in 7.
+
+| Change to stand-6 | Falls | Mean time up, 9 s maximum |
+|---|---|---|
+| None | 7 | 6.46 s |
+| `armOut` 0.3 / 0.6, arms held out | 8 / 9 | 6.32 / 6.19 s |
+| `armSway` -1, each arm follows the sway | 8 | 6.03 s |
+| `armSway` +1, the wrong direction | 9 | 5.73 s |
+| `armCatch` 1, a reflex only in a lurch | 7 | 6.48 s |
+
+The direction is as physics predicts: in a push to the right the left arm must rise. It cancels the sideways drift at 0.6 s (0.00
+against 0.16), but the arm stays up and she falls later. `armOut` 0.6 delays the fall after the 19 N s push to the left from 4.0
+to 7.0 s, and is worse in others, because the balance gains were tuned with the arms down. So a search tunes the reflex and the
+balance gains together: `scripts/ana-arm-search.mjs`, seeds 201 to 208.
+
+**One-leg stand.** The requests `steady` and `right` (or `left`) move the weight, then lift the other leg when its load is
+low (`onOneLeg` in `scripts/ana-feedback-lateral.mjs`). With both feet down, the load on the other foot is 0.23 when the mass
+centre is at 0.31, so a slow stand on one leg needs about 0.57. `holdShift` 0.6 or less never lifts the foot. 1.0 or more lifts it
+for 0.4 to 0.9 s, then she goes over the outer edge of the stance foot. Seeds 211 to 219 tune this, with `practice` holds.
