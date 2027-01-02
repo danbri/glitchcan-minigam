@@ -39,6 +39,9 @@ export const pools={
   armFore:[[0,1],[2,-1]],                 // swing the arm forward
   rotator:[[15,1],[16,.5],[23,.6]], // turns the thigh in; flexion and abduction nearly cancel
 }
+// Second pair that turns the sole in. At full force tibialis posterior gives 15 N m.
+// Tibialis anterior gives 15 N m more, and soleus cancels its 49 N m that lifts the toes.
+pools.edge=[[27,1],[26,.31]]
 export const routes={
   tilt:['tilt','bend'],tiltHip:['tilt','abductor'],tiltRate:['bendRate','bend'],
   drift:['vz','bend'],offside:['side','bend'],
@@ -50,6 +53,7 @@ export const routes={
 export const armRoutes={
   armDrift:['vz','armSide'],armOffside:['side','armSide'],armTilt:['tilt','armSide'],
   armSway:['lurchSide','armSide'],armSwing:[['lurchFore','lurchFore'],'armFore'],
+  edgeRoll:['vz','edge'],edgeShift:['side','edge'],
   armRush:[['vx','vx'],'armFore'],armPitch:[['pitch','pitch'],'armFore'],
 }
 // Weight transfer: the requests `left` and `right` move the target of the
@@ -233,6 +237,26 @@ export function wire(source,gains){
       for(const [m,k] of pools.armSide){w[row(s+m)+c]+=g*k/2;w[row(s+m)+cells]+=g*k/2}
     }
     delete extra.armCatch;delete extra.catchAt
+  }
+  // Edge guard: when the body nears the outer edge of one foot, turn that sole in
+  // and pull with the hip abductor. Silent (-1, cancelled) in quiet standing. Why
+  // it must be this stiff: docs/people-body/proprioception/stepping.md
+  if('edge' in extra){
+    const p={edge:extra.edge,edgeAt:extra.edgeAt??.5,edgeSpeed:extra.edgeSpeed??8,edgeHip:extra.edgeHip??.5,edgeLeg:extra.edgeLeg??0}
+    if(!Object.values(p).every(v=>Number.isFinite(v)&&v>=0&&v<=8)||p.edgeAt>1)throw Error('Invalid edge guard')
+    for(const [c,sign,s] of [[79,1,0],[73,-1,36]]){
+      if(rest)leave(w,c)
+      w.fill(0,c*features,(c+1)*features);w.fill(0,rec(c),rec(c)+cells)
+      w.fill(0,L.cueStart+c*L.cues,L.cueStart+(c+1)*L.cues)
+      for(let j=0;j<cells;j++)w[rec(j)+c]=0
+      for(let m=0;m<L.motors;m++)w[row(m)+c]=0
+      w[c*features+sensors.indexOf('side')]=8*sign;w[c*features+sensors.indexOf('vz')]=p.edgeSpeed*sign
+      w[L.tau-cells+c]=-8*p.edgeAt;w[L.tau+c]=.021
+      for(const [m,k] of [...pools.edge,[28,1],[29,-.5],[15,p.edgeHip]]){w[row(s+m)+c]+=p.edge*k/2;w[row(s+m)+cells]+=p.edge*k/2}
+      // The free leg swings out on the other side as a counterweight.
+      for(const [m,k] of pools.abductor){w[row(36-s+m)+c]+=p.edgeLeg*k/2;w[row(36-s+m)+cells]+=p.edgeLeg*k/2}
+    }
+    for(const k of Object.keys(p))delete extra[k]
   }
   if('transfer' in extra){
     transfer(w,slot.side,extra.transfer,extra.transferTime??.1,rest)
