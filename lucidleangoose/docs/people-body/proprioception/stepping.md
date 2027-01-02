@@ -272,3 +272,18 @@ stand-6 as the live default, with the name Stand 7, only if every part is true:
 3. `ana-wind-evaluate.mjs`, 3, 5 and 7 m/s: at most 9 falls in 24, the number of stand-6.
 4. `ana-weight-transfer.mjs`, seeds 960007 and 960008: no fall.
 5. The arms hang down in quiet standing, and the picture of the built page shows no new fault.
+
+### Result of stage 1, arms (2 January 2027)
+Eight searches (seeds 201 to 208), 18 gains and an arm reflex. Their average settings against Stand 6 with the [graded score](skill-score.md):
+
+- `dev` set: seven are equal or worse (gain -2.9 to +0.1). Seed 208 is better: 80.7 against 78.7, chance 79 %.
+- `heldout` set, run once for seed 208: **76.5 against 77.3**, chance of a real gain 26 %. Falls: strong pushes 16 and 15 of 27, wind 13 and 14
+  of 33, requests 3 and 0 of 12. Not published.
+
+Seed 208 had set the arm reflex to zero. So in this body an arm reflex to sway gives no measurable gain in balance. This agrees with Pijnappels 2010: arms
+change mainly the turn of the body. Data: `cma/score-arms-dev.json`, `cma/score-arms-heldout.json`. The choice among eight on the `dev` set made a lucky result probable.
+
+### One-leg search, new score (2 January 2027, 12:40 UTC)
+Seeds 211 and 229 learned not to lift, because standing still earned 4 points. Time upright and the return now count only after 0.5 s on one foot,
+and two of the four requests are short (1.2 to 1.8 s). Seeds 241 to 248 use this score in the fast lab. The run with seeds 221 to 228 was stopped for this.
+On `holds(980001)` the starts now give: a 3.88 (1 fall), b 2.86 (3 falls). Scores before and after this change cannot be compared.
