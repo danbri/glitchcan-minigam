@@ -5,6 +5,7 @@ import { stanceFeedback } from '../engine/ana/stance-feedback.js'
 import { editSchema, inspectSchema } from './interventions.js'
 import { views } from './view.js'
 import { registerTools } from '../webmcp.js'
+import { integer, makeTool, marginAt } from './toolset.js'
 
 const rows=muscleRows()
 const deg=180/Math.PI
@@ -86,6 +87,11 @@ export function observe(actor){
   const p={right:r[23]/bw,left:r[24]/bw,other:r[25]/bw,com:r[1992]-r[15],
     copX:delta?.[0]??0,copZ:delta?.[1]??0,vx:r[1994],vz:r[1996],
     kneeR:r[72],kneeL:r[84],headPitch:Math.atan2(-r[frame+6],r[frame+7])}
+  // The two position sensors, as the network has them: 6 x metres from the middle of stance.
+  if(brain){
+    const {metres,edge}=marginAt({x:brain[0]/6,z:brain[1]/6,vx:p.vx,vz:p.vz,height:p.com})
+    summary.margin={m:round(metres),edge}
+  }
   const {calf,splenius,split,...terms}=stanceFeedback(p,i=>activations[i],tick*secondsPerTick(scale))
   const stance={soleXZ,pressureMinusComXZ:delta?.map(v=>round(v*scale))??null,
     loadBW:[p.right,p.left,p.other].map(round),rightShare:split===null?null:round(split),
@@ -130,7 +136,6 @@ export function drawLevels(canvas,view,sample){
   }
 }
 
-const integer=(minimum,maximum)=>({type:'integer',minimum,maximum})
 const trial={
   action:{type:'string',enum:['pause','play','restart','step']},
   ticks:integer(1,48),
@@ -141,29 +146,7 @@ const trial={
   cues:{type:'object',additionalProperties:false,
     properties:Object.fromEntries(goals.map(name=>[name,{type:'number',minimum:0,maximum:1}]))},
 }
-const units='World Y up, +X forward and +Z right at start. Roll in degrees, positive when right is higher. Pitch in degrees, positive forward. Pairs right then left. Support shares right foot, left foot, other. Velocity in m/s. Tension in solver units including passive contributions.'
-function check(input,props){
-  if(!input||typeof input!=='object'||Array.isArray(input))throw Error('Expected an argument object')
-  for(const [k,x] of Object.entries(input)){
-    if(!Object.hasOwn(props,k))throw Error('Unknown field '+k)
-    const p=props[k]
-    if(p.type==='array'){
-      if(!Array.isArray(x)||x.length<p.minItems||x.length>p.maxItems)throw Error('Invalid '+k)
-      for(const item of x){
-        check(item,p.items.properties)
-        if(p.items.required.some(key=>!Object.hasOwn(item,key)))throw Error('Missing field in '+k)
-      }
-      continue
-    }
-    if(typeof x!==(p.type==='integer'?'number':p.type) ||
-       (p.enum&&!p.enum.includes(x)) ||
-       (p.type==='number'&&(!Number.isFinite(x)||x<p.minimum||x>p.maximum))||
-       (p.type==='integer'&&(!Number.isInteger(x)||x<p.minimum||x>p.maximum))||
-       (p.maxLength&&x.length>p.maxLength))throw Error('Invalid '+k)
-    if(k==='cues')goalInputs(x)
-  }
-}
-
+const units='World Y up, +X forward and +Z right at start. Roll in degrees, positive when right is higher. Pitch in degrees, positive forward. Pairs right then left. Margin: distance from the mass centre, moved ahead by its speed, to the nearest edge of the normal two-foot standing area in metres, negative outside. Support shares right foot, left foot, other. Velocity in m/s. Tension in solver units including passive contributions.'
 export function balanceLab(submit,context,inspect){
   const trace=[]
   function record(actor,settings){
@@ -183,17 +166,8 @@ export function balanceLab(submit,context,inspect){
   }
   function tools(signal){
     function tool(name,description,properties,run,required=[]){
-      const annotated=!['trial','edit','rewind','push'].includes(name)
-      return {name:'holosuite_'+name,description,inputSchema:{type:'object',properties,required,additionalProperties:false},
-        annotations:{readOnlyHint:annotated},async execute(input={}){
-          try{
-            if(signal.aborted)throw Error('Lab closed')
-            check(input,properties)
-            if(required.some(k=>!Object.hasOwn(input,k)))throw Error('Missing '+required.join(', '))
-            const data=await run(input)
-            return {structuredContent:data,content:[{type:'text',text:JSON.stringify(data)}]}
-          }catch(e){return {isError:true,content:[{type:'text',text:e.message}]}}
-        }}
+      return makeTool({name:'holosuite_'+name,description,properties,required,run,
+        readOnly:!['trial','edit','rewind','push'].includes(name),open:()=>!signal.aborted})
     }
     return [
       tool('balance','Read the last Holosuite frame, spirit levels, knee flexion, support and centre of mass. '+units,
@@ -248,6 +222,7 @@ export function balanceLab(submit,context,inspect){
       ]:[]),
       tool('trial','Control only this live tab. Restart resets the trial and clears room props, leaving it paused. Step advances 1–48 physics ticks (default 4) and pauses. Use pause with layer or activation to compare views at the same tick. Surface shortening changes exterior tissue rest lengths only. Optional cues replace the high-level intent mix. Settings persist. No direct joint control.',
         trial,input=>{
+          if(input.cues)goalInputs(input.cues)
           if(input.ticks!==undefined&&input.action!=='step')throw Error('ticks requires step')
           return submit(input)
         },['action'])

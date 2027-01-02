@@ -13,17 +13,16 @@ import {atomic} from './ana-feedback-search.mjs'
 import {practice} from './ana-arm-search.mjs'
 import {random} from './ana-stability.mjs'
 import {sensors} from '../src/engine/ana/ctrnn-gpu.js'
+import {skillWeights} from '../src/holosuite/tool-limits.js'
+import {marginAt} from '../src/holosuite/toolset.js'
 
-export const weights={quiet:20,push:20,strong:25,wind:20,request:15}
+export {skillWeights as weights}
 const at=n=>sensors.indexOf(n),[F,Z]=[at('forward'),at('side')],arms=['J4 Angle','J14 Angle'].map(at),clip=x=>Math.max(0,Math.min(1,x))
 const mean=x=>x.reduce((a,b)=>a+b,0)/Math.max(1,x.length)
 // Margin of stability (Hof 2005), m: from the mass centre plus its speed times
 // sqrt(height/g) to the nearest edge of the standing area. The area is that of two feet
 // at their place in quiet standing: 12.1 cm to each side, 10 cm back, 11.5 cm forward.
-export function margin(s){
-  const p=s.physics,k=Math.sqrt(Math.max(.3,p.com)/9.81),x=s.x[F]/6+p.vx*k,z=s.x[Z]/6+p.vz*k
-  return Math.min(.121-Math.abs(z),x+.1,.115-x)
-}
+export const margin=s=>marginAt({x:s.x[F]/6,z:s.x[Z]/6,vx:s.physics.vx,vz:s.physics.vz,height:s.physics.com}).metres
 const bell=x=>1/(1+x*x)
 const posture=p=>bell(p.speed/.18)*bell(p.spin/.5)*bell((1-p.up)/.07)
 export function rate({ticket,path},blocks){
@@ -54,8 +53,8 @@ export function tests(set){
 }
 // Chance that b is really better than a: resample the paired trials of each skill 4000 times.
 export function compare(a,b){
-  const r=random(7),skills=Object.keys(weights),diff=Object.fromEntries(skills.map(k=>[k,a[k].map((x,i)=>{if(x.id!==b[k][i].id)throw Error('Trials differ');return b[k][i].points-x.points})]))
-  const total=pick=>skills.reduce((s,k)=>s+weights[k]/100*pick(diff[k]),0),runs=Array.from({length:4000},()=>total(d=>mean(d.map(()=>d[Math.floor(r()*d.length)])))).sort((x,y)=>x-y)
+  const r=random(7),skills=Object.keys(skillWeights),diff=Object.fromEntries(skills.map(k=>[k,a[k].map((x,i)=>{if(x.id!==b[k][i].id)throw Error('Trials differ');return b[k][i].points-x.points})]))
+  const total=pick=>skills.reduce((s,k)=>s+skillWeights[k]/100*pick(diff[k]),0),runs=Array.from({length:4000},()=>total(d=>mean(d.map(()=>d[Math.floor(r()*d.length)])))).sort((x,y)=>x-y)
   return {gain:total(mean),interval:[runs[200],runs[3800]],chance:runs.filter(x=>x>0).length/4000,skills:Object.fromEntries(skills.map(k=>[k,+mean(diff[k]).toFixed(1)]))}
 }
 if(import.meta.main){
@@ -68,11 +67,11 @@ if(import.meta.main){
     ;(parts[name(f)]??=[])[i]={skill,rows:rows.map(r=>({id:r.ticket.id,...Object.fromEntries(Object.entries(rate(r,blocks)).map(([k,v])=>[k,v===null?null:+v.toFixed(3)]))}))}
   })
   await Promise.all(labs.map(l=>l.close()))
-  const report={set,weights,recipes:{}}
+  const report={set,weights:skillWeights,recipes:{}}
   for(const f of files){
-    const by=Object.fromEntries(Object.keys(weights).map(k=>[k,parts[name(f)].filter(p=>p.skill===k).flatMap(p=>p.rows)]))
+    const by=Object.fromEntries(Object.keys(skillWeights).map(k=>[k,parts[name(f)].filter(p=>p.skill===k).flatMap(p=>p.rows)]))
     report.recipes[name(f)]=by
-    console.log(name(f),'score',Object.entries(weights).reduce((a,[k,w])=>a+w/100*mean(by[k].map(x=>x.points)),0).toFixed(1),'|',Object.entries(by).map(([k,r])=>`${k} ${mean(r.map(x=>x.points)).toFixed(1)} (falls ${r.filter(x=>x.fall!==null).length}/${r.length})`).join(', '))
+    console.log(name(f),'score',Object.entries(skillWeights).reduce((a,[k,w])=>a+w/100*mean(by[k].map(x=>x.points)),0).toFixed(1),'|',Object.entries(by).map(([k,r])=>`${k} ${mean(r.map(x=>x.points)).toFixed(1)} (falls ${r.filter(x=>x.fall!==null).length}/${r.length})`).join(', '))
   }
   for(const f of files.slice(1)){const c=compare(report.recipes[name(files[0])],report.recipes[name(f)]);(report.comparisons??={})[name(f)]=c;console.log(name(f),'against',name(files[0]),JSON.stringify(c))}
   atomic(output,report)
