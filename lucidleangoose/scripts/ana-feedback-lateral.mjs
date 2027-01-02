@@ -68,7 +68,7 @@ function transfer(w,side,gain,time,rest){
 const restData=JSON.parse(readFileSync(new URL('../docs/people-body/proprioception/rest-cells.json',import.meta.url))),restMean=restData.mean
 export const stepDefaults={stepShift:.5,stepTime:.25,stepTurn:1.2,stepHold:1.2,stepPhase:2,stepLoad:2,stepGate:2.5,
   liftHip:.25,liftKnee:.15,liftToe:.15,liftVasti:.1,liftCalf:.15,liftTime:.03,pressVasti:0,pressHip:0,stepBias:0,
-  liftRectus:null,liftGastroc:null,liftGlute:null,stepSense:0,liftAbduct:0,stepTwin:0,stepWide:0,liftAdduct:0,liftSpeed:0,stepSpeed:0,stepLean:0,stepPulse:0,stepDead:.35,stepGuard:0,stepLeave:0,stepEdge:.3} // null: follows liftHip, -liftCalf, liftHip/2
+  liftRectus:null,liftGastroc:null,liftGlute:null,stepSense:0,liftAbduct:0,stepTwin:0,stepWide:0,liftAdduct:0,liftSpeed:0,stepSpeed:0,stepLean:0,stepPulse:0,stepDead:.35,stepGuard:0,stepLeave:0,stepEdge:.3,stepLeft:0} // null: follows liftHip, -liftCalf, liftHip/2
 export const swingCells=[37,40] // right leg, left leg
 function stepper(w,side,p,rest){
   p={...p,liftRectus:p.liftRectus??p.liftHip,liftGastroc:p.liftGastroc??-p.liftCalf,liftGlute:p.liftGlute??p.liftHip/2}
@@ -122,7 +122,7 @@ function stepper(w,side,p,rest){
   // Lift the left leg while A > 0 and the left foot has little load.
   const right=sensors.indexOf('rightLoad'),left=sensors.indexOf('leftLoad')
   for(const [c,sign] of [[R,-1],[Q,1]]){
-    link(c,A,sign*p.stepPhase);link(c,S,5/full);w[bias(c)]-=p.stepGate+5
+    link(c,A,sign*p.stepPhase);link(c,S,5/full);w[bias(c)]-=p.stepGate+5-(c===Q?p.stepLeft:0)
     w[c*features+right]+=sign*p.stepLoad;w[c*features+left]-=sign*p.stepLoad
   }
   // Keep the leg up while the body moves away from it, put it down when it returns.
