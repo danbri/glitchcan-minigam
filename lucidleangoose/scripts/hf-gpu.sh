@@ -4,6 +4,7 @@
 # the one of the same driver version. Then run the command in the arguments.
 # Use and costs: docs/people-body/proprioception/hf-gpu.md
 set -e
+HOME_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 V=$(nvidia-smi --query-gpu=driver_version --format=csv,noheader | head -1)
 nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader; nproc
 apt-get update -qq && apt-get install -y -qq libvulkan1 vulkan-tools libx11-6 libxext6 libegl1 libgl1 xz-utils kmod >/dev/null 2>&1
@@ -20,5 +21,5 @@ export VK_ICD_FILENAMES=/opt/nv/icd.json VK_DRIVER_FILES=/opt/nv/icd.json
 vulkaninfo --summary 2>&1 | grep -E "deviceName|driverInfo|ERROR" || true
 cd /opt/dawn && npm i --silent webgpu@0.6.2 >/dev/null 2>&1
 export DAWN=/opt/dawn/node_modules/webgpu/index.js
-cd "$(dirname "$(readlink -f "$0")")/.."
+cd "$HOME_DIR"
 "$@"
