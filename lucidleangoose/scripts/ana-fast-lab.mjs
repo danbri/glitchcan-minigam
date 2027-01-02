@@ -15,6 +15,7 @@ import {traceImpulse,measures} from './ana-recovery.mjs'
 import {traceMuscles,muscleBlock,muscleNoise} from './ana-muscle-ppo.mjs'
 import {bodies,loadBody} from './ana-cohort.mjs'
 import {interval,random} from './ana-stability.mjs'
+import {rollouts} from './ana-rollout.mjs'
 import {hill,secondsPerTick} from '../src/engine/ana/anatomy-gpu.js'
 import {cells,features,goals as intents,muscleLayout} from '../src/engine/ana/ctrnn-gpu.js'
 
@@ -59,7 +60,10 @@ const still=muscleNoise(null,0) // no exploration noise: the same block for ever
 const shareVelocity=t=>process.env.SHARED!=='1'?t:t.replace('var<private> velocity:array<f32,nd>;','var<workgroup> velocity:array<f32,nd*lanes>;var<private> own:u32;')
   .replace(/velocity\[u32\((\w)\.(\w)\)\]/g,'velocity[own+u32($1.$2)]').replace('{velocity[j]=','{velocity[own+j]=').replace('var v=velocity[i]','var v=velocity[own+i]')
   .replace(/(fn integrate\([^{]*\{)/,'$1own=nd*lane;')
-const patches={'contacts-gpu.js':shareVelocity,'motor-gpu.js':traceMotor,'ctrnn-gpu.js':traceMuscles,'anatomy-gpu.js':traceImpulse}
+// ana-rollout.mjs drives the buffers and pipelines of the batch itself.
+const expose=t=>{const from='  return {\n    // One shared policy per cohort.';if(t.split(from).length!==2)throw Error('Check the motor batch')
+  return t.replace(from,()=>'  return {\n    parts:{models,poses,scene,neural,history,input,ledger,display,pipelines,dynamics,motor,wide,entries,motions,memory,words,ledgerWords,netBytes:parameters.byteLength},\n    // One shared policy per cohort.')}
+const patches={'contacts-gpu.js':shareVelocity,'motor-gpu.js':t=>expose(traceMotor(t)),'ctrnn-gpu.js':traceMuscles,'anatomy-gpu.js':traceImpulse}
 registerHooks({
   resolve(s,c,next){const r=next(s,c);return c.parentURL?.endsWith('?lab')&&/\/src\/engine\/ana\/[a-z-]+\.js$/.test(r.url)?{...r,url:r.url+'?lab'}:r},
   load(u,c,next){
@@ -112,9 +116,9 @@ async function start(){
   }
   audit.lastOnly=true
   const batch=await motorBatch(device,capacity,{practice,audit,networks:capacity,lanes:+(process.env.LANES??8)})
-  const tape=new Float32Array(size/4)
+  const tape=new Float32Array(size/4),whole=await rollouts({device,parts:batch.parts,capacity,practice,build,lanes:+(process.env.LANES??8),layout:{width,at,M},still}),briefs=[];let clean=false
   const queue=[],rows=[],loaded=[];let running=false,closing=false
-  const release=()=>{batch.close();read.destroy();practice.destroy();device.destroy()}
+  const release=()=>{whole.close();batch.close();read.destroy();practice.destroy();device.destroy()}
   function admit(){
     while(queue.length&&rows.length+queue[0].tickets.length<=capacity){
       const job=queue.shift();job.block=0;job.paths=job.tickets.map(()=>[]);job.state=job.tickets.map(()=>({activation:new Float64Array(M),command:null}))
@@ -127,11 +131,22 @@ async function start(){
     // A row keeps its network while its job stays in place.
     rows.forEach((a,i)=>{if(loaded[i]!==a.job.actor)batch.setWeights(loaded[i]=a.job.actor,i)})
   }
+  // Short trials of equal length fill the batch together.
+  async function runBriefs(){
+    while(briefs.length){
+      const blocks=briefs[0].blocks,jobs=[];let n=0
+      for(let i=0;i<briefs.length;)if(briefs[i].blocks===blocks&&n+briefs[i].tickets.length<=capacity){n+=briefs[i].tickets.length;jobs.push(...briefs.splice(i,1))}else i++
+      const t=performance.now();if(!clean){whole.clean();clean=true}
+      try{await whole.run(jobs,blocks,errors)}catch(e){clean=false;jobs.forEach(j=>j.reject(e))}
+      loaded.length=0;time.gpu+=performance.now()-t
+    }
+  }
   async function loop(){
     running=true
+    await runBriefs()
     try{
       for(admit();rows.length;admit()){
-        const t3=performance.now()
+        const t3=performance.now();clean=false
         rows.forEach((a,i)=>{
           const g=a.job.goals(a.ticket,a.job.block)
           for(const k of Object.keys(a.goals))delete a.goals[k]
@@ -159,6 +174,7 @@ async function start(){
       }
     }catch(e){for(const j of new Set([...rows.map(a=>a.job),...queue.splice(0)]))j.reject(e);rows.length=0}
     running=false
+    if(briefs.length||queue.length)return loop()
     if(closing)release()
   }
   return {
@@ -167,8 +183,14 @@ async function start(){
       if(job.tickets.length>capacity)return reject(RangeError('Too many bodies in one trial'))
       queue.push({...job,resolve,reject});if(!running)queueMicrotask(()=>{if(!running)loop()})
     }),
+    // A trial without JavaScript between its blocks: fewer named values, see ana-rollout.mjs.
+    brief:job=>new Promise((resolve,reject)=>{
+      if(job.tickets.length>capacity)return reject(RangeError('Too many bodies in one trial'))
+      if(job.tickets.some(t=>t.scale))return reject(Error('A short trial has no exploration noise'))
+      briefs.push({...job,resolve,reject});if(!running)setTimeout(()=>{if(!running)loop()})
+    }),
     // After a fault a batch can still run: release when it ends, so that the first error stays visible.
-    close(){closing=true;for(const j of queue.splice(0))j.reject(Error('Lab closed'));if(!running)release()}
+    close(){closing=true;for(const j of [...queue.splice(0),...briefs.splice(0)])j.reject(Error('Lab closed'));if(!running)release()}
   }
 }
 // Milliseconds in the simulation with its readback, and in the recording in JavaScript.
@@ -176,4 +198,4 @@ export const time={gpu:0,map:0,record:0,load:0}
 // Dawn stops when its instance is collected, so hold it for the life of the process.
 const held=[]
 let shared,users=0
-export async function fastLab(){users++;const lab=await (shared??=start());return {name:lab.name,run:lab.run,close(){if(--users===0){shared=undefined;lab.close()}}}}
+export async function fastLab(){users++;const lab=await (shared??=start());return {name:lab.name,run:lab.run,brief:lab.brief,close(){if(--users===0){shared=undefined;lab.close()}}}}

@@ -66,7 +66,9 @@ export const brief=rows=>{
     half:+mean(rows.filter(r=>r.half!=null).map(r=>r.half)).toFixed(3)}
 }
 export async function trial(lab,g,tickets,blocks=24){
-  const weights=wire(reference(),g),parts=[];for(let i=0;i<tickets.length;i+=6)parts.push(tickets.slice(i,i+6))
+  const weights=wire(reference(),g),parts=[]
+  if(lab.brief)return brief((await lab.brief(weights,tickets,blocks)).map(({ticket,path})=>quick(ticket,path)))
+  for(let i=0;i<tickets.length;i+=6)parts.push(tickets.slice(i,i+6))
   return brief((await Promise.all(parts.map(p=>lab.record(weights,p,blocks)))).flat().map(({ticket,path})=>quick(ticket,path)))
 }
 if(import.meta.main){

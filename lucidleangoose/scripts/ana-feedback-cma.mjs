@@ -80,6 +80,8 @@ export async function openLab(capacity=6){
   if(process.env.DAWN){
     const fast=await import('./ana-fast-lab.mjs'),lab=await fast.fastLab();verified=fast.verified
     return {adapter:lab.name,close:async()=>lab.close(),
+      // Whole trial on the GPU, with its own checks: ana-rollout.mjs.
+      brief:async(actor,tickets,blocks)=>{const paths=await lab.brief({actor,tickets,blocks,goals:requestAt,push:pushAt});return tickets.map((ticket,i)=>({ticket,path:paths[i]}))},
       record:async(actor,tickets,blocks,done)=>checked(tickets,await lab.run({actor,tickets,blocks,done,goals:requestAt,push:pushAt}))}
   }
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',
