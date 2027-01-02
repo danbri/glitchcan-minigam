@@ -66,3 +66,9 @@ Codex measured the step wiring on a real Intel GPU ([report](stand-6-foot-audit.
 Only the first lifts are clear steps. The least ankle separation is still 37 mm.
 
 The searches with the old wiring (seeds 71 to 104) settled on a sway without lifts, because the first score paid too much for staying up. They were stopped. New score: see `judge` in the search. New searches: seeds 110 to 119 from `start-twin.json`.
+
+## Stance width, 2 January 2027
+
+[Codex, second report](twin-intel.md): the feet come from 155 to about 70 mm apart during the first lift, and the later lifts are then shallow. Also, a request at 0.5 s makes the reference body fall at 4.3 s, and a request at 1 s does not. So practice requests now start at 1 s.
+
+`stepWide` makes both hip abductors work during a request (and the adductor less). Lifts are now 4 to 15 cm high, but single support is too long (0.8 s and more) and she falls after 4 to 7 s. With a faster rhythm (`stepTime` 0.2) she made five lifts and fell at 7.2 s. Searches: seeds 131 to 138 from `start-wide.json`, 21 gains.

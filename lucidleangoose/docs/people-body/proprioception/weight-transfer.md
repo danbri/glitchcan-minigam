@@ -89,3 +89,17 @@ With `rest`, a rewired cell leaves its mean activity in quiet standing behind as
 | 12 bodies with a request | no response | 0 |
 
 One pushed body (12 N s backward) was up but outside the strict stance at 6 s. On request the load moves to the correct foot: 40 % gives 55, 70 % gives 61 to 63, 100 % gives 67 to 68. So direction and order are correct, but the size is well below the wanted values (66, 78, 90), and a full request is not a one-leg stance. In the built page a full `right` request gives 66 %. Data: [held-out](cma/stand-6-heldout.json), [wind](cma/stand-6-wind.json), [picture](cma/stand-6.png).
+
+## Combined search, seeds 51 to 53: not promoted yet
+
+Nine to thirteen generations on GitHub runners ([centres](cma/centres-51-53.json)). Development comparison on 18 new trials of the same practice (seeds 99001 to 99003):
+
+| Setting | Score | Strict hold, s | Falls | Start, s | Size error | Head tilt |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Stand-6 | 7.46 | **5.29** | **1** | 0.38 | 0.139 | **7.9** |
+| Seed 51 | 7.58 | 4.20 | 2 | 0.29 | 0.104 | 15.6 |
+| Seed 52 | 7.84 | 3.56 | 2 | 0.28 | **0.068** | 8.8 |
+| Seed 53 | 7.88 | 3.80 | 2 | 0.33 | 0.074 | 13.6 |
+| Mean of the three | **7.99** | 3.93 | 2 | 0.29 | 0.074 | 12.0 |
+
+The reward for speed and calibration works: requests start about 0.1 s earlier and the size error is halved. But the new centres lose strict stance, and one large request falls. They would not pass the promotion rule, so stand-6 stays live.

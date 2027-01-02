@@ -68,7 +68,7 @@ function transfer(w,side,gain,time,rest){
 const restMean=JSON.parse(readFileSync(new URL('../docs/people-body/proprioception/rest-cells.json',import.meta.url))).mean
 export const stepDefaults={stepShift:.5,stepTime:.25,stepTurn:1.2,stepHold:1.2,stepPhase:2,stepLoad:2,stepGate:2.5,
   liftHip:.25,liftKnee:.15,liftToe:.15,liftVasti:.1,liftCalf:.15,liftTime:.03,pressVasti:0,pressHip:0,stepBias:0,
-  liftRectus:null,liftGastroc:null,liftGlute:null,stepSense:0,liftAbduct:0,stepTwin:0} // null: follows liftHip, -liftCalf, liftHip/2
+  liftRectus:null,liftGastroc:null,liftGlute:null,stepSense:0,liftAbduct:0,stepTwin:0,stepWide:0,liftAdduct:0} // null: follows liftHip, -liftCalf, liftHip/2
 export const swingCells=[37,40] // right leg, left leg
 function stepper(w,side,p,rest){
   p={...p,liftRectus:p.liftRectus??p.liftHip,liftGastroc:p.liftGastroc??-p.liftCalf,liftGlute:p.liftGlute??p.liftHip/2}
@@ -106,11 +106,13 @@ function stepper(w,side,p,rest){
   }
   // The real load advances or delays the rhythm.
   w[A*features+right]+=p.stepSense;w[A*features+left]-=p.stepSense
+  // During a request both hips hold the feet apart.
+  for(const s of [0,36]){w[row(s+15)+S]+=p.stepWide/full;w[row(s+16)+S]-=p.stepWide/2/full}
   // In swing: flex hip and knee, raise the toes, release the extensors.
   for(const [s,c] of [[0,R],[1,Q]]){
     const add=(ids,g,from=c)=>{for(const id of ids){const k=row(36*s+id);w[k+from]+=g;if(twin)w[k+T]-=g;else w[k+cells]+=g}}
     add([13],p.liftHip);add([17],p.liftRectus);add([14],-p.liftGlute);add([21,22,23],p.liftKnee);add([18,19,20],-p.liftVasti)
-    add([27],p.liftToe);add([15],p.liftAbduct);add([26],-p.liftCalf);add([24,25],p.liftGastroc)
+    add([27],p.liftToe);add([15],p.liftAbduct);add([16],-p.liftAdduct);add([26],-p.liftCalf);add([24,25],p.liftGastroc)
     // The other leg is in stance: press with the vasti and the hip abductor.
     const other=s?R:Q;add([18,19,20],p.pressVasti,other);add([15],p.pressHip,other)
   }
