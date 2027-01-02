@@ -15,6 +15,7 @@ export const recipes=['stand6','step','fast']
 export const batches=recipes.map(name=>name==='step'?[{}, {step:1},{step:.8}]:[{}, {right:1},{left:1}])
 export function policy(name){
   const gains=file=>JSON.parse(readFileSync(new URL('../docs/people-body/proprioception/'+file+'.json',import.meta.url)))
+  if(name==='twin')return wire(reference(),gains('cma/start-twin').gains)
   if(name==='step')return wire(reference(),gains('cma/start-step-6').gains)
   if(name==='fast')return wire(reference(),{...gains('feedback-stand-3').gains,transfer:.85,transferTime:.03})
   assert.equal(name,'stand6')
@@ -77,10 +78,11 @@ async function capture(token){
     await post('/error',String(e.stack||e)).catch(()=>{})
   }finally{device?.close()}
 }
-function serve(dir,port){
+function serve(dir,port,twin){
   checkDirectPolicy()
-  const actors=recipes.map(policy),{files,runner,version,probe}=labSources()
-  const plan={tickets:Array.from({length:capacity},()=>({...quiet()[0],goals:{}})),interval,recipes,blocks,capacity,batches}
+  const names=twin?['twin']:recipes
+  const actors=names.map(policy),{files,runner,version,probe}=labSources()
+  const plan={tickets:Array.from({length:capacity},()=>({...quiet()[0],goals:{}})),interval,recipes:names,blocks,capacity,batches:twin?[batches[1]]:batches}
   serveAudit({dir,port,actors,plan,capture,files,runner,version,probe,sizeAt:()=>words})
 }
-if(import.meta.main)serve(process.argv[2],process.argv[3]??'8155')
+if(import.meta.main)serve(process.argv[2],process.argv[3]??'8155',process.argv[4]==='twin')

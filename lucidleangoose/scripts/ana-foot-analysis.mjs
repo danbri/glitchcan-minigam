@@ -23,15 +23,18 @@ const bw=74*9.81/240
 export function load(dir,n){
   const plan=JSON.parse(readFileSync(join(dir,'plan.json')))
   const {version,probe}=labSources()
-  const actor=policy(recipes[n])
+  const name=plan.recipes[n]
+  if(name!=='twin')assert.equal(name,recipes[n])
+  const lanes=name==='twin'?batches[1]:batches[n]
+  const actor=policy(name)
   assert.equal(plan.probe,probe)
   assert.equal(plan.version,version)
   assert.equal(plan.actors[n],digest(JSON.stringify(actor)))
-  assert.deepEqual(plan.batches[n],batches[n])
+  assert.deepEqual(plan.batches[n],lanes)
   const buf=readFileSync(join(dir,n+'.bin'))
   assert.equal(buf.length,4*words*blocks)
   const data=new Float32Array(buf.buffer,buf.byteOffset,buf.length/4)
-  return batches[n].map((goals,i)=>{
+  return lanes.map((goals,i)=>{
     assert.deepEqual(plan.tickets[i].condition,quiet()[0].condition)
     const path=[],reports=[]
     for(let b=0;b<blocks;b++){
@@ -49,14 +52,14 @@ export function load(dir,n){
         reports.push(r)
       }
     }
-    const replay=checkReplay(recipes[n],actor,path)
+    const replay=checkReplay(name,actor,path)
     checkActivation(path,condition.physical)
-    return {path,reports,goals,name:recipes[n],replay}
+    return {path,reports,goals,name,replay}
   })
 }
 
 function checkReplay(name,actor,path){
-  if(name!=='step'){verifyMuscleTape(actor,path);return 'full'}
+  if(!['step','twin'].includes(name)){verifyMuscleTape(actor,path);return 'full'}
   const expected=replayMuscles(actor,path,undefined,path.map(s=>s.command))
   let maxH=0,maxU=0,tick=-1,cell=-1,first=-1
   for(const [t,s] of path.entries()){
@@ -122,7 +125,7 @@ function lifts(rows,start,end,side,strict){
   return out
 }
 export function analyze({name,goals,path,reports,replay}){
-  const start=name==='step'?240:480,rows=[]
+  const start=name==='step'||name==='twin'?240:480,rows=[]
   const fall=path.findIndex(s=>s.physics.hip<.6)
   const drop=path.findIndex(s=>s.physics.hip<.75),end=(drop<0?path.length:drop)-1
   let gapError=0,tapeError=0,closure=0,checks=0
@@ -187,7 +190,7 @@ if(import.meta.main){
   let header=true
   const csv=args[0]==='--csv'
   if(csv)args.shift()
-  for(const n of args.length?args.map(Number):recipes.keys()){
+  for(const n of args.length?args.map(Number):JSON.parse(readFileSync(join(dir,'plan.json'))).recipes.keys()){
     for(const trial of load(dir,n)){
       if(!csv)console.log(JSON.stringify(analyze(trial).summary))
       else for(const row of windows(trial)){
@@ -202,7 +205,7 @@ if(import.meta.main){
 // Compact audit trail. Signed totals over disjoint phases and 0.2 s onset.
 export function windows(trial){
   const {rows,summary:s}=analyze(trial)
-  const start=trial.name==='step'?240:480
+  const start=trial.name==='step'||trial.name==='twin'?240:480
   const ranges=[[start,start+48],[start+48,Math.min(s.end,1440)]]
   if(s.end>1440)ranges.push([1440,Math.min(s.end,1536)])
   if(s.end>1536)ranges.push([1536,s.end])
