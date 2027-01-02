@@ -68,7 +68,7 @@ function transfer(w,side,gain,time,rest){
 const restData=JSON.parse(readFileSync(new URL('../docs/people-body/proprioception/rest-cells.json',import.meta.url))),restMean=restData.mean
 export const stepDefaults={stepShift:.5,stepTime:.25,stepTurn:1.2,stepHold:1.2,stepPhase:2,stepLoad:2,stepGate:2.5,
   liftHip:.25,liftKnee:.15,liftToe:.15,liftVasti:.1,liftCalf:.15,liftTime:.03,pressVasti:0,pressHip:0,stepBias:0,
-  liftRectus:null,liftGastroc:null,liftGlute:null,stepSense:0,liftAbduct:0,stepTwin:0,stepWide:0,liftAdduct:0,liftSpeed:0,stepSpeed:0,stepLean:0} // null: follows liftHip, -liftCalf, liftHip/2
+  liftRectus:null,liftGastroc:null,liftGlute:null,stepSense:0,liftAbduct:0,stepTwin:0,stepWide:0,liftAdduct:0,liftSpeed:0,stepSpeed:0,stepLean:0,stepPulse:0,stepDead:.35} // null: follows liftHip, -liftCalf, liftHip/2
 export const swingCells=[37,40] // right leg, left leg
 function stepper(w,side,p,rest){
   p={...p,liftRectus:p.liftRectus??p.liftHip,liftGastroc:p.liftGastroc??-p.liftCalf,liftGlute:p.liftGlute??p.liftHip/2}
@@ -97,7 +97,18 @@ function stepper(w,side,p,rest){
     link(C,C,p.stepHold);link(C,B,-p.stepTurn);w[bias(C)]-=4*full;w[bias(T)]-=p.stepGate+5
     link(side,C,p.stepShift);w[bias(side)]+=p.stepShift
   }
-  link(side,A,-p.stepShift);link(side,S,(p.stepShift+p.stepBias)/full);w[bias(side)]-=p.stepShift
+  // With stepPulse, the target moves only while |A| > stepDead. Between the
+  // pulses she stands on both feet. Two copies that follow C cancel the pulse
+  // cells at rest and during the first .5 s.
+  link(side,S,(p.stepShift+p.stepBias)/full)
+  if(p.stepPulse>0){
+    if(!twin)throw Error('stepPulse needs stepTwin')
+    for(const [c,from,d,g] of [[0,A,-1,-1],[1,A,1,-1],[2,C,-1,1],[4,C,1,1]]){
+      clean(c,.03);link(c,from,p.stepPulse);w[bias(c)]+=d*p.stepPulse*p.stepDead;link(side,c,g*p.stepShift/2)
+    }
+    w[rec(side)+C]=0
+  }else link(side,A,-p.stepShift)
+  w[bias(side)]-=p.stepShift
   // Lift the left leg while A > 0 and the left foot has little load.
   const right=sensors.indexOf('rightLoad'),left=sensors.indexOf('leftLoad')
   for(const [c,sign] of [[R,-1],[Q,1]]){
