@@ -27,12 +27,15 @@ const width=at.goals+intents.length
 if(width*interval!==muscleBlock)throw Error('The tape layout has changed')
 export const verified=new WeakSet()
 function decode(data,start,body,first,physical,state){
+  // One array for the block, with views for each tick: a new array for each field of each tick cost a fifth of the run in memory clean-up.
+  const kept=new Float32Array(interval*(features+M+intents.length));let end=0
+  const keep=(from,n)=>{kept.set(data.subarray(from,from+n),end);end+=n;return kept.subarray(end-n,end)}
   const out=Array(interval),dt=secondsPerTick(physical[0]),slow=physical[2]*physical[3]
   for(let j=0;j<interval;j++){
     const k=start+j*width,tick=first+j
     if(data[k]!==tick||(data[k+2]!==0&&data[k+2]!==1))throw Error('Stale muscle tape')
     if(secondsPerTick(data[k+1])!==dt)throw Error('Inconsistent activation clock or history')
-    const a=k+at.local,command=data.slice(k+at.command,k+at.command+M)
+    const a=k+at.local,command=keep(k+at.command,M)
     if(tick)for(let i=0;i<M;i++){
       const old=state.activation[i],u=state.command[i],tau=(u>old?.025:.05)*slow
       if(!(Math.abs(data[a+4*i]-(old+(u-old)*dt/(tau+dt)))<1e-6))throw Error('Unexpected activation after tick '+(tick-1)+' at muscle '+i)
@@ -41,7 +44,7 @@ function decode(data,start,body,first,physical,state){
     for(let i=0;i<M;i++)state.activation[i]=tick?data[a+4*i]:0
     state.command=command
     out[j]={body,tick,seconds:dt,live:!!data[k+2],mode:data[k+3],hand:data[k+4],recover:data[k+5],scale:data[k+6],
-      goals:data.slice(k+at.goals,k+width),x:data.slice(k+at.x,k+at.x+features),command,physics:physicalRow(data,k+at.physical)}
+      goals:keep(k+at.goals,intents.length),x:keep(k+at.x,features),command,physics:physicalRow(data,k+at.physical)}
   }
   return out
 }
@@ -80,6 +83,7 @@ async function start(){
   }
   audit.lastOnly=true
   const batch=await motorBatch(device,capacity,{practice,audit,networks:capacity,lanes:+(process.env.LANES??8)})
+  const tape=new Float32Array(size/4)
   const queue=[],rows=[],loaded=[];let running=false
   function admit(){
     while(queue.length&&rows.length+queue[0].tickets.length<=capacity){
@@ -112,7 +116,7 @@ async function start(){
         await read.mapAsync(GPUMapMode.READ,0,bytes)
         const t1=performance.now();time.gpu+=t1-t0
         if(errors.length)throw Error(errors.join('\n'))
-        const data=new Float32Array(read.getMappedRange(0,bytes).slice(0));read.unmap();const t2=performance.now();time.map+=t2-t1
+        const data=tape.subarray(0,bytes/4);data.set(new Float32Array(read.getMappedRange(0,bytes)));read.unmap();const t2=performance.now();time.map+=t2-t1
         if(!finite(data))throw Error('Invalid recording')
         rows.forEach((a,i)=>a.job.paths[a.lane].push(...decode(data,i*muscleBlock,a.ticket.id,a.job.block*interval,a.condition.physical,a.job.state[a.lane])))
         for(const job of new Set(rows.map(a=>a.job))){
