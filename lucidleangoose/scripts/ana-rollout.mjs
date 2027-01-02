@@ -3,7 +3,7 @@
 // A WGSL pass after each block makes the checks of the full recorder (tick order, finite values,
 // live policy, activation follows its command), keeps the named values and clears the tape.
 // Why, and the comparison with the full recorder: docs/people-body/proprioception/lab-speed.md
-import {interval} from './ana-stability.mjs'
+import {interval,random} from './ana-stability.mjs'
 import {measures} from './ana-recovery.mjs'
 import {hill,secondsPerTick,terrain,modelWords,seedWords,poseWords,modeBase} from '../src/engine/ana/anatomy-gpu.js'
 import {checkedMuscles,goalInputs,goalBase,goals,sceneWords,sensors} from '../src/engine/ana/ctrnn-gpu.js'
@@ -51,6 +51,15 @@ ${senses.map((s,i)=>`  kept[to+${kept.length+i}u]=tape[k+${at.x+s}u];`).join('\n
   tape[k]=-1.;tape[k+6]=0.;
 }`
 
+// Ground of a trial: a slope in degrees (positive: uphill in front of her) and bumps, in metres, from a seed.
+// The profile has a sample each 16 cm along the walking direction and is level from side to side.
+// She starts 4 m along it, at the height that the flat ground had.
+const groundStart=4
+export function groundFor({slope=0,bumps=0,seed=1},flat){
+  const r=random(seed),h=Float32Array.from(flat,(y,k)=>y+Math.tan(slope*Math.PI/180)*(.16*k-groundStart)+bumps*(2*r()-1)),k=groundStart/.16
+  return h.map(y=>y-h[k]+flat[k])
+}
+
 // One tick of a kept recording. The names are those of the full recorder.
 class Tick{constructor(data,k){this.data=data;this.k=k}get physics(){return this}get x(){return this}}
 kept.forEach((n,i)=>Object.defineProperty(Tick.prototype,n,{get(){return this.data[this.k+i]}}))
@@ -66,6 +75,13 @@ export async function rollouts({device,parts,capacity,practice,build,lanes,layou
   // The start of a body depends on its condition only. Model and pose of each are kept.
   const starts=new Map()
   function start(spec){
+    if(!spec.ground)return standing(spec)
+    // The build is the slow part, so the same body on other ground uses it again.
+    const {ground,...body}=spec,s=standing(body),pose=s.pose.slice(),profile=groundFor(ground,s.condition.terrain)
+    pose[0]+=groundStart;pose.set(profile,terrain)
+    return {...s,pose,condition:{...s.condition,terrain:profile}}
+  }
+  function standing(spec){
     const key=JSON.stringify(spec);let s=starts.get(key)
     if(s)return s
     if(spec.air?.some(v=>v))throw Error('Constant wind belongs in the plan')
@@ -127,16 +143,20 @@ export async function rollouts({device,parts,capacity,practice,build,lanes,layou
       let kg=0;const frame=seen.subarray(i*words,(i+1)*words),links=seen.subarray(n*words+i*ledgerWords,n*words+(i+1)*ledgerWords)
       for(let k=0;k<links.length;k+=24)kg+=links[k]
       if(!(Math.abs(kg-74*physical[1])<.0001)||frame[7]!==Math.fround(spec.strength)||frame[11]!==physical[3]||floor.some((v,k)=>v!==frame[hill+k]))throw Error('Incorrect physical condition at readback')
-      const path=[]
+      // A heap of limbs after a fall can have more contacts than the solver holds (flag 16). The fall is
+      // already the result, so the last good tick then stands for the rest. Before a fall it is an error.
+      const path=[];let down=false,last,ended=false
       for(let b=0;b<blocks;b++){
         const o=b*stride/4+i*size
+        ended||=down&&(data[o+tail]&16)!==0
+        if(ended){for(let j=0;j<interval;j++)path.push(last);continue}
         if(data[o+tail]!==0||!(data[o+tail+1]<limit))throw Error(`Recording refused at block ${b} of ${ticket.id}: flags ${data[o+tail]}, activation error ${data[o+tail+1]}`)
         if(goalInputs(job.goals(ticket,b)).some((v,k)=>v!==data[o+tail+2+k]))throw Error('Wrong request in block '+b)
         const load=Math.hypot(...job.push(ticket,b))/interval
         for(let j=0;j<interval;j++){
           const s=new Tick(data,o+j*F)
           if(!(Math.abs(s.external*physical[1]*physical[2]-load)<=1e-5))throw Error('Wrong impulse in block '+b)
-          path.push(s)
+          path.push(s);last=s;down||=s.hip<.5
         }
       }
       return path

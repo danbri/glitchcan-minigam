@@ -33,7 +33,12 @@ const many=(kind,n)=>Array.from({length:n},(_,i)=>[kind,i,n])
 export const reactions=seed=>mixed(seed,[...many('push',10),...many('strong',5),...many('wind',4),...many('shift',4),...many('quiet',1)])
 // Pushes, wind and nudges that grow with the level. 1 is the strength of `reactions`; the search changes the level.
 // `switch`: weight on one leg, then on the other, then release. Half get a nudge during or just after the change.
-export const ramp=(seed,level=1)=>mixed(seed,[...many('strong',8),...many('push',3),...many('wind',5),...many('switch',7),...many('quiet',1)],level)
+// Ground: half of the bodies on a flat floor, a quarter on a slope up or down, a quarter on bumps.
+const grounds=(seed,level,tickets)=>{
+  const r=random(Math.imul(seed+3,0x85ebca6b)>>>0)
+  return tickets.map(t=>{const k=r(),q=2*r()-1;return k<.5?t:{...t,condition:{...t.condition,ground:k<.75?{slope:Math.max(-16,Math.min(16,8*level*q))}:{bumps:Math.min(.05,.02*level*Math.abs(q)),seed:1+Math.floor(1e6*r())}}}})
+}
+export const ramp=(seed,level=1)=>grounds(seed,level,mixed(seed,[...many('strong',8),...many('push',3),...many('wind',5),...many('switch',7),...many('quiet',1)],level))
 // Few falls of the centre: harder. Many: easier. One step is small, because one generation is a noisy measurement.
 export const nextLevel=(level,falls)=>+Math.max(.6,Math.min(4,level+(falls<=2?.04:falls>=5?-.04:0))).toFixed(3)
 export const legs=seed=>mixed(seed,[...many('lift',12),...many('shift',4),...many('push',6),...many('strong',2)])
