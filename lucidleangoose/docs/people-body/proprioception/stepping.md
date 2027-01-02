@@ -132,3 +132,67 @@ Practice: a random start from 1 to 3 s for each body (seeds 171 and later), 28 g
 2. 24 bodies (`quiet(970005..970008, 6)`) with starts at 1, 1.7, 2.3 and 3.1 s (one seed each), `step` 1 for 7 s: at most 4 falls, and at least 18 lift each foot clearly (0.1 s and 5 mm).
 3. Release after 3 s, 6 bodies, start at 2 s: at most 1 fall in the next 5 s.
 4. The page with a request at 2 s for 4 s: no fall, and no new fault in the picture.
+
+## Random starts: seed 170 and the step bias (2 January 2027, 08:10 UTC)
+Seed 170 ran 25 generations with a random start for each body. I tested its centre (`cma/centre-170.json`) and small
+changes on development bodies 971002 to 971004, six for each start (1, 1.7, 2.3 and 3.1 s), with 7 s of `step`.
+`both feet clear` counts bodies that lift each foot for 0.1 s or more and 5 mm or more.
+
+- Step 2 falls in 0, 2, - and 6 bodies. The centre of seed 170 falls in 1, 0, 0 and 0.
+- The centre lifts both feet clearly in only 13 of 24. The left foot is the weak side.
+- `stepBias` moves the sideways target. At 0.14 she never lifts the left foot, and at 0 the left foot lifts more often
+  than the right. 0.05 to 0.06 is the balanced value.
+- A lower `stepGate` gives more lifts and more falls. `stepLeft` gives more falls and no more left lifts.
+
+```
+== onset 10
+start-second.json falls 0 up for 8.00 | both feet clear 6 | R 213121 L 222212 | width 0.057
+centre-170.json falls 1 up for 7.56 | both feet clear 5 | R 332132 L 111110 | width 0.118
+centre-170.json+{"stepGate":2.9} falls 0 up for 8.00 | both feet clear 0 | R 202202 L 000000 | width 0.077
+== onset 17
+start-second.json falls 2 up for 7.85 | both feet clear 5 | R 202222 L 213111 | width 0.159
+centre-170.json falls 0 up for 8.70 | both feet clear 1 | R 222231 L 000002 | width 0.071
+centre-170.json+{"stepGate":2.9} falls 0 up for 8.70 | both feet clear 1 | R 001121 L 000010 | width 0.073
+== onset 23
+start-second.json falls 2 up for 9.08 | both feet clear 5 | R 112011 L 222221 | width 0.141
+centre-170.json falls 0 up for 9.30 | both feet clear 4 | R 112110 L 111101 | width 0.189
+centre-170.json+{"stepGate":2.9} falls 0 up for 9.30 | both feet clear 0 | R 001000 L 000000 | width 0.078
+== onset 31
+start-second.json falls 6 up for 7.81 | both feet clear 6 | R 122122 L 111111 | width 0.238
+centre-170.json falls 0 up for 10.10 | both feet clear 3 | R 222312 L 011001 | width 0.069
+centre-170.json+{"stepGate":2.9} falls 0 up for 10.10 | both feet clear 0 | R 000210 L 000000 | width 0.076
+== onset 17
+centre-170.json+{"stepGate":1.9} falls 4 up for 7.22 | both feet clear 5 | R 111221 L 012212 | width 0.215
+centre-170.json+{"stepGate":1.5} falls 4 up for 7.79 | both feet clear 5 | R 112112 L 111011 | width 0.199
+centre-170.json+{"stepLeft":0.5} falls 5 up for 7.46 | both feet clear 2 | R 212332 L 001002 | width 0.157
+centre-170.json+{"stepLeft":1} falls 6 up for 5.96 | both feet clear 3 | R 112221 L 001110 | width 0.209
+centre-170.json+{"stepBias":0.14} falls 1 up for 8.38 | both feet clear 0 | R 332212 L 000000 | width 0.115
+centre-170.json+{"stepShift":0.65} falls 3 up for 7.40 | both feet clear 1 | R 320322 L 010000 | width 0.210
+== onset 31
+centre-170.json+{"stepGate":1.9} falls 1 up for 10.07 | both feet clear 3 | R 222222 L 111000 | width 0.186
+centre-170.json+{"stepGate":1.5} falls 3 up for 9.61 | both feet clear 6 | R 112331 L 221212 | width 0.034
+centre-170.json+{"stepLeft":0.5} falls 2 up for 9.43 | both feet clear 2 | R 222223 L 101000 | width 0.139
+centre-170.json+{"stepLeft":1} falls 4 up for 8.68 | both feet clear 2 | R 233212 L 110000 | width 0.152
+centre-170.json+{"stepBias":0.14} falls 0 up for 10.10 | both feet clear 0 | R 423222 L 000000 | width 0.050
+centre-170.json+{"stepShift":0.65} falls 2 up for 9.64 | both feet clear 4 | R 122222 L 210101 | width 0.231
+== onset 17
+centre-170.json+{"stepBias":0.06} falls 1 up for 8.34 | both feet clear 4 | R 221131 L 021021 | width -0.003
+centre-170.json+{"stepBias":0.03} falls 0 up for 8.70 | both feet clear 5 | R 012111 L 322311 | width 0.096
+centre-170.json+{"stepBias":0} falls 0 up for 8.70 | both feet clear 2 | R 010010 L 212321 | width 0.094
+centre-170.json+{"stepBias":0.05,"stepGate":2.1} falls 2 up for 8.31 | both feet clear 5 | R 101222 L 112111 | width 0.201
+== onset 31
+centre-170.json+{"stepBias":0.06} falls 0 up for 10.10 | both feet clear 4 | R 101013 L 121212 | width 0.081
+centre-170.json+{"stepBias":0.03} falls 0 up for 10.10 | both feet clear 1 | R 000100 L 322212 | width 0.067
+centre-170.json+{"stepBias":0} falls 0 up for 10.10 | both feet clear 3 | R 001011 L 211311 | width 0.080
+centre-170.json+{"stepBias":0.05,"stepGate":2.1} falls 1 up for 10.02 | both feet clear 6 | R 122312 L 211122 | width 0.130
+== onset 23
+centre-170.json+{"stepBias":0.06} falls 0 up for 9.30 | both feet clear 4 | R 111101 L 102221 | width 0.099
+centre-170.json+{"stepBias":0.03} falls 0 up for 9.30 | both feet clear 5 | R 101121 L 332212 | width 0.110
+centre-170.json+{"stepBias":0} falls 0 up for 9.30 | both feet clear 4 | R 011011 L 131221 | width 0.086
+centre-170.json+{"stepBias":0.05,"stepGate":2.1} falls 0 up for 9.30 | both feet clear 3 | R 000122 L 112222 | width 0.098
+== onset 10
+centre-170.json+{"stepBias":0.06} falls 1 up for 7.48 | both feet clear 6 | R 121111 L 111121 | width 0.178
+centre-170.json+{"stepBias":0.03} falls 4 up for 5.65 | both feet clear 6 | R 111111 L 121121 | width 0.223
+centre-170.json+{"stepBias":0} falls 6 up for 5.19 | both feet clear 6 | R 111111 L 111211 | width 0.260
+centre-170.json+{"stepBias":0.05,"stepGate":2.1} falls 0 up for 8.00 | both feet clear 6 | R 312212 L 222223 | width 0.112
+```
