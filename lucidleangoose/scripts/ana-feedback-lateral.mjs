@@ -223,6 +223,43 @@ function level(w,p,rest){
   }
 }
 const row=m=>L.rowStart+m*L.rowWidth,rec=c=>features*cells+c*cells
+// Free weights: any balance signal to any leg, trunk or shoulder muscle, one number for each pair.
+// Names are `w:<signal>:<muscle>`. Forward signals drive both sides alike; sideways ones with opposite sign.
+// `lurch` cells are silent in quiet standing. They see the mass centre moved ahead by its speed:
+// fore and back drive both sides alike, stepFore and stepBack have separate weights for the
+// right (swing) leg, `w:stepFore:13`, and the left (stance) leg, `w:stepFore:49`.
+// Why: docs/people-body/proprioception/free-weights.md
+export const freeMuscles=[1,3,6,7,...Array.from({length:21},(_,i)=>13+i)]
+export const freeSignals={fore:['pitch','vx','Head gravity X','forward','J0 Rate'],side:['side','vz','tilt','bendRate']}
+export const lurch={fore:[30,1,.45],back:[31,-1,.25],stepFore:[34,1,.9],stepBack:[35,-1,.55]}
+export const freeKeys=[
+  ...[...freeSignals.fore,...freeSignals.side,'fore','back'].flatMap(s=>freeMuscles.map(m=>`w:${s}:${m}`)),
+  ...['stepFore','stepBack'].flatMap(s=>[0,36].flatMap(d=>freeMuscles.map(m=>`w:${s}:${m+d}`))),
+  ...Object.keys(lurch).map(k=>'at:'+k)]
+function free(w,slot,extra,rest){
+  const keys=Object.keys(extra).filter(k=>/^(w|at):/.test(k)),cell={}
+  for(const [name,[c,sign,at]] of Object.entries(lurch))if(keys.some(k=>k.startsWith('w:'+name+':')&&extra[k]!==0)){
+    if(Object.values(slot).includes(c))throw Error('Cell '+c+' is in use')
+    if(rest)leave(w,c)
+    w.fill(0,c*features,(c+1)*features);w.fill(0,rec(c),rec(c)+cells);w.fill(0,L.cueStart+c*L.cues,L.cueStart+(c+1)*L.cues)
+    for(let j=0;j<cells;j++)w[rec(j)+c]=0
+    for(let m=0;m<L.motors;m++)w[row(m)+c]=0
+    const from=Math.max(.1,at+(extra['at:'+name]??0))
+    if(!(from>=.1&&from<=3))throw Error('Invalid start of '+name)
+    // At rest `forward` is -.2. Half on at `from` beyond that.
+    w[c*features+sensors.indexOf('forward')]=4*sign;w[c*features+sensors.indexOf('vx')]=8*sign
+    w[L.tau-cells+c]=Math.max(-8,-4*from+.8*sign);w[L.tau+c]=.0101;cell[name]=c
+  }
+  for(const k of keys){
+    const v=extra[k];delete extra[k]
+    if(k.startsWith('at:')||v===0)continue
+    const [,name,m]=k.split(':'),own=lurch[name],g=+v
+    if(!freeKeys.includes(k)||!Number.isFinite(g)||Math.abs(g)>4)throw Error('Invalid weight '+k)
+    const add=(i,x)=>{w[row(i)+(own?cell[name]:slot[name])]+=x;if(own)w[row(i)+cells]+=x}
+    if(name.startsWith('step'))add(+m,g)
+    else{add(+m,g);add(+m+36,freeSignals.side.includes(name)?-g:g)}
+  }
+}
 export function wire(source,gains){
   const first={},extra={}
   for(const [k,v] of Object.entries(gains))(Object.hasOwn(old,k)?first:extra)[k]=v
@@ -334,6 +371,7 @@ export function wire(source,gains){
     for(const k of Object.keys(levelDefaults)){plan[k]=extra[k]??levelDefaults[k];delete extra[k]}
     level(w,plan,rest)
   }
+  free(w,slot,extra,rest)
   for(const [k,v] of Object.entries(extra)){
     const from=Object.hasOwn(routes,k)?routes:armRoutes
     if(!Object.hasOwn(from,k)||!Number.isFinite(v)||Math.abs(v)>1)throw Error('Invalid gain '+k)

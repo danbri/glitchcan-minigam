@@ -21,6 +21,7 @@ function mixed(seed,plan,level=1){
     const t={...variant(Math.floor(256*r())),id:kind+'-'+k},from=5+Math.floor(5*r()),q=r(),turn=(turns[kind]??=2*Math.PI*r())+(i+.5*(r()-.5))*2*Math.PI/n,side=i%2?'left':'right'
     if(kind==='push')return {...t,shove:{block:from,impulse:polar(turn,3+9*q)}}
     if(kind==='strong')return {...t,shove:{block:from,impulse:polar(turn,level*(11+7*q))}}
+    if(kind==='limit')return {...t,shove:{block:3+Math.floor(4*r()),impulse:polar(turn,level*(.75+.6*q)*pushLimit(turn))}}
     if(kind==='wind')return {...t,wind:{block:from,force:polar(turn,windForce(level*(3+4*q)))}}
     if(kind==='shift')return {...t,request:{goals:{[side]:.35+.6*q},from,to:i%4<2?32:from+10}}
     if(kind==='switch')return {...t,request:{goals:{[side]:.35+.6*q},from:3,to:11,then:{goals:{[side==='left'?'right':'left']:.35+.6*r()},to:19}},
@@ -39,6 +40,10 @@ const grounds=(seed,level,tickets)=>{
   return tickets.map(t=>{const k=r(),q=2*r()-1;return k<.5?t:{...t,condition:{...t.condition,ground:k<.75?{slope:Math.max(-16,Math.min(16,8*level*q))}:{bumps:Math.min(.05,.02*level*Math.abs(q)),seed:1+Math.floor(1e6*r())}}}})
 }
 export const ramp=(seed,level=1)=>grounds(seed,level,mixed(seed,[...many('strong',8),...many('push',3),...many('wind',5),...many('switch',7),...many('quiet',1)],level))
+// Pushes near the limit of their own direction. Stand 8 holds 12 N s backwards, 22 forwards and 15 to 18 sideways, so
+// a mean over equal pushes hid that she falls backwards from the default push of the page (18 N s from the front).
+export const pushLimit=a=>{const x=Math.cos(a),z=Math.sin(a);return 1/Math.hypot(x/(x<0?12:22),z/16)}
+export const edges=(seed,level=1)=>grounds(seed,level,mixed(seed,[...many('limit',14),...many('push',3),...many('wind',3),...many('switch',3),...many('quiet',1)],level))
 // Few falls of the centre: harder. Many: easier. One step is small, because one generation is a noisy measurement.
 export const nextLevel=(level,falls)=>+Math.max(.6,Math.min(4,level+(falls<=2?.04:falls>=5?-.04:0))).toFixed(3)
 export const legs=seed=>mixed(seed,[...many('lift',12),...many('shift',4),...many('push',6),...many('strong',2)])
