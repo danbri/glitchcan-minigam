@@ -4,8 +4,7 @@ import {readFileSync} from 'node:fs'
 import {policy} from '../scripts/ana-foot-record.mjs'
 import {phaseActor} from '../scripts/ana-step-phase.mjs'
 import {pairedSources} from '../scripts/ana-step-pair-gpu.mjs'
-import {advance,population} from '../scripts/ana-step-cohorts.mjs'
-import {keys} from '../scripts/ana-step-search.mjs'
+import {advance,population,searchKeys} from '../scripts/ana-step-cohorts.mjs'
 import {create} from '../scripts/ana-cma.mjs'
 import {cells,features} from '../src/engine/ana/ctrnn-gpu.js'
 
@@ -31,6 +30,7 @@ test('paired shader offsets every parameter read and keeps storage shared within
 
 test('paired CMA uses the candidate pairs and excludes the control from the update',()=>{
   const from=JSON.parse(readFileSync(new URL('../docs/people-body/proprioception/cma/start-twin.json',import.meta.url))).gains
+  const keys=searchKeys(121)
   const run=()=>({seed:121,keys,from,es:create(keys.length,{sigma:.5,lambda:12,seed:121}),history:[]})
   const p=population(run()),q=population(run())
   assert.deepEqual(p.tickets,q.tickets)
@@ -47,6 +47,7 @@ test('paired CMA uses the candidate pairs and excludes the control from the upda
 test('new populations use the settled 1 s cue, legacy replays keep 0.5 s',()=>{
   const from=JSON.parse(readFileSync(new URL('../docs/people-body/proprioception/cma/start-twin.json',import.meta.url))).gains
   for(const seed of [122,123]){
+    const keys=searchKeys(seed)
     const {tickets}=population({seed,keys,from,es:create(keys.length,{sigma:.5,lambda:12,seed})})
     assert.ok(tickets.every(t=>t.request.from===(seed===122?5:10)))
   }

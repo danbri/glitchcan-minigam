@@ -28,8 +28,9 @@ const originalKeys=keys.slice(0,20)
 const wideKeys=keys.slice(0,22)
 assert.deepEqual(wideKeys.slice(-3),['liftAbduct','stepWide','liftAdduct'])
 const file=seed=>'step-'+seed+'.json'
+export const searchKeys=seed=>seed<=122?originalKeys:wideKeys
 export function restore(seed,previous){
-  const names=seed<=122?originalKeys:wideKeys
+  const names=searchKeys(seed)
   assert.equal(names.length,seed<=122?20:22)
   const save=previous?join(previous,file(seed)):new URL(file(seed),initial)
   const run=existsSync(save)?JSON.parse(readFileSync(save)):{seed,keys:names,from,es:cma.create(names.length,{sigma:.5,lambda:12,seed}),history:[]}

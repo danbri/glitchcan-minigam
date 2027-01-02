@@ -89,3 +89,31 @@ then number staying up, then total alternating qualifying events on
 surviving trials. Also report low-load events, falls, timings and width.
 These development results may guide a separate check on previously
 unused bodies. No controller is promoted by these tests.
+
+## Independent comparison rule before the panel
+
+Break any remaining selection tie by earlier position in the panel,
+seeds in numerical order, latest mean first within each seed. Compare
+the top-ranked **searched** controller with both starting recipes on
+12 previously unused bodies (quiet seeds 127601–127603, level 6,
+lanes 1–4, excluding the repeated reference). Full cue from 1 s through
+8 s. Report all falls and both definitions of a successful lift. The
+step evaluator requires 0.1 s below 0.02 body weight with peak clearance
+at least 5 mm, sampled every third tick. The stricter audit requires
+24 consecutive ticks above 5 mm with opposite support and no third
+contact. Report the evaluator results both including and excluding
+falls. Keep the team's 970001–2 promotion conditions untouched. The
+independent comparison cannot replace the standing or deployment gates.
+
+For a completed search, use the same unchanging checkpoint directory
+for both panels. Run these from lucidleangoose in order, opening each
+localhost URL in desktop Chrome and waiting for completion. The second
+server reads the first panel to select the top-ranked searched mean.
+
+```sh
+node scripts/ana-step-panel.mjs /tmp/ana-dev 8166 /tmp/new-steps
+node scripts/ana-step-panel.mjs rank /tmp/ana-dev
+node scripts/ana-step-panel.mjs /tmp/ana-independent 8167 /tmp/new-steps /tmp/ana-dev
+node scripts/ana-step-panel.mjs rank /tmp/ana-independent
+node scripts/ana-twin-summary.mjs /tmp/ana-independent
+```

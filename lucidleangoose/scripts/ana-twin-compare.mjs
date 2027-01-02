@@ -12,7 +12,7 @@ import {goalInputs} from '../src/engine/ana/ctrnn-gpu.js'
 import {linkOffset} from './ana-sole.mjs'
 import {interval} from './ana-stability.mjs'
 import {summarize} from './ana-step-hardware.mjs'
-import {width} from './ana-step-trial.mjs'
+import {width,lifts,readerFor} from './ana-step-trial.mjs'
 
 export const base=JSON.parse(readFileSync(new URL('../docs/people-body/proprioception/cma/start-twin.json',import.meta.url))).gains
 export const changes={
@@ -98,12 +98,14 @@ export function run(dir,port,{actors,batches,variants}){
     const rows=lanes.map((lane,i)=>{
       const {path}=lane,metrics=summarize(lane)
       const command=checkReadout(actors[i>>1],path)
+      const published=lifts(path,interval*lane.ticket.request.from,readerFor(lane.ticket))
+        .filter(l=>l.seconds>=.1&&l.peak>=5).map(e=>e.foot).join('')
       const completed=metrics.completed.map(e=>{
         const s=path[e.start]
         const knee=s.physics[e.foot==='R'?'kneeL':'kneeR']*180/Math.PI
         return {...e,knee:+knee.toFixed(2),approxWidth:+(width(s)*1000).toFixed(2)}
       })
-      return {variant:Object.keys(variants)[i>>1],...metrics,completed,command}
+      return {variant:Object.keys(variants)[i>>1],...metrics,completed,command,published}
     })
     lanes=null
     return {label,rows}
