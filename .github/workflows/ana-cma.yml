@@ -63,7 +63,11 @@ jobs:
           set -euo pipefail
           [[ "$SEED$GENERATIONS$MINUTES$BLOCKS" =~ ^[0-9]+$ && "$START" =~ ^[a-z0-9-]+\.json$ && "$SCRIPT" =~ ^ana-[a-z-]+-search$ ]]
           npm ci --ignore-scripts
-          export CHROMIUM="$(command -v google-chrome)"
+          # Fast lab without a browser: docs/people-body/proprioception/lab-speed.md
+          sudo apt-get update -qq && sudo apt-get install -y -qq mesa-vulkan-drivers >/dev/null
+          mkdir -p "$RUNNER_TEMP/dawn" && npm install --prefix "$RUNNER_TEMP/dawn" --no-save webgpu@0.6.2
+          export DAWN="$RUNNER_TEMP/dawn/node_modules/webgpu/index.js"
+          export VK_ICD_FILENAMES="$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -1)"
           out="$RUNNER_TEMP/cma"; mkdir -p "$out"; rm -f "$out/STOP"
           (sleep $((MINUTES*60)); touch "$out/STOP") &
           node "scripts/$SCRIPT.mjs" search "$out" "$SEED" "$GENERATIONS" "$BLOCKS" \
