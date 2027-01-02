@@ -52,6 +52,9 @@
   "pressHip": 0.2,
   "stepBias": 0.1,
   "stepTwin": 1,
-  "liftAbduct": 0.2
+  "liftAbduct": 0.2,
+  "liftRectus": 0.3,
+  "liftGastroc": -0.15,
+  "liftGlute": 0.15
  }
 }

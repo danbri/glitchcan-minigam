@@ -19,10 +19,12 @@ const plan={stepShift:[.12,0,1.5],stepTime:[.07,.05,.8],stepTurn:[.25,.3,3],step
   pressVasti:[.08,-.2,.8],pressHip:[.08,-.2,.8],stepBias:[.05,-.5,.5],
   liftRectus:[.08,-.3,1],liftGastroc:[.08,-.5,.6],liftGlute:[.06,-.2,.6],stepSense:[.3,-2,3],liftAbduct:[.1,-.2,1]}
 export const keys=Object.keys(plan)
+// A missing gain that follows another one (null default) must be written out.
+const need=(from,k)=>{const v=from[k]??stepDefaults[k];if(!Number.isFinite(v))throw Error('Start file needs '+k);return v}
 export function gains(x,from,names=keys){
   let outside=0;const g={...from}
   names.forEach((k,i)=>{
-    const [u,a,b]=plan[k],v=(from[k]??stepDefaults[k]??0)+u*x[i],c=Math.max(a,Math.min(b,v))
+    const [u,a,b]=plan[k],v=need(from,k)+u*x[i],c=Math.max(a,Math.min(b,v))
     outside+=((v-c)/u)**2;g[k]=+c.toFixed(6)
   })
   return {g,outside}
