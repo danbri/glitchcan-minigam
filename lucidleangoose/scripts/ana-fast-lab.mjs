@@ -73,10 +73,12 @@ async function start(){
           loadBody(a,a.job.push(a.ticket,a.job.block))
           device.queue.writeBuffer(practice,i*4*muscleBlock,muscleNoise(a.rng,a.ticket.scale))
         })
+        const t0=performance.now()
         await batch.step(rows,interval)
         const bytes=4*muscleBlock*rows.length,cmd=device.createCommandEncoder()
         cmd.copyBufferToBuffer(practice,0,read,0,bytes);device.queue.submit([cmd.finish()])
         await read.mapAsync(GPUMapMode.READ,0,bytes)
+        const t1=performance.now();time.gpu+=t1-t0
         if(errors.length)throw Error(errors.join('\n'))
         const data=new Float32Array(read.getMappedRange(0,bytes).slice(0));read.unmap()
         if(!data.every(Number.isFinite))throw Error('Invalid recording')
@@ -86,6 +88,7 @@ async function start(){
           for(let i=rows.length-1;i>=0;i--)if(rows[i].job===job){batch.release(rows[i].runtime);conditions.delete(rows[i].runtime);rows.splice(i,1)}
           job.resolve(job.paths)
         }
+        time.record+=performance.now()-t1
       }
     }catch(e){for(const j of new Set([...rows.map(a=>a.job),...queue.splice(0)]))j.reject(e);rows.length=0}
     running=false
@@ -99,6 +102,8 @@ async function start(){
     close(){batch.close();read.destroy();practice.destroy();device.destroy()}
   }
 }
+// Milliseconds in the simulation with its readback, and in the recording in JavaScript.
+export const time={gpu:0,record:0}
 // Dawn stops when its instance is collected, so hold it for the life of the process.
 const held=[]
 let shared,users=0
