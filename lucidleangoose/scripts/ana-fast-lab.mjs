@@ -79,8 +79,8 @@ async function start(){
   const gpu=create((process.env.TOGGLES??'').split(',').filter(Boolean).map(t=>'enable-dawn-features='+t)),adapter=await gpu.requestAdapter({powerPreference:'high-performance'})
   held.push(gpu)
   if(!adapter)throw Error('No WebGPU adapter')
-  const {maxBufferSize,maxStorageBufferBindingSize}=adapter.limits
-  const device=await adapter.requestDevice({requiredLimits:{maxBufferSize,maxStorageBufferBindingSize},...(process.env.STAGES?{requiredFeatures:['timestamp-query']}:{})})
+  const {maxBufferSize,maxStorageBufferBindingSize,maxComputeWorkgroupStorageSize}=adapter.limits
+  const device=await adapter.requestDevice({requiredLimits:{maxBufferSize,maxStorageBufferBindingSize,maxComputeWorkgroupStorageSize},...(process.env.STAGES?{requiredFeatures:['timestamp-query']}:{})})
   if(process.env.STAGES)(await import('./ana-stage-times.mjs')).timeStages(device)
   const errors=[];device.addEventListener('uncapturederror',e=>errors.push(e.error.message))
   const capacity=+(process.env.BATCH??48),size=4*muscleBlock*capacity
