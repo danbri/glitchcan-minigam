@@ -8,6 +8,12 @@
       "args": [
         "tools/game-mcp/server.mjs"
       ]
+    },
+    "ana": {
+      "command": "node",
+      "args": [
+        "lucidleangoose/scripts/ana-mcp.mjs"
+      ]
     }
   }
 }
