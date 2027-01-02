@@ -4,7 +4,7 @@
 // The request runs from 2 s to 6 s of a 10 s trial. "share" is the part of the
 // foot load on the requested foot from 4 to 6 s, and "back" is the same from 9 s.
 import {readFileSync} from 'node:fs'
-import {openLab} from './ana-feedback-cma.mjs'
+import {labs as openLabs} from './ana-feedback-cma.mjs'
 import {wire} from './ana-feedback-lateral.mjs'
 import {reference,quiet} from './ana-feedback-trials.mjs'
 const mean=x=>x.reduce((a,b)=>a+b,0)/x.length
@@ -36,7 +36,7 @@ export function shift(path,sign){
 async function main(){
   const {pooled,down}=await import('./ana-feedback-lateral-search.mjs')
   const [, ,file,variants,n=1,seed]=process.argv,{gains}=JSON.parse(readFileSync(file)),f=v=>v===null?'-':v.toFixed(2)
-  const labs=await Promise.all(Array.from({length:+n},()=>openLab()))
+  const labs=await openLabs(+n)
   await pooled(labs,JSON.parse(variants),async(lab,d)=>{
     const rows=await lab.record(wire(reference(),{...gains,...d}),requests.map(([id,goals],i)=>({...(seed?quiet(+seed,6)[i]:quiet()[0]),id,request:{goals,from:20,to:60}})),100,down)
     console.log(JSON.stringify(d));rows.forEach(({ticket,path})=>{const sign=ticket.id.startsWith('left')?-1:1,level=Math.max(0,...Object.values(ticket.request.goals)),r=shift(path,sign),s=response(path,sign,level);

@@ -4,7 +4,7 @@
 // holds: stage 3, a stand on one leg on request (`steady` with `right` or `left`).
 import {readFileSync,existsSync,mkdirSync} from 'node:fs'
 import {join} from 'node:path'
-import {openLab,windForce} from './ana-feedback-cma.mjs'
+import {labs as openLabs,windForce} from './ana-feedback-cma.mjs'
 import {wire} from './ana-feedback-lateral.mjs'
 import {quiet,reference} from './ana-feedback-trials.mjs'
 import {inside,measure,pooled,requested} from './ana-feedback-lateral-search.mjs'
@@ -84,7 +84,7 @@ async function search(dir,seed,generations,blocks,file,sigma=.5,kind='arms'){
   mkdirSync(dir,{recursive:true})
   const save=join(dir,'arm-'+seed+'.json'),from=JSON.parse(readFileSync(file)).gains
   const run=existsSync(save)?JSON.parse(readFileSync(save)):{seed,keys,from,es:cma.create(keys.length,{sigma,lambda:11,seed}),history:[]}
-  const labs=await Promise.all([0,1,2,3].map(()=>openLab(6)))
+  const labs=await openLabs()
   try{
     while(run.es.generation<generations&&!existsSync(join(dir,'STOP'))){
       const t=Date.now(),g=run.es.generation,xs=cma.ask(run.es),tickets=make(1000*seed+g)

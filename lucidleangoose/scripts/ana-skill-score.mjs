@@ -4,7 +4,7 @@
 // docs/people-body/proprioception/skill-score.md
 import {readFileSync} from 'node:fs'
 import {basename} from 'node:path'
-import {openLab,windForce} from './ana-feedback-cma.mjs'
+import {labs as openLabs,windForce} from './ana-feedback-cma.mjs'
 import {wire} from './ana-feedback-lateral.mjs'
 import {quiet,reference} from './ana-feedback-trials.mjs'
 import {conditions,pooled} from './ana-feedback-lateral-search.mjs'
@@ -61,7 +61,7 @@ export function compare(a,b){
 if(import.meta.main){
   const [, ,output,set,...files]=process.argv
   if(!output||!['heldout','dev'].includes(set)||!files.length)throw Error('Give an output, heldout or dev, and recipes')
-  const name=f=>basename(f,'.json'),plan=tests(set),labs=await Promise.all(Array.from({length:+(process.env.LABS??4)},()=>openLab(6))),parts={}
+  const name=f=>basename(f,'.json'),plan=tests(set),labs=await openLabs(+(process.env.LABS??4)),parts={}
   const jobs=files.flatMap(f=>plan.map((t,i)=>({f,i,...t}))).sort((a,b)=>b.blocks*b.tickets.length-a.blocks*a.tickets.length)
   await pooled(labs,jobs,async(lab,{f,i,skill,blocks,tickets})=>{
     const rows=await lab.record(wire(reference(),JSON.parse(readFileSync(f)).gains),tickets,blocks,p=>p.every(q=>q.at(-1).physics.hip<.5))

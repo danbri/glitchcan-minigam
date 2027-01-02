@@ -217,7 +217,7 @@ export function checkedMuscles(data){
 
 const intentWGSL=/* wgsl */ `
    let k=${readout}u+i*${cues}u;
-   z+=neural[k+u32(x(72))]+neural[k+${intents}u+u32(x(73))]+neural[k+${cues-1}u]*x(74);`
+   z+=neural[net+k+u32(x(72))]+neural[net+k+${intents}u+u32(x(73))]+neural[net+k+${cues-1}u]*x(74);`
 
 export function muscleWGSL(frameStart,muscles,drives,words,lab=false){
   if(muscles!==muscleLayout.motors)throw Error('Unexpected muscle topology')
@@ -226,16 +226,18 @@ ${sensoryWGSL(frameStart,muscles,drives)}
 ${memoryWGSL(muscles)}${lab?`
 @group(0) @binding(6) var<storage,read> pins:array<f32>;
 @group(0) @binding(7) var<storage,read_write> recruitment:array<vec4f>;`:''}
+// One network for the whole batch, or one for each row of the dispatch.
+var<private> net:u32;
 // Every central cell reads the same previous state. No in-place update
 // until the entire workgroup has completed the recurrent matrix product.
 fn updateHidden(i:u32){
  var next=0.;
  if(i<${cells}u){
-   var z=neural[${bias}u+i];${intentWGSL}
+   var z=neural[net+${bias}u+i];${intentWGSL}
    if(i>=${goalCell}u){z+=roomSense(${goalBase}u+(i-${goalCell}u));}
-   for(var j=0u;j<${features}u;j++){z+=neural[i*${features}u+j]*state[obs0+j];}
-   for(var j=0u;j<${cells}u;j++){z+=neural[${recurrent}u+i*${cells}u+j]*state[hidden+j];}
-   let a=1.-exp(-neuralStep()/neural[${tau}u+i]);
+   for(var j=0u;j<${features}u;j++){z+=neural[net+i*${features}u+j]*state[obs0+j];}
+   for(var j=0u;j<${cells}u;j++){z+=neural[net+${recurrent}u+i*${cells}u+j]*state[hidden+j];}
+   let a=1.-exp(-neuralStep()/neural[net+${tau}u+i]);
    next=mix(state[hidden+i],tanh(z),a);${lab?`
    let pin=pins[${features}u+i];
    if(pin>=-1.){next=pin;}`:''}
@@ -247,24 +249,25 @@ fn motorNode(i:u32)->f32{
  let k=${rowStart}u+i*${rowWidth}u;
  let p=k+${cells}u;
  let old=state[adjust+i];
- var z=neural[p]+neural[p+2]*old;${lab?'let local=z;':''}
- for(var j=0u;j<${cells};j++){z+=neural[k+j]*state[hidden+j];}${lab?'let summed=z;':''}
+ var z=neural[net+p]+neural[net+p+2]*old;${lab?'let local=z;':''}
+ for(var j=0u;j<${cells};j++){z+=neural[net+k+j]*state[hidden+j];}${lab?'let summed=z;':''}
  if(x(3)>0.){
    let a=${drives}u+5*i;
    let m=1504+3*i;
-   z+=neural[p+3]*x(a)+neural[p+4]*clamp(last(m)/max(.01,x(a+1)),0.,1.);
-   z+=neural[p+5]*clamp(abs(last(m+1))*select(1.,3.,i<72)-1.,-1.,1.);
-   z+=neural[p+6]*clamp(last(m+2)/10.,-1.,1.);
+   z+=neural[net+p+3]*x(a)+neural[net+p+4]*clamp(last(m)/max(.01,x(a+1)),0.,1.);
+   z+=neural[net+p+5]*clamp(abs(last(m+1))*select(1.,3.,i<72)-1.,-1.,1.);
+   z+=neural[net+p+6]*clamp(last(m+2)/10.,-1.,1.);
  }
  let goal=clamp(z,0.,1.);
- let fraction=1.-exp(-neuralStep()/neural[p+1]);${lab?`
- recruitment[2*i]=vec4f(neural[p],local-neural[p],summed-local,z-summed);
+ let fraction=1.-exp(-neuralStep()/neural[net+p+1]);${lab?`
+ recruitment[2*i]=vec4f(neural[net+p],local-neural[net+p],summed-local,z-summed);
  recruitment[2*i+1]=vec4f(z,goal,old,clamp(mix(old,goal,fraction),0.,1.));`:''}
  return clamp(mix(old,goal,fraction),0.,1.);
 }
 @compute @workgroup_size(128)
 fn control(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) lane:u32){
  row=group.x;b=row*${words}u;
+ net=(row*${muscleLayout.parameters}u)%arrayLength(&neural);
  let dst=row*${muscles+4}u;
  if(x(3)>0.){
    for(var i=lane;i<${muscleLayout.brainWords}u;i+=128){state[i]=history[u32(x(75))+i];}

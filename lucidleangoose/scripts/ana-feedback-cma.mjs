@@ -54,7 +54,27 @@ function pushAt(t,b){
 }
 // A request that starts and ends during a trial: ticket.request={goals,from,to}, in blocks.
 export const requestAt=(t,b)=>t.request&&b>=t.request.from&&b<t.request.to?t.request.goals:t.goals??{}
+// The bodies of a finished trial: activation, requests and impulses must match the ticket.
+function checked(tickets,paths){
+  return tickets.map((ticket,i)=>{
+    const path=paths[i],{physical}=create(ticket.condition).condition
+    checkActivation(path,physical)
+    for(const s of path){
+      const load=Math.hypot(...pushAt(ticket,Math.floor(s.tick/interval)))/interval
+      if(goalInputs(requestAt(ticket,Math.floor(s.tick/interval))).some((v,k)=>v!==s.goals[k]))throw Error('Wrong request at '+s.tick)
+      if(!s.live||Math.abs(s.physics.external*physical[1]*physical[2]-load)>1e-5)throw Error('Wrong impulse at '+s.tick)
+    }
+    return {ticket,path}
+  })
+}
+// Concurrent trials. In the browser each needs its own processor core.
+export const labs=(n=4)=>Promise.all(Array.from({length:process.env.DAWN?Math.max(n,Math.ceil((+(process.env.BATCH??48))/6)+1):n},()=>openLab()))
 export async function openLab(capacity=6){
+  if(process.env.DAWN){
+    const lab=await (await import('./ana-fast-lab.mjs')).fastLab()
+    return {adapter:lab.name,close:async()=>lab.close(),
+      record:async(actor,tickets,blocks,done)=>checked(tickets,await lab.run({actor,tickets,blocks,done,goals:requestAt,push:pushAt}))}
+  }
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',
     args:['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-vulkan=swiftshader','--enable-features=Vulkan']})
   const page=await browser.newPage()
@@ -81,16 +101,7 @@ export async function openLab(capacity=6){
         tickets.forEach((t,i)=>paths[i].push(...muscleTape(data.subarray(i*muscleBlock,(i+1)*muscleBlock),t.id,b*interval)))
         if(done?.(paths))break
       }
-      return tickets.map((ticket,i)=>{
-        const path=paths[i],{physical}=create(ticket.condition).condition
-        checkActivation(path,physical)
-        for(const s of path){
-          const load=Math.hypot(...pushAt(ticket,Math.floor(s.tick/interval)))/interval
-          if(goalInputs(requestAt(ticket,Math.floor(s.tick/interval))).some((v,k)=>v!==s.goals[k]))throw Error('Wrong request at '+s.tick)
-          if(!s.live||Math.abs(s.physics.external*physical[1]*physical[2]-load)>1e-5)throw Error('Wrong impulse at '+s.tick)
-        }
-        return {ticket,path}
-      })
+      return checked(tickets,paths)
     },
     close:()=>browser.close(),
   }

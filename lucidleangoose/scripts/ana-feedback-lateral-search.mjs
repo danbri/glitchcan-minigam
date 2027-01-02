@@ -4,7 +4,7 @@
 //   CHROMIUM=... node scripts/ana-feedback-lateral-search.mjs search <dir> <seed> <generations> <blocks> <start.json> [sigma] [mixed|shoves|outdoors]
 import {readFileSync,existsSync,mkdirSync} from 'node:fs'
 import {join} from 'node:path'
-import {openLab,windForce} from './ana-feedback-cma.mjs'
+import {labs as openLabs,windForce} from './ana-feedback-cma.mjs'
 import {routes as old} from './ana-feedback.mjs'
 import {wire,routes} from './ana-feedback-lateral.mjs'
 import {stanceTrace} from './ana-recovery.mjs'
@@ -144,7 +144,7 @@ async function search(dir,seed,generations,blocks,file,sigma=.5,practice='mixed'
   if(run.seed!==seed||run.keys.some(k=>!keys.includes(k))||run.practice!==practice)throw Error('Incompatible resume')
   const show=()=>console.log('gen',run.es.generation,'gains',JSON.stringify(gains(run.es.mean,run.from,run.keys).g))
   show()
-  const labs=await Promise.all([0,1,2,3].map(()=>openLab()))
+  const labs=await openLabs()
   try{
     while(run.es.generation<generations&&!existsSync(join(dir,'STOP'))){
       const t=Date.now(),g=run.es.generation,tickets=practices[practice](1000*seed+g),xs=cma.ask(run.es)
@@ -167,7 +167,7 @@ if(import.meta.main){
   const [, ,mode,...a]=process.argv
   if(mode==='probe'){
     const tries=[{},...Object.keys(routes).flatMap(k=>[-1,1].map(s=>({[k]:s*2*unit[k]})))]
-    const labs=await Promise.all([0,1,2,3].map(()=>openLab()))
+    const labs=await openLabs()
     const out=await pooled(labs,tries,(lab,d)=>trial(lab,{...start,...d},conditions(777),40))
     await Promise.all(labs.map(l=>l.close()))
     tries.forEach((d,i)=>console.log(JSON.stringify(d),text(brief(out[i])),out[i].map(r=>r.hold.toFixed(2)+(r.fall?'/'+r.fall.toFixed(1):'')).join(' ')))

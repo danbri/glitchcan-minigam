@@ -185,9 +185,10 @@ fn collisions(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index
  init(group.x);
  for(var k=i;k<u32(m(7819));k+=64){detect(k);}
 }
-@compute @workgroup_size(1)
-fn gather(@builtin(workgroup_id) group:vec3u){
- init(group.x);
+@compute @workgroup_size(lanes)
+fn gather(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) lane:u32){
+ if(group.x*lanes+lane>=arrayLength(&work)){return;}
+ init(group.x*lanes+lane);
  var count=0u;
  for(var k=0u;k<u32(m(7819));k++){
    if(work[id].candidate[k].key!=0){
@@ -209,11 +210,31 @@ fn warm(n:u32,c:Contact)->vec3f{
  }
  return vec3f(0.);
 }
+// Position of a coordinate in solveOrder, counted from 1. 0 ends a chain.
+fn depth(i:u32)->u32{
+ if(i>=nd){return 0u;}
+ if(i<9 || i>=skeletal){return i+1;}
+ if(i>=skeletal-4){return i+14-skeletal;}
+ return i+5;
+}
+// A row acts only on the ancestors of at most four coordinates. Walk those
+// chains together, the most distal coordinate first.
+fn distal(c:vec4u)->u32{
+ var best=c.x;var rank=depth(c.x);
+ for(var k=1u;k<4;k++){let r=depth(c[k]);if(r>rank){rank=r;best=c[k];}}
+ return best;
+}
+fn climb(c:vec4u,i:u32)->vec4u{return select(c,vec4u(parentOf(i)),c==vec4u(i));}
 // These internal impulses share the full articulated mass matrix with
 // the contact solver. They cannot contribute to external ground loads.
 fn stopJacobian(n:u32){
  let row=&work[id].stops[n];
- for(var i=0u;i<nd;i++){(*row).jac[i]=0.;}
+ var ends=vec4u(nd);
+ if(n<nj){
+   ends.x=6+n;
+   for(var k=0u;k<3;k++){if(m(hinge(n)+7+2*k)==0.){break;}ends[k+1]=6+u32(m(hinge(n)+6+2*k));}
+ }else{let j=84u+(n-nj)/2u;ends=vec4u(j,j+2u,nd,nd);}
+ for(var c=ends;;){let i=distal(c);if(i>=nd){break;}(*row).jac[i]=0.;c=climb(c,i);}
  if(n<nj){
    let j=n;let h=hinge(j);
    let scale=rangeScale(j);let x=angle(j)/scale;
@@ -238,15 +259,18 @@ fn stopJacobian(n:u32){
    (*row).lower=-max(0.,gap)/dt;
    (*row).upper=1e30;
  }
- var norm=0.;
- for(var slot=nd;slot>0;slot--){
-   let i=solveOrder(slot-1);let w=(*row).jac[i];
+ var norm=0.;var next=nd;
+ loop{
+   let i=distal(ends);if(i>=nd){break;}
+   ends=climb(ends,i);let w=(*row).jac[i];
    if(w==0.){continue;}
    for(var a=parentOf(i);a<nd;a=parentOf(a)){
      (*row).jac[a]-=work[id].matrix[nd*i+a]*w;
    }
    let v=w*work[id].di[i];(*row).jac[i]=v;norm+=v*v;
+   (*row).next[i]=next;next=i;
  }
+ (*row).first=next;
  (*row).inverseMass=norm;
  (*row).impulse=0.;
 }
@@ -257,56 +281,62 @@ fn jacobians(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index)
  for(var n=lane;n<work[id].count;n+=16){
    let c=contact(n);let q=c.pt-pv(0);let start=nd*n;
    let frame=transpose(mat3x3f(c.n,c.t,c.u));
-   for(var i=0u;i<nd;i++){work[id].jac[start+i]=vec3f(0.);}
+   var ends=vec4u(lastOf(c.a),nd,nd,nd);if(c.b<nb){ends.y=lastOf(c.b);}
+   for(var e=ends;;){let i=distal(e);if(i>=nd){break;}work[id].jac[start+i]=vec4f(0.);e=climb(e,i);}
    for(var side=0u;side<2;side++){
      let b=select(c.a,c.b,side==1);if(b>=nb){continue;}
      for(var i=lastOf(b);i<nd;i=parentOf(i)){
        let a=work[id].axis[i];
-       work[id].jac[start+i]+=frame*(a.v+cross(a.w,q))*select(1.,-1.,side==1);
+       work[id].jac[start+i]+=vec4f(frame*(a.v+cross(a.w,q))*select(1.,-1.,side==1),0.);
      }
    }
-   var norm=vec3f(0.);
-   for(var h=nd;h>0;h--){
-     let i=solveOrder(h-1);let w=work[id].jac[start+i];
+   var norm=vec3f(0.);var next=f32(nd);
+   loop{
+     let i=distal(ends);if(i>=nd){break;}
+     ends=climb(ends,i);let w=work[id].jac[start+i].xyz;
      if(all(w==vec3f(0.))){continue;}
      for(var j=parentOf(i);j<nd;j=parentOf(j)){
-       work[id].jac[start+j]-=work[id].matrix[nd*i+j]*w;
+       work[id].jac[start+j]-=vec4f(work[id].matrix[nd*i+j]*w,0.);
      }
-     let v=w*work[id].di[i];work[id].jac[start+i]=v;norm+=v*v;
+     let v=w*work[id].di[i];norm+=v*v;
+     // The fourth component links the nonzero entries, the root first.
+     work[id].jac[start+i]=vec4f(v,next);next=f32(i);
    }
-   work[id].norm[n]=max(norm,vec3f(1e-9));work[id].lambda[n]=warm(n,c);
+   work[id].norm[n]=vec4f(max(norm,vec3f(1e-9)),next);work[id].lambda[n]=warm(n,c);
  }
 }
 // Each impulse updates all participating DOFs before the next row.
 // The two tangential components are projected onto a circular cone.
-var<workgroup> velocity:array<f32,nd>;
-fn applyImpulse(start:u32,f:vec3f){
- for(var j=0u;j<nd;j++){velocity[j]+=dot(work[id].jac[start+j],f);}
+var<private> velocity:array<f32,nd>;
+fn applyImpulse(n:u32,f:vec3f){
+ var j=u32(work[id].norm[n].w);
+ while(j<nd){let e=work[id].jac[nd*n+j];velocity[j]+=dot(e.xyz,f);j=u32(e.w);}
 }
-fn measure(start:u32)->vec3f{
- var x=vec3f(0.);
- for(var j=0u;j<nd;j++){x+=velocity[j]*work[id].jac[start+j];}
+fn measure(n:u32)->vec3f{
+ var x=vec3f(0.);var j=u32(work[id].norm[n].w);
+ while(j<nd){let e=work[id].jac[nd*n+j];x+=velocity[j]*e.xyz;j=u32(e.w);}
  return x;
 }
-@compute @workgroup_size(1)
-fn integrate(@builtin(workgroup_id) group:vec3u){
- init(group.x);
+@compute @workgroup_size(lanes)
+fn integrate(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) lane:u32){
+ if(group.x*lanes+lane>=arrayLength(&work)){return;}
+ init(group.x*lanes+lane);
  let count=work[id].count;
  for(var j=0u;j<nd;j++){velocity[j]=work[id].vel[j];}
  for(var n=0u;n<count;n++){
-   let f=work[id].lambda[n];if(f.x>0.){applyImpulse(nd*n,f);}
+   let f=work[id].lambda[n];if(f.x>0.){applyImpulse(n,f);}
  }
  for(var roundIndex=0u;roundIndex<u32(m(7815));roundIndex++){
    for(var n=0u;n<count;n++){
      let c=contact(n);let a=work[id].norm[n];let old=work[id].lambda[n];
-     let raw=measure(n*nd);
+     let raw=measure(n);
      let normal=max(0.,old.x-(raw.x+c.bias+c.compliance*old.x)/(a.x+c.compliance));
      if(normal==0. && old.x==0.){continue;}
-     if(normal!=old.x){applyImpulse(nd*n,vec3f(normal-old.x,0.,0.));}
+     if(normal!=old.x){applyImpulse(n,vec3f(normal-old.x,0.,0.));}
      let limit=c.mu*normal;
-     var f=old.yz-measure(nd*n).yz/max(a.y,a.z);
+     var f=old.yz-measure(n).yz/max(a.y,a.z);
      let amount=length(f);if(amount>limit){f*=limit/amount;}
-     applyImpulse(nd*n,vec3f(0.,f-old.yz));
+     applyImpulse(n,vec3f(0.,f-old.yz));
      work[id].lambda[n]=vec3f(normal,f);
    }
    // Release previous impulses when the contact no longer loads the stop.
@@ -316,12 +346,12 @@ fn integrate(@builtin(workgroup_id) group:vec3u){
      let inv=(*row).inverseMass;
      if(inv<=1e-9){continue;}
      var rate=0.;
-     for(var i=0u;i<nd;i++){rate+=velocity[i]*(*row).jac[i];}
+     for(var i=(*row).first;i<nd;i=(*row).next[i]){rate+=velocity[i]*(*row).jac[i];}
      let old=(*row).impulse;
      let free=rate-inv*old;
      let next=(clamp(free,(*row).lower,(*row).upper)-free)/inv;
      if(next!=old){
-       for(var i=0u;i<nd;i++){velocity[i]+=(*row).jac[i]*(next-old);}
+       for(var i=(*row).first;i<nd;i=(*row).next[i]){velocity[i]+=(*row).jac[i]*(next-old);}
        (*row).impulse=next;
      }
    }

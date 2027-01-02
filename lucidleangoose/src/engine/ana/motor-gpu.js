@@ -44,7 +44,7 @@ export const directMotorWGSL=controllerInputs(muscleLayout.brainWords)+muscleWGS
 // A tick never depends on a CPU physics result. The working copy is
 // committed on-device only after validating the complete cohort. An
 // interrupted submission leaves the previous pose and memory intact.
-export async function motorBatch(device, capacity = 16, { audit = false, contactRows = 32, weights=defaultWeights(), lab=false } = {}) {
+export async function motorBatch(device, capacity = 16, { audit = false, contactRows = 32, lanes = 1, networks = 1, weights=defaultWeights(), lab=false } = {}) {
   if(lab && capacity!==1)throw Error('Interventions require an isolated actor')
   const parameters=checkedMuscles(weights)
   // Optional bank order matches the monitor, followed by integrated activations.
@@ -61,17 +61,21 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
   const tail=contactBase+maxContacts*rowWords
   if (!Number.isInteger(capacity) || capacity < 1 || capacity > device.limits.maxComputeWorkgroupsPerDimension ||
       capacity * scratchWords * 4 > limit) throw RangeError('Invalid motor batch capacity')
+  if(networks!==1&&networks!==capacity)throw RangeError('Use one network, or one for each body')
   const module = device.createShaderModule({ code: lab?controllerInputs(brainWords)+muscleWGSL(terrain+64,count,fibres,words,true):directMotorWGSL, label: 'Ana · muscle controller' })
   const physics = device.createShaderModule({ code: lab?mechanicsShader(activationOffset):mechanicsWGSL, label: 'Ana · articulated dynamics' })
   const layout = device.createBindGroupLayout({ entries:Array.from({length:lab?8:7}, (_,binding)=>({
     binding, visibility:GPUShaderStage.COMPUTE, buffer:{type:binding===0||binding===5||binding===7?'read-only-storage':'storage'},
   })) })
   const mechanicsLayout=device.createPipelineLayout({bindGroupLayouts:[layout]})
+  // Serial stages can solve one body per vector lane (see mechanics-gpu.js).
+  const wide=['factor','gather','integrate']
   const entries=['observe','control','factor','collisions','gather','jacobians','integrate','transport']
   const pipelines=await Promise.all(entries.map(entryPoint=>device.createComputePipelineAsync({
     label:'Ana · '+entryPoint,layout:entryPoint==='control'?'auto':mechanicsLayout,
     compute:{module:entryPoint==='control'?module:physics,entryPoint,
-      constants:entryPoint==='integrate'?{compactContacts:contactRows<maxContacts}:{}},
+      constants:{...(entryPoint==='integrate'?{compactContacts:+(contactRows<maxContacts)}:{}),
+        ...(wide.includes(entryPoint)?{lanes}:{})}},
   })))
   const buffers=[]
   const buffer = (label, width, usage) => {
@@ -100,9 +104,9 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
   const committedLinks = buffer('Ana · committed links', committedWords, copy)
   const display = buffer('Ana · render state', reportWords, U.STORAGE | copy)
   const scene=buffer('Ana · head sensors',sceneWords,U.STORAGE|U.COPY_DST)
-  const neural=device.createBuffer({label:'Ana · continuous feedback',size:parameters.byteLength,usage:U.STORAGE|U.COPY_DST})
+  const neural=device.createBuffer({label:'Ana · continuous feedback',size:networks*parameters.byteLength,usage:U.STORAGE|U.COPY_DST})
   buffers.push(neural)
-  device.queue.writeBuffer(neural,0,parameters)
+  for(let i=0;i<networks;i++)device.queue.writeBuffer(neural,i*parameters.byteLength,parameters)
   // Reserve capacity once. Only map and transfer the used prefix.
   const driveWords=lab?8*count:0
   const read = buffer('Ana · display download', reportWords+stride+ledgerWords+brainWords+driveWords, U.MAP_READ | U.COPY_DST)
@@ -130,9 +134,10 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
   return {
     // One shared policy per cohort. Swapping weights changes no pose,
     // muscle excitation or recurrent state until the next live tick.
-    setWeights(data=defaultWeights()){
+    setWeights(data=defaultWeights(),row=0){
       available()
-      device.queue.writeBuffer(neural,0,checkedMuscles(data))
+      if(!Number.isInteger(row)||row<0||row>=networks)throw RangeError('Invalid network row')
+      device.queue.writeBuffer(neural,row*parameters.byteLength,checkedMuscles(data))
     },
     setClamps(values){
       available()
@@ -300,7 +305,7 @@ export async function motorBatch(device, capacity = 16, { audit = false, contact
         for(let t=0;t<ticks;t++) for(const [k,pipeline] of pipelines.entries()){
           pass.setPipeline(pipeline)
           pass.setBindGroup(0,k===1?motor:dynamics)
-          pass.dispatchWorkgroups(n)
+          pass.dispatchWorkgroups(wide.includes(entries[k])?Math.ceil(n/lanes):n)
           if(inspect && k===0 && t===ticks-1){
             pass.end()
             cmd.copyBufferToBuffer(input,0,inspect,0,n*words*4)
