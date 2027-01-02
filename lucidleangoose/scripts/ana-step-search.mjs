@@ -8,7 +8,7 @@ import {join} from 'node:path'
 import {openLab} from './ana-feedback-cma.mjs'
 import {wire,stepDefaults} from './ana-feedback-lateral.mjs'
 import {quiet,reference} from './ana-feedback-trials.mjs'
-import {lifts,walkDown} from './ana-step-trial.mjs'
+import {lifts,walkDown,width,readerFor} from './ana-step-trial.mjs'
 import {pooled} from './ana-feedback-lateral-search.mjs'
 import {atomic} from './ana-feedback-search.mjs'
 import * as cma from './ana-cma.mjs'
@@ -17,7 +17,7 @@ import * as cma from './ana-cma.mjs'
 const plan={stepShift:[.12,0,1.5],stepTime:[.07,.05,.8],stepTurn:[.25,.3,3],stepHold:[.2,.5,2.5],stepPhase:[.5,0,5],stepLoad:[.5,0,5],
   stepGate:[.5,0,2.9],liftHip:[.12,0,1],liftKnee:[.1,0,1],liftToe:[.1,0,1],liftVasti:[.06,-.3,.5],liftCalf:[.08,-.3,.5],
   pressVasti:[.08,-.2,.8],pressHip:[.08,-.2,.8],stepBias:[.05,-.5,.5],
-  liftRectus:[.08,-.3,1],liftGastroc:[.08,-.5,.6],liftGlute:[.06,-.2,.6],stepSense:[.3,-2,3]}
+  liftRectus:[.08,-.3,1],liftGastroc:[.08,-.5,.6],liftGlute:[.06,-.2,.6],stepSense:[.3,-2,3],liftAbduct:[.1,-.2,1]}
 export const keys=Object.keys(plan)
 export function gains(x,from,names=keys){
   let outside=0;const g={...from}
@@ -31,17 +31,19 @@ export const bodies=(seed,from=5,n=6)=>quiet(seed,6).slice(0,n).map((t,i)=>({...
 // At most 10 points: 2 for staying up, 2 for unloading each foot in every 2.5 s
 // (most of it below .15 body weight), 5 for alternating lifts of .1 to .6 s (full
 // at one lift each second; a second foot doubles the value), 1 for posture.
+// A lift counts in full at 6 mm of height. The posture point needs a stance width
+// of .11 m, and none is paid below .05 m.
 // Version 1 paid 3, 2, 4 and 1 and the searches chose a sway without lifts.
-export function judge(path,blocks,from=120){
-  const end=blocks*24,f=path.findIndex(s=>s.physics.hip<.6),stop=f<0?end:f,all=lifts(path.slice(0,stop),from)
+export function judge(path,blocks,from=120,reader){
+  const end=blocks*24,f=path.findIndex(s=>s.physics.hip<.6),stop=f<0?end:f,all=lifts(path.slice(0,stop),from,reader)
   let credit=0,last='';const good=all.filter(l=>l.seconds>=.1)
-  for(const l of good){if(l.foot!==last)credit+=Math.min(1,l.seconds/.25)*Math.min(1,.6/l.seconds);last=l.foot}
+  for(const l of good){if(l.foot!==last)credit+=Math.min(1,l.seconds/.25)*Math.min(1,.6/l.seconds)*Math.min(1,(l.peak??6)/6);last=l.foot}
   let unload=0,n=0
   for(let t=from;t+600<=end;t+=120,n++)for(const k of ['right','left']){
     let low=1;for(let i=t;i<t+600&&i<stop;i++)low=Math.min(low,path[i].physics[k])
     if(t+600<=stop)unload+=.5*(.3*(1-Math.min(1,low/.4))+.7*(1-Math.min(1,low/.15)))
   }
-  let up=0;for(let t=from;t<stop;t++)up+=Math.max(0,1-(1-path[t].physics.up)/.1)
+  let up=0;for(let t=from;t<stop;t++)up+=Math.max(0,1-(1-path[t].physics.up)/.1)*Math.max(0,Math.min(1,(width(path[t])-.05)/.06))
   const span=(end-from)/240,alive=(stop-from)/(end-from)
   const both=good.some(l=>l.foot==='R')&&good.some(l=>l.foot==='L')?1:.5
   return {task:2*alive+2*unload/n+5*both*Math.min(1,credit/span)+up/(end-from),fall:f<0?null:f/240,lifts:good.length,
@@ -51,7 +53,7 @@ const mean=x=>x.reduce((a,b)=>a+b,0)/x.length
 export const brief=r=>({score:.85*mean(r.map(x=>x.task))+.15*Math.min(...r.map(x=>x.task)),falls:r.filter(x=>x.fall!==null).length,
   lifts:mean(r.map(x=>x.lifts)),right:mean(r.map(x=>x.right)),credit:mean(r.map(x=>x.credit)),unload:mean(r.map(x=>x.unload))})
 export const text=o=>`${o.score.toFixed(2)} falls ${o.falls} lifts ${o.lifts.toFixed(1)} (right ${o.right.toFixed(1)}) credit ${o.credit.toFixed(2)} unload ${o.unload.toFixed(2)}`
-export const trial=async(lab,g,seed,blocks,n=6)=>(await lab.record(wire(reference(),g),bodies(seed,5,n),blocks,walkDown)).map(r=>judge(r.path,blocks))
+export const trial=async(lab,g,seed,blocks,n=6)=>(await lab.record(wire(reference(),g),bodies(seed,5,n),blocks,walkDown)).map(r=>judge(r.path,blocks,120,readerFor(r.ticket)))
 
 async function search(dir,seed,generations,blocks,file,sigma=.6,practice='step'){
   const n=practice==='pair'?2:6

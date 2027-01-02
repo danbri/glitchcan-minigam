@@ -46,3 +46,23 @@ Seeds 71 and 72 (first step 0.6), 73 and 74 (1.0), on GitHub runners.
 Reference body, 8 s: with separate muscles, 6 of 8 settings stayed up, but the feet kept a small load. Before, 3 of 8 stayed up, with one to three lifts.
 
 Searches: seeds 75 to 78 from stand-5, 14 gains (run 53212464084). Seeds 81 to 84 from `start-lift.json`, 19 gains.
+
+## Start-up fault and foot height, 2 January 2027
+
+Codex measured the step wiring on a real Intel GPU ([report](stand-6-foot-audit.md)). Two faults:
+
+- All cells start at 0, but the fixed offsets assumed the rest value -1. So without any request the sideways target and both lift commands had a wrong value in the first 0.5 s, and the feet moved 2 cm closer together. With `stepTwin`, cells 3 and 5 follow the oscillator and the lift cells at rest and cancel them at all times. The ankle separation at 1 s is now 154 mm, equal to the start.
+- The old lift test counted feet that did not clear the floor. Lifts now report their peak height with [ana-sole.mjs](../../../scripts/ana-sole.mjs).
+
+`liftAbduct` adds the hip abductor in the swing leg, to put the foot down wider. Reference body, 8 s, request from 1 s:
+
+| Change | Result | Lifts (foot, start s / duration s / height) |
+| --- | --- | --- |
+| old wiring | falls at 5.6 s | R 1.6/0.08/0 mm, L 2.3/0.07/1, L 2.5/0.11/0, R 3.1/0.39/22, L 3.9/0.50/9 |
+| `stepTwin` | falls at 3.9 s | R 1.5/0.33/11, L 2.2/0.57/38 |
+| `stepTwin`, `liftAbduct` 0.2 | **up for 8 s** | R 1.5/0.40/14, L 2.4/0.12/1, R 3.2/0.10/2, R 4.9/0.11/2, R 6.4/0.08/3, L 7.3/0.10/5, L 7.5/0.20/4 |
+| `stepTwin`, `liftAbduct` 0.5 | up for 8 s | R 1.5/0.45/15 |
+
+Only the first lifts are clear steps. The least ankle separation is still 37 mm.
+
+The searches with the old wiring (seeds 71 to 104) settled on a sway without lifts, because the first score paid too much for staying up. They were stopped. New score: see `judge` in the search. New searches: seeds 110 to 119 from `start-twin.json`.
