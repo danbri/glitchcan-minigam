@@ -158,6 +158,34 @@ function stepper(w,side,p,rest){
     const other=s?R:Q;add([18,19,20],p.pressVasti,other);add([15],p.pressHip,other)
   }
 }
+// Stand on one leg. The request `steady` with `right` or `left` lifts the other leg,
+// but only when the measured load is mostly on the named foot. Cells 0 and 1 are
+// silent (-1, cancelled by the offsets) without both requests.
+export const holdDefaults={holdLift:1,holdLoad:6,holdGate:2.5,holdTime:.06,holdPress:.1,holdVasti:.1,holdHip:.3,holdKnee:.25,holdToe:.05,holdCalf:.3,holdAbduct:0,holdShift:0}
+function onOneLeg(w,side,p,rest){
+  if(!Object.values(p).every(v=>Number.isFinite(v)&&Math.abs(v)<=8))throw Error('Invalid hold gain')
+  const H=goalCell+goals.indexOf('steady'),full=Math.tanh(1),right=sensors.indexOf('rightLoad'),left=sensors.indexOf('leftLoad')
+  for(const [c,time] of [[H,.1],[0,p.holdTime],[1,p.holdTime]]){
+    if(rest)leave(w,c)
+    w.fill(0,c*features,(c+1)*features);w.fill(0,rec(c),rec(c)+cells)
+    w.fill(0,L.cueStart+c*L.cues,L.cueStart+(c+1)*L.cues)
+    for(let j=0;j<cells;j++)w[rec(j)+c]=0
+    for(let m=0;m<L.motors;m++)w[row(m)+c]=0
+    w[L.tau-cells+c]=0;w[L.tau+c]=time
+  }
+  // Cell 0 lifts the right leg (request left), cell 1 the left leg (request right).
+  for(const [c,name,sign,lift,stance] of [[0,'left',-1,0,36],[1,'right',1,36,0]]){
+    w[rec(c)+H]=w[rec(c)+goalCell+goals.indexOf(name)]=(8-p.holdGate)/2/full // both requests and the load must pass the gate
+    w[c*features+right]=sign*p.holdLoad;w[c*features+left]=-sign*p.holdLoad
+    w[L.tau-cells+c]=-8
+    // While the leg lifts, the target moves further over the stance foot.
+    w[rec(side)+c]-=sign*p.holdShift/2;w[L.tau-cells+side]-=sign*p.holdShift/2
+    const add=(s,ids,g)=>{for(const m of ids){const k=row(s+m);w[k+c]+=g/2;w[k+cells]+=g/2}},k=p.holdLift
+    add(lift,[13,17],k*p.holdHip);add(lift,[14],-k*p.holdHip/2);add(lift,[21,22,23],k*p.holdKnee);add(lift,[18,19,20],-k*.2)
+    add(lift,[27],k*p.holdToe);add(lift,[24,25,26],-k*p.holdCalf);add(lift,[15],k*p.holdAbduct)
+    add(stance,[15],p.holdPress);add(stance,[18,19,20],p.holdVasti)
+  }
+}
 const row=m=>L.rowStart+m*L.rowWidth,rec=c=>features*cells+c*cells
 export function wire(source,gains){
   const first={},extra={}
@@ -215,6 +243,12 @@ export function wire(source,gains){
     const plan={}
     for(const k of Object.keys(stepDefaults)){plan[k]=extra[k]??stepDefaults[k];delete extra[k]}
     stepper(w,slot.side,plan,rest)
+  }
+  if('holdLift' in extra){
+    if(extra.stepGuard||extra.stepLeave||extra.stepPulse||!('transfer' in gains))throw Error('Cells 0 and 1 are in use, or no transfer')
+    const plan={}
+    for(const k of Object.keys(holdDefaults)){plan[k]=extra[k]??holdDefaults[k];delete extra[k]}
+    onOneLeg(w,slot.side,plan,rest)
   }
   for(const [k,v] of Object.entries(extra)){
     const from=Object.hasOwn(routes,k)?routes:armRoutes
