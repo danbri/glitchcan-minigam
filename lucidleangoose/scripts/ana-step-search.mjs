@@ -35,7 +35,7 @@ export function gains(x,from,names=keys){
 // used .5 s and seeds to 168 used 1 s: that gave gains which fell at any other start.
 export const begin=10 // the fixed start of seeds 123 to 168
 export const bodies=(seed,from=null,n=6)=>{
-  const draw=random((seed^0x5bd1e995)>>>0)
+  const draw=random(Math.imul(seed+1,0x9e3779b1)>>>0)
   return quiet(seed,6).slice(0,n).map((t,i)=>({...t,id:'step-'+i,request:{goals:{step:i<4?1:.8},from:from??10+Math.floor(21*draw()),to:999}}))
 }
 // At most 10 points: 2 for staying up, 2 for unloading each foot in every 2.5 s
