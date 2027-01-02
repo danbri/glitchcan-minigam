@@ -27,3 +27,12 @@ The stance measure in `ana-recovery.mjs` still uses the middle of both feet.
 
 ## Searches before the correction (seeds 241 to 248, 16 to 29 generations)
 Centre score, last quarter: 246 7.24, 248 7.04, 247 6.69, 244 5.83, 243 5.26, 242 5.00, 245 4.84, 241 3.53. Large step sizes (0.8 to 1.1) and start b did best.
+
+## Next fault: the pelvis
+With the corrected sensor the mass centre stays 5 to 8 cm to the side, near the ankle (7.7 cm), for about 1 s. Then the pelvis tips: the standing hip
+goes from +17 to -31 degrees (its limit) and `roll` goes to its limit. When the edge guard switches off, the gluteus medius of the standing leg gets almost no command,
+so the free side of the pelvis drops.
+
+`level` in `scripts/ana-feedback-lateral.mjs` adds pelvis roll and pitch control through the standing hip, active only while the other leg is lifted. Cells 75, 89, 57, 91 (roll),
+18 and 44 (pitch). Eight hand settings on `holds(980003)` scored 5.90 to 6.35 against 6.44 without it, so it must be tuned together with the other gains.
+Practice `level` in `scripts/ana-arm-search.mjs` does this. Seeds 271 to 278 on GitHub and 270 here start from `cma/centre-246.json` or `centre-248.json`.

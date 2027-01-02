@@ -195,6 +195,33 @@ function onOneLeg(w,side,p,rest){
     add(stance,[15],p.holdPress);add(stance,[18,19,20],p.holdVasti)
   }
 }
+// Keep the pelvis level on the standing hip while the other leg is lifted. Two
+// cells for each signal, one for each direction. Before the lift both are at -1 and
+// their difference, the output, is zero. Roll acts on the abductor and adductor of
+// the standing leg, pitch on its glute and iliacus (levelSeat) through both legs.
+// Why: docs/people-body/proprioception/one-leg-sensor.md
+export const levelDefaults={levelRoll:0,levelRollRate:0,levelPitch:0,levelPitchRate:0,levelHip:1,levelSeat:.5,levelWaist:0}
+function level(w,p,rest){
+  if(!Object.values(p).every(v=>Number.isFinite(v)&&Math.abs(v)<=8))throw Error('Invalid level gain')
+  const g=3.15
+  // [cell, direction, signal, standing leg (0 right, 36 left), lift cells]
+  for(const [c,sign,angle,stance,lift] of [[75,1,'roll',0,[1]],[89,-1,'roll',0,[1]],[57,1,'roll',36,[0]],[91,-1,'roll',36,[0]],[18,1,'pitch',0,[0,1]],[44,-1,'pitch',0,[0,1]]]){
+    const roll=angle==='roll'
+    if(rest)leave(w,c)
+    w.fill(0,c*features,(c+1)*features);w.fill(0,rec(c),rec(c)+cells)
+    w.fill(0,L.cueStart+c*L.cues,L.cueStart+(c+1)*L.cues)
+    for(let j=0;j<cells;j++)w[rec(j)+c]=0
+    for(let m=0;m<L.motors;m++)w[row(m)+c]=0
+    w[c*features+sensors.indexOf(angle)]=sign*(roll?p.levelRoll:p.levelPitch)
+    w[c*features+sensors.indexOf(angle+'Rate')]=sign*(roll?p.levelRollRate:p.levelPitchRate)
+    for(const k of lift)w[rec(c)+k]=g
+    w[L.tau-cells+c]=roll?-g:0;w[L.tau+c]=.021
+    // Positive roll: the right side of the pelvis is down. The left hip then pulls.
+    const side=stance?1:-1
+    if(roll)for(const [m,k] of [...pools.abductor.map(([m,k])=>[m,k*p.levelHip]),...pools.bend.map(([m,k])=>[m,k*p.levelWaist])])w[row(stance+m)+c]+=side*sign*k/2
+    else for(const s of [0,36])for(const [m,k] of [[14,1],[13,-.75]])w[row(s+m)+c]+=sign*k*p.levelSeat/2
+  }
+}
 const row=m=>L.rowStart+m*L.rowWidth,rec=c=>features*cells+c*cells
 export function wire(source,gains){
   const first={},extra={}
@@ -299,6 +326,11 @@ export function wire(source,gains){
     const plan={}
     for(const k of Object.keys(holdDefaults)){plan[k]=extra[k]??holdDefaults[k];delete extra[k]}
     onOneLeg(w,slot.side,plan,rest)
+  }
+  if('levelRoll' in extra||'levelPitch' in extra){
+    const plan={}
+    for(const k of Object.keys(levelDefaults)){plan[k]=extra[k]??levelDefaults[k];delete extra[k]}
+    level(w,plan,rest)
   }
   for(const [k,v] of Object.entries(extra)){
     const from=Object.hasOwn(routes,k)?routes:armRoutes

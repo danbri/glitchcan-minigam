@@ -27,12 +27,14 @@ for(const k of ['damping','spine','catchAt','armOut','drift','tiltRate'])delete 
 const skillPlan={sway:[.09,-.2,1],lean:[.08,-.2,1],roll:[.1,0,1],shift:[.1,0,1],brake:[.1,-1,0],support:[.1,-1,0],counter:[.1,-1,.6],pelvis:[.08,-.6,.6],
   bend:[.08,-.6,.6],knee:[.08,-.6,.6],spine:[.1,-.6,1],damping:[.1,-.6,1],tilt:[.08,-.8,.6],tiltHip:[.08,-.6,.6],tiltRate:[.08,-.8,.6],drift:[.08,-.6,.6],offside:[.08,-.6,.6],
   kneeRate:[.1,-.2,1],plantar:[.03,-.2,.4],transfer:[.1,0,1.5],edge:[.4,0,5],edgeAt:[.05,.3,.9],edgeHip:[.2,0,1.5],steadyFore:[.15,0,3],steadySide:[.15,0,3]}
-const plans={arms:plan,holds:holdPlan,skills:skillPlan}
+// One leg with the pelvis control of `level` in ana-feedback-lateral.mjs.
+const levelPlan={...holdPlan,levelRoll:[.4,0,5],levelRollRate:[1.2,0,8],levelHip:[.25,-1,2],levelPitch:[.4,0,5],levelPitchRate:[1.2,-8,8],levelSeat:[.25,-1,2],levelWaist:[.2,-1,1]}
+const plans={arms:plan,holds:holdPlan,skills:skillPlan,level:levelPlan}
 export const keys=Object.keys(plan),keysFor=practice=>{if(!plans[practice])throw Error('Practice');return Object.keys(plans[practice])}
-const base={steadyFore:0,steadySide:0,armCatch:.4,catchAt:1.2,armOut:0,edge:2,edgeAt:.5,edgeSpeed:8,edgeHip:.5,holdThigh:0,holdHeel:0,holdBias:0,holdLeft:0}
+const base={levelRoll:1,levelRollRate:2,levelHip:.3,levelPitch:.5,levelPitchRate:0,levelSeat:.2,levelWaist:0,steadyFore:0,steadySide:0,armCatch:.4,catchAt:1.2,armOut:0,edge:2,edgeAt:.5,edgeSpeed:8,edgeHip:.5,holdThigh:0,holdHeel:0,holdBias:0,holdLeft:0}
 export function gains(x,from,names=keys){
   let outside=0;const g={...from}
-  names.forEach((k,i)=>{const [u,a,b]=(names.includes('steadyFore')?skillPlan:{...holdPlan,...plan})[k],v=(from[k]??base[k])+u*x[i],c=Math.max(a,Math.min(b,v));outside+=((v-c)/u)**2;g[k]=+c.toFixed(6)})
+  names.forEach((k,i)=>{const [u,a,b]=(names.includes('steadyFore')?skillPlan:{...levelPlan,...plan})[k],v=(from[k]??base[k])+u*x[i],c=Math.max(a,Math.min(b,v));outside+=((v-c)/u)**2;g[k]=+c.toFixed(6)})
   return {g,outside}
 }
 // One quiet body, three pushes of 11 to 20 N s, one wind of 5 to 7.5 m/s and
@@ -101,7 +103,7 @@ export async function trial(lab,g,tickets,blocks,graded=false){
   return (await lab.record(wire(reference(),g),tickets,blocks,()=>false)).map(({ticket,path})=>judge(ticket,path,blocks,graded))
 }
 async function search(dir,seed,generations,blocks,file,sigma=.5,kind='arms'){
-  const keys=keysFor(kind),make={arms:practice,holds,skills}[kind]
+  const keys=keysFor(kind),make={arms:practice,holds,skills,level:holds}[kind]
   mkdirSync(dir,{recursive:true})
   const save=join(dir,'arm-'+seed+'.json'),from=JSON.parse(readFileSync(file)).gains
   const run=existsSync(save)?JSON.parse(readFileSync(save)):{seed,keys,from,es:cma.create(keys.length,{sigma,lambda:+(process.env.LAMBDA??11),seed}),history:[]}
