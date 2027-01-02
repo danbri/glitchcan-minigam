@@ -28,8 +28,10 @@ export function gains(x,from,names=keys){
   return {g,outside}
 }
 export const bodies=(seed,from=5,n=6)=>quiet(seed,6).slice(0,n).map((t,i)=>({...t,id:'step-'+i,request:{goals:{step:i<4?1:.8},from,to:999}}))
-// At most 10 points: 3 for staying up, 2 for unloading each foot in every 2.5 s,
-// 4 for alternating lifts of .1 to .6 s (full at one lift each second), 1 for posture.
+// At most 10 points: 2 for staying up, 2 for unloading each foot in every 2.5 s
+// (most of it below .15 body weight), 5 for alternating lifts of .1 to .6 s (full
+// at one lift each second; a second foot doubles the value), 1 for posture.
+// Version 1 paid 3, 2, 4 and 1 and the searches chose a sway without lifts.
 export function judge(path,blocks,from=120){
   const end=blocks*24,f=path.findIndex(s=>s.physics.hip<.6),stop=f<0?end:f,all=lifts(path.slice(0,stop),from)
   let credit=0,last='';const good=all.filter(l=>l.seconds>=.1)
@@ -37,11 +39,12 @@ export function judge(path,blocks,from=120){
   let unload=0,n=0
   for(let t=from;t+600<=end;t+=120,n++)for(const k of ['right','left']){
     let low=1;for(let i=t;i<t+600&&i<stop;i++)low=Math.min(low,path[i].physics[k])
-    if(t+600<=stop)unload+=.5*(1-Math.min(1,low/.4))
+    if(t+600<=stop)unload+=.5*(.3*(1-Math.min(1,low/.4))+.7*(1-Math.min(1,low/.15)))
   }
   let up=0;for(let t=from;t<stop;t++)up+=Math.max(0,1-(1-path[t].physics.up)/.1)
   const span=(end-from)/240,alive=(stop-from)/(end-from)
-  return {task:3*alive+2*unload/n+4*Math.min(1,credit/span)+up/(end-from),fall:f<0?null:f/240,lifts:good.length,
+  const both=good.some(l=>l.foot==='R')&&good.some(l=>l.foot==='L')?1:.5
+  return {task:2*alive+2*unload/n+5*both*Math.min(1,credit/span)+up/(end-from),fall:f<0?null:f/240,lifts:good.length,
     right:good.filter(l=>l.foot==='R').length,credit,unload:unload/n}
 }
 const mean=x=>x.reduce((a,b)=>a+b,0)/x.length
