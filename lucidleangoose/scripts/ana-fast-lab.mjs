@@ -11,11 +11,42 @@ import {registerHooks} from 'node:module'
 import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 import {traceMotor} from './ana-practice-page.mjs'
-import {traceImpulse} from './ana-recovery.mjs'
-import {traceMuscles,muscleBlock,muscleNoise,muscleTape} from './ana-muscle-ppo.mjs'
+import {traceImpulse,measures,physicalRow} from './ana-recovery.mjs'
+import {traceMuscles,muscleBlock,muscleNoise} from './ana-muscle-ppo.mjs'
 import {bodies,loadBody} from './ana-cohort.mjs'
 import {interval,random} from './ana-stability.mjs'
 import {hill,secondsPerTick} from '../src/engine/ana/anatomy-gpu.js'
+import {cells,features,goals as intents,muscleLayout} from '../src/engine/ana/ctrnn-gpu.js'
+
+// The tape of ana-muscle-ppo.mjs, without the fields that only PPO needs. Each new
+// block gets the same checks as muscleTape and checkActivation at once, so that the
+// large fields need no memory for the whole trial.
+const M=muscleLayout.motors,at={x:7,local:7+features+cells,command:7+features+cells+6*M,physical:7+features+cells+7*M}
+at.goals=at.physical+measures.length
+const width=at.goals+intents.length
+if(width*interval!==muscleBlock)throw Error('The tape layout has changed')
+export const verified=new WeakSet()
+function decode(data,start,body,first,physical,state){
+  const out=Array(interval),dt=secondsPerTick(physical[0]),slow=physical[2]*physical[3]
+  for(let j=0;j<interval;j++){
+    const k=start+j*width,tick=first+j
+    if(data[k]!==tick||(data[k+2]!==0&&data[k+2]!==1))throw Error('Stale muscle tape')
+    if(secondsPerTick(data[k+1])!==dt)throw Error('Inconsistent activation clock or history')
+    const a=k+at.local,command=data.slice(k+at.command,k+at.command+M)
+    if(tick)for(let i=0;i<M;i++){
+      const old=state.activation[i],u=state.command[i],tau=(u>old?.025:.05)*slow
+      if(!(Math.abs(data[a+4*i]-(old+(u-old)*dt/(tau+dt)))<1e-6))throw Error('Unexpected activation after tick '+(tick-1)+' at muscle '+i)
+    }
+    // The first tick starts from rest.
+    for(let i=0;i<M;i++)state.activation[i]=tick?data[a+4*i]:0
+    state.command=command
+    out[j]={body,tick,seconds:dt,live:!!data[k+2],mode:data[k+3],hand:data[k+4],recover:data[k+5],scale:data[k+6],
+      goals:data.slice(k+at.goals,k+width),x:data.slice(k+at.x,k+at.x+features),command,physics:physicalRow(data,k+at.physical)}
+  }
+  return out
+}
+const finite=data=>{let z=0;for(let i=0;i<data.length;i++)z+=data[i]*0;return z===0}
+const still=muscleNoise(null,0) // no exploration noise: the same block for every body
 
 // The same source changes as the practice page, for modules imported with ?lab.
 const patches={'motor-gpu.js':traceMotor,'ctrnn-gpu.js':traceMuscles,'anatomy-gpu.js':traceImpulse}
@@ -52,7 +83,7 @@ async function start(){
   const queue=[],rows=[],loaded=[];let running=false
   function admit(){
     while(queue.length&&rows.length+queue[0].tickets.length<=capacity){
-      const job=queue.shift();job.block=0;job.paths=job.tickets.map(()=>[])
+      const job=queue.shift();job.block=0;job.paths=job.tickets.map(()=>[]);job.state=job.tickets.map(()=>({activation:new Float64Array(M),command:null}))
       job.tickets.forEach((ticket,lane)=>{
         const {runtime,condition}=make(ticket.condition),goals={...job.goals(ticket,0)}
         conditions.set(runtime,condition)
@@ -66,29 +97,31 @@ async function start(){
     running=true
     try{
       for(admit();rows.length;admit()){
+        const t3=performance.now()
         rows.forEach((a,i)=>{
           const g=a.job.goals(a.ticket,a.job.block)
           for(const k of Object.keys(a.goals))delete a.goals[k]
           Object.assign(a.goals,g)
           loadBody(a,a.job.push(a.ticket,a.job.block))
-          device.queue.writeBuffer(practice,i*4*muscleBlock,muscleNoise(a.rng,a.ticket.scale))
+          device.queue.writeBuffer(practice,i*4*muscleBlock,a.ticket.scale?muscleNoise(a.rng,a.ticket.scale):still)
         })
-        const t0=performance.now()
+        const t0=performance.now();time.load+=t0-t3
         await batch.step(rows,interval)
         const bytes=4*muscleBlock*rows.length,cmd=device.createCommandEncoder()
         cmd.copyBufferToBuffer(practice,0,read,0,bytes);device.queue.submit([cmd.finish()])
         await read.mapAsync(GPUMapMode.READ,0,bytes)
         const t1=performance.now();time.gpu+=t1-t0
         if(errors.length)throw Error(errors.join('\n'))
-        const data=new Float32Array(read.getMappedRange(0,bytes).slice(0));read.unmap()
-        if(!data.every(Number.isFinite))throw Error('Invalid recording')
-        rows.forEach((a,i)=>a.job.paths[a.lane].push(...muscleTape(data.subarray(i*muscleBlock,(i+1)*muscleBlock),a.ticket.id,a.job.block*interval)))
+        const data=new Float32Array(read.getMappedRange(0,bytes).slice(0));read.unmap();const t2=performance.now();time.map+=t2-t1
+        if(!finite(data))throw Error('Invalid recording')
+        rows.forEach((a,i)=>a.job.paths[a.lane].push(...decode(data,i*muscleBlock,a.ticket.id,a.job.block*interval,a.condition.physical,a.job.state[a.lane])))
         for(const job of new Set(rows.map(a=>a.job))){
           if(++job.block<job.blocks&&!job.done?.(job.paths))continue
           for(let i=rows.length-1;i>=0;i--)if(rows[i].job===job){batch.release(rows[i].runtime);conditions.delete(rows[i].runtime);rows.splice(i,1)}
+          job.paths.forEach(p=>verified.add(p))
           job.resolve(job.paths)
         }
-        time.record+=performance.now()-t1
+        time.record+=performance.now()-t2
       }
     }catch(e){for(const j of new Set([...rows.map(a=>a.job),...queue.splice(0)]))j.reject(e);rows.length=0}
     running=false
@@ -103,7 +136,7 @@ async function start(){
   }
 }
 // Milliseconds in the simulation with its readback, and in the recording in JavaScript.
-export const time={gpu:0,record:0}
+export const time={gpu:0,map:0,record:0,load:0}
 // Dawn stops when its instance is collected, so hold it for the life of the process.
 const held=[]
 let shared,users=0

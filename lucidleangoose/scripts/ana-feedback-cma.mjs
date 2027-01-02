@@ -58,7 +58,7 @@ export const requestAt=(t,b)=>t.request&&b>=t.request.from&&b<t.request.to?t.req
 function checked(tickets,paths){
   return tickets.map((ticket,i)=>{
     const path=paths[i],{physical}=create(ticket.condition).condition
-    checkActivation(path,physical)
+    if(!verified?.has(path))checkActivation(path,physical) // the fast lab checks each block as it arrives
     for(const s of path){
       const load=Math.hypot(...pushAt(ticket,Math.floor(s.tick/interval)))/interval
       if(goalInputs(requestAt(ticket,Math.floor(s.tick/interval))).some((v,k)=>v!==s.goals[k]))throw Error('Wrong request at '+s.tick)
@@ -67,11 +67,12 @@ function checked(tickets,paths){
     return {ticket,path}
   })
 }
+let verified
 // Concurrent trials. In the browser each needs its own processor core.
 export const labs=(n=4)=>Promise.all(Array.from({length:process.env.DAWN?Math.max(n,Math.ceil((+(process.env.BATCH??48))/6)+1):n},()=>openLab()))
 export async function openLab(capacity=6){
   if(process.env.DAWN){
-    const lab=await (await import('./ana-fast-lab.mjs')).fastLab()
+    const fast=await import('./ana-fast-lab.mjs'),lab=await fast.fastLab();verified=fast.verified
     return {adapter:lab.name,close:async()=>lab.close(),
       record:async(actor,tickets,blocks,done)=>checked(tickets,await lab.run({actor,tickets,blocks,done,goals:requestAt,push:pushAt}))}
   }
