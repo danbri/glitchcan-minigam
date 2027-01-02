@@ -13,6 +13,7 @@ import {random} from './ana-stability.mjs'
 import {sensors} from '../src/engine/ana/ctrnn-gpu.js'
 import * as cma from './ana-cma.mjs'
 import {rate} from './ana-skill-score.mjs'
+import * as fast from './ana-quick.mjs'
 
 // Size of one search unit, and the allowed range.
 const plan={armCatch:[.3,0,1.5],catchAt:[.3,.3,2.5],armOut:[.08,-.1,.6],
@@ -29,12 +30,15 @@ const skillPlan={sway:[.09,-.2,1],lean:[.08,-.2,1],roll:[.1,0,1],shift:[.1,0,1],
   kneeRate:[.1,-.2,1],plantar:[.03,-.2,.4],transfer:[.1,0,1.5],edge:[.4,0,5],edgeAt:[.05,.3,.9],edgeHip:[.2,0,1.5],steadyFore:[.15,0,3],steadySide:[.15,0,3]}
 // One leg with the pelvis control of `level` in ana-feedback-lateral.mjs.
 const levelPlan={...holdPlan,levelRoll:[.4,0,5],levelRollRate:[1.2,0,8],levelHip:[.25,-1,2],levelPitch:[.4,0,5],levelPitchRate:[1.2,-8,8],levelSeat:[.25,-1,2],levelWaist:[.2,-1,1]}
-const plans={arms:plan,holds:holdPlan,skills:skillPlan,level:levelPlan}
+// Short trials that reward the first correction: ana-quick.mjs.
+const quickPlan={...skillPlan,pace:[.15,0,.74],motorPace:[.2,0,1.1]}
+const quickLegPlan={...levelPlan,pace:[.15,0,.74],motorPace:[.2,0,1.1]}
+const plans={quick:quickPlan,quickLeg:quickLegPlan,arms:plan,holds:holdPlan,skills:skillPlan,level:levelPlan}
 export const keys=Object.keys(plan),keysFor=practice=>{if(!plans[practice])throw Error('Practice');return Object.keys(plans[practice])}
-const base={levelRoll:1,levelRollRate:2,levelHip:.3,levelPitch:.5,levelPitchRate:0,levelSeat:.2,levelWaist:0,steadyFore:0,steadySide:0,armCatch:.4,catchAt:1.2,armOut:0,edge:2,edgeAt:.5,edgeSpeed:8,edgeHip:.5,holdThigh:0,holdHeel:0,holdBias:0,holdLeft:0}
+const base={pace:0,motorPace:0,levelRoll:1,levelRollRate:2,levelHip:.3,levelPitch:.5,levelPitchRate:0,levelSeat:.2,levelWaist:0,steadyFore:0,steadySide:0,armCatch:.4,catchAt:1.2,armOut:0,edge:2,edgeAt:.5,edgeSpeed:8,edgeHip:.5,holdThigh:0,holdHeel:0,holdBias:0,holdLeft:0}
 export function gains(x,from,names=keys){
   let outside=0;const g={...from}
-  names.forEach((k,i)=>{const [u,a,b]=(names.includes('steadyFore')?skillPlan:{...levelPlan,...plan})[k],v=(from[k]??base[k])+u*x[i],c=Math.max(a,Math.min(b,v));outside+=((v-c)/u)**2;g[k]=+c.toFixed(6)})
+  names.forEach((k,i)=>{const [u,a,b]=(names.includes('steadyFore')?quickPlan:{...quickLegPlan,...plan})[k],v=(from[k]??base[k])+u*x[i],c=Math.max(a,Math.min(b,v));outside+=((v-c)/u)**2;g[k]=+c.toFixed(6)})
   return {g,outside}
 }
 // One quiet body, three pushes of 11 to 20 N s, one wind of 5 to 7.5 m/s and
@@ -98,12 +102,12 @@ export function judge(ticket,path,blocks,graded=false){
 }
 const mean=x=>x.reduce((a,b)=>a+b,0)/x.length
 export const brief=r=>({score:.9*mean(r.map(x=>x.task))+.1*Math.min(...r.map(x=>x.task)),falls:r.filter(x=>x.fall!==null).length,arms:mean(r.map(x=>x.arms)),tasks:r.map(x=>+x.task.toFixed(2)),lifted:r.filter(x=>x.kind==='hold').map(x=>+x.lifted.toFixed(2))})
-const text=o=>`${o.score.toFixed(2)} falls ${o.falls} arms ${o.arms.toFixed(2)} [${o.tasks.join(' ')}]${o.lifted?.length?' lifted s '+o.lifted.join(' '):''}`
+const text=o=>o.parts?`${o.score.toFixed(2)} falls ${o.falls} ${JSON.stringify(o.parts)}`:`${o.score.toFixed(2)} falls ${o.falls} arms ${o.arms.toFixed(2)} [${o.tasks.join(' ')}]${o.lifted?.length?' lifted s '+o.lifted.join(' '):''}`
 export async function trial(lab,g,tickets,blocks,graded=false){
   return (await lab.record(wire(reference(),g),tickets,blocks,()=>false)).map(({ticket,path})=>judge(ticket,path,blocks,graded))
 }
 async function search(dir,seed,generations,blocks,file,sigma=.5,kind='arms'){
-  const keys=keysFor(kind),make={arms:practice,holds,skills,level:holds}[kind]
+  const keys=keysFor(kind),make={arms:practice,holds,skills,level:holds,quick:fast.reactions,quickLeg:fast.legs}[kind]
   mkdirSync(dir,{recursive:true})
   const save=join(dir,'arm-'+seed+'.json'),from=JSON.parse(readFileSync(file)).gains
   const run=existsSync(save)?JSON.parse(readFileSync(save)):{seed,keys,from,es:cma.create(keys.length,{sigma,lambda:+(process.env.LAMBDA??11),seed}),history:[]}
@@ -112,7 +116,7 @@ async function search(dir,seed,generations,blocks,file,sigma=.5,kind='arms'){
     while(run.es.generation<generations&&!existsSync(join(dir,'STOP'))){
       const t=Date.now(),g=run.es.generation,xs=cma.ask(run.es),tickets=make(1000*seed+g)
       // The centre is measured with every generation, so the record shows progress.
-      const out=await pooled(labs,[run.es.mean,...xs],async(lab,x)=>{const v=gains(x,run.from,run.keys);return {outside:v.outside,...brief(await trial(lab,v.g,tickets,blocks,kind==='skills'))}})
+      const out=await pooled(labs,[run.es.mean,...xs],async(lab,x)=>{const v=gains(x,run.from,run.keys);if(kind.startsWith('quick'))return {outside:v.outside,...await fast.trial(lab,v.g,tickets,blocks)};return {outside:v.outside,...brief(await trial(lab,v.g,tickets,blocks,kind==='skills'))}})
       const trials=out.slice(1)
       run.es=cma.tell(run.es,xs,trials.map(o=>.05*o.outside-o.score))
       run.history.push({generation:g,blocks,mean:out[0],trials,sigma:run.es.sigma,seconds:(Date.now()-t)/1000});atomic(save,run)

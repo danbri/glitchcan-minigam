@@ -242,6 +242,8 @@ export function wire(source,gains){
     for(let m=0;m<L.motors;m++)w[row(m)+c]=0
   })
   const rest=extra.rest===1;delete extra.rest
+  const {pace=0,motorPace=0}=extra;delete extra.pace;delete extra.motorPace
+  if(![pace,motorPace].every(v=>v>=0&&v<=1.2))throw Error('Invalid pace')
   // Move the resting leg commands towards their left-right mean (1 is fully equal).
   if('even' in extra){
     for(let m=13;m<30;m++){const d=(restData.command[m+36]-restData.command[m])/2*extra.even;w[row(m)+cells]+=d;w[row(m+36)+cells]-=d}
@@ -340,6 +342,13 @@ export function wire(source,gains){
       const each=Array.isArray(input)
       w[row(36*side+id)+slot[each?input[side]:input]]+=(side&&!each?-1:1)*g*v
     }
+  }
+  // Shorter time constants: of the sensory cells of the recipe, and of the leg and trunk motor
+  // cells. 0 keeps them. The network accepts 10 ms or more, and muscles keep their own delay.
+  if(pace||motorPace){
+    const faster=(i,p)=>{w[i]=Math.max(.0101,w[i]*Math.exp(-p))}
+    for(const c of new Set([...Object.values(slot),79,73,0,1]))faster(L.tau+c,pace)
+    for(const s of [0,36])for(let m=13;m<34;m++)faster(row(s+m)+cells+1,motorPace)
   }
   const actor={kind:source.kind,weights:Array.from(w)}
   checkedMuscles(actor)

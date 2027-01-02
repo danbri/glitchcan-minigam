@@ -80,19 +80,24 @@ async function start(){
   const read=device.createBuffer({size,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
   const wasm=new WebAssembly.Module(readFileSync(new URL('../src/engine/ana/controller.wasm',import.meta.url))),build=bodies(wasm),conditions=new Map()
   // A new body takes 8 ms to build, and many trials use the same one. So keep the memory of
-  // each prepared body and copy it into an instance that an earlier trial released.
-  const images=new Map(),idle=[]
+  // each prepared body and copy it into an instance that an earlier trial released. Body
+  // variants differ from the first one in about 28 KB, so only those pieces are kept.
+  const images=new Map(),idle=[],piece=1024;let first
   function make(spec){
     const key=JSON.stringify(spec);let kept=images.get(key)
     if(!kept){
       const {runtime,condition}=build(spec)
-      kept={condition,memory:new Uint8Array(runtime.memory.buffer).slice()};idle.push(runtime)
-      if(images.size>=128)images.delete(images.keys().next().value)
+      const all=new Uint8Array(runtime.memory.buffer).slice(),parts=[];idle.push(runtime);first??=all
+      if(all.length!==first.length)first=all // kept bodies hold their own base
+      const same=new Uint32Array(all.buffer),base=new Uint32Array(first.buffer),n=piece/4
+      for(let at=0;at<same.length;at+=n)for(let k=at;k<at+n;k++)if(same[k]!==base[k]){parts.push([4*at,all.slice(4*at,4*(at+n))]);break}
+      kept={condition,base:first,parts}
+      if(images.size>=4096)images.delete(images.keys().next().value)
     }
     images.delete(key);images.set(key,kept)
-    const runtime=idle.pop()??new WebAssembly.Instance(wasm,{}).exports,more=kept.memory.length-runtime.memory.buffer.byteLength
+    const runtime=idle.pop()??new WebAssembly.Instance(wasm,{}).exports,more=kept.base.length-runtime.memory.buffer.byteLength
     if(more>0)runtime.memory.grow(more/65536)
-    const all=new Uint8Array(runtime.memory.buffer);all.set(kept.memory);all.fill(0,kept.memory.length)
+    const all=new Uint8Array(runtime.memory.buffer);all.set(kept.base);all.fill(0,kept.base.length);for(const [at,part] of kept.parts)all.set(part,at)
     return {runtime,condition:kept.condition}
   }
   function audit(w,frame,ledger){
