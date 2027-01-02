@@ -46,3 +46,35 @@ node scripts/ana-intel-analysis.mjs /tmp/ana-repeat
 node scripts/ana-intel-study.mjs transfer /tmp/ana-transfer
 node scripts/ana-intel-analysis.mjs /tmp/ana-transfer
 ```
+
+## Results, 2 January 2027
+
+[78 trials from desktop Chrome on the Pixelbook](stand-6-intel.csv).
+All 13 hardware batches finished. The checked Stand 6 binary matches
+the published recipe. The first six trajectories passed full direct
+policy replay. All 78 passed the physical, cue and activation checks.
+Width is signed world-Z ankle separation in mm, sampled every 24 ticks
+(including after any fall). Times use 24 ticks per block and each body's
+clock. Software results come from the [standing](cma/stand-6-heldout.json)
+and [wind](cma/stand-6-wind.json) records.
+
+| Group | Intel falls | Software falls | Intel in stance at end |
+| --- | ---: | ---: | ---: |
+| 950001–4, 24 mixed quiet and small pushes | 0 | 0 | 24 |
+| 950005, 6 longer trials | 0 | 0 | 6 |
+| 24 reference pushes | 0 | 0 | 24 |
+| 3 m/s from eight directions | 0 | 0 | 8 |
+| 5 m/s from eight directions | 1 | 1 | 7 |
+| 7 m/s from eight directions | 8 | 8 | 0 |
+
+The adapters agree on every fall classification. The 5 m/s failure was
+45° in both cases, 7.104 s on Intel and 6.704 s in the published record.
+The 12 N s backward shove ended in strict stance on Intel (speed
+0.00583 m/s) and outside it in the software record (1.153 m/s). Treat
+near-threshold trajectories as adapter-sensitive. Hardware agreement on
+fall counts gives no guarantee of the same recovery or exact timing.
+
+After a 12 N s forward-right shove the final ankle separation was only
+70.06 mm. The narrowest block-end sample among the push ladder was
+69.34 mm after a left shove of 12 N s. Neither condition failed the
+strict final stance test. Retaining a useful base merits separate tracking.
