@@ -219,7 +219,7 @@ at 5.7 to 6.6 s. So the end is safe only in part of the rhythm. A slower request
 correction: it weakens the first step too. At 3.6 s she has 0.97 body weight on the right foot and 0 on the left, and she
 returns to standing, so a stand on one leg is within reach.
 
-### Stage 1 and stage 3, first results (2 January 2027, 10:15 UTC)
+### Stage 1 and stage 3, first results (2 January 2027, 09:50 UTC)
 **Arms.** Twelve hard cases on the reference body: pushes of 15 and 19 N s and wind of 6.5 m/s, each from four sides. Stand-6
 falls in 7.
 
