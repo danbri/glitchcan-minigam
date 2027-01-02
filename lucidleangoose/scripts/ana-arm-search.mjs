@@ -6,7 +6,7 @@ import {join} from 'node:path'
 import {openLab,windForce} from './ana-feedback-cma.mjs'
 import {wire} from './ana-feedback-lateral.mjs'
 import {quiet,reference} from './ana-feedback-trials.mjs'
-import {measure,pooled,requested} from './ana-feedback-lateral-search.mjs'
+import {inside,measure,pooled,requested} from './ana-feedback-lateral-search.mjs'
 import {atomic} from './ana-feedback-search.mjs'
 import {random} from './ana-stability.mjs'
 import {sensors} from '../src/engine/ana/ctrnn-gpu.js'
@@ -45,7 +45,7 @@ export function judge(ticket,path,blocks){
   const up=s=>abduct.reduce((a,j)=>a+Math.max(0,s.x[j]-.05),0)/2,part=[...path.slice(120,190),...path.slice(-120)]
   const arms=Math.min(1,2*part.reduce((a,s)=>a+up(s),0)/part.length)
   if(ticket.request)return {kind:'request',fall:m.fall,arms,task:requested({ticket,path},blocks).task-2*arms}
-  const tail=measure(path.slice(-720),30).stance/3
+  const tail=path.slice(-720).filter(s=>inside(s.physics)).length/720
   return {kind:ticket.id.split('-')[0],fall:m.fall,last:m.last,arms,task:f<0?5+3*Math.min(1,tail)+2*m.last-2*arms:5*alive-2*arms}
 }
 const mean=x=>x.reduce((a,b)=>a+b,0)/x.length

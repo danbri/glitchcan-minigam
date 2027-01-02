@@ -88,7 +88,7 @@ const practices={mixed:conditions,shoves,outdoors,requests}
 const bell=x=>1/(1+x*x)
 // Sideways head tilt in radians. The sensor cell adds 0.1 of its own value.
 const headZ=sensors.indexOf('Head gravity Z'),sideways=s=>Math.asin(Math.max(-1,Math.min(1,s.x[headZ]/1.1)))
-const inside=p=>p.head<.003&&p.selfHead<.003&&p.digits<.15&&p.right>.06&&p.left>.06&&p.right+p.left>.55&&p.other<.015&&
+export const inside=p=>p.head<.003&&p.selfHead<.003&&p.digits<.15&&p.right>.06&&p.left>.06&&p.right+p.left>.55&&p.other<.015&&
   p.hip>.80&&p.com>.86&&p.up>.93&&p.speed<.18&&p.spin<.5&&p.slip<.2&&p.offset<.14
 export const down=paths=>paths.every(p=>p.at(-1).physics.hip<.5)
 export function measure(path,blocks){
