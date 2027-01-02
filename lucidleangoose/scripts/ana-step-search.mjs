@@ -1,7 +1,8 @@
 // CMA-ES on the step gains only. The balance gains stay fixed, and the step
 // cells are silent without a request, so the standing skills do not change.
 // Design, score and results: docs/people-body/proprioception/stepping.md
-//   CHROMIUM=... node scripts/ana-step-search.mjs search <dir> <seed> <generations> <blocks> <start.json> [sigma]
+//   CHROMIUM=... node scripts/ana-step-search.mjs search <dir> <seed> <generations> <blocks> <start.json> [sigma] [step|pair]
+// pair: two bodies for each candidate, changed in each generation, in place of six.
 import {readFileSync,existsSync,mkdirSync} from 'node:fs'
 import {join} from 'node:path'
 import {openLab} from './ana-feedback-cma.mjs'
@@ -26,7 +27,7 @@ export function gains(x,from,names=keys){
   })
   return {g,outside}
 }
-export const bodies=(seed,from=5)=>quiet(seed,6).map((t,i)=>({...t,id:'step-'+i,request:{goals:{step:i<4?1:.8},from,to:999}}))
+export const bodies=(seed,from=5,n=6)=>quiet(seed,6).slice(0,n).map((t,i)=>({...t,id:'step-'+i,request:{goals:{step:i<4?1:.8},from,to:999}}))
 // At most 10 points: 3 for staying up, 2 for unloading each foot in every 2.5 s,
 // 4 for alternating lifts of .1 to .6 s (full at one lift each second), 1 for posture.
 export function judge(path,blocks,from=120){
@@ -47,17 +48,18 @@ const mean=x=>x.reduce((a,b)=>a+b,0)/x.length
 export const brief=r=>({score:.85*mean(r.map(x=>x.task))+.15*Math.min(...r.map(x=>x.task)),falls:r.filter(x=>x.fall!==null).length,
   lifts:mean(r.map(x=>x.lifts)),right:mean(r.map(x=>x.right)),credit:mean(r.map(x=>x.credit)),unload:mean(r.map(x=>x.unload))})
 export const text=o=>`${o.score.toFixed(2)} falls ${o.falls} lifts ${o.lifts.toFixed(1)} (right ${o.right.toFixed(1)}) credit ${o.credit.toFixed(2)} unload ${o.unload.toFixed(2)}`
-export const trial=async(lab,g,seed,blocks)=>(await lab.record(wire(reference(),g),bodies(seed),blocks,walkDown)).map(r=>judge(r.path,blocks))
+export const trial=async(lab,g,seed,blocks,n=6)=>(await lab.record(wire(reference(),g),bodies(seed,5,n),blocks,walkDown)).map(r=>judge(r.path,blocks))
 
-async function search(dir,seed,generations,blocks,file,sigma=.6){
+async function search(dir,seed,generations,blocks,file,sigma=.6,practice='step'){
+  const n=practice==='pair'?2:6
   mkdirSync(dir,{recursive:true})
   const save=join(dir,'step-'+seed+'.json'),from=JSON.parse(readFileSync(file)).gains
   const run=existsSync(save)?JSON.parse(readFileSync(save)):{seed,keys,from,es:cma.create(keys.length,{sigma,lambda:12,seed}),history:[]}
-  const labs=await Promise.all([0,1,2,3].map(()=>openLab()))
+  const labs=await Promise.all([0,1,2,3].map(()=>openLab(n)))
   try{
     while(run.es.generation<generations&&!existsSync(join(dir,'STOP'))){
       const t=Date.now(),g=run.es.generation,xs=cma.ask(run.es),controls=g%4?[]:[run.es.mean]
-      const out=await pooled(labs,[...controls,...xs],async(lab,x)=>{const v=gains(x,run.from,run.keys);return {outside:v.outside,...brief(await trial(lab,v.g,1000*seed+g,blocks))}})
+      const out=await pooled(labs,[...controls,...xs],async(lab,x)=>{const v=gains(x,run.from,run.keys);return {outside:v.outside,...brief(await trial(lab,v.g,1000*seed+g,blocks,n))}})
       const trials=out.slice(controls.length)
       run.es=cma.tell(run.es,xs,trials.map(o=>.05*o.outside-o.score))
       run.history.push({generation:g,blocks,...(controls.length?{mean:out[0]}:{}),trials,sigma:run.es.sigma,seconds:(Date.now()-t)/1000})
@@ -70,5 +72,5 @@ async function search(dir,seed,generations,blocks,file,sigma=.6){
 if(import.meta.main){
   const [, ,mode,...a]=process.argv
   if(mode!=='search')throw Error('search')
-  search(a[0],+a[1],+a[2],+a[3],a[4],a[5]?+a[5]:undefined).catch(e=>{console.error(e);process.exit(1)})
+  search(a[0],+a[1],+a[2],+a[3],a[4],a[5]?+a[5]:undefined,a[6]).catch(e=>{console.error(e);process.exit(1)})
 }
