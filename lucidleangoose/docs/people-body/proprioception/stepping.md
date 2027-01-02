@@ -90,3 +90,11 @@ This is a first, modest level: unequal steps are acceptable. The next level will
 Seed 140 stopped improving after 20 generations (average about 4, from 3.3): no falls in most centre checks, but lifts almost only on the right. The resting leg commands are unequal (right adductor 0.17, left 0.07; right vasti about 0.10, left 0.15 to 0.21). `even` moves both legs to their mean command.
 
 With `even` 1, `stepBias` 0.1, `stepGate` 1.7 the reference body made R 0.22 s / 11 mm, L 0.38 / 13, L 0.23 / 13, R 0.12 / 3. The trace shows complete weight transfer (0.9 to 1.0 body weight on the standing foot) and landing with load. She then fell **backwards** at 4.8 s: each lifted foot lands in front of her, and her mass centre ends up behind her feet. `stepLean` moves the forward target during a request. By hand it keeps the feet 11 to 13 cm apart, but it also makes the lifts smaller. Searches: seeds 150 to 158 from `start-even.json`, 25 gains.
+
+## Step-1: held-out test failed, not published
+
+The centres of six searches on six new development bodies (seed 971001) gave seed 116 as the best start: 3 falls, 4 of 6 lift each foot clearly. Of 12 single changes, `stepWide` 0.1 was best, and it held on other development bodies (971002, 971003: 2 falls in 12, 11 of 12 lift each foot). `stepPulse` (weight transfer in separate pulses) made single support 0.7 s long, and all 8 trials fell.
+
+Held-out test ([data](cma/step-1-steps.json), seeds 970001 and 970002): **3 falls in 12, limit 2. Each foot clear in 12 of 12.** So [step-1](feedback-step-1.json) is not published, and these seeds are now used. The next candidate must use new held-out seeds (970003, 970004).
+
+All bodies make two good steps (right 11 to 16 mm, left 5 to 20 mm). Then the feet are about 65 mm apart and the third step comes 2 to 3 s late. The falls are all at 7.2 to 7.4 s. Next searches start from step-1 (`start-first.json`, seeds 161 to 168, all 26 gains).
