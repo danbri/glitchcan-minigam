@@ -72,3 +72,15 @@ The searches with the old wiring (seeds 71 to 104) settled on a sway without lif
 [Codex, second report](twin-intel.md): the feet come from 155 to about 70 mm apart during the first lift, and the later lifts are then shallow. Also, a request at 0.5 s makes the reference body fall at 4.3 s, and a request at 1 s does not. So practice requests now start at 1 s.
 
 `stepWide` makes both hip abductors work during a request (and the adductor less). Lifts are now 4 to 15 cm high, but single support is too long (0.8 s and more) and she falls after 4 to 7 s. With a faster rhythm (`stepTime` 0.2) she made five lifts and fell at 7.2 s. Searches: seeds 131 to 138 from `start-wide.json`, 21 gains.
+
+## Body speed in the lift, and the test rule for step-1
+
+`liftSpeed`: the lifted leg stays up while the body moves away from it and comes down when the body returns. `stepSpeed`: the same speed can advance the rhythm. Seeds 140 to 144, 23 gains, from `start-speed.json`. Codex made 144 matched trials ([report](twin-mechanism.md)): there is enough lifting force; braking and landing are the limits.
+
+Rule, written on 2 January 2027 before any test of a candidate. Step-1 replaces stand-6 on the live page if:
+
+1. **Standing is not worse.** On the stand-6 conditions: 24 new bodies, 30 s and push ladder 0 falls each, wind at most 9 of 24, all quiet bodies in stance at the end, and no fall in 12 `left` and `right` requests (seeds 960007, 960008).
+2. **Stepping works on new bodies.** 12 varied bodies (`quiet(970001,6)`, `quiet(970002,6)`), full `step` request from 1 s to the end of an 8 s trial: at most 2 falls, and at least 9 of 12 lift **each** foot at least once for 0.1 s or more and 5 mm or more.
+3. A picture of the built page shows no new fault.
+
+This is a first, modest level: unequal steps are acceptable. The next level will ask for regular alternating steps and a stop on release.
