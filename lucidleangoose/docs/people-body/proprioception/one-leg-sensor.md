@@ -36,3 +36,12 @@ so the free side of the pelvis drops.
 `level` in `scripts/ana-feedback-lateral.mjs` adds pelvis roll and pitch control through the standing hip, active only while the other leg is lifted. Cells 75, 89, 57, 91 (roll),
 18 and 44 (pitch). Eight hand settings on `holds(980003)` scored 5.90 to 6.35 against 6.44 without it, so it must be tuned together with the other gains.
 Practice `level` in `scripts/ana-arm-search.mjs` does this. Seeds 271 to 278 on GitHub and 270 here start from `cma/centre-246.json` or `centre-248.json`.
+
+## Engine checks (2 January 2027, 14:30 UTC)
+On the sources with the faster solver and the corrected sensor:
+
+- `npm run audit:ana-direct`, browser WebGPU in software: passed, with the Lean step (`live_pulses` uses no axioms). 150 outputs, each changes the force of its own
+  muscle only; leak 0, drift 0, largest sensor error 1.1e-7.
+- `tests/ana-*.test.js` and `tests/holosuite*.test.js`: the same 12 failures before and after the changes. One more, "internal muscle effort enters
+  the joint rows", compared the text of the old contact loop; it now checks the new loop, with one more negative case.
+- Not done: hardware WebGPU, and the picture of the built page.

@@ -15,13 +15,17 @@ test('internal muscle effort enters the joint rows and propagates through the ar
       'effort(j,next*r);',
       'work[id].matrix[nd*j+k]=pairing(axisOf(k),f);',
       'work[id].rhs[j]-=x*work[id].rhs[i];',
-      'velocity[j]+=dot(work[id].jac[start+j],f);',
+      // Contact impulse to joint speeds, along the linked nonzero entries of the row.
+      'while(j<nd){lete=work[id].jac[nd*n+j];velocity[j]+=dot(e.xyz,f);j=u32(e.w);}',
+      // Joint stop impulse to joint speeds.
+      'velocity[i]+=(*row).jac[i]*(next-old);',
       'save(velIndex(i),v);',
     ])assert.ok(code.includes(step),step)
   }
   check(mechanicsWGSL)
   assert.throws(()=>check(mechanicsWGSL.replace('rhs[j+6]+=t','rhs[j]+=t')),assert.AssertionError)
   assert.throws(()=>check(mechanicsWGSL.replace('rhs[j]-=x','rhs[j]-=0.')),assert.AssertionError)
+  assert.throws(()=>check(mechanicsWGSL.replace('velocity[j]+=dot(e.xyz,f)','velocity[j]+=0.')),assert.AssertionError)
 })
 
 test('independent intentions can be mixed, released and never name actuators',()=>{
