@@ -72,9 +72,17 @@ fn headFrame()->mat3x3f{
 }
 fn headPosition()->vec3f{return last3(headRow)+headFrame()*vec3f(.09,.105,0.);}
 ${retinaWGSL}
+// Middle of the stance. A foot in the air is not support, so when only one foot
+// carries weight, the other counts at its usual place beside it. With both feet
+// loaded this is the plain middle of the feet.
+// Why: docs/people-body/proprioception/one-leg-sensor.md
+fn stanceMiddle(weight:f32)->vec2f{
+ let on=smoothstep(vec2f(0.),vec2f(.06),vec2f(load(0),load(1))/weight);
+ let apart=vec2f(0.,.154);let right=foot(0).xz;let left=foot(1).xz;
+ return .5*(mix(left+apart,right,max(on.x,1.-on.y))+mix(right-apart,left,max(on.y,1.-on.x)));
+}
 fn interoception(){
  let mass=x(31);let weight=9.81*mass;
- let offset=vec(4).xz-.5*(foot(0).xz+foot(1).xz)-vec2f(.045,0.);
  let wind=transpose(headFrame())*vec3f(roomSense(3),0.,roomSense(4));
  let sound=transpose(headFrame())*(scene3(72)/roomSense(2)-headPosition());
  let amplitude=roomSense(75)/(1.+dot(sound,sound));
@@ -128,6 +136,7 @@ fn interoception(){
  // direction and progress towards the feet through the entire sit-up.
  let rising=mode==4u || x(1)-x(23)<.7;
  let scale=select(6.,1.4,rising);
+ let offset=vec(4).xz-select(stanceMiddle(weight),.5*(foot(0).xz+foot(1).xz),rising)-vec2f(.045,0.);
  // During the transfer the usual knee encoding clips every bend
  // over 1.2 rad to the same value. Map the full flexion range.
  let knees=vec2f(q(20),q(26));

@@ -23,9 +23,13 @@ const continuity='62d9b214af682678ac28579b28b2b1ebcb48d7fa4b487de81f593659354f4b
 // sums run in another order, so the last bits differ. Paired recordings of the
 // old and new sources: docs/people-body/proprioception/lab-speed.md
 const sparseRows='9310150cd0962612126fbab3db5ae15f5bee909dee387af59b2ff932453e65b8'
+// 2 January 2027, second change: a foot in the air no longer moves the middle of
+// the stance in the sensors `forward` and `side`. Paired recordings:
+// docs/people-body/proprioception/one-leg-sensor.md
+const stanceFoot='62b592ba6dcee67333f9f53dbdc1324b6df30c30e79a207e32925ffa923f39e7'
 export function materialize(state){
   const source=reference()
-  const compatible=state.version===version||(version===sparseRows&&[beforeContinuity,continuity].includes(state.version))
+  const compatible=state.version===version||(version===stanceFoot&&[beforeContinuity,continuity,sparseRows].includes(state.version))
   if(state.source!==digest(JSON.stringify(source))||!compatible||state.round!==policyRound)
     throw Error('Different source policy or recorder')
   // Recipes with lean and yaw gains name their own wiring.
