@@ -40,7 +40,7 @@ export function rate({ticket,path},blocks){
   return {points:50*share+middle+20*back+10*ease,upright:share,middle:middle/20,back,ease,fall:i<0?null:i/240}
 }
 export function tests(set){
-  const second=set==='heldout-2',held=set==='heldout'||second,base=second?952000:held?950000:981000,strong=second?[991001,991002,991003,991004,991005,991006,991007,991008,991009]:held?[990001,990002,990003,990004,990005,990006,990007,990008,990009]:[980011,980012,980013,980014],turn=second?11.25*Math.PI/180:held?0:22.5*Math.PI/180
+  const second=set==='heldout-2',third=set==='heldout-3',held=set==='heldout'||second||third,base=third?954000:second?952000:held?950000:981000,strong=third?[992001,992002,992003,992004,992005,992006,992007,992008,992009]:second?[991001,991002,991003,991004,991005,991006,991007,991008,991009]:held?[990001,990002,990003,990004,990005,990006,990007,990008,990009]:[980011,980012,980013,980014],turn=third?5.625*Math.PI/180:second?11.25*Math.PI/180:held?0:22.5*Math.PI/180
   const ring=(n,f)=>Array.from({length:n},(_,i)=>f(turn+2*Math.PI*i/n,i)),v=(a,m)=>[Math.cos(a)*m,Math.sin(a)*m],out=[]
   const add=(skill,blocks,tickets)=>{for(let i=0;i<tickets.length;i+=6)out.push({skill,blocks,tickets:tickets.slice(i,i+6)})}
   for(const k of held?[1,2,3,4]:[1,2])add('quiet',100,quiet(base+k,6).map((t,i)=>({...t,id:base+k+'-'+i})))
@@ -59,7 +59,7 @@ export function compare(a,b){
 }
 if(import.meta.main){
   const [, ,output,set,...files]=process.argv
-  if(!output||!['heldout','heldout-2','dev'].includes(set)||!files.length)throw Error('Give an output, heldout, heldout-2 or dev, and recipes')
+  if(!output||!['heldout','heldout-2','heldout-3','dev'].includes(set)||!files.length)throw Error('Give an output, heldout, heldout-2, heldout-3 or dev, and recipes')
   const name=f=>basename(f,'.json'),plan=tests(set),labs=await openLabs(+(process.env.LABS??4)),parts={}
   const jobs=files.flatMap(f=>plan.map((t,i)=>({f,i,...t}))).sort((a,b)=>b.blocks*b.tickets.length-a.blocks*a.tickets.length)
   await pooled(labs,jobs,async(lab,{f,i,skill,blocks,tickets})=>{

@@ -25,3 +25,20 @@ Random changes of 0.02 to all 379 weights keep the score (4.3 to 4.4 against 4.6
 Weights set by hand helped single pushes and lost the mixed test (1.7 against 4.6), so they are not used.
 
 Search 382 has the same trials and only the 27 old gains. It shows if more parameters help.
+
+## Rule for Stand 9, written on 2 January 2027 at 19:45 UTC, before any layer result
+1. `dev` chooses one candidate. `heldout-3` (bases 954000, strong pushes 992001 to 992009) runs once for it against Stand 8.
+2. It must score higher than Stand 8 on `heldout-3`, with no more falls in total and none in quiet standing.
+3. `SEED=993 node scripts/ana-push-limit.mjs`: at least 2 of 3 bodies stay up after **18 N s from the front**, the default push of the page, and no other direction loses more than one step of the list.
+4. The page check as for Stand 8.
+
+If 1, 2 and 4 pass and only 3 fails, it is a small gain: publish it, and say that the default push still knocks her over.
+
+Before this (three standard bodies, number still standing):
+
+| From | 12 | 15 | 18 | 21 | 24 |
+|---|---|---|---|---|---|
+| front | 3 | 1 | **0** | 0 | 0 |
+| back | 3 | 3 | 3 | 3 | 0 |
+| left | 3 | 3 | 0 | 1 | 0 |
+| right | 3 | 3 | 3 | 0 | 0 |
