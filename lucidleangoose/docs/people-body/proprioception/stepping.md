@@ -98,3 +98,37 @@ The centres of six searches on six new development bodies (seed 971001) gave see
 Held-out test ([data](cma/step-1-steps.json), seeds 970001 and 970002): **3 falls in 12, limit 2. Each foot clear in 12 of 12.** So [step-1](feedback-step-1.json) is not published, and these seeds are now used. The next candidate must use new held-out seeds (970003, 970004).
 
 All bodies make two good steps (right 11 to 16 mm, left 5 to 20 mm). Then the feet are about 65 mm apart and the third step comes 2 to 3 s late. The falls are all at 7.2 to 7.4 s. Next searches start from step-1 (`start-first.json`, seeds 161 to 168, all 26 gains).
+
+## Step-2: passed the written test, but not published
+
+[Step-2](feedback-step-2.json) is the centre of Codex's search seed 123 (generation 45) with `stepGate` 2.45. It passed every number of the rule:
+
+| Part | Result | Limit |
+| --- | --- | --- |
+| Steps, seeds 970003 and 970004 ([data](cma/step-2-steps.json)) | 0 falls in 12, each foot clear in 12 | 2, and at least 9 |
+| New bodies, 30 s, pushes to 12 N s ([data](cma/step-2-heldout.json)) | 0 falls in 54, all in stance at the end | 0 |
+| Wind 3, 5, 7 m/s ([data](cma/step-2-wind.json)) | 0, 1 and 8 falls of 8 | 9 in total |
+| `left` and `right` requests (960007, 960008) | no falls | 0 |
+
+**The picture of the page (part 3) showed a fall.** The request on the page started at 2 s. Every practice and test trial had started it at exactly 1 s. Same bodies (971002), other start times:
+
+| Start | Falls of 6 | Each foot clear |
+| --- | ---: | ---: |
+| 1.0 s (practice) | 0 | 6 |
+| 1.2 s | 6 | 6 |
+| 1.5 s | 6 | 5 |
+| 2.0 s | 5 | 6 |
+| 3.0 s | 4 | 5 |
+
+So the searches learned one start condition: the body is still settling at 1 s, and always in the same way. All step results above for seeds 111 to 168 have this fault. Also, at the practised start, 5 of 6 bodies fall at 10 to 13 s when the request continues. Step-2 was never the live default.
+
+The replay check of the whole network also needed a change: over 10 s, rounding differences in the rhythm cells reach 2.9e-6 (limit 2e-6). The check now runs in segments of 8 ticks with the same limit, and prints the difference of the complete replay (commands: 2.2e-7).
+
+### New practice and new rule, written before the next candidate
+
+Practice: a random start from 1 to 3 s for each body (seeds 171 and later), 28 gains. The rule for a stepping version is now:
+
+1. Standing, pushes, wind and requests as before.
+2. 24 bodies (`quiet(970005..970008, 6)`) with starts at 1, 1.7, 2.3 and 3.1 s (one seed each), `step` 1 for 7 s: at most 4 falls, and at least 18 lift each foot clearly (0.1 s and 5 mm).
+3. Release after 3 s, 6 bodies, start at 2 s: at most 1 fall in the next 5 s.
+4. The page with a request at 2 s for 4 s: no fall, and no new fault in the picture.

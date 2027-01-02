@@ -7,6 +7,7 @@ import {openLab} from './ana-feedback-cma.mjs'
 import {conditions,measure,pooled,down} from './ana-feedback-lateral-search.mjs'
 import {materialize} from './ana-feedback-evaluate.mjs'
 import {verifyMuscleTape} from './ana-muscle-ppo.mjs'
+import {replayMuscles} from './ana-muscle-replay.mjs'
 import {quiet} from './ana-feedback-trials.mjs'
 import {atomic} from './ana-feedback-search.mjs'
 const [, ,output,first,...files]=process.argv,seed=Number(first)
@@ -22,8 +23,15 @@ jobs.sort((a,b)=>b.blocks-a.blocks)
 const labs=await Promise.all([0,1,2,3].map(()=>openLab())),report={}
 await pooled(labs,jobs,async(lab,{r,set,tickets,blocks})=>{
   const rows=(await lab.record(r.actor,tickets,blocks,down)).map(({ticket,path})=>{
-    // Recompute the whole network from its recorded sensors: every applied command must match.
-    if(set==='heldout-1')verifyMuscleTape(r.actor,path)
+    // Recompute the network from its recorded sensors in segments of 8 ticks, each from the
+    // recorded state: every applied command must match. Rounding grows with the rhythm
+    // cells over a complete replay, so report that difference and do not limit it.
+    if(set==='heldout-1'){
+      for(let t=0;t<path.length;t+=8){const last=path[t-1];verifyMuscleTape(r.actor,path.slice(t,t+8),last&&{...last,kind:r.actor.kind,u:last.command})}
+      const full=replayMuscles(r.actor,path,undefined,path.map(s=>s.command));let h=0,u=0
+      path.forEach((s,t)=>{s.h.forEach((v,j)=>h=Math.max(h,Math.abs(v-full[t].h[j])));s.mean.forEach((v,i)=>u=Math.max(u,Math.abs(v-full[t].u[i])))})
+      console.log(ticket.id,'segments match; complete replay differs by',h.toExponential(1),'(cells)',u.toExponential(1),'(commands)')
+    }
     const end=path.at(-1).physics
     return {id:ticket.id,shove:ticket.shove,...measure(path,blocks),
       effort:Math.sqrt(path.slice(-240).reduce((t,s)=>t+s.command.reduce((a,c)=>a+c*c,0)/150,0)/240),

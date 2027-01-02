@@ -11,6 +11,7 @@ import {quiet,reference} from './ana-feedback-trials.mjs'
 import {lifts,walkDown,width,readerFor} from './ana-step-trial.mjs'
 import {pooled} from './ana-feedback-lateral-search.mjs'
 import {atomic} from './ana-feedback-search.mjs'
+import {random} from './ana-stability.mjs'
 import * as cma from './ana-cma.mjs'
 
 // Size of one search unit, and the allowed range.
@@ -18,7 +19,7 @@ const plan={stepShift:[.12,0,1.5],stepTime:[.07,.05,.8],stepTurn:[.25,.3,3],step
   stepGate:[.5,0,2.9],liftHip:[.12,0,1],liftKnee:[.1,0,1],liftToe:[.1,0,1],liftVasti:[.06,-.3,.5],liftCalf:[.08,-.3,.5],
   pressVasti:[.08,-.2,.8],pressHip:[.08,-.2,.8],stepBias:[.05,-.5,.5],
   liftRectus:[.08,-.3,1],liftGastroc:[.08,-.5,.6],liftGlute:[.06,-.2,.6],stepSense:[.3,-2,3],liftAbduct:[.1,-.2,1],stepWide:[.06,-.1,.8],liftAdduct:[.06,-.2,.5],
-  liftSpeed:[1,-3,6],stepSpeed:[1,-5,5],stepLean:[.08,-.3,1],even:[.3,0,1.5]}
+  liftSpeed:[1,-3,6],stepSpeed:[1,-5,5],stepLean:[.08,-.3,1],even:[.3,0,1.5],stepGuard:[.2,-.5,1.5],stepLeft:[.2,-1,1]}
 export const keys=Object.keys(plan)
 // A missing gain that follows another one (null default) must be written out.
 const need=(from,k)=>{const v=from[k]??stepDefaults[k];if(!Number.isFinite(v))throw Error('Start file needs '+k);return v}
@@ -30,9 +31,13 @@ export function gains(x,from,names=keys){
   })
   return {g,outside}
 }
-// The request starts at 1 s, after she has settled. Seeds to 118 used .5 s.
-export const begin=10
-export const bodies=(seed,from=begin,n=6)=>quiet(seed,6).slice(0,n).map((t,i)=>({...t,id:'step-'+i,request:{goals:{step:i<4?1:.8},from,to:999}}))
+// The request starts at a random time from 1 to 3 s for each body. Seeds to 118
+// used .5 s and seeds to 168 used 1 s: that gave gains which fell at any other start.
+export const begin=10 // the fixed start of seeds 123 to 168
+export const bodies=(seed,from=null,n=6)=>{
+  const draw=random((seed^0x5bd1e995)>>>0)
+  return quiet(seed,6).slice(0,n).map((t,i)=>({...t,id:'step-'+i,request:{goals:{step:i<4?1:.8},from:from??10+Math.floor(21*draw()),to:999}}))
+}
 // At most 10 points: 2 for staying up, 2 for unloading each foot in every 2.5 s
 // (most of it below .15 body weight), 5 for alternating lifts of .1 to .6 s (full
 // at one lift each second; a second foot doubles the value), 1 for posture.
@@ -58,7 +63,7 @@ const mean=x=>x.reduce((a,b)=>a+b,0)/x.length
 export const brief=r=>({score:.85*mean(r.map(x=>x.task))+.15*Math.min(...r.map(x=>x.task)),falls:r.filter(x=>x.fall!==null).length,
   lifts:mean(r.map(x=>x.lifts)),right:mean(r.map(x=>x.right)),credit:mean(r.map(x=>x.credit)),unload:mean(r.map(x=>x.unload))})
 export const text=o=>`${o.score.toFixed(2)} falls ${o.falls} lifts ${o.lifts.toFixed(1)} (right ${o.right.toFixed(1)}) credit ${o.credit.toFixed(2)} unload ${o.unload.toFixed(2)}`
-export const trial=async(lab,g,seed,blocks,n=6)=>(await lab.record(wire(reference(),g),bodies(seed,begin,n),blocks,walkDown)).map(r=>judge(r.path,blocks,24*begin,readerFor(r.ticket)))
+export const trial=async(lab,g,seed,blocks,n=6)=>(await lab.record(wire(reference(),g),bodies(seed,null,n),blocks,walkDown)).map(r=>judge(r.path,blocks,24*r.ticket.request.from,readerFor(r.ticket)))
 
 async function search(dir,seed,generations,blocks,file,sigma=.6,practice='step'){
   const n=practice==='pair'?2:6
@@ -75,7 +80,7 @@ async function search(dir,seed,generations,blocks,file,sigma=.6,practice='step')
       run.history.push({generation:g,blocks,...(controls.length?{mean:out[0]}:{}),trials,sigma:run.es.sigma,seconds:(Date.now()-t)/1000})
       atomic(save,run)
       console.log('gen',g,...(controls.length?['| mean',text(out[0])]:[]),'| average',mean(trials.map(o=>o.score)).toFixed(2),'| best',text(trials.reduce((a,b)=>b.score>a.score?b:a)),
-        '| sigma',run.es.sigma.toFixed(2),((Date.now()-t)/1000).toFixed(0)+'s','|',JSON.stringify(Object.fromEntries(keys.map(k=>[k,+gains(run.es.mean,run.from).g[k].toFixed(2)]))))
+        '| sigma',run.es.sigma.toFixed(2),((Date.now()-t)/1000).toFixed(0)+'s','|',JSON.stringify(Object.fromEntries(run.keys.map(k=>[k,+gains(run.es.mean,run.from,run.keys).g[k].toFixed(2)]))))
     }
   }finally{await Promise.all(labs.map(l=>l.close()))}
 }
