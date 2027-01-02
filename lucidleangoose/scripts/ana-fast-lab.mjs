@@ -55,7 +55,11 @@ const finite=data=>{let z=0;for(let i=0;i<data.length;i++)z+=data[i]*0;return z=
 const still=muscleNoise(null,0) // no exploration noise: the same block for every body
 
 // The same source changes as the practice page, for modules imported with ?lab.
-const patches={'motor-gpu.js':traceMotor,'ctrnn-gpu.js':traceMuscles,'anatomy-gpu.js':traceImpulse}
+// SHARED=1: the solver velocity in workgroup memory in place of thread-private memory. An experiment.
+const shareVelocity=t=>process.env.SHARED!=='1'?t:t.replace('var<private> velocity:array<f32,nd>;','var<workgroup> velocity:array<f32,nd*lanes>;var<private> own:u32;')
+  .replace(/velocity\[u32\((\w)\.(\w)\)\]/g,'velocity[own+u32($1.$2)]').replace('{velocity[j]=','{velocity[own+j]=').replace('var v=velocity[i]','var v=velocity[own+i]')
+  .replace(/(fn integrate\([^{]*\{)/,'$1own=nd*lane;')
+const patches={'contacts-gpu.js':shareVelocity,'motor-gpu.js':traceMotor,'ctrnn-gpu.js':traceMuscles,'anatomy-gpu.js':traceImpulse}
 registerHooks({
   resolve(s,c,next){const r=next(s,c);return c.parentURL?.endsWith('?lab')&&/\/src\/engine\/ana\/[a-z-]+\.js$/.test(r.url)?{...r,url:r.url+'?lab'}:r},
   load(u,c,next){
@@ -68,7 +72,7 @@ async function start(){
   const {create,globals}=await import(pathToFileURL(process.env.DAWN).href)
   for(const [k,v] of Object.entries(globals))globalThis[k]??=v
   const {motorBatch,studioActor}=await import('../src/engine/ana/motor-gpu.js?lab')
-  const gpu=create([]),adapter=await gpu.requestAdapter({powerPreference:'high-performance'})
+  const gpu=create((process.env.TOGGLES??'').split(',').filter(Boolean).map(t=>'enable-dawn-features='+t)),adapter=await gpu.requestAdapter({powerPreference:'high-performance'})
   held.push(gpu)
   if(!adapter)throw Error('No WebGPU adapter')
   const {maxBufferSize,maxStorageBufferBindingSize}=adapter.limits
