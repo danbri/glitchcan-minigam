@@ -260,3 +260,15 @@ stand on the right foot is 1.7 s (0.9 to 1.1 s before). She still falls in every
 
 The old score also paid more for a stand without a lift than for a lift with a late fall. It now pays 5.5 of 10 points for time on one foot.
 Searches 221 to 228: 33 gains, starts `start-holds-a.json` and `start-holds-b.json`.
+
+### Rule for stage 1, arms (written 2 January 2027, before the results of seeds 201 to 208)
+Choose the candidate on development seeds 980011 to 980016 only. Then run each part once on the chosen candidate. It replaces
+stand-6 as the live default, with the name Stand 7, only if every part is true:
+
+1. `ana-arm-evaluate.mjs`, seeds 990001 to 990009 (36 cases, new bodies, pushes of 11 to 20 N s and wind of 5 to 7.5 m/s): at least
+   4 falls fewer than stand-6 in the same cases.
+2. `ana-stand-evaluate.mjs`, first seed 950000: no fall in quiet trials, in 30 s trials or after pushes of 5 to 12 N s, and a strict
+   stance at the end at least as often as stand-6, with a margin of two trials.
+3. `ana-wind-evaluate.mjs`, 3, 5 and 7 m/s: at most 9 falls in 24, the number of stand-6.
+4. `ana-weight-transfer.mjs`, seeds 960007 and 960008: no fall.
+5. The arms hang down in quiet standing, and the picture of the built page shows no new fault.
