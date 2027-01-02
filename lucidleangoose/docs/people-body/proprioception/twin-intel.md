@@ -71,3 +71,31 @@ segments and activation histories passed.
 node scripts/ana-foot-record.mjs /tmp/ana-twin 8160 twin
 node scripts/ana-twin-trace.mjs /tmp/ana-twin
 ```
+
+## Seed 121 benchmark
+
+[Checkpoint after generation zero](cma/step-121.json). The 26-lane
+Intel run took **166.40 s** from adapter readiness (after reset) through
+scoring and CMA update, with 159.31 s between the first and last data
+blocks. This is slower than Claude's estimate of 150 s per generation
+on the software runners. The code leaves the original step search
+unchanged. In the recorder only, pack one neural parameter array per
+pair and offset neural reads by floor(row/2) times the parameter count.
+Body and solver code, integration rate and reward are unchanged.
+
+20 of 24 candidate lanes fell, as did both control lanes. With the
+search cue at 0.5 s the reference control fell at 4.292 s, in contrast
+to the successful 8 s hold when cued at 1 s. The unperturbed pair scored
+3.212, best candidate pair 3.846 with one fall. Every motor of every lane
+was checked against its own weights and recorded hidden state. Largest
+readout error 1.16e−7 and activation error 3.22e−8. This verifies the
+assigned command calculation, not an independent full recurrent replay.
+
+To run one generation, open the printed address in hardware Chrome.
+The directory must be new. Pass the previous step-121.json as the third
+argument (after the port) to resume. The generation timer excludes
+starting the server and opening the tab.
+
+```sh
+node scripts/ana-step-pair-gpu.mjs /tmp/ana-pair 8161
+```

@@ -5,7 +5,7 @@ import {randomBytes} from 'node:crypto'
 import {join} from 'node:path'
 import {digest} from './ana-hardware-host.mjs'
 
-export function serveAudit({dir,port,actors,plan,capture,files,runner,version,probe,sizeAt,hours=1,reduceBlock}){
+export function serveAudit({dir,port,actors,plan,capture,files,runner,version,probe,sizeAt,hours=1,reduceBlock,onAdapter}){
   if(!/^\d{4,5}$/.test(port)||!(hours>0&&hours<=10))throw Error('Invalid port or time limit')
   const token=randomBytes(24).toString('hex'),origin='http://localhost:'+port
   mkdirSync(dir)
@@ -39,6 +39,7 @@ export function serveAudit({dir,port,actors,plan,capture,files,runner,version,pr
     if(path==='/error'){console.error(bytes.toString().slice(0,500));res.end();process.exitCode=1;server.close();return}
     if(path==='/adapter'&&!adapter){
       adapter=bytes.toString()
+      onAdapter?.()
       console.log(adapter)
       writeFileSync(join(dir,'plan.json'),JSON.stringify({...plan,version,probe,adapter,actors:actors.map(a=>digest(JSON.stringify(a)))}))
       return res.end()
