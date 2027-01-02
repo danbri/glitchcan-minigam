@@ -13,7 +13,10 @@ export function checkDirectPolicy(controller=directMotorWGSL,mechanics=mechanics
   assert.match(shader,/let dst=row\*154u;/)
   assert.match(shader,/let k=76320u\+i\*127u;/)
   assert.match(shader,/u=motorNode\(i\)/)
-  assert.match(shader,/1\.-exp\(-neuralStep\(\)\/neural\[p\+1\]\)/)
+  // All reads, including the actuator time constant, use this body's network.
+  assert.match(shader,/net=\(row\*95370u\)%arrayLength\(&neural\);/)
+  assert.doesNotMatch(shader,/\bneural\[(?!net\+)/)
+  assert.match(shader,/1\.-exp\(-neuralStep\(\)\/neural\[net\+p\+1\]\)/)
   assert.match(shader,/state\[adjust\+i\]=u;/)
   assert.match(shader,/fn neuralStep\(\)->f32\{return dt\*sqrt\(roomSense\(2\)\);\}/)
   assert.deepEqual(mechanics.match(/\bdrives\[.*?\]/g),['drives[(muscleCount+4)*id+i]'])
