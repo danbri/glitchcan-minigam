@@ -15,22 +15,27 @@ const F=sensors.indexOf('forward'),Z=sensors.indexOf('side'),mean=x=>x.reduce((a
 // A bank of 256 body variants that all generations share, so each is built only once.
 let bank;const variant=i=>(bank??=Array.from({length:43},(_,k)=>quiet(1000+k,6)).flat())[i%256]
 const polar=(a,m)=>[Math.cos(a)*m,Math.sin(a)*m]
-function mixed(seed,plan){
+function mixed(seed,plan,level=1){
   const r=random(Math.imul(seed+7,0x9e3779b1)>>>0),turns={}
   return plan.map(([kind,i,n],k)=>{
     const t={...variant(Math.floor(256*r())),id:kind+'-'+k},from=5+Math.floor(5*r()),q=r(),turn=(turns[kind]??=2*Math.PI*r())+(i+.5*(r()-.5))*2*Math.PI/n,side=i%2?'left':'right'
     if(kind==='push')return {...t,shove:{block:from,impulse:polar(turn,3+9*q)}}
-    if(kind==='strong')return {...t,shove:{block:from,impulse:polar(turn,11+7*q)}}
-    if(kind==='wind')return {...t,wind:{block:from,force:polar(turn,windForce(3+4*q))}}
+    if(kind==='strong')return {...t,shove:{block:from,impulse:polar(turn,level*(11+7*q))}}
+    if(kind==='wind')return {...t,wind:{block:from,force:polar(turn,windForce(level*(3+4*q)))}}
     if(kind==='shift')return {...t,request:{goals:{[side]:.35+.6*q},from,to:i%4<2?32:from+10}}
+    if(kind==='switch')return {...t,request:{goals:{[side]:.35+.6*q},from:3,to:11,then:{goals:{[side==='left'?'right':'left']:.35+.6*r()},to:19}},
+      ...(i%4<2?{shove:{block:9+Math.floor(12*r()),impulse:polar(2*Math.PI*r(),level*(2+5*r()))}}:{})}
     if(kind==='lift')return {...t,request:{goals:{[side]:.85+.15*q,steady:1},from,to:i%4<2?32:from+14}}
     return t
   })
 }
 const many=(kind,n)=>Array.from({length:n},(_,i)=>[kind,i,n])
 export const reactions=seed=>mixed(seed,[...many('push',10),...many('strong',5),...many('wind',4),...many('shift',4),...many('quiet',1)])
-// For a controller that already corrects ordinary pushes.
-export const hard=seed=>mixed(seed,[...many('strong',14),...many('push',3),...many('wind',3),...many('shift',3),...many('quiet',1)])
+// Pushes, wind and nudges that grow with the level. 1 is the strength of `reactions`; the search changes the level.
+// `switch`: weight on one leg, then on the other, then release. Half get a nudge during or just after the change.
+export const ramp=(seed,level=1)=>mixed(seed,[...many('strong',8),...many('push',3),...many('wind',5),...many('switch',7),...many('quiet',1)],level)
+// Few falls of the centre: harder. Many: easier. One step is small, because one generation is a noisy measurement.
+export const nextLevel=(level,falls)=>+Math.max(.6,Math.min(4,level+(falls<=2?.04:falls>=5?-.04:0))).toFixed(3)
 export const legs=seed=>mixed(seed,[...many('lift',12),...many('shift',4),...many('push',6),...many('strong',2)])
 
 // 1 for a calm body at the end of the trial: low speed, low spin and an upright trunk over the last .5 s.
@@ -41,11 +46,20 @@ export function quick(ticket,path){const r=first(ticket,path),c=calm(path);retur
 // 0 to 10 points for each body. The state is the mass centre moved ahead by its speed: it leaves
 // its rest at once in a push, and it returns only when the muscles already act.
 function first(ticket,path){
-  const kind=ticket.id.split('-')[0],event=ticket.shove?.block??ticket.wind?.block??ticket.request?.from,down=path.findIndex(s=>s.physics.hip<.6),end=path.length
+  const kind=ticket.id.split('-')[0],event=ticket.request?.from??ticket.shove?.block??ticket.wind?.block,down=path.findIndex(s=>s.physics.hip<.6),end=path.length
   const at=s=>reach({x:s.x[F]/6,z:s.x[Z]/6,vx:s.physics.vx,vz:s.physics.vz,height:s.physics.com}),fell=down>=0
   const up=t=>!fell||t<down-48 // the last .2 s before the hip is below .6 m already count as a fall
   if(event===undefined){let a=0;for(let t=120;t<end;t++)a+=up(t)?clip(path[t].physics.speed/.15):1;return {kind,fell,points:10*(1-a/(end-120))}}
   const a=24*event,stop=ticket.request?Math.min(end,24*ticket.request.to):end
+  if(kind==='switch'){
+    // Load on the asked leg in both phases, .3 s after each change. Calm at the end comes from `quick`.
+    const r=ticket.request;let error=0,n=0
+    for(const [goals,from,to] of [[r.goals,r.from,r.to],[r.then.goals,r.to,r.then.to]]){
+      const [side,level]=Object.entries(goals)[0]
+      for(let t=24*from+72;t<24*to;t++,n++){const p=path[t].physics;error+=up(t)?clip(Math.abs(p[side]/Math.max(.05,p.right+p.left)-.5-.4*level)/(.4*level)):1}
+    }
+    return {kind,fell,points:fell?0:10*(1-error/n)}
+  }
   if(ticket.request){
     const [side,level]=Object.entries(ticket.request.goals)[0],other=side==='right'?'left':'right'
     let error=0,n=0

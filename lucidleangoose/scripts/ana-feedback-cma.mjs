@@ -59,7 +59,8 @@ function pushAt(t,b){
   return p
 }
 // A request that starts and ends during a trial: ticket.request={goals,from,to}, in blocks.
-export const requestAt=(t,b)=>t.request&&b>=t.request.from&&b<t.request.to?t.request.goals:t.goals??{}
+// `then` is a second request that follows the first at once: weight on one leg, then on the other.
+export const requestAt=(t,b)=>{const r=t.request;return !r||b<r.from?t.goals??{}:b<r.to?r.goals:r.then&&b<r.then.to?r.then.goals:t.goals??{}}
 // The bodies of a finished trial: activation, requests and impulses must match the ticket.
 function checked(tickets,paths){
   return tickets.map((ticket,i)=>{

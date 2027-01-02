@@ -16,7 +16,7 @@ Setup: `scripts/hf-gpu.sh`. Speed: `scripts/ana-lab-speed.mjs`.
 | 8 | l4x1 | about 10 min, stopped | Packed solver rows: no gain |
 | sandbox | l4x1 | from 16:28 UTC | Shader experiments and long tests |
 
-Calculated from list prices, jobs 1 to 8 cost about 1.60 USD. What was learned: `skills/ana-gpu-lab/SKILL.md`.
+Calculated from list prices, jobs 1 to 8 cost about 1.60 USD. The sandbox had used about 1.80 USD at 18:45 UTC. What was learned: `skills/ana-gpu-lab/SKILL.md`.
 
 ## Job 2: Tesla T4, Vulkan driver 620.73.04
 Stand 6, 2 s of quiet standing. Hip height 0.961 m and foot load as on Mesa.
