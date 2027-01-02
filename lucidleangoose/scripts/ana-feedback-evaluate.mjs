@@ -27,9 +27,12 @@ const sparseRows='9310150cd0962612126fbab3db5ae15f5bee909dee387af59b2ff932453e65
 // the stance in the sensors `forward` and `side`. Paired recordings:
 // docs/people-body/proprioception/one-leg-sensor.md
 const stanceFoot='62b592ba6dcee67333f9f53dbdc1324b6df30c30e79a207e32925ffa923f39e7'
+// Third change: each solver round reads a contact row twice and not four times, with the
+// product of its own components stored. Same equations. Paired recordings: lab-speed.md
+const twoPass='a386775396cba4ca382704b9e5d4327da66c74ac4d851e797d266db4b4cc5292'
 export function materialize(state){
   const source=reference()
-  const compatible=state.version===version||(version===stanceFoot&&[beforeContinuity,continuity,sparseRows].includes(state.version))
+  const compatible=state.version===version||(version===twoPass&&[beforeContinuity,continuity,sparseRows,stanceFoot].includes(state.version))
   if(state.source!==digest(JSON.stringify(source))||!compatible||state.round!==policyRound)
     throw Error('Different source policy or recorder')
   // Recipes with lean and yaw gains name their own wiring.

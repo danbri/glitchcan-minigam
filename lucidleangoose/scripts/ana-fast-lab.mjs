@@ -11,7 +11,7 @@ import {registerHooks} from 'node:module'
 import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 import {traceMotor} from './ana-practice-page.mjs'
-import {traceImpulse,measures,physicalRow} from './ana-recovery.mjs'
+import {traceImpulse,measures} from './ana-recovery.mjs'
 import {traceMuscles,muscleBlock,muscleNoise} from './ana-muscle-ppo.mjs'
 import {bodies,loadBody} from './ana-cohort.mjs'
 import {interval,random} from './ana-stability.mjs'
@@ -26,9 +26,12 @@ at.goals=at.physical+measures.length
 const width=at.goals+intents.length
 if(width*interval!==muscleBlock)throw Error('The tape layout has changed')
 export const verified=new WeakSet()
+// The physical values by name, read from the recording: one object with 27 numbers for each tick filled the memory.
+class Physics{constructor(values){this.values=values}}
+measures.forEach((name,i)=>Object.defineProperty(Physics.prototype,name,{get(){return this.values[i]}}))
 function decode(data,start,body,first,physical,state){
   // One array for the block, with views for each tick: a new array for each field of each tick cost a fifth of the run in memory clean-up.
-  const kept=new Float32Array(interval*(features+5*M+intents.length));let end=0
+  const kept=new Float32Array(interval*(features+5*M+intents.length+measures.length));let end=0
   const keep=(from,n)=>{kept.set(data.subarray(from,from+n),end);end+=n;return kept.subarray(end-n,end)}
   const out=Array(interval),dt=secondsPerTick(physical[0]),slow=physical[2]*physical[3]
   for(let j=0;j<interval;j++){
@@ -44,7 +47,7 @@ function decode(data,start,body,first,physical,state){
     for(let i=0;i<M;i++)state.activation[i]=tick?data[a+4*i]:0
     state.command=command
     out[j]={body,tick,seconds:dt,live:!!data[k+2],mode:data[k+3],hand:data[k+4],recover:data[k+5],scale:data[k+6],
-      goals:keep(k+at.goals,intents.length),x:keep(k+at.x,features),local:keep(k+at.local,4*M),command,physics:physicalRow(data,k+at.physical)}
+      goals:keep(k+at.goals,intents.length),x:keep(k+at.x,features),local:keep(k+at.local,4*M),command,physics:new Physics(keep(k+at.physical,measures.length))}
   }
   return out
 }
@@ -75,7 +78,23 @@ async function start(){
   const capacity=+(process.env.BATCH??48),size=4*muscleBlock*capacity
   const practice=device.createBuffer({size,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST|GPUBufferUsage.COPY_SRC})
   const read=device.createBuffer({size,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
-  const make=bodies(new WebAssembly.Module(readFileSync(new URL('../src/engine/ana/controller.wasm',import.meta.url)))),conditions=new Map()
+  const wasm=new WebAssembly.Module(readFileSync(new URL('../src/engine/ana/controller.wasm',import.meta.url))),build=bodies(wasm),conditions=new Map()
+  // A new body takes 8 ms to build, and many trials use the same one. So keep the memory of
+  // each prepared body and copy it into an instance that an earlier trial released.
+  const images=new Map(),idle=[]
+  function make(spec){
+    const key=JSON.stringify(spec);let kept=images.get(key)
+    if(!kept){
+      const {runtime,condition}=build(spec)
+      kept={condition,memory:new Uint8Array(runtime.memory.buffer).slice()};idle.push(runtime)
+      if(images.size>=128)images.delete(images.keys().next().value)
+    }
+    images.delete(key);images.set(key,kept)
+    const runtime=idle.pop()??new WebAssembly.Instance(wasm,{}).exports,more=kept.memory.length-runtime.memory.buffer.byteLength
+    if(more>0)runtime.memory.grow(more/65536)
+    const all=new Uint8Array(runtime.memory.buffer);all.set(kept.memory);all.fill(0,kept.memory.length)
+    return {runtime,condition:kept.condition}
+  }
   function audit(w,frame,ledger){
     const {physical,spec,terrain}=conditions.get(w);let kg=0
     for(let i=0;i<ledger.length;i+=24)kg+=ledger[i]
@@ -123,7 +142,7 @@ async function start(){
         rows.forEach((a,i)=>a.job.paths[a.lane].push(...decode(data,i*muscleBlock,a.ticket.id,a.job.block*interval,a.condition.physical,a.job.state[a.lane])))
         for(const job of new Set(rows.map(a=>a.job))){
           if(++job.block<job.blocks&&!job.done?.(job.paths))continue
-          for(let i=rows.length-1;i>=0;i--)if(rows[i].job===job){batch.release(rows[i].runtime);conditions.delete(rows[i].runtime);rows.splice(i,1)}
+          for(let i=rows.length-1;i>=0;i--)if(rows[i].job===job){batch.release(rows[i].runtime);idle.push(rows[i].runtime);conditions.delete(rows[i].runtime);rows.splice(i,1)}
           job.paths.forEach(p=>verified.add(p))
           job.resolve(job.paths)
         }

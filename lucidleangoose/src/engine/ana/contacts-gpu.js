@@ -290,7 +290,7 @@ fn jacobians(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index)
        work[id].jac[start+i]+=vec4f(frame*(a.v+cross(a.w,q))*select(1.,-1.,side==1),0.);
      }
    }
-   var norm=vec3f(0.);var next=f32(nd);
+   var norm=vec3f(0.);var mixed=vec2f(0.);var next=f32(nd);
    loop{
      let i=distal(ends);if(i>=nd){break;}
      ends=climb(ends,i);let w=work[id].jac[start+i].xyz;
@@ -298,11 +298,11 @@ fn jacobians(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index)
      for(var j=parentOf(i);j<nd;j=parentOf(j)){
        work[id].jac[start+j]-=vec4f(work[id].matrix[nd*i+j]*w,0.);
      }
-     let v=w*work[id].di[i];norm+=v*v;
+     let v=w*work[id].di[i];norm+=v*v;mixed+=v.x*v.yz;
      // The fourth component links the nonzero entries, the root first.
      work[id].jac[start+i]=vec4f(v,next);next=f32(i);
    }
-   work[id].norm[n]=vec4f(max(norm,vec3f(1e-9)),next);work[id].lambda[n]=warm(n,c);
+   work[id].norm[n]=vec4f(max(norm,vec3f(1e-9)),next);work[id].cross[n]=mixed;work[id].lambda[n]=warm(n,c);
  }
 }
 // Each impulse updates all participating DOFs before the next row.
@@ -328,15 +328,17 @@ fn integrate(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index)
  }
  for(var roundIndex=0u;roundIndex<u32(m(7815));roundIndex++){
    for(var n=0u;n<count;n++){
-     let c=contact(n);let a=work[id].norm[n];let old=work[id].lambda[n];
+     let c=&work[id].candidate[work[id].selected[n]];let a=work[id].norm[n];let old=work[id].lambda[n];
      let raw=measure(n);
-     let normal=max(0.,old.x-(raw.x+c.bias+c.compliance*old.x)/(a.x+c.compliance));
+     let normal=max(0.,old.x-(raw.x+(*c).bias+(*c).compliance*old.x)/(a.x+(*c).compliance));
      if(normal==0. && old.x==0.){continue;}
-     if(normal!=old.x){applyImpulse(n,vec3f(normal-old.x,0.,0.));}
-     let limit=c.mu*normal;
-     var f=old.yz-measure(n).yz/max(a.y,a.z);
+     // The sliding speed after the normal impulse follows from the row itself, so each
+     // round reads the row twice and not four times.
+     let push=normal-old.x;
+     let limit=(*c).mu*normal;
+     var f=old.yz-(raw.yz+push*work[id].cross[n])/max(a.y,a.z);
      let amount=length(f);if(amount>limit){f*=limit/amount;}
-     applyImpulse(n,vec3f(0.,f-old.yz));
+     applyImpulse(n,vec3f(push,f-old.yz));
      work[id].lambda[n]=vec3f(normal,f);
    }
    // Release previous impulses when the contact no longer loads the stop.

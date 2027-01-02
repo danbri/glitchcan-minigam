@@ -39,7 +39,13 @@ export function gains(x){
   return {g,outside}
 }
 const module=new WebAssembly.Module(readFileSync(new URL('../src/engine/ana/controller.wasm',import.meta.url)))
-const create=bodies(module)
+const create=bodies(module),physicals=new Map()
+// The physical constants of a condition. To build the body takes 8 ms, so keep the result.
+function physicalOf(spec){
+  const key=JSON.stringify(spec)
+  if(!physicals.has(key)){if(physicals.size>=4096)physicals.clear();physicals.set(key,create(spec).condition.physical)}
+  return physicals.get(key)
+}
 
 // The stock recorder applies shoves only to the 'surprise' task, which also
 // changes the intent after a fall. Here the intent stays 'balance' throughout.
@@ -57,7 +63,7 @@ export const requestAt=(t,b)=>t.request&&b>=t.request.from&&b<t.request.to?t.req
 // The bodies of a finished trial: activation, requests and impulses must match the ticket.
 function checked(tickets,paths){
   return tickets.map((ticket,i)=>{
-    const path=paths[i],{physical}=create(ticket.condition).condition
+    const path=paths[i],physical=physicalOf(ticket.condition)
     if(!verified?.has(path))checkActivation(path,physical) // the fast lab checks each block as it arrives
     for(const s of path){
       const load=Math.hypot(...pushAt(ticket,Math.floor(s.tick/interval)))/interval
