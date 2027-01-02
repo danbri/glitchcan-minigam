@@ -15,17 +15,17 @@ test('internal muscle effort enters the joint rows and propagates through the ar
       'effort(j,next*r);',
       'work[id].matrix[nd*j+k]=pairing(axisOf(k),f);',
       'work[id].rhs[j]-=x*work[id].rhs[i];',
-      // Contact impulse to joint speeds, along the linked nonzero entries of the row.
-      'while(j<nd){lete=work[id].jac[nd*n+j];velocity[j]+=dot(e.xyz,f);j=u32(e.w);}',
+      // Contact impulse to joint speeds: all four entries of each packed group.
+      'velocity[u32(a.w)]+=dot(a.xyz,f);velocity[u32(b.w)]+=dot(b.xyz,f);velocity[u32(c.w)]+=dot(c.xyz,f);velocity[u32(d.w)]+=dot(d.xyz,f);',
       // Joint stop impulse to joint speeds.
-      'velocity[i]+=(*row).jac[i]*(next-old);',
+      'velocity[u32(a.y)]+=a.x*(next-old);velocity[u32(b.y)]+=b.x*(next-old);velocity[u32(c.y)]+=c.x*(next-old);velocity[u32(d.y)]+=d.x*(next-old);',
       'save(velIndex(i),v);',
     ])assert.ok(code.includes(step),step)
   }
   check(mechanicsWGSL)
   assert.throws(()=>check(mechanicsWGSL.replace('rhs[j+6]+=t','rhs[j]+=t')),assert.AssertionError)
   assert.throws(()=>check(mechanicsWGSL.replace('rhs[j]-=x','rhs[j]-=0.')),assert.AssertionError)
-  assert.throws(()=>check(mechanicsWGSL.replace('velocity[j]+=dot(e.xyz,f)','velocity[j]+=0.')),assert.AssertionError)
+  assert.throws(()=>check(mechanicsWGSL.replace('velocity[u32(a.w)]+=dot(a.xyz,f)','velocity[u32(a.w)]+=0.')),assert.AssertionError)
 })
 
 test('independent intentions can be mixed, released and never name actuators',()=>{

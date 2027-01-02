@@ -30,3 +30,9 @@ The delay of the muscles does not change. Seed 983001, 24 bodies:
 | 252 with faster sensory cells | 3.75 | 0.94 s | 3.16 | 2.44 |
 | 252 with faster motor cells | 4.16 | 0.91 s | 3.63 | 3.36 |
 | 252 with both | 4.90 | 0.70 s | 4.76 | 4.46 |
+
+## First L4 searches, and why the score changed
+Seeds 321 and 322 went from 4.9 to about 8.2 points in 40 generations. In the long test (`dev`) they lost to their own start: 64.8 and 74.9 against 87.3. They corrected fast and then did not settle.
+So trials are now 3.2 s long and the points of each body are multiplied by 0.4 + 0.6 x calm. Calm is measured over the last 0.5 s: low speed, low spin, upright trunk. Half of the requests also end
+in the trial, so she must come back to both feet. With the new score the order agrees with the long test (seed 983001): start-quick 4.75, centre 322 4.01, Stand 6 2.57.
+Searches 341, 342 (two feet) and 351 (one leg) use it.

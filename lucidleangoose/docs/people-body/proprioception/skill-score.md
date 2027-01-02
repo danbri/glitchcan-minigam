@@ -50,3 +50,25 @@ The dance studies measure people who already balance. They give targets, not con
 5. Whole-body angular momentum about the forward axis, with its sign.
 
 Numbers 1 and 5 need a new sensor or a combination of existing ones. Do not change the sensors while searches run.
+
+## Stand 7, 2 January 2027: live
+`feedback-stand-7.json` passed the promotion rule against Stand 6. Both ran on the same engine and sensor, on an L4.
+
+| Held-out set | Stand 6 | Stand 7 | Falls, Stand 6 | Falls, Stand 7 |
+|---|---|---|---|---|
+| Quiet | 96.7 | 96.5 | 0 of 24 | 0 of 24 |
+| Push | 92.9 | 96.7 | 1 of 24 | 0 of 24 |
+| Strong push | 41.0 | 66.8 | 18 of 27 | 10 of 27 |
+| Wind | 68.1 | 90.3 | 12 of 33 | 3 of 33 |
+| Weight shift on request | 91.9 | 93.9 | 0 of 12 | 0 of 12 |
+| Total | 75.6 | 87.5 | 31 of 120 | 13 of 120 |
+
+Gain 11.9 points, 95 % interval 8.5 to 15.4. Dev set: 87.3 against 76.1.
+
+What changed in the controller, all through muscle commands:
+- Gains of search 252: a stronger ankle and hip response (`edge`) when the mass centre comes near the edge of the foot, and slow correction of a steady lean (`steady`).
+- `pace` 0.5: the central cells that carry the balance signals have time constants 0.61 times as long.
+- `motorPace` 0.7: the motor cells of the leg and trunk muscles have time constants 0.50 times as long. The activation delay of the muscle itself is unchanged.
+- It acts all the time. The page has the new engine build too, with the corrected position sensor (one-leg-sensor.md).
+
+Page check: 10 s quiet, foot load 0.48 and 0.52, head pitch 4 degrees; weight request 0.7 to the right moves the load to 0.63 to 0.68.
