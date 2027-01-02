@@ -240,3 +240,23 @@ balance gains together: `scripts/ana-arm-search.mjs`, seeds 201 to 208.
 low (`onOneLeg` in `scripts/ana-feedback-lateral.mjs`). With both feet down, the load on the other foot is 0.23 when the mass
 centre is at 0.31, so a slow stand on one leg needs about 0.57. `holdShift` 0.6 or less never lifts the foot. 1.0 or more lifts it
 for 0.4 to 0.9 s, then she goes over the outer edge of the stance foot. Seeds 211 to 219 tune this, with `practice` holds.
+
+### Stage 3, why the first wiring could not hold (2 January 2027, 11:45 UTC)
+Seed 211 stopped after 9 generations with no gain: the right foot lifts for about 1 s and then she falls, the left foot never lifts.
+The cause is the wiring, not the gains. Traces of the reference body and the moment arms of the body model show:
+
+- **Target.** The ankle is 7.7 cm from the midline, a `side` reading of 0.46. The value 0.57 given above is wrong; it is past the ankle.
+- **Stiffness.** To stand on one foot, the ankle moment must grow by more than the body weight, 726 N m for each metre of drift.
+  Tibialis posterior gives 15 N m at full force, so the old gains gave about 216 N m for each metre. No gain below 1 can hold.
+- **Second muscle.** Tibialis anterior turns the sole in with 15 N m more. Soleus at 0.31 cancels its toe lift.
+- **Lift.** The hamstrings bent the knee, but at full force they extend the hip with 178 N m and pull the leg inward. The thigh stayed
+  extended, and the leg under the body moved the middle of the feet, from which `side` is measured.
+
+Changes in `ana-feedback-lateral.mjs`, all zero or silent without their gains: `edge` (two cells, silent in quiet standing, turn the
+sole in near the outer edge), `holdThigh` and `holdHeel` (lift without the hamstrings), `holdBias` and `holdLeft` (left/right
+correction). A slow target, `transferTime` 0.5, lets her stay at the new position without a fall. With hand-chosen gains the longest
+stand on the right foot is 1.7 s (0.9 to 1.1 s before). She still falls in every one of those trials.
+`edgeLeg` (the free leg swings out) made every trial worse, and it is not in the search.
+
+The old score also paid more for a stand without a lift than for a lift with a late fall. It now pays 5.5 of 10 points for time on one foot.
+Searches 221 to 228: 33 gains, starts `start-holds-a.json` and `start-holds-b.json`.

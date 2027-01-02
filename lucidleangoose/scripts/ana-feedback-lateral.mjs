@@ -165,7 +165,7 @@ function stepper(w,side,p,rest){
 // Stand on one leg. The request `steady` with `right` or `left` lifts the other leg,
 // but only when the measured load is mostly on the named foot. Cells 0 and 1 are
 // silent (-1, cancelled by the offsets) without both requests.
-export const holdDefaults={holdLift:1,holdLoad:6,holdGate:2.5,holdTime:.06,holdPress:.1,holdVasti:.1,holdHip:.3,holdKnee:.25,holdToe:.05,holdCalf:.3,holdAbduct:0,holdShift:0,holdThigh:0,holdHeel:0}
+export const holdDefaults={holdLift:1,holdLoad:6,holdGate:2.5,holdTime:.06,holdPress:.1,holdVasti:.1,holdHip:.3,holdKnee:.25,holdToe:.05,holdCalf:.3,holdAbduct:0,holdShift:0,holdThigh:0,holdHeel:0,holdBias:0,holdLeft:0}
 function onOneLeg(w,side,p,rest){
   if(!Object.values(p).every(v=>Number.isFinite(v)&&Math.abs(v)<=8))throw Error('Invalid hold gain')
   const H=goalCell+goals.indexOf('steady'),full=Math.tanh(1),right=sensors.indexOf('rightLoad'),left=sensors.indexOf('leftLoad')
@@ -177,11 +177,13 @@ function onOneLeg(w,side,p,rest){
     for(let m=0;m<L.motors;m++)w[row(m)+c]=0
     w[L.tau-cells+c]=0;w[L.tau+c]=time
   }
+  w[rec(side)+H]-=p.holdBias/full // positive: aim further right on both feet
   // Cell 0 lifts the right leg (request left), cell 1 the left leg (request right).
   for(const [c,name,sign,lift,stance] of [[0,'left',-1,0,36],[1,'right',1,36,0]]){
     w[rec(c)+H]=w[rec(c)+goalCell+goals.indexOf(name)]=(8-p.holdGate)/2/full // both requests and the load must pass the gate
     w[c*features+right]=sign*p.holdLoad;w[c*features+left]=-sign*p.holdLoad
     w[L.tau-cells+c]=-8
+    if(c===0)w[rec(c)+H]+=p.holdLeft/full // opens the lift sooner in a stand on the left foot
     // While the leg lifts, the target moves further over the stance foot.
     w[rec(side)+c]-=sign*p.holdShift/2;w[L.tau-cells+side]-=sign*p.holdShift/2
     const add=(s,ids,g)=>{for(const m of ids){const k=row(s+m);w[k+c]+=g/2;w[k+cells]+=g/2}},k=p.holdLift

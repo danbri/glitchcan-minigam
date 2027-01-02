@@ -19,11 +19,11 @@ const plan={armCatch:[.3,0,1.5],catchAt:[.3,.3,2.5],armOut:[.08,-.1,.6],
   spine:[.1,-.6,.6],damping:[.1,-.6,.6],tilt:[.08,-.6,.6],tiltHip:[.08,-.6,.6],tiltRate:[.08,-.6,.6],drift:[.08,-.6,.6],offside:[.08,-.6,.6],
   kneeRate:[.1,-.6,.6],transfer:[.1,0,1.5]}
 const holdPlan={...plan,holdShift:[.15,0,2],holdLoad:[.7,1,8],holdGate:[.6,0,6],holdTime:[.06,.03,.6],holdLift:[.15,.2,1.6],holdPress:[.08,-.2,.8],holdVasti:[.08,-.2,.8],
-  holdHip:[.07,0,1],holdKnee:[.07,0,1],holdCalf:[.08,-.3,.8],holdAbduct:[.1,-.5,1],transferTime:[.06,.04,.8]}
-for(const k of ['support','damping','spine','catchAt'])delete holdPlan[k]
+  holdHip:[.1,0,1.5],holdKnee:[.06,-.3,1],holdThigh:[.07,0,.8],holdHeel:[.08,0,.8],holdBias:[.08,-.6,.6],holdLeft:[.4,-2,2],edge:[.3,0,5],edgeAt:[.04,.3,.8],edgeSpeed:[.8,2,8],edgeHip:[.12,0,1],holdCalf:[.08,-.3,.8],holdAbduct:[.1,-.5,1],transferTime:[.06,.04,.8]}
+for(const k of ['damping','spine','catchAt','armOut','drift','tiltRate'])delete holdPlan[k]
 const plans={arms:plan,holds:holdPlan}
 export const keys=Object.keys(plan),keysFor=practice=>{if(!plans[practice])throw Error('Practice');return Object.keys(plans[practice])}
-const base={armCatch:.4,catchAt:1.2,armOut:0}
+const base={armCatch:.4,catchAt:1.2,armOut:0,edge:2,edgeAt:.5,edgeSpeed:8,edgeHip:.5,holdThigh:0,holdHeel:0,holdBias:0,holdLeft:0}
 export function gains(x,from,names=keys){
   let outside=0;const g={...from}
   names.forEach((k,i)=>{const [u,a,b]=(plan[k]??holdPlan[k]),v=(from[k]??base[k])+u*x[i],c=Math.max(a,Math.min(b,v));outside+=((v-c)/u)**2;g[k]=+c.toFixed(6)})
@@ -60,13 +60,14 @@ export function judge(ticket,path,blocks){
   const up=s=>abduct.reduce((a,j)=>a+Math.max(0,s.x[j]-.05),0)/2,part=[...path.slice(120,190),...path.slice(-120)]
   const arms=Math.min(1,2*part.reduce((a,s)=>a+up(s),0)/part.length)
   if(ticket.request?.goals.steady){
-    // 4 points for the time upright, 4 for the last 2.5 s of the request with a
-    // light (1.6) or lifted (2.4) foot, 2 for the stance in the last second.
+    // 2 points for the time upright, 5.5 for the time on one foot (square root, full
+    // at 2.5 s), .5 for little load on the other foot, 2 for the stance in the last
+    // second. More weight on the time upright made the searches stop lifting (seed 211).
     const {goals,from,to}=ticket.request,other=goals.right?'left':'right',stand=goals.right?'right':'left'
-    let light=0,lifted=0;const a=24*(to-25),b=24*to
-    for(let i=a;i<b&&i<(f<0?end:f-48);i++){const p=path[i].physics;if(p[stand]<.4)continue;light+=Math.max(0,1-p[other]/.4)/(b-a);lifted+=(p[other]<.02)/(b-a)}
+    let light=0,lifted=0;const a=24*from,b=24*to
+    for(let i=a;i<b&&i<(f<0?end:f-48);i++){const p=path[i].physics;if(p[stand]<.4)continue;light+=Math.max(0,1-p[other]/.4)/(b-a);lifted+=(p[other]<.02)/240}
     const back=f<0?path.slice(-240).filter(s=>inside(s.physics)).length/240:0
-    return {kind:'hold',fall:m.fall,arms,light,lifted:lifted*2.5,task:4*alive+1.6*light+2.4*lifted+2*back}
+    return {kind:'hold',fall:m.fall,arms,light,lifted,task:2*alive+.5*light+5.5*Math.sqrt(Math.min(1,lifted/2.5))+2*back}
   }
   if(ticket.request)return {kind:'request',fall:m.fall,arms,task:requested({ticket,path},blocks).task-2*arms}
   const tail=path.slice(-720).filter(s=>inside(s.physics)).length/720
