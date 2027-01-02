@@ -68,7 +68,7 @@ function transfer(w,side,gain,time,rest){
 const restData=JSON.parse(readFileSync(new URL('../docs/people-body/proprioception/rest-cells.json',import.meta.url))),restMean=restData.mean
 export const stepDefaults={stepShift:.5,stepTime:.25,stepTurn:1.2,stepHold:1.2,stepPhase:2,stepLoad:2,stepGate:2.5,
   liftHip:.25,liftKnee:.15,liftToe:.15,liftVasti:.1,liftCalf:.15,liftTime:.03,pressVasti:0,pressHip:0,stepBias:0,
-  liftRectus:null,liftGastroc:null,liftGlute:null,stepSense:0,liftAbduct:0,stepTwin:0,stepWide:0,liftAdduct:0,liftSpeed:0,stepSpeed:0,stepLean:0,stepPulse:0,stepDead:.35} // null: follows liftHip, -liftCalf, liftHip/2
+  liftRectus:null,liftGastroc:null,liftGlute:null,stepSense:0,liftAbduct:0,stepTwin:0,stepWide:0,liftAdduct:0,liftSpeed:0,stepSpeed:0,stepLean:0,stepPulse:0,stepDead:.35,stepGuard:0,stepLeave:0,stepEdge:.3} // null: follows liftHip, -liftCalf, liftHip/2
 export const swingCells=[37,40] // right leg, left leg
 function stepper(w,side,p,rest){
   p={...p,liftRectus:p.liftRectus??p.liftHip,liftGastroc:p.liftGastroc??-p.liftCalf,liftGlute:p.liftGlute??p.liftHip/2}
@@ -84,7 +84,7 @@ function stepper(w,side,p,rest){
   }
   clean(S,.05);clean(A,p.stepTime);clean(B,p.stepTime);clean(R,p.liftTime);clean(Q,p.liftTime)
   const bias=c=>L.tau-cells+c,link=(to,from,v)=>{w[rec(to)+from]+=v}
-  // A leads B by a quarter of a cycle. Positive A: weight to the right.
+  // A leads B by a quarter of a cycle. Positive A: weight to the left.
   link(A,A,p.stepHold);link(A,B,-p.stepTurn);link(B,A,p.stepTurn);link(B,B,p.stepHold)
   for(const c of [A,B]){link(c,S,4);w[bias(c)]-=4*full}
   // Move the sideways target by A, and by nothing at rest (A = -1, S = 0).
@@ -109,6 +109,16 @@ function stepper(w,side,p,rest){
     w[rec(side)+C]=0
   }else link(side,A,-p.stepShift)
   w[bias(side)]-=p.stepShift
+  // During a request, when the mass centre is further out than stepEdge, push
+  // the target back (stepGuard) and turn the rhythm to the other foot (stepLeave).
+  if(p.stepGuard||p.stepLeave){
+    if(p.stepPulse)throw Error('stepGuard and stepPulse use the same cells')
+    const sz=sensors.indexOf('side'),sv=sensors.indexOf('vz')
+    for(const [c,sign] of [[0,1],[1,-1]]){
+      clean(c,.02);w[c*features+sz]=sign*6;w[c*features+sv]=sign*3;link(c,S,4/full);w[bias(c)]-=6*p.stepEdge+4
+      link(side,c,-sign*p.stepGuard/2);link(A,c,sign*p.stepLeave/2)
+    }
+  }
   // Lift the left leg while A > 0 and the left foot has little load.
   const right=sensors.indexOf('rightLoad'),left=sensors.indexOf('leftLoad')
   for(const [c,sign] of [[R,-1],[Q,1]]){
