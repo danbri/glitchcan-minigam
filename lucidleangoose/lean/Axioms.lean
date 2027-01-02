@@ -14,6 +14,7 @@ import Nearest
 import Pavement
 import AnaControl
 import AnaClock
+import AnaTools
 
 /-! Run: lake env lean Axioms.lean. Every theorem may use only propext, Classical.choice and Quot.sound. -/
 #print axioms Pyramid.parent_is_unique
@@ -269,3 +270,18 @@ import AnaClock
 
 #print axioms AnaClock.submit_blocks
 #print axioms AnaClock.tape_clock
+#print axioms AnaTools.one_run_fits
+#print axioms AnaTools.store_bounded
+#print axioms AnaTools.only_oldest_go
+#print axioms AnaTools.new_run_kept
+#print axioms AnaTools.push_inside
+#print axioms AnaTools.final_tests_closed
+#print axioms AnaTools.inside
+#print axioms AnaTools.distinct
+#print axioms AnaTools.only_this_weight
+#print axioms AnaTools.edit_stays_muscular
+#print axioms AnaTools.margin_inside
+#print axioms AnaTools.margin_is_distance
+#print axioms AnaTools.weights_complete
+#print axioms AnaTools.points_range
+#print axioms AnaTools.upright_pays

@@ -75,3 +75,8 @@ Owner, 2 January 2027: reward "immediate speedy correctives", not long standing.
 2. A faster path: bit equality with the full recorder where the order of sums is the same.
 3. The same score on Mesa and on the GPU (6.928 on both for centre 322, seed 983001).
 4. `dev` set to choose, `heldout` once, then the page picture. Rule: `docs/people-body/proprioception/skill-score.md`.
+
+## Related
+- Experiments by an agent, 1 to 24 bodies: MCP server `ana`, `docs/people-body/ana-mcp.md`.
+- Obstacles and other people on the GPU, design only: `docs/people-body/surroundings-gpu.md`.
+- First result of this work: Stand 7 went live on 2 January 2027 (13 falls in 120 held-out trials, Stand 6 had 31).

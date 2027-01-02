@@ -127,7 +127,7 @@ export function labTools(openLab=labs){
   const tools=[
     makeTool({name:'ana_versions',description:'List the controllers that the lab can run: those of the live Holosuite page, and recipes from the repository (recipe:...). Start here.',
       run:()=>{const {live,recipes}=versions();return {liveDefault:live.default,live:[...Object.entries(live.recipes).map(([name,r])=>({name,label:r.label})),...Object.keys(live.rounds).map(name=>({name,label:'PPO '+name}))],
-        recipes:Object.keys(recipes),note:'The lab uses the engine source of this checkout. The live page is an older build until it is rebuilt: its position sensor still uses the middle of both feet when one foot is in the air.'}}}),
+        recipes:Object.keys(recipes),note:'The lab uses the engine source of this checkout. The live page has the same engine as of stand-7 (2 January 2027); later source changes reach it at the next build.'}}}),
     makeTool({name:'ana_run',description:'Simulate one controller on 1 to '+maxBodies+' bodies at the same time, from standing, with optional pushes, wind and requests. Returns a run id and, for each body, the fall time, the least margin of stability and the longest time on one foot. Then use ana_read. Takes about 1 to 4 s for each simulated second without a GPU. A fall is a hip below 0.6 m.',
       properties:{version,seconds:number(.2,maxBlocks/10,'Length, in steps of 0.1 s'),bodies:bodySchema,edit},required:['version','seconds','bodies'],
       async run({version,seconds,bodies,edit:change}){
@@ -170,7 +170,7 @@ export function labTools(openLab=labs){
       }}),
     makeTool({name:'ana_score',description:'Start the graded balance score (0 to 100) of a version against a reference, on the same practice trials. It works in the background for several minutes: read it with ana_job. These are development trials. The final tests stay closed, so this result alone does not permit a release.',readOnly:true,
       properties:{version,against:version,skills:{type:'array',minItems:1,maxItems:5,items:{type:'string',enum:Object.keys(skillWeights)},description:'Omit for all skills, with the total and the chance that the gain is real.'}},required:['version'],
-      async run({version,against='stand-6',skills=Object.keys(skillWeights)}){
+      async run({version,against='stand-7',skills=Object.keys(skillWeights)}){
         if([...jobs.values()].some(j=>j.state==='running'))throw Error('One score is already running')
         const actors=[against,version].map(v=>load(v)),{tests,rate,compare}=await import('./ana-skill-score.mjs'),all=await open()
         const plan=tests('dev').filter(t=>skills.includes(t.skill)),id='score-'+ ++serial,job={state:'running',version,against,skills,done:0,total:2*plan.length}
