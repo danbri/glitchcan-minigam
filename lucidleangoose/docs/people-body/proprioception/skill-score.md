@@ -63,7 +63,7 @@ Numbers 1 and 5 need a new sensor or a combination of existing ones. Do not chan
 | Weight shift on request | 91.9 | 93.9 | 0 of 12 | 0 of 12 |
 | Total | 75.6 | 87.5 | 31 of 120 | 13 of 120 |
 
-Gain 11.9 points, 95 % interval 8.5 to 15.4. Dev set: 87.3 against 76.1.
+Gain 11.9 points, 90 % interval 8.5 to 15.4. Dev set: 87.3 against 76.1.
 
 What changed in the controller, all through muscle commands:
 - Gains of search 252: a stronger ankle and hip response (`edge`) when the mass centre comes near the edge of the foot, and slow correction of a steady lean (`steady`).
@@ -72,3 +72,8 @@ What changed in the controller, all through muscle commands:
 - It acts all the time. The page has the new engine build too, with the corrected position sensor (one-leg-sensor.md).
 
 Page check: 10 s quiet, foot load 0.48 and 0.52, head pitch 4 degrees; weight request 0.7 to the right moves the load to 0.63 to 0.68.
+
+## Stand 8: plan, written before any result
+Candidates: searches 341 and 342 (two feet) and 351 (one leg). For each, the last centre and the mean of its last 8 centres, because one centre moves with the trials of its generation.
+Choose on `dev`. Then run `heldout-2` once against Stand 7: new bodies, new strong-push cases and pushes and winds turned by 11.25 degrees. The first held-out set is used up for this line of versions.
+The promotion rule is unchanged. One-leg standing is reported separately, and it does not decide.
