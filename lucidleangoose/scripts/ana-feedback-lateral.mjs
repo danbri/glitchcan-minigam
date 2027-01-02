@@ -236,6 +236,39 @@ export const freeKeys=[
   ...[...freeSignals.fore,...freeSignals.side,'fore','back'].flatMap(s=>freeMuscles.map(m=>`w:${s}:${m}`)),
   ...['stepFore','stepBack'].flatMap(s=>[0,36].flatMap(d=>freeMuscles.map(m=>`w:${s}:${m+d}`))),
   ...Object.keys(lurch).map(k=>'at:'+k)]
+// Layer of joint reflexes: one relay cell for each leg and sensor, with a fixed unit gain and no output at rest.
+// Names are `r:<relay>:<muscle>`. A relay reaches only the muscles of its own leg, with the same weight in both legs.
+// [right cell, left cell, right sensor, left sensor, gain, mean at rest]. The hip and ankle axes are mirrored in the body.
+export const relays={
+  ankle:[3,5,'J21 Angle','J27 Angle',4,.025],ankleRate:[6,9,'J21 Rate','J27 Rate',3,0],
+  hip:[10,12,'J17 Angle','J23 Angle',4,-.1],hipRate:[14,15,'J17 Rate','J23 Rate',3,0],
+  abduct:[16,17,'J18 Angle','J24 Angle',4,.01],abductRate:[19,20,'J18 Rate','J24 Rate',3,0],
+  invert:[21,22,'J22 Angle','J28 Angle',4,.025],load:[23,24,'rightLoad','leftLoad',2,.5],
+}
+export const legMuscles=Array.from({length:17},(_,i)=>13+i)
+export const reflexKeys=Object.keys(relays).flatMap(r=>legMuscles.map(m=>`r:${r}:${m}`))
+export const catchKeys=freeKeys.filter(k=>k.startsWith('at:')||Object.keys(lurch).includes(k.split(':')[1]))
+function reflexes(w,extra,rest){
+  const keys=Object.keys(extra).filter(k=>k.startsWith('r:')),used=new Set()
+  for(const [name,[right,left,sr,sl,gain,at]] of Object.entries(relays)){
+    const own=keys.filter(k=>k.split(':')[1]===name&&extra[k]!==0);if(!own.length)continue
+    for(const [c,sensor,side] of [[right,sr,0],[left,sl,36]]){
+      used.add(c);blank(w,c,rest)
+      w[c*features+sensors.indexOf(sensor)]=gain;w[L.tau-cells+c]=-gain*at;w[L.tau+c]=.0101
+      for(const k of own){const v=extra[k],m=+k.split(':')[2];if(!reflexKeys.includes(k)||!Number.isFinite(v)||Math.abs(v)>4)throw Error('Invalid weight '+k);w[row(side+m)+c]=v}
+    }
+  }
+  for(const k of keys)delete extra[k]
+  return used
+}
+// Take a cell out of the network: its mean output at rest becomes an offset.
+function blank(w,c,rest){
+  if(rest)leave(w,c)
+  w.fill(0,c*features,(c+1)*features);w.fill(0,rec(c),rec(c)+cells);w.fill(0,L.cueStart+c*L.cues,L.cueStart+(c+1)*L.cues)
+  for(let j=0;j<cells;j++)w[rec(j)+c]=0
+  for(let m=0;m<L.motors;m++)w[row(m)+c]=0
+  w[L.tau-cells+c]=0
+}
 function free(w,slot,extra,rest){
   const keys=Object.keys(extra).filter(k=>/^(w|at):/.test(k)),cell={}
   for(const [name,[c,sign,at]] of Object.entries(lurch))if(keys.some(k=>k.startsWith('w:'+name+':')&&extra[k]!==0)){
@@ -278,7 +311,7 @@ export function wire(source,gains){
     w[rec(c)+c]=.08
     for(let m=0;m<L.motors;m++)w[row(m)+c]=0
   })
-  const rest=extra.rest===1;delete extra.rest
+  let rest=extra.rest===1;delete extra.rest
   const {pace=0,motorPace=0}=extra;delete extra.pace;delete extra.motorPace
   if(![pace,motorPace].every(v=>v>=0&&v<=1.2))throw Error('Invalid pace')
   // Move the resting leg commands towards their left-right mean (1 is fully equal).
@@ -371,6 +404,18 @@ export function wire(source,gains){
     for(const k of Object.keys(levelDefaults)){plan[k]=extra[k]??levelDefaults[k];delete extra[k]}
     level(w,plan,rest)
   }
+  // `empty` blanks each cell that no named part of this recipe uses, so that new layers start in clean capacity.
+  // Of 74,446 weights 1,390 stay, with the same score: docs/people-body/proprioception/layers.md
+  if(extra.empty){
+    if(['holdLift','levelRoll','levelPitch','stepShift','armCatch'].some(k=>k in gains))throw Error('`empty` does not know the cells of this recipe')
+    const keep=new Set([...Object.values(slot),...['left','right'].map(n=>goalCell+goals.indexOf(n))])
+    if('edge' in gains){keep.add(79);keep.add(73)}
+    if('steadyFore' in gains||'steadySide' in gains){keep.add(11);keep.add(82)}
+    for(let c=0;c<cells;c++)if(!keep.has(c))blank(w,c,true)
+    rest=false
+  }
+  delete extra.empty
+  reflexes(w,extra,rest)
   free(w,slot,extra,rest)
   for(const [k,v] of Object.entries(extra)){
     const from=Object.hasOwn(routes,k)?routes:armRoutes

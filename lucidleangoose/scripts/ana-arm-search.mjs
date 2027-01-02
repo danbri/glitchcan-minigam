@@ -5,7 +5,7 @@
 import {readFileSync,existsSync,mkdirSync} from 'node:fs'
 import {join} from 'node:path'
 import {labs as openLabs,windForce} from './ana-feedback-cma.mjs'
-import {freeKeys,wire} from './ana-feedback-lateral.mjs'
+import {freeKeys,reflexKeys,catchKeys,wire} from './ana-feedback-lateral.mjs'
 import {quiet,reference} from './ana-feedback-trials.mjs'
 import {inside,measure,pooled,requested} from './ana-feedback-lateral-search.mjs'
 import {atomic} from './ana-feedback-search.mjs'
@@ -37,12 +37,14 @@ const quickLegPlan={...levelPlan,pace:[.15,0,.74],motorPace:[.2,0,1.1]}
 const quickHoldPlan=Object.fromEntries(Object.entries(quickLegPlan).filter(([k])=>/^(hold|level)/.test(k)))
 // A few hundred weights of the network: freeKeys in ana-feedback-lateral.mjs.
 const freePlan={...quickPlan,...Object.fromEntries(freeKeys.map(k=>[k,k.startsWith('at:')?[.08,-.3,.8]:[.06,-2,2]]))}
-const plans={quickFree:freePlan,quickEdge:quickPlan,quickRamp:quickPlan,quickHold:quickHoldPlan,quick:quickPlan,quickLeg:quickLegPlan,arms:plan,holds:holdPlan,skills:skillPlan,level:levelPlan}
+// One layer at a time. Everything below it stays frozen: docs/people-body/proprioception/layers.md
+const layerPlans={quickReflex:Object.fromEntries(reflexKeys.map(k=>[k,[.06,-2,2]])),quickCatch:Object.fromEntries(catchKeys.map(k=>[k,freePlan[k]]))}
+const plans={...layerPlans,quickFree:freePlan,quickEdge:quickPlan,quickRamp:quickPlan,quickHold:quickHoldPlan,quick:quickPlan,quickLeg:quickLegPlan,arms:plan,holds:holdPlan,skills:skillPlan,level:levelPlan}
 export const keys=Object.keys(plan),keysFor=practice=>{if(!plans[practice])throw Error('Practice');return Object.keys(plans[practice])}
 const base={pace:0,motorPace:0,levelRoll:1,levelRollRate:2,levelHip:.3,levelPitch:.5,levelPitchRate:0,levelSeat:.2,levelWaist:0,steadyFore:0,steadySide:0,armCatch:.4,catchAt:1.2,armOut:0,edge:2,edgeAt:.5,edgeSpeed:8,edgeHip:.5,holdThigh:0,holdHeel:0,holdBias:0,holdLeft:0}
 export function gains(x,from,names=keys){
   let outside=0;const g={...from}
-  names.forEach((k,i)=>{const [u,a,b]=(names.includes(freeKeys[0])?freePlan:names.includes('steadyFore')?quickPlan:{...quickLegPlan,...plan})[k],v=(from[k]??base[k]??(k.includes(':')?0:NaN))+u*x[i],c=Math.max(a,Math.min(b,v));outside+=((v-c)/u)**2;g[k]=+c.toFixed(6)})
+  names.forEach((k,i)=>{const [u,a,b]=(names[0].includes(':')?{...layerPlans.quickReflex,...freePlan}:names.includes(freeKeys[0])?freePlan:names.includes('steadyFore')?quickPlan:{...quickLegPlan,...plan})[k],v=(from[k]??base[k]??(k.includes(':')?0:NaN))+u*x[i],c=Math.max(a,Math.min(b,v));outside+=((v-c)/u)**2;g[k]=+c.toFixed(6)})
   return {g,outside}
 }
 // One quiet body, three pushes of 11 to 20 N s, one wind of 5 to 7.5 m/s and
@@ -111,11 +113,11 @@ export async function trial(lab,g,tickets,blocks,graded=false){
   return (await lab.record(wire(reference(),g),tickets,blocks,()=>false)).map(({ticket,path})=>judge(ticket,path,blocks,graded))
 }
 async function search(dir,seed,generations,blocks,file,sigma=.5,kind='arms'){
-  const keys=keysFor(kind),make={arms:practice,holds,skills,level:holds,quick:fast.reactions,quickLeg:fast.legs,quickFree:fast.edges,quickEdge:fast.edges,quickRamp:fast.ramp,quickHold:fast.legs}[kind]
+  const keys=keysFor(kind),make={arms:practice,holds,skills,level:holds,quick:fast.reactions,quickLeg:fast.legs,quickFree:fast.edges,quickReflex:fast.edges,quickCatch:fast.edges,quickEdge:fast.edges,quickRamp:fast.ramp,quickHold:fast.legs}[kind]
   mkdirSync(dir,{recursive:true})
   const save=join(dir,'arm-'+seed+'.json'),from=JSON.parse(readFileSync(file)).gains
   const run=existsSync(save)?JSON.parse(readFileSync(save)):{seed,keys,from,es:cma.create(keys.length,{sigma,lambda:+(process.env.LAMBDA??11),seed,diag:keys.length>100}),history:[]}
-  const ramped=['quickRamp','quickFree','quickEdge'].includes(kind),labs=await openLabs()
+  const ramped=['quickRamp','quickFree','quickEdge','quickReflex','quickCatch'].includes(kind),labs=await openLabs()
   try{
     while(run.es.generation<generations&&!existsSync(join(dir,'STOP'))){
       const t=Date.now(),g=run.es.generation,xs=cma.ask(run.es),level=run.level??1,tickets=make(1000*seed+g,level)
