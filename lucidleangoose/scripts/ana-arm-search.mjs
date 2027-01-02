@@ -102,7 +102,7 @@ export function judge(ticket,path,blocks,graded=false){
 }
 const mean=x=>x.reduce((a,b)=>a+b,0)/x.length
 export const brief=r=>({score:.9*mean(r.map(x=>x.task))+.1*Math.min(...r.map(x=>x.task)),falls:r.filter(x=>x.fall!==null).length,arms:mean(r.map(x=>x.arms)),tasks:r.map(x=>+x.task.toFixed(2)),lifted:r.filter(x=>x.kind==='hold').map(x=>+x.lifted.toFixed(2))})
-const text=o=>o.parts?`${o.score.toFixed(2)} falls ${o.falls} ${JSON.stringify(o.parts)}`:`${o.score.toFixed(2)} falls ${o.falls} arms ${o.arms.toFixed(2)} [${o.tasks.join(' ')}]${o.lifted?.length?' lifted s '+o.lifted.join(' '):''}`
+const text=o=>o.parts?`${o.score.toFixed(2)} falls ${o.falls} calm ${o.calm} half ${o.half} ${JSON.stringify(o.parts)}`:`${o.score.toFixed(2)} falls ${o.falls} arms ${o.arms.toFixed(2)} [${o.tasks.join(' ')}]${o.lifted?.length?' lifted s '+o.lifted.join(' '):''}`
 export async function trial(lab,g,tickets,blocks,graded=false){
   return (await lab.record(wire(reference(),g),tickets,blocks,()=>false)).map(({ticket,path})=>judge(ticket,path,blocks,graded))
 }

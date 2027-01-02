@@ -8,7 +8,7 @@ import {measures} from './ana-recovery.mjs'
 import {hill,secondsPerTick,terrain,modelWords,seedWords,poseWords,modeBase} from '../src/engine/ana/anatomy-gpu.js'
 import {checkedMuscles,goalInputs,goalBase,goals,sceneWords,sensors} from '../src/engine/ana/ctrnn-gpu.js'
 
-export const kept=['hip','com','speed','vx','vz','right','left','external'],senses=['forward','side'].map(n=>sensors.indexOf(n))
+export const kept=['hip','com','speed','vx','vz','right','left','external','spin','up'],senses=['forward','side'].map(n=>sensors.indexOf(n))
 const F=kept.length+senses.length,tail=interval*F,size=tail+2+goals.length,limit=2e-6
 
 const digestWGSL=({width,at,M})=>/* wgsl */`
