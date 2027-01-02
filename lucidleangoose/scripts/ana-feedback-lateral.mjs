@@ -68,7 +68,7 @@ function transfer(w,side,gain,time,rest){
 const restMean=JSON.parse(readFileSync(new URL('../docs/people-body/proprioception/rest-cells.json',import.meta.url))).mean
 export const stepDefaults={stepShift:.5,stepTime:.25,stepTurn:1.2,stepHold:1.2,stepPhase:2,stepLoad:2,stepGate:2.5,
   liftHip:.25,liftKnee:.15,liftToe:.15,liftVasti:.1,liftCalf:.15,liftTime:.03,pressVasti:0,pressHip:0,stepBias:0,
-  liftRectus:null,liftGastroc:null,liftGlute:null,stepSense:0,liftAbduct:0,stepTwin:0,stepWide:0,liftAdduct:0} // null: follows liftHip, -liftCalf, liftHip/2
+  liftRectus:null,liftGastroc:null,liftGlute:null,stepSense:0,liftAbduct:0,stepTwin:0,stepWide:0,liftAdduct:0,liftSpeed:0,stepSpeed:0} // null: follows liftHip, -liftCalf, liftHip/2
 export const swingCells=[37,40] // right leg, left leg
 function stepper(w,side,p,rest){
   p={...p,liftRectus:p.liftRectus??p.liftHip,liftGastroc:p.liftGastroc??-p.liftCalf,liftGlute:p.liftGlute??p.liftHip/2}
@@ -104,6 +104,8 @@ function stepper(w,side,p,rest){
     link(c,A,sign*p.stepPhase);link(c,S,5/full);w[bias(c)]-=p.stepGate+5
     w[c*features+right]+=sign*p.stepLoad;w[c*features+left]-=sign*p.stepLoad
   }
+  // Keep the leg up while the body moves away from it, put it down when it returns.
+  const vz=sensors.indexOf('vz');w[R*features+vz]-=p.liftSpeed;w[Q*features+vz]+=p.liftSpeed;w[A*features+vz]+=p.stepSpeed
   // The real load advances or delays the rhythm.
   w[A*features+right]+=p.stepSense;w[A*features+left]-=p.stepSense
   // During a request both hips hold the feet apart.
