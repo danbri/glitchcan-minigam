@@ -29,6 +29,8 @@ export const pools={
   abductor:[[15,1],[16,-.5]],
   neckSide:[[34,1],[35,1]],
   extend:[[18,.55],[19,.55],[20,.55],[21,-.5],[22,-.5],[23,-.5]],
+  armSide:[[1,1],[3,.5],[7,-.6],[6,-.4]], // lift this arm sideways; the other arm gets the opposite
+  armFore:[[0,1],[2,-1]],                 // swing the arm forward
   rotator:[[15,1],[16,.5],[23,.6]], // turns the thigh in; flexion and abduction nearly cancel
 }
 export const routes={
@@ -37,6 +39,11 @@ export const routes={
   yaw:['yaw','twist'],yawHip:['yaw','rotator'],twist:['twistRate','twist'],
   kneeRate:[['kneeRateR','kneeRateL'],'extend'], // each leg reads its own knee
   headTilt:['headTilt','neckSide'],headRoll:['headRoll','neckSide'],
+}
+// Arms for balance: both arms swing with the same sign for forward sway.
+export const armRoutes={
+  armDrift:['vz','armSide'],armOffside:['side','armSide'],armTilt:['tilt','armSide'],
+  armRush:[['vx','vx'],'armFore'],armPitch:[['pitch','pitch'],'armFore'],
 }
 // Weight transfer: the requests `left` and `right` move the target of the
 // sideways balance loop. Their two central cells become plain copies of
@@ -66,7 +73,7 @@ function transfer(w,side,gain,time,rest){
 // foot. One more cell for each leg lifts that leg when the oscillator is on the
 // other side and the leg has little load. Every output is zero without a request.
 const restData=JSON.parse(readFileSync(new URL('../docs/people-body/proprioception/rest-cells.json',import.meta.url))),restMean=restData.mean
-export const stepDefaults={stepShift:.5,stepTime:.25,stepTurn:1.2,stepHold:1.2,stepPhase:2,stepLoad:2,stepGate:2.5,
+export const stepDefaults={stepEase:0,stepShift:.5,stepTime:.25,stepTurn:1.2,stepHold:1.2,stepPhase:2,stepLoad:2,stepGate:2.5,
   liftHip:.25,liftKnee:.15,liftToe:.15,liftVasti:.1,liftCalf:.15,liftTime:.03,pressVasti:0,pressHip:0,stepBias:0,
   liftRectus:null,liftGastroc:null,liftGlute:null,stepSense:0,liftAbduct:0,stepTwin:0,stepWide:0,liftAdduct:0,liftSpeed:0,stepSpeed:0,stepLean:0,stepPulse:0,stepDead:.35,stepGuard:0,stepLeave:0,stepEdge:.3,stepLeft:0} // null: follows liftHip, -liftCalf, liftHip/2
 export const swingCells=[37,40] // right leg, left leg
@@ -82,8 +89,10 @@ function stepper(w,side,p,rest){
     for(let m=0;m<L.motors;m++)w[row(m)+c]=0
     w[L.tau-cells+c]=0;w[L.tau+c]=time
   }
-  clean(S,.05);clean(A,p.stepTime);clean(B,p.stepTime);clean(R,p.liftTime);clean(Q,p.liftTime)
+  clean(S,p.stepEase||.05);clean(A,p.stepTime);clean(B,p.stepTime);clean(R,p.liftTime);clean(Q,p.liftTime)
   const bias=c=>L.tau-cells+c,link=(to,from,v)=>{w[rec(to)+from]+=v}
+  // stepEase is the time constant of the request cell. At .05 s it goes off before
+  // the rhythm does, and the sideways target doubles for a moment at the end.
   // A leads B by a quarter of a cycle. Positive A: weight to the left.
   link(A,A,p.stepHold);link(A,B,-p.stepTurn);link(B,A,p.stepTurn);link(B,B,p.stepHold)
   for(const c of [A,B]){link(c,S,4);w[bias(c)]-=4*full}
@@ -166,6 +175,12 @@ export function wire(source,gains){
     for(let m=13;m<30;m++){const d=(restData.command[m+36]-restData.command[m])/2*extra.even;w[row(m)+cells]+=d;w[row(m+36)+cells]-=d}
     delete extra.even
   }
+  // Hold both arms out to the sides at rest.
+  if('armOut' in extra){
+    if(!(Math.abs(extra.armOut)<=1))throw Error('Invalid armOut')
+    for(const s of [0,36])for(const [m,g] of [[1,1],[3,.5],[7,-.5],[6,-.5]])w[row(s+m)+cells]+=g*extra.armOut
+    delete extra.armOut
+  }
   if('transfer' in extra){
     transfer(w,slot.side,extra.transfer,extra.transferTime??.1,rest)
     delete extra.transfer
@@ -177,8 +192,9 @@ export function wire(source,gains){
     stepper(w,slot.side,plan,rest)
   }
   for(const [k,v] of Object.entries(extra)){
-    if(!Object.hasOwn(routes,k)||!Number.isFinite(v)||Math.abs(v)>1)throw Error('Invalid gain '+k)
-    const [input,pool]=routes[k]
+    const from=Object.hasOwn(routes,k)?routes:armRoutes
+    if(!Object.hasOwn(from,k)||!Number.isFinite(v)||Math.abs(v)>1)throw Error('Invalid gain '+k)
+    const [input,pool]=from[k]
     for(const side of [0,1])for(const [id,g] of pools[pool]){
       const each=Array.isArray(input)
       w[row(36*side+id)+slot[each?input[side]:input]]+=(side&&!each?-1:1)*g*v

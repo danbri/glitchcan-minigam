@@ -196,3 +196,25 @@ centre-170.json+{"stepBias":0.03} falls 4 up for 5.65 | both feet clear 6 | R 11
 centre-170.json+{"stepBias":0} falls 6 up for 5.19 | both feet clear 6 | R 111111 L 111211 | width 0.260
 centre-170.json+{"stepBias":0.05,"stepGate":2.1} falls 0 up for 8.00 | both feet clear 6 | R 312212 L 222223 | width 0.112
 ```
+
+## Order of skills from 2 January 2027, 08:45 UTC (owner's plan)
+Owner, verbatim: "Maybe we use our knowledge of balance to help? Have raising arms to aid balance as a first
+achievement, and then do shifting weight from leg to leg, then raising other leg off floor, then alternating those, ...
+and after that move towards forward locomotion?"
+
+Each stage has its own request, test and release, and starts only from a passed stage:
+
+1. **Arms for balance.** Sway moves the arms. Test: fewer falls than stand-6 in pushes and wind that are too strong for it.
+2. **Weight from leg to leg.** Stand-6 has this on request. Improve the size of the transfer.
+3. **Lift the other leg and hold it.** Stand on one leg, then put the foot down and stand again.
+4. **Alternate.** Join two one-leg stands. Each change starts from the measured load, not from a clock.
+5. **Forward locomotion.** Place the lifted foot further forward, then walk.
+
+My earlier work went from stage 2 to stage 4. That is a probable reason for these results: step-3 (centre of seed 170,
+`stepBias` 0.05, `stepGate` 2.1) lifts both feet in 38 of 48 development bodies with 7 falls, but it falls in 6 of 6 when the
+request ends 3 s after its start at 2 s. She has no skill to recover from one leg at any moment.
+
+End of a request, two bodies for each time, start at 2.0 s: falls at 4.5 to 5.4 s and at 6.9 s, no falls at 3.6 to 4.2 s and
+at 5.7 to 6.6 s. So the end is safe only in part of the rhythm. A slower request cell (`stepEase` 0.2, 0.35, 0.6) is not a
+correction: it weakens the first step too. At 3.6 s she has 0.97 body weight on the right foot and 0 on the left, and she
+returns to standing, so a stand on one leg is within reach.

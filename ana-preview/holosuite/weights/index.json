@@ -41,6 +41,11 @@
       "label": "Step 2 (unfinished)",
       "round": 980,
       "sha256": "a39a9f09b51d0e2daf9361d8813c19024165943105a35cb7107fcc6543a39eb6"
+    },
+    "step-3": {
+      "label": "Step 3 (unfinished)",
+      "round": 980,
+      "sha256": "0f92baf3e40d0a67cf51e3868642f400605d50c1ef440844267d9918e2f0864f"
     }
   }
 }
