@@ -22,6 +22,12 @@ export const optional=[
   [85,'kneeRateR',[['J20 Rate',2]]],
   [38,'kneeRateL',[['J26 Rate',2]]],
 ]
+// Fast sway signals for the arms, near their limit in a strong push. Installed
+// only with an arm gain that reads them. Cells 2 and 4 are also used by stepPulse.
+export const armSignals=[
+  [2,'lurchSide',[['side',4],['vz',8]]],
+  [4,'lurchFore',[['forward',4],['vx',8]]],
+]
 // Right-side weights. The left side gets the opposite sign.
 export const pools={
   bend:[[31,.5],[32,.5],[33,.5],[30,.25]],
@@ -43,6 +49,7 @@ export const routes={
 // Arms for balance: both arms swing with the same sign for forward sway.
 export const armRoutes={
   armDrift:['vz','armSide'],armOffside:['side','armSide'],armTilt:['tilt','armSide'],
+  armSway:['lurchSide','armSide'],armSwing:[['lurchFore','lurchFore'],'armFore'],
   armRush:[['vx','vx'],'armFore'],armPitch:[['pitch','pitch'],'armFore'],
 }
 // Weight transfer: the requests `left` and `right` move the target of the
@@ -157,6 +164,7 @@ export function wire(source,gains){
   for(const [k,v] of Object.entries(gains))(Object.hasOwn(old,k)?first:extra)[k]=v
   const w=checkedMuscles(base(source,first)),slot=Object.fromEntries(afferents.map(([c,n])=>[n,c]))
   const used=optional.filter(([,n])=>Object.keys(extra).some(k=>[routes[k]?.[0]].flat().includes(n)))
+  used.push(...armSignals.filter(([,n])=>Object.keys(extra).some(k=>[armRoutes[k]?.[0]].flat().includes(n))))
   ;[...signals,...used].forEach(([c,name,inputs])=>{
     if(!(c>=0&&c<goalCell)||Object.values(slot).includes(c))throw Error('Invalid cell '+c)
     slot[name]=c
@@ -180,6 +188,23 @@ export function wire(source,gains){
     if(!(Math.abs(extra.armOut)<=1))throw Error('Invalid armOut')
     for(const s of [0,36])for(const [m,g] of [[1,1],[3,.5],[7,-.5],[6,-.5]])w[row(s+m)+cells]+=g*extra.armOut
     delete extra.armOut
+  }
+  // Arm reflex: in a lurch to one side faster than catchAt, lift the opposite arm.
+  // Two cells are silent (-1, cancelled by the offset) in quiet standing.
+  if('armCatch' in extra){
+    const g=extra.armCatch,at=extra.catchAt??1.2
+    if(!(g>=0&&g<=1.5&&at>=0&&at<=3)||'armSway' in extra||'armSwing' in extra)throw Error('Invalid arm reflex')
+    for(const [c,sign,s] of [[2,1,36],[4,-1,0]]){
+      if(rest)leave(w,c)
+      w.fill(0,c*features,(c+1)*features);w.fill(0,rec(c),rec(c)+cells)
+      w.fill(0,L.cueStart+c*L.cues,L.cueStart+(c+1)*L.cues)
+      for(let j=0;j<cells;j++)w[rec(j)+c]=0
+      for(let m=0;m<L.motors;m++)w[row(m)+c]=0
+      w[c*features+sensors.indexOf('vz')]=8*sign;w[c*features+sensors.indexOf('side')]=3*sign
+      w[L.tau-cells+c]=-at-1;w[L.tau+c]=.03
+      for(const [m,k] of pools.armSide){w[row(s+m)+c]+=g*k/2;w[row(s+m)+cells]+=g*k/2}
+    }
+    delete extra.armCatch;delete extra.catchAt
   }
   if('transfer' in extra){
     transfer(w,slot.side,extra.transfer,extra.transferTime??.1,rest)
