@@ -45,3 +45,22 @@ Secondary diagnostics before reading results. Identify the earliest link in an u
 From `lucidleangoose`, run `node scripts/ana-hold-replay.mjs new-result.json`. The default preserves the original 35-block requests, push and scoring. Commit `aa477a393` changed the random draws and points. Add `--current` to test the current curriculum separately. The hardware runner uses the fixed comparison in Part A only. Its search and repeats use the current curriculum. The shared GitHub search scripts are unchanged.
 
 Use the Chromium setup from the other feedback trials or set `DAWN` as described in [lab-speed.md](lab-speed.md). The replay records both starts and both directions, checks the recorded readouts, and refuses to overwrite an existing result. The JSON gives half-open tick intervals relative to cue onset. Multiply by each trial's `dt` for durations. The original judge uses nominal 240 Hz. The chart uses nominal time along its horizontal axis.
+
+## Cross-check on the vectorised lab
+
+Dawn 0.6.2 with Mesa llvmpipe 25.0.7 (LLVM 19.1.7), 12 bodies per batch, 8 solver lanes, four shared VM cores. Each run below included 24 trials, 80 blocks each, and both directions. The runs overlapped. Their elapsed times include compilation and readback and cannot predict a hardware generation time.
+
+| Software test | Start | Original score / falls | Reversed score / falls | Push / quiet points | Completed lift and return |
+|---|---|---|---|---|---|
+| [Original requests](hold-replay-mesa.json), 470 s | A | 6.181 / 2 | 6.253 / 2 | 10 / 10 | 0 of 8 |
+| Original requests | B | 5.712 / 4 | 6.102 / 3 | 10 / 10 | 0 of 8 |
+| [Revised curriculum](hold-replay-current.json), 495 s | A | 3.879 / 1 | 3.847 / 2 | 10 / 10 | 0 of 8 |
+| Revised curriculum | B | 2.860 / 3 | 3.169 / 3 | 2.58 / 10 | 0 of 8 |
+
+**Original requests at `88dac0be2`.** All fall outcomes matched SwiftShader. Longest clearance times matched to within one tick in each of the 16 attempts, with the same 11 lifts. No quiet or push failures.
+
+**Revised curriculum at `aa477a393`.** The requests lasted 13, 18, 26 and 26 blocks. No left-support attempt cleared. Five of eight right-support attempts cleared and all five fell. Only one of the eight short requests across both sides cleared, for 0.058 s. In six of the seven short attempts with no clearance the lift cell never exceeded half scale during the cue. The revised score and stimuli both changed, so compare the physical outcomes across versions.
+
+**B fell on the revised push at 4.16 s** in both directions. Those two identical control traces are one distinct failure. The impulse changed from 8.80 N s at block 11 to 10.66 N s at block 20. Both its timing and magnitude changed. All quiet trials passed. A hardware comparison using this revised panel against the original software table would be invalid. Neither software test authorises a hardware search.
+
+The Mesa summaries cover the original support and return checks. The exploratory spin check above used the SwiftShader tapes only.

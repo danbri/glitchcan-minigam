@@ -1,0 +1,199 @@
+{
+  "source": "88dac0be2",
+  "protocol": "4c6570c57",
+  "seed": 980001,
+  "blocks": 80,
+  "adapter": "mesa llvmpipe-llvm-19-1-7-256-bits- llvmpipe: Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7) 0.0.1",
+  "a": {
+    "original": {
+      "score": 6.181012033612969,
+      "falls": 2,
+      "arms": 0,
+      "tasks": [
+        4.73,
+        4.11,
+        5.52,
+        4.11,
+        10,
+        10
+      ],
+      "lifted": [
+        0.77,
+        0,
+        1.35,
+        0
+      ],
+      "fallSeconds": [
+        5.983333333333333,
+        null,
+        4.924252958920465,
+        null,
+        null,
+        null
+      ],
+      "clearSeconds": [
+        0.64167,
+        0,
+        0.85675,
+        0
+      ],
+      "backSeconds": [
+        0,
+        0.99651,
+        0,
+        0.99716
+      ],
+      "passed": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "maxCommandError": 1.4938748316151162e-07,
+      "unknown": 0
+    },
+    "crossed": {
+      "score": 6.253235708769828,
+      "falls": 2,
+      "arms": 0,
+      "tasks": [
+        4.09,
+        5.37,
+        4.15,
+        5.35,
+        10,
+        10
+      ],
+      "lifted": [
+        0,
+        1.31,
+        0,
+        1.1
+      ],
+      "fallSeconds": [
+        null,
+        4.521668008712867,
+        null,
+        5.908174641293049,
+        null,
+        null
+      ],
+      "clearSeconds": [
+        0,
+        0.7889,
+        0,
+        0.95561
+      ],
+      "backSeconds": [
+        1,
+        0,
+        0.99816,
+        0
+      ],
+      "passed": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "maxCommandError": 1.366248814083093e-07,
+      "unknown": 0
+    }
+  },
+  "b": {
+    "original": {
+      "score": 5.711924273588674,
+      "falls": 4,
+      "arms": 0,
+      "tasks": [
+        4.85,
+        3.63,
+        4.82,
+        2.87,
+        10,
+        10
+      ],
+      "lifted": [
+        1.01,
+        0.37,
+        1.01,
+        0.11
+      ],
+      "fallSeconds": [
+        4.770833333333333,
+        5.401919264770835,
+        4.524989205494482,
+        6.385980607361052,
+        null,
+        null
+      ],
+      "clearSeconds": [
+        0.9,
+        0.31556,
+        0.46165,
+        0.06648
+      ],
+      "backSeconds": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "passed": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "maxCommandError": 1.896953464308737e-07,
+      "unknown": 0
+    },
+    "crossed": {
+      "score": 6.101505399775251,
+      "falls": 3,
+      "arms": 0,
+      "tasks": [
+        4.82,
+        4.4,
+        4.12,
+        4.59,
+        10,
+        10
+      ],
+      "lifted": [
+        0.82,
+        0.86,
+        0,
+        0.87
+      ],
+      "fallSeconds": [
+        5.8625,
+        3.981891295092414,
+        null,
+        4.753130653754745,
+        null,
+        null
+      ],
+      "clearSeconds": [
+        0.75833,
+        0.79306,
+        0,
+        0.76449
+      ],
+      "backSeconds": [
+        0,
+        0,
+        0.99816,
+        0
+      ],
+      "passed": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "maxCommandError": 1.4893549593608668e-07,
+      "unknown": 0
+    }
+  }
+}
