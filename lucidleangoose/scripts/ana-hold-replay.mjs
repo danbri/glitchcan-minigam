@@ -1,0 +1,126 @@
+// Read-only development replays. No optimizer and no writes to shared recipes.
+import {readFileSync,writeFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+import assert from 'node:assert/strict'
+import {inside} from './ana-feedback-lateral-search.mjs'
+import {readerFor} from './ana-step-trial.mjs'
+import {openLab} from './ana-feedback-cma.mjs'
+import {reference} from './ana-feedback-trials.mjs'
+import {holds,judge,brief} from './ana-arm-search.mjs'
+import {checkReadout} from './ana-step-pair-gpu.mjs'
+import {checkDirectPolicy} from './ana-check-policy.mjs'
+import {wire} from './ana-feedback-lateral.mjs'
+import {interval} from './ana-stability.mjs'
+
+const blocks=80
+function panel(reverse){
+  return holds(980001).map(t=>{
+    if(!reverse||!t.request)return t
+    const {right,left,steady}=t.request.goals
+    return {...t,request:{...t.request,goals:right?{left:right,steady}:{right:left,steady}}}
+  })
+}
+
+// Verify that the side intervention is the first difference in the recorded
+// sensory, physical and muscle histories. This covers the entire control lanes.
+function before(path,end){
+  const h=createHash('sha256')
+  for(let i=0;i<end;i++){
+    const s=path[i]
+    h.update(s.x).update(s.h).update(s.command).update(s.local).update(JSON.stringify(s.physics))
+  }
+  return h.digest('hex')
+}
+const round=v=>+v.toFixed(5)
+function longest(values){
+  let best=0,run=0
+  for(const ok of values){run=ok?run+1:0;best=Math.max(best,run)}
+  return best
+}
+function support(ticket,path,score){
+  const {from,to,goals}=ticket.request
+  const side=goals.right?'right':'left',other=goals.right?'left':'right'
+  const dt=path[0].seconds,start=from*interval,end=to*interval
+  const fell=path.findIndex(s=>s.physics.hip<.6)
+  const stop=fell<0?end:Math.min(end,fell-48)
+  const reader=readerFor(ticket),valid=[]
+  let unloaded=0,unknown=0,peak=null,first=null,gate=0,iliacus=0,edge=0
+  for(let t=start;t<stop;t++){
+    const s=path[t],p=s.physics
+    const right=side==='right'
+    gate=Math.max(gate,(1+s.h[right?1:0])/2)
+    edge=Math.max(edge,(1+s.h[right?79:73])/2)
+    iliacus=Math.max(iliacus,s.local[4*(right?49:13)])
+    let ok=false
+    if(p[side]>=.4&&p[other]<.02){
+      unloaded++
+      let gap
+      try{gap=reader.fromTape(s,path[t-1])[other].gap}
+      catch(e){
+        if(!/clipped|gravity/i.test(e.message))throw e
+        unknown++
+      }
+      if(gap!==undefined){
+        assert.ok(Number.isFinite(gap))
+        peak=peak===null?gap:Math.max(peak,gap)
+        ok=gap>=.005&&p.other<.015&&p.hip>=.6
+      }
+    }
+    if(ok&&first===null)first=t
+    valid.push(ok)
+  }
+  // The stock score counts qualifying ticks at nominal 240 Hz.
+  assert.equal(unloaded,Math.round(score.lifted*240))
+  const clear=longest(valid)*dt
+  const back=longest(path.slice(-240).map(s=>inside(s.physics)))*dt
+  return {side,cue:goals[side],from,to,dt,
+    firstClearAfterCue:first===null?null:round((first-start)*dt),
+    below60cmFromRelease:fell<0?null:round((fell-end)*dt),
+    unknown,peakGapMm:peak===null?null:round(1000*peak),clear:round(clear),back:round(back),
+    passed:score.fall===null&&clear>=.25&&back>=.5,
+    peakLiftCell:round(gate),peakEdgeCell:round(edge),peakFreeIliacus:round(iliacus)}
+}
+function analyse(actor,rows){
+  assert.equal(rows.length,6)
+  const trials=rows.map(({ticket,path})=>{
+    assert.equal(path.length,blocks*interval)
+    const commandError=checkReadout(actor,path)
+    const score=judge(ticket,path,blocks)
+    assert.ok(Number.isFinite(score.task))
+    const prefix=before(path,ticket.request?ticket.request.from*interval:path.length)
+    return {id:ticket.id,commandError,prefix,score,
+      ...(ticket.request?{support:support(ticket,path,score)}:{})}
+  })
+  return {summary:brief(trials.map(t=>t.score)),trials}
+}
+export async function compare(start,record){
+  const gains=JSON.parse(readFileSync(new URL('../docs/people-body/proprioception/cma/start-holds-'+start+'.json',import.meta.url))).gains
+  const actor=wire(reference(),gains)
+  const original=analyse(actor,await record(actor,false))
+  const crossed=analyse(actor,await record(actor,true))
+  const pairs=[]
+  for(let i=0;i<6;i++){
+    const a=original.trials[i],b=crossed.trials[i]
+    assert.equal(a.prefix,b.prefix,'Different histories before request in '+a.id)
+    if(i>=4){assert.deepEqual(a.score,b.score);continue}
+    const [r,l]=a.support.side==='right'?[a,b]:[b,a]
+    assert.equal(l.support.side,'left')
+    assert.equal(r.support.cue,l.support.cue)
+    pairs.push({id:a.id,rightMinusLeft:round(r.support.clear-l.support.clear)})
+  }
+  return {original,crossed,pairs}
+}
+async function replay(start){
+  const lab=await openLab(6)
+  try{
+    const data=await compare(start,(actor,reverse)=>lab.record(actor,panel(reverse),blocks,()=>false))
+    return {adapter:lab.adapter,...data}
+  }finally{await lab.close()}
+}
+if(import.meta.main){
+  checkDirectPolicy()
+  const [a,b]=await Promise.all(['a','b'].map(replay))
+  const result=JSON.stringify({seed:980001,blocks,a,b},null,2)+'\n'
+  if(process.argv[2])writeFileSync(process.argv[2],result,{flag:'wx'})
+  else process.stdout.write(result)
+}
