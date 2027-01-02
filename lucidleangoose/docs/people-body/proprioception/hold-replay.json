@@ -1,0 +1,1085 @@
+{
+  "seed": 980001,
+  "blocks": 80,
+  "protocol": "4c6570c57",
+  "a": {
+    "adapter": "google swiftshader",
+    "original": {
+      "summary": {
+        "score": 6.180765049232693,
+        "falls": 2,
+        "arms": 0,
+        "tasks": [
+          4.73,
+          4.11,
+          5.52,
+          4.11,
+          10,
+          10
+        ],
+        "lifted": [
+          0.77,
+          0,
+          1.35,
+          0
+        ]
+      },
+      "trials": [
+        {
+          "id": "hold-0",
+          "commandError": 1.291249149548701e-7,
+          "prefix": "65d4ab5a6f6a642a58dfcb6d785a08639156761d7a349741205978feed12f445",
+          "score": {
+            "kind": "hold",
+            "fall": 5.9875,
+            "arms": 0,
+            "light": 0.4150118891644588,
+            "lifted": 0.7666666666666652,
+            "task": 4.7272263609855205
+          },
+          "support": {
+            "side": "right",
+            "cue": 0.9740846725704614,
+            "from": 19,
+            "to": 54,
+            "dt": 0.004166666666666667,
+            "lowLoadTicks": [
+              [
+                656,
+                840
+              ]
+            ],
+            "clearTicks": [
+              [
+                686,
+                840
+              ]
+            ],
+            "settledTicks": 0,
+            "firstClearSpin": 1.33827,
+            "halfLiftAfterCue": 2.1625,
+            "minOtherLoad": 0,
+            "firstClearAfterCue": 2.85833,
+            "below60cmFromRelease": 0.49583,
+            "unknown": 0,
+            "peakGapMm": 711.28883,
+            "clear": 0.64167,
+            "back": 0,
+            "passed": false,
+            "peakLiftCell": 0.9879,
+            "peakEdgeCell": 0.71792,
+            "peakFreeIliacus": 0.64469
+          }
+        },
+        {
+          "id": "hold-1",
+          "commandError": 1.2620287404008224e-7,
+          "prefix": "5186178aca8f1fbfd466e551aad8ae805ae31ece162b26c0d52ca5f45e51c141",
+          "score": {
+            "kind": "hold",
+            "fall": null,
+            "arms": 0,
+            "light": 0.22659727365133298,
+            "lifted": 0,
+            "task": 4.113298636825666
+          },
+          "support": {
+            "side": "left",
+            "cue": 0.9232784960709978,
+            "from": 11,
+            "to": 46,
+            "dt": 0.004152128566311172,
+            "lowLoadTicks": [],
+            "clearTicks": [],
+            "settledTicks": 0,
+            "firstClearSpin": null,
+            "halfLiftAfterCue": 2.71549,
+            "minOtherLoad": 0.11403,
+            "firstClearAfterCue": null,
+            "below60cmFromRelease": null,
+            "unknown": 0,
+            "peakGapMm": null,
+            "clear": 0,
+            "back": 0.99651,
+            "passed": false,
+            "peakLiftCell": 0.87936,
+            "peakEdgeCell": 0.25712,
+            "peakFreeIliacus": 0.59164
+          }
+        },
+        {
+          "id": "hold-2",
+          "commandError": 1.3435127282912518e-7,
+          "prefix": "ef6c8ee0963bda062520b8d6263e522955c67de70a2a426317f1f9d7af99b213",
+          "score": {
+            "kind": "hold",
+            "fall": 4.920093961488945,
+            "arms": 0,
+            "light": 0.5160564373799074,
+            "lifted": 1.3458333333333299,
+            "task": 5.51531934758339
+          },
+          "support": {
+            "side": "right",
+            "cue": 0.9822045218257699,
+            "from": 15,
+            "to": 50,
+            "dt": 0.004158997431520663,
+            "lowLoadTicks": [
+              [
+                410,
+                527
+              ],
+              [
+                531,
+                737
+              ]
+            ],
+            "clearTicks": [
+              [
+                442,
+                527
+              ],
+              [
+                531,
+                737
+              ]
+            ],
+            "settledTicks": 0,
+            "firstClearSpin": 0.92851,
+            "halfLiftAfterCue": 1.50556,
+            "minOtherLoad": 0,
+            "firstClearAfterCue": 1.83828,
+            "below60cmFromRelease": -0.11229,
+            "unknown": 0,
+            "peakGapMm": 576.8928,
+            "clear": 0.85675,
+            "back": 0,
+            "passed": false,
+            "peakLiftCell": 0.99207,
+            "peakEdgeCell": 1,
+            "peakFreeIliacus": 0.64627
+          }
+        },
+        {
+          "id": "hold-3",
+          "commandError": 1.3605448423437139e-7,
+          "prefix": "1c032b6b143ae4c52f16b3ec38842492d583da2b7058aba963059dc1af8cc9da",
+          "score": {
+            "kind": "hold",
+            "fall": null,
+            "arms": 0,
+            "light": 0.2191071793880489,
+            "lifted": 0,
+            "task": 4.109553589694024
+          },
+          "support": {
+            "side": "left",
+            "cue": 0.9523135015566367,
+            "from": 18,
+            "to": 53,
+            "dt": 0.004154834487547854,
+            "lowLoadTicks": [],
+            "clearTicks": [],
+            "settledTicks": 0,
+            "firstClearSpin": null,
+            "halfLiftAfterCue": 2.40149,
+            "minOtherLoad": 0.16104,
+            "firstClearAfterCue": null,
+            "below60cmFromRelease": null,
+            "unknown": 0,
+            "peakGapMm": null,
+            "clear": 0,
+            "back": 0.99716,
+            "passed": false,
+            "peakLiftCell": 0.79887,
+            "peakEdgeCell": 0.21404,
+            "peakFreeIliacus": 0.54286
+          }
+        },
+        {
+          "id": "push",
+          "commandError": 1.3401190257500417e-7,
+          "prefix": "b28e79e0df4751ec403589a282105cde0d808f08b499ebf4d957d40e49f71d90",
+          "score": {
+            "kind": "push",
+            "fall": null,
+            "last": true,
+            "arms": 0,
+            "task": 10
+          }
+        },
+        {
+          "id": "quiet",
+          "commandError": 1.1908641017743804e-7,
+          "prefix": "bfa13cf3362e692d8d336c82ff39a780569bc8f68e3e5410bb4670b06252b9d8",
+          "score": {
+            "kind": "quiet",
+            "fall": null,
+            "last": true,
+            "arms": 0,
+            "task": 10
+          }
+        }
+      ],
+      "startup": [
+        {
+          "seconds": 0.00416,
+          "rightFreeSignal": 0.49312,
+          "leftFreeSignal": 0.49312,
+          "rightIliacusCommand": 0.05618,
+          "leftIliacusCommand": 0.046
+        },
+        {
+          "seconds": 0.09975,
+          "rightFreeSignal": 0.35856,
+          "leftFreeSignal": 0.35856,
+          "rightIliacusCommand": 0.3186,
+          "leftIliacusCommand": 0.28127
+        },
+        {
+          "seconds": 0.24938,
+          "rightFreeSignal": 0.21775,
+          "leftFreeSignal": 0.21775,
+          "rightIliacusCommand": 0.15706,
+          "leftIliacusCommand": 0.08261
+        },
+        {
+          "seconds": 0.49875,
+          "rightFreeSignal": 0.09483,
+          "leftFreeSignal": 0.09483,
+          "rightIliacusCommand": 0.02307,
+          "leftIliacusCommand": 0.0001
+        }
+      ]
+    },
+    "crossed": {
+      "summary": {
+        "score": 6.255264019380938,
+        "falls": 2,
+        "arms": 0,
+        "tasks": [
+          4.09,
+          5.37,
+          4.15,
+          5.36,
+          10,
+          10
+        ],
+        "lifted": [
+          0,
+          1.32,
+          0,
+          1.11
+        ]
+      },
+      "trials": [
+        {
+          "id": "hold-0",
+          "commandError": 1.291249149548701e-7,
+          "prefix": "65d4ab5a6f6a642a58dfcb6d785a08639156761d7a349741205978feed12f445",
+          "score": {
+            "kind": "hold",
+            "fall": null,
+            "arms": 0,
+            "light": 0.1837138115117946,
+            "lifted": 0,
+            "task": 4.091856905755897
+          },
+          "support": {
+            "side": "left",
+            "cue": 0.9740846725704614,
+            "from": 19,
+            "to": 54,
+            "dt": 0.004166666666666667,
+            "lowLoadTicks": [],
+            "clearTicks": [],
+            "settledTicks": 0,
+            "firstClearSpin": null,
+            "halfLiftAfterCue": 3.02917,
+            "minOtherLoad": 0.19127,
+            "firstClearAfterCue": null,
+            "below60cmFromRelease": null,
+            "unknown": 0,
+            "peakGapMm": null,
+            "clear": 0,
+            "back": 1,
+            "passed": false,
+            "peakLiftCell": 0.78787,
+            "peakEdgeCell": 0.16987,
+            "peakFreeIliacus": 0.52642
+          }
+        },
+        {
+          "id": "hold-1",
+          "commandError": 1.2783049485598497e-7,
+          "prefix": "5186178aca8f1fbfd466e551aad8ae805ae31ece162b26c0d52ca5f45e51c141",
+          "score": {
+            "kind": "hold",
+            "fall": 4.525820137279178,
+            "arms": 0,
+            "light": 0.5148603167350897,
+            "lifted": 1.3166666666666633,
+            "task": 5.373879352165034
+          },
+          "support": {
+            "side": "right",
+            "cue": 0.9232784960709978,
+            "from": 11,
+            "to": 46,
+            "dt": 0.004152128566311172,
+            "lowLoadTicks": [
+              [
+                430,
+                554
+              ],
+              [
+                559,
+                751
+              ]
+            ],
+            "clearTicks": [
+              [
+                463,
+                554
+              ],
+              [
+                559,
+                750
+              ]
+            ],
+            "settledTicks": 0,
+            "firstClearSpin": 1.22054,
+            "halfLiftAfterCue": 1.32453,
+            "minOtherLoad": 0,
+            "firstClearAfterCue": 1.92244,
+            "below60cmFromRelease": -0.09965,
+            "unknown": 0,
+            "peakGapMm": 569.45978,
+            "clear": 0.79306,
+            "back": 0,
+            "passed": false,
+            "peakLiftCell": 0.99149,
+            "peakEdgeCell": 1,
+            "peakFreeIliacus": 0.64613
+          }
+        },
+        {
+          "id": "hold-2",
+          "commandError": 1.3380392061002055e-7,
+          "prefix": "ef6c8ee0963bda062520b8d6263e522955c67de70a2a426317f1f9d7af99b213",
+          "score": {
+            "kind": "hold",
+            "fall": null,
+            "arms": 0,
+            "light": 0.2930756079831295,
+            "lifted": 0,
+            "task": 4.146537803991565
+          },
+          "support": {
+            "side": "left",
+            "cue": 0.9822045218257699,
+            "from": 15,
+            "to": 50,
+            "dt": 0.004158997431520663,
+            "lowLoadTicks": [],
+            "clearTicks": [],
+            "settledTicks": 0,
+            "firstClearSpin": null,
+            "halfLiftAfterCue": 2.16268,
+            "minOtherLoad": 0.12754,
+            "firstClearAfterCue": null,
+            "below60cmFromRelease": null,
+            "unknown": 0,
+            "peakGapMm": null,
+            "clear": 0,
+            "back": 0.99816,
+            "passed": false,
+            "peakLiftCell": 0.92388,
+            "peakEdgeCell": 0.2546,
+            "peakFreeIliacus": 0.64274
+          }
+        },
+        {
+          "id": "hold-3",
+          "commandError": 1.3582536118050825e-7,
+          "prefix": "1c032b6b143ae4c52f16b3ec38842492d583da2b7058aba963059dc1af8cc9da",
+          "score": {
+            "kind": "hold",
+            "fall": 5.908174641293049,
+            "arms": 0,
+            "light": 0.4573353299190038,
+            "lifted": 1.1083333333333307,
+            "task": 5.361581463456497
+          },
+          "support": {
+            "side": "right",
+            "cue": 0.9523135015566367,
+            "from": 18,
+            "to": 53,
+            "dt": 0.004154834487547854,
+            "lowLoadTicks": [
+              [
+                574,
+                840
+              ]
+            ],
+            "clearTicks": [
+              [
+                610,
+                840
+              ]
+            ],
+            "settledTicks": 0,
+            "firstClearSpin": 1.24631,
+            "halfLiftAfterCue": 2.04833,
+            "minOtherLoad": 0,
+            "firstClearAfterCue": 2.53445,
+            "below60cmFromRelease": 0.58168,
+            "unknown": 0,
+            "peakGapMm": 603.55335,
+            "clear": 0.95561,
+            "back": 0,
+            "passed": false,
+            "peakLiftCell": 0.99133,
+            "peakEdgeCell": 0.99921,
+            "peakFreeIliacus": 0.64887
+          }
+        },
+        {
+          "id": "push",
+          "commandError": 1.3401190257500417e-7,
+          "prefix": "b28e79e0df4751ec403589a282105cde0d808f08b499ebf4d957d40e49f71d90",
+          "score": {
+            "kind": "push",
+            "fall": null,
+            "last": true,
+            "arms": 0,
+            "task": 10
+          }
+        },
+        {
+          "id": "quiet",
+          "commandError": 1.1908641017743804e-7,
+          "prefix": "bfa13cf3362e692d8d336c82ff39a780569bc8f68e3e5410bb4670b06252b9d8",
+          "score": {
+            "kind": "quiet",
+            "fall": null,
+            "last": true,
+            "arms": 0,
+            "task": 10
+          }
+        }
+      ],
+      "startup": [
+        {
+          "seconds": 0.00416,
+          "rightFreeSignal": 0.49312,
+          "leftFreeSignal": 0.49312,
+          "rightIliacusCommand": 0.05618,
+          "leftIliacusCommand": 0.046
+        },
+        {
+          "seconds": 0.09975,
+          "rightFreeSignal": 0.35856,
+          "leftFreeSignal": 0.35856,
+          "rightIliacusCommand": 0.3186,
+          "leftIliacusCommand": 0.28127
+        },
+        {
+          "seconds": 0.24938,
+          "rightFreeSignal": 0.21775,
+          "leftFreeSignal": 0.21775,
+          "rightIliacusCommand": 0.15706,
+          "leftIliacusCommand": 0.08261
+        },
+        {
+          "seconds": 0.49875,
+          "rightFreeSignal": 0.09483,
+          "leftFreeSignal": 0.09483,
+          "rightIliacusCommand": 0.02307,
+          "leftIliacusCommand": 0.0001
+        }
+      ]
+    },
+    "pairs": [
+      {
+        "id": "hold-0",
+        "rightMinusLeft": 0.64167
+      },
+      {
+        "id": "hold-1",
+        "rightMinusLeft": 0.79306
+      },
+      {
+        "id": "hold-2",
+        "rightMinusLeft": 0.85675
+      },
+      {
+        "id": "hold-3",
+        "rightMinusLeft": 0.95561
+      }
+    ]
+  },
+  "b": {
+    "adapter": "google swiftshader",
+    "original": {
+      "summary": {
+        "score": 5.709932828200612,
+        "falls": 4,
+        "arms": 0,
+        "tasks": [
+          4.85,
+          3.63,
+          4.83,
+          2.85,
+          10,
+          10
+        ],
+        "lifted": [
+          1.01,
+          0.37,
+          1.02,
+          0.1
+        ]
+      },
+      "trials": [
+        {
+          "id": "hold-0",
+          "commandError": 1.4228688224871e-7,
+          "prefix": "ba22a8ac25c43b6962b521394fc6baa1a666501458a8fda4bd8e21765ec63b9b",
+          "score": {
+            "kind": "hold",
+            "fall": 4.770833333333333,
+            "arms": 0,
+            "light": 0.36689008861808486,
+            "lifted": 1.008333333333331,
+            "task": 4.8534975062396075
+          },
+          "support": {
+            "side": "right",
+            "cue": 0.9740846725704614,
+            "from": 19,
+            "to": 54,
+            "dt": 0.004166666666666667,
+            "lowLoadTicks": [
+              [
+                384,
+                626
+              ]
+            ],
+            "clearTicks": [
+              [
+                410,
+                626
+              ]
+            ],
+            "settledTicks": 0,
+            "firstClearSpin": 1.04984,
+            "halfLiftAfterCue": 1.35833,
+            "minOtherLoad": 0,
+            "firstClearAfterCue": 1.70833,
+            "below60cmFromRelease": -0.69167,
+            "unknown": 0,
+            "peakGapMm": 1116.89724,
+            "clear": 0.9,
+            "back": 0,
+            "passed": false,
+            "peakLiftCell": 0.99883,
+            "peakEdgeCell": 0.87938,
+            "peakFreeIliacus": 0.96602
+          }
+        },
+        {
+          "id": "hold-1",
+          "commandError": 2.2740685279298845e-7,
+          "prefix": "0588149d87a983a67f81b78429c999f31ae5892829d2f2717b543aafda36dc20",
+          "score": {
+            "kind": "hold",
+            "fall": 5.414375650469768,
+            "arms": 0,
+            "light": 0.3456703036125482,
+            "lifted": 0.37083333333333324,
+            "task": 3.6296504866596866
+          },
+          "support": {
+            "side": "left",
+            "cue": 0.9232784960709978,
+            "from": 11,
+            "to": 46,
+            "dt": 0.004152128566311172,
+            "lowLoadTicks": [
+              [
+                751,
+                840
+              ]
+            ],
+            "clearTicks": [
+              [
+                764,
+                840
+              ]
+            ],
+            "settledTicks": 0,
+            "firstClearSpin": 2.22015,
+            "halfLiftAfterCue": 1.91413,
+            "minOtherLoad": 0,
+            "firstClearAfterCue": 3.17223,
+            "below60cmFromRelease": 0.75154,
+            "unknown": 0,
+            "peakGapMm": 643.17064,
+            "clear": 0.31556,
+            "back": 0,
+            "passed": false,
+            "peakLiftCell": 0.99932,
+            "peakEdgeCell": 0.37659,
+            "peakFreeIliacus": 0.9981
+          }
+        },
+        {
+          "id": "hold-2",
+          "commandError": 1.4562620365143886e-7,
+          "prefix": "509834ab220619830539a9865276ee31f3460959d766304666b9788076581a07",
+          "score": {
+            "kind": "hold",
+            "fall": 4.524989205494482,
+            "arms": 0,
+            "light": 0.4121672415242443,
+            "lifted": 1.0166666666666644,
+            "task": 4.8332484735421
+          },
+          "support": {
+            "side": "right",
+            "cue": 0.9822045218257699,
+            "from": 15,
+            "to": 50,
+            "dt": 0.004158997431520663,
+            "lowLoadTicks": [
+              [
+                415,
+                507
+              ],
+              [
+                509,
+                549
+              ],
+              [
+                555,
+                667
+              ]
+            ],
+            "clearTicks": [
+              [
+                429,
+                507
+              ],
+              [
+                509,
+                549
+              ],
+              [
+                555,
+                667
+              ]
+            ],
+            "settledTicks": 0,
+            "firstClearSpin": 1.36947,
+            "halfLiftAfterCue": 1.38079,
+            "minOtherLoad": 0,
+            "firstClearAfterCue": 1.78421,
+            "below60cmFromRelease": -0.51987,
+            "unknown": 0,
+            "peakGapMm": 1123.24376,
+            "clear": 0.46581,
+            "back": 0,
+            "passed": false,
+            "peakLiftCell": 0.99879,
+            "peakEdgeCell": 0.92751,
+            "peakFreeIliacus": 0.96276
+          }
+        },
+        {
+          "id": "hold-3",
+          "commandError": 1.481654648971542e-7,
+          "prefix": "3cd7344eb8316f541788e4a68c7aa77d35dadb077e329524e83b935bf7622dbc",
+          "score": {
+            "kind": "hold",
+            "fall": 6.415064448773887,
+            "arms": 0,
+            "light": 0.27733793499064624,
+            "lifted": 0.10416666666666666,
+            "task": 2.8498934329376135
+          },
+          "support": {
+            "side": "left",
+            "cue": 0.9523135015566367,
+            "from": 18,
+            "to": 53,
+            "dt": 0.004154834487547854,
+            "lowLoadTicks": [
+              [
+                815,
+                840
+              ]
+            ],
+            "clearTicks": [
+              [
+                825,
+                840
+              ]
+            ],
+            "settledTicks": 0,
+            "firstClearSpin": 2.37309,
+            "halfLiftAfterCue": 2.18544,
+            "minOtherLoad": 0,
+            "firstClearAfterCue": 3.42774,
+            "below60cmFromRelease": 1.05117,
+            "unknown": 0,
+            "peakGapMm": 53.77868,
+            "clear": 0.06232,
+            "back": 0,
+            "passed": false,
+            "peakLiftCell": 0.99338,
+            "peakEdgeCell": 0.51425,
+            "peakFreeIliacus": 0.98858
+          }
+        },
+        {
+          "id": "push",
+          "commandError": 1.349919865889504e-7,
+          "prefix": "62a9c4dcb911842ff87fed826bed7f0df80debfe1e2b97a372b01ef6f887aeaf",
+          "score": {
+            "kind": "push",
+            "fall": null,
+            "last": true,
+            "arms": 0,
+            "task": 10
+          }
+        },
+        {
+          "id": "quiet",
+          "commandError": 1.2620882661185107e-7,
+          "prefix": "1179f5e079fca44f7018320981a2d02599c1fb162a257c501a9b5764e66baa18",
+          "score": {
+            "kind": "quiet",
+            "fall": null,
+            "last": true,
+            "arms": 0,
+            "task": 10
+          }
+        }
+      ],
+      "startup": [
+        {
+          "seconds": 0.00416,
+          "rightFreeSignal": 0.47964,
+          "leftFreeSignal": 0.47964,
+          "rightIliacusCommand": 0.07506,
+          "leftIliacusCommand": 0.06114
+        },
+        {
+          "seconds": 0.09975,
+          "rightFreeSignal": 0.1844,
+          "leftFreeSignal": 0.1844,
+          "rightIliacusCommand": 0.28438,
+          "leftIliacusCommand": 0.25615
+        },
+        {
+          "seconds": 0.24938,
+          "rightFreeSignal": 0.0413,
+          "leftFreeSignal": 0.0413,
+          "rightIliacusCommand": 0.02833,
+          "leftIliacusCommand": 0.00909
+        },
+        {
+          "seconds": 0.49875,
+          "rightFreeSignal": 0.00341,
+          "leftFreeSignal": 0.00341,
+          "rightIliacusCommand": 0,
+          "leftIliacusCommand": 0.00001
+        }
+      ]
+    },
+    "crossed": {
+      "summary": {
+        "score": 6.100164509920311,
+        "falls": 3,
+        "arms": 0,
+        "tasks": [
+          4.82,
+          4.4,
+          4.12,
+          4.58,
+          10,
+          10
+        ],
+        "lifted": [
+          0.82,
+          0.86,
+          0,
+          0.86
+        ]
+      },
+      "trials": [
+        {
+          "id": "hold-0",
+          "commandError": 1.683728741985746e-7,
+          "prefix": "ba22a8ac25c43b6962b521394fc6baa1a666501458a8fda4bd8e21765ec63b9b",
+          "score": {
+            "kind": "hold",
+            "fall": 5.8625,
+            "arms": 0,
+            "light": 0.4027218990176187,
+            "lifted": 0.8249999999999983,
+            "task": 4.816078738438055
+          },
+          "support": {
+            "side": "left",
+            "cue": 0.9740846725704614,
+            "from": 19,
+            "to": 54,
+            "dt": 0.004166666666666667,
+            "lowLoadTicks": [
+              [
+                616,
+                617
+              ],
+              [
+                631,
+                633
+              ],
+              [
+                643,
+                653
+              ],
+              [
+                655,
+                840
+              ]
+            ],
+            "clearTicks": [
+              [
+                658,
+                840
+              ]
+            ],
+            "settledTicks": 0,
+            "firstClearSpin": 2.36719,
+            "halfLiftAfterCue": 2.08333,
+            "minOtherLoad": 0,
+            "firstClearAfterCue": 2.74167,
+            "below60cmFromRelease": 0.42083,
+            "unknown": 0,
+            "peakGapMm": 520.2526,
+            "clear": 0.75833,
+            "back": 0,
+            "passed": false,
+            "peakLiftCell": 0.99993,
+            "peakEdgeCell": 0.36217,
+            "peakFreeIliacus": 0.99374
+          }
+        },
+        {
+          "id": "hold-1",
+          "commandError": 1.503296840343893e-7,
+          "prefix": "0588149d87a983a67f81b78429c999f31ae5892829d2f2717b543aafda36dc20",
+          "score": {
+            "kind": "hold",
+            "fall": 3.981891295092414,
+            "arms": 0,
+            "light": 0.374675330357664,
+            "lifted": 0.8624999999999982,
+            "task": 4.401189532741613
+          },
+          "support": {
+            "side": "right",
+            "cue": 0.9232784960709978,
+            "from": 11,
+            "to": 46,
+            "dt": 0.004152128566311172,
+            "lowLoadTicks": [
+              [
+                425,
+                632
+              ]
+            ],
+            "clearTicks": [
+              [
+                441,
+                632
+              ]
+            ],
+            "settledTicks": 0,
+            "firstClearSpin": 1.57856,
+            "halfLiftAfterCue": 1.15844,
+            "minOtherLoad": 0,
+            "firstClearAfterCue": 1.83109,
+            "below60cmFromRelease": -0.66434,
+            "unknown": 0,
+            "peakGapMm": 831.8515,
+            "clear": 0.79306,
+            "back": 0,
+            "passed": false,
+            "peakLiftCell": 0.99862,
+            "peakEdgeCell": 0.86845,
+            "peakFreeIliacus": 0.97095
+          }
+        },
+        {
+          "id": "hold-2",
+          "commandError": 1.4441667828268834e-7,
+          "prefix": "509834ab220619830539a9865276ee31f3460959d766304666b9788076581a07",
+          "score": {
+            "kind": "hold",
+            "fall": null,
+            "arms": 0,
+            "light": 0.24037437254474275,
+            "lifted": 0,
+            "task": 4.120187186272371
+          },
+          "support": {
+            "side": "left",
+            "cue": 0.9822045218257699,
+            "from": 15,
+            "to": 50,
+            "dt": 0.004158997431520663,
+            "lowLoadTicks": [],
+            "clearTicks": [],
+            "settledTicks": 0,
+            "firstClearSpin": null,
+            "halfLiftAfterCue": 2.32904,
+            "minOtherLoad": 0.17442,
+            "firstClearAfterCue": null,
+            "below60cmFromRelease": null,
+            "unknown": 0,
+            "peakGapMm": null,
+            "clear": 0,
+            "back": 0.99816,
+            "passed": false,
+            "peakLiftCell": 0.80767,
+            "peakEdgeCell": 0.11474,
+            "peakFreeIliacus": 0.77224
+          }
+        },
+        {
+          "id": "hold-3",
+          "commandError": 1.5148671372866573e-7,
+          "prefix": "3cd7344eb8316f541788e4a68c7aa77d35dadb077e329524e83b935bf7622dbc",
+          "score": {
+            "kind": "hold",
+            "fall": 4.753130653754745,
+            "arms": 0,
+            "light": 0.3518292338779975,
+            "lifted": 0.8624999999999982,
+            "task": 4.5835164845017795
+          },
+          "support": {
+            "side": "right",
+            "cue": 0.9523135015566367,
+            "from": 18,
+            "to": 53,
+            "dt": 0.004154834487547854,
+            "lowLoadTicks": [
+              [
+                443,
+                650
+              ]
+            ],
+            "clearTicks": [
+              [
+                467,
+                650
+              ]
+            ],
+            "settledTicks": 0,
+            "firstClearSpin": 1.21917,
+            "halfLiftAfterCue": 1.40433,
+            "minOtherLoad": 0,
+            "firstClearAfterCue": 1.94031,
+            "below60cmFromRelease": -0.58999,
+            "unknown": 0,
+            "peakGapMm": 1094.61461,
+            "clear": 0.76033,
+            "back": 0,
+            "passed": false,
+            "peakLiftCell": 0.99877,
+            "peakEdgeCell": 0.61989,
+            "peakFreeIliacus": 0.96826
+          }
+        },
+        {
+          "id": "push",
+          "commandError": 1.349919865889504e-7,
+          "prefix": "62a9c4dcb911842ff87fed826bed7f0df80debfe1e2b97a372b01ef6f887aeaf",
+          "score": {
+            "kind": "push",
+            "fall": null,
+            "last": true,
+            "arms": 0,
+            "task": 10
+          }
+        },
+        {
+          "id": "quiet",
+          "commandError": 1.2620882661185107e-7,
+          "prefix": "1179f5e079fca44f7018320981a2d02599c1fb162a257c501a9b5764e66baa18",
+          "score": {
+            "kind": "quiet",
+            "fall": null,
+            "last": true,
+            "arms": 0,
+            "task": 10
+          }
+        }
+      ],
+      "startup": [
+        {
+          "seconds": 0.00416,
+          "rightFreeSignal": 0.47964,
+          "leftFreeSignal": 0.47964,
+          "rightIliacusCommand": 0.07506,
+          "leftIliacusCommand": 0.06114
+        },
+        {
+          "seconds": 0.09975,
+          "rightFreeSignal": 0.1844,
+          "leftFreeSignal": 0.1844,
+          "rightIliacusCommand": 0.28438,
+          "leftIliacusCommand": 0.25615
+        },
+        {
+          "seconds": 0.24938,
+          "rightFreeSignal": 0.0413,
+          "leftFreeSignal": 0.0413,
+          "rightIliacusCommand": 0.02833,
+          "leftIliacusCommand": 0.00909
+        },
+        {
+          "seconds": 0.49875,
+          "rightFreeSignal": 0.00341,
+          "leftFreeSignal": 0.00341,
+          "rightIliacusCommand": 0,
+          "leftIliacusCommand": 0.00001
+        }
+      ]
+    },
+    "pairs": [
+      {
+        "id": "hold-0",
+        "rightMinusLeft": 0.14167
+      },
+      {
+        "id": "hold-1",
+        "rightMinusLeft": 0.4775
+      },
+      {
+        "id": "hold-2",
+        "rightMinusLeft": 0.46581
+      },
+      {
+        "id": "hold-3",
+        "rightMinusLeft": 0.69801
+      }
+    ]
+  }
+}

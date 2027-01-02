@@ -1,4 +1,4 @@
-// node scripts/ana-hold-replay.mjs [new-summary.json]
+// node scripts/ana-hold-replay.mjs [new-summary.json] [--current]
 // Read-only development replays. No optimizer and no writes to shared recipes.
 import {readFileSync,writeFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
@@ -7,6 +7,7 @@ import {inside} from './ana-feedback-lateral-search.mjs'
 import {readerFor} from './ana-step-trial.mjs'
 import {openLab} from './ana-feedback-cma.mjs'
 import {reference} from './ana-feedback-trials.mjs'
+import {comparisonPanel,comparisonScore} from './ana-hold-baseline.mjs'
 import {holds,judge,brief} from './ana-arm-search.mjs'
 import {checkReadout} from './ana-step-pair-gpu.mjs'
 import {checkDirectPolicy} from './ana-check-policy.mjs'
@@ -14,8 +15,8 @@ import {wire} from './ana-feedback-lateral.mjs'
 import {interval} from './ana-stability.mjs'
 
 const blocks=80
-function panel(reverse){
-  return holds(980001).map(t=>{
+function panel(reverse,current){
+  return (current?holds(980001):comparisonPanel()).map(t=>{
     if(!reverse||!t.request)return t
     const {right,left,steady}=t.request.goals
     return {...t,request:{...t.request,goals:right?{left:right,steady}:{right:left,steady}}}
@@ -53,6 +54,9 @@ function support(ticket,path,score){
   const reader=readerFor(ticket),valid=[],lowLoadTicks=[],clearTicks=[]
   let unloaded=0,unknown=0,peak=null,first=null,gate=0,iliacus=0,edge=0
   let half=null,minOther=Infinity
+  // Exploratory check using just the height, posture and motion limits
+  // from inside(). Its foot-load and two-foot geometry tests do not apply.
+  let settledTicks=0
   const right=side==='right'
   for(let t=start;t<stop;t++){
     const s=path[t],p=s.physics
@@ -78,7 +82,10 @@ function support(ticket,path,score){
         ok=gap>=.005&&p.other<.015&&p.hip>=.6
       }
     }
-    if(ok)extend(clearTicks,t-start)
+    if(ok){
+      extend(clearTicks,t-start)
+      if(p.hip>.8&&p.com>.86&&p.up>.93&&p.speed<.18&&p.spin<.5)settledTicks++
+    }
     if(ok&&first===null)first=t
     valid.push(ok)
   }
@@ -87,6 +94,7 @@ function support(ticket,path,score){
   const clear=longest(valid)*dt
   const back=longest(path.slice(-240).map(s=>inside(s.physics)))*dt
   return {side,cue:goals[side],from,to,dt,lowLoadTicks,clearTicks,
+    settledTicks,firstClearSpin:first===null?null:round(path[first].physics.spin),
     halfLiftAfterCue:half===null?null:round((half-start)*dt),
     minOtherLoad:Number.isFinite(minOther)?round(minOther):null,
     firstClearAfterCue:first===null?null:round((first-start)*dt),
@@ -105,12 +113,12 @@ function startup(path){
       rightIliacusCommand:round(s.command[13]),leftIliacusCommand:round(s.command[49])}
   })
 }
-function analyse(actor,rows){
+function analyse(actor,rows,scoreTrial){
   assert.equal(rows.length,6)
   const trials=rows.map(({ticket,path})=>{
     assert.equal(path.length,blocks*interval)
     const commandError=checkReadout(actor,path)
-    const score=judge(ticket,path,blocks)
+    const score=scoreTrial(ticket,path,blocks)
     assert.ok(Number.isFinite(score.task))
     const prefix=before(path,ticket.request?ticket.request.from*interval:path.length)
     return {id:ticket.id,commandError,prefix,score,
@@ -118,11 +126,12 @@ function analyse(actor,rows){
   })
   return {summary:brief(trials.map(t=>t.score)),trials,startup:startup(rows[5].path)}
 }
-export async function compare(start,record){
+export async function compare(start,record,current=false){
+  const scoreTrial=current?judge:comparisonScore
   const gains=JSON.parse(readFileSync(new URL('../docs/people-body/proprioception/cma/start-holds-'+start+'.json',import.meta.url))).gains
   const actor=wire(reference(),gains)
-  const original=analyse(actor,await record(actor,false))
-  const crossed=analyse(actor,await record(actor,true))
+  const original=analyse(actor,await record(actor,false),scoreTrial)
+  const crossed=analyse(actor,await record(actor,true),scoreTrial)
   const pairs=[]
   for(let i=0;i<6;i++){
     const a=original.trials[i],b=crossed.trials[i]
@@ -135,17 +144,19 @@ export async function compare(start,record){
   }
   return {original,crossed,pairs}
 }
-async function replay(start){
+async function replay(start,current){
   const lab=await openLab(6)
   try{
-    const data=await compare(start,(actor,reverse)=>lab.record(actor,panel(reverse),blocks,()=>false))
+    const data=await compare(start,(actor,reverse)=>lab.record(actor,panel(reverse,current),blocks,()=>false),current)
     return {adapter:lab.adapter,...data}
   }finally{await lab.close()}
 }
 if(import.meta.main){
   checkDirectPolicy()
-  const [a,b]=await Promise.all(['a','b'].map(replay))
-  const result=JSON.stringify({seed:980001,blocks,a,b},null,2)+'\n'
-  if(process.argv[2])writeFileSync(process.argv[2],result,{flag:'wx'})
+  const current=process.argv.includes('--current')
+  const [file]=process.argv.slice(2).filter(a=>a!=='--current')
+  const [a,b]=await Promise.all(['a','b'].map(k=>replay(k,current)))
+  const result=JSON.stringify({seed:980001,blocks,protocol:current?'current':'4c6570c57',a,b},null,2)+'\n'
+  if(file)writeFileSync(file,result,{flag:'wx'})
   else process.stdout.write(result)
 }

@@ -21,6 +21,7 @@ import {checkDirectPolicy} from './ana-check-policy.mjs'
 import {reference} from './ana-feedback-trials.mjs'
 import {requestAt} from './ana-feedback-cma.mjs'
 import {wire} from './ana-feedback-lateral.mjs'
+import {comparisonPanel,comparisonScore} from './ana-hold-baseline.mjs'
 import {keysFor,gains,holds,judge,brief} from './ana-arm-search.mjs'
 import {atomic} from './ana-feedback-search.mjs'
 import {muscleBlock,muscleTape} from './ana-muscle-ppo.mjs'
@@ -114,7 +115,7 @@ export async function capture(token){
   }finally{device?.close()}
 }
 
-function lane(ticket,weights,i){
+function lane(ticket,weights,i,scoreTrial){
   const {physical}=makeBody(ticket.condition).condition
   const path=[]
   let command=0
@@ -135,7 +136,7 @@ function lane(ticket,weights,i){
     finish(){
       assert.equal(path.length,blocks*interval)
       const activation=checkActivation(path,physical).error
-      const score=judge(ticket,path,blocks)
+      const score=scoreTrial(ticket,path,blocks)
       assert.ok(Number.isFinite(score.task))
       return {id:ticket.id,score,activation,command}
     }
@@ -173,7 +174,7 @@ export function advance(run,{g,xs,params},results,seconds){
 function report(dir,meta,baseline,run,status){
   const line=(key,[score,falls,tasks,lifted])=>'| '+[key,score.toFixed(3),falls,tasks.join(', '),lifted.join(', ')].join(' | ')+' |'
   const text=['Codex: '+status,'',meta.adapter.name+' · '+meta.commit,
-    '', 'Part A · holds(980001), 80 blocks. Lift times in R, L, R, L order.',
+    '', 'Part A · holds(980001) at 4c6570c57, 80 blocks. Lift times in R, L, R, L order.',
     '', '| Start | Score | Falls | Points | Times (s) |','|---|---:|---:|---|---|']
   baseline.forEach((r,i)=>{
     const key=i?'b':'a'
@@ -198,7 +199,7 @@ export function search(dir,port='8171',maxPolicies=12,previous){
   assert.equal(interval,24)
   checkDirectPolicy()
   const study=studySources(),plan={batches:[],capacity:width*maxPolicies}
-  const logic=hash(['ana-holds-gpu','ana-arm-search','ana-cma','ana-feedback-lateral',
+  const logic=hash(['ana-holds-gpu','ana-hold-baseline','ana-arm-search','ana-cma','ana-feedback-lateral',
     'ana-feedback','ana-feedback-lateral-search','ana-step-pair-gpu'].map(name=>
       digest(readFileSync(new URL('./'+name+'.mjs',import.meta.url)))))
   const meta={commit:commit(),version:study.version,probe:study.probe,logic,starts:hash(starts)}
@@ -228,8 +229,8 @@ export function search(dir,port='8171',maxPolicies=12,previous){
     const first=results.length,chunk=params.slice(first,first+cap)
     actors=chunk.map(p=>wire(reference(),p.g))
     const weights=actors.map(a=>checkedMuscles(a))
-    const tickets=chunk.flatMap(()=>holds(condition))
-    lanes=tickets.map((t,i)=>lane(t,weights[Math.floor(i/width)],i))
+    const tickets=chunk.flatMap(()=>phase==='A'?comparisonPanel():holds(condition))
+    lanes=tickets.map((t,i)=>lane(t,weights[Math.floor(i/width)],i,phase==='A'?comparisonScore:judge))
     const label=phase+' · '+condition+' · policies '+(first+1)+'–'+(first+chunk.length)
     batch={blocks,tickets,label}
     plan.batches.push(batch)
