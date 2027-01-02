@@ -10,6 +10,13 @@ Setup: `scripts/hf-gpu.sh`. Speed: `scripts/ana-lab-speed.mjs`.
 | 2 | t4-small | 15 min, used about 9 | Speed test, below |
 | 3 | t4-small | 15 min | Speed after the recorder change |
 | 4 | l4x1 | 15 min | The same on a newer GPU |
+| 5 | l4x1 | about 5 min | Time of each stage |
+| 6 | l4x1 | 20 min | Bodies and processes that fill the GPU |
+| 7 | l4x1 | 60 min | Searches 321, 322, 331, 332 |
+| 8 | l4x1 | about 10 min, stopped | Packed solver rows: no gain |
+| sandbox | l4x1 | from 16:28 UTC | Shader experiments and long tests |
+
+Calculated from list prices, jobs 1 to 8 cost about 1.60 USD. What was learned: `skills/ana-gpu-lab/SKILL.md`.
 
 ## Job 2: Tesla T4, Vulkan driver 620.73.04
 Stand 6, 2 s of quiet standing. Hip height 0.961 m and foot load as on Mesa.
