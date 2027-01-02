@@ -40,6 +40,7 @@ jobs:
       SIGMA: ${{ matrix.search.sigma }}
       BLOCKS: ${{ matrix.search.blocks }}
       SCRIPT: ${{ matrix.search.script || 'ana-feedback-lateral-search' }}
+      LAMBDA: ${{ matrix.search.lambda || 11 }}
       GENERATIONS: ${{ inputs.generations }}
       MINUTES: ${{ inputs.minutes }}
     steps:

@@ -42,12 +42,13 @@ export function practice(seed){
   })
 }
 // Two one-leg stands on each foot, one push of 7 to 12 N s and one quiet body.
-// The request starts at 1 to 2 s, lasts 3.5 s and leaves time to stand again.
+// The requests start at 1 to 2 s. The first two last 1.2 to 1.8 s, the others 2.5 to
+// 3.5 s, and all leave time to stand again.
 export function holds(seed){
   const r=random(Math.imul(seed+7,0x9e3779b1)>>>0),turn=2*Math.PI*r()
   return quiet(seed,6).map((t,i)=>{
     const from=10+Math.floor(11*r()),q=r()
-    if(i<4)return {...t,id:'hold-'+i,request:{goals:{[i%2?'left':'right']:.85+.15*q,steady:1},from,to:from+35}}
+    if(i<4)return {...t,id:'hold-'+i,request:{goals:{[i%2?'left':'right']:.85+.15*q,steady:1},from,to:from+(i<2?12+Math.floor(7*r()):25+Math.floor(11*r()))}}
     return i===4?{...t,id:'push',shove:{block:from,impulse:[Math.cos(turn)*(7+5*q),Math.sin(turn)*(7+5*q)]}}:{...t,id:'quiet'}
   })
 }
@@ -60,14 +61,15 @@ export function judge(ticket,path,blocks){
   const up=s=>abduct.reduce((a,j)=>a+Math.max(0,s.x[j]-.05),0)/2,part=[...path.slice(120,190),...path.slice(-120)]
   const arms=Math.min(1,2*part.reduce((a,s)=>a+up(s),0)/part.length)
   if(ticket.request?.goals.steady){
-    // 2 points for the time upright, 5.5 for the time on one foot (square root, full
-    // at 2.5 s), .5 for little load on the other foot, 2 for the stance in the last
-    // second. More weight on the time upright made the searches stop lifting (seed 211).
+    // 2.5 points for little load on the other foot, 5.5 for the time on one foot
+    // (square root, full at 70 % of the request). The time upright and the stance in
+    // the last second give 1 point each, but only after .5 s on one foot: without that
+    // limit the searches learned not to lift (seeds 211 and 229).
     const {goals,from,to}=ticket.request,other=goals.right?'left':'right',stand=goals.right?'right':'left'
     let light=0,lifted=0;const a=24*from,b=24*to
     for(let i=a;i<b&&i<(f<0?end:f-48);i++){const p=path[i].physics;if(p[stand]<.4)continue;light+=Math.max(0,1-p[other]/.4)/(b-a);lifted+=(p[other]<.02)/240}
     const back=f<0?path.slice(-240).filter(s=>inside(s.physics)).length/240:0
-    return {kind:'hold',fall:m.fall,arms,light,lifted,task:2*alive+.5*light+5.5*Math.sqrt(Math.min(1,lifted/2.5))+2*back}
+    return {kind:'hold',fall:m.fall,arms,light,lifted,task:2.5*light+5.5*Math.sqrt(Math.min(1,lifted/(.07*(to-from))))+(alive+back)*Math.min(1,lifted/.5)}
   }
   if(ticket.request)return {kind:'request',fall:m.fall,arms,task:requested({ticket,path},blocks).task-2*arms}
   const tail=path.slice(-720).filter(s=>inside(s.physics)).length/720
@@ -83,7 +85,7 @@ async function search(dir,seed,generations,blocks,file,sigma=.5,kind='arms'){
   const keys=keysFor(kind),make=kind==='arms'?practice:holds
   mkdirSync(dir,{recursive:true})
   const save=join(dir,'arm-'+seed+'.json'),from=JSON.parse(readFileSync(file)).gains
-  const run=existsSync(save)?JSON.parse(readFileSync(save)):{seed,keys,from,es:cma.create(keys.length,{sigma,lambda:11,seed}),history:[]}
+  const run=existsSync(save)?JSON.parse(readFileSync(save)):{seed,keys,from,es:cma.create(keys.length,{sigma,lambda:+(process.env.LAMBDA??11),seed}),history:[]}
   const labs=await openLabs()
   try{
     while(run.es.generation<generations&&!existsSync(join(dir,'STOP'))){
