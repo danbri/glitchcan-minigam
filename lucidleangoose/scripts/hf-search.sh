@@ -9,4 +9,4 @@ out=/tmp/search; mkdir -p $out
 for s in "$@"; do set -- $s; mkdir -p $out/$1
   node --max-old-space-size=6000 scripts/ana-arm-search.mjs search $out/$1 $1 9999 32 docs/people-body/proprioception/cma/$2 $4 $3 2>&1 | grep --line-buffered -v "Warn\|XDG" | sed -u "s/^/$1 /" &
 done
-sleep $((minutes*60)); touch $out/*/STOP; wait
+sleep $((minutes*60)); for d in $out/*/; do touch "$d/STOP"; done; wait

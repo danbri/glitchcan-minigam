@@ -18,6 +18,10 @@ Unit: seconds of body movement per real second. A short trial is 2.4 s.
 | Whole trial on the GPU, one process | 118 | 2,961 |
 | The same, solver velocity in workgroup memory, 32 lanes | 163 | 4,077 |
 | Cloud container, 4 cores, Mesa | 5 to 7 | about 170 |
+| Before, Chromium with SwiftShader, 6 bodies | 0.72 | about 18 |
+
+These numbers are **throughput**: all bodies added together. The speed of one body is a different number: divide by the number of bodies. On the L4, 48 bodies run at 0.36 of real time each, and 960 bodies at 0.17 each.
+In Chromium 6 bodies ran at 0.12 each. So a GPU gives many more trials, but one trial is only 1.4 to 3 times faster. For a live page the speed of one body counts; for a search only throughput counts.
 
 ## What made it slow, in the order of effect
 1. **JavaScript between blocks.** Each 0.1 s the lab uploaded and read back 160 KB for each body, and the GPU waited. Pushes, wind and requests are known before the trial, so `scripts/ana-rollout.mjs` puts
@@ -53,6 +57,7 @@ A job cannot push. Every generation prints its centre, so the log is the result:
 - From the NVIDIA `.run` of the same driver version take all `*.so.<version>` and also `libGLdispatch.so.0`, `libGLX.so.0`, `libOpenGL.so.0`. Without those three: `VK_ERROR_INCOMPATIBLE_DRIVER`. Run `/sbin/ldconfig -n` on the folder.
 - Take `libvulkan1` from the Debian pool with `dpkg-deb -x`. Set `LD_LIBRARY_PATH` and an ICD file with the full path of `libGLX_nvidia.so.0` (or `libEGL_nvidia.so.0`; both work).
 - A call lasts at most 55 s. Start long work with `--detach`, write to a log file, and read it later. A quick series of calls gives "Too Many Requests": wait 45 s.
+- `touch dir/*/STOP` does nothing when no such file exists. A search ran 10 minutes too long because of this.
 - `pkill -f name` also stops its own shell. Put the work in a script file.
 - `--timeout 1h` did not appear in the job record (it shows 24 h). **Terminate the sandbox yourself.** An idle one costs the same as a busy one.
 
